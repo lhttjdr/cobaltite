@@ -74,6 +74,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 **取行。** 每次取一行。DATE 和 RAW 通过驱动的 `defineColumnType`，作为数据库按会话的 NLS 格式生成的文本取得，与字符宿主变量相同（Pro\*COBOL Programmer's Guide 23，4.12）；LONG RAW 作为 LONG。`n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
 
+**绑定变量的类型。** 绑定变量按数据库接收的类型发送，与通过 OCI 相同（`BindKind`）：`Text` 作为 VARCHAR2，`Number` 作为 NUMBER，`EXEC SQL VAR ... IS DATE` 或 `... IS BOOLEAN` 的宿主变量（Pro\*COBOL Programmer's Guide 10.2，4-4，4-34；23，4.1.2.24）作为 DATE（`java.sql.Timestamp`）或 BOOLEAN。公元 1 年之前的 DATE 被拒绝，因为 `java.sql.Timestamp` 没有公元前年份。在块的包装（`CobolDatabase.wrapped`）中，绑定变量的局部变量按其类型的类型声明：`NUMBER`、`DATE`、`BOOLEAN` 或 `VARCHAR2(8191 CHAR)`。数据库日志按名字写类型：`["5","Number"]`。块中的 DATE 或 BOOLEAN 宿主表被拒绝，与 Rust 相同。
+
 **在 Java 中拒绝，因为驱动的做法与 OCI 不同**（用 ojdbc11 23.26.4.0.0 实测）：
 
 | 内容 | 通过 OCI | 通过 JDBC |
@@ -82,6 +84,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
 | `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
 | `CALL "SQLROWIDGET"` | 语句最后修改或选择的那一行的 ROWID（`OCI_ATTR_ROWID`） | 无法取得：程序要它时拒绝 |
+| 带数据库的 LOB 句柄（程序 lob） | 数据库的 LOB 语句（Programmer's Guide 10.2，13） | Java 运行时尚未支持：拒绝 |
 | 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |
 | CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 按驱动的绑定方式被接受 |
 | 不告知行数的带宿主表的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

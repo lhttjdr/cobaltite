@@ -131,6 +131,14 @@ NLS formats of the session, as for a character host variable (Pro\*COBOL Program
 LONG RAW as LONG, through the driver's `defineColumnType`. `FETCH ABSOLUTE n` with `n` of 0 or less is NOT
 FOUND, as through OCI; JDBC would count a negative `n` from the end.
 
+**Types of bind variables.** A bind variable is sent as the database takes it, as through OCI (`BindKind`):
+`Text` as a VARCHAR2, `Number` as a NUMBER, and a host variable of `EXEC SQL VAR ... IS DATE` or `... IS
+BOOLEAN` (Pro\*COBOL Programmer's Guide 10.2, 4-4, 4-34; 23, 4.1.2.24) as a DATE (`java.sql.Timestamp`) or a
+BOOLEAN. A DATE before 1 AD is refused, as `java.sql.Timestamp` has no year BC. In the wrapper of a block
+(`CobolDatabase.wrapped`), the local variable of a bind variable has the type of its kind: `NUMBER`, `DATE`,
+`BOOLEAN` or `VARCHAR2(8191 CHAR)`. The log of the database writes the kind by its name: `["5","Number"]`.
+A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
+
 **Refused in Java, as the driver does otherwise than OCI** (measured with ojdbc11 23.26.4.0.0):
 
 | What | Through OCI | Through JDBC |
@@ -139,6 +147,7 @@ FOUND, as through OCI; JDBC would count a negative `n` from the end.
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
 | `CALL "SQLROWIDGET"` | the ROWID of the last row which a statement changed or selected (`OCI_ATTR_ROWID`) | no way to it: refused when the program asks for it |
+| Handles of LOBs with a database (the program lob) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

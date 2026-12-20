@@ -74,6 +74,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 
 **行の取り出し。** 行は 1 行ずつ取り出します。DATE と RAW は、ドライバの `defineColumnType` によって、データベースがセッションの NLS 書式で作るテキストとして受け取ります。文字のホスト変数と同じです（Pro\*COBOL Programmer's Guide 23、4.12）。LONG RAW は LONG として受け取ります。`n` が 0 以下の `FETCH ABSOLUTE n` は OCI と同じく NOT FOUND です。JDBC なら負の `n` を末尾から数えます。
 
+**バインド変数の型。** バインド変数は、OCI と同じくデータベースが受け取る型で送られます（`BindKind`）。`Text` は VARCHAR2、`Number` は NUMBER、`EXEC SQL VAR ... IS DATE` または `... IS BOOLEAN` のホスト変数（Pro\*COBOL Programmer's Guide 10.2、4-4、4-34；23、4.1.2.24）は DATE（`java.sql.Timestamp`）または BOOLEAN です。1 年より前の DATE は拒否されます。`java.sql.Timestamp` に紀元前の年がないためです。ブロックの包装（`CobolDatabase.wrapped`）では、バインド変数のローカル変数はその型で宣言します：`NUMBER`、`DATE`、`BOOLEAN`、`VARCHAR2(8191 CHAR)`。データベースのログは型を名前で書きます：`["5","Number"]`。ブロック内の DATE や BOOLEAN のホスト表は Rust と同じく拒否されます。
+
 **ドライバが OCI と違うことをするため Java で拒否するもの**（ojdbc11 23.26.4.0.0 で実測）：
 
 | もの | OCI | JDBC |
@@ -82,6 +84,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 | BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
 | `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
 | `CALL "SQLROWIDGET"` | 文が最後に変更または選択した行の ROWID（`OCI_ATTR_ROWID`） | 取る方法がない。プログラムが求めると拒否 |
+| データベースとともに使う LOB のハンドル（プログラム lob） | データベースの LOB 文（Programmer's Guide 10.2、13） | Java ランタイムではまだ：拒否 |
 | ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
 | VARCHAR2 の PL/SQL 表に対する CHARF（`PICX=CHARF`）のホスト表 | PLS-00418（Programmer's Guide 10.2、6-11、Table 6-1） | ドライバのバインドの仕方では受け付けられる |
 | 行数が知らされない、ホスト表付きの `INSERT`、`UPDATE`、`DELETE`、`MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

@@ -4249,8 +4249,9 @@ final class CobolSql {
             Integer blockRows = blockTables ? (int) rowCount(s, null) : null;
             // How many times a block of dynamic SQL without ARRAYLEN ... EXECUTE is executed (6-13).
             Integer repeatedRows = repeated ? (int) rowCount(s, null) : null;
-            if (s.uses.stream().anyMatch(h -> h.external != null && (h.external.kind == ExternalType.DATE || h.external.kind == ExternalType.BOOLEAN))) {
-                throw refuseWithDatabase("EXEC SQL VAR of DATE or BOOLEAN for what a statement sends", text);
+            // A host table of DATE or BOOLEAN in a block of PL/SQL would be bound to a PL/SQL table of characters.
+            if (blockTables && both.stream().anyMatch(h -> h.occurs != null && h.external != null && (h.external.kind == ExternalType.DATE || h.external.kind == ExternalType.BOOLEAN))) {
+                throw refuseWithDatabase("a host table of EXEC SQL VAR DATE or BOOLEAN in a block of PL/SQL", text);
             }
             if (block && both.stream().anyMatch(h -> h.external != null && h.external.kind.isRaw())) {
                 throw refuseWithDatabase("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL", text);
@@ -4271,7 +4272,7 @@ final class CobolSql {
                     throw refuseWithDatabase("a descriptor whose items are not one for one with their values", text);
                 }
                 for (int i = 0; i < values.size(); i++) {
-                    columns.add(List.of(new CobolDatabase.Bind(values.get(i).second, numbersGiven.get(i))));
+                    columns.add(List.of(new CobolDatabase.Bind(values.get(i).second, CobolDatabase.Bind.ofNumber(numbersGiven.get(i)))));
                 }
             } else {
                 int total = 0;
@@ -4284,7 +4285,17 @@ final class CobolSql {
                 int at = 0;
                 for (Host h : hosts) {
                     int k = tableN != null && h.occurs != null ? tableN : 1;
-                    boolean number = isNumber(h) || h.external != null && (h.external.kind == ExternalType.NUMBER || h.external.kind == ExternalType.VARNUM);
+                    // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `hostValue` (`to_database.rs`).
+                    String kind;
+                    if (h.external != null && h.external.kind == ExternalType.DATE) {
+                        kind = "Date";
+                    } else if (h.external != null && h.external.kind == ExternalType.BOOLEAN) {
+                        kind = "Boolean";
+                    } else if (h.external != null && (h.external.kind == ExternalType.NUMBER || h.external.kind == ExternalType.VARNUM)) {
+                        kind = "Number";
+                    } else {
+                        kind = CobolDatabase.Bind.ofNumber(isNumber(h));
+                    }
                     List<CobolDatabase.Bind> column = new ArrayList<>();
                     for (int j = 0; j < k; j++) {
                         String v = values.get(at + j).second;
@@ -4298,7 +4309,7 @@ final class CobolSql {
                             }
                             value = hex.toString();
                         }
-                        column.add(new CobolDatabase.Bind(value, number));
+                        column.add(new CobolDatabase.Bind(value, kind));
                     }
                     columns.add(column);
                     at += k;
@@ -4508,7 +4519,7 @@ final class CobolSql {
                                 return ofDatabase(null, new ArrayList<>(), ending(-2118, "24000", "SQL-02118: Invalid row for a WHERE CURRENT OF operation", null));
                             }
                             t = t.substring(0, current[0].start()) + "ROWID = CHARTOROWID(:" + (given.size() + 1) + ")" + t.substring(current[2].end());
-                            given.add(new CobolDatabase.Bind(rowid, false));
+                            given.add(new CobolDatabase.Bind(rowid, "Text"));
                         }
                         boolean changes = List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(first);
                         long n = db.execute(t, given);
@@ -4542,7 +4553,7 @@ final class CobolSql {
                             List<CobolDatabase.Bound> given = new ArrayList<>();
                             for (Integer p : places) {
                                 if (p == null) {
-                                    given.add(CobolDatabase.Bound.one(new CobolDatabase.Bind(null, returnsNumber)));
+                                    given.add(CobolDatabase.Bound.one(new CobolDatabase.Bind(null, CobolDatabase.Bind.ofNumber(returnsNumber))));
                                 } else if (variables.containsKey(hosts.get(p).name)) {
                                     given.add(CobolDatabase.Bound.cursor(variables.get(hosts.get(p).name)));
                                 } else if (hosts.get(p).occurs != null) {
@@ -4573,7 +4584,7 @@ final class CobolSql {
                         }
                         List<CobolDatabase.Bind> given = new ArrayList<>();
                         for (Integer p : places) {
-                            given.add(p == null ? new CobolDatabase.Bind(null, returnsNumber) : binds.get(p).copy());
+                            given.add(p == null ? new CobolDatabase.Bind(null, CobolDatabase.Bind.ofNumber(returnsNumber)) : binds.get(p).copy());
                         }
                         db.execute(t, given);
                         List<Integer> at = new ArrayList<>();
@@ -4618,7 +4629,7 @@ final class CobolSql {
                                 }
                                 for (int k = 0; k < b.second.size(); k++) {
                                     CobolDatabase.Bind after = given.get(k);
-                                    back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after.value, after.number)));
+                                    back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after.value, after.isNumber())));
                                 }
                             }
                             return ofDatabase(null, back, ending);
@@ -4858,7 +4869,7 @@ final class CobolSql {
         }
 
         private static List<List<CobolDescription.Cell>> oneCell(CobolDatabase.Bind b) {
-            CobolDescription.Cell c = b.value == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(b.value, b.number));
+            CobolDescription.Cell c = b.value == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(b.value, b.isNumber()));
             List<List<CobolDescription.Cell>> rows = new ArrayList<>();
             rows.add(new ArrayList<>(List.of(c)));
             return rows;
@@ -4937,7 +4948,7 @@ final class CobolSql {
             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> out = new ArrayList<>();
             for (int k = 0; k < at.size(); k++) {
                 CobolDatabase.Bind after = given.get(k);
-                out.add(new CobolDescription.Pair<>(itemName(hosts.get(at.get(k)).name), after.value == null ? null : valueOf(after.value, after.number)));
+                out.add(new CobolDescription.Pair<>(itemName(hosts.get(at.get(k)).name), after.value == null ? null : valueOf(after.value, after.isNumber())));
             }
             return out;
         }
@@ -4955,7 +4966,7 @@ final class CobolSql {
                 switch (b.is) {
                     case "Cursor" -> {
                     }
-                    case "One" -> out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one.value, b.one.number)));
+                    case "One" -> out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one.value, b.one.isNumber())));
                     default -> {
                         for (int j = 0; j < b.elements.size(); j++) {
                             String e = b.elements.get(j);
@@ -6225,12 +6236,14 @@ final class CobolSql {
             if (value.isText() && !CobolDescription.isAscii(value.text) && !kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER
                     && kind.is != CobolDescription.Kind.Is.FLOATING && kind.is != CobolDescription.Kind.Is.POINTER) {
                 byte[] bytes = hostBytes(value.text, name);
-                byte[] target = m.bytes(p);
+                // `bytes_mut`: what is put there is known, also where it was not.
+                byte[] target = m.rawBytes(p);
                 CobolDescription.giveTextBytes(name, kind, target, bytes, value.text);
                 m.write(p, target);
                 return;
             }
-            byte[] target = m.bytes(p);
+            // `bytes_mut`: what is put there is known, also where it was not.
+            byte[] target = m.rawBytes(p);
             try {
                 CobolDescription.give(name, kind, target, value);
             } catch (CobolDescription.Fault f) {

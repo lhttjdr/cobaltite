@@ -163,6 +163,8 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // CALL "SQLROWIDGET": the JDBC driver has no way to the ROWID of the last row which a statement changed,
     // which ODPI-C gets from OCI (OCI_ATTR_ROWID).
     ("rowidget", "with the database", "as the JDBC driver has no way to the ROWID of the last row"),
+    // The handles of LOBs of the database are not in the Java runtime yet (docs/java.md).
+    ("lob", "with the database", "handles of LOBs and runtime contexts"),
 ];
 
 /// The log of the database with each ROWID, which is another one each time the tables are made

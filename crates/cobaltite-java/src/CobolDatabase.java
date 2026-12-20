@@ -16,7 +16,9 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -51,18 +53,31 @@ final class CobolDatabase {
         }
     }
 
-    /** `Bind`: the value of a bind variable, null for NULL; `number` for one which is sent as a NUMBER. */
+    /**
+     * `Bind`: the value of a bind variable, null for NULL; `kind` what the database takes it as: "Text" (a VARCHAR2), "Number"
+     * (a NUMBER), "Date" (a DATE, as `YYYY-MM-DD HH:MI:SS` with `-` before a year BC) or "Boolean" (a BOOLEAN, as TRUE or FALSE),
+     * as `BindKind` of cobaltite-plsql-base.
+     */
     static final class Bind {
         String value;
-        final boolean number;
+        final String kind;
 
-        Bind(String value, boolean number) {
+        Bind(String value, String kind) {
             this.value = value;
-            this.number = number;
+            this.kind = kind;
+        }
+
+        /** `BindKind::of_number`. */
+        static String ofNumber(boolean number) {
+            return number ? "Number" : "Text";
+        }
+
+        boolean isNumber() {
+            return kind.equals("Number");
         }
 
         Bind copy() {
-            return new Bind(value, number);
+            return new Bind(value, kind);
         }
     }
 
@@ -577,7 +592,7 @@ final class CobolDatabase {
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i));
                     if (plsql) {
-                        ((CallableStatement) statement).registerOutParameter(i + 1, binds.get(i).number ? Types.NUMERIC : Types.VARCHAR);
+                        ((CallableStatement) statement).registerOutParameter(i + 1, sqlType(binds.get(i).kind));
                     }
                 }
                 statement.execute();
@@ -602,7 +617,7 @@ final class CobolDatabase {
             if (isBlock(text)) {
                 List<String> kinds = new ArrayList<>();
                 for (Bound b : binds) {
-                    kinds.add(!b.is.equals("One") ? "Kept" : b.one.number ? "Number" : "Text");
+                    kinds.add(!b.is.equals("One") ? "Kept" : b.one.kind);
                 }
                 Wrapped w = wrapped(text, kinds);
                 sent = w.text();
@@ -626,10 +641,10 @@ final class CobolDatabase {
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
                         case "In" -> bind(statement, at, b.one);
-                        case "Out" -> statement.registerOutParameter(at, b.one.number ? Types.NUMERIC : Types.VARCHAR);
+                        case "Out" -> statement.registerOutParameter(at, sqlType(b.one.kind));
                         case "InOut" -> {
                             bind(statement, at, b.one);
-                            statement.registerOutParameter(at, b.one.number ? Types.NUMERIC : Types.VARCHAR);
+                            statement.registerOutParameter(at, sqlType(b.one.kind));
                         }
                         default -> {
                             if (b.is.equals("Cursor")) {
@@ -672,7 +687,7 @@ final class CobolDatabase {
                     switch (slot.how()) {
                         case "In" -> {
                         }
-                        case "Out" -> b.one.value = b.one.number ? numberText(statement.getBigDecimal(at)) : statement.getString(at);
+                        case "Out" -> b.one.value = givenBack(statement, at, b.one);
                         case "InOut" -> b.one.value = calledBack(b.one, statement, at);
                         default -> {
                             if (b.is.equals("Cursor")) {
@@ -1060,7 +1075,13 @@ final class CobolDatabase {
             if (kind.equals("Kept")) {
                 continue;
             }
-            out.append(letter).append(k).append(kind.equals("Number") ? " NUMBER" : " VARCHAR2(" + TEXT_BIND + " CHAR)").append(" := :i").append(k).append("; ");
+            String type = switch (kind) {
+                case "Number" -> " NUMBER";
+                case "Date" -> " DATE";
+                case "Boolean" -> " BOOLEAN";
+                default -> " VARCHAR2(" + TEXT_BIND + " CHAR)";
+            };
+            out.append(letter).append(k).append(type).append(" := :i").append(k).append("; ");
             slots.add(new Slot(k, "In"));
             back.append(" :o").append(k).append(" := ").append(letter).append(k).append(';');
         }
@@ -1087,7 +1108,7 @@ final class CobolDatabase {
      * sent is not NULL, the two cannot be told apart, and that is refused.
      */
     private static String calledBack(Bind b, CallableStatement statement, int at) throws SQLException, Failed {
-        String got = b.number ? numberText(statement.getBigDecimal(at)) : statement.getString(at);
+        String got = givenBack(statement, at, b);
         if (got == null && b.value != null) {
             throw Failed.refused("not supported in Java: what CALL leaves in the bind variable " + at + ", which the JDBC driver gives"
                     + " as NULL both when the routine does not set it, as for an IN parameter, whose value stays, and when it sets NULL");
@@ -1193,13 +1214,75 @@ final class CobolDatabase {
     }
 
     /** `bound`: the value of a bind variable, a text or a NUMBER. */
+    /** The type of the JDBC driver of a `Bind.kind`: a NUMBER, a DATE, a BOOLEAN or a VARCHAR2. */
+    private static int sqlType(String kind) {
+        return switch (kind) {
+            case "Number" -> Types.NUMERIC;
+            case "Date" -> Types.DATE;
+            case "Boolean" -> Types.BOOLEAN;
+            default -> Types.VARCHAR;
+        };
+    }
+
+    /**
+     * A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC (as `oracle::timestamp_of`), as a Timestamp. The
+     * driver takes no year BC from a Timestamp: refused.
+     */
+    private static Timestamp timestamp(String text) throws Failed {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(-?)(\\d{4,})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2}):(\\d{2})$").matcher(text);
+        if (!m.matches()) {
+            throw Failed.refused(text + " is no DATE for the database");
+        }
+        if (m.group(1).equals("-")) {
+            throw Failed.refused("not supported in Java: the DATE " + text + " before 1 AD, which the JDBC driver takes only as a java.sql.Timestamp, which has no year BC");
+        }
+        int year = Integer.parseInt(m.group(2));
+        if (year > 9999) {
+            throw Failed.refused(text + " is no DATE for the database");
+        }
+        return Timestamp.valueOf(String.format(Locale.ROOT, "%04d-%s-%s %s:%s:%s", year, m.group(3), m.group(4), m.group(5), m.group(6), m.group(7)));
+    }
+
+    /** A DATE which the database gives, as `Bind` has it: `YYYY-MM-DD HH:MI:SS`, null for NULL. */
+    private static String dateText(Timestamp t) {
+        java.time.LocalDateTime d = t.toLocalDateTime();
+        return String.format(Locale.ROOT, "%04d-%02d-%02d %02d:%02d:%02d", d.getYear(), d.getMonthValue(), d.getDayOfMonth(), d.getHour(), d.getMinute(), d.getSecond());
+    }
+
+    /** What a bind variable gets back from the database, as `Bind` has it: null for NULL. `oracle::given_back`. */
+    private static String givenBack(CallableStatement statement, int at, Bind b) throws SQLException, Failed {
+        if (b.kind.equals("Boolean")) {
+            boolean v = statement.getBoolean(at);
+            return statement.wasNull() ? null : v ? "TRUE" : "FALSE";
+        }
+        if (b.kind.equals("Date")) {
+            Timestamp t = statement.getTimestamp(at);
+            return t == null ? null : dateText(t);
+        }
+        if (b.kind.equals("Number")) {
+            return numberText(statement.getBigDecimal(at));
+        }
+        return statement.getString(at);
+    }
+
     private static void bind(PreparedStatement statement, int i, Bind b) throws SQLException, Failed {
         if (b.value == null) {
-            statement.setNull(i, b.number ? Types.NUMERIC : Types.VARCHAR);
-        } else if (b.number) {
-            statement.setBigDecimal(i, number(b.value));
+            statement.setNull(i, sqlType(b.kind));
         } else {
-            statement.setString(i, b.value);
+            switch (b.kind) {
+                case "Number" -> statement.setBigDecimal(i, number(b.value));
+                case "Date" -> statement.setTimestamp(i, timestamp(b.value));
+                case "Boolean" -> {
+                    if (b.value.equals("TRUE")) {
+                        statement.setBoolean(i, true);
+                    } else if (b.value.equals("FALSE")) {
+                        statement.setBoolean(i, false);
+                    } else {
+                        throw Failed.refused(b.value + " is no BOOLEAN for the database");
+                    }
+                }
+                default -> statement.setString(i, b.value);
+            }
         }
     }
 
@@ -1262,7 +1345,7 @@ final class CobolDatabase {
         private static List<Object> binds(List<Bind> binds) {
             List<Object> out = new ArrayList<>();
             for (Bind b : binds) {
-                out.add(List.of(b.value == null ? NULL : b.value, b.number));
+                out.add(List.of(b.value == null ? NULL : b.value, b.kind));
             }
             return out;
         }
@@ -1290,7 +1373,7 @@ final class CobolDatabase {
             List<Object> all = new ArrayList<>();
             for (Bound b : binds) {
                 switch (b.is) {
-                    case "One" -> all.add(List.of(b.one.value == null ? NULL : b.one.value, b.one.number));
+                    case "One" -> all.add(List.of(b.one.value == null ? NULL : b.one.value, b.one.kind));
                     case "Cursor" -> all.add(List.of("cursor", b.cursor));
                     default -> {
                         List<Object> elements = new ArrayList<>();

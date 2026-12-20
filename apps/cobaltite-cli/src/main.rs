@@ -59,6 +59,11 @@ Commands:
                                    arguments which do not fit.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
+  format <source>...               Lay out the sources, without changing what
+                                   they say (docs/formatter.md). Files which
+                                   cannot be parsed, or whose text the parser
+                                   did not understand, are left as they are.
+                                   For now every token stays where it is.
   unknown <source>...              List the text which the parser had to skip
                                    because the grammar does not know it, and
                                    how much of the sources that is.
@@ -263,6 +268,10 @@ Options for query:
                                    standard XPath 1.0.
   --count                          Only print the number of matches per file.
 
+Options for format:
+  --check                          Change no file; list those which would
+                                   change, and fail if there are any.
+
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
@@ -328,6 +337,8 @@ struct Options {
     invalid: bool,
     java_compat: bool,
     count: bool,
+    /// For format: change nothing.
+    check: bool,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -397,6 +408,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         invalid: false,
         java_compat: false,
         count: false,
+        check: false,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -511,6 +523,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--invalid" => o.invalid = true,
             "--java-compat" => o.java_compat = true,
             "--count" => o.count = true,
+            "--check" => o.check = true,
             "--expected" => o.expected = Some(PathBuf::from(value(&mut i, a)?)),
             "--dialect" => {
                 let v = value(&mut i, a)?;
@@ -773,6 +786,7 @@ fn start() -> ExitCode {
         "flow" => cmd_semantic(&o, Show::Flow),
         "uses" => cmd_semantic(&o, Show::Uses),
         "check" => cmd_semantic(&o, Show::Problems),
+        "format" => cmd_format(&o),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
         "detect" => detect::cmd_detect(&o),
@@ -1071,6 +1085,58 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         }
     }
     if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+}
+
+/// `cobaltite format`: see [`cobaltite_cli::format`].
+fn cmd_format(o: &Options) -> ExitCode {
+    let files = match inputs(o, 0) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    if o.config.preprocessing {
+        eprintln!("format does not preprocess: what COPY brings in is not changed.");
+        return ExitCode::from(2);
+    }
+    let parser = match make_parser(o, false) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let encoding = cobaltite_core::util::source_encoding();
+    let cuts_ctrl_z = !o.syntax.keeps_ctrl_z();
+    let (mut refused, mut changed) = (0, 0);
+    for file in &files {
+        let bytes = match std::fs::read(file) {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        let out = match cobaltite_cli::format::format_bytes(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z) {
+            Ok(out) => out,
+            Err(why) => {
+                eprintln!("{}: {}", file.display(), why);
+                refused += 1;
+                continue;
+            }
+        };
+        if out == bytes {
+            continue;
+        }
+        changed += 1;
+        if o.check {
+            println!("{}", file.display());
+        } else if let Err(e) = std::fs::write(file, &out) {
+            eprintln!("{}: {}", file.display(), e);
+            return ExitCode::from(3);
+        }
+    }
+    let verb = if o.check { "would be changed" } else { "changed" };
+    eprintln!("{} files, {} {}, {} not formatted", files.len(), changed, verb, refused);
+    if refused > 0 || (o.check && changed > 0) { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
 fn cmd_unknown(o: &Options) -> ExitCode {
