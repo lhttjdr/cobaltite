@@ -1,6 +1,7 @@
 id: GUID-B6ABC36A-2731-49BB-B371-4393DFD6DB61
 page: GUID-B07F0C41-9DED-413E-9589-C8491167AB4E 利用者定義関数の構成
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this image again, the size of that of 9.0, with the same syntax; 10.0 does not
 place: source
 template: {}
 icons: ENT | the line of icons of GUID-B07F0C41, user-defined functions in the dialect ENTCOBOL, a page of 9.0 alone

@@ -4067,10 +4067,10 @@ end
 
 # [MF] A parameterized section, which PERFORM gives arguments and which can give back a value:
 # the procedure division and GUID-5F718DAC of Visual COBOL 9.0, the first which has them. Its
-# examples leave out AS and the type of parameters, and BY before REFERENCE (GUID-B798A606). Only 9.0:
-# 10.0 and 11.0 have no page on parameterized sections (MF<23, levels 23 and 24). Not before
+# examples leave out AS and the type of parameters, and BY before REFERENCE (GUID-B798A606). Not 10.0:
+# it has no page on parameterized sections, nor have the Japanese pages of 11.0; the English pages of 11.0 and 12.0 have. Not before
 # level 22 either: 9.0 brought them (Cumulative Changes 12.0, p. 37).
-def sectionParameters = %only(MF<23) %except(MF<22)
+def sectionParameters = %only(MF<23 MF>=24) %except(MF<22)   # [MF] 9.0, and again the English pages of 11.0 and 12.0 (GUID-B01D26E1, GUID-C79668E3): all levels from 22 but 23
     [ '('
       ( sectionParameter:
         [[BY] (REFERENCE | VALUE)] dataName [AS typeName ['=' (literal | constant)]]
@@ -6604,7 +6604,7 @@ end
 
 # [MF] The arguments of a parameterized section (GUID-7241BE36 of Visual COBOL 9.0), and where its
 # value goes. An example leaves out BY (GUID-B798A606). Only 9.0, as sectionParameters.
-def sectionArguments = %only(MF<23) %except(MF<22)
+def sectionArguments = %only(MF<23 MF>=24) %except(MF<22)   # [MF] 9.0, 11.0 and 12.0 (GUID-BDFEB990, GUID-D8820FEE): not 23
     [ '(' ( sectionArgument: [[BY] (REFERENCE | VALUE | CONTENT)] argument )* ')' ]
     [ RETURNING identifier ]
 end
@@ -8098,9 +8098,9 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | 'CHAR'                                 # *ANS85
         | %except(IBM ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'CHAR-NATIONAL'                        # *ISO2002 *MF
         | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
-          # Developer 9.0, icons ENT MF; 10.0 and 11.0 have no such page (MF<23). Enterprise COBOL
+          # Developer 9.0, icons ENT MF; 10.0 and the Japanese pages of 11.0 have no such page, the English pages of 11.0 and 12.0 have (GUID-1DA1E20E). Enterprise COBOL
           # 6.4 has it (Chapter 41, p. 537 of SC27-8713-03).
-          %only(MF<23 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) %except(MF<22) 'CONTENT-OF'
+          %only(MF<23 MF>=24 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) %except(MF<22) 'CONTENT-OF'
         | 'COS'                                  # *ANS85
         | 'DATE-OF-INTEGER'                      # *ANS85
         | 'DAY-OF-INTEGER'                       # *ANS85
@@ -8502,13 +8502,13 @@ def functionWithoutKeyword = %except(RM ISO<2002)
     | functionName : ('LENGTH' | 'BYTE-LENGTH')
     )
     # [MF] A section called as a function takes BY REFERENCE, VALUE or CONTENT before its
-    # arguments (GUID-507DB86F and GUID-D8820FEE of Enterprise Developer 9.0); 10.0 and 11.0 have
-    # neither, nor the page GUID-7241BE36 (MF<23). The page is marked MF, which FLAG reports.
+    # arguments (GUID-507DB86F and GUID-D8820FEE of Enterprise Developer 9.0); 10.0 has
+    # neither, nor the page GUID-7241BE36; the English pages of 11.0 and 12.0 have them again. The page is marked MF, which FLAG reports.
     '(' [ byArgument ([','] byArgument)* [[','] (LEADING | TRAILING)] ] ')'
     [referenceModifier]
 
   where private def byArgument =
-      ( %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<22) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
+      ( %only(MF<23 MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<22) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
       | # Without them, BY and the rest are not arguments: FLAG reports them, not reads them as names.
         (%not ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')))) argument
       )

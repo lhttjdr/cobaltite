@@ -1,6 +1,7 @@
 id: GUID-BDFEB990-447D-4E03-B93A-CE5A1A5923FB
 page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, 書き方 4 (パラメーター化セクション)
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this image again, the size of that of 9.0, with the same syntax; 10.0 does not
 icons: MF
 place: procedure
 template: {}.

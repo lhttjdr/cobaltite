@@ -78,7 +78,7 @@ So no program which its compiler takes had text skipped, and no gap of the gramm
 ### Progress
 
 - 11.0: transcribed 628 of 628 (100%, 2026-12-17), as the test prints it.
-- 12.0: 635 of 635 with the 7 images of `lists/b12.tsv` (2026-12-19); what is still to compare is in [note 4](#micro-focus-12).
+- 12.0: 654 of 654 with the images of `lists/b12.tsv` (2026-12-20); every syntax image of its pages has a specification with 12.0 ([note 4](#micro-focus-12)).
 - The diagrams which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (their list is `lists/old.tsv`, 338 which are syntax) are transcribed too, with the versions of each, so that the specifications give the syntax of each level: 338 of 338 (100%, 2026-12-17), as the test prints it. Five of them are `run-time`, as the same diagrams of 11.0: the arguments of `NUMVAL` and `NUMVAL-C` of 3.0 and 4.0 (lrpdf735, lrpdf736, lrpdf738, lrpdf739), the same as those of 11.0, and the item of the `CONTROL` clause (lrpdf510), which has fewer words than that of 5.0 on and the colours as integers.
 - The 442 diagrams of the first count are compared.
 
@@ -354,7 +354,7 @@ The 84 diagrams of the JVM COBOL reference of 11.0 brought, for Micro Focus:
 - level 78 with a type, `STATIC`, an access modifier and attributes (GUID-AD6B1202, GUID-F371F594);
 - the expressions `TABLE OF` without a type or with `SIZE`, `PARAM`/`PARAMETER` before a named argument and `PROP`/`PROPERTY` before the initializer of a property, `NAME OF TYPE ...` (`NAME OF` a member alone stays a qualified data name), `CONTAINS`, `AWAIT` and `INVOKE AWAIT` (NET), `RUN` and `METHOD` (GUID-CF8F85BD).
 
-From Enterprise Developer 9.0, which 10.0 left out: `PERFORM VARYING AUTO`, `THROUGH` a literal, `VARYING ... UNTIL EXIT`, `USING` with more declarations or `AUTO` (GUID-0A827FF0), and `BY REFERENCE`, `VALUE` or `CONTENT` in a section called as a function (GUID-507DB86F). The PERFORM phrases are drawn again by the English pages of 11.0 and 12.0 (GUID-4FAFD785, GUID-1C3D56C7), level 24, so only level 23, 10.0, reports them (the marks `MF<23 MF>=24` and `MF=23`); the BY phrases are reported at 23 and 24 (`MF<23`), and parameterized sections as a whole (GUID-5F718DAC, GUID-7241BE36 and GUID-B798A606 of 9.0, which have no page in 10.0 and 11.0); test: `micro_focus_by_the_jvm_cobol_reference`.
+From Enterprise Developer 9.0, which 10.0 left out: `PERFORM VARYING AUTO`, `THROUGH` a literal, `VARYING ... UNTIL EXIT`, `USING` with more declarations or `AUTO` (GUID-0A827FF0), `BY REFERENCE`, `VALUE` or `CONTENT` in a section called as a function (GUID-507DB86F), and parameterized sections as a whole (GUID-5F718DAC, GUID-7241BE36 and GUID-B798A606 of 9.0, which have no page in 10.0). The English pages of 11.0 and 12.0 draw them again (GUID-4FAFD785, GUID-1C3D56C7, GUID-B01D26E1, GUID-BDFEB990), level 24, so only level 23, 10.0, reports them (the marks `MF<23 MF>=24` and `MF=23`); tests: `micro_focus_by_the_jvm_cobol_reference`, `by_value_is_no_subscript`.
 
 - `OTHERWISE` in `IF` (GUID-59F456BD) is not taken without `OSVS`, `DOSVS` or `VSC2"1"` or `"2"`: only these reserve it (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN).
 - `COMPUTE` of boolean items (format 2 of HRLHLHPDF809) was already taken through the boolean operators of an arithmetic expression.
@@ -681,8 +681,8 @@ The tests of the diagrams check it (`diagrams_of_micro_focus` in `crates/cobalti
 Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
-- What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text; but the phrases of PERFORM, which the English pages of 11.0 and 12.0 draw again, only at level 23 (the marks `MF<23 MF>=24` and `MF=23`; `=` marks one level).
-- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12). Its English Language Reference is compared in part, 467 of its specifications have 12.0, and the 41 diagrams of 12.0 which differ from the Japanese ones of 11.0 have their own specifications or have 12.0 (`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
+- What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections) is reported at level 23 alone (`MF:10.0`), by the marks `MF<23 MF>=24` and `MF=23` of the grammar (`=` marks one level): the English pages of 11.0 and 12.0, level 24, draw it again.
+- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ✔: [below](#micro-focus-12).
 - Enterprise Developer 2.1 to 2.3 (levels 16 to 18) are partial versions of the book of diagrams, checked in part (below).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
 
@@ -704,7 +704,7 @@ Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (levels 16, 16
 
 ### Visual COBOL 12.0
 
-12.0 has the level of 11.0 (24), so strict mode cannot tell the two apart: at that level it takes what either draws. It stays ◐, as part of its diagrams is not compared yet.
+12.0 has the level of 11.0 (24), so strict mode cannot tell the two apart: at that level it takes what either draws. Strict mode is ✔ for it: every syntax image of its Language Reference and its JVM COBOL reference was compared with the specifications by 2026-12-20, and 653 specification files have 12.0.
 
 How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
 
@@ -744,7 +744,14 @@ The images of another size:
 
 - 82 images of 12.0 whose size is not that of the Japanese image of 11.0, compared with their specs on 2026-12-19: 2 are examples of HRLHLHNOTN; 4 are the changed diagrams above; 35 have the syntax of their spec and have 12.0 now (in 4 specs a word which the images do not underline was required since 3.0, corrected); 41 differ (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`), transcribed on 2026-12-20: 9 have 12.0, as their box moved into the line of icons over the format or a period is gone; 32 have a spec `<id>@12.0` with the versions 11.0 and 12.0. What they need was added at level 24: VALUE with an arithmetic expression, ** and B-AND, B-OR, B-XOR, B-NOT in constant expressions, POINTER TO typedef-name, ASYNC of METHOD-ID, a conditional expression in SET format 20, and the PERFORM phrases which 9.0 had and 10.0 left out. Where 12.0 draws what is no syntax (an F before the literal of EXTERNAL, TRUE | 1 among the operators, a second period in the class and interface headers), the spec says so and the sentences are refused or written as in 11.0.
 
-Still to compare (docs/todo.md): 113 diagrams of the lists of the newest version whose specifications do not have 12.0 (2026-12-20), as no image of the 12.0 pages was paired with them by its name. 84 are of the JVM COBOL reference (`lists/jvm.tsv`); 29 of the Language Reference, some of which the 12.0 pages have under a name cut short (`file-description-entry-skeleton_hrlhlhpdf301im_...`, `unstring-lr_guid-a38a015f-...`) or another name. Until they are compared, the Strict cell of 12.0 stays ◐.
+The rest, compared on 2026-12-20: the diagrams of the lists of the newest version which no 12.0 image was paired with by its name (113) and the 12.0 images no specification had (the JVM COBOL reference of 12.0 was fetched for it, `reference/README.md`):
+
+- 89 have the size of the Japanese image and the same syntax, or other names only; they have 12.0. RECORDING MODE format 2 is drawn with the image of format 3, the same syntax.
+- 13 differ, with specifications `<id>@12.0`: of the JVM COBOL reference (12.0 only, as its English pages of 11.0 are not here) NULLABLE, `AS IF`, the parameter list with `= default-value`, ITERATOR-ID of `self`, the constant fields, the enum, the fields with PROPERTY or EVENT, METHOD-ID with NEW and ASYNC, TABLE OF with an expression, `[IS] [NOT] CONTAINS`, `NOT INSTANCE OF`; of the Language Reference (11.0 and 12.0) the generic suppress phrase with CONTENT and the general format of the data division. Format 2 of MOVE of the JVM COBOL reference is new (`lists/b12.tsv`).
+- 9 Japanese diagrams of 11.0 are replaced in 12.0 by ones which have specifications: FUNCTION-ID formats 1 and 2, JSON PARSE, qualification format 1, identifier format 2, the procedure division with sections, the comparison of procedure pointers, the PERFORM of JVM COBOL; the declaration of local data items has one image less.
+- 11 diagrams of 9.0 which 10.0 left out are drawn again by the English pages of 11.0 and 12.0 (the PERFORM of JVM COBOL by 12.0): parameterized sections, CONTENT-OF, CALL format 2 (with ON EXCEPTION, `@12.0`), the ENTCOBOL compilation group, qualification and identifier format 1. The grammar takes them from level 24 again and reports them at 23 alone, as the PERFORM phrases.
+
+The grammar takes at level 24: VALUE with an arithmetic expression, `**` and the bitwise operators in constant expressions, POINTER TO typedef-name, ASYNC of METHOD-ID, a conditional expression in SET format 20, `[IS] [NOT] CONTAINS`, `NOT INSTANCE OF`.
 
 ### By the lists of changes
 
