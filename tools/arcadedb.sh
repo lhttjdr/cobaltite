@@ -40,7 +40,7 @@ running=$("${docker[@]}" inspect -f '{{.State.Running}} {{.Config.Image}}' "$nam
 if [ "$running" != "true $image" ]; then
   "${docker[@]}" rm -f "$name" >/dev/null 2>&1 || true
   "${docker[@]}" run -d --name "$name" -p "$port:2480" -v "$import:/import" \
-    -e JAVA_OPTS="-Darcadedb.server.rootPassword=$password" "$image" >/dev/null
+    -e JAVA_OPTS="-Darcadedb.server.rootPassword=$password -Darcadedb.server.restoreImportAllowLocalUrls=true" "$image" >/dev/null
 fi
 ready=
 for _ in $(seq 1 "$wait"); do
