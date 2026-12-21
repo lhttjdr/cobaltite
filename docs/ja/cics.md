@@ -41,7 +41,7 @@ aid = "PF3"
 | `aid`、`cursor` | タスクを開始させたキー（`"ENTER"`、`"CLEAR"`、`"PA1"`、`"PF3"` など）と、カーソルの位置。なければ最初の `input` のもの |
 | `commarea` | その文字を書いた `value`。または [パラメータ](input.md#パラメータ)と同じく `values`、`rest`、そして `DFHCOMMAREA` より短い場合は `length` |
 | `date-format` | `YYMMDD`、`DDMMYY`、`MMDDYY`：`FORMATTIME DATE` が返すもの |
-| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です。入力順ファイルには `entry-sequenced = true` で `key` はなく、拡張アドレッシングのものにはさらに `extended = true` で、`records` はどれも `{ rba = 0, record = "..." }` です |
+| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です。入力順ファイルには `entry-sequenced = true` で `key` はなく、拡張アドレッシングのものにはさらに `extended = true` で、`records` はどれも `{ rba = 0, record = "..." }` です。`new-rbas` は `WRITE` が新しいレコードに順に与えるアドレスです |
 | `ts` | 一時記憶域キュー：`name` と `items`。存在するのはこれですべてです。一つもなければ `ts = []` |
 | `td` | 一時データキュー：`name` と `records` |
 | `input` | 各 `RECEIVE` が受け取るもの。ファイル中の順です：`aid`、`cursor`、そして `text` か、マップのフィールドに対する `values`（`values = { NAMEI = "BOB" }` など）のどちらか。特定のマップだけのものなら `map` も |
@@ -56,6 +56,7 @@ aid = "PF3"
 | `screen` | 端末の行数と桁数、つまりその `DEFINE TYPETERM` の DEFSCREEN。なければそのページのとおり `[24, 80]` です（HRMTRHCSDS08） |
 | `page` | `ACCUM` のページサイズ、つまり同じ定義の PAGESIZE。なければこれも `[24, 80]` です |
 | `paging` | `PAGING` のため：`retrieve` と `purge` は CSPG の要求のコード、つまり SIT の PGRET と PGPURGE で、デフォルトはありません（dfha2_sitparm_descriptions）。たとえば `"P/"` と `"T/"` です。`chain` と `copy` は、リージョンに PGCHAIN と PGCOPY があればそのコードで、規則は PGRET と同じです（dfha2_pgchain、dfha2_pgcopy）。`ati` は端末に ATI があるかどうかで、あれば CSPG はタスクの終わりにひとりでに始まります（dfhp320）。要求は `input` の `text` 付きの入力です |
+| `systems` | `SYSID` が指せるリモートシステムで、`name` を持つ `[[cics.systems]]` です。これらとローカルシステム（`assign` の `SYSID`）以外の名前へのコマンドは `SYSIDERR` で終わります。[下](#five-options-of-enterprise-developer)を参照してください |
 | `conditions` | 条件で終わるコマンド。後述を参照してください |
 
 ファイルとキューは、プログラムがそれを変更した後で `SYNCPOINT ROLLBACK` を使う場合、`recoverable = true` か `false` も必要です。
@@ -98,7 +99,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、`RRN` で相対レコードのファイル、`RBA` または `XRBA` で入力順ファイルに対して。ただし入力順ファイルへの `WRITE` は除きます。`TOKEN` は `READ`、`REWRITE`、`DELETE`、`UNLOCK` で使え、`READNEXT` と `READPREV` では使えません。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、`RRN` で相対レコードのファイル、`RBA` または `XRBA` で入力順ファイルに対して。入力順ファイルへの `WRITE` は `new-rbas` の次のアドレスを取ります。`TOKEN` は `READ`、`REWRITE`、`DELETE`、`UNLOCK` で使え、`READNEXT` と `READPREV` では使えません。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ `READQ` の `SET` も |
 | `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ 記述にマップセットのマクロがあれば、`SEND MAP` はそれから画面を組み立てます（[BMS マップセット](#bms-マップセット)）。なければマップが画面上でどう見えるかは分かりません。マップの `ACCUM` と `PAGING` はマクロがあるときだけです。`PURGE MESSAGE` も |
 | `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`RETRIEVE SET` は除きます。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
@@ -367,17 +368,21 @@ Cobaltite のコマンドにとっての意味：
 - Enterprise Developer では `ASSIGN ABDUMP` と `ABPROGRAM` は `x"00"` を、`USERNAME` は空白を返します。ここでは `ASSIGN` のほかのオプションと同じく記述の `assign` から取られます。そのようなプログラムの記述にはこれらの値を書いてください。
 - ファイル、キュー、`LINK`、`START`、`CANCEL` のコマンドの `SYSID` は、ローカルシステムを指す必要があります。ローカルシステムは、`ASSIGN SYSID` と同じく `cics.assign` の `SYSID` が与えます。
   - そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。
-  - ほかのシステムは、それを記述するものがないので拒否されます。`cics.conditions` はそのようなコマンドに `SYSIDERR` を持たせることができます。
+  - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムは、いまは拒否されます。[下](#five-options-of-enterprise-developer)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
 - Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../todo.md) にあります。
-  - オプション：たとえばほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の五つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
+  - オプション：たとえば記述されたリモートシステムの `SYSID`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の四つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
 <a id="five-options-of-enterprise-developer"></a>
 #### Enterprise Developer の五つのオプション
 
-Enterprise Developer 11.0 は、Cobaltite がいまは拒否する五つのオプションを完全サポートしています。そのページにはラベルしかなく、オプションが何をするかは CICS TS によります。以下はマニュアルの記述と、記述ファイルに必要なものです。まだ実装されていません。調査記録は [evidence.md](evidence.md#cics-five-options-of-enterprise-developer) にあります。
+Enterprise Developer 11.0 は、Cobaltite が拒否していた五つのオプションを完全サポートしています。そのページにはラベルしかなく、オプションが何をするかは CICS TS によります。以下はマニュアルの記述と、記述ファイルに必要なものです。
+
+- 実行されるもの：ローカルでも記述されてもいないシステムの `SYSIDERR`、`RBA` または `XRBA` 付きの `WRITE`。
+- 拒否のままのもの：記述されたシステムの `SYSID`、`TOKEN`、`SEND MAP` の `SET`、コンテナの変換。
+- 調査記録は [evidence.md](evidence.md#cics-five-options-of-enterprise-developer) にあります。
 
 | オプション | Enterprise Developer 11.0 のページ |
 | --- | --- |
@@ -389,27 +394,35 @@ Enterprise Developer 11.0 は、Cobaltite がいまは拒否する五つのオ�
 
 API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引用に 6.x とあるものは 6.x のページです。ページ ID は IBM Documentation のものです。
 
-ほかのシステムの `SYSID`。ローカルシステムでも記述ファイルにあるリモートシステムでもない名前は `SYSIDERR` で、これにはシステムの一覧しか要りません。記述されたシステムなら、コマンドはそのシステムのリソースに対して実行され、条件はローカルのものと同じです。
+ほかのシステムの `SYSID`。ローカルシステムでも記述ファイルにあるリモートシステムでもない名前は `SYSIDERR` で、これにはシステムの一覧しか要らず、実行されます。記述されたシステムなら、コマンドはそのシステムのリソースに対して実行され、条件はローカルのものと同じですが、いまは拒否されます。
 
 - 「The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a CONNECTION or IPCONN definition」は `SYSIDERR` です（READ、dfhp4_read。WRITE、dfhp4_write。6.x も同じ）。
 - この `SYSIDERR` の `RESP2`：
   - ファイルのコマンドでは 130。
   - `READQ TS` と `WRITEQ TS` では 4。
   - `LINK` では 18、「The SYSID specified cannot be found in the intersystem table」（dfhp4_link）。
-  - `DELETEQ TS`、一時データのコマンド、`START`、`CANCEL` ではなし。`START` は「the nature of the error is indicated by the second byte of the EIBRCODE」ですが、その値はどのページにもありません。それを見るプログラムは拒否されます。
+  - `DELETEQ TS`、一時データのコマンド、`CANCEL` ではなし。
+  - `START` でもなし：その `RESP2` 1「The dynamic routing program rejected the START request」と 2（`CHANNEL` がそれをサポートしないシステムに送られたとき）は名前についてのものではありません（dfhp4_start）。
+- `EIBRCODE`：ファイル、キュー、`START`、`CANCEL` のコマンドではバイト 0 が X'D0' で、「When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE」です（API リファレンス 5.3 の EIB フィールド、EIBRCODE、注 1 と図 5、899 ページ）。
+  - どのシステムの名前でもない名前では X'0C00'、「name not that of TCTSE」です。X'0C04' は「name not that of remote TCTSE」です。
+  - その表には `LINK` の `SYSIDERR` の行がないので、そのあと `EIBRCODE` を使うプログラムは拒否されます。
 - リモートのリソース：「Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local」（Intercommunication Guide 5.3、SC34-7415-00、「Function shipping exception conditions」）。「The link to the remote system is out of service」のときも `SYSIDERR` です。
 - `SYSID` 付きでは「If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition」（dfhp4_write）。それらがないと「an INVREQ with RESP2=23 might occur」ですが、「might」は規則ではないので、そのようなコマンドは拒否されます。
+  - `READ` は常に `LENGTH` が必要で（「This option must be specified if SYSID is specified」）、`RBA` と `RRN` がなければ `KEYLENGTH` も必要です（dfhp4_read）。`READNEXT` と `READPREV` は、それらがなければ両方が必要です（dfhp4_readnext、dfhp4_readprev）。
+  - `DELETE`、`STARTBR`、`RESETBR` は、`RBA` と `RRN` がなければ `KEYLENGTH` が必要です（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
+  - `WRITE` の `LENGTH` は「must either be specified explicitly or must be capable of being defaulted from the FROM option」ですが、これはアセンブラー言語と PL/I についてです。COBOL は挙げられていないので、書く必要があります。
 - `SYSID` 付きの `LINK` は、プログラムをほかのリージョンで分散プログラムリンク（DPL）のサーバーとして実行します：「A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition」（dfhp4_link）。そこでは端末のコマンドなどが `INVREQ` 200、「A distributed program link server application ...」で、「RESP2 values are not returned for conditions occurring on DPL requests」です。
-- 記述ファイルには `cics.systems` が必要です：各システムの名前、そのファイル、キュー、プログラム、リンクが使用不可かどうか。
+- 記述ファイルは `[[cics.systems]]` で各リモートシステムの `name`（1 から 4 文字、ローカルシステムではないもの）を与えます。機能シップ（function shipping）には、さらに各システムのファイル、キュー、プログラム、リンクが使用不可かどうかが必要になります。
 
-`RBA` または `XRBA` 付きの `WRITE`。CICS はレコードを末尾に追加し、そのアドレスを RIDFLD に返します。このアドレスは VSAM が計算し、CICS のページにはその方法がないので、記述ファイルが与える必要があります。
+`RBA` または `XRBA` 付きの `WRITE`。CICS はレコードを末尾に追加し、そのアドレスを RIDFLD に返します。このアドレスは VSAM が計算し、CICS のページにはその方法がないので、記述ファイルが与え、これは実行されます。
 
 - 「For a VSAM ESDS or VSAM extended format, extended addressing ESDS, the record is always added at the end of the data set. CICS does not use the identification field specified in RIDFLD when calculating the relative byte address」と「the new RBA or XRBA is returned to the application in the record identification field specified in the RIDFLD option」（dfhp4_write、5.3 と 6.x）。
 - RIDFLD は「is an output field that contains the relative byte address (greater than or equal to zero) of the record if the command is successful. This RBA value is calculated for you by CICS.」
 - 条件：`INVREQ` 59、「XRBA was specified, but the data set is not an extended addressing ESDS」。`INVREQ` 51、RLS モードのキー順ファイルへの `RBA`。`LENGERR` 10、12、14 はほかのファイルと同じ。`NOSPACE`。
 - `RBA` は「VSAM ESDS base data sets only」です。RLS モードでないキー順ファイルへの `RBA` 付き `WRITE` が何をするかは書かれていないので、拒否のままです。
 - Micro Focus の File Handler は、レコードのアドレスをどこに置くかは述べていますが（Server Express 4.0 SP2、`fhexfh.htm`、「Relative Byte Addressing」）、どう数えるかは述べていません。
-- 記述ファイルには、ファイルの新しいレコードそれぞれのアドレスが必要です。たとえば `WRITE` の順の一覧 `new-rbas` で、それを超える `WRITE` は拒否されます。
+- 記述ファイルは `new-rbas` で、ファイルの新しいレコードそれぞれのアドレスを `WRITE` の順に与えます。どれも既存のレコードとその前のアドレスより後です。一覧を超える `WRITE` は拒否されます。
+- 回復可能なファイルへのそのような `WRITE` のあとの `SYNCPOINT ROLLBACK` は、そのアドレスがどうなるかどのページにもないので拒否されます。
 
 `READNEXT` と `READPREV` の `TOKEN`。RLS モードで開かれないファイル（これが省略時）では、`UPDATE` や `TOKEN` は `INVREQ` 54 です。トークンを得るのは、記述ファイルが RLS と指定したファイルだけです。
 
@@ -428,7 +441,9 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - ここではプログラムの文字は EBCDIC ではなく ASCII なので、それから組み立てた 3270 ストリームも 3270 が受け取るものにはなりません。
 - できること：`SET` のあと、そのページを `SEND TEXT MAPPED`（Enterprise Developer はサポート、HRRHCAPIAS09）で送る往復。ただしインタープリターが、ページのバイトを読むプログラムを拒否できる場合です。
 
-コンテナの変換。`DATATYPE`、`BIT`、`CHAR` の規則はすでに実行されます（[上](#記憶域とチャネル)）。足りないのは変換そのもので、その表はサイトが z/OS の変換サービスに与えるものです。表の要らない部分は実装できます。
+コンテナの変換。`DATATYPE`、`BIT`、`CHAR` の規則はすでに実行されます（[上](#記憶域とチャネル)）。足りないのは変換そのもので、その表は CICS 自身の以前からの表と、サイトが z/OS の変換サービスに与えるものです。表の要らない部分は実装できます。
+
+- 「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used」（dfhp3_dcprep）。それらの表のバイトを示すページは見つからないので、表による変換は拒否のままです。
 
 - 「CICS supports character conversions with the z/OS conversion services」、「Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image」（Application Programming Guide 5.3、「Preparing for code page conversion with channels」、dfhp3_dcprep）。したがって `CCSIDERR` 2、「an unsupported combination」はサイトによります。
 - 表が要らないもの：
@@ -457,7 +472,7 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 
 入力順ファイルのレコードはそのアドレスによります。CICS のどのページもアドレスの数え方を言わないので、アドレスは記述が与えます：「each record is identified by its relative byte address (RBA)」、「After a record has been stored in an ESDS, its RBA remains constant」（dfhp3mk）。
 
-- そのため、新しいレコードにアドレスが必要になる `WRITE` は拒否されます。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。
+- そのため、`WRITE` は記述の `new-rbas` の次のアドレスを取ります（[上](#five-options-of-enterprise-developer)）。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。
 - RIDFLD には `RBA` が、拡張アドレッシングのものには `XRBA` が必要です（dfhp3a8）。ほかのファイルへの `XRBA` は `INVREQ` 59、`DELETE` は `INVREQ` 21 です（READ dfhp4_read、DELETE dfhp4_delete）。
 - `EQUAL` がなければ、ブラウズは相対レコードと同じく RIDFLD 以降の最初のアドレスから始まります。
 

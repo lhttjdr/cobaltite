@@ -73,14 +73,22 @@ impl Stores {
         let Stores { now, before, .. } = self;
         for (f, old) in now.files.iter_mut().zip(&before.files).filter(|(f, old)| f.records != old.records) {
             match f.recoverable {
-                None => return Err(format!("the file {}", f.name)),
+                None => return Err(not_told(&format!("the file {}", f.name))),
+                // "the record is always added at the end of the data set" (dfhp4_write): no page
+                // tells what becomes of the address of one which is rolled back.
+                Some(true) if f.address.is_some() && f.records.keys().any(|k| !old.records.contains_key(k)) => {
+                    return Err(format!(
+                        "not supported: SYNCPOINT ROLLBACK of WRITE to {}, which is entry-sequenced, as no page tells what becomes of the address of the new record",
+                        f.name
+                    ));
+                }
                 Some(true) => f.records = old.records.clone(),
                 Some(false) => {}
             }
         }
         for (q, old) in now.transient.iter_mut().zip(&before.transient).filter(|(q, old)| q.records != old.records) {
             match q.recoverable {
-                None => return Err(format!("the queue {}", q.name)),
+                None => return Err(not_told(&format!("the queue {}", q.name))),
                 Some(true) => q.records = old.records.clone(),
                 Some(false) => {}
             }
@@ -94,7 +102,7 @@ impl Stores {
             }
             match (old.and_then(|o| o.queue.recoverable), old, new) {
                 // Nothing tells it of one which the program made either.
-                (None, ..) | (_, None, _) => return Err(format!("the queue {name}")),
+                (None, ..) | (_, None, _) => return Err(not_told(&format!("the queue {name}"))),
                 (Some(false), ..) => {}
                 (Some(true), Some(o), Some(i)) => now.temporary[i].queue = o.queue.clone(),
                 (Some(true), Some(o), None) => now.temporary.push(o.clone()),
@@ -102,6 +110,10 @@ impl Stores {
         }
         Ok(())
     }
+}
+
+fn not_told(what: &str) -> String {
+    format!("the description of the input does not tell whether {what} is `recoverable`")
 }
 
 /// The first key from here on. Without `or_later` it has to be this one, or
@@ -281,8 +293,8 @@ pub trait Store: Executes {
                 self.gives_record(c, file, &key)
             }
             CicsCommand::Write => {
-                if self.state().stores.now.files[file].address.is_some() {
-                    return wrong(format!("not supported: WRITE to {name}, which is entry-sequenced, as no page tells which RBA CICS gives the new record: {}", c.text));
+                if let Some(size) = self.state().stores.now.files[file].address {
+                    return self.adds_at_end(c, file, size);
                 }
                 let wanted = self.wanted_key(c, file)?;
                 let (record, wrong_length) = self.new_record(c, file)?;
@@ -360,6 +372,31 @@ pub trait Store: Executes {
             }
             _ => self.browse(c, file, name),
         }
+    }
+
+    /// WRITE to an entry-sequenced file: "the record is always added at the end of the data set.
+    /// CICS does not use the identification field specified in RIDFLD when calculating the
+    /// relative byte address", and "the new RBA or XRBA is returned to the application in the
+    /// record identification field specified in the RIDFLD option" (dfhp4_write). As no page tells
+    /// how the address is counted, it is the next of `new-rbas` of the description.
+    fn adds_at_end(&mut self, c: &Command<Self::Parts>, file: usize, size: usize) -> Done<()> {
+        // RBA, or XRBA for an extended one; XRBA for another is INVREQ 59.
+        self.wanted_key(c, file)?;
+        let (record, wrong_length) = self.new_record(c, file)?;
+        let f = &self.state().stores.now.files[file];
+        let Some(address) = f.new_rbas.first().cloned() else {
+            return wrong(format!(
+                "not supported: WRITE to {}, which is entry-sequenced, beyond `new-rbas` of the description of the input, which tells the address of each new record: {}",
+                f.name, c.text
+            ));
+        };
+        let ridfld = self.part_of(c, "RIDFLD", size)?;
+        self.bytes_mut(ridfld, size).copy_from_slice(&address);
+        let f = &mut self.state_mut().stores.now.files[file];
+        f.new_rbas.remove(0);
+        f.records.insert(address, record);
+        self.tells(c, &[])?;
+        wrong_length.map_or(Ok(()), |resp2| raised("LENGERR", resp2))
     }
 
     /// "or until completion of a corresponding REWRITE, DELETE, or UNLOCK command"
@@ -584,9 +621,7 @@ pub trait Store: Executes {
         stores.held.clear();
         let rolls_back = has(c, "ROLLBACK");
         if rolls_back {
-            stores.roll_back().map_err(|what| {
-                Problem::Text(format!("the description of the input does not tell whether {what} is `recoverable`: {}", c.text))
-            })?;
+            stores.roll_back().map_err(|why| Problem::Text(format!("{why}: {}", c.text)))?;
         }
         stores.before = stores.now.clone();
         self.ends_sql_unit(rolls_back);

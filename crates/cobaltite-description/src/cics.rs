@@ -52,6 +52,15 @@ pub struct Cics {
     pub page: Option<(usize, usize)>,
     /// The codes of CSPG, and whether the terminal has ATI.
     pub paging: Option<Paging>,
+    /// The remote systems, which SYSID can name besides the local one.
+    pub systems: Vec<System>,
+}
+
+/// A remote system, "defined by a CONNECTION or IPCONN definition" (dfhp4_read). Commands are not
+/// shipped to it yet; only its name counts.
+#[derive(Clone, Debug)]
+pub struct System {
+    pub name: String,
 }
 
 /// What CSPG needs: the codes of PGRET and PGPURGE of the SIT, which have no default
@@ -114,6 +123,9 @@ pub struct DataSet {
     pub is_variable: bool,
     pub records: BTreeMap<Vec<u8>, Vec<u8>>,
     pub recoverable: Option<bool>,
+    /// For an entry-sequenced file, the addresses which WRITE gives its new records, in their
+    /// order, as RIDFLD has them: "This RBA value is calculated for you by CICS" (dfhp4_write).
+    pub new_rbas: Vec<Vec<u8>>,
 }
 
 #[derive(Clone, Debug)]
@@ -233,10 +245,38 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cic
                 if key == "screen" { out.screen = size } else { out.page = size }
             }
             "paging" => out.paging = Some(paging(table(key, item)?, item)?),
+            "systems" => out.systems = tables(key, item)?.into_iter().map(system).collect::<Read<_>>()?,
             _ => return Err(unknown(key, "cics", item)),
         }
     }
+    if let Some(item) = all.get("systems") {
+        let local = match out.assigns.get("SYSID") {
+            Some(Value::Text(t)) => Some(t.trim_end().to_string()),
+            _ => None,
+        };
+        for (i, s) in out.systems.iter().enumerate() {
+            if out.systems[..i].iter().any(|o| o.name == s.name) {
+                return Err((format!("the system {} is in `cics.systems` twice", s.name), item.span()));
+            }
+            if local.as_deref() == Some(s.name.as_str()) {
+                return Err((format!("the system {} is the local one, SYSID in `cics.assign`, so not a remote one of `cics.systems`", s.name), item.span()));
+            }
+        }
+    }
     Ok(out)
+}
+
+/// `[[cics.systems]]`: `name`, of 1 to 4 characters, as SYSID has it.
+fn system((all, span): Entry) -> Read<System> {
+    let mut called = None;
+    for (key, item) in all.iter() {
+        match key {
+            "name" => called = Some(name(key, item, 4)?),
+            _ => return Err(unknown(key, "a system", item)),
+        }
+    }
+    let Some(name) = called else { return Err(("a system must have a name".into(), span)) };
+    Ok(System { name })
 }
 
 /// `[cics.paging]`: `retrieve` and `purge`, the codes of PGRET and PGPURGE, `chain` and `copy`,
@@ -409,6 +449,7 @@ fn commarea(all: &dyn TableLike, at: &Item) -> Read<Commarea> {
 fn data_set((all, span): Entry) -> Read<DataSet> {
     let (mut called, mut key, mut size, mut is_variable, mut records, mut recoverable) = (None, None, None, false, Vec::new(), None);
     let (mut is_relative, mut is_entry_sequenced, mut is_extended) = (false, false, false);
+    let mut new_rbas: Option<(Vec<u64>, Item)> = None;
     for (entry, item) in all.iter() {
         match entry {
             "name" => called = Some(name(entry, item, 8)?),
@@ -437,6 +478,11 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             "relative" => is_relative = yes_or_no(entry, item)?,
             "entry-sequenced" => is_entry_sequenced = yes_or_no(entry, item)?,
             "extended" => is_extended = yes_or_no(entry, item)?,
+            "new-rbas" => {
+                let all = item.as_array().map(|a| a.iter().map(|v| v.as_integer().and_then(|n| u64::try_from(n).ok())).collect::<Option<Vec<_>>>());
+                let Some(Some(all)) = all else { return Err(("new-rbas must be a list of numbers from 0 on".into(), item.span())) };
+                new_rbas = Some((all, item.clone()));
+            }
             _ => return Err(unknown(entry, "a file", item)),
         }
     }
@@ -487,7 +533,32 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             return Err((format!("two records of {called} have the same key, or number"), at));
         }
     }
-    Ok(DataSet { name: called, key, is_relative, address, size, is_variable, records: sorted, recoverable })
+    let new_rbas = match new_rbas {
+        None => Vec::new(),
+        Some(_) if !is_entry_sequenced => return Err((format!("only an entry-sequenced file has new-rbas: {called}"), span)),
+        Some((all, item)) => {
+            // "the record is always added at the end of the data set" (dfhp4_write).
+            let mut last = sorted.keys().next_back().map(|k| rba_of(k));
+            let mut out = Vec::new();
+            for n in all {
+                if last.is_some_and(|l| n <= l) {
+                    return Err((format!("each of new-rbas of {called} must be beyond the records and the new-rbas before it, as WRITE adds a record at the end"), item.span()));
+                }
+                if !is_extended && n >= u64::from(u32::MAX) {
+                    return Err((format!("a new rba of {called}, which is not extended, is less than 4294967295"), item.span()));
+                }
+                last = Some(n);
+                out.push(if is_extended { n.to_be_bytes().to_vec() } else { (n as u32).to_be_bytes().to_vec() });
+            }
+            out
+        }
+    };
+    Ok(DataSet { name: called, key, is_relative, address, size, is_variable, records: sorted, recoverable, new_rbas })
+}
+
+/// The address of a record of an entry-sequenced file, from the bytes of RIDFLD.
+fn rba_of(key: &[u8]) -> u64 {
+    key.iter().fold(0, |n, b| n << 8 | u64::from(*b))
 }
 
 /// Where a record of the description is.

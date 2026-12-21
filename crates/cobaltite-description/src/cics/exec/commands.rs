@@ -110,6 +110,13 @@ pub trait Commands: Executes {
             let (at, value) = found.map_or((3, number as u8), |r| (r.2, r.3));
             code[at] = value;
         }
+        // "When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE":
+        // X'0C00', "name not that of TCTSE", for a name which no system has (EIB fields, EIBRCODE,
+        // note 1 and figure 5 of the API reference of 5.3, SC34-7402-00). LINK has no row for
+        // SYSIDERR there.
+        if condition == "SYSIDERR" && c.function[0] != 0x0e && self.undefined_system(c)? {
+            code[1] = 0x0c;
+        }
         self.eib_field("EIBRCODE").copy_from_slice(&code);
         for (field, place, n) in [("EIBRESP", &c.resp, number), ("EIBRESP2", &c.resp2, resp2)] {
             self.eib_number(field, n as i128);
@@ -120,13 +127,13 @@ pub trait Commands: Executes {
         Ok(())
     }
 
-    /// A condition which the description has for this command.
+    /// A condition which the description has for this command, or SYSIDERR for a system which
+    /// is neither the local one nor described.
     fn forced(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
         if let Some(forced) = self.forced_condition(c)? {
             return Ok(Some(forced));
         }
-        self.on_this_system(c)?;
-        Ok(None)
+        self.on_this_system(c)
     }
 
     /// SYSID which names the local system, which ASSIGN SYSID gives: "in which case the resource
@@ -134,18 +141,54 @@ pub trait Commands: Executes {
     /// definitions on the local system are not referenced, unless the SYSID option names the local
     /// system" (function shipping, dfht124), "If you specify a local system name in the SYSID
     /// option ..., CICS ignores the name" (LINK, dfhp4_link).
-    fn on_this_system(&self, c: &Command<Self::Parts>) -> Result<(), Problem> {
-        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(()) };
-        let local = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.assigns.get("SYSID"));
-        match local {
-            Some(crate::Value::Text(name)) if name.trim_end() == sysid.trim_end() => Ok(()),
-            Some(crate::Value::Text(_)) => wrong(format!(
-                "not supported: SYSID('{}'), which is not the local system, SYSID in `cics.assign`, as nothing describes another one: {}",
-                sysid.trim_end(),
-                c.text
-            )),
-            _ => wrong(format!("the description of the input needs the name of the local system, as a text, as SYSID in `cics.assign`: {}", c.text)),
+    ///
+    /// A name which is "neither the local system nor a remote system that is defined by a
+    /// CONNECTION or IPCONN definition" is SYSIDERR (dfhp4_read, dfhp4_write), with RESP2 130 for
+    /// the commands for files, 4 for READQ TS and WRITEQ TS, 18 for LINK, "The SYSID specified
+    /// cannot be found in the intersystem table" (dfhp4_link), and none for the others. A system
+    /// which `cics.systems` describes would get the command shipped to it, which is not done.
+    fn on_this_system(&self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
+        use CicsCommand::*;
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(None) };
+        let cics = self.description().and_then(|d| d.cics.as_ref());
+        let Some(crate::Value::Text(local)) = cics.and_then(|c| c.assigns.get("SYSID")) else {
+            return wrong(format!("the description of the input needs the name of the local system, as a text, as SYSID in `cics.assign`: {}", c.text));
+        };
+        if local.trim_end() == sysid {
+            return Ok(None);
         }
+        needs_lengths(c)?;
+        if cics.is_some_and(|x| x.systems.iter().any(|s| s.name == sysid)) {
+            return wrong(format!(
+                "not supported: SYSID('{sysid}'), a remote system which `cics.systems` describes, as commands are not shipped to another system: {}",
+                c.text
+            ));
+        }
+        // EIBRCODE of LINK has no row for SYSIDERR (EIB fields, EIBRCODE, of the API reference).
+        if c.command == Link && self.program_uses("EIBRCODE") {
+            return wrong(format!(
+                "not supported: SYSIDERR of LINK in a program which uses EIBRCODE, as the API reference gives no byte 0 of EIBRCODE for it: {}",
+                c.text
+            ));
+        }
+        let resp2 = match c.command {
+            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => 130,
+            ReadTs | WriteTs => 4,
+            Link => 18,
+            // The pages of DELETEQ TS, of the commands for transient data and of CANCEL give no
+            // RESP2 for SYSIDERR; those of START, 1 and 2, are for routing and CHANNEL.
+            DeleteTs | ReadTd | WriteTd | DeleteTd | Start | Cancel => 0,
+            _ => return wrong(format!("not supported: SYSID of EXEC CICS {}, for which no page gives SYSIDERR: {}", c.command.name(), c.text)),
+        };
+        Ok(Some(("SYSIDERR", resp2)))
+    }
+
+    /// Whether SYSID names a system which is neither the local one nor described.
+    fn undefined_system(&self, c: &Command<Self::Parts>) -> Result<bool, Problem> {
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(false) };
+        let cics = self.description().and_then(|d| d.cics.as_ref());
+        let Some(crate::Value::Text(local)) = cics.and_then(|c| c.assigns.get("SYSID")) else { return Ok(false) };
+        Ok(local.trim_end() != sysid && !cics.is_some_and(|x| x.systems.iter().any(|s| s.name == sysid)))
     }
 
     fn forced_condition(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
@@ -239,3 +282,37 @@ pub trait Commands: Executes {
 }
 
 impl<E: Executes + ?Sized> Commands for E {}
+
+/// What a command for a file needs with SYSID of another system, as CICS cannot find it in the
+/// resource definition then (API reference of 5.3, SC34-7402-00):
+/// - READ: LENGTH, "This option must be specified if SYSID is specified"; and KEYLENGTH "If you
+///   specify SYSID, and omit both RBA and RRN" (dfhp4_read);
+/// - READNEXT, READPREV: "LENGTH and KEYLENGTH" without RBA and RRN (dfhp4_readnext,
+///   dfhp4_readprev); WRITE without RBA, XRBA and RRN (dfhp4_write), whose LENGTH can be left to
+///   FROM only in assembler language and PL/I;
+/// - DELETE, STARTBR, RESETBR: KEYLENGTH without RBA and RRN (dfhp4_delete, dfhp4_startbr,
+///   dfhp4_resetbr).
+///
+/// Without them "an INVREQ with RESP2=23 might occur" (dfhp4_write), which is no rule, so such a
+/// command is refused. XRBA counts as RBA does, as KEYLENGTH does not go with it.
+fn needs_lengths<P: cobaltite_runtime::cics::Parts>(c: &Command<P>) -> Result<(), Problem> {
+    use CicsCommand::*;
+    let numbered = ["RBA", "XRBA", "RRN"].iter().any(|o| has(c, o));
+    let (length, keylength) = match c.command {
+        Read => (true, !numbered),
+        ReadNext | ReadPrevious | Write => (!numbered, !numbered),
+        StartBrowse | ResetBrowse => (false, !numbered),
+        Delete => (false, !numbered && has(c, "RIDFLD")),
+        _ => (false, false),
+    };
+    for (needed, option) in [(length, "LENGTH"), (keylength, "KEYLENGTH")] {
+        if needed && !has(c, option) {
+            return wrong(format!(
+                "not supported: EXEC CICS {} with SYSID of another system and without {option}, which CICS cannot find in the resource definition then: {}",
+                c.command.name(),
+                c.text
+            ));
+        }
+    }
+    Ok(())
+}
