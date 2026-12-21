@@ -177,6 +177,11 @@ The search terms with which the web was searched on 2026-12-17 for what IBM and 
 
 No IBM manual or support page says what the bytes of the record area hold after `READ` gives a record shorter than the area. Every one that speaks calls them undefined, from OS/VS COBOL of 1983 to Enterprise COBOL 6.4, so `run.files.rest-of-area = "undefined"` stays. Searched on 2026-12-22 (T0107).
 
+Decision: programs which use these bytes stay refused. The user decided so on 2026-12-22, after the wider search and the check of the 14 NIST programs below, none of which lets the bytes decide a PASS or FAIL.
+
+- ANSI X3.23-1985, READ general rule 13 (p. VII-47).
+- ISO/IEC FCD 1989:2001, B.2 item 39 (p. 701), and ISO/IEC CD 1.2 1989:20xx (2009), A.2 item 42 (p. 728): explicitly undefined.
+
 What the manuals say (the same sentence in each Language Reference, under READ):
 
 | Manual | Page | Text |
@@ -211,28 +216,50 @@ Searched without result:
 
 ### Wider search (T0129)
 
-Nothing outside the COBOL manuals defines these bytes either. The standard lists them as explicitly undefined, not implementor-defined, so IBM need not document them; QSAM and VSAM only move the record or point at it in the buffer; and CCVS85 accepts any content. `run.files.rest-of-area = "undefined"` stays. Searched on 2026-12-22 (T0129), in English, Japanese, German, French and Chinese.
+Nothing outside the COBOL manuals defines these bytes either. The standard lists them as explicitly undefined, not implementor-defined, so IBM need not document them; QSAM and VSAM only move the record or point at it in the buffer; and none of the 14 CCVS85 programs which touch these bytes lets them decide a PASS or FAIL. `run.files.rest-of-area = "undefined"` stays (decision above). Searched on 2026-12-22 (T0129), in English, Japanese, German, French and Chinese.
 
 The standard:
 
 - ANSI X3.23-1985 (FIPS PUB 21-2), Sequential I-O, READ, general rule 13 (p. VII-47): "the portion of the record area which is to the right of the last valid character read is undefined" (the scan reads "to be right").
-- The same standard, "Undefined Language Element List", item (14) (p. XVII-97): "The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." Section 1.6 (p. I-9): a program which allows such a situation "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL".
-- ISO/IEC FCD 1989:2001, 14.10.29 READ, general rule 13 (p. 504), and B.2 "Undefined language element list", item 39 (p. 701). It is not in B.1, the implementor-defined list, which an implementor must document.
-- ISO/IEC 1989:20xx CD 1.2 (2009, the draft of 2014), 14.9.29 READ, general rule 13 (p. 535), and A.2, item 42 (p. 728); not in A.1. Clause 3.4 (p. 6): "the resultant execution is not defined by standard COBOL".
+- The same standard, "Undefined Language Element List", item (14) (p. XVII-97): "The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." It points to READ general rule 6 (p. VII-45: several record descriptions share one area), not to rule 13; no item of the 1985 list cites rule 13. Section 1.6 (p. I-9): a program which allows such a situation "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL".
+- ISO/IEC FCD 1989:2001, 14.10.29 READ, general rule 13 (p. 504), and B.2 "Undefined language element list", item 39 (p. 701), which cites general rule 13 directly. It is not in B.1, the implementor-defined list, which an implementor must document.
+- ISO/IEC 1989:20xx CD 1.2 (2009, the draft of 2014), 14.9.29 READ, general rule 13 (p. 535), and A.2, item 42 (p. 728), which cites general rule 13 directly; not in A.1. Clause 3.4 (p. 7): "the resultant execution is not defined by standard COBOL".
 - ISO/IEC 1989:2014 and 2023: only the samples (contents) are here; the published texts are sold by ISO.
 
-CCVS85 itself:
+CCVS85 itself: none of the 14 programs which use these bytes under the IBM rules lets them decide a PASS or FAIL. Each use is in an information test, a copy which is never compared, a move to a shorter item, or a `REWRITE` whose test takes either status. Checked on 2026-12-22 in `../koopa/testsuite/cobol85`; the numbers are lines of the `.CBL` files.
 
-- SQ107A and SQ218A to SQ223A end with an "information section" (in SQ107A `SECT-SQ107A-0002`: "THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"). It prints either "MAXIMUM RECORD SIZE WRITTEN" or "NO DEFINITE CONCLUSION POSSIBLE" and performs neither PASS nor FAIL: the suite expects no particular content. SQ224A has no such section.
+| Program | Do the bytes decide PASS/FAIL? | Lines |
+| --- | --- | --- |
+| SQ107A | No: information test. `IF SQ-VS7-RECNO` only chooses the remark "MAXIMUM RECORD SIZE WRITTEN" or "NO DEFINITE CONCLUSION POSSIBLE" | section 637–703; IF 649, 669, 691 |
+| SQ218A | No: the same information section (`SQ-VS6-RECNO`). Section 0001 looks only at the first 120 bytes of short records (489–496) | 628–694; IF 640, 660, 682 |
+| SQ219A | No: the same | 631–697; IF 643, 663, 685 |
+| SQ220A | No: the same (`SQ-VS7-RECNO`) | 649–715; IF 661, 681, 703 |
+| SQ221A | No: the same | 646–712; IF 658, 678, 700 |
+| SQ222A | No: the same | 630–696; IF 642, 662, 684 |
+| SQ223A | No: the same | 640–706; IF 652, 672, 694 |
+| SQ224A | No: copied only. After each READ, `MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` copies all 2048 characters. The test compares only `RECORD-LENGTH` with the count (490); the copy is overwritten by `READ ... INTO` (504) and never compared | 484–493, 504 |
+| IX105A | No: information tests. After the short records KEY00010, KEY00100 and KEY00071, `IF REC-NUMBER-1B/2B/3B` only sets COMPUTED-A and SHORT-SW, remark "INFO ONLY-SEE PROGRAM"; SHORT-SW only chooses texts (579–581, 717–721, 860–864). The PASS tests read long records (574, 712, 802, 855) | 536–552, 676–692, 819–835 |
+| RL106A | No: information tests. After the short records 10, 5, 6 and 2, `IF REC-NUMBER-4B/5B/6B` only sets COMPUTED-A to "FIXED LENGTH RECORDS". The PASS tests read the long records 7 and 12 (755, 804) | 570–587, 660–691, 769–791 |
+| IX217A | No: copied only. `MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` after the short records 26–50 (200 characters) puts bytes 201–240 into ALTERNATE-KEY2 and fillers; the test compares only `XRECORD-NUMBER` (662, 672) | 655–675 |
+| IX121A | No: written only. After five READs of records of 240 characters, `REWRITE IX-VS2R1-F-G-280` writes 280, of which 241–280 were never set. The test passes on status 00 or 44 (743–746), and nothing reads the file again | 734–756 |
+| RL207A | No: moves to a shorter item. Records 1–10 have 120 characters (RL206A 407–418), and `MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` uses only those. The longer moves (701, 747, 793, 856, 919) read records at least as long; 948–1062 are not reached (947 jumps to CCVS-EXIT). Runs since the MOVE rule of [compatibility.md](compatibility.md) | 444, 521, 657 |
+| RL209A | No: a move to a shorter item. Records 1–250 have 120 characters; the test compares `XRECORD-NUMBER` (448). Runs since the MOVE rule | 438 |
+
+So 12 programs stay refused, and RL207A and RL209A run.
+
+Why SQ224A uses the rest of the area: it describes its record by one item of the largest size, `SQ-VS7R1-FIRST PIC X(2048)` (line 74), and reads by moving that whole item to its working copy, the mirror of the write at line 437. A `MOVE` takes all characters of its sending item, so for the first record, of 18 characters, it takes 2030 bytes which READ did not give.
+
+What the information tests ask: whether the implementation writes the whole record area when a short record is written. SQ107A says so in its section ("THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"); RL106A prints "FIXED LENGTH RECORDS" and IX105A "LONG RECORD CREATED" when the bytes are there. Either outcome is accepted.
+
 - The CCVS85 User Guide, Version 2.0 (1986, NTIS PB89151310, 161 pages): the National Technical Reports Library gives only the abstract, no full text.
 
 The data management under COBOL (z/OS DFSMS):
 
 - z/OS 2.1 DFSMS Using Data Sets, SC23-6855-02, chapter 21, "Queued Access Method" (p. 348): "Move Mode. The system moves the record from a system input buffer to your work area"; "Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." On p. 352: "the record address returned from the most recent GET macro remains valid until you issue the next GET". Nothing on the bytes after a short record.
 - z/OS 2.1 DFSMS Macro Instructions for Data Sets, SC23-6852-01, GENCB--RPL, AREA (p. 46): "a work area to and from which VSAM moves a data record" (OPTCD=MVE), or, with OPTCD=LOC, "the address of a data record within the I/O buffer". Nothing on the rest of the work area.
-- Which mode COBOL uses: COBOL for OS/390 & VM 2.2 Programming Guide, SC26-9049-05, and Enterprise COBOL 4.2 Programming Guide, p. 12 each: "The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." The 6.4 guide (p. 10, quoted above) says the same, and its SYSADATA symbol record has a "Locate mode" flag (Table 139, p. 935). So an input file is normally processed in the buffer, and the bytes after a short record are whatever the buffer holds there; no document describes them.
+- Which mode COBOL uses: COBOL for OS/390 & VM 2.2 Programming Guide, SC26-9049-05 (p. 12), and Enterprise COBOL 4.2 Programming Guide (p. 13): "The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." The 6.4 guide (p. 10, quoted above) says the same, and its SYSADATA symbol record has a "Locate mode" flag (Table 139, p. 935). So an input file is normally processed in the buffer. That the bytes after a short record are whatever the buffer holds there is our inference from the 6.4 guide's "storage undefined"; no manual says it, and no document describes the bytes.
 - Enterprise COBOL 6.4 Performance Tuning Guide, SC27-9202-02 ("AWO", p. 16; "Using QSAM files", p. 57; "QSAM buffers"): speed and buffer location only.
-- Enterprise COBOL 6.4 Programming Guide, "File-definition (FD) storage" (p. 593): FD storage "is allocated and available in its last-used state" on every program invocation. This is about invocations, not READ.
+- Enterprise COBOL 6.4 Programming Guide, "File-definition (FD) storage" (p. 592): FD storage "is allocated and available in its last-used state" on every program invocation. This is about invocations, not READ.
 
 Language Environment:
 

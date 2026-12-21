@@ -608,21 +608,13 @@ second on VI-71 and the third on XII-4.
 reports: a test which fails and is not there is an error, and so is one which is there and
 does not fail.
 
-For IBM, 12 programs are stopped because they use record bytes which the Language Reference of 6.4
-calls undefined ("READ statement notes"). This follows the rule that what is not known is refused
-(`run.files.rest-of-area` = `undefined` in `IBM-run.toml`): no IBM manual says what the bytes hold
-([evidence.md](evidence.md#ibm-rest-of-area)), and the error message says so. Whether these programs
-should instead go on with what is in the buffer is the user's decision, not made yet. They are of
-three kinds:
-
-- Read in INFO tests, which check whether the whole record area was written ("NO DEFINITE
-  CONCLUSION POSSIBLE"): IX105A, RL106A, SQ107A and SQ218A to SQ223A.
-- Copied only: IX217A and SQ224A move the whole record to an item as long as the area, and later
-  look only at bytes which the record had. They could run if the marks went with a `MOVE` to its
-  target and only a later use were an error, as for bytes which are not known
-  (`cobaltite_runtime::unknown`); that is a change of the rule for all three back ends.
-- Written: IX121A rewrites its record of 280 characters after reading a shorter one, so the file
-  gets the undefined bytes; its test takes status 00 or 44.
+For IBM, 12 programs stay refused because they use record bytes which READ left undefined; the user
+decided on 2026-12-22 to keep refusing them ([evidence.md](evidence.md#ibm-rest-of-area), with the
+check of all 14: none lets the bytes decide a PASS or FAIL). Still open: IX217A and SQ224A only copy
+the whole record to an item as long as the area and later look only at bytes which the record had.
+They could run if the marks went with a `MOVE` to its target and only a later use were an error, as
+for bytes which are not known (`cobaltite_runtime::unknown`); that is a change of the rule for all
+three back ends.
 
 ## Syntax of Micro Focus
 

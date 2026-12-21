@@ -1523,6 +1523,10 @@ for IBM, and stays as it was for GnuCOBOL (`kept`).
 - No IBM manual says what the bytes hold: all which speak of them call them undefined, from OS/VS COBOL
   of 1983 to Enterprise COBOL 6.4. The search is in [evidence.md](evidence.md#ibm-rest-of-area), and
   the error message names it.
+- Programs which use these bytes stay refused: the user decided so on 2026-12-22 (ANSI X3.23-1985 READ
+  general rule 13; ISO/IEC FCD 1989:2001 B.2 item 39; CD 2009 A.2 item 42). None of the 14 NIST programs
+  concerned lets the bytes decide a PASS or FAIL; 12 stay refused, and RL207A and RL209A run by the
+  `MOVE` rule below ([evidence.md](evidence.md#ibm-rest-of-area) has the table).
 
 This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefined.rs` has these rules):
 

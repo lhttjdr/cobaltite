@@ -173,6 +173,11 @@
 
 `READ` 读到比记录区短的记录后，记录区其余字节的内容，IBM 的手册和支持页面都没有给出。凡提到的都说是未定义（undefined），从 1983 年的 OS/VS COBOL 到 Enterprise COBOL 6.4 都一样，所以 `run.files.rest-of-area = "undefined"` 保持不变。检索于 2026-12-22（T0107）。
 
+决定：使用这些字节的程序继续拒绝。用户在扩大检索和检查下面 14 个 NIST 程序之后，于 2026-12-22 作出这一决定；这些程序中没有一个让这些字节决定 PASS 或 FAIL。
+
+- ANSI X3.23-1985，READ 通用规则 13（p. VII-47）。
+- ISO/IEC FCD 1989:2001，B.2 第 39 项（p. 701），以及 ISO/IEC CD 1.2 1989:20xx（2009），A.2 第 42 项（p. 728）：明确未定义。
+
 手册原文（各版 Language Reference 的 READ 中都是同一句）：
 
 | 手册 | 页 | 原文 |
@@ -207,28 +212,50 @@
 
 ### 扩大检索（T0129）
 
-COBOL 手册之外也没有任何资料规定这些字节。标准把它们列为明确未定义（explicitly undefined），而不是由实现者定义（implementor-defined），所以 IBM 无须写明；QSAM 和 VSAM 只是搬动记录或指向缓冲区中的记录；CCVS85 也接受任何内容。`run.files.rest-of-area = "undefined"` 保持不变。检索于 2026-12-22（T0129），语种为英、日、德、法、中。
+COBOL 手册之外也没有任何资料规定这些字节。标准把它们列为明确未定义（explicitly undefined），而不是由实现者定义（implementor-defined），所以 IBM 无须写明；QSAM 和 VSAM 只是搬动记录或指向缓冲区中的记录；涉及这些字节的 14 个 CCVS85 程序中，也没有一个让它们决定 PASS 或 FAIL。`run.files.rest-of-area = "undefined"` 保持不变（见上面的决定）。检索于 2026-12-22（T0129），语种为英、日、德、法、中。
 
 标准：
 
 - ANSI X3.23-1985（FIPS PUB 21-2），Sequential I-O，READ，通用规则 13（p. VII-47）："the portion of the record area which is to the right of the last valid character read is undefined"（扫描件识别为 "to be right"）。
-- 同一标准 "Undefined Language Element List" 第 (14) 项（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." 1.6 节（p. I-9）：允许出现这种情况的程序 "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
-- ISO/IEC FCD 1989:2001，14.10.29 READ 通用规则 13（p. 504），以及 B.2 "Undefined language element list" 第 39 项（p. 701）。不在 B.1（实现者必须写明的 implementor-defined 列表）中。
-- ISO/IEC 1989:20xx CD 1.2（2009 年，2014 版的草案），14.9.29 READ 通用规则 13（p. 535），以及 A.2 第 42 项（p. 728）；不在 A.1 中。3.4 节（p. 6）："the resultant execution is not defined by standard COBOL"。
+- 同一标准 "Undefined Language Element List" 第 (14) 项（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." 它指向 READ 通用规则 6（p. VII-45：多个记录描述共用一个记录区），而不是规则 13；1985 年的列表中没有一项引用规则 13。1.6 节（p. I-9）：允许出现这种情况的程序 "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
+- ISO/IEC FCD 1989:2001，14.10.29 READ 通用规则 13（p. 504），以及 B.2 "Undefined language element list" 第 39 项（p. 701），该项直接引用通用规则 13。不在 B.1（实现者必须写明的 implementor-defined 列表）中。
+- ISO/IEC 1989:20xx CD 1.2（2009 年，2014 版的草案），14.9.29 READ 通用规则 13（p. 535），以及 A.2 第 42 项（p. 728），该项直接引用通用规则 13；不在 A.1 中。3.4 节（p. 7）："the resultant execution is not defined by standard COBOL"。
 - ISO/IEC 1989:2014 和 2023：这里只有样章（目录），正式文本由 ISO 出售。
 
-CCVS85 本身：
+CCVS85 本身：按 IBM 规则使用这些字节的 14 个程序中，没有一个让它们决定 PASS 或 FAIL。每一处使用都属于以下之一：信息测试、从不比较的复制、向更短数据项的 MOVE，或测试接受两种状态的 `REWRITE`。2026-12-22 在 `../koopa/testsuite/cobol85` 中检查；数字为 `.CBL` 文件的行号。
 
-- SQ107A 和 SQ218A 到 SQ223A 末尾有一个 "information section"（SQ107A 中为 `SECT-SQ107A-0002`："THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）。它打印 "MAXIMUM RECORD SIZE WRITTEN" 或 "NO DEFINITE CONCLUSION POSSIBLE"，既不执行 PASS 也不执行 FAIL：测试集不要求任何特定内容。SQ224A 没有这一节。
+| 程序 | 这些字节决定 PASS/FAIL 吗？ | 行 |
+| --- | --- | --- |
+| SQ107A | 否：信息测试。`IF SQ-VS7-RECNO` 只选择备注 "MAXIMUM RECORD SIZE WRITTEN" 或 "NO DEFINITE CONCLUSION POSSIBLE" | 节 637–703；IF 649、669、691 |
+| SQ218A | 否：同样的信息节（`SQ-VS6-RECNO`）。0001 节对短记录只看前 120 个字节（489–496） | 628–694；IF 640、660、682 |
+| SQ219A | 否：同上 | 631–697；IF 643、663、685 |
+| SQ220A | 否：同上（`SQ-VS7-RECNO`） | 649–715；IF 661、681、703 |
+| SQ221A | 否：同上 | 646–712；IF 658、678、700 |
+| SQ222A | 否：同上 | 630–696；IF 642、662、684 |
+| SQ223A | 否：同上 | 640–706；IF 652、672、694 |
+| SQ224A | 否：只是复制。每次 READ 之后，`MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` 复制全部 2048 个字符。测试只比较 `RECORD-LENGTH` 与计数（490）；副本被 `READ ... INTO`（504）覆盖，从不比较 | 484–493、504 |
+| IX105A | 否：信息测试。读到短记录 KEY00010、KEY00100 和 KEY00071 之后，`IF REC-NUMBER-1B/2B/3B` 只设置 COMPUTED-A 和 SHORT-SW，备注为 "INFO ONLY-SEE PROGRAM"；SHORT-SW 只选择文字（579–581、717–721、860–864）。PASS 测试读的是长记录（574、712、802、855） | 536–552、676–692、819–835 |
+| RL106A | 否：信息测试。读到短记录 10、5、6 和 2 之后，`IF REC-NUMBER-4B/5B/6B` 只把 COMPUTED-A 设为 "FIXED LENGTH RECORDS"。PASS 测试读的是长记录 7 和 12（755、804） | 570–587、660–691、769–791 |
+| IX217A | 否：只是复制。读到短记录 26–50（200 个字符）之后，`MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` 把第 201–240 字节放进 ALTERNATE-KEY2 和填充项；测试只比较 `XRECORD-NUMBER`（662、672） | 655–675 |
+| IX121A | 否：只是写出。五次 READ 240 个字符的记录之后，`REWRITE IX-VS2R1-F-G-280` 写出 280 个字符，其中 241–280 从未赋值。测试在状态 00 或 44 时都通过（743–746），之后也没有程序再读这个文件 | 734–756 |
+| RL207A | 否：向更短数据项的 MOVE。记录 1–10 有 120 个字符（RL206A 407–418），`MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` 只用到这些字符。较长的 MOVE（701、747、793、856、919）读的记录至少一样长；948–1062 不会执行到（947 跳到 CCVS-EXIT）。自 [compatibility.md](compatibility.md) 的 MOVE 规则起可以运行 | 444、521、657 |
+| RL209A | 否：向更短数据项的 MOVE。记录 1–250 有 120 个字符；测试比较 `XRECORD-NUMBER`（448）。自 MOVE 规则起可以运行 | 438 |
+
+因此 12 个程序继续被拒绝，RL207A 和 RL209A 可以运行。
+
+SQ224A 为什么用到记录区的其余部分：它用一个最大长度的数据项 `SQ-VS7R1-FIRST PIC X(2048)`（第 74 行）描述记录，读取时把这个数据项整体 MOVE 到工作副本，正好是第 437 行写出的反向操作。`MOVE` 取发送项的全部字符，所以对第一条 18 个字符的记录，它取了 READ 没有给出的 2030 个字节。
+
+信息测试问的是：写短记录时，实现是否写出整个记录区。SQ107A 在其节中明说了这一点（"THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）；这些字节存在时，RL106A 打印 "FIXED LENGTH RECORDS"，IX105A 打印 "LONG RECORD CREATED"。两种结果都被接受。
+
 - CCVS85 User Guide 2.0 版（1986，NTIS PB89151310，161 页）：National Technical Reports Library 只给出摘要，没有全文。
 
 COBOL 之下的数据管理（z/OS DFSMS）：
 
 - z/OS 2.1 DFSMS Using Data Sets，SC23-6855-02，第 21 章 "Queued Access Method"（p. 348）："Move Mode. The system moves the record from a system input buffer to your work area"；"Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." p. 352："the record address returned from the most recent GET macro remains valid until you issue the next GET"。对短记录之后的字节只字未提。
 - z/OS 2.1 DFSMS Macro Instructions for Data Sets，SC23-6852-01，GENCB--RPL，AREA（p. 46）："a work area to and from which VSAM moves a data record"（OPTCD=MVE），或在 OPTCD=LOC 时 "the address of a data record within the I/O buffer"。对工作区其余部分只字未提。
-- COBOL 用哪种方式：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05）和 Enterprise COBOL 4.2 Programming Guide，均在 p. 12："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 的指南（p. 10，见上）说法相同，其 SYSADATA 符号记录有 "Locate mode" 标志（Table 139，p. 935）。因此输入文件通常在缓冲区中处理，短记录之后的字节就是缓冲区中那里的内容，没有任何文档描述它们。
+- COBOL 用哪种方式：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05，p. 12）和 Enterprise COBOL 4.2 Programming Guide（p. 13）："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 的指南（p. 10，见上）说法相同，其 SYSADATA 符号记录有 "Locate mode" 标志（Table 139，p. 935）。因此输入文件通常在缓冲区中处理。至于短记录之后的字节就是缓冲区中那里的内容，这是我们从 6.4 指南的 "storage undefined" 推断出来的，没有任何手册这样说，也没有任何文档描述这些字节。
 - Enterprise COBOL 6.4 Performance Tuning Guide，SC27-9202-02（"AWO" p. 16；"Using QSAM files" p. 57；"QSAM buffers"）：只讲速度和缓冲区位置。
-- Enterprise COBOL 6.4 Programming Guide "File-definition (FD) storage"（p. 593）：每次调用程序时 FD 存储 "is allocated and available in its last-used state"。说的是调用，不是 READ。
+- Enterprise COBOL 6.4 Programming Guide "File-definition (FD) storage"（p. 592）：每次调用程序时 FD 存储 "is allocated and available in its last-used state"。说的是调用，不是 READ。
 
 Language Environment：
 
