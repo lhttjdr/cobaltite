@@ -1316,6 +1316,42 @@ fn cursors_and_dynamic_sql_by_the_interpreter() {
     assert_eq!(run(&dynamic, block), ("+0002\n".to_string(), Ok(0)));
 }
 
+/// Pro*COBOL with `plsql = "interpreter"` without a database: %ROWTYPE of a table and of a
+/// cursor from the answers of the description of the input, which give their columns (`columns`,
+/// input.md, "The interpreter of PL/SQL"), and SELECT INTO and FETCH into the record.
+#[test]
+fn rowtype_by_the_interpreter_with_answers() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
+        (out, result)
+    };
+    let table = answer(
+        "SELECT * FROM CUST",
+        "columns = [{ name = \"ID\", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0 }, { name = \"NAME\", oracle-type = 1, oracle-length = 10 }]",
+    );
+    let select = answer("SELECT ID, NAME INTO R FROM CUST", "rows = [[1, 'one']]");
+    let block = "MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE R CUST%ROWTYPE; BEGIN
+        SELECT ID, NAME INTO R FROM CUST; :NAME := R.ID || '|' || R.NAME; END;}. DISPLAY NAME.";
+    assert_eq!(run(&format!("{table}{select}"), block), ("1|one\n".to_string(), Ok(0)));
+    // cursor%ROWTYPE: the fields are the aliases of the columns answer; FETCH gives the record
+    // its row from the answer of the query.
+    let columns = answer(
+        "SELECT ID AS X, NAME AS Y FROM CUST",
+        "columns = [{ name = \"X\", oracle-type = 2, oracle-length = 22 }, { name = \"Y\", oracle-type = 1, oracle-length = 10 }]",
+    );
+    let rows = answer("SELECT ID AS X, NAME AS Y FROM CUST", "rows = [[7, 'seven']]");
+    let cursor = "MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE CURSOR c IS SELECT ID AS X, NAME AS Y FROM CUST; R c%ROWTYPE; BEGIN
+        OPEN c; FETCH c INTO R; CLOSE c; IF R.X = 7 THEN :NAME := R.Y; END IF; END;}. DISPLAY NAME.";
+    assert_eq!(run(&format!("{columns}{rows}"), cursor), ("seven\n".to_string(), Ok(0)));
+    // Without an answer with columns, %ROWTYPE is refused with the reason.
+    let (_, result) = run("", "SQL{EXECUTE DECLARE R CUST%ROWTYPE; BEGIN NULL; END;}.");
+    let why = result.unwrap_err();
+    assert!(why.contains("%ROWTYPE of CUST without a database") && why.contains("no answer with columns for SELECT * FROM CUST"), "{why}");
+}
+
 /// Pro*COBOL: a host table passed to a block of PL/SQL is a PL/SQL table of `INDEX BY
 /// BINARY_INTEGER`, whose elements `:T(i)` the block reads and writes (Pro*COBOL Programmer's
 /// Guide 10.2, 6-10 to 6-13). The interpreter of PL/SQL does the same, without a database with

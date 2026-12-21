@@ -110,8 +110,12 @@ pub enum Family {
     DaySecond,
     /// A cursor variable (REF CURSOR or SYS_REFCURSOR).
     Cursor,
-    /// A record or a collection, of the type with this id: it fits only that type.
+    /// A collection, of the type with this id: it fits only that type.
     Composite(u32),
+    /// A record: its type and the shape of its fields. A record of a %ROWTYPE or of a cursor FOR
+    /// loop (id in the high half) fits a record of the same shape, also one of a TYPE definition
+    /// (measured on Oracle Database Free 23.26.4: LR 23, ch. 6, "Data Type Compatibility").
+    Record { id: u32, shape: u64 },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -151,7 +155,7 @@ impl Type {
             Type::YearMonth { .. } => Family::YearMonth,
             Type::DaySecond { .. } => Family::DaySecond,
             Type::RefCursor { .. } => Family::Cursor,
-            Type::Record(r) => Family::Composite(r.id),
+            Type::Record(r) => Family::Record { id: r.id, shape: r.shape() },
             Type::Collection(c) => Family::Composite(c.id),
         }
     }
@@ -159,6 +163,44 @@ impl Type {
     /// NOT NULL by its type, as SIMPLE_INTEGER, NATURALN and POSITIVEN are.
     pub fn not_null(&self) -> bool {
         matches!(self, Type::Integer { not_null: true, .. })
+    }
+
+    /// What of the type tells a compatible record field: its kind, without a length or a
+    /// precision (measured: table columns of different lengths and NUMBER precisions are
+    /// compatible, and CHAR and VARCHAR2 too).
+    pub fn shape_tag(&self) -> String {
+        match self {
+            Type::Number { .. } | Type::Integer { .. } => "N".into(),
+            Type::Varchar2 { .. } | Type::Char { .. } => "T".into(),
+            Type::Boolean => "B".into(),
+            Type::Date | Type::Timestamp { .. } => "D".into(),
+            Type::YearMonth { .. } => "YM".into(),
+            Type::DaySecond { .. } => "DS".into(),
+            Type::Record(r) => format!("R{:x}", r.shape()),
+            Type::Collection(c) => format!("C{:x}", c.id),
+            Type::RefCursor { .. } => "CUR".into(),
+        }
+    }
+}
+
+/// An identity of the shape of a record, the kinds of its fields in order.
+pub fn shape_hash(shape: &str) -> u64 {
+    let mut h: u64 = 14_695_981_039_346_656_037;
+    for b in shape.bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(1_099_511_628_211);
+    }
+    h
+}
+
+impl RecordType {
+    pub fn shape(&self) -> u64 {
+        let mut shape = String::new();
+        for f in &self.fields {
+            shape.push_str(&f.data_type.shape_tag());
+            shape.push(';');
+        }
+        shape_hash(&shape)
     }
 }
 

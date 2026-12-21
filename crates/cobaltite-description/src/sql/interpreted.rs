@@ -137,7 +137,16 @@ impl Sql for Inner<'_> {
 
     fn describe(&mut self, text: &str) -> Answered<Vec<Column>> {
         let columns = self.db.describe(text).map_err(without_help)?;
-        Ok(columns.into_iter().map(|c| Column { name: c.name, code: c.code }).collect())
+        Ok(columns
+            .into_iter()
+            .map(|c| Column {
+                name: c.name,
+                code: c.code,
+                size: c.size,
+                precision: c.precision.filter(|p| *p > 0),
+                scale: c.scale,
+            })
+            .collect())
     }
 
     fn open(&mut self, s: &Statement) -> Answered<u64> {
@@ -287,7 +296,9 @@ impl<'d> Answers<'d> {
             })
             .collect();
         let mut found = None;
-        for (i, a) in self.description.sql.iter().enumerate().filter(|(_, a)| a.fits(&w)) {
+        // An answer with columns only describes (DESCRIBE, and the columns of %ROWTYPE); it is
+        // not a row of the answer itself.
+        for (i, a) in self.description.sql.iter().enumerate().filter(|(_, a)| a.fits(&w) && a.columns.is_none()) {
             let mut is_it = true;
             for (name, wanted) in &a.with {
                 match values.iter().find(|(n, _)| n.replace(' ', "") == *name) {
@@ -303,8 +314,8 @@ impl<'d> Answers<'d> {
         let Some(i) = found else { return refuse("the description of the input has no answer for this statement of SQL of a block of PL/SQL".into()) };
         self.given[i] += 1;
         let a = &self.description.sql[i];
-        if a.columns.is_some() || !a.sets.is_empty() || !a.opens.is_empty() || !a.result_sets.is_empty() {
-            return refuse(format!("the answer in line {} of the description of the input has columns, sets, opens or result-sets, which are not for a statement of SQL of a block", a.line));
+        if !a.sets.is_empty() || !a.opens.is_empty() || !a.result_sets.is_empty() {
+            return refuse(format!("the answer in line {} of the description of the input has sets, opens or result-sets, which are not for a statement of SQL of a block", a.line));
         }
         if a.ending.code < 0 {
             let Some(message) = a.ending.message.clone() else {
@@ -344,9 +355,57 @@ impl<'d> Answers<'d> {
     }
 }
 
+/// A column of an answer with columns, as the interpreter sees it: the Oracle internal type code
+/// of Pro*COBOL Programmer's Guide 10.2, Table 11-1 (1 VARCHAR2, 2 NUMBER, 12 DATE, 96 CHAR),
+/// or the SQLTYPE of Db2.
+fn described_column(c: &crate::Column) -> Answered<Column> {
+    if let Some(o) = &c.oracle {
+        return Ok(Column { name: c.name.clone(), code: o.kind, size: o.length, precision: o.precision, scale: o.scale });
+    }
+    let code = if crate::is_string(c.kind) {
+        if matches!(c.kind & !1, 448 | 464 | 468) {
+            96
+        } else {
+            1
+        }
+    } else if matches!(c.kind & !1, 480 | 484 | 580 | 996) {
+        2
+    } else if matches!(c.kind, 384 | 385) {
+        12
+    } else {
+        return Err(Failed::Refused(format!("not supported without a database: a column of the type {} of the answer, which is no text, number or date", c.kind)));
+    };
+    let (precision, scale) = if code == 2 && c.length > 255 {
+        let p = c.length / 256;
+        (if p > 0 { Some(p as i64) } else { None }, Some((c.length % 256) as i64))
+    } else {
+        (None, None)
+    };
+    Ok(Column { name: c.name.clone(), code, size: c.length as i64, precision, scale })
+}
+
 impl Sql for Answers<'_> {
     fn parse(&mut self, _text: &str) -> Answered<Checked> {
         Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+    }
+
+    /// The columns of a query from an answer with `columns`, which give their names, order and
+    /// types without a database (for %ROWTYPE and cursor FOR loops).
+    fn describe(&mut self, text: &str) -> Answered<Vec<Column>> {
+        let written = self.written(text);
+        let w = words(&written);
+        for a in &self.description.sql {
+            if !a.fits(&w) {
+                continue;
+            }
+            let Some(columns) = &a.columns else { continue };
+            let mut out = Vec::new();
+            for c in columns {
+                out.push(described_column(c)?);
+            }
+            return Ok(out);
+        }
+        Err(Failed::Refused(format!("not supported without a database: the description of the input has no answer with columns for {}", super::short(&written))))
     }
 
     fn execute(&mut self, s: &Statement) -> Answered<Executed> {

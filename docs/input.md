@@ -1530,6 +1530,8 @@ it goes to the answers of the description of the input; a statement without an a
   rows = [["two"]]
   ```
 
+- An answer with `columns` (as for `DESCRIBE OUTPUT`, below) also tells the columns of a query of SQL without a database: a `%ROWTYPE` of a table (`SELECT * FROM T`), of an explicit cursor and the implicit record of a cursor FOR loop take their fields from it. Without such an answer a `%ROWTYPE` is refused with the reason.
+
 - SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
   first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
   Oracle gives them.
@@ -1555,7 +1557,7 @@ it goes to the answers of the description of the input; a statement without an a
   target is PLS-00201 and a constant PLS-00403, each with ORA-03057 at the target; too few or too
   many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the
   statement, and the same for the fields of a record. More than one record target, BULK COLLECT of
-  RETURNING INTO, and targets of types other than numbers and texts are refused
+  RETURNING INTO, and targets of types other than numbers, texts and dates are refused
   ([evidence.md](evidence.md#plsql-static-sql)).
 - FORALL (LR 23, ch. 13, "FORALL Statement"): INSERT, UPDATE, DELETE or MERGE runs for each
   index; the iteration variable may appear in the DML statement only as the subscript of a
@@ -1565,8 +1567,9 @@ it goes to the answers of the description of the input; a statement without an a
   iterations; an error stops it, keeping the rows of the iterations before and not running those
   after. SAVE EXCEPTIONS, RETURNING INTO in it, VALUES OF an empty collection and other bounds
   are refused ([evidence.md](evidence.md#plsql-static-sql)).
-- Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers and texts
-  (a DATE into a text is done).
+- Refused still: WHERE CURRENT OF; a SELECT INTO of a DATE column into a DATE variable (a DATE
+  into a text is done); columns of other types than numbers, texts and dates into records; and
+  errors of the compilation other than ORA-00904 and the counts of targets.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
 Dynamic SQL", ch. 14 "Explicit Cursor Declaration and Definition", "OPEN Statement", "OPEN FOR
@@ -1577,9 +1580,9 @@ Statement" and "Cursor FOR LOOP Statement"):
   FETCH, CLOSE, `%ISOPEN`, `%FOUND`, `%NOTFOUND` and `%ROWCOUNT`, and `FOR r IN c` loops. A
   cursor FOR loop over a query in parentheses, `FOR r IN (SELECT ...)`, or over a cursor,
   describes its columns for the implicit record.
-- Cursor variables: weak `REF CURSOR` types and `SYS_REFCURSOR`, `OPEN cv FOR` a static query or
-  a dynamic string `[USING ...]`, the same attributes, assignment (the cursor is shared) and
-  reopening.
+- Cursor variables: weak `REF CURSOR` types and `SYS_REFCURSOR`, and strong `REF CURSOR RETURN ...`
+  (whose row type `OPEN FOR` and `FETCH` check), `OPEN cv FOR` a static query or a dynamic string
+  `[USING ...]`, the same attributes, assignment (the cursor is shared) and reopening.
 - Dynamic SQL: `EXECUTE IMMEDIATE` with `INTO`, `USING [IN | OUT | IN OUT]`, `RETURNING INTO`,
   and a dynamic PL/SQL block; `OPEN cv FOR` a dynamic string; a `SELECT` with no `INTO` never
   runs. Repeated placeholder names are separate binds in a SQL statement and one bind in a PL/SQL
@@ -1591,12 +1594,27 @@ Statement" and "Cursor FOR LOOP Statement"):
 - With a database, cursors use real database cursors through `Sql::open`, `fetch`, `close`,
   `describe` and `execute_returning`; without one, the answers of the description give the rows
   of a query, and a dynamic statement is matched by its text and placeholders.
-- Refused still: strong `REF CURSOR ... RETURN`, `%ROWTYPE` and FETCH into records, BULK COLLECT,
-  FETCH BULK and OPEN FOR BULK, FORALL, the iterand type of a cursor variable in a FOR loop
-  (`FOR r IN cv` with a weak cursor variable is PLS-00859), and `OPEN cv FOR` a static query with
-  `USING` (which Oracle's SQL parser rejects).
+- Refused still: FETCH BULK COLLECT and OPEN FOR BULK, the iterand type of a cursor variable in a
+  FOR loop (`FOR r IN cv` with a weak cursor variable is PLS-00859), `OPEN cv FOR` a static query
+  with `USING` (which Oracle's SQL parser rejects), and BULK COLLECT into a collection of records.
 - Tests: `crates/cobaltite-plsql/tests/cases/cursors.toml`, checked against Oracle Database Free
   23.26.4, and `cursors_and_dynamic_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql).
+
+Records and %ROWTYPE (LR 23, ch. 5, "Using %ROWTYPE"; ch. 6, "PL/SQL Collections and Records";
+ch. 14, "%ROWTYPE Attribute", "Record Variable Declaration"): a RECORD type and collections are
+those of ch. 6; `T%ROWTYPE` of a table or view, `c%ROWTYPE` of an explicit cursor and `v%ROWTYPE` of
+a strong REF CURSOR are records whose fields have the names and types of the columns (NUMBER,
+VARCHAR2, CHAR and DATE); a weak REF CURSOR or SYS_REFCURSOR has no row type (PLS-00320 at the
+variable, which ends the compilation). Without a database the columns of `SELECT * FROM T` and of a
+cursor's query come from an answer with `columns` (above); without one, %ROWTYPE is refused with
+the reason. Two %ROWTYPE records, and a cursor FOR loop's record, are compatible when their fields
+have the same kinds in the same order, also with a RECORD type of the same kinds; two TYPE RECORD
+types are not. SELECT INTO, RETURNING INTO, FETCH INTO and EXECUTE IMMEDIATE INTO put a row into a
+record's fields by position, converted as an assignment converts them: fewer columns than fields is
+ORA-00913 at the token after the INTO list, more is ORA-00947; a record with another target is
+PLS-00494 with ORA-03056 (SELECT INTO) or PLS-00597 (FETCH); an explicit cursor or strong cursor
+variable with other columns is PLS-00394. An unknown table is PLS-00201 at its name
+([evidence.md](evidence.md#plsql-records), `tests/cases/rowtype.toml`).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and

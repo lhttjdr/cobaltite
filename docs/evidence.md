@@ -597,6 +597,8 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - No row: ORA-01403 with the line where the statement begins; the target is as it was, SQL%ROWCOUNT 0.
   - More than one row: unhandled, `ORA-01422: exact fetch returned more than the requested number of rows (1)` without an ORA-06512 line; handled, the target has the first row, SQL%ROWCOUNT is 1, and SQLERRM has the empty insert.
   - A text into a NUMBER which it is not, or into a VARCHAR2 too short, is ORA-06502 as in an assignment; a DATE into a VARCHAR2 is in NLS_DATE_FORMAT (`31-JAN-24`).
+  - A record target (`%ROWTYPE` or `TYPE RECORD`) gets the columns by position, converted as an assignment converts them: `SELECT NAME, ID, D INTO R` of a NUMBER, a VARCHAR2 and a DATE field with the columns of other types is ORA-06502 `character to number conversion error` at the line of the statement; a DATE column into a DATE field is read in NLS_DATE_FORMAT.
+  - The fields of a record are as many as the columns of a SELECT INTO, and the targets of a scalar SELECT INTO as many as its columns: fewer columns are `PL/SQL: ORA-00913: too many values`, more are `PL/SQL: ORA-00947: not enough values`, at the token after the INTO list (`FROM`), with `PL/SQL: SQL Statement ignored` at the statement. A record with any other target of SELECT INTO is PLS-00494 at the statement, with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at the record and SQL Statement ignored at the statement (measured on Oracle Free 23.26.4).
 - **SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND, SQL%ISOPEN.**
   - Before the first statement: NULL, NULL, NULL, FALSE.
   - After INSERT, UPDATE, DELETE: the rows processed; FOUND is TRUE with rows.
@@ -621,14 +623,14 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - With no row the targets keep their values, SQL%ROWCOUNT is 0 and SQL%FOUND FALSE. A variable of PL/SQL in an expression of RETURNING is a bind variable.
   - More than one row: ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows` (the whole message, 99 characters), its changes are undone as those of a statement of PL/SQL which fails are, and in its handler SQL%ROWCOUNT is the rows which the statement processed (2).
   - At the compilation: an undeclared target is PLS-00201 and a constant is PLS-00403 at the target, each with `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause` at the target and `PL/SQL: SQL Statement ignored` at the statement; too few or too many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the statement, with SQL Statement ignored at the statement, and the same for a record whose fields are not as many as the expressions.
-  - Refused: more than one record target (Oracle tells PLS-00494 at the statement with ORA-03057 at the semicolon), BULK COLLECT of RETURNING INTO, and targets of types other than numbers and texts.
+  - Refused: more than one record target (Oracle tells PLS-00494 at the statement with ORA-03057 at the semicolon), BULK COLLECT of RETURNING INTO, and targets of types other than numbers, texts and dates (a DATE comes back as text in NLS_DATE_FORMAT).
 - **FORALL** (LR 23, ch. 13, FORALL Statement; ch. 14, FORALL Statement, 14-105 to 14-107; measured on 2026-12-21). The cases are in sql.toml.
   - The DML statement runs for each index; the iteration variable is used in it only as the subscript of a collection, `a(i)`, which is a bind array. SQL%ROWCOUNT is the rows of all the iterations.
   - An error stops the FORALL: the rows of the iterations before it stay, those after it do not run, and in its handler SQL%ROWCOUNT is the rows before it (measured: 1 of 3, where the second is a duplicate).
   - INDICES OF a sparse associative array and VALUES OF a collection of PLS_INTEGER give the indexes which they have.
   - The iteration variable in an expression is PLS-00430 at it, with PLS-00435 at the DML statement; a DML statement with no collection indexed by it is PLS-00435 alone.
   - Refused: SAVE EXCEPTIONS, RETURNING INTO in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows for a scalar target), VALUES OF an empty collection, a lower bound above the upper, and INDICES OF a collection of other kinds than those here.
-- **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
+- **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`.
 
 <a id="plsql-cursors"></a>
 ## PL/SQL: cursors and dynamic SQL on Oracle Database Free 23.26
@@ -640,9 +642,11 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (PL/SQL Cu
   - On a cursor which is not open, `%ISOPEN` is FALSE and `%FOUND`, `%NOTFOUND` and `%ROWCOUNT` raise INVALID_CURSOR (ORA-01001); FETCH and CLOSE of a cursor which is not open do too.
   - OPEN of a cursor which is open is ORA-06511 with two ORA-06512 lines of the OPEN statement (measured).
 - **Cursor variables.** A weak REF CURSOR and SYS_REFCURSOR open with a static query or a dynamic string `[USING ...]`; a cursor variable is reopened by OPEN FOR. After `cv2 := cv; OPEN cv; CLOSE cv;`, `cv2%ISOPEN` is TRUE while FETCH through `cv2` raises ORA-01001 (measured).
+- **Strong REF CURSOR.** `TYPE t IS REF CURSOR RETURN t%ROWTYPE` (or a record type) has a row type: OPEN FOR a static query checks its columns against it (other columns are PLS-00382 at OPEN FOR), FETCH checks the number of targets against the row type (other numbers are PLS-00394 at FETCH), and assigning cursor variables takes the same strong type (PLS-00382); weak and strong cursor variables assign to one another (LR 23, ch. 7, "Cursor Variables"; ch. 14, "Cursor Variable Declaration"; measured on Oracle Free 23.26.4).
 - **Errors of the compilation.**
   - An undeclared cursor is PLS-00201 at its name with `PL/SQL: SQL Statement ignored`; a variable which is not a cursor is PLS-00456; OPEN of a cursor variable without FOR and OPEN FOR of an explicit cursor are PLS-00382; `c%BOGUS` is PLS-00208; `v%ISOPEN` of a non-cursor is PLS-00324.
   - Wrong cursor arguments are PLS-00306 at the cursor name (missing or extra), and a FETCH whose targets differ from the columns is PLS-00394 at the statement. A size in the type of a cursor parameter is PLS-00103 at `(` (measured).
+  - FETCH into a record: a record among more than one target is PLS-00597 at the record (`expression 'R' in the INTO list is of wrong type`), with SQL Statement ignored at the statement; an explicit cursor or a strong cursor variable whose row has not as many fields as the record is PLS-00394 at FETCH (measured).
   - OUT and IN OUT in USING with INTO or OPEN FOR a string are PLS-00254 at the mode keyword, with `PL/SQL: Statement ignored` at the statement (measured).
   - `FOR r IN cv` over a weak cursor variable without an iterand type is PLS-00859 at the variable, with Statement ignored at FOR (measured).
 - **Dynamic SQL.**
@@ -652,7 +656,8 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (PL/SQL Cu
   - An IN bind written by a dynamic block or bound at a RETURNING position is ORA-06536; an OUT bind read by the block or bound at an input position is ORA-06537. Oracle checks the modes before the block runs, also in an untaken branch (measured).
   - An uncaught error of a dynamic PL/SQL block has its own ORA-06512 line and then that of the enclosing EXECUTE IMMEDIATE (measured: ORA-01476 has two lines).
 - **Dynamic DML RETURNING INTO.** More than one returned row assigns the first row to the target and raises TOO_MANY_ROWS; handled, SQLERRM is `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`; unhandled, Oracle gives `... rows (1)` with no ORA-06512 line (measured). No row leaves the target unchanged and SQL%ROWCOUNT 0 (measured).
-- **Refused.** Strong REF CURSOR with RETURN, %ROWTYPE and FETCH into records, BULK COLLECT, FETCH BULK, OPEN FOR BULK, FORALL, and OPEN FOR of a static query with USING (Oracle's SQL parser rejects it with ORA-03049). The columns of a cursor FOR loop come from DBMS_SQL describe with a database; with answers only, their labels are not known and the loop is refused.
+- **Cursor FOR loops with answers.** The columns of the implicit record come from DBMS_SQL describe with a database; with answers only, they come from an answer with `columns` (input.md, "The interpreter of PL/SQL"), and without one the loop is refused.
+- **Refused.** FETCH BULK COLLECT, OPEN FOR BULK, OPEN FOR of a static query with USING (Oracle's SQL parser rejects it with ORA-03049), and the iteration controls of a cursor variable.
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL: host tables in a block on Oracle Database Free 23.26
@@ -728,9 +733,10 @@ The interpreter follows the chapter DBMS_RANDOM of the PTR 23. Where the chapter
 - **Compilation errors**, each with "Statement ignored" at the call: PLS-00306 at the name for a wrong number or type of arguments (VALUE with one argument, NORMAL(1), RANDOM(1), STRING(TRUE, 2), SEED(TRUE), TERMINATE(1)); PLS-00307 at the name for `SEED(NULL)`, which both overloads take; PLS-00222 at the name for SEED called as a function; PLS-00302 at the component for a name DBMS_RANDOM does not have. Called as a statement, VALUE is PLS-00306 and NORMAL, RANDOM and STRING are PLS-00221 with their name. Without parentheses in an expression, VALUE, NORMAL and RANDOM are their value, STRING is PLS-00306 at STRING, and SEED is PLS-00306 at SEED.
 - **Not done yet, and refused:** UTL_RAW and DBMS_LOB (their values are RAW and LOB types, which a block does not have yet; DBMS_LOB also needs the database), and the other packages.
 
+<a id="plsql-records"></a>
 ## PL/SQL: records and collections on Oracle Database Free 23.26
 
-The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pages of chapter 14: Record Variable Declaration, Collection Variable Declaration, Collection Method Invocation, Qualified Expression, %TYPE Attribute. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/collections.toml and records.toml, and Oracle gives what each of them says.
+The interpreter follows chapter 6 of the PL/SQL Language Reference 23, chapter 5 (Using %ROWTYPE), and the pages of chapters 13 and 14: Record Variable Declaration, Collection Variable Declaration, Collection Method Invocation, Qualified Expression, %TYPE Attribute, %ROWTYPE Attribute, SELECT INTO Statement, FETCH Statement, RETURNING INTO Clause, BULK COLLECT Clause. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20, and 2026-12-21 for %ROWTYPE). The cases are in crates/cobaltite-plsql/tests/cases/collections.toml, records.toml and rowtype.toml, and Oracle gives what each of them says.
 
 - **Where the manuals differ, Oracle follows the older one.** LR 23 says DELETE(m, n) deletes the elements from m to n "if both m and n exist". The PL/SQL User's Guide 10.2 (Using Collection Methods) says: "If m is larger than n or if m or n is null, DELETE(m,n) does nothing". Oracle agrees with 10.2: DELETE(-10, 2) deletes the elements 1 and 2, and DELETE(2, NULL) nothing.
 - **What the methods do with NULL and with indexes which are no integers.**
@@ -752,6 +758,11 @@ The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pa
   - A new element of an associative array of records has the initial values of the fields.
   - A qualified expression with fewer values, and `r()`, leaves the other fields at their initial values. OTHERS is converted to each field: `r(OTHERS => 'x')` with a NUMBER field is ORA-06502.
   - %TYPE takes the type and NOT NULL, not the initial value.
+- **%ROWTYPE.** LR 23, ch. 5, "Using %ROWTYPE"; ch. 6, "Declaring Items using the %ROWTYPE Attribute"; ch. 7, "Cursor Variables and %ROWTYPE"; ch. 14, "%ROWTYPE Attribute", "Record Variable Declaration". Measured on Oracle Free 23.26.4 (2026-12-21).
+  - `T%ROWTYPE` of a table or view, `c%ROWTYPE` of an explicit cursor, and `v%ROWTYPE` of a cursor variable are records whose fields have the names and types of the columns of `SELECT * FROM T` or of the cursor's query (aliases included): NUMBER with its precision and scale, VARCHAR2 and CHAR with their lengths, DATE. An unknown table is PLS-00201 at its name, then `PL/SQL: Compilation unit analysis terminated` at line 0, column 0; a field which the record does not have is PLS-00302 at it, with Statement ignored. A weak REF CURSOR or SYS_REFCURSOR has no row type: `v%ROWTYPE` is PLS-00320 at the variable and ends the compilation.
+  - Without a database, the columns of `SELECT * FROM T` and of a cursor's query come from an answer with `columns` of the description of the input (input.md, "The interpreter of PL/SQL"); without such an answer a %ROWTYPE is refused with the reason. A cursor's columns are described at the first %ROWTYPE which needs them.
+  - Two records of %ROWTYPE, or of a cursor FOR loop, are compatible when their fields have the same kinds in the same order, whatever their names, lengths, NUMBER precision, CHAR or VARCHAR2, or table; a RECORD type with the same field kinds is compatible with a %ROWTYPE, while two TYPE RECORD types stay incompatible (LR 23, ch. 6, "Data Type Compatibility", "Assigning One Record Variable to Another"). A difference of field count or of NUMBER and VARCHAR2 is PLS-00382 at the value, with Statement ignored at the statement.
+  - SELECT INTO, RETURNING INTO and FETCH INTO put a row into the fields of a record by position, converted as an assignment converts them; the errors of the number of fields and of a record among other targets are those of static SQL and cursors above. An INSERT ... RETURNING of a DATE field reads it in NLS_DATE_FORMAT. A weak cursor variable's FETCH into a record of a row with other columns is ORA-06504 at the line of FETCH.
 - **Errors of the compilation, and where Oracle tells them.**
   - PLS-00306 at the method name: DELETE(n) of a varray, EXTEND and TRIM of an associative array, a procedure method in an expression, EXISTS without an index. As statements they are at the start of the statement; a function method as a statement is PLS-00221 there. EXISTS(TRUE) is PLS-00306 where the expression begins.
   - PLS-00306 at the operator for `=` of varrays, associative arrays, records and nested tables of records; at the operand for IS NULL of a record.
@@ -762,7 +773,7 @@ The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pa
 - **Refused:**
   - IS NULL of an associative array and `=` of a collection and NULL: LR 23 forbids both ("Collection Comparisons"), and Oracle takes them (IS NULL of an associative array is FALSE).
   - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
-  - %ROWTYPE, which needs a table of the database.
+  - BULK COLLECT into a collection of records (LR 23, ch. 13, "BULK COLLECT Clause"), a %ROWTYPE of a table whose column is not a NUMBER, VARCHAR2, CHAR or DATE, and a %ROWTYPE without an answer with `columns`.
   - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.
 
 ## Pro*COBOL: the refused statements in the manuals on docs.oracle.com

@@ -594,6 +594,8 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 行がない：ORA-01403、行番号は文の始まる行。ターゲットは元のまま、SQL%ROWCOUNT は 0。
   - 二行以上：処理されなければ `ORA-01422: exact fetch returned more than the requested number of rows (1)` で、ORA-06512 行はなし。処理されればターゲットは最初の行、SQL%ROWCOUNT は 1、SQLERRM の挿入は空。
   - 数値でないテキストを NUMBER に、または短すぎる VARCHAR2 に入れると、代入と同じく ORA-06502。DATE を VARCHAR2 に入れると NLS_DATE_FORMAT（`31-JAN-24`）。
+  - レコードのターゲット（`%ROWTYPE` または `TYPE RECORD`）は列を位置の順に受け取り、代入と同じく変換します：NUMBER、VARCHAR2、DATE のフィールドを持つレコードに他の型の列で `SELECT NAME, ID, D INTO R` すると、文の行で ORA-06502 `character to number conversion error` になります。DATE の列を DATE のフィールドに入れると NLS_DATE_FORMAT で読みます。
+  - レコードのフィールド数は SELECT INTO の列数と同じで、スカラーの SELECT INTO のターゲット数も列数と同じです：列が少ないと `PL/SQL: ORA-00913: too many values`、多いと `PL/SQL: ORA-00947: not enough values`、位置は INTO リストの後のトークン（`FROM`）で、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。レコードが SELECT INTO のほかのターゲットと一緒にあると、文の始まりに PLS-00494、レコードの位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`、文の始まりに SQL Statement ignored です（Oracle Free 23.26.4 で実測）。
 - **SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN。**
   - 最初の文の前：NULL、NULL、NULL、FALSE。
   - INSERT、UPDATE、DELETE の後：処理した行数。行があれば FOUND は TRUE。
@@ -618,14 +620,14 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 行がないときはターゲットは元の値のままで、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。RETURNING の式の中の PL/SQL の変数はバインド変数です。
   - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、そのハンドラーの中では SQL%ROWCOUNT がその文の処理した行数（2）です。
   - コンパイルのとき：宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも同じ位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913、文の始まりに SQL Statement ignored が付きます。レコードのフィールド数が式の数と違うときも同じです。
-  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値とテキスト以外の型のターゲット。
+  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値、テキスト、日付以外の型のターゲット（DATE は NLS_DATE_FORMAT のテキストで返る）。
 - **FORALL**（LR 23 第 13 章 FORALL Statement、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。ケースは sql.toml にあります。
   - DML 文は各添字について実行されます。反復変数はその中でコレクションの添字 `a(i)` としてだけ使え、バインド配列としてバインドされます。SQL%ROWCOUNT はすべての反復の行数です。
   - エラーが起きると FORALL は止まります：それまでの反復の行は残り、後の反復は実行されず、そのハンドラーの中では SQL%ROWCOUNT がそれまでの行数です（実測：3 つのうち 2 つ目が重複で、行数は 1）。
   - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
   - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
   - 拒否するもの：SAVE EXCEPTIONS、DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、空のコレクションの VALUES OF、下界が上界より大きいもの、ここに挙げた以外の種類のコレクションの INDICES OF。
-- **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
+- **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。
 
 <a id="plsql-cursors"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのカーソルと動的 SQL
@@ -637,9 +639,11 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 開いていないカーソル：`%ISOPEN` は FALSE、`%FOUND`・`%NOTFOUND`・`%ROWCOUNT` は INVALID_CURSOR（ORA-01001）を発生させます。開いていない FETCH と CLOSE も同じです。
   - 開いているカーソルをもう一度 OPEN すると ORA-06511 になり、OPEN 文の ORA-06512 行が二行付きます（実測）。
 - **カーソル変数。** 弱い REF CURSOR と SYS_REFCURSOR は静的な問合せまたは動的文字列 `[USING ...]` で開き、OPEN FOR で再度開けます。`cv2 := cv; OPEN cv; CLOSE cv;` の後、`cv2%ISOPEN` は TRUE ですが、`cv2` からの FETCH は ORA-01001 を起こします（実測）。
+- **強い REF CURSOR。** `TYPE t IS REF CURSOR RETURN t%ROWTYPE`（またはレコード型）は行型を持ちます：静的問合せの OPEN FOR はその列を検査し（他の列は OPEN FOR の位置で PLS-00382）、FETCH はターゲットの数を検査し（他の数は FETCH の位置で PLS-00394）、カーソル変数の代入は同じ強い型を要求します（PLS-00382）。弱いカーソル変数と強いカーソル変数は互いに代入できます（LR 23 第 7 章 "Cursor Variables"、第 14 章 "Cursor Variable Declaration"、Oracle Free 23.26.4 で実測）。
 - **コンパイルのエラー。**
   - 宣言されていないカーソルは名前の位置に PLS-00201 と `PL/SQL: SQL Statement ignored`、カーソルでない変数は PLS-00456、FOR のないカーソル変数の OPEN と明示カーソルへの OPEN FOR は PLS-00382、`c%BOGUS` は PLS-00208、非カーソルの `v%ISOPEN` は PLS-00324 です。
   - カーソル引数の誤り（不足・過剰）はカーソル名の位置に PLS-00306、FETCH のターゲットと列数の違いは文の位置に PLS-00394、カーソルパラメータの型の長さは `(` の位置に PLS-00103 です（実測）。
+  - レコードへの FETCH：複数のターゲットにレコードがあると、レコードの位置で PLS-00597（`expression 'R' in the INTO list is of wrong type`）、文の始まりに SQL Statement ignored。明示カーソルまたは強いカーソル変数の行のフィールド数がレコードと違うと、FETCH の位置で PLS-00394 です（実測）。
   - INTO や OPEN FOR の文字列で USING に OUT または IN OUT を使うと、モードのキーワードの位置に PLS-00254、文の位置に `PL/SQL: Statement ignored` が付きます（実測）。
   - 反復型のない弱いカーソル変数に対する `FOR r IN cv` は変数の位置に PLS-00859、FOR の位置に Statement ignored が付きます（実測）。
 - **動的 SQL。**
@@ -649,7 +653,8 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 動的ブロックが書き込む IN バインド、または RETURNING 位置に束縛された IN バインドは ORA-06536、動的ブロックが読み取る OUT バインド、または入力位置に束縛された OUT バインドは ORA-06537 です。Oracle はブロックを実行する前に、実行されない分岐でもモードを検査します（実測）。
   - 捕捉されない動的 PL/SQL ブロックのエラーは、そのブロックの ORA-06512 行と、外側の EXECUTE IMMEDIATE の行を持ちます（実測：ORA-01476 は二行）。
 - **動的 DML の RETURNING INTO。** 複数行を返すときは最初の行をターゲットに代入して TOO_MANY_ROWS を起こします。捕捉した SQLERRM は `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`、捕捉されないときは Oracle は `... rows (1)` を ORA-06512 行なしで返します（実測）。行がないときはターゲットは変わらず SQL%ROWCOUNT は 0 です（実測）。
-- **まだ拒否するもの：** RETURN 付きの強い REF CURSOR、`%ROWTYPE` とレコードへの FETCH、BULK COLLECT、FETCH BULK、OPEN FOR BULK、FORALL、USING 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）。データベースがあるときはカーソル FOR ループの列を DBMS_SQL の describe から得ます。答えだけのときは列のラベルが分からないため、ループは拒否されます。
+- **答えを使うカーソル FOR ループ。** データベースがあるときは暗黙レコードの列を DBMS_SQL の describe から得ます。答えだけのときは `columns` を持つ答えから得て（input.md、"PL/SQL インタープリター"）、それがなければループは拒否されます。
+- **まだ拒否するもの：** FETCH BULK COLLECT、OPEN FOR BULK、USING 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）、カーソル変数の反復制御。
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのブロック内のホスト表
@@ -708,9 +713,10 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：引数の個数か型の誤りは名前の位置で PLS-00306（引数一つの VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）。`SEED(NULL)` は両方の多重定義に合うので名前の位置で PLS-00307。SEED を関数として呼ぶと名前の位置で PLS-00222。DBMS_RANDOM にない名前はその構成要素の位置で PLS-00302。文として呼ぶと VALUE は PLS-00306、NORMAL、RANDOM、STRING はその名前で PLS-00221 です。式で括弧なしのときは VALUE、NORMAL、RANDOM がその値、STRING は STRING の位置で PLS-00306、SEED は SEED の位置で PLS-00306 です。
 - **まだ行わず、拒否するもの：** UTL_RAW と DBMS_LOB（それらの値は RAW と LOB の型で、ブロックはまだ持ちません。DBMS_LOB にはデータベースも必要です）、およびその他のパッケージ。
 
+<a id="plsql-records"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション
 
-インタプリタは PL/SQL Language Reference 23 の第 6 章と、第 14 章の Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute の各ページに従います。ページに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/collections.toml と records.toml にあり、Oracle の結果はどのケースとも一致します。
+インタプリタは PL/SQL Language Reference 23 の第 6 章、第 5 章（Using %ROWTYPE）、第 13・14 章の Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute、%ROWTYPE Attribute、SELECT INTO Statement、FETCH Statement、RETURNING INTO Clause、BULK COLLECT Clause の各ページに従います。ページに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20、%ROWTYPE は 2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/collections.toml、records.toml、rowtype.toml にあり、Oracle の結果はどのケースとも一致します。
 
 - **マニュアルどうしが違うとき、Oracle は古いほうに従います。** LR 23 は DELETE(m, n) が「m と n が両方存在すれば」m から n までの要素を削除するとしています。PL/SQL User's Guide 10.2（Using Collection Methods）は "If m is larger than n or if m or n is null, DELETE(m,n) does nothing" です。Oracle は 10.2 のとおりで、DELETE(-10, 2) は要素 1 と 2 を削除し、DELETE(2, NULL) は何もしません。
 - **NULL と整数でない添字に対するメソッドの動き。**
@@ -732,6 +738,11 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - レコードの連想配列の新しい要素は、フィールドの初期値を持ちます。
   - 値がフィールドより少ない修飾式と `r()` では、残りのフィールドは初期値のままです。OTHERS はフィールドごとに変換されます：NUMBER のフィールドがあれば `r(OTHERS => 'x')` は ORA-06502 です。
   - %TYPE は型と NOT NULL を受け継ぎ、初期値は受け継ぎません。
+- **%ROWTYPE。** LR 23 第 5 章 "Using %ROWTYPE"、第 6 章 "Declaring Items using the %ROWTYPE Attribute"、第 7 章 "Cursor Variables and %ROWTYPE"、第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"。Oracle Free 23.26.4 で実測（2026-12-21）。
+  - 表またはビューの `T%ROWTYPE`、明示カーソルの `c%ROWTYPE`、カーソル変数の `v%ROWTYPE` はレコードで、フィールドの名前と型は `SELECT * FROM T` またはカーソルの問合せの列（別名も含む）と同じです：NUMBER は精度と位取り付き、VARCHAR2 と CHAR は長さ付き、DATE も同じです。ない表は表名の位置に PLS-00201、続いて行 0、列 0 に `PL/SQL: Compilation unit analysis terminated`。レコードにないフィールドはその位置に PLS-00302 で Statement ignored。弱い REF CURSOR と SYS_REFCURSOR は行型を持たず、`v%ROWTYPE` は変数の位置に PLS-00320 で、コンパイルを終わらせます。
+  - データベースがないときは、`SELECT * FROM T` とカーソルの問合せの列を、入力の記述の `columns` 付きの答えから取ります（input.md、"PL/SQL インタープリター"）。その答えがなければ %ROWTYPE は理由付きで拒否します。カーソルの列は、それを最初に必要とする %ROWTYPE の位置で記述します。
+  - 二つの %ROWTYPE レコード、またはカーソル FOR ループのレコードは、フィールドの種類と順序が同じなら互換です。名前、長さ、NUMBER の精度、CHAR か VARCHAR2 か、どの表かは関係しません。同じフィールドの種類の RECORD 型も %ROWTYPE と互換ですが、二つの TYPE RECORD 型は互換でないままです（LR 23 第 6 章 "Data Type Compatibility"、"Assigning One Record Variable to Another"）。フィールド数が違うか、NUMBER と VARCHAR2 が違うと、値の位置に PLS-00382、文の始まりに Statement ignored です。
+  - SELECT INTO、RETURNING INTO、FETCH INTO は行を位置の順にレコードのフィールドへ入れ、代入と同じく変換します。フィールド数と、レコードがほかのターゲットと一緒にあるときのエラーは上の静的 SQL とカーソルにあります。INSERT ... RETURNING の DATE フィールドは NLS_DATE_FORMAT で読みます。弱いカーソル変数の FETCH でレコードと行の列数が違うと、FETCH の行で ORA-06504 です。
 - **コンパイルのエラーと、Oracle が報告する位置。**
   - メソッド名の位置で PLS-00306：varray の DELETE(n)、連想配列の EXTEND と TRIM、式の中のプロシージャのメソッド、添字のない EXISTS。文としては文の先頭の位置です。関数のメソッドを文にするとそこで PLS-00221 です。EXISTS(TRUE) は式の先頭で PLS-00306 です。
   - varray、連想配列、レコード、レコードのネストした表の `=` は演算子の位置で PLS-00306、レコードの IS NULL はオペランドの位置です。
@@ -742,7 +753,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **拒否するもの：**
   - 連想配列の IS NULL と、コレクションと NULL の `=`：LR 23 はどちらも禁じ（"Collection Comparisons"）、Oracle は受け付けます（連想配列の IS NULL は FALSE）。
   - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
-  - %ROWTYPE。データベースの表が要ります。
+  - レコードのコレクションへの BULK COLLECT（LR 23 第 13 章 "BULK COLLECT Clause"）、列が NUMBER、VARCHAR2、CHAR、DATE 以外の表の %ROWTYPE、`columns` 付きの答えがないときの %ROWTYPE。
   - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>

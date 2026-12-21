@@ -11,6 +11,7 @@ use std::rc::Rc;
 use super::collections::{self, Key};
 use super::*;
 use crate::value::{CollectionKind, CollectionType, Field, RecordType};
+use crate::Column;
 
 /// What follows the first names of a designator.
 #[derive(Clone, Copy)]
@@ -198,11 +199,13 @@ impl Machine<'_> {
     /// The type of a declaration, with NOT NULL of what %TYPE refers to: a type of a TYPE
     /// definition, %TYPE of a variable or of a part of one (LR 23, ch. 14, "%TYPE Attribute":
     /// its type and its NOT NULL, measured, and not its value), or a predefined one. %ROWTYPE
-    /// needs the tables of the database, which the unit of static SQL has.
+    /// (LR 23, ch. 14, "%ROWTYPE Attribute") is a record of the columns of a table or view, or
+    /// of the query of a cursor or cursor variable; without a database the description of the
+    /// input tells the columns of a query for which it has an answer with columns.
     pub(super) fn declared_type(&self, t: &DataType) -> Result<(Type, bool), Stop> {
         if let Some(a) = &t.attribute {
             if a.text == "ROWTYPE" {
-                return Err(not_yet("%ROWTYPE"));
+                return self.row_type(&t.name);
             }
             let e = Expr { kind: ExprKind::Name(t.name.clone()), at: t.at };
             return match self.designate(&e) {
@@ -228,6 +231,69 @@ impl Machine<'_> {
             return Ok((ty, false));
         }
         data_type(t).map(|ty| (ty, false))
+    }
+
+    /// The type of a %ROWTYPE attribute: a record of the columns of an explicit cursor, of a
+    /// cursor variable, or of a table or view (LR 23, ch. 14, "%ROWTYPE Attribute"; ch. 5,
+    /// "Using %ROWTYPE"). A cursor variable of a weak REF CURSOR has no row type (measured:
+    /// PLS-00320 at its name, and the compilation ends); an unknown table is PLS-00201 at its
+    /// name, as Oracle Database Free 23.26.4 gives it.
+    fn row_type(&self, name: &[Name]) -> Result<(Type, bool), Stop> {
+        if let [one] = name {
+            match self.find_cursor(name) {
+                Some(CursorPlace::Explicit { frame, at: c_at }) => {
+                    let decl_at = self.frames[frame].cursors[c_at].at;
+                    let columns = self.cursor_columns(decl_at)?;
+                    return Ok((record_of_columns(&one.text, &columns)?, false));
+                }
+                Some(CursorPlace::Variable(p)) => match &self.variable(p).data_type {
+                    Type::RefCursor { row: Some(rec), .. } => return Ok((Type::Record(rec.clone()), false)),
+                    Type::RefCursor { row: None, .. } => {
+                        return Err(Stop::Compiled(Compiled {
+                            at: one.at,
+                            pls: 320,
+                            message: "the declaration of the type of this expression is incomplete or malformed".into(),
+                            then: Then::Terminated,
+                        }));
+                    }
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        let table = name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+        let query = format!("SELECT * FROM {table}");
+        match self.sql.borrow_mut().describe(&query) {
+            Ok(columns) if !columns.is_empty() => Ok((record_of_columns(&table, &columns)?, false)),
+            Ok(_) => Err(not_yet(&format!("%ROWTYPE of {table}, whose query has no columns"))),
+            Err(Failed::Database { code: 942, .. }) => Err(Stop::Compiled(Compiled {
+                at: name[0].at,
+                pls: 201,
+                message: format!("identifier '{}' must be declared", name[0].text),
+                then: Then::Terminated,
+            })),
+            Err(Failed::Database { code, message }) => Err(Stop::Refused(format!("not supported yet in PL/SQL: %ROWTYPE of {table}: ORA-{code:05}: {message}"))),
+            Err(Failed::Refused(why)) => Err(Stop::Refused(format!("%ROWTYPE of {table} without a database: {why}"))),
+        }
+    }
+
+    /// The columns of an explicit cursor: described at compile time for its cursor FOR loop, or
+    /// described here at the first %ROWTYPE which needs them.
+    fn cursor_columns(&self, decl_at: Pos) -> Result<Vec<Column>, Stop> {
+        let scope = self.sql_scope;
+        if let Some(columns) = self.described.get(&(scope, decl_at)) {
+            return Ok(columns.clone());
+        }
+        let r = self
+            .resolved
+            .get(&(scope, decl_at))
+            .ok_or_else(|| not_yet("the query of a cursor whose columns %ROWTYPE needs, which was not resolved"))?;
+        match self.sql.borrow_mut().describe(&r.text) {
+            Ok(columns) if !columns.is_empty() => Ok(columns),
+            Ok(_) => Err(not_yet("the columns of a cursor whose query has no columns")),
+            Err(Failed::Refused(why)) => Err(Stop::Refused(why)),
+            Err(Failed::Database { code, message }) => Err(Stop::Refused(format!("the columns of a cursor: ORA-{code:05}: {message}"))),
+        }
     }
 
     /// The type of a TYPE definition: a new one, unlike any other (LR 23, ch. 6, "Data Type
@@ -525,6 +591,53 @@ impl Machine<'_> {
     }
 }
 
+/// The record type of a %ROWTYPE from the columns of a table or of a cursor, or of a cursor FOR
+/// loop: their names and types. Its identity is that of the kinds of the fields in order
+/// (measured: two %ROWTYPE records are compatible when their fields have the same types in the
+/// same order, whatever their names, lengths or table: Oracle Database Free 23.26.4 allows
+/// assigning a %ROWTYPE of one table to one of another with the same field types).
+pub(super) fn record_of_columns(label: &str, columns: &[Column]) -> Result<Type, Stop> {
+    let mut fields = Vec::with_capacity(columns.len());
+    let mut shape = String::new();
+    for c in columns {
+        let ty = row_column_type(c)?;
+        shape.push_str(&ty.shape_tag());
+        shape.push(';');
+        fields.push(Field { name: c.name.clone(), data_type: ty, not_null: false, value: None });
+    }
+    Ok(Type::Record(Rc::new(RecordType { id: structural_id(&shape), name: format!("{label}%ROWTYPE"), fields })))
+}
+
+/// The type of a field of a %ROWTYPE from the type code of DBMS_SQL (1 VARCHAR2, 2 NUMBER, 12
+/// DATE, 96 CHAR): the other codes are refused.
+fn row_column_type(c: &Column) -> Result<Type, Stop> {
+    let text_size = |s: i64, other: u32| -> u32 {
+        if s <= 0 {
+            other
+        } else {
+            s.min(32767) as u32
+        }
+    };
+    match c.code {
+        1 => Ok(Type::Varchar2 { size: text_size(c.size, 32767), chars: false }),
+        96 => Ok(Type::Char { size: text_size(c.size, 1), chars: false }),
+        2 => {
+            let precision = c.precision.filter(|p| *p > 0).map(|p| p.min(u32::MAX as i64) as u32);
+            let scale = if precision.is_some() { c.scale.map(|s| s as i32) } else { None };
+            Ok(Type::Number { precision, scale })
+        }
+        12 => Ok(Type::Date),
+        other => Err(not_yet(&format!("a column of the type {other} of DBMS_SQL in %ROWTYPE"))),
+    }
+}
+
+/// An identity of a record type which comes of a %ROWTYPE or a cursor FOR loop: a hash of the
+/// kinds of its fields, in the high half of the numbers of types, where the types of TYPE
+/// definitions are not.
+pub(super) fn structural_id(shape: &str) -> u32 {
+    0x8000_0000 | (crate::value::shape_hash(shape) as u32 & 0x7fff_ffff)
+}
+
 /// The type of the index of an associative array (LR 23, ch. 14, "Collection Variable
 /// Declaration"): PLS_INTEGER or BINARY_INTEGER, or VARCHAR2, VARCHAR or STRING with a size, or
 /// LONG, which is VARCHAR2(32760).
@@ -780,7 +893,7 @@ impl<'a> Checker<'_, '_, 'a> {
         let designated = self.m.designate(target);
         let to = type_of(self.m, target);
         let from = family_of(self.m, value);
-        let composite = |f: Option<Family>| matches!(f, Some(Family::Composite(_)));
+        let composite = |f: Option<Family>| matches!(f, Some(Family::Composite(_) | Family::Record { .. }));
         if designated.is_none() && !matches!(to, Some(Type::Record(_) | Type::Collection(_))) && !composite(from) {
             return false;
         }
