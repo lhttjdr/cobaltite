@@ -1388,7 +1388,25 @@ Found:
 
 Not found:
 
-- Which byte order the CCSIDs 1201 and 1202 have. Searched: the three CICS TS 5.3 books above; z/OS 2.4 XML System Services SA38-0681-40 (`reference/ibm/`, only "UTF-16 (big endian) 1200"); Enterprise COBOL 6.4 Language Reference (only the words big-endian, little-endian and byte order mark); the CDRA package index `tabindex.txt` (`reference/ibm-cdra/intro.zip`, only 1200). `https://www.ibm.com/docs/api/v1/content/...` answers 403 to curl, the Wayback Machine was offline, and the PDF names `cunu100_v2r3` to `cunu100_v2r5` and `cunu1a00` to `cunu1a30` (z/OS Unicode Services) answer 404 at `publibfp.dhe.ibm.com/epubs/pdf/`.
+- Which byte order the CCSIDs 1201 and 1202 have (found later by T0141, see below). Searched: the three CICS TS 5.3 books above; z/OS 2.4 XML System Services SA38-0681-40 (`reference/ibm/`, only "UTF-16 (big endian) 1200"); Enterprise COBOL 6.4 Language Reference (only the words big-endian, little-endian and byte order mark); the CDRA package index `tabindex.txt` (`reference/ibm-cdra/intro.zip`, only 1200). `https://www.ibm.com/docs/api/v1/content/...` answers 403 to curl, the Wayback Machine was offline, and the PDF names `cunu100_v2r3` to `cunu100_v2r5` and `cunu1a00` to `cunu1a30` (z/OS Unicode Services) answer 404 at `publibfp.dhe.ibm.com/epubs/pdf/`.
+
+### The byte order of CCSIDs 1201 and 1202
+
+1201 is UTF-16 big-endian and 1202 is UTF-16 little-endian; 1200 is UTF-16 big-endian too (searched 2026-12-22, ledger T0141). Both IBM's CCSID registry and CICS's own table of code pages say so.
+
+Found:
+
+- CICS TS 5.3 Internet Guide SC34-7416-00 (`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`), Appendix A "HTML coded character sets", Table 27, page 396: "Unicode UTF-16 big-endian utf-16be 1201" and "Unicode UTF-16 little-endian utf-16le 1202"; "UTF-16 utf-16 1200". The appendix says "All of these values are valid for code page conversion options" of WEB RECEIVE and WEB SEND (client and server), WEB CONVERSE, DOCUMENT RETRIEVE, WEB READ FORMFIELD and WEB STARTBROWSE FORMFIELD.
+- The same rows in CICS TS 5.2 Internet Guide SC34-7281-00 (`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`) and on the CICS TS 5.6 page "HTML coded character sets" (dfhtldy, `https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`, read with the web fetch).
+- IBM Globalization, CCSID information documents (CDRA registry; Wayback captures in `reference/ibm/globalization-ccsid/`): CCSID 1201 (04B1, capture 2014-11-30) "Data is big endian order", encoding scheme 7200; CCSID 1202 (04B2, capture 2016-06-16) "Data is in little endian order", encoding scheme 720B; CCSID 1200 (04B0, capture 2016-03-27) "Data is big endian order", encoding scheme 7200.
+- The encoding schemes page (`es.html`, capture 2018-04-05): 7200 "Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order"; 720B the same with "Little Endian order".
+- The two pages differ only in the private use area: 1200 has "PUA of the BMP is IBM default in the last 256 code positions", 1201 "PUA of the BMP is generic UDCs in all code positions" (same pages). Inference, not stated by IBM: the private use area stays the same in a conversion between 1200 and 1201, so the bytes stay unchanged, but only for 1200 data without a byte order mark; dfhp3_dcprep (5.3, page 296) says "CICS respects the byte order marker for inbound conversions", so 1200 data with a BOM does not keep its bytes.
+
+Still open (not part of the byte order):
+
+- Whether CICS honours or strips a byte order mark at the start of 1201 or 1202 data. dfhp3_dcprep (5.3, page 296) says only "CICS respects the byte order marker for inbound conversions" and "All outbound data for CCSID 1200 is UTF16-BE"; no page found says what a BOM in 1201 or 1202 data does.
+
+Searched without a new answer: CICS TS 5.6 "Unicode data" (gmgm001, only 1200, 13488 and 17584, all big-endian without a BOM); IBM i 7.4 "CCSID values defined on IBM i" (1200 and 13488 only); Db2 for LUW 11.5 "Supported territory codes and code pages" (1200 only in the part read). CICS TS 4.x Internet Guide SC34-5445-00 (`dfhtl00.pdf`) was fetched for comparison and has no table of UTF-16 byte orders. The z/OS Unicode Services User's Guide and CDRA SC09-2190 were not needed after these sources.
 
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL: the options COMP5 and FORMAT

@@ -1369,7 +1369,25 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 没有找到的：
 
-- CCSID 1201 和 1202 是哪种字节序。查找过：上面三本 CICS TS 5.3 手册；z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`，只有“UTF-16 (big endian) 1200”）；Enterprise COBOL 6.4 Language Reference（只有 big-endian、little-endian 和 byte order mark 这些词）；CDRA 包的索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`，只有 1200）。`https://www.ibm.com/docs/api/v1/content/...` 对 curl 返回 403，Wayback Machine 当时离线，`publibfp.dhe.ibm.com/epubs/pdf/` 上的 PDF 名 `cunu100_v2r3` 到 `cunu100_v2r5` 和 `cunu1a00` 到 `cunu1a30`（z/OS Unicode Services）返回 404。
+- CCSID 1201 和 1202 是哪种字节序（后来由 T0141 找到，见下）。查找过：上面三本 CICS TS 5.3 手册；z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`，只有“UTF-16 (big endian) 1200”）；Enterprise COBOL 6.4 Language Reference（只有 big-endian、little-endian 和 byte order mark 这些词）；CDRA 包的索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`，只有 1200）。`https://www.ibm.com/docs/api/v1/content/...` 对 curl 返回 403，Wayback Machine 当时离线，`publibfp.dhe.ibm.com/epubs/pdf/` 上的 PDF 名 `cunu100_v2r3` 到 `cunu100_v2r5` 和 `cunu1a00` 到 `cunu1a30`（z/OS Unicode Services）返回 404。
+
+### CCSID 1201 和 1202 的字节序
+
+1201 是 UTF-16 大端，1202 是 UTF-16 小端；1200 也是 UTF-16 大端（2026-12-22 查找，台账 T0141）。IBM 的 CCSID 注册表和 CICS 自己的代码页表都这样写。
+
+找到的：
+
+- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`），附录 A“HTML coded character sets”，表 27，第 396 页：“Unicode UTF-16 big-endian utf-16be 1201”和“Unicode UTF-16 little-endian utf-16le 1202”；“UTF-16 utf-16 1200”。附录说“All of these values are valid for code page conversion options”，适用于 WEB RECEIVE 和 WEB SEND（客户端和服务器）、WEB CONVERSE、DOCUMENT RETRIEVE、WEB READ FORMFIELD 和 WEB STARTBROWSE FORMFIELD。
+- CICS TS 5.2 Internet Guide SC34-7281-00（`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`）和 CICS TS 5.6 的页面“HTML coded character sets”（dfhtldy，`https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`，用 web fetch 读取）有相同的行。
+- IBM Globalization 的 CCSID 信息文档（CDRA 注册表；Wayback 快照在 `reference/ibm/globalization-ccsid/`）：CCSID 1201（04B1，快照 2014-11-30）“Data is big endian order”，编码方案 7200；CCSID 1202（04B2，快照 2016-06-16）“Data is in little endian order”，编码方案 720B；CCSID 1200（04B0，快照 2016-03-27）“Data is big endian order”，编码方案 7200。
+- 编码方案页面（`es.html`，快照 2018-04-05）：7200 是“Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order”；720B 相同，但是“Little Endian order”。
+- 这两个页面只在私用区上不同：1200 是“PUA of the BMP is IBM default in the last 256 code positions”，1201 是“PUA of the BMP is generic UDCs in all code positions”（同上页面）。推论，IBM 没有明说：1200 和 1201 之间的转换中私用区保持不变，所以字节不变，但只限于没有字节顺序标记的 1200 数据；dfhp3_dcprep（5.3，第 296 页）说“CICS respects the byte order marker for inbound conversions”，所以带 BOM 的 1200 数据不会保持原来的字节。
+
+仍未解决（与字节序无关）：
+
+- 1201 或 1202 数据开头的字节顺序标记，CICS 是遵从还是去掉。dfhp3_dcprep（5.3，第 296 页）只说“CICS respects the byte order marker for inbound conversions”和“All outbound data for CCSID 1200 is UTF16-BE”；没有找到说明 1201 或 1202 数据中 BOM 作用的页面。
+
+查找过但没有新答案的：CICS TS 5.6“Unicode data”（gmgm001，只有 1200、13488 和 17584，没有 BOM 时都是大端）；IBM i 7.4“CCSID values defined on IBM i”（只有 1200 和 13488）；Db2 for LUW 11.5“Supported territory codes and code pages”（读过的部分只有 1200）。为了比较取了 CICS TS 4.x Internet Guide SC34-5445-00（`dfhtl00.pdf`），其中没有 UTF-16 字节序的表。有了这些来源，就不再需要 z/OS Unicode Services User's Guide 和 CDRA SC09-2190。
 
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL：选项 COMP5 与 FORMAT
