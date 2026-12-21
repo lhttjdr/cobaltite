@@ -17,5 +17,6 @@ template: $END-REGION
 template: STOP RUN.
 icons: MF | the line of icons of GUID-9D3EA245-E93B-41F8-9C99-AE700EB20A98
 note: the "..." of the drawing is the code between; $END-REGION is in the template, as each of these statements is alone on its line.
+before: flagged | $REGION came with 2.3 Update 1 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 75; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 65), after 2.3, though 2.3 Update 1 is level 18 too; the level follows the pages of 2.3: ED21 to ED23 have no page GUID-9D3EA245 (404, 2026-12-22), and ED23 serves the picture GUID-C858519F (627c07cb…, the bytes of 3.0) with no page naming it
 ---
 $REGION

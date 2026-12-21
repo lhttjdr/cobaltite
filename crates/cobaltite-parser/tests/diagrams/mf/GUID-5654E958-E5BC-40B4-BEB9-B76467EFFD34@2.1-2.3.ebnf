@@ -1,0 +1,15 @@
+id: GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34
+page: HRLHLHPDF60C 文字作用対象の比較 (比較条件), 一般形式
+versions: 2.1-2.3
+# 2.1 to 2.3: the page HRLHLHPDF60C of ED21 to ED23 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) draws lhpdf605.gif (2.1 to 2.2 Update 1) or HRLHLHPDF605IMG-low.gif (2.2 Update 2, 2.3), both with the bytes of the picture of GUID-63DF25DD of 3.0 (SHA-256 d399a093…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja): the comparison with index names of HRLHLHPDF60D, which these pages draw too
+place: procedure
+template: IF {} DISPLAY "A".
+also: working-storage | 01 AI1 PIC X. 01 AI2 PIC X.
+note: the picture is the general one of the relation condition, shared with HRLHLHPDF60B and HRLHLHPDF60D; the operands are written with the names of 3.0, alphanumeric-literal and alphanumeric-identifier, as the text of 2.1 (HRLHLHPDF60C of the English Enterprise Developer 2.1, "Comparison of Nonnumeric Operands": "For nonnumeric operands, or one numeric and one nonnumeric operand") means the same items; arithmetic expressions and index names, which the shared picture also draws, are compared by HRLHLHPDF60B and HRLHLHPDF60D. No NOT before the ANS85 operators, and no NOT before EQUALS or EXCEEDS, as drawn.
+---
+{ alphanumeric-literal-1 | alphanumeric-identifier-1 }
+{ { IS | <OSVS: ARE> }
+  { [ NOT ] GREATER THAN | [ NOT ] LESS THAN | [ NOT ] EQUAL TO | [ NOT ] ">" | [ NOT ] "<" | [ NOT ] "="
+  | <ANS85: { GREATER THAN OR EQUAL TO | ">=" | LESS THAN OR EQUAL TO | "<=" }> }
+| <MF: { IS UNEQUAL TO | IS "<>" | EQUALS | EXCEEDS }> }
+{ alphanumeric-literal-2 | alphanumeric-identifier-2 }

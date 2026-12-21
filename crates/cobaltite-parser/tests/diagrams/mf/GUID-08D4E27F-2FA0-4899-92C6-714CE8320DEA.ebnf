@@ -10,5 +10,6 @@ template: END ITERATOR.
 template: END CLASS C1.
 icons: NET JVM | the mark of HRLHLHPDF907 before format 7
 before: accepted | EXIT ITERATOR is in the iterator of 3.0 (HRLHLHPDFX14, 反復子名段落), though the EXIT page of 3.0 (HRLHLHPDF907) has formats 1 to 6 alone
+known: EXIT ITERATOR | MF:16 accepted | the template writes the header of the iterator with YIELDING, which came with 2.2 Update 1, level 17 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, pp. 87 and 88), so level 16 reports the template, not EXIT ITERATOR; format 7 of EXIT is in the English 2.1 (HRLHLHPDF907: "EXIT ITERATOR may only be specified in the context of an Iterator")
 ---
 EXIT ITERATOR

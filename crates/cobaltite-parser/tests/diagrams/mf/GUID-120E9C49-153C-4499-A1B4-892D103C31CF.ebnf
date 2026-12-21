@@ -1,6 +1,7 @@
 id: GUID-120E9C49-153C-4499-A1B4-892D103C31CF
 page: HRLHLHDRMF01U908 デフォルトの符号表現 (RM/COBOL)
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page HRLHLHDRMF01U908 of ED23 (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-120E9C49-153C-4499-A1B4-892D103C31CF-low.png with the bytes of 3.0 (SHA-256 0ee1db92…, 2026-12-22)
 place: special-names
 template: {}.
 icons: MF | HRLHLHDRMF01U908 has no line of icons; the NUMERIC SIGN clause of SPECIAL-NAMES is marked MF in HRLHLHPDF205

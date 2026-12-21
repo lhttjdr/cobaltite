@@ -1,6 +1,8 @@
 id: HRLHLHDRMF08IMG
 page: HRLHLHDRMF01U922 STOP RUN 文 (RM/COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page HRLHLHDRMF01U922 (the chapter for RM/COBOL version 2.0) of ED21 to ED23 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references HRLHLHDRMF08IMG-low.gif with the bytes of 3.0 (SHA-256 c5cc2790…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
+# 2.1 to 2.3: the syntax rules of the page of 2.1 (identifier must be a numeric integer data item; literal must be a numeric integer) agree with the picture, which does not rest on the amc bytes alone
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.

@@ -1,0 +1,45 @@
+id: HRLHLHDRMF07IMG
+page: HRLHLHDRMF01U916 DISPLAY 文 (RM/COBOL), as the chapter for RM/COBOL version 2.0 of 2.2 Update 2 draws it
+versions: 2.2U2
+# 2.2 Update 2: the page HRLHLHDRMF01U916 of ED22U2 (www.amc.rocketsoftware.co.jp/manuals/ED22U2/html) draws HRLHLHDRMF07IMG-low.png (SHA-256 5d3fae…, 2026-12-22; reference/micro-focus/enterprise-developer-2.2-u2-ja)
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8).
+template: 01 ID2 PIC X(8).
+template: 01 ID3 PIC X(8).
+template: 01 ID4 PIC X(8).
+template: 01 ID5 PIC X(8).
+template: 01 ID6 PIC X(8).
+template: 01 ID7 PIC X(8).
+template: 01 ID8 PIC X(8).
+template: 01 ID9 PIC X(8).
+template: 01 ID10 PIC X(8).
+template: 01 ID11 PIC X(8).
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+known: DISPLAY ID1 UNIT ID2 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 UNIT "LIT2" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+flag: none | the chapter for RM/COBOL draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+note: drawn again from the gif of 2.1 to 2.2 Update 1 without POS and without the ellipsis after the brace; the ellipsis, which the gif of 2.1 to 2.2 Update 1 and the picture of 3.0 both draw, is taken as a slip of the redrawing and restored; POS, which 3.0 has not either, is left out; transcribed with the 3.0 reading, as GUID-279929B9 and HRLHLHDRMF07IMG of 2.3 to 12.0 draw it and as the specs of 2.1 to 2.2 Update 2 of the other families read their pictures: identifier-1 is written once and the phrases follow it; the picture draws the phrases one under the other inside the brace of identifier-1, which read literally makes statements without identifier-1 (ACCEPT SIZE ID5, DISPLAY LINE ID3), which no text of the chapter describes and which only the drawing makes. The operands have the names of the picture of 3.0, so that the checks compare syntax, not names.
+known: DISPLAY ID1 HIGH | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 LOW | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+---
+DISPLAY { { identifier-1 | literal-1 } [ UNIT { identifier-2 | literal-2 } ]
+  [ LINE { identifier-6 | literal-5 } ] [ POSITION { identifier-3 | literal-2 } ]
+  [ SIZE { identifier-6 | literal-6 } ]
+  [ ERASE [ { EOL | EOS } ] ] [ BEEP ]
+  [ { HIGH | LOW } ] [ BLINK ] [ REVERSE ] } ...

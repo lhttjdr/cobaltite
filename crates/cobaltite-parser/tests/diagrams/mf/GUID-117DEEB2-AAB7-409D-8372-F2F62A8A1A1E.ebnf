@@ -5,7 +5,7 @@ place: procedure
 template: XML GENERATE ID1 FROM ID2 SUPPRESS {}.
 icons: ENT MF | the line of icons of HRLHLHPDFC0G
 note: the generic suppression phrase follows SUPPRESS in the general format (HRLHLHPDFC49IMG); when-phrase is the WHEN phrase of GUID-846684AB-89AE-4ECA-81E4-73C651A98581.
-before: accepted | SUPPRESS of XML GENERATE came with 2.2 Update 2, level 18 (Cumulative Changes 12.0, p. 84)
+before: accepted from 2.2U2 | NAME, TYPE and SUPPRESS were added to XML GENERATE in 2.2 Update 2, level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 84: "The following phrases have been added to the XML GENERATE statement: NAME, TYPE, SUPPRESS"; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 75); HRLHLHPDFC49IMG of 2.3 draws SUPPRESS
 ---
 [ EVERY { NUMERIC [ { ATTRIBUTE | ELEMENT } ]
         | NONNUMERIC [ { ATTRIBUTE | ELEMENT } ]

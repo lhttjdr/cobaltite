@@ -1,6 +1,7 @@
 id: BKUIUIWNSY02IMG
 page: BKUIUIWNSYS003F003 DISPLAY (ACUCOBOL-GT ウィンドウ構文), format 2
-versions: 3.0-11.0
+versions: 2.2U1-11.0
+# 2.2 Update 1 to 2.3: the page BKUIUIWNSYS003F003 of ED22U1 to ED23 (www.amc.rocketsoftware.co.jp/manuals/ED22U1 to ED23/html) references BKUIUIWNSY02IMG-low.gif with the bytes of 3.0 (SHA-256 965de36d…, 2026-12-22; reference/micro-focus/enterprise-developer-2.2-u1-ja)
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 icons: MF | the page has no icons; the window syntax of ACUCOBOL-GT is that of Micro Focus with its preprocessor (PREPROCESS"window1", BKUIUIWNSYS003F003), which no other dialect of FLAG has
 place: source
@@ -23,6 +24,7 @@ template: STOP RUN.
 note: the window syntax of ACUCOBOL-GT, with PREPROCESS"window1"; WITH COLOR needs the directive COLOR of the preprocessor (the rules of BKUIUIWNSYS003F003), so both are set. The page is that of Enterprise Developer 9.0 and of Visual COBOL 9.0 and 11.0; 10.0 and 11.0 of Enterprise Developer do not have it.
 note: the phrases are drawn in a brace without an ellipsis, but they are the phrases of the statement, in any order (the grammar, displayWindow); one is written each time, as drawn.
 note: format 2 must have one SIZE or LINES phrase (the rules of the page); one phrase is written each time, as drawn, so the sentences without them do not keep that rule.
+before: accepted | 2.2 (level 16, as 2.1) has the page BKUIUIWNSYS003F003 with the same three picture names and syntax rules (ED22; its pictures answer 404, 2026-12-22); 2.1 has no page of it (404); the ACUCOBOL-GT syntax extensions under the directive ACU are older than 2.1, since 2010 R4 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 103)
 ---
 DISPLAY LINE
   {

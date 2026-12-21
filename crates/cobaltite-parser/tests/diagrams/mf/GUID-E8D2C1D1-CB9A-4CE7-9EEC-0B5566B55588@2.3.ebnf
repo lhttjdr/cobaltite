@@ -1,0 +1,32 @@
+id: GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588
+page: GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B メソッド名 (COBOL 言語リファレンス), method-header
+versions: 2.3
+# 2.3: the page GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B of ED23 (www.amc.rocketsoftware.co.jp/manuals/ED23/html) draws the method header as GUID-8A2449BE-D2C3-43B7-BFAA-1857DEFCD1AD-low.png (SHA-256 bf1342c9…, the bytes of the file of that name of Enterprise Developer and Visual COBOL 3.0, 2026-12-22; reference/micro-focus/enterprise-developer-2.3-ja and enterprise-developer-3.0-ja)
+place: source
+icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX06, the METHOD-ID paragraph of the COBOL language reference
+template: CLASS-ID. C1.
+template: {}
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+known: METHOD-ID M1 SYNC . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 EXTENSION . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 PUBLIC . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 USING PAR1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 USING PAR1 PAR1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+note: the picture draws the phrases one under the other in brackets, in this order; member-name is the method-name of the spec of 3.0, and generic-using-phrase its USING parameter-name-1 ..., written so that the sentences of the versions compare. FOR interface-name is the explicit interface of the method.
+known: METHOD-ID M1 ABSTRACT OVERRIDE . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 ABSTRACT REDEFINE . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 FOR IF1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (sourced) | the METHOD-ID paragraph of the Language Reference has FOR interface-name-1, boxed NET JVM (GUID-AFDE1C5D of HRLHLHPDFX06)
+known: METHOD-ID M1 FOR IF1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+---
+METHOD-ID method-name
+  [ method-signature ]
+  [ SYNC ]
+  [ { STATIC | EXTENSION | { ABSTRACT | FINAL } { OVERRIDE | REDEFINE } } ]
+  [ access-modifier ]
+  [ FOR interface-name ]
+  [ attribute-clause ] ...
+  [ USING { parameter-name-1 } ... ]
+  "."

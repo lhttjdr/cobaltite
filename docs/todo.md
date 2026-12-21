@@ -681,7 +681,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: compatibility-notes.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):
-    498 of 677 families in 2.1 and 2.2, 505 in 2.2 Update 1, 512 in 2.2 Update 2, 531 in 2.3 (2026-12-21). To make them
+    547 of 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2, 571 in 2.3 (2026-12-22); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 too. To make them
     full, in batches:
     - the English pages of 2.1 (`reference/micro-focus/enterprise-developer-2.1-en`, and their images on the
       Wayback Machine) draw for many families the images of 3.0 with the same bytes, where the Japanese
@@ -696,15 +696,9 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
         below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
         B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence.md);
-      - `lrpdf605` (relation condition), `lrpdf307`, `lrpdf607` and `lrfrnt01` still to read.
-    - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
-      versions, an `@<versions>` spec or `before:`;
-    - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
-      2.1; then rewrite the `before:` lines written for 3.0 whose syntax came at 16 to 18 (as `SUPPRESS` of
-      XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
-    - empty `PARTIAL_OPEN` (27 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, and six
+    - empty `PARTIAL_OPEN` (47 families, 2026-12-22: with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, the families of T0102 named in its comment, and six
       JVM families whose pictures of 2.1 to 2.2 Update 2 draw less than 2.3, docs/evidence.md) with
-      marks of the grammar for 16 to 18;
+      marks of the grammar for 16 to 18 (T0103); then `partial` can drop 2.1 to 2.3;
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with

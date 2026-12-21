@@ -1,6 +1,8 @@
 id: GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B
 page: GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 DECLARE 文
-versions: 3.0-11.0
+versions: 2.1-11.0
+# 2.1 to 2.3: the page GUID-0B5DAAAF-8067-4E09-B7AC-4A25568FF155 (2.1 to 2.2 Update 2) and GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 (2.3) of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B-low.png with the bytes of 3.0 (SHA-256 9d6b3fee…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
+# 2.1 to 2.3: the text and examples of the page of 2.1 (one or more local variables, declare i1 as binary-long, declare c2 as condition-value = true) agree with the picture, which does not rest on the amc bytes alone
 place: procedure
 template: {}.
 icons: MF | the line of icons of GUID-E7356F19

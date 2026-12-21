@@ -1,6 +1,7 @@
 id: GUID-19C46888-347A-4429-A4BD-B6733DBC2594
 page: HRLHLHDRMF01U909 USAGE 句 (RM/COBOL)
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page HRLHLHDRMF01U909 of ED23 (www.amc.rocketsoftware.co.jp/manuals/ED23/html, the chapter for RM/COBOL version 12) references GUID-19C46888-347A-4429-A4BD-B6733DBC2594-low.png with the bytes of 3.0 (SHA-256 60648efd…, 2026-12-22; reference/micro-focus/enterprise-developer-2.3-ja)
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.
@@ -60,6 +61,7 @@ known: COMP-5 ( 2 ) | FLAG"COBOL370" not flagged | the page has no icons: the sy
 known: COMP-5 ( 2 ) | FLAG"ENTCOBOL" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
 known: COMP-5 ( 2 ) | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
 known: COMP-5 ( 2 ) | FLAG"OS390" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+before: flagged | the USAGE page of the chapter for RM/COBOL of 2.1 to 2.2 Update 2 (RM/COBOL version 2.0, HRLHLHDRMF01U903 to U924 of ED21 to ED22U2) (HRLHLHDRMF01U909 with HRLHLHDRMF05IMG) has no BINARY(n); ED22U1 and ED22U2 serve GUID-19C46888 with no page naming it
 ---
 [ USAGE [ IS ] ] { BINARY "(" integer-1 ")" | COMPUTATIONAL-4 "(" integer-1 ")" | COMP-4 "(" integer-1 ")"
   | COMPUTATIONAL-5 "(" integer-1 ")" | COMP-5 "(" integer-1 ")" }
