@@ -41,7 +41,7 @@ aid = "PF3"
 | `aid`、`cursor` | 启动任务的键，例如 `"ENTER"`、`"CLEAR"`、`"PA1"` 或 `"PF3"`，以及光标的位置。没有它们时取第一个 `input` 的 |
 | `commarea` | 带其字符的 `value`；或者像[参数](input.md#参数)那样的 `values`、`rest`，如果它比 `DFHCOMMAREA` 短，还有 `length` |
 | `date-format` | `YYMMDD`、`DDMMYY` 或 `MMDDYY`：`FORMATTIME DATE` 给出的格式 |
-| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度；相对记录用 `relative = true` 且没有 `key`，其 `records` 从 1 开始编号，或写作 `{ rrn = 5, record = "..." }`；按输入顺序的文件用 `entry-sequenced = true` 且没有 `key`，扩展寻址的再加 `extended = true`，其 `records` 每条都写作 `{ rba = 0, record = "..." }`，`new-rbas` 是 `WRITE` 按顺序给新记录的地址 |
+| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度；相对记录用 `relative = true` 且没有 `key`，其 `records` 从 1 开始编号，或写作 `{ rrn = 5, record = "..." }`；按输入顺序的文件用 `entry-sequenced = true` 且没有 `key`，扩展寻址的再加 `extended = true`，其 `records` 每条都写作 `{ rba = 0, record = "..." }`，`new-rbas` 是 `WRITE` 按顺序给新记录的地址；以 RLS 方式访问的文件用 `rls = true`，它的浏览可以为更新而读（[下文](#five-options-of-enterprise-developer)） |
 | `ts` | 临时存储队列：`name` 和 `items`。这就是存在的全部队列；没有时写 `ts = []` |
 | `td` | 暂时数据队列：`name` 和 `records` |
 | `input` | 每个 `RECEIVE` 得到的内容，按文件中的顺序：`aid`、`cursor`，以及 `text` 或用于映像字段的 `values`，例如 `values = { NAMEI = "BOB" }`，如果只用于某一个映像则带 `map` |
@@ -99,7 +99,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ 支持 `COMMAREA` 或 `CHANNEL`（不能同时使用），不支持到其他系统 |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件、使用 `RRN` 的相对记录文件，以及使用 `RBA` 或 `XRBA` 的按输入顺序的文件，对后者 `WRITE` 取 `new-rbas` 的下一个地址；`TOKEN` 可用于 `READ`、`REWRITE`、`DELETE` 和 `UNLOCK`，不能用于 `READNEXT` 和 `READPREV`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件、使用 `RRN` 的相对记录文件，以及使用 `RBA` 或 `XRBA` 的按输入顺序的文件，对后者 `WRITE` 取 `new-rbas` 的下一个地址；`TOKEN` 可用于 `READ`、`REWRITE`、`DELETE` 和 `UNLOCK`，也可用于带 `rls = true` 的文件的 `READNEXT` 和 `READPREV`（没有它时是 `INVREQ` 54）。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ 也支持 `READQ` 的 `SET` |
 | `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 描述中有映像集的宏时，`SEND MAP` 据此生成屏幕（[BMS 映像集](#bms-映像集)），否则映像在屏幕上的样子是未知的；映像的 `ACCUM` 和 `PAGING` 只在有宏时支持；`PURGE MESSAGE` |
 | `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`，不支持 `RETRIEVE SET`；如果 `transactions` 中有其程序且该程序在源程序之中，该任务在当前任务之后执行 |
@@ -371,7 +371,7 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
   - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它，那种情况目前被拒绝；见[下文](#five-options-of-enterprise-developer)。`cics.conditions` 可以为这样的命令给出别的条件。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
 - Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。见 [todo.md](../todo.md)。
-  - 选项，例如描述中远程系统的 `SYSID`、`READNEXT` 和 `READPREV` 的 `TOKEN`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前四项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
+  - 选项，例如描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
   - 命令，例如资源的 `INQUIRE` 和 `SET`。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
 
@@ -380,8 +380,8 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 
 Enterprise Developer 11.0 完全支持（完全サポート）五个曾被 Cobaltite 拒绝的选项。它的页面只给出标签；这些选项做什么来自 CICS TS。下面是手册的说法，以及描述需要提供什么。
 
-- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，以及带 `RBA` 或 `XRBA` 的 `WRITE`。
-- 仍被拒绝：描述中系统的 `SYSID`、`TOKEN`、`SEND MAP` 的 `SET` 和容器的转换。
+- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，带 `RBA` 或 `XRBA` 的 `WRITE`，以及 `READNEXT` 和 `READPREV` 的 `TOKEN`。
+- 仍被拒绝：描述中系统的 `SYSID`、`SEND MAP` 的 `SET` 和容器的转换。
 - 查找记录见 [evidence.md](evidence.md#cics-five-options-of-enterprise-developer)。
 
 | 选项 | Enterprise Developer 11.0 的页面 |
@@ -425,12 +425,18 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - 描述用 `new-rbas` 按 `WRITE` 的顺序给出文件每条新记录的地址，每个都在已有记录和前面的地址之后；超出列表的 `WRITE` 被拒绝。
 - 对可恢复文件做了这样的 `WRITE` 之后的 `SYNCPOINT ROLLBACK` 被拒绝：“CICS cannot remove new records added by the unit of work”；站点的全局用户出口 XFCLDEL 可以把记录标为已删除，没有它时“CICS handles the unit of work as backout-failed”（Recovery and Restart Guide 5.3，SC34-7424-00，“BDAM files and VSAM ESDS files”）。这里两者都不知道。
 
-`READNEXT` 和 `READPREV` 的 `TOKEN`。对不以 RLS 方式打开的文件（这是默认），`UPDATE` 或 `TOKEN` 是 `INVREQ` 54；只有描述标为 RLS 的文件才得到令牌。
+`READNEXT` 和 `READPREV` 的 `TOKEN`。对不以 RLS 方式打开的文件（这是默认），`UPDATE` 或 `TOKEN` 是 `INVREQ` 54。描述中带 `rls = true` 的文件为更新而读并得到令牌，令牌在浏览的下一条命令之前，或在带它的 `REWRITE`、`DELETE` 或 `UNLOCK` 之前有效。
 
 - “If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ”，“TOKEN without the UPDATE keyword implies UPDATE”，`INVREQ` 54 是“UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS mode”（dfhp4_readnext、dfhp4_readprev；6.x 相同）。
 - 默认值：“If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode”（FILE attributes，dfha4_attributes，5.5）。
 - RLS 方式下“CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or UNLOCK command (whichever is first)”（dfhp4_readnext；5.3 的 READPREV 没有列出 RESETBR）。`STARTBR` 和 `RESETBR` 不允许 `UPDATE`。
-- 描述需要为这样的文件写 `rls = true`。
+  - 这里 `RESETBR` 也结束 `READPREV` 的令牌，因为令牌是每个 `REQID` 一个。
+  - 不再有效的令牌对 `REWRITE`、`DELETE` 和 `UNLOCK` 是 `INVREQ` 47，与 `READ` 相同。令牌接着 `READ` 的令牌计数。
+  - “If you specify UPDATE you must also specify TOKEN”：不带 `TOKEN` 的 `UPDATE` 使运行停止。
+  - 记录的锁在这里不起作用，因为一次只运行一个任务：“The UNLOCK command does not free an exclusive lock held by VSAM against a record acquired by READNEXT UPDATE”。
+- 被拒绝的，因为页面没有说那时怎样：
+  - 令牌有效期间不带该令牌对该文件的 `REWRITE`、`DELETE` 或 `UNLOCK`。“An UNLOCK in a browse invalidates the TOKEN returned by the last request”（dfhp4_readnext）没有说针对另一条记录的命令是否结束它。
+  - 对任务已为更新而读的记录使用带 `TOKEN` 的 `READNEXT` 或 `READPREV`。
 - 同样这些页面让非 RLS 方式文件的 `CONSISTENT`、`REPEATABLE` 和 `NOSUSPEND` 成为 `INVREQ` 52、53 和 55。Cobaltite 忽略它们，因为 Enterprise Developer 只检查它们（[上文](#micro-focus-的-enterprise-developer)）；它的页面没有说它的文件是否是 RLS 方式。
 
 `SEND MAP` 的 `SET`。`SET` 给出一个页面列表，页面里是 BMS 为设备构造的数据流；没有手册逐字节给出这个数据流，IBM 还说它可能改变，所以 `SET` 仍被拒绝。
@@ -466,8 +472,7 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - 页面都没有说明的：
   - 对任务已为更新而读的记录再做 `READ UPDATE`；
   - 另一个文件的记录的 `TOKEN`；
-  - 同时带 `TOKEN` 和 `RIDFLD` 的 `DELETE`，Enterprise Developer 对它只检查语法（HRRHCAPIAD0F）；
-- `READNEXT` 和 `READPREV` 的 `UPDATE` 和 `TOKEN`，API 参考（dfhp4_readnext）只对以 RLS 方式访问的文件给出它们。
+  - 同时带 `TOKEN` 和 `RIDFLD` 的 `DELETE`，Enterprise Developer 对它只检查语法（HRRHCAPIAD0F）。
 
 #### 按输入顺序的文件
 

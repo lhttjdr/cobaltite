@@ -484,9 +484,92 @@ fn tokens() {
     };
     fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T2)}.",
         "not supported: READ UPDATE of a record which the task has read for update already");
-    refused("CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.",
-        "not supported: EXEC CICS READNEXT with UPDATE or TOKEN, which the API reference has only for files accessed in RLS mode");
     refused("CICS{DELETE FILE('CUST') RIDFLD(K) TOKEN(R)}.", "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD");
+}
+
+/// UPDATE and TOKEN of READNEXT and READPREV are for files accessed in RLS mode only: "If you
+/// specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ", RESP2 54, "UPDATE is
+/// not allowed because the file is not a VSAM file that is accessed in RLS mode", and "TOKEN
+/// without the UPDATE keyword implies UPDATE" (READNEXT dfhp4_readnext, READPREV dfhp4_readprev of
+/// the API reference 5.3). A file is not, unless the description says `rls = true`: "If you specify
+/// RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode" (FILE
+/// attributes, dfha4_attributes, 5.5). Enterprise Developer 11.0 fully supports TOKEN of READNEXT
+/// and READPREV (HRRHCAPIAR02, HRRHCAPIAR03).
+#[test]
+fn tokens_of_browses_without_rls() {
+    let data = format!("{DATA} 01 T1 PIC S9(8) COMP.");
+    let text = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) UPDATE TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) UPDATE RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY REC.";
+    let (out, result, _) = outcome(FILE, &program("P", &data, "", text));
+    let invreq = "+00000016+00000054\n";
+    assert_eq!((out.as_str(), result), (format!("{}01aaa\n", invreq.repeat(4)).as_str(), Ok(0)));
+}
+
+/// With `rls = true` READNEXT and READPREV with TOKEN read for update: "CICS supports only one
+/// active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only until the
+/// following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE,
+/// DELETE, or UNLOCK command (whichever is first)"; "You must specify the returned TOKEN on a
+/// subsequent REWRITE or DELETE command", and on UNLOCK "to identify the token that is being
+/// invalidated"; "If you specify UPDATE you must also specify TOKEN" (READNEXT dfhp4_readnext,
+/// READPREV dfhp4_readprev; READPREV of 5.3 does not list RESETBR, but the TOKEN is one for the
+/// REQID). A TOKEN which is no longer valid is INVREQ 47 (REWRITE dfhp4_rewrite, DELETE
+/// dfhp4_delete, UNLOCK dfhp4_unlock). "An UNLOCK in a browse invalidates the TOKEN returned by the
+/// last request": whether REWRITE, DELETE or UNLOCK of the file without that TOKEN ends it too is
+/// not said, so that is refused. Enterprise Developer 11.0: HRRHCAPIAR02, HRRHCAPIAR03.
+#[test]
+fn tokens_of_browses_with_rls() {
+    let rls = format!("{FILE}rls = true\n");
+    let data = format!("{DATA} 01 T1 PIC S9(8) COMP. 01 T2 PIC S9(8) COMP.");
+    let text = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}. DISPLAY T1.
+        MOVE '01new' TO REC. CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T1)}.
+        CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) UPDATE TOKEN(T1)}. DISPLAY REC.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY REC.
+        CICS{DELETE FILE('CUST') TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T2)}.
+        CICS{DELETE FILE('CUST') TOKEN(T2)}.
+        CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T2)}. DISPLAY REC.
+        CICS{UNLOCK FILE('CUST') TOKEN(T2)}.
+        CICS{UNLOCK FILE('CUST') TOKEN(T2) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T2)}. DISPLAY REC.
+        CICS{RESETBR FILE('CUST') RIDFLD(K)}.
+        CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T2) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T2)}.
+        CICS{ENDBR FILE('CUST')}.
+        CICS{UNLOCK FILE('CUST') TOKEN(T2) RESP(R) RESP2(R2)}. DISPLAY R R2 T2.
+        CICS{READ FILE('CUST') INTO(REC) RIDFLD('11') RESP(R)}. DISPLAY R.";
+    let (out, result, _) = outcome(&rls, &program("P", &data, "", text));
+    // What TOKEN holds is not said beyond "the request identifier"; here it counts on from those of READ.
+    let gone = "+00000016+00000047\n";
+    let expected = format!(
+        "+00000001\nEXEC CICS REWRITE FILE('CUST') FROM('01new') TOKEN(1)\n{gone}02bbb\n11ccc\n{gone}\
+        EXEC CICS DELETE FILE('CUST') TOKEN(3)\n    the key is '11'\n02bbb\n{gone}01new\n{gone}+00000016+00000047+00000006\n+00000013\n"
+    );
+    assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = outcome(&rls, &program("P", &data, "", text)).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let browse = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}.";
+    fails(&format!("{browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) UPDATE}}."), "EXEC CICS READNEXT with UPDATE needs TOKEN");
+    fails(&format!("{browse} CICS{{READPREV FILE('CUST') INTO(REC) RIDFLD(K) UPDATE}}."), "EXEC CICS READPREV with UPDATE needs TOKEN");
+    fails(
+        &format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD('02') UPDATE}}. {browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}. CICS{{REWRITE FILE('CUST') FROM(REC)}}."),
+        "not supported: EXEC CICS REWRITE of CUST without the TOKEN(1) of READNEXT or READPREV, which is in use",
+    );
+    fails(
+        &format!("{browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}. CICS{{UNLOCK FILE('CUST')}}."),
+        "not supported: EXEC CICS UNLOCK of CUST without the TOKEN(1)",
+    );
+    fails(
+        &format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD('01') UPDATE}}. {browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}."),
+        "not supported: READNEXT UPDATE of a record which the task has read for update already",
+    );
 }
 
 /// SYSID which names the local system, which ASSIGN SYSID gives, is for this system: "the resource

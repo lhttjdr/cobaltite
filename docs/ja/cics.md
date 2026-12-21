@@ -41,7 +41,7 @@ aid = "PF3"
 | `aid`、`cursor` | タスクを開始させたキー（`"ENTER"`、`"CLEAR"`、`"PA1"`、`"PF3"` など）と、カーソルの位置。なければ最初の `input` のもの |
 | `commarea` | その文字を書いた `value`。または [パラメータ](input.md#パラメータ)と同じく `values`、`rest`、そして `DFHCOMMAREA` より短い場合は `length` |
 | `date-format` | `YYMMDD`、`DDMMYY`、`MMDDYY`：`FORMATTIME DATE` が返すもの |
-| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です。入力順ファイルには `entry-sequenced = true` で `key` はなく、拡張アドレッシングのものにはさらに `extended = true` で、`records` はどれも `{ rba = 0, record = "..." }` です。`new-rbas` は `WRITE` が新しいレコードに順に与えるアドレスです |
+| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です。入力順ファイルには `entry-sequenced = true` で `key` はなく、拡張アドレッシングのものにはさらに `extended = true` で、`records` はどれも `{ rba = 0, record = "..." }` です。`new-rbas` は `WRITE` が新しいレコードに順に与えるアドレスです。RLS モードでアクセスされるファイルには `rls = true` で、そのブラウズは更新のために読めます（[下](#five-options-of-enterprise-developer)） |
 | `ts` | 一時記憶域キュー：`name` と `items`。存在するのはこれですべてです。一つもなければ `ts = []` |
 | `td` | 一時データキュー：`name` と `records` |
 | `input` | 各 `RECEIVE` が受け取るもの。ファイル中の順です：`aid`、`cursor`、そして `text` か、マップのフィールドに対する `values`（`values = { NAMEI = "BOB" }` など）のどちらか。特定のマップだけのものなら `map` も |
@@ -99,7 +99,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、`RRN` で相対レコードのファイル、`RBA` または `XRBA` で入力順ファイルに対して。入力順ファイルへの `WRITE` は `new-rbas` の次のアドレスを取ります。`TOKEN` は `READ`、`REWRITE`、`DELETE`、`UNLOCK` で使え、`READNEXT` と `READPREV` では使えません。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、`RRN` で相対レコードのファイル、`RBA` または `XRBA` で入力順ファイルに対して。入力順ファイルへの `WRITE` は `new-rbas` の次のアドレスを取ります。`TOKEN` は `READ`、`REWRITE`、`DELETE`、`UNLOCK` で使え、`rls = true` のファイルの `READNEXT` と `READPREV` でも使えます（それがなければ `INVREQ` 54）。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ `READQ` の `SET` も |
 | `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ 記述にマップセットのマクロがあれば、`SEND MAP` はそれから画面を組み立てます（[BMS マップセット](#bms-マップセット)）。なければマップが画面上でどう見えるかは分かりません。マップの `ACCUM` と `PAGING` はマクロがあるときだけです。`PURGE MESSAGE` も |
 | `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`RETRIEVE SET` は除きます。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
@@ -371,7 +371,7 @@ Cobaltite のコマンドにとっての意味：
   - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムは、いまは拒否されます。[下](#five-options-of-enterprise-developer)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
 - Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../todo.md) にあります。
-  - オプション：たとえば記述されたリモートシステムの `SYSID`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の四つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
+  - オプション：たとえば記述されたリモートシステムの `SYSID`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の三つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
@@ -380,8 +380,8 @@ Cobaltite のコマンドにとっての意味：
 
 Enterprise Developer 11.0 は、Cobaltite が拒否していた五つのオプションを完全サポートしています。そのページにはラベルしかなく、オプションが何をするかは CICS TS によります。以下はマニュアルの記述と、記述ファイルに必要なものです。
 
-- 実行されるもの：ローカルでも記述されてもいないシステムの `SYSIDERR`、`RBA` または `XRBA` 付きの `WRITE`。
-- 拒否のままのもの：記述されたシステムの `SYSID`、`TOKEN`、`SEND MAP` の `SET`、コンテナの変換。
+- 実行されるもの：ローカルでも記述されてもいないシステムの `SYSIDERR`、`RBA` または `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`。
+- 拒否のままのもの：記述されたシステムの `SYSID`、`SEND MAP` の `SET`、コンテナの変換。
 - 調査記録は [evidence.md](evidence.md#cics-five-options-of-enterprise-developer) にあります。
 
 | オプション | Enterprise Developer 11.0 のページ |
@@ -425,12 +425,18 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - 記述ファイルは `new-rbas` で、ファイルの新しいレコードそれぞれのアドレスを `WRITE` の順に与えます。どれも既存のレコードとその前のアドレスより後です。一覧を超える `WRITE` は拒否されます。
 - 回復可能なファイルへのそのような `WRITE` のあとの `SYNCPOINT ROLLBACK` は拒否されます：「CICS cannot remove new records added by the unit of work」。サイトのグローバルユーザー出口 XFCLDEL がレコードに削除の印を付けることがあり、それがなければ「CICS handles the unit of work as backout-failed」です（Recovery and Restart Guide 5.3、SC34-7424-00、「BDAM files and VSAM ESDS files」）。ここではどちらも分かりません。
 
-`READNEXT` と `READPREV` の `TOKEN`。RLS モードで開かれないファイル（これが省略時）では、`UPDATE` や `TOKEN` は `INVREQ` 54 です。トークンを得るのは、記述ファイルが RLS と指定したファイルだけです。
+`READNEXT` と `READPREV` の `TOKEN`。RLS モードで開かれないファイル（これが省略時）では、`UPDATE` や `TOKEN` は `INVREQ` 54 です。記述ファイルで `rls = true` のファイルは更新のために読み、トークンを得ます。トークンはブラウズの次のコマンドまで、またはそれを指定した `REWRITE`、`DELETE`、`UNLOCK` まで有効です。
 
 - 「If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ」、「TOKEN without the UPDATE keyword implies UPDATE」、`INVREQ` 54 は「UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS mode」です（dfhp4_readnext、dfhp4_readprev。6.x も同じ）。
 - 省略時：「If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode」（FILE attributes、dfha4_attributes、5.5）。
 - RLS モードでは「CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or UNLOCK command (whichever is first)」です（dfhp4_readnext。5.3 の READPREV には RESETBR がありません）。`STARTBR` と `RESETBR` には `UPDATE` は使えません。
-- 記述ファイルには、そのようなファイルに `rls = true` が必要です。
+  - ここでは `RESETBR` も `READPREV` のトークンを終わらせます。トークンは `REQID` ごとに 1 つだからです。
+  - もう有効でないトークンは、`REWRITE`、`DELETE`、`UNLOCK` では `READ` と同じく `INVREQ` 47 です。トークンは `READ` のトークンに続けて数えます。
+  - 「If you specify UPDATE you must also specify TOKEN」：`TOKEN` なしの `UPDATE` は実行を止めます。
+  - 一度に 1 つのタスクしか動かないので、レコードのロックはここでは関係しません：「The UNLOCK command does not free an exclusive lock held by VSAM against a record acquired by READNEXT UPDATE」。
+- 拒否されるもの（ページがそのときどうなるかを述べていないため）：
+  - トークンが有効な間の、そのトークンなしのそのファイルへの `REWRITE`、`DELETE`、`UNLOCK`。「An UNLOCK in a browse invalidates the TOKEN returned by the last request」（dfhp4_readnext）は、別のレコードに対するものがそれを終わらせるかどうかを述べていません。
+  - タスクがすでに更新のために読んだレコードへの `TOKEN` 付きの `READNEXT` や `READPREV`。
 - 同じページでは、RLS モードでないファイルへの `CONSISTENT`、`REPEATABLE`、`NOSUSPEND` は `INVREQ` 52、53、55 です。Cobaltite はこれらを無視します。Enterprise Developer が構文をチェックするだけだからです（[上](#micro-focus-の-enterprise-developer)）。そのページは、そのファイルが RLS モードかどうかを述べていません。
 
 `SEND MAP` の `SET`。`SET` は、BMS が装置向けに組み立てたデータストリームを持つページの一覧を返します。このストリームをバイト単位で示すマニュアルはなく、IBM は変わりうると述べているので、`SET` は拒否のままです。
@@ -467,7 +473,6 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
   - タスクがすでに更新のために読んだレコードの `READ UPDATE`
   - 別のファイルのレコードの `TOKEN`
   - `TOKEN` と `RIDFLD` の両方を持つ `DELETE`（Enterprise Developer はその構文しか検査しません、HRRHCAPIAD0F）
-- `READNEXT` と `READPREV` の `UPDATE` と `TOKEN`。API リファレンス（dfhp4_readnext）は RLS モードでアクセスされるファイルにしかそれらを持ちません。
 
 #### 入力順ファイル
 

@@ -18,10 +18,21 @@ pub struct Stores {
     /// Whether the description tells which temporary storage queues there are.
     knows_queues: bool,
     browses: Vec<Browse>,
-    /// The records which were read for UPDATE: their files, keys, and the TOKEN which READ gave, if it did.
-    held: Vec<(String, Vec<u8>, Option<i128>)>,
+    /// The records which were read for UPDATE.
+    held: Vec<Held>,
     /// The last TOKEN given.
     tokens: i128,
+}
+
+/// A record which READ UPDATE, or READNEXT or READPREV with TOKEN, read.
+struct Held {
+    file: String,
+    key: Vec<u8>,
+    /// What READ, READNEXT or READPREV gave, if it did.
+    token: Option<i128>,
+    /// The REQID of the browse of READNEXT or READPREV: "CICS supports only one active TOKEN at a
+    /// time for a given REQID" (dfhp4_readnext, dfhp4_readprev).
+    browse: Option<i128>,
 }
 
 #[derive(Clone, Default)]
@@ -244,16 +255,32 @@ pub trait Store: Executes {
         let Some(file) = self.state().stores.now.files.iter().position(|f| f.name.eq_ignore_ascii_case(&name)) else {
             return wrong(format!("there is no file {name} in `cics.files` of the description of the input: {}", c.text));
         };
-        // TOKEN is what READ gave for REWRITE, DELETE and UNLOCK; without it they are for the READ UPDATE without it.
-        let token = if c.command == CicsCommand::Read { None } else { self.count(c, "TOKEN")? };
-        let held = self.state().stores.held.iter().position(|h| h.2 == token && (token.is_some() || h.0.eq_ignore_ascii_case(&name)));
+        // TOKEN is what READ, READNEXT or READPREV gave for REWRITE, DELETE and UNLOCK; without it
+        // they are for the READ UPDATE without it. READ, READNEXT and READPREV give it.
+        let uses_token = matches!(c.command, CicsCommand::Rewrite | CicsCommand::Delete | CicsCommand::Unlock);
+        let token = if uses_token { self.count(c, "TOKEN")? } else { None };
+        let held = self.state().stores.held.iter().position(|h| h.token == token && (token.is_some() || h.file.eq_ignore_ascii_case(&name)));
         match (token, held) {
             // "a token whose value cannot be matched against any token in use"
             (Some(_), None) => return raised("INVREQ", 47),
-            (Some(_), Some(i)) if !self.state().stores.held[i].0.eq_ignore_ascii_case(&name) => {
+            (Some(_), Some(i)) if !self.state().stores.held[i].file.eq_ignore_ascii_case(&name) => {
                 return wrong(format!("not supported: TOKEN of a record of another file, as the API reference does not say what then: {}", c.text));
             }
             _ => {}
+        }
+        // The TOKEN of READNEXT or READPREV "remains valid only until the following READNEXT,
+        // READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or
+        // UNLOCK command (whichever is first)", and "An UNLOCK in a browse invalidates the TOKEN
+        // returned by the last request" (dfhp4_readnext, dfhp4_readprev): whether one without
+        // that TOKEN, for another record of the file, ends it too is not said.
+        let browsed = self.state().stores.held.iter().find(|h| h.browse.is_some() && h.file.eq_ignore_ascii_case(&name));
+        if let Some(b) = browsed.filter(|b| uses_token && b.token != token) {
+            return wrong(format!(
+                "not supported: EXEC CICS {} of {name} without the TOKEN({}) of READNEXT or READPREV, which is in use, as the API reference does not say whether it ends that TOKEN: {}",
+                c.command.name(),
+                b.token.unwrap_or_default(),
+                c.text
+            ));
         }
         match c.command {
             CicsCommand::Read => {
@@ -271,14 +298,14 @@ pub trait Store: Executes {
                 let mut given = None;
                 if update {
                     let stores = &mut self.state_mut().stores;
-                    if stores.held.iter().any(|h| h.0.eq_ignore_ascii_case(&name) && h.1 == key) {
+                    if stores.held.iter().any(|h| h.file.eq_ignore_ascii_case(&name) && h.key == key) {
                         return wrong(format!("not supported: READ UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.text));
                     }
                     if has(c, "TOKEN") {
                         stores.tokens += 1;
                         given = Some(stores.tokens);
                     }
-                    stores.held.push((name, key.clone(), given));
+                    stores.held.push(Held { file: name, key: key.clone(), token: given, browse: None });
                 }
                 if let Some(t) = given {
                     self.puts_number(c, "TOKEN", t, 4)?;
@@ -317,7 +344,7 @@ pub trait Store: Executes {
             CicsCommand::Rewrite => {
                 let Some(i) = held else { return raised("INVREQ", 30) };
                 let (record, wrong_length) = self.new_record(c, file)?;
-                let key = self.state().stores.held[i].1.clone();
+                let key = self.state().stores.held[i].key.clone();
                 let f = &mut self.state_mut().stores.now.files[file];
                 if !f.key.is_empty() && record[f.key.clone()] != key[..] {
                     return wrong(format!("the record must not have another key than before: {}", c.text));
@@ -344,7 +371,7 @@ pub trait Store: Executes {
                     records.keys().filter(fits).cloned().collect()
                 } else {
                     let Some(i) = held else { return raised("INVREQ", 31) };
-                    let key = self.state_mut().stores.held.remove(i).1;
+                    let key = self.state_mut().stores.held.remove(i).key;
                     let is_there = self.state().stores.now.files[file].records.contains_key(&key);
                     is_there.then_some(key).into_iter().collect()
                 };
@@ -414,6 +441,10 @@ pub trait Store: Executes {
     fn browse(&mut self, c: &Command<Self::Parts>, file: usize, name: String) -> Done<()> {
         let number = self.count(c, "REQID")?.unwrap_or(0);
         let open = self.state().stores.browses.iter().position(|b| b.number == number && b.file.eq_ignore_ascii_case(&name));
+        // The TOKEN of the last READNEXT or READPREV of the browse is no longer valid.
+        if open.is_some() && c.command != CicsCommand::StartBrowse {
+            self.state_mut().stores.held.retain(|h| !(h.browse == Some(number) && h.file.eq_ignore_ascii_case(&name)));
+        }
         match (c.command, open) {
             (CicsCommand::StartBrowse, Some(_)) => return raised("INVREQ", 33),
             (CicsCommand::StartBrowse, None) => {
@@ -445,6 +476,16 @@ pub trait Store: Executes {
     fn read_on(&mut self, c: &Command<Self::Parts>, file: usize, browse: usize) -> Done<()> {
         let f = &self.state().stores.now.files[file];
         let b = &self.state().stores.browses[browse];
+        // "TOKEN without the UPDATE keyword implies UPDATE"; "If you specify UPDATE for a file
+        // accessed in non-RLS mode, CICS returns INVREQ", RESP2 54 (dfhp4_readnext, dfhp4_readprev).
+        let update = has(c, "UPDATE") || has(c, "TOKEN");
+        if update && !f.rls {
+            return raised("INVREQ", 54);
+        }
+        if update && !has(c, "TOKEN") {
+            // "If you specify UPDATE you must also specify TOKEN."
+            return wrong(format!("EXEC CICS {} with UPDATE needs TOKEN: {}", c.command.name(), c.text));
+        }
         if number_option(c) != numbered_by(f) {
             return raised("INVREQ", 37);
         }
@@ -495,6 +536,19 @@ pub trait Store: Executes {
         let b = &mut self.state_mut().stores.browses[browse];
         b.key = key[..counts].to_vec();
         b.at = if is_next { At::Next } else { At::Previous };
+        if update {
+            let (name, number) = (b.file.clone(), b.number);
+            let stores = &mut self.state_mut().stores;
+            if stores.held.iter().any(|h| h.file.eq_ignore_ascii_case(&name) && h.key == key) {
+                return wrong(format!("not supported: {} UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.command.name(), c.text));
+            }
+            // "Returns, as a fullword binary value, the request identifier for this READNEXT
+            // UPDATE request"; here it counts on from those of READ.
+            stores.tokens += 1;
+            let token = stores.tokens;
+            stores.held.push(Held { file: name, key: key.clone(), token: Some(token), browse: Some(number) });
+            self.puts_number(c, "TOKEN", token, 4)?;
+        }
         if has(c, "SET") {
             // "valid until the next READNEXT or READPREV command that specifies SET for the same browse"
             let b = &self.state().stores.browses[browse];

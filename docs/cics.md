@@ -44,7 +44,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
-| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest; `relative = true` and no `key` for relative records, whose `records` are numbered from 1, or are `{ rrn = 5, record = "..." }`; `entry-sequenced = true` and no `key` for an entry-sequenced file, and also `extended = true` for one with extended addressing, whose `records` are each `{ rba = 0, record = "..." }`, and `new-rbas`, the addresses which `WRITE` gives its new records, in order |
+| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest; `relative = true` and no `key` for relative records, whose `records` are numbered from 1, or are `{ rrn = 5, record = "..." }`; `entry-sequenced = true` and no `key` for an entry-sequenced file, and also `extended = true` for one with extended addressing, whose `records` are each `{ rba = 0, record = "..." }`, and `new-rbas`, the addresses which `WRITE` gives its new records, in order; `rls = true` for a file accessed in RLS mode, whose browses can read for update ([below](#five-options-of-enterprise-developer)) |
 | `ts` | the temporary storage queues: `name` and `items`. These are all which there are; `ts = []` if there are none |
 | `td` | the transient data queues: `name` and `records` |
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
@@ -106,7 +106,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
 | `ABEND`, `HANDLE ABEND` | ✔ |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
-| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, where `WRITE` takes the next address of `new-rbas`; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, not with `READNEXT` and `READPREV`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, where `WRITE` takes the next address of `new-rbas`; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, and with `READNEXT` and `READPREV` of a file with `rls = true` (`INVREQ` 54 without it). `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ `SEND MAP` builds the screen from the macros of the mapset if the description has them ([BMS mapsets](#bms-mapsets)), else what a map looks like on the screen is not known; `ACCUM` and `PAGING` for maps only with them; `PURGE MESSAGE` |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
@@ -507,9 +507,9 @@ What this means for the commands of Cobaltite:
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
   say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
-  - Options such as `SYSID` of a described remote system, `TOKEN` of `READNEXT` and `READPREV`, `SET` of `SEND MAP`,
-    the conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen. What CICS
-    does with the first four is [below](#five-options-of-enterprise-developer).
+  - Options such as `SYSID` of a described remote system, `SET` of `SEND MAP`, the conversion of the data of
+    containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen. What CICS
+    does with the first three is [below](#five-options-of-enterprise-developer).
   - Commands such as `INQUIRE` and `SET` of resources.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
@@ -520,8 +520,9 @@ What this means for the commands of Cobaltite:
 Enterprise Developer 11.0 fully supports (完全サポート) five options which Cobaltite refused. Its pages give only the
 label; what the options do comes from CICS TS. This is what the manuals say, and what a description needs.
 
-- Executed: `SYSIDERR` for a system which is neither local nor described, and `WRITE` with `RBA` or `XRBA`.
-- Still refused: `SYSID` of a described system, `TOKEN`, `SET` of `SEND MAP` and the conversion of containers.
+- Executed: `SYSIDERR` for a system which is neither local nor described, `WRITE` with `RBA` or `XRBA`, and `TOKEN`
+  of `READNEXT` and `READPREV`.
+- Still refused: `SYSID` of a described system, `SET` of `SEND MAP` and the conversion of containers.
 - The search record is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
 
 | Option | Pages of Enterprise Developer 11.0 |
@@ -602,7 +603,8 @@ address, and no page of CICS tells how, so the description gives it, and this is
   files"). Neither is known here.
 
 `TOKEN` of `READNEXT` and `READPREV`. For a file which is not opened in RLS mode, the default, `UPDATE` or `TOKEN` is
-`INVREQ` 54; only a file which the description marks as RLS gets a token.
+`INVREQ` 54. A file with `rls = true` in the description reads for update and gets a token, which is valid until the
+next command of the browse, or until `REWRITE`, `DELETE` or `UNLOCK` with it.
 
 - "If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ", "TOKEN without the UPDATE keyword
   implies UPDATE", and `INVREQ` 54 is "UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS
@@ -613,7 +615,17 @@ address, and no page of CICS tells how, so the description gives it, and this is
   until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or
   UNLOCK command (whichever is first)" (dfhp4_readnext; READPREV of 5.3 does not list RESETBR). `UPDATE` is not
   allowed on `STARTBR` and `RESETBR`.
-- The description would need `rls = true` for such a file.
+  - `RESETBR` ends the token of `READPREV` here too, as the token is one for the `REQID`.
+  - A token which is no longer valid is `INVREQ` 47 for `REWRITE`, `DELETE` and `UNLOCK`, as for `READ`. The tokens
+    count on from those of `READ`.
+  - "If you specify UPDATE you must also specify TOKEN": `UPDATE` without `TOKEN` stops the run.
+  - The lock of the record does not matter here, as one task runs at a time: "The UNLOCK command does not free an
+    exclusive lock held by VSAM against a record acquired by READNEXT UPDATE".
+- Refused, as the pages do not say what then:
+  - `REWRITE`, `DELETE` or `UNLOCK` of the file without that token while it is valid. "An UNLOCK in a browse
+    invalidates the TOKEN returned by the last request" (dfhp4_readnext) does not say whether one for another record
+    ends it.
+  - `READNEXT` or `READPREV` with `TOKEN` of a record which the task has read for update already.
 - The same pages make `CONSISTENT`, `REPEATABLE` and `NOSUSPEND` for a file not in RLS mode `INVREQ` 52, 53 and 55.
   Cobaltite ignores them, as Enterprise Developer only checks them ([above](#enterprise-developer-of-micro-focus)); its
   pages do not say whether its files are in RLS mode.
@@ -681,9 +693,7 @@ Refused:
 - of which the pages say nothing:
   - `READ UPDATE` of a record which the task has read for update already;
   - `TOKEN` of a record of another file;
-  - `DELETE` with both `TOKEN` and `RIDFLD`, which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F);
-- `UPDATE` and `TOKEN` of `READNEXT` and `READPREV`, which the API reference (dfhp4_readnext) has for files accessed in
-  RLS mode only.
+  - `DELETE` with both `TOKEN` and `RIDFLD`, which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F).
 
 #### Entry-sequenced files
 

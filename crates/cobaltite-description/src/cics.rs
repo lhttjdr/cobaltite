@@ -126,6 +126,10 @@ pub struct DataSet {
     /// For an entry-sequenced file, the addresses which WRITE gives its new records, in their
     /// order, as RIDFLD has them: "This RBA value is calculated for you by CICS" (dfhp4_write).
     pub new_rbas: Vec<Vec<u8>>,
+    /// Whether it is accessed in RLS mode, which only `rls = true` makes it: "If you specify
+    /// RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode" (FILE
+    /// attributes, dfha4_attributes). Only then can READNEXT and READPREV have UPDATE and TOKEN.
+    pub rls: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -450,6 +454,7 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
     let (mut called, mut key, mut size, mut is_variable, mut records, mut recoverable) = (None, None, None, false, Vec::new(), None);
     let (mut is_relative, mut is_entry_sequenced, mut is_extended) = (false, false, false);
     let mut new_rbas: Option<(Vec<u64>, Item)> = None;
+    let mut rls = false;
     for (entry, item) in all.iter() {
         match entry {
             "name" => called = Some(name(entry, item, 8)?),
@@ -478,6 +483,7 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             "relative" => is_relative = yes_or_no(entry, item)?,
             "entry-sequenced" => is_entry_sequenced = yes_or_no(entry, item)?,
             "extended" => is_extended = yes_or_no(entry, item)?,
+            "rls" => rls = yes_or_no(entry, item)?,
             "new-rbas" => {
                 let all = item.as_array().map(|a| a.iter().map(|v| v.as_integer().and_then(|n| u64::try_from(n).ok())).collect::<Option<Vec<_>>>());
                 let Some(Some(all)) = all else { return Err(("new-rbas must be a list of numbers from 0 on".into(), item.span())) };
@@ -553,7 +559,7 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             out
         }
     };
-    Ok(DataSet { name: called, key, is_relative, address, size, is_variable, records: sorted, recoverable, new_rbas })
+    Ok(DataSet { name: called, key, is_relative, address, size, is_variable, records: sorted, recoverable, new_rbas, rls })
 }
 
 /// The address of a record of an entry-sequenced file, from the bytes of RIDFLD.
