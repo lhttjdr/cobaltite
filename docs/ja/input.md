@@ -516,6 +516,33 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 - 決めるのは [`[database]`](#procobol-のデータベース) のデータベースだけで、答えはその代わりになりません。
 - Oracle Database Free 23 は、そこでの `FOR UPDATE` と `FOR READ ONLY` に ORA-00907、`WITH READ ONLY` に ORA-42399、MODEL に ORA-01732 を返しました（apps/cobaltite-cli/tests/oracle/subquery.cbl）。
 
+### Pro*COBOL の文と指令がここで行うこと
+
+これらの文と指令は Pro\*COBOL 10.2 Programmer's Guide（「G」）のとおりに実行します。どれも 10.2 と 10.1 の Guide に照らし、それらが詳しいところでは Pro\*COBOL 1.8 Supplement と Precompilers 1.8 Programmer's Guide にも照らしました（2026-12-16）。どれにもテストがあります。
+
+| 文または指令 | ここで行うこと | ページ | テスト |
+| --- | --- | --- | --- |
+| `EXEC ORACLE OPTION` | プリコンパイラの動きだけを指定するものは無視し、プログラムの動作を変えるものは、どの部にあってもプログラムを拒否します（[オプション](#procobol-のオプション)） | G 14-5〜14-7 | `oracle_options`、`options_of_pro_cobol_in_strict_mode` |
+| 1 行に単独で書いた `EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | 指令です。Pro\*COBOL が自分で定義することのある CMS、MVS、UNIX、VMS は、`--define` で定義しない限りプログラムを拒否します。ほかの記号は定義されていないものとし、注記を出します。この 4 つのほかに Pro\*COBOL がどの記号を定義するかはわかりません | G 2-18 | `conditional_precompilation` |
+| `PIC X(n) VARYING` | VARCHAR です。動的な文のテキストとしても同じです | | `varying_of_pro_cobol` |
+| 標識変数のない NULL | SQLCODE -1405、SQLSTATE 22002 となり、それ以上の行は入れません。SQLERRMC は[オプション](#procobol-のオプション)のとおりです | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
+| `ROLLBACK TO sp`（SAVEPOINT の有無を問わず）、`ROLLBACK FORCE` | どのカーソルも終了しません | G E-56、E-57 | `defaults_of_pro_cobol`、`rollback_force_of_pro_cobol` |
+| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO では、FOR UPDATE のカーソルと、ソースのどこかで CURRENT OF に使われるカーソルだけを終了します。YES では WITH HOLD のないすべてのカーソルを終了します。その後のそのカーソルの FETCH には回答が必要です | G 3-11、3-12、5-11、14-11 | `defaults_of_pro_cobol`、`cursors_after_commit` |
+| ALTER、ANALYZE、AUDIT、COMMENT、CREATE、DROP、GRANT、NOAUDIT、RENAME、REVOKE、TRUNCATE | 失敗したときも含め、COMMIT と同じようにカーソルを終了します。Table 2-1 はデータ定義文の完全な一覧ではなく、ALTER SESSION を区別していません | G 3-11、E-57、Table 2-1、SQL Language Reference 23 第 10 章 | `defaults_of_pro_cobol` |
+| 開いているカーソルの `OPEN` | 開き直します。MODE=ANSI では除きます | G 14-22、5-11 | `defaults_of_pro_cobol` |
+| 行の終わり | `--sql oracle` では SQLCODE +1403、または END_OF_FETCH のとおり。記述に `not-found` があればそれに従います | G 14-14 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | SELECT INTO の後は 1 か 0、FETCH の後は累計です | G 8-6 | `defaults_of_pro_cobol` |
+| `MINUS`、`START WITH`、`CONNECT BY`、1 つ以上の表の `LOCK TABLE` | 解析して実行します | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
+| `EXECUTE IMMEDIATE` | テキストは引用符なしでも、コロンのないホスト変数でもかまいません | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
+| `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | Guide のとおりです（[WHENEVER](#procobol-の-whenever)） | G E-68、8-11〜8-13 | `whenever_of_pro_cobol` |
+| INSERT、UPDATE、DELETE の `RETURNING ... INTO` | `SELECT ... INTO` と同じように 1 行を返し、行がなければ NOT FOUND です | G 5-7、E-23、E-40、E-64、8-15 | `returning_of_pro_cobol` |
+| `FOR :n OPEN` | `USING` の表の要素をいくつ処理するかを指定します（[SQL](#sql)） | G 7-12、E-51、9-21 | `for_of_open`、`open_with_scalars_of_pro_cobol` |
+| `CALL ... INTO` | 関数が返す値を標識変数とともに受け取ります | G E-9、6-16 | `call_into_of_pro_cobol` |
+| `COMMIT ... COMMENT`、`COMMIT ... FORCE` | COMMENT は `COMMIT` と同じように現在のトランザクションを終了し、FORCE は未確定のトランザクションだけをコミットして現在のものを残します（[COMMIT](#procobol-の-commit)） | G E-11、3-17 | `commit_of_pro_cobol` |
+| INSERT、UPDATE、DELETE の表の `PARTITION (p)` | 表のそのパーティションの行を変更します | G E-23、E-40、E-64 | `partition_of_pro_cobol` |
+| INSERT、UPDATE、DELETE の表としての副問合せ | ビューと同じようにその基表の行を変更します（[副問合せ](#procobol-の表としての副問合せ)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
+| 表やプロシージャの後のデータベースリンク | 名前と区別します（[動的 SQL を見つける](#動的-sql-を見つける)） | | `database_links` |
+
 ### 拒否する Pro*COBOL の文
 
 次のものは、マニュアルが何をするかを述べていないので、理由を示して拒否します。「G」は Pro\*COBOL 10.2 Programmer's Guide です。
@@ -954,8 +981,7 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
   - 4 は、イメージを表示するところまで。標識変数がなく、ホスト変数より長い LONG RAW は、ガイドの 4-20 ではエラー、5-5 ではエラーではありません。
   - 12 は、`GET DESCRIPTOR` で PRECISION を取るところで拒否します。どの `SET DESCRIPTOR` もそれを設定していないためです。
 - 本文の修正は一つです。ガイドは 1 と 4 の最初の注釈行を、6 桁の一連番号領域なしに組んでいるため、`*` が 1 桁目にあります。テストはほかのサンプルと同じく 7 桁目に置きます。
-- todo.md の 37 項を待つもの（データベースがあるとき、これらが必要とするものを拒否しています）：
-  - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。
+- 拒否するもの：ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2。Micro Focus のスレッドの `START` が必要で、それを拒否するためです。使っている実行時コンテキストはできています（ユニット 9。[ハンドルと実行時コンテキスト](#procobol-のハンドルと実行時コンテキスト)）。
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。PL/SQL インタープリターのケースも Oracle で実行します。`tools/oracle-db.sh` だけを実行すると、データベースを起動して残します（コンテナ `cobaltite-oracle`）。ケースを測ったときと同じ Oracle Database Free 23.26.4 を、固定したイメージで使います。マージテストも `tools/oracle-test.sh` を実行します。

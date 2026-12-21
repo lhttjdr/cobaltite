@@ -1,22 +1,13 @@
 # To do
 
-## Analyze on the test sources and on 1,000 programs (2026-12-21)
+## Analyze on the COBOL of the tests
 
-`analyze` was run on a made up repository of 1,000 programs of 3,000 lines and on the COBOL sources
-which the tests of the interpreter, of the Java run time and of Pro*COBOL have (see the
-measurements in [graph-export.md](graph-export.md#compression-and-speed)). It found no crash and no
-error. The literal SQL of PREPARE and EXECUTE IMMEDIATE is now analyzed as static SQL
-([graph-export.md](graph-export.md#unknown)). What was not tried:
+`analyze` on the complete programs of the tests found no crash and no error
+([graph-export.md](graph-export.md#the-cobol-of-the-tests)). Not tried yet:
 
 - The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
-  `format!` from fragments (for example the `data` and `procedure` of `lowered`) are not complete
-  programs in the files, so they were not among the sources tried: 120 complete programs there were
-  (95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL), all of which parsed and were analyzed.
-
-## AI loop rehearsal (2026-12-20)
-
-Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). The
-others which it found are fixed; docs/ai-loop.md tells which and where. No item is open now.
+  `format!` from fragments (for example the `data` and `procedure` of `lowered`), as they are not
+  complete programs in the files.
 
 ## Find dynamic SQL by executing the program
 
@@ -32,51 +23,12 @@ Still open:
 
 ## Feedback from use on programs from practice (2026-12-19)
 
-Micro Focus dialect Pro*COBOL batch programs (Shift_JIS sources, `PIC N` as Shift_JIS DBCS) were run with
-`cobaltite run --dialect MF --encoding Shift_JIS --preprocess --sql oracle:19 --precompiler-option MODE=ORACLE`
-and the cargo feature `oracle` against Oracle XE 21c, as a check before the real test environment. Of 263 programs
-29% were accepted as they are and 98% with six local patches; 96 of 97 programs without CALL and 85 of 98 with CALL
-ran to the end; one batch main reproduced the expected error message in 12 of 19 test cycles (1 differs only by B1
-below). The patches and gaps below are the users' reading: each is to be settled by the manuals (MF, Pro*COBOL,
-Oracle) before it changes anything, with a test naming the page, and refused with the manuals checked if they are
-silent. Reproductions for B1 to B3 are offered (two small tables, one NULL row). First check (2026-12-19), against
-the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) hold; C1 (no colon) does not.
+What was found and measured is in [corpus.md](corpus.md#programs-from-practice-2026-12-19).
 
-Their local patches (A), which they offer as pull requests with tests:
-
-From a comparison with their own tools (C), to look at:
-
-- C6. Memory: about 1.1 KB for each word after COPY (200 copies of a 150-line copybook, 578,000 words: 625 MB).
-  Measured with heaptrack on EC2 (release build, `cobaltite check --preprocess`), before the steps below: peak heap
-  704 MB, RSS 751 MB (on the merged main, 717 MB and 757 MB).
-  Where it goes:
-  - leaves of the tree (`TreeBuilder::leaf`, `add_child`): about 190 MB;
-  - splitting lines into tokens (`subtoken`, `from_parts`) and `ProgramArea`: about 265 MB;
-  - `WaterTagger`, which copies every token to tag it LAND or WATER (`with_tag_set`): 116 MB;
-  - `holding_push`: 24 MB; the `Vec`s of `read_all`: about 48 MB.
-
-  Steps, each its own commit, with the peak measured before and after (`parse_speed generate-copies N` writes the
-  program; `parse_speed time copies` parses it):
-  1. Done: LAND and WATER without copying the token, in a `Cell` on it, as `skipped` is (`Token::with_island` in
-     `data.rs`). Peak heap 717.3 MB → 656.6 MB (RSS 775.6 MB → 709.9 MB; heaptrack peak RSS 824.5 MB → 755.5 MB).
-     `parse_speed generate-copies` and `time copies` added.
-  2. Done: compact positions; a `Position` is 24 B, not 48, as the file and the columns of the line are
-     in a shared `Rc<Place>` (the columns only where they differ, for tabs). Peak heap 633.8 MB → 564.5 MB
-     (RSS 688.4 MB → 625.0 MB). Golden full passed (test `position_is_small`).
-  3. Done: slimmer leaves; a `Tree`, one for each token, is 80 B, not 96: the parent in a `Cell`, not a
-     `RefCell`, and the place among the children an `i32` beside the two flags. Peak heap 564.5 MB → 537.4 MB
-     (RSS 625.0 MB → 598.5 MB). Golden full passed (tests `tree_is_small`, `parent_and_place`).
-  4. Done: `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all` (the `Vec`
-     of the source gives back its spare room). Peak heap 656.6 MB → 633.8 MB (RSS 709.9 MB → 688.4 MB).
-
-  After all four: peak heap 717.3 MB → 537.4 MB (−25%), RSS 775.6 MB → 598.5 MB, about 0.93 KB a word.
-
-  Next, first: measure the peak on a program of real size, the size of the programs of the project of the
-  feedback, not 200 copies of one copybook. Go on only if that does not fit. The largest part left then is the
-  tokens of the lines, split and joined (`subtoken`, `from_parts`).
-
-  The time of 3 to 17 s, over 120 s for 443 KB, was from `EXEC` statements without `END-EXEC`: fixed, now linear
-  (see compatibility.md).
+- C6. Memory: measure the peak on a program of real size, the size of the programs of the project of the
+  feedback, not 200 copies of one copybook. Go on only if that does not fit. The four steps done so far and
+  what is left (the tokens of the lines, split and joined) are in
+  [performance.md](performance.md#memory-of-a-program-with-many-copy-statements-2026-12-21).
 
 ## Executing whole programs of the references (2026-12-19)
 
@@ -119,111 +71,11 @@ for Pro\*COBOL").
 
 ## Pro*COBOL
 
-Checked on 2026-12-16 against the Pro*COBOL 10.2 Programmer's Guide ("G", pages as in its footers), with the 10.1 Guide,
-the Pro*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more. Kinds: **parse**, the
-statement is not understood, so the program is refused and its tables are not found; **run**, it is understood but
-refused or wrong when executed; **find**, tables are missed. "Checked" means a test showed it; the others are from
-reading the code.
-
-Precompiler options:
-
-2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
-   where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
-   are done.
-3. Done: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE` and `ENDIF` on a line of their own are directives (G 2-18).
-   CMS, MVS, UNIX and VMS, which Pro*COBOL may define itself, refuse the program unless defined; other symbols
-   count as not defined, with a remark. Which symbols a Pro*COBOL defines is not known beyond these four.
-
-Declarations and host variables:
-
-4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
-10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
-    UNSAFE_NULL=NO), and SQLERRMC the text of ORA-01405 of the Error Messages of the release (input.md). A
-    program which uses SQLERRD is refused then (G 8-9), and one which uses SQLERRM with 1.8, 20, 21 or 23.
-
-Statements:
-
-13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
-14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
-    with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, ANALYZE,
-    AUDIT, COMMENT, CREATE, DROP, GRANT, NOAUDIT, RENAME, REVOKE and TRUNCATE, also when they fail (G 3-11, E-57,
-    Table 2-1; SQL Language Reference 23, chapter 10). A FETCH of such a cursor then needs an answer. Table 2-1 is
-    not a complete list of data definition statements, and does not tell ALTER SESSION apart.
-15. Done: OPEN of an open cursor opens it again, except with MODE=ANSI (G 14-22, 5-11).
-16. Done: the end of the rows is SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description
-    says `not-found` (G 14-14).
-17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6).
-18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
-
-Dynamic SQL:
-
-24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
-26. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).
-27. Done: `RETURNING ... INTO` of INSERT, UPDATE and DELETE, which gives a row back as `SELECT ... INTO` does, and
-    is NOT FOUND without one (G 5-7, E-23, E-40, E-64, 8-15).
-28. Done: `FOR :n OPEN`, which tells how many elements of the tables of `USING` are processed (G 7-12, E-51, 9-21).
-29. Done: `CALL ... INTO`, which receives the value that the function returns, with its indicator (G E-9, 6-16).
-30. Done: `COMMIT ... COMMENT`, which ends the current transaction as `COMMIT` does, and `COMMIT ... FORCE`, which
-    commits only the in-doubt transaction and leaves the current one (G E-11, 3-17).
-31. Done: `PARTITION (p)` of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
-32. Done: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its base table as
-    that of a view is (G E-23, E-40, E-64).
-
-Names of tables:
-
-34. Done: a database link after a table or a procedure is told apart from its name (see input.md).
-
-The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
-
-37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Two statements stay refused,
-    as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
-    CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
-    12.1 to 23, the Getting Started guides, the Pro*COBOL 1.8 Supplement, the Precompilers 1.8 Programmer's
-    Guide, and docs.oracle.com on 2026-12-21 with Pro*COBOL 26ai to 9.2, Pro*FORTRAN Supplement 21c and
-    Pro*C/C++); tables of host variables in `RETURNING ... INTO` (the guides of 8.1.5 to 26, the SQL
-    Language Reference of 19, 23 and 26, and docs.oracle.com on 2026-12-21 with Pro*COBOL 26ai, Pro*C/C++
-    26ai, SQL Language Reference 26ai and OCI; pages in evidence.md). A subquery as the table of INSERT,
-    UPDATE and DELETE beyond one table is not refused: the answer or the database decides (input.md; SQL
-    Language Reference 26, Using Subqueries; Administrator's Guide 19c, 24.1.5).
-    With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)), plan of 2026-12-19:
-    `DO CALL` without quotes stays refused, as the database cannot tell what the name is; tables in
-    `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
-    into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
-    page, in this order (units 1, a subquery as the table which the compiler cannot judge, 2, `FORCE`
-    and `COMMENT`, 3, a block which gives back NULL, 4, `CALL ... INTO`, 5, `FOR UPDATE` and `CURRENT OF`, 6, `RETURNING`, 7, scrollable cursors and `FETCH` other
-    than `NEXT` (with the crate `oracle` 0.6.3 vendored in vendor/oracle for `dpiStmt_scroll`), and 8,
-    columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
-    input.md), what `from_database`
-    (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (12) the handles of LOBs (cursor variables, SQL-ROWID and runtime contexts in CALL
-    "SQLROWIDGET" are done:
-    tests/oracle/curvar, rowid and rowidget; `EXEC SQL VAR` of all external datatypes is sent now, DATE
-    and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
-    host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
-    (input.md). Host tables in a block by the interpreter of PL/SQL are done too (input.md;
-    tests/oracle/hosttab; item 40);
-    with a descriptor or an SQLDA, values of ROWID, DATE and the raws, are done (Table 11-2 on 11-12, 4-4, 4-6
-    to 4-8; tests/oracle/descvals). `FOR n` with a
-    descriptor or an SQLDA is done for `EXECUTE` of DML and for `FETCH`, also in Java (tests/oracle/ansifor
-    and method4for); `FOR n OPEN` stays refused, as no guide tells what a query does with n values
-    (input.md).
-    `CREATE PACKAGE BODY` is taken by the grammar now (input.md; tests/oracle/packagebody).
-    `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` of an ANSI descriptor are done (TYPE 96 and 1, LENGTH in
-    characters, OCTET_LENGTH in bytes, NATIONAL_CHARACTER 2: tests/oracle/ansinat); into the SQLDA of
-    Method 4 they stay refused, as the guides tell nothing of them there (input.md). Java refuses them,
-    as JDBC gives no size in bytes.
-    Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
-    them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL),
-    `ALLOCATE` with an empty LOB, and host tables of locators (one LOB of a row for each element; tests/oracle/lobtab)
-    are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
-    sets (tests/oracle/lobfile), `LOAD FROM FILE` (into a BLOB, and into a CLOB as AL16UTF16, as Oracle
-    Database Free 23 took the bytes) and `FILE CLOSE ALL` (tests/oracle/lobload, with the
-    DIRECTORY `CBL_LOB_DIR` and its file which `tools/oracle-db.sh` makes), and the errors of the database,
-    the gaps of writing after the end, the chunk size, a write to a locator of SELECT without `FOR UPDATE`
-    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Nothing of the locators of
-    LOBs stays open. In Java all of these but host tables of locators are done (the programs lob, loberr,
-    lobfile and lobload, with the database; docs/java.md); lobtab is refused in Java.
-    Java is item 39, the interpreter of PL/SQL item 40.
+What Pro\*COBOL statements and directives do here, with their pages and tests, is in
+[input.md](input.md#what-statements-and-directives-of-procobol-do-here); what is refused, with the manuals
+checked, in [input.md](input.md#statements-of-procobol-which-are-refused) and under
+[A database for Pro\*COBOL](input.md#a-database-for-procobol). Still open, of the Pro\*COBOL cells of the version
+table of compatibility.md which are not ✔ (◐, note ¹⁷):
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
     get a second implementation in the Java runtime (`CobolSql.java`, `CobolDescription.java`).
@@ -260,7 +112,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
       send the same lines to the log (docs/java.md, "LOBs with a database"). Host tables of locators stay
       refused, as in Rust.
 
-40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
+40. Interpreter of PL/SQL (the second step, after PL/SQL by its answer and by the database), of `[database] plsql = "interpreter"` with
     `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near
     term only the mode of the real database matters, and the rest is of lower priority.
     - Done, units 1 to 9 and parts of 10 to 21 (◐):
@@ -594,94 +446,6 @@ Coverage is done in the interpreter, in compiled programs and in Java: see [cove
   all of the tests, golden and digests would have to be checked, and each difference
   explained.
 
-## Speed of a scan of a whole repository
-
-For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibility.md, "A scan of a whole
-repository"). Done: the files on threads (`--jobs`) with one set of grammars shared by all of them, 9 min 21 s
-to 7.6 s for 1,000 programs of 3,000 lines. Open:
-
-- Memory: each thread holds the trees of its file, about 20 MB for 3,000 lines above the shared grammars
-  (2.9 GB with 128 threads of 1,000 programs, 924 MB with 32 and 287 MB with 8 on 256 of them; before the
-  steps below 4.1 GB, 1.3 GB and 377 MB; the output and the time the same). Sharing the grammars took it
-  from 10.7 GB. Measured with `scan_mem` (an example of cobaltite-parser) on one program of the corpus,
-  3,000 lines (`--dialect MF --preprocess -I copy`, 2026-12-21): the grammars are 11.8 MB; the parse peaks
-  27.1 MB above them and holds 16.7 MB after it. At the peak (heaptrack and valgrind massif of
-  `check --jobs 1`):
-  - tree nodes: 75,854, each 80 B + 16 B of `Rc` = 7.3 MB, 43,245 of them leaves; the lists of children 0.7 MB;
-  - tokens: 42,506, each in three allocations (56 B `Token` + 16 B `Rc`, 48 B `Range` + 16 B `Rc`, the text
-    `Rc<str>`), 7.1 MB;
-  - the stream kept until the parse commits (`pending`): 89,216 items of 24 B, a `VecDeque` of capacity
-    131,072, 3.1 MB;
-  - what the parser remembers (`outcomes`, `no_pairs`, `limits`, `no_limits`, up to 10,000 entries each,
-    and the words of `get_keyword`): 4.4 MB;
-  - the source read into `Items` (twice, by `with_names` and `with_statements`) and the rest: about 2 MB.
-  Steps, each measured with `scan_mem` on the same file and checked with `parse_speed digest` on 4
-  programs (identical) and the tests:
-  1. Done: `Data` is 16 bytes, not 24: the custom data of `Data::Custom` is behind a thin `Rc`
-     (`CustomDataRef`), as it is rare. A `Tree` is 72 bytes, not 80. Peak 38.99 MB -> 36.50 MB
-     (-2.49 MB; +27.13 MB -> +24.65 MB over the grammars). Tests `data_is_small`, `tree_is_small`.
-  2. Done: the parser's finds are kept up to 1,000 at a time, not 10,000 (`MOST_FINDINGS`): the
-     tables took 4.4 MB of the peak on a long file and 0.4 MB now. Peak 36.50 MB -> 32.69 MB
-     (-3.81 MB; +24.65 MB -> +20.83 MB over the grammars); the parse is no slower (0.408 s -> 0.398 s,
-     `scan_mem` now prints it).
-  3. Done: the children of a node are in a `Cell<Vec<..>>`, not a `RefCell` (taken out while they are
-     looked at, `Tree::with_children`), so a `Tree` is 64 bytes, not 72. Peak 32.69 MB -> 32.08 MB
-     (-0.61 MB; +20.83 MB -> +20.22 MB over the grammars).
-  4. Done: `Parse::with_names_and_statements` reads the source once for the names and the defined
-     statements; before, each reading was kept as an `Items` of its own. Peak 32.08 MB -> 31.39 MB
-     (-0.69 MB; +20.22 MB -> +19.54 MB over the grammars).
-  5. Done: a token keeps its one range in itself (`Ranges::One`), not in an `Rc<[Range]>` of its
-     own; more ranges (a line continued, a replacement) stay in an `Rc`. 42,506 fewer allocations;
-     a token is 96 bytes with its `Rc`, not 136 (test `token_is_small`). `Token::range_id`, the same
-     on copies of a token, is what `Words` of the grammars goes by, where it used the pointer of
-     the `Rc<[Range]>`. Peak 31.39 MB -> 30.37 MB (-1.02 MB; +19.54 MB -> +18.51 MB over the
-     grammars).
-  After the five steps the peak is 30.37 MB, 38.99 MB before (-22%), and what is left of the 18.51 MB
-  over the grammars: the trees 6.1 MB (75,854 nodes of 80 B with their `Rc`), the tokens 5.8 MB (42,506
-  of 96 B with their `Rc`, and the text 1.0 MB), the `pending` stream 2.1 MB, the children lists 0.8 MB,
-  and the rest 3.7 MB.
-- The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
-  programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
-  ChoiceTable::next 2.5%, malloc and free about 3%.
-  2026-12-21, with callgrind on `parse_speed time` of 10,000 lines (36 G instructions for its ten parses;
-  27.9 M allocations, 16% of the instructions in malloc and free; Parse::matches 3.4%, accepts 1.9%,
-  holding_push 1.6%, holding_pop 1.3%, push_frame 1.3%, rewind 1.2%, bookmark 1.0%, peek 0.9%, look_ahead 0.9%,
-  is_keyword_in_scope 1.1% with SipHash, Data::drop 1.6%, Items::unshift 1.3%). Before and after, the
-  shortest of five runs of `parse_speed time` for the programs it generates (Micro Focus, fixed format):
-  1000 lines 0.048 s -> 0.046 s, 8000 0.392 -> 0.373, 15000 0.792 -> 0.703, 30000 1.605 -> 1.435 (-4% to
-  -11%); 1000 programs of the corpus with `check --jobs 128`: 6.8 s. What was done:
-  - the keywords in a scope (`is_keyword_in_scope`) and the sets of `Names` were `HashSet`s with SipHash:
-    `FastSet` now (3.6 M lookups of a word in the 10,000-line parse); the `visiting` sets of the grammar
-    checks too;
-  - `can_match_empty_inputs` was computed again at each of its 9,500 calls, 3.3 M recursive calls while the
-    scopes were read: kept per node in `StartsCache`;
-  - `comparable_eq` compares ASCII with `eq_ignore_ascii_case`; `comparable_cow` is used by `skip_other`, so a
-    literal in capitals takes no `String`; `Dispatched` tables and `keyword_memo` are `FastMap`;
-  - `holding_push` cloned the token for the balancers even when there are none; `Token::has_tag` checks the
-    island alone; `balance_number` compares the numbers without building the iterators.
-  After these, the same callgrind run has 33.0 G instructions, not 36.0 G (-8.4%), and 27.1 M allocations,
-  not 27.9 M.
-  Tried and dropped: `Delayed` as two markers in place and more in an `Rc` (not a list of `Rc` nodes):
-  slower (0.055 s against 0.048 s), as each bookmark copies it. What is left there: an allocation for each
-  start marker which waits (326,000 for 10,000 lines), one for each frame of `accepts` (`Rc<Frame>`, 236,000,
-  since `Around` holds the stack), and the tokens made for each parse.
-  Second round (2026-12-21), the same callgrind run:
-  - `Needed::simplify`: the `Needed` of the `directive` rule, which `directive_parser` asks of every line
-    of the source, was a tree of 119 texts, 32 `contains` for a line which is no directive: nested `All`
-    and `Any` are joined, what is written twice is written once (the `CBL` and `PROCESS` of an `Any` stood
-    three times) and a text which all the alternatives of an `Any` need is asked first (the `$` of the
-    eight `$` directives was asked eight times). 20 `contains` now (test `needed_simplifies`).
-    `directive_parser` does not copy a line in capitals for `to_uppercase`. `Needed::is_in` took 0.9 G
-    instructions, 0.5 G now.
-  - `last_program_words` (for `procedureWithoutHeader`) made an `Rc<str>` of every word of `pending` and
-    then kept the last four: it reads only the end now (0.53 G -> 0.03 G).
-  Result: 32.0 G instructions, not 33.0 G (-3.0%); parse_speed time 1000 lines 0.045 s, 8000 0.364,
-  15000 0.694, 30000 1.394.
-  Tried and dropped: `is_keyword_in_scope` shared the set of a Scoped parser and its Future body (they are
-  the same), but the body of a Scoped rule is not a Future, so it only added a match per call: 33.2 G,
-  slower.
-- The export for the indexer of the user (eb), when it is there: measure it the same way.
-
 ## Translating to Java
 
 How it works is in [java.md](java.md), and what is supported in
@@ -750,102 +514,6 @@ break as a space). Both put a half-width space between Chinese or Japanese chara
 letters, digits or inline code (`Micro Focus の画面`, `Micro Focus 的屏幕`, `3 つ`), and none next
 to full-width punctuation.
 
-## Building and testing
-
-Builds and tests run only on EC2, so `Cargo.lock` changes there and not in the commits: from
-7f26838 to b5d597c `cargo --locked` failed on GitHub. Copy `Cargo.lock` back after a change of
-dependencies, and run the full suite with `--locked`.
-
-### Time of the unit tests (2026-12-21)
-
-All 163 test binaries of the workspace run at once with `RUST_TEST_THREADS=8` on the EC2
-machine (128 cores, shared with other work): 48 s of wall time after the second round, 56 s
-after the merge of `main` (with the NIST and SQL changes of `nist.rs` and `sql.rs`), and
-138 s at the start (330 s in the merge run of the coordinator). The CPU went from 12,674 s
-to 3,843 s. The tests and their cases are the same. The time is set by the CPU: 128 cores
-can do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time.
-
-| Step | CPU of the test binaries | Wall time |
-| --- | --- | --- |
-| Start (162 binaries) | 12,674 s | 138 s |
-| The Java runtime compiled once for each test binary, not for each program | 8,408 s | 122 s |
-| The grammars of `CobolParser::new` built once for the process | 6,239 s | 101 s |
-| `javac` and `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC` | 4,854 s | 88 s |
-| Tests that ran one program for each case one after another now on up to 16 threads | 4,890 s | 81 s |
-| `main` merged: the NIST suite and the SQL compiler of `nist.rs` and `sql.rs` | 4,068 s | 56 s |
-| The compiler of the JDK in a JVM of each test thread, not a `javac` process for each program | 3,843 s | 48 s |
-
-- The Java tests compiled the 30,000 lines of the Java runtime with `javac` again for every
-  test, 15 s of CPU each. The JVM flags are for short runs: the JIT compiles less, from
-  15.6 s to 2.8 s for one `javac`.
-- `CobolParser::new` built its grammars again for every test case, about 0.4 s of CPU each.
-- The tests on several threads took the cases of the last column from 49–98 s of wall time
-  to 2–16 s: `rules.rs`, `semantics.rs`, `unit_test.rs`, `dialects.rs`, `backend/tests/changes.rs`,
-  and earlier `compile.rs`, `format.rs`, `diagrams.rs`. They share `tests/parallel/mod.rs`
-  (`COBALTITE_TEST_JOBS` or 16 threads).
-- The Java tests of `cobaltite-java` started a `javac` for each program, which took 0.3 s
-  or more to start and about 1 s of CPU with the runtime on its classpath: the 155
-  compilations were most of the 183 s of CPU of `objects`. A small `Compiler` in a JVM of
-  each test thread compiles with `ToolProvider.getSystemJavaCompiler()` and the same
-  options: `objects` takes 64 s (31 s of it in the compiler JVMs) and the Java tests 498 s
-  against 739 s. The 4,068 s and 3,843 s above count the JVMs which the tests leave running
-  (the compiler of `sql.rs` and those of `common/mod.rs`).
-- The two tests of `crates/cobaltite-parser/tests/changes.rs` and `gnucobol_words.rs`
-  changed and tried their cases one after another; they run on up to 16 threads now. The
-  tests of the formatter built the parser's grammars for each test; they use
-  `CobolParser::new`, whose grammars are built once.
-- What is left of the CPU is mostly parsing and running COBOL: `nist` (1,063 s, in `nist.rs`),
-  `compile` (520 s, in `compile.rs`), `format` (301 s: the full suite formatted for each case
-  and each format parsed again to compare its tree), `diagrams` (227 s: the grammar specs),
-  `sql` (158 s, in `sql.rs`), `unit_test` (158 s), `rules` (98 s), `dialects` (71 s).
-  `backend` is 54 s of CPU on one thread. The `cobaltite` commands which the CLI tests start
-  build the embedded grammars in each process, about 0.3 s of CPU in a debug build: this is
-  the last repeated setup, and a test cannot share it between processes.
-- `RUST_TEST_THREADS=16` instead of 8 gave 87 s: no gain.
-- `nist` in the debug build, alone with `COBALTITE_GOLDEN=full` on 8 threads of the harness:
-  60.3 s -> 9.7 s. `water_of_the_recovery` parsed every program of the suite on one thread
-  (59.9 s, finding nothing); it parses them on several threads now (4.7 s). The programs of
-  each dialect run on up to 32 threads (before 16, or 128 at first).
-- The Java part of `sql.rs` (109 tests, 626 programs run in Java), with `RUST_TEST_THREADS=8`:
-  57.7 s -> 15.7 s of wall time, 735 s -> 110 s of CPU. `javac` took 0.3 s or more to start for
-  each program: a compiler stays in a JVM of its own (8 at most, the compiler of the JDK in
-  it, 20 ms for a program), and programs with the same Java sources are compiled once
-  (498 of 626).
-- `backend/tests/backend.rs`: `whole_cobol85_suite` parsed the 500 files of the suite one after
-  another, 47.8 s of wall time with `COBALTITE_GOLDEN=full`, which was the wall time of the
-  whole batch. It parses them on up to 16 threads now, each with a backend of its own (a
-  backend parses on a worker thread of its own): 4.1 s alone, 19 tests.
-
-### Time of the release tests (2026-12-21)
-
-The release stages of the merge script run at the same time as the unit tests: golden,
-NIST Java (`COBALTITE_NIST_JAVA=1`) and NIST compiled (`COBALTITE_NIST_COMPILE=1`), all with
-`COBALTITE_GOLDEN=full`. In the batch of 56c8809fd (155) they were NIST Java 85 s, NIST
-compiled 58 s, golden 9 s, with the whole batch at 85 s. Alone:
-
-| Stage | At first | Now | What |
-| --- | --- | --- | --- |
-| golden | 22.6 s | 1.9 s | files checked on up to 16 threads |
-| NIST compiled | 78 s | 20.9 s | runtime as a shared library, `--optimize 0`; CPU 2,060 s -> 900 s |
-| NIST Java | 146 s | 23.6 s | runtime compiled once for each dialect; 32 threads; compiler staying in a JVM; `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC`; CPU 16,900 s -> 1,900 s |
-
-- golden: one parser checked the files one after another; now one for each thread
-  (`tests/parallel`).
-- NIST compiled: each program linked the 169 MB static archive with clang `-O2` (0.5 s to
-  link, and 2 s for a large program against 0.8 s with `-O0`). `cobaltite compile --optimize
-  <level>` passes it to clang (-O2 by default), `--native-lib` may be a shared library, and the
-  tests make `libcobaltite_native.so` once and link against it with `--optimize 0`.
-- NIST Java: each program compiled the 622 KB `Cobol.java` again (146 s -> 51 s with the
-  runtime compiled once); 16 threads per dialect -> 32 (41 s); and each program started
-  `javac`, which takes 0.3 s or more to start: a compiler stays in a JVM of its own, 8 for
-  each dialect, and compiles a program in 20 ms (23.6 s). The debug `nist` binary after the
-  same changes measured 85 s -> 9.7 s alone (above).
-- The merge script run on the worktree of these changes (163 debug test binaries, built in the
-  run: 54 s, golden, NIST Java, NIST compiled; without Oracle): total 110 s, test 110 s,
-  golden 3 s, NIST Java 40 s, NIST compiled 79 s, all 163 binaries' 2,219 tests passed.
-- The slowest binary left by wall time is `backend` (48 s on one thread), then the Java
-  part of `sql.rs` (37 s) and `compile` (33 s).
-
 ## The COBOL 85 test suite
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
@@ -890,12 +558,6 @@ SQ218A to SQ224A; RL208A then fails, as RL207A did not rewrite its records (`fai
 follows the rule that what is not known is refused (`run.files.rest-of-area` = `undefined` in
 `IBM-run.toml`). The user was told; whether these programs should instead go on with what is in the
 buffer is the user's decision, not made yet.
-
-## Finding out the rules of a compiler
-
-Comparing with the compilers of IBM, Micro Focus, Fujitsu and Hitachi is not to be done, now or later:
-the vendors [do not permit it](compatibility.md#compilers-which-are-not-compared). What is open for these
-dialects can only be found in documents. GnuCOBOL can be used, also with `-std=ibm` and `-std=mf`.
 
 ## Syntax of Micro Focus
 

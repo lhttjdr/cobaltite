@@ -722,6 +722,33 @@ A subquery with a `FOR UPDATE` or `FOR READ ONLY` clause, or with what is not pa
 - Only the database of [`[database]`](#a-database-for-procobol) decides it, and an answer cannot stand for it.
 - Oracle Database Free 23 gave ORA-00907 to `FOR UPDATE` and `FOR READ ONLY` there, ORA-42399 to `WITH READ ONLY` and ORA-01732 to MODEL (apps/cobaltite-cli/tests/oracle/subquery.cbl).
 
+### What statements and directives of Pro*COBOL do here
+
+These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's Guide ("G") says. Each was checked against the 10.2 and 10.1 Guides, the Pro\*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more (2026-12-16), and each has a test.
+
+| Statement or directive | What it does here | Pages | Tests |
+| --- | --- | --- | --- |
+| `EXEC ORACLE OPTION` | Left out where it only tells how the precompiler works; refuses the program where it changes what the program does, in any division ([options](#options-of-procobol)) | G 14-5 to 14-7 | `oracle_options`, `options_of_pro_cobol_in_strict_mode` |
+| `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` on a line of their own | Directives. CMS, MVS, UNIX and VMS, which Pro\*COBOL may define itself, refuse the program unless `--define` defines them; other symbols count as not defined, with a remark. Which symbols a Pro\*COBOL defines is not known beyond these four | G 2-18 | `conditional_precompilation` |
+| `PIC X(n) VARYING` | A VARCHAR, also as the text of a dynamic statement | | `varying_of_pro_cobol` |
+| NULL without an indicator | SQLCODE -1405 and SQLSTATE 22002, and no more rows are put; SQLERRMC as in [options](#options-of-procobol) | G 14-30, 7-4, 7-7, 8-9 | `null_without_indicator`, `defaults_of_pro_cobol` |
+| `ROLLBACK TO sp`, with or without SAVEPOINT; `ROLLBACK FORCE` | End no cursor | G E-56, E-57 | `defaults_of_pro_cobol`, `rollback_force_of_pro_cobol` |
+| `COMMIT`, `ROLLBACK` | End only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, with CLOSE_ON_COMMIT=NO; with YES all without WITH HOLD. A FETCH of such a cursor then needs an answer | G 3-11, 3-12, 5-11, 14-11 | `defaults_of_pro_cobol`, `cursors_after_commit` |
+| ALTER, ANALYZE, AUDIT, COMMENT, CREATE, DROP, GRANT, NOAUDIT, RENAME, REVOKE, TRUNCATE | End cursors as COMMIT does, also when they fail. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart | G 3-11, E-57, Table 2-1; SQL Language Reference 23, chapter 10 | `defaults_of_pro_cobol` |
+| `OPEN` of an open cursor | Opens it again, except with MODE=ANSI | G 14-22, 5-11 | `defaults_of_pro_cobol` |
+| The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
+| `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |
+| `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol` |
+| `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP`, `NOTFOUND` | As the Guide says ([WHENEVER](#whenever-of-procobol)) | G E-68, 8-11 to 8-13 | `whenever_of_pro_cobol` |
+| `RETURNING ... INTO` of INSERT, UPDATE and DELETE | Gives a row back as `SELECT ... INTO` does, and is NOT FOUND without one | G 5-7, E-23, E-40, E-64, 8-15 | `returning_of_pro_cobol` |
+| `FOR :n OPEN` | Tells how many elements of the tables of `USING` are processed ([SQL](#sql)) | G 7-12, E-51, 9-21 | `for_of_open`, `open_with_scalars_of_pro_cobol` |
+| `CALL ... INTO` | Receives the value which the function returns, with its indicator | G E-9, 6-16 | `call_into_of_pro_cobol` |
+| `COMMIT ... COMMENT`, `COMMIT ... FORCE` | COMMENT ends the current transaction as `COMMIT` does; FORCE commits only the in-doubt transaction and leaves the current one ([COMMIT](#commit-of-procobol)) | G E-11, 3-17 | `commit_of_pro_cobol` |
+| `PARTITION (p)` of the table of INSERT, UPDATE and DELETE | Changes the rows of that partition of the table | G E-23, E-40, E-64 | `partition_of_pro_cobol` |
+| A subquery as the table of INSERT, UPDATE and DELETE | Changes the rows of its base table as that of a view ([subquery](#a-subquery-as-the-table-of-procobol)) | G E-23, E-40, E-64 | `subquery_as_the_table` |
+| A database link after a table or a procedure | Told apart from its name ([finding dynamic SQL](#finding-dynamic-sql)) | | `database_links` |
+
 ### Statements of Pro*COBOL which are refused
 
 These are refused, with the reason, because the manuals do not say what they do. "G" is the
@@ -1453,9 +1480,9 @@ makes. It then compares what each program displays with `tests/oracle-samples/<n
   - 12, refused at `GET DESCRIPTOR` of PRECISION, which no `SET DESCRIPTOR` gave.
 - One correction of the text: the guide sets the first comment lines of 1 and 4 without the six columns of the
   sequence area, so `*` is in column 1; the test puts them in column 7, as in the other samples.
-- Waiting for item 37 of todo.md, which refuses what they need with a database:
-  - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
-    thread of Micro Focus, which is refused.
+- Refused: ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12, as they need `START` of a thread of
+  Micro Focus, which is refused. The runtime contexts which they use are done (unit 9;
+  [handles and runtime contexts](#handles-and-runtime-contexts-of-procobol)).
 - Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides
   have no Sample Program 5), and Sample Program 13, of which the guide gives only "See SAMPLE13.PCO in the demo
   directory" (2.4.1.2 "Nested Program Example", 2-20 of 12.2), no text.
