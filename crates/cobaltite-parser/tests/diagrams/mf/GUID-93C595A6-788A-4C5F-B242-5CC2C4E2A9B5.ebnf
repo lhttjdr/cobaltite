@@ -1,6 +1,7 @@
 id: GUID-93C595A6-788A-4C5F-B242-5CC2C4E2A9B5
 page: GUID-F371F594-0BB2-45B9-8003-A61555819AB6 列挙, enum-specification
-versions: 3.0-11.0
+versions: 2.1-11.0
+# 2.1 to 2.3: the page GUID-F371F594-0BB2-45B9-8003-A61555819AB6 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-93C595A6-788A-4C5F-B242-5CC2C4E2A9B5-low.png with the bytes of 3.0 (2026-12-21)
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: {}

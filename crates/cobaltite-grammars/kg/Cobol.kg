@@ -814,16 +814,17 @@ def enumDefinition = %only(MF>=12 FUJITSU)
 end
 
 # [MF] Enterprise Developer 2.1 to 2.2 Update 1 draw PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
-# (lrpdfx13, ENUMID2010IMG@2.1-2.2U1); 2.2 Update 2 (level 18) draws the access modifiers and the
-# attribute clause in their place (ENUMID2010IMG). What serves the older picture comes first, as a
-# mark objects to what took the words.
+# (lhpdfx15, ENUMID2010IMG@2.1-2.2U1), which 2.2 Update 2 (level 18, ENUMID2010IMG) no longer draws.
+# The access modifiers and the attribute clause are at every level: the managed COBOL reference of
+# 2.1 draws them (GUID-9E570BF6, with the bytes of 3.0). What serves the older picture comes first, as
+# a mark objects to what took the words.
 def enumIdParagraph =
     ENUM-ID [.] ( enumName : qualifiedWord ) [ AS literal ]
     [%only(FUJITSU) INHERITS className]      # [Fujitsu] the type of the values (ENUM-ID, p. 593 of V12.2)
     ( %except(MF>=18) [IS] (%at (PARTIAL | FINAL | ABSTRACT)) modifier
-    | %except(MF<18) [IS] modifier
+    | [IS] modifier
     | %except(MF>=18) (%at CUSTOM-ATTRIBUTE) attributeClause
-    | %except(MF<18) attributeClause
+    | attributeClause
     )*
     [.]
 end
@@ -4431,13 +4432,14 @@ def tryStatement = %only(MF>=12 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICON
     'TRY'
       [nestedStatements]
     # [Fujitsu] At least one CATCH or FINALLY (syntax rule 2, p. 656 of V12.2).
-    # [MF] Enterprise Developer 2.1 to 2.3 draw one CATCH or more (lrpdfc0h,
-    # GUID-56C6A560@2.1-2.3); 3.0 (level 19) makes them optional. Their CATCH names an
-    # identifier, which 3.0 makes optional too.
+    # [MF] CATCH names an identifier in the pictures of Enterprise Developer 2.1 to 2.3: lrpdfc0h of
+    # the Language Reference (GUID-56C6A560@2.1-2.3) and GUID-A29D74AC of the managed COBOL reference
+    # (with the bytes of 3.0); 3.0 (level 19, GUID-56C6A560) makes it optional. TRY without CATCH is
+    # in the managed COBOL reference of 2.1 (GUID-A29D74AC), so at every level.
     ( ( catchPhrase : 'CATCH' (dataName [AS typeName] | %except(MF<19) %at (%not dataName)) [nestedStatements] )+
       [ finallyPhrase : 'FINALLY' [nestedStatements] ]
-    | %except(MF<19) ( finallyPhrase : 'FINALLY' [nestedStatements] )
-    | %only(MF>=19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
+    | ( finallyPhrase : 'FINALLY' [nestedStatements] )
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
     )
     'END-TRY'
 end

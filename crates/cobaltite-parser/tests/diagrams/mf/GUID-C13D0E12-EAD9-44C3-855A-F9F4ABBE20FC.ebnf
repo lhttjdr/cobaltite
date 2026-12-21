@@ -1,6 +1,7 @@
 id: GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC
 page: GUID-9F37A708-BB26-43A8-9255-1DD7966D1519 WRITE コレクション文 (JVM COBOL)
-versions: 3.0-12.0
+versions: 2.3 3.0-12.0
+# 2.3: the page GUID-9F37A708-BB26-43A8-9255-1DD7966D1519 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (write-collection-st-managed_guid-c13d0e12-ead9_xxr1742957241, page YEwth~FvfYBBroxylk_EPg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

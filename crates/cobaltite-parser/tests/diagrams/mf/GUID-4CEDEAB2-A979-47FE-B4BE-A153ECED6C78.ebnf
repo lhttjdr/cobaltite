@@ -1,6 +1,7 @@
 id: GUID-4CEDEAB2-A979-47FE-B4BE-A153ECED6C78
 page: GUID-9208FB08-A7E3-40B1-B036-85C9FE03C24A RAISE 文 (JVM COBOL)
-versions: 3.0 5.0-12.0
+versions: 2.1-2.3 3.0 5.0-12.0
+# 2.1 to 2.3: the page GUID-9208FB08-A7E3-40B1-B036-85C9FE03C24A of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-4CEDEAB2-A979-47FE-B4BE-A153ECED6C78-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (raisestmtmanagedpng_guid-4cedeab2-a979-47fe-b4_wzn1742957231, page m_WAZhvaEKikIrRH0ZNe3Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

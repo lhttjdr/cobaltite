@@ -5,6 +5,8 @@ place: procedure
 template: {}.
 icons: NET JVM | the line of icons over the page
 note: the drawing writes impertive-statement, taken as imperative-statement.
+known: TRY DISPLAY "S1" END-TRY | MF:16,MF:17,MF:18 flagged | the managed COBOL reference of 2.1 to 2.3 draws TRY with no CATCH, and FINALLY alone (GUID-A29D74AC, with the bytes of 3.0), which lrpdfc0h of the Language Reference (GUID-56C6A560@2.1-2.3) does not
+known: TRY DISPLAY "S1" FINALLY DISPLAY "S3" END-TRY | MF:16,MF:17,MF:18 flagged | the same
 ---
 TRY imperative-statement-1
   [ CATCH [ identifier-1 ] imperative-statement-2 ] ...

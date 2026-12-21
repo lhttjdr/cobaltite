@@ -1,6 +1,7 @@
 id: GUID-7F66976D-2CEB-4584-9165-640D1EFE2DA7
 page: GUID-50C2AD29-83A0-44B2-8D48-86BCB6023D77 アセンブリ属性段落, assembly-attributes-paragraph
-versions: 3.0-12.0
+versions: 2.2U1-2.3 3.0-12.0
+# 2.2 Update 1 to 2.3: the page GUID-50C2AD29-83A0-44B2-8D48-86BCB6023D77 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2, ED23/html) references GUID-7F66976D-2CEB-4584-9165-640D1EFE2DA7-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (assembly-attribs-managed_guid-7f66976d-2ceb-45_vbq1742960982, page ISigYBO6cQO0jLHKGYpNUg) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

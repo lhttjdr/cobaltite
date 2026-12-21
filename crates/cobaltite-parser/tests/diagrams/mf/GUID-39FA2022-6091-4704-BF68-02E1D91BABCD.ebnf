@@ -1,6 +1,7 @@
 id: GUID-39FA2022-6091-4704-BF68-02E1D91BABCD
 page: GUID-6B8BB4BF-3BC5-40FD-99FD-C62763AB7DCB メソッドのシグネチャ, method-signature
-versions: 3.0-11.0
+versions: 2.2U1-2.3 3.0-11.0
+# 2.2 Update 1 to 2.3: the page GUID-6B8BB4BF-3BC5-40FD-99FD-C62763AB7DCB of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2, ED23/html) references GUID-39FA2022-6091-4704-BF68-02E1D91BABCD-low.png with the bytes of 3.0 (2026-12-21)
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

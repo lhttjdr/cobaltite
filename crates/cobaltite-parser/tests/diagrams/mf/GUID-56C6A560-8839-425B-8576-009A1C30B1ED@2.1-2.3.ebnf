@@ -5,7 +5,7 @@ versions: 2.1-2.3
 place: procedure
 template: {}.
 icons: NET | the line of icons over the page of 2.1 and 2.2; 2.2 Update 1 on add JVM, which FLAG does not tell apart
-note: CATCH is in braces with an ellipsis, so there is one or more, each with its identifier; 3.0 makes them optional.
+note: CATCH is in braces with an ellipsis, so there is one or more, each with its identifier; 3.0 makes them optional. The managed COBOL reference of 2.1 to 2.3 (GUID-A29D74AC) already makes CATCH optional, with its identifier.
 ---
 TRY imperative-statement-1
   { CATCH identifier-1 imperative-statement-2 } ...

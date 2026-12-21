@@ -1,6 +1,7 @@
 id: GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D
 page: GUID-07B98262-D8D6-4C62-AFA3-566EF9BF2427 READ コレクション文 (JVM COBOL)
-versions: 3.0-12.0
+versions: 2.3 3.0-12.0
+# 2.3: the page GUID-07B98262-D8D6-4C62-AFA3-566EF9BF2427 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (read-collection-st-managed_guid-129a6e5f-9267-_ieo1742957232, page xdxukL41jTxYcybQg~yZxQ) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

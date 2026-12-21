@@ -1,6 +1,7 @@
 id: GUID-DFCD0020-35BF-4FAF-83E7-507150680859
 page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, constant-field
-versions: 3.0-12.0
+versions: 2.3 3.0-12.0
+# 2.3: the page GUID-AD6B1202-D992-430A-A712-9E1C53796710 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-DFCD0020-35BF-4FAF-83E7-507150680859-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (constantfieldmanaged-png_guid-dfcd0020-35bf-4f_vhg1742957190, page xnMg092cwh1MQ1Aj9KquTg) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

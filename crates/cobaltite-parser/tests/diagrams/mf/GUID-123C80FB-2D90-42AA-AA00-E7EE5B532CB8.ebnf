@@ -1,6 +1,7 @@
 id: GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8
 page: GUID-A70711D9-32FD-4C3E-A7FC-84676903700E コンストラクター, constructor-specification
-versions: 3.0-12.0
+versions: 2.3 3.0-12.0
+# 2.3: the page GUID-A70711D9-32FD-4C3E-A7FC-84676903700E of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (constructorspecmanaged_guid-123c80fb-2d90-42aa_mgg1742957192, page 3j3mu~pwp6RFLAc40OW12g) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

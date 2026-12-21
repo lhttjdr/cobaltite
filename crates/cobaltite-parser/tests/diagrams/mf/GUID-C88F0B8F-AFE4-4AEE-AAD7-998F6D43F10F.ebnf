@@ -1,6 +1,7 @@
 id: GUID-C88F0B8F-AFE4-4AEE-AAD7-998F6D43F10F
 page: GUID-BB02BBDC-833B-452E-84EB-FAC6A53C387A COMPUTE 文 (JVM COBOL), arithmetic
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-BB02BBDC-833B-452E-84EB-FAC6A53C387A of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-C88F0B8F-AFE4-4AEE-AAD7-998F6D43F10F-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (computestmtmanagedpng_guid-c88f0b8f-afe4-4aee-_gqr1742957197, page rmLY6yBQLkGIj8F1THCFeg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
