@@ -337,9 +337,9 @@ Wayback Machine で（その CDX、2026-12-17）：
 
 - `$SET` に UNIX の例の `==` を書けるか（`cob -C "p(cobsql) csqlt==ora …"`）。`==` は `cob` のコマンド行にしか出てきません。
 - `$SET` の Pro\*COBOL オプションと、コマンド行や `pcbcfg.cfg` のオプションとの順序：比べているページはありません。
-- COMP から COMP-5 への既定の変換が Pro\*COBOL のオプション COMP5 によるか。MAKESYN のページは述べず、KEEPCOMP のページは `comp5=yes` を挙げ、CP のページは `comp5=yes` なら MAKESYN が SQLCA を変換すると述べています。COMP5 は台帳 T0069 で調べています。
+- COMP から COMP-5 への既定の変換が Pro\*COBOL のオプション COMP5 によるか。MAKESYN のページは述べず、KEEPCOMP のページは `comp5=yes` を挙げ、CP のページは `comp5=yes` なら MAKESYN が SQLCA を変換すると述べています。DECLARE_SECTION と MODE=ANSI にもより、これらは変換を Declare Section に限ります（wsr1742952511382）。`comp5=yes` なら BINARY の項目も変換されます（znh1742952511316）。Oracle のガイドは COBSQL では MAKESYN が「自動的に指定される」と述べ（Pro\*COBOL 26ai、F.1）、MAKESYN のページ（fcx1742952535182）の、既定では MAKESYN も NOMAKESYN も指定されないという記述と合いません。COMP5 は台帳 T0069 で調べています。
 - 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。
-- CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません。Oracle はどちらにしてもトランザクションをロールバックします（Pro\*COBOL 26ai、3.5）。
+- CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません。Oracle は失敗したプログラムのトランザクションをロールバックします（Pro\*COBOL 26ai、3.5）が、Cobaltite の各経路（Rust の ODPI-C、Java の JDBC、記述）がそうするかはテストしていないので、テストで確かめるまで CSTOP は拒否する予定です。
 
 ## PL/SQL：NUMBER の演算と Oracle Database Free 23.26 のエラー
 

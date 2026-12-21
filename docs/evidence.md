@@ -340,9 +340,9 @@ What they leave open:
 
 - Whether a `$SET` may have the `==` of the UNIX examples (`cob -C "p(cobsql) csqlt==ora …"`). The pages show `==` only in `cob` command lines.
 - The order of Pro\*COBOL options of a `$SET` against those of the command line and of `pcbcfg.cfg`: no page compares them.
-- Whether the default conversion of COMP to COMP-5 depends on the Pro\*COBOL option COMP5. The page of MAKESYN does not say; that of KEEPCOMP names `COMP5=yes`; the CP page says that with `comp5=yes` MAKESYN converts the SQLCA. Ledger T0069 studies COMP5.
+- Whether the default conversion of COMP to COMP-5 depends on the Pro\*COBOL option COMP5. The page of MAKESYN does not say; that of KEEPCOMP names `COMP5=yes`; the CP page says that with `comp5=yes` MAKESYN converts the SQLCA. It also depends on DECLARE_SECTION and MODE=ANSI, which limit the conversion to the Declare Section (wsr1742952511382), and with `comp5=yes` BINARY items are converted too (znh1742952511316). Oracle's guide says that with COBSQL MAKESYN "is provided automatically" (Pro\*COBOL 26ai, F.1), against the default of neither MAKESYN nor NOMAKESYN on the page of MAKESYN (fcx1742952535182). Ledger T0069 studies COMP5.
 - Nested programs: the Known Issues page refuses them, but Migration and Development, of the same version, tells how to move them to Pro\*COBOL 8.
-- What the Micro Focus run time does at an abnormal end without CSTOP: not stated. Oracle rolls back the transaction anyway (Pro\*COBOL 26ai, 3.5).
+- What the Micro Focus run time does at an abnormal end without CSTOP: not stated. Oracle rolls back the transaction of a failed program (Pro\*COBOL 26ai, 3.5), but whether each path of Cobaltite (Rust with ODPI-C, Java with JDBC, the description) does so is not tested, so CSTOP is planned as refused until it is.
 
 ## PL/SQL: the arithmetic of NUMBER and the errors of Oracle Database Free 23.26
 

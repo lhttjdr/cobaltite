@@ -336,9 +336,9 @@
 
 - `$SET` 中能否写 UNIX 示例里的 `==`（`cob -C "p(cobsql) csqlt==ora …"`）。页面只在 `cob` 命令行中写 `==`。
 - `$SET` 中的 Pro\*COBOL 选项与命令行和 `pcbcfg.cfg` 中的选项的先后：没有页面比较它们。
-- COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。COMP5 由台账 T0069 研究。
+- COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。它还取决于 DECLARE_SECTION 和 MODE=ANSI，二者把转换限于 Declare Section（wsr1742952511382）；有 `comp5=yes` 时 BINARY 项也被转换（znh1742952511316）。Oracle 的指南说用 COBSQL 时 MAKESYN“自动提供”（Pro\*COBOL 26ai，F.1），与 MAKESYN 页面（fcx1742952535182）所说的默认既不设 MAKESYN 也不设 NOMAKESYN 不一致。COMP5 由台账 T0069 研究。
 - 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。
-- 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明。Oracle 无论如何都会回滚事务（Pro\*COBOL 26ai，3.5）。
+- 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明。Oracle 会回滚失败程序的事务（Pro\*COBOL 26ai，3.5），但 Cobaltite 的每条路径（Rust 的 ODPI-C、Java 的 JDBC、描述）是否这样做还没有测试，所以在测试证明之前计划拒绝 CSTOP。
 
 ## PL/SQL：NUMBER 的运算和 Oracle Database Free 23.26 的报错
 

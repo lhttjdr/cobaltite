@@ -235,20 +235,33 @@ The options `COMP5` and `FORMAT` of Pro\*COBOL are refused, as every option not 
 facts are in [compatibility.md](compatibility.md#cobsql-of-micro-focus). To be done, each with a test that names
 its page:
 
-- A COBSQLTYPE other than SYBASE or INFORMIX-NEW (none, ORACLE, ORACLE8, ORA, ORA8 or a wrong value, CSQL-I-003)
-  sets `sql = "oracle"`. SYBASE and INFORMIX-NEW are refused, as there is no precompiler of theirs here.
+- Directives: END-COBSQL, END-C and END end the COBSQL options; without ENDP the rest goes to COBSQL and not to the
+  compiler (qfm1742952511753, vso1742952352784); the short names CSQLT, CST, CSP, DEB and DIS (vso1742952352784).
+  Tests: `cobsql_end_markers`, `cobsql_without_endp`, `cobsql_short_names`.
+- A COBSQLTYPE other than SYBASE or INFORMIX-NEW (none, ORACLE, ORACLE8, ORA, ORA8 or a wrong value) sets
+  `sql = "oracle"`; only the last COBSQLTYPE counts, and a wrong last one gets the warning of CSQL-I-003
+  (pbg1742952534367, xqe1742952536056). SYBASE and INFORMIX-NEW are refused, as there is no precompiler of theirs here.
+  Tests: `cobsql_type_chooses_oracle`, `cobsql_last_type_counts`, `cobsql_sybase_informix_refused`.
 - The options between END-C and ENDP are Pro\*COBOL options, as `--precompiler-option` is
-  ([input.md](input.md#options-of-procobol)). Their order against the project and the command line is to be decided,
-  as no page tells it.
+  ([input.md](input.md#options-of-procobol)); test `cobsql_options_reach_pro_cobol` (qfm1742952511753). Their order
+  against the project and the command line is to be decided, as no page tells it.
 - Options which only change listings, messages, debug files or the build do nothing: DEBUGFILE, DISPLAY, KEEPCBL,
-  SQLDEBUG, TRACE, VERBOSE, HSFTRACE, SQLBGP, STOPCHK, CSTART, and BELL, BRIEF, CONFIRM, LIST, WARNING. CSTOP
-  does nothing too, if a run with a database rolls back when it ends abnormally, as Oracle does (Pro\*COBOL 26ai,
-  3.5). XAID (Enterprise Server) is refused.
+  SQLDEBUG, TRACE, VERBOSE, HSFTRACE, SQLBGP, STOPCHK, CSTART, and BELL, BRIEF, CONFIRM, LIST, WARNING
+  (vso1742952352784, ysj1742952534248); test `cobsql_options_which_do_nothing`. XAID (Enterprise Server) is refused.
+- CSTOP (kzt1742952534548), the rollback at an abnormal end, is refused until a test shows that every path rolls back
+  then: Rust with ODPI-C, Java with JDBC, and the description; or it is done as an explicit rollback. Oracle rolls back
+  the transaction of a failed program (Pro\*COBOL 26ai, 3.5). Test `cobsql_cstop`.
 - COMP and COMP-4 of Working-Storage become COMP-5 by default, only in a Declare Section with MAKESYN, not at all
-  with NOMAKESYN or KEEPCOMP. This waits for COMP5 of Pro\*COBOL (above, ledger T0069).
-- Refused with COBSQL: object-oriented and nested programs, a SOURCEFORMAT other than FIXED or VARIABLE, the items
-  which Pro\*COBOL 8 rejects outside copybooks (pointers, level 88, ...), and `==` in a `$SET`.
-- `cobsql.dir`, which COBSQL reads from the current directory or COBDIR: read it, or refuse a program for which one exists.
+  with NOMAKESYN or KEEPCOMP (fcx1742952535182, vue1742952535100). Open: how DECLARE_SECTION and MODE=ANSI limit it
+  (wsr1742952511382), BINARY items with `comp5=yes` (znh1742952511316), and the "provided automatically" of Oracle's
+  guide for MAKESYN (Pro\*COBOL 26ai, F.1). This waits for COMP5 of Pro\*COBOL (above, ledger T0069). Test
+  `cobsql_comp_to_comp5`.
+- Refused with COBSQL: object-oriented and nested programs (qzy1742952329320), a SOURCEFORMAT other than FIXED,
+  VARIABLE or TERMINAL (zak1742952538582, mwm1742952510851), the items which Pro\*COBOL 8 rejects outside copybooks
+  (pointers, level 88, ..., usv1742952511467), `*>` comments in the Data Division (wsr1742952511382), and `==` in a
+  `$SET`. Test `cobsql_refused_programs`.
+- `cobsql.dir`, which COBSQL reads from the current directory or COBDIR (vpw1742952351254): read it, or refuse a
+  program for which one exists. Test `cobsql_dir`.
 
 ## Versions of dialects
 
