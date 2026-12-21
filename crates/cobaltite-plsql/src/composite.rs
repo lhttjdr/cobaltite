@@ -224,6 +224,9 @@ impl Machine<'_> {
                 return Ok((ty, false));
             }
         }
+        if let Some(ty) = super::packages::builtin_type(&t.name) {
+            return Ok((ty, false));
+        }
         data_type(t).map(|ty| (ty, false))
     }
 
@@ -959,7 +962,7 @@ fn method_wrong(c: &CollectionType, name: &str, count: usize, statement: bool) -
 /// The names of the types which the TYPE definitions of a block and of those which enclose it
 /// declare, for the types of the declarations which are checked before the compilation.
 pub(super) fn known_type(known: &[String], t: &DataType) -> bool {
-    t.attribute.is_some() || matches!(t.name.as_slice(), [one] if known.contains(&one.text))
+    t.attribute.is_some() || matches!(t.name.as_slice(), [one] if known.contains(&one.text)) || super::packages::builtin_type(&t.name).is_some()
 }
 
 /// The predefined types in a TYPE definition, checked before the compilation.
