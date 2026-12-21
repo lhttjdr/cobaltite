@@ -40,6 +40,8 @@ sha2 = "0.10"
 # Pro*COBOL with a real Oracle Database (`[database]` of the description of the input); the
 # tests of `tests/oracle.rs` need it, see `tools/oracle-test.sh`.
 oracle = ["cobaltite-interp/oracle"]
+# OpenESQL through ODBC: `run` with `[database]` of an ODBC kind, see `tools/odbc-test.sh`.
+odbc = ["cobaltite-interp/odbc"]
 
 [dev-dependencies]
 # For tests/oracle.rs, which makes the tables of the sample programs of the guide in the database.

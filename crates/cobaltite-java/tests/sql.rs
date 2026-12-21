@@ -20,6 +20,10 @@ const NOT_YET: &[(&str, &str)] = &[
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("rowtype_by_the_interpreter_with_answers", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("session_functions_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("open_esql_through_odbc_without_a_driver_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("connect_through_odbc_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("sqlcode_of_the_driver_through_odbc_fne1742952527671", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("select_into_and_cursors_through_odbc_hrdbrhsqlo0b", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of

@@ -899,24 +899,24 @@ mod tests {
     #[test]
     fn a_description_with_a_database() {
         let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
-        use crate::{Database, Plsql};
+        use crate::{Database, Plsql, Server};
         let database = |t: &str| read(&format!("[database]\n{t}")).map(|d| d.database.unwrap());
         let refused = |t: &str| read(&format!("[database]\n{t}")).unwrap_err().message;
         // With connect the database executes the blocks too, by default.
         let d = database("kind = \"oracle\"\nconnect = \"//h:1521/X\"").unwrap();
-        assert_eq!(d, Database { version: None, connect: Some("//h:1521/X".into()), plsql: Plsql::Database, session: None });
+        assert_eq!(d, Database { server: Server::Oracle, version: None, connect: Some("//h:1521/X".into()), plsql: Plsql::Database, session: None });
         // The major version of the server (Oracle AI Database 26ai is release 23.26).
         let d = database("kind = \"oracle:23\"\nconnect = \"//h:1521/X\"").unwrap();
         assert_eq!(d.version, Some(23));
         // Without connect the answers stand for the database, also for the blocks by default.
         let d = database("kind = \"oracle\"").unwrap();
-        assert_eq!(d, Database { version: None, connect: None, plsql: Plsql::Mock, session: None });
+        assert_eq!(d, Database { server: Server::Oracle, version: None, connect: None, plsql: Plsql::Mock, session: None });
         assert_eq!(database("kind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap().plsql, Plsql::Mock);
         // The interpreter of PL/SQL for the blocks, with connect or without, of the version of kind:
         // 19, 21, 23 and 26.
         for v in [19, 21, 23, 26] {
             let d = database(&format!("kind = \"oracle:{v}\"\nplsql = \"interpreter\"")).unwrap();
-            assert_eq!(d, Database { version: Some(v), connect: None, plsql: Plsql::Interpreter, session: None });
+            assert_eq!(d, Database { server: Server::Oracle, version: Some(v), connect: None, plsql: Plsql::Interpreter, session: None });
             assert_eq!(database(&format!("kind = \"oracle:{v}\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"")).unwrap().plsql, Plsql::Interpreter);
         }
         // What is refused.
@@ -942,8 +942,8 @@ mod tests {
             let e = refused(&format!("kind = \"{kind}\""));
             assert!(e.contains(&format!("the kind of database {kind} is not known: the version after \"oracle:\" is the major version")), "{e}");
         }
-        let e = refused("kind = \"db2\"");
-        assert!(e.contains("the kind of database db2 is not known"), "{e}");
+        let e = refused("kind = \"informix\"");
+        assert!(e.contains("the kind of database informix is not known"), "{e}");
         let e = refused("connect = \"//h:1521/X\"");
         assert!(e.contains("database needs kind"), "{e}");
         // Answers with connect only for the blocks of plsql = "mock"; without connect they are the database.
@@ -953,6 +953,43 @@ mod tests {
         assert!(e.message.contains("database with connect cannot be there with sql or other-sql"), "{e}");
         read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap();
         read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"").unwrap();
+    }
+
+    /// `[database]` of OpenESQL through ODBC: `kind` names the server, as no directive chooses the
+    /// database, which is that of the data source of CONNECT (bcj1764777205979, HRDBRHSQLO12 of
+    /// Visual COBOL 11.0, qqt1742952490982 of 12.0); `connect` is the default data source
+    /// (input.md, "A database through ODBC").
+    #[test]
+    fn a_description_with_a_database_through_odbc_bcj1764777205979() {
+        let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
+        use crate::{Database, Plsql, Server};
+        let database = |t: &str| read(&format!("[database]\n{t}")).map(|d| d.database.unwrap());
+        let refused = |t: &str| read(&format!("[database]\n{t}")).unwrap_err().message;
+        for (kind, server) in [("sqlserver", Server::SqlServer), ("postgresql", Server::PostgreSql), ("mysql", Server::MySql), ("db2", Server::Db2)] {
+            // Without connect: CONNECT names the data source.
+            let d = database(&format!("kind = \"{kind}\"")).unwrap();
+            assert_eq!(d, Database { server, version: None, connect: None, plsql: Plsql::Database, session: None });
+            assert!(server.is_odbc());
+            let d = database(&format!("kind = \"{kind}\"\nconnect = \"DSN=PG\"")).unwrap();
+            assert_eq!(d.connect.as_deref(), Some("DSN=PG"));
+            // The database answers every statement: no answers beside it.
+            let e = read(&format!("other-sql = {{ sqlcode = 0 }}\n[database]\nkind = \"{kind}\"")).unwrap_err();
+            assert!(e.message.contains("a database of OpenESQL through ODBC cannot be there with sql or other-sql"), "{e}");
+            // plsql and session are of Pro*COBOL.
+            let e = refused(&format!("kind = \"{kind}\"\nplsql = \"database\""));
+            assert!(e.contains("plsql is for the blocks of PL/SQL of Pro*COBOL"), "{e}");
+            let e = refused(&format!("kind = \"{kind}\"\nsession = {{ user = \"A\" }}"));
+            assert!(e.contains("session is for the interpreter of PL/SQL of Pro*COBOL"), "{e}");
+        }
+        assert!(!Server::Oracle.is_odbc());
+        // A version of SQL Server, for its T-SQL one day.
+        assert_eq!(database("kind = \"sqlserver:2022\"").unwrap().version, Some(2022));
+        for kind in ["sqlserver:", "sqlserver:x", "sqlserver:02022"] {
+            let e = refused(&format!("kind = \"{kind}\""));
+            assert!(e.contains(&format!("the kind of database {kind} is not known: the version after \"sqlserver:\" is that of SQL Server")), "{e}");
+        }
+        let e = refused("kind = \"postgresql:16\"");
+        assert!(e.contains("only \"sqlserver\" has a version"), "{e}");
     }
 
     /// `[database.session]`: the values of USER, UID and SYS_CONTEXT('USERENV', parameter) for

@@ -481,8 +481,11 @@ pub fn words(text: &str) -> Vec<String> {
 /// say where; without `connect` the answers of the description stand for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Database {
+    /// The server which `kind` names: Oracle Database for Pro*COBOL, or one of OpenESQL through
+    /// ODBC (input.md, "A database through ODBC").
+    pub server: Server,
     /// The major version of `kind = "oracle:23"`: that of the server, which CONNECT checks, and
-    /// that of the interpreter of PL/SQL.
+    /// that of the interpreter of PL/SQL; of `kind = "sqlserver:2022"`, the version of SQL Server.
     pub version: Option<u16>,
     /// A connect string, such as `//localhost:1521/FREEPDB1`.
     pub connect: Option<String>,
@@ -508,6 +511,26 @@ pub struct SessionValues {
     pub uid: Option<i32>,
     /// SYS_CONTEXT('USERENV', parameter) for each: its name in upper case, `None` for NULL.
     pub userenv: BTreeMap<String, Option<String>>,
+}
+
+/// The server of `[database]`, by its `kind`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Server {
+    /// `"oracle"` and `"oracle:V"`: Pro*COBOL.
+    Oracle,
+    /// The kinds of OpenESQL, whose database is that of an ODBC data source (input.md, "A database
+    /// through ODBC"): `"sqlserver"` and `"sqlserver:V"`, `"postgresql"`, `"mysql"`, `"db2"`.
+    SqlServer,
+    PostgreSql,
+    MySql,
+    Db2,
+}
+
+impl Server {
+    /// Whether it is reached through ODBC, for OpenESQL.
+    pub fn is_odbc(self) -> bool {
+        self != Server::Oracle
+    }
 }
 
 /// What executes the blocks of PL/SQL, `plsql` of `[database]`.
@@ -634,6 +657,12 @@ impl Description {
         // Without connect the answers stand for the database; with it they can stand only for the
         // blocks of PL/SQL, of plsql = "mock".
         let answers_all = out.database.as_ref().is_some_and(|d| d.connect.is_some() && d.plsql != Plsql::Mock);
+        // A database of OpenESQL through ODBC answers every statement, also without connect, where
+        // CONNECT names the data source.
+        if out.database.as_ref().is_some_and(|d| d.server.is_odbc()) && (!out.sql.is_empty() || out.other_sql.is_some()) {
+            let place = document.get("database").and_then(Item::span);
+            return Err(failed(("a database of OpenESQL through ODBC cannot be there with sql or other-sql: the database answers every statement".into(), place)));
+        }
         if answers_all && (!out.sql.is_empty() || out.other_sql.is_some()) {
             let place = document.get("database").and_then(Item::span);
             return Err(failed(("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"".into(), place)));
@@ -819,6 +848,33 @@ impl Description {
                 let Some((kind, kind_span)) = kind else {
                     return Err(("database needs kind, which can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"".into(), item.span()));
                 };
+                // The kinds of OpenESQL through ODBC (input.md, "A database through ODBC"): the
+                // database answers every statement, and connect is the default data source.
+                let server = match kind.split_once(':').map_or(kind.as_str(), |(k, _)| k) {
+                    "sqlserver" => Some(Server::SqlServer),
+                    "postgresql" => Some(Server::PostgreSql),
+                    "mysql" => Some(Server::MySql),
+                    "db2" => Some(Server::Db2),
+                    _ => None,
+                };
+                if let Some(server) = server {
+                    let version = match kind.split_once(':') {
+                        None => None,
+                        Some(("sqlserver", text)) => match text.parse::<u16>() {
+                            Ok(v) if v > 0 && v.to_string() == text => Some(v),
+                            _ => return Err((format!("the kind of database {kind} is not known: the version after \"sqlserver:\" is that of SQL Server, such as 2022"), kind_span)),
+                        },
+                        Some(_) => return Err((format!("the kind of database {kind} is not known: only \"sqlserver\" has a version"), kind_span)),
+                    };
+                    if let Some((_, span)) = plsql {
+                        return Err(("plsql is for the blocks of PL/SQL of Pro*COBOL; what executes the stored procedures of OpenESQL is not chosen yet".into(), span));
+                    }
+                    if let Some((_, span)) = session {
+                        return Err(("session is for the interpreter of PL/SQL of Pro*COBOL".into(), span));
+                    }
+                    self.database = Some(Database { server, version, connect, plsql: Plsql::Database, session: None });
+                    return Ok(());
+                }
                 let version = match kind.split_once(':') {
                     None if kind == "oracle" => None,
                     Some(("oracle", text)) => match text.parse::<u16>() {
@@ -858,7 +914,7 @@ impl Description {
                         return Err(("session needs plsql = \"interpreter\": without it the description of the input answers the blocks of PL/SQL, not the interpreter".into(), span.clone()));
                     }
                 }
-                self.database = Some(Database { version, connect, plsql, session: session.map(|(s, _)| s) });
+                self.database = Some(Database { server: Server::Oracle, version, connect, plsql, session: session.map(|(s, _)| s) });
             }
             "not-found" => {
                 let code = integer(key, item)?;

@@ -1332,7 +1332,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 #### 通过 ODBC 连接数据库
 
-OpenESQL 不固定数据库：本机程序在运行时连到它的 ODBC 数据源所指的数据库。所以 Cobaltite 需要 `[database] kind` 才知道是哪一个。这一点已经调研（2026-12-22），但尚未实现：`sql = "openesql"` 仍然只按答案运行。检索记录见 [evidence.md](evidence.md#openesql-odbc)。
+OpenESQL 不固定数据库：本机程序在运行时连到它的 ODBC 数据源所指的数据库。所以 Cobaltite 需要 `[database] kind` 才知道是哪一个。已实现其中一部分：有 cargo 特性 `odbc` 且 `[database]` 是 ODBC 种类时，[通过 ODBC 运行的内容](#通过-odbc-运行的内容) 中的语句交给数据库，其他语句被拒绝。检索记录见 [evidence.md](evidence.md#openesql-odbc)。
 
 OpenESQL 怎样找到数据库：
 
@@ -1361,7 +1361,7 @@ OpenESQL 怎样找到数据库：
   - Cobaltite 不生成这些输出，每条语句都在执行时交给数据库，所以 `[NOPLAN]` 语句与其他语句一样执行。这是 Cobaltite 的决定：没有页面说“as dynamic SQL at run time”处理的语句，其结果与不带前缀的同一语句有何不同。
   - `TARGETDB` 为 PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`，qqt1742952490982）时 `[NOPLAN]` 也被拒绝：HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出任何前缀，它的前缀页面也没有 `[NOPLAN]`（ogr1742952786371、pul1742952785439）。两个 `DIALECT` 页面在这里不同，没有哪一页说 `NONE` 适用哪一个。
 
-`kind` 决定什么（计划）：
+`kind` 决定什么：
 
 | `kind` | 数据源 | 它决定什么 |
 | --- | --- | --- |
@@ -1400,7 +1400,7 @@ OpenESQL 怎样找到数据库：
 - `RETURNING :out` 得到驱动返回的连接字符串。
 - 操作系统认证（用户为单个 `/` 且密码为空格或省略，或者完全没有用户）只写明"When using Oracle, DB2 or SQL Server"。`kind = "postgresql"` 或 `"mysql"` 时被拒绝。
 - 这时 `[database]` 的 `connect` 是默认数据源：用于没有数据源的 `CONNECT` 和 `INIT`。
-- 有数据库时接受 `INIT`：开始时连接失败给出 SQLCODE -1，"Autoconnect failure"（hqm1742952528237，HRDBRHESQL17）。这些页面没有给出它的 SQLSTATE，所以 `INIT` 失败后读取 SQLSTATE 的程序被拒绝。
+- 有数据库时，`INIT` 在开始时连接失败会给出 SQLCODE -1，"Autoconnect failure"（hqm1742952528237、HRDBRHESQL17）。尚未实现：通过 ODBC 连接数据库时 `INIT=PROT` 和 `INIT=P` 被拒绝，`INIT` 仍被拒绝（HRDBRHSQLO0P）。这些页面没有给出 -1 的 SQLSTATE，所以之后读取 SQLSTATE 的程序也将被拒绝。
 - OpenESQL 自身的错误（12.0 消息手册的 hqm1742952528237）：-19701 和 -19702，连接不存在；-19703，无法建立连接；-19707，名称重复。
 
 SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
@@ -1443,6 +1443,29 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - SQL Server，Microsoft 的 Linux 容器及其 ODBC 驱动：用于 T-SQL 和 SQL Server 的规则。
 - Db2 Community Edition：以后。
 - Java 翻译与 Pro\*COBOL 一样使用各数据库的 JDBC 驱动，交叉检验测试让它与 Rust 一侧保持一致。OpenESQL 自己的 JVM 路径 `DBMAN=JDBC` 仍然被拒绝。
+
+##### 通过 ODBC 运行的内容
+
+有 cargo 特性 `odbc` 且 `[database]` 是 ODBC 种类时，下面这些 OpenESQL 语句经由 unixODBC 或 Windows 的驱动程序管理器交给数据库；OpenESQL 的其余规则照样作用于驱动程序给出的结果，与答案相同。已在构建机上用 PostgreSQL 16 和 psqlODBC 检查（`tools/odbc-test.sh`）；其他种类会读取，但没有检查。
+
+- `[database]` 的 `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"` 或 `"db2"`，可以有默认数据源 `connect`，也可以没有。它回答每一条语句，所以不能同时有 `sql` 和 `other-sql`；`plsql` 和 `session` 属于 Pro\*COBOL。测试 `a_description_with_a_database_through_odbc_bcj1764777205979`。
+- `CONNECT` 的形式 1、2、5、6，带 `AS` 或 `AT` 名称、`WITH NO PROMPT` 和 `RETURNING`；`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT` 和 `RESET ALL`（bcj1764777205979）。测试 `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
+  - 没有名称的连接是 `DEFAULT`："If db_name is omitted, DEFAULT is assumed"。同名的第二个连接是 -19707，"Duplicate connection name"；`RESET` 一个不存在的连接是 -19702；没有当前连接时的语句（包括当前连接被 `RESET` 之后）是 -19701（hqm1742952528237）。
+  - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。
+  - 形式 1 或 2 的数据源是 DSN，含 `=` 时是连接字符串。用户 `u.p` 或 `u/p` 给出 `UID` 和 `PWD`。
+  - 以 `CURRENT`、`DEFAULT` 和 `ALL` 为名称被拒绝：页面说它们 "are invalid"，但没有说程序得到什么。
+  - 驱动程序拒绝的 `CONNECT` 被拒绝：页面对驱动程序的错误给出 -10000（fne1742952527671），又有 -19703 "Could not make connection"（hqm1742952528237），没有说它得到哪一个。
+  - 对 SQL Server，`AS` 的名称同时是数据库（bcj1764777205979）；在对 SQL Server 检查之前被拒绝。
+  - `WITH PROMPT` 在任何形式中都在程序运行之前被拒绝。
+- `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。自动提交关闭，因为默认是 `NOAUTOCOMMIT`（见上文）。运行结束时仍未结束的事务被回滚：没有页面说 OpenESQL 这时做什么，这是 Cobaltite 的选择。
+- `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
+- `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`。
+- 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（向前，一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
+- SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
+- 宿主变量以文本交给驱动程序：数值型按其数字作为 `SQL_DECIMAL`，其他作为 `SQL_VARCHAR`，NULL 由指示变量给出。列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`。二进制列暂时被拒绝。
+- 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`INIT=PROT` 和 `INIT=P`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
+- `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
+- 尚未实现、因而被拒绝：动态 SQL，`CALL` 和存储过程的其他语句，宿主表，可滚动游标和向前以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译。
 
 ## 查找动态 SQL
 

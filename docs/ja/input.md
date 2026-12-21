@@ -1333,7 +1333,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 #### ODBC を通したデータベース
 
-OpenESQL はデータベースを固定しません。ネイティブのプログラムは、実行時に ODBC データ ソースが指すデータベースにつながります。そのため Cobaltite がそれを知るには `[database] kind` が要ります。調査は済みました（2026-12-22）が、まだ実装していません。`sql = "openesql"` は今も回答だけで動きます。検索の記録は [evidence.md](evidence.md#openesql-odbc) にあります。
+OpenESQL はデータベースを固定しません。ネイティブのプログラムは、実行時に ODBC データ ソースが指すデータベースにつながります。そのため Cobaltite がそれを知るには `[database] kind` が要ります。一部は実装済みです。cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、[ODBC を通して動くもの](#odbc-を通して動くもの) の文はデータベースへ渡り、ほかの文は拒否します。検索の記録は [evidence.md](evidence.md#openesql-odbc) にあります。
 
 OpenESQL がデータベースを決める方法：
 
@@ -1362,7 +1362,7 @@ OpenESQL がデータベースを決める方法：
   - Cobaltite はこれらの出力を作らず、どの文も実行時にデータベースへ渡すので、`[NOPLAN]` の文もほかの文と同じように実行します。これは Cobaltite の決定です：「as dynamic SQL at run time」として扱われる文の結果が、プレフィックスのない同じ文とどう違うかを書いたページはありません。
   - `TARGETDB` が PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`、qqt1742952490982）のときは `[NOPLAN]` も拒否します。HCOPG の `DIALECT` のページは `NONE` にプレフィックスを挙げず、そのプレフィックスのページにも `[NOPLAN]` がありません（ogr1742952786371、pul1742952785439）。2 つの `DIALECT` のページはここで異なり、`NONE` にどちらが当てはまるかを書いたページはありません。
 
-`kind` が決めるもの（予定）：
+`kind` が決めるもの：
 
 | `kind` | データ ソース | 決めるもの |
 | --- | --- | --- |
@@ -1401,7 +1401,7 @@ OpenESQL がデータベースを決める方法：
 - `RETURNING :out` はドライバーが返す接続文字列を受け取ります。
 - OS 認証（ユーザーが `/` 1 つでパスワードが空白か省略、またはユーザーがまったくない）は「Oracle、DB2、または SQL Server を使用している場合」にだけ書かれています。`kind = "postgresql"` か `"mysql"` では拒否します。
 - このとき `[database]` の `connect` は既定のデータ ソースです。データ ソースのない `CONNECT` と `INIT` に使います。
-- データベースがあれば `INIT` を受け付けます。開始時の接続に失敗すると SQLCODE -1、「自動接続エラー」です（hqm1742952528237、HRDBRHESQL17）。そのときの SQLSTATE はどのページにもないため、`INIT` の失敗のあとで SQLSTATE を読むプログラムは拒否します。
+- データベースがあるとき、`INIT` の開始時の接続に失敗すると SQLCODE -1、"Autoconnect failure" になります（hqm1742952528237、HRDBRHESQL17）。まだ実装していません。ODBC を通したデータベースでは `INIT=PROT` と `INIT=P` を拒否し、`INIT` は今までどおり拒否します（HRDBRHSQLO0P）。これらのページは -1 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムも拒否することになります。
 - OpenESQL 自身のエラー（12.0 のメッセージの hqm1742952528237）：-19701 と -19702 は存在しない接続、-19703 は接続を確立できなかったこと、-19707 は名前の重複です。
 
 SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
@@ -1444,6 +1444,29 @@ SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
 - SQL Server、Microsoft の Linux 用コンテナーとその ODBC ドライバー：T-SQL と SQL Server の規則のため。
 - Db2 Community Edition：あとで。
 - Java への翻訳は Pro\*COBOL と同じく各データベースの JDBC ドライバーを使い、クロスチェックのテストで Rust 側と同じに保ちます。OpenESQL 自身の JVM の経路 `DBMAN=JDBC` は拒否のままです。
+
+##### ODBC を通して動くもの
+
+cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、次の OpenESQL の文は unixODBC か Windows のドライバー マネージャーを通してデータベースへ渡ります。OpenESQL のほかの規則は、回答と同じように、ドライバーが返したものに働きます。ビルド マシンで PostgreSQL 16 と psqlODBC で確かめました（`tools/odbc-test.sh`）。ほかの種類は読みますが、確かめていません。
+
+- `[database]` の `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"`、`"db2"`。既定のデータ ソース `connect` はあってもなくてもかまいません。すべての文に答えるので、`sql` と `other-sql` は一緒に書けません。`plsql` と `session` は Pro\*COBOL のものです。テスト `a_description_with_a_database_through_odbc_bcj1764777205979`。
+- `CONNECT` の形式 1、2、5、6。`AS` か `AT` の名前、`WITH NO PROMPT`、`RETURNING` を含みます。`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT`、`RESET ALL`（bcj1764777205979）。テスト `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
+  - 名前のない接続は `DEFAULT` です："If db_name is omitted, DEFAULT is assumed"。同じ名前の 2 つ目は -19707、"Duplicate connection name"、ない接続の `RESET` は -19702、現在の接続がないときの文（現在の接続を `RESET` した後も）は -19701 です（hqm1742952528237）。
+  - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。
+  - 形式 1 か 2 のデータ ソースは DSN で、`=` を含むときは接続文字列です。ユーザー `u.p` か `u/p` から `UID` と `PWD` を作ります。
+  - 名前としての `CURRENT`、`DEFAULT`、`ALL` は拒否します。ページは "are invalid" と言いますが、プログラムが何を得るかは言いません。
+  - ドライバーが拒んだ `CONNECT` は拒否します。ページにはドライバーのエラーの -10000（fne1742952527671）と -19703 "Could not make connection"（hqm1742952528237）があり、どちらになるかは書かれていません。
+  - SQL Server では `AS` の名前はデータベースでもあります（bcj1764777205979）。SQL Server で確かめるまで拒否します。
+  - `WITH PROMPT` はどの形式でも、プログラムを動かす前に拒否します。
+- `COMMIT [WORK]` と `ROLLBACK [WORK]`。既定が `NOAUTOCOMMIT` なので（上記）、自動コミットは切ってあります。実行の終わりにまだ開いているトランザクションはロールバックします。そのとき OpenESQL が何をするかを述べるページはなく、これは Cobaltite の選択です。
+- `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE`、`TRUNCATE` は書かれたとおりに、ホスト変数ごとに `?` にして渡します。`SQLERRD(3)` には `INSERT`、`UPDATE`、`DELETE` が変えた行数が入ります。1 行も変えないもの（ODBC の SQL_NO_DATA）は 100 と `02000` です："No rows were processed"（hqm1742952528237）。テスト `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
+- `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`。
+- 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（前方へ 1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
+- SQLCODE と SQLSTATE は上記のとおりドライバーの診断から得ます。`01` は 1、ほかのクラスは -10000、`IM` は拒否します（テスト `sqlcode_of_sqlstate_fne1742952527671`）。メッセージは `SQLERRMC` と `MFSQLMESSAGETEXT` に入ります。診断レコードのないエラーは -10000、"Unable to retrieve ODBC error" で、SQLSTATE はありません。
+- ホスト変数はテキストとしてドライバーへ渡します。数値のものはその数字の `SQL_DECIMAL`、ほかは `SQL_VARCHAR` で、NULL は標識変数によります。列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。バイナリの列はまだ拒否します。
+- ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`INIT=PROT` と `INIT=P`、`kind = "oracle"` が要る Pro\*COBOL の文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
+- `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
+- まだなく、拒否するもの：動的 SQL、`CALL` とストアド プロシージャのほかの文、ホスト テーブル、スクロール カーソルと前方以外の `FETCH`、`WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC` など）、文の接頭辞（まだ解析しません）、バイナリの列とホスト変数の表の残り、Java への翻訳。
 
 ## 動的 SQL を見つける
 

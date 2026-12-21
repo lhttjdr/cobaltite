@@ -29,6 +29,8 @@ mod oracle;
 pub use oracle::Oracle;
 mod interpreted;
 mod to_database;
+pub mod odbc;
+mod to_odbc;
 
 /// The storage of programs, as the interpreter or compiled programs have it.
 pub trait Memory {
@@ -167,6 +169,8 @@ pub struct Session<P = ()> {
     executed: bool,
     /// The database of `[database]` of the description of the input, once a statement is for it.
     database: Option<Box<dyn database::Database>>,
+    /// The driver manager of ODBC, for a `[database]` of OpenESQL through ODBC.
+    odbc: Option<Box<dyn odbc::Odbc>>,
     /// With it: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text.
     current_rows: HashMap<(usize, String), String>,
 }
@@ -204,6 +208,7 @@ impl<P> Default for Session<P> {
             threads: false,
             executed: false,
             database: None,
+            odbc: None,
             current_rows: HashMap::new(),
             last_message: None,
             last_statement: None,
@@ -2216,6 +2221,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let Some(d) = &self.description.database else {
             return false;
         };
+        // A database of OpenESQL through ODBC answers every statement (input.md, "A database
+        // through ODBC").
+        if d.server.is_odbc() {
+            return true;
+        }
         let block = match s.action {
             // CALL of SQL, and CREATE or DROP of stored subprograms and packages, are the
             // interpreter's when it has the blocks: with plsql = "interpreter" it keeps them.

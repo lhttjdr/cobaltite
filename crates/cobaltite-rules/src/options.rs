@@ -1679,6 +1679,10 @@ pub struct OpenEsqlOptions {
     /// GEN-HV-FROM-GROUP: a group of groups after INTO of FETCH or a singleton SELECT is its elementary items
     /// (GUID-244188B3).
     pub gen_hv_from_group: bool,
+    /// INIT=PROT or INIT=P: a connection at the start, with DB and PASS (ibk1742952485065 of Visual COBOL 12.0,
+    /// HRDBRHSQLO0P); with the answers it changes nothing, and a database through ODBC does not make it yet.
+    #[serde(default)]
+    pub init: bool,
 }
 
 /// DATE of OpenESQL: ODBC, ISO and JIS are yyyy-mm-dd, USA mm/dd/yyyy, EUR dd.mm.yyyy (GUID-33CA5D04).
@@ -1713,7 +1717,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, init: false }
     }
 }
 
@@ -1744,6 +1748,8 @@ pub enum SqlOption {
     TestSqlstate(bool),
     PicxBinary(bool),
     GenHvFromGroup(bool),
+    /// INIT=PROT or INIT=P, or NOINIT.
+    Init(bool),
     /// One which changes nothing here.
     None,
 }
@@ -1776,6 +1782,7 @@ impl OpenEsqlOptions {
             SqlOption::TestSqlstate(tests) => self.test_sqlstate = tests,
             SqlOption::PicxBinary(is) => self.picx_binary = is,
             SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
+            SqlOption::Init(init) => self.init = init,
             SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
                 return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");
             }
@@ -1974,7 +1981,13 @@ fn open_esql(s: &Setting) -> Effect {
             ("IGNORESCHEMAERRORS" | "NOIGNORESCHEMAERRORS", None) => SqlOption::None,
             // PROT only makes the code which protects the database when the program ends abnormally; the database
             // is the description here (HRDBRHSQLO0P).
-            ("NOINIT", None) | ("INIT", Some("PROT" | "P")) => SqlOption::None,
+            ("NOINIT", None) => SqlOption::Init(false),
+            ("INIT", Some("PROT" | "P")) => SqlOption::Init(true),
+            // Values of the INIT of the Db2 preprocessor, INIT[={[PROT|P] | S | X}] (pev1742952501134 of Visual COBOL
+            // 12.0), which the INIT of OpenESQL does not have in any version (ibk1742952485065, HRDBRHSQLO0P).
+            ("INIT", Some("S" | "X")) => {
+                return Refused("with INIT=S or INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134 of Visual COBOL 12.0), not of that of OpenESQL, which has INIT, INIT=PROT and INIT=P (ibk1742952485065)")
+            }
             ("INIT", _) => {
                 return Refused("with INIT, which connects at the start with what DB and PASS tell, as its page (HRDBRHSQLO0P) does not tell what the program gets when that fails")
             }

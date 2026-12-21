@@ -15,7 +15,11 @@ cobaltite-runtime = { path = "../cobaltite-runtime" }
 encoding_rs = "0.8"
 toml_edit = "0.25"
 oracle = { version = "0.6", optional = true }
+odbc-sys = { version = "0.31", optional = true }
 
 [features]
 # Pro*COBOL with a real Oracle Database: `[database]` in the description of the input.
 oracle = ["dep:oracle"]
+# OpenESQL with a real database through ODBC (unixODBC or the driver manager of Windows):
+# `[database]` of an ODBC kind, such as `kind = "postgresql"`.
+odbc = ["dep:odbc-sys"]

@@ -4403,7 +4403,8 @@ fn refused_with_directive(directive: &str, procedure: &str) -> Vec<String> {
 /// - GEN-CC2, GEN-CLASS-VAR, IGNORE-NESTED, JIT, PRE, OPTPER (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O,
 ///   HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C): the code which the precompiler makes.
 /// - GEN-INIT-FLAG (HRDBRHSQLO0N) and GEN-SQLCA (GUID-F3AFCCF2, HRDBRHSQLE01): refused.
-/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused.
+/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused;
+///   INIT=S and INIT=X, values of the INIT of the Db2 preprocessor (pev1742952501134, ibk1742952485065), refused.
 /// - JNDI, JNDIENC: only for DBMAN=JDBC (GUID-32A34C25).
 /// - MARS, PARAMARRAY, RESULTARRAY (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10); ODBCVER=20 (GUID-0D50DB78);
 ///   OPTIMIZECURSORS=YES (GUID-9800783A); OPTION (GUID-B3314EA8); QUALFIX (GUID-A06C691A); SAVE-RETURN-CODE
@@ -4445,7 +4446,8 @@ fn other_options_of_open_esql() {
         ("SQL(GEN-INIT-FLAG)", "neither the picture nor the values of SQL-INIT-FLAG"),
         ("SQL(GEN-SQLCA)", "COBES0003"),
         ("SQL(INIT)", "connects at the start"),
-        ("SQL(INIT=S)", "connects at the start"),
+        ("SQL(INIT=S)", "values of the INIT of the Db2 preprocessor (pev1742952501134"),
+        ("SQL(INIT=X)", "values of the INIT of the Db2 preprocessor (pev1742952501134"),
         ("SQL(JNDI=ORG.OSJAVA.SJ.SIMPLECONTEXTFACTORY)", "only for DBMAN=JDBC"),
         ("SQL(JNDIENC=ENC)", "only for DBMAN=JDBC"),
         ("SQL(ODBCVER=30)", "as for ODBCV3"),
@@ -4794,4 +4796,148 @@ fn create_package_body_of_pro_cobol() {
     let spec = "SQL{CREATE OR REPLACE PACKAGE P AS\n FUNCTION TWICE(N NUMBER) RETURN NUMBER;\n END P\n}. DISPLAY SQLCODE.";
     let (out, result, _) = outcome_for(other, &source(spec), true);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+}
+
+/// The connection string of the database through ODBC of the tests, without the user and the
+/// password, which are COBALTITE and COBALTITE (lower case in PostgreSQL), as `tools/odbc-test.sh`
+/// makes it: such as `Driver={PostgreSQL Unicode};Server=localhost;Port=5432;Database=cobaltite`.
+/// Without COBALTITE_ODBC the tests which need it say so and pass.
+fn odbc_connection(test: &str) -> Option<String> {
+    let c = std::env::var("COBALTITE_ODBC").ok().filter(|c| !c.is_empty());
+    if c.is_none() {
+        eprintln!("{test}: skipped, as COBALTITE_ODBC is not set (tools/odbc-test.sh)");
+    }
+    c
+}
+
+/// A program of OpenESQL with the database of `[database]` of `toml`, with CS, which has the
+/// connection string `connection` with the user and the password.
+fn odbc_outcome(toml: &str, procedure: &str, connection: &str) -> (String, Result<i32, String>) {
+    let cs = format!("01 CS PIC X(200) VALUE '{connection};Uid=cobaltite;Pwd=cobaltite'.");
+    let source = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", &format!("01 C PIC -(4)9. {cs} 01 UP PIC 9(5) COMP-3. 01 OUT PIC X(1000)."));
+    let (out, result, _) = open_esql(|| outcome(toml, &source));
+    (out, result)
+}
+
+/// OpenESQL with `[database]` of an ODBC kind refuses what it cannot do before it asks the driver,
+/// which these need not (input.md, "A database through ODBC"): OS authentication with PostgreSQL
+/// (CONNECT, bcj1764777205979 of Visual COBOL 12.0); an unsigned
+/// packed decimal host variable (uie1742952528511); a statement of Pro*COBOL, and OpenESQL with
+/// Oracle, which is not in scope. A statement before any CONNECT is -19701, "NULL connection
+/// name" (hqm1742952528237 of the messages of 12.0).
+#[test]
+fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
+    let toml = "[database]\nkind = \"postgresql\"";
+    let run = |procedure: &str| odbc_outcome(toml, procedure, "DSN=NONE");
+    assert_eq!(run("SQL{SELECT A INTO :NAME FROM T} DISPLAY SQLCODE."), ("-0000019701\n".into(), Ok(0)));
+    let (_, result) = run("SQL{DELETE FROM T} DISPLAY SQLSTATE.");
+    assert!(result.as_ref().unwrap_err().contains("not supported: SQLSTATE after SQLCODE -19701, \"NULL connection name\", for which the page gives no SQLSTATE (hqm1742952528237"), "{result:?}");
+    let (_, result) = run("SQL{CONNECT TO 'PG1' USER '/'}.");
+    assert!(result.as_ref().unwrap_err().contains("which is OS authentication: the page states it \"When using Oracle, DB2 or SQL Server\" (bcj1764777205979)"), "{result:?}");
+    let (_, result) = run("SQL{CONNECT RESET C1}.");
+    assert!(result.as_ref().unwrap_err().contains("as the page lists only CURRENT, DEFAULT and ALL for its name (bcj1764777205979)"), "{result:?}");
+    let (_, result) = run("SQL{CONNECT USING :CS AS DEFAULT}.");
+    assert!(result.as_ref().unwrap_err().contains("the connection name DEFAULT, as the page says that CURRENT, DEFAULT and ALL \"are invalid\""), "{result:?}");
+    // Without connect of [database], a CONNECT which names no data source has none.
+    let (_, result) = run("SQL{CONNECT 'A' IDENTIFIED BY 'B'}.");
+    assert!(result.as_ref().unwrap_err().contains("a CONNECT which names no data source, as [database] of the description of the input has no connect"), "{result:?}");
+    let (_, result) = run("SQL{SELECT A INTO :UP FROM T}.");
+    assert!(result.as_ref().unwrap_err().contains("the unsigned packed decimal host variable UP, as \"OpenESQL doesn't support using unsigned packed decimal host variables\" (uie1742952528511"), "{result:?}");
+    // A data source which is not there: the driver manager refuses it (IM002), or this was built
+    // without ODBC.
+    let (_, result) = run("SQL{CONNECT TO 'COBALTITE_NO_SUCH_DSN' USER 'A.B'}.");
+    let e = result.unwrap_err();
+    assert!(e.contains("this was built without ODBC (the cargo feature \"odbc\")") || e.contains("a CONNECT which the driver refused (with SQLSTATE IM002"), "{e}");
+    // ALLOWNULLCHAR with PostgreSQL, which does not take NUL in CHAR (HRDBRHSQLO04).
+    let (_, result) = with_sql_directive("SQL(ALLOWNULLCHAR)", toml, "SQL{DELETE FROM T}.");
+    assert!(result.as_ref().unwrap_err().contains("not supported: ALLOWNULLCHAR with kind = \"postgresql\", as PostgreSQL does not take NUL in CHAR"), "{result:?}");
+    // INIT=PROT connects at the start (ibk1742952485065), which is not done with the database yet.
+    let (_, result) = with_sql_directive("SQL(INIT=PROT DB=D)", toml, "SQL{DELETE FROM T}.");
+    assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: INIT=PROT or INIT=P"), "{result:?}");
+    // Pro*COBOL needs kind = "oracle"; OpenESQL with Oracle is not in scope.
+    let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), true);
+    assert!(result.as_ref().unwrap_err().contains("this statement is of Pro*COBOL, which needs kind = \"oracle\""), "{result:?}");
+    let (_, result) = odbc_outcome("[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"", "SQL{COMMIT}.", "DSN=NONE");
+    assert!(result.as_ref().unwrap_err().contains("OpenESQL with kind = \"oracle\" of [database], as Oracle through ODBC is not in scope"), "{result:?}");
+}
+
+/// CONNECT through ODBC in its forms, with names, RESET and the errors of OpenESQL itself (CONNECT,
+/// bcj1764777205979 of Visual COBOL 12.0; SQLCODE Values, hqm1742952528237): form 2 at the default
+/// data source of connect, a second connection DEFAULT is -19707, form 6 with a name, RESET of the
+/// current one leaves none current (-19701), RESET DEFAULT, and RESET without one is -19702.
+#[test]
+fn connect_through_odbc_bcj1764777205979() {
+    let Some(c) = odbc_connection("connect_through_odbc_bcj1764777205979") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} DISPLAY SQLCODE.
+        SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} DISPLAY SQLCODE.
+        SQL{CONNECT USING :CS AS C2} DISPLAY SQLCODE.
+        SQL{CONNECT RESET} DISPLAY SQLCODE.
+        SQL{DELETE FROM T} DISPLAY SQLCODE.
+        SQL{CONNECT RESET DEFAULT} DISPLAY SQLCODE.
+        SQL{CONNECT RESET} DISPLAY SQLCODE.
+        SQL{CONNECT DSN :CS RETURNING :OUT} DISPLAY SQLCODE.
+        IF OUT(1:7) = 'DRIVER=' DISPLAY 'RETURNED' END-IF.
+        SQL{CONNECT RESET ALL} DISPLAY SQLCODE.";
+    let expected = "+0000000000\n-0000019707\n+0000000000\n+0000000000\n-0000019701\n+0000000000\n-0000019702\n+0000000000\nRETURNED\n+0000000000\n";
+    assert_eq!(odbc_outcome(&toml, procedure, &c), (expected.into(), Ok(0)));
+}
+
+/// SQLCODE and SQLSTATE of the diagnostics of the driver: the SQLSTATE which it gives, with -10000
+/// for an error (SQLSTATE Values, fne1742952527671; SQLCODE Values, hqm1742952528237), the message
+/// in SQLERRMC; SQLERRD(3) has the rows which INSERT changed, and an UPDATE of no rows is 100 and
+/// 02000, "No rows were processed" (hqm1742952528237).
+#[test]
+fn sqlcode_of_the_driver_through_odbc_fne1742952527671() {
+    let Some(c) = odbc_connection("sqlcode_of_the_driver_through_odbc_fne1742952527671") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_A} DISPLAY SQLCODE.
+        SQL{CREATE TABLE CBL_ODBC_A (K INTEGER PRIMARY KEY, NAME VARCHAR(5), PRICE NUMERIC(7,2))} DISPLAY SQLCODE.
+        SQL{COMMIT} DISPLAY SQLCODE.
+        MOVE 1 TO N. MOVE 'AB' TO NAME. MOVE 12.5 TO PRICE.
+        SQL{INSERT INTO CBL_ODBC_A VALUES (:N, :NAME, :PRICE)} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRD(3).
+        SQL{COMMIT}
+        SQL{INSERT INTO CBL_ODBC_A VALUES (:N, :NAME, :PRICE)} DISPLAY SQLCODE ' ' SQLSTATE.
+        IF SQLERRMC NOT = SPACES DISPLAY 'MESSAGE' END-IF.
+        SQL{ROLLBACK}
+        SQL{UPDATE CBL_ODBC_A SET NAME = 'X' WHERE K = 99} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRD(3).
+        SQL{UPDATE CBL_ODBC_A SET NAME = 'X' WHERE K = 1} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRD(3).
+        SQL{SELECT NAME INTO :NAME FROM CBL_ODBC_NO_SUCH_TABLE} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{ROLLBACK}
+        SQL{SELECT NAME, PRICE INTO :NAME, :PRICE FROM CBL_ODBC_A WHERE K = 1} DISPLAY SQLCODE ' ' NAME ' ' PRICE.
+        SQL{DROP TABLE CBL_ODBC_A} SQL{COMMIT} SQL{CONNECT RESET}.";
+    let expected = "+0000000000\n+0000000000\n+0000000000\n+0000000000 00000 +0000000001\n-0000010000 23505\nMESSAGE\n\
+        +0000000100 02000 +0000000000\n+0000000000 00000 +0000000001\n-0000010000 42P01\n+0000000000 AB    +00012.50\n";
+    let (out, result) = odbc_outcome(&toml, procedure, &c);
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+}
+
+/// SELECT INTO and a cursor through ODBC: a SELECT INTO which finds two rows keeps the first, with
+/// +1, 21000 and SQLWARN4 (SELECT INTO, HRDBRHSQLO0B of Visual COBOL 11.0), one which finds none
+/// is 100; FETCH gives 100 after the last row (FETCH, HRDBRHESQL0I); a date goes into PIC X as
+/// DATE has it (GUID-E8BBD698).
+#[test]
+fn select_into_and_cursors_through_odbc_hrdbrhsqlo0b() {
+    let Some(c) = odbc_connection("select_into_and_cursors_through_odbc_hrdbrhsqlo0b") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_B}
+        SQL{CREATE TABLE CBL_ODBC_B (K INTEGER, NAME CHAR(5), D DATE)}
+        SQL{INSERT INTO CBL_ODBC_B VALUES (1, 'A1', DATE '2026-12-22'), (2, 'A2', NULL)}
+        SQL{COMMIT}
+        SQL{SELECT NAME INTO :NAME FROM CBL_ODBC_B WHERE K = 1} DISPLAY SQLCODE ' ' NAME.
+        SQL{SELECT NAME INTO :NAME FROM CBL_ODBC_B ORDER BY K DESC} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLWARN0 SQLWARN4 ' ' NAME.
+        SQL{SELECT NAME INTO :NAME FROM CBL_ODBC_B WHERE K = 9} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{SELECT D INTO :DT FROM CBL_ODBC_B WHERE K = 1} DISPLAY DT(1:10).
+        SQL{DECLARE C1 CURSOR FOR SELECT K, NAME FROM CBL_ODBC_B WHERE K >= :I ORDER BY K}
+        MOVE 1 TO I. SQL{OPEN C1} DISPLAY SQLCODE.
+        PERFORM UNTIL SQLCODE NOT = 0 SQL{FETCH C1 INTO :N, :NAME} IF SQLCODE = 0 DISPLAY N ' ' NAME END-IF END-PERFORM.
+        DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{CLOSE C1}
+        SQL{DROP TABLE CBL_ODBC_B} SQL{COMMIT} SQL{CONNECT RESET}.";
+    let expected = "+0000000000 A1   \n+0000000001 21000 WW A2   \n+0000000100 02000\n2026-12-22\n+0000000000\n+0001 A1   \n+0002 A2   \n\
+        +0000000100 02000\n";
+    let (out, result) = odbc_outcome(&toml, procedure, &c);
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
 }

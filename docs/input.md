@@ -2127,7 +2127,7 @@ What is still refused is in [compatibility.md](compatibility.md#precompilers).
 
 #### A database through ODBC
 
-OpenESQL does not fix the database: a native program reaches whatever database its ODBC data source names at run time. So Cobaltite needs `[database] kind` to know it. This is researched (2026-12-22) but not built: `sql = "openesql"` still runs only with the answers. Search record: [evidence.md](evidence.md#openesql-odbc).
+OpenESQL does not fix the database: a native program reaches whatever database its ODBC data source names at run time. So Cobaltite needs `[database] kind` to know it. Part of it is built: with the cargo feature `odbc` and `[database]` of an ODBC kind, the statements of [What runs through ODBC](#what-runs-through-odbc) go to the database, and the others are refused. Search record: [evidence.md](evidence.md#openesql-odbc).
 
 How OpenESQL finds the database:
 
@@ -2156,7 +2156,7 @@ How OpenESQL finds the database:
   - Cobaltite writes none of these outputs, and every statement goes to the database when it runs, so a `[NOPLAN]` statement runs as the others do. This is Cobaltite's decision: no page says how a statement treated "as dynamic SQL at run time" differs in its results from the same statement without the prefix.
   - With `TARGETDB` of PostgreSQL (`POSTGRESQL`, `PGSQL`, `PGSQLAWS`, qqt1742952490982) `[NOPLAN]` is refused too: the `DIALECT` page of HCOPG lists no prefix for `NONE`, and its prefix page has no `[NOPLAN]` (ogr1742952786371, pul1742952785439). The two `DIALECT` pages differ here, and no page says which one holds for `NONE`.
 
-What `kind` decides, as planned:
+What `kind` decides:
 
 | `kind` | Data source | What it decides |
 | --- | --- | --- |
@@ -2195,7 +2195,7 @@ The forms of `CONNECT` (bcj1764777205979, HRDBRHESQL07):
 - `RETURNING :out` gets the connection string which the driver gives back.
 - OS authentication, a user of one `/` with spaces or no password, or no user at all, is stated "When using Oracle, DB2 or SQL Server". With `kind = "postgresql"` or `"mysql"` it is refused.
 - `connect` of `[database]` is then the default data source: for `CONNECT` without one, and for `INIT`.
-- `INIT` is taken with the database: a failed connection at the start gives SQLCODE -1, "Autoconnect failure" (hqm1742952528237, HRDBRHESQL17). Those pages give no SQLSTATE for it, so a program which reads SQLSTATE after a failed `INIT` is refused.
+- `INIT` with the database would give SQLCODE -1, "Autoconnect failure", when the connection at the start fails (hqm1742952528237, HRDBRHESQL17). It is not built yet: `INIT=PROT` and `INIT=P` are refused with a database through ODBC, and `INIT` stays refused (HRDBRHSQLO0P). Those pages give no SQLSTATE for -1, so a program which reads SQLSTATE after it will be refused too.
 - The errors of OpenESQL itself (hqm1742952528237 of the messages of 12.0): -19701 and -19702, a connection which does not exist; -19703, the connection could not be made; -19707, a name used twice.
 
 SQLCODE and SQLSTATE come from the diagnostics of the driver:
@@ -2238,6 +2238,29 @@ Which database checks it:
 - SQL Server, Microsoft's container for Linux with its ODBC driver: for T-SQL and the rules of SQL Server.
 - Db2 Community Edition: later.
 - The Java translation uses each database's JDBC driver, as Pro\*COBOL does, and the cross-check tests keep it equal to the Rust side. `DBMAN=JDBC` itself, OpenESQL's own JVM path, stays refused.
+
+##### What runs through ODBC
+
+With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements of OpenESQL go to the database, through unixODBC or the driver manager of Windows; the rest of the rules of OpenESQL apply to what the driver gives, as to an answer. Checked with PostgreSQL 16 and psqlODBC on the build machine (`tools/odbc-test.sh`); the other kinds are read but not checked.
+
+- `[database]` of `kind = "postgresql"`, `"sqlserver"`, `"sqlserver:V"`, `"mysql"` or `"db2"`, with `connect`, the default data source, or without it. It answers every statement, so `sql` and `other-sql` cannot be there; `plsql` and `session` are of Pro\*COBOL. Test `a_description_with_a_database_through_odbc_bcj1764777205979`.
+- `CONNECT` in forms 1, 2, 5 and 6, with `AS` or `AT` names, `WITH NO PROMPT` and `RETURNING`; `CONNECT RESET`, `RESET CURRENT`, `RESET DEFAULT` and `RESET ALL` (bcj1764777205979). Tests `forms_of_connect_bcj1764777205979`, `connect_through_odbc_bcj1764777205979`.
+  - A connection without a name is `DEFAULT`: "If db_name is omitted, DEFAULT is assumed". A second one of the same name is -19707, "Duplicate connection name"; `RESET` of none is -19702; a statement with no current connection, also after `RESET` of the current one, is -19701 (hqm1742952528237).
+  - These pages give no SQLSTATE for -19701, -19702 and -19707, so a program which reads SQLSTATE after one is refused.
+  - A data source in form 1 or 2 is a DSN, or a connection string when it has `=`. A user `u.p` or `u/p` gives `UID` and `PWD`.
+  - `CURRENT`, `DEFAULT` and `ALL` as names are refused: the page says that they "are invalid", but not what the program gets.
+  - A `CONNECT` which the driver refuses is refused: the pages give -10000 for an error of the driver (fne1742952527671) and -19703, "Could not make connection" (hqm1742952528237), and not which one it gets.
+  - With SQL Server a name of `AS` is also the database (bcj1764777205979), which is refused until it is checked against SQL Server.
+  - `WITH PROMPT` is refused in every form before the program runs.
+- `COMMIT [WORK]` and `ROLLBACK [WORK]`. Autocommit is off, as `NOAUTOCOMMIT` is the default (above). A transaction still open at the end of the run is rolled back: no page says what OpenESQL does then, and this is Cobaltite's choice.
+- `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `DROP`, `ALTER`, `GRANT`, `REVOKE` and `TRUNCATE`, as written, with `?` for each host variable. `SQLERRD(3)` has the rows which `INSERT`, `UPDATE` and `DELETE` changed. One which changes no row, SQL_NO_DATA of ODBC, is 100 and `02000`: "No rows were processed" (hqm1742952528237). Test `sqlcode_of_the_driver_through_odbc_fne1742952527671`.
+- `SELECT INTO`: one row; none is 100; more than one keeps the first, with the rules of `CHECKSINGLETON` above (HRDBRHSQLO0B). Test `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`.
+- `DECLARE CURSOR` of a query, `OPEN`, `FETCH` (forward, one row) and `CLOSE`. After the last row `FETCH` is 100 (HRDBRHESQL0I).
+- SQLCODE and SQLSTATE come from the diagnostics of the driver as said above: `01` is 1, another class -10000, `IM` refused (test `sqlcode_of_sqlstate_fne1742952527671`). The message goes to `SQLERRMC` and `MFSQLMESSAGETEXT`. An error without a diagnostic record is -10000, "Unable to retrieve ODBC error", with no SQLSTATE.
+- Host variables go to the driver as text: a numeric one as `SQL_DECIMAL` of its digits, another as `SQL_VARCHAR`, NULL by its indicator. Columns come back as text (`SQL_C_CHAR`): a number by its digits, a date, a time and a timestamp as such, which [Dates and times](#dates-and-times) puts into `PIC X`. A binary column is refused yet.
+- Refused before the driver is asked: an unsigned packed decimal host variable (uie1742952528511); `ALLOWNULLCHAR` with `kind = "postgresql"` (HRDBRHSQLO04); `INIT=PROT` and `INIT=P`; a statement of Pro\*COBOL, which needs `kind = "oracle"`; OpenESQL with `kind = "oracle"`. Test `open_esql_through_odbc_without_a_driver_bcj1764777205979`.
+- `INIT=S` and `INIT=X` are refused for every run (test `other_options_of_open_esql`).
+- Not yet, and refused: dynamic SQL, `CALL` and the other statements of stored procedures, host tables, scrollable cursors and `FETCH` other than forward, `WHERE CURRENT OF`, `AT`, `GET NEXT RESULT SET`, the statements of OpenESQL which are not SQL (such as `SET CONNECTION`, `BEGIN TRAN`, `QUERY ODBC`), the statement prefixes (they are not parsed yet), binary columns and the rest of the table of host variables, and the Java translation.
 
 ## Finding dynamic SQL
 

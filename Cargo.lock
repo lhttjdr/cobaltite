@@ -653,6 +653,7 @@ dependencies = [
  "cobaltite-rules",
  "cobaltite-runtime",
  "encoding_rs",
+ "odbc-sys",
  "oracle",
  "toml_edit 0.25.21+spec-1.1.0",
 ]
@@ -3179,6 +3180,12 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-foundation",
 ]
+
+[[package]]
+name = "odbc-sys"
+version = "0.31.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19e3a0f2c6531470f498c7cc5054f6b2a5922b5e82a5151065a257c1eb5ee1cd"
 
 [[package]]
 name = "odpic-sys"
