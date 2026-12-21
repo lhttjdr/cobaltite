@@ -1403,7 +1403,48 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **驱动错误的 SQLCODE。** SQLSTATE 页面说，除 `01` 和 `IM` 以外的所有类都是 -10000：Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）和 12.0 的消息手册（fne1742952527671）。SQLCODE 页面从 Visual COBOL 8.0 起写着"database-provided SQLCODE values"（3.0 到 7.0 的 HRDBRHESQL17 列出这些值，但没有这句话），可它对 ODBC 错误给出的唯一值仍是 -10000。没有页面给出类 `IM` 的 SQLCODE，也没有页面说 ODBC 的本机错误进入 SQLCODE。
 - **网络**（2026-12-22）：用"-10000"检索消息手册，找到上述 microfocus.com 和 docs.rocketsoftware.com 的页面，以及 Rocket 社区的一个帖子，它不是手册。
 - **没有找到：** 选择数据库的指令或选项；没有对话框时 `CONNECT WITH PROMPT` 做什么；ODBC 诊断信息中的什么进入 `SQLERRD(1)` 和 `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 的 iaf1742952518103，Server Express 5.1 WP2 的 rhesql15）；`INIT` 失败时的 SQLSTATE；`NOALLOWSERVERSELECT` 下 OpenESQL 认识哪些 `SELECT`；Oracle、Db2、SQL Server 以外数据库的操作系统认证。
-- **审查时记下的矛盾与缺口（2026-12-22）：** HRDBRHSQLO0G 中 `DB` 是 ODBC DSN，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。11.0 的 `WHERECURRENT` 页面在 HTML 注释中写着"仅 Windows"，页面不显示；12.0 的 hff1742952527287 没有这一说明。"Visual COBOL 没有这个选项"的唯一依据是 Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。
+- **审查时记下的矛盾与缺口（2026-12-22）：** HRDBRHSQLO0G 中 `DB` 是 ODBC DSN，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。11.0 的 `WHERECURRENT` 页面在 HTML 注释中写着"仅 Windows"，页面不显示；12.0 的 hff1742952527287 没有这一说明。"Visual COBOL 没有这个选项"的唯一依据是 Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。同日又重新调查了这四点（见下）。
+
+### 重新调查：WITH NO PROMPT、INIT 与 DB、WHERECURRENT、DIALECT、语句前缀
+
+2026-12-22（T0131）调查，应用户要求对不明确之处扩大范围：其他版本、其他语种和网络。
+
+- **`WITH NO PROMPT`：哪里都没有说明；`WITH PROMPT` 因平台而异。**
+  - 本地 `reference/micro-focus/`：Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0（`dbembe.htm`）和 5.1 WP2（`rhesql07.htm`），Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的英文和日文（`HRDBRHESQL07`），12.0（`bcj1764777205979`）的 CONNECT 页面。语法里都有 `WITH [NO] PROMPT`，都只说明 `WITH PROMPT`。日文页面翻译的是同一句。
+  - Server Express 2.0 至 4.0 的 `dbembe.htm`：“The WITH PROMPT option has no effect in a UNIX environment.” Server Express 5.1 WP2 删去了这条说明。
+  - `dbesql.htm` 的 Oracle OCI 下：Net Express 5.0、5.0 WS3、5.1 WP1 和 6.0，Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（还有日文的 `classic/dbesql.htm`）、5.0 和 5.1 WP2 写着“WITH PROMPT parameter on CONNECT statement (not available on UNIX)”。Net Express 4.0 写的是不带括号的“WITH PROMPT parameter on CONNECT statement”（审查时更正，2026-12-22）；Net Express 3.0 和 3.1 没有这个列表。
+  - 本地没有页面含 `NOPROMPT`、`SQL_DRIVER_` 或 `SQLDriverConnect`。
+  - docs.rocketsoftware.com 的搜索 API（`https://docs-be.rocketsoftware.com/api/search?q=<words>&page=<n>`，2026-12-22 发现；`/api/bundle` 和 `/api/bundles` 返回 404）：“CONNECT WITH NO PROMPT OpenESQL”、“SQLDriverConnect”、“NOPROMPT ODBC connection OpenESQL”只找到上述 CONNECT 页面和 OpenESQL Assistant 的页面。
+  - bundle `netexpress_ug_51wrappack1_html` 没有 `rhesql07.htm`（404）。
+  - 网络（英文、日文）：Microsoft 的 SQLDriverConnect 参考、Db2 CLI 和 MariaDB Connector/ODBC 说明的是 ODBC 的 `SQL_DRIVER_NOPROMPT`，不是 OpenESQL。Rocket 社区的一个帖子（2012，“sql error 19703 in connect command ...”）在示例中用了 `CONNECT TO :svr USER :usr-pass WITH NO PROMPT`，但没有解释。microfocus.com 的 `server-express/sx11/books/dbembe.htm` 返回 404；它的 Visual COBOL 4.0 页面重定向到 opentext.com 的 404。
+  - Wayback Machine（`archive.org/wayback/available`、CDX）在 2026-12-22 返回“Temporarily Offline”。
+  - 审查时（2026-12-22）再次调查不带 `WITH PROMPT` 的形式是否提示，没有找到答案，所以文档把它写成 Cobaltite 的决定：
+    - 在 `reference/micro-focus/` 中 grep `NO PROMPT`、`NOPROMPT` 和“prompt(ed) for the connection, login, password or user”：只找到 cbl2xml 的 `-noprompt`（Server Express 4.0 SP2 的 `dixmls.htm`）和 SQL 实用程序的退出确认（Server Express 5.0 的 `rhsqup0h.htm`）。
+    - Net Express 3.0 和 3.1 的 `dbesql.htm`，示例 connect.app：“Four tests which perform connects and disconnects using a variety of syntax options are run. The fifth test displays an SQL Data Sources dialog.” 该页没有说每个测试用哪种语法，示例的源代码不在 `reference/` 中。
+    - Visual COBOL 11.0 的日文 HRDBRHESQL07 只翻译了关于 `WITH PROMPT` 的那一句，没有更多内容。
+    - 搜索 API：“WITH PROMPT CONNECT”只找到 Server Express 5.1 WP2 的 rhesql07 和 Enterprise Developer 10.0 的 CONNECT（cne1764778501751）；“SQL_DRIVER_COMPLETE”、“ODBC driver prompt connection dialog”和“prompt connection details”找到的是 Rocket 其他产品（Vertica、Cypress、SB/XA）的页面。
+    - 网络检索 `"WITH NO PROMPT" "EXEC SQL CONNECT" OpenESQL` 找到 Visual COBOL 4.0 以及 Server Express 1.1 和 2.0 的 CONNECT 页面，还有 OpenESQL Assistant 的页面 HCOMDBSASSS022（它根据当前数据源生成“a CONNECT statement”，没有说带哪个子句；`reference/` 中有 Enterprise Developer 2.3 的日文版）。microfocus.com 的 `visual-cobol/vc60/EclWin/HCOMDBSASSS022.html` 返回 301。
+- **INIT 与 DB：按选项页面解决。**
+  - Net Express 3.0 的 `dbesql.htm`（supportline nx30books 的 Wayback 副本），7.4 Database Connections：“the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option.”
+  - `DB` 为“The name of the data source to connect to”：Net Express 3.0、3.1、4.0 和 Server Express 2.0 至 4.0 SP2 的 `dbesql.htm`，Server Express 5.1 WP2 的 `rhsqlo0g.htm`，Enterprise Developer 2.2 和 2.3 日文版的 `HRDBRHSQLO0G`。“An ODBC DSN”：VC 11.0 的 HRDBRHSQLO0G，12.0 的 njx1742952484881。
+  - `INIT` 不提供名称：`INIT[={[PROT|P]}]`（12.0 的 ibk1742952485065，8.0 的 HRDBRHSQLO0P）；Db2 预处理器的 `INIT`（pev1742952501134）及其 `DB`（“the name of the database”，vlq1742952498715）是另外的选项。
+  - ibk1742952485065（还有 11.0，3.0 至 11.0 的英文和日文 HRDBRHSQLO0P）的 Comments 提到的 `INIT=S` 和 `INIT=X` 是这个 Db2 `INIT` 的值：`INIT[={[PROT|P] | S | X}]`，共享模式和独占模式（11.0 和 12.0 的 pev1742952501134，3.0、10.0 和 11.0 的日文 HRDBRHDB2O10）。OpenESQL 的语法在任何版本中都没有它们：`INIT[={[PROT|P]}]`（ibk1742952485065、HRDBRHSQLO0P），`[NO]INIT`（Server Express 4.0 SP2 的 `dbesql.htm`，5.1 WP2 的 `rhsqlo0p.htm`）。
+  - 搜索 API 只在概述页 Database Connections 上找到“INIT - to identify the data source name”：Enterprise Developer 8.0（GUID-CFEF4211）、Visual COBOL 9.0（bxw1743705254836）、Enterprise Developer 10.0（qek1743377705641）和 12.0（nbj1742952474252）。
+- **WHERECURRENT 的“仅 Windows”：旧说明，已撤回。**
+  - `reference/micro-focus/` 中的 GUID-DC52546D：这条说明在 Visual COBOL 4.0 和 Enterprise Developer 4.0（日文）中显示；在 5.0、6.0、7.0、8.0、10.0 和 11.0 的日文页面中位于 `<!-- -->` 内；9.0 的日文页面和 5.0 至 8.0 的英文页面没有。搜索 API 在 Enterprise Developer 8.0、Visual COBOL 9.0、Enterprise Developer 10.0 和 12.0 中找到它，均无说明。
+  - `visualcoboleclux_ug_120` 和 `enterprisedevelopereclux_ug_120`（Linux/UNIX 上 Eclipse 版的 Visual COBOL 和 Enterprise Developer 12.0）的目录有 `WHERECURRENT`（hff1742952527287）。已用 `tools/mf-manuals/rocket.js` 下载到 `reference/micro-focus/visual-cobol-12.0-eclux-en/`，连同该手册的 CONNECT、DB、INIT 和 Database Connections。
+  - 为 Linux/UNIX 手册试过的 bundle 名：`visualcoboleclipseunix_ug_{90,100,110,120}`、`visualcobolunix_ug_120`、`enterprisedevelopereclunix_ug_120`、`visualcoboleclipselinux_ug_120`、`enterpriseserverunix_ug_120` 返回 404；`visualcoboleclux_ug_120` 和 `enterprisedevelopereclux_ug_120` 返回 200；搜索 API 还显示了 `visualcoboleclipseux_ug_90`、`_100` 和 `entdeveclipseux_ug_100`。
+- **DIALECT：只有 Enterprise Developer 有。**
+  - SQL 编译器指令选项的总列表 iog1742952486558 在 Visual COBOL 和 Enterprise Developer 11.0、12.0 中是同一页，两者都没有 `DIALECT`。
+  - Enterprise Developer 12.0 把 `DIALECT` 放在“SQL Compiler Directive Options - HCOSS”（rtw1742951807493）和“- HCOPG”（aod1742952786018）下。Visual COBOL 12.0 的 Visual Studio 版（`visualcobolvs_ug_120`）和 Linux/UNIX 的 Eclipse 版（`visualcoboleclux_ug_120`）的目录都没有；Enterprise Developer 12.0 的 Linux/UNIX 手册有 `DIALECT`（tko1742951800123）。
+  - rme1742952214503（Enterprise Developer 12.0，Developer: My Application Uses DB2）：“Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server.” 已下载到 `enterprise-developer-12.0-en/`。
+  - Enterprise Developer 2.2 Update 1、2.2 Update 2 和 2.3（日文，GUID-CC2FB14F）的默认值是 `DIALECT=MAINFRAME`；12.0 是 `DIALECT=NONE`。
+- **语句前缀。**
+  - omn1742951800388（HCOSS）：`[NOPLAN]`、`[MAINFRAME]`、`[NODIALECT]`；pul1742952785439（HCOPG）：`[MAINFRAME]`、`[NODIALECT]`。
+  - yke1742951800539，Application Progression from DB2 to SQL Server，第 4 阶段，`DIALECT` 为 `NONE`：“Remove all [MAINFRAME] and [NODIALECT] statement prefixes specified for previous stages. These prefixes cause compilation errors when DIALECT is set to NONE. However, you can specify the [NOPLAN] prefix on statements of your choice.”
+  - Visual COBOL 没有页面含 `NOPLAN`（本地 grep；搜索 API “NOPLAN statement prefix”只找到 Enterprise Developer 7.0、10.0 和 12.0）。
+  - omn1742951800388 和 pul1742952785439 的 Dependencies：“Statement prefixes must be used in conjunction with the DIALECT compiler directive option.” omn1742951800388 关于 `[NOPLAN]`：“not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time”；它的 Example 1 还加上绑定脚本和 `ACCESS` 的存储过程。没有找到页面说这种语句的结果与不带前缀的有何不同（审查时调查，2026-12-22：上述页面、tko1742951800123、yke1742951800539）。
+  - HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出前缀（ogr1742952786371），qqt1742952490982 说“When using HCOPG, the TARGETDB directive is mandatory as well as DIALECT=MAINFRAME”；没有页面说 `TARGETDB` 为 PostgreSQL 时 `NONE` 适用两个 `DIALECT` 页面中的哪一个。
 
 <a id="cics-ims-implementations"></a>
 ## CICS 与 IMS：实现与翻译器选项

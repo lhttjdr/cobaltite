@@ -2238,10 +2238,28 @@ How OpenESQL finds the database:
 
 - Native code goes through ODBC. `DBMAN=ODBC`, the default for native code, "Uses any ODBC drivers and data providers" and "Connects to one or more ODBC data sources" (ivi1742952477591 and lnp1742952472170 of Visual COBOL 12.0, GUID-59EAB9A1 of 11.0). OpenESQL "supports access to relational databases using ODBC 3.0-compliant drivers" (txg1742951277566).
 - The database is the one of the data source which `CONNECT` names: a DSN, a connection string of ODBC, or "the default ODBC data source" when it names none (bcj1764777205979 of 12.0, HRDBRHESQL07 of 11.0).
-- With `INIT` the program connects at the start. The pages differ on which option names what: `DB` is the "ODBC DSN" in HRDBRHSQLO0G, but GUID-CFEF4211 has `INIT` name the data source and `DB` the database. The plan follows HRDBRHSQLO0G, the page of the option.
+- With `INIT` the program connects at the start, to the data source which `DB` names, with the login of `PASS`.
+  - Net Express 3.0, OpenESQL, 7.4 Database Connections: "the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option" (dbesql.htm).
+  - `DB` is "The name of the data source to connect to" (Net Express 3.0 to 4.0, Server Express 2.0 to 5.1 rhsqlo0g) and "An ODBC DSN" for the ODBC run time (HRDBRHSQLO0G of 11.0, njx1742952484881 of 12.0, also in the Linux/UNIX book of 12.0).
+  - `INIT` takes no name: its values are `INIT`, `INIT=PROT` and `INIT=P`, and "you can use it with the DB and PASS SQL compiler directive options" (ibk1742952485065 of 12.0, HRDBRHSQLO0P of 8.0).
+  - `INIT=S` and `INIT=X` are refused. The Comments of ibk1742952485065 name them ("instead of using INIT, INIT=S or INIT=X"), but they are values of the `INIT` of the Db2 preprocessor, `INIT[={[PROT|P] | S | X}]`: `INIT=S` connects in shared mode as `INIT` does, and `INIT=X` "Generates a CONNECT statement in exclusive mode" (pev1742952501134 of 12.0).
+  - The syntax of the OpenESQL `INIT` has neither, in any version: ibk1742952485065, HRDBRHSQLO0P of 3.0 to 11.0, `[NO]INIT` in Server Express 4.0 SP2 dbesql.htm and 5.1 WP2 rhsqlo0p.
+  - The overview page Database Connections has "INIT - to identify the data source name" and "DB - to identify the database" (GUID-CFEF4211 of 8.0 and 11.0, nbj1742952474252 of 12.0). It is the only page that says so, and `INIT` has no value with which it could name one, so the pages of the options win.
 - No directive chooses the database. `TARGETDB` only tunes for one: "Set this directive if you want to optimize performance for a specific data source", default `NOTARGETDB` (HRDBRHSQLO12; qqt1742952490982 of 12.0, which adds `PGSQL` and `PGSQLAWS`).
 - What `TARGETDB` changes: `FOR READ ONLY` is kept only with `DB2`; `AUTOFETCH` works only with `MSSQLSERVER` (HRDBRHSQLO07); `BEHAVIOR` needs `TARGETDB` of `DB2`, `ORACLE` or `MSSQLSERVER` before it (COBES0201, GUID-34A47026); `UPD_CURSOR=DYNAMIC` is an error with `ORACLE` (COBES0208, GUID-BE5DA735).
-- `DIALECT` of Enterprise Developer (HCOSS, HCOPG) rewrites Db2 SQL into T-SQL or PostgreSQL (tko1742951800123, ogr1742952786371 of Enterprise Developer 12.0). `DIALECT=NONE`, the default, is "Equivalent to not specifying DIALECT" and is taken. `MAINFRAME` and `MIXED` are refused. The list of options of Visual COBOL 12.0 (iog1742952486558) does not have `DIALECT`.
+- `DIALECT` of Enterprise Developer (HCOSS, HCOPG) rewrites Db2 SQL into T-SQL or PostgreSQL (tko1742951800123, ogr1742952786371 of Enterprise Developer 12.0). `DIALECT=NONE`, the default, is "Equivalent to not specifying DIALECT" and is taken. `MAINFRAME` and `MIXED` are refused.
+- `DIALECT` is an option of Enterprise Developer only, not of Visual COBOL.
+  - Enterprise Developer 12.0 lists it under "SQL Compiler Directive Options - HCOSS" (rtw1742951807493) and "- HCOPG" (aod1742952786018), not in the general list (iog1742952486558), which both products share.
+  - The contents of Visual COBOL 12.0, for Visual Studio and for Eclipse on Linux/UNIX, have neither `DIALECT` nor those two lists.
+  - "Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server. For details, see HCO for SQL Server (HCOSS)" (rme1742952214503 of Enterprise Developer 12.0).
+- Statement prefixes (`EXEC SQL [prefix] ...`) are syntax of Enterprise Developer. `[NOPLAN]` is taken as Enterprise Developer takes it with `DIALECT=NONE`; `[MAINFRAME]` and `[NODIALECT]` are refused, as `DIALECT` is `NONE`.
+  - The prefixes are `[NOPLAN]`, `[MAINFRAME]` and `[NODIALECT]` (omn1742951800388, HCOSS); HCOPG has only `[MAINFRAME]` and `[NODIALECT]` (pul1742952785439).
+  - Both pages: "Statement prefixes must be used in conjunction with the DIALECT compiler directive option". `DIALECT` is an option of Enterprise Developer only (above), and no page of Visual COBOL has `NOPLAN` or `DIALECT`.
+  - `NONE` "Supports only the [NOPLAN] statement prefix" (tko1742951800123). With `NONE`, `[MAINFRAME]` and `[NODIALECT]` "cause compilation errors"; "However, you can specify the [NOPLAN] prefix on statements of your choice" (yke1742951800539). These pages speak of `NONE` itself, "Equivalent to not specifying DIALECT", so for `[NOPLAN]` they win over the line on dependencies.
+  - Cobaltite does not tell Visual COBOL from Enterprise Developer. No page says what Visual COBOL does with a prefix.
+  - `[NOPLAN]`: "The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time" (omn1742951800388). Its Example 1 adds the bind script of `BIND` and the stored procedures of `ACCESS`.
+  - Cobaltite writes none of these outputs, and every statement goes to the database when it runs, so a `[NOPLAN]` statement runs as the others do. This is Cobaltite's decision: no page says how a statement treated "as dynamic SQL at run time" differs in its results from the same statement without the prefix.
+  - With `TARGETDB` of PostgreSQL (`POSTGRESQL`, `PGSQL`, `PGSQLAWS`, qqt1742952490982) `[NOPLAN]` is refused too: the `DIALECT` page of HCOPG lists no prefix for `NONE`, and its prefix page has no `[NOPLAN]` (ogr1742952786371, pul1742952785439). The two `DIALECT` pages differ here, and no page says which one holds for `NONE`.
 
 What `kind` decides, as planned:
 
@@ -2269,7 +2287,15 @@ The forms of `CONNECT` (bcj1764777205979, HRDBRHESQL07):
 | 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | disconnects |
 | 5 `CONNECT DSN conn`, 6 `CONNECT USING conn [AS name]` | the text `conn` as an ODBC connection string |
 
-- `WITH PROMPT`, which forms 1, 2 and 6 may have too, is refused in every form: the driver manager would open a dialog. `WITH NO PROMPT` asks for no dialog and is taken.
+- `WITH NO PROMPT` is taken and connects as the same form without the clause does; neither prompts. This is Cobaltite's decision: no page in any version describes `WITH NO PROMPT`, nor says whether a form without `WITH PROMPT` prompts. The clause is only in the syntax diagrams (Server Express 2.0 to 5.1, Visual COBOL and Enterprise Developer 3.0 to 12.0).
+  - Prompting is stated only of `WITH PROMPT`: "To cause the ODBC run-time module to prompt at run-time for entry or confirmation of connection details, use CONNECT WITH PROMPT" (bcj1764777205979 of 12.0, rhesql07 of Server Express 5.1 WP2).
+  - The explicit `NO` hints that the default could differ, as ODBC itself has a mode that prompts only for missing details. No OpenESQL page says what a form without the clause asks of the driver.
+  - The sample connect.app of Net Express 3.0 and 3.1 (dbesql.htm) shows a dialog only in its fifth test, after "Four tests which perform connects and disconnects using a variety of syntax options"; the page does not say which syntax each test uses.
+- `WITH PROMPT`, which forms 1, 2 and 6 may have too, is refused in every form. The manuals leave its effect to the platform: a dialog of the ODBC run time on Windows, "no effect" on UNIX in Server Express 2.0 to 4.0, and nothing said for UNIX in Server Express 5.1 and the Linux/UNIX book of Visual COBOL 12.0. Cobaltite does not pick one platform's rule.
+  - On Windows the ODBC run time prompts, a dialog (the sentence above).
+  - "The WITH PROMPT option has no effect in a UNIX environment" (Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0, dbembe.htm). Server Express 5.1 and the Linux/UNIX book of Visual COBOL 12.0 have the same syntax without that note.
+  - With Oracle OCI, "WITH PROMPT parameter on CONNECT statement (not available on UNIX)" is among what is not supported (dbesql.htm of Net Express 5.0, 5.0 WS3, 5.1 WP1 and 6.0, and of Server Express 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2, 5.0 and 5.1 WP2). Net Express 4.0 has the item without "(not available on UNIX)".
+  - "The CONNECT WITH PROMPT syntax is not supported for applications compiled with SQL(DBMAN=ADO)" (bcj1764777205979).
 - `CONNECT RESET` takes `CURRENT`, `DEFAULT` or `ALL`, which the page lists for `name`; another name is refused, though the page says "Resets (disconnects) the specified connection".
 - `RETURNING :out` gets the connection string which the driver gives back.
 - OS authentication, a user of one `/` with spaces or no password, or no user at all, is stated "When using Oracle, DB2 or SQL Server". With `kind = "postgresql"` or `"mysql"` it is refused.
@@ -2311,7 +2337,9 @@ What executes the procedures, as `plsql` does for Pro\*COBOL:
 
 Which database checks it:
 
-- PostgreSQL with psqlODBC and unixODBC: open, so it can run on the build machine; first. The 11.0 page of `WHERECURRENT` has a note "Windows only" in a comment of its source, which the page does not show, and the 12.0 page (hff1742952527287) has none.
+- PostgreSQL with psqlODBC and unixODBC: open, so it can run on the build machine; first. `WHERECURRENT`, which PostgreSQL and MySQL need, holds on Linux too.
+  - Its page is in the Linux/UNIX book of Visual COBOL 12.0 (hff1742952527287 of `visualcoboleclux_ug_120`), with no note of the platform.
+  - The note "本トピックは Windows 環境にのみ該当します" (this topic applies to Windows only) is shown on the Japanese page of Visual COBOL and Enterprise Developer 4.0 (GUID-DC52546D). From 5.0 to 11.0 it is inside an HTML comment, not shown; the Japanese pages of 9.0 and the English pages of 5.0 to 12.0 do not have it. The later manuals win.
 - SQL Server, Microsoft's container for Linux with its ODBC driver: for T-SQL and the rules of SQL Server.
 - Db2 Community Edition: later.
 - The Java translation uses each database's JDBC driver, as Pro\*COBOL does, and the cross-check tests keep it equal to the Rust side. `DBMAN=JDBC` itself, OpenESQL's own JVM path, stays refused.

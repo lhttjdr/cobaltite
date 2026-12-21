@@ -1404,7 +1404,48 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **ドライバーのエラーの SQLCODE。** SQLSTATE のページは、`01` と `IM` 以外のすべてのクラスを -10000 としています。Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）、12.0 のメッセージ（fne1742952527671）です。SQLCODE のページは Visual COBOL 8.0 から「データベース提供の SQLCODE 値」と書きます（3.0 から 7.0 の HRDBRHESQL17 は値を挙げますがこの文はありません）。それでも ODBC のエラーに挙げる値は -10000 だけです。クラス `IM` の SQLCODE を挙げるページも、ODBC のネイティブ エラーが SQLCODE に入るとするページもありません。
 - **Web**（2026-12-22）：「-10000」でメッセージのリファレンスを検索し、上の microfocus.com と docs.rocketsoftware.com のページ、および Rocket コミュニティのスレッドが見つかりました。スレッドはマニュアルではありません。
 - **見つからなかったもの：** データベースを選ぶ指令やオプション。ダイアログのないときの `CONNECT WITH PROMPT` の動作。ODBC の診断情報の何が `SQLERRD(1)` と `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 の iaf1742952518103、Server Express 5.1 WP2 の rhesql15）に入るか。`INIT` の失敗のときの SQLSTATE。`NOALLOWSERVERSELECT` で OpenESQL が認識する `SELECT`。Oracle、Db2、SQL Server 以外のデータベースでの OS 認証。
-- **レビューで記した食い違いと欠け（2026-12-22）：** HRDBRHSQLO0G では `DB` が ODBC DSN ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。11.0 の `WHERECURRENT` のページは HTML のコメントに「Windows 環境にのみ該当」とあり、表示されません。12.0 の hff1742952527287 にはありません。「Visual COBOL にはこのオプションがない」の根拠は、Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` がないことだけです。
+- **レビューで記した食い違いと欠け（2026-12-22）：** HRDBRHSQLO0G では `DB` が ODBC DSN ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。11.0 の `WHERECURRENT` のページは HTML のコメントに「Windows 環境にのみ該当」とあり、表示されません。12.0 の hff1742952527287 にはありません。「Visual COBOL にはこのオプションがない」の根拠は、Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` がないことだけです。同じ日にこの 4 点を調べ直しました（下記）。
+
+### 調べ直し：WITH NO PROMPT、INIT と DB、WHERECURRENT、DIALECT、文のプレフィックス
+
+2026-12-22（T0131）に、不明な点を範囲を広げて（他のバージョン、他の言語、Web）調べるようにとのユーザーの依頼で調べました。
+
+- **`WITH NO PROMPT`：どこにも説明がありません。`WITH PROMPT` はプラットフォームで違います。**
+  - ローカルの `reference/micro-focus/`：Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0（`dbembe.htm`）と 5.1 WP2（`rhesql07.htm`）、Visual COBOL と Enterprise Developer 3.0 から 11.0 の英語と日本語（`HRDBRHESQL07`）、12.0（`bcj1764777205979`）の CONNECT のページ。どれも構文に `WITH [NO] PROMPT` があり、説明は `WITH PROMPT` だけです。日本語のページは同じ文の訳です。
+  - Server Express 2.0 から 4.0 の `dbembe.htm`：「The WITH PROMPT option has no effect in a UNIX environment.」Server Express 5.1 WP2 ではこの注記がなくなりました。
+  - `dbesql.htm` の Oracle OCI の下：Net Express 5.0、5.0 WS3、5.1 WP1、6.0 と Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（日本語の `classic/dbesql.htm` も）、5.0、5.1 WP2 に「WITH PROMPT parameter on CONNECT statement (not available on UNIX)」。Net Express 4.0 は括弧のない「WITH PROMPT parameter on CONNECT statement」です（レビューで訂正、2026-12-22）。Net Express 3.0 と 3.1 にはこの一覧がありません。
+  - ローカルに `NOPROMPT`、`SQL_DRIVER_`、`SQLDriverConnect` を含むページはありません。
+  - docs.rocketsoftware.com の検索 API（`https://docs-be.rocketsoftware.com/api/search?q=<words>&page=<n>`、2026-12-22 に見つけました。`/api/bundle` と `/api/bundles` は 404）：「CONNECT WITH NO PROMPT OpenESQL」「SQLDriverConnect」「NOPROMPT ODBC connection OpenESQL」で見つかったのは上の CONNECT のページと OpenESQL Assistant のページだけです。
+  - bundle `netexpress_ug_51wrappack1_html` に `rhesql07.htm` はありません（404）。
+  - Web（英語、日本語）：Microsoft の SQLDriverConnect のリファレンス、Db2 CLI、MariaDB Connector/ODBC が説明するのは ODBC の `SQL_DRIVER_NOPROMPT` で、OpenESQL ではありません。Rocket コミュニティのスレッド（2012、「sql error 19703 in connect command ...」）はサンプルで `CONNECT TO :svr USER :usr-pass WITH NO PROMPT` を使いますが、説明はありません。microfocus.com の `server-express/sx11/books/dbembe.htm` は 404、Visual COBOL 4.0 のページは opentext.com の 404 にリダイレクトされます。
+  - Wayback Machine（`archive.org/wayback/available`、CDX）は 2026-12-22 に「Temporarily Offline」でした。
+  - レビューで（2026-12-22）、`WITH PROMPT` のない書き方がプロンプトを出すかを調べ直しましたが答えはなく、文書では Cobaltite の決定として書きました：
+    - `reference/micro-focus/` で `NO PROMPT`、`NOPROMPT`、「prompt(ed) for the connection, login, password or user」を grep：見つかったのは cbl2xml の `-noprompt`（Server Express 4.0 SP2 の `dixmls.htm`）と SQL ユーティリティーの終了確認（Server Express 5.0 の `rhsqup0h.htm`）だけです。
+    - Net Express 3.0 と 3.1 の `dbesql.htm`、サンプル connect.app：「Four tests which perform connects and disconnects using a variety of syntax options are run. The fifth test displays an SQL Data Sources dialog.」どのテストがどの構文を使うかは書かれておらず、サンプルのソースは `reference/` にありません。
+    - Visual COBOL 11.0 の日本語の HRDBRHESQL07 は `WITH PROMPT` の 1 文を訳しているだけで、それ以上はありません。
+    - 検索 API：「WITH PROMPT CONNECT」で見つかったのは Server Express 5.1 WP2 の rhesql07 と Enterprise Developer 10.0 の CONNECT（cne1764778501751）だけ。「SQL_DRIVER_COMPLETE」「ODBC driver prompt connection dialog」「prompt connection details」は Rocket のほかの製品（Vertica、Cypress、SB/XA）のページでした。
+    - Web 検索 `"WITH NO PROMPT" "EXEC SQL CONNECT" OpenESQL`：Visual COBOL 4.0 と Server Express 1.1、2.0 の CONNECT のページ、OpenESQL Assistant のページ HCOMDBSASSS022（現在のデータ ソースから「a CONNECT statement」を生成するとあるだけで、どの句かは書かれていません。`reference/` に Enterprise Developer 2.3 の日本語版があります）。microfocus.com の `visual-cobol/vc60/EclWin/HCOMDBSASSS022.html` は 301。
+- **INIT と DB：オプションのページで解決。**
+  - Net Express 3.0 の `dbesql.htm`（supportline nx30books の Wayback のコピー）、7.4 Database Connections：「the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option.」
+  - `DB` が「The name of the data source to connect to」：Net Express 3.0、3.1、4.0 と Server Express 2.0 から 4.0 SP2 の `dbesql.htm`、Server Express 5.1 WP2 の `rhsqlo0g.htm`、Enterprise Developer 2.2 と 2.3 の日本語版の `HRDBRHSQLO0G`。「An ODBC DSN」：VC 11.0 の HRDBRHSQLO0G、12.0 の njx1742952484881。
+  - `INIT` は名前を与えません：`INIT[={[PROT|P]}]`（12.0 の ibk1742952485065、8.0 の HRDBRHSQLO0P）。Db2 プリプロセッサーの `INIT`（pev1742952501134）とその `DB`（「the name of the database」、vlq1742952498715）は別のオプションです。
+  - ibk1742952485065（11.0 も、3.0 から 11.0 の英語と日本語の HRDBRHSQLO0P も）の Comments が挙げる `INIT=S` と `INIT=X` は、この Db2 の `INIT` の値です：`INIT[={[PROT|P] | S | X}]`、共有モードと排他モード（11.0 と 12.0 の pev1742952501134、3.0、10.0、11.0 の日本語の HRDBRHDB2O10）。OpenESQL の構文にはどのバージョンにもありません：`INIT[={[PROT|P]}]`（ibk1742952485065、HRDBRHSQLO0P）、`[NO]INIT`（Server Express 4.0 SP2 の `dbesql.htm`、5.1 WP2 の `rhsqlo0p.htm`）。
+  - 検索 API で「INIT - to identify the data source name」が見つかるのは概要のページ Database Connections だけです：Enterprise Developer 8.0（GUID-CFEF4211）、Visual COBOL 9.0（bxw1743705254836）、Enterprise Developer 10.0（qek1743377705641）と 12.0（nbj1742952474252）。
+- **WHERECURRENT の「Windows のみ」：古い注記で、取り下げられています。**
+  - `reference/micro-focus/` の GUID-DC52546D：注記は Visual COBOL 4.0 と Enterprise Developer 4.0（日本語）で表示されます。5.0、6.0、7.0、8.0、10.0、11.0 の日本語のページでは `<!-- -->` の中、9.0 の日本語のページと 5.0 から 8.0 の英語のページにはありません。検索 API では Enterprise Developer 8.0、Visual COBOL 9.0、Enterprise Developer 10.0 と 12.0 にあり、どれも注記はありません。
+  - `visualcoboleclux_ug_120` と `enterprisedevelopereclux_ug_120`（Linux/UNIX の Eclipse 版 Visual COBOL と Enterprise Developer 12.0）の目次に `WHERECURRENT`（hff1742952527287）があります。`tools/mf-manuals/rocket.js` で `reference/micro-focus/visual-cobol-12.0-eclux-en/` に、そのマニュアルの CONNECT、DB、INIT、Database Connections とともに取得しました。
+  - Linux/UNIX 版のマニュアルとして試した bundle 名：`visualcoboleclipseunix_ug_{90,100,110,120}`、`visualcobolunix_ug_120`、`enterprisedevelopereclunix_ug_120`、`visualcoboleclipselinux_ug_120`、`enterpriseserverunix_ug_120` は 404。`visualcoboleclux_ug_120` と `enterprisedevelopereclux_ug_120` は 200。検索 API には `visualcoboleclipseux_ug_90`、`_100`、`entdeveclipseux_ug_100` も出ます。
+- **DIALECT：Enterprise Developer だけ。**
+  - SQL コンパイラ指令オプションの一覧 iog1742952486558 は Visual COBOL と Enterprise Developer の 11.0、12.0 で同じページで、どちらにも `DIALECT` はありません。
+  - Enterprise Developer 12.0 は `DIALECT` を「SQL Compiler Directive Options - HCOSS」（rtw1742951807493）と「- HCOPG」（aod1742952786018）の下に置きます。Visual COBOL 12.0 の Visual Studio 版（`visualcobolvs_ug_120`）と Linux/UNIX の Eclipse 版（`visualcoboleclux_ug_120`）の目次にはどちらもありません。Enterprise Developer 12.0 の Linux/UNIX 版には `DIALECT`（tko1742951800123）があります。
+  - rme1742952214503（Enterprise Developer 12.0、Developer: My Application Uses DB2）：「Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server.」`enterprise-developer-12.0-en/` に取得しました。
+  - Enterprise Developer 2.2 Update 1、2.2 Update 2、2.3（日本語、GUID-CC2FB14F）の既定値は `DIALECT=MAINFRAME`、12.0 は `DIALECT=NONE` です。
+- **文のプレフィックス。**
+  - omn1742951800388（HCOSS）：`[NOPLAN]`、`[MAINFRAME]`、`[NODIALECT]`。pul1742952785439（HCOPG）：`[MAINFRAME]`、`[NODIALECT]`。
+  - yke1742951800539、Application Progression from DB2 to SQL Server、ステージ 4、`DIALECT` は `NONE`：「Remove all [MAINFRAME] and [NODIALECT] statement prefixes specified for previous stages. These prefixes cause compilation errors when DIALECT is set to NONE. However, you can specify the [NOPLAN] prefix on statements of your choice.」
+  - Visual COBOL に `NOPLAN` を含むページはありません（ローカルの grep、検索 API「NOPLAN statement prefix」で見つかるのは Enterprise Developer 7.0、10.0、12.0 だけ）。
+  - omn1742951800388 と pul1742952785439 の Dependencies：「Statement prefixes must be used in conjunction with the DIALECT compiler directive option.」omn1742951800388 の `[NOPLAN]`：「not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time」。その Example 1 はバインド スクリプトと `ACCESS` のストアド プロシージャも挙げます。こうした文の結果がプレフィックスのない文とどう違うかを書いたページは見つかりませんでした（レビューで調査、2026-12-22：上のページ、tko1742951800123、yke1742951800539）。
+  - HCOPG の `DIALECT` のページは `NONE` にプレフィックスを挙げず（ogr1742952786371）、qqt1742952490982 は「When using HCOPG, the TARGETDB directive is mandatory as well as DIALECT=MAINFRAME」とします。`TARGETDB` が PostgreSQL のときの `NONE` に 2 つの `DIALECT` のページのどちらが当てはまるかを書いたページはありません。
 
 <a id="cics-ims-implementations"></a>
 ## CICS と IMS：実装とトランスレーターのオプション

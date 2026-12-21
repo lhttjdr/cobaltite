@@ -1440,10 +1440,28 @@ OpenESQL 怎样找到数据库：
 
 - 本机代码经由 ODBC。`DBMAN=ODBC` 是本机代码的默认值，"Uses any ODBC drivers and data providers"，"Connects to one or more ODBC data sources"（Visual COBOL 12.0 的 ivi1742952477591 和 lnp1742952472170，11.0 的 GUID-59EAB9A1）。OpenESQL "supports access to relational databases using ODBC 3.0-compliant drivers"（txg1742951277566）。
 - 数据库就是 `CONNECT` 所指数据源的数据库：一个 DSN、一个 ODBC 连接字符串，或者在没有指定时"默认的 ODBC 数据源"（12.0 的 bcj1764777205979，11.0 的 HRDBRHESQL07）。
-- 有 `INIT` 时，程序在开始时连接。哪个选项指定什么，各页说法不同：HRDBRHSQLO0G 中 `DB` 是"ODBC DSN"，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。计划按选项本身的页面 HRDBRHSQLO0G。
+- 有 `INIT` 时，程序在开始时连接到 `DB` 所指的数据源，使用 `PASS` 的登录信息。
+  - Net Express 3.0 的 OpenESQL，7.4 Database Connections：“the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option”（dbesql.htm）。
+  - `DB` 是“The name of the data source to connect to”（Net Express 3.0 至 4.0，Server Express 2.0 至 5.1 的 rhsqlo0g），对 ODBC 运行时是“An ODBC DSN”（11.0 的 HRDBRHSQLO0G，12.0 的 njx1742952484881，12.0 的 Linux/UNIX 手册中也一样）。
+  - `INIT` 不带名称：它的值是 `INIT`、`INIT=PROT` 和 `INIT=P`，并且“you can use it with the DB and PASS SQL compiler directive options”（12.0 的 ibk1742952485065，8.0 的 HRDBRHSQLO0P）。
+  - `INIT=S` 和 `INIT=X` 被拒绝。ibk1742952485065 的 Comments 提到它们（“instead of using INIT, INIT=S or INIT=X”），但它们是 Db2 预处理器的 `INIT` 的值，`INIT[={[PROT|P] | S | X}]`：`INIT=S` 与 `INIT` 一样以共享模式连接，`INIT=X` “Generates a CONNECT statement in exclusive mode”（12.0 的 pev1742952501134）。
+  - OpenESQL 的 `INIT` 的语法在任何版本中都没有这两个值：ibk1742952485065，3.0 至 11.0 的 HRDBRHSQLO0P，Server Express 4.0 SP2 dbesql.htm 和 5.1 WP2 rhsqlo0p 的 `[NO]INIT`。
+  - 概述页 Database Connections 写着“INIT - to identify the data source name”和“DB - to identify the database”（8.0 和 11.0 的 GUID-CFEF4211，12.0 的 nbj1742952474252）。只有这一页这样说，而 `INIT` 没有可以用来指定名称的值，所以以选项本身的页面为准。
 - 没有哪个指令选择数据库。`TARGETDB` 只是为某个数据库调优："Set this directive if you want to optimize performance for a specific data source"，默认 `NOTARGETDB`（HRDBRHSQLO12；12.0 的 qqt1742952490982 增加了 `PGSQL` 和 `PGSQLAWS`）。
 - `TARGETDB` 改变的东西：只有 `DB2` 保留 `FOR READ ONLY`；`AUTOFETCH` 只在 `MSSQLSERVER` 下起作用（HRDBRHSQLO07）；`BEHAVIOR` 之前需要 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB`（COBES0201，GUID-34A47026）；`UPD_CURSOR=DYNAMIC` 与 `ORACLE` 一起是错误（COBES0208，GUID-BE5DA735）。
-- Enterprise Developer 的 `DIALECT`（HCOSS、HCOPG）把 Db2 的 SQL 改写为 T-SQL 或 PostgreSQL（Enterprise Developer 12.0 的 tko1742951800123、ogr1742952786371）。默认值 `DIALECT=NONE` "Equivalent to not specifying DIALECT"，予以接受。`MAINFRAME` 和 `MIXED` 被拒绝。Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。
+- Enterprise Developer 的 `DIALECT`（HCOSS、HCOPG）把 Db2 的 SQL 改写为 T-SQL 或 PostgreSQL（Enterprise Developer 12.0 的 tko1742951800123、ogr1742952786371）。默认值 `DIALECT=NONE` “Equivalent to not specifying DIALECT”，予以接受。`MAINFRAME` 和 `MIXED` 被拒绝。
+- `DIALECT` 只是 Enterprise Developer 的选项，不是 Visual COBOL 的。
+  - Enterprise Developer 12.0 把它列在“SQL Compiler Directive Options - HCOSS”（rtw1742951807493）和“- HCOPG”（aod1742952786018）下，不在两个产品共用的总列表（iog1742952486558）中。
+  - Visual COBOL 12.0 的目录，无论 Visual Studio 版还是 Linux/UNIX 的 Eclipse 版，既没有 `DIALECT`，也没有这两个列表。
+  - “Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server. For details, see HCO for SQL Server (HCOSS)”（Enterprise Developer 12.0 的 rme1742952214503）。
+- 语句前缀（`EXEC SQL [prefix] ...`）是 Enterprise Developer 的语法。`[NOPLAN]` 按 Enterprise Developer 在 `DIALECT=NONE` 下的做法接受；`[MAINFRAME]` 和 `[NODIALECT]` 被拒绝，因为 `DIALECT` 是 `NONE`。
+  - 前缀有 `[NOPLAN]`、`[MAINFRAME]` 和 `[NODIALECT]`（omn1742951800388，HCOSS）；HCOPG 只有 `[MAINFRAME]` 和 `[NODIALECT]`（pul1742952785439）。
+  - 两页都写着：“Statement prefixes must be used in conjunction with the DIALECT compiler directive option”。`DIALECT` 只是 Enterprise Developer 的选项（见上），Visual COBOL 没有页面含 `NOPLAN` 或 `DIALECT`。
+  - `NONE` “Supports only the [NOPLAN] statement prefix”（tko1742951800123）。在 `NONE` 下，`[MAINFRAME]` 和 `[NODIALECT]` “cause compilation errors”；“However, you can specify the [NOPLAN] prefix on statements of your choice”（yke1742951800539）。这两页说的正是 `NONE`，即 “Equivalent to not specifying DIALECT”，所以对 `[NOPLAN]` 而言，它们优先于依赖关系那一行。
+  - Cobaltite 不区分 Visual COBOL 和 Enterprise Developer。没有页面说 Visual COBOL 如何处理前缀。
+  - `[NOPLAN]`：“The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time”（omn1742951800388）。它的 Example 1 还加上 `BIND` 的绑定脚本和 `ACCESS` 的存储过程。
+  - Cobaltite 不生成这些输出，每条语句都在执行时交给数据库，所以 `[NOPLAN]` 语句与其他语句一样执行。这是 Cobaltite 的决定：没有页面说“as dynamic SQL at run time”处理的语句，其结果与不带前缀的同一语句有何不同。
+  - `TARGETDB` 为 PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`，qqt1742952490982）时 `[NOPLAN]` 也被拒绝：HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出任何前缀，它的前缀页面也没有 `[NOPLAN]`（ogr1742952786371、pul1742952785439）。两个 `DIALECT` 页面在这里不同，没有哪一页说 `NONE` 适用哪一个。
 
 `kind` 决定什么（计划）：
 
@@ -1471,7 +1489,15 @@ OpenESQL 怎样找到数据库：
 | 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | 断开连接 |
 | 5 `CONNECT DSN conn`，6 `CONNECT USING conn [AS name]` | 文本 `conn` 作为 ODBC 连接字符串 |
 
-- 形式 1、2、6 也可以带 `WITH PROMPT`，它在所有形式中都被拒绝：驱动管理器会打开对话框。`WITH NO PROMPT` 不要求对话框，予以接受。
+- 接受 `WITH NO PROMPT`，其连接方式与不带该子句的同一形式相同；两者都不提示。这是 Cobaltite 的决定：任何版本都没有页面说明 `WITH NO PROMPT`，也没有页面说不带 `WITH PROMPT` 的形式是否提示。该子句只出现在语法图中（Server Express 2.0 至 5.1，Visual COBOL 和 Enterprise Developer 3.0 至 12.0）。
+  - 只有 `WITH PROMPT` 被说明会提示：“To cause the ODBC run-time module to prompt at run-time for entry or confirmation of connection details, use CONNECT WITH PROMPT”（12.0 的 bcj1764777205979，Server Express 5.1 WP2 的 rhesql07）。
+  - 明确写出的 `NO` 暗示默认可能不同，因为 ODBC 本身有一种只在缺少信息时才提示的模式。没有 OpenESQL 页面说不带该子句的形式向驱动要求什么。
+  - Net Express 3.0 和 3.1 的示例 connect.app（dbesql.htm）只在第五个测试中显示对话框，在此之前是“Four tests which perform connects and disconnects using a variety of syntax options”；该页没有说每个测试用哪种语法。
+- 形式 1、2、6 也可以带 `WITH PROMPT`，它在所有形式中都被拒绝。手册让它的效果取决于平台：在 Windows 上是 ODBC 运行时的对话框，在 UNIX 上 Server Express 2.0 至 4.0 说“no effect”，Server Express 5.1 和 Visual COBOL 12.0 的 Linux/UNIX 手册对 UNIX 什么也没说。Cobaltite 不挑选某一个平台的规则。
+  - 在 Windows 上 ODBC 运行时会提示，即对话框（上面那句）。
+  - “The WITH PROMPT option has no effect in a UNIX environment”（Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 的 dbembe.htm）。Server Express 5.1 和 Visual COBOL 12.0 的 Linux/UNIX 手册有同样的语法，但没有这条说明。
+  - 使用 Oracle OCI 时，“WITH PROMPT parameter on CONNECT statement (not available on UNIX)”属于不支持的内容（Net Express 5.0、5.0 WS3、5.1 WP1 和 6.0，以及 Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0 和 5.1 WP2 的 dbesql.htm）。Net Express 4.0 有这一项，但没有“(not available on UNIX)”。
+  - “The CONNECT WITH PROMPT syntax is not supported for applications compiled with SQL(DBMAN=ADO)”（bcj1764777205979）。
 - `CONNECT RESET` 接受页面为 `name` 列出的 `CURRENT`、`DEFAULT` 或 `ALL`；其他名称被拒绝，尽管页面说"Resets (disconnects) the specified connection"。
 - `RETURNING :out` 得到驱动返回的连接字符串。
 - 操作系统认证（用户为单个 `/` 且密码为空格或省略，或者完全没有用户）只写明"When using Oracle, DB2 or SQL Server"。`kind = "postgresql"` 或 `"mysql"` 时被拒绝。
@@ -1513,7 +1539,9 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 
 由哪个数据库来检验：
 
-- PostgreSQL，配 psqlODBC 和 unixODBC：开源，可以在构建机上运行；最先做。11.0 的 `WHERECURRENT` 页面源码的注释里有"仅 Windows"的说明，页面并不显示；12.0 的页面（hff1742952527287）没有这一说明。
+- PostgreSQL，配 psqlODBC 和 unixODBC：开源，可以在构建机上运行；最先做。PostgreSQL 和 MySQL 需要的 `WHERECURRENT` 在 Linux 上也成立。
+  - 它的页面在 Visual COBOL 12.0 的 Linux/UNIX 手册中（`visualcoboleclux_ug_120` 的 hff1742952527287），没有关于平台的说明。
+  - “本トピックは Windows 環境にのみ該当します”（本主题只适用于 Windows）这条说明在 Visual COBOL 和 Enterprise Developer 4.0 的日文页面（GUID-DC52546D）上是显示的。从 5.0 到 11.0 它在 HTML 注释里，不显示；9.0 的日文页面和 5.0 至 12.0 的英文页面都没有它。以较新的手册为准。
 - SQL Server，Microsoft 的 Linux 容器及其 ODBC 驱动：用于 T-SQL 和 SQL Server 的规则。
 - Db2 Community Edition：以后。
 - Java 翻译与 Pro\*COBOL 一样使用各数据库的 JDBC 驱动，交叉检验测试让它与 Rust 一侧保持一致。OpenESQL 自己的 JVM 路径 `DBMAN=JDBC` 仍然被拒绝。

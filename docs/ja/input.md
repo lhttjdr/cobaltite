@@ -1441,10 +1441,28 @@ OpenESQL がデータベースを決める方法：
 
 - ネイティブ コードは ODBC を通ります。ネイティブ コードの既定値 `DBMAN=ODBC` は「任意の ODBC ドライバーとデータ プロバイダーを使用します」「1 つ以上の ODBC データソースに接続します」（Visual COBOL 12.0 の ivi1742952477591 と lnp1742952472170、11.0 の GUID-59EAB9A1）。OpenESQL は "supports access to relational databases using ODBC 3.0-compliant drivers" です（txg1742951277566）。
 - データベースは `CONNECT` が指すデータ ソースのものです。DSN、ODBC の接続文字列、または何も指さないときは「デフォルトの ODBC データ ソース」です（12.0 の bcj1764777205979、11.0 の HRDBRHESQL07）。
-- `INIT` があると、プログラムは開始時に接続します。どのオプションが何を指すかはページによって違います。HRDBRHSQLO0G では `DB` が「ODBC DSN」ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。予定はオプション自身のページ HRDBRHSQLO0G に従います。
+- `INIT` があると、プログラムは開始時に `DB` が指すデータ ソースへ、`PASS` のログイン情報で接続します。
+  - Net Express 3.0 の OpenESQL、7.4 Database Connections：「the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option」（dbesql.htm）。
+  - `DB` は「The name of the data source to connect to」（Net Express 3.0 から 4.0、Server Express 2.0 から 5.1 の rhsqlo0g）、ODBC ランタイムでは「ODBC DSN」（11.0 の HRDBRHSQLO0G、12.0 の njx1742952484881、12.0 の Linux/UNIX 版のマニュアルでも同じ）です。
+  - `INIT` は名前を取りません。値は `INIT`、`INIT=PROT`、`INIT=P` で、「you can use it with the DB and PASS SQL compiler directive options」とあります（12.0 の ibk1742952485065、8.0 の HRDBRHSQLO0P）。
+  - `INIT=S` と `INIT=X` は拒否します。ibk1742952485065 の Comments はこの 2 つを挙げますが（「instead of using INIT, INIT=S or INIT=X」）、これは Db2 プリプロセッサーの `INIT` の値です。`INIT[={[PROT|P] | S | X}]` で、`INIT=S` は `INIT` と同じく共有モードで接続し、`INIT=X` は「Generates a CONNECT statement in exclusive mode」（12.0 の pev1742952501134）。
+  - OpenESQL の `INIT` の構文には、どのバージョンにもこの 2 つはありません：ibk1742952485065、3.0 から 11.0 の HRDBRHSQLO0P、Server Express 4.0 SP2 の dbesql.htm と 5.1 WP2 の rhsqlo0p の `[NO]INIT`。
+  - 概要のページ Database Connections には「INIT - to identify the data source name」「DB - to identify the database」とあります（8.0 と 11.0 の GUID-CFEF4211、12.0 の nbj1742952474252）。そう書くのはこのページだけで、`INIT` には名前を指定できる値がないので、オプション自身のページに従います。
 - データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。
 - `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。
-- Enterprise Developer の `DIALECT`（HCOSS、HCOPG）は Db2 の SQL を T-SQL または PostgreSQL に書き換えます（Enterprise Developer 12.0 の tko1742951800123、ogr1742952786371）。既定値の `DIALECT=NONE` は "Equivalent to not specifying DIALECT" なので受け付けます。`MAINFRAME` と `MIXED` は拒否します。Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` はありません。
+- Enterprise Developer の `DIALECT`（HCOSS、HCOPG）は Db2 の SQL を T-SQL または PostgreSQL に書き換えます（Enterprise Developer 12.0 の tko1742951800123、ogr1742952786371）。既定値の `DIALECT=NONE` は "Equivalent to not specifying DIALECT" なので受け付けます。`MAINFRAME` と `MIXED` は拒否します。
+- `DIALECT` は Enterprise Developer だけのオプションで、Visual COBOL にはありません。
+  - Enterprise Developer 12.0 では「SQL Compiler Directive Options - HCOSS」（rtw1742951807493）と「- HCOPG」（aod1742952786018）の下にあり、両製品に共通の一覧（iog1742952486558）にはありません。
+  - Visual COBOL 12.0 の目次には、Visual Studio 版にも Linux/UNIX の Eclipse 版にも、`DIALECT` もこの 2 つの一覧もありません。
+  - 「Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server. For details, see HCO for SQL Server (HCOSS)」（Enterprise Developer 12.0 の rme1742952214503）。
+- 文のプレフィックス（`EXEC SQL [prefix] ...`）は Enterprise Developer の構文です。`[NOPLAN]` は Enterprise Developer が `DIALECT=NONE` で受け付けるとおりに受け付けます。`[MAINFRAME]` と `[NODIALECT]` は、`DIALECT` が `NONE` なので拒否します。
+  - プレフィックスは `[NOPLAN]`、`[MAINFRAME]`、`[NODIALECT]` です（omn1742951800388、HCOSS）。HCOPG には `[MAINFRAME]` と `[NODIALECT]` だけです（pul1742952785439）。
+  - どちらのページにも「Statement prefixes must be used in conjunction with the DIALECT compiler directive option」とあります。`DIALECT` は Enterprise Developer だけのオプションで（上記）、Visual COBOL には `NOPLAN` も `DIALECT` も載ったページがありません。
+  - `NONE` は「Supports only the [NOPLAN] statement prefix」（tko1742951800123）。`NONE` では `[MAINFRAME]` と `[NODIALECT]` は「cause compilation errors」、「However, you can specify the [NOPLAN] prefix on statements of your choice」（yke1742951800539）。この 2 ページは「Equivalent to not specifying DIALECT」である `NONE` そのものについて書いているので、`[NOPLAN]` については依存関係の行より優先します。
+  - Cobaltite は Visual COBOL と Enterprise Developer を区別しません。Visual COBOL がプレフィックスをどう扱うかを書いたページはありません。
+  - `[NOPLAN]`：「The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time」（omn1742951800388）。その Example 1 は `BIND` のバインド スクリプトと `ACCESS` のストアド プロシージャも挙げます。
+  - Cobaltite はこれらの出力を作らず、どの文も実行時にデータベースへ渡すので、`[NOPLAN]` の文もほかの文と同じように実行します。これは Cobaltite の決定です：「as dynamic SQL at run time」として扱われる文の結果が、プレフィックスのない同じ文とどう違うかを書いたページはありません。
+  - `TARGETDB` が PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`、qqt1742952490982）のときは `[NOPLAN]` も拒否します。HCOPG の `DIALECT` のページは `NONE` にプレフィックスを挙げず、そのプレフィックスのページにも `[NOPLAN]` がありません（ogr1742952786371、pul1742952785439）。2 つの `DIALECT` のページはここで異なり、`NONE` にどちらが当てはまるかを書いたページはありません。
 
 `kind` が決めるもの（予定）：
 
@@ -1472,7 +1490,15 @@ OpenESQL がデータベースを決める方法：
 | 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | 切断 |
 | 5 `CONNECT DSN conn`、6 `CONNECT USING conn [AS name]` | テキスト `conn` を ODBC の接続文字列として |
 
-- 書き方 1、2、6 にも書ける `WITH PROMPT` は、どの書き方でも拒否します。ドライバー マネージャーがダイアログを開くからです。`WITH NO PROMPT` はダイアログを求めないので受け付けます。
+- `WITH NO PROMPT` は受け付け、その句のない同じ書き方と同じように接続します。どちらもプロンプトを出しません。これは Cobaltite の決定です：どのバージョンのページにも `WITH NO PROMPT` の説明はなく、`WITH PROMPT` のない書き方がプロンプトを出すかどうかを書いたページもありません。この句は構文図にあるだけです（Server Express 2.0 から 5.1、Visual COBOL と Enterprise Developer 3.0 から 12.0）。
+  - プロンプトを出すと書かれているのは `WITH PROMPT` だけです：「To cause the ODBC run-time module to prompt at run-time for entry or confirmation of connection details, use CONNECT WITH PROMPT」（12.0 の bcj1764777205979、Server Express 5.1 WP2 の rhesql07）。
+  - わざわざ `NO` と書く構文は、既定が違う可能性を示します。ODBC 自体に、足りない情報があるときだけプロンプトを出すモードがあるからです。句のない書き方がドライバーに何を求めるかを書いた OpenESQL のページはありません。
+  - Net Express 3.0 と 3.1 のサンプル connect.app（dbesql.htm）は、「Four tests which perform connects and disconnects using a variety of syntax options」の後の 5 番目のテストでだけダイアログを出します。どのテストがどの構文を使うかは書かれていません。
+- 書き方 1、2、6 にも書ける `WITH PROMPT` は、どの書き方でも拒否します。マニュアルはその効果をプラットフォームに委ねています：Windows では ODBC ランタイムのダイアログ、UNIX では Server Express 2.0 から 4.0 が「no effect」とし、Server Express 5.1 と Visual COBOL 12.0 の Linux/UNIX 版のマニュアルは UNIX について何も書きません。Cobaltite はどれか 1 つのプラットフォームの規則を選びません。
+  - Windows では ODBC ランタイムがプロンプト、つまりダイアログを出します（上の文）。
+  - 「The WITH PROMPT option has no effect in a UNIX environment」（Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 の dbembe.htm）。Server Express 5.1 と Visual COBOL 12.0 の Linux/UNIX 版のマニュアルは同じ構文で、この注記はありません。
+  - Oracle OCI では「WITH PROMPT parameter on CONNECT statement (not available on UNIX)」がサポートされないものに入っています（Net Express 5.0、5.0 WS3、5.1 WP1、6.0 と Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0、5.1 WP2 の dbesql.htm）。Net Express 4.0 にもこの項目はありますが、「(not available on UNIX)」はありません。
+  - 「The CONNECT WITH PROMPT syntax is not supported for applications compiled with SQL(DBMAN=ADO)」（bcj1764777205979）。
 - `CONNECT RESET` は、ページが `name` に挙げる `CURRENT`、`DEFAULT`、`ALL` を受け付けます。ページには「指定した接続をリセット (切断) します」とありますが、ほかの名前は拒否します。
 - `RETURNING :out` はドライバーが返す接続文字列を受け取ります。
 - OS 認証（ユーザーが `/` 1 つでパスワードが空白か省略、またはユーザーがまったくない）は「Oracle、DB2、または SQL Server を使用している場合」にだけ書かれています。`kind = "postgresql"` か `"mysql"` では拒否します。
@@ -1514,7 +1540,9 @@ SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
 
 どのデータベースで確かめるか：
 
-- PostgreSQL と psqlODBC、unixODBC：オープンなのでビルド マシンで動かせます。最初です。11.0 の `WHERECURRENT` のページはソースのコメントに「Windows 環境にのみ該当」とありますが、ページには表示されません。12.0 のページ（hff1742952527287）にはありません。
+- PostgreSQL と psqlODBC、unixODBC：オープンなのでビルド マシンで動かせます。最初です。PostgreSQL と MySQL に要る `WHERECURRENT` は Linux でも成り立ちます。
+  - そのページは Visual COBOL 12.0 の Linux/UNIX 版のマニュアルにあり（`visualcoboleclux_ug_120` の hff1742952527287）、プラットフォームの注記はありません。
+  - 「本トピックは Windows 環境にのみ該当します」という注記は、Visual COBOL と Enterprise Developer 4.0 の日本語のページ（GUID-DC52546D）では表示されます。5.0 から 11.0 では HTML のコメントの中にあって表示されず、9.0 の日本語のページと 5.0 から 12.0 の英語のページにはありません。新しいマニュアルに従います。
 - SQL Server、Microsoft の Linux 用コンテナーとその ODBC ドライバー：T-SQL と SQL Server の規則のため。
 - Db2 Community Edition：あとで。
 - Java への翻訳は Pro\*COBOL と同じく各データベースの JDBC ドライバーを使い、クロスチェックのテストで Rust 側と同じに保ちます。OpenESQL 自身の JVM の経路 `DBMAN=JDBC` は拒否のままです。
