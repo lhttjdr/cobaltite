@@ -201,6 +201,61 @@
 - Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` 和 `www-1` 主机返回 404；`www.ibm.com` 的那个重定向到 IBM 登录页；CDX 检索返回 "Temporarily Offline"。
 - 网页检索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
 
+### 扩大检索（T0129）
+
+COBOL 手册之外也没有任何资料规定这些字节。标准把它们列为明确未定义（explicitly undefined），而不是由实现者定义（implementor-defined），所以 IBM 无须写明；QSAM 和 VSAM 只是搬动记录或指向缓冲区中的记录；CCVS85 也接受任何内容。`run.files.rest-of-area = "undefined"` 保持不变。检索于 2026-12-22（T0129），语种为英、日、德、法、中。
+
+标准：
+
+- ANSI X3.23-1985（FIPS PUB 21-2），Sequential I-O，READ，通用规则 13（p. VII-47）："the portion of the record area which is to the right of the last valid character read is undefined"（扫描件识别为 "to be right"）。
+- 同一标准 "Undefined Language Element List" 第 (14) 项（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." 1.6 节（p. I-9）：允许出现这种情况的程序 "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
+- ISO/IEC FCD 1989:2001，14.10.29 READ 通用规则 13（p. 504），以及 B.2 "Undefined language element list" 第 39 项（p. 701）。不在 B.1（实现者必须写明的 implementor-defined 列表）中。
+- ISO/IEC 1989:20xx CD 1.2（2009 年，2014 版的草案），14.9.29 READ 通用规则 13（p. 535），以及 A.2 第 42 项（p. 728）；不在 A.1 中。3.4 节（p. 6）："the resultant execution is not defined by standard COBOL"。
+- ISO/IEC 1989:2014 和 2023：这里只有样章（目录），正式文本由 ISO 出售。
+
+CCVS85 本身：
+
+- SQ107A 和 SQ218A 到 SQ223A 末尾有一个 "information section"（SQ107A 中为 `SECT-SQ107A-0002`："THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）。它打印 "MAXIMUM RECORD SIZE WRITTEN" 或 "NO DEFINITE CONCLUSION POSSIBLE"，既不执行 PASS 也不执行 FAIL：测试集不要求任何特定内容。SQ224A 没有这一节。
+- CCVS85 User Guide 2.0 版（1986，NTIS PB89151310，161 页）：National Technical Reports Library 只给出摘要，没有全文。
+
+COBOL 之下的数据管理（z/OS DFSMS）：
+
+- z/OS 2.1 DFSMS Using Data Sets，SC23-6855-02，第 21 章 "Queued Access Method"（p. 348）："Move Mode. The system moves the record from a system input buffer to your work area"；"Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." p. 352："the record address returned from the most recent GET macro remains valid until you issue the next GET"。对短记录之后的字节只字未提。
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets，SC23-6852-01，GENCB--RPL，AREA（p. 46）："a work area to and from which VSAM moves a data record"（OPTCD=MVE），或在 OPTCD=LOC 时 "the address of a data record within the I/O buffer"。对工作区其余部分只字未提。
+- COBOL 用哪种方式：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05）和 Enterprise COBOL 4.2 Programming Guide，均在 p. 12："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 的指南（p. 10，见上）说法相同，其 SYSADATA 符号记录有 "Locate mode" 标志（Table 139，p. 935）。因此输入文件通常在缓冲区中处理，短记录之后的字节就是缓冲区中那里的内容，没有任何文档描述它们。
+- Enterprise COBOL 6.4 Performance Tuning Guide，SC27-9202-02（"AWO" p. 16；"Using QSAM files" p. 57；"QSAM buffers"）：只讲速度和缓冲区位置。
+- Enterprise COBOL 6.4 Programming Guide "File-definition (FD) storage"（p. 593）：每次调用程序时 FD 存储 "is allocated and available in its last-used state"。说的是调用，不是 READ。
+
+Language Environment：
+
+- Enterprise COBOL 6.4 Programming Guide "Location of data areas"（p. 41）：RENT 程序的 FD 记录区分配在哪里由 DATA 选项和 HEAP 运行时选项决定；只涉及位置。
+- LE 的 STORAGE 运行时选项（z/OS LE Programming Reference，`ceea500/clstora.htm`，经检索找到；ibm.com/docs 对 curl 返回 403）在分配或释放时设置堆存储。Migration Guide 6.4 说某些情况下（跨块文件）它不能初始化 WORKING-STORAGE。两者都没有涉及 READ。
+
+同一批 IBM 手册的其他语言版本（IBM Docs 6.4，`rlpsreada.html` 和 `rlpsreade.html`，用 WebFetch 读取；PDF `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` 返回 403）：
+
+- 日语："短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" 日语 PDF 也一样：Enterprise COBOL 6.1 言語解説書，SC43-3031-04（publibfp `c4330314.pdf`），pp. 450、451、454；Enterprise COBOL 3.1 言語解説書，SC88-9117-00（`c8891170.pdf`），p. 372："この範囲を超えて格納されているデータ項目は定義されていません。"
+- 德语："Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."；"Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."；READ 注意事项："der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert"。
+- 法语："la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."；"Le "?" sont des caractères non définis dans la zone de saisie."
+- 中文："读取较短的记录时，未定义其余记录区域的内容。"；"如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APAR 和其他 IBM 页面（都是缺陷或其他主题）：
+
+- APAR PI95094（Enterprise COBOL 6.2，2018）："Extraneous garbage characters are seen in the output after a READ INTO of a variable length file"，条件是 INTO 数据项比最大记录长：INTO 填充的编译器缺陷，已修正；与记录区无关。
+- APAR PH08300 和 PH19230（6.2、6.3）：SAME RECORD AREA 中的变长排序记录错位 4 字节；PH60896（6.4）：对变长排序文件 RETURN 得到意外字符。都是缺陷。
+- APAR PI63286（V5）：越过 PIC X(1) 连接节数据项的引用；与文件无关。
+- IBM Ideas COBOLVUE-I-60：V5.1 对长度不符的读取给出状态 04；兼容开关已在 5.1.1 的 2014 年 9 月 PTF 中提供。对内容只字未提。
+- COBOL Set for AIX Programming Guide（SC26-8423-03）和日语 COBOL for AIX 3.1 プログラミング・ガイド（SC88-5744-00）：没有相关内容。
+
+论坛，仅作线索：
+
+- IBM-MAIN（listserv.ua.edu）：档案检索需要登录。
+- Broadcom 知识文章 53830（Easytrieve，不是 IBM COBOL）：缓冲区不清空，短记录会显示之前记录的字节。属于其他厂商的产品，不是 IBM COBOL 的证据。
+- 检索找到的 tek-tips 和 community.ibm.com 帖子：未引用任何 IBM 文档。
+
+网页检索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record；Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義；"Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"；ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"；IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer；Language Environment STORAGE heap_alloc_value COBOL FD record area；"COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"；"VS COBOL II" "Application Programming Guide" SC26-4045（未找到）；CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide。
+
+已下载到 `reference/ibm/`（待在 README 和 SHA256SUMS 中登记）：`zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf`（publibfp `dgt3d402.pdf`）、`zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf`（publibz `dgt3d501.pdf`）、`enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`、`enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`、`enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf`（`igy6tg40.pdf`），以及 `support/apar-PI95094.html`、`apar-PH19230.html`、`apar-PH08300.html`、`apar-PH60896.html`。
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus：XML 扩展的副本

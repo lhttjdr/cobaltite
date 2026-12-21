@@ -205,6 +205,61 @@ Searched without result:
 - Wayback Machine: `web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` and the `www-1` host answered 404; the `www.ibm.com` one redirects to the IBM login page; the CDX search answered "Temporarily Offline".
 - Web searches: "VS COBOL II" "Application Programming Language Reference" GC26-4047; "COBOL for MVS & VM" "Language Reference" SC26-4769; IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote.
 
+### Wider search (T0129)
+
+Nothing outside the COBOL manuals defines these bytes either. The standard lists them as explicitly undefined, not implementor-defined, so IBM need not document them; QSAM and VSAM only move the record or point at it in the buffer; and CCVS85 accepts any content. `run.files.rest-of-area = "undefined"` stays. Searched on 2026-12-22 (T0129), in English, Japanese, German, French and Chinese.
+
+The standard:
+
+- ANSI X3.23-1985 (FIPS PUB 21-2), Sequential I-O, READ, general rule 13 (p. VII-47): "the portion of the record area which is to the right of the last valid character read is undefined" (the scan reads "to be right").
+- The same standard, "Undefined Language Element List", item (14) (p. XVII-97): "The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." Section 1.6 (p. I-9): a program which allows such a situation "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL".
+- ISO/IEC FCD 1989:2001, 14.10.29 READ, general rule 13 (p. 504), and B.2 "Undefined language element list", item 39 (p. 701). It is not in B.1, the implementor-defined list, which an implementor must document.
+- ISO/IEC 1989:20xx CD 1.2 (2009, the draft of 2014), 14.9.29 READ, general rule 13 (p. 535), and A.2, item 42 (p. 728); not in A.1. Clause 3.4 (p. 6): "the resultant execution is not defined by standard COBOL".
+- ISO/IEC 1989:2014 and 2023: only the samples (contents) are here; the published texts are sold by ISO.
+
+CCVS85 itself:
+
+- SQ107A and SQ218A to SQ223A end with an "information section" (in SQ107A `SECT-SQ107A-0002`: "THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"). It prints either "MAXIMUM RECORD SIZE WRITTEN" or "NO DEFINITE CONCLUSION POSSIBLE" and performs neither PASS nor FAIL: the suite expects no particular content. SQ224A has no such section.
+- The CCVS85 User Guide, Version 2.0 (1986, NTIS PB89151310, 161 pages): the National Technical Reports Library gives only the abstract, no full text.
+
+The data management under COBOL (z/OS DFSMS):
+
+- z/OS 2.1 DFSMS Using Data Sets, SC23-6855-02, chapter 21, "Queued Access Method" (p. 348): "Move Mode. The system moves the record from a system input buffer to your work area"; "Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." On p. 352: "the record address returned from the most recent GET macro remains valid until you issue the next GET". Nothing on the bytes after a short record.
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets, SC23-6852-01, GENCB--RPL, AREA (p. 46): "a work area to and from which VSAM moves a data record" (OPTCD=MVE), or, with OPTCD=LOC, "the address of a data record within the I/O buffer". Nothing on the rest of the work area.
+- Which mode COBOL uses: COBOL for OS/390 & VM 2.2 Programming Guide, SC26-9049-05, and Enterprise COBOL 4.2 Programming Guide, p. 12 each: "The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." The 6.4 guide (p. 10, quoted above) says the same, and its SYSADATA symbol record has a "Locate mode" flag (Table 139, p. 935). So an input file is normally processed in the buffer, and the bytes after a short record are whatever the buffer holds there; no document describes them.
+- Enterprise COBOL 6.4 Performance Tuning Guide, SC27-9202-02 ("AWO", p. 16; "Using QSAM files", p. 57; "QSAM buffers"): speed and buffer location only.
+- Enterprise COBOL 6.4 Programming Guide, "File-definition (FD) storage" (p. 593): FD storage "is allocated and available in its last-used state" on every program invocation. This is about invocations, not READ.
+
+Language Environment:
+
+- Enterprise COBOL 6.4 Programming Guide, "Location of data areas" (p. 41): for RENT programs the DATA option and the HEAP runtime option decide where FD record areas are allocated; location only.
+- The LE STORAGE runtime option (z/OS LE Programming Reference, `ceea500/clstora.htm`, found by search; ibm.com/docs answers 403 to curl) sets heap storage when it is allocated or freed. Migration Guide 6.4 says it cannot initialise WORKING-STORAGE in some cases (spanned files). Neither text speaks of READ.
+
+The same IBM manuals in other languages (IBM Docs 6.4, `rlpsreada.html` and `rlpsreade.html`, read with WebFetch; the PDFs `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` answer 403):
+
+- Japanese: "短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" The Japanese PDFs say the same: Enterprise COBOL 6.1 言語解説書, SC43-3031-04 (publibfp `c4330314.pdf`), pp. 450, 451 and 454; Enterprise COBOL 3.1 言語解説書, SC88-9117-00 (`c8891170.pdf`), p. 372: "この範囲を超えて格納されているデータ項目は定義されていません。"
+- German: "Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."; "Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."; READ notes: "der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert".
+- French: "la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."; "Le "?" sont des caractères non définis dans la zone de saisie."
+- Chinese: "读取较短的记录时，未定义其余记录区域的内容。"; "如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APARs and other IBM pages (all about defects or other subjects):
+
+- APAR PI95094 (Enterprise COBOL 6.2, 2018): "Extraneous garbage characters are seen in the output after a READ INTO of a variable length file" when the INTO item is longer than the largest record: a compiler defect in the INTO padding, fixed; not the record area.
+- APARs PH08300 and PH19230 (6.2, 6.3): a variable-length sort record in SAME RECORD AREA shifted by 4 bytes; PH60896 (6.4): RETURN of a varying sort file gives unexpected characters. Defects.
+- APAR PI63286 (V5): references beyond a PIC X(1) linkage item; not files.
+- IBM Ideas COBOLVUE-I-60: V5.1 gives status 04 for wrong-length reads; a compatibility switch was delivered in the September 2014 PTF of 5.1.1. Nothing on the content.
+- COBOL Set for AIX Programming Guide, SC26-8423-03, and the Japanese COBOL for AIX 3.1 Programming Guide, SC88-5744-00: nothing.
+
+Forums, only as leads:
+
+- IBM-MAIN (listserv.ua.edu): the archive search needs a login.
+- Broadcom knowledge article 53830 (Easytrieve, not IBM COBOL): buffers are not cleared, so a short record shows bytes of an earlier one. Another vendor's product: no evidence for IBM COBOL.
+- tek-tips and community.ibm.com threads found by the searches: no IBM document cited.
+
+Web searches: DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record; Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義; "Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"; ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"; IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer; Language Environment STORAGE heap_alloc_value COBOL FD record area; "COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"; "VS COBOL II" "Application Programming Guide" SC26-4045 (not found); CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide.
+
+Downloaded to `reference/ibm/` (to be registered in the README and SHA256SUMS): `zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf` (publibfp `dgt3d402.pdf`), `zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf` (publibz `dgt3d501.pdf`), `enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`, `enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`, `enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf` (`igy6tg40.pdf`), and `support/apar-PI95094.html`, `apar-PH19230.html`, `apar-PH08300.html`, `apar-PH60896.html`.
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus: the copybooks of the XML Extensions
