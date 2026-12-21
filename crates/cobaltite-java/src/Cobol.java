@@ -7315,9 +7315,10 @@ final class Cobol {
                 return giveObject(name, gives, given, madeLibrary(made, false));
             }
             if (name.equalsIgnoreCase("asArray") || name.equalsIgnoreCase("asOrderedCollection")) {
-                // (clcoll03, clcoll12; array.cbl of Personal COBOL 1.1)
+                // (clcoll03, clcoll12; array.cbl of Personal COBOL 1.1); with one element or none
+                // there is no order to choose.
                 noArguments(name, arguments);
-                if (!isOrdered) {
+                if (!isOrdered && elements.size() > 1) {
                     throw fail(unordered);
                 }
                 Object made = name.equalsIgnoreCase("asArray") ? new ArrayOf(new ArrayList<>(elements), values)

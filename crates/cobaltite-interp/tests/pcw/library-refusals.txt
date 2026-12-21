@@ -1,0 +1,98 @@
+base.cbl:123:31: INVOKE ... AS sends a message to data, but ANOBJECT is an object reference
+base.cbl:268:31: not supported: setting the address of RESULT, which is after RETURNING
+base.cbl:299:48: a part of DESCRIPTION cannot be after RETURNING
+base.cbl:365:60: RESULT is an object reference, which only SET, INVOKE and conditions can have
+base.cbl:386:60: RESULT is an object reference, which only SET, INVOKE and conditions can have
+base.cbl:524:27: AHASHVALUE after RETURNING must have level 01 or 77, and no REDEFINES
+base.cbl:526:62: not supported: RESULT, as it does not have storage of its own, nor is it a parameter
+base.cbl:529:16: not supported: HASHRESULT, as it does not have storage of its own, nor is it a parameter
+base.cbl:531:40: not supported: AHASHVALUE, as it does not have storage of its own, nor is it a parameter
+base.cbl:530:15: not supported: AHASHVALUE, as it does not have storage of its own, nor is it a parameter
+collectn.cbl:234:51: not supported: DEPENDENT here
+collectn.cbl:516:47: not supported: DEPENDENT here
+collectn.cbl:1280:28: a part of LNKREALSTRING cannot be after RETURNING
+collectn.cbl:1284:28: a part of LNKREALSTRING cannot be after RETURNING
+sequence.cbl:44:52: ACOLLECTION is an object reference, which only SET, INVOKE and conditions can have
+sequence.cbl:73:52: ACOLLECTION is an object reference, which only SET, INVOKE and conditions can have
+intrnsic.cbl:129:25: not supported: INTRINSIC here
+associtn.cbl:49:16: KEYTEMPLATE is not defined
+associtn.cbl:50:16: DATATEMPLATE is not defined
+associtn.cbl:51:17: OBJECTREFERENCESIZE is not defined
+associtn.cbl:51:40: KEYSIZE is not defined
+associtn.cbl:52:40: DATASIZE is not defined
+associtn.cbl:53:40: STORAGEREQUIREMENTS is not defined
+associtn.cbl:54:16: OBJECTREFERENCESIZE is not defined
+associtn.cbl:405:34: a part of INSTANCEDATA cannot be after RETURNING
+associtn.cbl:412:38: a part of INSTANCEDATA cannot be after RETURNING
+guibase.cbl:46:45: THEEVENT is not defined
+guibase.cbl:47:35: THEEVENT is not an object reference, NULL or SELF
+guibase.cbl:339:21: not supported: WINAPI
+guibase.cbl:363:21: not supported: WINAPI
+guibase.cbl:368:21: not supported: WINAPI
+guibase.cbl:391:12: not supported: if notCreated invoke self "CreatePanels" end-if
+guibase.cbl:1106:17: not supported: WINAPI
+guibase.cbl:1113:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
+guibase.cbl:1133:17: not supported: WINAPI
+guibase.cbl:1140:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
+guibase.cbl:1160:17: not supported: WINAPI
+guibase.cbl:1167:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
+guibase.cbl:1188:17: not supported: WINAPI
+guibase.cbl:1195:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
+guibase.cbl:1215:17: not supported: WINAPI
+guibase.cbl:1222:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
+guibase.cbl:1242:17: not supported: WINAPI
+guibase.cbl:1249:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
+behavior.cbl:541:34: LNKCLASS is an object reference, which only SET, INVOKE and conditions can have
+behavior.cbl:556:52: LNKCOLLECTION is an object reference, which only SET, INVOKE and conditions can have
+behavior.cbl:577:56: RESULT is an object reference, which only SET, INVOKE and conditions can have
+behavior.cbl:605:60: RESULT is an object reference, which only SET, INVOKE and conditions can have
+behavior.cbl:630:56: NEWOBJECT is an object reference, which only SET, INVOKE and conditions can have
+behavior.cbl:657:49: a part of LSCLASSDESCRIPTION cannot be after RETURNING
+callback.cbl:221:31: not supported: setting the address of BLOCKEVAL, which is after RETURNING
+chararry.cbl:220:52: LNKOBJECT is an object reference, which only SET, INVOKE and conditions can have
+chararry.cbl:573:21: a part of LNKWORKINGSTRING1 cannot be after RETURNING
+chararry.cbl:1075:57: (2 : lsSize) is not within lnkRealValue, which has 1 character
+chararry.cbl:1075:45: a part of LNKREALVALUE cannot be after RETURNING
+comp5.cbl:33:22: STORAGEREQUIREMENTS is not defined
+comp5.cbl:34:19: SELF is only in an instance method, the object it was invoked on
+compasoc.cbl:21:16: KEYTEMPLATE is not defined
+compasoc.cbl:22:16: DATATEMPLATE is not defined
+compasoc.cbl:23:17: OBJECTREFERENCESIZE is not defined
+compasoc.cbl:23:40: KEYSIZE is not defined
+compasoc.cbl:24:40: DATASIZE is not defined
+compasoc.cbl:25:40: STORAGEREQUIREMENTS is not defined
+compasoc.cbl:26:21: STORAGEREQUIREMENTS is not defined
+compx.cbl:27:22: STORAGEREQUIREMENTS is not defined
+valueset.cbl:509:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+valueset.cbl:616:12: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+valueset.cbl:636:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+valueset.cbl:680:12: not supported: REMAINDER with the quotient ANOFFSET, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+valueset.cbl:711:12: not supported: REMAINDER with the quotient ANOFFSET, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+valueset.cbl:746:12: not supported: REMAINDER with the quotient ANOFFSET, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+valueset.cbl:784:12: not supported: REMAINDER with the quotient ANOFFSET, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+dictinry.cbl:878:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+dictinry.cbl:937:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+exptnmgr.cbl:66:50: SYSTEMHANDLER is not defined
+exptnmgr.cbl:68:50: BACKUPSYSTEMHANDLER is not defined
+exptnmgr.cbl:71:58: EXCEPTIONLIST is not defined
+exptnmgr.cbl:65:40: SELF is only in an instance method, the object it was invoked on
+exptnmgr.cbl:67:40: SELF is only in an instance method, the object it was invoked on
+horiscrl.cbl: not supported: WITH DATA of HORIZONTALSCROLLBAR with SCROLLBAR, whose source does not come before it: the Checker takes the data of SCROLLBAR from files which compiling it made, so it is compiled first (15.2.1)
+idictnry.cbl:133:43: HASHVALUE has no characters to take a part of
+idictnry.cbl:157:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+idictnry.cbl:243:58: HASHVALUE has no characters to take a part of
+idictnry.cbl:259:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+iset.cbl:87:48: HASHVALUE has no characters to take a part of
+iset.cbl:95:16: not supported: REMAINDER with the quotient TEMP, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+mouse.cbl:73:45: INVISIBLESET is not defined
+mouse.cbl:75:51: SHAPEDICTIONARY is not defined
+p2emgr.cbl:112:49: SYSTEMEVENTS is not defined
+p2emgr.cbl:114:46: SYSTEMEVENTS is not defined
+p2emgr.cbl:116:19: SYSTEMEVENTS is not a class in the CLASS-CONTROL paragraph
+persist.cbl:10:18: PERSIST is not a class in the CLASS-CONTROL paragraph
+persist.cbl:512:33: (5:moveLength) is not within recordBuffer, which has 4 characters
+persist.cbl:566:45: not supported: OBJECTDELETED, as it does not have storage of its own, nor is it a parameter
+picx.cbl:34:22: STORAGEREQUIREMENTS is not defined
+picx32.cbl: not supported: WITH DATA of COBOLPICX with COBOLPICX, whose source does not come before it: the Checker takes the data of COBOLPICX from files which compiling it made, so it is compiled first (15.2.1)
+systemd.cbl: BASE is not a class in the CLASS-CONTROL paragraph of SYSTEMDICTIONARY
+vertscrl.cbl: not supported: WITH DATA of VERTICALSCROLLBAR with SCROLLBAR, whose source does not come before it: the Checker takes the data of SCROLLBAR from files which compiling it made, so it is compiled first (15.2.1)

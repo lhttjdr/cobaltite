@@ -60,8 +60,11 @@ impl<'a> Machine<'a> {
         loop {
             let last = out[out.len() - 1];
             let Unit::Class { name, parent, .. } = &self.programs[last].unit else { unreachable!("it is a class") };
-            // Micro Focus: Base or Dependent of the class library, or no class.
-            if parent == ROOT || parent == BASE || parent == DEPENDENT || parent.is_empty() {
+            // Micro Focus: Base or Dependent of the class library, or no class. Their source, as
+            // that of the class library of Personal COBOL 1.1, is used when it is in the run, as
+            // the class of that file.
+            let of_library = (parent == BASE || parent == DEPENDENT) && self.class(parent).is_none();
+            if parent == ROOT || of_library || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {

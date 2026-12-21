@@ -80,3 +80,118 @@ fn types_of_a_contained_program_lrclan() {
     let errors = lowered_source(&source(twice)).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("length of X is not known")), "{errors:?}");
 }
+
+/// Where the class library of Personal COBOL 1.1 is: COBALTITE_PCW, `reference/` of this checkout,
+/// or that of the main one, as a worktree of git has none. Its text is the vendor's, so it is not in
+/// the repository (reference/README.md); without it the tests which run it say so and pass.
+fn library() -> Option<std::path::PathBuf> {
+    const FOLDER: &str = "reference/micro-focus/personal-cobol-1.1";
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut candidates: Vec<std::path::PathBuf> = std::env::var_os("COBALTITE_PCW").map(Into::into).into_iter().collect();
+    candidates.push(root.join(FOLDER));
+    let git = std::process::Command::new("git").args(["rev-parse", "--path-format=absolute", "--git-common-dir"]).current_dir(&root).output();
+    if let Some(o) = git.ok().filter(|o| o.status.success()) {
+        if let Some(main) = std::path::Path::new(String::from_utf8_lossy(&o.stdout).trim()).parent() {
+            candidates.push(main.join(FOLDER));
+        }
+    }
+    let found = candidates.into_iter().find(|c| c.join("base.cbl").is_file());
+    if found.is_none() {
+        eprintln!("Skipped: the class library of Personal COBOL 1.1 is not there (reference/README.md); COBALTITE_PCW can tell where it is");
+    }
+    found
+}
+
+/// The sources as `cobaltite run --dialect MF:OC4.1 --rules MF --preprocess -I copybooks` takes
+/// them, in fixed format, OC4.1 being the level of this code: each lowered after those before it,
+/// for WITH DATA. Gives back the programs, or what is refused, as `file:line:column: text`.
+fn lowered_files(files: &[std::path::PathBuf], copybooks: &std::path::Path) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let rules = Rules::of(Dialect::MicroFocus);
+    let syntax = cobaltite_parser::Dialect::from_name("MF:OC4.1").unwrap().with_rules(&rules).unwrap();
+    let rules = rules.with_syntax(&syntax.full_name());
+    let config = ParserConfig { format: SourceFormat::FIXED, preprocessing: true, copybook_paths: vec![copybooks.to_path_buf()], dialect: Some(syntax), executing: true, ..Default::default() };
+    let parser = CobolParser::new(config).unwrap();
+    let (mut all, mut trees, mut wrong) = (Vec::new(), Vec::new(), Vec::new());
+    for file in files {
+        let name = file.file_name().unwrap().to_string_lossy().into_owned();
+        let results = parser.parse_file(file).unwrap();
+        let Some(tree) = results.tree.filter(|_| results.valid) else {
+            wrong.push(format!("{name}: could not parse: {:?}", results.errors));
+            continue;
+        };
+        if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
+            wrong.push(format!("{name}: {e}"));
+            continue;
+        }
+        trees.push(tree.clone());
+        let model = cobaltite_semantics::analyze(&tree, Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }) {
+            Ok(programs) => all.push(programs),
+            Err(errors) => wrong.extend(errors.into_iter().map(|e| {
+                let at = e.position.file.as_deref().map_or(name.clone(), |f| std::path::Path::new(f).strip_prefix(copybooks.parent().unwrap()).map_or(f.to_string(), |r| r.display().to_string()));
+                format!("{at}:{}:{}: {}", e.position.line, e.position.column, e.text)
+            })),
+        }
+    }
+    if wrong.is_empty() { Ok(cobaltite_ir::join(all)) } else { Err(wrong) }
+}
+
+/// What a driver of `tests/pcw` displays, run with these classes of the class library and of
+/// `tests/pcw` after it.
+fn driven(library: &std::path::Path, driver: &str, classes: &[&str]) -> String {
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pcw");
+    let mut files = vec![here.join(driver)];
+    for c in classes {
+        files.push(if here.join(c).is_file() { here.join(c) } else { library.join(c) });
+    }
+    shown(lowered_files(&files, &library.join("copybooks")))
+}
+
+/// Classes of the class library of Personal COBOL for Windows 1.1 (1996), executed as they are,
+/// each with a driver in `tests/pcw` which names the pages of the classes they use; Base and the
+/// classes which are not in the run are those of the run, which does what their pages tell. The
+/// class library reference of Server Express 4.0 SP2 has no pages of these classes, so what they
+/// display follows from their source and those pages.
+#[test]
+fn class_library_classes_run_pcw() {
+    let Some(library) = library() else { return };
+    assert_eq!(driven(&library, "delegate-driver.cbl", &["delegate.cbl"]), "delegate\nnone\nremoved\n");
+    assert_eq!(driven(&library, "recurset-driver.cbl", &["recurset.cbl"]), "1\n0\n0\n");
+    assert_eq!(driven(&library, "text-driver.cbl", &["text.cbl"]), "0010\n0020\nhello \n0003\ncopied\n0001\n0000\n");
+    assert_eq!(driven(&library, "event-driver.cbl", &["event.cbl"]), "0000\nno object\n0512\nsame\n");
+    // Dependent of dependnt.cbl, not the one of the run: "changed" goes to the dependents, which
+    // the order of an IdentitySet has, so it is refused with two.
+    assert_eq!(driven(&library, "dependnt-driver.cbl", &["dependnt.cbl", "model.cbl", "watcher.cbl"]), "told\nitself\nend\n");
+}
+
+/// The 76 sources of the class library, each after the classes it inherits from.
+const LIBRARY: [&str; 76] = [
+    "base.cbl", "dependnt.cbl", "alarm.cbl", "collectn.cbl", "sequence.cbl", "arrayed.cbl", "array.cbl", "intrnsic.cbl",
+    "associtn.cbl", "guibase.cbl", "widget.cbl", "frame.cbl", "awindow.cbl", "bag.cbl", "behavior.cbl", "static.cbl",
+    "bitmap.cbl", "gadget.cbl", "button.cbl", "callback.cbl", "chararry.cbl", "selnbttn.cbl", "checkbox.cbl", "clipbrd.cbl",
+    "comp5.cbl", "compasoc.cbl", "compx.cbl", "cursor.cbl", "delegate.cbl", "window.cbl", "desktop.cbl", "valueset.cbl",
+    "dictinry.cbl", "dilogbox.cbl", "dynarray.cbl", "listbox.cbl", "mlistbox.cbl", "elistbox.cbl", "event.cbl", "exptnmgr.cbl",
+    "font.cbl", "group.cbl", "horiscrl.cbl", "icon.cbl", "idictnry.cbl", "iset.cbl", "keyboard.cbl", "label.cbl",
+    "menuitem.cbl", "menu.cbl", "txtentry.cbl", "mle.cbl", "modal.cbl", "modeless.cbl", "mouse.cbl", "msgbox.cbl",
+    "nachkbox.cbl", "radiobut.cbl", "naradbut.cbl", "nil.cbl", "ordrdcll.cbl", "p2emgr.cbl", "persist.cbl", "picx.cbl",
+    "picx32.cbl", "popupmnu.cbl", "pushbutt.cbl", "recurset.cbl", "selnbox.cbl", "slistbox.cbl", "srtdclln.cbl", "subpane.cbl",
+    "systemd.cbl", "text.cbl", "vertscrl.cbl", "vwindow.cbl",
+];
+
+/// All 76 sources of the class library, lowered together: what is still refused, with its place,
+/// is in `tests/pcw/library-refusals.txt` (COBALTITE_PCW_UPDATE=1 writes it), by cause in
+/// docs/todo.md, "Executing whole programs of the references". All of them parse.
+#[test]
+fn class_library_refusals_pcw() {
+    let Some(library) = library() else { return };
+    let files: Vec<std::path::PathBuf> = LIBRARY.iter().map(|f| library.join(f)).collect();
+    let got = lowered_files(&files, &library.join("copybooks")).err().unwrap_or_default();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pcw/library-refusals.txt");
+    if std::env::var_os("COBALTITE_PCW_UPDATE").is_some() {
+        std::fs::write(&path, got.iter().map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    }
+    let expected = std::fs::read_to_string(&path).unwrap().replace('\r', "");
+    let expected: Vec<&str> = expected.lines().collect();
+    assert!(!got.iter().any(|l| l.contains("could not parse")), "{got:#?}");
+    assert_eq!(got, expected);
+}

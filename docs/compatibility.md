@@ -2017,6 +2017,7 @@ The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in
 - Its data is then that of the class it inherits from: "the data item that gets updated is instanceItemA held in instance object B1's storage" (11.3.2.2).
 - The definitions are copied as they are written, `VALUE` and `REDEFINES` too, from the source of that class, which comes before in the run. What text the files hold, no manual tells (lrooxt of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0, and HRLHLHOOXT02 of Visual COBOL 11.0 have only the rules; OOCTRL L of HRCDRHCDIR4U adds comments on folders to them), and the layout and the values are all of them that a run can see.
 - Level-78 constants come along with them. A constant of the Object-Storage Section of the class object is used, after it, also by the class methods, the instance data and the instance methods, as "a constant-name may be used wherever a literal appears in a format" (GUID-286A88B5 of Visual COBOL 11.0) and "your COBOL system replaces each reference to a constant-name by its value" (8.1.1 of lrpdf4 of Object COBOL 4.1): it is no data, which "may only be accessed in class methods" (17.9.1 of lrooxt of Object COBOL 4.1). So does the class library of Personal COBOL 1.1 (1996) does: `maxNumberBytes` and `objectReferenceSize` of `base.cbl`, used in the classes which inherit from it WITH DATA. One whose value is a hexadecimal numeric literal, as `H"0FFFFFFF"`, counts as that number in a `PICTURE` and in `OCCURS` (HRLHLHCLANU014F002). A constant-name is also the `VALUE` of an item, as `VALUE objectReferenceSize` of `bag.cbl`.
+- Base of the class library needs no source in the run, which has Base of its own: a class which inherits `WITH DATA` from it, directly or through classes which do, gets its two constants, `maxNumberBytes` (`H"0FFFFFFF"`) and `objectReferenceSize` (4). They are all the data of Base: `base.cbl` of Personal COBOL 1.1 has nothing else in either Object-Storage Section, and the class library reference of Server Express 4.0 SP2 names no data of Base. `dependnt.cbl`, `callback.cbl` and `exptnmgr.cbl` of that library inherit so (test `micro_focus_with_data_of_base_pcw`).
 
 Refused as the manuals say:
 
@@ -2238,6 +2239,8 @@ Classes written in COBOL which inherit from Dependent, `Dependent is class "depe
 - `finalize` "Cleans up the dependency links before finalizing this object".
 
 A class object, as "The notification scheme only works for instances and not classes" (cldepn00), does not understand them.
+
+When the source of Dependent is in the run, as `dependnt.cbl` itself, that is the class of the file `dependnt`, and its methods are executed instead; the same holds for Base and `base.cbl`. The interpreter and compiled programs do so (tests `micro_focus_dependent_of_the_run_pcw`, `oo-dependent-source-mf`); the Java translation still takes those of the class library.
 
 Refused:
 
@@ -2691,7 +2694,7 @@ Refused:
 
 The methods of Collection which a Bag, a ValueSet, an IdentitySet, an Array, an OrderedCollection and a SortedCollection inherit:
 
-- `asBag`, `asValueSet` and `asIdentitySet` (clcoll04, clcoll08, clcoll05), `asArray` and `asOrderedCollection` (clcoll03, clcoll12);
+- `asBag`, `asValueSet` and `asIdentitySet` (clcoll04, clcoll08, clcoll05), `asArray` and `asOrderedCollection` (clcoll03, clcoll12), of a Bag, a ValueSet or an IdentitySet only with one element or none, as no page tells their order (dependnt.cbl of Personal COBOL 1.1 asks it of its dependents);
 - `isCompatible`, by the template (clcoll0r);
 - `addAll` and `removeAll`, which send `add` and `remove` with each element (clcoll02, clcoll0y, cldyar02), so an Array raises the exceptions of clarrd01 and clseqn0v;
 - `indexOf`, 0 if the element is not there (clcoll0q);
@@ -2703,6 +2706,8 @@ The methods of Collection which a Bag, a ValueSet, an IdentitySet, an Array, an 
 - also `copy` of a Bag (clbagg04), `atNoGC` of an OrderedCollection, which does what `at` does (cldyar05), and of an Array `grow`, to twice ten more than its size (clseqn0j), and `remove`, which raises an exception (clseqn0v).
 
 Where the pages are silent, as collectn.cbl, sequence.cbl and bag.cbl of Personal COBOL for Windows 1.1 have them.
+
+A number which a method gives back in PIC S9(9) COMP-5, as `size`, also goes into a binary item of four bytes without a sign, as `pic x(4) comp-5` of dependnt.cbl, when it is not below zero: the item after RETURNING is where the method puts it, as for a program which is called (HRLHLHOOXT07), and the bytes are the same. In the interpreter and compiled programs; Java still refuses it.
 
 A collection sends "equal" to the element which it holds, with the one which it is given, and an "equal" written in COBOL is executed ("invoke anelement2 as object "equal" using anelement", isat of collectn.cbl and dynarray.cbl; OO Programming with Object COBOL 7.1; clbase0t). An Array, an OrderedCollection and a SortedCollection send it as many times, and in the order, of their source (test `micro_focus_collections_send_equal`):
 

@@ -96,7 +96,17 @@ for Pro\*COBOL").
    classes have (test `constants_with_offsets_in_one_record_hrlhlhpdf40r`); a typedef of a method of the same name as
    one of its class, as guibase.cbl has (test `types_of_a_contained_program_lrclan`). At the default level (Visual
    COBOL 11.0) more come from `$SET MFOO`, `LINKCOUNT`, `NOSMALLDD` and method WORKING-STORAGE without
-   OOCTRL(-W). What is left, by cause:
+   OOCTRL(-W). The test `class_library_refusals_pcw` pins these 98 (`tests/pcw/library-refusals.txt` of
+   cobaltite-interp; it reads the sources from `reference/` or COBALTITE_PCW, and says "Skipped" without them).
+
+   Executed with the expected results, on the Base of the run (`WITH DATA` from it gives the two constants of
+   base.cbl), each with a driver naming the pages it rests on (test `class_library_classes_run_pcw`): delegate,
+   recurset, text, event and dependnt (with the source of Dependent, as the run now takes the source of Dependent or
+   Base where it is there). Not yet: nil (no driver yet), alarm (PANELS2), callback (an address set of its
+   `RETURNING` item), exptnmgr (class initialization code, below), systemd and persist (classes not in
+   CLASS-CONTROL), and the classes which need refused ones (collections, intrinsic data, GUI).
+
+   What is left, by cause:
 
    - 25: the `PROCEDURE DIVISION` of a class (class initialization code) does not see the data and constants of its
      class object, nor `SELF` (associtn, compasoc, comp5, compx, picx, exptnmgr, mouse, p2emgr, guibase). "You use

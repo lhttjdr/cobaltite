@@ -1166,6 +1166,7 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 - 这样它的数据就是所继承的类的数据："the data item that gets updated is instanceItemA held in instance object B1's storage"（11.3.2.2）。
 - 定义按原样从那个类的源程序复制，`VALUE` 和 `REDEFINES` 也一样，那个源程序在运行中排在前面：文件中是什么文本，没有手册说明（Object COBOL 4.1、Net Express 3.0、3.1 和 4.0 的 lrooxt 以及 Visual COBOL 11.0 的 HRLHLHOOXT02 只有规则；HRCDRHCDIR4U 的 OOCTRL L 在其中加入目录位置的注释），而布局和值就是运行时能看到的全部。
 - 级别 78 的常量也随之复制。类对象的 Object-Storage Section 中的常量，在其后也可用于类方法、实例数据和实例方法，因为 "a constant-name may be used wherever a literal appears in a format"（Visual COBOL 11.0 的 GUID-286A88B5），且 "your COBOL system replaces each reference to a constant-name by its value"（Object COBOL 4.1 的 lrpdf4 8.1.1）：常量不是数据，而数据 "may only be accessed in class methods"（Object COBOL 4.1 的 lrooxt 17.9.1）。Personal COBOL 1.1（1996）的类库也这样做：`base.cbl` 的 `maxNumberBytes` 和 `objectReferenceSize` 用于 WITH DATA 继承它的类。值为十六进制数值字面量（如 `H"0FFFFFFF"`）的常量，在 `PICTURE` 和 `OCCURS` 中算作那个数（HRLHLHCLANU014F002）。常量名也可作数据项的 `VALUE`，如 `bag.cbl` 的 `VALUE objectReferenceSize`。
+- 类库的 Base 不需要其源程序出现在运行中，运行本身就有 Base：直接或经由这样继承的类以 `WITH DATA` 继承它的类，得到它的两个常量 `maxNumberBytes`（`H"0FFFFFFF"`）和 `objectReferenceSize`（4）。这就是 Base 的全部数据：Personal COBOL 1.1 的 `base.cbl` 在两个 Object-Storage Section 中没有别的内容，Server Express 4.0 SP2 的类库参考也没有列出 Base 的数据。该类库的 `dependnt.cbl`、`callback.cbl` 和 `exptnmgr.cbl` 就是这样继承的（测试 `micro_focus_with_data_of_base_pcw`）。
 
 按手册拒绝的有：
 
@@ -1387,6 +1388,8 @@ Base 的 `becomes`，"Change references to this object to point to lnkObject and
 - `finalize` "Cleans up the dependency links before finalizing this object"。
 
 类对象不理解这些消息，因为 "The notification scheme only works for instances and not classes"（cldepn00）。
+
+Dependent 的源程序在运行中时（如 `dependnt.cbl` 本身），它就是文件 `dependnt` 的类，执行的是它的方法；Base 与 `base.cbl` 也一样。解释器和编译后的程序都这样做（测试 `micro_focus_dependent_of_the_run_pcw`、`oo-dependent-source-mf`）；Java 翻译仍使用类库的方法。
 
 拒绝：
 
@@ -1840,7 +1843,7 @@ SortedCollection（`sortedcollection is class "srtdclln"`，Server Express 4.0 S
 
 Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection 继承的 Collection 方法：
 
-- `asBag`、`asValueSet` 和 `asIdentitySet`（clcoll04、clcoll08、clcoll05），`asArray` 和 `asOrderedCollection`（clcoll03、clcoll12）；
+- `asBag`、`asValueSet` 和 `asIdentitySet`（clcoll04、clcoll08、clcoll05），`asArray` 和 `asOrderedCollection`（clcoll03、clcoll12），对 Bag、ValueSet 或 IdentitySet 只在有一个元素或没有元素时执行，因为没有页面说明其顺序（Personal COBOL 1.1 的 dependnt.cbl 对其依赖者这样调用）；
 - 按模板判断的 `isCompatible`（clcoll0r）；
 - 对每个元素发送 `add` 或 `remove` 的 `addAll` 和 `removeAll`（clcoll02、clcoll0y、cldyar02），所以 Array 引发 clarrd01 和 clseqn0v 的异常；
 - `indexOf`（没有该元素时为 0，clcoll0q）；
@@ -1852,6 +1855,8 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 - 另有 Bag 的 `copy`（clbagg04），OrderedCollection 的 `atNoGC`，与 `at` 相同（cldyar05），以及 Array 的 `grow`（变为其大小加 10 的两倍，clseqn0j）和引发异常的 `remove`（clseqn0v）。
 
 页面没有说明之处，按 Personal COBOL for Windows 1.1 的 collectn.cbl、sequence.cbl 和 bag.cbl 执行。
+
+方法以 PIC S9(9) COMP-5 返回的数（如 `size`），在不小于零时也可放入 4 字节无符号二进制项（如 dependnt.cbl 的 `pic x(4) comp-5`）：RETURNING 之后的项就是方法放置结果的地方，与被调用的程序一样（HRLHLHOOXT07），字节相同。解释器和编译后的程序如此；Java 仍拒绝。
 
 集合把 "equal" 发给它持有的元素，参数是传给它的那个；用 COBOL 写的 "equal" 会被执行（collectn.cbl 和 dynarray.cbl 的 isat 中的 "invoke anelement2 as object "equal" using anelement"；OO Programming with Object COBOL 7.1；clbase0t）。Array、OrderedCollection 和 SortedCollection 发送它的次数和顺序都与其源码相同（测试 `micro_focus_collections_send_equal`）：
 

@@ -1166,6 +1166,7 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - こうしてそのデータは継承元のクラスのデータです："the data item that gets updated is instanceItemA held in instance object B1's storage"（11.3.2.2）。
 - 定義はそのクラスのソースから書かれたとおりにコピーします。`VALUE` も `REDEFINES` もです。そのソースは実行の中で前にあります。ファイルがどんなテキストを持つかはどのマニュアルにもありません（Object COBOL 4.1、Net Express 3.0、3.1、4.0 の lrooxt と Visual COBOL 11.0 の HRLHLHOOXT02 には規則だけがあり、HRCDRHCDIR4U の OOCTRL L はディレクトリ位置のコメントを加えます）。レイアウトと値が、実行から見えるそのすべてです。
 - レベル 78 の定数もそれとともにコピーされます。クラスオブジェクトの Object-Storage Section の定数は、その後でクラスメソッド、インスタンスデータ、インスタンスメソッドでも使えます。"a constant-name may be used wherever a literal appears in a format"（Visual COBOL 11.0 の GUID-286A88B5）、"your COBOL system replaces each reference to a constant-name by its value"（Object COBOL 4.1 の lrpdf4 8.1.1）だからです。定数はデータではなく、データは "may only be accessed in class methods"（Object COBOL 4.1 の lrooxt 17.9.1）です。Personal COBOL 1.1（1996）のクラスライブラリもそうしています：`base.cbl` の `maxNumberBytes` と `objectReferenceSize` を、WITH DATA でそれを継承するクラスが使います。値が 16 進数値リテラル（`H"0FFFFFFF"` など）の定数は、`PICTURE` と `OCCURS` ではその数になります（HRLHLHCLANU014F002）。定数名はデータ項目の `VALUE` にもなります。`bag.cbl` の `VALUE objectReferenceSize` がその例です。
+- クラスライブラリの Base は、実行の中にソースがなくてもかまいません。実行には Base が組み込まれています。Base から直接、またはそうして継承したクラスを経て `WITH DATA` で継承するクラスは、その 2 つの定数 `maxNumberBytes`（`H"0FFFFFFF"`）と `objectReferenceSize`（4）を得ます。これが Base のデータのすべてです。Personal COBOL 1.1 の `base.cbl` は 2 つの Object-Storage Section にほかに何も持たず、Server Express 4.0 SP2 のクラスライブラリリファレンスも Base のデータを挙げていません。このライブラリの `dependnt.cbl`、`callback.cbl`、`exptnmgr.cbl` がそう継承しています（テスト `micro_focus_with_data_of_base_pcw`）。
 
 マニュアルのとおり拒否するもの：
 
@@ -1387,6 +1388,8 @@ Dependent を継承する COBOL で書かれたクラス。`Dependent is class "
 - `finalize` は "Cleans up the dependency links before finalizing this object"。
 
 クラスオブジェクトはこれらのメッセージを理解しません。"The notification scheme only works for instances and not classes"（cldepn00）だからです。
+
+Dependent のソースが実行の中にあるとき（`dependnt.cbl` そのものなど）は、それがファイル `dependnt` のクラスで、そのメソッドが実行されます。Base と `base.cbl` も同じです。インタプリタとコンパイルされたプログラムがそうします（テスト `micro_focus_dependent_of_the_run_pcw`、`oo-dependent-source-mf`）。Java への変換はまだクラスライブラリのメソッドを使います。
 
 拒否するもの：
 
@@ -1840,7 +1843,7 @@ SortedCollection（`sortedcollection is class "srtdclln"`、Server Express 4.0 S
 
 Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が継承する Collection のメソッド：
 
-- `asBag`、`asValueSet`、`asIdentitySet`（clcoll04、clcoll08、clcoll05）、`asArray` と `asOrderedCollection`（clcoll03、clcoll12）。
+- `asBag`、`asValueSet`、`asIdentitySet`（clcoll04、clcoll08、clcoll05）、`asArray` と `asOrderedCollection`（clcoll03、clcoll12）。Bag、ValueSet、IdentitySet では要素が 1 つ以下のときだけ実行します。その順序を述べるページがないからです（Personal COBOL 1.1 の dependnt.cbl がその依存オブジェクトについて呼び出します）。
 - テンプレートで判定する `isCompatible`（clcoll0r）。
 - 各要素に `add` または `remove` を送る `addAll` と `removeAll`（clcoll02、clcoll0y、cldyar02）。そのため Array は clarrd01 と clseqn0v の例外を起こします。
 - `indexOf`（要素がなければ 0、clcoll0q）。
@@ -1852,6 +1855,8 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が�
 - さらに Bag の `copy`（clbagg04）、`at` と同じことをする OrderedCollection の `atNoGC`（cldyar05）、Array の `grow`（大きさに 10 を足した数の 2 倍になります、clseqn0j）と例外を起こす `remove`（clseqn0v）。
 
 ページにないところは Personal COBOL for Windows 1.1 の collectn.cbl、sequence.cbl、bag.cbl と同じです。
+
+メソッドが PIC S9(9) COMP-5 で返す数（`size` など）は、0 以上なら符号のない 4 バイトの 2 進項目（dependnt.cbl の `pic x(4) comp-5` など）にも入ります。RETURNING の後の項目は、呼び出されるプログラムと同じく、メソッドが結果を置く場所で（HRLHLHOOXT07）、バイトは同じだからです。インタプリタとコンパイルされたプログラムがそうします。Java はまだ拒否します。
 
 コレクションは、持っている要素に、渡された要素を引数として "equal" を送ります。COBOL で書かれた "equal" は実行します（collectn.cbl と dynarray.cbl の isat の "invoke anelement2 as object "equal" using anelement"、OO Programming with Object COBOL 7.1、clbase0t）。Array、OrderedCollection、SortedCollection は、そのソースと同じ回数、同じ順序で送ります（テスト `micro_focus_collections_send_equal`）：
 

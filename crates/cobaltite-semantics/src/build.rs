@@ -135,6 +135,18 @@ fn program(
         p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true });
         p.define(&name, Definition::Constant(p.constants.len() - 1));
     }
+    // [MF OO COBOL] The data of Base of the class library, for a class which inherits WITH DATA from
+    // it without its source in the run: see `inherited::base_constants`. They are those of the
+    // class object, which its methods, its OBJECT paragraph and the methods there see.
+    if let Some(class) = unit.child_named("classDefinition") {
+        for &(name, value) in crate::inherited::base_constants(&class) {
+            if p.names.contains_key(name) {
+                continue;
+            }
+            p.constants.push(Constant { name: name.to_string(), node: class.clone(), name_node: class.clone(), global: true, value: value.to_string(), by_directive: false });
+            p.define(name, Definition::Constant(p.constants.len() - 1));
+        }
+    }
     if let Some(d) = part(unit, "environmentDivision") {
         p.environment(&d);
     }
