@@ -986,6 +986,18 @@ COBOL プログラムがデータに使うもの、アクセス方法、手続�
 
 Cobaltite の PL/SQL インタープリターが扱うのは Oracle の PL/SQL、つまり Pro\*COBOL のブロックだけです。ほかのデータベースの手続き型言語は実行しません。Db2 SQL PL と Informix・Teradata の SPL はそれぞれの言語、OpenESQL 経由の T-SQL は Micro Focus OpenESQL の SQL（下記「OpenESQL」）、PostgreSQL の PL/pgSQL や MySQL のストアド プログラムは Cobaltite が解釈せず、ISO/IEC 9075-4（SQL/PSM）という標準の手続き型言語もこれらのデータベースのそのままの言語ではありません。
 
+各地の COBOL プログラムを読み、実行し、テストする汎用ツールを作るなら、COBOL プログラムでの使用量に応じた対応の順は次のとおりです：
+
+1. Oracle PL/SQL（Pro\*COBOL）：このリポジトリのインタープリターです。プロシージャー、関数、パッケージ、カーソル、コレクション、ブロック内の静的 SQL を扱います。
+2. Db2 SQL PL（Db2 for z/OS と Db2 LUW）：メインフレーム COBOL の最大の SQL データベースです。複合文、例外ハンドラー、カーソル、動的 SQL は PL/SQL に近いですが、意味論・SQLCODE・SQLSTATE は Db2 のものなので、PL/SQL インタープリターの一つのモードではなく独立したインタープリターにします。
+3. Micro Focus OpenESQL とそのオプション、および SQL Server が受ける T-SQL：これはプリコンパイラーの SQL と文（下記「OpenESQL」）で、手続き型言語ではありません。T-SQL インタープリターは COBOL が呼ぶストアド プロシージャー（変数、IF と WHILE、TRY/CATCH、関数、一時表）だけを、実測の必要に応じて広げます。
+4. Informix SPL（ESQL/COBOL）：Informix のストアド プロシージャーで、古い金融システムに残っています。
+5. PostgreSQL の PL/pgSQL、続いて MySQL・MariaDB のストアド プログラム：COBOL では少なく、オープンソースのデータベースへの移行で主に見られます。
+6. ISO/IEC 9075-4（SQL/PSM）：これをそのまま実行するデータベースはなく、標準の参照にとどめます。
+7. IMS DL/I、IDMS DML、VSAM とベンダーのファイル（Micro Focus、ACUCOBOL-GT Vision、RM/COBOL）：手続き型言語ではありません。汎用ツールに必要なのは呼び出し、DML 方言、ファイルの意味論で、CICS と IMS などの章および入力の説明にあります。
+
+Pro\*COBOL の枠組み（ホスト変数、SQLCA、答え、埋め込み SQL）は共通です。手続き型言語ごとに別の crate とし、それぞれのデータベースのマニュアルとエラーコードに従います。このリポジトリでは Oracle Database Free 23.26.4 で照合し、PostgreSQL と MySQL/MariaDB はオープンソースのデータベースとして実行して照合できます。Db2、SQL Server、Informix、メインフレームのシステムは、それぞれのマニュアル、エラーコード、実際のプログラムのサンプルに従います。
+
 ### PL/SQL インタープリター
 
 PL/SQL は Oracle が自らの手続き型 SQL（procedural SQL）に付けた固有名で、一般名ではありません。下記の `plsql = "interpreter"` は Oracle の PL/SQL だけを対象にします。SQL 標準の手続き型言語は SQL/PSM（ISO/IEC 9075-4）で、ほかのデータベースはそれぞれ違う名前を使います：

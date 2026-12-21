@@ -1503,6 +1503,33 @@ are their own languages; T-SQL through OpenESQL is the SQL of Micro Focus's Open
 "OpenESQL" below); PostgreSQL PL/pgSQL and MySQL stored programs are not interpreted by Cobaltite;
 and ISO/IEC 9075-4 (SQL/PSM), the standard's procedural language, is none of them as such.
 
+For a general tool which reads, runs and tests COBOL programs from many places, the order of those
+to support, by what COBOL programs use:
+
+1. Oracle PL/SQL (Pro\*COBOL): the interpreter here, with procedures, functions, packages, cursors,
+   collections and static SQL of blocks.
+2. Db2 SQL PL (Db2 for z/OS and Db2 LUW): the first SQL database of mainframe COBOL; compound
+   statements, handlers, cursors and dynamic SQL are close to PL/SQL, but the semantics, SQLCODE
+   and SQLSTATE are Db2's, so it is an interpreter of its own, not one more mode of the PL/SQL
+   interpreter.
+3. Micro Focus OpenESQL, its options, and the T-SQL which SQL Server takes: this is the
+   precompiler's SQL and statements (see "OpenESQL" below), not a procedural language; a T-SQL
+   interpreter only for the procedures which COBOL calls (variables, IF and WHILE, TRY/CATCH,
+   functions, temporary tables), as far as measurements ask for it.
+4. Informix SPL (ESQL/COBOL): the stored procedures of Informix, kept in older financial systems.
+5. PostgreSQL PL/pgSQL, then the stored programs of MySQL and MariaDB: rare in COBOL, mostly in
+   migrations to open-source databases.
+6. ISO/IEC 9075-4 (SQL/PSM): no database runs it as it is; it is the standard's reference only.
+7. IMS DL/I, IDMS DML, and the files of VSAM and the vendors (Micro Focus, ACUCOBOL-GT Vision,
+   RM/COBOL): not procedural languages; a general tool needs their calls, DML dialect and file
+   semantics, which the sections of CICS and IMS and of the input describe.
+
+The Pro\*COBOL frame (host variables, SQLCA, answers, embedded SQL) is shared; each procedural
+language has its own crate, following the manual and the error codes of its database. Oracle
+Database Free 23.26.4 is the database used here for checking; PostgreSQL and MySQL/MariaDB can be
+run as open databases; Db2, SQL Server, Informix and the mainframe systems are followed by their
+manuals, error codes and samples of real programs.
+
 ### The interpreter of PL/SQL
 
 PL/SQL is Oracle's own name for its procedural SQL, not a generic term; `plsql = "interpreter"`

@@ -986,6 +986,18 @@ COBOL 程序常用的数据存储、访问方式和过程语言（如有）：
 
 Cobaltite 的 PL/SQL 解释器只覆盖 Oracle 的 PL/SQL，即 Pro\*COBOL 的块。它不执行其他数据库的过程语言：Db2 SQL PL 以及 Informix、Teradata SPL 是各自的语言；经 OpenESQL 的 T-SQL 是 Micro Focus OpenESQL 的 SQL（见下文“OpenESQL”）；PostgreSQL 的 PL/pgSQL 与 MySQL 的存储程序不由 Cobaltite 解释；ISO/IEC 9075-4（SQL/PSM）这一标准过程语言也不是上述任何一种数据库的现成语言。
 
+如果要做读懂、运行、测试各地 COBOL 程序的泛用工具，按 COBOL 程序的使用量，支持顺序为：
+
+1. Oracle PL/SQL（Pro\*COBOL）：即本仓库的解释器，覆盖过程、函数、包、游标、集合和块内静态 SQL。
+2. Db2 SQL PL（Db2 for z/OS 与 Db2 LUW）：大型机 COBOL 的第一大 SQL 数据库；复合语句、异常处理、游标、动态 SQL 与 PL/SQL 相近，但语义、SQLCODE 和 SQLSTATE 是 Db2 的，因此应作为独立解释器，而不是 PL/SQL 解释器的一个模式。
+3. Micro Focus OpenESQL 及其选项和 SQL Server 接受的 T-SQL：这是预编译器的 SQL 与语句（见下文“OpenESQL”），不是过程语言；T-SQL 解释器只做 COBOL 会调用的存储过程（变量、IF/WHILE、TRY/CATCH、函数、临时表），并以实测需求为准逐步扩大。
+4. Informix SPL（ESQL/COBOL）：Informix 的存储过程，旧金融系统仍有使用。
+5. PostgreSQL 的 PL/pgSQL，然后是 MySQL/MariaDB 的存储程序：COBOL 中较少，多见于迁移到开源数据库的项目。
+6. ISO/IEC 9075-4（SQL/PSM）：没有数据库原样运行它，只作为标准的参照。
+7. IMS DL/I、IDMS DML，以及 VSAM 和厂商文件（Micro Focus、ACUCOBOL-GT Vision、RM/COBOL）：不是过程语言；泛用工具需要的是它们的调用、DML 方言和文件语义，CICS 与 IMS 等章节及输入说明已有描述。
+
+Pro\*COBOL 这一层（宿主变量、SQLCA、答案、嵌入 SQL）是共用的；每种过程语言各自一个 crate，按各自数据库的手册和错误码实现。本仓库用 Oracle Database Free 23.26.4 对照；PostgreSQL 和 MySQL/MariaDB 可以作为开源数据库运行对照；Db2、SQL Server、Informix 和大型机系统按各自手册、错误码和真实程序样本实现。
+
 ### PL/SQL 解释器
 
 PL/SQL 是 Oracle 对其过程语言（procedural SQL）的专名，不是通用术语；下文的 `plsql = "interpreter"` 只针对 Oracle 的 PL/SQL。SQL 标准的过程语言是 SQL/PSM（ISO/IEC 9075-4），其他数据库各有名称：
