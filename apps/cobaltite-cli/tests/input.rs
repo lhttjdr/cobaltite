@@ -931,46 +931,108 @@ fn byte_columns_in_copybooks_includes_and_variable_format() {
 }
 
 /// A character other than a space across the end of an area of fixed or variable format is refused, as no
-/// manual tells in which area the compiler takes it: Micro Focus makes it the programmer's task to keep
-/// the two bytes of a DBCS code together (HRLHLHDBCS01S015, Visual COBOL 11.0); Enterprise COBOL does not
-/// continue words and literals with DBCS characters (SC27-8713-03, p. 58); cobc 3.2 rejects such a line
-/// with -std=default, mf and ibm (measured: "invalid indicator" at column 7, an undefined word at column
-/// 72) and compiles it when it is a comment line. In a comment line columns 8 to 80 are all comment, so
-/// the end of column 72 does not matter there.
+/// page found tells in which area the compiler takes it (evidence.md, characters-across-the-end-of-an-area):
+/// - Micro Focus makes it the programmer's task to keep the two bytes of a DBCS code together
+///   (HRLHLHDBCS01S015, Visual COBOL 11.0);
+/// - Enterprise COBOL does not continue words and literals with DBCS characters (SC27-8713-03, p. 58);
+/// - GnuCOBOL: cobc 3.2 rejects such a line with -std=default, mf and ibm (measured: "invalid indicator"
+///   at column 7, an undefined word at column 72) and compiles it when it is a comment line.
+/// In a comment line columns 8 to 80 are all comment, so the end of column 72 does not matter there, and
+/// a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6) has no areas at all. An
+/// ideographic space across column 72 is blank on both sides. A debugging line is program text WITH
+/// DEBUGGING MODE and is checked. Where Cobaltite counts columns by its own convention (RM, TANDEM, or
+/// UTF-8), the refusal rests on that convention.
 #[test]
 fn characters_across_the_end_of_an_area() {
     let p = Place::new("across");
     let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.");
     let tail = fixed("    DISPLAY 'K'.\n    STOP RUN.");
     let source = |line: &[u8]| [head.as_bytes(), line, b"\n", tail.as_bytes()].concat();
+    let euc = |text: &str| cobaltite_core::util::encode_with(text, Some("EUC-JP")).unwrap();
     // テ: X'A5C6' in EUC, three bytes and two columns in UTF-8.
     let te: &[u8] = b"\xa5\xc6";
     let at_72 = |text: &str, te: &[u8]| [format!("{text:<71}").as_bytes(), te].concat();
     let run = |line: &[u8], arguments: &[&str]| {
         std::fs::write(p.0.join("p.cob"), source(line)).unwrap();
-        p.run(&[&["run", "--format", "FIXED"], arguments, &["p.cob"]].concat())
+        p.run(&[&["run"], arguments, &["p.cob"]].concat())
     };
-    let refused = |line: &[u8], arguments: &[&str], what: &str| {
+    let refused = |line: &[u8], arguments: &[&str], what: &str| -> String {
         let (code, out, messages) = run(line, arguments);
         assert!(code != 0 && out.is_empty() && messages.contains(what), "{arguments:?}: {code} {out} {messages}");
+        messages
     };
-    for dialect in ["MF", "IBM", "GC"] {
-        let euc = ["--dialect", dialect, "--encoding", "EUC-JP"];
-        refused(&at_72("           DISPLAY 'C'", te), &euc, "line 4: not supported: U+30C6 in columns 72 to 73, counted in bytes of EUC-JP, across the end of column 72, where an area of the format FIXED ends");
-        refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6");
-        refused(&[b"      ", te, b"   DISPLAY 'D'."].concat(), &euc, "U+30C6 in columns 7 to 8, counted in bytes of EUC-JP, across the end of column 7");
-        let (code, out, messages) = run(&at_72("      * A comment", te), &euc);
-        assert_eq!((code, out.as_str()), (0, "K\n"), "{dialect}: {messages}");
+    let runs = |line: &[u8], arguments: &[&str]| {
+        let (code, out, messages) = run(line, arguments);
+        assert_eq!((code, out.as_str()), (0, "K\n"), "{arguments:?}: {messages}");
+    };
+    for (dialect, evidence) in [("MF", "HRLHLHDBCS01S015"), ("IBM", "SC27-8713-03, p. 58"), ("GC", "cobc 3.2 of GnuCOBOL rejects such a line (measured)")] {
+        let fixed_euc = ["--format", "FIXED", "--dialect", dialect, "--encoding", "EUC-JP"];
+        let messages = refused(&at_72("           DISPLAY 'C'", te), &fixed_euc, "line 4: not supported: U+30C6 in columns 72 to 73, counted in bytes of EUC-JP, across the end of column 72, where an area of the format FIXED ends");
+        // GnuCOBOL is evidence for GC alone.
+        assert!(messages.contains(evidence) && (dialect == "GC") == messages.contains("cobc"), "{dialect}: {messages}");
+        refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &fixed_euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6");
+        refused(&[b"      ", te, b"   DISPLAY 'D'."].concat(), &fixed_euc, "U+30C6 in columns 7 to 8, counted in bytes of EUC-JP, across the end of column 7");
+        // A debugging line across 72.
+        refused(&at_72("      D    DISPLAY 'C'", te), &fixed_euc, "U+30C6 in columns 72 to 73, counted in bytes of EUC-JP, across the end of column 72");
+        runs(&at_72("      * A comment", te), &fixed_euc);
+        // An ideographic space across 72, X'A1A1'.
+        runs(&at_72("           CONTINUE", b"\xa1\xa1"), &fixed_euc);
+        // Variable format: the ends of columns 6 and 7.
+        let variable_euc = ["--format", "VARIABLE", "--dialect", dialect, "--encoding", "EUC-JP"];
+        refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &variable_euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6, where an area of the format VARIABLE ends");
+        refused(&[b"      ", te, b"   DISPLAY 'D'."].concat(), &variable_euc, "U+30C6 in columns 7 to 8, counted in bytes of EUC-JP, across the end of column 7, where an area of the format VARIABLE ends");
     }
-    // RM counts columns as Koopa does: テ takes two in UTF-8 as well.
-    refused(&at_72("           DISPLAY 'C'", "テ".as_bytes()), &["--dialect", "RM"], "U+30C6 in columns 72 to 73, as Cobaltite counts them, two for a character of full width");
+    // A whole line of comment by `*` in column 1 (Micro Focus, GUID-66D06BD6): 理 in columns 6 and 7.
+    runs(&euc("*\u{3000}処理"), &["--format", "FIXED", "--dialect", "MF", "--encoding", "EUC-JP"]);
+    // RM counts columns by Cobaltite's convention: テ takes two in UTF-8 as well.
+    refused(&at_72("           DISPLAY 'C'", "テ".as_bytes()), &["--format", "FIXED", "--dialect", "RM"], "U+30C6 in columns 72 to 73, as Cobaltite counts them by its own convention, two for a character of full width");
+}
+
+/// The same in a copybook, whose lines name it, and from a command which does not execute the program: a
+/// warning there (evidence.md, characters-across-the-end-of-an-area; MF HRLHLHDBCS01S015). TANDEM, whose
+/// area of the indicator is column 1, by Cobaltite's convention for the columns, as no page of the
+/// NonStop manual gives those of a character of full width.
+#[test]
+fn characters_across_in_copybooks_and_warnings() {
+    let p = Place::new("across-more");
+    let te: &[u8] = b"\xa5\xc6";
+    std::fs::write(p.0.join("K.cpy"), [format!("{:<71}", "           DISPLAY 'C'").as_bytes(), te, b"\n"].concat()).unwrap();
+    let program = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    COPY K.\n    STOP RUN.");
+    p.write("p.cob", &program);
+    let arguments = ["--format", "FIXED", "--dialect", "MF", "--preprocess", "-I", ".", "--encoding", "EUC-JP", "p.cob"];
+    let what = "K.cpy: line 1: not supported: U+30C6 in columns 72 to 73, counted in bytes of EUC-JP";
+    let (code, out, messages) = p.run(&[&["run"], &arguments[..]].concat());
+    assert!(code != 0 && out.is_empty() && messages.contains(what), "{code} {out} {messages}");
+    let (_, out, messages) = p.run(&[&["check"], &arguments[..]].concat());
+    let all = format!("{out}{messages}");
+    assert!(all.contains(what), "{all}");
+    p.write("t.cob", "テ     IDENTIFICATION DIVISION.\n");
+    let (_, out, messages) = p.run(&["check", "--format", "TANDEM", "--dialect", "TANDEM", "t.cob"]);
+    let all = format!("{out}{messages}");
+    assert!(all.contains("line 1: not supported: U+30C6 in columns 1 to 2, as Cobaltite counts them by its own convention, two for a character of full width, across the end of column 1, where an area of the format TANDEM ends"), "{all}");
+}
+
+/// Pro*COBOL refuses a character across the end of an area in a block of EXEC SQL in FIXED with its own
+/// message (Coding Areas, GUID-776F3ADD; oracle.rs), and only that one is given: the precompiler comments
+/// such lines out before the compiler reads them.
+#[test]
+fn pro_cobol_refuses_a_character_across_an_area_once() {
+    let p = Place::new("pro-cobol-across");
+    p.write("in.toml", "format = 1\n");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.");
+    // テ in Shift_JIS, X'8365', in columns 72 and 73.
+    let line = [format!("{:<71}", "           EXEC SQL DELETE FROM T").as_bytes(), b"\x83\x65", b"\n"].concat();
+    std::fs::write(p.0.join("p.cob"), [head.as_bytes(), &line, fixed("    END-EXEC.\n    STOP RUN.").as_bytes()].concat()).unwrap();
+    let (code, _, messages) = p.run(&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle", "--encoding", "Shift_JIS", "p.cob"]);
+    assert!(code != 0 && messages.contains("in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area"), "{messages}");
+    assert!(!messages.contains("where an area of the format FIXED ends"), "{messages}");
 }
 
 /// Where the columns are bytes (MF HRCDRHCDIRCH, IBM SC27-8713-03, p. 809, GnuCOBOL measured), a character
 /// whose bytes are not known makes the area of the text after it unknown, and is refused before the
 /// end of column 72: one of JIS X 0212 in EUC-JP (three bytes, which encoding_rs decodes and never
-/// encodes) and U+FFFD for bytes which are no character. In a comment line, and after column 72, it
-/// changes no area.
+/// encodes) and U+FFFD for bytes which are no character. In a comment line, after column 72, and last on
+/// a short line, where no text follows whose area it could change, it is taken.
 #[test]
 fn characters_of_unknown_bytes_in_the_areas() {
     let p = Place::new("unknown-bytes");
@@ -985,13 +1047,18 @@ fn characters_of_unknown_bytes_in_the_areas() {
         let c = cobaltite_core::util::decode_bytes_with(bytes, Some("EUC-JP")).chars().next().unwrap();
         assert_eq!(cobaltite_core::util::encoded_length(c, Some("EUC-JP")), None, "{c}");
         for dialect in ["MF", "IBM", "GC"] {
-            let (code, out, messages) = run(&[comment.as_bytes(), bytes].concat(), dialect);
+            let (code, out, messages) = run(&[comment.as_bytes(), bytes, b" X"].concat(), dialect);
             let what = format!("line 4: not supported: U+{:04X} in column {} of a line in the format FIXED", c as u32, comment.len() + 1);
             assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
-            let (code, out, messages) = run(&[b"      * ", bytes].concat(), dialect);
-            assert_eq!((code, out.as_str()), (0, "K\n"), "{dialect}: {messages}");
-            let (code, out, messages) = run(&[format!("{:<72}", "           DISPLAY 'A'.").as_bytes(), bytes].concat(), dialect);
-            assert_eq!((code, out.as_str()), (0, "A\nK\n"), "{dialect}: {messages}");
+            let taken = [
+                [b"      * ", bytes].concat(),
+                [format!("{:<72}", "           DISPLAY 'A'.").as_bytes(), bytes].concat(),
+                [comment.as_bytes(), bytes, b"  "].concat(),
+            ];
+            for line in taken {
+                let (code, out, messages) = run(&line, dialect);
+                assert!(code == 0 && out.ends_with("K\n"), "{dialect}: {code} {out} {messages}");
+            }
         }
     }
 }

@@ -67,7 +67,7 @@ pub fn cobol_tokens(
     // Split lines according to the source format.
     let area = ProgramArea::new(Box::new(directives), project.tab_length(file), project.tab_stops(file).clone());
     let area = match dialect {
-        Some(d) => d.with_comments(area),
+        Some(d) => d.with_comments(area).with_dialect(d.name),
         None => area,
     };
 

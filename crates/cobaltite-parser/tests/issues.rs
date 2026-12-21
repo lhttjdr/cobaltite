@@ -1264,7 +1264,7 @@ fn github_30_full_width_characters() {
         assert_eq!(others, Vec::<String>::new(), "{line:?}");
         match across {
             true => assert!(
-                warnings.len() == 1 && warnings[0].contains("line 6: not supported: U+3000 in columns 7 to 8, as Cobaltite counts them, two for a character of full width, across the end of column 7"),
+                warnings.len() == 1 && warnings[0].contains("line 6: not supported: U+3000 in columns 7 to 8, as Cobaltite counts them by its own convention, two for a character of full width, across the end of column 7"),
                 "{line:?}: {warnings:?}"
             ),
             false => assert_eq!(warnings, Vec::<String>::new(), "{line:?}"),

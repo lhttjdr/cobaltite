@@ -1976,7 +1976,12 @@ Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler
   - Variable format (`-fformat=variable`): three EUC katakana of half width (six bytes) and `*` make a comment line; in Shift_JIS (three bytes) the line is program text.
 - **Unknown bytes.** A character decoded from the source whose bytes cannot be told again: U+FFFD for bytes which were no character, a character of JIS X 0212 in EUC-JP (three bytes; encoding_rs decodes them and never encodes them), or one which sequences of different lengths stand for. Where the columns are bytes, the area of the text after it is not known.
 - **Searched without a result:** Visual COBOL 11.0 Japanese (local, all pages) for pages with both DBCS and 分割: only `HRLHLHDBCS01S015` above, `HRLHLHDBCS01S011` (DBCS data in a program), the glossary and XML-INFORMATION, nothing on source columns. The IBM 6.4 Language Reference for DBCS with column 72, split, across and Area B: only the continuation rules above.
-- **What this means for Cobaltite.** `ProgramArea::problems` (crates/cobaltite-cobol) notes such lines; `run`, `compile` and `java` do not execute them, other commands warn. Tests: `characters_across_the_end_of_an_area`, `characters_of_unknown_bytes_in_the_areas`, `fixed_format_in_utf_16` (apps/cobaltite-cli/tests/input.rs).
+- **What this means for Cobaltite.** `ProgramArea::problems` (crates/cobaltite-cobol) notes such lines; `run`, `ir`, `compile` and `java` do not execute them, other commands warn.
+  - Each dialect's message names its own evidence: the silence of HRLHLHDBCS01S015 for MF, of SC27-8713-03 p. 58 for IBM, the measurement of cobc for GC alone (GnuCOBOL is evidence for GC only).
+  - Where Cobaltite counts columns by its own convention (two for a character of full width: ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO, and UTF-8 sources), the pages above are about bytes of DBCS codes and do not apply; the refusal rests on that convention.
+  - Not refused: a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6); column 72 of a comment line; U+3000 across column 72 (blank on both sides); a character of unknown bytes followed only by blanks which ends before the last area ends however many bytes it has.
+  - In a block of EXEC SQL in FIXED, Pro\*COBOL's own refusal (oracle.rs) is the only message.
+  - Tests: `characters_across_the_end_of_an_area`, `characters_across_in_copybooks_and_warnings`, `pro_cobol_refuses_a_character_across_an_area_once`, `characters_of_unknown_bytes_in_the_areas`, `fixed_format_in_utf_16` (apps/cobaltite-cli/tests/input.rs).
 
 <a id="tsql"></a>
 

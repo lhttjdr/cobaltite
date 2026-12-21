@@ -123,7 +123,7 @@ impl GrammarParser {
         };
         let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone());
         let area = match opts.dialect {
-            Some(d) => d.with_comments(area),
+            Some(d) => d.with_comments(area).with_dialect(d.name),
             None => area,
         };
         let tokens = TokenSeparator::new(Box::new(area));
@@ -224,7 +224,12 @@ impl Parser for GrammarParser {
         // (`ProgramArea::problems`): a program with them is not executed.
         let mut unclear: Vec<String> =
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
-        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default());
+        // But for what Pro*COBOL refuses with its own message.
+        let refused = match opts.executing {
+            true => parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_refused_lines().to_vec()).unwrap_or_default(),
+            false => Vec::new(),
+        };
+        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused)).unwrap_or_default());
         for problem in unclear {
             if opts.executing {
                 accepted = false;

@@ -1957,7 +1957,12 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 可变格式（`-fformat=variable`）：三个 EUC 半角片假名（六个字节）加 `*` 构成注释行；Shift_JIS 中（三个字节）该行是程序文本。
 - **字节数未知。** 从源程序解码出、却无法再得知其字节的字符：表示不是字符的字节的 U+FFFD，EUC-JP 中 JIS X 0212 的字符（三个字节；encoding_rs 能解码，从不编码），或由长度不同的字节序列表示的字符。列按字节计数时，其后文本所在的区就无法得知。
 - **查过但没有结果：** Visual COBOL 11.0 日文版（本地，全部页面）中同时含 DBCS 和 分割 的页面：只有上面的 `HRLHLHDBCS01S015`、`HRLHLHDBCS01S011`（程序中的 DBCS 数据）、术语表和 XML-INFORMATION，没有关于源程序列的内容。IBM 6.4 Language Reference 中 DBCS 与 column 72、split、across 和 Area B：只有上面的续行规则。
-- **对 Cobaltite 的意义。** `ProgramArea::problems`（crates/cobaltite-cobol）记下这样的行；`run`、`compile` 和 `java` 不执行它们，其他命令给出警告。测试：`characters_across_the_end_of_an_area`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+- **对 Cobaltite 的意义。** `ProgramArea::problems`（crates/cobaltite-cobol）记下这样的行；`run`、`ir`、`compile` 和 `java` 不执行它们，其他命令给出警告。
+  - 每个方言的消息只引用该方言的依据：MF 是 HRLHLHDBCS01S015 的沉默，IBM 是 SC27-8713-03 第 58 页的沉默，只有 GC 引用 cobc 的实测（GnuCOBOL 只是 GC 的依据）。
+  - Cobaltite 按自己的约定计列时（全角字符两列：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO，以及 UTF-8 的源程序），上面的页面讲的是 DBCS 代码的字节，并不适用；拒绝依据的是这个约定。
+  - 不拒绝：Micro Focus 第 1 列为 `*` 的整行注释（GUID-66D06BD6）；注释行的第 72 列；跨过第 72 列的 U+3000（两边都是空白）；其后只有空白、且无论有几个字节都在最后一个区结束前结束的字节数未知的字符。
+  - 在 FIXED 的 EXEC SQL 块中，只给出 Pro\*COBOL 自己的拒绝消息（oracle.rs）。
+  - 测试：`characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`pro_cobol_refuses_a_character_across_an_area_once`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
 
 <a id="tsql"></a>
 

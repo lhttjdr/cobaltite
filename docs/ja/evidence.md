@@ -1958,7 +1958,12 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - 可変形式（`-fformat=variable`）：EUC の半角カタカナ 3 文字（6 バイト）と `*` は注記行になり、Shift_JIS（3 バイト）ではその行はプログラムテキストです。
 - **バイト数が分からないもの。** ソースから復号したが、バイトをもう一度知ることができない文字：文字でなかったバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイト。encoding_rs は復号するが符号化しない）、長さの異なるバイト列が表す文字。桁をバイトで数えるとき、その後のテキストの領域が分かりません。
 - **探したが見つからなかったもの：** Visual COBOL 11.0 日本語版（ローカル、全ページ）で DBCS と 分割 の両方を含むページ：上の `HRLHLHDBCS01S015`、`HRLHLHDBCS01S011`（プログラム内の DBCS データ）、用語集、XML-INFORMATION だけで、ソースの桁についての記述はありません。IBM 6.4 Language Reference で DBCS と column 72、split、across、Area B：上の継続行の規則だけです。
-- **Cobaltite にとっての意味。** `ProgramArea::problems`（crates/cobaltite-cobol）がこうした行を記録し、`run`、`compile`、`java` は実行せず、ほかのコマンドは警告を出します。テスト：`characters_across_the_end_of_an_area`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+- **Cobaltite にとっての意味。** `ProgramArea::problems`（crates/cobaltite-cobol）がこうした行を記録し、`run`、`ir`、`compile`、`java` は実行せず、ほかのコマンドは警告を出します。
+  - 各方言のメッセージはその方言の根拠だけを挙げます：MF は HRLHLHDBCS01S015 が述べていないこと、IBM は SC27-8713-03 の 58 ページが述べていないこと、cobc の実測は GC だけです（GnuCOBOL は GC だけの根拠です）。
+  - Cobaltite が独自の約束で桁を数える場合（全角文字は 2 桁：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO と UTF-8 のソース）、上のページは DBCS コードのバイトの話なので当てはまりません。拒否はこの約束に基づきます。
+  - 拒否しないもの：Micro Focus の 1 桁目が `*` の行全体の注記（GUID-66D06BD6）、注記行の 72 桁目、72 桁目をまたぐ U+3000（両側とも空白）、後ろが空白だけで、何バイトであっても最後の領域の終わりより前で終わるバイト数不明の文字。
+  - FIXED の EXEC SQL ブロックでは、Pro\*COBOL 自身の拒否（oracle.rs）だけをメッセージとして出します。
+  - テスト：`characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`pro_cobol_refuses_a_character_across_an_area_once`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
 
 <a id="tsql"></a>
 

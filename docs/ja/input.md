@@ -92,13 +92,13 @@ UTF-8 以外のエンコーディングでは、方言 MF、IBM、GC と、Pro\*
 
 固定形式または可変形式の行で、テキストがどの領域にあるか分からないとき、プログラムは実行しません。プログラムを読むだけのコマンドは代わりに警告を出します（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
-- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7 桁目の後。注記行（`*` または `/`）ではテキストがすべて注記なので、6 と 7 桁目だけを見ます。Cobaltite がその方言で数える桁で、すべての方言に当てはまります。
-  - Micro Focus は、DBCS コードの 2 バイトを分割しないことをプログラマーの責任としています（HRLHLHDBCS01S015、Visual COBOL 11.0）。
-  - Enterprise COBOL は、DBCS 文字を含む語とリテラルを継続できません（SC27-8713-03、58 ページ）。
-  - cobc 3.2 は `-std=default`、`mf`、`ibm` でこうした行を拒否し、注記行ならコンパイルします（実測）。
-  - テスト `characters_across_the_end_of_an_area`。
-- 桁をバイトで数える方言で、72 桁目の終わり（可変形式と注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。テスト `characters_of_unknown_bytes_in_the_areas`。
-- これらの方言で、UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）の固定形式と可変形式：1 文字が 2 または 4 バイトで、そこでの桁が何かを述べるマニュアルはありません。Micro Focus はこうしたソースを読みますが（`SOURCE-ENCODING"UTF16"`、GUID-8D8BB85B）、そのページは桁について何も述べていません。自由形式は実行します。テスト `fixed_format_in_utf_16`。
+- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7 桁目の後、TANDEM では 1 桁目の後。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`。
+  - 桁をバイトで数える場合（UTF-8 以外のエンコーディングでの MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は DBCS コードの 2 バイトを分割しないことをプログラマーの責任としています（HRLHLHDBCS01S015、Visual COBOL 11.0）。Enterprise COBOL は DBCS 文字を含む語とリテラルを継続できません（SC27-8713-03、58 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` でこうした行を拒否します（実測）。
+  - それ以外（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO と UTF-8 のソース）では、こうした文字の桁数は Cobaltite 独自の約束で、全角文字は 2 桁です。これらの方言のマニュアルはそれを示していません。拒否はこの約束に基づくもので、上のページに基づくものではありません。
+  - 拒否しないもの：注記行（7 桁目が `*` または `/`）の 72 桁目の終わり（テキストがすべて注記だから）、Micro Focus の 1 桁目が `*` または制御文字の行全体の注記（GUID-66D06BD6）、72 桁目をまたぐ全角空白（U+3000。両側とも空白だから）。デバッグ行（`D`）は WITH DEBUGGING MODE ではプログラムテキストなので検査します。
+  - FIXED の EXEC SQL ブロックでは Pro\*COBOL が独自のメッセージでこうした文字を拒否し（[COMP5 と FORMAT](#comp5-と-format)）、そのメッセージだけを出します（テスト `pro_cobol_refuses_a_character_across_an_area_once`）。
+- 桁をバイトで数える場合で、72 桁目の終わり（可変形式と注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。後ろが空白だけで、何バイトであってもその桁より前で終わるなら受け付けます。テスト `characters_of_unknown_bytes_in_the_areas`。
+- 桁をバイトで数える場合の、UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）の固定形式と可変形式：1 文字が 2 または 4 バイトで、そこでの桁が何かを述べるマニュアルはありません。Micro Focus はこうしたソースを読みますが（`SOURCE-ENCODING"UTF16"`、GUID-8D8BB85B）、そのページは桁について何も述べていません。自由形式は実行します。テスト `fixed_format_in_utf_16`。
 
 次のものは、ソースのバイトが分からないので拒否します：
 
