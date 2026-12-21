@@ -1,0 +1,167 @@
+# DBMS_RANDOM in PL/SQL (PTR 23, DBMS_RANDOM), as Oracle Database Free 23.26.4 gives it
+# (docs/evidence.md, "PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26"). The values of the
+# generator are not those of Oracle, which the manual does not fix; the cases check what it
+# does fix: the ranges, the sets of STRING, and that the same seed gives the same values.
+
+[[case]]
+name = "VALUE gives a number in [0, 1), with or without parentheses"
+manual = "PTR 23, DBMS_RANDOM, VALUE Function; measured"
+block = "DECLARE a NUMBER; b NUMBER; BEGIN a := DBMS_RANDOM.VALUE; b := DBMS_RANDOM.VALUE(); :1 := CASE WHEN a >= 0 AND a < 1 THEN 'T' ELSE 'F' END; :2 := CASE WHEN b >= 0 AND b < 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }]
+
+[[case]]
+name = "VALUE(low, high): in [low, high), the bounds swapped when low is greater, equal, a text, or NULL"
+manual = "PTR 23, DBMS_RANDOM, VALUE Function; measured"
+block = "DECLARE a NUMBER; b NUMBER; c NUMBER; d NUMBER; e NUMBER; f NUMBER; BEGIN a := DBMS_RANDOM.VALUE(5, 10); b := DBMS_RANDOM.VALUE(10, 5); c := DBMS_RANDOM.VALUE(5, 5); d := DBMS_RANDOM.VALUE(NULL, 5); e := DBMS_RANDOM.VALUE('1', '2'); f := DBMS_RANDOM.VALUE(1, NULL); :1 := CASE WHEN a >= 5 AND a < 10 THEN 'T' ELSE 'F' END; :2 := CASE WHEN b >= 5 AND b < 10 THEN 'T' ELSE 'F' END; :3 := c; :4 := CASE WHEN d IS NULL THEN 'T' ELSE 'F' END; :5 := CASE WHEN e >= 1 AND e < 2 THEN 'T' ELSE 'F' END; :6 := CASE WHEN f IS NULL THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "5" }, { value = "T" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "NORMAL, RANDOM and VALUE without parentheses are numbers"
+manual = "PTR 23, DBMS_RANDOM, NORMAL Function, RANDOM Function, VALUE Function; measured"
+block = "DECLARE n NUMBER; r BINARY_INTEGER; BEGIN n := DBMS_RANDOM.NORMAL; r := DBMS_RANDOM.RANDOM; :1 := CASE WHEN n IS NOT NULL THEN 'T' ELSE 'F' END; :2 := CASE WHEN r BETWEEN -2147483648 AND 2147483647 THEN 'T' ELSE 'F' END; :3 := CASE WHEN DBMS_RANDOM.NORMAL() IS NOT NULL THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "STRING: the sets of its options, in upper or lower case, and the default of an unknown or NULL option"
+manual = "PTR 23, DBMS_RANDOM, STRING Function; measured"
+block = "DECLARE s VARCHAR2(500); BEGIN s := DBMS_RANDOM.STRING('u', 10); :1 := CASE WHEN REGEXP_LIKE(s, '^[A-Z]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('l', 10); :2 := CASE WHEN REGEXP_LIKE(s, '^[a-z]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('a', 10); :3 := CASE WHEN REGEXP_LIKE(s, '^[A-Za-z]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('x', 10); :4 := CASE WHEN REGEXP_LIKE(s, '^[A-Z0-9]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('p', 10); :5 := CASE WHEN REGEXP_LIKE(s, '^[ -~]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('U', 10); :6 := CASE WHEN REGEXP_LIKE(s, '^[A-Z]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('X', 10); :7 := CASE WHEN REGEXP_LIKE(s, '^[A-Z0-9]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('z', 10); :8 := CASE WHEN REGEXP_LIKE(s, '^[A-Z]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING(NULL, 10); :9 := CASE WHEN REGEXP_LIKE(s, '^[A-Z]{10}$') THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING(1, 5); :10 := CASE WHEN REGEXP_LIKE(s, '^[A-Z]{5}$') THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "STRING: the length rounded, 0 and a negative give NULL, and more than 4000 gives 4000"
+manual = "PTR 23, DBMS_RANDOM, STRING Function; measured"
+block = "DECLARE s VARCHAR2(5000); BEGIN s := DBMS_RANDOM.STRING('u', 2.5); :1 := LENGTH(s); s := DBMS_RANDOM.STRING('u', 3.5); :2 := LENGTH(s); s := DBMS_RANDOM.STRING('u', 4001); :3 := LENGTH(s); s := DBMS_RANDOM.STRING('u', 0); :4 := CASE WHEN s IS NULL THEN 'T' ELSE 'F' END; s := DBMS_RANDOM.STRING('u', -1); :5 := CASE WHEN s IS NULL THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "3" }, { value = "4" }, { value = "4000" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "STRING with a NULL length"
+manual = "PTR 23, DBMS_RANDOM, STRING Function; measured"
+block = "BEGIN :1 := DBMS_RANDOM.STRING('u', NULL); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.DBMS_RANDOM\", line 211", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "STRING with a length which is no number"
+manual = "PTR 23, DBMS_RANDOM, STRING Function; measured"
+block = "BEGIN :1 := DBMS_RANDOM.STRING('u', 'x'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "SEED: the same seed gives the same sequence; SEED(1.5) is SEED(2); INITIALIZE is SEED; TERMINATE leaves a generator"
+manual = "PTR 23, DBMS_RANDOM, SEED Procedure, INITIALIZE Procedure, TERMINATE Procedure; measured"
+block = "DECLARE a NUMBER; b NUMBER; c NUMBER; d NUMBER; x NUMBER; y NUMBER; z NUMBER; BEGIN DBMS_RANDOM.SEED(42); a := DBMS_RANDOM.VALUE; b := DBMS_RANDOM.VALUE; DBMS_RANDOM.SEED(42); c := DBMS_RANDOM.VALUE; d := DBMS_RANDOM.VALUE; :1 := CASE WHEN a = c AND b = d AND a >= 0 AND a < 1 THEN 'T' ELSE 'F' END; DBMS_RANDOM.SEED(1.5); a := DBMS_RANDOM.VALUE; DBMS_RANDOM.SEED(2); b := DBMS_RANDOM.VALUE; :2 := CASE WHEN a = b THEN 'T' ELSE 'F' END; DBMS_RANDOM.INITIALIZE(42); x := DBMS_RANDOM.VALUE; DBMS_RANDOM.SEED(42); y := DBMS_RANDOM.VALUE; :3 := CASE WHEN x = y THEN 'T' ELSE 'F' END; DBMS_RANDOM.SEED('abc'); x := DBMS_RANDOM.VALUE; DBMS_RANDOM.SEED('abc'); y := DBMS_RANDOM.VALUE; :4 := CASE WHEN x = y AND x >= 0 AND x < 1 THEN 'T' ELSE 'F' END; DBMS_RANDOM.TERMINATE; z := DBMS_RANDOM.VALUE; :5 := CASE WHEN z >= 0 AND z < 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "SEED with a text longer than 2000"
+manual = "PTR 23, DBMS_RANDOM, SEED Procedure; measured"
+block = "BEGIN DBMS_RANDOM.SEED(RPAD('a', 2001, 'a')); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at \"SYS.DBMS_RANDOM\", line 26", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "the package in any case, quoted, and with SYS"
+manual = "LR 23, ch. 2, Identifiers; measured"
+block = "BEGIN DBMS_RANDOM.SEED(7); :1 := CASE WHEN dbms_random.VALUE >= 0 AND dbms_random.VALUE < 1 THEN 'T' ELSE 'F' END; SYS.DBMS_RANDOM.SEED('x'); :2 := CASE WHEN sys.dbms_random.RANDOM() BETWEEN -2147483648 AND 2147483647 THEN 'T' ELSE 'F' END; \"DBMS_RANDOM\".\"SEED\"(1); :3 := CASE WHEN \"SYS\".\"DBMS_RANDOM\".\"VALUE\" >= 0 AND \"SYS\".\"DBMS_RANDOM\".\"VALUE\" < 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "VALUE with one argument is PLS-00306"
+manual = "PTR 23, DBMS_RANDOM, VALUE Function; measured"
+block = "BEGIN :1 := DBMS_RANDOM.VALUE(1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'VALUE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NORMAL with an argument is PLS-00306"
+manual = "PTR 23, DBMS_RANDOM, NORMAL Function; measured"
+block = "BEGIN :1 := DBMS_RANDOM.NORMAL(1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'NORMAL'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SEED as a function is PLS-00222"
+manual = "PTR 23, DBMS_RANDOM, SEED Procedure; measured"
+block = "BEGIN :1 := DBMS_RANDOM.SEED(1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00222: no function with name 'SEED' exists in this scope", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SEED(NULL) is PLS-00307, which both overloads take"
+manual = "PTR 23, DBMS_RANDOM, SEED Procedure; measured"
+block = "BEGIN DBMS_RANDOM.SEED(NULL); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00307: too many declarations of 'SEED' match this call", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SEED of a BOOLEAN is PLS-00306"
+manual = "PTR 23, DBMS_RANDOM, SEED Procedure; measured"
+block = "BEGIN DBMS_RANDOM.SEED(TRUE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00306: wrong number or types of arguments in call to 'SEED'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "STRING of a BOOLEAN is PLS-00306"
+manual = "PTR 23, DBMS_RANDOM, STRING Function; measured"
+block = "BEGIN :1 := DBMS_RANDOM.STRING(TRUE, 2); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'STRING'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a function called as a statement: NORMAL is PLS-00221, VALUE PLS-00306"
+manual = "PTR 23, DBMS_RANDOM; measured"
+block = "BEGIN DBMS_RANDOM.NORMAL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00221: 'NORMAL' is not a procedure or is undefined", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "VALUE called as a statement is PLS-00306"
+manual = "PTR 23, DBMS_RANDOM; measured"
+block = "BEGIN DBMS_RANDOM.VALUE(1, 2); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00306: wrong number or types of arguments in call to 'VALUE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "TERMINATE with an argument is PLS-00306"
+manual = "PTR 23, DBMS_RANDOM, TERMINATE Procedure; measured"
+block = "BEGIN DBMS_RANDOM.TERMINATE(1); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00306: wrong number or types of arguments in call to 'TERMINATE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "STRING without parentheses is PLS-00306 at STRING"
+manual = "PTR 23, DBMS_RANDOM, STRING Function; measured"
+block = "BEGIN :1 := DBMS_RANDOM.STRING; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 25:", "PLS-00306: wrong number or types of arguments in call to 'STRING'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SEED without parentheses as a value is PLS-00306 at SEED"
+manual = "PTR 23, DBMS_RANDOM, SEED Procedure; measured"
+block = "BEGIN :1 := DBMS_RANDOM.SEED; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 25:", "PLS-00306: wrong number or types of arguments in call to 'SEED'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an unknown component of DBMS_RANDOM is PLS-00302"
+manual = "PTR 23, DBMS_RANDOM; measured"
+block = "BEGIN :1 := DBMS_RANDOM.FOO(1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 25:", "PLS-00302: component 'FOO' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

@@ -8,6 +8,8 @@
 //!
 //! A child of `run`, whose evaluator, compiler and errors it uses.
 
+use regex::{Regex, RegexBuilder};
+
 use super::*;
 use crate::datetime::{days_from_civil, days_in_month, DateTime};
 
@@ -44,11 +46,43 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("ROUND", 1, Some(2)),
     ("TRUNC", 1, Some(2)),
     ("POWER", 2, Some(2)),
+    ("REMAINDER", 2, Some(2)),
+    ("BITAND", 2, Some(2)),
+    ("REVERSE", 1, Some(1)),
+    ("ASCIISTR", 1, Some(1)),
+    ("UNISTR", 1, Some(1)),
+    ("LENGTHB", 1, Some(1)),
+    ("LENGTHC", 1, Some(1)),
+    ("LENGTH2", 1, Some(1)),
+    ("LENGTH4", 1, Some(1)),
+    ("SUBSTRB", 2, Some(3)),
+    ("SUBSTRC", 2, Some(3)),
+    ("SUBSTR2", 2, Some(3)),
+    ("SUBSTR4", 2, Some(3)),
+    ("INSTRB", 2, Some(4)),
+    ("INSTRC", 2, Some(4)),
+    ("INSTR2", 2, Some(4)),
+    ("INSTR4", 2, Some(4)),
+    ("REGEXP_LIKE", 2, Some(3)),
+    ("REGEXP_COUNT", 2, Some(4)),
+    ("REGEXP_INSTR", 2, Some(7)),
+    ("REGEXP_SUBSTR", 2, Some(6)),
+    ("REGEXP_REPLACE", 3, Some(6)),
     ("ADD_MONTHS", 2, Some(2)),
     ("LAST_DAY", 1, Some(1)),
     ("MONTHS_BETWEEN", 2, Some(2)),
     ("NEXT_DAY", 2, Some(2)),
 ];
+
+
+/// The functions of SQL which a block may name only in a statement of SQL (LR 23, ch. 2, "SQL
+/// Functions in PL/SQL Expressions"): PLS-00204 (measured: DECODE, DUMP).
+pub(super) fn sql_only(name: &[Name]) -> Option<&'static str> {
+    match name {
+        [one] => ["DECODE", "DUMP", "BIN_TO_NUM", "LNNVL", "SYS_CONNECT_BY_PATH", "WIDTH_BUCKET", "COLLATION", "NLS_COLLATION_ID", "NLS_COLLATION_NAME"].iter().copied().find(|f| *f == one.text),
+        _ => None,
+    }
+}
 
 /// The most bytes of a VARCHAR2 of PL/SQL (LR 23, ch. 4, "VARCHAR2 Data Type"; measured: LPAD('a',
 /// 40000) is "character string buffer too small").
@@ -73,7 +107,8 @@ pub(super) fn is_function(m: &Machine, name: &[Name]) -> bool {
 pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<Family> {
     let (f, ..) = function(m, name)?;
     match *f {
-        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "MONTHS_BETWEEN" => Some(Family::Number),
+        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" => Some(Family::Number),
+        "REGEXP_LIKE" => Some(Family::Boolean),
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" => Some(Family::Datetime),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
         "ROUND" | "TRUNC" => family_of(m, arguments.first()?).filter(|f| matches!(f, Family::Number | Family::Datetime)),
@@ -144,6 +179,9 @@ impl Machine<'_> {
         }
         let values = args.iter().map(|a| self.value(a)).collect::<Done<Vec<Value>>>()?;
         let v = &values;
+        if f.starts_with("REGEXP_") {
+            return self.regexp_call(f, v, at);
+        }
         match f {
             "NULLIF" => {
                 if v[0].is_null_like() {
@@ -283,6 +321,82 @@ impl Machine<'_> {
                 let scale = v.get(1).map(|x| integer(x, at)).transpose()?.unwrap_or(0) as i32;
                 Ok(Value::Number(if f == "ROUND" { n.round_scale(scale) } else { truncated(&n, scale, at)? }))
             }
+            "REMAINDER" => {
+                let (n, m) = (number(&v[0], at)?, number(&v[1], at)?);
+                // In a PL/SQL expression a divisor of zero is ORA-06502, not ORA-01476
+                // (measured: REMAINDER(11, 0)).
+                if m.cmp(&Number::ZERO).is_eq() {
+                    return Err(value_error(None, at));
+                }
+                let q = n.div(&m).map_err(|_| value_error(None, at))?.round_scale(0);
+                let prod = m.mul(&q).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                n.sub(&prod).map(Value::Number).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))
+            }
+            "BITAND" => {
+                // Measured: the arguments are cut toward zero; negative ones as two's complement.
+                let a = truncated(&number(&v[0], at)?, 0, at)?.as_integer().ok_or_else(|| not_yet("BITAND of a number beyond the 64 bits of PL/SQL integers here"))?;
+                let b = truncated(&number(&v[1], at)?, 0, at)?.as_integer().ok_or_else(|| not_yet("BITAND of a number beyond the 64 bits of PL/SQL integers here"))?;
+                let r = (a & b).to_string();
+                Ok(Value::Number(Number::parse(&r).ok_or_else(|| value_error(None, at))?))
+            }
+            "REVERSE" => text_result(text(&v[0], at)?.chars().rev().collect(), at),
+            "ASCIISTR" => Ok(Value::text(asciistr(&text(&v[0], at)?))),
+            "UNISTR" => text_result(unistr(&text(&v[0], at)?)?, at),
+            "LENGTHB" => Ok(count(text(&v[0], at)?.len())),
+            "LENGTHC" | "LENGTH4" => Ok(count(text(&v[0], at)?.chars().count())),
+            "LENGTH2" => Ok(count(text(&v[0], at)?.encode_utf16().count())),
+            "SUBSTRB" | "SUBSTRC" | "SUBSTR2" | "SUBSTR4" => {
+                let s = text(&v[0], at)?;
+                let position = integer(&v[1], at)?;
+                let length = v.get(2).map(|x| integer(x, at)).transpose()?;
+                let out = match f {
+                    "SUBSTRB" => {
+                        let units: Vec<u8> = s.bytes().collect();
+                        let out = substr_units(&units, position, length);
+                        String::from_utf8(out).map_err(|_| not_yet("SUBSTRB which cuts a character, whose bytes are no valid text of AL32UTF8"))?
+                    }
+                    "SUBSTR2" => {
+                        let units: Vec<u16> = s.encode_utf16().collect();
+                        let out = substr_units(&units, position, length);
+                        String::from_utf16(&out).map_err(|_| not_yet("SUBSTR2 which cuts a character of two UTF-16 units"))?
+                    }
+                    "SUBSTR4" => {
+                        let units: Vec<u32> = s.chars().map(u32::from).collect();
+                        let out = substr_units(&units, position, length);
+                        out.into_iter().map(|x| char::from_u32(x).ok_or_else(|| not_yet("SUBSTR4 of a value which is no character"))).collect::<Done<String>>()?
+                    }
+                    _ => {
+                        let units: Vec<char> = s.chars().collect();
+                        substr_units(&units, position, length).into_iter().collect()
+                    }
+                };
+                text_result(out, at)
+            }
+            "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" => {
+                let s = text(&v[0], at)?;
+                let sub = text(&v[1], at)?;
+                let from = v.get(2).map(|x| integer(x, at)).transpose()?.unwrap_or(1);
+                let nth = v.get(3).map(|x| integer(x, at)).transpose()?.unwrap_or(1);
+                if nth < 1 {
+                    return Err(value_error(None, at));
+                }
+                let at_pos = match f {
+                    "INSTRB" => instr_units(s.as_bytes(), sub.as_bytes(), from, nth as usize),
+                    "INSTRC" => {
+                        let (a, b): (Vec<char>, Vec<char>) = (s.chars().collect(), sub.chars().collect());
+                        instr_units(&a, &b, from, nth as usize)
+                    }
+                    "INSTR2" => {
+                        let (a, b): (Vec<u16>, Vec<u16>) = (s.encode_utf16().collect(), sub.encode_utf16().collect());
+                        instr_units(&a, &b, from, nth as usize)
+                    }
+                    _ => {
+                        let (a, b): (Vec<u32>, Vec<u32>) = (s.chars().map(u32::from).collect(), sub.chars().map(u32::from).collect());
+                        instr_units(&a, &b, from, nth as usize)
+                    }
+                };
+                Ok(count(at_pos))
+            }
             "POWER" => {
                 let (a, b) = (number(&v[0], at)?, number(&v[1], at)?);
                 match a.pow(&b) {
@@ -332,6 +446,346 @@ impl Machine<'_> {
         }
         Ok(best)
     }
+}
+
+impl Machine<'_> {
+    /// REGEXP_LIKE, REGEXP_COUNT, REGEXP_INSTR, REGEXP_SUBSTR and REGEXP_REPLACE (SQL Language
+    /// Reference 23, ch. 7, "Regular Expression Functions"; measured on Oracle Database Free
+    /// 23.26.4): the positions count characters, NULL arguments give NULL (but a NULL pattern to
+    /// REGEXP_REPLACE gives the source, and a NULL replacement removes the match), and positions
+    /// and occurrences below 1 are ORA-01428 with the value.
+    fn regexp_call(&self, f: &str, v: &[Value], at: Pos) -> Done<Value> {
+        let source = &v[0];
+        if source.is_null_like() {
+            return Ok(Value::Null);
+        }
+        let s = text(source, at)?;
+        let pattern = &v[1];
+        if pattern.is_null_like() {
+            return if f == "REGEXP_REPLACE" { Ok(Value::text(s)) } else { Ok(Value::Null) };
+        }
+        let pattern = text(pattern, at)?;
+        let too_small = |n: i64| -> Done<()> {
+            if n < 1 { Err(raised(1428, &format!("ORA-01428: Argument {n} is out of range."), at)) } else { Ok(()) }
+        };
+        let optional_number = |i: usize, default: i64| -> Done<Option<i64>> {
+            match v.get(i) {
+                None => Ok(Some(default)),
+                Some(x) if x.is_null_like() => Ok(None),
+                Some(x) => Ok(Some(integer(x, at)?)),
+            }
+        };
+        let param = |i: usize| -> Done<Option<String>> {
+            match v.get(i) {
+                None => Ok(None),
+                Some(x) if x.is_null_like() => Ok(None),
+                Some(x) => Ok(Some(text(x, at)?)),
+            }
+        };
+        let position = |index: usize| -> Done<Option<i64>> {
+            match optional_number(index, 1)? {
+                Some(p) => {
+                    too_small(p)?;
+                    Ok(Some(p))
+                }
+                None => Ok(None),
+            }
+        };
+        match f {
+            "REGEXP_LIKE" => {
+                let param = param(2)?;
+                let re = regex_of(&pattern, param.as_deref(), at)?;
+                Ok(Value::Boolean(re.is_match(&s)))
+            }
+            "REGEXP_COUNT" => {
+                let Some(position) = position(2)? else { return Ok(Value::Null) };
+                let param = param(3)?;
+                let re = regex_of(&pattern, param.as_deref(), at)?;
+                let Some((byte_start, _)) = char_start(&s, position as usize) else { return Ok(count(0)); };
+                Ok(count(re.find_iter(&s[byte_start..]).count()))
+            }
+            "REGEXP_INSTR" => {
+                let Some(position) = position(2)? else { return Ok(Value::Null) };
+                let occurrence = match optional_number(3, 1)? {
+                    Some(n) => {
+                        too_small(n)?;
+                        n as usize
+                    }
+                    None => return Ok(Value::Null),
+                };
+                let return_option = match optional_number(4, 0)? {
+                    Some(n) if n == 0 || n == 1 => n,
+                    Some(other) => return Err(raised(1428, &format!("ORA-01428: Argument {other} is out of range."), at)),
+                    None => return Ok(Value::Null),
+                };
+                let param = param(5)?;
+                let subexpr = match optional_number(6, 0)? {
+                    Some(n) if n >= 0 => n as usize,
+                    Some(other) => return Err(raised(1428, &format!("ORA-01428: Argument {other} is out of range."), at)),
+                    None => return Ok(Value::Null),
+                };
+                let re = regex_of(&pattern, param.as_deref(), at)?;
+                let Some((byte_start, base_chars)) = char_start(&s, position as usize) else { return Ok(count(0)); };
+                let hay = &s[byte_start..];
+                let mut found = None;
+                if subexpr == 0 {
+                    for (k, m) in re.find_iter(hay).enumerate() {
+                        if k + 1 == occurrence {
+                            found = Some((m.start(), m.end()));
+                            break;
+                        }
+                    }
+                } else {
+                    for (k, c) in re.captures_iter(hay).enumerate() {
+                        if k + 1 == occurrence {
+                            found = c.get(subexpr).map(|m| (m.start(), m.end()));
+                            break;
+                        }
+                    }
+                }
+                Ok(match found {
+                    Some((a, b)) => count(base_chars + if return_option == 0 { s[byte_start..byte_start + a].chars().count() + 1 } else { s[byte_start..byte_start + b].chars().count() + 1 }),
+                    None => count(0),
+                })
+            }
+            "REGEXP_SUBSTR" => {
+                let Some(position) = position(2)? else { return Ok(Value::Null) };
+                let occurrence = match optional_number(3, 1)? {
+                    Some(n) => {
+                        too_small(n)?;
+                        n as usize
+                    }
+                    None => return Ok(Value::Null),
+                };
+                let param = param(4)?;
+                let subexpr = match optional_number(5, 0)? {
+                    Some(n) if n >= 0 => n as usize,
+                    Some(other) => return Err(raised(1428, &format!("ORA-01428: Argument {other} is out of range."), at)),
+                    None => return Ok(Value::Null),
+                };
+                let re = regex_of(&pattern, param.as_deref(), at)?;
+                let Some((byte_start, _)) = char_start(&s, position as usize) else { return Ok(Value::Null); };
+                let hay = &s[byte_start..];
+                let mut found: Option<String> = None;
+                if subexpr == 0 {
+                    if let Some(m) = re.find_iter(hay).nth(occurrence - 1) {
+                        found = Some(m.as_str().to_string());
+                    }
+                } else if let Some(c) = re.captures_iter(hay).nth(occurrence - 1) {
+                    found = c.get(subexpr).map(|m| m.as_str().to_string());
+                }
+                match found {
+                    Some(t) => text_result(t, at),
+                    None => Ok(Value::Null),
+                }
+            }
+            "REGEXP_REPLACE" => {
+                let replacement = match v.get(2) {
+                    Some(x) if !x.is_null_like() => text(x, at)?,
+                    _ => String::new(),
+                };
+                let Some(position) = position(3)? else { return Ok(Value::Null) };
+                let occurrence = match optional_number(4, 0)? {
+                    Some(n) if n >= 0 => n as usize,
+                    Some(other) => return Err(raised(1428, &format!("ORA-01428: Argument {other} is out of range."), at)),
+                    None => return Ok(Value::Null),
+                };
+                let param = param(5)?;
+                let re = regex_of(&pattern, param.as_deref(), at)?;
+                let Some((byte_start, _)) = char_start(&s, position as usize) else { return text_result(s, at); };
+                let mut out = s[..byte_start].to_string();
+                let mut last = byte_start;
+                let mut count_matches = 0usize;
+                for caps in re.captures_iter(&s[byte_start..]) {
+                    let Some(m) = caps.get(0) else { continue };
+                    count_matches += 1;
+                    if occurrence != 0 && count_matches != occurrence {
+                        continue;
+                    }
+                    out.push_str(&s[last..byte_start + m.start()]);
+                    if replacement.contains('\\') {
+                        let mut chars = replacement.chars();
+                        while let Some(c) = chars.next() {
+                            if c == '\\' {
+                                match chars.next() {
+                                    Some(d) if d.is_ascii_digit() => {
+                                        let n = d.to_digit(10).unwrap_or(0) as usize;
+                                        if let Some(g) = caps.get(n) {
+                                            out.push_str(g.as_str());
+                                        }
+                                    }
+                                    Some('\\') => out.push('\\'),
+                                    Some(other) => {
+                                        out.push('\\');
+                                        out.push(other);
+                                    }
+                                    None => out.push('\\'),
+                                }
+                            } else {
+                                out.push(c);
+                            }
+                        }
+                    } else {
+                        out.push_str(&replacement);
+                    }
+                    last = byte_start + m.end();
+                    if occurrence != 0 && count_matches == occurrence {
+                        break;
+                    }
+                }
+                out.push_str(&s[last..]);
+                text_result(out, at)
+            }
+            _ => Err(not_yet(&format!("the function {f}"))),
+        }
+    }
+}
+
+/// A regular expression from a pattern and the match parameter of Oracle (SQL Language Reference 23,
+/// REGEXP_LIKE): i, c, n, m, x.
+fn regex_of(pattern: &str, param: Option<&str>, _at: Pos) -> Done<Regex> {
+    let mut b = RegexBuilder::new(pattern);
+    let (mut insensitive, mut sensitive) = (false, false);
+    if let Some(p) = param {
+        for c in p.chars() {
+            match c {
+                'i' => {
+                    insensitive = true;
+                    b.case_insensitive(true);
+                }
+                'c' => {
+                    sensitive = true;
+                    b.case_insensitive(false);
+                }
+                'n' => {
+                    b.dot_matches_new_line(true);
+                }
+                'm' => {
+                    b.multi_line(true);
+                }
+                'x' => {
+                    b.ignore_whitespace(true);
+                }
+                other => return Err(not_yet(&format!("the match parameter {other:?} of a regular expression"))),
+            }
+        }
+    }
+    if insensitive && sensitive {
+        return Err(not_yet("a regular expression with both i and c as its match parameter"));
+    }
+    b.build().map_err(|_| not_yet("this regular expression, which the engine of regular expressions here does not take"))
+}
+
+/// The byte at which character position (from 1) begins, if it is not after the end, and the
+/// number of characters before it.
+fn char_start(s: &str, position: usize) -> Option<(usize, usize)> {
+    let n = s.chars().count();
+    if position > n {
+        return None;
+    }
+    let mut byte = 0;
+    for (k, (_i, c)) in s.char_indices().enumerate() {
+        if k + 1 == position {
+            return Some((byte, k));
+        }
+        byte += c.len_utf8();
+    }
+    None
+}
+
+/// ASCIISTR: each character outside ASCII as a backslash and XXXX in upper case, as UTF-16 units
+/// (SQL Language Reference 23, ASCIISTR; measured: ASCIISTR('aé日') is a\00E9\65E5).
+fn asciistr(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            let mut buf = [0u16; 2];
+            for u in c.encode_utf16(&mut buf) {
+                out.push_str(&format!("\\{u:04X}"));
+            }
+        }
+    }
+    out
+}
+
+/// UNISTR: a backslash and four hexadecimal digits are a UTF-16 unit, a surrogate pair is one
+/// character, and two backslashes are one (SQL Language Reference 23, UNISTR; measured:
+/// UNISTR('a\00E9\65E5') is 'aé日').
+fn unistr(s: &str) -> Done<String> {
+    let chars: Vec<char> = s.chars().collect();
+    let mut units: Vec<u16> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '\\' {
+            if chars.get(i + 1) == Some(&'\\') {
+                units.push(u16::from(b'\\'));
+                i += 2;
+                continue;
+            }
+            let hex: String = chars.get(i + 1..i + 5).ok_or_else(|| not_yet("a backslash escape of UNISTR with fewer than four digits"))?.iter().collect();
+            let unit = u16::from_str_radix(&hex, 16).map_err(|_| not_yet("a backslash escape of UNISTR which is no hexadecimal"))?;
+            units.push(unit);
+            i += 5;
+        } else {
+            let c = chars[i];
+            let mut buf = [0u16; 2];
+            units.extend_from_slice(c.encode_utf16(&mut buf));
+            i += 1;
+        }
+    }
+    String::from_utf16(&units).map_err(|_| not_yet("an unpaired surrogate in UNISTR"))
+}
+
+/// SUBSTR over units of any kind: characters, bytes, UTF-16 units or code points.
+fn substr_units<T: Clone>(s: &[T], position: i64, length: Option<i64>) -> Vec<T> {
+    let n = s.len() as i64;
+    let start = match position {
+        0 => 0,
+        p if p > 0 => p - 1,
+        p => n + p,
+    };
+    if start < 0 || start >= n || length.is_some_and(|l| l < 1) {
+        return Vec::new();
+    }
+    let end = match length {
+        Some(l) => (start + l).min(n),
+        None => n,
+    };
+    s[start as usize..end as usize].to_vec()
+}
+
+/// INSTR over units of any kind: the position of the nth occurrence, forward or backward.
+fn instr_units<T: PartialEq>(s: &[T], sub: &[T], from: i64, nth: usize) -> usize {
+    let n = s.len() as i64;
+    let m = sub.len() as i64;
+    let at = |i: i64| i >= 0 && i + m <= n && s[i as usize..(i + m) as usize] == *sub;
+    let mut found = 0;
+    if from > 0 {
+        let mut i = from - 1;
+        while i + m <= n {
+            if at(i) {
+                found += 1;
+                if found == nth {
+                    return i as usize + 1;
+                }
+            }
+            i += 1;
+        }
+    } else if from < 0 {
+        let mut i = n + from;
+        while i >= 0 {
+            if at(i) {
+                found += 1;
+                if found == nth {
+                    return i as usize + 1;
+                }
+            }
+            i -= 1;
+        }
+    }
+    0
 }
 
 /// A CHAR as a VARCHAR2, as the functions of the package STANDARD give it.

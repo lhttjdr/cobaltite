@@ -474,7 +474,11 @@ fn statements_of_sql() {
     let r = block(
         "BEGIN
            SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO;
+           WITH W AS (SELECT 1 N FROM DUAL) SELECT N INTO :EMP-NAME FROM W;
+           SELECT EMPNO BULK COLLECT INTO LIST FROM EMP;
            INSERT INTO LOG VALUES (M);
+           INSERT INTO LOG VALUES (M) RETURNING LOGID INTO X;
+           UPDATE EMP SET SAL = SAL * 2 RETURNING SAL INTO :EMP-NAME, X;
            UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE;
            DELETE FROM T4;
            LOCK TABLE EMP IN EXCLUSIVE MODE;
@@ -492,7 +496,11 @@ fn statements_of_sql() {
         nodes(&r, "plsqlSql"),
         [
             "SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO",
+            "WITH W AS (SELECT 1 N FROM DUAL) SELECT N INTO :EMP-NAME FROM W",
+            "SELECT EMPNO BULK COLLECT INTO LIST FROM EMP",
             "INSERT INTO LOG VALUES (M)",
+            "INSERT INTO LOG VALUES (M) RETURNING LOGID INTO X",
+            "UPDATE EMP SET SAL = SAL * 2 RETURNING SAL INTO :EMP-NAME, X",
             "UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE",
             "DELETE FROM T4",
             "LOCK TABLE EMP IN EXCLUSIVE MODE",
@@ -879,4 +887,20 @@ fn create_package_and_body_of_pro_cobol() {
     assert_eq!(count(&r, "packageBodyDefinition"), 1);
     assert_eq!(nodes(&r, "plsqlAssignment"), ["R := N * 2;"]);
     assert_eq!(nodes(&r, "hostParameterSpecification"), Vec::<String>::new());
+}
+
+/// Quoted user-defined identifiers in expressions and calls (PL/SQL Language Reference 23, ch. 2,
+/// "Quoted User-Defined Identifiers"; measured on Oracle Database Free 23.26.4: a block calls
+/// `"SYS"."DBMS_RANDOM"."SEED"(1)` and reads `"SYS"."DBMS_RANDOM"."VALUE"`). A token in double
+/// quotation marks is a delimited identifier here, and still a string of COBOL; a string literal of
+/// SQL and PL/SQL is in single quotation marks.
+#[test]
+fn quoted_identifiers_in_expressions() {
+    let r = block(
+        "BEGIN \"DBMS_RANDOM\".\"SEED\"(1); :H1 := \"SYS\".\"DBMS_RANDOM\".\"VALUE\"; :H2 := SYS.\"DBMS_RANDOM\".\"VALUE\" + \"SYS\".DBMS_RANDOM.VALUE; :H3 := \"SYS\".\"DBMS_RANDOM\".\"STRING\"('U', 10) || 'x'; END;",
+    );
+    assert_eq!(count(&r, "plsqlCall"), 1);
+    assert_eq!(count(&r, "plsqlReference"), 4);
+    assert_eq!(count(&r, "delimitedIdentifier"), 11);
+    assert_eq!(nodes(&r, "stringLiteral"), ["'U'", "'x'"]);
 }

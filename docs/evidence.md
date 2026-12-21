@@ -410,12 +410,21 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
 
 ## PL/SQL: control statements on Oracle Database Free 23.26
 
-The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml.
+The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO, with the iterator of chapter 14 (FOR LOOP Statement Overview, Iterator). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml and collections.toml.
 
 - **FOR bounds.**
   - They are evaluated once and rounded half away from zero: `1.5..3.5` is 2, 3 and 4.
   - A NULL bound is ORA-06502, and a bound beyond PLS_INTEGER is ORA-01426.
   - A BOOLEAN bound is PLS-00862, reported where the range begins.
+- **FOR iteration controls of 21c.**
+  - The implicit type of the iterand is that of Table 14-1: PLS_INTEGER for a stepped control and a single expression control, the element type of the collection for VALUES OF, its index type for INDICES OF, and the index type and the element type for PAIRS OF. An explicit type converts each value; one beyond it is ORA-06502 (`NUMBER(2)` with 100).
+  - The bounds, the step and the single expression are converted to the type of the iterand: `BY 2.5` is 3 and `BY 0.5` is 1 for PLS_INTEGER, `BY 0.4` is 0 and ORA-06502; `FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` is 1, 1.3, 1.6, 1.9. A step of 0, below 0 or NULL is ORA-06502, and a text which is no number is ORA-06502 with its detail.
+  - The value after the last of a range is tested before it is converted to the type: `2147483645..2147483647 BY 2` ends without ORA-01426 (a step or bound beyond PLS_INTEGER is ORA-01426 when the control starts).
+  - The iterand is immutable unless MUTABLE, or all the controls are cursor controls: an assignment is PLS-00363. With MUTABLE, the changed value of a stepped or REPEAT control is the one the next value is from; a VALUES OF, INDICES OF or PAIRS OF value does not change the sequence. The index iterand of INDICES OF and of PAIRS OF cannot be MUTABLE: PLS-00861 at line 0, column 0, and PLS-00854 at the iterand.
+  - The iterand of the first control is the default value of its type, NULL: `FOR i IN i + 1..3` is ORA-06502 when it runs. Between controls the iterand keeps the last value it had, the value a WHILE was not TRUE for too; a control which produces no value leaves it as it was.
+  - A collection variable is read at each step (the manual leaves what happens when the collection changes unspecified): an element added in the loop body at a key after the current one is seen, and one deleted is skipped, in the order of its keys (binary order for text: 'C' < 'a' < 'b'). A null nested table and an empty associative array produce no values.
+  - WHILE is evaluated before WHEN on the same control, and an expression of neither which is not BOOLEAN is PLS-00382. A WHEN before a WHILE is PLS-00103 at the WHILE, with the list of an expression.
+  - The errors: PLS-00855 (PAIRS OF with one iterand, at the control), PLS-00856 (two iterands for a control which is not PAIRS OF, at the control), PLS-00857 (REVERSE of a single expression, at it), PLS-00860 (the expression is no collection, at line 0, column 0), PLS-00862 (the type of the iterand is not compatible with the control, at the control or where the range begins), PLS-00863 (the iterand must be numeric, at its name), and PLS-00364 (the loop index variable of an implicit type in the expression of its own collection control, at the use).
 - **Labels.**
   - A label after END LOOP or END CASE need not be that of the statement.
   - EXIT or CONTINUE with a label of two nested loops ends or goes on with the inner one.
@@ -425,21 +434,30 @@ The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the di
   - A label in an IF or CASE branch is PLS-00375. "Statement ignored" is then reported at the THEN or ELSE which begins that branch.
   - A label in a loop or a block is not seen from outside it: PLS-00201.
   - A label which two statements have is PLS-00371.
-- **Not done yet, and refused:** the iteration controls which 21c added to FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), and the cursor FOR loop of unit 10.
+- **Not done yet, and refused:** the cursor FOR loop of unit 10, and the cursor iteration controls of the iterator (LR 23, ch. 14, cursor_iteration_control).
 
 ## PL/SQL: functions of SQL in expressions on Oracle Database Free 23.26
 
-The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric and NULL-related functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml.
+The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric, NULL-related and regular expression functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20 and 2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml and sql_functions_more.toml.
 
 - **Result types.** A CHAR argument gives a VARCHAR2, as the package STANDARD declares them, but COALESCE and NULLIF give the argument as it is: for `C CHAR(5) := 'ab'`, `UPPER(C) = 'AB'` and `NVL(C, 'x') = 'ab'` are FALSE, `COALESCE(C, 'x') = 'ab'` is TRUE.
 - **Positions and lengths are rounded:** `SUBSTR('hello', 1.7, 2.9)` is `ell`, `LPAD('ab', 2.9)` is ` ab`, `ROUND(2.567, 1.9)` is 2.57.
 - **Arguments which are not needed are not converted:** `NVL(1, 'x')` and `COALESCE(1, 'a')` are 1.
+- **REMAINDER and BITAND.** REMAINDER is n - m*ROUND(n/m), with the quotient rounded half away from zero: `REMAINDER(11, 4)` is -1, `REMAINDER(11, 5)` is 1, `REMAINDER(5.5, 2)` is -.5. In a PL/SQL expression a divisor of zero is ORA-06502 without a detail (measured: `REMAINDER(11, 0)`), not ORA-01476. BITAND cuts its arguments toward zero and takes negative ones as two's complement: `BITAND(1.9, 2)` is 0, `BITAND(-1, 5)` is 5, `BITAND(-1, -5)` is -5.
+- **ASCIISTR and UNISTR.** ASCIISTR writes each character outside ASCII as a backslash and four upper-case hexadecimal digits for its UTF-16 units (`ASCIISTR('aé日')` is `a\00E9\65E5`); UNISTR reads them back, and `\\` is one backslash.
+- **Bytes, characters, UTF-16 units and code points.** The database character set is AL32UTF8 and NCHAR is AL16UTF16: `LENGTHB('é日a')` is 6, and LENGTHC, LENGTH2 and LENGTH4 are 3. SUBSTRB and INSTRB count bytes, SUBSTRC and INSTRC characters, SUBSTR2 and INSTR2 UTF-16 units, SUBSTR4 and INSTR4 code points; positions and lengths are rounded as the others (`SUBSTR2('é日a', 2.9, 1.2)` is `a`).
+- **REVERSE** is a function of SQL, but the PL/SQL compiler of Oracle Database Free 23.26.4 does not know it: `REVERSE('abc')` in a PL/SQL expression is PLS-00201 "identifier 'REVERSE' must be declared" at its name.
+- **Functions of SQL only.** DECODE, DUMP and the others named in "SQL Functions in PL/SQL Expressions" (BIN_TO_NUM, LNNVL, SYS_CONNECT_BY_PATH, WIDTH_BUCKET, COLLATION, NLS_COLLATION_ID, NLS_COLLATION_NAME) are PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only" at the name of the function, with "Statement ignored" at the statement.
+- **Regular expression functions** (SQL Language Reference 23, ch. 7, "Regular Expression Functions"): REGEXP_LIKE, REGEXP_COUNT, REGEXP_INSTR, REGEXP_SUBSTR and REGEXP_REPLACE.
+  - REGEXP_LIKE is a BOOLEAN in a PL/SQL expression; a match is leftmost-first, as Oracle's (`REGEXP_SUBSTR('abc', 'b|bc')` is `b`). The match parameters i, c, n, m and x are taken; another letter, or a pattern the engine here does not take, is refused.
+  - A NULL argument gives NULL, except that a NULL pattern to REGEXP_REPLACE gives the source and a NULL replacement removes the match. A position or an occurrence below 1 is ORA-01428 "Argument N is out of range." at the line of the call, with its Help line; a return option or subexpression out of range is the same.
+  - `REGEXP_COUNT('banana', 'an')` is 2; `REGEXP_INSTR('banana', 'an', 1, 2)` is 4, and with return option 1 the position after the first match is 4; `REGEXP_SUBSTR('banana', 'an.')` is `ana`; `REGEXP_REPLACE('banana', 'a(.)', '<\1>')` is `b<n><n>a`, and occurrence 0 in REGEXP_REPLACE replaces all.
 - **Errors.**
   - ORA-06502 without a detail: `INSTR` with an occurrence of 0, `CHR(-1)`, `POWER(0, -1)`.
   - ORA-06502 "character to number conversion error" for a text which is no number where a number is wanted.
   - ORA-06502 "character string buffer too small" for a result longer than 32767 bytes.
   - PLS-00306 at the name of the function, with "Statement ignored", for a wrong number of arguments or a BOOLEAN argument, also `COALESCE` with one argument.
-- **Not done yet, and refused:** `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions (the functions of dates are in the next section).
+- **Not done yet, and refused:** `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII in UPPER, LOWER, INITCAP, ASCII and the date functions, a SUBSTRB which would take only some bytes of a character, and the other functions of chapter 7 (the math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, TO_CLOB and the like; the functions of dates are in the next section).
 
 <a id="plsql-date-functions"></a>
 
@@ -589,6 +607,27 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - ORA-00904 of a name: `PL/SQL: ORA-00904: "NN": invalid identifier` at the name, then `PL/SQL: SQL Statement ignored` where the statement begins; the compilation goes on with the next statement. DBMS_SQL gives the same message and place.
   - A constant as a target: PLS-00403; an undeclared target: PLS-00201. Each comes with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at the target, and the statement is ignored.
   - `SQL%BOGUS`: PLS-00207 at the attribute, Statement ignored.
+- **WITH, LOCK TABLE and SET TRANSACTION** (measured on 2026-12-21). DBMS_SQL.PARSE takes `WITH W AS (SELECT N FROM T) SELECT N FROM W` and DESCRIBE_COLUMNS gives its columns; it takes `LOCK TABLE T IN SHARE MODE` and `SET TRANSACTION READ ONLY` with no column.
+  - `WITH ... SELECT ... INTO` gives its row and SQL%ROWCOUNT is 1; a variable of PL/SQL inside the WITH clause is a bind variable, as elsewhere.
+  - LOCK TABLE: SQL%ROWCOUNT is 0 and SQL%FOUND FALSE.
+  - SET TRANSACTION: SQL%ROWCOUNT is 0. As LR 23, 7-51 says, it must be first in a transaction: after an open transaction Oracle gives ORA-01453 "SET TRANSACTION must be first statement of transaction".
+- **BULK COLLECT INTO** (LR 23, ch. 13, BULK COLLECT Clause, 13-26; measured on 2026-12-21). The cases are in sql.toml.
+  - All the rows go into the collection; SQL%ROWCOUNT is their number. With no row no exception is raised: the collection is empty (COUNT 0), SQL%ROWCOUNT 0, SQL%FOUND FALSE and SQL%NOTFOUND TRUE.
+  - The collection is replaced whole: an associative array loses the elements it had (a(5) and a(10) before two rows leave a(1) and a(2)); a null nested table is initialized.
+  - The columns are converted to the element type as an assignment converts: a number into a collection of VARCHAR2, a text which is a number into one of NUMBER.
+  - An associative array indexed by VARCHAR2 is PLS-00657 at the target, with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at it and `PL/SQL: SQL Statement ignored` at the statement. A target which is no collection is refused by the interpreter, as Oracle's PLS-00497 comes at another place (the statement for a scalar, the target for a record).
+- **RETURNING INTO** (LR 23, ch. 14, RETURNING INTO Clause, 14-157 to 14-160; measured on 2026-12-21). The cases are in sql.toml.
+  - INSERT, UPDATE and DELETE with RETURNING expressions INTO variables put the values of the row into them, and SQL%ROWCOUNT is 1; a record target gets the fields of the row.
+  - With no row the targets keep their values, SQL%ROWCOUNT is 0 and SQL%FOUND FALSE. A variable of PL/SQL in an expression of RETURNING is a bind variable.
+  - More than one row: ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows` (the whole message, 99 characters), its changes are undone as those of a statement of PL/SQL which fails are, and in its handler SQL%ROWCOUNT is the rows which the statement processed (2).
+  - At the compilation: an undeclared target is PLS-00201 and a constant is PLS-00403 at the target, each with `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause` at the target and `PL/SQL: SQL Statement ignored` at the statement; too few or too many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the statement, with SQL Statement ignored at the statement, and the same for a record whose fields are not as many as the expressions.
+  - Refused: more than one record target (Oracle tells PLS-00494 at the statement with ORA-03057 at the semicolon), BULK COLLECT of RETURNING INTO, and targets of types other than numbers and texts.
+- **FORALL** (LR 23, ch. 13, FORALL Statement; ch. 14, FORALL Statement, 14-105 to 14-107; measured on 2026-12-21). The cases are in sql.toml.
+  - The DML statement runs for each index; the iteration variable is used in it only as the subscript of a collection, `a(i)`, which is a bind array. SQL%ROWCOUNT is the rows of all the iterations.
+  - An error stops the FORALL: the rows of the iterations before it stay, those after it do not run, and in its handler SQL%ROWCOUNT is the rows before it (measured: 1 of 3, where the second is a duplicate).
+  - INDICES OF a sparse associative array and VALUES OF a collection of PLS_INTEGER give the indexes which they have.
+  - The iteration variable in an expression is PLS-00430 at it, with PLS-00435 at the DML statement; a DML statement with no collection indexed by it is PLS-00435 alone.
+  - Refused: SAVE EXCEPTIONS, RETURNING INTO in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows for a scalar target), VALUES OF an empty collection, a lower bound above the upper, and INDICES OF a collection of other kinds than those here.
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
 
 <a id="plsql-host-tables"></a>
@@ -636,12 +675,34 @@ The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types
   - Disabled, GET_LINE gives NULL and 1.
   - Numbers, dates and intervals are put as text by their default formats.
   - GET_LINE into a NUMBER converts the line (`' 12 '` is 12; 'x' is ORA-06502 at the line of the call).
+- **GET_LINES.** Its lines argument is DBMS_OUTPUT.CHARARR (TABLE OF VARCHAR2(32767) INDEX BY BINARY_INTEGER) or SYS.DBMSOUTPUT_LINESARRAY (VARRAY(2147483647) OF VARCHAR2(32767)).
+  - numlines is rounded half away from zero; 0, a negative or NULL get nothing. The lines got are 1 to m of the collection; when fewer were there than asked, a NULL follows them at m+1, and when as many were there as asked there is none. The collection replaces the old one, and numlines gets m.
+  - Disabled, m is 0 and the collection is empty. A GET_LINES with numlines 0 or less does not make the next PUT discard the older lines, as one with numlines more than 0 does.
+  - A collection of another type is PLS-00306 at the call, and a literal numlines PLS-00363 at the literal.
 - **Errors of the compilation**, each with "Statement ignored" at the call:
   - PLS-00306 at the name, for a wrong number of arguments or a BOOLEAN.
   - PLS-00363 at each literal for an OUT parameter of GET_LINE, with one "Statement ignored" after all of them.
   - PLS-00302 at a name which the package does not have; PLS-00221 for the package alone; PLS-00222 with the last name for a procedure called as a function.
   - A variable called as a function is also PLS-00222, as the variable hides the function of its name.
-- **Not done yet, and refused:** GET_LINES, whose arrays are collections; and the errors raised inside the package (ORU-10027 buffer overflow, ORU-10028 line length overflow, ORA-06502 for a line longer than its variable), whose ORA-06512 lines are those of SYS.DBMS_OUTPUT.
+- **Errors raised inside the package**, with the ORA-06512 lines of SYS.DBMS_OUTPUT before that of the call:
+  - The buffer full is ORA-20000 "ORA-20000: ORU-10027: buffer overflow, limit of N bytes", with package lines 32 and 145 (and 167 after them for PUT_LINE).
+  - A line of more than 32767 bytes is ORA-20000 "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line", with lines 32 and 139 (and 167 after them for PUT_LINE).
+  - GET_LINE into a variable too short is ORA-06502 "character string buffer too small" with line 222 and the Help line.
+  - ORA-20000 has no Help line.
+
+<a id="plsql-dbms-random"></a>
+
+## PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26
+
+The interpreter follows the chapter DBMS_RANDOM of the PTR 23. Where the chapter is silent or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-21. The cases are in crates/cobaltite-plsql/tests/cases/dbms_random.toml. The manual fixes the ranges and that a seed repeats a sequence, not the values; the generator here is SplitMix64, kept in the session.
+
+- **VALUE** gives a NUMBER in [0, 1), as `DBMS_RANDOM.VALUE` or `VALUE()`. `VALUE(low, high)` gives a number in [low, high), also when low is greater than high (the bounds are swapped); `VALUE(5, 5)` is 5; a numeric text is converted (`VALUE('1', '2')`); a NULL bound gives NULL. **NORMAL** gives a NUMBER of the standard normal distribution, and **RANDOM** a BINARY_INTEGER in [-2^31, 2^31).
+- **STRING(opt, len)** gives a string of len characters, with len rounded half away from zero; 0 or a negative gives NULL, and more than 4000 gives 4000 characters.
+  - The option is a CHAR in any case: u or U A-Z (also the default for an unknown option or NULL), l or L a-z, a or A A-Z and a-z, x or X 0-9 and A-Z, p or P printable ASCII from 32 to 126. A number is taken as text (1 is the default).
+  - A NULL length is ORA-06502 "PL/SQL: value or conversion error" inside SYS.DBMS_RANDOM at line 211, with the line of the call and the Help line after it; a text length which is no number is ORA-06502 "character to number conversion error" at the call.
+- **SEED** has two overloads, a number and a text of at most 2000 bytes. The same seed gives the same sequence; `SEED(1.5)` is `SEED(2)` (rounded); a text seeds by its characters. A text longer than 2000 bytes is ORA-06502 "character string buffer too small" inside SYS.DBMS_RANDOM at line 26. `INITIALIZE(n)` seeds and gives the same sequence as `SEED(n)`; `TERMINATE` leaves a generator which initializes itself again on the next call.
+- **Compilation errors**, each with "Statement ignored" at the call: PLS-00306 at the name for a wrong number or type of arguments (VALUE with one argument, NORMAL(1), RANDOM(1), STRING(TRUE, 2), SEED(TRUE), TERMINATE(1)); PLS-00307 at the name for `SEED(NULL)`, which both overloads take; PLS-00222 at the name for SEED called as a function; PLS-00302 at the component for a name DBMS_RANDOM does not have. Called as a statement, VALUE is PLS-00306 and NORMAL, RANDOM and STRING are PLS-00221 with their name. Without parentheses in an expression, VALUE, NORMAL and RANDOM are their value, STRING is PLS-00306 at STRING, and SEED is PLS-00306 at SEED.
+- **Not done yet, and refused:** UTL_RAW and DBMS_LOB (their values are RAW and LOB types, which a block does not have yet; DBMS_LOB also needs the database), and the other packages.
 
 ## PL/SQL: records and collections on Oracle Database Free 23.26
 
@@ -679,3 +740,28 @@ The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pa
   - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
   - %ROWTYPE, which needs a table of the database.
   - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.
+
+## Pro*COBOL: the refused statements in the manuals on docs.oracle.com
+
+Checked on 2026-12-21 for the three statements of [input.md](input.md#statements-of-procobol-which-are-refused) which are refused, and for a subquery over more than one table as the table of DML. All are the pages of Oracle on docs.oracle.com, the official manuals; no other site is used.
+
+- **`WHENEVER ... DO CALL` of an unquoted name.**
+  - Pro\*COBOL Programmer's Guide 26ai, Error Handling and Diagnostics, WHENEVER Directive: `EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`, "The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive", example `WHENEVER SQLERROR DO CALL "SQL-ERROR"`. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL Statements and Precompiler Directives, WHENEVER, `subprogram_name`: "The subprogram to be executed. It may have to be inside quotes".
+  - The same sentence in the guides of 21c, 19c (E96466-02), 12c (https://docs.oracle.com/database/121/LNPCB/pco08err.htm), 11.2 (e10826), 9.2 (A97385_01/a96109.pdf).
+  - Pro\*FORTRAN Supplement 21c, Error Handling and Diagnostics, WHENEVER: `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`, example `DO CALL INSERR`; the name is a FORTRAN subroutine. https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ has no DO CALL (its WHENEVER uses DO with a C function call).
+  - None says what a name without quotes is in COBOL.
+- **Host tables in `RETURNING ... INTO`.**
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: `{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`; "The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause." No word of host tables or several rows. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai, Host Tables: "You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements"; "Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed." No word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Host Arrays: the same sentence of INSERT, UPDATE, DELETE and SELECT, FETCH INTO, and of mixing; no word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: "Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL." https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai, INSERT, returning_clause: "When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html (UPDATE and DELETE the same).
+  - Oracle Call Interface Programmer's Guide, Binding and Defining in OCI, "Array Interface for DML RETURNING Statements in OCI": an interface of OCI, not of Pro\*COBOL.
+  - None tells how host tables are used in `RETURNING ... INTO`.
+- **A subquery over more than one table as the table of INSERT, UPDATE and DELETE.**
+  - SQL Language Reference 26ai, Using Subqueries: "You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai, CREATE VIEW, Notes on Updatable Views (key-preserved tables); DELETE: a DELETE of a join view uses the first key-preserved table, ORA-01752 if none. https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c, 24.1.5 DML Statements and Join Views (24.1.5.1 rules: one base table, UPDATE rule with ORA-01779 in 24.1.5.3.1, DELETE rule, INSERT rule with ORA-01776 in 24.1.5.3.3; 24.1.5.2 Key-Preserved Tables). https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - These rules depend on the keys of the database, so the statement is not refused: its answer or the database decides (crates/cobaltite-ir/src/sql.rs, not_updatable; tests/oracle/subquery.cbl).

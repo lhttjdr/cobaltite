@@ -508,7 +508,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 - 集計関数はそのマニュアルの一覧（「Aggregate Functions」）のもので、分析関数は `OVER` で分かります。
 - `FROM` の中の問合せも調べます。
 
-結合、ほかの関数（データベースにはユーザーの集計関数があり得ます）、式の行がどうなるかはデータベースによるので、これらは答えが何が起こるかを示します。それはどの表がキー保存か（CREATE VIEW、DELETE の ORA-01752）、どの関数が集計関数か、式を参照する UPDATE が何をするか（マニュアルは「update base table rows」できないとしか言いません）によります。
+結合、ほかの関数（データベースにはユーザーの集計関数があり得ます）、式の行がどうなるかはデータベースによるので、これらは答えが何が起こるかを示します。それはどの表がキー保存か（CREATE VIEW、DELETE の ORA-01752）、どの関数が集計関数か、式を参照する UPDATE が何をするか（マニュアルは「update base table rows」できないとしか言いません）によります。Oracle Database Administrator's Guide 19c の 24.1.5（「DML Statements and Join Views」）は同じ規則を UPDATE では ORA-01779、INSERT では ORA-01776 として述べ、SQL Language Reference 26（「Using Subqueries」）は副問合せが `INSERT`、`UPDATE`、`DELETE` で表の代わりになれると言います。したがって、二つ以上の表の副問合せは拒否せず、その答えかデータベースが決めます。
 
 `FOR UPDATE` 句や `FOR READ ONLY` 句を持つ副問合せ、または MODEL 句や `WITH READ ONLY` のように中に解析されないものがある副問合せは、その行を変更できるかをマニュアルが述べていません。データベースがなければ、その文は実行時に拒否します。
 
@@ -520,8 +520,8 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 
 次のものは、マニュアルが何をするかを述べていないので、理由を示して拒否します。「G」は Pro\*COBOL 10.2 Programmer's Guide です。
 
-- 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
-- `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
+- 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。2026-12-21 に docs.oracle.com でも調べました：26ai、21c、19c、12c、11.2、9.2 の Pro\*COBOL Programmer's Guide は同じ文です（Error Handling and Diagnostics。26ai の Embedded SQL Statements and Precompiler Directives：「The subprogram to be executed. It may have to be inside quotes」）。21c の Pro\*FORTRAN Supplement には `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>` があり、名前は FORTRAN の副プログラムです。Pro\*C/C++ には DO CALL がありません。COBOL で引用符のない名前が何かを述べたものはありません。
+- `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。2026-12-21 に docs.oracle.com でも調べました：26ai の Pro\*COBOL Programmer's Guide は DML Returning Clause（Embedded SQL）で同じ言葉で、Host Tables の章はホスト表を「input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements」とだけ挙げ、「in the VALUES, SET, INTO, or WHERE clause」でスカラーと混ぜないと言い、RETURNING には触れません。26ai の Pro\*C/C++ Programmer's Guide は Host Arrays について同じことを言い、DML Returning Clause については「Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL」と言います。26ai の SQL Language Reference は INSERT、UPDATE、DELETE についても「in bind arrays」のままです。DML RETURNING の配列インタフェースは OCI のもので（Oracle Call Interface Programmer's Guide、「Array Interface for DML RETURNING Statements in OCI」）、Pro\*COBOL のものではありません。`RETURNING ... INTO` でホスト表をどう使うかを述べたものはありません。
 - `q'...'` や `nq'...'`（独自の引用符を持つ Oracle のリテラル）を含む文。`--strict` の有無にかかわらず拒否します。Pro\*COBOL のどのガイドも、プリコンパイラがこれをどう読むかを述べていません。COBOL の字句はこのリテラルをその中の引用符ごとに切るので、その後ろ `END-EXEC` までの内容は当てになりません。PL/SQL には 10.1 からあります（PL/SQL User's Guide and Reference 10.1 の 2-6）。探して見つからなかった範囲：
   - Pro\*COBOL 1.8 と 8.0.5 から 26 までの Programmer's Guide（PDF と HTML、英語と日本語）、その Release Notes と Getting Started。
   - Pro\*C/C++ Programmer's Guide 19。
@@ -990,11 +990,10 @@ plsql = "interpreter"
 - エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - テスト：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、apps/cobaltite-cli/tests/oracle/plsql（答えとインタープリターで、またデータベースで実行）。
 
-ブロック内の静的 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）は、`connect` があればデータベースが実行します。なければ入力の記述の答えに渡し、答えのない文は拒否します。
+ブロック内の静的 SQL（SELECT INTO、WITH 句付きのものも含む。INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）は、`connect` があればデータベースが実行します。なければ入力の記述の答えに渡し、答えのない文は拒否します。
 
 - データベースがあるときは、Oracle と同じくブロックのコンパイル時にデータベースが各文を解析します：列でない PL/SQL の名前はバインド変数になり（LR 23、付録 B）、それ以外の名前の ORA-00904 はコンパイルのエラーです。その他のコンパイルのエラーは拒否します。Oracle が報告する位置が、データベースがインタープリターに知らせる位置と違うためです（[evidence.md](evidence.md#plsql-static-sql)）。
-- 答えを使うときは、ブロック内の文の文面（バインド変数はホスト変数の名前で書く）と `with` で答えを探します。問合せは `rows` を受け取り、INSERT、UPDATE、DELETE、MERGE には `row-count` が必要です。エラーは `sqlcode` と `message`（SQLERRM が返す）で書きます。文中の PL/SQL の変数はそのバインド変数で、`with` で名前により照合します（同じ名前の表の列は答えのテキストに書きます）：
-
+- 答えを使うときは、ブロック内の文の文面（バインド変数はホスト変数の名前で書く）と `with` で答えを探します。問合せは `rows` を受け取り、INSERT、UPDATE、DELETE、MERGE には `row-count` が必要です。RETURNING INTO のある INSERT、UPDATE、DELETE は `rows`（返した値）と `row-count` を受け取ります。エラーは `sqlcode` と `message`（SQLERRM が返す）で書きます。文中の PL/SQL の変数はそのバインド変数で、`with` で名前により照合します（同じ名前の表の列は答えのテキストに書きます）：
   ```toml
   [[sql]]
   statement = "SELECT S INTO :NAME FROM T WHERE K = :N"
@@ -1003,7 +1002,11 @@ plsql = "interpreter"
   ```
 
 - SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら最初の行をターゲットに入れてから TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。
-- まだ拒否するもの：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION、数値とテキスト以外の型の列や変数（DATE をテキストに入れるのは可）。
+- WITH 句付きの SELECT INTO は問合せで、WITH 句の中の PL/SQL の変数もほかの場所と同じくバインド変数です。LOCK TABLE と SET TRANSACTION は行を変えません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE で、答えを使うときも `row-count` は要りません。ブロックのコンパイル時にデータベースがこの二つの文を解析し、SET TRANSACTION がトランザクションの最初の文でなければデータベースは ORA-01453 を返します（[evidence.md](evidence.md#plsql-static-sql)）。
+- BULK COLLECT INTO コレクション（LR 23 第 13 章「BULK COLLECT Clause」）：問合せのすべての行が各コレクションの要素を置き換えます（連想配列は持っていた添字を失い、null のネストした表や varray は初期化されます）。行がないときは例外を発生させず、コレクションは空で not found になります。SQL%ROWCOUNT は行数です。列は代入と同じように要素の型に変換されます（数値は VARCHAR2 へ、数のテキストは NUMBER へ）。ホスト表 `:T` を丸ごと使うときも、ほかのコレクションと同じく対象になります。VARCHAR2 で索引付けした連想配列はターゲットの位置に PLS-00657、続けて ORA-03056 と Statement ignored を返します。コレクションでない対象は拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
+- INSERT、UPDATE、DELETE の RETURNING ... INTO（LR 23 第 14 章「RETURNING INTO Clause」）：値は代入と同じように変換されて変数、レコード、ホスト変数に入ります。行がないときはターゲットは元の値のままで SQL%ROWCOUNT は 0 です。二行以上は TOO_MANY_ROWS（ORA-01422、「DML Returning: Too many rows」付き）で、文の変更は失敗した PL/SQL の文と同じく取り消され、SQL%ROWCOUNT はその文が処理した行数です。データベースは `RETURNING expr INTO :placeholders` を受け取り、値を返します。宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも ORA-03057 が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913 が付き、レコードのフィールド数も同じです。二つ以上のレコードのターゲット、RETURNING INTO の BULK COLLECT、数値とテキスト以外の型のターゲットは拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
+- FORALL（LR 23 第 13 章「FORALL Statement」）：INSERT、UPDATE、DELETE、MERGE が各添字について実行されます。反復変数は DML 文の中でコレクションの添字 `a(i)` としてだけ使え、配列としてバインドされます（ほかの場所ではその位置に PLS-00430、文の位置に PLS-00435。まったくないときは PLS-00435 だけ）。範囲は `low .. high`、コレクションの `INDICES OF` [BETWEEN]、PLS_INTEGER のコレクションの `VALUES OF` です。SQL%ROWCOUNT はすべての反復の行数です。エラーが起きると止まり、それまでの反復の行は残り、後の反復は実行されません。SAVE EXCEPTIONS、その中の RETURNING INTO、空のコレクションの VALUES OF、そのほかの範囲は拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
+- まだ拒否するもの：WHERE CURRENT OF、数値とテキスト以外の型の列や変数（DATE をテキストに入れるのは可）。
 
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 

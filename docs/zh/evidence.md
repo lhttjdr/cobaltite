@@ -406,12 +406,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 ## PL/SQL：Oracle Database Free 23.26 上的控制语句
 
-解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml。
+解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图，以及第 14 章的迭代器（FOR LOOP Statement Overview、Iterator）。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml 和 collections.toml。
 
 - **FOR 的边界。**
   - 只求值一次，按远离零的方向四舍五入：`1.5..3.5` 为 2、3、4。
   - 边界为 NULL 是 ORA-06502，超出 PLS_INTEGER 是 ORA-01426。
   - BOOLEAN 边界是 PLS-00862，报告位置在范围的开头。
+- **FOR 的迭代控制（21c）。**
+  - 迭代变量的隐式类型按表 14-1：步进控制和单表达式控制是 PLS_INTEGER，VALUES OF 是集合的元素类型，INDICES OF 是它的索引类型，PAIRS OF 是索引类型和元素类型。显式类型转换每个值；超出它的是 ORA-06502（`NUMBER(2)` 遇到 100）。
+  - 边界、步长和单表达式都转换为迭代变量的类型：PLS_INTEGER 下 `BY 2.5` 为 3、`BY 0.5` 为 1，`BY 0.4` 为 0，是 ORA-06502；`FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` 为 1、1.3、1.6、1.9。步长为 0、小于 0 或 NULL 是 ORA-06502，不是数字的文本是带细节的 ORA-06502。
+  - 范围最后一个值之后的值先做范围判断，再转换到该类型：`2147483645..2147483647 BY 2` 正常结束而不报 ORA-01426（步长或边界超出 PLS_INTEGER 时，在控制开始时是 ORA-01426）。
+  - 迭代变量默认不可变，除非 MUTABLE，或所有控制都是游标控制：赋值是 PLS-00363。MUTABLE 时，步进控制和 REPEAT 控制的下一个值从改动后的值算起；VALUES OF、INDICES OF 和 PAIRS OF 的值不改变序列。INDICES OF 和 PAIRS OF 的索引迭代变量不能为 MUTABLE：PLS-00861 在 line 0, column 0，PLS-00854 在迭代变量处。
+  - 第一个控制的迭代变量是其类型的默认值 NULL：`FOR i IN i + 1..3` 运行时是 ORA-06502。控制之间，迭代变量保留上一个值，包括 WHILE 不为 TRUE 的那个值；不产生任何值的控制使它保持原值。
+  - 集合变量每一步都重新读取（手册对集合在循环中修改时会发生什么未作规定）：循环体中在当前键之后添加的元素会被看到，删除的元素被跳过，按集合的键顺序（文本按键的二进制顺序：'C' < 'a' < 'b'）。null 嵌套表和空关联数组不产生值。
+  - 同一控制上 WHILE 先于 WHEN 求值；不是 BOOLEAN 的表达式是 PLS-00382。WHEN 在 WHILE 之前是 PLS-00103，位置在 WHILE，带表达式的期望符号列表。
+  - 报错：PLS-00855（PAIRS OF 只有一个迭代变量，在控制处）、PLS-00856（不是 PAIRS OF 的控制有两个迭代变量，在控制处）、PLS-00857（单表达式带 REVERSE，在它处）、PLS-00860（表达式不是集合，在 line 0, column 0）、PLS-00862（迭代变量的类型与控制不兼容，在控制处或范围开始处）、PLS-00863（迭代变量必须是数值类型，在它的名字处）、PLS-00364（隐式类型的循环索引变量出现在自己的集合控制表达式里，在使用处）。
 - **标签。**
   - END LOOP 或 END CASE 后的标签不必是该语句的标签。
   - 两层嵌套循环有同一标签时，带该标签的 EXIT 或 CONTINUE 作用于内层循环。
@@ -421,21 +430,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 目标在 IF 或 CASE 分支内是 PLS-00375，此时 "Statement ignored" 报告在开始该分支的 THEN 或 ELSE 处。
   - 循环或块内的标签从外部看不到：PLS-00201。
   - 两个语句共有的标签是 PLS-00371。
-- **尚未实现，予以拒绝：** 21c 为 FOR 增加的迭代控制（BY、WHEN、WHILE、REPEAT、多个控制、VALUES OF、INDICES OF、PAIRS OF、迭代变量的类型），以及第 10 单元的游标 FOR 循环。
+- **尚未实现，予以拒绝：** 第 10 单元的游标 FOR 循环，以及迭代器的游标迭代控制（LR 23, ch. 14, cursor_iteration_control）。
 
 ## PL/SQL：Oracle Database Free 23.26 上表达式中的 SQL 函数
 
-对 PL/SQL 表达式中可用的字符函数、数值函数和与 NULL 相关的函数，解释器按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/functions.toml。
+对 PL/SQL 表达式中可用的字符函数、数值函数、与 NULL 相关的函数和正则表达式函数，解释器按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20 和 2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/functions.toml 和 sql_functions_more.toml。
 
 - **结果类型。** CHAR 参数得到 VARCHAR2，与 STANDARD 包的声明一致；但 COALESCE 和 NULLIF 原样返回参数：对 `C CHAR(5) := 'ab'`，`UPPER(C) = 'AB'` 和 `NVL(C, 'x') = 'ab'` 为 FALSE，`COALESCE(C, 'x') = 'ab'` 为 TRUE。
 - **位置和长度四舍五入：** `SUBSTR('hello', 1.7, 2.9)` 是 `ell`，`LPAD('ab', 2.9)` 是 ` ab`，`ROUND(2.567, 1.9)` 是 2.57。
 - **不需要的参数不做转换：** `NVL(1, 'x')` 和 `COALESCE(1, 'a')` 都是 1。
+- **REMAINDER 和 BITAND。** REMAINDER 是 n - m*ROUND(n/m)，商按远离零的方向四舍五入：`REMAINDER(11, 4)` 是 -1，`REMAINDER(11, 5)` 是 1，`REMAINDER(5.5, 2)` 是 -.5。在 PL/SQL 表达式中除数为零是 ORA-06502，不带详细信息（实测 `REMAINDER(11, 0)`），而不是 ORA-01476。BITAND 把参数向零截断，负数按二进制补码：`BITAND(1.9, 2)` 是 0，`BITAND(-1, 5)` 是 5，`BITAND(-1, -5)` 是 -5。
+- **ASCIISTR 和 UNISTR。** ASCIISTR 把 ASCII 以外的字符写成反斜杠加四个大写十六进制数字，对应它的 UTF-16 单元（`ASCIISTR('aé日')` 是 `a\00E9\65E5`）；UNISTR 读回它们，`\\` 是一个反斜杠。
+- **字节、字符、UTF-16 单元和码点。** 数据库字符集是 AL32UTF8，NCHAR 是 AL16UTF16：`LENGTHB('é日a')` 是 6，LENGTHC、LENGTH2 和 LENGTH4 是 3。SUBSTRB 和 INSTRB 按字节计，SUBSTRC 和 INSTRC 按字符，SUBSTR2 和 INSTR2 按 UTF-16 单元，SUBSTR4 和 INSTR4 按码点；位置和长度与其余函数一样四舍五入（`SUBSTR2('é日a', 2.9, 1.2)` 是 `a`）。
+- **REVERSE** 是 SQL 函数，但 Oracle Database Free 23.26.4 的 PL/SQL 编译器不认识它：PL/SQL 表达式中的 `REVERSE('abc')` 在名字处报 PLS-00201 "identifier 'REVERSE' must be declared"。
+- **只能用于 SQL 的函数。** DECODE、DUMP 以及 "SQL Functions in PL/SQL Expressions" 中列出的其他函数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）在函数名处报 PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"，语句处报 "Statement ignored"。
+- **正则表达式函数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR 和 REGEXP_REPLACE。
+  - REGEXP_LIKE 在 PL/SQL 表达式中是 BOOLEAN；匹配采用最左优先，与 Oracle 一致（`REGEXP_SUBSTR('abc', 'b|bc')` 是 `b`）。接受匹配参数 i、c、n、m 和 x；其他字母或本引擎不接受的模式会被拒绝。
+  - 参数为 NULL 时结果为 NULL，但 REGEXP_REPLACE 的 NULL 模式返回源文本，NULL 替换删去匹配。位置或出现次数小于 1 是 ORA-01428 "Argument N is out of range."，在调用的行，带 Help 行；返回选项或子表达式超出范围也一样。
+  - `REGEXP_COUNT('banana', 'an')` 是 2；`REGEXP_INSTR('banana', 'an', 1, 2)` 是 4，返回选项为 1 时第一个匹配之后的位置是 4；`REGEXP_SUBSTR('banana', 'an.')` 是 `ana`；`REGEXP_REPLACE('banana', 'a(.)', '<\1>')` 是 `b<n><n>a`，REGEXP_REPLACE 的出现次数 0 替换全部。
 - **错误。**
   - 不带详细信息的 ORA-06502：出现次数为 0 的 `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数（日期函数见下一节）。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（数学函数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB 等；日期函数见下一节）。
 
 <a id="plsql-date-functions"></a>
 
@@ -585,6 +603,27 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 名字的 ORA-00904：在名字处 `PL/SQL: ORA-00904: "NN": invalid identifier`，然后在语句开始处 `PL/SQL: SQL Statement ignored`；编译继续下一条语句。DBMS_SQL 给出相同的消息和位置。
   - 常量作目标：PLS-00403；未声明的目标：PLS-00201。两者都在目标处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，语句被忽略。
   - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
+- **WITH、LOCK TABLE 和 SET TRANSACTION**（2026-12-21 实测）。DBMS_SQL.PARSE 接受 `WITH W AS (SELECT N FROM T) SELECT N FROM W`，DESCRIBE_COLUMNS 给出它的列；它也接受 `LOCK TABLE T IN SHARE MODE` 和 `SET TRANSACTION READ ONLY`，没有列。
+  - `WITH ... SELECT ... INTO` 得到其行，SQL%ROWCOUNT 为 1；WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。
+  - LOCK TABLE：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。
+  - SET TRANSACTION：SQL%ROWCOUNT 为 0。正如 LR 23 的 7-51 所说，它必须是事务中的第一条语句：在已开始的事务之后，Oracle 报 ORA-01453 "SET TRANSACTION must be first statement of transaction"。
+- **BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause，13-26；2026-12-21 实测）。用例在 sql.toml。
+  - 所有行都进入集合；SQL%ROWCOUNT 是行数。没有行时不引发异常：集合为空（COUNT 0），SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%NOTFOUND 为 TRUE。
+  - 整个集合被替换：关联数组原有的元素消失（两行之前有 a(5) 和 a(10)，之后只有 a(1) 和 a(2)）；null 的嵌套表被初始化。
+  - 列像赋值一样转换为元素类型：数字进入 VARCHAR2 集合，表示数字的文本进入 NUMBER 集合。
+  - 以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并在该处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`。不是集合的目标由解释器拒绝，因为 Oracle 的 PLS-00497 报在别处（标量报在语句开始处，记录报在目标处）。
+- **RETURNING INTO**（LR 23 第 14 章 RETURNING INTO Clause，14-157 至 14-160；2026-12-21 实测）。用例在 sql.toml。
+  - 带 RETURNING 表达式 INTO 变量的 INSERT、UPDATE 和 DELETE 把该行的值放入变量，SQL%ROWCOUNT 为 1；记录目标得到该行的各字段。
+  - 没有行时目标保持原值，SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。RETURNING 表达式中的 PL/SQL 变量是绑定变量。
+  - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，并在其处理程序中 SQL%ROWCOUNT 为该语句处理的行数（2）。
+  - 编译时：未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，并在语句开始处带 SQL Statement ignored；记录的字段数与表达式数不同时也一样。
+  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057）、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标。
+- **FORALL**（LR 23 第 13 章 FORALL Statement；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。用例在 sql.toml。
+  - DML 语句对每个下标执行一次；迭代变量在其中只能作为集合的下标 `a(i)` 使用，它以绑定数组绑定。SQL%ROWCOUNT 是所有迭代的行数。
+  - 出错时 FORALL 停止：之前迭代的行保留，之后的迭代不执行，在其处理程序中 SQL%ROWCOUNT 是之前的行数（实测：3 个中的第 2 个重复，行数为 1）。
+  - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
+  - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
+  - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
 <a id="plsql-host-tables"></a>
@@ -615,12 +654,34 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 禁用时 GET_LINE 返回 NULL 和 1。
   - 数值、日期和间隔按各自的默认格式转为文本。
   - GET_LINE 取到 NUMBER 变量时转换该行（`' 12 '` 为 12；'x' 在调用所在行报 ORA-06502）。
+- **GET_LINES。** 它的 lines 参数是 DBMS_OUTPUT.CHARARR（TABLE OF VARCHAR2(32767) INDEX BY BINARY_INTEGER）或 SYS.DBMSOUTPUT_LINESARRAY（VARRAY(2147483647) OF VARCHAR2(32767)）。
+  - numlines 按远离零的方向四舍五入；0、负数或 NULL 什么也不取。取到的行放在集合的 1 到 m；实际少于要求时在 m+1 处补一个 NULL，数量正好时没有。集合替换原来的内容，numlines 得到 m。
+  - 禁用时 m 为 0，集合为空。numlines 为 0 或更小的 GET_LINES 不会让下一次 PUT 丢弃旧行，而 numlines 大于 0 的会。
+  - 其他类型的集合在调用处报 PLS-00306，字面量 numlines 在字面量处报 PLS-00363。
 - **编译错误**，均在调用处报 "Statement ignored"：
   - 参数个数不对或有 BOOLEAN：在名字处报 PLS-00306。
   - GET_LINE 的 OUT 参数给了字面量：在每个字面量处报 PLS-00363，所有错误之后只报一次 "Statement ignored"。
   - 包中没有的名字：PLS-00302；单独的包名：PLS-00221；把过程当作函数调用：PLS-00222，报最后一段名字。
   - 把变量当作函数调用也是 PLS-00222，因为变量遮蔽了同名函数。
-- **尚未实现，予以拒绝：** GET_LINES（其数组是集合）；以及包内部引发的错误（ORU-10027 buffer overflow、ORU-10028 line length overflow、行比变量长时的 ORA-06502），它们的 ORA-06512 行是 SYS.DBMS_OUTPUT 的行。
+- **包内部引发的错误**，ORA-06512 的 SYS.DBMS_OUTPUT 行在调用行之前：
+  - 缓冲区满：ORA-20000 "ORA-20000: ORU-10027: buffer overflow, limit of N bytes"，包行 32 和 145（PUT_LINE 后面再加 167）。
+  - 一行超过 32767 字节：ORA-20000 "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line"，行 32 和 139（PUT_LINE 后面再加 167）。
+  - GET_LINE 取到太短的变量：ORA-06502 "character string buffer too small"，行 222，带 Help 行。
+  - ORA-20000 没有 Help 行。
+
+<a id="plsql-dbms-random"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 DBMS_RANDOM
+
+解释器遵循 PTR 23 的 DBMS_RANDOM 一章。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/dbms_random.toml。手册固定的是范围和同一粒种子重复同一序列，而不是具体数值；这里的生成器是会话中的 SplitMix64。
+
+- **VALUE** 返回 [0, 1) 中的 NUMBER，可写作 `DBMS_RANDOM.VALUE` 或 `VALUE()`。`VALUE(low, high)` 返回 [low, high) 中的数，low 大于 high 时也一样（交换上下界）；`VALUE(5, 5)` 是 5；数字文本会转换（`VALUE('1', '2')`）；上下界有 NULL 时得到 NULL。**NORMAL** 返回标准正态分布的 NUMBER，**RANDOM** 返回 [-2^31, 2^31) 中的 BINARY_INTEGER。
+- **STRING(opt, len)** 返回 len 个字符的字符串，len 按远离零的方向四舍五入；0 或负数得到 NULL，超过 4000 得到 4000 个字符。
+  - 选项是不分大小写的 CHAR：u 或 U 为 A-Z（未知选项或 NULL 也默认如此），l 或 L 为 a-z，a 或 A 为 A-Z 和 a-z，x 或 X 为 0-9 和 A-Z，p 或 P 为 32 到 126 的可打印 ASCII。数字按文本处理（1 走默认）。
+  - 长度为 NULL 是 SYS.DBMS_RANDOM 第 211 行的 ORA-06502 "PL/SQL: value or conversion error"，后面是调用行和 Help 行；长度文本不是数字是在调用处的 ORA-06502 "character to number conversion error"。
+- **SEED** 有两个重载：数字和至多 2000 字节的文本。同一粒种子得到同一序列；`SEED(1.5)` 是 `SEED(2)`（四舍五入）；文本按字符播种。超过 2000 字节的文本是 SYS.DBMS_RANDOM 第 26 行的 ORA-06502 "character string buffer too small"。`INITIALIZE(n)` 播种并与 `SEED(n)` 得到相同序列；`TERMINATE` 之后生成器在下次调用时自行初始化。
+- **编译错误**，均在调用处报 "Statement ignored"：参数个数或类型不对在名字处报 PLS-00306（只有一个参数的 VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）；`SEED(NULL)` 两个重载都匹配，在名字处报 PLS-00307；把 SEED 当函数调用在名字处报 PLS-00222；DBMS_RANDOM 没有的名字在组件处报 PLS-00302。作为语句调用时，VALUE 报 PLS-00306，NORMAL、RANDOM 和 STRING 以其名字报 PLS-00221。表达式中不加括号时，VALUE、NORMAL 和 RANDOM 是它们的值，STRING 在 STRING 处报 PLS-00306，SEED 在 SEED 处报 PLS-00306。
+- **尚未实现，予以拒绝：** UTL_RAW 和 DBMS_LOB（它们的值是 RAW 和 LOB 类型，块里还没有；DBMS_LOB 还需要数据库），以及其他包。
 
 ## PL/SQL：Oracle Database Free 23.26 上的记录与集合
 
@@ -658,3 +719,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
   - %ROWTYPE，需要数据库中的表。
   - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。
+
+<a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
+
+## Pro*COBOL：docs.oracle.com 上关于拒绝语句的手册
+
+2026-12-21 为 [input.md](input.md#被拒绝的-procobol-语句)中被拒绝的三条语句，以及超过一张表的子查询作为 DML 的表而检查。全部是 Oracle 在 docs.oracle.com 上的官方手册页面，没有使用其他站点。
+
+- **名字不带引号的 `WHENEVER ... DO CALL`。**
+  - Pro\*COBOL Programmer's Guide 26ai，Error Handling and Diagnostics，WHENEVER Directive：`EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`，“The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive”，示例 `WHENEVER SQLERROR DO CALL "SQL-ERROR"`。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL Statements and Precompiler Directives，WHENEVER 的 `subprogram_name`：“The subprogram to be executed. It may have to be inside quotes”。
+  - 21c、19c（E96466-02）、12c（https://docs.oracle.com/database/121/LNPCB/pco08err.htm）、11.2（e10826）、9.2（A97385_01/a96109.pdf）的指南是同一句话。
+  - Pro\*FORTRAN Supplement 21c，Error Handling and Diagnostics，WHENEVER：`EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`，示例 `DO CALL INSERR`；名字是 FORTRAN 的子程序。https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ 没有 DO CALL。
+  - 没有一处说明 COBOL 中不带引号的名字是什么。
+- **`RETURNING ... INTO` 中的宿主表。**
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：`{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`；“The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause.” 没有提到宿主表或几行。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai，Host Tables：“You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements”；“Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed.” 没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Host Arrays：关于 INSERT、UPDATE、DELETE 和 SELECT、FETCH INTO 的同一句话，以及关于混用的同一句话；没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：“Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL.” https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai，INSERT，returning_clause：“When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html（UPDATE 和 DELETE 相同）。
+  - Oracle Call Interface Programmer's Guide，Binding and Defining in OCI，“Array Interface for DML RETURNING Statements in OCI”：是 OCI 的接口，不是 Pro\*COBOL 的。
+  - 没有一处说明 `RETURNING ... INTO` 中如何使用宿主表。
+- **超过一张表的子查询作为 INSERT、UPDATE 和 DELETE 的表。**
+  - SQL Language Reference 26ai，Using Subqueries：“You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai，CREATE VIEW，Notes on Updatable Views（key-preserved 表）；DELETE：连接视图的 DELETE 用第一个 key-preserved 表，没有时为 ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c，24.1.5 DML Statements and Join Views（24.1.5.1 规则：只能一张基表；UPDATE 规则及 24.1.5.3.1 的 ORA-01779；DELETE 规则；INSERT 规则及 24.1.5.3.3 的 ORA-01776；24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - 这些规则取决于数据库的键，所以该语句不被拒绝：由它的答案或数据库决定（crates/cobaltite-ir/src/sql.rs 的 not_updatable；tests/oracle/subquery.cbl）。

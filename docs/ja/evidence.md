@@ -407,12 +407,21 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 
 ## PL/SQL：Oracle Database Free 23.26 での制御文
 
-インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml にあります。
+インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図、および第 14 章のイテレーター（FOR LOOP Statement Overview、Iterator）に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml と collections.toml にあります。
 
 - **FOR の境界。**
   - 一度だけ評価され、ゼロから遠い方向に四捨五入されます：`1.5..3.5` は 2、3、4 です。
   - NULL の境界は ORA-06502、PLS_INTEGER を超える境界は ORA-01426 です。
   - BOOLEAN の境界は PLS-00862 で、範囲の先頭の位置で報告されます。
+- **21c の FOR の反復制御。**
+  - 反復変数の暗黙の型は表 14-1 のとおりです：ステップ制御と単一式制御は PLS_INTEGER、VALUES OF はコレクションの要素型、INDICES OF はその索引型、PAIRS OF は索引型と要素型です。明示的な型は各値を変換し、それを超える値は ORA-06502 です（`NUMBER(2)` に 100）。
+  - 境界、ステップ、単一式は反復変数の型に変換されます：PLS_INTEGER では `BY 2.5` は 3、`BY 0.5` は 1、`BY 0.4` は 0 で ORA-06502 です。`FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` は 1、1.3、1.6、1.9 です。ステップが 0、負、NULL なら ORA-06502、数でないテキストは詳細つきの ORA-06502 です。
+  - 範囲の最後の値の次の値は、型に変換する前に範囲で判定されます：`2147483645..2147483647 BY 2` は ORA-01426 を出さずに終わります（ステップや境界が PLS_INTEGER を超えると制御の開始時に ORA-01426）。
+  - 反復変数は MUTABLE でない限り、またすべての制御がカーソル制御でない限り不変です：代入は PLS-00363 です。MUTABLE のとき、ステップ制御と REPEAT 制御の次の値は変更後の値から計算されます。VALUES OF、INDICES OF、PAIRS OF の値は列を変えません。INDICES OF と PAIRS OF の索引の反復変数は MUTABLE にできません：PLS-00861 は line 0, column 0、PLS-00854 は反復変数の位置です。
+  - 最初の制御の反復変数はその型の既定値 NULL です：`FOR i IN i + 1..3` は実行時に ORA-06502 です。制御の間、反復変数は最後の値（WHILE が TRUE でなかった値も含む）を保ち、値を一つも生まない制御は値を変えません。
+  - コレクションの変数は各ステップで読み直されます（マニュアルはループ内でコレクションを変更したときの動作を規定していません）：ループ本体で現在のキーより後のキーに追加した要素は見え、削除した要素は飛ばされます（テキストはキーのバイナリ順：'C' < 'a' < 'b'）。NULL のネスト表と空の連想配列は値を生みません。
+  - 同じ制御では WHILE が WHEN より先に評価され、BOOLEAN でない式は PLS-00382 です。WHEN の後の WHILE は WHILE の位置の PLS-00103 で、式の期待される記号の一覧が出ます。
+  - エラー：PLS-00855（PAIRS OF の反復変数が一つ、制御の位置）、PLS-00856（PAIRS OF でない制御の反復変数が二つ、制御の位置）、PLS-00857（単一式の REVERSE、その位置）、PLS-00860（式がコレクションでない、line 0, column 0）、PLS-00862（反復変数の型が制御と互換でない、制御または範囲の先頭の位置）、PLS-00863（反復変数は数値型でなければならない、その名前の位置）、PLS-00364（暗黙の型のループ索引変数が自分のコレクション制御の式にある、使用の位置）。
 - **ラベル。**
   - END LOOP や END CASE の後のラベルは、その文のラベルでなくてもかまいません。
   - 入れ子の二つのループが同じラベルを持つとき、そのラベルの EXIT や CONTINUE は内側のループに働きます。
@@ -422,21 +431,30 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - IF や CASE の分岐の中のラベルへは PLS-00375 です。このとき "Statement ignored" は、その分岐を始める THEN や ELSE の位置で報告されます。
   - ループやブロックの中のラベルは外から見えません：PLS-00201。
   - 二つの文が持つラベルは PLS-00371 です。
-- **未実装で拒否するもの：** 21c が FOR に加えた反復制御（BY、WHEN、WHILE、REPEAT、複数の制御、VALUES OF、INDICES OF、PAIRS OF、反復変数の型）と、第 10 単元のカーソル FOR ループ。
+- **未実装で拒否するもの：** 第 10 単元のカーソル FOR ループと、イテレーターのカーソル反復制御（LR 23, ch. 14, cursor_iteration_control）。
 
 ## PL/SQL：Oracle Database Free 23.26 での式の中の SQL 関数
 
-PL/SQL の式で使える文字関数、数値関数、NULL に関する関数について、インタープリターは SQL Language Reference 23 の第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/functions.toml にあります。
+PL/SQL の式で使える文字関数、数値関数、NULL に関する関数、正規表現関数について、インタープリターは SQL Language Reference 23 の第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20 と 2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/functions.toml と sql_functions_more.toml にあります。
 
 - **結果の型。** CHAR の引数は、STANDARD パッケージの宣言どおり VARCHAR2 になります。ただし COALESCE と NULLIF は引数をそのまま返します：`C CHAR(5) := 'ab'` に対して `UPPER(C) = 'AB'` と `NVL(C, 'x') = 'ab'` は FALSE、`COALESCE(C, 'x') = 'ab'` は TRUE です。
 - **位置と長さは四捨五入されます：** `SUBSTR('hello', 1.7, 2.9)` は `ell`、`LPAD('ab', 2.9)` は ` ab`、`ROUND(2.567, 1.9)` は 2.57 です。
 - **使わない引数は変換しません：** `NVL(1, 'x')` と `COALESCE(1, 'a')` は 1 です。
+- **REMAINDER と BITAND。** REMAINDER は n - m*ROUND(n/m) で、商はゼロから遠い方へ四捨五入します：`REMAINDER(11, 4)` は -1、`REMAINDER(11, 5)` は 1、`REMAINDER(5.5, 2)` は -.5 です。PL/SQL の式で除数が 0 なら ORA-06502 で詳細なし（実測 `REMAINDER(11, 0)`）、ORA-01476 ではありません。BITAND は引数をゼロへ切り捨て、負の数は 2 の補数として扱います：`BITAND(1.9, 2)` は 0、`BITAND(-1, 5)` は 5、`BITAND(-1, -5)` は -5 です。
+- **ASCIISTR と UNISTR。** ASCIISTR は ASCII 以外の文字を、その UTF-16 単位の 4 桁の大文字 16 進数と逆斜線で書きます（`ASCIISTR('aé日')` は `a\00E9\65E5`）。UNISTR はそれを読み戻し、`\\` は一つの逆斜線です。
+- **バイト、文字、UTF-16 単位、コードポイント。** データベースの文字セットは AL32UTF8、NCHAR は AL16UTF16 です：`LENGTHB('é日a')` は 6、LENGTHC、LENGTH2、LENGTH4 は 3 です。SUBSTRB と INSTRB はバイト、SUBSTRC と INSTRC は文字、SUBSTR2 と INSTR2 は UTF-16 単位、SUBSTR4 と INSTR4 はコードポイントで数えます。位置と長さはほかの関数と同じく四捨五入されます（`SUBSTR2('é日a', 2.9, 1.2)` は `a`）。
+- **REVERSE** は SQL の関数ですが、Oracle Database Free 23.26.4 の PL/SQL コンパイラは知りません：PL/SQL の式の `REVERSE('abc')` はその名前の位置で PLS-00201 "identifier 'REVERSE' must be declared" です。
+- **SQL 文だけで使う関数。** DECODE、DUMP と "SQL Functions in PL/SQL Expressions" に挙げられたほかの関数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）は、関数名の位置で PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"、文の位置で "Statement ignored" です。
+- **正規表現関数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR、REGEXP_REPLACE。
+  - REGEXP_LIKE は PL/SQL の式で BOOLEAN です。一致は Oracle と同じく最も左が先です（`REGEXP_SUBSTR('abc', 'b|bc')` は `b`）。一致パラメータ i、c、n、m、x を受け付け、ほかの文字やここでのエンジンが受け付けないパターンは拒否します。
+  - 引数が NULL なら結果は NULL ですが、REGEXP_REPLACE の NULL のパターンは元のテキストを返し、NULL の置換は一致を消します。位置または出現回数が 1 未満なら ORA-01428 "Argument N is out of range." で、呼び出しの行と Help の行を伴います。戻りオプションや部分式が範囲外でも同じです。
+  - `REGEXP_COUNT('banana', 'an')` は 2、`REGEXP_INSTR('banana', 'an', 1, 2)` は 4、戻りオプション 1 では最初の一致の後の位置が 4、`REGEXP_SUBSTR('banana', 'an.')` は `ana`、`REGEXP_REPLACE('banana', 'a(.)', '<\1>')` は `b<n><n>a` で、REGEXP_REPLACE の出現回数 0 はすべてを置き換えます。
 - **エラー。**
   - 詳細のない ORA-06502：出現回数 0 の `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数（日付の関数は次の節にあります）。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（数学関数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB など。日付の関数は次の節にあります）。
 
 <a id="plsql-date-functions"></a>
 
@@ -586,6 +604,27 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 名前の ORA-00904：名前の位置に `PL/SQL: ORA-00904: "NN": invalid identifier`、文の始まりに `PL/SQL: SQL Statement ignored`。コンパイルは次の文へ続きます。DBMS_SQL も同じメッセージと位置です。
   - 定数のターゲット：PLS-00403、宣言されていないターゲット：PLS-00201。どちらもターゲットの位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` が付き、文は無視されます。
   - `SQL%BOGUS`：属性の位置に PLS-00207、Statement ignored。
+- **WITH、LOCK TABLE、SET TRANSACTION**（2026-12-21 に実測）。DBMS_SQL.PARSE は `WITH W AS (SELECT N FROM T) SELECT N FROM W` を受け付け、DESCRIBE_COLUMNS はその列を返します。`LOCK TABLE T IN SHARE MODE` と `SET TRANSACTION READ ONLY` も列なしで受け付けます。
+  - `WITH ... SELECT ... INTO` はその行を得て、SQL%ROWCOUNT は 1 です。WITH 句の中の PL/SQL の変数も、ほかの場所と同じくバインド変数です。
+  - LOCK TABLE：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。
+  - SET TRANSACTION：SQL%ROWCOUNT は 0 です。LR 23 の 7-51 が言うとおり、トランザクションの最初の文でなければなりません：始まったトランザクションの後では Oracle は ORA-01453 "SET TRANSACTION must be first statement of transaction" を返します。
+- **BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause、13-26。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - すべての行がコレクションに入り、SQL%ROWCOUNT はその行数です。行がないときは例外を発生させず、コレクションは空（COUNT 0）、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%NOTFOUND は TRUE です。
+  - コレクションは丸ごと置き換わります：連想配列が持っていた要素は消え（二行の前に a(5) と a(10) があっても、後は a(1) と a(2) だけ）、null のネストした表は初期化されます。
+  - 列は代入と同じように要素の型に変換されます：数値は VARCHAR2 のコレクションへ、数のテキストは NUMBER のコレクションへ。
+  - VARCHAR2 で索引付けした連想配列は、ターゲットの位置に PLS-00657、同じ位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` を返します。コレクションでないターゲットはインタープリターが拒否します。Oracle の PLS-00497 は別の位置（スカラーのときは文の始まり、レコードのときはターゲット）に出るためです。
+- **RETURNING INTO**（LR 23 第 14 章 RETURNING INTO Clause、14-157 から 14-160。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - RETURNING 式 INTO 変数の INSERT、UPDATE、DELETE は行の値を変数に入れ、SQL%ROWCOUNT は 1 です。レコードのターゲットは行の各フィールドを受け取ります。
+  - 行がないときはターゲットは元の値のままで、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。RETURNING の式の中の PL/SQL の変数はバインド変数です。
+  - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、そのハンドラーの中では SQL%ROWCOUNT がその文の処理した行数（2）です。
+  - コンパイルのとき：宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも同じ位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913、文の始まりに SQL Statement ignored が付きます。レコードのフィールド数が式の数と違うときも同じです。
+  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値とテキスト以外の型のターゲット。
+- **FORALL**（LR 23 第 13 章 FORALL Statement、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - DML 文は各添字について実行されます。反復変数はその中でコレクションの添字 `a(i)` としてだけ使え、バインド配列としてバインドされます。SQL%ROWCOUNT はすべての反復の行数です。
+  - エラーが起きると FORALL は止まります：それまでの反復の行は残り、後の反復は実行されず、そのハンドラーの中では SQL%ROWCOUNT がそれまでの行数です（実測：3 つのうち 2 つ目が重複で、行数は 1）。
+  - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
+  - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
+  - 拒否するもの：SAVE EXCEPTIONS、DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、空のコレクションの VALUES OF、下界が上界より大きいもの、ここに挙げた以外の種類のコレクションの INDICES OF。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
 <a id="plsql-host-tables"></a>
@@ -616,12 +655,34 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 無効のとき GET_LINE は NULL と 1 を返す。
   - 数値、日付、間隔はそれぞれのデフォルト書式でテキストになる。
   - NUMBER 変数への GET_LINE は行を変換する（`' 12 '` は 12、'x' は呼出しの行で ORA-06502）。
+- **GET_LINES。** lines の引数は DBMS_OUTPUT.CHARARR（TABLE OF VARCHAR2(32767) INDEX BY BINARY_INTEGER）または SYS.DBMSOUTPUT_LINESARRAY（VARRAY(2147483647) OF VARCHAR2(32767)）です。
+  - numlines はゼロから遠い方へ四捨五入します。0、負の数、NULL は何も取りません。取った行はコレクションの 1 から m に入り、要求より少なければ m+1 に NULL を一つ足し、ちょうどなら足しません。コレクションは前の内容を置き換え、numlines に m が入ります。
+  - 無効なら m は 0 でコレクションは空です。numlines が 0 以下の GET_LINES は、次の PUT に古い行を捨てさせません。0 より大きいものは捨てさせます。
+  - 別の型のコレクションは呼出しの位置で PLS-00306、リテラルの numlines はそのリテラルの位置で PLS-00363 です。
 - **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：
   - 引数の個数が違うか BOOLEAN があると、名前の位置に PLS-00306。
   - GET_LINE の OUT パラメータにリテラルを渡すと、各リテラルの位置に PLS-00363、"Statement ignored" はすべての後に一度だけ。
   - パッケージにない名前は PLS-00302、パッケージ名だけは PLS-00221、プロシージャを関数として呼ぶと最後の名前で PLS-00222。
   - 変数を関数として呼んでも PLS-00222。変数が同名の関数を隠すため。
-- **未実装で拒否するもの：** GET_LINES（配列がコレクションのため）。パッケージの中で発生するエラー（ORU-10027 buffer overflow、ORU-10028 line length overflow、変数より長い行の ORA-06502）。これらの ORA-06512 の行は SYS.DBMS_OUTPUT のもの。
+- **パッケージの中で発生するエラー**（ORA-06512 の SYS.DBMS_OUTPUT の行が呼出しの行の前に来ます）：
+  - バッファが一杯：ORA-20000 "ORA-20000: ORU-10027: buffer overflow, limit of N bytes"、パッケージの 32 行と 145 行（PUT_LINE ではその後に 167 行）。
+  - 32767 バイトを超える行：ORA-20000 "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line"、32 行と 139 行（PUT_LINE ではその後に 167 行）。
+  - GET_LINE が短すぎる変数に入れる場合：ORA-06502 "character string buffer too small"、222 行、Help の行付き。
+  - ORA-20000 には Help の行がありません。
+
+<a id="plsql-dbms-random"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での DBMS_RANDOM
+
+インタープリターは PTR 23 の DBMS_RANDOM の章に従います。章に記述がないところや章と異なるところは、Oracle AI Database 26ai Free 23.26.4 での実測（2026-12-21）に従います。ケースは crates/cobaltite-plsql/tests/cases/dbms_random.toml にあります。マニュアルが定めるのは範囲と、同じ種が同じ列を繰り返すことだけで、値ではありません。ここでの生成器はセッションに持つ SplitMix64 です。
+
+- **VALUE** は [0, 1) の NUMBER を返し、`DBMS_RANDOM.VALUE` とも `VALUE()` とも書けます。`VALUE(low, high)` は [low, high) の数を返し、low が high より大きくても同じです（上下を入れ替えます）。`VALUE(5, 5)` は 5、数値のテキストは変換され（`VALUE('1', '2')`）、上下のどちらかが NULL なら NULL です。**NORMAL** は標準正規分布の NUMBER、**RANDOM** は [-2^31, 2^31) の BINARY_INTEGER を返します。
+- **STRING(opt, len)** は len 文字の文字列を返します。len はゼロから遠い方へ四捨五入し、0 か負なら NULL、4000 より大きければ 4000 文字です。
+  - オプションは大文字小文字を区別しない CHAR です：u と U は A-Z（知らないオプションと NULL もこれが既定）、l と L は a-z、a と A は A-Z と a-z、x と X は 0-9 と A-Z、p と P は 32 から 126 までの印字できる ASCII。数値はテキストとして扱います（1 は既定になります）。
+  - 長さが NULL なら SYS.DBMS_RANDOM の 211 行の ORA-06502 "PL/SQL: value or conversion error" で、その後に呼出しの行と Help の行が来ます。長さのテキストが数値でないなら呼出しの位置の ORA-06502 "character to number conversion error" です。
+- **SEED** には数値と 2000 バイトまでのテキストの二つの多重定義があります。同じ種は同じ列を返し、`SEED(1.5)` は `SEED(2)`（四捨五入）、テキストはその文字で種を付けます。2000 バイトを超えるテキストは SYS.DBMS_RANDOM の 26 行の ORA-06502 "character string buffer too small" です。`INITIALIZE(n)` は種を付けて `SEED(n)` と同じ列を返し、`TERMINATE` の後は生成器が次の呼出しで自分を初期化します。
+- **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：引数の個数か型の誤りは名前の位置で PLS-00306（引数一つの VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）。`SEED(NULL)` は両方の多重定義に合うので名前の位置で PLS-00307。SEED を関数として呼ぶと名前の位置で PLS-00222。DBMS_RANDOM にない名前はその構成要素の位置で PLS-00302。文として呼ぶと VALUE は PLS-00306、NORMAL、RANDOM、STRING はその名前で PLS-00221 です。式で括弧なしのときは VALUE、NORMAL、RANDOM がその値、STRING は STRING の位置で PLS-00306、SEED は SEED の位置で PLS-00306 です。
+- **まだ行わず、拒否するもの：** UTL_RAW と DBMS_LOB（それらの値は RAW と LOB の型で、ブロックはまだ持ちません。DBMS_LOB にはデータベースも必要です）、およびその他のパッケージ。
 
 ## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション
 
@@ -659,3 +720,30 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
   - %ROWTYPE。データベースの表が要ります。
   - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。
+
+<a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
+
+## Pro*COBOL：docs.oracle.com での拒否する文についてのマニュアル
+
+2026-12-21 に、[input.md](input.md#拒否する-procobol-の文)で拒否する三つの文と、二つ以上の表の副問合せを DML の表にする文のために調べました。すべて Oracle の docs.oracle.com にある公式マニュアルのページで、ほかのサイトは使いませんでした。
+
+- **名前を引用符で囲まない `WHENEVER ... DO CALL`。**
+  - Pro\*COBOL Programmer's Guide 26ai、Error Handling and Diagnostics、WHENEVER Directive：`EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`、「The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive」、例 `WHENEVER SQLERROR DO CALL "SQL-ERROR"`。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai、Embedded SQL Statements and Precompiler Directives、WHENEVER の `subprogram_name`：「The subprogram to be executed. It may have to be inside quotes」。
+  - 21c、19c（E96466-02）、12c（https://docs.oracle.com/database/121/LNPCB/pco08err.htm）、11.2（e10826）、9.2（A97385_01/a96109.pdf）のガイドも同じ文です。
+  - Pro\*FORTRAN Supplement 21c、Error Handling and Diagnostics、WHENEVER：`EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`、例 `DO CALL INSERR`。名前は FORTRAN の副プログラムです。https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ には DO CALL がありません。
+  - COBOL で引用符のない名前が何かを述べたものはありません。
+- **`RETURNING ... INTO` のホスト表。**
+  - Pro\*COBOL Programmer's Guide 26ai、Embedded SQL、DML Returning Clause：`{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`、「The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause.」ホスト表や複数行には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai、Host Tables：「You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements」、「Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed.」RETURNING には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai、Host Arrays：INSERT、UPDATE、DELETE と SELECT、FETCH INTO について同じ文、混用について同じ文で、RETURNING には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai、Embedded SQL、DML Returning Clause：「Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL.」https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai、INSERT、returning_clause：「When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays.」https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html（UPDATE と DELETE も同じ）。
+  - Oracle Call Interface Programmer's Guide、Binding and Defining in OCI、「Array Interface for DML RETURNING Statements in OCI」：OCI のインタフェースで、Pro\*COBOL のものではありません。
+  - `RETURNING ... INTO` でホスト表をどう使うかを述べたものはありません。
+- **二つ以上の表の副問合せを INSERT、UPDATE、DELETE の表にする文。**
+  - SQL Language Reference 26ai、Using Subqueries：「You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements.」https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai、CREATE VIEW、Notes on Updatable Views（キー保存表）、DELETE：結合ビューの DELETE は最初のキー保存表を使い、なければ ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c、24.1.5 DML Statements and Join Views（24.1.5.1 の規則：基表は一つだけ、UPDATE の規則と 24.1.5.3.1 の ORA-01779、DELETE の規則、INSERT の規則と 24.1.5.3.3 の ORA-01776、24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - これらの規則はデータベースのキーによるので、文は拒否しません：その答えかデータベースが決めます（crates/cobaltite-ir/src/sql.rs の not_updatable、tests/oracle/subquery.cbl）。

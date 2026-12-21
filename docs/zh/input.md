@@ -508,7 +508,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 - 聚合函数是该手册列表（“Aggregate Functions”）中的那些，分析函数由 `OVER` 识别。
 - `FROM` 中的查询也会检查。
 
-对以下情况，由答案说明发生什么，因为它取决于数据库：连接、其他函数（数据库中可能有用户定义的聚合函数）和表达式的行会怎样。这取决于哪些表是 key-preserved（CREATE VIEW，以及 DELETE 的 ORA-01752）、哪些函数是聚合函数、引用表达式的 UPDATE 做什么（手册只说不能“update base table rows”）。
+对以下情况，由答案说明发生什么，因为它取决于数据库：连接、其他函数（数据库中可能有用户定义的聚合函数）和表达式的行会怎样。这取决于哪些表是 key-preserved（CREATE VIEW，以及 DELETE 的 ORA-01752）、哪些函数是聚合函数、引用表达式的 UPDATE 做什么（手册只说不能“update base table rows”）。Oracle Database Administrator's Guide 19c 的 24.1.5（“DML Statements and Join Views”）给出同样的规则，UPDATE 为 ORA-01779、INSERT 为 ORA-01776；SQL Language Reference 26（“Using Subqueries”）说子查询可以在 `INSERT`、`UPDATE` 和 `DELETE` 中代替表。所以超过一张表的子查询不被拒绝，由它的答案或数据库决定。
 
 带有 `FOR UPDATE` 或 `FOR READ ONLY` 子句的子查询，或者其中有未被解析的内容（例如 MODEL 子句或 `WITH READ ONLY`）的子查询，手册没有说明其行能否修改。没有数据库时，该语句在执行时被拒绝。
 
@@ -520,8 +520,8 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 以下语句会被拒绝并给出理由，因为手册没有说明它们做什么。“G” 指 Pro\*COBOL 10.2 Programmer's Guide。
 
-- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
-- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
+- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。2026-12-21 又在 docs.oracle.com 上查了：26ai、21c、19c、12c、11.2 和 9.2 的 Pro\*COBOL Programmer's Guide 有同一句话（Error Handling and Diagnostics；26ai 的 Embedded SQL Statements and Precompiler Directives：“The subprogram to be executed. It may have to be inside quotes”）；21c 的 Pro\*FORTRAN Supplement 有 `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`，名字是 FORTRAN 的子程序；Pro\*C/C++ 没有 DO CALL。没有一处说明 COBOL 中不带引号的名字是什么。
+- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。2026-12-21 又在 docs.oracle.com 上查了：26ai 的 Pro\*COBOL Programmer's Guide 在 DML Returning Clause（Embedded SQL）中仍是同样的话，其 Host Tables 一章只把宿主表列为“input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements”，并说不能与标量混用于“in the VALUES, SET, INTO, or WHERE clause”，没有提到 RETURNING；26ai 的 Pro\*C/C++ Programmer's Guide 对 Host Arrays 说同样的话，对 DML Returning Clause 说“Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL”；26ai 的 SQL Language Reference 对 INSERT、UPDATE 和 DELETE 仍是“in bind arrays”。DML RETURNING 的数组接口是 OCI 的（Oracle Call Interface Programmer's Guide，“Array Interface for DML RETURNING Statements in OCI”），不是 Pro\*COBOL 的。没有一处说明 `RETURNING ... INTO` 中如何使用宿主表。
 - 含有 `q'...'` 或 `nq'...'`（Oracle 自带引号的字面量）的语句，无论是否使用 `--strict`。Pro\*COBOL 的指南都没有说明预编译器如何读它们，而 COBOL 的记号在这种字面量中的每个引号处断开，所以其后直到 `END-EXEC` 的内容都不可靠。PL/SQL 从 10.1 起有它们（PL/SQL User's Guide and Reference 10.1 的 2-6）。查找过、没有找到：
   - Pro\*COBOL 1.8 和 8.0.5 到 26 的 Programmer's Guide（PDF 和 HTML，英文和日文），及其 Release Notes 和 Getting Started；
   - Pro\*C/C++ Programmer's Guide 19；
@@ -989,11 +989,10 @@ plsql = "interpreter"
 - 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
 
-块内的静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
+块内的静态 SQL（SELECT INTO，也可以带 WITH 子句；INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
 
 - 有数据库时，编译块时由数据库解析每条语句，与 Oracle 相同：其中不是列的 PL/SQL 名字成为绑定变量（LR 23，附录 B）；其他名字的 ORA-00904 是编译错误。其余编译错误拒绝，因为 Oracle 报告的位置与数据库告诉解释器的不同（[evidence.md](evidence.md#plsql-static-sql)）。
-- 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中的 PL/SQL 变量是它的绑定变量，在 `with` 中按名字匹配（同名的表列写在答案的文本里）：
-
+- 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；带 RETURNING INTO 的 INSERT、UPDATE 和 DELETE 取 `rows`（它返回的值）和 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中的 PL/SQL 变量是它的绑定变量，在 `with` 中按名字匹配（同名的表列写在答案的文本里）：
   ```toml
   [[sql]]
   statement = "SELECT S INTO :NAME FROM T WHERE K = :N"
@@ -1002,7 +1001,11 @@ plsql = "interpreter"
   ```
 
 - SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。
-- 仍然拒绝：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
+- 带 WITH 子句的 SELECT INTO 是查询，WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。LOCK TABLE 和 SET TRANSACTION 不改变行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，用答案时也不需要 `row-count`。编译块时由数据库解析这两条语句；SET TRANSACTION 不是事务中的第一条语句时数据库报 ORA-01453（[evidence.md](evidence.md#plsql-static-sql)）。
+- BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”）：查询返回全部行，这些行替换每个集合的元素（关联数组失去原有的下标；null 的嵌套表或 varray 被初始化）。没有行时不引发异常：集合为空，结果为 not found。SQL%ROWCOUNT 是行数。列像赋值一样转换为元素类型（数字放入 VARCHAR2，表示数字的文本放入 NUMBER）。整个宿主表 `:T` 和任何集合一样作为目标。以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并带 ORA-03056 和 Statement ignored；不是集合的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- INSERT、UPDATE 和 DELETE 的 RETURNING ... INTO（LR 23 第 14 章“RETURNING INTO Clause”）：值像赋值一样转换后放入变量、记录或宿主变量。没有行时目标保持原值，SQL%ROWCOUNT 为 0；多于一行时是 TOO_MANY_ROWS（ORA-01422，带“DML Returning: Too many rows”），语句的修改像失败的 PL/SQL 语句一样被撤销，SQL%ROWCOUNT 是该语句处理的行数。数据库收到 `RETURNING expr INTO :placeholders`，并把值返回。未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都带 ORA-03057；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，记录的字段数也一样。多于一个记录目标、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- FORALL（LR 23 第 13 章“FORALL Statement”）：INSERT、UPDATE、DELETE 或 MERGE 对每个下标执行一次；迭代变量在 DML 语句中只能作为集合的下标 `a(i)` 使用，它以数组绑定（在其他地方，在它处报 PLS-00430，在语句处报 PLS-00435；完全没有时只报 PLS-00435）。范围是 `low .. high`、集合的 `INDICES OF` [BETWEEN]，或 PLS_INTEGER 集合的 `VALUES OF`。SQL%ROWCOUNT 是所有迭代的行数；出错时停止，保留之前迭代的行，不执行之后的迭代。SAVE EXCEPTIONS、其中的 RETURNING INTO、空集合的 VALUES OF 以及其他范围被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- 仍然拒绝：WHERE CURRENT OF，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
 
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
 

@@ -181,7 +181,7 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
             later("the descriptors of ANSI dynamic SQL", "8.1.5", OF_8_1_5)
         }
         "descriptorName" if is_ansi_descriptor(node) => later("the descriptors of ANSI dynamic SQL", "8.1.5", OF_8_1_5),
-        "returningClause" => later("RETURNING", "8.1.5", OF_8_1_3),
+        "returningClause" | "plsqlReturningClause" => later("RETURNING", "8.1.5", OF_8_1_3),
         "doCall" => later("WHENEVER ... DO CALL", "8.1.5", "\"What's New\" of the Programmer's Guide 9.2, p. xxxix"),
         "connectStatement" if has_word(node, &["SYSDBA", "SYSOPER"]) => later("IN SYSDBA MODE and IN SYSOPER MODE", "8.1.5", OF_8_1_3),
         // E121-17 of SQL:1999, but of the precompiler, before FOR and so not the body of the cursor

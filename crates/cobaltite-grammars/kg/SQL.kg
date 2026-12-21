@@ -846,6 +846,104 @@ def returningClause =                                # [Pro*COBOL 5-7, E-23, E-4
   end
 end
 
+# RETURNING ... INTO in a block of PL/SQL (LR 23, ch. 14, RETURNING INTO Clause, 14-158): the
+# targets are PL/SQL variables, records, fields or host variables.
+def plsqlReturningClause =
+    returningClause: (
+      ( RETURNING | RETURN )
+      plsqlReturningExprs
+      plsqlReturningInto
+    )
+
+  where def plsqlReturningExprs =
+      extendedValueExpression (',' extendedValueExpression)*
+  end
+
+  where def plsqlReturningInto =
+      [ bulkCollect ] INTO plsqlTarget (',' plsqlTarget)*
+  end
+end
+
+# INSERT, UPDATE and DELETE in a block of PL/SQL: as insertStatement, updateStatement and
+# deleteStatement, with the returning clause of PL/SQL.
+def plsqlInsert =
+    insertStatement: (
+      [ rowsAt ]
+      ( plsqlMultiTableInsert
+      | INSERT [INTO] ( tableName [ targetPartition ] | subquery )
+        [ insertColumns ]
+        [ outputClause ]
+        [ plsqlInsertSource ]
+        [ insertRows ]
+      )
+      [unknown: --> eof]
+    )
+
+  where def plsqlMultiTableInsert =
+      INSERT ( ALL | FIRST )
+      plsqlMultiInsertWhen*
+      plsqlMultiInsertInto+
+      [ ELSE plsqlMultiInsertInto* ]
+      ( subquery | selectStatement )
+
+    where def plsqlMultiInsertWhen =
+        WHEN ( ( searchCondition | unknown: _* ) %upto { THEN } ) THEN
+    end
+
+    where def plsqlMultiInsertInto =
+        INTO tableName [ insertColumns ] [ insertValues [ plsqlReturningClause ] ]
+    end
+  end
+
+  where def plsqlInsertSource =
+      ( insertValues [ plsqlReturningClause ]
+      | subquery
+      | selectStatement
+      )
+  end
+end
+
+def plsqlUpdate =
+    updateStatement: (
+      [ rowsAt ] UPDATE targetTable
+      [ [AS] (%not SET) identifier ]
+      set
+      [ outputClause ]
+      [ plsqlUpdateWhere ]
+      [ plsqlReturningClause ]
+      [unknown: --> eof]
+    )
+
+  where def plsqlUpdateWhere =
+     WHERE
+     ( CURRENT OF cursorName
+     | ( searchCondition
+       | unknown : _*
+       ) %upto { ( RETURNING | RETURN | eof ) }
+     )
+  end
+end
+
+def plsqlDelete =
+    deleteStatement: (
+      [ rowsAt ] DELETE [FROM] targetTable
+      [ [AS] (%not (WHERE | WITH | FOR | SKIP | QUERYNO | RETURNING | RETURN | LOG | OUTPUT)) identifier ]
+      [ outputClause ]
+      [ plsqlDeleteWhere ]
+      [ plsqlReturningClause ]
+      [unknown: --> eof]
+    )
+
+  where def plsqlDeleteWhere =
+     WHERE
+     ( CURRENT OF cursorName
+     | ( searchCondition
+       | unknown : _*
+       ) %upto { ( RETURNING | RETURN | eof ) }
+     )
+  end
+end
+
 # The OUTPUT of SQL Server, which gives back the rows which INSERT, UPDATE and DELETE change:
 # after the columns of INSERT, after SET of UPDATE, after the table of DELETE. OpenESQL takes
 # them into host variables with INTO, or as a cursor with DECLARE CURSOR (埋め込み SQL 文 of
@@ -2073,7 +2171,9 @@ def plsqlSelectorValue =
 def plsqlLiteral =
       ( plsqlNumber
       | nationalLiteral
-      | stringLiteral
+      # A string literal of PL/SQL is in single quotation marks; a token in double quotation
+      # marks is a quoted identifier (plsqlReference), not a literal.
+      | (%not doubleQuoted) stringLiteral
       | TRUE | FALSE | NULL
       | DATE stringLiteral
       | TIMESTAMP stringLiteral
@@ -2100,6 +2200,9 @@ def plsqlSql =
             | withSelectStatement
             | plsqlInsertRecord
             | plsqlUpdateRow
+            | plsqlInsert
+            | plsqlUpdate
+            | plsqlDelete
             | insertStatement
             | updateStatement
             | deleteStatement
@@ -4254,8 +4357,10 @@ end
 def identifier          =  (delimitedIdentifier | regularIdentifier)  end
 
 def regularIdentifier   =  word  end
+# A quoted user-defined identifier of SQL and PL/SQL (LR 23, ch. 2, "Quoted User-Defined
+# Identifiers"): in double quotation marks, which COBOL's tokenizer also tags as a string.
 def delimitedIdentifier =
-    ( str
+    ( doubleQuoted
     | '[' ++ ((%not ']') (@WORD _ | @NUMBER _ | '-' | '_' | ' ')) ++ (((%not ']') _)*) ++ ']'   # SQL Server
     )
 end
@@ -4550,7 +4655,7 @@ end
 
 private def str =
     (@STRING _)
-    
+
     # Because of continuations, strings may be split across lines. So we need
     # to check if there are any more parts (STRINGs) following the initial one,
     # albeit without skipping whitespace.

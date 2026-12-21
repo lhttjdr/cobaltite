@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use cobaltite_plsql::{Checked, Executed, NoSql, Options, Session, Sql, Statement};
+use cobaltite_plsql::{Checked, Executed, NoSql, Options, ReturnKind, Session, Sql, Statement};
 
 use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
 use crate::{words, Cell, Description, Value};
@@ -87,7 +87,10 @@ const SELECTED: &str = "PL/SQL SELECT INTO";
 
 impl Sql for Inner<'_> {
     fn parse(&mut self, text: &str) -> Answered<Checked> {
-        let query = words(text).first().is_some_and(|w| w == "SELECT");
+        // A query is a SELECT, or a WITH which leads to one (measured: DBMS_SQL.PARSE and
+        // DESCRIBE_COLUMNS take WITH ... SELECT ..., and LOCK TABLE and SET TRANSACTION parse
+        // with no column).
+        let query = words(text).first().is_some_and(|w| w == "SELECT" || w == "WITH");
         let number = |v: Option<String>| Bind { value: v, kind: BindKind::Number };
         let text_of = |v: Option<String>| Bind { value: v, kind: BindKind::Text };
         let mut binds = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
@@ -115,6 +118,58 @@ impl Sql for Inner<'_> {
         let _ = self.0.close(SELECTED);
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
+    }
+
+    /// All rows of the query, for BULK COLLECT: fetched a thousand at a time.
+    fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
+        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+        let _ = self.0.close(SELECTED);
+        self.0.open(SELECTED, s.text, &binds, false, &[]).map_err(without_help)?;
+        let mut cells = Vec::new();
+        let fetched = loop {
+            match self.0.fetch(SELECTED, 1000, &[]) {
+                Ok(rows) => {
+                    let n = rows.len();
+                    cells.extend(rows);
+                    if n < 1000 {
+                        break Ok(());
+                    }
+                }
+                Err(e) => break Err(e),
+            }
+        };
+        let _ = self.0.close(SELECTED);
+        fetched.map_err(without_help)?;
+        let rows = cells.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
+        Ok(Executed { count: rows.len() as u64, rows })
+    }
+
+    fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
+        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+        let into: Vec<Returning> = kinds
+            .iter()
+            .map(|k| match k {
+                ReturnKind::Number => Returning::Number,
+                ReturnKind::Text => Returning::Text,
+            })
+            .collect();
+        let (count, rows) = self.0.returning_plsql(s.text, &binds, &into).map_err(without_help)?;
+        let rows = rows
+            .into_iter()
+            .map(|row| {
+                row.into_iter()
+                    .zip(kinds)
+                    .map(|(v, k)| Bind {
+                        value: v,
+                        kind: match k {
+                            ReturnKind::Number => BindKind::Number,
+                            ReturnKind::Text => BindKind::Text,
+                        },
+                    })
+                    .collect()
+            })
+            .collect();
+        Ok((count, rows))
     }
 }
 
@@ -179,6 +234,62 @@ impl Sql for Answers<'_> {
     }
 
     fn execute(&mut self, s: &Statement) -> Answered<Executed> {
+        self.run(s, false)
+    }
+
+    /// All rows of a query, for BULK COLLECT.
+    fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
+        self.run(s, true)
+    }
+
+    /// RETURNING INTO (LR 23, ch. 14): `rows` are the values which it returned, one row for each
+    /// row which the statement processed, and `row-count` its rows (input.md, "The interpreter of
+    /// PL/SQL").
+    fn execute_returning(&mut self, s: &Statement, _kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
+        let written = self.written(s.written);
+        let w = words(&written);
+        let refuse = |why: String| Err(Failed::Refused(format!("{why}: {}", super::short(&written))));
+        let values: Vec<(String, Option<String>)> = s.binds.iter().map(|(n, b)| (self.name(n).to_uppercase(), b.value.clone())).collect();
+        let mut found = None;
+        for (i, a) in self.description.sql.iter().enumerate().filter(|(_, a)| a.fits(&w)) {
+            let mut is_it = true;
+            for (name, wanted) in &a.with {
+                match values.iter().find(|(n, _)| n.replace(' ', "") == *name) {
+                    Some((_, v)) => is_it &= super::is_value(wanted, v),
+                    None => return refuse(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use", a.line)),
+                }
+            }
+            if is_it && (a.repeats || self.given[i] == 0) {
+                found = Some(i);
+                break;
+            }
+        }
+        let Some(i) = found else { return refuse("the description of the input has no answer for this statement of SQL of a block of PL/SQL".into()) };
+        self.given[i] += 1;
+        let a = &self.description.sql[i];
+        if a.ending.code < 0 {
+            let Some(message) = a.ending.message.clone() else {
+                return refuse(format!("the answer in line {} of the description of the input needs the message of its error, which SQLERRM gives", a.line));
+            };
+            return Err(Failed::Database { code: -a.ending.code, message });
+        }
+        if a.ending.code != 0 {
+            return refuse(format!("the answer in line {} of the description of the input has sqlcode {}: rows tells what a query of a block finds", a.line, a.ending.code));
+        }
+        let Some(rows) = &a.rows else {
+            return refuse(format!("the answer in line {} of the description of the input needs the rows of RETURNING INTO", a.line));
+        };
+        let rows = rows.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
+        let count = match a.ending.rows {
+            Some(n) if n >= 0 => n as u64,
+            _ => return refuse(format!("the answer in line {} of the description of the input needs row-count, the rows which the statement processed", a.line)),
+        };
+        Ok((count, rows))
+    }
+}
+
+impl Answers<'_> {
+    fn run(&mut self, s: &Statement, all: bool) -> Answered<Executed> {
         let written = self.written(s.written);
         let w = words(&written);
         let refuse = |why: String| Err(Failed::Refused(format!("{why}: {}", super::short(&written))));
@@ -216,12 +327,15 @@ impl Sql for Answers<'_> {
             let Some(rows) = &a.rows else {
                 return refuse(format!("the answer in line {} of the description of the input needs the rows of the query", a.line));
             };
-            let rows = rows.iter().take(2).map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
-            return Ok(Executed { count: rows.len() as u64, rows });
+            let mut out = Vec::new();
+            for r in rows.iter().take(if all { usize::MAX } else { 2 }) {
+                out.push(r.iter().map(bind_of).collect::<Answered<Vec<_>>>()?);
+            }
+            return Ok(Executed { count: out.len() as u64, rows: out });
         }
         let first = w.first().map_or("", String::as_str);
         let count = match (first, a.ending.rows) {
-            ("COMMIT" | "ROLLBACK" | "SAVEPOINT", _) => 0,
+            ("COMMIT" | "ROLLBACK" | "SAVEPOINT" | "LOCK" | "SET", _) => 0,
             (_, Some(n)) if n >= 0 => n as u64,
             _ => return refuse(format!("the answer in line {} of the description of the input needs row-count, the rows which the statement processed", a.line)),
         };
@@ -371,6 +485,10 @@ impl Database for Interpreted {
 
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.inner()?.returning(text, binds, into)
+    }
+
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner()?.returning_plsql(text, binds, into)
     }
 
     fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {

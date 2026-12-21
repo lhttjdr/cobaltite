@@ -146,14 +146,16 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Two statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
     12.1 to 23, the Getting Started guides, the Pro*COBOL 1.8 Supplement, the Precompilers 1.8 Programmer's
-    Guide); tables of host variables in `RETURNING ... INTO` (the guides of 8.1.5 to 26, the SQL Language
-    Reference of 19, 23 and 26); a subquery as the table of INSERT, UPDATE and DELETE beyond one table,
-    names of columns and WHERE (the SQL Language Reference 23, CREATE VIEW: it depends on the keys of the
-    database).
+    Guide, and docs.oracle.com on 2026-12-21 with Pro*COBOL 26ai to 9.2, Pro*FORTRAN Supplement 21c and
+    Pro*C/C++); tables of host variables in `RETURNING ... INTO` (the guides of 8.1.5 to 26, the SQL
+    Language Reference of 19, 23 and 26, and docs.oracle.com on 2026-12-21 with Pro*COBOL 26ai, Pro*C/C++
+    26ai, SQL Language Reference 26ai and OCI; pages in evidence.md). A subquery as the table of INSERT,
+    UPDATE and DELETE beyond one table is not refused: the answer or the database decides (input.md; SQL
+    Language Reference 26, Using Subqueries; Administrator's Guide 19c, 24.1.5).
     With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)), plan of 2026-12-19:
     `DO CALL` without quotes stays refused, as the database cannot tell what the name is; tables in
     `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
@@ -247,11 +249,16 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     - Done, units 1 to 9 and parts of 10 to 21 (◐):
       - crate cobaltite-plsql: the lexer, the AST and a parser of blocks; Oracle NUMBER; implicit
         conversions and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP with their format models; the control
-        statements; exceptions with SQLCODE, SQLERRM and the error stack; compile-time checks; messages of
-        26ai with the Help line;
-      - the SQL functions for characters, numbers and NULL, and the functions of dates
-        (ADD_MONTHS, LAST_DAY, MONTHS_BETWEEN, NEXT_DAY and ROUND and TRUNC of a date) in
-        src/functions.rs, with their evidence (evidence.md), and DBMS_OUTPUT (src/packages.rs);
+        statements, with the iteration controls of 21c in FOR (BY, WHILE, WHEN, REPEAT, several
+        controls, VALUES OF, INDICES OF, PAIRS OF, MUTABLE and IMMUTABLE, and the types of the
+        iterands; evidence.md, control.toml and collections.toml); exceptions with SQLCODE, SQLERRM
+        and the error stack; compile-time checks; messages of 26ai with the Help line;
+      - the SQL functions for characters, numbers, NULL and regular expressions, the length and
+        position functions by unit, and the functions of dates (ADD_MONTHS, LAST_DAY,
+        MONTHS_BETWEEN, NEXT_DAY and ROUND and TRUNC of a date) in src/functions.rs, with their
+        evidence (evidence.md);
+      - DBMS_OUTPUT with GET_LINES and the errors raised inside the package, and DBMS_RANDOM
+        (VALUE, NORMAL, RANDOM, STRING, SEED, INITIALIZE, TERMINATE), in src/packages.rs;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads in overloads.toml;
@@ -275,13 +282,17 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
         block"): whether the interpreter is to give it too, as the database path does, or not;
       - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
         WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
-        BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION; columns and
+        WHERE CURRENT OF (WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a collection,
+        RETURNING INTO single-row and FORALL without SAVE EXCEPTIONS are done, input.md; BULK
+        COLLECT of RETURNING INTO, SAVE EXCEPTIONS and records more than one stay refused);
+        columns and
         variables of other types than numbers and texts; the errors of the compilation other than
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
-      - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
-        INDICES OF, PAIRS OF, a type of the iterand), refused now;
-      - cursors and cursor variables, %ROWTYPE, dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
-        DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
+      - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
+        LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, FORALL SAVE EXCEPTIONS
+        and SQL%BULK_ROWCOUNT, the other SQL functions and packages (the math functions, NLS_*,
+        SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs
+        the database), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects

@@ -19,15 +19,11 @@ const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null r
 
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
-    ("FORALL", "the FORALL statement"),
     ("PIPE", "the PIPE ROW statement"),
     ("OPEN", "the OPEN statement"),
     ("FETCH", "the FETCH statement"),
     ("CLOSE", "the CLOSE statement"),
     ("EXECUTE", "the EXECUTE IMMEDIATE statement"),
-    ("WITH", "SELECT INTO with a WITH clause"),
-    ("LOCK", "LOCK TABLE"),
-    ("SET", "SET TRANSACTION"),
 ];
 
 /// The words which begin a statement of static SQL (LR 23, 7.1.1).
@@ -40,6 +36,9 @@ const SQL_STATEMENTS: &[(&str, SqlKind)] = &[
     ("COMMIT", SqlKind::Commit),
     ("ROLLBACK", SqlKind::Rollback),
     ("SAVEPOINT", SqlKind::Savepoint),
+    ("WITH", SqlKind::Select),
+    ("LOCK", SqlKind::LockTable),
+    ("SET", SqlKind::SetTransaction),
 ];
 
 /// The words which begin a declaration of a later unit.
@@ -618,7 +617,7 @@ impl<'v> Parser<'v> {
         // Types of more than one word: DOUBLE PRECISION, LONG RAW, TIMESTAMP WITH TIME ZONE,
         // INTERVAL ... TO ..., CHARACTER VARYING and the others of appendix E.
         // INDEX BY follows the type of the elements of an associative array.
-        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX", "IS", "AS"].contains(&w.as_str())) {
+        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX", "IN", "IS", "AS"].contains(&w.as_str())) {
             return self.not_yet("data types of more than one word");
         }
         Ok(DataType { name, sizes, semantics, attribute: None, at })
@@ -710,6 +709,7 @@ impl<'v> Parser<'v> {
                 StatementKind::While { condition, body }
             }
             Kind::Word(w) if w == "FOR" => self.for_statement()?,
+            Kind::Word(w) if w == "FORALL" => self.forall_statement()?,
             Kind::Word(w) if w == "EXIT" || w == "CONTINUE" => {
                 let continues = w == "CONTINUE";
                 self.bump();
@@ -730,7 +730,16 @@ impl<'v> Parser<'v> {
                 let value = if self.is_symbol(";") { None } else { Some(self.expression()?) };
                 StatementKind::Return(value)
             }
-            Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
+            // LOCK is LOCK TABLE and SET is SET TRANSACTION; other statements which begin with
+            // these words are no SQL (LR 23, ch. 7, "LOCK TABLE Statement", "SET TRANSACTION
+            // Statement").
+            Kind::Word(w) if w == "LOCK" && matches!(self.peek_at(1), Kind::Word(n) if n == "TABLE") => {
+                StatementKind::Sql(self.sql_statement(SqlKind::LockTable)?)
+            }
+            Kind::Word(w) if w == "SET" && matches!(self.peek_at(1), Kind::Word(n) if n == "TRANSACTION") => {
+                StatementKind::Sql(self.sql_statement(SqlKind::SetTransaction)?)
+            }
+            Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && w != "LOCK" && w != "SET" && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
                 let kind = SQL_STATEMENTS.iter().find(|(x, _)| x == w).map(|(_, k)| *k).unwrap();
                 StatementKind::Sql(self.sql_statement(kind)?)
             }
@@ -815,44 +824,143 @@ impl<'v> Parser<'v> {
         Ok(body)
     }
 
-    /// FOR index IN [REVERSE] low .. high LOOP ... END LOOP. The iteration controls which 21c
-    /// added (LR 23, "FOR LOOP Statement": BY, WHEN, WHILE, REPEAT, several controls, collections,
-    /// a type of the iterand) and the cursor FOR loop are not done yet.
+    /// FOR iterator LOOP ... END LOOP (LR 23, ch. 5, "FOR LOOP Statement"; ch. 14, "Iterator"):
+    /// FOR iterand [, iterand]... IN [REVERSE] control [BY step] [WHILE pred] [WHEN pred], ...
+    /// The cursor FOR loop, such as `FOR r IN (SELECT ...)`, is not done yet.
     fn for_statement(&mut self) -> Parsed<StatementKind> {
         self.word("FOR")?;
-        let index = self.name()?;
-        if !self.is_word("IN") {
-            return self.not_yet("the iteration controls of 21c in a FOR loop: a type of the iterand, MUTABLE and IMMUTABLE");
+        let mut iterands = Vec::new();
+        loop {
+            let name = self.name()?;
+            let mutable = if self.eat_word("MUTABLE") {
+                Some(true)
+            } else if self.eat_word("IMMUTABLE") {
+                Some(false)
+            } else {
+                None
+            };
+            let data_type = if !self.is_word("IN") && !self.is_symbol(",") { Some(self.data_type()?) } else { None };
+            iterands.push(Iterand { name, mutable, data_type });
+            if !self.eat_symbol(",") {
+                break;
+            }
         }
         self.word("IN")?;
-        if ["VALUES", "INDICES", "PAIRS", "REPEAT"].iter().any(|w| self.is_word(w)) {
-            return self.not_yet("the iteration controls of 21c in a FOR loop: VALUES OF, INDICES OF, PAIRS OF and REPEAT");
-        }
-        let reverse = self.eat_word("REVERSE");
-        if self.is_symbol("(") || self.is_word("SELECT") {
+        // A query in parentheses, `(SELECT ...)`, is the cursor FOR loop, which is not done yet;
+        // `(1)` is a single expression control (measured on Oracle Database Free 23.26.4).
+        if self.is_word("SELECT") || self.is_symbol("(") && matches!(self.peek_at(1), Kind::Word(w) if w == "SELECT") {
             return self.not_yet("the cursor FOR loop");
         }
-        let low = self.expression()?;
-        if !self.is_symbol("..") {
-            return self.not_yet("the cursor FOR loop, and the iteration controls of 21c in a FOR loop");
+        let mut controls = Vec::new();
+        loop {
+            controls.push(self.iteration_control()?);
+            if !self.eat_symbol(",") {
+                break;
+            }
         }
-        self.symbol("..")?;
-        let high = self.expression()?;
         if !self.is_word("LOOP") {
-            return self.not_yet("the iteration controls of 21c in a FOR loop: BY, WHEN, WHILE and several controls");
+            // Measured: a WHILE after a WHEN (the stopping predicate comes first) is PLS-00103
+            // at the WHILE, with the list which Oracle gives after an expression.
+            if self.is_word("WHILE") {
+                let t = self.peek().clone();
+                let message = "Encountered the symbol \"WHILE\" when expecting one of the following:\n\n   , * & - + / at loop mod remainder rem <an exponent (**)> and\n   or || multiset <=> <-> <#>\nThe symbol \", was inserted before \"WHILE\" to continue.".into();
+                return Err(Unparsed::Syntax { at: t.at, pls: 103, message });
+            }
+            return self.unexpected("loop");
         }
         let body = self.loop_body()?;
-        Ok(StatementKind::For { index, reverse, low, high, body })
+        Ok(StatementKind::For { iterands, controls, body })
+    }
+
+    /// One qual_iteration_ctl of the Iterator of LR 23, ch. 14: [REVERSE] iteration_control
+    /// [WHILE boolean_expression] [WHEN boolean_expression]. The stopping predicate WHILE comes
+    /// before the skipping predicate WHEN (measured: PLS-00103 at a WHEN before a WHILE).
+    fn iteration_control(&mut self) -> Parsed<IterationControl> {
+        let of = |p: &Self, w: &str| p.is_word(w) && matches!(p.peek_at(1), Kind::Word(x) if x == "OF");
+        let reverse = self.eat_word("REVERSE");
+        let at = self.peek().at;
+        let kind = if of(self, "VALUES") || of(self, "INDICES") || of(self, "PAIRS") {
+            let Kind::Word(w) = self.bump().kind else { unreachable!() };
+            self.word("OF")?;
+            let e = self.expression()?;
+            match w.as_str() {
+                "VALUES" => IterationKind::ValuesOf(e),
+                "INDICES" => IterationKind::IndicesOf(e),
+                _ => IterationKind::PairsOf(e),
+            }
+        } else if self.eat_word("REPEAT") {
+            IterationKind::Single { repeat: true, expr: self.expression()? }
+        } else {
+            let low = self.expression()?;
+            if self.eat_symbol("..") {
+                let high = self.expression()?;
+                let step = if self.eat_word("BY") { Some(self.expression()?) } else { None };
+                IterationKind::Stepped { low, high, step }
+            } else {
+                IterationKind::Single { repeat: false, expr: low }
+            }
+        };
+        let stopping = if self.eat_word("WHILE") { Some(self.expression()?) } else { None };
+        let skipping = if self.eat_word("WHEN") { Some(self.expression()?) } else { None };
+        Ok(IterationControl { reverse, at, kind, stopping, skipping })
+    }
+
+    /// FORALL index IN bounds [SAVE EXCEPTIONS] dml_statement (LR 23, ch. 14, "FORALL
+    /// Statement", 14-105); the DML statement is static INSERT, UPDATE, DELETE or MERGE.
+    fn forall_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("FORALL")?;
+        let index = self.name()?;
+        self.word("IN")?;
+        let bounds = if self.eat_word("INDICES") {
+            self.word("OF")?;
+            let collection = self.dotted()?;
+            let (low, high) = if self.eat_word("BETWEEN") {
+                let low = self.expression()?;
+                self.word("AND")?;
+                let high = self.expression()?;
+                (Some(low), Some(high))
+            } else {
+                (None, None)
+            };
+            ForallBounds::IndicesOf { collection, low, high }
+        } else if self.eat_word("VALUES") {
+            self.word("OF")?;
+            ForallBounds::ValuesOf { collection: self.dotted()? }
+        } else {
+            let low = self.expression()?;
+            self.symbol("..")?;
+            let high = self.expression()?;
+            ForallBounds::Range { low, high }
+        };
+        let save_exceptions = if self.eat_word("SAVE") {
+            self.word("EXCEPTIONS")?;
+            true
+        } else {
+            false
+        };
+        let kind = match &self.peek().kind {
+            Kind::Word(w) if w == "INSERT" => SqlKind::Insert,
+            Kind::Word(w) if w == "UPDATE" => SqlKind::Update,
+            Kind::Word(w) if w == "DELETE" => SqlKind::Delete,
+            Kind::Word(w) if w == "MERGE" => SqlKind::Merge,
+            _ => return self.not_yet("FORALL of a statement other than INSERT, UPDATE, DELETE and MERGE"),
+        };
+        let dml = self.sql_statement(kind)?;
+        Ok(StatementKind::Forall { index, bounds, save_exceptions, dml })
     }
 
     /// A statement of static SQL, up to the semicolon after it, which the database parses; for
-    /// SELECT, INTO and its targets, which are PL/SQL (LR 23, ch. 14, "SELECT INTO Statement").
-    /// What a later unit does is refused: BULK COLLECT, RETURNING INTO, CURRENT OF, and the
-    /// attributes of cursors in SQL.
+    /// SELECT, INTO and its targets and for INSERT, UPDATE and DELETE, RETURNING ... INTO, which
+    /// are PL/SQL (LR 23, ch. 14, "SELECT INTO Statement", "RETURNING INTO Clause"). What a later
+    /// unit does is refused: BULK COLLECT of RETURNING INTO, CURRENT OF, and the attributes of
+    /// cursors in SQL.
     fn sql_statement(&mut self, kind: SqlKind) -> Parsed<SqlStatement> {
         let mut tokens = Vec::new();
         let mut into = None;
         let mut targets = Vec::new();
+        let mut bulk = false;
+        let mut bulk_at = None;
+        let mut returning = None;
         let mut depth = 0usize;
         loop {
             let t = self.peek().clone();
@@ -862,11 +970,80 @@ impl<'v> Parser<'v> {
                 Kind::Symbol("(") => depth += 1,
                 Kind::Symbol(")") => depth = depth.saturating_sub(1),
                 Kind::Symbol("%") => return self.not_yet("attributes in a statement of SQL"),
+                // BULK COLLECT INTO of a query (LR 23, ch. 13, "BULK COLLECT Clause"); it begins
+                // the part which the database text does not have, with INTO and its targets.
+                Kind::Word(w)
+                    if depth == 0 && w == "BULK" && kind == SqlKind::Select && matches!(self.peek_at(1), Kind::Word(o) if o == "COLLECT") =>
+                {
+                    bulk = true;
+                    bulk_at = Some(tokens.len());
+                    let from = self.at;
+                    self.bump();
+                    self.bump();
+                    tokens.extend(self.tokens[from..self.at].iter().cloned());
+                    if !self.is_word("INTO") {
+                        return self.unexpected("into");
+                    }
+                    continue;
+                }
                 Kind::Word(w) if depth == 0 && w == "BULK" => return self.not_yet("BULK COLLECT"),
+                // RETURNING expr [, expr]... INTO targets (LR 23, ch. 14, "RETURNING INTO
+                // Clause"): the expressions' tokens stay in the statement, and INTO and its
+                // targets are PL/SQL, which the database text does not have.
+                Kind::Word(w)
+                    if depth == 0 && (w == "RETURNING" || w == "RETURN")
+                        && matches!(kind, SqlKind::Insert | SqlKind::Update | SqlKind::Delete)
+                        && returning.is_none() =>
+                {
+                    tokens.push(t);
+                    self.bump();
+                    let mut exprs = 1usize;
+                    let mut inner = 0usize;
+                    loop {
+                        match self.peek().kind.clone() {
+                            Kind::End => return self.unexpected("into"),
+                            Kind::Symbol(";") if inner == 0 => return self.unexpected("into"),
+                            Kind::Symbol("(") => {
+                                inner += 1;
+                                tokens.push(self.bump());
+                            }
+                            Kind::Symbol(")") => {
+                                inner = inner.saturating_sub(1);
+                                tokens.push(self.bump());
+                            }
+                            Kind::Word(ref x) if inner == 0 && x == "INTO" => break,
+                            Kind::Word(ref x) if inner == 0 && x == "BULK" && matches!(self.peek_at(1), Kind::Word(o) if o == "COLLECT") => break,
+                            Kind::Symbol(",") if inner == 0 => {
+                                exprs += 1;
+                                tokens.push(self.bump());
+                            }
+                            _ => tokens.push(self.bump()),
+                        }
+                    }
+                    if self.is_word("BULK") {
+                        return self.not_yet("BULK COLLECT of RETURNING INTO");
+                    }
+                    if !self.is_word("INTO") {
+                        return self.unexpected("into");
+                    }
+                    let into_start = tokens.len();
+                    let into_from = self.at;
+                    self.bump();
+                    let mut rtargets = Vec::new();
+                    loop {
+                        rtargets.push(self.primary()?);
+                        if !self.eat_symbol(",") {
+                            break;
+                        }
+                    }
+                    tokens.extend(self.tokens[into_from..self.at].iter().cloned());
+                    returning = Some(Returning { targets: rtargets, into: into_start..tokens.len(), exprs, bulk: false });
+                    continue;
+                }
                 Kind::Word(w) if depth == 0 && (w == "RETURNING" || w == "RETURN") => return self.not_yet("RETURNING INTO"),
                 Kind::Word(w) if w == "CURRENT" && matches!(self.peek_at(1), Kind::Word(o) if o == "OF") => return self.not_yet("WHERE CURRENT OF"),
                 Kind::Word(w) if depth == 0 && w == "INTO" && kind == SqlKind::Select && into.is_none() => {
-                    let start = tokens.len();
+                    let start = bulk_at.take().unwrap_or(tokens.len());
                     let from = self.at;
                     self.bump();
                     loop {
@@ -887,7 +1064,8 @@ impl<'v> Parser<'v> {
         if kind == SqlKind::Select && into.is_none() {
             return Err(Unparsed::NotYet { at: tokens[0].at, what: "a SELECT without INTO, whose error was not measured".into() });
         }
-        Ok(SqlStatement { kind, tokens, into, targets })
+        let end = self.peek().at;
+        Ok(SqlStatement { kind, tokens, into, targets, bulk, returning, end })
     }
 
     fn assignment_or_call(&mut self) -> Parsed<StatementKind> {
@@ -1405,8 +1583,6 @@ mod tests {
     #[test]
     fn later_units_are_refused() {
         for t in [
-            "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;",
-            "BEGIN FOR i IN VALUES OF v LOOP NULL; END LOOP; END;",
             "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
             "DECLARE TYPE t IS REF CURSOR; BEGIN NULL; END;",
             "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
@@ -1415,6 +1591,44 @@ mod tests {
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }
+    }
+
+    /// The iterator of LR 23, ch. 14: iterands with MUTABLE, IMMUTABLE and a type; the stepped
+    /// range with BY; a single expression and REPEAT; VALUES OF, INDICES OF and PAIRS OF; several
+    /// controls; the stopping predicate WHILE and the skipping predicate WHEN.
+    #[test]
+    fn for_iterators() {
+        let b = block(
+            "BEGIN \
+             FOR i IN 1..9 BY 2, REVERSE 9..1 WHILE i > 3 WHEN i <> 5 LOOP NULL; END LOOP; \
+             FOR i MUTABLE PLS_INTEGER, j IMMUTABLE IN PAIRS OF v LOOP NULL; END LOOP; \
+             FOR i NUMBER(5,1) IN 1.0 .. 3.0 LOOP NULL; END LOOP; \
+             FOR i IN 1, REPEAT i * 2 WHILE i < 100 LOOP NULL; END LOOP; \
+             FOR i IN REVERSE VALUES OF v, INDICES OF v LOOP NULL; END LOOP; \
+             END;",
+        );
+        let StatementKind::For { iterands, controls, .. } = &b.body[0].kind else { panic!("{:?}", b.body[0].kind) };
+        assert_eq!(iterands.len(), 1);
+        assert_eq!(iterands[0].data_type, None);
+        assert_eq!(controls.len(), 2);
+        assert!(matches!(&controls[0].kind, IterationKind::Stepped { step: Some(_), .. }) && !controls[0].reverse);
+        assert!(controls[0].stopping.is_none() && controls[0].skipping.is_none());
+        assert!(controls[1].reverse && controls[1].stopping.is_some() && controls[1].skipping.is_some());
+        let StatementKind::For { iterands, controls, .. } = &b.body[1].kind else { panic!() };
+        assert_eq!(iterands.len(), 2);
+        assert_eq!(iterands[0].mutable, Some(true));
+        assert!(iterands[0].data_type.is_some());
+        assert_eq!(iterands[1].mutable, Some(false));
+        assert!(iterands[1].data_type.is_none());
+        assert!(matches!(controls[0].kind, IterationKind::PairsOf(_)));
+        let StatementKind::For { iterands, .. } = &b.body[2].kind else { panic!() };
+        assert!(iterands[0].data_type.as_ref().is_some_and(|t| t.sizes.len() == 2));
+        let StatementKind::For { controls, .. } = &b.body[3].kind else { panic!() };
+        assert!(matches!(controls[0].kind, IterationKind::Single { repeat: false, .. }));
+        assert!(matches!(controls[1].kind, IterationKind::Single { repeat: true, .. }) && controls[1].stopping.is_some());
+        let StatementKind::For { controls, .. } = &b.body[4].kind else { panic!() };
+        assert!(controls[0].reverse && matches!(controls[0].kind, IterationKind::ValuesOf(_)));
+        assert!(!controls[1].reverse && matches!(controls[1].kind, IterationKind::IndicesOf(_)));
     }
 
     /// Static SQL (LR 23, 7.1.1): the tokens up to the semicolon at depth 0, INTO and its
@@ -1437,15 +1651,52 @@ mod tests {
         assert!(matches!(&b.body[2].kind, StatementKind::Sql(q) if q.kind == SqlKind::Commit));
         assert!(matches!(&b.body[3].kind, StatementKind::Assign { value: Expr { kind: ExprKind::SqlAttribute(a), .. }, .. } if a.text == "ROWCOUNT"));
         for t in [
-            "BEGIN SELECT n BULK COLLECT INTO :1 FROM t; END;",
-            "BEGIN DELETE FROM t RETURNING n INTO :1; END;",
+            "BEGIN DELETE FROM t RETURNING n BULK COLLECT INTO :1; END;",
             "BEGIN SELECT n FROM t; END;",
-            "BEGIN LOCK TABLE t IN SHARE MODE; END;",
-            "BEGIN SET TRANSACTION READ ONLY; END;",
-            "BEGIN WITH w AS (SELECT 1 n FROM DUAL) SELECT n INTO :1 FROM w; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }
+        // RETURNING ... INTO (LR 23, ch. 14): the expressions stay, and INTO and its targets are
+        // the part which the database text does not have.
+        let b = block("BEGIN INSERT INTO t VALUES (1) RETURNING n + 1, s INTO :1, :2; END;");
+        match &b.body[0].kind {
+            StatementKind::Sql(q) => {
+                let r = q.returning.as_ref().unwrap();
+                assert_eq!(r.exprs, 2);
+                assert_eq!(r.targets.len(), 2);
+                assert!(matches!(&q.tokens[r.into.start].kind, Kind::Word(w) if w == "INTO"));
+                assert_eq!(r.into.end, q.tokens.len());
+                assert!(matches!(&q.tokens.last().unwrap().kind, Kind::Bind(b) if b == "2"));
+            }
+            k => panic!("{k:?}"),
+        }
+        // BULK COLLECT INTO (LR 23, ch. 13): BULK COLLECT and INTO begin the part which the
+        // database text does not have.
+        let b = block("BEGIN SELECT n BULK COLLECT INTO :1 FROM t; END;");
+        match &b.body[0].kind {
+            StatementKind::Sql(q) => {
+                assert!(q.bulk);
+                assert_eq!(q.targets.len(), 1);
+                let into = q.into.clone().unwrap();
+                assert!(matches!(&q.tokens[into.start].kind, Kind::Word(w) if w == "BULK"));
+                assert!(matches!(&q.tokens[into.end].kind, Kind::Word(w) if w == "FROM"));
+            }
+            k => panic!("{k:?}"),
+        }
+        // FORALL Statement (LR 23, ch. 14, "FORALL Statement"): its DML statement is static SQL.
+        let b = block("BEGIN FORALL i IN 1 .. 2 DELETE FROM t WHERE n = a(i); END;");
+        match &b.body[0].kind {
+            StatementKind::Forall { index, bounds: ForallBounds::Range { .. }, save_exceptions: false, dml } => {
+                assert_eq!(index.text, "I");
+                assert_eq!(dml.kind, SqlKind::Delete);
+            }
+            k => panic!("{k:?}"),
+        }
+        // LOCK TABLE, SET TRANSACTION and SELECT INTO with a WITH clause (LR 23, 7.1).
+        let b = block("BEGIN LOCK TABLE t IN SHARE MODE; SET TRANSACTION READ ONLY; WITH w AS (SELECT 1 n FROM DUAL) SELECT n INTO :1 FROM w; END;");
+        assert!(matches!(&b.body[0].kind, StatementKind::Sql(q) if q.kind == SqlKind::LockTable && q.tokens.len() == 6));
+        assert!(matches!(&b.body[1].kind, StatementKind::Sql(q) if q.kind == SqlKind::SetTransaction && q.targets.is_empty()));
+        assert!(matches!(&b.body[2].kind, StatementKind::Sql(q) if q.kind == SqlKind::Select && q.targets.len() == 1 && q.into.is_some()));
     }
 
     /// Exceptions (LR 23, ch. 14: Exception Declaration, EXCEPTION_INIT Pragma, Exception
