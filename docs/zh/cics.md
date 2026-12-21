@@ -37,7 +37,7 @@ aid = "PF3"
 | 在 `cics` 中 | |
 | --- | --- |
 | `transaction`、`terminal`、`task` | 用于 EIB |
-| `ccsid` | 区域的 CCSID，即 LOCALCCSID，用于容器的 `FROMCCSID`、`INTOCCSID` 和 `CCSID` |
+| `ccsid` | 区域的 CCSID，即 LOCALCCSID，用于容器的 `FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE` 和 `CCSID`；需要它而它未设置的命令被拒绝（[容器的转换](#conversion-of-containers)） |
 | `aid`、`cursor` | 启动任务的键，例如 `"ENTER"`、`"CLEAR"`、`"PA1"` 或 `"PF3"`，以及光标的位置。没有它们时取第一个 `input` 的 |
 | `commarea` | 带其字符的 `value`；或者像[参数](input.md#参数)那样的 `values`、`rest`，如果它比 `DFHCOMMAREA` 短，还有 `length` |
 | `date-format` | `YYMMDD`、`DDMMYY` 或 `MMDDYY`：`FORMATTIME DATE` 给出的格式 |
@@ -112,7 +112,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ 不支持 `ACEE` |
-| 通道的 `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 不做转换：支持 `FROMCCSID`、`INTOCCSID` 和 `CCSID`，不支持 `FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST` 和 `PREPEND` |
+| 通道的 `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 不做转换：支持 `FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST(NOCONVERT)` 和 `CCSID`，不支持 `PREPEND`（[容器的转换](#conversion-of-containers)） |
 | `DELETE CHANNEL`、浏览容器、BTS 的容器，以及所有其他命令 | ✘ |
 
 不支持的命令和选项在执行任何东西之前按名字被拒绝（报错）。翻译为 Java 会拒绝（报错）`EXEC CICS`。
@@ -171,7 +171,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 - 程序可以使用启动它时传入的当前通道、它自己的链接层建立的通道，以及 `DFHTRANSACTION`。链接层建立的通道在该层结束后即不复存在。
   - `LINK` 传递的是通道本身，因此调用它的程序能看到其中的改动；`RETURN TRANSID` 和 `START` 在命令下方写出其容器。
   - 字符容器的 CCSID 是其第一次 `PUT` 的 `FROMCCSID` 或“the CCSID of the region”，`GET` 以 `INTOCCSID` 或区域的 CCSID 给出数据（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
-  - CICS 在哪些 CCSID 之间转换取决于“the z/OS conversion services”（dfhp3_dcprep），描述中没有这些，所以需要转换的数据被拒绝；代码页也被拒绝，因为描述中也没有它们的 CCSID。
+  - 代码页是 IANA 名字或 CCSID；CCSID 会改变的数据被拒绝，因为 CICS 用它自己的表和“the z/OS conversion services”（dfhp3_dcprep）转换，而没有页面给出它们；见[容器的转换](#conversion-of-containers)。
   - 带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API 参考没有说明这是否为 `LENGERR`。
 - `GETMAIN` 得到的存储一直保留到 `FREEMAIN` 或任务结束，在得到它的程序结束后也是如此。
   - 其长度与 CICS 一样向上取整为 16 的倍数。没有 `INITIMG` 时其中为零（CICS 未规定其内容）。
@@ -380,8 +380,8 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 
 Enterprise Developer 11.0 完全支持（完全サポート）五个曾被 Cobaltite 拒绝的选项。它的页面只给出标签；这些选项做什么来自 CICS TS。下面是手册的说法，以及描述需要提供什么。
 
-- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，文件、队列和 `START` 指向描述中系统的 `SYSID`（[功能传送](#function-shipping)），带 `RBA` 或 `XRBA` 的 `WRITE`，以及 `READNEXT` 和 `READPREV` 的 `TOKEN`。
-- 仍被拒绝：`LINK` 和 `CANCEL` 指向描述中系统的 `SYSID`、`SEND MAP` 的 `SET` 和容器的转换。
+- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，文件、队列和 `START` 指向描述中系统的 `SYSID`（[功能传送](#function-shipping)），带 `RBA` 或 `XRBA` 的 `WRITE`，`READNEXT` 和 `READPREV` 的 `TOKEN`，以及容器的代码页和 `CONVERTST(NOCONVERT)`。
+- 仍被拒绝：`LINK` 和 `CANCEL` 指向描述中系统的 `SYSID`、`SEND MAP` 的 `SET`，以及容器到另一个 CCSID 的转换。
 - 查找记录见 [evidence.md](evidence.md#cics-five-options-of-enterprise-developer)。
 
 | 选项 | Enterprise Developer 11.0 的页面 |
@@ -449,17 +449,21 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - 这里程序的字符是 ASCII，不是 EBCDIC，所以由它们构造的 3270 数据流也不会是 3270 实际收到的。
 - 可以做的：`SET` 之后对该页做 `SEND TEXT MAPPED`（Enterprise Developer 支持，HRRHCAPIAS09），作为一次往返，前提是解释器拒绝读取页面字节的程序。
 
-容器的转换。`DATATYPE`、`BIT` 和 `CHAR` 的规则已经执行（[上文](#存储与通道)）；缺的是转换本身，它的表是 CICS 自己较早的表和站点交给 z/OS 转换服务的那些。不需要表的部分可以做。
+<a id="conversion-of-containers"></a>
+容器的转换。代码页、`CONVERTST(NOCONVERT)` 以及 CCSID 不变的数据都会执行；CCSID 会改变的数据被拒绝，因为那需要没有任何页面给出的转换表。区域的 CCSID 是描述中 `cics` 的 `ccsid`（2026-12-22 决定）；需要它而它未设置的命令被拒绝，消息会指出这个设置。
 
-- “Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used”（dfhp3_dcprep）。没有找到给出这些表字节的页面，所以按表的转换仍被拒绝。
-
-- “CICS supports character conversions with the z/OS conversion services”，以及“Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image”（Application Programming Guide 5.3，“Preparing for code page conversion with channels”，dfhp3_dcprep）。所以 `CCSIDERR` 2，“an unsupported combination”，取决于站点。
-- 不需要表的：
-  - `CONVERTST(NOCONVERT)`：“The container data is retrieved without being converted”（GET CONTAINER，dfhp4_getcontainerchannel），`CCSID` 给出数据的 CCSID；
-  - 1200、1201 和 1202 之间：“If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services”，以及“All outbound data for CCSID 1200 is UTF16-BE”（dfhp3_dcprep）。
-- 代码页：每个 CCSID 的 IANA 名字在“CICS-supported conversions”（dfht8kn）及其各组页面中，例如“Latin-1 and Latin-9”（dfht8c0067，5.6）：819 是 `iso-8859-1` 和 `iso_8859-1`，37 是 `ibm037`，1047 没有。“Also use this option if you prefer to specify the CCSID in alphanumeric characters”（FROMCODEPAGE，dfhp4_putcontainerchannel）。
-- IBM CDRA 的表（[reference](../../reference/README.md)，目前一对）给出每种技术的字节，但 CICS 没有说它的映像用哪种技术。
-- 这里程序的字符是 ASCII 或 UTF-8，而在 z/OS 上 LOCALCCSID 是 EBCDIC 的 CCSID：从区域 CCSID 出发的转换必须从程序真实的编码出发。这需要先作决定。
+- 代码页：`FROMCODEPAGE` 和 `INTOCODEPAGE` 接受“an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)”，并且“CICS converts the IANA name into a CCSID”（PUT CONTAINER dfhp4_putcontainerchannel，GET CONTAINER dfhp4_getcontainerchannel）。
+  - 名字是“CICS-supported conversions”（dfht8kn，Intercommunication Guide 5.3，SC34-7415-00，第 35 章，表 33 到 69）中“IANA character set name”一栏的名字：例如 37 是 `ibm037`，819 是 `iso-8859-1` 和 `iso_8859-1`，1200 是 `utf-16`，1208 是 `utf-8`，1047 没有。
+  - 大小写相同，因为“no distinction is made between use of upper and lower case letters”（IANA 注册表“Character Sets”）。
+  - 数字就是 CCSID：“Also use this option if you prefer to specify the CCSID in alphanumeric characters”。
+  - 不在列表中的名字是 `CODEPAGEERR` 1；与 `DATATYPE(BIT)` 一起是 `INVREQ` 34，“A data-type of BIT is invalid with a CCSID”。
+- `CONVERTST(NOCONVERT)`：“The container data is retrieved without being converted”，`CCSID` 给出“the CCSID of the data returned by the CONVERTST(NOCONVERT) option”；它不需要区域的 CCSID。其他值是 `INVREQ` 5。与 `INTOCCSID` 或 `INTOCODEPAGE` 一起时被拒绝，因为 API 参考没有说那时怎样。
+- `BIT` 容器带 `INTOCCSID` 是 `CCSIDERR` 3，带 `INTOCODEPAGE` 是 `CODEPAGEERR` 3，并且“The data was returned without any code page conversion”。如果区域同时也太短，命令被拒绝，因为页面没有说哪个条件在先。
+- 程序没有当前通道时，不带通道的 `GET` 的 `INTOCCSID` 和 `PUT` 的 `FROMCCSID` 是 `INVREQ` 2；此时的 `FROMCODEPAGE` 被拒绝，因为页面没有为它给出 RESP2。
+- 仍被拒绝的转换：
+  - 按 CICS 自己的表：“Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used”（dfhp3_dcprep）。没有找到给出这些表字节的页面。
+  - 按 z/OS 转换服务：“Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image”（Application Programming Guide 5.3，“Preparing for code page conversion with channels”，dfhp3_dcprep）。所以 `CCSIDERR` 2，“an unsupported combination”，取决于站点。IBM CDRA 的表（[reference](../../reference/README.md)，目前一对）给出每种技术的字节，但 CICS 没有说它的映像用哪种技术。
+  - 1200、1201 和 1202 之间，CICS 自己转换：“If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services”。页面说“All outbound data for CCSID 1200 is UTF16-BE”以及“CICS respects the byte order marker for inbound conversions”，但没有说 1201 和 1202 是哪种字节序；查找过的其他页面也没有（[查找记录](evidence.md#cics-container-conversion)）。
 
 <a id="function-shipping"></a>
 #### 功能传送

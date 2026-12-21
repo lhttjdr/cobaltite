@@ -1255,6 +1255,23 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - CICS 自身の変換表のバイト：「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported」（Application Programming Guide 5.3、dfhp3_dcprep）ですが、それを示すページは見つかりませんでした。
 - `https://www.ibm.com/docs/...` と `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` は curl に 403 を返します。Web 取得なら HTML のページを読めます。`dfhp4h01.pdf` は 404、6.1 の `dfha4_attributes` は 404 です。
 
+<a id="cics-container-conversion"></a>
+## CICS：コンテナの変換
+
+2026-12-22 に、`FROMCODEPAGE` と `INTOCODEPAGE` のコードページ、`CONVERTST(NOCONVERT)` の値、CCSID 1201 と 1202 のバイト順を調べました（台帳 T0061）。結論は [cics.md](cics.md#conversion-of-containers) にあります。
+
+見つかったもの：
+
+- コードページの IANA の名前：CICS TS 5.3 Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`、`reference/ibm/`）、第 35 章「CICS-supported conversions」（dfht8kn）、表 33 から 69、361 から 373 ページ。`pdftotext -raw` で読みました。
+- これらの名前で大文字と小文字は区別されません：IANA のレジストリ「Character Sets」（`https://www.iana.org/assignments/character-sets/character-sets.xhtml`）の「no distinction is made between use of upper and lower case letters」。
+- `NOCONVERT` は「CVDAs and numeric values」（dfha813）で 734 で、すでに `crates/cobaltite-ir/src/cvda.txt` にあります。
+- オプションと条件：CICS TS 5.3 API リファレンス SC34-7402-00、PUT CONTAINER（428 から 431 ページ）と GET CONTAINER（284 から 288 ページ）。
+- 「Handling CCSID 1200」：Application Programming Guide 5.3 SC34-7401-00（dfhp3_dcprep、296 ページ）：バイト順マークが別に示さない限り 1200 はビッグエンディアンで、CICS は 1200、1201、1202 の間を自分で変換します。
+
+見つからなかったもの：
+
+- CCSID 1201 と 1202 のバイト順。調べたもの：上の CICS TS 5.3 の 3 冊、z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`、「UTF-16 (big endian) 1200」だけ）、Enterprise COBOL 6.4 Language Reference（big-endian、little-endian、byte order mark という語だけ）、CDRA パッケージの索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`、1200 だけ）。`https://www.ibm.com/docs/api/v1/content/...` は curl に 403 を返し、Wayback Machine はそのとき停止中で、`publibfp.dhe.ibm.com/epubs/pdf/` の PDF 名 `cunu100_v2r3` から `cunu100_v2r5` と `cunu1a00` から `cunu1a30`（z/OS Unicode Services）は 404 でした。
+
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL：オプション COMP5 と FORMAT
 

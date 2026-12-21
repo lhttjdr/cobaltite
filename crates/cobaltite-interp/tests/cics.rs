@@ -967,9 +967,65 @@ fn ccsids_of_containers() {
         "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
     fails("[cics]", "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
         "the description of the input needs `ccsid` in `cics`, the CCSID of the region");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('utf-8')}.", "not supported: FROMCODEPAGE");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('utf-8')}.", "not supported: INTOCODEPAGE");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CONVERTST(R)}.", "not supported: CONVERTST");
+}
+
+/// FROMCODEPAGE and INTOCODEPAGE take "an IANA-registered alphanumeric charset name or a Coded
+/// Character Set Identifier (CCSID)", and "CICS converts the IANA name into a CCSID" (PUT CONTAINER
+/// dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). The names are those of
+/// "CICS-supported conversions" (dfht8kn, Intercommunication Guide 5.3, SC34-7415-00, chapter 35),
+/// in either case, as "no distinction is made between use of upper and lower case letters" (the
+/// IANA registry "Character Sets"); one not there is CODEPAGEERR 1, and with BIT it is INVREQ 34.
+/// A BIT container with INTOCODEPAGE is CODEPAGEERR 3, with INTOCCSID CCSIDERR 3, and "The data
+/// was returned without any code page conversion". INTOCCSID or FROMCCSID without a channel is
+/// INVREQ 2.
+#[test]
+fn code_pages_of_containers() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('IBM037')}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CCSID(R) INTOCODEPAGE('ibm037')}. DISPLAY REC R.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCODEPAGE('00037') APPEND}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(37)}. DISPLAY REC.
+        CICS{PUT CONTAINER('U') CHANNEL('X') FROM('xyz') FROMCODEPAGE('utf-8')}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('U') CHANNEL('X') INTO(REC) CCSID(R) INTOCODEPAGE('1208')}. DISPLAY REC R.
+        CICS{PUT CONTAINER('B') CHANNEL('X') FROM('bit') DATATYPE(DFHVALUE(BIT))}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY REC R R2.
+        MOVE SPACES TO REC. CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY REC R R2.
+        CICS{PUT CONTAINER('K') CHANNEL('X') FROM('k') FROMCODEPAGE('koi8-r') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('ebcdic') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('E') CHANNEL('X') FROM('e') DATATYPE(DFHVALUE(BIT)) FROMCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') FROM('a') FROMCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "abc  +00000037\nabcd \nxyz  +00001208\nbit  +00000125+00000003\nbit  +00000123+00000003\n+00000125+00000001\n\
+         +00000125+00000001\n+00000016+00000034\n+00000016+00000002\n+00000016+00000002\n");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') DATATYPE(DFHVALUE(CHAR))}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCODEPAGE('utf-8') APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') DATATYPE(DFHVALUE(CHAR))}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('iso-8859-1')}.",
+        "not supported: GET CONTAINER which converts from CCSID 37 to 819");
+    fails(toml, "CICS{PUT CONTAINER('C') FROM('abc') FROMCODEPAGE('ibm037')}.", "without a channel, as the API reference gives no RESP2 of INVREQ for it");
+    fails(toml, "CICS{PUT CONTAINER('B') CHANNEL('X') FROM('abcd') DATATYPE(DFHVALUE(BIT))}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(K) INTOCCSID(37)}.",
+        "which condition comes first, this or CCSIDERR 3");
+}
+
+/// CONVERTST(NOCONVERT): "The container data is retrieved without being converted", and CCSID
+/// "Returns ... the CCSID ... of the data returned by the CONVERTST(NOCONVERT) option"; another
+/// value is INVREQ 5, "The CONVERTST cvda value is invalid" (GET CONTAINER,
+/// dfhp4_getcontainerchannel). It needs no CCSID of the region. CICS converts between the CCSIDs
+/// of UTF-16 1200, 1201 and 1202 itself ("Handling CCSID 1200", dfhp3_dcprep), but no page says
+/// which byte order 1201 and 1202 have, so that is refused.
+#[test]
+fn containers_not_converted() {
+    check("[cics]", "CICS{PUT CONTAINER('U') CHANNEL('X') FROM('xyz') FROMCCSID(1208)}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('U') CHANNEL('X') INTO(REC) CCSID(R) CONVERTST(DFHVALUE(NOCONVERT))}. DISPLAY REC R.
+        MOVE 1 TO R2. CICS{GET CONTAINER('U') CHANNEL('X') INTO(REC) CONVERTST(R2) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "xyz  +00001208\n+00000016+00000005\n");
+    let toml = "[cics]\nccsid = 37";
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(37) CONVERTST(DFHVALUE(NOCONVERT))}.",
+        "the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('ab') FROMCCSID(1200)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(1202)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1200 to 1202, as the pages of CICS do not say which byte order the CCSIDs 1201 and 1202 have");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('ab') FROMCODEPAGE('utf-16')}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('cd') FROMCCSID(1201) APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1201 to 1200");
 }
 
 /// Documents, symbols and templates: DOCUMENT CREATE, INSERT, SET, RETRIEVE and DELETE of the API

@@ -788,7 +788,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of `LINK` to a described remote system (distributed program link; files, queues and `START` are shipped, [cics.md](cics.md#function-shipping)),
 `SET` of `SEND MAP` (item 3 above), and the conversion of
-the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
+the data of containers to another CCSID (which needs the conversions of z/OS in the description, and for 1201 and 1202 their byte orders; code pages and `CONVERTST(NOCONVERT)` are executed, [cics.md](cics.md#conversion-of-containers)). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 

@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use cobaltite_runtime::cics::{Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, Executes};
+use super::{has, option, quoted, raised, wrong, Done, Executes, Stop};
 use crate::executing::Problem;
 
 /// The channel which all programs of the task can use.
@@ -21,6 +21,60 @@ const TRANSACTION: &str = "DFHTRANSACTION";
 /// DFHVALUE(CHAR) and DFHVALUE(BIT).
 const CHAR: i128 = 1019;
 const BIT: i128 = 1020;
+/// DFHVALUE(NOCONVERT), the only value of CONVERTST ("CVDAs and numeric values", dfha813).
+const NOCONVERT: i128 = 734;
+
+/// The IANA names which CICS takes for code pages, and their CCSIDs: the column "IANA character
+/// set name" of "CICS-supported conversions" (dfht8kn), Intercommunication Guide 5.3,
+/// SC34-7415-00, chapter 35, tables 33 to 69, pages 361 to 373. "No distinction is made between
+/// use of upper and lower case letters" in these names (the IANA registry "Character Sets").
+const CODE_PAGES: &[(&str, i128)] = &[
+    // Arabic
+    ("ibm864", 864), ("iso-8859-6", 1089), ("iso_8859-6", 1089), ("windows-1256", 1256), ("ibm420", 420),
+    // Baltic Rim
+    ("windows-1257", 1257),
+    // Cyrillic
+    ("ibm855", 855), ("ibm866", 866), ("iso-8859-5", 915), ("iso_8859-5", 915), ("windows-1251", 1251),
+    // Greek
+    ("iso-8859-7", 813), ("iso_8859-7", 813), ("ibm869", 869), ("windows-1253", 1253),
+    // Hebrew
+    ("ibm862", 862), ("iso-8859-8", 916), ("iso_8859-8", 916), ("windows-1255", 1255), ("ibm424", 424),
+    // Japanese
+    ("shift-jis", 943), ("x-sjis", 943), ("euc-jp", 954),
+    // Korean
+    ("euc-kr", 970),
+    // Latin-1 and Latin-9
+    ("ibm437", 437), ("iso-8859-1", 819), ("iso_8859-1", 819), ("ibm850", 850), ("ibm00858", 858),
+    ("iso-8859-15", 923), ("iso_8859-15", 923), ("ibm00924", 924), ("windows-1252", 1252),
+    ("ibm037", 37), ("ibm273", 273), ("ibm277", 277), ("ibm278", 278), ("ibm280", 280), ("ibm284", 284),
+    ("ibm285", 285), ("ibm297", 297), ("ibm500", 500), ("ibm871", 871),
+    ("ibm01140", 1140), ("ibm01141", 1141), ("ibm01142", 1142), ("ibm01143", 1143), ("ibm01144", 1144),
+    ("ibm01145", 1145), ("ibm01146", 1146), ("ibm01147", 1147), ("ibm01148", 1148), ("ibm01149", 1149),
+    // Latin-2
+    ("ibm852", 852), ("iso-8859-2", 912), ("iso_8859-2", 912), ("windows-1250", 1250), ("ibm870", 870),
+    // Latin-5
+    ("ibm857", 857), ("iso-8859-9", 920), ("iso_8859-9", 920), ("windows-1254", 1254), ("ibm1026", 1026),
+    // Simplified and Traditional Chinese
+    ("gb2312", 1381), ("gb18030", 5488), ("big5", 950),
+    // Urdu
+    ("ibm868", 868), ("ibm918", 918),
+    // Vietnamese
+    ("windows-1258", 1258),
+    // Unicode
+    ("utf-16", 1200), ("utf-8", 1208), ("iso-10646-ucs-2", 13488),
+];
+
+/// The CCSID of a code page of FROMCODEPAGE or INTOCODEPAGE: an IANA name, or "the CCSID in
+/// alphanumeric characters" (PUT CONTAINER, GET CONTAINER).
+fn code_page_ccsid(name: &str) -> Option<i128> {
+    if !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit()) {
+        return name.parse().ok();
+    }
+    CODE_PAGES.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, ccsid)| *ccsid)
+}
+
+/// The CCSIDs of UTF-16 which CICS converts between itself ("Handling CCSID 1200", dfhp3_dcprep).
+const UTF16: [i128; 3] = [1200, 1201, 1202];
 
 #[derive(Default)]
 pub struct Channels {
@@ -176,9 +230,7 @@ pub trait Containers: Executes {
         Ok(())
     }
 
-    /// Whether two CCSIDs are the same, where none is that of the region. Which of them CICS
-    /// converts between are those of "z/OS conversion services" ("Preparing for code page
-    /// conversion with channels", dfhp3_dcprep), which the description does not have.
+    /// Whether two CCSIDs are the same, where none is that of the region.
     fn same_ccsid(&self, a: Option<i128>, b: Option<i128>, c: &Command<Self::Parts>) -> Result<bool, Problem> {
         if a == b {
             return Ok(true);
@@ -196,24 +248,55 @@ pub trait Containers: Executes {
         }
     }
 
-    fn put_container(&mut self, c: &Command<Self::Parts>) -> Done<()> {
-        if has(c, "FROMCODEPAGE") {
-            return wrong(format!("not supported: FROMCODEPAGE, as which CCSID a code page of IANA is is not in the description: {}", c.text));
+    /// The CCSID of FROMCODEPAGE or INTOCODEPAGE, if the command has it. One which CICS does not
+    /// take is CODEPAGEERR 1, "The code page specified ... is not supported".
+    fn code_page(&self, c: &Command<Self::Parts>, option_name: &str) -> Done<Option<i128>> {
+        let Some(name) = self.name_in(c, option_name)? else { return Ok(None) };
+        code_page_ccsid(&name).map_or_else(|| raised("CODEPAGEERR", 1), |n| Ok(Some(n)))
+    }
+
+    /// The characters of `data` in the CCSID `to`, from `from`. Data whose CCSID is the same is
+    /// not converted. Which other pairs CICS converts between, and how, are its own tables and
+    /// those of "the z/OS conversion services" ("Preparing for code page conversion with
+    /// channels", dfhp3_dcprep), which the description does not have, so they are refused. That
+    /// page says that CICS converts between 1200, 1201 and 1202 itself, and that 1200 is
+    /// big-endian unless a byte order mark says otherwise; it does not say which byte order 1201
+    /// and 1202 have, so these are refused too.
+    fn converted(&self, data: Vec<u8>, from: Option<i128>, to: Option<i128>, c: &Command<Self::Parts>, verb: &str) -> Result<Vec<u8>, Problem> {
+        if self.same_ccsid(from, to, c)? {
+            return Ok(data);
         }
-        let from = self.count(c, "FROMCCSID")?;
+        let (from, to) = (self.ccsid_of(from, c)?, self.ccsid_of(to, c)?);
+        if UTF16.contains(&from) && UTF16.contains(&to) {
+            return wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as the pages of CICS do not say which byte order the CCSIDs 1201 and 1202 have: {}", c.text));
+        }
+        wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as which of them CICS converts between is not in the description: {}", c.text))
+    }
+
+    fn put_container(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        let by_code_page = has(c, "FROMCODEPAGE");
+        let from = match by_code_page {
+            true => self.code_page(c, "FROMCODEPAGE")?,
+            false => self.count(c, "FROMCCSID")?,
+        };
         let is_char = match self.count(c, "DATATYPE")? {
             // "This is the default value, unless FROMCCSID or FROMCODEPAGE option is specified"
             None if from.is_some() => Some(true),
             None => None,
             Some(CHAR) => Some(true),
-            // FROMCCSID with BIT
+            // "A data-type of BIT is invalid with a CCSID", which FROMCODEPAGE gives too.
             Some(BIT) if from.is_some() => return raised("INVREQ", 34),
             Some(BIT) => Some(false),
             Some(_) => return raised("INVREQ", 32),
         };
         let id = match self.channel_for(c, "CHANNEL", true)?.or(self.current_channel()) {
             Some(id) => id,
-            None => return raised("INVREQ", if is_char.is_some() { 1 } else { 4 }),
+            None => match (has(c, "DATATYPE"), has(c, "FROMCCSID"), by_code_page) {
+                (false, false, false) => return raised("INVREQ", 4),
+                (true, false, false) => return raised("INVREQ", 1),
+                (false, true, false) => return raised("INVREQ", 2),
+                _ => return wrong(format!("not supported: {}, without a channel, as the API reference gives no RESP2 of INVREQ for it", c.text)),
+            },
         };
         let name = self.container_name(c, "CONTAINER")?;
         if !is_name(&name, true) {
@@ -224,13 +307,13 @@ pub trait Containers: Executes {
             Some(n) => n as usize,
             None => self.area_in(c, "FROM")?.unwrap_or(0),
         };
-        let data = self.bytes(self.part_of(c, "FROM", length)?, length).to_vec();
+        let mut data = self.bytes(self.part_of(c, "FROM", length)?, length).to_vec();
         // "The CCSID specified on the FROMCCSID option and the CCSID of the container": that of the
         // first PUT.
         let old = self.state().channels.all[&id].containers.get(&name).map(|o| (o.is_char, o.ccsid));
         if let Some((true, ccsid)) = old {
-            if is_char != Some(false) && !self.same_ccsid(ccsid, from, c)? {
-                return wrong(format!("not supported: PUT CONTAINER which converts from CCSID {} to {}, as which of them CICS converts between is not in the description: {}", self.ccsid_of(from, c)?, self.ccsid_of(ccsid, c)?, c.text));
+            if is_char != Some(false) {
+                data = self.converted(data, from, ccsid, c, "PUT CONTAINER")?;
             }
         }
         let containers = &mut self.state_mut().channels.all.get_mut(&id).expect("it is there").containers;
@@ -246,32 +329,55 @@ pub trait Containers: Executes {
     }
 
     fn get_container(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        // "The INTOCCSID option was specified without the CHANNEL option, and there is no current
+        // channel"
+        if has(c, "INTOCCSID") && !has(c, "CHANNEL") && self.current_channel().is_none() {
+            return raised("INVREQ", 2);
+        }
         let id = self.channel_there(c, "CHANNEL")?;
         let name = self.container_name(c, "CONTAINER")?;
         let (data, is_char, ccsid) = {
             let container = self.container(id, &name)?;
             (container.data.clone(), container.is_char, container.ccsid)
         };
-        if has(c, "INTOCODEPAGE") {
-            return wrong(format!("not supported: INTOCODEPAGE, as which CCSID a code page of IANA is is not in the description: {}", c.text));
+        // "The container data is retrieved without being converted."
+        let no_conversion = match self.count(c, "CONVERTST")? {
+            None => false,
+            Some(NOCONVERT) => true,
+            Some(_) => return raised("INVREQ", 5),
+        };
+        let by_code_page = has(c, "INTOCODEPAGE");
+        let into = match by_code_page {
+            true => self.code_page(c, "INTOCODEPAGE")?,
+            false => self.count(c, "INTOCCSID")?,
+        };
+        if no_conversion && into.is_some() {
+            return wrong(format!("not supported: {}, as the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into", c.text));
         }
-        if has(c, "CONVERTST") {
-            return wrong(format!("not supported: CONVERTST, whose value NOCONVERT is not in DFHVALUE here: {}", c.text));
-        }
-        let into = self.count(c, "INTOCCSID")?;
-        match is_char {
-            // "The data in the container cannot be converted."
-            false if into.is_some() => return raised("CCSIDERR", 3),
-            true if !self.same_ccsid(ccsid, into, c)? => {
-                return wrong(format!("not supported: GET CONTAINER which converts from CCSID {} to {}, as which of them CICS converts between is not in the description: {}", self.ccsid_of(ccsid, c)?, self.ccsid_of(into, c)?, c.text));
-            }
-            _ => {}
-        }
+        // "The data was created with a data type of BIT. Code page conversion is not possible. The
+        // data was returned without any code page conversion."
+        let late = (!is_char && into.is_some()).then_some(if by_code_page { "CODEPAGEERR" } else { "CCSIDERR" });
+        let data = match is_char && !no_conversion {
+            true => self.converted(data, ccsid, into, c, "GET CONTAINER")?,
+            false => data,
+        };
         if has(c, "CCSID") {
             // "returns zero for BIT"
             let n = if is_char { self.ccsid_of(ccsid, c)? } else { 0 };
             self.puts_number(c, "CCSID", n, 4)?;
         }
+        match (self.give_container(c, id, &name, &data), late) {
+            (done, None) => done,
+            (Ok(()), Some(condition)) => raised(condition, 3),
+            (Err(Stop::Raised(..)), Some(condition)) => {
+                wrong(format!("not supported: {}, as the API reference does not say which condition comes first, this or {condition} 3", c.text))
+            }
+            (Err(e), Some(_)) => Err(e),
+        }
+    }
+
+    /// Gives what GET CONTAINER gets: into an area, by SET, or only its length with NODATA.
+    fn give_container(&mut self, c: &Command<Self::Parts>, id: u64, name: &str, data: &[u8]) -> Done<()> {
         if has(c, "NODATA") {
             return self.put_length(c, data.len());
         }
@@ -287,7 +393,7 @@ pub trait Containers: Executes {
                 return wrong(format!("not supported: {}, as it is not known whether there is room for it", c.text));
             };
             self.bytes_mut(at, rest.len()).copy_from_slice(rest);
-            let old = self.container(id, &name)?.copy.replace(address);
+            let old = self.container(id, name)?.copy.replace(address);
             self.forget_copy(old);
             self.put_pointer(pointer, address)?;
             return self.put_length(c, rest.len());

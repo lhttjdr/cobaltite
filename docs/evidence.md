@@ -1273,6 +1273,23 @@ Not found:
 - The bytes of CICS's own conversion tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported" (Application Programming Guide 5.3, dfhp3_dcprep), but no page found gives them.
 - `https://www.ibm.com/docs/...` and `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` answer 403 to curl; the web fetch reads the HTML pages. `dfhp4h01.pdf` answers 404. `dfha4_attributes` of 6.1 answers 404.
 
+<a id="cics-container-conversion"></a>
+## CICS: the conversion of containers
+
+Searched on 2026-12-22 for the code pages of `FROMCODEPAGE` and `INTOCODEPAGE`, the value of `CONVERTST(NOCONVERT)` and the byte orders of the CCSIDs 1201 and 1202 (ledger T0061). The conclusions are in [cics.md](cics.md#conversion-of-containers).
+
+Found:
+
+- The IANA names of the code pages: CICS TS 5.3 Intercommunication Guide SC34-7415-00 (`dfht1h00.pdf`, `reference/ibm/`), chapter 35 "CICS-supported conversions" (dfht8kn), tables 33 to 69, pages 361 to 373, read with `pdftotext -raw`.
+- That case does not count in these names: the IANA registry "Character Sets" (`https://www.iana.org/assignments/character-sets/character-sets.xhtml`): "no distinction is made between use of upper and lower case letters".
+- `NOCONVERT` is 734 in "CVDAs and numeric values" (dfha813), already in `crates/cobaltite-ir/src/cvda.txt`.
+- The options and conditions: CICS TS 5.3 API reference SC34-7402-00, PUT CONTAINER (pages 428 to 431) and GET CONTAINER (pages 284 to 288).
+- "Handling CCSID 1200": Application Programming Guide 5.3 SC34-7401-00 (dfhp3_dcprep, page 296): 1200 is big-endian unless a byte order mark says otherwise, and CICS converts between 1200, 1201 and 1202 itself.
+
+Not found:
+
+- Which byte order the CCSIDs 1201 and 1202 have. Searched: the three CICS TS 5.3 books above; z/OS 2.4 XML System Services SA38-0681-40 (`reference/ibm/`, only "UTF-16 (big endian) 1200"); Enterprise COBOL 6.4 Language Reference (only the words big-endian, little-endian and byte order mark); the CDRA package index `tabindex.txt` (`reference/ibm-cdra/intro.zip`, only 1200). `https://www.ibm.com/docs/api/v1/content/...` answers 403 to curl, the Wayback Machine was offline, and the PDF names `cunu100_v2r3` to `cunu100_v2r5` and `cunu1a00` to `cunu1a30` (z/OS Unicode Services) answer 404 at `publibfp.dhe.ibm.com/epubs/pdf/`.
+
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL: the options COMP5 and FORMAT
 

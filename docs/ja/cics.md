@@ -37,7 +37,7 @@ aid = "PF3"
 | `cics` の中 | |
 | --- | --- |
 | `transaction`、`terminal`、`task` | EIB 用 |
-| `ccsid` | リージョンの CCSID（LOCALCCSID）。コンテナの `FROMCCSID`、`INTOCCSID`、`CCSID` に使います |
+| `ccsid` | リージョンの CCSID（LOCALCCSID）。コンテナの `FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CCSID` に使います。それが要るのに設定されていないコマンドは拒否されます（[コンテナの変換](#conversion-of-containers)） |
 | `aid`、`cursor` | タスクを開始させたキー（`"ENTER"`、`"CLEAR"`、`"PA1"`、`"PF3"` など）と、カーソルの位置。なければ最初の `input` のもの |
 | `commarea` | その文字を書いた `value`。または [パラメータ](input.md#パラメータ)と同じく `values`、`rest`、そして `DFHCOMMAREA` より短い場合は `length` |
 | `date-format` | `YYMMDD`、`DDMMYY`、`MMDDYY`：`FORMATTIME DATE` が返すもの |
@@ -112,7 +112,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ `ACEE` は除きます |
-| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`INTOCCSID`、`CCSID` は使えます。`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST`、`PREPEND` は除きます |
+| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST(NOCONVERT)`、`CCSID` は使えます。`PREPEND` は除きます（[コンテナの変換](#conversion-of-containers)） |
 | `DELETE CHANNEL`、コンテナのブラウズ、BTS のコンテナ、その他すべて | ✘ |
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。Java への変換は `EXEC CICS` を拒否します。
@@ -171,7 +171,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 - プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンクレベルが作ったチャネル、`DFHTRANSACTION` です。リンクレベルが作ったチャネルはその終了とともになくなります。
   - `LINK` はチャネルそのものを渡すので、呼び出したプログラムはその変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。
   - 文字のコンテナの CCSID は、最初の `PUT` の `FROMCCSID` か「the CCSID of the region」で、`GET` は `INTOCCSID` かリージョンの CCSID でデータを返します（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
-  - CICS がどの CCSID の間で変換するかは「the z/OS conversion services」（dfhp3_dcprep）によりますが、それは記述にないので、変換が必要なデータは拒否されます。コードページも、その CCSID が記述にないので拒否されます。
+  - コードページは IANA の名前か CCSID です。CCSID が変わるデータは拒否されます。CICS は自身の表と「the z/OS conversion services」（dfhp3_dcprep）で変換し、それらを示すページがないからです。[コンテナの変換](#conversion-of-containers)を参照してください。
   - 入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
 - `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。
   - 長さは CICS と同じく 16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。
@@ -380,8 +380,8 @@ Cobaltite のコマンドにとっての意味：
 
 Enterprise Developer 11.0 は、Cobaltite が拒否していた五つのオプションを完全サポートしています。そのページにはラベルしかなく、オプションが何をするかは CICS TS によります。以下はマニュアルの記述と、記述ファイルに必要なものです。
 
-- 実行されるもの：ローカルでも記述されてもいないシステムの `SYSIDERR`、ファイル、キュー、`START` の記述されたシステムへの `SYSID`（[機能シップ](#function-shipping)）、`RBA` または `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`。
-- 拒否のままのもの：`LINK` と `CANCEL` の記述されたシステムへの `SYSID`、`SEND MAP` の `SET`、コンテナの変換。
+- 実行されるもの：ローカルでも記述されてもいないシステムの `SYSIDERR`、ファイル、キュー、`START` の記述されたシステムへの `SYSID`（[機能シップ](#function-shipping)）、`RBA` または `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、コンテナのコードページと `CONVERTST(NOCONVERT)`。
+- 拒否のままのもの：`LINK` と `CANCEL` の記述されたシステムへの `SYSID`、`SEND MAP` の `SET`、コンテナの別の CCSID への変換。
 - 調査記録は [evidence.md](evidence.md#cics-five-options-of-enterprise-developer) にあります。
 
 | オプション | Enterprise Developer 11.0 のページ |
@@ -449,17 +449,21 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - ここではプログラムの文字は EBCDIC ではなく ASCII なので、それから組み立てた 3270 ストリームも 3270 が受け取るものにはなりません。
 - できること：`SET` のあと、そのページを `SEND TEXT MAPPED`（Enterprise Developer はサポート、HRRHCAPIAS09）で送る往復。ただしインタープリターが、ページのバイトを読むプログラムを拒否できる場合です。
 
-コンテナの変換。`DATATYPE`、`BIT`、`CHAR` の規則はすでに実行されます（[上](#記憶域とチャネル)）。足りないのは変換そのもので、その表は CICS 自身の以前からの表と、サイトが z/OS の変換サービスに与えるものです。表の要らない部分は実装できます。
+<a id="conversion-of-containers"></a>
+コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。リージョンの CCSID は記述の `cics` の `ccsid` です（2026-12-22 決定）。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
 
-- 「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used」（dfhp3_dcprep）。それらの表のバイトを示すページは見つからないので、表による変換は拒否のままです。
-
-- 「CICS supports character conversions with the z/OS conversion services」、「Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image」（Application Programming Guide 5.3、「Preparing for code page conversion with channels」、dfhp3_dcprep）。したがって `CCSIDERR` 2、「an unsupported combination」はサイトによります。
-- 表が要らないもの：
-  - `CONVERTST(NOCONVERT)`：「The container data is retrieved without being converted」（GET CONTAINER、dfhp4_getcontainerchannel）。`CCSID` がデータの CCSID を返します。
-  - 1200、1201、1202 の間：「If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services」、「All outbound data for CCSID 1200 is UTF16-BE」（dfhp3_dcprep）。
-- コードページ：各 CCSID の IANA 名は「CICS-supported conversions」（dfht8kn）とそのグループのページにあります。たとえば「Latin-1 and Latin-9」（dfht8c0067、5.6）では、819 が `iso-8859-1` と `iso_8859-1`、37 が `ibm037`、1047 はなしです。「Also use this option if you prefer to specify the CCSID in alphanumeric characters」（FROMCODEPAGE、dfhp4_putcontainerchannel）。
-- IBM の CDRA の表（[reference](../../reference/README.md)、いまは一組）は技法ごとのバイトを与えますが、CICS はその変換イメージがどの技法を使うかを述べていません。
-- ここではプログラムの文字は ASCII か UTF-8 ですが、z/OS の LOCALCCSID は EBCDIC の CCSID です。リージョンの CCSID からの変換は、プログラムの実際のエンコードから始める必要があります。まずこれを決める必要があります。
+- コードページ：`FROMCODEPAGE` と `INTOCODEPAGE` は「an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)」を取り、「CICS converts the IANA name into a CCSID」です（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
+  - 名前は「CICS-supported conversions」（dfht8kn、Intercommunication Guide 5.3、SC34-7415-00、第 35 章、表 33 から 69）の「IANA character set name」の列のものです。たとえば 37 は `ibm037`、819 は `iso-8859-1` と `iso_8859-1`、1200 は `utf-16`、1208 は `utf-8` で、1047 にはありません。
+  - 大文字と小文字は同じです。「no distinction is made between use of upper and lower case letters」だからです（IANA のレジストリ「Character Sets」）。
+  - 数字は CCSID です：「Also use this option if you prefer to specify the CCSID in alphanumeric characters」。
+  - 一覧にない名前は `CODEPAGEERR` 1 です。`DATATYPE(BIT)` と一緒なら `INVREQ` 34、「A data-type of BIT is invalid with a CCSID」です。
+- `CONVERTST(NOCONVERT)`：「The container data is retrieved without being converted」で、`CCSID` は「the CCSID of the data returned by the CONVERTST(NOCONVERT) option」を返します。リージョンの CCSID は要りません。ほかの値は `INVREQ` 5 です。`INTOCCSID` か `INTOCODEPAGE` と一緒なら拒否されます。API リファレンスがそのときどうなるかを述べていないからです。
+- `BIT` のコンテナに `INTOCCSID` なら `CCSIDERR` 3、`INTOCODEPAGE` なら `CODEPAGEERR` 3 で、「The data was returned without any code page conversion」です。領域も短すぎるときは、どちらの条件が先かをページが述べていないので、コマンドは拒否されます。
+- プログラムに現在のチャネルがないとき、チャネルなしの `GET` の `INTOCCSID` と `PUT` の `FROMCCSID` は `INVREQ` 2 です。そのときの `FROMCODEPAGE` は、ページがその RESP2 を示さないので拒否されます。
+- 拒否のままの変換：
+  - CICS 自身の表によるもの：「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used」（dfhp3_dcprep）。それらの表のバイトを示すページは見つかっていません。
+  - z/OS の変換サービスによるもの：「Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image」（Application Programming Guide 5.3、「Preparing for code page conversion with channels」、dfhp3_dcprep）。したがって `CCSIDERR` 2、「an unsupported combination」はサイトによります。IBM の CDRA の表（[reference](../../reference/README.md)、今のところ 1 組）は各技法のバイトを示しますが、CICS はそのイメージがどの技法を使うかを述べていません。
+  - CICS 自身が変換する 1200、1201、1202 の間：「If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services」。ページは「All outbound data for CCSID 1200 is UTF16-BE」と「CICS respects the byte order marker for inbound conversions」を述べますが、1201 と 1202 のバイト順は述べていません。調べたほかのページにもありません（[調査記録](evidence.md#cics-container-conversion)）。
 
 <a id="function-shipping"></a>
 #### 機能シップ

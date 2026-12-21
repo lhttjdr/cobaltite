@@ -40,7 +40,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | In `cics` | |
 | --- | --- |
 | `transaction`, `terminal`, `task` | for the EIB |
-| `ccsid` | the CCSID of the region, LOCALCCSID, for `FROMCCSID`, `INTOCCSID` and `CCSID` of containers |
+| `ccsid` | the CCSID of the region, LOCALCCSID, for `FROMCCSID`, `INTOCCSID`, `FROMCODEPAGE`, `INTOCODEPAGE` and `CCSID` of containers; a command which needs it while it is not set is refused ([conversion of containers](#conversion-of-containers)) |
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
@@ -119,7 +119,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
-| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID` and `CCSID`, but not `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST` and `PREPEND` |
+| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID`, `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST(NOCONVERT)` and `CCSID`, but not `PREPEND` ([conversion of containers](#conversion-of-containers)) |
 | `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
@@ -210,9 +210,9 @@ refuses `EXEC CICS`.
   - A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET`
     gives it in `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER
     dfhp4_getcontainerchannel).
-  - Which CCSIDs CICS converts between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description
-    does not have, so data which would be converted is refused, and so are code pages, whose CCSIDs it does not have
-    either.
+  - Code pages are IANA names or CCSIDs, and data whose CCSID would change is refused, as CICS converts with its own
+    tables and "the z/OS conversion services" (dfhp3_dcprep), which no page gives; see
+    [the conversion of containers](#conversion-of-containers).
   - `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is room for is refused, as the API reference does not
     say whether that is `LENGERR`.
 - What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it.
@@ -522,10 +522,10 @@ Enterprise Developer 11.0 fully supports (完全サポート) five options which
 label; what the options do comes from CICS TS. This is what the manuals say, and what a description needs.
 
 - Executed: `SYSIDERR` for a system which is neither local nor described, `SYSID` of a described system for files,
-  queues and `START` ([function shipping](#function-shipping)), `WRITE` with `RBA` or `XRBA`, and `TOKEN` of
-  `READNEXT` and `READPREV`.
-- Still refused: `SYSID` of a described system for `LINK` and `CANCEL`, `SET` of `SEND MAP` and the conversion of
-  containers.
+  queues and `START` ([function shipping](#function-shipping)), `WRITE` with `RBA` or `XRBA`, `TOKEN` of
+  `READNEXT` and `READPREV`, and the code pages and `CONVERTST(NOCONVERT)` of containers.
+- Still refused: `SYSID` of a described system for `LINK` and `CANCEL`, `SET` of `SEND MAP`, and the conversion of
+  containers to another CCSID.
 - The search record is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
 
 | Option | Pages of Enterprise Developer 11.0 |
@@ -656,33 +656,46 @@ gives that stream byte for byte, and IBM says it can change, so `SET` stays refu
 - What could be done: `SET`, then `SEND TEXT MAPPED` of the page (supported by Enterprise Developer, HRRHCAPIAS09) as a
   round trip, if the interpreter refuses a program which reads the bytes of the page.
 
-The conversion of containers. The rules of `DATATYPE`, `BIT` and `CHAR` are executed already
-([above](#storage-and-channels)); what is missing is the conversion itself, whose tables are CICS's own older ones and
-those which the site gives to the z/OS conversion services. The parts which need no table can be done.
+<a id="conversion-of-containers"></a>
+The conversion of containers. Code pages, `CONVERTST(NOCONVERT)` and data whose CCSID stays the same are executed;
+data whose CCSID would change is refused, as that needs conversion tables which no page gives. The CCSID of the region
+is `ccsid` in `cics` of the description (decided on 2026-12-22); a command which needs it while it is not set is
+refused with a message which names the setting.
 
-- "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables
-  continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by
-  these tables, the z/OS conversion services are used" (dfhp3_dcprep). No page found gives the bytes of those tables,
-  so conversions by table stay refused.
-
-- "CICS supports character conversions with the z/OS conversion services", and "Those CCSIDs used as part of CICS
-  applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image"
-  (Application Programming Guide 5.3, "Preparing for code page conversion with channels", dfhp3_dcprep). So `CCSIDERR`
-  2, "an unsupported combination", depends on the site.
-- No table is needed:
-  - for `CONVERTST(NOCONVERT)`: "The container data is retrieved without being converted" (GET CONTAINER,
-    dfhp4_getcontainerchannel), with `CCSID` giving the CCSID of the data;
-  - between 1200, 1201 and 1202: "If the conversion is between any of these CCSIDs then CICS will carry out the
-    transformation without calling the z/OS conversion services", and "All outbound data for CCSID 1200 is UTF16-BE"
-    (dfhp3_dcprep).
-- Code pages: the IANA names of each CCSID are in "CICS-supported conversions" (dfht8kn) and its pages of groups, such
-  as "Latin-1 and Latin-9" (dfht8c0067, 5.6): 819 is `iso-8859-1` and `iso_8859-1`, 37 is `ibm037`, and 1047 has none.
-  "Also use this option if you prefer to specify the CCSID in alphanumeric characters" (FROMCODEPAGE,
-  dfhp4_putcontainerchannel).
-- The tables of IBM's CDRA ([reference](../reference/README.md), one pair so far) give the bytes of each technique, but
-  CICS does not say which technique its image uses.
-- The characters of a program are ASCII or UTF-8 here, while LOCALCCSID is an EBCDIC CCSID on z/OS: a conversion from
-  the CCSID of the region would have to start from the real encoding of the program. This needs a decision first.
+- Code pages: `FROMCODEPAGE` and `INTOCODEPAGE` take "an IANA-registered alphanumeric charset name or a Coded
+  Character Set Identifier (CCSID)", and "CICS converts the IANA name into a CCSID" (PUT CONTAINER
+  dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel).
+  - The names are those of the column "IANA character set name" of "CICS-supported conversions" (dfht8kn,
+    Intercommunication Guide 5.3, SC34-7415-00, chapter 35, tables 33 to 69): for example 37 is `ibm037`, 819 is
+    `iso-8859-1` and `iso_8859-1`, 1200 is `utf-16`, 1208 is `utf-8`, and 1047 has none.
+  - Upper and lower case are the same, as "no distinction is made between use of upper and lower case letters" (the
+    IANA registry "Character Sets").
+  - Digits are the CCSID: "Also use this option if you prefer to specify the CCSID in alphanumeric characters".
+  - A name which is not in the list is `CODEPAGEERR` 1; with `DATATYPE(BIT)` it is `INVREQ` 34, "A data-type of BIT
+    is invalid with a CCSID".
+- `CONVERTST(NOCONVERT)`: "The container data is retrieved without being converted", and `CCSID` gives "the CCSID of
+  the data returned by the CONVERTST(NOCONVERT) option"; it needs no CCSID of the region. Another value is `INVREQ` 5.
+  With `INTOCCSID` or `INTOCODEPAGE` it is refused, as the API reference does not say what it does then.
+- A container of `BIT` with `INTOCCSID` is `CCSIDERR` 3, and with `INTOCODEPAGE` `CODEPAGEERR` 3, and "The data was
+  returned without any code page conversion". If the area is also too short, the command is refused, as the page does
+  not say which condition comes first.
+- `INTOCCSID` of `GET` and `FROMCCSID` of `PUT` without a channel, when the program has no current channel, are
+  `INVREQ` 2; `FROMCODEPAGE` then is refused, as the page gives no RESP2 for it.
+- Conversions which stay refused:
+  - by CICS's own tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that
+    use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that
+    are not supported by these tables, the z/OS conversion services are used" (dfhp3_dcprep). No page found gives the
+    bytes of those tables.
+  - by the z/OS conversion services: "Those CCSIDs used as part of CICS applications must be made known to the system
+    programmers responsible for maintaining the z/OS Conversion Image" (Application Programming Guide 5.3,
+    "Preparing for code page conversion with channels", dfhp3_dcprep). So `CCSIDERR` 2, "an unsupported combination",
+    depends on the site. The tables of IBM's CDRA ([reference](../reference/README.md), one pair so far) give the
+    bytes of each technique, but CICS does not say which technique its image uses.
+  - between 1200, 1201 and 1202, which CICS converts itself: "If the conversion is between any of these CCSIDs then
+    CICS will carry out the transformation without calling the z/OS conversion services". The page says that "All
+    outbound data for CCSID 1200 is UTF16-BE" and that "CICS respects the byte order marker for inbound conversions",
+    but not which byte order 1201 and 1202 have; nor do the other pages searched
+    ([search record](evidence.md#cics-container-conversion)).
 
 <a id="function-shipping"></a>
 #### Function shipping
