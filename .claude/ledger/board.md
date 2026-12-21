@@ -127,7 +127,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0146](tasks/T0146-grammars-built-twice.md) | check/lint --project build the grammars twice (cmd_semantic and each thread's Session::default) | grammar-engineer | 1 | running | 100% | T0113, T0123 |
+| [T0146](tasks/T0146-grammars-built-twice.md) | check/lint --project build the grammars twice (cmd_semantic and each thread's Session::default) | grammar-engineer | 1 | ready-to-merge | 100% | T0113, T0123 |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | planned | 0% |  |

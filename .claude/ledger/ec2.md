@@ -8,7 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0146 grammar-engineer since 2026-12-22 05:33: cli tests (bin, lint, input, …), workspace check
+- T0170 runtime-engineer since 2026-12-22 05:37: fix round: cli --test graph, graph, backend, check
 - T0167 grammar-engineer since 2026-12-22 05:25: fix round, parser, rules, semantics, interp, golden full
 - T0169 runtime-engineer since 2026-12-22 05:23: cobol, cli input, check, semantics/interp, golden full
 
@@ -113,3 +113,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 05:29 T0170 used 14 (graph/backend tests, cli --test graph, workspace check, drill.py py_compile; target/tmp and release removed; box left up)
 - 2026-12-22 05:31 T0146 used 35 (cli check, cli tests 13 binaries, release builds before/after, bench 3k/10k/30k x2 rounds; target/release, tmp, /tmp corpora removed; box left up for others)
 - 2026-12-22 05:35 T0168 used 9 (fix round: cli format/format_encoding, core, workspace check, lsp/semantics/interp, golden full release; target/tmp and release removed; box left up for others)
+- 2026-12-22 05:36 T0146 used 6 (round 2: workspace check, cli tests 15 binaries; target/tmp removed; box left up for others)
