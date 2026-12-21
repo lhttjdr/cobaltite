@@ -136,8 +136,9 @@ pub enum Type {
     DaySecond { day: u32, fraction: u32 },
     Record(Rc<RecordType>),
     Collection(Rc<CollectionType>),
-    /// A cursor variable (REF CURSOR or SYS_REFCURSOR), weak or strong.
-    RefCursor,
+    /// A cursor variable (REF CURSOR or SYS_REFCURSOR), weak (`row` None) or strong (`row` its
+    /// RETURN record type); `id` tells two strong cursor types apart, and is 0 for SYS_REFCURSOR.
+    RefCursor { id: u32, row: Option<Rc<RecordType>> },
 }
 
 impl Type {
@@ -149,7 +150,7 @@ impl Type {
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
             Type::DaySecond { .. } => Family::DaySecond,
-            Type::RefCursor => Family::Cursor,
+            Type::RefCursor { .. } => Family::Cursor,
             Type::Record(r) => Family::Composite(r.id),
             Type::Collection(c) => Family::Composite(c.id),
         }

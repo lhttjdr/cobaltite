@@ -439,12 +439,12 @@ impl<'v> Parser<'v> {
                 None
             };
             TypeDefinition::Table { element, not_null, index }
-        } else if self.eat_word("REF") {
+        } else if self.is_word("REF") {
+            let at = self.peek().at;
+            self.word("REF")?;
             self.word("CURSOR")?;
-            if self.is_word("RETURN") {
-                return self.not_yet("a cursor variable with a return type");
-            }
-            TypeDefinition::RefCursor
+            let return_type = if self.eat_word("RETURN") { Some(self.data_type()?) } else { None };
+            TypeDefinition::RefCursor { return_type, at }
         } else {
             return self.not_yet("this type definition");
         };
