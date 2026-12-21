@@ -1,5 +1,7 @@
 # NAME FILE FORMAT STAGE [TABLENGTH [TABSTOPS]]
 # Read by tools/golden-cobol/generate.sh and crates/cobaltite-cobol/tests/golden.rs.
+# The two programs of the NIST suite (NC215A, SQ101M) are not in the repository: golden.rs
+# reads them from the suite at test time and compares a hash of the output (nist_programs_match_java).
 continuation_all continuation.cbl FIXED all
 continuation_area continuation.cbl FIXED area
 continuation_crlf_all continuation_crlf.cbl FIXED all
@@ -13,5 +15,3 @@ free_all free.cbl FREE all
 free_inline free.cbl FREE inline
 variable_all variable.cbl VARIABLE all
 noeol_all noeol.cbl FIXED all
-nc215a_all NC215A.CBL FIXED all
-sq101m_all SQ101M.CBL FIXED all

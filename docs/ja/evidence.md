@@ -1326,3 +1326,62 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - CSQUCVX と crtmqcvx が COBOL を受け付けるか：文書にあるのは C だけです（検索結果から。ページは開いていません）。
 - ISO/IEC 1989:2014 のサンプル：通信機能についての記述はありません（サンプルにすぎません）。
 - ダウンロード：なし。`reference/hitachi/3000-3-d55-a0.pdf` は T0066 が保存し、T0106 が登録します。
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## ライセンス：NIST COBOL 85 テストスイートと組み込みのコピーブック
+
+2026-12-22 に調べました（台帳 T0111）。資料が何を述べているかの記録であり、法的助言ではありません。
+
+**NIST COBOL 85 テストスイート（CCVS85、`newcob.val`）は米国政府の著作物ではなく、そのライセンスは見つかりませんでした。** NIST は作者を英国の National Computing Centre としており、プログラム自体が「COPY - NOT FOR DISTRIBUTION」と印字し、配布しているどこも条件を示していません。したがってリポジトリにはスイートのプログラムを一つも置きません。テストは GnuCOBOL や GCC と同じく、テスト時にスイートから `NC215A.CBL` と `SQ101M.CBL` を読みます（`crates/cobaltite-cobol/tests/golden.rs` の `nist_programs_match_java`）。`crates/cobaltite-cobol/tests/licence.rs` がテストデータに含まれていないことを確認します。
+
+- NIST、「COBOL Test Suites」、`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback の保存、1997-06-16 から 2023-05-31）：「The COBOL85 test suite is a product of the National Computing Centre, UK.」ページにはライセンスも著作権表示もありません。1997 年はダウンロードの前に氏名、電子メールアドレス、所属を求めていました。1999 年から 2023 年までは `newcob.val.Z`（4417 KB、5/27/99）に直接リンクしていました。2026-12-22 にはこのページも `suites/newcob.val.Z` も `https://www.nist.gov/itl` にリダイレクトされます。
+- 17 U.S.C. 101 と 105（law.cornell.edu）：「Copyright protection under this title is not available for any work of the United States Government」。その著作物とは「prepared by an officer or employee of the United States Government as part of that person's official duties」のものです。National Computing Centre はそのどちらでもありません。
+- NIST、「Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications」（2026-11-05 更新）：「The software developed by NIST employees is not subject to copyright protection within the United States」、「Some works published by NIST may have been written by third parties and may be subject to copyright protection.」
+- NTIS の記録 PB89151310、「COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)」、1986：団体著者はマンチェスターの National Computing Centre Ltd. と Falls Church の Office of Software Development and Information Technology（GSA）です。スイート自体はテープ PB89-151260 として販売されていました。記録に条件はありません。
+- GnuCOBOL がミラーしているスイート（`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`、2016-04-22 の `newcob.val`、先頭行「CCVS85 VERSION 4.0 01 OCT 1992」）：
+  - プログラムの見出し行は「CCVS85 4.2 COPY - NOT FOR DISTRIBUTION」（`CCVS-H-2A` の三つの FILLER）、「FOR OFFICIAL USE ONLY」、「COPYRIGHT 1985」（一部は「COPYRIGHT 1985,1986」）です。`NC215A.CBL`（146 行目から 171 行目）と `SQ101M.CBL`（357 行目から 380 行目）にも同じ行があります。
+  - 通信とデバッグのモジュールのプログラムは「CCVS74 NCC COPY, NOT FOR DISTRIBUTION.」と書いています。
+  - 著作権者を示す行も、ライセンスを与える行もありません。
+- GnuCOBOL 3.2 はスイートを同梱していません。`tests/cobol85/README` と `Makefile.am` は `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` または `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz` からダウンロードします。Debian のソースパッケージ `gnucobol3` 3.2-4（sources.debian.org）の `tests/cobol85` にも `newcob.val` はありません。
+- GCC のメーリングリスト：
+  - Tim Josling、2003-05-06、gcc リスト：「While they have given permission to use the suite freely, it is not public domain, nor copyright FSF.」Geoff Keating の返答：「It would depend on the exact license.」
+  - James K. Lowden、2025-02-04、gcc-patches、「Re: The COBOL front end, in 8 notes + toplevel patch」：「The code has neither license nor copyright notice.」また CCVS のユーザーガイドには「Copyright 1993 The National Computing Centre Limited All rights reserved」とあり、「CCVS funding came from the US government」とも述べています。
+  - Richard Biener（2025-04-07 に Simon Sobisch が引用）：テストハーネス「plus a contrib/download_cobol_nist script that downloads the NIST file」。つまりツリーに写しを置くのではなく、テスト時にダウンロードします。
+- Koopa（`../koopa`、2009 年の BSD ライセンス）。`README.md`：「a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site.」`testsuite/cobol85/README.txt`：「I am unsure of the license, but it seems to be in the public domain.」Cobaltite の NIST テストはテスト時にこのフォルダからスイートを読みます。
+- NIST VPL の 1997-10-17 の通知（`vpl/newvplnotice.htm`、Wayback）：「All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing.」これは ITL 自身が開発した資料についてであり、NIST が NCC の製品としている CCVS85 には及びません。
+- 現在の権利者は不明です。National Computing Centre の商業部門は 1999 年に NCC Group になりました。残りは管理手続に入り、新しい会社が The National Computing Centre Limited（Companies House 04225835）と改名してその資産を取得しました。CCVS85 の著作権が誰にあるかを述べる資料はありません。
+
+見つからなかったもの：
+
+- NIST、NTIS、National Computing Centre またはその後継者によるライセンス、許諾、パブリックドメインの表明。CCVS85 のユーザーガイド自体（NTIS PB89151310）はオンラインで入手できず、Web 検索でも見つかりませんでした。
+- Wayback 上の `cobol_form.htm` の周辺ページ（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）は COBOL スイートの条件に触れていません。`language.htm` は写しが「can be downloaded」と言うだけです。
+
+**組み込みのコピーブック 43 個のうち、6 個は Cobaltite 自身の文章、1 個は Apache License 2.0、36 個はベンダーが印刷した宣言を写したものです。この 36 個のライセンスは見つかりませんでした。** 各ファイルの先頭に出典が書いてあります（`crates/cobaltite-copybooks/builtin`）。
+
+- 事実から書いた自身の文章。マニュアルにあるのは名前で、順序と値は他のページから導きました：
+  - `cics/DFHAID.cpy` と `cics/DFHBMSCA.cpy`：名前は CICS TS、値は 3270 Data Stream Programmer's Reference から。
+  - `le/CEEIGZCT.cpy` と `le/IGZIGZCT.cpy`：条件トークンを Language Environment Run-Time Messages（SA22-7566）の番号と Programming Guide（SA22-7561）の形式から計算。
+  - `mfunit/mfunit.cpy` と `mfunit/mfunit_prototypes.cpy`：先頭に挙げた Visual COBOL 11.0 のページをもとに作成。
+  - この 6 個をプロジェクトのライセンス（BSD-3-Clause）で公開する妨げは見つかりませんでした。ただし名前は IBM の一覧（CICS、Language Environment）と Micro Focus のページから取っており、導いたのは値と順序だけです。したがってその位置付けは、下の写した宣言と同じ未解決の法律問題に含まれます。
+- Apache License 2.0：`mq/CMQV.cpy`、`mq-mqi-nodejs` の値（`lib/mqidefs_*.js`、「Copyright (c) IBM Corporation 1993,2026」）。
+  - 条件は満たしています：ライセンスの写し（`builtin/mq/LICENSE-APACHE`）、著作権行、「Changed: turned into COBOL, and without the constants for PCF」という変更の表示。
+  - そのリポジトリに `NOTICE` ファイルはないので（GitHub API、2026-12-22）、第 4(d) 項は当てはまりません。
+  - このファイルがあるため、crate の `license` フィールドは `BSD-3-Clause AND Apache-2.0` です（`crates/cobaltite-copybooks/tests/licence.rs` が確認します）。
+- ベンダーが印刷した宣言の写し（「As in …」、「Written after figure …」）：
+  - `oracle/`（5 個）：Pro\*COBOL Developer's Guide の図 8-2 と 8-3。その前付け（Programmer's Guide 23）：「Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means.」
+  - `db2/`（2 個）：Db2 for z/OS SQL Reference の「The included SQLCA」と「The included SQLDA」。
+  - `hirdb/`（5 個）：HiRDB Version 10 UAP Development Guide の付録 A.2、B.2、E.2。
+  - `openesql/SQLCA.cpy`：Visual COBOL 11.0 のページ HRDBRHESQL15。
+  - `dialog-character/`（2 個）：Net Express 3.0 の Dialog System マニュアルの 10.1.1.4 節。
+  - `dialog/DS-CNTRL.MF`：Micro Focus 自身の `ds-cntrl.mf`（Dialog System 2）のデータ項目。ある学生が COBOL のニュースグループに投稿した展開済みリスト（`reference/README.md`、`ds-cntrl-listing.html`）から取ったものです。名前、PICTURE、値、順序はそのリストと同じで、注記行は Cobaltite のものです。
+  - `mq/`（14 個、`CMQV.cpy` 以外）：IBM MQ Application Programming Reference にある MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM、MQTMC2 の COBOL 宣言。
+  - `xopen/`（6 個）：X/Open XATMI と TX の仕様の TPINTRO と TXINTRO。
+  - 条件を読んだマニュアルのどれも、その宣言を複製・再配布する権利を与えていません（下記）。相互運用のためにプログラムが合わせなければならないレコード配置が保護されうるかは法律問題で、マニュアルは答えておらず、この調査でも答えられません。
+
+見つからなかったもの：
+
+- Oracle、IBM、Hitachi、Micro Focus（Rocket Software）、The Open Group が印刷した宣言についてのライセンスや許諾。読んだ条件：
+  - Oracle：Pro\*COBOL Programmer's Guide 23 の前付け（上に引用）と Pro\*COBOL Supplement 1.8（A42524-1）の前付け：「provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law」。
+  - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 には「© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.」とあり、複製の許諾はありません。
+  - Micro Focus：`reference/micro-focus/net-express-3.0` の Net Express 3.0 のページ：「Copyright © 1998 Micro Focus Limited. All rights reserved.」
+  - 条件を読んでいないもの：HiRDB UAP Development Guide と X/Open の仕様。どちらも `reference/` にありません。
