@@ -677,9 +677,15 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **RETURNING INTO**（LR 23 第 14 章 RETURNING INTO Clause，14-157 至 14-160；2026-12-21 实测）。用例在 sql.toml。
   - 带 RETURNING 表达式 INTO 变量的 INSERT、UPDATE 和 DELETE 把该行的值放入变量，SQL%ROWCOUNT 为 1；记录目标得到该行的各字段。
   - 没有行时目标保持原值，SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。RETURNING 表达式中的 PL/SQL 变量是绑定变量。
-  - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，并在其处理程序中 SQL%ROWCOUNT 为该语句处理的行数（2）。
+  - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，第一行在目标中。在其处理程序中 SQL%ROWCOUNT 对 UPDATE 和 DELETE 为 2（两行和三行都是），对 MERGE 为 0；EXECUTE IMMEDIATE 也一样（2026-12-21 用 Oracle AI Database 26ai Free 23.26.4 在 SQL*Plus 以及 sql.toml 和 cursors.toml 中实测）。带 RETURNING INTO 的静态 MERGE 在 Oracle 23.26.4 中可以执行（实测），但解析器仍拒绝它。
   - 编译时：未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，并在语句开始处带 SQL Statement ignored；记录的字段数与表达式数不同时也一样。
-  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057），以及数字、文本和日期以外类型的目标（DATE 按 NLS_DATE_FORMAT 以文本返回）。
+  - 记录与其他目标一起出现时，在 DML 语句处报 PLS-00494 `coercion into multiple record targets not supported`，在第一个目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在 DML 语句处带 SQL Statement ignored（2026-12-21 用 Oracle AI Database 26ai Free 23.26.4 实测）：
+    - `INTO r, x`、`INTO x, r`、`INTO r, s`、常量 c 的 `INTO r, c`、未声明 zz 的 `INTO r, zz` 都一样（没有 PLS-00201）；
+    - `RETURNING N INTO r, x` 是 PLS-00494，而不是 ORA-00913：记录的检查先于值的个数；
+    - 在 FORALL 中位置是 DML 语句的位置，而不是 FORALL 的；
+    - `INTO zz, r` 只报 PLS-00201 和 zz 处的 ORA-03057：记录之前有错误的目标时只报该目标的错误；
+    - RETURNING BULK COLLECT INTO 中，记录或记录集合与其他目标一起出现时也一样（`INTO r, xs`、`INTO xs, rc`、`INTO rc, rc2`、`INTO rc, zz`）。标量 x 的 `INTO x, rc` 在语句处报 PLS-00497 和 PLS-00494，带一个 ORA-03057，仍被拒绝。
+  - 拒绝：数字、文本和日期以外类型的目标（DATE 按 NLS_DATE_FORMAT 以文本返回）。
 - **RETURNING BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause、FORALL Statement；第 14 章 RETURNING INTO Clause、EXECUTE IMMEDIATE Statement；2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 sql.toml。
   - 结论：与查询的 BULK COLLECT INTO 相同。每个集合得到所有行的值，按元素类型转换，并整体替换。
   - 行：
@@ -717,6 +723,14 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
   - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
   - SQL%BULK_ROWCOUNT(i) 是按 FORALL 下标索引的关联数组，值为每次迭代的行数（10 .. 12 得到 10、11、12）；其他 SQL 语句之后仍保留，之后的 FORALL 会替换它，超出范围的下标是 ORA-06532 `subscript outside of limit`，任何 FORALL 之前是 ORA-06531 `Reference to uninitialized collection`（2026-12-21 实测）。
+  - 使 FORALL 停止的错误（ORA-00001、ORA-01422、ORA-22165）之后，失败的迭代及其后各迭代的 SQL%BULK_ROWCOUNT 为 0，下标之外是 ORA-06532（2026-12-21 用 Oracle AI Database 26ai Free 23.26.4 实测：三个中第二个重复时为 1、0、0）。
+  - **放入标量或记录的 RETURNING INTO**（不带 BULK COLLECT；LR 23 第 13 章 FORALL Statement；第 14 章 RETURNING INTO Clause；手册没有说明；2026-12-21 用 Oracle AI Database 26ai Free 23.26.4 实测）。结论：第一次迭代可以返回一行，之后的迭代不能返回行。
+    - 第一次迭代：没有行时目标不变，一行放入目标，两行以上是 TOO_MANY_ROWS，第一行在目标中，SQL%ROWCOUNT 为 2，与单独的语句一样。
+    - 之后的迭代返回行时是 TOO_MANY_ROWS，第一次没有行也一样（`nums(9, 1)`，以及第三次的 `(9, 8, 2)`）。其修改被撤销，之前的迭代保留，目标保持第一次迭代给的值。
+    - 处理程序中的 SQL%ROWCOUNT：之前的行数，对 UPDATE 和 DELETE 加 1（该迭代有三行时也是），对 INSERT 和 MERGE 加 0。例：每次更新一行的两次 UPDATE 为 2，`nums(9, 1)` 为 1，两次 INSERT 为 1。
+    - 之后的迭代没有行时不是错误（`nums(1, 9)`：SQL%ROWCOUNT 为 1，第一次的值）。
+    - 带 SAVE EXCEPTIONS 时，每个引发它的迭代以 ERROR_CODE 1422 保存，不计行数，其他迭代继续（`nums(1, 2, 9)`：ORA-24381，SQL%ROWCOUNT 1，下标 2 处一个异常；`nums(9, 1, 2)`：两个，在 2 和 3）。
+    - 未处理时：`ORA-01422: exact fetch returned more than the requested number of rows (1)`，没有 ORA-06512 行，与 SELECT INTO 一样。
   - **SAVE EXCEPTIONS 和 SQL%BULK_EXCEPTIONS**（LR 23 第 13 章 FORALL Statement、Handling FORALL Exceptions After FORALL Statement Completes；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。
     - 每次迭代的错误被保存，迭代继续；有错误时在迭代之后引发 ORA-24381 `error(s) in array DML`，SQLCODE 为 -24381，位置在 FORALL 所在行；没有错误时不引发任何异常，SQL%BULK_EXCEPTIONS.COUNT 为 0。用 OCI 实测时，未处理的 ORA-24381 使块结束而不报错（SQL*Plus 显示该错误和失败的迭代）；手册说会引发，所以该用例为 `oracle = false`。
     - SQL%BULK_EXCEPTIONS(i).ERROR_INDEX 是从 1 起数的迭代序号（`t(10, 1, 20, 2)` 的错误是第 2 和第 4 次；INDICES OF 稀疏关联数组的键为 100 到 400 时同样是 2 和 4），`.ERROR_CODE` 是正的 ORA 错误码（重复是 1）。SQL%ROWCOUNT 是成功结束的迭代的行数（4 次中的 2）。

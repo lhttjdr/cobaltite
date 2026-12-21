@@ -2236,3 +2236,305 @@ END;"""
 binds = [{ type = "text" }]
 gives = [{ value = "0:0" }]
 database = true
+
+[[case]]
+name = "RETURNING INTO of three rows of an UPDATE puts a row into the target, and SQL%ROWCOUNT is 2"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE v NUMBER := 99; n NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (3, 'three');
+  UPDATE PLSQL_T SET S = 'X' WHERE N > 0 RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || CASE WHEN v IN (1, 2, 3) THEN 'row' ELSE TO_CHAR(v) END;
+  SELECT COUNT(*) INTO n FROM PLSQL_T WHERE S = 'X';
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-1422:2:row:0" }]
+database = true
+
+[[case]]
+name = "MERGE with RETURNING INTO stays refused (Oracle: two rows are TOO_MANY_ROWS with SQL%ROWCOUNT 0)"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4: -1422:0:1:0"
+block = """
+DECLARE v NUMBER := 99; n NUMBER;
+BEGIN
+  MERGE INTO PLSQL_T t USING (SELECT 1 K FROM DUAL UNION ALL SELECT 2 FROM DUAL) s ON (t.N = s.K)
+    WHEN MATCHED THEN UPDATE SET S = 'X' RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v;
+  SELECT COUNT(*) INTO n FROM PLSQL_T WHERE S = 'X';
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+refused = "RETURNING INTO"
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a scalar: a second iteration which updates a row is TOO_MANY_ROWS, undone"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2);
+  v NUMBER := 99;
+BEGIN
+  FORALL i IN 1 .. 2 UPDATE PLSQL_T SET S = 'X' WHERE N = nums(i) RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v || ':' || SQL%BULK_ROWCOUNT(1) || ':' || SQL%BULK_ROWCOUNT(2);
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :3 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "-1422:2:1:1:0" }, { value = "X" }, { value = "two" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a scalar: a second iteration with a row is TOO_MANY_ROWS also when the first had none"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(9, 1);
+  v NUMBER := 99;
+BEGIN
+  FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v;
+  SELECT COUNT(*) INTO :2 FROM PLSQL_T;
+END;"""
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "-1422:1:99" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a scalar whose later iterations have no row gives the row of the first"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 9, 8);
+  v VARCHAR2(10);
+BEGIN
+  FORALL i IN 1 .. 3 UPDATE PLSQL_T SET S = 'X' WHERE N = nums(i) RETURNING S || N INTO v;
+  :1 := SQL%ROWCOUNT || ':' || v || ':' || SQL%BULK_ROWCOUNT(1) || ':' || SQL%BULK_ROWCOUNT(3);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:X1:1:0" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO of INSERT: the second iteration is TOO_MANY_ROWS and SQL%ROWCOUNT does not count it"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(5, 6);
+  v NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2 INSERT INTO PLSQL_T (N, S) VALUES (nums(i), 'n') RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v;
+  SELECT COUNT(*) INTO :2 FROM PLSQL_T WHERE N IN (5, 6);
+END;"""
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "-1422:1:5" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS with RETURNING INTO saves ORA-01422 of each later iteration with a row"
+manual = "LR 23, ch. 13, FORALL Statement, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2, 9);
+  w VARCHAR2(10);
+BEGIN
+  FORALL i IN 1 .. 3 SAVE EXCEPTIONS UPDATE PLSQL_T SET S = 'X' WHERE N = nums(i) RETURNING S INTO w;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || w || ':' || SQL%BULK_EXCEPTIONS.COUNT || ':'
+    || SQL%BULK_EXCEPTIONS(1).ERROR_INDEX || ':' || SQL%BULK_EXCEPTIONS(1).ERROR_CODE;
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "-24381:1:X:1:2:1422" }, { value = "two" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a record whose first iteration has two rows: a row in the record, SQL%ROWCOUNT 2"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  TYPE rt IS RECORD (n NUMBER, s VARCHAR2(10));
+  nums tn := tn(0, 1);
+  r rt;
+  n NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2 UPDATE PLSQL_T SET S = 'X' WHERE N > nums(i) RETURNING N, S INTO r;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || CASE WHEN r.n IN (1, 2) THEN 'row' END || ':' || r.s;
+  SELECT COUNT(*) INTO n FROM PLSQL_T WHERE S = 'X';
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-1422:2:row:X:0" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO which no handler takes is ORA-01422 with (1)"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; nums tn := tn(1, 2); v NUMBER; BEGIN FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N INTO v; END;"
+binds = []
+error = 1422
+message = ["ORA-01422: exact fetch returned more than the requested number of rows (1)", "Help: https://docs.oracle.com/error-help/db/ora-01422/"]
+database = true
+
+[[case]]
+name = "after an error of FORALL, SQL%BULK_ROWCOUNT is 0 for that iteration and those after it"
+manual = "LR 23, ch. 13, FORALL Statement, Getting Number of Rows Affected by FORALL Statement; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(5, 1, 6);
+BEGIN
+  FORALL i IN 1 .. 3 INSERT INTO PLSQL_T (N, S) VALUES (nums(i), 'z');
+EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
+  :1 := SQL%ROWCOUNT || ':' || SQL%BULK_ROWCOUNT(1) || ':' || SQL%BULK_ROWCOUNT(2) || ':' || SQL%BULK_ROWCOUNT(3);
+  BEGIN
+    :2 := SQL%BULK_ROWCOUNT(4);
+  EXCEPTION WHEN OTHERS THEN
+    :2 := SQLCODE;
+  END;
+END;"""
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "1:1:0:0" }, { value = "-6532" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO a record and a scalar is PLS-00494 at the statement with ORA-03057 at the first target"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; x NUMBER; BEGIN UPDATE PLSQL_T SET S = S WHERE N = 1 RETURNING N, S, D INTO x, r; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 44:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 104:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 44:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a record and an undeclared target is PLS-00494 alone"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; BEGIN UPDATE PLSQL_T SET S = S WHERE N = 1 RETURNING N, S INTO r, zz; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 34:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 91:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 34:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO an undeclared target and then a record is PLS-00201 alone"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; BEGIN UPDATE PLSQL_T SET S = S WHERE N = 1 RETURNING N, S INTO zz, r; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 91:",
+  "PLS-00201: identifier 'ZZ' must be declared",
+  "ORA-06550: line 1, column 91:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 34:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of one expression INTO a record and a scalar is PLS-00494, not ORA-00913"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; x NUMBER; BEGIN DELETE FROM PLSQL_T WHERE N = 9 RETURNING N INTO r, x; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 44:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 93:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 44:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO two records in a FORALL is PLS-00494 at the DML statement"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; nums tn := tn(1); r PLSQL_T%ROWTYPE; s PLSQL_T%ROWTYPE; BEGIN FORALL i IN 1 .. 1 UPDATE PLSQL_T SET S = S WHERE N = nums(i) RETURNING N, S, D INTO r, s; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 118:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 184:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 118:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a record and a collection is PLS-00494"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; TYPE tn IS TABLE OF NUMBER; xs tn; BEGIN UPDATE PLSQL_T SET S = S RETURNING N, S BULK COLLECT INTO r, xs; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 69:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 127:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 69:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a collection and a collection of records is PLS-00494"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tr IS TABLE OF PLSQL_T%ROWTYPE; rc tr; TYPE tn IS TABLE OF NUMBER; xs tn; BEGIN UPDATE PLSQL_T SET S = S RETURNING N, S BULK COLLECT INTO xs, rc; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 94:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 152:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 94:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a scalar and a collection of records stays refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4: PLS-00497 and PLS-00494 at the statement with one ORA-03057"
+block = "DECLARE x NUMBER; TYPE tr IS TABLE OF PLSQL_T%ROWTYPE; rc tr; BEGIN UPDATE PLSQL_T SET S = S RETURNING N, S BULK COLLECT INTO x, rc; END;"
+binds = []
+refused = "RETURNING BULK COLLECT INTO a record or a collection of records after a wrong target"
+database = true
