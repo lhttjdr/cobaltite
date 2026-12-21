@@ -1308,7 +1308,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 | MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
 | MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
 
-- **MQOD，IBM MQ 9.4.x q098100_（COBOL 声明）和 q098105_（字段详情）：** StrucId PIC X(4)，Version 和 ObjectType PIC S9(9) BINARY，然后是 MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)；其后是第 2、3 版的字段（指针、AlternateSecurityId X(40)、ResolvedQName、ResolvedQMgrName），再后是三个 MQCHARV 组和 ResolvedType。
+- **MQOD，IBM MQ 9.4.x q098100_（COBOL 声明）和 q098105_（字段详情）：** StrucId PIC X(4)，Version 和 ObjectType PIC S9(9) BINARY，然后是 MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)；其后是 RecsPresent、KnownDestCount、UnknownDestCount、InvalidDestCount、ObjectRecOffset 和 ResponseRecOffset PIC S9(9) BINARY，ObjectRecPtr 和 ResponseRecPtr POINTER，AlternateSecurityId X(40)，ResolvedQName X(48)，ResolvedQMgrName X(48)，三个 MQCHARV 组（ObjectString、SelectionString、ResObjectString）和 ResolvedType PIC S9(9) BINARY。摘录没有给出这些字段属于结构的哪一版。
   - ObjectName："This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"；"an input/output field for the MQOPEN call when ObjectName is the name of a model queue"，"an input-only field in all other cases"；长度为 MQ_Q_NAME_LENGTH。
   - 页面没有给出字节偏移。按声明推算：ObjectName 是第 12-59 字节（偏移 12，长度 48）；第 1 版字段到 168 结束；ObjectRecPtr 之后的偏移取决于 POINTER 的大小。
 - **未读：** MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ 和 MQCB_FUNCTION（页面列在 q101640_ 中），T0114 不识别它们；结构 MQMD、MQPMO、MQGMO、MQCNO、MQSD（页面列在 q093560_ 中）。
