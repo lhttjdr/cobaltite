@@ -86,7 +86,7 @@ for Pro\*COBOL").
 
 1. The 76 sources of the Personal COBOL 1.1 class library (`reference/micro-focus/personal-cobol-1.1`): compile and
    execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
-   evidence.
+   evidence. Their `$SET` lines (MFOO, LINKCOUNT(n), NOSMALLDD, LOCALCOUNT(n)) are taken with `--dialect MF:OC4.1` (any level up to 12), not at the last level.
 
    Tally of 2026-12-21: `cobaltite run --dialect MF --preprocess -I copybooks`, the sources in the order of their
    inheritance, gives 194 messages (1212 before). Done: level-78 constants of the class object, also through
