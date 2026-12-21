@@ -902,6 +902,7 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 - IBM の根拠：6.4 の Language Reference の "READ statement notes" と "Processing files with variable-length records or multiple record descriptions"、および 6.4 の Programming Guide の "VLR" によります。これは順ファイル、相対ファイル、索引ファイルについて言えます。
 - 例外は行順ファイルで、そこでは残りは空白です（6.4 の Programming Guide の "Reading records from line-sequential files"）。これはここでのすべてのコンパイラについて同じです。
 - これらのバイトの内容を述べる IBM のマニュアルはありません：1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで、触れているものはすべて未定義としています。調査の記録は [evidence.md](evidence.md#ibm-rest-of-area) にあり、エラーメッセージもこの調査を示します。
+- これらのバイトを使うプログラムは引き続き拒否します：2026-12-22 にユーザーがそう決めました（ANSI X3.23-1985 READ の一般規則 13；ISO/IEC FCD 1989:2001 B.2 の 39；CD 2009 A.2 の 42）。対象の 14 本の NIST プログラムは、どれもこれらのバイトで PASS か FAIL を決めていません。12 本は引き続き拒否され、RL207A と RL209A は下の `MOVE` の規則によって実行されます（表は [evidence.md](evidence.md#ibm-rest-of-area)）。
 
 これは規則 `rest-of-area = "undefined"` です（`crates/cobaltite-ir/src/undefined.rs` にこれらの規則があります）：
 

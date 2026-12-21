@@ -212,6 +212,11 @@ IBM と Micro Focus がそのような数をどう扱うかを、2026-12-17 に�
 
 `READ` がレコード領域より短いレコードを返した後、領域の残りのバイトに何が入るかは、IBM のマニュアルにもサポートページにも書かれていない。触れているものはすべて未定義（undefined）としており、1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで変わらない。したがって `run.files.rest-of-area = "undefined"` はそのまま。2026-12-22 に調査（T0107）。
 
+決定：これらのバイトを使うプログラムは引き続き拒否する。範囲を広げた調査と下の 14 本の NIST プログラムの確認の後、2026-12-22 にユーザーがそう決めた。どのプログラムも、これらのバイトで PASS か FAIL を決めてはいない。
+
+- ANSI X3.23-1985、READ の一般規則 13（p. VII-47）。
+- ISO/IEC FCD 1989:2001、B.2 の 39（p. 701）と、ISO/IEC CD 1.2 1989:20xx（2009）、A.2 の 42（p. 728）：明示的に未定義。
+
 マニュアルの記述（各版の Language Reference の READ に同じ文がある）：
 
 | マニュアル | ページ | 記述 |
@@ -243,6 +248,83 @@ IBM と Micro Focus がそのような数をどう扱うかを、2026-12-17 に�
 - IBM Support：APAR PH17873（SAME RECORD AREA の中の可変長ソートレコードが 4 バイトずれる）は不具合の話で、領域の残りとは関係ない。"COBOL for OS/390 & VM documentation library" のページから上記の PDF のリンクを得た。
 - Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` と `www-1` のホストは 404、`www.ibm.com` のものは IBM のログインページへ転送、CDX 検索は "Temporarily Offline"。
 - Web 検索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
+
+### 範囲を広げた調査（T0129）
+
+COBOL のマニュアルの外にも、これらのバイトを定める資料はない。規格はこれを明示的に未定義（explicitly undefined）とし、処理系定義（implementor-defined）とはしていないので、IBM が文書化する必要はない。QSAM と VSAM はレコードを移すか、バッファー内のレコードを指すだけである。これらのバイトに触れる 14 本の CCVS85 プログラムも、どれもそれで PASS か FAIL を決めてはいない。`run.files.rest-of-area = "undefined"` はそのまま（上の決定）。2026-12-22 に英語、日本語、ドイツ語、フランス語、中国語で調査（T0129）。
+
+規格：
+
+- ANSI X3.23-1985（FIPS PUB 21-2）、Sequential I-O、READ、一般規則 13（p. VII-47）："the portion of the record area which is to the right of the last valid character read is undefined"（スキャンの読み取りでは "to be right"）。
+- 同じ規格の "Undefined Language Element List" の (14)（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." これが指すのは READ の一般規則 6（p. VII-45：複数のレコード記述が一つの領域を共有する）で、規則 13 ではない。1985 年の一覧に規則 13 を引く項目はない。1.6 節（p. I-9）：そうした状況を許すプログラムも "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
+- ISO/IEC FCD 1989:2001、14.10.29 READ の一般規則 13（p. 504）と、B.2 "Undefined language element list" の 39（p. 701）。この項目は一般規則 13 を直接引いている。処理系が文書化すべき B.1（implementor-defined の一覧）にはない。
+- ISO/IEC 1989:20xx CD 1.2（2009 年、2014 年版の草案）、14.9.29 READ の一般規則 13（p. 535）と A.2 の 42（p. 728）。この項目は一般規則 13 を直接引いている。A.1 にはない。3.4 節（p. 7）："the resultant execution is not defined by standard COBOL"。
+- ISO/IEC 1989:2014 と 2023：ここにあるのは見本（目次）だけで、本文は ISO の販売品。
+
+CCVS85 自身：IBM の規則でこれらのバイトを使う 14 本のプログラムは、どれもそれで PASS か FAIL を決めてはいない。使われるのは、情報テスト、比較されないコピー、より短い項目への MOVE、どちらの状態でも合格とするテストの `REWRITE` のいずれかである。2026-12-22 に `../koopa/testsuite/cobol85` で確認。数字は `.CBL` ファイルの行番号。
+
+| プログラム | これらのバイトが PASS/FAIL を決めるか | 行 |
+| --- | --- | --- |
+| SQ107A | いいえ：情報テスト。`IF SQ-VS7-RECNO` は注記 "MAXIMUM RECORD SIZE WRITTEN" か "NO DEFINITE CONCLUSION POSSIBLE" を選ぶだけ | 節 637–703；IF 649、669、691 |
+| SQ218A | いいえ：同じ情報節（`SQ-VS6-RECNO`）。0001 節は短いレコードの先頭 120 バイトしか見ない（489–496） | 628–694；IF 640、660、682 |
+| SQ219A | いいえ：同上 | 631–697；IF 643、663、685 |
+| SQ220A | いいえ：同上（`SQ-VS7-RECNO`） | 649–715；IF 661、681、703 |
+| SQ221A | いいえ：同上 | 646–712；IF 658、678、700 |
+| SQ222A | いいえ：同上 | 630–696；IF 642、662、684 |
+| SQ223A | いいえ：同上 | 640–706；IF 652、672、694 |
+| SQ224A | いいえ：コピーだけ。READ のたびに `MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` が 2048 文字すべてを写す。テストが比べるのは `RECORD-LENGTH` と件数だけ（490）。コピーは `READ ... INTO`（504）で上書きされ、比較されない | 484–493、504 |
+| IX105A | いいえ：情報テスト。短いレコード KEY00010、KEY00100、KEY00071 の後、`IF REC-NUMBER-1B/2B/3B` は COMPUTED-A と SHORT-SW を設定するだけで、注記は "INFO ONLY-SEE PROGRAM"。SHORT-SW は文言を選ぶだけ（579–581、717–721、860–864）。PASS のテストは長いレコードを読む（574、712、802、855） | 536–552、676–692、819–835 |
+| RL106A | いいえ：情報テスト。短いレコード 10、5、6、2 の後、`IF REC-NUMBER-4B/5B/6B` は COMPUTED-A を "FIXED LENGTH RECORDS" にするだけ。PASS のテストは長いレコード 7 と 12 を読む（755、804） | 570–587、660–691、769–791 |
+| IX217A | いいえ：コピーだけ。短いレコード 26–50（200 文字）の後の `MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` で、201–240 バイト目が ALTERNATE-KEY2 と FILLER に入る。テストが比べるのは `XRECORD-NUMBER` だけ（662、672） | 655–675 |
+| IX121A | いいえ：書き出すだけ。240 文字のレコードを 5 回 READ した後、`REWRITE IX-VS2R1-F-G-280` が 280 文字を書き、そのうち 241–280 は一度も設定されていない。テストは状態 00 でも 44 でも合格（743–746）で、ファイルはその後読まれない | 734–756 |
+| RL207A | いいえ：より短い項目への MOVE。レコード 1–10 は 120 文字（RL206A 407–418）で、`MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` はその分しか使わない。より長い MOVE（701、747、793、856、919）が読むレコードは少なくとも同じ長さ。948–1062 には到達しない（947 で CCVS-EXIT へ飛ぶ）。[compatibility.md](compatibility.md) の MOVE の規則以降は実行される | 444、521、657 |
+| RL209A | いいえ：より短い項目への MOVE。レコード 1–250 は 120 文字。テストは `XRECORD-NUMBER` を比べる（448）。MOVE の規則以降は実行される | 438 |
+
+したがって 12 本は引き続き拒否され、RL207A と RL209A は実行される。
+
+SQ224A がレコード領域の残りを使う理由：レコードを最大の長さの項目一つ `SQ-VS7R1-FIRST PIC X(2048)`（74 行目）で記述し、読むときはその項目全体を作業用のコピーへ MOVE する。437 行目の書き出しの逆である。`MOVE` は送り出し側の全文字を取るので、最初の 18 文字のレコードでは、READ が与えていない 2030 バイトを取る。
+
+情報テストが問うもの：短いレコードを書いたとき、処理系がレコード領域全体を書くかどうか。SQ107A は節の中でそう述べている（"THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）。バイトがあれば RL106A は "FIXED LENGTH RECORDS"、IX105A は "LONG RECORD CREATED" を印字する。どちらの結果も受け入れられる。
+
+- CCVS85 User Guide 2.0 版（1986 年、NTIS PB89151310、161 ページ）：National Technical Reports Library には要約しかなく、本文はない。
+
+COBOL の下のデータ管理（z/OS DFSMS）：
+
+- z/OS 2.1 DFSMS Using Data Sets、SC23-6855-02、第 21 章 "Queued Access Method"（p. 348）："Move Mode. The system moves the record from a system input buffer to your work area"；"Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." p. 352："the record address returned from the most recent GET macro remains valid until you issue the next GET"。短いレコードの後ろのバイトには触れていない。
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets、SC23-6852-01、GENCB--RPL の AREA（p. 46）："a work area to and from which VSAM moves a data record"（OPTCD=MVE）、OPTCD=LOC では "the address of a data record within the I/O buffer"。作業域の残りには触れていない。
+- COBOL がどちらを使うか：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05、p. 12）と Enterprise COBOL 4.2 Programming Guide（p. 13）："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 のガイド（p. 10、上述）も同じで、SYSADATA の記号レコードには "Locate mode" フラグがある（Table 139、p. 935）。したがって入力ファイルは通常バッファー内で処理される。短いレコードの後ろのバイトがバッファーのその位置にあるものになるというのは、6.4 のガイドの "storage undefined" からの私たちの推論であり、そう述べたマニュアルはなく、これらのバイトを記述した文書もない。
+- Enterprise COBOL 6.4 Performance Tuning Guide、SC27-9202-02（"AWO" p. 16、"Using QSAM files" p. 57、"QSAM buffers"）：速度とバッファーの位置の話だけ。
+- Enterprise COBOL 6.4 Programming Guide の "File-definition (FD) storage"（p. 592）：プログラムを呼ぶたびに FD のストレージは "is allocated and available in its last-used state"。呼び出しの話で、READ の話ではない。
+
+Language Environment：
+
+- Enterprise COBOL 6.4 Programming Guide の "Location of data areas"（p. 41）：RENT プログラムの FD レコード領域をどこに割り当てるかは DATA オプションと HEAP 実行時オプションで決まる。位置の話だけ。
+- LE の STORAGE 実行時オプション（z/OS LE Programming Reference、`ceea500/clstora.htm`、検索で発見。ibm.com/docs は curl に 403 を返す）は、ヒープの割り当て時や解放時の値を決める。Migration Guide 6.4 は、場合によって（スパンレコードのファイル）WORKING-STORAGE を初期化できないと述べる。どちらも READ には触れていない。
+
+同じ IBM マニュアルの他の言語版（IBM Docs 6.4、`rlpsreada.html` と `rlpsreade.html` を WebFetch で読んだ。PDF の `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` は 403）：
+
+- 日本語："短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" 日本語の PDF も同じ：Enterprise COBOL 6.1 言語解説書、SC43-3031-04（publibfp `c4330314.pdf`）、pp. 450、451、454；Enterprise COBOL 3.1 言語解説書、SC88-9117-00（`c8891170.pdf`）、p. 372："この範囲を超えて格納されているデータ項目は定義されていません。"
+- ドイツ語："Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."；"Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."；READ の注意事項："der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert"。
+- フランス語："la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."；"Le "?" sont des caractères non définis dans la zone de saisie."
+- 中国語："读取较短的记录时，未定义其余记录区域的内容。"；"如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APAR とその他の IBM のページ（どれも不具合か別の話題）：
+
+- APAR PI95094（Enterprise COBOL 6.2、2018 年）："Extraneous garbage characters are seen in the output after a READ INTO of a variable length file"。INTO の項目が最大レコードより長い場合の、INTO の埋め方に関するコンパイラーの不具合で、修正済み。レコード領域の話ではない。
+- APAR PH08300 と PH19230（6.2、6.3）：SAME RECORD AREA の中の可変長ソートレコードが 4 バイトずれる。PH60896（6.4）：可変長ソートファイルの RETURN で予期しない文字が出る。いずれも不具合。
+- APAR PI63286（V5）：PIC X(1) の連絡節項目を越えた参照。ファイルの話ではない。
+- IBM Ideas COBOLVUE-I-60：V5.1 は長さの合わない読み取りに状態 04 を返す。互換スイッチは 5.1.1 の 2014 年 9 月の PTF で提供済み。内容には触れていない。
+- COBOL Set for AIX Programming Guide（SC26-8423-03）と日本語の COBOL for AIX 3.1 プログラミング・ガイド（SC88-5744-00）：該当なし。
+
+フォーラム（手がかりとしてのみ）：
+
+- IBM-MAIN（listserv.ua.edu）：アーカイブの検索にはログインが必要。
+- Broadcom のナレッジ記事 53830（Easytrieve で、IBM COBOL ではない）：バッファーはクリアされないので、短いレコードでは前のレコードのバイトが見える。他社製品なので IBM COBOL の証拠にはならない。
+- 検索で見つかった tek-tips と community.ibm.com のスレッド：IBM の文書は引用されていない。
+
+Web 検索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record；Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義；"Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"；ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"；IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer；Language Environment STORAGE heap_alloc_value COBOL FD record area；"COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"；"VS COBOL II" "Application Programming Guide" SC26-4045（見つからず）；CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide。
+
+`reference/ibm/` に保存（README と SHA256SUMS への登録は別タスク）：`zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf`（publibfp `dgt3d402.pdf`）、`zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf`（publibz `dgt3d501.pdf`）、`enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`、`enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`、`enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf`（`igy6tg40.pdf`）、および `support/apar-PI95094.html`、`apar-PH19230.html`、`apar-PH08300.html`、`apar-PH60896.html`。
 
 <a id="mf-xml-extensions"></a>
 

@@ -902,6 +902,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 - IBM 的依据：参见 6.4 版 Language Reference 中的 "READ statement notes" 和 "Processing files with variable-length records or multiple record descriptions"，以及 6.4 版 Programming Guide 中的 "VLR"。顺序文件、相对文件和索引文件都是如此。
 - 例外是行顺序文件，其余部分为空格（6.4 版 Programming Guide 中的 "Reading records from line-sequential files"），这里对所有编译器都是如此。
 - 没有任何 IBM 手册说明这些字节的内容：从 1983 年的 OS/VS COBOL 到 Enterprise COBOL 6.4，凡提到它们的都称其为未定义。检索记录见 [evidence.md](evidence.md#ibm-rest-of-area)，错误消息也指明了这次检索。
+- 使用这些字节的程序继续拒绝：用户于 2026-12-22 作出这一决定（ANSI X3.23-1985 READ 通用规则 13；ISO/IEC FCD 1989:2001 B.2 第 39 项；CD 2009 A.2 第 42 项）。相关的 14 个 NIST 程序中没有一个让这些字节决定 PASS 或 FAIL；其中 12 个继续被拒绝，RL207A 和 RL209A 按下面的 `MOVE` 规则运行（表格见 [evidence.md](evidence.md#ibm-rest-of-area)）。
 
 这是规则 `rest-of-area = "undefined"`（`crates/cobaltite-ir/src/undefined.rs` 中有这些规则）：
 
