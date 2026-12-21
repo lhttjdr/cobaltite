@@ -1,7 +1,7 @@
 # PL/SQL Records (LR 23, ch. 6; the pages of ch. 14: Record Variable Declaration, Qualified
 # Expression, %TYPE Attribute). What no page tells was measured on Oracle AI Database 26ai Free
-# 23.26.4 (2026-12-20): where the compiler tells its errors. %ROWTYPE is refused, for it needs the
-# tables of a database.
+# 23.26.4 (2026-12-20): where the compiler tells its errors. %ROWTYPE of tables and cursors is in
+# rowtype.toml; without a database it needs an answer with its columns (input.md).
 
 [[case]]
 name = "the fields of a record have their initial values, and NULL without one"
@@ -260,10 +260,10 @@ error = 6502
 message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
 
 [[case]]
-name = "%ROWTYPE is refused"
-manual = "LR 23, ch. 6, Declaring Items using the %ROWTYPE Attribute: it needs a table of the database"
+name = "%ROWTYPE without a database or an answer with its columns is refused with the reason"
+manual = "LR 23, ch. 14, %ROWTYPE Attribute; input.md, The interpreter of PL/SQL"
 block = "DECLARE dept_rec departments%ROWTYPE; BEGIN NULL; END;"
-refused = "%ROWTYPE"
+refused = "%ROWTYPE of DEPARTMENTS without a database"
 
 [[case]]
 name = "OTHERS is converted to each field"

@@ -1017,7 +1017,7 @@ plsql = "interpreter"
 
 - 只有这样才用解释器：没有 `[database]`，或 `plsql` 为其他值时，块与其他语句一样处理（有 `connect` 交数据库，没有则由答案回答）。
 - 有 `connect` 时，其他语句交给数据库；没有时由文件中的答案回答。
-- 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。目前只支持 23，对照 Oracle AI Database 26ai Free（23.26.4）检查。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。
+- 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。支持 19、21、23 和 26：19 和 21 的文本取自各自版本的 Error Help 页面和 Database Error Messages，23 和 26 的文本在 Oracle AI Database 26ai Free（23.26.4）上实测（[evidence.md](evidence.md#plsql-versions)）。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。对 19，随 21c 出现的 `FOR` 扩展迭代器和限定表达式的 `OTHERS` 都拒绝。
 - 块中的静态 SQL 也一样，交给数据库或答案（见下）。
 - 存储过程、函数和包（Pro\*COBOL 6-16 的 CREATE [OR REPLACE] PROCEDURE、FUNCTION、PACKAGE 和
   PACKAGE BODY 以及 DROP）保存在连接的会话中：块调用它们，SQL 的 CALL 也运行它们，其中的 SQL
@@ -1025,7 +1025,7 @@ plsql = "interpreter"
   [evidence.md](evidence.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
-- 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- 错误消息用 `kind` 对应版本的文本：19 和 21 没有 `Help:` 行，23 和 26 有（[evidence.md](evidence.md#plsql-versions)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
 
 块内的静态 SQL（SELECT INTO，也可以带 WITH 子句；INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
@@ -1039,14 +1039,20 @@ plsql = "interpreter"
   rows = [["two"]]
   ```
 
+- 带 `columns` 的答案（见下文的 `DESCRIBE OUTPUT`）也告诉没有数据库时 SQL 查询的列：表（`SELECT * FROM T`）、显式游标和游标 FOR 循环隐式记录的 `%ROWTYPE` 从它取得字段。没有这样的答案时 `%ROWTYPE` 带着原因被拒绝。
 - SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。列数与目标数不同时，在目标之后的记号（FROM、WHERE 或分号）处报 ORA-00947 或 ORA-00913。
 - 带 WITH 子句的 SELECT INTO 是查询，WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。LOCK TABLE 和 SET TRANSACTION 不改变行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，用答案时也不需要 `row-count`。编译块时由数据库解析这两条语句；SET TRANSACTION 不是事务中的第一条语句时数据库报 ORA-01453（[evidence.md](evidence.md#plsql-static-sql)）。
 - BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”）：查询返回全部行，这些行替换每个集合的元素（关联数组失去原有的下标；null 的嵌套表或 varray 被初始化）。没有行时不引发异常：集合为空，结果为 not found。SQL%ROWCOUNT 是行数。列像赋值一样转换为元素类型（数字放入 VARCHAR2，表示数字的文本放入 NUMBER）。整个宿主表 `:T` 和任何集合一样作为目标。以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并带 ORA-03056 和 Statement ignored；不是集合的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
-- INSERT、UPDATE 和 DELETE 的 RETURNING ... INTO（LR 23 第 14 章“RETURNING INTO Clause”）：值像赋值一样转换后放入变量、记录或宿主变量。没有行时目标保持原值，SQL%ROWCOUNT 为 0；多于一行时是 TOO_MANY_ROWS（ORA-01422，带“DML Returning: Too many rows”），语句的修改像失败的 PL/SQL 语句一样被撤销，SQL%ROWCOUNT 是该语句处理的行数。数据库收到 `RETURNING expr INTO :placeholders`，并把值返回。未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都带 ORA-03057；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，记录的字段数也一样。多于一个记录目标、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
-- FORALL（LR 23 第 13 章“FORALL Statement”）：INSERT、UPDATE、DELETE 或 MERGE 对每个下标执行一次；迭代变量在 DML 语句中只能作为集合的下标 `a(i)` 使用，它以数组绑定（在其他地方，在它处报 PLS-00430，在语句处报 PLS-00435；完全没有时只报 PLS-00435）。范围是 `low .. high`、集合的 `INDICES OF` [BETWEEN]，或 PLS_INTEGER 集合的 `VALUES OF`。SQL%ROWCOUNT 是所有迭代的行数；出错时停止，保留之前迭代的行，不执行之后的迭代。SQL%BULK_ROWCOUNT(i) 给出最后一次 FORALL 中下标为 i 的迭代的行数（超出其范围是 ORA-06532，任何 FORALL 之前是 ORA-06531）。SAVE EXCEPTIONS、其中的 RETURNING INTO、空集合的 VALUES OF 以及其他范围被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- INSERT、UPDATE 和 DELETE 的 RETURNING ... INTO（LR 23 第 14 章“RETURNING INTO Clause”）：值像赋值一样转换后放入变量、记录或宿主变量。没有行时目标保持原值，SQL%ROWCOUNT 为 0；多于一行时是 TOO_MANY_ROWS（ORA-01422，带“DML Returning: Too many rows”），语句的修改像失败的 PL/SQL 语句一样被撤销，SQL%ROWCOUNT 是该语句处理的行数。数据库收到 `RETURNING expr INTO :placeholders`，并把值返回。未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都带 ORA-03057；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，记录的字段数也一样。多于一个记录目标、RETURNING INTO 的 BULK COLLECT，以及数字、文本和日期以外类型的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- FORALL（LR 23 第 13 章“FORALL Statement”）：INSERT、UPDATE、DELETE 或 MERGE 对每个下标执行一次；迭代变量在 DML 语句中只能作为集合的下标 `a(i)` 使用，它以数组绑定（在其他地方，在它处报 PLS-00430，在语句处报 PLS-00435；完全没有时只报 PLS-00435）。范围是 `low .. high`、集合的 `INDICES OF` [BETWEEN]，或 PLS_INTEGER 集合的 `VALUES OF`。SQL%ROWCOUNT 是所有迭代的行数；出错时停止，保留之前迭代的行，不执行之后的迭代。SQL%BULK_ROWCOUNT(i) 给出最后一次 FORALL 中下标为 i 的迭代的行数（超出其范围是 ORA-06532，任何 FORALL 之前是 ORA-06531）。
+  - `SAVE EXCEPTIONS` 保存每次迭代的错误并继续；只要有错误，迭代结束后引发 ORA-24381 "error(s) in array DML"。SQL%BULK_EXCEPTIONS.COUNT 是错误数；SQL%BULK_EXCEPTIONS(i).ERROR_INDEX 是从 1 起数的迭代序号（INDICES OF 也一样），`.ERROR_CODE` 是其正的 ORA 错误码。NULL 下标是 ORA-06502，1 到 COUNT 之外的下标是 ORA-06532，任何 FORALL 之前两者都是 ORA-06531。
+  - 下界大于上界的范围什么也不做：SQL%ROWCOUNT、SQL%BULK_ROWCOUNT 和 SQL%BULK_EXCEPTIONS 保持原样。空集合的 `VALUES OF` 不执行迭代：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%BULK_ROWCOUNT 和 SQL%BULK_EXCEPTIONS 为空。
+  - FORALL 语句中的 RETURNING INTO，以及这里所列以外种类的集合的 INDICES OF，予以拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- UPDATE 和 DELETE 中的 WHERE CURRENT OF（LR 23 第 14 章“UPDATE Statement Extensions”、“DELETE Statement Extension”；第 7 章 7-53“SELECT FOR UPDATE and FOR UPDATE Cursors”）：游标必须是声明为 FOR UPDATE 的显式游标，语句修改它上一次 FETCH 取到的行，不再次 FETCH 以及 COMMIT 或 ROLLBACK 之后也是同一行。FETCH 之前或 FETCH 没有取到行之后是 ORA-01410；游标未打开或已关闭是 ORA-01001。没有 FOR UPDATE 的游标是 PLS-00404，未声明的是 PLS-00201，游标变量是 PLS-00413，都在名字处，并带 ORA-03058 和 SQL Statement ignored。有数据库时游标查询额外选出 ROWID 列，语句中为 `ROWID = :placeholder`；用答案时游标查询给出其列，UPDATE 或 DELETE 的答案是按原样写的语句。存储子程序走同一路径（[evidence.md](evidence.md#plsql-static-sql)）。
 - 静态 SQL 接受 DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的变量和列（LR 23 第 4 章）：SELECT INTO、BULK COLLECT 和 RETURNING INTO 把它们放入这些类型的变量（DATE 或 TIMESTAMP 用数据库的默认格式；RAW 为十六进制字符，超过 2n 时是 ORA-06502 "raw variable length too long"；ROWID 为其字符；BOOLEAN），RAW、DATE 和 BOOLEAN 变量在 SQL 中按这些类型绑定。用答案时值的文本以同样方式放入变量，存储子程序也一样（[evidence.md](evidence.md#plsql-static-sql)）。
 - 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](evidence.md#plsql-static-sql)）。
-- 仍然拒绝：WHERE CURRENT OF，以及数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量。
+- NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；它接受的转换、结果的字符集和错误见 [evidence.md](evidence.md#plsql-national-functions)。
+- 仍然拒绝：数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量；记录中数字、文本和日期以外类型的列；以及 ORA-00904 和目标数以外的编译错误。
 
 游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
 
@@ -1055,8 +1061,10 @@ plsql = "interpreter"
 - BULK COLLECT：`FETCH` 到集合时把各列的值放入集合并替换原有元素，支持 `LIMIT n`（大于零的数；无效 LIMIT 是 PLS-00438，没有 BULK 是 PLS-00439，0 或负数是运行时 ORA-06502，NULL 变量是 ORA-06500）；`%ROWCOUNT` 统计已取的行数，`%FOUND` 在取满 LIMIT 行时为真，在游标提前结束或没有 LIMIT 时为假。标量目标是 PLS-00497，以 VARCHAR2 为键的关联数组是 PLS-00657。`EXECUTE IMMEDIATE ... BULK COLLECT INTO` 也可用；带 BULK COLLECT 或 INTO 的静态 `OPEN FOR` 查询被拒绝，因为 Oracle 把它作为 SQL 语法拒绝（ORA-03049）。
 - 动态 SQL：`EXECUTE IMMEDIATE` 的 `INTO`、`USING [IN | OUT | IN OUT]`、`RETURNING INTO`、`BULK COLLECT INTO` 和动态 PL/SQL 块；`OPEN cv FOR` 动态字符串；没有 `INTO` 的 `SELECT` 不执行。重复的占位符名在 SQL 语句中是各自独立的绑定，在 PL/SQL 块中是一个绑定。缺少或多余参数是 ORA-01008 和 ORA-01006；IN 绑定在 OUT 位置或 OUT 绑定在 IN 位置是 ORA-06536 或 ORA-06537；带 `INTO` 或用 `OPEN FOR` 字符串时使用 OUT 或 IN OUT 是 PLS-00254。返回多行的动态 DML `RETURNING INTO` 把第一行放入目标后引发 TOO_MANY_ROWS，捕获时的 SQLERRM 是 DML Returning 的消息。
 - 有数据库时，游标通过 `Sql::open`、`fetch`、`close`、`describe` 和 `execute_returning` 使用数据库的真实游标；没有数据库时，由描述的答案给出查询的行，动态语句按文本和占位符匹配。
-- 仍然拒绝：`%ROWTYPE` 和 FETCH 到记录（随解释器的记录支持）、BULK COLLECT 到记录集合、带 `USING` 的静态 `OPEN FOR` 查询（Oracle 以 ORA-03049 拒绝），以及其余游标表达式形式。
+- 仍然拒绝：BULK COLLECT 到记录集合，以及带 `USING`、`BULK COLLECT` 或 `INTO` 的静态 `OPEN FOR` 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。
 - 测试：`crates/cobaltite-plsql/tests/cases/cursors.toml`，对照 Oracle Database Free 23.26.4 检查；以及 `cursors_and_dynamic_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）。
+
+记录和 %ROWTYPE（LR 23 第 5 章“Using %ROWTYPE”、第 6 章“PL/SQL Collections and Records”、第 14 章“%ROWTYPE Attribute”“Record Variable Declaration”）：RECORD 类型和集合按第 6 章支持；表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和强 REF CURSOR 的 `v%ROWTYPE` 是记录，字段的名字和类型来自列（NUMBER、VARCHAR2、CHAR 和 DATE）；弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型（在变量处是 PLS-00320，并结束编译）。没有数据库时，`SELECT * FROM T` 和游标查询的列来自带 `columns` 的答案（见上）；没有时 %ROWTYPE 带着原因被拒绝。两个 %ROWTYPE 记录和游标 FOR 循环记录在字段种类和顺序相同时兼容，也与相同字段种类的 RECORD 类型兼容；两个 TYPE RECORD 类型不兼容。SELECT INTO、RETURNING INTO、FETCH INTO 和 EXECUTE IMMEDIATE INTO 按位置把一行放入记录字段，像赋值一样转换：列少于字段是 ORA-00913，位置在 INTO 列表之后；列多是 ORA-00947；记录与其他目标一起出现时，SELECT INTO 是 PLS-00494 和 ORA-03056，FETCH 是 PLS-00597；显式游标或强游标变量的列不同是 PLS-00394。未知表在表名处是 PLS-00201（[evidence.md](evidence.md#plsql-records)，`tests/cases/rowtype.toml`）。
 
 块中的 RAW 值（SQL Language Reference 23，HEXTORAW 和 RAWTOHEX；PTR 23，UTL_RAW 一章）：
 

@@ -10,6 +10,8 @@
 
 use regex::{Regex, RegexBuilder};
 
+use crate::math;
+
 use super::*;
 use crate::datetime::{days_from_civil, days_in_month, DateTime};
 
@@ -33,6 +35,10 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("TRANSLATE", 3, Some(3)),
     ("CHR", 1, Some(1)),
     ("ASCII", 1, Some(1)),
+    ("NCHR", 1, Some(1)),
+    ("SOUNDEX", 1, Some(1)),
+    ("COMPOSE", 1, Some(1)),
+    ("DECOMPOSE", 1, Some(2)),
     ("NVL", 2, Some(2)),
     ("NVL2", 3, Some(3)),
     ("COALESCE", 2, None),
@@ -47,6 +53,20 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("TRUNC", 1, Some(2)),
     ("POWER", 2, Some(2)),
     ("REMAINDER", 2, Some(2)),
+    ("SQRT", 1, Some(1)),
+    ("EXP", 1, Some(1)),
+    ("LN", 1, Some(1)),
+    ("LOG", 2, Some(2)),
+    ("SIN", 1, Some(1)),
+    ("COS", 1, Some(1)),
+    ("TAN", 1, Some(1)),
+    ("ASIN", 1, Some(1)),
+    ("ACOS", 1, Some(1)),
+    ("ATAN", 1, Some(1)),
+    ("ATAN2", 2, Some(2)),
+    ("SINH", 1, Some(1)),
+    ("COSH", 1, Some(1)),
+    ("TANH", 1, Some(1)),
     ("BITAND", 2, Some(2)),
     ("REVERSE", 1, Some(1)),
     ("HEXTORAW", 1, Some(1)),
@@ -78,10 +98,13 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
 
 
 /// The functions of SQL which a block may name only in a statement of SQL (LR 23, ch. 2, "SQL
-/// Functions in PL/SQL Expressions"): PLS-00204 (measured: DECODE, DUMP).
+/// Functions in PL/SQL Expressions"): PLS-00204 (measured: DECODE, DUMP). The others of the list
+/// there are not known to the PL/SQL compiler of Oracle Database Free 23.26.4 at all, which says
+/// PLS-00201 "identifier 'X' must be declared" (measured: BIN_TO_NUM, LNNVL, SYS_CONNECT_BY_PATH,
+/// WIDTH_BUCKET, COLLATION, NLS_COLLATION_ID, NLS_COLLATION_NAME).
 pub(super) fn sql_only(name: &[Name]) -> Option<&'static str> {
     match name {
-        [one] => ["DECODE", "DUMP", "BIN_TO_NUM", "LNNVL", "SYS_CONNECT_BY_PATH", "WIDTH_BUCKET", "COLLATION", "NLS_COLLATION_ID", "NLS_COLLATION_NAME"].iter().copied().find(|f| *f == one.text),
+        [one] => ["DECODE", "DUMP"].iter().copied().find(|f| *f == one.text),
         _ => None,
     }
 }
@@ -109,7 +132,7 @@ pub(super) fn is_function(m: &Machine, name: &[Name]) -> bool {
 pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<Family> {
     let (f, ..) = function(m, name)?;
     match *f {
-        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" => Some(Family::Number),
+        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" => Some(Family::Number),
         "REGEXP_LIKE" => Some(Family::Boolean),
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" => Some(Family::Datetime),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
@@ -139,14 +162,19 @@ pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<St
 /// Whether an argument of a function takes a value of a family. A date is a DATE, a TIMESTAMP or a
 /// text, and a number a number or a text (measured: ADD_MONTHS(1, 1), ADD_MONTHS(SYSDATE, SYSDATE),
 /// ADD_MONTHS(SYSDATE, INTERVAL '1' DAY), LAST_DAY(1), MONTHS_BETWEEN(SYSDATE, 1) and NEXT_DAY(1,
-/// 'MON') are PLS-00306); the others take any but BOOLEAN, which they convert to text where they
-/// run (measured: NEXT_DAY(SYSDATE, SYSDATE) is ORA-01846, ROUND(SYSDATE, SYSDATE) ORA-01821).
+/// 'MON') are PLS-00306). A numeric function takes a number or a text, not a DATE
+/// (measured: SQRT(DATE '2020-01-01') is PLS-00306); the others take any but BOOLEAN, which they
+/// convert to text where they run (measured: NEXT_DAY(SYSDATE, SYSDATE) is ORA-01846,
+/// ROUND(SYSDATE, SYSDATE) ORA-01821).
 fn takes(f: &str, i: usize, family: Family) -> bool {
     match (f, i) {
         ("HEXTORAW", _) => matches!(family, Family::Text | Family::Number | Family::Datetime),
         ("RAWTOHEX", _) => matches!(family, Family::Text),
         ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
         ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
+        ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "REMAINDER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH", _) => {
+            matches!(family, Family::Number | Family::Text)
+        }
         _ => family != Family::Boolean,
     }
 }
@@ -207,7 +235,69 @@ impl Machine<'_> {
             "GREATEST" | "LEAST" => self.extreme(f == "GREATEST", v, at),
             // Of a date, a NULL format is an error (measured: ORA-01899).
             "ROUND" | "TRUNC" if matches!(v[0], Value::Date(_) | Value::Timestamp(_)) => date_rounded(f == "ROUND", &v[0], v.get(1), at),
-            _ if v.iter().any(Value::is_null_like) && !matches!(f, "REPLACE" | "CONCAT") => Ok(Value::Null),
+            _ if v.iter().any(Value::is_null_like) && !matches!(f, "REPLACE" | "CONCAT" | "DECOMPOSE") => Ok(Value::Null),
+            "SOUNDEX" => {
+                let s = text(&v[0], at)?;
+                Ok(match soundex(&s) {
+                    Some(code) => if v[0].national() { Value::ntext(code) } else { Value::text(code) },
+                    None => Value::Null,
+                })
+            }
+            "COMPOSE" => {
+                let s = text(&v[0], at)?;
+                let out = compose(&s);
+                if v[0].national() {
+                    national_text_result(out, at)
+                } else {
+                    text_result(out, at)
+                }
+            }
+            "DECOMPOSE" => {
+                let compatibility = match v.get(1) {
+                    None => false,
+                    Some(x) if x.is_null_like() => return Err(value_error(None, at)),
+                    Some(x) => {
+                        let mode = text(x, at)?;
+                        if mode.eq_ignore_ascii_case("CANONICAL") {
+                            false
+                        } else if mode.eq_ignore_ascii_case("COMPATIBILITY") {
+                            true
+                        } else {
+                            return Err(value_error(None, at));
+                        }
+                    }
+                };
+                if v[0].is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let s = text(&v[0], at)?;
+                let national = v[0].national();
+                let out = decompose(&s, compatibility, national);
+                if national {
+                    Ok(Value::ntext(out))
+                } else {
+                    Ok(Value::text(out))
+                }
+            }
+            "NCHR" => {
+                let n = number(&v[0], at)?;
+                // Measured: NCHR(-1) and NCHR(-0.5) are ORA-06502 in PL/SQL; the number is cut
+                // toward zero, and its low 16 bits are the UTF-16 unit of the national set
+                // (NCHR(131137) is 'A', NCHR(2147483647) is U+FFFF).
+                if n.is_negative() {
+                    // Measured: the ORA-06512 line at SYS.STANDARD line 563 comes before that of
+                    // the statement.
+                    return Err(super::packages::raised_in("SYS.STANDARD", 6502, "ORA-06502: PL/SQL: value or conversion error".into(), &[563]));
+                }
+                let t = truncated(&n, 0, at)?;
+                let code = t.as_integer().ok_or_else(|| not_yet("NCHR of a number beyond the integers of this interpreter"))?;
+                let unit = (code as u64 & 0xFFFF) as u32;
+                if (0xD800..=0xDFFF).contains(&unit) {
+                    return Err(not_yet("NCHR of a surrogate code unit, which a text of Rust cannot hold"));
+                }
+                let c = char::from_u32(unit).ok_or_else(|| value_error(None, at))?;
+                Ok(Value::NText(c.to_string()))
+            }
             "ADD_MONTHS" => add_months(date(&v[0], at)?, &number(&v[1], at)?, at),
             "LAST_DAY" => {
                 let d = date(&v[0], at)?;
@@ -343,9 +433,86 @@ impl Machine<'_> {
                 if m.cmp(&Number::ZERO).is_eq() {
                     return Err(value_error(None, at));
                 }
-                let q = n.div(&m).map_err(|_| value_error(None, at))?.round_scale(0);
+                // REMAINDER is n - m*N, N the nearest integer to n/m, an x.5 to the even one
+                // (SQL Language Reference 23, REMAINDER; measured: REMAINDER(5, 2) is 1,
+                // REMAINDER(7, 2) is -1, REMAINDER(-5, 2) is -1).
+                let rest = n.modulo(&m).map_err(|_| value_error(None, at))?;
+                let exact = n.sub(&rest).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                let q0 = exact.div(&m).map_err(|_| value_error(None, at))?;
+                let abs = |x: &Number| if x.is_negative() { x.negated() } else { x.clone() };
+                let two = Number::from_i32(2);
+                let twice = abs(&rest).mul(&two).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                let odd = q0.modulo(&two).map_err(|_| value_error(None, at)).is_ok_and(|r| !r.is_zero());
+                let bump = match twice.cmp(&abs(&m)) {
+                    std::cmp::Ordering::Greater => true,
+                    std::cmp::Ordering::Equal => odd,
+                    std::cmp::Ordering::Less => false,
+                };
+                let q = if bump {
+                    let step = if n.is_negative() != m.is_negative() { Number::from_i32(-1) } else { Number::from_i32(1) };
+                    q0.add(&step).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?
+                } else {
+                    q0
+                };
                 let prod = m.mul(&q).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
                 n.sub(&prod).map(Value::Number).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))
+            }
+            "SQRT" => {
+                let n = number(&v[0], at)?;
+                // Measured: SQRT(-1) in PL/SQL is ORA-06502; in SQL it is ORA-01428.
+                if n.is_negative() {
+                    return Err(value_error(None, at));
+                }
+                math_value(math::sqrt(&n), at)
+            }
+            "EXP" => {
+                let n = number(&v[0], at)?;
+                math_value(math::exp(&n), at)
+            }
+            "LN" => {
+                let n = number(&v[0], at)?;
+                if n.is_negative() || n.is_zero() {
+                    return Err(value_error(None, at));
+                }
+                math_value(math::ln(&n), at)
+            }
+            "LOG" => {
+                let (base, n) = (number(&v[0], at)?, number(&v[1], at)?);
+                if base.is_negative() || base.is_zero() || base.cmp(&Number::from_i32(1)).is_eq() || n.is_negative() || n.is_zero() {
+                    return Err(value_error(None, at));
+                }
+                math_value(math::log(&base, &n), at)
+            }
+            "SIN" | "COS" | "TAN" | "ATAN" | "SINH" | "COSH" | "TANH" => {
+                let n = number(&v[0], at)?;
+                let r = match f {
+                    "SIN" => math::sin(&n),
+                    "COS" => math::cos(&n),
+                    "TAN" => math::tan(&n),
+                    "ATAN" => math::atan(&n),
+                    "SINH" => math::sinh(&n),
+                    "COSH" => math::cosh(&n),
+                    _ => math::tanh(&n),
+                };
+                math_value(r, at)
+            }
+            "ASIN" | "ACOS" => {
+                let n = number(&v[0], at)?;
+                let one = Number::from_i32(1);
+                // Measured: the PL/SQL package STANDARD raises ORA-06502 of line 309 (ASIN) and
+                // 303 (ACOS) for a value out of -1 to 1; SQL gives ORA-01428.
+                if n.cmp(&one) == std::cmp::Ordering::Greater || n.cmp(&one.negated()) == std::cmp::Ordering::Less {
+                    return Err(standard_error(if f == "ASIN" { 309 } else { 303 }));
+                }
+                math_value(if f == "ASIN" { math::asin(&n) } else { math::acos(&n) }, at)
+            }
+            "ATAN2" => {
+                let (y, x) = (number(&v[0], at)?, number(&v[1], at)?);
+                if y.is_zero() && x.is_zero() {
+                    // Measured: atan2(0, 0) is ORA-06502 of line 315 of the package STANDARD.
+                    return Err(standard_error(315));
+                }
+                math_value(math::atan2(&y, &x), at)
             }
             "BITAND" => {
                 // Measured: the arguments are cut toward zero; negative ones as two's complement.
@@ -357,7 +524,10 @@ impl Machine<'_> {
             "REVERSE" => text_result(text(&v[0], at)?.chars().rev().collect(), at),
             "ASCIISTR" => Ok(Value::text(asciistr(&text(&v[0], at)?))),
             "UNISTR" => text_result(unistr(&text(&v[0], at)?)?, at),
-            "LENGTHB" => Ok(count(text(&v[0], at)?.len())),
+            "LENGTHB" => {
+                let s = text(&v[0], at)?;
+                Ok(count(if v[0].national() { s.encode_utf16().count() * 2 } else { s.len() }))
+            }
             "LENGTHC" | "LENGTH4" => Ok(count(text(&v[0], at)?.chars().count())),
             "LENGTH2" => Ok(count(text(&v[0], at)?.encode_utf16().count())),
             "SUBSTRB" | "SUBSTRC" | "SUBSTR2" | "SUBSTR4" => {
@@ -416,9 +586,8 @@ impl Machine<'_> {
                 let (a, b) = (number(&v[0], at)?, number(&v[1], at)?);
                 match a.pow(&b) {
                     Ok(n) => Ok(Value::Number(n)),
-                    // Measured: POWER(0, -1) is ORA-06502.
-                    Err(Arithmetic::FractionalExponent) => Err(not_yet("POWER with an exponent which is no integer (Oracle computes it by exp and ln; docs/evidence.md)")),
-                    Err(Arithmetic::Overflow) => Err(raised(1426, "ORA-01426: numeric overflow", at)),
+                    // Measured: POWER(0, -1) and POWER(10, 127) are ORA-06502 in PL/SQL (SQL
+                    // gives ORA-01426 for POWER(10, 127)).
                     Err(_) => Err(value_error(None, at)),
                 }
             }
@@ -448,6 +617,7 @@ impl Machine<'_> {
             Ok(match &v[0] {
                 Value::Number(_) | Value::Integer(..) => Value::Number(number(x, at)?),
                 Value::Text(_) | Value::Char(_) => Value::Text(text(x, at)?),
+                Value::NText(_) | Value::NChar(_) => Value::ntext(text(x, at)?),
                 _ => x.clone(),
             })
         };
@@ -461,6 +631,26 @@ impl Machine<'_> {
         }
         Ok(best)
     }
+}
+
+/// The result of a function of `math` as a value: a result of 1.0 x 10^126 or more is
+/// ORA-01426, numeric overflow (SQL Language Reference 23, "NUMBER Data Type", 2-12; Oracle
+/// Database Free 23.26.4 gives a corrupted value in PL/SQL, docs/evidence.md, "A result of
+/// 1.0 x 10^126 or more"), and what else is ORA-06502.
+fn math_value(r: Result<Number, Arithmetic>, at: Pos) -> Done<Value> {
+    match r {
+        Ok(n) => Ok(Value::Number(n)),
+        Err(Arithmetic::Overflow) => Err(raised(1426, "ORA-01426: numeric overflow", at)),
+        Err(_) => Err(value_error(None, at)),
+    }
+}
+
+/// ORA-06502 raised by a function of the PL/SQL package STANDARD, which has the line of the
+/// package body in its error stack (measured: ASIN line 309, ACOS line 303, ATAN2 line 315).
+fn standard_error(line: u32) -> Stop {
+    let mut r = Raised::new(6502, "ORA-06502: PL/SQL: value or conversion error".into());
+    r.lines.push(Trace::Package("SYS.STANDARD", line));
+    Stop::Raised(r)
 }
 
 impl Machine<'_> {
@@ -803,12 +993,152 @@ fn instr_units<T: PartialEq>(s: &[T], sub: &[T], from: i64, nth: usize) -> usize
     0
 }
 
-/// A CHAR as a VARCHAR2, as the functions of the package STANDARD give it.
+/// A CHAR as a VARCHAR2, and an NCHAR as an NVARCHAR2, as the functions of the package STANDARD
+/// give them.
 fn varchar2(v: Value) -> Value {
     match v {
         Value::Char(s) => Value::Text(s),
+        Value::NChar(s) => Value::NText(s),
         v => v,
     }
+}
+
+/// A text in the national character set as the result, or ORA-06502 if it is longer than an
+/// NVARCHAR2 of PL/SQL (32767 bytes of AL16UTF16).
+fn national_text_result(s: String, at: Pos) -> Done<Value> {
+    if s.encode_utf16().count() * 2 > LONGEST {
+        return Err(value_error(Some("character string buffer too small"), at));
+    }
+    Ok(Value::ntext(s))
+}
+
+/// SOUNDEX (SQL Language Reference 23, ch. 7, SOUNDEX, p. 367; measured on Oracle Database Free
+/// 23.26.4): the first letter of the first ASCII letter, in upper case; then up to three digits
+/// for the letters after it, where b,f,p,v are 1, c,g,j,k,q,s,x,z 2, d,t 3, l 4, m,n 5 and r 6.
+/// An adjacent letter with the same digit is left out, and a vowel, h, w, y or anything which is
+/// not an ASCII letter resets what was before (measured: 'Ashcraft' is A226, 'Pfister' P236,
+/// 'bib' B100, 'b b' B100); the result is padded with zeros to four characters. No ASCII letter
+/// gives NULL (measured: '', '123', 'é').
+fn soundex(s: &str) -> Option<String> {
+    let code = |c: char| -> u8 {
+        match c.to_ascii_lowercase() {
+            'b' | 'f' | 'p' | 'v' => 1,
+            'c' | 'g' | 'j' | 'k' | 'q' | 's' | 'x' | 'z' => 2,
+            'd' | 't' => 3,
+            'l' => 4,
+            'm' | 'n' => 5,
+            'r' => 6,
+            _ => 0,
+        }
+    };
+    let mut chars = s.chars();
+    let first = loop {
+        let c = chars.next()?;
+        if c.is_ascii_alphabetic() {
+            break c.to_ascii_uppercase();
+        }
+    };
+    let mut prev = code(first);
+    let mut digits = String::new();
+    for c in chars {
+        if !c.is_ascii_alphabetic() {
+            prev = 0;
+            continue;
+        }
+        let k = code(c);
+        if k == 0 {
+            prev = 0;
+        } else if k != prev {
+            if digits.len() < 3 {
+                digits.push((b'0' + k) as char);
+            }
+            prev = k;
+        }
+    }
+    let mut out = String::with_capacity(4);
+    out.push(first);
+    out.push_str(&digits);
+    while out.len() < 4 {
+        out.push('0');
+    }
+    Some(out)
+}
+
+/// COMPOSE (SQL Language Reference 23, ch. 7, COMPOSE, p. 89; measured on Oracle Database Free
+/// 23.26.4): Unicode canonical composition (D117), without decomposing the input first and
+/// without reordering its combining marks (measured: COMPOSE(e + U+0301 + U+0323) is é + U+0323,
+/// COMPOSE(U+212B) stays U+212B, and Hangul jamo compose).
+fn compose(s: &str) -> String {
+    use unicode_normalization::char::{canonical_combining_class as ccc, compose as pair};
+    let mut out: Vec<char> = Vec::with_capacity(s.len());
+    let mut starter: Option<usize> = None;
+    let mut last_cc = 0u8;
+    for c in s.chars() {
+        if let Some(i) = starter {
+            let cc = ccc(c);
+            if (last_cc == 0 || last_cc < cc) && pair(out[i], c).is_some() {
+                out[i] = pair(out[i], c).unwrap_or(c);
+                continue;
+            }
+        }
+        if starter.is_none() || ccc(c) == 0 {
+            starter = Some(out.len());
+            last_cc = 0;
+        } else {
+            last_cc = ccc(c);
+        }
+        out.push(c);
+    }
+    out.into_iter().collect()
+}
+
+/// DECOMPOSE (SQL Language Reference 23, ch. 7, DECOMPOSE, p. 119; measured on Oracle Database
+/// Free 23.26.4): NFD, or NFKD with COMPATIBILITY, of each character, with the combining marks
+/// of a starter ordered by their combining class. The result is truncated to the maximum length
+/// of a VARCHAR2 (32767 bytes) or NVARCHAR2 (32767 bytes of AL16UTF16), as the manual says.
+fn decompose(s: &str, compatibility: bool, national: bool) -> String {
+    use unicode_normalization::char::{canonical_combining_class as ccc, decompose_canonical, decompose_compatible};
+    fn one(c: char, compatibility: bool, out: &mut Vec<char>) {
+        let mut pieces = Vec::new();
+        if compatibility {
+            decompose_compatible(c, |d| pieces.push(d));
+        } else {
+            decompose_canonical(c, |d| pieces.push(d));
+        }
+        if pieces.is_empty() || (pieces.len() == 1 && pieces[0] == c) {
+            out.push(c);
+            return;
+        }
+        for d in pieces {
+            one(d, compatibility, out);
+        }
+    }
+    let mut chars = Vec::with_capacity(s.len());
+    for c in s.chars() {
+        one(c, compatibility, &mut chars);
+    }
+    // Canonical order: stable sort of each run of non-starters by combining class.
+    let mut i = 0;
+    while i < chars.len() {
+        if ccc(chars[i]) == 0 {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < chars.len() && ccc(chars[i]) != 0 {
+            i += 1;
+        }
+        chars[start..i].sort_by_key(|c| ccc(*c));
+    }
+    let mut out = String::with_capacity(s.len());
+    for c in chars {
+        let more = if national { c.len_utf16() * 2 } else { c.len_utf8() };
+        if out.len() + more > LONGEST {
+            break;
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// A value as text, as an argument of VARCHAR2 takes it.

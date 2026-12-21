@@ -55,8 +55,8 @@ final class CobolDescription {
         }
     }
 
-    /** `INTERPRETED`: the major versions of Oracle which the interpreter of PL/SQL is for. */
-    static final List<Integer> INTERPRETED = List.of(23);
+    /** `INTERPRETED`: the major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26. */
+    static final List<Integer> INTERPRETED = List.of(19, 21, 23, 26);
 
     /** `Value`: what is put into an item. */
     static final class Value {

@@ -894,19 +894,28 @@ mod tests {
         let d = database("kind = \"oracle\"").unwrap();
         assert_eq!(d, Database { version: None, connect: None, plsql: Plsql::Mock });
         assert_eq!(database("kind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap().plsql, Plsql::Mock);
-        // The interpreter of PL/SQL for the blocks, with connect or without, of the version of kind.
-        let d = database("kind = \"oracle:23\"\nplsql = \"interpreter\"").unwrap();
-        assert_eq!(d, Database { version: Some(23), connect: None, plsql: Plsql::Interpreter });
-        assert_eq!(database("kind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"").unwrap().plsql, Plsql::Interpreter);
+        // The interpreter of PL/SQL for the blocks, with connect or without, of the version of kind:
+        // 19, 21, 23 and 26.
+        for v in [19, 21, 23, 26] {
+            let d = database(&format!("kind = \"oracle:{v}\"\nplsql = \"interpreter\"")).unwrap();
+            assert_eq!(d, Database { version: Some(v), connect: None, plsql: Plsql::Interpreter });
+            assert_eq!(database(&format!("kind = \"oracle:{v}\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"")).unwrap().plsql, Plsql::Interpreter);
+        }
         // What is refused.
         let e = refused("kind = \"oracle\"\nplsql = \"database\"");
         assert!(e.contains("plsql \"database\" needs connect"), "{e}");
         let e = refused("kind = \"oracle\"\nplsql = \"interpreter\"");
-        assert!(e.contains("plsql \"interpreter\" needs the version of Oracle in kind, which can be \"oracle:23\""), "{e}");
-        let e = refused("kind = \"oracle:19\"\nplsql = \"interpreter\"");
-        assert!(e.contains("not supported: the interpreter of PL/SQL for Oracle Database 19; it is for \"oracle:23\" only"), "{e}");
-        let e = refused("kind = \"oracle:26\"\nplsql = \"interpreter\"");
-        assert!(e.contains("for Oracle Database 26; it is for \"oracle:23\" only"), "{e}");
+        assert!(
+            e.contains("plsql \"interpreter\" needs the version of Oracle in kind, which can be \"oracle:19\", \"oracle:21\", \"oracle:23\", \"oracle:26\""),
+            "{e}"
+        );
+        let e = refused("kind = \"oracle:18\"\nplsql = \"interpreter\"");
+        assert!(
+            e.contains("not supported: the interpreter of PL/SQL for Oracle Database 18; it is for \"oracle:19\", \"oracle:21\", \"oracle:23\", \"oracle:26\" only"),
+            "{e}"
+        );
+        let e = refused("kind = \"oracle:20\"\nplsql = \"interpreter\"");
+        assert!(e.contains("for Oracle Database 20; it is for \"oracle:19\", \"oracle:21\", \"oracle:23\", \"oracle:26\" only"), "{e}");
         let e = refused("kind = \"oracle\"\ndefault = \"//h:1521/X\"");
         assert!(e.contains("database has no default: where CONNECT connects is connect"), "{e}");
         let e = refused("kind = \"oracle\"\nplsql = \"both\"");
