@@ -133,3 +133,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 08:25 T0175 used 15 (check 0 warnings, manual_pages 2/2, cli 25 binaries 190/0; target/tmp and release removed; box left up for batch 196)
 - 2026-12-22 08:28 T0122 used 10 (fix round: rules/interp cobsql, parser, grammars, semantics, cli input, golden full release, check 0 warnings; target/tmp and release removed; box left up for batch 196)
 - 2026-12-22 08:30 T0175 used 3 (rules manual_pages 2/2; target/tmp and release removed)
+- 2026-12-22 08:36 merge-196 (batch 196: T0102, T0122, T0174, T0175) used 20 (green first run: 207 binaries, 2419 passed, 0 failed; check 0 warnings; golden full/NIST Java IBM 380/392 GC 383/403 ISO 382/403 0 different/NIST compile 392/403/403; no conflicts; overview only line endings; main a8fa11029 pushed; merge-196 dirs removed)
