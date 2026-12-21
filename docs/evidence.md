@@ -1295,7 +1295,7 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
 
 ## IBM MQ: the pages of the MQI calls
 
-Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T0114). The parameters of two calls were read; those of the others are still open.
+The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, MQCMIT, MQINQ and MQSET, and the layout of MQOD are read from IBM MQ 9.4.x (ledger T0137, 2026-12-22). The first search, for T0114, found only MQCLOSE and MQBUFMH.
 
 - **ibm.com/docs, 2026-12-22:** the pages answer a download with HTTP 403 (an "IBM notice" page), as for T0072. The pages themselves were not saved there.
 - **Wayback Machine, 2026-12-22:** its index of `www.ibm.com/docs/en/ibm-mq/9.x` holds few pages of the MQI calls.
@@ -1303,4 +1303,31 @@ Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T011
   - Not in the archive under the topic names tried: MQBACK, MQBEGIN, MQCB, MQCMIT, MQCONN, MQCONNX, MQCRTMH, MQCTL, MQDISC, MQDLTMH, MQDLTMP. MQGET, MQINQ, MQOPEN, MQPUT, MQPUT1, MQSET, MQSTAT, MQSUB and MQSUBRQ were not reached.
   - The old Knowledge Center URLs (`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`) have four pages in the archive, none of them a call.
 - **Names of calls:** q101740_ names MQOPEN, MQSUB, MQCONN, MQCONNX, MQDISC, MQGET and MQCB calls; q101710_ names MQCRTMH, MQMHBUF and MQBEGIN; q097780_ (MQMDE, 9.3, read for T0072) names MQPUT, MQPUT1 and MQGET.
-- **Still open:** the parameters of every call but MQCLOSE and MQBUFMH, and the layout of MQOD (where ObjectName is), which would tell the queue name apart from the rest of the object descriptor.
+- **IBM MQ 9.4.x with WebFetch, 2026-12-22 (ledger T0137):** with the user's approval of 2026-12-22 the pages were read through WebFetch; curl still gets 403, and the Wayback Machine has no 9.4.x copy (its CDX answered "Temporarily Offline" for 9.4 and returned none of the calls). The page IDs come from the child links of "Function calls" (q101640_) and "Data types used in the MQI" (q093560_). Extracts of each page (call, type line of each parameter, COBOL declarations), not the pages themselves, are in `reference/ibm-mq/mq-9.4-<page>-<name>.md`. For MQGET and MQINQ WebFetch would only summarise the CALL statement; the order and directions of the parameters were still stated.
+- **Parameters of the calls, IBM MQ 9.4.x** ("Type: ... - input", "output", "input/output" on each call page; CompCode and Reason are always last):
+
+| Call | Page | Parameters in order, with direction |
+| --- | --- | --- |
+| MQBACK | q101690_ | Hconn in; CompCode out; Reason out |
+| MQBEGIN | q101700_ | Hconn in; BeginOptions (MQBO) in/out; CompCode out; Reason out |
+| MQBUFMH | q101710_ | Hconn in; Hmsg in; BufMsgHOpts (MQBMHO) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer in/out; DataLength out; CompCode out; Reason out |
+| MQCB | q101720_ | Hconn in; Operation in; CallbackDesc (MQCBD) in; Hobj in; MsgDesc (MQMD) in; GetMsgOpts (MQGMO) in; CompCode out; Reason out |
+| MQCLOSE | q101740_ | Hconn in; Hobj in/out; Options in; CompCode out; Reason out |
+| MQCMIT | q101750_ | Hconn in; CompCode out; Reason out |
+| MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
+| MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
+| MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
+| MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+
+- **MQOD, IBM MQ 9.4.x q098100_ (COBOL declaration) and q098105_ (field details):** StrucId PIC X(4), Version and ObjectType PIC S9(9) BINARY, then MQOD-OBJECTNAME PIC X(48), ObjectQMgrName X(48), DynamicQName X(48), AlternateUserId X(12); version 2 and 3 fields follow (pointers, AlternateSecurityId X(40), ResolvedQName, ResolvedQMgrName), then three MQCHARV groups and ResolvedType.
+  - ObjectName: "This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"; "an input/output field for the MQOPEN call when ObjectName is the name of a model queue", "an input-only field in all other cases"; length MQ_Q_NAME_LENGTH.
+  - The pages state no byte offsets. From the declaration: ObjectName is bytes 12-59 (offset 12, length 48); the version-1 fields end at 168; after ObjectRecPtr the offsets depend on the size of a POINTER.
+- **Not read:** MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT, MQSUBRQ and MQCB_FUNCTION (their pages are listed in q101640_), which T0114 does not recognise; the structures MQMD, MQPMO, MQGMO, MQCNO, MQSD (their pages are named in q093560_).
