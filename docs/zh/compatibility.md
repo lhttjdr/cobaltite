@@ -2262,7 +2262,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，167 个接受，37 个部分拒绝，73 个整个拒绝。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，168 个接受，36 个部分拒绝，73 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -2304,7 +2304,6 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | 不带值 |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
-| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
 | `CALLSORT` | HRCDRHCDIR1P | 不带值 |
 | `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`、`"ILZERO"` |
@@ -2647,7 +2646,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，并和所有 `DIALECT` 一样，以其中第一个不支持的指令为由被拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `COBFSTATCONV`。只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P）。逐一检查的结果（2026-12-17；由 options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定）：`ACU`、`ANS85` 和 `MF` 被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
     - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：仅因 `COBFSTATCONV`、`HOSTFD`、`INDD` 和 `OUTDD`。
     - `"VSC21"` 和 `"VSC22"`：还因 `NOANS85`。
-    - `"OSVS"` 和 `"DOSVS"`：还因 `NOANS85`、`ARITHMETIC"OSVS"` 和 `ODOOSVS`。
+    - `"OSVS"` 和 `"DOSVS"`：还因 `NOANS85` 和 `ODOOSVS`。
     - `"MVS"`：还因 `PERFORM-TYPE"MVS"` 以及与 `FLAG"MVS"` 同用的 `FLAGAS"S"`。
     - `"ISO2002"`：因 `NOANS85` 和 `ISO2002`。
     - `"BS2000"` 和 `"BS2000-OFFLOAD"`：因 `NOANS85`、`BS2000`、`ISO2002`、与 `FLAG"BS2000"` 同用的 `FLAGAS"S"` 以及 `SWITCH-TYPE"3"` 或 `"2"`。
@@ -2808,7 +2807,22 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - `PROTOTYPE` 的其他值（这里不按调用原型检查调用）。
 - Micro Focus 的 `ZWB` 只是把 `HOST-NUMCOMPARE` 适用的比较缩小到无符号项的比较（Server Express 2.0 的 cyadir；Visual COBOL 11.0 只说它不是给用户用的，HRCDRHCDIR9B），而 `HOST-NUMCOMPARE` 在它可能适用的任何比较处都会使程序停止，所以 `ZWB` 被接受且没有效果。`SYSPUNCH"n"`（HRCDRHCDIR7I）只是 `SYSPUNCH` 的记录长度，而 `DISPLAY UPON SYSPUNCH` 会被拒绝，所以它也被接受且没有效果。
 - Micro Focus 拒绝：`COBFSTATCONV`（HRCDRHCDIR1W；Server Express 2.0 和 Object COBOL 4.1 的 cyadir），因为不会调用环境变量 `COBFSTATCONV` 指定的、转换文件状态的模块；`HOSTFD`（HRCDRHCDIR8S），因为文件的记录区只在文件打开期间存在，在其他时候使用它“可能”出错，而这里不跟踪这一点；`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
-- Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。`ARITHMETIC"OSVS"` 仍被拒绝，但原因不再是缺少手册，而是这些规则尚未实现。Enterprise Developer 2.1 的 HRLHLPDF603S005 说这些规则 “which are slightly different for each version of COBOL, are documented in appendices of the IBM VS COBOL for OS/VS manual”，这本手册现在已在这里：IBM VS COBOL for OS/VS 第 2.4 版，GC26-3857-3（1983），附录 D “Intermediate Results”（第 419 至 421 页）给出每个中间结果的整数位数和小数位数，并在图 105 中说明如何截断到最多 30 位。扫描件的文字层把图 105 识别错了，须看页面图像。Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir 只说 “Truncate according to the rules of OS/VS COBOL”，Enterprise COBOL 6.4 的 Migration Guide 只补充了 `MULTIPLY` 和 `DIVIDE` 的 `ON SIZE ERROR` 也作用于中间结果。
+- Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。
+- Micro Focus 的 `ARITHMETIC"OSVS"`：OS/VS COBOL 的中间结果（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 的 HRLHLPDF603S005 说这些规则 “are documented in appendices of the IBM VS COBOL for OS/VS manual”，即 IBM VS COBOL for OS/VS 第 2.4 版，GC26-3857-3（1983）的附录 D “Intermediate Results”，第 419 至 421 页。附录没有说明的情况一律拒绝。cobaltite-interp 的 `micro_focus.rs` 中的测试 `os_vs_arithmetic` 固定了下面每一点。
+  - 小数点前的位数：取中间结果可能的最大值的位数。数据项按其图像的值计（9V99 为 9.99），文字按其本身的值计，除数按其不为零的最小值计（第 420 页）。所以 `L PIC 9(18)` 时 `L * 1` 有 18 位，而 VS COBOL II 算作 19 位。
+  - 小数点后的位数：`+` 和 `-` 取 d1 与 d2 中较大者，`*` 为 d1 + d2，`/` 为 dmax，以整数文字 n 为指数的 `**` 为 d1 × n（第 420 页）。VS COBOL II 的商在 d1 − d2 大于 dmax 时保留 d1 − d2 位小数。
+  - 图 105（第 421 页）与 VS COBOL II 一样把它们截断到 30 位。扫描件的文字层把该图识别错了，这里按页面图像读取。
+  - 最后一个运算直接存入接收项，如第 420 页例子中的 “ADD ir5 TO ir1 yielding Y”。有多个接收项或没有接收项（条件）时，它也产生中间结果。存入接收项不是中间结果，所以图 105 及其 30 位对它都不适用。
+  - 只有一对操作数的语句 “when the TRUNC option is specified for COMPUTATIONAL items” 时产生中间结果（第 419 页）。测试 `os_vs_single_pair` 固定了这一点。
+    - TRUNC 把存入 COMPUTATIONAL（二进制）接收字段的值截到其图像（第 67 页），Micro Focus 的默认值 `TRUNC"ANSI"` 对 `COMP` 数据项也是如此。所以存入这种数据项的一对操作数按上述规则作为中间结果计算。
+    - 第 419 页没有说明存入其他接收项时 `COMP` 操作数是否也算：只有两种读法存入的值相同时才执行，否则拒绝。
+    - 商为这种数据项的带 `REMAINDER` 的 `DIVIDE`，在中间结果会存入不同的值时拒绝，因为商是连同余数一起为接收项计算的。中间结果的位数与商的接收项不同时也拒绝：余数由截到其接收项的商算出（第 170 页），而中间结果会给它哪个商没有说明。
+    - 一对操作数按语句计数：`B ** 3` 是一对，尽管它按乘积计算。
+  - 与 `"VSC2"` 一样，小数点前或后超过 18 位以及浮点数会被拒绝（HRLHLPDF603S005）。对于存入接收项（不是中间结果），该页同样没有说明 Micro Focus 如何计算超过 18 位的情况。
+  - 因附录没有说明会怎样而拒绝的有：图 105 截掉小数点前的位数；小数点前的位数不确定时图 105 截掉小数，即在减法或带符号数的加法之后（取各最大值之和，还是结果能取到的最大值），或者有 `ROUNDED` “may” 增加的一位整数时（第 419 页）；把 `ROUNDED` 的那一位小数计入 dmax 会改变某个中间结果时的 `ROUNDED`；指数不是 1 至 30 的整数文字的 `**`（第 420 页给出这种幂有 dmax 位小数，但没有说明其值如何计算）；内部函数及其经过运算的参数，因为 OS/VS COBOL 没有内部函数；能容纳比其图像更多位数的数据项，例如 `COMP-5`；以浮点数据项为接收项的表达式。
+  - Enterprise COBOL 6.4 的 Migration Guide 补充说 `MULTIPLY` 和 `DIVIDE` 的 `ON SIZE ERROR` 也作用于中间结果。这里没有中间结果会过大，因为图 105 截掉小数点前位数的情况都被拒绝。
+  - Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir 只说 “Truncate according to the rules of OS/VS COBOL”。
+  - HRLHLPDF603S005 提到的另一本书，COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05，附录 A，第 559 至 567 页），给出的是 COBOL/370 及以后的规则，即 `"VSC2"`、`"ENTCOBOL"` 和 `"OS390"` 的规则，没有 OS/VS COBOL 的内容。
 - Micro Focus 的 `NOSEG`（HRCDRHCDIR5V）：所有段号都视为 0，所以没有独立段，段中的 `ALTER` 保持其改变后的状态（`run.independent-segments = "as-left"`）。
 - Micro Focus 的 `TRACE`（HRCDRHCDIR71）：带 `NOTRACE`（默认）时，`READY TRACE` 和 `RESET TRACE` 什么也不做。带 `TRACE` 时它们被拒绝，因为页面没有说明段落和节的名称如何显示。
 - Micro Focus 的 `REPORT-LINE"n"`（HRCDRHCDIR5M）：报表的一行最长为 `n` 个字符，默认 256。更长的行被拒绝，因为没有手册说明它们会怎样。没有 `PAGE LIMIT` 的报表在其报表标题中有 `NEXT PAGE` 时，Micro Focus 下被拒绝，因为它用空行把一页填到这个界限。

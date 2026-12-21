@@ -722,6 +722,7 @@ dependencies = [
  "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
+ "num-bigint",
 ]
 
 [[package]]

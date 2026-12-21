@@ -11,3 +11,4 @@ cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
+num-bigint = "0.4"

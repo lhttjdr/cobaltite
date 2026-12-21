@@ -1028,8 +1028,7 @@ impl Lowerer<'_> {
         }
         let mut all = items.into_iter().fold(of(counter), |a, b| binary(Operator::Add, a, b));
         let wanted = decimals(&all);
-        shape(&mut all, wanted, crate::rules::most_digits(&self.rules));
-        if let Err(e) = self.host_arithmetic(&all, node) {
+        if let Err(e) = self.shaped(&mut all, wanted, node).and_then(|_| self.host_arithmetic(&all, node)) {
             self.fail(e);
             return;
         }

@@ -395,6 +395,7 @@ option. [This is what they do](compatibility.md#options-in-the-source). These va
 in a file:
 
 - `arithmetic = "limited-31"`: as `limited`, but with 31 digits, for `ARITH(EXTEND)`. `max-digits` should be 31 with it.
+- `arithmetic = "os-vs"`: the intermediate results of OS/VS COBOL (Appendix D of GC26-3857-3), for `ARITHMETIC"OSVS"` of Micro Focus; see [compatibility.md](compatibility.md#options-in-the-source). `max-digits` should be 18 with it.
 - `display-numbers = "sign-in-front"`: `DISPLAY` shows the sign as a character of its own, for `DISPSIGN(SEP)`.
 - `integer-dates = "lilian"`: the day 1 of functions is 15 October 1582, and not 1 January 1601, for `INTDATE(LILIAN)`.
 - `quote = "apostrophe"`: what the figurative constant `QUOTE` is, for `APOST`.

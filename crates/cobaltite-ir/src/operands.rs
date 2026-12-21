@@ -692,7 +692,7 @@ impl Lowerer<'_> {
 
     // -- expressions ---------------------------------------------------------
 
-    /// ARITHMETIC"VSC2", "ENTCOBOL" and "OS390" of Micro Focus cut intermediate results as the mainframe,
+    /// ARITHMETIC"OSVS", "VSC2", "ENTCOBOL" and "OS390" of Micro Focus cut intermediate results as the mainframe,
     /// but "the maximum integer and decimal places" are 18 each, and "truncation of intermediate results
     /// stops at the point in the expression where this limit is reached"; with an operand or an operation
     /// in floating point "all truncation of intermediate results stops" (HRLHLPDF603S005). It is not told
@@ -734,10 +734,42 @@ impl Lowerer<'_> {
     /// With the decimals which the statement needs at least.
     pub fn expression(&self, node: &Rc<Tree>, wanted: u32) -> Result<Expression> {
         let mut e = self.raw(node)?;
-        let wanted = wanted.max(decimals(&e));
-        shape(&mut e, wanted, most_digits(&self.rules));
+        self.shaped(&mut e, wanted, node)?;
         self.host_arithmetic(&e, node)?;
         Ok(e)
+    }
+
+    /// [`shape`], or with ARITHMETIC"OSVS" the rules of OS/VS COBOL ([`crate::os_vs`]), for an expression
+    /// whose last operation gives an intermediate result, as in a condition. `wanted`: the decimals which
+    /// the statement needs at least, dmax.
+    pub(crate) fn shaped(&self, e: &mut Expression, wanted: u32, node: &Tree) -> Result<Form> {
+        self.shaped_for(e, &[], wanted, None, node)
+    }
+
+    /// With ARITHMETIC"OSVS" an argument of a function is refused if it computes, as OS/VS COBOL has no
+    /// functions and its Appendix D (GC26-3857-3) does not tell the places of what is computed for them.
+    pub(crate) fn computed_argument(&self, e: &Expression, node: &Tree) -> Result<()> {
+        let computes = matches!(e, Expression::Binary { .. }) || matches!(e, Expression::Negate(inner) if matches!(**inner, Expression::Binary { .. }));
+        if self.rules.precision == Precision::OsVs && computes {
+            return error(node, "not supported: an arithmetic expression in an argument of a function with ARITHMETIC\"OSVS\", as OS/VS COBOL \
+                                has no functions, and Appendix D of IBM VS COBOL for OS/VS (GC26-3857-3) does not tell its places");
+        }
+        Ok(())
+    }
+
+    /// The same for an expression whose value goes to receivers with these decimals, and ROUNDED or not.
+    /// `direct`: it goes to one receiver, into which its last operation stores, as "ADD ir5 TO ir1 yielding
+    /// Y" on p. 420 of GC26-3857-3, unless TRUNC makes a single pair an intermediate result (p. 419).
+    pub(crate) fn shaped_for(&self, e: &mut Expression, receivers: &[(u32, bool)], operands: u32, direct: Option<crate::os_vs::Receiver>, node: &Tree) -> Result<Form> {
+        let operands = operands.max(decimals(e));
+        let plain = receivers.iter().map(|r| r.0).max().unwrap_or(0).max(operands);
+        let wanted = receivers.iter().map(|r| r.0 + r.1 as u32).max().unwrap_or(0).max(operands);
+        if self.rules.precision != Precision::OsVs {
+            return Ok(shape(e, wanted, most_digits(&self.rules)));
+        }
+        let top = direct.map_or(crate::os_vs::Top::Intermediate, |r| crate::os_vs::Top::of(e, wanted, r));
+        let s = crate::os_vs::Statement { dmax: plain, dmax_rounded: wanted, rounded: receivers.iter().any(|r| r.1), top };
+        crate::os_vs::shape(e, &s).or_else(|why| error(node, format!("not supported: {why}")))
     }
 
     /// See [`number_of`].
@@ -807,6 +839,14 @@ impl Lowerer<'_> {
             return Ok(integer.filter(is_product).map_or_else(|| binary(Operator::Power, base.clone(), exponent), product));
         }
         let no = |what: &str| error(node, format!("not supported: {what}"));
+        // OS/VS COBOL: d1 * op2 decimals for an integral literal, dmax for others, whose value it does not tell
+        // how to compute (p. 420 of GC26-3857-3).
+        if self.rules.precision == Precision::OsVs && !integer.is_some_and(|n| (1..=30).contains(&n)) {
+            return no("** with an exponent which is not an integral literal from 1 to 30, with ARITHMETIC\"OSVS\": Appendix D of \
+                       IBM VS COBOL for OS/VS (GC26-3857-3, p. 420) gives such a power dmax decimals but does not tell how its \
+                       value is computed, which for an exponent with decimals, below 1, or known only when the statement runs (a data-name) \
+                       is no product of the base with itself");
+        }
         let is_extended = self.rules.precision == Precision::Limited31;
         if is_extended && integer.is_none() {
             return no("an exponent which is not an integer literal with ARITH(EXTEND), as it is computed in floating point");
@@ -824,7 +864,10 @@ impl Lowerer<'_> {
                 return no("a power which has more than 31 digits with ARITH(EXTEND), as it is computed in floating point");
             }
             let power = match times.abs() {
-                n if is_product(&n) && (is_float || is_exact) => product(n),
+                n if is_product(&n) && (is_float || is_exact) => {
+                    self.power_products.set(self.power_products.get() + n as isize - 2);
+                    product(n)
+                }
                 n => binary(Operator::Power, base, Expression::Number(Decimal::new(n, 0))),
             };
             return Ok(if times < 0 { binary(Operator::Divide, Expression::Number(Decimal::new(1, 0)), power) } else { power });
