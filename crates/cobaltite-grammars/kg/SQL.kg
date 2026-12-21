@@ -2018,9 +2018,11 @@ def plsqlComparison =
       plsqlSimpleExpression [ plsqlComparisonTail ]
   end
 
+  # IS [ NOT ] NAN and IS [ NOT ] INFINITE of a BINARY_FLOAT or BINARY_DOUBLE ("Floating-Point
+  # Conditions" of chapter 6 of the SQL Language Reference 23), as the interpreter takes them.
 def plsqlComparisonTail =
       ( isJsonTail
-      | IS [ NOT ] ( NULL | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
+      | IS [ NOT ] ( NULL | 'NAN' | 'INFINITE' | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
       | [ NOT ] ( BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression
                 | IN '(' plsqlExpression ( ',' plsqlExpression )* ')'
                 | ( LIKE | 'LIKEC' | 'LIKE2' | 'LIKE4' ) plsqlSimpleExpression [ ESCAPE plsqlSimpleExpression ]
@@ -2185,10 +2187,12 @@ def plsqlLiteral =
       )
   end
 
-  # 1, 1.5, .5, 1E10, 1.5e-3, 2.0F, 3D. The tokens split them: 1E10 is a number and a word.
+  # 1, 1.5, .5, 1E10, 1.5e-3, 2.0F, 3D, and a BINARY_FLOAT or BINARY_DOUBLE literal with an
+  # exponent, 1e-5D. The tokens split them: 1E10 is a number and
+  # a word, 1e-5D a number, the word e-, a number and a word.
 def plsqlNumber =
       ( (@NUMBER _) [ ++ '.' ++ (%not '.') [ ++ (@NUMBER _) ] ] | '.' ++ (@NUMBER _) )
-      [ ++ (@WORD _) [ ++ ( ( '+' | '-' ) ++ (@NUMBER _) | (@NUMBER _) ) ] ]
+      [ ++ (@WORD _) [ ++ ( ( '+' | '-' ) ++ (@NUMBER _) | (@NUMBER _) ) [ ++ (@WORD _) ] ] ]
   end
 
   # A statement of SQL: a query, or INSERT, UPDATE, DELETE, MERGE, LOCK TABLE, COMMIT, ROLLBACK
@@ -3412,6 +3416,7 @@ hiding def term =
     | existsPredicate
     | inPredicate
     | nullPredicate
+    | floatingPointCondition
     | likePredicate
     | comparison
     # Oracle: a BOOLEAN column or literal alone, as in WHERE C1 AND NOT C2 ("Boolean Data Type", pages
@@ -3491,6 +3496,12 @@ end
 
 def nullPredicate =
     comparand IS [NOT] NULL
+end
+
+# Oracle: IS [NOT] NAN and IS [NOT] INFINITE of a BINARY_FLOAT or BINARY_DOUBLE ("Floating-Point
+# Conditions" of chapter 6 of the SQL Language Reference 23).
+def floatingPointCondition =
+    comparand IS [NOT] ( 'NAN' | 'INFINITE' )
 end
 
 def betweenPredicate =

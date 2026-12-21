@@ -308,7 +308,7 @@ name = "BULK COLLECT into records with a field which is a record is refused"
 manual = "LR 23, ch. 13, BULK COLLECT Clause (Oracle Free 23.26.4 tells PLS-00597 with ORA-03056, measured, which no page explains)"
 block = "DECLARE TYPE i IS RECORD (a NUMBER); TYPE r IS RECORD (x i); TYPE t IS TABLE OF r; v t; BEGIN SELECT A BULK COLLECT INTO v FROM CBL_BULK_T; END;"
 binds = []
-refused = "BULK COLLECT into a collection of elements other than numbers, texts, dates and BOOLEAN, or records of them"
+refused = "BULK COLLECT into a collection of elements other than numbers, texts, dates, BOOLEAN and INTERVALs, or records of them"
 
 [[case]]
 name = "SELECT BULK COLLECT of a NUMBER column into a BOOLEAN field is refused"
