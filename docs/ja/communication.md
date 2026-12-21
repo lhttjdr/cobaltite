@@ -178,25 +178,32 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 
 ### ライセンス
 
-開発者版のライセンスは、制限付きでこれを認めています。検索の記録は [evidence.md](evidence.md#ibm-mq-developers-licence) にあります。
+ライセンスはおそらく制限付きでこれを認めていますが、二点がはっきりしません。検索の記録は [evidence.md](evidence.md#ibm-mq-developers-licence) にあります。
 
-- 認められること：「internal development and unit testing」、「servers that allow the participation of multiple developers」へのインストール（10.0 の License Information L-GWLM-M6WVZU、9.4 の L-HYGL-6STWD6）。
+| 対象 | ライセンス |
+| --- | --- |
+| イメージ `icr.io/ibm-messaging/mq:9.4.5.1-r1` | L-HYGL-6STWD6、IBM MQ Advanced for Developers 9.4 |
+| C の再配布可能クライアント 9.4.5.1 | L-HYGL-6STWD6、同じ |
+| `com.ibm.mq.allclient` 9.4.5.1、Java のテスト用 | L-ASCR-N5A7RX、IBM MQ 9.4（有償エディション） |
+
+- 認められること：「internal development and unit testing」、「servers that allow the participation of multiple developers」へのインストール（L-HYGL-6STWD6）。IBM のソフトウェア・ポリシーが適用され（Z125-3301-14、1.a）、Eligible Public Cloud BYOSL ポリシーは EC2 を挙げています。
 - 認められないこと：再配布、「commercial IT, hosting or timesharing services to any third party」、リバースエンジニアリング（Z125-3301-14）。
-
-クライアントはビルドマシンにダウンロードしてテストで使ってかまいません。そのどれもコミットしてはいけません。
-
-- C の再配布可能クライアントは、有償エディションのライセンスと並んで、同じ開発者ライセンス L-GWLM-M6WVZU を持っています。開発者版のキュー・マネージャーと使うときは開発者ライセンスに従い、それは「does not permit further distribution」です。
-- Maven Central の `com.ibm.mq.allclient` は L-MKDD-7KHY2Q、IBM MQ 10.0 のライセンスを挙げます。そのもとでクライアントは権利の数に数えられず、再配布には「entitled with one of the above Programs」なキュー・マネージャーが必要で、その一覧に開発者版はありません（「IBM MQ Redistributable Components」、10.0.x）。開発者ライセンスは「IBM MQ Client 10.0」を自分の構成要素として挙げているので、Java のクライアントは開発者版のクライアントとして使います。
-- したがって、クライアントのライブラリー、ヘッダーとコピーブック、jar のどれも、リポジトリ、ビルド成果物、Cobaltite が書き出す Java に入れません。スクリプトがテストを実行するマシンでダウンロードします。
+- はっきりしないこと：
+  - 自動テストが「unit testing」に当たるか。
+  - 有償エディションのライセンス L-ASCR-N5A7RX のもとの jar を、有償の権利なしに使えるか。開発者ライセンスは「IBM MQ Client 9.4」を自分の構成要素として挙げていますが、それが Maven の jar に及ぶとは書いていません。これが決まるまで、キュー・マネージャーに対する Java のテストは実行しません。
 
 したがって：
 
-- イメージはテストを実行するマシンで icr.io から取得し、リポジトリ、成果物、他のレジストリには決して保存しません。
+- イメージと C クライアントはテストを実行するマシンで取得し、リポジトリ、成果物、他のレジストリには決して保存しません。
+- クライアントのものは何もコミットしません。ライブラリー、ヘッダーとコピーブック、jar のどれもです。Cobaltite が書き出す Java にも入れません。
 - リスナーは 127.0.0.1 にだけ結び付け、他の誰もキュー・マネージャーに届かないようにします。
 - キュー・マネージャーは文書化された MQI を通してだけ、Cobaltite の検証に使います。
-- ライセンスはテストを実行する人が受け入れます。スクリプトは `COBALTITE_MQ_LICENSE=accept` があるときだけ `LICENSE=accept` を渡し、なければライセンス番号を表示して止まります。ビルドマシンでは、被許諾者であるユーザーが一度受け入れます。
-- 最初の実行の前に Deployment and Usage Data を無効にします。既定で有効で、クラウド事業者、所在地、アドレスを IBM に送ります。無効にする方法はまだ見つかっていません。
 - IBM MQ を動かすことは、ベンダーの COBOL コンパイラーを動かすことではありません。そちらは引き続き禁止です。
+
+スクリプト `tools/mq-qm.sh` は二つの場合に起動を拒否します：
+
+- `COBALTITE_MQ_LICENSE=accept` がないとき。「IBM MQ Advanced for Developers 9.4 (image and C client): licence L-HYGL-6STWD6; the Java tests also use com.ibm.mq.allclient under L-ASCR-N5A7RX」と表示して止まります。受け入れるのはテストを実行する人で、ビルドマシンでは被許諾者であるユーザーが一度受け入れます。そのときだけ、スクリプトはコンテナに `LICENSE=accept` を渡します。
+- Deployment and Usage Data が無効になっていないとき。既定で有効で、クラウド事業者、所在地、アドレスを IBM に送ります。無効にする方法はまだ見つかっていないので、それまでスクリプトはキュー・マネージャーを起動しません。
 
 ### 構成
 
@@ -213,13 +220,15 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 | テスト用のオブジェクト | 起動後に `docker exec -i … runmqsc COBALTITE` で `tools/mq/cobaltite.mqsc` を実行：テストプログラムごとに自分の名前のキュー（`CBL.<program>.*`）を使い、Oracle のテストと同じく同時に実行できるようにします |
 | 準備完了 | `STATUS(Running)` になるまで `docker exec … dspmq -m COBALTITE` を繰り返します。最長 `COBALTITE_MQ_WAIT` 分（3） |
 | テストに渡すもの | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`。`COBALTITE_MQ` がなければテストはスキップします |
-| Rust のクライアント | Linux x64 用の IBM MQ C 再配布可能クライアント（public.dhe.ibm.com の `…-IBM-MQC-Redist-LinuxX64.tar.gz`）を `~/mq/redist` に展開。Instant Client が `~/oracle` にあるのと同じです。フィーチャー `mq` で実行時に読み込み、リポジトリには IBM のものを何も入れません |
-| Java のクライアント | Maven Central の `com.ibm.mq.allclient`。ojdbc11 と同じくテストの実行時に取得し、純粋な Java です。変換したプログラムと一緒に同梱することはしません |
+| Rust のクライアント | Linux x64 用の IBM MQ C 再配布可能クライアント 9.4.5.1（public.dhe.ibm.com の `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`、SHA-256 で確認）。イメージと同じバージョンで、一つのライセンスで両方を賄います。`~/mq/redist` に展開し（Instant Client が `~/oracle` にあるのと同じ）、フィーチャー `mq` で実行時に読み込みます |
+| Java のクライアント | Maven Central の `com.ibm.mq.allclient` 9.4.5.1。ojdbc11 と同じくテストの実行時に取得し、純粋な Java です。変換したプログラムと一緒に同梱することはしません。ライセンスの問題が決まってからです |
 | EC2 | 一台だけの Spot マシン。Oracle と同じく Docker は apt から。ユーザーの承認があるときだけ起動します |
 
 作る前に残っていること：
 
-- 被許諾者であるユーザーが L-GWLM-M6WVZU を受け入れること。
-- Deployment and Usage Data を無効にする方法。
+- 被許諾者であるユーザーが L-HYGL-6STWD6（イメージと C クライアント）を、Java のテストのためには L-ASCR-N5A7RX も受け入れること。
+- はっきりしない：自動テストが「unit testing」に当たるか。
+- はっきりしない：L-ASCR-N5A7RX のもとの jar を有償の権利なしに使えるか。
+- Deployment and Usage Data を無効にする方法。それまでスクリプトは起動を拒否します。
 - シークレットのパス。
 - 最初のテストがどの MQI 呼び出し（`MQCONN` から `MQDISC`）を扱うか。それぞれに IBM MQ マニュアルのページ ID を付けます。
