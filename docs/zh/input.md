@@ -1025,6 +1025,7 @@ plsql = "interpreter"
   [evidence.md](evidence.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。
 - DBMS_LOB 处理块内部的 LOB，不需要数据库或答案：CLOB、BLOB 和 NCLOB 变量，临时 LOB（CREATETEMPORARY 和 FREETEMPORARY），把文本赋给 CLOB 或 NCLOB，以及 OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY 和 COMPARE（[evidence.md](evidence.md#plsql-dbms-lob)）。块的绑定变量是 LOB 定位符时拒绝，因为该 LOB 属于输入描述或数据库。
+- 时区：TIMESTAMP WITH TIME ZONE 和 TIMESTAMP WITH LOCAL TIME ZONE 的变量和带偏移的字面量，SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE 和 AT LOCAL，以及 TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR 的 EXTRACT（[evidence.md](evidence.md#plsql-time-zones)）。块的文本含时区字样时，解释器从数据库读取会话和数据库的时区；没有数据库时二者都是 `+00:00`。需要偏移的地方拒绝时区区域名（Europe/Paris、US/Eastern），因为它需要数据库的时区文件。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 错误消息用 `kind` 对应版本的文本：19 和 21 没有 `Help:` 行，23 和 26 有（[evidence.md](evidence.md#plsql-versions)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。

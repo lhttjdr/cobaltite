@@ -855,6 +855,59 @@ The interpreter follows chapter UTL_RAW of the PTR 23, and HEXTORAW and RAWTOHEX
 - **Compilation errors**, each with "Statement ignored" at the statement (and where the call begins): PLS-00302 at the component for a name UTL_RAW does not have (CAST_FROM_RAW); PLS-00306 at the call for a wrong number or family of arguments, once per bad positional argument and once for a bad named one; PLS-00703 at the call for a named argument twice; PLS-00312 at the argument after a named one; PLS-00226 for the package as a value; PLS-00221 with the last name for the package or a function as a statement; PLS-00306 for RAWTOHEX of a number or HEXTORAW with no argument.
 - **Refused:** CAST_TO_VARCHAR2 of bytes which are not UTF-8, CAST_TO_NVARCHAR2 of odd or invalid AL16UTF16, BINARY_FLOAT and BINARY_DOUBLE values which are NaN or infinite, character sets other than those above, and BINARY_FLOAT or BINARY_DOUBLE variables of a block.
 
+<a id="plsql-time-zones"></a>
+
+## PL/SQL: time zones on Oracle Database Free 23.26
+
+The interpreter follows the SQL Language Reference 23 ("SQL LR"): "Datetime and Interval Data Types" (2-18 to 2-21), "Datetime/Interval Arithmetic" (Table 2-5, 2-23), "Datetime Expressions" (AT TIME ZONE), "TIMESTAMP Literals" (2-67), the format elements TZH, TZM, TZD and TZR (Table 2-18, 2-97 to 2-100) and EXTRACT (7-220); the functions CURRENT_TIMESTAMP, LOCALTIMESTAMP, SYSTIMESTAMP, SESSIONTIMEZONE, DBTIMEZONE, TZ_OFFSET, FROM_TZ and SYS_EXTRACT_UTC of chapter 7; and PL/SQL Language Reference 23, ch. 3. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21), in a new session and after `ALTER SESSION SET TIME_ZONE = '+02:00'` and `'-03:30'`. The cases are in crates/cobaltite-plsql/tests/cases/timezone.toml (run by Oracle too) and crates/cobaltite-plsql/tests/sessions.rs (the sessions at `+02:00` and `-03:30`).
+
+- **Time zones of a session.** A new session has SESSIONTIMEZONE `+00:00` and DBTIMEZONE `+00:00`. A block reads both from the database once, when its text has a word of time zones; without a database they are `+00:00`. A session set to another offset is read too.
+- **Offsets only; regions need the time zone file of the database, which the interpreter does not have.**
+  - Oracle Database Free 23.26.4 has `timezlrg_46.dat` (version 46, `V$TIMEZONE_FILE`).
+  - Measured: `TIMESTAMP '2024-07-10 03:30:00 US/Eastern'` has TZH:TZM `-04:00`, TZD `EDT` and TZR `US/EASTERN`, and `TZ_OFFSET('US/Eastern')` is `-05:00` on 2026-12-21: the offset of a region is a question to that file, and so is which names exist (`TZ_OFFSET('Foo/Bar')` is ORA-01882).
+  - So the interpreter refuses a region (a zone text which begins with a letter) where its offset is wanted: a TIMESTAMP literal, a text converted to TIMESTAMP WITH TIME ZONE, FROM_TZ, TZ_OFFSET, AT TIME ZONE, and a session or database time zone region (SESSIONTIMEZONE and DBTIMEZONE themselves still give their text). The refusal gives the reason.
+- **Offsets of a literal:** `[+|-]h:m` of one or two digits each, from `-15:59` to `+15:00`; anything else is PLS-00166 at TIMESTAMP (`+05`, `05:00`, `+05:60`, `+001:00`, `+16:00`). `TIMESTAMP '2024-01-01 00:00:00+5:3'` without a blank is `+05:03`; `-00:00` is `+00:00`.
+- **Offsets of a text** (TZ_OFFSET, FROM_TZ and AT TIME ZONE give the same for each):
+  - Taken: blanks before, a sign or none, blanks, the hours, blanks, a colon and the minutes, each of any number of digits: `05:00`, ` +05:00`, `+ 05:00`, `+05 :00` and `+001:00` are offsets, `5:3` is `+05:03`, `0:30` `+00:30`, `12:5` `+12:05`, `-0:0` `+00:00`. TZ_OFFSET writes the offset as `+05:00`.
+  - Errors: an hour above 15 is ORA-01874 (`+16:00`); minutes above 59, above 0 with a positive 15, or left out are ORA-01875 (`+15:01`, `15:01`, `+5:`; `-15:59` is taken); something after the minutes is ORA-01878 (`+05:00 `, `+05:00:00`, `+05:30x`); hours without a colon are ORA-01861 (`5`, `+5`, and a number: `TZ_OFFSET(1)`, `a AT TIME ZONE 1`); a text which begins with neither a sign, a digit nor a letter is ORA-01882 (`*`, `:30`).
+  - Other forms were not measured and are refused.
+- **Values and precision.**
+  - A TIMESTAMP WITH TIME ZONE holds a wall clock and its offset; a TIMESTAMP WITH LOCAL TIME ZONE holds the instant in UTC and shows in the session's time zone; a TIMESTAMP holds a wall clock without a zone.
+  - A variable writes the digits of its precision (a TIMESTAMP(3) WITH TIME ZONE variable writes three, and so does its CAST to VARCHAR2); an expression writes nine (a sum, a function, AT TIME ZONE, a CAST to a datetime, a literal with or without a zone). FF without digits in TO_CHAR writes nine digits, TO_CHAR without a format the digits of the value. A value is rounded to the precision of the variable it goes into.
+  - A TIMESTAMP(0) of any kind is written without the decimal point (`01-JAN-24 12.00.01 AM`, `... AM +03:00`).
+  - The default format of a TIMESTAMP WITH TIME ZONE is NLS_TIMESTAMP_TZ_FORMAT `DD-MON-RR HH.MI.SSXFF AM TZR`; of a TIMESTAMP WITH LOCAL TIME ZONE and of a TIMESTAMP `DD-MON-RR HH.MI.SSXFF AM`, the session's wall clock for WITH LOCAL TIME ZONE.
+- **Conversions.**
+  - TIMESTAMP WITH TIME ZONE := a DATE or a TIMESTAMP takes the wall clock and the session's offset; := TIMESTAMP WITH TIME ZONE keeps its offset; := TIMESTAMP WITH LOCAL TIME ZONE takes the session's wall clock and offset.
+  - TIMESTAMP := a TIMESTAMP WITH TIME ZONE is its wall clock; := TIMESTAMP WITH LOCAL TIME ZONE is the session's wall clock. A DATE takes the same wall clock.
+  - TIMESTAMP WITH LOCAL TIME ZONE := a DATE or a TIMESTAMP is the instant in the session's zone; := TIMESTAMP WITH TIME ZONE the instant of its offset.
+  - A text into a TIMESTAMP WITH TIME ZONE is read by `DD-MON-RR HH.MI.SSXFF AM TZR`, and without a zone takes the session's (`-03:30` in a session at `-03:30`). A text into a TIMESTAMP WITH LOCAL TIME ZONE is read by the format of a TIMESTAMP in the session's zone; with a zone it is ORA-01830, also in a CAST.
+- **Comparisons and arithmetic.**
+  - A comparison of any two of DATE, TIMESTAMP, TIMESTAMP WITH TIME ZONE and TIMESTAMP WITH LOCAL TIME ZONE is by the instant, a DATE or a TIMESTAMP in the session's zone (`2024-03-10 01:30:00 +05:30` = `TIMESTAMP '2024-03-09 20:00:00'` in a session at `+00:00`).
+  - A text compared with a TIMESTAMP WITH TIME ZONE is read by its default format (`TIMESTAMP '...' +05:30 = '10-MAR-24 01.30.00.000000 AM +05:30'`); with a TIMESTAMP WITH LOCAL TIME ZONE as a text into one (`l = '10-MAR-24 03.30.00.000000 AM'` is TRUE in a session at `+02:00` for `l` of 01:30 UTC).
+  - A TIMESTAMP WITH TIME ZONE plus or minus an interval keeps its zone, and a TIMESTAMP WITH LOCAL TIME ZONE its kind; a TIMESTAMP plus days is a DATE of the wall clock (`2024-03-10 01:30 +05:30` plus 1 is `11-MAR-24`).
+  - The difference of two datetimes is an INTERVAL DAY TO SECOND of their instants (`a - l` is `-000000000 05:30:00.000000000` for `a` at `+05:30` and `l` at `+00:00` of the same wall clock; `l - t` is `-000000000 03:30:00.000000000` in a session at `-03:30`).
+- **Functions.**
+  - SESSIONTIMEZONE, DBTIMEZONE, CURRENT_TIMESTAMP, LOCALTIMESTAMP and SYSTIMESTAMP take no argument, with or without empty parentheses (`SESSIONTIMEZONE()` and `DBTIMEZONE()` compile); `CURRENT_TIMESTAMP(3)` is PLS-00306 at its name in PL/SQL. CURRENT_TIMESTAMP is a TIMESTAMP WITH TIME ZONE in the session's zone, LOCALTIMESTAMP a TIMESTAMP, SYSTIMESTAMP a TIMESTAMP WITH TIME ZONE in the database's, all with nine digits.
+  - FROM_TZ(timestamp, zone) gives a TIMESTAMP WITH TIME ZONE of that offset with the wall clock of the timestamp (its own for WITH TIME ZONE, the session's for WITH LOCAL TIME ZONE, a text by the format of a TIMESTAMP).
+  - SYS_EXTRACT_UTC(datetime) gives the instant as a TIMESTAMP with nine digits; a DATE or a TIMESTAMP in the session's zone, a text by the default format of WITH TIME ZONE.
+  - TZ_OFFSET(zone) gives the offset as text.
+  - TZ_OFFSET, FROM_TZ and SYS_EXTRACT_UTC of a NULL argument are NULL, and so are `NULL AT TIME ZONE '+01:00'` and AT TIME ZONE NULL.
+  - AT TIME ZONE gives a TIMESTAMP WITH TIME ZONE of the same instant in that zone, a DATE or a TIMESTAMP being in the session's zone; AT LOCAL is the session's zone. In a session at `-03:30`: `t AT TIME ZONE '+01:00'` of `2024-03-10 01:30:00` is `06:00 +01:00`, `a AT TIME ZONE SESSIONTIMEZONE` is `a` at `-03:30`, `a AT TIME ZONE DBTIMEZONE` at `+00:00`.
+  - Compile errors of AT TIME ZONE, at the expression: a number or a BOOLEAN zone is PLS-00306 "wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'", a text PLS-00307 "too many declarations of 'SYS_AT_TIME_ZONE' match this call".
+- **EXTRACT.**
+  - Of a TIMESTAMP WITH TIME ZONE, YEAR to SECOND are the fields of the instant in UTC (`2024-03-01 01:30:00 +05:30` has month 2, day 29 and hour 20); TIMEZONE_HOUR and TIMEZONE_MINUTE those of its offset with the sign in both (`-3` and `-30` for `-03:30`); TIMEZONE_REGION and TIMEZONE_ABBR are `UNKNOWN` and `UNK`.
+  - Of a TIMESTAMP WITH LOCAL TIME ZONE they are those of the session's wall clock and offset (in a session at `+02:00`, TIMEZONE_HOUR 2 and HOUR 3 for 01:30 UTC).
+  - Of a TIMESTAMP or a DATE, a TIMEZONE_* field is PLS-00656 "field 'TIMEZONE_HOUR' not available in input argument" at the field, also of LOCALTIMESTAMP.
+- **TO_CHAR.**
+  - Of a TIMESTAMP WITH TIME ZONE: TZH writes the sign and two digits of the hours (`+05`, `-03`, `-00`), TZM two digits of the minutes without the sign, TZR the offset `+05:30`, and TZD nothing.
+  - Of a TIMESTAMP WITH LOCAL TIME ZONE: TZR writes the session's offset and TZD nothing; TZH and TZM are ORA-01821.
+  - Of a TIMESTAMP: TZR writes `+00:00` whatever the session's zone, TZD nothing; TZH and TZM are ORA-01821. Of a DATE all four are ORA-01821.
+  - A vertical bar `|` in a datetime format is nothing, in TO_CHAR and TO_DATE (`'MI|SS'` writes `3000`); the other ASCII characters which are not letters are written as they are.
+- **CAST.** Between DATE, TIMESTAMP, TIMESTAMP WITH TIME ZONE, TIMESTAMP WITH LOCAL TIME ZONE and text by the conversions above. A CAST to the type of its operand (TIMESTAMP WITH TIME ZONE to TIMESTAMP WITH TIME ZONE, TIMESTAMP to TIMESTAMP) is PLS-00382 at the operand; a precision in the type of a CAST (`TIMESTAMP(3) WITH LOCAL TIME ZONE`) is PLS-00103.
+- **ROUND and TRUNC** of a TIMESTAMP WITH TIME ZONE or WITH LOCAL TIME ZONE give a DATE of the wall clock (TRUNC of `2024-03-01 01:30 +05:30` is 01-MAR-24, whose UTC instant is in February).
+- **TIMESTAMP(10) WITH TIME ZONE** is PLS-00260 "Datetime/Interval constraints must be in range (0 .. 9)" at the precision.
+- **Refused:** the time zone regions (above, with the reason), and the forms of an offset text which were not measured.
+
 <a id="plsql-dbms-lob"></a>
 
 ## PL/SQL: DBMS_LOB on Oracle Database Free 23.26

@@ -1026,6 +1026,7 @@ plsql = "interpreter"
   [evidence.md](evidence.md#plsql-overloads)）。NOCOPY、AUTHID、OR REPLACE と EDITIONABLE 以外の
   CREATE の句は拒否します。
 - DBMS_LOB はデータベースや回答なしでブロックの内部の LOB を扱います：CLOB、BLOB、NCLOB の変数、一時 LOB（CREATETEMPORARY と FREETEMPORARY）、CLOB や NCLOB へのテキストの代入、OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY、COMPARE（[evidence.md](evidence.md#plsql-dbms-lob)）。ブロックのバインド変数が LOB のロケータなら拒否します。その LOB は入力記述かデータベースのものだからです。
+- タイムゾーン：TIMESTAMP WITH TIME ZONE と TIMESTAMP WITH LOCAL TIME ZONE の変数とオフセットの付いたリテラル、SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE、AT LOCAL、および TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR の EXTRACT（[evidence.md](evidence.md#plsql-time-zones)）。ブロックのテキストにタイムゾーンの語があるとき、インタプリタはデータベースからセッションとデータベースのタイムゾーンを読みます。データベースがなければどちらも `+00:00` です。オフセットが必要な場所ではタイムゾーンの地域名（Europe/Paris、US/Eastern）を拒否します。データベースのタイムゾーンファイルが必要だからです。
 - まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - エラーのメッセージは `kind` のリリースの文面です。19 と 21 には `Help:` 行がなく、23 と 26 にはあります（[evidence.md](evidence.md#plsql-versions)）。
 - テスト：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、apps/cobaltite-cli/tests/oracle/plsql（答えとインタープリターで、またデータベースで実行）。

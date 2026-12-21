@@ -2040,10 +2040,13 @@ def plsqlRelationalOperator =
   # The MULTISET operators of SQL on nested tables, nt1 MULTISET UNION [ ALL | DISTINCT ] nt2
   # ("Assigning Set Operation Results to Nested Table Variables", page 24 of chapter 6 of the
   # Language Reference 26; 5-13 of the User's Guide 10.1).
+  # A datetime AT TIME ZONE zone or AT LOCAL ("Datetime Expressions" of chapter 2 of the SQL
+  # Language Reference 23), as the interpreter of PL/SQL takes it (docs/evidence.md#plsql-time-zones).
 def plsqlSimpleExpression =
       plsqlTerm
       ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm
       | multiset: 'MULTISET' ( 'UNION' | 'INTERSECT' | 'EXCEPT' ) [ 'ALL' | 'DISTINCT' ] plsqlTerm
+      | atTimeZone: AT ( 'LOCAL' | TIME 'ZONE' plsqlTerm )
       )*
   end
 

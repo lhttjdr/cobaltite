@@ -492,3 +492,144 @@ fn where_current_of_in_a_stored_subprogram() {
         sql.seen
     );
 }
+
+/// The database whose session has a time zone, as ALTER SESSION SET TIME_ZONE gives it; its
+/// statements of SQL it does not have.
+struct ZoneSql {
+    session: &'static str,
+    database: &'static str,
+}
+
+impl cobaltite_plsql::Sql for ZoneSql {
+    fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+        cobaltite_plsql::Sql::parse(&mut NoSql, text)
+    }
+    fn execute(&mut self, s: &cobaltite_plsql::Statement) -> cobaltite_plsql::Answered<cobaltite_plsql::Executed> {
+        cobaltite_plsql::Sql::execute(&mut NoSql, s)
+    }
+    fn session_timezone(&mut self) -> cobaltite_plsql::Answered<String> {
+        Ok(self.session.into())
+    }
+    fn database_timezone(&mut self) -> cobaltite_plsql::Answered<String> {
+        Ok(self.database.into())
+    }
+}
+
+/// A session at +02:00 and a database at +00:00, measured after ALTER SESSION SET TIME_ZONE =
+/// '+02:00' on Oracle Database Free 23.26.4 (docs/evidence.md#plsql-time-zones): TZR of a TIMESTAMP
+/// is +00:00 whatever the session's zone, and a text compared with a TIMESTAMP WITH LOCAL TIME ZONE
+/// is the session's wall clock.
+#[test]
+fn time_zones_of_the_session_and_the_database_in_a_block() {
+    let text = "DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+  d DATE := DATE '2024-03-10';
+  z TIMESTAMP WITH TIME ZONE;
+  w TIMESTAMP WITH LOCAL TIME ZONE;
+  q DATE;
+BEGIN
+  :1 := SESSIONTIMEZONE || '|' || DBTIMEZONE || '|' || TZ_OFFSET(SESSIONTIMEZONE) || '|' || TO_CHAR(CURRENT_TIMESTAMP, 'TZR') || '|' || TO_CHAR(SYSTIMESTAMP, 'TZR');
+  :2 := EXTRACT(TIMEZONE_HOUR FROM l) || '|' || EXTRACT(HOUR FROM l) || '|' || EXTRACT(HOUR FROM a) || '|' || EXTRACT(DAY FROM a) || '|' || EXTRACT(TIMEZONE_HOUR FROM CURRENT_TIMESTAMP) || '|' || EXTRACT(TIMEZONE_HOUR FROM SYSTIMESTAMP);
+  :3 := l;
+  :4 := TO_CHAR(l, 'TZR');
+  w := a; :5 := w;
+  w := t; :6 := w;
+  z := w; :7 := z;
+  q := l; :8 := TO_CHAR(q, 'YYYY-MM-DD HH24:MI:SS');
+  q := a; :9 := TO_CHAR(q, 'YYYY-MM-DD HH24:MI:SS');
+  :10 := t AT LOCAL;
+  :11 := a AT TIME ZONE '-05:00';
+  :12 := FROM_TZ(l, '+01:00');
+  :13 := CAST(l AS TIMESTAMP) || '|' || CAST(t AS TIMESTAMP WITH TIME ZONE) || '|' || CAST(d AS TIMESTAMP WITH TIME ZONE);
+  :14 := SYS_EXTRACT_UTC(t) || '|' || (a - l);
+  :15 := TO_CHAR(TRUNC(a), 'YYYY-MM-DD');
+  :16 := TO_CHAR(t, 'TZR') || '[' || TO_CHAR(l, 'TZR') || '][' || TO_CHAR(l, 'TZD') || ']';
+  :17 := CASE WHEN l = '10-MAR-24 03.30.00.000000 AM' THEN 'T' ELSE 'F' END;
+END;";
+    let mut binds: Vec<Bind> = (1..=17).map(|_| Bind { value: None, kind: BindKind::Text }).collect();
+    run(text, &mut binds, &mut ZoneSql { session: "+02:00", database: "+00:00" }, &mut Session::default(), &Options::default()).unwrap();
+    let got: Vec<&str> = binds.iter().map(|b| b.value.as_deref().unwrap_or("NULL")).collect();
+    assert_eq!(
+        got,
+        [
+            "+02:00|+00:00|+02:00|+02:00|+00:00",
+            "2|3|20|9|2|0",
+            "10-MAR-24 03.30.00.000000 AM",
+            "+02:00",
+            "09-MAR-24 10.00.00.000000 PM",
+            "10-MAR-24 01.30.00.000000 AM",
+            "10-MAR-24 01.30.00.000000 AM +02:00",
+            "2024-03-10 03:30:00",
+            "2024-03-10 01:30:00",
+            "10-MAR-24 01.30.00.000000000 AM +02:00",
+            "09-MAR-24 03.00.00.000000000 PM -05:00",
+            "10-MAR-24 03.30.00.000000000 AM +01:00",
+            "10-MAR-24 03.30.00.000000000 AM|10-MAR-24 01.30.00.000000000 AM +02:00|10-MAR-24 12.00.00.000000000 AM +02:00",
+            "09-MAR-24 11.30.00.000000000 PM|-000000000 05:30:00.000000000",
+            "2024-03-10",
+            "+00:00[+02:00][]",
+            "T",
+        ]
+    );
+}
+
+/// A session at -03:30, measured after ALTER SESSION SET TIME_ZONE = '-03:30' on Oracle Database
+/// Free 23.26.4 (docs/evidence.md#plsql-time-zones): a text without a zone takes the session's,
+/// the difference of a TIMESTAMP WITH LOCAL TIME ZONE and a TIMESTAMP is of their instants, and
+/// AT TIME ZONE keeps the instant.
+#[test]
+fn time_zones_in_a_session_west_of_utc() {
+    let text = "DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+  z TIMESTAMP WITH TIME ZONE;
+BEGIN
+  z := '10-MAR-24 01.30.00.000000 AM'; :1 := z;
+  :2 := l - t;
+  :3 := t AT TIME ZONE '+01:00';
+  :4 := a AT TIME ZONE SESSIONTIMEZONE;
+  :5 := a AT TIME ZONE DBTIMEZONE;
+END;";
+    let mut binds: Vec<Bind> = (1..=5).map(|_| Bind { value: None, kind: BindKind::Text }).collect();
+    run(text, &mut binds, &mut ZoneSql { session: "-03:30", database: "+00:00" }, &mut Session::default(), &Options::default()).unwrap();
+    let got: Vec<&str> = binds.iter().map(|b| b.value.as_deref().unwrap_or("NULL")).collect();
+    assert_eq!(
+        got,
+        [
+            "10-MAR-24 01.30.00.000000 AM -03:30",
+            "-000000000 03:30:00.000000000",
+            "10-MAR-24 06.00.00.000000000 AM +01:00",
+            "09-MAR-24 04.30.00.000000000 PM -03:30",
+            "09-MAR-24 08.00.00.000000000 PM +00:00",
+        ]
+    );
+}
+
+/// A time zone region of the session is refused where a conversion needs its offset, with the
+/// reason: the offsets of a region are those of the time zone file of the database which the
+/// interpreter does not have (measured on Oracle Database Free 23.26.4: timezlrg_46.dat).
+#[test]
+fn a_session_time_zone_region_is_refused() {
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+    run("BEGIN :1 := SESSIONTIMEZONE; END;", &mut binds, &mut ZoneSql { session: "Europe/Paris", database: "+00:00" }, &mut Session::default(), &Options::default()).unwrap();
+    assert_eq!(binds[0].value.as_deref(), Some("Europe/Paris"));
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+    let err = run(
+        "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-01-01 00:00:00 +00:00'; BEGIN :1 := l; END;",
+        &mut binds,
+        &mut ZoneSql { session: "Europe/Paris", database: "+00:00" },
+        &mut Session::default(),
+        &Options::default(),
+    )
+    .unwrap_err();
+    match err {
+        Failed::Refused(m) => {
+            assert!(m.contains("the time zone of the session Europe/Paris: a time zone region"), "{m}");
+            assert!(m.contains("time zone file of the database"), "{m}");
+        }
+        other => panic!("{other:?}"),
+    }
+}

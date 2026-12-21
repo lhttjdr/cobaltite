@@ -283,9 +283,22 @@ pub fn date_literal(s: &str) -> Option<DateTime> {
 /// The text of a TIMESTAMP literal: a date and a time, the time not left out (TIMESTAMP Literals,
 /// 2-67; measured: TIMESTAMP '2024-01-31' and '2024-01-31 10:20' are PLS-00166).
 pub fn timestamp_literal(s: &str) -> Option<DateTime> {
+    match timestamp_zone_literal(s)? {
+        (dt, "") => Some(dt),
+        _ => None,
+    }
+}
+
+/// The text of a TIMESTAMP literal which may have a time zone after its time, with or without
+/// blanks between (TIMESTAMP Literals, 2-67; measured: '2024-01-01 00:00:00+05:00' and
+/// '... 00:00:00  +05:00' are +05:00): the date and time, and the text of the zone, empty if none.
+pub fn timestamp_zone_literal(s: &str) -> Option<(DateTime, &str)> {
     let (date, time) = s.split_once(' ')?;
     let (y, m, d) = ymd(date)?;
-    Some(DateTime::new(y, m, d, hms(time.trim_start())?))
+    let time = time.trim_start();
+    let end = time.find(|c: char| !(c.is_ascii_digit() || c == ':' || c == '.')).unwrap_or(time.len());
+    let (clock, zone) = time.split_at(end);
+    Some((DateTime::new(y, m, d, hms(clock)?), zone.trim()))
 }
 
 /// An interval of a literal: months, or nanoseconds.

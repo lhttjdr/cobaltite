@@ -24,6 +24,7 @@ pub mod number;
 pub mod parser;
 mod run;
 pub mod value;
+pub mod zones;
 
 pub use number::Number;
 pub use run::{create, drop_object, run, run_block, BlockBind, Options, Session, TableKind};
@@ -124,6 +125,17 @@ pub trait Sql {
     /// gives the rows which the statement processed and, for each of them, the values returned.
     fn execute_returning(&mut self, _statement: &Statement, _kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
         Err(Failed::Refused(WITHOUT.into()))
+    }
+    /// SESSIONTIMEZONE of the database for the time zones of a block, as text: an offset such
+    /// as '+02:00', or a region name. A new session of Oracle Database Free 23.26.4 has '+00:00'
+    /// (measured), which is the answer without a database.
+    fn session_timezone(&mut self) -> Answered<String> {
+        Ok("+00:00".into())
+    }
+    /// DBTIMEZONE of the database, as text; '+00:00' for a new session of Oracle Database Free
+    /// 23.26.4 (measured).
+    fn database_timezone(&mut self) -> Answered<String> {
+        Ok("+00:00".into())
     }
 }
 

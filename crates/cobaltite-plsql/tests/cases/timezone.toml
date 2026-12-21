@@ -1,0 +1,491 @@
+# Time zones in PL/SQL: TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE, the functions of time
+# zones, AT TIME ZONE and EXTRACT of the time zone fields (SQL Language Reference 23, "Datetime
+# and Interval Data Types", 2-18 to 2-21; "Datetime Expressions"; "TIMESTAMP Literals", 2-67;
+# PL/SQL Language Reference 23, ch. 3). The values are those measured on Oracle Database Free
+# 23.26.4 in a new session, whose SESSIONTIMEZONE and DBTIMEZONE are +00:00 (docs/evidence.md,
+# "PL/SQL: time zones on Oracle Database Free 23.26").
+
+[[case]]
+name = "a TIMESTAMP WITH TIME ZONE literal has its offset, and its time zone fields; a vertical bar in a format is nothing"
+manual = "SQL LR 23, TIMESTAMP Literals, 2-67; EXTRACT, 7-220; measured on Oracle Free 23.26.4: TZH +05, TZM 30, TZR +05:30, TZD empty, and | writes nothing"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30'; BEGIN :1 := EXTRACT(TIMEZONE_HOUR FROM a); :2 := EXTRACT(TIMEZONE_MINUTE FROM a); :3 := TO_CHAR(a, 'TZH:TZM|TZH|TZM|TZR|TZD'); :4 := a; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "5" }, { value = "30" }, { value = "+05:30+0530+05:30" }, { value = "10-MAR-24 01.30.00.000000 AM +05:30" }]
+
+[[case]]
+name = "a negative offset has both of its fields negative, and TZH carries its sign with TZM without"
+manual = "measured on Oracle Free 23.26.4: EXTRACT(TIMEZONE_HOUR FROM -03:30) is -3 and TIMEZONE_MINUTE -30; TO_CHAR TZH -03 and TZM 30"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 -03:30'; b TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 -00:30'; BEGIN :1 := EXTRACT(TIMEZONE_HOUR FROM a); :2 := EXTRACT(TIMEZONE_MINUTE FROM a); :3 := TO_CHAR(a, 'TZH:TZM|TZH|TZM'); :4 := EXTRACT(TIMEZONE_HOUR FROM b); :5 := EXTRACT(TIMEZONE_MINUTE FROM b); :6 := TO_CHAR(b, 'TZH:TZM|TZH|TZM'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "-3" }, { value = "-30" }, { value = "-03:30-0330" }, { value = "0" }, { value = "-30" }, { value = "-00:30-0030" }]
+
+[[case]]
+name = "TIMEZONE_REGION and TIMEZONE_ABBR of an offset are UNKNOWN and UNK, also for WITH LOCAL TIME ZONE"
+manual = "measured on Oracle Free 23.26.4: EXTRACT(TIMEZONE_REGION FROM a) UNKNOWN, TIMEZONE_ABBR UNK; of a TIMESTAMP WITH LOCAL TIME ZONE the fields are of the session's zone"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30'; l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00'; BEGIN :1 := EXTRACT(TIMEZONE_REGION FROM a) || '|' || EXTRACT(TIMEZONE_ABBR FROM a) || '|' || EXTRACT(TIMEZONE_REGION FROM l) || '|' || EXTRACT(TIMEZONE_ABBR FROM l) || '|' || EXTRACT(TIMEZONE_HOUR FROM l) || '|' || EXTRACT(TIMEZONE_MINUTE FROM l); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "UNKNOWN|UNK|UNKNOWN|UNK|0|0" }]
+
+[[case]]
+name = "EXTRACT of the fields of a TIMESTAMP WITH TIME ZONE is of the instant in UTC"
+manual = "measured on Oracle Free 23.26.4: TIMESTAMP '2024-03-01 01:30:00 +05:30' has month 2, day 29 and hour 20 (its UTC instant), and TIMEZONE_HOUR 5"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-01 01:30:00 +05:30'; BEGIN :1 := EXTRACT(YEAR FROM a) || '-' || EXTRACT(MONTH FROM a) || '-' || EXTRACT(DAY FROM a) || ' ' || EXTRACT(HOUR FROM a) || ':' || EXTRACT(MINUTE FROM a) || '|' || EXTRACT(TIMEZONE_HOUR FROM a); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2024-2-29 20:0|5" }]
+
+[[case]]
+name = "EXTRACT of a TIMESTAMP WITH LOCAL TIME ZONE is of the session's zone"
+manual = "measured on Oracle Free 23.26.4: in a session at +00:00 the fields of the UTC instant, and TIMEZONE_HOUR and TIMEZONE_MINUTE those of the session's offset"
+block = "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-01 01:30:00 +05:30'; BEGIN :1 := EXTRACT(YEAR FROM l) || '-' || EXTRACT(MONTH FROM l) || '-' || EXTRACT(DAY FROM l) || ' ' || EXTRACT(HOUR FROM l) || ':' || EXTRACT(MINUTE FROM l) || '|' || EXTRACT(TIMEZONE_HOUR FROM l) || '|' || EXTRACT(TIMEZONE_MINUTE FROM l); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2024-2-29 20:0|0|0" }]
+
+[[case]]
+name = "a TIMESTAMP WITH TIME ZONE keeps the fraction of its precision, and TO_CHAR with FF writes nine digits"
+manual = "measured on Oracle Free 23.26.4: a TIMESTAMP(3) WITH TIME ZONE variable writes 3 digits, TO_CHAR(a, 'SS.FF') nine"
+block = "DECLARE a TIMESTAMP(3) WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00.123456 +05:30'; BEGIN :1 := a; :2 := TO_CHAR(a, 'SS.FF'); :3 := TO_CHAR(a); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "10-MAR-24 01.30.00.123 AM +05:30" }, { value = "00.123000000" }, { value = "10-MAR-24 01.30.00.123 AM +05:30" }]
+
+[[case]]
+name = "a TIMESTAMP WITH TIME ZONE variable of fraction .5 keeps it; WITH LOCAL TIME ZONE rounds to its precision"
+manual = "measured on Oracle Free 23.26.4: TIMESTAMP(0) WITH LOCAL TIME ZONE := '... 00:00:00.7 +03:00' in a session at +00:00 is 31-DEC-23 09.00.01 PM"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00.5 -03:30'; b TIMESTAMP(0) WITH LOCAL TIME ZONE := TIMESTAMP '2024-01-01 00:00:00.7 +03:00'; c TIMESTAMP(2) := TIMESTAMP '2024-01-01 00:00:00.987654321'; BEGIN :1 := a; :2 := b; :3 := c; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "10-MAR-24 01.30.00.500000 AM -03:30" }, { value = "31-DEC-23 09.00.01 PM" }, { value = "01-JAN-24 12.00.00.99 AM" }]
+
+[[case]]
+name = "assignments between DATE, TIMESTAMP, WITH TIME ZONE and WITH LOCAL TIME ZONE"
+manual = "measured on Oracle Free 23.26.4: TIMESTAMP := WITH TIME ZONE is the wall clock; WITH TIME ZONE := TIMESTAMP is the session's zone; WITH LOCAL TIME ZONE keeps the instant in UTC, its session's wall clock shown"
+block = '''
+DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP;
+  d DATE;
+  z TIMESTAMP WITH TIME ZONE;
+  w TIMESTAMP WITH LOCAL TIME ZONE;
+  q DATE;
+BEGIN
+  t := a; z := t; w := a; d := a;
+  :1 := TO_CHAR(t, 'YYYY-MM-DD HH24:MI:SS');
+  :2 := z;
+  :3 := w;
+  :4 := TO_CHAR(d, 'YYYY-MM-DD HH24:MI:SS');
+  q := l; w := l; t := l; z := l;
+  :5 := TO_CHAR(q, 'YYYY-MM-DD HH24:MI:SS');
+  :6 := w;
+  :7 := TO_CHAR(t, 'YYYY-MM-DD HH24:MI:SS');
+  :8 := z;
+  z := DATE '2024-01-02';
+  :9 := z;
+END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2024-03-10 01:30:00" }, { value = "10-MAR-24 01.30.00.000000 AM +00:00" }, { value = "09-MAR-24 08.00.00.000000 PM" }, { value = "2024-03-10 01:30:00" }, { value = "2024-03-10 01:30:00" }, { value = "10-MAR-24 01.30.00.000000 AM" }, { value = "2024-03-10 01:30:00" }, { value = "10-MAR-24 01.30.00.000000 AM +00:00" }, { value = "02-JAN-24 12.00.00.000000 AM +00:00" }]
+
+[[case]]
+name = "a text is a TIMESTAMP WITH TIME ZONE by its offset, or the session's zone without one; a TIMESTAMP WITH LOCAL TIME ZONE by the format of a TIMESTAMP"
+manual = "measured on Oracle Free 23.26.4: z := '10-MAR-24 01.30.00.000000 AM +05:00' is +05:00 and without the zone the session's; l := '10-MAR-24 01.30.00.000000 AM' is that wall clock of the session; SQL LR 23, TIMESTAMP Literals, 2-67"
+block = "DECLARE z TIMESTAMP WITH TIME ZONE; l TIMESTAMP WITH LOCAL TIME ZONE; BEGIN z := '10-MAR-24 01.30.00.000000 AM +05:00'; :1 := z; z := '10-MAR-24 01.30.00.000000 AM'; :2 := z; l := '10-MAR-24 01.30.00.000000 AM'; :3 := l; l := CAST('10-MAR-24 02.30.00.000000 AM' AS TIMESTAMP WITH LOCAL TIME ZONE); :4 := l; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "10-MAR-24 01.30.00.000000 AM +05:00" }, { value = "10-MAR-24 01.30.00.000000 AM +00:00" }, { value = "10-MAR-24 01.30.00.000000 AM" }, { value = "10-MAR-24 02.30.00.000000 AM" }]
+
+[[case]]
+name = "a text with a zone into a TIMESTAMP WITH LOCAL TIME ZONE is ORA-01830"
+manual = "measured on Oracle Free 23.26.4: l := '10-MAR-24 01.30.00.000000 AM +05:00' is ORA-01830, as the format of a TIMESTAMP has no TZR (also in a CAST)"
+block = "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE; BEGIN l := '10-MAR-24 01.30.00.000000 AM +05:00'; END;"
+error = 1830
+message = ["ORA-01830: Date format picture ends before converting entire input string.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01830/"]
+
+[[case]]
+name = "a CAST of a text with a zone to TIMESTAMP WITH LOCAL TIME ZONE is ORA-01830"
+manual = "measured on Oracle Free 23.26.4: CAST('10-MAR-24 01.30.00.000000 AM +05:00' AS TIMESTAMP WITH LOCAL TIME ZONE) is ORA-01830"
+block = "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE; BEGIN l := CAST('10-MAR-24 01.30.00.000000 AM +05:00' AS TIMESTAMP WITH LOCAL TIME ZONE); END;"
+error = 1830
+message = ["ORA-01830: Date format picture ends before converting entire input string.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01830/"]
+
+[[case]]
+name = "comparisons of a TIMESTAMP WITH TIME ZONE with the others are by the instant"
+manual = "SQL LR 23, Datetime Comparisons, 2-23; measured on Oracle Free 23.26.4: a TIMESTAMP compared with a TIMESTAMP WITH TIME ZONE takes the session's zone, and a text its default format"
+block = '''
+DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+  d DATE := DATE '2024-03-10';
+BEGIN
+  :1 := CASE WHEN a = TIMESTAMP '2024-03-09 20:00:00' THEN 'T' ELSE 'F' END;
+  :2 := CASE WHEN a < l THEN 'T' ELSE 'F' END;
+  :3 := CASE WHEN l = TIMESTAMP '2024-03-10 01:30:00' THEN 'T' ELSE 'F' END;
+  :4 := CASE WHEN t = a THEN 'T' ELSE 'F' END;
+  :5 := CASE WHEN a = '10-MAR-24 01.30.00.000000 AM +05:30' THEN 'T' ELSE 'F' END;
+  :6 := CASE WHEN d > a THEN 'T' ELSE 'F' END;
+END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "T" }, { value = "F" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "arithmetic of a TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, Table 2-5 on 2-23; measured on Oracle Free 23.26.4: an interval keeps the zone and gives nine digits, a number of days a DATE of the wall clock"
+block = '''
+DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+BEGIN
+  :1 := a + INTERVAL '1' DAY;
+  :2 := l + INTERVAL '2' HOUR;
+  :3 := a - l;
+  :4 := a - t;
+  :5 := t - a;
+  :6 := a + 1;
+END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "11-MAR-24 01.30.00.000000000 AM +05:30" }, { value = "10-MAR-24 03.30.00.000000000 AM" }, { value = "-000000000 05:30:00.000000000" }, { value = "-000000000 05:30:00.000000000" }, { value = "+000000000 05:30:00.000000000" }, { value = "11-MAR-24" }]
+
+[[case]]
+name = "FROM_TZ, SYS_EXTRACT_UTC, TZ_OFFSET, SESSIONTIMEZONE and DBTIMEZONE in a new session"
+manual = "SQL LR 23, FROM_TZ, SYS_EXTRACT_UTC, TZ_OFFSET, SESSIONTIMEZONE, DBTIMEZONE, 7-... ; measured on Oracle Free 23.26.4: both zones +00:00, TZ_OFFSET of an offset normalised, NULL of NULL"
+block = '''
+BEGIN
+  :1 := FROM_TZ(TIMESTAMP '2024-01-01 00:00:00', '-07:00');
+  :2 := FROM_TZ(TIMESTAMP '2024-01-01 00:00:00', '-7:5');
+  :3 := SYS_EXTRACT_UTC(TIMESTAMP '2024-01-01 00:00:00');
+  :4 := SYS_EXTRACT_UTC(TIMESTAMP '2024-01-01 00:00:00 +05:00');
+  :5 := TZ_OFFSET('+05:00') || '|' || TZ_OFFSET('-5:7') || '|' || TZ_OFFSET('+15:00') || '|' || TZ_OFFSET('-15:59') || '|' || TZ_OFFSET('-00:00');
+  :6 := SESSIONTIMEZONE || '|' || DBTIMEZONE || '|' || TZ_OFFSET(SESSIONTIMEZONE) || '|' || TZ_OFFSET(DBTIMEZONE);
+  :7 := CASE WHEN TZ_OFFSET(NULL) IS NULL AND FROM_TZ(NULL, '+01:00') IS NULL AND FROM_TZ(TIMESTAMP '2024-01-01 00:00:00', NULL) IS NULL THEN 'T' ELSE 'F' END;
+END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "01-JAN-24 12.00.00.000000000 AM -07:00" }, { value = "01-JAN-24 12.00.00.000000000 AM -07:05" }, { value = "01-JAN-24 12.00.00.000000000 AM" }, { value = "31-DEC-23 07.00.00.000000000 PM" }, { value = "+05:00|-05:07|+15:00|-15:59|+00:00" }, { value = "+00:00|+00:00|+00:00|+00:00" }, { value = "T" }]
+
+[[case]]
+name = "FROM_TZ of a text by the default timestamp format, of a TIMESTAMP WITH TIME ZONE its wall clock"
+manual = "measured on Oracle Free 23.26.4: FROM_TZ('10-MAR-24 01.30.00.000000 AM', '+01:00') is +01:00; FROM_TZ of a TIMESTAMP WITH TIME ZONE '+05:30' at '+01:00' keeps its wall clock"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30'; BEGIN :1 := FROM_TZ('10-MAR-24 01.30.00.000000 AM', '+01:00'); :2 := FROM_TZ(a, '+01:00'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "10-MAR-24 01.30.00.000000000 AM +01:00" }, { value = "10-MAR-24 01.30.00.000000000 AM +01:00" }]
+
+[[case]]
+name = "AT TIME ZONE of DATE, TIMESTAMP, WITH TIME ZONE and WITH LOCAL TIME ZONE, and AT LOCAL"
+manual = "SQL LR 23, Datetime Expressions; AT LOCAL; measured on Oracle Free 23.26.4: the instant kept, a DATE or TIMESTAMP in the session's zone, WITH LOCAL TIME ZONE in UTC"
+block = '''
+DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+  d DATE := DATE '2024-03-10';
+BEGIN
+  :1 := a AT TIME ZONE '-05:00';
+  :2 := t AT TIME ZONE '+01:00';
+  :3 := d AT TIME ZONE '+01:00';
+  :4 := l AT TIME ZONE '+01:00';
+  :5 := a AT LOCAL;
+  :6 := a AT TIME ZONE SESSIONTIMEZONE;
+  :7 := a AT TIME ZONE DBTIMEZONE;
+  :8 := (a AT TIME ZONE '+01:00') AT TIME ZONE '-05:00';
+END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "09-MAR-24 03.00.00.000000000 PM -05:00" }, { value = "10-MAR-24 02.30.00.000000000 AM +01:00" }, { value = "10-MAR-24 01.00.00.000000000 AM +01:00" }, { value = "10-MAR-24 02.30.00.000000000 AM +01:00" }, { value = "09-MAR-24 08.00.00.000000000 PM +00:00" }, { value = "09-MAR-24 08.00.00.000000000 PM +00:00" }, { value = "09-MAR-24 08.00.00.000000000 PM +00:00" }, { value = "09-MAR-24 03.00.00.000000000 PM -05:00" }]
+
+[[case]]
+name = "CAST between DATE, TIMESTAMP, WITH TIME ZONE, WITH LOCAL TIME ZONE and a text"
+manual = "SQL LR 23, CAST, Table 7-1 on p. 61; measured on Oracle Free 23.26.4: a CAST to TIMESTAMP WITH TIME ZONE of a TIMESTAMP is the session's zone, of WITH LOCAL TIME ZONE its session's wall clock"
+block = '''
+DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00.5 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+  d DATE := DATE '2024-03-10';
+BEGIN
+  :1 := CAST(t AS TIMESTAMP WITH TIME ZONE);
+  :2 := CAST(l AS TIMESTAMP WITH TIME ZONE);
+  :3 := CAST(a AS TIMESTAMP);
+  :4 := TO_CHAR(CAST(a AS DATE), 'YYYY-MM-DD HH24:MI:SS');
+  :5 := CAST(a AS VARCHAR2);
+  :6 := CAST(d AS TIMESTAMP WITH TIME ZONE);
+  :7 := CAST(t AS TIMESTAMP WITH LOCAL TIME ZONE);
+  :8 := CAST('10-MAR-24 01.30.00.000000 AM +01:00' AS TIMESTAMP WITH TIME ZONE);
+  :9 := CAST('10-MAR-24 01.30.00.000000 AM' AS TIMESTAMP WITH TIME ZONE);
+  :10 := CAST(l AS TIMESTAMP);
+END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "10-MAR-24 01.30.00.000000000 AM +00:00" }, { value = "10-MAR-24 01.30.00.000000000 AM +00:00" }, { value = "10-MAR-24 01.30.00.500000000 AM" }, { value = "2024-03-10 01:30:00" }, { value = "10-MAR-24 01.30.00.500000 AM +05:30" }, { value = "10-MAR-24 12.00.00.000000000 AM +00:00" }, { value = "10-MAR-24 01.30.00.000000000 AM" }, { value = "10-MAR-24 01.30.00.000000000 AM +01:00" }, { value = "10-MAR-24 01.30.00.000000000 AM +00:00" }, { value = "10-MAR-24 01.30.00.000000000 AM" }]
+
+[[case]]
+name = "TRUNC and ROUND of a TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE are a DATE of the wall clock"
+manual = "SQL LR 23, ROUND (date), TRUNC (date); measured on Oracle Free 23.26.4: TRUNC of '2024-03-01 01:30 +05:30' is 01-MAR-24, its wall date (29-FEB-24 in UTC), and the result a DATE"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-01 01:30:00 +05:30'; l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00'; BEGIN :1 := TO_CHAR(TRUNC(a), 'YYYY-MM-DD'); :2 := TO_CHAR(ROUND(l), 'YYYY-MM-DD'); :3 := TO_CHAR(TRUNC(a, 'HH24'), 'YYYY-MM-DD HH24:MI'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2024-03-01" }, { value = "2024-03-10" }, { value = "2024-03-01 01:00" }]
+
+[[case]]
+name = "TZR of a TIMESTAMP without a zone is +00:00 and TZD nothing; of a DATE TZR is ORA-01821"
+manual = "measured on Oracle Free 23.26.4: TO_CHAR(LOCALTIMESTAMP, 'TZR') and of a TIMESTAMP variable +00:00, also in a session at +02:00; TZD empty; TZH and TZM ORA-01821"
+block = "DECLARE t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00'; BEGIN :1 := TO_CHAR(LOCALTIMESTAMP, 'TZR') || '[' || TO_CHAR(t, 'TZR') || '][' || TO_CHAR(t, 'TZD') || ']'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "+00:00[+00:00][]" }]
+
+[[case]]
+name = "TZR is no format of a DATE"
+manual = "measured on Oracle Free 23.26.4: TO_CHAR of a DATE with TZR, TZD or TZH is ORA-01821"
+block = "DECLARE d DATE := DATE '2024-03-10'; BEGIN :1 := TO_CHAR(d, 'TZR'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "TZM is no format of a TIMESTAMP WITH LOCAL TIME ZONE"
+manual = "measured on Oracle Free 23.26.4: TO_CHAR of a TIMESTAMP WITH LOCAL TIME ZONE with TZH or TZM is ORA-01821, with TZR its session's offset and with TZD nothing"
+block = "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00'; BEGIN :1 := TO_CHAR(l, 'TZM'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "CURRENT_TIMESTAMP and SYSTIMESTAMP have the session's and the database's zone"
+manual = "SQL LR 23, CURRENT_TIMESTAMP, LOCALTIMESTAMP, SYSTIMESTAMP; measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := SESSIONTIMEZONE() || '|' || EXTRACT(TIMEZONE_HOUR FROM CURRENT_TIMESTAMP) || '|' || EXTRACT(TIMEZONE_HOUR FROM SYSTIMESTAMP) || '|' || TO_CHAR(CURRENT_TIMESTAMP, 'TZR') || '|' || TO_CHAR(SYSTIMESTAMP, 'TZR') || '|' || TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE SESSIONTIMEZONE, 'TZR') || '|' || DBTIMEZONE(); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "+00:00|0|0|+00:00|+00:00|+00:00|+00:00" }]
+
+[[case]]
+name = "CURRENT_TIMESTAMP with a precision is PLS-00306 in PL/SQL"
+manual = "measured on Oracle Free 23.26.4: CURRENT_TIMESTAMP(3) is PLS-00306 wrong number or types of arguments in call to 'CURRENT_TIMESTAMP' at its name"
+block = "BEGIN :1 := CURRENT_TIMESTAMP(3); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'CURRENT_TIMESTAMP'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "TZH is no format of a TIMESTAMP without a zone"
+manual = "measured on Oracle Free 23.26.4: TO_CHAR of a TIMESTAMP with TZH is ORA-01821"
+block = "DECLARE t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00'; BEGIN :1 := TO_CHAR(t, 'TZH'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "TO_CHAR of a TIMESTAMP WITH LOCAL TIME ZONE with TZR is the session's offset"
+manual = "measured on Oracle Free 23.26.4: TZR of a TIMESTAMP WITH LOCAL TIME ZONE is the session's offset, +02:00 in a session at +02:00 and +00:00 in a new session"
+block = "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00'; BEGIN :1 := TO_CHAR(l, 'YYYY-MM-DD HH24:MI:SS TZR'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2024-03-10 01:30:00 +00:00" }]
+
+[[case]]
+name = "TIMESTAMP literal offsets: one or two digits, +15:00 the greatest and -15:59 the least"
+manual = "SQL LR 23, TIMESTAMP Literals, 2-67; measured on Oracle Free 23.26.4: '+5:3' is +05:03, '-00:00' is +00:00, '+15:00' and '-15:59' are taken"
+block = "BEGIN :1 := TIMESTAMP '2024-01-01 00:00:00+5:3'; :2 := TIMESTAMP '2024-01-01 00:00:00 -00:00'; :3 := TIMESTAMP '2024-01-01 00:00:00+00:00' AT TIME ZONE '+15:00'; :4 := TIMESTAMP '2024-01-01 00:00:00 +00:00' AT TIME ZONE '-15:59'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "01-JAN-24 12.00.00.000000000 AM +05:03" }, { value = "01-JAN-24 12.00.00.000000000 AM +00:00" }, { value = "01-JAN-24 03.00.00.000000000 PM +15:00" }, { value = "31-DEC-23 08.01.00.000000000 AM -15:59" }]
+
+[[case]]
+name = "a TIMESTAMP literal offset outside -15:59 to +15:00, or of three digits, is PLS-00166"
+manual = "measured on Oracle Free 23.26.4: TIMESTAMP '... +05', '+05:60', '+001:00' and '+16:00' are PLS-00166 at TIMESTAMP"
+block = "DECLARE z TIMESTAMP WITH TIME ZONE; BEGIN z := TIMESTAMP '2024-01-01 00:00:00 +16:00'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 48:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a TIMESTAMP literal with a time zone region is refused: it needs the time zone file"
+manual = "measured on Oracle Free 23.26.4: the regions are those of timezlrg_46.dat of the database; docs/evidence.md plsql-time-zones"
+block = "DECLARE z TIMESTAMP WITH TIME ZONE; BEGIN z := TIMESTAMP '2024-03-10 01:30:00 US/Eastern'; END;"
+refused = "time zone region"
+
+[[case]]
+name = "FROM_TZ, TZ_OFFSET and AT TIME ZONE of a region are refused: they need the time zone file"
+manual = "measured on Oracle Free 23.26.4: US/Eastern is -05:00 in winter and -04:00 in summer, from timezlrg_46.dat; docs/evidence.md plsql-time-zones"
+block = "DECLARE z TIMESTAMP WITH TIME ZONE; BEGIN z := FROM_TZ(TIMESTAMP '2024-03-10 01:30:00', 'US/Eastern'); END;"
+refused = "time zone region"
+
+[[case]]
+name = "AT TIME ZONE of a region is refused"
+manual = "measured on Oracle Free 23.26.4: '2024-07-10 03:30:00 US/Eastern' is EDT, -04:00, from timezlrg_46.dat; docs/evidence.md plsql-time-zones"
+block = "BEGIN :1 := TIMESTAMP '2024-01-01 00:00:00 +00:00' AT TIME ZONE 'Europe/Paris'; END;"
+binds = [{ type = "text" }]
+refused = "time zone region"
+
+[[case]]
+name = "TZ_OFFSET of a region is refused"
+manual = "measured on Oracle Free 23.26.4: TZ_OFFSET('US/Eastern') is -05:00 in a new session (2026-12-21), from timezlrg_46.dat; docs/evidence.md plsql-time-zones"
+block = "BEGIN :1 := TZ_OFFSET('US/Eastern'); END;"
+binds = [{ type = "text" }]
+refused = "time zone region"
+
+[[case]]
+name = "FROM_TZ with an hour of 16 is ORA-01874, and +15:59 ORA-01875"
+manual = "Database Error Messages, ORA-01874 and ORA-01875; measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := FROM_TZ(TIMESTAMP '2024-01-01 00:00:00', '+16:00'); END;"
+binds = [{ type = "text" }]
+error = 1874
+message = ["ORA-01874: time zone hour must be between -15 and 15", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01874/"]
+
+[[case]]
+name = "FROM_TZ with +15:59 is ORA-01875"
+manual = "Database Error Messages, ORA-01875; measured on Oracle Free 23.26.4: +15:01, +15:59 and +15:1 are ORA-01875 (and -15:59 is taken)"
+block = "BEGIN :1 := FROM_TZ(TIMESTAMP '2024-01-01 00:00:00', '+15:59'); END;"
+binds = [{ type = "text" }]
+error = 1875
+message = ["ORA-01875: time zone minute must be between -59 and 59", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01875/"]
+
+[[case]]
+name = "TZ_OFFSET of an offset of 16 hours is ORA-01874"
+manual = "Database Error Messages, ORA-01874; measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := TZ_OFFSET('+16:00'); END;"
+binds = [{ type = "text" }]
+error = 1874
+message = ["ORA-01874: time zone hour must be between -15 and 15", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01874/"]
+
+[[case]]
+name = "TZ_OFFSET of a number is ORA-01861"
+manual = "measured on Oracle Free 23.26.4: TZ_OFFSET(1) and AT TIME ZONE 1 are ORA-01861"
+block = "BEGIN :1 := TZ_OFFSET(1); END;"
+binds = [{ type = "text" }]
+error = 1861
+message = ["ORA-01861: literal does not match format string", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01861/"]
+
+[[case]]
+name = "a TIMESTAMP WITH TIME ZONE := a number is PLS-00382"
+manual = "measured on Oracle Free 23.26.4: DECLARE z TIMESTAMP WITH TIME ZONE; BEGIN z := 1; END; is PLS-00382 at 1"
+block = "DECLARE z TIMESTAMP WITH TIME ZONE; BEGIN z := 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 48:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 43:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXTRACT of TIMEZONE_HOUR from a TIMESTAMP without a zone is PLS-00656"
+manual = "measured on Oracle Free 23.26.4: field 'TIMEZONE_HOUR' not available in input argument"
+block = "DECLARE t TIMESTAMP := TIMESTAMP '2024-01-01 00:00:00'; BEGIN :1 := EXTRACT(TIMEZONE_HOUR FROM t); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 77:", "PLS-00656: field 'TIMEZONE_HOUR' not available in input argument", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXTRACT of TIMEZONE_HOUR from LOCALTIMESTAMP is PLS-00656"
+manual = "measured on Oracle Free 23.26.4: field 'TIMEZONE_HOUR' not available in input argument"
+block = "BEGIN :1 := EXTRACT(TIMEZONE_HOUR FROM LOCALTIMESTAMP); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00656: field 'TIMEZONE_HOUR' not available in input argument", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "AT TIME ZONE of a number is PLS-00306 of SYS_AT_TIME_ZONE"
+manual = "measured on Oracle Free 23.26.4: 1 AT TIME ZONE '+01:00' is PLS-00306 at the expression"
+block = "BEGIN :1 := 1 AT TIME ZONE '+01:00'; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "AT TIME ZONE with a BOOLEAN zone is PLS-00306 of SYS_AT_TIME_ZONE"
+manual = "measured on Oracle Free 23.26.4: TIMESTAMP '...' AT TIME ZONE TRUE is PLS-00306 at the expression"
+block = "BEGIN :1 := TIMESTAMP '2024-01-01 00:00:00' AT TIME ZONE TRUE; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NULL AT TIME ZONE is NULL, and so are AT TIME ZONE NULL, TZ_OFFSET, FROM_TZ and SYS_EXTRACT_UTC of NULL"
+manual = "measured on Oracle Free 23.26.4: NULL AT TIME ZONE '+01:00' compiles and is NULL; SYS_EXTRACT_UTC(NULL) is NULL"
+block = "BEGIN :1 := NULL AT TIME ZONE '+01:00'; :2 := TIMESTAMP '2024-01-01 00:00:00' AT TIME ZONE NULL; :3 := SYS_EXTRACT_UTC(NULL); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{}, {}, {}]
+
+[[case]]
+name = "the forms of an offset in TZ_OFFSET, FROM_TZ and AT TIME ZONE"
+manual = "measured on Oracle Free 23.26.4: '05:00', ' +05:00', '+ 05:00', '+05 :00', '5:3', '0:30', '12:5' and '-0:0' are taken by all three"
+block = "BEGIN :1 := TZ_OFFSET('05:00') || '|' || TZ_OFFSET(' +05:00') || '|' || TZ_OFFSET('+ 05:00') || '|' || TZ_OFFSET('+05 :00') || '|' || TZ_OFFSET('5:3') || '|' || TZ_OFFSET('0:30') || '|' || TZ_OFFSET('12:5') || '|' || TZ_OFFSET('-0:0'); :2 := FROM_TZ(TIMESTAMP '2024-01-01 00:00:00', '12:5'); :3 := TIMESTAMP '2024-01-01 00:00:00 +00:00' AT TIME ZONE '0:30'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "+05:00|+05:00|+05:00|+05:00|+05:03|+00:30|+12:05|+00:00" }, { value = "01-JAN-24 12.00.00.000000000 AM +12:05" }, { value = "01-JAN-24 12.30.00.000000000 AM +00:30" }]
+
+[[case]]
+name = "an offset with something after its minutes is ORA-01878"
+manual = "measured on Oracle Free 23.26.4: '+05:00 ', '+05:00:00' and '+05:30x' are ORA-01878 in TZ_OFFSET, FROM_TZ and AT TIME ZONE"
+block = "BEGIN :1 := TZ_OFFSET('+05:00:00'); END;"
+binds = [{ type = "text" }]
+error = 1878
+message = ["ORA-01878: specified field not found in datetime or interval", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01878/"]
+
+[[case]]
+name = "an offset of hours without minutes is ORA-01861"
+manual = "measured on Oracle Free 23.26.4: '5' and '+5' are ORA-01861 in TZ_OFFSET, FROM_TZ and AT TIME ZONE"
+block = "BEGIN :1 := FROM_TZ(TIMESTAMP '2024-01-01 00:00:00', '+5'); END;"
+binds = [{ type = "text" }]
+error = 1861
+message = ["ORA-01861: literal does not match format string", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01861/"]
+
+[[case]]
+name = "a zone which begins with neither a sign, a digit nor a letter is ORA-01882"
+manual = "measured on Oracle Free 23.26.4: '*' and ':30' are ORA-01882 in TZ_OFFSET, FROM_TZ and AT TIME ZONE"
+block = "BEGIN :1 := TIMESTAMP '2024-01-01 00:00:00 +00:00' AT TIME ZONE ':30'; END;"
+binds = [{ type = "text" }]
+error = 1882
+message = ["ORA-01882: time zone region not found", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01882/"]
+
+[[case]]
+name = "an offset of minutes left out is ORA-01875"
+manual = "measured on Oracle Free 23.26.4: '+5:' is ORA-01875 in TZ_OFFSET, FROM_TZ and AT TIME ZONE"
+block = "BEGIN :1 := TZ_OFFSET('+5:'); END;"
+binds = [{ type = "text" }]
+error = 1875
+message = ["ORA-01875: time zone minute must be between -59 and 59", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01875/"]
+
+[[case]]
+name = "TIMESTAMP(0), TIMESTAMP(0) WITH TIME ZONE and WITH LOCAL TIME ZONE are written without a decimal point"
+manual = "measured on Oracle Free 23.26.4: of 00:00:00.7, 01-JAN-24 12.00.01 AM, 12.00.01 AM +03:00 and in a session at +00:00 31-DEC-23 09.00.01 PM"
+block = "DECLARE l TIMESTAMP(0) WITH LOCAL TIME ZONE := TIMESTAMP '2024-01-01 00:00:00.7 +03:00'; t TIMESTAMP(0) := TIMESTAMP '2024-01-01 00:00:00.7'; z TIMESTAMP(0) WITH TIME ZONE := TIMESTAMP '2024-01-01 00:00:00.7 +03:00'; BEGIN :1 := l || '|' || t || '|' || z; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "31-DEC-23 09.00.01 PM|01-JAN-24 12.00.01 AM|01-JAN-24 12.00.01 AM +03:00" }]
+
+[[case]]
+name = "a vertical bar in the format of TO_DATE is nothing"
+manual = "measured on Oracle Free 23.26.4: TO_DATE('20240305', 'YYYY|MM|DD') is 5 March 2024"
+block = "BEGIN :1 := TO_CHAR(TO_DATE('20240305', 'YYYY|MM|DD'), 'YYYY-MM-DD'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2024-03-05" }]
+
+[[case]]
+name = "AT TIME ZONE of a text is PLS-00307"
+manual = "measured on Oracle Free 23.26.4: too many declarations of 'SYS_AT_TIME_ZONE' match this call"
+block = "BEGIN :1 := '10-MAR-24 01.30.00.000000 AM' AT TIME ZONE '+01:00'; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00307: too many declarations of 'SYS_AT_TIME_ZONE' match this call", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "TIMESTAMP(10) WITH TIME ZONE is PLS-00260"
+manual = "measured on Oracle Free 23.26.4: Datetime/Interval constraints must be in range (0 .. 9) at the 10"
+block = "DECLARE z TIMESTAMP(10) WITH TIME ZONE; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00260: Datetime/Interval constraints must be in range (0 .. 9)", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a TIMESTAMP WITH TIME ZONE to TIMESTAMP WITH TIME ZONE is PLS-00382"
+manual = "measured on Oracle Free 23.26.4: CAST(a AS TIMESTAMP WITH TIME ZONE) is PLS-00382 at the operand"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-01-01 00:00:00 +01:00'; BEGIN :1 := CAST(a AS TIMESTAMP WITH TIME ZONE); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 96:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 85:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "with a database, the block reads SESSIONTIMEZONE and DBTIMEZONE from it"
+manual = "measured on Oracle Free 23.26.4: a new session has SESSIONTIMEZONE and DBTIMEZONE +00:00; docs/evidence.md plsql-time-zones"
+database = true
+block = "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +01:00'; BEGIN :1 := SESSIONTIMEZONE || '|' || DBTIMEZONE || '|' || l; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "+00:00|+00:00|10-MAR-24 12.30.00.000000 AM" }]
+
+[[case]]
+name = "a precision of TIMESTAMP WITH LOCAL TIME ZONE in CAST is PLS-00103"
+manual = "measured on Oracle Free 23.26.4: CAST(a AS TIMESTAMP(3) WITH LOCAL TIME ZONE) is PLS-00103 at the parenthesis, expecting . ) , @ % with default"
+block = "DECLARE a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-01-01 00:00:00 +01:00'; BEGIN :1 := CAST(a AS TIMESTAMP(3) WITH LOCAL TIME ZONE); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 110:", "PLS-00103: Encountered the symbol \"(\" when expecting one of the following:", "..."]
+
+[[case]]
+name = "a CAST of a TIMESTAMP to TIMESTAMP is PLS-00382"
+manual = "measured on Oracle Free 23.26.4: CAST(t AS TIMESTAMP) of a TIMESTAMP variable, and CAST(LOCALTIMESTAMP AS TIMESTAMP), are PLS-00382 at the operand"
+block = "DECLARE t TIMESTAMP := LOCALTIMESTAMP; BEGIN :1 := CAST(t AS TIMESTAMP); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 57:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 46:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

@@ -26,6 +26,18 @@ impl<'d> Inner<'d> {
     fn name(cursor: u64) -> String {
         format!("PL/SQL cursor {cursor}")
     }
+
+    /// SESSIONTIMEZONE or DBTIMEZONE of the database which the block runs in, as text.
+    fn zone_text(&mut self, query: &str) -> Answered<String> {
+        let _ = self.db.close(SELECTED);
+        self.db.open(SELECTED, query, &[], false, &[]).map_err(without_help)?;
+        let rows = self.db.fetch(SELECTED, 1, &[]).map_err(without_help);
+        let _ = self.db.close(SELECTED);
+        match rows?.into_iter().next().and_then(|r| r.into_iter().next()) {
+            Some(Cell::Value(Value::Text(t))) => Ok(t),
+            _ => Err(Failed::Refused("not supported yet in PL/SQL: the time zone of the session is no text".into())),
+        }
+    }
 }
 
 /// The message of an error of the database without its Help line, which the interpreter adds
@@ -192,6 +204,14 @@ impl Sql for Inner<'_> {
         fetched.map_err(without_help)?;
         let rows = cells.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
+    }
+
+    fn session_timezone(&mut self) -> Answered<String> {
+        self.zone_text("SELECT SESSIONTIMEZONE FROM DUAL")
+    }
+
+    fn database_timezone(&mut self) -> Answered<String> {
+        self.zone_text("SELECT DBTIMEZONE FROM DUAL")
     }
 
     fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {

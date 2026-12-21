@@ -101,6 +101,9 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("LAST_DAY", 1, Some(1)),
     ("MONTHS_BETWEEN", 2, Some(2)),
     ("NEXT_DAY", 2, Some(2)),
+    ("TZ_OFFSET", 1, Some(1)),
+    ("FROM_TZ", 2, Some(2)),
+    ("SYS_EXTRACT_UTC", 1, Some(1)),
 ];
 
 
@@ -325,7 +328,8 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
         "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" | "NLS_CHARSET_ID" | "NLS_CHARSET_DECL_LEN" => Some(Family::Number),
         "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" | "NLSSORT" | "NLS_CHARSET_NAME" => Some(Family::Text),
         "REGEXP_LIKE" => Some(Family::Boolean),
-        "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" => Some(Family::Datetime),
+        "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" | "FROM_TZ" | "SYS_EXTRACT_UTC" => Some(Family::Datetime),
+        "TZ_OFFSET" => Some(Family::Text),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
         "ROUND" | "TRUNC" => family_of(m, arguments.first()?).filter(|f| matches!(f, Family::Number | Family::Datetime)),
         "NVL" | "COALESCE" | "NULLIF" => arguments.iter().find_map(|a| family_of(m, a)),
@@ -416,7 +420,51 @@ impl Machine<'_> {
         if f.starts_with("REGEXP_") {
             return self.regexp_call(f, v, at);
         }
+        // NULL of a NULL argument, before the zone is looked at (measured on Oracle Database Free
+        // 23.26.4: TZ_OFFSET(NULL), FROM_TZ(NULL, '+01:00') and FROM_TZ(t, NULL) are NULL).
+        if matches!(f, "TZ_OFFSET" | "FROM_TZ" | "SYS_EXTRACT_UTC") && v.iter().any(Value::is_null_like) {
+            return Ok(Value::Null);
+        }
         match f {
+            // TZ_OFFSET(zone): its offset as '+05:00' (measured on Oracle Database Free 23.26.4:
+            // '+5:3' is '+05:03', '-00:00' is '+00:00', NULL is NULL, a region needs the time
+            // zone file of the database and is refused).
+            "TZ_OFFSET" => Ok(Value::text(zones::offset_text(at_zone_offset(&v[0])?))),
+            // FROM_TZ(timestamp, zone): the timestamp with its wall clock in that zone (measured:
+            // from a TIMESTAMP WITH TIME ZONE its own wall clock, from WITH LOCAL TIME ZONE the
+            // session's, from a text by the default timestamp format; NULL if either is NULL).
+            "FROM_TZ" => {
+                let wall = match &v[0] {
+                    Value::Date(d) => *d,
+                    Value::Timestamp(st) => match st.zone {
+                        Zone::None | Zone::Offset(_) => st.at,
+                        Zone::Local => zones::from_utc(st.at, session_zone()?),
+                    },
+                    _ => match v[0].text_of() {
+                        Some(t) => convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &Nls::default()).map_err(|l| lost(l, at))?,
+                        None => return Err(Stop::Refused("a value which is no timestamp in FROM_TZ, which the compilation refuses".into())),
+                    },
+                };
+                let o = at_zone_offset(&v[1])?;
+                stamp_value(Stamp { at: wall, zone: Zone::Offset(o), digits: 9 }, at)
+            }
+            // SYS_EXTRACT_UTC(datetime): the instant as a TIMESTAMP in UTC, nine digits (measured:
+            // of a TIMESTAMP, a DATE or a text, in the session's zone, or of its own offset; a
+            // TIMESTAMP WITH LOCAL TIME ZONE is already UTC).
+            "SYS_EXTRACT_UTC" => {
+                let utc = match &v[0] {
+                    Value::Date(d) => zones::to_utc(*d, session_zone()?),
+                    Value::Timestamp(st) => stamp_utc(st)?,
+                    _ => match v[0].text_of() {
+                        Some(t) => {
+                            let (d, o) = parse_tz_text(t, at)?;
+                            zones::to_utc(d, o)
+                        }
+                        None => return Err(Stop::Refused("a value which is no datetime in SYS_EXTRACT_UTC, which the compilation refuses".into())),
+                    },
+                };
+                stamp_value(Stamp::plain(utc), at)
+            }
             "NULLIF" => {
                 if v[0].is_null_like() {
                     return Ok(Value::Null);
