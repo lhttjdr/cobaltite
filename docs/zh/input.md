@@ -966,6 +966,26 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 改前，逐个程序运行，共 330 秒：`in_java_with_the_database` 162 秒，`with_the_database_and_with_the_answers` 131 秒，`refused_with_the_database` 21 秒，`samples_of_the_guide` 9 秒，`host_length_with_the_database` 2.5 秒，`cobaltite-description` 的用例 2 秒。
 - 现在，全部同时运行：`apps/cobaltite-cli/tests/oracle` 24–30 秒，`cobaltite-description` 的用例 1 秒。
 
+### COBOL 常用的数据库
+
+COBOL 程序常用的数据存储、访问方式和过程语言（如有）：
+
+| 数据库 | COBOL 的访问方式 | 过程语言 |
+|---|---|---|
+| Oracle | Pro\*COBOL（`EXEC SQL`） | PL/SQL |
+| Db2 for z/OS 与 Db2 LUW | COBOL 的 SQL 预编译器 | SQL PL |
+| Informix | ESQL/COBOL | SPL |
+| PostgreSQL | GnuCOBOL 经 OCESQL；ODBC 或 JDBC | PL/pgSQL（以及其它 PL/\*） |
+| MySQL、MariaDB | OCESQL；ODBC 或 JDBC | 存储程序（SQL/PSM 风格） |
+| SQL Server、Sybase | Micro Focus OpenESQL（ODBC），T-SQL 方言 | T-SQL |
+| SQLite | GnuCOBOL 等经 SQL 接口或扩展 | 无自己的过程语言 |
+| IMS | COBOL 调用 DL/I | 无（DL/I，不是 SQL） |
+| IDMS | IDMS COBOL 方言的 DML | 无（其 DML） |
+| CICS 下的 VSAM；Micro Focus、ACUCOBOL-GT Vision 和 RM/COBOL 文件 | 文件 I/O 与运行时调用 | 无 |
+| Fujitsu NetCOBOL、Hitachi COBOL2002 | 经 ODBC 或 JDBC 访问上述数据库；Hitachi 另有 HiRDB | 随数据库 |
+
+Cobaltite 的 PL/SQL 解释器只覆盖 Oracle 的 PL/SQL，即 Pro\*COBOL 的块。它不执行其他数据库的过程语言：Db2 SQL PL 以及 Informix、Teradata SPL 是各自的语言；经 OpenESQL 的 T-SQL 是 Micro Focus OpenESQL 的 SQL（见下文“OpenESQL”）；PostgreSQL 的 PL/pgSQL 与 MySQL 的存储程序不由 Cobaltite 解释；ISO/IEC 9075-4（SQL/PSM）这一标准过程语言也不是上述任何一种数据库的现成语言。
+
 ### PL/SQL 解释器
 
 PL/SQL 是 Oracle 对其过程语言（procedural SQL）的专名，不是通用术语；下文的 `plsql = "interpreter"` 只针对 Oracle 的 PL/SQL。SQL 标准的过程语言是 SQL/PSM（ISO/IEC 9075-4），其他数据库各有名称：

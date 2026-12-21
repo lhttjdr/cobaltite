@@ -966,6 +966,26 @@ EC2 ビルド マシンでの実測、2026-12-21：
 - 変更前、プログラムを 1 つずつ実行して 330 秒：`in_java_with_the_database` 162 秒、`with_the_database_and_with_the_answers` 131 秒、`refused_with_the_database` 21 秒、`samples_of_the_guide` 9 秒、`host_length_with_the_database` 2.5 秒、`cobaltite-description` のケース 2 秒。
 - 変更後、すべて同時に実行：`apps/cobaltite-cli/tests/oracle` 24–30 秒、`cobaltite-description` のケース 1 秒。
 
+### COBOL でよく使うデータベース
+
+COBOL プログラムがデータに使うもの、アクセス方法、手続き型言語（あれば）：
+
+| データベース | COBOL からのアクセス | 手続き型言語 |
+|---|---|---|
+| Oracle | Pro\*COBOL（`EXEC SQL`） | PL/SQL |
+| Db2 for z/OS と Db2 LUW | COBOL の SQL プリコンパイラー | SQL PL |
+| Informix | ESQL/COBOL | SPL |
+| PostgreSQL | GnuCOBOL の OCESQL、ODBC または JDBC | PL/pgSQL（ほかの PL/\* も） |
+| MySQL、MariaDB | OCESQL、ODBC または JDBC | ストアド プログラム（SQL/PSM 風） |
+| SQL Server、Sybase | Micro Focus OpenESQL（ODBC）、T-SQL 方言 | T-SQL |
+| SQLite | GnuCOBOL などが SQL インターフェースや拡張で | 独自のものはない |
+| IMS | COBOL から DL/I 呼び出し | なし（DL/I で SQL ではない） |
+| IDMS | IDMS の COBOL 方言の DML | なし（その DML） |
+| CICS 下の VSAM、Micro Focus・ACUCOBOL-GT Vision・RM/COBOL のファイル | ファイル入出力とランタイム呼び出し | なし |
+| Fujitsu NetCOBOL、Hitachi COBOL2002 | ODBC または JDBC で上記のデータベースへ、Hitachi は HiRDB も | データベースによる |
+
+Cobaltite の PL/SQL インタープリターが扱うのは Oracle の PL/SQL、つまり Pro\*COBOL のブロックだけです。ほかのデータベースの手続き型言語は実行しません。Db2 SQL PL と Informix・Teradata の SPL はそれぞれの言語、OpenESQL 経由の T-SQL は Micro Focus OpenESQL の SQL（下記「OpenESQL」）、PostgreSQL の PL/pgSQL や MySQL のストアド プログラムは Cobaltite が解釈せず、ISO/IEC 9075-4（SQL/PSM）という標準の手続き型言語もこれらのデータベースのそのままの言語ではありません。
+
 ### PL/SQL インタープリター
 
 PL/SQL は Oracle が自らの手続き型 SQL（procedural SQL）に付けた固有名で、一般名ではありません。下記の `plsql = "interpreter"` は Oracle の PL/SQL だけを対象にします。SQL 標準の手続き型言語は SQL/PSM（ISO/IEC 9075-4）で、ほかのデータベースはそれぞれ違う名前を使います：

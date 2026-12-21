@@ -1478,6 +1478,31 @@ Measured on the EC2 build machine, 2026-12-21:
   9 s, `host_length_with_the_database` 2.5 s, the cases of `cobaltite-description` 2 s.
 - Now, all at once: `apps/cobaltite-cli/tests/oracle` 24–30 s, the cases of `cobaltite-description` 1 s.
 
+### Databases of COBOL
+
+What COBOL programs commonly use for data, how they reach it, and its procedural language, if it has
+one:
+
+| Database | How COBOL reaches it | Procedural language |
+|---|---|---|
+| Oracle | Pro\*COBOL (`EXEC SQL`) | PL/SQL |
+| Db2 for z/OS and Db2 LUW | SQL precompiler for COBOL | SQL PL |
+| Informix | ESQL/COBOL | SPL |
+| PostgreSQL | GnuCOBOL by OCESQL; ODBC or JDBC | PL/pgSQL (also other PL/\*) |
+| MySQL, MariaDB | OCESQL; ODBC or JDBC | stored programs (SQL/PSM style) |
+| SQL Server, Sybase | Micro Focus OpenESQL (ODBC), T-SQL dialect | T-SQL |
+| SQLite | GnuCOBOL and others by an SQL interface or an extension | none of its own |
+| IMS | DL/I calls of COBOL | none (DL/I, not SQL) |
+| IDMS | DML of the IDMS COBOL dialect | none (its DML) |
+| VSAM under CICS; Micro Focus, ACUCOBOL-GT Vision and RM/COBOL files | file I/O and runtime calls | none |
+| Fujitsu NetCOBOL, Hitachi COBOL2002 | ODBC or JDBC to the databases above; Hitachi also HiRDB | of the database |
+
+Cobaltite's interpreter of PL/SQL covers only Oracle's PL/SQL, the blocks of Pro\*COBOL. It does not
+execute the procedural languages of the other databases: Db2 SQL PL and Informix and Teradata SPL
+are their own languages; T-SQL through OpenESQL is the SQL of Micro Focus's OpenESQL (see
+"OpenESQL" below); PostgreSQL PL/pgSQL and MySQL stored programs are not interpreted by Cobaltite;
+and ISO/IEC 9075-4 (SQL/PSM), the standard's procedural language, is none of them as such.
+
 ### The interpreter of PL/SQL
 
 PL/SQL is Oracle's own name for its procedural SQL, not a generic term; `plsql = "interpreter"`
