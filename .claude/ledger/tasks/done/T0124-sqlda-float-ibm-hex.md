@@ -9,7 +9,7 @@ actual_min: 37
 progress: 100
 started: 2026-12-22 02:07
 finished: 2026-12-22 03:00
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0124-sqlda-float
 branch: t0124-sqlda-float
 depends: [T0109]
@@ -66,3 +66,5 @@ Commits de13bb66e, a55cba901 in t0124-sqlda-float. a55cba901: static refusal of 
 - 2026-12-22 03:58 pm: review passed; sent back for doubt 1 (MF COMP length >=256 runs with wrong data: refuse statically, 2-2 says such files do not run), doc line 698, todo item for VAR byte order. T0142 depends on this tip; will relay the new sha.
 
 - 2026-12-22 04:35 pm: fixes a55cba901 checked by PM against the review (static refusal under MF of SQLADR groups starting with a COMP length; doc line; todo item 41). False refusal of such a group used as type 1 is documented. Ready.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

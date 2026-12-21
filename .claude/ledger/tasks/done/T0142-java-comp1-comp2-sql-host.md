@@ -9,7 +9,7 @@ actual_min: 16
 progress: 100
 started: 2026-12-22 02:46
 finished: 2026-12-22 02:58
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0142-java-comp-float-sql
 branch: t0142-java-comp-float-sql
 depends: [T0124]
@@ -47,3 +47,5 @@ The Java runtime cannot read COMP-1/COMP-2 SQL host variables; T0124 listed orac
 ## Notes for others
 
 - 2026-12-22 04:35 pm: note: T0124 final tip is a55cba901 (on top of de13bb66e); merge both into the batch together.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

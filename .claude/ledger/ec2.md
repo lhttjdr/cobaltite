@@ -8,8 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0134 runtime-engineer since 2026-12-22 03:23: check + tests interp/ir/runtime/native/java/cli compile + 16 NIST (worktree t0134-undefined-follow-move)
 - T0144 procobol-engineer since 2026-12-22 03:05: install unixODBC/PostgreSQL/psqlODBC; cargo check/test cobaltite-description (feature odbc)
-- T0123 procobol-engineer since 2026-12-22 02:54: check --workspace --tests; rules, cobol, cli input, backend, interp sql, manual_pages
 
 - T0145 runtime-engineer since 2026-12-22 03:15: release build cobaltite + loop_phases, graph tests, old/new graph diff (worktree t0145-graph-reaches)
 - T0148 runtime-engineer since 2026-12-22 03:13: release build cobaltite-lsp + examples lsp_phases/parse_speed, lsp_latency.py (worktree t0148-lsp-latency)
@@ -77,3 +77,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 03:19 T0147 used 4 (box left up: others in use)
 - 2026-12-22 03:20 T0113 used 12 (review fixes: rebuild, --redo-copybook rerun, perf; box left up for others)
 - 2026-12-22 03:22 merge-191 (batch 191: T0027, T0061+T0060, T0101, T0104, T0124, T0142, T0128, T0129, T0130, T0131, T0138+T0137, T0139, T0141) used 10 (green first run: 201 binaries, 2326 passed, 0 failed; check 0 warnings; golden/NIST Java/NIST compile exit 0; overview only line endings; main pushed); box left up: others in use
+- 2026-12-22 03:21 T0123 used 27 (round 3; box left up: T0144, T0145, T0148 in use)

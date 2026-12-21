@@ -2,7 +2,7 @@
 id: T0060
 title: "CICS: function shipping to described systems (SYSID listed)"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 3
@@ -62,3 +62,5 @@ Commit 92b693e55 (branch t0060-cics-function-shipping).
 - Open: LINK SYSID as a DPL server (PM decision); remote-only conditions (busy link, ISCINVREQ, mirror abends) only via cics.conditions.
 
 ## Notes for others
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

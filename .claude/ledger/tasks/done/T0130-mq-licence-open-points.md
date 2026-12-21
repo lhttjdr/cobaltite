@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.4
 actual_min: 39
 progress: 100
-state: ready-to-merge
+state: merged
 started: 2026-12-22 01:39
 finished: 2026-12-22 02:30
 worktree: ../koopa-rs-t0130-mq-licence-open-points
@@ -76,3 +76,5 @@ Commits d8eb8524a and 961a36ff8 (review fixes) in branch t0130-mq-licence-open-p
 - 2026-12-22 02:25 pm: review (02:14) requested changes, sent back. Fix in en/zh/ja: (1) point (1) is unclear, not "probably yes": callumpjackson is IBM staff (commits as callumj@uk.ibm.com) and answered that a test pipeline beyond unit testing should be licensed; the several-developers clause already in L-APIG-BYHCL7 (9.2, 07/2021), so drop "predates the clause"; (2) image gate: refuse every image except the pinned one (9.4.0/9.4.1 are under L-CLXQ-ADXTK3, only 9.4.2–9.4.5 under L-HYGL-6STWD6); (3) point (B) explanation: in L-ASCR-N5A7RX the purpose decides (productive → IPLA; evaluation/testing → evaluation licence + IPLA); (4) zh: no space before full-width quotes (communication.md:190, evidence). Doubt: are the Bouncy Castle, org.json, jms and fscontext jars needed with allclient.jar (q134770_)?
 
 - 2026-12-22 02:30 manual-researcher: review fixes in 961a36ff8 (7 docs files, en/zh/ja). (1) now "unclear" everywhere; callumpjackson named as IBM employee (gh API: mq-helm commits as callumj@uk.ibm.com; #484 answer re-read); "predates" dropped (weblap: "participation of multiple developers" in L-APIG-BYHCL7 9.2-07/2021, L-APIG-CAUEQC 9.3, L-CLXQ-ADXTK3 9.4). (2) gate = pinned image only; README L-numbers per branch verified: 9.4.0/9.4.1 L-CLXQ-ADXTK3, 9.4.2-9.4.5 L-HYGL-6STWD6. (3) L-ASCR-N5A7RX head quoted: purpose decides; "if no agreed terms" only picks base agreement. (4) zh spaces before “” removed (evidence 1300, communication 190). DOUBT settled: q134770_ (WebFetch) "Bouncy Castle ... JAR files are required", "org.json.jar file is required", jms.jar = JMS interfaces (requirement not stated), fscontext/providerutil only for file-system JNDI; image layer 4aadc448 streamed, notices (ff0b7605...) lists bc*/javax.jms-api/jakarta.jms-api as third party code "subject to the terms and conditions of the IBM license agreement"; non_ibm_license (862f8494...) names only GPL/OFL parts; org.json not named anywhere -> part of the Program. Plan copies allclient + 3 bc + org.json + jms.jar. No page IDs added that need a test (q134770_ already cited; manual_pages scans compatibility docs only) -> no EC2. Progress 100% = 4 review points + doubt done.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

@@ -9,7 +9,7 @@ actual_min: 17
 progress: 100
 started: 2026-12-22 02:17
 finished: 2026-12-22 02:34
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0138-mq-call-parameters
 branch: t0138-mq-call-parameters
 depends: [T0137]
@@ -53,3 +53,5 @@ Goal: the MQ call table (the one T0114 added; 12 calls had no parameter list) ge
 ## Notes for others
 
 - 2026-12-22 03:50 pm: review passed; ready. Merge with T0137 (8c20dbdfa) in the same batch; graph-export.md lines 1-3: keep main intro/Related lines and format 11.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

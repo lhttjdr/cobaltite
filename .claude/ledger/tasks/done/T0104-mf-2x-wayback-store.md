@@ -2,7 +2,7 @@
 id: T0104
 title: "reference/: store the Wayback ED 2.1 images and the managed ED21–ED23 pages used by T0037"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 0.5
@@ -65,3 +65,5 @@ Follow-up b8424559e: 79 ED21 managed pages (T0101) in enterprise-developer-2.1-j
 
 - 2026-12-22 04:02 pm: follow-up from T0101 (tasks/T0101-mf-2x-jvm-families.md, Notes): register the 79 extra ED21 managed pages cited by before: lines and the VC30 managed pages/images (reference/micro-focus/*-ja-managed from T0101, sources.tsv inside); remove exact duplicate folders (2.2-2.3) after byte compare.
 - PM / T0101: the six `*-managed` folders of T0101 are deleted (every file byte-equal to a registered copy; the 79 new ED21 pages now live in enterprise-developer-2.1-ja). If T0101's branch has README rows or SHA256SUMS lines for `*-managed` paths, they must go at merge.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

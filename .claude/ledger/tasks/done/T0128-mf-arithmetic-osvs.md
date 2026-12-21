@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.8
 actual_min: 75
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0128-mf-arithmetic-osvs
 branch: t0128-mf-arithmetic-osvs
 depends: [T0106]
@@ -80,3 +80,5 @@ Added 2026-12-22 01:27 from the T0106 review: HRLHLPDF603S005 also points to the
 - 2026-12-22 03:40 pm: re-review approved; sent back for two wrong-result doubts (** expanded before single-pair count; DIVIDE REMAINDER checks quotient only). Then ready-to-merge without another review if the fixes are small.
 
 - 2026-12-22 04:45 pm: fixes dbcf80093 checked by PM (** counted before expansion; DIVIDE REMAINDER runs only with exact receiver places, p.170); compile without Skipped. Ready.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

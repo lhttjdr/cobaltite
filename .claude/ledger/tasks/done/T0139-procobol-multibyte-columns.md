@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.2
 actual_min: 27
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0139-procobol-multibyte
 branch: t0139-procobol-multibyte
 depends: []
@@ -63,3 +63,5 @@ Tests to pin (in T0123's crates): Shift_JIS line with sequence number in 73-80 a
 - For T0123: see Result (recommendation (1)-(4)).
 
 - 2026-12-22 04:25 pm: user decisions on T0139: (1) count bytes of the file encoding (--encoding) for columns 72/73-80, IRECLEN, ORECLEN and accept Shift_JIS/EUC lines; docs state the evidence is indirect; (2) for 11.1+ a UTF-8 source with any non-ASCII character (comments included) is refused (GUID-E8EED541). Relayed to T0123.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

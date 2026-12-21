@@ -9,7 +9,7 @@ actual_min: 14
 progress: 100
 started: 2026-12-22 02:46
 finished: 2026-12-22 02:57
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0141-ccsid-1201
 branch: t0141-ccsid-1201
 depends: []
@@ -54,3 +54,5 @@ T0061 left the 1200/1201/1202 transforms refused: CICS pages say 1200 is big-end
 - T0061 / follow-up: 1200/1201/1202 transforms can now be implemented (see Result). Also: evidence.md section edited by both T0061 (82696b083) and this branch; f6666b8c5 sits on top of 82696b083 so it merges cleanly after T0061.
 
 - 2026-12-22 05:15 pm: wording fixes 715707e8d checked by PM against the review; ready. Registration is in T0104.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

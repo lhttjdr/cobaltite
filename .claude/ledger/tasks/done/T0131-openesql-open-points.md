@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.4
 actual_min: 46
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0131-openesql-open-points
 branch: t0131-openesql-open-points
 depends: []
@@ -71,3 +71,5 @@ Open: Wayback was offline on 2026-12-22 (sx11 dbembe could not be checked).
 - PM: the docs-be.rocketsoftware.com search API (/api/search?q=..&page=n) works and is worth noting in tools/mf-manuals/README.md (not in my claims).
 
 - 2026-12-22 02:40 pm: review 02:21 found the NE 4.0 range wrong; sent back with (b),(c),(e),(f) wording fixes. (d) TARGETDB vs kind=postgresql goes to the OpenESQL implementation task.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

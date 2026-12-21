@@ -2,7 +2,7 @@
 id: T0027
 title: "MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: M
 estimate_h: 1
@@ -59,3 +59,5 @@ todo.md "Coverage and debugging": beyond `cobaltite test`: the reports of a fail
 - 2026-12-22 03:45 pm: review approved; sent back for: silent no-op of COBALTITE_COVERAGE with --java (refuse 32), tests for comma/tcpserver refusals, serve_tcp bind failure must end the run with an error, signal-death counts doubt.
 
 - 2026-12-22 04:28 pm: fixes fbb036cd6 checked by PM against the review list (all 5 points + flaky test root cause); ready. Remaining parts stay refused with their search record (evidence.md#mfunit-failed-test-cases); task closes with this merge.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

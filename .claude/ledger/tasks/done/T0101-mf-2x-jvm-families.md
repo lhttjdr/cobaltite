@@ -2,7 +2,7 @@
 id: T0101
 title: "MF 2.1–2.3: the remaining 18 JVM families (2.x images differ from 3.0, or other/no image)"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: L
 estimate_h: 4
@@ -67,3 +67,5 @@ Commit fbdabe4e5 (branch t0101-mf-2x-jvm). 85 JVM families: the 18 without 2.x a
 - T0103 (PARTIAL_OPEN): six JVM families were added (diagrams.rs PARTIAL_OPEN, now 27), outside my claims as T0103 was only planned: their later syntax at levels 16 and 17 (collection READ/WRITE/REWRITE/DELETE with literal keys, INVALID KEY, end markers; constructor statements without a PROCEDURE DIVISION header; level 78 field without type-specifier). 2.3 shares level 18, so only 16-17 need marks. Details: docs/evidence.md, managed-reference bullet.
 - T0102 (compatibility-notes.md micro-focus-2x, en/zh/ja ~line 717): the PARTIAL_OPEN count is now 27 (21 + 6 JVM families).
 - T0104 (reference/): my copies in reference/micro-focus/enterprise-developer-{2.1,2.2,2.2-u1,2.2-u2,2.3}-ja-managed and visual-cobol-3.0-ja-managed (each with sources.tsv; gitignored) are byte-equal to yours where both exist. Not in yours: 79 managed pages of ED21 cited by before: lines (e.g. GUID-03C3FE69, GUID-ED0FD1A6, GUID-0B5DAAAF, GUID-2C7EB37A, GUID-284420F8, GUID-AD6B1202, GUID-51037C67, GUID-A682E979, GUID-F9751434) in enterprise-developer-2.1-ja-managed, and the VC30 pages and images. They need README rows and SHA256SUMS lines; the duplicate -managed folders of 2.2-2.3 can be deleted.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

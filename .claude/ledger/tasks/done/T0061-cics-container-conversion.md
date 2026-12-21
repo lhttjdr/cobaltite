@@ -2,7 +2,7 @@
 id: T0061
 title: "CICS: container data conversion, the parts that need no tables"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -64,3 +64,5 @@ Implementation part of T0044 (split). T0054 Notes item 5: CONVERTST(NOCONVERT) w
 - 2026-12-22 03:02 runtime-engineer → PM: please register in reference/README.md and SHA256SUMS: `reference/iana/character-sets.xhtml` (main checkout), IANA "Character Sets" registry (Last Updated 2026-10-02), fetched 2026-12-22 from https://www.iana.org/assignments/character-sets/character-sets.xhtml (redirects to /assignments/character-sets), 127309 bytes, SHA-256 ecbd3f84bcf47fadc3be2f7aeed81d6c8fe32c37142b209ee9d7291333dab848. Cited for case-insensitive charset names (docs/cics.md#conversion-of-containers).
 
 - 2026-12-22 04:40 pm: follow-ups 021d08bb2 checked by PM (INVREQ 4 consistency, CCSID range 1-65535 as inference from HOSTCODEPAGE pp.174/780, IANA saved). Ready.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.4
 actual_min: 45
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0129-rest-of-area-wider
 branch: t0129-rest-of-area-wider
 depends: []
@@ -71,3 +71,5 @@ Tests that should pin it (owner T0110/PM): the refusal test of rest-of-area name
 - 2026-12-22 02:25 manual-researcher: rework started (review 02:25 fixes 1-4 + PM note: user decided 2026-12-22 to keep refusing). Clock note: the start line was first written as 02:52 by mistake; `date` said 02:25.
 - 2026-12-22 02:35 manual-researcher: examined RL207A, RL209A, IX105A, IX121A, IX217A, RL106A, SQ224A in ../koopa/testsuite/cobol85 (and re-checked the info sections of SQ107A, SQ218A-SQ223A): none lets the bytes past the record decide PASS/FAIL. Kinds: info tests (SQ107A, SQ218A-SQ223A, IX105A, RL106A), copy never compared (SQ224A, IX217A), REWRITE with status 00 or 44 accepted (IX121A), truncating MOVE only (RL207A, RL209A; both already run on main since the MOVE rule). ANSI item (14) checked in fips-21-2 text: "(See 4.4.4, general rule 6, on page VII-45; ...".
 - 2026-12-22 02:39 manual-researcher: merged main into the branch (3c4f7b5d7, docs only on my side), commit 61a329c23: evidence.md#ibm-rest-of-area (decision, 14-program table, SQ224A reason, item 14 -> GR 6, pages 4.2 PG p.13 / FD storage p.592 / CD 3.4 p.7, buffer content marked as inference), compatibility.md refusal bullet, todo.md decision removed (open: MOVE-marks idea for IX217A/SQ224A). en/zh/ja. No cargo run (no EC2; manual_pages not run: no new GUID page IDs). progress 100.
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).

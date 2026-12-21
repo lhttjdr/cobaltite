@@ -2,11 +2,11 @@
 id: T0123
 title: "Pro*COBOL FORMAT and IRECLEN as decided; COMP5 refused"
 owner: procobol-engineer
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 2
-actual_min: 64
+actual_min: 99
 progress: 100
 started: 2026-12-22 01:27
 finished: 2026-12-22 02:31
@@ -18,8 +18,8 @@ claims: [Pro*COBOL option handling (FORMAT, IRECLEN, COMP5, TERMINAL) in crates/
   - the precompiler option code
   - docs/{,zh/,ja/}input.md: COMP5 and FORMAT
 evidence: [26 GUID-B054DAC4, GUID-776F3ADD, GUID-B871F7A4, GUID-251BA944, GUID-0CB1B401, GUID-0499C071, GUID-AFBB4EE2; 10.2 2-8, 2-10, 14-16, 14-19, 14-24; 11.1 14-17; 8.0.5 3-2; 8.1.5 2-12; GS 10.2 A96113-04 2-2]
-commits: [d9c95271e, f1ccec30a]
-updated: 2026-12-22 02:37
+commits: [d9c95271e, f1ccec30a, a886e92a5, 8203f8dd7]
+updated: 2026-12-22 03:21
 ---
 
 ## Brief
@@ -29,7 +29,7 @@ Implement T0069's proposal as decided (tasks/T0069-procobol-comp5-format.md; use
 ## Time
 - 2026-12-22 01:27 → 2026-12-22 01:59 procobol-engineer (32 min)
 - 2026-12-22 02:10 → 2026-12-22 02:31 procobol-engineer (21 min)
-- 2026-12-22 02:46 → (open) procobol-engineer
+- 2026-12-22 02:46 → 2026-12-22 03:21 procobol-engineer (35 min)
 - 2026-12-22 02:01 → 2026-12-22 02:09 reviewer (8 min)
 - 2026-12-22 02:33 → 2026-12-22 02:37 reviewer (4 min)
 
@@ -60,10 +60,11 @@ Implement T0069's proposal as decided (tasks/T0069-procobol-comp5-format.md; use
 - 2026-12-22 02:31 procobol-engineer: EC2: check --workspace --tests 0 warnings; rules lib 35/35, project lib 25/25, grammars/cobol lib ok, manual_pages 2/2, cli input 19/19, project 2/2, compile 7/7, lint 30/30, scan 4/4, copybooks 3/3, format 10/10, backend 0 failures, interp sql 112/112, java sql oracle_options 1/1. Commit f1ccec30a. Docs en/zh/ja input.md (ANSI row quotes 8.0.5 3-2; tabs/multibyte and per-file project bullets) and compatibility test names. Progress 100%
 - 2026-12-22 02:37 reviewer: verdict on f1ccec30a: changes needed (2 confirmed bugs, both small). Earlier findings 1, 4, 5 fixed and tested (imply_format per file, also after --precompiler-option; db2/none/MODE=ORACLE overrides; COMP5=NO; IRECLEN=60; comment/continuation/tab lines). (A) Bug: compiler_directives.rs:560 exec_after returns `before` unchanged for comment lines, so `touched` of the previous line survives and check_precompiler_line (line 197) takes every comment line after a line with EXEC SQL or END-EXEC as in_block: a tab in such a comment is refused, 73-80 text there gets the remark, a Japanese comment there whose UTF-8 bytes pass column 72 is refused as multibyte. Fix: `return Exec { touched: before.inside, ..before }`; test: `EXEC SQL ... END-EXEC.` then `      *<tab>comment` runs. (B) Bug (docs/{,zh/,ja/}input.md ANSI row): the new cell ends with `.|` followed by the whole old cell, so the row has 4 cells; GFM drops the 4th, losing 'also when FORMAT is not given (decided 2026-12-22)' and the FREE/VARIABLE/TANDEM refusal, and the raw text contradicts itself ('73 to 80 are the identification area'). Merge into one cell. (C) Typo introduced at oracle.rs:1 'preompiler'. (D) Remark noise (brief point 2): sources with sequence numbers in 73-80 get one warning per file in every check/lint/run (not gated by executing), though Cobaltite does exactly what 8.0.5 3-2 says: nothing unknown, nothing diverges. Recommend dropping the parse warning and offering it as an SQL-group lint rule (on for agents if wanted); no digit heuristic. Not a correctness bug. (E) docs/evidence.md has no record of the 73-80 search (8.0.5 3-2 ignored; 8.1.5, 9.2, 10.2, 11.2, 12.2, 19, 23, 26 silent); add it. Concerns for T0139, not blocking: bytes counted as UTF-8 whatever the file's encoding, so a Shift_JIS/CP932 source is refused where its real bytes fit: any line, comments included, with <= 80 chars and > 80 UTF-8 bytes (e.g. `      * ` + 25 kanji); counting in the configured encoding removes the manufactured ambiguity; message says 'before column' also when chars == limit. Tab detection by equal range positions (line 196) is a heuristic; outside blocks a tab still counts 1 for IRECLEN in non-MF dialects (earlier doubt 3 only half closed). Confirmed right: 8.0.5 3-2 quote and older-guide rule; tab refusal in blocks with page; compatibility.md test names en/zh/ja; CJK spacing; no vendor-compiler comparison; no Cargo change; #[test] on renamed and new tests.
 - 2026-12-22 03:14 procobol-engineer: round 3: (A) exec_after keeps touched=before.inside on comment lines, cli test END-EXEC. then comment with tab; (D) 73-80 remark dropped (rules, precompiler_remarks, both parsers), lint rule listed in todo.md item 41 (needs source text, not small); (B) ANSI row one cell en/zh/ja; (C) typo, evidence.md 73-80 search en/zh/ja. T0139 decision folded in: merged 5a97437b5 (conflicts in input.md resolved, anchor procobol-ireclen kept); columns/IRECLEN count bytes of --encoding (InputLine.width/encoding; area check in FIXED blocks by bytes vs Cobaltite columns), UTF-8 non-ASCII refused from 11.1 and without version (InputLines.ascii_only), before 11.1 the straddle refusal kept; unknown bytes (U+FFFD) refused; tab kept. Tests: rules input_line_problems_by_counting rewritten (SJIS seq number, EUC half-width kana, UTF-8 comment, old UTF-8), cli SJIS seq number runs, UTF-8 comment refused for oracle/11.1, runs for 10.2. Docs input.md/compatibility.md en/zh/ja. EC2 run started
+- 2026-12-22 03:21 procobol-engineer: EC2: check --workspace --tests 0 warnings; rules lib 35/35 (format_values fixed for ascii_only of 8.2), cobol/grammars/core lib ok, manual_pages 2/2, cli input 19/19, project 2, compile 7, lint 30, format 10, format_corpus 1 (+1 ignored), scan 4, copybooks 3, backend 0 failed, interp sql 113/113, project lib 25/25, parser dialects 120, issues 68. Commits a886e92a5 (merge 5a97437b5), 8203f8dd7. Progress 100%
 
 ## Result
 
-Commits d9c95271e, f1ccec30a (review fixes: format per file in projects, columns 73-80 ignored with a remark by 8.0.5 3-2, tabs and ambiguous multibyte refused) in t0123-procobol-format.
+Commits d9c95271e, f1ccec30a (format per file in projects, tabs refused), a886e92a5 (merge of T0139 5a97437b5), 8203f8dd7 (round 3: columns 73-80 ignored silently by 8.0.5 3-2, lint rule in todo.md item 41; columns and IRECLEN count bytes of --encoding; UTF-8 non-ASCII refused from 11.1 and without version, comments included, GUID-E8EED541; before 11.1 refused where columns and UTF-8 bytes differ; comment lines after END-EXEC not in the block) in t0123-procobol-format.
 
 - Options (crates/cobaltite-rules/src/oracle.rs: input_lines, input_line_problem, COMP5_REFUSED): FORMAT=ANSI|VARIABLE, TERMINAL refused, VARIABLE before 11.1 refused, IRECLEN/ORECLEN positive numbers, IRECLEN > ORECLEN refused, COMP5 refused; FORMAT/IRECLEN/ORECLEN refused inline (not_inline), COMP5 inline refused (semantics build.rs).
 - Lines: CompilerDirectives::with_precompiler_lines (cobaltite-cobol), set by Dialect::with_formats for Pro*COBOL; only lines of the source (not COPY copybooks, GUID-0499C071), blank lines skipped; the first line of each kind with a count; refused only when executing (cobaltite-parser and cobaltite-backend parsers), check/lint unchanged.
