@@ -57,10 +57,11 @@ struct Book {
     /// before it do with its syntax, as strict mode goes by level (docs/compatibility-notes.md,
     /// note 4).
     by_level: bool,
-    /// Versions of the book which are transcribed in part: only the specs which name them check
-    /// them. The first version which is not partial is where `by_level` and `before:` start, so
-    /// that a diagram which a partial version lacks needs no `before:` yet. A version leaves this
-    /// list once each of its diagrams is in a spec or has `before:`.
+    /// Versions of the book whose pictures are read against the specs of a later version (each
+    /// spec names one only where its picture draws the syntax of the spec). `by_level` and
+    /// `before:` start at the first version of the book, so that a diagram which one of them
+    /// lacks needs `before:` too; what stays partial is `PARTIAL_OPEN`, and `known:` lines of
+    /// the first version which is not partial (`carry_known`).
     partial: &'static [&'static str],
     /// The coverage of the specs which the docs give, pinned for each version. Empty: printed, not
     /// pinned.
@@ -135,11 +136,11 @@ struct Strict {
 /// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:19", strict(539, 166, 77)),
-    ("MF:20", strict(386, 97, 73)),
-    ("MF:21", strict(347, 137, 45)),
-    ("MF:22", strict(293, 149, 37)),
-    ("MF", strict(103, 68, 9)),
+    ("MF:19", strict(583, 200, 87)),
+    ("MF:20", strict(430, 131, 83)),
+    ("MF:21", strict(391, 171, 55)),
+    ("MF:22", strict(337, 183, 47)),
+    ("MF", strict(147, 102, 19)),
 ];
 
 /// A [`Strict`], with its fields in their order.
@@ -388,9 +389,10 @@ struct Spec {
     no_flag: bool,
     /// `before: flagged | why`: the levels of the versions of the book before the first of the
     /// spec, which no other file of the diagram has, report each sentence, as the syntax is new;
-    /// `before: accepted | why`: they take each, as the syntax is older than the page. `None`
-    /// without the key.
-    before: Option<bool>,
+    /// `before: accepted | why`: they take each, as the syntax is older than the page;
+    /// `before: accepted from <version> | why`: the syntax came with that version, so its level
+    /// and those after it take each, and the levels before it report each. `None` without the key.
+    before: Option<Before>,
     /// The SELECT of the file `FN1`, if not the plain one.
     select: String,
     known: Vec<Known>,
@@ -552,10 +554,18 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             .collect(),
         icons,
         before: fields.get("before").map(|v| {
-            let need = || format!("{name}: before needs `flagged | why` or `accepted | why`");
+            let need = || format!("{name}: before needs `flagged | why`, `accepted | why` or `accepted from <version> | why`");
             let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{}", need()));
-            assert!(matches!(what.trim(), "flagged" | "accepted") && !why.trim().is_empty(), "{}", need());
-            what.trim() == "flagged"
+            assert!(!why.trim().is_empty(), "{}", need());
+            match what.trim().split_once(" from ") {
+                Some(("accepted", from)) => {
+                    let from = from.trim();
+                    assert!(book.versions.iter().any(|x| x.0 == from), "{name}: before: no version {from} in the book");
+                    Before { new: false, from: Some(from.to_string()) }
+                }
+                None if matches!(what.trim(), "flagged" | "accepted") => Before { new: what.trim() == "flagged", from: None },
+                _ => panic!("{}", need()),
+            }
         }),
         no_flag: fields.get("flag").is_some_and(|v| {
             let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: flag needs `none | why`"));
@@ -1761,6 +1771,13 @@ fn line_of(message: &str) -> Option<usize> {
     message.split(':').next()?.trim().parse().ok()
 }
 
+/// What `before:` says: whether the syntax is new, or the version with which it came.
+#[derive(Clone)]
+struct Before {
+    new: bool,
+    from: Option<String>,
+}
+
 /// The levels of the versions of the spec.
 fn levels(spec: &Spec) -> Vec<&'static str> {
     let mut levels: Vec<&str> = spec.versions.iter().map(|v| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1).collect();
@@ -1809,7 +1826,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     // A sentence which, by `known:`, no level of the spec takes is no syntax of the page, so not
     // of the levels before either.
     let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.says(&format!("{l} accepted"))));
-    if let Some(new) = spec.before.filter(|_| !refused) {
+    if let Some(before) = spec.before.as_ref().filter(|_| !refused) {
         // The first version of the spec which is not partial: a spec may name 2.1 to 2.3 by the
         // English pages of 2.1 and then a later version, where the versions between give the
         // syntax as text (HRLHLHPDFX14IMG).
@@ -1819,13 +1836,18 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
         let level_of = |v: &str| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
         let taken: Vec<&str> = spec.book.versions.iter().filter(|(v, _)| has(v)).map(|x| x.1).collect();
         let mut done = Vec::new();
-        for (v, level) in &spec.book.versions[..first] {
-            // A partial version is checked only by the specs which name it: what `before:` says
-            // was written for the first version which is not partial.
-            if spec.book.partial.contains(v) || has(v) || taken.contains(&level_of(v)) || done.contains(level) {
+        let from = before.from.as_ref().map(|f| spec.book.versions.iter().position(|x| x.0 == f).unwrap());
+        for (i, (v, level)) in spec.book.versions[..first].iter().enumerate() {
+            if has(v) || taken.contains(&level_of(v)) || done.contains(level) {
                 continue;
             }
             done.push(*level);
+            let new = from.map_or(before.new, |f| i < f);
+            // What the grammar cannot yet tell at the levels of the partial versions
+            // (PARTIAL_OPEN): that they report syntax which came later.
+            if new && spec.book.partial.contains(v) && PARTIAL_OPEN.contains(&spec.family.as_str()) {
+                continue;
+            }
             let c = complaints(&parse(&program(spec, &text, None), level));
             let what = if new { "flagged" } else { "accepted" };
             out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {first_full}; {}", c.join("; "))));
@@ -1893,25 +1915,50 @@ fn diagrams_of_open_esql() {
 /// to be emptied. The same holds for JVM families whose picture of 2.1 to 2.2 Update 2 draws less
 /// than that of 2.3, which shares level 18 with 2.2 Update 2, and of which no other page dates
 /// the rest (GUID-123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020): levels 16 and 17
-/// are to report it.
+/// are to report it. And for syntax which, by `before: flagged`, came after 2.3 or with it (the
+/// managed expressions GUID-0DF76551, 8A3CA9A1, 9B718B40, D98D505C; the chapter for RM/COBOL
+/// version 12 of 2.3, GUID-19C46888, B06EF9E6; $REGION and the DBCS class tests of 2.3 Update 1,
+/// GUID-C858519F, 30277FCB; ACCEPT format 6 of 4.0, GUID-8DFE6307), and for families whose 2.x
+/// picture draws less than that of 3.0 (the specs `@2.1-…` of GUID-120E9C49, 279929B9, 5654E958,
+/// BEFE7D3F, DAF10DD2, E8D2C1D1, EB68BB01, FCE41781, HRLHLHDRMF07IMG, HRLHLHPDF605IMG,
+/// ITERATORID2010IMG): the grammar has no mark of level for it yet (T0103).
 const PARTIAL_OPEN: &[&str] = &[
     "GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34",
+    "GUID-0DF76551-1D44-4B61-BFCE-9616564F77A8",
+    "GUID-120E9C49-153C-4499-A1B4-892D103C31CF",
     "GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8",
     "GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D",
+    "GUID-19C46888-347A-4429-A4BD-B6733DBC2594",
+    "GUID-279929B9-7449-4E76-9541-BD19DFF728A5",
     "GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B",
     "GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E",
+    "GUID-30277FCB-100A-4407-9EB1-AE222EE707EB",
     "GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE",
     "GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E",
+    "GUID-5654E958-E5BC-40B4-BEB9-B76467EFFD34",
     "GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B",
     "GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A",
     "GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469",
     "GUID-81641E74-444C-47FA-9E2E-C41FAFF56644",
+    "GUID-8A3CA9A1-3A38-42F4-9EA9-81129B956D5E",
+    "GUID-8DFE6307-C6BF-464D-8A0C-20A528E38BE4",
     "GUID-924AD690-08EE-4983-BCAD-D6DE0D989609",
+    "GUID-9B718B40-2336-4ED1-AC97-C2165B2562F4",
+    "GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C",
+    "GUID-BEFE7D3F-04FB-4899-A41F-D37696904801",
     "GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC",
     "GUID-C49355E8-0466-49FE-89E7-0DB7F2D64B05",
     "GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58",
+    "GUID-C858519F-7D8C-46F0-95C9-E76416320A9B",
     "GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942",
+    "GUID-D98D505C-991D-45B9-B6A9-A76EB1928223",
+    "GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18",
     "GUID-DFCD0020-35BF-4FAF-83E7-507150680859",
+    "GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588",
+    "GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43",
+    "GUID-FCE41781-4391-4E69-A843-9CAEAB3A368E",
+    "HRLHLHDRMF07IMG",
+    "HRLHLHPDF605IMG",
     "HRLHLHPDF804IMG",
     "HRLHLHPDF805IMG",
     "HRLHLHPDF821IMG",
@@ -1922,6 +1969,7 @@ const PARTIAL_OPEN: &[&str] = &[
     "HRLHLHPDFB10IMG",
     "HRLHLHPDFC11IMG",
     "HRLHLHPDFC14IMG",
+    "ITERATORID2010IMG",
 ];
 
 /// The `known:` line which covers a check at the level of a partial version: the same sentence
@@ -2159,9 +2207,9 @@ fn check(book: &'static Book) {
         println!("diagrams whose later syntax the partial levels are not yet checked to report (PARTIAL_OPEN): {}", PARTIAL_OPEN.len());
     }
     // The diagrams which the first version of the book does not have: by `before`, the levels
-    // before them report their syntax or take it. The first version is the first which is not
-    // partial.
-    let first = book.versions.iter().find(|(v, _)| !book.partial.contains(v)).unwrap().0;
+    // before them report their syntax or take it. Partial versions count: each family names
+    // them, has a spec of its own for them, or says `before:`.
+    let first = book.versions[0].0;
     let later: Vec<&str> = families
         .iter()
         .filter(|(_, f)| !f.iter().any(|s| s.versions.iter().chain(s.images.iter().map(|i| &i.0)).any(|v| v == first)))

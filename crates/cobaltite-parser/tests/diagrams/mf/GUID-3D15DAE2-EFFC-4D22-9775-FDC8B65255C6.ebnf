@@ -1,6 +1,7 @@
 id: GUID-3D15DAE2-EFFC-4D22-9775-FDC8B65255C6
 page: GUID-4BBE92FF-366B-45A8-AF56-C87EDB079EE2 GOBACK 文 (JVM COBOL), goback-statement
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-4BBE92FF-366B-45A8-AF56-C87EDB079EE2 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-3D15DAE2-EFFC-4D22-9775-FDC8B65255C6-low.png with the bytes of 3.0 (SHA-256 9a603984…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
 # 12.0: the English image (gobackstmtmanagedpng_guid-3d15dae2-effc-4d22-9_dfg1742957211, page iWhB533MzSMLBpyMKIokxQ) has the size of the Japanese image of 11.0, with the same syntax
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: procedure

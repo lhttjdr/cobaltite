@@ -5,5 +5,6 @@ place: procedure
 template: {}.
 icons: NET JVM | the line of icons of GUID-55B785D7
 note: neither DETACH nor FROM is underlined in the drawing; both are taken as required, as the statement has no other word.
+before: accepted | ATTACH and DETACH came with 2.2, level 16 as 2.1 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 92: "The ATTACH and DETACH statements"; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84); no page of ED21 to ED23 draws them (the statement list GUID-4ED9B3DC of ED21 to ED22U2 has no entry), though ED22U1 to ED23 serve the picture GUID-DB8D444E with the bytes of 3.0, which alone does not date it
 ---
 DETACH { delegate-instance | method-group } FROM event-expression

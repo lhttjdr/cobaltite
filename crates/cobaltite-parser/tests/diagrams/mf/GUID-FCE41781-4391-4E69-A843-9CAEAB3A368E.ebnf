@@ -1,6 +1,7 @@
 id: GUID-FCE41781-4391-4E69-A843-9CAEAB3A368E
 page: GUID-44DDA603-8D32-4332-8327-A612403219CC クラス, class-header
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page GUID-44DDA603 of ED23 (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references the picture with the bytes of 3.0 (2026-12-22)
 # 12.0: the English image (classheadermanaged-png_guid-fce41781-4391-4e69_gvi1742957253, page s9XigX0aCzbBi6eqwFJmIg) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX03, the CLASS-ID paragraph of the COBOL language reference

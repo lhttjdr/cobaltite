@@ -1,0 +1,56 @@
+id: HRLHLHDRMF07IMG
+page: HRLHLHDRMF01U916 DISPLAY 文 (RM/COBOL), as the chapter for RM/COBOL version 2.0 of 2.2 Update 2 draws it
+versions: 2.2U2
+# 2.2 Update 2: the page HRLHLHDRMF01U916 of ED22U2 (www.amc.rocketsoftware.co.jp/manuals/ED22U2/html) draws HRLHLHDRMF07IMG-low.png (SHA-256 5d3fae…, 2026-12-22; reference/micro-focus/enterprise-developer-2.2-u2-ja)
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8).
+template: 01 ID2 PIC X(8).
+template: 01 ID3 PIC X(8).
+template: 01 ID4 PIC X(8).
+template: 01 ID5 PIC X(8).
+template: 01 ID6 PIC X(8).
+template: 01 ID7 PIC X(8).
+template: 01 ID8 PIC X(8).
+template: 01 ID9 PIC X(8).
+template: 01 ID10 PIC X(8).
+template: 01 ID11 PIC X(8).
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+known: DISPLAY ID1 UNIT ID2 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 UNIT "LIT2" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+flag: none | the chapter for RM/COBOL draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+note: drawn again from the gif of 2.1 to 2.2 Update 1 without POS and without the ellipsis after the brace, likely slips of the redrawing; transcribed as drawn.
+known: DISPLAY SIZE ID5 | MF:19,MF:20,MF:21,MF:22,MF flagged | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; the grammar takes it at each level, a gap; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY SIZE "LIT5" | MF:19,MF:20,MF:21,MF:22,MF flagged | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; the grammar takes it at each level, a gap; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY LINE ID3 | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY LINE "LIT3" | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY POSITION ID4 | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY POSITION "LIT4" | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ERASE | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ERASE EOL | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ERASE EOS | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY BEEP | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY HIGH | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY LOW | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY BLINK | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY REVERSE | refused | a line of the brace without identifier-1, which only the drawing makes, as the picture of the chapter for RM/COBOL version 2.0 draws its phrases one under the other in the brace; no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+---
+DISPLAY { { identifier-1 | literal-1 } [ UNIT { identifier-2 | literal-2 } ]
+  | [ LINE { identifier-3 | literal-3 } ] [ POSITION { identifier-4 | literal-4 } ]
+  | [ SIZE { identifier-5 | literal-5 } ]
+  | [ ERASE [ { EOL | EOS } ] ] [ BEEP ]
+  | [ { HIGH | LOW } ] [ BLINK ] [ REVERSE ] }

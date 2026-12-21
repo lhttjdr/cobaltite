@@ -1,0 +1,16 @@
+id: GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374
+page: GUID-44DDA603-8D32-4332-8327-A612403219CC クラス, class-specification
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-44DDA603-8D32-4332-8327-A612403219CC of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U2/html) references GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374-low.png with other bytes than 3.0 (SHA-256 e7f1081d…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja); 2.3 has the bytes of 3.0 (1708f308…)
+place: source
+icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX03, the CLASS-ID paragraph of the COBOL language reference
+template: {}
+known: CLASS-ID . C1 . CONSTRAINTS . CONSTRAIN PAR1 . END CLASS . | FLAG"ISO2002" not flagged | the constraints paragraph is NET JVM (the line of icons of HRLHLHPDF210), which FLAG"ISO2002" reports; this page draws no box
+note: the picture of 2.1 to 2.2 Update 2 draws no assembly-attributes-paragraph; the paragraph itself is in 2.1 (HRLHLHPDF212IMG of the English 2.1), so the levels of these versions are not to report it (known: of the spec of 3.0).
+---
+class-header
+  [ constraints-paragraph ]
+  [ static-or-instance-field ... ]
+  [ static-or-instance-member ... ]
+  [ type-specification ... ]
+  END CLASS "."

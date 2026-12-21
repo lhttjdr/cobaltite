@@ -666,9 +666,10 @@ Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compa
 
 The BASIS mechanism of Micro Focus (`PREPROCESS(BASIS)`, HRLHLHCOMP0C to 0F): refused (compatibility.md, `LIBRARIAN` and `PANVALET`). To do it, the parser would read the file which `BASIS` names in place of the edit control file, leave out the lines which `DELETE` names and insert the lines after `INSERT`, by the sequence numbers in columns 1 to 6, and keep each line's own file and line for the messages. Open: how a text-name of `BASIS` finds its file (the page says only that it is a file name, in upper case).
 
-Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 4; plain `known: … flagged` lines of the specs at the levels 19 to 22 and `MF`, pinned by `MF_STRICT` of `crates/cobaltite-parser/tests/diagrams.rs`). The level takes syntax which no page of its versions has; each version stays ◐ there until its level has none (gaps of 2026-12-22: 77 at level 19, 73 at 20, 45 at 21, 37 at 22, 9 at `MF`):
+Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 4; plain `known: … flagged` lines of the specs at the levels 19 to 22 and `MF`, pinned by `MF_STRICT` of `crates/cobaltite-parser/tests/diagrams.rs`). The level takes syntax which no page of its versions has; each version stays ◐ there until its level has none (gaps of 2026-12-22: 87 at level 19, 83 at 20, 55 at 21, 47 at 22, 19 at `MF`):
 
 - Managed syntax which only the JVM COBOL reference of 12.0 draws, taken at levels 19 to 22: level-78 and property entries, `TYPE TO` (GUID-BAE7479C), `NULLABLE`, `ITERATOR-ID`, `AS IF`, an expression after `SIZE`, the method and procedure division headers with `AS`, the attribute clause and `BY OUTPUT` left out (GUID-133F7EF0, GUID-718D1097, GUID-C37C8AC1, GUID-CCCCC604, GUID-9DC35258, GUID-0B8BD1F7, GUID-39FA2022, GUID-E8D2C1D1, GUID-A39F9673); and `PERFORM … UNTIL EXIT` and `PERFORM USING` of the JVM reference of 9.0, taken at levels 19 to 21 (GUID-1C3D56C7, GUID-77BEC52C, GUID-4FAFD785).
+- `ACCEPT` and `DISPLAY` of the chapter for RM/COBOL version 2.0 of 2.1 to 2.2 Update 2 without identifier-1 (`ACCEPT`, `ACCEPT SIZE …`, `DISPLAY SIZE …`; GUID-279929B9@2.1-2.2U1, @2.2U2, HRLHLHDRMF07IMG@2.1-2.2U1, @2.2U2): only the drawing makes them, a line of the brace alone, and the grammar takes them at every level (10 at each level).
 - `INSPECT … BEFORE x OR y`, which 7.0 draws first (HRLHLHPDF917IMG to 920IMG), taken at levels 19 and 20.
 - `ADD` without `TO`, which only 3.0 and 4.0 draw, in a box of ANS85 (lrpdf807), taken at levels 20 to 24; the `ADD` page of 5.0 to 11.0 (HRLHLHPDF802) has no rule for it.
 - `IMPLEMENTS` of `OBJECT` without its period (HRLHLHPDZ114IMG of 12.0), taken at levels 16 to 22; `CONTENT` in the suppress phrase of `XML GENERATE`, taken from IBM at levels 20 to 22 (GUID-117DEEB2).
@@ -681,7 +682,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: compatibility-notes.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):
-    498 of 677 families in 2.1 and 2.2, 505 in 2.2 Update 1, 512 in 2.2 Update 2, 531 in 2.3 (2026-12-21). To make them
+    547 of 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2, 571 in 2.3 (2026-12-22); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 too. To make them
     full, in batches:
     - the English pages of 2.1 (`reference/micro-focus/enterprise-developer-2.1-en`, and their images on the
       Wayback Machine) draw for many families the images of 3.0 with the same bytes, where the Japanese
@@ -696,15 +697,9 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
         below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
         B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence.md);
-      - `lrpdf605` (relation condition), `lrpdf307`, `lrpdf607` and `lrfrnt01` still to read.
-    - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
-      versions, an `@<versions>` spec or `before:`;
-    - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
-      2.1; then rewrite the `before:` lines written for 3.0 whose syntax came at 16 to 18 (as `SUPPRESS` of
-      XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
-    - empty `PARTIAL_OPEN` (27 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, and six
+    - empty `PARTIAL_OPEN` (47 families, 2026-12-22: with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, the families of T0102 named in its comment, and six
       JVM families whose pictures of 2.1 to 2.2 Update 2 draw less than 2.3, docs/evidence.md) with
-      marks of the grammar for 16 to 18;
+      marks of the grammar for 16 to 18 (T0103); then `partial` can drop 2.1 to 2.3;
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with

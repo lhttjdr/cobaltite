@@ -1,6 +1,7 @@
 id: GUID-CC1F738A-466B-403C-9588-0B55F98EE16C
 page: GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 型指定子, simple-type-specifier
-versions: 3.0-8.0 10.0-12.0
+versions: 2.1-8.0 10.0-12.0
+# 2.1 to 2.2 Update 2: the page GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 of ED21 to ED22U2 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U2/html) draws the picture again with other bytes (SHA-256 f3eb8a83…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja): the same three lines in brackets, the third with written square brackets inside, beside the note "square brackets [] are required for a generic type", which is how this spec reads the picture of 3.0 (the brackets are written); 2.3 has the bytes of 3.0
 # 12.0: the English image (simple-type-specifiermanaged_guid-cc1f738a-466_gsz1742957251, page ZwVMv2gSjpZFWJ8Dr20gcw) has the size of the Japanese image of 11.0, with the same syntax
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: working-storage

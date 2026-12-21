@@ -1327,6 +1327,15 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 级别 16：英文 2.1 的 `HRLHLHPDFC0H`（Wayback 20130310212748）引用 3.0 的图 `GUID-56C6A560-…-low.png`，并增加一般规则 "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"；该图无存档（`20130310212748`、`2013`、`2014` 返回 404）。2.1 的托管 COBOL 参考（`GUID-A29D74AC`）把 `CATCH` 和 `FINALLY` 画在方括号里。
   - 级别 12 的测试所依据的 Net Express 5.0 保留字表（`lhares01`）只把 `TRY` 和 `CATCH` 列为字，不画语法，因此与此不矛盾。
   - 级别 13 至 15：未找到页面；沿用级别 12 的规则。
+- **2.x 缺少的语言参考图族**（T0102，2026-12-22）。这 55 个图族现在都写上了 2.1、有自己的 2.x 规格，或写了 `before:`。
+  - 用 SHA-256 比较 `https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>` 的图与 VC30 的图；289 个文件存放在 `reference/micro-focus/enterprise-developer-<v>-ja`（`sources.tsv`），另有 ED23 的 RM/COBOL 12 版一章的三个页面（GUID-B364669E、GUID-C343BC7C、GUID-728852C4）。
+  - 2.1 至 2.3 的页面引用的 15 个图族的图与 3.0 字节相同（JVM 的 DISPLAY、ACCEPT、EXIT、GOBACK、SORT、MOVE 语句、局部声明、类型说明符、方法名、DECLARE、集合的 CREATE 和 RESET，以及 RM/COBOL 2.0 版一章的 ASSIGN、ORGANIZATION 和 STOP RUN）；BKUIUIWNSYS003F003 的三幅图从 2.2 Update 1 起。
+  - 重画且语法不同的，因此写成 `@2.1-…` 规格：类及其头部、JVM 参考的 SET、方法头部（GUID-8A2449BE，2.1 至 2.2 Update 2 以及 2.3）、RM/COBOL 2.0 版一章的 ACCEPT、DISPLAY、符号和 USAGE，以及 HRLHLHPDF60B 和 60C 的比较条件，2.1 至 2.3 用 60D 的图画出它们（lhpdf605.gif、HRLHLHPDF605IMG-low.gif）。
+  - 由《Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0》定年（`reference/micro-focus/visual-cobol-12.0-eclux-en`；PDF 位于 `docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/…vvc120.pdf`，`api/…/resource/` 的 URL 返回 JSON 元数据）：U 函数随 2.2 Update 2（第 84 页），XML GENERATE 的 NAME、TYPE、SUPPRESS 随 2.2 Update 2（第 84 页），字段上的 CONSTANT 随 2.2 Update 1（第 88 页），ATTACH 和 DETACH 随 2.2（第 92 页），`$REGION` 以及 DBCS、KANJI、JAPANESE 字类测试随 2.3 Update 1（第 75、76 页），DECLARE 随 2.0（第 101 页）。
+  - amc 在 2.x 的文件包中提供 3.0 的文件：该版本没有页面引用的图（ED22U1 和 ED22U2 的 GUID-19C46888 与 GUID-BEFE7D3F，ED22U2 中带 EQUAL 和 EQUALS 的 GUID-DAF10DD2，ED23 的 GUID-C858519F），以及 2.x 页面画的是旧图、却以 3.0 名字提供的图。因此只靠 2.1 英文页面引用的文件名来定年的图不采用：`STOP ITERATOR`、`INSPECT` 的书写形式 5、`ITERATOR-ID` 和 `XML PARSE` 按英文 2.1 的正文转写（HRLHLHPDFC06、HRLHLHPDF90C、2.1 至 2.2 Update 1 的日文 HRLHLHPDFX14、HRLHLHPDFC0F）。
+  - 在 amc 的 ED21 至 ED23 上读过：HRLHLHDBCS0ZU903（“DBCS and KANJI class tests are not supported”）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C 和 60D、HRLHLHDRMF01 及 HRLHLHDRMF01U901 至 U935、GUID-09EFFEEC、GUID-4ED9B3DC（语句列表，ED21 至 ED22U2 没有 ATTACH 和 DETACH）、BKUIUIWNSYS003F003。
+  - 返回 404：五个版本中的 HRLHLHDRMF01U901、902、905、910、925 至 935；ED23 中的 U906 和 U907；ED21 中的 BKUIUIWNSYS003F003；ED23 之前的 GUID-E7356F19；ED22U2 之前的 GUID-FF194F09；五个版本中的 GUID-9D3EA245（`$REGION`）；五个版本中的图 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD 和 5654E958；ED23 之前的 C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574 和 279929B9。
+  - 12.0 与 10.0 的 Cumulative Changes 没有给出日期的：INSPECT 的 TRAILING、布尔 COMPUTE、STOP ITERATOR、XML PARSE 的各短语、ACCEPT FROM ENVIRONMENT（书写形式 6）、ALLOCATE、FREE、JSON GENERATE，以及 RM/COBOL 一章的 CODE-SET、RECORD DELIMITER 和 CONTROL 子句。
 
 <a id="cics-five-options-of-enterprise-developer"></a>
 

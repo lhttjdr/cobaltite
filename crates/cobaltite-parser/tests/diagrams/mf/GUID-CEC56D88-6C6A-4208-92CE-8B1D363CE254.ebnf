@@ -4,5 +4,6 @@ versions: 3.0-12.0
 place: procedure
 template: {}.
 icons: MF | the line of icons of GUID-E7356F19
+before: accepted | DECLARE came with 2.0 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101); GUID-F772A985 of 2.1 to 2.3 (page GUID-0B5DAAAF of ED21, 9d6b3fee…) draws [ AS type-specifier ] [ = value-expression ], which makes this sentence
 ---
 DECLARE { data-name } ... "=" value-expression

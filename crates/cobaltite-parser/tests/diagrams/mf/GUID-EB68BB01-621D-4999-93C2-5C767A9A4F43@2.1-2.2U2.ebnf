@@ -1,0 +1,64 @@
+id: GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43
+page: GUID-F54BF74D-C134-4391-8348-1068B0C9D3B3 SET 文 (JVM COBOL), set-statement
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-F54BF74D-C134-4391-8348-1068B0C9D3B3 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U2/html) references GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43-low.png with other bytes than 3.0 (SHA-256 dd6706ea…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja); 2.3 has the bytes of 3.0
+place: procedure
+also: working-storage | 01 C1 PIC 9. 88 CN1 VALUE 1.
+known: SET CONTENT OF ID1 TO "LIT1" "LIT1" | MF:19 accepted (slip) | the grammar takes more than one value of CONTENT OF only in parentheses, as the same format of the COBOL language reference draws it (format 19, GUID-924AD690 of HRLHLHPDFC03); this page draws none
+known: SET CONTENT OF ID1 TO "LIT1" "LIT1" | FLAG"ANS74" not flagged | the grammar takes more than one value of CONTENT OF only in parentheses, as the same format of the COBOL language reference draws it (format 19, GUID-924AD690 of HRLHLHPDFC03); this page draws none
+known: SET CONTENT OF ID1 TO "LIT1" "LIT1" | FLAG"ANS85" not flagged | the grammar takes more than one value of CONTENT OF only in parentheses, as the same format of the COBOL language reference draws it (format 19, GUID-924AD690 of HRLHLHPDFC03); this page draws none
+known: SET CONTENT OF ID1 TO "LIT1" "LIT1" | FLAG"COBOL370" not flagged | the grammar takes more than one value of CONTENT OF only in parentheses, as the same format of the COBOL language reference draws it (format 19, GUID-924AD690 of HRLHLHPDFC03); this page draws none
+known: SET CONTENT OF ID1 TO "LIT1" "LIT1" | FLAG"OS390" not flagged | the grammar takes more than one value of CONTENT OF only in parentheses, as the same format of the COBOL language reference draws it (format 19, GUID-924AD690 of HRLHLHPDFC03); this page draws none
+known: SET CONTENT OF ID1 TO "LIT1" "LIT1" | FLAG"ENTCOBOL" not flagged | the grammar takes more than one value of CONTENT OF only in parentheses, as the same format of the COBOL language reference draws it (format 19, GUID-924AD690 of HRLHLHPDFC03); this page draws none
+known: SET CONTENT OF ID1 TO "LIT1" "LIT1" | FLAG"ISO2002" not flagged | the grammar takes more than one value of CONTENT OF only in parentheses, as the same format of the COBOL language reference draws it (format 19, GUID-924AD690 of HRLHLHPDFC03); this page draws none
+known: SET ID1 TO ID1 2 + 3 | MF:19 accepted (slip) | the ellipsis is drawn after the sending operand here, but after the receiving identifier in the same format of the COBOL language reference (identifier-18 of GUID-CAD90412, HRLHLHPDFC03), as the grammar has it
+known: SET ID1 TO ID1 2 + 3 | FLAG"ANS74" not flagged | the ellipsis is drawn after the sending operand here, but after the receiving identifier in the same format of the COBOL language reference (identifier-18 of GUID-CAD90412, HRLHLHPDFC03), as the grammar has it
+known: SET ID1 TO ID1 2 + 3 | FLAG"ANS85" not flagged | the ellipsis is drawn after the sending operand here, but after the receiving identifier in the same format of the COBOL language reference (identifier-18 of GUID-CAD90412, HRLHLHPDFC03), as the grammar has it
+known: SET ID1 TO ID1 2 + 3 | FLAG"COBOL370" not flagged | the ellipsis is drawn after the sending operand here, but after the receiving identifier in the same format of the COBOL language reference (identifier-18 of GUID-CAD90412, HRLHLHPDFC03), as the grammar has it
+known: SET ID1 TO ID1 2 + 3 | FLAG"OS390" not flagged | the ellipsis is drawn after the sending operand here, but after the receiving identifier in the same format of the COBOL language reference (identifier-18 of GUID-CAD90412, HRLHLHPDFC03), as the grammar has it
+known: SET ID1 TO ID1 2 + 3 | FLAG"ENTCOBOL" not flagged | the ellipsis is drawn after the sending operand here, but after the receiving identifier in the same format of the COBOL language reference (identifier-18 of GUID-CAD90412, HRLHLHPDFC03), as the grammar has it
+known: SET ID1 TO ID1 2 + 3 | FLAG"ISO2002" not flagged | the ellipsis is drawn after the sending operand here, but after the receiving identifier in the same format of the COBOL language reference (identifier-18 of GUID-CAD90412, HRLHLHPDFC03), as the grammar has it
+known: SET ID1 TO FALSE | FLAG"ANS74" not flagged | the page has no line of icons, but FALSE is in a box of MF ENT ISO2002 in the same format of the COBOL language reference (format 2, GUID-5A2A8882 of HRLHLHPDFC03), whose icons FLAG uses
+known: SET ID1 TO TRUE | FLAG"ANS74" not flagged | FLAG follows the box of the same format in the COBOL language reference, ANS85 around TO TRUE (format 2, HRLHLHPDFC03); this page of the JVM COBOL reference has no icons
+known: SET SIZE OF ID1 TO ID1 | FLAG"ANS74" not flagged | FLAG follows the boxes of the same formats in the COBOL language reference, NET JVM around formats 18 to 21 (HRLHLHPDFC03); this page of the JVM COBOL reference has no icons
+known: SET SIZE OF ID1 TO ID1 | FLAG"ANS85" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"COBOL370" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"OS390" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"ENTCOBOL" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"ISO2002" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ANS74" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ANS85" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"COBOL370" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"OS390" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ENTCOBOL" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ISO2002" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ANS74" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ANS85" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"COBOL370" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"OS390" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ENTCOBOL" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ISO2002" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ANS74" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ANS85" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"COBOL370" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"OS390" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ENTCOBOL" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ISO2002" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ANS74" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ANS85" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"COBOL370" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"OS390" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ENTCOBOL" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ISO2002" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ANS74" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ANS85" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"COBOL370" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"OS390" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ENTCOBOL" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ISO2002" not flagged | the same
+note: the picture draws TO alone where 3.0 draws { TO | = }; its names have no numbers, as drawn. condition is a condition-name, as in the spec of 3.0.
+---
+SET { SIZE OF identifier TO { identifier | integer } ...
+    | CONTENT OF identifier TO { literal } ...
+    | { identifier | condition-name } ... TO { identifier | condition-name | TRUE | FALSE }
+    | identifier TO { identifier | literal | arithmetic-expression } ... }

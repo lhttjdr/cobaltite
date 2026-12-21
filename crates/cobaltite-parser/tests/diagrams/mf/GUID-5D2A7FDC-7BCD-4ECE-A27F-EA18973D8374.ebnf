@@ -1,6 +1,7 @@
 id: GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374
 page: GUID-44DDA603-8D32-4332-8327-A612403219CC クラス, class-specification
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page GUID-44DDA603 of ED23 (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374-low.png with the bytes of 3.0 (SHA-256 1708f308…, 2026-12-22)
 # 12.0: the English image (classspecmanaged-png_guid-5d2a7fdc-7bcd-4ece-a_gaf1742957186, page s9XigX0aCzbBi6eqwFJmIg) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX03, the CLASS-ID paragraph of the COBOL language reference
@@ -8,6 +9,7 @@ template: {}
 note: the page (managed COBOL reference) has no line of icons; the class is the whole source unit (コンテキスト: プログラム構造, 型). The drawing has END CLASS with a period.
 known: CLASS-ID . C1 . CONSTRAINTS . CONSTRAIN PAR1 . END CLASS . | FLAG"ISO2002" not flagged | the constraints paragraph is NET JVM (the line of icons of HRLHLHPDF210), which FLAG"ISO2002" reports; this page draws no box
 known: CLASS-ID . C1 . ASSEMBLY-ATTRIBUTES . END CLASS . | FLAG"ISO2002" not flagged | the assembly attributes paragraph is NET JVM (the line of icons of HRLHLHPDF212), which FLAG"ISO2002" reports; this page draws no box
+known: CLASS-ID . C1 . ASSEMBLY-ATTRIBUTES . END CLASS . | MF:16,MF:17 flagged (sourced) | the assembly attributes paragraph is in 2.1 (HRLHLHPDF212IMG of the English 2.1, reference/micro-focus/enterprise-developer-2.1-en), though the picture of the class of 2.1 to 2.2 Update 2 does not draw it
 ---
 class-header
   [ constraints-paragraph ]

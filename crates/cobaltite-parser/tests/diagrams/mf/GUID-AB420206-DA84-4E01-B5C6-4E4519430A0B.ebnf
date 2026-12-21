@@ -4,6 +4,7 @@ versions: 3.0-11.0
 place: procedure
 template: {}.
 icons: ENT MF | the line of icons of GUID-EA039140
+before: flagged | no page nor picture GUID-AB420206 in ED21 to ED23 (www.amc.rocketsoftware.co.jp/manuals, 404, 2026-12-22); the reserved words table of 3.0 (HRLHLHARES01U005, VC30) marks ALLOCATE, FREE, JSON and END-JSON MF19, where that of 2.1 and 2.3 has ALLOCATE and FREE for ISO2002 only and no JSON
 ---
 JSON GENERATE identifier-1 FROM identifier-2 [ COUNT IN identifier-3 ]
 [ NAME OF { identifier-4 IS literal-1 } ... ] [ SUPPRESS { identifier-5 } ... ]

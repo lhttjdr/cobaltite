@@ -1,6 +1,7 @@
 id: GUID-C37C8AC1-3FA2-4752-9E87-A443D9680B14
 page: GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 型指定子, type-specifier
-versions: 3.0-8.0 10.0-11.0
+versions: 2.1-8.0 10.0-11.0
+# 2.1 to 2.3: the page GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-C37C8AC1-3FA2-4752-9E87-A443D9680B14-low.png with the bytes of 3.0 (SHA-256 f3051637…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: working-storage
 icons: ISO2002 MF | the page has no line of icons; BINARY-CHAR to BINARY-DOUBLE are ISO2002 MF in HRLHLHPDF40Q (USAGE) and HRLHLHPDF402

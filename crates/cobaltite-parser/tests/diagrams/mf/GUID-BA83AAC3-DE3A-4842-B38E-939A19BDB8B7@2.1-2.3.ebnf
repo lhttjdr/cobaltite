@@ -1,0 +1,9 @@
+id: GUID-BA83AAC3-DE3A-4842-B38E-939A19BDB8B7
+page: HRLHLHPDFC06 STOP 文, format 3, as the English text of 2.1 gives it
+versions: 2.1-2.3
+# 2.1 to 2.3: from the text of the English HRLHLHPDFC06 of 2.1 (reference/micro-focus/enterprise-developer-2.1-en): "STOP ITERATOR may only be specified in the context of an Iterator." and "The STOP ITERATOR statement has the effect of terminating the iterator."; the Japanese pages of ED21 to ED23 draw formats 1 and 2 only (lrpdfc19, lrpdfc20). What 2.1 has, 2.2 to 2.3 keep. The picture which the English page names is not dated: amc serves the files of 3.0 in the 2.x bundles
+place: procedure
+template: {}.
+icons: NET JVM | the line of icons before format 3
+---
+STOP ITERATOR

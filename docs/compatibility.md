@@ -123,13 +123,14 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 3.0, 4.0 | `MF:19` | ◐ | 296 / 539 (54.9%) | 166 | 77 |
-| 5.0 | `MF:20` | ◐ | 216 / 386 (56.0%) | 97 | 73 |
-| 6.0, 7.0 | `MF:21` | ◐ | 165 / 347 (47.6%) | 137 | 45 |
-| 8.0, 9.0 | `MF:22` | ◐ | 107 / 293 (36.5%) | 149 | 37 |
-| 10.0, 11.0, 12.0 | `MF` | ◐ | 26 / 103 (25.2%) | 68 | 9 |
+| 3.0, 4.0 | `MF:19` | ◐ | 296 / 583 (50.8%) | 200 | 87 |
+| 5.0 | `MF:20` | ◐ | 216 / 430 (50.2%) | 131 | 83 |
+| 6.0, 7.0 | `MF:21` | ◐ | 165 / 391 (42.2%) | 171 | 55 |
+| 8.0, 9.0 | `MF:22` | ◐ | 107 / 337 (31.8%) | 183 | 47 |
+| 10.0, 11.0, 12.0 | `MF` | ◐ | 26 / 147 (17.7%) | 102 | 19 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
+- Since 2026-12-22 (T0102) the checks of each level include 44 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`): 34 are sourced exceptions (the comparisons which HRLHLHPDF60B and 60C of 2.1 to 2.3 draw with the picture of 60D, several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE), 10 are gaps (ACCEPT and DISPLAY of the chapter for RM/COBOL version 2.0 without identifier-1, which only the drawing makes and the grammar takes).
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
