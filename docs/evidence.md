@@ -1782,3 +1782,75 @@ Checked on 2026-12-22 for [input.md](input.md#procobol-ireclen) (ledger T0139). 
   - A source read as UTF-8 with a character above ASCII is outside what 11.1 to 26 support, whatever the columns say. Counting UTF-8 bytes there rests on no page.
   - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
   - Tabs: no page of any release.
+
+<a id="tsql"></a>
+
+## T-SQL: the procedures which COBOL calls through OpenESQL
+
+Researched on 2026-12-22 for [The interpreter of T-SQL](input.md#the-interpreter-of-t-sql) (ledger T0068). Nothing is built yet. An OpenESQL program reaches T-SQL only through `CALL` or `EXECSP` of a stored procedure, alone or as the query of a cursor. What comes back is output parameters, a return status, result sets and messages. An interpreter would run the bodies of those procedures and send their statements of SQL to the database or to the answers, as the PL/SQL interpreter does. It would be for SQL Server 2017, 2019, 2022 and 2025: the versions of the Transact-SQL reference on Microsoft Learn, and the versions OpenESQL of Visual COBOL 12.0 was tested with.
+
+- **What OpenESQL calls** (Visual COBOL 12.0, `reference/micro-focus/visual-cobol-12.0-en/`):
+  - `CALL`, format 1: `[FOR :host_integer] [:result_hvar =] CALL stored_procedure_name [(parameter, ...)]`. A parameter is a literal, a DECLARE CURSOR ("only with Oracle 8 or later") or `[keyword =] :param_hvar [IN | INPUT | INOUT | OUT | OUTPUT]`, and INPUT is "(default)". `result_hvar` is "A host variable to receive the procedure or function result" (iaq1742951816041).
+  - `CALL`, format 2, `CALL function_name (parm_list) INTO :result_hvar`, is for "A *ProCOBOL database function" (iaq1742951816041), not for SQL Server.
+  - `EXECSP` "is an alternative to the CALL statement and provides backward compatibility with the Rocket Software Embedded SQL Toolkit for Microsoft SQL Server". Its parameters are literals or `[keyword =] :param_hvar [OUT | OUTPUT]`, and `WITH RECOMPILE` "Is ignored and has no effect" (gmc1742952483983).
+  - "If a stored procedure returns one or more result sets, you must first declare it using the DECLARE CURSOR statement", then OPEN and FETCH. After SQLCODE 100, `GET NEXT RESULT SET` gives 0 if another result set is there and 100 if not (yiw1742952217328, qez1742952484255). DECLARE CURSOR takes "A valid stored procedure call which returns a result set" (vrs1742952484075).
+  - Arrays: "The stored procedure "sees" one call for each "row" of parameters" (yiw1742952217328).
+  - "stored procedure calls are much less portable between data sources than other OpenESQL statements" (yiw1742952217328). Net Express 3.0 (dbesql.htm, 7.12, 1998) has the same list with "Return a result", and "Currently OpenESQL supports only a single result set".
+  - "For this release, OpenESQL was tested with: ... SQL Server 2017, 2019, 2022, and 2025" (txg1742951277566).
+  - SQL CLR stored procedures written in COBOL (SPDISPLAY, SQLCLRTRANS and the other pages under yiw1742952217328) run inside SQL Server under .NET. They are not T-SQL and are out of scope.
+- **What SQL Server gives back** (Microsoft Learn, fetched on 2026-12-22 into `reference/microsoft/sql-server-tsql/`, see its `sources.tsv`; the page ID is the name of the page in the URL):
+  - "SQL Server stored procedures have four mechanisms used to return data": a result set for each SELECT, output parameters, a cursor output parameter, and "an integer return code". "Output parameters and return codes are the last items returned to the client by SQL Server; they are not returned to the application until SQLMoreResults returns SQL_NO_DATA." "any Transact-SQL stored procedure that contains an output cursor parameter cannot be called by ODBC applications" (processing-stored-procedure-results, SQL Server Native Client, monikers 2017 and 2019).
+  - RETURN: "Stored procedures can return an integer value to a calling procedure or an application". "If a procedure tries to return a null value (for example, using RETURN @status when @status is NULL), a warning message is generated and a value of 0 is returned" (return-transact-sql).
+  - Messages: "PRINT statements cause the SQL statement execution to return SQL_SUCCESS_WITH_INFO, and a subsequent call to SQLGetDiagRec returns a SQLState of 01000. A RAISERROR with a severity of ten or lower behaves the same as PRINT. A RAISERROR with a severity of 11 or higher causes the execute to return SQL_ERROR, and a subsequent call to SQLGetDiagRec returns SQLState 42000." (processing-statements-that-generate-messages, SQL Server Native Client). With the SQLSTATE page of OpenESQL (fne1742952527671), PRINT is then SQLCODE 1 and RAISERROR of severity 11 or more SQLCODE -10000.
+  - THROW: "When THROW is used to initiate the exception, the severity is always set to 16"; its number is from 50,000 to 2,147,483,647 (throw-transact-sql). RAISERROR with a text raises error 50000, and "Severity levels from 20 through 25 are considered fatal. If a fatal severity level is encountered, the client connection is terminated" (raiserror-transact-sql).
+  - TRY...CATCH "catches all execution errors that have a severity higher than 10 that don't close the database connection", but not compile errors and name resolution errors at its own level. "Errors trapped by a CATCH block aren't returned to the calling application." ERROR_NUMBER, ERROR_SEVERITY, ERROR_STATE, ERROR_PROCEDURE, ERROR_LINE and ERROR_MESSAGE give the error (try-catch-transact-sql).
+  - For an error of a statement which the database ran, the driver gives the number (SQL_DIAG_NATIVE) and SQL_DIAG_SS_SEVERITY, SQL_DIAG_SS_MSGSTATE, SQL_DIAG_SS_PROCNAME and SQL_DIAG_SS_LINE (sqlgetdiagfield of SQL Server Native Client): what ERROR_* returns.
+  - "A local temporary table created in a stored procedure is dropped automatically when the stored procedure is finished. The table can be referenced by any nested stored procedures executed by the stored procedure that created the table. The table can't be referenced by the process that called the stored procedure that created the table." (create-table-transact-sql).
+  - `SELECT @v = ...`: "If the SELECT statement returns more than one value, the variable gets the last value that the query returns. If the SELECT statement returns no rows, the variable keeps its current value." (select-local-variable-transact-sql).
+  - EXECUTE: "Exceeding the maximum of 32 nesting levels causes the complete calling chain to fail"; "A parameter isn't part of a transaction"; DEFAULT gives the default of the parameter, and an error if it has none (execute-transact-sql).
+- **Versions.**
+  - The pages of the Transact-SQL reference on Learn have the monikers sql-server-2017, sql-server-ver15 (2019), sql-server-ver16 (2022) and sql-server-ver17 (2025), and an "Applies to" line where an element is newer.
+  - "To access the online documentation for SQL Server 2005 - 2014, see SQL Server previous versions documentation", and "SQL Server 2014 (12.x) Transact-SQL content is only available offline" (previous-versions-sql-server). None of the pages read has a moniker of SQL Server 2016.
+  - What came with each version, from the "What's new" page of the version:
+
+| Version (`kind`) | Learn moniker | Language added, as the page lists it |
+| --- | --- | --- |
+| 2017 (`"sqlserver:2017"`) | sql-server-2017 | CONCAT_WS, TRANSLATE, TRIM, WITHIN GROUP of STRING_AGG; graph tables and MATCH |
+| 2019 (`"sqlserver:2019"`) | sql-server-ver15 | APPROX_COUNT_DISTINCT; UTF-8 collations; scalar UDF inlining (no change of results) |
+| 2022 (`"sqlserver:2022"`) | sql-server-ver16 | WINDOW clause, IS [NOT] DISTINCT FROM, DATE_BUCKET, GENERATE_SERIES, IGNORE/RESPECT NULLS of FIRST_VALUE and LAST_VALUE, ISJSON, JSON_PATH_EXISTS, JSON_OBJECT, JSON_ARRAY, APPROX_PERCENTILE_CONT and _DISC, GREATEST, LEAST, STRING_SPLIT, DATETRUNC, LTRIM, RTRIM, TRIM, LEFT_SHIFT, RIGHT_SHIFT, BIT_COUNT, GET_BIT, SET_BIT |
+| 2025 (`"sqlserver:2025"`) | sql-server-ver17 | REGEXP_LIKE, _REPLACE, _SUBSTR, _INSTR, _COUNT, _MATCHES, _SPLIT_TO_TABLE; JSON_OBJECTAGG, JSON_ARRAYAGG, the json type; SUBSTRING without length; bigint of DATEADD; UNISTR, PRODUCT, CURRENT_DATE, EDIT_DISTANCE, EDIT_DISTANCE_SIMILARITY, JARO_WINKLER_DISTANCE and _SIMILARITY, BASE64_ENCODE and _DECODE, `\|\|`; vector type and functions |
+
+- **How it fits the design** (proposal, as [input.md](input.md#the-interpreter-of-t-sql) says):
+  - A crate of its own, `crates/cobaltite-tsql`, after the Transact-SQL reference and the errors of SQL Server; not a mode of `cobaltite-plsql`. It shares the frame of embedded SQL: host variables, the SQLCA, the answers.
+  - `[database] tsql = "database" | "interpreter" | "mock"`, as `plsql` is: the key that [A database through ODBC](input.md#a-database-through-odbc) leaves to be named. `"interpreter"` needs `kind = "sqlserver:V"` with V one of 2017, 2019, 2022 and 2025; another V, or none, is refused with the list.
+  - Where the bodies come from: `CREATE PROCEDURE` which the program runs with `EXEC SQL`, kept in the session, as for PL/SQL; and files of T-SQL named in the description (a new key, `[database] procedures`). A `CALL` of a procedure which neither gives goes to the database with `connect` and is refused without it.
+  - Statements of SQL in a body (SELECT, INSERT, UPDATE, DELETE, MERGE, CREATE TABLE #t, transactions) go to the database with `connect`, and to the answers without it, with the local variables as parameters. There is no SQL engine of our own.
+  - The interpreter keeps the rules of the pages above: the return status (0 for NULL, with the warning), output parameters only after the last result set, the result sets of SELECT in order, PRINT and RAISERROR as diagnostics with their SQLSTATE, TRY...CATCH by severity, `SELECT @v` keeps the last row, temporary tables dropped when their procedure ends, 32 levels.
+  - It also gives the indexer the flow and data of the procedures after the COBOL program (priority 1), with a database or without one.
+- **Tests to pin each conclusion** (names to be chosen by the tasks; each names its page):
+  - `:RC = CALL P(:A IN, :B OUT)` puts the return status into RC and the output into B (iaq1742951816041, return-transact-sql).
+  - `EXECSP P :A, :B OUT` does the same; `WITH RECOMPILE` changes nothing (gmc1742952483983).
+  - `RETURN` of NULL gives 0 and the warning (return-transact-sql).
+  - Two SELECTs in a procedure under `DECLARE C CURSOR FOR CALL P`: FETCH to 100, `GET NEXT RESULT SET` 0, then 100 and `02000` (yiw1742952217328, qez1742952484255).
+  - PRINT and RAISERROR of severity 10: SQLSTATE 01000, SQLCODE 1; RAISERROR of severity 16: 42000, SQLCODE -10000, error 50000 (processing-statements-that-generate-messages, fne1742952527671, raiserror-transact-sql).
+  - An error inside BEGIN TRY goes to the CATCH block with ERROR_NUMBER and ERROR_MESSAGE; a CATCH which does not raise again gives the program SQLCODE 0 (try-catch-transact-sql).
+  - `SELECT @v = col` over several rows keeps the last, over none keeps the old value (select-local-variable-transact-sql).
+  - A `#t` made in a procedure is gone after it returns, and a nested procedure sees it (create-table-transact-sql).
+  - A 33rd nested EXECUTE fails (execute-transact-sql).
+  - A function of 2022 under `"sqlserver:2019"`, and one of 2025 under `"sqlserver:2022"`, are refused (what's new pages).
+  - `kind = "sqlserver"` without a version, or `"sqlserver:2016"`, with `tsql = "interpreter"` is refused with the list of versions (previous-versions-sql-server, txg1742951277566).
+  - The same programs with `tsql = "database"` against SQL Server and with the interpreter give the same SQLCA, host variables and result sets.
+- **Refused from the start, with the reason:**
+  - A cursor output parameter: "cannot be called by ODBC applications" (processing-stored-procedure-results).
+  - Output host variables of a procedure called through `DECLARE CURSOR`: SQL Server sends them only after the last result set, and no OpenESQL page says when it moves them into the host variables (the SQL CLR note of yiw1742952217328 is about SQL CLR only).
+  - SQLSTATE after THROW, and after an error which the interpreter raises itself (division by zero, conversion): no page gives the SQLSTATE that the driver gives for them. The SQLCODE is -10000, as the severity is above 10, so the class is neither 01 nor IM (fne1742952527671). The SQLSTATE of PRINT and RAISERROR is known (above).
+  - `SQLERRMC` and `MFSQLMESSAGETEXT` after an error which the interpreter raises without a database: the text starts with what the driver puts in front of it, and only examples show that.
+  - RAISERROR of severity 20 to 25: it closes the connection.
+  - Comparing and ordering texts without a database, except in a binary collation: the result depends on the collation of the database, and the interpreter has none of its own.
+  - Table variables, T-SQL cursors (DECLARE CURSOR inside a body), dynamic SQL (EXEC of a string, sp_executesql) without a database, and SQL CLR procedures: for later units, refused until then.
+  - CALL format 2 (`INTO`): a Pro*COBOL function, not SQL Server (iaq1742951816041).
+- **Searched without a result.**
+  - The Visual COBOL 12.0 pages of stored procedures, CALL, EXECSP, DECLARE CURSOR, GET NEXT RESULT SET, the SQLCA, and SQLSTATE and SQLCODE Values: none says when the output parameters of a cursor CALL reach the host variables, nor what OpenESQL puts into SQLERRD(3) after CALL.
+  - Microsoft Learn: a table from the numbers of errors of SQL Server to the SQLSTATE of ODBC Driver 17 or 18 for SQL Server was not found. The page of messages is a SQL Server Native Client page (monikers 2017 and 2019 only), and Native Client is removed from SQL Server 2022 on ("What's new in SQL Server 2022", Platform). No page of the ODBC Driver for SQL Server says that it gives other SQLSTATEs.
+  - The archived T-SQL reference of SQL Server 2014 and before: only offline (previous-versions-sql-server). It was not downloaded, as Visual COBOL 12.0 was not tested with those versions.
+  - Programs: no OpenESQL program with `EXECSP`, `BEGIN TRY` or `RAISERROR` in the corpora of this repository (`grep` of `*.cbl`, `*.cob`, `*.sql` and `*.toml`, 2026-12-22). Which elements programs really use is therefore not measured. The scope above follows the brief and the pages.

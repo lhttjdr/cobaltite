@@ -2076,6 +2076,15 @@ The cases of the interpreter, which Oracle Database runs as well, are in
 | `oracle = false` | a case which the manual decides and Oracle Database Free 23.26.4 does otherwise; Oracle Database does not run it |
 | `database = true` | a case whose SQL needs a database: the interpreter runs it with Oracle Database, and the statements `setup` and `cleanup` at the top of the file make and drop its tables |
 
+### The interpreter of T-SQL
+
+Planned, not built: an interpreter of T-SQL for the stored procedures of SQL Server which an OpenESQL program calls with `CALL` or `EXECSP` (iaq1742951816041, gmc1742952483983). It follows the model of the PL/SQL interpreter, in a crate of its own. Research, scope, versions, tests and refusals: [evidence.md](evidence.md#tsql).
+
+- `[database] tsql = "database" | "interpreter" | "mock"` (proposed name), as `plsql` is for Pro\*COBOL. `"interpreter"` needs `kind = "sqlserver:2017"`, `"sqlserver:2019"`, `"sqlserver:2022"` or `"sqlserver:2025"`. These are the versions of the Transact-SQL reference on Microsoft Learn and the versions OpenESQL of Visual COBOL 12.0 was tested with (txg1742951277566).
+- The interpreter runs the body of the procedure: variables, IF and WHILE, RETURN, EXECUTE of other procedures, TRY...CATCH, RAISERROR, THROW and PRINT, the built-in functions of its version. The statements of SQL in the body, temporary tables included, go to the database with `connect` and to the answers without it. There is no SQL engine of our own.
+- The procedure gives the program the return status (`:R = CALL`), output parameters, result sets (a cursor of the CALL, `GET NEXT RESULT SET`) and messages. They follow SQL Server's rules: RETURN of NULL is 0, PRINT is SQLSTATE 01000, RAISERROR of severity 11 or more is 42000 (SQLCODE 1 and -10000 by OpenESQL's rule, fne1742952527671).
+- Refused from the start: cursor output parameters, the output host variables of a procedure called as a cursor, the SQLSTATE of THROW and of errors that the interpreter raises itself, and comparing texts without a database except in a binary collation.
+
 ### OpenESQL
 
 With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the precompiler of Micro Focus, are executed as well. So they are with the directive `SQL` in the source, as `DBMAN=ODBC` is its default (HRDBRHSQLO0H of Visual COBOL 11.0); the built-in `SQLCA` still needs `sql = "openesql"`.
