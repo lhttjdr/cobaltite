@@ -4171,8 +4171,13 @@ end
 # A generic scalar function call: a name and a bracket braced argument list. The name may be
 # qualified by a schema or a package, as `hr.tax_rate (empno)` or `DBMS_LOB.SUBSTR (...)` (SQL
 # Language Reference 23ai, ch. 7 "About User-Defined Functions", p. 520).
+#
+# A field after the parentheses, `a(i).n`, is an element of a collection of records in the DML
+# statement of a FORALL of PL/SQL (PL/SQL Language Reference 23, ch. 14, "FORALL Statement";
+# measured on Oracle Free 23.26.4, tests/cases/forall.toml of cobaltite-plsql).
 def scalarFunctionCall =
     functionName '(' [ functionArgument (',' functionArgument)* ] ')'
+    ( '.' identifier )*
 
   where def functionName =  identifier ('.' identifier)*  end
 end
