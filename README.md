@@ -367,10 +367,11 @@ Cobaltite that take the place of the middleware and the databases when there are
 
 - The interpreter executes `EXEC CICS`, DL/I of IMS, the communication module and `EXEC SQL` without
   the real middleware. What they would give comes from the input description; SQL can also go to an
-  Oracle database. PL/SQL blocks can go to the PL/SQL interpreter, which takes the place of the
-  database's PL/SQL engine and is checked against a real Oracle Database.
+  Oracle database. Procedural SQL (PL/SQL of Oracle; later SQL PL of Db2 and T-SQL) can go to
+  Cobaltite's interpreter of that language, which takes the place of the database's engine and is checked
+  against the real database.
 - Solid arrows are calls or uses; dashed ones lead to the external databases.
-- Grey dashed boxes are planned in [docs/todo.md](docs/todo.md) and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, OpenTP1 of Hitachi, and Db2 and other databases through ODBC.
+- Grey dashed boxes are planned in [docs/todo.md](docs/todo.md) and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, OpenTP1 of Hitachi, the interpreters of SQL PL and T-SQL, and Db2 and other databases through ODBC.
 
 
 ## Crates
