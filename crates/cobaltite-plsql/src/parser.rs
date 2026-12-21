@@ -305,7 +305,7 @@ impl<'v> Parser<'v> {
             None
         };
         if self.eat_symbol(";") {
-            return Ok(Subprogram { kind, name, parameters, return_type, declarations: Vec::new(), body: Vec::new(), handlers: Vec::new(), at, forward: true });
+            return Ok(Subprogram { kind, name, parameters, return_type, declarations: Vec::new(), body: Vec::new(), handlers: Vec::new(), at, forward: true, stored: false, package: None });
         }
         if !(self.eat_word("IS") || self.eat_word("AS")) {
             return self.not_yet("this form of subprogram declaration");
@@ -334,7 +334,7 @@ impl<'v> Parser<'v> {
             }
         }
         self.symbol(";")?;
-        Ok(Subprogram { kind, name, parameters, return_type, declarations, body, handlers, at, forward: false })
+        Ok(Subprogram { kind, name, parameters, return_type, declarations, body, handlers, at, forward: false, stored: false, package: None })
     }
 
     fn declaration(&mut self) -> Parsed<Declaration> {
@@ -1223,6 +1223,85 @@ pub(crate) fn parse_expression(tokens: &[Token], reserved: &[&str]) -> Option<Ex
     let mut p = Parser { tokens: all, at: 0, reserved };
     let e = p.expression().ok()?;
     (p.at == tokens.len()).then_some(e)
+}
+
+/// CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE or FUNCTION (LR 23, ch. 15,
+/// "CREATE PROCEDURE Statement", "CREATE FUNCTION Statement"), with its body. Packages come
+/// later.
+pub fn parse_create(text: &str, reserved: &[&str]) -> Result<Create, Unparsed> {
+    let tokens = tokens(text).map_err(|u| Unparsed::Syntax { at: u.at, pls: u.pls, message: u.message })?;
+    let mut p = Parser { tokens, at: 0, reserved };
+    p.word("CREATE")?;
+    let mut replace = false;
+    if p.eat_word("OR") {
+        p.word("REPLACE")?;
+        replace = true;
+    }
+    if !p.eat_word("EDITIONABLE") {
+        p.eat_word("NONEDITIONABLE");
+    }
+    if p.eat_word("PACKAGE") {
+        let at = p.tokens[p.at.saturating_sub(1)].at;
+        let body = p.eat_word("BODY");
+        let name = p.name()?;
+        if p.is_word("AUTHID") {
+            return p.not_yet("AUTHID of a package");
+        }
+        if !(p.eat_word("IS") || p.eat_word("AS")) {
+            return p.not_yet("this form of package declaration");
+        }
+        let declarations = p.package_declarations()?;
+        p.word("END")?;
+        if p.is_name() {
+            let end = p.name()?;
+            if end.text != name.text {
+                return Err(Unparsed::Syntax {
+                    at: end.at,
+                    pls: 113,
+                    message: format!("END identifier '{}' must match '{}' at line {}, column {}", end.text, name.text, name.at.line, name.at.column),
+                });
+            }
+        }
+        p.symbol(";")?;
+        if p.peek().kind != Kind::End {
+            return p.unexpected("end-of-file");
+        }
+        return Ok(Create::Package(CreatePackage { replace, body, name, declarations, at }));
+    }
+    if !(p.is_word("PROCEDURE") || p.is_word("FUNCTION")) {
+        return p.not_yet("this statement of CREATE");
+    }
+    let mut sub = p.subprogram()?;
+    if sub.forward {
+        return p.not_yet("a CREATE PROCEDURE or FUNCTION without a body");
+    }
+    sub.stored = true;
+    if p.peek().kind != Kind::End {
+        return p.unexpected("end-of-file");
+    }
+    Ok(Create::Subprogram(CreateSubprogram { replace, subprogram: sub }))
+}
+
+impl Parser<'_> {
+/// The declarations of a package, until END: the items first and the subprograms after them, as
+/// of a block.
+fn package_declarations(&mut self) -> Parsed<Vec<Declaration>> {
+    let mut out = Vec::new();
+    let mut subprogram = false;
+    while !self.is_word("END") {
+        let is_subprogram = self.is_word("PROCEDURE") || self.is_word("FUNCTION");
+        if !is_subprogram && subprogram && !self.is_word("PRAGMA") {
+            return self.unexpected("begin function pragma procedure");
+        }
+        if is_subprogram {
+            subprogram = true;
+            out.push(Declaration::Subprogram(self.subprogram()?));
+        } else {
+            out.push(self.declaration()?);
+        }
+    }
+    Ok(out)
+}
 }
 
 pub fn parse(text: &str, reserved: &[&str]) -> Result<Block, Unparsed> {
