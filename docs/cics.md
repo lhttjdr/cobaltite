@@ -44,7 +44,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
-| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest; `relative = true` and no `key` for relative records, whose `records` are numbered from 1, or are `{ rrn = 5, record = "..." }`; `entry-sequenced = true` and no `key` for an entry-sequenced file, and also `extended = true` for one with extended addressing, whose `records` are each `{ rba = 0, record = "..." }` |
+| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest; `relative = true` and no `key` for relative records, whose `records` are numbered from 1, or are `{ rrn = 5, record = "..." }`; `entry-sequenced = true` and no `key` for an entry-sequenced file, and also `extended = true` for one with extended addressing, whose `records` are each `{ rba = 0, record = "..." }`, and `new-rbas`, the addresses which `WRITE` gives its new records, in order; `rls = true` for a file accessed in RLS mode, whose browses can read for update ([below](#five-options-of-enterprise-developer)) |
 | `ts` | the temporary storage queues: `name` and `items`. These are all which there are; `ts = []` if there are none |
 | `td` | the transient data queues: `name` and `records` |
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
@@ -59,6 +59,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
 | `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
 | `paging` | for `PAGING`: `retrieve` and `purge`, the codes of the requests of CSPG, PGRET and PGPURGE of the SIT, which have no default (dfha2_sitparm_descriptions), such as `"P/"` and `"T/"`; `chain` and `copy`, those of PGCHAIN and PGCOPY if the region has them, which follow the rules of PGRET (dfha2_pgchain, dfha2_pgcopy); and `ati`, whether the terminal has ATI, by which CSPG starts by itself at the end of the task (dfhp320). The requests are inputs of `input` with `text` |
+| `systems` | the remote systems which `SYSID` can name, as `[[cics.systems]]` with `name`; a command for another name than these and the local one, `SYSID` of `assign`, ends with `SYSIDERR`, see [below](#five-options-of-enterprise-developer) |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -105,7 +106,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
 | `ABEND`, `HANDLE ABEND` | ✔ |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
-| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, but not `WRITE` to them; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, not with `READNEXT` and `READPREV`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, where `WRITE` takes the next address of `new-rbas`; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, and with `READNEXT` and `READPREV` of a file with `rls = true` (`INVREQ` 54 without it). `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ `SEND MAP` builds the screen from the macros of the mapset if the description has them ([BMS mapsets](#bms-mapsets)), else what a map looks like on the screen is not known; `ACCUM` and `PAGING` for maps only with them; `PURGE MESSAGE` |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
@@ -500,17 +501,188 @@ What this means for the commands of Cobaltite:
   - Then the command is for this system: "in which case the resource to be accessed is assumed to be on the local
     system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function shipping, dfht124), and
     of `LINK`, "CICS ignores the name" (dfhp4_link).
-  - Another system is refused, as nothing describes it; `cics.conditions` can have `SYSIDERR` for such a command.
+  - Another system is `SYSIDERR`, unless `cics.systems` describes it, which is refused for now; see
+    [below](#five-options-of-enterprise-developer). `cics.conditions` can have another condition for such a command.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
   say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
-  - Options such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`, `TOKEN` of `READNEXT` and `READPREV`,
-    `SET` of `SEND MAP`, the conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the
-    screen.
+  - Options such as `SYSID` of a described remote system, `SET` of `SEND MAP`, the conversion of the data of
+    containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen. What CICS
+    does with the first three is [below](#five-options-of-enterprise-developer).
   - Commands such as `INQUIRE` and `SET` of resources.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
+
+<a id="five-options-of-enterprise-developer"></a>
+#### Five options of Enterprise Developer
+
+Enterprise Developer 11.0 fully supports (完全サポート) five options which Cobaltite refused. Its pages give only the
+label; what the options do comes from CICS TS. This is what the manuals say, and what a description needs.
+
+- Executed: `SYSIDERR` for a system which is neither local nor described, `WRITE` with `RBA` or `XRBA`, and `TOKEN`
+  of `READNEXT` and `READPREV`.
+- Still refused: `SYSID` of a described system, `SET` of `SEND MAP` and the conversion of containers.
+- The search record is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
+
+| Option | Pages of Enterprise Developer 11.0 |
+| --- | --- |
+| `SYSID` | READ, READNEXT, READPREV, WRITE (HRRHCAPIAR01, AR02, AR03, AW0X), READQ TS, WRITEQ TS (AR06, AW13), LINK (AL01), START, START CHANNEL (AS2C, AS2F) |
+| `RBA`, `XRBA` of `WRITE` | HRRHCAPIAW0X |
+| `TOKEN` of `READNEXT`, `READPREV` | HRRHCAPIAR02, HRRHCAPIAR03 |
+| `SET` of `SEND MAP` | HRRHCAPIAS03; with `MAPPINGDEV` only 構文許容 (HRRHCAPIAS04) |
+| conversion of containers | PUT CONTAINER (HRRHCAPIAP0H: `DATATYPE`, `CHAR`, `BIT`, `FROMCCSID`, `FROMCODEPAGE`), GET CONTAINER (HRRHCAPIAG0F: `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `NOCONVERT`, `CCSID`) |
+
+The API reference was read in the PDF of CICS TS 5.3 (SC34-7402-00), with the pages of 6.x where a quote says so. Page
+IDs are those of IBM Documentation.
+
+`SYSID` of another system. A name which is neither the local system nor a described remote system is `SYSIDERR`, which
+needs only a list of systems, and is executed; a described one would run the command against the resources of that
+system, with the conditions of a local one, and is refused for now.
+
+- "The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a
+  CONNECTION or IPCONN definition" is `SYSIDERR` (READ, dfhp4_read; WRITE, dfhp4_write, also in 6.x).
+- `RESP2` of that `SYSIDERR`:
+  - 130 for the commands for files;
+  - 4 for `READQ TS` and `WRITEQ TS`;
+  - 18 for `LINK`, "The SYSID specified cannot be found in the intersystem table" (dfhp4_link);
+  - none for `DELETEQ TS`, the commands for transient data and `CANCEL`;
+  - none for `START` either: its `RESP2` 1, "The dynamic routing program rejected the START request", and 2, for
+    `CHANNEL` shipped to a system which does not support it, are not about the name (dfhp4_start).
+- `EIBRCODE`: byte 0 is X'D0' for the commands of files, queues, `START` and `CANCEL`, and "When SYSIDERR occurs, further
+  information is provided in bytes 1 and 2 of EIBRCODE" (EIB fields, EIBRCODE, note 1 and figure 5 of the API reference
+  5.3, page 899).
+  - For a name which no system has, they are X'0C00', "name not that of TCTSE"; X'0C04' is "name not that of remote
+    TCTSE".
+  - `LINK` has no row for `SYSIDERR` in that table, so its byte 3 is `EIBRESP`, X'35', as for every condition without a
+    row: "byte 3 of EIBRCODE has the same value as EIBRESP" (the note of EIBRCODE).
+  - A `SYSIDERR` which `cics.conditions` gives for another cause, such as a link out of service, would have other bytes
+    1 and 2 (X'08..' is "sysid is not available"), which the description does not tell: a program which uses
+    `EIBRCODE` is refused then.
+- A remote resource: "Requests that are shipped to a remote system can raise any of the exception conditions for the
+  command that can occur if the resource is local" (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping
+  exception conditions"). `SYSIDERR` also comes when "The link to the remote system is out of service".
+- With `SYSID`, "If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they
+  cannot be found in the resource definition" (dfhp4_write). Without them, "an INVREQ with RESP2=23 might occur": as
+  "might" is no rule, such a command is refused.
+  - `READ`, `READNEXT`, `READPREV`, `WRITE` and `REWRITE` always need `LENGTH`, "This option must be specified if SYSID
+    is specified" (dfhp4_read, dfhp4_readnext, dfhp4_readprev, dfhp4_write, dfhp4_rewrite); the first four also need
+    `KEYLENGTH` without `RBA` and `RRN` (and `XRBA` for `WRITE`).
+  - `DELETE`, `STARTBR` and `RESETBR` need `KEYLENGTH` without `RBA` and `RRN` (dfhp4_delete, dfhp4_startbr,
+    dfhp4_resetbr).
+  - `LENGTH` of `WRITE` "must either be specified explicitly or must be capable of being defaulted from the FROM option"
+    in assembler language or PL/I; COBOL is not named, so it has to be there.
+- `LINK` with `SYSID` runs the program in the other region, as a server of a distributed program link: "A remote system
+  name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource
+  definition" (dfhp4_link). There commands such as those for the terminal are `INVREQ` 200, "A distributed program link
+  server application ...", and "RESP2 values are not returned for conditions occurring on DPL requests".
+- The description has `[[cics.systems]]` with the `name` of each remote system, 1 to 4 characters, not the local one.
+  For function shipping it would also need the files, queues and programs of each, and whether its link is out of
+  service.
+
+`WRITE` with `RBA` or `XRBA`. CICS adds the record at the end and gives its address back in RIDFLD; VSAM works out that
+address, and no page of CICS tells how, so the description gives it, and this is executed.
+
+- "For a VSAM ESDS or VSAM extended format, extended addressing ESDS, the record is always added at the end of the data
+  set. CICS does not use the identification field specified in RIDFLD when calculating the relative byte address" and
+  "the new RBA or XRBA is returned to the application in the record identification field specified in the RIDFLD
+  option" (dfhp4_write, 5.3 and 6.x).
+- RIDFLD "is an output field that contains the relative byte address (greater than or equal to zero) of the record if
+  the command is successful. This RBA value is calculated for you by CICS."
+- Conditions: `INVREQ` 59, "XRBA was specified, but the data set is not an extended addressing ESDS"; `INVREQ` 51, `RBA`
+  for a key-sequenced file in RLS mode; `LENGERR` 10, 12 and 14 as for other files; `NOSPACE`.
+- `RBA` is for "VSAM ESDS base data sets only"; what `WRITE` with `RBA` to a key-sequenced file not in RLS mode does is
+  not said, so it stays refused.
+- The File Handler of Micro Focus says where it puts the address of a record (Server Express 4.0 SP2, `fhexfh.htm`,
+  "Relative Byte Addressing"), not how it is counted.
+- The description has `new-rbas`, the address of each new record of a file in the order of the `WRITE`s, each beyond
+  the records and those before it; a `WRITE` beyond the list is refused.
+- `SYNCPOINT ROLLBACK` after such a `WRITE` to a recoverable file is refused: "CICS cannot remove new records added by
+  the unit of work"; the global user exit XFCLDEL of the site may flag the record as deleted, and without one "CICS
+  handles the unit of work as backout-failed" (Recovery and Restart Guide 5.3, SC34-7424-00, "BDAM files and VSAM ESDS
+  files"). Neither is known here.
+
+`TOKEN` of `READNEXT` and `READPREV`. For a file which is not opened in RLS mode, the default, `UPDATE` or `TOKEN` is
+`INVREQ` 54. A file with `rls = true` in the description reads for update and gets a token, which is valid until the
+next command of the browse, or until `REWRITE`, `DELETE` or `UNLOCK` with it.
+
+- "If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ", "TOKEN without the UPDATE keyword
+  implies UPDATE", and `INVREQ` 54 is "UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS
+  mode" (dfhp4_readnext, dfhp4_readprev; the same in 6.x).
+- The default: "If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode"
+  (FILE attributes, dfha4_attributes, 5.5).
+- In RLS mode "CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only
+  until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or
+  UNLOCK command (whichever is first)" (dfhp4_readnext; READPREV of 5.3 does not list RESETBR). `UPDATE` is not
+  allowed on `STARTBR` and `RESETBR`.
+  - `RESETBR` ends the token of `READPREV` too. This is inferred: the READPREV page of 5.3 does not list `RESETBR`,
+    but "CICS supports only one active TOKEN at a time for a given REQID", and "CICS supports only one TOKEN in a
+    browse sequence" (READNEXT, page 457).
+  - A token which is no longer valid is `INVREQ` 47 for `REWRITE`, `DELETE` and `UNLOCK`. This is inferred too: the
+    texts of 47 speak of a read for update, and `UNLOCK` "invalidates the TOKEN value so that it cannot be used to
+    complete an update" (dfhp4_unlock, pages 721 and 722). The tokens count on from those of `READ`.
+  - "If you specify UPDATE, you must also specify TOKEN", whether in RLS mode or not: `UPDATE` without `TOKEN` is
+    refused before anything runs.
+  - The lock of the record does not matter here, as one task runs at a time: "The UNLOCK command does not free an
+    exclusive lock held by VSAM against a record acquired by READNEXT UPDATE".
+- Refused, as the pages do not say what then:
+  - `REWRITE`, `DELETE` or `UNLOCK` of the file while a token of a browse which it does not name is valid; the
+    message names each such token. "An UNLOCK in a browse invalidates the TOKEN returned by the last request"
+    (dfhp4_readnext), and `UNLOCK` and `DELETE` speak only of the token they name (dfhp4_unlock; `DELETE` with a token
+    "returned on a previous READ UPDATE or BROWSE for UPDATE request", dfhp4_delete, page 150).
+  - `READNEXT` or `READPREV` with `TOKEN` of a record which the task has read for update already.
+- The search record of `TOKEN` is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
+- The same pages make `CONSISTENT`, `REPEATABLE` and `NOSUSPEND` for a file not in RLS mode `INVREQ` 52, 53 and 55.
+  Cobaltite ignores them, as Enterprise Developer only checks them ([above](#enterprise-developer-of-micro-focus)); its
+  pages do not say whether its files are in RLS mode.
+
+`SET` of `SEND MAP`. `SET` gives a list of pages which hold the data stream that BMS built for the device; no manual
+gives that stream byte for byte, and IBM says it can change, so `SET` stays refused.
+
+- "BMS returns formatted output by setting the pointer variable named in the SET option to the address of a page list.
+  This list consists of one or more 4-byte entries": byte 0 the terminal type, bytes 1 to 3 the address of a TIOA; "An
+  entry containing -1 (X'FF') in the terminal type signals the end of the page list" (Application Programming Guide
+  5.3, SC34-7401-00, "Using SET", tables 51 and 52).
+- The TIOA has `TIOASAA` (8 bytes), `TIOATDL` (2), 2 reserved bytes and `TIOADBA`, the "Formatted output page". "When
+  you use BMS, CICS builds the entire data stream for you" ("The output datastream"); which orders it uses, and in
+  which order, is not said.
+- "Modify the device dependent data stream returned by BMS. This is not recommended because the format of the data
+  stream is not guaranteed to remain unchanged" (CICS/MVS 2.1.2 Application Programmer's Reference, SC33-0512-1, 1991,
+  "Full function BMS", page 189).
+- With `TIOAPFX=YES` "the pointer returned contains the address of the TIOA prefix. The user data starts at offset
+  X'0C'" (SEND MAP, dfhp4_sendmap).
+- The characters of a program are ASCII here, not EBCDIC, so a 3270 stream built from them would not be the one a 3270
+  gets either.
+- What could be done: `SET`, then `SEND TEXT MAPPED` of the page (supported by Enterprise Developer, HRRHCAPIAS09) as a
+  round trip, if the interpreter refuses a program which reads the bytes of the page.
+
+The conversion of containers. The rules of `DATATYPE`, `BIT` and `CHAR` are executed already
+([above](#storage-and-channels)); what is missing is the conversion itself, whose tables are CICS's own older ones and
+those which the site gives to the z/OS conversion services. The parts which need no table can be done.
+
+- "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables
+  continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by
+  these tables, the z/OS conversion services are used" (dfhp3_dcprep). No page found gives the bytes of those tables,
+  so conversions by table stay refused.
+
+- "CICS supports character conversions with the z/OS conversion services", and "Those CCSIDs used as part of CICS
+  applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image"
+  (Application Programming Guide 5.3, "Preparing for code page conversion with channels", dfhp3_dcprep). So `CCSIDERR`
+  2, "an unsupported combination", depends on the site.
+- No table is needed:
+  - for `CONVERTST(NOCONVERT)`: "The container data is retrieved without being converted" (GET CONTAINER,
+    dfhp4_getcontainerchannel), with `CCSID` giving the CCSID of the data;
+  - between 1200, 1201 and 1202: "If the conversion is between any of these CCSIDs then CICS will carry out the
+    transformation without calling the z/OS conversion services", and "All outbound data for CCSID 1200 is UTF16-BE"
+    (dfhp3_dcprep).
+- Code pages: the IANA names of each CCSID are in "CICS-supported conversions" (dfht8kn) and its pages of groups, such
+  as "Latin-1 and Latin-9" (dfht8c0067, 5.6): 819 is `iso-8859-1` and `iso_8859-1`, 37 is `ibm037`, and 1047 has none.
+  "Also use this option if you prefer to specify the CCSID in alphanumeric characters" (FROMCODEPAGE,
+  dfhp4_putcontainerchannel).
+- The tables of IBM's CDRA ([reference](../reference/README.md), one pair so far) give the bytes of each technique, but
+  CICS does not say which technique its image uses.
+- The characters of a program are ASCII or UTF-8 here, while LOCALCCSID is an EBCDIC CCSID on z/OS: a conversion from
+  the CCSID of the region would have to start from the real encoding of the program. This needs a decision first.
 
 #### `READ` with `TOKEN`
 
@@ -527,9 +699,7 @@ Refused:
 - of which the pages say nothing:
   - `READ UPDATE` of a record which the task has read for update already;
   - `TOKEN` of a record of another file;
-  - `DELETE` with both `TOKEN` and `RIDFLD`, which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F);
-- `UPDATE` and `TOKEN` of `READNEXT` and `READPREV`, which the API reference (dfhp4_readnext) has for files accessed in
-  RLS mode only.
+  - `DELETE` with both `TOKEN` and `RIDFLD`, which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F).
 
 #### Entry-sequenced files
 
@@ -537,7 +707,8 @@ The records of an entry-sequenced file are by their addresses, which the descrip
 they are counted: "each record is identified by its relative byte address (RBA)", "After a record has been stored in an
 ESDS, its RBA remains constant" (dfhp3mk).
 
-- So `WRITE` to one is refused, as the new record would need one; Enterprise Developer fully supports it (HRRHCAPIAW0X).
+- So `WRITE` to one takes the next address of `new-rbas` of the description
+  ([above](#five-options-of-enterprise-developer)); Enterprise Developer fully supports it (HRRHCAPIAW0X).
 - RIDFLD needs `RBA`, or `XRBA` for an extended one (dfhp3a8); `XRBA` for another file is `INVREQ` 59 and `DELETE` is
   `INVREQ` 21 (READ dfhp4_read, DELETE dfhp4_delete).
 - A browse starts at the first address from RIDFLD on without `EQUAL`, as with relative records.

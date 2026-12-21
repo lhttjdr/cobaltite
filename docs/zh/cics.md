@@ -41,7 +41,7 @@ aid = "PF3"
 | `aid`、`cursor` | 启动任务的键，例如 `"ENTER"`、`"CLEAR"`、`"PA1"` 或 `"PF3"`，以及光标的位置。没有它们时取第一个 `input` 的 |
 | `commarea` | 带其字符的 `value`；或者像[参数](input.md#参数)那样的 `values`、`rest`，如果它比 `DFHCOMMAREA` 短，还有 `length` |
 | `date-format` | `YYMMDD`、`DDMMYY` 或 `MMDDYY`：`FORMATTIME DATE` 给出的格式 |
-| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度；相对记录用 `relative = true` 且没有 `key`，其 `records` 从 1 开始编号，或写作 `{ rrn = 5, record = "..." }`；按输入顺序的文件用 `entry-sequenced = true` 且没有 `key`，扩展寻址的再加 `extended = true`，其 `records` 每条都写作 `{ rba = 0, record = "..." }` |
+| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度；相对记录用 `relative = true` 且没有 `key`，其 `records` 从 1 开始编号，或写作 `{ rrn = 5, record = "..." }`；按输入顺序的文件用 `entry-sequenced = true` 且没有 `key`，扩展寻址的再加 `extended = true`，其 `records` 每条都写作 `{ rba = 0, record = "..." }`，`new-rbas` 是 `WRITE` 按顺序给新记录的地址；以 RLS 方式访问的文件用 `rls = true`，它的浏览可以为更新而读（[下文](#five-options-of-enterprise-developer)） |
 | `ts` | 临时存储队列：`name` 和 `items`。这就是存在的全部队列；没有时写 `ts = []` |
 | `td` | 暂时数据队列：`name` 和 `records` |
 | `input` | 每个 `RECEIVE` 得到的内容，按文件中的顺序：`aid`、`cursor`，以及 `text` 或用于映像字段的 `values`，例如 `values = { NAMEI = "BOB" }`，如果只用于某一个映像则带 `map` |
@@ -56,6 +56,7 @@ aid = "PF3"
 | `screen` | 终端的行数和列数，即其 `DEFINE TYPETERM` 的 DEFSCREEN；没有时为 `[24, 80]`，与该页面一致（HRMTRHCSDS08） |
 | `page` | `ACCUM` 的页面大小，即同一定义的 PAGESIZE，没有时也为 `[24, 80]` |
 | `paging` | 用于 `PAGING`：`retrieve` 和 `purge` 是 CSPG 请求的代码，即 SIT 的 PGRET 和 PGPURGE，它们没有默认值（dfha2_sitparm_descriptions），例如 `"P/"` 和 `"T/"`；`chain` 和 `copy` 是区域有 PGCHAIN 和 PGCOPY 时它们的代码，规则与 PGRET 相同（dfha2_pgchain、dfha2_pgcopy）；`ati` 表示终端是否有 ATI，有 ATI 时 CSPG 在任务结束时自行启动（dfhp320）。请求是 `input` 中带 `text` 的输入 |
+| `systems` | `SYSID` 可以指明的远程系统，写作带 `name` 的 `[[cics.systems]]`；对这些和本地系统（`assign` 的 `SYSID`）以外名字的命令以 `SYSIDERR` 结束，见[下文](#five-options-of-enterprise-developer) |
 | `conditions` | 以某个条件结束的命令，见下文 |
 
 如果程序改变文件和队列然后使用 `SYNCPOINT ROLLBACK`，它们还需要 `recoverable = true` 或 `false`。
@@ -98,7 +99,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ 支持 `COMMAREA` 或 `CHANNEL`（不能同时使用），不支持到其他系统 |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件、使用 `RRN` 的相对记录文件，以及使用 `RBA` 或 `XRBA` 的按输入顺序的文件，但不能对后者 `WRITE`；`TOKEN` 可用于 `READ`、`REWRITE`、`DELETE` 和 `UNLOCK`，不能用于 `READNEXT` 和 `READPREV`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件、使用 `RRN` 的相对记录文件，以及使用 `RBA` 或 `XRBA` 的按输入顺序的文件，对后者 `WRITE` 取 `new-rbas` 的下一个地址；`TOKEN` 可用于 `READ`、`REWRITE`、`DELETE` 和 `UNLOCK`，也可用于带 `rls = true` 的文件的 `READNEXT` 和 `READPREV`（没有它时是 `INVREQ` 54）。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ 也支持 `READQ` 的 `SET` |
 | `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 描述中有映像集的宏时，`SEND MAP` 据此生成屏幕（[BMS 映像集](#bms-映像集)），否则映像在屏幕上的样子是未知的；映像的 `ACCUM` 和 `PAGING` 只在有宏时支持；`PURGE MESSAGE` |
 | `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`，不支持 `RETRIEVE SET`；如果 `transactions` 中有其程序且该程序在源程序之中，该任务在当前任务之后执行 |
@@ -367,12 +368,98 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - 在 Enterprise Developer 中 `ASSIGN ABDUMP` 和 `ABPROGRAM` 给出 `x"00"`，`USERNAME` 给出空格。这里它们与 `ASSIGN` 的其他选项一样来自描述中的 `assign`；这类程序的描述应当写上这些值。
 - 文件、队列、`LINK`、`START` 和 `CANCEL` 命令的 `SYSID` 必须指明本地系统，本地系统由 `cics.assign` 中的 `SYSID` 给出，与 `ASSIGN SYSID` 相同。
   - 这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。
-  - 其他系统被拒绝，因为没有任何内容描述它；`cics.conditions` 可以为这样的命令给出 `SYSIDERR`。
+  - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它，那种情况目前被拒绝；见[下文](#five-options-of-enterprise-developer)。`cics.conditions` 可以为这样的命令给出别的条件。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
 - Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。见 [todo.md](../todo.md)。
-  - 选项，例如其他系统的 `SYSID`、带 `RBA` 和 `XRBA` 的 `WRITE`、`READNEXT` 和 `READPREV` 的 `TOKEN`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。
+  - 选项，例如描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
   - 命令，例如资源的 `INQUIRE` 和 `SET`。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
+
+<a id="five-options-of-enterprise-developer"></a>
+#### Enterprise Developer 的五个选项
+
+Enterprise Developer 11.0 完全支持（完全サポート）五个曾被 Cobaltite 拒绝的选项。它的页面只给出标签；这些选项做什么来自 CICS TS。下面是手册的说法，以及描述需要提供什么。
+
+- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，带 `RBA` 或 `XRBA` 的 `WRITE`，以及 `READNEXT` 和 `READPREV` 的 `TOKEN`。
+- 仍被拒绝：描述中系统的 `SYSID`、`SEND MAP` 的 `SET` 和容器的转换。
+- 查找记录见 [evidence.md](evidence.md#cics-five-options-of-enterprise-developer)。
+
+| 选项 | Enterprise Developer 11.0 的页面 |
+| --- | --- |
+| `SYSID` | READ、READNEXT、READPREV、WRITE（HRRHCAPIAR01、AR02、AR03、AW0X），READQ TS、WRITEQ TS（AR06、AW13），LINK（AL01），START、START CHANNEL（AS2C、AS2F） |
+| `WRITE` 的 `RBA`、`XRBA` | HRRHCAPIAW0X |
+| `READNEXT`、`READPREV` 的 `TOKEN` | HRRHCAPIAR02、HRRHCAPIAR03 |
+| `SEND MAP` 的 `SET` | HRRHCAPIAS03；带 `MAPPINGDEV` 时只是構文許容（HRRHCAPIAS04） |
+| 容器的转换 | PUT CONTAINER（HRRHCAPIAP0H：`DATATYPE`、`CHAR`、`BIT`、`FROMCCSID`、`FROMCODEPAGE`），GET CONTAINER（HRRHCAPIAG0F：`INTOCCSID`、`INTOCODEPAGE`、`CONVERTST`、`NOCONVERT`、`CCSID`） |
+
+API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的则是 6.x 的页面。页面 ID 是 IBM Documentation 的。
+
+其他系统的 `SYSID`。既不是本地系统、也不是描述中远程系统的名字是 `SYSIDERR`，只需要一份系统列表，已经执行；描述中的远程系统则会对该系统的资源执行命令，条件与本地资源相同，目前被拒绝。
+
+- “The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a CONNECTION or IPCONN definition”是 `SYSIDERR`（READ，dfhp4_read；WRITE，dfhp4_write，6.x 相同）。
+- 这个 `SYSIDERR` 的 `RESP2`：
+  - 文件命令为 130；
+  - `READQ TS` 和 `WRITEQ TS` 为 4；
+  - `LINK` 为 18，“The SYSID specified cannot be found in the intersystem table”（dfhp4_link）；
+  - `DELETEQ TS`、临时数据命令和 `CANCEL` 没有；
+  - `START` 也没有：它的 `RESP2` 1“The dynamic routing program rejected the START request”和 2（`CHANNEL` 被送到不支持它的系统）与名字无关（dfhp4_start）。
+- `EIBRCODE`：文件、队列、`START` 和 `CANCEL` 命令的第 0 字节是 X'D0'，并且“When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE”（API 参考 5.3 的 EIB 字段，EIBRCODE，注 1 和图 5，第 899 页）。
+  - 对没有任何系统使用的名字，它们是 X'0C00'，“name not that of TCTSE”；X'0C04' 是“name not that of remote TCTSE”。
+  - 该表中 `LINK` 没有 `SYSIDERR` 一行，所以它的第 3 字节是 `EIBRESP`，即 X'35'，与所有没有行的条件一样：“byte 3 of EIBRCODE has the same value as EIBRESP”（EIBRCODE 的注）。
+  - `cics.conditions` 因别的原因（例如链路停用）给出的 `SYSIDERR` 会有别的第 1、2 字节（X'08..' 是“sysid is not available”），描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。
+- 远程资源：“Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local”（Intercommunication Guide 5.3，SC34-7415-00，“Function shipping exception conditions”）。“The link to the remote system is out of service”时也是 `SYSIDERR`。
+- 带 `SYSID` 时，“If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition”（dfhp4_write）。缺少它们时“an INVREQ with RESP2=23 might occur”：“might”不是规则，所以这样的命令被拒绝。
+  - `READ`、`READNEXT`、`READPREV`、`WRITE` 和 `REWRITE` 总是需要 `LENGTH`，“This option must be specified if SYSID is specified”（dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）；前四个在没有 `RBA` 和 `RRN`（`WRITE` 还有 `XRBA`）时还需要 `KEYLENGTH`。
+  - `DELETE`、`STARTBR` 和 `RESETBR` 没有 `RBA` 和 `RRN` 时需要 `KEYLENGTH`（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
+  - `WRITE` 的 `LENGTH`“must either be specified explicitly or must be capable of being defaulted from the FROM option”，这只针对汇编语言和 PL/I；没有提到 COBOL，所以必须写出。
+- 带 `SYSID` 的 `LINK` 在另一个区域中把程序作为分布式程序链接（DPL）的服务器运行：“A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition”（dfhp4_link）。在那里终端等命令是 `INVREQ` 200，“A distributed program link server application ...”，并且“RESP2 values are not returned for conditions occurring on DPL requests”。
+- 描述用 `[[cics.systems]]` 给出每个远程系统的 `name`，1 到 4 个字符，不能是本地系统。做功能传送（function shipping）时还需要每个系统的文件、队列和程序，以及它的链路是否停用。
+
+带 `RBA` 或 `XRBA` 的 `WRITE`。CICS 把记录加在末尾，并在 RIDFLD 中返回它的地址；这个地址由 VSAM 算出，CICS 的页面没有说怎么算，所以由描述给出，这已经执行。
+
+- “For a VSAM ESDS or VSAM extended format, extended addressing ESDS, the record is always added at the end of the data set. CICS does not use the identification field specified in RIDFLD when calculating the relative byte address”，以及“the new RBA or XRBA is returned to the application in the record identification field specified in the RIDFLD option”（dfhp4_write，5.3 与 6.x）。
+- RIDFLD“is an output field that contains the relative byte address (greater than or equal to zero) of the record if the command is successful. This RBA value is calculated for you by CICS.”
+- 条件：`INVREQ` 59，“XRBA was specified, but the data set is not an extended addressing ESDS”；`INVREQ` 51，对 RLS 方式的键顺序文件用 `RBA`；`LENGERR` 10、12 和 14，与其他文件相同；`NOSPACE`。
+- `RBA` 只用于“VSAM ESDS base data sets only”；对非 RLS 方式的键顺序文件用 `RBA` 的 `WRITE` 做什么没有说明，所以仍被拒绝。
+- Micro Focus 的 File Handler 说明了它把记录地址放在哪里（Server Express 4.0 SP2，`fhexfh.htm`，“Relative Byte Addressing”），没有说明怎么计数。
+- 描述用 `new-rbas` 按 `WRITE` 的顺序给出文件每条新记录的地址，每个都在已有记录和前面的地址之后；超出列表的 `WRITE` 被拒绝。
+- 对可恢复文件做了这样的 `WRITE` 之后的 `SYNCPOINT ROLLBACK` 被拒绝：“CICS cannot remove new records added by the unit of work”；站点的全局用户出口 XFCLDEL 可以把记录标为已删除，没有它时“CICS handles the unit of work as backout-failed”（Recovery and Restart Guide 5.3，SC34-7424-00，“BDAM files and VSAM ESDS files”）。这里两者都不知道。
+
+`READNEXT` 和 `READPREV` 的 `TOKEN`。对不以 RLS 方式打开的文件（这是默认），`UPDATE` 或 `TOKEN` 是 `INVREQ` 54。描述中带 `rls = true` 的文件为更新而读并得到令牌，令牌在浏览的下一条命令之前，或在带它的 `REWRITE`、`DELETE` 或 `UNLOCK` 之前有效。
+
+- “If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ”，“TOKEN without the UPDATE keyword implies UPDATE”，`INVREQ` 54 是“UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS mode”（dfhp4_readnext、dfhp4_readprev；6.x 相同）。
+- 默认值：“If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode”（FILE attributes，dfha4_attributes，5.5）。
+- RLS 方式下“CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or UNLOCK command (whichever is first)”（dfhp4_readnext；5.3 的 READPREV 没有列出 RESETBR）。`STARTBR` 和 `RESETBR` 不允许 `UPDATE`。
+  - `RESETBR` 也结束 `READPREV` 的令牌。这是推断：5.3 的 READPREV 页面没有列出 `RESETBR`，但“CICS supports only one active TOKEN at a time for a given REQID”，而且“CICS supports only one TOKEN in a browse sequence”（READNEXT，第 457 页）。
+  - 不再有效的令牌对 `REWRITE`、`DELETE` 和 `UNLOCK` 是 `INVREQ` 47。这也是推断：47 的文本说的是为更新而读，而 `UNLOCK`“invalidates the TOKEN value so that it cannot be used to complete an update”（dfhp4_unlock，第 721 和 722 页）。令牌接着 `READ` 的令牌计数。
+  - “If you specify UPDATE, you must also specify TOKEN”，不论是否 RLS 方式：不带 `TOKEN` 的 `UPDATE` 在任何东西运行之前就被拒绝。
+  - 记录的锁在这里不起作用，因为一次只运行一个任务：“The UNLOCK command does not free an exclusive lock held by VSAM against a record acquired by READNEXT UPDATE”。
+- 被拒绝的，因为页面没有说那时怎样：
+  - 在它没有指明的浏览令牌有效期间，对该文件的 `REWRITE`、`DELETE` 或 `UNLOCK`；消息列出每个这样的令牌。“An UNLOCK in a browse invalidates the TOKEN returned by the last request”（dfhp4_readnext），而 `UNLOCK` 和 `DELETE` 只说到它们指明的令牌（dfhp4_unlock；`DELETE` 的令牌是“returned on a previous READ UPDATE or BROWSE for UPDATE request”，dfhp4_delete，第 150 页）。
+  - 对任务已为更新而读的记录使用带 `TOKEN` 的 `READNEXT` 或 `READPREV`。
+- `TOKEN` 的查找记录见 [evidence.md](evidence.md#cics-five-options-of-enterprise-developer)。
+- 同样这些页面让非 RLS 方式文件的 `CONSISTENT`、`REPEATABLE` 和 `NOSUSPEND` 成为 `INVREQ` 52、53 和 55。Cobaltite 忽略它们，因为 Enterprise Developer 只检查它们（[上文](#micro-focus-的-enterprise-developer)）；它的页面没有说它的文件是否是 RLS 方式。
+
+`SEND MAP` 的 `SET`。`SET` 给出一个页面列表，页面里是 BMS 为设备构造的数据流；没有手册逐字节给出这个数据流，IBM 还说它可能改变，所以 `SET` 仍被拒绝。
+
+- “BMS returns formatted output by setting the pointer variable named in the SET option to the address of a page list. This list consists of one or more 4-byte entries”：第 0 字节是终端类型，第 1 到 3 字节是一个 TIOA 的地址；“An entry containing -1 (X'FF') in the terminal type signals the end of the page list”（Application Programming Guide 5.3，SC34-7401-00，“Using SET”，表 51 和 52）。
+- TIOA 有 `TIOASAA`（8 字节）、`TIOATDL`（2）、2 个保留字节和 `TIOADBA`，即“Formatted output page”。“When you use BMS, CICS builds the entire data stream for you”（“The output datastream”）；用哪些命令序列、按什么顺序，没有说明。
+- “Modify the device dependent data stream returned by BMS. This is not recommended because the format of the data stream is not guaranteed to remain unchanged”（CICS/MVS 2.1.2 Application Programmer's Reference，SC33-0512-1，1991，“Full function BMS”，第 189 页）。
+- 带 `TIOAPFX=YES` 时“the pointer returned contains the address of the TIOA prefix. The user data starts at offset X'0C'”（SEND MAP，dfhp4_sendmap）。
+- 这里程序的字符是 ASCII，不是 EBCDIC，所以由它们构造的 3270 数据流也不会是 3270 实际收到的。
+- 可以做的：`SET` 之后对该页做 `SEND TEXT MAPPED`（Enterprise Developer 支持，HRRHCAPIAS09），作为一次往返，前提是解释器拒绝读取页面字节的程序。
+
+容器的转换。`DATATYPE`、`BIT` 和 `CHAR` 的规则已经执行（[上文](#存储与通道)）；缺的是转换本身，它的表是 CICS 自己较早的表和站点交给 z/OS 转换服务的那些。不需要表的部分可以做。
+
+- “Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used”（dfhp3_dcprep）。没有找到给出这些表字节的页面，所以按表的转换仍被拒绝。
+
+- “CICS supports character conversions with the z/OS conversion services”，以及“Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image”（Application Programming Guide 5.3，“Preparing for code page conversion with channels”，dfhp3_dcprep）。所以 `CCSIDERR` 2，“an unsupported combination”，取决于站点。
+- 不需要表的：
+  - `CONVERTST(NOCONVERT)`：“The container data is retrieved without being converted”（GET CONTAINER，dfhp4_getcontainerchannel），`CCSID` 给出数据的 CCSID；
+  - 1200、1201 和 1202 之间：“If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services”，以及“All outbound data for CCSID 1200 is UTF16-BE”（dfhp3_dcprep）。
+- 代码页：每个 CCSID 的 IANA 名字在“CICS-supported conversions”（dfht8kn）及其各组页面中，例如“Latin-1 and Latin-9”（dfht8c0067，5.6）：819 是 `iso-8859-1` 和 `iso_8859-1`，37 是 `ibm037`，1047 没有。“Also use this option if you prefer to specify the CCSID in alphanumeric characters”（FROMCODEPAGE，dfhp4_putcontainerchannel）。
+- IBM CDRA 的表（[reference](../../reference/README.md)，目前一对）给出每种技术的字节，但 CICS 没有说它的映像用哪种技术。
+- 这里程序的字符是 ASCII 或 UTF-8，而在 z/OS 上 LOCALCCSID 是 EBCDIC 的 CCSID：从区域 CCSID 出发的转换必须从程序真实的编码出发。这需要先作决定。
 
 #### 带 `TOKEN` 的 `READ`
 
@@ -386,14 +473,13 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - 页面都没有说明的：
   - 对任务已为更新而读的记录再做 `READ UPDATE`；
   - 另一个文件的记录的 `TOKEN`；
-  - 同时带 `TOKEN` 和 `RIDFLD` 的 `DELETE`，Enterprise Developer 对它只检查语法（HRRHCAPIAD0F）；
-- `READNEXT` 和 `READPREV` 的 `UPDATE` 和 `TOKEN`，API 参考（dfhp4_readnext）只对以 RLS 方式访问的文件给出它们。
+  - 同时带 `TOKEN` 和 `RIDFLD` 的 `DELETE`，Enterprise Developer 对它只检查语法（HRRHCAPIAD0F）。
 
 #### 按输入顺序的文件
 
 按输入顺序的文件的记录按其地址排列，地址由描述给出，因为 CICS 没有任何页面说明它们如何计算：“each record is identified by its relative byte address (RBA)”，“After a record has been stored in an ESDS, its RBA remains constant”（dfhp3mk）。
 
-- 所以对它的 `WRITE` 被拒绝，因为新记录需要一个地址；Enterprise Developer 完全支持它（HRRHCAPIAW0X）。
+- 所以对它的 `WRITE` 取描述中 `new-rbas` 的下一个地址（[上文](#five-options-of-enterprise-developer)）；Enterprise Developer 完全支持它（HRRHCAPIAW0X）。
 - RIDFLD 需要 `RBA`，扩展寻址的文件需要 `XRBA`（dfhp3a8）；对其他文件用 `XRBA` 是 `INVREQ` 59，`DELETE` 是 `INVREQ` 21（READ dfhp4_read、DELETE dfhp4_delete）。
 - 没有 `EQUAL` 时，浏览从 RIDFLD 起的第一个地址开始，与相对记录相同。
 

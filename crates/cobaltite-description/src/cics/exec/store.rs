@@ -18,10 +18,21 @@ pub struct Stores {
     /// Whether the description tells which temporary storage queues there are.
     knows_queues: bool,
     browses: Vec<Browse>,
-    /// The records which were read for UPDATE: their files, keys, and the TOKEN which READ gave, if it did.
-    held: Vec<(String, Vec<u8>, Option<i128>)>,
+    /// The records which were read for UPDATE.
+    held: Vec<Held>,
     /// The last TOKEN given.
     tokens: i128,
+}
+
+/// A record which READ UPDATE, or READNEXT or READPREV with TOKEN, read.
+struct Held {
+    file: String,
+    key: Vec<u8>,
+    /// What READ, READNEXT or READPREV gave, if it did.
+    token: Option<i128>,
+    /// The REQID of the browse of READNEXT or READPREV: "CICS supports only one active TOKEN at a
+    /// time for a given REQID" (dfhp4_readnext, dfhp4_readprev).
+    browse: Option<i128>,
 }
 
 #[derive(Clone, Default)]
@@ -73,14 +84,24 @@ impl Stores {
         let Stores { now, before, .. } = self;
         for (f, old) in now.files.iter_mut().zip(&before.files).filter(|(f, old)| f.records != old.records) {
             match f.recoverable {
-                None => return Err(format!("the file {}", f.name)),
+                None => return Err(not_told(&format!("the file {}", f.name))),
+                // "CICS cannot remove new records added by the unit of work": the global user exit
+                // XFCLDEL of the site may flag the record as deleted, and without one "CICS handles
+                // the unit of work as backout-failed" (Recovery and Restart Guide 5.3, SC34-7424-00,
+                // "BDAM files and VSAM ESDS files").
+                Some(true) if f.address.is_some() && f.records.keys().any(|k| !old.records.contains_key(k)) => {
+                    return Err(format!(
+                        "not supported: SYNCPOINT ROLLBACK of WRITE to {}, which is entry-sequenced, as CICS cannot remove the new record, and what then happens depends on the XFCLDEL exit of the site, or the unit of work is backout-failed",
+                        f.name
+                    ));
+                }
                 Some(true) => f.records = old.records.clone(),
                 Some(false) => {}
             }
         }
         for (q, old) in now.transient.iter_mut().zip(&before.transient).filter(|(q, old)| q.records != old.records) {
             match q.recoverable {
-                None => return Err(format!("the queue {}", q.name)),
+                None => return Err(not_told(&format!("the queue {}", q.name))),
                 Some(true) => q.records = old.records.clone(),
                 Some(false) => {}
             }
@@ -94,7 +115,7 @@ impl Stores {
             }
             match (old.and_then(|o| o.queue.recoverable), old, new) {
                 // Nothing tells it of one which the program made either.
-                (None, ..) | (_, None, _) => return Err(format!("the queue {name}")),
+                (None, ..) | (_, None, _) => return Err(not_told(&format!("the queue {name}"))),
                 (Some(false), ..) => {}
                 (Some(true), Some(o), Some(i)) => now.temporary[i].queue = o.queue.clone(),
                 (Some(true), Some(o), None) => now.temporary.push(o.clone()),
@@ -102,6 +123,10 @@ impl Stores {
         }
         Ok(())
     }
+}
+
+fn not_told(what: &str) -> String {
+    format!("the description of the input does not tell whether {what} is `recoverable`")
 }
 
 /// The first key from here on. Without `or_later` it has to be this one, or
@@ -230,16 +255,35 @@ pub trait Store: Executes {
         let Some(file) = self.state().stores.now.files.iter().position(|f| f.name.eq_ignore_ascii_case(&name)) else {
             return wrong(format!("there is no file {name} in `cics.files` of the description of the input: {}", c.text));
         };
-        // TOKEN is what READ gave for REWRITE, DELETE and UNLOCK; without it they are for the READ UPDATE without it.
-        let token = if c.command == CicsCommand::Read { None } else { self.count(c, "TOKEN")? };
-        let held = self.state().stores.held.iter().position(|h| h.2 == token && (token.is_some() || h.0.eq_ignore_ascii_case(&name)));
+        // TOKEN is what READ, READNEXT or READPREV gave for REWRITE, DELETE and UNLOCK; without it
+        // they are for the READ UPDATE without it. READ, READNEXT and READPREV give it.
+        let uses_token = matches!(c.command, CicsCommand::Rewrite | CicsCommand::Delete | CicsCommand::Unlock);
+        let token = if uses_token { self.count(c, "TOKEN")? } else { None };
+        let held = self.state().stores.held.iter().position(|h| h.token == token && (token.is_some() || h.file.eq_ignore_ascii_case(&name)));
         match (token, held) {
             // "a token whose value cannot be matched against any token in use"
             (Some(_), None) => return raised("INVREQ", 47),
-            (Some(_), Some(i)) if !self.state().stores.held[i].0.eq_ignore_ascii_case(&name) => {
+            (Some(_), Some(i)) if !self.state().stores.held[i].file.eq_ignore_ascii_case(&name) => {
                 return wrong(format!("not supported: TOKEN of a record of another file, as the API reference does not say what then: {}", c.text));
             }
             _ => {}
+        }
+        // The TOKEN of READNEXT or READPREV "remains valid only until the following READNEXT,
+        // READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or
+        // UNLOCK command (whichever is first)", and "An UNLOCK in a browse invalidates the TOKEN
+        // returned by the last request" (dfhp4_readnext, dfhp4_readprev); UNLOCK and DELETE speak
+        // only of the TOKEN which they name (dfhp4_unlock, dfhp4_delete). Whether a command for
+        // another record of the file ends each TOKEN of a browse which it does not name is not said.
+        let all = &self.state().stores.held;
+        let unnamed = all.iter().filter(|h| uses_token && h.browse.is_some() && h.file.eq_ignore_ascii_case(&name) && h.token != token);
+        let others: Vec<String> = unnamed.map(|h| format!("TOKEN({})", h.token.unwrap_or_default())).collect();
+        if !others.is_empty() {
+            return wrong(format!(
+                "not supported: EXEC CICS {} of {name} while {} of READNEXT or READPREV, which it does not name, is valid, as the API reference does not say whether it ends it: {}",
+                c.command.name(),
+                others.join(" and "),
+                c.text
+            ));
         }
         match c.command {
             CicsCommand::Read => {
@@ -257,14 +301,14 @@ pub trait Store: Executes {
                 let mut given = None;
                 if update {
                     let stores = &mut self.state_mut().stores;
-                    if stores.held.iter().any(|h| h.0.eq_ignore_ascii_case(&name) && h.1 == key) {
+                    if stores.held.iter().any(|h| h.file.eq_ignore_ascii_case(&name) && h.key == key) {
                         return wrong(format!("not supported: READ UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.text));
                     }
                     if has(c, "TOKEN") {
                         stores.tokens += 1;
                         given = Some(stores.tokens);
                     }
-                    stores.held.push((name, key.clone(), given));
+                    stores.held.push(Held { file: name, key: key.clone(), token: given, browse: None });
                 }
                 if let Some(t) = given {
                     self.puts_number(c, "TOKEN", t, 4)?;
@@ -281,8 +325,8 @@ pub trait Store: Executes {
                 self.gives_record(c, file, &key)
             }
             CicsCommand::Write => {
-                if self.state().stores.now.files[file].address.is_some() {
-                    return wrong(format!("not supported: WRITE to {name}, which is entry-sequenced, as no page tells which RBA CICS gives the new record: {}", c.text));
+                if let Some(size) = self.state().stores.now.files[file].address {
+                    return self.adds_at_end(c, file, size);
                 }
                 let wanted = self.wanted_key(c, file)?;
                 let (record, wrong_length) = self.new_record(c, file)?;
@@ -303,7 +347,7 @@ pub trait Store: Executes {
             CicsCommand::Rewrite => {
                 let Some(i) = held else { return raised("INVREQ", 30) };
                 let (record, wrong_length) = self.new_record(c, file)?;
-                let key = self.state().stores.held[i].1.clone();
+                let key = self.state().stores.held[i].key.clone();
                 let f = &mut self.state_mut().stores.now.files[file];
                 if !f.key.is_empty() && record[f.key.clone()] != key[..] {
                     return wrong(format!("the record must not have another key than before: {}", c.text));
@@ -330,7 +374,7 @@ pub trait Store: Executes {
                     records.keys().filter(fits).cloned().collect()
                 } else {
                     let Some(i) = held else { return raised("INVREQ", 31) };
-                    let key = self.state_mut().stores.held.remove(i).1;
+                    let key = self.state_mut().stores.held.remove(i).key;
                     let is_there = self.state().stores.now.files[file].records.contains_key(&key);
                     is_there.then_some(key).into_iter().collect()
                 };
@@ -362,6 +406,31 @@ pub trait Store: Executes {
         }
     }
 
+    /// WRITE to an entry-sequenced file: "the record is always added at the end of the data set.
+    /// CICS does not use the identification field specified in RIDFLD when calculating the
+    /// relative byte address", and "the new RBA or XRBA is returned to the application in the
+    /// record identification field specified in the RIDFLD option" (dfhp4_write). As no page tells
+    /// how the address is counted, it is the next of `new-rbas` of the description.
+    fn adds_at_end(&mut self, c: &Command<Self::Parts>, file: usize, size: usize) -> Done<()> {
+        // RBA, or XRBA for an extended one; XRBA for another is INVREQ 59.
+        self.wanted_key(c, file)?;
+        let (record, wrong_length) = self.new_record(c, file)?;
+        let f = &self.state().stores.now.files[file];
+        let Some(address) = f.new_rbas.first().cloned() else {
+            return wrong(format!(
+                "not supported: WRITE to {}, which is entry-sequenced, beyond `new-rbas` of the description of the input, which tells the address of each new record: {}",
+                f.name, c.text
+            ));
+        };
+        let ridfld = self.part_of(c, "RIDFLD", size)?;
+        self.bytes_mut(ridfld, size).copy_from_slice(&address);
+        let f = &mut self.state_mut().stores.now.files[file];
+        f.new_rbas.remove(0);
+        f.records.insert(address, record);
+        self.tells(c, &[])?;
+        wrong_length.map_or(Ok(()), |resp2| raised("LENGERR", resp2))
+    }
+
     /// "or until completion of a corresponding REWRITE, DELETE, or UNLOCK command"
     fn forgets_read_sets(&mut self, name: &str, token: Option<i128>) {
         let upper = name.to_uppercase();
@@ -375,6 +444,10 @@ pub trait Store: Executes {
     fn browse(&mut self, c: &Command<Self::Parts>, file: usize, name: String) -> Done<()> {
         let number = self.count(c, "REQID")?.unwrap_or(0);
         let open = self.state().stores.browses.iter().position(|b| b.number == number && b.file.eq_ignore_ascii_case(&name));
+        // The TOKEN of the last READNEXT or READPREV of the browse is no longer valid.
+        if open.is_some() && c.command != CicsCommand::StartBrowse {
+            self.state_mut().stores.held.retain(|h| !(h.browse == Some(number) && h.file.eq_ignore_ascii_case(&name)));
+        }
         match (c.command, open) {
             (CicsCommand::StartBrowse, Some(_)) => return raised("INVREQ", 33),
             (CicsCommand::StartBrowse, None) => {
@@ -406,6 +479,12 @@ pub trait Store: Executes {
     fn read_on(&mut self, c: &Command<Self::Parts>, file: usize, browse: usize) -> Done<()> {
         let f = &self.state().stores.now.files[file];
         let b = &self.state().stores.browses[browse];
+        // "TOKEN without the UPDATE keyword implies UPDATE"; "If you specify UPDATE for a file
+        // accessed in non-RLS mode, CICS returns INVREQ", RESP2 54 (dfhp4_readnext, dfhp4_readprev).
+        let update = has(c, "UPDATE") || has(c, "TOKEN");
+        if update && !f.rls {
+            return raised("INVREQ", 54);
+        }
         if number_option(c) != numbered_by(f) {
             return raised("INVREQ", 37);
         }
@@ -456,6 +535,19 @@ pub trait Store: Executes {
         let b = &mut self.state_mut().stores.browses[browse];
         b.key = key[..counts].to_vec();
         b.at = if is_next { At::Next } else { At::Previous };
+        if update {
+            let (name, number) = (b.file.clone(), b.number);
+            let stores = &mut self.state_mut().stores;
+            if stores.held.iter().any(|h| h.file.eq_ignore_ascii_case(&name) && h.key == key) {
+                return wrong(format!("not supported: {} UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.command.name(), c.text));
+            }
+            // "Returns, as a fullword binary value, the request identifier for this READNEXT
+            // UPDATE request"; here it counts on from those of READ.
+            stores.tokens += 1;
+            let token = stores.tokens;
+            stores.held.push(Held { file: name, key: key.clone(), token: Some(token), browse: Some(number) });
+            self.puts_number(c, "TOKEN", token, 4)?;
+        }
         if has(c, "SET") {
             // "valid until the next READNEXT or READPREV command that specifies SET for the same browse"
             let b = &self.state().stores.browses[browse];
@@ -584,9 +676,7 @@ pub trait Store: Executes {
         stores.held.clear();
         let rolls_back = has(c, "ROLLBACK");
         if rolls_back {
-            stores.roll_back().map_err(|what| {
-                Problem::Text(format!("the description of the input does not tell whether {what} is `recoverable`: {}", c.text))
-            })?;
+            stores.roll_back().map_err(|why| Problem::Text(format!("{why}: {}", c.text)))?;
         }
         stores.before = stores.now.clone();
         self.ends_sql_unit(rolls_back);

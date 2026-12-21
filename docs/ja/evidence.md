@@ -1156,3 +1156,29 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - レベル 16：英語の 2.1 の `HRLHLHPDFC0H`（Wayback 20130310212748）は 3.0 の画像 `GUID-56C6A560-…-low.png` を参照し、一般規則 "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT" を加える。画像は保存なし（`20130310212748`、`2013`、`2014` は 404）。2.1 のマネージ COBOL リファレンス（`GUID-A29D74AC`）は `CATCH` と `FINALLY` を角括弧で描く。
   - レベル 12 のテストの根拠である Net Express 5.0 の予約語表（`lhares01`）は `TRY` と `CATCH` を語として挙げるだけで構文を描かないため、これと矛盾しない。
   - レベル 13 から 15：ページは見つからない。レベル 12 の規則のまま。
+
+<a id="cics-five-options-of-enterprise-developer"></a>
+
+## CICS：Enterprise Developer がサポートする五つのオプション
+
+2026-12-21 に、ほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナの変換で CICS が何をするかを調べました。結論は [cics.md](cics.md#five-options-of-enterprise-developer) にあります。
+
+見つかったもの：
+
+- `reference/micro-focus/other-books/cics-support.tsv` とページ `HRRHCAPI*.html` の Enterprise Developer 11.0 のラベル：ラベルだけで、動作はありません。
+- `https://publibfp.dhe.ibm.com/epubs/pdf/` の CICS TS 5.3 Application Programming Reference SC34-7402-00（`dfhp4h00.pdf`）、Application Programming Guide SC34-7401-00（`dfhp3h00.pdf`）、Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`）。5.2 のもの（`dfhp4g00`、`dfhp3g00`、`dfht1g00`）も。`reference/` には保存していません（それぞれ 3.5 から 5.9 MB）。
+- Web 取得で読んだ CICS TS 6.x と 5.6 の READNEXT、WRITE、「CICS-supported conversions」（dfht8kn）、「Latin-1 and Latin-9」（dfht8c0067）、5.5 の FILE attributes（dfha4_attributes）。
+- `reference/ibm/` にある CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1（1991）、「Full function BMS」、189 ページ：`SET` のページ一覧と、データストリームの形式が保証されないこと。
+- `SYSIDERR` のときの EIBRCODE のバイト 1、2：CICS TS 5.3 API リファレンス SC34-7402-00、EIB フィールド、EIBRCODE の注 1 と図 5（印刷 899 ページ、PDF 913 ページ）。2026-12-21 に `pdftotext -raw` でページの文字を確認：X'0C00' は「name not that of TCTSE」、X'0C04' は「name not that of remote TCTSE」。EIBFN X'0E'（`LINK`）には `SYSIDERR` の行がありません。
+- ESDS への `WRITE` のバックアウト：CICS TS 5.3 Recovery and Restart Guide SC34-7424-00（同じ場所の `dfht2h00.pdf`。2026-12-21 に `dfha*`、`dfhe*`、`dfhs1`、`dfht2` から `dfht5` の名前を順に試して発見）、「Transaction backout」、「BDAM files and VSAM ESDS files」（18、19 ページ）：「CICS cannot remove new records added by the unit of work」。グローバルユーザー出口 XFCLDEL がレコードに削除の印を付けることがあり、それがなければ「CICS handles the unit of work as backout-failed」。「Logical delete not performed」（24 ページ）も参照。どちらも記述にはないので、そのときの `SYNCPOINT ROLLBACK` は拒否のままです。
+- `READNEXT` と `READPREV` の `TOKEN`（2026-12-22、`pdftotext -layout` で取り出した SC34-7402-00 のテキスト）：READNEXT の 457 ページ（「CICS supports only one TOKEN in a browse sequence」、「An UNLOCK in a browse invalidates the TOKEN returned by the last request」）と 462 ページ（TOKEN、UPDATE：「If you specify UPDATE, you must also specify TOKEN」）、READPREV の 472 ページ（その TOKEN の文には `RESETBR` がありません）、DELETE の 150 ページの TOKEN（「returned on a previous READ UPDATE or BROWSE for UPDATE request」）と 151 ページの RESP2 47、UNLOCK の 721 と 722 ページ（「It only invalidates the TOKEN value so that it cannot be used to complete an update」。READNEXT や READPREV の UPDATE の TOKEN では「the UNLOCK command invalidates the TOKEN value」）。
+
+見つからなかったもの：
+
+- CICS のページで、VSAM が入力順ファイルの新しいレコードのアドレスをどう計算するか：WRITE は CICS が計算するとしか述べていません。Micro Focus の File Handler（Server Express 4.0 SP2、amc.rocketsoftware.co.jp の `fhexfh.htm`、「Relative Byte Addressing」）はアドレスをどこに置くかを述べ、どう数えるかは述べていません。Enterprise Developer 11.0 のページ EXTENDEDESDS（GUID-1833BA68）、EXTENDEDESDSXRBA（GUID-391E537A）、SXRBAFORMAT（GUID-6996F4F6）は拡張ファイルを有効にするだけです。Web 検索（`Enterprise Server ESDS "relative byte address" Micro Focus file handler record sequential RBA offset`、`z/OS DFSMS Using Data Sets "relative byte address" "control interval" ...`）は File Handler と DFSMS の制御インターバルのページを見つけましたが、CICS の規則はありませんでした。
+- BMS が `SET` で返すデータストリームのバイト：5.3 の API リファレンスにも Application Programming Guide にも、SC33-0512-1 にもありません。
+- Enterprise Developer のファイルが RLS モードかどうか：READNEXT と READPREV のページ（HRRHCAPIAR02、AR03）にはラベルしかありません。
+- `READNEXT` と `READPREV` の `TOKEN` について、5.3 の READNEXT、READPREV、REWRITE、DELETE、UNLOCK のページは次のことを述べていません：ファイルへの `REWRITE`、`DELETE`、`UNLOCK` が、それが指定しないブラウズのトークンを終わらせるかどうか（拒否）、有効でなくなったトークンがどの条件になるか（`INVREQ` 47 の文は更新のための読み取りについてのもので、47 は UNLOCK から推論）、`RESETBR` が `READPREV` のトークンを終わらせるかどうか（「only one active TOKEN at a time for a given REQID」から推論）。
+- CICS の変換イメージがどの技法（ラウンドトリップ、強制サブセットなど）を使うか：dfhp3_dcprep にはなく、Web 検索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）では `ER` を使うという Db2 の助言しか見つかりませんでした。
+- CICS 自身の変換表のバイト：「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported」（Application Programming Guide 5.3、dfhp3_dcprep）ですが、それを示すページは見つかりませんでした。
+- `https://www.ibm.com/docs/...` と `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` は curl に 403 を返します。Web 取得なら HTML のページを読めます。`dfhp4h01.pdf` は 404、6.1 の `dfha4_attributes` は 404 です。
