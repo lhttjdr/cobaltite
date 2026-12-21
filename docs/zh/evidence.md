@@ -529,6 +529,12 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，并在其处理程序中 SQL%ROWCOUNT 为该语句处理的行数（2）。
   - 编译时：未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，并在语句开始处带 SQL Statement ignored；记录的字段数与表达式数不同时也一样。
   - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057）、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标。
+- **FORALL**（LR 23 第 13 章 FORALL Statement；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。用例在 sql.toml。
+  - DML 语句对每个下标执行一次；迭代变量在其中只能作为集合的下标 `a(i)` 使用，它以绑定数组绑定。SQL%ROWCOUNT 是所有迭代的行数。
+  - 出错时 FORALL 停止：之前迭代的行保留，之后的迭代不执行，在其处理程序中 SQL%ROWCOUNT 是之前的行数（实测：3 个中的第 2 个重复，行数为 1）。
+  - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
+  - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
+  - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
 <a id="plsql-host-tables"></a>

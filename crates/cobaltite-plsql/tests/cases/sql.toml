@@ -648,3 +648,147 @@ message = [
   "Help: https://docs.oracle.com/error-help/db/ora-06550/",
 ]
 database = true
+
+[[case]]
+name = "FORALL runs the INSERT for each index, and SQL%ROWCOUNT is all the rows"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, FORALL Statement, 14-105"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 20, 30);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'x');
+  :1 := SQL%ROWCOUNT;
+  SELECT COUNT(*) INTO :2 FROM PLSQL_T WHERE N IN (10, 20, 30);
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "3" }]
+database = true
+
+[[case]]
+name = "FORALL UPDATE with an element of the collection in SET and WHERE"
+manual = "LR 23, ch. 13, FORALL Statement"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    UPDATE PLSQL_T SET S = 'u' || a(i) WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :3 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "u1" }, { value = "u2" }]
+database = true
+
+[[case]]
+name = "an error in a FORALL stops it, keeps the rows before it, and SQL%ROWCOUNT is theirs"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 1, 30);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'z');
+EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  SELECT COUNT(*) INTO :3 FROM PLSQL_T WHERE N = 10;
+  SELECT COUNT(*) INTO :4 FROM PLSQL_T WHERE N = 30;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-1" }, { value = "1" }, { value = "1" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "FORALL INDICES OF a sparse associative array"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(10) := 100;
+  a(20) := 200;
+  FORALL i IN INDICES OF a
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'i');
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "FORALL VALUES OF an index collection"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  TYPE it IS TABLE OF PLS_INTEGER;
+  a t;
+  ids it := it(10, 20);
+BEGIN
+  a(10) := 100;
+  a(20) := 200;
+  FORALL i IN VALUES OF ids
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'v');
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "the iteration variable of FORALL in an expression is PLS-00430 and PLS-00435"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2
+    INSERT INTO PLSQL_T (N, S) VALUES (i, 'd');
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 40:",
+  "PLS-00430: FORALL iteration variable I is not allowed in this context",
+  "ORA-06550: line 4, column 5:",
+  "PLS-00435: DML statement without BULK In-BIND cannot be used inside FORALL",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a DML statement of FORALL with no collection element is PLS-00435"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+BEGIN
+  FORALL i IN 1 .. 2
+    INSERT INTO PLSQL_T (N, S) VALUES (99, 'n');
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 3, column 5:",
+  "PLS-00435: DML statement without BULK In-BIND cannot be used inside FORALL",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS is refused"
+manual = "LR 23, ch. 13, FORALL Statement"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 20);
+BEGIN
+  FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+END;"""
+binds = []
+refused = "FORALL ... SAVE EXCEPTIONS"

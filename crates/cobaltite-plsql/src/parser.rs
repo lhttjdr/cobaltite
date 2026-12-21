@@ -19,7 +19,6 @@ const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null r
 
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
-    ("FORALL", "the FORALL statement"),
     ("RETURN", "the RETURN statement"),
     ("PIPE", "the PIPE ROW statement"),
     ("OPEN", "the OPEN statement"),
@@ -616,6 +615,7 @@ impl<'v> Parser<'v> {
                 StatementKind::While { condition, body }
             }
             Kind::Word(w) if w == "FOR" => self.for_statement()?,
+            Kind::Word(w) if w == "FORALL" => self.forall_statement()?,
             Kind::Word(w) if w == "EXIT" || w == "CONTINUE" => {
                 let continues = w == "CONTINUE";
                 self.bump();
@@ -753,6 +753,50 @@ impl<'v> Parser<'v> {
         }
         let body = self.loop_body()?;
         Ok(StatementKind::For { index, reverse, low, high, body })
+    }
+
+    /// FORALL index IN bounds [SAVE EXCEPTIONS] dml_statement (LR 23, ch. 14, "FORALL
+    /// Statement", 14-105); the DML statement is static INSERT, UPDATE, DELETE or MERGE.
+    fn forall_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("FORALL")?;
+        let index = self.name()?;
+        self.word("IN")?;
+        let bounds = if self.eat_word("INDICES") {
+            self.word("OF")?;
+            let collection = self.dotted()?;
+            let (low, high) = if self.eat_word("BETWEEN") {
+                let low = self.expression()?;
+                self.word("AND")?;
+                let high = self.expression()?;
+                (Some(low), Some(high))
+            } else {
+                (None, None)
+            };
+            ForallBounds::IndicesOf { collection, low, high }
+        } else if self.eat_word("VALUES") {
+            self.word("OF")?;
+            ForallBounds::ValuesOf { collection: self.dotted()? }
+        } else {
+            let low = self.expression()?;
+            self.symbol("..")?;
+            let high = self.expression()?;
+            ForallBounds::Range { low, high }
+        };
+        let save_exceptions = if self.eat_word("SAVE") {
+            self.word("EXCEPTIONS")?;
+            true
+        } else {
+            false
+        };
+        let kind = match &self.peek().kind {
+            Kind::Word(w) if w == "INSERT" => SqlKind::Insert,
+            Kind::Word(w) if w == "UPDATE" => SqlKind::Update,
+            Kind::Word(w) if w == "DELETE" => SqlKind::Delete,
+            Kind::Word(w) if w == "MERGE" => SqlKind::Merge,
+            _ => return self.not_yet("FORALL of a statement other than INSERT, UPDATE, DELETE and MERGE"),
+        };
+        let dml = self.sql_statement(kind)?;
+        Ok(StatementKind::Forall { index, bounds, save_exceptions, dml })
     }
 
     /// A statement of static SQL, up to the semicolon after it, which the database parses; for
@@ -1371,6 +1415,15 @@ mod tests {
                 let into = q.into.clone().unwrap();
                 assert!(matches!(&q.tokens[into.start].kind, Kind::Word(w) if w == "BULK"));
                 assert!(matches!(&q.tokens[into.end].kind, Kind::Word(w) if w == "FROM"));
+            }
+            k => panic!("{k:?}"),
+        }
+        // FORALL Statement (LR 23, ch. 14, "FORALL Statement"): its DML statement is static SQL.
+        let b = block("BEGIN FORALL i IN 1 .. 2 DELETE FROM t WHERE n = a(i); END;");
+        match &b.body[0].kind {
+            StatementKind::Forall { index, bounds: ForallBounds::Range { .. }, save_exceptions: false, dml } => {
+                assert_eq!(index.text, "I");
+                assert_eq!(dml.kind, SqlKind::Delete);
             }
             k => panic!("{k:?}"),
         }

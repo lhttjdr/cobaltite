@@ -1245,6 +1245,11 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let multi = "SQL{EXECUTE DECLARE v VARCHAR2(5); BEGIN UPDATE T SET S = 'x' RETURNING S INTO v; :N := 99; EXCEPTION WHEN TOO_MANY_ROWS THEN :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
     let (out, result, _) = run(&answer("UPDATE T SET S = 'x' RETURNING S INTO v", "rows = [['a'], ['b']]\nrow-count = 2"), multi);
     assert_eq!((out.as_str(), result), ("+0002\n", Ok(0)));
+    // FORALL (LR 23, ch. 13): the DML statement runs for each index, and SQL%ROWCOUNT is the
+    // rows of them all.
+    let forall = "SQL{EXECUTE DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN FORALL i IN 1 .. 2 DELETE FROM T WHERE K = a(i); :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("DELETE FROM T WHERE K = a(i)", "repeat = true\nsqlcode = 0\nrow-count = 1"), forall);
+    assert_eq!((out.as_str(), result), ("+0002\n", Ok(0)));
     // Without an answer it is refused; so is a variable in it, which only the database tells
     // from a column.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");

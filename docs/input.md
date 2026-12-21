@@ -1550,6 +1550,14 @@ it goes to the answers of the description of the input; a statement without an a
   statement, and the same for the fields of a record. More than one record target, BULK COLLECT of
   RETURNING INTO, and targets of types other than numbers and texts are refused
   ([evidence.md](evidence.md#plsql-static-sql)).
+- FORALL (LR 23, ch. 13, "FORALL Statement"): INSERT, UPDATE, DELETE or MERGE runs for each
+  index; the iteration variable may appear in the DML statement only as the subscript of a
+  collection, `a(i)`, which is bound as an array (elsewhere it is PLS-00430 at it and PLS-00435 at
+  the statement; none is PLS-00435 alone). The bounds are `low .. high`, `INDICES OF` a collection
+  [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
+  iterations; an error stops it, keeping the rows of the iterations before and not running those
+  after. SAVE EXCEPTIONS, RETURNING INTO in it, VALUES OF an empty collection and other bounds
+  are refused ([evidence.md](evidence.md#plsql-static-sql)).
 - Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers and texts
   (a DATE into a text is done).
 

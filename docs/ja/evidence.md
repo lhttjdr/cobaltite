@@ -530,6 +530,12 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
   - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、そのハンドラーの中では SQL%ROWCOUNT がその文の処理した行数（2）です。
   - コンパイルのとき：宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも同じ位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913、文の始まりに SQL Statement ignored が付きます。レコードのフィールド数が式の数と違うときも同じです。
   - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値とテキスト以外の型のターゲット。
+- **FORALL**（LR 23 第 13 章 FORALL Statement、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - DML 文は各添字について実行されます。反復変数はその中でコレクションの添字 `a(i)` としてだけ使え、バインド配列としてバインドされます。SQL%ROWCOUNT はすべての反復の行数です。
+  - エラーが起きると FORALL は止まります：それまでの反復の行は残り、後の反復は実行されず、そのハンドラーの中では SQL%ROWCOUNT がそれまでの行数です（実測：3 つのうち 2 つ目が重複で、行数は 1）。
+  - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
+  - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
+  - 拒否するもの：SAVE EXCEPTIONS、DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、空のコレクションの VALUES OF、下界が上界より大きいもの、ここに挙げた以外の種類のコレクションの INDICES OF。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
 <a id="plsql-host-tables"></a>

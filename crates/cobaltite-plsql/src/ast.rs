@@ -135,6 +135,20 @@ pub enum StatementKind {
     Method(Expr),
     /// A statement of static SQL (LR 23, ch. 7, "Static SQL").
     Sql(SqlStatement),
+    /// FORALL Statement (LR 23, ch. 14, "FORALL Statement", 14-105): its index, the bounds of
+    /// the indexes, SAVE EXCEPTIONS, and the DML statement.
+    Forall { index: Name, bounds: ForallBounds, save_exceptions: bool, dml: SqlStatement },
+}
+
+/// The bounds clause of FORALL (LR 23, 14-106).
+#[derive(Clone, Debug, PartialEq)]
+pub enum ForallBounds {
+    /// lower_bound .. upper_bound.
+    Range { low: Expr, high: Expr },
+    /// INDICES OF collection [BETWEEN lower_bound AND upper_bound].
+    IndicesOf { collection: Vec<Name>, low: Option<Expr>, high: Option<Expr> },
+    /// VALUES OF index_collection.
+    ValuesOf { collection: Vec<Name> },
 }
 
 /// The statements of static SQL which a block may have (LR 23, 7.1.1, "Statements"): SELECT

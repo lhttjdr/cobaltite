@@ -269,15 +269,16 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         block"): whether the interpreter is to give it too, as the database path does, or not;
       - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
         WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
-        WHERE CURRENT OF (WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a collection and
-        RETURNING INTO single-row are done, input.md; BULK COLLECT of RETURNING INTO and records
-        more than one stay refused); columns and
+        WHERE CURRENT OF (WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a collection,
+        RETURNING INTO single-row and FORALL without SAVE EXCEPTIONS are done, input.md; BULK
+        COLLECT of RETURNING INTO, SAVE EXCEPTIONS and records more than one stay refused);
+        columns and
         variables of other types than numbers and texts; the errors of the compilation other than
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
       - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
         INDICES OF, PAIRS OF, a type of the iterand), refused now;
       - cursors and cursor variables, %ROWTYPE, local (d4) and stored subprograms and packages,
-        dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
+        dynamic SQL, FORALL SAVE EXCEPTIONS and SQL%BULK_ROWCOUNT, the other SQL functions and packages (GET_LINES of
         DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
