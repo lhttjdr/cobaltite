@@ -107,9 +107,15 @@ pub fn entered(name: &str, linkage: bool, has_parameters: bool) -> Result<(), Pr
 /// Fails if program `name` reads through a parameter, as `bytes` from its start (`Program::eib_parameters` in
 /// cobaltite-ir), a field of the EIB which is not known, when CALL passes there what starts `offset` bytes into the
 /// EIB: the whole EIB (`DFHEIBLK`, 0) or one of its fields (`EIBTRNID`, `DFHEIBLK(9:4)`). Fails too if that does not
-/// start at a field (`DFHEIBLK(10:3)`): which fields it reads is told only from the start of one. CICS TS 5.3
-/// Application Programming Reference SC34-7402-00, pp. 38-39 (ADDRESS EIB and the fields).
-pub fn through_argument(name: &str, offset: usize, bytes: &[(u64, u64)], unknown: &[&str], is_started: bool) -> Result<(), Problem> {
+/// start at a field (`DFHEIBLK(10:3)`): which fields it reads is told only from the start of one. Without `bytes`,
+/// where what it reads cannot be told, all fields of the EIB, wherever the argument starts: with the address of
+/// the parameter it can reach those before it too. CICS TS 5.3 Application Programming Reference SC34-7402-00,
+/// pp. 38-39 (ADDRESS EIB and the fields).
+pub fn through_argument(name: &str, offset: usize, bytes: Option<&[(u64, u64)]>, unknown: &[&str], is_started: bool) -> Result<(), Problem> {
+    let Some(bytes) = bytes else {
+        let all: Vec<&str> = EIB_FIELDS.iter().map(|f| f.0).collect();
+        return known(name, &all, unknown, is_started);
+    };
     if !EIB_FIELDS.iter().any(|f| f.1 == offset) {
         return wrong(format!(
             "not supported: {name} gets as an argument a part of the EIB which does not start at one of its fields, as which fields of the EIB it reads is told here only from the start of the EIB or of a field (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"

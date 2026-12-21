@@ -254,6 +254,27 @@ fn eib_field_passed_by_call_apr_pages_38_39() {
     shows(MF, &[], told, &two(&main, &first), "CU01\n");
 }
 
+/// A field of the EIB passed by CALL to a program which takes the address of its parameter: from there it reaches
+/// the fields before it too (SET ... DOWN BY 8 from EIBTRNID is EIBTIME), so all fields of the EIB have to be known
+/// (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39). Subscripts and reference modification
+/// do not reach before it, as they are always checked.
+#[test]
+fn eib_field_and_bytes_before_it_apr_pages_38_39() {
+    let told = "[cics]\ntransaction = 'CU01'";
+    let main = program("", "", "", "", "CALL 'Q' USING EIBTRNID.\nCICS{RETURN}.");
+    let down = program("", "01 PQ POINTER.", "01 T PIC X(4).\n01 X PIC X(12).", " USING T", "SET PQ TO ADDRESS OF T.\nSET PQ DOWN BY 8.\nSET ADDRESS OF X TO PQ.\nDISPLAY X.\nGOBACK.");
+    let (out, result, _) = outcome(MF, &[], told, &two(&main, &down));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains("Q uses EIBTIME, so the description of the input needs `now`"), "{result:?}");
+    // Reference modification and a subscript from 0.
+    for (linkage, display, why) in [("01 T PIC X(4).", "T(K:4)", "T(0:4) is not within its 4 characters"), ("01 T.\n05 E PIC X(2) OCCURS 2.", "E(K)", "is 0, and has to be from 1 to 2")] {
+        let before = program("", "01 K PIC 9 VALUE 0.", linkage, " USING T", &format!("DISPLAY {display}.\nGOBACK."));
+        let (out, result, _) = outcome(MF, &[], told, &two(&main, &before));
+        assert_eq!(out, "", "{display}");
+        assert!(result.as_ref().unwrap_err().contains(why), "{display}: {result:?}");
+    }
+}
+
 /// Where what the program called reads of the EIB cannot be told from its parameter, it is refused when the EIB is
 /// passed (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39): a part of the EIB which does not
 /// start at one of its fields, and a GLOBAL parameter, which programs that it contains read.

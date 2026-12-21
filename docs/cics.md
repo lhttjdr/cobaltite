@@ -176,9 +176,9 @@ What a program reads of the EIB through records of its own is found by where it 
   - The whole EIB: `USING DFHEIBLK`, or a record over the EIB from its first byte.
   - One field, or a part that starts at a field: `USING EIBTRNID`, `DFHEIBLK(9:4)`. Its bytes are counted from that field on, so a parameter longer than the field also needs the fields after it (8 bytes from `EIBTRNID` need `EIBTASKN` too).
   - Refused at the call: a part that does not start at a field, such as `DFHEIBLK(10:3)` or `EIBTRNID(2:3)`.
-  - A GLOBAL parameter needs all the fields from where it starts, as programs that the program contains read it.
+  - All the fields of the EIB, wherever the argument starts, where what is read cannot be told: a GLOBAL parameter, as programs that the program contains read it, and a parameter whose address the program takes, as from there it reaches the fields before it too (`SET ... DOWN BY 8` from `EIBTRNID` is `EIBTIME`). Subscripts and reference modification do not reach outside their item, as they are always checked.
 
-Tests: `crates/cobaltite-rules/tests/cics_translator.rs` (each option), `crates/cobaltite-interp/tests/cics_options.rs` (what `LINKAGE`, `NOLINKAGE`, `DLI` and `EXECDLI` do to a program, `CALL`, `LINK` and `XCTL` with `NOLINKAGE`, and records of the program's own over the EIB), `crates/cobaltite-semantics/tests/calls.rs` (`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`) and, compiled as run, `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`, `cics-eib-argument-mf.cbl`, `cics-eib-field-mf.cbl` and `cics-eib-inside-mf.cbl`.
+Tests: `crates/cobaltite-rules/tests/cics_translator.rs` (each option), `crates/cobaltite-interp/tests/cics_options.rs` (what `LINKAGE`, `NOLINKAGE`, `DLI` and `EXECDLI` do to a program, `CALL`, `LINK` and `XCTL` with `NOLINKAGE`, and records of the program's own over the EIB), `crates/cobaltite-semantics/tests/calls.rs` (`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`) and, compiled as run, `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`, `cics-eib-argument-mf.cbl`, `cics-eib-field-mf.cbl`, `cics-eib-inside-mf.cbl`, `cics-eib-down-mf.cbl` and `cics-eib-before-mf.cbl`.
 
 ## How it works
 

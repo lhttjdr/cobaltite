@@ -168,9 +168,9 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - EIB 全体：`USING DFHEIBLK`、または先頭バイトから EIB に重ねたレコード。
   - 1 つのフィールド、またはフィールドの先頭から始まる一部：`USING EIBTRNID`、`DFHEIBLK(9:4)`。バイトはそのフィールドから数えるので、フィールドより長いパラメータは後に続くフィールドも必要です（`EIBTRNID` から 8 バイトなら `EIBTASKN` も必要）。
   - 呼び出しのときに拒否：フィールドの先頭から始まらない一部（`DFHEIBLK(10:3)`、`EIBTRNID(2:3)` など）。
-  - GLOBAL のパラメータは、含まれるプログラムも読むため、始まる位置からのすべてのフィールドが必要です。
+  - 何を読むか分からない場合は、引数がどこから始まっても EIB のすべてのフィールドが必要です：GLOBAL のパラメータ（含まれるプログラムも読むため）と、プログラムがアドレスを取るパラメータ（そこから前のフィールドにも届くため。`EIBTRNID` から `SET ... DOWN BY 8` は `EIBTIME`）。添字と部分参照は常に検査されるので、その項目の外には届きません。
 
-テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`。
+テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl`、`cics-eib-before-mf.cbl`。
 
 ## 仕組み
 

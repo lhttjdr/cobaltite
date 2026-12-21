@@ -229,7 +229,7 @@ impl<'a> Machine<'a> {
             // What has no address is not the EIB: a COMMAREA which is not there, and for GnuCOBOL an item of the
             // LINKAGE SECTION without one, as `parameters_for` has them.
             let unaddressed = self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area);
-            if bytes.is_empty() || !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
+            if bytes.as_ref().is_some_and(Vec::is_empty) || !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
                 continue;
             }
             let start = self.argument_range(a)?.start;
@@ -237,7 +237,7 @@ impl<'a> Machine<'a> {
                 continue;
             }
             let state = &self.cics.state;
-            eib::through_argument(&callee.name, start - eib, bytes, &state.unknown, state.starts.is_started())?;
+            eib::through_argument(&callee.name, start - eib, bytes.as_deref(), &state.unknown, state.starts.is_started())?;
         }
         Ok(())
     }

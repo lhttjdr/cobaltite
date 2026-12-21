@@ -155,11 +155,12 @@ pub struct Program {
     pub communications: Vec<Communication>,
     /// For CICS, if the program has to go through its translator.
     pub cics: Option<CicsArea>,
-    /// For each of `parameters`: the bytes from its start which the program reads through it, `(start, end)`; all
-    /// from its start, `(0, u64::MAX)`, where that cannot be told. If a caller passes the EIB or a field of it
-    /// there, `CALL ... USING DFHEIBLK` or `USING EIBTRNID`, the fields of the EIB which these bytes cover have to
-    /// be told by the description of the input, as for the names of the EIB. See `Lowerer::eib_parameters`.
-    pub eib_parameters: Vec<Vec<(u64, u64)>>,
+    /// For each of `parameters`: the bytes from its start which the program reads through it, `(start, end)`; None
+    /// where that cannot be told. If a caller passes the EIB or a field of it there, `CALL ... USING DFHEIBLK` or
+    /// `USING EIBTRNID`, the fields of the EIB which these bytes cover, all of them for None, have to be told by the
+    /// description of the input, as for the names of the EIB. Subscripts and reference modification stay within
+    /// their item, as they are always checked. See `Lowerer::eib_parameters`.
+    pub eib_parameters: Vec<Option<Vec<(u64, u64)>>>,
     /// Those of SQL, also of the other programs in the source.
     pub cursors: Vec<Cursor>,
     /// Where SQL statements tell how they ended.

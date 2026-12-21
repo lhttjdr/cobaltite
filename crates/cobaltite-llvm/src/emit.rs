@@ -3495,7 +3495,7 @@ impl<'a> Gen<'a> {
             self.line(format!("store i64 {len}, ptr {ls}"));
         }
         // What it reads of the EIB which it may get as an argument has to be known.
-        if addressed.is_none() && callee.eib_parameters.iter().any(|f| !f.is_empty()) {
+        if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
         }
         self.enter_program(id);

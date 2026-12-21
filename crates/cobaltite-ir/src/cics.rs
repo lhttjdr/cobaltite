@@ -1045,10 +1045,10 @@ impl Lowerer<'_> {
     }
 
     /// For each parameter: the bytes from its start which the program reads through it, for when the caller passes
-    /// the EIB or a field of it there, `CALL ... USING DFHEIBLK` (see `Program::eib_parameters`). All from its start
-    /// where that cannot be told.
-    pub fn eib_parameters(&self, division: &Rc<Tree>) -> Vec<Vec<(u64, u64)>> {
-        let all = || vec![(0, u64::MAX)];
+    /// the EIB or a field of it there, `CALL ... USING DFHEIBLK` (see `Program::eib_parameters`). None where that
+    /// cannot be told: with the address of the parameter, or through a GLOBAL record, the program can reach any byte
+    /// of the EIB, also before the field passed.
+    pub fn eib_parameters(&self, division: &Rc<Tree>) -> Vec<Option<Vec<(u64, u64)>>> {
         let parameters = self.parameters.clone();
         parameters
             .iter()
@@ -1057,10 +1057,10 @@ impl Lowerer<'_> {
                 self.with_redefinitions(&mut records);
                 // Programs which it contains read a GLOBAL record, which are not looked at here.
                 if records.iter().any(|&r| self.program.items[r].global) {
-                    return all();
+                    return None;
                 }
                 let reads = self.reads_through(division, &records, &HashSet::new());
-                if reads.addressed.is_empty() && reads.unplaced.is_empty() { reads.bytes } else { all() }
+                (reads.addressed.is_empty() && reads.unplaced.is_empty()).then_some(reads.bytes)
             })
             .collect()
     }

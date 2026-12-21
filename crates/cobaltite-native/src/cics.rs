@@ -1130,11 +1130,11 @@ pub unsafe extern "C" fn cbl_eib_arguments(ctx: &mut Ctx, id: u32, ptrs: *const 
         // SAFETY: there are `count` of them.
         let at = unsafe { *ptrs.add(k) };
         let offset = (at as usize).wrapping_sub(eib as usize);
-        if bytes.is_empty() || at.is_null() || offset >= EIB_SIZE {
+        if bytes.as_ref().is_some_and(Vec::is_empty) || at.is_null() || offset >= EIB_SIZE {
             continue;
         }
         let state = &ctx.cics.state;
-        if let Err(p) = eib::through_argument(&program.name, offset, bytes, &state.unknown, state.starts.is_started()) {
+        if let Err(p) = eib::through_argument(&program.name, offset, bytes.as_deref(), &state.unknown, state.starts.is_started()) {
             failed = Some(text_of_problem(p));
             break;
         }
