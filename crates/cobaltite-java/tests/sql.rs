@@ -18,6 +18,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("text_known_in_part", "bytes of a parameter which the description does not have are not tracked through MOVEs in Java"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("host_tables_in_blocks_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of

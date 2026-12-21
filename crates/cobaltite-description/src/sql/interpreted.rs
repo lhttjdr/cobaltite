@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use cobaltite_plsql::{Checked, Executed, NoSql, Options, ReturnKind, Session, Sql, Statement};
+use cobaltite_plsql::{Checked, Column, Executed, NoSql, Options, ReturnKind, Session, Sql, Statement};
 
 use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
 use crate::{words, Cell, Description, Value};
@@ -130,6 +130,11 @@ impl Sql for Inner<'_> {
         let _ = self.db.close(SELECTED);
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
+    }
+
+    fn describe(&mut self, text: &str) -> Answered<Vec<Column>> {
+        let columns = self.db.describe(text).map_err(without_help)?;
+        Ok(columns.into_iter().map(|c| Column { name: c.name, code: c.code }).collect())
     }
 
     fn open(&mut self, s: &Statement) -> Answered<u64> {

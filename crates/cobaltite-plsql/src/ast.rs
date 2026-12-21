@@ -199,6 +199,9 @@ pub enum IterationKind {
     IndicesOf(Expr),
     /// PAIRS OF expr
     PairsOf(Expr),
+    /// A query in parentheses: `FOR r IN (SELECT ...)` of a cursor FOR loop (LR 23, ch. 14,
+    /// "Cursor FOR LOOP Statement").
+    Query(SqlStatement),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -263,10 +266,12 @@ pub enum ParamMode {
     InOut,
 }
 
-/// A bind argument of USING: its mode and its expression.
+/// A bind argument of USING: its mode and its expression; `mode_at` is where the keyword of the
+/// mode is (the expression, when the mode is IN by no keyword).
 #[derive(Clone, Debug, PartialEq)]
 pub struct UsingArg {
     pub mode: ParamMode,
+    pub mode_at: Pos,
     pub expr: Expr,
 }
 

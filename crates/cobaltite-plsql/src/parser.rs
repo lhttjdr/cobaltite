@@ -467,7 +467,7 @@ impl<'v> Parser<'v> {
         if !self.eat_word("IS") {
             return self.not_yet("a cursor declaration without its query, whose definition is later");
         }
-        let query = self.sql_statement_until(SqlKind::Select, false, false)?;
+        let query = self.sql_statement_until(SqlKind::Select, false, false, false)?;
         self.symbol(";")?;
         Ok(Declaration::Cursor { name, params, query, at })
     }
@@ -896,10 +896,24 @@ impl<'v> Parser<'v> {
             }
         }
         self.word("IN")?;
-        // A query in parentheses, `(SELECT ...)`, is the cursor FOR loop, which is not done yet;
-        // `(1)` is a single expression control (measured on Oracle Database Free 23.26.4).
-        if self.is_word("SELECT") || self.is_symbol("(") && matches!(self.peek_at(1), Kind::Word(w) if w == "SELECT") {
-            return self.not_yet("the cursor FOR loop");
+        // A query in parentheses, `(SELECT ...)`, is the cursor FOR loop; `(1)` is a single
+        // expression control (measured on Oracle Database Free 23.26.4).
+        if self.is_symbol("(") && matches!(self.peek_at(1), Kind::Word(w) if w == "SELECT") {
+            self.bump();
+            let query = self.sql_statement_until(SqlKind::Select, false, false, true)?;
+            self.symbol(")")?;
+            let at = self.peek().at;
+            let stopping = if self.eat_word("WHILE") { Some(self.expression()?) } else { None };
+            let skipping = if self.eat_word("WHEN") { Some(self.expression()?) } else { None };
+            let controls = vec![IterationControl { reverse: false, at, kind: IterationKind::Query(query), stopping, skipping }];
+            if !self.is_word("LOOP") {
+                return self.unexpected("loop");
+            }
+            let body = self.loop_body()?;
+            return Ok(StatementKind::For { iterands, controls, body });
+        }
+        if self.is_word("SELECT") {
+            return self.not_yet("the cursor FOR loop without parentheses");
         }
         let mut controls = Vec::new();
         loop {
@@ -961,11 +975,13 @@ impl<'v> Parser<'v> {
         self.word("OPEN")?;
         let cursor = self.dotted()?;
         if self.eat_word("FOR") {
-            let query = if self.is_word("SELECT") {
-                OpenForQuery::Static(self.sql_statement_until(SqlKind::Select, false, true)?)
-            } else {
-                OpenForQuery::Dynamic(self.expression()?)
-            };
+            if self.is_word("SELECT") {
+                // USING belongs to SQL here, not to OPEN FOR: Oracle Database Free 23.26.4
+                // gives ORA-03049 for `OPEN cv FOR SELECT ... USING ...` (measured).
+                let query = OpenForQuery::Static(self.sql_statement_until(SqlKind::Select, false, false, false)?);
+                return Ok(StatementKind::OpenFor { cursor, query, using: Vec::new() });
+            }
+            let query = OpenForQuery::Dynamic(self.expression()?);
             let using = if self.eat_word("USING") { self.using_arguments()? } else { Vec::new() };
             return Ok(StatementKind::OpenFor { cursor, query, using });
         }
@@ -1045,6 +1061,7 @@ impl<'v> Parser<'v> {
     fn using_arguments(&mut self) -> Parsed<Vec<UsingArg>> {
         let mut args = Vec::new();
         loop {
+            let mode_at = self.peek().at;
             let mode = if self.eat_word("IN") {
                 if self.eat_word("OUT") {
                     ParamMode::InOut
@@ -1057,7 +1074,7 @@ impl<'v> Parser<'v> {
                 ParamMode::In
             };
             let expr = self.expression()?;
-            args.push(UsingArg { mode, expr });
+            args.push(UsingArg { mode, mode_at, expr });
             if !self.eat_symbol(",") {
                 break;
             }
@@ -1070,13 +1087,13 @@ impl<'v> Parser<'v> {
     /// What a later unit does is refused: BULK COLLECT, RETURNING INTO, CURRENT OF, and the
     /// attributes of cursors in SQL.
     fn sql_statement(&mut self, kind: SqlKind) -> Parsed<SqlStatement> {
-        self.sql_statement_until(kind, true, false)
+        self.sql_statement_until(kind, true, false, false)
     }
 
     /// A statement of static SQL. A SELECT with `into_required` must have INTO; one without is
     /// the query of a cursor, a cursor FOR loop or OPEN FOR. With `stop_using`, the tokens stop at
     /// the USING of an OPEN FOR statement (a USING of a join is followed by a parenthesis).
-    fn sql_statement_until(&mut self, kind: SqlKind, into_required: bool, stop_using: bool) -> Parsed<SqlStatement> {
+    fn sql_statement_until(&mut self, kind: SqlKind, into_required: bool, stop_using: bool, stop_rparen: bool) -> Parsed<SqlStatement> {
         let mut tokens = Vec::new();
         let mut into = None;
         let mut targets = Vec::new();
@@ -1086,6 +1103,7 @@ impl<'v> Parser<'v> {
             match &t.kind {
                 Kind::End => return self.unexpected(";"),
                 Kind::Symbol(";") if depth == 0 => break,
+                Kind::Symbol(")") if stop_rparen && depth == 0 => break,
                 Kind::Symbol("(") => depth += 1,
                 Kind::Symbol(")") => depth = depth.saturating_sub(1),
                 Kind::Word(w) if stop_using && depth == 0 && w == "USING" && !matches!(self.peek_at(1), Kind::Symbol("(")) => break,
@@ -1563,7 +1581,6 @@ mod tests {
     #[test]
     fn later_units_are_refused() {
         for t in [
-            "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
             "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
             "BEGIN NULL; EXCEPTION END;",
             "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",
@@ -1608,6 +1625,9 @@ mod tests {
         let StatementKind::For { controls, .. } = &b.body[4].kind else { panic!() };
         assert!(controls[0].reverse && matches!(controls[0].kind, IterationKind::ValuesOf(_)));
         assert!(!controls[1].reverse && matches!(controls[1].kind, IterationKind::IndicesOf(_)));
+        let b = block("BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;");
+        let StatementKind::For { controls, .. } = &b.body[0].kind else { panic!() };
+        assert!(matches!(controls[0].kind, IterationKind::Query(_)));
     }
 
     /// Static SQL (LR 23, 7.1.1): the tokens up to the semicolon at depth 0, INTO and its

@@ -74,6 +74,14 @@ pub enum ReturnKind {
     Text,
 }
 
+/// A column of a query of SQL: its name, and its type code as DBMS_SQL.DESCRIBE_COLUMNS gives
+/// it (1 VARCHAR2, 2 NUMBER, 96 CHAR, 12 DATE and the others).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Column {
+    pub name: String,
+    pub code: i32,
+}
+
 /// What executes the statements of SQL of a block: the database of the program, or the answers
 /// of the description of the input which stand for it. [`NoSql`] is that of a run without either.
 pub trait Sql {
@@ -82,6 +90,10 @@ pub trait Sql {
     /// which is so without a database.
     fn parse(&mut self, text: &str) -> Answered<Checked>;
     fn execute(&mut self, statement: &Statement) -> Answered<Executed>;
+    /// The columns of a query of SQL, by name and type, for a cursor FOR loop.
+    fn describe(&mut self, _text: &str) -> Answered<Vec<Column>> {
+        Err(Failed::Refused(WITHOUT.into()))
+    }
     /// Opens a cursor for `statement`, a query, with the values of its bind variables; the handle
     /// is for [`Sql::fetch`] and [`Sql::close`]. `Err` if no database is there, or if the query
     /// fails.
