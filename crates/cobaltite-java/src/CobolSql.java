@@ -48,10 +48,6 @@ final class CobolSql {
         return new Wrong(text);
     }
 
-    private static Wrong notYet(String what) {
-        return new Wrong("not supported in Java yet: " + what);
-    }
-
     // -- text as the Rust has it -------------------------------------------------------------------------------
 
     /** `char::is_whitespace`: the White_Space property. */

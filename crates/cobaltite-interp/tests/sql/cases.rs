@@ -3068,14 +3068,15 @@ fn oracle_method_4_float() {
 
 /// Pro*COBOL: host variables of COMP-1 and COMP-2 are FLOAT (Table 11-2 on 11-12 of the
 /// Programmer's Guide 10.2), the program's own floating point (11-14). With the rules of IBM that
-/// is hexadecimal, and the number sent has 18 digits, as a MOVE to fixed point gets them; with
-/// those of Micro Focus it is binary, and the number sent is what DISPLAY shows of it. 0.1 is not
-/// exact in either, so the digits tell which one was read.
+/// is hexadecimal, and the number sent has 18 digits, also from COMP-1 (a MOVE to fixed point takes
+/// only 9 from COMP-1, 18 from COMP-2); with those of Micro Focus it is binary, and the number sent
+/// is what DISPLAY shows of it. 0.1 is not exact in either, so the digits tell which one was read.
+/// A binary one which holds no number (an infinity) is refused.
 #[test]
 fn comp_1_and_comp_2_host_variables() {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n\
-         01 F1 COMP-1. 01 F2 COMP-2. 01 F3 COMP-2.\nPROCEDURE DIVISION.\n\
+         01 F1 COMP-1. 01 F2 COMP-2. 01 F2-X REDEFINES F2 PIC X(8). 01 F3 COMP-2.\nPROCEDURE DIVISION.\n\
          EXEC SQL SELECT A, B, C INTO :F1, :F2, :F3 FROM T END-EXEC.\n\
          EXEC SQL UPDATE T SET A = :F1, B = :F2, C = :F3 END-EXEC.\nDISPLAY SQLCODE.\n"
     );
@@ -3089,6 +3090,10 @@ fn comp_1_and_comp_2_host_variables() {
     let (out, result, d) = with_micro_focus(&|| outcome_with(toml, &source, Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     assert_eq!(d.statements()[1].values, sent("0.1", "0.09999999999999999"));
+    // X'000000000000F07F' is an infinity as a double, lowest byte first.
+    let infinite = source.replace("EXEC SQL UPDATE", "MOVE X'000000000000F07F' TO F2-X.\nEXEC SQL UPDATE");
+    let (out, result, _) = with_micro_focus(&|| outcome_with(toml, &infinite, Some(OracleOptions::default())));
+    assert_eq!(result, Err("this is not a valid number".to_string()), "{out}");
 }
 
 /// SQLADR, SQLPRC, SQLPR2 and SQLNUL of Pro*COBOL (G 11-10, 11-14, 11-15): precision and scale
