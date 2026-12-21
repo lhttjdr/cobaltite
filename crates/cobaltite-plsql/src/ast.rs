@@ -101,6 +101,41 @@ pub struct Subprogram {
     pub at: Pos,
     /// A forward declaration, which ends with `;` and has no body yet.
     pub forward: bool,
+    /// A PROCEDURE or FUNCTION stored by CREATE (LR 23, ch. 15, "CREATE PROCEDURE Statement",
+    /// "CREATE FUNCTION Statement"), which sees no variable of the block which calls it.
+    pub stored: bool,
+    /// The package whose subprogram this is, when a CREATE PACKAGE BODY has made it.
+    pub package: Option<String>,
+    /// Which statement of SQL of the session resolved this subprogram's statements of SQL: the
+    /// place of each in the CREATE text.
+    pub sql_scope: u32,
+}
+
+/// CREATE [OR REPLACE] PROCEDURE or FUNCTION (LR 23, ch. 15): what the interpreter keeps in the
+/// session, to call from the blocks which follow.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CreateSubprogram {
+    pub replace: bool,
+    pub subprogram: Subprogram,
+}
+
+/// CREATE [OR REPLACE] PACKAGE [BODY] (LR 23, ch. 15, "CREATE PACKAGE Statement", "CREATE PACKAGE
+/// BODY Statement"): its declarations; the spec has the prototypes of its subprograms, the body
+/// has their definitions (and private declarations).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CreatePackage {
+    pub replace: bool,
+    pub body: bool,
+    pub name: Name,
+    pub declarations: Vec<Declaration>,
+    pub at: Pos,
+}
+
+/// What CREATE makes.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Create {
+    Subprogram(CreateSubprogram),
+    Package(CreatePackage),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

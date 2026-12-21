@@ -1216,12 +1216,15 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let toml = answer("UPDATE T SET S = 'x'", "sqlcode = 0\nrow-count = 3");
     let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; :N := SQL%ROWCOUNT; END;}. DISPLAY N.");
     assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
-    // Without an answer it is refused; so is a variable in it, which only the database tells
-    // from a column.
+    // Without an answer it is refused; a variable of PL/SQL in the statement is a bind
+    // variable of the answers, by its name in `with`.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
     assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for this statement of SQL of a block of PL/SQL: COMMIT")), "{result:?}");
     let (_, result, _) = run("", "SQL{EXECUTE DECLARE K NUMBER := 1; BEGIN SELECT S INTO :NAME FROM T WHERE N = K; END;}.");
-    assert!(result.as_ref().is_err_and(|e| e.contains("the name K of PL/SQL in a statement of SQL")), "{result:?}");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for this statement of SQL of a block of PL/SQL")), "{result:?}");
+    let toml = "[[sql]]\nstatement = \"SELECT S INTO :NAME FROM T WHERE N = K\"\nwith = { K = 1 }\nrows = [[\"one\"]]\n";
+    let (out, result, _) = run(toml, "SQL{EXECUTE DECLARE K NUMBER := 1; BEGIN SELECT S INTO :NAME FROM T WHERE N = K; END;}. DISPLAY NAME.");
+    assert_eq!((out.as_str(), result), ("one  \n", Ok(0)));
 }
 
 /// Pro*COBOL with `plsql = "interpreter"` without a database: the statements of SQL of a block

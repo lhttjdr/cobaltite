@@ -221,6 +221,11 @@ fn ojdbc() -> PathBuf {
 const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // Its answers leave its blocks to the interpreter of PL/SQL, plsql = "interpreter", which is not in the Java runtime (#40).
     ("plsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
+    // The same, and CALL of a procedure whose IN parameter keeps its value: JDBC gives NULL (as call.cbl).
+    ("stored", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
+    ("stored", "with the database", "not supported in Java: what CALL leaves in the bind variable 1"),
+    // Its SQL is in the stored subprograms and packages, which the interpreter keeps: not in Java with the answers.
+    ("storedsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
     // The same, and a block which uses a host table more than once, which the JDBC driver cannot
     // bind (ORA-17041), where OCI binds it to one PL/SQL table.
     ("hosttab", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),

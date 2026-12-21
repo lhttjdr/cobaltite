@@ -236,6 +236,7 @@ pub fn define_grammars(
 
     // SQLGrammar extends SQLBaseGrammar.
     let sql = b.grammar(SQL, Box::new(CaseInsensitive { namespace: "sql" }));
+    base::define_sql_base(b, sql);
     sql_def.define(b, sql);
     b.keyword_rule(sql, "word");
 

@@ -483,6 +483,32 @@ fn is_plsql_block(text: &str) -> bool {
     }
 }
 
+/// Whether a text is CREATE or DROP of a stored PROCEDURE, FUNCTION or PACKAGE, which the
+/// interpreter of PL/SQL keeps of its session.
+fn is_stored_ddl(text: &str) -> bool {
+    let w = words(text);
+    match w.first().map(String::as_str) {
+        Some("CREATE") => {
+            let mut i = 1;
+            if w.get(i).map(String::as_str) == Some("OR") && w.get(i + 1).map(String::as_str) == Some("REPLACE") {
+                i += 2;
+            }
+            if matches!(w.get(i).map(String::as_str), Some("EDITIONABLE" | "NONEDITIONABLE")) {
+                i += 1;
+            }
+            matches!(w.get(i).map(String::as_str), Some("PROCEDURE" | "FUNCTION" | "PACKAGE"))
+        }
+        Some("DROP") => {
+            let mut i = 1;
+            if w.get(i).map(String::as_str) == Some("PUBLIC") {
+                i += 1;
+            }
+            matches!(w.get(i).map(String::as_str), Some("PROCEDURE" | "FUNCTION" | "PACKAGE"))
+        }
+        _ => false,
+    }
+}
+
 /// Pro*COBOL: a NUMBER for a numeric host variable without the digits after the point which it has
 /// no room for. An INTEGER, which COMP and COMP-5 are, gets the digits after the point "truncated",
 /// and a DECIMAL, which COMP-3 is, is "truncated to the declared length" when "significant digits are
@@ -2191,8 +2217,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return false;
         };
         let block = match s.action {
-            SqlAction::Call => is_plsql_block(&s.text),
-            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(is_plsql_block),
+            // CALL of SQL, and CREATE or DROP of stored subprograms and packages, are the
+            // interpreter's when it has the blocks: with plsql = "interpreter" it keeps them.
+            SqlAction::Call => is_plsql_block(&s.text) || words(&s.text).first().is_some_and(|w| w == "CALL"),
+            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(|t| is_plsql_block(t) || is_stored_ddl(t)),
+            SqlAction::Execute => is_stored_ddl(&s.text),
             _ => false,
         };
         match block {
