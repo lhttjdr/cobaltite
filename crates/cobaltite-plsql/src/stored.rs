@@ -10,6 +10,11 @@ use super::*;
 pub(super) struct Stored {
     pub(super) subprograms: Vec<Subprogram>,
     pub(super) packages: Vec<StoredPackage>,
+    /// The statements of SQL inside the stored subprograms and packages, resolved when they were
+    /// created, by the scope of their CREATE and where each begins in its text.
+    pub(super) resolved: HashMap<(u32, Pos), Resolved>,
+    /// The next scope for the statements of SQL of a CREATE.
+    pub(super) next_scope: u32,
 }
 
 /// A PACKAGE of the session: its spec and body as they were created, the declarations of both
@@ -29,6 +34,11 @@ pub(super) struct StoredPackage {
 impl Stored {
     pub(super) fn subprogram(&self, name: &str) -> Option<&Subprogram> {
         self.subprograms.iter().find(|s| s.name.text == name)
+    }
+
+    pub(super) fn scope(&mut self) -> u32 {
+        self.next_scope += 1;
+        self.next_scope
     }
 
     pub(super) fn package_index(&self, name: &str) -> Option<usize> {
