@@ -467,10 +467,11 @@ APAR 和其他 IBM 页面（都是缺陷或其他主题）：
 - docs-be.rocketsoftware.com 的 bundle `visualcobolvs_ug_120`（Visual COBOL 12.0 for Visual Studio）：2026-12-22 通过 `/api/bundle/<bundle>/page/<page>` 取得该章 13 页，保存在 `reference/micro-focus/visual-cobol-12.0-en/`（`sources.tsv`）。这些页是：COBSQL (Known Issues)、COBSQL、Setting the COBSQL Preprocessor and Compiler Directive Options、Building COBSQL Applications、Troubleshooting、Using the CP Preprocessor、Oracle Considerations、Migration and Development、Oracle 8 and Rocket COBOL、Database Access Preprocessors、Migrating Pro\*COBOL Applications to OpenESQL with ADO.NET，以及 COBSQL 的两页 SQLCA。
 - Oracle：Pro\*COBOL Developer's Guide 26ai（G44201-03，附录 F.1.4 "The COBSQL Command"）、Pro\*COBOL Getting Started, Releases 9.2 and 1.8.77 for Windows（A96113-04，2-3 和 2-4）、Programmer's Guide 10.2（3-12）和 26ai（3.5，失败程序的事务会被回滚）。
 - 历史：Object COBOL 4.1（1996，`fhorac.htm`，"Interface to Oracle DBMS"）已经提到 COBSQL。Server Express 2.0 的 COBSQLTYPE 有 ORACLE、SYBASE 和 INFORMIX-NEW，Server Express 4.0 SP2 增加了 ORACLE8。
+- GnuCOBOL（cobc 3.2，2026-12-22 实测）：`$SET X=1` 和 `$SET CSQLT=ORA NOSEG` 在 `-std=default` 和 `-std=mf` 下都报 "syntax error, unexpected ="，什么都不编译。所以 GnuCOBOL 的 `$SET` 中的 `NAME=value` 也被拒绝。
 
 没有说明的几点：
 
-- `$SET` 中能否写 UNIX 示例里的 `==`（`cob -C "p(cobsql) csqlt==ora …"`）。页面只在 `cob` 命令行中写 `==`。
+- `$SET` 中能否写 UNIX 示例里的 `==`（`cob -C "p(cobsql) csqlt==ora …"`）。页面只在 `cob` 命令行中写 `==`。目前拒绝。
 - `$SET` 中的 Pro\*COBOL 选项与命令行和 `pcbcfg.cfg` 中的选项的先后：没有页面比较它们。
 - COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。它还取决于 DECLARE_SECTION 和 MODE=ANSI，二者把转换限于 Declare Section（wsr1742952511382）；有 `comp5=yes` 时 BINARY 项也被转换（znh1742952511316）。Oracle 的指南说用 COBSQL 时 MAKESYN“自动提供”（Pro\*COBOL 26ai，F.1），与 MAKESYN 页面（fcx1742952535182）所说的默认既不设 MAKESYN 也不设 NOMAKESYN 不一致。COMP5 由台账 T0069 研究。
 - 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。

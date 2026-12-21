@@ -1,0 +1,207 @@
+//! `PREPROCESS(cobsql)` of Micro Focus: how the directive is read and which of its options are taken, from the
+//! pages of Visual COBOL and Enterprise Developer 11.0 and 12.0 in English (`reference/micro-focus/`): the
+//! directive (qfm1742952511753), the list of COBSQL options (vso1742952352784) and the page of each, and
+//! CSQL-I-003 (xqe1742952536056). That its programs are not run yet is in cobaltite-interp/tests/cobsql.rs.
+
+use cobaltite_rules::cobsql::Cobsql;
+use cobaltite_rules::options::{Line, Place, Settings};
+use cobaltite_rules::{Dialect, Rules};
+
+fn set(text: &str) -> (Vec<String>, Settings) {
+    let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+    let out = s.apply(&Line::Set(text.into()), Place::BeforeAll);
+    (out, s)
+}
+
+#[track_caller]
+fn taken(text: &str) -> Cobsql {
+    let (out, s) = set(text);
+    assert_eq!(out, [""; 0], "{text}");
+    s.cobsql.expect(text)
+}
+
+/// The same settings as without the directive, but for `cobsql`.
+#[track_caller]
+fn compiler_unchanged(s: &Settings) {
+    assert_eq!(Settings { cobsql: None, ..s.clone() }, Settings::new(Rules::of(Dialect::MicroFocus)));
+}
+
+/// END-COBSQL, END-C and END end the options of COBSQL; what is between them and ENDP is for Pro*COBOL, what is
+/// after ENDP for the compiler (PREPROCESS(cobsql), qfm1742952511753; END-COBSQL, END-C, END in vso1742952352784).
+/// The example of the page: `p(cobsql) csqlt=ora makesyn end-c xref=yes mode=ansi endp list()`.
+#[test]
+fn cobsql_end_markers() {
+    for end in ["END-COBSQL", "END-C", "END", "end-c", "End"] {
+        let c = taken(&format!("P(cobsql) CSQLT=ORA MAKESYN {end} MODE=ANSI ENDP"));
+        assert_eq!((c.makesyn, c.precompiler_options.clone()), (Some(true), vec!["MODE=ANSI".to_string()]), "{end}");
+    }
+    let c = taken("p(cobsql) csqlt=ora makesyn end-c xref=yes mode=ansi endp list()");
+    assert_eq!(c.precompiler_options, ["xref=yes", "mode=ansi"]);
+    // PREPROCESS and P, with the name in parentheses or quotes.
+    for text in ["PREPROCESS(cobsql) ENDP", "P\"cobsql\" ENDP", "p'COBSQL' endp", "preprocess(COBSQL)"] {
+        assert_eq!(taken(text), Cobsql::default(), "{text}");
+    }
+    // After ENDP the directives are the compiler's again.
+    let (out, s) = set("P(cobsql) END-C ENDP TRACE");
+    assert_eq!(out, [""; 0]);
+    assert!(!s.ignores_trace(), "TRACE after ENDP is the compiler's");
+    // Before END-C TRACE is the option of COBSQL, which only makes a trace file (ury1742952535534).
+    let (out2, cobsql_trace) = set("P(cobsql) TRACE END-C ENDP");
+    assert!(out2.is_empty() && cobsql_trace.ignores_trace());
+    // Directives before it are the compiler's: `anim preprocess(cobsql) cstart cstop ...` of the page.
+    let (out, before) = set("TRACE P(cobsql) END-C ENDP");
+    assert_eq!((out, Settings { cobsql: None, ..before }), (vec![], Settings { cobsql: None, ..s }));
+    // ENDP without END-C ends the options of COBSQL too: "COBSQL continues to process directives until it
+    // reaches endp".
+    let c = taken("P(cobsql) KEEPCOMP ENDP");
+    assert!(c.keepcomp && c.precompiler_options.is_empty());
+    // Only before the program, as PREPROCESS (HRCDRHCDIR56).
+    let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+    let out = s.apply(&Line::Set("P(cobsql) ENDP".into()), Place::InProgram);
+    assert!(out.len() == 1 && out[0].contains("only allowed before the program"), "{out:?}");
+    // "The $SET statement cannot end with a period" (HHBUCHCOMP08).
+    assert_eq!(set("P(cobsql) ENDP.").0.len(), 1);
+    // `==` is only in the command lines of cob on UNIX (qfm1742952511753).
+    let (out, _) = set("P(cobsql) CSQLT==ORA END-C ENDP");
+    assert!(out.len() == 1 && out[0].contains("=="), "{out:?}");
+}
+
+/// Without ENDP COBSQL takes all directives that follow, and they do not reach the compiler: "if you omit it, your
+/// COBOL directives are processed by COBSQL instead of the COBOL compiler" (qfm1742952511753).
+#[test]
+fn cobsql_without_endp() {
+    // After END-C they are options of Pro*COBOL.
+    let (out, s) = set("P(cobsql) CSQLT=ORA END-C MODE=ANSI NOSEG");
+    assert!(out.len() == 1 && out[0].contains("NOSEG") && out[0].contains("Pro*COBOL"), "{out:?}");
+    compiler_unchanged(&s);
+    // Before it, options of COBSQL, which has no NOSEG.
+    let (out, s) = set("P(cobsql) CSQLT=ORA NOSEG");
+    assert!(out.len() == 1 && out[0].contains("the option NOSEG of COBSQL"), "{out:?}");
+    compiler_unchanged(&s);
+    let c = taken("P(cobsql) CSQLT=ORA END-C MODE=ANSI");
+    assert_eq!(c.precompiler_options, ["MODE=ANSI"]);
+}
+
+/// The short names which vso1742952352784 gives: CSQLT, CST, CSP, DEB and DIS, each with NO where its page has
+/// `[NO]{CSTART|CST}` (ozg1742952534466), `[NO]{DEBUGFILE|DEB}` (vcn1742952534646) and `[NO]{DISPLAY|DIS}`
+/// (jpd1742952534727).
+#[test]
+fn cobsql_short_names() {
+    for text in ["P(cobsql) CSQLT=ORACLE8 END-C ENDP", "P(cobsql) COBSQLTYPE=ORACLE8 END-C ENDP"] {
+        assert_eq!(taken(text), Cobsql::default(), "{text}");
+    }
+    for text in ["CST", "NOCST", "DEB", "NODEB", "DIS", "NODIS", "NOCSP"] {
+        assert_eq!(taken(&format!("P(cobsql) {text} END-C ENDP")), Cobsql::default(), "{text}");
+    }
+    // CSP is CSTOP, which is refused (see cobsql_cstop).
+    assert_eq!(set("P(cobsql) CSP END-C ENDP").0.len(), 1);
+}
+
+/// A COBSQLTYPE which is not SYBASE or INFORMIX-NEW makes COBSQL use Oracle: ORACLE and ORACLE8 both set
+/// Oracle 8 (COBSQLTYPE, pbg1742952534367); one which is not set, wrong or obsolete defaults to Oracle, and
+/// CSQL-I-003 is shown for a wrong one (xqe1742952536056). ORA and ORA8, which Oracle's guide writes (Pro*COBOL 26ai, F.1.4) and
+/// the example of qfm1742952511753 has (csqlt=ora), are not in the list of pbg1742952534367: they get the remark too.
+#[test]
+fn cobsql_type_chooses_oracle() {
+    for kind in ["ORACLE", "ORACLE8", "oracle8"] {
+        assert_eq!(taken(&format!("P(cobsql) CSQLT={kind} END-C ENDP")).wrong_type, None, "{kind}");
+    }
+    assert_eq!(taken("P(cobsql) END-C ENDP").wrong_type, None);
+    for (kind, told) in [("ORA", "ORA"), ("ora8", "ORA8"), ("DB2", "DB2"), ("ORACLE7", "ORACLE7"), ("INFORMIX", "INFORMIX"), ("", "")] {
+        assert_eq!(taken(&format!("P(cobsql) CSQLT={kind} END-C ENDP")).wrong_type.as_deref(), Some(told), "{kind}");
+    }
+    assert_eq!(taken("P(cobsql) CSQLT END-C ENDP").wrong_type.as_deref(), Some(""));
+}
+
+/// CSQL-I-003 "is displayed if the last COBSQLTYPE directive has an incorrect value" (xqe1742952536056): only the
+/// last one counts.
+#[test]
+fn cobsql_last_type_counts() {
+    assert_eq!(taken("P(cobsql) CSQLT=WRONG CSQLT=ORACLE END-C ENDP").wrong_type, None);
+    assert_eq!(taken("P(cobsql) CSQLT=ORA COBSQLTYPE=WRONG END-C ENDP").wrong_type.as_deref(), Some("WRONG"));
+    assert_eq!(taken("P(cobsql) CSQLT=SYBASE CSQLT=ORACLE END-C ENDP").wrong_type, None);
+    assert_eq!(set("P(cobsql) CSQLT=ORACLE CSQLT=SYBASE END-C ENDP").0.len(), 1);
+}
+
+/// SYBASE and INFORMIX-NEW are the other precompilers of COBSQLTYPE (pbg1742952534367), of which none is here.
+#[test]
+fn cobsql_sybase_informix_refused() {
+    for kind in ["SYBASE", "INFORMIX-NEW", "sybase"] {
+        let (out, _) = set(&format!("P(cobsql) CSQLT={kind} END-C ENDP"));
+        assert!(out.len() == 1 && out[0].contains("only the precompiler of Oracle"), "{kind}: {out:?}");
+    }
+}
+
+/// What is between END-C and ENDP goes "via COBSQL to the third-party precompiler" (qfm1742952511753): options of
+/// Pro*COBOL, checked as `--precompiler-option` is (docs/input.md, options of Pro*COBOL), so that those which are
+/// refused there are refused here.
+#[test]
+fn cobsql_options_reach_pro_cobol() {
+    let c = taken("P(cobsql) END-C MODE=ANSI END_OF_FETCH=100 XREF=YES ENDP");
+    assert_eq!(c.precompiler_options, ["MODE=ANSI", "END_OF_FETCH=100", "XREF=YES"]);
+    // A line before adds to those of a line after.
+    let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+    assert_eq!(s.apply(&Line::Set("P(cobsql) END-C MODE=ANSI ENDP".into()), Place::Outside), [""; 0]);
+    assert_eq!(s.apply(&Line::Set("P(cobsql) END-C END_OF_FETCH=100 ENDP".into()), Place::BeforeAll), [""; 0]);
+    assert_eq!(s.cobsql.unwrap().precompiler_options, ["MODE=ANSI", "END_OF_FETCH=100"]);
+    // The second example of the page has `comp5=yes`, which is refused for Pro*COBOL (docs/input.md, COMP5).
+    for (text, why) in [
+        ("P(cobsql) END-C COMP5=YES ENDP", "COMP5"),
+        ("P(cobsql) END-C MODE=WRONG ENDP", "MODE=WRONG"),
+        ("P(cobsql) END-C FORMAT=TERMINAL ENDP", "FORMAT=TERMINAL"),
+        ("P(cobsql) END-C NOSUCH=1 ENDP", "NOSUCH=1"),
+        ("P(cobsql) END-C XREF ENDP", "NAME=VALUE"),
+    ] {
+        let (out, s) = set(text);
+        assert!(out.len() == 1 && out[0].contains(why) && out[0].contains("PREPROCESS(cobsql)"), "{text}: {out:?}");
+        assert!(s.cobsql.unwrap().precompiler_options.is_empty(), "{text}");
+    }
+}
+
+/// Options which only change listings, messages, debug files, how the precompiler runs or how the program is
+/// linked do nothing here: CSTART (ozg1742952534466), DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727),
+/// HSFTRACE and SMFTRACE (tql1742952534905), KEEPCBL (lyg1742952535003), SQLBGP (oxs1742952535268), SQLDEBUG
+/// (wqe1742952535351), STOPCHK (tjc1742952535447), TRACE (ury1742952535534), VERBOSE (onn1742952535631); and BELL,
+/// BRIEF, CONFIRM, LIST and WARNING, which the compiler passes to COBSQL (ysj1742952534248). XAID is for XARs of an
+/// Enterprise Server region (rsu1742952535713) and is refused. Forms which the pages do not have are refused.
+#[test]
+fn cobsql_options_which_do_nothing() {
+    for option in [
+        "CSTART", "NOCSTART", "DEBUGFILE", "NODEBUGFILE", "DISPLAY", "NODISPLAY", "HSFTRACE", "NOHSFTRACE", "SMFTRACE", "KEEPCBL", "SQLBGP",
+        "NOSQLBGP", "SQLDEBUG", "STOPCHK", "NOSTOPCHK", "TRACE", "NOTRACE", "VERBOSE", "BELL", "NOBELL", "BRIEF", "NOBRIEF", "CONFIRM",
+        "NOCONFIRM", "LIST", "LIST()", "NOLIST", "WARNING", "WARNING\"2\"", "NOWARNING",
+    ] {
+        assert_eq!(taken(&format!("P(cobsql) {option} END-C ENDP")), Cobsql::default(), "{option}");
+    }
+    // MAKESYN and KEEPCOMP are kept for what they do to COMP items (fcx1742952535182, vue1742952535100).
+    let c = taken("P(cobsql) NOMAKESYN KEEPCOMP END-C ENDP");
+    assert_eq!((c.makesyn, c.keepcomp), (Some(false), true));
+    let c = taken("P(cobsql) KEEPCOMP NOKEEPCOMP END-C ENDP");
+    assert_eq!((c.makesyn, c.keepcomp), (None, false));
+    for option in ["XAID=*", "XAID=XAR1"] {
+        let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
+        assert!(out.len() == 1 && out[0].contains("Enterprise Server"), "{option}: {out:?}");
+    }
+    for option in ["NOKEEPCBL", "NOSQLDEBUG", "NOVERBOSE"] {
+        let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
+        assert!(out.len() == 1 && out[0].contains("no NO form"), "{option}: {out:?}");
+    }
+    // LIST and WARNING have no `=` form on ysj1742952534248.
+    for option in ["MAKESYN=YES", "NOCOBSQLTYPE", "CSTART(1)", "FOO", "LIST=X", "WARNING=2", "NOLIST=X"] {
+        assert_eq!(set(&format!("P(cobsql) {option} END-C ENDP")).0.len(), 1, "{option}");
+    }
+}
+
+/// CSTOP "forces COBSQL to load the stop run module that performs a rollback if the application terminates
+/// abnormally"; `[NO]{CSTOP|CSP}`, default NOCSTOP (kzt1742952534548). Refused until each way of running a
+/// program is shown to roll back then.
+#[test]
+fn cobsql_cstop() {
+    for option in ["CSTOP", "CSP", "cstop"] {
+        let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
+        assert!(out.len() == 1 && out[0].contains("rollback") && out[0].contains("kzt1742952534548"), "{option}: {out:?}");
+    }
+    for option in ["NOCSTOP", "NOCSP"] {
+        assert_eq!(taken(&format!("P(cobsql) {option} END-C ENDP")), Cobsql::default(), "{option}");
+    }
+}

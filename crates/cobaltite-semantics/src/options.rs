@@ -32,6 +32,9 @@ impl OptionsSoFar {
         for text in &outside.outside {
             refused.extend(base.apply(&Line::Set(text.clone()), Place::Outside).into_iter().map(|why| (source.clone(), why)));
         }
+        if base.cobsql.is_some() {
+            refused.push((source.clone(), COBSQL_NOT_YET.to_string()));
+        }
         base.with_byte_order_mark(byte_order_mark);
         let mut directives = Vec::new();
         in_order(source, &mut false, &mut directives, &mut Vec::new());
@@ -98,9 +101,20 @@ impl OptionsSoFar {
         if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
             (self.current, self.has_own) = (self.base.clone(), true);
         }
+        let had_cobsql = self.current.cobsql.is_some();
         self.refused.extend(self.current.apply(&line, place).into_iter().map(|why| (directive.clone(), why)));
+        if !had_cobsql && self.current.cobsql.is_some() {
+            self.refused.push((directive.clone(), COBSQL_NOT_YET.to_string()));
+        }
     }
 }
+
+/// PREPROCESS(cobsql) is read and its options are checked (see `cobaltite_rules::cobsql`), but its programs
+/// are not run yet: the precompiler of Oracle has to be chosen before the source is parsed, the options between
+/// END-C and ENDP passed to Pro*COBOL (qfm1742952511753), COMP items converted to COMP-5 as MAKESYN and KEEPCOMP
+/// say (fcx1742952535182, vue1742952535100), and the programs which COBSQL does not take refused
+/// (qzy1742952329320). These are open in docs/todo.md.
+pub(crate) const COBSQL_NOT_YET: &str = "not supported yet: a program with PREPROCESS(cobsql), as the precompiler of Oracle which it chooses is not yet chosen before the source is parsed, its options for Pro*COBOL are not yet passed on, and COMP items are not yet converted to COMP-5 as COBSQL does (qfm1742952511753, fcx1742952535182)";
 
 /// The directives in a program, and whether something of it is before them. And the names in
 /// ASSIGN clauses, each with the number of directives before it.
