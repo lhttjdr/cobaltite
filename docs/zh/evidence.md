@@ -1325,3 +1325,15 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - CSQUCVX 与 crtmqcvx 是否接受 COBOL：文档只写了 C（来自搜索结果，页面未打开）。
 - ISO/IEC 1989:2014 样本：没有关于通信功能的内容（只是样本）。
 - 下载：无。`reference/hitachi/3000-3-d55-a0.pdf` 由 T0066 保存，由 T0106 登记。
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus：MFUnit 失败的测试用例的报告
+
+**2026-12-22 再次查找，没有结果**（台账 T0027）：`mfurun` 的文本报告和 JUnit 报告如何表示失败的测试用例，以及 `MFU-FAIL-RETURN-CODE` 的值。结论在 [mfunit.md](mfunit.md#查找过的资料)。
+
+- docs.rocketsoftware.com 对每个页面 URL 都返回同一个查看器外壳。它的搜索（`POST /api/khub/clustered-search`）和主题内容（`GET /api/khub/maps/<map>/topics/<topic>/content`）返回正文。
+- “Fail message”：Visual COBOL 和 Enterprise Developer 7.0 至 12.0 英文版和日文版的 “Example - text file results”（GUID-F0EE10E3）。Enterprise Developer 12.0 for Visual Studio 的页面列出四个测试用例，三个通过、一个出错，出错的下面有 `Fail message count : 000000000`；没有失败的。
+- “Completed / Failed”：没有 MFUnit 页面，只有 Rocket 其他产品的页面。
+- “MFU-FAIL-RETURN-CODE”：7.0 至 12.0 的 “Test Output Examples”（GUID-82AD0B05），使用它但没有给出值。
+- “\"Overall Result\" Failed”：又是 GUID-F0EE10E3，以及日文版 Visual COBOL 7.0 至 9.0 和 Enterprise Developer 7.0 至 9.0 for Visual Studio 的 “例 - MFUnit テストの実行”（Jenkins）。该页显示的是 `mfurun` 的控制台而不是报告：`Completed test case : MFUTASCI - Failed`、`Generating junit xml : TEST-MFUTASCI.xml`（夹具和测试用例同名，所以看不出文件按哪个命名）以及带 `Overall Result : Failed` 的汇总。没有下载：它解决不了任何未决点。
+- 元数据（`MFU-MD-`）：“Examples of using Metadata”（GUID-15EA3CE8）和 “Using Dynamic Metadata”（GUID-2C988499），日文版已在 `reference/` 中。它们给出字段名和作用，但没有给出 PICTURE，所以 `mfunit.cpy` 仍然无法声明它们。

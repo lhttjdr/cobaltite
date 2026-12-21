@@ -87,6 +87,18 @@ JaCoCo は翻訳した Java を数えます。`cobaltite coverage jacoco` はそ
 
 テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines` と `jacoco_report_maps_to_the_cobol`（同じプログラムをインタプリタと JaCoCo のエージェント付きの Java で動かし、文ごとに比べる）。後者には `JACOCO_LIB` か `~/jacoco/lib` に JaCoCo の `jacocoagent.jar` と `jacococli.jar` が必要です。
 
+## 単体テスト
+
+`cobaltite test --coverage[=<file>]` または `COBALTITE_COVERAGE` は、`run --coverage` が実行を数えるのと同じように Micro Focus Unit Testing Framework のテスト ケース（[mfunit.md](mfunit.md)）を数え、テスト ケースごとに別のセッションに入れます。ここでのカバレッジは Cobaltite 独自の機能で、MFUnit のページには書かれていません。
+
+- 各テスト ケースは自分のプロセスにいるかのように実行します（`-process:separate`、`-isolate:true`、GUID-E3D17BF8）。プログラム、セットアップ、テスト ケース、ティアダウン（GUID-E6B7EBE0）をまとめて数え、テスト ケースが終わったときに計数をファイルに足します。失敗やエラーのときも同じです。
+- セッション名はテスト ケースの名前（`MFUT_One`）で、`COBALTITE_COVERAGE` に `sessionid` があれば `<sessionid>/<テスト ケース>` です。`cobaltite coverage report --session MFUT_One` で一つのテスト ケースが実行したものを示し、`--session` がなければレポートはすべてを合計します。
+- `destfile` と `append` は `run` と同じです。`append=false` のときは、その実行の最初のテスト ケースでファイルを作り直し、残りはそこに足します。`COBALTITE_COVERAGE` はオプションをコンマで区切るので、ファイル名にコンマは使えません。
+- `--compiled` のときは、スイートを計数付きでコンパイルし（`compile --coverage` と同じ）、各テスト ケースのランタイムが同じファイルに計数を足します。ID、位置、ハッシュ、セッションはインタープリターと同じです。このとき `%p` は各テスト ケースのプロセス ID です。
+- 32 で拒否するもの：`--java` と一緒の `--coverage`（Java では JaCoCo が数えます。[Java](#java) を参照）と、`run` 用の `output=tcpserver`。
+
+テスト：apps/cobaltite-cli/tests/unit_test.rs の `test_cases_count_coverage`。
+
 ## 実行中のダンプ
 
 `cobaltite run` では、長時間動くプログラムが、JaCoCo のエージェントの `output=tcpserver` と同じく、実行中に計数を出せます。`COBALTITE_COVERAGE=destfile=...,output=tcpserver[,address=host:port]` とすると待ち受け、アドレスがなければ `127.0.0.1:6300` です。`cobaltite coverage dump [--reset] [--address host:port] [-o <file>]` がそのソケットから計数を取り、`cobaltite-coverage-dump.json` か `-o` のファイルに書きます。`--reset` を付けるとプログラムは 0 から数え直すので、テストの各段を別々に測れます。実行の終わりに書くファイルには、最後に 0 にした後の計数が入ります。テスト：apps/cobaltite-cli/tests/coverage.rs の `dump_and_reset_while_running`。

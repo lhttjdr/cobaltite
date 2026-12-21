@@ -10,7 +10,7 @@ mod described;
 mod dli;
 mod entries;
 mod testing;
-pub use testing::{run_entries, Came, Called};
+pub use testing::{run_entries, run_entries_counted, Came, Called};
 mod exceptions;
 pub use cobaltite_description as description;
 mod files;
@@ -128,14 +128,21 @@ pub struct Coverage {
     pub vectors: Vec<std::collections::BTreeMap<(usize, Vec<Option<bool>>, bool), u64>>,
 }
 
+impl Coverage {
+    /// Makes room for the counts of these programs, keeping what was counted.
+    pub(crate) fn fit(&mut self, programs: &[Program]) {
+        self.counts.resize(programs.len(), Vec::new());
+        self.vectors.resize(programs.len(), Default::default());
+        for (c, p) in self.counts.iter_mut().zip(programs) {
+            c.resize(p.probes.len(), 0);
+        }
+    }
+}
+
 /// As [`run_in`], counting coverage, added to what `coverage` has. The programs have to be lowered
 /// with [`coverage`](cobaltite_ir::Options::coverage).
 pub fn run_counted<'a>(programs: &'a [Program], world: World<'a>, coverage: &'a mut Coverage) -> Result<i32, Failure> {
-    coverage.counts.resize(programs.len(), Vec::new());
-    coverage.vectors.resize(programs.len(), Default::default());
-    for (c, p) in coverage.counts.iter_mut().zip(programs) {
-        c.resize(p.probes.len(), 0);
-    }
+    coverage.fit(programs);
     let mut m = start(programs, world)?;
     m.coverage = Some(coverage);
     let result = m.run();

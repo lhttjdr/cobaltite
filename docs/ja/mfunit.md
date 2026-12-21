@@ -100,6 +100,8 @@ errors and continue with the test run in the event of a test case failure"（GUI
 ファイル（`.mfu`、`-generate-mfu`）、データ駆動型テスト、`-jit`、デバッガー、`-application-exe`、`-jenkins-ci`、
 `-silk-central`、`-diagnostics-color`、`-high-res-timer`、`-generate-flist`、`-shortcuts`。
 
+Cobaltite 独自の `--coverage[=<file>]` と `COBALTITE_COVERAGE` は、各テスト ケースの文、手続き、分岐を、そのテスト ケースの名前のセッションに数えます。インタープリターでも `--compiled` でも使え、`--java` では JaCoCo が数えます（[coverage.md](coverage.md#単体テスト)）。
+
 ## レポートと終了コード
 
 - テキスト レポートは GUID-F0EE10E3 の形式です。合格（`Completed / Passed`）またはエラーのテスト ケースと、その時間と戻りコード、
@@ -122,7 +124,6 @@ errors and continue with the test run in the event of a test case failure"（GUI
   そのような入口点があるスイートは拒否します。タイムアウトとテスト フィクスチャ ファイルもまだです。
 - 項目 `MFU-MD-…` と `MFU-DD-…`（完全な記述を示すページがありません）、`MFU-FAIL-RETURN-CODE`（値を示すページがありません）：
   `mfunit.cpy` にはないので、それらを使うプログラムはコンパイルできません。
-- カバレッジの計測。
 - GUID-EA6054B9 の制限（テスト ケースではネイティブのオブジェクト指向 COBOL とユーザー インターフェイスの構文は使えない）は検査しません。
 
 ## 調べた資料
@@ -137,6 +138,10 @@ errors and continue with the test run in the event of a test case failure"（GUI
   日本語版のページと同じことが書かれていて、GUID-338FFB06 は失敗のルーチンを呼ばずに最後まで実行したかリターン コードが 0 の
   テスト ケースは合格とし、GUID-5C286FF5 と GUID-82574520 は値を示さずに `goback returning MFU-FAIL-RETURN-CODE` を
   使っています（2026-12-18）。残りの 17 は保存されていませんでした。
+- 同じことを 2026-12-22 に、docs.rocketsoftware.com の検索で Visual COBOL と Enterprise Developer 7.0 から 12.0 の英語版と日本語版のページについて再び調べました（[evidence.md](evidence.md#mfunit-failed-test-cases)）：
+  - 12.0 の GUID-F0EE10E3 も、合格かエラーのテスト ケースしか示しません。
+  - GUID-82AD0B05 は値を示さずに `MFU-FAIL-RETURN-CODE` を使っています。
+  - 失敗したテスト ケースの Status 行や `<failure>` 要素を示すページはありません。7.0 から 9.0 の Jenkins の例はコンソールだけを示します：`Completed test case : … - Failed`。
 - `ENTRY` への制御の流れ込み：ここにあるどの版の `ENTRY` 文のページにも書かれていません。どれもその名前の `CALL` のことだけです。
   それらのページは次のとおりです：Object COBOL 4.1（UNIX 版 4.1.20 と Developer Suite 4.1.40 も）、Net Express 3.0、3.1、4.0、
   Server Express 1.0 から 2.2 SP1 の `lrpdf9`、Server Express 2.2 と 4.0 SP2 の日本語版の `lrpdf9`、Net Express 5.0 と
