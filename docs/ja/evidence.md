@@ -1287,6 +1287,10 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 未解決のもの（バイト順とは別）：
 
 - 1201 や 1202 のデータの先頭にあるバイト順マークを CICS が尊重するのか取り除くのか。dfhp3_dcprep（5.3、296 ページ）は「CICS respects the byte order marker for inbound conversions」と「All outbound data for CCSID 1200 is UTF16-BE」だけを書き、1201 や 1202 のデータの BOM について書いたページは見つかりませんでした。
+- 1200 のデータの先頭のバイト順マークを CICS が引き継ぐかどうか（2026-12-22 調査、台帳 T0147）。dfhp3_dcprep は、マークが残りのバイト順を決めるとは書きますが、マーク自身が残るかどうかは書いていません。ほかの出典が一致しないため、Cobaltite はそのようなデータを拒否します：
+  - Unicode Standard 15.0、第 3 章、3.10 節（`reference/unicode/unicode-15.0-ch03.pdf`、131 ページ）、D98：「In the UTF-16 encoding scheme, an initial byte sequence corresponding to U+FEFF is interpreted as a byte order mark ... The BOM is not considered part of the content of the text.」D96：「In UTF-16BE, an initial byte sequence <FE FF> is interpreted as U+FEFF zero width no-break space.」
+  - IBM の CCSID 1200 文書はエンコード方式 7200「Big Endian order」を挙げ、「endianness is determined by byte order mark (BOM)」の 720F ではありません（`es.html`）。Unicode Standard によれば、そのようなデータの先頭の FE FF はマークではなく内容です（D96）。
+  - それでも CICS は 1200 について「respects the byte order marker」と書いており、マークがあるのは UTF-16 エンコード方式（D98、方式 720F）だけです。Internet Guide 5.3 の表 27 は 1200 を `utf-16`、1201 を `utf-16be` と呼びますが、変換の後に何を書くかを示すページはありません。
 
 調べたが新しい答えがなかったもの：CICS TS 5.6「Unicode data」（gmgm001、1200、13488、17584 だけで、BOM がなければどれもビッグエンディアン）、IBM i 7.4「CCSID values defined on IBM i」（1200 と 13488 だけ）、Db2 for LUW 11.5「Supported territory codes and code pages」（読んだ部分は 1200 だけ）。比較のため CICS TS 4.x Internet Guide SC34-5445-00（`dfhtl00.pdf`）も取りましたが、UTF-16 のバイト順の表はありません。これらの資料で足りたので、z/OS Unicode Services User's Guide と CDRA SC09-2190 は必要ありませんでした。
 

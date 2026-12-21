@@ -464,8 +464,8 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - UTF-16：CICS 自己在 1200、1201 和 1202 之间转换，“without calling the z/OS conversion services”（Application Programming Guide 5.3，“Handling CCSID 1200”，dfhp3_dcprep，第 296 页）。
   - 1201 是“Unicode UTF-16 big-endian”，1202 是“Unicode UTF-16 little-endian”（Internet Guide 5.3，SC34-7416-00，附录 A，表 27，第 396 页；5.6 dfhtldy）。IBM 的 CCSID 文档说法相同，并说 1200 也是大端序，与 1201 只在专用区的默认值上不同（[查找记录](evidence.md#cics-container-conversion)）。
   - 所以没有字节序标记的 1200 数据与 1201 之间字节不变，与 1202 之间每个 16 位单元交换字节。
-  - “CICS respects the byte order marker for inbound conversions, but is not able to retain that information when handling a related outbound conversion. All outbound data for CCSID 1200 is UTF16-BE”（dfhp3_dcprep）：以 FE FF 开头的 1200 数据是大端序，以 FF FE 开头的是小端序，这个标记不传下去。
-  - 被拒绝的：1201 或 1202 数据开头的字节序标记，因为没有页面说它怎样；以及奇数个字节。
+  - “CICS respects the byte order marker for inbound conversions, but is not able to retain that information when handling a related outbound conversion. All outbound data for CCSID 1200 is UTF16-BE”（dfhp3_dcprep）给出以标记开头的 1200 数据的字节序，但没有说标记是否传下去；Unicode Standard 与 IBM 的 CCSID 1200 文档在这一点上不一致（[查找记录](evidence.md#cics-container-conversion)）。所以以 FE FF 或 FF FE 开头的 1200 数据被拒绝。
+  - 同样被拒绝的：1201 或 1202 数据开头的字节序标记，因为没有页面说它怎样；以及奇数个字节。
 - 仍被拒绝的转换：
   - 按 CICS 自己的表：“Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used”（dfhp3_dcprep）。没有找到给出这些表字节的页面。
   - 按 z/OS 转换服务：“Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image”（Application Programming Guide 5.3，“Preparing for code page conversion with channels”，dfhp3_dcprep）。所以 `CCSIDERR` 2，“an unsupported combination”，取决于站点。IBM CDRA 的表（[reference](../../reference/README.md)，目前一对）给出每种技术的字节，但 CICS 没有说它的映像用哪种技术。

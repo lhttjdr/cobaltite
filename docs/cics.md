@@ -698,10 +698,12 @@ refused with a message which names the setting.
   - So 1200 data without a byte order mark and 1201 have the same bytes, and to or from 1202 each 16-bit unit is
     swapped.
   - "CICS respects the byte order marker for inbound conversions, but is not able to retain that information when
-    handling a related outbound conversion. All outbound data for CCSID 1200 is UTF16-BE" (dfhp3_dcprep): 1200 data
-    which starts with FE FF is big-endian, with FF FE little-endian, and the mark is not given on.
-  - Refused: a byte order mark at the start of 1201 or 1202 data, as no page says what it does; and an odd number of
-    bytes.
+    handling a related outbound conversion" (dfhp3_dcprep) gives the byte order of 1200 data which starts with a
+    mark, but not whether the mark is given on; the Unicode Standard and IBM's CCSID 1200 document do not agree on
+    it ([search record](evidence.md#cics-container-conversion)). So data of 1200 which starts with FE FF or FF FE is
+    refused.
+  - Also refused: a byte order mark at the start of 1201 or 1202 data, as no page says what it does; and an odd
+    number of bytes.
 - Conversions which stay refused:
   - by CICS's own tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that
     use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that
