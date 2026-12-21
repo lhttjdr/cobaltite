@@ -490,7 +490,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 
 | Product | Version | What comes from it |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB`, the values of EIBFN and the EIBRCODE of `SYSIDERR` (figure 5), with pages of 5.4 and 5.5 for media types and CVDAs | the commands |
+| CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB`, the values of EIBFN and the EIBRCODE of `SYSIDERR` (figure 5), with pages of 5.4 and 5.5 for media types and CVDAs; the Intercommunication Guide 5.3 (SC34-7415-00) for function shipping | the commands, and those shipped to remote systems |
 | CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1) and Messages and Codes (SC33-0514-2) | the chaining of CSPG and its levels |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, interpreted, compiled (`--compiled`) and in Java (`--java`), `mfunit.cpy`, the unit test routines, the reports; see [mfunit.md](mfunit.md) |
@@ -4781,7 +4781,7 @@ the interpreter.
 | `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
 | `OPEN`, `FETCH`, `EXECUTE` with a descriptor | ◐ for the `SQLDA` of Db2 with pointers, with the `SQLTYPE` 448, 452, 456, 480, 484, 492, 496, 500 and 504; host-variable arrays for a rowset of `FETCH` and for `EXECUTE` with `FOR n ROWS`. Compiled programs refuse 480 of IBM, which is hexadecimal |
 | Result sets of procedures | ✘ |
-| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS |
+| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS. Commands for files and queues with `SYSID` of a remote system of the description are shipped to its files and queues; `START` there is only written; `LINK` and `CANCEL` there are refused ([function shipping](cics.md#function-shipping)) |
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
@@ -4915,7 +4915,7 @@ position.
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED`, `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER`, `SET … TO ENTRY` | ✔ as the interpreter has them, with its addresses |
 | `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input` |
-| `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
+| `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run`; function shipping as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
 | Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, CharacterArray, ByteArray, the collections and the classes of intrinsic data, class extensions, the `PROCEDURE DIVISION` of a class and `WITH DATA`, and SortedCollection, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime calls, as `run` has them; refused when it is executed: an item which is not an object reference after `RETURNING` of "invoke" of a Callback or an entryCallback. For IBM ✘ |

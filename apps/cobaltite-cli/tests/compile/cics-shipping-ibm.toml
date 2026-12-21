@@ -1,0 +1,38 @@
+format = 1
+
+[cics]
+transaction = 'T1'
+
+[cics.transactions]
+T2 = 'SHP'
+
+[cics.assign]
+SYSID = 'CICA'
+
+[[cics.files]]
+name = 'CUST'
+key = { start = 1, length = 2 }
+record-length = 5
+records = ['01aaa']
+
+[[cics.systems]]
+name = 'CICB'
+
+[[cics.systems.files]]
+name = 'CUST'
+key = { start = 1, length = 2 }
+record-length = 5
+records = ['01rem', '05far']
+recoverable = true
+
+[[cics.systems.ts]]
+name = 'Q'
+items = ['rq1']
+
+[[cics.systems.td]]
+name = 'TDQ'
+records = ['rtd']
+
+[[cics.systems]]
+name = 'CICC'
+out-of-service = true

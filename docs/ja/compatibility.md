@@ -335,7 +335,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 
 | 製品 | バージョン | そこから来ているもの |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値、`SYSIDERR` の EIBRCODE（図 5）は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ | コマンド |
+| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値、`SYSIDERR` の EIBRCODE（図 5）は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ。機能シップは Intercommunication Guide 5.3（SC34-7415-00） | コマンドと、リモートシステムにシップされるコマンド |
 | CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）と Messages and Codes（SC33-0514-2） | CSPG のチェーンとそのレベル |
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`（インタープリター、コンパイル済み `--compiled`、Java `--java`）、`mfunit.cpy`、単体テスト ルーチン、レポート。[mfunit.md](mfunit.md) を参照 |
@@ -3174,7 +3174,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
 | 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
 | プロシージャの結果セット | ✘ |
-| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため |
+| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
@@ -3281,7 +3281,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | 通信モジュール | ✔ 入力の記述のメッセージ、または `COBALTITE_MCS` のシステムで |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ インタプリタと同じく、そのアドレスで |
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソル、`DESCRIBE`、`SQLDA`、`WHENEVER` も | ✔ 入力の記述で。それが[返すもの](input.md#sql)を持つ。`run --input` と同じ |
-| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る |
+| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップは `run` と同じ |
 | DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
 | オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。IBM は ✘ |

@@ -59,7 +59,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
 | `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
 | `paging` | for `PAGING`: `retrieve` and `purge`, the codes of the requests of CSPG, PGRET and PGPURGE of the SIT, which have no default (dfha2_sitparm_descriptions), such as `"P/"` and `"T/"`; `chain` and `copy`, those of PGCHAIN and PGCOPY if the region has them, which follow the rules of PGRET (dfha2_pgchain, dfha2_pgcopy); and `ati`, whether the terminal has ATI, by which CSPG starts by itself at the end of the task (dfhp320). The requests are inputs of `input` with `text` |
-| `systems` | the remote systems which `SYSID` can name, as `[[cics.systems]]` with `name`; a command for another name than these and the local one, `SYSID` of `assign`, ends with `SYSIDERR`, see [below](#five-options-of-enterprise-developer) |
+| `systems` | the remote systems which `SYSID` can name, as `[[cics.systems]]` with `name`, and their own `files`, `ts` and `td`, to which commands are shipped, and `out-of-service = true` for one whose link is out of service, see [function shipping](#function-shipping); a command for another name than these and the local one, `SYSID` of `assign`, ends with `SYSIDERR`, see [below](#five-options-of-enterprise-developer) |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -501,13 +501,14 @@ What this means for the commands of Cobaltite:
   - Then the command is for this system: "in which case the resource to be accessed is assumed to be on the local
     system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function shipping, dfht124), and
     of `LINK`, "CICS ignores the name" (dfhp4_link).
-  - Another system is `SYSIDERR`, unless `cics.systems` describes it, which is refused for now; see
-    [below](#five-options-of-enterprise-developer). `cics.conditions` can have another condition for such a command.
+  - Another system is `SYSIDERR`, unless `cics.systems` describes it: then the commands for files and queues are
+    shipped to it, see [function shipping](#function-shipping). `cics.conditions` can have another condition for such
+    a command.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
   say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
-  - Options such as `SYSID` of a described remote system, `SET` of `SEND MAP`, the conversion of the data of
+  - Options such as `SYSID` of `LINK` and `CANCEL` to a described remote system, `SET` of `SEND MAP`, the conversion of the data of
     containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen. What CICS
     does with the first three is [below](#five-options-of-enterprise-developer).
   - Commands such as `INQUIRE` and `SET` of resources.
@@ -520,9 +521,11 @@ What this means for the commands of Cobaltite:
 Enterprise Developer 11.0 fully supports (完全サポート) five options which Cobaltite refused. Its pages give only the
 label; what the options do comes from CICS TS. This is what the manuals say, and what a description needs.
 
-- Executed: `SYSIDERR` for a system which is neither local nor described, `WRITE` with `RBA` or `XRBA`, and `TOKEN`
-  of `READNEXT` and `READPREV`.
-- Still refused: `SYSID` of a described system, `SET` of `SEND MAP` and the conversion of containers.
+- Executed: `SYSIDERR` for a system which is neither local nor described, `SYSID` of a described system for files,
+  queues and `START` ([function shipping](#function-shipping)), `WRITE` with `RBA` or `XRBA`, and `TOKEN` of
+  `READNEXT` and `READPREV`.
+- Still refused: `SYSID` of a described system for `LINK` and `CANCEL`, `SET` of `SEND MAP` and the conversion of
+  containers.
 - The search record is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
 
 | Option | Pages of Enterprise Developer 11.0 |
@@ -536,9 +539,9 @@ label; what the options do comes from CICS TS. This is what the manuals say, and
 The API reference was read in the PDF of CICS TS 5.3 (SC34-7402-00), with the pages of 6.x where a quote says so. Page
 IDs are those of IBM Documentation.
 
-`SYSID` of another system. A name which is neither the local system nor a described remote system is `SYSIDERR`, which
-needs only a list of systems, and is executed; a described one would run the command against the resources of that
-system, with the conditions of a local one, and is refused for now.
+`SYSID` of another system. A name which is neither the local system nor a described remote system is `SYSIDERR`; a
+described one gets the commands for its files and queues shipped to it, see [function shipping](#function-shipping).
+Both are executed.
 
 - "The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a
   CONNECTION or IPCONN definition" is `SYSIDERR` (READ, dfhp4_read; WRITE, dfhp4_write, also in 6.x).
@@ -556,12 +559,9 @@ system, with the conditions of a local one, and is refused for now.
     TCTSE".
   - `LINK` has no row for `SYSIDERR` in that table, so its byte 3 is `EIBRESP`, X'35', as for every condition without a
     row: "byte 3 of EIBRCODE has the same value as EIBRESP" (the note of EIBRCODE).
-  - A `SYSIDERR` which `cics.conditions` gives for another cause, such as a link out of service, would have other bytes
-    1 and 2 (X'08..' is "sysid is not available"), which the description does not tell: a program which uses
-    `EIBRCODE` is refused then.
-- A remote resource: "Requests that are shipped to a remote system can raise any of the exception conditions for the
-  command that can occur if the resource is local" (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping
-  exception conditions"). `SYSIDERR` also comes when "The link to the remote system is out of service".
+  - For a described system whose link is out of service they are X'0800', [below](#function-shipping).
+  - A `SYSIDERR` which `cics.conditions` gives for another cause, such as a busy link, would have other bytes 1 and 2,
+    which the description does not tell: a program which uses `EIBRCODE` is refused then.
 - With `SYSID`, "If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they
   cannot be found in the resource definition" (dfhp4_write). Without them, "an INVREQ with RESP2=23 might occur": as
   "might" is no rule, such a command is refused.
@@ -575,10 +575,10 @@ system, with the conditions of a local one, and is refused for now.
 - `LINK` with `SYSID` runs the program in the other region, as a server of a distributed program link: "A remote system
   name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource
   definition" (dfhp4_link). There commands such as those for the terminal are `INVREQ` 200, "A distributed program link
-  server application ...", and "RESP2 values are not returned for conditions occurring on DPL requests".
-- The description has `[[cics.systems]]` with the `name` of each remote system, 1 to 4 characters, not the local one.
-  For function shipping it would also need the files, queues and programs of each, and whether its link is out of
-  service.
+  server application ...", and "RESP2 values are not returned for conditions occurring on DPL requests". This is not
+  executed yet.
+- The description has `[[cics.systems]]` with the `name` of each remote system, 1 to 4 characters, not the local one,
+  and what [function shipping](#function-shipping) needs.
 
 `WRITE` with `RBA` or `XRBA`. CICS adds the record at the end and gives its address back in RIDFLD; VSAM works out that
 address, and no page of CICS tells how, so the description gives it, and this is executed.
@@ -683,6 +683,79 @@ those which the site gives to the z/OS conversion services. The parts which need
   CICS does not say which technique its image uses.
 - The characters of a program are ASCII or UTF-8 here, while LOCALCCSID is an EBCDIC CCSID on z/OS: a conversion from
   the CCSID of the region would have to start from the real encoding of the program. This needs a decision first.
+
+<a id="function-shipping"></a>
+#### Function shipping
+
+A command for files or queues with `SYSID` of a system which `cics.systems` describes is shipped to it: it runs against
+the files and queues of that system, with the conditions of local ones. `START` to such a system is only written. A
+system whose link is out of service gives `SYSIDERR`.
+
+```toml
+[cics.assign]
+SYSID = "CICA"                        # the local system
+
+[[cics.systems]]
+name = "CICB"
+[[cics.systems.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["01REM"]
+recoverable = true
+[[cics.systems.ts]]
+name = "Q"
+items = ["one"]
+
+[[cics.systems]]
+name = "CICC"
+out-of-service = true
+```
+
+- A system has `files`, `ts` and `td` as `cics` has them. Without `ts`, a command for its temporary storage queues is
+  refused, as for the local ones.
+- "The mirror transaction executes the request on your behalf", and "the resource definitions on the local system are
+  not referenced, unless the SYSID option names the local system" (Intercommunication Guide 5.3, SC34-7415-00,
+  "Introduction to programming for function shipping", p. 251).
+  - A browse, a `READ UPDATE` and the `SET` of a `READ` of a remote file are not those of the local file of the same
+    name.
+  - A `TOKEN` is unique among all systems.
+- "Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur
+  if the resource is local" ("Function shipping exception conditions", p. 253): `NOTFND`, `INVREQ` 26 of `KEYLENGTH`,
+  `LENGERR` and the others, with their `RESP2`.
+- A sync point is that of the remote systems too, so `SYNCPOINT ROLLBACK` gives back what was changed in their files and
+  queues with `recoverable = true`.
+  - "the intercommunication component exchanges sync point messages with any mirror transactions that have not yet
+    ended" ("CICS function shipping", p. 45).
+  - Synchronization level 2 "is the equivalent of full CICS syncpointing, including rollback" ("Synchronization levels",
+    p. 28).
+- `START` with `SYSID` "is thus essentially a special case of CICS function shipping" ("Starting a transaction on a remote
+  system", p. 259). The task runs on the other system, so the command is written and no task is started here.
+- `WRITEQ TD` needs the length of a fixed-length record of a remote queue (p. 252). In COBOL the translator gives
+  `LENGTH` from `FROM` ("LENGTH options in CICS commands", API reference 5.3, p. 11).
+- Still refused:
+  - `LINK` to such a system, which would run the program there as the server of a distributed program link;
+  - `CANCEL`, as the description does not tell which `START` requests that system has;
+  - `START NOCHECK` to a system whose link is out of service, see below.
+- The conditions which only a real link has are not made up: a busy link with `QUEUELIMIT` reached, `ISCINVREQ`, and the
+  abends `AIPM`, `ATNI` and `AZI6` of the mirror (p. 253). `cics.conditions` can give the first two.
+
+`out-of-service = true`. "The link to the remote system is out of service" is `SYSIDERR` (p. 253), with the `RESP2` of
+each command:
+
+| Command | `RESP2` | Source |
+| --- | --- | --- |
+| files | 130 | "SYSIDERR also occurs when the link to the remote system is closed" (dfhp4_read, dfhp4_delete) |
+| `READQ TS`, `WRITEQ TS` | 4 | "The link to the remote system is closed" is one of its cases (dfhp4_readqts, dfhp4_writeqts) |
+| `DELETEQ TS`, transient data, `START`, `CANCEL` | none | dfhp4_deleteqts, dfhp4_writeqtd, dfhp4_start, dfhp4_cancel |
+| `LINK` | 28 | "The remote system specified by SYSID is not in service" (dfhp4_link) |
+
+- Bytes 1 and 2 of `EIBRCODE` are X'0800', "no session available, all sessions are out of service, or released, or
+  being quiesced", under X'08..', "sysid is not available" (figure 5 of EIBRCODE, API reference 5.3, p. 899). `LINK`
+  has byte 3 = `EIBRESP`, as above.
+- `START NOCHECK` is refused: with `NOCHECK` the site can have it "queued locally, and forwarded when the required link
+  is in service", by `LOCALQ(YES)` or the exits `XISLCLQ` and `XISQLCL` ("Local queuing of START commands", p. 59),
+  which the description does not tell.
 
 #### `READ` with `TOKEN`
 

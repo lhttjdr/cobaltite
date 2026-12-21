@@ -56,7 +56,7 @@ aid = "PF3"
 | `screen` | 终端的行数和列数，即其 `DEFINE TYPETERM` 的 DEFSCREEN；没有时为 `[24, 80]`，与该页面一致（HRMTRHCSDS08） |
 | `page` | `ACCUM` 的页面大小，即同一定义的 PAGESIZE，没有时也为 `[24, 80]` |
 | `paging` | 用于 `PAGING`：`retrieve` 和 `purge` 是 CSPG 请求的代码，即 SIT 的 PGRET 和 PGPURGE，它们没有默认值（dfha2_sitparm_descriptions），例如 `"P/"` 和 `"T/"`；`chain` 和 `copy` 是区域有 PGCHAIN 和 PGCOPY 时它们的代码，规则与 PGRET 相同（dfha2_pgchain、dfha2_pgcopy）；`ati` 表示终端是否有 ATI，有 ATI 时 CSPG 在任务结束时自行启动（dfhp320）。请求是 `input` 中带 `text` 的输入 |
-| `systems` | `SYSID` 可以指明的远程系统，写作带 `name` 的 `[[cics.systems]]`；对这些和本地系统（`assign` 的 `SYSID`）以外名字的命令以 `SYSIDERR` 结束，见[下文](#five-options-of-enterprise-developer) |
+| `systems` | `SYSID` 可以指明的远程系统，写作带 `name` 的 `[[cics.systems]]`，以及命令被传送过去的它们自己的 `files`、`ts` 和 `td`，链路停用的系统写 `out-of-service = true`，见[功能传送](#function-shipping)；对这些和本地系统（`assign` 的 `SYSID`）以外名字的命令以 `SYSIDERR` 结束，见[下文](#five-options-of-enterprise-developer) |
 | `conditions` | 以某个条件结束的命令，见下文 |
 
 如果程序改变文件和队列然后使用 `SYNCPOINT ROLLBACK`，它们还需要 `recoverable = true` 或 `false`。
@@ -368,10 +368,10 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - 在 Enterprise Developer 中 `ASSIGN ABDUMP` 和 `ABPROGRAM` 给出 `x"00"`，`USERNAME` 给出空格。这里它们与 `ASSIGN` 的其他选项一样来自描述中的 `assign`；这类程序的描述应当写上这些值。
 - 文件、队列、`LINK`、`START` 和 `CANCEL` 命令的 `SYSID` 必须指明本地系统，本地系统由 `cics.assign` 中的 `SYSID` 给出，与 `ASSIGN SYSID` 相同。
   - 这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。
-  - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它，那种情况目前被拒绝；见[下文](#five-options-of-enterprise-developer)。`cics.conditions` 可以为这样的命令给出别的条件。
+  - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它：这时文件和队列的命令被传送到那里，见[功能传送](#function-shipping)。`cics.conditions` 可以为这样的命令给出别的条件。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
 - Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。见 [todo.md](../todo.md)。
-  - 选项，例如描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
+  - 选项，例如 `LINK` 和 `CANCEL` 指向描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
   - 命令，例如资源的 `INQUIRE` 和 `SET`。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
 
@@ -380,8 +380,8 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 
 Enterprise Developer 11.0 完全支持（完全サポート）五个曾被 Cobaltite 拒绝的选项。它的页面只给出标签；这些选项做什么来自 CICS TS。下面是手册的说法，以及描述需要提供什么。
 
-- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，带 `RBA` 或 `XRBA` 的 `WRITE`，以及 `READNEXT` 和 `READPREV` 的 `TOKEN`。
-- 仍被拒绝：描述中系统的 `SYSID`、`SEND MAP` 的 `SET` 和容器的转换。
+- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，文件、队列和 `START` 指向描述中系统的 `SYSID`（[功能传送](#function-shipping)），带 `RBA` 或 `XRBA` 的 `WRITE`，以及 `READNEXT` 和 `READPREV` 的 `TOKEN`。
+- 仍被拒绝：`LINK` 和 `CANCEL` 指向描述中系统的 `SYSID`、`SEND MAP` 的 `SET` 和容器的转换。
 - 查找记录见 [evidence.md](evidence.md#cics-five-options-of-enterprise-developer)。
 
 | 选项 | Enterprise Developer 11.0 的页面 |
@@ -394,7 +394,7 @@ Enterprise Developer 11.0 完全支持（完全サポート）五个曾被 Cobal
 
 API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的则是 6.x 的页面。页面 ID 是 IBM Documentation 的。
 
-其他系统的 `SYSID`。既不是本地系统、也不是描述中远程系统的名字是 `SYSIDERR`，只需要一份系统列表，已经执行；描述中的远程系统则会对该系统的资源执行命令，条件与本地资源相同，目前被拒绝。
+其他系统的 `SYSID`。既不是本地系统、也不是描述中远程系统的名字是 `SYSIDERR`；描述中的系统则把文件和队列的命令传送过去，见[功能传送](#function-shipping)。两者都已执行。
 
 - “The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a CONNECTION or IPCONN definition”是 `SYSIDERR`（READ，dfhp4_read；WRITE，dfhp4_write，6.x 相同）。
 - 这个 `SYSIDERR` 的 `RESP2`：
@@ -406,14 +406,14 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - `EIBRCODE`：文件、队列、`START` 和 `CANCEL` 命令的第 0 字节是 X'D0'，并且“When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE”（API 参考 5.3 的 EIB 字段，EIBRCODE，注 1 和图 5，第 899 页）。
   - 对没有任何系统使用的名字，它们是 X'0C00'，“name not that of TCTSE”；X'0C04' 是“name not that of remote TCTSE”。
   - 该表中 `LINK` 没有 `SYSIDERR` 一行，所以它的第 3 字节是 `EIBRESP`，即 X'35'，与所有没有行的条件一样：“byte 3 of EIBRCODE has the same value as EIBRESP”（EIBRCODE 的注）。
-  - `cics.conditions` 因别的原因（例如链路停用）给出的 `SYSIDERR` 会有别的第 1、2 字节（X'08..' 是“sysid is not available”），描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。
-- 远程资源：“Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local”（Intercommunication Guide 5.3，SC34-7415-00，“Function shipping exception conditions”）。“The link to the remote system is out of service”时也是 `SYSIDERR`。
+  - 链路停用的描述中系统是 X'0800'，见[下文](#function-shipping)。
+  - `cics.conditions` 因别的原因（例如链路繁忙）给出的 `SYSIDERR` 会有别的第 1、2 字节，描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。
 - 带 `SYSID` 时，“If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition”（dfhp4_write）。缺少它们时“an INVREQ with RESP2=23 might occur”：“might”不是规则，所以这样的命令被拒绝。
   - `READ`、`READNEXT`、`READPREV`、`WRITE` 和 `REWRITE` 总是需要 `LENGTH`，“This option must be specified if SYSID is specified”（dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）；前四个在没有 `RBA` 和 `RRN`（`WRITE` 还有 `XRBA`）时还需要 `KEYLENGTH`。
   - `DELETE`、`STARTBR` 和 `RESETBR` 没有 `RBA` 和 `RRN` 时需要 `KEYLENGTH`（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
   - `WRITE` 的 `LENGTH`“must either be specified explicitly or must be capable of being defaulted from the FROM option”，这只针对汇编语言和 PL/I；没有提到 COBOL，所以必须写出。
-- 带 `SYSID` 的 `LINK` 在另一个区域中把程序作为分布式程序链接（DPL）的服务器运行：“A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition”（dfhp4_link）。在那里终端等命令是 `INVREQ` 200，“A distributed program link server application ...”，并且“RESP2 values are not returned for conditions occurring on DPL requests”。
-- 描述用 `[[cics.systems]]` 给出每个远程系统的 `name`，1 到 4 个字符，不能是本地系统。做功能传送（function shipping）时还需要每个系统的文件、队列和程序，以及它的链路是否停用。
+- 带 `SYSID` 的 `LINK` 在另一个区域中把程序作为分布式程序链接（DPL）的服务器运行：“A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition”（dfhp4_link）。在那里终端等命令是 `INVREQ` 200，“A distributed program link server application ...”，并且“RESP2 values are not returned for conditions occurring on DPL requests”。这还没有执行。
+- 描述用 `[[cics.systems]]` 给出每个远程系统的 `name`，1 到 4 个字符，不能是本地系统，以及[功能传送](#function-shipping)所需的内容。
 
 带 `RBA` 或 `XRBA` 的 `WRITE`。CICS 把记录加在末尾，并在 RIDFLD 中返回它的地址；这个地址由 VSAM 算出，CICS 的页面没有说怎么算，所以由描述给出，这已经执行。
 
@@ -460,6 +460,60 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - 代码页：每个 CCSID 的 IANA 名字在“CICS-supported conversions”（dfht8kn）及其各组页面中，例如“Latin-1 and Latin-9”（dfht8c0067，5.6）：819 是 `iso-8859-1` 和 `iso_8859-1`，37 是 `ibm037`，1047 没有。“Also use this option if you prefer to specify the CCSID in alphanumeric characters”（FROMCODEPAGE，dfhp4_putcontainerchannel）。
 - IBM CDRA 的表（[reference](../../reference/README.md)，目前一对）给出每种技术的字节，但 CICS 没有说它的映像用哪种技术。
 - 这里程序的字符是 ASCII 或 UTF-8，而在 z/OS 上 LOCALCCSID 是 EBCDIC 的 CCSID：从区域 CCSID 出发的转换必须从程序真实的编码出发。这需要先作决定。
+
+<a id="function-shipping"></a>
+#### 功能传送
+
+带 `SYSID` 的文件或队列命令，若该系统在 `cics.systems` 中有描述，就被传送到那里：它针对那个系统的文件和队列执行，条件与本地相同。指向这种系统的 `START` 只写出。链路停用的系统给出 `SYSIDERR`。
+
+```toml
+[cics.assign]
+SYSID = "CICA"                        # 本地系统
+
+[[cics.systems]]
+name = "CICB"
+[[cics.systems.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["01REM"]
+recoverable = true
+[[cics.systems.ts]]
+name = "Q"
+items = ["one"]
+
+[[cics.systems]]
+name = "CICC"
+out-of-service = true
+```
+
+- 一个系统的 `files`、`ts` 和 `td` 与 `cics` 中的写法相同。没有 `ts` 时，针对它的临时存储队列的命令被拒绝，与本地相同。
+- “The mirror transaction executes the request on your behalf”，并且“the resource definitions on the local system are not referenced, unless the SYSID option names the local system”（Intercommunication Guide 5.3，SC34-7415-00，“Introduction to programming for function shipping”，第 251 页）。
+  - 远程文件的浏览、`READ UPDATE` 和 `READ` 的 `SET` 不是本地同名文件的。
+  - `TOKEN` 在所有系统之间唯一。
+- “Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local”（“Function shipping exception conditions”，第 253 页）：`NOTFND`、`KEYLENGTH` 的 `INVREQ` 26、`LENGERR` 等，以及它们的 `RESP2`。
+- 同步点也是远程系统的同步点，所以 `SYNCPOINT ROLLBACK` 会恢复它们 `recoverable = true` 的文件和队列中的改动。
+  - “the intercommunication component exchanges sync point messages with any mirror transactions that have not yet ended”（“CICS function shipping”，第 45 页）。
+  - 同步级别 2“is the equivalent of full CICS syncpointing, including rollback”（“Synchronization levels”，第 28 页）。
+- 带 `SYSID` 的 `START`“is thus essentially a special case of CICS function shipping”（“Starting a transaction on a remote system”，第 259 页）。任务在另一个系统上运行，所以命令只写出，这里不启动任务。
+- 远程队列为定长记录时，`WRITEQ TD` 需要记录长度（第 252 页）。COBOL 中翻译器从 `FROM` 给出 `LENGTH`（“LENGTH options in CICS commands”，API 参考 5.3，第 11 页）。
+- 仍被拒绝：
+  - 指向这种系统的 `LINK`，它会在那里把程序作为分布式程序链接的服务器运行；
+  - `CANCEL`，因为描述没有给出那个系统有哪些 `START` 请求；
+  - 指向链路停用系统的 `START NOCHECK`，见下文。
+- 只有真实链路才有的条件不会凭空产生：达到 `QUEUELIMIT` 的繁忙链路、`ISCINVREQ`，以及镜像事务的异常终止 `AIPM`、`ATNI` 和 `AZI6`（第 253 页）。前两个可以由 `cics.conditions` 给出。
+
+`out-of-service = true`。“The link to the remote system is out of service”是 `SYSIDERR`（第 253 页），各命令的 `RESP2` 如下：
+
+| 命令 | `RESP2` | 出处 |
+| --- | --- | --- |
+| 文件 | 130 | “SYSIDERR also occurs when the link to the remote system is closed”（dfhp4_read、dfhp4_delete） |
+| `READQ TS`、`WRITEQ TS` | 4 | “The link to the remote system is closed”是其情形之一（dfhp4_readqts、dfhp4_writeqts） |
+| `DELETEQ TS`、临时数据、`START`、`CANCEL` | 无 | dfhp4_deleteqts、dfhp4_writeqtd、dfhp4_start、dfhp4_cancel |
+| `LINK` | 28 | “The remote system specified by SYSID is not in service”（dfhp4_link） |
+
+- `EIBRCODE` 的第 1、2 字节是 X'0800'，“no session available, all sessions are out of service, or released, or being quiesced”，属于 X'08..'“sysid is not available”（EIBRCODE 的图 5，API 参考 5.3，第 899 页）。`LINK` 的第 3 字节是 `EIBRESP`，同上。
+- `START NOCHECK` 被拒绝：带 `NOCHECK` 时，站点可以让它“queued locally, and forwarded when the required link is in service”，方法是 `LOCALQ(YES)` 或出口 `XISLCLQ` 和 `XISQLCL`（“Local queuing of START commands”，第 59 页），描述没有给出这些。
 
 #### 带 `TOKEN` 的 `READ`
 

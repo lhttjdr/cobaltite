@@ -56,11 +56,19 @@ pub struct Cics {
     pub systems: Vec<System>,
 }
 
-/// A remote system, "defined by a CONNECTION or IPCONN definition" (dfhp4_read). Commands are not
-/// shipped to it yet; only its name counts.
+/// A remote system, "defined by a CONNECTION or IPCONN definition" (dfhp4_read), to which the
+/// commands for its files and queues are shipped: "Requests that are shipped to a remote system can
+/// raise any of the exception conditions for the command that can occur if the resource is local"
+/// (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping exception conditions", p. 253).
 #[derive(Clone, Debug)]
 pub struct System {
     pub name: String,
+    /// "The link to the remote system is out of service", so its commands end with SYSIDERR.
+    pub out_of_service: bool,
+    pub files: Vec<DataSet>,
+    /// All its temporary storage queues, if the description tells them.
+    pub temporary: Option<Vec<Queue>>,
+    pub transient: Vec<Queue>,
 }
 
 /// What CSPG needs: the codes of PGRET and PGPURGE of the SIT, which have no default
@@ -270,17 +278,23 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cic
     Ok(out)
 }
 
-/// `[[cics.systems]]`: `name`, of 1 to 4 characters, as SYSID has it.
+/// `[[cics.systems]]`: `name`, of 1 to 4 characters, as SYSID has it; `out-of-service`; and its
+/// `files`, `ts` and `td`, as those of `cics`.
 fn system((all, span): Entry) -> Read<System> {
     let mut called = None;
+    let (mut out_of_service, mut files, mut temporary, mut transient) = (false, Vec::new(), None, Vec::new());
     for (key, item) in all.iter() {
         match key {
             "name" => called = Some(name(key, item, 4)?),
+            "out-of-service" => out_of_service = yes_or_no(key, item)?,
+            "files" => files = tables(key, item)?.into_iter().map(data_set).collect::<Read<_>>()?,
+            "ts" => temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16)).collect::<Read<_>>()?),
+            "td" => transient = tables(key, item)?.into_iter().map(|t| queue(t, "records", 4)).collect::<Read<_>>()?,
             _ => return Err(unknown(key, "a system", item)),
         }
     }
     let Some(name) = called else { return Err(("a system must have a name".into(), span)) };
-    Ok(System { name })
+    Ok(System { name, out_of_service, files, temporary, transient })
 }
 
 /// `[cics.paging]`: `retrieve` and `purge`, the codes of PGRET and PGPURGE, `chain` and `copy`,
