@@ -1189,6 +1189,12 @@ impl<'a> Checker<'_, '_, 'a> {
                 } else if self.m.find(name).is_some() || packages::is_procedure(self.m, name) {
                     let shown = &name[name.len() - 1].text;
                     self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
+                } else if let Some(f) = functions::sql_only(name) {
+                    self.errors.push(Compiled { at: name[0].at, pls: 204, message: format!("function or pseudo-column '{f}' may be used inside a SQL statement only"), then: then.clone() });
+                // REVERSE is a SQL function, but the PL/SQL compiler of Oracle Database Free
+                // 23.26.4 does not know it (measured: PLS-00201 at REVERSE).
+                } else if name.len() == 1 && name[0].text == "REVERSE" {
+                    self.errors.push(Compiled { at: name[0].at, pls: 201, message: "identifier 'REVERSE' must be declared".into(), then: then.clone() });
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
                 }
@@ -1990,9 +1996,6 @@ fn like(text: &str, pattern: &str, escape: Option<char>) -> bool {
 /// A text for a variable of this size in bytes or characters, or ORA-06502 "character string buffer
 /// too small" (LR 23, 4-22).
 fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
-    if !t.is_ascii() {
-        return Err(not_yet("characters other than ASCII"));
-    }
     if t.len() > size as usize {
         return Err(value_error(Some("character string buffer too small"), at));
     }
