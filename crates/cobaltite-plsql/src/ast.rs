@@ -149,6 +149,44 @@ pub struct Sequence {
     pub at: Pos,
 }
 
+/// One iterand of a FOR LOOP (LR 23, ch. 14, "Iterator"): its name, MUTABLE or IMMUTABLE if it
+/// has one after its name (`Some(true)` for MUTABLE), and its type if it has one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Iterand {
+    pub name: Name,
+    pub mutable: Option<bool>,
+    pub data_type: Option<DataType>,
+}
+
+/// One qualified iteration control of a FOR LOOP: `[REVERSE] control [WHILE expr] [WHEN expr]`
+/// (LR 23, ch. 14, "Iterator"): the stopping predicate WHILE comes before the skipping predicate
+/// WHEN.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IterationControl {
+    pub reverse: bool,
+    /// Where the control begins, after REVERSE: where Oracle tells PLS-00855 and PLS-00856.
+    pub at: Pos,
+    pub kind: IterationKind,
+    /// The stopping predicate WHILE.
+    pub stopping: Option<Expr>,
+    /// The skipping predicate WHEN.
+    pub skipping: Option<Expr>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum IterationKind {
+    /// lower_bound .. upper_bound [BY step]
+    Stepped { low: Expr, high: Expr, step: Option<Expr> },
+    /// [REPEAT] expr
+    Single { repeat: bool, expr: Expr },
+    /// VALUES OF expr
+    ValuesOf(Expr),
+    /// INDICES OF expr
+    IndicesOf(Expr),
+    /// PAIRS OF expr
+    PairsOf(Expr),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum StatementKind {
     /// Assignment Statement.
@@ -164,8 +202,9 @@ pub enum StatementKind {
     Loop(Sequence),
     /// WHILE LOOP Statement.
     While { condition: Expr, body: Sequence },
-    /// FOR LOOP Statement with one range: FOR index IN [REVERSE] low .. high.
-    For { index: Name, reverse: bool, low: Expr, high: Expr, body: Sequence },
+    /// FOR LOOP Statement (LR 23, ch. 5, "FOR LOOP Statement"; ch. 14, "Iterator"): FOR the
+    /// iterands IN the iteration controls, with the statements of the body.
+    For { iterands: Vec<Iterand>, controls: Vec<IterationControl>, body: Sequence },
     /// EXIT Statement, or CONTINUE Statement with `continues`.
     Exit { continues: bool, label: Option<Name>, when: Option<Expr> },
     /// GOTO Statement.

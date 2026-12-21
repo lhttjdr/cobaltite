@@ -249,8 +249,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
     - Done, units 1 to 9 and parts of 10 to 21 (‚óê):
       - crate cobaltite-plsql: the lexer, the AST and a parser of blocks; Oracle NUMBER; implicit
         conversions and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP with their format models; the control
-        statements; exceptions with SQLCODE, SQLERRM and the error stack; compile-time checks; messages of
-        26ai with the Help line;
+        statements, with the iteration controls of 21c in FOR (BY, WHILE, WHEN, REPEAT, several
+        controls, VALUES OF, INDICES OF, PAIRS OF, MUTABLE and IMMUTABLE, and the types of the
+        iterands; evidence.md, control.toml and collections.toml); exceptions with SQLCODE, SQLERRM
+        and the error stack; compile-time checks; messages of 26ai with the Help line;
       - the SQL functions for characters, numbers and NULL, and the functions of dates
         (ADD_MONTHS, LAST_DAY, MONTHS_BETWEEN, NEXT_DAY and ROUND and TRUNC of a date) in
         src/functions.rs, with their evidence (evidence.md), and DBMS_OUTPUT (src/packages.rs);
@@ -275,9 +277,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
         BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION; columns and
         variables of other types than numbers and texts; the errors of the compilation other than
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
-      - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
-        INDICES OF, PAIRS OF, a type of the iterand), refused now;
-      - cursors and cursor variables, %ROWTYPE, stored subprograms and packages,
+      - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
+        LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, stored subprograms and packages,
         dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
         DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
