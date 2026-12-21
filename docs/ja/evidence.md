@@ -1390,7 +1390,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 
 ## IBM MQ：MQI 呼び出しのページ
 
-2026-12-22 に [graph-export.md](graph-export.md#ibm-mq) のために調べた（台帳 T0114）。2 つの呼び出しのパラメーターを読んだ。ほかの呼び出しのパラメーターはまだ分からない。
+グラフ出力が認識する 14 の MQI 呼び出しと MQBACK、MQCMIT、MQINQ、MQSET のパラメーター、および MQOD のレイアウトを IBM MQ 9.4.x から読んだ（台帳 T0137、2026-12-22）。T0114 のための最初の調査では MQCLOSE と MQBUFMH しか見つからなかった。
 
 - **ibm.com/docs、2026-12-22：** ページのダウンロードには HTTP 403（"IBM notice" のページ）が返る。T0072 と同じである。そのページ自体はそこに保存していない。
 - **Wayback Machine、2026-12-22：** `www.ibm.com/docs/en/ibm-mq/9.x` の索引には MQI 呼び出しのページが少ない。
@@ -1398,7 +1398,35 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 試したトピック名ではアーカイブにない：MQBACK、MQBEGIN、MQCB、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQCTL、MQDISC、MQDLTMH、MQDLTMP。MQGET、MQINQ、MQOPEN、MQPUT、MQPUT1、MQSET、MQSTAT、MQSUB、MQSUBRQ は調べられなかった。
   - 旧 Knowledge Center の URL（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）はアーカイブに 4 ページあるが、どれも呼び出しではない。
 - **呼び出しの名前：** q101740_ は MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET、MQCB の呼び出しに触れる。q101710_ は MQCRTMH、MQMHBUF、MQBEGIN に触れる。q097780_（MQMDE、9.3、T0072 で読んだ）は MQPUT、MQPUT1、MQGET に触れる。
-- **まだ分からないこと：** MQCLOSE と MQBUFMH 以外のすべての呼び出しのパラメーター、および MQOD のレイアウト（ObjectName の位置）。これがあれば、キュー名をオブジェクト記述子のほかの部分と区別できる。
+- **WebFetch による IBM MQ 9.4.x、2026-12-22（台帳 T0137）：** 2026-12-22 のユーザーの承認により WebFetch でページを読んだ。curl には今も 403 が返り、Wayback Machine には 9.4.x の写しがない（CDX は 9.4 に "Temporarily Offline" と答え、呼び出しのページは 1 つも返さなかった）。ページ ID は "Function calls"（q101640_）と "Data types used in the MQI"（q093560_）の子リンクから取った。各ページの抜粋（呼び出し、各パラメーターの型の行、COBOL 宣言）を、ページそのものではなく、`reference/ibm-mq/mq-9.4-<page>-<name>.md` に置いた。MQGET と MQINQ の CALL 文は WebFetch が要約しか返さなかったが、パラメーターの順序と方向は明記されていた。
+- **各呼び出しのパラメーター、IBM MQ 9.4.x**（各呼び出しのページの "Type: ... - input"、"output"、"input/output"。CompCode と Reason は常に最後）：
+
+| 呼び出し | ページ | パラメーターの順序と方向 |
+| --- | --- | --- |
+| MQBACK | q101690_ | Hconn in; CompCode out; Reason out |
+| MQBEGIN | q101700_ | Hconn in; BeginOptions (MQBO) in/out; CompCode out; Reason out |
+| MQBUFMH | q101710_ | Hconn in; Hmsg in; BufMsgHOpts (MQBMHO) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer in/out; DataLength out; CompCode out; Reason out |
+| MQCB | q101720_ | Hconn in; Operation in; CallbackDesc (MQCBD) in; Hobj in; MsgDesc (MQMD) in; GetMsgOpts (MQGMO) in; CompCode out; Reason out |
+| MQCLOSE | q101740_ | Hconn in; Hobj in/out; Options in; CompCode out; Reason out |
+| MQCMIT | q101750_ | Hconn in; CompCode out; Reason out |
+| MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
+| MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
+| MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
+| MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+
+- **MQOD、IBM MQ 9.4.x q098100_（COBOL 宣言）と q098105_（フィールドの詳細）：** StrucId PIC X(4)、Version と ObjectType PIC S9(9) BINARY、続いて MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)。その後に RecsPresent、KnownDestCount、UnknownDestCount、InvalidDestCount、ObjectRecOffset、ResponseRecOffset PIC S9(9) BINARY、ObjectRecPtr と ResponseRecPtr POINTER、AlternateSecurityId X(40)、ResolvedQName X(48)、ResolvedQMgrName X(48)、3 つの MQCHARV のグループ（ObjectString、SelectionString、ResObjectString）と ResolvedType PIC S9(9) BINARY が続く。これらのフィールドが構造のどのバージョンのものかは、抜粋には書かれていない。
+  - ObjectName："This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"。"an input/output field for the MQOPEN call when ObjectName is the name of a model queue"、"an input-only field in all other cases"。長さは MQ_Q_NAME_LENGTH。
+  - ページにはバイトオフセットの記載がない。宣言から求めると、ObjectName は 12-59 バイト目（オフセット 12、長さ 48）、バージョン 1 のフィールドは 168 で終わり、ObjectRecPtr 以降のオフセットは POINTER の大きさによる。
+- **読んでいないもの：** MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ、MQCB_FUNCTION（ページは q101640_ に並ぶ）。T0114 はこれらを認識しない。構造体 MQMD、MQPMO、MQGMO、MQCNO、MQSD（ページは q093560_ に並ぶ）。
+
 <a id="ibm-mq-developers-licence"></a>
 ## IBM MQ：IBM MQ Advanced for Developers のライセンス
 

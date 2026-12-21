@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 10)
+# Graph export: control flow and data flow as JSON lines (format 11)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [all docs](README.md)
 
-Status: format 10 (format 9 of 2026-12-21 with the calls of IBM MQ, 2026-12-22), implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 11 (format 9 of 2026-12-21 with the calls of IBM MQ and their parameters, 2026-12-22), implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -377,27 +377,47 @@ as the parameter's direction says.
 - A COBOL program calls IBM MQ with a plain `CALL 'MQxxx'` and the copybooks of IBM MQ (CMQV and
   the others), with no precompiler (IBM MQ 9.4 q023750_, q023730_). The call is known by its literal
   name, or by the one name a data item can hold.
-- The names known are those which a page of the IBM MQ reference calls a call: MQCONN, MQCONNX,
-  MQDISC, MQOPEN, MQCLOSE, MQGET, MQSUB, MQCB (9.1 q101740_), MQBEGIN, MQBUFMH, MQCRTMH, MQMHBUF
-  (9.3 q101710_), MQPUT and MQPUT1 (9.3 q097780_). Other names are calls of programs as before.
-- Parameters, from the COBOL invocation and the `Type: ... - input` line of each parameter:
+- The calls known are those whose own page of IBM MQ 9.4.x was read (the children of "Function
+  calls", q101640_): MQBACK, MQBEGIN, MQBUFMH, MQCB, MQCLOSE, MQCMIT, MQCONN, MQCONNX, MQCRTMH,
+  MQDISC, MQGET, MQINQ, MQMHBUF, MQOPEN, MQPUT, MQPUT1, MQSET, MQSUB. Other names are calls of
+  programs as before, MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ too: their
+  pages are not read yet ([evidence.md](evidence.md#ibm-mq-calls)).
+- Parameters, from the COBOL invocation and the `Type: ... - input` line of each parameter of
+  the page of the call; every call ends with CompCode and Reason (output), left out here:
 
   | Call | Page | Parameters (direction) |
   |---|---|---|
-  | MQCLOSE | 9.1 q101740_ | Hconn (input), Hobj (input/output), Options (input), CompCode (output), Reason (output) |
-  | MQBUFMH | 9.3 q101710_ | Hconn, Hmsg, BufMsgHOpts (input), MsgDesc (input/output), BufferLength (input), Buffer (input/output), DataLength, CompCode, Reason (output) |
+  | MQBACK | 9.4 q101690_ | Hconn (input) |
+  | MQBEGIN | 9.4 q101700_ | Hconn (input), BeginOptions (input/output) |
+  | MQBUFMH | 9.4 q101710_ | Hconn, Hmsg, BufMsgHOpts (input), MsgDesc (input/output), BufferLength (input), Buffer (input/output), DataLength (output) |
+  | MQCB | 9.4 q101720_ | Hconn, Operation, CallbackDesc, Hobj, MsgDesc, GetMsgOpts (input) |
+  | MQCLOSE | 9.4 q101740_ | Hconn (input), Hobj (input/output), Options (input) |
+  | MQCMIT | 9.4 q101750_ | Hconn (input) |
+  | MQCONN | 9.4 q101760_ | QMgrName (input), Hconn (output) |
+  | MQCONNX | 9.4 q101770_ | QMgrName (input), ConnectOpts (input/output), Hconn (output) |
+  | MQCRTMH | 9.4 q101780_ | Hconn, CrtMsgHOpts (input), Hmsg (output) |
+  | MQDISC | 9.4 q101800_ | Hconn (input/output) |
+  | MQGET | 9.4 q101830_ | Hconn, Hobj (input), MsgDesc, GetMsgOpts (input/output), BufferLength (input), Buffer, DataLength (output) |
+  | MQINQ | 9.4 q101840_ | Hconn, Hobj, SelectorCount, Selectors, IntAttrCount (input), IntAttrs (output), CharAttrLength (input), CharAttrs (output) |
+  | MQMHBUF | 9.4 q101860_ | Hconn, Hmsg, MsgHBufOpts, Name (input), MsgDesc (input/output), BufferLength (input), Buffer, DataLength (output) |
+  | MQOPEN | 9.4 q101870_ | Hconn (input), ObjDesc (input/output), Options (input), Hobj (output) |
+  | MQPUT | 9.4 q101880_ | Hconn, Hobj (input), MsgDesc, PutMsgOpts (input/output), BufferLength, Buffer (input) |
+  | MQPUT1 | 9.4 q101890_ | Hconn (input), ObjDesc, MsgDesc, PutMsgOpts (input/output), BufferLength, Buffer (input) |
+  | MQSET | 9.4 q101900_ | Hconn, Hobj, SelectorCount, Selectors, IntAttrCount, IntAttrs, CharAttrLength, CharAttrs (input) |
+  | MQSUB | 9.4 q101930_ | Hconn (input), SubDesc, Hobj (input/output), Hsub (output) |
 
-- For these, a `USES` edge of an argument passed by reference has `access` from the direction
+- For each call, a `USES` edge of an argument passed by reference has `access` from the direction
   (input `read`, output `write`, input/output `update`) and `mq_parameters`, the names of the
   parameters. `REACHES` follows them: the handle that MQOPEN may set reaches the MQCLOSE that reads
   it, and the CompCode of an earlier call does not reach MQCLOSE, which only writes it. A call may
   still fail and leave an output as it was, so it ends no earlier write.
-- The other calls keep the `update` of any CALL BY REFERENCE until the pages of their parameters
-  are read (what was searched: [evidence.md](evidence.md#ibm-mq-calls)).
 - With fewer or more arguments than parameters, or one OMITTED, the statement has
   `unknown: ["mq-arguments"]` and its arguments stay `update`.
 - Queue names are data: the item passed as the object descriptor (MQOD) holds the name, and
-  `REACHES` shows the MOVE that gave it a value. The fields of MQOD are not yet told apart.
+  `REACHES` shows the MOVE that gave it a value. The fields of MQOD are not yet told apart: the
+  argument passed as ObjDesc is used as a whole (input/output). ObjectName is PIC X(48) at bytes
+  12-59 by the COBOL declaration (q098100_), input except on an MQOPEN of a model queue
+  (q098105_); this is recorded in the call table, not yet used.
 - A program of the project with the name of a call is the target of `CALLS`, as for the other
   routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
   statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.
@@ -1120,7 +1140,7 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - two programs on one file;
   - EXEC SQL SELECT, INSERT, UPDATE and DELETE with host variables;
   - CICS LINK with COMMAREA;
-  - IBM MQ: MQOPEN and MQCLOSE, MQCLOSE with too few arguments, a name that is no call of the MQI;
+  - IBM MQ: MQOPEN and MQCLOSE with the directions of their pages, MQCLOSE with too few arguments, a name that is no call of the MQI;
   - PUT and GET CONTAINER;
   - RETURN TRANSID;
 - unknown: the CALL of a data item, ASSIGN to a data item, EXECUTE IMMEDIATE of a host variable;
