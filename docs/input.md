@@ -1680,9 +1680,32 @@ it goes to the answers of the description of the input; a statement without an a
   NLS_CHARSET_ID, NLS_CHARSET_DECL_LEN and EXTRACT of datetimes and intervals (SQL Language
   Reference 23, ch. 7); an NLS_SORT which Oracle does not have is ORA-06502, and a linguistic
   sort of NLSSORT is refused ([evidence.md](evidence.md#plsql-nls-functions)).
+- Static SQL takes columns and variables of INTERVAL YEAR TO MONTH and DAY TO SECOND, NCHAR and
+  NVARCHAR2, UROWID, CLOB and NCLOB, and in a statement a field `r.f` of a record or an element
+  `c(i)` of a collection ([evidence.md](evidence.md#plsql-static-sql),
+  `tests/cases/static_types.toml`):
+  - INTERVAL columns go into INTERVAL variables, %ROWTYPE fields and collection elements by
+    SELECT INTO, BULK COLLECT and FETCH, and an INTERVAL variable in WHERE is bound as its text;
+    an INTERVAL column into a VARCHAR2 is its default format (`+01-02`,
+    `+03 04:05:06.700000`). A %ROWTYPE field has the precision of its column, and a value too
+    wide for it is ORA-01873.
+  - A %ROWTYPE field of an NCHAR or NVARCHAR2 column is NCHAR or NVARCHAR2, with the size in
+    characters; such fields are compatible with each other and not with CHAR or VARCHAR2 fields
+    (PLS-00382).
+  - SELECT INTO a text variable gets a UROWID, CLOB or NCLOB column, converted as Oracle does
+    (a UROWID is its rowid characters, a CLOB or NCLOB its text). A text too short for a UROWID,
+    CLOB or NCLOB column is ORA-06502 without its detail, unlike one too short for a text or
+    ROWID column.
+  - A whole record or an associative array in a statement of SQL is PLS-00382 at its name, a
+    nested table or varray of the block PLS-00642 at its name, each with no SQL Statement
+    ignored; the compilation goes on.
 - Refused still: columns or variables of other types than numbers, texts, DATE, TIMESTAMP, RAW,
-  ROWID and BOOLEAN; columns of other types than numbers, texts and dates into records; and
-  errors of the compilation other than ORA-00904 and the counts of targets.
+  ROWID, BOOLEAN, INTERVAL YEAR TO MONTH, INTERVAL DAY TO SECOND, UROWID, CLOB and NCLOB;
+  columns of other types than numbers, texts, DATE, NCHAR, NVARCHAR2 and INTERVALs into records;
+  BLOB columns (measured: into a RAW they give their bytes, and into a VARCHAR2 their bytes as
+  characters); a UROWID variable (measured: it takes only a valid rowid, ORA-01410 otherwise);
+  and errors of the compilation other than ORA-00904, PLS-00382, PLS-00642 and the counts of
+  targets.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
 Dynamic SQL", ch. 13 "BULK COLLECT Clause", ch. 14 "Explicit Cursor Declaration and Definition",
@@ -1733,12 +1756,15 @@ Records and %ROWTYPE (LR 23, ch. 5, "Using %ROWTYPE"; ch. 6, "PL/SQL Collections
 ch. 14, "%ROWTYPE Attribute", "Record Variable Declaration"): a RECORD type and collections are
 those of ch. 6; `T%ROWTYPE` of a table or view, `c%ROWTYPE` of an explicit cursor and `v%ROWTYPE` of
 a strong REF CURSOR are records whose fields have the names and types of the columns (NUMBER,
-VARCHAR2, CHAR and DATE); a weak REF CURSOR or SYS_REFCURSOR has no row type (PLS-00320 at the
+VARCHAR2, CHAR and DATE; NCHAR and NVARCHAR2, with the size in characters; INTERVAL YEAR TO
+MONTH and INTERVAL DAY TO SECOND, with the precision of years or days and fractional seconds); a
+weak REF CURSOR or SYS_REFCURSOR has no row type (PLS-00320 at the
 variable, which ends the compilation). Without a database the columns of `SELECT * FROM T` and of a
 cursor's query come from an answer with `columns` (above); without one, %ROWTYPE is refused with
 the reason. Two %ROWTYPE records, and a cursor FOR loop's record, are compatible when their fields
-have the same kinds in the same order, also with a RECORD type of the same kinds; two TYPE RECORD
-types are not. SELECT INTO, RETURNING INTO, FETCH INTO and EXECUTE IMMEDIATE INTO put a row into a
+have the same kinds in the same order, also with a RECORD type of the same kinds (NCHAR and
+NVARCHAR2 are kinds of their own, compatible with each other and not with CHAR or VARCHAR2); two
+TYPE RECORD types are not. SELECT INTO, RETURNING INTO, FETCH INTO and EXECUTE IMMEDIATE INTO put a row into a
 record's fields by position, converted as an assignment converts them: fewer columns than fields is
 ORA-00913 at the token after the INTO list, more is ORA-00947; a record with another target is
 PLS-00494 with ORA-03056 (SELECT INTO) or PLS-00597 (FETCH); an explicit cursor or strong cursor

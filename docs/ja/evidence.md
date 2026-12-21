@@ -720,6 +720,19 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - GROUP BY の ORA-00979 と ORA-00937 は Oracle が実行時に ORA-06512 で発生させるもので、ORA-06550 ではありません。DBMS_SQL は解析で拒否するため、インタープリターは文を実行させ、データベースが発生させます。
   - 拒否するもの：どのページにもないその他のコンパイルのエラー。CREATE PACKAGE の ORA-03047 と ORA-03049（その文面は複数の宣言から来ており、文の元のテキストではないため）。
 
+### その他の型の静的 SQL
+
+インタープリターは PL/SQL Language Reference 23 第 7 章 "Description of Static SQL" と SQL Language Reference 23 第 2 章 "Data Types"（INTERVAL YEAR TO MONTH Data Type、INTERVAL DAY TO SECOND Data Type、NCHAR Data Type、NVARCHAR2 Data Type、UROWID Data Type）に従います。どのページにもないものは 2026-12-21 に Oracle AI Database 26ai Free 23.26.4 で実測しました。ケースは crates/cobaltite-plsql/tests/cases/static_types.toml にあり、Oracle でもインタープリターでも実行します。
+
+- **DBMS_SQL の型コード。** INTERVAL YEAR TO MONTH は 182、INTERVAL DAY TO SECOND は 183、NCHAR は 96 で NATIONAL_CHARACTER は 2、NVARCHAR2 は 1 で 2（Pro*COBOL Programmer's Guide 10.2、Table 10-4、10-12）、UROWID は 208、CLOB と NCLOB は 112、BLOB は 113 です。DESCRIBE は 182 に年の精度、183 に日の精度と秒の小数位を返し、そのような列の %ROWTYPE フィールドはそれを持ちます（YEAR(3) は 123-4 を受け付け、1111-0 は ORA-01873 で、INTERVAL YEAR(3) TO MONTH への代入と同じです）。
+- **INTERVAL。** SELECT INTO、BULK COLLECT、FETCH、カーソル FOR ループは INTERVAL 列を INTERVAL 変数、%ROWTYPE フィールド、コレクションの要素に入れます。WHERE の INTERVAL 変数はそのテキストとしてバインドされ、その行を見つけます。INTERVAL 列を VARCHAR2 に入れると既定の書式で変換されます：`+01-02` と `+03 04:05:06.700000`。
+- **NCHAR と NVARCHAR2。** SELECT INTO で NCHAR(5) と NVARCHAR2(7) の変数に、NCHAR(5) の `AB` と NVARCHAR2(7) の `xy簇` から `AB   `（長さ 5）と `xy簇`（長さ 3、LENGTHB は 6）が入ります。VARCHAR2(10) と CHAR(10) に入れると `AB   `（5）と `xy簇     `（CHAR の 10 バイト）です。国家文字セットの変数は WHERE でその行を見つけ、NVARCHAR2 の表への BULK COLLECT も動きます。`xy簇` に NVARCHAR2(2) は ORA-06502 "character string buffer too small" です。
+  - NCHAR または NVARCHAR2 列の %ROWTYPE フィールドは国家文字セットの種類を保ちます：NVARCHAR2 のフィールドを持つレコードと NCHAR のフィールドを持つレコードは互換で、どちらも CHAR や VARCHAR2 のフィールドを持つレコードとは互換ではありません（どちらの向きも PLS-00382、実測は `a := b` で位置は代入）。NCHAR(7) 列のフィールドは NCHAR(7) です（`ab` を埋めた LENGTHB は 14）。
+- **UROWID**（SQL Language Reference 23 第 2 章 "UROWID Data Type"）。SELECT INTO で VARCHAR2(100) に入れると rowid の 18 文字で、同じ行の ROWID と等しくなります。VARCHAR2(5)、CHAR(5)、NVARCHAR2(5)、レコードのフィールドに入れると "character string buffer too small" の付かない ORA-06502 です（ROWID 列を VARCHAR2(5) に入れるときや長すぎるテキストにはその詳細が付きます）。UROWID 変数は拒否します：有効な rowid だけを受け付け、`u := 'abc'` は ORA-01410 です。
+- **LOB。** SELECT INTO で VARCHAR2(50) に CLOB `clob text` から `clob text`、CHAR(12) に `clob text   `、NCLOB `nclob` から NVARCHAR2(50) に `nclob` が入ります。短い VARCHAR2(3)、VARCHAR2(3) のレコード フィールド、NVARCHAR2(2) に入れると詳細のない ORA-06502 です。CLOB を RAW に入れるとコンパイルで ORA-00932（BINARY を期待）です。インタープリターは BLOB を拒否します：Oracle は HEXTORAW('0A0B') を RAW(50) に入れると `0A0B`、RAW(1) なら ORA-06502、VARCHAR2 に入れるとバイトを文字にしたものになります。
+  - インタープリターには列の LOB ロケータ型がありません（DBMS_LOB はブロック内の LOB 用です）。その理由で BLOB 列を拒否します。
+- **SQL の中のレコードとコレクション**（LR 23 第 7 章 "Description of Static SQL"）。式（WHERE、`WHERE N = c(1) AND N = r.N`）の中で、レコード変数のフィールド `r.f` とコレクション変数の要素 `c(i)` は値です。インタープリターはそれぞれをフィールドまたは要素の型のバインド変数にします（以前はデータベースに任せて ORA-00904 `"R"."N": invalid identifier` になっていました）。レコード全体（`WHERE N = r`）や連想配列（`WHERE N = c`）はその名前の位置に PLS-00382 "expression is of wrong type" で、`PL/SQL: SQL Statement ignored` を付けません。ブロックのネスト表や varray はその名前の位置に PLS-00642 "local collection types not allowed in SQL statements" で、コンパイルはその後も続きます（実測では後に別の PL/SQL エラーがあります）。
+
 <a id="plsql-cursors"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのカーソルと動的 SQL
 
