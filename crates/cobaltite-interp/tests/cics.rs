@@ -656,7 +656,7 @@ fn systems_which_are_not_defined() {
         "not supported: SYSIDERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause");
     check(&forced, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB') RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000053+00000130\n");
     fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') LENGTH(L) KEYLENGTH(2) SYSID('CICB')}.",
-        "not supported: SYSID('CICB'), a remote system which `cics.systems` describes, as commands are not shipped to another system");
+        "there is no file CUST in `files` of the system CICB in `cics.systems` of the description of the input");
     fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') KEYLENGTH(2) SYSID('CICZ')}.",
         "not supported: EXEC CICS READ with SYSID of another system and without LENGTH, which CICS cannot find in the resource definition then");
     fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') LENGTH(L) SYSID('CICZ')}.", "EXEC CICS READ with SYSID of another system and without KEYLENGTH");
@@ -678,6 +678,128 @@ fn systems_which_are_not_defined() {
     wrong("[cics]\nassign = { SYSID = 'CICA' }\n[[cics.systems]]\nname = 'CICA'\n", "the system CICA is the local one");
     wrong("[cics]\n[[cics.systems]]\nname = 'CICSB'\n", "name has 4 characters at most");
     wrong("[cics]\n[[cics.systems]]\nnetname = 'X'\n", "netname");
+}
+
+/// The local system CICA, and the remote systems CICB, with its own files and queues, and CICC,
+/// whose link is out of service.
+const SHIPPED: &str = "[cics.assign]\nSYSID = 'CICA'\n\
+    [[cics.systems]]\nname = 'CICB'\n\
+    [[cics.systems.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 5\nrecords = ['01rem', '05far']\nrecoverable = true\n\
+    [[cics.systems.ts]]\nname = 'Q'\nitems = ['rq1']\n\
+    [[cics.systems.td]]\nname = 'TDQ'\nrecords = ['rtd']\n\
+    [[cics.systems]]\nname = 'CICC'\nout-of-service = true\n";
+
+/// Function shipping: SYSID of a remote system which `cics.systems` describes runs the commands for
+/// files and queues against its own, "just as though" they were local: "the resource definitions
+/// on the local system are not referenced, unless the SYSID option names the local system", and
+/// "The mirror transaction executes the request on your behalf" (Intercommunication Guide of CICS
+/// TS 5.3, SC34-7415-00, "Introduction to programming for function shipping", p. 251). "Requests
+/// that are shipped to a remote system can raise any of the exception conditions for the command
+/// that can occur if the resource is local" ("Function shipping exception conditions", p. 253):
+/// here INVREQ 26 of KEYLENGTH and NOTFND 80 (dfhp4_read), and INVREQ 35 of ENDBR, as a browse of
+/// the remote file is none of the local one (dfhp4_endbr). A sync point is that of the mirror
+/// transactions too ("CICS function shipping", p. 45), with rollback ("Synchronization levels",
+/// p. 28). The SET of READ is "valid until the next READ command for the same file" (dfhp4_read),
+/// and the file of another system is another file. Enterprise Developer 11.0 fully supports SYSID
+/// (HRRHCAPIAR01, AR02, AR03, AW0X, AR06, AW13).
+#[test]
+fn function_shipping() {
+    let toml = format!("{FILE}{SHIPPED}");
+    let remote = "MOVE 5 TO L. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) LENGTH(L) KEYLENGTH(2) SYSID('CICB') RESP(R)}. DISPLAY R REC.";
+    let local = "CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RESP(R)}. DISPLAY R REC.";
+    check(&toml, &format!("MOVE '01' TO K. {remote} {local}"), "+0000000001rem\n+0000000001aaa\n");
+    check(&toml,
+        &format!("MOVE '07new' TO REC. MOVE '07' TO K. CICS{{WRITE FILE('CUST') FROM(REC) RIDFLD(K) LENGTH(5) KEYLENGTH(2) SYSID('CICB')}}. {local} {remote}"),
+        "EXEC CICS WRITE FILE('CUST') FROM('07new') RIDFLD('07') SYSID('CICB')\n+0000001307new\n+0000000007new\n");
+    check(&toml,
+        "MOVE '01' TO K. MOVE 5 TO L. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) LENGTH(L) KEYLENGTH(3) SYSID('CICB') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         MOVE '99' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) LENGTH(L) KEYLENGTH(2) SYSID('CICB') RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "+00000016+00000026\n+00000013+00000080\n");
+    check(&toml,
+        "MOVE LOW-VALUES TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) KEYLENGTH(2) SYSID('CICB')}.
+         MOVE 5 TO L. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) LENGTH(L) KEYLENGTH(2) SYSID('CICB')}. DISPLAY K REC.
+         CICS{ENDBR FILE('CUST') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{ENDBR FILE('CUST') SYSID('CICB') RESP(R)}. DISPLAY R.",
+        "0101rem\n+00000016+00000035\n+00000000\n");
+    // The remote file is recoverable, and SYNCPOINT ROLLBACK gives its record back.
+    check(&toml,
+        &format!("MOVE SPACES TO REC. MOVE '05' TO K. CICS{{DELETE FILE('CUST') RIDFLD(K) KEYLENGTH(2) SYSID('CICB')}}. {remote} CICS{{SYNCPOINT ROLLBACK}}. {remote}"),
+        "EXEC CICS DELETE FILE('CUST') RIDFLD('05') SYSID('CICB')\n+00000013     \nEXEC CICS SYNCPOINT ROLLBACK\n+0000000005far\n");
+    let unknown = toml.replace("recoverable = true\n", "");
+    fails(&unknown, "CICS{DELETE FILE('CUST') RIDFLD('05') KEYLENGTH(2) SYSID('CICB')}. CICS{SYNCPOINT ROLLBACK}.",
+        "does not tell whether the file CUST of the system CICB is `recoverable`");
+    // Queues of temporary storage and transient data.
+    check(&toml,
+        "MOVE SPACES TO REC. CICS{READQ TS QUEUE('Q') INTO(REC) SYSID('CICB')}. DISPLAY REC. MOVE 'two' TO REC. CICS{WRITEQ TS QUEUE('Q') FROM(REC) SYSID('CICB') NUMITEMS(N)}. DISPLAY N.
+         CICS{READQ TD QUEUE('TDQ') INTO(REC) SYSID('CICB')}. DISPLAY REC. CICS{READQ TD QUEUE('TDQ') INTO(REC) SYSID('CICB') RESP(R)}. DISPLAY R.",
+        "rq1  \nEXEC CICS WRITEQ TS QUEUE('Q') FROM('two  ') SYSID('CICB')\n+0002\nrtd  \n+00000023\n");
+    fails(&toml, "CICS{READQ TS QUEUE('Q') INTO(REC)}.", "`cics.ts` in the description of the input has to tell which queues there are");
+    fails(&toml, "CICS{READQ TD QUEUE('NONE') INTO(REC) SYSID('CICB')}.", "there is no queue NONE in `td` of the system CICB in `cics.systems`");
+    fails(&format!("{FILE}[cics.assign]\nSYSID = 'CICA'\n[[cics.systems]]\nname = 'CICB'\n"), "CICS{READQ TS QUEUE('Q') INTO(REC) SYSID('CICB')}.",
+        "`ts` of the system CICB in `cics.systems` in the description of the input has to tell which queues there are");
+    // SET of a remote file stays after a READ of the local one of the same name.
+    let data = format!("{DATA} 01 P1 POINTER.");
+    let text = format!("MOVE '01' TO K. CICS{{READ FILE('CUST') SET(P1) RIDFLD(K) LENGTH(L) KEYLENGTH(2) SYSID('CICB')}}. SET ADDRESS OF Q TO P1. {local} DISPLAY Q.
+        CICS{{READ FILE('CUST') INTO(REC) RIDFLD(K) LENGTH(L) KEYLENGTH(2) SYSID('CICB')}}. DISPLAY Q.");
+    let (out, result, _) = outcome(&toml, &program("P", &data, "01 Q PIC X(5).", &text));
+    assert_eq!(out, "+0000000001aaa\n01rem\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("Q is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+}
+
+/// START with SYSID of a described remote system starts the transaction there: "You can, however,
+/// name a remote system explicitly in the SYSID option. This use of the START command is thus
+/// essentially a special case of CICS function shipping" (Intercommunication Guide 5.3,
+/// SC34-7415-00, "Starting a transaction on a remote system", p. 259). It is only written, and no
+/// task is started here, even for a transaction which `cics.transactions` has. Enterprise
+/// Developer 11.0 fully supports SYSID of START (HRRHCAPIAS2C, AS2F).
+#[test]
+fn start_on_a_remote_system() {
+    let toml = format!("[cics]\ntransactions = {{ T1 = 'P' }}\n{SHIPPED}");
+    check(&toml, "MOVE 'data' TO REC. CICS{START TRANSID('T1') SYSID('CICB') FROM(REC) REQID('R1') RESP(R)}. DISPLAY R EIBREQID.",
+        "EXEC CICS START TRANSID('T1') SYSID('CICB') FROM('data ') REQID('R1')\n+00000000R1      \n");
+    // CANCEL there would need what that system has of START requests.
+    fails(&toml, "CICS{CANCEL REQID('R1') SYSID('CICB')}.", "not supported: CANCEL with SYSID('CICB'), a remote system which `cics.systems` describes");
+    // LINK there would be a distributed program link.
+    fails(&toml, "CICS{LINK PROGRAM('Q') SYSID('CICB')}.", "not supported: LINK with SYSID('CICB'), a remote system which `cics.systems` describes");
+}
+
+/// A link which is out of service is SYSIDERR: "The link to the remote system is out of service"
+/// (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping exception conditions", p. 253).
+/// RESP2 is that of an undefined name for files, 130, "SYSIDERR also occurs when the link to the
+/// remote system is closed" (dfhp4_read, dfhp4_delete), and 4 of READQ TS and WRITEQ TS, of which
+/// "The link to the remote system is closed" is a case (dfhp4_readqts, dfhp4_writeqts); none for
+/// DELETEQ TS, transient data, START and CANCEL (dfhp4_deleteqts, dfhp4_writeqtd, dfhp4_start,
+/// dfhp4_cancel); 28 for LINK, "The remote system specified by SYSID is not in service"
+/// (dfhp4_link). Bytes 1 and 2 of EIBRCODE are X'0800', "no session available, all sessions are
+/// out of service, or released, or being quiesced" under X'08', "sysid is not available" (EIB
+/// fields, EIBRCODE, figure 5 of the API reference 5.3, SC34-7402-00, p. 899). START NOCHECK could
+/// be queued locally instead, which the description does not tell ("Local queuing of START
+/// commands", p. 59 of the Intercommunication Guide).
+#[test]
+fn links_out_of_service() {
+    let toml = format!("{FILE}{SHIPPED}");
+    check(&toml,
+        "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') LENGTH(L) KEYLENGTH(2) SYSID('CICC') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         MOVE EIBRCODE TO C. IF C = X'D00800000000' DISPLAY 'D008'.
+         CICS{WRITEQ TS QUEUE('Q') FROM(REC) SYSID('CICC') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         MOVE EIBRCODE TO C. IF C = X'D00800000000' DISPLAY 'D008'.
+         CICS{DELETEQ TS QUEUE('Q') SYSID('CICC') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         CICS{WRITEQ TD QUEUE('TDQ') FROM(REC) SYSID('CICC') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         CICS{START TRANSID('T1') SYSID('CICC') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         MOVE EIBRCODE TO C. IF C = X'D00800000000' DISPLAY 'D008'.
+         CICS{CANCEL REQID('R1') SYSID('CICC') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         CICS{LINK PROGRAM('Q') SYSID('CICC') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         MOVE EIBRCODE TO C. IF C = X'000000350000' DISPLAY 'byte 3'.",
+        "+00000053+00000130\nD008\n+00000053+00000004\nD008\n+00000053+00000000\n+00000053+00000000\n+00000053+00000000\nD008\n\
+         +00000053+00000000\n+00000053+00000028\nbyte 3\n");
+    fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') LENGTH(L) KEYLENGTH(2) SYSID('CICC')}.", "the task ends with the abend AEYQ: SYSIDERR");
+    fails(&toml, "CICS{START TRANSID('T1') SYSID('CICC') NOCHECK}.", "not supported: START NOCHECK to SYSID('CICC'), whose link is out of service");
+    let wrong = |toml: &str, expected: &str| {
+        let error = Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).err().expect("it is wrong").to_string();
+        assert!(error.contains(expected), "{error}");
+    };
+    wrong("[cics]\n[[cics.systems]]\nname = 'CICB'\nout-of-service = 'yes'\n", "out-of-service");
+    wrong("[cics]\n[[cics.systems]]\nname = 'CICB'\n[[cics.systems.files]]\nname = 'F'\n", "the file F must have a key");
 }
 
 /// The records of an entry-sequenced file are by their addresses, which the description has, as
@@ -845,9 +967,91 @@ fn ccsids_of_containers() {
         "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
     fails("[cics]", "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
         "the description of the input needs `ccsid` in `cics`, the CCSID of the region");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('utf-8')}.", "not supported: FROMCODEPAGE");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('utf-8')}.", "not supported: INTOCODEPAGE");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CONVERTST(R)}.", "not supported: CONVERTST");
+}
+
+/// FROMCODEPAGE and INTOCODEPAGE take "an IANA-registered alphanumeric charset name or a Coded
+/// Character Set Identifier (CCSID)", and "CICS converts the IANA name into a CCSID" (PUT CONTAINER
+/// dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). The names are those of
+/// "CICS-supported conversions" (dfht8kn, Intercommunication Guide 5.3, SC34-7415-00, chapter 35),
+/// in either case, as "no distinction is made between use of upper and lower case letters" (the
+/// IANA registry "Character Sets"); one not there is CODEPAGEERR 1, and with BIT it is INVREQ 34.
+/// A BIT container with INTOCODEPAGE is CODEPAGEERR 3, with INTOCCSID CCSIDERR 3, and "The data
+/// was returned without any code page conversion". INTOCCSID or FROMCCSID without a channel is
+/// INVREQ 2.
+#[test]
+fn code_pages_of_containers() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('IBM037')}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CCSID(R) INTOCODEPAGE('ibm037')}. DISPLAY REC R.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCODEPAGE('00037') APPEND}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(37)}. DISPLAY REC.
+        CICS{PUT CONTAINER('U') CHANNEL('X') FROM('xyz') FROMCODEPAGE('utf-8')}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('U') CHANNEL('X') INTO(REC) CCSID(R) INTOCODEPAGE('1208')}. DISPLAY REC R.
+        CICS{PUT CONTAINER('B') CHANNEL('X') FROM('bit') DATATYPE(DFHVALUE(BIT))}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY REC R R2.
+        MOVE SPACES TO REC. CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY REC R R2.
+        CICS{PUT CONTAINER('K') CHANNEL('X') FROM('k') FROMCODEPAGE('koi8-r') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('ebcdic') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('E') CHANNEL('X') FROM('e') DATATYPE(DFHVALUE(BIT)) FROMCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') FROM('a') FROMCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "abc  +00000037\nabcd \nxyz  +00001208\nbit  +00000125+00000003\nbit  +00000123+00000003\n+00000125+00000001\n\
+         +00000125+00000001\n+00000016+00000034\n+00000016+00000002\n+00000016+00000002\n");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') DATATYPE(DFHVALUE(CHAR))}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCODEPAGE('utf-8') APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') DATATYPE(DFHVALUE(CHAR))}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('iso-8859-1')}.",
+        "not supported: GET CONTAINER which converts from CCSID 37 to 819");
+    fails(toml, "CICS{PUT CONTAINER('B') CHANNEL('X') FROM('abcd') DATATYPE(DFHVALUE(BIT))}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(K) INTOCCSID(37)}.",
+        "which condition comes first, this or CCSIDERR 3");
+}
+
+/// Without a channel, when the program has no current channel, INVREQ 1 is for DATATYPE, 2 for
+/// FROMCCSID or INTOCCSID, and 4 for the rest, which "the command was issued outside the scope of
+/// a currently-active BTS activity" covers: FROMCODEPAGE, INTOCODEPAGE and CONVERTST have no RESP2
+/// of their own (PUT CONTAINER, API reference 5.3, SC34-7402-00, pages 428 to 431; GET CONTAINER,
+/// pages 284 to 288). A CCSID "outside the range of valid CCSID values" is CCSIDERR 1, and such a
+/// code page CODEPAGEERR 1; the range is 1 to 65535, which CICS "accepts ... as a code page name"
+/// (HOSTCODEPAGE of DOCUMENT CREATE, page 174; WEB OPEN, page 780).
+#[test]
+fn containers_without_a_channel_and_ccsids_out_of_range() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "
+        CICS{PUT CONTAINER('C') FROM('a') FROMCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') FROM('a') DATATYPE(DFHVALUE(CHAR)) FROMCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') INTO(REC) INTOCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') INTO(REC) CONVERTST(DFHVALUE(NOCONVERT)) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCCSID(99999) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCCSID(0) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCODEPAGE('99999') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCODEPAGE('0') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(65535)}.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(65536) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('65536') RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "+00000016+00000004\n+00000016+00000001\n+00000016+00000004\n+00000016+00000004\n+00000123+00000001\n+00000123+00000001\n\
+         +00000125+00000001\n+00000125+00000001\n+00000123+00000001\n+00000125+00000001\n");
+    fails(toml, "CICS{PUT CONTAINER('C') FROM('a') DATATYPE(DFHVALUE(CHAR)) FROMCCSID(37)}.", "whether that is INVREQ 1 or 2");
+}
+
+/// CONVERTST(NOCONVERT): "The container data is retrieved without being converted", and CCSID
+/// "Returns ... the CCSID ... of the data returned by the CONVERTST(NOCONVERT) option"; another
+/// value is INVREQ 5, "The CONVERTST cvda value is invalid" (GET CONTAINER,
+/// dfhp4_getcontainerchannel). It needs no CCSID of the region. CICS converts between the CCSIDs
+/// of UTF-16 1200, 1201 and 1202 itself ("Handling CCSID 1200", dfhp3_dcprep), but no page says
+/// which byte order 1201 and 1202 have, so that is refused.
+#[test]
+fn containers_not_converted() {
+    check("[cics]", "CICS{PUT CONTAINER('U') CHANNEL('X') FROM('xyz') FROMCCSID(1208)}. MOVE SPACES TO REC.
+        CICS{GET CONTAINER('U') CHANNEL('X') INTO(REC) CCSID(R) CONVERTST(DFHVALUE(NOCONVERT))}. DISPLAY REC R.
+        MOVE 1 TO R2. CICS{GET CONTAINER('U') CHANNEL('X') INTO(REC) CONVERTST(R2) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "xyz  +00001208\n+00000016+00000005\n");
+    let toml = "[cics]\nccsid = 37";
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(37) CONVERTST(DFHVALUE(NOCONVERT))}.",
+        "the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('ab') FROMCCSID(1200)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(1202)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1200 to 1202, as the pages of CICS do not say which byte order the CCSIDs 1201 and 1202 have");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('ab') FROMCODEPAGE('utf-16')}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('cd') FROMCCSID(1201) APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1201 to 1200");
 }
 
 /// Documents, symbols and templates: DOCUMENT CREATE, INSERT, SET, RETRIEVE and DELETE of the API

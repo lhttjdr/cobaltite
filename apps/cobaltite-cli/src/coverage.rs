@@ -429,6 +429,8 @@ pub fn cmd_dump(args: &[String]) -> std::process::ExitCode {
     let Ok(mut stream) = std::net::TcpStream::connect(&address) else {
         return fail(format!("cannot connect to {address}: is a program running with output=tcpserver there?"));
     };
+    // A listener which is not the server never answers: the client does not wait for ever.
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(60)));
     let command = if reset { "dump-reset\n" } else { "dump\n" };
     if let Err(e) = stream.write_all(command.as_bytes()).and_then(|()| stream.flush()) {
         return fail(format!("{address}: {e}"));
@@ -455,10 +457,10 @@ pub fn cmd_dump(args: &[String]) -> std::process::ExitCode {
 
 /// Serves the counts over TCP for `output=tcpserver`, as the JaCoCo agent does: a client sends a line,
 /// `dump` or `dump-reset`, and gets the JSON document of the counts with its length in 8 bytes before
-/// it. `on_command` gives the bytes; `stop` ends the loop after the program.
-pub fn serve_tcp(address: &str, stop: &std::sync::atomic::AtomicBool, mut on_command: impl FnMut(&str) -> Vec<u8>) {
+/// it. `on_command` gives the bytes; `stop` ends the loop after the program. The listener is that of
+/// [`listen`], bound before the program starts.
+pub fn serve_tcp(listener: std::net::TcpListener, stop: &std::sync::atomic::AtomicBool, mut on_command: impl FnMut(&str) -> Vec<u8>) {
     use std::io::{Read, Write};
-    let Ok(listener) = std::net::TcpListener::bind(address) else { return };
     let _ = listener.set_nonblocking(true);
     while !stop.load(std::sync::atomic::Ordering::Relaxed) {
         match listener.accept() {
@@ -486,6 +488,12 @@ pub fn serve_tcp(address: &str, stop: &std::sync::atomic::AtomicBool, mut on_com
             Err(_) => break,
         }
     }
+}
+
+/// Listens on the address of `output=tcpserver`. What does not listen is told, naming the address,
+/// so that the run does not go on without the server which was asked for.
+pub fn listen(address: &str) -> Result<std::net::TcpListener, String> {
+    std::net::TcpListener::bind(address).map_err(|e| format!("COBALTITE_COVERAGE: output=tcpserver cannot listen on {address}: {e}"))
 }
 
 /// For the TCP server of `output=tcpserver`: what a thread may hold of the programs, without the IR

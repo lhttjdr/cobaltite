@@ -1,0 +1,12 @@
+id: GUID-3C4C384E-7623-42A9-B6ED-00C186A12570
+page: GUID-DA75663F-6357-4064-8112-C87E7457DE51 デリゲートおよびイベント, delegate-header
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-DA75663F-6357-4064-8112-C87E7457DE51 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2/html) references GUID-3C4C384E-7623-42A9-B6ED-00C186A12570-low.png with other bytes than 3.0, the same in all of them, which draws this (2026-12-22); 2.3 draws the image of 3.0. Specifying parameters in the method signature of delegates came with 2.2 Update 1 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it.
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: {}
+template: PROCEDURE DIVISION.
+template: END DELEGATE.
+note: the picture draws no period; the paragraph ends with one.
+---
+DELEGATE-ID delegate-name [ AS literal ] [ access-modifier ] [ attribute-clause ] "."

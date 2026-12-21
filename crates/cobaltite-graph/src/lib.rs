@@ -16,13 +16,13 @@ mod calls;
 mod cics;
 mod control;
 mod data;
-mod mq;
+pub mod mq;
 mod sql;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 10;
+pub const FORMAT: u32 = 11;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";

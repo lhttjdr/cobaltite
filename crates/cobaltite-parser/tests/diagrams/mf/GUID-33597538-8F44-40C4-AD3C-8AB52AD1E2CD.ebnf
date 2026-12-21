@@ -20,6 +20,7 @@ known: INSPECT ID1 REPLACING TRAILING ID4 "LIT3" | MF:20 accepted | BY is not un
 known: INSPECT ID1 REPLACING TRAILING ID4 "LIT3" | MF:21 accepted | BY is not underlined here, but is wherever else INSPECT replaces (GUID-4651A6A5 and GUID-8869DDAB of this reference, the formats of HRLHLHPDF90C), so it is taken as a slip of the drawing; the grammar needs BY
 known: INSPECT ID1 REPLACING TRAILING ID4 "LIT3" | MF:22 accepted | BY is not underlined here, but is wherever else INSPECT replaces (GUID-4651A6A5 and GUID-8869DDAB of this reference, the formats of HRLHLHPDF90C), so it is taken as a slip of the drawing; the grammar needs BY
 known: INSPECT ID1 REPLACING TRAILING ID4 "LIT3" | MF accepted | BY is not underlined here, but is wherever else INSPECT replaces (GUID-4651A6A5 and GUID-8869DDAB of this reference, the formats of HRLHLHPDF90C), so it is taken as a slip of the drawing; the grammar needs BY
+before: accepted | the managed COBOL reference of 2.1 and 2.2 has no page GUID-323EADF9 (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22/html answer 404, 2026-12-22); INSPECT is a statement of the Language Reference of 2.1, and the page came with 2.2 Update 1, which let STRING, UNSTRING and INSPECT take fields of type string (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79)
 ---
 INSPECT identifier-1
   { TALLYING identifier-2 FOR TRAILING { identifier-3 | literal-1 }

@@ -45,7 +45,7 @@ aid = "PF3"
 | 在 `cics` 中 | |
 | --- | --- |
 | `transaction`、`terminal`、`task` | 用于 EIB |
-| `ccsid` | 区域的 CCSID，即 LOCALCCSID，用于容器的 `FROMCCSID`、`INTOCCSID` 和 `CCSID` |
+| `ccsid` | 区域的 CCSID，即 LOCALCCSID，用于容器的 `FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE` 和 `CCSID`；需要它而它未设置的命令被拒绝（[容器的转换](#conversion-of-containers)） |
 | `aid`、`cursor` | 启动任务的键，例如 `"ENTER"`、`"CLEAR"`、`"PA1"` 或 `"PF3"`，以及光标的位置。没有它们时取第一个 `input` 的 |
 | `commarea` | 带其字符的 `value`；或者像[参数](input.md#参数)那样的 `values`、`rest`，如果它比 `DFHCOMMAREA` 短，还有 `length` |
 | `date-format` | `YYMMDD`、`DDMMYY` 或 `MMDDYY`：`FORMATTIME DATE` 给出的格式 |
@@ -64,7 +64,7 @@ aid = "PF3"
 | `screen` | 终端的行数和列数，即其 `DEFINE TYPETERM` 的 DEFSCREEN；没有时为 `[24, 80]`，与该页面一致（HRMTRHCSDS08） |
 | `page` | `ACCUM` 的页面大小，即同一定义的 PAGESIZE，没有时也为 `[24, 80]` |
 | `paging` | 用于 `PAGING`：`retrieve` 和 `purge` 是 CSPG 请求的代码，即 SIT 的 PGRET 和 PGPURGE，它们没有默认值（dfha2_sitparm_descriptions），例如 `"P/"` 和 `"T/"`；`chain` 和 `copy` 是区域有 PGCHAIN 和 PGCOPY 时它们的代码，规则与 PGRET 相同（dfha2_pgchain、dfha2_pgcopy）；`ati` 表示终端是否有 ATI，有 ATI 时 CSPG 在任务结束时自行启动（dfhp320）。请求是 `input` 中带 `text` 的输入 |
-| `systems` | `SYSID` 可以指明的远程系统，写作带 `name` 的 `[[cics.systems]]`；对这些和本地系统（`assign` 的 `SYSID`）以外名字的命令以 `SYSIDERR` 结束，见[下文](#five-options-of-enterprise-developer) |
+| `systems` | `SYSID` 可以指明的远程系统，写作带 `name` 的 `[[cics.systems]]`，以及命令被传送过去的它们自己的 `files`、`ts` 和 `td`，链路停用的系统写 `out-of-service = true`，见[功能传送](#function-shipping)；对这些和本地系统（`assign` 的 `SYSID`）以外名字的命令以 `SYSIDERR` 结束，见[下文](#five-options-of-enterprise-developer) |
 | `conditions` | 以某个条件结束的命令，见下文 |
 
 如果程序改变文件和队列然后使用 `SYNCPOINT ROLLBACK`，它们还需要 `recoverable = true` 或 `false`。
@@ -120,7 +120,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ 不支持 `ACEE` |
-| 通道的 `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 不做转换：支持 `FROMCCSID`、`INTOCCSID` 和 `CCSID`，不支持 `FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST` 和 `PREPEND` |
+| 通道的 `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 不做转换：支持 `FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST(NOCONVERT)` 和 `CCSID`，不支持 `PREPEND`（[容器的转换](#conversion-of-containers)） |
 | `DELETE CHANNEL`、浏览容器、BTS 的容器，以及所有其他命令 | ✘ |
 
 不支持的命令和选项在执行任何东西之前按名字被拒绝（报错）。翻译为 Java 会拒绝（报错）`EXEC CICS`。
@@ -179,7 +179,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 - 程序可以使用启动它时传入的当前通道、它自己的链接层建立的通道，以及 `DFHTRANSACTION`。链接层建立的通道在该层结束后即不复存在。
   - `LINK` 传递的是通道本身，因此调用它的程序能看到其中的改动；`RETURN TRANSID` 和 `START` 在命令下方写出其容器。
   - 字符容器的 CCSID 是其第一次 `PUT` 的 `FROMCCSID` 或“the CCSID of the region”，`GET` 以 `INTOCCSID` 或区域的 CCSID 给出数据（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
-  - CICS 在哪些 CCSID 之间转换取决于“the z/OS conversion services”（dfhp3_dcprep），描述中没有这些，所以需要转换的数据被拒绝；代码页也被拒绝，因为描述中也没有它们的 CCSID。
+  - 代码页是 IANA 名字或 CCSID；CCSID 会改变的数据被拒绝，因为 CICS 用它自己的表和“the z/OS conversion services”（dfhp3_dcprep）转换，而没有页面给出它们；见[容器的转换](#conversion-of-containers)。
   - 带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API 参考没有说明这是否为 `LENGERR`。
 - `GETMAIN` 得到的存储一直保留到 `FREEMAIN` 或任务结束，在得到它的程序结束后也是如此。
   - 其长度与 CICS 一样向上取整为 16 的倍数。没有 `INITIMG` 时其中为零（CICS 未规定其内容）。
@@ -376,10 +376,10 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - 在 Enterprise Developer 中 `ASSIGN ABDUMP` 和 `ABPROGRAM` 给出 `x"00"`，`USERNAME` 给出空格。这里它们与 `ASSIGN` 的其他选项一样来自描述中的 `assign`；这类程序的描述应当写上这些值。
 - 文件、队列、`LINK`、`START` 和 `CANCEL` 命令的 `SYSID` 必须指明本地系统，本地系统由 `cics.assign` 中的 `SYSID` 给出，与 `ASSIGN SYSID` 相同。
   - 这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。
-  - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它，那种情况目前被拒绝；见[下文](#five-options-of-enterprise-developer)。`cics.conditions` 可以为这样的命令给出别的条件。
+  - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它：这时文件和队列的命令被传送到那里，见[功能传送](#function-shipping)。`cics.conditions` 可以为这样的命令给出别的条件。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
 - Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。见 [todo.md](../todo.md)。
-  - 选项，例如描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
+  - 选项，例如 `LINK` 和 `CANCEL` 指向描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
   - 命令，例如资源的 `INQUIRE` 和 `SET`。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
 
@@ -388,8 +388,8 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 
 Enterprise Developer 11.0 完全支持（完全サポート）五个曾被 Cobaltite 拒绝的选项。它的页面只给出标签；这些选项做什么来自 CICS TS。下面是手册的说法，以及描述需要提供什么。
 
-- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，带 `RBA` 或 `XRBA` 的 `WRITE`，以及 `READNEXT` 和 `READPREV` 的 `TOKEN`。
-- 仍被拒绝：描述中系统的 `SYSID`、`SEND MAP` 的 `SET` 和容器的转换。
+- 已执行：既非本地、也不在描述中的系统的 `SYSIDERR`，文件、队列和 `START` 指向描述中系统的 `SYSID`（[功能传送](#function-shipping)），带 `RBA` 或 `XRBA` 的 `WRITE`，`READNEXT` 和 `READPREV` 的 `TOKEN`，以及容器的代码页和 `CONVERTST(NOCONVERT)`。
+- 仍被拒绝：`LINK` 和 `CANCEL` 指向描述中系统的 `SYSID`、`SEND MAP` 的 `SET`，以及容器到另一个 CCSID 的转换。
 - 查找记录见 [evidence.md](evidence.md#cics-five-options-of-enterprise-developer)。
 
 | 选项 | Enterprise Developer 11.0 的页面 |
@@ -402,7 +402,7 @@ Enterprise Developer 11.0 完全支持（完全サポート）五个曾被 Cobal
 
 API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的则是 6.x 的页面。页面 ID 是 IBM Documentation 的。
 
-其他系统的 `SYSID`。既不是本地系统、也不是描述中远程系统的名字是 `SYSIDERR`，只需要一份系统列表，已经执行；描述中的远程系统则会对该系统的资源执行命令，条件与本地资源相同，目前被拒绝。
+其他系统的 `SYSID`。既不是本地系统、也不是描述中远程系统的名字是 `SYSIDERR`；描述中的系统则把文件和队列的命令传送过去，见[功能传送](#function-shipping)。两者都已执行。
 
 - “The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a CONNECTION or IPCONN definition”是 `SYSIDERR`（READ，dfhp4_read；WRITE，dfhp4_write，6.x 相同）。
 - 这个 `SYSIDERR` 的 `RESP2`：
@@ -414,14 +414,14 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - `EIBRCODE`：文件、队列、`START` 和 `CANCEL` 命令的第 0 字节是 X'D0'，并且“When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE”（API 参考 5.3 的 EIB 字段，EIBRCODE，注 1 和图 5，第 899 页）。
   - 对没有任何系统使用的名字，它们是 X'0C00'，“name not that of TCTSE”；X'0C04' 是“name not that of remote TCTSE”。
   - 该表中 `LINK` 没有 `SYSIDERR` 一行，所以它的第 3 字节是 `EIBRESP`，即 X'35'，与所有没有行的条件一样：“byte 3 of EIBRCODE has the same value as EIBRESP”（EIBRCODE 的注）。
-  - `cics.conditions` 因别的原因（例如链路停用）给出的 `SYSIDERR` 会有别的第 1、2 字节（X'08..' 是“sysid is not available”），描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。
-- 远程资源：“Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local”（Intercommunication Guide 5.3，SC34-7415-00，“Function shipping exception conditions”）。“The link to the remote system is out of service”时也是 `SYSIDERR`。
+  - 链路停用的描述中系统是 X'0800'，见[下文](#function-shipping)。
+  - `cics.conditions` 因别的原因（例如链路繁忙）给出的 `SYSIDERR` 会有别的第 1、2 字节，描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。
 - 带 `SYSID` 时，“If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition”（dfhp4_write）。缺少它们时“an INVREQ with RESP2=23 might occur”：“might”不是规则，所以这样的命令被拒绝。
   - `READ`、`READNEXT`、`READPREV`、`WRITE` 和 `REWRITE` 总是需要 `LENGTH`，“This option must be specified if SYSID is specified”（dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）；前四个在没有 `RBA` 和 `RRN`（`WRITE` 还有 `XRBA`）时还需要 `KEYLENGTH`。
   - `DELETE`、`STARTBR` 和 `RESETBR` 没有 `RBA` 和 `RRN` 时需要 `KEYLENGTH`（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
   - `WRITE` 的 `LENGTH`“must either be specified explicitly or must be capable of being defaulted from the FROM option”，这只针对汇编语言和 PL/I；没有提到 COBOL，所以必须写出。
-- 带 `SYSID` 的 `LINK` 在另一个区域中把程序作为分布式程序链接（DPL）的服务器运行：“A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition”（dfhp4_link）。在那里终端等命令是 `INVREQ` 200，“A distributed program link server application ...”，并且“RESP2 values are not returned for conditions occurring on DPL requests”。
-- 描述用 `[[cics.systems]]` 给出每个远程系统的 `name`，1 到 4 个字符，不能是本地系统。做功能传送（function shipping）时还需要每个系统的文件、队列和程序，以及它的链路是否停用。
+- 带 `SYSID` 的 `LINK` 在另一个区域中把程序作为分布式程序链接（DPL）的服务器运行：“A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition”（dfhp4_link）。在那里终端等命令是 `INVREQ` 200，“A distributed program link server application ...”，并且“RESP2 values are not returned for conditions occurring on DPL requests”。这还没有执行。
+- 描述用 `[[cics.systems]]` 给出每个远程系统的 `name`，1 到 4 个字符，不能是本地系统，以及[功能传送](#function-shipping)所需的内容。
 
 带 `RBA` 或 `XRBA` 的 `WRITE`。CICS 把记录加在末尾，并在 RIDFLD 中返回它的地址；这个地址由 VSAM 算出，CICS 的页面没有说怎么算，所以由描述给出，这已经执行。
 
@@ -457,17 +457,76 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - 这里程序的字符是 ASCII，不是 EBCDIC，所以由它们构造的 3270 数据流也不会是 3270 实际收到的。
 - 可以做的：`SET` 之后对该页做 `SEND TEXT MAPPED`（Enterprise Developer 支持，HRRHCAPIAS09），作为一次往返，前提是解释器拒绝读取页面字节的程序。
 
-容器的转换。`DATATYPE`、`BIT` 和 `CHAR` 的规则已经执行（[上文](#存储与通道)）；缺的是转换本身，它的表是 CICS 自己较早的表和站点交给 z/OS 转换服务的那些。不需要表的部分可以做。
+<a id="conversion-of-containers"></a>
+容器的转换。代码页、`CONVERTST(NOCONVERT)` 以及 CCSID 不变的数据都会执行；CCSID 会改变的数据被拒绝，因为那需要没有任何页面给出的转换表。区域的 CCSID 是描述中 `cics` 的 `ccsid`（2026-12-22 决定）；需要它而它未设置的命令被拒绝，消息会指出这个设置。
 
-- “Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used”（dfhp3_dcprep）。没有找到给出这些表字节的页面，所以按表的转换仍被拒绝。
+- 代码页：`FROMCODEPAGE` 和 `INTOCODEPAGE` 接受“an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)”，并且“CICS converts the IANA name into a CCSID”（PUT CONTAINER dfhp4_putcontainerchannel，GET CONTAINER dfhp4_getcontainerchannel）。
+  - 名字是“CICS-supported conversions”（dfht8kn，Intercommunication Guide 5.3，SC34-7415-00，第 35 章，表 33 到 69）中“IANA character set name”一栏的名字：例如 37 是 `ibm037`，819 是 `iso-8859-1` 和 `iso_8859-1`，1200 是 `utf-16`，1208 是 `utf-8`，1047 没有。
+  - 大小写相同，因为“no distinction is made between use of upper and lower case letters”（IANA 注册表“Character Sets”）。
+  - 数字就是 CCSID：“Also use this option if you prefer to specify the CCSID in alphanumeric characters”。
+  - 不在列表中的名字是 `CODEPAGEERR` 1；与 `DATATYPE(BIT)` 一起是 `INVREQ` 34，“A data-type of BIT is invalid with a CCSID”。
+- `CONVERTST(NOCONVERT)`：“The container data is retrieved without being converted”，`CCSID` 给出“the CCSID of the data returned by the CONVERTST(NOCONVERT) option”；它不需要区域的 CCSID。其他值是 `INVREQ` 5。与 `INTOCCSID` 或 `INTOCODEPAGE` 一起时被拒绝，因为 API 参考没有说那时怎样。
+- `BIT` 容器带 `INTOCCSID` 是 `CCSIDERR` 3，带 `INTOCODEPAGE` 是 `CODEPAGEERR` 3，并且“The data was returned without any code page conversion”。如果区域同时也太短，命令被拒绝，因为页面没有说哪个条件在先。
+- 程序没有当前通道时，不带通道的 `PUT` 的 `DATATYPE` 是 `INVREQ` 1，`PUT` 的 `FROMCCSID` 和 `GET` 的 `INTOCCSID` 是 `INVREQ` 2，其余的（包括 `FROMCODEPAGE`、`INTOCODEPAGE` 和 `CONVERTST`）是 `INVREQ` 4，“outside the scope of a currently-active BTS activity”。`DATATYPE` 与 `FROMCCSID` 同时出现时被拒绝，因为页面没有说那是 1 还是 2。
+- 1 到 65535 以外的 CCSID 是 `CCSIDERR` 1，“outside the range of valid CCSID values”，这样的数字代码页是 `CODEPAGEERR` 1。容器的页面没有给出范围；CICS“accepts any decimal number of up to 8 digits ... in the range 1 to 65535 as a code page name”（DOCUMENT CREATE 的 HOSTCODEPAGE，API 参考 5.3，第 174 页；WEB OPEN，第 780 页）。
+- 仍被拒绝的转换：
+  - 按 CICS 自己的表：“Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used”（dfhp3_dcprep）。没有找到给出这些表字节的页面。
+  - 按 z/OS 转换服务：“Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image”（Application Programming Guide 5.3，“Preparing for code page conversion with channels”，dfhp3_dcprep）。所以 `CCSIDERR` 2，“an unsupported combination”，取决于站点。IBM CDRA 的表（[reference](../../reference/README.md)，目前一对）给出每种技术的字节，但 CICS 没有说它的映像用哪种技术。
+  - 1200、1201 和 1202 之间，CICS 自己转换：“If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services”。页面说“All outbound data for CCSID 1200 is UTF16-BE”以及“CICS respects the byte order marker for inbound conversions”，但没有说 1201 和 1202 是哪种字节序；查找过的其他页面也没有（[查找记录](evidence.md#cics-container-conversion)）。
 
-- “CICS supports character conversions with the z/OS conversion services”，以及“Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image”（Application Programming Guide 5.3，“Preparing for code page conversion with channels”，dfhp3_dcprep）。所以 `CCSIDERR` 2，“an unsupported combination”，取决于站点。
-- 不需要表的：
-  - `CONVERTST(NOCONVERT)`：“The container data is retrieved without being converted”（GET CONTAINER，dfhp4_getcontainerchannel），`CCSID` 给出数据的 CCSID；
-  - 1200、1201 和 1202 之间：“If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services”，以及“All outbound data for CCSID 1200 is UTF16-BE”（dfhp3_dcprep）。
-- 代码页：每个 CCSID 的 IANA 名字在“CICS-supported conversions”（dfht8kn）及其各组页面中，例如“Latin-1 and Latin-9”（dfht8c0067，5.6）：819 是 `iso-8859-1` 和 `iso_8859-1`，37 是 `ibm037`，1047 没有。“Also use this option if you prefer to specify the CCSID in alphanumeric characters”（FROMCODEPAGE，dfhp4_putcontainerchannel）。
-- IBM CDRA 的表（[reference](../../reference/README.md)，目前一对）给出每种技术的字节，但 CICS 没有说它的映像用哪种技术。
-- 这里程序的字符是 ASCII 或 UTF-8，而在 z/OS 上 LOCALCCSID 是 EBCDIC 的 CCSID：从区域 CCSID 出发的转换必须从程序真实的编码出发。这需要先作决定。
+<a id="function-shipping"></a>
+#### 功能传送
+
+带 `SYSID` 的文件或队列命令，若该系统在 `cics.systems` 中有描述，就被传送到那里：它针对那个系统的文件和队列执行，条件与本地相同。指向这种系统的 `START` 只写出。链路停用的系统给出 `SYSIDERR`。
+
+```toml
+[cics.assign]
+SYSID = "CICA"                        # 本地系统
+
+[[cics.systems]]
+name = "CICB"
+[[cics.systems.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["01REM"]
+recoverable = true
+[[cics.systems.ts]]
+name = "Q"
+items = ["one"]
+
+[[cics.systems]]
+name = "CICC"
+out-of-service = true
+```
+
+- 一个系统的 `files`、`ts` 和 `td` 与 `cics` 中的写法相同。没有 `ts` 时，针对它的临时存储队列的命令被拒绝，与本地相同。
+- “The mirror transaction executes the request on your behalf”，并且“the resource definitions on the local system are not referenced, unless the SYSID option names the local system”（Intercommunication Guide 5.3，SC34-7415-00，“Introduction to programming for function shipping”，第 251 页）。
+  - 远程文件的浏览、`READ UPDATE` 和 `READ` 的 `SET` 不是本地同名文件的。
+  - `TOKEN` 在所有系统之间唯一。
+- “Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local”（“Function shipping exception conditions”，第 253 页）：`NOTFND`、`KEYLENGTH` 的 `INVREQ` 26、`LENGERR` 等，以及它们的 `RESP2`。
+- 同步点也是远程系统的同步点，所以 `SYNCPOINT ROLLBACK` 会恢复它们 `recoverable = true` 的文件和队列中的改动。
+  - “the intercommunication component exchanges sync point messages with any mirror transactions that have not yet ended”（“CICS function shipping”，第 45 页）。
+  - 同步级别 2“is the equivalent of full CICS syncpointing, including rollback”（“Synchronization levels”，第 28 页）。
+- 带 `SYSID` 的 `START`“is thus essentially a special case of CICS function shipping”（“Starting a transaction on a remote system”，第 259 页）。任务在另一个系统上运行，所以命令只写出，这里不启动任务。
+- 远程队列为定长记录时，`WRITEQ TD` 需要记录长度（第 252 页）。COBOL 中翻译器从 `FROM` 给出 `LENGTH`（“LENGTH options in CICS commands”，API 参考 5.3，第 11 页）。
+- 仍被拒绝：
+  - 指向这种系统的 `LINK`，它会在那里把程序作为分布式程序链接的服务器运行；
+  - `CANCEL`，因为描述没有给出那个系统有哪些 `START` 请求；
+  - 指向链路停用系统的 `START NOCHECK`，见下文。
+- 只有真实链路才有的条件不会凭空产生：达到 `QUEUELIMIT` 的繁忙链路、`ISCINVREQ`，以及镜像事务的异常终止 `AIPM`、`ATNI` 和 `AZI6`（第 253 页）。前两个可以由 `cics.conditions` 给出。
+
+`out-of-service = true`。“The link to the remote system is out of service”是 `SYSIDERR`（第 253 页），各命令的 `RESP2` 如下：
+
+| 命令 | `RESP2` | 出处 |
+| --- | --- | --- |
+| 文件 | 130 | “SYSIDERR also occurs when the link to the remote system is closed”（dfhp4_read、dfhp4_delete） |
+| `READQ TS`、`WRITEQ TS` | 4 | “The link to the remote system is closed”是其情形之一（dfhp4_readqts、dfhp4_writeqts） |
+| `DELETEQ TS`、临时数据、`START`、`CANCEL` | 无 | dfhp4_deleteqts、dfhp4_writeqtd、dfhp4_start、dfhp4_cancel |
+| `LINK` | 28 | “The remote system specified by SYSID is not in service”（dfhp4_link） |
+
+- `EIBRCODE` 的第 1、2 字节是 X'0800'，“no session available, all sessions are out of service, or released, or being quiesced”，属于 X'08..'“sysid is not available”（EIBRCODE 的图 5，API 参考 5.3，第 899 页）。`LINK` 的第 3 字节是 `EIBRESP`，同上。
+- `START NOCHECK` 被拒绝：带 `NOCHECK` 时，站点可以让它“queued locally, and forwarded when the required link is in service”，方法是 `LOCALQ(YES)` 或出口 `XISLCLQ` 和 `XISQLCL`（“Local queuing of START commands”，第 59 页），描述没有给出这些。
 
 #### 带 `TOKEN` 的 `READ`
 

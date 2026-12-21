@@ -5,5 +5,6 @@ place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: IF {} CONTINUE END-IF
 note: a primary conditional expression (the text); expression-1 is a dictionary or a list.
+before: flagged | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; no page of the managed COBOL reference of 2.1 uses CONTAINS as an expression (grep of the pages of ED21, 2026-12-22), nor do the Cumulative Changes before 3.0 name it (Cumulative Changes of Visual COBOL for Visual Studio 10.0)
 ---
 expression-1 CONTAINS expression-2

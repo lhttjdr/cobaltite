@@ -1,0 +1,13 @@
+id: GUID-718D1097-B3FD-4178-8197-8CCED1D2F27E
+page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, variable-field
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-AD6B1202-D992-430A-A712-9E1C53796710 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2/html) references GUID-718D1097-B3FD-4178-8197-8CCED1D2F27E-low.png with other bytes than 3.0, the same in all of them, which draws this (2026-12-22); 2.3 draws the image of 3.0. The CONSTANT keyword came with 2.2 Update 1 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it.
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+note: EVENT is boxed NET; FLAG is not checked here.
+---
+01 data-name type-specifier [ STATIC ] [ VALUE value-expression ] [ INITIALIZE ONLY ]
+  [ { PROPERTY [ NO { GET | SET } ] | EVENT } ] [ access-modifier ] [ attribute-clause ] "."

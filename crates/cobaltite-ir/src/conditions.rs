@@ -13,7 +13,7 @@ use cobaltite_semantics::ProgramId;
 
 use crate::lower::Lowerer;
 use crate::national::as_bytes;
-use crate::operands::{decimals, is_floating, number_of, shape, Value};
+use crate::operands::{decimals, is_floating, number_of, Value};
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -562,9 +562,8 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
         let (mut a, mut b) = (number_of(rules, a, node)?, number_of(rules, b, node)?);
         let wanted = decimals(&a).max(decimals(&b));
-        let most = crate::rules::most_digits(rules);
-        shape(&mut a, wanted, most);
-        shape(&mut b, wanted, most);
+        lowerer.shaped(&mut a, wanted, node)?;
+        lowerer.shaped(&mut b, wanted, node)?;
         lowerer.host_arithmetic(&a, node)?;
         lowerer.host_arithmetic(&b, node)?;
         return Ok(Condition::Numbers(a, relation, b));

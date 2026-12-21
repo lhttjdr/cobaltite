@@ -87,9 +87,21 @@ JaCoCo 统计翻译出的 Java；`cobaltite coverage jacoco` 把它的报告映�
 
 测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines` 和 `jacoco_report_maps_to_the_cobol`（同一程序在解释器中和在带 JaCoCo agent 的 Java 中，逐条语句对照）。后者需要 `JACOCO_LIB` 或 `~/jacoco/lib` 中有 JaCoCo 的 `jacocoagent.jar` 和 `jacococli.jar`。
 
+## 单元测试
+
+`cobaltite test --coverage[=<file>]` 或 `COBALTITE_COVERAGE` 像 `run --coverage` 统计一次运行那样统计 Micro Focus Unit Testing Framework 的测试用例（[mfunit.md](mfunit.md)），每个测试用例放在它自己的会话中。这里的覆盖率是 Cobaltite 自己的功能：没有 MFUnit 页面提到它。
+
+- 每个测试用例像在自己的进程中一样运行（`-process:separate`、`-isolate:true`，GUID-E3D17BF8）。程序本身、设置、测试用例和拆卸（GUID-E6B7EBE0）一起统计，测试用例结束时把计数加到文件中，失败或出错时也一样。
+- 会话名是测试用例的名字（`MFUT_One`）；`COBALTITE_COVERAGE` 带 `sessionid` 时为 `<sessionid>/<测试用例>`。`cobaltite coverage report --session MFUT_One` 显示一个测试用例执行了什么；不带 `--session` 时报告把它们全部相加。
+- `destfile` 和 `append` 与 `run` 相同。`append=false` 时在本次运行的第一个测试用例重新创建文件，其余的加到其中。文件名中不能有逗号，因为 `COBALTITE_COVERAGE` 用逗号分隔选项。
+- 带 `--compiled` 时，套件带计数编译（与 `compile --coverage` 相同），每个测试用例的运行时把计数加到同一个文件，id、位置、哈希和会话都与解释器相同。这时 `%p` 是各测试用例的进程号。进程被信号终止的测试用例（例如崩溃或 `kill`）不写计数：运行时在运行结束时写计数，运行时错误之后也写，但信号在此之前就结束了进程。
+- 以 32 拒绝：与 `--java` 一起给出的 `--coverage` 或 `COBALTITE_COVERAGE`（Java 中由 JaCoCo 统计，见 [Java](#java)），以及只用于 `run` 的 `output=tcpserver`。
+
+测试：apps/cobaltite-cli/tests/unit_test.rs 的 `test_cases_count_coverage`。
+
 ## 程序运行中导出
 
-在 `cobaltite run` 中，运行时间长的程序可在运行时导出计数，与 JaCoCo 的 agent 的 `output=tcpserver` 相同：`COBALTITE_COVERAGE=destfile=...,output=tcpserver[,address=host:port]` 使它监听，不给地址时为 `127.0.0.1:6300`。`cobaltite coverage dump [--reset] [--address host:port] [-o <file>]` 经该套接字取得计数，写到 `cobaltite-coverage-dump.json` 或 `-o` 给出的文件；带 `--reset` 时程序从 0 重新计数，使测试的每一步可以单独度量。运行结束时写的文件包含最后一次清零之后的计数。测试：apps/cobaltite-cli/tests/coverage.rs 的 `dump_and_reset_while_running`。
+在 `cobaltite run` 中，运行时间长的程序可在运行时导出计数，与 JaCoCo 的 agent 的 `output=tcpserver` 相同：`COBALTITE_COVERAGE=destfile=...,output=tcpserver[,address=host:port]` 使它监听，不给地址时为 `127.0.0.1:6300`。`cobaltite coverage dump [--reset] [--address host:port] [-o <file>]` 经该套接字取得计数，写到 `cobaltite-coverage-dump.json` 或 `-o` 给出的文件；带 `--reset` 时程序从 0 重新计数，使测试的每一步可以单独度量。运行结束时写的文件包含最后一次清零之后的计数。无法在该地址监听时（例如另一个程序占用了它），运行在程序开始之前以 2 结束，消息中给出该地址。`coverage dump` 最多等待回答 60 秒。测试：apps/cobaltite-cli/tests/coverage.rs 的 `dump_and_reset_while_running` 和 `tcpserver_which_cannot_listen`。
 ## 文件
 
 JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/graph-export.md，“Ids”和“Positions”）：

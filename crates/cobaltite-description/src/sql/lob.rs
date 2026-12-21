@@ -466,7 +466,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let k = buffer.external.as_ref().and_then(|e| e.kind.varying()).unwrap_or(0);
                 let bytes = self.m.bytes_mut(p)?;
                 if k > 0 {
-                    write_prefix(n as i64, &mut bytes[..k]);
+                    write_prefix(n as i64, &mut bytes[..k], buffer.external.as_ref().is_some_and(|e| e.little_prefix));
                 }
                 bytes[k..k + n].copy_from_slice(data);
                 if is_text && k == 0 {

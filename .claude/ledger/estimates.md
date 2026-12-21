@@ -29,6 +29,21 @@ New estimates are the raw guess × this factor. 1.0 until there is history.
 | T0112 | grammar | M | 1.5 | 0.42 | 0.28 | 3 | consistency and todo additions after review |
 | T0114 | runtime | M | 2 | 0.55 | 0.28 | 2 | MQ export; pages for calls split off to T0137 |
 | T0132 | grammar | S | 0.4 | 0.33 | 0.83 | 3 | fragments replaced by own text after user decision |
+| T0027 | runtime | M | 1 | 0.62 | 0.62 | - | batch 191 |
+| T0060 | runtime | M | 3 | 0.52 | 0.17 | - | batch 191 |
+| T0061 | runtime | S | 1 | 0.67 | 0.67 | - | batch 191 |
+| T0101 | grammar | L | 4 | 1.42 | 0.35 | - | batch 191 |
+| T0104 | research | S | 0.5 | 0.85 | 1.70 | - | batch 191 |
+| T0124 | procobol | L | 3 | 0.62 | 0.21 | - | batch 191 |
+| T0142 | java | M | 0.5 | 0.27 | 0.53 | - | batch 191 |
+| T0128 | runtime | M | 0.8 | 1.25 | 1.56 | - | batch 191 |
+| T0129 | research | M | 0.4 | 0.75 | 1.88 | - | batch 191 |
+| T0130 | research | M | 0.4 | 0.65 | 1.63 | - | batch 191 |
+| T0131 | research | M | 0.4 | 0.77 | 1.92 | - | batch 191 |
+| T0137 | research | S | 0.4 | 0.18 | 0.46 | - | batch 191 |
+| T0138 | runtime | M | 0.8 | 0.28 | 0.35 | - | batch 191 |
+| T0139 | research | S | 0.2 | 0.45 | 2.25 | - | batch 191 |
+| T0141 | research | S | 0.2 | 0.23 | 1.17 | - | batch 191 |
 | T0109 | procobol | M | 1.5 | 0.62 | 0.41 | 1 | Oracle Free runs plus a second defect found (COMP-5 SQLDA NULL bit) |
 | T0063 | research | M | 1 | 0.62 | 0.62 | 3 | 9 review findings, one re-review round |
 | T0121 | docs | S | 0.5 | 0.13 | 0.27 | 3 | copy of existing records; two small review rounds |
@@ -104,3 +119,7 @@ Batch 189 (5 tasks) green on the second full run; the first failed on a NIST Jav
 ### 2026-12-22 batch 190 retrospective
 
 Batch 190 (6 tasks: T0106, T0110, T0111, T0112, T0114, T0132) green on the first full run in 15 min of merge-tester time; the javac flake did not recur. Estimates of runtime and grammar tasks still run at 0.26–0.28 of the raw guess; small research and fixes with a user decision come closest (T0132 0.83, T0106 0.63). Median |factor − 1| of the last 10 finished: 0.72 (previous 0.73). Change: apply the grammar factor 0.18–0.28 from now on (median of 4 now), and count each review round that sends a task back as +15 min in the estimate, since three of this round's four reviews requested changes.
+
+### 2026-12-22 batch 191 retrospective
+
+Batch 191 (15 tasks incl. T0060/T0137 by containment) green on the first full run in 10 min; 2326 passed. Most tasks needed one or two review rounds that sent them back (T0128 three, T0123 and T0134 more): review-driven rework is now the largest share of actual time, not first implementation. Research tasks remain near factor 0.2-0.4; implementation with real edge cases (OSVS arithmetic, method 4) took 2-3x the first session. Change: estimates for implementation tasks touching numeric or undefined-data semantics get +50% for review rounds; reviewers are asked for "wrong result or leak" findings first so blocking issues come in the first round.

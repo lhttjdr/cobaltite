@@ -366,6 +366,17 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Err(code) => return Err(code),
     };
     report_assumed(&all, &mut sink);
+    // The server of output=tcpserver listens before the program starts, or nothing runs.
+    let mut listener = match &agent {
+        Some(a) if a.output.as_deref() == Some("tcpserver") => match crate::coverage::listen(&a.address) {
+            Ok(l) => Some(l),
+            Err(e) => {
+                complain(&e);
+                return Err(ExitCode::from(2));
+            }
+        },
+        _ => None,
+    };
     // With --json what the program writes goes into the document.
     let (mut written, mut written_errors) = (Vec::new(), Vec::new());
     // Whoever looks at a terminal wants to see every line at once.
@@ -394,15 +405,16 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let mut counts = cobaltite_interp::Coverage::default();
     let result = match &agent {
-        Some(a) if a.output.as_deref() == Some("tcpserver") => {
+        Some(a) if listener.is_some() => {
+            let listener = listener.take().expect("listening");
             // The counts may be dumped over TCP while the program runs (`cobaltite coverage dump`).
             let shared = std::sync::Arc::new(std::sync::Mutex::new(counts));
             let stop = std::sync::atomic::AtomicBool::new(false);
             let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts);
-            let (address, session) = (a.address.clone(), a.session.clone());
+            let session = a.session.clone();
             let r = std::thread::scope(|scope| {
                 let serve = scope.spawn(|| {
-                    crate::coverage::serve_tcp(&address, &stop, |command| {
+                    crate::coverage::serve_tcp(listener, &stop, |command| {
                         let mut cov = shared.lock().unwrap();
                         let doc = crate::coverage::dumped(&meta, &cov, session.as_deref());
                         if command == "dump-reset" {

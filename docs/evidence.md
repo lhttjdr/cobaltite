@@ -177,6 +177,11 @@ The search terms with which the web was searched on 2026-12-17 for what IBM and 
 
 No IBM manual or support page says what the bytes of the record area hold after `READ` gives a record shorter than the area. Every one that speaks calls them undefined, from OS/VS COBOL of 1983 to Enterprise COBOL 6.4, so `run.files.rest-of-area = "undefined"` stays. Searched on 2026-12-22 (T0107).
 
+Decision: programs which use these bytes stay refused. The user decided so on 2026-12-22, after the wider search and the check of the 14 NIST programs below, none of which lets the bytes decide a PASS or FAIL.
+
+- ANSI X3.23-1985, READ general rule 13 (p. VII-47).
+- ISO/IEC FCD 1989:2001, B.2 item 39 (p. 701), and ISO/IEC CD 1.2 1989:20xx (2009), A.2 item 42 (p. 728): explicitly undefined.
+
 What the manuals say (the same sentence in each Language Reference, under READ):
 
 | Manual | Page | Text |
@@ -208,6 +213,83 @@ Searched without result:
 - IBM Support: APAR PH17873 (variable-length sort records in SAME RECORD AREA, shifted by 4 bytes) is about a defect, not the rest of the area. The "COBOL for OS/390 & VM documentation library" page gave the PDF links above.
 - Wayback Machine: `web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` and the `www-1` host answered 404; the `www.ibm.com` one redirects to the IBM login page; the CDX search answered "Temporarily Offline".
 - Web searches: "VS COBOL II" "Application Programming Language Reference" GC26-4047; "COBOL for MVS & VM" "Language Reference" SC26-4769; IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote.
+
+### Wider search (T0129)
+
+Nothing outside the COBOL manuals defines these bytes either. The standard lists them as explicitly undefined, not implementor-defined, so IBM need not document them; QSAM and VSAM only move the record or point at it in the buffer; and none of the 14 CCVS85 programs which touch these bytes lets them decide a PASS or FAIL. `run.files.rest-of-area = "undefined"` stays (decision above). Searched on 2026-12-22 (T0129), in English, Japanese, German, French and Chinese.
+
+The standard:
+
+- ANSI X3.23-1985 (FIPS PUB 21-2), Sequential I-O, READ, general rule 13 (p. VII-47): "the portion of the record area which is to the right of the last valid character read is undefined" (the scan reads "to be right").
+- The same standard, "Undefined Language Element List", item (14) (p. XVII-97): "The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." It points to READ general rule 6 (p. VII-45: several record descriptions share one area), not to rule 13; no item of the 1985 list cites rule 13. Section 1.6 (p. I-9): a program which allows such a situation "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL".
+- ISO/IEC FCD 1989:2001, 14.10.29 READ, general rule 13 (p. 504), and B.2 "Undefined language element list", item 39 (p. 701), which cites general rule 13 directly. It is not in B.1, the implementor-defined list, which an implementor must document.
+- ISO/IEC 1989:20xx CD 1.2 (2009, the draft of 2014), 14.9.29 READ, general rule 13 (p. 535), and A.2, item 42 (p. 728), which cites general rule 13 directly; not in A.1. Clause 3.4 (p. 7): "the resultant execution is not defined by standard COBOL".
+- ISO/IEC 1989:2014 and 2023: only the samples (contents) are here; the published texts are sold by ISO.
+
+CCVS85 itself: none of the 14 programs which use these bytes under the IBM rules lets them decide a PASS or FAIL. Each use is in an information test, a copy which is never compared, a move to a shorter item, or a `REWRITE` whose test takes either status. Checked on 2026-12-22 in `../koopa/testsuite/cobol85`; the numbers are lines of the `.CBL` files.
+
+| Program | Do the bytes decide PASS/FAIL? | Lines |
+| --- | --- | --- |
+| SQ107A | No: information test. `IF SQ-VS7-RECNO` only chooses the remark "MAXIMUM RECORD SIZE WRITTEN" or "NO DEFINITE CONCLUSION POSSIBLE" | section 637–703; IF 649, 669, 691 |
+| SQ218A | No: the same information section (`SQ-VS6-RECNO`). Section 0001 looks only at the first 120 bytes of short records (489–496) | 628–694; IF 640, 660, 682 |
+| SQ219A | No: the same | 631–697; IF 643, 663, 685 |
+| SQ220A | No: the same (`SQ-VS7-RECNO`) | 649–715; IF 661, 681, 703 |
+| SQ221A | No: the same | 646–712; IF 658, 678, 700 |
+| SQ222A | No: the same | 630–696; IF 642, 662, 684 |
+| SQ223A | No: the same | 640–706; IF 652, 672, 694 |
+| SQ224A | No: copied only. After each READ, `MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` copies all 2048 characters. The test compares only `RECORD-LENGTH` with the count (490); the copy is overwritten by `READ ... INTO` (504) and never compared | 484–493, 504 |
+| IX105A | No: information tests. After the short records KEY00010, KEY00100 and KEY00071, `IF REC-NUMBER-1B/2B/3B` only sets COMPUTED-A and SHORT-SW, remark "INFO ONLY-SEE PROGRAM"; SHORT-SW only chooses texts (579–581, 717–721, 860–864). The PASS tests read long records (574, 712, 802, 855) | 536–552, 676–692, 819–835 |
+| RL106A | No: information tests. After the short records 10, 5, 6 and 2, `IF REC-NUMBER-4B/5B/6B` only sets COMPUTED-A to "FIXED LENGTH RECORDS". The PASS tests read the long records 7 and 12 (755, 804) | 570–587, 660–691, 769–791 |
+| IX217A | No: copied only. `MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` after the short records 26–50 (200 characters) puts bytes 201–240 into ALTERNATE-KEY2 and fillers; the test compares only `XRECORD-NUMBER` (662, 672) | 655–675 |
+| IX121A | No: written only. After five READs of records of 240 characters, `REWRITE IX-VS2R1-F-G-280` writes 280, of which 241–280 were never set. The test passes on status 00 or 44 (743–746), and nothing reads the file again | 734–756 |
+| RL207A | No: moves to a shorter item. Records 1–10 have 120 characters (RL206A 407–418), and `MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` uses only those. The longer moves (701, 747, 793, 856, 919) read records at least as long; 948–1062 are not reached (947 jumps to CCVS-EXIT). Runs since the MOVE rule of [compatibility.md](compatibility.md) | 444, 521, 657 |
+| RL209A | No: a move to a shorter item. Records 1–250 have 120 characters; the test compares `XRECORD-NUMBER` (448). Runs since the MOVE rule | 438 |
+
+So 12 programs stay refused, and RL207A and RL209A run.
+
+Why SQ224A uses the rest of the area: it describes its record by one item of the largest size, `SQ-VS7R1-FIRST PIC X(2048)` (line 74), and reads by moving that whole item to its working copy, the mirror of the write at line 437. A `MOVE` takes all characters of its sending item, so for the first record, of 18 characters, it takes 2030 bytes which READ did not give.
+
+What the information tests ask: whether the implementation writes the whole record area when a short record is written. SQ107A says so in its section ("THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"); RL106A prints "FIXED LENGTH RECORDS" and IX105A "LONG RECORD CREATED" when the bytes are there. Either outcome is accepted.
+
+- The CCVS85 User Guide, Version 2.0 (1986, NTIS PB89151310, 161 pages): the National Technical Reports Library gives only the abstract, no full text.
+
+The data management under COBOL (z/OS DFSMS):
+
+- z/OS 2.1 DFSMS Using Data Sets, SC23-6855-02, chapter 21, "Queued Access Method" (p. 348): "Move Mode. The system moves the record from a system input buffer to your work area"; "Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." On p. 352: "the record address returned from the most recent GET macro remains valid until you issue the next GET". Nothing on the bytes after a short record.
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets, SC23-6852-01, GENCB--RPL, AREA (p. 46): "a work area to and from which VSAM moves a data record" (OPTCD=MVE), or, with OPTCD=LOC, "the address of a data record within the I/O buffer". Nothing on the rest of the work area.
+- Which mode COBOL uses: COBOL for OS/390 & VM 2.2 Programming Guide, SC26-9049-05 (p. 12), and Enterprise COBOL 4.2 Programming Guide (p. 13): "The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." The 6.4 guide (p. 10, quoted above) says the same, and its SYSADATA symbol record has a "Locate mode" flag (Table 139, p. 935). So an input file is normally processed in the buffer. That the bytes after a short record are whatever the buffer holds there is our inference from the 6.4 guide's "storage undefined"; no manual says it, and no document describes the bytes.
+- Enterprise COBOL 6.4 Performance Tuning Guide, SC27-9202-02 ("AWO", p. 16; "Using QSAM files", p. 57; "QSAM buffers"): speed and buffer location only.
+- Enterprise COBOL 6.4 Programming Guide, "File-definition (FD) storage" (p. 592): FD storage "is allocated and available in its last-used state" on every program invocation. This is about invocations, not READ.
+
+Language Environment:
+
+- Enterprise COBOL 6.4 Programming Guide, "Location of data areas" (p. 41): for RENT programs the DATA option and the HEAP runtime option decide where FD record areas are allocated; location only.
+- The LE STORAGE runtime option (z/OS LE Programming Reference, `ceea500/clstora.htm`, found by search; ibm.com/docs answers 403 to curl) sets heap storage when it is allocated or freed. Migration Guide 6.4 says it cannot initialise WORKING-STORAGE in some cases (spanned files). Neither text speaks of READ.
+
+The same IBM manuals in other languages (IBM Docs 6.4, `rlpsreada.html` and `rlpsreade.html`, read with WebFetch; the PDFs `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` answer 403):
+
+- Japanese: "短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" The Japanese PDFs say the same: Enterprise COBOL 6.1 言語解説書, SC43-3031-04 (publibfp `c4330314.pdf`), pp. 450, 451 and 454; Enterprise COBOL 3.1 言語解説書, SC88-9117-00 (`c8891170.pdf`), p. 372: "この範囲を超えて格納されているデータ項目は定義されていません。"
+- German: "Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."; "Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."; READ notes: "der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert".
+- French: "la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."; "Le "?" sont des caractères non définis dans la zone de saisie."
+- Chinese: "读取较短的记录时，未定义其余记录区域的内容。"; "如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APARs and other IBM pages (all about defects or other subjects):
+
+- APAR PI95094 (Enterprise COBOL 6.2, 2018): "Extraneous garbage characters are seen in the output after a READ INTO of a variable length file" when the INTO item is longer than the largest record: a compiler defect in the INTO padding, fixed; not the record area.
+- APARs PH08300 and PH19230 (6.2, 6.3): a variable-length sort record in SAME RECORD AREA shifted by 4 bytes; PH60896 (6.4): RETURN of a varying sort file gives unexpected characters. Defects.
+- APAR PI63286 (V5): references beyond a PIC X(1) linkage item; not files.
+- IBM Ideas COBOLVUE-I-60: V5.1 gives status 04 for wrong-length reads; a compatibility switch was delivered in the September 2014 PTF of 5.1.1. Nothing on the content.
+- COBOL Set for AIX Programming Guide, SC26-8423-03, and the Japanese COBOL for AIX 3.1 Programming Guide, SC88-5744-00: nothing.
+
+Forums, only as leads:
+
+- IBM-MAIN (listserv.ua.edu): the archive search needs a login.
+- Broadcom knowledge article 53830 (Easytrieve, not IBM COBOL): buffers are not cleared, so a short record shows bytes of an earlier one. Another vendor's product: no evidence for IBM COBOL.
+- tek-tips and community.ibm.com threads found by the searches: no IBM document cited.
+
+Web searches: DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record; Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義; "Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"; ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"; IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer; Language Environment STORAGE heap_alloc_value COBOL FD record area; "COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"; "VS COBOL II" "Application Programming Guide" SC26-4045 (not found); CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide.
+
+Downloaded to `reference/ibm/` (to be registered in the README and SHA256SUMS): `zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf` (publibfp `dgt3d402.pdf`), `zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf` (publibz `dgt3d501.pdf`), `enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`, `enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`, `enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf` (`igy6tg40.pdf`), and `support/apar-PI95094.html`, `apar-PH19230.html`, `apar-PH08300.html`, `apar-PH60896.html`.
 
 <a id="mf-xml-extensions"></a>
 
@@ -1243,9 +1325,22 @@ Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18 (docs/todo.m
 - **The English Language Reference of 2.1** (`reference/micro-focus/enterprise-developer-2.1-en`, the infocenter of documentation.microfocus.com captured in 2013).
   - Its images here with the bytes of 3.0: `HRLHLHCLAN20IMG`, `HRLHLHCLAN24IMG`, `HRLHLHCLAN26IMG`, `HRLHLHPDF308IMG`, `HRLHLHPDF309IMG`, `HRLHLHPDF333IMG`, `HRLHLHPDF509IMG`; with the bytes of 5.0: `HRLHLHPDF212IMG`, `HRLHLHPDF325IMG`, `HRLHLHPDF421IMG`, `HRLHLHPDFX14IMG`, `HRLHLHPDFX16IMG`, `HRLHLHPDFX17IMG`.
   - `HRLHLHPDF310IMG` of 2.1 draws `literal-5` where the Japanese `lrpdf310` of 2.1 to 2.3 has `整数-5`.
-  - Images which its pages name but which are not here, from the Wayback Machine (`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`): `DELEGATEID2010IMG-low.png` (20130614080535), `VALUETYPEID2010IMG-low.png` (20130614092427), `GUID-429DB6B2-…-low.png` (20130614095032), `GUID-A39F9673-…-low.png` (20130614103640), `GUID-BAE7479C-…-low.png` (20130614105518), all with the bytes of 3.0, and `INTERFACEID2010IMG-low.png` (20130614063048), with the bytes of 5.0.
+  - Images which its pages name but which the first download lacked, now in `reference/micro-focus/enterprise-developer-2.1-en` from the Wayback Machine (`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`): `DELEGATEID2010IMG-low.png` (20130614080535), `VALUETYPEID2010IMG-low.png` (20130614092427), `GUID-429DB6B2-…-low.png` (20130614095032), `GUID-A39F9673-…-low.png` (20130614103640), `GUID-BAE7479C-…-low.png` (20130614105518), all with the bytes of 3.0, and `INTERFACEID2010IMG-low.png` (20130614063048), with the bytes of 5.0.
   - No capture (CDX query, 2026-12-21): `ENUMID2010IMG` (listed, but the archive serves "not archived"), `OPERATORIDEXT2010IMG`, GUID-56C6A560, GUID-7E83ECBD, GUID-924AD690, GUID-C49355E8, GUID-CAD90412, GUID-08D4E27F, GUID-451A097C, GUID-BA83AAC3, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`, `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG`, `HRLHLHDRMF01IMG`, `02`, `07`, `08`, `HRLHLHPDF605IMG`, `607`, `804`, `805`, `821`, `822`, `922`, `HRLHLHPDFB06IMG`, `B09`, `B10`, `HRLHLHPDFC11IMG`, `C14`, `C48`, `C55`, `ITERATORID2010IMG`.
-- **The managed COBOL reference of 2.1 to 2.3 in Japanese**: `https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`, the pages of the 85 JVM families (`flag: none`). 67 families reference the image of 3.0 with the same bytes in some or all of the five; 17 have an image with other bytes in 2.1 to 2.2 Update 2; 29 have a page which names another image or none in some or all of them.
+- **2.2 to 2.3 are inferred from 2.1.** Specs which name 2.1 by the English pages name 2.2 to 2.3 as well ("what 2.1 has, 2.2 to 2.3 keep"). This is an inference, not a reading:
+  - no English pages of 2.2 to 2.3 were found;
+  - the Japanese pictures of 2.2 to 2.3 lag the English ones (`lrpdf603` of 2.2 Update 2 still draws no OPTIONAL).
+- **The managed COBOL reference of 2.1 to 2.3 in Japanese**: `https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`, stored in `reference/micro-focus/enterprise-developer-{2.1,2.2,2.2-u1,2.2-u2,2.3}-ja/GUID-*`, the pages of the 85 JVM families (`flag: none`), compared on 2026-12-22 by the SHA-256 of their images with the pages of Visual COBOL 3.0 (`…/manuals/VC30/Eclipse/<page>`). The groups below count families, and one family can be in two of them (other bytes in some versions, no page in others), so 67 + 17 + 29 is more than 85.
+  - 67 families reference the image of 3.0 with the same bytes in some or all of the five versions; those specs name them.
+  - 17 have an image with other bytes in 2.1 to 2.2 Update 2; 2.3 has the bytes of 3.0. UNSTRING (GUID-09861D8F, 2.2 Update 1 and 2) and the list of statements (GUID-37768407) draw the same syntax, so the spec of 3.0 names them; the other 15 are transcribed as `@2.1-2.2U2` (STRING as `@2.2U1-2.2U2`).
+  - What these pictures lack but the Cumulative Changes of Visual COBOL for Visual Studio 10.0 date earlier is a `known:` line of the spec of 3.0: the method signature of constructors, delegates, iterators and indexers, and CONSTANT, came with 2.2 Update 1 (p. 79); named parameters with 2.2 (p. 84); SYNC for methods with 2010 R4 (p. 95). Access modifiers and STATIC of constructors are on other pages of 2.1 (HRLHLHPDFX06, GUID-AD6B1202).
+  - The other later syntax of six families (GUID-123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020: collections with a literal key, INVALID KEY and the end markers; statements of a constructor without a header; a level 78 field without a type) has no earlier date: these families are in `PARTIAL_OPEN` until the grammar marks it for levels 16 and 17.
+  - 29 have no page in some versions, or a page which draws other images. INSPECT, STRING and UNSTRING (no page before 2.2 Update 1) say `before: accepted`, as statements of the Language Reference of 2.1. ASSEMBLY-ATTRIBUTES names 2.1 and 2.2 by the text of HRLHLHPDF212 of the English 2.1. The method signature (from 2.2 Update 1, p. 79) and ATTRIBUTE-ID (from 2.3, p. 71) say `before: flagged`.
+  - The page of expressions (GUID-CF8F85BD) of 2.1 to 2.3 draws only expression, unary, binary, method invocation and subscript expressions, literal and identifier; 14 expressions of 3.0 are not drawn. 10 say `before: accepted`: object property, concatenation, object-view and type of identifier by the English Language Reference of 2.1 (HRLHLHCLANU045F008, 014F006, 045F010, 045F013); TABLE OF, SIZE OF, INSTANCE OF and parentheses by examples on the managed pages of 2.1; RUN (2.2, p. 84) and METHOD (2.1, p. 88) by the Cumulative Changes. 4 say `before: flagged`, as no page of 2.1 shows them: CONTAINS, reference modification with square brackets, and the property initializers (PROP) of NEW and of a chained constructor.
+- **The managed pages are not on the Wayback Machine** (2026-12-22).
+  - The CDX of `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/GUID-` (prefix, 16075 captures from 2012 to 2025) has none of the 42 pages or the 85 images of the JVM families.
+  - A query filtered by their IDs over all of `help/topic/` answered 503 ("Temporarily Offline").
+  - So no English picture of 2.x dates them; the Japanese pictures and the Cumulative Changes do.
 - **TRY: from which level CATCH may leave out its identifier** (2026-12-22). From level 16; levels 12 to 15 need it.
   - Level 12: `lhpdfc0h.htm` of Net Express 5.0 (`reference/micro-focus/net-express-5.0`, Wayback 20061018190417) has syntax and general rules for `identifier-1` of each `CATCH` and no rule for leaving it out; its image `lhpdfc0h.gif` has no capture (`2006`, `2007` answer 404). The Japanese `lrpdfc0h.gif` of Server Express 5.0 and 5.1 draws `{ CATCH 一意名-1 無条件文-2 } ...`, with the bytes of the Japanese pictures of 2.1 to 2.3.
   - Level 16: `HRLHLHPDFC0H` of the English 2.1 (Wayback 20130310212748) references `GUID-56C6A560-…-low.png`, the image of 3.0, and adds the general rule "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"; the image has no capture (`20130310212748`, `2013`, `2014` answer 404). The managed COBOL reference of 2.1 (`GUID-A29D74AC`) draws `CATCH` and `FINALLY` in brackets.
@@ -1277,6 +1372,41 @@ Not found:
 - Which technique (round trip, enforced subset, ...) the conversion image of CICS uses: neither dfhp3_dcprep nor a web search (`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`), which found only the advice of Db2 to use `ER`.
 - The bytes of CICS's own conversion tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported" (Application Programming Guide 5.3, dfhp3_dcprep), but no page found gives them.
 - `https://www.ibm.com/docs/...` and `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` answer 403 to curl; the web fetch reads the HTML pages. `dfhp4h01.pdf` answers 404. `dfha4_attributes` of 6.1 answers 404.
+
+<a id="cics-container-conversion"></a>
+## CICS: the conversion of containers
+
+Searched on 2026-12-22 for the code pages of `FROMCODEPAGE` and `INTOCODEPAGE`, the value of `CONVERTST(NOCONVERT)` and the byte orders of the CCSIDs 1201 and 1202 (ledger T0061). The conclusions are in [cics.md](cics.md#conversion-of-containers).
+
+Found:
+
+- The IANA names of the code pages: CICS TS 5.3 Intercommunication Guide SC34-7415-00 (`dfht1h00.pdf`, `reference/ibm/`), chapter 35 "CICS-supported conversions" (dfht8kn), tables 33 to 69, pages 361 to 373, read with `pdftotext -raw`.
+- That case does not count in these names: the IANA registry "Character Sets" (`https://www.iana.org/assignments/character-sets/character-sets.xhtml`): "no distinction is made between use of upper and lower case letters".
+- `NOCONVERT` is 734 in "CVDAs and numeric values" (dfha813), already in `crates/cobaltite-ir/src/cvda.txt`.
+- The options and conditions: CICS TS 5.3 API reference SC34-7402-00, PUT CONTAINER (pages 428 to 431) and GET CONTAINER (pages 284 to 288).
+- "Handling CCSID 1200": Application Programming Guide 5.3 SC34-7401-00 (dfhp3_dcprep, page 296): 1200 is big-endian unless a byte order mark says otherwise, and CICS converts between 1200, 1201 and 1202 itself.
+
+Not found:
+
+- Which byte order the CCSIDs 1201 and 1202 have (found later by T0141, see below). Searched: the three CICS TS 5.3 books above; z/OS 2.4 XML System Services SA38-0681-40 (`reference/ibm/`, only "UTF-16 (big endian) 1200"); Enterprise COBOL 6.4 Language Reference (only the words big-endian, little-endian and byte order mark); the CDRA package index `tabindex.txt` (`reference/ibm-cdra/intro.zip`, only 1200). `https://www.ibm.com/docs/api/v1/content/...` answers 403 to curl, the Wayback Machine was offline, and the PDF names `cunu100_v2r3` to `cunu100_v2r5` and `cunu1a00` to `cunu1a30` (z/OS Unicode Services) answer 404 at `publibfp.dhe.ibm.com/epubs/pdf/`.
+
+### The byte order of CCSIDs 1201 and 1202
+
+1201 is UTF-16 big-endian and 1202 is UTF-16 little-endian; 1200 is UTF-16 big-endian too (searched 2026-12-22, ledger T0141). Both IBM's CCSID registry and CICS's own table of code pages say so.
+
+Found:
+
+- CICS TS 5.3 Internet Guide SC34-7416-00 (`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`), Appendix A "HTML coded character sets", Table 27, page 396: "Unicode UTF-16 big-endian utf-16be 1201" and "Unicode UTF-16 little-endian utf-16le 1202"; "UTF-16 utf-16 1200". The appendix says "All of these values are valid for code page conversion options" of WEB RECEIVE and WEB SEND (client and server), WEB CONVERSE, DOCUMENT RETRIEVE, WEB READ FORMFIELD and WEB STARTBROWSE FORMFIELD.
+- The same rows in CICS TS 5.2 Internet Guide SC34-7281-00 (`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`) and on the CICS TS 5.6 page "HTML coded character sets" (dfhtldy, `https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`, read with the web fetch).
+- IBM Globalization, CCSID information documents (CDRA registry; Wayback captures in `reference/ibm/globalization-ccsid/`): CCSID 1201 (04B1, capture 2014-11-30) "Data is big endian order", encoding scheme 7200; CCSID 1202 (04B2, capture 2016-06-16) "Data is in little endian order", encoding scheme 720B; CCSID 1200 (04B0, capture 2016-03-27) "Data is big endian order", encoding scheme 7200.
+- The encoding schemes page (`es.html`, capture 2018-04-05): 7200 "Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order"; 720B the same with "Little Endian order".
+- The two pages differ only in the private use area: 1200 has "PUA of the BMP is IBM default in the last 256 code positions", 1201 "PUA of the BMP is generic UDCs in all code positions" (same pages). Inference, not stated by IBM: the private use area stays the same in a conversion between 1200 and 1201, so the bytes stay unchanged, but only for 1200 data without a byte order mark; dfhp3_dcprep (5.3, page 296) says "CICS respects the byte order marker for inbound conversions", so 1200 data with a BOM does not keep its bytes.
+
+Still open (not part of the byte order):
+
+- Whether CICS honours or strips a byte order mark at the start of 1201 or 1202 data. dfhp3_dcprep (5.3, page 296) says only "CICS respects the byte order marker for inbound conversions" and "All outbound data for CCSID 1200 is UTF16-BE"; no page found says what a BOM in 1201 or 1202 data does.
+
+Searched without a new answer: CICS TS 5.6 "Unicode data" (gmgm001, only 1200, 13488 and 17584, all big-endian without a BOM); IBM i 7.4 "CCSID values defined on IBM i" (1200 and 13488 only); Db2 for LUW 11.5 "Supported territory codes and code pages" (1200 only in the part read). CICS TS 4.x Internet Guide SC34-5445-00 (`dfhtl00.pdf`) was fetched for comparison and has no table of UTF-16 byte orders. The z/OS Unicode Services User's Guide and CDRA SC09-2190 were not needed after these sources.
 
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL: the options COMP5 and FORMAT
@@ -1311,7 +1441,48 @@ Searched on 2026-12-22 for [A database through ODBC](input.md#a-database-through
 - **SQLCODE of an error of the driver.** The SQLSTATE page says -10000 for every class but `01` and `IM` in Server Express 5.1 WP2 (rhesql16), Visual COBOL 11.0 (HRDBRHESQL16) and the messages of 12.0 (fne1742952527671). The SQLCODE page says "database-provided SQLCODE values" from Visual COBOL 8.0 on (HRDBRHESQL17 of 3.0 to 7.0 lists the values without that sentence), but its only value for an error of ODBC is still -10000. No page gives the SQLCODE of class `IM`, nor says that the native error of ODBC goes to SQLCODE.
 - **The web** (2026-12-22): a search for the messages reference with "-10000" found the pages above on microfocus.com and docs.rocketsoftware.com, and a thread of the Rocket community, which is no manual.
 - **Not found:** a directive or an option which chooses the database; what `CONNECT WITH PROMPT` does without a dialog; what of the diagnostics of ODBC goes to `SQLERRD(1)` and `SQLERRD(2)` ("SQL server error number", "SQL server severity": iaf1742952518103 of 12.0, rhesql15 of Server Express 5.1 WP2); the SQLSTATE of a failed `INIT`; which `SELECT`s OpenESQL recognises with `NOALLOWSERVERSELECT`; OS authentication with databases other than Oracle, Db2 and SQL Server.
-- **Conflicts and gaps noted on review (2026-12-22):** `DB` is the ODBC DSN in HRDBRHSQLO0G, but GUID-CFEF4211 has `INIT` name the data source and `DB` the database. The 11.0 page of `WHERECURRENT` has "Windows only" in an HTML comment, not shown; hff1742952527287 of 12.0 has no such note. `DIALECT` is absent from the option list of Visual COBOL 12.0 (iog1742952486558), which is the only ground for "Visual COBOL has no such option".
+- **Conflicts and gaps noted on review (2026-12-22):** `DB` is the ODBC DSN in HRDBRHSQLO0G, but GUID-CFEF4211 has `INIT` name the data source and `DB` the database. The 11.0 page of `WHERECURRENT` has "Windows only" in an HTML comment, not shown; hff1742952527287 of 12.0 has no such note. `DIALECT` is absent from the option list of Visual COBOL 12.0 (iog1742952486558), which is the only ground for "Visual COBOL has no such option". All four were searched again the same day (below).
+
+### Searched again: WITH NO PROMPT, INIT and DB, WHERECURRENT, DIALECT, statement prefixes
+
+Searched on 2026-12-22 (T0131), on the user's request to search unclear points wider, in other versions and languages and on the web.
+
+- **`WITH NO PROMPT`: not described anywhere; `WITH PROMPT` differs by platform.**
+  - Local `reference/micro-focus/`: the CONNECT pages of Server Express 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 (`dbembe.htm`) and 5.1 WP2 (`rhesql07.htm`), Visual COBOL and Enterprise Developer 3.0 to 11.0 in English and Japanese (`HRDBRHESQL07`), 12.0 (`bcj1764777205979`). All have `WITH [NO] PROMPT` in the syntax and explain only `WITH PROMPT`. The Japanese pages translate the same sentence.
+  - Server Express 2.0 to 4.0 `dbembe.htm`: "The WITH PROMPT option has no effect in a UNIX environment." Server Express 5.1 WP2 dropped the note.
+  - `dbesql.htm`, under Oracle OCI: "WITH PROMPT parameter on CONNECT statement (not available on UNIX)" in Net Express 5.0, 5.0 WS3, 5.1 WP1 and 6.0 and Server Express 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2 (also the Japanese `classic/dbesql.htm`), 5.0 and 5.1 WP2. Net Express 4.0 has "WITH PROMPT parameter on CONNECT statement" without the parenthesis (corrected on review, 2026-12-22); Net Express 3.0 and 3.1 have no such list.
+  - No local page has `NOPROMPT`, `SQL_DRIVER_` or `SQLDriverConnect`.
+  - The search API of docs.rocketsoftware.com (`https://docs-be.rocketsoftware.com/api/search?q=<words>&page=<n>`, found on 2026-12-22; `/api/bundle` and `/api/bundles` answer 404): "CONNECT WITH NO PROMPT OpenESQL", "SQLDriverConnect", "NOPROMPT ODBC connection OpenESQL" found only the CONNECT pages above and pages of the OpenESQL Assistant.
+  - The bundle `netexpress_ug_51wrappack1_html` has no `rhesql07.htm` (404).
+  - The web (English, Japanese): Microsoft's SQLDriverConnect reference, Db2 CLI and MariaDB Connector/ODBC describe `SQL_DRIVER_NOPROMPT` of ODBC, which is not OpenESQL. A thread of the Rocket community (2012, "sql error 19703 in connect command ...") uses `CONNECT TO :svr USER :usr-pass WITH NO PROMPT` in a sample but explains nothing. microfocus.com `server-express/sx11/books/dbembe.htm` answered 404; its pages of Visual COBOL 4.0 redirect to opentext.com 404.
+  - The Wayback Machine (`archive.org/wayback/available`, CDX) answered "Temporarily Offline" on 2026-12-22.
+  - Searched again on review (2026-12-22) for whether a form without `WITH PROMPT` prompts, without an answer, so the doc states it as Cobaltite's decision:
+    - grep of `reference/micro-focus/` for `NO PROMPT`, `NOPROMPT` and "prompt(ed) for the connection, login, password or user": only `-noprompt` of cbl2xml (Server Express 4.0 SP2 `dixmls.htm`) and an exit prompt of the SQL utilities (Server Express 5.0 `rhsqup0h.htm`).
+    - Net Express 3.0 and 3.1 `dbesql.htm`, the sample connect.app: "Four tests which perform connects and disconnects using a variety of syntax options are run. The fifth test displays an SQL Data Sources dialog." The page does not say which syntax each test uses, and the source of the sample is not in `reference/`.
+    - The Japanese HRDBRHESQL07 of Visual COBOL 11.0 translates the one sentence on `WITH PROMPT` and says nothing more.
+    - The search API: "WITH PROMPT CONNECT" found only rhesql07 of Server Express 5.1 WP2 and CONNECT of Enterprise Developer 10.0 (cne1764778501751); "SQL_DRIVER_COMPLETE", "ODBC driver prompt connection dialog" and "prompt connection details" found pages of other Rocket products (Vertica, Cypress, SB/XA).
+    - A web search for `"WITH NO PROMPT" "EXEC SQL CONNECT" OpenESQL` found the CONNECT pages of Visual COBOL 4.0 and Server Express 1.1 and 2.0, and the OpenESQL Assistant page HCOMDBSASSS022 (it generates "a CONNECT statement" from the current data source, without saying which clause; Japanese copy of Enterprise Developer 2.3 in `reference/`). microfocus.com `visual-cobol/vc60/EclWin/HCOMDBSASSS022.html` answered 301.
+- **INIT and DB: resolved for the pages of the options.**
+  - Net Express 3.0 `dbesql.htm` (Wayback copy of supportline nx30books), 7.4 Database Connections: "the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option."
+  - `DB` "The name of the data source to connect to": Net Express 3.0, 3.1, 4.0 and Server Express 2.0 to 4.0 SP2 `dbesql.htm`, Server Express 5.1 WP2 `rhsqlo0g.htm`, Enterprise Developer 2.2 and 2.3 Japanese `HRDBRHSQLO0G`. "An ODBC DSN": VC 11.0 HRDBRHSQLO0G, 12.0 njx1742952484881.
+  - `INIT` has no name to give: `INIT[={[PROT|P]}]` (ibk1742952485065 of 12.0, HRDBRHSQLO0P of 8.0); the `INIT` of the Db2 preprocessor (pev1742952501134) and its `DB`, "the name of the database" (vlq1742952498715), are other options.
+  - `INIT=S` and `INIT=X`, which the Comments of ibk1742952485065 (also 11.0, HRDBRHSQLO0P of 3.0 to 11.0 in English and Japanese) name, are values of that Db2 `INIT`: `INIT[={[PROT|P] | S | X}]`, shared and exclusive mode (pev1742952501134 of 11.0 and 12.0, Japanese HRDBRHDB2O10 of 3.0, 10.0 and 11.0). The OpenESQL syntax has them in no version: `INIT[={[PROT|P]}]` (ibk1742952485065, HRDBRHSQLO0P), `[NO]INIT` (Server Express 4.0 SP2 `dbesql.htm`, 5.1 WP2 `rhsqlo0p.htm`).
+  - The search API found "INIT - to identify the data source name" only on the overview Database Connections: Enterprise Developer 8.0 (GUID-CFEF4211), Visual COBOL 9.0 (bxw1743705254836), Enterprise Developer 10.0 (qek1743377705641) and 12.0 (nbj1742952474252).
+- **WHERECURRENT "Windows only": an old note, withdrawn.**
+  - GUID-DC52546D in `reference/micro-focus/`: the note is shown in Visual COBOL 4.0 and Enterprise Developer 4.0 (Japanese); inside `<!-- -->` in the Japanese pages of 5.0, 6.0, 7.0, 8.0, 10.0 and 11.0; absent in the Japanese pages of 9.0 and the English pages of 5.0 to 8.0. The search API finds it in Enterprise Developer 8.0, Visual COBOL 9.0 and Enterprise Developer 10.0 and 12.0 without a note.
+  - The contents of `visualcoboleclux_ug_120` and `enterprisedevelopereclux_ug_120` (Visual COBOL and Enterprise Developer 12.0 for Eclipse on Linux/UNIX) have `WHERECURRENT` (hff1742952527287). Fetched by `tools/mf-manuals/rocket.js` into `reference/micro-focus/visual-cobol-12.0-eclux-en/`, with CONNECT, DB, INIT and Database Connections of that book.
+  - Bundle names tried for the Linux/UNIX books: `visualcoboleclipseunix_ug_{90,100,110,120}`, `visualcobolunix_ug_120`, `enterprisedevelopereclunix_ug_120`, `visualcoboleclipselinux_ug_120`, `enterpriseserverunix_ug_120` answered 404; `visualcoboleclux_ug_120` and `enterprisedevelopereclux_ug_120` answered 200; the search API also shows `visualcoboleclipseux_ug_90`, `_100` and `entdeveclipseux_ug_100`.
+- **DIALECT: Enterprise Developer only.**
+  - iog1742952486558, the general list of SQL compiler directive options, is the same page in Visual COBOL and Enterprise Developer 11.0 and 12.0 and has no `DIALECT` in either.
+  - Enterprise Developer 12.0 has `DIALECT` under "SQL Compiler Directive Options - HCOSS" (rtw1742951807493) and "- HCOPG" (aod1742952786018). The contents of Visual COBOL 12.0 for Visual Studio (`visualcobolvs_ug_120`) and for Eclipse on Linux/UNIX (`visualcoboleclux_ug_120`) have neither; the Linux/UNIX book of Enterprise Developer 12.0 has `DIALECT` (tko1742951800123).
+  - rme1742952214503 (Enterprise Developer 12.0, Developer: My Application Uses DB2): "Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server." Fetched into `enterprise-developer-12.0-en/`.
+  - Enterprise Developer 2.2 Update 1, 2.2 Update 2 and 2.3 (Japanese, GUID-CC2FB14F) have the default `DIALECT=MAINFRAME`; 12.0 has `DIALECT=NONE`.
+- **Statement prefixes.**
+  - omn1742951800388 (HCOSS): `[NOPLAN]`, `[MAINFRAME]`, `[NODIALECT]`; pul1742952785439 (HCOPG): `[MAINFRAME]`, `[NODIALECT]`.
+  - yke1742951800539, Application Progression from DB2 to SQL Server, stage 4, `DIALECT` `NONE`: "Remove all [MAINFRAME] and [NODIALECT] statement prefixes specified for previous stages. These prefixes cause compilation errors when DIALECT is set to NONE. However, you can specify the [NOPLAN] prefix on statements of your choice."
+  - No Visual COBOL page has `NOPLAN` (local grep; search API "NOPLAN statement prefix" found only Enterprise Developer 7.0, 10.0 and 12.0).
+  - omn1742951800388 and pul1742952785439, Dependencies: "Statement prefixes must be used in conjunction with the DIALECT compiler directive option." omn1742951800388 on `[NOPLAN]`: "not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time"; its Example 1 adds the bind script and the stored procedures of `ACCESS`. No page found says how the results of such a statement differ from those without the prefix (searched on review, 2026-12-22: the pages above, tko1742951800123, yke1742951800539).
+  - The `DIALECT` page of HCOPG lists no prefix for `NONE` (ogr1742952786371), and qqt1742952490982 says "When using HCOPG, the TARGETDB directive is mandatory as well as DIALECT=MAINFRAME"; no page says which of the two `DIALECT` pages holds for `NONE` with `TARGETDB` of PostgreSQL.
 
 <a id="cics-ims-implementations"></a>
 ## CICS and IMS: implementations and translator options
@@ -1409,7 +1580,7 @@ Not found:
 
 ## IBM MQ: the pages of the MQI calls
 
-Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T0114). The parameters of two calls were read; those of the others are still open.
+The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, MQCMIT, MQINQ and MQSET, and the layout of MQOD are read from IBM MQ 9.4.x (ledger T0137, 2026-12-22). The first search, for T0114, found only MQCLOSE and MQBUFMH.
 
 - **ibm.com/docs, 2026-12-22:** the pages answer a download with HTTP 403 (an "IBM notice" page), as for T0072. The pages themselves were not saved there.
 - **Wayback Machine, 2026-12-22:** its index of `www.ibm.com/docs/en/ibm-mq/9.x` holds few pages of the MQI calls.
@@ -1417,7 +1588,171 @@ Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T011
   - Not in the archive under the topic names tried: MQBACK, MQBEGIN, MQCB, MQCMIT, MQCONN, MQCONNX, MQCRTMH, MQCTL, MQDISC, MQDLTMH, MQDLTMP. MQGET, MQINQ, MQOPEN, MQPUT, MQPUT1, MQSET, MQSTAT, MQSUB and MQSUBRQ were not reached.
   - The old Knowledge Center URLs (`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`) have four pages in the archive, none of them a call.
 - **Names of calls:** q101740_ names MQOPEN, MQSUB, MQCONN, MQCONNX, MQDISC, MQGET and MQCB calls; q101710_ names MQCRTMH, MQMHBUF and MQBEGIN; q097780_ (MQMDE, 9.3, read for T0072) names MQPUT, MQPUT1 and MQGET.
-- **Still open:** the parameters of every call but MQCLOSE and MQBUFMH, and the layout of MQOD (where ObjectName is), which would tell the queue name apart from the rest of the object descriptor.
+- **IBM MQ 9.4.x with WebFetch, 2026-12-22 (ledger T0137):** with the user's approval of 2026-12-22 the pages were read through WebFetch; curl still gets 403, and the Wayback Machine has no 9.4.x copy (its CDX answered "Temporarily Offline" for 9.4 and returned none of the calls). The page IDs come from the child links of "Function calls" (q101640_) and "Data types used in the MQI" (q093560_). Extracts of each page (call, type line of each parameter, COBOL declarations), not the pages themselves, are in `reference/ibm-mq/mq-9.4-<page>-<name>.md`. For MQGET and MQINQ WebFetch would only summarise the CALL statement; the order and directions of the parameters were still stated.
+- **Parameters of the calls, IBM MQ 9.4.x** ("Type: ... - input", "output", "input/output" on each call page; CompCode and Reason are always last):
+
+| Call | Page | Parameters in order, with direction |
+| --- | --- | --- |
+| MQBACK | q101690_ | Hconn in; CompCode out; Reason out |
+| MQBEGIN | q101700_ | Hconn in; BeginOptions (MQBO) in/out; CompCode out; Reason out |
+| MQBUFMH | q101710_ | Hconn in; Hmsg in; BufMsgHOpts (MQBMHO) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer in/out; DataLength out; CompCode out; Reason out |
+| MQCB | q101720_ | Hconn in; Operation in; CallbackDesc (MQCBD) in; Hobj in; MsgDesc (MQMD) in; GetMsgOpts (MQGMO) in; CompCode out; Reason out |
+| MQCLOSE | q101740_ | Hconn in; Hobj in/out; Options in; CompCode out; Reason out |
+| MQCMIT | q101750_ | Hconn in; CompCode out; Reason out |
+| MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
+| MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
+| MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
+| MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+
+- **MQOD, IBM MQ 9.4.x q098100_ (COBOL declaration) and q098105_ (field details):** StrucId PIC X(4), Version and ObjectType PIC S9(9) BINARY, then MQOD-OBJECTNAME PIC X(48), ObjectQMgrName X(48), DynamicQName X(48), AlternateUserId X(12); then RecsPresent, KnownDestCount, UnknownDestCount, InvalidDestCount, ObjectRecOffset and ResponseRecOffset PIC S9(9) BINARY, ObjectRecPtr and ResponseRecPtr POINTER, AlternateSecurityId X(40), ResolvedQName X(48), ResolvedQMgrName X(48), three MQCHARV groups (ObjectString, SelectionString, ResObjectString) and ResolvedType PIC S9(9) BINARY. The extract gives no structure version for these fields.
+  - ObjectName: "This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"; "an input/output field for the MQOPEN call when ObjectName is the name of a model queue", "an input-only field in all other cases"; length MQ_Q_NAME_LENGTH.
+  - The pages state no byte offsets. From the declaration: ObjectName is bytes 12-59 (offset 12, length 48); the version-1 fields end at 168; after ObjectRecPtr the offsets depend on the size of a POINTER.
+- **Not read:** MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT, MQSUBRQ and MQCB_FUNCTION (their pages are listed in q101640_), which T0114 does not recognise; the structures MQMD, MQPMO, MQGMO, MQCNO, MQSD (their pages are named in q093560_).
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus: the reports of a failed MFUnit test case
+
+**Searched again on 2026-12-22 without result** (ledger T0027): how the text report and the JUnit report of `mfurun` show a test case which failed, and the value of `MFU-FAIL-RETURN-CODE`. The conclusion is in [mfunit.md](mfunit.md#what-was-looked-for).
+
+- docs.rocketsoftware.com answers every page URL with the same shell of its viewer. Its search (`POST /api/khub/clustered-search`) and the content of a topic (`GET /api/khub/maps/<map>/topics/<topic>/content`) answer with the text.
+- "Fail message": "Example - text file results" (GUID-F0EE10E3) of Visual COBOL and Enterprise Developer 7.0 to 12.0, English and Japanese. The page of Enterprise Developer 12.0 for Visual Studio shows four test cases, three passed and one errored, with `Fail message count : 000000000` under the errored one; none failed.
+- "Completed / Failed": no MFUnit page, only pages of other Rocket products.
+- "MFU-FAIL-RETURN-CODE": "Test Output Examples" (GUID-82AD0B05) of 7.0 to 12.0, which uses it without its value.
+- "\"Overall Result\" Failed": GUID-F0EE10E3 again, and "例 - MFUnit テストの実行" of the Japanese Visual COBOL 7.0 to 9.0 and Enterprise Developer 7.0 to 9.0 for Visual Studio (Jenkins). That page shows the console of `mfurun`, not a report: `Completed test case : MFUTASCI - Failed`, `Generating junit xml : TEST-MFUTASCI.xml` (fixture and test case have the same name, so it does not tell which the file is named after), and the summary with `Overall Result : Failed`. It was not downloaded: it decides none of the open points.
+- Metadata (`MFU-MD-`): "Examples of using Metadata" (GUID-15EA3CE8) and "Using Dynamic Metadata" (GUID-2C988499), in `reference/` in Japanese already. They name the fields and what they do, but not their pictures, so `mfunit.cpy` still cannot declare them.
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ: the licence of IBM MQ Advanced for Developers
+
+Checked on 2026-12-22 for [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) (ledger T0116, widened in T0130): may the free developer edition run in a container on the build machine on EC2 for automated tests, and may its clients be used there?
+
+Unclear. One licence, L-HYGL-6STWD6, covers everything the plan uses, but whether it allows automated tests on the build machine is not settled. The licence allows servers which several developers use, for internal development and unit testing, and IBM's cloud policy lists EC2. It forbids distribution, hosting for third parties and reverse engineering. The pinned 9.4.5.1 collects no usage data, and no licensing tool is needed. Unclear: whether automated tests count as "unit testing"; the only answer found from an IBM employee, a lead and not evidence, says a test pipeline beyond unit testing should be licensed.
+
+The licences, by what the plan uses:
+
+| What | Version | Licence |
+| --- | --- | --- |
+| Image `icr.io/ibm-messaging/mq` | 9.4.5.1-r1 | L-HYGL-6STWD6, IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 |
+| C redistributable client | 9.4.5.1 | L-HYGL-6STWD6 (its `Developer` set) |
+| `com.ibm.mq.allclient.jar`, copied from the image | 9.4.5.1 | L-HYGL-6STWD6 (the image holds only the `Developer` set) |
+| (not used) `com.ibm.mq.allclient` from Maven Central | 9.4.5.1 | L-ASCR-N5A7RX: IBM MQ 9.4 - 02/2025; for productive use the IPLA, for evaluation or testing the evaluation licence i125-5543-06 (90 days) and the IPLA |
+| (not used) C client, allclient | 10.0.1.0 | L-GWLM-M6WVZU (developer, 10.0); L-MKDD-7KHY2Q (paid, 10.0) |
+
+### The developer licence
+
+L-HYGL-6STWD6 allows a shared server for internal development and unit testing; it has no usage-data clause, which only the 10.0 licence has.
+
+- The License Information is under the International License Agreement for Non-Warranted Programs Z125-3301-14 (i125-5589-06), read through `https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=<licence>`. Copies are in `reference/ibm/mq-licences/`.
+  - L-HYGL-6STWD6, "IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 (5724-H72)", the licence of the pinned image (README of ibm-messaging/mq-container, branch 9.4.5). Page as fetched on 2026-12-22: SHA-256 b6f637a144a75a60bcef38c7bd80bd5f451afcae53cccd1c72395b3768763014.
+  - L-GWLM-M6WVZU, "IBM MQ Advanced for Developers (Non-Warranted) 10.0 (5724-H72)" (README of mq-container, branch master; SHA-256 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c).
+- Both have the same "Developer Limitation": "Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer."
+- Both add: "DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers." L-HYGL-6STWD6 also: "the Program may be installed on multiple machines to run Native High Availability queue managers as part of Licensee's internal development and unit testing."
+- Both list "IBM MQ Client 9.4" (10.0: "IBM MQ Client 10.0") among the "Components Not Used for Establishing Required Entitlements".
+- Neither has a unit of measure (no PVU, VPC or Virtual Server section): nothing is counted.
+- Only L-GWLM-M6WVZU (10.0) has "Deployment and Usage Data": the Program may send metrics, among them the "cloud provider, location, enterprise IP address", to IBM; "The Deployment and Usage Data feature is enabled by default"; the way to turn it off is at http://ibm.biz/mq-usage-metrics. L-HYGL-6STWD6 has no such section (the weblap page and `lap/licenses/Developer/LI_en` of the 9.4.5.1 C client, `grep -c "Usage Data"` = 0). T0116 wrongly listed this clause for both.
+- The Japanese, Chinese, German and French texts of L-HYGL-6STWD6 (`LI_ja`, `LI_zh`, `LI_de`, `LI_fr` of the 9.4.5.1 C client) translate "unit testing" as ユニット・テスト, 单元测试, Komponententests and test d'unité, and "servers that allow the participation of multiple developers" literally. None of them defines "unit testing" either.
+- The README of mq-container names L-CLXQ-ADXTK3 ("IBM MQ Advanced for Developers (Non-Warranted) 9.4") on branches 9.4.0 and 9.4.1, and L-HYGL-6STWD6 on branches 9.4.2 to 9.4.5 (read on 2026-12-22). So a 9.4 image is not always under L-HYGL-6STWD6: `9.4.0.30-r1`, which the 9.4 docs page names, comes from the 9.4.0 line.
+- The clause on servers of several developers is older than 9.4: L-APIG-BYHCL7 ("... 9.2 - 07/2021"), L-APIG-CAUEQC ("... 9.3") and L-CLXQ-ADXTK3 all have "participation of multiple developers" (weblap, 2026-12-22).
+- Z125-3301-14, Part 1:
+  - 1.a: "IBM software policies (such as backup, temporary use and IBM approved cloud environment) available at http://www.ibm.com/softwarepolicies apply to Licensee's use of Programs."
+  - "Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party"; the licence is subject to "not reverse assembling, reverse compiling, translating, or reverse engineering the Program".
+- README of ibm-messaging/mq-container (master): "The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine"; the Dockerfiles and scripts are under the Apache License 2.0. The IBM MQ 9.4.x page "IBM MQ Advanced for Developers container image" (SSFKSJ_9.4.0/container/developers-container-image.html) says the same, names `icr.io/ibm-messaging/mq:9.4.0.30-r1` and `9.4.5.1-r1`, and says the image is not supported.
+  - "restrict usage to a developer machine" is a summary. The License Information adds the servers of several developers, and the License Information is what Licensee agrees to.
+- IBM MQ 9.4.x, "IBM MQ license information" (SSFKSJ_9.4.0/overview/q126140_.html): "IBM MQ Advanced for Developers is available as a free download for development purposes"; "Attention: The IBM MQ license defines what is considered as development purposes." "Support for development, test and staging environments may be obtained through purchasing IBM MQ for Non-Production Environment or IBM MQ Advanced for Non-Production Environment entitlement."
+
+### Usage data
+
+The pinned 9.4.5.1 has no Deployment and Usage Data collection; it begins with IBM MQ 10.0.1, and even there IBM MQ itself sends nothing.
+
+- IBM MQ 10.0.x, "IBM MQ Deployment and Usage Data collection" (the target of ibm.biz/mq-usage-metrics, SSYHRD_10.0.0/overview/deployment_usage_data.html): its pages for Multiplatforms, z/OS and the Appliance carry the badge "MQ 10.0.1 Oct 2026".
+- "Deployment and usage data collection on Multiplatforms" (SSYHRD_10.0.0/overview/DistributedMetrics.html, badge "MQ 10.0.1 Oct 2026"):
+  - "By default, IBM MQ on Multiplatforms collects product deployment and usage data."
+  - "Data is collected by the IBM License Metric Tool (ILMT)."; the data is "stored within the IBM MQ data path" under `usage/installations/<installation_name>`; "IBM MQ itself never transmits this data to any remote systems"; without ILMT the files "would not normally leave the local environment".
+  - Turned off with `setmqinst -u DISABLED -n <installation_name>` or `-p <installation_path>`; `dspmqinst` shows the setting.
+- setmqinst, IBM MQ 10.0.x (SSYHRD_10.0.0/refadmin/q083570_.html): "-u DISABLED | ENABLED", "Enable or disable the collection of usage metrics for this installation.", badge "MQ 10.0.1 Oct 2026".
+- setmqinst, IBM MQ 9.4.x (SSFKSJ_9.4.0/refadmin/q083570_.html): parameters -d, -i, -x, -n, -p, -l, -e; no -u and no usage data.
+- IBM MQ 9.4.x has no page on it: SSFKSJ_9.4.0/overview/DistributedMetrics.html answers 404, and `ibm-mq/9.4.x?topic=mq-deployment-usage-data-collection` gives only the index.
+- The image 9.4.5.1-r1 (amd64 manifest sha256:a0f12c395731015e73a773e724001c43e987f07b1b58e20ffccc5be02bdafd52; the layer sha256:4aadc448e5ec695e79e89a7ec7df1086b47bb89c56e8ef8c44705df337da3380 listed, not run) holds no licence but the `Developer` set.
+- mq-container (branches 9.4.5 and master: README, `docs/usage.md`, `docs/developer-config.md`, CHANGELOG up to 10.0.1.0) says nothing about usage data or `setmqinst -u`.
+
+### The Java client
+
+The jar `com.ibm.mq.allclient.jar` 9.4.5.1 and the jars it requires are in the developer image itself, so they can be taken from there under L-HYGL-6STWD6; the copy on Maven Central falls under another licence and is not used.
+
+- The image 9.4.5.1-r1 (layer above): `opt/mqm/java/lib/com.ibm.mq.allclient.jar` (8 490 137 bytes, 2026-05-09), also `com.ibm.mq.jakarta.client.jar`; `opt/mqm/lap/licenses/` holds only `Developer/` (L-HYGL-6STWD6). The Dockerfile of mq-container (branch 9.4.5, `Dockerfile-server`) builds it with `genmqpkg_incjava=1` and `genmqpkg_incjre=1`.
+- IBM MQ 9.4.x, "IBM MQ classes for JMS/Jakarta Messaging relocatable JAR files" (SSFKSJ_9.4.0/develop/q134770_.html): "Within an enterprise, the following files can be moved to systems that need to run IBM MQ classes for JMS or IBM MQ classes for Jakarta Messaging:", among them `com.ibm.mq.allclient.jar`.
+  - The page lists 13 files. Required with the allclient jar: "The Bouncy Castle security provider and CMS support JAR files are required." (`bcpkix-jdk18on.jar`, `bcprov-jdk18on.jar`, `bcutil-jdk18on.jar` from 9.4.0) and "The org.json.jar file is required." (for CCDTs in JSON). `jms.jar` "contains the JMS 1.1 and JMS 2.0 interfaces"; the page does not say whether it is needed without JMS. `fscontext.jar` and `providerutil.jar` "are required if your application performs JNDI lookups using a file system context", which the tests do not do. Read by a web fetch on 2026-12-22.
+  - All of them are in `opt/mqm/java/lib/` of the image (layer listing above), so the Java tests copy `com.ibm.mq.allclient.jar`, the three Bouncy Castle jars, `org.json.jar` and `jms.jar` together.
+  - Their licence is L-HYGL-6STWD6 too. The image's `opt/mqm/lap/licenses/Developer/notices` ("NOTICES AND INFORMATION", "IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024"; SHA-256 of the file ff0b76057cbc6fe08aa10558e07e13c7217d59c5876effa20ead28c50b275e4f) lists Bouncy Castle (`bcprov-jdk18on`, `bcpkix-jdk18on`, `bcutil-jdk18on`), `javax.jms-api` and `jakarta.jms-api`, and says "the third party code identified below is subject to the terms and conditions of the IBM license agreement for the Program and not the license terms that may be contained in the notices below". `org.json` is not named in it.
+  - `opt/mqm/lap/licenses/Developer/non_ibm_license` of the image (SHA-256 862f84946d8fa6f910dc46dc7b6ff5110f1618822f96ef1463d66070ef492794), the "Separately Licensed Code" which is not under the IBM agreement, names only GPL and OFL parts (crmsh, DRBD, Pacemaker, Semeru Open Edition, IBM Plex fonts, and parts of the container and Liberty), none of the jars above.
+- IBM MQ 9.4.x, q126140_: client components are "unlimited installs", "will not be counted against your purchased IBM MQ entitlement", and "The IBM MQ Clients ... are licensed under the IBM MQ Client license terms in the IBM MQ product license" (also SSFKSJ_9.4.0/overview/q133770_.html, the client for .NET).
+- `com.ibm.mq.allclient` on Maven Central ("IBM MQ classes for JMS and Java"; the jar of 10.0.1.0, `Implementation-Version: 10.0.1.0 - p1001-L260922`, holds no licence file). The POM names the "IBM International Program License Agreement": L-ASCR-N5A7RX for 9.4.5.1, L-MKDD-7KHY2Q for 10.0.1.0 (the csol/terms URLs of the POMs are script pages; read through weblap). In L-ASCR-N5A7RX the purpose decides which agreement applies:
+  - Its head: "If Licensee is obtaining the Program for purposes of productive use (other than evaluation, testing, trial "try or buy," or demonstration)", Licensee accepts the IPLA; "If Licensee is obtaining the Program for the purpose of evaluation, testing, trial "try or buy," or demonstration (collectively, an "Evaluation")", Licensee accepts both the Evaluation License and the IPLA. "The Evaluation License will apply during the term of Licensee's Evaluation."; the IPLA applies after it only with "a procurement agreement (e.g., the IBM International Passport Advantage ...)".
+  - "IBM MQ 9.4 - 02/2025 (Evaluation)" and "IBM MQ for Non-Production Environment 9.4 - 02/2025 (Evaluation)": "If Client does not have previously agreed to license terms in effect for the Program, the International License Agreement for Evaluation of Programs (i125-5543-06) applies." This sentence only names the base agreement of the evaluation programs. "The evaluation period begins on the date that Licensee agrees to the terms of this Agreement and ends after 90 days."; i125-5543-06: "Licensee will destroy the Program and all copies made of it within ten days of the end of the Evaluation Period."
+  - "IBM MQ 9.4 - 02/2025 (5724-H72)": the same sentence names the IPLA (i125-3301-15) as its base agreement when no terms were agreed. "IBM MQ Client 9.4" is among the "Components Not Used for Establishing Required Entitlements"; "Redistributables may be distributed, in object-code form, only as part of Licensee's value-added application that was developed using the Program".
+  - So our use, testing without a paid entitlement, is an Evaluation: the jar from Maven would be under the 90-day evaluation licence. The `Production` set of the 9.4.5.1 C client is the same text (`lap/licenses/Production/LI_en`).
+  - IBM MQ 9.4.x, "Obtaining the IBM MQ classes for JMS ... separately" (SSFKSJ_9.4.0/develop/q128170_.html): the self-extracting jar from Fix Central shows the same two agreements. "Java application development using a Maven repository" (SSFKSJ_latest/develop/q133650_.html) says nothing about the licence.
+- The page "IBM MQ Redistributable Components" (IBM MQ 10.0.x, read by a web fetch; its parent topic is "IBM MQ license information", q126140_) lists "IBM MQ Clients from IBM Fix Central" and "IBM MQ Java Client components from Maven" (com.ibm.mq.allclient) as redistributable under IBM MQ, IBM MQ Advanced, the Appliance and the z/OS editions, with the condition "The queue manager to which the application connects must be entitled with one of the above Programs". IBM MQ Advanced for Developers is not in that list, so nothing may be redistributed with a developer queue manager. Using a client in our own tests is not redistribution.
+- The C redistributable client, https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/ (read on 2026-12-22). Each archive has two sets of licences, `lap/licenses/Developer/LI_*` and `lap/licenses/Production/LI_*`:
+  - `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz` (2026-05-07, SHA-256 d01fa65721639040755ab155291d1f6327bd429e4f503748abe0f3b3a04fa853): Developer is L-HYGL-6STWD6, the licence of the image; Production is L-ASCR-N5A7RX. Its `java/lib` holds only `com.ibm.mq.tools.ras.jar`, no allclient.
+  - `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz` (2026-10-13, SHA-256 f8f467d5e42001cc5cbe780b07d971fd2b0850de321753c4814ceced5248915e): Developer is L-GWLM-M6WVZU; Production is L-MKDD-7KHY2Q and the other 10.0 editions. It also holds the copybooks `inc/CMQ*`.
+- Two IBM Developer tutorials, read as leads, state no licence: developer.ibm.com/tutorials/mq-develop-mq-jms/ (2026-09-24) fetches `com.ibm.mq.jakarta.client` from Maven Central; developer.ibm.com/tutorials/mq-connect-app-queue-manager-containers/ (2026-06-14) runs the image with `LICENSE=accept`.
+
+### Licensing tools on EC2
+
+No licensing tool (IBM License Metric Tool, IBM License Service) is needed: the developer licence counts nothing.
+
+- The IBM software policy "Eligible Public Cloud BYOSL Policy" (https://www.ibm.com/software/passportadvantage/eligible-public-cloud-byosl-policy, read on 2026-12-22, last change log March 2024):
+  - It "allows you to deploy and execute on an Eligible Public Cloud (EPC) any IBM software licensed to you directly or through an authorized IBM reseller under IBM license terms, subject to the use authorizations and restrictions stated in the applicable governing license agreements"; its table lists under Amazon "EC2 Instances & Dedicated Instances (Inc., AWS Outpost instances)", with the licensing tools "Traditional Deployments: IBM License Metric Tool".
+  - "The "Required IBM Licensing Tools" are mandatory only when deploying capacity-based products (i.e., those licensed using Processor Value Unit (PVU) or Virtual Processor Core (VPC) metrics)."
+  - Note 1: "In all instances: 1 vCPU = 1 Core = 1 VPC = 70 PVUs".
+  - (http://www.ibm.com/softwarepolicies redirects to a script page of IBM Terms, which curl cannot read.)
+- L-HYGL-6STWD6 has no PVU or VPC metric (see above).
+- IBM MQ 9.4.x, "License annotations when building your own IBM MQ container image" (SSFKSJ_9.4.0/container/ctr_license_annot.html): for "IBM MQ Advanced for Developers (Non-Warranted)", productID "2f886a3eefbe4ccb89b2adb97c78b9cb", productMetric "FREE". The annotations are read by the IBM License Service in "Kubernetes and Red Hat OpenShift Container Platform environments"; the plan runs plain Docker.
+
+### The password secret
+
+The image reads the password of `app` from the file `/run/secrets/mqAppPassword` (and of `admin` from `/run/secrets/mqAdminPassword`).
+
+- mq-container, branch 9.4.5 (commit e5623790f0e6658267ef8a715ad844f35544a4aa), Apache License 2.0:
+  - `docs/pluggable-connauth.md`: "`mqAppPassword` and `mqAdminPassword` secrets passed to the container are mounted under /run/secrets directory."
+  - `internal/simpleauth/simpleauth.go` line 39: `const MQ_APP_USER_SECRET_PATH = "/run/secrets/mqAppPassword"` (SHA-256 of the file 47dc75af5acba1b5714a04aad48707a2a8ce88d5689c4cb4d7272b0ac8c80dd3); `authservice/mqsimpleauth/src/simpleauth.h` line 23: `#define MQ_APP_SECRET_FILE_DEFAULT "/run/secrets/mqAppPassword"`.
+  - The same paths on master (10.0.1.0), which also logs that `MQ_APP_PASSWORD` is ignored when the file exists.
+- So plain Docker needs no Swarm: a file mounted read-only at that path is enough (`-v <file>:/run/secrets/mqAppPassword:ro`).
+
+### The image and its configuration
+
+- icr.io, list of tags read on 2026-12-22 with an anonymous token: the newest developer image is `9.4.5.1-r1`, index digest `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`. There is no 10.0 image yet, although there are 10.0 clients (mq-container master has a 10.0.1.0 change log).
+- The developer configuration of the image (mq-container, branch 9.4.5, `docs/developer-config.md` and `docs/usage.md`):
+  - `LICENSE=accept` or `view`; without it the container stops with a usage statement. `MQ_QMGR_NAME` names the queue manager.
+  - Ports: 1414 the listener, 9443 the web console (`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` turns it off), 9157 the metrics with `MQ_ENABLE_METRICS=true`. These metrics are Prometheus metrics of the queue manager, not usage data.
+  - Objects, unless `MQ_DEV=false`: queues DEV.QUEUE.1 to 3, DEV.DEAD.LETTER.QUEUE, topic DEV.BASE.TOPIC, channels DEV.ADMIN.SVRCONN and DEV.APP.SVRCONN.
+  - From 9.4.0 the passwords of `admin` and `app` come only from the secrets `mqAdminPassword` and `mqAppPassword`; `MQ_ADMIN_PASSWORD` and `MQ_APP_PASSWORD` are deprecated. The examples use Podman secrets and Docker Swarm.
+  - MQSC files in `/etc/mqm` are run when the queue manager is created; MQ commands run with `docker exec`, for example `dspmq`.
+
+### Unclear
+
+- Whether automated tests count as "unit testing". Neither the licence (in five languages), nor IBM MQ license information, nor the README, nor the docs page defines the term.
+  - Issue ibm-messaging/mq-container#484 (2021-12-02, still open) asks exactly this for a Jenkins worker. The one answer (2022-04-12) is by callumpjackson, an IBM employee: GitHub shows no role of his in mq-container, but his commits to ibm-messaging/mq-helm carry the address callumj@uk.ibm.com. He says the "test pipeline" in that case "is not limited to "unit testing", and therefore should be licensed", with the licence annotations set for the IBM License Service. The asker then asked "How do you define unit testing?" and got no answer. The clause on servers of several developers was already in the developer licence then (L-APIG-BYHCL7, 07/2021). It is a lead, not evidence, and it points against automated tests.
+  - Our reading: the tests check Cobaltite's own code during its development, are run by its developers on a server they share, and serve no production and no third party. That is "internal development"; whether it is also "unit testing" only IBM can say. IBM sells "IBM MQ Advanced for Non-Production Environment" for "development, test and staging environments".
+  - Web searches: `IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`; `"MQ Advanced for Developers" license "unit testing" CI pipeline automated test allowed`; `"MQ Advanced for Developers" ライセンス ユニット・テスト 開発者のマシン CI`; `"IBM MQ Advanced for Developers" "unit testing" "multiple developers" servers license clarification shared test server`. They found issue #484, IBM MQ license information of 9.0 to 9.4, a reseller page, third-party licensing blogs (not evidence) and the flyer "WebSphere MQ Advanced for Developers" (public.dhe.ibm.com, MQ_Advanced_Developer_flyer_V3.pdf: "free to download for development & testing purposes on your desktop"; old, and it says it does not alter the licence).
+
+### Not found
+
+- weblap gives the English text whatever language is asked (`language=` by form, `lang=`); the translations came from the C client instead.
+- The page of the container image through `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` gave only the index of the documentation; the URL with SSFKSJ_9.4.0 gave the page. Pages of www.ibm.com/docs answer curl with an error page; they were read by a web fetch.
+- IBM Community thread "mq license agreement" (2024-04) is about `mqlicense -accept`, not about these points.
+- `org.json.jar` has no entry in the image's `notices` or `non_ibm_license` (searched for `org.json`, `json-java`, `JSON in Java`; the JSON entries there belong to RapidJSON and other parts). Nothing names a separate licence for it, so it ships as part of the Program under L-HYGL-6STWD6. (2026-12-22; the files were taken from layer sha256:4aadc448… of the image, streamed and not run.)
+- q134770_ answers curl with 403 and is not in the Wayback Machine; it was read by a web fetch on 2026-12-22.
+- `reference/` had no IBM MQ manual or licence; the licence texts are now in `reference/ibm/mq-licences/` (registration in README and SHA256SUMS pending).
 
 <a id="procobol-multibyte-columns"></a>
 
@@ -1448,3 +1783,30 @@ Checked on 2026-12-22 for [input.md](input.md#procobol-ireclen) (ledger T0139). 
   - A source read as UTF-8 with a character above ASCII is outside what 11.1 to 26 support, whatever the columns say. Counting UTF-8 bytes there rests on no page.
   - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
   - Tabs: no page of any release.
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus and Pro\*COBOL: EUC half-width katakana in the columns
+
+Checked on 2026-12-22 (ledger T0154). Micro Focus counts the columns of a source line in bytes: its manuals say that a Shift-JIS half-width katakana, which becomes two bytes in EUC, moves the source code so that it no longer compiles. No Oracle page gives the unit for Pro\*COBOL input lines, and the indirect evidence of T0139 also points to bytes (see [above](#procobol-multibyte-columns)). So an EUC half-width katakana counts as two columns for both, and the two counts never put a character in different areas. Recommendation: drop the refusal of T0123 and count bytes.
+
+- **Micro Focus: what the pages say.**
+  - FLAGEUC, message 1092: "Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." Message 1090: "Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC." (Visual COBOL 8.0 for Eclipse on Windows, `HRCDRHCDIRCH`; the Japanese of Visual COBOL 8.0 and 11.0, same page ID: 「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」). Messages Reference 12.0: COBCH1090, COBCH1091 and COBCH1092 (`nlk1742953220937`, `rmb1742953221009`, `oan1742953221084`; titles only).
+  - Variable format: "this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters" (Enterprise Developer 2.1, `HRLHLHINTR01U999`; Visual COBOL 11.0 Japanese, same ID: 「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」; Object COBOL 4.1 `lrintr.htm`; Server Express 5.1 Japanese `lhintr.htm`). The limit is 250 bytes.
+  - Free format: the maximum length of a source line in UTF-8 is 256 bytes of source (Visual COBOL 11.0 Japanese, `HRLHLHINTR01U008`).
+  - Glossary: a column is "A character position within a print line", and a character position "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY" (Object COBOL 4.1 `lrglos.htm`; Visual COBOL 11.0 Japanese `HRLHLHGLOS01`, 列位置 and 文字位置).
+  - Mixed literals: the programmer must keep the two bytes of a DBCS code from being split (Visual COBOL 11.0 Japanese `HRLHLHDBCS01S015`: 「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」).
+  - EUC half-width katakana is a "hybrid double-byte character" and cannot be used in ALPHABET IS (Visual COBOL 11.0 Japanese `HRLHLHEDBC0I`).
+  - Object COBOL 4.1 Programmer's Guide, chapter 7 (`prnals.htm`): editing and cursor movement in the tools "are by byte and not by character", and in the Editor "You cannot split DBCS characters across margin boundaries".
+- **Pro\*COBOL.** Bug 1885390 (fixed in 9.2.0), Japanese README of 11.1 (E05740-04) and 10.1: 「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」. It is about the length of the generated FILLER (a length in bytes), not about input columns. The rest is in [Pro\*COBOL: multibyte characters in the columns](#procobol-multibyte-columns).
+- **IBM, context only.** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character." (Enterprise COBOL for z/OS 6.4 Language Reference, SC27-8713-03, glossary).
+- **Searched without a result.**
+  - Visual COBOL 11.0 Japanese (local, all pages): 半角カ, EUC, 72/73 with バイト, 桁, カラム, 列. Only the pages above, and the rule that a `$SET` directive must end by column 72 (`HRCDRHCDIR0X`), with no unit.
+  - Server Express 4.0 SP1 to 5.1, Net Express 5.0 to 5.1, Mainframe Express 3.0 (English, local): katakana; only the DBCS pages of the Language Reference (`lhedbc0i`, `lhedbc0u`) and class library methods (asDBKatakana, asSBKatakana).
+  - Server Express 2.2, 4.0 SP1, 5.0 and 5.1 and Net Express 5.0 in Japanese (local, decoded from Shift_JIS): 半角カ and EUC are only in `lhedbc01.htm` of 5.0 and 5.1 (ALPHABET: in EUC half-width katakana 「シフト・コードと組み合わせて2バイトで使用される」, and the NCHAR examples); the source format page of 5.1 (`lhintr.htm`) says カラム and gives the variable format limit as above. Nothing on EUC columns.
+  - Pro\*COBOL for Windows Getting Started 9.2 and 1.8.77, Japanese (J06341-01, https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf, saved to `reference/oracle/t0154/`): nothing on columns, bytes, EUC or kana.
+  - Web searches, 2026-12-22: "Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル", "Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式", "\"Pro*COBOL\" \"1885390\"": only Oracle guides, Fujitsu, Hitachi and NEC manuals, nothing on the question.
+- **Pages saved (not committed).** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html` (https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html), `reference/micro-focus/t0154/msg12-*.json` (https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>), `reference/oracle/t0154/J06341-01.pdf`.
+- **What this means for Cobaltite.**
+  - In a Shift_JIS or EUC source (`--encoding`), the areas of fixed format (7, 8 to 11, 12 to 72, 73 to 80) are counted in bytes of the encoding, for the Micro Focus reading and for Pro\*COBOL blocks alike. The refusal where the two counts differ can go.
+  - Tests should name `HRCDRHCDIRCH` and `HRLHLHINTR01U999`: an EUC line whose half-width katakana pushes text past byte 72 (ignored as columns 73 to 80), and the same line in Shift_JIS, where it stays in area B.

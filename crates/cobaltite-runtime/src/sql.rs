@@ -302,7 +302,14 @@ pub struct OracleSqlda<P> {
     /// (`run.byte-order`): with the lowest byte first if this is true. "For byte-swapped
     /// platforms, use COMP5 instead of COMP when declaring a SQLDA" (Pro*COBOL Programmer's
     /// Guide 10.2, 11-3), and Table 11-2 has COMP5 for INTEGER there (26, GUID-55C667BD).
+    /// The same order for the length fields of VARCHAR (9), VARRAW (15), LONG VARCHAR (94)
+    /// and LONG VARRAW (95), which Pro*COBOL declares `PIC S9(4) COMP` (10.2, 4-21), COMP-5
+    /// with `COMP-5=yes`; with `COMP-5=no` "precompiled files generally do not run on Intel
+    /// platforms" (Getting Started for Windows 10.2, 2-2).
     pub is_little: bool,
+    /// COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what a
+    /// buffer of FLOAT (4) is, "the length of COMP-1 numbers on your system" (10.2, 11-14).
+    pub binary_floats: bool,
 }
 
 /// A descriptor of ANSI dynamic SQL of Pro*COBOL (Programmer's Guide 10.2, chapter 10), by
@@ -540,6 +547,11 @@ pub struct External {
     pub scale: Option<i64>,
     /// CONVBUFSZ, which only tells the runtime how large its conversion buffer is (4-36).
     pub conv_buffer: Option<u64>,
+    /// The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW has its lowest byte
+    /// first. Only for the buffers of Oracle dynamic SQL Method 4 on a little-endian machine,
+    /// which SQLLIB reads in the order of the bytes of the machine, as it reads INTEGER (3)
+    /// (see `OracleSqlda::is_little`); EXEC SQL VAR keeps the high-order byte first.
+    pub little_prefix: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -762,6 +774,7 @@ impl<P> OracleSqlda<P> {
             indicator_name_max: self.indicator_name_max.as_ref().map(&mut *f),
             indicator_name_len: self.indicator_name_len.as_ref().map(&mut *f),
             is_little: self.is_little,
+            binary_floats: self.binary_floats,
         }
     }
 }

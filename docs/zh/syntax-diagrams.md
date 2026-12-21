@@ -4,7 +4,7 @@
 
 | 方言 | 版本 | 已转写（最新版本） | 规格 |
 | --- | --- | --- | --- |
-| [Micro Focus](syntax-diagrams/mf.md) | 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0 | 654/654 | 827 |
+| [Micro Focus](syntax-diagrams/mf.md) | 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0 | 654/654 | 842 |
 | [IBM Enterprise COBOL](syntax-diagrams/ibm.md) | 4.2, 5.2, 6.1, 6.2, 6.3, 6.4 | 298/300 | 315 |
 | [Fujitsu NetCOBOL](syntax-diagrams/fujitsu.md) | 10.2, 10.5, 11.0, 11.1, 12.2 | 575/575 | 598 |
 | [RM/COBOL](syntax-diagrams/rm.md) | 12 | 335/335 | 328 |

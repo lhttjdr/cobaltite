@@ -76,7 +76,9 @@ const MICRO_FOCUS: Book = Book {
     // names these versions where the picture of that version draws its syntax (the same bytes as
     // the image of 3.0, or drawn again and read against it), and a spec `@2.1-2.3` or the like
     // transcribes a picture which draws other syntax; the rest waits (docs/todo.md). The JVM
-    // COBOL reference of 2.x is not here, so its diagrams are not part of this check.
+    // COBOL reference of 2.x (the managed COBOL reference, www.amc.rocketsoftware.co.jp/manuals/
+    // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
+    // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence.md).
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
 };
 
@@ -1744,19 +1746,28 @@ fn diagrams_of_open_esql() {
 /// 3.0 and 4.0 share level 19, so a later variant made at 4.0 never had to be reported at the
 /// level of 3.0, and the grammar has no mark which tells 16 to 18 from 19. The checks that the
 /// partial levels report it are left out until the grammar can tell (docs/todo.md); this list is
-/// to be emptied.
+/// to be emptied. The same holds for JVM families whose picture of 2.1 to 2.2 Update 2 draws less
+/// than that of 2.3, which shares level 18 with 2.2 Update 2, and of which no other page dates
+/// the rest (GUID-123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020): levels 16 and 17
+/// are to report it.
 const PARTIAL_OPEN: &[&str] = &[
     "GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34",
+    "GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8",
+    "GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D",
     "GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B",
     "GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E",
     "GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE",
     "GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E",
     "GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B",
     "GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A",
+    "GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469",
+    "GUID-81641E74-444C-47FA-9E2E-C41FAFF56644",
     "GUID-924AD690-08EE-4983-BCAD-D6DE0D989609",
+    "GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC",
     "GUID-C49355E8-0466-49FE-89E7-0DB7F2D64B05",
     "GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58",
     "GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942",
+    "GUID-DFCD0020-35BF-4FAF-83E7-507150680859",
     "HRLHLHPDF804IMG",
     "HRLHLHPDF805IMG",
     "HRLHLHPDF821IMG",
@@ -1771,8 +1782,9 @@ const PARTIAL_OPEN: &[&str] = &[
 
 /// The `known:` line which covers a check at the level of a partial version: the same sentence
 /// and outcome at the level of the first version of the book which is not partial. A spec names a
-/// partial version only where its image has the bytes of that version, so the reason of the line
-/// is the same.
+/// partial version only where that version draws the syntax of the spec (an image with the bytes
+/// of 3.0 or of 5.0, a picture drawn again with the same syntax, as HRLHLHPDF310IMG@2.1-2.3, or
+/// the same syntax given as text, as HRLHLHPDF212 of 2.1), so the reason of the line is the same.
 fn carry_known(spec: &Spec, text: &str, what: &str) -> Option<usize> {
     let book = spec.book;
     let (level, outcome) = what.split_once(' ')?;

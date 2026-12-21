@@ -212,6 +212,11 @@ IBM と Micro Focus がそのような数をどう扱うかを、2026-12-17 に�
 
 `READ` がレコード領域より短いレコードを返した後、領域の残りのバイトに何が入るかは、IBM のマニュアルにもサポートページにも書かれていない。触れているものはすべて未定義（undefined）としており、1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで変わらない。したがって `run.files.rest-of-area = "undefined"` はそのまま。2026-12-22 に調査（T0107）。
 
+決定：これらのバイトを使うプログラムは引き続き拒否する。範囲を広げた調査と下の 14 本の NIST プログラムの確認の後、2026-12-22 にユーザーがそう決めた。どのプログラムも、これらのバイトで PASS か FAIL を決めてはいない。
+
+- ANSI X3.23-1985、READ の一般規則 13（p. VII-47）。
+- ISO/IEC FCD 1989:2001、B.2 の 39（p. 701）と、ISO/IEC CD 1.2 1989:20xx（2009）、A.2 の 42（p. 728）：明示的に未定義。
+
 マニュアルの記述（各版の Language Reference の READ に同じ文がある）：
 
 | マニュアル | ページ | 記述 |
@@ -243,6 +248,83 @@ IBM と Micro Focus がそのような数をどう扱うかを、2026-12-17 に�
 - IBM Support：APAR PH17873（SAME RECORD AREA の中の可変長ソートレコードが 4 バイトずれる）は不具合の話で、領域の残りとは関係ない。"COBOL for OS/390 & VM documentation library" のページから上記の PDF のリンクを得た。
 - Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` と `www-1` のホストは 404、`www.ibm.com` のものは IBM のログインページへ転送、CDX 検索は "Temporarily Offline"。
 - Web 検索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
+
+### 範囲を広げた調査（T0129）
+
+COBOL のマニュアルの外にも、これらのバイトを定める資料はない。規格はこれを明示的に未定義（explicitly undefined）とし、処理系定義（implementor-defined）とはしていないので、IBM が文書化する必要はない。QSAM と VSAM はレコードを移すか、バッファー内のレコードを指すだけである。これらのバイトに触れる 14 本の CCVS85 プログラムも、どれもそれで PASS か FAIL を決めてはいない。`run.files.rest-of-area = "undefined"` はそのまま（上の決定）。2026-12-22 に英語、日本語、ドイツ語、フランス語、中国語で調査（T0129）。
+
+規格：
+
+- ANSI X3.23-1985（FIPS PUB 21-2）、Sequential I-O、READ、一般規則 13（p. VII-47）："the portion of the record area which is to the right of the last valid character read is undefined"（スキャンの読み取りでは "to be right"）。
+- 同じ規格の "Undefined Language Element List" の (14)（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." これが指すのは READ の一般規則 6（p. VII-45：複数のレコード記述が一つの領域を共有する）で、規則 13 ではない。1985 年の一覧に規則 13 を引く項目はない。1.6 節（p. I-9）：そうした状況を許すプログラムも "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
+- ISO/IEC FCD 1989:2001、14.10.29 READ の一般規則 13（p. 504）と、B.2 "Undefined language element list" の 39（p. 701）。この項目は一般規則 13 を直接引いている。処理系が文書化すべき B.1（implementor-defined の一覧）にはない。
+- ISO/IEC 1989:20xx CD 1.2（2009 年、2014 年版の草案）、14.9.29 READ の一般規則 13（p. 535）と A.2 の 42（p. 728）。この項目は一般規則 13 を直接引いている。A.1 にはない。3.4 節（p. 7）："the resultant execution is not defined by standard COBOL"。
+- ISO/IEC 1989:2014 と 2023：ここにあるのは見本（目次）だけで、本文は ISO の販売品。
+
+CCVS85 自身：IBM の規則でこれらのバイトを使う 14 本のプログラムは、どれもそれで PASS か FAIL を決めてはいない。使われるのは、情報テスト、比較されないコピー、より短い項目への MOVE、どちらの状態でも合格とするテストの `REWRITE` のいずれかである。2026-12-22 に `../koopa/testsuite/cobol85` で確認。数字は `.CBL` ファイルの行番号。
+
+| プログラム | これらのバイトが PASS/FAIL を決めるか | 行 |
+| --- | --- | --- |
+| SQ107A | いいえ：情報テスト。`IF SQ-VS7-RECNO` は注記 "MAXIMUM RECORD SIZE WRITTEN" か "NO DEFINITE CONCLUSION POSSIBLE" を選ぶだけ | 節 637–703；IF 649、669、691 |
+| SQ218A | いいえ：同じ情報節（`SQ-VS6-RECNO`）。0001 節は短いレコードの先頭 120 バイトしか見ない（489–496） | 628–694；IF 640、660、682 |
+| SQ219A | いいえ：同上 | 631–697；IF 643、663、685 |
+| SQ220A | いいえ：同上（`SQ-VS7-RECNO`） | 649–715；IF 661、681、703 |
+| SQ221A | いいえ：同上 | 646–712；IF 658、678、700 |
+| SQ222A | いいえ：同上 | 630–696；IF 642、662、684 |
+| SQ223A | いいえ：同上 | 640–706；IF 652、672、694 |
+| SQ224A | いいえ：コピーだけ。READ のたびに `MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` が 2048 文字すべてを写す。テストが比べるのは `RECORD-LENGTH` と件数だけ（490）。コピーは `READ ... INTO`（504）で上書きされ、比較されない | 484–493、504 |
+| IX105A | いいえ：情報テスト。短いレコード KEY00010、KEY00100、KEY00071 の後、`IF REC-NUMBER-1B/2B/3B` は COMPUTED-A と SHORT-SW を設定するだけで、注記は "INFO ONLY-SEE PROGRAM"。SHORT-SW は文言を選ぶだけ（579–581、717–721、860–864）。PASS のテストは長いレコードを読む（574、712、802、855） | 536–552、676–692、819–835 |
+| RL106A | いいえ：情報テスト。短いレコード 10、5、6、2 の後、`IF REC-NUMBER-4B/5B/6B` は COMPUTED-A を "FIXED LENGTH RECORDS" にするだけ。PASS のテストは長いレコード 7 と 12 を読む（755、804） | 570–587、660–691、769–791 |
+| IX217A | いいえ：コピーだけ。短いレコード 26–50（200 文字）の後の `MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` で、201–240 バイト目が ALTERNATE-KEY2 と FILLER に入る。テストが比べるのは `XRECORD-NUMBER` だけ（662、672） | 655–675 |
+| IX121A | いいえ：書き出すだけ。240 文字のレコードを 5 回 READ した後、`REWRITE IX-VS2R1-F-G-280` が 280 文字を書き、そのうち 241–280 は一度も設定されていない。テストは状態 00 でも 44 でも合格（743–746）で、ファイルはその後読まれない | 734–756 |
+| RL207A | いいえ：より短い項目への MOVE。レコード 1–10 は 120 文字（RL206A 407–418）で、`MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` はその分しか使わない。より長い MOVE（701、747、793、856、919）が読むレコードは少なくとも同じ長さ。948–1062 には到達しない（947 で CCVS-EXIT へ飛ぶ）。[compatibility.md](compatibility.md) の MOVE の規則以降は実行される | 444、521、657 |
+| RL209A | いいえ：より短い項目への MOVE。レコード 1–250 は 120 文字。テストは `XRECORD-NUMBER` を比べる（448）。MOVE の規則以降は実行される | 438 |
+
+したがって 12 本は引き続き拒否され、RL207A と RL209A は実行される。
+
+SQ224A がレコード領域の残りを使う理由：レコードを最大の長さの項目一つ `SQ-VS7R1-FIRST PIC X(2048)`（74 行目）で記述し、読むときはその項目全体を作業用のコピーへ MOVE する。437 行目の書き出しの逆である。`MOVE` は送り出し側の全文字を取るので、最初の 18 文字のレコードでは、READ が与えていない 2030 バイトを取る。
+
+情報テストが問うもの：短いレコードを書いたとき、処理系がレコード領域全体を書くかどうか。SQ107A は節の中でそう述べている（"THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）。バイトがあれば RL106A は "FIXED LENGTH RECORDS"、IX105A は "LONG RECORD CREATED" を印字する。どちらの結果も受け入れられる。
+
+- CCVS85 User Guide 2.0 版（1986 年、NTIS PB89151310、161 ページ）：National Technical Reports Library には要約しかなく、本文はない。
+
+COBOL の下のデータ管理（z/OS DFSMS）：
+
+- z/OS 2.1 DFSMS Using Data Sets、SC23-6855-02、第 21 章 "Queued Access Method"（p. 348）："Move Mode. The system moves the record from a system input buffer to your work area"；"Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." p. 352："the record address returned from the most recent GET macro remains valid until you issue the next GET"。短いレコードの後ろのバイトには触れていない。
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets、SC23-6852-01、GENCB--RPL の AREA（p. 46）："a work area to and from which VSAM moves a data record"（OPTCD=MVE）、OPTCD=LOC では "the address of a data record within the I/O buffer"。作業域の残りには触れていない。
+- COBOL がどちらを使うか：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05、p. 12）と Enterprise COBOL 4.2 Programming Guide（p. 13）："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 のガイド（p. 10、上述）も同じで、SYSADATA の記号レコードには "Locate mode" フラグがある（Table 139、p. 935）。したがって入力ファイルは通常バッファー内で処理される。短いレコードの後ろのバイトがバッファーのその位置にあるものになるというのは、6.4 のガイドの "storage undefined" からの私たちの推論であり、そう述べたマニュアルはなく、これらのバイトを記述した文書もない。
+- Enterprise COBOL 6.4 Performance Tuning Guide、SC27-9202-02（"AWO" p. 16、"Using QSAM files" p. 57、"QSAM buffers"）：速度とバッファーの位置の話だけ。
+- Enterprise COBOL 6.4 Programming Guide の "File-definition (FD) storage"（p. 592）：プログラムを呼ぶたびに FD のストレージは "is allocated and available in its last-used state"。呼び出しの話で、READ の話ではない。
+
+Language Environment：
+
+- Enterprise COBOL 6.4 Programming Guide の "Location of data areas"（p. 41）：RENT プログラムの FD レコード領域をどこに割り当てるかは DATA オプションと HEAP 実行時オプションで決まる。位置の話だけ。
+- LE の STORAGE 実行時オプション（z/OS LE Programming Reference、`ceea500/clstora.htm`、検索で発見。ibm.com/docs は curl に 403 を返す）は、ヒープの割り当て時や解放時の値を決める。Migration Guide 6.4 は、場合によって（スパンレコードのファイル）WORKING-STORAGE を初期化できないと述べる。どちらも READ には触れていない。
+
+同じ IBM マニュアルの他の言語版（IBM Docs 6.4、`rlpsreada.html` と `rlpsreade.html` を WebFetch で読んだ。PDF の `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` は 403）：
+
+- 日本語："短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" 日本語の PDF も同じ：Enterprise COBOL 6.1 言語解説書、SC43-3031-04（publibfp `c4330314.pdf`）、pp. 450、451、454；Enterprise COBOL 3.1 言語解説書、SC88-9117-00（`c8891170.pdf`）、p. 372："この範囲を超えて格納されているデータ項目は定義されていません。"
+- ドイツ語："Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."；"Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."；READ の注意事項："der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert"。
+- フランス語："la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."；"Le "?" sont des caractères non définis dans la zone de saisie."
+- 中国語："读取较短的记录时，未定义其余记录区域的内容。"；"如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APAR とその他の IBM のページ（どれも不具合か別の話題）：
+
+- APAR PI95094（Enterprise COBOL 6.2、2018 年）："Extraneous garbage characters are seen in the output after a READ INTO of a variable length file"。INTO の項目が最大レコードより長い場合の、INTO の埋め方に関するコンパイラーの不具合で、修正済み。レコード領域の話ではない。
+- APAR PH08300 と PH19230（6.2、6.3）：SAME RECORD AREA の中の可変長ソートレコードが 4 バイトずれる。PH60896（6.4）：可変長ソートファイルの RETURN で予期しない文字が出る。いずれも不具合。
+- APAR PI63286（V5）：PIC X(1) の連絡節項目を越えた参照。ファイルの話ではない。
+- IBM Ideas COBOLVUE-I-60：V5.1 は長さの合わない読み取りに状態 04 を返す。互換スイッチは 5.1.1 の 2014 年 9 月の PTF で提供済み。内容には触れていない。
+- COBOL Set for AIX Programming Guide（SC26-8423-03）と日本語の COBOL for AIX 3.1 プログラミング・ガイド（SC88-5744-00）：該当なし。
+
+フォーラム（手がかりとしてのみ）：
+
+- IBM-MAIN（listserv.ua.edu）：アーカイブの検索にはログインが必要。
+- Broadcom のナレッジ記事 53830（Easytrieve で、IBM COBOL ではない）：バッファーはクリアされないので、短いレコードでは前のレコードのバイトが見える。他社製品なので IBM COBOL の証拠にはならない。
+- 検索で見つかった tek-tips と community.ibm.com のスレッド：IBM の文書は引用されていない。
+
+Web 検索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record；Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義；"Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"；ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"；IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer；Language Environment STORAGE heap_alloc_value COBOL FD record area；"COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"；"VS COBOL II" "Application Programming Guide" SC26-4045（見つからず）；CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide。
+
+`reference/ibm/` に保存（README と SHA256SUMS への登録は別タスク）：`zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf`（publibfp `dgt3d402.pdf`）、`zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf`（publibz `dgt3d501.pdf`）、`enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`、`enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`、`enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf`（`igy6tg40.pdf`）、および `support/apar-PI95094.html`、`apar-PH19230.html`、`apar-PH08300.html`、`apar-PH60896.html`。
 
 <a id="mf-xml-extensions"></a>
 
@@ -1225,9 +1307,22 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **2.1 の英語の言語リファレンス**（`reference/micro-focus/enterprise-developer-2.1-en`、2013 年に保存された documentation.microfocus.com の infocenter）。
   - ここにある画像で 3.0 とバイトが同じもの：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`。5.0 とバイトが同じもの：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
   - 2.1 の `HRLHLHPDF310IMG` は `literal-5` を描き、2.1 から 2.3 の日本語の `lrpdf310` は `整数-5` を描く。
-  - ページが参照するがここにない画像は Wayback Machine から（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518）はいずれも 3.0 とバイトが同じ。`INTERFACEID2010IMG-low.png`（20130614063048）は 5.0 とバイトが同じ。
+  - ページが参照するが最初のダウンロードになかった画像は、Wayback Machine から取得し `reference/micro-focus/enterprise-developer-2.1-en` に置いた（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518）はいずれも 3.0 とバイトが同じ。`INTERFACEID2010IMG-low.png`（20130614063048）は 5.0 とバイトが同じ。
   - 保存なし（CDX 照会、2026-12-21）：`ENUMID2010IMG`（記録はあるが "not archived" が返る）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
-- **2.1 から 2.3 の日本語のマネージ COBOL リファレンス**：`https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`、85 の JVM ファミリー（`flag: none`）のページ。67 ファミリーは 5 版の一部またはすべてで 3.0 とバイトが同じ画像を参照する。17 は 2.1 から 2.2 Update 2 でバイトの違う画像を持つ。29 は一部またはすべての版でページが別の画像を参照するか、画像がない。
+- **2.2 から 2.3 は 2.1 からの推定。** 英語のページで 2.1 を書く仕様は 2.2 から 2.3 も書く（"2.1 にあるものは 2.2 から 2.3 も持つ"）。これは推定で、読んだものではない：
+  - 2.2 から 2.3 の英語のページは見つからない。
+  - 2.2 から 2.3 の日本語の図は英語の図より遅れている（2.2 Update 2 の `lrpdf603` はまだ OPTIONAL を描かない）。
+- **2.1 から 2.3 の日本語のマネージ COBOL リファレンス**：`https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`、保存先は `reference/micro-focus/enterprise-developer-{2.1,2.2,2.2-u1,2.2-u2,2.3}-ja/GUID-*`、85 の JVM ファミリー（`flag: none`）のページ。2026-12-22 に画像の SHA-256 で Visual COBOL 3.0 のページ（`…/manuals/VC30/Eclipse/<page>`）と比べた。以下の組はファミリーを数え、1 つのファミリーが 2 つの組に入ることがある（一部の版でバイトが違い、別の版ではページがない）ため、67 + 17 + 29 は 85 より多い。
+  - 67 ファミリーは 5 版の一部またはすべてで 3.0 とバイトが同じ画像を参照する。その仕様はそれらの版を書く。
+  - 17 ファミリーは 2.1 から 2.2 Update 2 でバイトの違う画像を持つ。2.3 は 3.0 とバイトが同じ。UNSTRING（GUID-09861D8F、2.2 Update 1 と 2）と文の一覧（GUID-37768407）は同じ構文を描くので、3.0 の仕様がそれらの版を書く。残りの 15 は `@2.1-2.2U2` として書き写す（STRING は `@2.2U1-2.2U2`）。
+  - これらの図にないが、Visual COBOL for Visual Studio 10.0 の Cumulative Changes がそれより早い版としているものは、3.0 の仕様の `known:` 行にする：コンストラクター、デリゲート、反復子、インデクサーのメソッド シグネチャと CONSTANT は 2.2 Update 1（p. 79）、名前付きパラメーターは 2.2（p. 84）、メソッドの SYNC は 2010 R4（p. 95）。コンストラクターのアクセス修飾子と STATIC は 2.1 の別のページにある（HRLHLHPDFX06、GUID-AD6B1202）。
+  - 6 ファミリー（GUID-123C80FB、129A6E5F、7FC564F6、81641E74、C13D0E12、DFCD0020：コレクションのリテラルのキー、INVALID KEY と終わりの語、見出しのないコンストラクターの文、型のないレベル 78 のフィールド）のそれ以外の新しい構文には、より早い日付がない。文法がレベル 16 と 17 の印を持つまで、これらは `PARTIAL_OPEN` に入れる。
+  - 29 ファミリーは一部の版でページがないか、ページが別の画像を描く。INSPECT、STRING、UNSTRING（2.2 Update 1 より前はページがない）は 2.1 の言語リファレンスの文なので `before: accepted`。ASSEMBLY-ATTRIBUTES は英語の 2.1 の HRLHLHPDF212 の文で 2.1 と 2.2 を書く。メソッド シグネチャ（2.2 Update 1 から、p. 79）と ATTRIBUTE-ID（2.3 から、p. 71）は `before: flagged`。
+  - 2.1 から 2.3 の式のページ（GUID-CF8F85BD）は expression、単項式、二項式、メソッド呼び出し式、添字式、literal、identifier しか描かず、3.0 の 14 の式を描かない。10 は `before: accepted`：オブジェクト プロパティ、連結、object-view、type of identifier は英語の 2.1 の言語リファレンス（HRLHLHCLANU045F008、014F006、045F010、045F013）による。TABLE OF、SIZE OF、INSTANCE OF、括弧は 2.1 のマネージのページの例による。RUN（2.2、p. 84）と METHOD（2.1、p. 88）は Cumulative Changes による。4 は 2.1 のどのページにも出ないので `before: flagged`：CONTAINS、角括弧の部分参照、NEW と連鎖コンストラクターのプロパティ初期化（PROP）。
+- **マネージのページは Wayback Machine にない**（2026-12-22）。
+  - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/GUID-` の CDX（前方一致、2012 年から 2025 年の 16075 件）には、JVM ファミリーの 42 ページと 85 画像のどれもない。
+  - それらの ID で `help/topic/` 全体を絞り込んだ照会は 503（"Temporarily Offline"）を返した。
+  - したがって 2.x の英語の図はそれらの版を決めない。決めるのは日本語の図と Cumulative Changes。
 - **TRY：CATCH の一意名を省略できるのはどのレベルからか**（2026-12-22）。レベル 16 から。レベル 12 から 15 では必要。
   - レベル 12：Net Express 5.0 の `lhpdfc0h.htm`（`reference/micro-focus/net-express-5.0`、Wayback 20061018190417）は各 `CATCH` の `identifier-1` について構文規則と一般規則を持ち、省略の規則はない。その画像 `lhpdfc0h.gif` は保存なし（`2006`、`2007` は 404）。Server Express 5.0 と 5.1 の日本語の `lrpdfc0h.gif` は `{ CATCH 一意名-1 無条件文-2 } ...` を描き、2.1 から 2.3 の日本語の図とバイトが同じ。
   - レベル 16：英語の 2.1 の `HRLHLHPDFC0H`（Wayback 20130310212748）は 3.0 の画像 `GUID-56C6A560-…-low.png` を参照し、一般規則 "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT" を加える。画像は保存なし（`20130310212748`、`2013`、`2014` は 404）。2.1 のマネージ COBOL リファレンス（`GUID-A29D74AC`）は `CATCH` と `FINALLY` を角括弧で描く。
@@ -1259,6 +1354,41 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - CICS の変換イメージがどの技法（ラウンドトリップ、強制サブセットなど）を使うか：dfhp3_dcprep にはなく、Web 検索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）では `ER` を使うという Db2 の助言しか見つかりませんでした。
 - CICS 自身の変換表のバイト：「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported」（Application Programming Guide 5.3、dfhp3_dcprep）ですが、それを示すページは見つかりませんでした。
 - `https://www.ibm.com/docs/...` と `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` は curl に 403 を返します。Web 取得なら HTML のページを読めます。`dfhp4h01.pdf` は 404、6.1 の `dfha4_attributes` は 404 です。
+
+<a id="cics-container-conversion"></a>
+## CICS：コンテナの変換
+
+2026-12-22 に、`FROMCODEPAGE` と `INTOCODEPAGE` のコードページ、`CONVERTST(NOCONVERT)` の値、CCSID 1201 と 1202 のバイト順を調べました（台帳 T0061）。結論は [cics.md](cics.md#conversion-of-containers) にあります。
+
+見つかったもの：
+
+- コードページの IANA の名前：CICS TS 5.3 Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`、`reference/ibm/`）、第 35 章「CICS-supported conversions」（dfht8kn）、表 33 から 69、361 から 373 ページ。`pdftotext -raw` で読みました。
+- これらの名前で大文字と小文字は区別されません：IANA のレジストリ「Character Sets」（`https://www.iana.org/assignments/character-sets/character-sets.xhtml`）の「no distinction is made between use of upper and lower case letters」。
+- `NOCONVERT` は「CVDAs and numeric values」（dfha813）で 734 で、すでに `crates/cobaltite-ir/src/cvda.txt` にあります。
+- オプションと条件：CICS TS 5.3 API リファレンス SC34-7402-00、PUT CONTAINER（428 から 431 ページ）と GET CONTAINER（284 から 288 ページ）。
+- 「Handling CCSID 1200」：Application Programming Guide 5.3 SC34-7401-00（dfhp3_dcprep、296 ページ）：バイト順マークが別に示さない限り 1200 はビッグエンディアンで、CICS は 1200、1201、1202 の間を自分で変換します。
+
+見つからなかったもの：
+
+- CCSID 1201 と 1202 のバイト順（後に T0141 で見つかりました。下を参照）。調べたもの：上の CICS TS 5.3 の 3 冊、z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`、「UTF-16 (big endian) 1200」だけ）、Enterprise COBOL 6.4 Language Reference（big-endian、little-endian、byte order mark という語だけ）、CDRA パッケージの索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`、1200 だけ）。`https://www.ibm.com/docs/api/v1/content/...` は curl に 403 を返し、Wayback Machine はそのとき停止中で、`publibfp.dhe.ibm.com/epubs/pdf/` の PDF 名 `cunu100_v2r3` から `cunu100_v2r5` と `cunu1a00` から `cunu1a30`（z/OS Unicode Services）は 404 でした。
+
+### CCSID 1201 と 1202 のバイト順
+
+1201 は UTF-16 ビッグエンディアン、1202 は UTF-16 リトルエンディアンで、1200 も UTF-16 ビッグエンディアンです（2026-12-22 に調査、台帳 T0141）。IBM の CCSID レジストリと CICS 自身のコードページ表の両方がそう書いています。
+
+見つかったもの：
+
+- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`）、付録 A「HTML coded character sets」、表 27、396 ページ：「Unicode UTF-16 big-endian utf-16be 1201」と「Unicode UTF-16 little-endian utf-16le 1202」、「UTF-16 utf-16 1200」。付録は「All of these values are valid for code page conversion options」と書き、WEB RECEIVE と WEB SEND（クライアントとサーバー）、WEB CONVERSE、DOCUMENT RETRIEVE、WEB READ FORMFIELD、WEB STARTBROWSE FORMFIELD が対象です。
+- CICS TS 5.2 Internet Guide SC34-7281-00（`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`）と CICS TS 5.6 のページ「HTML coded character sets」（dfhtldy、`https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`、web fetch で読みました）にも同じ行があります。
+- IBM Globalization の CCSID 情報文書（CDRA レジストリ、Wayback のキャプチャを `reference/ibm/globalization-ccsid/` に保存）：CCSID 1201（04B1、2014-11-30 のキャプチャ）「Data is big endian order」、エンコード方式 7200。CCSID 1202（04B2、2016-06-16）「Data is in little endian order」、エンコード方式 720B。CCSID 1200（04B0、2016-03-27）「Data is big endian order」、エンコード方式 7200。
+- エンコード方式のページ（`es.html`、2018-04-05 のキャプチャ）：7200 は「Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order」、720B は同じで「Little Endian order」。
+- 2 つのページの違いは私用領域だけです：1200 は「PUA of the BMP is IBM default in the last 256 code positions」、1201 は「PUA of the BMP is generic UDCs in all code positions」（同じページ）。IBM が書いていない推論：1200 と 1201 の間の変換で私用領域は変わらず、バイトもそのままですが、それはバイト順マークのない 1200 のデータだけです。dfhp3_dcprep（5.3、296 ページ）は「CICS respects the byte order marker for inbound conversions」と書いているので、BOM のある 1200 のデータはバイトが保たれません。
+
+未解決のもの（バイト順とは別）：
+
+- 1201 や 1202 のデータの先頭にあるバイト順マークを CICS が尊重するのか取り除くのか。dfhp3_dcprep（5.3、296 ページ）は「CICS respects the byte order marker for inbound conversions」と「All outbound data for CCSID 1200 is UTF16-BE」だけを書き、1201 や 1202 のデータの BOM について書いたページは見つかりませんでした。
+
+調べたが新しい答えがなかったもの：CICS TS 5.6「Unicode data」（gmgm001、1200、13488、17584 だけで、BOM がなければどれもビッグエンディアン）、IBM i 7.4「CCSID values defined on IBM i」（1200 と 13488 だけ）、Db2 for LUW 11.5「Supported territory codes and code pages」（読んだ部分は 1200 だけ）。比較のため CICS TS 4.x Internet Guide SC34-5445-00（`dfhtl00.pdf`）も取りましたが、UTF-16 のバイト順の表はありません。これらの資料で足りたので、z/OS Unicode Services User's Guide と CDRA SC09-2190 は必要ありませんでした。
 
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL：オプション COMP5 と FORMAT
@@ -1293,7 +1423,48 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **ドライバーのエラーの SQLCODE。** SQLSTATE のページは、`01` と `IM` 以外のすべてのクラスを -10000 としています。Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）、12.0 のメッセージ（fne1742952527671）です。SQLCODE のページは Visual COBOL 8.0 から「データベース提供の SQLCODE 値」と書きます（3.0 から 7.0 の HRDBRHESQL17 は値を挙げますがこの文はありません）。それでも ODBC のエラーに挙げる値は -10000 だけです。クラス `IM` の SQLCODE を挙げるページも、ODBC のネイティブ エラーが SQLCODE に入るとするページもありません。
 - **Web**（2026-12-22）：「-10000」でメッセージのリファレンスを検索し、上の microfocus.com と docs.rocketsoftware.com のページ、および Rocket コミュニティのスレッドが見つかりました。スレッドはマニュアルではありません。
 - **見つからなかったもの：** データベースを選ぶ指令やオプション。ダイアログのないときの `CONNECT WITH PROMPT` の動作。ODBC の診断情報の何が `SQLERRD(1)` と `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 の iaf1742952518103、Server Express 5.1 WP2 の rhesql15）に入るか。`INIT` の失敗のときの SQLSTATE。`NOALLOWSERVERSELECT` で OpenESQL が認識する `SELECT`。Oracle、Db2、SQL Server 以外のデータベースでの OS 認証。
-- **レビューで記した食い違いと欠け（2026-12-22）：** HRDBRHSQLO0G では `DB` が ODBC DSN ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。11.0 の `WHERECURRENT` のページは HTML のコメントに「Windows 環境にのみ該当」とあり、表示されません。12.0 の hff1742952527287 にはありません。「Visual COBOL にはこのオプションがない」の根拠は、Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` がないことだけです。
+- **レビューで記した食い違いと欠け（2026-12-22）：** HRDBRHSQLO0G では `DB` が ODBC DSN ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。11.0 の `WHERECURRENT` のページは HTML のコメントに「Windows 環境にのみ該当」とあり、表示されません。12.0 の hff1742952527287 にはありません。「Visual COBOL にはこのオプションがない」の根拠は、Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` がないことだけです。同じ日にこの 4 点を調べ直しました（下記）。
+
+### 調べ直し：WITH NO PROMPT、INIT と DB、WHERECURRENT、DIALECT、文のプレフィックス
+
+2026-12-22（T0131）に、不明な点を範囲を広げて（他のバージョン、他の言語、Web）調べるようにとのユーザーの依頼で調べました。
+
+- **`WITH NO PROMPT`：どこにも説明がありません。`WITH PROMPT` はプラットフォームで違います。**
+  - ローカルの `reference/micro-focus/`：Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0（`dbembe.htm`）と 5.1 WP2（`rhesql07.htm`）、Visual COBOL と Enterprise Developer 3.0 から 11.0 の英語と日本語（`HRDBRHESQL07`）、12.0（`bcj1764777205979`）の CONNECT のページ。どれも構文に `WITH [NO] PROMPT` があり、説明は `WITH PROMPT` だけです。日本語のページは同じ文の訳です。
+  - Server Express 2.0 から 4.0 の `dbembe.htm`：「The WITH PROMPT option has no effect in a UNIX environment.」Server Express 5.1 WP2 ではこの注記がなくなりました。
+  - `dbesql.htm` の Oracle OCI の下：Net Express 5.0、5.0 WS3、5.1 WP1、6.0 と Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（日本語の `classic/dbesql.htm` も）、5.0、5.1 WP2 に「WITH PROMPT parameter on CONNECT statement (not available on UNIX)」。Net Express 4.0 は括弧のない「WITH PROMPT parameter on CONNECT statement」です（レビューで訂正、2026-12-22）。Net Express 3.0 と 3.1 にはこの一覧がありません。
+  - ローカルに `NOPROMPT`、`SQL_DRIVER_`、`SQLDriverConnect` を含むページはありません。
+  - docs.rocketsoftware.com の検索 API（`https://docs-be.rocketsoftware.com/api/search?q=<words>&page=<n>`、2026-12-22 に見つけました。`/api/bundle` と `/api/bundles` は 404）：「CONNECT WITH NO PROMPT OpenESQL」「SQLDriverConnect」「NOPROMPT ODBC connection OpenESQL」で見つかったのは上の CONNECT のページと OpenESQL Assistant のページだけです。
+  - bundle `netexpress_ug_51wrappack1_html` に `rhesql07.htm` はありません（404）。
+  - Web（英語、日本語）：Microsoft の SQLDriverConnect のリファレンス、Db2 CLI、MariaDB Connector/ODBC が説明するのは ODBC の `SQL_DRIVER_NOPROMPT` で、OpenESQL ではありません。Rocket コミュニティのスレッド（2012、「sql error 19703 in connect command ...」）はサンプルで `CONNECT TO :svr USER :usr-pass WITH NO PROMPT` を使いますが、説明はありません。microfocus.com の `server-express/sx11/books/dbembe.htm` は 404、Visual COBOL 4.0 のページは opentext.com の 404 にリダイレクトされます。
+  - Wayback Machine（`archive.org/wayback/available`、CDX）は 2026-12-22 に「Temporarily Offline」でした。
+  - レビューで（2026-12-22）、`WITH PROMPT` のない書き方がプロンプトを出すかを調べ直しましたが答えはなく、文書では Cobaltite の決定として書きました：
+    - `reference/micro-focus/` で `NO PROMPT`、`NOPROMPT`、「prompt(ed) for the connection, login, password or user」を grep：見つかったのは cbl2xml の `-noprompt`（Server Express 4.0 SP2 の `dixmls.htm`）と SQL ユーティリティーの終了確認（Server Express 5.0 の `rhsqup0h.htm`）だけです。
+    - Net Express 3.0 と 3.1 の `dbesql.htm`、サンプル connect.app：「Four tests which perform connects and disconnects using a variety of syntax options are run. The fifth test displays an SQL Data Sources dialog.」どのテストがどの構文を使うかは書かれておらず、サンプルのソースは `reference/` にありません。
+    - Visual COBOL 11.0 の日本語の HRDBRHESQL07 は `WITH PROMPT` の 1 文を訳しているだけで、それ以上はありません。
+    - 検索 API：「WITH PROMPT CONNECT」で見つかったのは Server Express 5.1 WP2 の rhesql07 と Enterprise Developer 10.0 の CONNECT（cne1764778501751）だけ。「SQL_DRIVER_COMPLETE」「ODBC driver prompt connection dialog」「prompt connection details」は Rocket のほかの製品（Vertica、Cypress、SB/XA）のページでした。
+    - Web 検索 `"WITH NO PROMPT" "EXEC SQL CONNECT" OpenESQL`：Visual COBOL 4.0 と Server Express 1.1、2.0 の CONNECT のページ、OpenESQL Assistant のページ HCOMDBSASSS022（現在のデータ ソースから「a CONNECT statement」を生成するとあるだけで、どの句かは書かれていません。`reference/` に Enterprise Developer 2.3 の日本語版があります）。microfocus.com の `visual-cobol/vc60/EclWin/HCOMDBSASSS022.html` は 301。
+- **INIT と DB：オプションのページで解決。**
+  - Net Express 3.0 の `dbesql.htm`（supportline nx30books の Wayback のコピー）、7.4 Database Connections：「the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option.」
+  - `DB` が「The name of the data source to connect to」：Net Express 3.0、3.1、4.0 と Server Express 2.0 から 4.0 SP2 の `dbesql.htm`、Server Express 5.1 WP2 の `rhsqlo0g.htm`、Enterprise Developer 2.2 と 2.3 の日本語版の `HRDBRHSQLO0G`。「An ODBC DSN」：VC 11.0 の HRDBRHSQLO0G、12.0 の njx1742952484881。
+  - `INIT` は名前を与えません：`INIT[={[PROT|P]}]`（12.0 の ibk1742952485065、8.0 の HRDBRHSQLO0P）。Db2 プリプロセッサーの `INIT`（pev1742952501134）とその `DB`（「the name of the database」、vlq1742952498715）は別のオプションです。
+  - ibk1742952485065（11.0 も、3.0 から 11.0 の英語と日本語の HRDBRHSQLO0P も）の Comments が挙げる `INIT=S` と `INIT=X` は、この Db2 の `INIT` の値です：`INIT[={[PROT|P] | S | X}]`、共有モードと排他モード（11.0 と 12.0 の pev1742952501134、3.0、10.0、11.0 の日本語の HRDBRHDB2O10）。OpenESQL の構文にはどのバージョンにもありません：`INIT[={[PROT|P]}]`（ibk1742952485065、HRDBRHSQLO0P）、`[NO]INIT`（Server Express 4.0 SP2 の `dbesql.htm`、5.1 WP2 の `rhsqlo0p.htm`）。
+  - 検索 API で「INIT - to identify the data source name」が見つかるのは概要のページ Database Connections だけです：Enterprise Developer 8.0（GUID-CFEF4211）、Visual COBOL 9.0（bxw1743705254836）、Enterprise Developer 10.0（qek1743377705641）と 12.0（nbj1742952474252）。
+- **WHERECURRENT の「Windows のみ」：古い注記で、取り下げられています。**
+  - `reference/micro-focus/` の GUID-DC52546D：注記は Visual COBOL 4.0 と Enterprise Developer 4.0（日本語）で表示されます。5.0、6.0、7.0、8.0、10.0、11.0 の日本語のページでは `<!-- -->` の中、9.0 の日本語のページと 5.0 から 8.0 の英語のページにはありません。検索 API では Enterprise Developer 8.0、Visual COBOL 9.0、Enterprise Developer 10.0 と 12.0 にあり、どれも注記はありません。
+  - `visualcoboleclux_ug_120` と `enterprisedevelopereclux_ug_120`（Linux/UNIX の Eclipse 版 Visual COBOL と Enterprise Developer 12.0）の目次に `WHERECURRENT`（hff1742952527287）があります。`tools/mf-manuals/rocket.js` で `reference/micro-focus/visual-cobol-12.0-eclux-en/` に、そのマニュアルの CONNECT、DB、INIT、Database Connections とともに取得しました。
+  - Linux/UNIX 版のマニュアルとして試した bundle 名：`visualcoboleclipseunix_ug_{90,100,110,120}`、`visualcobolunix_ug_120`、`enterprisedevelopereclunix_ug_120`、`visualcoboleclipselinux_ug_120`、`enterpriseserverunix_ug_120` は 404。`visualcoboleclux_ug_120` と `enterprisedevelopereclux_ug_120` は 200。検索 API には `visualcoboleclipseux_ug_90`、`_100`、`entdeveclipseux_ug_100` も出ます。
+- **DIALECT：Enterprise Developer だけ。**
+  - SQL コンパイラ指令オプションの一覧 iog1742952486558 は Visual COBOL と Enterprise Developer の 11.0、12.0 で同じページで、どちらにも `DIALECT` はありません。
+  - Enterprise Developer 12.0 は `DIALECT` を「SQL Compiler Directive Options - HCOSS」（rtw1742951807493）と「- HCOPG」（aod1742952786018）の下に置きます。Visual COBOL 12.0 の Visual Studio 版（`visualcobolvs_ug_120`）と Linux/UNIX の Eclipse 版（`visualcoboleclux_ug_120`）の目次にはどちらもありません。Enterprise Developer 12.0 の Linux/UNIX 版には `DIALECT`（tko1742951800123）があります。
+  - rme1742952214503（Enterprise Developer 12.0、Developer: My Application Uses DB2）：「Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server.」`enterprise-developer-12.0-en/` に取得しました。
+  - Enterprise Developer 2.2 Update 1、2.2 Update 2、2.3（日本語、GUID-CC2FB14F）の既定値は `DIALECT=MAINFRAME`、12.0 は `DIALECT=NONE` です。
+- **文のプレフィックス。**
+  - omn1742951800388（HCOSS）：`[NOPLAN]`、`[MAINFRAME]`、`[NODIALECT]`。pul1742952785439（HCOPG）：`[MAINFRAME]`、`[NODIALECT]`。
+  - yke1742951800539、Application Progression from DB2 to SQL Server、ステージ 4、`DIALECT` は `NONE`：「Remove all [MAINFRAME] and [NODIALECT] statement prefixes specified for previous stages. These prefixes cause compilation errors when DIALECT is set to NONE. However, you can specify the [NOPLAN] prefix on statements of your choice.」
+  - Visual COBOL に `NOPLAN` を含むページはありません（ローカルの grep、検索 API「NOPLAN statement prefix」で見つかるのは Enterprise Developer 7.0、10.0、12.0 だけ）。
+  - omn1742951800388 と pul1742952785439 の Dependencies：「Statement prefixes must be used in conjunction with the DIALECT compiler directive option.」omn1742951800388 の `[NOPLAN]`：「not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time」。その Example 1 はバインド スクリプトと `ACCESS` のストアド プロシージャも挙げます。こうした文の結果がプレフィックスのない文とどう違うかを書いたページは見つかりませんでした（レビューで調査、2026-12-22：上のページ、tko1742951800123、yke1742951800539）。
+  - HCOPG の `DIALECT` のページは `NONE` にプレフィックスを挙げず（ogr1742952786371）、qqt1742952490982 は「When using HCOPG, the TARGETDB directive is mandatory as well as DIALECT=MAINFRAME」とします。`TARGETDB` が PostgreSQL のときの `NONE` に 2 つの `DIALECT` のページのどちらが当てはまるかを書いたページはありません。
 
 <a id="cics-ims-implementations"></a>
 ## CICS と IMS：実装とトランスレーターのオプション
@@ -1391,7 +1562,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 
 ## IBM MQ：MQI 呼び出しのページ
 
-2026-12-22 に [graph-export.md](graph-export.md#ibm-mq) のために調べた（台帳 T0114）。2 つの呼び出しのパラメーターを読んだ。ほかの呼び出しのパラメーターはまだ分からない。
+グラフ出力が認識する 14 の MQI 呼び出しと MQBACK、MQCMIT、MQINQ、MQSET のパラメーター、および MQOD のレイアウトを IBM MQ 9.4.x から読んだ（台帳 T0137、2026-12-22）。T0114 のための最初の調査では MQCLOSE と MQBUFMH しか見つからなかった。
 
 - **ibm.com/docs、2026-12-22：** ページのダウンロードには HTTP 403（"IBM notice" のページ）が返る。T0072 と同じである。そのページ自体はそこに保存していない。
 - **Wayback Machine、2026-12-22：** `www.ibm.com/docs/en/ibm-mq/9.x` の索引には MQI 呼び出しのページが少ない。
@@ -1399,7 +1570,171 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 試したトピック名ではアーカイブにない：MQBACK、MQBEGIN、MQCB、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQCTL、MQDISC、MQDLTMH、MQDLTMP。MQGET、MQINQ、MQOPEN、MQPUT、MQPUT1、MQSET、MQSTAT、MQSUB、MQSUBRQ は調べられなかった。
   - 旧 Knowledge Center の URL（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）はアーカイブに 4 ページあるが、どれも呼び出しではない。
 - **呼び出しの名前：** q101740_ は MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET、MQCB の呼び出しに触れる。q101710_ は MQCRTMH、MQMHBUF、MQBEGIN に触れる。q097780_（MQMDE、9.3、T0072 で読んだ）は MQPUT、MQPUT1、MQGET に触れる。
-- **まだ分からないこと：** MQCLOSE と MQBUFMH 以外のすべての呼び出しのパラメーター、および MQOD のレイアウト（ObjectName の位置）。これがあれば、キュー名をオブジェクト記述子のほかの部分と区別できる。
+- **WebFetch による IBM MQ 9.4.x、2026-12-22（台帳 T0137）：** 2026-12-22 のユーザーの承認により WebFetch でページを読んだ。curl には今も 403 が返り、Wayback Machine には 9.4.x の写しがない（CDX は 9.4 に "Temporarily Offline" と答え、呼び出しのページは 1 つも返さなかった）。ページ ID は "Function calls"（q101640_）と "Data types used in the MQI"（q093560_）の子リンクから取った。各ページの抜粋（呼び出し、各パラメーターの型の行、COBOL 宣言）を、ページそのものではなく、`reference/ibm-mq/mq-9.4-<page>-<name>.md` に置いた。MQGET と MQINQ の CALL 文は WebFetch が要約しか返さなかったが、パラメーターの順序と方向は明記されていた。
+- **各呼び出しのパラメーター、IBM MQ 9.4.x**（各呼び出しのページの "Type: ... - input"、"output"、"input/output"。CompCode と Reason は常に最後）：
+
+| 呼び出し | ページ | パラメーターの順序と方向 |
+| --- | --- | --- |
+| MQBACK | q101690_ | Hconn in; CompCode out; Reason out |
+| MQBEGIN | q101700_ | Hconn in; BeginOptions (MQBO) in/out; CompCode out; Reason out |
+| MQBUFMH | q101710_ | Hconn in; Hmsg in; BufMsgHOpts (MQBMHO) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer in/out; DataLength out; CompCode out; Reason out |
+| MQCB | q101720_ | Hconn in; Operation in; CallbackDesc (MQCBD) in; Hobj in; MsgDesc (MQMD) in; GetMsgOpts (MQGMO) in; CompCode out; Reason out |
+| MQCLOSE | q101740_ | Hconn in; Hobj in/out; Options in; CompCode out; Reason out |
+| MQCMIT | q101750_ | Hconn in; CompCode out; Reason out |
+| MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
+| MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
+| MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
+| MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+
+- **MQOD、IBM MQ 9.4.x q098100_（COBOL 宣言）と q098105_（フィールドの詳細）：** StrucId PIC X(4)、Version と ObjectType PIC S9(9) BINARY、続いて MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)。その後に RecsPresent、KnownDestCount、UnknownDestCount、InvalidDestCount、ObjectRecOffset、ResponseRecOffset PIC S9(9) BINARY、ObjectRecPtr と ResponseRecPtr POINTER、AlternateSecurityId X(40)、ResolvedQName X(48)、ResolvedQMgrName X(48)、3 つの MQCHARV のグループ（ObjectString、SelectionString、ResObjectString）と ResolvedType PIC S9(9) BINARY が続く。これらのフィールドが構造のどのバージョンのものかは、抜粋には書かれていない。
+  - ObjectName："This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"。"an input/output field for the MQOPEN call when ObjectName is the name of a model queue"、"an input-only field in all other cases"。長さは MQ_Q_NAME_LENGTH。
+  - ページにはバイトオフセットの記載がない。宣言から求めると、ObjectName は 12-59 バイト目（オフセット 12、長さ 48）、バージョン 1 のフィールドは 168 で終わり、ObjectRecPtr 以降のオフセットは POINTER の大きさによる。
+- **読んでいないもの：** MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ、MQCB_FUNCTION（ページは q101640_ に並ぶ）。T0114 はこれらを認識しない。構造体 MQMD、MQPMO、MQGMO、MQCNO、MQSD（ページは q093560_ に並ぶ）。
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus：MFUnit の失敗したテスト ケースのレポート
+
+**2026-12-22 に再び調べ、見つかりませんでした**（台帳 T0027）：`mfurun` のテキスト レポートと JUnit レポートが失敗したテスト ケースをどう示すか、および `MFU-FAIL-RETURN-CODE` の値。結論は [mfunit.md](mfunit.md#調べた資料) にあります。
+
+- docs.rocketsoftware.com はどのページの URL にもビューアーの同じ外枠を返します。検索（`POST /api/khub/clustered-search`）とトピックの内容（`GET /api/khub/maps/<map>/topics/<topic>/content`）は本文を返します。
+- 「Fail message」：Visual COBOL と Enterprise Developer 7.0 から 12.0 の英語版と日本語版の「Example - text file results」（GUID-F0EE10E3）。Enterprise Developer 12.0 for Visual Studio のページは四つのテスト ケースを示し、三つが合格、一つがエラーで、エラーのものの下に `Fail message count : 000000000` があります。失敗したものはありません。
+- 「Completed / Failed」：MFUnit のページはなく、Rocket のほかの製品のページだけです。
+- 「MFU-FAIL-RETURN-CODE」：7.0 から 12.0 の「Test Output Examples」（GUID-82AD0B05）。値を示さずに使っています。
+- 「\"Overall Result\" Failed」：再び GUID-F0EE10E3 と、日本語版 Visual COBOL 7.0 から 9.0 および Enterprise Developer 7.0 から 9.0 for Visual Studio の「例 - MFUnit テストの実行」（Jenkins）。このページが示すのは `mfurun` のコンソールで、レポートではありません：`Completed test case : MFUTASCI - Failed`、`Generating junit xml : TEST-MFUTASCI.xml`（フィクスチャとテスト ケースが同じ名前なので、ファイルがどちらの名前によるのかはわかりません）、`Overall Result : Failed` のサマリー。未決の点をどれも決めないので、ダウンロードしていません。
+- メタデータ（`MFU-MD-`）：「Examples of using Metadata」（GUID-15EA3CE8）と「Using Dynamic Metadata」（GUID-2C988499）。日本語版はすでに `reference/` にあります。フィールドの名前と働きは示しますが PICTURE は示さないので、`mfunit.cpy` はまだそれらを宣言できません。
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ：IBM MQ Advanced for Developers のライセンス
+
+2026-12-22 に [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) のために確認（台帳 T0116、T0130 で検索を拡大）：無償の開発者版を、自動テストのために EC2 のビルドマシン上のコンテナで動かしてよいか。そのクライアントをそこで使ってよいか。
+
+はっきりしません。計画で使うものはすべて一つのライセンス L-HYGL-6STWD6 で賄えますが、それがビルドマシンでの自動テストを認めるかは決まっていません。ライセンスは、複数の開発者が使うサーバーでの社内の開発と単体テストを認めており、IBM のクラウドのポリシーは EC2 を挙げています。再配布、第三者向けのホスティング、リバースエンジニアリングは禁止です。固定した 9.4.5.1 は使用状況データを集めず、ライセンス管理ツールも要りません。はっきりしないのは、自動テストが「unit testing」に当たるかです。見つかった唯一の IBM 社員の回答は、手がかりであって証拠ではありませんが、単体テストを超えるテストのパイプラインにはライセンスが要るとしています。
+
+計画で使うものとそのライセンス：
+
+| 対象 | バージョン | ライセンス |
+| --- | --- | --- |
+| イメージ `icr.io/ibm-messaging/mq` | 9.4.5.1-r1 | L-HYGL-6STWD6、IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 |
+| C の再配布可能クライアント | 9.4.5.1 | L-HYGL-6STWD6（その `Developer` の組） |
+| イメージからコピーした `com.ibm.mq.allclient.jar` | 9.4.5.1 | L-HYGL-6STWD6（イメージには `Developer` の組しかない） |
+| （使わない）Maven Central の `com.ibm.mq.allclient` | 9.4.5.1 | L-ASCR-N5A7RX：IBM MQ 9.4 - 02/2025。本番の使用には IPLA、評価やテストには評価ライセンス i125-5543-06（90 日）と IPLA |
+| （使わない）C クライアント、allclient | 10.0.1.0 | L-GWLM-M6WVZU（開発者版、10.0）、L-MKDD-7KHY2Q（有償、10.0） |
+
+### 開発者ライセンス
+
+L-HYGL-6STWD6 は共用サーバーでの社内の開発と単体テストを認めます。使用状況データの条項はなく、それは 10.0 のライセンスにだけあります。
+
+- License Information は International License Agreement for Non-Warranted Programs Z125-3301-14（i125-5589-06）の下にあり、`https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=<ライセンス>` で読みました。写しは `reference/ibm/mq-licences/` にあります。
+  - L-HYGL-6STWD6、「IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 (5724-H72)」、固定したイメージのライセンス（ibm-messaging/mq-container の README、ブランチ 9.4.5）。2026-12-22 に取得したページの SHA-256 は b6f637a144a75a60bcef38c7bd80bd5f451afcae53cccd1c72395b3768763014。
+  - L-GWLM-M6WVZU、「IBM MQ Advanced for Developers (Non-Warranted) 10.0 (5724-H72)」（mq-container の README、ブランチ master。SHA-256 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c）。
+- 両者の「Developer Limitation」は同じです：「Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer.」
+- 両者とも追加します：「DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers.」L-HYGL-6STWD6 にはさらに「the Program may be installed on multiple machines to run Native High Availability queue managers as part of Licensee's internal development and unit testing.」
+- 両者とも「IBM MQ Client 9.4」（10.0 では「IBM MQ Client 10.0」）を「Components Not Used for Establishing Required Entitlements」に挙げます。
+- どちらにも計量単位（PVU、VPC、Virtual Server の節）がありません。何も数えません。
+- 「Deployment and Usage Data」は L-GWLM-M6WVZU（10.0）にだけあります：プログラムは指標を IBM に送ることがあり、その中に「cloud provider, location, enterprise IP address」があります。「The Deployment and Usage Data feature is enabled by default」、止め方は http://ibm.biz/mq-usage-metrics にあります。L-HYGL-6STWD6 にこの節はありません（weblap のページと 9.4.5.1 の C クライアントの `lap/licenses/Developer/LI_en`、`grep -c "Usage Data"` = 0）。T0116 はこの条項を両者にあると誤って書いていました。
+- L-HYGL-6STWD6 の日本語、中国語、ドイツ語、フランス語の本文（9.4.5.1 の C クライアントの `LI_ja`、`LI_zh`、`LI_de`、`LI_fr`）は「unit testing」をユニット・テスト、单元测试、Komponententests、test d'unité と訳し、「servers that allow the participation of multiple developers」も字句どおりに訳しています。どれも「unit testing」を定義していません。
+- mq-container の README は、ブランチ 9.4.0 と 9.4.1 では L-CLXQ-ADXTK3（「IBM MQ Advanced for Developers (Non-Warranted) 9.4」）、ブランチ 9.4.2 から 9.4.5 では L-HYGL-6STWD6 を挙げています（2026-12-22 に読んだ）。したがって 9.4 のイメージがいつも L-HYGL-6STWD6 の下にあるわけではありません。9.4 のドキュメントのページが挙げる `9.4.0.30-r1` は 9.4.0 の系列です。
+- 複数の開発者のサーバーの条項は 9.4 より古くからあります。L-APIG-BYHCL7（「... 9.2 - 07/2021」）、L-APIG-CAUEQC（「... 9.3」）、L-CLXQ-ADXTK3 のどれにも「participation of multiple developers」があります（weblap、2026-12-22）。
+- Z125-3301-14 の Part 1：
+  - 1.a：「IBM software policies (such as backup, temporary use and IBM approved cloud environment) available at http://www.ibm.com/softwarepolicies apply to Licensee's use of Programs.」
+  - 「Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party」。ライセンスは「not reverse assembling, reverse compiling, translating, or reverse engineering the Program」を条件とします。
+- ibm-messaging/mq-container の README（master）：「The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine」。Dockerfile とスクリプトは Apache License 2.0 です。IBM MQ 9.4.x のページ「IBM MQ Advanced for Developers container image」（SSFKSJ_9.4.0/container/developers-container-image.html）も同じことを述べ、`icr.io/ibm-messaging/mq:9.4.0.30-r1` と `9.4.5.1-r1` を挙げ、イメージはサポート対象外だとしています。
+  - 「restrict usage to a developer machine」は要約です。License Information は複数の開発者のサーバーを加えており、ライセンシーが同意するのは License Information です。
+- IBM MQ 9.4.x「IBM MQ license information」（SSFKSJ_9.4.0/overview/q126140_.html）：「IBM MQ Advanced for Developers is available as a free download for development purposes」、「Attention: The IBM MQ license defines what is considered as development purposes.」、「Support for development, test and staging environments may be obtained through purchasing IBM MQ for Non-Production Environment or IBM MQ Advanced for Non-Production Environment entitlement.」
+
+### 使用状況データ
+
+固定した 9.4.5.1 には Deployment and Usage Data の収集がありません。それは IBM MQ 10.0.1 からで、そこでも IBM MQ 自身は何も送りません。
+
+- IBM MQ 10.0.x「IBM MQ Deployment and Usage Data collection」（ibm.biz/mq-usage-metrics の行き先、SSYHRD_10.0.0/overview/deployment_usage_data.html）：Multiplatforms、z/OS、Appliance の各ページに「MQ 10.0.1 Oct 2026」の印があります。
+- 「Deployment and usage data collection on Multiplatforms」（SSYHRD_10.0.0/overview/DistributedMetrics.html、印「MQ 10.0.1 Oct 2026」）：
+  - 「By default, IBM MQ on Multiplatforms collects product deployment and usage data.」
+  - 「Data is collected by the IBM License Metric Tool (ILMT).」。データは「stored within the IBM MQ data path」、場所は `usage/installations/<installation_name>`。「IBM MQ itself never transmits this data to any remote systems」。ILMT がなければファイルは「would not normally leave the local environment」。
+  - `setmqinst -u DISABLED -n <installation_name>` または `-p <installation_path>` で止めます。`dspmqinst` が設定を示します。
+- IBM MQ 10.0.x の setmqinst（SSYHRD_10.0.0/refadmin/q083570_.html）：「-u DISABLED | ENABLED」、「Enable or disable the collection of usage metrics for this installation.」、印「MQ 10.0.1 Oct 2026」。
+- IBM MQ 9.4.x の setmqinst（SSFKSJ_9.4.0/refadmin/q083570_.html）：パラメーターは -d、-i、-x、-n、-p、-l、-e。-u も使用状況データもありません。
+- IBM MQ 9.4.x にはこのページがありません：SSFKSJ_9.4.0/overview/DistributedMetrics.html は 404、`ibm-mq/9.4.x?topic=mq-deployment-usage-data-collection` は索引だけを返します。
+- イメージ 9.4.5.1-r1（amd64 のマニフェスト sha256:a0f12c395731015e73a773e724001c43e987f07b1b58e20ffccc5be02bdafd52、レイヤー sha256:4aadc448e5ec695e79e89a7ec7df1086b47bb89c56e8ef8c44705df337da3380 はファイル一覧だけで、実行していない）には `Developer` の組以外のライセンスがありません。
+- mq-container（ブランチ 9.4.5 と master：README、`docs/usage.md`、`docs/developer-config.md`、10.0.1.0 までの CHANGELOG）は使用状況データにも `setmqinst -u` にも触れていません。
+
+### Java クライアント
+
+jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発者イメージ自体に入っているので、L-HYGL-6STWD6 の下でそこから取れます。Maven Central の写しは別のライセンスなので使いません。
+
+- イメージ 9.4.5.1-r1（上のレイヤー）：`opt/mqm/java/lib/com.ibm.mq.allclient.jar`（8 490 137 バイト、2026-05-09）、ほかに `com.ibm.mq.jakarta.client.jar`。`opt/mqm/lap/licenses/` には `Developer/`（L-HYGL-6STWD6）しかありません。mq-container の Dockerfile（ブランチ 9.4.5、`Dockerfile-server`）は `genmqpkg_incjava=1` と `genmqpkg_incjre=1` で作ります。
+- IBM MQ 9.4.x「IBM MQ classes for JMS/Jakarta Messaging relocatable JAR files」（SSFKSJ_9.4.0/develop/q134770_.html）：「Within an enterprise, the following files can be moved to systems that need to run IBM MQ classes for JMS or IBM MQ classes for Jakarta Messaging:」、その中に `com.ibm.mq.allclient.jar`。
+  - このページは 13 のファイルを挙げます。allclient の jar と一緒に必須なのは「The Bouncy Castle security provider and CMS support JAR files are required.」（9.4.0 からは `bcpkix-jdk18on.jar`、`bcprov-jdk18on.jar`、`bcutil-jdk18on.jar`）と「The org.json.jar file is required.」（JSON 形式の CCDT 用）です。`jms.jar` は「contains the JMS 1.1 and JMS 2.0 interfaces」で、JMS を使わないときに要るかはこのページに書かれていません。`fscontext.jar` と `providerutil.jar` は「are required if your application performs JNDI lookups using a file system context」で、テストはそれをしません。2026-12-22 に Web フェッチで読みました。
+  - どれもイメージの `opt/mqm/java/lib/` にあるので（上のレイヤーの一覧）、Java のテストは `com.ibm.mq.allclient.jar`、Bouncy Castle の三つの jar、`org.json.jar`、`jms.jar` を一緒にコピーします。
+  - それらのライセンスも L-HYGL-6STWD6 です。イメージの `opt/mqm/lap/licenses/Developer/notices`（「NOTICES AND INFORMATION」、「IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024」。ファイルの SHA-256 は ff0b76057cbc6fe08aa10558e07e13c7217d59c5876effa20ead28c50b275e4f）は Bouncy Castle（`bcprov-jdk18on`、`bcpkix-jdk18on`、`bcutil-jdk18on`）、`javax.jms-api`、`jakarta.jms-api` を挙げ、「the third party code identified below is subject to the terms and conditions of the IBM license agreement for the Program and not the license terms that may be contained in the notices below」としています。`org.json` はそこに名前がありません。
+  - イメージの `opt/mqm/lap/licenses/Developer/non_ibm_license`（SHA-256 862f84946d8fa6f910dc46dc7b6ff5110f1618822f96ef1463d66070ef492794）、つまり IBM の契約の下にない「Separately Licensed Code」は、GPL と OFL の部分（crmsh、DRBD、Pacemaker、Semeru Open Edition、IBM Plex のフォント、コンテナと Liberty の部分）だけを挙げ、上の jar はどれも含みません。
+- IBM MQ 9.4.x の q126140_：クライアントのコンポーネントは「unlimited installs」で、「will not be counted against your purchased IBM MQ entitlement」、「The IBM MQ Clients ... are licensed under the IBM MQ Client license terms in the IBM MQ product license」（.NET クライアントの SSFKSJ_9.4.0/overview/q133770_.html も同じ）。
+- Maven Central の `com.ibm.mq.allclient`（「IBM MQ classes for JMS and Java」。10.0.1.0 の jar は `Implementation-Version: 10.0.1.0 - p1001-L260922` で、ライセンスファイルを含まない）。POM は「IBM International Program License Agreement」を挙げます：9.4.5.1 は L-ASCR-N5A7RX、10.0.1.0 は L-MKDD-7KHY2Q（POM の csol/terms の URL はスクリプトのページなので weblap で読んだ）。L-ASCR-N5A7RX では、どの契約が適用されるかを目的が決めます：
+  - 冒頭：「If Licensee is obtaining the Program for purposes of productive use (other than evaluation, testing, trial "try or buy," or demonstration)」なら被許諾者は IPLA を受け入れ、「If Licensee is obtaining the Program for the purpose of evaluation, testing, trial "try or buy," or demonstration (collectively, an "Evaluation")」なら Evaluation License と IPLA の両方を受け入れます。「The Evaluation License will apply during the term of Licensee's Evaluation.」。その後に IPLA が適用されるのは「a procurement agreement (e.g., the IBM International Passport Advantage ...)」を結んだときだけです。
+  - 「IBM MQ 9.4 - 02/2025 (Evaluation)」と「IBM MQ for Non-Production Environment 9.4 - 02/2025 (Evaluation)」：「If Client does not have previously agreed to license terms in effect for the Program, the International License Agreement for Evaluation of Programs (i125-5543-06) applies.」。この文は評価用プログラムの基になる契約を指定するだけです。「The evaluation period begins on the date that Licensee agrees to the terms of this Agreement and ends after 90 days.」、i125-5543-06：「Licensee will destroy the Program and all copies made of it within ten days of the end of the Evaluation Period.」
+  - 「IBM MQ 9.4 - 02/2025 (5724-H72)」：同じ文が、合意済みの条件がないときの基になる契約として IPLA（i125-3301-15）を指定します。「IBM MQ Client 9.4」は「Components Not Used for Establishing Required Entitlements」の一つ。「Redistributables may be distributed, in object-code form, only as part of Licensee's value-added application that was developed using the Program」。
+  - したがって我々の使い方、つまり有償の権利なしのテストは Evaluation に当たり、Maven の jar には 90 日の評価ライセンスが適用されることになります。9.4.5.1 の C クライアントの `Production` の組も同じ本文です（`lap/licenses/Production/LI_en`）。
+  - IBM MQ 9.4.x「Obtaining the IBM MQ classes for JMS ... separately」（SSFKSJ_9.4.0/develop/q128170_.html）：Fix Central の自己解凍 jar も同じ二つの契約を示します。「Java application development using a Maven repository」（SSFKSJ_latest/develop/q133650_.html）はライセンスに触れていません。
+- ページ「IBM MQ Redistributable Components」（IBM MQ 10.0.x、Web の取得で読んだ。親トピックは「IBM MQ license information」、q126140_）は「IBM MQ Clients from IBM Fix Central」と「IBM MQ Java Client components from Maven」（com.ibm.mq.allclient）を、IBM MQ、IBM MQ Advanced、Appliance、z/OS の各エディションの下で再配布可能とし、条件を「The queue manager to which the application connects must be entitled with one of the above Programs」としています。IBM MQ Advanced for Developers はこの一覧になく、開発者版のキュー・マネージャーとともには何も再配布できません。自分たちのテストでクライアントを使うことは再配布ではありません。
+- C の再配布可能クライアント、https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/（2026-12-22 に読んだ）。各アーカイブにはライセンスが二組あります：`lap/licenses/Developer/LI_*` と `lap/licenses/Production/LI_*`。
+  - `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-05-07、SHA-256 d01fa65721639040755ab155291d1f6327bd429e4f503748abe0f3b3a04fa853）：Developer はイメージと同じ L-HYGL-6STWD6、Production は L-ASCR-N5A7RX。`java/lib` には `com.ibm.mq.tools.ras.jar` しかなく、allclient はありません。
+  - `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-10-13、SHA-256 f8f467d5e42001cc5cbe780b07d971fd2b0850de321753c4814ceced5248915e）：Developer は L-GWLM-M6WVZU、Production は L-MKDD-7KHY2Q と 10.0 の他のエディション。コピーブック `inc/CMQ*` も含みます。
+- IBM Developer のチュートリアル二つは手がかりとして読んだだけで、どちらもライセンスを述べていません：developer.ibm.com/tutorials/mq-develop-mq-jms/（2026-09-24）は Maven Central から `com.ibm.mq.jakarta.client` を取り、developer.ibm.com/tutorials/mq-connect-app-queue-manager-containers/（2026-06-14）は `LICENSE=accept` でイメージを動かします。
+
+### EC2 でのライセンス管理ツール
+
+ライセンス管理ツール（IBM License Metric Tool、IBM License Service）は要りません。開発者ライセンスは何も数えません。
+
+- IBM のソフトウェア・ポリシー「Eligible Public Cloud BYOSL Policy」（https://www.ibm.com/software/passportadvantage/eligible-public-cloud-byosl-policy、2026-12-22 に読んだ。最後の変更履歴は 2024 年 3 月）：
+  - 「allows you to deploy and execute on an Eligible Public Cloud (EPC) any IBM software licensed to you directly or through an authorized IBM reseller under IBM license terms, subject to the use authorizations and restrictions stated in the applicable governing license agreements」。表は Amazon の下に「EC2 Instances & Dedicated Instances (Inc., AWS Outpost instances)」を挙げ、ライセンス管理ツールは「Traditional Deployments: IBM License Metric Tool」。
+  - 「The "Required IBM Licensing Tools" are mandatory only when deploying capacity-based products (i.e., those licensed using Processor Value Unit (PVU) or Virtual Processor Core (VPC) metrics).」
+  - Note 1：「In all instances: 1 vCPU = 1 Core = 1 VPC = 70 PVUs」。
+  - （http://www.ibm.com/softwarepolicies は IBM Terms のスクリプトのページに転送され、curl では読めない。）
+- L-HYGL-6STWD6 には PVU も VPC の計量もありません（上を参照）。
+- IBM MQ 9.4.x「License annotations when building your own IBM MQ container image」（SSFKSJ_9.4.0/container/ctr_license_annot.html）：「IBM MQ Advanced for Developers (Non-Warranted)」の productID は「2f886a3eefbe4ccb89b2adb97c78b9cb」、productMetric は「FREE」。この注釈を読むのは「Kubernetes and Red Hat OpenShift Container Platform environments」の IBM License Service で、計画は素の Docker で動かします。
+
+### パスワードの secret
+
+イメージは `app` のパスワードをファイル `/run/secrets/mqAppPassword` から読みます（`admin` は `/run/secrets/mqAdminPassword`）。
+
+- mq-container、ブランチ 9.4.5（コミット e5623790f0e6658267ef8a715ad844f35544a4aa）、Apache License 2.0：
+  - `docs/pluggable-connauth.md`：「`mqAppPassword` and `mqAdminPassword` secrets passed to the container are mounted under /run/secrets directory.」
+  - `internal/simpleauth/simpleauth.go` の 39 行目：`const MQ_APP_USER_SECRET_PATH = "/run/secrets/mqAppPassword"`（ファイルの SHA-256 は 47dc75af5acba1b5714a04aad48707a2a8ce88d5689c4cb4d7272b0ac8c80dd3）。`authservice/mqsimpleauth/src/simpleauth.h` の 23 行目：`#define MQ_APP_SECRET_FILE_DEFAULT "/run/secrets/mqAppPassword"`。
+  - master（10.0.1.0）も同じパスで、このファイルがあれば `MQ_APP_PASSWORD` は無視されるとログに出します。
+- したがって素の Docker でも Swarm は要りません。ファイルをそのパスに読み取り専用でマウントすれば足ります（`-v <ファイル>:/run/secrets/mqAppPassword:ro`）。
+
+### イメージとその設定
+
+- icr.io、2026-12-22 に匿名のトークンでタグの一覧を読んだ：最新の開発者イメージは `9.4.5.1-r1`、インデックスのダイジェストは `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`。10.0 のクライアントはある（mq-container の master には 10.0.1.0 の変更履歴がある）のに、10.0 のイメージはまだありません。
+- イメージの開発者向け設定（mq-container、ブランチ 9.4.5、`docs/developer-config.md` と `docs/usage.md`）：
+  - `LICENSE=accept` または `view`。なければコンテナは使い方を表示して止まります。`MQ_QMGR_NAME` がキュー・マネージャーの名前です。
+  - ポート：1414 がリスナー、9443 が Web コンソール（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` で止まる）、9157 が `MQ_ENABLE_METRICS=true` のときの指標。これはキュー・マネージャーの Prometheus の指標で、使用状況データではありません。
+  - `MQ_DEV=false` でなければ次を作ります：キュー DEV.QUEUE.1 から 3、DEV.DEAD.LETTER.QUEUE、トピック DEV.BASE.TOPIC、チャネル DEV.ADMIN.SVRCONN と DEV.APP.SVRCONN。
+  - 9.4.0 から、`admin` と `app` のパスワードは secret `mqAdminPassword` と `mqAppPassword` からだけ取ります。`MQ_ADMIN_PASSWORD` と `MQ_APP_PASSWORD` は非推奨です。例は Podman の secret と Docker Swarm を使います。
+  - `/etc/mqm` の MQSC ファイルはキュー・マネージャーを作るときに実行されます。MQ のコマンドは `docker exec` で、たとえば `dspmq` を実行します。
+
+### はっきりしないこと
+
+- 自動テストが「unit testing」に当たるか。ライセンス（五つの言語）、IBM MQ license information、README、ドキュメントのページのどれもこの語を定義していません。
+  - Issue ibm-messaging/mq-container#484（2021-12-02、未解決）は Jenkins のワーカーについてまさにこれを尋ねています。唯一の回答（2022-04-12）は IBM 社員の callumpjackson によるものです。GitHub では mq-container での役割は表示されませんが、ibm-messaging/mq-helm への彼のコミットはアドレス callumj@uk.ibm.com を持っています。彼は、その場合の「test pipeline」は「is not limited to "unit testing", and therefore should be licensed」とし、IBM License Service のためにライセンスのアノテーションを設定するよう述べました。質問者は続けて「How do you define unit testing?」と尋ねましたが、答えはありません。複数の開発者のサーバーの条項は当時すでに開発者ライセンスにありました（L-APIG-BYHCL7、07/2021）。手がかりであって証拠ではなく、自動テストに不利な方向を指しています。
+  - 我々の読み方：テストは Cobaltite の開発の中でその自身のコードを確かめるもので、その開発者が共用のサーバーで動かし、本番にも第三者にも使いません。これは「internal development」です。「unit testing」でもあるかは IBM にしか言えません。IBM は「development, test and staging environments」のために「IBM MQ Advanced for Non-Production Environment」を販売しています。
+  - Web 検索：`IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`、`"MQ Advanced for Developers" license "unit testing" CI pipeline automated test allowed`、`"MQ Advanced for Developers" ライセンス ユニット・テスト 開発者のマシン CI`、`"IBM MQ Advanced for Developers" "unit testing" "multiple developers" servers license clarification shared test server`。見つかったのは issue #484、9.0 から 9.4 の IBM MQ license information、販売店のページ、第三者のライセンスのブログ（証拠ではない）、チラシ「WebSphere MQ Advanced for Developers」（public.dhe.ibm.com、MQ_Advanced_Developer_flyer_V3.pdf：「free to download for development & testing purposes on your desktop」。古く、ライセンスを変えないと自ら述べている）です。
+
+### 見つからなかったこと
+
+- weblap はどの言語を求めても（フォームの `language=`、`lang=`）英語の本文を返します。訳文は C クライアントから取りました。
+- `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` ではコンテナ・イメージのページでなくドキュメントの索引が返り、SSFKSJ_9.4.0 の URL でページが得られました。www.ibm.com/docs のページは curl にエラーページを返すので、Web の取得で読みました。
+- IBM Community のスレッド「mq license agreement」（2024-04）は `mqlicense -accept` の話で、これらの点には関係しません。
+- イメージの `notices` にも `non_ibm_license` にも `org.json.jar` の項目はありません（`org.json`、`json-java`、`JSON in Java` で検索。そこにある JSON の項目は RapidJSON などほかの部分のもの）。別のライセンスを指定するものはないので、プログラムの一部として L-HYGL-6STWD6 の下で提供されています。（2026-12-22。ファイルはイメージのレイヤー sha256:4aadc448… からストリームで取り出し、実行はしていません。）
+- q134770_ は curl に 403 を返し、Wayback Machine にもありません。2026-12-22 に Web フェッチで読みました。
+- `reference/` には IBM MQ のマニュアルもライセンスもありませんでした。ライセンスの本文は今は `reference/ibm/mq-licences/` にあります（README と SHA256SUMS への登録は未了）。
 
 <a id="procobol-multibyte-columns"></a>
 
@@ -1430,3 +1765,30 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - UTF-8 として読み、ASCII 以外の文字を含むソースは、桁がどうであれ 11.1 から 26 のサポート外です。そこで UTF-8 のバイトを数えることには、どのページの根拠もありません。
   - Shift_JIS、EUC などのマルチバイト文字セット（`--encoding`）のソースを拒否するページはなく、README はそれらが使われていることを示しています（652497、1885390）。Oracle が Pro\*COBOL の行について示す単位はバイト（265143）で、推論では Pro\*C はソースを NLS_LANG の文字セットのバイトとして読み、ガイドは行の形式をコンパイラに任せています。入力の桁と IRECLEN については間接的で、直接そう書いたページはありません。
   - タブ：どのリリースのページにもありません。
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus と Pro\*COBOL：桁の中の EUC 半角カタカナ
+
+2026-12-22 に確認（台帳 T0154）。Micro Focus はソース行の桁をバイトで数えます。マニュアルによると、Shift-JIS の半角カタカナは EUC で 2 バイトになり、ソース コードがずれてコンパイルできなくなります。Pro\*COBOL の入力行の単位を示す Oracle のページはなく、T0139 の間接的な証拠もバイトを指しています（[上記](#procobol-multibyte-columns)を参照）。したがって EUC の半角カタカナはどちらでも 2 桁と数えられ、二つの数え方が 1 文字を別々の領域に置くことはありません。推奨：T0123 の拒否をやめ、バイトで数える。
+
+- **Micro Focus：ページの記述。**
+  - FLAGEUC、メッセージ 1092: "Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." メッセージ 1090: "Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC."（Visual COBOL 8.0 for Eclipse on Windows、`HRCDRHCDIRCH`。Visual COBOL 8.0 と 11.0 の日本語版、同じページ ID：「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」）。Messages Reference 12.0：COBCH1090、COBCH1091、COBCH1092（`nlk1742953220937`、`rmb1742953221009`、`oan1742953221084`、タイトルのみ）。
+  - 可変長形式: "this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1、`HRLHLHINTR01U999`。Visual COBOL 11.0 日本語版、同じ ID：「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」。Object COBOL 4.1 `lrintr.htm`、Server Express 5.1 日本語版 `lhintr.htm`）。上限は 250 バイトです。
+  - 自由形式：UTF-8 のソース行の最大長はソースの 256 バイト（Visual COBOL 11.0 日本語版、`HRLHLHINTR01U008`）。
+  - 用語集：列位置は "A character position within a print line"、文字位置は "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（Object COBOL 4.1 `lrglos.htm`、Visual COBOL 11.0 日本語版 `HRLHLHGLOS01` の列位置と文字位置）。
+  - 混合定数：「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」（Visual COBOL 11.0 日本語版 `HRLHLHDBCS01S015`）。
+  - EUC の半角カタカナは「ハイブリッド 2 バイト文字」で、ALPHABET IS には使えない（Visual COBOL 11.0 日本語版 `HRLHLHEDBC0I`）。
+  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：ツールでの編集とカーソル移動は "are by byte and not by character"、エディターでは "You cannot split DBCS characters across margin boundaries"。
+- **Pro\*COBOL。** Bug 1885390（9.2.0 で修正）、11.1（E05740-04）と 10.1 の日本語 README：「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」。生成される FILLER の長さ（バイト単位）の話で、入力の桁の話ではありません。ほかは [Pro\*COBOL：桁の中のマルチバイト文字](#procobol-multibyte-columns)を参照。
+- **IBM、背景としてのみ。** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character."（Enterprise COBOL for z/OS 6.4 Language Reference、SC27-8713-03、用語集）。
+- **調べたが結果なし。**
+  - Visual COBOL 11.0 日本語版（ローカル、全ページ）：半角カ、EUC、72/73 とバイト、桁、カラム、列。上記のページと、`$SET` の指令は 72 列以内という規則（`HRCDRHCDIR0X`、単位なし）のみ。
+  - Server Express 4.0 SP1 から 5.1、Net Express 5.0 から 5.1、Mainframe Express 3.0（英語、ローカル）：katakana。Language Reference の DBCS のページ（`lhedbc0i`、`lhedbc0u`）とクラス ライブラリのメソッド（asDBKatakana、asSBKatakana）のみ。
+  - Server Express 2.2、4.0 SP1、5.0、5.1 と Net Express 5.0 の日本語版（ローカル、Shift_JIS から変換）：半角カと EUC は 5.0 と 5.1 の `lhedbc01.htm` のみ（ALPHABET：EUC の半角カタカナは「シフト・コードと組み合わせて2バイトで使用される」、および NCHAR の例）。5.1 のソース形式のページ（`lhintr.htm`）はカラムと書き、可変長形式の上限は上記のとおり。EUC の桁についての記述はなし。
+  - Pro\*COBOL for Windows スタート・ガイド 9.2 および 1.8.77 日本語版（J06341-01、https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf、`reference/oracle/t0154/` に保存）：桁、バイト、EUC、カナの記述なし。
+  - Web 検索、2026-12-22："Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル"、"Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式"、"\"Pro*COBOL\" \"1885390\""：Oracle のガイドと富士通、日立、NEC のマニュアルのみで、問いに答えるものはなし。
+- **保存したページ（コミットしない）。** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html`（https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html）、`reference/micro-focus/t0154/msg12-*.json`（https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>）、`reference/oracle/t0154/J06341-01.pdf`。
+- **Cobaltite にとっての意味。**
+  - Shift_JIS または EUC のソース（`--encoding`）では、固定形式の領域（7、8 から 11、12 から 72、73 から 80）をそのエンコーディングのバイトで数えます。Micro Focus の読み取りも Pro\*COBOL のブロックも同じです。二つの数え方が食い違うときの拒否はやめられます。
+  - テストは `HRCDRHCDIRCH` と `HRLHLHINTR01U999` を名指しする：半角カタカナのために文字が 72 バイト目を越える EUC の行（73 から 80 桁として無視）と、同じ行を Shift_JIS にした場合（B 領域にとどまる）。

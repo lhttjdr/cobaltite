@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 10）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 11）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文書の目次](README.md#文書の目次)
 
-状態：形式 10（2026-12-21 の形式 9 に IBM MQ の呼び出しを加えたもの、2026-12-22）、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 11（2026-12-21 の形式 9 に IBM MQ の呼び出しとそのパラメーターを加えたもの、2026-12-22）、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -269,18 +269,33 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持ち、見つからないプログラムではなく kind が `mq` の `Routine` を `CALLS` する。呼び出しのページがパラメーターを示していれば、各実引数はそのパラメーターの方向どおりに使われる。
 
 - COBOL プログラムは、普通の `CALL 'MQxxx'` と IBM MQ の copybook（CMQV など）で IBM MQ を呼ぶ。プリコンパイラーはない（IBM MQ 9.4 q023750_、q023730_）。呼び出しはリテラルの名前で、またはデータ項目が取りうるただ 1 つの名前で分かる。
-- 分かる名前は、IBM MQ リファレンスのページが呼び出しと呼んでいるもの：MQCONN、MQCONNX、MQDISC、MQOPEN、MQCLOSE、MQGET、MQSUB、MQCB（9.1 q101740_）、MQBEGIN、MQBUFMH、MQCRTMH、MQMHBUF（9.3 q101710_）、MQPUT と MQPUT1（9.3 q097780_）。ほかの名前はこれまでどおりプログラムの呼び出しである。
-- パラメーター。COBOL での呼び出し形式と各パラメーターの `Type: ... - input` の行から：
+- 分かる呼び出しは、IBM MQ 9.4.x のそれ自身のページを読んだもの（「Function calls」q101640_ の子ページ）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。ほかの名前はこれまでどおりプログラムの呼び出しであり、MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ も同じ：それらのページはまだ読んでいない（[evidence.md](evidence.md#ibm-mq-calls)）。
+- パラメーター。呼び出しのページの COBOL での呼び出し形式と各パラメーターの `Type: ... - input` の行から。どの呼び出しも CompCode と Reason（output）で終わるので、ここでは省く：
 
   | 呼び出し | ページ | パラメーター（方向） |
   |---|---|---|
-  | MQCLOSE | 9.1 q101740_ | Hconn（input）、Hobj（input/output）、Options（input）、CompCode（output）、Reason（output） |
-  | MQBUFMH | 9.3 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength、CompCode、Reason（output） |
+  | MQBACK | 9.4 q101690_ | Hconn（input） |
+  | MQBEGIN | 9.4 q101700_ | Hconn（input）、BeginOptions（input/output） |
+  | MQBUFMH | 9.4 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength（output） |
+  | MQCB | 9.4 q101720_ | Hconn、Operation、CallbackDesc、Hobj、MsgDesc、GetMsgOpts（input） |
+  | MQCLOSE | 9.4 q101740_ | Hconn（input）、Hobj（input/output）、Options（input） |
+  | MQCMIT | 9.4 q101750_ | Hconn（input） |
+  | MQCONN | 9.4 q101760_ | QMgrName（input）、Hconn（output） |
+  | MQCONNX | 9.4 q101770_ | QMgrName（input）、ConnectOpts（input/output）、Hconn（output） |
+  | MQCRTMH | 9.4 q101780_ | Hconn、CrtMsgHOpts（input）、Hmsg（output） |
+  | MQDISC | 9.4 q101800_ | Hconn（input/output） |
+  | MQGET | 9.4 q101830_ | Hconn、Hobj（input）、MsgDesc、GetMsgOpts（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQINQ | 9.4 q101840_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount（input）、IntAttrs（output）、CharAttrLength（input）、CharAttrs（output） |
+  | MQMHBUF | 9.4 q101860_ | Hconn、Hmsg、MsgHBufOpts、Name（input）、MsgDesc（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQOPEN | 9.4 q101870_ | Hconn（input）、ObjDesc（input/output）、Options（input）、Hobj（output） |
+  | MQPUT | 9.4 q101880_ | Hconn、Hobj（input）、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQPUT1 | 9.4 q101890_ | Hconn（input）、ObjDesc、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQSET | 9.4 q101900_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount、IntAttrs、CharAttrLength、CharAttrs（input） |
+  | MQSUB | 9.4 q101930_ | Hconn（input）、SubDesc、Hobj（input/output）、Hsub（output） |
 
-- これらでは、参照渡しの実引数の `USES` 辺は方向から `access` を持ち（input は `read`、output は `write`、input/output は `update`）、パラメーター名の `mq_parameters` を持つ。`REACHES` もそれに従う：MQOPEN が設定しうるハンドルはそれを読む MQCLOSE に届き、前の呼び出しの CompCode は MQCLOSE に届かない（MQCLOSE は書くだけ）。呼び出しは失敗して出力を元のままにすることがあるので、前の書き込みを終わらせない。
-- ほかの呼び出しは、パラメーターのページを読むまで、普通の CALL BY REFERENCE の `update` のままである（調べた記録：[evidence.md](evidence.md#ibm-mq-calls)）。
+- どの呼び出しでも、参照渡しの実引数の `USES` 辺は方向から `access` を持ち（input は `read`、output は `write`、input/output は `update`）、パラメーター名の `mq_parameters` を持つ。`REACHES` もそれに従う：MQOPEN が設定しうるハンドルはそれを読む MQCLOSE に届き、前の呼び出しの CompCode は MQCLOSE に届かない（MQCLOSE は書くだけ）。呼び出しは失敗して出力を元のままにすることがあるので、前の書き込みを終わらせない。
 - 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
-- キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない。
+- キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない：ObjDesc として渡す実引数は全体として使う（input/output）。COBOL の宣言（q098100_）から ObjectName は 12-59 バイト目の PIC X(48) で、モデルキューの MQOPEN を除き input である（q098105_）。これは呼び出しの表に記録してあるが、まだ使っていない。
 - 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。
 
 ## 不明
@@ -812,7 +827,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 1 つのファイルを使う 2 つのプログラム
   - ホスト変数付きの EXEC SQL SELECT、INSERT、UPDATE、DELETE
   - COMMAREA 付きの CICS LINK
-  - IBM MQ：MQOPEN と MQCLOSE、実引数が足りない MQCLOSE、MQI の呼び出しでない名前
+  - IBM MQ：ページの方向どおりの MQOPEN と MQCLOSE、実引数が足りない MQCLOSE、MQI の呼び出しでない名前
   - PUT CONTAINER と GET CONTAINER
   - RETURN TRANSID
 - 不明：データ項目の CALL、データ項目への ASSIGN、ホスト変数の EXECUTE IMMEDIATE

@@ -361,34 +361,47 @@ fn dump_and_reset_while_running() {
     std::fs::create_dir_all(&folder).unwrap();
     let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. loop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE SPACE.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM UNTIL A = 'q'\n        ACCEPT A\n        IF A = 'x' DISPLAY 'one' ELSE DISPLAY 'other' END-IF\n    END-PERFORM\n    STOP RUN.\n";
     std::fs::write(folder.join("loop.cbl"), program).unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let address = format!("127.0.0.1:{port}");
     let bin = env!("CARGO_BIN_EXE_cobaltite");
-    let env = format!("destfile=final.json,append=true,output=tcpserver,address={address}");
-    let mut child = Command::new(bin)
-        .current_dir(&folder)
-        .env("COBALTITE_COVERAGE", &env)
-        .args(["run", "--free-format", "loop.cbl"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    // The server is up when a connection is taken. Under a heavy load this may take a while.
-    let mut up = false;
-    let started = std::time::Instant::now();
-    while started.elapsed() < std::time::Duration::from_secs(60) {
-        if let Some(status) = child.try_wait().unwrap() {
-            let out = child.wait_with_output().unwrap();
-            panic!("the program ended before it listened ({status}): {}", String::from_utf8_lossy(&out.stderr));
+    // A free port, found by binding port 0 and letting it go, can be taken by another program before
+    // this one listens on it: the program then ends, telling that it cannot listen, and the test
+    // tries another port. The server is up when it answers a dump: a connection alone may be taken
+    // by whoever has the port. Under a heavy load this may take a while.
+    let mut attempts = 0;
+    let (mut child, address) = 'attempt: loop {
+        attempts += 1;
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let address = format!("127.0.0.1:{port}");
+        let env = format!("destfile=final.json,append=true,output=tcpserver,address={address}");
+        let mut child = Command::new(bin)
+            .current_dir(&folder)
+            .env("COBALTITE_COVERAGE", &env)
+            .args(["run", "--free-format", "loop.cbl"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let started = std::time::Instant::now();
+        let mut up = false;
+        while started.elapsed() < std::time::Duration::from_secs(60) {
+            if let Some(status) = child.try_wait().unwrap() {
+                let out = child.wait_with_output().unwrap();
+                let err = String::from_utf8_lossy(&out.stderr).into_owned();
+                assert!(err.contains(&format!("cannot listen on {address}")) && attempts < 5, "the program ended before it listened ({status}): {err}");
+                continue 'attempt;
+            }
+            if std::net::TcpStream::connect(&address).is_ok() {
+                let ready = Command::new(bin).current_dir(&folder).args(["coverage", "dump", "--address", &address, "-o", "ready.json"]).output().unwrap();
+                if ready.status.success() {
+                    up = true;
+                    break;
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        if std::net::TcpStream::connect(&address).is_ok() {
-            up = true;
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    }
-    assert!(up, "the program did not listen on {address} within 60 s");
+        assert!(up, "the program did not answer on {address} within 60 s");
+        break (child, address);
+    };
     let mut stdin = child.stdin.take().unwrap();
     let dump = |out: &str, reset: bool| {
         let mut args = vec!["coverage", "dump", "--address", &address, "-o", out];
@@ -446,4 +459,27 @@ fn dump_and_reset_while_running() {
     assert_eq!(counts(&step1, "branches"), [0, 2, 1, 0]);
     assert_eq!(counts(&step2, "branches"), [0, 1, 0, 1]);
     assert_eq!(counts(&final_, "branches"), [1, 1, 0, 2]);
+}
+
+/// `output=tcpserver` on an address which is taken: the run ends before the program starts, with a
+/// message naming the address, instead of running without the server which was asked for.
+#[test]
+fn tcpserver_which_cannot_listen() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-taken-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("p.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. p.\nPROCEDURE DIVISION.\n    DISPLAY 'ran'\n    STOP RUN.\n").unwrap();
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = taken.local_addr().unwrap().to_string();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .current_dir(&folder)
+        .env("COBALTITE_COVERAGE", format!("destfile=c.json,output=tcpserver,address={address}"))
+        .args(["run", "--free-format", "p.cbl"])
+        .output()
+        .unwrap();
+    let has_file = folder.join("c.json").exists();
+    std::fs::remove_dir_all(&folder).unwrap();
+    drop(taken);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).as_ref(), has_file), (Some(2), "", false), "{err}");
+    assert!(err.contains(&format!("output=tcpserver cannot listen on {address}")), "{err}");
 }

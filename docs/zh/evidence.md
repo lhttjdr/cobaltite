@@ -173,6 +173,11 @@
 
 `READ` 读到比记录区短的记录后，记录区其余字节的内容，IBM 的手册和支持页面都没有给出。凡提到的都说是未定义（undefined），从 1983 年的 OS/VS COBOL 到 Enterprise COBOL 6.4 都一样，所以 `run.files.rest-of-area = "undefined"` 保持不变。检索于 2026-12-22（T0107）。
 
+决定：使用这些字节的程序继续拒绝。用户在扩大检索和检查下面 14 个 NIST 程序之后，于 2026-12-22 作出这一决定；这些程序中没有一个让这些字节决定 PASS 或 FAIL。
+
+- ANSI X3.23-1985，READ 通用规则 13（p. VII-47）。
+- ISO/IEC FCD 1989:2001，B.2 第 39 项（p. 701），以及 ISO/IEC CD 1.2 1989:20xx（2009），A.2 第 42 项（p. 728）：明确未定义。
+
 手册原文（各版 Language Reference 的 READ 中都是同一句）：
 
 | 手册 | 页 | 原文 |
@@ -204,6 +209,83 @@
 - IBM Support：APAR PH17873（SAME RECORD AREA 中的变长排序记录错位 4 字节）讲的是缺陷，与记录区其余部分无关。"COBOL for OS/390 & VM documentation library" 页面给出了上面的 PDF 链接。
 - Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` 和 `www-1` 主机返回 404；`www.ibm.com` 的那个重定向到 IBM 登录页；CDX 检索返回 "Temporarily Offline"。
 - 网页检索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
+
+### 扩大检索（T0129）
+
+COBOL 手册之外也没有任何资料规定这些字节。标准把它们列为明确未定义（explicitly undefined），而不是由实现者定义（implementor-defined），所以 IBM 无须写明；QSAM 和 VSAM 只是搬动记录或指向缓冲区中的记录；涉及这些字节的 14 个 CCVS85 程序中，也没有一个让它们决定 PASS 或 FAIL。`run.files.rest-of-area = "undefined"` 保持不变（见上面的决定）。检索于 2026-12-22（T0129），语种为英、日、德、法、中。
+
+标准：
+
+- ANSI X3.23-1985（FIPS PUB 21-2），Sequential I-O，READ，通用规则 13（p. VII-47）："the portion of the record area which is to the right of the last valid character read is undefined"（扫描件识别为 "to be right"）。
+- 同一标准 "Undefined Language Element List" 第 (14) 项（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." 它指向 READ 通用规则 6（p. VII-45：多个记录描述共用一个记录区），而不是规则 13；1985 年的列表中没有一项引用规则 13。1.6 节（p. I-9）：允许出现这种情况的程序 "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
+- ISO/IEC FCD 1989:2001，14.10.29 READ 通用规则 13（p. 504），以及 B.2 "Undefined language element list" 第 39 项（p. 701），该项直接引用通用规则 13。不在 B.1（实现者必须写明的 implementor-defined 列表）中。
+- ISO/IEC 1989:20xx CD 1.2（2009 年，2014 版的草案），14.9.29 READ 通用规则 13（p. 535），以及 A.2 第 42 项（p. 728），该项直接引用通用规则 13；不在 A.1 中。3.4 节（p. 7）："the resultant execution is not defined by standard COBOL"。
+- ISO/IEC 1989:2014 和 2023：这里只有样章（目录），正式文本由 ISO 出售。
+
+CCVS85 本身：按 IBM 规则使用这些字节的 14 个程序中，没有一个让它们决定 PASS 或 FAIL。每一处使用都属于以下之一：信息测试、从不比较的复制、向更短数据项的 MOVE，或测试接受两种状态的 `REWRITE`。2026-12-22 在 `../koopa/testsuite/cobol85` 中检查；数字为 `.CBL` 文件的行号。
+
+| 程序 | 这些字节决定 PASS/FAIL 吗？ | 行 |
+| --- | --- | --- |
+| SQ107A | 否：信息测试。`IF SQ-VS7-RECNO` 只选择备注 "MAXIMUM RECORD SIZE WRITTEN" 或 "NO DEFINITE CONCLUSION POSSIBLE" | 节 637–703；IF 649、669、691 |
+| SQ218A | 否：同样的信息节（`SQ-VS6-RECNO`）。0001 节对短记录只看前 120 个字节（489–496） | 628–694；IF 640、660、682 |
+| SQ219A | 否：同上 | 631–697；IF 643、663、685 |
+| SQ220A | 否：同上（`SQ-VS7-RECNO`） | 649–715；IF 661、681、703 |
+| SQ221A | 否：同上 | 646–712；IF 658、678、700 |
+| SQ222A | 否：同上 | 630–696；IF 642、662、684 |
+| SQ223A | 否：同上 | 640–706；IF 652、672、694 |
+| SQ224A | 否：只是复制。每次 READ 之后，`MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` 复制全部 2048 个字符。测试只比较 `RECORD-LENGTH` 与计数（490）；副本被 `READ ... INTO`（504）覆盖，从不比较 | 484–493、504 |
+| IX105A | 否：信息测试。读到短记录 KEY00010、KEY00100 和 KEY00071 之后，`IF REC-NUMBER-1B/2B/3B` 只设置 COMPUTED-A 和 SHORT-SW，备注为 "INFO ONLY-SEE PROGRAM"；SHORT-SW 只选择文字（579–581、717–721、860–864）。PASS 测试读的是长记录（574、712、802、855） | 536–552、676–692、819–835 |
+| RL106A | 否：信息测试。读到短记录 10、5、6 和 2 之后，`IF REC-NUMBER-4B/5B/6B` 只把 COMPUTED-A 设为 "FIXED LENGTH RECORDS"。PASS 测试读的是长记录 7 和 12（755、804） | 570–587、660–691、769–791 |
+| IX217A | 否：只是复制。读到短记录 26–50（200 个字符）之后，`MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` 把第 201–240 字节放进 ALTERNATE-KEY2 和填充项；测试只比较 `XRECORD-NUMBER`（662、672） | 655–675 |
+| IX121A | 否：只是写出。五次 READ 240 个字符的记录之后，`REWRITE IX-VS2R1-F-G-280` 写出 280 个字符，其中 241–280 从未赋值。测试在状态 00 或 44 时都通过（743–746），之后也没有程序再读这个文件 | 734–756 |
+| RL207A | 否：向更短数据项的 MOVE。记录 1–10 有 120 个字符（RL206A 407–418），`MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` 只用到这些字符。较长的 MOVE（701、747、793、856、919）读的记录至少一样长；948–1062 不会执行到（947 跳到 CCVS-EXIT）。自 [compatibility.md](compatibility.md) 的 MOVE 规则起可以运行 | 444、521、657 |
+| RL209A | 否：向更短数据项的 MOVE。记录 1–250 有 120 个字符；测试比较 `XRECORD-NUMBER`（448）。自 MOVE 规则起可以运行 | 438 |
+
+因此 12 个程序继续被拒绝，RL207A 和 RL209A 可以运行。
+
+SQ224A 为什么用到记录区的其余部分：它用一个最大长度的数据项 `SQ-VS7R1-FIRST PIC X(2048)`（第 74 行）描述记录，读取时把这个数据项整体 MOVE 到工作副本，正好是第 437 行写出的反向操作。`MOVE` 取发送项的全部字符，所以对第一条 18 个字符的记录，它取了 READ 没有给出的 2030 个字节。
+
+信息测试问的是：写短记录时，实现是否写出整个记录区。SQ107A 在其节中明说了这一点（"THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）；这些字节存在时，RL106A 打印 "FIXED LENGTH RECORDS"，IX105A 打印 "LONG RECORD CREATED"。两种结果都被接受。
+
+- CCVS85 User Guide 2.0 版（1986，NTIS PB89151310，161 页）：National Technical Reports Library 只给出摘要，没有全文。
+
+COBOL 之下的数据管理（z/OS DFSMS）：
+
+- z/OS 2.1 DFSMS Using Data Sets，SC23-6855-02，第 21 章 "Queued Access Method"（p. 348）："Move Mode. The system moves the record from a system input buffer to your work area"；"Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." p. 352："the record address returned from the most recent GET macro remains valid until you issue the next GET"。对短记录之后的字节只字未提。
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets，SC23-6852-01，GENCB--RPL，AREA（p. 46）："a work area to and from which VSAM moves a data record"（OPTCD=MVE），或在 OPTCD=LOC 时 "the address of a data record within the I/O buffer"。对工作区其余部分只字未提。
+- COBOL 用哪种方式：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05，p. 12）和 Enterprise COBOL 4.2 Programming Guide（p. 13）："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 的指南（p. 10，见上）说法相同，其 SYSADATA 符号记录有 "Locate mode" 标志（Table 139，p. 935）。因此输入文件通常在缓冲区中处理。至于短记录之后的字节就是缓冲区中那里的内容，这是我们从 6.4 指南的 "storage undefined" 推断出来的，没有任何手册这样说，也没有任何文档描述这些字节。
+- Enterprise COBOL 6.4 Performance Tuning Guide，SC27-9202-02（"AWO" p. 16；"Using QSAM files" p. 57；"QSAM buffers"）：只讲速度和缓冲区位置。
+- Enterprise COBOL 6.4 Programming Guide "File-definition (FD) storage"（p. 592）：每次调用程序时 FD 存储 "is allocated and available in its last-used state"。说的是调用，不是 READ。
+
+Language Environment：
+
+- Enterprise COBOL 6.4 Programming Guide "Location of data areas"（p. 41）：RENT 程序的 FD 记录区分配在哪里由 DATA 选项和 HEAP 运行时选项决定；只涉及位置。
+- LE 的 STORAGE 运行时选项（z/OS LE Programming Reference，`ceea500/clstora.htm`，经检索找到；ibm.com/docs 对 curl 返回 403）在分配或释放时设置堆存储。Migration Guide 6.4 说某些情况下（跨块文件）它不能初始化 WORKING-STORAGE。两者都没有涉及 READ。
+
+同一批 IBM 手册的其他语言版本（IBM Docs 6.4，`rlpsreada.html` 和 `rlpsreade.html`，用 WebFetch 读取；PDF `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` 返回 403）：
+
+- 日语："短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" 日语 PDF 也一样：Enterprise COBOL 6.1 言語解説書，SC43-3031-04（publibfp `c4330314.pdf`），pp. 450、451、454；Enterprise COBOL 3.1 言語解説書，SC88-9117-00（`c8891170.pdf`），p. 372："この範囲を超えて格納されているデータ項目は定義されていません。"
+- 德语："Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."；"Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."；READ 注意事项："der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert"。
+- 法语："la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."；"Le "?" sont des caractères non définis dans la zone de saisie."
+- 中文："读取较短的记录时，未定义其余记录区域的内容。"；"如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APAR 和其他 IBM 页面（都是缺陷或其他主题）：
+
+- APAR PI95094（Enterprise COBOL 6.2，2018）："Extraneous garbage characters are seen in the output after a READ INTO of a variable length file"，条件是 INTO 数据项比最大记录长：INTO 填充的编译器缺陷，已修正；与记录区无关。
+- APAR PH08300 和 PH19230（6.2、6.3）：SAME RECORD AREA 中的变长排序记录错位 4 字节；PH60896（6.4）：对变长排序文件 RETURN 得到意外字符。都是缺陷。
+- APAR PI63286（V5）：越过 PIC X(1) 连接节数据项的引用；与文件无关。
+- IBM Ideas COBOLVUE-I-60：V5.1 对长度不符的读取给出状态 04；兼容开关已在 5.1.1 的 2014 年 9 月 PTF 中提供。对内容只字未提。
+- COBOL Set for AIX Programming Guide（SC26-8423-03）和日语 COBOL for AIX 3.1 プログラミング・ガイド（SC88-5744-00）：没有相关内容。
+
+论坛，仅作线索：
+
+- IBM-MAIN（listserv.ua.edu）：档案检索需要登录。
+- Broadcom 知识文章 53830（Easytrieve，不是 IBM COBOL）：缓冲区不清空，短记录会显示之前记录的字节。属于其他厂商的产品，不是 IBM COBOL 的证据。
+- 检索找到的 tek-tips 和 community.ibm.com 帖子：未引用任何 IBM 文档。
+
+网页检索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record；Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義；"Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"；ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"；IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer；Language Environment STORAGE heap_alloc_value COBOL FD record area；"COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"；"VS COBOL II" "Application Programming Guide" SC26-4045（未找到）；CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide。
+
+已下载到 `reference/ibm/`（待在 README 和 SHA256SUMS 中登记）：`zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf`（publibfp `dgt3d402.pdf`）、`zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf`（publibz `dgt3d501.pdf`）、`enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`、`enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`、`enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf`（`igy6tg40.pdf`），以及 `support/apar-PI95094.html`、`apar-PH19230.html`、`apar-PH08300.html`、`apar-PH60896.html`。
 
 <a id="mf-xml-extensions"></a>
 
@@ -1224,9 +1306,22 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **2.1 的英文语言参考**（`reference/micro-focus/enterprise-developer-2.1-en`，2013 年存档的 documentation.microfocus.com infocenter）。
   - 本地图像中与 3.0 字节相同的：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`；与 5.0 字节相同的：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
   - 2.1 的 `HRLHLHPDF310IMG` 画的是 `literal-5`，而 2.1 至 2.3 的日文 `lrpdf310` 是 `整数-5`。
-  - 其页面引用但本地没有的图，取自 Wayback Machine（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518），均与 3.0 字节相同；`INTERFACEID2010IMG-low.png`（20130614063048）与 5.0 字节相同。
+  - 其页面引用、但第一次下载时缺少的图，现存于 `reference/micro-focus/enterprise-developer-2.1-en`，取自 Wayback Machine（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518），均与 3.0 字节相同；`INTERFACEID2010IMG-low.png`（20130614063048）与 5.0 字节相同。
   - 无存档（CDX 查询，2026-12-21）：`ENUMID2010IMG`（有记录，但存档返回 "not archived"）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
-- **2.1 至 2.3 的日文托管 COBOL 参考**：`https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`，即 85 个 JVM 族（`flag: none`）的页面。67 个族在五个版本的部分或全部中引用与 3.0 字节相同的图；17 个在 2.1 至 2.2 Update 2 中的图字节不同；29 个在部分或全部版本中页面引用别的图或没有图。
+- **2.2 至 2.3 是由 2.1 推断的。** 依据英文页面写上 2.1 的规格同时也写上 2.2 至 2.3（"2.1 有的，2.2 至 2.3 保留"）。这是推断，不是读到的：
+  - 没有找到 2.2 至 2.3 的英文页面；
+  - 2.2 至 2.3 的日文图落后于英文图（2.2 Update 2 的 `lrpdf603` 仍然没有画 OPTIONAL）。
+- **2.1 至 2.3 的日文托管 COBOL 参考**：`https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`，存于 `reference/micro-focus/enterprise-developer-{2.1,2.2,2.2-u1,2.2-u2,2.3}-ja/GUID-*`，即 85 个 JVM 族（`flag: none`）的页面，2026-12-22 按图像的 SHA-256 与 Visual COBOL 3.0 的页面（`…/manuals/VC30/Eclipse/<page>`）比较。下面各组按族计数，一个族可以同时在两组里（部分版本字节不同，其他版本没有页面），所以 67 + 17 + 29 大于 85。
+  - 67 个族在五个版本的部分或全部中引用与 3.0 字节相同的图；这些规格写上这些版本。
+  - 17 个族在 2.1 至 2.2 Update 2 中的图字节不同；2.3 与 3.0 字节相同。UNSTRING（GUID-09861D8F，2.2 Update 1 和 2）和语句列表（GUID-37768407）画的是同样的语法，所以由 3.0 的规格写上这些版本；其余 15 个转写为 `@2.1-2.2U2`（STRING 为 `@2.2U1-2.2U2`）。
+  - 这些图缺少、但 Visual COBOL for Visual Studio 10.0 的 Cumulative Changes 标明更早出现的内容，写成 3.0 规格的 `known:` 行：构造函数、委托、迭代器和索引器的方法签名以及 CONSTANT 随 2.2 Update 1 出现（第 79 页）；命名参数随 2.2（第 84 页）；方法的 SYNC 随 2010 R4（第 95 页）。构造函数的访问修饰符和 STATIC 见于 2.1 的其他页面（HRLHLHPDFX06、GUID-AD6B1202）。
+  - 六个族（GUID-123C80FB、129A6E5F、7FC564F6、81641E74、C13D0E12、DFCD0020：集合的字面量键、INVALID KEY 和结束标记；没有头部的构造函数语句；没有类型的级别 78 字段）的其他较新语法没有更早的日期：这些族放在 `PARTIAL_OPEN` 中，直到语法为级别 16 和 17 加上标记。
+  - 29 个族在部分版本中没有页面，或页面画的是别的图。INSPECT、STRING 和 UNSTRING（2.2 Update 1 之前没有页面）写 `before: accepted`，因为它们是 2.1 语言参考的语句。ASSEMBLY-ATTRIBUTES 依据英文 2.1 的 HRLHLHPDF212 的文字写上 2.1 和 2.2。方法签名（从 2.2 Update 1 起，第 79 页）和 ATTRIBUTE-ID（从 2.3 起，第 71 页）写 `before: flagged`。
+  - 2.1 至 2.3 的表达式页面（GUID-CF8F85BD）只画 expression、一元、二元、方法调用和下标表达式、literal 和 identifier；3.0 的 14 种表达式没有画。10 种写 `before: accepted`：对象属性、连接、object-view 和 type of identifier 依据英文 2.1 语言参考（HRLHLHCLANU045F008、014F006、045F010、045F013）；TABLE OF、SIZE OF、INSTANCE OF 和括号依据 2.1 托管页面中的示例；RUN（2.2，第 84 页）和 METHOD（2.1，第 88 页）依据 Cumulative Changes。4 种写 `before: flagged`，因为 2.1 没有页面出现它们：CONTAINS、用方括号的引用修改，以及 NEW 和链式构造函数的属性初始化（PROP）。
+- **托管页面不在 Wayback Machine 上**（2026-12-22）。
+  - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/GUID-` 的 CDX（前缀，2012 至 2025 年共 16075 个存档）中没有 JVM 族的 42 个页面或 85 个图像中的任何一个。
+  - 按它们的 ID 在整个 `help/topic/` 上过滤的查询返回 503（"Temporarily Offline"）。
+  - 因此没有 2.x 的英文图能为它们定日期；能定日期的是日文图和 Cumulative Changes。
 - **TRY：CATCH 从哪个级别起可以省略标识符**（2026-12-22）。从级别 16 起；级别 12 至 15 必须写。
   - 级别 12：Net Express 5.0 的 `lhpdfc0h.htm`（`reference/micro-focus/net-express-5.0`，Wayback 20061018190417）对每个 `CATCH` 的 `identifier-1` 有语法规则和一般规则，没有省略它的规则；其图 `lhpdfc0h.gif` 无存档（`2006`、`2007` 返回 404）。Server Express 5.0 和 5.1 的日文 `lrpdfc0h.gif` 画的是 `{ CATCH 一意名-1 無条件文-2 } ...`，与 2.1 至 2.3 的日文图字节相同。
   - 级别 16：英文 2.1 的 `HRLHLHPDFC0H`（Wayback 20130310212748）引用 3.0 的图 `GUID-56C6A560-…-low.png`，并增加一般规则 "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"；该图无存档（`20130310212748`、`2013`、`2014` 返回 404）。2.1 的托管 COBOL 参考（`GUID-A29D74AC`）把 `CATCH` 和 `FINALLY` 画在方括号里。
@@ -1258,6 +1353,41 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - CICS 的转换映像用哪种技术（往返、强制子集……）：dfhp3_dcprep 没有；网页搜索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）只找到 Db2 建议用 `ER`。
 - CICS 自己的转换表的字节：“Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported”（Application Programming Guide 5.3，dfhp3_dcprep），但没有找到给出它们的页面。
 - `https://www.ibm.com/docs/...` 和 `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` 对 curl 回答 403；网页抓取能读 HTML 页面。`dfhp4h01.pdf` 回答 404。6.1 的 `dfha4_attributes` 回答 404。
+
+<a id="cics-container-conversion"></a>
+## CICS：容器的转换
+
+2026-12-22 查找了 `FROMCODEPAGE` 和 `INTOCODEPAGE` 的代码页、`CONVERTST(NOCONVERT)` 的值，以及 CCSID 1201 和 1202 的字节序（台账 T0061）。结论见 [cics.md](cics.md#conversion-of-containers)。
+
+找到的：
+
+- 代码页的 IANA 名字：CICS TS 5.3 Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`，`reference/ibm/`），第 35 章“CICS-supported conversions”（dfht8kn），表 33 到 69，第 361 到 373 页，用 `pdftotext -raw` 读取。
+- 这些名字不区分大小写：IANA 注册表“Character Sets”（`https://www.iana.org/assignments/character-sets/character-sets.xhtml`）：“no distinction is made between use of upper and lower case letters”。
+- `NOCONVERT` 在“CVDAs and numeric values”（dfha813）中是 734，已在 `crates/cobaltite-ir/src/cvda.txt` 中。
+- 选项和条件：CICS TS 5.3 API 参考 SC34-7402-00，PUT CONTAINER（第 428 到 431 页）和 GET CONTAINER（第 284 到 288 页）。
+- “Handling CCSID 1200”：Application Programming Guide 5.3 SC34-7401-00（dfhp3_dcprep，第 296 页）：除非字节顺序标记另有说明，1200 是大端；CICS 自己在 1200、1201 和 1202 之间转换。
+
+没有找到的：
+
+- CCSID 1201 和 1202 是哪种字节序（后来由 T0141 找到，见下）。查找过：上面三本 CICS TS 5.3 手册；z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`，只有“UTF-16 (big endian) 1200”）；Enterprise COBOL 6.4 Language Reference（只有 big-endian、little-endian 和 byte order mark 这些词）；CDRA 包的索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`，只有 1200）。`https://www.ibm.com/docs/api/v1/content/...` 对 curl 返回 403，Wayback Machine 当时离线，`publibfp.dhe.ibm.com/epubs/pdf/` 上的 PDF 名 `cunu100_v2r3` 到 `cunu100_v2r5` 和 `cunu1a00` 到 `cunu1a30`（z/OS Unicode Services）返回 404。
+
+### CCSID 1201 和 1202 的字节序
+
+1201 是 UTF-16 大端，1202 是 UTF-16 小端；1200 也是 UTF-16 大端（2026-12-22 查找，台账 T0141）。IBM 的 CCSID 注册表和 CICS 自己的代码页表都这样写。
+
+找到的：
+
+- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`），附录 A“HTML coded character sets”，表 27，第 396 页：“Unicode UTF-16 big-endian utf-16be 1201”和“Unicode UTF-16 little-endian utf-16le 1202”；“UTF-16 utf-16 1200”。附录说“All of these values are valid for code page conversion options”，适用于 WEB RECEIVE 和 WEB SEND（客户端和服务器）、WEB CONVERSE、DOCUMENT RETRIEVE、WEB READ FORMFIELD 和 WEB STARTBROWSE FORMFIELD。
+- CICS TS 5.2 Internet Guide SC34-7281-00（`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`）和 CICS TS 5.6 的页面“HTML coded character sets”（dfhtldy，`https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`，用 web fetch 读取）有相同的行。
+- IBM Globalization 的 CCSID 信息文档（CDRA 注册表；Wayback 快照在 `reference/ibm/globalization-ccsid/`）：CCSID 1201（04B1，快照 2014-11-30）“Data is big endian order”，编码方案 7200；CCSID 1202（04B2，快照 2016-06-16）“Data is in little endian order”，编码方案 720B；CCSID 1200（04B0，快照 2016-03-27）“Data is big endian order”，编码方案 7200。
+- 编码方案页面（`es.html`，快照 2018-04-05）：7200 是“Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order”；720B 相同，但是“Little Endian order”。
+- 这两个页面只在私用区上不同：1200 是“PUA of the BMP is IBM default in the last 256 code positions”，1201 是“PUA of the BMP is generic UDCs in all code positions”（同上页面）。推论，IBM 没有明说：1200 和 1201 之间的转换中私用区保持不变，所以字节不变，但只限于没有字节顺序标记的 1200 数据；dfhp3_dcprep（5.3，第 296 页）说“CICS respects the byte order marker for inbound conversions”，所以带 BOM 的 1200 数据不会保持原来的字节。
+
+仍未解决（与字节序无关）：
+
+- 1201 或 1202 数据开头的字节顺序标记，CICS 是遵从还是去掉。dfhp3_dcprep（5.3，第 296 页）只说“CICS respects the byte order marker for inbound conversions”和“All outbound data for CCSID 1200 is UTF16-BE”；没有找到说明 1201 或 1202 数据中 BOM 作用的页面。
+
+查找过但没有新答案的：CICS TS 5.6“Unicode data”（gmgm001，只有 1200、13488 和 17584，没有 BOM 时都是大端）；IBM i 7.4“CCSID values defined on IBM i”（只有 1200 和 13488）；Db2 for LUW 11.5“Supported territory codes and code pages”（读过的部分只有 1200）。为了比较取了 CICS TS 4.x Internet Guide SC34-5445-00（`dfhtl00.pdf`），其中没有 UTF-16 字节序的表。有了这些来源，就不再需要 z/OS Unicode Services User's Guide 和 CDRA SC09-2190。
 
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL：选项 COMP5 与 FORMAT
@@ -1292,7 +1422,48 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **驱动错误的 SQLCODE。** SQLSTATE 页面说，除 `01` 和 `IM` 以外的所有类都是 -10000：Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）和 12.0 的消息手册（fne1742952527671）。SQLCODE 页面从 Visual COBOL 8.0 起写着"database-provided SQLCODE values"（3.0 到 7.0 的 HRDBRHESQL17 列出这些值，但没有这句话），可它对 ODBC 错误给出的唯一值仍是 -10000。没有页面给出类 `IM` 的 SQLCODE，也没有页面说 ODBC 的本机错误进入 SQLCODE。
 - **网络**（2026-12-22）：用"-10000"检索消息手册，找到上述 microfocus.com 和 docs.rocketsoftware.com 的页面，以及 Rocket 社区的一个帖子，它不是手册。
 - **没有找到：** 选择数据库的指令或选项；没有对话框时 `CONNECT WITH PROMPT` 做什么；ODBC 诊断信息中的什么进入 `SQLERRD(1)` 和 `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 的 iaf1742952518103，Server Express 5.1 WP2 的 rhesql15）；`INIT` 失败时的 SQLSTATE；`NOALLOWSERVERSELECT` 下 OpenESQL 认识哪些 `SELECT`；Oracle、Db2、SQL Server 以外数据库的操作系统认证。
-- **审查时记下的矛盾与缺口（2026-12-22）：** HRDBRHSQLO0G 中 `DB` 是 ODBC DSN，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。11.0 的 `WHERECURRENT` 页面在 HTML 注释中写着"仅 Windows"，页面不显示；12.0 的 hff1742952527287 没有这一说明。"Visual COBOL 没有这个选项"的唯一依据是 Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。
+- **审查时记下的矛盾与缺口（2026-12-22）：** HRDBRHSQLO0G 中 `DB` 是 ODBC DSN，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。11.0 的 `WHERECURRENT` 页面在 HTML 注释中写着"仅 Windows"，页面不显示；12.0 的 hff1742952527287 没有这一说明。"Visual COBOL 没有这个选项"的唯一依据是 Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。同日又重新调查了这四点（见下）。
+
+### 重新调查：WITH NO PROMPT、INIT 与 DB、WHERECURRENT、DIALECT、语句前缀
+
+2026-12-22（T0131）调查，应用户要求对不明确之处扩大范围：其他版本、其他语种和网络。
+
+- **`WITH NO PROMPT`：哪里都没有说明；`WITH PROMPT` 因平台而异。**
+  - 本地 `reference/micro-focus/`：Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0（`dbembe.htm`）和 5.1 WP2（`rhesql07.htm`），Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的英文和日文（`HRDBRHESQL07`），12.0（`bcj1764777205979`）的 CONNECT 页面。语法里都有 `WITH [NO] PROMPT`，都只说明 `WITH PROMPT`。日文页面翻译的是同一句。
+  - Server Express 2.0 至 4.0 的 `dbembe.htm`：“The WITH PROMPT option has no effect in a UNIX environment.” Server Express 5.1 WP2 删去了这条说明。
+  - `dbesql.htm` 的 Oracle OCI 下：Net Express 5.0、5.0 WS3、5.1 WP1 和 6.0，Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（还有日文的 `classic/dbesql.htm`）、5.0 和 5.1 WP2 写着“WITH PROMPT parameter on CONNECT statement (not available on UNIX)”。Net Express 4.0 写的是不带括号的“WITH PROMPT parameter on CONNECT statement”（审查时更正，2026-12-22）；Net Express 3.0 和 3.1 没有这个列表。
+  - 本地没有页面含 `NOPROMPT`、`SQL_DRIVER_` 或 `SQLDriverConnect`。
+  - docs.rocketsoftware.com 的搜索 API（`https://docs-be.rocketsoftware.com/api/search?q=<words>&page=<n>`，2026-12-22 发现；`/api/bundle` 和 `/api/bundles` 返回 404）：“CONNECT WITH NO PROMPT OpenESQL”、“SQLDriverConnect”、“NOPROMPT ODBC connection OpenESQL”只找到上述 CONNECT 页面和 OpenESQL Assistant 的页面。
+  - bundle `netexpress_ug_51wrappack1_html` 没有 `rhesql07.htm`（404）。
+  - 网络（英文、日文）：Microsoft 的 SQLDriverConnect 参考、Db2 CLI 和 MariaDB Connector/ODBC 说明的是 ODBC 的 `SQL_DRIVER_NOPROMPT`，不是 OpenESQL。Rocket 社区的一个帖子（2012，“sql error 19703 in connect command ...”）在示例中用了 `CONNECT TO :svr USER :usr-pass WITH NO PROMPT`，但没有解释。microfocus.com 的 `server-express/sx11/books/dbembe.htm` 返回 404；它的 Visual COBOL 4.0 页面重定向到 opentext.com 的 404。
+  - Wayback Machine（`archive.org/wayback/available`、CDX）在 2026-12-22 返回“Temporarily Offline”。
+  - 审查时（2026-12-22）再次调查不带 `WITH PROMPT` 的形式是否提示，没有找到答案，所以文档把它写成 Cobaltite 的决定：
+    - 在 `reference/micro-focus/` 中 grep `NO PROMPT`、`NOPROMPT` 和“prompt(ed) for the connection, login, password or user”：只找到 cbl2xml 的 `-noprompt`（Server Express 4.0 SP2 的 `dixmls.htm`）和 SQL 实用程序的退出确认（Server Express 5.0 的 `rhsqup0h.htm`）。
+    - Net Express 3.0 和 3.1 的 `dbesql.htm`，示例 connect.app：“Four tests which perform connects and disconnects using a variety of syntax options are run. The fifth test displays an SQL Data Sources dialog.” 该页没有说每个测试用哪种语法，示例的源代码不在 `reference/` 中。
+    - Visual COBOL 11.0 的日文 HRDBRHESQL07 只翻译了关于 `WITH PROMPT` 的那一句，没有更多内容。
+    - 搜索 API：“WITH PROMPT CONNECT”只找到 Server Express 5.1 WP2 的 rhesql07 和 Enterprise Developer 10.0 的 CONNECT（cne1764778501751）；“SQL_DRIVER_COMPLETE”、“ODBC driver prompt connection dialog”和“prompt connection details”找到的是 Rocket 其他产品（Vertica、Cypress、SB/XA）的页面。
+    - 网络检索 `"WITH NO PROMPT" "EXEC SQL CONNECT" OpenESQL` 找到 Visual COBOL 4.0 以及 Server Express 1.1 和 2.0 的 CONNECT 页面，还有 OpenESQL Assistant 的页面 HCOMDBSASSS022（它根据当前数据源生成“a CONNECT statement”，没有说带哪个子句；`reference/` 中有 Enterprise Developer 2.3 的日文版）。microfocus.com 的 `visual-cobol/vc60/EclWin/HCOMDBSASSS022.html` 返回 301。
+- **INIT 与 DB：按选项页面解决。**
+  - Net Express 3.0 的 `dbesql.htm`（supportline nx30books 的 Wayback 副本），7.4 Database Connections：“the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option.”
+  - `DB` 为“The name of the data source to connect to”：Net Express 3.0、3.1、4.0 和 Server Express 2.0 至 4.0 SP2 的 `dbesql.htm`，Server Express 5.1 WP2 的 `rhsqlo0g.htm`，Enterprise Developer 2.2 和 2.3 日文版的 `HRDBRHSQLO0G`。“An ODBC DSN”：VC 11.0 的 HRDBRHSQLO0G，12.0 的 njx1742952484881。
+  - `INIT` 不提供名称：`INIT[={[PROT|P]}]`（12.0 的 ibk1742952485065，8.0 的 HRDBRHSQLO0P）；Db2 预处理器的 `INIT`（pev1742952501134）及其 `DB`（“the name of the database”，vlq1742952498715）是另外的选项。
+  - ibk1742952485065（还有 11.0，3.0 至 11.0 的英文和日文 HRDBRHSQLO0P）的 Comments 提到的 `INIT=S` 和 `INIT=X` 是这个 Db2 `INIT` 的值：`INIT[={[PROT|P] | S | X}]`，共享模式和独占模式（11.0 和 12.0 的 pev1742952501134，3.0、10.0 和 11.0 的日文 HRDBRHDB2O10）。OpenESQL 的语法在任何版本中都没有它们：`INIT[={[PROT|P]}]`（ibk1742952485065、HRDBRHSQLO0P），`[NO]INIT`（Server Express 4.0 SP2 的 `dbesql.htm`，5.1 WP2 的 `rhsqlo0p.htm`）。
+  - 搜索 API 只在概述页 Database Connections 上找到“INIT - to identify the data source name”：Enterprise Developer 8.0（GUID-CFEF4211）、Visual COBOL 9.0（bxw1743705254836）、Enterprise Developer 10.0（qek1743377705641）和 12.0（nbj1742952474252）。
+- **WHERECURRENT 的“仅 Windows”：旧说明，已撤回。**
+  - `reference/micro-focus/` 中的 GUID-DC52546D：这条说明在 Visual COBOL 4.0 和 Enterprise Developer 4.0（日文）中显示；在 5.0、6.0、7.0、8.0、10.0 和 11.0 的日文页面中位于 `<!-- -->` 内；9.0 的日文页面和 5.0 至 8.0 的英文页面没有。搜索 API 在 Enterprise Developer 8.0、Visual COBOL 9.0、Enterprise Developer 10.0 和 12.0 中找到它，均无说明。
+  - `visualcoboleclux_ug_120` 和 `enterprisedevelopereclux_ug_120`（Linux/UNIX 上 Eclipse 版的 Visual COBOL 和 Enterprise Developer 12.0）的目录有 `WHERECURRENT`（hff1742952527287）。已用 `tools/mf-manuals/rocket.js` 下载到 `reference/micro-focus/visual-cobol-12.0-eclux-en/`，连同该手册的 CONNECT、DB、INIT 和 Database Connections。
+  - 为 Linux/UNIX 手册试过的 bundle 名：`visualcoboleclipseunix_ug_{90,100,110,120}`、`visualcobolunix_ug_120`、`enterprisedevelopereclunix_ug_120`、`visualcoboleclipselinux_ug_120`、`enterpriseserverunix_ug_120` 返回 404；`visualcoboleclux_ug_120` 和 `enterprisedevelopereclux_ug_120` 返回 200；搜索 API 还显示了 `visualcoboleclipseux_ug_90`、`_100` 和 `entdeveclipseux_ug_100`。
+- **DIALECT：只有 Enterprise Developer 有。**
+  - SQL 编译器指令选项的总列表 iog1742952486558 在 Visual COBOL 和 Enterprise Developer 11.0、12.0 中是同一页，两者都没有 `DIALECT`。
+  - Enterprise Developer 12.0 把 `DIALECT` 放在“SQL Compiler Directive Options - HCOSS”（rtw1742951807493）和“- HCOPG”（aod1742952786018）下。Visual COBOL 12.0 的 Visual Studio 版（`visualcobolvs_ug_120`）和 Linux/UNIX 的 Eclipse 版（`visualcoboleclux_ug_120`）的目录都没有；Enterprise Developer 12.0 的 Linux/UNIX 手册有 `DIALECT`（tko1742951800123）。
+  - rme1742952214503（Enterprise Developer 12.0，Developer: My Application Uses DB2）：“Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server.” 已下载到 `enterprise-developer-12.0-en/`。
+  - Enterprise Developer 2.2 Update 1、2.2 Update 2 和 2.3（日文，GUID-CC2FB14F）的默认值是 `DIALECT=MAINFRAME`；12.0 是 `DIALECT=NONE`。
+- **语句前缀。**
+  - omn1742951800388（HCOSS）：`[NOPLAN]`、`[MAINFRAME]`、`[NODIALECT]`；pul1742952785439（HCOPG）：`[MAINFRAME]`、`[NODIALECT]`。
+  - yke1742951800539，Application Progression from DB2 to SQL Server，第 4 阶段，`DIALECT` 为 `NONE`：“Remove all [MAINFRAME] and [NODIALECT] statement prefixes specified for previous stages. These prefixes cause compilation errors when DIALECT is set to NONE. However, you can specify the [NOPLAN] prefix on statements of your choice.”
+  - Visual COBOL 没有页面含 `NOPLAN`（本地 grep；搜索 API “NOPLAN statement prefix”只找到 Enterprise Developer 7.0、10.0 和 12.0）。
+  - omn1742951800388 和 pul1742952785439 的 Dependencies：“Statement prefixes must be used in conjunction with the DIALECT compiler directive option.” omn1742951800388 关于 `[NOPLAN]`：“not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time”；它的 Example 1 还加上绑定脚本和 `ACCESS` 的存储过程。没有找到页面说这种语句的结果与不带前缀的有何不同（审查时调查，2026-12-22：上述页面、tko1742951800123、yke1742951800539）。
+  - HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出前缀（ogr1742952786371），qqt1742952490982 说“When using HCOPG, the TARGETDB directive is mandatory as well as DIALECT=MAINFRAME”；没有页面说 `TARGETDB` 为 PostgreSQL 时 `NONE` 适用两个 `DIALECT` 页面中的哪一个。
 
 <a id="cics-ims-implementations"></a>
 ## CICS 与 IMS：实现与翻译器选项
@@ -1390,7 +1561,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 ## IBM MQ：MQI 调用的页面
 
-2026-12-22 为 [graph-export.md](graph-export.md#ibm-mq) 查阅（台账 T0114）。读到了两个调用的参数，其他调用的参数仍未知。
+图导出识别的 14 个 MQI 调用以及 MQBACK、MQCMIT、MQINQ、MQSET 的参数和 MQOD 的布局，已从 IBM MQ 9.4.x 读到（台账 T0137，2026-12-22）。为 T0114 做的第一次查找只找到 MQCLOSE 和 MQBUFMH。
 
 - **ibm.com/docs，2026-12-22：** 下载页面得到 HTTP 403（"IBM notice" 页面），与 T0072 相同。页面本身当时没有保存到那里。
 - **Wayback Machine，2026-12-22：** 它对 `www.ibm.com/docs/en/ibm-mq/9.x` 的索引里，MQI 调用的页面很少。
@@ -1398,7 +1569,171 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 按所试的主题名在存档里找不到：MQBACK、MQBEGIN、MQCB、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQCTL、MQDISC、MQDLTMH、MQDLTMP。MQGET、MQINQ、MQOPEN、MQPUT、MQPUT1、MQSET、MQSTAT、MQSUB 和 MQSUBRQ 没有查到。
   - 旧的 Knowledge Center 网址（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）在存档里有四个页面，都不是调用。
 - **调用的名字：** q101740_ 提到 MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET 和 MQCB 调用；q101710_ 提到 MQCRTMH、MQMHBUF 和 MQBEGIN；q097780_（MQMDE，9.3，T0072 时已读）提到 MQPUT、MQPUT1 和 MQGET。
-- **仍未知：** 除 MQCLOSE 和 MQBUFMH 外所有调用的参数，以及 MQOD 的布局（ObjectName 在哪里），有了它才能把队列名和对象描述符的其余部分区分开。
+- **用 WebFetch 读 IBM MQ 9.4.x，2026-12-22（台账 T0137）：** 经用户 2026-12-22 批准，通过 WebFetch 读取页面；curl 仍得到 403，Wayback Machine 没有 9.4.x 的副本（其 CDX 对 9.4 回答 "Temporarily Offline"，也没有返回任何调用）。页面 ID 取自 "Function calls"（q101640_）和 "Data types used in the MQI"（q093560_）的子链接。每个页面的摘录（调用、每个参数的类型行、COBOL 声明），而不是页面本身，保存在 `reference/ibm-mq/mq-9.4-<page>-<name>.md`。MQGET 和 MQINQ 的 CALL 语句 WebFetch 只给了概括，但参数的顺序和方向仍有明确说明。
+- **各调用的参数，IBM MQ 9.4.x**（各调用页面上的 "Type: ... - input"、"output"、"input/output"；CompCode 和 Reason 总在最后）：
+
+| 调用 | 页面 | 参数顺序及方向 |
+| --- | --- | --- |
+| MQBACK | q101690_ | Hconn in; CompCode out; Reason out |
+| MQBEGIN | q101700_ | Hconn in; BeginOptions (MQBO) in/out; CompCode out; Reason out |
+| MQBUFMH | q101710_ | Hconn in; Hmsg in; BufMsgHOpts (MQBMHO) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer in/out; DataLength out; CompCode out; Reason out |
+| MQCB | q101720_ | Hconn in; Operation in; CallbackDesc (MQCBD) in; Hobj in; MsgDesc (MQMD) in; GetMsgOpts (MQGMO) in; CompCode out; Reason out |
+| MQCLOSE | q101740_ | Hconn in; Hobj in/out; Options in; CompCode out; Reason out |
+| MQCMIT | q101750_ | Hconn in; CompCode out; Reason out |
+| MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
+| MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
+| MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
+| MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
+| MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
+| MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+
+- **MQOD，IBM MQ 9.4.x q098100_（COBOL 声明）和 q098105_（字段详情）：** StrucId PIC X(4)，Version 和 ObjectType PIC S9(9) BINARY，然后是 MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)；其后是 RecsPresent、KnownDestCount、UnknownDestCount、InvalidDestCount、ObjectRecOffset 和 ResponseRecOffset PIC S9(9) BINARY，ObjectRecPtr 和 ResponseRecPtr POINTER，AlternateSecurityId X(40)，ResolvedQName X(48)，ResolvedQMgrName X(48)，三个 MQCHARV 组（ObjectString、SelectionString、ResObjectString）和 ResolvedType PIC S9(9) BINARY。摘录没有给出这些字段属于结构的哪一版。
+  - ObjectName："This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"；"an input/output field for the MQOPEN call when ObjectName is the name of a model queue"，"an input-only field in all other cases"；长度为 MQ_Q_NAME_LENGTH。
+  - 页面没有给出字节偏移。按声明推算：ObjectName 是第 12-59 字节（偏移 12，长度 48）；第 1 版字段到 168 结束；ObjectRecPtr 之后的偏移取决于 POINTER 的大小。
+- **未读：** MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ 和 MQCB_FUNCTION（页面列在 q101640_ 中），T0114 不识别它们；结构 MQMD、MQPMO、MQGMO、MQCNO、MQSD（页面列在 q093560_ 中）。
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus：MFUnit 失败的测试用例的报告
+
+**2026-12-22 再次查找，没有结果**（台账 T0027）：`mfurun` 的文本报告和 JUnit 报告如何表示失败的测试用例，以及 `MFU-FAIL-RETURN-CODE` 的值。结论在 [mfunit.md](mfunit.md#查找过的资料)。
+
+- docs.rocketsoftware.com 对每个页面 URL 都返回同一个查看器外壳。它的搜索（`POST /api/khub/clustered-search`）和主题内容（`GET /api/khub/maps/<map>/topics/<topic>/content`）返回正文。
+- “Fail message”：Visual COBOL 和 Enterprise Developer 7.0 至 12.0 英文版和日文版的 “Example - text file results”（GUID-F0EE10E3）。Enterprise Developer 12.0 for Visual Studio 的页面列出四个测试用例，三个通过、一个出错，出错的下面有 `Fail message count : 000000000`；没有失败的。
+- “Completed / Failed”：没有 MFUnit 页面，只有 Rocket 其他产品的页面。
+- “MFU-FAIL-RETURN-CODE”：7.0 至 12.0 的 “Test Output Examples”（GUID-82AD0B05），使用它但没有给出值。
+- “\"Overall Result\" Failed”：又是 GUID-F0EE10E3，以及日文版 Visual COBOL 7.0 至 9.0 和 Enterprise Developer 7.0 至 9.0 for Visual Studio 的 “例 - MFUnit テストの実行”（Jenkins）。该页显示的是 `mfurun` 的控制台而不是报告：`Completed test case : MFUTASCI - Failed`、`Generating junit xml : TEST-MFUTASCI.xml`（夹具和测试用例同名，所以看不出文件按哪个命名）以及带 `Overall Result : Failed` 的汇总。没有下载：它解决不了任何未决点。
+- 元数据（`MFU-MD-`）：“Examples of using Metadata”（GUID-15EA3CE8）和 “Using Dynamic Metadata”（GUID-2C988499），日文版已在 `reference/` 中。它们给出字段名和作用，但没有给出 PICTURE，所以 `mfunit.cpy` 仍然无法声明它们。
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ：IBM MQ Advanced for Developers 的许可
+
+2026-12-22 为 [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) 检查（台账 T0116，T0130 扩大检索）：免费的开发者版能否在 EC2 构建机上的容器里运行，用于自动测试？其客户端能否在那里使用？
+
+不明确。计划所用的一切由一份许可 L-HYGL-6STWD6 涵盖，但它是否允许在构建机上做自动测试尚无定论。许可允许多名开发者共用的服务器，用于内部开发和单元测试，IBM 的云策略也列出了 EC2。它禁止再分发、为第三方托管和逆向工程。所固定的 9.4.5.1 不收集使用数据，也不需要许可工具。不明确的是：自动测试是否算“unit testing”；找到的唯一一位 IBM 员工的回答（线索，不是证据）说，超出单元测试的测试流水线应当购买许可。
+
+计划所用之物及其许可：
+
+| 对象 | 版本 | 许可 |
+| --- | --- | --- |
+| 镜像 `icr.io/ibm-messaging/mq` | 9.4.5.1-r1 | L-HYGL-6STWD6，IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 |
+| C 可再分发客户端 | 9.4.5.1 | L-HYGL-6STWD6（其 `Developer` 一组） |
+| 从镜像复制的 `com.ibm.mq.allclient.jar` | 9.4.5.1 | L-HYGL-6STWD6（镜像只带 `Developer` 一组） |
+| （不使用）Maven Central 的 `com.ibm.mq.allclient` | 9.4.5.1 | L-ASCR-N5A7RX：IBM MQ 9.4 - 02/2025；用于生产时适用 IPLA，用于评估或测试时适用评估许可 i125-5543-06（90 天）和 IPLA |
+| （不使用）C 客户端、allclient | 10.0.1.0 | L-GWLM-M6WVZU（开发者版，10.0）；L-MKDD-7KHY2Q（付费版，10.0） |
+
+### 开发者许可
+
+L-HYGL-6STWD6 允许共用服务器上的内部开发和单元测试；它没有使用数据条款，该条款只在 10.0 的许可里。
+
+- License Information 适用 International License Agreement for Non-Warranted Programs Z125-3301-14（i125-5589-06），通过 `https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=<许可>` 阅读。副本在 `reference/ibm/mq-licences/`。
+  - L-HYGL-6STWD6，“IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 (5724-H72)”，所固定镜像的许可（ibm-messaging/mq-container 的 README，9.4.5 分支）。2026-12-22 取得的页面 SHA-256 为 b6f637a144a75a60bcef38c7bd80bd5f451afcae53cccd1c72395b3768763014。
+  - L-GWLM-M6WVZU，“IBM MQ Advanced for Developers (Non-Warranted) 10.0 (5724-H72)”（mq-container 的 README，master 分支；SHA-256 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c）。
+- 两者的“Developer Limitation”相同：“Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer.”
+- 两者都追加：“DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers.”L-HYGL-6STWD6 还有：“the Program may be installed on multiple machines to run Native High Availability queue managers as part of Licensee's internal development and unit testing.”
+- 两者都把“IBM MQ Client 9.4”（10.0 为“IBM MQ Client 10.0”）列为“Components Not Used for Establishing Required Entitlements”。
+- 两者都没有计量单位（没有 PVU、VPC 或 Virtual Server 一节）：不计算任何数量。
+- 只有 L-GWLM-M6WVZU（10.0）有“Deployment and Usage Data”：程序可能把指标发送给 IBM，其中包括“cloud provider, location, enterprise IP address”；“The Deployment and Usage Data feature is enabled by default”；关闭方法见 http://ibm.biz/mq-usage-metrics 。L-HYGL-6STWD6 没有这一节（weblap 页面和 9.4.5.1 C 客户端的 `lap/licenses/Developer/LI_en`，`grep -c "Usage Data"` = 0）。T0116 误把该条款写成两者共有。
+- L-HYGL-6STWD6 的日文、中文、德文、法文本（9.4.5.1 C 客户端的 `LI_ja`、`LI_zh`、`LI_de`、`LI_fr`）把“unit testing”译为ユニット・テスト、单元测试、Komponententests 和 test d'unité，“servers that allow the participation of multiple developers”也照字面翻译。它们同样没有定义“unit testing”。
+- mq-container 的 README 在 9.4.0 和 9.4.1 分支写的是 L-CLXQ-ADXTK3（“IBM MQ Advanced for Developers (Non-Warranted) 9.4”），在 9.4.2 到 9.4.5 分支写的是 L-HYGL-6STWD6（2026-12-22 阅读）。所以 9.4 的镜像并不都适用 L-HYGL-6STWD6：9.4 文档页面提到的 `9.4.0.30-r1` 出自 9.4.0 这条线。
+- 多名开发者服务器的条款早于 9.4：L-APIG-BYHCL7（“... 9.2 - 07/2021”）、L-APIG-CAUEQC（“... 9.3”）和 L-CLXQ-ADXTK3 都有“participation of multiple developers”（weblap，2026-12-22）。
+- Z125-3301-14 第 1 部分：
+  - 1.a：“IBM software policies (such as backup, temporary use and IBM approved cloud environment) available at http://www.ibm.com/softwarepolicies apply to Licensee's use of Programs.”
+  - “Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party”；许可以“not reverse assembling, reverse compiling, translating, or reverse engineering the Program”为条件。
+- ibm-messaging/mq-container 的 README（master）：“The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine”；Dockerfile 和脚本采用 Apache License 2.0。IBM MQ 9.4.x 的页面“IBM MQ Advanced for Developers container image”（SSFKSJ_9.4.0/container/developers-container-image.html）说法相同，列出 `icr.io/ibm-messaging/mq:9.4.0.30-r1` 和 `9.4.5.1-r1`，并说明该镜像不受支持。
+  - “restrict usage to a developer machine”只是概括。License Information 另外允许多名开发者的服务器，而被许可方同意的是 License Information。
+- IBM MQ 9.4.x“IBM MQ license information”（SSFKSJ_9.4.0/overview/q126140_.html）：“IBM MQ Advanced for Developers is available as a free download for development purposes”；“Attention: The IBM MQ license defines what is considered as development purposes.”“Support for development, test and staging environments may be obtained through purchasing IBM MQ for Non-Production Environment or IBM MQ Advanced for Non-Production Environment entitlement.”
+
+### 使用数据
+
+所固定的 9.4.5.1 没有 Deployment and Usage Data 收集；它从 IBM MQ 10.0.1 才开始，而且即使在那里，IBM MQ 本身也不发送任何东西。
+
+- IBM MQ 10.0.x“IBM MQ Deployment and Usage Data collection”（ibm.biz/mq-usage-metrics 的目标，SSYHRD_10.0.0/overview/deployment_usage_data.html）：其 Multiplatforms、z/OS 和 Appliance 各页都带“MQ 10.0.1 Oct 2026”标记。
+- “Deployment and usage data collection on Multiplatforms”（SSYHRD_10.0.0/overview/DistributedMetrics.html，标记“MQ 10.0.1 Oct 2026”）：
+  - “By default, IBM MQ on Multiplatforms collects product deployment and usage data.”
+  - “Data is collected by the IBM License Metric Tool (ILMT).”；数据“stored within the IBM MQ data path”，位于 `usage/installations/<installation_name>`；“IBM MQ itself never transmits this data to any remote systems”；没有 ILMT 时这些文件“would not normally leave the local environment”。
+  - 用 `setmqinst -u DISABLED -n <installation_name>` 或 `-p <installation_path>` 关闭；`dspmqinst` 显示设置。
+- IBM MQ 10.0.x 的 setmqinst（SSYHRD_10.0.0/refadmin/q083570_.html）：“-u DISABLED | ENABLED”，“Enable or disable the collection of usage metrics for this installation.”，标记“MQ 10.0.1 Oct 2026”。
+- IBM MQ 9.4.x 的 setmqinst（SSFKSJ_9.4.0/refadmin/q083570_.html）：参数 -d、-i、-x、-n、-p、-l、-e；没有 -u，也没有使用数据。
+- IBM MQ 9.4.x 没有相关页面：SSFKSJ_9.4.0/overview/DistributedMetrics.html 返回 404，`ibm-mq/9.4.x?topic=mq-deployment-usage-data-collection` 只给出索引。
+- 镜像 9.4.5.1-r1（amd64 清单 sha256:a0f12c395731015e73a773e724001c43e987f07b1b58e20ffccc5be02bdafd52；层 sha256:4aadc448e5ec695e79e89a7ec7df1086b47bb89c56e8ef8c44705df337da3380 只列出文件，未运行）除 `Developer` 一组外不带其他许可。
+- mq-container（9.4.5 和 master 分支：README、`docs/usage.md`、`docs/developer-config.md`、直到 10.0.1.0 的 CHANGELOG）没有提到使用数据或 `setmqinst -u`。
+
+### Java 客户端
+
+jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像里，可以在 L-HYGL-6STWD6 下从那里取得；Maven Central 上的副本适用另一许可，不使用。
+
+- 镜像 9.4.5.1-r1（上述层）：`opt/mqm/java/lib/com.ibm.mq.allclient.jar`（8 490 137 字节，2026-05-09），还有 `com.ibm.mq.jakarta.client.jar`；`opt/mqm/lap/licenses/` 只有 `Developer/`（L-HYGL-6STWD6）。mq-container 的 Dockerfile（9.4.5 分支，`Dockerfile-server`）以 `genmqpkg_incjava=1` 和 `genmqpkg_incjre=1` 构建。
+- IBM MQ 9.4.x“IBM MQ classes for JMS/Jakarta Messaging relocatable JAR files”（SSFKSJ_9.4.0/develop/q134770_.html）：“Within an enterprise, the following files can be moved to systems that need to run IBM MQ classes for JMS or IBM MQ classes for Jakarta Messaging:”，其中包括 `com.ibm.mq.allclient.jar`。
+  - 该页列出 13 个文件。与 allclient jar 一起必需的是：“The Bouncy Castle security provider and CMS support JAR files are required.”（自 9.4.0 起为 `bcpkix-jdk18on.jar`、`bcprov-jdk18on.jar`、`bcutil-jdk18on.jar`）和“The org.json.jar file is required.”（用于 JSON 格式的 CCDT）。`jms.jar`“contains the JMS 1.1 and JMS 2.0 interfaces”；不用 JMS 时是否需要它，该页没有说。`fscontext.jar` 和 `providerutil.jar`“are required if your application performs JNDI lookups using a file system context”，测试不这样做。2026-12-22 通过网页抓取阅读。
+  - 它们都在镜像的 `opt/mqm/java/lib/` 中（见上述层的清单），所以 Java 测试一起复制 `com.ibm.mq.allclient.jar`、三个 Bouncy Castle jar、`org.json.jar` 和 `jms.jar`。
+  - 它们的许可同样是 L-HYGL-6STWD6。镜像的 `opt/mqm/lap/licenses/Developer/notices`（“NOTICES AND INFORMATION”，“IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024”；文件的 SHA-256 为 ff0b76057cbc6fe08aa10558e07e13c7217d59c5876effa20ead28c50b275e4f）列出 Bouncy Castle（`bcprov-jdk18on`、`bcpkix-jdk18on`、`bcutil-jdk18on`）、`javax.jms-api` 和 `jakarta.jms-api`，并说“the third party code identified below is subject to the terms and conditions of the IBM license agreement for the Program and not the license terms that may be contained in the notices below”。其中没有提到 `org.json`。
+  - 镜像的 `opt/mqm/lap/licenses/Developer/non_ibm_license`（SHA-256 862f84946d8fa6f910dc46dc7b6ff5110f1618822f96ef1463d66070ef492794）即不受 IBM 协议约束的“Separately Licensed Code”，只列出 GPL 和 OFL 的部分（crmsh、DRBD、Pacemaker、Semeru Open Edition、IBM Plex 字体，以及容器和 Liberty 的部分），不含上述任何 jar。
+- IBM MQ 9.4.x q126140_：客户端组件是“unlimited installs”，“will not be counted against your purchased IBM MQ entitlement”，且“The IBM MQ Clients ... are licensed under the IBM MQ Client license terms in the IBM MQ product license”（另见 .NET 客户端的 SSFKSJ_9.4.0/overview/q133770_.html）。
+- Maven Central 上的 `com.ibm.mq.allclient`（“IBM MQ classes for JMS and Java”；10.0.1.0 的 jar，`Implementation-Version: 10.0.1.0 - p1001-L260922`，不含许可文件）。POM 写的是“IBM International Program License Agreement”：9.4.5.1 为 L-ASCR-N5A7RX，10.0.1.0 为 L-MKDD-7KHY2Q（POM 中的 csol/terms URL 是脚本页面，通过 weblap 阅读）。在 L-ASCR-N5A7RX 中，适用哪份协议由用途决定：
+  - 开头：“If Licensee is obtaining the Program for purposes of productive use (other than evaluation, testing, trial "try or buy," or demonstration)”时，被许可方接受 IPLA；“If Licensee is obtaining the Program for the purpose of evaluation, testing, trial "try or buy," or demonstration (collectively, an "Evaluation")”时，被许可方同时接受 Evaluation License 和 IPLA。“The Evaluation License will apply during the term of Licensee's Evaluation.”；此后只有签订“a procurement agreement (e.g., the IBM International Passport Advantage ...)”才适用 IPLA。
+  - “IBM MQ 9.4 - 02/2025 (Evaluation)”和“IBM MQ for Non-Production Environment 9.4 - 02/2025 (Evaluation)”：“If Client does not have previously agreed to license terms in effect for the Program, the International License Agreement for Evaluation of Programs (i125-5543-06) applies.”这句话只是指定评估程序的基础协议。“The evaluation period begins on the date that Licensee agrees to the terms of this Agreement and ends after 90 days.”；i125-5543-06：“Licensee will destroy the Program and all copies made of it within ten days of the end of the Evaluation Period.”
+  - “IBM MQ 9.4 - 02/2025 (5724-H72)”：同一句话指定，没有约定条款时其基础协议为 IPLA（i125-3301-15）。“IBM MQ Client 9.4”属于“Components Not Used for Establishing Required Entitlements”；“Redistributables may be distributed, in object-code form, only as part of Licensee's value-added application that was developed using the Program”。
+  - 因此我们的用途，即没有付费授权的测试，属于 Evaluation：来自 Maven 的 jar 将适用 90 天的评估许可。9.4.5.1 C 客户端的 `Production` 一组是同一文本（`lap/licenses/Production/LI_en`）。
+  - IBM MQ 9.4.x“Obtaining the IBM MQ classes for JMS ... separately”（SSFKSJ_9.4.0/develop/q128170_.html）：Fix Central 的自解压 jar 显示同样两份协议。“Java application development using a Maven repository”（SSFKSJ_latest/develop/q133650_.html）没有提许可。
+- 页面“IBM MQ Redistributable Components”（IBM MQ 10.0.x，通过网页抓取阅读；上级主题为“IBM MQ license information”，q126140_）把“IBM MQ Clients from IBM Fix Central”和“IBM MQ Java Client components from Maven”（com.ibm.mq.allclient）列为可在 IBM MQ、IBM MQ Advanced、Appliance 及 z/OS 各版本下再分发的组件，条件是“The queue manager to which the application connects must be entitled with one of the above Programs”。IBM MQ Advanced for Developers 不在该列表中，所以配合开发者版队列管理器什么都不能再分发。在我们自己的测试中使用客户端不是再分发。
+- C 可再分发客户端，https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/ （2026-12-22 阅读）。每个压缩包都带两组许可：`lap/licenses/Developer/LI_*` 和 `lap/licenses/Production/LI_*`：
+  - `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-05-07，SHA-256 d01fa65721639040755ab155291d1f6327bd429e4f503748abe0f3b3a04fa853）：Developer 是 L-HYGL-6STWD6，即镜像的许可；Production 是 L-ASCR-N5A7RX。其 `java/lib` 只有 `com.ibm.mq.tools.ras.jar`，没有 allclient。
+  - `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-10-13，SHA-256 f8f467d5e42001cc5cbe780b07d971fd2b0850de321753c4814ceced5248915e）：Developer 是 L-GWLM-M6WVZU；Production 是 L-MKDD-7KHY2Q 及 10.0 的其他版本。它还含 copybook `inc/CMQ*`。
+- 两篇 IBM Developer 教程只作线索阅读，都没有写许可：developer.ibm.com/tutorials/mq-develop-mq-jms/（2026-09-24）从 Maven Central 取得 `com.ibm.mq.jakarta.client`；developer.ibm.com/tutorials/mq-connect-app-queue-manager-containers/（2026-06-14）以 `LICENSE=accept` 运行镜像。
+
+### EC2 上的许可工具
+
+不需要许可工具（IBM License Metric Tool、IBM License Service）：开发者许可不计算任何数量。
+
+- IBM 软件策略“Eligible Public Cloud BYOSL Policy”（https://www.ibm.com/software/passportadvantage/eligible-public-cloud-byosl-policy ，2026-12-22 阅读，最后的变更记录为 2024 年 3 月）：
+  - 它“allows you to deploy and execute on an Eligible Public Cloud (EPC) any IBM software licensed to you directly or through an authorized IBM reseller under IBM license terms, subject to the use authorizations and restrictions stated in the applicable governing license agreements”；其表格在 Amazon 下列出“EC2 Instances & Dedicated Instances (Inc., AWS Outpost instances)”，许可工具为“Traditional Deployments: IBM License Metric Tool”。
+  - “The "Required IBM Licensing Tools" are mandatory only when deploying capacity-based products (i.e., those licensed using Processor Value Unit (PVU) or Virtual Processor Core (VPC) metrics).”
+  - Note 1：“In all instances: 1 vCPU = 1 Core = 1 VPC = 70 PVUs”。
+  - （http://www.ibm.com/softwarepolicies 重定向到 IBM Terms 的脚本页面，curl 读不到。）
+- L-HYGL-6STWD6 没有 PVU 或 VPC 计量（见上）。
+- IBM MQ 9.4.x“License annotations when building your own IBM MQ container image”（SSFKSJ_9.4.0/container/ctr_license_annot.html）：“IBM MQ Advanced for Developers (Non-Warranted)”的 productID 为“2f886a3eefbe4ccb89b2adb97c78b9cb”，productMetric 为“FREE”。这些注解由 IBM License Service 在“Kubernetes and Red Hat OpenShift Container Platform environments”中读取；计划只用普通 Docker。
+
+### 密码 secret
+
+镜像从文件 `/run/secrets/mqAppPassword` 读取 `app` 的密码（`admin` 的从 `/run/secrets/mqAdminPassword`）。
+
+- mq-container，9.4.5 分支（提交 e5623790f0e6658267ef8a715ad844f35544a4aa），Apache License 2.0：
+  - `docs/pluggable-connauth.md`：“`mqAppPassword` and `mqAdminPassword` secrets passed to the container are mounted under /run/secrets directory.”
+  - `internal/simpleauth/simpleauth.go` 第 39 行：`const MQ_APP_USER_SECRET_PATH = "/run/secrets/mqAppPassword"`（文件的 SHA-256 为 47dc75af5acba1b5714a04aad48707a2a8ce88d5689c4cb4d7272b0ac8c80dd3）；`authservice/mqsimpleauth/src/simpleauth.h` 第 23 行：`#define MQ_APP_SECRET_FILE_DEFAULT "/run/secrets/mqAppPassword"`。
+  - master（10.0.1.0）路径相同，并在该文件存在时记录 `MQ_APP_PASSWORD` 被忽略。
+- 所以普通 Docker 不需要 Swarm：把一个文件以只读方式挂到该路径即可（`-v <文件>:/run/secrets/mqAppPassword:ro`）。
+
+### 镜像及其配置
+
+- icr.io，2026-12-22 用匿名令牌读取标签列表：最新的开发者镜像是 `9.4.5.1-r1`，索引摘要 `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`。虽然已有 10.0 的客户端（mq-container master 有 10.0.1.0 的变更记录），但还没有 10.0 的镜像。
+- 镜像的开发者配置（mq-container，9.4.5 分支，`docs/developer-config.md` 和 `docs/usage.md`）：
+  - `LICENSE=accept` 或 `view`；不设置时容器输出用法说明后停止。`MQ_QMGR_NAME` 指定队列管理器名。
+  - 端口：1414 为监听器，9443 为 Web 控制台（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` 关闭它），9157 为 `MQ_ENABLE_METRICS=true` 时的指标。这些是队列管理器的 Prometheus 指标，不是使用数据。
+  - 除非 `MQ_DEV=false`，会创建：队列 DEV.QUEUE.1 到 3、DEV.DEAD.LETTER.QUEUE，主题 DEV.BASE.TOPIC，通道 DEV.ADMIN.SVRCONN 和 DEV.APP.SVRCONN。
+  - 从 9.4.0 起，`admin` 和 `app` 的密码只能来自 secret `mqAdminPassword` 和 `mqAppPassword`；`MQ_ADMIN_PASSWORD` 和 `MQ_APP_PASSWORD` 已弃用。示例用的是 Podman secret 和 Docker Swarm。
+  - `/etc/mqm` 中的 MQSC 文件在创建队列管理器时执行；MQ 命令用 `docker exec` 执行，例如 `dspmq`。
+
+### 不明确的
+
+- 自动测试是否算“unit testing”。许可（五种语言）、IBM MQ license information、README 和文档页面都没有定义这个词。
+  - Issue ibm-messaging/mq-container#484（2021-12-02，仍未关闭）正是就 Jenkins 工作机问这个问题。唯一的回答（2022-04-12）来自 IBM 员工 callumpjackson：GitHub 显示他在 mq-container 中没有角色，但他向 ibm-messaging/mq-helm 的提交带有地址 callumj@uk.ibm.com。他说该情形下的“test pipeline”“is not limited to "unit testing", and therefore should be licensed”，并应为 IBM License Service 设置许可注解。提问者随后问“How do you define unit testing?”，没有得到回答。当时开发者许可中已有多名开发者服务器的条款（L-APIG-BYHCL7，07/2021）。它只是线索，不是证据，且指向不利于自动测试的方向。
+  - 我们的理解：这些测试在 Cobaltite 开发过程中检查其自身代码，由其开发者在共用的服务器上运行，不用于生产，也不为第三方服务。这属于“internal development”；是否也算“unit testing”只有 IBM 能说。IBM 为“development, test and staging environments”出售“IBM MQ Advanced for Non-Production Environment”。
+  - 网络检索：`IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`；`"MQ Advanced for Developers" license "unit testing" CI pipeline automated test allowed`；`"MQ Advanced for Developers" ライセンス ユニット・テスト 開発者のマシン CI`；`"IBM MQ Advanced for Developers" "unit testing" "multiple developers" servers license clarification shared test server`。找到 issue #484、9.0 到 9.4 的 IBM MQ license information、一个经销商页面、第三方许可博客（不是证据）和传单“WebSphere MQ Advanced for Developers”（public.dhe.ibm.com，MQ_Advanced_Developer_flyer_V3.pdf：“free to download for development & testing purposes on your desktop”；旧资料，且它声明不改变许可）。
+
+### 没有找到的
+
+- 无论请求哪种语言（表单的 `language=`、`lang=`），weblap 都给出英文文本；译文改从 C 客户端取得。
+- 通过 `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` 访问容器镜像页面只得到文档索引；带 SSFKSJ_9.4.0 的 URL 得到了该页面。www.ibm.com/docs 的页面对 curl 返回错误页面；它们通过网页抓取阅读。
+- IBM Community 的帖子“mq license agreement”（2024-04）讲的是 `mqlicense -accept`，与这些问题无关。
+- 镜像的 `notices` 和 `non_ibm_license` 中都没有 `org.json.jar` 的条目（检索了 `org.json`、`json-java`、`JSON in Java`；其中与 JSON 有关的条目属于 RapidJSON 等其他部分）。没有任何文件为它指定单独的许可，所以它作为程序的一部分随 L-HYGL-6STWD6 提供。（2026-12-22；文件取自镜像的层 sha256:4aadc448…，以流式读取，未运行。）
+- q134770_ 对 curl 返回 403，Wayback Machine 中也没有；2026-12-22 通过网页抓取阅读。
+- `reference/` 原先没有 IBM MQ 的手册或许可；许可文本现在在 `reference/ibm/mq-licences/`（README 和 SHA256SUMS 的登记待做）。
 
 <a id="procobol-multibyte-columns"></a>
 
@@ -1429,3 +1764,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 以 UTF-8 读入、含有 ASCII 以外字符的源代码，不论列怎样，都在 11.1 至 26 支持的范围之外。在那里按 UTF-8 字节计数没有任何页面依据。
   - Shift_JIS、EUC 或其他多字节字符集（`--encoding`）的源代码没有任何页面拒绝，README 表明这些字符集在使用中（652497、1885390）。Oracle 为 Pro\*COBOL 的行指明的单位是字节（265143），按推断 Pro\*C 把源代码当作 NLS_LANG 字符集的字节来读，指南把行的格式交给编译器。对输入的列和 IRECLEN 来说，这是间接的：没有页面直接这样说。
   - 制表符：各版都没有页面提到。
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus 与 Pro\*COBOL：列中的 EUC 半角片假名
+
+2026-12-22 查证（账本 T0154）。Micro Focus 按字节计算源代码行的列：其手册说，Shift-JIS 半角片假名在 EUC 中变成两个字节，会使源代码移位，从而无法编译。Oracle 没有页面给出 Pro\*COBOL 输入行的单位，T0139 的间接证据同样指向字节（见[上文](#procobol-multibyte-columns)）。因此 EUC 半角片假名对两者都算两列，两种计数不会把一个字符放进不同的区域。建议：取消 T0123 的拒绝，按字节计数。
+
+- **Micro Focus：页面原文。**
+  - FLAGEUC，消息 1092："Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." 消息 1090："Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC."（Visual COBOL 8.0 for Eclipse on Windows，`HRCDRHCDIRCH`；Visual COBOL 8.0 与 11.0 日文版同一页面 ID：「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」）。Messages Reference 12.0：COBCH1090、COBCH1091、COBCH1092（`nlk1742953220937`、`rmb1742953221009`、`oan1742953221084`；只有标题）。
+  - 可变格式："this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1，`HRLHLHINTR01U999`；Visual COBOL 11.0 日文版同一 ID：「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」；Object COBOL 4.1 `lrintr.htm`；Server Express 5.1 日文版 `lhintr.htm`）。上限是 250 字节。
+  - 自由格式：UTF-8 源代码行的最大长度为源代码的 256 字节（Visual COBOL 11.0 日文版，`HRLHLHINTR01U008`）。
+  - 术语表：列是 "A character position within a print line"，字符位置是 "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（Object COBOL 4.1 `lrglos.htm`；Visual COBOL 11.0 日文版 `HRLHLHGLOS01`，列位置与文字位置）。
+  - 混合字面量：程序员须保证 DBCS 代码的两个字节不被拆开（Visual COBOL 11.0 日文版 `HRLHLHDBCS01S015`：「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」）。
+  - EUC 半角片假名是"混合双字节字符"，不能用于 ALPHABET IS（Visual COBOL 11.0 日文版 `HRLHLHEDBC0I`）。
+  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：工具中的编辑与光标移动 "are by byte and not by character"，编辑器中 "You cannot split DBCS characters across margin boundaries"。
+- **Pro\*COBOL。** Bug 1885390（9.2.0 修正），11.1（E05740-04）与 10.1 的日文 README：「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」。说的是生成的 FILLER 的长度（以字节计），不是输入列。其余见 [Pro\*COBOL：列中的多字节字符](#procobol-multibyte-columns)。
+- **IBM，仅作背景。** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character."（Enterprise COBOL for z/OS 6.4 Language Reference，SC27-8713-03，术语表）。
+- **查过但无结果。**
+  - Visual COBOL 11.0 日文版（本地，全部页面）：半角カ、EUC、72/73 与バイト、桁、カラム、列。只有上述页面，以及 `$SET` 指令须在第 72 列以内结束（`HRCDRHCDIR0X`），未给单位。
+  - Server Express 4.0 SP1 至 5.1、Net Express 5.0 至 5.1、Mainframe Express 3.0（英文，本地）：katakana；只有 Language Reference 的 DBCS 页面（`lhedbc0i`、`lhedbc0u`）和类库方法（asDBKatakana、asSBKatakana）。
+  - Server Express 2.2、4.0 SP1、5.0、5.1 与 Net Express 5.0 日文版（本地，从 Shift_JIS 解码）：半角カ与 EUC 只出现在 5.0 与 5.1 的 `lhedbc01.htm`（ALPHABET：EUC 中半角片假名「シフト・コードと組み合わせて2バイトで使用される」，以及 NCHAR 示例）；5.1 的源代码格式页（`lhintr.htm`）用カラム，可变格式上限同上。没有关于 EUC 列的内容。
+  - Pro\*COBOL for Windows Getting Started 9.2 与 1.8.77 日文版（J06341-01，https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf，存于 `reference/oracle/t0154/`）：没有列、字节、EUC 或假名的内容。
+  - 网络搜索，2026-12-22："Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル"、"Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式"、"\"Pro*COBOL\" \"1885390\""：只有 Oracle 指南及富士通、日立、NEC 的手册，与问题无关。
+- **保存的页面（不提交）。** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html`（https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html）、`reference/micro-focus/t0154/msg12-*.json`（https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>）、`reference/oracle/t0154/J06341-01.pdf`。
+- **对 Cobaltite 的意义。**
+  - Shift_JIS 或 EUC 源代码（`--encoding`）中，固定格式的区域（7、8 至 11、12 至 72、73 至 80）按该编码的字节计算，Micro Focus 的读取与 Pro\*COBOL 块相同。两种计数不一致时的拒绝可以取消。
+  - 测试应写明 `HRCDRHCDIRCH` 与 `HRLHLHINTR01U999`：一行 EUC，其半角片假名把文字推过第 72 字节（作为第 73 至 80 列被忽略）；同一行用 Shift_JIS 时仍在 B 区。

@@ -36,3 +36,5 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 03:05 pm: note from T0101: compatibility-notes.md micro-focus-2x (en/zh/ja ~line 717) PARTIAL_OPEN count is now 27, not 21 (fbdabe4e5).

@@ -341,10 +341,10 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 
 | 製品 | バージョン | そこから来ているもの |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値、`SYSIDERR` の EIBRCODE（図 5）は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ | コマンド |
+| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値、`SYSIDERR` の EIBRCODE（図 5）は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ。機能シップは Intercommunication Guide 5.3（SC34-7415-00） | コマンドと、リモートシステムにシップされるコマンド |
 | CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）と Messages and Codes（SC33-0514-2） | CSPG のチェーンとそのレベル |
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
-| Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`（インタープリター、コンパイル済み `--compiled`、Java `--java`）、`mfunit.cpy`、単体テスト ルーチン、レポート。[mfunit.md](mfunit.md) を参照 |
+| Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`（インタープリター、コンパイル済み `--compiled`、Java `--java`）、`mfunit.cpy`、単体テスト ルーチン、レポート、テスト ケースごとのカバレッジ（`--coverage`、[coverage.md](coverage.md#単体テスト)）。[mfunit.md](mfunit.md) を参照 |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
 | Oracle Database（PL/SQL インタープリター用） | 19、21、23、26（`kind = "oracle:V"` と `plsql = "interpreter"`） | PL/SQL インタープリター：19 と 21 の文面は Error Help のページの 19c と 21c のタブおよび Database Error Messages 19・21 から、23 と 26 の文面は Oracle AI Database 26ai Free 23.26.4 で実測。19 では `FOR` の拡張イテレーターと限定式の `OTHERS`（21c）を拒否する（[input.md](input.md#plsql-インタープリター)、[evidence.md](evidence.md#plsql-versions)） |
 | Micro Focus Dialog System | 2；文字モードについては Net Express 3.0 のもの | 制御ブロック `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。同じ名前の二つは別の項目を持つ。どちらを指すかはプログラム自身の中の名前、たとえば文字モード用の `DS-SYSTEM-ERROR-NO` や `DS-PANEL-NAME` で判断する。どれもなければグラフィカルな画面用のもの。`--dialog-system graphical` または `character`、および `cobaltite.toml` の `dialog-system` で指定できる。 |
@@ -903,6 +903,7 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 - IBM の根拠：6.4 の Language Reference の "READ statement notes" と "Processing files with variable-length records or multiple record descriptions"、および 6.4 の Programming Guide の "VLR" によります。これは順ファイル、相対ファイル、索引ファイルについて言えます。
 - 例外は行順ファイルで、そこでは残りは空白です（6.4 の Programming Guide の "Reading records from line-sequential files"）。これはここでのすべてのコンパイラについて同じです。
 - これらのバイトの内容を述べる IBM のマニュアルはありません：1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで、触れているものはすべて未定義としています。調査の記録は [evidence.md](evidence.md#ibm-rest-of-area) にあり、エラーメッセージもこの調査を示します。
+- これらのバイトを使うプログラムは引き続き拒否します：2026-12-22 にユーザーがそう決めました（ANSI X3.23-1985 READ の一般規則 13；ISO/IEC FCD 1989:2001 B.2 の 39；CD 2009 A.2 の 42）。対象の 14 本の NIST プログラムは、どれもこれらのバイトで PASS か FAIL を決めていません。12 本は引き続き拒否され、RL207A と RL209A は下の `MOVE` の規則によって実行されます（表は [evidence.md](evidence.md#ibm-rest-of-area)）。
 
 これは規則 `rest-of-area = "undefined"` です（`crates/cobaltite-ir/src/undefined.rs` にこれらの規則があります）：
 
@@ -2263,7 +2264,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、167 個は受け付け、37 個は一部を拒否、73 個は全体を拒否します。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、168 個は受け付け、36 個は一部を拒否、73 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -2305,7 +2306,6 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | 値なし |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
-| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
 | `CALLSORT` | HRCDRHCDIR1P | 値なし |
 | `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`、`"ILZERO"` |
@@ -2659,7 +2659,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - これを設定する方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"BS2000"`）は、ページにある指令を設定し、ほかの `DIALECT` と同じく、そのうちサポートしない最初の指令を理由に拒否します：`DIALECT"OSVS"` では `NOANS85`、`DIALECT"MVS"` では `COBFSTATCONV` です。方言は、そのページの指令がすべてサポートされるときだけ受け付けます（HRCDRHCDIR2P）。一つずつ調べた結果（2026-12-17。options.rs のテスト `micro_focus_dialects_and_what_keeps_them_refused` が一覧を固定）：`ACU`、`ANS85`、`MF` は受け付けます。残りは次の指令で拒否されます（それぞれを拒否する理由と調べたことは下を参照）：
     - 残りでいちばん近い `"VSC23"`、`"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"OS390"`：`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD` だけで拒否されます。
     - `"VSC21"` と `"VSC22"`：さらに `NOANS85`。
-    - `"OSVS"` と `"DOSVS"`：さらに `NOANS85`、`ARITHMETIC"OSVS"`、`ODOOSVS`。
+    - `"OSVS"` と `"DOSVS"`：さらに `NOANS85`、`ODOOSVS`。
     - `"MVS"`：さらに `PERFORM-TYPE"MVS"` と `FLAG"MVS"` での `FLAGAS"S"`。
     - `"ISO2002"`：`NOANS85` と `ISO2002`。
     - `"BS2000"` と `"BS2000-OFFLOAD"`：`NOANS85`、`BS2000`、`ISO2002`、`FLAG"BS2000"` での `FLAGAS"S"`、`SWITCH-TYPE"3"` または `"2"`。
@@ -2820,7 +2820,22 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `PROTOTYPE` のほかの値（ここでは呼び出しを呼び出しプロトタイプと照合しない）。
 - Micro Focus の `ZWB` は、`HOST-NUMCOMPARE` が適用される比較を符号なしの項目のものに狭めるだけで（Server Express 2.0 の cyadir。Visual COBOL 11.0 はユーザーが使用するものではないとだけ述べています、HRCDRHCDIR9B）、`HOST-NUMCOMPARE` は適用され得るどの比較でもプログラムを止めるので、`ZWB` は効果なしで受け付けます。`SYSPUNCH"n"`（HRCDRHCDIR7I）は `SYSPUNCH` のレコード長にすぎず、`DISPLAY UPON SYSPUNCH` は拒否するので、これも効果なしで受け付けます。
 - Micro Focus で拒否するもの：`COBFSTATCONV`（HRCDRHCDIR1W。Server Express 2.0 と Object COBOL 4.1 の cyadir）。環境変数 `COBFSTATCONV` が指す、ファイル状態を変換するモジュールを呼び出さないからです。`HOSTFD`（HRCDRHCDIR8S）。ファイルのレコード領域はファイルが開いている間しか存在せず、それ以外のときに使うとエラーになる「可能性がある」のに、ここではそれを追跡しないからです。`ACCEPT` と `DISPLAY` にファイルを読み書きさせる `INDD` と `OUTDD`（HRCDRHCDIR3O、4Z。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）。ファイルをいつ開いて閉じるのか、レコードに収まらないものやファイルの終わりでどうなるのかを、どの版も述べていないからです。
-- Micro Focus の `ARITHMETIC"VSC2"`、`"ENTCOBOL"`、`"OS390"`（日本語版 Visual COBOL 8.0 の HRCDRHCDIR1A、英語版 Enterprise Developer 2.1 の HRLHLPDF603S005（以下で引用）と日本語版 Visual COBOL 8.0 の同じページ）：メインフレームの中間結果です。`"VSC2"` では Enterprise COBOL の `ARITH(COMPAT)`、つまり「the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1」（その 6.4 の移行ガイドの表 24）、ほかの 2 つでは `ARITH(EXTEND)` と同じ 31 桁のものです。小数点の前か後が 18 桁を超える中間結果と浮動小数点の中間結果は、Micro Focus がメインフレームのように切り捨てなくなるので、これらの指令ではそのような式を拒否します。`ARITHMETIC"OSVS"` は引き続き拒否しますが、理由はもうマニュアルがないことではなく、規則がまだ実装されていないことです。Enterprise Developer 2.1 の HRLHLPDF603S005 は、規則は「which are slightly different for each version of COBOL, are documented in appendices of the IBM VS COBOL for OS/VS manual」と述べており、そのマニュアルは今ここにあります。IBM VS COBOL for OS/VS Release 2.4、GC26-3857-3（1983）の付録 D「Intermediate Results」（419 から 421 ページ）が各中間結果の整数部と小数部の桁数を示し、図 105 で最大 30 桁への切り捨て方を示しています。スキャンのテキスト層では図 105 が崩れているので、ページの画像で読む必要があります。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir は「Truncate according to the rules of OS/VS COBOL」とだけ述べ、Enterprise COBOL 6.4 の Migration Guide は `MULTIPLY` と `DIVIDE` の `ON SIZE ERROR` が中間結果にも効いたことを加えるだけです。
+- Micro Focus の `ARITHMETIC"VSC2"`、`"ENTCOBOL"`、`"OS390"`（日本語版 Visual COBOL 8.0 の HRCDRHCDIR1A、英語版 Enterprise Developer 2.1 の HRLHLPDF603S005（以下で引用）と日本語版 Visual COBOL 8.0 の同じページ）：メインフレームの中間結果です。`"VSC2"` では Enterprise COBOL の `ARITH(COMPAT)`、つまり「the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1」（その 6.4 の移行ガイドの表 24）、ほかの 2 つでは `ARITH(EXTEND)` と同じ 31 桁のものです。小数点の前か後が 18 桁を超える中間結果と浮動小数点の中間結果は、Micro Focus がメインフレームのように切り捨てなくなるので、これらの指令ではそのような式を拒否します。
+- Micro Focus の `ARITHMETIC"OSVS"`：OS/VS COBOL の中間結果です（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 の HRLHLPDF603S005 は、規則は「are documented in appendices of the IBM VS COBOL for OS/VS manual」と述べています。IBM VS COBOL for OS/VS Release 2.4、GC26-3857-3（1983）の付録 D「Intermediate Results」、419 から 421 ページです。付録が述べていないことは拒否します。cobaltite-interp の `micro_focus.rs` のテスト `os_vs_arithmetic` が以下の各点を固定しています。
+  - 小数点の前の桁数：中間結果が取りうる最大値の桁数です。データ項目はその PICTURE の値（9V99 なら 9.99）、リテラルはそれ自身の値、除数は 0 でない最小の値で数えます（420 ページ）。そのため `L PIC 9(18)` で `L * 1` は 18 桁で、VS COBOL II では 19 桁になります。
+  - 小数点の後の桁数：`+` と `-` では d1 と d2 の大きいほう、`*` では d1 + d2、`/` では dmax、整数リテラル n による `**` では d1 × n です（420 ページ）。VS COBOL II では商は d1 − d2 が dmax より大きければ d1 − d2 桁の小数を持ちます。
+  - 図 105（421 ページ）は VS COBOL II と同じく 30 桁に切り捨てます。スキャンのテキスト層では図が崩れているので、ページの画像で読みました。
+  - 最後の演算は受け取り側に直接格納します。420 ページの例の「ADD ir5 TO ir1 yielding Y」のとおりです。受け取り側が複数ある場合と、ない場合（条件）は、これも中間結果になります。受け取り側への格納は中間結果ではないので、図 105 もその 30 桁も適用されません。
+  - オペランドが 1 組だけの文は “when the TRUNC option is specified for COMPUTATIONAL items” のとき中間結果を生じます（419 ページ）。テスト `os_vs_single_pair` がこれを固定します。
+    - TRUNC は COMPUTATIONAL（2 進）の受け取りフィールドに格納する値を PICTURE に切ります（67 ページ）。Micro Focus の既定値 `TRUNC"ANSI"` も `COMP` 項目に対して同じです。そこで、そのような項目へのオペランド 1 組は上の規則で中間結果として計算します。
+    - 別の受け取り側への `COMP` オペランドも当てはまるかは、419 ページは述べていません。両方の読み方で同じ値を格納する場合だけ実行し、そうでなければ拒否します。
+    - そのような項目を商とする `REMAINDER` 付きの `DIVIDE` は、中間結果なら別の値を格納する場合に拒否します。商は剰余とともに受け取り側に対して計算するからです。中間結果の桁が商の受け取り側と違う場合も拒否します。剰余は受け取り側に切った商から計算し（170 ページ）、中間結果ならどの商を使うかは書かれていないからです。
+    - オペランドの組は文で数えます。`B ** 3` は積として計算しますが 1 組です。
+  - `"VSC2"` と同じく、小数点の前か後が 18 桁を超えるものと浮動小数点は拒否します（HRLHLPDF603S005）。受け取り側への格納（中間結果ではない）についても、Micro Focus が 18 桁を超えてどう計算するかはこのページに書かれていません。
+  - 付録がどうなるかを述べていないので拒否するもの：図 105 が小数点の前の桁を切ること。小数点の前の桁数が確定しないときに図 105 が小数を切ること、つまり減算や符号付きの数の加算の後（最大値の和か、結果が取りうる最大値か）や、`ROUNDED` が加える「may」の整数 1 桁があるとき（419 ページ）。`ROUNDED` の小数 1 桁を dmax に数えると中間結果が変わる場合の `ROUNDED`。1 から 30 の整数リテラル以外を指数とする `**`（420 ページはそのべき乗の小数を dmax 桁としますが、値の計算方法を述べていません）。組み込み関数と、演算を含むその引数（OS/VS COBOL には組み込み関数がありません）。`COMP-5` など、PICTURE より多くの桁を持てる項目。浮動小数点の受け取り側への式。
+  - Enterprise COBOL 6.4 の Migration Guide は、`MULTIPLY` と `DIVIDE` の `ON SIZE ERROR` が中間結果にも効いたことを加えています。ここでは大きすぎる中間結果は生じません。図 105 が小数点の前の桁を切る場合は拒否するからです。
+  - Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir は「Truncate according to the rules of OS/VS COBOL」とだけ述べています。
+  - HRLHLPDF603S005 が挙げるもう 1 冊、COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05、付録 A、559 から 567 ページ）は COBOL/370 以降の規則、つまり `"VSC2"`、`"ENTCOBOL"`、`"OS390"` の規則を示しており、OS/VS COBOL については何も述べていません。
 - Micro Focus の `NOSEG`（HRCDRHCDIR5V）：すべてのセグメント番号を 0 とみなすので、独立セグメントはなく、セグメント内の `ALTER` は変えたままになります（`run.independent-segments = "as-left"`）。
 - Micro Focus の `TRACE`（HRCDRHCDIR71）：`NOTRACE`（デフォルト）では `READY TRACE` と `RESET TRACE` は何もしません。`TRACE` では拒否します。段落と節の名前をどう表示するかをページが述べていないからです。
 - Micro Focus の `REPORT-LINE"n"`（HRCDRHCDIR5M）：報告書の 1 行は `n` 文字まで、デフォルトは 256 です。それより長い行は拒否します。どうなるかを述べるマニュアルがないからです。`PAGE LIMIT` のない報告書で報告書見出しに `NEXT PAGE` があるものは、Micro Focus では拒否します。ページをその限度まで空行で埋めるからです。
@@ -3182,7 +3197,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
 | 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
 | プロシージャの結果セット | ✘ |
-| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため |
+| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される（[コンテナの変換](cics.md#conversion-of-containers)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
@@ -3241,7 +3256,7 @@ Micro Focus では次のものも含みます：
 | その他の組込み関数 | ✘ |
 | 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ |
-| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。Oracle JDBC ドライバによる Pro*COBOL の `[database]`（ojdbc11、23.26.4.0.0 と Oracle Database Free 23.26.4 でテスト）。ドライバが OCI と違うことをするところは拒否（[java.md](java.md#jdbc-によるデータベース)）。未対応：`crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げるもの（MOVE を通した、記述にないパラメータのバイト、および PL/SQL インタプリタのブロック）。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数（`COMP-1` と `COMP-2` も。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点）、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。Oracle JDBC ドライバによる Pro*COBOL の `[database]`（ojdbc11、23.26.4.0.0 と Oracle Database Free 23.26.4 でテスト）。ドライバが OCI と違うことをするところは拒否（[java.md](java.md#jdbc-によるデータベース)）。未対応：`crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げるもの（MOVE を通した、記述にないパラメータのバイト、および PL/SQL インタプリタのブロック）。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：
 
@@ -3289,7 +3304,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | 通信モジュール | ✔ 入力の記述のメッセージ、または `COBALTITE_MCS` のシステムで |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ インタプリタと同じく、そのアドレスで |
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソル、`DESCRIBE`、`SQLDA`、`WHENEVER` も | ✔ 入力の記述で。それが[返すもの](input.md#sql)を持つ。`run --input` と同じ |
-| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る |
+| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ |
 | DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
 | オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。IBM は ✘ |

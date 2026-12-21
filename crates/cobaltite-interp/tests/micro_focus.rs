@@ -1898,6 +1898,114 @@ fn host_arithmetic() {
     assert_eq!(shown(lowered("ARITHMETIC\"VSC2\" ARITHMETIC\"MF\"", large)), "000000000000000012\n");
 }
 
+/// ARITHMETIC"OSVS" (HRLHLPDF603S005, which points to "appendices of the IBM VS COBOL for OS/VS manual"):
+/// Appendix D "Intermediate Results" of GC26-3857-3 (1983), pp. 419-421, with Figure 105 on p. 421. What the
+/// appendix leaves open is refused, and so is what Micro Focus does not cut, as with "VSC2".
+#[test]
+fn os_vs_arithmetic() {
+    let data = "01 A PIC 9V99 VALUE 1.11.\n01 B PIC 9V99 VALUE 1.11.\n01 C PIC 9 VALUE 3.\n01 D PIC 9 VALUE 2.\n\
+                01 X PIC 99V99.\n01 Y PIC 9V99.\n01 L PIC 9(18) VALUE 123456789012345678.\n01 Z PIC 9(18).\n\
+                01 G PIC 9(9)V9(9) VALUE 0.000000001.\n01 H PIC 9(4)V9(9) VALUE 0.000000001.\n01 S PIC V9(18).\n\
+                01 N PIC 9(4) COMP-5 VALUE 1.\n01 F COMP-2.";
+    let lowered = |set: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let os_vs = "ARITHMETIC\"OSVS\"";
+    let refused = |procedure: &str, why: &str| {
+        let e = lowered(os_vs, procedure).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(why)), "{procedure}: {e:?}");
+    };
+    // p. 420: a quotient has dmax decimals, here the 2 of X, A and B, where VS COBOL II keeps d1 - d2, the 4
+    // of A * B; the last operation stores into X itself (the example on p. 420).
+    let quotient = "    COMPUTE X = A * B / C * 100\n    DISPLAY X";
+    assert_eq!(shown(lowered(os_vs, quotient)), "4100\n");
+    assert_eq!(shown(lowered("ARITHMETIC\"VSC2\"", quotient)), "4107\n");
+    assert_eq!(shown(lowered("", quotient)), "4107\n");
+    // p. 420: a literal counts with its value, so that L * 1 has 18 places before the point, not the 19 of
+    // VS COBOL II, which Micro Focus does not cut (HRLHLPDF603S005).
+    let literal = "    COMPUTE Z = L * 1\n    DISPLAY Z";
+    assert_eq!(shown(lowered(os_vs, literal)), "123456789012345678\n");
+    let e = lowered("ARITHMETIC\"VSC2\"", literal).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("an intermediate result with 19 digits before the point")), "{e:?}");
+    // Figure 105 (p. 421): G * H has 13 places before the point and 18 after it, more than 30, with more
+    // decimals than dmax (9), so that it keeps 30 - 13 = 17 of them, and its 1E-18 is 0.
+    let cut = "    IF G * H = 0\n        DISPLAY \"CUT\"\n    ELSE\n        DISPLAY \"KEPT\"\n    END-IF";
+    assert_eq!(shown(lowered(os_vs, cut)), "CUT\n");
+    assert_eq!(shown(lowered("", cut)), "KEPT\n");
+    // With 18 decimals in dmax it would keep 30 - 18 = 12 places before the point of the 13: what becomes of
+    // the digits cut off is not told.
+    refused("    IF G * H = S\n        DISPLAY \"X\"\n    END-IF", "leaves it fewer places before the point");
+    // The largest value of a difference: the sum of those of the operands (14 places) or the largest that it
+    // can take (13). Figure 105 keeps 30 less these decimals.
+    refused("    IF G * H - G * H = 0\n        DISPLAY \"X\"\n    END-IF", "which can be 13 or 14");
+    // ROUNDED: dmax with the 2 decimals of Y or 3 gives the quotient other decimals (p. 419). With one
+    // operation there is no intermediate result.
+    let rounded = "    COMPUTE Y ROUNDED = D / C\n    DISPLAY Y";
+    assert_eq!(shown(lowered(os_vs, rounded)), "067\n");
+    refused("    COMPUTE Y ROUNDED = D / C + 0\n    DISPLAY Y", "whether ROUNDED counts in dmax");
+    assert_eq!(shown(lowered(os_vs, "    COMPUTE Y = D / C + 0\n    DISPLAY Y")), "066\n");
+    // p. 420: ** by an integral literal has d1 * op2 decimals; how other exponents are computed is not told.
+    assert_eq!(shown(lowered(os_vs, "    COMPUTE X = A ** 2 + 1\n    DISPLAY X")), "0223\n");
+    refused("    COMPUTE X = A ** D + 1", "an exponent which is not an integral literal");
+    // Pictures, functions and floating point.
+    refused("    COMPUTE X = N + 1", "N with ARITHMETIC\"OSVS\", as it can hold more digits than its picture");
+    refused("    COMPUTE X = FUNCTION MAX(A B) + 1", "an intrinsic function in an arithmetic expression");
+    refused("    COMPUTE F = A + 1", "for a floating-point receiver");
+    assert_eq!(shown(lowered(&format!("{os_vs} ARITHMETIC\"MF\""), quotient)), "4107\n");
+}
+
+/// ARITHMETIC"OSVS", GC26-3857-3 (1983) p. 419: "In the case of an arithmetic statement containing only a single
+/// pair of operands, no intermediate results are generated, except when the TRUNC option is specified for
+/// COMPUTATIONAL items." TRUNC cuts what goes into a COMPUTATIONAL receiving field to its picture (p. 67), as
+/// TRUNC"ANSI", the default of Micro Focus, does for COMP. Without an intermediate result Figure 105 (p. 421) does
+/// not count (the example "ADD ir5 TO ir1 yielding Y" on p. 420).
+#[test]
+fn os_vs_single_pair() {
+    let data = "01 C PIC 9 VALUE 3.\n01 D PIC 9 VALUE 2.\n01 Y PIC 9V99.\n01 CB PIC 9 COMP VALUE 3.\n01 DB PIC 9 COMP VALUE 2.\n\
+                01 YB PIC 9V99 COMP VALUE 0.\n01 RB PIC 9V99 COMP VALUE 0.\n01 L PIC 9(18) VALUE 123456789012345678.\n01 Z PIC 9(18).\n\
+                01 G PIC 9(9)V9(9) VALUE 0.000000001.\n01 H PIC 9(4)V9(9) VALUE 0.000000001.\n01 S PIC V9(18).\n\
+                01 F COMP-2 VALUE 1.5E0.\n01 AB PIC 9V999 COMP VALUE 2.\n01 QB PIC 9V9 COMP.\n\
+                01 DP PIC 9V9(8) COMP VALUE 1.\n01 DQ PIC 9V9(5) COMP VALUE 1.5.\n01 YP PIC 9(2)V9(16) COMP.";
+    let lowered = |procedure: &str| lowered_as(&fixed("ARITHMETIC\"OSVS\"", data, procedure), SourceFormat::FIXED, None);
+    let refused = |procedure: &str, why: &[&str]| {
+        let e = lowered(procedure).unwrap_err();
+        assert!(e.iter().any(|e| why.iter().all(|w| e.contains(w))), "{procedure}: {e:?}");
+    };
+    // p. 419: into a COMP item the single pair gives an intermediate result, whose quotient has dmax decimals,
+    // 2 or 3 as ROUNDED counts in dmax or not, which the appendix does not tell. Into a DISPLAY item it is
+    // stored itself, rounded from the exact quotient.
+    refused("    COMPUTE YB ROUNDED = DB / CB", &["whether ROUNDED counts in dmax", "single pair of operands into a COMPUTATIONAL item under TRUNC (GC26-3857-3, p. 419)"]);
+    assert_eq!(shown(lowered("    COMPUTE Y ROUNDED = D / C\n    DISPLAY Y")), "067\n");
+    assert_eq!(shown(lowered("    COMPUTE YB = DB / CB\n    DISPLAY YB")), "066\n");
+    assert_eq!(shown(lowered("    ADD DB TO YB\n    DISPLAY YB")), "200\n");
+    // Whether TRUNC counts for a COMP operand into another receiver p. 419 does not tell: refused where that
+    // changes the result, as here, and done where it does not.
+    refused("    COMPUTE Y ROUNDED = DB / CB", &["does not tell whether that counts for an operand", "whether ROUNDED counts in dmax"]);
+    assert_eq!(shown(lowered("    COMPUTE Y = DB / CB\n    DISPLAY Y")), "066\n");
+    // DIVIDE with REMAINDER computes the quotient for its receiver, so an intermediate result with other
+    // decimals is refused.
+    refused("    DIVIDE DB BY CB GIVING YB ROUNDED REMAINDER RB", &["DIVIDE with REMAINDER into a COMPUTATIONAL quotient"]);
+    // p. 170: the remainder is the dividend less the quotient times the divisor, with the quotient truncated to
+    // its receiver. The intermediate result of 2 / 3 has the places of YB (dmax is its 2 decimals), so both
+    // readings give the same remainder; that of AB / CB has the 3 decimals of AB, and it is not told whether
+    // the remainder comes from it or from the quotient in QB.
+    assert_eq!(shown(lowered("    DIVIDE DB BY CB GIVING YB REMAINDER RB\n    DISPLAY YB \" \" RB")), "066 002\n");
+    refused("    DIVIDE AB BY CB GIVING QB REMAINDER RB", &["DIVIDE with REMAINDER into a COMPUTATIONAL quotient", "the remainder is computed from the quotient (p. 170)"]);
+    // p. 419 counts the pairs of the statement: DP ** 3 is one, which TRUNC makes an intermediate result,
+    // although it is computed as DP * DP * DP; DP * DP * DP itself stores its last product into YP (p. 420).
+    // Either way its 24 decimals are more than the 18 of Micro Focus (HRLHLPDF603S005).
+    refused("    COMPUTE YP = DP ** 3", &["an intermediate result which can have", "single pair of operands into a COMPUTATIONAL item under TRUNC"]);
+    refused("    COMPUTE YP = DP * DP * DP", &["an operation which stores into the receiver"]);
+    assert_eq!(shown(lowered("    COMPUTE YP = DQ ** 3\n    DISPLAY YP")), "033750000000000000\n");
+    // Stored into the receiver itself: neither Figure 105 nor its 30 digits count. G * H has 13 places before
+    // the point and 18 after it, and as an intermediate result it would keep 17 decimals (os_vs_arithmetic).
+    assert_eq!(shown(lowered("    COMPUTE S = G * H\n    DISPLAY S")), "000000000000000001\n");
+    // More than 18 places are not told for Micro Focus (HRLHLPDF603S005), but that is no intermediate result.
+    refused("    COMPUTE Z = L * 10", &["an operation which stores into the receiver and can have 19 digits before the point"]);
+    // Floating point with its own reason (an item which is not a number is refused before, by the semantics).
+    refused("    COMPUTE F = D + 1", &["for a floating-point receiver"]);
+    refused("    COMPUTE Y = F * 2 + 1", &["floating-point item F"]);
+    refused("    COMPUTE Y = D ** C + 1", &["known only when the statement runs (a data-name)"]);
+}
+
 /// NOSEG (HRCDRHCDIR5V): all segments are 0, so that none is as at first each time control comes to it.
 #[test]
 fn no_segments() {

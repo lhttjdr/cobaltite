@@ -48,10 +48,6 @@ final class CobolSql {
         return new Wrong(text);
     }
 
-    private static Wrong notYet(String what) {
-        return new Wrong("not supported in Java yet: " + what);
-    }
-
     // -- text as the Rust has it -------------------------------------------------------------------------------
 
     /** `char::is_whitespace`: the White_Space property. */
@@ -547,6 +543,8 @@ final class CobolSql {
         Long precision;
         Long scale;
         Long convBuffer;
+        /** `little_prefix`: the length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW has its lowest byte first (only the buffers of Method 4 on a little-endian machine). */
+        boolean littlePrefix;
     }
 
     /** `ArrayLen` */
@@ -681,6 +679,8 @@ final class CobolSql {
         Place indicatorNameLen;
         /** `is_little`: the buffers of INTEGER (3) and the indicators are in the order of the bytes of the machine, with the lowest byte first if true (Pro*COBOL Programmer's Guide 10.2, 11-3; 26, GUID-55C667BD). */
         boolean isLittle;
+        /** `binary_floats`: COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what a buffer of FLOAT (4) is (Pro*COBOL Programmer's Guide 10.2, 11-14). */
+        boolean binaryFloats;
     }
 
     /** One host variable of `LobStatement`, with its `LobRole`. */
@@ -1010,6 +1010,7 @@ final class CobolSql {
                 x.precision = optionalInteger(e.get("precision"));
                 x.scale = optionalInteger(e.get("scale"));
                 x.convBuffer = optionalInteger(e.get("conv_buffer"));
+                x.littlePrefix = bool(e.get("little_prefix"));
                 h.external = x;
             }
             if (m.get("arraylen") != null) {
@@ -1077,6 +1078,7 @@ final class CobolSql {
             d.indicatorNameMax = place(m.get("indicator_name_max"));
             d.indicatorNameLen = place(m.get("indicator_name_len"));
             d.isLittle = bool(m.get("is_little"));
+            d.binaryFloats = bool(m.get("binary_floats"));
             return d;
         }
 
@@ -1484,7 +1486,11 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(Cobol.unknownText(p.name, why));
             }
-            throw notYet("a host variable of hexadecimal floating point, " + p.name);
+            // `Machine::evaluate` of the item: by the rules of IBM, the only ones with which Java has hexadecimal
+            // floating point (rules.rs, has_hexadecimal_floats), it is computed in floating point with 18 digits.
+            String text = area(p).text();
+            HexFloat f = kind(p).floating.equals("HexadecimalShort") ? HexFloat.fromComp1(text) : HexFloat.fromComp2(text);
+            return f.decimal();
         }
     }
 
@@ -2782,11 +2788,11 @@ final class CobolSql {
         return out.unscaledValue().bitLength() < 128 ? out : null;
     }
 
-    /** `signed_prefix`: the signed number in a length field, the high-order byte first. */
-    static long signedPrefix(byte[] bytes, int from, int to) {
+    /** `signed_prefix`: the signed number in a length field, the high-order byte first, or the lowest first if `little`. */
+    static long signedPrefix(byte[] bytes, int from, int to, boolean little) {
         long n = 0;
         for (int i = from; i < to; i++) {
-            n = n << 8 | (bytes[i] & 0xFF);
+            n = n << 8 | (bytes[little ? from + to - 1 - i : i] & 0xFF);
         }
         int bits = (to - from) * 8;
         if (bits < 64 && (n & 1L << bits - 1) != 0) {
@@ -2796,10 +2802,10 @@ final class CobolSql {
     }
 
     /** `write_prefix` */
-    static void writePrefix(long n, byte[] bytes, int length) {
+    static void writePrefix(long n, byte[] bytes, int length, boolean little) {
         long rest = n;
         for (int i = length - 1; i >= 0; i--) {
-            bytes[i] = (byte) rest;
+            bytes[little ? length - 1 - i : i] = (byte) rest;
             rest >>= 8;
         }
     }
@@ -5793,7 +5799,7 @@ final class CobolSql {
                                 return CobolDescription.written(m.hexadecimal(p));
                             }
                             if (k.is == CobolDescription.Kind.Is.FLOATING) {
-                                throw notYet("the value of " + m.name(p) + ", a host variable of COMP-1 or COMP-2");
+                                return binaryFloating(p);
                             }
                         }
                     }
@@ -5856,7 +5862,7 @@ final class CobolSql {
                 return CobolDescription.written(m.hexadecimal(p));
             }
             if (k.is == CobolDescription.Kind.Is.FLOATING) {
-                throw notYet("the value of " + m.name(p) + ", a host variable of COMP-1 or COMP-2");
+                return binaryFloating(p);
             }
             if (k.isText() && (cutsAtNull || detectsDates != null)) {
                 byte[] bytes = m.bytes(p);
@@ -5881,6 +5887,26 @@ final class CobolSql {
             return hostText(h.value);
         }
 
+        /**
+         * What `host_value` sends of a host variable of COMP-1 or COMP-2 in binary floating point: what DISPLAY shows
+         * of it (`display_as(Style::Readable, ..)`, which is `Floating::display`), such as {@code -0.75} or
+         * {@code 1.5E-16}.
+         */
+        String binaryFloating(Place p) {
+            byte[] bytes = m.bytes(p);
+            StringBuilder text = new StringBuilder();
+            for (byte b : bytes) {
+                text.append((char) (b & 0xFF));
+            }
+            boolean isShort = m.kind(p).floating.equals("Short");
+            double value = isShort ? Cobol.fromComp1(text.toString()) : Cobol.fromComp2(text.toString());
+            if (!Double.isFinite(value)) {
+                // `Fault::NotNumeric` of `Floating::get`.
+                throw wrong("this is not a valid number");
+            }
+            return (isShort ? Cobol.show((float) value) : Cobol.show(value)).trim();
+        }
+
         /** `Executing::external_data`: the bytes which a host variable sends, and how many there are with the length field. */
         CobolDescription.Pair<byte[], Integer> externalData(Host h, External e) {
             if (!h.value.isItem()) {
@@ -5900,7 +5926,7 @@ final class CobolSql {
             if (all.length < k) {
                 throw wrong(m.name(p) + " has " + all.length + " bytes, but " + e.kind.written + " needs a " + k + "-byte length field");
             }
-            long n = signedPrefix(all, 0, k);
+            long n = signedPrefix(all, 0, k, e.littlePrefix);
             int cap = all.length - k;
             if (n < 0 || n > cap) {
                 throw wrong("the length field of " + m.name(p) + " is " + n + ", which is not from 0 to " + cap);
@@ -6154,7 +6180,7 @@ final class CobolSql {
         }
 
         /** `method4_type` of sql.rs: the external datatype of a buffer of Oracle dynamic SQL Method 4, with the kind of its `len` bytes (Table 11-2 on 11-12). */
-        static CobolDescription.Pair<External, CobolDescription.Kind> method4Type(int code, int len, String field, int[] format) {
+        static CobolDescription.Pair<External, CobolDescription.Kind> method4Type(int code, int len, String field, int[] format, boolean isLittle, boolean binaryFloats) {
             switch (code) {
                 case 7 -> {
                     if (format == null) {
@@ -6177,41 +6203,41 @@ final class CobolSql {
                     return new CobolDescription.Pair<>(e, k);
                 }
                 case 2 -> {
-                    return textExternal(ExternalType.NUMBER);
+                    return textExternal(ExternalType.NUMBER, isLittle);
                 }
                 case 6 -> {
-                    return textExternal(ExternalType.VARNUM);
+                    return textExternal(ExternalType.VARNUM, isLittle);
                 }
                 case 9 -> {
-                    return textExternal(ExternalType.VARCHAR);
+                    return textExternal(ExternalType.VARCHAR, isLittle);
                 }
                 case 11 -> {
-                    return textExternal(ExternalType.ROWID);
+                    return textExternal(ExternalType.ROWID, isLittle);
                 }
                 case 12 -> {
-                    return textExternal(ExternalType.DATE);
+                    return textExternal(ExternalType.DATE, isLittle);
                 }
                 case 15 -> {
-                    return textExternal(ExternalType.VARRAW);
+                    return textExternal(ExternalType.VARRAW, isLittle);
                 }
                 case 23 -> {
-                    return textExternal(ExternalType.RAW);
+                    return textExternal(ExternalType.RAW, isLittle);
                 }
                 case 24 -> {
-                    return textExternal(ExternalType.LONG_RAW);
+                    return textExternal(ExternalType.LONG_RAW, isLittle);
                 }
                 case 94 -> {
-                    return textExternal(ExternalType.LONG_VARCHAR);
+                    return textExternal(ExternalType.LONG_VARCHAR, isLittle);
                 }
                 case 95 -> {
-                    return textExternal(ExternalType.LONG_VARRAW);
+                    return textExternal(ExternalType.LONG_VARRAW, isLittle);
                 }
                 case 4 -> {
                     String floating;
                     if (len == 4) {
-                        floating = "Short";
+                        floating = binaryFloats ? "Short" : "HexadecimalShort";
                     } else if (len == 8) {
-                        floating = "Long";
+                        floating = binaryFloats ? "Long" : "HexadecimalLong";
                     } else {
                         throw wrong("not supported: " + field + " is " + len + " for the external datatype 4 (FLOAT), which is COMP-1 or COMP-2: 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
                     }
@@ -6226,9 +6252,10 @@ final class CobolSql {
             }
         }
 
-        private static CobolDescription.Pair<External, CobolDescription.Kind> textExternal(ExternalType kind) {
+        private static CobolDescription.Pair<External, CobolDescription.Kind> textExternal(ExternalType kind, boolean isLittle) {
             External e = new External();
             e.kind = kind;
+            e.littlePrefix = isLittle;
             return new CobolDescription.Pair<>(e, textKind());
         }
 
@@ -6457,7 +6484,7 @@ final class CobolSql {
                                 yield CobolDescription.written(number(p));
                             }
                             default -> {
-                                CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "BNDDVTYP(" + j + ")", method4Format(d, j, "BND", code));
+                                CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "BNDDVTYP(" + j + ")", method4Format(d, j, "BND", code), d.isLittle, d.binaryFloats);
                                 Place p = m.atNumberAddress(at, (int) len, t.second, what);
                                 Host h = new Host();
                                 h.name = name;
@@ -6548,7 +6575,7 @@ final class CobolSql {
                             give(what, p, value);
                         }
                         default -> {
-                            CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "SELDVTYP(" + j + ")", method4Format(d, j, "SEL", code));
+                            CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "SELDVTYP(" + j + ")", method4Format(d, j, "SEL", code), d.isLittle, d.binaryFloats);
                             Place p = m.atNumberAddress(at, (int) len, t.second, what);
                             setExternalHost(what, p, t.first, value);
                         }
@@ -7013,7 +7040,7 @@ final class CobolSql {
                 }
                 byte fill = e.kind.isRaw() ? 0 : (byte) ' ';
                 byte[] bytes = m.bytes(p);
-                writePrefix(data.length, bytes, prefix);
+                writePrefix(data.length, bytes, prefix, e.littlePrefix);
                 System.arraycopy(data, 0, bytes, prefix, data.length);
                 Arrays.fill(bytes, prefix + data.length, bytes.length, fill);
                 m.write(p, bytes);
@@ -8540,7 +8567,7 @@ final class CobolSql {
             int k = v == null ? 0 : v;
             byte[] bytes = m.rawBytes(p);
             if (k > 0) {
-                writePrefix(n, bytes, k);
+                writePrefix(n, bytes, k, buffer.external != null && buffer.external.littlePrefix);
             }
             System.arraycopy(data, 0, bytes, k, n);
             if (isText && k == 0) {

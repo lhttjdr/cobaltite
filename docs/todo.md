@@ -239,6 +239,13 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     the source text, as the identification area is not in the tree which the lint rules read.
 
 
+41. The byte order of the length fields of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW with
+    little-endian rules (Micro Focus). They are read high-order byte first, as `PIC S9(4) COMP` (4-21), while the
+    buffers of Method 4 use the order of the machine ([input.md](input.md), "More of Method 4").
+    No page says whether `COMP-5=yes` converts a length field which the program declares itself ("potential host
+    variables", Getting Started for Windows 10.2, 2-2). Search the platform manuals further; then read them in the
+    order of the machine or refuse COMP there, with a test.
+
 `PREPROCESS(cobsql)` of Micro Focus is still refused. The manuals have been searched (ledger T0070), and the
 facts are in [compatibility.md](compatibility.md#cobsql-of-micro-focus). To be done, each with a test that names
 its page:
@@ -436,8 +443,9 @@ Coverage is done in the interpreter, in compiled programs and in Java: see [cove
 2026-12-17:
 
 - Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
-  failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
-  and fixture files of MFUnit; coverage counted while the tests run.
+  failed, once a page shows them (none of the English and Japanese pages of 5.0 to 12.0 does,
+  [evidence.md](evidence.md#mfunit-failed-test-cases)); metadata, data-driven tests and fixture files of
+  MFUnit, whose items no page declares. Coverage of the test cases is done ([coverage.md](coverage.md#unit-tests)).
   Later the frameworks of other dialects, as zUnit of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
@@ -614,21 +622,13 @@ second on VI-71 and the third on XII-4.
 reports: a test which fails and is not there is an error, and so is one which is there and
 does not fail.
 
-For IBM, 12 programs are stopped because they use record bytes which the Language Reference of 6.4
-calls undefined ("READ statement notes"). This follows the rule that what is not known is refused
-(`run.files.rest-of-area` = `undefined` in `IBM-run.toml`): no IBM manual says what the bytes hold
-([evidence.md](evidence.md#ibm-rest-of-area)), and the error message says so. Whether these programs
-should instead go on with what is in the buffer is the user's decision, not made yet. They are of
-three kinds:
-
-- Read in INFO tests, which check whether the whole record area was written ("NO DEFINITE
-  CONCLUSION POSSIBLE"): IX105A, RL106A, SQ107A and SQ218A to SQ223A.
-- Copied only: IX217A and SQ224A move the whole record to an item as long as the area, and later
-  look only at bytes which the record had. They could run if the marks went with a `MOVE` to its
-  target and only a later use were an error, as for bytes which are not known
-  (`cobaltite_runtime::unknown`); that is a change of the rule for all three back ends.
-- Written: IX121A rewrites its record of 280 characters after reading a shorter one, so the file
-  gets the undefined bytes; its test takes status 00 or 44.
+For IBM, 12 programs stay refused because they use record bytes which READ left undefined; the user
+decided on 2026-12-22 to keep refusing them ([evidence.md](evidence.md#ibm-rest-of-area), with the
+check of all 14: none lets the bytes decide a PASS or FAIL). Still open: IX217A and SQ224A only copy
+the whole record to an item as long as the area and later look only at bytes which the record had.
+They could run if the marks went with a `MOVE` to its target and only a later use were an error, as
+for bytes which are not known (`cobaltite_runtime::unknown`); that is a change of the rule for all
+three back ends.
 
 ## Syntax of Micro Focus
 
@@ -689,7 +689,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       pages of 2.1 to 2.3 draw older pictures with less syntax. The 3.0 specs of these families name 2.1 to
       2.3 (2026-12-21): `DELEGATE-ID`, `VALUETYPE-ID`, the procedure division header, qualification,
       subscripts, identifier format 2, the condition-name entry, and 10 families which the Japanese pages
-      lack. The 6 images of 2.1 fetched from the Wayback Machine for this wait for a place in `reference/`. What is still to do with them:
+      lack. The 6 images of 2.1 fetched from the Wayback Machine for this are in `reference/micro-focus/enterprise-developer-2.1-en`. What is still to do with them:
       - fetch from the Wayback Machine the English images of 2.1 which are not here (`ENUMID2010IMG`,
         `OPERATORIDEXT2010IMG`, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`,
         `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG` and 13 more had no capture on 2026-12-21, or the archive was
@@ -703,15 +703,9 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
       2.1; then rewrite the `before:` lines written for 3.0 whose syntax came at 16 to 18 (as `SUPPRESS` of
       XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
-    - empty `PARTIAL_OPEN` (21 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20) with
+    - empty `PARTIAL_OPEN` (27 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, and six
+      JVM families whose pictures of 2.1 to 2.2 Update 2 draw less than 2.3, docs/evidence.md) with
       marks of the grammar for 16 to 18;
-    - the JVM COBOL reference: the managed COBOL reference of 2.1 to 2.3 is on
-      www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html. Its pages of 67 of the 85 JVM families
-      reference the image of 3.0 with the same bytes, and those specs name the versions (2026-12-21); the
-      pages and images still wait for a place in `reference/`. Still to read: 17 families whose image of 2.1
-      to 2.2 Update 2 has other bytes (as `READ identifier-1 INTO identifier-2 KEY identifier-3` of
-      GUID-129A6E5F, without INVALID KEY and END-READ), and 29 whose pages of some or all of 2.1 to 2.3
-      reference another image or none.
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with
@@ -818,9 +812,9 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `EIBTASKN`, `EIBAID` and `EIBCPOSN`, which only CICS knows. `COMMAREA` with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
-refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of a described remote system (function shipping),
+refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of `LINK` to a described remote system (distributed program link; files, queues and `START` are shipped, [cics.md](cics.md#function-shipping)),
 `SET` of `SEND MAP` (item 3 above), and the conversion of
-the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
+the data of containers to another CCSID (which needs the conversions of z/OS in the description, and for 1201 and 1202 their byte orders; code pages and `CONVERTST(NOCONVERT)` are executed, [cics.md](cics.md#conversion-of-containers)). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 
@@ -889,7 +883,8 @@ Decided 2026-12-21: these are to be done; they are drawn in grey in [architectur
 - An interpreter of T-SQL, for the procedures of SQL Server which COBOL programs call through OpenESQL (variables, IF and WHILE, TRY/CATCH, functions, temporary tables), only as far as programs need it (input.md). After the ODBC path.
 - IMS TM: message queues (`GU`, `GN`, `ISRT`, `CHNG`, `PURG` on the I/O PCB and alternate PCBs) and MFS formats, beside DL/I of IMS DB, which is executed.
 - IBM MQ: the calls of the MQI (`MQCONN`, `MQOPEN`, `MQPUT`, `MQGET`, `MQCLOSE`, `MQDISC`), first answered by a description, a real queue manager later. Today MQ is only in the copybook table of [compatibility.md](compatibility.md).
-- IBM MQ in steps: first in CFG/DFD export (done for the names of the calls and the parameters of MQCLOSE and MQBUFMH, [graph-export.md](graph-export.md#ibm-mq); open: the parameters of the other calls and the fields of MQOD, whose pages are not yet read, [evidence.md](evidence.md#ibm-mq-calls)), then answered by a description (`[mq]` in mode "mock"), then Cobaltite's own MQI after the IBM MQ manuals, checked against a real IBM MQ (IBM MQ Advanced for Developers, its licence to be checked); a modern broker only as a transport under it later. MQENC_NATIVE is refused where no manual gives it (Micro Focus on Linux and AIX). See [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+- IBM MQ in steps: first in CFG/DFD export (done for 18 calls with the parameters and directions of their IBM MQ 9.4.x pages, [graph-export.md](graph-export.md#ibm-mq); open: MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ, whose pages are not yet read, and the fields of MQOD in the data flow, [evidence.md](evidence.md#ibm-mq-calls)), then answered by a description (`[mq]` in mode "mock"), then Cobaltite's own MQI after the IBM MQ manuals, checked against a real IBM MQ (IBM MQ Advanced for Developers in a container on the EC2 box; licence checked 2026-12-22, plan in [communication.md](communication.md#ibm-mq-against-a-real-queue-manager)); a modern broker only as a transport under it later. MQENC_NATIVE is refused where no manual gives it (Micro Focus on Linux and AIX). See [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+- IBM MQ, before the first run against a real queue manager ([communication.md](communication.md#ibm-mq-against-a-real-queue-manager)): the user, as licensee, accepts L-HYGL-6STWD6 (IBM MQ Advanced for Developers 9.4: the image 9.4.5.1-r1, the C client 9.4.5.1, and `com.ibm.mq.allclient.jar` with the jars it requires, copied from the image for the Java tests); unclear: whether automated tests count as "unit testing" under the developer licence (no version of the licence defines it; the only answer found from an IBM employee, mq-container issue #484, says a test pipeline beyond unit testing should be licensed; the user decides as licensee); `tools/mq-qm.sh` refuses every image but the pinned 9.4.5.1-r1 (the 9.4.0 and 9.4.1 images are under L-CLXQ-ADXTK3); choose the MQI calls of the first tests (`MQCONN` to `MQDISC`), each with the page ID of the IBM MQ manual. The jar on Maven Central is not used: it comes under L-ASCR-N5A7RX, where testing without a paid entitlement is the 90-day evaluation licence i125-5543-06. The pinned 9.4.5.1 collects no usage data (that begins with IBM MQ 10.0.1) and needs no licensing tool.
 - The translator options of CICS as directives: `CBL XOPTS(...)` of CICS TS and `CICSECM(...)` of Enterprise Developer; `LINKAGE` and `DLI`/`EXECDLI` taken, the others refused with their pages.
 - `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"`, which `DIALECT"ENTCOBOL"` sets: refused today; first find out whether the IBM dialect of Cobaltite runs in EBCDIC.
 - Hitachi and Fujitsu have no communication module of ISO (Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1): a run rule with tests.

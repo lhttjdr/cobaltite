@@ -22,6 +22,12 @@ pub struct Stores {
     held: Vec<Held>,
     /// The last TOKEN given.
     tokens: i128,
+    /// The name of the remote system whose files and queues these are; `None` for the local one.
+    system: Option<String>,
+    /// Those of each remote system of `cics.systems`, by its name, to which commands are shipped.
+    remote: Vec<(String, Stores)>,
+    /// Those of the local system while a command is shipped to a remote one.
+    away: Option<Box<Stores>>,
 }
 
 /// A record which READ UPDATE, or READNEXT or READPREV with TOKEN, read.
@@ -73,25 +79,63 @@ enum At {
 
 impl Stores {
     pub fn new(cics: &crate::Cics) -> Stores {
-        let temporary = cics.temporary.iter().flatten().map(|q| Temporary { queue: q.clone(), read: 0 }).collect();
-        let now = Contents { files: cics.files.clone(), temporary, transient: cics.transient.clone() };
-        Stores { before: now.clone(), now, knows_queues: cics.temporary.is_some(), browses: Vec::new(), held: Vec::new(), tokens: 0 }
+        let mut stores = Stores::of(&cics.files, &cics.temporary, &cics.transient, None);
+        stores.remote = cics.systems.iter().map(|s| (s.name.clone(), Stores::of(&s.files, &s.temporary, &s.transient, Some(s.name.clone())))).collect();
+        stores
+    }
+
+    fn of(files: &[DataSet], temporary: &Option<Vec<Queue>>, transient: &[Queue], system: Option<String>) -> Stores {
+        let knows_queues = temporary.is_some();
+        let temporary = temporary.iter().flatten().map(|q| Temporary { queue: q.clone(), read: 0 }).collect();
+        let now = Contents { files: files.to_vec(), temporary, transient: transient.to_vec() };
+        Stores { before: now.clone(), now, knows_queues, system, ..Stores::default() }
+    }
+
+    /// Does the same to those of the local system and of each remote one. A sync point is for all
+    /// of them: "when the application program reaches a sync point, the intercommunication
+    /// component exchanges sync point messages with any mirror transactions that have not yet
+    /// ended" (Intercommunication Guide 5.3, SC34-7415-00, "CICS function shipping", p. 45), and
+    /// synchronization level 2 "is the equivalent of full CICS syncpointing, including rollback"
+    /// (p. 28, "Synchronization levels").
+    fn each(&mut self, mut f: impl FnMut(&mut Stores) -> Result<(), String>) -> Result<(), String> {
+        let mut remote = std::mem::take(&mut self.remote);
+        let result = f(self).and_then(|_| remote.iter_mut().try_for_each(|(_, s)| f(s)));
+        self.remote = remote;
+        result
+    }
+
+    /// Where the description has these, for a message: `cics.files`, or `files` of a remote system.
+    fn place(&self, key: &str) -> String {
+        match &self.system {
+            Some(s) => format!("`{key}` of the system {s} in `cics.systems`"),
+            None => format!("`cics.{key}`"),
+        }
+    }
+
+    /// The name of a file as SET keeps it: that of a remote system has the name of the system
+    /// before it, as it is another file.
+    fn slot_of(&self, file: &str) -> String {
+        match &self.system {
+            Some(s) => format!("{s}/{}", file.to_uppercase()),
+            None => file.to_uppercase(),
+        }
     }
 
     /// Makes everything which is recoverable what it was. Fails for what was
     /// changed, if it is not known whether it is.
     fn roll_back(&mut self) -> Result<(), String> {
+        let of = self.system.as_ref().map_or(String::new(), |s| format!(" of the system {s}"));
         let Stores { now, before, .. } = self;
         for (f, old) in now.files.iter_mut().zip(&before.files).filter(|(f, old)| f.records != old.records) {
             match f.recoverable {
-                None => return Err(not_told(&format!("the file {}", f.name))),
+                None => return Err(not_told(&format!("the file {}{of}", f.name))),
                 // "CICS cannot remove new records added by the unit of work": the global user exit
                 // XFCLDEL of the site may flag the record as deleted, and without one "CICS handles
                 // the unit of work as backout-failed" (Recovery and Restart Guide 5.3, SC34-7424-00,
                 // "BDAM files and VSAM ESDS files").
                 Some(true) if f.address.is_some() && f.records.keys().any(|k| !old.records.contains_key(k)) => {
                     return Err(format!(
-                        "not supported: SYNCPOINT ROLLBACK of WRITE to {}, which is entry-sequenced, as CICS cannot remove the new record, and what then happens depends on the XFCLDEL exit of the site, or the unit of work is backout-failed",
+                        "not supported: SYNCPOINT ROLLBACK of WRITE to {}{of}, which is entry-sequenced, as CICS cannot remove the new record, and what then happens depends on the XFCLDEL exit of the site, or the unit of work is backout-failed",
                         f.name
                     ));
                 }
@@ -101,7 +145,7 @@ impl Stores {
         }
         for (q, old) in now.transient.iter_mut().zip(&before.transient).filter(|(q, old)| q.records != old.records) {
             match q.recoverable {
-                None => return Err(not_told(&format!("the queue {}", q.name))),
+                None => return Err(not_told(&format!("the queue {}{of}", q.name))),
                 Some(true) => q.records = old.records.clone(),
                 Some(false) => {}
             }
@@ -115,7 +159,7 @@ impl Stores {
             }
             match (old.and_then(|o| o.queue.recoverable), old, new) {
                 // Nothing tells it of one which the program made either.
-                (None, ..) | (_, None, _) => return Err(not_told(&format!("the queue {name}"))),
+                (None, ..) | (_, None, _) => return Err(not_told(&format!("the queue {name}{of}"))),
                 (Some(false), ..) => {}
                 (Some(true), Some(o), Some(i)) => now.temporary[i].queue = o.queue.clone(),
                 (Some(true), Some(o), None) => now.temporary.push(o.clone()),
@@ -139,6 +183,33 @@ fn first_from(file: &DataSet, key: &[u8], generic: bool, or_later: bool) -> Opti
 
 /// The commands of files and queues, and SYNCPOINT.
 pub trait Store: Executes {
+    /// Ships a command for files or queues to the remote system which SYSID names, if
+    /// `cics.systems` describes it, by putting its files and queues in place of the local ones
+    /// until [`Store::ships_back`]. "The mirror transaction executes the request on your behalf",
+    /// and "the resource definitions on the local system are not referenced, unless the SYSID
+    /// option names the local system" (Intercommunication Guide 5.3, SC34-7415-00, "Introduction to
+    /// programming for function shipping", p. 251). A TOKEN stays unique among all of them.
+    fn ships(&mut self, c: &Command<Self::Parts>) -> Result<Option<usize>, Problem> {
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(None) };
+        let stores = &mut self.state_mut().stores;
+        let Some(i) = stores.remote.iter().position(|(name, _)| *name == sysid) else { return Ok(None) };
+        let mut remote = std::mem::take(&mut stores.remote[i].1);
+        remote.tokens = stores.tokens;
+        let local = std::mem::replace(stores, remote);
+        stores.away = Some(Box::new(local));
+        Ok(Some(i))
+    }
+
+    /// Puts the local files and queues back after a command which [`Store::ships`] shipped.
+    fn ships_back(&mut self, shipped: Option<usize>) {
+        let Some(i) = shipped else { return };
+        let stores = &mut self.state_mut().stores;
+        let local = *stores.away.take().expect("a command was shipped");
+        let remote = std::mem::replace(stores, local);
+        stores.tokens = remote.tokens;
+        stores.remote[i].1 = remote;
+    }
+
     /// The key in RIDFLD, as far as it counts.
     fn key_in(&self, c: &Command<Self::Parts>) -> Result<Vec<u8>, Problem> {
         let size = match self.count(c, "KEYLENGTH")? {
@@ -253,7 +324,7 @@ pub trait Store: Executes {
     fn file_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let name = self.name_in(c, "FILE")?.unwrap_or_default();
         let Some(file) = self.state().stores.now.files.iter().position(|f| f.name.eq_ignore_ascii_case(&name)) else {
-            return wrong(format!("there is no file {name} in `cics.files` of the description of the input: {}", c.text));
+            return wrong(format!("there is no file {name} in {} of the description of the input: {}", self.state().stores.place("files"), c.text));
         };
         // TOKEN is what READ, READNEXT or READPREV gave for REWRITE, DELETE and UNLOCK; without it
         // they are for the READ UPDATE without it. READ, READNEXT and READPREV give it.
@@ -288,7 +359,7 @@ pub trait Store: Executes {
         match c.command {
             CicsCommand::Read => {
                 // "valid until the next READ command for the same file"
-                let upper = name.to_uppercase();
+                let upper = self.state().stores.slot_of(&name);
                 self.forgets_sets(|s| s == &format!("READ {upper}") || s == &format!("READ UPDATE {upper}") || s.starts_with(&format!("READ UPDATE {upper} TOKEN ")));
                 let wanted = self.wanted_key(c, file)?;
                 // "If you specify TOKEN it implies update."
@@ -433,7 +504,7 @@ pub trait Store: Executes {
 
     /// "or until completion of a corresponding REWRITE, DELETE, or UNLOCK command"
     fn forgets_read_sets(&mut self, name: &str, token: Option<i128>) {
-        let upper = name.to_uppercase();
+        let upper = self.state().stores.slot_of(name);
         let update = match token {
             Some(t) => format!("READ UPDATE {upper} TOKEN {t}"),
             None => format!("READ UPDATE {upper}"),
@@ -466,7 +537,7 @@ pub trait Store: Executes {
             (CicsCommand::EndBrowse, Some(i)) => {
                 self.state_mut().stores.browses.remove(i);
                 // "The pointer is no longer valid after an ENDBR"
-                let slot = format!("BROWSE {} {number}", name.to_uppercase());
+                let slot = format!("BROWSE {} {number}", self.state().stores.slot_of(&name));
                 self.forgets_sets(|s| *s == slot);
             }
             (_, None) => return raised("INVREQ", 34),
@@ -551,7 +622,7 @@ pub trait Store: Executes {
         if has(c, "SET") {
             // "valid until the next READNEXT or READPREV command that specifies SET for the same browse"
             let b = &self.state().stores.browses[browse];
-            let slot = format!("BROWSE {} {}", b.file.to_uppercase(), b.number);
+            let slot = format!("BROWSE {} {}", self.state().stores.slot_of(&b.file), b.number);
             let record = self.state().stores.now.files[file].records[&key].clone();
             return self.gives_set(c, &record, Some(slot));
         }
@@ -567,7 +638,7 @@ pub trait Store: Executes {
         }
         let found = self.state().stores.now.temporary.iter().position(|t| t.queue.name == name);
         if found.is_none() && !self.state().stores.knows_queues {
-            return wrong(format!("`cics.ts` in the description of the input has to tell which queues there are, and can be []: {}", c.text));
+            return wrong(format!("{} in the description of the input has to tell which queues there are, and can be []: {}", self.state().stores.place("ts"), c.text));
         }
         match c.command {
             CicsCommand::ReadTs => {
@@ -634,7 +705,7 @@ pub trait Store: Executes {
 
     fn transient_command(&mut self, c: &Command<Self::Parts>, name: String) -> Done<()> {
         let Some(i) = self.state().stores.now.transient.iter().position(|q| q.name == name) else {
-            return wrong(format!("there is no queue {name} in `cics.td` of the description of the input: {}", c.text));
+            return wrong(format!("there is no queue {name} in {} of the description of the input: {}", self.state().stores.place("td"), c.text));
         };
         self.forgets_sets(|s| s == "TD");
         match c.command {
@@ -671,14 +742,18 @@ pub trait Store: Executes {
         self.state_mut().message = None;
         // "or a SYNCPOINT in the case of READ UPDATE SET", and of browses.
         self.forgets_sets(|s| s.starts_with("READ UPDATE ") || s.starts_with("BROWSE "));
-        let stores = &mut self.state_mut().stores;
-        stores.browses.clear();
-        stores.held.clear();
         let rolls_back = has(c, "ROLLBACK");
-        if rolls_back {
-            stores.roll_back().map_err(|why| Problem::Text(format!("{why}: {}", c.text)))?;
-        }
-        stores.before = stores.now.clone();
+        // Those of the remote systems too, whose mirror transactions take the sync point.
+        let synced = self.state_mut().stores.each(|stores| {
+            stores.browses.clear();
+            stores.held.clear();
+            if rolls_back {
+                stores.roll_back()?;
+            }
+            stores.before = stores.now.clone();
+            Ok(())
+        });
+        synced.map_err(|why| Problem::Text(format!("{why}: {}", c.text)))?;
         self.ends_sql_unit(rolls_back);
         self.state_mut().starts.sync(rolls_back);
         self.dli_syncs(rolls_back)?;
@@ -687,10 +762,13 @@ pub trait Store: Executes {
 
     /// What a sync point does which EXEC DLI TERM asks for.
     fn cics_commits(&mut self) {
-        let stores = &mut self.state_mut().stores;
-        stores.browses.clear();
-        stores.held.clear();
-        stores.before = stores.now.clone();
+        let committed = self.state_mut().stores.each(|stores| {
+            stores.browses.clear();
+            stores.held.clear();
+            stores.before = stores.now.clone();
+            Ok(())
+        });
+        committed.expect("a commit does not fail");
         self.ends_sql_unit(false);
         self.state_mut().starts.sync(false);
     }

@@ -1,0 +1,14 @@
+id: GUID-727B842B-E1A1-4210-BC15-D98163B814AD
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, method-invocation-expression
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2/html) references GUID-727B842B-E1A1-4210-BC15-D98163B814AD-low.png with other bytes than 3.0, the same in all of them, which draws this (2026-12-22); 2.3 draws the image of 3.0. Named parameters came with 2.2 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84), level 16 as 2.1, though no picture of 2.x draws them.
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+name: method-arguments | ID1
+known: ID1 | MF:19,MF:20,MF:21,MF:22,MF flagged | an identifier alone is the data-item of the expressions of 3.0 on (GUID-A564417D), not this diagram
+known: TS1 :: M1 | MF:19,MF:20,MF:21,MF:22,MF flagged | member access without arguments is the non-parameterized-member-access of 3.0 on (GUID-05E825F2), not this diagram
+known: TS1 :: M1 ( ID1 ) | MF:19,MF:20,MF:21,MF:22,MF flagged | the picture of 3.0 draws the named arguments in braces after the positional ones, though its text says only that a named argument follows them, and invocations with positional arguments alone are on the pages of every version (GUID-51037C67 of 2.1: new Timer(sumHour + h, m))
+known: TS1 :: M1 ( ID1 ID1 ) | MF:19,MF:20,MF:21,MF:22,MF flagged | the same
+---
+{ identifier | type-specifier "::" method-name [ "(" method-arguments ... ")" ] }

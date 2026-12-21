@@ -732,6 +732,7 @@ impl Lowerer<'_> {
                 None => self.value(a)?,
             };
             let e = self.number_of(value, a)?;
+            self.computed_argument(&e, a)?;
             if computes(&e, &[Operator::Power]) {
                 return error(a, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
             }
@@ -1003,6 +1004,7 @@ impl Lowerer<'_> {
     /// An argument which has to be an integer.
     fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
         let mut e = self.number_of(self.value(node)?, node)?;
+        self.computed_argument(&e, node)?;
         if has_floating(&e) {
             return error(node, format!("not supported: a function of {}, which is in floating point", upper(node)));
         }

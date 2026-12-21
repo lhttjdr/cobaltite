@@ -8,11 +8,11 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0124 procobol-engineer since 2026-12-22 02:23: cargo test -p cobaltite-interp/-java --test sql, check
-- T0027 runtime-engineer since 2026-12-22 02:23: cargo test -p cobaltite-cli --test unit_test, -p cobaltite-interp --test entries
-- T0113 grammar-engineer since 2026-12-22 01:50: release build cobaltite-cli + examples parse_speed/loop_phases; tools/ai-loop/measure.py (corpora 3k/10k/30k lines)
-- T0101 grammar-engineer since 2026-12-22 02:10: cargo test -p cobaltite-parser --test diagrams (worktree t0101-mf-2x-jvm)
-- T0123 procobol-engineer since 2026-12-22 02:23: review fixes, rules/project/cli/backend/interp/java tests
+- T0134 runtime-engineer since 2026-12-22 03:23: check + tests interp/ir/runtime/native/java/cli compile + 16 NIST (worktree t0134-undefined-follow-move)
+- T0144 procobol-engineer since 2026-12-22 03:05: install unixODBC/PostgreSQL/psqlODBC; cargo check/test cobaltite-description (feature odbc)
+
+- T0145 runtime-engineer since 2026-12-22 03:15: release build cobaltite + loop_phases, graph tests, old/new graph diff (worktree t0145-graph-reaches)
+- T0148 runtime-engineer since 2026-12-22 03:13: release build cobaltite-lsp + examples lsp_phases/parse_speed, lsp_latency.py (worktree t0148-lsp-latency)
 
 ## Log
 
@@ -52,3 +52,29 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 02:04 T0132 used 4 (box left up: others in use)
 - 2026-12-22 02:06 T0128 used 45 (box left up: merge-189 in use)
 - 2026-12-22 02:19 merge-190 (batch 190: T0106, T0110, T0112+T0111, T0114, T0132) used 12 (green first run; NIST Java no flake; overview unchanged; main pushed); box left up: T0113, T0101 in use
+- 2026-12-22 02:31 T0101 used 30 (box left up: T0113, T0124, T0027 and others in use)
+- 2026-12-22 02:31 T0123 used 25 (review round; box left up: others in use)
+- 2026-12-22 02:34 T0027 used 12 (box left up: others in use)
+- 2026-12-22 02:34 T0138 used 20 (box left up: others in use)
+- 2026-12-22 02:38 T0124 used 20 (box left up: others in use)
+- 2026-12-22 02:42 T0061 used 15 (box left up: others in use)
+- 2026-12-22 02:45 T0128 used 25 (box left up: others in use)
+- 2026-12-22 02:47 T0134 used 30 (box left up: others in use)
+- 2026-12-22 02:53 T0101 used 4 (review fixes; box left up for others)
+- 2026-12-22 02:56 T0113 used 66 (release builds, measure.py full run incl. 30k corpus, perf; box left up: T0027/T0123/T0142 in use)
+- 2026-12-22 02:58 T0142 used 6 (box left up: others in use)
+- 2026-12-22 02:59 T0027 used 15 (box left up: others in use)
+- 2026-12-22 03:00 T0124 used 8 (review fixes; registration line forgotten, logged here; box left up: others in use)
+- 2026-12-22 03:01 T0061 used 5 (box left up: others in use)
+- 2026-12-22 03:02 T0128 used 12 (box left up: others in use)
+- 2026-12-22 03:06 T0140 used 25 (docker image of IBM MQ pulled, container cobaltite-mq removed; ~/mq on the box holds the C client, jars and password; box left up: others in use)
+- 2026-12-22 03:08 T0143 used 8 (box left up: others in use)
+- 2026-12-22 03:11 T0142 used 5 (review nits; box left up: others in use)
+- 2026-12-22 03:14 T0134 used 20 (review fixes; box left up: others in use)
+- 2026-12-22 03:15 T0147 used 12 (box left up: others in use)
+- 2026-12-22 03:16 T0140 used 5 (review fixes; container cobaltite-mq removed; box left up: others in use)
+- 2026-12-22 03:17 T0143 used 6 (merge test; box left up: others in use)
+- 2026-12-22 03:19 T0147 used 4 (box left up: others in use)
+- 2026-12-22 03:20 T0113 used 12 (review fixes: rebuild, --redo-copybook rerun, perf; box left up for others)
+- 2026-12-22 03:22 merge-191 (batch 191: T0027, T0061+T0060, T0101, T0104, T0124, T0142, T0128, T0129, T0130, T0131, T0138+T0137, T0139, T0141) used 10 (green first run: 201 binaries, 2326 passed, 0 failed; check 0 warnings; golden/NIST Java/NIST compile exit 0; overview only line endings; main pushed); box left up: others in use
+- 2026-12-22 03:21 T0123 used 27 (round 3; box left up: T0144, T0145, T0148 in use)

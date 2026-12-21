@@ -944,3 +944,24 @@ fn qualification_with_colons_and_subscripts() {
                      DISPLAY X1 OF TABLE2(2, 2) X2 OF TABLE2(2 2) TABLE2::GRP1(3)::X2(1). STOP RUN.";
     check("mf-colons", data, procedure);
 }
+
+/// ARITHMETIC"OSVS" (HRLHLPDF603S005): the intermediate results of IBM VS COBOL for OS/VS, GC26-3857-3 Appendix D,
+/// pp. 419-421 (run.arithmetic = "os-vs"): dmax decimals in a quotient and Figure 105 (pp. 420-421), the last
+/// operation into the receiver itself (p. 420), and a single pair into a COMP item under TRUNC (p. 419).
+#[test]
+fn os_vs_arithmetic() {
+    let data = "01 A PIC 9V99 VALUE 1.11.\n01 B PIC 9V99 VALUE 1.11.\n01 C PIC 9 VALUE 3.\n01 D PIC 9 VALUE 2.\n\
+                01 X PIC 99V99.\n01 Y PIC 9V99.\n01 L PIC 9(18) VALUE 123456789012345678.\n01 Z PIC 9(18).\n\
+                01 G PIC 9(9)V9(9) VALUE 0.000000001.\n01 H PIC 9(4)V9(9) VALUE 0.000000001.\n01 S PIC V9(18).\n\
+                01 CB PIC 9 COMP VALUE 3.\n01 DB PIC 9 COMP VALUE 2.\n01 YB PIC 9V99 COMP VALUE 0.\n01 RB PIC 9V99 COMP VALUE 0.\n\
+                01 DQ PIC 9V9(5) COMP VALUE 1.5.\n01 YP PIC 9(2)V9(16) COMP.\n01 P PIC S9(3)V9 COMP-3 VALUE -12.5.\n01 Q PIC S9(5)V99.";
+    let procedure = "COMPUTE X = A * B / C * 100. DISPLAY X. COMPUTE Z = L * 1. DISPLAY Z. \
+                     IF G * H = 0 DISPLAY 'CUT' ELSE DISPLAY 'KEPT' END-IF. COMPUTE S = G * H. DISPLAY S. \
+                     COMPUTE Y ROUNDED = D / C. DISPLAY Y. COMPUTE Y = D / C + 0. DISPLAY Y. \
+                     COMPUTE X = A ** 2 + 1. DISPLAY X. COMPUTE YB = DB / CB. DISPLAY YB. ADD DB TO YB. DISPLAY YB. \
+                     COMPUTE YP = DQ ** 3. DISPLAY YP. DIVIDE DB BY CB GIVING YB REMAINDER RB. DISPLAY YB ' ' RB. \
+                     ADD A B TO X. DISPLAY X. COMPUTE Q = P * A - D / C. DISPLAY Q. \
+                     SUBTRACT A FROM P GIVING Q. DISPLAY Q. STOP RUN.";
+    let source = format!("$SET ARITHMETIC\"OSVS\"\n{}", source("MFOSVS", data, procedure));
+    check_groups_by("mf-os-vs", &[vec![source]], &[], Dialect::MicroFocus);
+}

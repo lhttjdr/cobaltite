@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 11
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0137-mq-pages
 branch: t0137-mq-pages
 depends: []
@@ -64,3 +64,5 @@ Commit 8c20dbdfa (branch t0137-mq-pages): docs/{,zh/,ja/}evidence.md#ibm-mq-call
   - reference/ibm-mq/mq-9.4-q101890_-mqput1.md https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=calls-mqput1-put-one-message 63bd06a9904af3edb606931b069c2b3e00a7a1f127db06224b422551b36a3a59
   - reference/ibm-mq/mq-9.4-q101900_-mqset.md https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=calls-mqset-set-object-attributes 9726a96e4d4e1ad1ab64562ed477565c65f04acae2adaccf69f9b78b45daa580
   - reference/ibm-mq/mq-9.4-q101930_-mqsub.md https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=calls-mqsub-register-subscription 3a49bb3f47d6e3654aa9f8f61bb4dc8e05eea7ca25f215f9c7256de707fe16b3
+
+- 2026-12-22 06:10 pm: merged in batch 191 (main 9dee63d7e).
