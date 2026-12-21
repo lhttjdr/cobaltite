@@ -1,0 +1,98 @@
+# NCHAR, NVARCHAR2, SOUNDEX, COMPOSE, DECOMPOSE and NCHR (PL/SQL Language Reference 23, ch. 4,
+# PL/SQL Data Types; SQL Language Reference 23, ch. 7, LENGTH, SOUNDEX, COMPOSE, DECOMPOSE, NCHR).
+# Values are those of Oracle AI Database 26ai Free 23.26.4 (docs/evidence.md).
+
+[[case]]
+name = "NVARCHAR2 and NCHAR: lengths in characters and bytes, and blank padding"
+manual = "PL/SQL Language Reference 23, ch. 4, PL/SQL Data Types; SQL Language Reference 23, ch. 7, LENGTH; measured"
+block = "DECLARE N NVARCHAR2(5) := '\u00e9\u00e9\u00e9'; C NCHAR(5) := 'ab'; BEGIN :1 := LENGTH(N); :2 := LENGTHB(N); :3 := N; :4 := LENGTH(C); :5 := LENGTHB(C); :6 := C || 'x'; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "3" }, { value = "6" }, { value = "\u00e9\u00e9\u00e9" }, { value = "5" }, { value = "10" }, { value = "ab   x" }]
+
+[[case]]
+name = "NCHAR(3) := '' is three blanks"
+manual = "PL/SQL Language Reference 23, ch. 4, How Blank-Padding Works, 4-24; measured"
+block = "DECLARE C NCHAR(3) := ''; BEGIN :1 := C; :2 := LENGTH(C); :3 := LENGTHB(C); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "   " }, { value = "3" }, { value = "6" }]
+
+[[case]]
+name = "a value too long for NVARCHAR2"
+manual = "PL/SQL Language Reference 23, ch. 4, PL/SQL Data Types; measured"
+block = "DECLARE N NVARCHAR2(5); BEGIN N := 'abcdef'; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a value too long for NCHAR"
+manual = "PL/SQL Language Reference 23, ch. 4, PL/SQL Data Types; measured"
+block = "DECLARE C NCHAR(3); BEGIN C := 'abcd'; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "SOUNDEX: the code of American Soundex as Oracle gives it"
+manual = "SQL Language Reference 23, ch. 7, SOUNDEX, p. 367; measured"
+block = "BEGIN :1 := SOUNDEX('Smith'); :2 := SOUNDEX('Smythe'); :3 := SOUNDEX('Ashcraft'); :4 := SOUNDEX('Pfister'); :5 := SOUNDEX('bib'); :6 := SOUNDEX('b b'); :7 := SOUNDEX(''); :8 := SOUNDEX('123'); :9 := SOUNDEX('\u00e9'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "S530" }, { value = "S530" }, { value = "A226" }, { value = "P236" }, { value = "B100" }, { value = "B100" }, {}, {}, {}]
+
+[[case]]
+name = "SOUNDEX of an NVARCHAR2 is an NVARCHAR2"
+manual = "SQL Language Reference 23, ch. 7, SOUNDEX, LENGTH; measured"
+block = "DECLARE R NVARCHAR2(40) := 'Robert'; BEGIN :1 := LENGTHB(SOUNDEX('Robert')); :2 := LENGTHB(SOUNDEX(R)); :3 := SOUNDEX(R); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "4" }, { value = "8" }, { value = "R163" }]
+
+[[case]]
+name = "COMPOSE composes what it can, in order, without decomposing the input"
+manual = "SQL Language Reference 23, ch. 7, COMPOSE, p. 89; measured"
+block = "DECLARE N NVARCHAR2(10) := 'abc'; BEGIN :1 := COMPOSE('e\u0301'); :2 := COMPOSE('e\u0301\u0323'); :3 := COMPOSE('\u212B'); :4 := COMPOSE('\u1100\u1161'); :5 := COMPOSE('abc'); :6 := COMPOSE(NULL); :7 := LENGTHB(COMPOSE(N)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "\u00e9" }, { value = "\u00e9\u0323" }, { value = "\u212b" }, { value = "\uac00" }, { value = "abc" }, {}, { value = "6" }]
+
+[[case]]
+name = "DECOMPOSE: canonical and compatibility, and the canonical order of combining marks"
+manual = "SQL Language Reference 23, ch. 7, DECOMPOSE, p. 119; measured"
+block = "DECLARE N NVARCHAR2(10) := '\u00e9'; BEGIN :1 := DECOMPOSE('\u00e9'); :2 := DECOMPOSE('\u00c5'); :3 := DECOMPOSE('\ufb01'); :4 := DECOMPOSE('\ufb01', 'COMPATIBILITY'); :5 := DECOMPOSE('\u00b2'); :6 := DECOMPOSE('\u00b2', 'COMPATIBILITY'); :7 := DECOMPOSE(NULL); :8 := DECOMPOSE('\u00e9\u0323'); :9 := LENGTHB(DECOMPOSE(N)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "e\u0301" }, { value = "A\u030a" }, { value = "\ufb01" }, { value = "fi" }, { value = "\u00b2" }, { value = "2" }, {}, { value = "e\u0323\u0301" }, { value = "4" }]
+
+[[case]]
+name = "DECOMPOSE with a NULL form"
+manual = "SQL Language Reference 23, ch. 7, DECOMPOSE, p. 119; measured"
+block = "BEGIN :1 := DECOMPOSE('abc', NULL); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "DECOMPOSE with another form"
+manual = "SQL Language Reference 23, ch. 7, DECOMPOSE, p. 119; measured"
+block = "BEGIN :1 := DECOMPOSE('abc', 'X'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NCHR: the UTF-16 unit of the national character set"
+manual = "SQL Language Reference 23, ch. 7, NCHR; measured"
+block = "BEGIN :1 := NCHR(65); :2 := LENGTHB(NCHR(65)); :3 := NCHR(26085); :4 := NCHR(131137); :5 := NCHR(65.9); :6 := LENGTH(NCHR(65)); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "A" }, { value = "2" }, { value = "\u65e5" }, { value = "A" }, { value = "A" }, { value = "1" }]
+
+[[case]]
+name = "NCHR of a negative number"
+manual = "SQL Language Reference 23, ch. 7, NCHR; measured"
+block = "BEGIN :1 := NCHR(-1); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.STANDARD\", line 563", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NCHR of a negative fraction"
+manual = "SQL Language Reference 23, ch. 7, NCHR; measured"
+block = "BEGIN :1 := NCHR(-0.5); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.STANDARD\", line 563", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]

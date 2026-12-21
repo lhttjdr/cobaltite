@@ -490,7 +490,7 @@ fn bind_for_value(value: &Value, family: Option<Family>, table: bool) -> Done<Bi
         Value::Null => None,
         Value::Number(n) => Some(n.client_text()),
         Value::Integer(i, _) => Some(i.to_string()),
-        Value::Text(t) | Value::Char(t) => Some(t.clone()),
+        Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => Some(t.clone()),
         _ => return Err(not_yet("a value of this type in a statement of SQL")),
     };
     Ok(Bind { value, kind })
@@ -1220,6 +1220,31 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
                 _ => Type::Varchar2 { size, chars },
             })
         }
+        // NCHAR and NVARCHAR2 are in the national character set, AL16UTF16 on Oracle Database
+        // Free 23.26.4; a size is in characters (measured: NVARCHAR2(5) takes 'ééé' and refuses
+        // 'abcdef'; NCHAR(5) := 'ééé' is 5 characters and 10 bytes).
+        "NCHAR" | "NVARCHAR2" => {
+            if t.semantics.is_some() {
+                return Err(not_yet("this national text type with CHAR or BYTE"));
+            }
+            let default = if name.text == "NCHAR" { 1 } else { 32767 };
+            let size = match (size(0), t.sizes.len()) {
+                (None, 0) => default,
+                (Some(s), 1) => match s.parse::<u32>() {
+                    Ok(n) if (1..=32767).contains(&n) => n,
+                    _ => {
+                        return Err(Stop::Compiled(Compiled {
+                            at: t.sizes[0].at,
+                            pls: 215,
+                            message: "String length constraints must be in range (1 .. 32767)".into(),
+                            then: Then::Nothing,
+                        }))
+                    }
+                },
+                _ => return Err(not_yet("this national text type without a size")),
+            };
+            Ok(if name.text == "NCHAR" { Type::Nchar { size } } else { Type::Nvarchar2 { size } })
+        }
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         "DATE" if t.sizes.is_empty() => Ok(Type::Date),
         "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor { id: 0, row: None }),
@@ -1321,6 +1346,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Call { name, .. } if packages::random_family(m, name).is_some() => packages::random_family(m, name),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
+        ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| t.family()),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Association { value, .. } => family_of(m, value),
         ExprKind::Component { .. } | ExprKind::Element { .. } => None,
@@ -1408,6 +1434,148 @@ fn strong_cursor_row(ty: &Type) -> Option<Rc<RecordType>> {
         _ => None,
     }
 }
+
+/// What a CAST can make (SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; in PL/SQL
+/// measured on Oracle Database Free 23.26.4, where a CAST to the same text family, to RAW, to
+/// TIMESTAMP or to INTERVAL is PLS-00382 at the operand, and PLS_INTEGER is no type of CAST).
+fn cast_allowed(from: MatchType, to: MatchType) -> bool {
+    use MatchType::*;
+    match from {
+        // Measured: CAST(NULL AS BOOLEAN) compiles and is NULL, as CAST(NULL AS any scalar type).
+        Null => true,
+        PlsInteger | Number => matches!(to, Number | Text | Boolean),
+        Text => matches!(to, Number | Raw | Date | Timestamp | Interval(_) | Boolean),
+        Raw => matches!(to, Text),
+        Date => matches!(to, Text | Date | Timestamp),
+        Timestamp => matches!(to, Text | Date),
+        Interval(_) => matches!(to, Text),
+        Boolean => matches!(to, Number | Text | Boolean),
+        _ => false,
+    }
+}
+
+/// The type of the target of a CAST, as the compatibility check sees it: `None` where this
+/// interpreter has no CAST to it (PLS_INTEGER and the others of PL/SQL, a record or a collection).
+fn cast_target(t: &Type) -> Option<MatchType> {
+    match t {
+        Type::Number { .. } => Some(MatchType::Number),
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Some(MatchType::Text),
+        Type::Raw { .. } => Some(MatchType::Raw),
+        Type::Boolean => Some(MatchType::Boolean),
+        Type::Date => Some(MatchType::Date),
+        Type::Timestamp { .. } => Some(MatchType::Timestamp),
+        Type::YearMonth { .. } => Some(MatchType::Interval(0)),
+        Type::DaySecond { .. } => Some(MatchType::Interval(1)),
+        _ => None,
+    }
+}
+
+/// A value as the text which a CAST to a character type gives: a BOOLEAN is TRUE or FALSE, an
+/// interval in its default format, and a RAW its hexadecimal characters (measured on Oracle
+/// Database Free 23.26.4).
+fn cast_text(v: &Value, at: Pos) -> Done<String> {
+    Ok(match v {
+        Value::Boolean(b) => if *b { "TRUE".into() } else { "FALSE".into() },
+        Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => s.clone(),
+        _ => as_text(v, at)?,
+    })
+}
+
+/// The value of a CAST to `to`, by what Oracle Database Free 23.26.4 does in PL/SQL. The
+/// type without a size: CAST(x AS VARCHAR2), CHAR and NCHAR give the text unpadded in the
+/// database character set (measured: LENGTHB(CAST(123 AS NCHAR)) is 3, not 6),
+/// CAST(x AS NVARCHAR2) the national character set (LENGTHB is 6).
+fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
+    if v.is_null_like() {
+        return Ok(Value::Null);
+    }
+    let nls = Nls::default();
+    match to {
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nchar { .. } => Ok(Value::text(cast_text(&v, at)?)),
+        Type::Nvarchar2 { .. } => Ok(Value::ntext(cast_text(&v, at)?)),
+        Type::Raw { .. } => {
+            let t = v.text_of().ok_or_else(|| Stop::Refused("a CAST to RAW of a value which is no text, which the compilation refuses".into()))?;
+            let upper = t.to_ascii_uppercase();
+            if !upper.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(value_error(Some("hex to raw conversion error"), at));
+            }
+            let hex = if upper.len() % 2 == 1 { format!("0{upper}") } else { upper };
+            if hex.len() > 32767 {
+                return Err(value_error(Some("raw variable length too long"), at));
+            }
+            Ok(Value::Text(hex))
+        }
+        Type::Number { .. } => match &v {
+            Value::Number(n) => Ok(Value::Number(n.clone())),
+            Value::Integer(i, _) => Ok(Value::Number(Number::from_i32(*i))),
+            Value::Boolean(b) => Ok(Value::Number(Number::from_i32(if *b { 1 } else { 0 }))),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                convert::parse_number(t, &nls).map(Value::Number).map_err(|l| lost(l, at))
+            }
+            _ => Err(Stop::Refused("a CAST to NUMBER of this value, which the compilation refuses".into())),
+        },
+        Type::Boolean => match &v {
+            Value::Boolean(b) => Ok(Value::Boolean(*b)),
+            Value::Number(n) => Ok(Value::Boolean(!n.is_zero())),
+            Value::Integer(i, _) => Ok(Value::Boolean(*i != 0)),
+            // Measured: spaces are trimmed, the words are in any case, true is TRUE, YES, ON, T,
+            // Y and 1, false FALSE, NO, OFF, F, N and 0; anything else is ORA-06502 without a
+            // detail (also ' ' and 'maybe').
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                let s = t.trim_matches(' ').to_ascii_lowercase();
+                match s.as_str() {
+                    "true" | "yes" | "on" | "t" | "y" | "1" => Ok(Value::Boolean(true)),
+                    "false" | "no" | "off" | "f" | "n" | "0" => Ok(Value::Boolean(false)),
+                    _ => Err(value_error(None, at)),
+                }
+            }
+            _ => Err(Stop::Refused("a CAST to BOOLEAN of this value, which the compilation refuses".into())),
+        },
+        Type::Date => match &v {
+            Value::Date(d) => Ok(Value::Date(*d)),
+            Value::Timestamp(d) => Ok(Value::Date(d.whole_seconds())),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at))
+            }
+            _ => Err(Stop::Refused("a CAST to DATE of this value, which the compilation refuses".into())),
+        },
+        Type::Timestamp { precision } => match &v {
+            Value::Date(d) => Ok(Value::Timestamp(*d)),
+            Value::Timestamp(d) => {
+                let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+                Ok(Value::Timestamp(d))
+            }
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                let d = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls).map_err(|l| lost(l, at))?;
+                let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+                Ok(Value::Timestamp(d))
+            }
+            _ => Err(Stop::Refused("a CAST to TIMESTAMP of this value, which the compilation refuses".into())),
+        },
+        Type::YearMonth { .. } => match &v {
+            Value::YearMonth(m) => Ok(Value::YearMonth(*m)),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                match crate::datetime::interval_literal(t, crate::datetime::Field::Year, Some(crate::datetime::Field::Month)) {
+                    Some(crate::datetime::Interval::YearMonth(m)) => Ok(Value::YearMonth(m)),
+                    _ => Err(raised(1867, "ORA-01867: the interval is invalid", at)),
+                }
+            }
+            _ => Err(Stop::Refused("a CAST to INTERVAL YEAR TO MONTH of this value, which the compilation refuses".into())),
+        },
+        Type::DaySecond { .. } => match &v {
+            Value::DaySecond(n) => Ok(Value::DaySecond(*n)),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                match crate::datetime::interval_literal(t, crate::datetime::Field::Day, Some(crate::datetime::Field::Second)) {
+                    Some(crate::datetime::Interval::DaySecond(n)) => Ok(Value::DaySecond(n)),
+                    _ => Err(raised(1867, "ORA-01867: the interval is invalid", at)),
+                }
+            }
+            _ => Err(Stop::Refused("a CAST to INTERVAL DAY TO SECOND of this value, which the compilation refuses".into())),
+        },
+        _ => Err(Stop::Refused("a CAST to this type, which the compilation refuses".into())),
+    }
+}
+
 
 /// Whether two data types are the same as Oracle compares them (their names, sizes and
 /// semantics; not where they are written).
@@ -1547,7 +1715,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
     match t {
         Type::Integer { .. } => MatchType::PlsInteger,
         Type::Number { .. } => MatchType::Number,
-        Type::Varchar2 { .. } | Type::Char { .. } => MatchType::Text,
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => MatchType::Text,
         Type::Raw { .. } => MatchType::Raw,
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
@@ -1566,7 +1734,7 @@ fn match_type_of_param(m: &Machine, p: &Parameter) -> Option<MatchType> {
         "PLS_INTEGER" | "BINARY_INTEGER" | "SIMPLE_INTEGER" | "NATURAL" | "NATURALN" | "POSITIVE" | "POSITIVEN" | "SIGNTYPE" => MatchType::PlsInteger,
         "INTEGER" | "INT" | "SMALLINT" => MatchType::Number,
         "NUMBER" | "DECIMAL" | "DEC" | "NUMERIC" => MatchType::Number,
-        "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" => MatchType::Text,
+        "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" | "NVARCHAR2" | "NCHAR" => MatchType::Text,
         "BOOLEAN" => MatchType::Boolean,
         "DATE" => MatchType::Date,
         "TIMESTAMP" => MatchType::Timestamp,
@@ -1615,6 +1783,7 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
         }
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => MatchType::Interval(0),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => MatchType::Interval(1),
+        ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| match_type_of_type(&t)).unwrap_or(MatchType::Other),
         ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => match_type_of_type(&m.variable(p).data_type),
@@ -2053,6 +2222,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Binary { left: a, right: b, .. } => self.exception_in(a).or_else(|| self.exception_in(b)),
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.exception_in(x)).or_else(|| whens.iter().find_map(|(w, r)| self.exception_in(w).or_else(|| self.exception_in(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.exception_in(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.exception_in(a)),
+            ExprKind::Cast { value, .. } => self.exception_in(value),
             ExprKind::Association { value, .. } => self.exception_in(value),
             _ => None,
         }
@@ -2087,6 +2257,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Binary { left: a, right: b, .. } => self.undeclared(a).or_else(|| self.undeclared(b)),
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.undeclared(x)).or_else(|| whens.iter().find_map(|(w, r)| self.undeclared(w).or_else(|| self.undeclared(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.undeclared(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.undeclared(a)),
+            ExprKind::Cast { value, .. } => self.undeclared(value),
             ExprKind::Association { value, .. } => self.undeclared(value),
             ExprKind::SqlBulkRowcount(i) => self.undeclared(i),
             _ => None,
@@ -2603,6 +2774,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
             ExprKind::Unary(_, v) => self.constants(v, then),
+            ExprKind::Cast { value, .. } => self.constants(value, then),
             ExprKind::Binary { left: a, right: b, .. } => {
                 self.constants(a, then.clone());
                 self.constants(b, then);
@@ -2739,6 +2911,17 @@ impl<'a> Checker<'_, '_, 'a> {
                 if let Some(x) = escape {
                     self.op_types(x, then);
                 }
+            }
+            ExprKind::Cast { value, data_type: ty } => {
+                // Measured: a CAST which Oracle does not take is PLS-00382 "expression is of
+                // wrong type" at the operand (not at CAST), with Statement ignored at the
+                // statement: CAST(DATE '2024-01-01' AS NUMBER), CAST('a' AS VARCHAR2).
+                let to = data_type(ty).ok().and_then(|t| cast_target(&t));
+                let from = match_type_of_expr(self.m, value);
+                if !to.is_some_and(|to| cast_allowed(from, to)) {
+                    self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: then.clone() });
+                }
+                self.op_types(value, then);
             }
             ExprKind::Call { name, arguments } => {
                 // SQLCODE has no argument, and SQLERRM one number (measured: SQLCODE(1),
@@ -4509,12 +4692,12 @@ fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
 /// The order of two values which are not NULL, with the implicit conversions of a comparison.
 fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
     use std::cmp::Ordering;
-    if x.text_of().is_some() && !matches!(y, Value::Text(_) | Value::Char(_) | Value::Null) {
+    if x.text_of().is_some() && !matches!(y, Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) | Value::Null) {
         if let Some(r) = as_other(x, y, at) {
             return order(&r?, y, at);
         }
     }
-    if y.text_of().is_some() && !matches!(x, Value::Text(_) | Value::Char(_) | Value::Null) {
+    if y.text_of().is_some() && !matches!(x, Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) | Value::Null) {
         if let Some(r) = as_other(y, x, at) {
             return order(x, &r?, at);
         }
@@ -4537,7 +4720,7 @@ fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
             // a VARCHAR2 (LR 23, Value Comparisons, 4-24; SQL Language Reference 23, Text
             // Literals, 2-62). The order is that of the binary values (LR 23, Character
             // Comparisons, 3-39).
-            if matches!(x, Value::Char(_)) && matches!(y, Value::Char(_)) {
+            if matches!(x, Value::Char(_) | Value::NChar(_)) && matches!(y, Value::Char(_) | Value::NChar(_)) {
                 let n = a.len().max(b.len());
                 let byte = |s: &str, i: usize| s.as_bytes().get(i).copied().unwrap_or(b' ');
                 (0..n).map(|i| byte(a, i).cmp(&byte(b, i))).find(|o| *o != Ordering::Equal).unwrap_or(Ordering::Equal)
@@ -4632,7 +4815,7 @@ fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
 fn as_text(v: &Value, at: Pos) -> Done<String> {
     let nls = Nls::default();
     Ok(match v {
-        Value::Text(s) | Value::Char(s) => s.clone(),
+        Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => s.clone(),
         Value::Number(n) => convert::format_number_default(n),
         Value::Integer(i, _) => i.to_string(),
         Value::Date(d) => convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &nls).map_err(|l| lost(l, at))?,
@@ -4673,9 +4856,15 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         }
         // CHAR(5) := '' is five spaces, where CHAR(5) := NULL is NULL (measured).
         if let Type::Char { size, .. } = to {
-            let empty = matches!(&v, Value::Text(s) | Value::Char(s) if s.is_empty());
+            let empty = matches!(&v, Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) if s.is_empty());
             if empty {
                 return Ok(Value::Char(" ".repeat(*size as usize)));
+            }
+        }
+        if let Type::Nchar { size } = to {
+            let empty = matches!(&v, Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) if s.is_empty());
+            if empty {
+                return Ok(Value::NChar(" ".repeat(*size as usize)));
             }
         }
         return Ok(Value::Null);
@@ -4688,7 +4877,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             let (i, from_int) = match &v {
                 Value::Integer(i, _) => (*i, true),
                 Value::Number(n) => (to_pls_integer(n, *wrap, at)?, false),
-                Value::Text(t) | Value::Char(t) => (to_pls_integer(&convert::parse_number(t, &nls).map_err(|l| lost(l, at))?, *wrap, at)?, false),
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => (to_pls_integer(&convert::parse_number(t, &nls).map_err(|l| lost(l, at))?, *wrap, at)?, false),
                 _ => return Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
             };
             let _ = from_int;
@@ -4719,7 +4908,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         // than 2n is ORA-06502 "raw variable length too long" (measured on Oracle Free 23.26.4).
         (Type::Raw { size }, v) => {
             let t = match &v {
-                Value::Text(t) | Value::Char(t) => t.trim_end().to_ascii_uppercase(),
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => t.trim_end().to_ascii_uppercase(),
                 _ => return Err(value_error(Some("raw variable length too long"), at)),
             };
             let hex = if t.len() % 2 == 1 { format!("0{t}") } else { t };
@@ -4751,6 +4940,31 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             let mut padded = t;
             padded.push_str(&" ".repeat(width - padded.len()));
             Ok(Value::Char(padded))
+        }
+        (Type::Nvarchar2 { size }, v) => {
+            let is_text = v.text_of().is_some();
+            let t = as_text(&v, at)?;
+            if !is_text && t.chars().count() > *size as usize {
+                return Err(value_error(None, at));
+            }
+            if t.chars().count() > *size as usize {
+                return Err(value_error(Some("character string buffer too small"), at));
+            }
+            Ok(Value::NText(t))
+        }
+        (Type::Nchar { size }, v) => {
+            let is_text = v.text_of().is_some();
+            let t = as_text(&v, at)?;
+            if !is_text && t.chars().count() > *size as usize {
+                return Err(value_error(None, at));
+            }
+            let count = t.chars().count();
+            if count > *size as usize {
+                return Err(value_error(Some("character string buffer too small"), at));
+            }
+            let mut padded = t;
+            padded.push_str(&" ".repeat(*size as usize - count));
+            Ok(Value::NChar(padded))
         }
         (Type::Boolean, v @ Value::Boolean(_)) => Ok(v),
         (Type::RefCursor { .. }, v @ Value::Cursor(_)) => Ok(v),
@@ -4880,14 +5094,14 @@ impl Machine<'_> {
             ExprKind::IsNull { value, not } => Value::Boolean(self.value(value)?.is_null_like() != *not),
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
                 v @ (Value::Integer(..) | Value::Number(_)) => v,
-                Value::Text(t) | Value::Char(t) => {
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?)
                 }
                 v if v.is_null_like() => Value::Null,
                 _ => return Err(not_yet("unary + of this value")),
             },
             ExprKind::Unary(Unary::Minus, v) => match self.value(v)? {
-                Value::Text(t) | Value::Char(t) => {
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?.negated())
                 }
                 Value::Number(n) => Value::Number(n.negated()),
@@ -5048,6 +5262,13 @@ impl Machine<'_> {
                     },
                 }
             }
+            // CAST (SQL Language Reference 23, ch. 7, CAST; measured on Oracle Database Free
+            // 23.26.4 for PL/SQL): the conversions the compilation takes.
+            ExprKind::Cast { value, data_type: ty } => {
+                let v = self.value(value)?;
+                let to = data_type(ty)?;
+                cast_value(v, &to, e.at)?
+            }
             ExprKind::Call { name, arguments } if name.len() == 1 && name[0].text == "MOD" && arguments.len() == 2 => {
                 let (x, y) = (self.value(&arguments[0])?, self.value(&arguments[1])?);
                 if x.is_null_like() || y.is_null_like() {
@@ -5149,7 +5370,7 @@ impl Machine<'_> {
                     Value::YearMonth(_) | Value::DaySecond(_) => Err(not_yet("TO_CHAR of an interval with a format")),
                     Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
                     Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => Err(Stop::Refused("TO_CHAR of a record or a collection, which the compilation refuses".into())),
-                    Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
+                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
                     Value::Null => Ok(Value::Null),
                 }
             }
@@ -5391,7 +5612,7 @@ impl Machine<'_> {
                     convert::format_datetime(d, "YYYY-MM-DD HH24:MI:SS", None, &Nls::default()).map_err(|l| lost(l, Pos::default()))?,
                 ),
                 (BindKind::Boolean, Value::Boolean(b)) => Some(if *b { "TRUE".to_string() } else { "FALSE".to_string() }),
-                (_, Value::Text(t) | Value::Char(t)) => Some(t.clone()),
+                (_, Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t)) => Some(t.clone()),
                 _ => return Err(not_yet("a value of this type in a statement of SQL")),
             };
             binds.push((name, Bind { value, kind }));
@@ -5580,7 +5801,7 @@ impl Machine<'_> {
             if family.is_none() {
                 family = match &v {
                     Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-                    Value::Text(_) | Value::Char(_) => Some(Family::Text),
+                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
                     _ => None,
                 };
             }
@@ -5794,7 +6015,7 @@ impl Machine<'_> {
                 if family.is_none() {
                     family = match &v {
                         Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-                        Value::Text(_) | Value::Char(_) => Some(Family::Text),
+                        Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
                         _ => None,
                     };
                 }
@@ -5927,7 +6148,7 @@ impl Machine<'_> {
             if family.is_none() {
                 family = match &v {
                     Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-                    Value::Text(_) | Value::Char(_) => Some(Family::Text),
+                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
                     _ => None,
                 };
             }
@@ -7803,7 +8024,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                 Value::Null => None,
                 Value::Number(x) => Some(x.client_text()),
                 Value::Integer(i, _) => Some(i.to_string()),
-                Value::Char(t) | Value::Text(t) => Some(t.clone()),
+                Value::Char(t) | Value::Text(t) | Value::NText(t) | Value::NChar(t) => Some(t.clone()),
                 _ => return Err(Failed::Refused(format!("not supported yet in PL/SQL: a value of this type in the host table {}", v.name))),
             });
         }
@@ -7815,8 +8036,8 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             Value::Null => None,
             Value::Number(n) => Some(n.client_text()),
             Value::Integer(i, _) => Some(i.to_string()),
-            Value::Char(c) => Some(c.clone()),
-            Value::Text(t) => Some(t.clone()),
+            Value::Char(c) | Value::NChar(c) => Some(c.clone()),
+            Value::Text(t) | Value::NText(t) => Some(t.clone()),
             // A bind of a BOOLEAN or a DATE gives back its own type, as the database gives it.
             Value::Boolean(t) if b.kind == BindKind::Boolean => Some(if *t { "TRUE" } else { "FALSE" }.to_string()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),

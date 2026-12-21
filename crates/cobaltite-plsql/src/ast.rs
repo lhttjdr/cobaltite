@@ -423,6 +423,10 @@ pub enum ExprKind {
     Binary { op: Binary, left: Box<Expr>, right: Box<Expr>, op_at: Pos },
     /// CASE [selector] WHEN when THEN result ... [ELSE result] END (LR 23, CASE Expression).
     Case { selector: Option<Box<Expr>>, whens: Vec<(Expr, Expr)>, otherwise: Option<Box<Expr>> },
+    /// CAST ( expr AS type_name ) (SQL Language Reference 23, ch. 7, CAST; in PL/SQL the
+    /// type_name has no length, precision or scale: measured, CAST(x AS VARCHAR2(10)) is
+    /// PLS-00103 at the parenthesis).
+    Cast { value: Box<Expr>, data_type: DataType },
     IsNull { value: Box<Expr>, not: bool },
     /// value BETWEEN low AND high, and NOT BETWEEN.
     Between { value: Box<Expr>, low: Box<Expr>, high: Box<Expr>, not: bool },
