@@ -89,26 +89,29 @@ for Pro\*COBOL").
    evidence. Their `$SET` lines (MFOO, LINKCOUNT(n), NOSMALLDD, LOCALCOUNT(n)) are taken with `--dialect MF:OC4.1` (any level up to 12), not at the last level.
    - 2026-12-21: all 76 parse with `check --dialect MF:OC4.1 --preprocess` (and `MF`); guibase.cbl, superclass of 35 GUI classes, was the last: a method with neither DATA DIVISION nor WORKING-STORAGE SECTION header (now taken at levels 10, 20, 21; test `micro_focus_method_without_data_headers`). horiscrl and vertscrl inherit scrollbr, which is not in the folder.
 
-   Tally of 2026-12-21: `cobaltite run --dialect MF --preprocess -I copybooks`, the sources in the order of their
-   inheritance, gives 194 messages (1212 before). Done: level-78 constants of the class object, also through
-   `WITH DATA`, hexadecimal numeric constants and constants as `VALUE` (compatibility.md, "WITH DATA"). With
-   `--dialect MF:OC4.1`, the level of this code, the run stops at once on this branch: "The storage rules of Micro
-   Focus are not known". What is left, by cause:
+   Tally of 2026-12-21, at the level of this code: `cobaltite run --dialect MF:OC4.1 --rules MF --preprocess -I
+   copybooks`, the sources in the order of their inheritance, gives 98 messages (441 before the two fixes below;
+   1212 at first). Done: level-78 constants of the class object, also through `WITH DATA` (compatibility.md, "WITH
+   DATA"); the difference of two offsets in one record, `NEXT - START OF R` outside the LINKAGE SECTION, as the GUI
+   classes have (test `constants_with_offsets_in_one_record_hrlhlhpdf40r`); a typedef of a method of the same name as
+   one of its class, as guibase.cbl has (test `types_of_a_contained_program_lrclan`). At the default level (Visual
+   COBOL 11.0) more come from `$SET MFOO`, `LINKCOUNT`, `NOSMALLDD` and method WORKING-STORAGE without
+   OOCTRL(-W). What is left, by cause:
 
-   - 53: `$SET MFOO`, `LINKCOUNT`, `NOSMALLDD`, refused at the default level (Visual COBOL 11.0); in progress in
-     another branch (they are accepted with `MF:OC4.1`).
-   - 27: the `PROCEDURE DIVISION` of a class (class initialization code) does not see the data and constants of its
-     class object, nor `SELF` (associtn, compasoc, comp5, compx, picx, exptnmgr, mouse, p2emgr). Which object
-     `SELF` is there, and whether that data is in scope, the manuals are to be searched for (lrooxt of Object COBOL
-     4.1, opclap of Server Express 4.0 SP2).
-   - 20: method WORKING-STORAGE without OOCTRL(-W), whose default the pages disagree on from level 12 on.
-   - 12: REMAINDER with a quotient which can have more digits than its picture.
+   - 25: the `PROCEDURE DIVISION` of a class (class initialization code) does not see the data and constants of its
+     class object, nor `SELF` (associtn, compasoc, comp5, compx, picx, exptnmgr, mouse, p2emgr, guibase). "You use
+     it for initializing factory object data" (opclap of Server Express 4.0 SP2), and the class initialization
+     code of an intrinsic class "must set ... STORAGEREQUIREMENTS", which Intrinsic declares (opfwin); lrooxt 17.4
+     of Object COBOL 4.1, format 2, names only class methods for the Object-Storage Section.
+   - 12: REMAINDER with a quotient which can have more digits than its picture (valueset, dictinry, idictnry, iset).
    - 11: object references used as data (`INVOKE ... AS`, `MOVE` and the like of an object reference).
-   - 11: parts of a `RETURNING` item, its address set, and one with `REDEFINES` (base, collectn, associtn,
-     behavior, callback, chararry).
-   - 3: a class name as an operand (`DEPENDENT`, `INTRINSIC`); 4: `FR-Size` of the copybooks of `font.cbl`;
-     3: `HASHVALUE` without characters to take a part of; 2: reference modifications out of range; 3: classes
-     not in CLASS-CONTROL (persist, systemd); 4 follow from the `RETURNING` ones of base.cbl.
+   - 15: parts of a `RETURNING` item, its address set, and one with `REDEFINES`, and what follows from them (base,
+     collectn, associtn, behavior, callback, chararry).
+   - 13: guibase.cbl: `CALL WINAPI` (7) and `EXIT PROGRAM` in its window procedures (6); 1 `IF` after a
+     `SET ... TO TRUE` it does not take.
+   - 3: a class name as an operand (`DEPENDENT`, `INTRINSIC`); 3: `HASHVALUE` without characters to take a part of;
+     2: reference modifications out of range; 4: classes not in CLASS-CONTROL (persist, systemd, p2emgr); 3: `WITH
+     DATA` of a class whose source is not in the folder (scrollbr) or is the class itself (picx32); 1: OBJECTDELETED.
 
    Running the library itself also needs 17 routines `oops...` of the run-time, called by the sources (most:
    `oopsindexeddataoffset`, `oopsnewindexedinstance`, `oopsallocmemory`, `oopsnewinstance`; also `oopsgrow`,
