@@ -474,6 +474,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
 | Oracle Database, for the interpreter of PL/SQL | 19, 21, 23, 26 (`kind = "oracle:V"` with `plsql = "interpreter"`) | the interpreter of PL/SQL: the texts of 19 and 21 from the 19c and 21c tabs of the error help pages and Database Error Messages 19 and 21, those of 23 and 26 measured on Oracle AI Database 26ai Free 23.26.4; the extended iterators of `FOR` and `OTHERS` of a qualified expression (21c) are refused for 19 ([input.md](input.md#the-interpreter-of-plsql), [evidence.md](evidence.md#plsql-versions)) |
 | Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |
+| Hitachi OpenTP1 | Version 7: プログラム作成リファレンス COBOL言語編 3000-3-D55-A0 (2024) and プロトコル TP1/NET/TCP/IP編 3000-3-D70-50 (2024) | the `CALL` interface (CBLDC… programs, request and status codes, XATMI and TX), researched; not executed yet, see [input.md](input.md#opentp1) |
 | Db2 for z/OS, Oracle Pro\*COBOL, IBM MQ, OpenTP1 | we did not note it | copybooks, and what the precompilers make of items |
 
 ## Features

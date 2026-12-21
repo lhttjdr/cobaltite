@@ -120,6 +120,46 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 テーブル `ims` には、DL/I が `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` に与えるものを書きます：PCB、セグメントとレコードを持つデータベース、入力メッセージです。[dli.md](dli.md) を参照してください。PCB はプログラムのパラメータなので、このような記述には `parameters` も `parm` もありません。
 
+## OpenTP1
+
+プログラムが `CALL` で呼び出す日立 OpenTP1 のサービスは、まだ実行しません。今は登録集だけを知っています。実装されるまでは、各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。実装のために、マニュアルの記述を以下にまとめます。探した記録は [evidence.md](evidence.md#hitachi-opentp1) にあります。
+
+マニュアル（日本語、itpfdoc.hitachi.co.jp。ページ ID は HTML ページのファイル名）：
+
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編、3000-3-D55-A0、2024 年 4 月（PCBL….HTM）。
+- OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編、3000-3-D70-50、2024 年 4 月（TCPI….HTM）。前者がメッセージの呼び出しの形式をここに委ねています。
+
+呼び出しの形：
+
+- **`CALL` で呼ぶ。**「OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します」（PCBL0027）。
+- **プログラム。**CBLDCADM、CBLDCADT、CBLDCDAM、CBLDCDMB、CBLDCIST、CBLDCJNL、CBLDCJUP、CBLDCLCK、CBLDCLOG、CBLDCMCF、CBLDCPRF、CBLDCRAP、CBLDCRPC、CBLDCRSV、CBLDCRTS、CBLDCTAM、CBLDCTRN、CBLDCUTO（PCBL0032 から PCBL0147）と CBLDCXAT（PCBL0190）。
+- **要求コード。**最初のパラメータの最初の項目、`PIC X(8)` が何を求めるかを示します。例えば `'CALL    '` や `'BEGIN   '`（PCBL0114、PCBL0139）。
+- **ステータスコード。**次の項目、`PIC X(5)` に 5 けたの数字が返り、成功なら `00000` です：「COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます」（PCBL0027）。
+- **例外。**DAM は要求コードが `'DCDAMSVC'` で、`'READ'` などの機能は 2 番目のパラメータにあります（PCBL0043）。TAM は 4 文字のコードのあとにステータスコードがあります（PCBL0134）。
+
+ステータスコード（ページごとに一覧があります）：
+
+| サービス | コード | ページ |
+| --- | --- | --- |
+| RPC | 003nn：00301 値の誤り、00302 `OPEN` していない、00307 応答待ち時間の満了、… | PCBL0114、PCBL0124 |
+| トランザクション | 009nn | PCBL0139、PCBL0140 |
+| 排他制御 | 004nn | PCBL0069 |
+| メッセージログ | 019nn | PCBL0073 |
+| DAM | 016nn | PCBL0043 |
+| TAM | 017nn | PCBL0134 |
+| MCF | 71nnn、72nnn | PCBL0083、TCPI0073 |
+
+サービスとプログラム：
+
+- **RPC。**`CBLDCRPC('CALL    ')` はサービスグループ名、サービス名、入力とその長さ、応答の領域とその長さを渡します。データ名 C は形態です：0 同期応答型、2 非同期応答型、1 非応答型、4 連鎖、トランザクションにしないときは 32 を加えます（PCBL0114）。
+- **サービスプログラム。**`PROCEDURE DIVISION USING` の 4 項目で入力、その長さ、応答、その長さを受け取り、応答とその長さを設定します。ステータスコードはありません：「ステータスコードはありません。OpenTP1でもステータスコードを参照しません。」（PCBL0030）。
+- **サービス名。**「サービス名は，サービスプログラムのプログラムIDに対応させます」、ユーザサービス定義で指定します（PCBL0030、PCBL0011）。したがってソースにあるサービスプログラムは実行でき、記述ではサービス名がどのプログラムかを示す必要があります。
+- **メインプログラム。**SUP は `CBLDCRPC('OPEN    ')`、`CBLDCADM('COMPLETE')`、`CBLDCRPC('CLOSE   ')` を呼びます。SPP は `OPEN`、`CBLDCRSV('MAINLOOP')`、`CLOSE` を呼びます。MHP はさらに `CBLDCMCF('OPEN    ')`、`('MAINLOOP')`、`('CLOSE   ')` を呼びます。`EXIT PROGRAM` ではなく `STOP RUN` で終わります（PCBL0029）。
+- **サービスプログラムから呼べないもの。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE`、`CBLDCMCF('RECEIVE ')`（PCBL0030）。
+- **メッセージ。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式はプロトコル編にあります：「形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください」（PCBL0088）。TCP/IP では TCPI0068 から TCPI0086 です。
+- **XATMI と TX。**X/Open の COBOL の呼び出し：`TPCALL` などは TPSVCDEF、TPTYPE、TPSTATUS を使い（PCBL0163、PCBL0168）、TX の呼び出しは TX-RETURN-STATUS を使います。その値は TX-OK 0、TX-ROLLBACK -2 などです（PCBL0179）。
+- **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これは規格の通信モジュールではありません。
+
 ## 呼び出し
 
 与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの 1 回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。
