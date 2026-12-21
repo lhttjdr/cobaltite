@@ -1,7 +1,10 @@
 # PL/SQL Control Statements (LR 23, ch. 5; the diagrams of ch. 14: IF Statement, CASE Statement,
 # Basic LOOP Statement, WHILE LOOP Statement, FOR LOOP Statement, EXIT Statement, CONTINUE
 # Statement, GOTO Statement). What no page tells was measured on Oracle AI Database 26ai Free
-# 23.26.4 (2026-12-20). The iteration controls which 21c added to FOR are not done yet.
+# 23.26.4 (2026-12-20). The iteration controls of 21c are in "FOR LOOP Statement" and "Iterator"
+# (LR 23, ch. 5 and ch. 14): BY, WHILE, WHEN, REPEAT, several controls, VALUES OF, INDICES OF,
+# PAIRS OF, MUTABLE and IMMUTABLE, and the type of the iterand, which collections.toml has too.
+# The cursor FOR loop is not done yet.
 
 [[case]]
 name = "IF, ELSIF and ELSE: the first condition which is TRUE; NULL is not TRUE"
@@ -288,8 +291,248 @@ message = [
   "Help: https://docs.oracle.com/error-help/db/ora-06550/",
 ]
 
+
 [[case]]
-name = "the iteration controls of 21c are not done yet"
-manual = "LR 23, ch. 14, FOR LOOP Statement (iteration_control, stepped_control, ...)"
-block = "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;"
-refused = "the iteration controls of 21c in a FOR loop"
+name = "FOR: BY steps the range, and REVERSE goes down by step"
+manual = "LR 23, ch. 5, Stepped Range Iteration Controls; measured: REVERSE 1..5 BY 2 is 5, 3, 1; REVERSE 5..1 BY 2 is none"
+block = "BEGIN FOR i IN 1..10 BY 2 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN REVERSE 1..5 BY 2 LOOP :2 := :2 || i || ','; END LOOP; FOR i IN REVERSE 5..1 BY 2 LOOP :3 := 'x'; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1,3,5,7,9," }, { value = "5,3,1," }, {}]
+
+[[case]]
+name = "FOR: the step is rounded to the iterand type, and the bounds too"
+manual = "LR 23, ch. 5, Stepped Range Iteration Controls; measured: BY 2.5 is 3, BY 0.5 is 1; 1.5..3.5 is 2, 3, 4; -1.5..-0.5 is -2, -1"
+block = "BEGIN FOR i IN 1..10 BY 2.5 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN 1..5 BY 0.5 LOOP :2 := :2 || i || ','; END LOOP; FOR i IN 1.5..3.5 LOOP :3 := :3 || i || ','; END LOOP; FOR i IN -1.5..-0.5 LOOP :4 := :4 || i || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1,4,7,10," }, { value = "1,2,3,4,5," }, { value = "2,3,4," }, { value = "-2,-1," }]
+
+[[case]]
+name = "FOR: a step of zero is ORA-06502"
+manual = "LR 23, ch. 14, Iterator, stepped_control: the step value must be greater than zero; measured"
+block = "BEGIN FOR i IN 1..5 BY 0 LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a step below zero is ORA-06502"
+manual = "LR 23, ch. 14, Iterator, stepped_control: the step value must be greater than zero; measured"
+block = "BEGIN FOR i IN 1..5 BY -1 LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a NULL step is ORA-06502"
+manual = "LR 23, ch. 14, Iterator, stepped_control; measured"
+block = "DECLARE S NUMBER; BEGIN FOR i IN 1..5 BY S LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a step of 0.4 is rounded to 0 and is ORA-06502"
+manual = "LR 23, ch. 14, Iterator, stepped_control: the step is converted to the type of the iterand (PLS_INTEGER); measured"
+block = "BEGIN FOR i IN 1..5 BY 0.4 LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a step of text is converted to the iterand type"
+manual = "LR 23, ch. 14, Iterator, stepped_control; measured"
+block = "BEGIN FOR i IN 1..5 BY '2' LOOP :1 := :1 || i; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "135" }]
+
+[[case]]
+name = "FOR: a step which is no number is ORA-06502 with its detail"
+manual = "LR 23, ch. 14, Iterator, stepped_control; measured"
+block = "BEGIN FOR i IN 1..5 BY 'a' LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: an explicit type of the iterand keeps its values, and the implicit one is PLS_INTEGER"
+manual = "LR 23, ch. 5, Example 5-18; measured: FOR n IN 1.0..3.0 BY 0.5 is 1, 2, 3; NUMBER(5,1) BY 0.25 is 0.3"
+block = "BEGIN FOR n NUMBER(5,1) IN 1.0 .. 3.0 BY 0.5 LOOP :1 := :1 || n || ','; END LOOP; FOR n IN 1.0 .. 3.0 BY 0.5 LOOP :2 := :2 || n || ','; END LOOP; FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25 LOOP :3 := :3 || n || ','; END LOOP; FOR n NUMBER(5,1) IN REVERSE 1.0..2.0 BY 0.5 LOOP :4 := :4 || n || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1,1.5,2,2.5,3," }, { value = "1,2,3," }, { value = "1,1.3,1.6,1.9," }, { value = "2,1.5,1," }]
+
+[[case]]
+name = "FOR: a value beyond the explicit type of the iterand is ORA-06502"
+manual = "LR 23, ch. 14, Iterator, constrained_type: exceptions are raised for all constraint violations; measured"
+block = "BEGIN FOR i NUMBER(2) IN 98..102 LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a non-numeric iterand of a stepped control is PLS-00863"
+manual = "LR 23, ch. 14, Iterator, stepped_control; measured: at the iterand"
+block = "BEGIN FOR i VARCHAR2(2) IN 98..102 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 11:", "PLS-00863: The iterand must have a numeric type.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a value beyond the range of the subtype of the iterand is ORA-06502"
+manual = "LR 23, ch. 14, Iterator, constrained_type; measured: FOR i NATURAL IN -1..1"
+block = "BEGIN FOR i NATURAL IN -1..1 LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a subtype of the iterand, NATURALN, works"
+manual = "LR 23, ch. 14, Iterator, constrained_type; measured"
+block = "BEGIN FOR i NATURALN IN 1..2 LOOP :1 := :1 || i; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "12" }]
+
+[[case]]
+name = "FOR: a single expression control runs once, rounded to the iterand; NULL runs once"
+manual = "LR 23, ch. 5, Single Expression Iteration Controls; measured: 1.5 is 2"
+block = "BEGIN FOR i IN 1 LOOP :1 := :1 || i; END LOOP; FOR i IN 1.5 LOOP :2 := :2 || i; END LOOP; FOR i IN NULL LOOP :3 := 'x' || i; END LOOP; FOR i IN 1.25..2 LOOP NULL; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "2" }, { value = "x" }]
+
+[[case]]
+name = "FOR: REPEAT evaluates the expression again until the stopping predicate is not TRUE"
+manual = "LR 23, ch. 5, Single Expression Iteration Controls, Example 5-21"
+block = "BEGIN FOR i IN 1, REPEAT i * 2 WHILE i < 100 LOOP :1 := :1 || i || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1,2,4,8,16,32,64," }]
+
+[[case]]
+name = "FOR: several single expression controls"
+manual = "LR 23, ch. 5, Multiple Iteration Controls; measured"
+block = "BEGIN FOR i IN 1, 2 LOOP :1 := :1 || i; END LOOP; FOR i IN 1, i + 1 LOOP :2 := :2 || i; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "12" }, { value = "12" }]
+
+[[case]]
+name = "FOR: WHILE stops the control at the first value the predicate is not TRUE for"
+manual = "LR 23, ch. 14, Iterator, pred_clause_seq; measured"
+block = "BEGIN FOR i IN 1..10 WHILE i < 4 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN 1..6 WHILE NULL LOOP :2 := 'x'; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "1,2,3," }, {}]
+
+[[case]]
+name = "FOR: WHEN skips the body of the values the predicate is not TRUE for"
+manual = "LR 23, ch. 14, Iterator, pred_clause_seq; measured"
+block = "BEGIN FOR i IN 1..6 WHEN MOD(i, 2) = 0 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN 1..6 WHEN NULL LOOP :2 := 'x'; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "2,4,6," }, {}]
+
+[[case]]
+name = "FOR: WHILE and WHEN on one control, the stopping predicate first"
+manual = "LR 23, ch. 14, Iterator, pred_clause_seq; measured"
+block = "BEGIN FOR i IN 1..10 WHILE i < 8 WHEN MOD(i, 2) = 0 LOOP :1 := :1 || i || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2,4,6," }]
+
+[[case]]
+name = "FOR: a WHILE which is no BOOLEAN is PLS-00382"
+manual = "LR 23, ch. 14, Iterator, pred_clause_seq: the expressions must have a BOOLEAN type; measured"
+block = "BEGIN FOR i IN 1..3 WHILE 1 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 27:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a WHEN which is no BOOLEAN is PLS-00382"
+manual = "LR 23, ch. 14, Iterator, pred_clause_seq: the expressions must have a BOOLEAN type; measured"
+block = "BEGIN FOR i IN 1..3 WHEN 1 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 26:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: several iteration controls, the iterand keeps the value of the one before"
+manual = "LR 23, ch. 5, Multiple Iteration Controls, Example 5-15; measured: the iterand after WHILE stops, and after an empty control"
+block = "DECLARE i PLS_INTEGER; BEGIN FOR i IN 1..3, REVERSE i+1..i+3 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN 1..2, 7..8 LOOP :2 := :2 || i || ','; END LOOP; FOR i IN 1..2, 5..1, i..i+1 LOOP :3 := :3 || i || ','; END LOOP; FOR i IN 1..3, 10..20 WHILE i < 12, i..i+1 LOOP :4 := :4 || i || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1,2,3,6,5,4," }, { value = "1,2,7,8," }, { value = "1,2,2,3," }, { value = "1,2,3,10,11,12,13," }]
+
+[[case]]
+name = "FOR: the iterand of the first control is the default value of its type, NULL"
+manual = "LR 23, ch. 5, Multiple Iteration Controls: the iterand is initially set to the default value for its type; measured: i+1..3 is ORA-06502"
+block = "BEGIN FOR i IN i + 1..3 LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: MUTABLE lets the body change the iterand, and the next value is from the changed one"
+manual = "LR 23, ch. 5, Iterand Mutability; measured: stepped 1..5 with i := i + 1 is 1, 3, 5; BY 2 with i := i + 2 is 1, 5, 9"
+block = "BEGIN FOR i MUTABLE IN 1..5 LOOP :1 := :1 || i || ','; i := i + 1; END LOOP; FOR i MUTABLE IN 1..10 BY 2 LOOP :2 := :2 || i || ','; i := i + 2; END LOOP; FOR i MUTABLE IN REVERSE 1..5 LOOP :3 := :3 || i || ','; i := i - 1; END LOOP; FOR i IMMUTABLE IN 1..3 LOOP :4 := :4 || i; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1,3,5," }, { value = "1,5,9," }, { value = "5,3,1," }, { value = "123" }]
+
+[[case]]
+name = "FOR: REPEAT re-evaluates the expression from the changed MUTABLE iterand"
+manual = "LR 23, ch. 5, Single Expression Iteration Controls; measured: 1, 2, 4, 8, 24, 48, 96"
+block = "BEGIN FOR i MUTABLE IN 1, REPEAT i * 2 WHILE i < 100 LOOP :1 := :1 || i || ','; IF i = 8 THEN i := i + 4; END IF; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1,2,4,8,24,48,96," }]
+
+[[case]]
+name = "FOR: the value after the last of a range is not converted, so it does not overflow"
+manual = "measured on Oracle Database Free 23.26.4: 2147483645..2147483647 BY 2 ends without ORA-01426"
+block = "BEGIN FOR i IN 2147483645..2147483647 BY 2 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN REVERSE -2147483646..-2147483645 BY 2 LOOP :2 := :2 || i || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "2147483645,2147483647," }, { value = "-2147483645," }]
+
+[[case]]
+name = "FOR: a step beyond PLS_INTEGER is ORA-01426"
+manual = "measured: BY 2147483648"
+block = "BEGIN FOR i IN 1..5 BY 2147483648 LOOP NULL; END LOOP; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "FOR: REVERSE of a single expression is PLS-00857"
+manual = "LR 23, ch. 14, Iterator, single_expression_control; measured: at the expression"
+block = "BEGIN FOR i IN REVERSE 1 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 24:", "PLS-00857: REVERSE not allowed in a single expression iteration control.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a single expression of a BOOLEAN for a PLS_INTEGER iterand is PLS-00862"
+manual = "LR 23, ch. 14, Iterator, single_expression_control; measured"
+block = "BEGIN FOR i IN TRUE LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 16:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a BOOLEAN explicit iterand takes a BOOLEAN expression"
+manual = "LR 23, ch. 14, Iterator, single_expression_control; measured"
+block = "BEGIN FOR i BOOLEAN IN TRUE LOOP IF i THEN :1 := 'yes'; END IF; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "yes" }]
+
+[[case]]
+name = "FOR: a single expression which is not assignable to the iterand is PLS-00862"
+manual = "LR 23, ch. 14, Iterator, single_expression_control; measured"
+block = "BEGIN FOR i BOOLEAN IN 1 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 24:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a BOOLEAN step is PLS-00862 where the range begins"
+manual = "LR 23, ch. 14, Iterator, stepped_control; measured"
+block = "BEGIN FOR i IN 1..3 BY TRUE LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 16:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a DATE bound is PLS-00862"
+manual = "LR 23, ch. 14, Iterator, stepped_control: the bounds must be numeric; measured"
+block = "BEGIN FOR i IN 1..DATE '2020-01-01' LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 16:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a BOOLEAN explicit iterand of a stepped control is PLS-00863"
+manual = "LR 23, ch. 14, Iterator, stepped_control; measured"
+block = "BEGIN FOR i BOOLEAN IN 1..3 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 11:", "PLS-00863: The iterand must have a numeric type.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a WHEN before a WHILE is PLS-00103 at the WHILE"
+manual = "LR 23, ch. 14, Iterator, pred_clause_seq: the stopping predicate WHILE comes before the skipping predicate WHEN; measured"
+block = "BEGIN FOR i IN 1..6 WHEN i < 4 WHILE i > 1 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 32:", "PLS-00103: Encountered the symbol \"WHILE\" when expecting one of the following:", "", "   , * & - + / at loop mod remainder rem <an exponent (**)> and", "   or || multiset <=> <-> <#>", "The symbol \", was inserted before \"WHILE\" to continue.", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

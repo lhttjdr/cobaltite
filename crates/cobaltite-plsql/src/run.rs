@@ -1533,18 +1533,204 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.condition(condition, s.at);
                 self.loop_body(&s.labels, body);
             }
-            StatementKind::For { index, low, high, body, .. } => {
-                for bound in [low, high] {
-                    // Measured: FOR i IN 1..TRUE is PLS-00862 where the range begins.
-                    if self.operand(bound, s.at) && family_of(self.m, bound) == Some(Family::Boolean) {
-                        let message = "The type of the iterand is not compatible with an iteration control.".into();
-                        self.errors.push(Compiled { at: low.at, pls: 862, message, then: Then::StatementIgnored(s.at) });
+            StatementKind::For { iterands, controls, body } => {
+                let ignored = Then::StatementIgnored(s.at);
+                // The number of iterands and the mutability of the index of a collection, which
+                // LR 23, ch. 14 ("Iterator") restricts; measured: PLS-00855, PLS-00856, PLS-00854
+                // and PLS-00861.
+                for c in controls {
+                    let pairs = matches!(&c.kind, IterationKind::PairsOf(_));
+                    if pairs && iterands.len() != 2 {
+                        let message = "Only one iterand specified for a PAIRS OF iteration control.".into();
+                        self.errors.push(Compiled { at: c.at, pls: 855, message, then: ignored.clone() });
+                        break;
+                    }
+                    if !pairs && iterands.len() != 1 {
+                        let message = "Two iterands specified for a non PAIRS OF iteration control.".into();
+                        self.errors.push(Compiled { at: c.at, pls: 856, message, then: ignored.clone() });
+                        break;
                     }
                 }
-                // The index is a PLS_INTEGER of the loop, which may not be assigned (measured:
-                // PLS-00363), and is not seen after it (PLS-00201).
+                for c in controls {
+                    if matches!(&c.kind, IterationKind::IndicesOf(_)) && iterands[0].mutable == Some(true) {
+                        let message = "MUTABLE is not allowed for the iterand when INDICES OF iteration control is used.".into();
+                        self.errors.push(Compiled { at: Pos::default(), pls: 861, message, then: ignored.clone() });
+                        break;
+                    }
+                    if matches!(&c.kind, IterationKind::PairsOf(_)) && iterands[0].mutable == Some(true) {
+                        let message = "MUTABLE is not allowed for the PAIRS OF index iterand.".into();
+                        self.errors.push(Compiled { at: iterands[0].name.at, pls: 854, message, then: ignored.clone() });
+                        break;
+                    }
+                }
+                // The types of the iterands: explicit, or implicit from the first control (LR 23,
+                // Table 14-1): PLS_INTEGER for a stepped or single expression control, the element
+                // type for VALUES OF, the index type for INDICES OF, and the index and element
+                // types for PAIRS OF.
+                let mut explicit: Vec<Option<(Type, bool)>> = Vec::new();
+                for it in iterands {
+                    match &it.data_type {
+                        Some(t) => explicit.push(self.variable_type(t)),
+                        None => explicit.push(None),
+                    }
+                }
+                let mut implicit: Vec<Type> = Vec::new();
+                let mut first_collection: Option<Rc<CollectionType>> = None;
+                let mut first_told = false;
+                let first_kind = &controls[0].kind;
+                match first_kind {
+                    IterationKind::Stepped { .. } | IterationKind::Single { .. } => implicit.push(pls_integer()),
+                    IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                        let head = head_name(e);
+                        let shadow = head.and_then(|h| iterands.iter().position(|x| x.name.text == h.text));
+                        let coll = match shadow {
+                            // The loop index variable of an implicit type used in the expression
+                            // of a collection control: PLS-00364 (measured).
+                            Some(k) if explicit[k].is_none() => {
+                                let at = head.map_or(iterands[k].name.at, |h| h.at);
+                                let message = format!("loop index variable '{}' use is invalid", iterands[k].name.text);
+                                self.errors.push(Compiled { at, pls: 364, message, then: ignored.clone() });
+                                return;
+                            }
+                            // An iterand of an explicit type in the expression is what the name is.
+                            Some(k) if matches!(e.kind, ExprKind::Name(_)) => {
+                                let (ty, _) = explicit[k].clone().expect("an explicit type");
+                                match ty {
+                                    Type::Collection(c) => Some(c),
+                                    _ => {
+                                        let message = COLLECTION_NEEDED.into();
+                                        self.errors.push(Compiled { at: Pos::default(), pls: 860, message, then: ignored.clone() });
+                                        first_told = true;
+                                        None
+                                    }
+                                }
+                            }
+                            _ => match collection_of(self.m, e) {
+                                Some(Some(c)) => Some(c),
+                                Some(None) => {
+                                    let message = COLLECTION_NEEDED.into();
+                                    self.errors.push(Compiled { at: Pos::default(), pls: 860, message, then: ignored.clone() });
+                                    first_told = true;
+                                    None
+                                }
+                                None => {
+                                    if self.undeclared(e).is_none() {
+                                        self.refuse(format!("a collection iteration control whose expression is not a collection known before it runs (line {}, column {})", e.at.line, e.at.column));
+                                    }
+                                    None
+                                }
+                            },
+                        };
+                        if let Some(c) = coll {
+                            first_collection = Some(c.clone());
+                            match first_kind {
+                                IterationKind::ValuesOf(_) => implicit.push(c.element.clone()),
+                                IterationKind::IndicesOf(_) => implicit.push(index_type_of(&c)),
+                                _ => {
+                                    implicit.push(index_type_of(&c));
+                                    implicit.push(c.element.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+                let mut types: Vec<(Type, bool)> = Vec::new();
+                for (i, _) in iterands.iter().enumerate() {
+                    match &explicit[i] {
+                        Some((ty, inherited)) => types.push((ty.clone(), *inherited)),
+                        None => types.push((implicit.get(i).cloned().unwrap_or_else(pls_integer), false)),
+                    }
+                }
+                // The iterands are variables of the loop, which may not be assigned unless
+                // MUTABLE (measured: PLS-00363), and are not seen after it (PLS-00201).
+                let variables: Vec<Variable> =
+                    iterands.iter().enumerate().map(|(i, it)| for_iterand(it, types[i].0.clone(), types[i].1, it.mutable == Some(true))).collect();
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
-                self.m.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new() });
+                self.m.frames.push(Frame { labels, variables, exceptions: Vec::new(), types: Vec::new() });
+                for (ci, c) in controls.iter().enumerate() {
+                    match &c.kind {
+                        IterationKind::Stepped { low, high, step } => {
+                            let mut ok = self.operand(low, s.at);
+                            ok &= self.operand(high, s.at);
+                            if let Some(e) = step {
+                                ok &= self.operand(e, s.at);
+                            }
+                            if ok {
+                                if types[0].0.family() != Family::Number {
+                                    // Measured: FOR i VARCHAR2(2) IN 98..102 is PLS-00863 at i.
+                                    let message = "The iterand must have a numeric type.".into();
+                                    self.errors.push(Compiled { at: iterands[0].name.at, pls: 863, message, then: ignored.clone() });
+                                } else {
+                                    // Measured: FOR i IN 1..TRUE and 1..5 BY TRUE are PLS-00862
+                                    // where the range begins; 1..DATE '2020-01-01' too.
+                                    let exprs = [Some(low), Some(high), step.as_ref()];
+                                    let wrong = exprs.iter().flatten().any(|e| family_of(self.m, e).is_some_and(|f| !assignable(f, Family::Number)));
+                                    if wrong {
+                                        let message = "The type of the iterand is not compatible with an iteration control.".into();
+                                        self.errors.push(Compiled { at: c.at, pls: 862, message, then: ignored.clone() });
+                                    }
+                                }
+                            }
+                        }
+                        IterationKind::Single { expr, .. } => {
+                            if c.reverse {
+                                // Measured: at the controlling expression, which is where the
+                                // control begins, after REVERSE.
+                                let message = "REVERSE not allowed in a single expression iteration control.".into();
+                                self.errors.push(Compiled { at: c.at, pls: 857, message, then: ignored.clone() });
+                            } else if self.operand(expr, s.at) {
+                                if family_of(self.m, expr).is_some_and(|f| !assignable(f, types[0].0.family())) {
+                                    let message = "The type of the iterand is not compatible with an iteration control.".into();
+                                    self.errors.push(Compiled { at: c.at, pls: 862, message, then: ignored.clone() });
+                                }
+                            }
+                        }
+                        IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                            if self.operand(e, s.at) {
+                                let coll = if ci == 0 {
+                                    if first_told {
+                                        None
+                                    } else {
+                                        first_collection.clone()
+                                    }
+                                } else {
+                                    match collection_of(self.m, e) {
+                                        Some(Some(c)) => Some(c),
+                                        Some(None) => {
+                                            let message = COLLECTION_NEEDED.into();
+                                            self.errors.push(Compiled { at: Pos::default(), pls: 860, message, then: ignored.clone() });
+                                            None
+                                        }
+                                        None => {
+                                            self.refuse(format!("a collection iteration control whose expression is not a collection known before it runs (line {}, column {})", e.at.line, e.at.column));
+                                            None
+                                        }
+                                    }
+                                };
+                                if let Some(coll) = coll {
+                                    let sources: Vec<Type> = match &c.kind {
+                                        IterationKind::ValuesOf(_) => vec![coll.element.clone()],
+                                        IterationKind::IndicesOf(_) => vec![index_type_of(&coll)],
+                                        _ => vec![index_type_of(&coll), coll.element.clone()],
+                                    };
+                                    // Measured: FOR x DATE IN VALUES OF v and FOR x BOOLEAN IN
+                                    // VALUES OF v are PLS-00862 at the control keyword.
+                                    let wrong = sources.iter().zip(types.iter()).any(|(from, (to, _))| !assignable(from.family(), to.family()));
+                                    if wrong {
+                                        let message = "The type of the iterand is not compatible with an iteration control.".into();
+                                        self.errors.push(Compiled { at: c.at, pls: 862, message, then: ignored.clone() });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Some(e) = &c.stopping {
+                        self.condition(e, s.at);
+                    }
+                    if let Some(e) = &c.skipping {
+                        self.condition(e, s.at);
+                    }
+                }
                 self.loop_body(&s.labels, body);
                 self.m.frames.pop();
             }
@@ -2839,19 +3025,230 @@ impl Machine<'_> {
         }
     }
 
-    /// A bound of FOR: a PLS_INTEGER, rounded (measured: 1.5..3.5 is 2, 3, 4); NULL is ORA-06502,
-    /// and one beyond PLS_INTEGER ORA-01426 (measured: 1..2147483648).
-    fn bound(&mut self, e: &Expr) -> Done<i32> {
+    /// The types and the mutability of the iterands of a FOR loop: explicit, or implicit from the
+    /// first control (LR 23, Table 14-1). An iterand is immutable unless MUTABLE, or all the
+    /// controls are cursor controls (LR 23, ch. 5, "Iterand Mutability").
+    fn for_iterands(&mut self, iterands: &[Iterand], controls: &[IterationControl]) -> Done<(Vec<(Type, bool)>, Vec<bool>)> {
+        let mut implicit: Vec<Type> = Vec::new();
+        match &controls[0].kind {
+            IterationKind::Stepped { .. } | IterationKind::Single { .. } => implicit.push(pls_integer()),
+            IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                let c = self.collection_type(e)?;
+                match &controls[0].kind {
+                    IterationKind::ValuesOf(_) => implicit.push(c.element.clone()),
+                    IterationKind::IndicesOf(_) => implicit.push(index_type_of(&c)),
+                    _ => {
+                        implicit.push(index_type_of(&c));
+                        implicit.push(c.element.clone());
+                    }
+                }
+            }
+        }
+        let mut types = Vec::new();
+        let mut mutable = Vec::new();
+        for (i, it) in iterands.iter().enumerate() {
+            let ty = match &it.data_type {
+                Some(t) => self.declared_type(t)?,
+                None => (implicit.get(i).cloned().ok_or_else(|| not_yet("this iterand of a FOR loop"))?, false),
+            };
+            types.push(ty);
+            mutable.push(it.mutable.unwrap_or(false));
+        }
+        Ok((types, mutable))
+    }
+
+    /// The type of the collection of a VALUES OF, INDICES OF or PAIRS OF control expression.
+    fn collection_type(&mut self, e: &Expr) -> Done<Rc<CollectionType>> {
+        match composite::type_of(self, e) {
+            Some(Type::Collection(c)) => Ok(c),
+            _ => Err(Stop::Refused("not supported yet in PL/SQL: a collection iteration control whose expression is not a collection".into())),
+        }
+    }
+
+    /// The controls of a FOR loop, in order, one when the one before it is exhausted (LR 23,
+    /// ch. 5, "Multiple Iteration Controls").
+    fn run_for_controls(&mut self, labels: &[Name], controls: &[IterationControl], types: &[(Type, bool)], places: &[Place], body: &Sequence) -> Done<()> {
+        for c in controls {
+            match &c.kind {
+                IterationKind::Stepped { low, high, step } => self.stepped_control(c, low, high, step.as_ref(), &types[0].0, places[0], labels, body)?,
+                IterationKind::Single { repeat, expr } => self.single_control(c, *repeat, expr, &types[0].0, places[0], labels, body)?,
+                IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                    let coll = self.collection_type(e)?;
+                    self.collection_control(c, e, &coll, types, places, labels, body)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// A controlling expression of a FOR loop, converted to the type of the iterand: NULL is
+    /// ORA-06502 (measured: a NULL bound, a NULL step); a text which is no number is ORA-06502
+    /// with its detail; a value beyond the type is ORA-06502 or ORA-01426 (measured).
+    fn control_value(&mut self, e: &Expr, ty: &Type) -> Done<Value> {
         let v = self.value(e)?;
         if v.is_null_like() {
             return Err(value_error(None, e.at));
         }
-        let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, e.at)? {
-            Value::Number(n) => n,
-            Value::Integer(i, _) => Number::from_i32(i),
-            _ => return Err(not_yet("this bound of a FOR loop")),
+        fitted(v, ty, false, e.at)
+    }
+
+    /// A stepped range control: low .. high [BY step] (LR 23, ch. 5, "Stepped Range Iteration
+    /// Controls"). The bounds and the step are evaluated and converted to the type of the iterand
+    /// once; the step must be greater than zero; with REVERSE the values go down from high; when
+    /// a MUTABLE iterand is changed in the body, the change is used for the next value.
+    fn stepped_control(&mut self, c: &IterationControl, low: &Expr, high: &Expr, step: Option<&Expr>, ty: &Type, place: Place, labels: &[Name], body: &Sequence) -> Done<()> {
+        let low_v = self.control_value(low, ty)?;
+        let high_v = self.control_value(high, ty)?;
+        let step_v = match step {
+            Some(e) => self.control_value(e, ty)?,
+            None => fitted(Value::Integer(1, false), ty, false, c.at)?,
         };
-        n.round_scale(0).as_integer().and_then(|i| i32::try_from(i).ok()).ok_or_else(|| raised(1426, "ORA-01426: numeric overflow", e.at))
+        let step_n = numeric(&step_v).ok_or_else(|| Stop::Refused("a step of a FOR loop which is no number".into()))?;
+        if step_n <= Number::ZERO {
+            // Measured: BY 0 and BY -1 are ORA-06502.
+            return Err(value_error(None, c.at));
+        }
+        let (low_n, high_n) = (numeric(&low_v).expect("a numeric bound"), numeric(&high_v).expect("a numeric bound"));
+        let rev = c.reverse;
+        let mut cur = if rev { high_v } else { low_v };
+        loop {
+            let cur_n = numeric(&cur).expect("a numeric iterand");
+            let in_range = if rev { cur_n >= low_n } else { cur_n <= high_n };
+            if !in_range {
+                break;
+            }
+            self.variable_mut(place).value = cur;
+            if let Some(w) = &c.stopping {
+                if !self.holds(w)? {
+                    break;
+                }
+            }
+            let skip = match &c.skipping {
+                Some(w) => !self.holds(w)?,
+                None => false,
+            };
+            if !skip && !self.pass(labels, body)? {
+                return Ok(());
+            }
+            // The value of the iterand, which the body may have changed when MUTABLE, then the
+            // step, in the arithmetic of its type; the range is tested before the value is
+            // converted to the type (measured: 2147483645..2147483647 BY 2 ends without
+            // ORA-01426).
+            let current = self.variable(place).value.clone();
+            let base = numeric(&current).ok_or_else(|| Stop::Refused("a value of a FOR iterand which is no number".into()))?;
+            let next = if rev { base.sub(&step_n) } else { base.add(&step_n) };
+            let next_n = match next {
+                Ok(n) => n,
+                Err(Arithmetic::Overflow) => return Err(raised(1426, "ORA-01426: numeric overflow", c.at)),
+                Err(_) => return Err(value_error(None, c.at)),
+            };
+            let in_range = if rev { next_n >= low_n } else { next_n <= high_n };
+            if !in_range {
+                break;
+            }
+            cur = fitted(Value::Number(next_n), ty, false, c.at)?;
+        }
+        Ok(())
+    }
+
+    /// A single expression control: expr, once or repeatedly with REPEAT (LR 23, ch. 5, "Single
+    /// Expression Iteration Controls"). With REPEAT the expression is evaluated again after the
+    /// body, which sees a MUTABLE iterand which the body changed (measured).
+    fn single_control(&mut self, c: &IterationControl, repeat: bool, expr: &Expr, ty: &Type, place: Place, labels: &[Name], body: &Sequence) -> Done<()> {
+        loop {
+            let v = self.value(expr)?;
+            let v = fitted(v, ty, false, expr.at)?;
+            self.variable_mut(place).value = v;
+            if let Some(w) = &c.stopping {
+                if !self.holds(w)? {
+                    break;
+                }
+            }
+            let skip = match &c.skipping {
+                Some(w) => !self.holds(w)?,
+                None => false,
+            };
+            if !skip && !self.pass(labels, body)? {
+                return Ok(());
+            }
+            if !repeat {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// A VALUES OF, INDICES OF or PAIRS OF control (LR 23, ch. 5, "Collection Iteration
+    /// Controls"). The collection is read at each step when it is a variable: an element added in
+    /// the body is seen, and one deleted is skipped (measured: Oracle Database Free 23.26.4; the
+    /// manual leaves what happens unspecified).
+    fn collection_control(&mut self, c: &IterationControl, expr: &Expr, coll: &Rc<CollectionType>, types: &[(Type, bool)], places: &[Place], labels: &[Name], body: &Sequence) -> Done<()> {
+        let mut current: Option<collections::Key> = None;
+        loop {
+            let Some(key) = self.next_key(expr, current.as_ref(), c.reverse)? else { break };
+            current = Some(key.clone());
+            let value = self.element_of(expr, coll, &key, c.at)?;
+            match &c.kind {
+                IterationKind::ValuesOf(_) => {
+                    let v = fitted_from(value, Some(&coll.element), &types[0].0, false, c.at)?;
+                    self.variable_mut(places[0]).value = v;
+                }
+                IterationKind::IndicesOf(_) => {
+                    let k = fitted_from(key.value(), Some(&index_type_of(coll)), &types[0].0, false, c.at)?;
+                    self.variable_mut(places[0]).value = k;
+                }
+                _ => {
+                    let k = fitted_from(key.value(), Some(&index_type_of(coll)), &types[0].0, false, c.at)?;
+                    self.variable_mut(places[0]).value = k;
+                    let v = fitted_from(value, Some(&coll.element), &types[1].0, false, c.at)?;
+                    self.variable_mut(places[1]).value = v;
+                }
+            }
+            if let Some(w) = &c.stopping {
+                if !self.holds(w)? {
+                    break;
+                }
+            }
+            let skip = match &c.skipping {
+                Some(w) => !self.holds(w)?,
+                None => false,
+            };
+            if !skip && !self.pass(labels, body)? {
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
+    /// The key of the next element of the collection of a collection iteration control: after
+    /// `current`, or the first (the last for REVERSE) when there is none.
+    fn next_key(&mut self, e: &Expr, current: Option<&collections::Key>, reverse: bool) -> Done<Option<collections::Key>> {
+        if let ExprKind::Name(n) = &e.kind {
+            if let Some(p) = self.find(n) {
+                return match &self.variable(p).value {
+                    Value::Collection(c) => Ok(next_in(c, current, reverse)),
+                    Value::Null => Ok(None),
+                    _ => Err(Stop::Refused("a value which is no collection where one is".into())),
+                };
+            }
+        }
+        let value = self.value(e)?;
+        match &value {
+            Value::Collection(c) => Ok(next_in(c, current, reverse)),
+            Value::Null => Ok(None),
+            _ => Err(Stop::Refused("a value which is no collection where one is".into())),
+        }
+    }
+
+    /// The element of the collection of a control at a key.
+    fn element_of(&mut self, e: &Expr, coll: &CollectionType, key: &collections::Key, at: Pos) -> Done<Value> {
+        if let ExprKind::Name(n) = &e.kind {
+            if let Some(p) = self.find(n) {
+                return collections::element(coll, &self.variable(p).value, key, at).cloned();
+            }
+        }
+        let value = self.value(e)?;
+        collections::element(coll, &value, key, at).cloned()
     }
 
     fn statement(&mut self, s: &Statement) -> Done<()> {
@@ -2921,26 +3318,17 @@ impl Machine<'_> {
                 Ok(())
             }
             // The bounds are evaluated once, before the first pass (measured: changing the
-            // variable of the upper bound in the loop changes nothing); the index is of the loop,
-            // and hides a variable of its name (LR 23, "FOR LOOP Index").
-            StatementKind::For { index, reverse, low, high, body } => {
-                let (low, high) = (self.bound(low)?, self.bound(high)?);
-                let labels = s.labels.iter().map(|l| l.text.clone()).collect();
-                self.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new() });
-                let mut done = Ok(());
-                let mut i = if *reverse { high as i64 } else { low as i64 };
-                while (low as i64..=high as i64).contains(&i) {
-                    self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i as i32, false);
-                    match self.pass(&s.labels, body) {
-                        Ok(true) => {}
-                        Ok(false) => break,
-                        Err(e) => {
-                            done = Err(e);
-                            break;
-                        }
-                    }
-                    i += if *reverse { -1 } else { 1 };
-                }
+            // variable of the upper bound in the loop changes nothing); the iterands are of the
+            // loop, and hide variables of their names (LR 23, "FOR LOOP Iterand").
+            StatementKind::For { iterands, controls, body } => {
+                let (types, mutable) = self.for_iterands(iterands, controls)?;
+                let frame = self.frames.len();
+                let labels: Vec<String> = s.labels.iter().map(|l| l.text.clone()).collect();
+                let variables: Vec<Variable> =
+                    iterands.iter().enumerate().map(|(i, it)| for_iterand(it, types[i].0.clone(), types[i].1, mutable[i])).collect();
+                self.frames.push(Frame { labels, variables, exceptions: Vec::new(), types: Vec::new() });
+                let places: Vec<Place> = (0..iterands.len()).map(|at| Place::Variable { frame, at }).collect();
+                let done = self.run_for_controls(&s.labels, controls, &types, &places, body);
                 self.frames.pop();
                 done
             }
@@ -3049,10 +3437,65 @@ fn check_statements(statements: &[Statement], known: &mut Vec<String>) -> Done<(
     Ok(())
 }
 
-/// The index of a FOR loop: a PLS_INTEGER which may not be assigned (LR 23, "FOR LOOP Index").
-fn for_index(index: &Name, value: Value) -> Variable {
-    let data_type = Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false };
-    Variable { name: index.text.clone(), data_type, value, constant: true, not_null: false, at: index.at }
+/// An iterand of a FOR loop: a variable of the loop, which may not be assigned unless it is
+/// MUTABLE (LR 23, ch. 5, "Iterand Mutability").
+fn for_iterand(it: &Iterand, data_type: Type, not_null: bool, mutable: bool) -> Variable {
+    Variable { name: it.name.text.clone(), data_type, value: Value::Null, constant: !mutable, not_null, at: it.name.at }
+}
+
+/// The type of a PLS_INTEGER: the implicit iterand of a stepped or single expression control, and
+/// the index of a collection which is not indexed by text (LR 23, Table 14-1).
+fn pls_integer() -> Type {
+    Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false }
+}
+
+/// The index type of a collection (LR 23, Table 14-1): the VARCHAR2 of its size for an
+/// associative array indexed by text, and PLS_INTEGER for the others.
+fn index_type_of(c: &CollectionType) -> Type {
+    match c.kind {
+        CollectionKind::Associative { by_text: Some(size) } => Type::Varchar2 { size, chars: false },
+        _ => pls_integer(),
+    }
+}
+
+/// The collection of a VALUES OF, INDICES OF or PAIRS OF control expression: `Some(Some(c))` for
+/// a collection of type `c`, `Some(None)` for a value of another type which is known, and `None`
+/// where the type is not known before it runs.
+fn collection_of(m: &Machine, e: &Expr) -> Option<Option<Rc<CollectionType>>> {
+    match composite::type_of(m, e) {
+        Some(Type::Collection(c)) => Some(Some(c)),
+        Some(_) => Some(None),
+        None => match family_of(m, e) {
+            None => None,
+            Some(_) => Some(None),
+        },
+    }
+}
+
+/// The first name of a designator, such as `v` of `v(1).f`: the loop index variable of a
+/// collection control used in its own expression is PLS-00364 (measured).
+fn head_name(e: &Expr) -> Option<&Name> {
+    match &e.kind {
+        ExprKind::Name(n) | ExprKind::Call { name: n, .. } => n.first(),
+        ExprKind::Component { base, .. } | ExprKind::Element { base, .. } => head_name(base),
+        _ => None,
+    }
+}
+
+/// PLS-00860 of a value which is no collection (measured).
+const COLLECTION_NEEDED: &str = "The expression used in a VALUES OF, PAIRS OF, or INDICES OF iteration control does not have a collection type.";
+
+/// The key of the next element of a collection after `current`, or the previous one for REVERSE;
+/// the first, or the last for REVERSE, when `current` is `None`.
+fn next_in(c: &Collection, current: Option<&collections::Key>, reverse: bool) -> Option<collections::Key> {
+    let mut ks = collections::keys(c);
+    if reverse {
+        ks.reverse();
+    }
+    match current {
+        None => ks.into_iter().next(),
+        Some(k) => ks.into_iter().find(|x| if reverse { collections::before(x, k) } else { collections::before(k, x) }),
+    }
 }
 
 /// SQLERRM and SQLCODE outside a handler (measured: 0 and this text).

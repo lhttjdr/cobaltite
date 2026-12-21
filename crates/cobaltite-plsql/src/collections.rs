@@ -177,7 +177,7 @@ pub(super) fn element_mut<'v>(t: &CollectionType, v: &'v mut Value, k: &Key, fil
 }
 
 /// The indexes of the elements which exist, in order.
-fn keys(c: &Collection) -> Vec<Key> {
+pub(super) fn keys(c: &Collection) -> Vec<Key> {
     match c {
         Collection::Array(items) => items.iter().enumerate().filter(|(_, e)| e.is_some()).map(|(i, _)| Key::Integer(i as i32 + 1)).collect(),
         Collection::ByInteger(m) => m.keys().map(|i| Key::Integer(*i)).collect(),
@@ -185,7 +185,7 @@ fn keys(c: &Collection) -> Vec<Key> {
     }
 }
 
-fn before(a: &Key, b: &Key) -> bool {
+pub(super) fn before(a: &Key, b: &Key) -> bool {
     match (a, b) {
         (Key::Integer(x), Key::Integer(y)) => x < y,
         (Key::Text(x), Key::Text(y)) => x.as_bytes() < y.as_bytes(),
