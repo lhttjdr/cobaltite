@@ -799,6 +799,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - `"interpreter"`：Cobaltite 自己的解释器，见 [PL/SQL 解释器](#plsql-解释器)。
   - `"mock"`，没有 `connect` 时的默认值：文件中的答案。
 - 有 `connect` 时文件中不能有 `[[sql]]` 和 `other-sql`；`plsql = "mock"` 例外，此时它们回答 PL/SQL 块。
+- `[database.session]` 在没有数据库时给解释器提供 USER、UID 和 SYS_CONTEXT('USERENV', ...) 的值；它需要 `plsql = "interpreter"`，与 `connect` 同时出现是错误，见 [PL/SQL 解释器](#plsql-解释器)。
 - 测试：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql），以及在 Oracle Database Free 上运行的 `the_version_of_kind_is_that_of_the_server`。
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
@@ -1104,6 +1105,31 @@ plsql = "interpreter"
 - 静态 SQL 中的这两种类型的变量和列。
 - 拒绝：无穷或 1.0E+126 以上的值放入 NUMBER（Oracle 给出显示为 `~` 的 NUMBER）、这两种类型的其他 SQL 函数、CAST，以及其列的 BULK COLLECT（[evidence.md](evidence.md#plsql-binary-float)）。
 - 测试：crates/cobaltite-plsql/tests/cases/binary_float.toml，对照 Oracle Database Free 23.26.4 检查。
+
+会话函数 USER、UID、SYS_CONTEXT 和 SYS_GUID（SQL Language Reference 23 第 7 章）有 `connect` 时取数据库的值，没有时取 `[database.session]` 的值：
+
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+
+[database.session]
+user = "COBALTITE"        # USER，以及 SYS_CONTEXT('USERENV', 'SESSION_USER')
+uid = 136                 # UID，以及 SYS_CONTEXT('USERENV', 'SESSION_USERID')
+
+[database.session.userenv]
+CURRENT_SCHEMA = "APP"    # SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+PROXY_USER = false        # false 表示 NULL
+```
+
+- `user` 是文本，`uid` 是 32 位整数。`userenv` 为程序要问的每个 USERENV 参数给出文本，或用 `false` 表示 NULL；名字大小写皆可，只能出现一次。
+- `userenv` 中不是 USERENV 参数的名字（SQL Language Reference 23，SYS_CONTEXT，Table 18，以 Oracle Database Free 23.26.4 接受的为准）在读文件时就是错误：那样的调用会引发 ORA-02003。
+- 只有两个值由其他值推出，因为手册说它们相同：SESSION_USER 是 `user`，SESSION_USERID 是 `uid` 的数字（Table 18 的 “the session user (the user who logged on)”，即 USER 和 UID 所指的用户），除非 `userenv` 给出了它们。
+- 没有数据库时，以下内容带着原因被拒绝：SYS_GUID（只有数据库能生成）、USERENV 以外的命名空间，以及文件没有给出的值。
+- `[database.session]` 与 `connect` 同时出现时，读文件即报错（此时由数据库回答）；没有 `plsql = "interpreter"` 时也一样。
+- 无论有无数据库，解释器自己处理：不是参数的名字引发 ORA-02003、长度的转换（ORA-01722 及 Oracle 的详情行）、NULL 实参或 1 到 4096 以外的长度得到 NULL、长度保留的字节数，以及编译错误（PLS-00306、PLS-00221、PLS-00321、PLS-00382）（[evidence.md](evidence.md#plsql-session-functions)）。
+- Java 运行时以相同的键读取 `[database.session]`，以相同的消息拒绝相同的内容；它还没有 PL/SQL 解释器（todo.md 第 39 项）。
+- 测试：crates/cobaltite-plsql/tests/cases/session.toml，对照 Oracle Database Free 23.26.4 检查（其中 `database = true` 的用例让解释器连着数据库运行）；`session_functions_by_the_interpreter`（crates/cobaltite-interp/tests/sql）；`session_values_of_the_description`（crates/cobaltite-description）；`database_and_its_session_read_the_same_in_rust_and_java`（crates/cobaltite-java/tests/descriptions.rs）。
 
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
 

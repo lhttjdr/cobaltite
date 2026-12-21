@@ -99,14 +99,40 @@ final class CobolDescription {
 
     /**
      * `Database`: `version`, the major version of `kind = "oracle:23"`, which CONNECT checks; `connect`, a connect string, such as
-     * `//localhost:1521/FREEPDB1`, null without one; `plsql`, what executes the blocks of PL/SQL: "database", "interpreter" or "mock".
+     * `//localhost:1521/FREEPDB1`, null without one; `plsql`, what executes the blocks of PL/SQL: "database", "interpreter" or "mock";
+     * `session`, `[database.session]`, the values of the session functions of the interpreter of PL/SQL without a database, null without it.
      */
-    record Database(Integer version, String connect, String plsql) {
+    record Database(Integer version, String connect, String plsql, Session session) {
         /** `Plsql::Mock` and the rest. */
         boolean mock() {
             return plsql.equals("mock");
         }
     }
+
+    /**
+     * `SessionValues`: `user`, USER; `uid`, UID; `userenv`, SYS_CONTEXT('USERENV', parameter) for each parameter, its name in upper case, a null value for NULL.
+     */
+    record Session(String user, Integer uid, Map<String, String> userenv) {
+    }
+
+    /** `cobaltite_plsql::USERENV`: the parameters of USERENV which SYS_CONTEXT takes (SQL Language Reference 23, Table 18). */
+    static final List<String> USERENV = List.of(
+            "ACTION", "AUDITED_CURSORID", "AUTHENTICATED_IDENTITY", "AUTHENTICATION_DATA", "AUTHENTICATION_METHOD",
+            "BG_JOB_ID", "CDB_DOMAIN", "CDB_NAME", "CLIENT_IDENTIFIER", "CLIENT_INFO", "CLIENT_PROGRAM_NAME",
+            "CLOUD_MIGRATION_MODE", "CLOUD_SERVICE", "CON_ID", "CON_NAME", "CURRENT_BIND", "CURRENT_EDITION_ID",
+            "CURRENT_EDITION_NAME", "CURRENT_SCHEMA", "CURRENT_SCHEMAID", "CURRENT_SQL", "CURRENT_SQL1", "CURRENT_SQL2",
+            "CURRENT_SQL3", "CURRENT_SQL4", "CURRENT_SQL5", "CURRENT_SQL6", "CURRENT_SQL7", "CURRENT_SQL_LENGTH",
+            "CURRENT_USER", "CURRENT_USERID", "DATABASE_ROLE", "DB_DOMAIN", "DB_NAME", "DB_SUPPLEMENTAL_LOG_LEVEL",
+            "DB_UNIQUE_NAME", "DBLINK_INFO", "DRAIN_STATUS", "ENTRYID", "ENTERPRISE_IDENTITY", "FG_JOB_ID",
+            "GLOBAL_CONTEXT_MEMORY", "GLOBAL_UID", "HOST", "IDENTIFICATION_TYPE", "INSTANCE", "INSTANCE_NAME",
+            "IP_ADDRESS", "IS_APPLY_SERVER", "IS_APPLICATION_PDB", "IS_APPLICATION_ROOT", "IS_DG_ROLLING_UPGRADE",
+            "ISDBA", "LANG", "LANGUAGE", "LDAP_SERVER_TYPE", "MODULE", "MULTIFACTOR_AUTHENTICATION_METHODS",
+            "NETWORK_PROTOCOL", "NLS_CALENDAR", "NLS_CURRENCY", "NLS_DATE_FORMAT", "NLS_DATE_LANGUAGE", "NLS_SORT",
+            "NLS_TERRITORY", "ORACLE_HOME", "OS_USER", "PID", "PLATFORM_SLASH", "POLICY_INVOKER",
+            "PROXY_ENTERPRISE_IDENTITY", "PROXY_USER", "PROXY_USERID", "RESET_STATE", "SCHEDULER_JOB", "SERVER_HOST",
+            "SERVICE_NAME", "SERVICE_TAG", "SESSION_DEFAULT_COLLATION", "SESSION_EDITION_ID", "SESSION_EDITION_NAME",
+            "SESSION_USER", "SESSION_USERID", "SESSIONID", "SID", "STANDBY_MAX_DATA_DELAY", "STATEMENTID", "TERMINAL",
+            "TLS_CIPHERSUITE", "TLS_VERSION", "UNIFIED_AUDIT_SESSIONID");
 
     /** `INTERPRETED`: the major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26. */
     static final List<Integer> INTERPRETED = List.of(19, 21, 23, 26);
@@ -806,6 +832,8 @@ final class CobolDescription {
                 String connect = null;
                 String plsql = null;
                 Object plsqlItem = null;
+                Session session = null;
+                Object sessionItem = null;
                 for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
                     switch (e.getKey()) {
                         case "kind" -> {
@@ -813,6 +841,10 @@ final class CobolDescription {
                             kindItem = e.getValue();
                         }
                         case "connect" -> connect = text(e.getKey(), e.getValue());
+                        case "session" -> {
+                            session = sessionValues(e.getValue());
+                            sessionItem = e.getValue();
+                        }
                         case "default" -> throw problem("database has no default: where CONNECT connects is connect", e.getValue());
                         case "plsql" -> {
                             String p = text(e.getKey(), e.getValue());
@@ -855,7 +887,17 @@ final class CobolDescription {
                 } else if (plsql.equals("interpreter") && !INTERPRETED.contains(version)) {
                     throw problem("not supported: the interpreter of PL/SQL for Oracle Database " + version + "; it is for " + supported + " only", plsqlItem);
                 }
-                self.database = new Database(version, connect, plsql);
+                // [database.session]: the values of the session functions of the interpreter without a database. With connect the
+                // database answers them; without plsql = "interpreter" the interpreter does not run the blocks of PL/SQL.
+                if (session != null) {
+                    if (connect != null) {
+                        throw problem("database with connect cannot be there with session: the database answers the session functions then", sessionItem);
+                    }
+                    if (!plsql.equals("interpreter")) {
+                        throw problem("session needs plsql = \"interpreter\": without it the description of the input answers the blocks of PL/SQL, not the interpreter", sessionItem);
+                    }
+                }
+                self.database = new Database(version, connect, plsql, session);
             }
             case "bfiles" -> {
                 self.bfiles.clear();
@@ -1269,6 +1311,40 @@ final class CobolDescription {
             throw problem("a BFILE must have a directory, a filename and a content", table);
         }
         return new Bfile(directory, filename, content);
+    }
+
+    /**
+     * `session_values`: `[database.session]`: USER in `user`, UID in `uid`, and SYS_CONTEXT('USERENV', parameter) in `userenv` for each parameter, `false` for NULL;
+     * a parameter is one of USERENV, in upper or lower case.
+     */
+    private static Session sessionValues(Object item) {
+        String user = null;
+        Integer uid = null;
+        Map<String, String> userenv = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : table("session", item).map.entrySet()) {
+            String key = e.getKey();
+            Object value = e.getValue();
+            switch (key) {
+                case "user" -> user = text("user", value);
+                case "uid" -> uid = integer("uid", value);
+                case "userenv" -> {
+                    for (Map.Entry<String, Object> p : table("userenv", value).map.entrySet()) {
+                        String name = p.getKey();
+                        String upper = name.toUpperCase(Locale.ROOT);
+                        if (!USERENV.contains(upper)) {
+                            throw problem("'" + name + "' is not a parameter of USERENV: SYS_CONTEXT('USERENV', '" + name + "') raises ORA-02003", p.getValue());
+                        }
+                        if (userenv.containsKey(upper)) {
+                            throw problem("userenv has " + upper + " more than once", p.getValue());
+                        }
+                        String v = p.getValue() instanceof TomlBool b && !b.value ? null : text("userenv." + name, p.getValue());
+                        userenv.put(upper, v);
+                    }
+                }
+                default -> throw unknown(key, "session", value);
+            }
+        }
+        return new Session(user, uid, userenv);
     }
 
     private static Problem unknown(String key, String what, Object item) {

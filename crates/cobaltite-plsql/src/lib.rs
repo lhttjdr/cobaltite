@@ -27,7 +27,7 @@ mod run;
 pub mod value;
 
 pub use number::Number;
-pub use run::{create, drop_object, run, run_block, BlockBind, Options, Session, TableKind};
+pub use run::{create, drop_object, run, run_block, BlockBind, Options, Session, TableKind, USERENV};
 // Shared with the grammars and the database, which do not depend on the interpreter.
 pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed, LobType};
 
@@ -144,6 +144,55 @@ pub trait Sql {
     fn execute_returning_bulk(&mut self, statement: &Statement, kinds: &[ReturnKind], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Bind>>)> {
         self.execute_returning(statement, kinds, u64::MAX)
     }
+
+    /// The value of a session function: USER, UID, SYS_GUID, or SYS_CONTEXT(namespace, attribute)
+    /// for the namespace USERENV (SQL Language Reference 23, chapter 7). The database has it; the
+    /// description of the input in `[database.session]`; [`NoSql`] refuses it.
+    fn session(&mut self, ask: SessionAsk<'_>) -> Answered<SessionValue> {
+        Err(Failed::Refused(format!(
+            "not supported without a database: {}, which only the database or [database.session] of the description of the input gives",
+            ask.named()
+        )))
+    }
+}
+
+/// What a session function asks of the database or of `[database.session]` of the description of
+/// the input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SessionAsk<'a> {
+    /// USER: the name of the session user.
+    User,
+    /// UID: the integer which identifies the session user.
+    Uid,
+    /// SYS_GUID: 16 bytes which only the database makes.
+    Guid,
+    /// SYS_CONTEXT(namespace, attribute), with both as the block writes them: the namespace
+    /// USERENV has the fixed parameters of [`USERENV`], which the interpreter checks; another
+    /// namespace is the database's (its contexts are created there).
+    Context { namespace: &'a str, attribute: &'a str },
+}
+
+impl SessionAsk<'_> {
+    /// The function as a message names it.
+    pub fn named(&self) -> String {
+        match self {
+            SessionAsk::User => "USER".into(),
+            SessionAsk::Uid => "UID".into(),
+            SessionAsk::Guid => "SYS_GUID".into(),
+            SessionAsk::Context { namespace, attribute } => format!("SYS_CONTEXT('{namespace}', '{attribute}')"),
+        }
+    }
+}
+
+/// The value of a session function.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SessionValue {
+    /// NULL.
+    Null,
+    Text(String),
+    Integer(i64),
+    /// The 16 bytes of SYS_GUID.
+    Raw([u8; 16]),
 }
 
 /// Without a database: a block with SQL is refused.

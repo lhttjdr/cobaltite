@@ -799,6 +799,7 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - `"interpreter"`：Cobaltite 自身のインタープリター。[PL/SQL インタープリター](#plsql-インタープリター)を参照。
   - `"mock"`、`connect` がないときの既定値：ファイルの答え。
 - `connect` があるとき、ファイルに `[[sql]]` と `other-sql` は書けません。ただし `plsql = "mock"` では書けて、ブロックに答えます。
+- `[database.session]` は、データベースがないときのインタープリターに USER、UID、SYS_CONTEXT('USERENV', ...) の値を与えます。`plsql = "interpreter"` が必要で、`connect` と一緒に書くとエラーです。[PL/SQL インタープリター](#plsql-インタープリター)を参照。
 - テスト：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql）、Oracle Database Free で実行する `the_version_of_kind_is_that_of_the_server`。
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
@@ -1105,6 +1106,31 @@ plsql = "interpreter"
 - 静的 SQL でのこの二つの型の変数と列。
 - 拒否するもの：無限大か 1.0E+126 以上の値を NUMBER に入れること（Oracle は `~` と表示される NUMBER にする）、この二つの型のほかの SQL 関数、CAST、その列の BULK COLLECT（[evidence.md](evidence.md#plsql-binary-float)）。
 - テスト：crates/cobaltite-plsql/tests/cases/binary_float.toml（Oracle Database Free 23.26.4 と照合）。
+
+セッション関数 USER、UID、SYS_CONTEXT、SYS_GUID（SQL Language Reference 23 第 7 章）は、`connect` があればデータベースから、なければ `[database.session]` から値を取ります：
+
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+
+[database.session]
+user = "COBALTITE"        # USER と SYS_CONTEXT('USERENV', 'SESSION_USER')
+uid = 136                 # UID と SYS_CONTEXT('USERENV', 'SESSION_USERID')
+
+[database.session.userenv]
+CURRENT_SCHEMA = "APP"    # SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+PROXY_USER = false        # false は NULL
+```
+
+- `user` はテキスト、`uid` は 32 ビットの整数です。`userenv` には、プログラムが問い合わせる USERENV のパラメータごとにテキスト、または NULL を表す `false` を書きます。名前は大文字でも小文字でもよく、一度だけです。
+- `userenv` の名前が USERENV のパラメータでない（SQL Language Reference 23、SYS_CONTEXT、Table 18。Oracle Database Free 23.26.4 が受け付けるもの）と、ファイルを読む時点でエラーです：その呼出しは ORA-02003 になるからです。
+- ほかの値から導くのは二つだけで、マニュアルが同じだと述べるものです：SESSION_USER は `user`、SESSION_USERID は `uid` の数字です（Table 18 の “the session user (the user who logged on)”、つまり USER と UID が指すユーザー）。`userenv` に書けばそちらが優先します。
+- データベースがないとき、理由付きで拒否するもの：SYS_GUID（データベースだけが生成します）、USERENV 以外の名前空間、ファイルにない値。
+- `[database.session]` を `connect` と一緒に書くと、ファイルを読む時点でエラーです（そのときはデータベースが答えます）。`plsql = "interpreter"` がない場合も同じです。
+- データベースの有無にかかわらずインタープリター自身が行うこと：パラメータでない名前の ORA-02003、長さの変換（ORA-01722 と Oracle の詳細行）、NULL の引数や 1 から 4096 の外の長さで NULL、長さが残すバイト数、コンパイルエラー（PLS-00306、PLS-00221、PLS-00321、PLS-00382）（[evidence.md](evidence.md#plsql-session-functions)）。
+- Java のランタイムは同じキーで `[database.session]` を読み、同じものを同じメッセージで拒否します。PL/SQL インタープリターはまだありません（todo.md 項目 39）。
+- テスト：crates/cobaltite-plsql/tests/cases/session.toml（Oracle Database Free 23.26.4 と照合。`database = true` のケースはデータベースにつないだインタープリターでも実行）、`session_functions_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`session_values_of_the_description`（crates/cobaltite-description）、`database_and_its_session_read_the_same_in_rust_and_java`（crates/cobaltite-java/tests/descriptions.rs）。
 
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 

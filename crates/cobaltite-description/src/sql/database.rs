@@ -904,19 +904,19 @@ mod tests {
         let refused = |t: &str| read(&format!("[database]\n{t}")).unwrap_err().message;
         // With connect the database executes the blocks too, by default.
         let d = database("kind = \"oracle\"\nconnect = \"//h:1521/X\"").unwrap();
-        assert_eq!(d, Database { version: None, connect: Some("//h:1521/X".into()), plsql: Plsql::Database });
+        assert_eq!(d, Database { version: None, connect: Some("//h:1521/X".into()), plsql: Plsql::Database, session: None });
         // The major version of the server (Oracle AI Database 26ai is release 23.26).
         let d = database("kind = \"oracle:23\"\nconnect = \"//h:1521/X\"").unwrap();
         assert_eq!(d.version, Some(23));
         // Without connect the answers stand for the database, also for the blocks by default.
         let d = database("kind = \"oracle\"").unwrap();
-        assert_eq!(d, Database { version: None, connect: None, plsql: Plsql::Mock });
+        assert_eq!(d, Database { version: None, connect: None, plsql: Plsql::Mock, session: None });
         assert_eq!(database("kind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap().plsql, Plsql::Mock);
         // The interpreter of PL/SQL for the blocks, with connect or without, of the version of kind:
         // 19, 21, 23 and 26.
         for v in [19, 21, 23, 26] {
             let d = database(&format!("kind = \"oracle:{v}\"\nplsql = \"interpreter\"")).unwrap();
-            assert_eq!(d, Database { version: Some(v), connect: None, plsql: Plsql::Interpreter });
+            assert_eq!(d, Database { version: Some(v), connect: None, plsql: Plsql::Interpreter, session: None });
             assert_eq!(database(&format!("kind = \"oracle:{v}\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"")).unwrap().plsql, Plsql::Interpreter);
         }
         // What is refused.
@@ -953,6 +953,54 @@ mod tests {
         assert!(e.message.contains("database with connect cannot be there with sql or other-sql"), "{e}");
         read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap();
         read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"").unwrap();
+    }
+
+    /// `[database.session]`: the values of USER, UID and SYS_CONTEXT('USERENV', parameter) for
+    /// the interpreter of PL/SQL without a database (input.md, "The interpreter of PL/SQL").
+    #[test]
+    fn session_values_of_the_description() {
+        use crate::{Plsql, SessionValues};
+        let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
+        let session = |t: &str| read(&format!("{t}")).map(|d| d.database.unwrap().session.unwrap());
+        let refused = |t: &str| read(&format!("{t}")).unwrap_err().message;
+        let interpreter = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+        // The keys, in a table or inline; a parameter of userenv in any case, false for NULL.
+        let s = session(&format!("{interpreter}[database.session]\nuser = \"COBALTITE\"\nuid = 136\n[database.session.userenv]\ncurrent_schema = \"APP\"\nPROXY_USER = false\n")).unwrap();
+        assert_eq!(s, SessionValues { user: Some("COBALTITE".into()), uid: Some(136), userenv: [("CURRENT_SCHEMA".to_string(), Some("APP".to_string())), ("PROXY_USER".to_string(), None)].into_iter().collect() });
+        let s = session(&format!("{interpreter}session = {{ user = \"A\", uid = 1, userenv = {{ sid = \"7\" }} }}\n")).unwrap();
+        assert_eq!(s, SessionValues { user: Some("A".into()), uid: Some(1), userenv: [("SID".to_string(), Some("7".to_string()))].into_iter().collect() });
+        // An empty session, and the values it does not give.
+        assert_eq!(session(&format!("{interpreter}session = {{}}\n")).unwrap(), SessionValues::default());
+        assert_eq!(read(interpreter).unwrap().database.unwrap().session, None);
+        // With connect the database answers; without plsql = "interpreter" the interpreter does not run the blocks.
+        let e = refused("[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"\n[database.session]\nuser = \"A\"\n");
+        assert!(e.contains("database with connect cannot be there with session: the database answers the session functions then"), "{e}");
+        for t in ["[database]\nkind = \"oracle:23\"\n[database.session]\nuser = \"A\"\n", "[database]\nkind = \"oracle:23\"\nplsql = \"mock\"\nsession = { user = \"A\" }\n"] {
+            let e = refused(t);
+            assert!(e.contains("session needs plsql = \"interpreter\""), "{e}");
+        }
+        // What is refused in [database.session].
+        let e = refused(&format!("{interpreter}session = \"A\"\n"));
+        assert!(e.contains("session must be a table"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nfoo = \"A\"\n"));
+        assert!(e.contains("foo is not something which session has"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nuser = 1\n"));
+        assert!(e.contains("user must be a text"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nuid = \"1\"\n"));
+        assert!(e.contains("uid must be an integer, and not too large"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nuserenv = \"x\"\n"));
+        assert!(e.contains("userenv must be a table"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session.userenv]\nSID = 1\n"));
+        assert!(e.contains("userenv.SID must be a text"), "{e}");
+        // The parameters of USERENV of SYS_CONTEXT (SQL Language Reference 23, Table 18); measured:
+        // any other name, also CONNECTION_CLASS of the table on Free 23.26.4, is ORA-02003.
+        for (name, shown) in [("NOPE", "NOPE"), ("\" CURRENT_SCHEMA \"", " CURRENT_SCHEMA "), ("CONNECTION_CLASS", "CONNECTION_CLASS")] {
+            let e = refused(&format!("{interpreter}[database.session.userenv]\n{name} = \"x\"\n"));
+            assert!(e.contains(&format!("'{shown}' is not a parameter of USERENV: SYS_CONTEXT('USERENV', '{shown}') raises ORA-02003")), "{e}");
+        }
+        let e = refused(&format!("{interpreter}[database.session.userenv]\nsid = \"1\"\nSID = \"2\"\n"));
+        assert!(e.contains("userenv has SID more than once"), "{e}");
+        assert_eq!(read(interpreter).unwrap().database.unwrap().plsql, Plsql::Interpreter);
     }
 
     /// Pro*COBOL Programmer's Guide 26, Table 8-4 (error-handling-and-diagnostics.html of the

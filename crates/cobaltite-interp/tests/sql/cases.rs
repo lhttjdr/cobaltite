@@ -1295,6 +1295,78 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     assert_eq!((out.as_str(), result), ("one  \n", Ok(0)));
 }
 
+/// Pro*COBOL with `plsql = "interpreter"` and `[database.session]` of the description of the
+/// input, without a database: USER, UID and SYS_CONTEXT('USERENV', parameter) have the values
+/// there, and SYS_GUID and what it does not give are refused (input.md, "The interpreter of
+/// PL/SQL"; SQL Language Reference 23, chapter 7; measured on Oracle Database Free 23.26.4).
+#[test]
+fn session_functions_by_the_interpreter() {
+    let session = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n[database.session]\nuser = \"COBALTITE\"\nuid = 136\n[database.session.userenv]\ncurrent_schema = \"APP\"\nSESSION_USER = \"SCOTT\"\nPROXY_USER = false\n";
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{toml}{session}"), &source(procedure), true);
+        (out, result)
+    };
+    // USER and UID, as names and as calls, with the prefix of the package STANDARD.
+    let functions = "SQL{EXECUTE BEGIN :N := CASE WHEN USER = 'COBALTITE' AND USER() = 'COBALTITE' AND STANDARD.USER = 'COBALTITE' AND SYS.STANDARD.USER = 'COBALTITE' AND LENGTH(USER) = 9 AND UID = 136 AND UID() = 136 AND UID + 0.5 = 136.5 THEN 1 ELSE 0 END; END;}. DISPLAY N.";
+    assert_eq!(run("", functions), ("+0001\n".to_string(), Ok(0)));
+    // SYS_CONTEXT('USERENV', ...): the namespace and the parameter without case; SESSION_USER is
+    // the session user, which USER gives, and SESSION_USERID its identifier, which UID gives,
+    // unless userenv gives them; false in userenv is NULL. The length: text, number, spaces
+    // before it, 1 to 4096; 0, a negative number, NULL and more than 4096 give NULL. A named
+    // namespace and attribute work in any order.
+    let context = "SQL{EXECUTE BEGIN :N := CASE WHEN SYS_CONTEXT('USERENV','SESSION_USER') = 'SCOTT' AND SYS_CONTEXT('userenv','current_schema') = 'APP' AND SYS_CONTEXT('USERENV','SESSION_USERID') = '136' AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 2) = 'AP' AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', '2') = 'AP' AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 2.0) = 'AP' AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', ' 2') = 'AP' AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 4096) = 'APP' AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 4097) IS NULL AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 0) IS NULL AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', -1) IS NULL AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', NULL) IS NULL AND SYS_CONTEXT('USERENV','PROXY_USER') IS NULL AND SYS_CONTEXT(NULL,'X') IS NULL AND SYS_CONTEXT('USERENV',NULL) IS NULL AND SYS_CONTEXT('NOPE_CTX','X',NULL) IS NULL AND SYS_CONTEXT(namespace => 'USERENV', attribute => 'CURRENT_SCHEMA') = 'APP' AND SYS_CONTEXT(attribute => 'CURRENT_SCHEMA', namespace => 'USERENV') = 'APP' THEN 1 ELSE 0 END; END;}. DISPLAY N.";
+    assert_eq!(run("", context), ("+0001\n".to_string(), Ok(0)));
+    // SESSION_USER and SESSION_USERID from user and uid: SQL Language Reference 23, SYS_CONTEXT,
+    // Table 18, and USER and UID: the session user who logged on.
+    let defaults = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n[database.session]\nuser = \"COBALTITE\"\nuid = 136\n";
+    let default = "SQL{EXECUTE BEGIN :N := CASE WHEN SYS_CONTEXT('USERENV','SESSION_USER') = USER AND SYS_CONTEXT('USERENV','SESSION_USERID') = '136' AND TO_CHAR(UID) = '136' THEN 1 ELSE 0 END; END;}. DISPLAY N.";
+    let (out, result, _) = outcome_for(defaults, &source(default), true);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
+    // ORA-02003 of an attribute which is no parameter of USERENV, and ORA-01722 of a length
+    // which is no number: SQLERRM has the message of ORA-01722 and not its line of details.
+    let handled = "SQL{EXECUTE BEGIN :N := SYS_CONTEXT('USERENV','NOPE'); EXCEPTION WHEN OTHERS THEN :N := CASE WHEN SQLCODE = -2003 AND SQLERRM = 'ORA-02003: invalid USERENV attribute' THEN 1 ELSE 0 END; END;}. DISPLAY N.";
+    assert_eq!(run("", handled), ("+0001\n".to_string(), Ok(0)));
+    let length = "SQL{EXECUTE BEGIN :N := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 2.6); EXCEPTION WHEN OTHERS THEN :N := CASE WHEN SQLCODE = -1722 AND SQLERRM = 'ORA-01722: unable to convert string value containing ''.'' to a number: ' AND INSTR(SQLERRM, 'ORA-03302') = 0 THEN 1 ELSE 0 END; END;}. DISPLAY N.";
+    assert_eq!(run("", length), ("+0001\n".to_string(), Ok(0)));
+    // USER into a NUMBER is ORA-06502 at run time; into a variable too small, character string
+    // buffer too small (measured).
+    // SQLERRMC has the first 70 characters of the message.
+    let shown = "DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
+    let number = run("", &format!("SQL{{EXECUTE DECLARE v NUMBER; BEGIN v := USER; END;}}. {shown}"));
+    assert_eq!(number, ("-0000006502\nORA-06502: PL/SQL: value or conversion error: character to number conv\n".to_string(), Ok(0)));
+    let small = run("", &format!("SQL{{EXECUTE DECLARE v VARCHAR2(3); BEGIN v := USER; END;}}. {shown}"));
+    assert_eq!(small, ("-0000006502\nORA-06502: PL/SQL: value or conversion error: character string buffer \n".to_string(), Ok(0)));
+    // What [database.session] does not give, and what it cannot: refused, with why.
+    let refused = |toml: &str, procedure: &str| {
+        let (_, result, _) = outcome_for(toml, &source(procedure), true);
+        result.unwrap_err()
+    };
+    let sess = |procedure: &str| refused(session, procedure);
+    let guid = sess("SQL{EXECUTE BEGIN :N := LENGTH(SYS_GUID); END;}. DISPLAY N.");
+    assert!(guid.contains("not supported without a database: SYS_GUID: only the database generates one"), "{guid}");
+    let ns = sess("SQL{EXECUTE BEGIN :N := LENGTH(SYS_CONTEXT('NOPE_CTX','X')); END;}. DISPLAY N.");
+    assert!(ns.contains("not supported without a database: SYS_CONTEXT('NOPE_CTX', 'X'): the description of the input has only the namespace USERENV"), "{ns}");
+    let missing = sess("SQL{EXECUTE BEGIN :N := LENGTH(SYS_CONTEXT('USERENV','CURRENT_USER')); END;}. DISPLAY N.");
+    assert!(missing.contains("SYS_CONTEXT('USERENV', 'CURRENT_USER'): the description of the input has no CURRENT_USER in userenv of [database.session]"), "{missing}");
+    let none = refused("[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n", "SQL{EXECUTE BEGIN :N := LENGTH(USER); END;}. DISPLAY N.");
+    assert!(none.contains("not supported without a database: USER: the description of the input has no [database.session]"), "{none}");
+    let round = refused(
+        "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n[database.session]\nuserenv = { CURRENT_SCHEMA = \"APP\" }\n",
+        "SQL{EXECUTE BEGIN :N := LENGTH(USER); END;}. DISPLAY N.",
+    );
+    assert!(round.contains("USER: the description of the input has no user in [database.session]"), "{round}");
+    let round = refused(
+        "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n[database.session]\nuserenv = { CURRENT_SCHEMA = \"APP\" }\n",
+        "SQL{EXECUTE BEGIN :N := LENGTH(SYS_CONTEXT('USERENV','SESSION_USER')); END;}. DISPLAY N.",
+    );
+    assert!(round.contains("has no SESSION_USER in userenv and no user in [database.session]"), "{round}");
+    let round = refused(
+        "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n[database.session]\nuserenv = { CURRENT_SCHEMA = \"APP\" }\n",
+        "SQL{EXECUTE BEGIN :N := LENGTH(UID); END;}. DISPLAY N.",
+    );
+    assert!(round.contains("UID: the description of the input has no uid in [database.session]"), "{round}");
+}
+
 /// Pro*COBOL with `plsql = "interpreter"` without a database: the statements of SQL of a block
 /// with cursors or dynamic SQL go to the answers of the description of the input, found by their
 /// text as the block has it and by the values of their placeholders (input.md, "The interpreter

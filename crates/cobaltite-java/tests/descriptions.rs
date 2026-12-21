@@ -1,0 +1,262 @@
+//! The description of the input, read in Rust (`cobaltite_description::Description::parse`, which
+//! the interpreter uses) and in Java (`CobolDescription.parse`): for `[database]` and its session
+//! values (`[database.session]`) both take the same keys and refuse the same with the same
+//! messages. Needs a JDK (17 or later).
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::OnceLock;
+
+/// Reads a description in Java and writes what it has of `[database]`, as [`ours`] writes it, or
+/// the message of its refusal.
+const MAIN: &str = r#"
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class ParseDescription {
+    public static void main(String[] args) throws Exception {
+        PrintStream out = new PrintStream(System.out, true, "UTF-8");
+        String text = new String(Files.readAllBytes(Paths.get(args[0])), StandardCharsets.UTF_8);
+        try {
+            CobolDescription.Description d = CobolDescription.parse(text, "in.toml");
+            out.print("OK" + described(d));
+        } catch (CobolSql.Wrong w) {
+            out.print("ERR " + w.getMessage());
+        }
+    }
+
+    static String quoted(Object o) {
+        return o == null ? "null" : "'" + o.toString().replace("'", "''") + "'";
+    }
+
+    static String described(CobolDescription.Description d) {
+        StringBuilder sb = new StringBuilder();
+        CobolDescription.Database db = d.database;
+        if (db != null) {
+            sb.append(" version=").append(quoted(db.version())).append(" connect=").append(quoted(db.connect())).append(" plsql=").append(db.plsql());
+            CobolDescription.Session s = db.session();
+            if (s != null) {
+                sb.append(" user=").append(quoted(s.user())).append(" uid=").append(quoted(s.uid()));
+                for (Map.Entry<String, String> e : new TreeMap<>(s.userenv()).entrySet()) {
+                    sb.append(" ").append(e.getKey()).append("=").append(e.getValue() == null ? "<null>" : e.getValue());
+                }
+            }
+        }
+        return sb.toString();
+    }
+}
+"#;
+
+/// The classes of the runtime of Java, with [`MAIN`], compiled once.
+fn classes() -> &'static Path {
+    static FOLDER: OnceLock<PathBuf> = OnceLock::new();
+    FOLDER.get_or_init(|| {
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("descriptions-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut files = Vec::new();
+        for (name, source) in [
+            ("Cobol", cobaltite_java::RUNTIME),
+            ("CobolSql", cobaltite_java::SQL),
+            ("CobolDescription", cobaltite_java::DESCRIPTION),
+            ("CobolDatabase", cobaltite_java::DATABASE),
+            ("HexFloat", cobaltite_java::FLOATS),
+            ("Functions", cobaltite_java::FUNCTIONS),
+            ("ParseDescription", MAIN),
+        ] {
+            files.push(format!("{name}.java"));
+            std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
+        }
+        let made = Command::new("javac")
+            .args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-Xlint:all", "-Werror"])
+            .args(&files)
+            .current_dir(&folder)
+            .output()
+            .expect("Java is needed for this test: javac and java have to be on the PATH");
+        let errors = String::from_utf8_lossy(&made.stderr).into_owned() + &String::from_utf8_lossy(&made.stdout);
+        assert!(made.status.success(), "javac in {}:\n{errors}", folder.display());
+        folder
+    })
+}
+
+/// What Java says of a description, of format 1.
+fn theirs(text: &str) -> String {
+    let text = &format!("format = 1\n{text}");
+    let folder = classes();
+    let file = folder.join(format!("in-{:x}.toml", fnv(text.as_bytes())));
+    std::fs::write(&file, text).unwrap();
+    let out = Command::new("java")
+        .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
+        .arg(folder)
+        .arg("ParseDescription")
+        .arg(&file)
+        .output()
+        .expect("Java is needed for this test: javac and java have to be on the PATH");
+    let _ = std::fs::remove_file(&file);
+    let stdout = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "Java failed: {stderr}");
+    stdout
+}
+
+fn fnv(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3))
+}
+
+/// What the Rust says of a description, of format 1, in the words of [`MAIN`].
+fn ours(text: &str) -> String {
+    let text = &format!("format = 1\n{text}");
+    use cobaltite_interp::description::{Description, Plsql};
+    let quoted = |s: Option<&str>| match s {
+        None => "null".to_string(),
+        Some(s) => format!("'{}'", s.replace('\'', "''")),
+    };
+    match Description::parse(text, "in.toml", Path::new("")) {
+        Err(e) => format!("ERR {e}"),
+        Ok(d) => {
+            let mut out = String::from("OK");
+            if let Some(db) = &d.database {
+                out.push_str(&format!(
+                    " version={} connect={} plsql={}",
+                    quoted(db.version.map(|v| v.to_string()).as_deref()),
+                    quoted(db.connect.as_deref()),
+                    match db.plsql {
+                        Plsql::Database => "database",
+                        Plsql::Interpreter => "interpreter",
+                        Plsql::Mock => "mock",
+                    }
+                ));
+                if let Some(s) = &db.session {
+                    out.push_str(&format!(" user={} uid={}", quoted(s.user.as_deref()), quoted(s.uid.map(|u| u.to_string()).as_deref())));
+                    for (k, v) in &s.userenv {
+                        out.push_str(&format!(" {k}={}", v.as_deref().unwrap_or("<null>")));
+                    }
+                }
+            }
+            out
+        }
+    }
+}
+
+/// Both read the same description and say the same: `[database]` and its `[database.session]`.
+#[test]
+fn database_and_its_session_read_the_same_in_rust_and_java() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    // What both accept, with what they have.
+    let accepted: &[(&str, &str)] = &[
+        (
+            &format!("{INTERPRETER}[database.session]\nuser = \"COBALTITE\"\nuid = 136\n[database.session.userenv]\ncurrent_schema = \"APP\"\nPROXY_USER = false\n"),
+            "OK version='23' connect=null plsql=interpreter user='COBALTITE' uid='136' CURRENT_SCHEMA=APP PROXY_USER=<null>",
+        ),
+        (
+            "[database]\nkind = \"oracle:26\"\nplsql = \"interpreter\"\nsession = { user = \"A\", uid = 1, userenv = { sid = \"7\", \"SESSION_USER\" = \"B\" } }\n",
+            "OK version='26' connect=null plsql=interpreter user='A' uid='1' SESSION_USER=B SID=7",
+        ),
+        (INTERPRETER, "OK version='23' connect=null plsql=interpreter"),
+        // [database] as it was.
+        (
+            "[database]\nkind = \"oracle\"\n",
+            "OK version=null connect=null plsql=mock",
+        ),
+        (
+            "[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\n",
+            "OK version='23' connect='//h:1521/X' plsql=database",
+        ),
+        (
+            "[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"\n",
+            "OK version='23' connect='//h:1521/X' plsql=interpreter",
+        ),
+    ];
+    for (text, expected) in accepted {
+        assert_eq!(ours(text), *expected, "in Rust:\n{text}");
+        assert_eq!(theirs(text), *expected, "in Java:\n{text}");
+    }
+    // What both refuse, with the message and the line.
+    let refused: &[(&str, &str)] = &[
+        (
+            "[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"\n[database.session]\nuser = \"A\"\n",
+            "database with connect cannot be there with session: the database answers the session functions then",
+        ),
+        (
+            "[database]\nkind = \"oracle:23\"\n[database.session]\nuser = \"A\"\n",
+            "session needs plsql = \"interpreter\": without it the description of the input answers the blocks of PL/SQL, not the interpreter",
+        ),
+        (
+            "[database]\nkind = \"oracle:23\"\nplsql = \"mock\"\nsession = { user = \"A\" }\n",
+            "session needs plsql = \"interpreter\": without it the description of the input answers the blocks of PL/SQL, not the interpreter",
+        ),
+        (
+            &format!("{INTERPRETER}session = \"A\"\n"),
+            "session must be a table",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session]\nfoo = \"A\"\n"),
+            "foo is not something which session has",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session]\nuser = 1\n"),
+            "user must be a text",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session]\nuid = \"1\"\n"),
+            "uid must be an integer, and not too large",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session]\nuid = 3000000000\n"),
+            "uid must be an integer, and not too large",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session]\nuserenv = \"x\"\n"),
+            "userenv must be a table",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session.userenv]\nSID = 1\n"),
+            "userenv.SID must be a text",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session.userenv]\nSID = true\n"),
+            "userenv.SID must be a text",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session.userenv]\nNOPE = \"x\"\n"),
+            "'NOPE' is not a parameter of USERENV: SYS_CONTEXT('USERENV', 'NOPE') raises ORA-02003",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session.userenv]\n\" CURRENT_SCHEMA \" = \"x\"\n"),
+            "' CURRENT_SCHEMA ' is not a parameter of USERENV: SYS_CONTEXT('USERENV', ' CURRENT_SCHEMA ') raises ORA-02003",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session.userenv]\nCONNECTION_CLASS = \"x\"\n"),
+            "'CONNECTION_CLASS' is not a parameter of USERENV: SYS_CONTEXT('USERENV', 'CONNECTION_CLASS') raises ORA-02003",
+        ),
+        (
+            &format!("{INTERPRETER}[database.session.userenv]\nsid = \"1\"\nSID = \"2\"\n"),
+            "userenv has SID more than once",
+        ),
+        // [database] as it was.
+        (
+            "[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"both\"\n",
+            "plsql both is not known: it can be \"database\", \"interpreter\" or \"mock\"",
+        ),
+        (
+            "[database]\nconnect = \"//h:1521/X\"\n",
+            "database needs kind, which can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"",
+        ),
+        (
+            "[database]\nkind = \"oracle:18\"\nplsql = \"interpreter\"\n",
+            "not supported: the interpreter of PL/SQL for Oracle Database 18; it is for \"oracle:19\", \"oracle:21\", \"oracle:23\", \"oracle:26\" only",
+        ),
+        (
+            "[other-sql]\nsqlcode = 0\n[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\n",
+            "database with connect cannot be there with sql or other-sql",
+        ),
+    ];
+    for (text, fragment) in refused {
+        let ours = ours(text);
+        assert!(ours.starts_with("ERR ") && ours.contains(fragment) && ours.contains("in.toml, line "), "in Rust, {fragment} expected:\n{text}\n{ours}");
+        assert_eq!(theirs(text), ours, "in Java:\n{text}");
+    }
+}

@@ -138,6 +138,10 @@ pub struct CollectionType {
 pub enum Family {
     Number,
     Text,
+    /// A RAW which no variable or conversion has fixed the type of: SYS_GUID (measured: a RAW
+    /// goes into a VARCHAR2, a CHAR and a RAW of enough length, and into a NUMBER, a DATE, a
+    /// BOOLEAN or a CLOB it is PLS-00382).
+    Raw,
     Boolean,
     /// DATE and TIMESTAMP.
     Datetime,

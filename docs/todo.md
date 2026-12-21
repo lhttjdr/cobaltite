@@ -261,6 +261,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         evidence.md#plsql-binary-float, input.md);
       - HEXTORAW, RAWTOHEX and UTL_RAW (all its functions and constants; CONVERT of four
         character sets) in src/utl_raw.rs, tests/cases/utl_raw.toml, evidence.md;
+      - USER, UID, SYS_CONTEXT and SYS_GUID, from the database or from `[database.session]` of
+        the description (Rust and Java read the same keys), in src/session.rs,
+        tests/cases/session.toml, input.md, evidence.md#plsql-session-functions;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads in overloads.toml;
@@ -322,8 +325,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         ORA-61800 otherwise; measured, no page), the SQL errors of a value which does not convert
         (ORA-01722 with ORA-03302 details, ORA-01858, ORA-01465), fields which are records or
         collections, and other cursor expression forms;
-      - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, USER,
-        UID, SYS_CONTEXT, the time zone functions and the others; DBMS_LOB is done for the
+      - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, the
+        time zone functions and the others; DBMS_LOB is done for the
         LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound in a block stays refused),
         and the Java side (#39).
       - of BINARY_FLOAT and BINARY_DOUBLE (evidence.md#plsql-binary-float): the other SQL functions

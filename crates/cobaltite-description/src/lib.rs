@@ -488,6 +488,26 @@ pub struct Database {
     pub connect: Option<String>,
     /// What executes the blocks of PL/SQL.
     pub plsql: Plsql,
+    /// The values of the session functions of the interpreter of PL/SQL, `[database.session]`:
+    /// without `connect`, which have no database to ask.
+    pub session: Option<SessionValues>,
+}
+
+/// The values of the session functions of the interpreter of PL/SQL, `[database.session]` of
+/// `[database]`: USER, UID, and SYS_CONTEXT('USERENV', parameter) for each parameter of `userenv`
+/// (input.md, "The interpreter of PL/SQL").
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SessionValues {
+    /// USER, the name of the session user; SYS_CONTEXT('USERENV', 'SESSION_USER') is the same
+    /// name (SQL Language Reference 23, SYS_CONTEXT, Table 18: "The name of the session user (the
+    /// user who logged on)", as USER returns it).
+    pub user: Option<String>,
+    /// UID, the integer which identifies the session user; SYS_CONTEXT('USERENV',
+    /// 'SESSION_USERID') is the same integer (SQL Language Reference 23, SYS_CONTEXT, Table 18:
+    /// "The identifier of the session user (the user who logged on)", as UID returns it).
+    pub uid: Option<i32>,
+    /// SYS_CONTEXT('USERENV', parameter) for each: its name in upper case, `None` for NULL.
+    pub userenv: BTreeMap<String, Option<String>>,
 }
 
 /// What executes the blocks of PL/SQL, `plsql` of `[database]`.
@@ -778,11 +798,12 @@ impl Description {
                 self.other_sql = Some(ending);
             }
             "database" => {
-                let (mut kind, mut connect, mut plsql) = (None, None, None);
+                let (mut kind, mut connect, mut plsql, mut session) = (None, None, None, None);
                 for (key, item) in table(key, item)?.iter() {
                     match key {
                         "kind" => kind = Some((text(key, item)?, item.span())),
                         "connect" => connect = Some(text(key, item)?),
+                        "session" => session = Some((session_values(item)?, item.span())),
                         "default" => return Err(("database has no default: where CONNECT connects is connect".into(), item.span())),
                         "plsql" => {
                             plsql = Some(match text(key, item)?.as_str() {
@@ -826,7 +847,18 @@ impl Description {
                     None if connect.is_some() => Plsql::Database,
                     None => Plsql::Mock,
                 };
-                self.database = Some(Database { version, connect, plsql });
+                // [database.session]: the values of the session functions of the interpreter
+                // without a database. With connect the database answers them; without plsql =
+                // "interpreter" the interpreter does not run the blocks of PL/SQL.
+                if let Some((_, span)) = &session {
+                    if connect.is_some() {
+                        return Err(("database with connect cannot be there with session: the database answers the session functions then".into(), span.clone()));
+                    }
+                    if plsql != Plsql::Interpreter {
+                        return Err(("session needs plsql = \"interpreter\": without it the description of the input answers the blocks of PL/SQL, not the interpreter".into(), span.clone()));
+                    }
+                }
+                self.database = Some(Database { version, connect, plsql, session: session.map(|(s, _)| s) });
             }
             "not-found" => {
                 let code = integer(key, item)?;
@@ -1254,6 +1286,38 @@ fn choice<T: Clone>(key: &str, item: &Item, all: &[(&str, T)], or: &str) -> Read
         let names: Vec<String> = all.iter().map(|(name, _)| format!("{name:?}")).collect();
         (format!("{key} must be {or}{}", names.join(" or ")), item.span())
     })
+}
+
+/// `[database.session]`: USER, UID, and SYS_CONTEXT('USERENV', parameter) for each parameter of
+/// `userenv`; `false` for NULL, as in `[environment]`. A parameter of `userenv` is one of the
+/// parameters of USERENV of SYS_CONTEXT (SQL Language Reference 23, Table 18; measured: any other
+/// name is ORA-02003), in upper or lower case.
+fn session_values(item: &Item) -> Read<SessionValues> {
+    let mut out = SessionValues::default();
+    for (key, item) in table("session", item)?.iter() {
+        match key {
+            "user" => out.user = Some(text("user", item)?),
+            "uid" => out.uid = Some(integer("uid", item)?),
+            "userenv" => {
+                for (name, value) in table("userenv", item)?.iter() {
+                    let upper = name.to_ascii_uppercase();
+                    if !cobaltite_plsql::USERENV.contains(&upper.as_str()) {
+                        return Err((format!("'{name}' is not a parameter of USERENV: SYS_CONTEXT('USERENV', '{name}') raises ORA-02003"), value.span()));
+                    }
+                    if out.userenv.contains_key(&upper) {
+                        return Err((format!("userenv has {upper} more than once"), value.span()));
+                    }
+                    let value = match value.as_bool() {
+                        Some(false) => None,
+                        _ => Some(text(&format!("userenv.{name}"), value)?),
+                    };
+                    out.userenv.insert(upper, value);
+                }
+            }
+            _ => return Err(unknown(key, "session", item)),
+        }
+    }
+    Ok(out)
 }
 
 fn table<'a>(key: &str, item: &'a Item) -> Read<&'a dyn TableLike> {

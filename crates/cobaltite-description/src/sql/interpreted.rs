@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use cobaltite_plsql::{Checked, Column, Executed, NoSql, Options, ReturnKind, Session, Sql, Statement};
+use cobaltite_plsql::{Checked, Column, Executed, NoSql, Options, ReturnKind, Session, SessionAsk, SessionValue, Sql, Statement};
 
 use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
 use crate::{words, Cell, Description, Value};
@@ -205,6 +205,50 @@ impl Sql for Inner<'_> {
         let (binds, into) = returning_binds(s, kinds);
         let got = self.db.returning_plsql_bulk(s.text, &binds, &into, held).map_err(without_help)?;
         Ok(returning_rows(kinds, got))
+    }
+
+    /// The session functions asked of the database, as a query of DUAL (SQL Language Reference
+    /// 23, chapter 7): USER, UID, SYS_GUID as RAWTOHEX (a RAW of 16 bytes) and
+    /// SYS_CONTEXT(namespace, attribute).
+    fn session(&mut self, ask: SessionAsk<'_>) -> Answered<SessionValue> {
+        let text_of = |v: String| Bind { value: Some(v), kind: BindKind::Text };
+        let (text, binds): (&str, Vec<Bind>) = match ask {
+            SessionAsk::User => ("SELECT USER FROM DUAL", vec![]),
+            SessionAsk::Uid => ("SELECT UID FROM DUAL", vec![]),
+            SessionAsk::Guid => ("SELECT RAWTOHEX(SYS_GUID()) FROM DUAL", vec![]),
+            SessionAsk::Context { namespace, attribute } => (
+                "SELECT SYS_CONTEXT(:1, :2) FROM DUAL",
+                vec![text_of(namespace.to_string()), text_of(attribute.to_string())],
+            ),
+        };
+        let _ = self.db.close(SELECTED);
+        self.db.open(SELECTED, text, &binds, false, &[]).map_err(without_help)?;
+        let rows = self.db.fetch(SELECTED, 1, &[]).map_err(without_help);
+        let _ = self.db.close(SELECTED);
+        let cell = rows?.first().and_then(|r| r.first()).cloned().unwrap_or(Cell::Null);
+        let value = bind_of(&cell)?.value.filter(|t| !t.is_empty());
+        match ask {
+            SessionAsk::User => Ok(value.map_or(SessionValue::Null, SessionValue::Text)),
+            SessionAsk::Uid => match value {
+                None => Ok(SessionValue::Null),
+                Some(t) => t
+                    .trim()
+                    .parse::<i64>()
+                    .map(SessionValue::Integer)
+                    .map_err(|_| Failed::Refused(format!("not supported yet in PL/SQL: UID of the database, which is {t}"))),
+            },
+            SessionAsk::Guid => match value.as_deref().map(str::trim) {
+                Some(t) if t.len() == 32 && t.bytes().all(|b| b.is_ascii_hexdigit()) => {
+                    let mut bytes = [0u8; 16];
+                    for (i, b) in bytes.iter_mut().enumerate() {
+                        *b = u8::from_str_radix(&t[2 * i..2 * i + 2], 16).map_err(|_| Failed::Refused(format!("not supported yet in PL/SQL: SYS_GUID of the database, which is {t}")))?;
+                    }
+                    Ok(SessionValue::Raw(bytes))
+                }
+                other => Err(Failed::Refused(format!("not supported yet in PL/SQL: SYS_GUID of the database, which is {other:?}"))),
+            },
+            SessionAsk::Context { .. } => Ok(value.map_or(SessionValue::Null, SessionValue::Text)),
+        }
     }
 }
 
@@ -488,6 +532,51 @@ impl Sql for Answers<'_> {
             _ => return refuse(format!("the answer in line {} of the description of the input needs row-count, the rows which the statement processed", a.line)),
         };
         Ok((count, rows))
+    }
+
+    /// The session functions from `[database.session]` of the description of the input
+    /// (input.md, "The interpreter of PL/SQL"): USER and UID from `user` and `uid`, and
+    /// SYS_CONTEXT('USERENV', parameter) from `userenv`, with SESSION_USER the same as USER and
+    /// SESSION_USERID the same as UID (SQL Language Reference 23, SYS_CONTEXT, Table 18, and
+    /// USER, UID: the session user who logged on). SYS_GUID, another namespace and a parameter
+    /// which is not given are refused, with why.
+    fn session(&mut self, ask: SessionAsk<'_>) -> Answered<SessionValue> {
+        let missing = |why: String| Err(Failed::Refused(format!("not supported without a database: {why}")));
+        let Some(s) = self.description.database.as_ref().and_then(|d| d.session.as_ref()) else {
+            return missing(format!("{}: the description of the input has no [database.session]", ask.named()));
+        };
+        match ask {
+            SessionAsk::User => match &s.user {
+                Some(u) => Ok(SessionValue::Text(u.clone())),
+                None => missing("USER: the description of the input has no user in [database.session]".into()),
+            },
+            SessionAsk::Uid => match s.uid {
+                Some(u) => Ok(SessionValue::Integer(u as i64)),
+                None => missing("UID: the description of the input has no uid in [database.session]".into()),
+            },
+            SessionAsk::Guid => missing("SYS_GUID: only the database generates one, and the description of the input gives no value for it".into()),
+            SessionAsk::Context { namespace, attribute } => {
+                if !namespace.eq_ignore_ascii_case("USERENV") {
+                    return missing(format!("SYS_CONTEXT('{namespace}', '{attribute}'): the description of the input has only the namespace USERENV, in userenv of [database.session]"));
+                }
+                let upper = attribute.to_ascii_uppercase();
+                if let Some(v) = s.userenv.get(&upper) {
+                    return Ok(v.clone().map_or(SessionValue::Null, SessionValue::Text));
+                }
+                match upper.as_str() {
+                    "SESSION_USER" => match &s.user {
+                        Some(u) => Ok(SessionValue::Text(u.clone())),
+                        None => missing("SYS_CONTEXT('USERENV', 'SESSION_USER'): the description of the input has no SESSION_USER in userenv and no user in [database.session]".into()),
+                    },
+                    // SYS_CONTEXT gives a VARCHAR2: the digits of UID.
+                    "SESSION_USERID" => match s.uid {
+                        Some(u) => Ok(SessionValue::Text(u.to_string())),
+                        None => missing("SYS_CONTEXT('USERENV', 'SESSION_USERID'): the description of the input has no SESSION_USERID in userenv and no uid in [database.session]".into()),
+                    },
+                    _ => missing(format!("SYS_CONTEXT('USERENV', '{upper}'): the description of the input has no {upper} in userenv of [database.session]")),
+                }
+            }
+        }
     }
 }
 

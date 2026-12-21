@@ -265,8 +265,8 @@ fn params(f: Function) -> &'static [Param] {
 
 fn accepts(kind: Kind, family: Family) -> bool {
     match kind {
-        Kind::Raw => matches!(family, Family::Text),
-        Kind::Text => matches!(family, Family::Text | Family::Number | Family::Datetime),
+        Kind::Raw => matches!(family, Family::Text | Family::Raw),
+        Kind::Text => matches!(family, Family::Text | Family::Raw | Family::Number | Family::Datetime),
         Kind::Int | Kind::Float => matches!(family, Family::Number | Family::Text),
     }
 }
@@ -831,7 +831,7 @@ fn hex_text(bytes: &[u8]) -> String {
     out
 }
 
-fn raw_value(bytes: Vec<u8>) -> Value {
+pub(super) fn raw_value(bytes: Vec<u8>) -> Value {
     if bytes.is_empty() {
         Value::Null
     } else {

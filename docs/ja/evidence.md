@@ -944,6 +944,28 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **コンパイル時のエラー**（いずれも文（呼出しの始まり）の位置に "Statement ignored"）：UTL_RAW にない名前（CAST_FROM_RAW）は構成要素の位置で PLS-00302。引数の個数か型族の誤りは呼出しの位置で PLS-00306 で、誤った位置引数ごとに一つ、誤った名前付き引数に一つ。同じ名前付き引数を二度は呼出しの位置で PLS-00703。名前付き引数の後の位置引数はその引数の位置で PLS-00312。パッケージを値として使うと PLS-00226。パッケージか関数を文として呼ぶと最後の名前で PLS-00221。RAWTOHEX の引数が数値のとき、または引数なしの HEXTORAW は PLS-00306 です。
 - **拒否するもの：** UTF-8 でないバイトの CAST_TO_VARCHAR2、奇数長か不正な AL16UTF16 の CAST_TO_NVARCHAR2、NaN か無限大の BINARY_FLOAT と BINARY_DOUBLE の値、上の四つ以外の文字セット、および CAST_FROM_BINARY_FLOAT と CAST_FROM_BINARY_DOUBLE の引数としての BINARY_FLOAT か BINARY_DOUBLE の値。
 
+<a id="plsql-session-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での USER、UID、SYS_CONTEXT、SYS_GUID
+
+インタープリターは SQL Language Reference 23 第 7 章の USER、UID、SYS_CONTEXT（Table 18 “USERENV Parameters” を含む）、SYS_GUID の項目に従います。ページが述べていないところは Oracle AI Database 26ai Free 23.26.4 で測った結果（2026-12-21）に従います。ケースは crates/cobaltite-plsql/tests/cases/session.toml にあり、Oracle でも実行します。`database = true` のケースはデータベースにつないだインタープリターでも実行します。
+
+- **値。** データベースがあればインタープリターはそれに問い合わせます（`SELECT USER FROM DUAL`、`UID`、`RAWTOHEX(SYS_GUID())`、`SYS_CONTEXT(:1, :2)`）。なければ `[database.session]`（input.md）から取ります。導くのは二つだけで、マニュアルが同じユーザーを指すものです：SESSION_USER は USER、SESSION_USERID は UID です（Table 18 の “The name of the session user (the user who logged on)” と “The identifier of the session user”。USER と UID はセッションユーザーを指します）。ほかのパラメータは導きません：CURRENT_USER と CURRENT_SCHEMA は定義者権限の単位の中や ALTER SESSION の後で変わり、セッションユーザーと同じだと述べるページはありません。
+- **USERENV のパラメータ。** Table 18 の名前をそれぞれ測りました：91 個を受け付けます。CURRENT_SQLn は CURRENT_SQL1 から CURRENT_SQL7 です（0 と 8 は ORA-02003）。表にある CONNECTION_CLASS は 23.26.4 では ORA-02003 です。ほかの名前はすべて ORA-02003 “invalid USERENV attribute” で、長さがなければ `ORA-06512: at "SYS.STANDARD", line 476`、あれば line 544 が付きます。属性の空白は取り除きません（`' CURRENT_SCHEMA '` は ORA-02003）。大文字小文字は区別しません。
+- **名前空間。** USERENV は大文字小文字を問いません。データベースでは `' USERENV '` とコンテキストのない名前空間は NULL です。データベースがないとき、ほかの名前空間は拒否します：そのコンテキストはデータベースで作られるものです。
+- **長さ**（第三引数、既定 256 バイト）：
+  - 最初に変換します：`SYS_CONTEXT(NULL, 'X', 'x')` と `SYS_CONTEXT('USERENV', 'NOPE', 'x')` は ORA-01722 です。
+  - ORA-01722 は一文字を示します：`'x'` は x、`2.6` は小数点、`'3 '` は空白。32 ビットを超える数はその最初の文字を示します（`'2147483648'` は 2、`1e10` は 1）。前の空白と符号は受け付けます（`' 3'`、`'+3'`）。メッセージは `ORA-01722: unable to convert string value containing 'c' to a number: `（末尾に空白一つ）、次に `ORA-03302: (ORA-01722 details) invalid string value: t`、次に SYS.STANDARD の line 544 です。SQLERRM は最初の行だけです。
+  - NULL は NULL です。1 から 4096 はそのバイト数を残します。0、負の数、4097 は NULL です。マニュアルは 1 から 4000 で、ほかの値は既定値と述べますが、23.26.4 の PL/SQL はそうしません。
+  - 名前空間か属性が NULL なら NULL ですが、長さの変換の後です。
+- **SYS_GUID** は 16 バイトの RAW です：`RAW(16)` 変数の `LENGTH(v)` はその十六進文字の数の 32 です。VARCHAR2 に入れると 32 文字の十六進、`RAW(15)` に入れると ORA-06502 “raw variable length too long”、NUMBER、DATE、CLOB に入れると PLS-00382 です。
+- **コンパイルエラー**、いずれも文の位置に “Statement ignored” が付きます：
+  - 名前の位置に PLS-00306：USER、UID、SYS_GUID に引数、SYS_CONTEXT の引数が一つか四つ、BOOLEAN、括弧なし、`length =>`（名前で渡せるのは `namespace =>` と `attribute =>` だけで、順序は自由）。
+  - いずれも文としては PLS-00221、`USER := 'x'` は PLS-00321、UID を DATE に、SYS_CONTEXT を BOOLEAN に入れると PLS-00382。
+  - SESSION_USER と CURRENT_SCHEMA だけでは PLS-00201 です：パラメータであって関数ではありません。
+  - USER という名前のローカル変数は関数を隠します。STANDARD.USER と SYS.STANDARD.USER は関数です。
+- **実行時：** USER を NUMBER に入れると ORA-06502 “character to number conversion error”、短すぎる VARCHAR2 では “character string buffer too small” です。
+
 <a id="plsql-dbms-lob"></a>
 
 ## PL/SQL：Oracle Database Free 23.26 での DBMS_LOB
