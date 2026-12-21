@@ -2,7 +2,7 @@
 id: T0101
 title: "MF 2.1–2.3: the remaining 18 JVM families (2.x images differ from 3.0, or other/no image)"
 owner: grammar-engineer
-state: planned
+state: running
 priority: high
 size: L
 estimate_h: 4
@@ -10,16 +10,16 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0101-mf-2x-jvm
+branch: t0101-mf-2x-jvm
 depends: [T0037]
-claims:
+claims: [crates/cobaltite-parser/tests/diagrams (MF JVM specs), diagrams.rs comments, docs/{,zh/,ja/}evidence.md (T0037 section), docs/{,zh/,ja}/syntax-diagrams*]
   - crates/cobaltite-parser/tests/diagrams/mf/** (JVM families)
   - docs/{,zh/,ja/}evidence.md: T0037 section
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
 commits: []
-updated: 2026-12-21 23:48
+updated: 2026-12-22 01:25
 ---
 
 ## Brief
@@ -35,6 +35,8 @@ Also fix in this task: (a) evidence.md en/zh/ja: say that "what 2.1 has, 2.2 to 
 ## Log
 
 - 2026-12-21 23:48 pm: created (split of the rest of T0037)
+
+- 2026-12-22 01:25 pm: dispatched; EC2 approved by the user for this round; worktree from main
 
 ## Result
 

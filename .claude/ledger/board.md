@@ -1,4 +1,4 @@
-# Board (updated 2026-12-22 01:04)
+# Board (updated 2026-12-22 01:15)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,19 +8,19 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 15/36 merged, 5 active, 0 blocked | 49% of 78.8 h | 8.4 | 40.0 h | see 进度 | 0 without estimate |
-| Medium priority | 0/25 merged, 1 active, 2 blocked | 0% of 22 h | 0.0 | 22.0 h | see 进度 | 15 without estimate |
+| High priority | 15/36 merged, 5 active, 0 blocked | 51% of 78.8 h | 8.7 | 39.0 h | see 进度 | 0 without estimate |
+| Medium priority | 0/25 merged, 1 active, 2 blocked | 5% of 22 h | 0.2 | 21.0 h | see 进度 | 15 without estimate |
 | Low priority | 0/33 merged, 0 active, 7 blocked | — | 0.0 | — | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0106](tasks/T0106-reference-registration.md) | reference/: README rows and SHA256SUMS lines for the PDFs saved by this round's research tasks | manual-researcher | high | running | 0% |  |
 | [T0111](tasks/T0111-nist-copybooks-licence-research.md) | Licence of the NIST COBOL 85 suite data and of the built-in copybooks (research) | manual-researcher | high | running | 0% |  |
-| [T0121](tasks/T0121-evidence-t0071-t0072.md) | evidence.md: the \"Searched without result\" records of T0071 and T0072 | docs-writer | high | running | 0% |  |
+| [T0106](tasks/T0106-reference-registration.md) | reference/: README rows and SHA256SUMS lines for the PDFs saved by this round's research tasks | manual-researcher | high | review | 100% |  |
 | [T0063](tasks/T0063-openesql-odbc.md) | OpenESQL: run EXEC SQL against databases through ODBC | manual-researcher | high | ready-to-merge | 100% |  |
 | [T0109](tasks/T0109-procobol-method4-byte-order.md) | Pro*COBOL method 4: INTEGER (3) buffers and indicators read in the run rules' byte order | procobol-engineer | high | ready-to-merge | 100% |  |
+| [T0121](tasks/T0121-evidence-t0071-t0072.md) | evidence.md: the \"Searched without result\" records of T0071 and T0072 | docs-writer | high | ready-to-merge | 100% |  |
 | [T0036](tasks/T0036-mf-syntax-coverage-cells.md) | MF: Syntax ✔ from the coverage of the diagram specs | grammar-engineer | high | planned | 0% | T0037 |
 | [T0060](tasks/T0060-cics-function-shipping.md) | CICS: function shipping to described systems (SYSID listed) | runtime-engineer | high | planned | 0% | T0059 |
 | [T0061](tasks/T0061-cics-container-conversion.md) | CICS: container data conversion, the parts that need no tables | runtime-engineer | high | planned | 0% | T0059 |
@@ -53,7 +53,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0100](tasks/done/T0100-cics-rr-pdf.md) | reference/ibm: CICS TS 5.3 Recovery and Restart Guide (SC34-7424-00) cited by T0058 | manual-researcher | high | merged | 100% |  |
 | [T0107](tasks/done/T0107-ibm-rest-of-area-research.md) | IBM: what the rest of the record area holds after READ (and after a READ of a shorter record) — research | manual-researcher | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
-| [T0116](tasks/T0116-mq-real-queue-manager-plan.md) | MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\") | manual-researcher | medium | running | 0% |  |
+| [T0116](tasks/T0116-mq-real-queue-manager-plan.md) | MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\") | manual-researcher | medium | review | 100% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
@@ -112,8 +112,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0055](tasks/T0055-java-call-objects.md) | Java: CALL passes objects, not copied text | java-engineer | low | planned | 0% |  |
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
-| [T0126](tasks/T0126-docs-design-diagrams.md) | Docs phase 1b — four design diagrams as SVG | docs-writer | 1 | review | 100% |  |
 | [T0125](tasks/T0125-docs-toc-openers.md) | Docs phase 1a/c/d — docs/README.md table of contents, root README link, uniform openers | docs-writer | 1 | ready-to-merge | 100% |  |
+| [T0126](tasks/T0126-docs-design-diagrams.md) | Docs phase 1b — four design diagrams as SVG | docs-writer | 1 | ready-to-merge | 100% |  |
 | [T0124](tasks/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | 2 | planned | 0% | T0109 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 

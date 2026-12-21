@@ -15,7 +15,7 @@ depends: []
 claims: [docs/README.md, docs/zh/README.md, docs/ja/README.md, README.md (docs section), opening lines (first paragraph only) of every docs/{,zh/,ja/}*.md]
 evidence: []
 commits: [ef998432d, 228d069a7]
-updated: 2026-12-22 00:59
+updated: 2026-12-22 01:15
 ---
 
 ## Brief

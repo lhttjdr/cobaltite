@@ -2,7 +2,7 @@
 id: T0110
 title: "IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops"
 owner: runtime-engineer
-state: planned
+state: running
 priority: medium
 size: M
 estimate_h: 2
@@ -10,10 +10,10 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0110-ibm-rest-of-area
+branch: t0110-ibm-rest-of-area
 depends: [T0107]
-claims:
+claims: [crates/cobaltite-ir/src/undefined.rs, refusal message of the IBM rest-of-area, apps/cobaltite-cli/tests/nist.rs expectations, compatibility.md ~1487 paragraph, todo.md IBM rest-of-area item]
   - crates/cobaltite-ir/src/undefined.rs
   - crates/cobaltite-rules/rules/IBM-run.toml (message only)
   - apps/cobaltite-cli/tests/nist.rs (expected lists)
@@ -21,7 +21,7 @@ claims:
   - docs/todo.md: The COBOL 85 test suite
 evidence: []
 commits: []
-updated: 2026-12-22 00:48
+updated: 2026-12-22 01:25
 ---
 
 ## Brief
@@ -33,6 +33,8 @@ From T0107 (tasks/T0107-ibm-rest-of-area-research.md, Result and Notes): no IBM 
 ## Log
 
 - 2026-12-22 00:48 pm: created
+
+- 2026-12-22 01:25 pm: dispatched; EC2 approved by the user for this round; worktree from main
 
 ## Result
 
