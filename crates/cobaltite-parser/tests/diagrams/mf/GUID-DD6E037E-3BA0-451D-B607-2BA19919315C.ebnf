@@ -1,6 +1,7 @@
 id: GUID-DD6E037E-3BA0-451D-B607-2BA19919315C
 page: GUID-C5989ABA-9A4B-4B3B-A795-7D06C52A5BDA ValueType, valuetype-specification
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-C5989ABA-9A4B-4B3B-A795-7D06C52A5BDA of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-DD6E037E-3BA0-451D-B607-2BA19919315C-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (valuetypespecmanaged-png_guid-dd6e037e-3ba0-45_mbj1742957187, page f8LAJmBeIEfhZ1UEjeJYJw) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

@@ -1,6 +1,7 @@
 id: GUID-AA6C5B10-316D-45E2-989B-C4ECE107DACF
 page: GUID-9D95497D-7AC0-4A32-9FFE-40B8D4A5497A CONTINUE 文 (JVM COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-9D95497D-7AC0-4A32-9FFE-40B8D4A5497A of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-AA6C5B10-316D-45E2-989B-C4ECE107DACF-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (continuestmtmanagedpng_guid-aa6c5b10-316d-45e2_jes1742957198, page dAmDxqDHKfTEHssLneR2MQ) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

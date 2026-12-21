@@ -1,6 +1,7 @@
 id: GUID-A29D74AC-6851-4133-ACCA-12DE6DE42414
 page: GUID-58D3B8D2-4415-4D18-A916-8D617296820B TRY 文 (JVM COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-58D3B8D2-4415-4D18-A916-8D617296820B of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-A29D74AC-6851-4133-ACCA-12DE6DE42414-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (trystmtmanaged_guid-a29d74ac-6851-4133-acca-12_osg1742957239, page DDI9T~Z2NG0NQlNHqk9ofQ) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

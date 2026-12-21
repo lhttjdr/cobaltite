@@ -1,6 +1,7 @@
 id: GUID-826CC815-249A-47F3-9E3F-8687B3B0C44D
 page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), CONVERTING
-versions: 3.0-12.0
+versions: 2.2U1-2.3 3.0-12.0
+# 2.2 Update 1 to 2.3: the page GUID-323EADF9-1D67-4125-8849-233B2DFC2367 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2, ED23/html) references GUID-826CC815-249A-47F3-9E3F-8687B3B0C44D-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (inspect-format4-mgd_guid-826cc815-249a-47f3-9e_snx1742957214, page hTxCtQQlomN4crto8fXp6Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

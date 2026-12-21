@@ -1139,3 +1139,19 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - SQL Language Reference 26ai，CREATE VIEW，Notes on Updatable Views（key-preserved 表）；DELETE：连接视图的 DELETE 用第一个 key-preserved 表，没有时为 ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c，24.1.5 DML Statements and Join Views（24.1.5.1 规则：只能一张基表；UPDATE 规则及 24.1.5.3.1 的 ORA-01779；DELETE 规则；INSERT 规则及 24.1.5.3.3 的 ORA-01776；24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - 这些规则取决于数据库的键，所以该语句不被拒绝：由它的答案或数据库决定（crates/cobaltite-ir/src/sql.rs 的 not_updatable；tests/oracle/subquery.cbl）。
+
+## Micro Focus：Enterprise Developer 2.1 至 2.3 的英文图与托管 COBOL 参考图
+
+2026-12-21 为级别 16 至 18 的严格模式规格所做的检索（docs/todo.md，"Strict mode"）。
+
+- **2.1 的英文语言参考**（`reference/micro-focus/enterprise-developer-2.1-en`，2013 年存档的 documentation.microfocus.com infocenter）。
+  - 本地图像中与 3.0 字节相同的：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`；与 5.0 字节相同的：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
+  - 2.1 的 `HRLHLHPDF310IMG` 画的是 `literal-5`，而 2.1 至 2.3 的日文 `lrpdf310` 是 `整数-5`。
+  - 其页面引用但本地没有的图，取自 Wayback Machine（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518），均与 3.0 字节相同；`INTERFACEID2010IMG-low.png`（20130614063048）与 5.0 字节相同。
+  - 无存档（CDX 查询，2026-12-21）：`ENUMID2010IMG`（有记录，但存档返回 "not archived"）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
+- **2.1 至 2.3 的日文托管 COBOL 参考**：`https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`，即 85 个 JVM 族（`flag: none`）的页面。67 个族在五个版本的部分或全部中引用与 3.0 字节相同的图；17 个在 2.1 至 2.2 Update 2 中的图字节不同；29 个在部分或全部版本中页面引用别的图或没有图。
+- **TRY：CATCH 从哪个级别起可以省略标识符**（2026-12-22）。从级别 16 起；级别 12 至 15 必须写。
+  - 级别 12：Net Express 5.0 的 `lhpdfc0h.htm`（`reference/micro-focus/net-express-5.0`，Wayback 20061018190417）对每个 `CATCH` 的 `identifier-1` 有语法规则和一般规则，没有省略它的规则；其图 `lhpdfc0h.gif` 无存档（`2006`、`2007` 返回 404）。Server Express 5.0 和 5.1 的日文 `lrpdfc0h.gif` 画的是 `{ CATCH 一意名-1 無条件文-2 } ...`，与 2.1 至 2.3 的日文图字节相同。
+  - 级别 16：英文 2.1 的 `HRLHLHPDFC0H`（Wayback 20130310212748）引用 3.0 的图 `GUID-56C6A560-…-low.png`，并增加一般规则 "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"；该图无存档（`20130310212748`、`2013`、`2014` 返回 404）。2.1 的托管 COBOL 参考（`GUID-A29D74AC`）把 `CATCH` 和 `FINALLY` 画在方括号里。
+  - 级别 12 的测试所依据的 Net Express 5.0 保留字表（`lhares01`）只把 `TRY` 和 `CATCH` 列为字，不画语法，因此与此不矛盾。
+  - 级别 13 至 15：未找到页面；沿用级别 12 的规则。

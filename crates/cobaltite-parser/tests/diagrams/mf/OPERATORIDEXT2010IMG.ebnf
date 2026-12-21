@@ -9,6 +9,7 @@ template: END OPERATOR.
 template: END CLASS C1.
 icons: NET JVM | the line of icons of HRLHLHPDFX11
 note: the drawing has no period; the paragraph ends with one. "extension" is drawn in lower case but is the word EXTENSION.
+known: OPERATOR-ID = EXTENSION | MF:16,MF:17,MF:18 flagged | extending operators came with Visual COBOL 2010 R4, level 16 (Cumulative Changes 12.0, p. 104; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 95, "Extension methods and extending operators"), though lhpdfx11 of 2.1 to 2.3 does not draw EXTENSION
 ---
 OPERATOR-ID { "=" [ EXTENSION ] | "<>" | ">=" | ">" | "<=" | "<" | "+" | "-" | "*" | "/"
   | B-AND | B-OR | B-XOR | B-NOT | B-LEFT | B-RIGHT | IMPLICIT | EXPLICIT }

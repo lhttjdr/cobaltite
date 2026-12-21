@@ -1,6 +1,7 @@
 id: GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469
 page: GUID-54161CCB-2E3A-48D4-95BB-CDFB4E93930D REWRITE コレクション文 (JVM COBOL)
-versions: 3.0-12.0
+versions: 2.3 3.0-12.0
+# 2.3: the page GUID-54161CCB-2E3A-48D4-95BB-CDFB4E93930D of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (rewrite-collection-st-managed_guid-7fc564f6-dd_fvo1742957234, page ufCXh1t8L2Rk1x2nCqQE3A) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

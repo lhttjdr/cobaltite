@@ -1,6 +1,7 @@
 id: HRLHLHPDF509IMG
 page: GUID-728852C4-CBF1-45FD-A8E1-5A119743CEDE CONTROL 句 (RM/COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1: the English pages (enterprise-developer-2.1-en) have HRLHLHPDF509IMG with the bytes of 3.0; the Japanese pages of 2.1 to 2.3 do not draw it. What 2.1 has, 2.2 to 2.3 keep.
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.

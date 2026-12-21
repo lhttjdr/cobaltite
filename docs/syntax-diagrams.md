@@ -4,7 +4,7 @@ Each syntax diagram of the Language References here is transcribed once into a s
 
 | Dialect | Versions | Transcribed (newest version) | Specifications |
 | --- | --- | --- | --- |
-| [Micro Focus](syntax-diagrams/mf.md) | 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0 | 654/654 | 819 |
+| [Micro Focus](syntax-diagrams/mf.md) | 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0 | 654/654 | 827 |
 | [IBM Enterprise COBOL](syntax-diagrams/ibm.md) | 4.2, 5.2, 6.1, 6.2, 6.3, 6.4 | 298/300 | 315 |
 | [Fujitsu NetCOBOL](syntax-diagrams/fujitsu.md) | 10.2, 10.5, 11.0, 11.1, 12.2 | 575/575 | 598 |
 | [RM/COBOL](syntax-diagrams/rm.md) | 12 | 335/335 | 328 |

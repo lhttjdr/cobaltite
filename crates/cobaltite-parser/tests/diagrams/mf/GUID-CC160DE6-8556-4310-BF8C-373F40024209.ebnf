@@ -1,6 +1,7 @@
 id: GUID-CC160DE6-8556-4310-BF8C-373F40024209
 page: GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 インターフェイス, interface-member
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-CC160DE6-8556-4310-BF8C-373F40024209-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (interfacemembermanagedpng_guid-cc160de6-8556-4_wnw1742957208, page 3DvdaXhpPgCJIxNZJfNcZw) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

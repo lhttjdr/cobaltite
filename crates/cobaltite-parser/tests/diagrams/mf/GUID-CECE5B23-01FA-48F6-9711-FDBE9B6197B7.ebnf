@@ -1,6 +1,7 @@
 id: GUID-CECE5B23-01FA-48F6-9711-FDBE9B6197B7
 page: GUID-DC9A6B61-D2A4-40B2-9716-E8616EA59B41 プロパティ, property-specification
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-DC9A6B61-D2A4-40B2-9716-E8616EA59B41 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-CECE5B23-01FA-48F6-9711-FDBE9B6197B7-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (propertyspecmanaged_guid-cece5b23-01fa-48f6-97_yco1742957208, page dLahgtQ6pP8hqfYP2Yzl2g) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

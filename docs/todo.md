@@ -626,23 +626,22 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: compatibility-notes.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):
-    430 of 677 families in 2.1 to 2.2 Update 1, 440 in 2.2 Update 2, 441 in 2.3 (2026-12-20). To make them
+    498 of 677 families in 2.1 and 2.2, 505 in 2.2 Update 1, 512 in 2.2 Update 2, 531 in 2.3 (2026-12-21). To make them
     full, in batches:
-    - specs `@2.1-2.3` (with marks of the grammar for 16 to 18) for the pictures read which draw other
-      syntax than 3.0: `lrclan20`, `lrclan26`, `atdebu04` (qualification by a communication description),
-      `lrclan24` (subscripts), `lrooxt01` (`CLASS-ID`), `lrpdf605` (relation condition), `lrpdf307`
-      (the data description entry in one picture), `lrpdf309` (`WHEN SET TO FALSE` without `IS`), `lrpdf310`
-      (level 78), `lrpdf323` (no `UNBOUNDED`), `lrpdf603` (no `OPTIONAL`), `lrpdfc0h` (`TRY`), `lhpdfx11`
-      (`OPERATOR-ID`), `lhpdfx10`, `lhpdfx13`, `lhpdfx15` (2.1 to 2.2 Update 1), `hrlhlhpdfc49img-low` (2.1;
-      2.2 to 2.2 Update 2); `lrpdf607` and `lrfrnt01` still to read; `before: accepted` for
-      `HRLHLHGLOS01IMG`, whose picture 2.x lacks;
-      parked red on 2026-12-20, for the graph export, on the branch `parked-mf-2x` (178c86f95). It has:
-      - these specs, except `lrpdf605` and `lrpdf307`;
-      - grammar marks for 16 to 18;
-      - `known:` lines over several levels.
-
-      695 checks of `diagrams_of_micro_focus` still fail. The kinds, and what is left, are in the
-      todo of that branch;
+    - the English pages of 2.1 (`reference/micro-focus/enterprise-developer-2.1-en`, and their images on the
+      Wayback Machine) draw for many families the images of 3.0 with the same bytes, where the Japanese
+      pages of 2.1 to 2.3 draw older pictures with less syntax. The 3.0 specs of these families name 2.1 to
+      2.3 (2026-12-21): `DELEGATE-ID`, `VALUETYPE-ID`, the procedure division header, qualification,
+      subscripts, identifier format 2, the condition-name entry, and 10 families which the Japanese pages
+      lack. The 6 images of 2.1 fetched from the Wayback Machine for this wait for a place in `reference/`. What is still to do with them:
+      - fetch from the Wayback Machine the English images of 2.1 which are not here (`ENUMID2010IMG`,
+        `OPERATORIDEXT2010IMG`, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`,
+        `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG` and 13 more had no capture on 2026-12-21, or the archive was
+        offline) and compare them with 3.0; where they have its bytes, drop the spec `@2.1…` of the Japanese
+        picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
+        below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
+        B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence.md);
+      - `lrpdf605` (relation condition), `lrpdf307`, `lrpdf607` and `lrfrnt01` still to read.
     - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
       versions, an `@<versions>` spec or `before:`;
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
@@ -650,8 +649,13 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
     - empty `PARTIAL_OPEN` (21 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20) with
       marks of the grammar for 16 to 18;
-    - the JVM COBOL reference of 2.x is not here (81 families with `flag: none`): fetch it or leave those out
-      with the reason.
+    - the JVM COBOL reference: the managed COBOL reference of 2.1 to 2.3 is on
+      www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html. Its pages of 67 of the 85 JVM families
+      reference the image of 3.0 with the same bytes, and those specs name the versions (2026-12-21); the
+      pages and images still wait for a place in `reference/`. Still to read: 17 families whose image of 2.1
+      to 2.2 Update 2 has other bytes (as `READ identifier-1 INTO identifier-2 KEY identifier-3` of
+      GUID-129A6E5F, without INVALID KEY and END-READ), and 29 whose pages of some or all of 2.1 to 2.3
+      reference another image or none.
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with

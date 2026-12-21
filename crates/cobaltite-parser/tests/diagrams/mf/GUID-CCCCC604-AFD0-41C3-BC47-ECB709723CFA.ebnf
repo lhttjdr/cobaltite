@@ -1,6 +1,7 @@
 id: GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA
 page: GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD 反復子, iterator-header
-versions: 3.0-11.0
+versions: 2.3 3.0-11.0
+# 2.3: the page GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA-low.png with the bytes of 3.0 (2026-12-21)
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

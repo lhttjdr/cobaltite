@@ -3,7 +3,7 @@ page: HRLHLHPDFX03 クラス名段落
 versions: 2.1-4.0
 image: 3.0 | lrpdfx03
 image: 4.0 | lrpdfx03
-# no STATIC, PUBLIC or INTERNAL, IMPLEMENTS or attribute clause; IS before each of PARTIAL, FINAL and ABSTRACT
+# no STATIC, PUBLIC or INTERNAL, IMPLEMENTS or attribute clause; IS, not underlined, before each of PARTIAL, FINAL and ABSTRACT
 place: source
 template: {}.
 template: END CLASS C1.
@@ -11,6 +11,6 @@ icons: ISO2002 MF | the line of icons of HRLHLHPDFX03
 note: the drawing names the classes class-name-1 and class-name-2; written classname-1 and type-specifier-1 as in the file of 5.0 to 11.0, so that the sentences of the versions compare (a class name is a type specifier). The period it draws is that of the template.
 ---
 CLASS-ID classname-1 [ AS literal-1 ]
-  [ {| IS PARTIAL | IS FINAL | IS ABSTRACT |} ]
+  [ {| [ IS ] PARTIAL | [ IS ] FINAL | [ IS ] ABSTRACT |} ]
   [ INHERITS [ FROM ] { type-specifier-1 } ... ]
   [ USING { parameter-name-1 } ... ]

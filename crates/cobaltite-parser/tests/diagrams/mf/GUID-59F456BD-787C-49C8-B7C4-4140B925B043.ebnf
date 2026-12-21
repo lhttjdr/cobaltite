@@ -1,6 +1,7 @@
 id: GUID-59F456BD-787C-49C8-B7C4-4140B925B043
 page: GUID-7FEC0DD3-982F-45ED-B0D8-73E4946EC6DF IF 文 (JVM COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-7FEC0DD3-982F-45ED-B0D8-73E4946EC6DF of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-59F456BD-787C-49C8-B7C4-4140B925B043-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (ifstmtmanagedpng_guid-59f456bd-787c-49c8-b7c4-_uvg1742957212, page nP7fidCY6xc4mTdgu4DOjw) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

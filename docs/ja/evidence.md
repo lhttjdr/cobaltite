@@ -1140,3 +1140,19 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - SQL Language Reference 26ai、CREATE VIEW、Notes on Updatable Views（キー保存表）、DELETE：結合ビューの DELETE は最初のキー保存表を使い、なければ ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c、24.1.5 DML Statements and Join Views（24.1.5.1 の規則：基表は一つだけ、UPDATE の規則と 24.1.5.3.1 の ORA-01779、DELETE の規則、INSERT の規則と 24.1.5.3.3 の ORA-01776、24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - これらの規則はデータベースのキーによるので、文は拒否しません：その答えかデータベースが決めます（crates/cobaltite-ir/src/sql.rs の not_updatable、tests/oracle/subquery.cbl）。
+
+## Micro Focus：Enterprise Developer 2.1 から 2.3 の英語の図とマネージ COBOL リファレンスの図
+
+2026-12-21、レベル 16 から 18 の厳格モードの仕様のために調べたもの（docs/todo.md、"Strict mode"）。
+
+- **2.1 の英語の言語リファレンス**（`reference/micro-focus/enterprise-developer-2.1-en`、2013 年に保存された documentation.microfocus.com の infocenter）。
+  - ここにある画像で 3.0 とバイトが同じもの：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`。5.0 とバイトが同じもの：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
+  - 2.1 の `HRLHLHPDF310IMG` は `literal-5` を描き、2.1 から 2.3 の日本語の `lrpdf310` は `整数-5` を描く。
+  - ページが参照するがここにない画像は Wayback Machine から（`http://web.archive.org/web/<ts>id_/http://documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.enterprisedeveloper.eclipsewin/<image>`）：`DELEGATEID2010IMG-low.png`（20130614080535）、`VALUETYPEID2010IMG-low.png`（20130614092427）、`GUID-429DB6B2-…-low.png`（20130614095032）、`GUID-A39F9673-…-low.png`（20130614103640）、`GUID-BAE7479C-…-low.png`（20130614105518）はいずれも 3.0 とバイトが同じ。`INTERFACEID2010IMG-low.png`（20130614063048）は 5.0 とバイトが同じ。
+  - 保存なし（CDX 照会、2026-12-21）：`ENUMID2010IMG`（記録はあるが "not archived" が返る）、`OPERATORIDEXT2010IMG`、GUID-56C6A560、GUID-7E83ECBD、GUID-924AD690、GUID-C49355E8、GUID-CAD90412、GUID-08D4E27F、GUID-451A097C、GUID-BA83AAC3、`HRLHLHPDF323IMG`、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC49IMG`、`HRLHLHDRMF01IMG`、`02`、`07`、`08`、`HRLHLHPDF605IMG`、`607`、`804`、`805`、`821`、`822`、`922`、`HRLHLHPDFB06IMG`、`B09`、`B10`、`HRLHLHPDFC11IMG`、`C14`、`C48`、`C55`、`ITERATORID2010IMG`。
+- **2.1 から 2.3 の日本語のマネージ COBOL リファレンス**：`https://www.amc.rocketsoftware.co.jp/manuals/{ED21,ED22,ED22U1,ED22U2,ED23}/html/<page>`、85 の JVM ファミリー（`flag: none`）のページ。67 ファミリーは 5 版の一部またはすべてで 3.0 とバイトが同じ画像を参照する。17 は 2.1 から 2.2 Update 2 でバイトの違う画像を持つ。29 は一部またはすべての版でページが別の画像を参照するか、画像がない。
+- **TRY：CATCH の一意名を省略できるのはどのレベルからか**（2026-12-22）。レベル 16 から。レベル 12 から 15 では必要。
+  - レベル 12：Net Express 5.0 の `lhpdfc0h.htm`（`reference/micro-focus/net-express-5.0`、Wayback 20061018190417）は各 `CATCH` の `identifier-1` について構文規則と一般規則を持ち、省略の規則はない。その画像 `lhpdfc0h.gif` は保存なし（`2006`、`2007` は 404）。Server Express 5.0 と 5.1 の日本語の `lrpdfc0h.gif` は `{ CATCH 一意名-1 無条件文-2 } ...` を描き、2.1 から 2.3 の日本語の図とバイトが同じ。
+  - レベル 16：英語の 2.1 の `HRLHLHPDFC0H`（Wayback 20130310212748）は 3.0 の画像 `GUID-56C6A560-…-low.png` を参照し、一般規則 "If identifier-1 is omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT" を加える。画像は保存なし（`20130310212748`、`2013`、`2014` は 404）。2.1 のマネージ COBOL リファレンス（`GUID-A29D74AC`）は `CATCH` と `FINALLY` を角括弧で描く。
+  - レベル 12 のテストの根拠である Net Express 5.0 の予約語表（`lhares01`）は `TRY` と `CATCH` を語として挙げるだけで構文を描かないため、これと矛盾しない。
+  - レベル 13 から 15：ページは見つからない。レベル 12 の規則のまま。

@@ -1,0 +1,18 @@
+id: HRLHLHPDFC49IMG
+page: HRLHLHPDFC0G XML GENERATE 文
+versions: 2.2-2.2U2
+# 2.2 to 2.2 Update 2: hrlhlhpdfc49img-low.png (the same bytes in all three); 2.3 draws NAME, TYPE and SUPPRESS
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons over the page
+note: IN, WITH, IS and ON are not underlined; NAMESPACE-PREFIX is not underlined either, as in 2.3 on, a slip.
+---
+XML GENERATE identifier-1 FROM identifier-2
+  [ COUNT [ IN ] identifier-3 ]
+  [ [ WITH ] ENCODING codepage ]
+  [ [ WITH ] XML-DECLARATION ]
+  [ [ WITH ] ATTRIBUTES ]
+  [ NAMESPACE [ IS ] { identifier-4 | literal-4 } [ NAMESPACE-PREFIX [ IS ] { identifier-5 | literal-5 } ] ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-XML ]

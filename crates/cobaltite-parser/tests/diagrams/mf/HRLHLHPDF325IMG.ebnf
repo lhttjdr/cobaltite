@@ -1,6 +1,7 @@
 id: HRLHLHPDF325IMG
 page: HRLHLHPDF304 スレッド局所記憶節
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1: the English pages (enterprise-developer-2.1-en) have HRLHLHPDF325IMG with the bytes of 5.0; the Japanese pages of 2.1 to 2.3 do not draw it. What 2.1 has, 2.2 to 2.3 keep.
 place: data-division
 template: DATA DIVISION.
 template: {}

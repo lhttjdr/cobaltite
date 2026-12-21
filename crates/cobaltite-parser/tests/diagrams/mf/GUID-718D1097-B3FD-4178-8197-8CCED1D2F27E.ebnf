@@ -1,6 +1,7 @@
 id: GUID-718D1097-B3FD-4178-8197-8CCED1D2F27E
 page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, variable-field
-versions: 3.0-11.0
+versions: 2.3 3.0-11.0
+# 2.3: the page GUID-AD6B1202-D992-430A-A712-9E1C53796710 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-718D1097-B3FD-4178-8197-8CCED1D2F27E-low.png with the bytes of 3.0 (2026-12-21)
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

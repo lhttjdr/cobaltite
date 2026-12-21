@@ -769,6 +769,9 @@ def delegateDefinition = %only(MF>=12 FUJITSU)
     END DELEGATE [endName] .
 end
 
+# [MF] The English pages of Enterprise Developer 2.1 (level 16) draw DELEGATEID2010IMG with the bytes
+# of 3.0: AS, the access modifiers and the attribute clause are there from 16. The Japanese pages of
+# 2.1 to 2.2 Update 1 draw an older picture with the name alone (lhpdfx10).
 def delegateIdParagraph =
     DELEGATE-ID [.] ( delegateName : qualifiedWord ) [ AS literal ]
     signature
@@ -810,10 +813,19 @@ def enumDefinition = %only(MF>=12 FUJITSU)
   end
 end
 
+# [MF] Enterprise Developer 2.1 to 2.2 Update 1 draw PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
+# (lhpdfx15, ENUMID2010IMG@2.1-2.2U1), which 2.2 Update 2 (level 18, ENUMID2010IMG) no longer draws.
+# The access modifiers and the attribute clause are at every level: the managed COBOL reference of
+# 2.1 draws them (GUID-9E570BF6, with the bytes of 3.0). What serves the older picture comes first, as
+# a mark objects to what took the words.
 def enumIdParagraph =
     ENUM-ID [.] ( enumName : qualifiedWord ) [ AS literal ]
     [%only(FUJITSU) INHERITS className]      # [Fujitsu] the type of the values (ENUM-ID, p. 593 of V12.2)
-    ( [IS] modifier | attributeClause )*
+    ( %except(MF>=18) [IS] (%at (PARTIAL | FINAL | ABSTRACT)) modifier
+    | [IS] modifier
+    | %except(MF>=18) (%at CUSTOM-ATTRIBUTE) attributeClause
+    | attributeClause
+    )*
     [.]
 end
 
@@ -889,9 +901,14 @@ private def operatorSymbol =
     )
 end
 
+# [MF] B-NOT, B-LEFT and B-RIGHT are drawn from 3.0 (level 19, OPERATORIDEXT2010IMG); 2.1 to 2.3
+# (lrpdfx11, OPERATORIDEXT2010IMG@2.1-2.3) have neither, and B-LEFT and B-RIGHT are on no page of 2.x.
+# EXTENSION is not in that picture either, but extending operators came with 2010 R4 (level 16;
+# Cumulative Changes 12.0, p. 104).
 def operatorIdParagraph =
     OPERATOR-ID [.]
     ( '=' [EXTENSION]
+    | %except(MF<19) (%at (B-NOT | B-LEFT | B-RIGHT)) operatorSymbol
     | operatorSymbol
     )
     signature
@@ -916,6 +933,9 @@ def valueTypeDefinition = %only(MF>=12)
     END VALUETYPE [endName] .
 end
 
+# [MF] The English pages of Enterprise Developer 2.1 (level 16) draw VALUETYPEID2010IMG with the bytes
+# of 3.0: AS, the modifiers, the attribute clause and IMPLEMENTS are there from 16. The Japanese pages
+# of 2.1 to 2.2 Update 1 draw an older picture with the name alone (lhpdfx13).
 def valueTypeIdParagraph =
     VALUETYPE-ID [.] ( valuetypeName : qualifiedWord ) [ AS literal ]
     ( IMPLEMENTS (baseType)+
@@ -3261,6 +3281,11 @@ def constantValueClause =
     | %only(MF RM) (SIZE [OF] dataName)
     | %only(MF RM) ('(' arithmeticExpression ')')
     | %only(MF RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R)
+    # [MF] TRUE and FALSE are drawn for level 78 from 3.0 (level 19, HRLHLHPDF310IMG); lrpdf310 of
+    # Enterprise Developer 2.1 to 2.3 and HRLHLHPDF310IMG of the English pages of 2.1 do not have
+    # them (HRLHLHPDF310IMG@2.1-2.3). What serves the later picture comes first, as a mark objects
+    # to what took the words.
+    | %except(MF<19) (%at (TRUE | FALSE)) literal
     | literal                    # MF and GNU COBOL
     | constant                   # MF
     )
@@ -3451,11 +3476,13 @@ def occursClause =
       | %only(MF) dimensions : integer (integer)+    # [MF managed COBOL] HRLHLHPDF40F
 
       | # fixed-table, occurs-depending-table, report-writer
-        fixed : ( %except(STDNUC2) (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES]
+        # [MF] UNBOUNDED is drawn from 3.0 (level 19, GUID-4336DCA4); no page of Enterprise
+        # Developer 2.1 to 2.3 has it (lrpdf323, GUID-4336DCA4@2.1-2.3).
+        fixed : ( %except(STDNUC2) (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO MF<19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES]
                 # [Fujitsu] Integer-1 left out is 0 (format 2 and its syntax rule 1, pp. 163-164 of
                 # V12.2; pp. 150-151 of V10.2).
                 | %only(FUJITSU) (fromZero : TO) (max: integer) [TIMES] (%at DEPENDING)
-                | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO ICONOSVS ICONVSC2 ICONMF) (%at DEPENDING)]
+                | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO MF<19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO ICONOSVS ICONVSC2 ICONMF) (%at DEPENDING)]
                 )
                 # [MF] Format 4, documentary: COUNT IN a data name, first drawn in the English pages of
                 # Visual COBOL 9.0 (The OCCURS Clause, GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F of microfocus.com
@@ -4405,10 +4432,18 @@ def tryStatement = %only(MF>=12 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICON
     'TRY'
       [nestedStatements]
     # [Fujitsu] At least one CATCH or FINALLY (syntax rule 2, p. 656 of V12.2).
-    ( ( catchPhrase : 'CATCH' [dataName [AS typeName]] [nestedStatements] )+
+    # [MF] Level 12 (Net Express and Server Express 5.0, the first TRY): one or more CATCH, each with
+    # identifier-1 (lrpdfc0h.gif of Server Express 5.0 and 5.1, Japanese; the general rules of lhpdfc0h
+    # of Net Express 5.0 examine identifier-1 of each CATCH and say nothing of leaving it out). From
+    # level 16: the English Language Reference of Enterprise Developer 2.1 (HRLHLHPDFC0H, which draws
+    # GUID-56C6A560 of 3.0) makes CATCH, FINALLY and identifier-1 optional ("If identifier-1 is
+    # omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"); the managed
+    # COBOL reference of 2.1 (GUID-A29D74AC) draws TRY without CATCH too. The Japanese pages of 2.1 to
+    # 2.3 keep the picture of 5.0. No page of levels 13 to 15 is known: they keep the rule of 12.
+    ( ( catchPhrase : 'CATCH' (dataName [AS typeName] | %except(MF<16) %at (%not dataName)) [nestedStatements] )+
       [ finallyPhrase : 'FINALLY' [nestedStatements] ]
-    | ( finallyPhrase : 'FINALLY' [nestedStatements] )
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
+    | ( finallyPhrase : %except(MF<16) 'FINALLY' [nestedStatements] )
+    | %only(MF>=16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
     )
     'END-TRY'
 end

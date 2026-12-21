@@ -1,6 +1,7 @@
 id: GUID-0C9AF9FA-84E6-467B-8336-FED89B855246
 page: GUID-61E69698-713C-4147-B5CC-504498636F94 属性, attribute-specification
-versions: 3.0-12.0
+versions: 2.3 3.0-12.0
+# 2.3: the page GUID-61E69698-713C-4147-B5CC-504498636F94 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-0C9AF9FA-84E6-467B-8336-FED89B855246-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (mgd-attribute-spec_guid-0c9af9fa-84e6-467b-833_mzz1742957254, page xVoqyiViIguwi7vYH_2b7A) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

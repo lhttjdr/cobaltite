@@ -1,6 +1,7 @@
 id: INTERFACEID2010IMG
 page: HRLHLHPDFX07 インターフェイス名段落
-versions: 5.0-12.0
+versions: 2.1-2.3 5.0-12.0
+# 2.1: the English page (HRLHLHPDFX07 of enterprise-developer-2.1-en) shows INTERFACEID2010IMG with the bytes of 5.0 (its capture of 2013-06-14 on the Wayback Machine); the Japanese pages of 2.1 to 2.3 do not draw it, and 3.0 and 4.0 give the syntax as text (before:). What 2.1 has, 2.2 to 2.3 keep.
 place: source
 template: {}.
 template: END INTERFACE IF1.

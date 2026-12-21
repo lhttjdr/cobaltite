@@ -73,8 +73,9 @@ const MICRO_FOCUS: Book = Book {
     by_level: true,
     // Enterprise Developer 2.1 to 2.3 (levels 16 to 18): their Language References in Japanese
     // draw the diagrams as GIF images, many redrawn with other bytes than those of 3.0. A spec
-    // names these versions where the image of 3.0 which it transcribes has the same bytes in the
-    // folder of that version; the others wait for the images to be read (docs/todo.md). The JVM
+    // names these versions where the picture of that version draws its syntax (the same bytes as
+    // the image of 3.0, or drawn again and read against it), and a spec `@2.1-2.3` or the like
+    // transcribes a picture which draws other syntax; the rest waits (docs/todo.md). The JVM
     // COBOL reference of 2.x is not here, so its diagrams are not part of this check.
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
 };
@@ -308,8 +309,22 @@ struct Spec {
 struct Known {
     sentence: String,
     /// The check as the test names it: `MF:20 accepted`, `MF:19 flagged`, `FLAG"ANS85" flagged`,
-    /// `FLAG"ISO2002" not flagged`.
+    /// `FLAG"ISO2002" not flagged`. Several levels with one outcome and one why are written
+    /// with commas: `MF:16,MF:17 flagged`.
     what: String,
+}
+
+impl Known {
+    /// Whether the line names the check.
+    fn says(&self, what: &str) -> bool {
+        if self.what == what {
+            return true;
+        }
+        let (Some((levels, outcome)), Some((level, wanted))) = (self.what.split_once(' '), what.split_once(' ')) else {
+            return false;
+        };
+        outcome == wanted && levels.contains(',') && levels.split(',').any(|l| l == level)
+    }
 }
 
 fn parse_spec(file: &Path, book: &'static Book) -> Spec {
@@ -881,6 +896,8 @@ fn name_for(name: &str, spec: &str) -> String {
         "literal" | "alphanumeric-literal" | "nonnumeric-literal" => format!("\"LIT{n}\""),
         "integer" | "numeric-literal" => format!("{}", n.parse::<u32>().unwrap() + 1),
         "file-name" => format!("FN{n}"),
+        // The name of a communication description (lrclan20 of Enterprise Developer 2.x).
+        "cd-name" => format!("CD{n}"),
         "record-name" => format!("R{n}"),
         "condition-name" => format!("CN{n}"),
         "index-name" => format!("IX{n}"),
@@ -1645,9 +1662,13 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     // goes by.
     // A sentence which, by `known:`, no level of the spec takes is no syntax of the page, so not
     // of the levels before either.
-    let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.what == format!("{l} accepted")));
+    let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.says(&format!("{l} accepted"))));
     if let Some(new) = spec.before.filter(|_| !refused) {
-        let first = spec.book.versions.iter().position(|x| x.0 == spec.versions[0]).unwrap();
+        // The first version of the spec which is not partial: a spec may name 2.1 to 2.3 by the
+        // English pages of 2.1 and then a later version, where the versions between give the
+        // syntax as text (HRLHLHPDFX14IMG).
+        let first_full = spec.versions.iter().find(|v| !spec.book.partial.contains(&v.as_str())).unwrap_or(&spec.versions[0]);
+        let first = spec.book.versions.iter().position(|x| x.0 == first_full).unwrap();
         let has = |v: &str| family.iter().any(|f| f.versions.iter().chain(f.images.iter().map(|i| &i.0)).any(|x| x == v));
         let level_of = |v: &str| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
         let taken: Vec<&str> = spec.book.versions.iter().filter(|(v, _)| has(v)).map(|x| x.1).collect();
@@ -1661,7 +1682,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             done.push(*level);
             let c = complaints(&parse(&program(spec, &text, None), level));
             let what = if new { "flagged" } else { "accepted" };
-            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {}; {}", spec.versions[0], c.join("; "))));
+            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {first_full}; {}", c.join("; "))));
         }
     }
     // FLAG reports what goes through a box with none of its icons, at the last level of the
@@ -1761,7 +1782,7 @@ fn carry_known(spec: &Spec, text: &str, what: &str) -> Option<usize> {
         return None;
     }
     let carried = format!("{full} {outcome}");
-    spec.known.iter().position(|k| k.sentence == text && k.what == carried)
+    spec.known.iter().position(|k| k.sentence == text && k.says(&carried))
 }
 
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.
@@ -1807,7 +1828,7 @@ fn check(book: &'static Book) {
                     continue;
                 }
                 for (what, ok, said) in outcomes(spec, &s, family) {
-                    let known = spec.known.iter().position(|k| k.sentence == text && k.what == what);
+                    let known = spec.known.iter().position(|k| k.sentence == text && k.says(&what));
                     // A partial version is named by a spec only where its image has the bytes of the
                     // first version which is not partial: a `known:` line of the level of that version
                     // holds for the partial levels too, for the same reason.
