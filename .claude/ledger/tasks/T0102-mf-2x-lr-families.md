@@ -2,7 +2,7 @@
 id: T0102
 title: "MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01"
 owner: grammar-engineer
-state: blocked back
+state: blocked
 priority: high
 size: L
 estimate_h: 7

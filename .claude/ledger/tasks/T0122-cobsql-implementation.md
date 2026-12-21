@@ -2,7 +2,7 @@
 id: T0122
 title: "MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests"
 owner: procobol-engineer
-state: planned back
+state: planned
 priority: high
 size: L
 estimate_h: 2.5

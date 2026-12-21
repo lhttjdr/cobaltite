@@ -8,7 +8,6 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0144 procobol-engineer since 2026-12-22 03:48: review fixes; tools/odbc-test.sh, interp/java sql tests
 
 
 ## Log
@@ -89,3 +88,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 03:50 T0156 used 30 (release build, analyze modes on NIST NC/3k/10k; target/release, tmp and corpora removed; box left up: T0144/T0148 in use)
 - 2026-12-22 03:52 T0036 used 6 (box left up: others in use)
 - 2026-12-22 03:53 merge-192 (batch 192: T0113, T0145, T0140, T0147, T0149) used 15 (green first run: 202 binaries, 2334 passed, 0 failed; check 0 warnings; golden/NIST Java/NIST compile exit 0; no diagram change; main bd91316e7 pushed); box left up: others in use
+- 2026-12-22 03:57 T0144 used 9 (review fixes: odbc-test.sh, interp/java sql, workspace check; target removed; box left up if others in use)

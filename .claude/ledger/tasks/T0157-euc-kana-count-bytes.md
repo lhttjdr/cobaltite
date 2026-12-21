@@ -7,7 +7,7 @@ size: S
 estimate_h: 2
 actual_min: 5
 progress: 25
-state: blocked back
+state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0157-euc-kana-bytes
 branch: t0157-euc-kana-bytes
 depends: [T0123, T0154]
