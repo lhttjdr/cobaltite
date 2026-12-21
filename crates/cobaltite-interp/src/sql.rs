@@ -172,6 +172,7 @@ impl Machine<'_> {
             "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS" => 3,
             _ => return Ok(false),
         };
+        self.eib_outside(name, false, arguments)?;
         let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
         if args.len() != count {
             return Err(Problem::Text(format!("CALL \"{routine}\" needs {count} arguments, not {}", args.len())));

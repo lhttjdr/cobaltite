@@ -263,6 +263,7 @@ impl<'a> Machine<'a> {
             None => None,
         };
         if let (Some(arguments), Some(name)) = (&invoke.cobol, &name) {
+            self.eib_outside(name, true, arguments)?;
             let done = self.invoke_by_name(invoke, arguments, name);
             return self.asked(invoke, done);
         }

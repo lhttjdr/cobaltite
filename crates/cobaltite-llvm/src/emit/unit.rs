@@ -44,14 +44,15 @@ impl Gen<'_> {
         self.line(format!("switch i32 {which}, label %{none} [{cases} ]"));
         for (which, label) in all.into_iter().zip(labels) {
             self.start(&label);
-            self.unit_routine(which, arguments, then);
+            self.unit_routine(which, name, length, arguments, then);
         }
         self.start(&none);
     }
 
     /// CALL of routine `which` of [`ROUTINES`], with the checks of the interpreter, in their order.
-    fn unit_routine(&mut self, which: usize, arguments: &[Argument], then: BlockId) {
+    fn unit_routine(&mut self, which: usize, name: &str, length: &str, arguments: &[Argument], then: BlockId) {
         let routine = &ROUTINES[which];
+        self.eib_outside(false, name, length, false, arguments);
         let Some(with_length) = routine.with_length else {
             return self.fail(&routine.not_run());
         };

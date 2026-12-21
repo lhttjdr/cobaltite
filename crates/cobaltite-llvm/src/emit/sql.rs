@@ -160,6 +160,7 @@ impl Gen<'_> {
         let is = self.call("i1", "cbl_is_oracle_call", &format!("ptr %ctx, ptr {name}, i64 {length}"));
         self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
         self.start(&yes);
+        self.eib_outside(false, name, length, false, arguments);
         let args: Vec<_> = arguments.iter().filter(|a| !matches!(a.passing, cobaltite_ir::Passing::Omitted)).collect();
         let count = args.len();
         let (ptrs, lens, kinds) =

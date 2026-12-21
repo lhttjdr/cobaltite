@@ -95,6 +95,7 @@ impl Machine<'_> {
     /// CALL of a unit test routine (GUID-D6AC86CD of Visual COBOL 11.0). Gives whether it was one.
     pub(crate) fn call_unit_test(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
         let Some(routine) = cobaltite_runtime::unit_test::routine(name) else { return Ok(false) };
+        self.eib_outside(name, false, arguments)?;
         let fail = |text: String| Err(Problem::Text(text));
         let Some(with_length) = routine.with_length else { return fail(routine.not_run()) };
         if !self.unit_test {

@@ -1161,8 +1161,9 @@ impl Lowerer<'_> {
         reads
     }
 
-    /// `DFHEIBLK` of the translator other than as an argument which CALL passes BY REFERENCE: which of its fields
-    /// are read then cannot be told. See [`Lowerer::eib_overlays`].
+    /// `DFHEIBLK` of the translator other than as an argument which CALL passes BY REFERENCE, and ADDRESS OF a field
+    /// of the EIB (`CALL ... BY VALUE ADDRESS OF EIBTRNID`): which of its fields are read then cannot be told. See
+    /// [`Lowerer::eib_overlays`].
     fn whole_eib(&self, division: &Rc<Tree>) -> Vec<Error> {
         // With NOLINKAGE it is refused as a name which the program does not declare, see [`Lowerer::without_linkage`].
         if !self.program.settings.cics_linkage {
@@ -1172,12 +1173,20 @@ impl Lowerer<'_> {
         let qualifying = qualifiers(division);
         let is_left = |n: &Rc<Tree>| qualifying.contains(&Rc::as_ptr(n)) || passed.contains(&Rc::as_ptr(n));
         let whole = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && r.name == EIB && !is_left(&r.node));
-        whole
+        let mut errors: Vec<Error> = whole
             .map(|r| Error {
                 position: position(&r.node),
                 text: format!("not supported: {EIB} as a whole, other than as an argument which CALL passes BY REFERENCE, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"),
             })
-            .collect()
+            .collect();
+        // ADDRESS OF a field: with the address, what is read from there, also before the field, cannot be told.
+        let addressed = addressed(division);
+        let fields = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && EIB_FIELDS.iter().any(|f| f.0 == r.name));
+        errors.extend(fields.filter(|r| addressed.contains(&Rc::as_ptr(&r.node))).map(|r| Error {
+            position: position(&r.node),
+            text: format!("not supported: ADDRESS OF {}, a field of the EIB, as which fields of the EIB are read through its address cannot be told here (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)", r.name),
+        }));
+        errors
     }
 
     /// Adds the EIB to the EXTERNAL records, unless a program around this one
