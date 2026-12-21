@@ -1296,11 +1296,11 @@ Not found:
 
 Found:
 
-- CICS TS 5.3 Internet Guide SC34-7416-00 (`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`), Appendix A "HTML coded character sets", Table 27, page 396: "Unicode UTF-16 big-endian utf-16be 1201" and "Unicode UTF-16 little-endian utf-16le 1202"; "UTF-16 utf-16 1200". The appendix says "All of these values are valid for code page conversion options" of WEB SEND, WEB RECEIVE, WEB CONVERSE and DOCUMENT RETRIEVE.
+- CICS TS 5.3 Internet Guide SC34-7416-00 (`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`), Appendix A "HTML coded character sets", Table 27, page 396: "Unicode UTF-16 big-endian utf-16be 1201" and "Unicode UTF-16 little-endian utf-16le 1202"; "UTF-16 utf-16 1200". The appendix says "All of these values are valid for code page conversion options" of WEB RECEIVE and WEB SEND (client and server), WEB CONVERSE, DOCUMENT RETRIEVE, WEB READ FORMFIELD and WEB STARTBROWSE FORMFIELD.
 - The same rows in CICS TS 5.2 Internet Guide SC34-7281-00 (`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`) and on the CICS TS 5.6 page "HTML coded character sets" (dfhtldy, `https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`, read with the web fetch).
 - IBM Globalization, CCSID information documents (CDRA registry; Wayback captures in `reference/ibm/globalization-ccsid/`): CCSID 1201 (04B1, capture 2014-11-30) "Data is big endian order", encoding scheme 7200; CCSID 1202 (04B2, capture 2016-06-16) "Data is in little endian order", encoding scheme 720B; CCSID 1200 (04B0, capture 2016-03-27) "Data is big endian order", encoding scheme 7200.
 - The encoding schemes page (`es.html`, capture 2018-04-05): 7200 "Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order"; 720B the same with "Little Endian order".
-- The difference between 1200 and 1201 is only the private use area: 1200 has "PUA of the BMP is IBM default in the last 256 code positions", 1201 "PUA of the BMP is generic UDCs in all code positions" (same pages). A transform between them leaves the bytes as they are.
+- The two pages differ only in the private use area: 1200 has "PUA of the BMP is IBM default in the last 256 code positions", 1201 "PUA of the BMP is generic UDCs in all code positions" (same pages). Inference, not stated by IBM: the private use area stays the same in a conversion between 1200 and 1201, so the bytes stay unchanged, but only for 1200 data without a byte order mark; dfhp3_dcprep (5.3, page 296) says "CICS respects the byte order marker for inbound conversions", so 1200 data with a BOM does not keep its bytes.
 
 Still open (not part of the byte order):
 

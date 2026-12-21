@@ -1277,11 +1277,11 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 找到的：
 
-- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`），附录 A“HTML coded character sets”，表 27，第 396 页：“Unicode UTF-16 big-endian utf-16be 1201”和“Unicode UTF-16 little-endian utf-16le 1202”；“UTF-16 utf-16 1200”。附录说“All of these values are valid for code page conversion options”，适用于 WEB SEND、WEB RECEIVE、WEB CONVERSE 和 DOCUMENT RETRIEVE。
+- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`），附录 A“HTML coded character sets”，表 27，第 396 页：“Unicode UTF-16 big-endian utf-16be 1201”和“Unicode UTF-16 little-endian utf-16le 1202”；“UTF-16 utf-16 1200”。附录说“All of these values are valid for code page conversion options”，适用于 WEB RECEIVE 和 WEB SEND（客户端和服务器）、WEB CONVERSE、DOCUMENT RETRIEVE、WEB READ FORMFIELD 和 WEB STARTBROWSE FORMFIELD。
 - CICS TS 5.2 Internet Guide SC34-7281-00（`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`）和 CICS TS 5.6 的页面“HTML coded character sets”（dfhtldy，`https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`，用 web fetch 读取）有相同的行。
 - IBM Globalization 的 CCSID 信息文档（CDRA 注册表；Wayback 快照在 `reference/ibm/globalization-ccsid/`）：CCSID 1201（04B1，快照 2014-11-30）“Data is big endian order”，编码方案 7200；CCSID 1202（04B2，快照 2016-06-16）“Data is in little endian order”，编码方案 720B；CCSID 1200（04B0，快照 2016-03-27）“Data is big endian order”，编码方案 7200。
 - 编码方案页面（`es.html`，快照 2018-04-05）：7200 是“Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order”；720B 相同，但是“Little Endian order”。
-- 1200 和 1201 只在私用区上不同：1200 是“PUA of the BMP is IBM default in the last 256 code positions”，1201 是“PUA of the BMP is generic UDCs in all code positions”（同上页面）。两者之间的转换不改变字节。
+- 这两个页面只在私用区上不同：1200 是“PUA of the BMP is IBM default in the last 256 code positions”，1201 是“PUA of the BMP is generic UDCs in all code positions”（同上页面）。推论，IBM 没有明说：1200 和 1201 之间的转换中私用区保持不变，所以字节不变，但只限于没有字节顺序标记的 1200 数据；dfhp3_dcprep（5.3，第 296 页）说“CICS respects the byte order marker for inbound conversions”，所以带 BOM 的 1200 数据不会保持原来的字节。
 
 仍未解决（与字节序无关）：
 

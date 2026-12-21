@@ -1278,11 +1278,11 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 
 見つかったもの：
 
-- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`）、付録 A「HTML coded character sets」、表 27、396 ページ：「Unicode UTF-16 big-endian utf-16be 1201」と「Unicode UTF-16 little-endian utf-16le 1202」、「UTF-16 utf-16 1200」。付録は「All of these values are valid for code page conversion options」と書き、WEB SEND、WEB RECEIVE、WEB CONVERSE、DOCUMENT RETRIEVE が対象です。
+- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`）、付録 A「HTML coded character sets」、表 27、396 ページ：「Unicode UTF-16 big-endian utf-16be 1201」と「Unicode UTF-16 little-endian utf-16le 1202」、「UTF-16 utf-16 1200」。付録は「All of these values are valid for code page conversion options」と書き、WEB RECEIVE と WEB SEND（クライアントとサーバー）、WEB CONVERSE、DOCUMENT RETRIEVE、WEB READ FORMFIELD、WEB STARTBROWSE FORMFIELD が対象です。
 - CICS TS 5.2 Internet Guide SC34-7281-00（`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`）と CICS TS 5.6 のページ「HTML coded character sets」（dfhtldy、`https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`、web fetch で読みました）にも同じ行があります。
 - IBM Globalization の CCSID 情報文書（CDRA レジストリ、Wayback のキャプチャを `reference/ibm/globalization-ccsid/` に保存）：CCSID 1201（04B1、2014-11-30 のキャプチャ）「Data is big endian order」、エンコード方式 7200。CCSID 1202（04B2、2016-06-16）「Data is in little endian order」、エンコード方式 720B。CCSID 1200（04B0、2016-03-27）「Data is big endian order」、エンコード方式 7200。
 - エンコード方式のページ（`es.html`、2018-04-05 のキャプチャ）：7200 は「Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order」、720B は同じで「Little Endian order」。
-- 1200 と 1201 の違いは私用領域だけです：1200 は「PUA of the BMP is IBM default in the last 256 code positions」、1201 は「PUA of the BMP is generic UDCs in all code positions」（同じページ）。両者の間の変換でバイトは変わりません。
+- 2 つのページの違いは私用領域だけです：1200 は「PUA of the BMP is IBM default in the last 256 code positions」、1201 は「PUA of the BMP is generic UDCs in all code positions」（同じページ）。IBM が書いていない推論：1200 と 1201 の間の変換で私用領域は変わらず、バイトもそのままですが、それはバイト順マークのない 1200 のデータだけです。dfhp3_dcprep（5.3、296 ページ）は「CICS respects the byte order marker for inbound conversions」と書いているので、BOM のある 1200 のデータはバイトが保たれません。
 
 未解決のもの（バイト順とは別）：
 
