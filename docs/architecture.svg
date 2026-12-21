@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000" role="img" aria-labelledby="title desc">
   <title id="title">Cobaltite overall architecture</title>
-  <desc id="desc">Layered architecture of Cobaltite: front ends, parsing with projects and grammars, the semantic model and its outputs, execution and translation back ends, the subsystems which programs use (the communication module, CICS, IMS DL/I and TM, IBM MQ, embedded SQL), the stand-ins that take the place of the middleware and the databases (the input description and the PL/SQL interpreter), and the external databases. Grey dashed boxes and arrows are planned and not built yet: the debugger, IMS TM, IBM MQ, Db2 and databases through ODBC.</desc>
+  <desc id="desc">Layered architecture of Cobaltite: front ends, parsing with projects and grammars, the semantic model and its outputs, execution and translation back ends, the subsystems which programs use (the communication module, CICS, IMS DL/I and TM, IBM MQ, OpenTP1 of Hitachi, embedded SQL), the stand-ins that take the place of the middleware and the databases (the input description and the PL/SQL interpreter), and the external databases. Grey dashed boxes and arrows are planned and not built yet: the debugger, IMS TM, IBM MQ, OpenTP1, Db2 and databases through ODBC.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a6580"/>
@@ -101,21 +101,24 @@
 
   <!-- subsystems: executed by the interpreter without the middleware -->
   <text x="40" y="655" class="layer">SUBSYSTEMS</text>
-  <rect x="190" y="620" width="160" height="60" class="box" stroke="#d189a2"/>
-  <text x="204" y="646" class="name">Communication</text>
-  <text x="204" y="666" class="crates">cobaltite-mcs</text>
-  <rect x="364" y="620" width="190" height="60" class="box" stroke="#d189a2"/>
-  <text x="378" y="646" class="name">EXEC CICS</text>
-  <text x="378" y="666" class="desc">commands, BMS maps, tasks</text>
-  <rect x="568" y="620" width="180" height="60" class="box" stroke="#d189a2"/>
-  <text x="582" y="646" class="name">DL/I of IMS</text>
-  <text x="582" y="666" class="desc">EXEC DLI, CALL 'CBLTDLI'</text>
-  <rect x="762" y="620" width="160" height="60" class="box todo"/>
-  <text x="776" y="646" class="name todo-text">IMS TM</text>
-  <text x="776" y="666" class="desc todo-text">message queues, MFS</text>
-  <rect x="936" y="620" width="150" height="60" class="box todo"/>
-  <text x="950" y="646" class="name todo-text">IBM MQ</text>
-  <text x="950" y="666" class="desc todo-text">MQI calls</text>
+  <rect x="190" y="620" width="145" height="60" class="box" stroke="#d189a2"/>
+  <text x="202" y="646" class="name">Communication</text>
+  <text x="202" y="666" class="crates">cobaltite-mcs</text>
+  <rect x="347" y="620" width="145" height="60" class="box" stroke="#d189a2"/>
+  <text x="359" y="646" class="name">EXEC CICS</text>
+  <text x="359" y="666" class="desc">commands, BMS maps</text>
+  <rect x="504" y="620" width="145" height="60" class="box" stroke="#d189a2"/>
+  <text x="516" y="646" class="name">DL/I of IMS</text>
+  <text x="516" y="666" class="desc">EXEC DLI, CBLTDLI</text>
+  <rect x="661" y="620" width="135" height="60" class="box todo"/>
+  <text x="673" y="646" class="name todo-text">IMS TM</text>
+  <text x="673" y="666" class="desc todo-text">messages, MFS</text>
+  <rect x="808" y="620" width="120" height="60" class="box todo"/>
+  <text x="820" y="646" class="name todo-text">IBM MQ</text>
+  <text x="820" y="666" class="desc todo-text">MQI calls</text>
+  <rect x="940" y="620" width="135" height="60" class="box todo"/>
+  <text x="952" y="646" class="name todo-text">OpenTP1</text>
+  <text x="952" y="666" class="desc todo-text">RPC, MCF, TX</text>
   <rect x="1100" y="620" width="245" height="60" class="box" stroke="#d189a2"/>
   <text x="1114" y="646" class="name">EXEC SQL</text>
   <text x="1114" y="666" class="desc">Pro*COBOL, OpenESQL, Db2</text>
@@ -124,9 +127,9 @@
   <text x="40" y="768" class="layer">STAND-INS</text>
   <text x="40" y="786" class="foot">for middleware</text>
   <text x="40" y="802" class="foot">and databases</text>
-  <rect x="364" y="740" width="761" height="60" class="box" stroke="#9fb3c6"/>
-  <text x="382" y="766" class="name">Input description</text>
-  <text x="382" y="786" class="crates">cobaltite-description</text>
+  <rect x="347" y="740" width="778" height="60" class="box" stroke="#9fb3c6"/>
+  <text x="365" y="766" class="name">Input description</text>
+  <text x="365" y="786" class="crates">cobaltite-description</text>
   <rect x="1190" y="740" width="155" height="60" class="box" stroke="#9fb3c6"/>
   <text x="1202" y="766" class="name">PL/SQL interpreter</text>
   <text x="1202" y="786" class="crates">cobaltite-plsql</text>
@@ -157,18 +160,20 @@
   <path d="M 1187 466 V 498" class="edge"/>
   <!-- the interpreter executes the subsystems -->
   <path d="M 373 560 V 590" class="line"/>
-  <path d="M 270 590 H 1222" class="line"/>
-  <path d="M 270 590 V 618" class="edge"/>
-  <path d="M 459 590 V 618" class="edge"/>
-  <path d="M 658 590 V 618" class="edge"/>
-  <path d="M 842 592 V 618" class="edge-todo"/>
-  <path d="M 1011 592 V 618" class="edge-todo"/>
+  <path d="M 262 590 H 1222" class="line"/>
+  <path d="M 262 590 V 618" class="edge"/>
+  <path d="M 419 590 V 618" class="edge"/>
+  <path d="M 576 590 V 618" class="edge"/>
+  <path d="M 728 592 V 618" class="edge-todo"/>
+  <path d="M 868 592 V 618" class="edge-todo"/>
+  <path d="M 1007 592 V 618" class="edge-todo"/>
   <path d="M 1222 590 V 618" class="edge"/>
   <!-- answers from the description; PL/SQL blocks to the PL/SQL interpreter -->
-  <path d="M 459 680 V 738" class="edge"/>
-  <path d="M 658 680 V 738" class="edge"/>
-  <path d="M 842 682 V 738" class="edge-todo"/>
-  <path d="M 1011 682 V 738" class="edge-todo"/>
+  <path d="M 419 680 V 738" class="edge"/>
+  <path d="M 576 680 V 738" class="edge"/>
+  <path d="M 728 682 V 738" class="edge-todo"/>
+  <path d="M 868 682 V 738" class="edge-todo"/>
+  <path d="M 1007 682 V 738" class="edge-todo"/>
   <path d="M 1112 680 V 738" class="edge"/>
   <path d="M 1268 680 V 738" class="edge"/>
   <!-- to the databases -->

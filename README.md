@@ -370,7 +370,7 @@ Cobaltite that take the place of the middleware and the databases when there are
   Oracle database. PL/SQL blocks can go to the PL/SQL interpreter, which takes the place of the
   database's PL/SQL engine and is checked against a real Oracle Database.
 - Solid arrows are calls or uses; dashed ones lead to the external databases.
-- Grey dashed boxes are planned in [docs/todo.md](docs/todo.md) and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, and Db2 and other databases through ODBC.
+- Grey dashed boxes are planned in [docs/todo.md](docs/todo.md) and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, OpenTP1 of Hitachi, and Db2 and other databases through ODBC.
 
 
 ## Crates

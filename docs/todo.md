@@ -1169,9 +1169,10 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 
 ## Subsystems and databases still to come
 
-Decided 2026-12-21: these are to be done; they are drawn in grey in [architecture.svg](architecture.svg). Each starts with research of the manuals (ledger T0062–T0065).
+Decided 2026-12-21: these are to be done; they are drawn in grey in [architecture.svg](architecture.svg). Each starts with research of the manuals (ledger T0062–T0066).
 
 - Db2: `EXEC SQL` against a real Db2 database, as Oracle is reached through ODPI-C and JDBC. Today Db2 statements run only with the answers of a [description](input.md#sql).
 - OpenESQL: `EXEC SQL` against databases through ODBC (SQL Server, PostgreSQL, Db2 and others), as OpenESQL of Micro Focus does. Today only with the answers of a description.
 - IMS TM: message queues (`GU`, `GN`, `ISRT`, `CHNG`, `PURG` on the I/O PCB and alternate PCBs) and MFS formats, beside DL/I of IMS DB, which is executed.
 - IBM MQ: the calls of the MQI (`MQCONN`, `MQOPEN`, `MQPUT`, `MQGET`, `MQCLOSE`, `MQDISC`), first answered by a description, a real queue manager later. Today MQ is only in the copybook table of [compatibility.md](compatibility.md).
+- OpenTP1 of Hitachi, a transaction monitor as CICS is: its services called by `CALL` (RPC, transactions, MCF messages, DAM and TAM files, and XATMI and TX of X/Open), answered by a description. Today only its copybooks are known (`opentp1_copybooks` in crates/cobaltite-backend/tests/project.rs). High priority (user, 2026-12-21).
