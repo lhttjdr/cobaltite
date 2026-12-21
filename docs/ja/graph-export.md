@@ -274,7 +274,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   | MQBUFMH | 9.3 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength、CompCode、Reason（output） |
 
 - これらでは、参照渡しの実引数の `USES` 辺は方向から `access` を持ち（input は `read`、output は `write`、input/output は `update`）、パラメーター名の `mq_parameters` を持つ。`REACHES` もそれに従う：MQOPEN が設定しうるハンドルはそれを読む MQCLOSE に届き、前の呼び出しの CompCode は MQCLOSE に届かない（MQCLOSE は書くだけ）。呼び出しは失敗して出力を元のままにすることがあるので、前の書き込みを終わらせない。
-- ほかの呼び出しは、パラメーターのページを読むまで、普通の CALL BY REFERENCE の `update` のままである（調べた記録：[evidence.md](evidence.md#ibm-mq-calls)）。
+- ほかの呼び出しは、普通の CALL BY REFERENCE の `update` のままである。MQCB_FUNCTION を除く全呼び出しのパラメーターのページは読んである（[evidence.md](evidence.md#ibm-mq-calls)）が、エクスポートはまだ使っていない。
 - 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
 - キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない。
 - 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。

@@ -1332,7 +1332,7 @@ IBM MQ 9.4.x 页面上 MQMD、MQPMO 和 MQGMO 的 COBOL 布局是完整的；MQC
 
 - **读取方式（台账 T0149，2026-12-22）：** 用 WebFetch 读 `https://www.ibm.com/docs/en/SSFKSJ_9.4.0/refdev/<page>.html`，页面 ID 取自 "Data types used in the MQI"（q093560_）的子链接；curl 仍得到 403。摘录在 `reference/ibm-mq/mq-9.4-<page>-<name>.md`。
 - **偏移是推算的，不是页面写的：** 没有页面给出字节偏移或结构长度。下面的偏移按声明顺序把 COBOL 项的大小相加：X(n) 为 n 字节，S9(9) BINARY 为 4，S9(18) BINARY 为 8，POINTER 为 p（4 或 8）。不加填充字节：声明里没有 SYNCHRONIZED。q023750_ 只要求 "Align your IBM MQ structures on word boundaries before passing them to the MQI calls."
-- **初值：** 取自各结构页面的表；"¬" 表示一个空格，"Null string or blanks" 在 C 以外表示空格。后缀为 V 的 COPY 文件带初值，后缀为 L 的不带（q023730_）。每个页面都说 COPY 文件包含当前版本，但 Version 设为第 1 版。
+- **初值：** 取自各结构页面的表；"¬" 表示一个空格，"Null string or blanks" 在 C 以外表示空格。后缀为 V 的 COPY 文件带初值，后缀为 L 的不带（q023730_）。MQMD（q097390_）、MQPMO（q098650_）、MQCNO（q095410_）和 MQCSP（q095610_）的页面说 COPY 文件包含当前版本，但 Version 设为第 1 版；MQGMO 和 MQSD 的页面没有这样说。
 
 | 结构 | 页面 | 当前版本 | COPY 文件中的 Version | 各版本新增的字段 | 各版本的结束位置（推算） |
 | --- | --- | --- | --- | --- | --- |
@@ -1351,25 +1351,25 @@ IBM MQ 9.4.x 页面上 MQMD、MQPMO 和 MQGMO 的 COBOL 布局是完整的；MQC
 | MsgType | S9(9) BINARY | 12 | MQMT_DATAGRAM (8) |
 | Expiry | S9(9) BINARY | 16 | MQEI_UNLIMITED (-1) |
 | Feedback | S9(9) BINARY | 20 | MQFB_NONE (0) |
-| Encoding | S9(9) BINARY | 24 | MQENC_NATIVE （"Depends on environment"） |
+| Encoding | S9(9) BINARY | 24 | MQENC_NATIVE（"Depends on environment"） |
 | CodedCharSetId | S9(9) BINARY | 28 | MQCCSI_Q_MGR (0) |
-| Format | X(8) | 32 | MQFMT_NONE （空格） |
+| Format | X(8) | 32 | MQFMT_NONE（空格） |
 | Priority | S9(9) BINARY | 40 | MQPRI_PRIORITY_AS_Q_DEF (-1) |
 | Persistence | S9(9) BINARY | 44 | MQPER_PERSISTENCE_AS_Q_DEF (2) |
-| MsgId | X(24) | 48 | MQMI_NONE （空值） |
-| CorrelId | X(24) | 72 | MQCI_NONE （空值） |
+| MsgId | X(24) | 48 | MQMI_NONE（空值） |
+| CorrelId | X(24) | 72 | MQCI_NONE（空值） |
 | BackoutCount | S9(9) BINARY | 96 | 0 |
 | ReplyToQ | X(48) | 100 | 空格 |
 | ReplyToQMgr | X(48) | 148 | 空格 |
 | UserIdentifier | X(12) | 196 | 空格 |
-| AccountingToken | X(32) | 208 | MQACT_NONE （空值） |
+| AccountingToken | X(32) | 208 | MQACT_NONE（空值） |
 | ApplIdentityData | X(32) | 240 | 空格 |
 | PutApplType | S9(9) BINARY | 272 | MQAT_NO_CONTEXT (0) |
 | PutApplName | X(28) | 276 | 空格 |
 | PutDate | X(8) | 304 | 空格 |
 | PutTime | X(8) | 312 | 空格 |
 | ApplOriginData | X(4) | 320 | 空格 |
-| GroupId | X(24) | 324 | MQGI_NONE （空值） |
+| GroupId | X(24) | 324 | MQGI_NONE（空值） |
 | MsgSeqNumber | S9(9) BINARY | 348 | 1 |
 | Offset | S9(9) BINARY | 352 | 0 |
 | MsgFlags | S9(9) BINARY | 356 | MQMF_NONE (0) |
@@ -1412,14 +1412,14 @@ IBM MQ 9.4.x 页面上 MQMD、MQPMO 和 MQGMO 的 COBOL 布局是完整的；MQC
 | SegmentStatus | X | 77 | MQSS_NOT_A_SEGMENT ('¬') |
 | Segmentation | X | 78 | MQSEG_INHIBITED ('¬') |
 | Reserved1 | X | 79 | '¬' |
-| MsgToken | X(16) | 80 | MQMTOK_NONE （空值） |
+| MsgToken | X(16) | 80 | MQMTOK_NONE（空值） |
 | ReturnedLength | S9(9) BINARY | 96 | MQRL_UNDEFINED (-1) |
-| Reserved2 | S9(9) BINARY | 100 | '¬' （按页面原样） |
+| Reserved2 | S9(9) BINARY | 100 | '¬'（按页面原样） |
 | MsgHandle | S9(18) BINARY | 104 | MQHM_NONE (0) |
 
 - **页面上的缺陷和矛盾**（受影响之处不推算布局）：
   - MQCNO q095410_：第 6 到 8 版字段的 COBOL 行（MQCNO-CCDTURLLENGTH 到 MQCNO-BALANCEPARMSPTR）只有名字，没有 PIC。C 和 PL/I 声明给出 MQLONG/fixed bin(31)、pointer、MQBYTE4、MQCHAR28，但顺序是 CCDTUrlLength、CCDTUrlOffset、CCDTUrlPtr，而 COBOL 列的是 CCDTURLLENGTH、CCDTURLPTR、CCDTURLOFFSET。
-  - MQCSP q095610_：两个 COBOL 块里都是 "15 MQCSP-RESERVED2         PIC X(4)."，但 C 声明和字段详情 q095615_ 把 Reserved2 写成 MQBYTE8（"A reserved field, required for pointer alignment on IBM i."）。表中 Version 的初值是 MQCSP_VERSION_1；q095615_ 却说 "The initial value of this field is MQCSP_VERSION_3."
+  - MQCSP q095610_：两个 COBOL 块里都是 "15 MQCSP-RESERVED2         PIC X(4)."，但 C 声明和字段详情 q095615_ 把 Reserved2 写成 MQBYTE8（"A reserved field, required for pointer alignment on IBM i."）。表中 Version 的初值是 MQCSP_VERSION_1；q095615_ 却说 "The initial value of this field is MQCSP_VERSION_3."。表中 Reserved1 的初值是 "Null string or blanks"；q095615_ 却说 "The initial value of this field is all null."
   - MQSD q100010_：COBOL 声明从 "20  MQSD-OBJECTSTRING-VSPTR" 开始（没有 10 级 MQSD，没有 StrucId 到 SubExpiry），以 "20  MQSD-SELECTIONSTRING-SUBLEVEL" 和 "20  MQSD-SELECTIONSTRING-RESOBJSTRING" 结束，二者都是 PIC S9(9) BINARY，而 C 声明 SubLevel 为 MQLONG、ResObjectString 为 MQCHARV。9.3 的页面文字相同。C 的顺序是 StrucId、Version、Options、ObjectName（48）、AlternateUserId（12）、AlternateSecurityId（40）、SubExpiry、ObjectString、SubName、SubUserData（MQCHARV）、SubCorrelId（24）、PubPriority、PubAccountingToken（32）、PubApplIdentityData（32）、SelectionString、SubLevel、ResObjectString。
   - MQGMO q096710_：Reserved2 是 PIC S9(9) BINARY，初值却写作 '¬'。Signal1 在 z/OS 上是 POINTER，所以 z/OS 上其后的偏移取决于 p。
   - MQGMO 的版本：字段详情 q096715_ 说 MatchOptions 到 Reserved1 "ignored if Version is less than MQGMO_VERSION_2"，ReturnedLength 低于 3，Reserved2 和 MsgHandle 低于 4；MsgToken 为 "an MQGMO of version 3 or later must be supplied to the call."

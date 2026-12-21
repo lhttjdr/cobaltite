@@ -388,8 +388,9 @@ as the parameter's direction says.
   parameters. `REACHES` follows them: the handle that MQOPEN may set reaches the MQCLOSE that reads
   it, and the CompCode of an earlier call does not reach MQCLOSE, which only writes it. A call may
   still fail and leave an output as it was, so it ends no earlier write.
-- The other calls keep the `update` of any CALL BY REFERENCE until the pages of their parameters
-  are read (what was searched: [evidence.md](evidence.md#ibm-mq-calls)).
+- The other calls keep the `update` of any CALL BY REFERENCE. The pages of their parameters are
+  read for all calls but MQCB_FUNCTION ([evidence.md](evidence.md#ibm-mq-calls)); the export does
+  not use them yet.
 - With fewer or more arguments than parameters, or one OMITTED, the statement has
   `unknown: ["mq-arguments"]` and its arguments stay `update`.
 - Queue names are data: the item passed as the object descriptor (MQOD) holds the name, and

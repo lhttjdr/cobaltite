@@ -1333,7 +1333,7 @@ IBM MQ 9.4.x のページで MQMD、MQPMO、MQGMO の COBOL レイアウトは�
 
 - **読み方（台帳 T0149、2026-12-22）：** `https://www.ibm.com/docs/en/SSFKSJ_9.4.0/refdev/<page>.html` を WebFetch で読んだ。ページ ID は "Data types used in the MQI"（q093560_）の子リンクから。curl は依然 403。抜粋は `reference/ibm-mq/mq-9.4-<page>-<name>.md`。
 - **オフセットは導出したもので、記載ではない：** バイトオフセットや構造体の長さを示すページはない。下のオフセットは宣言順に COBOL 項目の大きさを足したもの：X(n) は n バイト、S9(9) BINARY は 4、S9(18) BINARY は 8、POINTER は p（4 または 8）。宣言に SYNCHRONIZED がないので遊びバイトは入れない。q023750_ は "Align your IBM MQ structures on word boundaries before passing them to the MQI calls." と求めるだけである。
-- **初期値：** 各構造体ページの表から。"¬" は空白 1 文字、"Null string or blanks" は C 以外では空白。接尾辞 V の COPY ファイルは初期値を持ち、L は持たない（q023730_）。どのページも、COPY ファイルは現行バージョンを含むが Version はバージョン 1 に設定されていると述べる。
+- **初期値：** 各構造体ページの表から。"¬" は空白 1 文字、"Null string or blanks" は C 以外では空白。接尾辞 V の COPY ファイルは初期値を持ち、L は持たない（q023730_）。MQMD（q097390_）、MQPMO（q098650_）、MQCNO（q095410_）、MQCSP（q095610_）のページは、COPY ファイルは現行バージョンを含むが Version はバージョン 1 に設定されていると述べる。MQGMO と MQSD のページにはこの記述がない。
 
 | 構造体 | ページ | 現行バージョン | COPY ファイルの Version | 各バージョンで追加されるフィールド | 各バージョンの終わり（導出） |
 | --- | --- | --- | --- | --- | --- |
@@ -1352,25 +1352,25 @@ IBM MQ 9.4.x のページで MQMD、MQPMO、MQGMO の COBOL レイアウトは�
 | MsgType | S9(9) BINARY | 12 | MQMT_DATAGRAM (8) |
 | Expiry | S9(9) BINARY | 16 | MQEI_UNLIMITED (-1) |
 | Feedback | S9(9) BINARY | 20 | MQFB_NONE (0) |
-| Encoding | S9(9) BINARY | 24 | MQENC_NATIVE （"Depends on environment"） |
+| Encoding | S9(9) BINARY | 24 | MQENC_NATIVE（"Depends on environment"） |
 | CodedCharSetId | S9(9) BINARY | 28 | MQCCSI_Q_MGR (0) |
-| Format | X(8) | 32 | MQFMT_NONE （空白） |
+| Format | X(8) | 32 | MQFMT_NONE（空白） |
 | Priority | S9(9) BINARY | 40 | MQPRI_PRIORITY_AS_Q_DEF (-1) |
 | Persistence | S9(9) BINARY | 44 | MQPER_PERSISTENCE_AS_Q_DEF (2) |
-| MsgId | X(24) | 48 | MQMI_NONE （ヌル） |
-| CorrelId | X(24) | 72 | MQCI_NONE （ヌル） |
+| MsgId | X(24) | 48 | MQMI_NONE（ヌル） |
+| CorrelId | X(24) | 72 | MQCI_NONE（ヌル） |
 | BackoutCount | S9(9) BINARY | 96 | 0 |
 | ReplyToQ | X(48) | 100 | 空白 |
 | ReplyToQMgr | X(48) | 148 | 空白 |
 | UserIdentifier | X(12) | 196 | 空白 |
-| AccountingToken | X(32) | 208 | MQACT_NONE （ヌル） |
+| AccountingToken | X(32) | 208 | MQACT_NONE（ヌル） |
 | ApplIdentityData | X(32) | 240 | 空白 |
 | PutApplType | S9(9) BINARY | 272 | MQAT_NO_CONTEXT (0) |
 | PutApplName | X(28) | 276 | 空白 |
 | PutDate | X(8) | 304 | 空白 |
 | PutTime | X(8) | 312 | 空白 |
 | ApplOriginData | X(4) | 320 | 空白 |
-| GroupId | X(24) | 324 | MQGI_NONE （ヌル） |
+| GroupId | X(24) | 324 | MQGI_NONE（ヌル） |
 | MsgSeqNumber | S9(9) BINARY | 348 | 1 |
 | Offset | S9(9) BINARY | 352 | 0 |
 | MsgFlags | S9(9) BINARY | 356 | MQMF_NONE (0) |
@@ -1413,14 +1413,14 @@ IBM MQ 9.4.x のページで MQMD、MQPMO、MQGMO の COBOL レイアウトは�
 | SegmentStatus | X | 77 | MQSS_NOT_A_SEGMENT ('¬') |
 | Segmentation | X | 78 | MQSEG_INHIBITED ('¬') |
 | Reserved1 | X | 79 | '¬' |
-| MsgToken | X(16) | 80 | MQMTOK_NONE （ヌル） |
+| MsgToken | X(16) | 80 | MQMTOK_NONE（ヌル） |
 | ReturnedLength | S9(9) BINARY | 96 | MQRL_UNDEFINED (-1) |
-| Reserved2 | S9(9) BINARY | 100 | '¬' （ページのとおり） |
+| Reserved2 | S9(9) BINARY | 100 | '¬'（ページのとおり） |
 | MsgHandle | S9(18) BINARY | 104 | MQHM_NONE (0) |
 
 - **ページ上の欠陥と矛盾**（影響する箇所ではレイアウトを導出しない）：
   - MQCNO q095410_：バージョン 6 から 8 のフィールドの COBOL 行（MQCNO-CCDTURLLENGTH から MQCNO-BALANCEPARMSPTR）は名前だけで PIC がない。C と PL/I の宣言は MQLONG/fixed bin(31)、pointer、MQBYTE4、MQCHAR28 を示すが、順序は CCDTUrlLength、CCDTUrlOffset、CCDTUrlPtr で、COBOL は CCDTURLLENGTH、CCDTURLPTR、CCDTURLOFFSET の順に並べる。
-  - MQCSP q095610_：2 つの COBOL ブロックとも "15 MQCSP-RESERVED2         PIC X(4)." だが、C 宣言とフィールドの詳細 q095615_ は Reserved2 を MQBYTE8 とする（"A reserved field, required for pointer alignment on IBM i."）。表では Version の初期値は MQCSP_VERSION_1 だが、q095615_ は "The initial value of this field is MQCSP_VERSION_3." と書く。
+  - MQCSP q095610_：2 つの COBOL ブロックとも "15 MQCSP-RESERVED2         PIC X(4)." だが、C 宣言とフィールドの詳細 q095615_ は Reserved2 を MQBYTE8 とする（"A reserved field, required for pointer alignment on IBM i."）。表では Version の初期値は MQCSP_VERSION_1 だが、q095615_ は "The initial value of this field is MQCSP_VERSION_3." と書く。表では Reserved1 の初期値は "Null string or blanks" だが、q095615_ は "The initial value of this field is all null." と書く。
   - MQSD q100010_：COBOL 宣言は "20  MQSD-OBJECTSTRING-VSPTR" から始まり（レベル 10 の MQSD も StrucId から SubExpiry もない）、"20  MQSD-SELECTIONSTRING-SUBLEVEL" と "20  MQSD-SELECTIONSTRING-RESOBJSTRING"（どちらも PIC S9(9) BINARY）で終わる。C は SubLevel を MQLONG、ResObjectString を MQCHARV と宣言する。9.3 のページも同じ文面。C の順序は StrucId、Version、Options、ObjectName（48）、AlternateUserId（12）、AlternateSecurityId（40）、SubExpiry、ObjectString、SubName、SubUserData（MQCHARV）、SubCorrelId（24）、PubPriority、PubAccountingToken（32）、PubApplIdentityData（32）、SelectionString、SubLevel、ResObjectString。
   - MQGMO q096710_：Reserved2 は PIC S9(9) BINARY なのに初期値は '¬' とされる。Signal1 は z/OS では POINTER なので、z/OS ではその後のオフセットが p による。
   - MQGMO のバージョン：フィールドの詳細 q096715_ は、MatchOptions から Reserved1 は "ignored if Version is less than MQGMO_VERSION_2"、ReturnedLength は 3 未満、Reserved2 と MsgHandle は 4 未満で無視されるとし、MsgToken には "an MQGMO of version 3 or later must be supplied to the call." とある。
