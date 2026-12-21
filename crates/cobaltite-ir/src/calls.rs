@@ -532,6 +532,9 @@ impl Lowerer<'_> {
             if self.call_for_screen(number, &arguments, s)? {
                 return Ok(());
             }
+            if number.eq_ignore_ascii_case(b"SQLADR") {
+                self.sqladr_buffer(&arguments, s)?;
+            }
         }
         if called.is_none() && failed.as_ref().and_then(misplaced).is_some() {
             self.needs("run.on-exception-after-display", s)?;

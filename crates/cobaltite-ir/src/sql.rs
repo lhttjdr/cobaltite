@@ -1358,6 +1358,37 @@ impl Lowerer<'_> {
         })
     }
 
+    /// `CALL "SQLADR" USING buffer address` of Pro*COBOL with little-endian rules: a buffer which
+    /// is a group whose first item is COMP, BINARY or COMP-4 of 2 or 4 bytes, as `PIC X(n)
+    /// VARYING` and the buffers of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW
+    /// (95) are, is refused, whatever its length holds. SQLLIB reads those length fields in the
+    /// order of the bytes of the machine (see `OracleSqlda::is_little`), and a COMP one is
+    /// big-endian here: with `COMP-5=no` "precompiled files generally do not run on Intel
+    /// platforms" (Getting Started for Windows 10.2, 2-2), so what happens is not told.
+    pub(crate) fn sqladr_buffer(&self, arguments: &[Argument], s: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() || !self.rules.is_little_endian {
+            return Ok(());
+        }
+        let Some(id) = arguments.first().and_then(|a| a.place.item) else { return Ok(()) };
+        let items = &self.program.items;
+        let mut first = id;
+        while let Some(&child) = items[first].children.first() {
+            first = child;
+        }
+        let size = items[first].layout.map(|l| l.size).unwrap_or(0);
+        if first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4) {
+            return error(
+                s,
+                format!(
+                    "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, which needs COMP-5; with COMP-5=no \"precompiled files generally do not run on Intel platforms\" (Pro*COBOL Getting Started for Windows 10.2, 2-2)",
+                    items[id].name.as_deref().unwrap_or("FILLER"),
+                    items[first].name.as_deref().unwrap_or("FILLER")
+                ),
+            );
+        }
+        Ok(())
+    }
+
     /// The text after a word in PREPARE or EXECUTE IMMEDIATE.
     fn dynamic(&self, s: &Rc<Tree>, after: &str) -> Result<SqlText> {
         let all = parts(s);

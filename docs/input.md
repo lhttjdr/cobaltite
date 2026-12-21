@@ -695,7 +695,7 @@ How these statements get their data:
 
 The buffers, by external datatype:
 
-- NUMBER (2), FLOAT (4), VARNUM (6), VARCHAR (9), ROWID (11), DATE (12), VARRAW (15), RAW (23), LONG RAW (24), LONG VARCHAR (94) and LONG VARRAW (95) have the format which EXEC SQL VAR gives them (Table 11-2 on 11-12 refers to chapter 4 for it), with the length field of VARCHAR and the like in the buffer. So a NUMBER column which is not coerced is fetched in the internal format of Oracle (11-14).
+- NUMBER (2), FLOAT (4), VARNUM (6), VARCHAR (9), ROWID (11), DATE (12), VARRAW (15), RAW (23), LONG RAW (24), LONG VARCHAR (94) and LONG VARRAW (95) have the format which EXEC SQL VAR gives them (Table 11-2 on 11-12 refers to chapter 4 for it), with the length field of VARCHAR and the like in the buffer; with little-endian rules that length field is in the byte order of the machine, unlike EXEC SQL VAR (see below). So a NUMBER column which is not coerced is fetched in the internal format of Oracle (11-14).
 - DECIMAL (7) needs a conversion format string, `PP.+SS` or `PP.-SS` at the address in SELDFMT or BNDDFMT with its length in SELDFMTL or BNDDFMTL, which gives its precision and scale (11-7, 11-8). The format is only read for it, as the manual has formats only for packed decimals, and a negative scale is refused.
 - Refused: STRING (5) and CHARZ (97), as Table 11-2 has them for EXEC SQL VAR only; UNSIGNED (68), as it has it as not supported; DISPLAY (91), as the SQLDA has no scale for it.
 
@@ -739,8 +739,8 @@ More of Method 4, as it is here:
 - The length fields of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW (95) in such a buffer are read and written in the same byte order of the machine.
   - Note 2 of Table 11-2 (11-12): "Include the n-byte length field". Pro*COBOL declares it `PIC S9(4) COMP` (10.2, 4-21).
   - With `COMP-5=yes` the items which the precompiler generates are COMP-5, and with `COMP-5=no` "precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, 2-2). So SQLLIB reads the length field in the order of the machine.
-  - With the rules of Micro Focus the length field is therefore COMP-5. A COMP one there holding 2 is read as 512 and refused, as it is longer than the buffer.
-  - `PIC X(n) VARYING` makes its -LEN COMP here, as the option COMP5 is refused (see "COMP5 and FORMAT"), so under those rules a VARYING item is no buffer of Method 4.
+  - With the rules of Micro Focus the length field therefore has to be COMP-5. A buffer of `CALL "SQLADR"` which is a group beginning with a COMP, BINARY or COMP-4 item of 2 or 4 bytes is refused before the program runs, whatever it holds: read byte-swapped, 256 would be 1, and the manual does not tell what happens with `COMP-5=no`.
+  - `PIC X(n) VARYING` makes its -LEN COMP here, as the option COMP5 is refused (see "COMP5 and FORMAT"), so under those rules a VARYING item given to `CALL "SQLADR"` is refused in the same way.
   - EXEC SQL VAR keeps the high-order byte first: no page says whether `COMP-5=yes` converts a length field which the program declares itself ("potential host variables").
 - A buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table 11-2 on 11-12): hexadecimal with the rules of IBM, binary with those of Micro Focus (`run.floating-point`).
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system" (10.2, 11-14).

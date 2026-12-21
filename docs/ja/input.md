@@ -520,7 +520,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 外部データ型ごとのバッファ：
 
-- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94)、LONG VARRAW (95) のバッファは、EXEC SQL VAR が与えるのと同じ形式で（11-12 の Table 11-2 はそのために第 4 章を参照しています）、VARCHAR などの長さフィールドはバッファの中にあります。そのため、型を変換しない NUMBER の列は Oracle の内部形式で取り出されます（11-14）。
+- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94)、LONG VARRAW (95) のバッファは、EXEC SQL VAR が与えるのと同じ形式で（11-12 の Table 11-2 はそのために第 4 章を参照しています）、VARCHAR などの長さフィールドはバッファの中にあります。リトルエンディアンの規則ではこの長さフィールドは EXEC SQL VAR と違ってマシンのバイト順です（後述）。そのため、型を変換しない NUMBER の列は Oracle の内部形式で取り出されます（11-14）。
 - DECIMAL (7) には変換書式文字列が必要です：SELDFMT または BNDDFMT のアドレスに `PP.+SS` または `PP.-SS` を置き、その長さを SELDFMTL または BNDDFMTL に入れると、精度と位取りが決まります（11-7、11-8）。マニュアルは書式文字列をパック 10 進数だけに使えるとしているので、読むのは DECIMAL のときだけで、負の位取りは拒否されます。
 - 拒否するもの：STRING (5) と CHARZ (97) は Table 11-2 が EXEC SQL VAR 専用としているため、UNSIGNED (68) は同表がサポートしないとしているため、DISPLAY (91) は SQLDA に位取りがないため拒否されます。
 
@@ -542,8 +542,8 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - そうしたバッファにある VARCHAR (9)、VARRAW (15)、LONG VARCHAR (94)、LONG VARRAW (95) の長さフィールドも、同じくマシンのバイト順で読み書きします。
   - Table 11-2（11-12）の注 2："Include the n-byte length field"。Pro*COBOL はこれを `PIC S9(4) COMP` と宣言します（10.2、4-21）。
   - `COMP-5=yes` ではプリコンパイラが生成する項目は COMP-5 になり、`COMP-5=no` では "precompiled files generally do not run on Intel platforms" です（Getting Started for Windows 10.2、2-2）。したがって SQLLIB は長さフィールドをマシンのバイト順で読みます。
-  - そのため Micro Focus の規則では長さフィールドは COMP-5 です。そこで 2 を持つ COMP の長さフィールドは 512 と読まれ、バッファより長いため拒否されます。
-  - ここでは COMP5 オプションを拒否するため（「COMP5 と FORMAT」を参照）`PIC X(n) VARYING` の -LEN は COMP になり、これらの規則では VARYING 項目は Method 4 のバッファになりません。
+  - そのため Micro Focus の規則では長さフィールドは COMP-5 でなければなりません。`CALL "SQLADR"` のバッファが 2 または 4 バイトの COMP、BINARY、COMP-4 の項目で始まる集団項目なら、値にかかわらずプログラムの実行前に拒否します。バイトを入れ替えて読むと 256 は 1 になり、`COMP-5=no` でどうなるかはマニュアルにありません。
+  - ここでは COMP5 オプションを拒否するため（「COMP5 と FORMAT」を参照）`PIC X(n) VARYING` の -LEN は COMP になり、これらの規則では `CALL "SQLADR"` に渡した VARYING 項目も同じく拒否します。
   - EXEC SQL VAR は上位バイトが先のままです。プログラム自身が宣言した長さフィールドを `COMP-5=yes` が変換するかどうか（"potential host variables"）を述べたページはありません。
 - FLOAT (4) のバッファはプログラムの COMP-1 または COMP-2 です（Table 11-2、11-12）。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点です（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2、11-14）。

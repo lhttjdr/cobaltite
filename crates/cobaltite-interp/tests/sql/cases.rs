@@ -3042,10 +3042,16 @@ fn oracle_method_4_length_fields() {
     // Micro Focus: COMP-5 length fields, lowest byte first.
     let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP-5", false), Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
-    // A COMP length field there holds 2 as 00 02, which the machine reads as 512: more than the
-    // 10 bytes of the text, so nothing is sent.
-    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP", false), Some(OracleOptions::default())));
-    assert!(matches!(&result, Err(e) if e.contains("is 512, which is not from 0 to 10")), "{out} {result:?}");
+    // A COMP length field there is big-endian, which SQLLIB would read byte-swapped: 256 as 1, a
+    // silently wrong length. With COMP-5=no "precompiled files generally do not run on Intel
+    // platforms" (Getting Started for Windows 10.2, 2-2), so a buffer which begins with a COMP of 2
+    // or 4 bytes is refused before the program runs, whatever it holds.
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered_with(&method_4_buffers("COMP-5", "COMP", false), Some(OracleOptions::default())).map(|_| ()).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(errors.iter().any(|e| e.contains("BND-VC-LEN, which is COMP (big-endian) here")), "{errors:?}");
+    // With the rules of IBM a COMP length field is what SQLLIB reads.
+    assert!(lowered_with(&method_4_buffers("COMP", "COMP", false), Some(OracleOptions::default())).is_ok());
 }
 
 /// Oracle dynamic SQL Method 4: a buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table
