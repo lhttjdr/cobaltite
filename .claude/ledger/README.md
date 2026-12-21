@@ -93,3 +93,10 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 - (d) A worktree made from main contains a copy of `.claude/ledger`. That copy is ignored: nobody reads or writes it.
 - (e) Before the fast-forward of a batch, merge-tester commits the ledger changes of the main checkout; if it did not,
   the board owner commits them right after the push.
+
+## EC2 time (user decision 2026-12-22)
+
+- Batches are collected for about 2–3 hours, or until a dependency chain needs one; not merged as soon as two or three tips are ready.
+- Inside a task, run only the related tests. Golden full only when the task changed a grammar (`*.kg`), preprocessing or `cobaltite-core`; NIST is left to the batch merge test.
+- No separate pre-check runs (ec2-runner golden/NIST on a branch); wide-impact changes are covered by the batch full test.
+- The batch full merge test itself is never skipped.
