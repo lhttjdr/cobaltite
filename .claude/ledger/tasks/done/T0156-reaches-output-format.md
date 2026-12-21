@@ -7,7 +7,7 @@ size: M
 estimate_h: 4.5
 actual_min: 16
 progress: 100
-state: blocked
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0156-reaches-format
 branch: t0156-reaches-format
 depends: [T0145]
@@ -107,3 +107,4 @@ Tests a later implementation must pin (tests/graph, golden graph):
 
 ## Notes for others
 - 2026-12-22 PM: proposal complete; waiting for the user decision on format 10 option C (Definitions vertices). Step 1 split out as T0164. Uncommitted prototype in the worktree must not be merged.
+- 2026-12-22 PM: user decision 2026-12-22: adopt format 10 with option C (Definitions vertices); step 1 = T0164 first, format change = T0166.

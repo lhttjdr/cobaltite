@@ -5,18 +5,18 @@ owner: java-engineer
 priority: 2
 size: M
 estimate_h: 0.5
-actual_min: 31
+actual_min: 44
 progress: 100
 started: 2026-12-22 02:49
 finished: 2026-12-22 03:51
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0143-java-marks-group-move
 branch: t0143-java-marks-group-move
 depends: [T0134]
 claims: [crates/cobaltite-java MOVE/WRITE FROM translation and runtime marks]
 evidence: [Enterprise COBOL 6.4 LR p.405 (group move), pp.174, 198, 403; FROM phrase pp.304, 432, 473; INITIALIZE p.352; T0134 d8342fb7e, ed8c6c403, 6b133bd3c]
 commits: [5307d8b03, a5ec4e0c0, 78afbc3a6, 83ca1fe74]
-updated: 2026-12-22 03:51
+updated: 2026-12-22 03:55
 ---
 ## Brief
 
@@ -27,6 +27,7 @@ From T0134 (tasks/T0134-undefined-marks-follow-move.md, Open 1-2): (1) Java carr
 - 2026-12-22 03:13 → 03:17 java-engineer (4 min)
 - 2026-12-22 03:29 → 03:32 java-engineer (4 min)
 - 2026-12-22 03:47 → 03:51 java-engineer (4 min)
+- 2026-12-22 03:42 → 03:55 reviewer (13 min)
 
 ## Log
 - 2026-12-22 02:49 java-engineer: started; worktree ../koopa-rs-t0143-java-marks-group-move at d8342fb7e
@@ -61,3 +62,5 @@ Commit 5307d8b03 on branch t0143-java-marks-group-move (base d8342fb7e).
 - 2026-12-22 05:45 pm: blocked on T0134 next tip (merged 6f03c7047 as a5ec4e0c0; tests green). Resume: merge T0134 new tip, rerun, then review.
 - 2026-12-22 PM: held in review until T0134 is re-reviewed; then merge its final tip and review together.
 - 2026-12-22 PM: stray files note is stale: neither 6b133bd3c nor 83ca1fe74 contains options.rs.n or undefined.rs.new (git ls-tree).
+- 2026-12-22 03:55 reviewer: VERDICT approve (83ca1fe74). Read-only, no cargo. Checked: carry order in WRITE/REWRITE FROM (take in undefined_before, Cobol.carry right after the FROM move, before checking()), INITIALIZE (only Moves with BY identifier; FASTINIT/pointer cases refuse or do not carry, as in run), group->number (all group-move number targets are in areas.tested, so put_bytes covers every size/sign; text pad/cut = alphanumeric move), carries() gate for LINKAGE/EXTERNAL/GLOBAL and not_first, RELEASE never carries (Release unfollowed -> carries_marks false). Merges: diff 6b133bd3c..83ca1fe74 is only the task's 7 files (5307d8b03 + UWEXT); compatibility en/zh/ja consistent. Minor: no D case for INITIALIZE (only UINIT); T0134 docs line "such programs: MOVE carries no marks" could say WRITE FROM/INITIALIZE too.
+- 2026-12-22 PM: review approved (03:55). Merge only together with T0134 final tip (Java leak fix pending); if T0134 changes java/src, re-merge and rerun java files_and_calls. Optional next round: INITIALIZE success case (files_and_calls.rs:575); compatibility.md T0134 paragraph to mention WRITE/REWRITE FROM and INITIALIZE.

@@ -2,7 +2,7 @@
 id: T0068
 title: "T-SQL: an interpreter for the procedures COBOL calls through OpenESQL"
 owner: manual-researcher
-state: review
+state: blocked
 priority: high
 size: M
 estimate_h: 1
@@ -64,3 +64,4 @@ Proposed split (owner procobol-engineer):
 - PM/user: units 2 and the cross-check need a real SQL Server (Microsoft's Linux container, Developer edition, ACCEPT_EULA) on EC2; its licence acceptance is a user decision, as the IBM MQ one was.
 - 2026-12-22 PM: key name `tsql` confirmed (parallel to `plsql`); split into tasks after review (core interpreter L ~6h, database path M needs SQL Server licence decision, built-ins M, later items only if programs need them, Java later). Medium priority (interpreter work, like PL/SQL).
 - 2026-12-22 PM: user questioned the need for SQL Server; T-SQL interpreter follow-ups are NOT created; research stays as docs (after review). No SQL Server licence/container. Reopen only if the user asks.
+- 2026-12-22 PM: review approve with fixes (next round, docs-writer): evidence.md:1820 TRIM/LTRIM/RTRIM/STRING_SPLIT in 2022 are new arguments, not new functions; RETURN NULL warning has no SQLSTATE/SQLCODE page -> refusal list; Native Client-sourced rules (PRINT, RAISERROR, output params last) marked as inference for 2022/2025; GET NEXT RESULT SET 0 is implied, say so. Follow-up implementation shelved (user).

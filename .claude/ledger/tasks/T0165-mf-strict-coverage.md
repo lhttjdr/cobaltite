@@ -30,3 +30,4 @@ The Strict mode cells of MF 3.0–12.0 say ✔ although the specs carry about 77
 ## Result
 
 ## Notes for others
+- 2026-12-22 PM: use the rule decided in T0036 Log (2026-12-22 PM): sourced known:/flagged decisions are not gaps; only real gaps keep ◐.

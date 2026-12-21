@@ -2,7 +2,7 @@
 id: T0119
 title: "CICS translator options as directives: CBL XOPTS(...) and CICSECM(...)"
 owner: runtime-engineer
-state: review
+state: blocked
 priority: high
 size: M
 estimate_h: 1.2
@@ -37,6 +37,7 @@ User-approved follow-up of T0071 (tasks/T0071-cics-ims-implementations.md, Resul
 - 2026-12-22 03:45 runtime-engineer: EC2 rules lib/cics_translator/mf_directives 30+6+2 passed; interp cics 58, cics_options 3, dli 14, options 20 passed; semantics all 13 binaries passed; check --workspace --tests 0 warnings
 - 2026-12-22 03:48 runtime-engineer: docs cics.md "Translator options", compatibility.md (products row + options paragraph), precompilers.md, en/zh/ja; todo.md item replaced by open point XOPTS-without-CICS (p. 86); manual_pages 2 passed
 - 2026-12-22 03:50 runtime-engineer: commit 4280f15f5 in t0119-cics-xopts; progress 100 (brief steps: code, tests, docs, commit)
+- 2026-12-22 03:57 reviewer: verdict CHANGES REQUESTED (minor) on 4280f15f5, read-only, no cargo. (1) options.rs:3294 NOCICSECM does not reset cics_linkage: cobol.dir CICSECM(LINKAGE=NO) + --directives NOCICSECM keeps NOLINKAGE. (2) calls.rs:886-889 Some(empty) for every outermost program under NOLINKAGE: wrong known-empty by_cics header for non-CICS programs (was None) and for explicit USING DFHEIBLK DFHCOMMAREA. (3) cics.rs:877-880 uses is by EIB field name only: EIB read through own names (MY-TRNID, MOVE DFHEIBLK) gets unknown fields silently; NOLINKAGE makes this the main path; fix or document as open. (4) doubt cics.rs:908 parameters refusal also hits CALLed subprograms (caller passes params, not CICS); reason text wrong there. (5) options.rs:333 OPT accepted with no page and no test. Open item XOPTS-without-CICS documented in todo. Docs en/zh/ja, CJK spacing, page numbers (APG pp. 86-96, HRCORHCPRE01-07, HRCDRHCDIR9K) checked OK; no vendor comparison.
 
 ## Result
 Commit 4280f15f5 (branch t0119-cics-xopts).
@@ -52,3 +53,4 @@ Commit 4280f15f5 (branch t0119-cics-xopts).
 
 ## Notes for others
 - 2026-12-22 PM: SP accepted is OK (it only lets the translator accept system commands, which are refused anyway; CICS(SP) test existed). Review dispatched (read-only).
+- 2026-12-22 PM: review 03:57 changes requested; next round (runtime-engineer): (1) NOCICSECM must reset cics_linkage (options.rs:3294); (2) commarea_parameter only for programs that use CICS, keep explicit USING DFHEIBLK DFHCOMMAREA and its LINK COMMAREA data flow (calls.rs:886-889); (3) EIB check by names misses own-record fields under NOLINKAGE and ADDRESS EIB overlays (ir cics.rs:877-880): fix (check by offset in the EIB) or refuse, else todo.md; (4) PM decision: refuse parameters only for a program entered by CICS (transaction start, LINK, XCTL); a program reached by CALL takes its caller's parameters (cics.rs:908); (5) OPT accepted without a page (options.rs:333-336): cite or refuse, test; (7) IBM CICS(NOLINKAGE) then NOCICS: note it.

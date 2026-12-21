@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 18
 progress: 100
-state: review
+state: blocked
 worktree: ../koopa-rs-t0154-euc-kana
 branch: t0154-euc-kana
 depends: []
@@ -38,3 +38,4 @@ Conclusion: Micro Focus counts fixed-format columns in bytes (FLAGEUC msg 1092 H
 ## Notes for others
 - Pages saved under reference/ (not committed): reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html, reference/micro-focus/t0154/msg12-{nlk1742953220937,rmb1742953221009,oan1742953221084}.json, reference/oracle/t0154/J06341-01.pdf (+ j.txt). README/SHA256SUMS rows not added.
 - PM: a follow-up code task is needed to drop the T0123 refusal (8203f8dd7) and to check that the MF fixed-format reader counts bytes of --encoding; it should add the tests named in Result.
+- 2026-12-22 PM: review approve with minor fixes (next round, docs-writer): evidence.md:1790 label the Pro*COBOL half as the user decision of 2026-12-22 (count bytes of --encoding) on indirect evidence; :1796 glossary "print line" -> say it is an inference; ja:1775-1776 full-width colons. Registration of t0154 pages is in T0153.
