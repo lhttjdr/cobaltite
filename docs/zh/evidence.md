@@ -293,6 +293,31 @@
 - `SWITCH-TYPE` 搭配 `BS2000`、`TSW` 和 `USW`。
 - `ARITHMETIC"OSVS"` 搭配 "intermediate results"。
 
+<a id="mf-old-manuals-download"></a>
+
+## Micro Focus：旧手册下载的结束，及其中的运行时规则
+
+[tools/mf-manuals](../../tools/mf-manuals/README.md) 的下载已经结束：Wayback Machine 里这些书再没有别的内容。下载来的书对尚不清楚的运行时规则（[semantic-rules.md](semantic-rules.md#运行时规则)）没有新的说明；只有一个版本的一个数字不同。检查于 2026-12-21。
+
+下载情况，按 `tools/mf-manuals/cdx.txt`（2026-12-15 的 CDX 列表）对 `jobs.sh` 的全部 23 本书，以及按 `list-ed21.tsv` 和 `list-see60ux.tsv` 核对：
+
+- 列出的文件都在 `reference/micro-focus/` 中，只缺 20 个。
+- 2026-12-21 按每个快照和前缀重新请求了 22 个。Mainframe Express 3.0 的 `lhdebu01.htm` 和 `lhdebu06.htm`（Debug Module）取到了。其余 20 个存档回答 404，或给出别的页面代替文件：Object COBOL 4.1 的 16 张图（`lrclan06.gif` 至 `lrclan27.gif`、`lrfrnt01.gif`、`lrpdf301.gif` 至 `lrpdf306.gif`），以及 Net Express 5.0、Server Express 4.0 SP2 和 5.0、Mainframe Express 3.0 的 `lhpdf60t.htm`。
+- 目录里有、但 `cdx.txt` 没有列出的页面（例如 Server Express 4.0 SP2 的 304 个 `lh` 页面，其英文语言参考改从 amc 的镜像取得），在这些前缀下存档里没有。
+
+检索的书，即 `MF-run.toml` 的头部尚未列出的：Mainframe Express 2.5 SP1 和 3.0，Server Express 2.0.11 SP1、4.0 和 6.0，Object COBOL Developer Suite 4.1.40 和 4.2，英文的 Server Express 4.0 SP1，英文的 Enterprise Developer 2.1，Studio Enterprise Edition 6.0 for UNIX，Net Express 5.0 WrapPack 3、5.1 WrapPack 1 和 6.0。其中所写：
+
+- 被包含程序中的 `SORT-RETURN`：这个特殊寄存器只写了 S9(4) COMP，放入 16 结束排序（Mainframe Express 3.0 的 `lhclan`、`lhpdfc04`、`lhpdfa01`，其他书相同）；只有 `LINAGE-COUNTER`、`LINE-COUNTER` 和 `PAGE-COUNTER` 写明在有 GLOBAL 子句时是全局名。
+- 声明（`USE`）：与以前检索过的书规则相同（Mainframe Express 3.0 的 `lhpdfc0c`，2.5 SP1 的 `lrpdfc`，Enterprise Developer 2.1 的 `HRLHLHPDFC0C`）；没有写已关闭的文件。
+- 符号不分离的项目的 `DISPLAY`：同样的格式 1 一般规则 1（"converted to USAGE DISPLAY with separate sign"，Mainframe Express 2.5 SP1 的 `lrpdf8`）；没有显示 `COMP-3`、`SIGN LEADING` 或 `COMP-X` 的例子。
+- 浮点：表达式按浮点求值时 "all truncation of intermediate results ceases"，且 "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree"（Mainframe Express 3.0 的 `lhpdf603`，Server Express 2.0.11 SP1 和 Object COBOL Developer Suite 4.1.40 的 `lrpdf6`）；没有精度。
+- 除以零："the results of division by zero when no ON SIZE ERROR phrase is specified are unpredictable"，`CHECKDIV` 与以前的书相同（Mainframe Express 3.0 的 `lrpdf6`，Server Express 2.0.11 SP1 和 Object COBOL Developer Suite 4.1.40 的 `cyadir`）。
+- 行顺序文件：`REWRITE` 和运行时开关 N、T 与以前相同（Mainframe Express 2.5 SP1 的 `lrpdfb`，Enterprise Developer 2.1 的 `HRLHLHPDFB05`）；RM/COBOL 的页面要求记录长度相同（Mainframe Express 3.0 的 `lhdrmf01`，`HRLHLHDRMF01U921`）。没有写比记录长的行，也没有写前面没有 NUL 的控制字符。
+- 递归：仍是两段不一致的文字（Server Express 2.0.11 SP1 的 `lrpdfx`："The RECURSIVE clause is also implied for a program in which the Local-Storage Section is specified"；Object COBOL Developer Suite 4.1.40 的 `lrpdf3`："The COBOL system allows recursion in programs if and only if a Local-Storage Section appears in the program"）。
+- 级别 13 至 15 的内部函数：这些书都不属于这些级别；这里的 Net Express 6.0 页面（`lhpdf790`）没有列表（见[上文](#mf-functions-13-15)）。
+
+不同的数字：Server Express 2.0.11 SP1 的 `lrpdf6.htm` 写 `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits"；这里这句话的其他 24 个副本（Net Express 4.0 至 5.1 WrapPack 1，Server Express 2.2 SP1 至 5.1 WrapPack 2，Mainframe Express 3.0，Enterprise Developer 2.1 的 `HRLHLPDF603S005`，Visual COBOL 11.0 和 12.0）都写 40。
+
 ## PL/SQL：NUMBER 的运算和 Oracle Database Free 23.26 的报错
 
 Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同的行为。解释器以手册为准，手册没写时以实测为准；手册有结论而 Oracle 做得不同的用例标了 `oracle = false`（crates/cobaltite-plsql/tests/cases/number.toml）。
