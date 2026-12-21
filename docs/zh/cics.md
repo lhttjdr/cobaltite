@@ -405,10 +405,11 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
   - `START` 也没有：它的 `RESP2` 1“The dynamic routing program rejected the START request”和 2（`CHANNEL` 被送到不支持它的系统）与名字无关（dfhp4_start）。
 - `EIBRCODE`：文件、队列、`START` 和 `CANCEL` 命令的第 0 字节是 X'D0'，并且“When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE”（API 参考 5.3 的 EIB 字段，EIBRCODE，注 1 和图 5，第 899 页）。
   - 对没有任何系统使用的名字，它们是 X'0C00'，“name not that of TCTSE”；X'0C04' 是“name not that of remote TCTSE”。
-  - 该表中 `LINK` 没有 `SYSIDERR` 一行，所以在它之后使用 `EIBRCODE` 的程序被拒绝。
+  - 该表中 `LINK` 没有 `SYSIDERR` 一行，所以它的第 3 字节是 `EIBRESP`，即 X'35'，与所有没有行的条件一样：“byte 3 of EIBRCODE has the same value as EIBRESP”（EIBRCODE 的注）。
+  - `cics.conditions` 因别的原因（例如链路停用）给出的 `SYSIDERR` 会有别的第 1、2 字节（X'08..' 是“sysid is not available”），描述没有给出：这时使用 `EIBRCODE` 的程序被拒绝。
 - 远程资源：“Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local”（Intercommunication Guide 5.3，SC34-7415-00，“Function shipping exception conditions”）。“The link to the remote system is out of service”时也是 `SYSIDERR`。
 - 带 `SYSID` 时，“If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition”（dfhp4_write）。缺少它们时“an INVREQ with RESP2=23 might occur”：“might”不是规则，所以这样的命令被拒绝。
-  - `READ` 总是需要 `LENGTH`，“This option must be specified if SYSID is specified”，没有 `RBA` 和 `RRN` 时还需要 `KEYLENGTH`（dfhp4_read）；`READNEXT` 和 `READPREV` 没有它们时两者都需要（dfhp4_readnext、dfhp4_readprev）。
+  - `READ`、`READNEXT`、`READPREV`、`WRITE` 和 `REWRITE` 总是需要 `LENGTH`，“This option must be specified if SYSID is specified”（dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）；前四个在没有 `RBA` 和 `RRN`（`WRITE` 还有 `XRBA`）时还需要 `KEYLENGTH`。
   - `DELETE`、`STARTBR` 和 `RESETBR` 没有 `RBA` 和 `RRN` 时需要 `KEYLENGTH`（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
   - `WRITE` 的 `LENGTH`“must either be specified explicitly or must be capable of being defaulted from the FROM option”，这只针对汇编语言和 PL/I；没有提到 COBOL，所以必须写出。
 - 带 `SYSID` 的 `LINK` 在另一个区域中把程序作为分布式程序链接（DPL）的服务器运行：“A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition”（dfhp4_link）。在那里终端等命令是 `INVREQ` 200，“A distributed program link server application ...”，并且“RESP2 values are not returned for conditions occurring on DPL requests”。
@@ -422,7 +423,7 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - `RBA` 只用于“VSAM ESDS base data sets only”；对非 RLS 方式的键顺序文件用 `RBA` 的 `WRITE` 做什么没有说明，所以仍被拒绝。
 - Micro Focus 的 File Handler 说明了它把记录地址放在哪里（Server Express 4.0 SP2，`fhexfh.htm`，“Relative Byte Addressing”），没有说明怎么计数。
 - 描述用 `new-rbas` 按 `WRITE` 的顺序给出文件每条新记录的地址，每个都在已有记录和前面的地址之后；超出列表的 `WRITE` 被拒绝。
-- 对可恢复文件做了这样的 `WRITE` 之后的 `SYNCPOINT ROLLBACK` 被拒绝，因为没有页面说明那个地址会怎样。
+- 对可恢复文件做了这样的 `WRITE` 之后的 `SYNCPOINT ROLLBACK` 被拒绝：“CICS cannot remove new records added by the unit of work”；站点的全局用户出口 XFCLDEL 可以把记录标为已删除，没有它时“CICS handles the unit of work as backout-failed”（Recovery and Restart Guide 5.3，SC34-7424-00，“BDAM files and VSAM ESDS files”）。这里两者都不知道。
 
 `READNEXT` 和 `READPREV` 的 `TOKEN`。对不以 RLS 方式打开的文件（这是默认），`UPDATE` 或 `TOKEN` 是 `INVREQ` 54；只有描述标为 RLS 的文件才得到令牌。
 

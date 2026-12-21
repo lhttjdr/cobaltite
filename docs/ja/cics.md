@@ -405,10 +405,11 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
   - `START` でもなし：その `RESP2` 1「The dynamic routing program rejected the START request」と 2（`CHANNEL` がそれをサポートしないシステムに送られたとき）は名前についてのものではありません（dfhp4_start）。
 - `EIBRCODE`：ファイル、キュー、`START`、`CANCEL` のコマンドではバイト 0 が X'D0' で、「When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE」です（API リファレンス 5.3 の EIB フィールド、EIBRCODE、注 1 と図 5、899 ページ）。
   - どのシステムの名前でもない名前では X'0C00'、「name not that of TCTSE」です。X'0C04' は「name not that of remote TCTSE」です。
-  - その表には `LINK` の `SYSIDERR` の行がないので、そのあと `EIBRCODE` を使うプログラムは拒否されます。
+  - その表には `LINK` の `SYSIDERR` の行がないので、行のないほかの条件と同じく、バイト 3 が `EIBRESP`、つまり X'35' です：「byte 3 of EIBRCODE has the same value as EIBRESP」（EIBRCODE の注）。
+  - `cics.conditions` がほかの原因（リンクの使用不可など）で与える `SYSIDERR` は、別のバイト 1、2（X'08..' は「sysid is not available」）を持ちますが、記述はそれを与えません。そのとき `EIBRCODE` を使うプログラムは拒否されます。
 - リモートのリソース：「Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local」（Intercommunication Guide 5.3、SC34-7415-00、「Function shipping exception conditions」）。「The link to the remote system is out of service」のときも `SYSIDERR` です。
 - `SYSID` 付きでは「If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition」（dfhp4_write）。それらがないと「an INVREQ with RESP2=23 might occur」ですが、「might」は規則ではないので、そのようなコマンドは拒否されます。
-  - `READ` は常に `LENGTH` が必要で（「This option must be specified if SYSID is specified」）、`RBA` と `RRN` がなければ `KEYLENGTH` も必要です（dfhp4_read）。`READNEXT` と `READPREV` は、それらがなければ両方が必要です（dfhp4_readnext、dfhp4_readprev）。
+  - `READ`、`READNEXT`、`READPREV`、`WRITE`、`REWRITE` は常に `LENGTH` が必要です（「This option must be specified if SYSID is specified」、dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）。最初の四つは、`RBA` と `RRN`（`WRITE` では `XRBA` も）がなければ `KEYLENGTH` も必要です。
   - `DELETE`、`STARTBR`、`RESETBR` は、`RBA` と `RRN` がなければ `KEYLENGTH` が必要です（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
   - `WRITE` の `LENGTH` は「must either be specified explicitly or must be capable of being defaulted from the FROM option」ですが、これはアセンブラー言語と PL/I についてです。COBOL は挙げられていないので、書く必要があります。
 - `SYSID` 付きの `LINK` は、プログラムをほかのリージョンで分散プログラムリンク（DPL）のサーバーとして実行します：「A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition」（dfhp4_link）。そこでは端末のコマンドなどが `INVREQ` 200、「A distributed program link server application ...」で、「RESP2 values are not returned for conditions occurring on DPL requests」です。
@@ -422,7 +423,7 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - `RBA` は「VSAM ESDS base data sets only」です。RLS モードでないキー順ファイルへの `RBA` 付き `WRITE` が何をするかは書かれていないので、拒否のままです。
 - Micro Focus の File Handler は、レコードのアドレスをどこに置くかは述べていますが（Server Express 4.0 SP2、`fhexfh.htm`、「Relative Byte Addressing」）、どう数えるかは述べていません。
 - 記述ファイルは `new-rbas` で、ファイルの新しいレコードそれぞれのアドレスを `WRITE` の順に与えます。どれも既存のレコードとその前のアドレスより後です。一覧を超える `WRITE` は拒否されます。
-- 回復可能なファイルへのそのような `WRITE` のあとの `SYNCPOINT ROLLBACK` は、そのアドレスがどうなるかどのページにもないので拒否されます。
+- 回復可能なファイルへのそのような `WRITE` のあとの `SYNCPOINT ROLLBACK` は拒否されます：「CICS cannot remove new records added by the unit of work」。サイトのグローバルユーザー出口 XFCLDEL がレコードに削除の印を付けることがあり、それがなければ「CICS handles the unit of work as backout-failed」です（Recovery and Restart Guide 5.3、SC34-7424-00、「BDAM files and VSAM ESDS files」）。ここではどちらも分かりません。
 
 `READNEXT` と `READPREV` の `TOKEN`。RLS モードで開かれないファイル（これが省略時）では、`UPDATE` や `TOKEN` は `INVREQ` 54 です。トークンを得るのは、記述ファイルが RLS と指定したファイルだけです。
 

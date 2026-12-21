@@ -513,9 +513,10 @@ fn the_local_system() {
 /// the queues of transient data and CANCEL (dfhp4_deleteqts, dfhp4_writeqtd, dfhp4_cancel); RESP2
 /// 1 and 2 of START are for routing and CHANNEL (dfhp4_start). Bytes 1 and 2 of EIBRCODE are
 /// X'0C00', "name not that of TCTSE" (EIB fields, EIBRCODE, note 1 and figure 5); LINK has no row
-/// for SYSIDERR there. A system which `cics.systems` describes would have the command shipped to
+/// for SYSIDERR there, so its byte 3 is EIBRESP (the note of EIBRCODE). A system which
+/// `cics.systems` describes would have the command shipped to
 /// it, which is refused; so is a command for a file without the LENGTH or KEYLENGTH that "cannot be
-/// found in the resource definition" then (dfhp4_read, dfhp4_readnext, dfhp4_readprev,
+/// found in the resource definition" then (dfhp4_read, dfhp4_readnext, dfhp4_readprev, dfhp4_rewrite,
 /// dfhp4_write, dfhp4_delete, dfhp4_startbr, dfhp4_resetbr). Enterprise Developer 11.0 fully
 /// supports SYSID (HRRHCAPIAR01, AR02, AR03, AW0X, AR06, AW13, AL01, AS2C, AS2F).
 #[test]
@@ -538,8 +539,15 @@ fn systems_which_are_not_defined() {
         "+00000053+00000130\nD00C\n+00000053+00000130\n+00000053+00000130\n+00000053+00000130\n+00000053+00000004\nD00C\n\
          +00000053+00000004\n+00000053+00000000\n+00000053+00000000\n+00000053+00000000\nD00C\n+00000053+00000000\n");
     check(&toml, "CICS{LINK PROGRAM('Q') SYSID('CICZ') RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000053+00000018\n");
-    fails(&toml, "CICS{LINK PROGRAM('Q') SYSID('CICZ') RESP(R)}. MOVE EIBRCODE TO C.",
-        "not supported: SYSIDERR of LINK in a program which uses EIBRCODE, as the API reference gives no byte 0 of EIBRCODE for it");
+    // LINK has no row for SYSIDERR in the table of EIBRCODE, so byte 3 is EIBRESP, X'35', as the
+    // note of EIBRCODE has it for a condition without one.
+    check(&toml, "CICS{LINK PROGRAM('Q') SYSID('CICZ') RESP(R)}. MOVE EIBRCODE TO C. IF C = X'000000350000' DISPLAY 'byte 3'.", "byte 3\n");
+    // A SYSIDERR of the description for another cause, such as a link out of service, has bytes 1
+    // and 2 which figure 5 gives by the cause, and the description does not.
+    let forced = format!("{toml}[[cics.conditions]]\ncommand = \"READ FILE('CUST') ... SYSID('CICB') ...\"\ncondition = 'SYSIDERR'\nresp2 = 130\n");
+    fails(&forced, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB') RESP(R) RESP2(R2)}. MOVE EIBRCODE TO C.",
+        "not supported: SYSIDERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause");
+    check(&forced, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB') RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000053+00000130\n");
     fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') LENGTH(L) KEYLENGTH(2) SYSID('CICB')}.",
         "not supported: SYSID('CICB'), a remote system which `cics.systems` describes, as commands are not shipped to another system");
     fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') KEYLENGTH(2) SYSID('CICZ')}.",
@@ -548,9 +556,13 @@ fn systems_which_are_not_defined() {
     fails(&toml, "CICS{WRITE FILE('CUST') FROM(REC) RIDFLD(K) LENGTH(5) SYSID('CICB')}.", "EXEC CICS WRITE with SYSID of another system and without KEYLENGTH");
     fails(&toml, "CICS{STARTBR FILE('CUST') RIDFLD(K) SYSID('CICZ')}.", "EXEC CICS STARTBR with SYSID of another system and without KEYLENGTH");
     fails(&toml, "CICS{DELETE FILE('CUST') RIDFLD(K) SYSID('CICZ')}.", "EXEC CICS DELETE with SYSID of another system and without KEYLENGTH");
-    // With RBA or RRN neither is needed, but LENGTH of READ always is.
-    check(&toml, "CICS{WRITE FILE('CUST') FROM(REC) RIDFLD(R) RRN SYSID('CICZ') RESP(R)}. DISPLAY R.", "+00000053\n");
+    // With RBA or RRN KEYLENGTH is not needed, but LENGTH always is.
+    check(&toml, "CICS{WRITE FILE('CUST') FROM(REC) RIDFLD(R) LENGTH(5) RRN SYSID('CICZ') RESP(R)}. DISPLAY R.", "+00000053\n");
+    fails(&toml, "CICS{WRITE FILE('CUST') FROM(REC) RIDFLD(R) RRN SYSID('CICZ')}.", "EXEC CICS WRITE with SYSID of another system and without LENGTH");
     fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD(R) RRN SYSID('CICZ')}.", "EXEC CICS READ with SYSID of another system and without LENGTH");
+    fails(&toml, "CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(R) RBA SYSID('CICZ')}.", "EXEC CICS READNEXT with SYSID of another system and without LENGTH");
+    fails(&toml, "CICS{REWRITE FILE('CUST') FROM(REC) SYSID('CICZ')}.", "EXEC CICS REWRITE with SYSID of another system and without LENGTH");
+    check(&toml, "CICS{REWRITE FILE('CUST') FROM(REC) LENGTH(5) SYSID('CICZ') RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000053+00000130\n");
     let wrong = |toml: &str, expected: &str| {
         let error = Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).err().expect("it is wrong").to_string();
         assert!(error.contains(expected), "{error}");
@@ -649,7 +661,7 @@ fn write_to_entry_sequenced_files() {
     fails(toml, "CICS{WRITE FILE('BIG') FROM(REC) RIDFLD(RB) RBA}.", "not supported: RBA for BIG, which is an extended entry-sequenced file");
     let recoverable = toml.replacen("new-rbas = [200, 305]\n", "new-rbas = [200, 305]\nrecoverable = true\n", 1);
     fails(&recoverable, "MOVE 0 TO RB. MOVE 'x' TO REC. CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}. CICS{SYNCPOINT ROLLBACK}.",
-        "not supported: SYNCPOINT ROLLBACK of WRITE to LOG, which is entry-sequenced, as no page tells what becomes of the address of the new record");
+        "not supported: SYNCPOINT ROLLBACK of WRITE to LOG, which is entry-sequenced, as CICS cannot remove the new record, and what then happens depends on the XFCLDEL exit of the site");
     let (out, result, _) = run(&recoverable, "MOVE 0 TO RB. MOVE 'six' TO REC. CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}. CICS{SYNCPOINT}. CICS{SYNCPOINT ROLLBACK}. DISPLAY RB.");
     assert_eq!((out.as_str(), result), ("EXEC CICS WRITE FILE('LOG') FROM('six  ') RIDFLD(200) RBA\nEXEC CICS SYNCPOINT\nEXEC CICS SYNCPOINT ROLLBACK\n+00000200\n", Ok(0)));
     let wrong = |toml: &str, expected: &str| {
@@ -659,7 +671,7 @@ fn write_to_entry_sequenced_files() {
     let log = "[cics]\n[[cics.files]]\nname = 'LOG'\nentry-sequenced = true\nrecord-length = 5\nrecords = [{ rba = 100, record = 'one  ' }]\n";
     wrong(&format!("{log}new-rbas = [100]"), "each of new-rbas of LOG must be beyond the records and the new-rbas before it, as WRITE adds a record at the end");
     wrong(&format!("{log}new-rbas = [200, 150]"), "each of new-rbas of LOG must be beyond");
-    wrong(&format!("{log}new-rbas = [5000000000]"), "a new rba of LOG, which is not extended, is less than 4294967295");
+    wrong(&format!("{log}new-rbas = [5000000000]"), "a new rba of LOG, which is not extended, must be less than 4294967295");
     wrong(&format!("{log}new-rbas = ['x']"), "new-rbas must be a list of numbers from 0 on");
     wrong("[cics]\n[[cics.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 5\nnew-rbas = [0]", "only an entry-sequenced file has new-rbas: CUST");
 }

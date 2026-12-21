@@ -1147,6 +1147,7 @@ Found:
 - The pages of CICS TS 6.x and 5.6 for READNEXT, WRITE, "CICS-supported conversions" (dfht8kn) and "Latin-1 and Latin-9" (dfht8c0067), and FILE attributes of 5.5 (dfha4_attributes), through a web fetch.
 - CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 (1991), already in `reference/ibm/`, "Full function BMS", page 189: the page list of `SET` and that the format of the data stream is not guaranteed.
 - Bytes 1 and 2 of EIBRCODE for `SYSIDERR`: CICS TS 5.3 API reference SC34-7402-00, EIB fields, EIBRCODE note 1 and figure 5 (printed page 899, page 913 of the PDF), checked on the page text with `pdftotext -raw` (2026-12-21): X'0C00' is "name not that of TCTSE", X'0C04' "name not that of remote TCTSE"; EIBFN X'0E' (`LINK`) has no row for `SYSIDERR`.
+- Backout of a `WRITE` to an ESDS: CICS TS 5.3 Recovery and Restart Guide SC34-7424-00 (`dfht2h00.pdf` at the same place, found on 2026-12-21 by trying the names `dfha*`, `dfhe*`, `dfhs1`, `dfht2` to `dfht5`), "Transaction backout", "BDAM files and VSAM ESDS files" (pages 18 and 19): "CICS cannot remove new records added by the unit of work"; the XFCLDEL global user exit may flag the record as deleted, and without one "CICS handles the unit of work as backout-failed"; also "Logical delete not performed" (page 24). Neither is in a description, so `SYNCPOINT ROLLBACK` then stays refused.
 
 Not found:
 

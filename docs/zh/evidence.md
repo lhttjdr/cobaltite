@@ -1128,6 +1128,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - 通过网页抓取读到的 CICS TS 6.x 和 5.6 的 READNEXT、WRITE、“CICS-supported conversions”（dfht8kn）和“Latin-1 and Latin-9”（dfht8c0067），以及 5.5 的 FILE attributes（dfha4_attributes）。
 - `reference/ibm/` 中已有的 CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1（1991），“Full function BMS”，第 189 页：`SET` 的页面列表，以及数据流格式不保证不变。
 - `SYSIDERR` 时 EIBRCODE 的第 1、2 字节：CICS TS 5.3 API 参考 SC34-7402-00，EIB 字段，EIBRCODE 注 1 和图 5（印刷页第 899 页，PDF 第 913 页），2026-12-21 用 `pdftotext -raw` 核对页面文字：X'0C00' 是“name not that of TCTSE”，X'0C04' 是“name not that of remote TCTSE”；EIBFN X'0E'（`LINK`）没有 `SYSIDERR` 一行。
+- 对 ESDS 的 `WRITE` 的回退：CICS TS 5.3 Recovery and Restart Guide SC34-7424-00（同一位置的 `dfht2h00.pdf`，2026-12-21 依次尝试 `dfha*`、`dfhe*`、`dfhs1`、`dfht2` 到 `dfht5` 找到），“Transaction backout”，“BDAM files and VSAM ESDS files”（第 18、19 页）：“CICS cannot remove new records added by the unit of work”；全局用户出口 XFCLDEL 可以把记录标为已删除，没有它时“CICS handles the unit of work as backout-failed”；另见“Logical delete not performed”（第 24 页）。描述中两者都没有，所以这时的 `SYNCPOINT ROLLBACK` 仍被拒绝。
 
 没有找到的：
 

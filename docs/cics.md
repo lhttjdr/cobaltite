@@ -553,15 +553,20 @@ system, with the conditions of a local one, and is refused for now.
   5.3, page 899).
   - For a name which no system has, they are X'0C00', "name not that of TCTSE"; X'0C04' is "name not that of remote
     TCTSE".
-  - `LINK` has no row for `SYSIDERR` in that table, so a program which uses `EIBRCODE` is refused after it.
+  - `LINK` has no row for `SYSIDERR` in that table, so its byte 3 is `EIBRESP`, X'35', as for every condition without a
+    row: "byte 3 of EIBRCODE has the same value as EIBRESP" (the note of EIBRCODE).
+  - A `SYSIDERR` which `cics.conditions` gives for another cause, such as a link out of service, would have other bytes
+    1 and 2 (X'08..' is "sysid is not available"), which the description does not tell: a program which uses
+    `EIBRCODE` is refused then.
 - A remote resource: "Requests that are shipped to a remote system can raise any of the exception conditions for the
   command that can occur if the resource is local" (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping
   exception conditions"). `SYSIDERR` also comes when "The link to the remote system is out of service".
 - With `SYSID`, "If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they
   cannot be found in the resource definition" (dfhp4_write). Without them, "an INVREQ with RESP2=23 might occur": as
   "might" is no rule, such a command is refused.
-  - `READ` always needs `LENGTH`, "This option must be specified if SYSID is specified", and `KEYLENGTH` without `RBA`
-    and `RRN` (dfhp4_read); `READNEXT` and `READPREV` need both without them (dfhp4_readnext, dfhp4_readprev).
+  - `READ`, `READNEXT`, `READPREV`, `WRITE` and `REWRITE` always need `LENGTH`, "This option must be specified if SYSID
+    is specified" (dfhp4_read, dfhp4_readnext, dfhp4_readprev, dfhp4_write, dfhp4_rewrite); the first four also need
+    `KEYLENGTH` without `RBA` and `RRN` (and `XRBA` for `WRITE`).
   - `DELETE`, `STARTBR` and `RESETBR` need `KEYLENGTH` without `RBA` and `RRN` (dfhp4_delete, dfhp4_startbr,
     dfhp4_resetbr).
   - `LENGTH` of `WRITE` "must either be specified explicitly or must be capable of being defaulted from the FROM option"
@@ -591,8 +596,10 @@ address, and no page of CICS tells how, so the description gives it, and this is
   "Relative Byte Addressing"), not how it is counted.
 - The description has `new-rbas`, the address of each new record of a file in the order of the `WRITE`s, each beyond
   the records and those before it; a `WRITE` beyond the list is refused.
-- `SYNCPOINT ROLLBACK` after such a `WRITE` to a recoverable file is refused, as no page tells what becomes of the
-  address.
+- `SYNCPOINT ROLLBACK` after such a `WRITE` to a recoverable file is refused: "CICS cannot remove new records added by
+  the unit of work"; the global user exit XFCLDEL of the site may flag the record as deleted, and without one "CICS
+  handles the unit of work as backout-failed" (Recovery and Restart Guide 5.3, SC34-7424-00, "BDAM files and VSAM ESDS
+  files"). Neither is known here.
 
 `TOKEN` of `READNEXT` and `READPREV`. For a file which is not opened in RLS mode, the default, `UPDATE` or `TOKEN` is
 `INVREQ` 54; only a file which the description marks as RLS gets a token.

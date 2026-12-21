@@ -516,7 +516,7 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
                 // no rule for it here.
                 Some(Number::Rba(n)) if is_extended => n.to_be_bytes().to_vec(),
                 Some(Number::Rba(n)) if n < u64::from(u32::MAX) => (n as u32).to_be_bytes().to_vec(),
-                Some(Number::Rba(_)) => return Err((format!("an rba of {called}, which is not extended, is less than 4294967295"), at)),
+                Some(Number::Rba(_)) => return Err((format!("an rba of {called}, which is not extended, must be less than 4294967295"), at)),
                 _ => return Err((format!("each record of {called}, which is entry-sequenced, needs its rba"), at)),
             },
             (Some(Number::Rba(_)), _) => return Err((format!("only an entry-sequenced file has rba: {called}"), at)),
@@ -545,7 +545,7 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
                     return Err((format!("each of new-rbas of {called} must be beyond the records and the new-rbas before it, as WRITE adds a record at the end"), item.span()));
                 }
                 if !is_extended && n >= u64::from(u32::MAX) {
-                    return Err((format!("a new rba of {called}, which is not extended, is less than 4294967295"), item.span()));
+                    return Err((format!("a new rba of {called}, which is not extended, must be less than 4294967295"), item.span()));
                 }
                 last = Some(n);
                 out.push(if is_extended { n.to_be_bytes().to_vec() } else { (n as u32).to_be_bytes().to_vec() });

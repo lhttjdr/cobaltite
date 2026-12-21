@@ -74,11 +74,13 @@ impl Stores {
         for (f, old) in now.files.iter_mut().zip(&before.files).filter(|(f, old)| f.records != old.records) {
             match f.recoverable {
                 None => return Err(not_told(&format!("the file {}", f.name))),
-                // "the record is always added at the end of the data set" (dfhp4_write): no page
-                // tells what becomes of the address of one which is rolled back.
+                // "CICS cannot remove new records added by the unit of work": the global user exit
+                // XFCLDEL of the site may flag the record as deleted, and without one "CICS handles
+                // the unit of work as backout-failed" (Recovery and Restart Guide 5.3, SC34-7424-00,
+                // "BDAM files and VSAM ESDS files").
                 Some(true) if f.address.is_some() && f.records.keys().any(|k| !old.records.contains_key(k)) => {
                     return Err(format!(
-                        "not supported: SYNCPOINT ROLLBACK of WRITE to {}, which is entry-sequenced, as no page tells what becomes of the address of the new record",
+                        "not supported: SYNCPOINT ROLLBACK of WRITE to {}, which is entry-sequenced, as CICS cannot remove the new record, and what then happens depends on the XFCLDEL exit of the site, or the unit of work is backout-failed",
                         f.name
                     ));
                 }

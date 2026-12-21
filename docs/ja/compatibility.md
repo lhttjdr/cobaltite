@@ -312,7 +312,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 
 | 製品 | バージョン | そこから来ているもの |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ | コマンド |
+| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値、`SYSIDERR` の EIBRCODE（図 5）は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ | コマンド |
 | CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）と Messages and Codes（SC33-0514-2） | CSPG のチェーンとそのレベル |
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`（インタープリター、コンパイル済み `--compiled`、Java `--java`）、`mfunit.cpy`、単体テスト ルーチン、レポート。[mfunit.md](mfunit.md) を参照 |

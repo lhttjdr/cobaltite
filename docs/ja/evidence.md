@@ -1129,6 +1129,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - Web 取得で読んだ CICS TS 6.x と 5.6 の READNEXT、WRITE、「CICS-supported conversions」（dfht8kn）、「Latin-1 and Latin-9」（dfht8c0067）、5.5 の FILE attributes（dfha4_attributes）。
 - `reference/ibm/` にある CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1（1991）、「Full function BMS」、189 ページ：`SET` のページ一覧と、データストリームの形式が保証されないこと。
 - `SYSIDERR` のときの EIBRCODE のバイト 1、2：CICS TS 5.3 API リファレンス SC34-7402-00、EIB フィールド、EIBRCODE の注 1 と図 5（印刷 899 ページ、PDF 913 ページ）。2026-12-21 に `pdftotext -raw` でページの文字を確認：X'0C00' は「name not that of TCTSE」、X'0C04' は「name not that of remote TCTSE」。EIBFN X'0E'（`LINK`）には `SYSIDERR` の行がありません。
+- ESDS への `WRITE` のバックアウト：CICS TS 5.3 Recovery and Restart Guide SC34-7424-00（同じ場所の `dfht2h00.pdf`。2026-12-21 に `dfha*`、`dfhe*`、`dfhs1`、`dfht2` から `dfht5` の名前を順に試して発見）、「Transaction backout」、「BDAM files and VSAM ESDS files」（18、19 ページ）：「CICS cannot remove new records added by the unit of work」。グローバルユーザー出口 XFCLDEL がレコードに削除の印を付けることがあり、それがなければ「CICS handles the unit of work as backout-failed」。「Logical delete not performed」（24 ページ）も参照。どちらも記述にはないので、そのときの `SYNCPOINT ROLLBACK` は拒否のままです。
 
 見つからなかったもの：
 

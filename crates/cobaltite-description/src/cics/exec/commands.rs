@@ -113,9 +113,18 @@ pub trait Commands: Executes {
         // "When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE":
         // X'0C00', "name not that of TCTSE", for a name which no system has (EIB fields, EIBRCODE,
         // note 1 and figure 5 of the API reference of 5.3, SC34-7402-00). LINK has no row for
-        // SYSIDERR there.
-        if condition == "SYSIDERR" && c.function[0] != 0x0e && self.undefined_system(c)? {
-            code[1] = 0x0c;
+        // SYSIDERR there, so its byte 3 is EIBRESP, as for every condition without one ("byte 3 of
+        // EIBRCODE has the same value as EIBRESP", the note of EIBRCODE). For a SYSIDERR which the
+        // description gives for another cause, figure 5 has other values, which it does not tell.
+        if condition == "SYSIDERR" && found_row(c.function[0], condition) {
+            if self.undefined_system(c)? {
+                code[1] = 0x0c;
+            } else if self.program_uses("EIBRCODE") {
+                return wrong(format!(
+                    "not supported: SYSIDERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 5 of EIBRCODE in the API reference), which the description does not give: {}",
+                    c.text
+                ));
+            }
         }
         self.eib_field("EIBRCODE").copy_from_slice(&code);
         for (field, place, n) in [("EIBRESP", &c.resp, number), ("EIBRESP2", &c.resp2, resp2)] {
@@ -161,13 +170,6 @@ pub trait Commands: Executes {
         if cics.is_some_and(|x| x.systems.iter().any(|s| s.name == sysid)) {
             return wrong(format!(
                 "not supported: SYSID('{sysid}'), a remote system which `cics.systems` describes, as commands are not shipped to another system: {}",
-                c.text
-            ));
-        }
-        // EIBRCODE of LINK has no row for SYSIDERR (EIB fields, EIBRCODE, of the API reference).
-        if c.command == Link && self.program_uses("EIBRCODE") {
-            return wrong(format!(
-                "not supported: SYSIDERR of LINK in a program which uses EIBRCODE, as the API reference gives no byte 0 of EIBRCODE for it: {}",
                 c.text
             ));
         }
@@ -283,15 +285,19 @@ pub trait Commands: Executes {
 
 impl<E: Executes + ?Sized> Commands for E {}
 
+/// Whether the table of EIBRCODE has a row for this condition of a command.
+fn found_row(function: u8, condition: &str) -> bool {
+    RETURN_CODES.iter().any(|r| r.0 == function && r.1 == condition)
+}
+
 /// What a command for a file needs with SYSID of another system, as CICS cannot find it in the
 /// resource definition then (API reference of 5.3, SC34-7402-00):
-/// - READ: LENGTH, "This option must be specified if SYSID is specified"; and KEYLENGTH "If you
-///   specify SYSID, and omit both RBA and RRN" (dfhp4_read);
-/// - READNEXT, READPREV: "LENGTH and KEYLENGTH" without RBA and RRN (dfhp4_readnext,
-///   dfhp4_readprev); WRITE without RBA, XRBA and RRN (dfhp4_write), whose LENGTH can be left to
-///   FROM only in assembler language and PL/I;
-/// - DELETE, STARTBR, RESETBR: KEYLENGTH without RBA and RRN (dfhp4_delete, dfhp4_startbr,
-///   dfhp4_resetbr).
+/// - LENGTH of READ, READNEXT, READPREV, WRITE and REWRITE: "This option must be specified if
+///   SYSID is specified" (dfhp4_read, dfhp4_readnext, dfhp4_readprev, dfhp4_write,
+///   dfhp4_rewrite); that of WRITE can be left to FROM only in assembler language and PL/I;
+/// - KEYLENGTH of READ, READNEXT, READPREV, DELETE, STARTBR and RESETBR "If you specify SYSID, and
+///   omit both RBA and RRN" (dfhp4_read, dfhp4_readnext, dfhp4_readprev, dfhp4_delete,
+///   dfhp4_startbr, dfhp4_resetbr), and of WRITE without RBA, XRBA and RRN (dfhp4_write).
 ///
 /// Without them "an INVREQ with RESP2=23 might occur" (dfhp4_write), which is no rule, so such a
 /// command is refused. XRBA counts as RBA does, as KEYLENGTH does not go with it.
@@ -299,8 +305,8 @@ fn needs_lengths<P: cobaltite_runtime::cics::Parts>(c: &Command<P>) -> Result<()
     use CicsCommand::*;
     let numbered = ["RBA", "XRBA", "RRN"].iter().any(|o| has(c, o));
     let (length, keylength) = match c.command {
-        Read => (true, !numbered),
-        ReadNext | ReadPrevious | Write => (!numbered, !numbered),
+        Read | ReadNext | ReadPrevious | Write => (true, !numbered),
+        Rewrite => (true, false),
         StartBrowse | ResetBrowse => (false, !numbered),
         Delete => (false, !numbered && has(c, "RIDFLD")),
         _ => (false, false),
