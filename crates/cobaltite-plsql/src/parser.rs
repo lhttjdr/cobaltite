@@ -1167,7 +1167,10 @@ impl<'v> Parser<'v> {
             let t = self.peek().clone();
             match &t.kind {
                 Kind::End => return self.unexpected(";"),
-                Kind::Symbol(";") if depth == 0 => break,
+                // A semicolon ends the statement also with a parenthesis still open: Oracle then
+                // tells ORA-00907 (missing right parenthesis) or ORA-00936, as the SQL parser
+                // does when it gets the tokens (measured: SELECT COUNT(* INTO V FROM T).
+                Kind::Symbol(";") => break,
                 Kind::Symbol(")") if stop_rparen && depth == 0 => break,
                 Kind::Symbol("(") => depth += 1,
                 Kind::Symbol(")") => depth = depth.saturating_sub(1),
@@ -1263,7 +1266,7 @@ impl<'v> Parser<'v> {
                     continue;
                 }
                 Kind::Word(w) if w == "CURRENT" && matches!(self.peek_at(1), Kind::Word(o) if o == "OF") => return self.not_yet("WHERE CURRENT OF"),
-                Kind::Word(w) if depth == 0 && w == "INTO" && kind == SqlKind::Select && into.is_none() => {
+                Kind::Word(w) if w == "INTO" && kind == SqlKind::Select && into.is_none() => {
                     let start = bulk_at.take().unwrap_or(tokens.len());
                     let from = self.at;
                     self.bump();

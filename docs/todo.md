@@ -306,8 +306,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         OF and the positions of ORA-00913/00947 of SELECT INTO are done (input.md); BULK COLLECT
         of RETURNING INTO and more than one record target stay refused; columns and variables of
         DATE, TIMESTAMP, RAW, ROWID and BOOLEAN are done (input.md); columns and variables of
-        other types; the errors of the compilation other than ORA-00904 (and ORA-00913/00947 of
-        SELECT INTO), which Oracle tells at another place than DBMS_SQL;
+        other types;
       - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,
         weak and strong REF CURSOR RETURN with OPEN FOR, BULK COLLECT in FETCH and EXECUTE
         IMMEDIATE, cursor variable FOR loops, %ROWTYPE and FETCH into records (tests/cases/cursors.toml,

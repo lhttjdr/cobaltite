@@ -713,7 +713,15 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - Variables of RAW, DATE and BOOLEAN in the WHERE clause of UPDATE, bound as those types, find the row.
   - RETURNING a DATE or RAW into a DATE or RAW variable gives the value back as text and converts it.
   - With answers the values come as texts and fit the variables in the same way (blocks_of_pl_sql_by_the_interpreter).
-- **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`.
+- **Errors of the compilation of SQL** (measured on Oracle Free 23.26.4, 2026-12-21). The cases are in sql.toml. Oracle tells these at the place and with the message of its error messages, while DBMS_SQL tells some at another place or with another text; the interpreter uses Oracle's line, column and message.
+  - ORA-00942: `PL/SQL: ORA-00942: table or view does not exist` at the name of the table in SELECT, INSERT, UPDATE and DELETE. DBMS_SQL points at the name as well, but writes `"COBALTITE"."NO_SUCH_T"`.
+  - ORA-00932: `expression is of data type X, which is incompatible with expected data type Y`, without the parenthesized expression of DBMS_SQL. In a comparison it is at the comparison (`=`, `<`, `IN`, `BETWEEN`, also for `D = N + 1` and `1 = (SELECT D ...)`, and in CASE WHEN); in the SET clause of UPDATE it is at the expression, as in DBMS_SQL.
+  - ORA-00904, ORA-00984 and ORA-00918 are at the name or column, as in DBMS_SQL; ORA-22848 at the BLOB column; ORA-00934 at the group function; ORA-01790 at the column and ORA-01789 at SELECT; ORA-00947 and ORA-00913 of INSERT at VALUES or the table (of a subquery at its SELECT); ORA-00909 at the function; ORA-00925 at the table; ORA-00928 at the argument; ORA-00911 at `#`; ORA-02000 and ORA-00903 at the semicolon.
+  - ORA-00923 of SELECT INTO without FROM is at the token after the targets when one follows (`SELECT N INTO v PLSQL_T` and `SELECT N INTO v NOFROM PLSQL_T`); with no token after them it is ORA-00904 at the name.
+  - ORA-00936 is at the semicolon or token where the expression is missing; before FROM after INTO, ORA-00936 and ORA-00907 are at INTO, because the text without INTO makes DBMS_SQL point at FROM (`SELECT N, INTO v`, `SELECT COUNT(* INTO v FROM ...`).
+  - ORA-03047 and ORA-03049 quote the statement as written up to the token, its first word in upper case, with the last 30 characters (not splitting a token) after `...` when longer: `...n into v from PLSQL_T whr ` (26 characters), `...n into v from PLSQL_T where n ` (30), `SELECT 1 from dual whr ` (no `...`).
+  - ORA-00979 and ORA-00937 of GROUP BY are raised by Oracle at execution with ORA-06512, not as ORA-06550; DBMS_SQL rejects them at parse, so the interpreter lets the statement run and the database raises them.
+  - Refused: the other errors of compilation, which no page explains; ORA-03047 and ORA-03049 of a CREATE PACKAGE, whose text comes from more than one declaration and is not the source of the statement.
 
 <a id="plsql-cursors"></a>
 ## PL/SQL: cursors and dynamic SQL on Oracle Database Free 23.26
