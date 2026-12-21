@@ -435,7 +435,28 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 日期的 ROUND 和 TRUNC、127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数（日期函数见下一节）。
+
+<a id="plsql-date-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的日期函数
+
+对 ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY 以及 ROUND 和 TRUNC 的日期函数（SQL Language Reference 23 第 7 章和表 7-19 "ROUND and TRUNC Date Functions"），解释器按第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20 和 2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/date_functions.toml。
+
+- **参数和结果。**
+  - 日期参数是 DATE、TIMESTAMP，或按默认格式能读出的文本；数值是 NUMBER 或文本（实测：`ADD_MONTHS(1, 1)`、`ADD_MONTHS(DATE '2020-01-01', DATE '2020-01-01')`、`ADD_MONTHS(DATE '2020-01-01', INTERVAL '1' DAY)`、`LAST_DAY(1)`、`MONTHS_BETWEEN(DATE '2020-01-01', 1)` 和 `NEXT_DAY(1, 'MON')` 在函数名处报 PLS-00306，并报 "Statement ignored"），其余参数不能是 BOOLEAN。给 NEXT_DAY 的星期或 ROUND 的格式传 DATE 能通过编译，在运行时才转换为文本：`NEXT_DAY(DATE '2020-01-01', DATE '2020-01-01')` 是 ORA-01846，`ROUND(date, date)` 是 ORA-01821（与其他格式一起在下面拒绝）。
+  - ADD_MONTHS、LAST_DAY、NEXT_DAY 以及 TIMESTAMP 的 ROUND 和 TRUNC 都返回 DATE：秒的小数部分被丢掉（`ADD_MONTHS(TIMESTAMP '2020-01-31 01:02:03.5', 1)` 是 2020-02-29 01:02:03），ROUND 和 TRUNC 也不计它（`ROUND(TIMESTAMP '2020-01-01 11:59:59.6', 'DD')` 是 2020-01-01 00:00:00，格式为 'MI' 时是该分钟）。
+  - 参数为 NULL 时结果为 NULL；ROUND 和 TRUNC 的格式为 NULL 或空串时是 ORA-01899（见下）。
+- **ADD_MONTHS。** 月数向零截断（1.9 是 1，-1.9 是 -1）。日期是当月最后一天，或目标月没有这一天时，取目标月的最后一天（`ADD_MONTHS(DATE '2020-01-31', 1)` 是 2020-02-29，`ADD_MONTHS(DATE '2020-02-29', 1)` 是 2020-03-31，`ADD_MONTHS(DATE '2020-04-30', -2)` 是 2020-02-29）；其他日期保持日号（`ADD_MONTHS(DATE '2020-02-28', 1)` 是 2020-03-28）。时间保留，`ADD_MONTHS(DATE '1582-10-15', -1)` 是 1582-09-15。
+- **LAST_DAY** 返回当月最后一天，时间保留；`LAST_DAY(DATE '1582-10-01')` 是 1582-10-31。
+- **MONTHS_BETWEEN。** 两个日期的日号相同，或都是当月最后一天时，返回整月数（`2020-03-15` 和 `2020-01-15` 是 2；`2020-03-31` 和 `2020-02-29` 是 1）；否则为整月数加上按 31 天一个月计算的余下天数，计入时间（`2020-03-15` 和 `2020-02-01` 是 1.4516129032258064516129032258064516129；2020-03-15 12:00:00 和 2020-01-15 是 2）。数字的位数与 Oracle 相同，符号取第一个日期减第二个日期。
+- **NEXT_DAY。** 日期之后第一个是指定星期的日子；同一天则是一周之后（2020-01-31 是星期五，用 'fri' 得 2020-02-07）。名字按默认的 NLS_DATE_LANGUAGE AMERICAN；不分大小写，前三个字母足够，后面的不读：'fri'、'Friday '、'FRIDAYX'、'FRIX' 和 'THURSDAYS' 都接受，末尾带空格的 CHAR 值也接受。两个字母或数值是 ORA-01846。时间保留。
+- **日期的 ROUND 和 TRUNC。** 格式不分大小写；没有格式时是 DD。格式是 SQL Language Reference 23 表 7-19 中的：CC 和 SCC；SYYYY、YYYY、YEAR、SYEAR、YYY、YY 和 Y；IYYY、IYY、IY 和 I；Q；MONTH、MON、MM 和 RM；WW；IW；W；DDD、DD 和 J；DAY、DY 和 D；HH、HH12 和 HH24；MI。NULL 或 '' 是 ORA-01899（bad precision specifier），格式末尾带空格是 ORA-01898（too many precision specifiers in date format model），例如 CHAR(4) 的 'MM' 带一个空格。其他文本予以拒绝，因为页面没有说明 Oracle 会怎么处理：实测 ' MM' 是 ORA-01899，'XX'（以及以 DATE 作格式）是 ORA-01821，'MMDD' 是 ORA-01898。
+  - ROUND 到达一半时向上舍入：DD 是正午，HH 是半小时，MI 是半分钟；MM 是 16 日；Q 是其第二个月的 16 日及其第三个月的第一天起；年是 7 月 1 日；世纪是其第 51 年，世纪从第 1 年起算（2051-01-01 是 2101-01-01，2050-12-31 是 2001-01-01）。
+  - 星期在三天半之后向上舍入，计入时间（2021-01-07 12:00:00 对 IW 是 2021-01-11，11:59:59 是 2021-01-04；2021-08-18 12:00:00 对 D 是 2021-08-22）。WW 从 1 月 1 日算起，IW 从星期一起，W 从当月第一天起，DAY、DY 和 D 从星期日起（默认的 NLS_TERRITORY AMERICAN）。TRUNC 到该单位的第一天。
+  - 对 IYYY、IYY、IY 和 I，ROUND 从该年的 7 月起取下一年的 ISO 年，否则取日期所在的 ISO 年（`ROUND(DATE '2021-01-01', 'IYYY')` 是 2019-12-30，`ROUND(DATE '2020-12-31', 'IYYY')` 是 2021-01-04，`ROUND(DATE '2027-01-02', 'IYYY')` 是 2025-12-29，`ROUND(DATE '2015-06-30', 'IY')` 是 2014-12-29）。
+  - 1583 年以前（儒略历）的日期，以及 9999 年以后或公元 1 年以前的结果予以拒绝：实测 `TRUNC(DATE '0001-01-01', 'IW')` 是 0001-12-27，而 `ADD_MONTHS(DATE '9999-12-01', 1)` 和 `ROUND(DATE '9999-12-31', 'YYYY')` 得到的日期 Oracle 在 TO_CHAR 时才报 ORA-01801，之前不报错。
+  - 年被年末截短的周（WW）或月被月末截短的周（W）中的日期作 ROUND 予以拒绝，因为 Oracle Database Free 23.26 每次调用给出的结果不同：实测在同一个块里，`ROUND(DATE '2020-12-31', 'WW')` 一次是 2020-12-30，一次是 2021-01-01，`ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` 一次是 2021-01-29，一次是 2021-02-01。TRUNC 和完整周中的 ROUND 每次都相同。
 
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 

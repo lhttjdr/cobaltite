@@ -436,7 +436,28 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 日付の ROUND と TRUNC、127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数（日付の関数は次の節にあります）。
+
+<a id="plsql-date-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での日付の関数
+
+ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付の関数（SQL Language Reference 23 の第 7 章と表 7-19 "ROUND and TRUNC Date Functions"）について、インタープリターは第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20 と 2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/date_functions.toml にあります。
+
+- **引数と結果。**
+  - 日付の引数は DATE、TIMESTAMP、または既定の書式で読めるテキストで、数は NUMBER またはテキストです（実測：`ADD_MONTHS(1, 1)`、`ADD_MONTHS(DATE '2020-01-01', DATE '2020-01-01')`、`ADD_MONTHS(DATE '2020-01-01', INTERVAL '1' DAY)`、`LAST_DAY(1)`、`MONTHS_BETWEEN(DATE '2020-01-01', 1)`、`NEXT_DAY(1, 'MON')` は関数名の位置で PLS-00306 と "Statement ignored"）。ほかの引数は BOOLEAN ではいけません。NEXT_DAY の曜日や ROUND の書式に DATE を渡すとコンパイルは通り、実行する所でテキストに変換されます：`NEXT_DAY(DATE '2020-01-01', DATE '2020-01-01')` は ORA-01846、`ROUND(date, date)` は ORA-01821 です（ほかの書式とともに下で拒否します）。
+  - ADD_MONTHS、LAST_DAY、NEXT_DAY と TIMESTAMP の ROUND・TRUNC は DATE を返します：秒の小数は落ち（`ADD_MONTHS(TIMESTAMP '2020-01-31 01:02:03.5', 1)` は 2020-02-29 01:02:03）、ROUND と TRUNC も数えません（`ROUND(TIMESTAMP '2020-01-01 11:59:59.6', 'DD')` は 2020-01-01 00:00:00、'MI' ならその分）。
+  - NULL の引数は NULL を返します。ROUND と TRUNC の書式が NULL か空のテキストなら ORA-01899 です（下）。
+- **ADD_MONTHS。** 月の数は 0 の方向に切り捨てます（1.9 は 1、-1.9 は -1）。日付がその月の最終日か、行き先の月にその日がないときは、行き先の月の最終日です（`ADD_MONTHS(DATE '2020-01-31', 1)` は 2020-02-29、`ADD_MONTHS(DATE '2020-02-29', 1)` は 2020-03-31、`ADD_MONTHS(DATE '2020-04-30', -2)` は 2020-02-29）。ほかの日は日を保ちます（`ADD_MONTHS(DATE '2020-02-28', 1)` は 2020-03-28）。時刻は保たれ、`ADD_MONTHS(DATE '1582-10-15', -1)` は 1582-09-15 です。
+- **LAST_DAY** はその月の最終日を時刻付きで返します。`LAST_DAY(DATE '1582-10-01')` は 1582-10-31 です。
+- **MONTHS_BETWEEN。** 二つの日付の日が同じか、どちらもその月の最終日なら、月の数は整数です（`2020-03-15` と `2020-01-15` は 2、`2020-03-31` と `2020-02-29` は 1）。そうでなければ、その整数の月に、31 日を 1 か月として数えた残りの日を時刻とともに加えます（`2020-03-15` と `2020-02-01` は 1.4516129032258064516129032258064516129、2020-03-15 12:00:00 と 2020-01-15 は 2）。数の桁は Oracle と同じで、符号は一つ目の日付から二つ目を引いたものです。
+- **NEXT_DAY。** その日付の後で最初にその曜日になる日です。同じ曜日なら一週間後です（2020-01-31 は金曜で、'fri' なら 2020-02-07）。名前は既定の NLS_DATE_LANGUAGE AMERICAN のもので、大文字小文字を問わず最初の 3 文字で足り、後は読みません：'fri'、'Friday '、'FRIDAYX'、'FRIX'、'THURSDAYS' を受け付け、後ろに空白のある CHAR の値も受け付けます。2 文字や数は ORA-01846 です。時刻は保たれます。
+- **日付の ROUND と TRUNC。** 書式は大文字小文字を問わず、なければ DD です。書式は SQL Language Reference 23 の表 7-19 のもの：CC と SCC、SYYYY・YYYY・YEAR・SYEAR・YYY・YY・Y、IYYY・IYY・IY・I、Q、MONTH・MON・MM・RM、WW、IW、W、DDD・DD・J、DAY・DY・D、HH・HH12・HH24、MI。NULL か '' は ORA-01899（bad precision specifier）、後ろに空白のある書式は ORA-01898（too many precision specifiers in date format model）で、CHAR(4) の 'MM' は空白を持ちます。ほかのテキストは拒否します。ページが Oracle のすることを述べていないためです：実測で ' MM' は ORA-01899、'XX'（と DATE の書式）は ORA-01821、'MMDD' は ORA-01898 です。
+  - ROUND は半分で切り上げます：DD は正午、HH は 30 分、MI は 30 秒、MM は 16 日、Q はその第 2 月の 16 日と第 3 月の初日から、年は 7 月 1 日、世紀は世紀の 51 年目です。世紀は第 1 年から数えます（2051-01-01 は 2101-01-01、2050-12-31 は 2001-01-01）。
+  - 週は 3 日半の後に切り上げ、時刻も数えます（2021-01-07 12:00:00 の IW は 2021-01-11、11:59:59 は 2021-01-04、2021-08-18 12:00:00 の D は 2021-08-22）。WW は 1 月 1 日から、IW は月曜から、W は月の初日から、DAY・DY・D は日曜から数えます（既定の NLS_TERRITORY AMERICAN）。TRUNC はその単位の初日です。
+  - IYYY・IYY・IY・I の ROUND は、その年の 7 月からは次の年の ISO 年へ、そうでなければ日付の ISO 年へ行きます（`ROUND(DATE '2021-01-01', 'IYYY')` は 2019-12-30、`ROUND(DATE '2020-12-31', 'IYYY')` は 2021-01-04、`ROUND(DATE '2027-01-02', 'IYYY')` は 2025-12-29、`ROUND(DATE '2015-06-30', 'IY')` は 2014-12-29）。
+  - 1583 年より前（ユリウス暦）の日付と、9999 年より後や 1 年より前の結果は拒否します：実測で `TRUNC(DATE '0001-01-01', 'IW')` は 0001-12-27、`ADD_MONTHS(DATE '9999-12-01', 1)` と `ROUND(DATE '9999-12-31', 'YYYY')` は Oracle が TO_CHAR で ORA-01801 を示すまでエラーにならない日付を返します。
+  - 年の終わり（WW）や月の終わり（W）で短くなった週の中の日付の ROUND は拒否します。Oracle Database Free 23.26 は呼び出しごとに違う結果を返すためです：実測で一つのブロックの中で、`ROUND(DATE '2020-12-31', 'WW')` は 2020-12-30 と 2021-01-01、`ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` は 2021-01-29 と 2021-02-01 でした。TRUNC と、完全な週の ROUND は毎回同じです。
 
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
