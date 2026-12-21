@@ -2,12 +2,12 @@
 id: T0102
 title: "MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01"
 owner: grammar-engineer
-state: running
+state: planned
 priority: high
 size: L
 estimate_h: 7
-actual_min: 22
-progress: 25
+actual_min: 74
+progress: 55
 started: 2026-12-22 03:28
 finished:
 worktree: ../koopa-rs-t0102-mf-2x-lr-families
@@ -20,7 +20,7 @@ claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagram
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
 commits: []
-updated: 2026-12-22 04:43
+updated: 2026-12-22 05:35
 ---
 
 ## Brief
@@ -29,7 +29,7 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 
 ## Time
 - 2026-12-22 03:28 → 03:50 grammar-engineer (22 min)
-- 2026-12-22 04:43 → (open) grammar-engineer (research)
+- 2026-12-22 04:43 → 05:35 grammar-engineer (research, 52 min)
 
 ## Log
 
@@ -39,23 +39,92 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 
 - 2026-12-22 03:50 grammar-engineer: amc comparison (curl, SHA-256 of the image of each 2.x page vs VC30/Eclipse) of the 55 families done; results in Result. Uncommitted in the worktree: diagrams.rs before: checked at partial levels, 'before: accepted from <version>', PARTIAL_OPEN skip of flagged partial-level before checks (not built or tested; the by_level 'first = versions[0]' edit not applied). Round wrapped up by PM; no EC2 used, no commit. progress 25% (inventory + 55 comparisons of 5 steps; no spec written)
 
+- 2026-12-22 05:35 grammar-engineer: research done (round 2, read-only, no cargo, no commit): 8 to-read pages + lrpdf605/307/607/lrfrnt01 read; dates from Cumulative Changes 12.0 (now in reference) and 10.0; 4 before: values checked (2 wrong, ACCEPT fmt 6 -> flagged, SET SIZE OF holds); corrections: F772A985, D782A2EF, 52989D8B exist in 2.1, ATTACH/DETACH served from 2.2U1, amc serves 3.0 picture files in 2.x bundles; 289 2.x files + CC12 PDF stored in reference/micro-focus (sources.tsv, SHA256SUMS +290, README +2 rows, uncommitted in the main checkout); edit list A-E in Result. progress 55% (research 100%: inventory, comparisons, reading, dates, edit list; left: apply ~60 spec edits, diagrams.rs review, EC2 tests, docs en/zh/ja); remaining estimate 3-4 h
+
 ## Result
 
-Handed back (round wrapped up 03:50), no commit. Worktree ../koopa-rs-t0102-mf-2x-lr-families has an uncommitted, untested diagrams.rs change (see log 03:50); review or discard it.
+Research handed back 2026-12-22 05:35 (research 100%, task 55%). No commit. The worktree still has the uncommitted, unbuilt diagrams.rs change of 03:50 (before: checked at partial levels, `before: accepted from <version>`); the edit list below relies on it. Review it before applying.
 
-Findings (amc ED21/ED22/ED22U1/ED22U2/ED23 html pages vs VC30/Eclipse, SHA-256 of images, 2026-12-22):
-- Same bytes as 3.0 in all of 2.1-2.3 -> name 2.1-2.3: GUID-0740A5E1, 195508FF, 2D5E9319, 331BF2A9, 3D15DAE2, 4E4ADEB5, AF08148C, C37C8AC1, CC6330AE; HRLHLHDRMF01/02/08IMG.
-- BKUIUIWNSY01-03: same bytes 2.2U1-2.3; 2.2 has the page, image 404; 2.1 no page.
-- U* functions (089C6A29, 479B0384, 820A7196, C4662DEF, D2247C4E, D7B34C6C): already 2.2U2-2.3; no page in 2.1-2.2U1 -> before: (date from Cumulative Changes still to find).
-- Only 2.3 has the 3.0 bytes, no page before: 4D853FB7, 52989D8B, 75666983, B06EF9E6, D782A2EF, DB8D444E, EE1CD0E2, F772A985 (DECLARE: came with 2.0 for managed, before line of 628E45F0 -> accepted).
-- Other bytes in 2.1-2.2U2, 2.3 = 3.0 -> @2.1-2.2U2 specs to transcribe: 5D2A7FDC, 9E6464A9, CC1F738A, EB68BB01, FCE41781, HRLHLHDRMF07IMG (2.2U2 has its own png 5d3fae).
-- RM chapter in 2.1-2.2U2 draws older images: DRMF04 = "NUMERIC SIGN IS TRAILING SEPARATE" (GUID-120E9C49 3.0: TRAILING alone); DRMF05 = USAGE COMP-1/COMP-6/COMP (BEFE7D3F subset; 19C46888 BINARY(n) absent); DRMF06 (2.1-2.2U1 gif, 2.2U2 png) for 279929B9; DRMF07 for 1CDEB574. 2.3 = 3.0.
-- Relation condition: lhpdf605.gif of 2.1-2.2U1 and HRLHLHPDF605IMG-low.gif of 2.2U2/2.3 have the bytes of GUID-63DF25DD of 3.0 (all 2.x -> name 2.1-2.3); local lrpdf605.gif (HRLHLHDPF608) draws the same syntax. HRLHLHPDF605IMG and GUID-5654E958: 2.x lacks NOT before >= and NOT EQUALS/EXCEEDS -> @2.x specs + PARTIAL_OPEN.
-- No page in any 2.x: 501EA7C4 ALLOCATE, AA225442 FREE, AB420206 JSON GENERATE, C858519F \$REGION -> before: with dates.
-- Page without the image: 30277FCB (DBCS class, no image in 2.x), 451A097C (INSPECT: lrpdf917-920 only), BA83AAC3 (STOP: lrpdfc19/c20 only), CEC56D88 (2.3 page has F772A985 only), DAF10DD2 (lrpdf816 also in 3.0), E8D2C1D1 (2.x has GUID-8A2449BE instead), ITERATORID 2.1-2.2U1 (page, no image), HRLHLHPDFC48IMG (lrpdfc48.gif): to read.
-- Re-check of the 80 before: lines: values differ at 16-18 for XML GENERATE SUPPRESS (117DEEB2, 846684AB: from 2.2U2), CONSTANT (E062B05B: from 2.2U1, grammar MF>=17), ACCEPT format 6 (8DFE6307, first 4.0), SET SIZE OF (set-size-of-dynamic via C49355E8); to check: PERFORM lrpdfb13-16, B76959B4 (40R), method_definition_format_2, move-format-3, C55, 607. The rest (flagged, came 5.0+) hold.
-- Fetched images are in the session scratchpad only (not stored in reference/); next session refetches (curl; node fetch fails on amc's certificate chain).
-Remaining estimate: about 6-8 h.
+Abbreviations: CC12 = "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0" (now `reference/micro-focus/visual-cobol-12.0-eclux-en/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf`; sections: 2.3U1 p. 73-76, 2.3 p. 76-82, 2.2U2 p. 82-84, 2.2U1 p. 84-88, 2.2 p. 88-93, 2.0 p. 97-102). CC10 = Cumulative Changes NX to VC for VS 10.0 (`visual-cobol-10.0-en/`). EDxx = `https://www.amc.rocketsoftware.co.jp/manuals/EDxx/html/<file>`; all files below are stored in `reference/micro-focus/enterprise-developer-{2.1,2.2,2.2-u1,2.2-u2,2.3}-ja/` (sources.tsv rows; 290 SHA256SUMS lines; 2 README rows). Hashes are the first 8 hex digits of SHA-256. Levels: 2.1/2.2 = 16, 2.2U1 = 17, 2.2U2/2.3 = 18 (HRCDRHCDIR4E), 3.0 = 19.
+
+### Corrections to the Result of 03:50
+
+- `GUID-F772A985` (DECLARE), `GUID-D782A2EF` (CREATE collection), `GUID-52989D8B` (RESET collection) are not "only 2.3": ED21 pages `GUID-0B5DAAAF` (DECLARE), `GUID-03EEDEF5` (CREATE Collection 文), `GUID-48D6E825` (RESET Collection 文) reference them, and ED21-ED23 serve the 3.0 bytes (9d6b3fee, b25c0549, b6b7429c). The earlier search looked only for the 3.0 page IDs.
+- `GUID-75666983` ATTACH / `GUID-DB8D444E` DETACH: no page found in 2.x, but ED22U1-ED23 serve the 3.0 bytes (730b8b77, 0875c5a3); CC12 p. 92 (2.2): "The ATTACH and DETACH statements".
+- The amc 2.x sites serve image files of the 3.0 names even where the Japanese page draws an older picture. Where the English 2.1 page (`reference/micro-focus/enterprise-developer-2.1-en`) references that file name, the bytes give the English 2.1 picture: `GUID-BA83AAC3` (36f68896), `GUID-451A097C` (2d0b1fdd), `ITERATORID2010IMG` (4f5c72bd), `HRLHLHPDFC48IMG-low.png` (bd16778a), `HRLHLHPDF607IMG-low.gif` (8d143fe1), all = VC 3.0. Orphans with no referencing page (facts only, not used): `GUID-19C46888` and `GUID-BEFE7D3F` in ED22U1-ED23 (3.0 bytes); `GUID-DAF10DD2` in ED22U2 (1bdc81f7, draws `COMPUTE {identifier-2}... {<MF:{EQUAL|EQUALS}>|=} boolean-expression [END-COMPUTE]`, box ISO2002 MF).
+- The "4 wrong before: values": 2 are wrong (XML GENERATE SUPPRESS, CONSTANT), ACCEPT format 6 needs `flagged`, and SET SIZE OF is right (only its reason text needs widening).
+
+### Edit list (per spec file under crates/cobaltite-parser/tests/diagrams/mf)
+
+A. Change `versions:` only (2.x bytes = VC 3.0 bytes in all five editions); add a `#` line "2.1 to 2.3: <page> of ED21-ED23 references <file> with the bytes of 3.0 (<hash>), 2026-12-22".
+1. GUID-0740A5E1-E861-4B1D-B305-254535DBBA7B.ebnf 3.0-12.0 → 2.1-12.0 (1ea58e3d)
+2. GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694.ebnf 3.0-12.0 → 2.1-12.0 (9859b67e)
+3. GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592.ebnf 3.0-12.0 → 2.1-12.0 (c3d96890; page GUID-09EFFEEC)
+4. GUID-331BF2A9-A570-432E-B453-3035AF75A24D.ebnf 3.0-12.0 → 2.1-12.0 (8db69a78)
+5. GUID-3D15DAE2-EFFC-4D22-9775-FDC8B65255C6.ebnf 3.0-12.0 → 2.1-12.0 (9a603984)
+6. GUID-4E4ADEB5-EEAE-4FA8-9FAE-FC059BD11B76.ebnf 3.0-12.0 → 2.1-12.0 (4930adb4)
+7. GUID-AF08148C-F045-41BF-8D30-64C2188BDDBA.ebnf 3.0-12.0 → 2.1-12.0 (88120ad4)
+8. GUID-C37C8AC1-3FA2-4752-9E87-A443D9680B14.ebnf 3.0-8.0 10.0-11.0 → 2.1-8.0 10.0-11.0 (f3051637)
+9. GUID-CC6330AE-FE2C-4017-AFD1-33F722483202.ebnf 3.0-12.0 → 2.1-12.0 (7e07ec15)
+10. HRLHLHDRMF01IMG.ebnf 3.0-12.0 → 2.1-12.0 (524535bc, page HRLHLHDRMF01U903 in all five)
+11. HRLHLHDRMF02IMG.ebnf 3.0-12.0 → 2.1-12.0 (a3744b4a, HRLHLHDRMF01U904)
+12. HRLHLHDRMF08IMG.ebnf 3.0-12.0 → 2.1-12.0 (c5cc2790, HRLHLHDRMF01U922)
+13. GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B.ebnf 3.0-11.0 → 2.1-11.0 (9d6b3fee; 2.1-2.2U2 on page GUID-0B5DAAAF, 2.3 on GUID-E7356F19)
+14. GUID-D782A2EF-7CAE-40A4-A060-3E5BF4FADCB1.ebnf 3.0-11.0 → 2.1-11.0 (b25c0549; 2.1 page GUID-03EEDEF5)
+15. GUID-52989D8B-864E-4CD5-A406-5C462373A226.ebnf 3.0-12.0 → 2.1-12.0 (b6b7429c; 2.1 page GUID-48D6E825)
+16. GUID-BA83AAC3-DE3A-4842-B38E-939A19BDB8B7.ebnf (STOP ITERATOR) 3.0-12.0 → 2.1-12.0; `#` English 2.1 HRLHLHPDFC06 references it ("STOP ITERATOR may only be specified in the context of an Iterator"), ED21-ED23 serve 36f68896 = 3.0; the Japanese 2.x page draws only lrpdfc19/c20 (formats 1, 2)
+17. GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7.ebnf (INSPECT format 5) 3.0-12.0 → 2.1-12.0; `#` English 2.1 HRLHLHPDF90C references it ("General Rules for Format 5: TRAILING is an MF extension"), ED21-ED23 serve 2d0b1fdd = 3.0; Japanese pages draw lrpdf917-920 only
+18. ITERATORID2010IMG.ebnf 2.2U2-12.0 → 2.1-12.0; `#` English 2.1 HRLHLHPDFX14 references it, ED21-ED22U1 serve 4f5c72bd = 3.0; the Japanese pages of 2.1-2.2U1 give it as text "Iterator-ID. Iterator-name-1 [AS literal-1]." (lags, as the convention of HRLHLHPDFX14IMG). If the reviewer rejects bytes-by-file-name, alternative: ITERATORID2010IMG@2.1-2.2U1.ebnf with `ITERATOR-ID iterator-name-1 [ AS literal-1 ]` + PARTIAL_OPEN.
+19. HRLHLHPDFC48IMG.ebnf (XML PARSE) 3.0-11.0 → 2.1-11.0; `#` English 2.1 HRLHLHPDFC0F references HRLHLHPDFC48IMG-low.png and has the syntax rules of codepage (ENCODING), identifier-2/xml-schema-name-1 (VALIDATING) and RETURNING NATIONAL; ED21-ED23 serve bd16778a = VC 3.0. lrpdfc48.ebnf (2.1-4.0) stays.
+20. BKUIUIWNSY01IMG/02IMG/03IMG.ebnf 3.0-11.0 → 2.2U1-11.0 (06684070, 965de36d, da99b8e1; page BKUIUIWNSYS003F003 of ED22U1-ED23) and add `before: accepted | 2.2 (level 16, as 2.1) has the page BKUIUIWNSYS003F003 with the same three picture names and syntax rules (ED22; the pictures answer 404); 2.1 has no page; ACUCOBOL-GT syntax extensions by the ACU directive since 2010 R4 (CC12 p. 103)`.
+
+B. New specs `@2.1-2.2U2` (copy the header of the 3.0 spec; `versions: 2.1-2.2U2`; `#` with page + hash; the 3.0 spec stays 3.0-…, its 2.3 is added: change 3.0-x → 2.3-x since ED23 = 3.0 bytes).
+1. GUID-5D2A7FDC-…@2.1-2.2U2.ebnf (e7f1081d; 2.3 = 1708f308 = 3.0 → main spec 2.3-12.0). Body: `class-header [ constraints-paragraph ] [ static-or-instance-field ... ] [ static-or-instance-member ... ] [ type-specification ... ] END CLASS "."` (no assembly-attributes-paragraph; ASSEMBLY-ATTRIBUTES is 2.1 by HRLHLHPDF212 of the English 2.1 → known: line or PARTIAL_OPEN).
+2. GUID-9E6464A9-…@2.1-2.2U2.ebnf (c3c80301; main → 2.3-8.0 10.0-12.0). Body as 3.0 but `DICTIONARY [ "[" type-specifier-1 type-specifier-2 "]" ]` and `LIST [ "[" type-specifier "]" ]` (drawn in brackets, note "square brackets [] are required").
+3. GUID-CC1F738A-…@2.1-2.2U2.ebnf (f3eb8a83; main → 2.3-8.0 10.0-12.0). Body: `[ predefined-type-specifier ] [ TYPE type-name ] [ "[" type-specifier ... "]" ]` (three stacked optional lines; note "square brackets [] are required for a generic type"; the drawing allows nothing at all, note it).
+4. GUID-EB68BB01-…@2.1-2.2U2.ebnf (dd6706ea; main → 2.3-12.0). Body: as 3.0 with `TO` only, no `"="` (4 alternatives: SIZE OF … TO {identifier|integer}…, CONTENT OF … TO {literal}…, {identifier|condition}… TO {identifier|condition|TRUE|FALSE}, identifier TO {identifier|literal|arithmetic-expression}…).
+5. GUID-FCE41781-…@2.1-2.2U2.ebnf (c065c15c; main → 2.3-12.0). Body: `CLASS-ID type-name [ { ABSTRACT | FINAL } ] [ STATIC ] [ PARTIAL ] [ SHARING PARENT ] [ access-modifier ] [ INHERITS type-specifier ... ] [ IMPLEMENTS type-specifier ... ] [ attribute-clause ] ... [ generic-using-phrase ] "."` (no SERIALIZABLE; INHERITS takes several).
+6. GUID-E8D2C1D1-…@2.1-2.2U2.ebnf, `image: <v> | GUID-8A2449BE-D2C3-43B7-BFAA-1857DEFCD1AD` (462f09e6, page GUID-09EFFEEC of ED21-ED22U2). Body: `METHOD-ID member-name [ SYNC ] [ { STATIC | EXTENSION | { ABSTRACT | FINAL } { OVERRIDE | REDEFINE } } ] [ access-modifier ] [ attribute-clause ] [ generic-using-phrase ] "."`. Method signature: known: lines (came with 2.2U1, CC12 p. 87-88 / CC10 p. 79).
+7. GUID-E8D2C1D1-…@2.3.ebnf, image GUID-8A2449BE (bf1342c9 = the VC 3.0 file of that name, page GUID-09EFFEEC of ED23). Body: `METHOD-ID member-name [ method-signature ] [ SYNC ] [ { STATIC | EXTENSION | { ABSTRACT | FINAL } { OVERRIDE | REDEFINE } } ] [ access-modifier ] [ FOR interface-name ] [ attribute-clause ] ... [ generic-using-phrase ] "."`. Main E8D2C1D1 stays 3.0-11.0.
+8. HRLHLHDRMF07IMG@2.1-2.2U1.ebnf (593d6268 gif, HRLHLHDRMF01U916; RM/COBOL V2.0 chapter). Body: `DISPLAY { { identifier-1 | literal-1 } [ UNIT { identifier-2 | literal-2 } ] | [ LINE { identifier-3 | literal-3 } ] [ { POSITION | POS } { identifier-4 | literal-4 } ] | [ SIZE { identifier-5 | literal-5 } ] | [ ERASE [ { EOL | EOS } ] ] [ BEEP ] | [ { HIGH | LOW } ] [ BLINK ] [ REVERSE ] } ...` and HRLHLHDRMF07IMG@2.2U2.ebnf (png 5d3fae.., stored as dl 2.2U2) the same without POS (and without the ellipsis, likely a slip: note it). Main → 2.3-12.0 (4fb83786). PARTIAL_OPEN (the grammar takes the RM v12 phrases at any level).
+9. GUID-279929B9-…@2.1-2.2U1.ebnf, image HRLHLHDRMF06IMG-low.gif (148138f5, HRLHLHDRMF01U915): `ACCEPT { identifier-1 [ UNIT { identifier-2 | literal-1 } ] | [ LINE { identifier-3 | literal-2 } ] [ { POSITION | POS } { identifier-4 | literal-3 } ] | [ SIZE { identifier-5 | literal-4 } ] | [ PROMPT [ literal-5 ] | UPDATE ] | [ ECHO ] [ CONVERT ] [ TAB ] [ ERASE [ { EOL | EOS } ] ] | [ NO BEEP ] [ OFF ] [ { HIGH | LOW } ] [ BLINK ] | [ REVERSE ] } ... [ ON EXCEPTION identifier-6 imperative-statement-1 ]`; @2.2U2.ebnf image HRLHLHDRMF06IMG-low.png (66673e8a) the same without POS. Main 279929B9 → 2.3-12.0 (3176993c). PARTIAL_OPEN.
+10. GUID-120E9C49-…@2.1-2.2U2.ebnf, image HRLHLHDRMF04IMG-low.gif (6ccfd8e4, HRLHLHDRMF01U908): `NUMERIC SIGN IS TRAILING SEPARATE`. Main → 2.3-12.0 (0ee1db92).
+11. GUID-BEFE7D3F-…@2.1-2.2U2.ebnf, image HRLHLHDRMF05IMG-low.gif (4c25d8e8, HRLHLHDRMF01U909): `[ USAGE [ IS ] ] { COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-6 | COMP-6 | COMPUTATIONAL | COMP }`. Main → 2.3-12.0 (c82d1b03).
+12. GUID-63DF25DD-…: no new spec; versions 3.0-12.0 → 2.1-12.0 with `image: 2.1 | lhpdf605`, `2.2 | lhpdf605`, `2.2U1 | lhpdf605`, `2.2U2 | HRLHLHPDF605IMG`, `2.3 | HRLHLHPDF605IMG` (all d399a093 = 3.0; pages HRLHLHPDF60B/60C/60D of ED21-ED23 all draw it).
+13. HRLHLHPDF605IMG@2.1-2.3.ebnf and GUID-5654E958-…@2.1-2.3.ebnf: body of GUID-63DF25DD (operands identifier/literal/arithmetic-expression/index-name; no NOT before >=, EQUALS, EXCEEDS), images as in 12 (page HRLHLHPDF60B resp. 60C). Both families into PARTIAL_OPEN (the grammar does not mark NOT EQUALS/EXCEEDS/>= by level).
+14. GUID-DAF10DD2-…@2.1-2.3.ebnf (COMPUTE format 2), from the text of English 2.1 HRLHLHPDF809: `COMPUTE { identifier-2 } ... "=" boolean-expression [ END-COMPUTE ]` (no image; Japanese 2.x draws only lrpdf816, format 1). PARTIAL_OPEN (its known: lines already say FLAG cannot tell format 2 from format 1). Note the ED22U2 orphan picture with EQUAL/EQUALS.
+
+C. New `before:` lines (requires the uncommitted `accepted from` key where used).
+1. GUID-089C6A29 (ULENGTH), 479B0384 (UVALID), 820A7196 (UWIDTH), C4662DEF (UPOS), D2247C4E (USUPPLEMENTARY), D7B34C6C (USUBSTR): `before: flagged | the functions came with 2.2 Update 2, level 18 (CC12 p. 84; CC10 p. 75); ED21 to ED22U1 have no page <GUID> nor the picture (404, 2026-12-22)`.
+2. GUID-4D853FB7 (CODE-SET, RM): `before: accepted | CODE-SET [IS] alphabet-name is the clause of the file description entry of 2.1 (HRLHLHPDF401/406 of ED21); the RM chapter of 2.1 to 2.2U2 (RM/COBOL version 2.0, HRLHLHDRMF01U903-U924) has no page of it`. Versions stay 3.0-12.0 → 2.3-12.0 (77f1db1f in ED23).
+3. GUID-B06EF9E6 (RECORD DELIMITER LINE-SEQUENTIAL|BINARY-SEQUENTIAL, RM) → versions 2.3-12.0 (7afb3de3), `before: flagged | the RM chapter of 2.1 to 2.2U2 (RM/COBOL version 2.0, HRLHLHDRMF01U903-U924 of ED21-ED22U2) has no RECORD DELIMITER; the chapter for RM/COBOL version 12 came with 2.3 (HRLHLHDRMF01 of ED23); in the file control entry of 2.1 RECORD DELIMITER is documentary (HRLHLHPDF209)`.
+4. GUID-EE1CD0E2 (CONTROL clause, RM) → 2.3-12.0 (9a3d794d), `before: flagged | same as B06EF9E6; no page of 2.1-2.2U2 names WINDOW-CREATE`.
+5. GUID-19C46888 (BINARY(n), RM) → 2.3-12.0 (60648efd), `before: flagged | the USAGE page of the RM chapter of 2.1-2.2U2 (HRLHLHDRMF01U909, HRLHLHDRMF05IMG) has no BINARY(n)`.
+6. GUID-1CDEB574 (DISPLAY UPON/NO ADVANCING, RM) → 2.3-12.0 (c2a18a1c), `before: accepted | format 1 of DISPLAY of the Language Reference of 2.1 (HRLHLHPDF80D) has UPON, WITH NO ADVANCING and END-DISPLAY; low-volume-I-O-name is a name which no level tells apart`.
+7. GUID-75666983 ATTACH, GUID-DB8D444E DETACH: versions 3.0-12.0 → 2.2U1-12.0? No page found, so keep 3.0-12.0 and add `before: accepted | ATTACH and DETACH came with 2.2, level 16 as 2.1 (CC12 p. 92; CC10 p. 84); ED22U1 to ED23 serve GUID-75666983/DB8D444E with the bytes of 3.0`.
+8. GUID-501EA7C4 ALLOCATE, GUID-AA225442 FREE, GUID-AB420206 JSON GENERATE: `before: flagged | no page nor picture in ED21-ED23 (404, 2026-12-22); the reserved words table of 3.0 (HRLHLHARES01U005, VC30) marks ALLOCATE, FREE, JSON and END-JSON MF19, where that of 2.1 and 2.3 has ALLOCATE and FREE for ISO2002 only and no JSON`.
+9. GUID-C858519F $REGION: `before: flagged | $REGION came with 2.3 Update 1 (CC12 p. 75; CC10 p. 65), after 2.3; ED21-ED23 have no page GUID-9D3EA245 (404); ED23 serves the picture GUID-C858519F (627c07cb = 3.0) with no page naming it`. Open point for review: 2.3 Update 1 is level 18 by LANGLEVEL, so level 18 is mixed; flagged follows the 2.3 page.
+10. GUID-30277FCB (IS [NOT] DBCS|KANJI|JAPANESE): `before: flagged | HRLHLHDBCS0ZU903 of ED21-ED23 and of the English 2.1: "The class tests for DBCS items are DBCS and KANJI." [MF] "DBCS and KANJI class tests are not supported."; they came with 2.3 Update 1 (CC12 p. 76: "New and updated class condition tests are available for DBCS, KANJI, and JAPANESE"; CC10 p. 66)`. Same level-18 caveat as 9.
+11. GUID-CEC56D88 (DECLARE … = value-expression): `before: accepted | DECLARE came with 2.0 (CC12 p. 101); GUID-F772A985 of 2.1-2.3 (page GUID-0B5DAAAF of ED21, 9d6b3fee) draws [ AS type-specifier ] [ = value-expression ], which makes this sentence`.
+
+D. Changed `before:` lines (the re-check of the 80).
+1. GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E.ebnf and GUID-846684AB-89AE-4ECA-81E4-73C651A98581.ebnf: `before: accepted` → `before: accepted from 2.2U2 | NAME, TYPE and SUPPRESS were added to XML GENERATE in 2.2 Update 2, level 18 (CC12 p. 84: "The following phrases have been added to the XML GENERATE statement: NAME, TYPE, SUPPRESS"; CC10 p. 75); HRLHLHPDFC49IMG of 2.3 draws SUPPRESS`.
+2. GUID-E062B05B-9519-41F6-831A-C9E046F97962.ebnf: `before: accepted` → `before: accepted from 2.2U1 | CONSTANT on a field came with 2.2 Update 1, level 17 (CC12 p. 88: "Use the CONSTANT keyword on a field to protect it from being altered."; CC10 p. 79), for managed code; 6.0 brought it to native data (CC12 p. 51), which a level does not tell apart`. The grammar mark MF>=17 already matches.
+3. GUID-8DFE6307-C6BF-464D-8A0C-20A528E38BE4.ebnf (ACCEPT … FROM ENVIRONMENT, format 6): `before: accepted` → `before: flagged | format 6 of HRLHLHPDF801 is first drawn in 4.0; 2.1 to 3.0 draw formats 1 to 5 (lrpdf801-805, same bytes in ED21-ED23 and ED30), and the English 2.1 allows the EXCEPTION phrase "only if FROM is specified with either ENVIRONMENT-NAME or ARGUMENT-VALUE, or with the mnemonic-names associated with them"; CC12 and CC10 give no date; level 19 is taken by 4.0`. Check that the grammar flags it at 16-18; if not, PARTIAL_OPEN.
+4. set-size-of-dynamic_guid-ca163582-1519-4a3a-af.ebnf: value stays `accepted`; reason: "format 18 of the Japanese pages of 4.0 to 12.0" → "format 18 of SET of 2.1 to 12.0 (lrpdfc50 of 2.1 to 3.0, e4d652fb in ED21-ED23 and ED30; GUID-C49355E8 from 4.0)".
+5. Hold at 16-18 (no edit; checked): the four PERFORM lines (lrpdfb13-16 same bytes 2.1-3.0: 841a9023, 83134002, 66284ff5, a953b853; collections and iteration from 2.0, CC12 p. 101), GUID-B76959B4 (NEXT/START in HRLHLHPDF40R of ED21-ED23 and English 2.1), HRLHLHPDFC55IMG (lrpdfc10 afa52764 same 2.1-3.0), method_definition_format_2 (HRLHLHPDZ116IMG already 2.1; lrpdf116 2a96049b same 2.1-3.0), move-format-3 (lrpdfa02 70056af5 same 2.1-3.0), HRLHLHPDF607IMG (lrpdf607 of 2.x and the English HRLHLHPDF607IMG 8d143fe1 draw EQUALS without NOT, like 3.0; operator table Lrpdf616-623 same bytes 2.1-3.0).
+6. lrpdf307 (data description format 1, HRLHLHPDF402): covered by GUID-BAE7479C (already 2.1-11.0). lrfrnt01 (87x68, HRLHLHNOTN): the notation sample "boxed bracket = required in ANS74, now optional", no syntax. Nothing to do.
+
+E. PARTIAL_OPEN additions: HRLHLHPDF605IMG, GUID-5654E958, GUID-DAF10DD2, GUID-279929B9, HRLHLHDRMF07IMG, and (if B18 alternative) ITERATORID2010IMG; GUID-5D2A7FDC / GUID-E8D2C1D1 only if their known: lines do not cover ASSEMBLY-ATTRIBUTES / method signature. compatibility-notes.md micro-focus-2x: count changes accordingly (27 + n).
+
+Tests that pin this: the diagrams test of each spec above (`cargo test -p cobaltite-parser --test diagrams`), each spec naming its page ID in `page:`/`#`/`before:`; `cargo test -p cobaltite-rules --test manual_pages` after the docs cite them.
+
+### Searched (for docs/evidence.md, T0037 section; dates 2026-12-22)
+
+- amc ED21-ED23 html pages: HRLHLHDBCS0ZU903, HRLHLHPDFC06, HRLHLHPDF809, HRLHLHPDF90C, HRLHLHPDFX14, HRLHLHPDFC0F, HRLHLHPDF60B/60C/60D, HRLHLHDRMF01 and HRLHLHDRMF01U901-U935 (U901, 902, 905, 910, 925-935 answer 404 in all; U906/U907 404 in ED23 only), GUID-09EFFEEC, GUID-4ED9B3DC (statement list: no ATTACH/DETACH entry in ED21-ED22U2), BKUIUIWNSYS003F003 (ED21 404), GUID-E7356F19 (404 before ED23), GUID-FF194F09 (404 before ED22U2).
+- amc picture files probed by name in ED21-ED23 (none = 404): see corrections above; GUID-501EA7C4, AA225442, AB420206, CEC56D88, 30277FCB, E8D2C1D1, 63DF25DD (by GUID name), 5654E958: none in any 2.x; C858519F, 4D853FB7, B06EF9E6, EE1CD0E2, 120E9C49, 1CDEB574, 279929B9: ED23 only.
+- docs-be.rocketsoftware.com `api/bundle/visualcobol_rn12_120_pdf/toc` → the PDF at `bundle/visualcobol_rn12_120_pdf/raw/resource/enus/…vvc120.pdf` (the `api/…/resource/` URL answers JSON metadata).
+- CC12 and CC10 searched for INSPECT/TRAILING, boolean COMPUTE, STOP ITERATOR, XML PARSE phrases, ACCEPT FROM ENVIRONMENT, ALLOCATE/FREE/JSON GENERATE, RM CODE-SET/RECORD DELIMITER/CONTROL: no date given.
 
 ## Notes for others
 
@@ -66,3 +135,10 @@ Remaining estimate: about 6-8 h.
 - 2026-12-22 PM: research part dispatched in parallel to manual-researcher (no diagrams.rs/spec edits); spec edits stay after T0165/T0167.
 
 - From T0165 (tasks/T0165-mf-strict-coverage.md Notes): Book gained a strict field; any spec change that alters flagged outcomes must update MF_STRICT and note 4 (en/zh/ja); 242 strict gaps listed in todo.md need a grammar mark by level or a page.
+
+## PM decisions 2026-12-22 (after research hand-back)
+
+- Images dated only by the English 2.1 file name plus the bytes amc serves: **not accepted**. amc is shown to serve 3.0 files inside 2.x bundles, so the bytes cannot date a 2.1 drawing. Use the fallback: transcribe the spec from the 2.1 text (ITERATORID2010IMG, BA83AAC3, 451A097C, HRLHLHPDFC48IMG); where the text does not settle a detail, keep the line partial (◐) with that reason.
+- Features that came with 2.3 Update 1 ($REGION, DBCS/KANJI/JAPANESE class tests) at level 18: **`before: flagged`**, citing the 2.3 base pages ("DBCS and KANJI class tests are not supported"); say in the reason that they came with 2.3 U1.
+- The reference registration (290 SHA256SUMS lines, 2 README rows) is saved as `tasks/T0102-reference-registration.patch` (diff against main 0e9fa8ad0); the main checkout was restored. Apply it in the T0102 branch and commit it with the spec edits. The 289 downloaded files stay where they are in the main checkout's reference/ (untracked).
+- Spec edits start after T0167 is merged (both edit MF specs and diagrams.rs MF_COVERAGE).

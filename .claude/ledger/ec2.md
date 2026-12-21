@@ -8,8 +8,10 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0146 grammar-engineer since 2026-12-22 05:20: cli check, cli tests (bin, input, lint, project), release measure
-- T0170 runtime-engineer since 2026-12-22 05:15: graph, backend, cli --test graph, check
+- T0146 grammar-engineer since 2026-12-22 05:33: cli tests (bin, lint, input, …), workspace check
+- T0168 runtime-engineer since 2026-12-22 05:26: cli format, lsp, core, golden full, semantics, interp, check
+- T0167 grammar-engineer since 2026-12-22 05:25: fix round, parser, rules, semantics, interp, golden full
+- T0169 runtime-engineer since 2026-12-22 05:23: cobol, cli input, check, semantics/interp, golden full
 
 
 ## Log
@@ -108,4 +110,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 05:12 T0119 used 20 (verification run on 30e318a00: golden full, NIST full, interp+ir; all green; target/tmp removed, target/release kept; box left up: T0167 in use)
 - 2026-12-22 05:17 T0167 used 20 (registration line had a wrong time, 05:40; parser dialects/diagrams, rules, check workspace 0 warnings, parser+semantics+interp+backend, golden full + NIST release, overview, manual_pages; target/tmp and release removed; box left up)
 - 2026-12-22 05:19 T0119 used 8 (round 4: interp cics/cics_options/dli/options, rules, cli compile, workspace check; target/tmp and release removed; box left up for others)
-- 2026-12-22 05:40 T0168 used 20 (cli format, format_corpus, lsp, manual_pages, workspace check; target/tmp and release removed; box left up for others)
+- 2026-12-22 05:21 T0168 used 7 (cli format, format_corpus, lsp, manual_pages, workspace check; target/tmp and release removed; box left up for others)
+- 2026-12-22 05:29 T0170 used 14 (graph/backend tests, cli --test graph, workspace check, drill.py py_compile; target/tmp and release removed; box left up)
+- 2026-12-22 05:31 T0146 used 35 (cli check, cli tests 13 binaries, release builds before/after, bench 3k/10k/30k x2 rounds; target/release, tmp, /tmp corpora removed; box left up for others)
