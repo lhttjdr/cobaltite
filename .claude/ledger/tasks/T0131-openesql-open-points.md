@@ -5,17 +5,17 @@ owner: manual-researcher
 priority: 1
 size: M
 estimate_h: 0.4
-actual_min: 31
+actual_min: 46
 progress: 100
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0131-openesql-open-points
 branch: t0131-openesql-open-points
 depends: []
 claims: [docs/{,zh/,ja/}input.md "A database through ODBC" section, docs/{,zh/,ja/}evidence.md #openesql-odbc]
 evidence: [Net Express 3.0 dbesql.htm 7.4, Server Express 2.0-4.0 dbembe.htm, ibk1742952485065, njx1742952484881, hff1742952527287 (visualcoboleclux_ug_120), rtw1742951807493, aod1742952786018, rme1742952214503, omn1742951800388, pul1742952785439, yke1742951800539, tko1742951800123, ogr1742952786371, qqt1742952490982]
-commits: [0187b14a8]
-finished: 2026-12-22 02:10
-updated: 2026-12-22 02:22
+commits: [0187b14a8, eb75cf640]
+finished: 2026-12-22 02:37
+updated: 2026-12-22 02:37
 ---
 
 ## Brief
@@ -27,7 +27,9 @@ Open points from T0063 (tasks/T0063-openesql-odbc.md Log and Result; this worktr
 ## Time
 
 - 2026-12-22 02:11 → 02:21 reviewer (10 min)
-- 2026-12-22 02:22 → (open) manual-researcher
+- 2026-12-22 02:22 → 02:37 manual-researcher (15 min)
+
+- 2026-12-22 02:44 → 02:52 reviewer (8 min, re-review)
 
 ## Log
 
@@ -39,11 +41,17 @@ Open points from T0063 (tasks/T0063-openesql-odbc.md Log and Result; this worktr
 
 - 2026-12-22 02:10 manual-researcher: docs en/zh/ja input.md + evidence.md, commit 0187b14a8; state review. progress 100% (5 of 5 points answered, docs done)
 
+- 2026-12-22 02:37 manual-researcher: rework of review 02:21 / pm 02:40: (a) range fixed, (b)(c)(f) reworded as decisions with search recorded, (e) INIT=S/X covered (pev1742952501134); commit eb75cf640; state review. progress 100% (5 of 5 fix items)
+
 - 2026-12-22 02:11 pm: 0187b14a8; sent to review; page registration given to T0104. Tests listed in Result go to the OpenESQL implementation task
 
 - 2026-12-22 02:21 reviewer: verdict on 0187b14a8 — all 5 conclusions match the saved pages (bcj, SE 2.0/2.0.11/2.2/4.0 dbembe, NE 3.0 dbesql 7.4, ibk, njx, nbj, hff in visualcoboleclux_ug_120 toc, rtw/aod/iog/rme, omn/tko/yke/pul/ogr/qqt; GUID-DC52546D shown 4.0 ja, commented 5.0-11.0 ja except 9.0, absent en). zh/ja agree with en; CJK spacing clean. No confirmed bug beyond: (a) NE 4.0 dbesql lists WITH PROMPT as unsupported with OCI WITHOUT "(not available on UNIX)" (only 5.0, 5.0 WS3, 5.1 WP1 have it): input.md and evidence.md en/zh/ja say "Net Express 4.0 to 5.1 WP1" for the quote. Doubts: (b) input.md states "A form without WITH PROMPT does not prompt" and NO PROMPT = form without clause as fact; bcj only says WITH PROMPT causes prompting, and the explicit NO keyword hints the default may differ (ODBC SQL_DRIVER_COMPLETE); word it as Cobaltite decision/inference. (c) [NOPLAN] taken without product scope, though doc itself finds no VC page has NOPLAN or DIALECT and omn/pul say prefixes "must be used in conjunction with the DIALECT compiler directive option"; also omn says NOPLAN "treats the statement as dynamic SQL at run time", omitted from the "does not change what the statement does" bullet. (d) PG refusal keyed on TARGETDB only, not on kind=postgresql without TARGETDB. (e) ibk Comments name INIT=S and INIT=X, not covered by "values are INIT, INIT=PROT, INIT=P". (f) WITH PROMPT rationale "platform, which Cobaltite does not know" reads oddly. Verdict: approve after fixing (a); (b)-(f) for the author/PM.
 
+- 2026-12-22 02:52 reviewer: re-review of eb75cf640 — approve. Checked: OCI WITH PROMPT note range (NE 4.0 list without the parenthesis; NE 5.0/5.0 WS3/5.1 WP1/6.0, SE 2.0/2.0.11/2.2/4.0 SP2/5.0/5.1 WP2 with it; SE 4.0 SP2 classic ja in SJIS has it; NE 3.0/3.1 no list) all match; NO PROMPT and [NOPLAN] now worded as Cobaltite decisions with omn dynamic-SQL sentence and ED scope; INIT=S/X = Db2 INIT[={[PROT|P] | S | X}] in pev1742952501134 (VC 11.0/12.0), absent from OpenESQL syntax, refused; NE 3.0 connect.app quote exact; new WITH PROMPT reason fits the pages. zh/ja same 14+9 added lines, same content, CJK spacing clean. Open (not a doc defect): the remaining open point is that kind=postgresql without TARGETDB is not given as a reason to refuse [NOPLAN].
+
 ## Result
+
+Rework eb75cf640 (2026-12-22 02:37, docs only, en/zh/ja input.md + evidence.md): (a) OCI "(not available on UNIX)" range = NE 5.0, 5.0 WS3, 5.1 WP1, 6.0 and SE 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2, 5.0, 5.1 WP2 dbesql.htm; NE 4.0 has the item without the note. (b) NO PROMPT = no clause, neither prompts: worded as Cobaltite decision; further search (grep NO PROMPT/NOPROMPT, NE 3.0/3.1 connect.app sample, search API, web, OpenESQL Assistant HCOMDBSASSS022) in evidence.md, nothing settles it. (c) prefixes scoped to Enterprise Developer (omn/pul Dependencies "must be used in conjunction with the DIALECT compiler directive option"; no VC page has NOPLAN or DIALECT; tko/yke speak of NONE itself and win for NOPLAN); omn "treats the statement as dynamic SQL at run time" quoted; "does not change what the statement does" replaced by a stated Cobaltite decision. (e) INIT=S/INIT=X = values of the Db2 preprocessor INIT (pev1742952501134: INIT[={[PROT|P] | S | X}], shared/exclusive); OpenESQL INIT syntax never has them (ibk, HRDBRHSQLO0P 3.0-11.0, SE 4.0 SP2 dbesql, SE 5.1 rhsqlo0p) -> refused. (f) WITH PROMPT refusal reason: manuals leave the effect to the platform (Windows dialog, "no effect" SE 2.0-4.0 UNIX, silent SE 5.1 / VC 12.0 Linux book); Cobaltite does not pick one. (d) untouched. No new page IDs in compatibility*.md, so manual_pages not affected; no EC2. Extra test to pin: INIT=S and INIT=X refused (pev1742952501134, ibk1742952485065).
 
 Commit 0187b14a8 (branch t0131-openesql-open-points, on T0063 tip 4d72642b9): docs/{,zh/,ja/}input.md "A database through ODBC", docs/{,zh/,ja/}evidence.md #openesql-odbc new subsection "Searched again". Docs only; no tests run (no EC2; page IDs are in input/evidence, not compatibility*.md).
 

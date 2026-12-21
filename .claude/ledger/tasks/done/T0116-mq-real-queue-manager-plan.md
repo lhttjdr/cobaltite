@@ -2,7 +2,7 @@
 id: T0116
 title: "MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\")"
 owner: manual-researcher
-state: blocked
+state: dropped
 priority: medium
 size: S
 estimate_h: 1
@@ -73,3 +73,5 @@ Allowed within limits: L-GWLM-M6WVZU / L-HYGL-6STWD6 allow installation on serve
 ## Notes for others
 
 - PM: docs/todo.md MQ items updated in cd58f95de (per your follow-up).
+
+- 2026-12-22 03:20 pm: dropped: the plan is superseded by T0130 (961a36ff8, corrected licence and gate). User decision 2026-12-22: accept L-HYGL-6STWD6 and run real-MQ tests on EC2; implementation is T0140.
