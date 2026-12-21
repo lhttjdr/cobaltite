@@ -28,7 +28,7 @@ pub mod value;
 pub use number::Number;
 pub use run::{create, drop_object, run, run_block, BlockBind, Options, Session, TableKind};
 // Shared with the grammars and the database, which do not depend on the interpreter.
-pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed};
+pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed, LobType};
 
 /// What the database tells of a statement of SQL which it parsed, without executing it.
 #[derive(Clone, Debug, PartialEq, Eq)]

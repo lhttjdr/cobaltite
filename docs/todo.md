@@ -314,8 +314,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records and other
         cursor expression forms remain;
       - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, USER,
-        UID, SYS_CONTEXT, the time zone functions, NANVL, DBMS_LOB and the others;
-        DBMS_LOB needs the database),
+        UID, SYS_CONTEXT, the time zone functions, NANVL and the others; DBMS_LOB is done for the
+        LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound in a block stays refused),
         and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 

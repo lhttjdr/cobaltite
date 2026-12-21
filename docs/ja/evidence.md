@@ -804,7 +804,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 長さが NULL なら SYS.DBMS_RANDOM の 211 行の ORA-06502 "PL/SQL: value or conversion error" で、その後に呼出しの行と Help の行が来ます。長さのテキストが数値でないなら呼出しの位置の ORA-06502 "character to number conversion error" です。
 - **SEED** には数値と 2000 バイトまでのテキストの二つの多重定義があります。同じ種は同じ列を返し、`SEED(1.5)` は `SEED(2)`（四捨五入）、テキストはその文字で種を付けます。2000 バイトを超えるテキストは SYS.DBMS_RANDOM の 26 行の ORA-06502 "character string buffer too small" です。`INITIALIZE(n)` は種を付けて `SEED(n)` と同じ列を返し、`TERMINATE` の後は生成器が次の呼出しで自分を初期化します。
 - **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：引数の個数か型の誤りは名前の位置で PLS-00306（引数一つの VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）。`SEED(NULL)` は両方の多重定義に合うので名前の位置で PLS-00307。SEED を関数として呼ぶと名前の位置で PLS-00222。DBMS_RANDOM にない名前はその構成要素の位置で PLS-00302。文として呼ぶと VALUE は PLS-00306、NORMAL、RANDOM、STRING はその名前で PLS-00221 です。式で括弧なしのときは VALUE、NORMAL、RANDOM がその値、STRING は STRING の位置で PLS-00306、SEED は SEED の位置で PLS-00306 です。
-- **まだ行わず、拒否するもの：** DBMS_LOB（その値は LOB 型で、ブロックはまだ持ちません。データベースも必要です）、およびその他のパッケージ。UTL_RAW は次の節にあります。
+- **まだ行わず、拒否するもの：** その他のパッケージ。UTL_RAW と DBMS_LOB は次の二つの節にあります。
 
 <a id="plsql-utl-raw"></a>
 
@@ -826,6 +826,31 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **CONVERT(r, to_charset, from_charset)。** AL32UTF8 か UTF8、WE8ISO8859P1、US7ASCII：WE8ISO8859P1 の E9 は AL32UTF8 で C3A9 になり、逆も同じです。未知の文字セットは 327 行の ORA-06502 です。その他の文字セットは拒否します。
 - **コンパイル時のエラー**（いずれも文（呼出しの始まり）の位置に "Statement ignored"）：UTL_RAW にない名前（CAST_FROM_RAW）は構成要素の位置で PLS-00302。引数の個数か型族の誤りは呼出しの位置で PLS-00306 で、誤った位置引数ごとに一つ、誤った名前付き引数に一つ。同じ名前付き引数を二度は呼出しの位置で PLS-00703。名前付き引数の後の位置引数はその引数の位置で PLS-00312。パッケージを値として使うと PLS-00226。パッケージか関数を文として呼ぶと最後の名前で PLS-00221。RAWTOHEX の引数が数値のとき、または引数なしの HEXTORAW は PLS-00306 です。
 - **拒否するもの：** UTF-8 でないバイトの CAST_TO_VARCHAR2、奇数長か不正な AL16UTF16 の CAST_TO_NVARCHAR2、NaN か無限大の BINARY_FLOAT と BINARY_DOUBLE の値、上の四つ以外の文字セット、およびブロック内の BINARY_FLOAT か BINARY_DOUBLE 型の変数。
+
+<a id="plsql-dbms-lob"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での DBMS_LOB
+
+インタプリタは PL/SQL Packages and Types Reference 23（"PTR"）の DBMS_LOB の章に従い、ブロックの内部の一時 LOB を扱います。章に書かれていないこと、または違うことを述べていることは、Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/dbms_lob.toml にあります。
+
+- **ブロックの LOB。** CLOB、BLOB、NCLOB、BFILE の変数はロケータで、初期化していなければ NULL です。インタプリタは内部 LOB の内容を変数の中に直接持ちます（BLOB はバイト、CLOB と NCLOB は文字）。したがって持てる LOB はブロックが作る LOB だけです。
+  - CREATETEMPORARY は CLOB、BLOB、NCLOB の変数に空の一時 LOB を作り、変数にあった値を置き換えます（その LOB が開いていても）。cache は BOOLEAN で、NULL は詳細なしの ORA-06502 です。dur は SESSION（10）か CALL（12）で、既定は SESSION。他の値は位置 3 の ORA-21560、NULL の dur は ORA-06502 です。
+  - CLOB や NCLOB の変数は VARCHAR2 やテキスト定数をその文字の一時 LOB として受け取ります（`c := 'abc'`）。BLOB の変数は受け取りません（PLS-00382）。
+  - LOB 変数の代入は値、種類（CLOB と NCLOB は同じ文字の種類）、代入時の開閉状態をコピーします：開いた `a` を `c` に代入すると `c` も開き、`b := a` の後に `a` を開いたり `b` に書いたりしても他方には見えません。BFILE は代入できません。LOB を自分自身に APPEND すると値が二倍になります。
+  - FREETEMPORARY は一時 LOB を解放します。変数は NULL ではなく（IS NULL は FALSE）、ロケータは無効になり、GETLENGTH と ISOPEN は ORA-22275 を起こし、もう一度 FREETEMPORARY しても何もしません。
+  - 手続きに NULL のロケータを渡すと ORA-06502 を起こし、詳細は "invalid LOB locator specified: ORA-22275" です。関数に NULL のロケータを渡すと NULL ですが、ISOPEN(NULL) は同じ ORA-06502 です（実測）。ブロックは BFILE のロケータを作れないので、BFILE の関数は NULL を返します。
+- **サブプログラム。** 長さ、オフセット、量は BLOB ではバイト、CLOB と NCLOB では文字です。オフセットは 1 から始まります。手続きの数値引数が NULL のときは詳細なしの ORA-06502 です。
+  - GETLENGTH は長さ（空の一時 LOB は 0）、ISOPEN は 1 または 0 を返します。OPEN はモード 1（LOB_READWRITE）で読み書き可能に開き、他の整数（0、2、-1）はエラーなしで読み取り専用に開きます。二度目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289 です（`perform` の後に空白が二つあり、Oracle の表示どおりです）。読み取り専用で開いた LOB への書き込み（WRITE、WRITEAPPEND、APPEND、COPY、ERASE、TRIM）は ORA-24823 です。
+  - READ は offset から最大 amount 単位をバッファ（BLOB は RAW、CLOB と NCLOB は VARCHAR2。RAW と VARCHAR2 の暗黙変換が働き、BLOB を VARCHAR2 に読むと十六進の文字になります）に読み、読んだ数を amount に返し、LOB の末尾で止まります。offset が末尾を越えると NO_DATA_FOUND を起こし、amount とバッファはそのままです（マニュアルは amount が 0 になるとしています）。残りの単位がバッファに収まらないとき、amount が LOB の範囲内なら ORA-06502 "character string buffer too small"、末尾を越えるなら位置 2 の ORA-21560 です。残りがバッファに収まるときは、末尾を越える amount でも全部を読んでエラーになりません。
+  - WRITE は offset にバッファの amount 単位を書き（amount はバッファ、つまりバッファの長さを越えられません）、現在の末尾を越えると空白（CLOB、NCLOB）かゼロバイト（BLOB）で間を埋めて LOB を延ばします。WRITEAPPEND は末尾に amount 単位を追加します。amount が 1 未満、32767 を越える、またはバッファを越える場合は位置 2 の ORA-21560、offset が 1 未満なら位置 3 の ORA-21560 です。
+  - APPEND は同じ種類（CLOB と NCLOB は同じ）の元の LOB 全体を追加します。COPY は src_offset から dest_offset へ amount 単位をコピーし、元の末尾で止まってエラーになりません（src_offset が末尾を越えると何もコピーしません）。コピー先の間を埋め、コピー前の内容を使ってコピーするので、同じ LOB の重なる範囲も正しくコピーされます。
+  - ERASE は offset からの単位を空白かゼロバイトで上書きし、LOB を短くしません。実際に消した数は amount に返ります。offset が末尾を越えると何も変えず、amount もそのままです。TRIM は LOB を newlen に切り詰めます（0 で空にし、空の LOB を 0 にしてもエラーではありません）。newlen が長さより大きいと ORA-22926、負なら位置 2 の ORA-21560 です。
+  - SUBSTR は offset から最大 amount（既定 32767）単位を返し、CLOB と NCLOB では VARCHAR2、BLOB では RAW です。引数が NULL、amount が 1 未満か 32767 を越える、offset が 1 未満か末尾を越えるときは NULL です。INSTR は offset から pattern の nth 番目の出現を探し、1 から始まる位置を返し、なければ 0 です。引数や pattern が NULL か空、offset や nth が 1 未満のときは NULL です（SQL の INSTR の負のオフセットは採りません）。offset が末尾を越えると 0 です。COMPARE は offset_1 と offset_2 から最大 amount 単位を比べ、等しければ 0、最初に違う単位で小さいか大きいかに従い -1 か 1（短いほうが小さい）、ロケータか数値が NULL か不正（amount が 1 未満、offset が 1 未満）なら NULL です。
+  - 定数は PTR 23 の DBMS_LOB Constants と同じです：CALL 12、SESSION 10、LOB_READONLY 0、LOB_READWRITE 1、FILE_READONLY 0、LOBMAXSIZE 18446744073709551615。複数の多重定義がある LOB 引数に型のない NULL を渡すと PLS-00307 です（GETLENGTH(NULL)、OPEN(NULL, 1)）。
+  - 引数の範囲のエラーは ORA-21560 "ORA-21560: argument at position N is null, invalid, or out of range" です：READ の amount 2、offset 3、バッファ 2。WRITE の amount 2、offset 3。WRITEAPPEND の amount 2。ERASE の amount 2、offset 3。COPY の amount 3、dest_offset 4、src_offset 5。TRIM の newlen 2。CREATETEMPORARY の dur 3。
+- **コンパイル時のエラー**（いずれも呼出しの位置に Statement ignored）：引数の個数か型の誤りは名前の位置で PLS-00306（APPEND と COPY で BLOB と CLOB を混ぜた、BFILE に CREATETEMPORARY、LOB に数値）。複数の多重定義に型のない NULL は名前の位置で PLS-00307。IN OUT や OUT の引数に定数やリテラルを渡すとその位置で PLS-00363（WRITE('abc', ...)、TRIM('abc', ...)）。関数を文として呼ぶと名前の位置で PLS-00221、手続きを関数として呼ぶと PLS-00222、パッケージを値として使うと名前の位置で PLS-00226、ない構成要素はその位置で PLS-00302 です。
+- **Pro*COBOL のロケータのバインド変数。** Pro*COBOL はブロックの SQL-CLOB ロケータのホスト変数をバインド変数として渡し、DBMS_LOB はその LOB を読みます：Oracle Database Free 23.26.4 で測ると、`DBMS_LOB.SUBSTR(:L, 10, 1)` は LOB のテキストを返し、SQLCODE は 0 でした（Pro*COBOL Programmer's Guide 10.2、6-6、13-5 から 13-8）。インタプリタはこれを拒否します。ロケータの LOB は入力記述かデータベースの LOB で、インタプリタが持つ LOB ではないからです。メッセージはそう述べ、13-5 から 13-8 ページを示します。
+- **まだ行わず、拒否するもの：** BFILE のロケータ（BFILENAME、FILEOPEN、FILECLOSE、LOADFROMFILE など）、SQL の永続的な LOB ロケータ、DBMS_LOB の他のサブプログラム（ISTEMPORARY、CONVERTTOBLOB、LOADCLOBFROMFILE、GETOPTIONS、LOB Buffering Subsystem など）。
 
 <a id="plsql-records"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション

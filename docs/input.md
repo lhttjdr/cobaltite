@@ -1405,7 +1405,9 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
 - Refused with the reason:
   - a host table of locators in a block of PL/SQL, as Table 6-1 of the Programmer's Guide 10.2 (6-11) has no
     PL/SQL table of LOBs, and a block of PL/SQL with a locator as a bind variable when the interpreter of
-    PL/SQL executes it, as it has no LOBs;
+    PL/SQL executes it, as the LOB is that of the Pro\*COBOL locator of the description or of the database,
+    not one which the interpreter holds (Pro\*COBOL binds a SQL-CLOB locator in a block: measured on Oracle Database
+    Free 23.26.4, `DBMS_LOB.SUBSTR(:L, 10, 1)` reads its text, SQLCODE 0; 13-5 to 13-8);
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
 - `FILE SET` is tested by tests/oracle/lobfile, which has a BFILE locator whose DIRECTORY is not an
   object of the database and whose file is not on the box: it checks what `FILE SET` and `DESCRIBE` give,
@@ -1566,6 +1568,7 @@ plsql = "interpreter"
   resolved by the types of the arguments ([evidence.md](evidence.md#plsql-stored),
   [evidence.md](evidence.md#plsql-overloads)). NOCOPY, AUTHID and clauses of CREATE other than OR
   REPLACE and EDITIONABLE are refused.
+- DBMS_LOB works on the internal LOBs of a block, without the database or answers: CLOB, BLOB and NCLOB variables, temporary LOBs (CREATETEMPORARY and FREETEMPORARY), assignment of text to CLOB or NCLOB, and OPEN, CLOSE, ISOPEN, GETLENGTH, READ, WRITE, WRITEAPPEND, APPEND, ERASE, TRIM, SUBSTR, INSTR, COPY and COMPARE ([evidence.md](evidence.md#plsql-dbms-lob)). A locator of a LOB as a bind variable of a block is refused, as the LOB is of the description or of the database.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
 - A message of an error is that of the release of `kind`: those of 19 and 21 without the `Help:` line, and
@@ -1788,7 +1791,7 @@ The cases of the interpreter, which Oracle Database runs as well, are in
 |---|---|
 | `name`, `manual` | what it shows, and the release and page of the manual |
 | `block` | the text of the block, with bind variables `:1`, `:2` ... in the order of their first places |
-| `binds` | one for each bind variable, in that order: `type = "number"`, `"text"`, `"date"` (`YYYY-MM-DD HH:MI:SS`) or `"boolean"` (`TRUE`, `FALSE`), `value` as text, left out for NULL |
+| `binds` | one for each bind variable, in that order: `type = "number"`, `"text"`, `"date"` (`YYYY-MM-DD HH:MI:SS`), `"boolean"` (`TRUE`, `FALSE`) or `"raw"` (hexadecimal characters), `value` as text, left out for NULL |
 | `gives` | what the bind variables are after the block: `{ value = "..." }`, `{}` for NULL |
 | `error`, `message` | the ORA code, and the lines of its message; a line ending in `...` is the beginning of a line, and a last line `...` stands for any lines after |
 | `refused` | a part of the `not supported yet` message; Oracle Database does not run the case |
