@@ -519,6 +519,11 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
   - `WITH ... SELECT ... INTO` はその行を得て、SQL%ROWCOUNT は 1 です。WITH 句の中の PL/SQL の変数も、ほかの場所と同じくバインド変数です。
   - LOCK TABLE：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。
   - SET TRANSACTION：SQL%ROWCOUNT は 0 です。LR 23 の 7-51 が言うとおり、トランザクションの最初の文でなければなりません：始まったトランザクションの後では Oracle は ORA-01453 "SET TRANSACTION must be first statement of transaction" を返します。
+- **BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause、13-26。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - すべての行がコレクションに入り、SQL%ROWCOUNT はその行数です。行がないときは例外を発生させず、コレクションは空（COUNT 0）、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%NOTFOUND は TRUE です。
+  - コレクションは丸ごと置き換わります：連想配列が持っていた要素は消え（二行の前に a(5) と a(10) があっても、後は a(1) と a(2) だけ）、null のネストした表は初期化されます。
+  - 列は代入と同じように要素の型に変換されます：数値は VARCHAR2 のコレクションへ、数のテキストは NUMBER のコレクションへ。
+  - VARCHAR2 で索引付けした連想配列は、ターゲットの位置に PLS-00657、同じ位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` を返します。コレクションでないターゲットはインタープリターが拒否します。Oracle の PLS-00497 は別の位置（スカラーのときは文の始まり、レコードのときはターゲット）に出るためです。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
 <a id="plsql-host-tables"></a>

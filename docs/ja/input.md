@@ -998,7 +998,8 @@ plsql = "interpreter"
 
 - SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら最初の行をターゲットに入れてから TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。
 - WITH 句付きの SELECT INTO は問合せで、WITH 句の中の PL/SQL の変数もほかの場所と同じくバインド変数です。LOCK TABLE と SET TRANSACTION は行を変えません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE で、答えを使うときも `row-count` は要りません。ブロックのコンパイル時にデータベースがこの二つの文を解析し、SET TRANSACTION がトランザクションの最初の文でなければデータベースは ORA-01453 を返します（[evidence.md](evidence.md#plsql-static-sql)）。
-- まだ拒否するもの：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、数値とテキスト以外の型の列や変数（DATE をテキストに入れるのは可）。
+- BULK COLLECT INTO コレクション（LR 23 第 13 章「BULK COLLECT Clause」）：問合せのすべての行が各コレクションの要素を置き換えます（連想配列は持っていた添字を失い、null のネストした表や varray は初期化されます）。行がないときは例外を発生させず、コレクションは空で not found になります。SQL%ROWCOUNT は行数です。列は代入と同じように要素の型に変換されます（数値は VARCHAR2 へ、数のテキストは NUMBER へ）。ホスト表 `:T` を丸ごと使うときも、ほかのコレクションと同じく対象になります。VARCHAR2 で索引付けした連想配列はターゲットの位置に PLS-00657、続けて ORA-03056 と Statement ignored を返します。コレクションでない対象は拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
+- まだ拒否するもの：RETURNING INTO、WHERE CURRENT OF、数値とテキスト以外の型の列や変数（DATE をテキストに入れるのは可）。
 
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 

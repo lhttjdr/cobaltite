@@ -160,8 +160,13 @@ pub enum SqlKind {
 pub struct SqlStatement {
     pub kind: SqlKind,
     pub tokens: Vec<crate::lexer::Token>,
+    /// The tokens from BULK COLLECT (of a query) or INTO up to and including the targets, which
+    /// the database text does not have (they are of PL/SQL).
     pub into: Option<std::ops::Range<usize>>,
     pub targets: Vec<Expr>,
+    /// SELECT: BULK COLLECT INTO, whose targets are collections (LR 23, ch. 13, "BULK COLLECT
+    /// Clause").
+    pub bulk: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]

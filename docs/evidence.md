@@ -522,6 +522,11 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - `WITH ... SELECT ... INTO` gives its row and SQL%ROWCOUNT is 1; a variable of PL/SQL inside the WITH clause is a bind variable, as elsewhere.
   - LOCK TABLE: SQL%ROWCOUNT is 0 and SQL%FOUND FALSE.
   - SET TRANSACTION: SQL%ROWCOUNT is 0. As LR 23, 7-51 says, it must be first in a transaction: after an open transaction Oracle gives ORA-01453 "SET TRANSACTION must be first statement of transaction".
+- **BULK COLLECT INTO** (LR 23, ch. 13, BULK COLLECT Clause, 13-26; measured on 2026-12-21). The cases are in sql.toml.
+  - All the rows go into the collection; SQL%ROWCOUNT is their number. With no row no exception is raised: the collection is empty (COUNT 0), SQL%ROWCOUNT 0, SQL%FOUND FALSE and SQL%NOTFOUND TRUE.
+  - The collection is replaced whole: an associative array loses the elements it had (a(5) and a(10) before two rows leave a(1) and a(2)); a null nested table is initialized.
+  - The columns are converted to the element type as an assignment converts: a number into a collection of VARCHAR2, a text which is a number into one of NUMBER.
+  - An associative array indexed by VARCHAR2 is PLS-00657 at the target, with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at it and `PL/SQL: SQL Statement ignored` at the statement. A target which is no collection is refused by the interpreter, as Oracle's PLS-00497 comes at another place (the statement for a scalar, the target for a record).
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
 
 <a id="plsql-host-tables"></a>

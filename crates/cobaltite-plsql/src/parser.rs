@@ -763,6 +763,8 @@ impl<'v> Parser<'v> {
         let mut tokens = Vec::new();
         let mut into = None;
         let mut targets = Vec::new();
+        let mut bulk = false;
+        let mut bulk_at = None;
         let mut depth = 0usize;
         loop {
             let t = self.peek().clone();
@@ -772,11 +774,27 @@ impl<'v> Parser<'v> {
                 Kind::Symbol("(") => depth += 1,
                 Kind::Symbol(")") => depth = depth.saturating_sub(1),
                 Kind::Symbol("%") => return self.not_yet("attributes in a statement of SQL"),
+                // BULK COLLECT INTO of a query (LR 23, ch. 13, "BULK COLLECT Clause"); it begins
+                // the part which the database text does not have, with INTO and its targets.
+                Kind::Word(w)
+                    if depth == 0 && w == "BULK" && kind == SqlKind::Select && matches!(self.peek_at(1), Kind::Word(o) if o == "COLLECT") =>
+                {
+                    bulk = true;
+                    bulk_at = Some(tokens.len());
+                    let from = self.at;
+                    self.bump();
+                    self.bump();
+                    tokens.extend(self.tokens[from..self.at].iter().cloned());
+                    if !self.is_word("INTO") {
+                        return self.unexpected("into");
+                    }
+                    continue;
+                }
                 Kind::Word(w) if depth == 0 && w == "BULK" => return self.not_yet("BULK COLLECT"),
                 Kind::Word(w) if depth == 0 && (w == "RETURNING" || w == "RETURN") => return self.not_yet("RETURNING INTO"),
                 Kind::Word(w) if w == "CURRENT" && matches!(self.peek_at(1), Kind::Word(o) if o == "OF") => return self.not_yet("WHERE CURRENT OF"),
                 Kind::Word(w) if depth == 0 && w == "INTO" && kind == SqlKind::Select && into.is_none() => {
-                    let start = tokens.len();
+                    let start = bulk_at.take().unwrap_or(tokens.len());
                     let from = self.at;
                     self.bump();
                     loop {
@@ -797,7 +815,7 @@ impl<'v> Parser<'v> {
         if kind == SqlKind::Select && into.is_none() {
             return Err(Unparsed::NotYet { at: tokens[0].at, what: "a SELECT without INTO, whose error was not measured".into() });
         }
-        Ok(SqlStatement { kind, tokens, into, targets })
+        Ok(SqlStatement { kind, tokens, into, targets, bulk })
     }
 
     fn assignment_or_call(&mut self) -> Parsed<StatementKind> {
@@ -1268,11 +1286,23 @@ mod tests {
         assert!(matches!(&b.body[2].kind, StatementKind::Sql(q) if q.kind == SqlKind::Commit));
         assert!(matches!(&b.body[3].kind, StatementKind::Assign { value: Expr { kind: ExprKind::SqlAttribute(a), .. }, .. } if a.text == "ROWCOUNT"));
         for t in [
-            "BEGIN SELECT n BULK COLLECT INTO :1 FROM t; END;",
             "BEGIN DELETE FROM t RETURNING n INTO :1; END;",
             "BEGIN SELECT n FROM t; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
+        }
+        // BULK COLLECT INTO (LR 23, ch. 13): BULK COLLECT and INTO begin the part which the
+        // database text does not have.
+        let b = block("BEGIN SELECT n BULK COLLECT INTO :1 FROM t; END;");
+        match &b.body[0].kind {
+            StatementKind::Sql(q) => {
+                assert!(q.bulk);
+                assert_eq!(q.targets.len(), 1);
+                let into = q.into.clone().unwrap();
+                assert!(matches!(&q.tokens[into.start].kind, Kind::Word(w) if w == "BULK"));
+                assert!(matches!(&q.tokens[into.end].kind, Kind::Word(w) if w == "FROM"));
+            }
+            k => panic!("{k:?}"),
         }
         // LOCK TABLE, SET TRANSACTION and SELECT INTO with a WITH clause (LR 23, 7.1).
         let b = block("BEGIN LOCK TABLE t IN SHARE MODE; SET TRANSACTION READ ONLY; WITH w AS (SELECT 1 n FROM DUAL) SELECT n INTO :1 FROM w; END;");

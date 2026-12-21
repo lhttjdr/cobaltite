@@ -518,6 +518,11 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - `WITH ... SELECT ... INTO` 得到其行，SQL%ROWCOUNT 为 1；WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。
   - LOCK TABLE：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。
   - SET TRANSACTION：SQL%ROWCOUNT 为 0。正如 LR 23 的 7-51 所说，它必须是事务中的第一条语句：在已开始的事务之后，Oracle 报 ORA-01453 "SET TRANSACTION must be first statement of transaction"。
+- **BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause，13-26；2026-12-21 实测）。用例在 sql.toml。
+  - 所有行都进入集合；SQL%ROWCOUNT 是行数。没有行时不引发异常：集合为空（COUNT 0），SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%NOTFOUND 为 TRUE。
+  - 整个集合被替换：关联数组原有的元素消失（两行之前有 a(5) 和 a(10)，之后只有 a(1) 和 a(2)）；null 的嵌套表被初始化。
+  - 列像赋值一样转换为元素类型：数字进入 VARCHAR2 集合，表示数字的文本进入 NUMBER 集合。
+  - 以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并在该处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`。不是集合的目标由解释器拒绝，因为 Oracle 的 PLS-00497 报在别处（标量报在语句开始处，记录报在目标处）。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
 <a id="plsql-host-tables"></a>

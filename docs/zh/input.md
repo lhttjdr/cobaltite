@@ -998,7 +998,8 @@ plsql = "interpreter"
 
 - SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。
 - 带 WITH 子句的 SELECT INTO 是查询，WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。LOCK TABLE 和 SET TRANSACTION 不改变行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，用答案时也不需要 `row-count`。编译块时由数据库解析这两条语句；SET TRANSACTION 不是事务中的第一条语句时数据库报 ORA-01453（[evidence.md](evidence.md#plsql-static-sql)）。
-- 仍然拒绝：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
+- BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”）：查询返回全部行，这些行替换每个集合的元素（关联数组失去原有的下标；null 的嵌套表或 varray 被初始化）。没有行时不引发异常：集合为空，结果为 not found。SQL%ROWCOUNT 是行数。列像赋值一样转换为元素类型（数字放入 VARCHAR2，表示数字的文本放入 NUMBER）。整个宿主表 `:T` 和任何集合一样作为目标。以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并带 ORA-03056 和 Statement ignored；不是集合的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- 仍然拒绝：RETURNING INTO、WHERE CURRENT OF，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
 
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
 

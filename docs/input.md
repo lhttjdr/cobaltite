@@ -1530,8 +1530,16 @@ it goes to the answers of the description of the input; a statement without an a
   SQL%FOUND FALSE, and with answers neither needs `row-count`. The database parses both when the
   block is compiled, and raises ORA-01453 for a SET TRANSACTION which is not first in its transaction
   ([evidence.md](evidence.md#plsql-static-sql)).
-- Refused still: BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, and columns or variables of other
-  types than numbers and texts (a DATE into a text is done).
+- BULK COLLECT INTO a collection (LR 23, ch. 13, "BULK COLLECT Clause"): the query gives all its
+  rows, which replace the elements of each collection (an associative array loses the indexes it
+  had; a null nested table or varray is initialized). With no row no exception is raised: the
+  collection is empty and not found. SQL%ROWCOUNT is the number of rows. The columns are converted
+  to the element type as an assignment converts them (a number into a VARCHAR2, a text which is a
+  number into a NUMBER). A host table `:T` whole is the target as any collection. An associative
+  array indexed by VARCHAR2 is PLS-00657 at the target, with ORA-03056 and Statement ignored; a
+  target which is no collection is refused ([evidence.md](evidence.md#plsql-static-sql)).
+- Refused still: RETURNING INTO, WHERE CURRENT OF, and columns or variables of other types than
+  numbers and texts (a DATE into a text is done).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and

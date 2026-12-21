@@ -119,6 +119,30 @@ impl Sql for Inner<'_> {
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
     }
+
+    /// All rows of the query, for BULK COLLECT: fetched a thousand at a time.
+    fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
+        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+        let _ = self.0.close(SELECTED);
+        self.0.open(SELECTED, s.text, &binds, false, &[]).map_err(without_help)?;
+        let mut cells = Vec::new();
+        let fetched = loop {
+            match self.0.fetch(SELECTED, 1000, &[]) {
+                Ok(rows) => {
+                    let n = rows.len();
+                    cells.extend(rows);
+                    if n < 1000 {
+                        break Ok(());
+                    }
+                }
+                Err(e) => break Err(e),
+            }
+        };
+        let _ = self.0.close(SELECTED);
+        fetched.map_err(without_help)?;
+        let rows = cells.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
+        Ok(Executed { count: rows.len() as u64, rows })
+    }
 }
 
 /// The answers of the description of the input for the statements of SQL of a block, which no
@@ -182,6 +206,17 @@ impl Sql for Answers<'_> {
     }
 
     fn execute(&mut self, s: &Statement) -> Answered<Executed> {
+        self.run(s, false)
+    }
+
+    /// All rows of a query, for BULK COLLECT.
+    fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
+        self.run(s, true)
+    }
+}
+
+impl Answers<'_> {
+    fn run(&mut self, s: &Statement, all: bool) -> Answered<Executed> {
         let written = self.written(s.written);
         let w = words(&written);
         let refuse = |why: String| Err(Failed::Refused(format!("{why}: {}", super::short(&written))));
@@ -219,8 +254,11 @@ impl Sql for Answers<'_> {
             let Some(rows) = &a.rows else {
                 return refuse(format!("the answer in line {} of the description of the input needs the rows of the query", a.line));
             };
-            let rows = rows.iter().take(2).map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
-            return Ok(Executed { count: rows.len() as u64, rows });
+            let mut out = Vec::new();
+            for r in rows.iter().take(if all { usize::MAX } else { 2 }) {
+                out.push(r.iter().map(bind_of).collect::<Answered<Vec<_>>>()?);
+            }
+            return Ok(Executed { count: out.len() as u64, rows: out });
         }
         let first = w.first().map_or("", String::as_str);
         let count = match (first, a.ending.rows) {

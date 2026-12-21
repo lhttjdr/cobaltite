@@ -71,6 +71,11 @@ pub trait Sql {
     /// which is so without a database.
     fn parse(&mut self, text: &str) -> Answered<Checked>;
     fn execute(&mut self, statement: &Statement) -> Answered<Executed>;
+    /// Executes a query and gives all its rows, for BULK COLLECT (LR 23, ch. 13), where
+    /// [`Sql::execute`] need give at most two. `count` is the number of rows.
+    fn execute_bulk(&mut self, statement: &Statement) -> Answered<Executed> {
+        self.execute(statement)
+    }
 }
 
 /// Without a database: a block with SQL is refused.

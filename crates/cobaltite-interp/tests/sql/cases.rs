@@ -1229,6 +1229,11 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let toml = format!("{}{}", answer("COMMIT", "sqlcode = 0"), answer("SET TRANSACTION READ ONLY", "sqlcode = 0"));
     let (out, result, _) = run(&toml, settr);
     assert_eq!((out.as_str(), result), ("+0000\n", Ok(0)));
+    // BULK COLLECT INTO (LR 23, ch. 13): all the rows of the answer, not two (a SELECT INTO
+    // takes two to tell TOO_MANY_ROWS).
+    let bulk = "SQL{EXECUTE DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN SELECT N BULK COLLECT INTO a FROM T; :N := a.COUNT; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("SELECT N BULK COLLECT INTO a FROM T", "rows = [[1], [2], [3]]"), bulk);
+    assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
     // Without an answer it is refused; so is a variable in it, which only the database tells
     // from a column.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
@@ -1283,6 +1288,12 @@ fn host_tables_in_blocks_by_the_interpreter() {
         DISPLAY NUMS(1) N.";
     let toml = answer("SELECT 42 INTO :NUMS(1) FROM DUAL", "rows = [[42]]");
     assert_eq!(run(&toml, into), ("+0042+0043\n".to_string(), Ok(0)));
+    // BULK COLLECT INTO the host table whole (LR 23, ch. 13): a PL/SQL table of INDEX BY
+    // BINARY_INTEGER, whose elements 1 to n the host table gets.
+    let bulk = "SQL{EXECUTE BEGIN SELECT N BULK COLLECT INTO :NUMS FROM T; :N := SQL%ROWCOUNT; END;}.
+        DISPLAY NUMS(1) NUMS(2) N.";
+    let toml = answer("SELECT N BULK COLLECT INTO :NUMS FROM T", "rows = [[1], [2]]");
+    assert_eq!(run(&toml, bulk), ("+0001+0002+0002\n".to_string(), Ok(0)));
     let insert = "MOVE 1 TO NUMS(1) MOVE 'b' TO NAMES(2).
         SQL{EXECUTE BEGIN INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2)); END;}. DISPLAY SQLCODE.";
     let toml = answer("INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2))", "with = { 'NUMS(1)' = 1, 'NAMES(2)' = 'b' }\nsqlcode = 0\nrow-count = 1");

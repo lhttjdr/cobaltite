@@ -377,3 +377,108 @@ block = "BEGIN COMMIT; SET TRANSACTION READ ONLY; :1 := SQL%ROWCOUNT; COMMIT; EN
 binds = [{ type = "number" }]
 gives = [{ value = "0" }]
 database = true
+
+[[case]]
+name = "BULK COLLECT INTO a nested table gets every row, and initializes a null one"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; SELECT INTO Statement with BULK COLLECT Clause, 13-27"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T ORDER BY N;
+  :1 := a.COUNT;
+  :2 := a(1);
+  :3 := a(2);
+  :4 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "1" }, { value = "2" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT with no row empties the collection and raises nothing"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T WHERE N > 100;
+  :1 := a.COUNT;
+  :2 := SQL%ROWCOUNT;
+  :3 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO an associative array replaces its elements"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 6, Associative Arrays"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(5) := 50;
+  a(10) := 100;
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T ORDER BY N DESC;
+  :1 := a.COUNT;
+  :2 := a(1);
+  :3 := a(2);
+  :4 := CASE WHEN a.EXISTS(5) THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "2" }, { value = "1" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT converts the columns to the type of the elements"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 4, Implicit Conversion"
+block = """
+DECLARE
+  TYPE ts IS TABLE OF VARCHAR2(10);
+  TYPE tn IS TABLE OF NUMBER;
+  s ts;
+  n tn;
+BEGIN
+  SELECT N BULK COLLECT INTO s FROM PLSQL_T WHERE N = 1;
+  SELECT '42' BULK COLLECT INTO n FROM PLSQL_T WHERE N = 1;
+  :1 := s(1);
+  :2 := LENGTH(s(1));
+  :3 := n(1) + 1;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "43" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO an associative array indexed by VARCHAR2 is PLS-00657"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(10);
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 5, column 30:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "ORA-06550: line 5, column 30:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 5, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a variable which is no collection is refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = "DECLARE v NUMBER; BEGIN SELECT N BULK COLLECT INTO v FROM PLSQL_T; END;"
+binds = []
+refused = "BULK COLLECT INTO a target which is no collection"

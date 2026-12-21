@@ -310,6 +310,16 @@ struct Machine<'s> {
     reserved: &'s [&'s str],
 }
 
+/// The value of a column of the database, from what a statement of SQL gave back: NULL, a
+/// NUMBER, or a text.
+fn cell_value(b: &Bind) -> Done<Value> {
+    match &b.value {
+        None => Ok(Value::Null),
+        Some(x) if b.kind == BindKind::Number => Ok(Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?)),
+        Some(x) => Ok(Value::text(x.clone())),
+    }
+}
+
 /// The text of a target of INTO, for a message of the compilation.
 fn target_text(e: &Expr) -> String {
     match &e.kind {
@@ -1254,6 +1264,32 @@ impl<'a> Checker<'_, '_, 'a> {
         out
     }
 
+    /// A target of BULK COLLECT INTO: a collection (LR 23, ch. 13, "BULK COLLECT Clause") of
+    /// numbers or texts. `Some(true)` for one; `Some(false)` when the message of the compilation
+    /// was pushed (an associative array indexed by VARCHAR2 is PLS-00657, measured on Oracle Free
+    /// 23.26.4); `None` when refused, with the reason set.
+    fn bulk_target(&mut self, ty: &Type, t: &Expr, ignored: &Then) -> Option<bool> {
+        let Type::Collection(c) = ty else {
+            self.refuse(format!("BULK COLLECT INTO a target which is no collection (line {}, column {})", t.at.line, t.at.column));
+            return None;
+        };
+        if matches!(c.kind, CollectionKind::Associative { by_text: Some(_) }) {
+            self.errors.push(Compiled {
+                at: t.at,
+                pls: 657,
+                message: "Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.".into(),
+                then: Then::Nothing,
+            });
+            self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
+            return Some(false);
+        }
+        if !matches!(c.element.family(), Family::Number | Family::Text) {
+            self.refuse(format!("BULK COLLECT into a collection of elements other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
+            return None;
+        }
+        Some(true)
+    }
+
     /// A statement of SQL (LR 23, 7.1, "Description of Static SQL"; Appendix B, "PL/SQL Name
     /// Resolution"). The targets of INTO are variables (measured: a constant is PLS-00403, a name
     /// which is not declared PLS-00201, each with ORA-03056 at it). The database parses the rest,
@@ -1268,6 +1304,14 @@ impl<'a> Checker<'_, '_, 'a> {
         let mut targets = true;
         for t in &q.targets {
             match &t.kind {
+                ExprKind::Bind(b) if q.bulk => {
+                    let ty = self.m.variable(self.m.bind(b)).data_type.clone();
+                    match self.bulk_target(&ty, t, &ignored) {
+                        Some(true) => {}
+                        Some(false) => targets = false,
+                        None => return,
+                    }
+                }
                 ExprKind::Bind(_) => {}
                 ExprKind::Name(n) => {
                     let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
@@ -1275,7 +1319,14 @@ impl<'a> Checker<'_, '_, 'a> {
                         None => (201, format!("identifier '{}' must be declared", n[0].text)),
                         Some(p) if self.m.variable(p).constant => (403, format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement")),
                         Some(p) => {
-                            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text) {
+                            let ty = self.m.variable(p).data_type.clone();
+                            if q.bulk {
+                                match self.bulk_target(&ty, t, &ignored) {
+                                    Some(true) => {}
+                                    Some(false) => targets = false,
+                                    None => return,
+                                }
+                            } else if !matches!(ty.family(), Family::Number | Family::Text) {
                                 self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                             }
                             continue;
@@ -1293,6 +1344,13 @@ impl<'a> Checker<'_, '_, 'a> {
                             self.errors.push(Compiled { at: t.at, pls: 403, message: format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement"), then: Then::Nothing });
                             self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
                             targets = false;
+                        } else if q.bulk {
+                            let ty = p.data_type().clone();
+                            match self.bulk_target(&ty, t, &ignored) {
+                                Some(true) => {}
+                                Some(false) => targets = false,
+                                None => return,
+                            }
                         } else if !matches!(p.data_type().family(), Family::Number | Family::Text) {
                             self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                         }
@@ -1338,7 +1396,7 @@ impl<'a> Checker<'_, '_, 'a> {
                             return;
                         }
                         for (c, t) in columns.iter().zip(&q.targets) {
-                            let text = family_of(self.m, t) == Some(Family::Text);
+                            let text = if q.bulk { self.m.bulk_target_text(t) } else { family_of(self.m, t) == Some(Family::Text) };
                             // A DATE goes into a text by NLS_DATE_FORMAT, as the database gives it.
                             if !(matches!(c, 1 | 2 | 96) || *c == 12 && text) {
                                 self.refuse(format!("SELECT INTO of a column of the type {c} of DBMS_SQL (line {}, column {})", t.at.line, t.at.column));
@@ -2508,6 +2566,19 @@ impl Machine<'_> {
         }
     }
 
+    /// Whether the collection which a target of BULK COLLECT INTO is has elements of text.
+    fn bulk_target_text(&self, t: &Expr) -> bool {
+        let ty = match &t.kind {
+            ExprKind::Bind(b) => self.variable(self.bind(b)).data_type.clone(),
+            ExprKind::Name(n) => self.find(n).map(|p| self.variable(p).data_type.clone()).unwrap_or(Type::Boolean),
+            _ => match self.designate(t) {
+                Some(composite::Designated::Path(p)) => p.data_type().clone(),
+                _ => Type::Boolean,
+            },
+        };
+        matches!(ty, Type::Collection(ref c) if c.element.family() == Family::Text)
+    }
+
     fn place(&self, target: &Expr) -> Done<Place> {
         match &target.kind {
             ExprKind::Name(n) => self.find(n).ok_or_else(|| Stop::Refused("a name which is not declared".into())),
@@ -2654,7 +2725,8 @@ impl Machine<'_> {
             binds.push((name, Bind { value, kind }));
         }
         let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: q.kind == SqlKind::Select };
-        let done = match self.sql.execute(&call) {
+        let executed = if q.bulk { self.sql.execute_bulk(&call) } else { self.sql.execute(&call) };
+        let done = match executed {
             Ok(done) => done,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
             Err(Failed::Database { code, message }) => {
@@ -2663,6 +2735,13 @@ impl Machine<'_> {
             }
         };
         match q.kind {
+            // BULK COLLECT INTO (LR 23, ch. 13): every row, each collection replaced by the
+            // values (measured: an associative array and a nested table lose the elements they
+            // had, and with no row the collection is empty). SQL%ROWCOUNT is the rows.
+            SqlKind::Select if q.bulk => {
+                self.bulk_into(q, &done.rows, at)?;
+                self.rowcount = Some(done.rows.len() as u64);
+            }
             SqlKind::Select => {
                 let Some(row) = done.rows.first() else {
                     self.rowcount = Some(0);
@@ -2673,11 +2752,7 @@ impl Machine<'_> {
                 }
                 self.rowcount = Some(1);
                 for (t, b) in q.targets.iter().zip(row) {
-                    let v = match &b.value {
-                        None => Value::Null,
-                        Some(x) if b.kind == BindKind::Number => Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?),
-                        Some(x) => Value::text(x.clone()),
-                    };
+                    let v = cell_value(b)?;
                     if let Some(done) = self.assign_path_value(t, v.clone(), at) {
                         done?;
                     } else {
@@ -2697,6 +2772,53 @@ impl Machine<'_> {
             // SQL%FOUND FALSE after LOCK TABLE, 0 after SET TRANSACTION).
             SqlKind::Commit | SqlKind::Rollback | SqlKind::Savepoint | SqlKind::LockTable | SqlKind::SetTransaction => self.rowcount = Some(0),
             _ => self.rowcount = Some(done.count),
+        }
+        Ok(())
+    }
+
+    /// BULK COLLECT INTO (LR 23, ch. 13, "BULK COLLECT Clause"): each target collection gets
+    /// the values of its column, converted to its element type by `fitted` (measured: a number
+    /// into a collection of VARCHAR2, and a text into one of NUMBER).
+    fn bulk_into(&mut self, q: &SqlStatement, rows: &[Vec<Bind>], at: Pos) -> Done<()> {
+        for row in rows {
+            if row.len() != q.targets.len() {
+                return Err(not_yet("a row whose columns are not one for each target of INTO"));
+            }
+        }
+        for (i, t) in q.targets.iter().enumerate() {
+            let (ty, path) = match &t.kind {
+                ExprKind::Name(_) | ExprKind::Bind(_) if self.designate(t).is_none() => {
+                    let p = self.place(t)?;
+                    (self.variable(p).data_type.clone(), false)
+                }
+                _ => match self.designate(t) {
+                    Some(composite::Designated::Path(p)) => (p.data_type().clone(), true),
+                    _ => return Err(not_yet("this target of BULK COLLECT INTO")),
+                },
+            };
+            let Type::Collection(c) = ty else { return Err(not_yet("a target of BULK COLLECT INTO which is no collection")) };
+            let mut elements = Vec::with_capacity(rows.len());
+            for row in rows {
+                let v = cell_value(&row[i])?;
+                elements.push(fitted(v, &c.element, c.not_null, at)?);
+            }
+            let value = Value::Collection(match c.kind {
+                CollectionKind::Associative { by_text: None } => {
+                    Collection::ByInteger(elements.into_iter().enumerate().map(|(j, v)| (j as i32 + 1, v)).collect())
+                }
+                CollectionKind::Associative { by_text: Some(_) } => return Err(not_yet("BULK COLLECT into an associative array indexed by VARCHAR2")),
+                CollectionKind::Varray { .. } | CollectionKind::NestedTable => Collection::Array(elements.into_iter().map(Some).collect()),
+            });
+            if path {
+                if let Some(done) = self.assign_path_value(t, value, at) {
+                    done?;
+                }
+            } else {
+                let p = self.place(t)?;
+                let var = self.variable(p);
+                let v = fitted(value, &var.data_type, var.not_null, at)?;
+                self.variable_mut(p).value = v;
+            }
         }
         Ok(())
     }
