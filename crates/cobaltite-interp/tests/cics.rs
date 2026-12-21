@@ -1002,9 +1002,35 @@ fn code_pages_of_containers() {
         "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
     fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') DATATYPE(DFHVALUE(CHAR))}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('iso-8859-1')}.",
         "not supported: GET CONTAINER which converts from CCSID 37 to 819");
-    fails(toml, "CICS{PUT CONTAINER('C') FROM('abc') FROMCODEPAGE('ibm037')}.", "without a channel, as the API reference gives no RESP2 of INVREQ for it");
     fails(toml, "CICS{PUT CONTAINER('B') CHANNEL('X') FROM('abcd') DATATYPE(DFHVALUE(BIT))}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(K) INTOCCSID(37)}.",
         "which condition comes first, this or CCSIDERR 3");
+}
+
+/// Without a channel, when the program has no current channel, INVREQ 1 is for DATATYPE, 2 for
+/// FROMCCSID or INTOCCSID, and 4 for the rest, which "the command was issued outside the scope of
+/// a currently-active BTS activity" covers: FROMCODEPAGE, INTOCODEPAGE and CONVERTST have no RESP2
+/// of their own (PUT CONTAINER, API reference 5.3, SC34-7402-00, pages 428 to 431; GET CONTAINER,
+/// pages 284 to 288). A CCSID "outside the range of valid CCSID values" is CCSIDERR 1, and such a
+/// code page CODEPAGEERR 1; the range is 1 to 65535, which CICS "accepts ... as a code page name"
+/// (HOSTCODEPAGE of DOCUMENT CREATE, page 174; WEB OPEN, page 780).
+#[test]
+fn containers_without_a_channel_and_ccsids_out_of_range() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "
+        CICS{PUT CONTAINER('C') FROM('a') FROMCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') FROM('a') DATATYPE(DFHVALUE(CHAR)) FROMCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') INTO(REC) INTOCODEPAGE('ibm037') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') INTO(REC) CONVERTST(DFHVALUE(NOCONVERT)) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCCSID(99999) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCCSID(0) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCODEPAGE('99999') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('a') FROMCODEPAGE('0') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(65535)}.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(65536) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('65536') RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "+00000016+00000004\n+00000016+00000001\n+00000016+00000004\n+00000016+00000004\n+00000123+00000001\n+00000123+00000001\n\
+         +00000125+00000001\n+00000125+00000001\n+00000123+00000001\n+00000125+00000001\n");
+    fails(toml, "CICS{PUT CONTAINER('C') FROM('a') DATATYPE(DFHVALUE(CHAR)) FROMCCSID(37)}.", "whether that is INVREQ 1 or 2");
 }
 
 /// CONVERTST(NOCONVERT): "The container data is retrieved without being converted", and CCSID

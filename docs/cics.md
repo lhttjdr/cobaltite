@@ -679,8 +679,14 @@ refused with a message which names the setting.
 - A container of `BIT` with `INTOCCSID` is `CCSIDERR` 3, and with `INTOCODEPAGE` `CODEPAGEERR` 3, and "The data was
   returned without any code page conversion". If the area is also too short, the command is refused, as the page does
   not say which condition comes first.
-- `INTOCCSID` of `GET` and `FROMCCSID` of `PUT` without a channel, when the program has no current channel, are
-  `INVREQ` 2; `FROMCODEPAGE` then is refused, as the page gives no RESP2 for it.
+- Without a channel, when the program has no current channel, `DATATYPE` of `PUT` is `INVREQ` 1, `FROMCCSID` of `PUT`
+  and `INTOCCSID` of `GET` are `INVREQ` 2, and the rest, `FROMCODEPAGE`, `INTOCODEPAGE` and `CONVERTST` among them, is
+  `INVREQ` 4, "outside the scope of a currently-active BTS activity". `DATATYPE` with `FROMCCSID` is refused, as the
+  page does not say whether that is 1 or 2.
+- A CCSID outside 1 to 65535 is `CCSIDERR` 1, "outside the range of valid CCSID values", and such a code page in
+  digits `CODEPAGEERR` 1. The pages of the containers do not give the range; CICS "accepts any decimal number of up to
+  8 digits ... in the range 1 to 65535 as a code page name" (HOSTCODEPAGE of DOCUMENT CREATE, API reference 5.3,
+  page 174; WEB OPEN, page 780).
 - Conversions which stay refused:
   - by CICS's own tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that
     use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that

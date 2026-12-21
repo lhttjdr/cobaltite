@@ -64,11 +64,17 @@ const CODE_PAGES: &[(&str, i128)] = &[
     ("utf-16", 1200), ("utf-8", 1208), ("iso-10646-ucs-2", 13488),
 ];
 
+/// The range of CCSIDs. The pages of PUT and GET CONTAINER only say "outside the range of valid
+/// CCSID values" (CCSIDERR 1); for code pages CICS "accepts any decimal number of up to 8 digits
+/// ... in the range 1 to 65535 as a code page name" (HOSTCODEPAGE of DOCUMENT CREATE, API reference
+/// 5.3, SC34-7402-00, page 174; also WEB OPEN, page 780).
+const CCSIDS: std::ops::RangeInclusive<i128> = 1..=65535;
+
 /// The CCSID of a code page of FROMCODEPAGE or INTOCODEPAGE: an IANA name, or "the CCSID in
 /// alphanumeric characters" (PUT CONTAINER, GET CONTAINER).
 fn code_page_ccsid(name: &str) -> Option<i128> {
     if !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit()) {
-        return name.parse().ok();
+        return name.parse().ok().filter(|n| CCSIDS.contains(n));
     }
     CODE_PAGES.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, ccsid)| *ccsid)
 }
@@ -248,6 +254,15 @@ pub trait Containers: Executes {
         }
     }
 
+    /// The CCSID of FROMCCSID or INTOCCSID, if the command has it; one outside [`CCSIDS`] is
+    /// CCSIDERR 1.
+    fn ccsid_in(&self, c: &Command<Self::Parts>, option_name: &str) -> Done<Option<i128>> {
+        match self.count(c, option_name)? {
+            Some(n) if !CCSIDS.contains(&n) => raised("CCSIDERR", 1),
+            n => Ok(n),
+        }
+    }
+
     /// The CCSID of FROMCODEPAGE or INTOCODEPAGE, if the command has it. One which CICS does not
     /// take is CODEPAGEERR 1, "The code page specified ... is not supported".
     fn code_page(&self, c: &Command<Self::Parts>, option_name: &str) -> Done<Option<i128>> {
@@ -277,7 +292,7 @@ pub trait Containers: Executes {
         let by_code_page = has(c, "FROMCODEPAGE");
         let from = match by_code_page {
             true => self.code_page(c, "FROMCODEPAGE")?,
-            false => self.count(c, "FROMCCSID")?,
+            false => self.ccsid_in(c, "FROMCCSID")?,
         };
         let is_char = match self.count(c, "DATATYPE")? {
             // "This is the default value, unless FROMCCSID or FROMCODEPAGE option is specified"
@@ -291,11 +306,13 @@ pub trait Containers: Executes {
         };
         let id = match self.channel_for(c, "CHANNEL", true)?.or(self.current_channel()) {
             Some(id) => id,
-            None => match (has(c, "DATATYPE"), has(c, "FROMCCSID"), by_code_page) {
-                (false, false, false) => return raised("INVREQ", 4),
-                (true, false, false) => return raised("INVREQ", 1),
-                (false, true, false) => return raised("INVREQ", 2),
-                _ => return wrong(format!("not supported: {}, without a channel, as the API reference gives no RESP2 of INVREQ for it", c.text)),
+            // RESP2 1 is for DATATYPE, 2 for FROMCCSID, and 4 for any command without a channel;
+            // FROMCODEPAGE has none of its own.
+            None => match (has(c, "DATATYPE"), has(c, "FROMCCSID")) {
+                (false, false) => return raised("INVREQ", 4),
+                (true, false) => return raised("INVREQ", 1),
+                (false, true) => return raised("INVREQ", 2),
+                (true, true) => return wrong(format!("not supported: {}, without a channel, as the API reference does not say whether that is INVREQ 1 or 2", c.text)),
             },
         };
         let name = self.container_name(c, "CONTAINER")?;
@@ -349,7 +366,7 @@ pub trait Containers: Executes {
         let by_code_page = has(c, "INTOCODEPAGE");
         let into = match by_code_page {
             true => self.code_page(c, "INTOCODEPAGE")?,
-            false => self.count(c, "INTOCCSID")?,
+            false => self.ccsid_in(c, "INTOCCSID")?,
         };
         if no_conversion && into.is_some() {
             return wrong(format!("not supported: {}, as the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into", c.text));
