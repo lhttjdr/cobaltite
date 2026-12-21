@@ -2,7 +2,7 @@
 
 use cobaltite_ir::{Every, Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
 use cobaltite_ir::style;
-use cobaltite_runtime::{Decimal, Elementary, Style, MAX_DIGITS};
+use cobaltite_runtime::{Decimal, Elementary, Kind, Style, MAX_DIGITS};
 
 use crate::numbers::{limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
 use crate::places::{floating_of, literal, number_of};
@@ -103,6 +103,12 @@ impl Translator<'_> {
         };
         let text = self.characters(argument, 1)?;
         let of = |method: &str, text: &str| format!("Cobol.{method}({text})");
+        // TRIM has to know its first or last character which is not a space, as
+        // `unknown_of_function` of the interpreter checks.
+        let trim_name = match argument {
+            Operand::Item(p) if self.tracks_unknown() && !call.is_national && call.part.is_none() && matches!(*p.kind, Kind::Text) => Some(crate::texts::quoted(p.name.as_bytes())),
+            _ => None,
+        };
         let (code, full, varies) = match call.function {
             TextFunction::CurrentDate
             | TextFunction::WhenCompiled
@@ -138,9 +144,24 @@ impl Translator<'_> {
                 (of("strip", &full), full, text.varies)
             }
             // In Java there are no spaces at the end anyway.
-            TextFunction::Trim { start: false, .. } => (text.code.clone(), text.code, true),
-            TextFunction::Trim { end: true, .. } => (of("trimStart", &text.code), of("trimStart", &text.code), true),
-            TextFunction::Trim { .. } => (of("trimStart", &text.code), of("trimStart", &text.full), true),
+            TextFunction::Trim { start: false, .. } => match &trim_name {
+                Some(name) => {
+                    let code = format!("Cobol.trimEnd({}, {name})", text.code);
+                    (code.clone(), code, true)
+                }
+                None => (text.code.clone(), text.code, true),
+            },
+            TextFunction::Trim { end: true, .. } => match &trim_name {
+                Some(name) => {
+                    let code = format!("Cobol.trimBoth({}, {name})", text.code);
+                    (code.clone(), code, true)
+                }
+                None => (of("trimStart", &text.code), of("trimStart", &text.code), true),
+            },
+            TextFunction::Trim { .. } => match &trim_name {
+                Some(name) => (format!("Cobol.trimStart({}, {name})", text.code), format!("Cobol.trimStart({}, {name})", text.full), true),
+                None => (of("trimStart", &text.code), of("trimStart", &text.full), true),
+            },
         };
         let text = Text { code, full, size: text.size, is_constant: false, varies };
         self.with_part(call, text)

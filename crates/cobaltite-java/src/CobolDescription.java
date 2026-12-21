@@ -42,6 +42,59 @@ final class CobolDescription {
         final List<Bfile> bfiles = new ArrayList<>();
         /** `[database]`: the database which executes the statements of Pro*COBOL, through JDBC; null without one. */
         Database database;
+        /** `parm`: the command line of the one parameter of the first program, or null. */
+        String parm;
+        /** The parameters of the first program (`[[parameters]]`). */
+        final List<Parameter> parameters = new ArrayList<>();
+    }
+
+    /** `Parameter`: a parameter of the first program, which the description fills. */
+    static final class Parameter {
+        String name;
+        /** For all of it. */
+        Value value;
+        /** For items in it. */
+        final List<Pair<ItemName, Value>> values = new ArrayList<>();
+        /** What is in the rest of it. */
+        Rest rest;
+    }
+
+    /** `Rest`: what is in the rest of a parameter. */
+    enum Rest {
+        SPACES, LOW_VALUES, INITIALIZED, UNKNOWN
+    }
+
+    /** `parameter`: one table of `[[parameters]]`. */
+    private static Parameter parameter(TomlTable t) {
+        Parameter p = new Parameter();
+        Object span = t;
+        for (Map.Entry<String, Object> e : t.map.entrySet()) {
+            String key = e.getKey();
+            Object item = e.getValue();
+            switch (key) {
+                case "name" -> p.name = text("the name of a parameter", item).toUpperCase(Locale.ROOT);
+                case "value" -> p.value = valueOf(key, item);
+                case "values" -> p.values.addAll(items(key, item));
+                case "rest" -> {
+                    String rest = text(key, item);
+                    switch (rest) {
+                        case "spaces" -> p.rest = Rest.SPACES;
+                        case "low-values" -> p.rest = Rest.LOW_VALUES;
+                        case "initialized" -> p.rest = Rest.INITIALIZED;
+                        case "unknown" -> p.rest = Rest.UNKNOWN;
+                        default -> throw problem("rest must be one of \"spaces\", \"low-values\", \"initialized\" and \"unknown\", not \"" + rest + "\"", item);
+                    }
+                }
+                default -> throw unknown(key, "a parameter", item);
+            }
+        }
+        if (p.name == null) {
+            throw problem("a parameter must have a name", span);
+        }
+        if (p.value != null && (!p.values.isEmpty() || p.rest != null)) {
+            throw problem(p.name + " has a value for all of it, so it cannot have values or rest", span);
+        }
+        return p;
     }
 
     /**
@@ -671,6 +724,9 @@ final class CobolDescription {
                     entry(out, e.getKey(), e.getValue());
                 }
             }
+            if (out.parm != null && !out.parameters.isEmpty()) {
+                throw problem("parm and parameters cannot both be there: parm is what the program is called with", document.map.get("parm"));
+            }
             // Without connect the answers stand for the database; with it they can stand only for the blocks of PL/SQL, of plsql = "mock".
             boolean answersAll = out.database != null && out.database.connect() != null && !out.database.mock();
             if (answersAll && (!out.sql.isEmpty() || out.otherSql != null)) {
@@ -684,7 +740,7 @@ final class CobolDescription {
 
     /** The keys of a description which are not of SQL, which a program in Java does not take. */
     private static final List<String> NOT_OF_SQL = List.of("accept", "keys", "arguments", "now", "tick", "communication", "cics", "ims",
-            "switches", "debugging", "files", "other-files", "parm", "parameters", "calls");
+            "switches", "debugging", "files", "other-files", "calls");
 
     /** `Description::entry`, of what Java takes. */
     private static void entry(Description self, String key, Object item) {
@@ -805,6 +861,19 @@ final class CobolDescription {
                 self.bfiles.clear();
                 for (TomlTable t : tables(key, item)) {
                     self.bfiles.add(bfile(t));
+                }
+            }
+            case "parm" -> {
+                String parm = text(key, item);
+                if (parm.getBytes(StandardCharsets.UTF_8).length > Short.MAX_VALUE) {
+                    throw problem("parm is too long", item);
+                }
+                self.parm = parm;
+            }
+            case "parameters" -> {
+                self.parameters.clear();
+                for (TomlTable t : tables(key, item)) {
+                    self.parameters.add(parameter(t));
                 }
             }
             default -> {
