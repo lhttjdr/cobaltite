@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 42/51 merged, 1 active, 4 blocked | 87% of 101.4 h | 29.8 | 12.8 h | see 进度 | 0 without estimate |
+| High priority | 42/51 merged, 1 active, 4 blocked | 87% of 101.4 h | 30.1 | 12.8 h | see 进度 | 0 without estimate |
 | Medium priority | 2/26 merged, 0 active, 2 blocked | 15% of 22.2 h | 1.5 | 18.8 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
