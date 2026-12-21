@@ -534,6 +534,12 @@ impl CobolParser {
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
             parse.messages().warn(None, cut);
         }
+        // What Pro*COBOL takes otherwise than it is read here, such as text in columns 73 to 80 of
+        // EXEC SQL, which it ignores: a remark (CompilerDirectives::with_precompiler_lines).
+        let remarks = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_remarks()).unwrap_or_default();
+        for remark in remarks {
+            parse.messages().warn(None, remark);
+        }
         // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
         // is not executed (CompilerDirectives::with_precompiler_lines).
         if self.executing {

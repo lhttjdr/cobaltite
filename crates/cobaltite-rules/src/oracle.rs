@@ -1,4 +1,4 @@
-//! The options of the precompiler of Pro*COBOL which change what a program does, as the
+//! The options of the preompiler of Pro*COBOL which change what a program does, as the
 //! Pro*COBOL Programmer's Guide 10.2 has them in chapter 14 (cited by page).
 //!
 //! MODE is a macro option: it sets the micro options of Table 14-1, unless they are given at the
@@ -226,26 +226,70 @@ pub fn input_lines(levels: &[&[String]], release: Option<u16>) -> Result<InputLi
     Ok(lines)
 }
 
-/// What [`InputLines`] refuses of a line which Pro*COBOL reads, by `format`, the name of the format
-/// in which Cobaltite reads it (FIXED, VARIABLE, FREE, TANDEM), and `last`, the last column with
-/// text, if any. Its fixed format ends at column 72 as FORMAT=ANSI does, and its VARIABLE format at
-/// column 250 (see compatibility.md), which no page of Oracle gives.
-pub fn input_line_problem(lines: InputLines, format: &str, last: Option<usize>) -> Option<(&'static str, String)> {
+/// A line which Pro*COBOL reads, as Cobaltite reads it.
+pub struct InputLine<'a> {
+    /// The name of the format in which Cobaltite reads it: FIXED, VARIABLE, FREE or TANDEM.
+    pub format: &'a str,
+    /// Its characters, without the end of the line.
+    pub text: &'a [char],
+    /// Whether it is in a block from `EXEC SQL` (or ORACLE, TOOLS, IAF) to `END-EXEC`.
+    pub in_block: bool,
+    /// Whether it had a tab.
+    pub tab: bool,
+}
+
+/// A problem of an [`InputLine`]: its kind, which is told once, its text, and whether the program is
+/// refused for it (otherwise it is a remark).
+pub type InputLineProblem = (&'static str, String, bool);
+
+/// What [`InputLines`] refuses of a line which Pro*COBOL reads, or remarks on.
+/// - The format: with FORMAT=ANSI only FIXED, whose program text ends at column 72 as area B of ANSI
+///   does (Coding Areas, GUID-776F3ADD; 10.2, 2-8); with FORMAT=VARIABLE only VARIABLE.
+/// - Text after column IRECLEN (GUID-251BA944), and after column 250, where Cobaltite's VARIABLE ends.
+/// - What no guide tells how to count: a tab in a block of EXEC SQL, and characters of more than one
+///   byte where the column of the text, counted in characters or in bytes (up to those of UTF-8, the
+///   most of the usual encodings), would be on either side of column 72 in a block, or of IRECLEN.
+/// - A remark on text in columns 73 to 80 of a block in FIXED, which Pro*COBOL ignores: "columns 73
+///   through 80 are ignored" (Programmer's Guide 8.0.5, 3-2), where the later guides only say that
+///   EXEC SQL "must be placed in area B (columns 12 through 72)" (10.2, 2-8; 26, GUID-776F3ADD).
+pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLineProblem> {
+    let mut out = Vec::new();
+    // A line without text is the same in all formats.
+    let Some(end) = line.text.iter().rposition(|c| !c.is_whitespace()) else { return out };
     let wanted = if lines.variable { "VARIABLE" } else { "FIXED" };
+    let format = line.format;
     if format != wanted {
-        return Some(("format", match lines.variable {
+        out.push(("format", match lines.variable {
             true => format!("not supported: a line of Pro*COBOL in the format {format} with FORMAT=VARIABLE, which is the format VARIABLE (26, GUID-B054DAC4, GUID-B871F7A4); read the source with --format VARIABLE, or format = \"variable\" in [source]"),
             false => format!("not supported: a line of Pro*COBOL in the format {format} with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2, 14-16): its area B ends at column 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8), as in the format FIXED; read the source with --format FIXED, or give FORMAT=VARIABLE (from 11.1 on) with --format VARIABLE"),
-        }));
+        }, true));
+        return out;
     }
-    let last = last?;
-    if last > lines.ireclen as usize {
-        return Some(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond IRECLEN={}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it", lines.ireclen)));
+    if line.tab && line.in_block {
+        out.push(("tab", "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944)".to_string(), true));
     }
-    if lines.variable && last > 250 {
-        return Some(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (compatibility.md), though IRECLEN={} goes on; no page of Oracle gives that limit", lines.ireclen)));
+    let last = end + 1;
+    let ireclen = lines.ireclen as usize;
+    if last > ireclen {
+        out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond IRECLEN={ireclen}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it"), true));
+    } else if lines.variable && last > 250 {
+        out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (compatibility.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
     }
-    None
+    // The column of the end of the text up to `upto` characters, in characters and in bytes of UTF-8.
+    let columns = |upto: usize| {
+        let text = &line.text[..upto.min(line.text.len())];
+        text.iter().rposition(|c| !c.is_whitespace()).map(|i| (i + 1, text[..=i].iter().map(|c| c.len_utf8()).sum::<usize>()))
+    };
+    let between = |limit: usize, (chars, bytes): (usize, usize)| chars <= limit && bytes > limit;
+    let fixed_b = line.in_block && format == "FIXED" && columns(72).is_some_and(|c| between(72, c));
+    if fixed_b || columns(usize::MAX).is_some_and(|c| between(ireclen, c)) {
+        let limit = if fixed_b { "72, the end of area B (26, GUID-776F3ADD; 10.2, 2-8)".to_string() } else { format!("IRECLEN={ireclen} (26, GUID-251BA944)") };
+        out.push(("multibyte", format!("not supported: characters of more than one byte in a line of Pro*COBOL, whose text ends before column {limit} counted in characters but may end after it counted in bytes, and no guide tells which Pro*COBOL counts"), true));
+    }
+    if line.in_block && format == "FIXED" && line.text.iter().skip(72).take(8).any(|c| !c.is_whitespace()) {
+        out.push(("identification", "text in columns 73 to 80 of a line of EXEC SQL, which Pro*COBOL ignores: \"columns 73 through 80 are ignored\" (Programmer's Guide 8.0.5, 3-2; the later guides put EXEC SQL in area B, \"columns 12 through 72\", 10.2, 2-8, 26, GUID-776F3ADD), and so does Cobaltite".to_string(), false));
+    }
+    out
 }
 
 /// The micro options which [`OracleOptions`] has.
@@ -558,22 +602,75 @@ mod tests {
     /// only in the format VARIABLE (GUID-B871F7A4); and no text past IRECLEN (GUID-251BA944), nor past
     /// column 250, where the format VARIABLE of Cobaltite ends.
     #[test]
-    fn input_line_problems() {
+    fn input_line_problems_by_format_and_ireclen() {
+        let check = |lines: InputLines, format: &str, text: &str| {
+            let text: Vec<char> = text.chars().collect();
+            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: false })
+        };
+        let only = |found: Vec<InputLineProblem>| -> (&'static str, String) {
+            assert_eq!(found.len(), 1, "{found:?}");
+            let (kind, text, refused) = found.into_iter().next().unwrap();
+            assert!(refused, "{text}");
+            (kind, text)
+        };
+        let col = |n: usize| format!("{}X", " ".repeat(n - 1));
         let ansi = InputLines::default();
-        assert_eq!(input_line_problem(ansi, "FIXED", Some(80)), None);
-        assert_eq!(input_line_problem(ansi, "FIXED", None), None);
+        assert!(check(ansi, "FIXED", &col(80)).is_empty());
+        assert!(check(ansi, "FIXED", "      ").is_empty());
+        assert!(check(ansi, "FREE", "   ").is_empty());
         for format in ["FREE", "VARIABLE", "TANDEM"] {
-            let (kind, text) = input_line_problem(ansi, format, Some(10)).unwrap();
+            let (kind, text) = only(check(ansi, format, &col(10)));
             assert!(kind == "format" && text.contains(&format!("in the format {format} with FORMAT=ANSI")) && text.contains("GUID-776F3ADD"), "{text}");
         }
-        let (kind, text) = input_line_problem(ansi, "FIXED", Some(81)).unwrap();
+        let (kind, text) = only(check(ansi, "FIXED", &col(81)));
         assert!(kind == "IRECLEN" && text.contains("column 81") && text.contains("IRECLEN=80"), "{text}");
+        // IRECLEN below 72 cuts area B too.
+        let short = InputLines { variable: false, ireclen: 60 };
+        assert!(check(short, "FIXED", &col(60)).is_empty());
+        assert!(only(check(short, "FIXED", &col(61))).1.contains("text in column 61 of a line of Pro*COBOL, beyond IRECLEN=60"));
         let variable = InputLines { variable: true, ireclen: 80 };
-        assert_eq!(input_line_problem(variable, "VARIABLE", Some(80)), None);
-        assert!(input_line_problem(variable, "VARIABLE", Some(81)).unwrap().1.contains("beyond IRECLEN=80"));
-        assert!(input_line_problem(variable, "FIXED", Some(8)).unwrap().1.contains("in the format FIXED with FORMAT=VARIABLE"));
+        assert!(check(variable, "VARIABLE", &col(80)).is_empty());
+        assert!(only(check(variable, "VARIABLE", &col(81))).1.contains("beyond IRECLEN=80"));
+        assert!(only(check(variable, "FIXED", &col(8))).1.contains("in the format FIXED with FORMAT=VARIABLE"));
         let long = InputLines { variable: true, ireclen: 300 };
-        assert_eq!(input_line_problem(long, "VARIABLE", Some(250)), None);
-        assert!(input_line_problem(long, "VARIABLE", Some(251)).unwrap().1.contains("beyond column 250, where the format VARIABLE of Cobaltite ends"));
+        assert!(check(long, "VARIABLE", &col(250)).is_empty());
+        assert!(only(check(long, "VARIABLE", &col(251))).1.contains("beyond column 250, where the format VARIABLE of Cobaltite ends"));
+    }
+
+    /// What no guide tells how to count is refused: a tab in a block of EXEC SQL, and characters of
+    /// more than one byte where counting in characters or bytes puts the text on either side of
+    /// column 72 in a block (Coding Areas, GUID-776F3ADD) or of IRECLEN (GUID-251BA944). Text in columns
+    /// 73 to 80 of a block is ignored, "columns 73 through 80 are ignored" (Programmer's Guide 8.0.5,
+    /// 3-2), with a remark.
+    #[test]
+    fn input_line_problems_by_counting() {
+        let ansi = InputLines::default();
+        let check = |text: &str, in_block: bool, tab: bool| {
+            let text: Vec<char> = text.chars().collect();
+            input_line_problems(ansi, &InputLine { format: "FIXED", text: &text, in_block, tab })
+        };
+        let kinds = |found: Vec<InputLineProblem>| found.into_iter().map(|(k, _, refused)| (k, refused)).collect::<Vec<_>>();
+        let sql = "           EXEC SQL DELETE FROM T WHERE ID = 1";
+        assert!(check(sql, true, false).is_empty());
+        assert_eq!(kinds(check(sql, true, true)), [("tab", true)]);
+        assert!(check(sql, false, true).is_empty());
+        // Columns 73 to 80: `OR X=2` there is left out, with a remark; a sequence number too.
+        let or = format!("{sql:<72}OR X=2");
+        let found = check(&or, true, false);
+        assert_eq!(found.len(), 1);
+        assert!(!found[0].2 && found[0].1.contains("\"columns 73 through 80 are ignored\" (Programmer's Guide 8.0.5, 3-2"), "{found:?}");
+        assert!(check(&or, false, false).is_empty());
+        // Characters of more than one byte: up to column 72 either way, or not.
+        let near = format!("{:<60}'テスト'", "           EXEC SQL SELECT A FROM T WHERE B =");
+        assert!(check(&near, true, false).is_empty());
+        let far = format!("{:<66}'テスト'", "           EXEC SQL SELECT A FROM T WHERE B =");
+        assert_eq!(far.chars().count(), 71);
+        let found = check(&far, true, false);
+        assert!(found.len() == 1 && found[0].0 == "multibyte" && found[0].1.contains("before column 72, the end of area B"), "{found:?}");
+        // IRECLEN for every line: 80 characters, more bytes.
+        assert!(check("           DISPLAY 'テスト'.", false, false).is_empty());
+        let seq = format!("{:<72}テストテ0001", "           DISPLAY 'A'.");
+        let found = check(&seq, false, false);
+        assert!(found.len() == 1 && found[0].1.contains("before column IRECLEN=80"), "{found:?}");
     }
 }

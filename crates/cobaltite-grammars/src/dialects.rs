@@ -989,7 +989,11 @@ impl Dialect {
         let directives = match self.pro_cobol {
             Some(_) => {
                 let input = self.pro_cobol_options.input;
-                directives.with_precompiler_lines(move |format, last| cobaltite_rules::oracle::input_line_problem(input, format.name(), last))
+                directives.with_precompiler_lines(move |line| {
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab };
+                    let found = cobaltite_rules::oracle::input_line_problems(input, &facts);
+                    found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect()
+                })
             }
             None => directives,
         };

@@ -105,6 +105,8 @@ impl Reading {
                 if !o.precompiler_options.is_empty() {
                     settings.precompiler_options.push(o.precompiler_options.clone());
                 }
+                // FORMAT=VARIABLE of them may give the format (Project::imply_format).
+                project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);
                 let checking = session.checking(&full, &settings).map_err(wrong)?;
                 let results = checking.parser.parse_text(Some(file), &checking.text);

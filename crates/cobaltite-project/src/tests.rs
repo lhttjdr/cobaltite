@@ -204,6 +204,24 @@ fn pro_cobol_format_variable() {
     let by_override = "[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"new/**\"\nprecompiler-options = [\"FORMAT=VARIABLE\"]\n";
     assert_eq!(format(by_override, "x/A.cbl"), SourceFormat::Fixed);
     assert_eq!(format(by_override, "x/new/A.cbl"), SourceFormat::Variable);
+    // By each file's own sql and options: another precompiler, or options without FORMAT=VARIABLE.
+    let others = format!("{variable}[[override]]\nfiles = \"db2/**\"\nsql = \"db2\"\n[[override]]\nfiles = \"none/**\"\nsql = \"none\"\n\
+                          [[override]]\nfiles = \"old/**\"\nprecompiler-options = [\"MODE=ORACLE\"]\n");
+    for file in ["x/db2/A.cbl", "x/none/A.cbl", "x/old/A.cbl"] {
+        assert_eq!(format(&others, file), SourceFormat::Fixed, "{file}");
+    }
+    assert_eq!(format(&others, "x/A.cbl"), SourceFormat::Variable);
+    // Options of the command line, added after those of the project.
+    let p = Project::new(Path::new("x"), Config::parse("[source]\nsql = \"oracle\"\n").unwrap()).unwrap();
+    let mut s = p.settings_for(Path::new("x/A.cbl"));
+    s.precompiler_options.push(vec!["FORMAT=VARIABLE".to_string()]);
+    p.imply_format(Path::new("x/A.cbl"), &mut s);
+    assert_eq!(s.format, SourceFormat::Variable);
+    let p = Project::new(Path::new("x"), Config::parse(variable).unwrap()).unwrap();
+    let mut s = p.settings_for(Path::new("x/A.cbl"));
+    s.precompiler_options.push(vec!["FORMAT=ANSI".to_string()]);
+    p.imply_format(Path::new("x/A.cbl"), &mut s);
+    assert_eq!(s.format, SourceFormat::Fixed);
 }
 
 #[test]

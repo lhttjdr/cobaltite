@@ -53,6 +53,10 @@ pub struct Config {
     #[serde(rename = "column")]
     pub columns: Vec<CustomColumn>,
     pub lint: Lint,
+    /// Whether `[source]` gives `format`, for [`crate::Project::imply_format`]. One which [`crate::detect`]
+    /// finds gives the format which it found.
+    #[serde(skip)]
+    pub source_format_given: bool,
 }
 
 /// `[lint]`: the severities of rules of the linter, by ID, and their options (docs/lint.md). Which
@@ -275,18 +279,8 @@ impl Config {
         let mut config: Config =
             toml_edit::de::from_str(text).map_err(|e| ConfigError::at(text, e.message(), e.span()))?;
         config.check()?;
-        // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no format is given (Programmer's
-        // Guide 26, GUID-B054DAC4), in [source] and in an override.
-        let given = text.parse::<toml_edit::DocumentMut>().ok().is_some_and(|d| d.get("source").and_then(|s| s.get("format")).is_some());
-        let variable = |options: &[String]| cobaltite_grammars::pro_cobol::format_is_variable(&[options]);
-        if !given && config.source.sql == SqlPrecompiler::Oracle && variable(&config.source.precompiler_options) {
-            config.source.format = SourceFormat::Variable;
-        }
-        for o in config.overrides.iter_mut().filter(|o| o.format.is_none() && !given) {
-            if o.sql.unwrap_or(config.source.sql) == SqlPrecompiler::Oracle && o.precompiler_options.as_deref().is_some_and(variable) {
-                o.format = Some(SourceFormat::Variable);
-            }
-        }
+        // Without it FORMAT=VARIABLE of Pro*COBOL gives the format of a file (Project::imply_format).
+        config.source_format_given = text.parse::<DocumentMut>().ok().is_some_and(|d| d.get("source").and_then(|s| s.get("format")).is_some());
         Ok(config)
     }
 

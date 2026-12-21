@@ -385,6 +385,24 @@ fn pro_cobol_format_and_ireclen() {
     assert_eq!(run(&["--sql", "oracle"]), (0, "ABC  \nA\n".into(), String::new()));
     p.write("p.cob", &format!("{}{:<72}ORDER0001\n", program(&[]), "           DISPLAY 'A'."));
     refused(&["--sql", "oracle"], "text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
+    // Text in columns 73 to 80 of EXEC SQL is ignored, "columns 73 through 80 are ignored" (Programmer's
+    // Guide 8.0.5, 3-2; the later guides put it in area B, columns 12 through 72, 10.2, 2-8, GUID-776F3ADD),
+    // with a remark: the DELETE is executed without `OR X=2`.
+    p.write("or.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n[[sql]]\nstatement = 'DELETE FROM T WHERE ID = 1'\nsqlcode = 0\n");
+    p.write("p.cob", &format!("{}{:<72}OR X=2\n           END-EXEC.\n", program(&[]), "           EXEC SQL DELETE FROM T WHERE ID = 1"));
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "or.toml", "--sql", "oracle", "p.cob"]);
+    assert!(code == 0 && out == "ABC  \n" && messages.contains("line 10: text in columns 73 to 80 of a line of EXEC SQL, which Pro*COBOL ignores: \"columns 73 through 80 are ignored\" (Programmer's Guide 8.0.5, 3-2"), "{code} {out} {messages}");
+    // Each line is checked: comment lines and continuation lines too.
+    p.write("p.cob", &format!("{}      *{}\n", program(&[]), "C".repeat(74)));
+    refused(&["--sql", "oracle"], "line 10: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
+    p.write("p.cob", &format!("{}{:<72}\n      -    'BB{}'.\n", program(&[]), "           DISPLAY 'AAAA", "B".repeat(65)));
+    refused(&["--sql", "oracle"], "line 11: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
+    // A tab in EXEC SQL: no guide tells its column, also where Micro Focus makes it spaces.
+    p.write("p.cob", &format!("{}           EXEC SQL DELETE FROM T\tWHERE ID = 1 END-EXEC.\n", program(&[])));
+    refused(&["--sql", "oracle"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is");
+    refused(&["--sql", "oracle", "--dialect", "MF"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL");
+    p.write("p.cob", &format!("{}           DISPLAY\t'A'.\n", program(&[])));
+    assert_eq!(run(&["--sql", "oracle"]), (0, "ABC  \nA\n".into(), String::new()));
 
     // IRECLEN=300 needs ORECLEN=300 (GUID-B871F7A4 gives it alone); Cobaltite's VARIABLE ends at column 250.
     let to = |column: usize| format!("    DISPLAY '{}'.", "X".repeat(column - 22));
@@ -419,6 +437,10 @@ fn pro_cobol_format_and_ireclen() {
     p.write("p.cob", &program(&["    COPY 'FREE.cpy'."]));
     let (code, out, _) = project(&[]);
     assert_eq!((code, out.as_str()), (0, "ABC  \nC\n"));
+    // FORMAT=VARIABLE of the command line where the project gives no format.
+    p.write("cobaltite.toml", "[source]\nsql = \"oracle\"\n[copybooks]\nexpand = true\n");
+    p.write("p.cob", &program(&[&to_80]));
+    assert_eq!(project(&["--precompiler-option", "FORMAT=VARIABLE"]), (0, format!("ABC  \nABC  {}\n", "X".repeat(53)), String::new()));
 }
 
 /// Strict mode follows SQLCHECK and COMMON_PARSER of Pro*COBOL from the command line and from a

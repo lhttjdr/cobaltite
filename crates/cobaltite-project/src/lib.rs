@@ -201,7 +201,28 @@ impl Project {
                 s.preprocessing = x;
             }
         }
+        self.imply_format(path, &mut s);
         s
+    }
+
+    /// Whether the cobaltite.toml gives the format of a file, in `[source]` or in an override for it.
+    fn gives_format(&self, path: &Path) -> bool {
+        let relative = self.relative(path);
+        let matching = self.config.overrides.iter().zip(&self.overrides).filter(|(_, globs)| relative.as_ref().is_some_and(|r| globs.is_match(r)));
+        self.config.source_format_given || matching.into_iter().any(|(o, _)| o.format.is_some())
+    }
+
+    /// The format of a file of Pro*COBOL which the cobaltite.toml gives none: FORMAT=VARIABLE of its
+    /// options is the format VARIABLE (Programmer's Guide 26, GUID-B054DAC4; 11.1, 14-17), otherwise
+    /// that of `[source]`. By the file's own `sql` and options, so after those of the command line are
+    /// added to `s` call it again.
+    pub fn imply_format(&self, path: &Path, s: &mut ParserSettings) {
+        if self.gives_format(path) {
+            return;
+        }
+        let levels: Vec<&[String]> = s.precompiler_options.iter().map(Vec::as_slice).collect();
+        let variable = s.sql == cobaltite_api::SqlPrecompiler::Oracle && cobaltite_grammars::pro_cobol::format_is_variable(&levels);
+        s.format = if variable { cobaltite_api::SourceFormat::Variable } else { self.config.source.format };
     }
 
     /// The severities of rules of the linter for a file, by ID: those of `[lint]`, then those of each
