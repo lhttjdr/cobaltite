@@ -357,6 +357,15 @@ The names of the dialects and their [versions](#versions) are in `crates/cobalti
 Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 `windows-1252`, ...), or choose the encoding in the settings of the application.
 
+## Architecture
+
+![Overall architecture](docs/architecture.svg)
+
+[docs/architecture.svg](docs/architecture.svg) shows the whole system: front ends, projects and the
+input description, the parsing front end, the semantic model and outputs, execution and translation
+back ends, and embedded SQL with the PL/SQL interpreter. Solid arrows are calls or uses; dashed ones
+are verification or an external database.
+
 ## Crates
 
 The programs are in [apps](apps), and the libraries they are made of in
