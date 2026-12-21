@@ -88,6 +88,21 @@ pub struct CompilerDirectives {
 struct PrecompilerLines {
     check: LineCheck,
     problems: Vec<(LineProblem, usize)>,
+    /// Each line with a problem which is refused.
+    refused: Vec<RefusedLine>,
+}
+
+/// A line with a [`LineProblem`] which is refused, see [`CompilerDirectives::precompiler_refused_lines`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RefusedLine {
+    /// The file of the line, as its tokens have it.
+    pub resource: Option<String>,
+    /// Its number.
+    pub line: i32,
+    /// The kind of the problem.
+    pub kind: &'static str,
+    /// What the precompiler tells of it, as `line n: ...`.
+    pub text: String,
 }
 
 /// A line which a precompiler reads, as [`CompilerDirectives::with_precompiler_lines`] hands it over.
@@ -156,7 +171,7 @@ impl CompilerDirectives {
     /// of copybooks, as "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8,
     /// GUID-0499C071; 10.2, 2-10). See [`CompilerDirectives::precompiler_problems`].
     pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> Vec<LineProblem> + 'static) -> CompilerDirectives {
-        CompilerDirectives { precompiler_lines: Some(PrecompilerLines { check: Box::new(check), problems: Vec::new() }), ..self }
+        CompilerDirectives { precompiler_lines: Some(PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new() }), ..self }
     }
 
     /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
@@ -169,6 +184,12 @@ impl CompilerDirectives {
             n => format!(" (and {} more lines)", n - 1),
         };
         lines.problems.iter().filter(|(p, _)| p.refused).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
+    }
+
+    /// Each line with a problem which [`CompilerDirectives::precompiler_problems`] refuses, so that the
+    /// same line is not refused twice for the same reason ([`crate::sources::ProgramArea::problems_but`]).
+    pub fn precompiler_refused_lines(&self) -> &[RefusedLine] {
+        self.precompiler_lines.as_ref().map_or(&[], |l| &l.refused)
     }
 
     fn check_precompiler_line(&mut self, line: &[Data]) {
@@ -188,6 +209,11 @@ impl CompilerDirectives {
         let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
         let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab };
         for problem in (lines.check)(&facts) {
+            if problem.refused {
+                let resource = first.start().resource_name().map(str::to_string);
+                let text = format!("line {}: {}", first.start().linenumber, problem.text);
+                lines.refused.push(RefusedLine { resource, line: first.start().linenumber, kind: problem.kind, text });
+            }
             match lines.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
                 Some((_, n)) => *n += 1,
                 None => {

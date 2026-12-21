@@ -1957,6 +1957,50 @@ Checked on 2026-12-22 (ledger T0154). Micro Focus counts the columns of a source
   - Not searched yet: ILE, RM/COBOL, Hitachi COBOL2002, NonStop, the ISO standards. They keep the columns of Koopa until a page is found.
   - Tests: `fixed_format_columns_count_bytes_of_the_encoding`, `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
 
+<a id="characters-across-the-end-of-an-area"></a>
+
+## Characters across the end of an area, characters of unknown bytes, and UTF-16 in the columns
+
+Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler takes a character which stands across the end of an area of fixed or variable format, or what a column is in UTF-16. So a program with such a line is not executed ([input.md](input.md#the-encoding-of-the-source)).
+
+- **Micro Focus: silent** on a character across 6|7, 7|8 or 72|73, on characters of unknown length there, and on the columns of a UTF-16 source. What the pages do say:
+  - A DBCS character is two bytes, two character positions: "250 single-byte or 125 double-byte characters" (Server Express 4.0 SP2 `lhintr.htm`; Visual COBOL 11.0 Variable Format `ErOIdWdzdhiEX9h8JCbgXw`); "All Double Byte Character Set (DBCS) symbols are two bytes (two characters) long" (COBCH1008, `kqb1742953214043`).
+  - "It is the programmer's responsibility to ensure that the two halves of a DBCS code do not get separated", for data and literals (Server Express 4.0 SP2 `lhdbcs01.htm`, `lhedbc01.htm`; Enterprise Developer 2.1 `HRLHLHDBCS01S011`, `HRLHLHDBCS01S015`; Visual COBOL and Enterprise Developer 3.0 to 11.0 in Japanese, `HRLHLHDBCS01S015`).
+  - DBCS and N literals "cannot be continued across lines" (Enterprise Developer 2.1 `HRLHLHDBCS01S013`, `HRLHLHDBCS01S012`; Server Express 4.0 SP2 `lhdbcs01.htm`).
+  - COBCH0570 (`qfg1742953180060`): "You do not have sufficient space in area B for SO/SI characters to be inserted for the DBCS items": area B is counted in bytes up to column 72; nothing on a character crossing it.
+  - COBCH1001 (`soh1742953213426`): a character in column 7 which the compiler cannot interpret is treated as a space. That is about a whole character, not half of one, and is not taken to accept a crossing.
+  - Editor only: "You cannot split DBCS characters across margin boundaries" (Object COBOL 4.1 and Server Express 2.0 `prnals.htm`; Server Express 4.0 SP2 Japanese `classic/prnals.htm`).
+  - `SOURCE-ENCODING` takes `UTF16` (`GUID-8D8BB85B`, Visual COBOL 3.0 to 11.0) and says nothing of columns. The only measure of a Unicode source line is "256 bytes of source when represented in UTF8 encoding", for free format (Visual COBOL 11.0 and 12.0 Free Format, `XXEVosWDQ2d60fSqs5d3mw`, `qEqyn_rdUHZxTI1S~ofKyA`).
+- **IBM: a DBCS string may not run onto the next line**, which covers column 72, where the program text of a line ends; no page tells what the compiler does with a character split there (Enterprise COBOL 6.4 Language Reference, SC27-8713-03):
+  - p. 12: "Words formed with DBCS characters cannot be continued across lines."
+  - p. 48: "The embedding of DBCS characters in a comment line must be done on a line-by-line basis. Words containing those characters cannot be continued to a following line."
+  - p. 58: DBCS user-defined words, DBCS literals and literals containing DBCS characters cannot be continued.
+  - p. 117: "When a comment-entry that is contained on multiple lines uses DBCS characters, shift-out and shift-in characters must be paired on a line."
+  - Programming Guide 6.4 and 4.2: only splitting of data ("Avoid operations that might split a multibyte character"), nothing on source columns.
+- **GnuCOBOL, measured** (cobc 3.2, MSYS2 build, `-std=default`, `mf` and `ibm`, EUC-JP, テ = X'A5C6'):
+  - X'A5' in column 72 and X'C6' in 73, after `DISPLAY 'C'`: "'?' is not defined", nothing compiled.
+  - The same inside a literal whose quote follows: "continuation character expected".
+  - X'A5' in column 6 and X'C6' in 7: "invalid indicator '?' at column 7".
+  - The same character at 72 and 73 of a comment line (`*` in column 7): compiled and run.
+  - Variable format (`-fformat=variable`): three EUC katakana of half width (six bytes) and `*` make a comment line; in Shift_JIS (three bytes) the line is program text.
+- **Unknown bytes.** A character decoded from the source whose bytes cannot be told again: U+FFFD for bytes which were no character, a character of JIS X 0212 in EUC-JP (three bytes; encoding_rs decodes them and never encodes them), or one which sequences of different lengths stand for. Where the columns are bytes, the area of the text after it is not known.
+- **Searched without a result** (2026-12-22; the first round, then a wider round of ledger T0169):
+  - Local `reference/micro-focus/`, all 43927 `.html` and 9193 `.htm` pages: DBCS, double-byte, multi-byte or UTF near column 72, 73, 7 or 8, margin R or area B; split, straddle or cross with column or margin; in Japanese 2 バイト, DBCS, 全角 or 日本語 near 72 桁, 7 桁目, カラム, 列 or 領域 B. Only the editor note and the line lengths above.
+  - Server Express 4.0 SP2 (local copy of `https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/`): English `lhintr.htm`, `lhdbcs01.htm`, `lhedbc01.htm`, `lhglos01.htm`; Japanese `classic/` (895 pages from CP932): `atdbcs.htm`, `atedbc.htm`, `prnals.htm`, `emsynt.htm` (messages 0004, 0570, 0717, 0718, 1001, 1008, 1048), `cyadir.htm` (DBCS, DBCSSOSI, DBCHECK, NCHAR, SOURCEFORMAT). Nothing on a split character.
+  - Visual COBOL 10.0 to 12.0 and Enterprise Developer 12.0 in English: the source format pages (`VRvo1vP6nBgcvQF_SDO65A`, `hDrIghe8eoQbbYdkD352SA`, `Z51KXvriH2AzFlWb1sNDDg`, `D6XoYVyaifhU7kvFj5Ke4Q`, `Ktk3TfS4OK2hff5Kl6M0Iw`, `ErOIdWdzdhiEX9h8JCbgXw`, `XXEVosWDQ2d60fSqs5d3mw`), continuation of lines (`T7mCy8tjreKqZeLecgKgUg`), the glossary, UTF-8 literals (`embiVkXp2eYHNBn35gOp7w`).
+  - Enterprise Developer 2.1 in English, the 16 pages `HRLHLHDBCS01*`; Visual COBOL and Enterprise Developer 3.0 to 11.0 in Japanese: `HRLHLHDBCS01*`, `GUID-8D8BB85B`, `GUID-12D27CD2`, the directive pages with 7 桁 or 72 列 (`HRCDRHCDIR0X`, `HRCDRHCDIR2S`, `HRCDRHCDIR9J`), `HRLHLHINTR01U904`; Visual COBOL 11.0 Japanese pages with both DBCS and 分割.
+  - Visual COBOL and Enterprise Developer 12.0 messages (`https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<id>.html`): all 1939 COBCH titles and the other titles for split, column, half, encoding and UTF; fetched COBCH0004, 0010, 0570, 0706, 0717, 0797, 1001, 1008 and 1048. None is about a character split by a column. COBCH0570, 1001 and 1008 are saved to `reference/micro-focus/t0169/`.
+  - Net Express 4.0 `atdbcs.htm` from the Wayback Machine (`https://web.archive.org/web/20041119164413id_/http://supportline.microfocus.com:80/documentation/books/nx40/atdbcs.htm`): the same text as `lhdbcs01.htm`. Net Express 3.1 `atdbcs.htm` and `atedbc.htm` on microfocus.com: 404.
+  - Visual COBOL 9.0 "Specifying character encoding" (`GUID-B456C3FA`): 444 on microfocus.com, 404 on the Wayback Machine and amc.
+  - Web: "Visual COBOL SOURCE-ENCODING directive UTF16 source fixed format columns", "Micro Focus COBOL DBCS character column 72 split fixed format source", "docs.rocketsoftware.com Visual COBOL 12.0 SOURCE-ENCODING UTF16": only the pages above and a community thread.
+  - IBM 6.4 Language Reference for DBCS with column 72, split, across and Area B: only the rules above; Programming Guides 6.4 and 4.2.
+- **What this means for Cobaltite.** `ProgramArea::problems` (crates/cobaltite-cobol) notes such lines; `run`, `ir`, `compile` and `java` do not execute them, other commands warn.
+  - Each dialect's message names its own evidence: for MF the silence of the pages above (HRLHLHDBCS01S015, `lhdbcs01.htm`, COBCH0570), for IBM SC27-8713-03 pp. 12, 48, 58 and 117, the measurement of cobc for GC alone (GnuCOBOL is evidence for GC only).
+  - Where Cobaltite counts columns by its own convention (two for a character of full width: ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO, and UTF-8 sources), the pages above are about bytes of DBCS codes and do not apply; the refusal rests on that convention.
+  - Not refused: a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6); column 72 of a comment line; U+3000 across column 72 (blank on both sides) where no literal is open there (none left open by the line, not a continuation line); a character of unknown bytes followed only by blanks which ends before the last area ends however many bytes it has.
+  - In a block of EXEC SQL in FIXED, Pro\*COBOL's own refusal (oracle.rs) is the only message.
+  - Tests: `characters_across_the_end_of_an_area`, `characters_across_in_copybooks_and_warnings`, `pro_cobol_refuses_a_character_across_an_area_once`, `characters_of_unknown_bytes_in_the_areas`, `fixed_format_in_utf_16` (apps/cobaltite-cli/tests/input.rs).
+
 <a id="tsql"></a>
 
 ## T-SQL: the procedures which COBOL calls through OpenESQL

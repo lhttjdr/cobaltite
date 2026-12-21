@@ -5,10 +5,11 @@ use std::rc::Rc;
 use cobaltite_core::data::tokens;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
+use cobaltite_core::util::encoded_length;
 use cobaltite_core::{Data, Tag, TokenRef};
 
-use super::SourceFormat;
-use crate::util::{byte_encoding, char_index_for_source_column, column_after, width_in_source_columns, TabStops};
+use super::{RefusedLine, SourceFormat};
+use crate::util::{byte_encoding, char_index_for_source_column, column_after, is_utf16, width_in_source_columns, TabStops};
 
 const AREA_TAGS: [Tag; 4] = [Tag::PROGRAM_TEXT_AREA, Tag::COMMENT, Tag::SKIPPED, Tag::COMPILER_DIRECTIVE];
 const COBOL_AREA_TAGS: [Tag; 3] = [Tag::SEQUENCE_NUMBER_AREA, Tag::INDICATOR_AREA, Tag::IDENTIFICATION_AREA];
@@ -35,6 +36,10 @@ pub struct ProgramArea {
     cut: Cut,
     /// The encoding whose bytes are the columns, if any: see [`ProgramArea::with_byte_columns`].
     encoding: Option<String>,
+    /// See [`ProgramArea::problems`].
+    problems: Vec<AreaProblem>,
+    /// See [`ProgramArea::with_dialect`].
+    dialect: Option<&'static str>,
 }
 
 /// Lines of program text in fixed format with text past column 72.
@@ -46,6 +51,19 @@ struct Cut {
     past: usize,
     /// The first with such an END-EXEC, as `file: line n`.
     first: Option<String>,
+}
+
+/// A line of [`ProgramArea::problems`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AreaProblem {
+    /// The file of the line, as its tokens have it.
+    pub resource: Option<String>,
+    /// Its number.
+    pub line: i32,
+    /// `across`, `bytes` or `UTF-16`.
+    pub kind: &'static str,
+    /// The remark, `file: line n: ...`.
+    pub text: String,
 }
 
 /// Does the character, found in the indicator area, mark a comment line ?
@@ -113,6 +131,8 @@ impl ProgramArea {
             pipe_directives: None,
             cut: Cut::default(),
             encoding: None,
+            problems: Vec::new(),
+            dialect: None,
         }
     }
 
@@ -172,6 +192,204 @@ impl ProgramArea {
                 let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
                 self.cut.first = Some(format!("{file}line {}", line.start().linenumber));
             }
+        }
+    }
+
+    /// Lines in fixed or variable format of which it is not known in which area some of their text
+    /// is, one remark each, as `file: line n: …`. A program with them is not executed; they are only
+    /// taken note of, and the line is still split into areas, a character across the end of an area
+    /// going to the area before. A whole line of comment by `*` or a control character in column 1
+    /// ([`ProgramArea::with_comments_by_sequence_numbers`]) has none.
+    /// - A character other than a space or a tab across the end of an area: in fixed format after
+    ///   column 6, 7 or 72 (not 72 in a comment line, whose text is all comment, nor an ideographic
+    ///   space U+3000 across 72, which is blank on both sides, where no literal is open: none which the line
+    ///   leaves open, and not a continuation line), in variable format after column 6 or 7,
+    ///   in TANDEM after column 1. Where the columns are bytes ([`ProgramArea::with_byte_columns`]),
+    ///   no page found tells in which area the compiler takes a character split so (evidence.md,
+    ///   characters-across-the-end-of-an-area; Micro Focus searched from Object COBOL 4.1 to Visual COBOL
+    ///   12.0): Micro Focus says only that the programmer keeps the two halves of a DBCS code together
+    ///   (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 in
+    ///   bytes (COBCH0570, qfg1742953180060); Enterprise COBOL lets no DBCS word, literal or comment run
+    ///   onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GnuCOBOL,
+    ///   cobc 3.2 rejects such a line, measured with -std=default, mf and ibm, and compiles it in a
+    ///   comment line. Elsewhere the columns are Cobaltite's own convention, two for a character of full
+    ///   width, which no page of the dialect gives: the refusal rests on that convention.
+    /// - Where the columns are bytes, a character whose bytes are not known
+    ///   ([`crate::util::source_columns`]: U+FFFD for bytes which were no character, one which the
+    ///   encoding does not have, one of JIS X 0212 in EUC-JP) before the end of the last area, unless
+    ///   only blanks follow it and it ends before that area ends however long it is: the area of the
+    ///   text after it is not known.
+    /// - Where the columns are bytes, a source in UTF-16: no page found tells what a column of fixed or
+    ///   variable format is there, where a character has two or four bytes. Micro Focus reads such a
+    ///   source (SOURCE-ENCODING"UTF16", GUID-8D8BB85B), and its page says nothing of columns; its only
+    ///   measure of a Unicode source line is 256 bytes of UTF-8 in free format (qEqyn_rdUHZxTI1S~ofKyA,
+    ///   Visual COBOL 12.0). Once.
+    pub fn problems(&self) -> &[AreaProblem] {
+        &self.problems
+    }
+
+    /// The texts of [`ProgramArea::problems`], with the message of the precompiler instead where it
+    /// refuses the same line for the same reason, as
+    /// [`crate::sources::CompilerDirectives::precompiler_refused_lines`] tells: Pro*COBOL refuses a
+    /// character across the end of an area in a block of EXEC SQL in FIXED (kind `multibyte`) and a
+    /// character of unknown bytes on any line it reads (kind `bytes`). When `executing`, the problems
+    /// of the precompiler are told on their own, so such a line has no text here at all.
+    pub fn problems_but(&self, refused: &[RefusedLine], executing: bool) -> Vec<String> {
+        let same = |p: &AreaProblem, r: &RefusedLine| {
+            r.resource == p.resource && r.line == p.line && matches!((p.kind, r.kind), ("across", "multibyte") | ("bytes", "bytes"))
+        };
+        let mut out: Vec<String> = Vec::new();
+        for p in &self.problems {
+            match refused.iter().find(|r| same(p, r)) {
+                None => out.push(p.text.clone()),
+                Some(_) if executing => {}
+                Some(r) => {
+                    if !out.contains(&r.text) {
+                        out.push(r.text.clone());
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The dialect, by its name, for the evidence which [`ProgramArea::problems`] names.
+    pub fn with_dialect(self, name: &'static str) -> ProgramArea {
+        ProgramArea { dialect: Some(name), ..self }
+    }
+
+    /// Why no page tells the area of a character across the end of one, where the columns are bytes.
+    fn across_evidence(&self) -> &'static str {
+        match self.dialect {
+            Some("MF") => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
+            Some("IBM") => "Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117), and no page found tells what the compiler does with a character split at the end of an area",
+            Some("GC") => "cobc 3.2 of GnuCOBOL rejects such a line (measured)",
+            _ => "no page found tells in which area the compiler takes it",
+        }
+    }
+
+    /// Where the columns of the dialect are said to be bytes.
+    fn bytes_evidence(&self) -> &'static str {
+        match self.dialect {
+            Some("MF") => "Micro Focus HRCDRHCDIRCH and HRLHLHINTR01U999",
+            Some("IBM") => "IBM SC27-8713-03, p. 809",
+            Some("GC") => "cobc 3.2 of GnuCOBOL, measured",
+            _ => "for Pro*COBOL by the user's decision of 2026-12-22",
+        }
+    }
+
+    /// Takes note of what [`ProgramArea::problems`] tells about a line of the format, `offset` columns
+    /// on in its line, in a comment line by `*`, `/` or `|` if `comment`, a continuation line (`-` in the
+    /// indicator area) if `continued`.
+    fn check_columns(&mut self, line: &TokenRef, format: SourceFormat, offset: i32, comment: bool, continued: bool) {
+        let text = line.text();
+        let name = match format {
+            SourceFormat::FIXED => "FIXED",
+            SourceFormat::VARIABLE => "VARIABLE",
+            _ => "TANDEM",
+        };
+        let resource = line.start().resource_name().map(str::to_string);
+        let number = line.start().linenumber;
+        let at = format!("{}line {number}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default());
+        let note = |problems: &mut Vec<AreaProblem>, kind: &'static str, text: String| {
+            problems.push(AreaProblem { resource: resource.clone(), line: number, kind, text: format!("{at}: {text}") })
+        };
+        let encoding = self.encoding.clone();
+        if let Some(e) = encoding.as_deref().filter(|e| is_utf16(e)) {
+            if self.problems.is_empty() {
+                let text = format!(
+                    "not supported: the format {name} in a source in {e}: the columns of this dialect are bytes of the \
+                     encoding ({}), and no page found tells what a column of fixed or variable format is in UTF-16, where \
+                     a character has two or four bytes (SOURCE-ENCODING\"UTF16\" of Micro Focus, GUID-8D8BB85B, says \
+                     nothing of columns; evidence.md, characters-across-the-end-of-an-area); read the source with \
+                     --format FREE",
+                    self.bytes_evidence()
+                );
+                note(&mut self.problems, "UTF-16", text);
+            }
+            return;
+        }
+        if is_plain(text) {
+            return;
+        }
+        // The last column of each area but the last.
+        let ends: &[i32] = match format {
+            SourceFormat::FIXED if comment => &[6, 7],
+            SourceFormat::FIXED => &[6, 7, 72],
+            SourceFormat::TANDEM => &[1],
+            _ => &[6, 7],
+        };
+        let areas = match format {
+            SourceFormat::FIXED => "1 to 6, 7, 8 to 72 and 73 to 80",
+            SourceFormat::TANDEM => "1 and from 2",
+            _ => "1 to 6, 7 and from 8",
+        };
+        let last = ends[ends.len() - 1];
+        let chars: Vec<char> = text.chars().collect();
+        let mut columns = offset;
+        // The delimiter of the literal which is open in the program text, if one is, and whether a
+        // floating comment (`*>`) has begun.
+        let (mut open, mut floating) = (None, false);
+        for (i, &c) in chars.iter().enumerate() {
+            let start = columns;
+            if start >= last {
+                return;
+            }
+            columns = self.advance(start, c);
+            if start >= 7 && !floating {
+                match open {
+                    Some(d) if c == d => open = None,
+                    Some(_) => {}
+                    None if c == '\'' || c == '"' => open = Some(c),
+                    None if c == '*' && chars.get(i + 1) == Some(&'>') => floating = true,
+                    None => {}
+                }
+            }
+            if let Some(e) = encoding.as_deref().filter(|e| !c.is_ascii() && encoded_length(c, Some(e)).is_none()) {
+                // Only blanks after it, and it ends before the last area does with as many bytes as a
+                // character has at most (four, in GB18030): no text after it can change its area.
+                if chars[i + 1..].iter().all(|&c| c == ' ' || c == '\t') && start + 4 <= last {
+                    return;
+                }
+                let text = format!(
+                    "not supported: U+{:04X} in column {} of a line in the format {name}, bytes which are no character \
+                     of {e}, a character which {e} does not have, or one which sequences of bytes of different lengths \
+                     stand for (as JIS X 0208 and JIS X 0212 in EUC-JP): how many bytes it has, and so in which area \
+                     the text after it is, is not known, as the columns of this dialect are bytes of the encoding ({}; \
+                     input.md, the encoding of the source)",
+                    c as u32,
+                    start + 1,
+                    self.bytes_evidence()
+                );
+                note(&mut self.problems, "bytes", text);
+                return;
+            }
+            if c == ' ' || c == '\t' {
+                continue;
+            }
+            let Some(&end) = ends.iter().find(|&&end| start < end && columns > end) else { continue };
+            // Blank on both sides, so in either area the same, unless a literal is open there, which fixed
+            // format takes up to column 72: one which the line opens and does not close, or one which a
+            // continuation line may go on with.
+            if c == '\u{3000}' && end == 72 && open.is_none() && !continued {
+                continue;
+            }
+            let why = match encoding.as_deref() {
+                Some(e) => format!("counted in bytes of {e}, across the end of column {end}, where an area of the format {name} ends (columns {areas}): {}", self.across_evidence()),
+                None => format!(
+                    "as Cobaltite counts them by its own convention, two for a character of full width, across the end of \
+                     column {end}, where an area of the format {name} ends (columns {areas}): no page of the dialect gives \
+                     the columns of such a character, so its area is not known"
+                ),
+            };
+            let text = format!(
+                "not supported: U+{:04X} in columns {} to {}, {why} (evidence.md, characters-across-the-end-of-an-area)",
+                c as u32,
+                start + 1,
+                columns
+            );
+            note(&mut self.problems, "across", text);
+            return;
         }
     }
 
@@ -326,8 +544,14 @@ impl ProgramArea {
                 // A tab too, below the space, where it was kept as one character: see [`ProgramArea::with_comments_by_sequence_numbers`].
                 let is_starred = matches!(first, Some(c) if c == '*' || c < ' ');
                 let line_is_comment =
-                    is_starred || indicator.and_then(|i| i.char_at(0)).is_some_and(|c| indicates_comment(c) || (c == '|' && self.pipe_comments));
+                    is_starred || indicator.as_ref().and_then(|i| i.char_at(0)).is_some_and(|c| indicates_comment(c) || (c == '|' && self.pipe_comments));
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };
+                // Not a debugging line, which is program text WITH DEBUGGING MODE.
+                let all_comment = is_starred || indicator.as_ref().and_then(|i| i.char_at(0)).is_some_and(|c| matches!(c, '*' | '/') || (c == '|' && self.pipe_comments));
+                if !is_starred {
+                    let continued = indicator.as_ref().and_then(|i| i.char_at(0)) == Some('-');
+                    self.check_columns(line, format, offset, all_comment, continued);
+                }
                 if format == SourceFormat::FIXED {
                     let program_text = self.extract(line, text_from, Some(text_to), area, format);
                     let identification = self.extract(line, text_to, None, Tag::IDENTIFICATION_AREA, format);

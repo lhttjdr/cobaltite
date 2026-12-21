@@ -519,9 +519,14 @@ impl CobolParser {
         for problem in problems {
             parse.messages().error(None, problem);
         }
-        // Lines of which it is not known what they are: a program with them is not executed.
-        let unclear: Vec<String> =
+        // Lines of which it is not known what they are, or in which area their text is
+        // (`ProgramArea::problems`): a program with them is not executed.
+        let mut unclear: Vec<String> =
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        // With the message of Pro*COBOL instead where it refuses the same line.
+        let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_refused_lines().to_vec()).unwrap_or_default();
+        let executing = self.executing;
+        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, executing)).unwrap_or_default());
         for problem in unclear {
             if self.executing {
                 accepts = false;
