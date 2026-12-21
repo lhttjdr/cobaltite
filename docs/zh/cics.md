@@ -125,6 +125,39 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 不支持的命令和选项在执行任何东西之前按名字被拒绝（报错）。翻译为 Java 会拒绝（报错）`EXEC CICS`。
 
+## 翻译器选项
+
+CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只有 `LINKAGE` 和 `NOLINKAGE` 属于这一类。其他会改变程序行为的选项都被拒绝（报错），并各自注明页码。只影响列表、消息或 EDF 的选项没有效果。
+
+选项写在哪里：
+
+- IBM：独立翻译器用 `CBL XOPTS(...)`，集成翻译器用 `CBL CICS('...')`。集成翻译器不接受 `XOPTS`（CICS TS 5.3 Application Programming Guide SC34-7401-00，第 79-80、95 页）。两种写法接受同样的选项；同一选项给出多次时，以最后一个为准（第 96 页）。
+- Micro Focus：Enterprise Developer 的指令 `CICSECM(...)`，只能来自源代码之外（`cobol.dir`、`--directives`、项目的 `directives`）。写在 `$SET` 中会被拒绝（报错），因为它的页面写着“$SET: なし”（Enterprise Developer 11.0 的 HRCDRHCDIR9K）。`NOCICSECM` 是默认值。
+- 无论给出哪一种，`EXEC CICS` 都会执行；不给也照样执行，就像没有编译选项 `CICS` 时一样。
+
+| 选项 | 这里 |
+| --- | --- |
+| `LINKAGE`、`LIN`（第 89 页）；`LINKAGE=YES`、`LINK=Y`（HRCORHCPRE04） | ✔ 默认：EIB 的名字可用，`DFHCOMMAREA` 是第一个参数 |
+| `NOLINKAGE`（第 91 页）；`LINKAGE=NO`、`LINK=N`（HRCORHCPRE04） | ✔ 翻译器既不声明 EIB，也不声明 `DFHCOMMAREA`。程序自己声明记录，用 `ADDRESS EIB` 和 `ADDRESS COMMAREA` 取得它们 |
+| `DLI`（第 87 页）；`EXECDLI`（GUID-32A6B455） | ✔ 有没有它们，`EXEC DLI` 都会执行 |
+| `SP`、`FEPI`（第 88、94 页） | ✔ 没有效果：它们只是让翻译器接受系统命令和 FEPI 命令，而这些命令在这里本来就会被拒绝（报错） |
+| `HIDE=nnnn`、`SEVERITY=nnnnX`（HRCORHCPRE03、HRCORHCPRE06） | ✔ 没有效果：它们只改变消息，预处理器拒绝的东西在这里本来就会被拒绝（报错） |
+| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LENGTH`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`，以及它们的缩写和手册给出的 `NO` 形式（第 86-94 页）；`EXCI=NO` | ✔ 没有效果 |
+| `SYSEIB`（第 94 页） | ✘ 命令不会更新程序的 EIB，且表现得如同指定了 `NOHANDLE` |
+| `NOLENGTH`（第 91 页） | ✘ 对省略了 `LENGTH` 的命令不会生成 `LENGTH` |
+| `EXCI`（第 88 页）；`EXCI=YES`（HRCORHCPRE07） | ✘ External CICS Interface 的命令，用于批处理程序 |
+| `CPSM`（第 87 页） | ✘ `EXEC CPSM` |
+| `FUNCTION=ABEND`、`NOOP`（HRCORHCPRE02）；`OPTION=ABEND`、`NOOP`、`IGNORE`（HRCORHCPRE05） | ✘ 不支持的命令或选项会异常终止或被忽略。Cobaltite 拒绝（报错）不支持的命令，而 Enterprise Developer 忽略的选项在这里可能会被执行 |
+| 用于其他语言的选项（`GRAPHIC`、`MARGINS`、`LEASM`、`PROLOG`、`GDS`）、`DBCS`，以及页面上没有的名字 | ✘ |
+
+`NOLINKAGE` 和 `LINKAGE=NO` 的要求：
+
+- 程序没有声明的 EIB 名字（例如 `EIBCALEN`）会被拒绝（报错），因为这时翻译器不声明它。
+- 最外层程序的参数会被拒绝（报错）。CICS 仍然先传 EIB 和 COMMAREA（第 89 页），而 Cobaltite 不把它们传给程序自己的参数。
+- 程序自己的记录中与 EIB 字段同名的字段（例如 `EIBTRNID`），和 EIB 字段一样需要描述。
+
+测试：`crates/cobaltite-rules/tests/cics_translator.rs`（每个选项）和 `crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI` 和 `EXECDLI` 对程序的作用）。
+
 ## 工作原理
 
 #### 程序与条件

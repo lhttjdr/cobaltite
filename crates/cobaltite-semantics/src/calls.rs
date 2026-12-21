@@ -883,6 +883,11 @@ fn commarea_parameter(p: &Program) -> Option<Vec<Declared>> {
     if !p.gaps.is_empty() || all_below(&p.node, "cicsStatement").iter().any(asks) {
         return None;
     }
+    // With NOLINKAGE or LINKAGE=NO the translator does not make DFHCOMMAREA a parameter (CICS TS 5.3
+    // Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04).
+    if !p.settings.cics_linkage {
+        return Some(Vec::new());
+    }
     let is_it = |x: &DataItem| x.section == Section::Linkage && x.parent.is_none() && x.name.as_deref() == Some("DFHCOMMAREA");
     if let Some(i) = p.items.iter().position(is_it) {
         let node = p.items[i].name_node.clone()?;

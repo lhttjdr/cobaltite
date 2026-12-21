@@ -451,6 +451,9 @@ fn program<'a>(
             }
         }
         (l.cics_area, l.parameters) = l.cics_header(division, l.parameters.clone());
+        for e in l.without_linkage(division) {
+            l.fail(e);
+        }
     }
     l.storage(model);
     if let Some(division) = &division {

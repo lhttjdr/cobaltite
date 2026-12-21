@@ -76,7 +76,7 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
 - **CICS 和 IMS：**
   - Enterprise Developer 自称是 IBM CICS API 的广泛子集，部分值是固定的（ED 11.0，BKMDMDINTRS007）。所以仍以 CICS TS 的手册为规范，Cobaltite 不需要设置“实现”；ED 固定的值来自[描述文件](cics.md#enterprise-developer-of-micro-focus)。
   - 真正的差别是字符集。CICS TS 用 EBCDIC。ED 由程序的 `CHARSET` 决定，`DIALECT"ENTCOBOL"` 等主机方言会设成 `CHARSET"EBCDIC"`（HRCDRHCDIRB5）。Cobaltite 目前在 `CHARSET"EBCDIC"` 下拒绝 `EXEC CICS` 和 `EXEC DLI`。
-  - 翻译器选项会改变程序看到的结果，和预编译器的选项一样：CICS TS 的 `LINKAGE`、`SYSEIB`、`LENGTH`、`SP`、`DLI`，ED 中 `CICSECM` 的 `LINKAGE`、`FUNCTION`、`OPTION`、`EXECDLI`（HRCORHCPRE01 至 HRCORHCPRE07）。Cobaltite 还不处理它们。
+  - 翻译器选项会改变程序看到的结果，和预编译器的选项一样：CICS TS 的 `LINKAGE`、`SYSEIB`、`LENGTH`、`SP`、`DLI`，ED 中 `CICSECM` 的 `LINKAGE`、`FUNCTION`、`OPTION`、`EXECDLI`（HRCORHCPRE01 至 HRCORHCPRE07）。Cobaltite 照做 `LINKAGE` 和 `NOLINKAGE`，拒绝（报错）其他会改变程序行为的选项（[翻译器选项](cics.md#翻译器选项)）。
   - EIB 和 PCB 的二进制字段是 COMP，在两者中都是大端（ED 2.1，HRLHLHCLANU943）。
   - ED、TXSeries 和 IMS 的手册没写的内容：[搜索记录](evidence.md#cics-ims-implementations)。
 - **IBM MQ：** 普通的 `CALL`。结构遵循编译器的二进制布局，所以本机编码因编译器和平台而异：Windows 上的 Micro Focus COBOL 是 17，不是 546（IBM MQ q091390_、q103960_）。手册没给出的值一律拒绝。手册没写的内容，例如 Linux 和 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE：[搜索记录](evidence.md#mq-opentp1-implementations)。

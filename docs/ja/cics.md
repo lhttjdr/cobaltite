@@ -125,6 +125,39 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。Java への変換は `EXEC CICS` を拒否します。
 
+## トランスレータ オプション
+
+CICS トランスレータのオプションのうち、プログラムの動作を変えるものはそのとおりに実行します。ここで該当するのは `LINKAGE` と `NOLINKAGE` だけです。動作を変えるそれ以外のオプションは、それぞれのページを挙げて拒否します。リスト、メッセージ、EDF にしか関わらないオプションは効果を持ちません。
+
+オプションの書き方：
+
+- IBM：独立のトランスレータは `CBL XOPTS(...)`、統合トランスレータは `CBL CICS('...')`。統合トランスレータは `XOPTS` を受け付けません（CICS TS 5.3 Application Programming Guide SC34-7401-00、79-80、95 ページ）。どちらの書き方も同じオプションを取ります。同じオプションが複数回指定された場合は、最後のものが有効です（96 ページ）。
+- Micro Focus：Enterprise Developer の指令 `CICSECM(...)`。ソースの外（`cobol.dir`、`--directives`、プロジェクトの `directives`）からだけ指定できます。`$SET` で指定すると拒否します。そのページに「$SET: なし」とあるためです（Enterprise Developer 11.0 の HRCDRHCDIR9K）。`NOCICSECM` が既定値です。
+- どれを指定しても `EXEC CICS` は実行します。指定しなくても、コンパイラ オプション `CICS` がない場合と同じく実行します。
+
+| オプション | ここでは |
+| --- | --- |
+| `LINKAGE`、`LIN`（89 ページ）；`LINKAGE=YES`、`LINK=Y`（HRCORHCPRE04） | ✔ 既定値：EIB の名前が使え、`DFHCOMMAREA` が最初のパラメータになる |
+| `NOLINKAGE`（91 ページ）；`LINKAGE=NO`、`LINK=N`（HRCORHCPRE04） | ✔ トランスレータは EIB も `DFHCOMMAREA` も宣言しない。プログラムが自分でレコードを宣言し、`ADDRESS EIB` と `ADDRESS COMMAREA` で参照する |
+| `DLI`（87 ページ）；`EXECDLI`（GUID-32A6B455） | ✔ あってもなくても `EXEC DLI` を実行する |
+| `SP`、`FEPI`（88、94 ページ） | ✔ 効果なし：トランスレータがシステム コマンドと FEPI のコマンドを受け付けるようになるだけで、それらはここではいずれにしても拒否する |
+| `HIDE=nnnn`、`SEVERITY=nnnnX`（HRCORHCPRE03、HRCORHCPRE06） | ✔ 効果なし：メッセージが変わるだけで、プリプロセッサが拒否するものはここではいずれにしても拒否する |
+| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LENGTH`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`、それらの省略形と、ガイドにある `NO` 形（86-94 ページ）；`EXCI=NO` | ✔ 効果なし |
+| `SYSEIB`（94 ページ） | ✘ コマンドがプログラムの EIB を更新せず、`NOHANDLE` を指定したように動作する |
+| `NOLENGTH`（91 ページ） | ✘ `LENGTH` を省いたコマンドに `LENGTH` が生成されない |
+| `EXCI`（88 ページ）；`EXCI=YES`（HRCORHCPRE07） | ✘ External CICS Interface のコマンド（バッチ プログラム用） |
+| `CPSM`（87 ページ） | ✘ `EXEC CPSM` |
+| `FUNCTION=ABEND`、`NOOP`（HRCORHCPRE02）；`OPTION=ABEND`、`NOOP`、`IGNORE`（HRCORHCPRE05） | ✘ サポートされないコマンドやオプションがアベンドするか無視される。Cobaltite はサポートしないコマンドを拒否し、Enterprise Developer が無視するオプションをここでは実行することがある |
+| ほかの言語用のオプション（`GRAPHIC`、`MARGINS`、`LEASM`、`PROLOG`、`GDS`）、`DBCS`、ページにない名前 | ✘ |
+
+`NOLINKAGE` と `LINKAGE=NO` で必要になること：
+
+- プログラムが宣言していない EIB の名前（`EIBCALEN` など）は拒否します。このときトランスレータはそれを宣言しないためです。
+- 最も外側のプログラムのパラメータは拒否します。CICS は EIB と COMMAREA を先に渡しますが（89 ページ）、Cobaltite はそれらをプログラム自身のパラメータに渡しません。
+- プログラム自身のレコードにある、EIB と同じ名前のフィールド（`EIBTRNID` など）には、EIB のフィールドと同じく記述が必要です。
+
+テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）と `crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果）。
+
 ## 仕組み
 
 #### プログラムと条件

@@ -133,6 +133,39 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
 refuses `EXEC CICS`.
 
+## Translator options
+
+Options of the CICS translator are executed where they change what a program does, which only `LINKAGE` and `NOLINKAGE` do here. The others that would change it are refused, each with its page. Options that only affect the listing, the messages or EDF have no effect.
+
+Where the options are written:
+
+- IBM: `CBL XOPTS(...)` for the separate translator and `CBL CICS('...')` for the integrated one. The integrated translator does not accept `XOPTS` (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 79-80, 95). Both forms take the same options; when an option is given more than once, the last one counts (p. 96).
+- Micro Focus: the directive `CICSECM(...)` of Enterprise Developer, only from outside the source (`cobol.dir`, `--directives`, `directives` of a project). In `$SET` it is refused, as its page has "$SET: なし" (HRCDRHCDIR9K of Enterprise Developer 11.0). `NOCICSECM` is the default.
+- `EXEC CICS` is executed with any of these, and also without them, just as it runs without the compiler option `CICS`.
+
+| Option | Here |
+| --- | --- |
+| `LINKAGE`, `LIN` (p. 89); `LINKAGE=YES`, `LINK=Y` (HRCORHCPRE04) | ✔ the default: the names of the EIB are there, and `DFHCOMMAREA` is the first parameter |
+| `NOLINKAGE` (p. 91); `LINKAGE=NO`, `LINK=N` (HRCORHCPRE04) | ✔ the translator declares neither the EIB nor `DFHCOMMAREA`. The program declares its own records and reaches them with `ADDRESS EIB` and `ADDRESS COMMAREA` |
+| `DLI` (p. 87); `EXECDLI` (GUID-32A6B455) | ✔ `EXEC DLI` is executed with or without them |
+| `SP`, `FEPI` (pp. 88, 94) | ✔ no effect: they only let the translator accept the system commands and the FEPI commands, which are refused here anyway |
+| `HIDE=nnnn`, `SEVERITY=nnnnX` (HRCORHCPRE03, HRCORHCPRE06) | ✔ no effect: they only change messages, and whatever the preprocessor rejects is refused here anyway |
+| `APOST`, `QUOTE`, `CBLCARD`, `COBOL2`, `COBOL3`, `DEBUG`, `EDF`, `FLAG`, `LENGTH`, `LINECOUNT`, `NATLANG`, `NUM`, `OPTIONS`, `SEQ`, `SOURCE`, `SPACE`, `SPIE`, `VBREF`, `XREF`, with their abbreviations and the `NO` forms the guide gives (pp. 86-94); `EXCI=NO` | ✔ no effect |
+| `SYSEIB` (p. 94) | ✘ commands would not update the EIB of the program and would act as with `NOHANDLE` |
+| `NOLENGTH` (p. 91) | ✘ no `LENGTH` would be generated for a command that leaves it out |
+| `EXCI` (p. 88); `EXCI=YES` (HRCORHCPRE07) | ✘ the commands of the External CICS Interface, for batch programs |
+| `CPSM` (p. 87) | ✘ `EXEC CPSM` |
+| `FUNCTION=ABEND`, `NOOP` (HRCORHCPRE02); `OPTION=ABEND`, `NOOP`, `IGNORE` (HRCORHCPRE05) | ✘ unsupported commands or options would abend or be ignored. Cobaltite refuses unsupported commands, and an option that Enterprise Developer ignores may be executed here |
+| options for other languages (`GRAPHIC`, `MARGINS`, `LEASM`, `PROLOG`, `GDS`), `DBCS`, and names the pages do not have | ✘ |
+
+What `NOLINKAGE` and `LINKAGE=NO` require:
+
+- A name of the EIB, such as `EIBCALEN`, that the program does not declare is refused, because the translator does not declare it then.
+- Parameters of the outermost program are refused. CICS still passes the EIB and the COMMAREA first (p. 89), and Cobaltite does not pass them to the program's own parameters.
+- Fields of the program's own record that have EIB names, such as `EIBTRNID`, need the description just as the EIB fields do.
+
+Tests: `crates/cobaltite-rules/tests/cics_translator.rs` (each option) and `crates/cobaltite-interp/tests/cics_options.rs` (what `LINKAGE`, `NOLINKAGE`, `DLI` and `EXECDLI` do to a program).
+
 ## How it works
 
 #### Programs and conditions

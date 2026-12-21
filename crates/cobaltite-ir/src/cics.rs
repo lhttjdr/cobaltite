@@ -855,17 +855,29 @@ impl Lowerer<'_> {
     }
 
     /// If the program has to go through the translator of CICS, what it gets.
-    /// DFHCOMMAREA is its first parameter then, if it has it.
+    /// DFHCOMMAREA is its first parameter then, if it has it. With NOLINKAGE of
+    /// the translator, or LINKAGE=NO of CICSECM, the translator puts neither the
+    /// EIB nor DFHCOMMAREA into the LINKAGE SECTION and the USING phrase (CICS TS
+    /// 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04 of
+    /// Enterprise Developer 11.0): the program reaches them with ADDRESS EIB and
+    /// ADDRESS COMMAREA, and what it names of the EIB, in a record of its own,
+    /// has to be known as if it named the field. See [`Lowerer::without_linkage`].
     pub fn cics_header(&self, division: &Rc<Tree>, mut parameters: Vec<ItemId>) -> (Option<CicsArea>, Vec<ItemId>) {
         let items = &self.program.items;
         let is_commarea = |i: &ItemId| {
             let item = &items[*i];
             item.section == Section::Linkage && item.parent.is_none() && item.name.as_deref() == Some(COMMAREA)
         };
-        let commarea = (0..items.len()).find(is_commarea).filter(|_| self.program.parent.is_none());
+        let linkage = self.program.settings.cics_linkage;
+        let commarea = (0..items.len()).find(is_commarea).filter(|_| linkage && self.program.parent.is_none());
         let has_names = self.uses_eib(|n| n == EIB || EIB_FIELDS.iter().any(|f| f.0 == n));
         if !has_command(division) && !has_names && commarea.is_none_or(|c| parameters.contains(&c)) {
             return (None, parameters);
+        }
+        if !linkage {
+            let named = |f: &&str| self.program.references.iter().any(|r| r.name == *f);
+            let uses = EIB_FIELDS.iter().map(|f| f.0).filter(named).collect();
+            return (Some(CicsArea { has_commarea: false, uses }), parameters);
         }
         if let Some(c) = commarea {
             parameters.retain(|p| *p != c);
@@ -873,6 +885,31 @@ impl Lowerer<'_> {
         }
         let uses = EIB_FIELDS.iter().map(|f| f.0).filter(|f| self.uses_eib(|n| n == *f)).collect();
         (Some(CicsArea { has_commarea: commarea.is_some(), uses }), parameters)
+    }
+
+    /// What a program for CICS which went through the translator with NOLINKAGE
+    /// cannot have here: a name of the EIB which it does not declare, as the
+    /// translator does not declare it then; and, in an outermost program,
+    /// parameters, as CICS still passes the EIB and the COMMAREA first ("the
+    /// translator inserts a USING DFHEIBLK DFHCOMMAREA statement", LINKAGE, p. 89
+    /// of the Application Programming Guide of CICS TS 5.3), which is not done here.
+    pub fn without_linkage(&self, division: &Rc<Tree>) -> Vec<Error> {
+        if self.program.settings.cics_linkage || self.cics_area.is_none() {
+            return Vec::new();
+        }
+        let is_eib = |n: &str| n == EIB || EIB_FIELDS.iter().any(|f| f.0 == n);
+        let names = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && is_eib(&r.name));
+        let mut out: Vec<Error> = names
+            .map(|r| Error {
+                position: position(&r.node),
+                text: format!("not supported: {}, which the program does not declare, as with NOLINKAGE or LINKAGE=NO the translator of CICS does not declare the EIB (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04)", r.name),
+            })
+            .collect();
+        if self.program.parent.is_none() && !self.parameters.is_empty() {
+            let text = "not supported: parameters of a program for CICS with NOLINKAGE or LINKAGE=NO, which get the EIB and the COMMAREA first (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04); it reaches them here with ADDRESS EIB and ADDRESS COMMAREA";
+            out.push(Error { position: position(division), text: text.into() });
+        }
+        out
     }
 
     /// Adds the EIB to the EXTERNAL records, unless a program around this one

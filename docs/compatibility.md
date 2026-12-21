@@ -495,7 +495,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 
 | Product | Version | What comes from it |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB`, the values of EIBFN and the EIBRCODE of `SYSIDERR` (figure 5), with pages of 5.4 and 5.5 for media types and CVDAs; the Intercommunication Guide 5.3 (SC34-7415-00) for function shipping | the commands, and those shipped to remote systems |
+| CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB`, the values of EIBFN and the EIBRCODE of `SYSIDERR` (figure 5), with pages of 5.4 and 5.5 for media types and CVDAs; the Intercommunication Guide 5.3 (SC34-7415-00) for function shipping; the Application Programming Guide 5.3 (SC34-7401-00) for the translator options | the commands, and those shipped to remote systems |
 | CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1) and Messages and Codes (SC33-0514-2) | the chaining of CSPG and its levels |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, interpreted, compiled (`--compiled`) and in Java (`--java`), `mfunit.cpy`, the unit test routines, the reports, coverage of each test case (`--coverage`, [coverage.md](coverage.md#unit-tests)); see [mfunit.md](mfunit.md) |
@@ -3093,6 +3093,13 @@ outermost program", "before any comment lines or other compiler-directing statem
 (PROCESS(CBL) statement, chapter 113 of the Enterprise COBOL 6.4 Language Reference, p. 686), so at the start of the
 source or after `END PROGRAM`, with blank lines between them at most. Elsewhere the words are names, as
 `PROCESS SECTION.` of a program, also of Micro Focus, which has no such card (test `where_cards_are`).
+
+The options of the CICS translator are in [cics.md](cics.md#translator-options): `CBL XOPTS(...)` and `CBL CICS('...')` of IBM, and `CICSECM(...)` of Enterprise Developer, which is taken only from outside the source (HRCDRHCDIR9K).
+
+- `LINKAGE` and `NOLINKAGE`, and `LINKAGE=YES` and `LINKAGE=NO` (HRCORHCPRE04), are executed.
+- `DLI` and `EXECDLI` (GUID-32A6B455) are taken.
+- `SYSEIB`, `NOLENGTH`, `EXCI`, `CPSM`, `FUNCTION` and `OPTION` are refused, each with its page (HRCORHCPRE02, HRCORHCPRE05, HRCORHCPRE07).
+- Tests: `crates/cobaltite-rules/tests/cics_translator.rs`, `crates/cobaltite-interp/tests/cics_options.rs`.
 
 For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual COBOL 8.0). These are only for the dialect of Micro Focus; with another one they are refused. How they set the format is told below. In a project, the current folder is that of the project.
 

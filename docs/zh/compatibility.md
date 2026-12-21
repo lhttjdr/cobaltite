@@ -340,7 +340,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 
 | 产品 | 版本 | 从中获得的内容 |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2；`DOCUMENT`、`WEB`、EIBFN 的值和 `SYSIDERR` 的 EIBRCODE（图 5）取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面；功能传送取自 Intercommunication Guide 5.3（SC34-7415-00） | 命令，以及传送到远程系统的命令 |
+| CICS Transaction Server | 5.2；`DOCUMENT`、`WEB`、EIBFN 的值和 `SYSIDERR` 的 EIBRCODE（图 5）取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面；功能传送取自 Intercommunication Guide 5.3（SC34-7415-00）；翻译器选项取自 Application Programming Guide 5.3（SC34-7401-00） | 命令，以及传送到远程系统的命令 |
 | CICS/MVS | 2.1.2（1991 年），用于 CICS TS 页面没有说明之处：CICS-Supplied Transactions（SC33-0511-1）和 Messages and Codes（SC33-0514-2） | CSPG 的链接及其级别 |
 | Language Environment | z/OS 1.13 | 符号反馈码 |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0，5.0 至 10.0 以及 Enterprise Developer 5.0 至 11.0 的页面与之相同；教程 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT | 运行器 `cobaltite test`（解释执行、编译后执行 `--compiled` 和 Java 中执行 `--java`）、`mfunit.cpy`、单元测试例程、报告、每个测试用例的覆盖率（`--coverage`，[coverage.md](coverage.md#单元测试)）；参见 [mfunit.md](mfunit.md) |
@@ -2223,6 +2223,13 @@ ExceptionManager（`Exceptionmanager is class "exptnmgr"`，clexpt00）：
 ### 源程序中的选项
 
 源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。`CBL` 或 `PROCESS` 卡片只在 IBM 放置它的地方被采用："before the IDENTIFICATION DIVISION header of an outermost program"，"before any comment lines or other compiler-directing statements"，一张接一张（Enterprise COBOL 6.4 Language Reference 第 113 章 PROCESS(CBL) statement，第 686 页），也就是源程序开头或 `END PROGRAM` 之后，其间最多只有空行。在其他地方这些词是名字，例如程序中的 `PROCESS SECTION.`，Micro Focus 的程序也是如此，它没有这种卡片（测试 `where_cards_are`）。
+
+CICS 翻译器的选项见 [cics.md](cics.md#翻译器选项)：IBM 的 `CBL XOPTS(...)` 和 `CBL CICS('...')`，以及 Enterprise Developer 的 `CICSECM(...)`，后者只从源程序之外采用（HRCDRHCDIR9K）。
+
+- `LINKAGE` 和 `NOLINKAGE`，以及 `LINKAGE=YES` 和 `LINKAGE=NO`（HRCORHCPRE04），会照做。
+- `DLI` 和 `EXECDLI`（GUID-32A6B455）被接受。
+- `SYSEIB`、`NOLENGTH`、`EXCI`、`CPSM`、`FUNCTION` 和 `OPTION` 被拒绝（报错），各自注明页码（HRCORHCPRE02、HRCORHCPRE05、HRCORHCPRE07）。
+- 测试：`crates/cobaltite-rules/tests/cics_translator.rs`、`crates/cobaltite-interp/tests/cics_options.rs`。
 
 对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。如何设定格式见下文。
 

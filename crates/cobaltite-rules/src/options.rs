@@ -298,6 +298,11 @@ pub struct Settings {
     /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F): the first program of the run gets the command line as
     /// its parameter, see `Program::command_line_linkage` in cobaltite-ir.
     pub command_line_linkage: bool,
+    /// The translator of CICS puts the EIB and DFHCOMMAREA into the LINKAGE SECTION and the USING phrase: LINKAGE,
+    /// the default, of the translator of CICS TS (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 89), or
+    /// LINKAGE=YES of CICSECM of Enterprise Developer (HRCORHCPRE04). `false` with NOLINKAGE (p. 91) or LINKAGE=NO.
+    /// See `cics_header` in cobaltite-ir.
+    pub cics_linkage: bool,
     /// DECLARE"1" of Micro Focus (GUID-7A717371): the items of DECLARE are in the LOCAL-STORAGE SECTION, and keep what
     /// they have from one entry into their section or paragraph to the next. DECLARE"2", the default, allocates them
     /// anew at each.
@@ -641,6 +646,10 @@ enum Effect {
     RmFileErrors(u8),
     SignDiscard(bool),
     CommandLineLinkage(bool),
+    /// LINKAGE or NOLINKAGE of the translator of CICS, if one is given.
+    CicsLinkage(Option<bool>),
+    /// CICSECM of Enterprise Developer, with LINKAGE=YES or NO if it is given; it cannot be in `$SET`.
+    CicsEcm(Option<bool>),
     DeclareInLocalStorage(bool),
     DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: its name, and the directives which it sets, as after `$SET`.
@@ -816,6 +825,7 @@ impl Settings {
             rm_file_errors: 0,
             sign_discard: false,
             command_line_linkage: false,
+            cics_linkage: true,
             declare_in_local_storage: false,
             display_at: None,
         }
@@ -1084,6 +1094,12 @@ impl Settings {
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::SignDiscard(discards) => self.sign_discard = discards,
             Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
+            Effect::CicsLinkage(linkage) => self.cics_linkage = linkage.unwrap_or(self.cics_linkage),
+            // "$SET: なし" (HRCDRHCDIR9K of Enterprise Developer 11.0).
+            Effect::CicsEcm(_) if place != Place::Outside => {
+                return Err(refused(&format!("the option {}", s.text), "in the source, as its page does not let it be in $SET (HRCDRHCDIR9K)"));
+            }
+            Effect::CicsEcm(linkage) => self.cics_linkage = linkage.unwrap_or(self.cics_linkage),
             Effect::DeclareInLocalStorage(keeps) => self.declare_in_local_storage = keeps,
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
@@ -1567,10 +1583,9 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("NOADV", None) => Effect::ControlByte(true),
         ("ZWB", None) => Effect::RemoveSigns(true),
         ("NOZWB", None) => Effect::RemoveSigns(false),
-        ("CICS", _) => only(s, &[
-            "CICS", "COBOL2", "COBOL3", "DEBUG", "EDF", "FLAG", "LINECOUNT", "LINKAGE", "NUM", "OPT", "OPTIONS", "SEQ", "SOURCE", "SP", "SPACE",
-            "SPIE", "VBREF", "XREF",
-        ]),
+        // The integrated translator takes its options in CICS('...'), the separate one in CBL XOPTS(...), which
+        // the integrated one does not accept (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 79-80, 95).
+        ("CICS" | "XOPTS", _) => cics_translator(s.arguments.iter().flat_map(|a| parts(a))),
         ("SQL", _) => only(s, &["ATTACH", "FLAG", "LINECOUNT", "MARGINS", "ONEPASS", "SOURCE", "TWOPASS", "VERSION", "XREF"]),
         ("SQLIMS", _) => only(s, &[]),
         ("EXIT" | "EX" | "ADATA", _) => Refused("which cannot be in the source"),
@@ -1616,6 +1631,70 @@ fn zero_lengths(suboption: &str) -> Option<bool> {
         "NOZLEN" => Some(false),
         _ => None,
     }
+}
+
+/// The options of the translator of CICS TS which do not change what a program does here, from "Translator options"
+/// in the Application Programming Guide of CICS TS 5.3 (SC34-7401-00, pp. 86-94), with their abbreviations: the
+/// listing, the messages, the line numbers, EDF, the release of COBOL which the code is made for, the CBL card and
+/// the quotes of the code which the translator makes. SP and FEPI only let it take the system commands and those of
+/// FEPI (pp. 88, 94), which are refused here in any case; LENGTH is the default (p. 89); DLI lets it take EXEC DLI
+/// (p. 87), which is executed here with or without it. OPT is not on these pages, but was taken before.
+const CICS_WITHOUT_EFFECT: &[&str] = &[
+    "APOST", "CBL", "CBLCARD", "CICS", "CO2", "CO3", "COBOL2", "COBOL3", "DEBUG", "DLI", "EDF", "F", "FEPI", "FLAG", "LC", "LENGTH", "LINECOUNT",
+    "NATLANG", "NUM", "OP", "OPT", "OPTIONS", "Q", "QUOTE", "S", "SEQ", "SOURCE", "SP", "SPACE", "SPIE", "VBREF", "XREF",
+];
+
+/// The NO forms of these which the pages give.
+const CICS_NO_FORMS: &[&str] = &[
+    "NOCBLCARD", "NOCPSM", "NODEBUG", "NOEDF", "NOFEPI", "NONUM", "NOOPTIONS", "NOP", "NOSEQ", "NOSOURCE", "NOSPIE", "NOVBREF", "NOXREF",
+];
+
+/// The options of the translator of CICS TS, in CICS('...') or XOPTS(...). LINKAGE and NOLINKAGE change where the
+/// EIB and DFHCOMMAREA are, see [`Settings::cics_linkage`]; of more than one the last counts (CICS TS 5.3
+/// Application Programming Guide SC34-7401-00, p. 96). Those which change what a program does otherwise are refused
+/// with their pages, and so are those for other languages.
+fn cics_translator(words: impl Iterator<Item = String>) -> Effect {
+    let mut linkage = None;
+    for word in words {
+        let name = word.split('(').next().unwrap_or_default().to_string();
+        match name.as_str() {
+            "LINKAGE" | "LIN" => linkage = Some(true),
+            "NOLINKAGE" => linkage = Some(false),
+            "SYSEIB" => return Refused("as with SYSEIB the commands do not update the EIB of the program and act as with NOHANDLE, which is not done here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 94)"),
+            "NOLENGTH" => return Refused("as with NOLENGTH no LENGTH is made for a command which leaves it out, which is not done here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91)"),
+            "EXCI" => return Refused("as the commands of the External CICS Interface, for batch programs, are not executed here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 88)"),
+            "CPSM" => return Refused("as EXEC CPSM is not executed here (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 87)"),
+            _ if CICS_WITHOUT_EFFECT.contains(&name.as_str()) || CICS_NO_FORMS.contains(&name.as_str()) => {}
+            _ => return Refused("as it is no option of the translator for COBOL which is taken here (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 86-94)"),
+        }
+    }
+    Effect::CicsLinkage(linkage)
+}
+
+/// The options of CICSECM of Enterprise Developer 11.0 (HRCORHCPRE01), each `option=setting`: LINKAGE (or LINK)
+/// =YES|NO (or Y|N) as LINKAGE and NOLINKAGE of CICS TS (HRCORHCPRE04); EXECDLI lets the preprocessor take EXEC DLI
+/// (GUID-32A6B455), which is executed here with or without it; EXCI=NO is the default. HIDE and SEVERITY change only
+/// the messages of the preprocessor (HRCORHCPRE03, HRCORHCPRE06): what it rejects is refused here in any case.
+/// FUNCTION and OPTION make commands and options which it does not support abend or be ignored (HRCORHCPRE02,
+/// HRCORHCPRE05), and EXCI=YES is for programs which call CICS from outside (HRCORHCPRE07): these are refused.
+fn cics_ecm(s: &Setting) -> Effect {
+    let mut linkage = None;
+    for each in s.arguments.iter().flat_map(|a| a.split(',')).map(str::trim).filter(|o| !o.is_empty()) {
+        let (option, setting) = each.split_once('=').map_or((each, ""), |(o, v)| (o.trim(), v.trim()));
+        let is_message = |n: &str| n.len() >= 4 && n[..4].chars().all(|c| c.is_ascii_digit()) && ("1000".."2000").contains(&&n[..4]);
+        match (option, setting) {
+            ("LINKAGE" | "LINK", "YES" | "Y") => linkage = Some(true),
+            ("LINKAGE" | "LINK", "NO" | "N") => linkage = Some(false),
+            ("EXECDLI", "") | ("EXCI", "NO") => {}
+            ("HIDE", n) if n.len() == 4 && is_message(n) => {}
+            ("SEVERITY", n) if n.len() == 5 && is_message(n) && matches!(&n[4..], "I" | "W" | "E" | "S") => {}
+            ("EXCI", "YES") => return Refused("with EXCI=YES, as the commands of the External CICS Interface, for programs which call CICS from outside, are not executed here (HRCORHCPRE07)"),
+            ("FUNCTION", "ABEND" | "NOOP") => return Refused("with FUNCTION, as commands which the preprocessor does not support are refused here, neither made to abend nor ignored (HRCORHCPRE02)"),
+            ("OPTION", "ABEND" | "NOOP" | "IGNORE") => return Refused("with OPTION, as options which the preprocessor does not support would be executed here where it ignores them or abends (HRCORHCPRE05)"),
+            _ => return Refused("as its pages have no such option or setting (HRCORHCPRE01 to HRCORHCPRE07)"),
+        }
+    }
+    Effect::CicsEcm(linkage)
 }
 
 fn without_no(name: &str, all: &[&str]) -> bool {
@@ -3209,6 +3288,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("OLDCOPY", _) if is_plain => Refused("as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         // What a program does, which the pages do not tell enough of.
         ("SYMBSTART", _) => Refused("as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
+        // The preprocessor of CICS, for native COBOL; NOCICSECM is its default, and EXEC CICS is executed here
+        // with either (HRCDRHCDIR9K of Enterprise Developer 11.0).
+        ("CICSECM", _) => cics_ecm(s),
+        ("NOCICSECM", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIR9K)"),
         ("CALLRECOVERY", _) => Refused("as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
         ("DATACONTEXT", _) if is_plain => Refused("as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
         ("CMPR2", _) if is_plain => Refused("as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
