@@ -16,12 +16,16 @@ setup = [
   "DROP TABLE IF EXISTS CBL_ROW_ONE",
   "CREATE TABLE CBL_ROW_ONE (ID NUMBER)",
   "INSERT INTO CBL_ROW_ONE VALUES (5)",
+  "DROP TABLE IF EXISTS CBL_ROW_W",
+  "CREATE TABLE CBL_ROW_W (N NUMBER(8,2), TS TIMESTAMP, R RAW(3), B BOOLEAN)",
+  "INSERT INTO CBL_ROW_W VALUES (1.5, TIMESTAMP '2024-01-31 10:20:30.123', HEXTORAW('A1B2C3'), TRUE)",
 ]
 cleanup = [
   "DROP TABLE CBL_ROW_T",
   "DROP TABLE CBL_ROW_U",
   "DROP TABLE CBL_ROW_V",
   "DROP TABLE CBL_ROW_ONE",
+  "DROP TABLE CBL_ROW_W",
 ]
 
 [[case]]
@@ -305,4 +309,253 @@ BEGIN
 END;"""
 binds = [{ type = "text" }]
 gives = [{ value = "7|seven" }]
+database = true
+
+[[case]]
+name = "table%ROWTYPE of TIMESTAMP, RAW and BOOLEAN columns: SELECT * INTO gives the fields"
+manual = "LR 23, ch. 14, %ROWTYPE Attribute, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  R CBL_ROW_W%ROWTYPE;
+BEGIN
+  SELECT * INTO R FROM CBL_ROW_W;
+  :1 := R.N || '|' || TO_CHAR(R.TS, 'YYYY-MM-DD HH24:MI:SS.FF3') || '|' || R.R || '|' || CASE WHEN R.B THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1.5|2024-01-31 10:20:30.123|A1B2C3|T" }]
+database = true
+
+[[case]]
+name = "table%ROWTYPE of TIMESTAMP, RAW and BOOLEAN columns: SELECT * BULK COLLECT INTO a collection of it"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, %ROWTYPE Attribute; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF CBL_ROW_W%ROWTYPE;
+  V t;
+BEGIN
+  SELECT * BULK COLLECT INTO V FROM CBL_ROW_W;
+  :1 := V.COUNT || '|' || V(1).N || '|' || TO_CHAR(V(1).TS, 'YYYY-MM-DD HH24:MI:SS.FF3') || '|' || V(1).R || '|' || CASE WHEN V(1).B THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1|1.5|2024-01-31 10:20:30.123|A1B2C3|T" }]
+database = true
+
+[[case]]
+name = "cursor%ROWTYPE with ROWID, TIMESTAMP, RAW and BOOLEAN fields"
+manual = "LR 23, ch. 7, Cursor Variables and %ROWTYPE; ch. 14, %ROWTYPE Attribute; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR c IS SELECT ROWID AS RID, TS, R, B FROM CBL_ROW_W;
+  R c%ROWTYPE;
+  V VARCHAR2(30);
+BEGIN
+  OPEN c;
+  FETCH c INTO R;
+  CLOSE c;
+  V := R.RID;
+  :1 := LENGTH(V) || '|' || TO_CHAR(R.TS, 'YYYY-MM-DD HH24:MI:SS.FF3') || '|' || R.R || '|' || CASE WHEN R.B THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "18|2024-01-31 10:20:30.123|A1B2C3|T" }]
+database = true
+
+[[case]]
+name = "a cursor FOR loop record has ROWID, TIMESTAMP, RAW and BOOLEAN fields"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  S VARCHAR2(200);
+BEGIN
+  FOR E IN (SELECT ROWID AS RID, TS, R, B FROM CBL_ROW_W) LOOP
+    S := LENGTH(E.RID) || '|' || TO_CHAR(E.TS, 'YYYY-MM-DD HH24:MI:SS.FF3') || '|' || E.R || '|' || CASE WHEN E.B THEN 'T' ELSE 'F' END;
+  END LOOP;
+  :1 := S;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "18|2024-01-31 10:20:30.123|A1B2C3|T" }]
+database = true
+
+[[case]]
+name = "a cursor%ROWTYPE ROWID field is compatible with a VARCHAR2 field"
+manual = "LR 23, ch. 6, Data Type Compatibility; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR c IS SELECT ROWID AS RID FROM CBL_ROW_W;
+  TYPE rec IS RECORD (x VARCHAR2(30));
+  A c%ROWTYPE;
+  B rec;
+BEGIN
+  OPEN c;
+  FETCH c INTO A;
+  CLOSE c;
+  B := A;
+  :1 := LENGTH(B.x);
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "18" }]
+database = true
+
+[[case]]
+name = "a cursor%ROWTYPE ROWID field is not compatible with a RAW field"
+manual = "LR 23, ch. 6, Data Type Compatibility; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR c IS SELECT ROWID AS RID FROM CBL_ROW_W;
+  TYPE rec IS RECORD (x RAW(20));
+  A c%ROWTYPE;
+  B rec;
+BEGIN
+  OPEN c;
+  FETCH c INTO A;
+  CLOSE c;
+  B := A;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 10, column 8:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 10, column 3:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a ROWID assigned to a RAW is PLS-00382"
+manual = "LR 23, ch. 4, PL/SQL Data Types; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR c IS SELECT ROWID AS RID FROM CBL_ROW_W;
+  R c%ROWTYPE;
+  X RAW(20);
+BEGIN
+  OPEN c;
+  FETCH c INTO R;
+  CLOSE c;
+  X := R.RID;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 9, column 10:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 9, column 3:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a RAW assigned to a ROWID is PLS-00382"
+manual = "LR 23, ch. 4, PL/SQL Data Types; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  R ROWID;
+  X RAW(20);
+BEGIN
+  X := 'A1B2C3';
+  R := X;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 6, column 8:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 6, column 3:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a ROWID column into a RAW field of a record is ORA-00932"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE rec IS RECORD (r RAW(20));
+  V rec;
+BEGIN
+  SELECT ROWID INTO V FROM CBL_ROW_W;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 5, column 10:",
+  "PL/SQL: ORA-00932: expression is of data type ROWID, which is incompatible with expected data type BINARY",
+  "ORA-06550: line 5, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a RAW column into a ROWID field of a record is ORA-00932"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE rec IS RECORD (r ROWID);
+  V rec;
+BEGIN
+  SELECT R INTO V FROM CBL_ROW_W;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 5, column 10:",
+  "PL/SQL: ORA-00932: expression is of data type BINARY, which is incompatible with expected data type ROWID",
+  "ORA-06550: line 5, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a NUMBER into a ROWID variable is ORA-00932"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  R ROWID;
+BEGIN
+  SELECT 1 INTO R FROM DUAL;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 10:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type ROWID",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a TIMESTAMP column into a DATE field of a record"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE rec IS RECORD (d DATE);
+  V rec;
+BEGIN
+  SELECT TS INTO V FROM CBL_ROW_W;
+  :1 := TO_CHAR(V.d, 'YYYY-MM-DD HH24:MI:SS');
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2024-01-31 10:20:30" }]
+database = true
+
+[[case]]
+name = "a DATE column into a TIMESTAMP field of a record"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE rec IS RECORD (ts TIMESTAMP);
+  V rec;
+BEGIN
+  SELECT D INTO V FROM CBL_ROW_T WHERE ID = 1;
+  :1 := TO_CHAR(V.ts, 'YYYY-MM-DD HH24:MI:SS.FF3');
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2020-01-02 00:00:00.000" }]
 database = true

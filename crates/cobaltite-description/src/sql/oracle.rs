@@ -583,6 +583,12 @@ impl Database for Oracle {
                 // 10.2, Table 10-4 on 10-12, 10-13, Table 11-1 on 11-11): NATIONAL_CHARACTER is 2.
                 OracleType::NChar(n) => (96, n as i64, None, None, true),
                 OracleType::NVarchar2(n) => (1, n as i64, None, None, true),
+                // TIMESTAMP is 180 and BOOLEAN 252 (measured on Oracle Free 23.26.4); the
+                // fractional precision of a TIMESTAMP is in `precision`, and the size in bytes
+                // of the column, which only `col_maxlen` gives, is not told by the guides here
+                // for LATEST OCI attributes.
+                OracleType::Timestamp(n) => (180, 0, Some(i64::from(n)), None, false),
+                OracleType::Boolean => (252, 0, None, None, false),
                 // A FLOAT is a NUMBER whose scale is -127 (Table 8-13), for which SQLPRC and SQLPR2
                 // give different precisions (Pro*COBOL Programmer's Guide 10.2, 11-14, Table 11-4).
                 OracleType::Float(_) => {

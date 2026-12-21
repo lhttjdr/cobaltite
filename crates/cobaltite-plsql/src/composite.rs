@@ -609,7 +609,9 @@ pub(super) fn record_of_columns(label: &str, columns: &[Column]) -> Result<Type,
 }
 
 /// The type of a field of a %ROWTYPE from the type code of DBMS_SQL (1 VARCHAR2, 2 NUMBER, 12
-/// DATE, 96 CHAR): the other codes are refused.
+/// DATE, 96 CHAR, 180 TIMESTAMP, 23 RAW, 11 ROWID, 252 BOOLEAN; measured on Oracle Free 23.26.4):
+/// the other codes are refused. A TIMESTAMP field has the fractional precision of the column in
+/// `precision` (the type gives no fraction when it is not given).
 fn row_column_type(c: &Column) -> Result<Type, Stop> {
     let text_size = |s: i64, other: u32| -> u32 {
         if s <= 0 {
@@ -627,6 +629,10 @@ fn row_column_type(c: &Column) -> Result<Type, Stop> {
             Ok(Type::Number { precision, scale })
         }
         12 => Ok(Type::Date),
+        180 => Ok(Type::Timestamp { precision: c.precision.filter(|p| (0..=9).contains(p)).unwrap_or(6) as u32 }),
+        23 => Ok(Type::Raw { size: text_size(c.size, 1) }),
+        11 => Ok(Type::Rowid),
+        252 => Ok(Type::Boolean),
         other => Err(not_yet(&format!("a column of the type {other} of DBMS_SQL in %ROWTYPE"))),
     }
 }

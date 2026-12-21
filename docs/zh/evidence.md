@@ -754,7 +754,14 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 未捕获的动态 PL/SQL 块错误先有自己的 ORA-06512 行，然后是外层 EXECUTE IMMEDIATE 的行（实测：ORA-01476 有两行）。
 - **动态 DML 的 RETURNING INTO。** 返回多行时把第一行赋给目标并引发 TOO_MANY_ROWS；被捕获时 SQLERRM 是 `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`；未捕获时 Oracle 给出 `... rows (1)` 且没有 ORA-06512 行（实测）。没有行时目标不变，SQL%ROWCOUNT 为 0（实测）。
 - **带答案的游标 FOR 循环。** 有数据库时隐式记录的列来自 DBMS_SQL 的 describe；只有答案时，列来自带 `columns` 的答案（input.md，"PL/SQL 解释器"），没有这样的答案时循环被拒绝。
-- **仍然拒绝：** BULK COLLECT 到记录集合，以及带 USING、BULK COLLECT 或 INTO 的静态 OPEN FOR 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。
+- **BULK COLLECT 到记录集合**（LR 23 第 13 章 "BULK COLLECT Clause"；2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 bulk_records.toml。
+  - `SELECT ... BULK COLLECT INTO` 记录集合、`FETCH ... BULK COLLECT INTO ... [LIMIT n]` 和 `EXECUTE IMMEDIATE ... BULK COLLECT INTO ... [USING ...]` 把每一行作为集合的一个记录，字段按位置对应，像赋值一样转换；嵌套表、varray 和以 PLS_INTEGER 为键的关联数组的元素被替换，没有行时集合为空（`%ROWCOUNT` 和 `%FOUND` 与标量的 BULK COLLECT 相同）。
+  - 记录集合是 SELECT INTO 的记录目标：列少于或多于字段，在 INTO 列表之后的记号处是 ORA-00913 或 ORA-00947；与 SELECT INTO 的其他目标一起是 PLS-00494，并在它处是 ORA-03056；与 FETCH 的其他目标一起，在它处是 PLS-00597，在 FETCH 处是 SQL Statement ignored；与 EXECUTE IMMEDIATE 的其他目标一起是 PLS-00597 和 Statement ignored。显式游标或强游标变量的行字段数与记录不同时，在 FETCH 处是 PLS-00394（实测）。
+  - FETCH BULK COLLECT 检查显式游标的列类型与元素或字段：NUMBER、DATE、RAW、ROWID 和 BOOLEAN 之间以及 BOOLEAN 到文本，在第一个目标处是 PLS-00386，在 FETCH 处是 SQL Statement ignored；文本可以放入 NUMBER、DATE、RAW 或 ROWID，在运行时转换；NUMBER、DATE、RAW 和 ROWID 可以放入文本（实测）。
+  - 查询的列与目标不同的游标变量：对静态查询打开时，到标量集合是 ROWTYPE_MISMATCH ORA-06504；对字符串打开时，列少是 ORA-01007 `Reference to a variable not in SELECT clause.`，到记录集合列多是不带类型的 ORA-00932；EXECUTE IMMEDIATE ... BULK COLLECT 列少是 ORA-01007，列多是不带类型的 ORA-00932（实测）。其他组合被拒绝。
+  - 运行时：行数超过 varray 的上限是 ORA-22165 `given index [N] must be in the range of [1] to [L]`，标量和记录相同；文本或 RAW 过长，或 DATE 放入短的 VARCHAR2，是 ORA-06502 “Bulk Bind: Truncated Bind”；NUMBER 超出元素或字段的精度是 ORA-06502 “Bulk bind: Error in define”（实测）。
+  - 拒绝：有不能接受列的字段（记录、集合）的记录集合；与 BOOLEAN 之间转换的列（NUMBER 为 0 时是 FALSE，否则 TRUE；BOOLEAN 在文本中是 1 或 0、TRUE 或 FALSE；文本 true、yes、Y、on 和 1 是 TRUE，其他文本是 ORA-61800；实测），这里不做；以及不能转换的值（Oracle 中是带 ORA-03302 详情的 ORA-01722、ORA-01858、ORA-01465 和 ORA-61800）。
+- **仍然拒绝：** 带 USING、BULK COLLECT 或 INTO 的静态 OPEN FOR 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL：Oracle Database Free 23.26 上块中的宿主表
@@ -885,10 +892,12 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 限定表达式的值少于字段时，以及 `r()`，其余字段保持初始值。OTHERS 按每个字段转换：有 NUMBER 字段时 `r(OTHERS => 'x')` 是 ORA-06502。
   - %TYPE 继承类型和 NOT NULL，不继承初始值。
 - **%ROWTYPE。** LR 23 第 5 章 "Using %ROWTYPE"；第 6 章 "Declaring Items using the %ROWTYPE Attribute"；第 7 章 "Cursor Variables and %ROWTYPE"；第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"。Oracle Free 23.26.4 实测（2026-12-21）。
-  - 表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和游标变量的 `v%ROWTYPE` 是记录，其字段的名字和类型来自 `SELECT * FROM T` 或游标查询的列（包括别名）：NUMBER 及其精度和标度，VARCHAR2 和 CHAR 及其长度，DATE。未知表在表名处是 PLS-00201，然后在第 0 行第 0 列是 `PL/SQL: Compilation unit analysis terminated`；记录没有的字段在该字段处是 PLS-00302，带 Statement ignored。弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型：`v%ROWTYPE` 在变量处是 PLS-00320，并结束编译。
+  - 表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和游标变量的 `v%ROWTYPE` 是记录，其字段的名字和类型来自 `SELECT * FROM T` 或游标查询的列（包括别名）：NUMBER 及其精度和标度，VARCHAR2 和 CHAR 及其长度，DATE，TIMESTAMP 及其小数秒精度，RAW 及其长度，ROWID 和 BOOLEAN（DBMS_SQL 类型代码 180、23、11 和 252，实测）。未知表在表名处是 PLS-00201，然后在第 0 行第 0 列是 `PL/SQL: Compilation unit analysis terminated`；记录没有的字段在该字段处是 PLS-00302，带 Statement ignored。弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型：`v%ROWTYPE` 在变量处是 PLS-00320，并结束编译。
   - 没有数据库时，`SELECT * FROM T` 和游标查询的列来自输入描述中带 `columns` 的答案（input.md，"PL/SQL 解释器"）；没有这样的答案时 %ROWTYPE 带着原因被拒绝。游标的列在第一个需要它的 %ROWTYPE 处描述。
   - 两个 %ROWTYPE 记录或游标 FOR 循环记录，只要字段的种类和顺序相同就兼容，与名字、长度、NUMBER 精度、CHAR 或 VARCHAR2、所在的表无关；相同字段种类的 RECORD 类型也与 %ROWTYPE 兼容，而两个 TYPE RECORD 类型仍然不兼容（LR 23 第 6 章 "Data Type Compatibility"、"Assigning One Record Variable to Another"）。字段数不同，或 NUMBER 与 VARCHAR2 不同，在值处是 PLS-00382，语句开始处带 Statement ignored。
   - SELECT INTO、RETURNING INTO 和 FETCH INTO 按位置把一行放进记录的字段，转换方式与赋值相同；字段数错误和记录与其他目标一起出现的错误见上面静态 SQL 和游标部分。INSERT ... RETURNING 的 DATE 字段按 NLS_DATE_FORMAT 读回。弱游标变量的 FETCH 到记录而行的列数不同时，在 FETCH 所在行是 ORA-06504。
+  - ROWID 是独立的类型（2026-12-21 在 Oracle Free 23.26.4 上实测；用例在 rowtype.toml）：ROWID 和 VARCHAR2 可以互相赋值，作为 %ROWTYPE 记录的字段也一样；ROWID 到 RAW 和 RAW 到 ROWID 是 PLS-00382，带 ROWID 字段的 cursor%ROWTYPE 与带 RAW 字段的记录不兼容。
+  - SELECT INTO 不相容类型的列，在 SELECT 列表中该列处是 `PL/SQL: ORA-00932: expression is of data type X, which is incompatible with expected data type Y`，带 SQL Statement ignored：ROWID 列到 RAW 字段（RAW 称为 BINARY），RAW 或 NUMBER 到 ROWID，DATE 或 TIMESTAMP 到 NUMBER、RAW 或 ROWID，BOOLEAN 到 DATE 或 RAW。TIMESTAMP 列可以放入 DATE 字段，DATE 列放入 TIMESTAMP 字段时为当天零点。
 - **编译错误及 Oracle 报告的位置。**
   - 在方法名处报 PLS-00306：varray 的 DELETE(n)、关联数组的 EXTEND 和 TRIM、表达式中的过程方法、没有下标的 EXISTS。作为语句时报在语句开头；把函数方法当作语句，在那里报 PLS-00221。EXISTS(TRUE) 在表达式开头报 PLS-00306。
   - varray、关联数组、记录、记录的嵌套表的 `=`，在运算符处报 PLS-00306；记录的 IS NULL 在操作数处报。
@@ -899,7 +908,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **拒绝：**
   - 关联数组的 IS NULL，以及集合与 NULL 的 `=`：LR 23 都禁止（"Collection Comparisons"），而 Oracle 接受（关联数组的 IS NULL 为 FALSE）。
   - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
-  - BULK COLLECT 到记录集合（LR 23 第 13 章 "BULK COLLECT Clause"）、列为 NUMBER、VARCHAR2、CHAR 或 DATE 以外的表的 %ROWTYPE，以及没有带 `columns` 答案时的 %ROWTYPE。
+  - 列为 NUMBER、VARCHAR2、CHAR、DATE、TIMESTAMP、RAW、ROWID 或 BOOLEAN 以外的表的 %ROWTYPE，数字或文本放入 BOOLEAN 字段（Oracle 会转换），以及没有带 `columns` 答案时的 %ROWTYPE。
   - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>

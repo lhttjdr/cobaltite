@@ -298,8 +298,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,
         weak and strong REF CURSOR RETURN with OPEN FOR, BULK COLLECT in FETCH and EXECUTE
         IMMEDIATE, cursor variable FOR loops, %ROWTYPE and FETCH into records (tests/cases/cursors.toml,
-        rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records and other
-        cursor expression forms remain;
+        rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records is done
+        (bulk_records.toml, input.md, evidence.md); left: in BULK COLLECT and record fields, the
+        conversions to and from BOOLEAN which Oracle does (0 FALSE, texts true/yes/Y/on/1 TRUE,
+        ORA-61800 otherwise; measured, no page), the SQL errors of a value which does not convert
+        (ORA-01722 with ORA-03302 details, ORA-01858, ORA-01465), fields which are records or
+        collections, and other cursor expression forms;
       - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, USER,
         UID, SYS_CONTEXT, the time zone functions, NANVL and the others; DBMS_LOB is done for the
         LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound in a block stays refused),

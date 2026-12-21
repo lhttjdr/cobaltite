@@ -1054,7 +1054,8 @@ plsql = "interpreter"
 - 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](evidence.md#plsql-static-sql)）。
 - NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；它接受的转换、结果的字符集和错误见 [evidence.md](evidence.md#plsql-national-functions)。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY 和 BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN，以及日期时间和间隔的 EXTRACT（SQL Language Reference 23 第 7 章）；Oracle 没有的 NLS_SORT 是 ORA-06502，NLSSORT 的语言排序予以拒绝（[evidence.md](evidence.md#plsql-nls-functions)）。
-- 仍然拒绝：数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量；记录中数字、文本和日期以外类型的列；以及 ORA-00904 和目标数以外的编译错误。
+- ROWID 是独立的类型：ROWID 和 VARCHAR2 可以互相赋值，ROWID 和 RAW 不可以（赋值时是 PLS-00382）。SELECT INTO 记录或变量时，不相容的列（ROWID 到 RAW，RAW 或 NUMBER 到 ROWID，DATE 到 NUMBER）在该列处是 ORA-00932；DATE 列放入 TIMESTAMP 字段时为当天零点（在 Oracle Free 23.26.4 上实测；[evidence.md](evidence.md#plsql-records)）。
+- 仍然拒绝：数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量；数字或文本放入 BOOLEAN 字段；以及 ORA-00904、ORA-00932 和目标数以外的编译错误。
 
 游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
 
@@ -1063,10 +1064,14 @@ plsql = "interpreter"
 - BULK COLLECT：`FETCH` 到集合时把各列的值放入集合并替换原有元素，支持 `LIMIT n`（大于零的数；无效 LIMIT 是 PLS-00438，没有 BULK 是 PLS-00439，0 或负数是运行时 ORA-06502，NULL 变量是 ORA-06500）；`%ROWCOUNT` 统计已取的行数，`%FOUND` 在取满 LIMIT 行时为真，在游标提前结束或没有 LIMIT 时为假。标量目标是 PLS-00497，以 VARCHAR2 为键的关联数组是 PLS-00657。`EXECUTE IMMEDIATE ... BULK COLLECT INTO` 也可用；带 BULK COLLECT 或 INTO 的静态 `OPEN FOR` 查询被拒绝，因为 Oracle 把它作为 SQL 语法拒绝（ORA-03049）。
 - 动态 SQL：`EXECUTE IMMEDIATE` 的 `INTO`、`USING [IN | OUT | IN OUT]`、`RETURNING INTO`、`BULK COLLECT INTO` 和动态 PL/SQL 块；`OPEN cv FOR` 动态字符串；没有 `INTO` 的 `SELECT` 不执行。重复的占位符名在 SQL 语句中是各自独立的绑定，在 PL/SQL 块中是一个绑定。缺少或多余参数是 ORA-01008 和 ORA-01006；IN 绑定在 OUT 位置或 OUT 绑定在 IN 位置是 ORA-06536 或 ORA-06537；带 `INTO` 或用 `OPEN FOR` 字符串时使用 OUT 或 IN OUT 是 PLS-00254。返回多行的动态 DML `RETURNING INTO` 把第一行放入目标后引发 TOO_MANY_ROWS，捕获时的 SQLERRM 是 DML Returning 的消息。
 - 有数据库时，游标通过 `Sql::open`、`fetch`、`close`、`describe` 和 `execute_returning` 使用数据库的真实游标；没有数据库时，由描述的答案给出查询的行，动态语句按文本和占位符匹配。
-- 仍然拒绝：BULK COLLECT 到记录集合，以及带 `USING`、`BULK COLLECT` 或 `INTO` 的静态 `OPEN FOR` 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。
+- BULK COLLECT 到记录集合：`SELECT ... BULK COLLECT INTO`、`FETCH ... BULK COLLECT INTO ... [LIMIT n]` 和 `EXECUTE IMMEDIATE ... BULK COLLECT INTO ... [USING ...]` 把每一行作为集合的一个记录，字段按位置对应。
+  - 编译错误：列少于或多于字段，SELECT 是 ORA-00913 或 ORA-00947，显式游标或强游标变量的 FETCH 是 PLS-00394；记录集合与其他目标一起出现，SELECT 是 PLS-00494，FETCH 和 EXECUTE IMMEDIATE 是 PLS-00597；显式游标的列类型不相容时 FETCH 是 PLS-00386。
+  - 运行时错误：对动态字符串打开的弱游标变量或 EXECUTE IMMEDIATE，列少时是 ORA-01007，列多时是 ORA-00932；行数超过 varray 的上限是 ORA-22165；值过长是 ORA-06502 “Bulk Bind: Truncated Bind”，数超出精度是 ORA-06502 “Bulk bind: Error in define”。
+  - 拒绝：记录或集合类型的字段、与 BOOLEAN 之间的转换，以及无法转换的值（[evidence.md](evidence.md#plsql-cursors)，`tests/cases/bulk_records.toml`）。
+- 仍然拒绝：带 `USING`、`BULK COLLECT` 或 `INTO` 的静态 `OPEN FOR` 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。
 - 测试：`crates/cobaltite-plsql/tests/cases/cursors.toml`，对照 Oracle Database Free 23.26.4 检查；以及 `cursors_and_dynamic_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）。
 
-记录和 %ROWTYPE（LR 23 第 5 章“Using %ROWTYPE”、第 6 章“PL/SQL Collections and Records”、第 14 章“%ROWTYPE Attribute”“Record Variable Declaration”）：RECORD 类型和集合按第 6 章支持；表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和强 REF CURSOR 的 `v%ROWTYPE` 是记录，字段的名字和类型来自列（NUMBER、VARCHAR2、CHAR 和 DATE）；弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型（在变量处是 PLS-00320，并结束编译）。没有数据库时，`SELECT * FROM T` 和游标查询的列来自带 `columns` 的答案（见上）；没有时 %ROWTYPE 带着原因被拒绝。两个 %ROWTYPE 记录和游标 FOR 循环记录在字段种类和顺序相同时兼容，也与相同字段种类的 RECORD 类型兼容；两个 TYPE RECORD 类型不兼容。SELECT INTO、RETURNING INTO、FETCH INTO 和 EXECUTE IMMEDIATE INTO 按位置把一行放入记录字段，像赋值一样转换：列少于字段是 ORA-00913，位置在 INTO 列表之后；列多是 ORA-00947；记录与其他目标一起出现时，SELECT INTO 是 PLS-00494 和 ORA-03056，FETCH 是 PLS-00597；显式游标或强游标变量的列不同是 PLS-00394。未知表在表名处是 PLS-00201（[evidence.md](evidence.md#plsql-records)，`tests/cases/rowtype.toml`）。
+记录和 %ROWTYPE（LR 23 第 5 章“Using %ROWTYPE”、第 6 章“PL/SQL Collections and Records”、第 14 章“%ROWTYPE Attribute”“Record Variable Declaration”）：RECORD 类型和集合按第 6 章支持；表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和强 REF CURSOR 的 `v%ROWTYPE` 是记录，字段的名字和类型来自列（NUMBER、VARCHAR2、CHAR、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN）；弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型（在变量处是 PLS-00320，并结束编译）。没有数据库时，`SELECT * FROM T` 和游标查询的列来自带 `columns` 的答案（见上）；没有时 %ROWTYPE 带着原因被拒绝。两个 %ROWTYPE 记录和游标 FOR 循环记录在字段种类和顺序相同时兼容，也与相同字段种类的 RECORD 类型兼容；两个 TYPE RECORD 类型不兼容。SELECT INTO、RETURNING INTO、FETCH INTO 和 EXECUTE IMMEDIATE INTO 按位置把一行放入记录字段，像赋值一样转换：列少于字段是 ORA-00913，位置在 INTO 列表之后；列多是 ORA-00947；记录与其他目标一起出现时，SELECT INTO 是 PLS-00494 和 ORA-03056，FETCH 是 PLS-00597；显式游标或强游标变量的列不同是 PLS-00394。未知表在表名处是 PLS-00201（[evidence.md](evidence.md#plsql-records)，`tests/cases/rowtype.toml`）。
 
 块中的 RAW 值（SQL Language Reference 23，HEXTORAW 和 RAWTOHEX；PTR 23，UTL_RAW 一章）：
 
