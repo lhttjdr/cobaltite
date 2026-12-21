@@ -489,6 +489,9 @@ fn counting(o: &crate::Options, runner: &Runner) -> Result<Option<Agent>, Stop> 
         _ if runner.java && o.coverage.is_some() => {
             return Err(stop(INVALID_ARGUMENT, "test --java takes no --coverage: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/coverage.md)."));
         }
+        _ if runner.java && Agent::from_env().is_some() => {
+            return Err(stop(INVALID_ARGUMENT, "test --java does not count with COBALTITE_COVERAGE: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/coverage.md)."));
+        }
         _ if runner.java => None,
         Some(path) => Some(Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: Agent::from_env().and_then(|a| a.session), output: None, address: "127.0.0.1:6300".into() }),
         None => Agent::from_env(),

@@ -153,8 +153,10 @@ session of its own. Coverage is Cobaltite's own here: no MFUnit page tells of it
   `COBALTITE_COVERAGE` separates its options with commas.
 - With `--compiled` the suite is compiled with the counts (as `compile --coverage`), and the runtime of
   each test case adds them to the same file, with the same ids, positions, hash and sessions as the
-  interpreter. `%p` is then the process id of each test case.
-- Refused, with 32: `--coverage` with `--java`, where JaCoCo counts ([Java](#java)), and
+  interpreter. `%p` is then the process id of each test case. A test case whose process is killed by
+  a signal, as a crash or a `kill`, writes no counts: the runtime writes them when the run ends, also
+  after a run-time error, but a signal ends the process before that.
+- Refused, with 32: `--coverage` or `COBALTITE_COVERAGE` with `--java`, where JaCoCo counts ([Java](#java)), and
   `output=tcpserver`, which is for `run`.
 
 Test: `test_cases_count_coverage` in apps/cobaltite-cli/tests/unit_test.rs.
@@ -167,7 +169,9 @@ listen, on `127.0.0.1:6300` if no address is given. `cobaltite coverage dump [--
 host:port] [-o <file>]` asks it for the counts over that socket and writes them to
 `cobaltite-coverage-dump.json`, or to the file of `-o`; with `--reset` the program counts again from 0,
 so that each step of a test is measured alone. The file at the end of the run has what was counted
-after the last reset. Test: `dump_and_reset_while_running` in apps/cobaltite-cli/tests/coverage.rs.
+after the last reset. If it cannot listen on the address, as when another program has it, the run
+ends with 2 before the program starts, with a message naming the address. `coverage dump` waits at most 60 s for the answer. Tests: `dump_and_reset_while_running`
+and `tcpserver_which_cannot_listen` in apps/cobaltite-cli/tests/coverage.rs.
 ## The file
 
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"

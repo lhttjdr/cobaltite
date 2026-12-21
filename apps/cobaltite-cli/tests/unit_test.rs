@@ -326,6 +326,15 @@ fn test_cases_count_coverage() {
     assert!(err.contains("test --java takes no --coverage"), "{err}");
     let (code, err) = with_env("destfile=t.json,output=tcpserver", &["-report:noprintfile", "suite.cbl"]);
     assert_eq!(code, 32, "{err}");
+    assert!(err.contains("output= of COBALTITE_COVERAGE is for run"), "{err}");
+    let (code, err) = with_env("destfile=j.json", &["--java", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("test --java does not count with COBALTITE_COVERAGE"), "{err}");
+    assert!(!p.has("j.json"));
+    let (code, _, err) = p.test(&["--coverage=a,b.json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("the file of coverage of test has no comma"), "{err}");
+    assert!(!p.has("a,b.json"));
     // Compiled, each test case is a process of its own, whose runtime adds its counts to the
     // same file, with the same ids, positions, hash and sessions.
     let options = match native::options() {
