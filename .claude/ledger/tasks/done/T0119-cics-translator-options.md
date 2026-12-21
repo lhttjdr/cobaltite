@@ -2,7 +2,7 @@
 id: T0119
 title: "CICS translator options as directives: CBL XOPTS(...) and CICSECM(...)"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 1.2

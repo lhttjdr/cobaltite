@@ -4,18 +4,18 @@ title: "MF: BASIS/DELETE/INSERT under PREPROCESS(BASIS), -INC under LIBRARIAN, +
 owner: grammar-engineer
 priority: high
 size: M
-finished: 2026-12-22 05:19
+finished: 2026-12-22 05:53
 estimate_h: 1.5
-actual_min: 32
+actual_min: 60
 progress: 100
-state: running
+state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0167-mf-basis-inc-include
 branch: t0167-mf-basis-inc-include
 depends: [T0165]
-claims: [crates/cobaltite-grammars (preprocessing of BASIS, -INC, ++INCLUDE), crates/cobaltite-parser/src/preprocessing/copy_include.rs, crates/cobaltite-parser/tests/dialects.rs, diagrams/mf/HRLHLHCOMP01,03,10,11,12IMG.ebnf, crates/cobaltite-rules/src/options.rs + tests/mf_directives.rs, docs compatibility-notes.md (2 lines), crates/cobaltite-parser/tests/diagrams.rs MF_COVERAGE, docs/{,zh/,ja/}compatibility.md note 7, docs/todo.md, crates/cobaltite-parser/src/copy_include.rs, crates/cobaltite-parser/tests/dialects.rs, MF specs (5), crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/tests/mf_directives.rs, docs/compatibility-notes.md one line]
+claims: [crates/cobaltite-grammars (preprocessing of BASIS, -INC, ++INCLUDE), crates/cobaltite-parser/src/preprocessing/copy_include.rs, crates/cobaltite-parser/tests/dialects.rs, diagrams/mf/HRLHLHCOMP01,03,10,11,12IMG.ebnf, crates/cobaltite-rules/src/options.rs + tests/mf_directives.rs, docs compatibility-notes.md (2 lines), crates/cobaltite-parser/tests/diagrams.rs MF_COVERAGE, docs/{,zh/,ja/}compatibility.md note 7, docs/todo.md, crates/cobaltite-parser/src/copy_include.rs, crates/cobaltite-parser/tests/dialects.rs, MF specs (5), crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/tests/mf_directives.rs, docs/compatibility-notes.md one line, crates/cobaltite-semantics/src/options.rs, apps/cobaltite-cli/tests/copybooks.rs, docs/{,zh/,ja/}evidence.md]
 evidence: [tasks/T0036-mf-syntax-coverage-cells.md Result: 70 known lines refused even with the directive set; 14 sentences in 3.0 and 5.0-12.0]
-commits: [3203ce4ce]
-updated: 2026-12-22 05:19
+commits: [3203ce4ce, c82f5d768]
+updated: 2026-12-22 05:53
 ---
 
 ## Brief
@@ -25,7 +25,7 @@ T0036 found that the grammar refuses BASIS/DELETE/INSERT with PREPROCESS(BASIS),
 ## Time
 
 - 2026-12-22 04:47 → 05:19 grammar-engineer (32 min)
-- 2026-12-22 05:25 → (open) grammar-engineer (fix round)
+- 2026-12-22 05:25 → 05:53 grammar-engineer (fix round, 28 min)
 - 2026-12-22 05:18 → 05:25 reviewer (7 min, review only)
 
 ## Log
@@ -44,9 +44,15 @@ T0036 found that the grammar refuses BASIS/DELETE/INSERT with PREPROCESS(BASIS),
   Doubts: (a) ++INCLUDE column: HRLHLHCOMP0I says column 8, HRCDRHCDIR93 of the same VC 11.0 ja says area A or B; grammar `<8..8>` and the comment-line check take column 8 only; the contradiction is not recorded in docs/evidence.md. (b) HRLHLHCOMP11 `(slip)` because "free format has no column 8" is a placement limit of the harness, not of the drawing; not a hidden gap since dialects.rs micro_focus_library_includes pins fixed format col 8. (c) BASIS `(with PREPROCESS(BASIS))` lines pass in free format though HRLHLHCOMP0C says the BASIS mechanism is fixed-format only; strict mode does not flag that. (d) TRUNCINC cuts the name with its extension (`ABCDEFGHIJK.cpy` -> `ABCDEFGHIJ`, then COPYEXT tried); page silent, untested. (e) the upper-case check runs before the level, so `-inc X` with LIBRARIAN"1" gets a problem though level 1 ignores without a message. (f) PANVALET together with LIBRARIAN gives a warning per HRCDRHCDIR93; not done.
   Checked OK: the 25 slips really contradict HRLHLHCOMP0C/0E/0F ("must, in its entirety, be contained on a single line"; the statements follow on later lines of the edit control file) and 0I; BASIS/INSERT/DELETE in the source are refused by rules other() and $SET P(BASIS) by preprocessor(), so no half-execution there; note 7 ✔ 9.0-12.0 matches MF_COVERAGE gaps 0 / images missing 0 (8.0 stays ◐); tests name pages; zh/ja CJK spacing clean; todo.md item replaced by the BASIS-mechanism open item; new #[test] placement correct; no vendor comparison.
 
+- 2026-12-22 05:49 grammar-engineer: fix round implemented. (1) semantics options.rs take(): an unapplied mf/inc|include directive is refused ("not supported: -INC X, as its file was not included"), so check/run refuse it like an uncopied COPY; CLI copybooks.rs library_includes_run_or_are_refused (OK runs and prints BOOK; missing file, INC-FORMAT"MAINFRAME" and NOLIBRARIAN are refused by run and check). (2) rules: TRUNCINC outside 8..255 or not numeric refused (HRCDRHCDIRCC), with a test. (3) The real counts are below. Doubts: (a) the column conflict is recorded in docs/evidence.md#micro-focus-include-column (column 8: HRLHLHCOMP0I ED 2.1, VC 11.0, lrcomp of OC 4.1/NE 3.0/NE 4.0/ME 2.5 SP1; area A or B: HRCDRHCDIR93 VC 11.0, cyadir OC 4.1); column 8 is kept, and compatibility.md says so; (c) the BASIS/DELETE/INSERT lines are now (slip) because the harness writes free format and HRLHLHCOMP0C allows fixed format only; the doc says strict mode does not tell the formats apart; (d) TRUNCINC on a name with a period: the page is silent on the extension, so it is refused ("does not tell whether the extension is cut"), with a test; (e) LIBRARIAN"1" ignores a lower-case -inc silently (the level check now comes first), with a test; (f) the PANVALET+LIBRARIAN warning (HRCDRHCDIR93, COBCH1155), once, with a test; plus a ++INCLUDE comment in another column than 8 is reported, with a test. Comment-line ++INCLUDE: Replaced from the token positions (start_token skips COMMENT tokens). EC2: dialects 121/121 + diagrams 9/9, rules all ok, copybooks 5/5; check --workspace --tests 0 warnings; -p parser/semantics/interp/backend/rules 73 binaries ok, 0 failed. progress 90 (golden full/NIST/overview running).
+- 2026-12-22 05:53 grammar-engineer: EC2: COBALTITE_GOLDEN=full release golden 3/3 + nist 4/4; manual_pages 2/2; overview regenerated, identical apart from CRLF. Committed c82f5d768. Claims grew by cobaltite-semantics/src/options.rs (the refusal), apps/cobaltite-cli/tests/copybooks.rs and docs/{,zh/,ja/}evidence.md (one new section), as the fix list asked. EC2 line removed, target/tmp and release cleaned, box left up (T0169 in use). progress 100. State review.
+
 ## Result
 
-- Commit 3203ce4ce in t0167-mf-basis-inc-include (on T0165 tip e5708b2bb).
+- Fix round: the counts in commit message 3203ce4ce ("50 with + 20 slip") are wrong and cannot change. 3203ce4ce actually had 45 `(with …)` known lines (COMP01 15, COMP03 25, COMP10 5) + 25 `(slip)` (COMP03 5, COMP11 5, COMP12 15) = 70; the review counted 46 because it included a note line of COMP03. After the fix round: 5 `(with LIBRARIAN)` (COMP10) + 65 `(slip)` (COMP01 15, COMP03 30, COMP11 5, COMP12 15). MF_COVERAGE is unchanged (both count as exceptions).
+- Fix round changes: an -INC/++INCLUDE that is not included (missing file, recursion, INC-FORMAT"MAINFRAME", lower case, no name, no LIBRARIAN/PANVALET, TRUNCINC on a name with an extension) is still a preprocessing problem and is now also refused by check/run (cobaltite-semantics options.rs). This applies to every dialect, since only MF includes them. TRUNCINC outside 8..255 is refused by the rules. LIBRARIAN"1"/PANVALET"1" ignore silently. PANVALET with LIBRARIAN warns once. A ++INCLUDE comment that is not in column 8 is reported. Docs en/zh/ja: compatibility.md LIBRARIAN/PANVALET block + note 7 slip bullet; evidence.md section micro-focus-include-column.
+
+- Commits 3203ce4ce (round 1) and c82f5d768 (fix round) in t0167-mf-basis-inc-include (on T0165 tip e5708b2bb).
 - Grammar/strict: directive terms BASIS (PREPROCESS(BASIS)), LIBRARIAN, PANVALET (either level) in dialects.rs; Directives.kg basis/delete/insert `%except(MF BASIS)`, inc `%except(MF LIBRARIAN)`, include `%except(MF PANVALET)`. DIALECT sets NOLIBRARIAN/NOPANVALET where its list names them.
 - Preprocessing: `CopyInclude::library_include` (cobaltite-parser copy_include.rs) includes the file of -INC/++INCLUDE (level 2), ignores at level 1, TRUNCINC (default 10) for ++INCLUDE, INC-FORMAT"PC" (period = extension, no COPYEXT), ++INCLUDE from column 8 of a comment line under PANVALET-INCLUDES-IN-COMMENTS. Reported as preprocessing problems: lower case keyword, no directive, INC-FORMAT"MAINFRAME", and BASIS/INSERT/DELETE (BASIS mechanism not done).
 - Rules: LIBRARIAN/PANVALET accepted (options.rs + mf_directives 71 whole/36 partly/170 accepted); P(BASIS) refused with its own reason.

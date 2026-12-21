@@ -7,14 +7,14 @@ size: S
 estimate_h: 0.8
 actual_min: 28
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0165-mf-strict-coverage
 branch: t0165-mf-strict-coverage
 depends: [T0036]
 claims: [crates/cobaltite-parser/tests/diagrams.rs (strict coverage), docs/{,zh/,ja/}compatibility.md Strict mode cells]
 evidence: [tasks/T0036-mf-syntax-coverage-cells.md Needs: ~770 known `MF:nn flagged` lines while Strict mode cells for 3.0-12.0 say ✔]
 commits: [3365eba88, e5708b2bb]
-updated: 2026-12-22 05:01
+updated: 2026-12-22
 finished: 2026-12-22 05:01
 started: 2026-12-22 04:31
 ---

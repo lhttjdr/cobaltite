@@ -12,7 +12,7 @@ started: 2026-12-22 03:43
 finished:
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0122-cobsql
 branch: t0122-cobsql
-depends: [T0070, T0123]
+depends: [T0070, T0123, T0119, T0167, T0169]
 claims:
   - crates/cobaltite-parser/** (directive) and the options code it needs
   - crates/cobaltite-interp/tests/sql/** or a cobsql test file

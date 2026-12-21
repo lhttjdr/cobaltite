@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.2
 actual_min: 37
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0170-graph-followups
 branch: t0170-graph-followups
 depends: [T0166]
@@ -16,7 +16,7 @@ evidence: [tasks/T0166-graph-format-10-definitions.md Needs]
 commits: [33f92eb56, 9af234460, c4207fdfb]
 started: 2026-12-22 05:07
 finished: 2026-12-22 05:44
-updated: 2026-12-22 05:44
+updated: 2026-12-22
 ---
 
 ## Brief

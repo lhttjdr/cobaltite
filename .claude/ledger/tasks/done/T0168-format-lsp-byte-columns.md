@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 26
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: koopa-rs-t0168-format-lsp-bytes
 branch: t0168-format-lsp-bytes
 depends: [T0157]

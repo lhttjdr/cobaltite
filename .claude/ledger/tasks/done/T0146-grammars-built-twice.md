@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.3
 actual_min: 28
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0146-grammars-once
 branch: t0146-grammars-once
 depends: [T0113, T0123]
@@ -15,7 +15,7 @@ claims: [apps/cobaltite-cli/src/main.rs cmd_semantic, apps/cobaltite-cli/src/rea
 evidence: [T0113 984559b57 Result: 0.34 s of a 1.08 s check of a 3k program; 4.5 GB for 64 programs]
 started: 2026-12-22 05:07
 commits: [6579898cb, 95d725a79]
-updated: 2026-12-22 05:36
+updated: 2026-12-22
 finished: 2026-12-22 05:36
 ---
 ## Brief

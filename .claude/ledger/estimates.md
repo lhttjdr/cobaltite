@@ -101,6 +101,11 @@ One row per finished or dropped task, appended by the PM.
 | T0148 | runtime | M | 0.6 | 0.72 | 1.19 | 2 | one review round |
 | T0166 | runtime | L | 4 | 0.57 | 0.14 | 2 | format proposal (T0156) had already settled design |
 | T0164 | runtime | S | 0.6 | 0.32 | 0.53 | 1 | |
+| T0165 | grammar | S | 0.8 | 0.47 | 0.58 | 2 | one review round; counts pinned per level |
+| T0119 | runtime | M | 1.2 | 1.23 | 1.03 | 4 | four review rounds on EIB leaks (CALL by position, REDEFINES, GLOBAL) |
+| T0168 | runtime | S | 1 | 0.43 | 0.43 | 2 | LSP needed no change; one small fix round |
+| T0146 | grammar | S | 0.3 | 0.47 | 1.56 | 2 | measurement runs; refusal already existed |
+| T0170 | runtime | M | 1.2 | 0.62 | 0.51 | 3 | position-join redesigned to token stream after review |
 
 ## Retrospectives
 
@@ -150,3 +155,7 @@ Batch 192 merged green on the first run (see board history); notes above for 191
 ### 2026-12-22 batch 193 retrospective
 
 Batch 193 (12 tasks incl. T0123/T0148/T0164 by containment) green on the first full run: 2356 passed, NIST 0 different. Median |factor−1| over these 12: 0.47 (batch 192: 0.68). Overestimates came where a prior design or helper already existed (T0166 after the T0156 proposal, T0157 with counts_bytes): factor 0.14–0.2. Underestimates remain review-driven (T0134, T0143, T0123). Change: when a proposal task precedes an implementation task, size the implementation one step smaller; keep +50% for review rounds on runtime/Java semantics.
+
+### 2026-12-22 batch 194 retrospective
+
+Batch 194 (5 tasks) green on the first full run: 2385 passed, NIST 0 different; merged early (without T0167/T0169) to unblock the COBSQL chain. Median |factor−1| over the 5: 0.49 (batch 193: 0.47, flat). Every task needed at least one review round; two reviews found wrong results the implementer's tests did not cover (T0170 continuation/REPLACE, T0167 unapplied -INC still running). Change: briefs for text/column/preprocessing work must list the edge inputs to test up front (continuation, COPY REPLACING/REPLACE, free/fixed, comment lines, tabs, multibyte), so the first round covers them.

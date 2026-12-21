@@ -6,14 +6,14 @@ priority: high
 size: M
 estimate_h: 1.5
 actual_min: 32
-progress: 100
+progress: 75
 started: 2026-12-22 05:07
 finished:
 state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0169-straddle-bytes
 branch: t0169-straddle-bytes
 depends: [T0157]
-claims: [crates/cobaltite-cobol/src/{util,program_area}.rs, crates/cobaltite-parser/src/parser.rs and crates/cobaltite-backend/src/parser.rs (reporting ProgramArea problems), apps/cobaltite-cli/tests/input.rs (new tests), docs/{,zh/,ja/}{input,compatibility,evidence}.md encoding paragraphs]
+claims: [crates/cobaltite-cobol/src/{util,sources/program_area,sources/compiler_directives,sources/mod}.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/parser.rs and crates/cobaltite-backend/src/parser.rs (reporting ProgramArea problems), apps/cobaltite-cli/tests/input.rs (new tests), docs/{,zh/,ja/}{input,compatibility,evidence}.md encoding paragraphs]
 evidence: [tasks/T0157-euc-kana-count-bytes.md Log 04:42 review findings 1-3, 5]
 commits: [b4c4d3869]
 updated: 2026-12-22 05:39
@@ -49,6 +49,8 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
   - Tests missing for values: crossing in VARIABLE (6|7, 7|8), TANDEM (1|2), a D line across 72, the warning of a non-executing CLI command, a crossing inside a copybook (file prefix). Doubt: the unknown-byte rule also refuses a char that is last on a short line (`*>` comment, input.rs:983), where no area can change; accepted as strict.
   - Pro*COBOL EXEC SQL: oracle.rs:359 and ProgramArea both refuse the same line of a FIXED block. Make it one message (skip the generic one where Pro*COBOL refuses, the precompiler comments those lines out). Noise in JSON diagnostics, not a wrong result.
   - OK: ASCII sources cannot hit it (is_plain early return, tabs skipped, only width>=2 chars cross), so no golden/NIST false refusals; golden full 3/3 reported. 72 exemption for `*`/`/`/`|`, D and `$` lines checked: right. UTF-16 only in byte dialects, not FREE: right. Docs en/zh/ja, compatibility row (◐ with reason), evidence anchor, CJK spacing, page citations in tests: fine. No vendor-compiler comparison, no Cargo/Java change.
+
+- 2026-12-22 05:51 runtime-engineer: fix round: (1) is_starred lines skip check_columns; (2) messages cite per dialect (ProgramArea::with_dialect from parser tokens.rs/backend parser.rs): MF HRLHLHDBCS01S015, IBM SC27-8713-03 p. 58, GC cobc; Koopa-width cases say 'Cobaltite's own convention'; (5) tests characters_across_* extended (VARIABLE 6|7 7|8, D line, MF starred, U+3000 at 72) + new characters_across_in_copybooks_and_warnings (copybook prefix, check warning, TANDEM 1|2), unknown-bytes last-on-line taken; (6) CompilerDirectives::precompiler_refused_lines + ProgramArea::problems_but: no generic message where Pro*COBOL refuses (multibyte/bytes kinds, same file+line, executing only), test pro_cobol_refuses_a_character_across_an_area_once. Claims extended to compiler_directives.rs, sources/mod.rs, parser tokens.rs. EC2: check (1 unused-mut warning, fixed), cobol ok, cli input 27/27. Docs en/zh/ja input.md + evidence.md updated (convention, exemptions, one message); waiting for researcher's MF search extension. Progress 75%.
 
 ## Result
 
