@@ -486,6 +486,18 @@ impl<'a> Translator<'a> {
             bases.insert(chain[0], Some(address));
             used.extend(chain);
         }
+        // The parameters of the first program are areas, which the description of the input fills.
+        if self.id == 0 {
+            for n in 0..self.ir.parameters.len() {
+                let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
+                let chain = self.fields.chain(p, item);
+                if self.fields.passing.contains(&chain[0]) {
+                    continue;
+                }
+                bases.entry(chain[0]).or_insert(None);
+                used.extend(chain);
+            }
+        }
         let in_use = self.find_redefinitions(&used);
         self.find_areas(&used, &in_use, &bases);
         self.find_loop_variables();

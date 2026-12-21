@@ -82,6 +82,11 @@ impl Areas {
             self.all[a].name = name;
         }
     }
+
+    /// The field of the area which has this item, if it has been named.
+    pub fn field_name(&self, item: ItemId) -> Option<&str> {
+        self.by_member.get(&item).map(|&a| self.all[a].name.as_str()).filter(|n| !n.is_empty())
+    }
 }
 
 /// The first one of those which describe the same storage.
@@ -275,6 +280,14 @@ impl Translator<'_> {
         for item in invoked {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
+        }
+        // The parameters of the first program are filled from the description of the input
+        // (`CobolSql.parameters`), which can leave part of them not known.
+        if self.id == 0 {
+            for n in 0..self.ir.parameters.len() {
+                let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
+                self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
+            }
         }
         // All which is in a view is one as well.
         let chain = |i: ItemId| self.fields.chain(p, i);
