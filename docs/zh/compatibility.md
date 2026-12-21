@@ -31,15 +31,16 @@
 | 方言 | 版本（名称） | 语法依据 | 严格模式 | 保留字 | 布局 | 已比较 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **IBM** | | | | | | | |
-| Enterprise COBOL for z/OS | 3.x、4.1 | 无 | ◐ | ◐ | ◐ | – | ✘ |
+| Enterprise COBOL for z/OS | 3.x、4.1 | 无 | ◐ | ◐ | ◐ | – | ◐ [3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf)（SC27-1408-01）、[3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf)（SC27-1408-03）和 [4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf)（SC23-8528-00）的语言参考；没有 3.1 和 3.3 的，也没有编程指南 |
 | `IBM` | 4.2（`IBM:4.2`） | 手册 | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
 | | 5.1（`IBM:5.1`） | 变更列表 | ✔ | ✔ | ◐ | – | ✘，只有 [6.4 的迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf) |
 | | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 保留字、变更列表 ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4（`IBM:6.4`） | 手册（部分）；变更列表 ¹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
 | | 6.5 | 无 | ◐ | ◐ | ◐ | – | ✘ |
+| COBOL for OS/390 & VM、COBOL for VSE/ESA | 2.2；1.1 | 无 | ◐ | ◐ | ◐ | – | ✔ OS/390 & VM 2.2：[语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igylr205.pdf)（SC26-9046-04）、[编程指南](https://publibfp.dhe.ibm.com/epubs/pdf/igypg205.pdf)（SC26-9049-05）、[迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igymg202.pdf)（SC28-1939-02）；VSE/ESA 1.1：[语言参考](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268073.pdf)（SC26-8073-02）、[编程指南](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268072.pdf)（SC26-8072-02） |
 | ILE COBOL | IBM i 7.3 | 手册 | ✔ | ✔ | ✘ | – | ✔ [语言参考](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
 | `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
-| OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
+| OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ◐ OS/VS COBOL：[IBM VS COBOL for OS/VS 2.4](https://mirrorservice.org/sites/www.bitsavers.org/pdf/ibm/370/OS_VS/cobol/GC26-3857-3_IBM_VS_COBOL_for_OS_VS_Rel_2.4_Aug83.pdf)（GC26-3857-3，1983，扫描件）；没有 VS COBOL II 的 |
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | 级别 1 至 9（`MF:1` 至 `MF:9`）² | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL 的语言参考（级别 1；1984 年和 1985 年），HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2）的语言参考的保留字及其中一些页面：见 [reference](../../reference/README.md) |
 | `MF` | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Object COBOL 4.1 和 4.1.20 的语言参考及其他书：参见 [reference](../../reference/README.md) |
@@ -2805,7 +2806,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - `PROTOTYPE` 的其他值（这里不按调用原型检查调用）。
 - Micro Focus 的 `ZWB` 只是把 `HOST-NUMCOMPARE` 适用的比较缩小到无符号项的比较（Server Express 2.0 的 cyadir；Visual COBOL 11.0 只说它不是给用户用的，HRCDRHCDIR9B），而 `HOST-NUMCOMPARE` 在它可能适用的任何比较处都会使程序停止，所以 `ZWB` 被接受且没有效果。`SYSPUNCH"n"`（HRCDRHCDIR7I）只是 `SYSPUNCH` 的记录长度，而 `DISPLAY UPON SYSPUNCH` 会被拒绝，所以它也被接受且没有效果。
 - Micro Focus 拒绝：`COBFSTATCONV`（HRCDRHCDIR1W；Server Express 2.0 和 Object COBOL 4.1 的 cyadir），因为不会调用环境变量 `COBFSTATCONV` 指定的、转换文件状态的模块；`HOSTFD`（HRCDRHCDIR8S），因为文件的记录区只在文件打开期间存在，在其他时候使用它“可能”出错，而这里不跟踪这一点；`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
-- Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 的 HRCDRHCDIR1A，HRLHLPDF603S005）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。`ARITHMETIC"OSVS"` 被拒绝，因为 “the rules differ slightly for each version of COBOL”，而 OS/VS COBOL 的规则不在这里的手册中：Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir 只说 “truncate according to the rules of OS/VS COBOL”，Enterprise COBOL 6.4 的 Migration Guide 只说 `MULTIPLY` 和 `DIVIDE` 的 `ON SIZE ERROR` 也作用于中间结果。
+- Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。`ARITHMETIC"OSVS"` 仍被拒绝，但原因不再是缺少手册，而是这些规则尚未实现。Enterprise Developer 2.1 的 HRLHLPDF603S005 说这些规则 “which are slightly different for each version of COBOL, are documented in appendices of the IBM VS COBOL for OS/VS manual”，这本手册现在已在这里：IBM VS COBOL for OS/VS 第 2.4 版，GC26-3857-3（1983），附录 D “Intermediate Results”（第 419 至 421 页）给出每个中间结果的整数位数和小数位数，并在图 105 中说明如何截断到最多 30 位。扫描件的文字层把图 105 识别错了，须看页面图像。Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir 只说 “Truncate according to the rules of OS/VS COBOL”，Enterprise COBOL 6.4 的 Migration Guide 只补充了 `MULTIPLY` 和 `DIVIDE` 的 `ON SIZE ERROR` 也作用于中间结果。
 - Micro Focus 的 `NOSEG`（HRCDRHCDIR5V）：所有段号都视为 0，所以没有独立段，段中的 `ALTER` 保持其改变后的状态（`run.independent-segments = "as-left"`）。
 - Micro Focus 的 `TRACE`（HRCDRHCDIR71）：带 `NOTRACE`（默认）时，`READY TRACE` 和 `RESET TRACE` 什么也不做。带 `TRACE` 时它们被拒绝，因为页面没有说明段落和节的名称如何显示。
 - Micro Focus 的 `REPORT-LINE"n"`（HRCDRHCDIR5M）：报表的一行最长为 `n` 个字符，默认 256。更长的行被拒绝，因为没有手册说明它们会怎样。没有 `PAGE LIMIT` 的报表在其报表标题中有 `NEXT PAGE` 时，Micro Focus 下被拒绝，因为它用空行把一页填到这个界限。
