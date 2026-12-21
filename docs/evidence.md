@@ -306,7 +306,7 @@ Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual
 - Every message of an error ends with `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`, NNNNN its first ORA code. It is in the message of ODPI-C, and in SQLERRMC when the first 70 bytes reach it (apps/cobaltite-cli/tests/oracle/plsql.cbl).
 - Checked: PL/SQL Language Reference 23, ch. 3 and ch. 12; Pro*COBOL Programmer's Guide 26 (only links to docs.oracle.com/en/error-help/db/); Database Reference 26, `ERROR_MESSAGE_DETAILS` (that parameter adds details of the values, as ORA-03302 for ORA-01722, and not this line). No manual describes the line.
 - `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` did not remove it on Free 23.26.4 (tried 2026-12-19).
-- The interpreter writes the line for releases 23 and 26; all its messages are those of 26. Errors -20000 to -20999, of RAISE_APPLICATION_ERROR, have no such line (measured).
+- The interpreter writes the line for releases 23 and 26; releases 19 and 21 have none ([PL/SQL: the releases 19, 21, 23 and 26](#plsql-versions)). Errors -20000 to -20999, of RAISE_APPLICATION_ERROR, have no such line (measured).
 
 ### A result of 1.0 x 10^126 or more
 
@@ -616,6 +616,20 @@ The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the p
   - DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS raised by RAISE and not handled: Oracle gave `... number of rows (1)` and no line.
   - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
 - **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.
+
+<a id="plsql-versions"></a>
+
+## PL/SQL: the releases 19, 21, 23 and 26
+
+The interpreter is for Oracle Database 19, 21, 23 and 26 (`kind = "oracle:V"`). Other releases are refused: the error help pages have the tabs of 26ai, 21c and 19c only, and the texts of 20c and of releases before 19 are not known. The texts of 19 and 21 were not measured on Oracle Database 19 or 21; they are those of the 19c and 21c tabs of the error help pages (docs.oracle.com/en/error-help/db/<error>/, fetched 2026-12-21) and of Database Error Messages 19 and 21 (reference/oracle/database-error-messages-19.pdf and database-error-messages-21.pdf). The texts of 23 and 26 are those of 26ai, measured on Oracle AI Database 26ai Free 23.26.4 (above).
+
+- **Messages of 19 and 21.** The 19c and 21c tabs give the same texts to each other for the errors of the interpreter, and differ from 26ai for: ORA-00001, ORA-01001, ORA-01006, ORA-01008, ORA-01017, ORA-01410, ORA-01422, ORA-01428, ORA-01722, ORA-01830, ORA-01843, ORA-01898, ORA-04043, ORA-06502, ORA-06503, ORA-06513 and ORA-06532. `old_messages` in crates/cobaltite-plsql/src/run.rs gives them. The PL/SQL compiler messages (PLS-n) which the interpreter gives are the same in 19, 21 and 26ai; PLS-00854 to PLS-00863 are only of 21c (the extended iterators).
+- **The `Help:` line** is only of 23 and 26: Database Error Messages 19 and 21 have no such line, and the 19c and 21c tabs of the error help pages have none either.
+- **ORA-03056 and ORA-03057** are in Database Error Messages 21 and not in 19. For Oracle Database 19 the interpreter refuses a compilation error which in 21 and 26 is ORA-03056 or ORA-03057, as no page tells what 19 gives.
+- **Features of 21c not in 19.** The extended iterators of FOR came with Oracle Database 21c (PL/SQL Language Reference 21, 1.1.1 and 5.2.2): stepped ranges (`BY`), single expression controls and `REPEAT`, collection controls (`VALUES OF`, `INDICES OF` and `PAIRS OF`), the stopping predicate `WHILE` and the skipping predicate `WHEN`, `MUTABLE` and `IMMUTABLE`, explicit iterand types, several controls, and a cursor variable or `REVERSE` in a cursor iteration control. Oracle Database 19 has only `FOR index IN [REVERSE] lower_bound .. upper_bound` and the cursor FOR loop of an explicit cursor or a query, which cannot be a cursor variable and has no `REVERSE` (PL/SQL Language Reference 19, FOR LOOP Statement, Cursor FOR LOOP Statement, Restrictions on Cursor Variables). The `OTHERS` selector of a qualified expression came with Oracle Database 21c, release 21.3 (PL/SQL Language Reference 21, 1.1.2; 19, `qualified_expression ::=`). For Oracle Database 19 the interpreter refuses a block which uses any of these: its syntax error of 19 is in no page and was not measured.
+- **Reserved words** are the same 85 words in 11.2 to 26 (crates/cobaltite-plsql-base/src/reserved.rs; PL/SQL Language Reference 19, 21, 23 and 26, Table D-1).
+- **Not measured.** Oracle Database 19 and 21 were not run here. The texts of 19 and 21 and the PLS-00103 of their parsers are therefore not measured; what a block refused for 19 gives in Oracle Database 19 is not reproduced. The lines of `SYS.DBMS_OUTPUT` and `SYS.DBMS_RANDOM` in ORA-06512 are those measured on 26ai.
+- Tests: crates/cobaltite-plsql/tests/versions.rs, and `a_description_with_a_database` (crates/cobaltite-description).
 
 <a id="plsql-static-sql"></a>
 ## PL/SQL: static SQL on Oracle Database Free 23.26

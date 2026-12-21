@@ -784,6 +784,13 @@ impl<'a> Checker<'_, '_, 'a> {
 
     /// The choices of a constructor or a qualified expression: `false` after an error.
     fn constructor_types(&mut self, ty: &Type, name: &Name, arguments: &[Expr], at: Pos, then: &Then) -> bool {
+        // The OTHERS selector came with Oracle Database 21c, release 21.3 (PL/SQL Language
+        // Reference 21, 1.1.2 and qualified_expression ::=; 19 has only named_choice_list and
+        // indexed_choice_list).
+        if self.m.options.version == "19" && arguments.iter().any(|a| matches!(a.kind, ExprKind::Association { choice: None, .. })) {
+            self.refuse("the OTHERS selector of a qualified expression in Oracle Database 19: it came with Oracle Database 21c, release 21.3 (PL/SQL Language Reference 21, 1.1.2; 19 has only named and indexed choices)".into());
+            return false;
+        }
         let wrong = |pls: u32, at: Pos, message: String| Compiled { at, pls, message, then: then.clone() };
         match ty {
             Type::Record(r) => {

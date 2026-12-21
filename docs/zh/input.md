@@ -1017,7 +1017,7 @@ plsql = "interpreter"
 
 - 只有这样才用解释器：没有 `[database]`，或 `plsql` 为其他值时，块与其他语句一样处理（有 `connect` 交数据库，没有则由答案回答）。
 - 有 `connect` 时，其他语句交给数据库；没有时由文件中的答案回答。
-- 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。目前只支持 23，对照 Oracle AI Database 26ai Free（23.26.4）检查。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。
+- 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。支持 19、21、23 和 26：19 和 21 的文本取自各自版本的 Error Help 页面和 Database Error Messages，23 和 26 的文本在 Oracle AI Database 26ai Free（23.26.4）上实测（[evidence.md](evidence.md#plsql-versions)）。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。对 19，随 21c 出现的 `FOR` 扩展迭代器和限定表达式的 `OTHERS` 都拒绝。
 - 块中的静态 SQL 也一样，交给数据库或答案（见下）。
 - 存储过程、函数和包（Pro\*COBOL 6-16 的 CREATE [OR REPLACE] PROCEDURE、FUNCTION、PACKAGE 和
   PACKAGE BODY 以及 DROP）保存在连接的会话中：块调用它们，SQL 的 CALL 也运行它们，其中的 SQL
@@ -1025,7 +1025,7 @@ plsql = "interpreter"
   [evidence.md](evidence.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
-- 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- 错误消息用 `kind` 对应版本的文本：19 和 21 没有 `Help:` 行，23 和 26 有（[evidence.md](evidence.md#plsql-versions)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
 
 块内的静态 SQL（SELECT INTO，也可以带 WITH 子句；INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。

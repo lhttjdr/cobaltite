@@ -1017,7 +1017,7 @@ plsql = "interpreter"
 
 - インタープリターを使うのはこのときだけです。`[database]` がないとき、または `plsql` がほかの値のときは、ブロックもほかの文と同じように扱います（`connect` があればデータベース、なければ答え）。
 - `connect` があればほかの文はデータベースへ行き、なければファイルの答えが返します。
-- インタープリターのバージョンは `kind` によるもので、Pro\*COBOL のリリースにはよりません。今は 23 だけで、Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあります。`kind` にバージョンがないとき、またはほかのバージョンのときは、対応するバージョンを示して拒否します。
+- インタープリターのバージョンは `kind` によるもので、Pro\*COBOL のリリースにはよりません。19、21、23、26 に対応します。19 と 21 の文面はそれぞれの Error Help のページと Database Error Messages から取り、23 と 26 の文面は Oracle AI Database 26ai Free（23.26.4）で測りました（[evidence.md](evidence.md#plsql-versions)）。`kind` にバージョンがないとき、またはほかのバージョンのときは、対応するバージョンを示して拒否します。19 では、21c で入った `FOR` の拡張イテレーターと限定式の `OTHERS` を拒否します。
 - ブロック内の静的 SQL も同じく、データベースか答えに渡します（下記）。
 - ストアド プロシージャー、関数、パッケージ（Pro\*COBOL 6-16 の CREATE [OR REPLACE] PROCEDURE、
   FUNCTION、PACKAGE、PACKAGE BODY と DROP）は接続のセッションに保存し、ブロックがそれらを呼び、
@@ -1026,7 +1026,7 @@ plsql = "interpreter"
   [evidence.md](evidence.md#plsql-overloads)）。NOCOPY、AUTHID、OR REPLACE と EDITIONABLE 以外の
   CREATE の句は拒否します。
 - まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
-- エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- エラーのメッセージは `kind` のリリースの文面です。19 と 21 には `Help:` 行がなく、23 と 26 にはあります（[evidence.md](evidence.md#plsql-versions)）。
 - テスト：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、apps/cobaltite-cli/tests/oracle/plsql（答えとインタープリターで、またデータベースで実行）。
 
 ブロック内の静的 SQL（SELECT INTO、WITH 句付きのものも含む。INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）は、`connect` があればデータベースが実行します。なければ入力の記述の答えに渡し、答えのない文は拒否します。

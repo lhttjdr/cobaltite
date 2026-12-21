@@ -273,6 +273,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
       - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26;
+      - the releases 19, 21, 23 and 26 of Oracle Database (`kind = "oracle:V"`): the texts of
+        19 and 21 from the 19c and 21c tabs of the error help pages and Database Error Messages
+        19 and 21, the extended iterators of FOR and OTHERS of a qualified expression (21c)
+        refused for 19, and the other releases refused as their texts are not known
+        (tests/versions.rs, evidence.md#plsql-versions, input.md);
       - static SQL in blocks (unit 9), which goes to the database or to the answers of the description
         (input.md, evidence.md); WHERE CURRENT OF on explicit FOR UPDATE cursors (from blocks and
         stored subprograms, with database and answers), FORALL SAVE EXCEPTIONS with
@@ -304,7 +309,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records and other
         cursor expression forms remain;
       - the other SQL functions and packages (NLS_*, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs the database),
-        other versions than 23, and the Java side (#39).
+        and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects

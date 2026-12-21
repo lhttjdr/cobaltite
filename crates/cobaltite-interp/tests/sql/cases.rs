@@ -1177,6 +1177,20 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let error = "SQL{EXECUTE DECLARE X NUMBER NOT NULL := 1; Y NUMBER; BEGIN X := Y; END;}. DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
     let (out, result, _) = run("", error);
     assert_eq!((out.as_str(), result), ("-0000006502\nORA-06502: PL/SQL: value or conversion error\nORA-06512: at line 1\nHelp\n", Ok(0)));
+    // Releases 19 and 21: the texts of their error help pages, without the Help line; a feature of
+    // 21c is refused for 19 (evidence.md, "PL/SQL: the releases 19, 21, 23 and 26").
+    for version in ["19", "21"] {
+        let toml = format!("[database]\nkind = \"oracle:{version}\"\nplsql = \"interpreter\"\n");
+        let (out, result, _) = outcome_for(&toml, &source(error), true);
+        assert_eq!(
+            (out.as_str(), result),
+            ("-0000006502\nORA-06502: PL/SQL: numeric or value error\nORA-06512: at line 1\n", Ok(0)),
+            "{version}"
+        );
+    }
+    let toml = "[database]\nkind = \"oracle:19\"\nplsql = \"interpreter\"\n";
+    let (_, result, _) = outcome_for(&toml, &source("SQL{EXECUTE BEGIN FOR I IN 1..3 BY 2 LOOP NULL; END LOOP; END;}."), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("Oracle Database 19")), "{result:?}");
     // The interpreter, not an answer for the block; the answers have the other statements.
     let toml = answer("EXECUTE DECLARE X NUMBER := 8; ...", "sqlcode = 0\nsets = { N = 9 }");
     let (out, result, _) = run(&toml, block);

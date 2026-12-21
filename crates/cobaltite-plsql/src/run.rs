@@ -130,11 +130,11 @@ impl Raised {
     /// What SQLERRM gives in its handler: the message, at most 512 bytes (LR 23, ch. 12,
     /// "Retrieving Error Code and Error Message"; measured: 512 of a message of 600 bytes), and
     /// "User-Defined Exception" for a user-defined exception with no code (measured).
-    fn sqlerrm(&self) -> String {
+    fn sqlerrm(&self, version: &str) -> String {
         if self.sqlcode == 1 {
             return "User-Defined Exception".into();
         }
-        cut(&self.message, 512)
+        cut(&old_messages(version, &self.message), 512)
     }
 }
 
@@ -718,6 +718,38 @@ impl CursorControl<'_> {
         match self {
             CursorControl::Query(_, c) | CursorControl::Explicit { control: c, .. } | CursorControl::Variable { control: c, .. } => c,
         }
+    }
+}
+
+/// What a FOR loop uses which Oracle Database 19 does not have, if anything. The extended
+/// iterators of FOR came with Oracle Database 21c (PL/SQL Language Reference 21, 1.1.1 and
+/// 5.2.2): stepped ranges, single expression controls, collection controls, predicates, MUTABLE
+/// and IMMUTABLE, explicit iterand types and several controls. Oracle Database 19 has only
+/// `FOR index IN [REVERSE] lower_bound .. upper_bound LOOP` and the cursor FOR loop, of an
+/// explicit cursor or a query, without REVERSE (PL/SQL Language Reference 19, FOR LOOP Statement
+/// and Cursor FOR LOOP Statement). A cursor variable in a cursor FOR loop came with 21c too
+/// (PL/SQL Language Reference 19, "Restrictions on Cursor Variables": "You cannot use a cursor
+/// variable in a cursor FOR LOOP statement"; 21, 5.2.2.7).
+fn for_after_19(iterands: &[Iterand], controls: &[IterationControl], m: &Machine) -> Option<String> {
+    let extended = "the extended iterators of FOR, which came with Oracle Database 21c (PL/SQL Language Reference 21, 1.1.1 and 5.2.2; 19 has only FOR index IN [REVERSE] lower_bound .. upper_bound and a cursor FOR loop)";
+    if iterands.len() != 1 || iterands.iter().any(|it| it.mutable.is_some() || it.data_type.is_some()) || controls.len() != 1 {
+        return Some(format!("{extended} in Oracle Database 19"));
+    }
+    let control = &controls[0];
+    if control.stopping.is_some() || control.skipping.is_some() {
+        return Some(format!("{extended} in Oracle Database 19"));
+    }
+    match &control.kind {
+        IterationKind::Stepped { step: None, .. } => None,
+        IterationKind::Query(_) if !control.reverse => None,
+        IterationKind::Single { repeat: false, .. } => match m.cursor_control(controls) {
+            Some(CursorControl::Explicit { .. } | CursorControl::Query(..)) if !control.reverse => None,
+            Some(CursorControl::Variable { .. }) => {
+                Some("a cursor variable in a cursor FOR loop in Oracle Database 19: it came with Oracle Database 21c (PL/SQL Language Reference 21, 5.2.2.7; 19, Restrictions on Cursor Variables)".into())
+            }
+            _ => Some(format!("{extended} in Oracle Database 19")),
+        },
+        _ => Some(format!("{extended} in Oracle Database 19")),
     }
 }
 
@@ -4282,6 +4314,12 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             StatementKind::For { iterands, controls, body } => {
                 let ignored = Then::StatementIgnored(s.at);
+                if self.m.options.version == "19" {
+                    if let Some(what) = for_after_19(iterands, controls, self.m) {
+                        self.refuse(what);
+                        return;
+                    }
+                }
                 if let Some(control) = self.m.cursor_control(controls) {
                     if self.check_cursor_for(iterands, &control, body, s) {
                         return;
@@ -5255,7 +5293,7 @@ impl Machine<'_> {
                     // handles, and outside handlers 0 and "ORA-0000: normal, successful
                     // completion" (measured; LR 23, ch. 14, "SQLCODE Function", "SQLERRM Function").
                     Some(("SQLCODE", _)) => Value::Number(Number::from_i32(self.handling.last().map_or(0, |r| r.sqlcode))),
-                    Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), Raised::sqlerrm)),
+                    Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), |r| r.sqlerrm(&self.options.version))),
                     None => {
                         let candidates = self.callables(n);
                         if !candidates.is_empty() {
@@ -5733,9 +5771,9 @@ impl Machine<'_> {
         let text = match n {
             0 => NORMAL.to_string(),
             1 => "User-Defined Exception".to_string(),
-            100 => message_of(1403).unwrap_or_default(),
+            100 => old_messages(&self.options.version, &message_of(1403).unwrap_or_default()),
             n if n < 0 && n > -1_000_000 => match message_of(-n as i32) {
-                Some(m) => m,
+                Some(m) => old_messages(&self.options.version, &m),
                 None => return Err(not_yet(&format!("the message of ORA-{:05}, which the interpreter does not have", -n))),
             },
             _ => return Err(not_yet("SQLERRM of a code which is no error of Oracle")),
@@ -7945,28 +7983,88 @@ pub enum TableKind {
 /// to n is ORA-06513 when the block gives the tables back; reading one is NO_DATA_FOUND (measured
 /// on Oracle Database Free 23.26.4).
 pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
-    match executed(text, binds, sql, session, options) {
-        Err(Failed::Database { code, message }) if (20000..=20999).contains(&code) && ["23", "26"].contains(&options.version.as_str()) => {
-            Err(Failed::Database { code, message })
+    executed(text, binds, sql, session, options).map_err(|f| with_help(f, options))
+}
+
+/// Whether an error has the `Help:` line of Oracle Database 23 and 26. Releases 19 and 21 do not
+/// have it: the messages of Database Error Messages 19 and 21, and of the error help pages of 21c
+/// and 19c, have none (docs/evidence.md#plsql-versions).
+fn has_help_line(version: &str) -> bool {
+    matches!(version, "23" | "26")
+}
+
+/// The releases whose errors have older texts than those of 26ai: 19 and 21, from the 19c and
+/// 21c tabs of the error help pages (docs/evidence.md#plsql-versions).
+fn has_old_messages(version: &str) -> bool {
+    matches!(version, "19" | "21")
+}
+
+/// The versions of Oracle for which the interpreter has the messages and features: 19, 21, 23
+/// and 26.
+fn is_interpreter_version(version: &str) -> bool {
+    matches!(version, "19" | "21" | "23" | "26")
+}
+
+/// A message of an error of 26ai in the texts of Oracle Database 19 or 21, where the error help
+/// pages of 19c and 21c give another text for the ORA code. The other lines, as those of
+/// ORA-06512, stay.
+fn old_messages(version: &str, message: &str) -> String {
+    if !has_old_messages(version) {
+        return message.to_string();
+    }
+    message.split('\n').map(old_message_line).collect::<Vec<_>>().join("\n")
+}
+
+/// The text of one line of a message of 26ai in Oracle Database 19 or 21, if it differs.
+fn old_message_line(line: &str) -> String {
+    let Some(rest) = line.strip_prefix("ORA-") else { return line.to_string() };
+    if rest.len() < 7 || !rest.as_bytes()[..5].iter().all(u8::is_ascii_digit) || &rest[5..7] != ": " {
+        return line.to_string();
+    }
+    let Ok(code) = rest[..5].parse::<i32>() else { return line.to_string() };
+    let message = &rest[7..];
+    let old: Option<String> = match code {
+        1 if message.starts_with("unique constraint (") && message.contains(") violated on table ") => {
+            message.split_once(") violated on table ").map(|(a, _)| format!("{a}) violated"))
         }
-        Err(Failed::Database { code, message }) if ["23", "26"].contains(&options.version.as_str()) => {
-            Err(Failed::Database { code, message: format!("{message}\nHelp: https://docs.oracle.com/error-help/db/ora-{code:05}/") })
-        }
-        Err(Failed::Database { code, .. }) => Err(Failed::Refused(format!(
-            "not supported yet in PL/SQL: the message of ORA-{code:05} of release {}, whose texts are not those of 26",
-            options.version
-        ))),
-        other => other,
+        1001 if message == "cursor number is invalid or does not exist" => Some("invalid cursor".into()),
+        1006 if message == "Bind variable does not exist." => Some("bind variable does not exist".into()),
+        1008 if message.starts_with("value for bind variable placeholder ") && message.ends_with(" was not provided") => Some("not all variables bound".into()),
+        1017 if message == "invalid credential or not authorized; logon denied" => Some("invalid username/password; logon denied".into()),
+        1410 if message == "The ROWID is invalid." => Some("invalid ROWID".into()),
+        1422 if message.starts_with("exact fetch returned more than the requested number of rows") => Some("exact fetch returns more than requested number of rows".into()),
+        1428 => message.strip_prefix("Argument ").and_then(|m| m.strip_suffix(" is out of range.")).map(|n| format!("argument '{n}' is out of range")),
+        1722 if message.starts_with("unable to convert string value containing ") => Some("invalid number".into()),
+        1830 if message == "Date format picture ends before converting entire input string." => Some("date format picture ends before converting entire input string".into()),
+        1843 if message == "An invalid month was specified." => Some("not a valid month".into()),
+        1898 if message == "too many precision specifiers in date format model" => Some("too many precision specifiers".into()),
+        4043 => message.strip_prefix("Object ").and_then(|m| m.strip_suffix(" does not exist.")).map(|n| format!("object {n} does not exist")),
+        6502 => message.strip_prefix("PL/SQL: value or conversion error").map(|rest| format!("PL/SQL: numeric or value error{rest}")),
+        6503 if message == "PL/SQL: function returned without value" => Some("PL/SQL: Function returned without value".into()),
+        6513 if message == "PL/SQL: index for PL/SQL table out-of-range for host language array" => Some("PL/SQL: index for PL/SQL table out of range for host language array".into()),
+        6532 if message == "subscript outside of limit" => Some("Subscript outside of limit".into()),
+        _ => None,
+    };
+    match old {
+        Some(m) => format!("ORA-{code:05}: {m}"),
+        None => line.to_string(),
     }
 }
 
-/// The message of an error of an operation other than a block, with the `Help:` line of releases
-/// 23 and 26, as [`run_block`] gives it.
+/// The message of an error of an operation other than a block: the texts of the version of
+/// `kind`, with the `Help:` line of releases 23 and 26, as [`run_block`] gives it.
 fn with_help(f: Failed, options: &Options) -> Failed {
     match f {
-        Failed::Database { code, message } if (20000..=20999).contains(&code) && ["23", "26"].contains(&options.version.as_str()) => Failed::Database { code, message },
-        Failed::Database { code, message } if ["23", "26"].contains(&options.version.as_str()) => {
-            Failed::Database { code, message: format!("{message}\nHelp: https://docs.oracle.com/error-help/db/ora-{code:05}/") }
+        Failed::Database { code, message } if is_interpreter_version(&options.version) => {
+            if options.version == "19" && (message.contains("ORA-03056:") || message.contains("ORA-03057:")) {
+                return Failed::Refused("not supported yet in PL/SQL: the error of Oracle Database 19 for an invalid expression in SELECT INTO or RETURNING INTO, which Oracle Database 21 and 26 give as ORA-03056 and ORA-03057 and which Database Error Messages 19 does not have".into());
+            }
+            let message = old_messages(&options.version, &message);
+            if has_help_line(&options.version) && !(20000..=20999).contains(&code) {
+                Failed::Database { code, message: format!("{message}\nHelp: https://docs.oracle.com/error-help/db/ora-{code:05}/") }
+            } else {
+                Failed::Database { code, message }
+            }
         }
         Failed::Database { code, .. } => {
             Failed::Refused(format!("not supported yet in PL/SQL: the message of ORA-{code:05} of release {}, whose texts are not those of 26", options.version))

@@ -302,7 +302,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - 每条错误消息末尾都有一行 `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`，NNNNN 是消息里第一个 ORA 码。ODPI-C 拿到的消息里有这一行；消息前 70 字节够长时 SQLERRMC 里也有（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 查过的：PL/SQL Language Reference 23 第 3 章和第 12 章；Pro*COBOL Programmer's Guide 26（只有指向 docs.oracle.com/en/error-help/db/ 的链接）；Database Reference 26 的 `ERROR_MESSAGE_DETAILS`（该参数加的是出错值的细节，例如 ORA-01722 的 ORA-03302，不是这一行）。没有手册写这一行。
 - 在 Free 23.26.4 上 `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` 去不掉这一行（2026-12-19 试过）。
-- 解释器在 23 版和 26 版写出这一行；它的消息文本都是 26 版的。RAISE_APPLICATION_ERROR 的错误 -20000 到 -20999 没有这一行（实测）。
+- 解释器在 23 版和 26 版写出这一行；19 版和 21 版没有（[PL/SQL：19、21、23 和 26 版](#plsql-versions)）。RAISE_APPLICATION_ERROR 的错误 -20000 到 -20999 没有这一行（实测）。
 
 ### 结果绝对值 ≥ 1.0×10^126
 
@@ -612,6 +612,20 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 由 RAISE 引发且未被处理的 DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle 给出 `... number of rows (1)`，没有行号。
   - 不是 Oracle 错误的码的 SQLERRM（` 99999: non-ORACLE exception `）、超过 2048 字节的 RAISE_APPLICATION_ERROR 消息、赋值的值以外的表达式中的异常。
 - **23 版的文本** 与 26 版相同：26ai 的 Error Help 页面（reference/oracle/database-error-help）列出 26ai、21c 和 19c，没有 23ai 的。
+
+<a id="plsql-versions"></a>
+
+## PL/SQL：19、21、23 和 26 版
+
+解释器用于 Oracle Database 19、21、23 和 26（`kind = "oracle:V"`）。其他版本拒绝：Error Help 页面只有 26ai、21c 和 19c 三个标签，20c 和 19 之前版本的文本未知。19 和 21 的文本没有在 Oracle Database 19 或 21 上实测；它们取自 Error Help 页面的 19c 和 21c 标签（docs.oracle.com/en/error-help/db/<error>/，2026-12-21 获取）以及 Database Error Messages 19 和 21（reference/oracle/database-error-messages-19.pdf 和 database-error-messages-21.pdf）。23 和 26 的文本是 26ai 的文本，在 Oracle AI Database 26ai Free 23.26.4 上实测（见上）。
+
+- **19 和 21 的消息。** 对解释器知道的错误，19c 和 21c 标签的文本彼此相同，与 26ai 不同的是：ORA-00001、ORA-01001、ORA-01006、ORA-01008、ORA-01017、ORA-01410、ORA-01422、ORA-01428、ORA-01722、ORA-01830、ORA-01843、ORA-01898、ORA-04043、ORA-06502、ORA-06503、ORA-06513 和 ORA-06532；由 crates/cobaltite-plsql/src/run.rs 的 `old_messages` 给出。解释器给出的 PL/SQL 编译消息（PLS-n）在 19、21 和 26ai 中相同；PLS-00854 到 PLS-00863 只属于 21c（扩展迭代器）。
+- **`Help:` 行** 只属于 23 和 26：Database Error Messages 19 和 21 没有这一行，Error Help 页面的 19c 和 21c 标签也没有。
+- **ORA-03056 和 ORA-03057** 在 Database Error Messages 21 中有，在 19 中没有。对 Oracle Database 19，解释器拒绝在 21 和 26 中为这两条错误的编译错误，因为没有页面说明 19 给出什么。
+- **21c 有而 19 没有的功能。** FOR 的扩展迭代器随 Oracle Database 21c 出现（PL/SQL Language Reference 21，1.1.1 和 5.2.2）：步长范围（`BY`）、单表达式控制与 `REPEAT`、集合控制（`VALUES OF`、`INDICES OF` 和 `PAIRS OF`）、停止谓词 `WHILE` 和跳过谓词 `WHEN`、`MUTABLE` 和 `IMMUTABLE`、显式迭代变量类型、多个控制，以及游标迭代控制中的游标变量或 `REVERSE`。Oracle Database 19 只有 `FOR index IN [REVERSE] lower_bound .. upper_bound` 和显式游标或查询的游标 FOR 循环，后者不能是游标变量，也没有 `REVERSE`（PL/SQL Language Reference 19，FOR LOOP Statement、Cursor FOR LOOP Statement、Restrictions on Cursor Variables）。限定表达式的 `OTHERS` 选择器随 Oracle Database 21c（21.3 版）出现（PL/SQL Language Reference 21，1.1.2；19，`qualified_expression ::=`）。对 Oracle Database 19，解释器拒绝使用其中任何一项的块：19 的语法错误没有页面记载，也没有实测。
+- **保留字** 在 11.2 到 26 中相同，共 85 个（crates/cobaltite-plsql-base/src/reserved.rs；PL/SQL Language Reference 19、21、23 和 26，Table D-1）。
+- **未实测。** 这里没有运行 Oracle Database 19 和 21。因此 19 和 21 的文本以及其解析器的 PLS-00103 都是未实测的；被 19 拒绝的块在 Oracle Database 19 中给出什么，没有复现。ORA-06512 中 `SYS.DBMS_OUTPUT` 和 `SYS.DBMS_RANDOM` 的行号是 26ai 的实测值。
+- 测试：crates/cobaltite-plsql/tests/versions.rs，以及 `a_description_with_a_database`（crates/cobaltite-description）。
 
 <a id="plsql-static-sql"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的静态 SQL

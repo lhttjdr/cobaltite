@@ -1553,9 +1553,12 @@ plsql = "interpreter"
 
 - Only then: without `[database]`, or with another `plsql`, a block goes where any statement goes (to the database with `connect`, to the answers without).
 - With `connect` the other statements go to the database; without it the answers of the file have them.
-- The interpreter is of the version of `kind`, not of the release of Pro\*COBOL. It is for 23 only, and is
-  checked against Oracle AI Database 26ai Free (23.26.4). `kind` without a version, or with another one, is
-  refused with the versions it is for.
+- The interpreter is of the version of `kind`, not of the release of Pro\*COBOL. It is for 19, 21, 23 and
+  26: the texts of 19 and 21 are those of their error help pages and of Database Error Messages of each, and
+  those of 23 and 26 are measured on Oracle AI Database 26ai Free (23.26.4)
+  ([evidence.md](evidence.md#plsql-versions)). `kind` without a version, or with another one, is refused with
+  the versions it is for. For 19, the extended iterators of `FOR` and `OTHERS` of a qualified expression,
+  which came with 21c, are refused.
 - Static SQL in a block goes the same way, to the database or to the answers (below).
 - Stored procedures, functions and packages (CREATE [OR REPLACE] PROCEDURE, FUNCTION, PACKAGE and
   PACKAGE BODY, and DROP, of Pro\*COBOL 6-16) are kept in the session of the connection: the blocks
@@ -1565,7 +1568,8 @@ plsql = "interpreter"
   REPLACE and EDITIONABLE are refused.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
-- A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).
+- A message of an error is that of the release of `kind`: those of 19 and 21 without the `Help:` line, and
+  those of 23 and 26 with it ([evidence.md](evidence.md#plsql-versions)).
 - Tests: `blocks_of_pl_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql), and
   apps/cobaltite-cli/tests/oracle/plsql, with answers and the interpreter, and with the database.
 

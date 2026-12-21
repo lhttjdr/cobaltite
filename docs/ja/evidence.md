@@ -303,7 +303,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - エラーメッセージの末尾には必ず `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/` の行があり、NNNNN はメッセージの最初の ORA 番号です。ODPI-C が返すメッセージに含まれ、先頭 70 バイトが届くなら SQLERRMC にも入ります（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 確認したもの：PL/SQL Language Reference 23 第 3 章と第 12 章、Pro*COBOL Programmer's Guide 26（docs.oracle.com/en/error-help/db/ へのリンクだけ）、Database Reference 26 の `ERROR_MESSAGE_DETAILS`（付け加えるのは値の詳細で、ORA-01722 に対する ORA-03302 のようなもので、この行ではありません）。この行を説明するマニュアルはありません。
 - Free 23.26.4 で `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` を試しましたが、この行は消えませんでした（2026-12-19）。
-- インタープリターはリリース 23 と 26 でこの行を書きます。メッセージの文面はすべて 26 のものです。RAISE_APPLICATION_ERROR のエラー -20000 から -20999 にはこの行がありません（実測）。
+- インタープリターはリリース 23 と 26 でこの行を書きます。19 と 21 にはありません（[PL/SQL：リリース 19、21、23、26](#plsql-versions)）。RAISE_APPLICATION_ERROR のエラー -20000 から -20999 にはこの行がありません（実測）。
 
 ### 絶対値 1.0 × 10^126 以上の結果
 
@@ -613,6 +613,20 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
   - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
 - **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
+
+<a id="plsql-versions"></a>
+
+## PL/SQL：リリース 19、21、23、26
+
+インタープリターは Oracle Database 19、21、23、26 用です（`kind = "oracle:V"`）。それ以外のリリースは拒否します。Error Help のページには 26ai、21c、19c のタブしかなく、20c と 19 より前のリリースの文面は分からないためです。19 と 21 の文面は Oracle Database 19 や 21 では測っておらず、Error Help のページの 19c と 21c のタブ（docs.oracle.com/en/error-help/db/<error>/、2026-12-21 取得）と Database Error Messages 19・21（reference/oracle/database-error-messages-19.pdf、database-error-messages-21.pdf）から取っています。23 と 26 の文面は 26ai のもので、Oracle AI Database 26ai Free 23.26.4 で測りました（上記）。
+
+- **19 と 21 のメッセージ。** インタープリターが知っているエラーについて、19c と 21c のタブの文面は互いに同じで、26ai と違うのは ORA-00001、ORA-01001、ORA-01006、ORA-01008、ORA-01017、ORA-01410、ORA-01422、ORA-01428、ORA-01722、ORA-01830、ORA-01843、ORA-01898、ORA-04043、ORA-06502、ORA-06503、ORA-06513、ORA-06532 です。crates/cobaltite-plsql/src/run.rs の `old_messages` が返します。インタープリターが出す PL/SQL コンパイラーのメッセージ（PLS-n）は 19、21、26ai で同じです。PLS-00854 から PLS-00863 は 21c だけのものです（拡張イテレーター）。
+- **`Help:` 行** は 23 と 26 だけのものです。Database Error Messages 19 と 21 にはこの行がなく、Error Help のページの 19c と 21c のタブにもありません。
+- **ORA-03056 と ORA-03057** は Database Error Messages 21 にあり、19 にはありません。Oracle Database 19 では、21 と 26 で ORA-03056 または ORA-03057 となるコンパイルのエラーをインタープリターは拒否します。19 が何を返すかを書いたページがないためです。
+- **21c にあって 19 にない機能。** FOR の拡張イテレーターは Oracle Database 21c で入りました（PL/SQL Language Reference 21、1.1.1 と 5.2.2）：ステップ付きの範囲（`BY`）、単一式制御と `REPEAT`、コレクション制御（`VALUES OF`、`INDICES OF`、`PAIRS OF`）、停止述語 `WHILE` とスキップ述語 `WHEN`、`MUTABLE` と `IMMUTABLE`、明示的な反復子の型、複数の制御、カーソル反復制御のカーソル変数と `REVERSE`。Oracle Database 19 には `FOR index IN [REVERSE] lower_bound .. upper_bound` と、明示カーソルまたは問合せのカーソル FOR ループだけがあり、後者はカーソル変数になれず、`REVERSE` もありません（PL/SQL Language Reference 19、FOR LOOP Statement、Cursor FOR LOOP Statement、Restrictions on Cursor Variables）。限定式の `OTHERS` セレクターは Oracle Database 21c の 21.3 で入りました（PL/SQL Language Reference 21、1.1.2；19、`qualified_expression ::=`）。Oracle Database 19 では、これらを使うブロックをインタープリターは拒否します。19 の構文エラーはどのページにもなく、測っていないためです。
+- **予約語** は 11.2 から 26 まで同じ 85 語です（crates/cobaltite-plsql-base/src/reserved.rs；PL/SQL Language Reference 19、21、23、26 の Table D-1）。
+- **測っていないこと。** Oracle Database 19 と 21 はここでは動かしていません。したがって 19 と 21 の文面、およびそのパーサーの PLS-00103 は測っていません。19 として拒否したブロックが Oracle Database 19 で何を返すかも再現していません。ORA-06512 の `SYS.DBMS_OUTPUT` と `SYS.DBMS_RANDOM` の行番号は 26ai で測ったものです。
+- テスト：crates/cobaltite-plsql/tests/versions.rs、および `a_description_with_a_database`（crates/cobaltite-description）。
 
 <a id="plsql-static-sql"></a>
 ## PL/SQL：Oracle Database Free 23.26 での静的 SQL
