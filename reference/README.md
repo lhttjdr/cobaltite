@@ -337,7 +337,7 @@ is from. We take facts from them, never their text.
 The published standards of 2002, 2014 and 2023 are sold by ISO and are not here. A draft can
 differ from what was published, so say so where a rule is only based on one.
 
-Looked for and not found, or not to be had by a program: IBM Enterprise COBOL 3.x other than 3.2 and 3.4, 5.1 and 6.5,
+Looked for and not found, or not to be had by a program: IBM Enterprise COBOL 3.1, 3.3, 5.1 and 6.5 (3.2, 3.4 and 4.1 are here),
 VS COBOL II and COBOL for MVS & VM (only on Scribd), and the programmer's guide of ILE COBOL; COBOL 68 and 74; NetCOBOL V10.4
 and the language reference of V13; the old manuals of Micro Focus which the Wayback Machine has not
 captured (see [tools/mf-manuals](../tools/mf-manuals/README.md)), among them most pictures of the
