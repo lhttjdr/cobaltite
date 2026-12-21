@@ -167,7 +167,7 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只
 - 作为 `CALL` 按 BY REFERENCE 传递的实参得到 EIB 或其中某个字段的程序，在调用时检查：它通过该参数读取的部分按其在 EIB 中的位置判定，必须由输入描述给出。对使用 `NOLINKAGE` 且有自己的 `DFHEIBLK` 的 CICS 程序，以及不是 CICS 程序的程序，都是如此。
   - 整个 EIB：`USING DFHEIBLK`，或从首字节起覆盖在 EIB 上的记录。
   - 一个字段，或从某个字段开头开始的片段：`USING EIBTRNID`、`DFHEIBLK(9:4)`。其字节从该字段起计算，所以比该字段长的参数还需要其后的字段（从 `EIBTRNID` 起 8 个字节还需要 `EIBTASKN`）。
-  - 在调用时拒绝（报错）：不从字段开头开始的片段，例如 `DFHEIBLK(10:3)` 或 `EIBTRNID(2:3)`。
+  - 在调用时拒绝（报错）：不从字段开头开始的片段，例如 `DFHEIBLK(10:3)` 或 `EIBTRNID(2:3)`，前提是程序通过该参数读取的字节已知。无法判定时（见下一项），这种片段不会被拒绝，而是需要全部字段。
   - 无法判定读取了什么时，不论实参从哪里开始，都需要 EIB 的全部字段：GLOBAL 参数，因为它包含的程序也会读取它；以及程序取其地址的参数，因为从那里也能到达它之前的字段（从 `EIBTRNID` 起 `SET ... DOWN BY 8` 就是 `EIBTIME`）。下标和引用修改不会超出其项目，因为它们总是被检查。
 
 测试：`crates/cobaltite-rules/tests/cics_translator.rs`（每个选项）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI` 和 `EXECDLI` 对程序的作用，`NOLINKAGE` 下的 `CALL`、`LINK` 和 `XCTL`，以及程序自己覆盖在 EIB 上的记录）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`），以及编译后与 run 对照的 `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl` 和 `cics-eib-before-mf.cbl`。
