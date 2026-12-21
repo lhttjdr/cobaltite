@@ -63,6 +63,13 @@ pub struct Statement<'t> {
     pub query: bool,
 }
 
+/// What a statement of SQL with RETURNING INTO gives back, for each column returned.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReturnKind {
+    Number,
+    Text,
+}
+
 /// What executes the statements of SQL of a block: the database of the program, or the answers
 /// of the description of the input which stand for it. [`NoSql`] is that of a run without either.
 pub trait Sql {
@@ -71,6 +78,17 @@ pub trait Sql {
     /// which is so without a database.
     fn parse(&mut self, text: &str) -> Answered<Checked>;
     fn execute(&mut self, statement: &Statement) -> Answered<Executed>;
+    /// Executes a query and gives all its rows, for BULK COLLECT (LR 23, ch. 13), where
+    /// [`Sql::execute`] need give at most two. `count` is the number of rows.
+    fn execute_bulk(&mut self, statement: &Statement) -> Answered<Executed> {
+        self.execute(statement)
+    }
+    /// Executes `statement` with a RETURNING INTO clause: the placeholders of `text` which
+    /// `binds` do not fill are those of the RETURNING INTO clause, one for each kind in `kinds`;
+    /// gives the rows which the statement processed and, for each of them, the values returned.
+    fn execute_returning(&mut self, _statement: &Statement, _kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
+        Err(Failed::Refused(WITHOUT.into()))
+    }
 }
 
 /// Without a database: a block with SQL is refused.

@@ -578,6 +578,27 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - ORA-00904 of a name: `PL/SQL: ORA-00904: "NN": invalid identifier` at the name, then `PL/SQL: SQL Statement ignored` where the statement begins; the compilation goes on with the next statement. DBMS_SQL gives the same message and place.
   - A constant as a target: PLS-00403; an undeclared target: PLS-00201. Each comes with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at the target, and the statement is ignored.
   - `SQL%BOGUS`: PLS-00207 at the attribute, Statement ignored.
+- **WITH, LOCK TABLE and SET TRANSACTION** (measured on 2026-12-21). DBMS_SQL.PARSE takes `WITH W AS (SELECT N FROM T) SELECT N FROM W` and DESCRIBE_COLUMNS gives its columns; it takes `LOCK TABLE T IN SHARE MODE` and `SET TRANSACTION READ ONLY` with no column.
+  - `WITH ... SELECT ... INTO` gives its row and SQL%ROWCOUNT is 1; a variable of PL/SQL inside the WITH clause is a bind variable, as elsewhere.
+  - LOCK TABLE: SQL%ROWCOUNT is 0 and SQL%FOUND FALSE.
+  - SET TRANSACTION: SQL%ROWCOUNT is 0. As LR 23, 7-51 says, it must be first in a transaction: after an open transaction Oracle gives ORA-01453 "SET TRANSACTION must be first statement of transaction".
+- **BULK COLLECT INTO** (LR 23, ch. 13, BULK COLLECT Clause, 13-26; measured on 2026-12-21). The cases are in sql.toml.
+  - All the rows go into the collection; SQL%ROWCOUNT is their number. With no row no exception is raised: the collection is empty (COUNT 0), SQL%ROWCOUNT 0, SQL%FOUND FALSE and SQL%NOTFOUND TRUE.
+  - The collection is replaced whole: an associative array loses the elements it had (a(5) and a(10) before two rows leave a(1) and a(2)); a null nested table is initialized.
+  - The columns are converted to the element type as an assignment converts: a number into a collection of VARCHAR2, a text which is a number into one of NUMBER.
+  - An associative array indexed by VARCHAR2 is PLS-00657 at the target, with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at it and `PL/SQL: SQL Statement ignored` at the statement. A target which is no collection is refused by the interpreter, as Oracle's PLS-00497 comes at another place (the statement for a scalar, the target for a record).
+- **RETURNING INTO** (LR 23, ch. 14, RETURNING INTO Clause, 14-157 to 14-160; measured on 2026-12-21). The cases are in sql.toml.
+  - INSERT, UPDATE and DELETE with RETURNING expressions INTO variables put the values of the row into them, and SQL%ROWCOUNT is 1; a record target gets the fields of the row.
+  - With no row the targets keep their values, SQL%ROWCOUNT is 0 and SQL%FOUND FALSE. A variable of PL/SQL in an expression of RETURNING is a bind variable.
+  - More than one row: ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows` (the whole message, 99 characters), its changes are undone as those of a statement of PL/SQL which fails are, and in its handler SQL%ROWCOUNT is the rows which the statement processed (2).
+  - At the compilation: an undeclared target is PLS-00201 and a constant is PLS-00403 at the target, each with `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause` at the target and `PL/SQL: SQL Statement ignored` at the statement; too few or too many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the statement, with SQL Statement ignored at the statement, and the same for a record whose fields are not as many as the expressions.
+  - Refused: more than one record target (Oracle tells PLS-00494 at the statement with ORA-03057 at the semicolon), BULK COLLECT of RETURNING INTO, and targets of types other than numbers and texts.
+- **FORALL** (LR 23, ch. 13, FORALL Statement; ch. 14, FORALL Statement, 14-105 to 14-107; measured on 2026-12-21). The cases are in sql.toml.
+  - The DML statement runs for each index; the iteration variable is used in it only as the subscript of a collection, `a(i)`, which is a bind array. SQL%ROWCOUNT is the rows of all the iterations.
+  - An error stops the FORALL: the rows of the iterations before it stay, those after it do not run, and in its handler SQL%ROWCOUNT is the rows before it (measured: 1 of 3, where the second is a duplicate).
+  - INDICES OF a sparse associative array and VALUES OF a collection of PLS_INTEGER give the indexes which they have.
+  - The iteration variable in an expression is PLS-00430 at it, with PLS-00435 at the DML statement; a DML statement with no collection indexed by it is PLS-00435 alone.
+  - Refused: SAVE EXCEPTIONS, RETURNING INTO in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows for a scalar target), VALUES OF an empty collection, a lower bound above the upper, and INDICES OF a collection of other kinds than those here.
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
 
 <a id="plsql-host-tables"></a>

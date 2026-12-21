@@ -575,6 +575,27 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 名前の ORA-00904：名前の位置に `PL/SQL: ORA-00904: "NN": invalid identifier`、文の始まりに `PL/SQL: SQL Statement ignored`。コンパイルは次の文へ続きます。DBMS_SQL も同じメッセージと位置です。
   - 定数のターゲット：PLS-00403、宣言されていないターゲット：PLS-00201。どちらもターゲットの位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` が付き、文は無視されます。
   - `SQL%BOGUS`：属性の位置に PLS-00207、Statement ignored。
+- **WITH、LOCK TABLE、SET TRANSACTION**（2026-12-21 に実測）。DBMS_SQL.PARSE は `WITH W AS (SELECT N FROM T) SELECT N FROM W` を受け付け、DESCRIBE_COLUMNS はその列を返します。`LOCK TABLE T IN SHARE MODE` と `SET TRANSACTION READ ONLY` も列なしで受け付けます。
+  - `WITH ... SELECT ... INTO` はその行を得て、SQL%ROWCOUNT は 1 です。WITH 句の中の PL/SQL の変数も、ほかの場所と同じくバインド変数です。
+  - LOCK TABLE：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。
+  - SET TRANSACTION：SQL%ROWCOUNT は 0 です。LR 23 の 7-51 が言うとおり、トランザクションの最初の文でなければなりません：始まったトランザクションの後では Oracle は ORA-01453 "SET TRANSACTION must be first statement of transaction" を返します。
+- **BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause、13-26。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - すべての行がコレクションに入り、SQL%ROWCOUNT はその行数です。行がないときは例外を発生させず、コレクションは空（COUNT 0）、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%NOTFOUND は TRUE です。
+  - コレクションは丸ごと置き換わります：連想配列が持っていた要素は消え（二行の前に a(5) と a(10) があっても、後は a(1) と a(2) だけ）、null のネストした表は初期化されます。
+  - 列は代入と同じように要素の型に変換されます：数値は VARCHAR2 のコレクションへ、数のテキストは NUMBER のコレクションへ。
+  - VARCHAR2 で索引付けした連想配列は、ターゲットの位置に PLS-00657、同じ位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` を返します。コレクションでないターゲットはインタープリターが拒否します。Oracle の PLS-00497 は別の位置（スカラーのときは文の始まり、レコードのときはターゲット）に出るためです。
+- **RETURNING INTO**（LR 23 第 14 章 RETURNING INTO Clause、14-157 から 14-160。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - RETURNING 式 INTO 変数の INSERT、UPDATE、DELETE は行の値を変数に入れ、SQL%ROWCOUNT は 1 です。レコードのターゲットは行の各フィールドを受け取ります。
+  - 行がないときはターゲットは元の値のままで、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。RETURNING の式の中の PL/SQL の変数はバインド変数です。
+  - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、そのハンドラーの中では SQL%ROWCOUNT がその文の処理した行数（2）です。
+  - コンパイルのとき：宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも同じ位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913、文の始まりに SQL Statement ignored が付きます。レコードのフィールド数が式の数と違うときも同じです。
+  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値とテキスト以外の型のターゲット。
+- **FORALL**（LR 23 第 13 章 FORALL Statement、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。ケースは sql.toml にあります。
+  - DML 文は各添字について実行されます。反復変数はその中でコレクションの添字 `a(i)` としてだけ使え、バインド配列としてバインドされます。SQL%ROWCOUNT はすべての反復の行数です。
+  - エラーが起きると FORALL は止まります：それまでの反復の行は残り、後の反復は実行されず、そのハンドラーの中では SQL%ROWCOUNT がそれまでの行数です（実測：3 つのうち 2 つ目が重複で、行数は 1）。
+  - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
+  - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
+  - 拒否するもの：SAVE EXCEPTIONS、DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、空のコレクションの VALUES OF、下界が上界より大きいもの、ここに挙げた以外の種類のコレクションの INDICES OF。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
 <a id="plsql-host-tables"></a>

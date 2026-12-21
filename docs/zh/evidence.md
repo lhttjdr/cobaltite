@@ -574,6 +574,27 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 名字的 ORA-00904：在名字处 `PL/SQL: ORA-00904: "NN": invalid identifier`，然后在语句开始处 `PL/SQL: SQL Statement ignored`；编译继续下一条语句。DBMS_SQL 给出相同的消息和位置。
   - 常量作目标：PLS-00403；未声明的目标：PLS-00201。两者都在目标处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，语句被忽略。
   - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
+- **WITH、LOCK TABLE 和 SET TRANSACTION**（2026-12-21 实测）。DBMS_SQL.PARSE 接受 `WITH W AS (SELECT N FROM T) SELECT N FROM W`，DESCRIBE_COLUMNS 给出它的列；它也接受 `LOCK TABLE T IN SHARE MODE` 和 `SET TRANSACTION READ ONLY`，没有列。
+  - `WITH ... SELECT ... INTO` 得到其行，SQL%ROWCOUNT 为 1；WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。
+  - LOCK TABLE：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。
+  - SET TRANSACTION：SQL%ROWCOUNT 为 0。正如 LR 23 的 7-51 所说，它必须是事务中的第一条语句：在已开始的事务之后，Oracle 报 ORA-01453 "SET TRANSACTION must be first statement of transaction"。
+- **BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause，13-26；2026-12-21 实测）。用例在 sql.toml。
+  - 所有行都进入集合；SQL%ROWCOUNT 是行数。没有行时不引发异常：集合为空（COUNT 0），SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%NOTFOUND 为 TRUE。
+  - 整个集合被替换：关联数组原有的元素消失（两行之前有 a(5) 和 a(10)，之后只有 a(1) 和 a(2)）；null 的嵌套表被初始化。
+  - 列像赋值一样转换为元素类型：数字进入 VARCHAR2 集合，表示数字的文本进入 NUMBER 集合。
+  - 以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并在该处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`。不是集合的目标由解释器拒绝，因为 Oracle 的 PLS-00497 报在别处（标量报在语句开始处，记录报在目标处）。
+- **RETURNING INTO**（LR 23 第 14 章 RETURNING INTO Clause，14-157 至 14-160；2026-12-21 实测）。用例在 sql.toml。
+  - 带 RETURNING 表达式 INTO 变量的 INSERT、UPDATE 和 DELETE 把该行的值放入变量，SQL%ROWCOUNT 为 1；记录目标得到该行的各字段。
+  - 没有行时目标保持原值，SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。RETURNING 表达式中的 PL/SQL 变量是绑定变量。
+  - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，并在其处理程序中 SQL%ROWCOUNT 为该语句处理的行数（2）。
+  - 编译时：未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，并在语句开始处带 SQL Statement ignored；记录的字段数与表达式数不同时也一样。
+  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057）、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标。
+- **FORALL**（LR 23 第 13 章 FORALL Statement；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。用例在 sql.toml。
+  - DML 语句对每个下标执行一次；迭代变量在其中只能作为集合的下标 `a(i)` 使用，它以绑定数组绑定。SQL%ROWCOUNT 是所有迭代的行数。
+  - 出错时 FORALL 停止：之前迭代的行保留，之后的迭代不执行，在其处理程序中 SQL%ROWCOUNT 是之前的行数（实测：3 个中的第 2 个重复，行数为 1）。
+  - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
+  - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
+  - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
 <a id="plsql-host-tables"></a>

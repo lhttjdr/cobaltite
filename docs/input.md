@@ -1506,9 +1506,9 @@ plsql = "interpreter"
 - Tests: `blocks_of_pl_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql), and
   apps/cobaltite-cli/tests/oracle/plsql, with answers and the interpreter, and with the database.
 
-Static SQL in a block (SELECT INTO, INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK, SAVEPOINT) goes, with
-`connect`, to the database. Without it, it goes to the answers of the description of the input; a
-statement without an answer is refused.
+Static SQL in a block (SELECT INTO also with a WITH clause, INSERT, UPDATE, DELETE, MERGE, COMMIT,
+ROLLBACK, SAVEPOINT, LOCK TABLE, SET TRANSACTION) goes, with `connect`, to the database. Without it,
+it goes to the answers of the description of the input; a statement without an answer is refused.
 
 - With a database, the database parses each statement when the block is compiled, as Oracle does: a
   name of PL/SQL in it which is no column becomes a bind variable (LR 23, Appendix B); ORA-00904 of
@@ -1517,8 +1517,10 @@ statement without an answer is refused.
   ([evidence.md](evidence.md#plsql-static-sql)).
 - With answers, an answer is found by the text of the statement as the block has it, with the names
   of the host variables, and by `with`. A query gets `rows`; INSERT, UPDATE, DELETE and MERGE need
-  `row-count`; an error is `sqlcode` with `message`, which SQLERRM gives. A variable of PL/SQL in the
-  statement is a bind variable of it, by its name in `with` (a table column of the same name is in the text of the answer):
+  `row-count`; INSERT, UPDATE and DELETE with RETURNING INTO get `rows`, the values which it
+  returns, and `row-count`; an error is `sqlcode` with `message`, which SQLERRM gives. A variable of
+  PL/SQL in the statement is a bind variable of it, by its name in `with` (a table column of the
+  same name is in the text of the answer):
 
   ```toml
   [[sql]]
@@ -1530,8 +1532,40 @@ statement without an answer is refused.
 - SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
   first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
   Oracle gives them.
-- Refused still: BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION,
-  and columns or variables of other types than numbers and texts (a DATE into a text is done).
+- SELECT INTO with a WITH clause is a query, and a variable of PL/SQL in the WITH clause is a bind
+  variable as elsewhere. LOCK TABLE and SET TRANSACTION change no rows: SQL%ROWCOUNT is 0 and
+  SQL%FOUND FALSE, and with answers neither needs `row-count`. The database parses both when the
+  block is compiled, and raises ORA-01453 for a SET TRANSACTION which is not first in its transaction
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- BULK COLLECT INTO a collection (LR 23, ch. 13, "BULK COLLECT Clause"): the query gives all its
+  rows, which replace the elements of each collection (an associative array loses the indexes it
+  had; a null nested table or varray is initialized). With no row no exception is raised: the
+  collection is empty and not found. SQL%ROWCOUNT is the number of rows. The columns are converted
+  to the element type as an assignment converts them (a number into a VARCHAR2, a text which is a
+  number into a NUMBER). A host table `:T` whole is the target as any collection. An associative
+  array indexed by VARCHAR2 is PLS-00657 at the target, with ORA-03056 and Statement ignored; a
+  target which is no collection is refused ([evidence.md](evidence.md#plsql-static-sql)).
+- RETURNING ... INTO of INSERT, UPDATE and DELETE (LR 23, ch. 14, "RETURNING INTO Clause"): the
+  values go into variables, a record, or host variables, converted as an assignment converts them.
+  With no row the targets keep their values and SQL%ROWCOUNT is 0; more than one row is
+  TOO_MANY_ROWS (ORA-01422 with "DML Returning: Too many rows"), the statement's changes are undone
+  as a failing statement of PL/SQL is, and SQL%ROWCOUNT is the rows which the statement processed.
+  The database gets `RETURNING expr INTO :placeholders` and gives the values back. An undeclared
+  target is PLS-00201 and a constant PLS-00403, each with ORA-03057 at the target; too few or too
+  many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the
+  statement, and the same for the fields of a record. More than one record target, BULK COLLECT of
+  RETURNING INTO, and targets of types other than numbers and texts are refused
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- FORALL (LR 23, ch. 13, "FORALL Statement"): INSERT, UPDATE, DELETE or MERGE runs for each
+  index; the iteration variable may appear in the DML statement only as the subscript of a
+  collection, `a(i)`, which is bound as an array (elsewhere it is PLS-00430 at it and PLS-00435 at
+  the statement; none is PLS-00435 alone). The bounds are `low .. high`, `INDICES OF` a collection
+  [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
+  iterations; an error stops it, keeping the rows of the iterations before and not running those
+  after. SAVE EXCEPTIONS, RETURNING INTO in it, VALUES OF an empty collection and other bounds
+  are refused ([evidence.md](evidence.md#plsql-static-sql)).
+- Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers and texts
+  (a DATE into a text is done).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and
