@@ -886,3 +886,43 @@ name = "OPEN FOR a static query with BULK COLLECT is refused: Oracle rejects it 
 manual = "LR 23, ch. 14, OPEN FOR Statement; ch. 13, BULK COLLECT Clause; measured on Oracle Database Free 23.26.4"
 block = "DECLARE cv SYS_REFCURSOR; TYPE t IS TABLE OF NUMBER; v t; BEGIN OPEN cv FOR SELECT LEVEL FROM DUAL CONNECT BY LEVEL <= 3 BULK COLLECT INTO v; CLOSE cv; END;"
 refused = "OPEN FOR a static query with BULK COLLECT"
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT SYSDATE into a DATE field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (d DATE); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT SYSDATE FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT a text column into a NUMBER field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT 'abc' FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: assignment from SYS_REFCURSOR is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; a SYS_REFCURSOR; b t; v NUMBER; BEGIN OPEN a FOR SELECT 8 FROM DUAL; b := a; FETCH b INTO v; CLOSE b; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "8" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT a number into a VARCHAR2 field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (s VARCHAR2(10)); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT 1 FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT SYSDATE into a VARCHAR2 field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (s VARCHAR2(20)); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT SYSDATE FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true
