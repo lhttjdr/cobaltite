@@ -901,10 +901,12 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 - IBM 的依据：参见 6.4 版 Language Reference 中的 "READ statement notes" 和 "Processing files with variable-length records or multiple record descriptions"，以及 6.4 版 Programming Guide 中的 "VLR"。顺序文件、相对文件和索引文件都是如此。
 - 例外是行顺序文件，其余部分为空格（6.4 版 Programming Guide 中的 "Reading records from line-sequential files"），这里对所有编译器都是如此。
+- 没有任何 IBM 手册说明这些字节的内容：从 1983 年的 OS/VS COBOL 到 Enterprise COBOL 6.4，凡提到它们的都称其为未定义。检索记录见 [evidence.md](evidence.md#ibm-rest-of-area)，错误消息也指明了这次检索。
 
 这是规则 `rest-of-area = "undefined"`（`crates/cobaltite-ir/src/undefined.rs` 中有这些规则）：
 
 - 当某条语句在这些字节被赋值之前就使用它们时，解释器、Java 和编译后的程序都以同样的错误终止程序：`MOVE`、`DISPLAY`、比较、计算、下标和引用修饰，以及 `WRITE` 和 `REWRITE` 写出的那部分记录。
+- 把字符 `MOVE` 到非 `JUSTIFIED` 的数据项时，只使用与最长的接收项一样多的字符，因为其余部分在右侧被截断（6.4 版 Language Reference 的 "Elementary moves"，第 403 页，以及 "Group moves"，第 405 页）。因此把整条记录 `MOVE` 到更短的数据项不算错误。
 - 只有在能看到所有改变内存的操作时才能判断这一点，因此在其他语句（如 `ACCEPT`、`STRING` 和 `INSPECT`）开始时，以及在 `CALL` 等处，这一信息会被遗忘。
 - 只检查程序自身位于记录区中的数据项，不检查指向那里的数据项，并且只检查那些按其描述记录可能比记录区短的文件。
 - 这些字节本身是空格，也就是程序在未被告知的地方所看到的内容。`READ ... INTO` 只移动读到的记录，因此接收它的数据项的其余部分为空格，就像 `MOVE` 进行填充一样。

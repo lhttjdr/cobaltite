@@ -2746,7 +2746,7 @@ final class Cobol {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
                 throw new IllegalStateException(name + " is used, but READ left it undefined, as the record of " + u.file
-                    + " was shorter (\"READ statement notes\" in the Language Reference of 6.4)");
+                    + " was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence.md#ibm-rest-of-area)");
             }
         }
     }
