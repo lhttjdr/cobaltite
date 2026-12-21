@@ -10,3 +10,4 @@ cobaltite-plsql-base = { path = "../cobaltite-plsql-base" }
 num-bigint = "0.4"
 toml_edit = "0.25"
 regex = "1"
+unicode-normalization = "0.1"

@@ -1483,6 +1483,91 @@ fn power(&mut self) -> Parsed<Expr> {
         Ok(Expr { kind: ExprKind::Case { selector, whens, otherwise }, at })
     }
 
+    /// CAST ( expr AS type_name ) (SQL Language Reference 23, ch. 7, CAST). In PL/SQL the
+    /// type_name has no length, precision or scale (measured on Oracle Database Free 23.26.4:
+    /// CAST(123 AS VARCHAR2(10)) is PLS-00103 at the parenthesis).
+    fn cast_expression(&mut self) -> Parsed<Expr> {
+        let at = self.bump().at;
+        self.symbol("(")?;
+        let value = self.expression()?;
+        self.word("AS")?;
+        let data_type = self.cast_type()?;
+        if self.is_symbol(",") || self.is_word("DEFAULT") {
+            return self.not_yet("CAST with a format, an NLS parameter or DEFAULT ON CONVERSION ERROR");
+        }
+        self.symbol(")")?;
+        Ok(Expr { kind: ExprKind::Cast { value: Box::new(value), data_type }, at })
+    }
+
+    /// The type of a CAST: a name, or TIMESTAMP or INTERVAL YEAR TO MONTH or INTERVAL DAY TO
+    /// SECOND, without a length, precision or scale.
+    fn cast_type(&mut self) -> Parsed<DataType> {
+        let at = self.peek().at;
+        if self.is_word("TIMESTAMP") || self.is_word("INTERVAL") {
+            let Kind::Word(w) = self.bump().kind else { unreachable!() };
+            let first = Name { text: w, at };
+            if first.text == "TIMESTAMP" {
+                if self.is_symbol("(") {
+                    return self.unexpected(". ) , @ % with default");
+                }
+                if self.is_word("WITH") {
+                    return self.not_yet("TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE");
+                }
+                return Ok(DataType { name: vec![first], sizes: Vec::new(), semantics: None, attribute: None, at });
+            }
+            if self.eat_word("YEAR") {
+                if self.is_symbol("(") {
+                    return self.unexpected(". ) , @ % default");
+                }
+                self.word("TO")?;
+                self.word("MONTH")?;
+                return Ok(DataType { name: vec![Name { text: "INTERVAL YEAR TO MONTH".into(), at }], sizes: Vec::new(), semantics: None, attribute: None, at });
+            }
+            if self.eat_word("DAY") {
+                if self.is_symbol("(") {
+                    return self.unexpected(". ) , @ % default");
+                }
+                self.word("TO")?;
+                self.word("SECOND")?;
+                if self.is_symbol("(") {
+                    return self.unexpected(". ) , @ % default");
+                }
+                return Ok(DataType { name: vec![Name { text: "INTERVAL DAY TO SECOND".into(), at }], sizes: Vec::new(), semantics: None, attribute: None, at });
+            }
+            return self.unexpected("day year");
+        }
+        let first = match &self.peek().kind {
+            Kind::Word(w) => {
+                let w = w.clone();
+                self.bump();
+                Name { text: w, at }
+            }
+            _ => self.name()?,
+        };
+        let mut name = vec![first];
+        while self.eat_symbol(".") {
+            name.push(self.name()?);
+        }
+        if self.is_symbol("(") {
+            let fixed = matches!(name[0].text.as_str(), "CHAR" | "CHARACTER" | "NCHAR");
+            if fixed {
+                return self.unexpected(") , default varying large");
+            }
+            // Measured: CAST('1' AS VARCHAR2(10)) is PLS-00103 at the parenthesis, and Oracle
+            // adds that "," was substituted for "(" to continue.
+            let t = self.peek();
+            return Err(Unparsed::Syntax {
+                at: t.at,
+                pls: 103,
+                message: format!(
+                    "Encountered the symbol \"{}\" when expecting one of the following:\n\n   . ) , @ % default\nThe symbol \",\" was substituted for \"(\" to continue.",
+                    shown(&t.kind)
+                ),
+            });
+        }
+        Ok(DataType { name, sizes: Vec::new(), semantics: None, attribute: None, at })
+    }
+
     fn primary(&mut self) -> Parsed<Expr> {
         let t = self.peek().clone();
         let at = t.at;
@@ -1537,6 +1622,7 @@ fn power(&mut self) -> Parsed<Expr> {
                 ExprKind::Boolean(w == "TRUE")
             }
             Kind::Word(w) if w == "CASE" => return self.case_expression(),
+            Kind::Word(w) if w == "CAST" && matches!(self.peek_at(1), Kind::Symbol("(")) => return self.cast_expression(),
             Kind::Word(w) if ["DATE", "TIMESTAMP", "INTERVAL"].contains(&w.as_str()) && matches!(self.peek_at(1), Kind::Text { .. }) => {
                 return self.datetime_literal()
             }

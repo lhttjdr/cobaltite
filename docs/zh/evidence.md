@@ -453,7 +453,24 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB 等；数值和数学函数在下一节，日期函数再下一节）。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（NLS_*、TO_CLOB 等；国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
+
+<a id="plsql-national-functions"></a>
+
+## PL/SQL：国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（Oracle Database Free 23.26）
+
+对 NCHAR 和 NVARCHAR2，解释器按 PL/SQL Language Reference 23 第 4 章（"PL/SQL Data Types"）；对 SOUNDEX（第 367 页）、COMPOSE（第 89 页）、DECOMPOSE（第 119 页）、NCHR 和 CAST（表 7-1，第 61 页），按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/national.toml 和 cast.toml。
+
+- **NCHAR 和 NVARCHAR2。** 国家字符集是 AL16UTF16，每个字符两个字节：NVARCHAR2 `'ééé'` 的 `LENGTHB` 是 6，NCHAR(5) `'ab'` 的 `LENGTHB` 是 10。长度按字符计：NVARCHAR2(5) 接受 `'ééé'`，不接受 `'abcdef'`。NCHAR 用空格补齐（`NCHAR(5) := 'ab'` 有 5 个字符），`NCHAR(3) := ''` 是三个空格。超出长度的值是 ORA-06502 "character string buffer too small"。
+- **SOUNDEX**（SQL Language Reference 23 第 7 章 SOUNDEX，第 367 页）取第一个 ASCII 字母的大写形式和至多三位数字：b、f、p、v 为 1；c、g、j、k、q、s、x、z 为 2；d、t 为 3；l 为 4；m、n 为 5；r 为 6。与前一字母数字相同的相邻字母略去；元音、h、w、y 或任何非 ASCII 字母都会重置。数字补零到四个字符：`SOUNDEX('Smith')` 和 `SOUNDEX('Smythe')` 是 S530，`'Ashcraft'` 是 A226，`'Pfister'` 是 P236，`'bib'` 和 `'b b'` 是 B100。没有 ASCII 字母时结果是 NULL（`''`、`'123'`、`'é'`）。NVARCHAR2 得到 NVARCHAR2：`SOUNDEX(NVARCHAR2 'Robert')` 是 R163，`LENGTHB(SOUNDEX(NVARCHAR2 'Robert'))` 是 8。
+- **COMPOSE**（第 7 章 COMPOSE，第 89 页）对得到的字符做规范合成，不分解输入，也不重排其组合记号：`'e'` + U+0301 是 U+00E9；`'e'` + U+0301 + U+0323 是 U+00E9 + U+0323；U+212B 保持不变；谚文字母 U+1100 + U+1161 合成为 U+AC00。NVARCHAR2 得到 NVARCHAR2：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` 是 6。
+- **DECOMPOSE**（第 7 章 DECOMPOSE，第 119 页）是 NFD，指定 `'COMPATIBILITY'` 时是 NFKD：`'é'` 是 `'e'` + U+0301，`'Å'` 是 `'A'` + U+030A，`'ﬁ'`（U+FB01）在规范形式下不变，在 COMPATIBILITY 下是 `'fi'`，`'²'` 不变，在 COMPATIBILITY 下是 `'2'`。组合记号按规范类别排序：`DECOMPOSE('é' + U+0323)` 是 `'e'` + U+0323 + U+0301。NVARCHAR2 得到 NVARCHAR2（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` 是 4）。形式为 NULL 或未知时是 ORA-06502，不带详细信息。
+- **NCHR**（第 7 章 NCHR）把数字向零截断小数后取其低 16 位作为 UTF-16 单元，返回 NVARCHAR2：`NCHR(65)` 是 `'A'`（`LENGTHB` 为 2），`NCHR(26085)` 是 `'日'`，`NCHR(131137)` 是 `'A'`，`NCHR(65.9)` 是 `'A'`。负数是不带详细信息的 ORA-06502，并且 ORA-06512 在语句的那一行之前先给出 "SYS.STANDARD" 第 563 行。
+- **CAST**（第 7 章 CAST，表 7-1 "Allowed Conversions for CAST"，第 61 页）。在 PL/SQL 中类型不能带长度、精度或标度：`CAST('1' AS VARCHAR2(10))` 在左括号处是 PLS-00103，Oracle 还会说用 "," 替换了 "(" 以继续。Oracle 不接受的 CAST 在操作数处是 PLS-00382 "expression is of wrong type"，语句处是 "Statement ignored"：同一文本族（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同一 TIMESTAMP 或区间类型、从数字到 RAW、PLS_INTEGER、从数字到 DATE 或从 DATE 到数字。
+  - 数字、文本和 BOOLEAN：`CAST(123 AS VARCHAR2)` 和 `CAST(123 AS CHAR)` 是 `'123'`；`CAST(TRUE AS NUMBER)` 是 1，`CAST(FALSE AS NUMBER)` 是 0；`CAST(TRUE AS VARCHAR2)` 是 `'TRUE'`；`CAST(0 AS BOOLEAN)` 和 `CAST(0.0 AS BOOLEAN)` 是 FALSE，`CAST(2 AS BOOLEAN)` 和 `CAST(-1 AS BOOLEAN)` 是 TRUE。文本去掉首尾空格，不区分大小写地接受 TRUE、YES、ON、T、Y、1 或 FALSE、NO、OFF、F、N、0；其他文本是不带详细信息的 ORA-06502。`CAST(NULL AS BOOLEAN)` 能编译，值为 NULL。
+  - 字符：`CAST(123 AS NCHAR)` 和 `CAST(123 AS CHAR)` 使用数据库字符集（`LENGTHB` 为 3），`CAST(123 AS NVARCHAR2)` 使用国家字符集（`LENGTHB` 为 6）；都不补齐。
+  - 日期和时间戳：DATE 到 VARCHAR2 按 NLS_DATE_FORMAT（`02-JAN-24`）；`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` 丢弃小数部分；TIMESTAMP 到 VARCHAR2 按 NLS_TIMESTAMP_FORMAT，小数有九位（`02-JAN-24 03.04.05.600000000 AM`）；文本按默认格式读取。DATE 到 DATE 允许；TIMESTAMP 到 TIMESTAMP 是 PLS-00382。
+  - 区间和 RAW：文本读作区间（`'2-3'` 为 INTERVAL YEAR TO MONTH，`'1 02:03:04'` 为 INTERVAL DAY TO SECOND）；`CAST('123' AS RAW)` 是 `0123`（LENGTH 4），`CAST('abc' AS RAW)` 是 `0ABC`，不是十六进制的文本是 ORA-06502 "hex to raw conversion error"，RAW 到 VARCHAR2 得到其十六进制字符。
 
 <a id="plsql-math-functions"></a>
 

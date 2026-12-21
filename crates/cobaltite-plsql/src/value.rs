@@ -23,6 +23,11 @@ pub enum Value {
     Text(String),
     /// A CHAR value, blank-padded to its length ("How Blank-Padding Works", LR 23, 4-24).
     Char(String),
+    /// An NVARCHAR2 value: text in the national character set, AL16UTF16 on Oracle Database
+    /// Free 23.26.4 (measured).
+    NText(String),
+    /// An NCHAR value, blank-padded to its length, in the national character set.
+    NChar(String),
     Boolean(bool),
     /// A DATE, without a fraction of a second.
     Date(DateTime),
@@ -129,6 +134,11 @@ pub enum Type {
     Varchar2 { size: u32, chars: bool },
     /// CHAR of this many bytes or characters; a variable holds it blank-padded.
     Char { size: u32, chars: bool },
+    /// NVARCHAR2 of at most this many characters, in the national character set (measured:
+    /// NVARCHAR2(5) takes 'ééé' but not 'abcdef', and LENGTHB('abc') is 6).
+    Nvarchar2 { size: u32 },
+    /// NCHAR of this many characters, blank-padded with spaces, in the national character set.
+    Nchar { size: u32 },
     /// RAW of this many bytes; a value is its hexadecimal characters in upper case (measured:
     /// RAW(3) := 'A1B2C3' has length 6 and rawtohex A1B2C3; RAW(3) := 'ABC' is 0ABC).
     Raw { size: u32 },
@@ -152,7 +162,7 @@ impl Type {
     pub fn family(&self) -> Family {
         match self {
             Type::Number { .. } | Type::Integer { .. } => Family::Number,
-            Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } => Family::Text,
+            Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Family::Text,
             Type::Boolean => Family::Boolean,
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
@@ -213,7 +223,7 @@ impl Value {
         match self {
             Value::Null => None,
             Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-            Value::Text(_) | Value::Char(_) => Some(Family::Text),
+            Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
             Value::Boolean(_) => Some(Family::Boolean),
             Value::Date(_) | Value::Timestamp(..) => Some(Family::Datetime),
             Value::YearMonth(_) => Some(Family::YearMonth),
@@ -226,13 +236,13 @@ impl Value {
 
     /// NULL, or the empty literal '', which is NULL in every context but a CHAR.
     pub fn is_null_like(&self) -> bool {
-        matches!(self, Value::Null) || matches!(self, Value::Text(s) | Value::Char(s) if s.is_empty())
+        matches!(self, Value::Null) || matches!(self, Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) if s.is_empty())
     }
 
     /// The text of a value which is of the TEXT family.
     pub fn text_of(&self) -> Option<&str> {
         match self {
-            Value::Text(s) | Value::Char(s) => Some(s),
+            Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => Some(s),
             _ => None,
         }
     }
@@ -243,5 +253,19 @@ impl Value {
         } else {
             Value::Text(s)
         }
+    }
+
+    /// An NVARCHAR2 value.
+    pub fn ntext(s: String) -> Value {
+        if s.is_empty() {
+            Value::Null
+        } else {
+            Value::NText(s)
+        }
+    }
+
+    /// Whether the text of the value is in the national character set (NVARCHAR2 or NCHAR).
+    pub fn national(&self) -> bool {
+        matches!(self, Value::NText(_) | Value::NChar(_))
     }
 }
