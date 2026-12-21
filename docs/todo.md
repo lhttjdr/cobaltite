@@ -288,11 +288,14 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         columns and
         variables of other types than numbers and texts; the errors of the compilation other than
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
-      - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
-        LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, FORALL SAVE EXCEPTIONS
-        and SQL%BULK_ROWCOUNT, the other SQL functions and packages (the math functions, NLS_*,
-        SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs
-        the database), other versions than 23, and the Java side (#39).
+      - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,
+        REF CURSOR/SYS_REFCURSOR with OPEN FOR, EXECUTE IMMEDIATE and dynamic PL/SQL blocks
+        (tests/cases/cursors.toml, input.md, evidence.md); strong REF CURSOR RETURN, %ROWTYPE and
+        FETCH into records, BULK COLLECT/FETCH BULK/OPEN FOR BULK and the cursor iteration
+        controls of a cursor variable (LR 23, ch. 14, cursor_iteration_control) remain;
+      - FORALL SAVE EXCEPTIONS and SQL%BULK_ROWCOUNT, the other SQL functions and packages (the
+        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the
+        others; DBMS_LOB needs the database), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects

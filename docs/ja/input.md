@@ -1008,6 +1008,15 @@ plsql = "interpreter"
 - FORALL（LR 23 第 13 章「FORALL Statement」）：INSERT、UPDATE、DELETE、MERGE が各添字について実行されます。反復変数は DML 文の中でコレクションの添字 `a(i)` としてだけ使え、配列としてバインドされます（ほかの場所ではその位置に PLS-00430、文の位置に PLS-00435。まったくないときは PLS-00435 だけ）。範囲は `low .. high`、コレクションの `INDICES OF` [BETWEEN]、PLS_INTEGER のコレクションの `VALUES OF` です。SQL%ROWCOUNT はすべての反復の行数です。エラーが起きると止まり、それまでの反復の行は残り、後の反復は実行されません。SAVE EXCEPTIONS、その中の RETURNING INTO、空のコレクションの VALUES OF、そのほかの範囲は拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
 - まだ拒否するもの：WHERE CURRENT OF、数値とテキスト以外の型の列や変数（DATE をテキストに入れるのは可）。
 
+カーソルと動的 SQL はインタープリターで扱われます（LR 23 の第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 14 章の "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
+
+- 明示カーソル：パラメータと既定値付きの DECLARE、OPEN（位置引数と名前付き引数）、FETCH、CLOSE、`%ISOPEN`、`%FOUND`、`%NOTFOUND`、`%ROWCOUNT`、`FOR r IN c` ループ。`FOR r IN (SELECT ...)` やカーソルに対する FOR ループは暗黙レコードの列を記述します。
+- カーソル変数：弱い `REF CURSOR` 型と `SYS_REFCURSOR`、静的問合せまたは動的文字列 `[USING ...]` の `OPEN cv FOR`、同じ属性、代入（カーソルは共有されます）、再オープン。
+- 動的 SQL：`INTO`、`USING [IN | OUT | IN OUT]`、`RETURNING INTO` 付きの `EXECUTE IMMEDIATE`、動的 PL/SQL ブロック、動的文字列の `OPEN cv FOR`。`INTO` のない `SELECT` は実行されません。同じプレースホルダ名は SQL 文では別々のバインド、PL/SQL ブロックでは一つのバインドです。引数の不足・過剰は ORA-01008・ORA-01006、OUT 位置の IN バインドと IN 位置の OUT バインドは ORA-06536・ORA-06537、`INTO` や `OPEN FOR` の文字列で OUT・IN OUT を使うと PLS-00254 です。複数行を返す動的 DML の `RETURNING INTO` は最初の行をターゲットに入れてから TOO_MANY_ROWS を起こし、捕捉したときの SQLERRM は DML Returning のメッセージです。
+- データベースがあるときは、カーソルは `Sql::open`・`fetch`・`close`・`describe`・`execute_returning` を通じてデータベースの実際のカーソルを使います。ないときは入力の記述の答えが問合せの行を返し、動的 SQL は文の文面とプレースホルダで一致します。
+- まだ拒否するもの：強い `REF CURSOR ... RETURN`、`%ROWTYPE` とレコードへの FETCH、BULK COLLECT、FETCH BULK、OPEN FOR BULK、FORALL、FOR ループのカーソル変数の反復型（弱いカーソル変数の `FOR r IN cv` は PLS-00859）、`USING` 付きの静的な `OPEN cv FOR` 問合せ（Oracle の SQL パーサーが拒否します）。
+- テスト：`crates/cobaltite-plsql/tests/cases/cursors.toml`（Oracle Database Free 23.26.4 と照合）、`cursors_and_dynamic_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）。
+
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 
 - ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。

@@ -39,6 +39,9 @@ pub enum Value {
     /// A collection which exists; a null varray or nested table is [`Value::Null`] (LR 23, ch. 6,
     /// "Collection Types", Uninitialized Status).
     Collection(Collection),
+    /// An open cursor variable: the identity of its cursor in the interpreter. One which is not
+    /// open is [`Value::Null`] (LR 23, ch. 7, "Cursor Variables").
+    Cursor(u64),
 }
 
 /// The elements of a collection.
@@ -105,6 +108,8 @@ pub enum Family {
     Datetime,
     YearMonth,
     DaySecond,
+    /// A cursor variable (REF CURSOR or SYS_REFCURSOR).
+    Cursor,
     /// A record or a collection, of the type with this id: it fits only that type.
     Composite(u32),
 }
@@ -131,6 +136,8 @@ pub enum Type {
     DaySecond { day: u32, fraction: u32 },
     Record(Rc<RecordType>),
     Collection(Rc<CollectionType>),
+    /// A cursor variable (REF CURSOR or SYS_REFCURSOR), weak or strong.
+    RefCursor,
 }
 
 impl Type {
@@ -142,6 +149,7 @@ impl Type {
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
             Type::DaySecond { .. } => Family::DaySecond,
+            Type::RefCursor => Family::Cursor,
             Type::Record(r) => Family::Composite(r.id),
             Type::Collection(c) => Family::Composite(c.id),
         }
@@ -163,6 +171,7 @@ impl Value {
             Value::Date(_) | Value::Timestamp(..) => Some(Family::Datetime),
             Value::YearMonth(_) => Some(Family::YearMonth),
             Value::DaySecond(_) => Some(Family::DaySecond),
+            Value::Cursor(_) => Some(Family::Cursor),
             // Of the type of the variable which has it, which the value does not tell.
             Value::Record(_) | Value::Collection(_) => None,
         }
