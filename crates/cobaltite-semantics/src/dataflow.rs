@@ -920,8 +920,16 @@ pub fn sql_tables(exec: &Rc<Tree>) -> Vec<(String, String)> {
     let Some(s) = first_below(exec, "sqlStatement").and_then(|s| s.children().into_iter().find(|c| c.is_node() && !c.is_node_named("atDatabase"))) else {
         return Vec::new();
     };
+    // INSERT, UPDATE and DELETE of a block have the returning clause of PL/SQL (plsqlInsert,
+    // plsqlUpdate, plsqlDelete), around the node of the statement of SQL.
+    let statement_of = |c: Rc<Tree>| match c.name().unwrap_or_default() {
+        "plsqlInsert" => c.child_named("insertStatement").unwrap_or(c),
+        "plsqlUpdate" => c.child_named("updateStatement").unwrap_or(c),
+        "plsqlDelete" => c.child_named("deleteStatement").unwrap_or(c),
+        _ => c,
+    };
     let statements = match s.is_node_named("plsqlBlockStatement") {
-        true => all_below(&s, "plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node())).collect(),
+        true => all_below(&s, "plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node()).map(statement_of)).collect(),
         false => vec![s],
     };
     let mut out: Vec<(String, String)> = statements.iter().flat_map(statement_tables).collect();

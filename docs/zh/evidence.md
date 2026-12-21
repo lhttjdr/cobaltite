@@ -523,6 +523,12 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 整个集合被替换：关联数组原有的元素消失（两行之前有 a(5) 和 a(10)，之后只有 a(1) 和 a(2)）；null 的嵌套表被初始化。
   - 列像赋值一样转换为元素类型：数字进入 VARCHAR2 集合，表示数字的文本进入 NUMBER 集合。
   - 以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并在该处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`。不是集合的目标由解释器拒绝，因为 Oracle 的 PLS-00497 报在别处（标量报在语句开始处，记录报在目标处）。
+- **RETURNING INTO**（LR 23 第 14 章 RETURNING INTO Clause，14-157 至 14-160；2026-12-21 实测）。用例在 sql.toml。
+  - 带 RETURNING 表达式 INTO 变量的 INSERT、UPDATE 和 DELETE 把该行的值放入变量，SQL%ROWCOUNT 为 1；记录目标得到该行的各字段。
+  - 没有行时目标保持原值，SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。RETURNING 表达式中的 PL/SQL 变量是绑定变量。
+  - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，并在其处理程序中 SQL%ROWCOUNT 为该语句处理的行数（2）。
+  - 编译时：未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，并在语句开始处带 SQL Statement ignored；记录的字段数与表达式数不同时也一样。
+  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057）、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
 <a id="plsql-host-tables"></a>

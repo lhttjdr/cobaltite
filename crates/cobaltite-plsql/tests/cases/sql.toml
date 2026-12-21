@@ -482,3 +482,169 @@ manual = "LR 23, ch. 13, BULK COLLECT Clause"
 block = "DECLARE v NUMBER; BEGIN SELECT N BULK COLLECT INTO v FROM PLSQL_T; END;"
 binds = []
 refused = "BULK COLLECT INTO a target which is no collection"
+
+[[case]]
+name = "RETURNING INTO of INSERT, UPDATE and DELETE gives the values and SQL%ROWCOUNT is 1"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (3, 'three') RETURNING N, S INTO :1, :2;
+  :3 := SQL%ROWCOUNT;
+  UPDATE PLSQL_T SET S = 'THREE' WHERE N = 3 RETURNING S INTO :2;
+  DELETE FROM PLSQL_T WHERE N = 3 RETURNING N INTO :1;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "THREE" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO with no row leaves the target and SQL%ROWCOUNT is 0"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER := 99;
+BEGIN
+  UPDATE PLSQL_T SET S = 'x' WHERE N = 999 RETURNING N INTO v;
+  :1 := v;
+  :2 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "99" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO of more than one row is TOO_MANY_ROWS, and the changes are undone"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; ch. 12, Predefined Exceptions; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  UPDATE PLSQL_T SET S = 'X' RETURNING N INTO v;
+  :1 := v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  :3 := SQLERRM;
+  SELECT S INTO :4 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :5 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "-1422" },
+  { value = "2" },
+  { value = "ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows" },
+  { value = "one" },
+  { value = "two" },
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a record gets its fields"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+DECLARE
+  TYPE r IS RECORD (n NUMBER, s VARCHAR2(10));
+  v r;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (4, 'four') RETURNING N, S INTO v;
+  :1 := v.n;
+  :2 := v.s;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "4" }, { value = "four" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in an expression of RETURNING is a bind variable"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE k NUMBER := 10; v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (5, 'five') RETURNING N + k INTO v;
+  :1 := v;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "15" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO an undeclared target is PLS-00201 with ORA-03057"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO w;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 65:",
+  "PLS-00201: identifier 'W' must be declared",
+  "ORA-06550: line 4, column 65:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a constant is PLS-00403 with ORA-03057"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v CONSTANT NUMBER := 1;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO v;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 65:",
+  "PLS-00403: expression 'V' cannot be used as an INTO-target of a SELECT/FETCH statement",
+  "ORA-06550: line 4, column 65:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of more expressions than targets is ORA-00947 at the semicolon"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N, S INTO v;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 69:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of fewer expressions than targets is ORA-00913 at the semicolon"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER; t VARCHAR2(10);
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO v, t;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 69:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true

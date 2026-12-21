@@ -213,6 +213,13 @@ pub trait Database {
     /// then one for each host variable of INTO ([`Returning`]): the rows which it changed, and
     /// for each of them what it returned, NULL as `None`; a locator as an empty text for a LOB.
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
+    /// As [`Database::returning`] for the RETURNING INTO statement of a block of PL/SQL (LR 23,
+    /// ch. 14, "RETURNING INTO Clause"): when the statement processed more than one row, which
+    /// PL/SQL tells as ORA-01422, the statement's changes are undone, as PL/SQL rolls back a
+    /// statement which fails, and `count` with no row is given back for the caller to raise it.
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.returning(text, binds, into)
+    }
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
     /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
     /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators.
@@ -496,6 +503,10 @@ impl Database for Logged {
             .collect();
         self.log(vec![Json::Text("returning"), Json::Text(text), binds_json(binds), Json::List(kinds)]);
         self.inner.returning(text, binds, into)
+    }
+
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner.returning_plsql(text, binds, into)
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {

@@ -1512,8 +1512,9 @@ it goes to the answers of the description of the input; a statement without an a
   ([evidence.md](evidence.md#plsql-static-sql)).
 - With answers, an answer is found by the text of the statement as the block has it, with the names
   of the host variables, and by `with`. A query gets `rows`; INSERT, UPDATE, DELETE and MERGE need
-  `row-count`; an error is `sqlcode` with `message`, which SQLERRM gives. A variable of PL/SQL in the
-  statement is refused, as only a database tells whether it is a column:
+  `row-count`; INSERT, UPDATE and DELETE with RETURNING INTO get `rows`, the values which it
+  returns, and `row-count`; an error is `sqlcode` with `message`, which SQLERRM gives. A variable of
+  PL/SQL in the statement is refused, as only a database tells whether it is a column:
 
   ```toml
   [[sql]]
@@ -1538,8 +1539,19 @@ it goes to the answers of the description of the input; a statement without an a
   number into a NUMBER). A host table `:T` whole is the target as any collection. An associative
   array indexed by VARCHAR2 is PLS-00657 at the target, with ORA-03056 and Statement ignored; a
   target which is no collection is refused ([evidence.md](evidence.md#plsql-static-sql)).
-- Refused still: RETURNING INTO, WHERE CURRENT OF, and columns or variables of other types than
-  numbers and texts (a DATE into a text is done).
+- RETURNING ... INTO of INSERT, UPDATE and DELETE (LR 23, ch. 14, "RETURNING INTO Clause"): the
+  values go into variables, a record, or host variables, converted as an assignment converts them.
+  With no row the targets keep their values and SQL%ROWCOUNT is 0; more than one row is
+  TOO_MANY_ROWS (ORA-01422 with "DML Returning: Too many rows"), the statement's changes are undone
+  as a failing statement of PL/SQL is, and SQL%ROWCOUNT is the rows which the statement processed.
+  The database gets `RETURNING expr INTO :placeholders` and gives the values back. An undeclared
+  target is PLS-00201 and a constant PLS-00403, each with ORA-03057 at the target; too few or too
+  many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the
+  statement, and the same for the fields of a record. More than one record target, BULK COLLECT of
+  RETURNING INTO, and targets of types other than numbers and texts are refused
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers and texts
+  (a DATE into a text is done).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and

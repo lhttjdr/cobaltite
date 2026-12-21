@@ -167,6 +167,22 @@ pub struct SqlStatement {
     /// SELECT: BULK COLLECT INTO, whose targets are collections (LR 23, ch. 13, "BULK COLLECT
     /// Clause").
     pub bulk: bool,
+    /// INSERT, UPDATE and DELETE: RETURNING ... INTO (LR 23, ch. 14, "RETURNING INTO Clause").
+    pub returning: Option<Returning>,
+    /// Where the semicolon after the statement is, where Oracle tells ORA-00913 and ORA-00947 of
+    /// its INTO targets (measured on Oracle Free 23.26.4).
+    pub end: Pos,
+}
+
+/// The RETURNING clause of INSERT, UPDATE or DELETE: its expressions are the tokens before
+/// `into`, and `exprs` how many of them there are.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Returning {
+    pub targets: Vec<Expr>,
+    /// The tokens from INTO (or BULK COLLECT) up to and including the targets.
+    pub into: std::ops::Range<usize>,
+    pub exprs: usize,
+    pub bulk: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]

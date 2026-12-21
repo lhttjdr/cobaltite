@@ -15,7 +15,7 @@ use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, parse_expression, Unparsed};
 use crate::reserved::plsql_reserved;
 use crate::value::{Collection, CollectionKind, CollectionType, Family, Type, Value};
-use crate::{Answered, Bind, BindKind, Checked, Failed, Sql, Statement as SqlCall};
+use crate::{Answered, Bind, BindKind, Checked, Failed, ReturnKind, Sql, Statement as SqlCall};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
 #[path = "functions.rs"]
@@ -359,6 +359,9 @@ struct Resolved {
     text: String,
     written: String,
     slots: Vec<Slot>,
+    /// RETURNING INTO: the type of each value which it gives back, one for each placeholder of
+    /// INTO in `text`.
+    kinds: Vec<ReturnKind>,
 }
 
 /// The text of a token of a statement of SQL.
@@ -408,6 +411,10 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: 
             i = into.end;
             continue;
         }
+        if let Some(into) = q.returning.as_ref().filter(|r| database && r.into.start == i) {
+            i = into.into.end;
+            continue;
+        }
         let t = &q.tokens[i];
         let dot = matches!(t.kind, Kind::Symbol("." | "@"));
         if !glued && !dot {
@@ -445,6 +452,21 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: 
             k => out.push_str(&token_text(k)),
         }
         i += 1;
+    }
+    // The database text of RETURNING ... INTO has the placeholders of INTO after the values of
+    // the statement; the PL/SQL targets themselves are not of the database.
+    if database {
+        if let Some(r) = q.returning.as_ref() {
+            // One placeholder for each expression of RETURNING: a record target has one for
+            // each of its fields (r.exprs), and separate targets are one for each.
+            out.push_str(" INTO ");
+            for j in 0..r.exprs {
+                if j > 0 {
+                    out.push_str(", ");
+                }
+                out.push_str(&format!(":{}", slots.len() + j + 1));
+            }
+        }
     }
     (out, offsets, slots)
 }
@@ -1235,7 +1257,7 @@ impl<'a> Checker<'_, '_, 'a> {
         let mut out = Vec::new();
         let mut i = 0;
         while i < q.tokens.len() {
-            let in_into = q.into.as_ref().is_some_and(|r| r.contains(&i));
+            let in_into = q.into.as_ref().is_some_and(|r| r.contains(&i)) || q.returning.as_ref().is_some_and(|r| r.into.contains(&i));
             let after_dot = i > 0 && matches!(kind(i - 1), Some(Kind::Symbol(".")));
             if let (false, false, Some(first)) = (in_into, after_dot, name(i)) {
                 match kind(i + 1) {
@@ -1362,6 +1384,18 @@ impl<'a> Checker<'_, '_, 'a> {
         if !targets {
             return;
         }
+        // RETURNING ... INTO (LR 23, ch. 14, "RETURNING INTO Clause"): the targets are PL/SQL
+        // variables or a record, and the type of each value which the database gives back is
+        // theirs (measured: a constant PLS-00403, an undeclared target PLS-00201, each with
+        // ORA-03057 at it; the number of targets with ORA-00947 or ORA-00913 at the semicolon).
+        let kinds = if q.returning.is_some() {
+            match self.returning_check(q, &ignored) {
+                Some(k) => k,
+                None => return,
+            }
+        } else {
+            Vec::new()
+        };
         let candidates = self.candidates(q);
         let mut as_binds: Vec<Candidate> = Vec::new();
         // COMMIT, ROLLBACK and SAVEPOINT have nothing to parse. LOCK TABLE and SET TRANSACTION
@@ -1441,7 +1475,114 @@ impl<'a> Checker<'_, '_, 'a> {
         }
         let (text, _, slots) = sql_text(q, &as_binds, true, self.m.reserved);
         let (written, _, _) = sql_text(q, &[], false, self.m.reserved);
-        self.m.resolved.insert(statement, Resolved { text, written, slots });
+        self.m.resolved.insert(statement, Resolved { text, written, slots, kinds });
+    }
+
+    /// The targets of RETURNING ... INTO: their types, and the kind of each value the database
+    /// gives back; `None` when the compilation has errors (pushed) or is refused.
+    fn returning_check(&mut self, q: &SqlStatement, ignored: &Then) -> Option<Vec<ReturnKind>> {
+        let r = q.returning.as_ref()?;
+        let mut resolved: Vec<Type> = Vec::new();
+        let mut ok = true;
+        for t in &r.targets {
+            let ty = match &t.kind {
+                ExprKind::Bind(b) => self.m.variable(self.m.bind(b)).data_type.clone(),
+                ExprKind::Name(n) => {
+                    let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                    let bad = match self.m.find(n) {
+                        None => Some((201, format!("identifier '{}' must be declared", n[0].text))),
+                        Some(p) if self.m.variable(p).constant => {
+                            Some((403, format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement")))
+                        }
+                        Some(_) => None,
+                    };
+                    if let Some((pls, message)) = bad {
+                        self.errors.push(Compiled { at: t.at, pls, message, then: Then::Nothing });
+                        self.errors.push(Compiled {
+                            at: t.at,
+                            pls: 0,
+                            message: "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause".into(),
+                            then: ignored.clone(),
+                        });
+                        ok = false;
+                        continue;
+                    }
+                    let p = self.m.find(n).expect("it is declared");
+                    self.m.variable(p).data_type.clone()
+                }
+                _ => match self.m.designate(t) {
+                    Some(composite::Designated::Path(p)) => {
+                        if p.is_constant() {
+                            let shown = target_text(t);
+                            self.errors.push(Compiled {
+                                at: t.at,
+                                pls: 403,
+                                message: format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement"),
+                                then: Then::Nothing,
+                            });
+                            self.errors.push(Compiled {
+                                at: t.at,
+                                pls: 0,
+                                message: "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause".into(),
+                                then: ignored.clone(),
+                            });
+                            ok = false;
+                            continue;
+                        }
+                        p.data_type().clone()
+                    }
+                    _ => {
+                        self.refuse(format!("RETURNING INTO this target (line {}, column {})", t.at.line, t.at.column));
+                        return None;
+                    }
+                },
+            };
+            resolved.push(ty);
+        }
+        if !ok {
+            return None;
+        }
+        let records = resolved.iter().filter(|ty| matches!(ty, Type::Record(_))).count();
+        if records > 1 || records == 1 && resolved.len() > 1 {
+            self.refuse("RETURNING INTO more than one record, which Oracle Database Free 23.26.4 tells as PLS-00494 coercion into multiple record targets not supported (measured)".into());
+            return None;
+        }
+        let mut kinds = Vec::new();
+        if let Some(Type::Record(rec)) = resolved.first() {
+            if rec.fields.len() != r.exprs {
+                let what = if rec.fields.len() < r.exprs { "PL/SQL: ORA-00947: not enough values" } else { "PL/SQL: ORA-00913: too many values" };
+                self.errors.push(Compiled { at: q.end, pls: 0, message: what.into(), then: ignored.clone() });
+                return None;
+            }
+            for f in &rec.fields {
+                match f.data_type.family() {
+                    Family::Number => kinds.push(ReturnKind::Number),
+                    Family::Text => kinds.push(ReturnKind::Text),
+                    _ => {
+                        self.refuse(format!("RETURNING INTO a record with a field of a type other than numbers and texts (line {}, column {})", r.targets[0].at.line, r.targets[0].at.column));
+                        return None;
+                    }
+                }
+            }
+        } else {
+            if resolved.len() != r.exprs {
+                let what = if resolved.len() < r.exprs { "PL/SQL: ORA-00947: not enough values" } else { "PL/SQL: ORA-00913: too many values" };
+                self.errors.push(Compiled { at: q.end, pls: 0, message: what.into(), then: ignored.clone() });
+                return None;
+            }
+            for ty in &resolved {
+                match ty.family() {
+                    Family::Number => kinds.push(ReturnKind::Number),
+                    Family::Text => kinds.push(ReturnKind::Text),
+                    _ => {
+                        let t = &r.targets[kinds.len()];
+                        self.refuse(format!("RETURNING INTO a variable of a type other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
+                        return None;
+                    }
+                }
+            }
+        }
+        Some(kinds)
     }
 
     fn sequence(&mut self, statements: &'a [Statement]) {
@@ -2725,6 +2866,29 @@ impl Machine<'_> {
             binds.push((name, Bind { value, kind }));
         }
         let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: q.kind == SqlKind::Select };
+        // RETURNING INTO (LR 23, ch. 14, "RETURNING INTO Clause"): with no row the targets keep
+        // their values and SQL%ROWCOUNT is 0; with more rows than one it is TOO_MANY_ROWS
+        // (ORA-01422, with "DML Returning: Too many rows"), and SQL%ROWCOUNT is the rows which
+        // the statement processed (measured on Oracle Free 23.26.4: 2 in its handler).
+        if q.returning.is_some() {
+            let (count, rows) = match self.sql.execute_returning(&call, &r.kinds) {
+                Ok(x) => x,
+                Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
+                Err(Failed::Database { code, message }) => {
+                    self.rowcount = Some(0);
+                    return Err(Stop::Raised(Raised::new(code, message)));
+                }
+            };
+            self.rowcount = Some(count.max(rows.len() as u64));
+            if count > 1 || rows.len() > 1 {
+                return Err(Stop::Raised(Raised::new(
+                    1422,
+                    "ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows".into(),
+                )));
+            }
+            self.returning_into(q, &rows, at)?;
+            return Ok(());
+        }
         let executed = if q.bulk { self.sql.execute_bulk(&call) } else { self.sql.execute(&call) };
         let done = match executed {
             Ok(done) => done,
@@ -2819,6 +2983,58 @@ impl Machine<'_> {
                 let v = fitted(value, &var.data_type, var.not_null, at)?;
                 self.variable_mut(p).value = v;
             }
+        }
+        Ok(())
+    }
+
+    /// The type of a variable, a bind variable or a part of one, as a target of INTO.
+    fn target_type(&self, t: &Expr) -> Option<Type> {
+        match &t.kind {
+            ExprKind::Bind(b) => Some(self.variable(self.bind(b)).data_type.clone()),
+            ExprKind::Name(n) => self.find(n).map(|p| self.variable(p).data_type.clone()),
+            _ => match self.designate(t) {
+                Some(composite::Designated::Path(p)) => Some(p.data_type().clone()),
+                _ => None,
+            },
+        }
+    }
+
+    /// Assigns a value to a variable, a part of it or a bind variable.
+    fn assign_whole(&mut self, t: &Expr, v: Value, at: Pos) -> Done<()> {
+        if let Some(done) = self.assign_path_value(t, v.clone(), at) {
+            return done;
+        }
+        let p = self.place(t)?;
+        let var = self.variable(p);
+        let v = fitted(v, &var.data_type, var.not_null, at)?;
+        self.variable_mut(p).value = v;
+        Ok(())
+    }
+
+    /// Puts the values which RETURNING ... INTO gave back into its targets: a record gets the
+    /// fields of the row, or each target its value, converted as an assignment converts.
+    fn returning_into(&mut self, q: &SqlStatement, rows: &[Vec<Bind>], at: Pos) -> Done<()> {
+        let Some(r) = &q.returning else { return Ok(()) };
+        let Some(row) = rows.first() else { return Ok(()) };
+        if r.targets.len() == 1 {
+            if let Some(Type::Record(rec)) = self.target_type(&r.targets[0]) {
+                if row.len() != rec.fields.len() {
+                    return Err(not_yet("a RETURNING INTO a record whose fields are not one for each value"));
+                }
+                let mut values = Vec::with_capacity(row.len());
+                for (f, b) in rec.fields.iter().zip(row) {
+                    let v = cell_value(b)?;
+                    values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                }
+                return self.assign_whole(&r.targets[0], Value::Record(values), at);
+            }
+        }
+        if row.len() != r.targets.len() {
+            return Err(not_yet("a RETURNING INTO whose values are not one for each target"));
+        }
+        for (t, b) in r.targets.iter().zip(row) {
+            let v = cell_value(b)?;
+            self.assign_whole(t, v, at)?;
         }
         Ok(())
     }
