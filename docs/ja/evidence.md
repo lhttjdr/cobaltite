@@ -407,12 +407,21 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 
 ## PL/SQL：Oracle Database Free 23.26 での制御文
 
-インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml にあります。
+インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図、および第 14 章のイテレーター（FOR LOOP Statement Overview、Iterator）に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml と collections.toml にあります。
 
 - **FOR の境界。**
   - 一度だけ評価され、ゼロから遠い方向に四捨五入されます：`1.5..3.5` は 2、3、4 です。
   - NULL の境界は ORA-06502、PLS_INTEGER を超える境界は ORA-01426 です。
   - BOOLEAN の境界は PLS-00862 で、範囲の先頭の位置で報告されます。
+- **21c の FOR の反復制御。**
+  - 反復変数の暗黙の型は表 14-1 のとおりです：ステップ制御と単一式制御は PLS_INTEGER、VALUES OF はコレクションの要素型、INDICES OF はその索引型、PAIRS OF は索引型と要素型です。明示的な型は各値を変換し、それを超える値は ORA-06502 です（`NUMBER(2)` に 100）。
+  - 境界、ステップ、単一式は反復変数の型に変換されます：PLS_INTEGER では `BY 2.5` は 3、`BY 0.5` は 1、`BY 0.4` は 0 で ORA-06502 です。`FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` は 1、1.3、1.6、1.9 です。ステップが 0、負、NULL なら ORA-06502、数でないテキストは詳細つきの ORA-06502 です。
+  - 範囲の最後の値の次の値は、型に変換する前に範囲で判定されます：`2147483645..2147483647 BY 2` は ORA-01426 を出さずに終わります（ステップや境界が PLS_INTEGER を超えると制御の開始時に ORA-01426）。
+  - 反復変数は MUTABLE でない限り、またすべての制御がカーソル制御でない限り不変です：代入は PLS-00363 です。MUTABLE のとき、ステップ制御と REPEAT 制御の次の値は変更後の値から計算されます。VALUES OF、INDICES OF、PAIRS OF の値は列を変えません。INDICES OF と PAIRS OF の索引の反復変数は MUTABLE にできません：PLS-00861 は line 0, column 0、PLS-00854 は反復変数の位置です。
+  - 最初の制御の反復変数はその型の既定値 NULL です：`FOR i IN i + 1..3` は実行時に ORA-06502 です。制御の間、反復変数は最後の値（WHILE が TRUE でなかった値も含む）を保ち、値を一つも生まない制御は値を変えません。
+  - コレクションの変数は各ステップで読み直されます（マニュアルはループ内でコレクションを変更したときの動作を規定していません）：ループ本体で現在のキーより後のキーに追加した要素は見え、削除した要素は飛ばされます（テキストはキーのバイナリ順：'C' < 'a' < 'b'）。NULL のネスト表と空の連想配列は値を生みません。
+  - 同じ制御では WHILE が WHEN より先に評価され、BOOLEAN でない式は PLS-00382 です。WHEN の後の WHILE は WHILE の位置の PLS-00103 で、式の期待される記号の一覧が出ます。
+  - エラー：PLS-00855（PAIRS OF の反復変数が一つ、制御の位置）、PLS-00856（PAIRS OF でない制御の反復変数が二つ、制御の位置）、PLS-00857（単一式の REVERSE、その位置）、PLS-00860（式がコレクションでない、line 0, column 0）、PLS-00862（反復変数の型が制御と互換でない、制御または範囲の先頭の位置）、PLS-00863（反復変数は数値型でなければならない、その名前の位置）、PLS-00364（暗黙の型のループ索引変数が自分のコレクション制御の式にある、使用の位置）。
 - **ラベル。**
   - END LOOP や END CASE の後のラベルは、その文のラベルでなくてもかまいません。
   - 入れ子の二つのループが同じラベルを持つとき、そのラベルの EXIT や CONTINUE は内側のループに働きます。
@@ -422,7 +431,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - IF や CASE の分岐の中のラベルへは PLS-00375 です。このとき "Statement ignored" は、その分岐を始める THEN や ELSE の位置で報告されます。
   - ループやブロックの中のラベルは外から見えません：PLS-00201。
   - 二つの文が持つラベルは PLS-00371 です。
-- **未実装で拒否するもの：** 21c が FOR に加えた反復制御（BY、WHEN、WHILE、REPEAT、複数の制御、VALUES OF、INDICES OF、PAIRS OF、反復変数の型）と、第 10 単元のカーソル FOR ループ。
+- **未実装で拒否するもの：** 第 10 単元のカーソル FOR ループと、イテレーターのカーソル反復制御（LR 23, ch. 14, cursor_iteration_control）。
 
 ## PL/SQL：Oracle Database Free 23.26 での式の中の SQL 関数
 
@@ -436,7 +445,52 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 日付の ROUND と TRUNC、127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数（日付の関数は次の節にあります）。
+
+<a id="plsql-date-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での日付の関数
+
+ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付の関数（SQL Language Reference 23 の第 7 章と表 7-19 "ROUND and TRUNC Date Functions"）について、インタープリターは第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20 と 2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/date_functions.toml にあります。
+
+- **引数と結果。**
+  - 日付の引数は DATE、TIMESTAMP、または既定の書式で読めるテキストで、数は NUMBER またはテキストです（実測：`ADD_MONTHS(1, 1)`、`ADD_MONTHS(DATE '2020-01-01', DATE '2020-01-01')`、`ADD_MONTHS(DATE '2020-01-01', INTERVAL '1' DAY)`、`LAST_DAY(1)`、`MONTHS_BETWEEN(DATE '2020-01-01', 1)`、`NEXT_DAY(1, 'MON')` は関数名の位置で PLS-00306 と "Statement ignored"）。ほかの引数は BOOLEAN ではいけません。NEXT_DAY の曜日や ROUND の書式に DATE を渡すとコンパイルは通り、実行する所でテキストに変換されます：`NEXT_DAY(DATE '2020-01-01', DATE '2020-01-01')` は ORA-01846、`ROUND(date, date)` は ORA-01821 です（ほかの書式とともに下で拒否します）。
+  - ADD_MONTHS、LAST_DAY、NEXT_DAY と TIMESTAMP の ROUND・TRUNC は DATE を返します：秒の小数は落ち（`ADD_MONTHS(TIMESTAMP '2020-01-31 01:02:03.5', 1)` は 2020-02-29 01:02:03）、ROUND と TRUNC も数えません（`ROUND(TIMESTAMP '2020-01-01 11:59:59.6', 'DD')` は 2020-01-01 00:00:00、'MI' ならその分）。
+  - NULL の引数は NULL を返します。ROUND と TRUNC の書式が NULL か空のテキストなら ORA-01899 です（下）。
+- **ADD_MONTHS。** 月の数は 0 の方向に切り捨てます（1.9 は 1、-1.9 は -1）。日付がその月の最終日か、行き先の月にその日がないときは、行き先の月の最終日です（`ADD_MONTHS(DATE '2020-01-31', 1)` は 2020-02-29、`ADD_MONTHS(DATE '2020-02-29', 1)` は 2020-03-31、`ADD_MONTHS(DATE '2020-04-30', -2)` は 2020-02-29）。ほかの日は日を保ちます（`ADD_MONTHS(DATE '2020-02-28', 1)` は 2020-03-28）。時刻は保たれ、`ADD_MONTHS(DATE '1582-10-15', -1)` は 1582-09-15 です。
+- **LAST_DAY** はその月の最終日を時刻付きで返します。`LAST_DAY(DATE '1582-10-01')` は 1582-10-31 です。
+- **MONTHS_BETWEEN。** 二つの日付の日が同じか、どちらもその月の最終日なら、月の数は整数です（`2020-03-15` と `2020-01-15` は 2、`2020-03-31` と `2020-02-29` は 1）。そうでなければ、その整数の月に、31 日を 1 か月として数えた残りの日を時刻とともに加えます（`2020-03-15` と `2020-02-01` は 1.4516129032258064516129032258064516129、2020-03-15 12:00:00 と 2020-01-15 は 2）。数の桁は Oracle と同じで、符号は一つ目の日付から二つ目を引いたものです。
+- **NEXT_DAY。** その日付の後で最初にその曜日になる日です。同じ曜日なら一週間後です（2020-01-31 は金曜で、'fri' なら 2020-02-07）。名前は既定の NLS_DATE_LANGUAGE AMERICAN のもので、大文字小文字を問わず最初の 3 文字で足り、後は読みません：'fri'、'Friday '、'FRIDAYX'、'FRIX'、'THURSDAYS' を受け付け、後ろに空白のある CHAR の値も受け付けます。2 文字や数は ORA-01846 です。時刻は保たれます。
+- **日付の ROUND と TRUNC。** 書式は大文字小文字を問わず、なければ DD です。書式は SQL Language Reference 23 の表 7-19 のもの：CC と SCC、SYYYY・YYYY・YEAR・SYEAR・YYY・YY・Y、IYYY・IYY・IY・I、Q、MONTH・MON・MM・RM、WW、IW、W、DDD・DD・J、DAY・DY・D、HH・HH12・HH24、MI。NULL か '' は ORA-01899（bad precision specifier）、後ろに空白のある書式は ORA-01898（too many precision specifiers in date format model）で、CHAR(4) の 'MM' は空白を持ちます。ほかのテキストは拒否します。ページが Oracle のすることを述べていないためです：実測で ' MM' は ORA-01899、'XX'（と DATE の書式）は ORA-01821、'MMDD' は ORA-01898 です。
+  - ROUND は半分で切り上げます：DD は正午、HH は 30 分、MI は 30 秒、MM は 16 日、Q はその第 2 月の 16 日と第 3 月の初日から、年は 7 月 1 日、世紀は世紀の 51 年目です。世紀は第 1 年から数えます（2051-01-01 は 2101-01-01、2050-12-31 は 2001-01-01）。
+  - 週は 3 日半の後に切り上げ、時刻も数えます（2021-01-07 12:00:00 の IW は 2021-01-11、11:59:59 は 2021-01-04、2021-08-18 12:00:00 の D は 2021-08-22）。WW は 1 月 1 日から、IW は月曜から、W は月の初日から、DAY・DY・D は日曜から数えます（既定の NLS_TERRITORY AMERICAN）。TRUNC はその単位の初日です。
+  - IYYY・IYY・IY・I の ROUND は、その年の 7 月からは次の年の ISO 年へ、そうでなければ日付の ISO 年へ行きます（`ROUND(DATE '2021-01-01', 'IYYY')` は 2019-12-30、`ROUND(DATE '2020-12-31', 'IYYY')` は 2021-01-04、`ROUND(DATE '2027-01-02', 'IYYY')` は 2025-12-29、`ROUND(DATE '2015-06-30', 'IY')` は 2014-12-29）。
+  - 1583 年より前（ユリウス暦）の日付と、9999 年より後や 1 年より前の結果は拒否します：実測で `TRUNC(DATE '0001-01-01', 'IW')` は 0001-12-27、`ADD_MONTHS(DATE '9999-12-01', 1)` と `ROUND(DATE '9999-12-31', 'YYYY')` は Oracle が TO_CHAR で ORA-01801 を示すまでエラーにならない日付を返します。
+  - 年の終わり（WW）や月の終わり（W）で短くなった週の中の日付の ROUND は拒否します。Oracle Database Free 23.26 は呼び出しごとに違う結果を返すためです：実測で一つのブロックの中で、`ROUND(DATE '2020-12-31', 'WW')` は 2020-12-30 と 2021-01-01、`ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` は 2021-01-29 と 2021-02-01 でした。TRUNC と、完全な週の ROUND は毎回同じです。
+
+<a id="plsql-subprograms"></a>
+
+## PL/SQL：Oracle Database Free 23.26 でのローカル サブプログラム
+
+ブロックの DECLARE 部の PROCEDURE と FUNCTION について、インタープリターは PL/SQL Language Reference 23 の第 8 章（Subprograms、Subprogram Declaration、Forward Declaration、Subprogram Parameters、Overloading Subprogram Names、RETURN Statement）に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/subprograms.toml にあります。
+
+- **宣言部。** 変数、型、例外、pragma などの項目はサブプログラムの前に置きます。サブプログラムの後に変数、型、例外を置くと PLS-00103 で、期待されるのは "begin function pragma procedure" です（実測）。
+- **パラメーター。**
+  - 呼び出し側の変数である IN パラメーターはその変数そのものです：サブプログラムは IN パラメーターを通して外側の変数の変化を見ます（`q(y IN NUMBER)` の中の `v := 5` で `y` が 5 になります）。OUT と IN OUT はコピーです：IN OUT パラメーターの変化は呼び出し側から復帰後に見え、呼び出し中には見えません。OUT パラメーターは最初 NULL で、読むこともできます。
+  - OUT や IN OUT パラメーターの実引数は定数でない変数でなければなりません：リテラル、式、定数、IN パラメーターは実引数の位置で PLS-00363 で、テキストは Oracle が示すものと同じです（'1'、'+(1, 2)'、'C'、'Y'）。
+  - OUT と IN OUT には既定値を持てません：パラメーターの位置で PLS-00230 で、Statement ignored は付きません。
+  - 引数の数や型の誤りは呼び出しの位置で PLS-00306、同じパラメーターを二度与えると（名前で二度、または位置と名前で）呼び出しの位置で PLS-00703、名前付き引数の後の位置引数はその引数の位置で PLS-00312、パラメーターでない名前付き引数は PLS-00306 です。関数を文として呼ぶと呼び出しの位置で PLS-00221、プロシージャーを値として使うとその名前の位置で PLS-00222 です。引数のない関数、またはすべての引数に既定値がある関数は、括弧なしでその値です。必須の引数がある関数を括弧なしで呼ぶと PLS-00306 です（実測）。
+  - 既定値の式は、呼び出しが引数を与えない所で評価されます。
+- **RETURN。** 関数の中の `RETURN;` は RETURN の位置で PLS-00503 で、Statement ignored は付きません。プロシージャーまたは無名ブロックの中で値のある `RETURN` は RETURN の位置で PLS-00372 と Statement ignored です。無名ブロックの中の `RETURN;` は無名ブロックを終わらせます（実測）。型の違う値は値の位置で PLS-00382 です（実測：NUMBER を返す関数の RETURN TRUE）。変換できない値は RETURN の行で ORA-06502 "character to number conversion error" です（実測：RETURN 'abc'）。
+- **名前と宣言。**
+  - 前方宣言はシグネチャーで本体と組になります。本体のない前方宣言はその名前の位置で PLS-00328 で、Statement ignored は付きません。同じブロックで同じ名前を二度宣言すると二つ目の宣言の位置で PLS-00305 と "PL/SQL: Item ignored" で、一つ目の行番号を示します。
+  - 同じ宣言部で後ろに宣言されたサブプログラムは前のサブプログラムからは見えません：その呼び出しは PLS-00313（"'Q' not declared in this scope"）です。どこにも宣言されていない名前の呼び出しは PLS-00201（"identifier 'Q' must be declared"）で、無名ブロックでもプロシージャーでも同じです。
+  - END の後の名前はサブプログラムの名前でなければなりません：その位置で PLS-00113（"END identifier 'Q' must match 'P' at line 2, column 13"）です。
+  - オーバーロードされたサブプログラムは拒否します（未実装）。
+- **エラー。**
+  - どのハンドラーも取らないサブプログラムのエラーは、呼び出しごとに ORA-06512 の行を加えます：投げた所、呼び出し側の呼び出し、と続きます（実測：4、8、11 行目）。サブプログラムのハンドラーの中の `RAISE;` は、ブロックの中と同じく自分の行をほかの行の前に置きます。
+  - RETURN なしで終わる関数は ORA-06503 "PL/SQL: function returned without value" で、行はまず最後の文の行、次に呼び出しの行です（実測）。
+- **未実装で拒否するもの：** オーバーロードされたサブプログラム、NOCOPY パラメーター、レコードやコレクションの一部である OUT・IN OUT の実引数、IS または AS と本体以外のサブプログラム宣言の形（DETERMINISTIC、LANGUAGE、EXTERNAL など）。
 
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
@@ -567,3 +621,30 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
   - %ROWTYPE。データベースの表が要ります。
   - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。
+
+<a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
+
+## Pro*COBOL：docs.oracle.com での拒否する文についてのマニュアル
+
+2026-12-21 に、[input.md](input.md#拒否する-procobol-の文)で拒否する三つの文と、二つ以上の表の副問合せを DML の表にする文のために調べました。すべて Oracle の docs.oracle.com にある公式マニュアルのページで、ほかのサイトは使いませんでした。
+
+- **名前を引用符で囲まない `WHENEVER ... DO CALL`。**
+  - Pro\*COBOL Programmer's Guide 26ai、Error Handling and Diagnostics、WHENEVER Directive：`EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`、「The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive」、例 `WHENEVER SQLERROR DO CALL "SQL-ERROR"`。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai、Embedded SQL Statements and Precompiler Directives、WHENEVER の `subprogram_name`：「The subprogram to be executed. It may have to be inside quotes」。
+  - 21c、19c（E96466-02）、12c（https://docs.oracle.com/database/121/LNPCB/pco08err.htm）、11.2（e10826）、9.2（A97385_01/a96109.pdf）のガイドも同じ文です。
+  - Pro\*FORTRAN Supplement 21c、Error Handling and Diagnostics、WHENEVER：`EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`、例 `DO CALL INSERR`。名前は FORTRAN の副プログラムです。https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ には DO CALL がありません。
+  - COBOL で引用符のない名前が何かを述べたものはありません。
+- **`RETURNING ... INTO` のホスト表。**
+  - Pro\*COBOL Programmer's Guide 26ai、Embedded SQL、DML Returning Clause：`{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`、「The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause.」ホスト表や複数行には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai、Host Tables：「You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements」、「Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed.」RETURNING には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai、Host Arrays：INSERT、UPDATE、DELETE と SELECT、FETCH INTO について同じ文、混用について同じ文で、RETURNING には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai、Embedded SQL、DML Returning Clause：「Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL.」https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai、INSERT、returning_clause：「When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays.」https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html（UPDATE と DELETE も同じ）。
+  - Oracle Call Interface Programmer's Guide、Binding and Defining in OCI、「Array Interface for DML RETURNING Statements in OCI」：OCI のインタフェースで、Pro\*COBOL のものではありません。
+  - `RETURNING ... INTO` でホスト表をどう使うかを述べたものはありません。
+- **二つ以上の表の副問合せを INSERT、UPDATE、DELETE の表にする文。**
+  - SQL Language Reference 26ai、Using Subqueries：「You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements.」https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai、CREATE VIEW、Notes on Updatable Views（キー保存表）、DELETE：結合ビューの DELETE は最初のキー保存表を使い、なければ ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c、24.1.5 DML Statements and Join Views（24.1.5.1 の規則：基表は一つだけ、UPDATE の規則と 24.1.5.3.1 の ORA-01779、DELETE の規則、INSERT の規則と 24.1.5.3.3 の ORA-01776、24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - これらの規則はデータベースのキーによるので、文は拒否しません：その答えかデータベースが決めます（crates/cobaltite-ir/src/sql.rs の not_updatable、tests/oracle/subquery.cbl）。

@@ -61,6 +61,8 @@ enum Then {
     Terminated,
     /// "PL/SQL: SQL Statement ignored" where the statement of SQL begins (measured).
     SqlIgnored(Pos),
+    /// "PL/SQL: Item ignored" at a declaration (measured: PLS-00305 of a second subprogram).
+    ItemIgnored(Pos),
 }
 
 /// An exception which is raised, and the error stack of Oracle which it ends a block with.
@@ -173,6 +175,7 @@ const MESSAGES: &[(i32, &str)] = &[
     (6500, "ORA-06500: PL/SQL: storage error"),
     (6501, "ORA-06501: PL/SQL: program error"),
     (6502, "ORA-06502: PL/SQL: value or conversion error"),
+    (6503, "ORA-06503: PL/SQL: function returned without value"),
     (6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match"),
     (6510, "ORA-06510: PL/SQL: unhandled user-defined exception"),
     (6511, "ORA-06511: PL/SQL: cursor already open"),
@@ -215,6 +218,8 @@ enum Stop {
     Exit { continues: bool, label: Option<String> },
     /// GOTO a label, to the sequence which has it.
     Goto(String),
+    /// RETURN, with the value of a function.
+    Return(Option<Value>),
 }
 
 type Done<T> = Result<T, Stop>;
@@ -269,6 +274,10 @@ struct Frame {
     types: Vec<(String, Type)>,
     /// The explicit cursors which it declares.
     cursors: Vec<CursorDecl>,
+    /// The PROCEDUREs and FUNCTIONs of its declarative part.
+    subprograms: Vec<Subprogram>,
+    /// IN parameters which are those of the caller: the name, and where its value is.
+    aliases: Vec<(String, Place)>,
 }
 
 /// What an explicit cursor or a cursor variable has: its open state, and what its attributes
@@ -352,6 +361,9 @@ struct Machine<'s> {
     /// The handles of the cursors which `Sql` opened and which are still open, which are closed
     /// when the block ends.
     open_handles: Vec<u64>,
+    /// The return types of the subprograms whose bodies run, the innermost last: `None` for a
+    /// procedure.
+    return_types: Vec<Option<Type>>,
 }
 
 /// The text of a target of INTO, for a message of the compilation.
@@ -596,15 +608,32 @@ impl Machine<'_> {
 
     /// The variable of a name, from the innermost block, or of a label and a name.
     fn find(&self, name: &[Name]) -> Option<Place> {
+        let in_frame = |f: usize, frame: &Frame, one: &str| -> Option<Place> {
+            if let Some((_, place)) = frame.aliases.iter().rev().find(|(n, _)| n == one) {
+                return Some(*place);
+            }
+            frame.variables.iter().rposition(|v| v.name == one).map(|at| Place::Variable { frame: f, at })
+        };
         match name {
-            [one] => self.frames.iter().enumerate().rev().find_map(|(f, frame)| {
-                frame.variables.iter().rposition(|v| v.name == one.text).map(|at| Place::Variable { frame: f, at })
-            }),
-            [label, one] => self.frames.iter().enumerate().rev().find(|(_, frame)| frame.labels.contains(&label.text)).and_then(|(f, frame)| {
-                frame.variables.iter().rposition(|v| v.name == one.text).map(|at| Place::Variable { frame: f, at })
-            }),
+            [one] => self.frames.iter().enumerate().rev().find_map(|(f, frame)| in_frame(f, frame, &one.text)),
+            [label, one] => self.frames.iter().enumerate().rev().find(|(_, frame)| frame.labels.contains(&label.text)).and_then(|(f, frame)| in_frame(f, frame, &one.text)),
             _ => None,
         }
+    }
+
+    /// The local PROCEDURE or FUNCTION of a name, from the innermost block, unless a variable of
+    /// that block has the name first.
+    fn subprogram(&self, name: &[Name]) -> Option<Subprogram> {
+        let [one] = name else { return None };
+        for frame in self.frames.iter().rev() {
+            if frame.aliases.iter().any(|(n, _)| *n == one.text) || frame.variables.iter().any(|v| v.name == one.text) {
+                return None;
+            }
+            if let Some(s) = frame.subprograms.iter().rev().find(|s| s.name.text == one.text) {
+                return Some(s.clone());
+            }
+        }
+        None
     }
 
     fn variable(&self, p: Place) -> &Variable {
@@ -839,13 +868,25 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Null => None,
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => Some(m.variable(p).data_type.family()),
-            None => sql_function(m, n).map(|(_, f)| f),
+            None => sql_function(m, n).map(|(_, f)| f).or_else(|| {
+                m.subprogram(n)
+                    .filter(|s| s.kind == SubprogramKind::Function)
+                    .and_then(|s| s.return_type)
+                    .and_then(|t| m.declared_type(&t).ok())
+                    .map(|(ty, _)| ty.family())
+            }),
         },
+        ExprKind::Call { name, .. } if m.subprogram(name).is_some() => m
+            .subprogram(name)
+            .and_then(|s| s.return_type)
+            .and_then(|t| m.declared_type(&t).ok())
+            .map(|(ty, _)| ty.family()),
         ExprKind::Call { name, .. } if sql_function(m, name).is_some() => sql_function(m, name).map(|(_, f)| f),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
-        ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => None,
+        ExprKind::Association { value, .. } => family_of(m, value),
+        ExprKind::Component { .. } | ExprKind::Element { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
         ExprKind::SqlAttribute(a) => sql_attribute(&a.text),
         ExprKind::CursorAttribute { attribute, .. } => match attribute.text.as_str() {
@@ -903,6 +944,120 @@ fn assignable(from: Family, to: Family) -> bool {
     from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
 }
 
+/// Whether two data types are the same as Oracle compares them (their names, sizes and
+/// semantics; not where they are written).
+fn same_type(a: &DataType, b: &DataType) -> bool {
+    let names = |t: &DataType| t.name.iter().map(|n| n.text.clone()).collect::<Vec<_>>();
+    names(a) == names(b)
+        && a.sizes.len() == b.sizes.len()
+        && a.sizes.iter().zip(&b.sizes).all(|(x, y)| x.text == y.text)
+        && a.semantics == b.semantics
+        && a.attribute.as_ref().map(|x| &x.text) == b.attribute.as_ref().map(|x| &x.text)
+}
+
+/// Whether a forward declaration and a body are of the same subprogram.
+fn same_signature(a: &Subprogram, b: &Subprogram) -> bool {
+    a.kind == b.kind
+        && a.parameters.len() == b.parameters.len()
+        && a.parameters.iter().zip(&b.parameters).all(|(x, y)| x.mode == y.mode && same_type(&x.data_type, &y.data_type))
+        && match (&a.return_type, &b.return_type) {
+            (None, None) => true,
+            (Some(x), Some(y)) => same_type(x, y),
+            _ => false,
+        }
+}
+
+/// What an argument of a call of a user subprogram is: its expression, without the `name =>` of
+/// a named argument.
+fn argument_value(e: &Expr) -> &Expr {
+    match &e.kind {
+        ExprKind::Association { value, .. } => value,
+        _ => e,
+    }
+}
+
+/// Why the arguments of a call do not fit its parameters, as Oracle tells it.
+enum ArgProblem {
+    /// PLS-00306 at the call: a missing or unknown argument, or too many.
+    Wrong,
+    /// PLS-00703 at the call: a parameter is given twice.
+    Multiple,
+    /// PLS-00312 at the argument: a positional argument after a named one.
+    PositionalAfterNamed(usize),
+}
+
+/// Each argument of a call to its parameter: the arguments by name or by position (LR 23, ch. 8,
+/// "Subprogram Parameters"), with the errors which Oracle Database Free 23.26.4 gives (measured):
+/// p(1, a => 2) is PLS-00703, p(b => 1, 2) PLS-00312 at 2, p(1, z => 2) PLS-00306.
+fn match_arguments(sub: &Subprogram, arguments: &[Expr]) -> Result<Vec<Option<usize>>, ArgProblem> {
+    let mut assigned: Vec<Option<usize>> = vec![None; sub.parameters.len()];
+    let mut named_seen = false;
+    let mut positional = 0usize;
+    for (i, arg) in arguments.iter().enumerate() {
+        let choice = match &arg.kind {
+            ExprKind::Association { choice: Some(choice), .. } => Some(choice),
+            ExprKind::Association { choice: None, .. } => return Err(ArgProblem::Wrong),
+            _ => None,
+        };
+        if let Some(choice) = choice {
+            let ExprKind::Name(n) = &choice.kind else { return Err(ArgProblem::Wrong) };
+            named_seen = true;
+            let name = &n[n.len() - 1].text;
+            let Some(pi) = sub.parameters.iter().position(|p| p.name.text == *name) else { return Err(ArgProblem::Wrong) };
+            if assigned[pi].is_some() {
+                return Err(ArgProblem::Multiple);
+            }
+            assigned[pi] = Some(i);
+        } else {
+            if named_seen {
+                return Err(ArgProblem::PositionalAfterNamed(i));
+            }
+            if positional >= sub.parameters.len() {
+                return Err(ArgProblem::Wrong);
+            }
+            assigned[positional] = Some(i);
+            positional += 1;
+        }
+    }
+    for (pi, a) in assigned.iter().enumerate() {
+        if a.is_none() && sub.parameters[pi].value.is_none() {
+            return Err(ArgProblem::Wrong);
+        }
+    }
+    Ok(assigned)
+}
+
+/// The text of an argument which Oracle puts in PLS-00363 (measured: '1', 'C', 'Y', '+(1, 2)').
+fn argument_show(m: &Machine, e: &Expr) -> String {
+    match &e.kind {
+        ExprKind::Number(n) => n.clone(),
+        ExprKind::Text(t) => t.clone(),
+        ExprKind::Name(n) => n.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join("."),
+        ExprKind::Binary { op, left, right, .. } => {
+            let name = match op {
+                Binary::Power => "**",
+                Binary::Modulo => "MOD",
+                Binary::Times => "*",
+                Binary::Divide => "/",
+                Binary::Plus => "+",
+                Binary::Minus => "-",
+                Binary::Concat => "||",
+                Binary::Equal => "=",
+                Binary::NotEqual => "<>",
+                Binary::Less => "<",
+                Binary::Greater => ">",
+                Binary::LessEqual => "<=",
+                Binary::GreaterEqual => ">=",
+                Binary::And => "AND",
+                Binary::Or => "OR",
+            };
+            let _ = m;
+            format!("{name}({}, {})", argument_show(m, left), argument_show(m, right))
+        }
+        _ => target_text(e),
+    }
+}
+
 /// The compilation: the names which are not declared, and what may not be assigned. It declares
 /// the variables as it goes, with no values, and takes them away after.
 struct Checker<'m, 's, 'a> {
@@ -919,6 +1074,21 @@ struct Checker<'m, 's, 'a> {
     in_handler: usize,
     /// What the compilation cannot tell yet, which is refused.
     refused: Option<String>,
+    /// The subprograms whose bodies enclose the statement, the innermost last: what a RETURN
+    /// returns from.
+    returns: Vec<Returns>,
+    /// The subprogram names declared after the subprogram whose body is compiled, in each
+    /// declare section whose subprogram encloses it: a call of one of them is PLS-00313
+    /// (measured).
+    later: Vec<Vec<String>>,
+}
+
+/// What a RETURN statement is inside: the anonymous block, a procedure, or a function with the
+/// family of its return type.
+#[derive(Clone, Copy)]
+enum Returns {
+    Procedure,
+    Function(Option<Family>),
 }
 
 /// A sequence of statements which encloses a statement: one which a GOTO may go to, or the body
@@ -980,6 +1150,82 @@ impl<'a> Checker<'_, '_, 'a> {
         }
     }
 
+    /// A call of a local PROCEDURE or FUNCTION: the arguments as LR 23, ch. 8, "Subprogram
+    /// Parameters" has them, with the errors of Oracle Database Free 23.26.4 (measured): PLS-00306
+    /// at the call for a wrong number or type, a name it does not know or a missing argument;
+    /// PLS-00703 at the call for a parameter given twice; PLS-00312 at a positional argument after
+    /// a named one; PLS-00363 at an argument of an OUT or IN OUT parameter which is no target;
+    /// PLS-00221 for a function called as a statement, PLS-00222 for a procedure as a value.
+    fn user_call(&mut self, sub: &Subprogram, name: &[Name], arguments: &[Expr], call_at: Pos, then: Then, operands: bool) {
+        let shown = name[name.len() - 1].text.clone();
+        let at_arg = |e: &Expr| e.at;
+        if operands {
+            if let Some(n) = arguments.iter().find_map(|a| self.undeclared(argument_value(a))) {
+                self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then });
+                return;
+            }
+            for a in arguments {
+                let v = argument_value(a);
+                if !self.no_exception_in(v) {
+                    return;
+                }
+                self.constants(v, then.clone());
+                self.op_types(v, then.clone());
+            }
+        }
+        let assigned = match match_arguments(sub, arguments) {
+            Ok(a) => a,
+            Err(ArgProblem::Wrong) => {
+                self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then });
+                return;
+            }
+            Err(ArgProblem::Multiple) => {
+                self.errors.push(Compiled { at: call_at, pls: 703, message: "multiple instances of named argument in list".into(), then });
+                return;
+            }
+            Err(ArgProblem::PositionalAfterNamed(i)) => {
+                self.errors.push(Compiled { at: at_arg(&arguments[i]), pls: 312, message: "a positional parameter association may not follow a named association".into(), then });
+                return;
+            }
+        };
+        let mut wrong_type = false;
+        let mut targets: Vec<(Pos, String)> = Vec::new();
+        for (pi, p) in sub.parameters.iter().enumerate() {
+            let Some(ai) = assigned[pi] else { continue };
+            let value = argument_value(&arguments[ai]);
+            let want = self.m.declared_type(&p.data_type).ok().map(|(ty, _)| ty.family());
+            if let (Some(w), Some(h)) = (want, family_of(self.m, value)) {
+                if !assignable(h, w) || (p.mode != ParameterMode::In && !assignable(w, h)) {
+                    wrong_type = true;
+                }
+            }
+            if p.mode != ParameterMode::In {
+                let not_target = match &value.kind {
+                    ExprKind::Name(n) => match self.m.find(n) {
+                        Some(pl) => self.m.variable(pl).constant,
+                        None => false,
+                    },
+                    ExprKind::Bind(_) => false,
+                    ExprKind::Component { .. } | ExprKind::Element { .. } => {
+                        self.refuse("an OUT or IN OUT argument which is a part of a record or a collection".into());
+                        false
+                    }
+                    _ => true,
+                };
+                if not_target {
+                    targets.push((value.at, argument_show(self.m, value)));
+                }
+            }
+        }
+        if wrong_type {
+            self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then: then.clone() });
+        }
+        for (i, (at, shown)) in targets.iter().enumerate() {
+            let last = if i + 1 == targets.len() { then.clone() } else { Then::Nothing };
+            self.errors.push(Compiled { at: *at, pls: 363, message: format!("expression '{shown}' cannot be used as an assignment target"), then: last });
+        }
+    }
+
     /// The first name of an exception in an expression, which is no value (LR 23, ch. 14,
     /// "Exception Declaration": "You can use exception only in an EXCEPTION_INIT pragma, RAISE
     /// statement, RAISE_APPLICATION_ERROR invocation, or exception handler").
@@ -993,6 +1239,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Binary { left: a, right: b, .. } => self.exception_in(a).or_else(|| self.exception_in(b)),
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.exception_in(x)).or_else(|| whens.iter().find_map(|(w, r)| self.exception_in(w).or_else(|| self.exception_in(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.exception_in(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.exception_in(a)),
+            ExprKind::Association { value, .. } => self.exception_in(value),
             _ => None,
         }
     }
@@ -1018,7 +1265,7 @@ impl<'a> Checker<'_, '_, 'a> {
             return n;
         }
         match &e.kind {
-            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() => Some(&n[0]),
+            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && self.m.subprogram(n).is_none() => Some(&n[0]),
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
             ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
@@ -1026,13 +1273,21 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Binary { left: a, right: b, .. } => self.undeclared(a).or_else(|| self.undeclared(b)),
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.undeclared(x)).or_else(|| whens.iter().find_map(|(w, r)| self.undeclared(w).or_else(|| self.undeclared(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.undeclared(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.undeclared(a)),
+            ExprKind::Association { value, .. } => self.undeclared(value),
             _ => None,
         }
     }
 
     fn block(&mut self, b: &'a Block, statement: Option<Pos>) {
         self.m.frames.push(Frame::new(&b.labels));
-        for d in &b.declarations {
+        self.declarations_and_body(&b.declarations, &b.body, &b.handlers, statement);
+        self.m.frames.pop();
+    }
+
+    /// The declarations (items first, then subprograms, as the parser has it), the body and the
+    /// handlers of a block or of a subprogram, whose frame is on top.
+    fn declarations_and_body(&mut self, declarations: &'a [Declaration], body: &'a [Statement], handlers: &'a [Handler], statement: Option<Pos>) {
+        for (i, d) in declarations.iter().enumerate() {
             if self.terminated {
                 break;
             }
@@ -1052,6 +1307,17 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 Declaration::Cursor { name, params, query, at } => {
                     self.check_cursor(name, params, query, *at);
+                    continue;
+                }
+                Declaration::Subprogram(sub) => {
+                    let later: Vec<String> = declarations[i + 1..]
+                        .iter()
+                        .filter_map(|d| match d {
+                            Declaration::Subprogram(s) => Some(s.name.text.clone()),
+                            _ => None,
+                        })
+                        .collect();
+                    self.subprogram_declaration(sub, later);
                     continue;
                 }
             };
@@ -1111,10 +1377,103 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null, at: name.at });
         }
-        self.handlers.push(&b.handlers);
-        self.sequence(&b.body);
+        // A forward declaration whose body is not in this declare section (measured: PLS-00328
+        // at its name, and no Statement ignored).
+        if !self.terminated {
+            let missing: Vec<(Pos, String)> = self.m.frames.last().map(|f| f.subprograms.iter().filter(|s| s.forward).map(|s| (s.name.at, s.name.text.clone())).collect()).unwrap_or_default();
+            for (at, name) in missing {
+                self.errors.push(Compiled { at, pls: 328, message: format!("A subprogram body must be defined for the forward declaration of {name}."), then: Then::Nothing });
+            }
+        }
+        self.handlers.push(handlers);
+        self.sequence(body);
         self.handlers.pop();
-        self.exception_handlers(b, statement);
+        self.exception_handlers(body, handlers, statement);
+    }
+
+    /// A PROCEDURE or FUNCTION of the declarative part (measured: a second declaration of the
+    /// name in the same block is PLS-00305 at it, with "PL/SQL: Item ignored"; a forward
+    /// declaration is paired with its body).
+    fn subprogram_declaration(&mut self, sub: &'a Subprogram, later: Vec<String>) {
+        let (clash, existing) = {
+            let frame = self.m.frames.last().unwrap();
+            let clash = frame
+                .variables
+                .iter()
+                .find(|v| v.name == sub.name.text)
+                .map(|v| v.at.line)
+                .or_else(|| frame.exceptions.iter().find(|e| e.name == sub.name.text).map(|e| e.at.line));
+            (clash, frame.subprograms.iter().position(|s| s.name.text == sub.name.text))
+        };
+        if let Some(line) = clash {
+            let message = format!("previous use of '{}' (at line {}) conflicts with this use", sub.name.text, line);
+            self.errors.push(Compiled { at: sub.at, pls: 305, message, then: Then::ItemIgnored(sub.at) });
+            return;
+        }
+        if let Some(i) = existing {
+            let old = self.m.frames.last().unwrap().subprograms[i].clone();
+            if old.forward && !sub.forward && same_signature(&old, sub) {
+                self.m.frames.last_mut().unwrap().subprograms[i] = sub.clone();
+            } else if same_signature(&old, sub) {
+                let message = format!("previous use of '{}' (at line {}) conflicts with this use", sub.name.text, old.at.line);
+                self.errors.push(Compiled { at: sub.at, pls: 305, message, then: Then::ItemIgnored(sub.at) });
+                return;
+            } else {
+                return self.refuse("overloaded subprograms".into());
+            }
+        } else {
+            self.m.frames.last_mut().unwrap().subprograms.push(sub.clone());
+        }
+        if !sub.forward {
+            self.later.push(later);
+            self.subprogram_body(sub);
+            self.later.pop();
+        }
+    }
+
+    /// The body of a PROCEDURE or FUNCTION: its parameters become variables of its frame, those
+    /// of IN constant (PLS-00363 of an assignment to one); its return type is that of RETURN.
+    fn subprogram_body(&mut self, sub: &'a Subprogram) {
+        self.m.frames.push(Frame::default());
+        let return_type = sub.return_type.as_ref().and_then(|t| self.variable_type(t).map(|(ty, _)| ty));
+        let family = return_type.as_ref().map(|ty| ty.family());
+        self.returns.push(match sub.kind {
+            SubprogramKind::Procedure => Returns::Procedure,
+            SubprogramKind::Function => Returns::Function(family),
+        });
+        for p in &sub.parameters {
+            if p.mode != ParameterMode::In && p.value.is_some() {
+                self.errors.push(Compiled { at: p.at, pls: 230, message: "OUT and IN OUT formal parameters may not have default expressions".into(), then: Then::Nothing });
+            }
+            let Some((data_type, inherited)) = self.variable_type(&p.data_type) else {
+                if self.terminated || self.refused.is_some() {
+                    break;
+                }
+                continue;
+            };
+            let not_null = inherited || data_type.not_null();
+            self.m.frames.last_mut().unwrap().variables.push(Variable {
+                name: p.name.text.clone(),
+                data_type: data_type.clone(),
+                value: Value::Null,
+                constant: p.mode == ParameterMode::In,
+                not_null,
+                at: p.name.at,
+            });
+            if let Some(v) = &p.value {
+                if let Some(n) = self.undeclared(v) {
+                    self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: Then::Nothing });
+                } else {
+                    self.constants(v, Then::Nothing);
+                    self.op_types(v, Then::Nothing);
+                    if family_of(self.m, v).is_some_and(|f| !assignable(f, data_type.family())) {
+                        self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: Then::Nothing });
+                    }
+                }
+            }
+        }
+        self.declarations_and_body(&sub.declarations, &sub.body, &sub.handlers, None);
+        self.returns.pop();
         self.m.frames.pop();
     }
 
@@ -1311,9 +1670,9 @@ impl<'a> Checker<'_, '_, 'a> {
     /// in a block which is a statement it is "Statement ignored" where the block begins, and the
     /// compilation goes on (measured). Their statements may not go by GOTO to the body of the
     /// block (measured: PLS-00375).
-    fn exception_handlers(&mut self, b: &'a Block, statement: Option<Pos>) {
+    fn exception_handlers(&mut self, body: &'a [Statement], handlers: &'a [Handler], statement: Option<Pos>) {
         let mut seen: Vec<String> = Vec::new();
-        for (i, h) in b.handlers.iter().enumerate() {
+        for (i, h) in handlers.iter().enumerate() {
             if self.terminated {
                 return;
             }
@@ -1324,7 +1683,7 @@ impl<'a> Checker<'_, '_, 'a> {
             if h.others && !h.choices.is_empty() {
                 return end(self, h.at, 369, "no choices may appear with choice OTHERS in an exception handler".into());
             }
-            if h.others && i + 1 != b.handlers.len() {
+            if h.others && i + 1 != handlers.len() {
                 return end(self, h.at, 370, "OTHERS handler must be last among the exception handlers of a block".into());
             }
             let mut mine: Vec<String> = Vec::new();
@@ -1346,7 +1705,7 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             seen.extend(mine);
             self.in_handler += 1;
-            self.sequences.push(Seq::BodyOfHandler(&b.body));
+            self.sequences.push(Seq::BodyOfHandler(body));
             self.sequence(&h.body.statements);
             self.sequences.pop();
             self.in_handler -= 1;
@@ -1386,6 +1745,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.constants(a, then.clone());
                 }
             }
+            ExprKind::Association { value, .. } => self.constants(value, then),
             ExprKind::IsNull { value, .. } => self.constants(value, then),
             ExprKind::Between { value, low, high, .. } => {
                 self.constants(value, then.clone());
@@ -1504,7 +1864,19 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Call { name, arguments } => {
                 // SQLCODE has no argument, and SQLERRM one number (measured: SQLCODE(1),
                 // SQLERRM(1, 2) and SQLERRM(TRUE) are PLS-00306 at the name).
-                if let Some((f, _)) = sql_function(self.m, name) {
+                if let Some(sub) = self.m.subprogram(name) {
+                    let at = name[0].at;
+                    let ignored_at = match &then {
+                        Then::StatementIgnored(p) => *p,
+                        _ => at,
+                    };
+                    if sub.kind == SubprogramKind::Procedure {
+                        let shown = &name[name.len() - 1].text;
+                        self.errors.push(Compiled { at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
+                    } else {
+                        self.user_call(&sub, name, arguments, at, Then::StatementIgnored(ignored_at), false);
+                    }
+                } else if let Some((f, _)) = sql_function(self.m, name) {
                     let wrong = match f {
                         "SQLCODE" => true,
                         _ => arguments.len() != 1 || family_of(self.m, &arguments[0]) == Some(Family::Boolean),
@@ -1521,9 +1893,38 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
+                } else if name.len() == 1
+                    && self.m.find(name).is_none()
+                    && !functions::is_function(self.m, name)
+                    && !["MOD", "TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str())
+                    && !is_raise_application_error(name)
+                {
+                    // A function which is no function of this unit nor of the language
+                    // (measured: x := foo(1) is PLS-00201 at foo, and a function declared later
+                    // PLS-00313).
+                    let later = self.later.iter().rev().any(|l| l.iter().any(|n| *n == name[0].text));
+                    let (pls, message) = if later {
+                        (313, format!("'{}' not declared in this scope", name[0].text))
+                    } else {
+                        (201, format!("identifier '{}' must be declared", name[0].text))
+                    };
+                    self.errors.push(Compiled { at: e.at, pls, message, then: then.clone() });
                 }
                 for a in arguments {
                     self.op_types(a, then.clone());
+                }
+            }
+            // A function whose parameters are all default (or none) is its value without
+            // parentheses (measured: x := f); with a parameter it needs them, PLS-00306; a
+            // procedure is no value, PLS-00222.
+            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() => {
+                if let Some(sub) = self.m.subprogram(n) {
+                    let shown = &n[n.len() - 1].text;
+                    if sub.kind == SubprogramKind::Procedure {
+                        self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
+                    } else if match_arguments(&sub, &[]).is_err() {
+                        self.errors.push(Compiled { at: e.at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then: then.clone() });
+                    }
                 }
             }
             ExprKind::Case { selector, whens, otherwise } => {
@@ -1566,6 +1967,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 Some(_) => {}
             },
+            ExprKind::Association { value, .. } => self.op_types(value, then),
             _ => {}
         }
     }
@@ -2055,23 +2457,210 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.condition(condition, s.at);
                 self.loop_body(&s.labels, body);
             }
-            StatementKind::For { index, low, high, body, .. } => {
-                for bound in [low, high] {
-                    // Measured: FOR i IN 1..TRUE is PLS-00862 where the range begins.
-                    if self.operand(bound, s.at) && family_of(self.m, bound) == Some(Family::Boolean) {
-                        let message = "The type of the iterand is not compatible with an iteration control.".into();
-                        self.errors.push(Compiled { at: low.at, pls: 862, message, then: Then::StatementIgnored(s.at) });
+            StatementKind::For { iterands, controls, body } => {
+                let ignored = Then::StatementIgnored(s.at);
+                // The number of iterands and the mutability of the index of a collection, which
+                // LR 23, ch. 14 ("Iterator") restricts; measured: PLS-00855, PLS-00856, PLS-00854
+                // and PLS-00861.
+                for c in controls {
+                    let pairs = matches!(&c.kind, IterationKind::PairsOf(_));
+                    if pairs && iterands.len() != 2 {
+                        let message = "Only one iterand specified for a PAIRS OF iteration control.".into();
+                        self.errors.push(Compiled { at: c.at, pls: 855, message, then: ignored.clone() });
+                        break;
+                    }
+                    if !pairs && iterands.len() != 1 {
+                        let message = "Two iterands specified for a non PAIRS OF iteration control.".into();
+                        self.errors.push(Compiled { at: c.at, pls: 856, message, then: ignored.clone() });
+                        break;
                     }
                 }
-                // The index is a PLS_INTEGER of the loop, which may not be assigned (measured:
-                // PLS-00363), and is not seen after it (PLS-00201).
+                for c in controls {
+                    if matches!(&c.kind, IterationKind::IndicesOf(_)) && iterands[0].mutable == Some(true) {
+                        let message = "MUTABLE is not allowed for the iterand when INDICES OF iteration control is used.".into();
+                        self.errors.push(Compiled { at: Pos::default(), pls: 861, message, then: ignored.clone() });
+                        break;
+                    }
+                    if matches!(&c.kind, IterationKind::PairsOf(_)) && iterands[0].mutable == Some(true) {
+                        let message = "MUTABLE is not allowed for the PAIRS OF index iterand.".into();
+                        self.errors.push(Compiled { at: iterands[0].name.at, pls: 854, message, then: ignored.clone() });
+                        break;
+                    }
+                }
+                // The types of the iterands: explicit, or implicit from the first control (LR 23,
+                // Table 14-1): PLS_INTEGER for a stepped or single expression control, the element
+                // type for VALUES OF, the index type for INDICES OF, and the index and element
+                // types for PAIRS OF.
+                let mut explicit: Vec<Option<(Type, bool)>> = Vec::new();
+                for it in iterands {
+                    match &it.data_type {
+                        Some(t) => explicit.push(self.variable_type(t)),
+                        None => explicit.push(None),
+                    }
+                }
+                let mut implicit: Vec<Type> = Vec::new();
+                let mut first_collection: Option<Rc<CollectionType>> = None;
+                let mut first_told = false;
+                let first_kind = &controls[0].kind;
+                match first_kind {
+                    IterationKind::Stepped { .. } | IterationKind::Single { .. } => implicit.push(pls_integer()),
+                    IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                        let head = head_name(e);
+                        let shadow = head.and_then(|h| iterands.iter().position(|x| x.name.text == h.text));
+                        let coll = match shadow {
+                            // The loop index variable of an implicit type used in the expression
+                            // of a collection control: PLS-00364 (measured).
+                            Some(k) if explicit[k].is_none() => {
+                                let at = head.map_or(iterands[k].name.at, |h| h.at);
+                                let message = format!("loop index variable '{}' use is invalid", iterands[k].name.text);
+                                self.errors.push(Compiled { at, pls: 364, message, then: ignored.clone() });
+                                return;
+                            }
+                            // An iterand of an explicit type in the expression is what the name is.
+                            Some(k) if matches!(e.kind, ExprKind::Name(_)) => {
+                                let (ty, _) = explicit[k].clone().expect("an explicit type");
+                                match ty {
+                                    Type::Collection(c) => Some(c),
+                                    _ => {
+                                        let message = COLLECTION_NEEDED.into();
+                                        self.errors.push(Compiled { at: Pos::default(), pls: 860, message, then: ignored.clone() });
+                                        first_told = true;
+                                        None
+                                    }
+                                }
+                            }
+                            _ => match collection_of(self.m, e) {
+                                Some(Some(c)) => Some(c),
+                                Some(None) => {
+                                    let message = COLLECTION_NEEDED.into();
+                                    self.errors.push(Compiled { at: Pos::default(), pls: 860, message, then: ignored.clone() });
+                                    first_told = true;
+                                    None
+                                }
+                                None => {
+                                    if self.undeclared(e).is_none() {
+                                        self.refuse(format!("a collection iteration control whose expression is not a collection known before it runs (line {}, column {})", e.at.line, e.at.column));
+                                    }
+                                    None
+                                }
+                            },
+                        };
+                        if let Some(c) = coll {
+                            first_collection = Some(c.clone());
+                            match first_kind {
+                                IterationKind::ValuesOf(_) => implicit.push(c.element.clone()),
+                                IterationKind::IndicesOf(_) => implicit.push(index_type_of(&c)),
+                                _ => {
+                                    implicit.push(index_type_of(&c));
+                                    implicit.push(c.element.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+                let mut types: Vec<(Type, bool)> = Vec::new();
+                for (i, _) in iterands.iter().enumerate() {
+                    match &explicit[i] {
+                        Some((ty, inherited)) => types.push((ty.clone(), *inherited)),
+                        None => types.push((implicit.get(i).cloned().unwrap_or_else(pls_integer), false)),
+                    }
+                }
+                // The iterands are variables of the loop, which may not be assigned unless
+                // MUTABLE (measured: PLS-00363), and are not seen after it (PLS-00201).
+                let variables: Vec<Variable> =
+                    iterands.iter().enumerate().map(|(i, it)| for_iterand(it, types[i].0.clone(), types[i].1, it.mutable == Some(true))).collect();
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
-                self.m.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new(), cursors: Vec::new() });
+                self.m.frames.push(Frame { labels, variables, ..Frame::default() });
+                for (ci, c) in controls.iter().enumerate() {
+                    match &c.kind {
+                        IterationKind::Stepped { low, high, step } => {
+                            let mut ok = self.operand(low, s.at);
+                            ok &= self.operand(high, s.at);
+                            if let Some(e) = step {
+                                ok &= self.operand(e, s.at);
+                            }
+                            if ok {
+                                if types[0].0.family() != Family::Number {
+                                    // Measured: FOR i VARCHAR2(2) IN 98..102 is PLS-00863 at i.
+                                    let message = "The iterand must have a numeric type.".into();
+                                    self.errors.push(Compiled { at: iterands[0].name.at, pls: 863, message, then: ignored.clone() });
+                                } else {
+                                    // Measured: FOR i IN 1..TRUE and 1..5 BY TRUE are PLS-00862
+                                    // where the range begins; 1..DATE '2020-01-01' too.
+                                    let exprs = [Some(low), Some(high), step.as_ref()];
+                                    let wrong = exprs.iter().flatten().any(|e| family_of(self.m, e).is_some_and(|f| !assignable(f, Family::Number)));
+                                    if wrong {
+                                        let message = "The type of the iterand is not compatible with an iteration control.".into();
+                                        self.errors.push(Compiled { at: c.at, pls: 862, message, then: ignored.clone() });
+                                    }
+                                }
+                            }
+                        }
+                        IterationKind::Single { expr, .. } => {
+                            if c.reverse {
+                                // Measured: at the controlling expression, which is where the
+                                // control begins, after REVERSE.
+                                let message = "REVERSE not allowed in a single expression iteration control.".into();
+                                self.errors.push(Compiled { at: c.at, pls: 857, message, then: ignored.clone() });
+                            } else if self.operand(expr, s.at) {
+                                if family_of(self.m, expr).is_some_and(|f| !assignable(f, types[0].0.family())) {
+                                    let message = "The type of the iterand is not compatible with an iteration control.".into();
+                                    self.errors.push(Compiled { at: c.at, pls: 862, message, then: ignored.clone() });
+                                }
+                            }
+                        }
+                        IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                            if self.operand(e, s.at) {
+                                let coll = if ci == 0 {
+                                    if first_told {
+                                        None
+                                    } else {
+                                        first_collection.clone()
+                                    }
+                                } else {
+                                    match collection_of(self.m, e) {
+                                        Some(Some(c)) => Some(c),
+                                        Some(None) => {
+                                            let message = COLLECTION_NEEDED.into();
+                                            self.errors.push(Compiled { at: Pos::default(), pls: 860, message, then: ignored.clone() });
+                                            None
+                                        }
+                                        None => {
+                                            self.refuse(format!("a collection iteration control whose expression is not a collection known before it runs (line {}, column {})", e.at.line, e.at.column));
+                                            None
+                                        }
+                                    }
+                                };
+                                if let Some(coll) = coll {
+                                    let sources: Vec<Type> = match &c.kind {
+                                        IterationKind::ValuesOf(_) => vec![coll.element.clone()],
+                                        IterationKind::IndicesOf(_) => vec![index_type_of(&coll)],
+                                        _ => vec![index_type_of(&coll), coll.element.clone()],
+                                    };
+                                    // Measured: FOR x DATE IN VALUES OF v and FOR x BOOLEAN IN
+                                    // VALUES OF v are PLS-00862 at the control keyword.
+                                    let wrong = sources.iter().zip(types.iter()).any(|(from, (to, _))| !assignable(from.family(), to.family()));
+                                    if wrong {
+                                        let message = "The type of the iterand is not compatible with an iteration control.".into();
+                                        self.errors.push(Compiled { at: c.at, pls: 862, message, then: ignored.clone() });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Some(e) = &c.stopping {
+                        self.condition(e, s.at);
+                    }
+                    if let Some(e) = &c.skipping {
+                        self.condition(e, s.at);
+                    }
+                }
+
                 self.loop_body(&s.labels, body);
                 self.m.frames.pop();
             }
             StatementKind::Exit { label, when, .. } => {
-                let ignored = Then::SqlIgnored(s.at);
+                let ignored = Then::StatementIgnored(s.at);
                 if self.loops.is_empty() {
                     self.errors.push(Compiled { at: s.at, pls: 376, message: "illegal EXIT/CONTINUE statement; it must appear inside a loop".into(), then: ignored });
                     return;
@@ -2098,7 +2687,7 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             StatementKind::Raise(Some(name)) => {
                 let shown = name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
-                let ignored = Then::SqlIgnored(s.at);
+                let ignored = Then::StatementIgnored(s.at);
                 match self.m.named(name) {
                     None => self.errors.push(Compiled { at: name[0].at, pls: 201, message: format!("identifier '{}' must be declared", name[0].text), then: ignored }),
                     Some(Named::Variable(_)) => {
@@ -2111,11 +2700,57 @@ impl<'a> Checker<'_, '_, 'a> {
                 let d = self.m.designate_call(name, arguments).unwrap();
                 self.method_statement(d, s.at);
             }
+            StatementKind::Return(value) => {
+                let ignored = Then::StatementIgnored(s.at);
+                match (self.returns.last().copied(), value) {
+                    // In the anonymous block RETURN; ends the block (measured), and RETURN with a
+                    // value is PLS-00372.
+                    (None, None) | (Some(Returns::Procedure), None) => {}
+                    (None, Some(_)) | (Some(Returns::Procedure), Some(_)) => {
+                        self.errors.push(Compiled { at: s.at, pls: 372, message: "In a procedure, RETURN statement cannot contain an expression".into(), then: ignored });
+                    }
+                    (Some(Returns::Function(_)), None) => {
+                        self.errors.push(Compiled { at: s.at, pls: 503, message: "RETURN <value> statement required for this return from function".into(), then: Then::Nothing });
+                    }
+                    (Some(Returns::Function(fam)), Some(v)) => {
+                        if self.operand(v, s.at) {
+                            if let (Some(want), Some(have)) = (fam, family_of(self.m, v)) {
+                                if !assignable(have, want) {
+                                    self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             StatementKind::Call { name, arguments } => {
+                if let Some(sub) = self.m.subprogram(name) {
+                    let ignored = Then::StatementIgnored(s.at);
+                    if sub.kind == SubprogramKind::Function {
+                        self.errors.push(Compiled { at: name[0].at, pls: 221, message: format!("'{}' is not a procedure or is undefined", sub.name.text), then: ignored });
+                    } else {
+                        self.user_call(&sub, name, arguments, name[0].at, ignored, true);
+                    }
+                    return;
+                }
                 // RAISE_APPLICATION_ERROR (LR 23, ch. 12, "RAISE_APPLICATION_ERROR Procedure"),
                 // also as DBMS_STANDARD.RAISE_APPLICATION_ERROR (measured): two or three arguments,
                 // else PLS-00306 at its name (measured).
                 if !is_raise_application_error(name) || self.m.find(name).is_some() {
+                    // A procedure which is neither a subprogram of the block nor one of the
+                    // packages this unit has (measured: PLS-00201 in the anonymous block and
+                    // PLS-00313 in a procedure).
+                    if packages::named(self.m, name).is_none() {
+                        let first = &name[0];
+                        let later = self.later.iter().rev().any(|l| l.iter().any(|n| *n == first.text));
+                        let (pls, message) = if later {
+                            (313, format!("'{}' not declared in this scope", first.text))
+                        } else {
+                            (201, format!("identifier '{}' must be declared", first.text))
+                        };
+                        self.errors.push(Compiled { at: first.at, pls, message, then: Then::StatementIgnored(s.at) });
+                        return;
+                    }
                     self.package_call(name, arguments, s.at);
                     return;
                 }
@@ -2137,7 +2772,7 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             StatementKind::Assign { target, value } if self.assign_composite(target, value, s.at) => {}
             StatementKind::Assign { target, value } => {
-                let ignored = Then::SqlIgnored(s.at);
+                let ignored = Then::StatementIgnored(s.at);
                 // SQLCODE and SQLERRM are functions (measured: SQLCODE := 1 is PLS-00321).
                 if let ExprKind::Name(n) = &target.kind {
                     if let Some((f, _)) = sql_function(self.m, n) {
@@ -2667,7 +3302,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
 }
 
 impl Machine<'_> {
-    fn value(&self, e: &Expr) -> Done<Value> {
+    fn value(&mut self, e: &Expr) -> Done<Value> {
         // A part of a record or a collection, a collection method, a constructor.
         if let Some(v) = self.composite_value(e) {
             return v;
@@ -2705,7 +3340,13 @@ impl Machine<'_> {
                     // completion" (measured; LR 23, ch. 14, "SQLCODE Function", "SQLERRM Function").
                     Some(("SQLCODE", _)) => Value::Number(Number::from_i32(self.handling.last().map_or(0, |r| r.sqlcode))),
                     Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), Raised::sqlerrm)),
-                    None => return Err(Stop::Refused("a name which is not declared".into())),
+                    None => match self.subprogram(n) {
+                        Some(sub) => match self.call_subprogram(&sub, &[], e.at)? {
+                            Some(v) => v,
+                            None => return Err(Stop::Refused("a procedure used as a value, which the compilation refuses".into())),
+                        },
+                        None => return Err(Stop::Refused("a name which is not declared".into())),
+                    },
                 },
             },
             ExprKind::Call { name, arguments } if sql_function(self, name).is_some() => self.sqlerrm_of(&arguments[0])?,
@@ -2747,10 +3388,13 @@ impl Machine<'_> {
                 v if v.is_null_like() => Value::Null,
                 _ => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
             },
-            ExprKind::Unary(Unary::Not, v) => match self.truth(&self.value(v)?, e.at)? {
-                Some(b) => Value::Boolean(!b),
-                None => Value::Null,
-            },
+            ExprKind::Unary(Unary::Not, v) => {
+                let x = self.value(v)?;
+                match self.truth(&x, e.at)? {
+                    Some(b) => Value::Boolean(!b),
+                    None => Value::Null,
+                }
+            }
             ExprKind::Binary { op, left: a, right: b, .. } => match op {
                 // Table 3-4 of LR 23 (3-32): TRUE AND anything is that anything, FALSE AND
                 // anything is FALSE; TRUE OR anything is TRUE, FALSE OR anything is that
@@ -2758,11 +3402,13 @@ impl Machine<'_> {
                 // side decides (measured: FALSE AND (1/0 = 1) does not divide by zero).
                 Binary::And | Binary::Or => {
                     let is_and = *op == Binary::And;
-                    let left = self.truth(&self.value(a)?, e.at)?;
+                    let av = self.value(a)?;
+                    let left = self.truth(&av, e.at)?;
                     if left == Some(!is_and) {
                         return Ok(Value::Boolean(!is_and));
                     }
-                    let right = self.truth(&self.value(b)?, e.at)?;
+                    let bv = self.value(b)?;
+                    let right = self.truth(&bv, e.at)?;
                     if right == Some(!is_and) {
                         return Ok(Value::Boolean(!is_and));
                     }
@@ -2897,6 +3543,13 @@ impl Machine<'_> {
             ExprKind::Call { name, arguments } if name.len() == 1 && ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str()) => {
                 self.conversion(&name[0].text, arguments, e.at)?
             }
+            ExprKind::Call { name, arguments } if self.subprogram(name).is_some() => {
+                let sub = self.subprogram(name).unwrap();
+                match self.call_subprogram(&sub, arguments, e.at)? {
+                    Some(v) => v,
+                    None => return Err(Stop::Refused("a procedure called as a function, which the compilation refuses".into())),
+                }
+            }
             ExprKind::Call { name, arguments } if functions::is_function(self, name) => match self.function(name, arguments, e.at) {
                 Some(v) => v?,
                 None => return Err(not_yet("calls of functions")),
@@ -2907,7 +3560,7 @@ impl Machine<'_> {
 
     /// TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP (SQL Language Reference 23, chapter 7, p.
     /// 426 to 444), with the default formats of the session.
-    fn conversion(&self, name: &str, args: &[Expr], at: Pos) -> Done<Value> {
+    fn conversion(&mut self, name: &str, args: &[Expr], at: Pos) -> Done<Value> {
         let l = |l: convert::Lost| lost(l, at);
         if args.is_empty() || args.len() > 3 {
             return Err(not_yet(&format!("{name} with this many arguments")));
@@ -3079,7 +3732,7 @@ impl Machine<'_> {
     /// not have, and so are codes which are no error of Oracle (measured: SQLERRM(-99999) is
     /// " 99999: non-ORACLE exception " and SQLERRM(5) " -5: non-ORACLE exception ", which no
     /// page explains).
-    fn sqlerrm_of(&self, e: &Expr) -> Done<Value> {
+    fn sqlerrm_of(&mut self, e: &Expr) -> Done<Value> {
         let v = self.value(e)?;
         if v.is_null_like() {
             return Ok(Value::Null);
@@ -3131,7 +3784,7 @@ impl Machine<'_> {
     /// its text. A message of more than 2048 bytes is refused, as the manual does not tell what
     /// becomes of it. A NULL third argument replaces the stack, as the manual tells (Oracle
     /// Database Free 23.26.4 keeps it, measured).
-    fn raise_application_error(&self, arguments: &[Expr], at: Pos) -> Done<Raised> {
+    fn raise_application_error(&mut self, arguments: &[Expr], at: Pos) -> Done<Raised> {
         let v = self.value(&arguments[0])?;
         let n = if v.is_null_like() {
             0
@@ -3166,7 +3819,7 @@ impl Machine<'_> {
 
     /// The bind values of a resolved statement of SQL, in the order of its slots: the name of
     /// each (for an answer of the description of the input) and the value of its `Bind`.
-    fn resolved_binds(&self, r: &Resolved) -> Done<Vec<(String, Bind)>> {
+    fn resolved_binds(&mut self, r: &Resolved) -> Done<Vec<(String, Bind)>> {
         let mut binds = Vec::new();
         for slot in &r.slots {
             let (name, family, value) = match slot {
@@ -3330,7 +3983,7 @@ impl Machine<'_> {
 
     /// The bind values of a dynamic statement of SQL, which takes its bind arguments in the order
     /// of their placeholders (LR 23, ch. 8, "Native Dynamic SQL").
-    fn dynamic_binds(&self, text: &str, using: &[UsingArg]) -> Done<Vec<(String, Bind)>> {
+    fn dynamic_binds(&mut self, text: &str, using: &[UsingArg]) -> Done<Vec<(String, Bind)>> {
         let names = placeholder_names(text);
         let mut binds = Vec::new();
         for (i, arg) in using.iter().enumerate() {
@@ -3641,15 +4294,136 @@ impl Machine<'_> {
     /// to the first handler which has it, or to the enclosing block.
     fn block(&mut self, b: &Block) -> Done<()> {
         self.frames.push(Frame::new(&b.labels));
-        let done = match self.declarations(b) {
+        let done = match self.declarations(&b.declarations) {
             Ok(()) => match self.sequence(&b.body) {
-                Err(Stop::Raised(r)) => self.handled(b, r),
+                Err(Stop::Raised(r)) => self.handled(&b.handlers, r),
                 done => done,
             },
             Err(e) => Err(e),
         };
         self.frames.pop();
         done
+    }
+
+    /// A call of a local PROCEDURE or FUNCTION: the arguments fit as the compilation found them;
+    /// IN parameters which are variables of the caller are those variables (measured: a procedure
+    /// which changes an outer variable is seen through its IN parameter), others are copies; OUT
+    /// and IN OUT parameters are copies, the OUT one NULL at first (measured), given back after
+    /// the subprogram ends normally, and not when it raises (measured). The error stack gets the
+    /// line of this call after those of the subprogram (measured).
+    fn call_subprogram(&mut self, sub: &Subprogram, arguments: &[Expr], at: Pos) -> Done<Option<Value>> {
+        match self.call_subprogram_at(sub, arguments, at) {
+            Err(Stop::Raised(mut r)) => {
+                r.lines.push(at.line);
+                Err(Stop::Raised(r))
+            }
+            other => other,
+        }
+    }
+
+    fn call_subprogram_at(&mut self, sub: &Subprogram, arguments: &[Expr], _at: Pos) -> Done<Option<Value>> {
+        let assigned = match match_arguments(sub, arguments) {
+            Ok(a) => a,
+            Err(_) => return Err(Stop::Refused("arguments which do not fit the parameters, which the compilation refuses".into())),
+        };
+        struct Out {
+            place: Place,
+            at: Pos,
+            index: usize,
+        }
+        let mut frame = Frame::default();
+        let mut outs: Vec<Out> = Vec::new();
+        for (pi, p) in sub.parameters.iter().enumerate() {
+            let (ty, inherited) = self.declared_type(&p.data_type)?;
+            let not_null = inherited || ty.not_null();
+            let actual = assigned[pi].map(|i| argument_value(&arguments[i]));
+            match p.mode {
+                ParameterMode::In => {
+                    let alias = actual.and_then(|a| match &a.kind {
+                        ExprKind::Name(n) => self.find(n).filter(|pl| self.variable(*pl).data_type.family() == ty.family()),
+                        ExprKind::Bind(b) => {
+                            let pl = self.bind(b);
+                            (self.variable(pl).data_type.family() == ty.family()).then_some(pl)
+                        }
+                        _ => None,
+                    });
+                    if let Some(pl) = alias {
+                        frame.aliases.push((p.name.text.clone(), pl));
+                        continue;
+                    }
+                    let v = match actual {
+                        Some(a) => {
+                            let x = self.value(a)?;
+                            fitted(x, &ty, not_null, a.at)?
+                        }
+                        None => {
+                            let e = p.value.as_ref().ok_or_else(|| Stop::Refused("a parameter without an argument, which the compilation refuses".into()))?;
+                            let x = self.value(e)?;
+                            fitted(x, &ty, not_null, e.at)?
+                        }
+                    };
+                    frame.variables.push(Variable { name: p.name.text.clone(), data_type: ty, value: v, constant: false, not_null, at: p.name.at });
+                }
+                ParameterMode::Out | ParameterMode::InOut => {
+                    let a = actual.ok_or_else(|| Stop::Refused("a parameter without an argument, which the compilation refuses".into()))?;
+                    let place = match &a.kind {
+                        ExprKind::Name(n) => self.find(n).ok_or_else(|| Stop::Refused("an argument which is no variable".into()))?,
+                        ExprKind::Bind(b) => self.bind(b),
+                        _ => return Err(not_yet("an OUT or IN OUT argument which is a part of a record or a collection")),
+                    };
+                    let v = if p.mode == ParameterMode::InOut {
+                        let x = self.variable(place).value.clone();
+                        fitted(x, &ty, not_null, a.at)?
+                    } else {
+                        Value::Null
+                    };
+                    outs.push(Out { place, at: a.at, index: frame.variables.len() });
+                    frame.variables.push(Variable { name: p.name.text.clone(), data_type: ty, value: v, constant: false, not_null, at: p.name.at });
+                }
+            }
+        }
+        let ret = match sub.return_type.as_ref() {
+            Some(t) => Some(self.declared_type(t)?.0),
+            None => None,
+        };
+        self.frames.push(frame);
+        self.return_types.push(ret);
+        let done = match self.declarations(&sub.declarations) {
+            Ok(()) => match self.sequence(&sub.body) {
+                Err(Stop::Raised(r)) => self.handled(&sub.handlers, r),
+                done => done,
+            },
+            Err(e) => Err(e),
+        };
+        let mut result: Done<Option<Value>> = match done {
+            Ok(()) => match sub.kind {
+                SubprogramKind::Procedure => Ok(None),
+                SubprogramKind::Function => {
+                    let mut r = Raised::new(6503, "ORA-06503: PL/SQL: function returned without value".into());
+                    r.lines.push(sub.body.last().map(|s| s.at.line).unwrap_or(sub.at.line));
+                    Err(Stop::Raised(r))
+                }
+            },
+            Err(Stop::Return(v)) => Ok(v),
+            Err(e) => Err(e),
+        };
+        self.return_types.pop();
+        if result.is_ok() {
+            for o in &outs {
+                let v = self.frames.last().unwrap().variables[o.index].value.clone();
+                let ty = self.variable(o.place).data_type.clone();
+                let not_null = self.variable(o.place).not_null;
+                match fitted(v, &ty, not_null, o.at) {
+                    Ok(v) => self.variable_mut(o.place).value = v,
+                    Err(e) => {
+                        result = Err(e);
+                        break;
+                    }
+                }
+            }
+        }
+        self.frames.pop();
+        result
     }
 
     /// An exception of the body: the statements of the first handler which has it run, with
@@ -3660,8 +4434,8 @@ impl Machine<'_> {
     /// 23.26.4 gives it without the others and without its line (measured: RAISE TOO_MANY_ROWS in
     /// the handler of NO_DATA_FOUND of a block in the handler of ZERO_DIVIDE is ORA-01422 alone),
     /// which no page explains.
-    fn handled(&mut self, b: &Block, r: Raised) -> Done<()> {
-        let Some(h) = b.handlers.iter().find(|h| self.handles(h, &r)) else { return Err(Stop::Raised(r)) };
+    fn handled(&mut self, handlers: &[Handler], r: Raised) -> Done<()> {
+        let Some(h) = handlers.iter().find(|h| self.handles(h, &r)) else { return Err(Stop::Raised(r)) };
         self.handling.push(r);
         let done = self.sequence(&h.body.statements);
         let depth = self.handling.len();
@@ -3692,10 +4466,16 @@ impl Machine<'_> {
             })
     }
 
-    fn declarations(&mut self, b: &Block) -> Done<()> {
-        for d in &b.declarations {
+    fn declarations(&mut self, declarations: &[Declaration]) -> Done<()> {
+        for d in declarations {
             let (name, t, constant, not_null, value) = match d {
                 Declaration::Variable { name, data_type, constant, not_null, value } => (name, data_type, constant, not_null, value),
+                Declaration::Subprogram(sub) => {
+                    if !sub.forward && !self.frames.last().is_some_and(|f| f.subprograms.iter().any(|s| s.name.text == sub.name.text)) {
+                        self.frames.last_mut().unwrap().subprograms.push(sub.clone());
+                    }
+                    continue;
+                }
                 Declaration::Exception(name) => {
                     self.frames.last_mut().unwrap().exceptions.push(UserException { name: name.text.clone(), at: name.at, code: None });
                     continue;
@@ -3792,19 +4572,230 @@ impl Machine<'_> {
         }
     }
 
-    /// A bound of FOR: a PLS_INTEGER, rounded (measured: 1.5..3.5 is 2, 3, 4); NULL is ORA-06502,
-    /// and one beyond PLS_INTEGER ORA-01426 (measured: 1..2147483648).
-    fn bound(&mut self, e: &Expr) -> Done<i32> {
+    /// The types and the mutability of the iterands of a FOR loop: explicit, or implicit from the
+    /// first control (LR 23, Table 14-1). An iterand is immutable unless MUTABLE, or all the
+    /// controls are cursor controls (LR 23, ch. 5, "Iterand Mutability").
+    fn for_iterands(&mut self, iterands: &[Iterand], controls: &[IterationControl]) -> Done<(Vec<(Type, bool)>, Vec<bool>)> {
+        let mut implicit: Vec<Type> = Vec::new();
+        match &controls[0].kind {
+            IterationKind::Stepped { .. } | IterationKind::Single { .. } => implicit.push(pls_integer()),
+            IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                let c = self.collection_type(e)?;
+                match &controls[0].kind {
+                    IterationKind::ValuesOf(_) => implicit.push(c.element.clone()),
+                    IterationKind::IndicesOf(_) => implicit.push(index_type_of(&c)),
+                    _ => {
+                        implicit.push(index_type_of(&c));
+                        implicit.push(c.element.clone());
+                    }
+                }
+            }
+        }
+        let mut types = Vec::new();
+        let mut mutable = Vec::new();
+        for (i, it) in iterands.iter().enumerate() {
+            let ty = match &it.data_type {
+                Some(t) => self.declared_type(t)?,
+                None => (implicit.get(i).cloned().ok_or_else(|| not_yet("this iterand of a FOR loop"))?, false),
+            };
+            types.push(ty);
+            mutable.push(it.mutable.unwrap_or(false));
+        }
+        Ok((types, mutable))
+    }
+
+    /// The type of the collection of a VALUES OF, INDICES OF or PAIRS OF control expression.
+    fn collection_type(&mut self, e: &Expr) -> Done<Rc<CollectionType>> {
+        match composite::type_of(self, e) {
+            Some(Type::Collection(c)) => Ok(c),
+            _ => Err(Stop::Refused("not supported yet in PL/SQL: a collection iteration control whose expression is not a collection".into())),
+        }
+    }
+
+    /// The controls of a FOR loop, in order, one when the one before it is exhausted (LR 23,
+    /// ch. 5, "Multiple Iteration Controls").
+    fn run_for_controls(&mut self, labels: &[Name], controls: &[IterationControl], types: &[(Type, bool)], places: &[Place], body: &Sequence) -> Done<()> {
+        for c in controls {
+            match &c.kind {
+                IterationKind::Stepped { low, high, step } => self.stepped_control(c, low, high, step.as_ref(), &types[0].0, places[0], labels, body)?,
+                IterationKind::Single { repeat, expr } => self.single_control(c, *repeat, expr, &types[0].0, places[0], labels, body)?,
+                IterationKind::ValuesOf(e) | IterationKind::IndicesOf(e) | IterationKind::PairsOf(e) => {
+                    let coll = self.collection_type(e)?;
+                    self.collection_control(c, e, &coll, types, places, labels, body)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// A controlling expression of a FOR loop, converted to the type of the iterand: NULL is
+    /// ORA-06502 (measured: a NULL bound, a NULL step); a text which is no number is ORA-06502
+    /// with its detail; a value beyond the type is ORA-06502 or ORA-01426 (measured).
+    fn control_value(&mut self, e: &Expr, ty: &Type) -> Done<Value> {
         let v = self.value(e)?;
         if v.is_null_like() {
             return Err(value_error(None, e.at));
         }
-        let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, e.at)? {
-            Value::Number(n) => n,
-            Value::Integer(i, _) => Number::from_i32(i),
-            _ => return Err(not_yet("this bound of a FOR loop")),
+        fitted(v, ty, false, e.at)
+    }
+
+    /// A stepped range control: low .. high [BY step] (LR 23, ch. 5, "Stepped Range Iteration
+    /// Controls"). The bounds and the step are evaluated and converted to the type of the iterand
+    /// once; the step must be greater than zero; with REVERSE the values go down from high; when
+    /// a MUTABLE iterand is changed in the body, the change is used for the next value.
+    fn stepped_control(&mut self, c: &IterationControl, low: &Expr, high: &Expr, step: Option<&Expr>, ty: &Type, place: Place, labels: &[Name], body: &Sequence) -> Done<()> {
+        let low_v = self.control_value(low, ty)?;
+        let high_v = self.control_value(high, ty)?;
+        let step_v = match step {
+            Some(e) => self.control_value(e, ty)?,
+            None => fitted(Value::Integer(1, false), ty, false, c.at)?,
         };
-        n.round_scale(0).as_integer().and_then(|i| i32::try_from(i).ok()).ok_or_else(|| raised(1426, "ORA-01426: numeric overflow", e.at))
+        let step_n = numeric(&step_v).ok_or_else(|| Stop::Refused("a step of a FOR loop which is no number".into()))?;
+        if step_n <= Number::ZERO {
+            // Measured: BY 0 and BY -1 are ORA-06502.
+            return Err(value_error(None, c.at));
+        }
+        let (low_n, high_n) = (numeric(&low_v).expect("a numeric bound"), numeric(&high_v).expect("a numeric bound"));
+        let rev = c.reverse;
+        let mut cur = if rev { high_v } else { low_v };
+        loop {
+            let cur_n = numeric(&cur).expect("a numeric iterand");
+            let in_range = if rev { cur_n >= low_n } else { cur_n <= high_n };
+            if !in_range {
+                break;
+            }
+            self.variable_mut(place).value = cur;
+            if let Some(w) = &c.stopping {
+                if !self.holds(w)? {
+                    break;
+                }
+            }
+            let skip = match &c.skipping {
+                Some(w) => !self.holds(w)?,
+                None => false,
+            };
+            if !skip && !self.pass(labels, body)? {
+                return Ok(());
+            }
+            // The value of the iterand, which the body may have changed when MUTABLE, then the
+            // step, in the arithmetic of its type; the range is tested before the value is
+            // converted to the type (measured: 2147483645..2147483647 BY 2 ends without
+            // ORA-01426).
+            let current = self.variable(place).value.clone();
+            let base = numeric(&current).ok_or_else(|| Stop::Refused("a value of a FOR iterand which is no number".into()))?;
+            let next = if rev { base.sub(&step_n) } else { base.add(&step_n) };
+            let next_n = match next {
+                Ok(n) => n,
+                Err(Arithmetic::Overflow) => return Err(raised(1426, "ORA-01426: numeric overflow", c.at)),
+                Err(_) => return Err(value_error(None, c.at)),
+            };
+            let in_range = if rev { next_n >= low_n } else { next_n <= high_n };
+            if !in_range {
+                break;
+            }
+            cur = fitted(Value::Number(next_n), ty, false, c.at)?;
+        }
+        Ok(())
+    }
+
+    /// A single expression control: expr, once or repeatedly with REPEAT (LR 23, ch. 5, "Single
+    /// Expression Iteration Controls"). With REPEAT the expression is evaluated again after the
+    /// body, which sees a MUTABLE iterand which the body changed (measured).
+    fn single_control(&mut self, c: &IterationControl, repeat: bool, expr: &Expr, ty: &Type, place: Place, labels: &[Name], body: &Sequence) -> Done<()> {
+        loop {
+            let v = self.value(expr)?;
+            let v = fitted(v, ty, false, expr.at)?;
+            self.variable_mut(place).value = v;
+            if let Some(w) = &c.stopping {
+                if !self.holds(w)? {
+                    break;
+                }
+            }
+            let skip = match &c.skipping {
+                Some(w) => !self.holds(w)?,
+                None => false,
+            };
+            if !skip && !self.pass(labels, body)? {
+                return Ok(());
+            }
+            if !repeat {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// A VALUES OF, INDICES OF or PAIRS OF control (LR 23, ch. 5, "Collection Iteration
+    /// Controls"). The collection is read at each step when it is a variable: an element added in
+    /// the body is seen, and one deleted is skipped (measured: Oracle Database Free 23.26.4; the
+    /// manual leaves what happens unspecified).
+    fn collection_control(&mut self, c: &IterationControl, expr: &Expr, coll: &Rc<CollectionType>, types: &[(Type, bool)], places: &[Place], labels: &[Name], body: &Sequence) -> Done<()> {
+        let mut current: Option<collections::Key> = None;
+        loop {
+            let Some(key) = self.next_key(expr, current.as_ref(), c.reverse)? else { break };
+            current = Some(key.clone());
+            let value = self.element_of(expr, coll, &key, c.at)?;
+            match &c.kind {
+                IterationKind::ValuesOf(_) => {
+                    let v = fitted_from(value, Some(&coll.element), &types[0].0, false, c.at)?;
+                    self.variable_mut(places[0]).value = v;
+                }
+                IterationKind::IndicesOf(_) => {
+                    let k = fitted_from(key.value(), Some(&index_type_of(coll)), &types[0].0, false, c.at)?;
+                    self.variable_mut(places[0]).value = k;
+                }
+                _ => {
+                    let k = fitted_from(key.value(), Some(&index_type_of(coll)), &types[0].0, false, c.at)?;
+                    self.variable_mut(places[0]).value = k;
+                    let v = fitted_from(value, Some(&coll.element), &types[1].0, false, c.at)?;
+                    self.variable_mut(places[1]).value = v;
+                }
+            }
+            if let Some(w) = &c.stopping {
+                if !self.holds(w)? {
+                    break;
+                }
+            }
+            let skip = match &c.skipping {
+                Some(w) => !self.holds(w)?,
+                None => false,
+            };
+            if !skip && !self.pass(labels, body)? {
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
+    /// The key of the next element of the collection of a collection iteration control: after
+    /// `current`, or the first (the last for REVERSE) when there is none.
+    fn next_key(&mut self, e: &Expr, current: Option<&collections::Key>, reverse: bool) -> Done<Option<collections::Key>> {
+        if let ExprKind::Name(n) = &e.kind {
+            if let Some(p) = self.find(n) {
+                return match &self.variable(p).value {
+                    Value::Collection(c) => Ok(next_in(c, current, reverse)),
+                    Value::Null => Ok(None),
+                    _ => Err(Stop::Refused("a value which is no collection where one is".into())),
+                };
+            }
+        }
+        let value = self.value(e)?;
+        match &value {
+            Value::Collection(c) => Ok(next_in(c, current, reverse)),
+            Value::Null => Ok(None),
+            _ => Err(Stop::Refused("a value which is no collection where one is".into())),
+        }
+    }
+
+    /// The element of the collection of a control at a key.
+    fn element_of(&mut self, e: &Expr, coll: &CollectionType, key: &collections::Key, at: Pos) -> Done<Value> {
+        if let ExprKind::Name(n) = &e.kind {
+            if let Some(p) = self.find(n) {
+                return collections::element(coll, &self.variable(p).value, key, at).cloned();
+            }
+        }
+        let value = self.value(e)?;
+        collections::element(coll, &value, key, at).cloned()
     }
 
     fn statement(&mut self, s: &Statement) -> Done<()> {
@@ -3879,26 +4870,18 @@ impl Machine<'_> {
                 Ok(())
             }
             // The bounds are evaluated once, before the first pass (measured: changing the
-            // variable of the upper bound in the loop changes nothing); the index is of the loop,
-            // and hides a variable of its name (LR 23, "FOR LOOP Index").
-            StatementKind::For { index, reverse, low, high, body } => {
-                let (low, high) = (self.bound(low)?, self.bound(high)?);
-                let labels = s.labels.iter().map(|l| l.text.clone()).collect();
-                self.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new(), cursors: Vec::new() });
-                let mut done = Ok(());
-                let mut i = if *reverse { high as i64 } else { low as i64 };
-                while (low as i64..=high as i64).contains(&i) {
-                    self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i as i32, false);
-                    match self.pass(&s.labels, body) {
-                        Ok(true) => {}
-                        Ok(false) => break,
-                        Err(e) => {
-                            done = Err(e);
-                            break;
-                        }
-                    }
-                    i += if *reverse { -1 } else { 1 };
-                }
+            // variable of the upper bound in the loop changes nothing); the iterands are of the
+            // loop, and hide variables of their names (LR 23, "FOR LOOP Iterand").
+            StatementKind::For { iterands, controls, body } => {
+                let (types, mutable) = self.for_iterands(iterands, controls)?;
+                let frame = self.frames.len();
+                let labels: Vec<String> = s.labels.iter().map(|l| l.text.clone()).collect();
+                let variables: Vec<Variable> =
+                    iterands.iter().enumerate().map(|(i, it)| for_iterand(it, types[i].0.clone(), types[i].1, mutable[i])).collect();
+                self.frames.push(Frame { labels, variables, ..Frame::default() });
+                let places: Vec<Place> = (0..iterands.len()).map(|at| Place::Variable { frame, at }).collect();
+                let done = self.run_for_controls(&s.labels, controls, &types, &places, body);
+
                 self.frames.pop();
                 done
             }
@@ -3920,6 +4903,19 @@ impl Machine<'_> {
                 Err(Stop::Raised(r))
             }
             StatementKind::Raise(Some(name)) => Err(Stop::Raised(self.raise(name)?)),
+            StatementKind::Return(value) => {
+                let v = match value {
+                    Some(e) => {
+                        let x = self.value(e)?;
+                        match self.return_types.last() {
+                            Some(Some(ty)) => Some(fitted(x, ty, false, s.at)?),
+                            _ => return Err(Stop::Refused("a RETURN with a value outside a function, which the compilation refuses".into())),
+                        }
+                    }
+                    None => None,
+                };
+                Err(Stop::Return(v))
+            }
             StatementKind::Method(target) => match self.designate(target) {
                 Some(d) => self.method_statement(d, s.at),
                 None => Err(Stop::Refused("a call of what is no procedure".into())),
@@ -3927,6 +4923,10 @@ impl Machine<'_> {
             StatementKind::Call { name, arguments } if self.designate_call(name, arguments).is_some() => {
                 let d = self.designate_call(name, arguments).unwrap();
                 self.method_statement(d, s.at)
+            }
+            StatementKind::Call { name, arguments } if self.subprogram(name).is_some() => {
+                let sub = self.subprogram(name).unwrap();
+                self.call_subprogram(&sub, arguments, s.at).map(|_| ())
             }
             StatementKind::Call { name, arguments } if is_raise_application_error(name) && self.find(name).is_none() => {
                 Err(Stop::Raised(self.raise_application_error(arguments, s.at)?))
@@ -3960,7 +4960,19 @@ fn check_types(b: &Block) -> Done<()> {
 /// The same, with the names of the types of the TYPE definitions of the blocks which enclose it.
 fn check_types_in(b: &Block, known: &mut Vec<String>) -> Done<()> {
     let outer = known.len();
-    for d in &b.declarations {
+    check_declarations(&b.declarations, known)?;
+    check_statements(&b.body, known)?;
+    for h in &b.handlers {
+        check_statements(&h.body.statements, known)?;
+    }
+    known.truncate(outer);
+    Ok(())
+}
+
+/// The types of the declarations, the parameters and return types of the subprograms and the
+/// types of the declarations of their own blocks.
+fn check_declarations(declarations: &[Declaration], known: &mut Vec<String>) -> Done<()> {
+    for d in declarations {
         match d {
             Declaration::Variable { data_type: t, .. } if !composite::known_type(known, t) => {
                 data_type(t)?;
@@ -3969,14 +4981,28 @@ fn check_types_in(b: &Block, known: &mut Vec<String>) -> Done<()> {
                 composite::check_definition(known, definition)?;
                 known.push(name.text.clone());
             }
+            Declaration::Subprogram(sub) => {
+                for p in &sub.parameters {
+                    if !composite::known_type(known, &p.data_type) {
+                        data_type(&p.data_type)?;
+                    }
+                }
+                if let Some(t) = &sub.return_type {
+                    if !composite::known_type(known, t) {
+                        data_type(t)?;
+                    }
+                }
+                let outer = known.len();
+                check_declarations(&sub.declarations, known)?;
+                check_statements(&sub.body, known)?;
+                for h in &sub.handlers {
+                    check_statements(&h.body.statements, known)?;
+                }
+                known.truncate(outer);
+            }
             _ => {}
         }
     }
-    check_statements(&b.body, known)?;
-    for h in &b.handlers {
-        check_statements(&h.body.statements, known)?;
-    }
-    known.truncate(outer);
     Ok(())
 }
 
@@ -4007,10 +5033,65 @@ fn check_statements(statements: &[Statement], known: &mut Vec<String>) -> Done<(
     Ok(())
 }
 
-/// The index of a FOR loop: a PLS_INTEGER which may not be assigned (LR 23, "FOR LOOP Index").
-fn for_index(index: &Name, value: Value) -> Variable {
-    let data_type = Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false };
-    Variable { name: index.text.clone(), data_type, value, constant: true, not_null: false, at: index.at }
+/// An iterand of a FOR loop: a variable of the loop, which may not be assigned unless it is
+/// MUTABLE (LR 23, ch. 5, "Iterand Mutability").
+fn for_iterand(it: &Iterand, data_type: Type, not_null: bool, mutable: bool) -> Variable {
+    Variable { name: it.name.text.clone(), data_type, value: Value::Null, constant: !mutable, not_null, at: it.name.at }
+}
+
+/// The type of a PLS_INTEGER: the implicit iterand of a stepped or single expression control, and
+/// the index of a collection which is not indexed by text (LR 23, Table 14-1).
+fn pls_integer() -> Type {
+    Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false }
+}
+
+/// The index type of a collection (LR 23, Table 14-1): the VARCHAR2 of its size for an
+/// associative array indexed by text, and PLS_INTEGER for the others.
+fn index_type_of(c: &CollectionType) -> Type {
+    match c.kind {
+        CollectionKind::Associative { by_text: Some(size) } => Type::Varchar2 { size, chars: false },
+        _ => pls_integer(),
+    }
+}
+
+/// The collection of a VALUES OF, INDICES OF or PAIRS OF control expression: `Some(Some(c))` for
+/// a collection of type `c`, `Some(None)` for a value of another type which is known, and `None`
+/// where the type is not known before it runs.
+fn collection_of(m: &Machine, e: &Expr) -> Option<Option<Rc<CollectionType>>> {
+    match composite::type_of(m, e) {
+        Some(Type::Collection(c)) => Some(Some(c)),
+        Some(_) => Some(None),
+        None => match family_of(m, e) {
+            None => None,
+            Some(_) => Some(None),
+        },
+    }
+}
+
+/// The first name of a designator, such as `v` of `v(1).f`: the loop index variable of a
+/// collection control used in its own expression is PLS-00364 (measured).
+fn head_name(e: &Expr) -> Option<&Name> {
+    match &e.kind {
+        ExprKind::Name(n) | ExprKind::Call { name: n, .. } => n.first(),
+        ExprKind::Component { base, .. } | ExprKind::Element { base, .. } => head_name(base),
+        _ => None,
+    }
+}
+
+/// PLS-00860 of a value which is no collection (measured).
+const COLLECTION_NEEDED: &str = "The expression used in a VALUES OF, PAIRS OF, or INDICES OF iteration control does not have a collection type.";
+
+/// The key of the next element of a collection after `current`, or the previous one for REVERSE;
+/// the first, or the last for REVERSE, when `current` is `None`.
+fn next_in(c: &Collection, current: Option<&collections::Key>, reverse: bool) -> Option<collections::Key> {
+    let mut ks = collections::keys(c);
+    if reverse {
+        ks.reverse();
+    }
+    match current {
+        None => ks.into_iter().next(),
+        Some(k) => ks.into_iter().find(|x| if reverse { collections::before(x, k) } else { collections::before(k, x) }),
+    }
 }
 
 /// SQLERRM and SQLCODE outside a handler (measured: 0 and this text).
@@ -4042,6 +5123,10 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
             Then::StatementIgnored(at) => {
                 lines.push(format!("ORA-06550: line {}, column {}:", at.line, at.column));
                 lines.push("PL/SQL: Statement ignored".into());
+            }
+            Then::ItemIgnored(at) => {
+                lines.push(format!("ORA-06550: line {}, column {}:", at.line, at.column));
+                lines.push("PL/SQL: Item ignored".into());
             }
             Then::Terminated => {
                 lines.push("ORA-06550: line 0, column 0:".into());
@@ -4140,7 +5225,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             Stop::Compiled(c) => ora_06550(&[c]),
             Stop::Refused(why) => Failed::Refused(why),
             Stop::Raised(r) => Failed::Database { code: r.code, message: r.message },
-            Stop::Exit { .. } | Stop::Goto(_) => Failed::Refused("an EXIT, CONTINUE or GOTO in the types of the declarations".into()),
+            Stop::Exit { .. } | Stop::Goto(_) | Stop::Return(_) => Failed::Refused("an EXIT, CONTINUE, GOTO or RETURN in the types of the declarations".into()),
         });
     }
     // The bind variables, by their first places.
@@ -4244,8 +5329,10 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         cursor_states: HashMap::new(),
         next_cursor_state: 0,
         open_handles: Vec::new(),
+        return_types: Vec::new(),
     };
-    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None };
+    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new() };
+
     c.block(&block, None);
     if let Some(why) = c.refused {
         return Err(Failed::Refused(why));
@@ -4277,6 +5364,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             }
             return Err(Failed::Database { code: r.code, message: r.stack() });
         }
+        Err(Stop::Return(_)) => {}
         Err(Stop::Compiled(c)) => return Err(ora_06550(&[c])),
         // The compilation lets none of these out of their loops and sequences.
         Err(Stop::Exit { .. } | Stop::Goto(_)) => return Err(Failed::Refused("an EXIT, CONTINUE or GOTO which no loop or label takes".into())),

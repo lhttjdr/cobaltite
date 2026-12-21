@@ -410,12 +410,21 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
 
 ## PL/SQL: control statements on Oracle Database Free 23.26
 
-The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml.
+The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO, with the iterator of chapter 14 (FOR LOOP Statement Overview, Iterator). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml and collections.toml.
 
 - **FOR bounds.**
   - They are evaluated once and rounded half away from zero: `1.5..3.5` is 2, 3 and 4.
   - A NULL bound is ORA-06502, and a bound beyond PLS_INTEGER is ORA-01426.
   - A BOOLEAN bound is PLS-00862, reported where the range begins.
+- **FOR iteration controls of 21c.**
+  - The implicit type of the iterand is that of Table 14-1: PLS_INTEGER for a stepped control and a single expression control, the element type of the collection for VALUES OF, its index type for INDICES OF, and the index type and the element type for PAIRS OF. An explicit type converts each value; one beyond it is ORA-06502 (`NUMBER(2)` with 100).
+  - The bounds, the step and the single expression are converted to the type of the iterand: `BY 2.5` is 3 and `BY 0.5` is 1 for PLS_INTEGER, `BY 0.4` is 0 and ORA-06502; `FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` is 1, 1.3, 1.6, 1.9. A step of 0, below 0 or NULL is ORA-06502, and a text which is no number is ORA-06502 with its detail.
+  - The value after the last of a range is tested before it is converted to the type: `2147483645..2147483647 BY 2` ends without ORA-01426 (a step or bound beyond PLS_INTEGER is ORA-01426 when the control starts).
+  - The iterand is immutable unless MUTABLE, or all the controls are cursor controls: an assignment is PLS-00363. With MUTABLE, the changed value of a stepped or REPEAT control is the one the next value is from; a VALUES OF, INDICES OF or PAIRS OF value does not change the sequence. The index iterand of INDICES OF and of PAIRS OF cannot be MUTABLE: PLS-00861 at line 0, column 0, and PLS-00854 at the iterand.
+  - The iterand of the first control is the default value of its type, NULL: `FOR i IN i + 1..3` is ORA-06502 when it runs. Between controls the iterand keeps the last value it had, the value a WHILE was not TRUE for too; a control which produces no value leaves it as it was.
+  - A collection variable is read at each step (the manual leaves what happens when the collection changes unspecified): an element added in the loop body at a key after the current one is seen, and one deleted is skipped, in the order of its keys (binary order for text: 'C' < 'a' < 'b'). A null nested table and an empty associative array produce no values.
+  - WHILE is evaluated before WHEN on the same control, and an expression of neither which is not BOOLEAN is PLS-00382. A WHEN before a WHILE is PLS-00103 at the WHILE, with the list of an expression.
+  - The errors: PLS-00855 (PAIRS OF with one iterand, at the control), PLS-00856 (two iterands for a control which is not PAIRS OF, at the control), PLS-00857 (REVERSE of a single expression, at it), PLS-00860 (the expression is no collection, at line 0, column 0), PLS-00862 (the type of the iterand is not compatible with the control, at the control or where the range begins), PLS-00863 (the iterand must be numeric, at its name), and PLS-00364 (the loop index variable of an implicit type in the expression of its own collection control, at the use).
 - **Labels.**
   - A label after END LOOP or END CASE need not be that of the statement.
   - EXIT or CONTINUE with a label of two nested loops ends or goes on with the inner one.
@@ -425,7 +434,7 @@ The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the di
   - A label in an IF or CASE branch is PLS-00375. "Statement ignored" is then reported at the THEN or ELSE which begins that branch.
   - A label in a loop or a block is not seen from outside it: PLS-00201.
   - A label which two statements have is PLS-00371.
-- **Not done yet, and refused:** the iteration controls which 21c added to FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), and the cursor FOR loop of unit 10.
+- **Not done yet, and refused:** the cursor FOR loop of unit 10, and the cursor iteration controls of the iterator (LR 23, ch. 14, cursor_iteration_control).
 
 ## PL/SQL: functions of SQL in expressions on Oracle Database Free 23.26
 
@@ -439,7 +448,52 @@ The interpreter follows chapter 7 of the SQL Language Reference 23 for the chara
   - ORA-06502 "character to number conversion error" for a text which is no number where a number is wanted.
   - ORA-06502 "character string buffer too small" for a result longer than 32767 bytes.
   - PLS-00306 at the name of the function, with "Statement ignored", for a wrong number of arguments or a BOOLEAN argument, also `COALESCE` with one argument.
-- **Not done yet, and refused:** ROUND and TRUNC of a date, `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions.
+- **Not done yet, and refused:** `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions (the functions of dates are in the next section).
+
+<a id="plsql-date-functions"></a>
+
+## PL/SQL: functions of dates on Oracle Database Free 23.26
+
+The interpreter follows chapter 7 of the SQL Language Reference 23 for ADD_MONTHS, LAST_DAY, MONTHS_BETWEEN, NEXT_DAY and the ROUND and TRUNC date functions (Table 7-19, "ROUND and TRUNC Date Functions"). What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20 and 2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/date_functions.toml.
+
+- **Arguments and results.**
+  - A date argument is a DATE, a TIMESTAMP or a text which the default format reads; a number is a NUMBER or a text (measured: `ADD_MONTHS(1, 1)`, `ADD_MONTHS(DATE '2020-01-01', DATE '2020-01-01')`, `ADD_MONTHS(DATE '2020-01-01', INTERVAL '1' DAY)`, `LAST_DAY(1)`, `MONTHS_BETWEEN(DATE '2020-01-01', 1)` and `NEXT_DAY(1, 'MON')` are PLS-00306 at the name of the function, with "Statement ignored"), and the other arguments are not BOOLEAN. A DATE given as the day of NEXT_DAY or as the format of ROUND compiles and is converted to text where it runs: `NEXT_DAY(DATE '2020-01-01', DATE '2020-01-01')` is ORA-01846, and `ROUND(date, date)` ORA-01821 (refused below with the other formats).
+  - ADD_MONTHS, LAST_DAY, NEXT_DAY and ROUND and TRUNC of a TIMESTAMP give a DATE: the fraction of their second is dropped (`ADD_MONTHS(TIMESTAMP '2020-01-31 01:02:03.5', 1)` is 2020-02-29 01:02:03), and ROUND and TRUNC do not count it (`ROUND(TIMESTAMP '2020-01-01 11:59:59.6', 'DD')` is 2020-01-01 00:00:00, and with 'MI' that minute).
+  - A NULL argument gives NULL; a NULL or empty format of ROUND and TRUNC is ORA-01899 (below).
+- **ADD_MONTHS.** The number of months is truncated toward zero (1.9 is 1, -1.9 is -1). A date on the last day of its month, or a day which the month has not, gives the last day of the month (`ADD_MONTHS(DATE '2020-01-31', 1)` is 2020-02-29, `ADD_MONTHS(DATE '2020-02-29', 1)` is 2020-03-31, `ADD_MONTHS(DATE '2020-04-30', -2)` is 2020-02-29); another day keeps its number (`ADD_MONTHS(DATE '2020-02-28', 1)` is 2020-03-28). The time is kept, and `ADD_MONTHS(DATE '1582-10-15', -1)` is 1582-09-15.
+- **LAST_DAY** gives the last day of the month, with the time; `LAST_DAY(DATE '1582-10-01')` is 1582-10-31.
+- **MONTHS_BETWEEN.** Whole months if the days of the two dates are the same or both are the last day of their month (`2020-03-15` and `2020-01-15` are 2; `2020-03-31` and `2020-02-29` are 1); otherwise the whole months and the rest of the days counted in months of 31 days, with the times (`2020-03-15` and `2020-02-01` are 1.4516129032258064516129032258064516129; 2020-03-15 12:00:00 and 2020-01-15 are 2). The number has the digits of Oracle, and its sign is that of the first date less the second.
+- **NEXT_DAY.** The first day after the date which has that day of the week; the same day is a week later (2020-01-31, a Friday, with 'fri' is 2020-02-07). The name is that of NLS_DATE_LANGUAGE AMERICAN, the default; its first three letters are enough, in any case, and what follows them is not read: 'fri', 'Friday ', 'FRIDAYX', 'FRIX' and 'THURSDAYS' are taken, and a CHAR value with trailing spaces too. Two letters or a number are ORA-01846. The time is kept.
+- **ROUND and TRUNC of a date.** The format is read in any case; without one it is DD. The formats are those of Table 7-19 of the SQL Language Reference 23: CC and SCC; SYYYY, YYYY, YEAR, SYEAR, YYY, YY and Y; IYYY, IYY, IY and I; Q; MONTH, MON, MM and RM; WW; IW; W; DDD, DD and J; DAY, DY and D; HH, HH12 and HH24; MI. NULL or '' is ORA-01899 (bad precision specifier), and a format with a space after it is ORA-01898 (too many precision specifiers in date format model), as a CHAR(4) 'MM' has a space. Other texts are refused, as the pages do not tell what Oracle does with them: measured, ' MM' is ORA-01899, 'XX' (and a DATE as the format) ORA-01821, and 'MMDD' ORA-01898.
+  - ROUND rounds up at the half: noon for DD, half an hour for HH, half a minute for MI; on the 16th of a month for MM; for Q, on the 16th of its second month and from the first day of its third month; on 1 July for a year; and in the 51st year of a century, whose first year is 1 (2051-01-01 is 2101-01-01, and 2050-12-31 is 2001-01-01).
+  - The weeks round up after three and a half days, counted with the time (2021-01-07 12:00:00 to IW is 2021-01-11, 11:59:59 is 2021-01-04; 2021-08-18 12:00:00 to D is 2021-08-22). WW counts from 1 January, IW from Monday, W from the first day of the month, and DAY, DY and D from Sunday (NLS_TERRITORY AMERICAN, the default). TRUNC goes to the first day of the unit.
+  - For IYYY, IYY, IY and I, ROUND goes from July of the year to the ISO year of the next year, else to the ISO year of the date (`ROUND(DATE '2021-01-01', 'IYYY')` is 2019-12-30, `ROUND(DATE '2020-12-31', 'IYYY')` is 2021-01-04, `ROUND(DATE '2027-01-02', 'IYYY')` is 2025-12-29, `ROUND(DATE '2015-06-30', 'IY')` is 2014-12-29).
+  - Dates before 1583 (Julian calendar) and results after 9999 or before the year 1 are refused: measured, `TRUNC(DATE '0001-01-01', 'IW')` is 0001-12-27, and `ADD_MONTHS(DATE '9999-12-01', 1)` and `ROUND(DATE '9999-12-31', 'YYYY')` give a date which Oracle shows as ORA-01801 in TO_CHAR and with no error before.
+  - ROUND of a date in a week cut short by the end of the year (WW) or of the month (W) is refused, because Oracle Database Free 23.26 gives it otherwise from call to call: measured in one block, `ROUND(DATE '2020-12-31', 'WW')` was 2020-12-30 and 2021-01-01, and `ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` was 2021-01-29 and 2021-02-01. TRUNC, and ROUND in a whole week, are the same each time.
+
+<a id="plsql-subprograms"></a>
+
+## PL/SQL: local subprograms on Oracle Database Free 23.26
+
+The interpreter follows chapter 8 of the PL/SQL Language Reference 23 (Subprograms, Subprogram Declaration, Forward Declaration, Subprogram Parameters, Overloading Subprogram Names, RETURN Statement) for PROCEDURE and FUNCTION in the declare section of a block. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/subprograms.toml.
+
+- **The declare section.** Items (variables, types, exceptions and pragmas) come before the subprograms; a variable, a type or an exception after a subprogram is PLS-00103, expecting "begin function pragma procedure" (measured).
+- **Parameters.**
+  - An IN parameter which is a variable of the caller is that variable: a procedure which changes an outer variable is seen through its IN parameter (`v := 5` in `q(y IN NUMBER)` makes `y` 5). OUT and IN OUT are copies: the changes of an IN OUT parameter are seen in the caller after the return and not during the call; an OUT parameter is NULL at first and may be read.
+  - An argument of an OUT or IN OUT parameter must be a variable which is not constant: a literal, an expression, a constant or an IN parameter is PLS-00363 at the argument, with the text Oracle shows ('1', '+(1, 2)', 'C', 'Y').
+  - OUT and IN OUT may not have default expressions: PLS-00230 at the parameter, with no Statement ignored.
+  - A wrong number or type of arguments is PLS-00306 at the call; a parameter given twice (by name, or by position and by name) PLS-00703 at the call; a positional argument after a named one PLS-00312 at the argument; a named argument which is no parameter PLS-00306. A function called as a statement is PLS-00221 at the call, and a procedure used as a value PLS-00222 at its name. A function without parameters, or whose parameters all have defaults, is its value without parentheses; one with a required parameter without parentheses is PLS-00306 (measured).
+  - A default expression is evaluated where the call gives no argument.
+- **Return.** `RETURN;` in a function is PLS-00503 at RETURN and has no Statement ignored; `RETURN` with a value in a procedure or in the anonymous block is PLS-00372 at RETURN with Statement ignored; `RETURN;` in the anonymous block ends it (measured). A value of another type is PLS-00382 at the value (measured: RETURN TRUE in a function returning NUMBER); a value which does not convert is ORA-06502 at the RETURN line, "character to number conversion error" (measured: RETURN 'abc').
+- **Names and declarations.**
+  - A forward declaration is paired with its body by its signature; one without a body is PLS-00328 at its name, with no Statement ignored. A second declaration of a name in the same block is PLS-00305 at the second declaration, with "PL/SQL: Item ignored" and the line of the first.
+  - A subprogram declared later in the same declare section is not seen from an earlier one: a call of it is PLS-00313 ("'Q' not declared in this scope"); a call of a name declared nowhere is PLS-00201 ("identifier 'Q' must be declared"), in the anonymous block or in a procedure.
+  - The name after END must be that of the subprogram: PLS-00113 at it ("END identifier 'Q' must match 'P' at line 2, column 13").
+  - Overloaded subprograms are refused (not yet).
+- **Errors.**
+  - An error of a subprogram which no handler takes adds the ORA-06512 line of each call: the raise, the call in the caller, and so on (measured: lines 4, 8 and 11). `RAISE;` in a handler of a subprogram puts its own line before the others, as in a block.
+  - A function which ends without RETURN is ORA-06503, "PL/SQL: function returned without value", with the line of its last statement and then the line of the call (measured).
+- **Not done yet, and refused:** overloaded subprograms, NOCOPY parameters, OUT or IN OUT arguments which are a part of a record or a collection, and the forms of a subprogram declaration other than IS or AS with a body (DETERMINISTIC, LANGUAGE, EXTERNAL and the others).
 
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 
@@ -587,3 +641,28 @@ The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pa
   - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
   - %ROWTYPE, which needs a table of the database.
   - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.
+
+## Pro*COBOL: the refused statements in the manuals on docs.oracle.com
+
+Checked on 2026-12-21 for the three statements of [input.md](input.md#statements-of-procobol-which-are-refused) which are refused, and for a subquery over more than one table as the table of DML. All are the pages of Oracle on docs.oracle.com, the official manuals; no other site is used.
+
+- **`WHENEVER ... DO CALL` of an unquoted name.**
+  - Pro\*COBOL Programmer's Guide 26ai, Error Handling and Diagnostics, WHENEVER Directive: `EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`, "The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive", example `WHENEVER SQLERROR DO CALL "SQL-ERROR"`. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL Statements and Precompiler Directives, WHENEVER, `subprogram_name`: "The subprogram to be executed. It may have to be inside quotes".
+  - The same sentence in the guides of 21c, 19c (E96466-02), 12c (https://docs.oracle.com/database/121/LNPCB/pco08err.htm), 11.2 (e10826), 9.2 (A97385_01/a96109.pdf).
+  - Pro\*FORTRAN Supplement 21c, Error Handling and Diagnostics, WHENEVER: `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`, example `DO CALL INSERR`; the name is a FORTRAN subroutine. https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ has no DO CALL (its WHENEVER uses DO with a C function call).
+  - None says what a name without quotes is in COBOL.
+- **Host tables in `RETURNING ... INTO`.**
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: `{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`; "The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause." No word of host tables or several rows. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai, Host Tables: "You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements"; "Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed." No word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Host Arrays: the same sentence of INSERT, UPDATE, DELETE and SELECT, FETCH INTO, and of mixing; no word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: "Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL." https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai, INSERT, returning_clause: "When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html (UPDATE and DELETE the same).
+  - Oracle Call Interface Programmer's Guide, Binding and Defining in OCI, "Array Interface for DML RETURNING Statements in OCI": an interface of OCI, not of Pro\*COBOL.
+  - None tells how host tables are used in `RETURNING ... INTO`.
+- **A subquery over more than one table as the table of INSERT, UPDATE and DELETE.**
+  - SQL Language Reference 26ai, Using Subqueries: "You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai, CREATE VIEW, Notes on Updatable Views (key-preserved tables); DELETE: a DELETE of a join view uses the first key-preserved table, ORA-01752 if none. https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c, 24.1.5 DML Statements and Join Views (24.1.5.1 rules: one base table, UPDATE rule with ORA-01779 in 24.1.5.3.1, DELETE rule, INSERT rule with ORA-01776 in 24.1.5.3.3; 24.1.5.2 Key-Preserved Tables). https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - These rules depend on the keys of the database, so the statement is not refused: its answer or the database decides (crates/cobaltite-ir/src/sql.rs, not_updatable; tests/oracle/subquery.cbl).

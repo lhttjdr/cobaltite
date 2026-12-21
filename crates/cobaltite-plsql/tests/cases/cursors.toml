@@ -86,6 +86,7 @@ manual = "LR 23, ch. 14, OPEN Statement"
 block = "DECLARE CURSOR c IS SELECT 1 FROM DUAL; BEGIN OPEN c; OPEN c; END;"
 error = 6511
 message = ["ORA-06511: PL/SQL: cursor already open", "ORA-06512: at line 1", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06511/"]
+database = true
 
 [[case]]
 name = "attributes other than %ISOPEN of a cursor which is not open are INVALID_CURSOR"

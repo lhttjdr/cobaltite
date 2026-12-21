@@ -71,6 +71,8 @@ pub enum Declaration {
     /// An explicit cursor declaration and definition: `CURSOR name [(params)] IS select;` (LR
     /// 23, ch. 14, "Explicit Cursor Declaration and Definition"). `at` is where CURSOR is.
     Cursor { name: Name, params: Vec<CursorParam>, query: SqlStatement, at: Pos },
+    /// A PROCEDURE or FUNCTION of the block (LR 23, ch. 8, "Subprograms").
+    Subprogram(Subprogram),
 }
 
 /// A formal parameter of an explicit cursor (LR 23, "cursor_parameter_dec"): `name [IN] type
@@ -80,6 +82,48 @@ pub struct CursorParam {
     pub name: Name,
     pub data_type: DataType,
     pub default: Option<Expr>,
+}
+
+/// A PROCEDURE or FUNCTION of the declarative part of a block, with its body, or a forward
+/// declaration (LR 23, ch. 8, "Subprogram Declaration"; "Forward Declaration").
+#[derive(Clone, Debug, PartialEq)]
+pub struct Subprogram {
+    pub kind: SubprogramKind,
+    pub name: Name,
+    pub parameters: Vec<Parameter>,
+    /// The type after RETURN, for a FUNCTION.
+    pub return_type: Option<DataType>,
+    /// The declarations of its block: variables, types, exceptions and subprograms of its own.
+    pub declarations: Vec<Declaration>,
+    pub body: Vec<Statement>,
+    pub handlers: Vec<Handler>,
+    /// Where PROCEDURE or FUNCTION is.
+    pub at: Pos,
+    /// A forward declaration, which ends with `;` and has no body yet.
+    pub forward: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SubprogramKind {
+    Procedure,
+    Function,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParameterMode {
+    In,
+    Out,
+    InOut,
+}
+
+/// One parameter: its name, its mode (IN when none is written), its type, and its default value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Parameter {
+    pub name: Name,
+    pub mode: ParameterMode,
+    pub data_type: DataType,
+    pub value: Option<Expr>,
+    pub at: Pos,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -119,6 +163,44 @@ pub struct Sequence {
     pub at: Pos,
 }
 
+/// One iterand of a FOR LOOP (LR 23, ch. 14, "Iterator"): its name, MUTABLE or IMMUTABLE if it
+/// has one after its name (`Some(true)` for MUTABLE), and its type if it has one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Iterand {
+    pub name: Name,
+    pub mutable: Option<bool>,
+    pub data_type: Option<DataType>,
+}
+
+/// One qualified iteration control of a FOR LOOP: `[REVERSE] control [WHILE expr] [WHEN expr]`
+/// (LR 23, ch. 14, "Iterator"): the stopping predicate WHILE comes before the skipping predicate
+/// WHEN.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IterationControl {
+    pub reverse: bool,
+    /// Where the control begins, after REVERSE: where Oracle tells PLS-00855 and PLS-00856.
+    pub at: Pos,
+    pub kind: IterationKind,
+    /// The stopping predicate WHILE.
+    pub stopping: Option<Expr>,
+    /// The skipping predicate WHEN.
+    pub skipping: Option<Expr>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum IterationKind {
+    /// lower_bound .. upper_bound [BY step]
+    Stepped { low: Expr, high: Expr, step: Option<Expr> },
+    /// [REPEAT] expr
+    Single { repeat: bool, expr: Expr },
+    /// VALUES OF expr
+    ValuesOf(Expr),
+    /// INDICES OF expr
+    IndicesOf(Expr),
+    /// PAIRS OF expr
+    PairsOf(Expr),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum StatementKind {
     /// Assignment Statement.
@@ -134,8 +216,9 @@ pub enum StatementKind {
     Loop(Sequence),
     /// WHILE LOOP Statement.
     While { condition: Expr, body: Sequence },
-    /// FOR LOOP Statement with one range: FOR index IN [REVERSE] low .. high.
-    For { index: Name, reverse: bool, low: Expr, high: Expr, body: Sequence },
+    /// FOR LOOP Statement (LR 23, ch. 5, "FOR LOOP Statement"; ch. 14, "Iterator"): FOR the
+    /// iterands IN the iteration controls, with the statements of the body.
+    For { iterands: Vec<Iterand>, controls: Vec<IterationControl>, body: Sequence },
     /// EXIT Statement, or CONTINUE Statement with `continues`.
     Exit { continues: bool, label: Option<Name>, when: Option<Expr> },
     /// GOTO Statement.
@@ -161,6 +244,8 @@ pub enum StatementKind {
     Close { cursor: Vec<Name> },
     /// EXECUTE IMMEDIATE (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement").
     ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr> },
+    /// RETURN [expression] (LR 23, "RETURN Statement").
+    Return(Option<Expr>),
 }
 
 /// The query of an OPEN FOR statement: a query of SQL in the block, or a string of dynamic SQL.

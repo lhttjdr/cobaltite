@@ -406,12 +406,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 ## PL/SQL：Oracle Database Free 23.26 上的控制语句
 
-解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml。
+解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图，以及第 14 章的迭代器（FOR LOOP Statement Overview、Iterator）。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml 和 collections.toml。
 
 - **FOR 的边界。**
   - 只求值一次，按远离零的方向四舍五入：`1.5..3.5` 为 2、3、4。
   - 边界为 NULL 是 ORA-06502，超出 PLS_INTEGER 是 ORA-01426。
   - BOOLEAN 边界是 PLS-00862，报告位置在范围的开头。
+- **FOR 的迭代控制（21c）。**
+  - 迭代变量的隐式类型按表 14-1：步进控制和单表达式控制是 PLS_INTEGER，VALUES OF 是集合的元素类型，INDICES OF 是它的索引类型，PAIRS OF 是索引类型和元素类型。显式类型转换每个值；超出它的是 ORA-06502（`NUMBER(2)` 遇到 100）。
+  - 边界、步长和单表达式都转换为迭代变量的类型：PLS_INTEGER 下 `BY 2.5` 为 3、`BY 0.5` 为 1，`BY 0.4` 为 0，是 ORA-06502；`FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` 为 1、1.3、1.6、1.9。步长为 0、小于 0 或 NULL 是 ORA-06502，不是数字的文本是带细节的 ORA-06502。
+  - 范围最后一个值之后的值先做范围判断，再转换到该类型：`2147483645..2147483647 BY 2` 正常结束而不报 ORA-01426（步长或边界超出 PLS_INTEGER 时，在控制开始时是 ORA-01426）。
+  - 迭代变量默认不可变，除非 MUTABLE，或所有控制都是游标控制：赋值是 PLS-00363。MUTABLE 时，步进控制和 REPEAT 控制的下一个值从改动后的值算起；VALUES OF、INDICES OF 和 PAIRS OF 的值不改变序列。INDICES OF 和 PAIRS OF 的索引迭代变量不能为 MUTABLE：PLS-00861 在 line 0, column 0，PLS-00854 在迭代变量处。
+  - 第一个控制的迭代变量是其类型的默认值 NULL：`FOR i IN i + 1..3` 运行时是 ORA-06502。控制之间，迭代变量保留上一个值，包括 WHILE 不为 TRUE 的那个值；不产生任何值的控制使它保持原值。
+  - 集合变量每一步都重新读取（手册对集合在循环中修改时会发生什么未作规定）：循环体中在当前键之后添加的元素会被看到，删除的元素被跳过，按集合的键顺序（文本按键的二进制顺序：'C' < 'a' < 'b'）。null 嵌套表和空关联数组不产生值。
+  - 同一控制上 WHILE 先于 WHEN 求值；不是 BOOLEAN 的表达式是 PLS-00382。WHEN 在 WHILE 之前是 PLS-00103，位置在 WHILE，带表达式的期望符号列表。
+  - 报错：PLS-00855（PAIRS OF 只有一个迭代变量，在控制处）、PLS-00856（不是 PAIRS OF 的控制有两个迭代变量，在控制处）、PLS-00857（单表达式带 REVERSE，在它处）、PLS-00860（表达式不是集合，在 line 0, column 0）、PLS-00862（迭代变量的类型与控制不兼容，在控制处或范围开始处）、PLS-00863（迭代变量必须是数值类型，在它的名字处）、PLS-00364（隐式类型的循环索引变量出现在自己的集合控制表达式里，在使用处）。
 - **标签。**
   - END LOOP 或 END CASE 后的标签不必是该语句的标签。
   - 两层嵌套循环有同一标签时，带该标签的 EXIT 或 CONTINUE 作用于内层循环。
@@ -421,7 +430,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 目标在 IF 或 CASE 分支内是 PLS-00375，此时 "Statement ignored" 报告在开始该分支的 THEN 或 ELSE 处。
   - 循环或块内的标签从外部看不到：PLS-00201。
   - 两个语句共有的标签是 PLS-00371。
-- **尚未实现，予以拒绝：** 21c 为 FOR 增加的迭代控制（BY、WHEN、WHILE、REPEAT、多个控制、VALUES OF、INDICES OF、PAIRS OF、迭代变量的类型），以及第 10 单元的游标 FOR 循环。
+- **尚未实现，予以拒绝：** 第 10 单元的游标 FOR 循环，以及迭代器的游标迭代控制（LR 23, ch. 14, cursor_iteration_control）。
 
 ## PL/SQL：Oracle Database Free 23.26 上表达式中的 SQL 函数
 
@@ -435,7 +444,52 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 日期的 ROUND 和 TRUNC、127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数（日期函数见下一节）。
+
+<a id="plsql-date-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的日期函数
+
+对 ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY 以及 ROUND 和 TRUNC 的日期函数（SQL Language Reference 23 第 7 章和表 7-19 "ROUND and TRUNC Date Functions"），解释器按第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20 和 2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/date_functions.toml。
+
+- **参数和结果。**
+  - 日期参数是 DATE、TIMESTAMP，或按默认格式能读出的文本；数值是 NUMBER 或文本（实测：`ADD_MONTHS(1, 1)`、`ADD_MONTHS(DATE '2020-01-01', DATE '2020-01-01')`、`ADD_MONTHS(DATE '2020-01-01', INTERVAL '1' DAY)`、`LAST_DAY(1)`、`MONTHS_BETWEEN(DATE '2020-01-01', 1)` 和 `NEXT_DAY(1, 'MON')` 在函数名处报 PLS-00306，并报 "Statement ignored"），其余参数不能是 BOOLEAN。给 NEXT_DAY 的星期或 ROUND 的格式传 DATE 能通过编译，在运行时才转换为文本：`NEXT_DAY(DATE '2020-01-01', DATE '2020-01-01')` 是 ORA-01846，`ROUND(date, date)` 是 ORA-01821（与其他格式一起在下面拒绝）。
+  - ADD_MONTHS、LAST_DAY、NEXT_DAY 以及 TIMESTAMP 的 ROUND 和 TRUNC 都返回 DATE：秒的小数部分被丢掉（`ADD_MONTHS(TIMESTAMP '2020-01-31 01:02:03.5', 1)` 是 2020-02-29 01:02:03），ROUND 和 TRUNC 也不计它（`ROUND(TIMESTAMP '2020-01-01 11:59:59.6', 'DD')` 是 2020-01-01 00:00:00，格式为 'MI' 时是该分钟）。
+  - 参数为 NULL 时结果为 NULL；ROUND 和 TRUNC 的格式为 NULL 或空串时是 ORA-01899（见下）。
+- **ADD_MONTHS。** 月数向零截断（1.9 是 1，-1.9 是 -1）。日期是当月最后一天，或目标月没有这一天时，取目标月的最后一天（`ADD_MONTHS(DATE '2020-01-31', 1)` 是 2020-02-29，`ADD_MONTHS(DATE '2020-02-29', 1)` 是 2020-03-31，`ADD_MONTHS(DATE '2020-04-30', -2)` 是 2020-02-29）；其他日期保持日号（`ADD_MONTHS(DATE '2020-02-28', 1)` 是 2020-03-28）。时间保留，`ADD_MONTHS(DATE '1582-10-15', -1)` 是 1582-09-15。
+- **LAST_DAY** 返回当月最后一天，时间保留；`LAST_DAY(DATE '1582-10-01')` 是 1582-10-31。
+- **MONTHS_BETWEEN。** 两个日期的日号相同，或都是当月最后一天时，返回整月数（`2020-03-15` 和 `2020-01-15` 是 2；`2020-03-31` 和 `2020-02-29` 是 1）；否则为整月数加上按 31 天一个月计算的余下天数，计入时间（`2020-03-15` 和 `2020-02-01` 是 1.4516129032258064516129032258064516129；2020-03-15 12:00:00 和 2020-01-15 是 2）。数字的位数与 Oracle 相同，符号取第一个日期减第二个日期。
+- **NEXT_DAY。** 日期之后第一个是指定星期的日子；同一天则是一周之后（2020-01-31 是星期五，用 'fri' 得 2020-02-07）。名字按默认的 NLS_DATE_LANGUAGE AMERICAN；不分大小写，前三个字母足够，后面的不读：'fri'、'Friday '、'FRIDAYX'、'FRIX' 和 'THURSDAYS' 都接受，末尾带空格的 CHAR 值也接受。两个字母或数值是 ORA-01846。时间保留。
+- **日期的 ROUND 和 TRUNC。** 格式不分大小写；没有格式时是 DD。格式是 SQL Language Reference 23 表 7-19 中的：CC 和 SCC；SYYYY、YYYY、YEAR、SYEAR、YYY、YY 和 Y；IYYY、IYY、IY 和 I；Q；MONTH、MON、MM 和 RM；WW；IW；W；DDD、DD 和 J；DAY、DY 和 D；HH、HH12 和 HH24；MI。NULL 或 '' 是 ORA-01899（bad precision specifier），格式末尾带空格是 ORA-01898（too many precision specifiers in date format model），例如 CHAR(4) 的 'MM' 带一个空格。其他文本予以拒绝，因为页面没有说明 Oracle 会怎么处理：实测 ' MM' 是 ORA-01899，'XX'（以及以 DATE 作格式）是 ORA-01821，'MMDD' 是 ORA-01898。
+  - ROUND 到达一半时向上舍入：DD 是正午，HH 是半小时，MI 是半分钟；MM 是 16 日；Q 是其第二个月的 16 日及其第三个月的第一天起；年是 7 月 1 日；世纪是其第 51 年，世纪从第 1 年起算（2051-01-01 是 2101-01-01，2050-12-31 是 2001-01-01）。
+  - 星期在三天半之后向上舍入，计入时间（2021-01-07 12:00:00 对 IW 是 2021-01-11，11:59:59 是 2021-01-04；2021-08-18 12:00:00 对 D 是 2021-08-22）。WW 从 1 月 1 日算起，IW 从星期一起，W 从当月第一天起，DAY、DY 和 D 从星期日起（默认的 NLS_TERRITORY AMERICAN）。TRUNC 到该单位的第一天。
+  - 对 IYYY、IYY、IY 和 I，ROUND 从该年的 7 月起取下一年的 ISO 年，否则取日期所在的 ISO 年（`ROUND(DATE '2021-01-01', 'IYYY')` 是 2019-12-30，`ROUND(DATE '2020-12-31', 'IYYY')` 是 2021-01-04，`ROUND(DATE '2027-01-02', 'IYYY')` 是 2025-12-29，`ROUND(DATE '2015-06-30', 'IY')` 是 2014-12-29）。
+  - 1583 年以前（儒略历）的日期，以及 9999 年以后或公元 1 年以前的结果予以拒绝：实测 `TRUNC(DATE '0001-01-01', 'IW')` 是 0001-12-27，而 `ADD_MONTHS(DATE '9999-12-01', 1)` 和 `ROUND(DATE '9999-12-31', 'YYYY')` 得到的日期 Oracle 在 TO_CHAR 时才报 ORA-01801，之前不报错。
+  - 年被年末截短的周（WW）或月被月末截短的周（W）中的日期作 ROUND 予以拒绝，因为 Oracle Database Free 23.26 每次调用给出的结果不同：实测在同一个块里，`ROUND(DATE '2020-12-31', 'WW')` 一次是 2020-12-30，一次是 2021-01-01，`ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` 一次是 2021-01-29，一次是 2021-02-01。TRUNC 和完整周中的 ROUND 每次都相同。
+
+<a id="plsql-subprograms"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的局部子程序
+
+对块 DECLARE 段中的 PROCEDURE 和 FUNCTION，解释器按 PL/SQL Language Reference 23 第 8 章（Subprograms、Subprogram Declaration、Forward Declaration、Subprogram Parameters、Overloading Subprogram Names、RETURN Statement）实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/subprograms.toml。
+
+- **声明段。** 变量、类型、异常和 pragma 等项写在子程序之前；子程序之后再写变量、类型或异常是 PLS-00103，期望的是 "begin function pragma procedure"（实测）。
+- **参数。**
+  - 作为调用方变量的 IN 参数就是该变量：子程序通过 IN 参数能看到外部变量的改动（`q(y IN NUMBER)` 里的 `v := 5` 使 `y` 为 5）。OUT 和 IN OUT 是副本：IN OUT 参数的改动在返回后才在调用方可见，调用期间不可见；OUT 参数起初是 NULL，可以读。
+  - OUT 或 IN OUT 参数的实参必须不是常量的变量：字面量、表达式、常量或 IN 参数在实参处报 PLS-00363，文本与 Oracle 显示的一致（'1'、'+(1, 2)'、'C'、'Y'）。
+  - OUT 和 IN OUT 不能有默认值：在参数处报 PLS-00230，不报 Statement ignored。
+  - 参数个数或类型不对在调用处报 PLS-00306；同一个参数给了两次（两次按名字，或先按位置再按名字）在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；不是参数的命名参数报 PLS-00306。把函数当语句调用在调用处报 PLS-00221，把过程当值用在名字处报 PLS-00222。没有参数、或参数都有默认值的函数不用括号就是它的值；有必填参数的函数不用括号是 PLS-00306（实测）。
+  - 默认值表达式在调用没有给实参时求值。
+- **返回。** 函数里的 `RETURN;` 在 RETURN 处报 PLS-00503，不报 Statement ignored；过程或匿名块里带值的 `RETURN` 在 RETURN 处报 PLS-00372 并报 Statement ignored；匿名块里的 `RETURN;` 结束匿名块（实测）。类型不符的值在值处报 PLS-00382（实测：返回 NUMBER 的函数里 RETURN TRUE）；不能转换的值在 RETURN 行报 ORA-06502 "character to number conversion error"（实测：RETURN 'abc'）。
+- **名字与声明。**
+  - 前向声明按签名与它的体配对；没有体的前向声明在名字处报 PLS-00328，不报 Statement ignored。同一块里同名第二次声明在第二个声明处报 PLS-00305，并报 "PL/SQL: Item ignored"，给出第一次的行号。
+  - 同一声明段中后面声明的子程序对前面的子程序不可见：调用它是 PLS-00313（"'Q' not declared in this scope"）；调用哪里都没有声明的名字是 PLS-00201（"identifier 'Q' must be declared"），匿名块和过程里都一样。
+  - END 后的名字必须是子程序的名字：在其处报 PLS-00113（"END identifier 'Q' must match 'P' at line 2, column 13"）。
+  - 重载子程序予以拒绝（尚未实现）。
+- **错误。**
+  - 子程序中无人处理的错误逐层加上每次调用的 ORA-06512 行：抛出处、调用方的调用处，依此类推（实测：第 4、8、11 行）。子程序处理程序里的 `RAISE;` 与块中一样，把它自己的行加在其他行之前。
+  - 没有 RETURN 而结束的函数是 ORA-06503 "PL/SQL: function returned without value"，行号先是它最后一条语句的行，再是调用的行（实测）。
+- **尚未实现，予以拒绝：** 重载子程序、NOCOPY 参数、作为记录或集合一部分的 OUT 或 IN OUT 实参，以及除 IS 或 AS 带体以外的子程序声明形式（DETERMINISTIC、LANGUAGE、EXTERNAL 等）。
 
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 
@@ -566,3 +620,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
   - %ROWTYPE，需要数据库中的表。
   - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。
+
+<a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
+
+## Pro*COBOL：docs.oracle.com 上关于拒绝语句的手册
+
+2026-12-21 为 [input.md](input.md#被拒绝的-procobol-语句)中被拒绝的三条语句，以及超过一张表的子查询作为 DML 的表而检查。全部是 Oracle 在 docs.oracle.com 上的官方手册页面，没有使用其他站点。
+
+- **名字不带引号的 `WHENEVER ... DO CALL`。**
+  - Pro\*COBOL Programmer's Guide 26ai，Error Handling and Diagnostics，WHENEVER Directive：`EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`，“The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive”，示例 `WHENEVER SQLERROR DO CALL "SQL-ERROR"`。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL Statements and Precompiler Directives，WHENEVER 的 `subprogram_name`：“The subprogram to be executed. It may have to be inside quotes”。
+  - 21c、19c（E96466-02）、12c（https://docs.oracle.com/database/121/LNPCB/pco08err.htm）、11.2（e10826）、9.2（A97385_01/a96109.pdf）的指南是同一句话。
+  - Pro\*FORTRAN Supplement 21c，Error Handling and Diagnostics，WHENEVER：`EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`，示例 `DO CALL INSERR`；名字是 FORTRAN 的子程序。https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ 没有 DO CALL。
+  - 没有一处说明 COBOL 中不带引号的名字是什么。
+- **`RETURNING ... INTO` 中的宿主表。**
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：`{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`；“The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause.” 没有提到宿主表或几行。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai，Host Tables：“You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements”；“Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed.” 没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Host Arrays：关于 INSERT、UPDATE、DELETE 和 SELECT、FETCH INTO 的同一句话，以及关于混用的同一句话；没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：“Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL.” https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai，INSERT，returning_clause：“When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html（UPDATE 和 DELETE 相同）。
+  - Oracle Call Interface Programmer's Guide，Binding and Defining in OCI，“Array Interface for DML RETURNING Statements in OCI”：是 OCI 的接口，不是 Pro\*COBOL 的。
+  - 没有一处说明 `RETURNING ... INTO` 中如何使用宿主表。
+- **超过一张表的子查询作为 INSERT、UPDATE 和 DELETE 的表。**
+  - SQL Language Reference 26ai，Using Subqueries：“You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai，CREATE VIEW，Notes on Updatable Views（key-preserved 表）；DELETE：连接视图的 DELETE 用第一个 key-preserved 表，没有时为 ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c，24.1.5 DML Statements and Join Views（24.1.5.1 规则：只能一张基表；UPDATE 规则及 24.1.5.3.1 的 ORA-01779；DELETE 规则；INSERT 规则及 24.1.5.3.3 的 ORA-01776；24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - 这些规则取决于数据库的键，所以该语句不被拒绝：由它的答案或数据库决定（crates/cobaltite-ir/src/sql.rs 的 not_updatable；tests/oracle/subquery.cbl）。
