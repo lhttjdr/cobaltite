@@ -1552,8 +1552,10 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - So a `MOVE` of the whole record to another item is no error, as in NIST IX217A and SQ224A; what is
     truncated never reaches the receiving item.
   - An elementary item moved to a numeric or edited item is converted, which uses all of it.
-  - Java follows this for `MOVE` statements only; there the sending item of `WRITE ... FROM` and the
-    like is checked as used.
+  - `WRITE ... FROM`, `REWRITE ... FROM` and `INITIALIZE` move the same way ("FROM phrase", pp. 304,
+    432 and 473; "INITIALIZE statement", p. 352), in Java too: the record gets the marks before the part
+    which is written is checked. `RELEASE` forgets them.
+  - Java follows this in these statements only; in others the sending item is checked as used.
 - That can only be told while all which changes the memory is seen. `ACCEPT` puts its value into the
   whole of its item, so it forgets only the marks of that item.
   - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`

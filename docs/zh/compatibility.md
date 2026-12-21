@@ -913,7 +913,8 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
   - 证据：6.4 版 Language Reference 的 "Alignment rules"（第 174 页：从左对齐，右侧截断或用空格填充）、"Elementary moves"（第 403 页）、"JUSTIFIED clause"（第 198 页：从右对齐）和 "Group moves"（第 405 页：组移动按字母数字到字母数字的移动处理，接收项是数值项或编辑项时也一样）。
   - 因此像 NIST IX217A 和 SQ224A 那样把整条记录 `MOVE` 到另一个数据项不算错误；被截断的部分根本不会到达接收项。
   - 把基本项移到数值项或编辑项时要进行转换，这会使用它的全部字节。
-  - Java 只对 `MOVE` 语句这样处理；`WRITE ... FROM` 等语句的发送项在那里按被使用来检查。
+  - `WRITE ... FROM`、`REWRITE ... FROM` 和 `INITIALIZE` 也这样移动（6.4 版 Language Reference 的 "FROM phrase"，第 304、432、473 页；"INITIALIZE statement"，第 352 页），Java 也一样：记录先得到标记，再检查写出的部分。`RELEASE` 会忘掉标记。
+  - Java 只在这些语句中这样处理；其他语句的发送项按被使用来检查。
 - 只有在能看到所有改变内存的操作时才能判断这一点。`ACCEPT` 把值放进它的整个数据项，因此只遗忘该数据项的标记。
   - `STRING` 只改变它填入的那部分数据项（"STRING statement"，第 461 页），`INSPECT` 只改变部分字符，`UNSTRING` 改变什么也不被跟踪。因此这些语句使用的一切（包括接收项）都会被检查，之后所有标记都被遗忘，与 `CALL` 等相同。
   - 含有这类语句的程序中 `MOVE` 不携带标记：在那里 `MOVE` 未定义的字节就是错误，使用未定义字节仍被拒绝。

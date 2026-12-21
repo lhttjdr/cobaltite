@@ -61,9 +61,17 @@ impl Translator<'_> {
     pub fn find_passing_records(&mut self) {
         let p = self.program;
         let mut direct: Vec<Rc<Tree>> = Vec::new();
+        // Not one which can get undefined bytes, which only its area keeps (`cobaltite_ir::undefined::watched`).
+        let mut watched: HashSet<ItemId> = HashSet::new();
         for s in p.named(&["writeStatement", "rewriteStatement", "releaseStatement"]) {
-            let has_from = self.operations(&s).iter().any(|o| matches!(o, Operation::Move { .. }));
+            let operations = self.operations(&s);
+            let has_from = operations.iter().any(|o| matches!(o, Operation::Move { .. }));
             direct.extend(s.child_named("recordName").filter(|_| has_from));
+            for o in operations {
+                if let Operation::Move { to, .. } = o {
+                    watched.extend(to.iter().filter(|t| cobaltite_ir::undefined::is_watched(self.ir, t)).filter_map(|t| t.item));
+                }
+            }
         }
         // The keys of SORT need no field either.
         for s in p.named(&["sortStatement", "mergeStatement"]) {
@@ -89,7 +97,7 @@ impl Translator<'_> {
             if !p.has(r) || self.table_in(r).is_some() {
                 continue;
             }
-            if !others.contains(&r) && (i.is_group() || is_text(i)) {
+            if !others.contains(&r) && !watched.contains(&r) && (i.is_group() || is_text(i)) {
                 self.fields.passing.insert(r);
             }
         }
@@ -583,6 +591,10 @@ impl Translator<'_> {
                     } else {
                         let code = self.moved(f, &to[0])?;
                         self.method.line(code + ";");
+                        // The record gets the marks of the undefined bytes which FROM moves, before it is written.
+                        if self.carry(o, 0)? {
+                            self.method.line("Cobol.carried();");
+                        }
                     }
                     continue;
                 }

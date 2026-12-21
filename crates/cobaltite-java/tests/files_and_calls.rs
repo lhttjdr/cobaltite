@@ -563,6 +563,16 @@ fn undefined_rest_of_area() {
         ("UCHAIN", "MOVE ALL '-' TO TB. MOVE R TO W. MOVE W TO TE(2). DISPLAY TE(2)(1:3) '|' TE(1) '|'. IF TE(2) = SPACES DISPLAY 'NO' END-IF."),
         ("UJUST", "MOVE R TO J. DISPLAY 'MOVED'. DISPLAY J."),
         ("DCARRY", "MOVE R TO W. MOVE 'XYZ' TO W(4:3). DISPLAY W '|'."),
+        // A group to a number is a group move: the bytes go there as they are ("Group moves", p. 405 of the
+        // Language Reference of 6.4), also those which are not digits, and the marks with them.
+        ("UNUMBER", "MOVE G TO N N6. DISPLAY N(1:3) '|'. DISPLAY N6."),
+        ("DNUMBERG", "MOVE 'ABC123' TO R. MOVE G TO N6. DISPLAY N6(1:6) '|'. MOVE '123456' TO R. MOVE G TO N6. ADD 1 TO N6. DISPLAY N6 '|'."),
+        // REWRITE FROM and INITIALIZE are MOVEs, which carry the marks ("FROM phrase", pp. 304, 432; "INITIALIZE
+        // statement", p. 352 of the Language Reference of 6.4): the record is written with the part
+        // which the length tells.
+        ("UFROM", "MOVE R TO W. MOVE 6 TO L. REWRITE R FROM W. DISPLAY 'NO'."),
+        ("DFROM", "MOVE R TO W. MOVE 3 TO L. REWRITE R FROM W. DISPLAY S."),
+        ("UINIT", "MOVE R TO W. INITIALIZE J REPLACING ALPHANUMERIC BY W. DISPLAY 'MOVED'. DISPLAY J."),
         // Something is put there first, or only the record is used.
         ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
         ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),
@@ -588,7 +598,26 @@ fn undefined_rest_of_area() {
         ("DSTRING", "MOVE 'ABCDEF' TO R. STRING 'XY' DELIMITED BY SIZE INTO R. DISPLAY R '|'."),
         ("DINSPECT", "MOVE 'ABCDEF' TO R. INSPECT R REPLACING ALL 'A' BY 'B'. DISPLAY R '|'."),
     ];
-    let groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
+    let mut groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
+    // WRITE FROM to the record of a file with records of one length ("FROM phrase", p. 473 of the Language
+    // Reference of 6.4): the record gets the marks, and all of it is written.
+    let to_other = |name: &str, procedure: &str, external: &str| {
+        let write = "OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F. MOVE R TO W.";
+        with_files(
+            name,
+            &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S.\nSELECT O ASSIGN TO '@/{name}.out' FILE STATUS S."),
+            &format!("FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nFD O{external}.\n01 OREC PIC X(6)."),
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).",
+            &format!("{write} OPEN OUTPUT O.\n{procedure}\nCLOSE O. CLOSE F. DISPLAY 'END'."),
+        )
+    };
+    let other = [
+        ("UWFROM", "WRITE OREC FROM W. DISPLAY 'NO'.", ""),
+        ("DWFROM", "MOVE 'XYZ' TO W(4:3). WRITE OREC FROM W. DISPLAY S. WRITE OREC FROM W(1:3). DISPLAY S.", ""),
+        // Not into an EXTERNAL record, which other programs use: there WRITE FROM uses the sending item.
+        ("UWEXT", "WRITE OREC FROM W(1:3). DISPLAY S. WRITE OREC FROM W. DISPLAY 'NO'.", " IS EXTERNAL"),
+    ];
+    groups.extend(other.iter().map(|(name, procedure, external)| vec![to_other(name, procedure, external)]));
     check_groups("undefined rest of area", &groups, &[]);
     // A subprogram does not carry marks into its LINKAGE items: the MOVE is the error.
     let main = main_program("ULMAIN", "01 W PIC X(6).", "CALL 'ULSUB' USING W. DISPLAY W. STOP RUN.");

@@ -78,10 +78,12 @@ impl Translator<'_> {
         Ok(Some(all.join(" && ")))
     }
 
-    /// Before a statement: forgets the marks, or checks what its operations use. A MOVE statement
-    /// takes the marks of what its operations which [carry](undefined::carries) bytes move, for
-    /// [`Translator::undefined_after`]. Java does not follow the operations of other statements, as
-    /// the record which WRITE FROM moves to: there such a sending item is checked as used.
+    /// Before a statement: forgets the marks, or checks what its operations use. The moves which
+    /// [carry](undefined::carries) bytes of the statements of [`carries_in`] do not use their sending
+    /// item: the statement takes its marks, which the receiving items get after the move
+    /// ([`Translator::undefined_after`], or [`Translator::carry`] right after the move of WRITE or
+    /// REWRITE FROM, before the record is written). In other statements such an item is checked as
+    /// used, which is stricter than the interpreter.
     pub fn undefined_before(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
             return Ok(());
@@ -114,7 +116,7 @@ impl Translator<'_> {
         if operations.iter().any(|o| matches!(o, Operation::Read { .. })) {
             return Ok(());
         }
-        let is_move = s.is_node_named("moveStatement");
+        let is_move = carries_in(s);
         let mut used: Vec<Cow<Place>> = Vec::new();
         let mut set: Vec<&Place> = Vec::new();
         let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
@@ -144,7 +146,7 @@ impl Translator<'_> {
             self.method.line(line);
         }
         if !takes.is_empty() {
-            // What a MOVE statement before took and did not carry, as it ended with an error.
+            // What a statement before took and did not carry, as it ended with an error.
             self.method.line("Cobol.carried();");
         }
         for from in takes {
@@ -162,8 +164,23 @@ impl Translator<'_> {
         }
     }
 
+    /// Right after the move `o`, the `taken`th of its statement whose marks [`Translator::undefined_before`]
+    /// took: its receiving items get them. Whether `o` is such a move.
+    pub fn carry(&mut self, o: &Operation, taken: usize) -> Result<bool> {
+        if !self.tracks_undefined() {
+            return Ok(false);
+        }
+        let (Some(_), Operation::Move { to, .. }) = (self.carried(o), o) else { return Ok(false) };
+        for t in to {
+            let area = self.watched_area(t)?.expect("what a watched item is moved to is watched");
+            self.method.line(format!("Cobol.carry({taken}, {area}, {});", undefined::is_justified(t)));
+        }
+        Ok(true)
+    }
+
     /// After a statement: INITIALIZE puts something into all of its items, and the receiving items
-    /// of a MOVE statement get the marks which [`Translator::undefined_before`] took.
+    /// of a MOVE or INITIALIZE statement get the marks which [`Translator::undefined_before`] took.
+    /// WRITE and REWRITE FROM [carry](Translator::carry) them before the record is written.
     pub fn undefined_after(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
             return Ok(());
@@ -177,17 +194,14 @@ impl Translator<'_> {
             }
         }
         let is_followed = operations.iter().all(|o| undefined::is_followed(o) && !matches!(o, Operation::Read { .. }));
-        if !s.is_node_named("moveStatement") || !is_followed {
+        if !carries_in(s) || is_write(s) || !is_followed {
             return Ok(());
         }
         let mut taken = 0;
         for o in &operations {
-            let (Some(_), Operation::Move { to, .. }) = (self.carried(o), o) else { continue };
-            for t in to {
-                let area = self.watched_area(t)?.expect("what a watched item is moved to is watched");
-                self.method.line(format!("Cobol.carry({taken}, {area}, {});", undefined::is_justified(t)));
+            if self.carry(o, taken)? {
+                taken += 1;
             }
-            taken += 1;
         }
         if taken > 0 {
             self.method.line("Cobol.carried();");
@@ -209,6 +223,19 @@ impl Translator<'_> {
             None => String::new(),
         })
     }
+}
+
+/// The statements whose moves Java makes in storage as the interpreter does, so that the marks of
+/// what they [carry](undefined::carries) can go with the bytes: MOVE; INITIALIZE, "as if a series of
+/// implicit MOVE statements" ("INITIALIZE statement", p. 352 of the Language Reference of 6.4); and
+/// WRITE and REWRITE FROM, "equivalent to ... MOVE identifier-1 TO record-name-1" and then the WRITE
+/// or REWRITE ("FROM phrase", pp. 304, 432 and 473). RELEASE forgets the marks.
+fn carries_in(s: &Tree) -> bool {
+    matches!(s.name(), Some("moveStatement" | "initializeStatement")) || is_write(s)
+}
+
+fn is_write(s: &Tree) -> bool {
+    matches!(s.name(), Some("writeStatement" | "rewriteStatement"))
 }
 
 /// What an operation puts something into.
