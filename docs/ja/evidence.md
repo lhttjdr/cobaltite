@@ -1764,3 +1764,30 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - UTF-8 として読み、ASCII 以外の文字を含むソースは、桁がどうであれ 11.1 から 26 のサポート外です。そこで UTF-8 のバイトを数えることには、どのページの根拠もありません。
   - Shift_JIS、EUC などのマルチバイト文字セット（`--encoding`）のソースを拒否するページはなく、README はそれらが使われていることを示しています（652497、1885390）。Oracle が Pro\*COBOL の行について示す単位はバイト（265143）で、推論では Pro\*C はソースを NLS_LANG の文字セットのバイトとして読み、ガイドは行の形式をコンパイラに任せています。入力の桁と IRECLEN については間接的で、直接そう書いたページはありません。
   - タブ：どのリリースのページにもありません。
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus と Pro\*COBOL：桁の中の EUC 半角カタカナ
+
+2026-12-22 に確認（台帳 T0154）。Micro Focus はソース行の桁をバイトで数えます。マニュアルによると、Shift-JIS の半角カタカナは EUC で 2 バイトになり、ソース コードがずれてコンパイルできなくなります。Pro\*COBOL の入力行の単位を示す Oracle のページはなく、T0139 の間接的な証拠もバイトを指しています（[上記](#procobol-multibyte-columns)を参照）。したがって EUC の半角カタカナはどちらでも 2 桁と数えられ、二つの数え方が 1 文字を別々の領域に置くことはありません。推奨：T0123 の拒否をやめ、バイトで数える。
+
+- **Micro Focus：ページの記述。**
+  - FLAGEUC、メッセージ 1092: "Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." メッセージ 1090: "Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC."（Visual COBOL 8.0 for Eclipse on Windows、`HRCDRHCDIRCH`。Visual COBOL 8.0 と 11.0 の日本語版、同じページ ID：「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」）。Messages Reference 12.0：COBCH1090、COBCH1091、COBCH1092（`nlk1742953220937`、`rmb1742953221009`、`oan1742953221084`、タイトルのみ）。
+  - 可変長形式: "this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1、`HRLHLHINTR01U999`。Visual COBOL 11.0 日本語版、同じ ID：「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」。Object COBOL 4.1 `lrintr.htm`、Server Express 5.1 日本語版 `lhintr.htm`）。上限は 250 バイトです。
+  - 自由形式：UTF-8 のソース行の最大長はソースの 256 バイト（Visual COBOL 11.0 日本語版、`HRLHLHINTR01U008`）。
+  - 用語集：列位置は "A character position within a print line"、文字位置は "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（Object COBOL 4.1 `lrglos.htm`、Visual COBOL 11.0 日本語版 `HRLHLHGLOS01` の列位置と文字位置）。
+  - 混合定数：「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」（Visual COBOL 11.0 日本語版 `HRLHLHDBCS01S015`）。
+  - EUC の半角カタカナは「ハイブリッド 2 バイト文字」で、ALPHABET IS には使えない（Visual COBOL 11.0 日本語版 `HRLHLHEDBC0I`）。
+  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：ツールでの編集とカーソル移動は "are by byte and not by character"、エディターでは "You cannot split DBCS characters across margin boundaries"。
+- **Pro\*COBOL。** Bug 1885390（9.2.0 で修正）、11.1（E05740-04）と 10.1 の日本語 README：「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」。生成される FILLER の長さ（バイト単位）の話で、入力の桁の話ではありません。ほかは [Pro\*COBOL：桁の中のマルチバイト文字](#procobol-multibyte-columns)を参照。
+- **IBM、背景としてのみ。** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character."（Enterprise COBOL for z/OS 6.4 Language Reference、SC27-8713-03、用語集）。
+- **調べたが結果なし。**
+  - Visual COBOL 11.0 日本語版（ローカル、全ページ）：半角カ、EUC、72/73 とバイト、桁、カラム、列。上記のページと、`$SET` の指令は 72 列以内という規則（`HRCDRHCDIR0X`、単位なし）のみ。
+  - Server Express 4.0 SP1 から 5.1、Net Express 5.0 から 5.1、Mainframe Express 3.0（英語、ローカル）：katakana。Language Reference の DBCS のページ（`lhedbc0i`、`lhedbc0u`）とクラス ライブラリのメソッド（asDBKatakana、asSBKatakana）のみ。
+  - Server Express 2.2、4.0 SP1、5.0、5.1 と Net Express 5.0 の日本語版（ローカル、Shift_JIS から変換）：半角カと EUC は 5.0 と 5.1 の `lhedbc01.htm` のみ（ALPHABET：EUC の半角カタカナは「シフト・コードと組み合わせて2バイトで使用される」、および NCHAR の例）。5.1 のソース形式のページ（`lhintr.htm`）はカラムと書き、可変長形式の上限は上記のとおり。EUC の桁についての記述はなし。
+  - Pro\*COBOL for Windows スタート・ガイド 9.2 および 1.8.77 日本語版（J06341-01、https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf、`reference/oracle/t0154/` に保存）：桁、バイト、EUC、カナの記述なし。
+  - Web 検索、2026-12-22："Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル"、"Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式"、"\"Pro*COBOL\" \"1885390\""：Oracle のガイドと富士通、日立、NEC のマニュアルのみで、問いに答えるものはなし。
+- **保存したページ（コミットしない）。** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html`（https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html）、`reference/micro-focus/t0154/msg12-*.json`（https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>）、`reference/oracle/t0154/J06341-01.pdf`。
+- **Cobaltite にとっての意味。**
+  - Shift_JIS または EUC のソース（`--encoding`）では、固定形式の領域（7、8 から 11、12 から 72、73 から 80）をそのエンコーディングのバイトで数えます。Micro Focus の読み取りも Pro\*COBOL のブロックも同じです。二つの数え方が食い違うときの拒否はやめられます。
+  - テストは `HRCDRHCDIRCH` と `HRLHLHINTR01U999` を名指しする：半角カタカナのために文字が 72 バイト目を越える EUC の行（73 から 80 桁として無視）と、同じ行を Shift_JIS にした場合（B 領域にとどまる）。
