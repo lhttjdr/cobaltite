@@ -1763,3 +1763,13 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 以 UTF-8 读入、含有 ASCII 以外字符的源代码，不论列怎样，都在 11.1 至 26 支持的范围之外。在那里按 UTF-8 字节计数没有任何页面依据。
   - Shift_JIS、EUC 或其他多字节字符集（`--encoding`）的源代码没有任何页面拒绝，README 表明这些字符集在使用中（652497、1885390）。Oracle 为 Pro\*COBOL 的行指明的单位是字节（265143），按推断 Pro\*C 把源代码当作 NLS_LANG 字符集的字节来读，指南把行的格式交给编译器。对输入的列和 IRECLEN 来说，这是间接的：没有页面直接这样说。
   - 制表符：各版都没有页面提到。
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus：++INCLUDE 的列
+
+**2026-12-22 查找。** 语言参考把 `++INCLUDE` 放在第 8 列；指令 `PANVALET` 的页面说在 A 区或 B 区。Cobaltite 采用语句的语法规则即第 8 列，注释行中其他列的 `++INCLUDE` 不包含。结论：[compatibility.md](compatibility.md)，`LIBRARIAN` 和 `PANVALET`。
+
+- 第 8 列，“必须大写”：The ++INCLUDE Statement，Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（日文）的 HRLHLHCOMP0I；Object COBOL 4.1、Net Express 3.0 和 4.0、Mainframe Express 2.5 SP1 的 `lrcomp`。
+- A 区或 B 区：PANVALET，Visual COBOL 11.0（日文）的 HRCDRHCDIR93；Object COBOL 4.1 的 `cyadir`。
+- 这些版本以及 `reference/micro-focus/` 中 Server Express 5.1、Net Express 5.1 的页面都没有判定哪一方；`reference/` 中没有更新的英文 PANVALET 页面（Visual COBOL 12.0 的目录列为 J4cMXaAKOg3eOwXUuYa1dg，未下载）。

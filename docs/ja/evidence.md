@@ -1764,3 +1764,13 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - UTF-8 として読み、ASCII 以外の文字を含むソースは、桁がどうであれ 11.1 から 26 のサポート外です。そこで UTF-8 のバイトを数えることには、どのページの根拠もありません。
   - Shift_JIS、EUC などのマルチバイト文字セット（`--encoding`）のソースを拒否するページはなく、README はそれらが使われていることを示しています（652497、1885390）。Oracle が Pro\*COBOL の行について示す単位はバイト（265143）で、推論では Pro\*C はソースを NLS_LANG の文字セットのバイトとして読み、ガイドは行の形式をコンパイラに任せています。入力の桁と IRECLEN については間接的で、直接そう書いたページはありません。
   - タブ：どのリリースのページにもありません。
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus：++INCLUDE の桁
+
+**2026-12-22 に調査。** 言語リファレンスは `++INCLUDE` を 8 桁目とし、指令 `PANVALET` のページは A 領域または B 領域とします。Cobaltite は文の構文規則である 8 桁目を採り、注記行のほかの桁の `++INCLUDE` は取り込みません。結論：[compatibility.md](compatibility.md) の `LIBRARIAN` と `PANVALET`。
+
+- 8 桁目、「大文字でなければならない」：The ++INCLUDE Statement、Enterprise Developer 2.1（英語）と Visual COBOL 11.0（日本語）の HRLHLHCOMP0I。Object COBOL 4.1、Net Express 3.0 と 4.0、Mainframe Express 2.5 SP1 の `lrcomp`。
+- A 領域または B 領域：PANVALET、Visual COBOL 11.0（日本語）の HRCDRHCDIR93。Object COBOL 4.1 の `cyadir`。
+- これらの版も、`reference/micro-focus/` の Server Express 5.1、Net Express 5.1 も、どちらかに決めるページはありません。`reference/` に新しい英語の PANVALET のページはありません（Visual COBOL 12.0 の目次には J4cMXaAKOg3eOwXUuYa1dg とあり、未ダウンロード）。

@@ -1782,3 +1782,13 @@ Checked on 2026-12-22 for [input.md](input.md#procobol-ireclen) (ledger T0139). 
   - A source read as UTF-8 with a character above ASCII is outside what 11.1 to 26 support, whatever the columns say. Counting UTF-8 bytes there rests on no page.
   - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
   - Tabs: no page of any release.
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus: the column of ++INCLUDE
+
+**Searched on 2026-12-22.** The Language References put `++INCLUDE` in column 8; the pages of the directive `PANVALET` put it in area A or B. Cobaltite takes column 8, the syntax rule of the statement, and does not include `++INCLUDE` in another column of a comment line. Conclusion: [compatibility.md](compatibility.md), `LIBRARIAN` and `PANVALET`.
+
+- Column 8, "must be in upper case": The ++INCLUDE Statement, HRLHLHCOMP0I of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese); `lrcomp` of Object COBOL 4.1, Net Express 3.0 and 4.0, and Mainframe Express 2.5 SP1.
+- Area A or B: PANVALET, HRCDRHCDIR93 of Visual COBOL 11.0 (Japanese); `cyadir` of Object COBOL 4.1.
+- No page of these versions, nor of Server Express 5.1 or Net Express 5.1 in `reference/micro-focus/`, takes one side against the other; no later English page of PANVALET is in `reference/` (the toc of Visual COBOL 12.0 lists it as J4cMXaAKOg3eOwXUuYa1dg, not downloaded).

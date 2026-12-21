@@ -178,7 +178,7 @@ one of Visual COBOL 8.0, 3 which are not images).
 
 - A sourced exception is a sentence which the level does not take on purpose, with the page that says why in its `known:` line:
   - syntax which the page gives only with a directive (`OSVS`, `DOSVS`, `VSC2`, `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET`): the test checks that the level takes it after `$SET OSVS`;
-  - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids (as `INSERT` with its statements on one line, or `++INCLUDE` in free format, which has no column 8).
+  - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids (as `INSERT` with its statements on one line, `BASIS`, `DELETE` and `INSERT` in free format, which the BASIS mechanism does not have, or `++INCLUDE` in free format, which has no column 8).
 - The gaps (open in [todo.md](todo.md)):
   - 3.0 and 4.0, 15 sentences: `STRING` without `DELIMITED` and `REWRITE … FROM` a literal, as the managed COBOL reference draws them (GUID-F9CE37EA, GUID-7FC564F6); strict mode goes by level and cannot tell managed code from native;
   - 5.0 to 7.0, 2 sentences: a working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E).
@@ -3449,12 +3449,15 @@ Directives which find sources and copybooks, which give warnings, or which are f
 - `COPYSEARCH` with `"MF"`, `"RM"` or `"RM-EXPANDED"` tells in which folder copybooks are looked for first (see "Where copybooks are looked for").
 - `OSEXT` has no effect, as sources are named whole; nor has `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664.
 - `LIBRARIAN` and `PANVALET` are taken at both levels; `-INC` and `++INCLUDE` include their file where they stand, as `COPY` without `REPLACING` does (HRLHLHCOMP0G to 0I; HRCDRHCDIR8W, HRCDRHCDIR93):
-  - with `"2"`, the default level, the file is included; with `"1"` the statement is ignored, without a message; without the directive it is not included, and the parser says so;
+  - with `"2"`, the default level, the file is included; with `"1"` the statement is ignored, without a message, in any case;
+  - one whose file is not included makes `check` and `run` refuse the program, as a `COPY` without its copybook: without its directive (Micro Focus does not recognise it and gives an error, HRCDRHCDIR8W, 93), a file not found, a keyword not in upper case, no name, an inclusion of itself, and the cases below;
   - the name is the word after the keyword; the rest of the line is a comment;
-  - `TRUNCINC` cuts the names of `++INCLUDE`, by default to 10 characters (HRCDRHCDIRCC);
-  - with `INC-FORMAT"PC"`, the default, a period in the name gives the extension and `COPYEXT` is not tried; `INC-FORMAT"MAINFRAME"` is refused where a file is included, as its page does not tell which file a superset.subset name is (GUID-EDF17D22);
-  - with `PANVALET-INCLUDES-IN-COMMENTS`, the default, `++INCLUDE` from column 8 of a comment line is done too (GUID-5E14B067; column 8 as in HRLHLHCOMP0I).
-- `PREPROCESS(BASIS)` is refused, and so are `BASIS`, `INSERT` and `DELETE` in the source: the BASIS mechanism edits another source file by the sequence numbers of its lines (HRLHLHCOMP0C to 0F), which is not done here. Strict mode takes their syntax with the directive.
+  - `TRUNCINC` cuts the names of `++INCLUDE`, by default to 10 characters; a value outside 8 to 255 is refused (HRCDRHCDIRCC); a longer name with an extension is not included, as the page does not tell whether the extension is cut;
+  - with `INC-FORMAT"PC"`, the default, a period in the name gives the extension and `COPYEXT` is not tried; with `INC-FORMAT"MAINFRAME"` no file is included, as its page does not tell which file a superset.subset name is (GUID-EDF17D22);
+  - `++INCLUDE` is taken in column 8, as the Language References have it (HRLHLHCOMP0I); the pages of `PANVALET` say area A or B (HRCDRHCDIR93), so `++INCLUDE` in another column of a comment line is not included (see [evidence.md](evidence.md#micro-focus-include-column)); elsewhere it is no directive;
+  - with `PANVALET-INCLUDES-IN-COMMENTS`, the default, `++INCLUDE` from column 8 of a comment line is done too (GUID-5E14B067);
+  - `PANVALET` with `LIBRARIAN` gives the warning that the program is not compatible with the mainframe (HRCDRHCDIR93).
+- `PREPROCESS(BASIS)` is refused, and so are `BASIS`, `INSERT` and `DELETE` in the source: the BASIS mechanism edits another source file by the sequence numbers of its lines (HRLHLHCOMP0C to 0F), which is not done here. Strict mode takes their syntax with the directive; the mechanism is for fixed format only (HRLHLHCOMP0C), which strict mode does not check.
 - `DB2` (EXEC SQL as calls of DB2 LUW), `PCOMP` (a program of the user as precompiler), `XMLGEN` (an XML model file for the XML Extensions), `HOSTRW` (files of the report writer with ASA characters), `EXECSQL-FLAG` (EXEC statements checked as the DB2 preprocessor or coprocessor has them) and `ACUOPT` (options of the compiler of ACUCOBOL-GT) are refused with that reason; their defaults `NODB2`, `NOXMLGEN`, `NOHOSTRW` and `NOEXECSQL-FLAG` are accepted.
 
 With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GUID-BD48A3B0 of Visual COBOL 11.0): the parser takes them out of the tree, whether the directive comes from outside the source or from `$SET`, until `NOIGNOREEXEC`. Those of the data division stay. As with the other directives which count for the whole source, it is refused after the start of the first program.

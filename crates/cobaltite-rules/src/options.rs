@@ -3131,8 +3131,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // is. No name of a source is given without its extension (HRCDRHCDIR4X).
         ("COPYSEARCH", Some("MF" | "RM" | "RM-EXPANDED")) | ("OSEXT", Some(_)) => Effect::None,
         // How -INC and ++INCLUDE find their files (GUID-EDF17D22) and whether ++INCLUDE counts in comment lines
-        // (GUID-5E14B067) are done by `CopyInclude::library_include` of cobaltite-parser, which refuses
-        // INC-FORMAT"MAINFRAME" where a file is included, as its page does not tell which file a name is.
+        // (GUID-5E14B067) are done by `CopyInclude::library_include` of cobaltite-parser, which does not include
+        // the file with INC-FORMAT"MAINFRAME", as its page does not tell which file a name is; the semantics then
+        // refuse the program, as for any -INC or ++INCLUDE not applied.
         ("INCFORMAT", Some("PC" | "MAINFRAME")) => Effect::None,
         ("PANVALETINCLUDESINCOMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) if is_plain => Effect::None,
         // Only warnings, COBCH1663 and COBCH1664 (GUID-09B6A8E7).
@@ -3188,6 +3189,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // without a file name (HRCDRHCDIR58, 1E), several threads on SYSOUT or OUTDD (HRCDRHCDIR82), the dialects of
         // the mainframe (GUID-D16C5A95), NLS (GUID-6508FD4C), PIC N with PIC X in STRING, UNSTRING and
         // INSPECT (HRCDRHCDIR4S; these statements are refused for DBCS items), and AMODE (HRCDRHCDIR9F).
+        ("TRUNCINC", Some(length)) if !length.parse::<u16>().is_ok_and(|n| (8..=255).contains(&n)) => Refused("as its value is a number of characters from 8 to 255 (HRCDRHCDIRCC)"),
         ("TRUNCINC" | "PRINTEXT" | "DISPSIGN" | "NLSCURRENCYLENGTH" | "DATA", Some(_)) | ("NOTRUNCINC" | "NOPRINTEXT", None) => Effect::None,
         ("SHAREOUTDD" | "NOSHAREOUTDD" | "OLDSTRMIX" | "NOOLDSTRMIX", None) => Effect::None,
         // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48). The files of directives of USE,
@@ -3495,6 +3497,11 @@ mod tests {
         // ignores -INC and ++INCLUDE; so do TRUNCINC (HRCDRHCDIRCC) and INC-FORMAT (GUID-EDF17D22) count there.
         for text in ["LIBRARIAN", "LIBRARIAN\"1\"", "PANVALET\"2\"", "TRUNCINC\"12\"", "INC-FORMAT\"MAINFRAME\""] {
             assert_eq!(window1(text, Place::BeforeAll), [""; 0], "{text}");
+        }
+        // TRUNCINC takes 8 to 255 characters (HRCDRHCDIRCC); another value is refused, not ignored.
+        for text in ["TRUNCINC\"7\"", "TRUNCINC\"256\"", "TRUNCINC\"X\""] {
+            let refused = window1(text, Place::BeforeAll);
+            assert!(refused.len() == 1 && refused[0].contains("8 to 255"), "{text}: {refused:?}");
         }
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;

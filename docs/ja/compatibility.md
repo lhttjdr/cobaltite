@@ -150,7 +150,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 - 出典のある例外は、レベルがわざと受け付けない文で、その `known:` 行に理由を述べるページを添えています。
   - ページが指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` または `PANVALET`）があるときだけ持つとする構文：テストは `$SET OSVS` の後でレベルが受け付けることを確かめます。
-  - ほかのページが正している図の誤り、または図だけが作り規則が禁じる文（文を同じ行に書いた `INSERT`、8 桁目のない自由形式の `++INCLUDE` など）。
+  - ほかのページが正している図の誤り、または図だけが作り規則が禁じる文（文を同じ行に書いた `INSERT`、BASIS 機構にない自由形式の `BASIS`、`DELETE`、`INSERT`、8 桁目のない自由形式の `++INCLUDE` など）。
 - 欠け（[todo.md](todo.md) で未解決）：
   - 3.0 と 4.0、15 文：マネージ COBOL のリファレンスが描く `DELIMITED` のない `STRING` と、リテラルを `FROM` に書く `REWRITE`（GUID-F9CE37EA、GUID-7FC564F6）。厳格モードはレベルで決まり、マネージコードとネイティブを区別できません。
   - 5.0 から 7.0、2 文：データ部の見出しも節の見出しもない作業場所節の記述項（GUID-CDE1F36E）。
@@ -2580,12 +2580,15 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - `"MF"`、`"RM"` または `"RM-EXPANDED"` の `COPYSEARCH` は、コピーブックを最初に探すフォルダーを決めます（「コピーブックを探す場所」を参照）。
 - `OSEXT` は効果がありません。ソースは名前全体で与えるためです。`SHOWPERFORMOVERLAP` は警告 COBCH1663 と COBCH1664 を出すだけなので、やはり効果がありません。
 - `LIBRARIAN` と `PANVALET` はどちらのレベルも受け付けます。`-INC` と `++INCLUDE` は、その位置にファイルを取り込みます。`REPLACING` のない `COPY` と同じです（HRLHLHCOMP0G から 0I、HRCDRHCDIR8W、HRCDRHCDIR93）。
-  - レベル `"2"`（既定）でファイルを取り込み、`"1"` では文を無視してメッセージも出しません。指令がなければ取り込まず、パーサーがそう伝えます。
+  - レベル `"2"`（既定）でファイルを取り込み、`"1"` ではどんな場合も文を無視してメッセージも出しません。
+  - ファイルを取り込めなかったときは、コピーブックのない `COPY` と同じく、`check` と `run` がそのプログラムを拒否します：指令がない（Micro Focus は認識せずエラーにします。HRCDRHCDIR8W、93）、ファイルがない、キーワードが大文字でない、名前がない、自分自身の取り込み、および下の場合です。
   - 名前はキーワードの後の語で、行の残りは注記です。
-  - `TRUNCINC` は `++INCLUDE` の名前を切り詰めます。既定は 10 文字です（HRCDRHCDIRCC）。
-  - 既定の `INC-FORMAT"PC"` では、名前のピリオドが拡張子を示し、`COPYEXT` は試しません。`INC-FORMAT"MAINFRAME"` はファイルを取り込むところで拒否します。superset.subset の名前がどのファイルかをページが述べていないためです（GUID-EDF17D22）。
-  - 既定の `PANVALET-INCLUDES-IN-COMMENTS` では、注記行の 8 桁目からの `++INCLUDE` も処理します（GUID-5E14B067。8 桁目は HRLHLHCOMP0I による）。
-- `PREPROCESS(BASIS)` は拒否し、ソース中の `BASIS`、`INSERT`、`DELETE` も拒否します。BASIS 機構は別のソースファイルを行の順序番号で編集するもので（HRLHLHCOMP0C から 0F）、ここでは行いません。厳格モードは指令があればその構文を受け付けます。
+  - `TRUNCINC` は `++INCLUDE` の名前を切り詰めます。既定は 10 文字で、8 から 255 以外の値は拒否します（HRCDRHCDIRCC）。拡張子付きで長い名前は取り込みません。拡張子も切るかをページが述べていないためです。
+  - 既定の `INC-FORMAT"PC"` では、名前のピリオドが拡張子を示し、`COPYEXT` は試しません。`INC-FORMAT"MAINFRAME"` ではファイルを取り込みません。superset.subset の名前がどのファイルかをページが述べていないためです（GUID-EDF17D22）。
+  - `++INCLUDE` は言語リファレンスのとおり 8 桁目で受け付けます（HRLHLHCOMP0I）。`PANVALET` のページは A 領域または B 領域とするため（HRCDRHCDIR93）、注記行のほかの桁の `++INCLUDE` は取り込みません（[evidence.md](evidence.md#micro-focus-include-column) を参照）。それ以外の場所では指令ではありません。
+  - 既定の `PANVALET-INCLUDES-IN-COMMENTS` では、注記行の 8 桁目からの `++INCLUDE` も処理します（GUID-5E14B067）。
+  - `PANVALET` と `LIBRARIAN` をともに指定すると、プログラムはメインフレームと互換性がないという警告を出します（HRCDRHCDIR93）。
+- `PREPROCESS(BASIS)` は拒否し、ソース中の `BASIS`、`INSERT`、`DELETE` も拒否します。BASIS 機構は別のソースファイルを行の順序番号で編集するもので（HRLHLHCOMP0C から 0F）、ここでは行いません。厳格モードは指令があればその構文を受け付けます。この機構は固定形式だけのもので（HRLHLHCOMP0C）、厳格モードはそれを検査しません。
 - `DB2`（EXEC SQL を DB2 LUW の呼び出しにする）、`PCOMP`（ユーザーのプログラムをプリコンパイラにする）、`XMLGEN`（XML Extensions 用の XML モデルファイル）、`HOSTRW`（ASA 文字付きの報告書作成のファイル）、`EXECSQL-FLAG`（EXEC 文を DB2 のプリプロセッサまたはコプロセッサのとおりに検査する）、`ACUOPT`（ACUCOBOL-GT のコンパイラのオプション）は、その理由で拒否します。既定の `NODB2`、`NOXMLGEN`、`NOHOSTRW`、`NOEXECSQL-FLAG` は受け入れます。
 
 `IGNOREEXEC` があると、手続き部の EXEC 文は注記になります（Visual COBOL 11.0 の GUID-BD48A3B0）。この指令がソースの外から来ても `$SET` から来ても、`NOIGNOREEXEC` までパーサが木から取り除きます。データ部の EXEC 文は残ります。ソース全体に効くほかの指令と同じく、最初のプログラムが始まった後にあれば拒否します。

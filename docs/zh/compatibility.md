@@ -150,7 +150,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 - 有出处的例外是级别有意不接受的句子，其 `known:` 行写明说明原因的页面：
   - 页面只在某个指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` 或 `PANVALET`）下才有的语法：测试检查级别在 `$SET OSVS` 之后接受它；
-  - 其他页面纠正了的图的笔误，或只有图能生成、而规则禁止的句子（如语句写在同一行的 `INSERT`，或写在没有第 8 列的自由格式中的 `++INCLUDE`）。
+  - 其他页面纠正了的图的笔误，或只有图能生成、而规则禁止的句子（如语句写在同一行的 `INSERT`，写在 BASIS 机制所没有的自由格式中的 `BASIS`、`DELETE` 和 `INSERT`，或写在没有第 8 列的自由格式中的 `++INCLUDE`）。
 - 缺口（在 [todo.md](todo.md) 中待办）：
   - 3.0 和 4.0，15 个句子：托管 COBOL 参考所画的没有 `DELIMITED` 的 `STRING` 和 `REWRITE … FROM` 字面量（GUID-F9CE37EA、GUID-7FC564F6）；严格模式按级别判断，分不清托管代码和本机代码；
   - 5.0 到 7.0，2 个句子：既没有数据部首部、也没有其节首部的工作存储项（GUID-CDE1F36E）。
@@ -2580,12 +2580,15 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - `COPYSEARCH` 取 `"MF"`、`"RM"` 或 `"RM-EXPANDED"` 决定先在哪个文件夹查找副本（见"副本在哪里查找"）。
 - `OSEXT` 不起作用，因为源文件以全名给出；`SHOWPERFORMOVERLAP` 只产生警告 COBCH1663 和 COBCH1664，同样不起作用。
 - `LIBRARIAN` 和 `PANVALET` 两个级别都接受；`-INC` 和 `++INCLUDE` 在所在位置包含其文件，与不带 `REPLACING` 的 `COPY` 相同（HRLHLHCOMP0G 至 0I；HRCDRHCDIR8W、HRCDRHCDIR93）：
-  - 级别 `"2"`（默认）包含文件；级别 `"1"` 忽略该语句，不给消息；没有该指令时不包含，解析器会说明；
+  - 级别 `"2"`（默认）包含文件；级别 `"1"` 在任何情况下都忽略该语句，不给消息；
+  - 文件没有被包含时，`check` 和 `run` 拒绝该程序，与缺少副本的 `COPY` 相同：没有其指令（Micro Focus 不识别它并报错，HRCDRHCDIR8W、93）、找不到文件、关键字不是大写、没有名称、包含自身，以及下面的情况；
   - 名称是关键字后的词；该行其余部分是注释；
-  - `TRUNCINC` 截断 `++INCLUDE` 的名称，默认截到 10 个字符（HRCDRHCDIRCC）；
-  - 在默认的 `INC-FORMAT"PC"` 下，名称中的句点给出扩展名，不再尝试 `COPYEXT`；`INC-FORMAT"MAINFRAME"` 在包含文件时被拒绝，因为其页面没有说明 superset.subset 名称对应哪个文件（GUID-EDF17D22）；
-  - 在默认的 `PANVALET-INCLUDES-IN-COMMENTS` 下，注释行中从第 8 列开始的 `++INCLUDE` 也执行（GUID-5E14B067；第 8 列依 HRLHLHCOMP0I）。
-- `PREPROCESS(BASIS)` 被拒绝，源中的 `BASIS`、`INSERT` 和 `DELETE` 也被拒绝：BASIS 机制按行的序号编辑另一个源文件（HRLHLHCOMP0C 至 0F），这里不做。严格模式在设了该指令时接受其语法。
+  - `TRUNCINC` 截断 `++INCLUDE` 的名称，默认截到 10 个字符；8 到 255 以外的值被拒绝（HRCDRHCDIRCC）；带扩展名且更长的名称不包含，因为页面没有说明扩展名是否也被截断；
+  - 在默认的 `INC-FORMAT"PC"` 下，名称中的句点给出扩展名，不再尝试 `COPYEXT`；在 `INC-FORMAT"MAINFRAME"` 下不包含任何文件，因为其页面没有说明 superset.subset 名称对应哪个文件（GUID-EDF17D22）；
+  - `++INCLUDE` 按语言参考在第 8 列接受（HRLHLHCOMP0I）；`PANVALET` 的页面说在 A 区或 B 区（HRCDRHCDIR93），因此注释行中其他列的 `++INCLUDE` 不包含（见 [evidence.md](evidence.md#micro-focus-include-column)）；在其他地方它不是指令；
+  - 在默认的 `PANVALET-INCLUDES-IN-COMMENTS` 下，注释行中从第 8 列开始的 `++INCLUDE` 也执行（GUID-5E14B067）；
+  - `PANVALET` 与 `LIBRARIAN` 同时指定时，给出程序与大型机不兼容的警告（HRCDRHCDIR93）。
+- `PREPROCESS(BASIS)` 被拒绝，源中的 `BASIS`、`INSERT` 和 `DELETE` 也被拒绝：BASIS 机制按行的序号编辑另一个源文件（HRLHLHCOMP0C 至 0F），这里不做。严格模式在设了该指令时接受其语法；该机制只用于固定格式（HRLHLHCOMP0C），严格模式不检查这一点。
 - `DB2`（把 EXEC SQL 变为 DB2 LUW 的调用）、`PCOMP`（以用户程序作为预编译器）、`XMLGEN`（为 XML Extensions 生成 XML 模型文件）、`HOSTRW`（报表编写器的文件带 ASA 字符）、`EXECSQL-FLAG`（按 DB2 预处理器或协处理器检查 EXEC 语句）和 `ACUOPT`（ACUCOBOL-GT 编译器的选项）以相应理由拒绝；它们的默认值 `NODB2`、`NOXMLGEN`、`NOHOSTRW` 和 `NOEXECSQL-FLAG` 被接受。
 
 有 `IGNOREEXEC` 时，过程部的 EXEC 语句是注释（Visual COBOL 11.0 的 GUID-BD48A3B0）：无论这个指令来自源文件之外还是来自 `$SET`，解析器都把它们从树中去掉，直到 `NOIGNOREEXEC`。数据部的 EXEC 语句保留。与其他对整个源文件有效的指令一样，它出现在第一个程序开始之后会被拒绝。

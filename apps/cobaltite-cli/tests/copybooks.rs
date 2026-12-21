@@ -216,3 +216,35 @@ fn ibm_copybook_named_by_the_environment() {
     let (_, messages) = layout("COPY \"MYCOPY\".", &[("MYCOPY", today)]);
     assert!(messages.trim_end().ends_with("preprocessing: Missing copybook \"MYCOPY\""), "{messages}");
 }
+
+/// -INC of Micro Focus includes its file with LIBRARIAN (HRLHLHCOMP0H; HRCDRHCDIR8W), and the program runs
+/// with it; one whose file is not included is refused, as a COPY statement without its copybook:
+/// a missing file, INC-FORMAT"MAINFRAME" (GUID-EDF17D22), and -INC without LIBRARIAN, which Micro Focus
+/// does not recognise and reports as an error (HRCDRHCDIR8W).
+#[test]
+fn library_includes_run_or_are_refused() {
+    let program = |set: &str, name: &str| {
+        format!(
+            "      $SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n-INC {name}\n       PROCEDURE DIVISION.\n           DISPLAY INC-ITEM.\n           STOP RUN.\n"
+        )
+    };
+    let f = Folder::new(
+        "inc",
+        &[
+            ("BOOK.cpy", "       01 INC-ITEM PIC X(4) VALUE \"BOOK\".\n"),
+            ("OK.cbl", &program("LIBRARIAN", "BOOK")),
+            ("MISSING.cbl", &program("LIBRARIAN", "ABSENT")),
+            ("MAINFRAME.cbl", &program("LIBRARIAN INC-FORMAT\"MAINFRAME\"", "BOOK")),
+            ("NONE.cbl", &program("NOLIBRARIAN", "BOOK")),
+        ],
+    );
+    let (out, messages, code) = run(&["run", "--preprocess", "--dialect", "MF"], &f.0.join("OK.cbl"));
+    assert_eq!((out.trim(), code), ("BOOK", Some(0)), "{messages}");
+    for file in ["MISSING.cbl", "MAINFRAME.cbl", "NONE.cbl"] {
+        let (out, messages, code) = run(&["run", "--preprocess", "--dialect", "MF"], &f.0.join(file));
+        assert!(code != Some(0) && !out.contains("BOOK") && messages.contains("not supported: -INC"), "{file}: {out} {messages} {code:?}");
+        // check prints its problems on the standard output.
+        let (out, messages, _) = run(&["check", "--preprocess", "--dialect", "MF"], &f.0.join(file));
+        assert!(out.contains("not supported: -INC"), "{file}: {out} {messages}");
+    }
+}

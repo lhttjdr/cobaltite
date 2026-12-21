@@ -849,6 +849,20 @@ fn micro_focus_library_includes() {
     assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("INC-FORMAT\"MAINFRAME\""), "{problems:?}");
     let (_, problems) = parse("P(BASIS) ENDP", "       BASIS CB1");
     assert!(problems.len() == 1 && problems[0].contains("the BASIS mechanism"), "{problems:?}");
+    // Level 1 ignores the statement, also one in lower case, which upper case only would make no -INC.
+    assert_eq!(parse("LIBRARIAN\"1\"", "-inc CB1"), (vec![], none.clone()));
+    let (items, problems) = parse("LIBRARIAN", "-inc CB1");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("in upper case"), "{problems:?}");
+    // The Language Reference has ++INCLUDE in column 8 (HRLHLHCOMP0I), the page of PANVALET in area A or B
+    // (HRCDRHCDIR93): column 8 is taken, another column of a comment line refused.
+    let (items, problems) = parse("PANVALET", "      *   ++INCLUDE CB4");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("column 11"), "{problems:?}");
+    // TRUNCINC does not tell whether it cuts an extension (HRCDRHCDIRCC).
+    let (items, problems) = parse("PANVALET", "       ++INCLUDE ABCDEFGHIJK.cpy");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("whether the extension is cut"), "{problems:?}");
+    // PANVALET with LIBRARIAN: a warning that the program is not compatible with the mainframe (HRCDRHCDIR93).
+    let (items, problems) = parse("LIBRARIAN PANVALET", "-INC CB1");
+    assert!(items == ["ITEM-CB1"] && problems.len() == 1 && problems[0].contains("not compatible with the mainframe"), "{problems:?}");
     std::fs::remove_dir_all(&dir).ok();
 }
 
