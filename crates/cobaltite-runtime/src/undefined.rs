@@ -61,13 +61,19 @@ impl Marks {
         self.marks = rest;
     }
 
-    /// The marks of the bytes of `range`, from its start, which a MOVE of them [`Marks::carry`]s.
-    pub fn take(&self, range: Range<usize>) -> Taken {
+    /// The marks of the bytes of `range`, the sending item `name`, from its start, which a MOVE of
+    /// them [`Marks::carry`]s. Those which ACCEPT ... FROM ENVIRONMENT of Micro Focus left are not
+    /// carried: HRLHLHPDF801 tells only that the item is undefined, so its use by the MOVE is the
+    /// error, as before.
+    pub fn take(&self, range: Range<usize>, name: &str) -> Result<Taken, String> {
+        if self.marks.iter().any(|(r, cause)| matches!(cause, Cause::Accept) && r.start < range.end && range.start < r.end) {
+            return Err(accepted_text(name));
+        }
         let marks = (self.marks.iter())
             .filter(|(r, _)| r.start < range.end && range.start < r.end)
             .map(|(r, cause)| (r.start.max(range.start) - range.start..r.end.min(range.end) - range.start, cause.clone()))
             .collect();
-        Taken { len: range.len(), marks }
+        Ok(Taken { len: range.len(), marks })
     }
 
     /// The bytes [`Marks::take`] took were moved to `to`, which is defined already, as characters:
@@ -132,7 +138,7 @@ mod tests {
     fn carried_marks() {
         let mut m = Marks::default();
         m.mark(13..16, "F");
-        let taken = m.take(10..16);
+        let taken = m.take(10..16, "R").unwrap();
         let at = |m: &Marks, i: usize| m.check(i..i + 1, "X").is_err();
         let mut left = Marks::default();
         left.carry(&taken, 100..104, false);

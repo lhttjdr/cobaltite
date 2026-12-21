@@ -8,6 +8,7 @@
 //! are checked at its start, except those which an operation before puts something into; and
 //! those of a condition right before it is evaluated.
 
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -88,7 +89,20 @@ impl Translator<'_> {
         let operations = self.operations(s);
         let ends = self.ends.get(&key(&position(s))).cloned().unwrap_or_default();
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
-            self.method.line("Cobol.forget();");
+            // The marks of what its operations which are not followed can change are forgotten,
+            // or all if that is not known (`undefined::forgotten`).
+            let changed: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
+            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some());
+            match changed.filter(|_| ends_known) {
+                Some(places) => {
+                    for p in places {
+                        if let Some(area) = self.watched_area(p)? {
+                            self.method.line(format!("Cobol.defines({area});"));
+                        }
+                    }
+                }
+                None => self.method.line("Cobol.forget();"),
+            }
             return Ok(());
         }
         // What READ INTO moves is what was read.
@@ -96,13 +110,21 @@ impl Translator<'_> {
             return Ok(());
         }
         let is_move = s.is_node_named("moveStatement");
-        let mut used: Vec<&Place> = Vec::new();
+        let mut used: Vec<Cow<Place>> = Vec::new();
         let mut set: Vec<&Place> = Vec::new();
         let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
         let mut takes = Vec::new();
         for o in &operations {
-            let mut these = if is_move { undefined::used(o) } else { undefined::uses(o) };
-            these.retain(|p| !set.iter().any(|s| same(s, p)));
+            // A place which `used` cut is one without a reference modification.
+            let whole = |p: &Cow<Place>| match p {
+                Cow::Owned(p) => Place { part: None, ..p.clone() },
+                Cow::Borrowed(p) => Place::clone(p),
+            };
+            let mut these = match is_move || !self.ir.carries_undefined {
+                true => undefined::used(self.ir, o),
+                false => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
+            };
+            these.retain(|p| !set.iter().any(|s| same(s, &whole(p))));
             used.extend(these);
             if let Some(from) = self.carried(o).filter(|_| is_move) {
                 takes.push(from);
@@ -110,8 +132,9 @@ impl Translator<'_> {
             set.extend(changed(o));
         }
         for e in &ends {
-            used.extend(undefined::end_uses(e));
+            used.extend(undefined::end_uses(e).into_iter().map(Cow::Borrowed));
         }
+        let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
         for line in self.check_places(&used)? {
             self.method.line(line);
         }
@@ -129,7 +152,7 @@ impl Translator<'_> {
     /// The sending item of a MOVE which carries the marks of its bytes, if it can have some.
     fn carried<'o>(&self, o: &'o Operation) -> Option<&'o Place> {
         match o {
-            Operation::Move { from: Operand::Item(from), to } if undefined::carries(from, to) && undefined::is_watched(self.ir, from) => Some(from),
+            Operation::Move { from: Operand::Item(from), to } if undefined::carries(self.ir, from, to) && undefined::is_watched(self.ir, from) => Some(from),
             _ => None,
         }
     }

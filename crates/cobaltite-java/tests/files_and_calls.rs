@@ -558,9 +558,8 @@ fn undefined_rest_of_area() {
         ("UIF", "IF R(1:1) = 'A' AND G2 = 0 DISPLAY 'NO' END-IF."),
         ("UWRITE", "MOVE 6 TO L. REWRITE R. DISPLAY 'NO'."),
         ("USHORT", "MOVE G TO S W. DISPLAY S '|'. DISPLAY W."),
-        // MOVE carries what is undefined to the receiving item, also through others, into a table, with
-        // and with JUSTIFIED from the right (pp. 174, 198, 403 of the
-        // Language Reference of 6.4).
+        // MOVE carries what is undefined to the receiving item, also through others, into a table, and
+        // with JUSTIFIED from the right (pp. 174, 198, 403 of the Language Reference of 6.4).
         ("UCHAIN", "MOVE ALL '-' TO TB. MOVE R TO W. MOVE W TO TE(2). DISPLAY TE(2)(1:3) '|' TE(1) '|'. IF TE(2) = SPACES DISPLAY 'NO' END-IF."),
         ("UJUST", "MOVE R TO J. DISPLAY 'MOVED'. DISPLAY J."),
         ("DCARRY", "MOVE R TO W. MOVE 'XYZ' TO W(4:3). DISPLAY W '|'."),
@@ -571,9 +570,13 @@ fn undefined_rest_of_area() {
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
         // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
         ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
-        // A statement which is not followed forgets what is undefined.
-        ("DACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
-        ("DSTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+        // A statement which is not followed forgets only the marks of what it changes: ACCEPT its
+        // item, STRING its item (`cobaltite_ir::undefined::forgotten`).
+        ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
+        ("UACCEPTW", "MOVE R TO W. ACCEPT S FROM DATE. DISPLAY W '|'."),
+        ("USTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+        ("DACCEPT", "ACCEPT R FROM DATE. IF R(6:1) = SPACE DISPLAY 'S' ELSE DISPLAY 'OK' END-IF."),
+        ("DSTRING", "STRING 'ABCDEF' DELIMITED BY SIZE INTO R. DISPLAY R '|'."),
     ];
     let groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
     check_groups("undefined rest of area", &groups, &[]);
