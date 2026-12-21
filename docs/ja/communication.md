@@ -171,3 +171,66 @@ TCP 用です。送信するものはすべて、先頭に長さを 4 バイト�
 - メッセージが到着したときにプログラムを開始させる MCS。`--started-by` は、プログラムがそのようにして開始されたことを知らせるだけです。
 - Java への変換は `CD` を持つプログラムを拒否します。
 - 別のプログラムを含むプログラムの `CD` は、その含まれるプログラムでは使えません。
+
+<a id="ibm-mq-against-a-real-queue-manager"></a>
+## 実際のキュー・マネージャーによる IBM MQ の検証（計画）
+
+Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マネージャーで検証します。PL/SQL のインタープリターを Oracle Database Free で検証するのと同じです。モード `"ibm-mq"` は呼び出しをキュー・マネージャーに渡し、テストは同じプログラムを両方で実行して比べます。キュー・マネージャーは、EC2 のビルドマシン上のコンテナで動く IBM MQ Advanced for Developers です。まだ何も作っていません。
+
+- 現代的なブローカー（RabbitMQ、Kafka、Artemis）は後でトランスポートになることはあっても、MQ の振る舞いの根拠にはなりません。
+- 仕様は IBM MQ のマニュアルのままです。キュー・マネージャーとの違いは Cobaltite の欠陥であり、そこから規則を取るのではありません。
+
+### ライセンス
+
+ライセンスがビルドマシンでの自動テストを認めるかは、はっきりしません。計画で使うものはすべて一つのライセンス L-HYGL-6STWD6 で賄えます。検索の記録は [evidence.md](evidence.md#ibm-mq-developers-licence) にあります。
+
+| 対象 | ライセンス |
+| --- | --- |
+| イメージ `icr.io/ibm-messaging/mq:9.4.5.1-r1` | L-HYGL-6STWD6、IBM MQ Advanced for Developers 9.4 |
+| C の再配布可能クライアント 9.4.5.1 | L-HYGL-6STWD6、同じ（その `Developer` の組） |
+| イメージからコピーした `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar、Java のテスト用 | L-HYGL-6STWD6、同じ |
+
+- 認められること：「internal development and unit testing」、「servers that allow the participation of multiple developers」へのインストール（L-HYGL-6STWD6）。IBM のソフトウェア・ポリシーが適用され（Z125-3301-14、1.a）、Eligible Public Cloud BYOSL ポリシーは EC2 を挙げています。
+- 要らないもの：ライセンス管理ツール。BYOSL ポリシーがそれを求めるのは「only when deploying capacity-based products」（PVU または VPC）のときで、開発者ライセンスは何も数えません。IBM がこれに与えるコンテナの注釈は productMetric「FREE」です。
+- 集められないもの：使用状況データ。「Deployment and Usage Data」の条項は 10.0 のライセンス L-GWLM-M6WVZU にだけあり、収集は IBM MQ 10.0.1 から（`setmqinst -u`）です。IBM MQ 9.4.x にはどちらもありません。
+- 認められないこと：再配布、「commercial IT, hosting or timesharing services to any third party」、リバースエンジニアリング（Z125-3301-14）。
+- 使わないもの：Maven Central の `com.ibm.mq.allclient`。POM は有償エディションのライセンス L-ASCR-N5A7RX を挙げ、そこではどの契約かを目的が決めます：本番の使用には IPLA、「evaluation, testing, trial」には評価ライセンス i125-5543-06 と IPLA。有償の権利なしの我々のテストはテストなので、この jar は 90 日の評価になり（「IBM MQ 9.4 - 02/2025 (Evaluation)」）、その後 10 日以内にすべての複製を破棄します。同じ jar が開発者イメージにあり、L-HYGL-6STWD6 の下にあります。IBM はそれを再配置可能な JAR ファイル（relocatable JAR file）としています。
+- はっきりしないこと：自動テストが「unit testing」に当たるか。どの言語のライセンスもこの語を定義していません。我々のテストは Cobaltite の開発の中でその自身のコードを確かめるもので、その開発者が共用のサーバーで動かし、本番にも第三者にも使いません。いずれにせよ「internal development」です。「unit testing」でもあるかは IBM にしか言えません。見つかった唯一の IBM 社員の回答（mq-container の issue #484、2022）は、「not limited to "unit testing"」のテストのパイプラインは「should be licensed」としています。手がかりであって証拠ではなく、不利な方向を指しています。被許諾者であるユーザーが決めます。
+
+したがって：
+
+- イメージと C クライアントはテストを実行するマシンで取得し、リポジトリ、成果物、他のレジストリには決して保存しません。
+- クライアントのものは何もコミットしません。ライブラリー、ヘッダーとコピーブック、jar のどれもです。Cobaltite が書き出す Java にも入れません。
+- リスナーは 127.0.0.1 にだけ結び付け、他の誰もキュー・マネージャーに届かないようにします。
+- キュー・マネージャーは文書化された MQI を通してだけ、Cobaltite の検証に使います。
+- IBM MQ を動かすことは、ベンダーの COBOL コンパイラーを動かすことではありません。そちらは引き続き禁止です。
+
+スクリプト `tools/mq-qm.sh` は二つの場合に起動を拒否します：
+
+- `COBALTITE_MQ_LICENSE=accept` がないとき。「IBM MQ Advanced for Developers 9.4 (image, C client and Java client from the image): licence L-HYGL-6STWD6」と表示して止まります。受け入れるのはテストを実行する人で、ビルドマシンでは被許諾者であるユーザーが一度受け入れます。そのときだけ、スクリプトはコンテナに `LICENSE=accept` を渡します。
+- `COBALTITE_MQ_IMAGE` に固定したイメージ（`9.4.5.1-r1` とそのダイジェスト）以外が指定されたとき。ほかのイメージはスクリプトが示すものと違うライセンスの下にあり得ます：9.4.0 と 9.4.1 のイメージは L-CLXQ-ADXTK3、9.4.2 から 9.4.5 だけが L-HYGL-6STWD6 で、10.0.1 からのイメージは `setmqinst -u DISABLED` で止めるまで L-GWLM-M6WVZU の下で使用状況データを集めます。その手順はまだ作っておらず、試してもいません。固定を動かすのはスクリプトの変更で、新しいイメージのライセンスを確かめてから行います。
+
+### 構成
+
+`tools/oracle-db.sh` と `tools/oracle-test.sh` にならいます：
+
+| 項目 | 計画 |
+| --- | --- |
+| スクリプト | `tools/mq-qm.sh` はキュー・マネージャーを起動して待ちます。`tools/mq-test.sh` はそれを読み込み（source）、フィーチャー `mq` と `--include-ignored` でテストを実行します |
+| イメージ | `icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`、2026-12-22 時点の最新。`COBALTITE_MQ_IMAGE` はこれを繰り返すことしかできません（上を参照） |
+| コンテナ | `cobaltite-mq`。`COBALTITE_MQ_KEEP=1` のときは `cobaltite-oracle` と同じく残ります。それ以外は `cobaltite-mq-$$` で、終了時に削除します |
+| キュー・マネージャー | `MQ_QMGR_NAME=COBALTITE`。既定の開発者オブジェクト：DEV.QUEUE.1 から 3、DEV.DEAD.LETTER.QUEUE、チャネル DEV.APP.SVRCONN |
+| ユーザー | `app` だけ。パスワードはシークレット `mqAppPassword` から：`/run/secrets/mqAppPassword` に読み取り専用でマウントしたファイルで、イメージはここから読みます（mq-container 9.4.5、`internal/simpleauth/simpleauth.go`）。素の Docker でもそのために Swarm は要りません |
+| ポート | `-p 127.0.0.1:${COBALTITE_MQ_PORT:-1414}:1414`。Web コンソールは無効（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false`）、9443 と 9157 は公開しません |
+| テスト用のオブジェクト | 起動後に `docker exec -i … runmqsc COBALTITE` で `tools/mq/cobaltite.mqsc` を実行：テストプログラムごとに自分の名前のキュー（`CBL.<program>.*`）を使い、Oracle のテストと同じく同時に実行できるようにします |
+| 準備完了 | `STATUS(Running)` になるまで `docker exec … dspmq -m COBALTITE` を繰り返します。最長 `COBALTITE_MQ_WAIT` 分（3） |
+| テストに渡すもの | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`。`COBALTITE_MQ` がなければテストはスキップします |
+| Rust のクライアント | Linux x64 用の IBM MQ C 再配布可能クライアント 9.4.5.1（public.dhe.ibm.com の `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`、SHA-256 で確認）。イメージと同じバージョンで、一つのライセンスで両方を賄います。`~/mq/redist` に展開し（Instant Client が `~/oracle` にあるのと同じ）、フィーチャー `mq` で実行時に読み込みます |
+| Java のクライアント | 動いているイメージからコピーした `com.ibm.mq.allclient.jar` 9.4.5.1 と、IBM が必須とする jar（`bcprov-jdk18on.jar`、`bcpkix-jdk18on.jar`、`bcutil-jdk18on.jar`、`org.json.jar`）および `jms.jar`（`docker cp …:/opt/mqm/java/lib/…`）。L-HYGL-6STWD6 の下にとどまります。IBM の言う再配置可能な JAR ファイル（SSFKSJ_9.4.0 q134770_）で、純粋な Java です。コミットせず、変換したプログラムと一緒に同梱もしません。L-ASCR-N5A7RX の下にある Maven Central の写しは使いません |
+| EC2 | 一台だけの Spot マシン。Oracle と同じく Docker は apt から。ユーザーの承認があるときだけ起動します |
+
+作る前に残っていること：
+
+- 被許諾者であるユーザーが L-HYGL-6STWD6（イメージ、C クライアント、イメージからコピーした Java クライアント）を受け入れること。
+- はっきりしない：自動テストが「unit testing」に当たるか。見つかった唯一の IBM 社員の回答は不利な方向を指しています。被許諾者であるユーザーが決めます。
+- 最初のテストがどの MQI 呼び出し（`MQCONN` から `MQDISC`）を扱うか。それぞれに IBM MQ マニュアルのページ ID を付けます。
