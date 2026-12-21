@@ -1276,7 +1276,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 ## IBM MQ：MQI 调用的页面
 
-图导出识别的 14 个 MQI 调用以及 MQBACK、MQCMIT、MQINQ、MQSET 的参数和 MQOD 的布局，已从 IBM MQ 9.4.x 读到（台账 T0137，2026-12-22）。为 T0114 做的第一次查找只找到 MQCLOSE 和 MQBUFMH。
+图导出识别的 14 个 MQI 调用以及 MQBACK、MQCMIT、MQINQ、MQSET 的参数和 MQOD 的布局，已从 IBM MQ 9.4.x 读到（台账 T0137，2026-12-22）。为 T0114 做的第一次查找只找到 MQCLOSE 和 MQBUFMH。MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 这 7 个调用随后读到（台账 T0149，2026-12-22）。
 
 - **ibm.com/docs，2026-12-22：** 下载页面得到 HTTP 403（"IBM notice" 页面），与 T0072 相同。页面本身当时没有保存到那里。
 - **Wayback Machine，2026-12-22：** 它对 `www.ibm.com/docs/en/ibm-mq/9.x` 的索引里，MQI 调用的页面很少。
@@ -1298,17 +1298,152 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 | MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
 | MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
 | MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQCTL | q101790_ | Hconn in; Operation in; ControlOpts (MQCTLO) in; CompCode out; Reason out |
 | MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQDLTMH | q101810_ | Hconn in; Hmsg in/out; DltMsgHOpts (MQDMHO) in; CompCode out; Reason out |
+| MQDLTMP | q101820_ | Hconn in; Hmsg in; DltPropOpts (MQDMPO) in; Name (MQCHARV) in; CompCode out; Reason out |
 | MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
 | MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQINQMP | q101850_ | Hconn in; Hmsg in; InqPropOpts (MQIMPO) in/out; Name (MQCHARV) in/out; PropDesc (MQPD) out; Type in/out; ValueLength in; Value out; DataLength out; CompCode out; Reason out |
 | MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
 | MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
 | MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
 | MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
 | MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSETMP | q101910_ | Hconn in; Hmsg in; SetPropOpts (MQSMPO) in; Name (MQCHARV) in; PropDesc (MQPD) in/out; Type in; ValueLength in; Value in; CompCode out; Reason out |
+| MQSTAT | q101920_ | Hconn in; Type in; Stat (MQSTS) in/out; CompCode out; Reason out |
 | MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+| MQSUBRQ | q101940_ | Hconn in; Hsub in; Action in; SubRqOpts (MQSRO) in/out; CompCode out; Reason out |
 
 - **MQOD，IBM MQ 9.4.x q098100_（COBOL 声明）和 q098105_（字段详情）：** StrucId PIC X(4)，Version 和 ObjectType PIC S9(9) BINARY，然后是 MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)；其后是第 2、3 版的字段（指针、AlternateSecurityId X(40)、ResolvedQName、ResolvedQMgrName），再后是三个 MQCHARV 组和 ResolvedType。
   - ObjectName："This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"；"an input/output field for the MQOPEN call when ObjectName is the name of a model queue"，"an input-only field in all other cases"；长度为 MQ_Q_NAME_LENGTH。
   - 页面没有给出字节偏移。按声明推算：ObjectName 是第 12-59 字节（偏移 12，长度 48）；第 1 版字段到 168 结束；ObjectRecPtr 之后的偏移取决于 POINTER 的大小。
-- **未读：** MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ 和 MQCB_FUNCTION（页面列在 q101640_ 中），T0114 不识别它们；结构 MQMD、MQPMO、MQGMO、MQCNO、MQSD（页面列在 q093560_ 中）。
+- **另外 7 个调用，IBM MQ 9.4.x（台账 T0149，2026-12-22）：** 调用页面上的 COBOL 声明。
+  - 句柄和计数为 PIC S9(9) BINARY；Hmsg 为 PIC S9(18) BINARY（MQDLTMP、MQINQMP、MQSETMP；MQDLTMH 页面没有声明 HMSG）；Value 为 PIC X(n)。
+  - 选项结构用 COPY 引入：CMQCTLOV（MQCTL）、CMQDMHOL（MQDLTMH，是不带初值的 L 文件）、CMQDMPOV、CMQCHRVV（Name）、CMQIMPOV、CMQPDV、CMQSMPOV、CMQSTSV、CMQSROV。
+  - MQSUBRQ：Action 唯一有效的值是 MQSR_ACTION_PUBLICATION。MQSTAT：重连类状态只对客户端连接有效。MQSETMP：IBM COBOL for z/OS 不支持 MQTYPE_FLOAT32 和 MQTYPE_FLOAT64。MQCTL：z/OS 上的 CICS 和非线程库不支持 MQOP_START。
+- **未读：** MQCB_FUNCTION（q101730_），T0114 不识别它；以及这 7 个调用的选项结构（MQCTLO、MQDMHO、MQDMPO、MQIMPO、MQPD、MQSMPO、MQSRO、MQSTS、MQCHARV；列在 q093560_ 中）。结构 MQMD、MQPMO、MQGMO、MQCNO、MQCSP 和 MQSD 见 [IBM MQ：结构和 Encoding 字段](#ibm-mq-structures)。
+
+<a id="ibm-mq-structures"></a>
+
+## IBM MQ：结构和 Encoding 字段
+
+IBM MQ 9.4.x 页面上 MQMD、MQPMO 和 MQGMO 的 COBOL 布局是完整的；MQCNO 只到第 5 版完整，MQCSP 只到 Reserved2，MQSD 没有可用的 COBOL 声明。MQENC_NATIVE 为 Windows 上的 Micro Focus COBOL 单列一个值 17（二进制整数为 NORMAL，最高有效字节在前），而 Windows 本身是 546（REVERSED）；没有页面给出 Linux 上 Micro Focus COBOL 的值。
+
+- **读取方式（台账 T0149，2026-12-22）：** 用 WebFetch 读 `https://www.ibm.com/docs/en/SSFKSJ_9.4.0/refdev/<page>.html`，页面 ID 取自 "Data types used in the MQI"（q093560_）的子链接；curl 仍得到 403。摘录在 `reference/ibm-mq/mq-9.4-<page>-<name>.md`。
+- **偏移是推算的，不是页面写的：** 没有页面给出字节偏移或结构长度。下面的偏移按声明顺序把 COBOL 项的大小相加：X(n) 为 n 字节，S9(9) BINARY 为 4，S9(18) BINARY 为 8，POINTER 为 p（4 或 8）。不加填充字节：声明里没有 SYNCHRONIZED。q023750_ 只要求 "Align your IBM MQ structures on word boundaries before passing them to the MQI calls."
+- **初值：** 取自各结构页面的表；"¬" 表示一个空格，"Null string or blanks" 在 C 以外表示空格。后缀为 V 的 COPY 文件带初值，后缀为 L 的不带（q023730_）。每个页面都说 COPY 文件包含当前版本，但 Version 设为第 1 版。
+
+| 结构 | 页面 | 当前版本 | COPY 文件中的 Version | 各版本新增的字段 | 各版本的结束位置（推算） |
+| --- | --- | --- | --- | --- | --- |
+| MQMD | q097390_ | 2 | 1 | 1: StrucId～ApplOriginData（24 个字段）; 2: GroupId, MsgSeqNumber, Offset, MsgFlags, OriginalLength | 1: 324; 2: 364 |
+| MQPMO | q098650_ | 3 | 1 | 1: StrucId～ResolvedQMgrName; 2: RecsPresent～ResponseRecPtr; 3: OriginalMsgHandle, NewMsgHandle, Action, PubLevel | 1: 128; 2: 144+2p; 3: 168+2p |
+| MQGMO | q096710_, q096715_ | 4 | 1 | 1: StrucId～ResolvedQName; 2: MatchOptions, GroupStatus, SegmentStatus, Segmentation, Reserved1; 3: MsgToken, ReturnedLength; 4: Reserved2, MsgHandle | 1: 72; 2: 80; 3: 100; 4: 112 |
+| MQCNO | q095410_ | 8 | 1 | 1: StrucId, Version, Options; 2: ClientConnOffset, ClientConnPtr; 3: ConnTag; 4: SSLConfigPtr, SSLConfigOffset; 5: ConnectionId, SecurityParmsOffset, SecurityParmsPtr; 6: Reserved, CCDTUrlLength, CCDTUrlPtr, CCDTUrlOffset; 7: ApplName, Reserved2; 8: BalanceParmsOffset, BalanceParmsPtr | 1: 12; 2: 16+p; 3: 144+p; 4: 148+2p; 5: 176+3p; 6～8：无 |
+| MQCSP | q095610_, q095615_ | 3 | 1（q095615_ 写作 3） | 1: StrucId～CSPPasswordLength; 2: Reserved3, InitialKeyPtr, InitialKeyOffset, InitialKeyLength; 3: Reserved4, TokenPtr, TokenOffset, TokenLength | 无；Reserved2 从 24+p 开始 |
+| MQSD | q100010_ | 1 | 1 | 只有第 1 版 | 无 |
+
+| MQMD 字段 | PIC | 偏移 | 初值 |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQMD_STRUC_ID |
+| Version | S9(9) BINARY | 4 | MQMD_VERSION_1 (1) |
+| Report | S9(9) BINARY | 8 | MQRO_NONE (0) |
+| MsgType | S9(9) BINARY | 12 | MQMT_DATAGRAM (8) |
+| Expiry | S9(9) BINARY | 16 | MQEI_UNLIMITED (-1) |
+| Feedback | S9(9) BINARY | 20 | MQFB_NONE (0) |
+| Encoding | S9(9) BINARY | 24 | MQENC_NATIVE （"Depends on environment"） |
+| CodedCharSetId | S9(9) BINARY | 28 | MQCCSI_Q_MGR (0) |
+| Format | X(8) | 32 | MQFMT_NONE （空格） |
+| Priority | S9(9) BINARY | 40 | MQPRI_PRIORITY_AS_Q_DEF (-1) |
+| Persistence | S9(9) BINARY | 44 | MQPER_PERSISTENCE_AS_Q_DEF (2) |
+| MsgId | X(24) | 48 | MQMI_NONE （空值） |
+| CorrelId | X(24) | 72 | MQCI_NONE （空值） |
+| BackoutCount | S9(9) BINARY | 96 | 0 |
+| ReplyToQ | X(48) | 100 | 空格 |
+| ReplyToQMgr | X(48) | 148 | 空格 |
+| UserIdentifier | X(12) | 196 | 空格 |
+| AccountingToken | X(32) | 208 | MQACT_NONE （空值） |
+| ApplIdentityData | X(32) | 240 | 空格 |
+| PutApplType | S9(9) BINARY | 272 | MQAT_NO_CONTEXT (0) |
+| PutApplName | X(28) | 276 | 空格 |
+| PutDate | X(8) | 304 | 空格 |
+| PutTime | X(8) | 312 | 空格 |
+| ApplOriginData | X(4) | 320 | 空格 |
+| GroupId | X(24) | 324 | MQGI_NONE （空值） |
+| MsgSeqNumber | S9(9) BINARY | 348 | 1 |
+| Offset | S9(9) BINARY | 352 | 0 |
+| MsgFlags | S9(9) BINARY | 356 | MQMF_NONE (0) |
+| OriginalLength | S9(9) BINARY | 360 | MQOL_UNDEFINED (-1) |
+
+| MQPMO 字段 | PIC | 偏移 | 初值 |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQPMO_STRUC_ID ('PMO¬') |
+| Version | S9(9) BINARY | 4 | MQPMO_VERSION_1 (1) |
+| Options | S9(9) BINARY | 8 | MQPMO_NONE (0) |
+| Timeout | S9(9) BINARY | 12 | -1 |
+| Context | S9(9) BINARY | 16 | 0 |
+| KnownDestCount | S9(9) BINARY | 20 | 0 |
+| UnknownDestCount | S9(9) BINARY | 24 | 0 |
+| InvalidDestCount | S9(9) BINARY | 28 | 0 |
+| ResolvedQName | X(48) | 32 | 空格 |
+| ResolvedQMgrName | X(48) | 80 | 空格 |
+| RecsPresent | S9(9) BINARY | 128 | 0 |
+| PutMsgRecFields | S9(9) BINARY | 132 | MQPMRF_NONE (0) |
+| PutMsgRecOffset | S9(9) BINARY | 136 | 0 |
+| ResponseRecOffset | S9(9) BINARY | 140 | 0 |
+| PutMsgRecPtr | POINTER | 144 | 空指针 |
+| ResponseRecPtr | POINTER | 144+p | 空指针 |
+| OriginalMsgHandle | S9(18) BINARY | 144+2p | MQHM_NONE (0) |
+| NewMsgHandle | S9(18) BINARY | 152+2p | MQHM_NONE (0) |
+| Action | S9(9) BINARY | 160+2p | MQACTP_NEW (0) |
+| PubLevel | S9(9) BINARY | 164+2p | 9 |
+
+| MQGMO 字段 | PIC | 偏移 | 初值 |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQGMO_STRUC_ID ('GMO¬') |
+| Version | S9(9) BINARY | 4 | MQGMO_VERSION_1 (1) |
+| Options | S9(9) BINARY | 8 | MQGMO_NO_WAIT (0) |
+| WaitInterval | S9(9) BINARY | 12 | 0 |
+| Signal1 | S9(9) BINARY; z/OS 上为 POINTER | 16 | 0; z/OS 上为空指针 |
+| Signal2 | S9(9) BINARY | 20 | 0 |
+| ResolvedQName | X(48) | 24 | 空格 |
+| MatchOptions | S9(9) BINARY | 72 | MQMO_MATCH_MSG_ID + MQMO_MATCH_CORREL_ID (3) |
+| GroupStatus | X | 76 | MQGS_NOT_IN_GROUP ('¬') |
+| SegmentStatus | X | 77 | MQSS_NOT_A_SEGMENT ('¬') |
+| Segmentation | X | 78 | MQSEG_INHIBITED ('¬') |
+| Reserved1 | X | 79 | '¬' |
+| MsgToken | X(16) | 80 | MQMTOK_NONE （空值） |
+| ReturnedLength | S9(9) BINARY | 96 | MQRL_UNDEFINED (-1) |
+| Reserved2 | S9(9) BINARY | 100 | '¬' （按页面原样） |
+| MsgHandle | S9(18) BINARY | 104 | MQHM_NONE (0) |
+
+- **页面上的缺陷和矛盾**（受影响之处不推算布局）：
+  - MQCNO q095410_：第 6 到 8 版字段的 COBOL 行（MQCNO-CCDTURLLENGTH 到 MQCNO-BALANCEPARMSPTR）只有名字，没有 PIC。C 和 PL/I 声明给出 MQLONG/fixed bin(31)、pointer、MQBYTE4、MQCHAR28，但顺序是 CCDTUrlLength、CCDTUrlOffset、CCDTUrlPtr，而 COBOL 列的是 CCDTURLLENGTH、CCDTURLPTR、CCDTURLOFFSET。
+  - MQCSP q095610_：两个 COBOL 块里都是 "15 MQCSP-RESERVED2         PIC X(4)."，但 C 声明和字段详情 q095615_ 把 Reserved2 写成 MQBYTE8（"A reserved field, required for pointer alignment on IBM i."）。表中 Version 的初值是 MQCSP_VERSION_1；q095615_ 却说 "The initial value of this field is MQCSP_VERSION_3."
+  - MQSD q100010_：COBOL 声明从 "20  MQSD-OBJECTSTRING-VSPTR" 开始（没有 10 级 MQSD，没有 StrucId 到 SubExpiry），以 "20  MQSD-SELECTIONSTRING-SUBLEVEL" 和 "20  MQSD-SELECTIONSTRING-RESOBJSTRING" 结束，二者都是 PIC S9(9) BINARY，而 C 声明 SubLevel 为 MQLONG、ResObjectString 为 MQCHARV。9.3 的页面文字相同。C 的顺序是 StrucId、Version、Options、ObjectName（48）、AlternateUserId（12）、AlternateSecurityId（40）、SubExpiry、ObjectString、SubName、SubUserData（MQCHARV）、SubCorrelId（24）、PubPriority、PubAccountingToken（32）、PubApplIdentityData（32）、SelectionString、SubLevel、ResObjectString。
+  - MQGMO q096710_：Reserved2 是 PIC S9(9) BINARY，初值却写作 '¬'。Signal1 在 z/OS 上是 POINTER，所以 z/OS 上其后的偏移取决于 p。
+  - MQGMO 的版本：字段详情 q096715_ 说 MatchOptions 到 Reserved1 "ignored if Version is less than MQGMO_VERSION_2"，ReturnedLength 低于 3，Reserved2 和 MsgHandle 低于 4；MsgToken 为 "an MQGMO of version 3 or later must be supplied to the call."
+- **Encoding（MQMD q097395_）：** "This specifies the numeric encoding of numeric data in the message"，不是 MQMD 本身的编码。
+  - MQENC_NATIVE："The encoding is the default for the programming language and machine on which the application is running." "Applications that put messages usually specify MQENC_NATIVE." "Applications that retrieve messages must compare this field against the value MQENC_NATIVE"。
+  - MQPUT 和 MQPUT1 时为输入，MQGET 时为输出，带 MQGMO_CONVERT 的 MQGET 时为输入/输出。q097390_："Data in MQMD must be in the character set and encoding of the local queue manager"。
+  - 该字段是 32 位整数，分为子字段：整数位 28-31（MQENC_INTEGER_MASK 15），十进制位 24-27（240），浮点位 20-23（3840），保留位 0-19（q103950_、q091390_）。取值由每类各一个常量相加得到（q103990_）。
+  - MQENC_INTEGER_NORMAL（1）："The least significant byte in the number has the highest address of any of the bytes in the number; the most significant byte has the lowest address"。MQENC_INTEGER_REVERSED（2）：同上，"with the bytes arranged in reverse order"（q103960_）。没有提到整数的大小。
+  - 十进制 NORMAL 16、REVERSED 32；浮点 IEEE_NORMAL 256、IEEE_REVERSED 512、S390 768、TNS 1024（q091390_）。机器体系结构（q104010_）：IBM i、PowerPC 和 System/390 为 normal，Intel x86 为 reversed。
+- **各平台的 MQENC_NATIVE（q091390_，"Table 1. Values of constants by platform"；拆分为各部分按 q103990_）：**
+
+| MQENC_NATIVE，平台名按 q091390_ | 十进制 | 十六进制 | 整数部分 | 十进制部分 | 浮点部分 |
+| --- | --- | --- | --- | --- | --- |
+| IBM i | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Linux | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| Linux on SPARC | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Linux on x86 | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| AIX and Linux | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Windows | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| Micro Focus COBOL on Windows | 17 | X'00000011' | NORMAL | NORMAL | UNDEFINED |
+| z/OS | 785 | X'00000311' | NORMAL | NORMAL | S390 |
+
+- **Micro Focus COBOL 与二进制项：**
+  - 17 = MQENC_INTEGER_NORMAL + MQENC_DECIMAL_NORMAL：Windows 上的 Micro Focus COBOL，消息数据中的二进制整数最高有效字节在前，与 Windows 的 546 不同。
+  - Linux 没有 Micro Focus 的行。"Preparing COBOL programs in Linux"（q028500_，develop）用 `cob64 -xvP amqsput.cbl -L... -lmqmcb` 编译 Micro Focus，没有字节序选项；IBM COBOL 用 `-q"BINARY(BE)" -q"FLOAT(BE)" -q"UTF16(BE)"`，没有任何解释。Windows 页面（q028680_）用 `cobol amq0put0 LITLINK`，CICS 用 `/LITLINK /NOTRUNC`。
+  - 没有页面说明 MQI 期望 COBOL 程序传来的 MQMD、MQPMO、MQGMO 等结构中的二进制字段采用哪种字节序。
+- **查过但没有结果：** Linux 或 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE 值（q091390_、q028500_、q023730_、q023750_、q097395_）；关于 COBOL BINARY、COMP-5 或字节序的句子（q023750_、q023730_、q028680_、q028500_）；完整的 MQSD COBOL 声明（9.4.x 和 9.3 的 q100010_）。未读：MQSD（q100015_）和 MQPMO（q098655_）的字段详情。
