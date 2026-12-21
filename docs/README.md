@@ -15,7 +15,7 @@ Related: [README](../README.md) · [compatibility](compatibility.md) · [todo](t
 
 - [Command line](../README.md#command-line): the `cobaltite` commands and their common options.
 - [Desktop application and projects](gui-features.md): projects (`cobaltite.toml`) in the desktop application, compared with the Java version.
-- [input](input.md): the file that describes the input of a program for `cobaltite run`.
+- [input](input.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
 - [formatter](formatter.md): `cobaltite format`, which changes only the layout.
 - [lint](lint.md): `cobaltite lint`, its rules, codes and suppressions.
 - [json](json.md): the JSON output of `check`, `lint`, `run` and `test`.
@@ -45,7 +45,7 @@ Related: [README](../README.md) · [compatibility](compatibility.md) · [todo](t
 ## 6. Dialects and compatibility
 
 - [compatibility](compatibility.md): what is supported, per dialect and version.
-- [compatibility-notes](compatibility-notes.md): the details behind the notes of the versions tables.
+- [compatibility-notes](compatibility-notes.md): the reasoning and sources behind single cells of the versions tables, by note.
 - [dialect-versions](dialect-versions.md): how versions of dialects work and where they come from.
 - [dialect-history](dialect-history.md): when each compiler and version came out.
 - [syntax-diagrams](syntax-diagrams.md): the transcribed syntax diagrams of the Language References.

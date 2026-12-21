@@ -2,7 +2,7 @@
 
 [English](../compatibility-notes.md) · 简体中文 · [日本語](../ja/compatibility-notes.md)
 
-版本表各条注释背后的详细内容。
+版本表中个别单元格背后的理由和来源，按注释编号逐条列出。
 
 相关：[compatibility](compatibility.md) · [evidence](evidence.md) · [dialect-versions](dialect-versions.md) · [文档目录](README.md#文档目录)
 

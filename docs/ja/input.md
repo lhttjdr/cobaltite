@@ -2,7 +2,7 @@
 
 この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
-`cobaltite run` のためにプログラムの入力を記述するファイルです：`ACCEPT`、ファイル、パラメーター、日付、存在しないプログラム、SQL の結果。
+`cobaltite run` のためにプログラムの入力（`ACCEPT`、ファイル、パラメーター、日付、存在しないプログラム）を記述するファイルと、`EXEC SQL` の実行方法を説明します：Pro*COBOL の規則、実際の Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 
 関連：[precompilers](precompilers.md) · [cics](cics.md) · [dli](dli.md) · [communication](communication.md) · [文書の目次](README.md#文書の目次)
 

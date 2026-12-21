@@ -305,7 +305,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 
 - [コマンドライン](#コマンドライン)：`cobaltite` のコマンドとよく使うオプション。
 - [デスクトップアプリケーションとプロジェクト](gui-features.md)：デスクトップアプリケーションのプロジェクト（`cobaltite.toml`）と、Java 版との比較。
-- [input](input.md)：`cobaltite run` のためにプログラムの入力を記述するファイル。
+- [input](input.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 - [formatter](formatter.md)：レイアウトだけを変える `cobaltite format`。
 - [lint](lint.md)：`cobaltite lint` とそのルール、コード、抑止。
 - [json](json.md)：`check`、`lint`、`run`、`test` の JSON 出力。
@@ -335,7 +335,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ### 6. 方言と互換性
 
 - [compatibility](compatibility.md)：方言とバージョンごとのサポート範囲。
-- [compatibility-notes](compatibility-notes.md)：バージョンの表の注の詳細。
+- [compatibility-notes](compatibility-notes.md)：バージョンの表の個々のセルの理由と出典（注ごと）。
 - [dialect-versions](dialect-versions.md)：方言のバージョンの仕組みと出所。
 - [dialect-history](dialect-history.md)：各コンパイラとバージョンがいつ出たか。
 - [syntax-diagrams](syntax-diagrams.md)：書き写した言語リファレンスの構文図。

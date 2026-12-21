@@ -4,7 +4,7 @@
 
 桌面应用程序及其项目（`cobaltite.toml`），与 Koopa 的 Swing 应用程序比较。
 
-相关：[桌面应用程序](README.md#桌面应用程序) · [compatibility](compatibility.md) · [文档目录](README.md#文档目录)
+相关：[桌面应用程序](README.md#桌面应用程序-1) · [compatibility](compatibility.md) · [文档目录](README.md#文档目录)
 
 本文将 Koopa 的 Swing 应用程序（`koopa/src/apps/koopa/app`）与用 Tauri 2 构建的 `apps/cobaltite-gui` 进行比较。Java 版本打开文件，并通过菜单中的设置解析这些文件或一个文件夹。Cobaltite 将文件夹作为项目打开：其设置在 `cobaltite.toml` 中，其所有程序都会被索引，并在程序变化时重新索引。因此有些功能在别处，或者不再需要。
 

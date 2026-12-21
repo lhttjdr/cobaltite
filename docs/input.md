@@ -1,6 +1,6 @@
 # Describing the input of a program
 
-The file that describes the input of a program for `cobaltite run`: `ACCEPT`, files, parameters, the date, missing programs and SQL results.
+The file that describes the input of a program for `cobaltite run` (`ACCEPT`, files, parameters, the date, missing programs), and how `EXEC SQL` is executed: the rules of Pro*COBOL, a real Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL and the directives of Micro Focus.
 
 Related: [precompilers](precompilers.md) · [cics](cics.md) · [dli](dli.md) · [communication](communication.md) · [all docs](README.md)
 

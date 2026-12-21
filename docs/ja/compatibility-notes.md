@@ -2,7 +2,7 @@
 
 [English](../compatibility-notes.md) · [简体中文](../zh/compatibility-notes.md) · 日本語
 
-バージョンの表の注の詳細です。
+バージョンの表の個々のセルの理由と出典を、注の番号ごとにまとめています。
 
 関連：[compatibility](compatibility.md) · [evidence](evidence.md) · [dialect-versions](dialect-versions.md) · [文書の目次](README.md#文書の目次)
 

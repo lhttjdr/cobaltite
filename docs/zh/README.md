@@ -305,7 +305,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 
 - [命令行](#命令行)：`cobaltite` 的命令及常用选项。
 - [桌面应用程序与项目](gui-features.md)：桌面应用程序中的项目（`cobaltite.toml`），与 Java 版本比较。
-- [input](input.md)：为 `cobaltite run` 描述程序输入的文件。
+- [input](input.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
 - [formatter](formatter.md)：只改变版式的 `cobaltite format`。
 - [lint](lint.md)：`cobaltite lint` 及其规则、代码和抑制方式。
 - [json](json.md)：`check`、`lint`、`run` 和 `test` 的 JSON 输出。
@@ -335,7 +335,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ### 6. 方言与兼容性
 
 - [compatibility](compatibility.md)：按方言和版本列出支持情况。
-- [compatibility-notes](compatibility-notes.md)：版本表注释的详细内容。
+- [compatibility-notes](compatibility-notes.md)：版本表个别单元格的理由和来源，按注释列出。
 - [dialect-versions](dialect-versions.md)：方言版本的工作原理及来源。
 - [dialect-history](dialect-history.md)：各编译器及其版本的发布时间。
 - [syntax-diagrams](syntax-diagrams.md)：转写后的语言参考语法图。

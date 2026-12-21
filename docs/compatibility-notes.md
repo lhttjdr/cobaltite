@@ -2,7 +2,7 @@
 
 English · [简体中文](zh/compatibility-notes.md) · [日本語](ja/compatibility-notes.md)
 
-The details behind the notes of the versions tables.
+The reasoning and sources behind single cells of the versions tables, note by note, each reachable by its note number.
 
 Related: [compatibility](compatibility.md) · [evidence](evidence.md) · [dialect-versions](dialect-versions.md) · [all docs](README.md)
 

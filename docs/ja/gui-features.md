@@ -4,7 +4,7 @@
 
 デスクトップアプリケーションとそのプロジェクト（`cobaltite.toml`）を、Koopa の Swing アプリケーションと比べます。
 
-関連：[デスクトップアプリケーション](README.md#デスクトップアプリケーション) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
+関連：[デスクトップアプリケーション](README.md#デスクトップアプリケーション-1) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
 
 この文書は、Koopa の Swing アプリケーション（`koopa/src/apps/koopa/app`）と、Tauri 2 で作られた `apps/cobaltite-gui` を比較します。Java 版はファイルを開き、それを、あるいはフォルダを、メニューの設定で構文解析します。Cobaltite はフォルダをプロジェクトとして開きます：その設定は `cobaltite.toml` にあり、すべてのプログラムの索引が作られ、変更があれば作り直されます。そのため、一部の機能は別の場所にあるか、必要ありません。
 
