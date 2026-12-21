@@ -1,0 +1,37 @@
+---
+id: T0103
+title: "MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks)"
+owner: grammar-engineer
+state: planned
+priority: high
+size: M
+estimate_h: 3
+actual_min: 0
+progress: 0
+started:
+finished:
+worktree:
+branch:
+depends: [T0102]
+claims:
+  - crates/cobaltite-grammars/**
+  - crates/cobaltite-parser/tests/diagrams.rs (PARTIAL_OPEN)
+evidence:
+  - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
+commits: []
+updated: 2026-12-21 23:48
+---
+
+## Brief
+
+Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.md Result and Notes for the counts). Emptying PARTIAL_OPEN fails 485 checks over 16 syntaxes: add the grammar marks (strict mode before 3.0) with page sources until it can be emptied; if a syntax cannot be marked, say why in a known line with its page. Never commit red; grammar changes need golden full, semantics+interp, NIST, regenerated overview. Report in the format of .claude/rules/handoffs.md.
+
+## Time
+
+## Log
+
+- 2026-12-21 23:48 pm: created (split of the rest of T0037)
+
+## Result
+
+## Notes for others

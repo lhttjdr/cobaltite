@@ -1,0 +1,95 @@
+# Work ledger
+
+Shared by the PM and every agent so that they work in step. Absolute path, reachable from every worktree:
+`C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger/`. Local only (`.claude/` is not committed).
+
+| File | Who writes | What |
+| --- | --- | --- |
+| `board.md` | PM only | Overview of all tasks, batches, decisions waiting for the user |
+| `tasks/T####-<slug>.md` | PM creates; the owner agent updates | One task: brief, claims, log, result |
+| `ec2.md` | Anyone using the EC2 box | Who is using the build machine right now |
+| `estimates.md` | PM only | Sizes, calibration factors, throughput, history of estimate vs actual, retrospectives |
+
+## Task file
+
+```
+---
+id: T0007
+title: Micro Focus pointer dereferencing in the interpreter
+owner: runtime-engineer
+priority: high          # high | medium | low
+size: M                 # S | M | L  (XL is split before dispatch); see estimates.md
+estimate_h: 2.5         # active hours, already multiplied by the calibration factor
+actual_min: 55          # sum of the closed sessions under "## Time"
+progress: 40            # percent of the task done, by the owner, with its basis in the log
+started: 2026-12-21 22:10
+finished:
+state: running          # planned | running | review | ready-to-merge | merged | blocked | dropped
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-mf-pointers
+branch: mf-pointers
+depends: [T0006]
+claims:                 # paths this task may change; others stay out of them
+  - crates/cobaltite-interp/src/pointer*.rs
+  - crates/cobaltite-interp/tests/mf_pointers.rs
+evidence:               # manual page IDs the work rests on
+  - Visual COBOL 10.0 la9sNSuv1cVrJ577_SFSKA
+commits: []
+updated: 2026-12-21 22:10
+---
+
+## Brief
+(written by the PM: goal, starting points, what is ruled out, definition of done)
+
+## Time
+- 2026-12-21 22:10 → 23:05 runtime-engineer (55 min)
+- 2026-12-22 09:30 → (open) runtime-engineer
+(one line per work session; only time an agent was actually working)
+
+## Log
+- 2026-12-21 22:10 runtime-engineer: started; read …
+(append only, newest last, absolute times, one line each)
+
+## Result
+(written by the owner when done: commits, tests run and their numbers, docs changed, open points)
+
+## Notes for others
+(requests to the PM or to other tasks; the PM relays them)
+```
+
+## Rules for every agent
+
+1. At the start, read your task file and `board.md`. Work only on that task, in its worktree.
+2. Set `state: running` and add a log line. Keep `updated` current.
+3. Before changing a path outside your `claims`, check the claims of tasks that are `running` or `review`. If another task claims it, do not edit; write the need under "Notes for others" and set `state: blocked`.
+4. Log each meaningful step: evidence found, commit made, test run with its numbers, problem hit.
+5. Never edit another task's file or `board.md`. Ask through "Notes for others", in a line or two with paths, not pasted content (`.claude/rules/handoffs.md`).
+6. At the end: fill in "Result" and `commits`, and set `state` to `review` (done, needs review), `blocked` (why, in the log) or back to the PM with the reason. A task is not `review` while its tests are red or its docs are missing.
+7. EC2: see `ec2.md`.
+8. Time: take times with `date "+%Y-%m-%d %H:%M"`, never guess them.
+   - At the start of your work, add a session line under "## Time": `- <now> → (open) <agent>`. Set `started` if empty.
+   - Whenever you log a step, the time of that log line is your proof of activity.
+   - At the end (done, blocked, or handing back), close your line: `- <start> → <now> <agent> (<minutes> min)`, and add the minutes to `actual_min`. Set `finished` when the task is done.
+   - Waiting for EC2 tests while you watch them counts as work. Time with no agent running does not: waiting for the user, for a dependency, for a manual, sessions closed, rate limits, the machine off.
+   - Update `progress` (0–100) with each meaningful step, and say in the log what it is counted by (tests passing, specs done, steps of the brief).
+   - If the size is clearly wrong (e.g. an M turns out L), say so in the log at once with your new estimate of the remaining hours: the PM re-plans with it.
+
+## Rules for the PM
+
+- Assigns the next free id (highest in `tasks/` + 1), writes the brief and the claims before dispatching.
+- Gives every task a size and `estimate_h` before it is dispatched (raw guess × the factor of its kind in `estimates.md`).
+- Closes sessions left `(open)` by an agent that ended without closing: the end is the time of that agent's last log line, never the time the PM noticed. Gaps between sessions are downtime and are not counted.
+- Rebuilds `board.md` from the task files after every dispatch and report.
+- Moves tasks to `ready-to-merge` after review, and to `merged` after the batch is pushed. Merged and dropped task files move to `tasks/done/`.
+
+## The ledger in git
+
+Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.local.json` and `worktrees/`.
+
+- (a) Agents write the ledger only at its absolute path in the main checkout,
+  `C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger`, and never commit `.claude/` in a task branch.
+- (b) merge-tester drops changes to `.claude/ledger` that come from task branches.
+- (c) The PM who owns the board commits `.claude/ledger` on main with each batch merge (`git add .claude/ledger`);
+  other PM sessions do not commit ledger files.
+- (d) A worktree made from main contains a copy of `.claude/ledger`. That copy is ignored: nobody reads or writes it.
+- (e) Before the fast-forward of a batch, merge-tester commits the ledger changes of the main checkout; if it did not,
+  the board owner commits them right after the push.

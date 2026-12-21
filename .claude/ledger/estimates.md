@@ -1,0 +1,87 @@
+# Estimates and actual time
+
+The PM's record for calibrating estimates. Only the PM writes here.
+
+## Sizes
+
+What each size means, in active hours (agent time, excluding downtime).
+The PM revises these from the history below.
+
+| Size | Active hours | Typical |
+| --- | --- | --- |
+| S | ≤ 1 (research, docs, "check against a page": ≤ 0.5) | One rule or refusal with its test; a doc fix in three languages; one search |
+| M | 1–3 (research, docs, "check against a page": 0.5–2) | One statement or option end to end with tests; a manual search across versions |
+| L | 3–8 | A feature over several crates, or a batch of diagram specs |
+| XL | > 8 | Must be split before dispatch |
+
+## Factors
+
+actual ÷ estimate, by kind of work and owner. Rolling median of the last 10 finished tasks of each kind.
+New estimates are the raw guess × this factor. 1.0 until there is history.
+
+| Kind / owner | Tasks | Median factor | Notes |
+| --- | --- | --- | --- |
+| research (manual-researcher) | 7 | 0.18 (applied from 2026-12-22) | T0033 T0054 T0100 T0066 T0070 T0107 (T0063 pending) |
+| grammar (grammar-engineer) | 1 | 0.18 (not applied yet) | T0037 |
+| runtime (runtime-engineer) | 4 | 0.26 (applied from 2026-12-22) | T0032 T0058 T0059 T0006 |
+| java (java-engineer) | 0 | 1.0 | |
+| procobol (procobol-engineer) | 1 | 0.90 (not applied yet) | T0069; T0109 pending (33 min vs ?) |
+| docs (docs-writer) | 1 | 0.11 (not applied yet) | T0001 |
+| review (rules-reviewer) | 0 | 1.0 | |
+| merge batch (merge-tester) | 3 | — | 187 ~15 min; 188 red run; 188 rerun 10 min, box 12 min |
+
+## Throughput
+
+Active agent hours per calendar day, for turning remaining hours into a date. Rolling over the last 7 days with work.
+
+| Date | Active hours | Agents in parallel (max) | Downtime noted |
+| --- | --- | --- | --- |
+| 2026-12-21 | ≥ 1.9 (closed sessions only; T0006/T0037 open) | 6 | none recorded |
+| 2026-12-22 | partial, recompute at day end | 5 | none recorded |
+
+## History
+
+One row per finished or dropped task, appended by the PM.
+
+| Id | Kind | Size | Estimate h | Actual h | Factor | Sessions | Why it differed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T0001 | docs | M | 2.5 | 0.28 | 0.11 | 2 | moving text between docs; review fixes 2 min |
+| T0032 | runtime | M | 3 | 0.18 | 0.06 | 2 | behaviour already implemented, only tests missing |
+| T0033 | research | M | 3 | 0.63 | 0.21 | 3 | download mostly done before; search found nothing new; two follow-ups |
+| T0054 | research | M | 2 | 0.30 | 0.15 | 3 | single-topic research; review fix (EIBRCODE bytes) |
+| T0100 | research | S | 0.3 | 0.05 | 0.17 | 1 | one PDF registered |
+| T0066 | research | M | 1 | 0.28 | 0.28 | 2 | two review fixes |
+| T0070 | research | M | 1 | 0.32 | 0.32 | 2 | three review fixes |
+| T0107 | research | M | 1.5 | 0.27 | 0.18 | 2 | downloads quick |
+| T0069 | procobol | S | 0.5 | 0.45 | 0.90 | 3 | research + user decision (FORMAT default) + review fixes |
+| T0058 | runtime | M | 2 | 0.55 | 0.28 | 3 | research of T0054 ready; three review fixes |
+| T0059 | runtime | M | 1.5 | 0.43 | 0.29 | 2 | review: UPDATE without TOKEN must refuse statically |
+| T0006 | runtime | L | 7 | 1.58 | 0.23 | 4 | Java parity and review fixes; class library source already local |
+| T0037 | grammar | L | 7 | 1.25 | 0.18 | 3 | batch 188 red (bare CATCH level), fixed in 1 session |
+
+## Retrospectives
+
+After each finished task (one line) and each batch (a short paragraph): what made estimates wrong,
+and the rule changed because of it (sizes, factors, how tasks are split, what briefs must contain).
+Newest last, dated.
+- 2026-12-21 T0032 (runtime, M): estimate 3 h, actual 10 min (factor 0.06). The four Adis behaviours were already implemented; only tests were missing. Rule: for "check X against manual page" items, ask first whether the code already does it (a quick grep in the brief) and size such tasks S.
+- 2026-12-21 T0001 (docs, M): estimate 2.5 h, actual 15 min (factor 0.1). Moving text between docs is faster than sized; docs moves of this kind are S.
+- 2026-12-21 T0054 (research, M): estimate 2 h, actual 18 min (factor 0.15). Third task far under its estimate today; my M (1–3 h) is too big for single-topic research and doc moves. After T0006/T0037/T0033 finish, recompute: likely the S/M bounds halve.
+- 2026-12-21 T0033 (research, M): estimate 3 h, actual 33 min (factor 0.18) for the main part; follow-ups (doc pointers, CICS PDFs) sent back to the same agent.
+- 2026-12-21 T0058 (runtime, M): estimate 2 h, actual 21 min (factor 0.18) incl. EC2 tests; the research of T0054 made implementation quick. Research-first split works: keep it.
+
+### Batch 187 retrospective (2026-12-21 23:55)
+
+Five tasks finished today, all at 6–21% of their estimates (median |factor − 1| = 0.85). Causes: (1) two tasks found the work already done or nearly done (T0032, T0033), which a 5-minute grep before sizing would have shown; (2) single-topic research and doc moves take 15–40 min, not 1–3 h; (3) the research-first split made T0058 fast. Changes: S is now ≤ 0.5 h and M 0.5–2 h for research, docs and "check against a page" work; briefs for such tasks include a quick grep of the code/docs by the PM before sizing. Factors are not applied until 3 tasks of a kind are done, so one special case does not distort them. Review caught a real bug in T0058 and a false doc claim in T0054: keep reviewing every branch.
+- 2026-12-21 T0006 (runtime, L): estimate 7 h for the whole task; this session 66 min took refusals 441 → 98 (progress 33 → 60%). The remaining causes need the back ends (IR, native, Java): about 8–10 h by the agent; to be split into tasks per cause after review.
+- 2026-12-22 T0066 (research, M→1 h): actual 12 min; research of a well-indexed manual set is S.
+- 2026-12-22 T0069 (research, S 0.5 h): actual 14 min (factor 0.47); first estimate on the new research bounds, close.
+- 2026-12-22 T0059 (runtime, M 1.5 h): actual 12 min incl. EC2 (factor 0.13).
+- 2026-12-22 batch 188 red: T0037 ran only a subset of parser tests (diagrams, golden) and missed the dialects test. Rule for grammar briefs: run every cobaltite-parser test binary, not only the ones named.
+- 2026-12-22 T0070 (research, 1 h): actual 16 min (factor 0.27).
+- 2026-12-22 T0063 (research, 1 h): actual 20 min (factor 0.33).
+
+### 2026-12-22 batch 188 retrospective
+
+Batch 188 (10 tasks) merged green on the second run; the first run was red because the T0037 brief did not require every cobaltite-parser test binary (rule already added). Factors of the 10 tasks: 0.15–0.32, one outlier 0.90 (T0069, which waited on research, a user decision and three review rounds within its sessions). Median |factor − 1| of the last 10 finished tasks: 0.75 (previous retro 0.85): going down, still far off. Cause: my raw sizes stay about 4× too high for every kind, even after halving the research bounds. Changes: factors are now applied (research 0.18 over 7 tasks, runtime 0.26 over 4); grammar, procobol and docs stay raw until 3 tasks each. Review rounds add 10–30 % to a task: keep them in the estimate. The 10-minute merge rerun shows a full merge test costs ~12 box-minutes.
+
