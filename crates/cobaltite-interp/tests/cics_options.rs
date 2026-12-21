@@ -103,9 +103,68 @@ fn xopts_nolinkage_apg_pages_89_91() {
     assert!(result.as_ref().unwrap_err().contains("P uses EIBTRNID, so the description of the input needs `cics.transaction`"), "{result:?}");
     // The translator does not declare the EIB, so a name of it which the program does not declare is refused.
     refused(IBM, &[], &inserted("CBL XOPTS(NOLINKAGE)"), "not supported: EIBTRNID, which the program does not declare, as with NOLINKAGE or LINKAGE=NO the translator of CICS does not declare the EIB (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04)");
-    // CICS passes the EIB and the COMMAREA first, which parameters would get.
+    // CICS passes the EIB and the COMMAREA as the first two parameters, which is not done here: refused when CICS
+    // starts it.
     let using = program("CBL XOPTS(NOLINKAGE)", "", "01 DFHEIBLK PIC X(85).\n01 DFHCOMMAREA PIC X(4).", " USING DFHEIBLK DFHCOMMAREA", "DISPLAY DFHCOMMAREA.\nCICS{RETURN}.");
-    refused(IBM, &[], &using, "not supported: parameters of a program for CICS with NOLINKAGE or LINKAGE=NO, which get the EIB and the COMMAREA first");
+    let (out, result, _) = outcome(IBM, &[], TASK, &using);
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains(ENTERED), "{result:?}");
+}
+
+const ENTERED: &str = "not supported: P has parameters, and CICS enters it after the translator with NOLINKAGE or LINKAGE=NO: CICS passes the EIB and the COMMAREA as its first two parameters then (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04)";
+
+/// Two programs, P and then Q, in fixed format.
+fn two(main: &str, sub: &str) -> String {
+    format!("{main}       END PROGRAM P.\n{}       END PROGRAM Q.\n", sub.replace("PROGRAM-ID. P.", "PROGRAM-ID. Q."))
+}
+
+/// With NOLINKAGE a program reached by CALL takes the arguments of its caller as they are, as the translator put
+/// nothing into its USING phrase (p. 91); one which CICS enters by LINK or XCTL cannot have parameters here
+/// (pp. 89, 91; HRCORHCPRE04).
+#[test]
+fn nolinkage_call_and_link_apg_pages_89_91() {
+    let main = |procedure: &str| program("", "01 A PIC X(4) VALUE 'in'.", "", "", procedure);
+    let sub = program(
+        "",
+        "01 PE POINTER.",
+        "01 X PIC X(4).\n01 MY-EIB.\n05 FILLER PIC X(8).\n05 MY-TRNID PIC X(4).",
+        " USING X",
+        "CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nDISPLAY X ' ' MY-TRNID.\nMOVE 'done' TO X.\nGOBACK.",
+    );
+    let outside = ["CICSECM(LINKAGE=NO)"];
+    shows(MF, &outside, TASK, &two(&main("CALL 'Q' USING A.\nDISPLAY A.\nCICS{RETURN}."), &sub), "in   CU01\ndone\n");
+    let (_, result, _) = outcome(MF, &outside, TASK, &two(&main("CICS{LINK PROGRAM('Q') COMMAREA(A)}.\nCICS{RETURN}."), &sub));
+    assert!(result.as_ref().unwrap_err().contains(&ENTERED.replace("P has", "Q has")), "{result:?}");
+    let (_, result, _) = outcome(MF, &outside, TASK, &two(&main("CICS{XCTL PROGRAM('Q') COMMAREA(A)}."), &sub));
+    assert!(result.as_ref().unwrap_err().contains(&ENTERED.replace("P has", "Q has")), "{result:?}");
+}
+
+/// What a program reads of the EIB through a record of its own, which gets the address of the EIB with ADDRESS EIB
+/// (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39), is told by where it is in the EIB, not
+/// by its name, with LINKAGE as with NOLINKAGE (APG p. 91); what cannot be told is refused.
+#[test]
+fn eib_through_own_records_apr_pages_38_39() {
+    let own = |procedure: &str| program("", "01 PE POINTER.\n01 PX POINTER.\n01 W PIC X(85).", "01 MY-EIB.\n05 FILLER PIC X(8).\n05 MY-TRNID PIC X(4).", "", procedure);
+    let direct = own("CICS{ADDRESS EIB(ADDRESS OF MY-EIB)}.\nDISPLAY MY-TRNID.\nCICS{RETURN}.");
+    let by_pointer = own("CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nDISPLAY MY-TRNID.\nCICS{RETURN}.");
+    // A qualifier reads nothing itself.
+    let qualified = own("CICS{ADDRESS EIB(ADDRESS OF MY-EIB)}.\nDISPLAY MY-TRNID OF MY-EIB.\nCICS{RETURN}.");
+    for (outside, source) in [(&[][..], &direct), (&["CICSECM(LINKAGE=NO)"][..], &direct), (&[][..], &by_pointer), (&[][..], &qualified)] {
+        shows(MF, outside, TASK, source, "CU01\n");
+        let (_, result, _) = outcome(MF, outside, "[cics]\ncommarea = { value = 'wxyz' }", source);
+        assert!(result.as_ref().unwrap_err().contains("P uses EIBTRNID, so the description of the input needs `cics.transaction`"), "{result:?}");
+    }
+    // The pointer, or ADDRESS OF the record, used otherwise.
+    refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET PX TO PE.\nCICS{RETURN}."), "not supported: PE, which has the address of the EIB from ADDRESS EIB");
+    refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nSET PX TO ADDRESS OF MY-EIB.\nCICS{RETURN}."), "not supported: ADDRESS OF MY-EIB, which has the address of the EIB");
+    // DFHEIBLK of the translator as a whole.
+    refused(MF, &[], &own("MOVE DFHEIBLK TO W.\nCICS{RETURN}."), "not supported: DFHEIBLK as a whole, other than as an argument of CALL");
+}
+
+/// NOCICSECM, the default (HRCDRHCDIR9K), after CICSECM(LINKAGE=NO): LINKAGE again.
+#[test]
+fn nocicsecm_after_linkage_no_hrcdrhcdir9k() {
+    shows(MF, &["CICSECM(LINKAGE=NO)", "NOCICSECM"], TASK, &inserted(""), "CU01 wxyz\n");
 }
 
 /// LINKAGE=NO and LINKAGE=YES, the default, of CICSECM (HRCORHCPRE04), which only comes from outside the source

@@ -648,8 +648,9 @@ enum Effect {
     CommandLineLinkage(bool),
     /// LINKAGE or NOLINKAGE of the translator of CICS, if one is given.
     CicsLinkage(Option<bool>),
-    /// CICSECM of Enterprise Developer, with LINKAGE=YES or NO if it is given; it cannot be in `$SET`.
-    CicsEcm(Option<bool>),
+    /// CICSECM of Enterprise Developer, with LINKAGE=YES or NO if it is given, or NOCICSECM (`None`, which makes it
+    /// LINKAGE again); neither can be in `$SET`.
+    CicsEcm(Option<Option<bool>>),
     DeclareInLocalStorage(bool),
     DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: its name, and the directives which it sets, as after `$SET`.
@@ -1099,7 +1100,10 @@ impl Settings {
             Effect::CicsEcm(_) if place != Place::Outside => {
                 return Err(refused(&format!("the option {}", s.text), "in the source, as its page does not let it be in $SET (HRCDRHCDIR9K)"));
             }
-            Effect::CicsEcm(linkage) => self.cics_linkage = linkage.unwrap_or(self.cics_linkage),
+            Effect::CicsEcm(Some(linkage)) => self.cics_linkage = linkage.unwrap_or(self.cics_linkage),
+            // NOCICSECM is the default (HRCDRHCDIR9K), and so is LINKAGE=YES with it: what CICSECM(LINKAGE=NO) set before
+            // is gone.
+            Effect::CicsEcm(None) => self.cics_linkage = true,
             Effect::DeclareInLocalStorage(keeps) => self.declare_in_local_storage = keeps,
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
@@ -1638,7 +1642,9 @@ fn zero_lengths(suboption: &str) -> Option<bool> {
 /// listing, the messages, the line numbers, EDF, the release of COBOL which the code is made for, the CBL card and
 /// the quotes of the code which the translator makes. SP and FEPI only let it take the system commands and those of
 /// FEPI (pp. 88, 94), which are refused here in any case; LENGTH is the default (p. 89); DLI lets it take EXEC DLI
-/// (p. 87), which is executed here with or without it. OPT is not on these pages, but was taken before.
+/// (p. 87), which is executed here with or without it. OPT and NOOPT are not on these pages, but on p. 15 of the
+/// CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991): OPT makes the translator put SERVICE RELOAD
+/// statements for the EIB and DFHCOMMAREA, for the optimization of the compiler, which changes nothing here.
 const CICS_WITHOUT_EFFECT: &[&str] = &[
     "APOST", "CBL", "CBLCARD", "CICS", "CO2", "CO3", "COBOL2", "COBOL3", "DEBUG", "DLI", "EDF", "F", "FEPI", "FLAG", "LC", "LENGTH", "LINECOUNT",
     "NATLANG", "NUM", "OP", "OPT", "OPTIONS", "Q", "QUOTE", "S", "SEQ", "SOURCE", "SP", "SPACE", "SPIE", "VBREF", "XREF",
@@ -1646,7 +1652,7 @@ const CICS_WITHOUT_EFFECT: &[&str] = &[
 
 /// The NO forms of these which the pages give.
 const CICS_NO_FORMS: &[&str] = &[
-    "NOCBLCARD", "NOCPSM", "NODEBUG", "NOEDF", "NOFEPI", "NONUM", "NOOPTIONS", "NOP", "NOSEQ", "NOSOURCE", "NOSPIE", "NOVBREF", "NOXREF",
+    "NOCBLCARD", "NOCPSM", "NODEBUG", "NOEDF", "NOFEPI", "NONUM", "NOOPT", "NOOPTIONS", "NOP", "NOSEQ", "NOSOURCE", "NOSPIE", "NOVBREF", "NOXREF",
 ];
 
 /// The options of the translator of CICS TS, in CICS('...') or XOPTS(...). LINKAGE and NOLINKAGE change where the
@@ -1694,7 +1700,7 @@ fn cics_ecm(s: &Setting) -> Effect {
             _ => return Refused("as its pages have no such option or setting (HRCORHCPRE01 to HRCORHCPRE07)"),
         }
     }
-    Effect::CicsEcm(linkage)
+    Effect::CicsEcm(Some(linkage))
 }
 
 fn without_no(name: &str, all: &[&str]) -> bool {
@@ -3291,7 +3297,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The preprocessor of CICS, for native COBOL; NOCICSECM is its default, and EXEC CICS is executed here
         // with either (HRCDRHCDIR9K of Enterprise Developer 11.0).
         ("CICSECM", _) => cics_ecm(s),
-        ("NOCICSECM", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIR9K)"),
+        ("NOCICSECM", None) => Effect::CicsEcm(None),
         ("CALLRECOVERY", _) => Refused("as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
         ("DATACONTEXT", _) if is_plain => Refused("as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
         ("CMPR2", _) if is_plain => Refused("as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),

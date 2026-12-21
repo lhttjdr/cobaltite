@@ -845,9 +845,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     });
     if let Some(step) = start {
         let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
+        let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         out.push(Header { name: name.clone(), by_cics: false, step, parameters });
-        if p.parent.is_none() {
-            let parameters = commarea_parameter(p);
+        if let Some(parameters) = by_cics {
             out.push(Header { name, by_cics: true, step, parameters });
         }
     }
@@ -873,8 +873,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     out
 }
 
-/// What CICS gives a program: DFHCOMMAREA, if the program uses it.
-fn commarea_parameter(p: &Program) -> Option<Vec<Declared>> {
+/// What CICS gives a program: DFHCOMMAREA, if the program uses it. `using`: the parameters of its header, if
+/// they are known.
+fn commarea_parameter(p: &Program, using: Option<&[Declared]>) -> Option<Vec<Declared>> {
     // With this command it gets the address without naming the item.
     let asks = |s: &Rc<Tree>| {
         s.child_named("command").is_some_and(|c| name_of(&c) == "ADDRESS")
@@ -883,10 +884,23 @@ fn commarea_parameter(p: &Program) -> Option<Vec<Declared>> {
     if !p.gaps.is_empty() || all_below(&p.node, "cicsStatement").iter().any(asks) {
         return None;
     }
-    // With NOLINKAGE or LINKAGE=NO the translator does not make DFHCOMMAREA a parameter (CICS TS 5.3
-    // Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04).
+    // With NOLINKAGE or LINKAGE=NO the translator does not "supply missing DFHEIBLK and DFHCOMMAREA statements"
+    // (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04): CICS passes the EIB and the
+    // COMMAREA to the first two parameters which the header has, USING DFHEIBLK DFHCOMMAREA, so the COMMAREA goes
+    // to the second. Only for a program which uses CICS, as before.
     if !p.settings.cics_linkage {
-        return Some(Vec::new());
+        if !cics::is_used(&p.node) && !mentions(&p.node, &["DFHEIBLK", "DFHCOMMAREA"]) {
+            return None;
+        }
+        return match using? {
+            [] | [_] => Some(Vec::new()),
+            [_, commarea] => {
+                let is_optional = mentions(&p.node, &["EIBCALEN"]);
+                Some(vec![Declared { node: commarea.node.clone(), item: commarea.item, by_value: commarea.by_value, is_optional }])
+            }
+            // CICS passes only two.
+            _ => None,
+        };
     }
     let is_it = |x: &DataItem| x.section == Section::Linkage && x.parent.is_none() && x.name.as_deref() == Some("DFHCOMMAREA");
     if let Some(i) = p.items.iter().position(is_it) {

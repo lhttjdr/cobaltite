@@ -451,8 +451,15 @@ fn program<'a>(
             }
         }
         (l.cics_area, l.parameters) = l.cics_header(division, l.parameters.clone());
-        for e in l.without_linkage(division) {
+        for e in l.without_linkage() {
             l.fail(e);
+        }
+        if l.cics_area.is_some() {
+            let (uses, errors) = l.eib_overlays(division);
+            errors.into_iter().for_each(|e| l.fail(e));
+            if let Some(area) = &mut l.cics_area {
+                area.uses.extend(uses.into_iter().filter(|f| !area.uses.contains(f)).collect::<Vec<_>>());
+            }
         }
     }
     l.storage(model);

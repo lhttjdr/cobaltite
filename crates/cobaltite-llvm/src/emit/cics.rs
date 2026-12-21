@@ -59,7 +59,7 @@ impl Gen<'_> {
             (i, 0)
         });
         let kind = self.t.kind(&rc.kind);
-        Some(ProgramCics { has_commarea: c.has_commarea, uses: c.uses.iter().map(|u| u.to_string()).collect(), return_code: (of as u32, at as u64, rc.size as u64, kind) })
+        Some(ProgramCics { has_commarea: c.has_commarea, linkage: c.linkage, uses: c.uses.iter().map(|u| u.to_string()).collect(), return_code: (of as u32, at as u64, rc.size as u64, kind) })
     }
 
     pub(super) fn cics(&mut self, c: &Cics, then: BlockId) {
@@ -375,7 +375,8 @@ impl Gen<'_> {
         let programs = self.programs;
         let callee = &programs[id];
         let Some(cics) = &callee.cics else { return arguments };
-        let (is_outermost, has_commarea) = (callee.parent.is_none(), cics.has_commarea);
+        // With NOLINKAGE the translator did not put DFHEIBLK and DFHCOMMAREA into its USING phrase.
+        let (is_outermost, has_commarea) = (callee.parent.is_none() && cics.linkage, cics.has_commarea);
         let first = match arguments.first() {
             Some(a) if is_outermost => self.argument_range(a).0,
             _ => "null".to_string(),

@@ -475,6 +475,32 @@ fn commareas_which_are_missing() {
     assert_eq!(findings("EXEC CICS LINK PROGRAM('SUB') COMMAREA(V) END-EXEC.", P, " USING P Q", "DISPLAY Q."), Vec::<String>::new());
 }
 
+/// With NOLINKAGE, or LINKAGE=NO of CICSECM, the translator does not "supply missing DFHEIBLK and DFHCOMMAREA
+/// statements" (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04 of Enterprise Developer
+/// 11.0): CICS passes the COMMAREA to the second parameter of USING DFHEIBLK DFHCOMMAREA, a program without that in
+/// its header does not get it, and one which uses nothing of CICS can mean any parameter, as with LINKAGE.
+#[test]
+fn commareas_with_nolinkage_apg_page_91_hrcorhcpre04() {
+    let options = || {
+        let directives = std::sync::Arc::new(Directives { outside: vec!["CICSECM(LINKAGE=NO)".into()], folders: Vec::new() });
+        Options { directives, ..Options::of(Dialect::MicroFocus) }
+    };
+    let found = |caller: &str, linkage: &str, using: &str, sub: &str| {
+        let unit = |source: String| summarize(&model_with(&source, options())).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+        let files = [unit(program("MAIN", "01 L PIC X.", "", caller)), unit(program("SUB", linkage, using, sub))];
+        link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    let link_a = "MOVE 1 TO A. EXEC CICS LINK PROGRAM('SUB') COMMAREA(A) END-EXEC. EXEC CICS RETURN END-EXEC.";
+    let own = "01 DFHEIBLK. 05 FILLER PIC X(85).\n01 DFHCOMMAREA PIC 9(4).";
+    let none = Vec::<String>::new();
+    assert_eq!(found(link_a, own, " USING DFHEIBLK DFHCOMMAREA", "DISPLAY DFHCOMMAREA. EXEC CICS RETURN END-EXEC."), none);
+    assert_eq!(found(link_a, own, " USING DFHEIBLK DFHCOMMAREA", "MOVE 1 TO DFHCOMMAREA. EXEC CICS RETURN END-EXEC."), [UNUSED]);
+    // Without it in the header the program does not get it.
+    assert_eq!(found(link_a, "01 DFHCOMMAREA PIC 9(4).", "", "DISPLAY DFHCOMMAREA. EXEC CICS RETURN END-EXEC."), ["SUB does not use DFHCOMMAREA, but gets A", UNUSED]);
+    // Not a program for CICS, so any parameter can be meant.
+    assert_eq!(found("EXEC CICS LINK PROGRAM('SUB') COMMAREA(V) END-EXEC.", P, " USING P Q", "DISPLAY Q."), none);
+}
+
 #[test]
 fn what_is_done_with_commareas() {
     let command = "EXEC CICS LINK PROGRAM('SUB') COMMAREA(A) END-EXEC.";

@@ -72,6 +72,17 @@ fn options_without_effect_cics_ts_apg_pages_86_to_94() {
     }
 }
 
+/// OPT and NOOPT, which the guide of CICS TS 5.3 does not have, are on p. 15 of the CICS/MVS 2.1.2 Application
+/// Programmer's Reference (SC33-0512-1, 1991): OPT only makes the translator put SERVICE RELOAD statements for the
+/// optimization of the compiler, which changes nothing here.
+#[test]
+fn opt_cics_mvs_sc33_0512_page_15() {
+    for line in ["XOPTS(OPT)", "XOPTS(NOOPT)", "CICS('COBOL3,OPT')", "XOPTS(OPT NOLINKAGE)"] {
+        let (out, s) = ibm(line);
+        assert_eq!((out.as_slice(), s.cics_linkage), (&[][..], !line.contains("NOLINKAGE")), "{line}");
+    }
+}
+
 /// SYSEIB (p. 94), NOLENGTH (p. 91), EXCI (p. 88) and CPSM (p. 87) change what a program does, or which commands it
 /// has, in ways which are not done here.
 #[test]
@@ -101,6 +112,12 @@ fn cicsecm_linkage_hrcdrhcdir9k_hrcorhcpre04() {
         let (out, s) = mf(line, Place::Outside);
         assert_eq!((out.as_slice(), s.cics_linkage), (&[][..], true), "{line}");
     }
+    // NOCICSECM, the default, after CICSECM(LINKAGE=NO), as from cobol.dir and then the command line: LINKAGE again.
+    let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+    assert!(s.apply(&Line::Set("CICSECM(LINKAGE=NO)".into()), Place::Outside).is_empty());
+    assert!(!s.cics_linkage);
+    assert!(s.apply(&Line::Set("NOCICSECM".into()), Place::Outside).is_empty());
+    assert!(s.cics_linkage);
     for line in ["CICSECM", "CICSECM(LINKAGE=NO)", "NOCICSECM"] {
         let (out, s) = mf(line, Place::BeforeAll);
         assert_eq!(out, [format!("not supported: the option {line}, in the source, as its page does not let it be in $SET (HRCDRHCDIR9K)")]);

@@ -140,8 +140,9 @@ Options of the CICS translator are executed where they change what a program doe
 Where the options are written:
 
 - IBM: `CBL XOPTS(...)` for the separate translator and `CBL CICS('...')` for the integrated one. The integrated translator does not accept `XOPTS` (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 79-80, 95). Both forms take the same options; when an option is given more than once, the last one counts (p. 96).
-- Micro Focus: the directive `CICSECM(...)` of Enterprise Developer, only from outside the source (`cobol.dir`, `--directives`, `directives` of a project). In `$SET` it is refused, as its page has "$SET: なし" (HRCDRHCDIR9K of Enterprise Developer 11.0). `NOCICSECM` is the default.
+- Micro Focus: the directive `CICSECM(...)` of Enterprise Developer, only from outside the source (`cobol.dir`, `--directives`, `directives` of a project). In `$SET` it is refused, as its page has "$SET: なし" (HRCDRHCDIR9K of Enterprise Developer 11.0). `NOCICSECM` is the default; given later from outside the source, it undoes an earlier `CICSECM(LINKAGE=NO)`, for example one from `cobol.dir`.
 - `EXEC CICS` is executed with any of these, and also without them, just as it runs without the compiler option `CICS`.
+- IBM `CICS('NOLINKAGE')` followed by `NOCICS` keeps `NOLINKAGE`. With `NOCICS` the compiler diagnoses and discards CICS statements and does not run the integrated translator (Enterprise COBOL 6.4 Programming Guide SC27-8714-03, pp. 352, 499), so the suboptions would go nowhere. Cobaltite executes `EXEC CICS` all the same, as if the separate translator had run with the options given. The guide does not say that `NOCICS` drops suboptions given before.
 
 | Option | Here |
 | --- | --- |
@@ -151,6 +152,7 @@ Where the options are written:
 | `SP`, `FEPI` (pp. 88, 94) | ✔ no effect: they only let the translator accept the system commands and the FEPI commands, which are refused here anyway |
 | `HIDE=nnnn`, `SEVERITY=nnnnX` (HRCORHCPRE03, HRCORHCPRE06) | ✔ no effect: they only change messages, and whatever the preprocessor rejects is refused here anyway |
 | `APOST`, `QUOTE`, `CBLCARD`, `COBOL2`, `COBOL3`, `DEBUG`, `EDF`, `FLAG`, `LENGTH`, `LINECOUNT`, `NATLANG`, `NUM`, `OPTIONS`, `SEQ`, `SOURCE`, `SPACE`, `SPIE`, `VBREF`, `XREF`, with their abbreviations and the `NO` forms the guide gives (pp. 86-94); `EXCI=NO` | ✔ no effect |
+| `OPT`, `NOOPT`: not in the guide of 5.3, but in the CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991, p. 15) | ✔ no effect: `OPT` only makes the translator generate `SERVICE RELOAD` statements for the EIB and `DFHCOMMAREA`, for the optimizing compiler |
 | `SYSEIB` (p. 94) | ✘ commands would not update the EIB of the program and would act as with `NOHANDLE` |
 | `NOLENGTH` (p. 91) | ✘ no `LENGTH` would be generated for a command that leaves it out |
 | `EXCI` (p. 88); `EXCI=YES` (HRCORHCPRE07) | ✘ the commands of the External CICS Interface, for batch programs |
@@ -161,10 +163,18 @@ Where the options are written:
 What `NOLINKAGE` and `LINKAGE=NO` require:
 
 - A name of the EIB, such as `EIBCALEN`, that the program does not declare is refused, because the translator does not declare it then.
-- Parameters of the outermost program are refused. CICS still passes the EIB and the COMMAREA first (p. 89), and Cobaltite does not pass them to the program's own parameters.
-- Fields of the program's own record that have EIB names, such as `EIBTRNID`, need the description just as the EIB fields do.
+- A program with parameters is refused when CICS enters it: as the program of the transaction, by `LINK` or by `XCTL`. CICS passes the EIB and the COMMAREA as its first two parameters then (pp. 89, 91), and Cobaltite does not do this. The program can reach them with `ADDRESS EIB` and `ADDRESS COMMAREA`.
+- A program reached by `CALL` gets the arguments of its caller as they are, because the translator added nothing to its `USING` phrase.
+- In the data flow (the call graph and its findings), `USING DFHEIBLK DFHCOMMAREA` in the header gets the COMMAREA of `LINK` in `DFHCOMMAREA`, the second parameter. A program without it in the header gets none.
 
-Tests: `crates/cobaltite-rules/tests/cics_translator.rs` (each option) and `crates/cobaltite-interp/tests/cics_options.rs` (what `LINKAGE`, `NOLINKAGE`, `DLI` and `EXECDLI` do to a program).
+What a program reads of the EIB through records of its own is found by where it is in the EIB, not by its name, with `LINKAGE` as with `NOLINKAGE`. The description of the input has to give those fields, as for the names of the EIB.
+
+- A record of the LINKAGE SECTION gets the address of the EIB with `ADDRESS EIB(ADDRESS OF record)`, or with `ADDRESS EIB(pointer)` and then `SET ADDRESS OF record TO pointer` (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39).
+- Each name in such a record uses the fields of the EIB that its bytes cover; in a table, those of the whole table.
+- Refused, as which fields are read cannot be told: the pointer used in any other way (moved, passed, compared; in the LINKAGE SECTION, GLOBAL or EXTERNAL), `ADDRESS OF` such a record used in any other way, such a record GLOBAL or EXTERNAL, and `DFHEIBLK` of the translator as a whole other than as an argument of `CALL`.
+- Not checked yet: a program that is not for CICS and gets the EIB as an argument of `CALL` ([todo](todo.md)).
+
+Tests: `crates/cobaltite-rules/tests/cics_translator.rs` (each option), `crates/cobaltite-interp/tests/cics_options.rs` (what `LINKAGE`, `NOLINKAGE`, `DLI` and `EXECDLI` do to a program, `CALL`, `LINK` and `XCTL` with `NOLINKAGE`, and records of the program's own over the EIB) and `crates/cobaltite-semantics/tests/calls.rs` (`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`).
 
 ## How it works
 

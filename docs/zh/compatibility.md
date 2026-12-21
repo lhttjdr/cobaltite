@@ -2228,8 +2228,10 @@ CICS 翻译器的选项见 [cics.md](cics.md#翻译器选项)：IBM 的 `CBL XOP
 
 - `LINKAGE` 和 `NOLINKAGE`，以及 `LINKAGE=YES` 和 `LINKAGE=NO`（HRCORHCPRE04），会照做。
 - `DLI` 和 `EXECDLI`（GUID-32A6B455）被接受。
+- `OPT` 和 `NOOPT` 被接受，没有效果（CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1，1991，第 15 页）。
+- 用 `NOLINKAGE` 时，有参数的程序在被 CICS 进入时会被拒绝（报错）；`CALL` 原样传递实参。程序通过自己的记录读取 EIB 的哪些部分，按其在 EIB 中的位置判定（CICS TS 5.3 Application Programming Reference SC34-7402-00，第 38-39 页）。
 - `SYSEIB`、`NOLENGTH`、`EXCI`、`CPSM`、`FUNCTION` 和 `OPTION` 被拒绝（报错），各自注明页码（HRCORHCPRE02、HRCORHCPRE05、HRCORHCPRE07）。
-- 测试：`crates/cobaltite-rules/tests/cics_translator.rs`、`crates/cobaltite-interp/tests/cics_options.rs`。
+- 测试：`crates/cobaltite-rules/tests/cics_translator.rs`、`crates/cobaltite-interp/tests/cics_options.rs`、`crates/cobaltite-semantics/tests/calls.rs`。
 
 对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。如何设定格式见下文。
 

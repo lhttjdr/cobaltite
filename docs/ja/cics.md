@@ -132,8 +132,9 @@ CICS トランスレータのオプションのうち、プログラムの動作
 オプションの書き方：
 
 - IBM：独立のトランスレータは `CBL XOPTS(...)`、統合トランスレータは `CBL CICS('...')`。統合トランスレータは `XOPTS` を受け付けません（CICS TS 5.3 Application Programming Guide SC34-7401-00、79-80、95 ページ）。どちらの書き方も同じオプションを取ります。同じオプションが複数回指定された場合は、最後のものが有効です（96 ページ）。
-- Micro Focus：Enterprise Developer の指令 `CICSECM(...)`。ソースの外（`cobol.dir`、`--directives`、プロジェクトの `directives`）からだけ指定できます。`$SET` で指定すると拒否します。そのページに「$SET: なし」とあるためです（Enterprise Developer 11.0 の HRCDRHCDIR9K）。`NOCICSECM` が既定値です。
+- Micro Focus：Enterprise Developer の指令 `CICSECM(...)`。ソースの外（`cobol.dir`、`--directives`、プロジェクトの `directives`）からだけ指定できます。`$SET` で指定すると拒否します。そのページに「$SET: なし」とあるためです（Enterprise Developer 11.0 の HRCDRHCDIR9K）。`NOCICSECM` が既定値です。後からソースの外で指定すると、それより前の `CICSECM(LINKAGE=NO)`（`cobol.dir` からのものなど）を取り消します。
 - どれを指定しても `EXEC CICS` は実行します。指定しなくても、コンパイラ オプション `CICS` がない場合と同じく実行します。
+- IBM の `CICS('NOLINKAGE')` の後に `NOCICS` がある場合、`NOLINKAGE` はそのまま残ります。`NOCICS` ではコンパイラが CICS ステートメントを診断して捨て、統合トランスレータを実行しません（Enterprise COBOL 6.4 Programming Guide SC27-8714-03、352、499 ページ）。そのためサブオプションの行き先はありません。Cobaltite はそれでも `EXEC CICS` を実行し、指定されたオプションで独立のトランスレータを通したものとして扱います。`NOCICS` がそれより前のサブオプションを捨てるとはガイドに書かれていません。
 
 | オプション | ここでは |
 | --- | --- |
@@ -143,6 +144,7 @@ CICS トランスレータのオプションのうち、プログラムの動作
 | `SP`、`FEPI`（88、94 ページ） | ✔ 効果なし：トランスレータがシステム コマンドと FEPI のコマンドを受け付けるようになるだけで、それらはここではいずれにしても拒否する |
 | `HIDE=nnnn`、`SEVERITY=nnnnX`（HRCORHCPRE03、HRCORHCPRE06） | ✔ 効果なし：メッセージが変わるだけで、プリプロセッサが拒否するものはここではいずれにしても拒否する |
 | `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LENGTH`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`、それらの省略形と、ガイドにある `NO` 形（86-94 ページ）；`EXCI=NO` | ✔ 効果なし |
+| `OPT`、`NOOPT`：5.3 のガイドにはなく、CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991、15 ページ）にある | ✔ 効果なし：`OPT` は、最適化するコンパイラのために、トランスレータが EIB と `DFHCOMMAREA` の `SERVICE RELOAD` ステートメントを生成するようにするだけ |
 | `SYSEIB`（94 ページ） | ✘ コマンドがプログラムの EIB を更新せず、`NOHANDLE` を指定したように動作する |
 | `NOLENGTH`（91 ページ） | ✘ `LENGTH` を省いたコマンドに `LENGTH` が生成されない |
 | `EXCI`（88 ページ）；`EXCI=YES`（HRCORHCPRE07） | ✘ External CICS Interface のコマンド（バッチ プログラム用） |
@@ -153,10 +155,18 @@ CICS トランスレータのオプションのうち、プログラムの動作
 `NOLINKAGE` と `LINKAGE=NO` で必要になること：
 
 - プログラムが宣言していない EIB の名前（`EIBCALEN` など）は拒否します。このときトランスレータはそれを宣言しないためです。
-- 最も外側のプログラムのパラメータは拒否します。CICS は EIB と COMMAREA を先に渡しますが（89 ページ）、Cobaltite はそれらをプログラム自身のパラメータに渡しません。
-- プログラム自身のレコードにある、EIB と同じ名前のフィールド（`EIBTRNID` など）には、EIB のフィールドと同じく記述が必要です。
+- パラメータを持つプログラムは、CICS が入るとき（トランザクションのプログラムとして、`LINK` で、または `XCTL` で）に拒否します。このとき CICS は EIB と COMMAREA を最初の 2 つのパラメータとして渡しますが（89、91 ページ）、Cobaltite はそうしません。プログラムは `ADDRESS EIB` と `ADDRESS COMMAREA` でそれらを参照できます。
+- `CALL` で呼ばれたプログラムは、呼び出し元の引数をそのまま受け取ります。トランスレータがその `USING` 句に何も加えていないためです。
+- データフロー（呼び出しグラフとその指摘）では、ヘッダーの `USING DFHEIBLK DFHCOMMAREA` により、`LINK` の COMMAREA が 2 番目のパラメータ `DFHCOMMAREA` に入ります。ヘッダーにそれがないプログラムは何も受け取りません。
 
-テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）と `crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果）。
+プログラムが自分のレコードを通して EIB のどこを読むかは、名前ではなく EIB の中の位置で判定します。`LINKAGE` でも `NOLINKAGE` でも同じです。入力の記述には、EIB の名前の場合と同じく、それらのフィールドが必要です。
+
+- LINKAGE SECTION のレコードは、`ADDRESS EIB(ADDRESS OF record)`、または `ADDRESS EIB(pointer)` の後の `SET ADDRESS OF record TO pointer` で EIB のアドレスを得ます（CICS TS 5.3 Application Programming Reference SC34-7402-00、38-39 ページ）。
+- そのようなレコードの各名前は、そのバイトが覆う EIB のフィールドを使います。表の中では表全体が覆うフィールドです。
+- 次の場合は、どのフィールドを読むか分からないため拒否します：ポインタをほかの用途に使う場合（転記、受け渡し、比較、LINKAGE SECTION にある、GLOBAL または EXTERNAL）、そのようなレコードの `ADDRESS OF` をほかの用途に使う場合、そのようなレコードが GLOBAL または EXTERNAL の場合、トランスレータの `DFHEIBLK` 全体を `CALL` の引数以外で使う場合。
+- まだ確認しないもの：CICS 用ではないプログラムが `CALL` の引数として EIB を受け取る場合（[todo](../todo.md)）。
+
+テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）。
 
 ## 仕組み
 

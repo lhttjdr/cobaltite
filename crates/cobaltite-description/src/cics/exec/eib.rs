@@ -90,3 +90,16 @@ pub fn known(name: &str, uses: &[&str], unknown: &[&str], is_started: bool) -> R
     };
     wrong(format!("{name} uses {field}, so the description of the input needs {key}"))
 }
+
+/// Fails if CICS enters program `name` (as the program of a transaction, or by LINK or XCTL) and it has parameters
+/// after the translator with NOLINKAGE or LINKAGE=NO (`linkage` false): CICS passes the EIB and the COMMAREA as its
+/// first two then (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04 of Enterprise
+/// Developer 11.0), which is not done here. Called by CALL it gets the arguments as without CICS.
+pub fn entered(name: &str, linkage: bool, has_parameters: bool) -> Result<(), Problem> {
+    if linkage || !has_parameters {
+        return Ok(());
+    }
+    wrong(format!(
+        "not supported: {name} has parameters, and CICS enters it after the translator with NOLINKAGE or LINKAGE=NO: CICS passes the EIB and the COMMAREA as its first two parameters then (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04), which is not done here; it reaches them with ADDRESS EIB and ADDRESS COMMAREA"
+    ))
+}

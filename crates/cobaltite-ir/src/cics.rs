@@ -5,6 +5,7 @@
 //! CICS Transaction Server for z/OS. All commands and options which are not
 //! in [`COMMANDS`] are refused by their names.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
@@ -17,7 +18,7 @@ use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target};
 use crate::lower::Lowerer;
 use crate::operands::{binary, shape, Value};
 use crate::statements::Context;
-use crate::syntax::{error, position, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, nodes, only_of, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 /// What a program has for CICS. Its EIB is the [`External`] `DFHEIBLK`.
@@ -25,7 +26,13 @@ use crate::*;
 pub struct CicsArea {
     /// The first of its parameters is DFHCOMMAREA.
     pub has_commarea: bool,
-    /// The fields of the EIB which it uses.
+    /// The translator put DFHEIBLK and DFHCOMMAREA into its USING phrase: LINKAGE, the default (CICS TS 5.3
+    /// Application Programming Guide SC34-7401-00, p. 89), or LINKAGE=YES of CICSECM (HRCORHCPRE04). With
+    /// NOLINKAGE (p. 91) or LINKAGE=NO it did not: CALL passes the arguments of the caller as they are, and a
+    /// program which CICS starts, or enters by LINK or XCTL, has no parameters here.
+    pub linkage: bool,
+    /// The fields of the EIB which it uses, by their names or through a record of its own which has the
+    /// address of the EIB (see [`Lowerer::eib_overlays`]).
     pub uses: Vec<&'static str>,
 }
 
@@ -856,12 +863,12 @@ impl Lowerer<'_> {
 
     /// If the program has to go through the translator of CICS, what it gets.
     /// DFHCOMMAREA is its first parameter then, if it has it. With NOLINKAGE of
-    /// the translator, or LINKAGE=NO of CICSECM, the translator puts neither the
-    /// EIB nor DFHCOMMAREA into the LINKAGE SECTION and the USING phrase (CICS TS
+    /// the translator, or LINKAGE=NO of CICSECM, the translator does not "supply
+    /// missing DFHEIBLK and DFHCOMMAREA statements" nor declare the EIB (CICS TS
     /// 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04 of
-    /// Enterprise Developer 11.0): the program reaches them with ADDRESS EIB and
-    /// ADDRESS COMMAREA, and what it names of the EIB, in a record of its own,
-    /// has to be known as if it named the field. See [`Lowerer::without_linkage`].
+    /// Enterprise Developer 11.0): the parameters are those of its header, and it
+    /// reaches the EIB and the COMMAREA with ADDRESS EIB and ADDRESS COMMAREA. What
+    /// it reads of the EIB through records of its own is in [`Lowerer::eib_overlays`].
     pub fn cics_header(&self, division: &Rc<Tree>, mut parameters: Vec<ItemId>) -> (Option<CicsArea>, Vec<ItemId>) {
         let items = &self.program.items;
         let is_commarea = |i: &ItemId| {
@@ -874,42 +881,229 @@ impl Lowerer<'_> {
         if !has_command(division) && !has_names && commarea.is_none_or(|c| parameters.contains(&c)) {
             return (None, parameters);
         }
-        if !linkage {
-            let named = |f: &&str| self.program.references.iter().any(|r| r.name == *f);
-            let uses = EIB_FIELDS.iter().map(|f| f.0).filter(named).collect();
-            return (Some(CicsArea { has_commarea: false, uses }), parameters);
-        }
         if let Some(c) = commarea {
             parameters.retain(|p| *p != c);
             parameters.insert(0, c);
         }
         let uses = EIB_FIELDS.iter().map(|f| f.0).filter(|f| self.uses_eib(|n| n == *f)).collect();
-        (Some(CicsArea { has_commarea: commarea.is_some(), uses }), parameters)
+        (Some(CicsArea { has_commarea: commarea.is_some(), linkage, uses }), parameters)
     }
 
     /// What a program for CICS which went through the translator with NOLINKAGE
     /// cannot have here: a name of the EIB which it does not declare, as the
-    /// translator does not declare it then; and, in an outermost program,
-    /// parameters, as CICS still passes the EIB and the COMMAREA first ("the
-    /// translator inserts a USING DFHEIBLK DFHCOMMAREA statement", LINKAGE, p. 89
-    /// of the Application Programming Guide of CICS TS 5.3), which is not done here.
-    pub fn without_linkage(&self, division: &Rc<Tree>) -> Vec<Error> {
+    /// translator does not declare it then. Its parameters are refused when CICS
+    /// enters it, by the runtime, as CALL gives them as without CICS.
+    pub fn without_linkage(&self) -> Vec<Error> {
         if self.program.settings.cics_linkage || self.cics_area.is_none() {
             return Vec::new();
         }
         let is_eib = |n: &str| n == EIB || EIB_FIELDS.iter().any(|f| f.0 == n);
         let names = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && is_eib(&r.name));
-        let mut out: Vec<Error> = names
+        names
             .map(|r| Error {
                 position: position(&r.node),
                 text: format!("not supported: {}, which the program does not declare, as with NOLINKAGE or LINKAGE=NO the translator of CICS does not declare the EIB (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04)", r.name),
             })
-            .collect();
-        if self.program.parent.is_none() && !self.parameters.is_empty() {
-            let text = "not supported: parameters of a program for CICS with NOLINKAGE or LINKAGE=NO, which get the EIB and the COMMAREA first (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04); it reaches them here with ADDRESS EIB and ADDRESS COMMAREA";
-            out.push(Error { position: position(division), text: text.into() });
+            .collect()
+    }
+
+    /// The fields of the EIB which the program reads through records of its own,
+    /// by where they are in the EIB, not by their names: a record of the LINKAGE
+    /// SECTION gets the address of the EIB with `EXEC CICS ADDRESS EIB(ADDRESS OF
+    /// record)`, or with `ADDRESS EIB(pointer)` and then `SET ADDRESS OF record TO
+    /// pointer` (ADDRESS EIB, CICS TS 5.3 Application Programming Reference
+    /// SC34-7402-00, pp. 38-39; "you can provide COBOL copybooks", NOLINKAGE, p. 91 of the
+    /// Application Programming Guide). Each name in such a record uses the fields
+    /// of the EIB which its bytes, those of the whole table in a table, cover. The
+    /// description of the input has to give these, as for the names of the EIB.
+    ///
+    /// Refused, as which fields are read cannot be told then: the pointer used in
+    /// any other way (moved, passed, compared, in the LINKAGE SECTION, GLOBAL or
+    /// EXTERNAL), ADDRESS OF such a record used in any other way, such a record
+    /// GLOBAL, and the EIB as a whole, `DFHEIBLK` of the translator, other than as
+    /// an argument of CALL, whose program for CICS gets it as its EIB.
+    pub fn eib_overlays(&self, division: &Rc<Tree>) -> (Vec<&'static str>, Vec<Error>) {
+        let p = &self.program;
+        let items = &p.items;
+        let qualifying = qualifiers(division);
+        // The one reference in a part of the program: whether it is to this program, its item, and its node.
+        let item_of = |node: &Rc<Tree>| {
+            let all = subtree(node);
+            let found: Vec<_> = p.references.iter().filter(|r| all.contains(&Rc::as_ptr(&r.node)) && !qualifying.contains(&Rc::as_ptr(&r.node))).collect();
+            match found.as_slice() {
+                [r] => match r.outcome {
+                    Outcome::Resolved(Target { program, definition: Definition::Item(i) }) => Some((program == self.id, i, Rc::as_ptr(&r.node))),
+                    _ => None,
+                },
+                _ => None,
+            }
+        };
+        let mut errors = Vec::new();
+        let fail = |node: &Rc<Tree>, text: String| Error { position: position(node), text };
+        let why = "as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)";
+        let (mut pointers, mut records, mut allowed) = (HashSet::new(), HashSet::new(), HashSet::new());
+        let mut execs = Vec::new();
+        all_named(division, "execCICSStatement", &mut execs);
+        for exec in &execs {
+            let Some(s) = exec.child_named("cicsStatement") else { continue };
+            if s.child_named("command").map(|c| upper(&c)).as_deref() != Some("ADDRESS") {
+                continue;
+            }
+            for (_, value, option) in options(&s).into_iter().filter(|o| o.0 == "EIB") {
+                let Some(v) = value else { continue };
+                let words = v.children_named("cobolWord");
+                let names: Vec<String> = words.iter().map(|w| upper(w)).collect();
+                let text: String = upper(&v).split_whitespace().collect();
+                let (word, is_pointer) = match names.as_slice() {
+                    [n] if text == *n => (&words[0], true),
+                    [a, o, n] if a == "ADDRESS" && o == "OF" && text == format!("ADDRESSOF{n}") => (&words[2], false),
+                    _ => {
+                        errors.push(fail(&option, format!("not supported: ADDRESS EIB({}), {why}", text_of(&v).trim())));
+                        continue;
+                    }
+                };
+                let node = match item_of(word) {
+                    Some((true, i, node)) if is_pointer => {
+                        pointers.insert(i);
+                        node
+                    }
+                    Some((true, i, node)) => {
+                        records.insert(p.record_of(i));
+                        node
+                    }
+                    Some((false, _, _)) => {
+                        errors.push(fail(word, format!("not supported: {}, which is of a program around this one, in ADDRESS EIB, {why}", upper(word))));
+                        continue;
+                    }
+                    // Refused where the command is lowered.
+                    None => continue,
+                };
+                allowed.insert(node);
+            }
         }
-        out
+        // SET ADDRESS OF record ... TO pointer
+        let mut sets = Vec::new();
+        all_named(division, "setStatement", &mut sets);
+        for s in &sets {
+            let parts = nodes(s);
+            let [targets @ .., to] = parts.as_slice() else { continue };
+            if targets.is_empty() || !to.is_node_named("to") || !targets.iter().all(|t| t.is_node_named("addressOf")) {
+                continue;
+            }
+            let Ok(value) = only_of(to, |c| !c.is_node_named("pointerCoercion")) else { continue };
+            let plain = below(&value, "subscript").is_none() && below(&value, "referenceModifier").is_none();
+            let Some((true, i, name)) = item_of(&value).filter(|_| plain) else { continue };
+            if !pointers.contains(&i) {
+                continue;
+            }
+            allowed.insert(name);
+            for t in targets {
+                if let Some((true, r, record)) = item_of(t) {
+                    records.insert(p.record_of(r));
+                    allowed.insert(record);
+                }
+            }
+        }
+        if pointers.is_empty() && records.is_empty() {
+            return (Vec::new(), [errors, self.whole_eib(division)].concat());
+        }
+        // What REDEFINES has the same storage.
+        loop {
+            let more: Vec<ItemId> = (0..items.len())
+                .filter(|&i| items[i].parent.is_none() && !records.contains(&i))
+                .filter(|&i| items[i].redefines.is_some_and(|r| records.contains(&r)) || records.iter().any(|&r| items[r].redefines == Some(i)))
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            records.extend(more);
+        }
+        for &r in &records {
+            if items[r].global || items[r].external {
+                errors.push(fail(&items[r].node, format!("not supported: {}, which gets the address of the EIB and is GLOBAL or EXTERNAL, {why}", items[r].name.as_deref().unwrap_or("FILLER"))));
+            }
+        }
+        for &i in &pointers {
+            let record = p.record_of(i);
+            if items[record].section == Section::Linkage || items[record].global || items[record].external {
+                errors.push(fail(&items[i].node, format!("not supported: {}, which gets the address of the EIB and is in the LINKAGE SECTION, GLOBAL or EXTERNAL, {why}", items[i].name.as_deref().unwrap_or("FILLER"))));
+            }
+        }
+        // Bytes from the start of the record: those of the whole table in a table, or of the record if they move.
+        let bytes = |i: ItemId| -> Option<(u64, u64)> {
+            let (mut top, mut at) = (i, i);
+            while let Some(parent) = items[at].parent {
+                if items[at].occurs.is_some() {
+                    top = at;
+                }
+                at = parent;
+            }
+            let layout = items[top].layout.as_ref()?;
+            if layout.moves {
+                let whole = items[at].layout.as_ref()?;
+                return Some((0, whole.total()));
+            }
+            Some((layout.offset, layout.offset + layout.total()))
+        };
+        let overlap = |a: Option<(u64, u64)>, b: Option<(u64, u64)>| match (a, b) {
+            (Some(a), Some(b)) => a.0 < b.1 && b.0 < a.1,
+            _ => true,
+        };
+        let addressed = addressed(division);
+        let mut uses = Vec::new();
+        for r in &p.references {
+            let node = Rc::as_ptr(&r.node);
+            let Outcome::Resolved(Target { program, definition: Definition::Item(j) }) = r.outcome else { continue };
+            if program != self.id || allowed.contains(&node) || qualifying.contains(&node) {
+                continue;
+            }
+            let record = p.record_of(j);
+            if pointers.iter().any(|&i| p.record_of(i) == record && overlap(bytes(i), bytes(j))) {
+                errors.push(fail(&r.node, format!("not supported: {}, which has the address of the EIB from ADDRESS EIB, or is part of what has it, used other than in SET ADDRESS OF a record TO it, {why}", r.name)));
+            }
+            if !records.contains(&record) {
+                continue;
+            }
+            if addressed.contains(&node) {
+                errors.push(fail(&r.node, format!("not supported: ADDRESS OF {}, which has the address of the EIB, other than in SET ADDRESS OF ... TO a pointer from ADDRESS EIB, {why}", r.name)));
+                continue;
+            }
+            match bytes(j) {
+                Some((start, end)) => {
+                    let covered = EIB_FIELDS.iter().filter(|f| f.1 < end as usize && (start as usize) < f.1 + f.2).map(|f| f.0);
+                    for f in covered {
+                        if !uses.contains(&f) {
+                            uses.push(f);
+                        }
+                    }
+                }
+                None => errors.push(fail(&r.node, format!("not supported: {}, in a record which has the address of the EIB, as where it is in the record is not known", r.name))),
+            }
+        }
+        (uses, [errors, self.whole_eib(division)].concat())
+    }
+
+    /// `DFHEIBLK` of the translator other than as an argument of CALL: which of its fields are read then cannot
+    /// be told. See [`Lowerer::eib_overlays`].
+    fn whole_eib(&self, division: &Rc<Tree>) -> Vec<Error> {
+        // With NOLINKAGE it is refused as a name which the program does not declare, see [`Lowerer::without_linkage`].
+        if !self.program.settings.cics_linkage {
+            return Vec::new();
+        }
+        let mut calls = Vec::new();
+        all_named(division, "callStatement", &mut calls);
+        let arguments: HashSet<*const Tree> = calls.iter().flat_map(|c| c.children_named("using")).flat_map(|u| subtree(&u)).collect();
+        let addressed = addressed(division);
+        let qualifying = qualifiers(division);
+        let is_argument = |n: &Rc<Tree>| arguments.contains(&Rc::as_ptr(n)) && !addressed.contains(&Rc::as_ptr(n));
+        let is_passed_or_qualifier = |n: &Rc<Tree>| qualifying.contains(&Rc::as_ptr(n)) || is_argument(n);
+        let whole = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && r.name == EIB && !is_passed_or_qualifier(&r.node));
+        whole
+            .map(|r| Error {
+                position: position(&r.node),
+                text: format!("not supported: {EIB} as a whole, other than as an argument of CALL, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some"),
+            })
+            .collect()
     }
 
     /// Adds the EIB to the EXTERNAL records, unless a program around this one
@@ -988,4 +1182,41 @@ fn has_command(node: &Rc<Tree>) -> bool {
         Some("sourceUnit") => false,
         _ => node.children().iter().any(has_command),
     }
+}
+
+/// The parts with this name, not those of a program which it contains.
+fn all_named(node: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children().iter().filter(|c| c.is_node()) {
+        match c.name() {
+            Some("sourceUnit") => {}
+            Some(n) if n == name => {
+                out.push(c.clone());
+                all_named(c, name, out);
+            }
+            _ => all_named(c, name, out),
+        }
+    }
+}
+
+/// A part of the program and all parts in it.
+fn subtree(node: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut out = HashSet::from([Rc::as_ptr(node)]);
+    for c in node.children() {
+        out.extend(subtree(&c));
+    }
+    out
+}
+
+/// The parts of a program which take the address of a record: ADDRESS OF it and the like.
+fn addressed(division: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut nodes = Vec::new();
+    crate::pointers::with_address(division, &mut nodes);
+    nodes.iter().flat_map(subtree).collect()
+}
+
+/// The names which qualify others, `OF` or `IN` and what follows: they read nothing themselves.
+fn qualifiers(division: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut nodes = Vec::new();
+    all_named(division, "qualifier", &mut nodes);
+    nodes.iter().flat_map(subtree).collect()
 }

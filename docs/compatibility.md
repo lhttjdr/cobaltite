@@ -3098,8 +3098,10 @@ The options of the CICS translator are in [cics.md](cics.md#translator-options):
 
 - `LINKAGE` and `NOLINKAGE`, and `LINKAGE=YES` and `LINKAGE=NO` (HRCORHCPRE04), are executed.
 - `DLI` and `EXECDLI` (GUID-32A6B455) are taken.
+- `OPT` and `NOOPT` are taken without effect (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, 1991, p. 15).
+- With `NOLINKAGE`, a program with parameters is refused when CICS enters it; `CALL` passes the arguments as they are. What a program reads of the EIB through records of its own is told by position in the EIB (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39).
 - `SYSEIB`, `NOLENGTH`, `EXCI`, `CPSM`, `FUNCTION` and `OPTION` are refused, each with its page (HRCORHCPRE02, HRCORHCPRE05, HRCORHCPRE07).
-- Tests: `crates/cobaltite-rules/tests/cics_translator.rs`, `crates/cobaltite-interp/tests/cics_options.rs`.
+- Tests: `crates/cobaltite-rules/tests/cics_translator.rs`, `crates/cobaltite-interp/tests/cics_options.rs`, `crates/cobaltite-semantics/tests/calls.rs`.
 
 For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual COBOL 8.0). These are only for the dialect of Micro Focus; with another one they are refused. How they set the format is told below. In a project, the current folder is that of the project.
 
