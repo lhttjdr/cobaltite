@@ -77,13 +77,21 @@ enum Then {
 ///   puts error_code on top of the error stack. Otherwise, PL/SQL replaces the error stack").
 ///   `chained` tells that it has its cause already, or has none, as RAISE_APPLICATION_ERROR without
 ///   TRUE and `RAISE;`.
+/// A line of the ORA-06512 error stack: a line of a statement, or a line of a package which
+/// Oracle supplies, as DBMS_OUTPUT (measured: "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 145").
+#[derive(Clone, Debug)]
+pub(super) enum Trace {
+    Line(u32),
+    Package(&'static str, u32),
+}
+
 #[derive(Clone, Debug)]
 struct Raised {
     code: i32,
     sqlcode: i32,
     message: String,
     user: Option<Pos>,
-    lines: Vec<u32>,
+    lines: Vec<Trace>,
     cause: Option<Box<Raised>>,
     chained: bool,
     /// ORA-01422 of a SELECT INTO which found more than one row.
@@ -100,7 +108,10 @@ impl Raised {
     fn stack(&self) -> String {
         let mut out = self.message.clone();
         for l in &self.lines {
-            out.push_str(&format!("\nORA-06512: at line {l}"));
+            match l {
+                Trace::Line(n) => out.push_str(&format!("\nORA-06512: at line {n}")),
+                Trace::Package(package, n) => out.push_str(&format!("\nORA-06512: at \"{package}\", line {n}")),
+            }
         }
         if let Some(c) = &self.cause {
             out.push('\n');
@@ -1550,6 +1561,12 @@ impl<'a> Checker<'_, '_, 'a> {
                 } else if self.m.find(name).is_some() || packages::is_procedure(self.m, name) {
                     let shown = &name[name.len() - 1].text;
                     self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
+                } else if let Some(f) = functions::sql_only(name) {
+                    self.errors.push(Compiled { at: name[0].at, pls: 204, message: format!("function or pseudo-column '{f}' may be used inside a SQL statement only"), then: then.clone() });
+                // REVERSE is a SQL function, but the PL/SQL compiler of Oracle Database Free
+                // 23.26.4 does not know it (measured: PLS-00201 at REVERSE).
+                } else if name.len() == 1 && name[0].text == "REVERSE" {
+                    self.errors.push(Compiled { at: name[0].at, pls: 201, message: "identifier 'REVERSE' must be declared".into(), then: then.clone() });
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
                 } else if name.len() == 1
@@ -2427,9 +2444,6 @@ fn like(text: &str, pattern: &str, escape: Option<char>) -> bool {
 /// A text for a variable of this size in bytes or characters, or ORA-06502 "character string buffer
 /// too small" (LR 23, 4-22).
 fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
-    if !t.is_ascii() {
-        return Err(not_yet("characters other than ASCII"));
-    }
     if t.len() > size as usize {
         return Err(value_error(Some("character string buffer too small"), at));
     }
@@ -3383,8 +3397,8 @@ impl Machine<'_> {
                     Stop::Refused(why) => Stop::Refused(format!("{why} (line {}, column {})", name.at.line, name.at.column)),
                     // The line of a declaration (LR 23, Example 12-16: "ORA-06512: at line 2").
                     Stop::Raised(mut r) => {
-                        if r.lines.is_empty() {
-                            r.lines.push(name.at.line);
+                        if r.lines.is_empty() || matches!(r.lines.last(), Some(Trace::Package(..))) {
+                            r.lines.push(Trace::Line(name.at.line));
                         }
                         Stop::Raised(r)
                     }
@@ -3455,8 +3469,8 @@ impl Machine<'_> {
             // the statement begins (measured: an error in the second line of an assignment, and
             // RAISE and its exception in two lines).
             Stop::Raised(mut r) => {
-                if r.lines.is_empty() {
-                    r.lines.push(s.at.line);
+                if r.lines.is_empty() || matches!(r.lines.last(), Some(Trace::Package(..))) {
+                    r.lines.push(Trace::Line(s.at.line));
                 }
                 Stop::Raised(r)
             }
@@ -3550,7 +3564,7 @@ impl Machine<'_> {
             // with the line of the RAISE before its own (measured).
             StatementKind::Raise(None) => {
                 let mut r = self.handling.last().cloned().ok_or_else(|| Stop::Refused("RAISE; outside a handler, which the compilation refuses".into()))?;
-                r.lines.insert(0, s.at.line);
+                r.lines.insert(0, Trace::Line(s.at.line));
                 r.chained = true;
                 Err(Stop::Raised(r))
             }
