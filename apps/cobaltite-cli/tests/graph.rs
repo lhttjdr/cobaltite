@@ -21,7 +21,7 @@ fn copy(from: &Path, to: &Path) {
         let (p, name) = (e.path(), e.file_name());
         if p.is_dir() {
             copy(&p, &to.join(name));
-        } else if name != "expected.jsonl" {
+        } else if name != "expected.jsonl" && name != "reaches.tsv" {
             std::fs::copy(&p, to.join(name)).unwrap();
         }
     }
@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 11);
+    assert_eq!(manifest["format"], 12);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -127,7 +127,165 @@ fn manifest() {
     let schema = std::fs::read_to_string(out.join("schema.sql")).unwrap();
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON Paragraph (id) UNIQUE;"), "{schema}");
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON CALLS (id) UNIQUE;"), "{schema}");
+    // Format 12: the sets of reaching definitions, a vertex type with the index of a unit.
+    for line in ["CREATE VERTEX TYPE Definitions IF NOT EXISTS;", "CREATE INDEX IF NOT EXISTS ON Definitions (id) UNIQUE;", "CREATE INDEX IF NOT EXISTS ON Definitions (unit) NOTUNIQUE;", "CREATE EDGE TYPE DEFINES_INTO IF NOT EXISTS;", "CREATE INDEX IF NOT EXISTS ON DEFINES_INTO (id) UNIQUE;", "CREATE INDEX IF NOT EXISTS ON REACHES (id) UNIQUE;"] {
+        assert!(schema.contains(line), "{line} not in {schema}");
+    }
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The REACHES relation of format 11, `write\tread\titem` sorted, from a graph of format 12: a
+/// write reaches a read for an item exactly when it DEFINES_INTO a Definitions vertex of that
+/// item which REACHES the read. Checks the shape on the way: DEFINES_INTO goes from a Statement
+/// to a Definitions vertex, REACHES from a Definitions vertex to a Statement, one REACHES for each
+/// read and item, every set has writes and reads, and its id is
+/// `definitions:<item id without data:>#<FNV-1a of its sorted write ids, each ended by \n>`.
+fn reaches_expanded(graph: &str) -> Vec<String> {
+    use std::collections::{BTreeMap, BTreeSet, HashSet};
+    let mut item: BTreeMap<String, String> = BTreeMap::new();
+    let mut writes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut reads: Vec<(String, String)> = Vec::new();
+    for line in graph.lines() {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        let s = |k: &str| v[k]["id"].as_str().unwrap_or_default().to_string();
+        let l = |k: &str| v[k]["labels"][0].as_str().unwrap_or_default().to_string();
+        if v["type"] == "node" && v["labels"][0] == "Definitions" {
+            item.insert(v["id"].as_str().unwrap().to_string(), v["properties"]["item"].as_str().unwrap().to_string());
+        } else if v["label"] == "DEFINES_INTO" {
+            assert_eq!((l("start").as_str(), l("end").as_str()), ("Statement", "Definitions"), "{line}");
+            assert!(writes.entry(s("end")).or_default().insert(s("start")), "{line}");
+        } else if v["label"] == "REACHES" {
+            assert_eq!((l("start").as_str(), l("end").as_str()), ("Definitions", "Statement"), "{line}");
+            assert!(v["properties"].get("item").is_none() && !v["properties"]["id"].as_str().unwrap().contains('['), "{line}");
+            reads.push((s("start"), s("end")));
+        }
+    }
+    let fnv = |text: &str| text.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3));
+    for (id, it) in &item {
+        let ws = writes.get(id).unwrap_or_else(|| panic!("{id} has no DEFINES_INTO"));
+        let text: String = ws.iter().map(|w| format!("{w}\n")).collect();
+        assert_eq!(id, &format!("definitions:{}#{:016x}", it.strip_prefix("data:").unwrap(), fnv(&text)), "the id of a set");
+        assert!(reads.iter().any(|(s, _)| s == id), "{id} has no REACHES");
+    }
+    let mut once = HashSet::new();
+    let mut out = Vec::new();
+    for (set, read) in &reads {
+        let it = item.get(set).unwrap_or_else(|| panic!("REACHES from {set}, which is no Definitions vertex"));
+        assert!(once.insert((read.clone(), it.clone())), "two REACHES to {read} for {it}");
+        out.extend(writes[set].iter().map(|w| format!("{w}\t{read}\t{it}")));
+    }
+    assert_eq!(writes.len(), item.len(), "DEFINES_INTO to a vertex which is no Definitions vertex");
+    out.sort();
+    out
+}
+
+/// Format 12 loses nothing of the REACHES of format 11: in every fixture, DEFINES_INTO joined with
+/// REACHES gives exactly the triples (write, read, item) of the REACHES edges that format 11
+/// wrote, kept in `reaches.tsv` (written by the cobaltite of format 11, c36d31aaa, for every fixture;
+/// none where there is no such file).
+#[test]
+fn reaches_through_definitions_equal_format_11() {
+    let mut total = 0;
+    for name in ["calls", "cics", "control", "copybooks", "data", "definitions", "embedded", "files", "incremental", "layout", "mq", "sql", "structure"] {
+        let root = copy_of(name, "definitions-equal");
+        let out = outside(&root, "out");
+        analyze(&root, &out);
+        let got = reaches_expanded(&read_text(&out.join("graph.ndjson")));
+        let tsv = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph").join(name).join("reaches.tsv");
+        let want: Vec<String> = std::fs::read_to_string(&tsv).unwrap_or_default().replace("\r\n", "\n").lines().map(str::to_string).collect();
+        assert_eq!(got, want, "{name}: REACHES expanded from the Definitions vertices");
+        total += want.len();
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&out);
+    }
+    assert!(total >= 71, "the fixtures have REACHES: {total}");
+}
+
+/// The id of each statement of a graph, by its text.
+fn statement_by_text(graph: &[serde_json::Value], text: &str) -> String {
+    let all: Vec<&serde_json::Value> = graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["text"] == text).collect();
+    assert_eq!(all.len(), 1, "{text}: {all:?}");
+    all[0]["id"].as_str().unwrap().to_string()
+}
+
+/// The sets of reaching definitions (format 12): one write reaching two reads shares one set; two
+/// writes reaching one read make one set of two; one statement writing two items read by one
+/// statement, and a group write reaching two of its fields, make a set for each item, with the
+/// same hash of the writes but other ids, as the item is part of the id (format 11 had
+/// `REACHES[<item id>]` there). The ids are the same in another run, and an edit which keeps the
+/// statements where they are keeps every set id.
+#[test]
+fn definitions_sets() {
+    check("definitions");
+    let root = copy_of("definitions", "sets");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let text = read_text(&out.join("graph.ndjson"));
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let st = |t: &str| statement_by_text(&graph, t);
+    // The sets which reach a read, with their items and writes.
+    let sets_of = |read: &str| -> Vec<(String, String, Vec<String>)> {
+        let mut out: Vec<(String, String, Vec<String>)> = graph
+            .iter()
+            .filter(|v| v["label"] == "REACHES" && v["end"]["id"] == read)
+            .map(|v| {
+                let set = v["start"]["id"].as_str().unwrap().to_string();
+                let item = graph.iter().find(|n| n["id"] == set.as_str()).unwrap()["properties"]["item"].as_str().unwrap().to_string();
+                let mut ws: Vec<String> = graph.iter().filter(|e| e["label"] == "DEFINES_INTO" && e["end"]["id"] == set.as_str()).map(|e| e["start"]["id"].as_str().unwrap().to_string()).collect();
+                ws.sort();
+                (set, item, ws)
+            })
+            .collect();
+        out.sort();
+        out
+    };
+    let (one, two) = (sets_of(&st("DISPLAY A")), sets_of(&st("DISPLAY \"AGAIN\" A")));
+    assert_eq!(one.len(), 1, "{one:?}");
+    assert_eq!(one, two, "one write reaching two reads: one set");
+    assert_eq!(one[0].1, "data:SETS/A");
+    assert_eq!(one[0].2, vec![st("MOVE 1 TO A")]);
+    let branch = sets_of(&st("DISPLAY \"BRANCH\" A"));
+    let mut both = vec![st("MOVE 2 TO A"), st("MOVE 3 TO A")];
+    both.sort();
+    assert_eq!(branch.len(), 1, "{branch:?}");
+    assert_eq!(branch[0].2, both, "two writes reaching one read: one set of two");
+    let hash = |id: &str| id.rsplit('#').next().unwrap().to_string();
+    for (read, items) in [("DISPLAY X Y", vec!["data:SETS/X", "data:SETS/Y"])] {
+        let sets = sets_of(&st(read));
+        assert_eq!(sets.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(), items, "{read}: a set for each item");
+        assert_ne!(sets[0].0, sets[1].0);
+        assert_eq!(hash(&sets[0].0), hash(&sets[1].0), "the same writes, the same hash");
+        assert_eq!(sets[0].2, vec![st("MOVE \"B\" TO X Y")]);
+    }
+    let (g1, g2) = (sets_of(&st("DISPLAY GA")), sets_of(&st("DISPLAY GB")));
+    assert_eq!((g1.len(), g2.len()), (1, 1));
+    assert_eq!((g1[0].1.as_str(), g2[0].1.as_str()), ("data:SETS/G.GA", "data:SETS/G.GB"));
+    assert_eq!(g1[0].2, vec![st("MOVE SPACES TO G")]);
+    assert_eq!(g1[0].2, g2[0].2);
+    assert_eq!(hash(&g1[0].0), hash(&g2[0].0));
+    assert_ne!(g1[0].0, g2[0].0, "a set for each item");
+    assert!(!text.contains("REACHES["), "no REACHES[<item>] edges in format 12");
+    let defs = |text: &str| -> Vec<String> {
+        let mut v: Vec<String> = text.lines().filter(|l| l.contains("\"labels\":[\"Definitions\"]") || l.contains("\"label\":\"DEFINES_INTO\"") || l.contains("\"label\":\"REACHES\"")).map(|l| {
+            // Without the APOC id of the edge: graph.ndjson numbers the edges.
+            let v: serde_json::Value = serde_json::from_str(l).unwrap();
+            format!("{} {}", v["id"].as_str().filter(|_| v["type"] == "node").unwrap_or(""), v["properties"])
+        }).collect();
+        v.sort();
+        v
+    };
+    // Another run: the same sets and ids. An edit which keeps the statements (a literal) keeps them too.
+    let again = outside(&root, "again");
+    analyze(&root, &again);
+    assert_eq!(defs(&read_text(&again.join("graph.ndjson"))), defs(&text));
+    let sets = root.join("src/sets.cbl");
+    std::fs::write(&sets, std::fs::read_to_string(&sets).unwrap().replace("MOVE 1 TO A", "MOVE 7 TO A")).unwrap();
+    let edited = outside(&root, "edited");
+    analyze(&root, &edited);
+    assert_eq!(defs(&read_text(&edited.join("graph.ndjson"))), defs(&text), "the set ids follow the write ids, not the text");
+    for dir in [&root, &out, &again, &edited] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 /// A command of SQL of ArcadeDB on the server of COBALTITE_ARCADEDB, by its HTTP API: `server`
@@ -210,6 +368,17 @@ fn arcadedb_imports_the_base() {
         values(&db, "SELECT expand(in('CONTAINS')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
         ["paragraph:MAIN/FIRST-SECTION/STEP-TWO"]
     );
+    // The two hops of format 12 (docs/graph-export.md, Data flow): the writes that reach a read,
+    // and the reads that a write reaches, through the Definitions vertex.
+    assert_eq!(
+        values(&db, "SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
+        ["statement:MAIN/FIRST-SECTION/STEP-TWO#1"]
+    );
+    assert_eq!(
+        values(&db, "SELECT expand(out('DEFINES_INTO').out('REACHES')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/#1'", "id"),
+        ["statement:MAIN/FIRST-SECTION/STEP-ONE#1", "statement:MAIN/FIRST-SECTION/STEP-TWO#1"]
+    );
+    assert_eq!(values(&db, "SELECT item FROM Definitions WHERE id = 'definitions:MAIN/N#3ea514e648d761b4'", "item"), ["data:MAIN/N"]);
     // Properties of a vertex, with the chain of COPY statements as a list, and of an edge.
     let row = &arcadedb("query", &db, "SELECT file, line, copy FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'")["result"][0];
     assert_eq!(row["file"], "copy/MORE.cpy");
@@ -298,7 +467,8 @@ fn mq_calls_q023750_q101740_q101870() {
         assert_eq!(all[0]["mq_parameters"], serde_json::json!([parameter]), "{item}");
     }
     assert!(uses(4, "COMPCODE").iter().all(|u| u["access"] == "update"), "mq-arguments keeps the CALL as it is");
-    let reaches = |from: usize, to: usize, item: &str| graph.iter().any(|v| v["label"] == "REACHES" && v["start"]["id"] == format!("statement:MAIN//#{from}") && v["end"]["id"] == format!("statement:MAIN//#{to}") && v["properties"]["item"] == format!("data:MAIN/{item}"));
+    let expanded = reaches_expanded(&read_text(&out.join("graph.ndjson")));
+    let reaches = |from: usize, to: usize, item: &str| expanded.contains(&format!("statement:MAIN//#{from}\tstatement:MAIN//#{to}\tdata:MAIN/{item}"));
     assert!(reaches(2, 3, "HOBJ"), "the handle of MQOPEN reaches MQCLOSE");
     assert!(!reaches(2, 3, "COMPCODE"), "MQCLOSE does not read CompCode");
     let links = json_lines(&out.join("links.jsonl"));
@@ -695,21 +865,24 @@ fn units_plain_and_gzip_graph() {
     let _ = std::fs::remove_dir_all(&gz);
 }
 
-/// A base manifest of another format is refused, with the reason.
+/// A base manifest of another format is refused, with the reason: format 1, and format 11, whose
+/// REACHES went from statement to statement (format 12 has the Definitions vertices).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
     let base = outside(&root, "base");
     analyze(&root, &base);
     let path = base.join("manifest.json");
-    let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    m["format"] = serde_json::json!(1);
-    std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
     let upper = outside(&root, "upper");
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
-    assert_ne!(run.status.code(), Some(0));
-    let err = String::from_utf8_lossy(&run.stderr);
-    assert!(err.contains("format 1") && err.contains("write a new base layer"), "{err}");
+    for old in [1, 11] {
+        let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        m["format"] = serde_json::json!(old);
+        std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
+        assert_ne!(run.status.code(), Some(0));
+        let err = String::from_utf8_lossy(&run.stderr);
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 12") && err.contains("write a new base layer"), "{err}");
+    }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
     let _ = std::fs::remove_dir_all(&upper);
@@ -961,8 +1134,14 @@ fn summary_level() {
     }
 }
 
-/// --level control: all but the REACHES edges; the schema still has REACHES. An upper layer of
-/// the control level works.
+/// A line of the reaching definitions of format 12: a Definitions vertex, a DEFINES_INTO or a
+/// REACHES edge.
+fn is_reaching(l: &str) -> bool {
+    l.starts_with("{\"type\":\"node\",\"id\":\"definitions:") || (l.starts_with("{\"type\":\"relationship\",") && (l.contains(",\"label\":\"REACHES\",") || l.contains(",\"label\":\"DEFINES_INTO\",")))
+}
+
+/// --level control: all but the reaching definitions (Definitions, DEFINES_INTO, REACHES); the
+/// schema still has their types. An upper layer of the control level works.
 #[test]
 fn control_level() {
     let root = copy_of("data", "control-level");
@@ -974,20 +1153,24 @@ fn control_level() {
     assert_eq!(m["level"], "control");
     let full_text = read_text(&full.join("graph.ndjson"));
     let ctl_text = read_text(&ctl.join("graph.ndjson"));
-    assert!(full_text.contains("\"label\":\"REACHES\""), "the fixture has REACHES");
-    assert!(!ctl_text.contains("\"label\":\"REACHES\""), "control level has no REACHES");
+    for what in ["\"label\":\"REACHES\"", "\"label\":\"DEFINES_INTO\"", "\"labels\":[\"Definitions\"]"] {
+        assert!(full_text.contains(what), "the fixture has {what}");
+        assert!(!ctl_text.contains(what), "control level has no {what}");
+    }
     let norm = |s: &str| -> Vec<String> {
         s.lines()
-            .filter(|l| !l.contains("\"label\":\"REACHES\""))
+            .filter(|l| !is_reaching(l))
             .map(|l| match l.strip_prefix("{\"type\":\"relationship\",\"id\":\"e").and_then(|r| r.find('"').map(|q| &r[q + 1..])) {
                 Some(after) if after.starts_with(",\"label\":") => format!("{{\"type\":\"relationship\",\"id\":\"e\"{after}"),
                 _ => l.to_string(),
             })
             .collect()
     };
-    assert_eq!(norm(&ctl_text), norm(&full_text), "control is the full graph without REACHES");
+    assert_eq!(norm(&ctl_text), norm(&full_text), "control is the full graph without the reaching definitions");
     let schema = read_text(&ctl.join("schema.sql"));
-    assert!(schema.contains("CREATE EDGE TYPE REACHES IF NOT EXISTS;") && schema.contains("ON REACHES (id) UNIQUE;"), "{schema}");
+    for t in ["REACHES", "DEFINES_INTO", "Definitions"] {
+        assert!(schema.contains(&format!("ON {t} (id) UNIQUE;")), "{t}: {schema}");
+    }
     // An upper layer of the control level: one program changed.
     let croot = copy_of("incremental", "control-inc");
     let base = outside(&croot, "base");
@@ -999,7 +1182,7 @@ fn control_level() {
     let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
     assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
     let upserts = read_text(&upper.join("upsert.jsonl"));
-    assert!(!upserts.contains("\"label\":\"REACHES\"") && upserts.contains("statement:A//"), "{upserts}");
+    assert!(!upserts.lines().any(is_reaching) && upserts.contains("statement:A//"), "{upserts}");
     let um: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(um["level"], "control");
     for dir in [&root, &full, &ctl, &croot, &base, &upper] {
@@ -1007,34 +1190,60 @@ fn control_level() {
     }
 }
 
-/// --level control does not compute REACHES, and its output is what it was when REACHES were
-/// computed and then dropped: each unit file of every fixture is that of the full level without
-/// its REACHES lines, byte for byte.
+/// The control and summary levels do not compute the reaching definitions, and their output is
+/// what it was when they were computed and then dropped. In every fixture:
+/// - each unit file of the control level is that of the full level without its Definitions,
+///   DEFINES_INTO and REACHES lines, byte for byte;
+/// - links.jsonl and shared.jsonl of the control level are those of the full level, and its
+///   manifest differs only in `level`;
+/// - the summary level has none of those lines, each of its unit lines and links is one of the
+///   full level, its shared.jsonl is that of the full level, and its manifest differs only in
+///   `level`.
 #[test]
 fn control_level_is_full_without_reaches() {
-    let is_reaches = |l: &&str| l.starts_with("{\"type\":\"relationship\",") && l.contains(",\"label\":\"REACHES\",");
-    let mut reaches = 0;
-    for name in ["calls", "cics", "control", "copybooks", "data", "embedded", "files", "incremental", "layout", "mq", "sql", "structure"] {
+    let mut reaching = 0;
+    let manifest = |out: &Path| -> serde_json::Value {
+        let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+        m.as_object_mut().unwrap().remove("level");
+        m
+    };
+    let text = |b: &[u8]| String::from_utf8(b.to_vec()).unwrap();
+    for name in ["calls", "cics", "control", "copybooks", "data", "definitions", "embedded", "files", "incremental", "layout", "mq", "sql", "structure"] {
         let root = copy_of(name, "control-bytes");
         let full = outside(&root, "full");
         let ctl = outside(&root, "control");
+        let sum = outside(&root, "summary");
         analyze_with(&root, &full, &["--units-plain", "--compress", "none"]);
         analyze_with(&root, &ctl, &["--level", "control", "--units-plain", "--compress", "none"]);
+        analyze_with(&root, &sum, &["--level", "summary", "--units-plain", "--compress", "none"]);
         let units = |out: &Path| folder(&out.join("units"));
-        let (f, c) = (units(&full), units(&ctl));
+        let (f, c, s) = (units(&full), units(&ctl), units(&sum));
         assert_eq!(f.iter().map(|(n, _)| n).collect::<Vec<_>>(), c.iter().map(|(n, _)| n).collect::<Vec<_>>(), "{name}: unit files");
-        for ((unit, fb), (_, cb)) in f.iter().zip(&c) {
-            let text = String::from_utf8(fb.clone()).unwrap();
-            reaches += text.lines().filter(is_reaches).count();
+        assert_eq!(f.iter().map(|(n, _)| n).collect::<Vec<_>>(), s.iter().map(|(n, _)| n).collect::<Vec<_>>(), "{name}: unit files of the summary level");
+        for (((unit, fb), (_, cb)), (_, sb)) in f.iter().zip(&c).zip(&s) {
+            let full_text = text(fb);
+            reaching += full_text.lines().filter(|l| is_reaching(l)).count();
             // Every line of a plain unit file ends in a newline.
-            let expected: String = text.lines().filter(|l| !is_reaches(l)).map(|l| format!("{l}\n")).collect();
-            assert_eq!(String::from_utf8(cb.clone()).unwrap(), expected, "{name}: {unit}");
+            let expected: String = full_text.lines().filter(|l| !is_reaching(l)).map(|l| format!("{l}\n")).collect();
+            assert_eq!(text(cb), expected, "{name}: {unit}");
+            let full_lines: std::collections::HashSet<&str> = full_text.lines().collect();
+            let summary = text(sb);
+            assert!(summary.lines().all(|l| !is_reaching(l) && full_lines.contains(l)), "{name}: {unit} of the summary level");
         }
-        for dir in [&root, &full, &ctl] {
+        for file in ["links.jsonl", "shared.jsonl"] {
+            assert_eq!(read_text(&ctl.join(file)), read_text(&full.join(file)), "{name}: {file} of the control level");
+        }
+        assert_eq!(read_text(&sum.join("shared.jsonl")), read_text(&full.join("shared.jsonl")), "{name}: shared.jsonl of the summary level");
+        let full_links = read_text(&full.join("links.jsonl"));
+        let full_links: std::collections::HashSet<&str> = full_links.lines().collect();
+        assert!(read_text(&sum.join("links.jsonl")).lines().all(|l| full_links.contains(l)), "{name}: links.jsonl of the summary level");
+        assert_eq!(manifest(&ctl), manifest(&full), "{name}: manifest of the control level");
+        assert_eq!(manifest(&sum), manifest(&full), "{name}: manifest of the summary level");
+        for dir in [&root, &full, &ctl, &sum] {
             let _ = std::fs::remove_dir_all(dir);
         }
     }
-    assert!(reaches > 0, "the fixtures have REACHES");
+    assert!(reaching > 0, "the fixtures have reaching definitions");
 }
 
 /// Literal SQL in EXECUTE IMMEDIATE and PREPARE is static for its tables and columns, as an

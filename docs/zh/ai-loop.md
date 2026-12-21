@@ -88,7 +88,7 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
    把映射计数与同一程序、同一输入的 `run --coverage` 比较
 9. `cobaltite analyze --project . -o <dir>`（格式 9：`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
    `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
-10. `cobaltite analyze --project . --level control` 和 `--level summary`，与全量图逐行比较：control 是全量图去掉 REACHES 边，
+10. `cobaltite analyze --project . --level control` 和 `--level summary`，与全量图逐行比较：control 是全量图去掉到达定义（REACHES；自格式 12 起还有 Definitions 顶点和 DEFINES_INTO），
     summary 是全量图只留程序、例程、copybook、文件、文件描述、表、列、段、节以及 CALL 和 EXEC CICS 语句，连同 CONTAINS、
     COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS 和 RUNS（边的 APOC id `e1` 在各档位不同，所以按边的 id 属性比较）。
     在全量图中找 SQL005 的字面量 `EXECUTE IMMEDIATE`：不能有 `sql-dynamic`，要有到表的 WRITES 边和到列的 READS 边
@@ -312,7 +312,7 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 
 ## 重新解析是瓶颈吗？（2026-12-22）
 
-**不是。在实际大小的程序上，编辑后的解析已经是增量的，只占一轮的一小部分；瓶颈是 CFG/DFD 图，其次是语义模型，在每条命令一个进程的闭环里则是启动。** 现在不值得做红绿树。应先修正图的 REACHES（其增长远快于程序），以及 `check` 和 `lint` 带 `--project` 时在每个进程里构建两次语法的问题。
+**不是。在实际大小的程序上，编辑后的解析已经是增量的，只占一轮的一小部分；瓶颈是 CFG/DFD 图，其次是语义模型，在每条命令一个进程的闭环里则是启动。** 现在不值得做红绿树。应先修正 `check` 和 `lint` 带 `--project` 时在每个进程里构建两次语法的问题。图的 REACHES（其增长远快于程序）在测量时是第一个要修的，现已修正（2026-12-22，见下面第 1 项）。
 
 测量方法：
 
@@ -357,7 +357,7 @@ AI 跑全部测试时，要给每个套各自调用的程序。
 
 建议按以下顺序处理：
 
-1. 图的 REACHES：大程序上 `analyze` 的时间和内存。待办见 [todo.md](../todo.md)。
+1. 已完成（2026-12-22）：图的 REACHES。它的计算不再随程序大小的立方增长，格式 12 把每组到达的写只写一次，而不是每对写和读一条边：8 个 10,000 行程序的 `analyze` 用 4.1 s 和 1.8 GB，原来是 10.0 s 和 5.1 GB；2 个 30,000 行程序用 14.0 s 和 1.5 GB，原来是 42.2 s 和 10.2 GB（[performance.md](performance.md#格式-12-的大小与时间2026-12-22)）。
 2. `check` 和 `lint` 带 `--project` 时，所有线程共用一套只构建一次的语法。待办见 [todo.md](../todo.md)。
 3. 然后，对命令闭环来说是每个进程构建语法的 0.31 s；像语言服务器那样的常驻进程不付这笔开销。
 4. 如果在第 1 条之后语义模型仍慢于解析，再只重做改动的部分。

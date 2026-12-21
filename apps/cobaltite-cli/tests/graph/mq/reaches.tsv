@@ -1,0 +1,9 @@
+statement:MAIN//#1	statement:MAIN//#2	data:MAIN/OBJDESC
+statement:MAIN//#2	statement:MAIN//#3	data:MAIN/HOBJ
+statement:MAIN//#2	statement:MAIN//#4	data:MAIN/COMPCODE
+statement:MAIN//#2	statement:MAIN//#4	data:MAIN/HOBJ
+statement:MAIN//#2	statement:MAIN//#4	data:MAIN/REASON
+statement:MAIN//#3	statement:MAIN//#4	data:MAIN/COMPCODE
+statement:MAIN//#3	statement:MAIN//#4	data:MAIN/HOBJ
+statement:MAIN//#3	statement:MAIN//#4	data:MAIN/REASON
+statement:MAIN//#4	statement:MAIN//#5	data:MAIN/HCONN

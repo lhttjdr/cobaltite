@@ -1,0 +1,6 @@
+[project]
+name = "definitions"
+sources = ["src"]
+
+[source]
+format = "free"

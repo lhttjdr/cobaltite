@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 11）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 12）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文書の目次](README.md#文書の目次)
 
-状態：形式 11（2026-12-21 の形式 9 に IBM MQ の呼び出しとそのパラメーターを加えたもの、2026-12-22）、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 12（2026-12-22：IBM MQ の呼び出しを加えた形式 11 で、`REACHES` を共有の `Definitions` 頂点経由にしたもの。[データフロー](#データフロー)を参照）、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -42,7 +42,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
 - `-j, --jobs <n>`：同時に解析するファイルの数。1 ファイルに 1 スレッド（既定は CPU ごとに 1 つ、最大 12。各スレッドが約 128 MB の構文解析結果を持つので、利用可能なメモリの半分かつ 1.5 GB 以内）。`check` と同じく、数が違っても出力は同じである。
 - `--compress gzip|none`：既定は `gzip`：`graph.ndjson.gz` と `upsert.jsonl.gz` が gzip である（8 MB ごとのメンバーをスレッドで圧縮するので、`-j` がいくつでもバイト列は同じ）。ArcadeDB 26.12.1 の `IMPORT DATABASE` は `.gz` を取り込めるが、`.zst` は読めない。`none` は普通の `graph.ndjson` と `upsert.jsonl` を書く。
-- `--level full|control|summary`：既定は `full`、グラフ全体。`control` は `REACHES` の辺（データの到達定義）を除いたグラフ全体である（[制御レベル](#制御レベル)）。`summary` はプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、コンテナ、トランザクション、節、段落、CALL と EXEC CICS の文だけを書き、プログラムと節・段落の間の CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS を書く：ほかの文、基本ブロック、データ項目、REACHES、USES、PASSES はない（[要約レベル](#要約レベル)）。レベルはマニフェストに記され、下層は同じレベルでしか使えない。
+- `--level full|control|summary`：既定は `full`、グラフ全体。`control` はデータの到達定義（`Definitions` 頂点と `DEFINES_INTO`、`REACHES` の辺）を除いたグラフ全体である（[制御レベル](#制御レベル)）。`summary` はプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、コンテナ、トランザクション、節、段落、CALL と EXEC CICS の文だけを書き、プログラムと節・段落の間の CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS を書く：ほかの文、基本ブロック、データ項目、`Definitions`、DEFINES_INTO、REACHES、USES、PASSES はない（[要約レベル](#要約レベル)）。レベルはマニフェストに記され、下層は同じレベルでしか使えない。
 - `--apply-sql`（`--base` とともに）：`delete.jsonl` と `upsert.jsonl` のための ArcadeDB スクリプト `apply.sql` も書く。この指定がなければ書かない。
 - `--program <name>`：1 本のプログラムだけの下層を書く。そのソースファイルの単位を `full` レベルで書く（[1 本のプログラムへのドリルダウン](#1-本のプログラムへのドリルダウン)）。
 - `--stats`：グラフの行数とバイト数を頂点と辺の型ごとに、大きい順に表示する。
@@ -106,6 +106,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `copybook` | copybook のパス。プロジェクトからの相対パス | `copybook:copy/emprec.cpy` |
 | `container` | チャネルとコンテナ。CICS のリテラルから取る | `container:PAYCHAN/RATES` |
 | `transaction` | CICS のトランザクション ID | `transaction:PAY1` |
+| `definitions` | データ項目の `data` ID での名前、`#`、集合の書き込みのハッシュの 16 桁の 16 進数（[データフロー](#データフロー)） | `definitions:PAYROLL/EMP-REC.EMP-NAME#3ea514e648d761b4` |
 
 文の ID：
 
@@ -140,6 +141,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
 | `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
+| `Definitions` | データ項目の、その読み取りに届く書き込みの集合（[データフロー](#データフロー)） | `item`（データ項目の ID）。位置はない |
 | `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
 | `Table` | SQL の表またはビュー | `name`、`schema` |
@@ -163,7 +165,8 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `REDEFINES` | DataItem | DataItem | | プログラム |
 | `OVERLAPS` | DataItem | DataItem | | プログラム |
 | `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`（[IBM MQ](#ibm-mq)） | プログラム |
-| `REACHES` | Statement | Statement | `item`（データ項目の ID） | プログラム |
+| `DEFINES_INTO` | Statement（書き込み） | Definitions | | プログラム |
+| `REACHES` | Definitions | Statement（読み取り） | | プログラム |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（ホスト変数の ID）、`into`、`from` | プログラム |
 | `ASSIGNED_TO` | FileDescription | File | | プログラム |
 | `COPIES` | Program | Copybook | COPY 文の位置（`file`、`line`、`column`。copybook の中なら `copy` も） | プログラム |
@@ -224,10 +227,25 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのキー）は `implicit: true` を持つ。
   - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
-- `REACHES` は、ある項目を書く文から、制御フローのある経路上で途中に書き込みがなく、その項目を読みうる文へ向かう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。`REACHES` は「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
+- 書き込みが読み取りに届くとは、ある項目を書く文が、制御フローのある経路上で、その項目を読む文の前の最後の書き込みでありうることをいう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
   - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
   - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。
-  - `item` は読まれる項目である。1 つの書き込みが 1 つの読み取りに複数の項目で届くときは、項目ごとに辺がある：`REACHES[<項目の ID>]`。
+- 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
+  - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が三つ組ごとに得られる（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](#圧縮と速度)の生成プログラムでもテストした）。
+  - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
+  - ID は `definitions:<項目>#<ハッシュ>`：項目は `data` ID のとおりで、ハッシュは書き込みの ID を並べ替え、それぞれの後に改行を付けたものの 64 ビット FNV-1a を 16 桁の 16 進数にしたもの。同じ項目の同じ書き込みは、どの実行でもどの `-j` でも、プログラムのほかの部分が変わっても同じ ID になるので、上層では書き込みの変わった集合だけが変わる。同じ項目の 2 つの集合のハッシュが同じとき（例はない。64 ビット）は区別する：読み取りの順で後のものが、先にソルトをハッシュする。
+  - 読み取りに届く書き込みの問い合わせ、Cypher と ArcadeDB の SQL で：
+
+    ```cypher
+    MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
+    RETURN w.id, d.item
+    ```
+
+    ```sql
+    SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//MAIN#5'
+    ```
+
+    書き込みが届く読み取りは `out('DEFINES_INTO').out('REACHES')`。各集合の `item` は読み取りから `in('REACHES').item`。
 - `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
 - 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
 - 項目のレコード内の位置。`cobaltite layout` が示すものと同じで、同じ解析から取る：
@@ -370,7 +388,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 }
 ```
 
-単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式（9）と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式（12）と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 下層のフォルダの中身：
 
@@ -418,11 +436,14 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 ## 制御レベル
 
-`analyze --level control` は `REACHES` の辺（データの到達定義、[データフロー](#データフロー)参照）を除いたグラフ全体を書く：プログラム、節、段落、文、基本ブロック、`FLOWS_TO`、`PERFORMS`、データ項目、`USES`、ファイル、表、列、呼び出し。`REACHES` はグラフ全体のバイト数の 82% を占める：プログラム 1000 本のリポジトリ（[圧縮と速度](#圧縮と速度)）で、制御レベルは JSON lines 3,925.2 MB、gzip で 160.1 MB（12,496,267 行）で、`full` は 21,975.8 MB と 684.5 MB である。既定の `-j` の全体の実行は 108.6 s、最大メモリ 1,795 MB、単位ファイルは 224.8 MB（`full` は 413.6 MB）。
+`analyze --level control` はデータの到達定義（`Definitions` 頂点と `DEFINES_INTO`、`REACHES` の辺、[データフロー](#データフロー)参照）を除いたグラフ全体を書く：プログラム、節、段落、文、基本ブロック、`FLOWS_TO`、`PERFORMS`、データ項目、`USES`、ファイル、表、列、呼び出し。
 
-control と summary のレベルは `REACHES` の辺を作ってから捨てるのではなく、そもそも計算しない：10,000 行のプログラム 8 本で 7.6 s、4.8 GB が 3.4 s、1.8 GB になり、出力は同じ（[performance.md](performance.md#control-と-summary-のレベルの時間2026-12-22)）。
+- 形式 11 では `REACHES` がグラフ全体のバイト数の 82% を占めた：プログラム 1000 本のリポジトリ（[圧縮と速度](#圧縮と速度)）で、制御レベルは JSON lines 3,925.2 MB、gzip で 160.1 MB（12,496,267 行）で、`full` は 21,975.8 MB と 684.5 MB である。既定の `-j` の全体の実行は 108.6 s、最大メモリ 1,795 MB、単位ファイルは 224.8 MB（`full` は 413.6 MB）。
+- 形式 12 は書き込みの集合をそれぞれ一度だけ書く（[形式 12](#形式-12到達定義の共有集合)）ので、full レベルのコストは制御レベルより少し多いだけになった：10,000 行のプログラム 8 本で full レベルは 4.1 s、1.83 GB、制御レベルは 3.4 s、1.81 GB。
 
-schema には `REACHES` 型とその索引が残り、辺の `id` プロパティも変わらない（`REACHES` がなければ APOC id `e1`、`e2`……は書く順に番号を振る）。マニフェストには `"level": "control"` が入り、別のレベルの下層は拒否される。制御レベルの上層もほかのレベルと同じように使える。
+control と summary のレベルは到達定義を作ってから捨てるのではなく、そもそも計算しない：10,000 行のプログラム 8 本で 7.6 s、4.8 GB が 3.4 s、1.8 GB になり、出力は同じ（[performance.md](performance.md#control-と-summary-のレベルの時間2026-12-22)）。
+
+schema には `Definitions`、`DEFINES_INTO`、`REACHES` の型とその索引が残る。辺の ID（プロパティ `id`）は full レベルと同じ。`graph.ndjson` と `upsert.jsonl` では辺の APOC id はファイル内の番号（`e1`、`e2`……）なので、この番号は full レベルと違う。単位ファイルは辺 ID の FNV-1a ハッシュを持ち（[行の形式](#行の形式)）、どちらのレベルでも同じ。マニフェストには `"level": "control"` が入り、別のレベルの下層は拒否される。制御レベルの上層もほかのレベルと同じように使える。
 
 ## 要約レベル
 
@@ -491,7 +512,7 @@ BEGIN;
 -- deleted by unit.
 DELETE FROM Program WHERE unit = 'src/payroll.cbl';
 DELETE FROM Statement WHERE unit = 'src/payroll.cbl';
--- ... Section, Paragraph, BasicBlock, DataItem, FileDescription
+-- ... Section, Paragraph, BasicBlock, DataItem, Definitions, FileDescription
 -- delete.jsonl: one edge.
 DELETE FROM CALLS WHERE id = 'statement:BILLING//MAIN#4 CALLS program:PAYROLL';
 -- upsert.jsonl: a vertex.
@@ -590,16 +611,20 @@ while IFS= read -r line; do
 done < out/base/schema.sql
 arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#2'"
 arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
+arcadedb-sql demo "SELECT id FROM (SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//#3') ORDER BY id"
 ```
 
 サーバの応答（要点）：
 
 ```
 {"result":"ok"}
-{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":36,"createdRecords":36,"createdVertices":14,"createdEdges":22,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
+{"user":"root","result":[{"id":"statement:PAYROLL//#1"},{"id":"statement:PAYROLL//#2"}],"limit":20000,"returned":2,"truncated":false}
 ```
+
+最後の問い合わせはデータフローの 2 ホップをたどる（[データフロー](#データフロー)）：DISPLAY に到達する書き込みは MOVE と CALL で、CALL は `WS-AMOUNT` を参照渡しするので変えるかもしれない。
 
 次に `payroll.cbl` を変え（`MOVE 100` を `MOVE 200` に）、上層を書いて適用する：
 
@@ -630,7 +655,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 {"type":"delete","unit":"src/payroll.cbl"}
 ```
 
-`apply.sql`（29 文）を実行した後、問い合わせは新しいテキストを返す：
+`apply.sql`（34 文）を実行した後、問い合わせは新しいテキストを返す：
 
 ```
 {"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
@@ -799,6 +824,25 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 その全体の実行：31.1 s（ロード 245）、1,667 MB、`graph.ndjson.gz` 137.4 MB、単位 82.9 MB。`--level summary` では 20.4 s、1,292 MB、グラフ 1.29 MB、単位 1.20 MB。ほかの作業によるロードは 72〜245 だった。
 
+### 形式 12：到達定義の共有集合
+
+**形式 12 は到達定義を共有の `Definitions` 頂点を通して書き、何も失わない：10,000 行ではグラフの行数が 10 分の 1 になり、`analyze` は 4.1 s、1.8 GB（以前は 10.0 s、5.1 GB）、30,000 行では 14.0 s、1.5 GB（以前は 42.2 s、10.2 GB）になった。** 形式 11 では、何にも置き換えられない書き込みが、その記憶域のすべての読み取りへ辺を持ったので、`REACHES` の辺はプログラムの大きさの 2 乗で増えた：NIST の NC のプログラムで行数の 35%、10,000 行では 93%。
+
+- 情報は同じ：どのコーパスでも、形式 11 の `REACHES` の三つ組（書き込み、読み取り、項目）と、形式 12 で `DEFINES_INTO` と `REACHES` を結んだものは、並べ替えて行ごとに同じだった（列「三つ組」）。
+- 2026-12-22 にビルドマシン（c7a.32xlarge）で測定、c36d31aaa（形式 11）と形式 12 の release ビルド、`analyze` は既定の `-j` と gzip、`/usr/bin/time`、1 回の実行（10,000 行は 2 回）。生成プログラムは `parse_speed write-corpus` のもの（[performance.md](performance.md#実際の大きさのプログラムのメモリー2026-12-22)）、NIST NC は COBOL 85 テストスイートの NC* のプログラム 95 本。
+
+| コーパス | グラフの行数 | `graph.ndjson.gz` | 単位ファイル | `analyze` | 三つ組 | 集合、その `REACHES`、`DEFINES_INTO` |
+|---|---:|---:|---:|---:|---:|---:|
+| NIST NC、95 本 | 648,275 → 493,233 | 8.3 → 6.9 MB | 7.7 → 7.4 MB | 2.25 s、841 MB → 2.08 s、846 MB | 227,651 | 7,968、16,372、48,269 |
+| 8 × 3,000 行 | 502,857 → 134,122 | 5.5 → 1.7 MB | 3.3 → 1.9 MB | 1.99 s、896 MB → 1.61 s、698 MB | 402,477 | 764、9,397、23,581 |
+| 8 × 10,000 行 | 4,730,874 → 457,207 | 48.8 → 5.4 MB | 22.4 → 6.1 MB | 10.0–10.2 s、5.1–5.2 GB → 4.1–4.2 s、1.8 GB | 4,412,482 | 1,446、31,851、105,518 |
+| 2 × 30,000 行 | 9,738,084 → 394,945 | 97.4 → 4.4 MB | 39.2 → 4.5 MB | 42.2 s、10.2 GB → 14.0 s、1.5 GB | 9,502,695 | 844、23,917、134,795 |
+
+- 読み取りが共有する集合は少ない：NIST NC でプログラムあたり 84、3,000 行、10,000 行、30,000 行の生成プログラムで 96、181、422。最悪の場合はなお 2 乗で、どの読み取りにも違う書き込みが届くときである。
+- full レベルのコストは制御レベルより少し多いだけになった（[制御レベル](#制御レベル)）。
+- 問い合わせのコスト：読み取りに届く書き込みは 2 ホップ先にある（`in('REACHES').in('DEFINES_INTO')`、[データフロー](#データフロー)）。
+- 調べて決めたこと（2026-12-22）：ほかに測った符号化は、`id` のない辺の行、読み取りごとの書き込みを別ファイルに置くもの、ブロック間、レコード間、文の組の間の辺。粗いものは 5% 未満しか減らさなかった（2 乗は読み取りごとの書き込みの集合にある）。別ファイルは ArcadeDB が取り込めない。
+
 ## テスト
 
 頂点と辺の種類ごと、`case` ごとに小さなプログラムを用意し、その出力をテストで固定する。JSON lines を並べ替え、プログラムの隣のファイルと比べる。対象：
@@ -823,6 +867,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - REDEFINES、RENAMES、集団項目とその中の項目
   - 位置と長さ：集団項目、COMP、COMP-3、OCCURS とそれを REDEFINES する項目、PIC N、PIC G、OCCURS DEPENDING ON の後の項目、見つからない copybook を含むレコード、仮定にすぎない規則。どれも `cobaltite layout` と同じ
   - 分岐を通る REACHES と PERFORM を通る REACHES
+  - 形式 12 の集合：1 つの書き込みが 2 つの読み取りに届く（集合 1 つ）、2 つの書き込みが 1 つの読み取りに届く（書き込み 2 つの集合）、1 つの文が 2 つの項目を書き 1 つの文がそれらを読む、集団項目の書き込みがその 2 つのフィールドに届く（項目ごとに集合、ハッシュは同じ）。ID は別の実行でも、文を動かさない編集の後でも変わらない
+  - 情報を失わない：どのテストプロジェクトでも `DEFINES_INTO` と `REACHES` を結ぶと形式 11 の `REACHES` になり、それはプログラムの隣の `reaches.tsv` にある
 - プログラム間：
   - 静的 CALL と動的 CALL
   - ENTRY USING
@@ -834,7 +880,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - RETURN TRANSID
 - 不明：データ項目の CALL、データ項目への ASSIGN、ホスト変数の EXECUTE IMMEDIATE
 - EXECUTE IMMEDIATE と PREPARE のリテラル SQL：静的な文と同じ表と列、ホスト変数は `sql-dynamic` のまま
-- `--level control`：REACHES のないグラフ全体、schema には REACHES が残り、上層も使える
+- `--level control`：到達定義のないグラフ全体、schema にはその型が残り、上層も使える。どのテストプロジェクトでも control レベルの単位ファイルは full レベルのものからそれらの行を除いたもので、`links.jsonl` と `shared.jsonl` は full レベルと同じ、control と summary のレベルのマニフェストは full レベルと `level` だけが違う
 - `--program`：単位の行は全量のグラフと同じ（APOC 辺のローカル番号を除く）、使う共有の頂点を含み、ほかの単位への CALLS と PASSES はない。プロジェクトにない名前と別のレベルはエラー
 - 位置と ID：
   - copybook から COPY された copybook の中の文
@@ -861,7 +907,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 基本ブロックは、そのステップのうち入口と出口が 1 つずつの連続部分である。
   - 辺の `case` は、出ていく文の指定句から読む。
   - `cobaltite-ir` の IR にも基本ブロックはあるが、丸ごとコンパイルできるプログラムにしか作られないので使わない。
-- **使用：** `uses.rs`（`Program::uses`、各要素にステップがある）、その記憶域の重なりの判定（REDEFINES、66 レベル、集団項目）、MOVE CORRESPONDING の組から取る。`REACHES` はこれらの使用から flow の上で計算する。これが唯一の新しい解析である。
+- **使用：** `uses.rs`（`Program::uses`、各要素にステップがある）、その記憶域の重なりの判定（REDEFINES、66 レベル、集団項目）、MOVE CORRESPONDING の組から取る。到達定義（`Definitions`、`DEFINES_INTO`、`REACHES`）はこれらの使用から flow の上で計算する。これが唯一の新しい解析である。
 - **プログラム間：**
   - 呼び出しと実引数は `calls.rs` から取る。
   - ファイル、表、コンテナは `dataflow.rs` と `embedded.rs` から取る。

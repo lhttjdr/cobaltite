@@ -22,7 +22,7 @@ pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 11;
+pub const FORMAT: u32 = 12;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -107,7 +107,7 @@ pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
     unit_with(tree, model, source, true)
 }
 
-/// The unit of one source file; `with_reaches` false leaves out the REACHES edges and does not
+/// The unit of one source file; `with_reaches` false leaves out the reaching definitions and does not
 /// compute them (the control and summary levels of `analyze`). The other lines are those of
 /// [`unit`], in the same order.
 pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
@@ -133,7 +133,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
     build_with(tree, model, source, true)
 }
 
-/// The graph of the programs of one source file, without the REACHES edges when `with_reaches`
+/// The graph of the programs of one source file, without the reaching definitions when `with_reaches`
 /// is false.
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();

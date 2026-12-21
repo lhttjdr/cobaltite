@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 11）
+# 图导出：控制流与数据流的 JSON lines（格式 12）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文档目录](README.md#文档目录)
 
-状态：格式 11（2026-12-21 的格式 9 加上 IBM MQ 的调用及其参数，2026-12-22），2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 12（2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -42,7 +42,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
 - `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个，最多 12 个，因为每个线程持有约 128 MB 的解析结果：不超过可用内存的一半，也不超过 1.5 GB）。与 `check` 一样，线程数不同，输出相同。
 - `--compress gzip|none`：默认 `gzip`：`graph.ndjson.gz` 和 `upsert.jsonl.gz` 是 gzip（每段 8 MB，多线程压缩，所以任何 `-j` 下字节都相同）。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。`none` 写纯文本的 `graph.ndjson` 和 `upsert.jsonl`。
-- `--level full|control|summary`：默认 `full`，完整的图。`control` 是除 REACHES 边（数据的到达定义）之外的完整图（[控制级别](#控制级别)）。`summary` 只写程序、例程、copybook、文件、文件描述、表、列、容器、事务、节、段落以及 CALL 和 EXEC CICS 语句，程序与其节、段落之间的 CONTAINS，以及 COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS：没有其他语句、基本块、数据项、REACHES、USES、PASSES（[摘要级别](#摘要级别)）。清单记下级别，底层只能在自己的级别下使用。
+- `--level full|control|summary`：默认 `full`，完整的图。`control` 是除数据的到达定义（`Definitions` 顶点以及 `DEFINES_INTO` 和 `REACHES` 边）之外的完整图（[控制级别](#控制级别)）。`summary` 只写程序、例程、copybook、文件、文件描述、表、列、容器、事务、节、段落以及 CALL 和 EXEC CICS 语句，程序与其节、段落之间的 CONTAINS，以及 COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS：没有其他语句、基本块、数据项、`Definitions`、DEFINES_INTO、REACHES、USES、PASSES（[摘要级别](#摘要级别)）。清单记下级别，底层只能在自己的级别下使用。
 - `--apply-sql`（配合 `--base`）：同时写 `apply.sql`，即 `delete.jsonl` 和 `upsert.jsonl` 的 ArcadeDB 脚本。不加这个选项就不写。
 - `--program <name>`：只写一个程序的底层，即它源文件所在的单元在完整级别下的图（[下钻到单个程序](#下钻到单个程序)）。
 - `--stats`：按顶点、边的类型打印图的行数和字节数，从大到小。
@@ -106,6 +106,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `copybook` | copybook 的路径，相对项目 | `copybook:copy/emprec.cpy` |
 | `container` | 通道加容器，取自 CICS 的字面量 | `container:PAYCHAN/RATES` |
 | `transaction` | CICS 事务 ID | `transaction:PAY1` |
+| `definitions` | 数据项在其 `data` ID 中的名字、`#`，以及该集合中各写的哈希的 16 个十六进制数字（[数据流](#数据流)） | `definitions:PAYROLL/EMP-REC.EMP-NAME#3ea514e648d761b4` |
 
 语句：
 
@@ -140,6 +141,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
 | `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
+| `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |
 | `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
 | `Table` | SQL 表或视图 | `name`、`schema` |
@@ -163,7 +165,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `REDEFINES` | DataItem | DataItem | | 程序 |
 | `OVERLAPS` | DataItem | DataItem | | 程序 |
 | `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`（[IBM MQ](#ibm-mq)） | 程序 |
-| `REACHES` | Statement | Statement | `item`（数据项的 ID） | 程序 |
+| `DEFINES_INTO` | Statement（写） | Definitions | | 程序 |
+| `REACHES` | Definitions | Statement（读） | | 程序 |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
 | `COPIES` | Program | Copybook | COPY 语句的位置（`file`、`line`、`column`，在 copybook 里的还有 `copy`） | 程序 |
@@ -224,10 +227,25 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的键）带 `implicit: true`；
   - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
-- `REACHES` 从写某个项的语句，指向在控制流的某条路径上、中间没有再写、可能读它的语句。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。`REACHES` 表示"可能"：至少一条路径上成立。
+- 写到达读：写某个项的语句，在控制流的某条路径上可能是读它的语句之前对它的最后一次写。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。它表示"可能"：至少一条路径上成立。
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
   - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。
-  - `item` 是被读的项。一次写对一次读涉及多个项时，每个项一条边：`REACHES[<项 ID>]`。
+- 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
+  - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，逐个三元组得到格式 11 的 `REACHES` 边（在每个测试项目、NIST 的 NC 程序和[压缩与速度](#压缩与速度)里的生成程序上测试过）。
+  - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
+  - ID 是 `definitions:<项>#<哈希>`：项如其 `data` ID 中所写，哈希是各写的 ID 排序后、每个后跟一个换行，取 64 位 FNV-1a 的 16 个十六进制数字。同一项的同样的写在每次运行、任何 `-j` 下都得到同样的 ID，不管程序里其他地方怎么变，所以上层只改变那些写有变化的集合。同一项的两个集合哈希相同时（未见过；64 位）会区分开：按读的顺序，后一个先对一个盐值做哈希。
+  - 查询到达一次读的写，Cypher 和 ArcadeDB 的 SQL：
+
+    ```cypher
+    MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
+    RETURN w.id, d.item
+    ```
+
+    ```sql
+    SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//MAIN#5'
+    ```
+
+    一次写到达的读：`out('DEFINES_INTO').out('REACHES')`。每个集合的 `item` 从读出发是 `in('REACHES').item`。
 - `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
 - 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
 - 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
@@ -370,7 +388,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 }
 ```
 
-单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式（9）不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
+单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式（12）不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 底层目录里有：
 
@@ -418,11 +436,14 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 ## 控制级别
 
-`analyze --level control` 写出除 `REACHES` 边（数据的到达定义，见[数据流](#数据流)）之外的完整图：程序、节、段落、语句、基本块、`FLOWS_TO`、`PERFORMS`、数据项、`USES`、文件、表、列和调用。`REACHES` 占完整图字节约 82%：在 1000 个程序的仓库上（[压缩与速度](#压缩与速度)），控制级别是 3,925.2 MB JSON lines、gzip 后 160.1 MB（12,496,267 行），而 `full` 是 21,975.8 MB 和 684.5 MB。默认 `-j` 的完整运行用 108.6 s、峰值内存 1,795 MB，单元文件 224.8 MB（`full` 为 413.6 MB）。
+`analyze --level control` 写出除数据的到达定义（`Definitions` 顶点以及 `DEFINES_INTO` 和 `REACHES` 边，见[数据流](#数据流)）之外的完整图：程序、节、段落、语句、基本块、`FLOWS_TO`、`PERFORMS`、数据项、`USES`、文件、表、列和调用。
 
-control 与 summary 级别根本不计算 `REACHES` 边，而不是先建出再丢掉：8 个 10,000 行程序用 3.4 s 和 1.8 GB，原来是 7.6 s 和 4.8 GB，输出相同（[performance.md](performance.md#control-与-summary-级别所用的时间2026-12-22)）。
+- 在格式 11 里，`REACHES` 占完整图字节约 82%：在 1000 个程序的仓库上（[压缩与速度](#压缩与速度)），控制级别是 3,925.2 MB JSON lines、gzip 后 160.1 MB（12,496,267 行），而 `full` 是 21,975.8 MB 和 684.5 MB。默认 `-j` 的完整运行用 108.6 s、峰值内存 1,795 MB，单元文件 224.8 MB（`full` 为 413.6 MB）。
+- 格式 12 每组写只写一次（[格式 12](#格式-12共享的到达定义集合)），所以 full 级别现在只比控制级别多花一点：8 个 10,000 行程序在 full 级别用 4.1 s 和 1.83 GB，在控制级别用 3.4 s 和 1.81 GB。
 
-schema 仍保留 `REACHES` 类型和它的索引，边的 `id` 属性不变（去掉 `REACHES` 后，APOC id `e1`、`e2`……按写出顺序编号）。清单写 `"level": "control"`；其他级别的底层会被拒绝，控制级别的上层与其他级别一样可用。
+control 与 summary 级别根本不计算到达定义，而不是先建出再丢掉：8 个 10,000 行程序用 3.4 s 和 1.8 GB，原来是 7.6 s 和 4.8 GB，输出相同（[performance.md](performance.md#control-与-summary-级别所用的时间2026-12-22)）。
+
+schema 仍保留 `Definitions`、`DEFINES_INTO` 和 `REACHES` 类型及其索引。边的 ID（属性 `id`）与 full 级别相同。在 `graph.ndjson` 和 `upsert.jsonl` 里，边的 APOC id 是它在文件里的编号（`e1`、`e2`……），所以这些编号与 full 级别不同；单元文件保存边 ID 的 FNV-1a 哈希（[行格式](#行格式)），两个级别相同。清单写 `"level": "control"`；其他级别的底层会被拒绝，控制级别的上层与其他级别一样可用。
 
 ## 摘要级别
 
@@ -490,7 +511,7 @@ BEGIN;
 -- deleted by unit.
 DELETE FROM Program WHERE unit = 'src/payroll.cbl';
 DELETE FROM Statement WHERE unit = 'src/payroll.cbl';
--- ... Section, Paragraph, BasicBlock, DataItem, FileDescription
+-- ... Section, Paragraph, BasicBlock, DataItem, Definitions, FileDescription
 -- delete.jsonl: one edge.
 DELETE FROM CALLS WHERE id = 'statement:BILLING//MAIN#4 CALLS program:PAYROLL';
 -- upsert.jsonl: a vertex.
@@ -589,16 +610,20 @@ while IFS= read -r line; do
 done < out/base/schema.sql
 arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#2'"
 arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
+arcadedb-sql demo "SELECT id FROM (SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//#3') ORDER BY id"
 ```
 
 服务器的回答（关键部分）：
 
 ```
 {"result":"ok"}
-{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":36,"createdRecords":36,"createdVertices":14,"createdEdges":22,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
+{"user":"root","result":[{"id":"statement:PAYROLL//#1"},{"id":"statement:PAYROLL//#2"}],"limit":20000,"returned":2,"truncated":false}
 ```
+
+最后一个查询走数据流的两跳（[数据流](#数据流)）：到达 DISPLAY 的写是 MOVE 和 CALL，后者按引用传递 `WS-AMOUNT`，可能改变它。
 
 然后 `payroll.cbl` 改了（`MOVE 100` 改成 `MOVE 200`），写上层并应用：
 
@@ -629,7 +654,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 {"type":"delete","unit":"src/payroll.cbl"}
 ```
 
-执行 `apply.sql`（29 条语句）后，查询显示新的文本：
+执行 `apply.sql`（34 条语句）后，查询显示新的文本：
 
 ```
 {"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
@@ -798,6 +823,25 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 它的完整运行：31.1 s（负载 245），1,667 MB，`graph.ndjson.gz` 137.4 MB，单元 82.9 MB；用 `--level summary`：20.4 s，1,292 MB，图 1.29 MB，单元 1.20 MB。当时其他工作带来的负载是 72 到 245。
 
+### 格式 12：共享的到达定义集合
+
+**格式 12 通过共享的 `Definitions` 顶点写到达定义，且不丢信息：10,000 行时图的行数只有原来的十分之一，`analyze` 用 4.1 s 和 1.8 GB，原来是 10.0 s 和 5.1 GB；30,000 行时用 14.0 s 和 1.5 GB，原来是 42.2 s 和 10.2 GB。** 在格式 11 里，每个没有被替换的写都有一条边指向它的存储的每次读，所以 `REACHES` 边随程序大小的平方增长：在 NIST 的 NC 程序里占行数的 35%，10,000 行时占 93%。
+
+- 信息相同：在每个语料上，格式 11 的 `REACHES` 三元组（写、读、项）与格式 12 中 `DEFINES_INTO` 连接 `REACHES` 得到的三元组排序后逐行相同（"三元组"一列）。
+- 2026-12-22 在构建机（c7a.32xlarge）上测量，c36d31aaa（格式 11）与格式 12 的 release 构建，`analyze` 用默认 `-j` 和 gzip，`/usr/bin/time`，一次运行（10,000 行：两次）。生成的程序来自 `parse_speed write-corpus`（[performance.md](performance.md#实际大小程序的内存2026-12-22)）；NIST NC 是 COBOL 85 测试套件的 95 个 NC* 程序。
+
+| 语料 | 图的行数 | `graph.ndjson.gz` | 单元文件 | `analyze` | 三元组 | 集合、其 `REACHES`、`DEFINES_INTO` |
+|---|---:|---:|---:|---:|---:|---:|
+| NIST NC，95 个程序 | 648,275 → 493,233 | 8.3 → 6.9 MB | 7.7 → 7.4 MB | 2.25 s，841 MB → 2.08 s，846 MB | 227,651 | 7,968、16,372、48,269 |
+| 8 × 3,000 行 | 502,857 → 134,122 | 5.5 → 1.7 MB | 3.3 → 1.9 MB | 1.99 s，896 MB → 1.61 s，698 MB | 402,477 | 764、9,397、23,581 |
+| 8 × 10,000 行 | 4,730,874 → 457,207 | 48.8 → 5.4 MB | 22.4 → 6.1 MB | 10.0–10.2 s，5.1–5.2 GB → 4.1–4.2 s，1.8 GB | 4,412,482 | 1,446、31,851、105,518 |
+| 2 × 30,000 行 | 9,738,084 → 394,945 | 97.4 → 4.4 MB | 39.2 → 4.5 MB | 42.2 s，10.2 GB → 14.0 s，1.5 GB | 9,502,695 | 844、23,917、134,795 |
+
+- 各次读共享的集合不多：NIST NC 每个程序 84 个集合，3,000、10,000 和 30,000 行的生成程序分别为 96、181 和 422 个。最坏情况仍是平方：每次读看到的写都不同。
+- full 级别现在只比控制级别多花一点（[控制级别](#控制级别)）。
+- 对查询的代价：到达一次读的写在两跳之外（`in('REACHES').in('DEFINES_INTO')`，[数据流](#数据流)）。
+- 已调查并决定（2026-12-22）：测过的其他编码有不带 `id` 的边行、每次读的写放在旁边的文件、块之间的边、记录之间的边、语句对之间的边；更粗的粒度减少不到 5%，因为平方来自每次读的写的集合；旁边的文件 ArcadeDB 无法导入。
+
 ## 测试
 
 每种顶点和边、每个 `case` 都有一个小程序，其输出由测试固定：把 JSON lines 排序后，与程序旁的文件比较。用例：
@@ -822,6 +866,8 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - REDEFINES、RENAMES，组项与其子项；
   - 偏移与长度：组项、COMP、COMP-3、OCCURS 及 REDEFINES 它的项、PIC N、PIC G、OCCURS DEPENDING ON 之后的项、含缺失 copybook 的记录，以及只是假定的规则，均与 `cobaltite layout` 一致；
   - 经过分支和经过 PERFORM 的 REACHES；
+  - 格式 12 的集合：一次写到达两次读（一个集合）、两次写到达一次读（两个写的集合）、一个语句写两个项而一个语句读它们、写组项到达它的两个字段（每个项一个集合，哈希相同），ID 在另一次运行中以及在不移动语句的编辑之后不变；
+  - 不丢信息：每个测试项目里，`DEFINES_INTO` 与 `REACHES` 连接起来得到格式 11 的 `REACHES`，保存在程序旁边的 `reaches.tsv` 里；
 - 程序之间：
   - 静态与动态 CALL；
   - ENTRY USING；
@@ -833,7 +879,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - RETURN TRANSID；
 - 未知：CALL 数据项、ASSIGN 到数据项、主变量的 EXECUTE IMMEDIATE；
 - EXECUTE IMMEDIATE 和 PREPARE 中的字面量 SQL：与静态语句相同的表和列，主变量仍是 `sql-dynamic`；
-- `--level control`：没有 REACHES 的完整图，schema 保留 REACHES，上层可用；
+- `--level control`：没有到达定义的完整图，schema 保留它们的类型，上层可用；每个测试项目里，control 级别的单元文件等于 full 级别的去掉这些行，它的 `links.jsonl` 和 `shared.jsonl` 与 full 级别相同，control 和 summary 级别的清单与 full 级别只差 `level`；
 - `--program`：单元的行的与全量图相同（APOC 边的本地编号除外），带它用到的共享顶点，没有到其他单元的 CALLS 和 PASSES；项目里没有的名字和别的级别会报错；
 - 位置与 ID：
   - 被 copybook 再 COPY 进来的 copybook 里的语句；
@@ -860,7 +906,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 基本块是其中只有一个入口、一个出口的连续步骤；
   - 边的 `case` 从离开的那个语句的短语读出。
   - `cobaltite-ir` 的 IR 有基本块，但只为能整个编译的程序生成，所以不用。
-- **使用：** 取自 `uses.rs`（`Program::uses`，每条带其步骤）、它对存储重叠的判断（REDEFINES、66 级、组项）和 MOVE CORRESPONDING 的配对。`REACHES` 在 flow 上根据这些使用计算，是唯一新增的分析。
+- **使用：** 取自 `uses.rs`（`Program::uses`，每条带其步骤）、它对存储重叠的判断（REDEFINES、66 级、组项）和 MOVE CORRESPONDING 的配对。到达定义（`Definitions`、`DEFINES_INTO`、`REACHES`）在 flow 上根据这些使用计算，是唯一新增的分析。
 - **程序之间：**
   - 调用和实参取自 `calls.rs`；
   - 文件、表和容器取自 `dataflow.rs` 和 `embedded.rs`；

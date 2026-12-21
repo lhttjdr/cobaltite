@@ -1055,6 +1055,14 @@ def graph_norm(line):
     return v
 
 
+def reaching(v):
+    """Whether a line of the graph is of the reaching definitions (format 12): a Definitions vertex,
+    a DEFINES_INTO or a REACHES edge."""
+    if v["type"] == "node":
+        return v["labels"][0] == "Definitions"
+    return v["label"] in ("DEFINES_INTO", "REACHES")
+
+
 def summary_keeps(v, verbs):
     """Whether a line of the full graph is one of the summary level (docs/graph-export.md): the
     programs, routines, copybooks, files, file descriptions, tables, columns, containers,
@@ -1184,8 +1192,9 @@ def step_program_drill(rn, project, phase, full_dir):
 
 def step_levels(rn, project, phase, full_dir):
     """--level control and --level summary against the full graph (docs/graph-export.md), and the
-    literal SQL of EXECUTE IMMEDIATE. Control is the full graph without the REACHES edges; summary
-    is the full graph cut down to the interface and the skeleton of the programs (summary_keeps)."""
+    literal SQL of EXECUTE IMMEDIATE. Control is the full graph without the reaching definitions
+    (Definitions, DEFINES_INTO, REACHES); summary is the full graph cut down to the interface and
+    the skeleton of the programs (summary_keeps)."""
     if not (full_dir / "manifest.json").exists():
         return {"skipped": "analyze did not write the base layer"}
     full_lines, full_manifest = read_graph(full_dir)
@@ -1198,10 +1207,10 @@ def step_levels(rn, project, phase, full_dir):
     if r["exit"] == 0:
         lines, m = read_graph(ctl_dir)
         got = sorted(json.dumps(graph_norm(l), sort_keys=True) for l in lines)
-        want = sorted(json.dumps(v, sort_keys=True) for v in full if not (v["type"] == "relationship" and v["label"] == "REACHES"))
-        c.update({"level": m.get("level"), "lines": len(lines), "reaches_in_full": sum(1 for v in full if v["type"] == "relationship" and v["label"] == "REACHES"), "same_as_full_without_reaches": got == want})
+        want = sorted(json.dumps(v, sort_keys=True) for v in full if not reaching(v))
+        c.update({"level": m.get("level"), "lines": len(lines), "reaches_in_full": sum(1 for v in full if reaching(v)), "same_as_full_without_reaches": got == want})
         if got != want:
-            c["issues"] = [f"{len(set(got) - set(want))} lines in control which the full graph without REACHES does not have, {len(set(want) - set(got))} missing"]
+            c["issues"] = [f"{len(set(got) - set(want))} lines in control which the full graph without the reaching definitions does not have, {len(set(want) - set(got))} missing"]
     else:
         c["stderr"] = r["stderr"].strip()[:200]
     out["control"] = c

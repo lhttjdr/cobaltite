@@ -21,13 +21,13 @@ use cobaltite_cli::scan::on_threads;
 use crate::Options;
 
 /// The vertex types of the graph, for schema.sql.
-const VERTEX_TYPES: [&str; 14] = ["Program", "Routine", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "FileDescription", "File", "Table", "Column", "Copybook", "Container", "Transaction"];
+const VERTEX_TYPES: [&str; 15] = ["Program", "Routine", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "Definitions", "FileDescription", "File", "Table", "Column", "Copybook", "Container", "Transaction"];
 /// The edge types of the graph.
-const EDGE_TYPES: [&str; 19] = [
-    "CONTAINS", "HAS_BLOCK", "FLOWS_TO", "PERFORMS", "DEFINES", "HAS_PART", "HAS_RECORD", "REDEFINES", "OVERLAPS", "USES", "REACHES", "READS", "WRITES", "ASSIGNED_TO", "COPIES", "CALLS", "PASSES", "STARTS", "RUNS",
+const EDGE_TYPES: [&str; 20] = [
+    "CONTAINS", "HAS_BLOCK", "FLOWS_TO", "PERFORMS", "DEFINES", "HAS_PART", "HAS_RECORD", "REDEFINES", "OVERLAPS", "USES", "DEFINES_INTO", "REACHES", "READS", "WRITES", "ASSIGNED_TO", "COPIES", "CALLS", "PASSES", "STARTS", "RUNS",
 ];
 /// The vertex types of a unit: those deleted by `DELETE FROM <type> WHERE unit = ...`.
-const UNIT_TYPES: [&str; 7] = ["Program", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "FileDescription"];
+const UNIT_TYPES: [&str; 8] = ["Program", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "Definitions", "FileDescription"];
 const PROGRAM_PREFIX: &str = "{\"type\":\"node\",\"id\":\"program:";
 const STATEMENT_PREFIX: &str = "{\"type\":\"node\",\"id\":\"statement:";
 const NODE_TYPE: &str = "{\"type\":\"node\"";
@@ -270,7 +270,7 @@ fn filter_drill_links(links: &[String], unit_lines: &[String], shared: &[String]
 
 /// The lines of a unit of the summary level: its programs, copybooks, files, tables and columns,
 /// the skeleton of sections and paragraphs, and the calls: no plain statements, basic blocks,
-/// data items, REACHES or USES.
+/// data items, reaching definitions or USES.
 fn filter_summary_lines(lines: &[String]) -> Vec<String> {
     let node_prefix = "{\"type\":\"node\",\"id\":\"";
     let mut keep: HashSet<&str> = HashSet::new();
@@ -734,8 +734,8 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     let lines = lines.unwrap_or_default();
     let lines = match ctx.level {
         Level::Full => lines,
-        // All except the REACHES edges, the reaching definitions of data, which were not computed
-        // above. The schema still has the REACHES type.
+        // All except the reaching definitions of data (Definitions, DEFINES_INTO, REACHES), which
+        // were not computed above. The schema still has their types.
         Level::Control => lines,
         Level::Summary => filter_summary_lines(&lines),
     };
