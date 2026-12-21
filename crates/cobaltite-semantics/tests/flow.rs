@@ -24,7 +24,7 @@ fn check(procedure: &str, expected: &[&str]) {
     let found: Vec<String> = p
         .issues
         .iter()
-        .inspect(|i| assert_eq!(i.certainty, Certainty::Remark, "{}", i.text))
+        .inspect(|i| assert!(i.certainty.is_remark(), "{}", i.text))
         .filter(|i| i.text.ends_with("never executed"))
         .map(|i| text_of(&i.node))
         .collect();
@@ -138,7 +138,7 @@ fn not_complete() {
     for text in ["A. COPY X. STOP RUN.\nB. MOVE 1 TO N.", "A. GO TO NOWHERE.\nB. MOVE 1 TO N."] {
         let m = analyzed(text);
         assert!(!m.programs[0].flow.complete);
-        assert!(m.programs[0].issues.iter().all(|i| i.certainty != Certainty::Remark));
+        assert!(m.programs[0].issues.iter().all(|i| !i.certainty.is_remark()));
     }
 }
 

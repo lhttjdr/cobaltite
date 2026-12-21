@@ -46,7 +46,7 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("{e}");
         ExitCode::from(2)
     })?;
-    report_assumed(&all);
+    report_assumed(&all, &mut crate::json::Sink::Text);
 
     let mut code = ExitCode::SUCCESS;
     let mut runs = Vec::new();
@@ -61,7 +61,7 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
             eprintln!("{name}: what comes after this was not executed");
             code = ExitCode::from(3);
         }
-        report_unused(&d);
+        report_unused(&d, &mut crate::json::Sink::Text);
         runs.push(Run { name, statements: d.statements().to_vec() });
     }
 

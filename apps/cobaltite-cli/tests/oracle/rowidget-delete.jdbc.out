@@ -1,0 +1,4 @@
+exit Some(3)
+--- out
+--- errors
+not supported: CALL "SQLROWIDGET" after DELETE FROM CBL_RGD WHERE K <= 2, for which the database gave no ROWID, as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE: the manual does not say which ROWID it gives then (Pro*COBOL Programmer's Guide 10.2, 4-27)

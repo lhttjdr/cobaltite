@@ -713,22 +713,7 @@ impl Finder<'_> {
     /// which is BEGIN or DECLARE, is parsed as it follows EXECUTE in a program (Pro*COBOL
     /// Programmer's Guide 10.2, 9-22).
     fn parsed(&self, text: &str) -> Option<Rc<Tree>> {
-        let text = text.trim().trim_end_matches(';');
-        fn known(exec: Rc<Tree>) -> Option<Rc<Tree>> {
-            let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
-            let is_known = !["unknown", "atDatabase", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
-            is_known.then_some(exec)
-        }
-        if let Some(exec) = (self.parse_sql)(text).and_then(known) {
-            return Some(exec);
-        }
-        let words: Vec<&str> = text.split_whitespace().collect();
-        let starts = |at: usize, w: &str| words.get(at).is_some_and(|x| x.eq_ignore_ascii_case(w));
-        let is_block = starts(0, "BEGIN") || starts(0, "DECLARE") || (starts(0, "EXECUTE") && (starts(1, "BEGIN") || starts(1, "DECLARE")));
-        if is_block {
-            return (self.parse_sql)(&format!("EXECUTE {text}")).and_then(known);
-        }
-        None
+        parsed_dynamic_text(self.parse_sql, text)
     }
 
     fn prepared_statements(&mut self) {
@@ -856,6 +841,65 @@ impl Finder<'_> {
             self.add(StoreKind::Segment, name, way);
         }
     }
+}
+
+/// The statement in a text of dynamic SQL, parsed with `parse_sql`. `None` if it is not
+/// understood. A text of a block of PL/SQL, which is BEGIN or DECLARE, is parsed as it follows
+/// EXECUTE in a program (Pro*COBOL Programmer's Guide 10.2, 9-22).
+fn parsed_dynamic_text(parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, text: &str) -> Option<Rc<Tree>> {
+    let text = text.trim().trim_end_matches(';');
+    fn known(exec: Rc<Tree>) -> Option<Rc<Tree>> {
+        let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
+        let is_known = !["unknown", "atDatabase", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
+        is_known.then_some(exec)
+    }
+    if let Some(exec) = parse_sql(text).and_then(known) {
+        return Some(exec);
+    }
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let starts = |at: usize, w: &str| words.get(at).is_some_and(|x| x.eq_ignore_ascii_case(w));
+    let is_block = starts(0, "BEGIN") || starts(0, "DECLARE") || (starts(0, "EXECUTE") && (starts(1, "BEGIN") || starts(1, "DECLARE")));
+    if is_block {
+        return parse_sql(&format!("EXECUTE {text}")).and_then(known);
+    }
+    None
+}
+
+/// The SQL of a literal text in a PREPARE or EXECUTE IMMEDIATE statement, when its text is a
+/// literal: the EXEC SQL statement, parsed with `parse_sql`. `None` for a host variable, an
+/// expression or a text which is not understood.
+fn literal_statement(parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, s: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut from = s.children().into_iter().filter(|c| !c.is_node() || !["identifier", "prepareInto"].iter().any(|n| c.is_node_named(n)));
+    // After FROM or IMMEDIATE; an expression has more than that one part.
+    from.by_ref().find(|c| c.token().is_some_and(|t| matches!(t.text().to_uppercase().as_str(), "FROM" | "IMMEDIATE")));
+    let parts: Vec<_> = from.filter(has_text_in).collect();
+    let [part] = &parts[..] else { return None };
+    let text = if part.is_node_named("unquotedText") {
+        // Pro*COBOL: without its quotes (G E-32).
+        Some(text_of(part))
+    } else {
+        calls::text_in(&text_of(part))
+    }?;
+    parsed_dynamic_text(parse_sql, &text)
+}
+
+/// The nodes of PREPARE and EXECUTE IMMEDIATE under an EXEC SQL statement, with the statement of
+/// a literal text in each, when it is one: `Some(exec)` with the EXEC SQL statement parsed by
+/// `parse_sql`, `None` when the text is a host variable, an expression or not understood.
+pub fn dynamic_literals(exec: &Rc<Tree>, parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) -> Vec<(Rc<Tree>, Option<Rc<Tree>>)> {
+    fn walk(node: &Rc<Tree>, parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, out: &mut Vec<(Rc<Tree>, Option<Rc<Tree>>)>) {
+        if node.is_node_named("prepareStatement") || node.is_node_named("executeImmediateStatement") {
+            out.push((node.clone(), literal_statement(parse_sql, node)));
+        }
+        for c in node.children() {
+            if c.is_node() {
+                walk(&c, parse_sql, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(exec, parse_sql, &mut out);
+    out
 }
 
 fn has_text_in(c: &Rc<Tree>) -> bool {

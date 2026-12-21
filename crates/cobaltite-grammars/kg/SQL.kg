@@ -349,12 +349,15 @@ def selectStatement =
     [hierarchy]       [ unknown: --> nextBlockOrEnd ]
     [groupBy]         [ unknown: --> nextBlockOrEnd ]
     [having]          [ unknown: --> nextBlockOrEnd ]
+    [model]           [ unknown: --> nextBlockOrEnd ]
+    [windowClause]    [ unknown: --> nextBlockOrEnd ]
     [orderBy]         [ unknown: --> nextBlockOrEnd ]
+    [offsetClause]    [ unknown: --> nextBlockOrEnd ]
     [fetchFirst]      [ unknown: --> nextBlockOrEnd ]
     # fetchFirst repeats here: Db2 allows FETCH FIRST before or after
     # FOR READ ONLY, so a fetch clause following updatability must still
     # be recognised.
-    ( ( updatability | isolation | optimizeFor | queryno | fetchFirst )
+    ( ( updatability | subqueryRestriction | isolation | optimizeFor | queryno | fetchFirst )
       [ unknown: --> nextBlockOrEnd ]
     )*
     # [Fujitsu] A parenthesized query after UNION (8.3.12 and 8.3.13, p. 455 of NetCOBOL V12.2).
@@ -402,7 +405,9 @@ def selectStatement =
       (target (',' target)*) %upto { FROM }
 
     where private def target =
-      ( hostParameterSpecification
+      # An element `:T(i)` of a host table in a block of PL/SQL (Pro*COBOL Programmer's Guide
+      # 10.2, 6-10 to 6-13; measured: SELECT 42 INTO :1(1) FROM DUAL).
+      ( hostParameterSpecification [ plsqlArguments ]
       | bareHostParameterSpecification (%at eof)
       | unknown: _+
       ) %upto { ',' }
@@ -432,7 +437,7 @@ def selectStatement =
     # inside a subquery, so they bound the clause unconditionally.
     where private def whereBoundary =
         ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY
-                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY )
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart )
         | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
     end
   end
@@ -443,7 +448,9 @@ def selectStatement =
       ( startWith [connectBy] | connectBy [startWith] )
 
     where def startWith =  START WITH hierarchyCondition  end
-    where def connectBy =  CONNECT BY hierarchyCondition  end
+    # Oracle: CONNECT BY [NOCYCLE] condition (hierarchical_query_clause::=, SQL Language Reference 23ai,
+    # SELECT, page 41 of chapter 19).
+    where def connectBy =  CONNECT BY [NOCYCLE] hierarchyCondition  end
 
     where private def hierarchyCondition =
         ( %balancing
@@ -459,16 +466,33 @@ def selectStatement =
 
     where private def hierarchyBoundary =
         ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | START WITH | CONNECT BY
-                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT )
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | modelStart )
         | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
     end
   end
 
   where def groupBy =
       GROUP BY
-      [ groupingColumn (',' groupingColumn)* ]
+      [ groupingElement (',' groupingElement)* ]
       [ unknown: --> nextBlockOrEnd ]
 
+    # Oracle: ROLLUP, CUBE and GROUPING SETS (group_by_clause::=, SQL Language Reference 23ai, SELECT,
+    # page 86 of chapter 19).
+    where def groupingElement =
+        ( compositeGrouping
+        | groupingColumn
+        )
+    end
+    where def compositeGrouping =
+        ( ROLLUP | CUBE | GROUPING SETS )
+        '(' [ groupingItem (',' groupingItem)* ] ')'
+    end
+    where def groupingItem =
+        ( compositeGrouping
+        | '(' [ groupingColumn (',' groupingColumn)* ] ')'
+        | groupingColumn
+        )
+    end
     where def groupingColumn =
         ( extendedValueExpression | columnReference | numericLiteral )
     end
@@ -495,30 +519,124 @@ def selectStatement =
     end
   end
 
+  # Oracle: window_clause::=, WINDOW name AS (window_specification), between GROUP BY (or MODEL) and
+  # ORDER BY (SELECT, query_block::=, page 41 of chapter 19 of the SQL Language Reference 23ai).
+  where def windowClause =
+      WINDOW windowDefinition (',' windowDefinition)*
+
+    where def windowDefinition =
+        identifier AS '(' [ windowSpecification ] ')'
+      end
+
+    # Oracle: window_specification::= [existing_window_name] [query_partition_clause]
+    # [order_by_clause [windowing_clause]] (pages 52 and 53 of chapter 19).
+    where def windowSpecification =
+        [ (%not (PARTITION | ORDER | ROWS | RANGE | GROUPS | EXCLUDE)) identifier ]
+        [ analyticPartition ] [ analyticOrder ] [ windowing ]
+      end
+  end
+
   where def orderBy =
       ORDER BY
       [ sortKey (',' sortKey)* ]
       [ unknown: --> nextBlockOrEnd ]
+  end
 
-    # A sort key is an expression, optionally with a direction.
-    where def sortKey =
-        ( caseExpression | extendedValueExpression )
-        [ ascending: ASC | descending: DESC ]
-    end
+  # Oracle: row_limiting_clause::= [OFFSET n ROW | ROWS] [FETCH FIRST | NEXT [n | n PERCENT] ROW | ROWS ONLY |
+  # WITH TIES] (SELECT, page 47 of chapter 19 of the SQL Language Reference 23ai).
+  where def offsetClause =
+      OFFSET ( numericLiteral | hostParameterSpecification ) ( ROW | ROWS )
   end
 
   where def fetchFirst =
-      FETCH FIRST [rowCount] [unknown: --> (ROW | ROWS | eof)]
-      (ROW | ROWS) ONLY
+      FETCH ( FIRST | NEXT )
+      [ rowCount [ PERCENT ] ]
+      ( ROW | ROWS ) ( ONLY | WITH TIES )
 
-    where def rowCount =  numericLiteral  end
+    where def rowCount =  ( numericLiteral | hostParameterSpecification )  end
   end
 
   where def updatability =
       FOR ( READ ONLY
           | FETCH ONLY                               # [IBM DB2 SQL Statements]
-          | UPDATE [ OF columnReference (',' columnReference)* ]
+          | UPDATE [ OF columnReference (',' columnReference)* ] [ forUpdateWait ]
           )
+
+    # Oracle: FOR UPDATE [OF ...] [NOWAIT | WAIT n | SKIP LOCKED] (for_update_clause::=, SELECT, page 48
+    # of chapter 19 of the SQL Language Reference 23ai).
+    where def forUpdateWait =
+        ( NOWAIT | WAIT ( numericLiteral | hostParameterSpecification ) | SKIP LOCKED )
+    end
+  end
+
+  # Oracle: subquery_restriction_clause, of a subquery in DELETE, INSERT, UPDATE and CREATE VIEW (SQL
+  # Language Reference 23ai, DELETE, subquery_restriction_clause::=, page 205 of chapter 15).
+  where def subqueryRestriction =
+      WITH ( READ ONLY | CHECK OPTION ) [ CONSTRAINT identifier ]
+  end
+
+  # Oracle: model_clause, after GROUP BY and HAVING and before ORDER BY (SQL Language Reference 23ai,
+  # SELECT, query_block::=, page 41 of chapter 19, and model_clause::= to cell_assignment::=, pages
+  # 51 and 52). The FOR loops of cell_assignment and the order_by_clause of a rule are not here.
+  where def model =
+      MODEL [ cellReferenceOptions ] [ returnRows ] referenceModel* mainModel
+
+    where def cellReferenceOptions =
+        ( ( IGNORE | KEEP ) NAV [ UNIQUE ( DIMENSION | SINGLE REFERENCE ) ]
+        | UNIQUE ( DIMENSION | SINGLE REFERENCE )
+        )
+    end
+
+    where def returnRows =  RETURN ( UPDATED | ALL ) ROWS  end
+
+    where def referenceModel =
+        REFERENCE identifier ON subquery modelColumnClauses [ cellReferenceOptions ]
+    end
+
+    where def mainModel =
+        [ MAIN identifier ] modelColumnClauses [ cellReferenceOptions ] modelRules
+    end
+
+    where def modelColumnClauses =
+        [ PARTITION BY modelColumns ] DIMENSION BY modelColumns MEASURES modelColumns
+    end
+
+    where def modelColumns =
+        '(' modelColumn ( ',' modelColumn )* ')'
+
+      where def modelColumn =  extendedValueExpression [ (%not ( ',' | ')' )) identifier ]  end
+    end
+
+    where def modelRules =
+        [ RULES [ ( UPDATE | UPSERT [ ALL ] ) ] [ ( AUTOMATIC | SEQUENTIAL ) ORDER ] [ modelIterate ] ]
+        '(' modelRule ( ',' modelRule )* ')'
+
+      # The condition is balanced as that of a term in parentheses: parentheses matched outside the
+      # balancer disturb it.
+      where def modelIterate =
+          ITERATE '(' numericLiteral ')'
+          [ UNTIL '('
+            ( %balancing
+                  <{ '(' } { ')' }>
+                  <{ '[' } { ']' }>
+                  <{ '{' } { '}' }>
+                  <{ leftBracketTrigraph } { rightBracketTrigraph }>
+                ( searchCondition %upto { %notnested ')' } )
+            )
+            ')'
+          ]
+      end
+
+      where def modelRule =
+          [ UPDATE | UPSERT [ ALL ] ] cellAssignment '=' extendedValueExpression
+      end
+
+      where def cellAssignment =
+          identifier '[' cellIndex ( ',' cellIndex )* ']'
+
+        where def cellIndex =  extendedValueExpression  end
+      end
+    end
   end
 
   # Db2 allows these after the fetch clause in any order.
@@ -543,18 +661,40 @@ def selectStatement =
   end
 
   where private def nextBlockOrEnd =
-      ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST | WINDOW | START WITH | CONNECT BY
+      ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | OFFSET | FETCH | WINDOW | START WITH | CONNECT BY
+      | modelStart
       | FOR | WITH | OPTIMIZE | QUERYNO | UNION | EXCEPT | MINUS | INTERSECT | eof )
   end 
 end
 
 def insertStatement =
-    [ rowsAt ] INSERT [INTO] ( tableName [ targetPartition ] | subquery )
-    [ insertColumns ]
-    [ outputClause ]
-    [ insertSource ]
-    [ insertRows ]
+    [ rowsAt ]
+    ( multiTableInsert
+    | INSERT [INTO] ( tableName [ targetPartition ] | subquery )
+      [ insertColumns ]
+      [ outputClause ]
+      [ insertSource ]
+      [ insertRows ]
+    )
     [unknown: --> eof]
+
+  # Oracle: multitable INSERT ALL and INSERT FIRST (multi_table_insert::=, INSERT, SQL Language
+  # Reference 23ai, chapter 15).
+  where def multiTableInsert =
+      INSERT ( ALL | FIRST )
+      multiInsertWhen*
+      multiInsertInto+
+      [ ELSE multiInsertInto* ]
+      ( subquery | selectStatement )
+
+    where def multiInsertWhen =
+        WHEN ( ( searchCondition | unknown: _* ) %upto { THEN } ) THEN
+    end
+
+    where def multiInsertInto =
+        INTO tableName [ insertColumns ] [ insertValues [ returningClause ] ]
+    end
+  end
 
   # The query may be parenthesised: INSERT INTO t (cols) (SELECT ...).
   # subquery walls the select at the matching ')' - a bare
@@ -621,7 +761,7 @@ end
 def set =
       SET
       [ assignment (',' assignment)* ]
-      [ unknown: --> (WHERE | OUTPUT | RETURNING | RETURN | eof) ]
+      [ unknown: --> (WHERE | OUTPUT | RETURNING | RETURN | WHEN | eof) ]
 
     # column = value expression; a complex right-hand side keeps its
     # recognised prefix and falls back to water
@@ -639,7 +779,7 @@ def set =
                 | rowValues [unknown: _+]
                 | unknown: _+
                 )
-              ) %upto { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN) } )   # [Pro*COBOL 5-7]
+              ) %upto { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN | WHEN MATCHED | WHEN NOT MATCHED) } )   # [Pro*COBOL 5-7]
         )
 
       # A single column, or a parenthesised list of columns for the Db2
@@ -767,7 +907,9 @@ def mergeStatement =
       )
 
     where def mergeUpdate =
-        UPDATE ( set ) %upto { (WHEN | eof) }
+        UPDATE ( set )
+        [ WHERE ( ( searchCondition | unknown: _* ) %upto { (WHEN | DELETE | eof) } ) ]
+        [ DELETE WHERE ( ( searchCondition | unknown: _* ) %upto { (WHEN | eof) } ) ]
     end
 
     where def mergeInsert =
@@ -786,13 +928,16 @@ def mergeUsing =
 
   # A parenthesised VALUES row (possibly multi-row) or subquery.
   where def mergeSourceValues =
-      '(' ( insertValues [insertRows] | selectStatement ) ')'
-      [ correlation ]
+      ( subquery
+      | '(' insertValues [insertRows] ')'
+      )
+      [ mergeAlias ]
   end
 
-  where def mergeSourceTable =  tableName [ correlation ]  end
+  where def mergeSourceTable =  tableName [ mergeAlias ]  end
 
-  where def correlation =  [AS] identifier [ insertColumns ]  end
+  # Not ON or WHEN: in USING U ON (...) the name of the source may be left out.
+  where def mergeAlias =  [AS] (%not (ON | WHEN)) identifier  end
 end
 
 def openStatement =
@@ -831,11 +976,20 @@ def cursorVariable =
     hostParameterSpecification
 end
 
+# Pro*COBOL: ROLLBACK [WORK] [TO [SAVEPOINT] savepoint | FORCE 'text'] [RELEASE], RELEASE not with TO
+# or FORCE (G 12.2, E.52 "ROLLBACK", E-60 and E-61, and 3.13, 3-19).
 def rollbackStatement =
     ROLLBACK [WORK | TRANSACTION | TRAN] [RELEASE]
     # OpenESQL: TO [SAVEPOINT] name.
-    [TO [SAVEPOINT] [identifier]]
+    [ TO [SAVEPOINT] [identifier]
+    | rollbackForce
+    ]
     [unknown: --> eof]
+
+  # An in-doubt distributed transaction, which is not the current one.
+  where def rollbackForce =                          # [Pro*COBOL E.52, 3-19]
+      FORCE stringLiteral
+  end
 end
 
 # OpenESQL has six formats (CONNECT of Visual COBOL 11.0): TO, with USER and its password
@@ -947,6 +1101,7 @@ def lockTableStatement =
     LOCK TABLE tableName ( ',' tableName )*
     [ PART numericLiteral ]                          # [IBM DB2 SQL Statements]
     [ IN ( SHARE | EXCLUSIVE ) MODE ]
+    [ NOWAIT | WAIT ( numericLiteral | hostParameterSpecification ) ]
     [unknown: --> eof]
 end
 
@@ -1022,7 +1177,11 @@ end
 
 def setStatement =
     SET
-    [ CONNECTION connectionName
+    [ TRANSACTION ( READ ( ONLY | WRITE )
+                  | ISOLATION LEVEL ( SERIALIZABLE | READ ( COMMITTED | UNCOMMITTED ) )
+                  | USE ROLLBACK SEGMENT identifier
+                  ) [ NAME stringLiteral ]
+    | CONNECTION connectionName
     | registerAssignment
     | hostAssignment (',' hostAssignment)*
     | openEsqlSetting
@@ -1119,9 +1278,10 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
     # any value.
     | ( plsqlSql | hostParameterSpecification | unknown: _ )*
     )
+end
 
   # plsql_block ::= [ << label >> ]... [ DECLARE declare_section ] body
-  where def plsqlBlock =
+def plsqlBlock =
       plsqlLabel*
       [ DECLARE plsqlDeclareSection ]
       plsqlBody
@@ -1129,27 +1289,27 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # body ::= BEGIN statement ... [ EXCEPTION exception_handler [ exception_handler ]... ] END [ name ] ;
   # Pro*COBOL takes the semicolon after the last END as the end of the statement.
-  where def plsqlBody =
+def plsqlBody =
       BEGIN plsqlStatement+
       [ EXCEPTION plsqlHandler+ ]
       END [ (%not ';') identifier ] ( ';' | (%at eof) )
   end
 
-  where def plsqlLabel =  '<' ++ '<' identifier '>' ++ '>'  end
+def plsqlLabel =  '<' ++ '<' identifier '>' ++ '>'  end
 
   # := is one token or two, as the source is tokenized.
-  where def plsqlBecomes =  ( ':' ++ '=' | ':=' )  end
+def plsqlBecomes =  ( ':' ++ '=' | ':=' )  end
 
   # declare_section ::= { item_list_1 [ item_list_2 ] | item_list_2 }: the items, then the
   # definitions of cursors and subprograms, after which no item may come. Pragmas go where the
   # items do (AUTONOMOUS_TRANSACTION, EXCEPTION_INIT, ... of chapter 14).
-  where def plsqlDeclareSection =
+def plsqlDeclareSection =
       plsqlItem* plsqlDefinition*
   end
 
   # item_list_1 ::= { type_definition | cursor_declaration | item_declaration
   #                 | function_declaration | procedure_declaration } ...
-  where def plsqlItem =
+def plsqlItem =
       (%not (BEGIN | END))
       ( plsqlItemSelection
       | plsqlErrorDirective
@@ -1167,7 +1327,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # item_list_2 ::= { cursor_declaration | cursor_definition | function_declaration
   #                 | function_definition | procedure_declaration | procedure_definition } ...
-  where def plsqlDefinition =
+def plsqlDefinition =
       (%not (BEGIN | END))
       ( plsqlPragma
       | plsqlCursorDeclaration
@@ -1185,14 +1345,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # statements and declarations among the declarations, not text elsewhere.
   # $IF boolean_static_expression $THEN text [ $ELSIF boolean_static_expression $THEN text ]...
   # [ $ELSE text ] $END
-  where def plsqlSelection =
+def plsqlSelection =
       '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlStatement*
       ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlStatement* )*
       [ '$' ++ ELSE plsqlStatement* ]
       '$' ++ END
   end
 
-  where def plsqlItemSelection =
+def plsqlItemSelection =
       '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlItem*
       ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlItem* )*
       [ '$' ++ ELSE plsqlItem* ]
@@ -1200,13 +1360,13 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # $ERROR varchar2_static_expression $END
-  where def plsqlErrorDirective =
+def plsqlErrorDirective =
       '$' ++ 'ERROR' plsqlExpression '$' ++ END
   end
 
   # type_definition ::= { collection_type_definition | record_type_definition
   #                     | ref_cursor_type_definition | subtype_definition }
-  where def plsqlTypeDefinition =
+def plsqlTypeDefinition =
       TYPE identifier IS
       ( plsqlRecordType
       | plsqlRefCursorType
@@ -1251,25 +1411,25 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # subtype_definition ::= SUBTYPE subtype IS base_type [ constraint | CHARACTER SET character_set ]
   #                        [ NOT NULL ]
   # constraint ::= { precision [, scale ] | RANGE low_value .. high_value }
-  where def plsqlSubtypeDefinition =
+def plsqlSubtypeDefinition =
       'SUBTYPE' identifier IS plsqlDatatype
       [ RANGE plsqlExpression '.' ++ '.' plsqlExpression ]
       [ NOT NULL ] ';'
   end
 
   # cursor_declaration ::= CURSOR cursor [( cursor_parameter_dec [, cursor_parameter_dec ]... )] RETURN rowtype;
-  where def plsqlCursorDeclaration =
+def plsqlCursorDeclaration =
       CURSOR identifier [ plsqlCursorParameters ] RETURN plsqlDatatype ';'
   end
 
   # cursor_definition ::= CURSOR cursor [ ( cursor_parameter_dec [, cursor_parameter_dec ]... )]
   #                       [ RETURN rowtype] IS select_statement ;
-  where def plsqlCursorDefinition =
+def plsqlCursorDefinition =
       CURSOR identifier [ plsqlCursorParameters ] [ RETURN plsqlDatatype ] IS plsqlSql ';'
   end
 
   # cursor_parameter_dec ::= parameter [IN] datatype [ { := | DEFAULT } expression ]
-  where def plsqlCursorParameters =
+def plsqlCursorParameters =
       '(' plsqlCursorParameter ( ',' plsqlCursorParameter )* ')'
 
     where def plsqlCursorParameter =
@@ -1279,7 +1439,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # item_declaration ::= { collection_variable_decl | constant_declaration | cursor_variable_declaration
   #                      | exception_declaration | record_variable_declaration | variable_declaration }
-  where def plsqlItemDeclaration =
+def plsqlItemDeclaration =
       ( plsqlExceptionDeclaration
       | plsqlConstantDeclaration
       | plsqlVariableDeclaration
@@ -1287,25 +1447,25 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # exception_declaration ::= exception EXCEPTION;
-  where def plsqlExceptionDeclaration =  identifier EXCEPTION ';'  end
+def plsqlExceptionDeclaration =  identifier EXCEPTION ';'  end
 
   # constant_declaration ::= constant CONSTANT datatype [NOT NULL] { := | DEFAULT } expression ;
-  where def plsqlConstantDeclaration =
+def plsqlConstantDeclaration =
       identifier CONSTANT plsqlDatatype [ NOT NULL ] plsqlDefault ';'
   end
 
   # variable_declaration ::= variable datatype [ [ NOT NULL] {:= | DEFAULT} expression ] ;
   # The declarations of collection, cursor and record variables have the same form.
-  where def plsqlVariableDeclaration =
+def plsqlVariableDeclaration =
       identifier plsqlDatatype [ [ NOT NULL ] plsqlDefault ] ';'
   end
 
-  where def plsqlDefault =
+def plsqlDefault =
       ( plsqlBecomes | DEFAULT ) ( plsqlValue: plsqlExpression )
   end
 
   # The pragmas of chapter 14, each with its diagram.
-  where def plsqlPragma =
+def plsqlPragma =
       PRAGMA
       ( autonomousTransaction: AUTONOMOUS_TRANSACTION
       | seriallyReusable: SERIALLY_REUSABLE
@@ -1329,23 +1489,23 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # function_heading ::= FUNCTION function_name [ ( parameter_declaration [, parameter_declaration ] ) ]
   #                      RETURN datatype
-  where def plsqlFunctionHeading =
+def plsqlFunctionHeading =
       FUNCTION identifier [ plsqlParameters ] RETURN plsqlDatatype
   end
 
   # function_declaration ::= function_heading [ DETERMINISTIC | PIPELINED | PARALLEL_ENABLE
   #                          | RESULT_CACHE ]... ;
-  where def plsqlFunctionDeclaration =
+def plsqlFunctionDeclaration =
       plsqlFunctionHeading plsqlFunctionProperty* ';'
   end
 
   # function_definition ::= function_heading [ DETERMINISTIC | PIPELINED | PARALLEL_ENABLE
   #                         | RESULT_CACHE [ relies_on_clause ] ]... { IS | AS } { [ declare_section ] body | call_spec }
-  where def plsqlFunctionDefinition =
+def plsqlFunctionDefinition =
       plsqlFunctionHeading plsqlFunctionProperty* ( IS | AS ) plsqlSubprogramBody
   end
 
-  where def plsqlFunctionProperty =
+def plsqlFunctionProperty =
       ( deterministic: 'DETERMINISTIC'
       # PIPELINED { [ USING [schema.] implementation_type ] | { ROW | TABLE } POLYMORPHIC [ USING ... ] }
       | pipelined: 'PIPELINED' [ ( ROW | TABLE ) 'POLYMORPHIC' ] [ USING plsqlName ]
@@ -1367,17 +1527,17 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # procedure_heading ::= PROCEDURE procedure [ ( parameter_declaration [, parameter_declaration ]... ) ]
   # procedure_declaration ::= procedure_heading [ procedure_properties ] [ ; ]
-  where def plsqlProcedureDeclaration =
+def plsqlProcedureDeclaration =
       PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ';'
   end
 
   # procedure_definition ::= procedure_declaration { IS | AS } { [ declare_section ] body | call_spec }
-  where def plsqlProcedureDefinition =
+def plsqlProcedureDefinition =
       PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ( IS | AS ) plsqlSubprogramBody
   end
 
   # procedure_properties ::= [ { accessible_by_clause | default_collation_clause | invoker_rights_clause }... ]
-  where def plsqlProcedureProperty =
+def plsqlProcedureProperty =
       # ACCESSIBLE BY ( accessor [, accessor ]... ); accessor ::= [ unit_kind ] [schema.]unit_name
       ( accessibleBy: 'ACCESSIBLE' BY '(' plsqlAccessor ( ',' plsqlAccessor )* ')'
       # DEFAULT COLLATION collation_option
@@ -1391,14 +1551,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
     end
   end
 
-  where def plsqlSubprogramBody =
+def plsqlSubprogramBody =
       ( plsqlCallSpecification
       | [ plsqlDeclareSection ] plsqlBody
       )
   end
 
   # call_spec ::= { java_declaration | javascript_declaration | c_declaration }
-  where def plsqlCallSpecification =
+def plsqlCallSpecification =
       # LANGUAGE JAVA NAME string
       ( LANGUAGE 'JAVA' NAME stringLiteral
       # MLE { MODULE [ schema. ] module_name [ ENV [ env_schema. ] env_name ] SIGNATURE string
@@ -1431,7 +1591,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # parameter_declaration ::= parameter [ [ IN ] datatype [ { := | DEFAULT } expression ]
   #                         | { OUT | IN OUT } [ NOCOPY ] datatype ]
-  where def plsqlParameters =
+def plsqlParameters =
       '(' plsqlParameter ( ',' plsqlParameter )* ')'
 
     where def plsqlParameter =
@@ -1447,7 +1607,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # rowtype_attribute ::= { explicit_cursor | cursor_variable | db_table_or_view } %ROWTYPE
   # type_attribute ::= { ... | db_table_or_view.column | record_variable[.field ] | ... } %TYPE
   # The scalar data types are those of appendix E, "PL/SQL Predefined Data Types".
-  where def plsqlDatatype =
+def plsqlDatatype =
       ( plsqlScalarType
       | [ REF ] plsqlName [ '@' ++ identifier ]
         [ ( rowtypeAttribute: '%' ++ 'ROWTYPE'
@@ -1458,7 +1618,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # The types of more than one word, and those with a length, precision or scale (appendix E).
-  where def plsqlScalarType =
+def plsqlScalarType =
       ( 'DOUBLE' 'PRECISION'
       | 'LONG' 'RAW'
       | ( TIMESTAMP [ '(' plsqlSize ')' ] ( WITH [ 'LOCAL' ] TIME 'ZONE' ) )
@@ -1491,7 +1651,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | forall_statement | goto_statement | if_statement | null_statement | open_statement
   #   | open_for_statement | pipe_row_statement | plsql_block | raise_statement | return_statement
   #   | select_into_statement | sql_statement | while_loop_statement }, and procedure_call.
-  where def plsqlStatement =
+def plsqlStatement =
       plsqlLabel*
       (%not (END | ELSE | ELSIF | WHEN | EXCEPTION))
       # COVERAGE and INLINE go among the statements too ("COVERAGE Pragma", p. 46; "INLINE
@@ -1527,7 +1687,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # if_statement ::= IF boolean_expression THEN statement [ statement ]...
   #   [ ELSIF boolean_expression THEN statement [ statement ]... ]... [ ELSE statement [ statement ]... ] END IF ;
-  where def plsqlIf =
+def plsqlIf =
       IF plsqlExpression THEN plsqlStatement+
       ( ELSIF plsqlExpression THEN plsqlStatement+ )*
       [ ELSE plsqlStatement+ ]
@@ -1537,7 +1697,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # simple_case_statement ::= CASE selector WHEN (selector_value | dangling_predicate)
   #   [, selector_value | dangling_predicate]... THEN statement[statement]...; ... [ELSE ...] END CASE [label] ;
   # searched_case_statement ::= CASE WHEN boolean_expression THEN statement [ statement ]... ; ...
-  where def plsqlCase =
+def plsqlCase =
       CASE [ (%not WHEN) ( plsqlSelector: plsqlExpression ) ]
       ( WHEN plsqlSelectorValue ( ',' plsqlSelectorValue )* THEN plsqlStatement+ )+
       [ ELSE plsqlStatement+ ]
@@ -1545,12 +1705,12 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # basic_loop_statement ::= LOOP statement... END LOOP [ label ] ;
-  where def plsqlLoop =
+def plsqlLoop =
       LOOP plsqlStatement+ END LOOP [ (%not ';') identifier ] ';'
   end
 
   # while_loop_statement ::= WHILE boolean_expression LOOP statement... END LOOP [ label ] ;
-  where def plsqlWhileLoop =
+def plsqlWhileLoop =
       WHILE plsqlExpression plsqlLoop
   end
 
@@ -1559,11 +1719,11 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # iterator ::= iterand_decl [ , iterand_decl ] IN iteration_ctl_seq
   # iterand_decl ::= pls_identifier [ MUTABLE | IMMUTABLE ] [ constrained_type ]
   # iteration_ctl_seq ::= qual_iteration_ctl [, qual_iteration_ctl]...
-  where def plsqlForLoop =
+def plsqlForLoop =
       FOR plsqlIterator plsqlLoop
   end
 
-  where def plsqlIterator =
+def plsqlIterator =
       plsqlIterand [ ',' plsqlIterand ] IN plsqlIterationControl ( ',' plsqlIterationControl )*
 
     where def plsqlIterand =
@@ -1606,7 +1766,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # forall_statement ::= FORALL index IN bounds_clause [ SAVE EXCEPTIONS ] dml_statement;
   # bounds_clause ::= { lower_bound .. upper_bound | INDICES OF collection [ BETWEEN lower_bound
   #                   AND upper_bound ] | VALUES OF index_collection }
-  where def plsqlForall =
+def plsqlForall =
       'FORALL' identifier IN
       ( 'INDICES' OF plsqlName [ BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression ]
       | VALUES OF plsqlName
@@ -1622,7 +1782,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | bulk_collect_into_clause } [ using_clause ] | using_clause [ dynamic_returning_clause ]
   #   | dynamic_returning_clause ] ;
   # dynamic_returning_clause ::= { RETURNING | RETURN } { into_clause | bulk_collect_into_clause }
-  where def plsqlExecuteImmediate =
+def plsqlExecuteImmediate =
       EXECUTE IMMEDIATE ( plsqlDynamicText: plsqlExpression )
       [ plsqlInto [ plsqlUsing ]
       | plsqlUsing [ ( RETURNING | RETURN ) plsqlInto ]
@@ -1632,12 +1792,12 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # into_clause ::= INTO { variable [, variable ]... | record )
   # bulk_collect_into_clause ::= BULK COLLECT INTO { collection | :host_array } [, ...]...
-  where def plsqlInto =
+def plsqlInto =
       [ bulkCollect: 'BULK' 'COLLECT' ] INTO plsqlTarget ( ',' plsqlTarget )*
   end
 
   # using_clause ::= USING [ IN | OUT | IN OUT ] bind_argument [ [,] [ [ IN | OUT | IN OUT ] bind_argument ]...
-  where def plsqlUsing =
+def plsqlUsing =
       USING plsqlBind ( ',' plsqlBind )*
 
     where def plsqlBind =
@@ -1646,42 +1806,42 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # open_statement ::= OPEN cursor [ ( cursor_parameter [ [,] actual_cursor_parameter ]... ) ] ;
-  where def plsqlOpen =
+def plsqlOpen =
       OPEN plsqlCursorName [ plsqlArguments ] ';'
   end
 
   # open_for_statement ::= OPEN { cursor_variable | :host_cursor_variable} FOR select_statement
   #                        [ using_clause ] ;
   # The query may be text, as for EXECUTE IMMEDIATE.
-  where def plsqlOpenFor =
+def plsqlOpenFor =
       OPEN plsqlCursorName FOR ( plsqlSql | plsqlDynamicText: plsqlExpression ) [ plsqlUsing ] ';'
   end
 
   # fetch_statement ::= FETCH { cursor | cursor_variable | :host_cursor_variable }
   #                     { into_clause | bulk_collect_into_clause [ LIMIT numeric_expression ] } ;
-  where def plsqlFetch =
+def plsqlFetch =
       FETCH plsqlCursorName plsqlInto [ 'LIMIT' plsqlExpression ] ';'
   end
 
   # close_statement ::= CLOSE { cursor | cursor_variable | :host_cursor_variable } ;
-  where def plsqlClose =
+def plsqlClose =
       CLOSE plsqlCursorName ';'
   end
 
-  where def plsqlCursorName =  ( hostParameterSpecification | plsqlName )  end
+def plsqlCursorName =  ( hostParameterSpecification | plsqlName )  end
 
   # exit_statement ::= EXIT [ label ] [ WHEN boolean_expression ] ;
-  where def plsqlExit =
+def plsqlExit =
       EXIT [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
   end
 
   # continue_statement ::= CONTINUE [ label ] [ WHEN boolean_expression ] ;
-  where def plsqlContinue =
+def plsqlContinue =
       CONTINUE [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
   end
 
   # SET TRANSACTION, a statement of SQL of `sql_statement` (SQL Language Reference, SET TRANSACTION).
-  where def plsqlSetTransaction =
+def plsqlSetTransaction =
       SET TRANSACTION
       ( READ ( ONLY | WRITE )
       | ISOLATION LEVEL ( 'SERIALIZABLE' | READ 'COMMITTED' )
@@ -1692,7 +1852,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # assignment_statement ::= assignment_statement_target := expression ;
-  where def plsqlAssignment =
+def plsqlAssignment =
       plsqlTarget plsqlBecomes plsqlExpression ';'
   end
 
@@ -1700,28 +1860,35 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | :host_cursor_variable | object[.attribute[.attribute]...] | out_parameter | placeholder
   #   | record_variable[.field[.field]...] | scalar_variable }
   # placeholder ::= :host_variable[:indicator_variable]
-  where def plsqlTarget =
-      ( hostParameterSpecification
+def plsqlTarget =
+      ( plsqlHostParameter
       | identifier ( '.' identifier | plsqlArguments )*
       )
   end
 
+  # A host variable of Pro*COBOL, or an element of a host table, which the block binds to a
+  # PL/SQL table of INDEX BY BINARY_INTEGER: `:T(i)` (Pro*COBOL Programmer's Guide 10.2, 6-10 to
+  # 6-13; measured on Oracle Database Free 23.26.4: :1(2) := :1(1) in a block takes the array).
+def plsqlHostParameter =
+      hostParameterSpecification ( '.' identifier | plsqlArguments )*
+  end
+
   # procedure_call ::= procedure [ ( [ parameter [, parameter ]... ] ) ] ; and collection_method_call
   # ::= collection.{ DELETE [ ( index [, index ]... ) ] | EXTEND [ ... ] | TRIM ( number ) }
-  where def plsqlCall =
+def plsqlCall =
       plsqlName ( '.' plsqlMethodName | plsqlArguments )* ';'
   end
 
   # exception_handler ::= WHEN { exception [ OR exception ]... | OTHERS } THEN statement [ statement ]...
-  where def plsqlHandler =
+def plsqlHandler =
       WHEN ( OTHERS | plsqlName ( OR plsqlName )* ) THEN plsqlStatement+
   end
 
-  where def plsqlName =  identifier ( '.' identifier )*  end
+def plsqlName =  identifier ( '.' identifier )*  end
 
   # The names after a dot which are words of PL/SQL: the collection methods (DELETE, EXISTS, ...)
   # and the attributes of SQL%BULK_EXCEPTIONS.
-  where def plsqlMethodName =
+def plsqlMethodName =
       ( DELETE | EXISTS | 'EXTEND' | 'TRIM' | 'COUNT' | FIRST | LAST | 'LIMIT' | NEXT | PRIOR
       | identifier
       )
@@ -1730,15 +1897,15 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # expression, by "Operator Precedence" (Table 3-3, ch. 3, p. 28 of the PL/SQL Language Reference 26, from the
   # highest): ** ; +, - (identity, negation) ; *, / ; +, -, || ; comparison (=, <, >, <=, >=, <>,
   # !=, ~=, ^=, IS NULL, LIKE, BETWEEN, IN) ; NOT ; AND ; OR.
-  where def plsqlExpression =
+def plsqlExpression =
       plsqlAnd ( OR plsqlAnd )*
   end
 
-  where def plsqlAnd =
+def plsqlAnd =
       plsqlNot ( AND plsqlNot )*
   end
 
-  where def plsqlNot =
+def plsqlNot =
       ( NOT plsqlNot
       | plsqlComparison
       )
@@ -1749,12 +1916,13 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | LIKE pattern } | relational_operator expression } | ... }
   # and the comparisons of collections (ch. 6, "Collection Comparisons", p. 27): IS [NOT] EMPTY,
   # IS [NOT] A SET, [NOT] MEMBER [OF], [NOT] SUBMULTISET [OF].
-  where def plsqlComparison =
+def plsqlComparison =
       plsqlSimpleExpression [ plsqlComparisonTail ]
   end
 
-  where def plsqlComparisonTail =
-      ( IS [ NOT ] ( NULL | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
+def plsqlComparisonTail =
+      ( isJsonTail
+      | IS [ NOT ] ( NULL | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
       | [ NOT ] ( BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression
                 | IN '(' plsqlExpression ( ',' plsqlExpression )* ')'
                 | ( LIKE | 'LIKEC' | 'LIKE2' | 'LIKE4' ) plsqlSimpleExpression [ ESCAPE plsqlSimpleExpression ]
@@ -1765,7 +1933,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       )
   end
 
-  where def plsqlRelationalOperator =
+def plsqlRelationalOperator =
       ( notEqualsOp | '~' '=' | '<' '=' | '>' '=' | '=' | '<' | '>' )
   end
 
@@ -1774,7 +1942,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # The MULTISET operators of SQL on nested tables, nt1 MULTISET UNION [ ALL | DISTINCT ] nt2
   # ("Assigning Set Operation Results to Nested Table Variables", page 24 of chapter 6 of the
   # Language Reference 26; 5-13 of the User's Guide 10.1).
-  where def plsqlSimpleExpression =
+def plsqlSimpleExpression =
       plsqlTerm
       ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm
       | multiset: 'MULTISET' ( 'UNION' | 'INTERSECT' | 'EXCEPT' ) [ 'ALL' | 'DISTINCT' ] plsqlTerm
@@ -1782,48 +1950,61 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # The MOD operator, as 10 MOD 3 (LR 23, ch. 3, Expressions, MOD).
-  where def plsqlTerm =
+def plsqlTerm =
       plsqlFactor ( ( '*' | '/' | 'MOD' ) plsqlFactor )*
   end
 
-  where def plsqlFactor =
+def plsqlFactor =
       ( ( '+' | '-' ) plsqlFactor
       | plsqlPower
       )
   end
 
   # numeric_subexpression ::= ... [ ** exponent ]
-  where def plsqlPower =
+def plsqlPower =
       plsqlPrimary [ '*' ++ '*' plsqlFactor ]
   end
 
   # An inquiry directive, $$name, "can appear anywhere that a variable or literal of its type can
   # appear" (page 56 of chapter 3 of the Language Reference 26).
-  where def plsqlPrimary =
+def plsqlPrimary =
       ( inquiryDirective: '$' ++ '$' ++ identifier
       | plsqlCaseExpression
       | plsqlLiteral
-      | hostParameterSpecification
+      | plsqlHostParameter
       | plsqlSqlAttribute
       | plsqlParenthesized
       | plsqlSpecialFunction
       | jsonValue
       | jsonQuery
       | jsonExists
+      | jsonObject
+      | jsonArray
+      | jsonArrayagg
+      | jsonObjectagg
+      | jsonSerialize
+      | jsonTransform
+      | jsonDataguide
+      | jsonMergepatch
+      | jsonScalar
+      | jsonConstructor
+      | jsonEqual
+      | jsonTextcontains
+      | jsonTable
       | 'MOD' '(' plsqlExpression ',' plsqlExpression ')'
       | plsqlReference
       )
   end
 
   # ( expression ), or a query in parentheses.
-  where def plsqlParenthesized =
+def plsqlParenthesized =
       '(' ( plsqlSql | plsqlExpression ) ')'
   end
 
   # A name, with what may follow it: fields, attributes and methods after a dot, the arguments of a
   # call, a subscript or a qualified expression in parentheses, and the attributes of a cursor and of
   # a type after %: named_cursor_attribute ::= named_cursor%{ ISOPEN | FOUND | NOTFOUND | ROWCOUNT }.
-  where def plsqlReference =
+def plsqlReference =
       identifier
       ( '.' plsqlMethodName
       | plsqlArguments
@@ -1834,7 +2015,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # implicit_cursor_attribute ::= SQL% { ISOPEN | FOUND | NOTFOUND | ROWCOUNT | BULK_ROWCOUNT ( index )
   #   | BULK_EXCEPTIONS { .COUNT | ( index ).{ ERROR_INDEX | ERROR_CODE } } }
-  where def plsqlSqlAttribute =
+def plsqlSqlAttribute =
       SQL '%' ++
       ( 'ISOPEN' | 'FOUND' | 'NOTFOUND' | 'ROWCOUNT'
       | bulkRowcount: BULK_ROWCOUNT '(' plsqlExpression ')'
@@ -1845,7 +2026,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # The arguments of a call, the index of a collection, or the aggregate of a qualified expression:
   # qualified_expression ::= typemark ( ) | typemark (expr) | typemark ( aggregate ), with
   # positional, named (identifier [ | ] ... => expr), indexed and OTHERS choices, and FOR iterators.
-  where def plsqlArguments =
+def plsqlArguments =
       '(' [ plsqlArgument ( ',' plsqlArgument )* ] ')'
 
     where def plsqlArgument =
@@ -1860,7 +2041,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # The functions of SQL which PL/SQL has, whose arguments are no list of expressions (ch. 3, p. 47,
   # "SQL Functions in PL/SQL Expressions"; their syntax is that of the SQL Language Reference).
-  where def plsqlSpecialFunction =
+def plsqlSpecialFunction =
       ( 'CAST' '(' plsqlExpression AS plsqlDatatype ')'
       | 'TREAT' '(' plsqlExpression AS [ REF ] plsqlDatatype ')'
       | 'EXTRACT' '(' identifier FROM plsqlExpression ')'
@@ -1871,7 +2052,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # searched_case_expression ::= CASE WHEN boolean_expression THEN result_value [ WHEN ... ]... [ ELSE result_value] END
   # simple_case_expression ::= CASE selector WHEN (selector_value | dangling_predicate)
   #   [, selector_value | dangling_predicate]... THEN result_value [ ... ]... [ ELSE result_value] END
-  where def plsqlCaseExpression =
+def plsqlCaseExpression =
       CASE
       [ (%not WHEN) ( plsqlSelector: plsqlExpression ) ]
       ( WHEN plsqlSelectorValue ( ',' plsqlSelectorValue )* THEN plsqlExpression )+
@@ -1881,7 +2062,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # A value after WHEN, or a dangling_predicate: a comparison without its left operand, which takes
   # the selector (23ai, "CASE Statement" and "Expression").
-  where def plsqlSelectorValue =
+def plsqlSelectorValue =
       ( danglingPredicate: plsqlComparisonTail
       | plsqlExpression
       )
@@ -1889,7 +2070,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # The literals of ch. 3, "Literals" (p. 10): numbers, with an exponent and a suffix f or d, strings,
   # TRUE, FALSE and NULL, and the literals of dates, timestamps and intervals.
-  where def plsqlLiteral =
+def plsqlLiteral =
       ( plsqlNumber
       | nationalLiteral
       | stringLiteral
@@ -1902,14 +2083,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # 1, 1.5, .5, 1E10, 1.5e-3, 2.0F, 3D. The tokens split them: 1E10 is a number and a word.
-  where def plsqlNumber =
+def plsqlNumber =
       ( (@NUMBER _) [ ++ '.' ++ (%not '.') [ ++ (@NUMBER _) ] ] | '.' ++ (@NUMBER _) )
       [ ++ (@WORD _) [ ++ ( ( '+' | '-' ) ++ (@NUMBER _) | (@NUMBER _) ) ] ]
   end
 
   # A statement of SQL: a query, or INSERT, UPDATE, DELETE, MERGE, LOCK TABLE, COMMIT, ROLLBACK
   # and SAVEPOINT (sql_statement), walled at the semicolon or the closing parenthesis.
-  where def plsqlSql =
+def plsqlSql =
       ( %balancing
             <{ '(' } { ')' }>
             <{ '[' } { ']' }>
@@ -1933,18 +2114,17 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # "INSERT Statement Extensions" (page 118 of chapter 14 of the Language Reference 26):
   # insert_into_clause ::= INTO dml_expression_clause [ t_alias ]; values_clause ::= VALUES record.
-  where def plsqlInsertRecord =
+def plsqlInsertRecord =
       INSERT INTO tableName [ (%not VALUES) identifier ] VALUES plsqlName [ returningClause ]
   end
 
   # "UPDATE Statement Extensions" (page 188): update_set_clause ::= SET ROW = record, and
   # WHERE CURRENT OF a cursor or a condition.
-  where def plsqlUpdateRow =
+def plsqlUpdateRow =
       UPDATE tableName [ (%not SET) identifier ] SET ROW '=' plsqlName
       [ WHERE ( CURRENT OF plsqlName | searchCondition ) ]
       [ returningClause ]
   end
-end
 
 # Pro*COBOL: the host variable can be without its colon (G 10-17), and the text, which "can only
 # be a DELETE, INSERT, or UPDATE statement", without its quotes (G E-32).
@@ -2569,14 +2749,135 @@ def alterStatement =
       | SESSION                                      # IBM, Oracle
       )
     ]
-
+    [ sessionSet | tableAlteration ]
     [unknown: --> eof]
+
+  # Oracle: alter_session_set_clause, the parameters of the session by their names, as many as one
+  # likes (SQL Language Reference 23ai, ALTER SESSION, page 105 of chapter 11, and
+  # alter_session_set_clause::=, page 106; several in one, page 110). A value is a literal or a
+  # name, as TRUE or AMERICAN.
+  where def sessionSet =
+      SET sessionParameter+
+
+    where def sessionParameter =
+        identifier '=' ( stringLiteral | signedNumericLiteral | numericLiteral | identifier )
+    end
+  end
+
+  # Oracle: the actions of ALTER TABLE (ALTER TABLE, SQL Language Reference 23ai, chapter 12).
+  where def tableAlteration =
+      tableName alterAction (',' alterAction)*
+  end
+
+  where def alterAction =
+      ( ADD ( '(' addItem (',' addItem)* ')' | addItem )
+      | MODIFY ( '(' columnModification (',' columnModification)* ')' | columnModification )
+      | DROP ( COLUMN columnReference
+             | '(' columnReference (',' columnReference)* ')'
+             | CONSTRAINT identifier
+             | PRIMARY KEY
+             | UNIQUE '(' columnReference (',' columnReference)* ')'
+             | PARTITION identifier
+             )
+      | RENAME ( COLUMN columnReference TO columnReference
+               | CONSTRAINT identifier TO identifier
+               | TO identifier
+               )
+      | ( ENABLE | DISABLE ) ( CONSTRAINT identifier | PRIMARY KEY | ALL TRIGGERS | TABLE LOCK )
+      | tableTailOption
+      )
+
+    where def addItem =
+        ( tableConstraint
+        | tableElement
+        | partitionDefinition
+        )
+    end
+
+    where def columnModification =
+        columnReference [ dataType ] ( columnConstraint )*
+    end
+  end
 end
 
 
+# create_package: [schema.]name [sharing_clause] [default_collation_clause] [invoker_rights_clause]
+# [accessible_by_clause] IS | AS package_item_list END [name]; (PL/SQL Language Reference 23,
+# "CREATE PACKAGE Statement", 15-35 to 15-39).
+def packageSpecification =
+    plsqlName plsqlProcedureProperty* ( IS | AS )
+    plsqlItem*
+    END [ (%not ';') identifier ]
+end
+
+# create_package_body: [schema.]name [sharing_clause] IS | AS [declare_section] [initialize_section]
+# END [name]; with initialize_section ::= BEGIN statement [ EXCEPTION exception_handler ]... (PL/SQL
+# Language Reference 23, "CREATE PACKAGE BODY Statement", 15-39 to 15-41).
+def packageBodyDefinition =
+    plsqlName ( IS | AS )
+    plsqlDeclareSection
+    [ BEGIN plsqlStatement+ [ EXCEPTION plsqlHandler+ ] ]
+    END [ (%not ';') identifier ]
+end
+
+# Oracle: CREATE [OR REPLACE] FUNCTION and PROCEDURE with the block of PL/SQL (CREATE FUNCTION and
+# CREATE PROCEDURE, SQL Language Reference 23ai), by the PL/SQL rules of a block (plsqlBody).
+def storedSubprogram =
+    ( FUNCTION identifier [ plsqlParameters ] RETURN plsqlDatatype plsqlFunctionProperty* ( IS | AS ) plsqlSubprogramBody
+    | PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ( IS | AS ) plsqlSubprogramBody
+    )
+end
+
+# Oracle: CREATE [OR REPLACE] TRIGGER ... BEFORE | AFTER | INSTEAD OF event ... ON table [FOR EACH ROW]
+# [WHEN (condition)] body (CREATE TRIGGER, SQL Language Reference 23ai).
+def triggerDefinition =
+    TRIGGER identifier
+    ( BEFORE | AFTER | INSTEAD OF )
+    triggerEvent ( OR triggerEvent )*
+    ON tableName
+    [ FOR EACH ROW ]
+    [ FOLLOWS identifier ]
+    [ ( ENABLE | DISABLE ) ]
+    [ triggerWhen ]
+    ( [ DECLARE plsqlDeclareSection ] plsqlBody )
+
+  where def triggerEvent =
+      ( INSERT
+      | DELETE
+      | UPDATE [ OF columnReference (',' columnReference)* ]
+      )
+  end
+
+  where def triggerWhen =
+      WHEN '('
+        ( %balancing
+              <{ '(' } { ')' }>
+              <{ '[' } { ']' }>
+              <{ '{' } { '}' }>
+              <{ leftBracketTrigraph } { rightBracketTrigraph }>
+            ( ( searchCondition | unknown: _* ) %upto { %notnested ')' } )
+        )
+      ')'
+  end
+end
+
 def createStatement =
     CREATE
-    [ subject :
+    # Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23, 6.8.1,
+    # 6-16; SQLWARN5, 8-10), "hybrid" statements of PL/SQL which the precompiler scans as PL/SQL, where
+    # `:=` is an assignment and not a host variable.
+    ( [ OR REPLACE ]
+      [ EDITIONABLE | NONEDITIONABLE ]
+      ( PACKAGE
+        ( BODY packageBodyDefinition
+        | packageSpecification
+        )
+      | [ EDITIONING ] [ FORCE | NOFORCE ] VIEW viewDefinition
+      | storedSubprogram
+      | triggerDefinition
+      )
+    | subject: SEQUENCE sequenceDefinition
+    | [ subject :
       ( [PUBLIC] ALIAS                                # [IBM DB2 SQL Statements]
       | ASSERTION
       | CAST
@@ -2585,8 +2886,8 @@ def createStatement =
       | DATABASE                                      # [IBM DB2 SQL Statements]
       | DOMAIN
       | FUNCTION
-      | [UNIQUE [WHERE NOT NULL]]
-         INDEX                                        # [IBM DB2 SQL Statements]
+      | [ UNIQUE [WHERE NOT NULL] | BITMAP ]
+         INDEX                                        # [IBM DB2 SQL Statements], Oracle
       | MASK                                          # [IBM DB2 SQL Statements]
       | [ INSTANCE
         | STATIC
@@ -2601,12 +2902,10 @@ def createStatement =
       | SEQUENCE
       | SPECIFIC METHOD
       | STOGROUP                                      # [IBM DB2 SQL Statements]
-      | SYNONYM                                       # [IBM DB2 SQL Statements]
-      | [ (GLOBAL | LOCAL) TEMPORARY
-        | AUXILIARY                                   # [IBM DB2 SQL Statements]
-        | AUX                                         # [IBM DB2 SQL Statements]
-        ] 
-        TABLE
+      | [PUBLIC] SYNONYM                              # [IBM DB2 SQL Statements], Oracle
+      | globalTempTable: ( GLOBAL | LOCAL ) TEMPORARY TABLE
+      | [ AUXILIARY | AUX ] TABLE                    # [IBM DB2 SQL Statements]
+      | TABLE
       | [LOB]
         TABLESPACE                                    # [IBM DB2 SQL Statements]
       | (TRANSFORM | TRANSFORMS)
@@ -2616,18 +2915,49 @@ def createStatement =
       | TYPE
       | VARIABLE                                      # [IBM DB2 SQL Statements]
       | [RECURSIVE] VIEW
+      | materializedView: MATERIALIZED VIEW
       )
     ]
 
     [ indexDefinition
     | viewDefinition
     | tableDefinition
+    | synonymDefinition
     ]
+    )
     [unknown: --> eof]
+
+  # Oracle: create_sequence::= (SQL Language Reference 23ai, CREATE SEQUENCE, page 3 of chapter 15).
+  where def sequenceDefinition =
+      [IF NOT EXISTS] tableName
+      [ SHARING '=' ( METADATA | DATA | NONE ) ]
+      sequenceOption*
+
+    where def sequenceOption =
+        ( ( INCREMENT BY | START WITH ) signedOrUnsigned
+        | MAXVALUE signedOrUnsigned | NOMAXVALUE
+        | MINVALUE signedOrUnsigned | NOMINVALUE
+        | CYCLE | NOCYCLE
+        | CACHE numericLiteral | NOCACHE
+        | ORDER | NOORDER
+        | KEEP | NOKEEP
+        | SCALE [ EXTEND | NOEXTEND ] | NOSCALE
+        | SHARD [ EXTEND | NOEXTEND ] | NOSHARD
+        | SESSION | GLOBAL
+        )
+    end
+
+    where private def signedOrUnsigned =  ( signedNumericLiteral | numericLiteral )  end
+  end
 
   where def viewDefinition =
       tableName [ '(' columnReference (',' columnReference)* ')' ]
       AS (selectStatement | withSelectStatement)
+  end
+
+  # Oracle: CREATE [PUBLIC] SYNONYM [schema.]synonym FOR [schema.]object [@dblink] (CREATE SYNONYM).
+  where def synonymDefinition =
+      tableName FOR tableName
   end
 
   where def tableDefinition =
@@ -2636,40 +2966,162 @@ def createStatement =
       | LIKE tableName
       )
       [IN [DATABASE] tableName]                      # [IBM DB2 SQL Statements]
+      [ organization ]
+      tableTailOption*
 
-    where def tableElement =
-        ( tableConstraint
-        | columnReference dataType (columnConstraint)*
-        )
+    # Oracle: ORGANIZATION HEAP and INDEX of physical_properties::= (SQL Language Reference 23ai, CREATE
+    # TABLE, page 53 of chapter 15); their further clauses are not here.
+    where def organization =
+        ORGANIZATION ( HEAP | INDEX )
     end
-
-    where def columnConstraint =
-        ( [CONSTRAINT identifier]
-          ( [NOT] NULL
-          | PRIMARY KEY
-          | UNIQUE
-          | references
-          )
-        | FOR (BIT | SBCS | MIXED) DATA
-        | [WITH] DEFAULT [(%not (NOT | PRIMARY | UNIQUE)) valueExpression]
-        )
-    end
-
-    where def tableConstraint =
-        [CONSTRAINT identifier]
-        ( (PRIMARY KEY | UNIQUE) columnList
-        | FOREIGN KEY columnList references
-        )
-    end
-
-    where def references =
-        REFERENCES tableName [columnList]
-        (ON (DELETE | UPDATE) (CASCADE | RESTRICT | SET NULL | NO ACTION))*
-    end
-
-    where def columnList =  '(' columnReference (',' columnReference)* ')'  end
   end
 end
+
+
+# Oracle: the clauses after the columns of CREATE TABLE and in ALTER TABLE: ON COMMIT, LOB storage,
+# partitioning and physical attributes (CREATE TABLE, pages 20 to 34 of chapter 15 of the SQL Language
+# Reference 23ai).
+def tableTailOption =
+    ( onCommit: ON COMMIT ( DELETE | PRESERVE ) ROWS
+    | lobStorage
+    | partitionClause
+    | physicalOption
+    )
+end
+
+def physicalOption =
+    ( TABLESPACE identifier
+    | ( PCTFREE | PCTUSED | INITRANS | MAXTRANS ) numericLiteral
+    | storageClause
+    | LOGGING | NOLOGGING
+    | COMPRESS [ ( BASIC | FOR identifier [ identifier ] ) ] | NOCOMPRESS
+    | CACHE | NOCACHE
+    | PARALLEL [ numericLiteral ] | NOPARALLEL
+    | MONITORING | NOMONITORING
+    | SEGMENT CREATION ( IMMEDIATE | DEFERRED )
+    | ( ENABLE | DISABLE ) ROW MOVEMENT
+    )
+end
+
+def storageClause =
+    STORAGE '(' storageOption* ')'
+end
+
+def storageOption =
+    ( INITIAL | NEXT | MINEXTENTS | MAXEXTENTS | PCTINCREASE | FREELISTS | OPTIMAL ) storageValue
+end
+
+def storageValue =
+    ( UNLIMITED
+    | numericLiteral [ ( 'K' | 'M' | 'G' | 'T' ) ]
+    | identifier
+    )
+end
+
+# Oracle: LOB (column) STORE AS [SECUREFILE | BASICFILE] [(...)] [name] (lob_parameters) (CREATE TABLE).
+def lobStorage =
+    LOB '(' columnReference (',' columnReference)* ')'
+    STORE AS [ ( SECUREFILE | BASICFILE ) ] [ identifier ] '(' lobParameter* ')'
+
+  where def lobParameter =
+      ( TABLESPACE identifier
+      | ( ENABLE | DISABLE ) STORAGE IN ROW
+      | STORAGE '(' storageOption* ')'
+      | CHUNK numericLiteral
+      | PCTVERSION numericLiteral
+      | RETENTION [ AUTO ]
+      | CACHE | NOCACHE | LOGGING | NOLOGGING | COMPRESS | NOCOMPRESS
+      )
+  end
+end
+
+# Oracle: partition_clause::=, PARTITION BY RANGE | LIST | HASH (columns) with its partitions (CREATE
+# TABLE, "Partitioning" of the SQL Language Reference 23ai).
+def partitionClause =
+    PARTITION BY ( partitionByRange: RANGE | partitionByHash: HASH | partitionByList: LIST ) '(' extendedValueExpression (',' extendedValueExpression)* ')'
+    partitionCount*
+    [ '(' partitionDefinition (',' partitionDefinition)* ')' ]
+    partitionCount*
+
+  where def partitionCount =
+      ( PARTITIONS numericLiteral
+      | SUBPARTITIONS numericLiteral
+      | STORE IN '(' identifier (',' identifier)* ')'
+      )
+  end
+end
+
+def partitionDefinition =
+    PARTITION identifier [ partitionValues ] physicalOption*
+
+  where def partitionValues =
+      ( VALUES LESS THAN '(' ( MAXVALUE | extendedValueExpression (',' extendedValueExpression)* ) ')'
+      | VALUES '(' partitionListValue (',' partitionListValue)* ')'
+      )
+    where def partitionListValue =  ( DEFAULT | extendedValueExpression )  end
+  end
+end
+
+def tableElement =
+    ( tableConstraint
+    | columnReference dataType (columnConstraint)*
+    )
+end
+
+def columnConstraint =
+    ( [CONSTRAINT identifier]
+      ( [NOT] NULL
+      | PRIMARY KEY
+      | UNIQUE
+      | checkConstraint
+      | references
+      )
+    | FOR (BIT | SBCS | MIXED) DATA
+    | [WITH] DEFAULT [(%not (NOT | PRIMARY | UNIQUE)) valueExpression]
+    | [NOT] DEFERRABLE [ INITIALLY ( IMMEDIATE | DEFERRED ) ]
+    | ( ENABLE | DISABLE | VALIDATE | NOVALIDATE )
+    | identityColumn: GENERATED ( ALWAYS | BY DEFAULT [ ON NULL ] ) AS IDENTITY [ '(' identityOption* ')' ]
+    | virtualColumn: GENERATED ALWAYS AS '(' extendedValueExpression ')' [ VIRTUAL ]
+    )
+
+  # Oracle: the options of GENERATED ... AS IDENTITY in parentheses (CREATE TABLE, 12.1 and later).
+  where def identityOption =
+      ( ( START WITH | INCREMENT BY | MINVALUE | MAXVALUE | CACHE ) ( signedNumericLiteral | numericLiteral )
+      | NOMINVALUE | NOMAXVALUE | NOCYCLE | NOCACHE | CYCLE | ORDER | NOORDER | KEEP | NOKEEP | NOSCALE
+      )
+  end
+end
+
+def tableConstraint =
+    [CONSTRAINT identifier]
+    ( (PRIMARY KEY | UNIQUE) columnList
+    | FOREIGN KEY columnList references
+    | checkConstraint
+    )
+end
+
+# Oracle: CHECK (condition) as a column or table constraint (CREATE TABLE).
+def checkConstraint =
+    CHECK '('
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+            <{ leftBracketTrigraph } { rightBracketTrigraph }>
+          ( ( searchCondition | unknown: _* ) %upto { %notnested ')' } )
+      )
+    ')'
+end
+
+def references =
+    REFERENCES tableName [columnList]
+    (ON (DELETE | UPDATE) (CASCADE | RESTRICT | SET NULL | NO ACTION))*
+    [ ( [NOT] DEFERRABLE [ INITIALLY ( IMMEDIATE | DEFERRED ) ] ) ]
+    [ ( ENABLE | DISABLE ) ]
+end
+
+def columnList =  '(' columnReference (',' columnReference)* ')'  end
+
 
 # Db2 CREATE INDEX body: name ON table (key-columns) followed by the physical storage option list.
 def indexDefinition =                                # [IBM DB2 SQL Statements]
@@ -2680,7 +3132,9 @@ def indexDefinition =                                # [IBM DB2 SQL Statements]
     [unknown: --> eof]
 
   where def indexKeyColumn =
-      columnReference [ ASC | DESC | RANDOM ]
+      ( caseExpression | extendedValueExpression | columnReference )
+      [ ascending: ASC | descending: DESC | RANDOM ]
+      [ nulls: NULLS ( FIRST | LAST ) ]
   end
 
   # Common options, and unknown escape absorbs any rarer option keyword.
@@ -2695,7 +3149,21 @@ def indexDefinition =                                # [IBM DB2 SQL Statements]
       | ERASE       ( YES | NO )
       | CLOSE       ( YES | NO )
       | COPY        ( YES | NO )
-      | COMPRESS    ( YES | NO )
+      | COMPRESS    [ ( YES | NO ) ]
+      | storageClause
+      | TABLESPACE identifier
+      | INITRANS numericLiteral
+      | MAXTRANS numericLiteral
+      | LOGGING | NOLOGGING
+      | COMPUTE STATISTICS
+      | NOCOMPRESS
+      | PARALLEL [ numericLiteral ] | NOPARALLEL
+      | LOCAL
+      | ONLINE
+      | [NOT] CACHE
+      | REVERSE
+      | ( VISIBLE | INVISIBLE )
+      | UNUSABLE
       | [NOT] PADDED
       | [NOT] CLUSTER
       | DEFINE      ( YES | NO )
@@ -2733,7 +3201,7 @@ def dropStatement =
 
     [ IF EXISTS ]
     [ tableName ]
-    [ RESTRICT | CASCADE ]
+    [ RESTRICT | CASCADE [ CONSTRAINTS ] | PURGE ]
     [unknown: --> eof]
 end
 
@@ -2832,13 +3300,21 @@ hiding def term =
       (%not ( comparisonOp | [NOT] BETWEEN ))
 
     | jsonExists
+    | isJson
+    | jsonEqual
+    | jsonTextcontains
     | existsPredicate
     | inPredicate
     | nullPredicate
     | likePredicate
     | comparison
+    # Oracle: a BOOLEAN column or literal alone, as in WHERE C1 AND NOT C2 ("Boolean Data Type", pages
+    # 35 to 37 of chapter 2 of the SQL Language Reference 23ai).
+    | booleanCondition
     | unknown: _*
     )
+
+  where def booleanCondition =  comparand (%at eof)  end
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2957,6 +3433,58 @@ def comparison =
   end
 end
 
+# A sort key of ORDER BY: an expression, optionally with a direction and NULLS FIRST | LAST ("order_by_clause::=,
+# page 53 of chapter 19 of the SQL Language Reference 23ai").
+def sortKey =
+    ( caseExpression | extendedValueExpression )
+    [ ascending: ASC | descending: DESC ]
+    [ nulls: NULLS ( FIRST | LAST ) ]
+end
+
+# Oracle: PARTITION BY and ORDER BY of an analytic clause ("Analytic Functions" and
+# "analytic_clause::=", SQL Language Reference 23ai).
+def analyticPartition =
+    PARTITION BY extendedValueExpression (',' extendedValueExpression)*
+end
+
+def analyticOrder =
+    ORDER [ SIBLINGS ] BY sortKey (',' sortKey)*
+end
+
+# Oracle: windowing_clause::= (ROWS | RANGE | GROUPS) (BETWEEN bound AND bound | bound) [EXCLUDE ...]
+# (SELECT, page 50 of chapter 19 of the SQL Language Reference 23ai).
+def windowing =
+    ( ROWS | RANGE | GROUPS )
+    ( BETWEEN windowBound AND windowBound
+    | windowBound
+    )
+    [ EXCLUDE ( CURRENT ROW | GROUP | TIES | NO OTHERS ) ]
+
+  where def windowBound =
+      ( UNBOUNDED ( PRECEDING | FOLLOWING )
+      | CURRENT ROW
+      | extendedValueExpression ( PRECEDING | FOLLOWING )
+      )
+  end
+end
+
+# Oracle: OVER (analytic_clause) or OVER window_name after a function ("Analytic Functions" of the
+# SQL Language Reference 23ai).
+def analyticSuffix =
+    OVER ( identifier
+         | '(' [ analyticPartition ] [ analyticOrder ] [ windowing ] ')'
+         )
+end
+
+# Oracle: KEEP (DENSE_RANK FIRST | LAST ORDER BY ...) and WITHIN GROUP (ORDER BY ...) after an aggregate
+# (first_value::= and "LISTAGG" of the SQL Language Reference 23ai).
+def aggregateSuffix =
+    ( KEEP '(' DENSE_RANK ( FIRST | LAST ) analyticOrder ')'
+    | WITHIN GROUP '(' analyticOrder ')'
+    | analyticSuffix
+    )
+end
+
 # A comparand, optionally continued with arithmetic whose terms are
 # further comparands or Db2 durations (CURRENT DATE - 15 DAYS).
 # Stops at the first thing it does not recognise, then falls to uniknown water.
@@ -2966,8 +3494,36 @@ hiding def valueExpression =
     ( arithmeticOperator [sign] ( interval | duration | comparand ) )*
 end
 
-def interval =                                       # PostgreSQL
-    'INTERVAL' stringLiteral
+# PostgreSQL: INTERVAL '1 day'. Oracle: INTERVAL '2-3' YEAR TO MONTH, INTERVAL '4 05:06' DAY TO MINUTE,
+# with the precisions of its fields (interval_year_to_month::= and interval_day_to_second::=, pages 70
+# and 71 of chapter 2 of the SQL Language Reference 23ai).
+def interval =
+    'INTERVAL' stringLiteral [ intervalQualifier ]
+
+  where def intervalQualifier =
+      ( ( YEAR | MONTH | DAY | HOUR | MINUTE ) [ '(' numericLiteral ')' ]
+        [ TO ( YEAR | MONTH | DAY | HOUR | MINUTE | SECOND [ '(' numericLiteral ')' ] ) ]
+      | SECOND [ '(' numericLiteral [ ',' numericLiteral ] ')' ]
+      )
+  end
+end
+
+# Oracle: DATE '1998-12-25' and TIMESTAMP '1997-01-31 09:26:50.124 +02:00' ("Datetime Literals", pages
+# 66 to 68 of chapter 2 of the SQL Language Reference 23ai).
+def datetimeLiteral =
+    ( DATE | TIMESTAMP ) stringLiteral
+end
+
+# Oracle: a cell of a measure of the model_clause, B[1] or B[CV(A) - 1, 2], in a rule or the condition
+# of ITERATE (SQL Language Reference 23, SELECT, cell_assignment::= and "model_rules_clause", 19-53).
+def cellReference =
+    identifier '[' extendedValueExpression ( ',' extendedValueExpression )* ']'
+end
+
+# Oracle: TRUE and FALSE, of the BOOLEAN data type ("Boolean Data Type", page 34 of chapter 2 of the
+# SQL Language Reference 23ai).
+def booleanLiteral =
+    ( TRUE | FALSE )
 end
 
 def duration =                                       # [IBM DB2 SQL Statements]
@@ -2988,7 +3544,9 @@ private def concatOperator =  ( '|' ++ '|' | CONCAT )  end
 hiding def comparand =
     ( specialRegister
     | sequenceReference
-    | hostParameterSpecification
+    # An element `:T(i)` of a host table in a statement of SQL of a block of PL/SQL (Pro*COBOL
+    # Programmer's Guide 10.2, 6-10 to 6-13; measured: SELECT LENGTH(:1(2)) INTO :2 FROM DUAL).
+    | hostParameterSpecification [ plsqlArguments ]
     | hexLiteral
     # [Fujitsu] The dynamic parameter and the national literal (8.3.4, p. 447, and 8.3.2.3, p. 445 of
     # NetCOBOL V12.2).
@@ -2997,15 +3555,43 @@ hiding def comparand =
     | stringLiteral
     | numericLiteral
     | signedNumericLiteral
+    | datetimeLiteral
+    | interval
+    | booleanLiteral
+    | cellReference
+    | extractExpression
+    | priorOperand
+    | connectByRootOperand
     | subquery
     # Before the generic call, which would take their clauses as water.
     | jsonValue
     | jsonQuery
-    | scalarFunctionCall
+    | jsonObject
+    | jsonArray
+    | jsonArrayagg
+    | jsonObjectagg
+    | jsonSerialize
+    | jsonTransform
+    | jsonDataguide
+    | jsonMergepatch
+    | jsonScalar
+    | jsonConstructor
     | pseudocolumn
+    # columnReference before scalarFunctionCall: U.K (+) of an outer join is no call of a function U.K.
     | columnReference
+    | scalarFunctionCall [analyticSuffix]
     )
 end
+
+# Oracle: EXTRACT (field FROM expr) ("EXTRACT (datetime)", SQL Language Reference 23ai).
+def extractExpression =
+    EXTRACT '(' identifier FROM extendedValueExpression ')'
+end
+
+# Oracle: PRIOR expr and CONNECT_BY_ROOT expr in a query with CONNECT BY (hierarchical_query_clause::=,
+# SQL Language Reference 23ai, SELECT, page 41 of chapter 19).
+def priorOperand =  PRIOR comparand  end
+def connectByRootOperand =  CONNECT_BY_ROOT comparand  end
 
 # An explicitly signed number in operand position (X = +0).
 def signedNumericLiteral =
@@ -3202,6 +3788,276 @@ def jsonVarchar2 =
     [ jsonTruncate: 'TRUNCATE' ]
 end
 
+# JSON_OBJECT, JSON_ARRAY, JSON_ARRAYAGG, JSON_OBJECTAGG, JSON_TABLE, JSON_SERIALIZE, JSON_TRANSFORM,
+# JSON_DATAGUIDE, JSON_MERGEPATCH, JSON_SCALAR, IS JSON, JSON_EQUAL and JSON_TEXTCONTAINS of Oracle:
+# one rule each for SQL and for PL/SQL, by the diagrams of the SQL Language Reference 12.1 to 26
+# (sql-img-text-* of reference/oracle): what any of them has, in their order. Strict mode says which
+# release added each part (later_sql and later_plsql of pro_cobol.rs).
+
+# JSON_on_null_clause: { NULL | ABSENT } ON NULL (12.2 to 26).
+def jsonOnNull =  ( NULL | 'ABSENT' ) ON NULL  end
+
+# JSON_returning_clause and JSON_agg_returning_clause: RETURNING { VARCHAR2 [ ( size [ BYTE | CHAR ]
+# [ TRUNCATE ] ) ] [ WITH TYPENAME ] | CLOB | BLOB | JSON | BOOLEAN | VECTOR }. The types which came
+# later than a function are reported by pro_cobol.rs.
+def jsonReturning =
+    RETURNING
+    ( jsonVarchar2
+    | jsonReturningClob: 'CLOB'
+    | jsonReturningBlob: 'BLOB'
+    | jsonReturningJson: 'JSON'
+    | jsonReturningBoolean: 'BOOLEAN'
+    | jsonReturningVector: 'VECTOR'
+    )
+    [ jsonWithTypename: 'WITH' 'TYPENAME' ]
+end
+
+# JSON_OBJECT ( [ KEY ] expr VALUE expr [ FORMAT JSON ] | expr : expr | expr [ FORMAT JSON ] | * , ... )
+# [ ON NULL ] [ RETURNING ] [ STRICT ] [ WITH UNIQUE KEYS ]. The wildcard and the entry of a column
+# (expr : expr) came with 19.
+def jsonObject =
+    JSON_OBJECT '(' jsonObjectEntries [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+end
+
+def jsonObjectEntries =
+    ( jsonObjectStar: '*'
+    | jsonObjectEntry ( ',' jsonObjectEntry )*
+    )
+end
+
+def jsonObjectEntry =
+    ( jsonObjectWildcard: identifier ( '.' identifier )* '.' '*'
+    | jsonObjectKeyValue: [ 'KEY' ] extendedValueExpression 'VALUE' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    | jsonObjectColon: extendedValueExpression ':' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    | jsonObjectValue: extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    )
+end
+
+# JSON_ARRAY ( expr [ FORMAT JSON ] [, ...] ) [ ON NULL ] [ RETURNING ] [ STRICT ] [ WITH UNIQUE KEYS ],
+# or of a query (JSON_ARRAY_query_content, 23).
+def jsonArray =
+    JSON_ARRAY '(' ( jsonArrayQuery | [ jsonArrayElement ( ',' jsonArrayElement )* ] )
+    [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+
+  where def jsonArrayQuery =
+      (%at ( SELECT | WITH ))
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+          ( ( selectStatement | withSelectStatement ) %upto { %notnested ( ')' | RETURNING | 'STRICT' | 'ABSENT' ON | NULL ON ) } ) )
+  end
+end
+
+def jsonArrayElement =  extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]  end
+
+# JSON { JSON_OBJECT_content } (19) and JSON [ JSON_ARRAY_content ] (20), the forms of JSON_OBJECT and
+# JSON_ARRAY with braces and brackets (json_object::=, page 152 of the SQL Language Reference 19c;
+# json_array::=, 7-154 of 20c).
+def jsonConstructor =
+    'JSON'
+    ( jsonObjectBraces: '{' [ jsonObjectEntries ] [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] '}'
+    | jsonArrayBrackets: '[' [ jsonArrayElement ( ',' jsonArrayElement )* ] [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] ']'
+    )
+end
+
+# FILTER ( WHERE condition ), after JSON_ARRAYAGG and JSON_OBJECTAGG (23).
+def jsonFilter =
+    'FILTER' '(' 'WHERE'
+    ( %balancing
+          <{ '(' } { ')' }>
+          <{ '[' } { ']' }>
+          <{ '{' } { '}' }>
+        ( ( searchCondition | unknown: _* ) %upto { %notnested ')' } ) )
+    ')'
+end
+
+# JSON_ARRAYAGG ( expr [ FORMAT JSON ] [ ORDER BY ... ] [ ON NULL ] [ RETURNING ] [ STRICT ] )
+# [ FILTER ( WHERE condition ) ].
+def jsonArrayagg =
+    JSON_ARRAYAGG '(' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ] [ jsonAggOrder: 'ORDER' 'BY' jsonAggSortKey ( ',' jsonAggSortKey )* ]
+    [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+    [ jsonFilter ]
+
+  where def jsonAggSortKey =
+      extendedValueExpression [ 'ASC' | 'DESC' ] [ 'NULLS' ( 'FIRST' | 'LAST' ) ]
+  end
+end
+
+# JSON_OBJECTAGG ( [ KEY ] key VALUE value [ FORMAT JSON ] [ ON NULL ] [ RETURNING ] [ STRICT ]
+# [ WITH UNIQUE KEYS ] ) [ FILTER ( WHERE condition ) ].
+def jsonObjectagg =
+    JSON_OBJECTAGG '(' [ 'KEY' ] extendedValueExpression 'VALUE' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+    [ jsonFilter ]
+end
+
+# JSON_TABLE ( expr [ FORMAT JSON ] [ , path ] [ ON ERROR ] [ TYPE ( STRICT | LAX ) ] [ ON EMPTY ]
+# COLUMNS ( ... ) ) of a FROM clause. The column definitions have many forms (JSON_columns_clause), and
+# are taken as water; each of its parentheses is balanced.
+def jsonTable =
+    JSON_TABLE '(' jsonInput [ ',' jsonPath ]
+    [ jsonTableOnError ]
+    [ jsonTypeMode ]
+    [ jsonTableOnEmpty ]
+    jsonColumnsClause ')'
+
+  where def jsonTableOnError =
+      ( 'ERROR' | NULL | DEFAULT jsonDefaultLiteral ) ON 'ERROR'
+  end
+
+  where def jsonTableOnEmpty =
+      ( 'ERROR' | NULL ) ON 'EMPTY'
+  end
+
+  where def jsonDefaultLiteral =  ( stringLiteral | numericLiteral | signedNumericLiteral )  end
+
+  # COLUMNS ( JSON_column_definition [, ...] ): a nested path with its own columns, or a column, whose
+  # type and clauses (JSON_exists_column, JSON_query_column, JSON_value_column, ordinality_column) are
+  # taken as written.
+  where def jsonColumnsClause =
+      'COLUMNS' '(' jsonColumn ( ',' jsonColumn )* ')'
+  end
+
+  where def jsonColumn =
+      ( jsonNestedPath: 'NESTED' [ 'PATH' ] ( jsonPath | identifier ( '.' identifier )* ) jsonColumnsClause
+      | jsonColumnSpec: ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+          ( ( identifier ( _ )* ) %upto { %notnested ( ',' | ')' ) } ) )
+      )
+  end
+end
+
+# JSON_SERIALIZE ( expr [ RETURNING ... ] [ PRETTY ] [ ASCII ] [ ORDERED ] [ TRUNCATE ]
+# [ NULL | ERROR | EMPTY [ ARRAY | OBJECT ] ON ERROR ] ).
+def jsonSerialize =
+    JSON_SERIALIZE '(' extendedValueExpression [ jsonReturning ] [ jsonPretty: 'PRETTY' ] [ jsonAscii: 'ASCII' ]
+    [ jsonOrdered: 'ORDERED' ] [ jsonSerializeTruncate: 'TRUNCATE' ] [ jsonSerializeOnError ] ')'
+
+  where def jsonSerializeOnError =
+      ( 'NULL' | 'ERROR' | jsonSerializeEmpty ) ON 'ERROR'
+  end
+
+  where def jsonSerializeEmpty =  'EMPTY' [ ( 'ARRAY' | 'OBJECT' ) ]  end
+end
+
+# JSON_TRANSFORM ( input_expr , operation [ , operation ]... [ TYPE ( STRICT | LAX ) ] [ PASSING ... ]
+# [ RETURNING ... ] ); in 20 PASSING and RETURNING after the parentheses. The operations (SET,
+# REMOVE, APPEND, ...) are taken as water up to PASSING, RETURNING or the closing parenthesis, with
+# each of their parentheses balanced.
+def jsonTransform =
+    JSON_TRANSFORM '(' jsonInput
+    [ ',' jsonTransformOperations ]
+    [ jsonTypeMode ]
+    [ jsonPassing ]
+    [ jsonReturning ]
+    ')'
+    [ jsonReturning ]
+    [ jsonPassing ]
+
+  where def jsonTransformOperations =
+      jsonOperation ( ',' jsonOperation )*
+  end
+
+  # An operation, by its first word (operation::= of the SQL Language Reference 19, page 177, to 26,
+  # page 254), and what follows it, as written.
+  where def jsonOperation =
+      jsonOperationName [ jsonOperationRest ]
+  end
+
+  where def jsonOperationName =
+      ( 'REMOVE_SET' | 'ADD_SET' | 'REMOVE' | 'INSERT' | 'REPLACE' | 'APPEND' | SET | 'RENAME' | 'KEEP'
+      | CASE | 'COPY' | 'INTERSECT' | 'MERGE' | 'MINUS' | 'NESTED' | 'PREPEND' | 'SORT' | UNION )
+  end
+
+  where def jsonOperationRest =
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+          ( ( ( _ )* ) %upto { %notnested ( ',' | ')' | 'TYPE' '(' | PASSING | RETURNING ) } ) )
+  end
+end
+
+# JSON_DATAGUIDE ( expr [ , format [ , flag ] ] ): the format and flag came with 19.
+def jsonDataguide =
+    JSON_DATAGUIDE '(' extendedValueExpression [ jsonDataguideOptions: ',' extendedValueExpression [ ',' extendedValueExpression ] ] ')'
+end
+
+# JSON_MERGEPATCH ( target, patch [ RETURNING ... ] [ PRETTY ] [ ASCII ] [ TRUNCATE ]
+# [ NULL | ERROR ON ERROR ] ).
+def jsonMergepatch =
+    JSON_MERGEPATCH '(' extendedValueExpression ',' extendedValueExpression [ jsonReturning ] [ jsonPretty: 'PRETTY' ]
+    [ jsonAscii: 'ASCII' ] [ jsonMergepatchTruncate: 'TRUNCATE' ] [ jsonOnError: ( 'ERROR' | NULL ) ON 'ERROR' ] ')'
+end
+
+# JSON_SCALAR ( expr [ SQL | JSON ] [ NULL ON NULL ] [ NULL ON ERROR | ERROR ON ERROR ]
+# [ EMPTY STRING ON NULL ] ): ON ERROR and EMPTY STRING ON NULL came with 23.
+def jsonScalar =
+    JSON_SCALAR '(' extendedValueExpression [ ( jsonScalarSql: 'SQL' | jsonScalarJson: 'JSON' ) ] [ jsonScalarNull: 'NULL' 'ON' 'NULL' ]
+    [ jsonScalarError: ( 'NULL' | 'ERROR' ) 'ON' 'ERROR' ] [ jsonScalarEmpty: 'EMPTY' 'STRING' 'ON' 'NULL' ] ')'
+end
+
+# IS JSON: expr IS [ NOT ] JSON [ FORMAT JSON ] [ STRICT | LAX ] [ ALLOW | DISALLOW SCALARS ]
+# [ WITH | WITHOUT UNIQUE KEYS ]. From 23, a modifier (ARRAY, OBJECT, SCALAR, VALUE) or the arguments
+# in parentheses, which may be VALIDATE [ CAST ] [ USING ] schema.
+def isJson =
+    comparand isJsonTail
+end
+
+def isJsonTail =
+    IS [NOT] 'JSON' [ jsonIsModifierList ] [ isJsonArgs ]
+
+  # IS_JSON_args: the options, alone or in parentheses, or VALIDATE.
+  where def isJsonArgs =
+      ( jsonIsValidate
+      | jsonIsParens: '(' ( jsonIsValidate | isJsonOptions ) ')'
+      | isJsonOptions
+      )
+  end
+
+  # IS_JSON_modifier_list: VALUE | ARRAY | OBJECT | SCALAR, or such a list in parentheses.
+  where def jsonIsModifierList =
+      ( '(' jsonIsModifier ( ',' jsonIsModifier )* ')' | jsonIsModifier )
+  end
+
+  where def jsonIsModifier =  ( 'VALUE' | 'ARRAY' | 'OBJECT' | 'SCALAR' )  end
+
+  where def jsonIsValidate =
+      'VALIDATE' [ 'CAST' ] [ 'USING' ] ( stringLiteral | identifier )
+  end
+
+  where def isJsonOptions =
+      ( jsonFormat: 'FORMAT' 'JSON' [ jsonIsType ] [ jsonIsScalars ] [ jsonIsUniqueKeys ]
+      | jsonIsType [ jsonIsScalars ] [ jsonIsUniqueKeys ]
+      | jsonIsScalars [ jsonIsUniqueKeys ]
+      | jsonIsUniqueKeys
+      )
+  end
+
+  # STRICT or LAX; in parentheses from 23.
+  where def jsonIsType =
+      ( 'STRICT' | 'LAX' | jsonIsParens: '(' ( 'STRICT' | 'LAX' ) ')' )
+  end
+
+  # ALLOW SCALARS and DISALLOW SCALARS came with 21.
+  where def jsonIsScalars =  ( 'ALLOW' | 'DISALLOW' ) 'SCALARS'  end
+
+  where def jsonIsUniqueKeys =  ( WITH | WITHOUT ) 'UNIQUE' 'KEYS'  end
+end
+
+# JSON_EQUAL ( expr, expr ), a condition, of 18.
+def jsonEqual =
+    JSON_EQUAL '(' extendedValueExpression ',' extendedValueExpression ')'
+end
+
+# JSON_TEXTCONTAINS ( column, path, string ), a condition, of 12.1.
+def jsonTextcontains =
+    JSON_TEXTCONTAINS '(' extendedValueExpression ',' jsonPath ',' extendedValueExpression ')'
+end
+
 def aggregateFunction =
     ( countAll
     | countColumn
@@ -3209,11 +4065,13 @@ def aggregateFunction =
     )
 end
 
-# A generic scalar function call: a name and a bracket braced argument list.
+# A generic scalar function call: a name and a bracket braced argument list. The name may be
+# qualified by a schema or a package, as `hr.tax_rate (empno)` or `DBMS_LOB.SUBSTR (...)` (SQL
+# Language Reference 23ai, ch. 7 "About User-Defined Functions", p. 520).
 def scalarFunctionCall =
     functionName '(' [ functionArgument (',' functionArgument)* ] ')'
 
-  where def functionName =  identifier  end
+  where def functionName =  identifier ('.' identifier)*  end
 end
 
 # An argument of a scalar function or an aggregate.
@@ -3250,10 +4108,10 @@ end
 # can continue with arithmetic (MIN(D) - 1 DAY).
 hiding def extendedValueExpression =
     # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
-    [sign] ( caseExpression | aggregateFunction | comparand
+    [sign] ( caseExpression | aggregateFunction [aggregateSuffix] | comparand
     | parenthesizedExpression )
     ( arithmeticOperator
-      [sign] ( interval | duration | caseExpression | aggregateFunction | comparand
+      [sign] ( interval | duration | caseExpression | aggregateFunction [aggregateSuffix] | comparand
       | parenthesizedExpression )
     )*
 end
@@ -3403,6 +4261,11 @@ def delimitedIdentifier =
 end
 
 
+# The start of the model_clause of Oracle: MODEL is not reserved, and may be a name elsewhere.
+private def modelStart =
+    MODEL ( IGNORE | KEEP | UNIQUE | RETURN | REFERENCE | MAIN | PARTITION BY | DIMENSION BY )
+end
+
 def tableReferenceList =
     tableReference ( joinOperator tableReference [joinCondition] )*
 
@@ -3440,19 +4303,74 @@ def tableReferenceList =
   # Split like the select's whereBoundary: everything through FETCH FIRST
   # can occur inside a parenthesised subquery and is guarded.
   where private def afterJoinCondition =
-      ( %notnested ( ','
+      ( %notnested ( ')'
+                   | ','
                    | INNER | LEFT | RIGHT | FULL | CROSS | JOIN
                    | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST
-                   | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY )
+                   | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart )
       | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
   end
 end
 
 def tableReference =
-    ( derivedTable | tableName )
+    ( parenthesizedTableReference | derivedTable | jsonTable | tableName )
+    [ sampleClause ]
+    [ partitionExtension ]
     [ flashbackQuery ]
+    pivotOrUnpivot*
     [ [AS] (%not reservedAfterTableReference) correlationName ]
     [ queryPartition ]
+
+  # Oracle: sample_clause::=, SAMPLE [BLOCK] (percent) [SEED (seed)] ("SAMPLE Clause", SELECT).
+  where def sampleClause =
+      SAMPLE [ BLOCK ] '(' numericLiteral ')' [ SEED '(' numericLiteral ')' ]
+  end
+
+  # Oracle: partition_extension_clause::=, PARTITION (partition) or SUBPARTITION (subpartition) of a
+  # table reference (SELECT).
+  where def partitionExtension =
+      ( PARTITION | SUBPARTITION ) '(' identifier ')'
+  end
+
+  # Oracle: a parenthesised joined table, as T JOIN (U JOIN V ON ...) ON ...
+  where def parenthesizedTableReference =
+      '(' (%not (SELECT | WITH)) tableReferenceList ')'
+  end
+
+  # Oracle: pivot_clause and unpivot_clause after a table reference in FROM (PIVOT, UNPIVOT of the
+  # SQL Language Reference 23ai).
+  where def pivotOrUnpivot =
+      ( PIVOT [ XML ] '(' pivotAggregate (',' pivotAggregate)* FOR pivotFor IN pivotInList ')'
+      | UNPIVOT [ ( INCLUDE | EXCLUDE ) NULLS ] '(' unpivotColumns FOR identifier IN unpivotInList ')'
+      )
+
+    where def pivotAggregate =
+        functionName '(' [ extendedValueExpression ] ')' [ (%not (',' | ')' | FOR | XML)) identifier ]
+      where def functionName =  identifier  end
+    end
+
+    where def pivotFor =
+        ( '(' identifier (',' identifier)* ')'
+        | identifier
+        )
+    end
+
+    where def pivotInList =
+        '(' pivotInValue (',' pivotInValue)* ')'
+      where def pivotInValue =  ( extendedValueExpression | parenthesizedExpression ) [ AS identifier ]  end
+    end
+
+    where def unpivotColumns =
+        ( '(' identifier (',' identifier)* ')'
+        | identifier
+        )
+    end
+
+    where def unpivotInList =
+        '(' unpivotInValue (',' unpivotInValue)* ')'
+      where def unpivotInValue =  extendedValueExpression [ AS identifier ]  end
+    end
+  end
 
   # [Oracle SELECT] flashback_query_clause, before the alias (SQL Reference 9.2, 18-6; 10.1, 19-6).
   where def flashbackQuery =
@@ -3484,6 +4402,7 @@ def tableReference =
       | FOR | WITH
       | UNION | EXCEPT | MINUS | INTERSECT
       | START WITH | CONNECT BY | PARTITION BY        # [Oracle SELECT]
+      | modelStart                                    # [Oracle SELECT]
       | OPTIMIZE | QUERYNO                            # [IBM DB2 SQL Statements]
       | INTO                                         # [OpenESQL SET OPTION]
       )
@@ -3551,11 +4470,16 @@ def subquery =
 end
 
 def columnReference =
-    ( tableQualifier . identifier (%not '(')
-    | identifier (%not ('.' | '('))
+    ( tableQualifier . identifier
+    | identifier (%not '.')
     )
+    [ outerJoinMark ]
+    (%not '(')
 
   where def tableQualifier =  identifier  end
+
+  # Oracle: the (+) of an outer join, as WHERE T.K = U.K (+) (joins of the SQL Language Reference 23ai).
+  where def outerJoinMark =  '(' '+' ')'  end
 end
 
 # [Oracle] The pseudocolumns and the functions without arguments of Oracle which are reserved words,

@@ -2,6 +2,7 @@
 //! directives recognized by the Directives grammar.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, Directive, DirectiveParser, InlineComments, ProgramArea};
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
@@ -15,14 +16,18 @@ use crate::DIRECTIVES;
 
 /// A [`DirectiveParser`] which runs `directive` of the Directives grammar
 /// (`CompilerDirectives.tryToParseCompilerDirective`).
-pub fn directive_parser(grammars: Rc<Grammars>) -> DirectiveParser {
+pub fn directive_parser(grammars: Arc<Grammars>) -> DirectiveParser {
     let directive = grammars.rule(DIRECTIVES, "directive");
     let needed = directive.map_or(Needed::Nothing, |d| grammars.needed(d));
     Box::new(move |line: &[Data], format: SourceFormat| {
         let directive = directive?;
         // Few lines are directives, so don't parse those which can not be one.
-        let text: String = line.iter().filter_map(|d| d.as_token()).map(|t| t.text()).collect();
-        if !needed.is_in(&text.to_uppercase()) {
+        let mut text: String = line.iter().filter_map(|d| d.as_token()).map(|t| t.text()).collect();
+        // Most lines are in capitals already, and `to_uppercase` copies.
+        if !text.is_ascii() || text.bytes().any(|b| b.is_ascii_lowercase()) {
+            text = text.to_uppercase();
+        }
+        if !needed.is_in(&text) {
             return None;
         }
         let source = ListSource::new(line.iter().cloned());
@@ -51,7 +56,7 @@ pub fn cobol_tokens(
     format: SourceFormat,
     tab_length: i32,
     tab_stops: TabStops,
-    grammars: Rc<Grammars>,
+    grammars: Arc<Grammars>,
 ) -> Box<dyn Source> {
     let lines = LineSplitter::new(resource, text).with_column_rule(column_rule(tab_length, tab_stops.clone()));
     let directives = CompilerDirectives::new(Box::new(lines), format, directive_parser(grammars));

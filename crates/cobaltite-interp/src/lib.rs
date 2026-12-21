@@ -28,6 +28,7 @@ mod unknown;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
+use std::sync::{Arc, Mutex};
 use std::io::{self, BufRead, Write};
 use std::ops::Range;
 
@@ -118,6 +119,45 @@ pub fn run_in<'a>(programs: &'a [Program], world: World<'a>) -> Result<i32, Fail
     m.finish(result)
 }
 
+/// What coverage counted, for each program: how often each of its [`probes`](cobaltite_ir::Program::probes)
+/// was reached, and for each of its [`decisions`](cobaltite_ir::Program::decisions) how often each
+/// vector of what its simple conditions gave (`None` where one was not evaluated) came with each outcome.
+#[derive(Clone, Debug, Default)]
+pub struct Coverage {
+    pub counts: Vec<Vec<u64>>,
+    pub vectors: Vec<std::collections::BTreeMap<(usize, Vec<Option<bool>>, bool), u64>>,
+}
+
+/// As [`run_in`], counting coverage, added to what `coverage` has. The programs have to be lowered
+/// with [`coverage`](cobaltite_ir::Options::coverage).
+pub fn run_counted<'a>(programs: &'a [Program], world: World<'a>, coverage: &'a mut Coverage) -> Result<i32, Failure> {
+    coverage.counts.resize(programs.len(), Vec::new());
+    coverage.vectors.resize(programs.len(), Default::default());
+    for (c, p) in coverage.counts.iter_mut().zip(programs) {
+        c.resize(p.probes.len(), 0);
+    }
+    let mut m = start(programs, world)?;
+    m.coverage = Some(coverage);
+    let result = m.run();
+    m.finish(result)
+}
+/// As [`run_counted`], with the counts in a shared place, which another thread may read and clear while
+/// the program runs (`cobaltite coverage dump`).
+pub fn run_counted_shared<'a>(programs: &'a [Program], world: World<'a>, coverage: &Arc<Mutex<Coverage>>) -> Result<i32, Failure> {
+    {
+        let mut c = coverage.lock().unwrap();
+        c.counts.resize(programs.len(), Vec::new());
+        c.vectors.resize(programs.len(), Default::default());
+        for (counts, p) in c.counts.iter_mut().zip(programs) {
+            counts.resize(p.probes.len(), 0);
+        }
+    }
+    let mut m = start(programs, world)?;
+    m.coverage_shared = Some(coverage.clone());
+    let result = m.run();
+    m.finish(result)
+}
+
 /// The machine for the first program, which is loaded, with the parameters of its PROCEDURE
 /// DIVISION, before it is executed.
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
@@ -173,7 +213,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default() };
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -282,6 +322,12 @@ enum Outcome {
 }
 
 struct Machine<'a> {
+    /// Coverage: what is counted (see [`run_counted`]).
+    coverage: Option<&'a mut Coverage>,
+    /// Coverage shared with a thread which dumps it while the program runs (`cobaltite coverage dump`).
+    coverage_shared: Option<Arc<Mutex<Coverage>>>,
+    /// Coverage: what the simple conditions of the decision being evaluated gave: its index, theirs and that.
+    observed: RefCell<Vec<(usize, usize, bool)>>,
     programs: &'a [Program],
     /// The data of all programs.
     memory: Vec<u8>,
@@ -1033,7 +1079,9 @@ impl<'a> Machine<'a> {
         Ok(Some(match *end {
             End::Jump(b) => b,
             End::Branch { ref condition, yes, no } => {
-                if self.condition(condition)? { yes } else { no }
+                let holds = self.condition(condition)?;
+                self.decided(holds);
+                if holds { yes } else { no }
             }
             End::Altered { paragraph, otherwise } => {
                 self.current_program().altered.get(&paragraph).copied().unwrap_or(otherwise)
@@ -1161,6 +1209,14 @@ impl<'a> Machine<'a> {
             _ => {}
         }
         match operation {
+            Operation::Count(probe) => {
+                if let Some(coverage) = self.coverage.as_mut() {
+                    coverage.counts[self.current.program][*probe] += 1;
+                }
+                if let Some(shared) = self.coverage_shared.as_ref() {
+                    shared.lock().unwrap().counts[self.current.program][*probe] += 1;
+                }
+            }
             Operation::Move { from, to } => {
                 // Of a function, which `check_known_in` let it use: before it is settled.
                 let of_function = match from {
@@ -1642,6 +1698,27 @@ impl<'a> Machine<'a> {
         })
     }
 
+    /// Coverage (C2, MC/DC): what the simple conditions of the decision of a branch gave, with what
+    /// the branch did.
+    fn decided(&mut self, holds: bool) {
+        let observed = std::mem::take(&mut *self.observed.borrow_mut());
+        if self.coverage.is_none() && self.coverage_shared.is_none() {
+            return;
+        }
+        let Some(&(decision, _, _)) = observed.first() else { return };
+        let program = self.current.program;
+        let mut vector = vec![None; self.programs[program].decisions[decision].conditions.len()];
+        for (d, i, gave) in observed {
+            if d == decision {
+                vector[i] = Some(gave);
+            }
+        }
+        if let Some(coverage) = self.coverage.as_mut() {
+            *coverage.vectors[program].entry((decision, vector, holds)).or_insert(0) += 1;
+        } else if let Some(shared) = self.coverage_shared.as_ref() {
+            *shared.lock().unwrap().vectors[program].entry((decision, vector, holds)).or_insert(0) += 1;
+        }
+    }
     fn condition(&self, c: &Condition) -> Result1<bool> {
         if !self.undefined.is_empty() {
             self.check_all(&undefined::condition_uses(c))?;
@@ -1650,6 +1727,13 @@ impl<'a> Machine<'a> {
         Ok(match c {
             Condition::Always(b) => *b,
             Condition::Not(c) => !self.condition(c)?,
+            Condition::Observed { decision, index, inner, .. } => {
+                let holds = self.condition(inner)?;
+                if *decision != usize::MAX && self.coverage.is_some() {
+                    self.observed.borrow_mut().push((*decision, *index, holds));
+                }
+                holds
+            }
             Condition::And(a, b) => self.condition(a)? && self.condition(b)?,
             Condition::Or(a, b) => self.condition(a)? || self.condition(b)?,
             Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),

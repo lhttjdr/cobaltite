@@ -1,0 +1,9 @@
+id: GUID-F5B0C316-E4CD-4260-A297-3D8FB802F387
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, instance-of-expression, as the JVM COBOL reference of Visual COBOL 12.0 draws it (HUcnAvhCszBiGmhjd64oMg)
+versions: 12.0
+place: procedure
+template: IF {} CONTINUE END-IF
+note: the JVM COBOL reference of 12.0 adds NOT; IS is not underlined.
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+expression [ IS ] [ NOT ] INSTANCE OF type-specifier

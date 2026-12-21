@@ -1,0 +1,52 @@
+format = 1
+# What Oracle Database Free gave to rowid.cbl, as answers: it does the same with them. The ROWIDs
+# are texts as the database gives them, a physical one of 18 characters and a logical one.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO ..."
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT ROWID INTO :MY-ROWID FROM CBL_RH WHERE K = 2"
+rows = [["AAASGcAAYAAAA1eAAB"]]
+
+[[sql]]
+statement = "UPDATE CBL_RH SET V = 'CHANGED' WHERE ROWID = :MY-ROWID"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT K, V INTO :K, :V FROM CBL_RH WHERE ROWID = :MY-ROWID"
+rows = [[2, "CHANGED"]]
+
+[[sql]]
+statement = "SELECT ROWID INTO :MY-ROWID FROM CBL_RI WHERE K = 1"
+rows = [["*BAYADWsCwQL+"]]
+
+[[sql]]
+statement = "SELECT K, V INTO :K, :V FROM CBL_RI WHERE ROWID = :MY-ROWID"
+rows = [[1, "ONE"]]
+
+[[sql]]
+statement = "EXECUTE BEGIN SELECT ROWID INTO :MY-ROWID ..."
+sqlcode = 0
+sets = { MY-ROWID = "AAASGcAAYAAAA1eAAA" }
+
+[[sql]]
+statement = "EXECUTE BEGIN UPDATE CBL_RH SET V = 'BY BLOCK' ..."
+sqlcode = 0
+
+[[sql]]
+statement = "SELECT V INTO :V FROM CBL_RH WHERE K = 1"
+rows = [["BY BLOCK"]]
+
+[[sql]]
+statement = "BEGIN UPDATE CBL_RH SET V = 'DYNAMIC' ..."
+sqlcode = 0
+
+[[sql]]
+statement = "SELECT V INTO :V FROM CBL_RH WHERE K = 1"
+rows = [["DYNAMIC"]]

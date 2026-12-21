@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
 use cobaltite_java::Class;
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
@@ -41,6 +42,56 @@ public class Runner {
     }
 }
 "#;
+
+/// Compiles the files of a request with the compiler of the JDK, in the JVM which stays: each
+/// request is a line `classpath<TAB>output<TAB>file...` on standard input, and `OK` or `ERR` and
+/// the messages follow on standard output, `END` after those.
+const COMPILER: &str = r#"
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import javax.tools.*;
+
+public class Compiler {
+    public static void main(String[] args) throws IOException {
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        PrintWriter out = new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8), true);
+        String line;
+        while ((line = in.readLine()) != null) {
+            String[] parts = line.split("\t");
+            List<String> options = new ArrayList<>(Arrays.asList("-encoding", "UTF-8", "-Xlint:all", "-Werror", "-classpath", parts[0], "-d", parts[1]));
+            List<File> files = new ArrayList<>();
+            for (int i = 2; i < parts.length; i++) {
+                files.add(new File(parts[i]));
+            }
+            DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
+            boolean ok;
+            try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
+                ok = compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(files)).call();
+            }
+            if (ok) {
+                out.println("OK");
+            } else {
+                out.println("ERR");
+                for (Diagnostic<? extends JavaFileObject> d : diagnostics.getDiagnostics()) {
+                    if (d.getKind() != Diagnostic.Kind.NOTE) {
+                        out.println(d.toString().replace('\n', ' '));
+                    }
+                }
+                out.println("END");
+            }
+        }
+    }
+}
+"#;
+
+/// Options for the JVM of `javac` and `java` in the tests, as `-J...` for `javac`: on a machine of
+/// many cores the just-in-time compiler of a JVM otherwise takes them all for a while, and each
+/// program of the tests runs for a moment. With them the same work took 3.6 s of CPU instead of
+/// 17.6 s (`objects` of cobaltite-java, EC2, 2026-12-21). The classes `javac` writes are the same.
+pub const JAVAC_FLAGS: &[&str] = &["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC"];
+pub const JAVA_FLAGS: &[&str] = &["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"];
 
 /// What ACCEPT gets: the same for each program.
 const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";
@@ -151,7 +202,7 @@ pub fn source_name(i: usize) -> String {
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn interpreted_failure(sources: &[String], dialect: Dialect) -> String {
     let models = models_together(sources, dialect).unwrap();
-    let lowered: Vec<Vec<cobaltite_ir::Program>> = models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true }, false).unwrap()).collect();
+    let lowered: Vec<Vec<cobaltite_ir::Program>> = models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true, coverage: false }, false).unwrap()).collect();
     let source_of: Vec<usize> = lowered.iter().enumerate().flat_map(|(i, l)| l.iter().map(move |_| i)).collect();
     let programs = cobaltite_ir::join(lowered);
     let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut Vec::new(), errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
@@ -164,7 +215,7 @@ pub fn interpreted_failure(sources: &[String], dialect: Dialect) -> String {
 /// What the interpreter displays, and "FAILED" if the program does.
 fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
     let models = models_together(sources, dialect).unwrap();
-    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true }, false).unwrap()).collect());
+    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true, coverage: false }, false).unwrap()).collect());
     let mut out = Vec::new();
     let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = cobaltite_interp::run_in(&programs, world);
@@ -265,6 +316,115 @@ struct Ran {
     ended: bool,
 }
 
+/// The classes of the Java runtime (Cobol, CobolSql, ...), compiled once for the test binary:
+/// javac on the 30000 lines of it took about 15 s of CPU each time, for every program tested.
+fn runtime_classes() -> &'static Path {
+    static CLASSES: OnceLock<PathBuf> = OnceLock::new();
+    CLASSES.get_or_init(|| {
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-runtime-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        // Every class of the runtime: a class which uses all of it.
+        let every = cobaltite_java::Class {
+            name: String::new(),
+            source: String::new(),
+            table: String::new(),
+            notes: Vec::new(),
+            uses_files: true,
+            uses_keys: true,
+            uses_sort: true,
+            uses_floats: true,
+            uses_functions: true,
+            uses_unit_test: true,
+            uses_sql: true,
+        };
+        let mut files = Vec::new();
+        for (name, source) in cobaltite_java::runtime(&[every]) {
+            files.push(format!("{name}.java"));
+            std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
+        }
+        files.push("Compiler.java".to_string());
+        std::fs::write(folder.join("Compiler.java"), COMPILER).unwrap();
+        let no_java = "Java is needed for this test: javac and java have to be on the PATH";
+        let made = Command::new("javac").args(JAVAC_FLAGS)
+            .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror"])
+            .args(&files)
+            .current_dir(&folder)
+            .output()
+            .expect(no_java);
+        let errors = String::from_utf8_lossy(&made.stderr).into_owned() + &String::from_utf8_lossy(&made.stdout);
+        assert!(made.status.success(), "the Java runtime in {}:\n{errors}", folder.display());
+        folder
+    })
+}
+
+/// A compiler of [`COMPILER`], and the pipes to it.
+struct Server {
+    _child: std::process::Child,
+    input: std::process::ChildStdin,
+    output: std::io::BufReader<std::process::ChildStdout>,
+}
+
+/// The compilers of the test threads: as many as threads of the tests, at most 8, each in a JVM
+/// which starts once. Each `javac` process of a test took 0.3 s or more just to start; the
+/// programs are small.
+fn servers() -> &'static Vec<std::sync::Mutex<Server>> {
+    static POOL: OnceLock<Vec<std::sync::Mutex<Server>>> = OnceLock::new();
+    POOL.get_or_init(|| {
+        let n = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
+        let runtime = runtime_classes();
+        (0..n)
+            .map(|_| {
+                let mut child = Command::new("java")
+                    .args(JAVA_FLAGS)
+                    .arg("-cp")
+                    .arg(runtime)
+                    .arg("Compiler")
+                    .stdin(std::process::Stdio::piped())
+                    .stdout(std::process::Stdio::piped())
+                    .spawn()
+                    .expect("Java is needed for this test: javac and java have to be on the PATH");
+                let input = child.stdin.take().unwrap();
+                let output = std::io::BufReader::new(child.stdout.take().unwrap());
+                std::sync::Mutex::new(Server { _child: child, input, output })
+            })
+            .collect()
+    })
+}
+
+/// Compiles the files of `folder` into it, against `runtime`, with one of [`servers`].
+fn compile_in_jvm(folder: &Path, files: &[String], runtime: &Path) -> Result<(), String> {
+    use std::io::{BufRead, Write};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let pool = servers();
+    let mut server = pool[NEXT.fetch_add(1, Ordering::Relaxed) % pool.len()].lock().unwrap();
+    let mut request = format!("{}\t{}", runtime.display(), folder.display());
+    for f in files {
+        request.push('\t');
+        request.push_str(&folder.join(f).display().to_string());
+    }
+    request.push('\n');
+    server.input.write_all(request.as_bytes()).and_then(|()| server.input.flush()).map_err(|e| format!("the compiler: {e}"))?;
+    let mut answer = String::new();
+    server.output.read_line(&mut answer).map_err(|e| format!("the compiler: {e}"))?;
+    match answer.trim_end() {
+        "OK" => Ok(()),
+        "ERR" => {
+            let mut errors = String::new();
+            loop {
+                let mut line = String::new();
+                server.output.read_line(&mut line).map_err(|e| format!("the compiler: {e}"))?;
+                if line.trim_end() == "END" {
+                    break;
+                }
+                errors.push_str(&line);
+            }
+            Err(errors)
+        }
+        other => Err(format!("the compiler said {other:?}")),
+    }
+}
+
 /// Translates the groups, compiles them with the runtime and runs the first program of each.
 fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str, env: &[(&str, &str)]) -> Ran {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
@@ -284,11 +444,9 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
     }
     let sources: Vec<String> = groups.iter().map(|g| with_folder(&g[0], 0)).collect();
     let mut files = vec!["Runner.java".to_string()];
+    // The classes of the runtime are compiled once, in `runtime_classes`.
+    let runtime = runtime_classes();
     let mut all: Vec<Class> = classes.into_iter().chain(others).collect();
-    for (name, source) in cobaltite_java::runtime(&all) {
-        files.push(format!("{name}.java"));
-        std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
-    }
     let others = all.split_off(groups.len());
     let classes = all;
     for c in &others {
@@ -302,18 +460,13 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
         files.push(format!("{}.java", c.name));
         std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
     }
-    std::fs::write(folder.join("files.txt"), files.join("\n")).unwrap();
-
+    if let Err(errors) = compile_in_jvm(&folder, &files, runtime) {
+        panic!("in {}:\n{errors}", folder.display());
+    }
     let no_java = "Java is needed for this test: javac and java have to be on the PATH";
-    let made = Command::new("javac")
-        .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror", "@files.txt"])
-        .current_dir(&folder)
-        .output()
-        .expect(no_java);
-    let errors = String::from_utf8_lossy(&made.stderr).into_owned() + &String::from_utf8_lossy(&made.stdout);
-    assert!(made.status.success(), "in {}:\n{errors}", folder.display());
     let names = classes.iter().map(|c| &c.name);
-    let ran = Command::new("java").args(["-Xss64m", "Runner"]).args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
+    let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
+    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
     let ended = ran.status.success();
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();

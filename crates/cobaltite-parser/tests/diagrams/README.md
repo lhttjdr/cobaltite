@@ -4,6 +4,10 @@ Each file in `mf/` is one syntax diagram of the Language Reference of Micro Focu
 and Enterprise Developer, in Japanese, `reference/micro-focus/`), transcribed once.
 `tests/diagrams.rs` makes sentences from it and checks them against the grammar.
 
+All diagrams of all dialects, with their pages, versions, specs and what strict mode checks, are listed in
+[docs/syntax-diagrams.md](../../../../docs/syntax-diagrams.md) (and its Chinese and Japanese copies), which the test
+`syntax_diagram_overview_is_current` makes from the lists and specs: `COBALTITE_WRITE_OVERVIEW=1` writes it again.
+
 ## Name
 
 `mf/<id>.ebnf`, where `<id>` is the name of the image in Enterprise Developer 11.0 without

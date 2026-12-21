@@ -1,6 +1,7 @@
 id: GUID-54329B52-3484-462F-902F-178FA0B80367
 page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, field
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the JVM COBOL reference names the two variable-or-constant-field and level-78-constant-field (page xnMg092cwh1MQ1Aj9KquTg), the same choice
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

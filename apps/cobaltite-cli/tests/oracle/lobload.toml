@@ -1,0 +1,18 @@
+format = 1
+environment = { NLS_LANG = "AMERICAN_AMERICA.AL32UTF8" }
+# What Oracle Database Free gave to lobload.cbl, as answers: the BFILE is the file which
+# tools/oracle-db.sh makes in the container, which holds HELLO; the row has an empty CLOB and BLOB.
+other-sql = { sqlcode = 0 }
+
+[[bfiles]]
+directory = "CBL_LOB_DIR"
+filename = "image.gif"
+content = "HELLO"
+
+[[sql]]
+statement = "SELECT C, B INTO :CL, :BL FROM CBL_LL WHERE K = 1 FOR UPDATE"
+rows = [["", ""]]
+
+[[sql]]
+statement = "SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(DBMS_LOB.SUBSTR(C, 100, 1))) INTO :HEX FROM CBL_LL WHERE K = 1"
+rows = [["E4A185E4B18C"]]

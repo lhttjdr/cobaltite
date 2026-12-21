@@ -1,0 +1,14 @@
+ 
+CONNECTED TO ORACLE AS USER: SCOTT          
+ 
+ENTER DEPARTMENT NUMBER:  
+EMPLOYEE    JOB TITLE    SALARY
+--------    ---------    ------
+SMITH       CLERK           800
+JONES       MANAGER        2975
+SCOTT       ANALYST        3000
+ADAMS       CLERK          1100
+FORD        ANALYST        3000
+ 
+HAVE A GOOD DAY.
+ 

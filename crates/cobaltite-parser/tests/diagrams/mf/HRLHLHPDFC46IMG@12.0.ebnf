@@ -1,0 +1,16 @@
+id: HRLHLHPDFC46IMG
+page: HRLHLHPDFC0D WAIT 文, format 1 (thread), as the English pages of Visual COBOL 11.0 and 12.0 draw it (uOJ3n6NT2ytpw1v8DtuUGA)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+also: working-storage | 01 TP1 USAGE THREAD-POINTER.
+also: working-storage | 01 PTR1 USAGE POINTER.
+icons: MF | the line of icons of the page, ROCKET, in place of the box
+note: 12.0 has RETURNING INTO identifier-1 alone, where the Japanese image of 11.0 has pointer-1 or identifier-1; identifier-1 is USAGE POINTER or four bytes (rules of the page).
+---
+WAIT [ FOR ] thread-pointer-1
+  [ RETURNING [ INTO ] identifier-1 ]
+  [ STATUS [ IS ] identifier-2 ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-WAIT ]

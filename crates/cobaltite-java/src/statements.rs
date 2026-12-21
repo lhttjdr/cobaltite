@@ -232,6 +232,7 @@ impl<'a> Translator<'a> {
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         self.undefined_before(s)?;
         self.section_functions(s)?;
+        self.one_pointer_per_record(s)?;
         let reach = self.statement_itself(s)?;
         self.undefined_after(s)?;
         Ok(reach)
@@ -347,6 +348,11 @@ impl<'a> Translator<'a> {
     fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
             let Operation::Display { items, newline, to_errors } = o else {
+                // [MF] The record at the address in a pointer which the DISPLAY dereferences.
+                if let Operation::Point { to, at } = o {
+                    self.point(to, at)?;
+                    continue;
+                }
                 if let Operation::DisplayOnScreen(_) = o {
                     return self.no("DISPLAY on the screen");
                 }
@@ -368,9 +374,13 @@ impl<'a> Translator<'a> {
             if !text.is_empty() {
                 parts.push(self.displayed(&Operand::Text(text))?);
             }
-            let stream = if *to_errors { "err" } else { "out" };
-            let method = if *newline { "println" } else { "print" };
-            self.method.line(format!("System.{stream}.{method}({});", parts.join(" + ")));
+            let method = match (*to_errors, *newline) {
+                (false, true) => "outPrintln",
+                (false, false) => "outPrint",
+                (true, true) => "errPrintln",
+                (true, false) => "errPrint",
+            };
+            self.method.line(format!("Cobol.{method}({});", parts.join(" + ")));
         }
         Ok(())
     }

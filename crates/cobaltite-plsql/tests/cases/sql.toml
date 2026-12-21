@@ -1,0 +1,347 @@
+# Static SQL in a block (LR 23, ch. 7, "PL/SQL Static SQL"; ch. 14, "SELECT INTO Statement";
+# Appendix B, "PL/SQL Name Resolution"). The cases with `database = true` need the table of
+# `setup`: the interpreter runs them with Oracle Database (cobaltite-description, the feature
+# `oracle`), as Oracle Database itself does.
+
+setup = [
+  "DROP TABLE IF EXISTS PLSQL_T",
+  "CREATE TABLE PLSQL_T (N NUMBER PRIMARY KEY, S VARCHAR2(10), D DATE)",
+  "INSERT INTO PLSQL_T VALUES (1, 'one', DATE '2024-01-31')",
+  "INSERT INTO PLSQL_T VALUES (2, 'two', NULL)",
+]
+cleanup = ["DROP TABLE PLSQL_T"]
+
+[[case]]
+name = "before any SQL, SQL%ROWCOUNT and SQL%FOUND are NULL, and SQL%ISOPEN is FALSE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+BEGIN
+  :1 := CASE WHEN SQL%ROWCOUNT IS NULL THEN 'null' END;
+  :2 := CASE WHEN SQL%FOUND IS NULL THEN 'null' END;
+  :3 := CASE WHEN SQL%NOTFOUND IS NULL THEN 'null' END;
+  :4 := CASE WHEN SQL%ISOPEN THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "null" }, { value = "null" }, { value = "null" }, { value = "F" }]
+
+[[case]]
+name = "an attribute which SQL does not have is PLS-00207"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = "BEGIN :1 := SQL%BOGUS; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = [
+  "ORA-06550: line 1, column 17:",
+  "PLS-00207: identifier 'BOGUS', applied to implicit cursor SQL, is not a legal cursor attribute",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SELECT INTO of one row: its value, SQL%ROWCOUNT 1; the column hides the variable of its name"
+manual = "LR 23, ch. 14, SELECT INTO Statement; Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE s VARCHAR2(10);
+BEGIN
+  SELECT S INTO s FROM PLSQL_T WHERE N = 1;
+  :1 := s;
+  :2 := SQL%ROWCOUNT;
+  :3 := CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "one" }, { value = "1" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "SELECT INTO without a row is NO_DATA_FOUND at the line where it begins"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = """
+DECLARE v VARCHAR2(10);
+BEGIN
+  NULL;
+  SELECT S INTO v
+    FROM PLSQL_T WHERE N = 3;
+END;"""
+error = 1403
+message = [
+  "ORA-01403: no data found",
+  "ORA-06512: at line 4",
+  "Help: https://docs.oracle.com/error-help/db/ora-01403/",
+]
+database = true
+
+[[case]]
+name = "after NO_DATA_FOUND the target is as it was, SQL%ROWCOUNT 0 and SQL%FOUND FALSE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+DECLARE v VARCHAR2(10) := 'x';
+BEGIN
+  SELECT S INTO v FROM PLSQL_T WHERE N = 3;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    :1 := v;
+    :2 := SQL%ROWCOUNT;
+    :3 := CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "x" }, { value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "SELECT INTO of more than one row is TOO_MANY_ROWS, with no ORA-06512 line"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = """
+DECLARE v VARCHAR2(10);
+BEGIN
+  SELECT S INTO v FROM PLSQL_T;
+END;"""
+error = 1422
+message = [
+  "ORA-01422: exact fetch returned more than the requested number of rows (1)",
+  "Help: https://docs.oracle.com/error-help/db/ora-01422/",
+]
+database = true
+
+[[case]]
+name = "after TOO_MANY_ROWS the target has the first row, and SQL%ROWCOUNT is 1"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+DECLARE v VARCHAR2(10);
+BEGIN
+  SELECT S INTO v FROM PLSQL_T ORDER BY N;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN
+    :1 := v;
+    :2 := SQL%ROWCOUNT;
+    :3 := SQLERRM;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "one" }, { value = "1" }, { value = "ORA-01422: exact fetch returned more than the requested number of rows " }]
+database = true
+
+[[case]]
+name = "in SQL a column hides a variable of its name"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = "DECLARE N NUMBER := 1; BEGIN SELECT COUNT(*) INTO :1 FROM PLSQL_T WHERE N = N; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "a variable which is no column is a bind variable"
+manual = "LR 23, 7.1, Description of Static SQL"
+block = "DECLARE K NUMBER := 2; BEGIN SELECT S INTO :1 FROM PLSQL_T WHERE N = K; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "two" }]
+database = true
+
+[[case]]
+name = "a variable named with the label of its block is no column"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = "<<B>> DECLARE N NUMBER := 2; BEGIN SELECT S INTO :1 FROM PLSQL_T WHERE N = B.N; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "two" }]
+database = true
+
+[[case]]
+name = "variables in INSERT"
+manual = "LR 23, 7.1, Description of Static SQL"
+block = """
+DECLARE K NUMBER := 7; T VARCHAR2(5) := 'seven';
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (K, T);
+  :1 := SQL%ROWCOUNT;
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = K;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "seven" }]
+database = true
+
+[[case]]
+name = "the bind variables of the block in SQL"
+manual = "LR 23, 7.1, Description of Static SQL"
+block = "BEGIN SELECT S INTO :1 FROM PLSQL_T WHERE N = :2; END;"
+binds = [{ type = "text" }, { type = "number", value = "2" }]
+gives = [{ value = "two" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "UPDATE: SQL%ROWCOUNT is the rows, and SQL%FOUND TRUE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = "BEGIN UPDATE PLSQL_T SET S = S; :1 := SQL%ROWCOUNT; :2 := CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "DELETE of no row: SQL%ROWCOUNT 0, and SQL%NOTFOUND TRUE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = "BEGIN DELETE FROM PLSQL_T WHERE N = 9; :1 := SQL%ROWCOUNT; :2 := CASE WHEN SQL%NOTFOUND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "after SAVEPOINT, ROLLBACK and COMMIT SQL%ROWCOUNT is 0"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (5, 'five');
+  :1 := SQL%ROWCOUNT;
+  SAVEPOINT A;
+  :2 := SQL%ROWCOUNT;
+  :3 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+  ROLLBACK TO A;
+  :4 := SQL%ROWCOUNT;
+  ROLLBACK;
+  COMMIT;
+  :5 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "F" }, { value = "0" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "an error of the database is its exception, with the line where the statement begins"
+manual = "LR 23, ch. 12, Internally Defined Exceptions"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (N)
+    VALUES (1);
+END;"""
+error = 1
+message = [
+  "ORA-00001: unique constraint (COBALTITE.SYS_C...",
+  "ORA-03301: (ORA-00001 details) row with column values (N:1) already exists",
+  "ORA-06512: at line 2",
+  "Help: https://docs.oracle.com/error-help/db/ora-00001/",
+]
+database = true
+
+[[case]]
+name = "an error of the database is handled by its predefined exception, and SQL%ROWCOUNT is 0"
+manual = "LR 23, ch. 12, Predefined Exceptions"
+block = "BEGIN INSERT INTO PLSQL_T (N) VALUES (1); EXCEPTION WHEN DUP_VAL_ON_INDEX THEN :1 := SQLCODE; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "-1" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "a text into a NUMBER which it is not is VALUE_ERROR"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "DECLARE x NUMBER; BEGIN SELECT S INTO x FROM PLSQL_T WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error: character to number conversion error",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a text longer than its target is VALUE_ERROR"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "DECLARE v VARCHAR2(2); BEGIN SELECT S INTO v FROM PLSQL_T WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error: character string buffer too small",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a DATE into a VARCHAR2 by NLS_DATE_FORMAT"
+manual = "SQL Language Reference 23, Implicit Data Conversion"
+block = "DECLARE v VARCHAR2(20); BEGIN SELECT D INTO v FROM PLSQL_T WHERE N = 1; :1 := v; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "31-JAN-24" }]
+database = true
+
+[[case]]
+name = "a name which is neither a column nor a variable is ORA-00904 when the block is compiled"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  SELECT NN INTO v FROM PLSQL_T;
+END;"""
+error = 6550
+message = [
+  "ORA-06550: line 3, column 10:",
+  "PL/SQL: ORA-00904: \"NN\": invalid identifier",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "each statement of SQL has its own error, and the compilation goes on"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (Q) VALUES (1);
+  UPDATE PLSQL_T SET Z = 1;
+END;"""
+error = 6550
+message = [
+  "ORA-06550: line 2, column 24:",
+  "PL/SQL: ORA-00904: \"Q\": invalid identifier",
+  "ORA-06550: line 2, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "ORA-06550: line 3, column 22:",
+  "PL/SQL: ORA-00904: \"Z\": invalid identifier",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a table which is not there: ORA-00942, whose place Oracle tells otherwise than DBMS_SQL, is refused"
+manual = "LR 23, 7.1, Description of Static SQL"
+block = "BEGIN SELECT 1 INTO :1 FROM NO_SUCH_T; END;"
+binds = [{ type = "number" }]
+refused = "ORA-00942 of a statement of SQL when the block is compiled"
+database = true
+
+[[case]]
+name = "a constant is no target of INTO"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "DECLARE V CONSTANT NUMBER := 1; BEGIN SELECT 1 INTO V FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 53:",
+  "PLS-00403: expression 'V' cannot be used as an INTO-target of a SELECT/FETCH statement",
+  "ORA-06550: line 1, column 53:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 39:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a target of INTO which is not declared is PLS-00201"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "BEGIN SELECT 1 INTO W FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 21:",
+  "PLS-00201: identifier 'W' must be declared",
+  "ORA-06550: line 1, column 21:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT is of a later unit"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = "BEGIN SELECT N BULK COLLECT INTO :1 FROM PLSQL_T; END;"
+binds = [{ type = "number" }]
+refused = "BULK COLLECT"

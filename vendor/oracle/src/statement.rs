@@ -854,6 +854,20 @@ impl Statement {
         self.exec_named(params, false, "execute_named")
     }
 
+    /// Describes the select list of the statement without executing it and without its bind
+    /// values: the mode `DPI_MODE_EXEC_DESCRIBE_ONLY` of `dpiStmt_execute`. No columns for a
+    /// statement which is not a query. (Added for Cobaltite.)
+    pub fn describe_only(&mut self) -> Result<Vec<ColumnInfo>> {
+        let mut num_query_columns = 0;
+        chkerr!(
+            self.ctxt(),
+            dpiStmt_execute(self.handle(), DPI_MODE_EXEC_DESCRIBE_ONLY, &mut num_query_columns)
+        );
+        (0..num_query_columns as usize)
+            .map(|i| ColumnInfo::new(&self.stmt, i))
+            .collect()
+    }
+
     fn check_stmt_type(&self, must_be_query: bool, method_name: &str) -> Result<()> {
         if must_be_query {
             if self.statement_type == StatementType::Select {
@@ -1405,6 +1419,7 @@ pub struct ColumnInfo {
     name: String,
     oracle_type: OracleType,
     nullable: bool,
+    size_in_bytes: u32,
 }
 
 impl ColumnInfo {
@@ -1419,6 +1434,7 @@ impl ColumnInfo {
             name: to_rust_str(info.name, info.nameLength),
             oracle_type: OracleType::from_type_info(stmt.conn(), &info.typeInfo)?,
             nullable: info.nullOk != 0,
+            size_in_bytes: info.typeInfo.dbSizeInBytes,
         })
     }
 
@@ -1436,6 +1452,12 @@ impl ColumnInfo {
     /// False when the column is defined as `NOT NULL`.
     pub fn nullable(&self) -> bool {
         self.nullable
+    }
+
+    /// The size of the column in bytes (Added for Cobaltite: OCI_ATTR_DATA_SIZE of a national column,
+    /// whose OracleType has its size in characters).
+    pub fn size_in_bytes(&self) -> u32 {
+        self.size_in_bytes
     }
 }
 

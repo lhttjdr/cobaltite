@@ -40,7 +40,71 @@
 - 输入描述是环境变量 `COBALTITE_INPUT` 指定的文件（与编译后的程序相同），或系统属性 `cobaltite.input` 指定的文件。没有它时，含 `EXEC SQL` 的程序在开始前就结束，与 `run` 相同。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
-- Java 尚未支持：ANSI 动态 SQL 的描述符、LOB 语句、NLS 和 national 项、描述中没有的参数所占的字节、PL/SQL 解释器执行的块，以及通过 JDBC 的 `[database]`（[todo.md](../todo.md#to-do)）。
+- 非 ASCII 的字符数据：数据项的每个字节是一个 Java `char`（X'00' 至 X'FF'），`DISPLAY` 按原样写出这些字节（`Cobol.outPrint`、`Cobol.errPrint`），所以字节与解释器相同。字面量、 figurative 常量和初值可以是任意字节。
+- national 项（`PIC N`，UTF-16，首字节在前）和 Oracle 客户端的字符集：`PIC N` 项保存其 UTF-16 字节；向它 `MOVE` 和与它比较时，转换与解释器相同（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：非 national 文本为 UTF-8，较短的一方在后面补 national 空格 X'0020'）。`NLS_LANG` 和 `NLS_NCHAR` 的字符集与 `sql/nls.rs` 相同（Pro\*COBOL Programmer's Guide 12.2，4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE 和 AL16UTF16。日文字符集采用 Oracle AI Database 26ai Free 23.26.4.0.0 的映射：JDK 字符集 `windows-31j` 和 `EUC-JP` 的映射，加上 `nls.rs` 所述的 TILDE 字符集对波浪线等字符的映射、`ONE_WAY_SJIS` 和 `ONE_WAY_EUC` 的单向代码、Shift_JIS 的用户定义字符 X'F040' 至 X'F9FC'，以及对 X'EAA5' 至 X'EAFC' 和不成字符的字节的拒绝。测试：带数据库的程序 nls，以及 varsend 和 descvals；`cases.rs` 的 `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol` 和 `oracle_method_4`。
+- Java 尚未支持：描述中没有的参数所占的字节，以及 PL/SQL 解释器执行的块（[todo.md](../todo.md#to-do)）。
+
+### 通过 JDBC 的数据库
+
+有 `[database]` 及其 `connect` 时（[input.md](input.md#procobol-的数据库)），Java 运行时通过 Oracle JDBC 驱动执行 Pro\*COBOL 的语句（`CobolDatabase.java`）。它发送的文本和绑定变量、以及顺序，与 `run` 通过 ODPI-C 发送的相同。驱动做不到 OCI 所做的事时，程序被拒绝并说明原因，不拿别的东西代替。
+
+- **驱动**不属于 Cobaltite。把 `ojdbc11.jar`（JDK 17 及以上）放到 class path 上；没有它时，带 `[database]` 的 `connect` 的程序在第一条交给数据库的语句处结束并说明原因。测试用的是 Maven Central 的 ojdbc11 23.26.4.0.0（`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`，SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`，Oracle Free Use Terms and Conditions 许可），对 Oracle Database Free 23.26.4。
+- **`plsql`** 与 Rust 相同：`"database"`（有 `connect` 时的默认值）由数据库执行 PL/SQL 块；`"mock"`（没有 `connect` 时的默认值）由描述中的应答代替它们。`"interpreter"` 被拒绝：PL/SQL 解释器不在 Java 运行时中（#40）。
+- **`kind = "oracle:V"`**：CONNECT 与 `run` 一样核对服务器的主版本；Java 从驱动的 `DatabaseMetaData` 读取它。
+- **测试**是 `apps/cobaltite-cli/tests/oracle.rs` 的 `in_java_with_the_database`（`tools/oracle-test.sh`）：
+  - `apps/cobaltite-cli/tests/oracle` 的每个程序被翻译、用 `javac` 编译，并连数据库运行；
+  - 输出必须是 `<name>.out`，驱动的消息写法不同时是 `<name>.jdbc.out`（见下）；
+  - 两个运行时都把发送的内容写进日志：`run` 用 `COBALTITE_DATABASE_LOG`，Java 用系统属性 `cobaltite.database.log`。两份日志必须相同，其中每个 ROWID 记作 `ROWID`，因为每次重建表时它都不同；
+  - Java 拒绝的内容在 `REFUSED_IN_JAVA` 中，附原因。
+
+**PL/SQL 块被放在运行时自己的块里发送。** JDBC 无法绑定在块中出现多次的占位符（按序号绑定为 ORA-17041，每处都绑定为 ORA-01006），而且对块只读取的绑定变量返回 NULL，OCI 则保持原值。所以每个占位符 `:k` 变成同样长度的局部变量 `Qk`，按其类型声明，通过运行时自己的绑定变量设值和取回：
+
+```sql
+DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 Qk> :o1 := Q1; :o2 := Q2; END;
+```
+
+- 前缀放在块的第一行。所以错误的行号就是程序中块的行号；只有第一行的列号多出前缀的长度：ODPI-C 为 `column 13` 处，这里是 `ORA-06550: line 1, column 45`（`tests/oracle/plsql.jdbc.out`）。
+- `Q` 是块中没有任何名字以它加数字构成的字母；所有字母都被这样用到的块被拒绝。
+- 块设置的值只在块无错结束时取回，与 ODPI-C 相同（它只在 execute 成功后读取绑定变量）。块设置 `:N` 后出错时，`N` 保持原值（`tests/oracle/plsql.cbl` 的最后一个用例）。
+- 宿主表和游标变量照原样绑定；在块中出现多次的被拒绝。
+
+**错误消息是驱动的。** 照原样记录，不做修改：
+
+- JDBC 写 `ORA-n: text`、一个空行，然后是错误页面的 URL；OCI 写 `ORA-n: text`，然后是 `Help: ` 和 URL。
+- 所以文本短于约 70 个字符时，`SQLERRMC` 的前 70 个字符不同：JDBC 为 `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`，ODPI-C 为 `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err`。`SQLCODE` 相同。体现这一点的程序是 commit、forupdate、loop、plsql 和 subquery（它们的 `.jdbc.out`）。
+- ORA-17000 到 ORA-17999 是驱动自身的错误（JDBC Developer's Guide 23，"JDBC Error Messages"），不是数据库的。它们被拒绝，与 ODPI-C 的 DPI- 错误相同。
+
+**取行。** 每次取一行。DATE 和 RAW 通过驱动的 `defineColumnType`，作为数据库按会话的 NLS 格式生成的文本取得，与字符宿主变量相同（Pro\*COBOL Programmer's Guide 23，4.12）；LONG RAW 作为 LONG。`n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
+
+**绑定变量的类型。** 绑定变量按数据库接收的类型发送，与通过 OCI 相同（`BindKind`）：`Text` 作为 VARCHAR2，`Number` 作为 NUMBER，`EXEC SQL VAR ... IS DATE` 或 `... IS BOOLEAN` 的宿主变量（Pro\*COBOL Programmer's Guide 10.2，4-4，4-34；23，4.1.2.24）作为 DATE（`java.sql.Timestamp`）或 BOOLEAN。公元 1 年之前的 DATE 被拒绝，因为 `java.sql.Timestamp` 没有公元前年份。在块的包装（`CobolDatabase.wrapped`）中，绑定变量的局部变量按其类型的类型声明：`NUMBER`、`DATE`、`BOOLEAN` 或 `VARCHAR2(8191 CHAR)`。数据库日志按名字写类型：`["5","Number"]`。块中的 DATE 或 BOOLEAN 宿主表被拒绝，与 Rust 相同。
+
+**最后一行的 ROWID（`SQLROWIDGET`）。** OCI 把 `INSERT`、`UPDATE` 或 `DELETE` 最后修改的那一行的 ROWID 保存在 `OCI_ATTR_ROWID` 中（Pro\*COBOL Programmer's Guide 10.2，4-27）。JDBC 没有这个属性；驱动通过 DML returning 取得 ROWID（Oracle JDBC Developer's Guide 19c，"Retrieval of Auto-Generated Keys"，3-4 到 3-6；23，"DML Returning"，4.6）：
+
+- `INSERT ... VALUES` 和 `UPDATE` 以 `Statement.RETURN_GENERATED_KEYS` 执行，驱动自己附加 `RETURNING ROWID INTO :1`；数据库日志中的文本仍是程序的文本。用 ojdbc11 23.26.4.0.0 对 Oracle Database Free 23.26.4 实测：`INSERT ... VALUES` 给插入行的 ROWID，`UPDATE` 按处理顺序给每一修改行的 ROWID；其中最后一个是 OCI 给出的 ROWID（五行 `UPDATE ... WHERE K >= 1` 给出 5 那一行，`WHERE K <= 2` 给出 2 那一行，与通过 OCI 相同）。
+- 只有程序调用 `SQLROWIDGET` 时，生成的 `main` 才设置 `CobolSql.rowidUsed`；其他程序不带这个标志运行。
+- 未覆盖、因此之后的 `SQLROWIDGET` 被拒绝（如同数据库没有给出 ROWID）：`DELETE`（驱动不给键）；`INSERT ... SELECT` 和 `INSERT ALL`（带标志时以 ORA-03048 和 ORA-03049 失败，因为驱动在 Oracle 不接受的地方附加 `RETURNING ROWID`）；`RETURNING`（不能与自动生成的键合用，23，4.6.4）；PL/SQL 块、`CALL` 和查询（OCI 在那里也不给）；宿主表（`execute_many`）。
+
+**带数据库的 LOB。** 通过 OCI 时，LOB 定位符是数据库的 LOB（`BindKind::Locator`）；通过 JDBC 时，是驱动的 `oracle.sql.BLOB`、`CLOB`、`NCLOB` 或 `BFILE`。LOB 语句在 PL/SQL 块中调用 `DBMS_LOB`，与 `oracle.rs` 相同（Pro\*COBOL Programmer's Guide 10.2，13-8 至 13-19）。测试是程序 lob、loberr、lobfile 和 lobload：带数据库时 Java 显示相同的输出，并向数据库日志写相同的行。LOB 定位符的宿主表（程序 lobtab）在 Java 中尚未实现，因而拒绝；Rust 已实现。用 ojdbc11 23.26.4.0.0 对 Oracle Database Free 23.26.4 实测：
+
+- 驱动按绑定变量在块中首次出现的顺序绑定，与 OCI 相同，所以 `CobolDatabase` 的包装把 LOB 放在最前（`:1`）。
+- 块要修改的每个 LOB 绑定变量（IN OUT）都注册为 OUT 并以 IN 绑定；只作 IN 的不注册，也不读回：只以 IN 绑定的临时 LOB，`DBMS_LOB.WRITE` 以 ORA-22922 失败；值为临时 LOB 的 IN LOB 参数，驱动自身的 `getObject` 失败（`ArrayIndexOutOfBoundsException`）。所以 `APPEND`、`ASSIGN` 和 `COPY` 只回写目的方。
+- `EMPTY_BLOB()`、`EMPTY_CLOB()` 和 `CAST(EMPTY_CLOB() AS NCLOB)` 给出 `ALLOCATE` 的空 LOB；驱动把最后一个作为 `oracle.sql.CLOB` 给出，由 `oracle.sql.NCLOB(CLOB)` 包装。BFILE 是 `oracle.sql.BFILE`，用驱动的 `setBfile` 绑定；它的 DIRECTORY 和 FILENAME 取自驱动的 `getDirAlias` 和 `getName`。
+- `RETURNING ... INTO` 定位符时注册 LOB 类型的返回参数；`RETURNING`、`SELECT INTO` 和 `FETCH` 进定位符的 LOB 是各行的定位符。
+- BFILE 的 `CHUNKSIZE` 以 Pro\*COBOL Programmer's Guide 10.2 Table 13-3 的理由拒绝，与 Rust 相同；`DBMS_LOB.GETCHUNKSIZE` 本身不接受 BFILE（PLS-00306）。
+- 与 Rust 通过 OCI 相同，带数据库的 `ENABLE BUFFERING`、`DISABLE BUFFERING` 和 `FLUSH BUFFER` 被拒绝，因为 LOB Buffering Subsystem（Pro\*COBOL Programmer's Guide 10.2，13-7）两种客户端都没有。
+
+**在 Java 中拒绝，因为驱动的做法与 OCI 不同**（用 ojdbc11 23.26.4.0.0 实测）：
+
+| 内容 | 通过 OCI | 通过 JDBC |
+|---|---|---|
+| TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
+| BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
+| `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
+| `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
+| `DESCRIBE OUTPUT` 中的 `NCHAR` 和 `NVARCHAR2`（程序 ansinat） | 按字节计的 OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2，10-12、10-13） | 不给出字节数：拒绝 |
+| 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |
+| CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 按驱动的绑定方式被接受 |
+| 不告知行数的带宿主表的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
 
 ### 数字和算术
 
@@ -89,6 +153,7 @@
 - **CALL：** 被调用的类有一个对象 `program`，因为它在调用之间保存其数据。参数是它的字段：调用方设置它们，调用 `run()`，并取回可能在那里被改变的参数。这是一个副本，只要没有别的东西能看到它，就与存储本身一样好。
 - **共享存储的参数：** 如果同一存储被传递两次，或者对被调用的程序也是 GLOBAL，而其中一个改变了它，那么两者都是 `Cobol.Area`，参数用 `shareWith` 得到另一个的位置。
 - **含区位数的参数**（单独的或在组项中）是 `Cobol.Area`，因为程序被调用时实参中不一定是数，`BY CONTENT` 的副本也可能只填满其中一部分。只有在程序读参数的地方才读它的字节，所以不是数的数在那里按 `run.invalid-zoned` 结束程序，与解释器相同。
+- **含压缩十进制数的参数**出于同样的原因也是 `Cobol.Area`：传给 `CALL` 的无 `VALUE` 数据项的字节由 `run.data-without-value` 决定，Micro Focus 下是空格（`DEFAULTBYTE"32"`，HRCDRHCDIR2L），不是压缩十进制数。只有当程序在每条路径上、在可能读它们或结束之前都把数存入它们的全部时（`assigned.rs` 中的 `sets_parameter_first`），它们才保持为字段：这时 `CALL` 根本不把实参的字节交给它们，只取回程序存入的值。调用方的这种数据项本身也在区域中，像区位数一样原样交出它的字节。测试：`tests/micro_focus.rs` 中的 `packed_without_value`。
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。
 - **ON EXCEPTION** 被省略，并带一条注释：所有程序都在。

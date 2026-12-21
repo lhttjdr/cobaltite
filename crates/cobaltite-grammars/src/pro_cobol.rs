@@ -44,7 +44,7 @@
 //!
 //! The reserved words of PL/SQL of the release of each version are reported where SQL names a
 //! database object, as Pro*COBOL refuses them there, but not with SQLCHECK=NONE of 1.8 and 8.0.5
-//! (see [`plsql_reserved`](cobaltite_plsql::reserved::plsql_reserved) and [`Options`]); its
+//! (see [`plsql_reserved`](cobaltite_plsql_base::reserved::plsql_reserved) and [`Options`]); its
 //! keywords of appendix B (C before 10.1) are not, as its guides have host variables with these
 //! names (docs/input.md).
 
@@ -52,7 +52,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
-use cobaltite_plsql::reserved::plsql_reserved;
+use cobaltite_plsql_base::reserved::plsql_reserved;
 
 mod forms;
 
@@ -261,6 +261,70 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "jsonValueType" if node.start_token().is_some_and(|t| ["DATE", "TIMESTAMP"].iter().any(|w| t.text().eq_ignore_ascii_case(w))) => {
             later("the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "\"JSON_VALUE\", 7-176 of the SQL Language Reference 12.2")
         }
+        // The clauses of the other SQL/JSON functions, by the diagrams of the SQL Language Reference of
+        // each release (reference/oracle/sql-img-text-12.1 to 26, and the books). The functions
+        // themselves are reported as forms of SQL (json_form), in PL/SQL by later_plsql.
+        "jsonStrict" | "jsonUniqueKeys" => later(
+            "STRICT and WITH UNIQUE KEYS of JSON_ARRAY, JSON_ARRAYAGG, JSON_OBJECT and JSON_OBJECTAGG",
+            "18",
+            "\"JSON_ARRAY\", 7-147, to \"JSON_OBJECTAGG\", 7-156 of the SQL Language Reference 18c",
+        ),
+        "jsonReturningClob" if node.ancestor("jsonArray").is_some() || node.ancestor("jsonObject").is_some() => later(
+            "the CLOB return type of JSON_ARRAY and JSON_OBJECT",
+            "18",
+            "JSON_returning_clause of \"JSON_ARRAY\", 7-147 of the SQL Language Reference 18c",
+        ),
+        "jsonReturningBlob" => later("the BLOB return type of the functions which make JSON", "18", "JSON_returning_clause and JSON_agg_returning_clause, 7-147 to 7-156 of the SQL Language Reference 18c"),
+        "jsonReturningJson" => later("the JSON return type of the functions which make JSON", "20", "JSON_returning_clause of \"JSON_ARRAY\", 7-154 of the SQL Language Reference 20c"),
+        "jsonWithTypename" => later("WITH TYPENAME of the return type", "20", "JSON_returning_clause of \"JSON_ARRAY\", 7-154 of the SQL Language Reference 20c"),
+        "jsonReturningBoolean" | "jsonReturningVector" => {
+            later("the BOOLEAN and VECTOR return types of JSON_TRANSFORM", "23", "\"JSON_TRANSFORM\", page 216 of the SQL Language Reference 23ai")
+        }
+        "jsonFilter" => later("FILTER (WHERE ...) of JSON_ARRAYAGG and JSON_OBJECTAGG", "23", "\"JSON_ARRAYAGG\", page 182, and \"JSON_OBJECTAGG\", page 193 of the SQL Language Reference 23ai"),
+        "jsonObjectStar" | "jsonObjectWildcard" | "jsonObjectColon" => {
+            later("*, the columns of a table and key : value in JSON_OBJECT", "19", "json_object_content::=, \"JSON_OBJECT\", page 152 of the SQL Language Reference 19c")
+        }
+        "jsonObjectBraces" => {
+            later("JSON { JSON_OBJECT_content }", "19", "json_object::=, \"JSON_OBJECT\", page 152 of the SQL Language Reference 19c")
+        }
+        "jsonArrayBrackets" => {
+            later("JSON [ JSON_ARRAY_content ]", "20", "json_array::=, \"JSON_ARRAY\", 7-154 of the SQL Language Reference 20c")
+        }
+        "jsonArrayQuery" => {
+            later("a query in JSON_ARRAY", "23", "JSON_ARRAY_query_content::=, \"JSON_ARRAY\", page 179 of the SQL Language Reference 23ai")
+        }
+        "jsonTable" if node.child_named("jsonPath").is_none() => {
+            later("JSON_TABLE without a path", "19", "\"JSON_TABLE\", page 166 of the SQL Language Reference 19c")
+        }
+        "jsonColumnSpec" | "jsonNestedPath" => json_column_later(node),
+        "jsonTableOnEmpty" => later("ON EMPTY of JSON_TABLE", "19", "\"JSON_TABLE\", page 166 of the SQL Language Reference 19c"),
+        "jsonDataguideOptions" => later("the format and flag of JSON_DATAGUIDE", "19", "\"JSON_DATAGUIDE\", page 149 of the SQL Language Reference 19c"),
+        "jsonPassing" if node.ancestor("jsonTransform").is_some() => {
+            later("PASSING of JSON_TRANSFORM", "20", "\"JSON_TRANSFORM\", 7-190 of the SQL Language Reference 20c")
+        }
+        // REMOVE, INSERT, REPLACE, APPEND, SET, RENAME and KEEP are those of 19 to 21 (operation::=, page 177
+        // of 19c, 7-187 of 21c); the others came with 23 (operation::=, page 217 of 23ai).
+        "jsonOperationName" if !matches!(
+            node.program_text().trim().to_uppercase().as_str(),
+            "REMOVE" | "INSERT" | "REPLACE" | "APPEND" | "SET" | "RENAME" | "KEEP"
+        ) =>
+        {
+            later(
+                "the operations ADD_SET, CASE, COPY, INTERSECT, MERGE, MINUS, NESTED PATH, PREPEND, REMOVE_SET, SORT and UNION of JSON_TRANSFORM",
+                "23",
+                "operation::= of \"JSON_TRANSFORM\", page 217 of the SQL Language Reference 23ai",
+            )
+        }
+        "jsonOrdered" => later("ORDERED of JSON_SERIALIZE", "23", "\"JSON_SERIALIZE\", page 203 of the SQL Language Reference 23ai"),
+        "jsonScalarError" | "jsonScalarEmpty" => {
+            later("ON ERROR and EMPTY STRING ON NULL of JSON_SCALAR", "23", "\"JSON_SCALAR\", page 202 of the SQL Language Reference 23ai")
+        }
+        "jsonIsScalars" => later("ALLOW SCALARS and DISALLOW SCALARS of IS JSON", "21", "\"IS JSON Condition\", 6-26 of the SQL Language Reference 21c"),
+        "jsonIsModifierList" | "jsonIsParens" | "jsonIsValidate" => later(
+            "the modifiers of IS JSON, its arguments in parentheses and VALIDATE",
+            "23",
+            "IS_JSON_condition::=, \"IS JSON Condition\", page 30 of the SQL Language Reference 23ai",
+        ),
         // The joins of SQL99, the one feature of its syntax which the guide names; not in PL/SQL.
         "tableReferenceList" if is_sql99_join(node) => {
             later("the joins of SQL99", "11.1", "\"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1")
@@ -279,6 +343,51 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
                 "19",
                 "\"SQL_MACRO Clause\", page 154 of chapter 13 of the PL/SQL Language Reference 19 (E96448-09)",
             ),
+        },
+        // Oracle: what came with a later release than Oracle8.0, by the SQL Reference of the first
+        // release which has it.
+        "forUpdateWait" if has_word(node, &["WAIT"]) => {
+            later("WAIT n in FOR UPDATE", "9.0", "for_update_clause of SELECT, 17-11 of the Oracle9i SQL Reference 9.0.1")
+        }
+        "materializedView" => later("MATERIALIZED VIEW", "8.1.5", "CREATE MATERIALIZED VIEW / SNAPSHOT, 7-300 of the Oracle8i SQL Reference 8.1.5"),
+        "globalTempTable" => later("GLOBAL TEMPORARY TABLE", "8.1.5", "CREATE TABLE, 7-359 of the Oracle8i SQL Reference 8.1.5"),
+        "onCommit" => later("ON COMMIT of a temporary table", "8.1.5", "CREATE TABLE, 7-359 of the Oracle8i SQL Reference 8.1.5"),
+        "virtualColumn" => later("a virtual column, GENERATED ALWAYS AS (...)", "11.1", "virtual_column_definition::=, 12-9 of the SQL Language Reference 11.1"),
+        "identityColumn" => later("GENERATED ... AS IDENTITY", "12.1", "identity_clause::=, 12-13 of the SQL Language Reference 12.1"),
+        "partitionByHash" => later("PARTITION BY HASH", "8.1.5", "hash_partitioning::=, 7-365 of the Oracle8i SQL Reference 8.1.5"),
+        "partitionByList" => later("PARTITION BY LIST", "9.0", "list_partitioning::=, 14-15 of the Oracle9i SQL Reference 9.0.1"),
+        "indexKeyColumn" if node.program_text().contains('(') => {
+            later("an index on an expression (a function-based index)", "8.1.5", "CREATE INDEX, 7-273 of the Oracle8i SQL Reference 8.1.5")
+        }
+        // Oracle: WITH READ ONLY and WITH CHECK OPTION of a view, from 8.0 (CREATE VIEW, 4-364 of
+        // the Oracle8 SQL Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE, from 8.1.5
+        // (DELETE, dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5; the same
+        // in UPDATE). ORGANIZATION HEAP and INDEX of CREATE TABLE, from 8.0 (CREATE TABLE, 4-308 of
+        // the Oracle8 SQL Reference 8.0.5).
+        "subqueryRestriction" if node.ancestor("viewDefinition").is_some() => {
+            later("WITH READ ONLY and WITH CHECK OPTION of a view", "8.0.5", "CREATE VIEW, 4-364 of the Oracle8 SQL Reference 8.0.5")
+        }
+        "subqueryRestriction" => {
+            later("WITH READ ONLY and WITH CHECK OPTION of a subquery", "8.1.5", "DELETE, dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5")
+        }
+        "organization" => later("ORGANIZATION HEAP and INDEX of CREATE TABLE", "8.0.5", "CREATE TABLE, 4-308 of the Oracle8 SQL Reference 8.0.5"),
+        // CREATE SEQUENCE: KEEP, NOKEEP, SESSION and GLOBAL of 12.1; SHARING of 12.2; SCALE, EXTEND and
+        // NOSCALE of 18; SHARD, NOSHARD and IF NOT EXISTS of 19.
+        "sequenceDefinition" if has_word(node, &["SHARING"]) => {
+            later("SHARING of CREATE SEQUENCE", "12.2", "create_sequence::=, 15-3 of the SQL Language Reference 12.2")
+        }
+        "sequenceDefinition" if has_word(node, &["IF"]) => later("IF NOT EXISTS of CREATE SEQUENCE", "19", "create_sequence::=, page 3 of the SQL Language Reference 19c"),
+        "sequenceOption" => match node.program_text().trim().to_uppercase().as_str() {
+            "KEEP" | "NOKEEP" | "SESSION" | "GLOBAL" => {
+                later("KEEP, NOKEEP, SESSION and GLOBAL of CREATE SEQUENCE", "12.1", "create_sequence::=, 15-97 of the SQL Language Reference 12.1")
+            }
+            text if text.starts_with("SHARD") || text == "NOSHARD" => {
+                later("SHARD and NOSHARD of CREATE SEQUENCE", "19", "create_sequence::=, page 3 of the SQL Language Reference 19c")
+            }
+            text if text.starts_with("SCALE") || text.starts_with("EXTEND") || text.starts_with("NOEXTEND") || text == "NOSCALE" => {
+                later("SCALE, EXTEND and NOSCALE of CREATE SEQUENCE", "18", "create_sequence::=, 15-3 of the SQL Language Reference 18c")
+            }
+            _ => None,
         },
         "requestStatement" => later("REQUEST BEGIN and REQUEST END", "26","from 23.6: \"Changes in Pro*COBOL\" and 5.10 of the Programmer's Guide 26"),
         "scrollability" => later("scrollable cursors", "11.1", OF_11_1),
@@ -441,34 +550,201 @@ fn later_plsql(node: &Rc<Tree>, at: usize) -> Option<Later> {
                 _ => "JSON_EXISTS",
             },
             "12.2",
-            "\"Support for SQL JSON operators in PL/SQL\", p. xxxix, and \"SQL Functions in PL/SQL Expressions\", 2-46, of the PL/SQL Language Reference 12.2",
+            JSON_IN_PLSQL,
         ),
-        _ => {}
+        // The other SQL/JSON functions and IS JSON, from 12.2 in PL/SQL, or from their own release if
+        // later; JSON_TABLE and JSON_TEXTCONTAINS, which PL/SQL never takes, are reported by
+        // json_not_in_plsql from 12.2 on.
+        "isJsonTail" => add("IS JSON", "12.2", JSON_IN_PLSQL),
+        _ => {
+            if let Some(form) = json_function(node).filter(|_| has_json_clause(node)) {
+                let since = form.since.unwrap_or("12.2");
+                match index(since) > index("12.2") {
+                    true => add(form.what, since, form.page),
+                    false => add(form.what, "12.2", JSON_IN_PLSQL),
+                }
+            }
+        }
     }
     all.into_iter().find(|l| index(l.since) > at)
 }
 
-/// Whether a call of JSON_VALUE, JSON_QUERY or JSON_EXISTS has more than its two expressions: FORMAT
-/// JSON or a clause, which a function of the user cannot have (user_defined_function::=, 6-222 of the
-/// SQL Reference 9.2).
-fn has_json_clause(node: &Rc<Tree>) -> bool {
-    node.children().iter().filter(|c| c.is_node()).any(|c| match c.name() {
-        Some("jsonInput") => c.child_named("jsonFormat").is_some(),
-        Some("jsonPath") => false,
-        _ => true,
-    })
+/// What a column of JSON_TABLE has which came later than 12.1, the latest of it, by the diagrams of
+/// JSON_column_definition (JSON_exists_column, JSON_query_column, JSON_value_column, JSON_nested_path)
+/// of each release: 12.1 and 12.2 have a type before EXISTS, FORMAT JSON or PATH, a path in quotes,
+/// NESTED PATH and ON ERROR (7-154 of 12.1, 7-168 of 12.2); 18 has the type optional, TRUNCATE, ON
+/// EMPTY of the query and value columns, NESTED without PATH and a path of dots (7-164 and 7-165 of
+/// 18c); 19 ON EMPTY of the exists column (page 166 of 19c); 20 ALLOW and DISALLOW SCALARS of the
+/// query column (7-179 of 20c); 21 ON MISMATCH of the value column (7-176 of 21c).
+fn json_column_later(node: &Rc<Tree>) -> Option<Later> {
+    // The words of the column, without its strings.
+    let text = node.program_text().to_uppercase();
+    let mut words: Vec<String> = Vec::new();
+    let mut quoted = false;
+    let mut word = String::new();
+    for c in text.chars() {
+        match c {
+            '\'' => {
+                quoted = !quoted;
+                if !quoted {
+                    words.push("'".into());
+                }
+            }
+            _ if quoted => {}
+            c if c.is_alphanumeric() || c == '_' || c == '$' || c == '#' => word.push(c),
+            c => {
+                if !word.is_empty() {
+                    words.push(std::mem::take(&mut word));
+                }
+                if !c.is_whitespace() {
+                    words.push(c.to_string());
+                }
+            }
+        }
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    let has = |w: &str| words.iter().any(|x| x == w);
+    let pair = |a: &str, b: &str| words.windows(2).any(|p| p[0] == a && p[1] == b);
+    let path_of_dots = words.windows(2).any(|p| p[0] == "PATH" && p[1] != "'");
+    let mut found: Vec<Later> = Vec::new();
+    let mut add = |what, since, page| found.push(Later { what, since, page });
+    if node.is_node_named("jsonNestedPath") {
+        // Only the words before its own COLUMNS.
+        let head: Vec<&String> = words.iter().take_while(|w| *w != "COLUMNS").collect();
+        if head.get(1).is_some_and(|w| *w != "PATH") || head.windows(2).any(|p| p[0] == "PATH" && p[1] != "'") {
+            add("NESTED without PATH and a path of dots in JSON_TABLE", "18", "JSON_nested_path::= and JSON_path::=, 7-165 of the SQL Language Reference 18c");
+        }
+    } else {
+        if words.get(1).is_some_and(|w| matches!(w.as_str(), "EXISTS" | "FORMAT" | "PATH")) {
+            add("a column of JSON_TABLE without a type", "18", "JSON_exists_column::= to JSON_value_column::=, 7-164 of the SQL Language Reference 18c");
+        }
+        if has("TRUNCATE") || path_of_dots || (pair("ON", "EMPTY") && !has("EXISTS")) {
+            add(
+                "TRUNCATE, ON EMPTY and a path of dots in a column of JSON_TABLE",
+                "18",
+                "JSON_query_column::= and JSON_value_column::=, 7-164 of the SQL Language Reference 18c",
+            );
+        }
+        if pair("ON", "EMPTY") && has("EXISTS") {
+            add("ON EMPTY of an EXISTS column of JSON_TABLE", "19", "JSON_exists_column::=, \"JSON_TABLE\", page 166 of the SQL Language Reference 19c");
+        }
+        if pair("ALLOW", "SCALARS") || pair("DISALLOW", "SCALARS") {
+            add("ALLOW SCALARS and DISALLOW SCALARS of a column of JSON_TABLE", "20", "JSON_query_column::=, 7-179 of the SQL Language Reference 20c");
+        }
+        if pair("ON", "MISMATCH") {
+            add("ON MISMATCH of a column of JSON_TABLE", "21", "JSON_value_column::=, 7-176 of the SQL Language Reference 21c");
+        }
+    }
+    found.into_iter().max_by_key(|l| index(l.since))
 }
 
-/// The form of SQL of a call of JSON_VALUE, JSON_QUERY or JSON_EXISTS outside PL/SQL, as the forms of
-/// the other SQL/JSON functions: JSON_VALUE and JSON_QUERY with a clause, JSON_EXISTS as a condition,
-/// where no function of the user can be before 23 (forms::CONDITIONS).
+const JSON_IN_PLSQL: &str =
+    "\"Support for SQL JSON operators in PL/SQL\", p. xxxix, and \"SQL Functions in PL/SQL Expressions\", 2-46, of the PL/SQL Language Reference 12.2";
+
+/// The SQL/JSON functions and conditions which have rules of the grammar, other than JSON_VALUE,
+/// JSON_QUERY and JSON_EXISTS, with their forms (see forms.rs).
+fn json_function(node: &Rc<Tree>) -> Option<&'static forms::Form> {
+    match node.name()? {
+        "jsonTable" => Some(&forms::JSON_TABLE),
+        "isJsonTail" => Some(&forms::IS_JSON),
+        "jsonTextcontains" => Some(&forms::JSON_TEXTCONTAINS),
+        "jsonEqual" => Some(&forms::JSON_EQUAL),
+        "jsonArray" => Some(&forms::JSON_ARRAY),
+        "jsonArrayagg" => Some(&forms::JSON_ARRAYAGG),
+        "jsonDataguide" => Some(&forms::JSON_DATAGUIDE),
+        "jsonObject" => Some(&forms::JSON_OBJECT),
+        "jsonObjectagg" => Some(&forms::JSON_OBJECTAGG),
+        "jsonMergepatch" => Some(&forms::JSON_MERGEPATCH),
+        "jsonSerialize" => Some(&forms::JSON_SERIALIZE),
+        "jsonTransform" => Some(&forms::JSON_TRANSFORM),
+        "jsonScalar" => Some(&forms::JSON_SCALAR),
+        _ => None,
+    }
+}
+
+/// The nodes of the SQL/JSON functions, which a search for the clauses of one does not go into.
+const JSON_FUNCTIONS: &[&str] = &[
+    "jsonValue", "jsonQuery", "jsonExists", "jsonTable", "isJson", "isJsonTail", "jsonTextcontains", "jsonEqual", "jsonArray",
+    "jsonArrayagg", "jsonDataguide", "jsonObject", "jsonObjectagg", "jsonMergepatch", "jsonSerialize", "jsonTransform", "jsonScalar", "jsonConstructor",
+    "subquery",
+];
+
+/// What makes a call of an SQL/JSON function more than a list of expressions.
+const JSON_CLAUSES: &[&str] = &[
+    "jsonFormat", "jsonOnNull", "jsonReturning", "jsonStrict", "jsonUniqueKeys", "jsonObjectKeyValue", "jsonObjectColon",
+    "jsonObjectStar", "jsonObjectWildcard", "jsonAggOrder", "jsonFilter", "jsonPretty", "jsonAscii", "jsonOrdered",
+    "jsonSerializeTruncate", "jsonSerializeOnError", "jsonMergepatchTruncate", "jsonOnError", "jsonScalarSql", "jsonScalarJson",
+    "jsonScalarNull", "jsonScalarError", "jsonScalarEmpty", "jsonTransformOperations",
+];
+
+/// Whether a call of an SQL/JSON function has more than a list of expressions: FORMAT JSON or a clause,
+/// which a function of the user cannot have (user_defined_function::=, 6-222 of the SQL Reference 9.2).
+/// JSON_TABLE always has COLUMNS, JSON_OBJECTAGG always VALUE, and IS JSON is no call.
+fn has_json_clause(node: &Rc<Tree>) -> bool {
+    match node.name() {
+        Some("jsonValue" | "jsonQuery" | "jsonExists") => node.children().iter().filter(|c| c.is_node()).any(|c| match c.name() {
+            Some("jsonInput") => c.child_named("jsonFormat").is_some(),
+            Some("jsonPath") => false,
+            _ => true,
+        }),
+        Some("jsonTable" | "jsonObjectagg" | "isJsonTail") => true,
+        _ => {
+            fn find(node: &Rc<Tree>) -> bool {
+                node.children().iter().filter(|c| c.is_node()).any(|c| {
+                    let name = c.name().unwrap_or_default();
+                    JSON_CLAUSES.contains(&name) || (!JSON_FUNCTIONS.contains(&name) && find(c))
+                })
+            }
+            find(node)
+        }
+    }
+}
+
+/// The form of SQL of a call of an SQL/JSON function outside PL/SQL: with a clause, as a function of
+/// the user may have the name; JSON_EXISTS, JSON_EQUAL and JSON_TEXTCONTAINS as conditions, where no
+/// function of the user can be before 23 (forms::CONDITIONS); JSON_TABLE in FROM, and IS JSON.
 fn json_form(node: &Rc<Tree>) -> Option<&'static forms::Form> {
     match node.name()? {
         "jsonValue" if has_json_clause(node) => Some(&forms::JSON_VALUE),
         "jsonQuery" if has_json_clause(node) => Some(&forms::JSON_QUERY),
         "jsonExists" => Some(&forms::JSON_EXISTS),
-        _ => None,
+        "jsonEqual" | "jsonTextcontains" => json_function(node),
+        _ => json_function(node).filter(|_| has_json_clause(node)),
     }
+}
+
+/// What a block of PL/SQL cannot have in an expression of PL/SQL, only in its statements of SQL: "In
+/// PL/SQL expressions, you can use all SQL functions except" ("SQL Functions in PL/SQL Expressions",
+/// 2-46 of the PL/SQL Language Reference 12.2, 2-47 of 18, the same in 19; 3-47 of 20, 3-46 of 21,
+/// the same in 23 and 26): JSON_ARRAYAGG, JSON_OBJECTAGG (JSON_OBJAGG in 12.2), JSON_TABLE and
+/// JSON_TEXTCONTAINS from 12.2; JSON_EQUAL in 18 and 19 only; JSON_DATAGUIDE, JSON_MERGEPATCH and
+/// JSON_TRANSFORM from 20. Only where the call is that of the function of SQL: JSON_TEXTCONTAINS,
+/// JSON_EQUAL and JSON_DATAGUIDE have only expressions, so they may be functions of the user, which in
+/// PL/SQL may also give a BOOLEAN.
+fn json_not_in_plsql(node: &Rc<Tree>, version: &str) -> Option<String> {
+    let at = index(version);
+    let (what, from) = match node.name()? {
+        "jsonArrayagg" => ("JSON_ARRAYAGG", "12.2"),
+        "jsonObjectagg" => ("JSON_OBJECTAGG", "12.2"),
+        "jsonTable" => ("JSON_TABLE", "12.2"),
+        "jsonMergepatch" => ("JSON_MERGEPATCH", "20"),
+        "jsonTransform" => ("JSON_TRANSFORM", "20"),
+        _ => return None,
+    };
+    if at < index(from) || !has_json_clause(node) {
+        return None;
+    }
+    let page = match at {
+        _ if at < index("18") => "2-46 of the PL/SQL Language Reference 12.2",
+        _ if at < index("20") => "2-47 of the PL/SQL Language Reference 18c, the same in 19c",
+        _ if at < index("21") => "3-47 of the PL/SQL Language Reference 20c",
+        _ => "3-46 of the PL/SQL Language Reference 21c, the same in 23ai and 26ai",
+    };
+    Some(format!(
+        "Pro*COBOL {version} takes {what} in a block of PL/SQL only in a statement of SQL, not in an expression of PL/SQL (\"SQL Functions in PL/SQL Expressions\", {page})."
+    ))
 }
 
 /// Whether one of the nodes is in the node.
@@ -708,6 +984,13 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             }
             continue;
         }
+        // What PL/SQL takes only in its statements of SQL, not in its expressions.
+        if in_plsql && node.ancestor("plsqlSql").is_none() {
+            if let Some(say) = json_not_in_plsql(&node, version) {
+                out.extend(node.start_token().map(|t| (t, say)));
+                continue;
+            }
+        }
         if let Some(why) = if in_plsql { not_in_block(&node) } else { None } {
             if let Some(token) = node.start_token() {
                 out.push((token, format!("A block of PL/SQL of Pro*COBOL is an anonymous block, and it cannot have {why}.")));
@@ -716,7 +999,7 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         }
         let later = if in_sql { later_sql(&node) } else { None };
         // In a block of PL/SQL the SQL/JSON functions are those of PL/SQL, from 12.2, not the SQL of 12.1.
-        let later = if in_plsql && matches!(node.name(), Some("jsonValue" | "jsonQuery" | "jsonExists")) {
+        let later = if in_plsql && (matches!(node.name(), Some("jsonValue" | "jsonQuery" | "jsonExists")) || json_function(&node).is_some()) {
             later_plsql(&node, at)
         } else {
             later.or_else(|| if in_plsql { later_plsql(&node, at) } else { None })

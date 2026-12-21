@@ -8,6 +8,14 @@ Where the docs say that a page or a manual is not to be had, this file keeps the
 
 ## Micro Focus: Pointer Dereferencing (10.0)
 
+**Found on 2026-12-20.** The English Language Reference of Visual COBOL 10.0 on docs.rocketsoftware.com (map zDdr5T1zcWtSWe2Dz9ygsA) has the pages under new IDs. They are saved in `reference/micro-focus/visual-cobol-10.0-en/`:
+
+- Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA;
+- Pointer Examples, SxqxYvQ3NfNo9YB4zwNvCw;
+- USAGE, orn0QZ4XgkL2ETAB_kfGIw, with `POINTER [TO] typedef-name-1`.
+
+The search below, of the GUID IDs, is kept as it was.
+
 The page Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0) and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) were not found (2026-12-17). The English pages of 11.0 and 12.0, which docs.rocketsoftware.com added later, have the same pages: Pointer Dereferencing (WoWFAJ7zUmUivFsBpzWUHQ, 6fVuN8Enwj7ZJXsKAYELdw) and Pointer Examples (TXACSCyXTfcHj4Y~n1B~~A, qqNOPpe~Z704NBM_GMmKGw), read on 2026-12-18; those of 10.0 are still not to be had. Conclusion: [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
 - Not in any of the 55 folders of `reference/micro-focus/`, nor in the tables of contents of the whole Japanese help of Visual COBOL and Enterprise Developer 10.0 and 11.0 (`toc.tsv`).
@@ -468,6 +476,56 @@ The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the p
   - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
 - **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.
 
+<a id="plsql-static-sql"></a>
+## PL/SQL: static SQL on Oracle Database Free 23.26
+
+The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Description of Static SQL, Implicit Cursors), SELECT INTO Statement of chapter 14 and Appendix B (PL/SQL Name Resolution). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/sql.toml; the interpreter runs them with its SQL on the same database, and agrees with Oracle in each.
+
+- **Names.** A column hides a variable of its name (`WHERE N = N` is true for each row). A variable which is no column, also one with the label of its block (`B.N`), is a bind variable.
+  - The interpreter has the database parse each statement with DBMS_SQL.PARSE, and makes a name a bind variable where the database tells ORA-00904, or ORA-00984 (`VALUES (K, T)`), at it.
+- **SELECT INTO.**
+  - No row: ORA-01403 with the line where the statement begins; the target is as it was, SQL%ROWCOUNT 0.
+  - More than one row: unhandled, `ORA-01422: exact fetch returned more than the requested number of rows (1)` without an ORA-06512 line; handled, the target has the first row, SQL%ROWCOUNT is 1, and SQLERRM has the empty insert.
+  - A text into a NUMBER which it is not, or into a VARCHAR2 too short, is ORA-06502 as in an assignment; a DATE into a VARCHAR2 is in NLS_DATE_FORMAT (`31-JAN-24`).
+- **SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND, SQL%ISOPEN.**
+  - Before the first statement: NULL, NULL, NULL, FALSE.
+  - After INSERT, UPDATE, DELETE: the rows processed; FOUND is TRUE with rows.
+  - After COMMIT, ROLLBACK, ROLLBACK TO and SAVEPOINT: 0, and FOUND is FALSE.
+  - After an error of the database (ORA-00001): 0.
+- **Errors of the database.** ORA-00001 comes with the ORA-03301 line of its details and the ORA-06512 line of the statement; SQLERRM has both lines, SQLCODE is -1, DUP_VAL_ON_INDEX handles it.
+- **Errors of the compilation.**
+  - ORA-00904 of a name: `PL/SQL: ORA-00904: "NN": invalid identifier` at the name, then `PL/SQL: SQL Statement ignored` where the statement begins; the compilation goes on with the next statement. DBMS_SQL gives the same message and place.
+  - A constant as a target: PLS-00403; an undeclared target: PLS-00201. Each comes with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at the target, and the statement is ignored.
+  - `SQL%BOGUS`: PLS-00207 at the attribute, Statement ignored.
+- **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
+
+<a id="plsql-host-tables"></a>
+## PL/SQL: host tables in a block on Oracle Database Free 23.26
+
+The interpreter follows "Host Tables and PL/SQL" of the Pro\*COBOL Programmer's Guide 10.2 (6-10 to
+6-13): a host table passed to a block is a PL/SQL table of `INDEX BY BINARY_INTEGER`, whose elements
+1 to n are those of the host table, and the block gives back as many elements as the PL/SQL table
+has after it. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21)
+with dynamic SQL Method 2, `ARRAYLEN ... EXECUTE`, and the array binds of the database path
+(crates/cobaltite-description/src/sql/oracle.rs); apps/cobaltite-cli/tests/oracle/hosttab runs with
+the interpreter and with the database.
+
+- **The types of the elements** are those of the binds: NUMBER for a numeric host table, CHAR(2000)
+  for a PIC X (CHARF) one (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table 6-1), VARCHAR2(8000) for
+  PICX=VARCHAR2. A CHAR element keeps the length of the value which OCI gave it (`LENGTH(:1(3))` of
+  "C" is 1) and of a copy from another element of the same table; an assignment of any other value
+  pads it to 2000 characters.
+- **An index outside 1 to n:** reading it is ORA-01403 no data found, with ORA-06512 at line 1;
+  writing it is ORA-06513 "PL/SQL: index for PL/SQL table out-of-range for host language array",
+  raised after the block ended (a handler of the block does not take it), and no bind variable is
+  given back then.
+- **Statements of SQL in the block** take `:1(i)` as a value (`SELECT LENGTH(:1(2)) INTO :2 FROM
+  DUAL`), and `SELECT 42 INTO :1(1) FROM DUAL` takes it as a target.
+- **OCI, not the manual:** a CHAR element after the first padded to 2000 characters while the first
+  is not gives ORA-01405 "The fetched column returned a NULL value" at the end of the block, also
+  for `SELECT ... INTO` an element after the first, and for a VARCHAR2 table. The interpreter keeps
+  the semantics of PL/SQL there; the difference is open in todo.md item 40.
+
 ## PL/SQL: DBMS_OUTPUT on Oracle Database Free 23.26
 
 The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types Reference 23 ("PTR"). Where the chapter is silent, or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-20. The cases are in crates/cobaltite-plsql/tests/cases/dbms_output.toml; what holds from block to block is in tests/sessions.rs.
@@ -492,3 +550,40 @@ The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types
   - PLS-00302 at a name which the package does not have; PLS-00221 for the package alone; PLS-00222 with the last name for a procedure called as a function.
   - A variable called as a function is also PLS-00222, as the variable hides the function of its name.
 - **Not done yet, and refused:** GET_LINES, whose arrays are collections; and the errors raised inside the package (ORU-10027 buffer overflow, ORU-10028 line length overflow, ORA-06502 for a line longer than its variable), whose ORA-06512 lines are those of SYS.DBMS_OUTPUT.
+
+## PL/SQL: records and collections on Oracle Database Free 23.26
+
+The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pages of chapter 14: Record Variable Declaration, Collection Variable Declaration, Collection Method Invocation, Qualified Expression, %TYPE Attribute. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/collections.toml and records.toml, and Oracle gives what each of them says.
+
+- **Where the manuals differ, Oracle follows the older one.** LR 23 says DELETE(m, n) deletes the elements from m to n "if both m and n exist". The PL/SQL User's Guide 10.2 (Using Collection Methods) says: "If m is larger than n or if m or n is null, DELETE(m,n) does nothing". Oracle agrees with 10.2: DELETE(-10, 2) deletes the elements 1 and 2, and DELETE(2, NULL) nothing.
+- **What the methods do with NULL and with indexes which are no integers.**
+  - An index is rounded: `a(1.6)` is `a(2)`, EXISTS(3.6) is EXISTS(4).
+  - EXISTS(NULL) is FALSE; PRIOR(NULL) and NEXT(NULL) are NULL; TRIM(NULL), EXTEND(NULL), EXTEND(1, NULL) and DELETE(NULL) do nothing.
+  - EXTEND of a nested table of NOT NULL elements appends a NULL element.
+  - `a('')` of an associative array indexed by VARCHAR2 makes a key, which FIRST gives as NULL.
+  - The keys of VARCHAR2 are in the binary order of their bytes: `' '`, `'10'`, `'5'`, `'A'`, `'a'`.
+- **Run-time errors.**
+  - ORA-06531 for an element or a method of a null varray or nested table, LIMIT and TRIM(0) too; EXISTS is FALSE.
+  - ORA-06532 for an index below 1 or beyond the limit of a varray, a constructor with more elements than the limit, EXTEND past it, and EXTEND(n, 0).
+  - ORA-06533 for an index beyond the count, TRIM of more elements than there are, and EXTEND(n, i) with i beyond the count.
+  - ORA-01403 for a deleted element, a missing key, and EXTEND(n, i) with i deleted.
+  - ORA-06502 "NULL index table key value" for a NULL index, "associative array key violates its type constraints" for a key too long, "character to number conversion error" for a text index of an array indexed by PLS_INTEGER, and no detail for TRIM(-1) and EXTEND(-1). ORA-01426 for an index of 2147483648.
+  - The value is evaluated before the index: `a(5) := 1 / 0` is ORA-01476.
+- **Equality of nested tables** is TRUE if the elements pair off equal, FALSE if the counts differ or no pairing avoids an unequal pair, and NULL otherwise ("one-to-one correspondence", SQL Language Reference 23, Comparison Conditions). A null nested table compared with any is NULL. CHAR elements are compared blank-padded.
+- **Records.**
+  - `x := NULL` makes each field NULL, also a NOT NULL field; an associative array field becomes empty, and a nested table field null.
+  - A new element of an associative array of records has the initial values of the fields.
+  - A qualified expression with fewer values, and `r()`, leaves the other fields at their initial values. OTHERS is converted to each field: `r(OTHERS => 'x')` with a NUMBER field is ORA-06502.
+  - %TYPE takes the type and NOT NULL, not the initial value.
+- **Errors of the compilation, and where Oracle tells them.**
+  - PLS-00306 at the method name: DELETE(n) of a varray, EXTEND and TRIM of an associative array, a procedure method in an expression, EXISTS without an index. As statements they are at the start of the statement; a function method as a statement is PLS-00221 there. EXISTS(TRUE) is PLS-00306 where the expression begins.
+  - PLS-00306 at the operator for `=` of varrays, associative arrays, records and nested tables of records; at the operand for IS NULL of a record.
+  - PLS-00382 at the value: a collection or record of another type, NULL into an associative array or a NOT NULL element or field, a scalar into a collection or record and the other way, and a BOOLEAN index.
+  - PLS-00567 at the NULL in a constructor of NOT NULL elements; PLS-00537 at VARRAY for a limit of 0; PLS-00410 at the first of two fields of one name. These end the compilation.
+  - PLS-00302 at an unknown field or method; PLS-00487 at the name after the dot for a field of a scalar, but at the variable in %TYPE; PLS-00330 for a field of a type name; PLS-00218 for a NOT NULL field without an initial value; PLS-00305 at the second of two types of one name.
+  - Qualified expressions of records: PLS-00306 at the type for too many values or an unknown name, PLS-00312 at a positional value after a named one, PLS-00703 at the type for a name twice.
+- **Refused:**
+  - IS NULL of an associative array and `=` of a collection and NULL: LR 23 forbids both ("Collection Comparisons"), and Oracle takes them (IS NULL of an associative array is FALSE).
+  - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
+  - %ROWTYPE, which needs a table of the database.
+  - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.

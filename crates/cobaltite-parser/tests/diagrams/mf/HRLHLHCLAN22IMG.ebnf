@@ -1,6 +1,7 @@
 id: HRLHLHCLAN22IMG
 page: HRLHLHCLANU045F001 修飾, format 3
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrclan22.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

@@ -1,6 +1,7 @@
 id: HRLHLHPDF901IMG
 page: HRLHLHPDF902 ENTRY 文, format 1
-versions: 5.0-11.0
+versions: 5.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF and the line of icons as a box; it has no period after the statement, as lrpdf901 of 3.0 and 4.0, and is written with it
 place: procedure
 template: {}
 also: special-names | CALL-CONVENTION 0 IS MN1.

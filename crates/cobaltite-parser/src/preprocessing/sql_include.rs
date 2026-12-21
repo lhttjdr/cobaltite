@@ -4,6 +4,7 @@ use std::any::Any;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::locate_sql_include_in_order;
 use cobaltite_cobol::util::eq_ignore_case;
@@ -26,7 +27,7 @@ use crate::tokens::columns_for;
 pub struct SqlInclude {
     source: Box<dyn Source>,
     unseen: Unseen,
-    grammars: Rc<Grammars>,
+    grammars: Arc<Grammars>,
     grammar: &'static str,
     project: Rc<dyn CobolProject>,
     pending: VecDeque<Data>,
@@ -46,7 +47,7 @@ impl SqlInclude {
     /// used.
     pub fn new(
         source: Box<dyn Source>,
-        grammars: Rc<Grammars>,
+        grammars: Arc<Grammars>,
         grammar: &'static str,
         project: Rc<dyn CobolProject>,
         cuts_ctrl_z: bool,

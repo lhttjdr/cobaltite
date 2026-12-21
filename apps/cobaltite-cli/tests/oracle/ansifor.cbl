@@ -1,0 +1,149 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORAANSIFOR.
+      * Pro*COBOL with a database: bulk operations of ANSI dynamic SQL
+      * with FOR (G 10-7, "Using Tables for Bulk Operations"),
+      * DYNAMIC=ANSI: FOR n ALLOCATE DESCRIPTOR, FOR n SET DESCRIPTOR
+      * of DATA and INDICATOR, FOR n EXECUTE of a prepared INSERT
+      * USING DESCRIPTOR, which inserts n rows, one of them with a NULL
+      * by its indicator, and FOR n FETCH INTO DESCRIPTOR with REF
+      * INDICATOR and FOR n GET DESCRIPTOR, whose last batch
+      * has fewer rows than n and is
+      * "no data found" as with host tables (7-7, 8-6). The same with
+      * the answers of ansifor.toml.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+             10 SQLWARN1 PIC X.
+             10 SQLWARN2 PIC X.
+             10 SQLWARN3 PIC X.
+             10 SQLWARN4 PIC X.
+             10 SQLWARN5 PIC X.
+             10 SQLWARN6 PIC X.
+             10 SQLWARN7 PIC X.
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(10) VALUE "COBALTITE".
+       01 PWD PIC X(10) VALUE "COBALTITE".
+       01 INSERT-ROWS PIC S9(9) COMP VALUE 4.
+       01 FETCH-ROWS PIC S9(9) COMP VALUE 3.
+       01 INTEGER-TYP PIC S9(9) COMP VALUE 3.
+       01 INTEGER-LEN PIC S9(9) COMP VALUE 4.
+       01 CHARF-TYP PIC S9(9) COMP VALUE 96.
+       01 NAME-LEN PIC S9(9) COMP VALUE 10.
+       01 EMPNO-TAB.
+          05 EMPNO-IN PIC S9(9) COMP OCCURS 4.
+       01 ENAME-TAB.
+          05 ENAME-IN PIC X(10) OCCURS 4.
+       01 ENAME-IND-TAB.
+          05 ENAME-IND PIC S9(4) COMP OCCURS 4.
+       01 EMPNO-OUT-TAB.
+          05 EMPNO-OUT PIC S9(9) COMP OCCURS 3.
+       01 ENAME-OUT-TAB.
+          05 ENAME-OUT PIC X(10) OCCURS 3.
+       01 IND-OUT-TAB.
+          05 IND-OUT PIC S9(4) COMP OCCURS 3.
+       01 IND-GET-TAB.
+          05 IND-GET PIC S9(4) COMP OCCURS 3.
+       01 DYN-STATEMENT PIC X(80).
+       01 J PIC S9(4) COMP.
+       01 LAST-ROW PIC S9(4) COMP.
+       01 LAST-ROW-BEFORE PIC S9(4) COMP VALUE 0.
+       01 SHOWN-N PIC -(8)9.
+       01 SHOWN-E PIC -(4)9.
+       01 SHOWN-I PIC -(4)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE
+             BEGIN
+               EXECUTE IMMEDIATE 'DROP TABLE CBL_AF';
+             EXCEPTION WHEN OTHERS THEN NULL;
+             END;
+           END-EXEC.
+           EXEC SQL CREATE TABLE CBL_AF (EMPNO NUMBER(4) NOT NULL,
+             ENAME VARCHAR2(10)) END-EXEC.
+           MOVE 7369 TO EMPNO-IN(1).
+           MOVE 7499 TO EMPNO-IN(2).
+           MOVE 7521 TO EMPNO-IN(3).
+           MOVE 7566 TO EMPNO-IN(4).
+           MOVE "SMITH" TO ENAME-IN(1).
+           MOVE "ALLEN" TO ENAME-IN(2).
+           MOVE "WARD" TO ENAME-IN(3).
+           MOVE "JONES" TO ENAME-IN(4).
+           MOVE 0 TO ENAME-IND(1) ENAME-IND(2) ENAME-IND(4).
+           MOVE -1 TO ENAME-IND(3).
+      * An INSERT of four rows.
+           EXEC SQL FOR :INSERT-ROWS ALLOCATE DESCRIPTOR 'in' END-EXEC.
+           MOVE "INSERT INTO CBL_AF VALUES (:E, :N)" TO DYN-STATEMENT.
+           EXEC SQL PREPARE S1 FROM :DYN-STATEMENT END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' COUNT = 2 END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' VALUE 1
+             TYPE = :INTEGER-TYP, LENGTH = :INTEGER-LEN END-EXEC.
+           EXEC SQL FOR :INSERT-ROWS SET DESCRIPTOR 'in' VALUE 1
+             DATA = :EMPNO-IN END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' VALUE 2
+             TYPE = :CHARF-TYP, LENGTH = :NAME-LEN END-EXEC.
+           EXEC SQL FOR :INSERT-ROWS SET DESCRIPTOR 'in' VALUE 2
+             DATA = :ENAME-IN, INDICATOR = :ENAME-IND END-EXEC.
+           EXEC SQL FOR :INSERT-ROWS EXECUTE S1 USING DESCRIPTOR 'in'
+           END-EXEC.
+           PERFORM SHOW-CODE.
+      * The rows, three at a time.
+           EXEC SQL FOR :FETCH-ROWS ALLOCATE DESCRIPTOR 'out' END-EXEC.
+           MOVE "SELECT EMPNO, ENAME FROM CBL_AF ORDER BY EMPNO"
+             TO DYN-STATEMENT.
+           EXEC SQL PREPARE S2 FROM :DYN-STATEMENT END-EXEC.
+           EXEC SQL DECLARE C2 CURSOR FOR S2 END-EXEC.
+           EXEC SQL OPEN C2 END-EXEC.
+           PERFORM SHOW-CODE.
+           EXEC SQL SET DESCRIPTOR 'out' COUNT = 2 END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1
+             TYPE = :INTEGER-TYP, LENGTH = :INTEGER-LEN END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 2
+             TYPE = :CHARF-TYP, LENGTH = :NAME-LEN END-EXEC.
+      * The indicators of the FETCH, by reference as on 10-7.
+           EXEC SQL FOR :FETCH-ROWS SET DESCRIPTOR 'out' VALUE 2
+             REF INDICATOR = :IND-OUT END-EXEC.
+           EXEC SQL FOR :FETCH-ROWS FETCH C2 INTO DESCRIPTOR 'out'
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           COMPUTE LAST-ROW = SQLERRD(3) - LAST-ROW-BEFORE
+           MOVE SQLERRD(3) TO LAST-ROW-BEFORE
+           PERFORM SHOW-ROWS.
+           EXEC SQL FOR :FETCH-ROWS FETCH C2 INTO DESCRIPTOR 'out'
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           COMPUTE LAST-ROW = SQLERRD(3) - LAST-ROW-BEFORE
+           MOVE SQLERRD(3) TO LAST-ROW-BEFORE
+           PERFORM SHOW-ROWS.
+           EXEC SQL CLOSE C2 END-EXEC.
+           EXEC SQL DEALLOCATE DESCRIPTOR 'in' END-EXEC.
+           EXEC SQL DEALLOCATE DESCRIPTOR 'out' END-EXEC.
+           EXEC SQL DROP TABLE CBL_AF END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           PERFORM SHOW-CODE.
+           STOP RUN.
+       SHOW-ROWS.
+           EXEC SQL FOR :FETCH-ROWS GET DESCRIPTOR 'out' VALUE 1
+             :EMPNO-OUT = DATA END-EXEC.
+           EXEC SQL FOR :FETCH-ROWS GET DESCRIPTOR 'out' VALUE 2
+             :ENAME-OUT = DATA, :IND-GET = INDICATOR END-EXEC.
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > LAST-ROW
+             MOVE EMPNO-OUT(J) TO SHOWN-E
+             MOVE IND-GET(J) TO SHOWN-I
+             DISPLAY SHOWN-E " [" ENAME-OUT(J) "]" SHOWN-I
+           END-PERFORM.
+       SHOW-CODE.
+           MOVE SQLCODE TO SHOWN-N.
+           DISPLAY "SQLCODE" SHOWN-N " ROWS " SQLERRD(3).
+           IF SQLERRML > 0
+             DISPLAY SQLERRMC(1:SQLERRML)
+           END-IF.

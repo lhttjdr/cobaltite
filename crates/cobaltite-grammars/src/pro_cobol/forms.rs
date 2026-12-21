@@ -89,8 +89,6 @@ const LATERAL: Form = oracle("LATERAL", "12.1", "\"Changes in This Release\" and
 const APPLY: Form = oracle("CROSS APPLY and OUTER APPLY", "12.1", "\"Changes in This Release\" and cross_outer_apply_clause of SELECT, 19-32 of the SQL Language Reference 12.1");
 const ROW_LIMITING: Form = oracle("OFFSET and FETCH FIRST or NEXT in a query", "12.1", "\"Changes in This Release\" and row_limiting_clause of SELECT, 19-41 of the SQL Language Reference 12.1");
 const MATCH_RECOGNIZE: Form = oracle("MATCH_RECOGNIZE", "12.1", "\"Changes in This Release\" and row_pattern_clause of SELECT, 19-44 of the SQL Language Reference 12.1");
-const IS_JSON: Form = oracle("IS JSON", "12.1", "\"Changes in This Release\" and \"IS JSON Condition\", 6-21 of the SQL Language Reference 12.1");
-const JSON_TABLE: Form = oracle("JSON_TABLE", "12.1", "\"Changes in This Release\" and \"JSON_TABLE\", 7-154 of the SQL Language Reference 12.1");
 const WINDOW: Form = oracle("the WINDOW clause", "20", "\"What's New\", p. xxxii, of the SQL Language Reference 20c: window_clause of SELECT");
 const GRAPH_TABLE: Form = oracle("GRAPH_TABLE", "23", "\"GRAPH_TABLE Operator\", page 18 of chapter 4 of the SQL Language Reference 23ai");
 const NO_FROM: Form = oracle("SELECT without FROM", "23", "\"SELECT Without FROM Clause\", p. iii of \"Changes in This Release\" of the SQL Language Reference 23ai");
@@ -109,6 +107,7 @@ const ON_OVERFLOW: Form = oracle("ON OVERFLOW of LISTAGG", "12.2", "listagg_over
 const DISTANCE: Form = oracle("the vector distance operators <->, <=> and <#>", "23", "\"VECTOR_DISTANCE\", page 485 of chapter 7, and page 2 of chapter 4 of the SQL Language Reference 23ai");
 const KEEP: Form = oracle("KEEP (DENSE_RANK FIRST or LAST ...)", "9.0", "\"FIRST\", 6-59 of the SQL Reference 9.0.1");
 const IGNORE_NULLS: Form = oracle("IGNORE NULLS in FIRST_VALUE and LAST_VALUE", "10.1", "\"FIRST_VALUE\", 7-79, and \"LAST_VALUE\" of the SQL Reference 10.1");
+const NULLS_ORDER: Form = oracle("NULLS FIRST and NULLS LAST", "8.1.6", "order_by_clause of SELECT, 7-580 of the Oracle8i SQL Reference 8.1.6");
 const RESPECT_NULLS: Form = oracle(
     "RESPECT NULLS and IGNORE NULLS after the arguments, in LAG and LEAD, and FROM FIRST or LAST of NTH_VALUE",
     "11.2",
@@ -138,14 +137,30 @@ const MINING: &[&str] = &[
 pub(super) const JSON_VALUE: Form = oracle("JSON_VALUE with its clauses", "12.1", "\"JSON_VALUE\", 7-162 of the SQL Language Reference 12.1");
 pub(super) const JSON_QUERY: Form = oracle("JSON_QUERY with its clauses", "12.1", "\"JSON_QUERY\", 7-147 of the SQL Language Reference 12.1");
 pub(super) const JSON_EXISTS: Form = oracle("JSON_EXISTS", "12.1", "\"JSON_EXISTS Condition\", 6-24 of the SQL Language Reference 12.1");
+// The other SQL/JSON functions and conditions, which have rules of the grammar too (jsonTable, isJson,
+// jsonTextcontains, jsonEqual, jsonArray, jsonArrayagg, jsonDataguide, jsonObject, jsonObjectagg,
+// jsonMergepatch, jsonSerialize, jsonTransform and jsonScalar of SQL.kg): each from the release whose
+// SQL Language Reference first has it ("Changes in This Release" of 12.1, pp. xxiv to xxv; the
+// functions of 12.2 are on 7-153 to 7-159 of its book).
+pub(super) const JSON_TABLE: Form = oracle("JSON_TABLE", "12.1", "\"Changes in This Release\" and \"JSON_TABLE\", 7-154 of the SQL Language Reference 12.1");
+pub(super) const IS_JSON: Form = oracle("IS JSON", "12.1", "\"Changes in This Release\" and \"IS JSON Condition\", 6-21 of the SQL Language Reference 12.1");
+pub(super) const JSON_TEXTCONTAINS: Form = oracle("JSON_TEXTCONTAINS", "12.1", "\"JSON_TEXTCONTAINS Condition\", 6-27 of the SQL Language Reference 12.1");
+pub(super) const JSON_EQUAL: Form = oracle("JSON_EQUAL", "18", "\"JSON_EQUAL Condition\", 6-27 of the SQL Language Reference 18c");
+pub(super) const JSON_ARRAY: Form = oracle("JSON_ARRAY with its clauses", "12.2", "\"JSON_ARRAY\", 7-153 of the SQL Language Reference 12.2");
+pub(super) const JSON_ARRAYAGG: Form = oracle("JSON_ARRAYAGG with its clauses", "12.2", "\"JSON_ARRAYAGG\", 7-154 of the SQL Language Reference 12.2");
+pub(super) const JSON_DATAGUIDE: Form = oracle("JSON_DATAGUIDE", "12.2", "\"JSON_DATAGUIDE\", 7-156 of the SQL Language Reference 12.2");
+pub(super) const JSON_OBJECT: Form = oracle("JSON_OBJECT with its clauses", "12.2", "\"JSON_OBJECT\", 7-157 of the SQL Language Reference 12.2");
+pub(super) const JSON_OBJECTAGG: Form = oracle("JSON_OBJECTAGG with its clauses", "12.2", "\"JSON_OBJECTAGG\", 7-159 of the SQL Language Reference 12.2");
+pub(super) const JSON_MERGEPATCH: Form = oracle("JSON_MERGEPATCH with its clauses", "19", "\"JSON_MERGEPATCH\", page 151 of chapter 7 of the SQL Language Reference 19 (E96310-34)");
+pub(super) const JSON_SERIALIZE: Form = oracle("JSON_SERIALIZE with its clauses", "19", "\"JSON_SERIALIZE\", page 165 of chapter 7 of the SQL Language Reference 19 (E96310-34)");
+pub(super) const JSON_TRANSFORM: Form = oracle("JSON_TRANSFORM with its clauses", "19", "\"JSON_TRANSFORM\", page 177 of chapter 7 of the SQL Language Reference 19 (E96310-34)");
+pub(super) const JSON_SCALAR: Form = oracle("JSON_SCALAR with its clauses", "20", "\"JSON_SCALAR\", 7-176 of the SQL Language Reference 20c");
 
 /// The conditions of Oracle with the syntax of a call: before 23 no function of the user can be a
 /// condition, as "Oracle SQL does not support calling of functions with boolean parameters or
 /// returns" (6-222 of the SQL Reference 9.2).
 const CONDITIONS: &[Form] = &[
     oracle("REGEXP_LIKE", "10.1", "\"What's New\", p. xxxix, and \"REGEXP_LIKE\", 6-27 of the SQL Reference 10.1"),
-    oracle("JSON_TEXTCONTAINS", "12.1", "\"JSON_TEXTCONTAINS Condition\", 6-27 of the SQL Language Reference 12.1"),
-    oracle("JSON_EQUAL", "18", "\"JSON_EQUAL Condition\", 6-26 of the SQL Language Reference 18"),
     oracle("XMLEXISTS", "11.1", "\"XMLEXISTS\", 5-344 of the SQL Language Reference 11.1"),
 ];
 
@@ -155,14 +170,6 @@ const CONDITIONS: &[Form] = &[
 /// (user_defined_function::=, 6-222 of the SQL Reference 9.2). Called as such, they may be functions
 /// of the user, so they are not reported then.
 const KEYWORDED: &[Form] = &[
-    oracle("JSON_ARRAY with its clauses", "12.2", "\"JSON_ARRAY\", 7-153 of the SQL Language Reference 12.2"),
-    oracle("JSON_ARRAYAGG with its clauses", "12.2", "\"JSON_ARRAYAGG\", 7-154 of the SQL Language Reference 12.2"),
-    oracle("JSON_OBJECT with its clauses", "12.2", "\"JSON_OBJECT\", 7-157 of the SQL Language Reference 12.2"),
-    oracle("JSON_OBJECTAGG with its clauses", "12.2", "\"JSON_OBJECTAGG\", 7-159 of the SQL Language Reference 12.2"),
-    oracle("JSON_MERGEPATCH with its clauses", "19", "\"JSON_MERGEPATCH\", page 151 of chapter 7 of the SQL Language Reference 19 (E96310-34)"),
-    oracle("JSON_SERIALIZE with its clauses", "19", "\"JSON_SERIALIZE\", page 165 of chapter 7 of the SQL Language Reference 19 (E96310-34)"),
-    oracle("JSON_TRANSFORM with its clauses", "19", "\"JSON_TRANSFORM\", page 177 of chapter 7 of the SQL Language Reference 19 (E96310-34)"),
-    oracle("JSON_SCALAR with its clauses", "20", "\"JSON_SCALAR\", 7-176 of the SQL Language Reference 20c"),
     oracle("VECTOR_EMBEDDING with USING", "23", "\"VECTOR_EMBEDDING\", page 490 of chapter 7 of the SQL Language Reference 23ai"),
     // The functions with clauses of their own in chapter 7 of the SQL Language
     // Reference 26, each by the first release whose SQL Reference has it with its clauses.
@@ -431,7 +438,10 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             }
             "FROM" | "INTO" if place == Place::SelectList => *places.last_mut().unwrap() = Place::Other,
             "(" => {
-                let subquery = matches!(word(i + 1), "SELECT" | "WITH");
+                // JSON_ARRAY ( SELECT ... ) is the query of JSON_ARRAY (23), whose own rule reports it,
+                // not a scalar subquery.
+                let of_json_array = i > 0 && word(i - 1) == "JSON_ARRAY";
+                let subquery = matches!(word(i + 1), "SELECT" | "WITH") && !of_json_array;
                 if subquery && place == Place::SelectList {
                     out.push(here(&SCALAR));
                 } else if subquery && place == Place::Values {
@@ -487,6 +497,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "KEEP" if word(i + 1) == "(" && word(i + 2) == "DENSE_RANK" => out.push(here(&KEEP)),
             "IGNORE" if word(i + 1) == "NULLS" && matches!(call_around(i), "FIRST_VALUE" | "LAST_VALUE") => out.push(here(&IGNORE_NULLS)),
             "IGNORE" | "RESPECT" if word(i + 1) == "NULLS" => out.push(here(&RESPECT_NULLS)),
+            "NULLS" if matches!(word(i + 1), "FIRST" | "LAST") && !matches!(word(i - 1), "IGNORE" | "RESPECT") => out.push(here(&NULLS_ORDER)),
             "DEFAULT"
                 if matches!(first, "INSERT" | "UPDATE" | "MERGE")
                     && i > 0
@@ -544,8 +555,6 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             }
             "OFFSET" if matches!(word(i + 2), "ROW" | "ROWS") => out.push(here(&ROW_LIMITING)),
             "MATCH_RECOGNIZE" if word(i + 1) == "(" => out.push(here(&MATCH_RECOGNIZE)),
-            "IS" if word(i + 1) == "JSON" || (word(i + 1) == "NOT" && word(i + 2) == "JSON") => out.push(here(&IS_JSON)),
-            "JSON_TABLE" if word(i + 1) == "(" => out.push(here(&JSON_TABLE)),
             "WINDOW" if word(i + 2) == "AS" && word(i + 3) == "(" => out.push(here(&WINDOW)),
             "GRAPH_TABLE" if word(i + 1) == "(" => out.push(here(&GRAPH_TABLE)),
             "UPDATE" | "DELETE" if i == start => {

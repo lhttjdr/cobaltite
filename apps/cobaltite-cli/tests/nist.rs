@@ -64,12 +64,58 @@
 
 mod native;
 
+/// How many threads for the programs of a dialect: COBALTITE_TEST_JOBS if it is set, else as many
+/// as the machine has, at most 32. The tests of this suite are the longest of the merge test, and
+/// the other tests run at the same time: with more threads each goes on sooner, and the whole is
+/// done sooner (`tests/parallel` has the same with 16).
+fn jobs() -> usize {
+    std::env::var("COBALTITE_TEST_JOBS")
+        .ok()
+        .and_then(|j| j.parse().ok())
+        .filter(|j| *j > 0)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()).min(32))
+}
+
+/// As `parallel::each` (tests/parallel), with [`jobs`] threads: what `work` gives for each case,
+/// in the order of `cases`; a panic in a thread is a panic of the test.
+fn each<C: Sync, S, R: Send>(cases: &[C], start: impl Fn() -> S + Sync, work: impl Fn(&mut S, &C) -> R + Sync) -> Vec<R> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+    let next = AtomicUsize::new(0);
+    let results: Vec<Mutex<Option<R>>> = cases.iter().map(|_| Mutex::new(None)).collect();
+    let threads = jobs().min(cases.len()).max(1);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|_| {
+                std::thread::Builder::new()
+                    // As much stack as the thread of a test gets, or more: parsing goes deep.
+                    .stack_size(64 << 20)
+                    .spawn_scoped(scope, || {
+                        let mut state = start();
+                        loop {
+                            let i = next.fetch_add(1, Ordering::Relaxed);
+                            let Some(case) = cases.get(i) else { break };
+                            *results[i].lock().unwrap() = Some(work(&mut state, case));
+                        }
+                    })
+                    .unwrap()
+            })
+            .collect();
+        for h in handles {
+            if let Err(panic) = h.join() {
+                std::panic::resume_unwind(panic);
+            }
+        }
+    });
+    results.into_iter().map(|r| r.into_inner().unwrap().expect("each case has a result")).collect()
+}
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::io::Write;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// What is executed by default: small programs of several modules.
@@ -280,6 +326,8 @@ struct Suite {
     /// All programs, with those which each calls, directly or not.
     called: BTreeMap<String, Vec<String>>,
     dialect: &'static str,
+    /// The compilers of [`COMPILER`], started with the runtime in [`Suite::compile_runtime`].
+    servers: OnceLock<Vec<Mutex<Server>>>,
 }
 
 fn suite_folder() -> PathBuf {
@@ -365,7 +413,105 @@ impl Suite {
                 _ => chains.push(vec![program.clone()]),
             }
         }
-        Suite { sources, chains, called, dialect }
+        Suite { sources, chains, called, dialect, servers: OnceLock::new() }
+    }
+
+    /// The folder of the classes of the runtime, compiled once for the dialect: `cobaltite java`
+    /// writes `Cobol.java` and others (622 KB) next to each program, and compiling it each time was
+    /// most of the work of the test in Java.
+    fn runtime_classes(&self) -> PathBuf {
+        self.sources.parent().expect("the work folder").join("runtime")
+    }
+
+    /// Compiles the runtime, all of it, into [`Suite::runtime_classes`] once.
+    fn compile_runtime(&self) {
+        let dir = self.runtime_classes();
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        // One class with all the parts of the runtime: the program may need any of them.
+        let all = cobaltite_java::Class {
+            name: String::new(),
+            source: String::new(),
+            table: String::new(),
+            notes: Vec::new(),
+            uses_files: true,
+            uses_keys: true,
+            uses_sort: true,
+            uses_floats: true,
+            uses_functions: true,
+            uses_unit_test: true,
+            uses_sql: true,
+        };
+        let mut files = Vec::new();
+        for (name, source) in cobaltite_java::runtime(&[all]) {
+            let path = dir.join(format!("{name}.java"));
+            fs::write(&path, source).unwrap();
+            files.push(path);
+        }
+        let compiler = dir.join("NistCompiler.java");
+        fs::write(&compiler, COMPILER).unwrap();
+        files.push(compiler);
+        let made = Command::new("javac")
+            .args(["-encoding", "UTF-8", "-nowarn", "-d"])
+            .arg(&dir)
+            .args(&files)
+            .output()
+            .expect("javac has to be on the PATH");
+        assert!(made.status.success(), "the runtime of Java did not compile: {}", String::from_utf8_lossy(&made.stderr));
+        // The compilers of the programs start now, and compile each one of them without starting
+        // another JVM.
+        let _ = self.servers.set(
+            (0..8)
+                .map(|_| {
+                    let mut child = Command::new("java")
+                        .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
+                        .arg(&dir)
+                        .arg("NistCompiler")
+                        .stdin(Stdio::piped())
+                        .stdout(Stdio::piped())
+                        .spawn()
+                        .expect("java has to be on the PATH");
+                    let input = child.stdin.take().unwrap();
+                    let output = std::io::BufReader::new(child.stdout.take().unwrap());
+                    Mutex::new(Server { child, input, output })
+                })
+                .collect(),
+        );
+    }
+
+    /// Compiles the Java sources of a program into `classes` against the runtime, with one of the
+    /// compilers of [`COMPILER`]; `Err` has what they said.
+    fn compiler_javac(&self, sources: &[&PathBuf], runtime: &Path, classes: &Path) -> std::result::Result<(), String> {
+        use std::io::{BufRead, Write};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let pool = self.servers.get().expect("the runtime was compiled first");
+        let mut server = pool[NEXT.fetch_add(1, Ordering::Relaxed) % pool.len()].lock().unwrap();
+        let mut request = format!("{}\t{}", runtime.display(), classes.display());
+        for source in sources {
+            request.push('\t');
+            request.push_str(&source.display().to_string());
+        }
+        request.push('\n');
+        server.input.write_all(request.as_bytes()).and_then(|()| server.input.flush()).map_err(|e| format!("the compiler: {e}"))?;
+        let mut answer = String::new();
+        server.output.read_line(&mut answer).map_err(|e| format!("the compiler: {e}"))?;
+        match answer.trim_end() {
+            "OK" => Ok(()),
+            "ERR" => {
+                let mut errors = String::new();
+                loop {
+                    let mut line = String::new();
+                    server.output.read_line(&mut line).map_err(|e| format!("the compiler: {e}"))?;
+                    if line.trim_end() == "END" {
+                        break;
+                    }
+                    errors.push_str(&line);
+                }
+                Err(errors)
+            }
+            other => Err(format!("the compiler said {other:?}")),
+        }
     }
 
     /// Executes it in the folder.
@@ -407,23 +553,21 @@ impl Suite {
             if !o.status.success() {
                 return refused(String::from_utf8_lossy(&o.stderr).into_owned());
             }
-            let sources: Vec<PathBuf> = fs::read_dir(&classes).unwrap().flatten().map(|e| e.path()).collect();
-            let main = sources.iter().filter_map(|p| p.file_stem()?.to_str()).find(|s| s.eq_ignore_ascii_case(program));
+            let all: Vec<PathBuf> = fs::read_dir(&classes).unwrap().flatten().map(|e| e.path()).collect();
+            let main = all.iter().filter_map(|p| p.file_stem()?.to_str()).find(|s| s.eq_ignore_ascii_case(program));
             let main = main.unwrap_or_else(|| panic!("{program}: no class has its name in {}", classes.display())).to_string();
-            let made = Command::new("javac")
-                .args(["-encoding", "UTF-8", "-nowarn", "-d"])
-                .arg(&classes)
-                .args(&sources)
-                .output()
-                .expect("javac has to be on the PATH");
-            if !made.status.success() {
-                let errors = String::from_utf8_lossy(&made.stderr);
-                let errors = errors.lines().filter_map(|l| Some(format!("{JAVAC}{}\n", l.split_once(": error: ")?.1))).collect();
+            // The runtime was compiled once for the dialect (`compile_runtime`): only the classes
+            // of the programs are compiled here, against it.
+            let runtime = self.runtime_classes();
+            let sources: Vec<&PathBuf> = all.iter().filter(|p| !RUNTIME_NAMES.iter().any(|n| p.file_stem().is_some_and(|s| s == *n))).collect();
+            if let Err(said) = self.compiler_javac(&sources, &runtime, &classes) {
+                let errors = said.lines().filter_map(|l| Some(format!("{JAVAC}{}\n", l.split_once(": error: ")?.1))).collect();
                 return Result { row: format!("{program}\t{JAVAC}\t0\t0\t0\t0"), errors, failures: Vec::new() };
             }
+            let classpath = std::env::join_paths([&runtime, &classes]).unwrap();
             let mut child = Command::new("java")
-                .args(["-Xss64m", "-cp"])
-                .arg(&classes)
+                .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xss64m", "-cp"])
+                .arg(&classpath)
                 .arg(main)
                 .current_dir(folder)
                 .stdin(input)
@@ -644,6 +788,67 @@ fn is_java() -> bool {
 const JAVA: &str = "java";
 /// The outcome of a program which `javac` did not compile, and what its messages start with.
 const JAVAC: &str = "javac: ";
+/// The classes of the runtime of Java (`cobaltite_java::runtime`), which are compiled once.
+const RUNTIME_NAMES: [&str; 10] =
+    ["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSql", "CobolDescription", "CobolDatabase", "HexFloat", "Functions", "CobolUnit"];
+
+/// The compiler of the programs, which stays in a JVM of its own: `javac` takes 0.3 s or more to
+/// start, and a program compiles in 20 ms (`tests/sql.rs` has the same for its tests). It reads a
+/// request on each line of its standard input: the classpath, the folder of the classes, and then
+/// the files, separated by tabs. It answers `OK`, or `ERR`, the errors and `END`.
+const COMPILER: &str = r#"
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import javax.tools.*;
+
+public class NistCompiler {
+    public static void main(String[] args) throws IOException {
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        PrintWriter out = new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8), true);
+        String line;
+        while ((line = in.readLine()) != null) {
+            String[] parts = line.split("\t");
+            List<String> options = new ArrayList<>(Arrays.asList("-encoding", "UTF-8", "-nowarn", "-classpath", parts[0], "-d", parts[1]));
+            List<File> files = new ArrayList<>();
+            for (int i = 2; i < parts.length; i++) {
+                files.add(new File(parts[i]));
+            }
+            DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
+            boolean ok;
+            try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
+                ok = compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(files)).call();
+            }
+            if (ok) {
+                out.println("OK");
+            } else {
+                out.println("ERR");
+                for (Diagnostic<? extends JavaFileObject> d : diagnostics.getDiagnostics()) {
+                    if (d.getKind() != Diagnostic.Kind.NOTE) {
+                        out.println(d.toString().replace('\n', ' '));
+                    }
+                }
+                out.println("END");
+            }
+        }
+    }
+}
+"#;
+
+/// A compiler of [`COMPILER`], which runs, and the pipes to it.
+struct Server {
+    child: Child,
+    input: std::process::ChildStdin,
+    output: std::io::BufReader<std::process::ChildStdout>,
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
 
 /// The report with the digits of the time of day which NC214M shows (`ACCEPT ... FROM TIME`) as `9`:
 /// the two runs are not at the same moment. Nothing else of the report is changed.
@@ -703,6 +908,9 @@ fn check(dialect: &'static str) {
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
     let suite = Suite::extract(&work, dialect);
+    if is_java() {
+        suite.compile_runtime();
+    }
 
     let full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
     let chosen = std::env::var("COBALTITE_NIST").ok();
@@ -720,59 +928,59 @@ fn check(dialect: &'static str) {
     let mut expected: BTreeMap<String, String> =
         text.lines().skip(1).map(|l| (l.split('\t').next().unwrap().to_string(), l.to_string())).collect();
 
-    let next = Mutex::new(chains.iter());
-    let results = Mutex::new((BTreeMap::new(), BTreeMap::new(), BTreeSet::new(), BTreeMap::new()));
-    std::thread::scope(|scope| {
-        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
-            scope.spawn(|| loop {
-                let Some(chain) = next.lock().unwrap().next() else { break };
-                let folder = work.join(&chain[0]);
-                fs::create_dir(&folder).unwrap();
-                if is_java() {
-                    fs::create_dir(folder.join(JAVA)).unwrap();
-                }
-                let (mut is_refused, mut is_refused_in_java) = (false, false);
-                for program in *chain {
-                    // It needs the files of those before it.
-                    let before = |what: &str| Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors: format!("not {what}: the program before it was not\n"), failures: Vec::new() };
-                    let result = match is_refused {
-                        true => before("compiled"),
-                        false => suite.execute(program, &folder),
+    // The chains run on several threads ([`jobs`]): the programs run as processes. A chain is one
+    // after another, as each needs the files of those before it.
+    let outcomes: Vec<Vec<(String, String, String, Vec<String>, Option<(String, (&'static str, String))>)>> =
+        each(&chains, || (), |_, chain| {
+            let folder = work.join(&chain[0]);
+            fs::create_dir(&folder).unwrap();
+            if is_java() {
+                fs::create_dir(folder.join(JAVA)).unwrap();
+            }
+            let (mut is_refused, mut is_refused_in_java) = (false, false);
+            let mut out = Vec::new();
+            for program in chain.iter() {
+                // It needs the files of those before it.
+                let before = |what: &str| Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors: format!("not {what}: the program before it was not\n"), failures: Vec::new() };
+                let result = match is_refused {
+                    true => before("compiled"),
+                    false => suite.execute(program, &folder),
+                };
+                is_refused = is_compiled() && result.row.split('\t').nth(1) == Some("refused");
+                let java = is_java().then(|| {
+                    let translated = match is_refused_in_java {
+                        true => before("translated"),
+                        false => suite.execute(program, &folder.join(JAVA)),
                     };
-                    is_refused = is_compiled() && result.row.split('\t').nth(1) == Some("refused");
-                    let java = is_java().then(|| {
-                        let translated = match is_refused_in_java {
-                            true => before("translated"),
-                            false => suite.execute(program, &folder.join(JAVA)),
-                        };
-                        is_refused_in_java = matches!(translated.row.split('\t').nth(1), Some("refused" | JAVAC));
-                        in_java(&result, &folder, &translated)
-                    });
-                    let Result { row, errors, failures } = result;
-                    // A compiled program has some MB: only one which does something else is kept, to
-                    // look at.
-                    if is_compiled() && expected.get(program) == Some(&row) {
-                        let _ = fs::remove_file(folder.join(format!("{program}.bin")));
-                    }
-                    let mut results = results.lock().unwrap();
-                    results.0.insert(program.clone(), row);
-                    results.1.insert(program.clone(), errors);
-                    results.2.extend(failures.into_iter().map(|test| (program.clone(), test)));
-                    results.3.extend(java.map(|j| (program.clone(), j)));
+                    is_refused_in_java = matches!(translated.row.split('\t').nth(1), Some("refused" | JAVAC));
+                    in_java(&result, &folder, &translated)
+                });
+                let Result { row, errors, failures } = result;
+                // A compiled program has some MB: only one which does something else is kept, to
+                // look at.
+                if is_compiled() && expected.get(program) == Some(&row) {
+                    let _ = fs::remove_file(folder.join(format!("{program}.bin")));
                 }
-                for folder in [folder.clone(), folder.join(JAVA)] {
-                    for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
-                        let name = entry.file_name().to_string_lossy().into_owned();
-                        if name.starts_with("XXXXX") && !name.ends_with(".txt") {
-                            let _ = fs::remove_file(entry.path());
-                        }
+                out.push((program.clone(), row, errors, failures, java.map(|j| (program.clone(), j))));
+            }
+            for folder in [folder.clone(), folder.join(JAVA)] {
+                for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if name.starts_with("XXXXX") && !name.ends_with(".txt") {
+                        let _ = fs::remove_file(entry.path());
                     }
                 }
-            });
-        }
-    });
-    let (rows, errors, failures, java): (BTreeMap<String, String>, _, BTreeSet<_>, BTreeMap<String, (&str, String)>) =
-        results.into_inner().unwrap();
+            }
+            out
+        });
+    let (mut rows, mut errors, mut failures, mut java): (BTreeMap<String, String>, BTreeMap<String, String>, BTreeSet<_>, BTreeMap<String, (&str, String)>) =
+        Default::default();
+    for (program, row, text, failed, in_java) in outcomes.into_iter().flatten() {
+        rows.insert(program.clone(), row);
+        errors.insert(program.clone(), text);
+        failures.extend(failed.into_iter().map(|test| (program.clone(), test)));
+        java.extend(in_java);
+    }
     if is_java() {
         let lines: String = java.iter().map(|(program, (status, why))| format!("{program}\t{status}\t{}\n", why.lines().next().unwrap_or_default())).collect();
         fs::write(work.join("java.tsv"), format!("program\tin Java\twhy\n{lines}")).unwrap();
@@ -880,19 +1088,22 @@ fn water_of_the_recovery() {
             executing: true,
             ..Default::default()
         };
-        let parser = cobaltite_parser::CobolParser::new(config).unwrap();
         let tags = tags();
-        for program in suite.called.keys() {
-            if tags.iter().any(|t| t.is_for(program) && !t.dialects.contains(&dialect)) {
-                continue;
-            }
+        let programs: Vec<&String> = suite.called.keys().filter(|p| !tags.iter().any(|t| t.is_for(p) && !t.dialects.contains(&dialect))).collect();
+        // The programs are parsed on several threads, each with its own parser of the same
+        // configuration; the rows are taken in the order of the programs, as before.
+        let found = each(&programs, || cobaltite_parser::CobolParser::new(config.clone()).unwrap(), |parser, program| {
             let results = parser.parse_file(&suite.sources.join(format!("{program}.CBL"))).unwrap();
-            let Some(tree) = &results.tree else { continue };
-            for s in cobaltite_semantics::water::skipped(tree) {
-                let file = s.file.as_deref().and_then(|f| Path::new(f).file_name()?.to_str()).unwrap_or(program.as_str()).to_string();
-                rows.push(format!("{dialect}\t{program}\t{file}:{}\t{}\t{}", s.line, s.rule, s.text));
-            }
-        }
+            let Some(tree) = &results.tree else { return Vec::new() };
+            cobaltite_semantics::water::skipped(tree)
+                .into_iter()
+                .map(|s| {
+                    let file = s.file.as_deref().and_then(|f| Path::new(f).file_name()?.to_str()).unwrap_or(program.as_str()).to_string();
+                    format!("{dialect}\t{program}\t{file}:{}\t{}\t{}", s.line, s.rule, s.text)
+                })
+                .collect()
+        });
+        rows.extend(found.into_iter().flatten());
     }
     let programs: BTreeSet<(&str, &str)> = rows.iter().map(|r| { let mut c = r.split('\t'); (c.next().unwrap(), c.next().unwrap()) }).collect();
     for r in &rows {

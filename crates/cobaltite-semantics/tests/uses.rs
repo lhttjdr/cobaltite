@@ -202,7 +202,7 @@ fn condition_of_filler() {
 #[test]
 fn incomplete() {
     let m = analyzed(ITEMS, "COPY MISSING. DISPLAY A. MOVE 1 TO B.", Options::default());
-    assert!(m.programs[0].issues.iter().all(|i| i.certainty != Certainty::Remark));
+    assert!(m.programs[0].issues.iter().all(|i| !i.certainty.is_remark()));
 }
 
 #[test]
@@ -260,4 +260,28 @@ fn how_statements_use_names() {
         "MOVE 1 TO A. INSPECT V REPLACING FIRST '1' BY B ALL A BY '2'. DISPLAY V.",
         &["B is used, but never given a value"],
     );
+}
+
+/// Pro*COBOL: the name of a descriptor without a colon is a host variable, and the SQL statement
+/// reads and writes the items of its group (Pro*COBOL Programmer's Guide 10.2, 10-12 to 10-14;
+/// Sample Program 12).
+#[test]
+fn descriptors_of_pro_cobol() {
+    let data = "01 BNDDSC.\n  05 MAXLEN PIC 9.\n  05 FOUND PIC 9.";
+    let procedure = "MOVE 5 TO MAXLEN. EXEC SQL DESCRIBE BIND VARIABLES FOR S INTO BNDDSC END-EXEC. DISPLAY FOUND. STOP RUN.";
+    let m = analyzed(data, procedure, Options { pro_cobol: true, ..Options::default() });
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(found, &[] as &[&str]);
+}
+
+/// Pro*COBOL: `SET DESCRIPTOR ... REF INDICATOR = :I` puts the address of the host variable in the
+/// descriptor, which FETCH then writes and other statements read (Pro*COBOL Programmer's Guide
+/// 10.2, 10-7 and 10-14): the variable is neither unused nor never given a value.
+#[test]
+fn descriptor_ref_of_pro_cobol() {
+    let data = "01 IND PIC 9.";
+    let procedure = "EXEC SQL SET DESCRIPTOR 'out' VALUE 2 REF INDICATOR = :IND END-EXEC. STOP RUN.";
+    let m = analyzed(data, procedure, Options { pro_cobol: true, ..Options::default() });
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(found, &[] as &[&str]);
 }

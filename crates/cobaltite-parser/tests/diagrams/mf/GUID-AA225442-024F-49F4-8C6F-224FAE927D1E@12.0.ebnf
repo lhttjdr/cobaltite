@@ -1,0 +1,8 @@
+id: GUID-AA225442-024F-49F4-8C6F-224FAE927D1E
+page: GUID-FBF60E44-0B22-4C04-9450-5BA39779FBF1 FREE 文, as the English pages of Visual COBOL 11.0 and 12.0 draw it (YuKTobADyX2JDJ3G7eo8Mw)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons of the page, ROCKET ENT
+---
+FREE { data-name-1 | <MF: ADDRESS OF data-name-2> } ...

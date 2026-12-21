@@ -1,6 +1,7 @@
 id: GUID-0740A5E1-E861-4B1D-B305-254535DBBA7B
 page: GUID-56FA39DA-1E77-4FF8-B149-F7F7BE6158A6 DISPLAY (JVM COBOL 言語リファレンス), display-statement
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (displaystmtmanagedpng_guid-0740a5e1-e861-4b1d-_new1742957202, page kqHaJmL~qiJz9USB3~KOFw) has the size of the Japanese image of 11.0, with the same syntax
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: procedure
 note: the page has no line of icons; its context is 手続き部, 文. WITH is drawn not underlined.

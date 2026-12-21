@@ -1,6 +1,7 @@
 id: GUID-EF801D78-D8FA-43CB-8B1E-D9B2DFE5D5EA
 page: GUID-C9A2889E-8B67-43C7-8B24-161FDE589F9A 制約段落, constraints-paragraph
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (constraintsparamanaged-png_guid-ef801d78-d8fa-_wjh1742957186, page Eb9OugSh0uC8iipwnHLl_w) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

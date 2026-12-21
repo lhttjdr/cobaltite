@@ -4,11 +4,11 @@
 //! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence.md, "PL/SQL:
 //! DBMS_OUTPUT on Oracle Database Free 23.26").
 
-use cobaltite_plsql::{run, Bind, NoSql, Options, Session};
+use cobaltite_plsql::{run, Bind, BindKind, NoSql, Options, Session};
 
 /// The line and the status which GET_LINE gives in a block of its own.
 fn get_line(session: &mut Session) -> (Option<String>, Option<String>) {
-    let mut binds = vec![Bind { value: None, number: false }, Bind { value: None, number: true }];
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }, Bind { value: None, kind: BindKind::Number }];
     run("BEGIN DBMS_OUTPUT.GET_LINE(:1, :2); END;", &mut binds, &mut NoSql, session, &Options::default()).unwrap();
     (binds[0].value.clone(), binds[1].value.clone())
 }

@@ -1,7 +1,8 @@
-//! What some characters of a source are, as the directives EOF-1A, NULL-ESCAPE and SOURCETABSTOP of
-//! Micro Focus tell: a character x"1A" ends the source file (GUID-F58A04C3 of Visual COBOL 11.0), a
-//! character x"00" is an escape character for other characters which cannot be printed
-//! (GUID-4B78F3D5), and a tab is padded with spaces to its stop (HRCDRHCDIRCE).
+//! What some characters of a source are, as the directives EOF-1A, NULL-ESCAPE, SOURCETABSTOP and
+//! CONVSPACE of Micro Focus tell: a character x"1A" ends the source file (GUID-F58A04C3 of Visual COBOL
+//! 11.0), a character x"00" is an escape character for other characters which cannot be printed
+//! (GUID-4B78F3D5), a tab is padded with spaces to its stop (HRCDRHCDIRCE), and with NODBSPACE a
+//! double-byte space is two single-byte spaces (HRCDRHCDIR26).
 //!
 //! It reads the lines as they are split, before the directives: [`CompilerDirectives`](super::CompilerDirectives)
 //! changes what it does after each `$SET` through the [`Characters`] which both share.
@@ -24,12 +25,28 @@ pub struct Characters {
     pub null_escapes: bool,
     /// SOURCETABSTOP: what a tab is.
     pub tabs: Tabs,
+    /// CONVSPACE: a double-byte space becomes single-byte spaces, if DBSPACE is off.
+    pub converts_spaces: bool,
+    /// DBSPACE: the double-byte space is that of the system, not two single-byte spaces.
+    pub dbcs_space: bool,
 }
 
 /// The characters as they are.
 impl Default for Characters {
     fn default() -> Characters {
-        Characters { ends_at_1a: Some(false), null_escapes: false, tabs: Tabs::default() }
+        Characters { ends_at_1a: Some(false), null_escapes: false, tabs: Tabs::default(), converts_spaces: false, dbcs_space: true }
+    }
+}
+
+impl Characters {
+    /// Whether a double-byte space of the source is read as two single-byte spaces: CONVSPACE "converts
+    /// double-byte space characters in COBOL source files to single-byte spaces on input", and "only has
+    /// an effect when the DBSPACE Compiler directive is off" (HRCDRHCDIR26; the same in cyadir of Object
+    /// COBOL 4.1, Server Express 2.0 and 4.0 SP2). Two, as with NODBSPACE "the double-byte space character
+    /// was two ASCII space characters (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express 2.0), which keeps
+    /// the bytes and the columns of the line. Everywhere in the source, as the pages make no exception.
+    pub fn splits_spaces(self) -> bool {
+        self.converts_spaces && !self.dbcs_space
     }
 }
 
@@ -102,13 +119,17 @@ impl SourceCharacters {
                 return Some(d);
             }
             let characters = self.characters.get();
-            let tabs = |t: TokenRef| match characters.tabs.every() {
-                Some(every) if t.text().contains('\t') => tokens::with_tab_stops(&t, every),
-                _ => t,
+            // The double-byte spaces before the tabs, whose stops count the columns.
+            let tabs = |t: TokenRef| {
+                let t = if characters.splits_spaces() && t.text().contains('\u{3000}') { tokens::with_single_byte_spaces(&t) } else { t };
+                match characters.tabs.every() {
+                    Some(every) if t.text().contains('\t') => tokens::with_tab_stops(&t, every),
+                    _ => t,
+                }
             };
             if characters.ends_at_1a == Some(false) && !characters.null_escapes {
                 return Some(match characters.tabs {
-                    Tabs::AsTheProject => d,
+                    Tabs::AsTheProject if !characters.splits_spaces() => d,
                     _ => Data::Token(tabs(t.clone())),
                 });
             }

@@ -1,0 +1,11 @@
+id: HRLHLHPDF316IMG
+page: HRLHLHPDF409 EXTERNAL 句, as the English pages of Visual COBOL 11.0 and 12.0 draw it (XduCeq2wyIoCNo60PxgS0A)
+versions: 11.0 12.0
+place: working-storage
+template: 01 X1 PIC X {}.
+icons: ANS85 | the line of icons of HRLHLHPDF409; GUID-BAE7479C boxes EXTERNAL and GLOBAL ANS85
+note: 12.0 draws an underlined F between AS or BY and literal-1, which the Japanese image of 11.0 does not have and which no rule of the page names (literal-1 is the external name, a nonnumeric or national literal); sentences with it are refused, as the grammar has no such word.
+known: EXTERNAL AS F "LIT1" | refused | F is no word of the EXTERNAL clause: no rule of the page names it, and literal-1 is the external name after AS or BY
+known: EXTERNAL BY F "LIT1" | refused | the same
+---
+[ IS ] EXTERNAL [ { <ISO2002 MF: AS> | <MF: BY> } F literal-1 ]

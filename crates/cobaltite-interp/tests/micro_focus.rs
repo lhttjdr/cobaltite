@@ -32,7 +32,7 @@ fn lowered_with(source: &str, config: ParserConfig, address: Option<u64>) -> Res
     }
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// In fixed format, with the syntax of a level of Micro Focus, as `--dialect MF:16`.
@@ -42,7 +42,7 @@ fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, 
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What the programs show, or how they fail.
@@ -2261,7 +2261,7 @@ fn source_and_runtime_encodings() {
         let directives = std::sync::Arc::new(cobaltite_semantics::Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
         let options = Options { directives, byte_order_mark: mark, ..Options::of(Dialect::MicroFocus) };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
         match programs {
             Ok(_) => shown(programs),
             Err(e) => e.join("\n"),
@@ -2456,6 +2456,48 @@ fn tab_stops() {
     assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", literal), config(), None)), "A\tB\n");
     // With NO-SOURCETABSTOP a tab is one column: the star after five spaces and a tab is in column 7.
     assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", star), config(), None)), "A\n");
+}
+
+/// CONVSPACE (HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1, Server Express 2.0
+/// and 4.0 SP2, all the same): it "converts double-byte space characters in COBOL source files to
+/// single-byte spaces on input", is the default, and "only has an effect when the DBSPACE Compiler
+/// directive is off". Each becomes two, the double-byte space of NODBSPACE, "two ASCII space characters
+/// (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express 2.0). On input: in a literal as anywhere else.
+/// DBSPACE is the default above MF"7", and can be anywhere (HRCDRHCDIR2J).
+#[test]
+fn double_byte_spaces_of_the_source() {
+    let config = |dialect: &str| ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name(dialect), ..Default::default() };
+    let source = |sets: &[&str], line: &str| {
+        let sets: String = sets.iter().map(|s| format!("      $SET {s}\n")).collect();
+        format!("{sets}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n{line}\n           STOP RUN.\n")
+    };
+    let literal = "           DISPLAY \"A\u{3000}B\"";
+    let run = |dialect: &str, sets: &[&str]| shown(lowered_with(&source(sets, literal), config(dialect), None));
+    // DBSPACE, the default: CONVSPACE does nothing.
+    assert_eq!(run("MF", &[]), "A\u{3000}B\n");
+    assert_eq!(run("MF", &["DBSPACE"]), "A\u{3000}B\n");
+    // NODBSPACE: two single-byte spaces, unless NOCONVSPACE.
+    assert_eq!(run("MF", &["NODBSPACE"]), "A  B\n");
+    assert_eq!(run("MF", &["NODBSPACE CONVSPACE"]), "A  B\n");
+    assert_eq!(run("MF", &["NODBSPACE NOCONVSPACE"]), "A\u{3000}B\n");
+    // Up to MF"7" NODBSPACE is the default; MF"8" and the directives which set DBSPACE turn it on.
+    assert_eq!(run("MF:7", &[]), "A  B\n");
+    assert_eq!(run("MF:7", &["NOCONVSPACE"]), "A\u{3000}B\n");
+    assert_eq!(run("MF:8", &[]), "A\u{3000}B\n");
+    assert_eq!(run("MF:7", &["DBSPACE"]), "A\u{3000}B\n");
+    assert_eq!(run("MF", &["NODBSPACE", "DBSPACE"]), "A\u{3000}B\n");
+    // Outside a literal too: the line is read with two single-byte spaces in place of each.
+    let parser = CobolParser::new(config("MF")).unwrap();
+    let outside = "\u{3000}\u{3000}\u{3000}\u{3000}\u{3000}DISPLAY\u{3000}\"A\"";
+    let has_wide = |sets: &[&str]| {
+        let r = parser.parse_string(&source(sets, outside));
+        assert!(r.valid, "{:?}", r.errors);
+        r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}'))
+    };
+    assert!(!has_wide(&["NODBSPACE"]));
+    assert!(has_wide(&["NODBSPACE NOCONVSPACE"]));
+    assert!(has_wide(&[]));
+    assert_eq!(shown(lowered_with(&source(&["NODBSPACE"], outside), config("MF"), None)), "A\n");
 }
 
 /// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in
@@ -2672,30 +2714,74 @@ fn directives_up_to_level_12() {
     assert!(uncut.is_err() && out.is_empty(), "{out:?}");
 }
 
-/// Pointer dereferencing with `DATA ... AT` and `::`, which the release notes of 10.0 name
+/// Pointer dereferencing with `DATA ... AT`, `name AT` and `::`, which came with 10.0, level 23
 /// ("improvements have been made in the ability to dereference pointers", Cumulative Changes 12.0,
-/// p. 32): parsed, by the two formats of Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the
-/// English pages of Visual COBOL 12.0, WoWFAJ7zUmUivFsBpzWUHQ of 11.0, GUID-EFD3A9F2 of 10.0), with
-/// the forms of Pointer Examples (qqNOPpe~Z704NBM_GMmKGw of 12.0, TXACSCyXTfcHj4Y~n1B~~A of 11.0,
-/// GUID-306D5973-D080-423C-BF41-DB8904EA732E of 10.0), and refused by the analysis, as
-/// they are not yet executed.
+/// p. 32): the two formats of Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the English pages of
+/// Visual COBOL 12.0, WoWFAJ7zUmUivFsBpzWUHQ of 11.0, la9sNSuv1cVrJ577_SFSKA of 10.0), the storage
+/// of the TYPEDEF of the pointer at its address, run with the programs of Pointer Examples
+/// (qqNOPpe~Z704NBM_GMmKGw of 12.0, SxqxYvQ3NfNo9YB4zwNvCw of 10.0). Its first one moves "abcde" to
+/// `n1::array1(2)(2:5)`, which is past the five characters of ARRAY1 and refused here, so this one
+/// moves it to `(2:4)`. A typed pointer, USAGE POINTER [TO] typedef-name-1, and the coercion with
+/// AS, without which the types of SET must match (USAGE, orn0QZ4XgkL2ETAB_kfGIw of 10.0).
 #[test]
-fn pointer_dereferencing_is_refused() {
-    for procedure in [
-        "MOVE P1::BUFF1 TO S.",
-        "MOVE DATA AT P1 TO S.",
-        "MOVE DATA(1:2) AT P1 TO S.",
-        "MOVE DATA AT P1 AS T1 TO S.",
-        "MOVE P1::DATA(1:2) TO S.",
-        "MOVE P1 AS T1::C1 TO S.",
+fn pointer_dereferencing() {
+    let examples = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 type1 typedef.\n 03 array1 pic x(5) occurs 3.\n 03 buff1 pic x(10).\n01 n1 type1.\n01 p1 pointer type1.\n\
+        PROCEDURE DIVISION.\n    move \"abcde\" to n1::array1(1)\n    move \"abcde\" to n1::array1(2)(2:4)\n\
+        move \"abcdef\" to buff1 of n1\n    set p1 to address of n1\n\
+        display p1::array1(2)(2:1)\n    display p1::buff1(3:2)\n    display p1::data(8:3)\n\
+        display array1(2)(1:3) at p1\n    display array1(2) at p1\n    display buff1(3:2) at p1\n\
+        display data(8:3) at p1\n    STOP RUN.\n";
+    assert_eq!(shown(lowered_source(examples)), "a\ncd\nbcd\n ab\n abcd\ncd\nbcd\n");
+    let coercion = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 type1 typedef.\n 03 component-1 pic x(10).\n 03 component-2 pic xxxx comp-5.\n\
+        01 type2 typedef.\n 03 component-1 pic x(10).\n 03 component-2 pic xxxx comp-5.\n\
+        01 p1 pointer type1.\n01 p2 pointer to type2.\n01 grp1 type1.\n01 grp2 type2.\n\
+        PROCEDURE DIVISION.\n    move \"0123456789\" to component-1 of grp2\n\
+        set p1 as type2 to address of grp2\n    set p2 to p1 as type2\n\
+        move p1 as type2::component-1 to grp1::component-1\n    display component-1 of grp1\n\
+        move spaces to grp1\n    move component-1 at p1 as type2 to component-1 of grp1\n\
+        display component-1 of grp1\n    move \"9876543210\" to data at p2\n    display grp2::component-1\n    STOP RUN.\n";
+    assert_eq!(shown(lowered_source(coercion)), "0123456789\n0123456789\n9876543210\n");
+    // "The following would produce syntax errors without the AS."
+    for (from, to, wanted) in [
+        ("set p1 as type2 to address of grp2", "set p1 to address of grp2", "P1 is a pointer to TYPE1, and ADDRESS OF GRP2 is of TYPE2"),
+        ("set p2 to p1 as type2", "set p2 to p1", "P2 is a pointer to TYPE2, and P1 is of TYPE1"),
     ] {
+        let errors = lowered_source(&coercion.replace(from, to)).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(wanted) && e.contains("orn0QZ4XgkL2ETAB_kfGIw")), "{to}: {errors:?}");
+    }
+    // A name which is not in the TYPEDEF.
+    let errors = lowered_source(&examples.replace("display p1::buff1(3:2)", "display p1::component-1")).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("COMPONENT-1 is not defined") || e.contains("is not in TYPE1")), "{errors:?}");
+    // An untyped pointer: only DATA with a reference modification, whose bytes have no TYPEDEF.
+    let untyped = |procedure: &str| {
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T1 TYPEDEF.\n 05 C1 PIC X(8).\n\
-             01 P1 POINTER.\n01 S PIC X(8).\nLINKAGE SECTION.\n01 BUFF1 PIC X(8).\nPROCEDURE DIVISION.\n{procedure}\n"
+             01 P1 POINTER.\n01 S PIC X(8).\nPROCEDURE DIVISION.\n{procedure}\n"
         );
-        let errors = lowered_source(&source).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("GUID-EFD3A9F2") && e.contains("6fVuN8Enwj7ZJXsKAYELdw")), "{procedure}: {errors:?}");
+        lowered_source(&source)
+    };
+    for procedure in ["MOVE P1::C1 TO S.", "MOVE DATA AT P1 TO S.", "MOVE C1 AT P1 TO S."] {
+        let errors = untyped(procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("P1 is no typed pointer") && e.contains("la9sNSuv1cVrJ577_SFSKA")), "{procedure}: {errors:?}");
     }
+    for procedure in ["MOVE DATA(1:2) AT P1 TO S.", "MOVE P1::DATA(1:2) TO S."] {
+        let errors = untyped(procedure).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported") && e.contains("untyped pointer")), "{procedure}: {errors:?}");
+    }
+    // AS gives an untyped pointer a TYPEDEF.
+    assert!(untyped("MOVE P1 AS T1::C1 TO S.\nMOVE DATA AT P1 AS T1 TO S.\nSTOP RUN.").is_ok());
+    // PERFORM tests its condition again, after the pointer may have changed.
+    let perform = examples.replace("display data(8:3) at p1", "perform until p1::buff1(1:1) = 'a'\n move 'a' to buff1 of n1\n end-perform");
+    let errors = lowered_source(&perform).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported") && e.contains("in PERFORM")), "{errors:?}");
+    // Level 23, and boxed MF.
+    let fixed: String = examples.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
+    assert_eq!(shown(lowered_at(&fixed, "MF:23")), "a\ncd\nbcd\n ab\n abcd\ncd\nbcd\n");
+    assert!(lowered_at(&fixed, "MF:22").is_err());
+    let errors = lowered_at(&format!("      $SET FLAG\"ISO2002\" FLAGAS\"S\"\n{fixed}"), "MF").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("does not take pointer dereferencing") && e.contains("la9sNSuv1cVrJ577_SFSKA")), "{errors:?}");
 }
 
 /// [MF] Format 5 of qualification, `data-name-2 :: data-name-1`, the same as `data-name-1 OF
@@ -2722,6 +2808,42 @@ fn qualification_with_colons() {
     // The interpreter has no rules to run Fujitsu programs, so the analysis is what tells it.
     let errors: Vec<String> = model.programs[0].issues.iter().map(|i| i.text.clone()).collect();
     assert!(errors.iter().any(|e| e.contains("an in-line method invocation (12.3.4.2, p. 572")), "{errors:?}");
+}
+
+/// [MF] Format 5 of qualification with subscripts, each name with its own, given from the highest
+/// name down (General Rules for Format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of the English
+/// pages of Visual COBOL 10.0, with `x0(2)::x1(2)`; of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA
+/// of 12.0, with `table1::grp1::x1(2)`, `table2::grp1(2)::grp2(2)::x1` and `table2::grp1::grp2::x2(2,2)`,
+/// taken here). The parser reads these words as the access of members of managed COBOL, and the
+/// analysis resolves them. They came with 10.0, level 23, as format 5 of 9.0 (GUID-CC7AE3C9) has no
+/// subscripts; a subscript needs an OCCURS on its name or above it; FLAG reports them for every
+/// dialect but MF, as the page boxes format 5 ROCKET only.
+#[test]
+fn qualification_with_colons_and_subscripts() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 TABLE1.\n 03 GRP1 OCCURS 2.\n  05 X1 PIC X.\n\
+        01 TABLE2.\n 03 GRP1 OCCURS 3.\n  05 GRP2 OCCURS 3.\n   07 X1 PIC X(3).\n   07 X2 PIC X(3).\n\
+        01 I PIC 9 VALUE 1.\n\
+        PROCEDURE DIVISION.\n    MOVE '1' TO TABLE1::GRP1::X1(2)\n    MOVE '456' TO TABLE2::GRP1(2)::GRP2(2)::X1\n\
+        MOVE '789' TO TABLE2::GRP1::GRP2::X2(2, 2)\n    MOVE 'ABC' TO TABLE2::GRP1(I + 2)::GRP2(I)::X2\n\
+        DISPLAY X1 OF TABLE1(2) X1 OF TABLE2(2, 2) X2 OF TABLE2(2 2)\n    X2 OF TABLE2(3, 1)\n\
+        DISPLAY TABLE2::GRP1(3)::X2(1) TABLE1::GRP1(2)::X1\n    STOP RUN.\n";
+    assert_eq!(shown(lowered_source(source)), "1456789ABC\nABC1\n");
+    // TABLE1 has no OCCURS, nor is it in an item which has one.
+    let wrong = source.replace("MOVE '1' TO TABLE1::GRP1::X1(2)", "MOVE '1' TO TABLE1(1)::GRP1::X1");
+    let errors = lowered_source(&wrong).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("TABLE1 has 1 subscripts up to it, but 0 OCCURS") && e.contains("MINrWe_o30Xc_kMAiR6GUg")), "{errors:?}");
+    let fixed: String = source.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
+    assert_eq!(shown(lowered_at(&fixed, "MF:23")), "1456789ABC\nABC1\n");
+    let errors = lowered_at(&fixed, "MF:22").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("came with 10.0, level 23") && e.contains("GUID-CC7AE3C9")), "{errors:?}");
+    let flagged = |flag: &str| lowered_at(&format!("      $SET FLAG\"{flag}\" FLAGAS\"S\"\n{fixed}"), "MF");
+    let errors = flagged("ISO2002").unwrap_err();
+    assert!(
+        errors.iter().any(|e| e.contains("FLAG\"ISO2002\" and FLAGAS\"S\" does not take this qualification with :: and subscripts") && e.contains("rdKjEpNx2UUJISRjn3bDAA")),
+        "{errors:?}"
+    );
+    assert_eq!(shown(flagged("MF")), "1456789ABC\nABC1\n");
 }
 
 /// A program which runs is native code: of what Micro Focus defines from 9.0 on for conditional
@@ -2969,7 +3091,7 @@ fn lowered_on(source: &str, platform: Option<cobaltite_rules::Platform>) -> Resu
     rules.platform = platform;
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// Micro Focus maps the name of a file by the environment variable dd_ and it, then DD_ and it, and by the name
@@ -3137,7 +3259,7 @@ fn platform_constants_not_known() {
         rules.platform = platform;
         let rules = std::sync::Arc::new(rules);
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
-        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<String>>())
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<String>>())
     };
     let refused = on(None).map(|p| p[0].to_string()).unwrap_err().join("\n");
     assert!(refused.contains("not supported: $IF __windows DEFINED, as Micro Focus defines __windows or __unix"), "{refused}");

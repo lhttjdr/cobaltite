@@ -1,0 +1,24 @@
+id: GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA
+page: GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD 反復子, iterator-header, as the JVM COBOL reference of Visual COBOL 12.0 draws it (q9GufbCPy8vjfwbBlMQ07w)
+versions: 12.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END ITERATOR.
+template: END CLASS C1.
+note: the JVM COBOL reference of 12.0 adds self (in italics, taken as the word SELF), EXTENSION and the generic using phrase; the period is drawn without underline.
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: ITERATOR-ID SELF . | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
+known: ITERATOR-ID SELF . | MF:20 flagged | the same
+known: ITERATOR-ID SELF . | MF:21 flagged | the same
+known: ITERATOR-ID SELF . | MF:22 flagged | the same
+known: ITERATOR-ID MB1 EXTENSION . | MF:19 flagged | the same
+known: ITERATOR-ID MB1 EXTENSION . | MF:20 flagged | the same
+known: ITERATOR-ID MB1 EXTENSION . | MF:21 flagged | the same
+known: ITERATOR-ID MB1 EXTENSION . | MF:22 flagged | the same
+known: ITERATOR-ID MB1 USING T1 . | MF:19 flagged | the same
+known: ITERATOR-ID MB1 USING T1 . | MF:20 flagged | the same
+known: ITERATOR-ID MB1 USING T1 . | MF:21 flagged | the same
+known: ITERATOR-ID MB1 USING T1 . | MF:22 flagged | the same
+---
+ITERATOR-ID { member-name | SELF } [ method-signature ] [ EXTENSION ] [ access-modifier ] [ attribute-clause ] [ generic-using-phrase ] "."

@@ -1,0 +1,12 @@
+[package]
+name = "cobaltite-graph"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The graph of a COBOL program, control flow and data flow, as JSON lines for a graph database (docs/graph-export.md)."
+
+[dependencies]
+cobaltite-copybooks = { path = "../cobaltite-copybooks" }
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-semantics = { path = "../cobaltite-semantics" }
+serde_json = "1"

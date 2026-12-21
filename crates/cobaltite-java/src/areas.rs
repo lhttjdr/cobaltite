@@ -182,7 +182,9 @@ impl Translator<'_> {
         for (item, why) in unset {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
-            if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_))) {
+            // Its characters are copied as they are, as by a CALL, also those of a packed
+            // number, which are spaces without a VALUE for Micro Focus (run.data-without-value).
+            if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked)) {
                 self.fields.areas.tested.insert(item);
             }
             self.fields.areas.unset.insert(item, why);
@@ -200,7 +202,11 @@ impl Translator<'_> {
                 Some(_) => {}
                 None => self.zoned_below(item, &mut zoned),
             }
-            if used.contains(&item) && !is_value && !zoned.is_empty() {
+            // So is one with packed numbers, as those of items without a VALUE given to the
+            // CALL (run.data-without-value), unless the program sets them all first: then it
+            // reads none of the bytes of the argument (`sets_parameter_first`).
+            let has_packed = self.has_packed(item) && !self.sets_parameter_first(n);
+            if used.contains(&item) && !is_value && (!zoned.is_empty() || has_packed) {
                 self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
                 self.fields.areas.tested.extend(zoned);
             }
@@ -354,6 +360,14 @@ impl Translator<'_> {
         }
     }
 
+    /// Whether it is a packed number, or a group which has one.
+    fn has_packed(&self, item: ItemId) -> bool {
+        match number_of_item(self.program, item) {
+            Some(n) => matches!(n.repr, Repr::Packed | Repr::UnsignedPacked),
+            None => self.program.items[item].children.iter().any(|&c| self.has_packed(c)),
+        }
+    }
+
     /// The zoned numbers in a group which can have any characters: DISPLAY and the
     /// like use those, as in the interpreter.
     fn zoned_below(&self, group: ItemId, out: &mut HashSet<ItemId>) {
@@ -473,9 +487,6 @@ impl Translator<'_> {
             let there = at.map(|a| &self.ir.memory[a..a + bytes.len()]);
             let number = self.format(item);
             match there {
-                Some(there) if number.is_none() && !there.is_ascii() && !there.iter().all(|b| *b == 0xFF) => {
-                    return error(&i.node, "not supported in Java: characters other than ASCII in data");
-                }
                 Some(there) => bytes.copy_from_slice(there),
                 None => {
                     if let Some(n) = number {
@@ -661,7 +672,9 @@ impl Translator<'_> {
             Some((a, b)) => a != b || self.program.items[a].is_group() || is_text(&self.program.items[a]),
             None => is_text(i),
         };
-        let get = format!("{area}get({at}, {size})");
+        // National characters keep their bytes, the spaces of two bytes at the end too: the getter does not strip
+        // the way `get` strips the character X'20', which is half of one of them.
+        let get = if crate::data::is_national(i) { format!("{area}part({at}, {size}).text()") } else { format!("{area}get({at}, {size})") };
         let little = self.ir.rules.has_little_pointers();
         let quoted_name = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
         let (java, value, code) = match number {

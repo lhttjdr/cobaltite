@@ -1,0 +1,13 @@
+ 
+CONNECTED TO ORACLE AS USER: SCOTT          
+Enter department number (0 to exit):   
+For department   10:
+ 
+EMPLOYEE   SALARY     COMMISSION
+---------- ---------- ----------
+CLARK         2450.00        N/A
+KING          5000.00        N/A
+MILLER        1300.00        N/A
+ 
+HAVE A GOOD DAY.
+ 

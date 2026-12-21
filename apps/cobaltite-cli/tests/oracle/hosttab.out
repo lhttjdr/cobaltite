@@ -1,0 +1,30 @@
+SQLCODE        0
+SQLCODE        0
+SELECT         1 ONE       
+SELECT         2 TWO       
+SELECT         3 THREE     
+SQLCODE        0
+FETCH         1 ONE       
+FETCH         2 TWO       
+FETCH         3 THREE     
+SQLCODE        0
+COPY ONE        ONE        THREE              5
+SQLCODE        0
+CHAR ALPHA      ALPHA      CHARLIE            7
+SQLCODE        0
+NUM1        1
+NUM2       11
+NUM3        3
+NUM        33
+SQLCODE        0
+SEMI        5
+SQLCODE        0
+INTO       42
+NEXT       43
+SQLCODE    -1403
+ORA-01403: no data found
+ORA-06512: at line 1
+Help: https://docs.oracl
+SQLCODE    -6513
+ORA-06513: PL/SQL: index for PL/SQL table out-of-range for host langua
+STILL        9

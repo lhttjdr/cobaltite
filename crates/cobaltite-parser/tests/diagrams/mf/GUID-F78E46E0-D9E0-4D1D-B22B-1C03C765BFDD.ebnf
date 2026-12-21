@@ -1,6 +1,7 @@
 id: GUID-F78E46E0-D9E0-4D1D-B22B-1C03C765BFDD
 page: GUID-B0FE6647-455F-4B4C-A9CD-31043531B0C8 MULTIPLY 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (multiplystmtmanagedpng_guid-f78e46e0-d9e0-4d1d_tob1742957230, page jNCRf3j5P8OINaK2k~g1zA) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

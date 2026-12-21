@@ -5,13 +5,13 @@
 #[path = "common/made_up_sql.rs"]
 mod made_up_sql;
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_parser::{CobolParser, Dialect, Directives, ParseResults, ParserConfig, SourceFormat};
 use made_up_sql::generate_unterminated;
 
-fn parse(grammars: &Rc<Grammars>, text: &str) -> ParseResults {
+fn parse(grammars: &Arc<Grammars>, text: &str) -> ParseResults {
     CobolParser::with_grammars(ParserConfig::default(), grammars.clone()).unwrap().parse_text(None, text)
 }
 
@@ -23,7 +23,7 @@ fn parse(grammars: &Rc<Grammars>, text: &str) -> ParseResults {
 /// much to read, where it was sixteen.
 #[test]
 fn statements_without_end_exec_take_linear_time() {
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let small = parse(&grammars, &generate_unterminated(500)).reads;
     let large = parse(&grammars, &generate_unterminated(2_000)).reads;
     assert!(large < 6 * small, "{small} reads for 500 paragraphs, {large} for 2,000");
@@ -35,7 +35,7 @@ fn statements_without_end_exec_take_linear_time() {
 /// suite (`TIME-RECEIVEDCM1034.2`, CM103M), and an END-EXEC before column 73, are none.
 #[test]
 fn remark_on_end_exec_cut_at_column_72() {
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let program = |lines: &[&str]| {
         let mut s = String::from(
             "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CUT.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC 9.\n       PROCEDURE DIVISION.\n",
@@ -88,7 +88,7 @@ fn remark_on_end_exec_cut_at_column_72() {
 /// without its END-EXEC is in line 8.
 #[test]
 fn place_of_a_statement_without_end_exec() {
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BROKEN.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 WS-ID PIC 9(4).\n       PROCEDURE DIVISION.\n       P1.\n           EXEC SQL DELETE FROM T WHERE ID = 1\n       P2.\n           MOVE 2 TO WS-ID.\n       P3.\n           DISPLAY WS-ID.\n           STOP RUN.\n";
     let r = parse(&grammars, program);
     assert!(!r.valid);
@@ -106,7 +106,7 @@ fn place_of_a_statement_without_end_exec() {
 /// `cobaltite.toml`, then `$SET`. DIALECT"ENTCOBOL" sets FIXED (HRCDRHCDIR63).
 #[test]
 fn source_format_from_outside_the_source() {
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let folder = std::env::temp_dir().join(format!("cobaltite-sourceformat-{}", std::process::id()));
     let (current, cobdir) = (folder.join("current"), folder.join("cobdir"));
     std::fs::create_dir_all(&current).unwrap();

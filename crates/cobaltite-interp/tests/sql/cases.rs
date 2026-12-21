@@ -21,7 +21,7 @@ fn lowered_for(source: &str, pro_cobol: bool) -> Result<Vec<cobaltite_ir::Progra
 
 /// For Pro*COBOL with these options, if any.
 fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()) };
+    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()), coverage: false };
     cobaltite_ir::lower(&model_with(source, oracle), options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -35,7 +35,7 @@ fn description(toml: &str) -> String {
 /// and why the run ended early, with what the description recorded of the statements.
 fn interpreted(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>) -> (String, Result<i32, String>, Option<Described>) {
     use cobaltite_interp::{run_in, Failure, World};
-    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8 }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
+    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8, coverage: false }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
     let programs = cobaltite_ir::join(lowered.collect());
     let mut d = description.map(|text| Described::recording(Description::parse(text, "in.toml", Path::new("")).unwrap()));
     let mut out = Vec::new();
@@ -641,14 +641,14 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
         let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&text);
         let options = cobaltite_semantics::Options { pro_cobol: true, ..Default::default() };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone())).collect();
+        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone(), i.id)).collect();
         found
     };
     let warning = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string(), "lint.sql.values-first-element")]);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS:NUM-INDS)"), []);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAME, :N)"), []);
-    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string(), "lint.sql.values-first-element")]);
 }
 
 /// `q'...'` and `nq'...'` in EXEC SQL are refused for Pro*COBOL, whatever its release: no guide of
@@ -1161,37 +1161,128 @@ fn blocks_of_pl_sql() {
     assert!(shown.1.as_ref().is_err_and(|e| e.contains("as 3 elements of the host table are passed to the block")), "{shown:?}");
 }
 
-/// Pro*COBOL without a database: a block of PL/SQL which has no answer, nor other-sql, is executed
-/// by the interpreter of PL/SQL (input.md, "PL/SQL without Oracle"), as Oracle AI Database 26ai
-/// Free does it (apps/cobaltite-cli/tests/oracle/plsql.cbl); an answer for it comes first. Only
-/// Pro*COBOL 23 and 26, which it is checked for.
+/// Pro*COBOL with `plsql = "interpreter"` of `[database]`: the interpreter of PL/SQL executes the
+/// blocks, as Oracle AI Database 26ai Free does them (apps/cobaltite-cli/tests/oracle/plsql.cbl),
+/// of the version of `kind`, not of the release of Pro*COBOL; without `connect` the answers have
+/// the other statements (input.md, "The interpreter of PL/SQL"). Without it, a block is answered
+/// as any statement, by the description.
 #[test]
 fn blocks_of_pl_sql_by_the_interpreter() {
-    let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
     let block = "MOVE 1 TO N MOVE 'x' TO NAME. SQL{EXECUTE DECLARE X NUMBER := 8; BEGIN :N := X; :NAME := 'abc'; END;}. DISPLAY NAME N SQLCODE.";
     let (out, result, _) = run("", block);
     assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
-    // An exception which no handler takes, with its message of 26.
+    // An exception which no handler takes, with its message of 23.
     let error = "SQL{EXECUTE DECLARE X NUMBER NOT NULL := 1; Y NUMBER; BEGIN X := Y; END;}. DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
     let (out, result, _) = run("", error);
     assert_eq!((out.as_str(), result), ("-0000006502\nORA-06502: PL/SQL: value or conversion error\nORA-06512: at line 1\nHelp\n", Ok(0)));
-    // An answer for the block comes first.
+    // The interpreter, not an answer for the block; the answers have the other statements.
     let toml = answer("EXECUTE DECLARE X NUMBER := 8; ...", "sqlcode = 0\nsets = { N = 9 }");
     let (out, result, _) = run(&toml, block);
+    assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
+    let (out, result, _) = run("other-sql = { sqlcode = 100 }\n", &format!("SQL{{UPDATE T SET A = 1}}. DISPLAY SQLCODE. {block}"));
+    assert_eq!((out.as_str(), result), ("+0000000100\nabc  +0008+0000000000\n", Ok(0)));
+    // Without plsql = "interpreter" (plsql = "mock", the default without connect) the answer.
+    let (out, result, _) = outcome_for(&toml, &source(block), true);
     assert_eq!((out.as_str(), result), ("x    +0009+0000000000\n", Ok(0)));
-    // Pro*COBOL 12.2, whose PL/SQL is not checked yet.
+    let (out, result, _) = outcome_for(&format!("{toml}[database]\nkind = \"oracle\"\n"), &source(block), true);
+    assert_eq!((out.as_str(), result), ("x    +0009+0000000000\n", Ok(0)));
+    let (_, result, _) = outcome_for("", &source(block), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for EXECUTE DECLARE X NUMBER := 8;")), "{result:?}");
+    // Pro*COBOL 12.2 too: the version is that of kind.
     let old = OracleOptions { release: 1202, ..Default::default() };
-    let (_, result, _) = outcome_with("", &source(block), Some(old));
-    assert!(result.as_ref().is_err_and(|e| e.contains("blocks of Pro*COBOL 12.2, as the interpreter of PL/SQL is checked for 23 and 26 only")), "{result:?}");
+    let (out, result, _) = outcome_with(INTERPRETER, &source(block), Some(old));
+    assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
     // A text longer than its host variable is refused, as from an answer
     // (`blocks_which_give_back_a_text_too_long`); one which fits is not.
     let (_, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I.");
     assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
-    // What the interpreter does not do yet is refused.
+    // Its statements of SQL get the answers of the description, found by their text with the
+    // names of the host variables, and by their values (input.md, "The interpreter of PL/SQL").
+    let select = "MOVE 2 TO N. SQL{EXECUTE BEGIN SELECT S INTO :NAME FROM T WHERE K = :N; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
+    let toml = answer("SELECT S INTO :NAME FROM T WHERE K = :N", "with = { N = 2 }\nrows = [['two']]");
+    let (out, result, _) = run(&toml, select);
+    assert_eq!((out.as_str(), result), ("two  +0001+0000000000\n", Ok(0)));
+    // No row is NO_DATA_FOUND, an error its exception, by its message.
+    let toml = answer("SELECT S INTO :NAME FROM T WHERE K = :N", "rows = []");
+    let (out, result, _) = run(&toml, "MOVE 'x' TO NAME. SQL{EXECUTE BEGIN SELECT S INTO :NAME FROM T WHERE K = :N; EXCEPTION WHEN NO_DATA_FOUND THEN :NAME := 'none'; END;}. DISPLAY NAME.");
+    assert_eq!((out.as_str(), result), ("none \n", Ok(0)));
+    let toml = answer("UPDATE T SET S = 'x'", "sqlcode = -1\nmessage = 'ORA-00001: unique constraint (A.B) violated'");
+    let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; EXCEPTION WHEN DUP_VAL_ON_INDEX THEN :N := SQLCODE; END;}. DISPLAY N.");
+    assert_eq!((out.as_str(), result), ("-0001\n", Ok(0)));
+    let toml = answer("UPDATE T SET S = 'x'", "sqlcode = 0\nrow-count = 3");
+    let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; :N := SQL%ROWCOUNT; END;}. DISPLAY N.");
+    assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+    // Without an answer it is refused; so is a variable in it, which only the database tells
+    // from a column.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
-    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: statements of SQL")), "{result:?}");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for this statement of SQL of a block of PL/SQL: COMMIT")), "{result:?}");
+    let (_, result, _) = run("", "SQL{EXECUTE DECLARE K NUMBER := 1; BEGIN SELECT S INTO :NAME FROM T WHERE N = K; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the name K of PL/SQL in a statement of SQL")), "{result:?}");
+}
+
+/// Pro*COBOL: a host table passed to a block of PL/SQL is a PL/SQL table of `INDEX BY
+/// BINARY_INTEGER`, whose elements `:T(i)` the block reads and writes (Pro*COBOL Programmer's
+/// Guide 10.2, 6-10 to 6-13). The interpreter of PL/SQL does the same, without a database with
+/// the answers of its statements (`tests/oracle/hosttab` has it with Oracle Database Free).
+#[test]
+fn host_tables_in_blocks_by_the_interpreter() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
+        (out, result)
+    };
+    // CHARF (PIC X) is CHAR(2000) of the database, and a value which OCI bound keeps the length
+    // it has: LENGTH(:1(3)) of "c" is 1.
+    let block = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3).
+        SQL{EXECUTE BEGIN :NAMES(2) := :NAMES(1); :N := LENGTH(:NAMES(3)); END;}.
+        DISPLAY NAMES(1) NAMES(2) NAMES(3) N.";
+    assert_eq!(run("", block), ("a  a  c  +0001\n".to_string(), Ok(0)));
+    // A number table is a table of NUMBER.
+    let numbers = "MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3).
+        SQL{EXECUTE BEGIN :NUMS(2) := :NUMS(1) + 5; :N := :NUMS(2) * 2; END;}.
+        DISPLAY NUMS(1) NUMS(2) NUMS(3) N.";
+    assert_eq!(run("", numbers), ("+0001+0006+0003+0012\n".to_string(), Ok(0)));
+    // Reading an element which the host table does not have is NO_DATA_FOUND; writing one is
+    // ORA-06513 when the block gives the host table back, and none is given back then.
+    let read = "SQL{EXECUTE BEGIN :NAMES(1) := :NAMES(1); :N := LENGTH(:NAMES(4)); END;}.
+        DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
+    let (out, result) = run("", read);
+    assert_eq!((out.as_str(), result), ("-0000001403\nORA-01403: no data found\nORA-06512: at line 1\nHelp: https://docs.oracl\n", Ok(0)));
+    let write = "MOVE 9 TO N. MOVE 'a' TO NAMES(1).
+        SQL{EXECUTE BEGIN :NAMES(4) := :NAMES(1); :N := 7; END;}.
+        DISPLAY SQLCODE N. DISPLAY SQLERRMC(1:SQLERRML).";
+    let (out, result) = run("", write);
+    assert_eq!(
+        (out.as_str(), result),
+        ("-0000006513+0009\nORA-06513: PL/SQL: index for PL/SQL table out-of-range for host langua\n", Ok(0))
+    );
+    // An element in a statement of SQL of the block: as a value, and as the target of INTO.
+    let select = "MOVE 'b' TO NAMES(2).
+        SQL{EXECUTE BEGIN SELECT LENGTH(:NAMES(2)) INTO :N FROM DUAL; END;}. DISPLAY N.";
+    let toml = answer("SELECT LENGTH(:NAMES(2)) INTO :N FROM DUAL", "with = { 'NAMES(2)' = 'b' }\nrows = [[1]]");
+    assert_eq!(run(&toml, select), ("+0001\n".to_string(), Ok(0)));
+    let into = "MOVE 3 TO NUMS(1).
+        SQL{EXECUTE BEGIN SELECT 42 INTO :NUMS(1) FROM DUAL; :N := :NUMS(1) + 1; END;}.
+        DISPLAY NUMS(1) N.";
+    let toml = answer("SELECT 42 INTO :NUMS(1) FROM DUAL", "rows = [[42]]");
+    assert_eq!(run(&toml, into), ("+0042+0043\n".to_string(), Ok(0)));
+    let insert = "MOVE 1 TO NUMS(1) MOVE 'b' TO NAMES(2).
+        SQL{EXECUTE BEGIN INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2)); END;}. DISPLAY SQLCODE.";
+    let toml = answer("INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2))", "with = { 'NUMS(1)' = 1, 'NAMES(2)' = 'b' }\nsqlcode = 0\nrow-count = 1");
+    assert_eq!(run(&toml, insert), ("+0000000000\n".to_string(), Ok(0)));
+    // With PICX=VARCHAR2 a PIC X host table is a table of VARCHAR2(8000): it does not pad what
+    // is assigned to an element, and LENGTH(:NAMES(2)) is 2 (measured on Oracle Database Free
+    // 23.26.4: :1(2) := 'ZZ' gives back "ZZ").
+    let varchar = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2).
+        SQL{EXECUTE BEGIN :NAMES(2) := 'ZZ'; :N := LENGTH(:NAMES(2)); END;}.
+        DISPLAY NAMES(2) N.";
+    let options = OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() };
+    let (out, result, _) = outcome_with(INTERPRETER, &source(varchar), Some(options));
+    assert_eq!((out.as_str(), result), ("ZZ +0002\n", Ok(0)));
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
@@ -1363,7 +1454,7 @@ fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<co
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { pro_cobol, ..Default::default() });
     let remarks = model.programs.iter().flat_map(|p| &p.issues).map(|i| i.text.clone()).collect();
-    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect());
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect());
     (lowered, remarks)
 }
 
@@ -2646,7 +2737,8 @@ fn var_and_arraylen_of_pro_cobol() {
         SQL{SET DESCRIPTOR 'in' COUNT = 1}.
         SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :TYP, LENGTH = :LEN, DATA = :V-RAW}.
         SQL{EXECUTE s USING DESCRIPTOR 'in'}. DISPLAY SQLCODE.";
-    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"INSERT INTO T VALUES (?)\"\nwith = { '?1' = 'ABCD' }\nsqlcode = 0\n";
+    // RAW goes to the database as the hexadecimal characters of its bytes.
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"INSERT INTO T VALUES (?)\"\nwith = { '?1' = '41424344' }\nsqlcode = 0\n";
     let (out, result, _) = outcome_with(toml, &program(decl, procedure), ansi_options);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 
@@ -2688,6 +2780,12 @@ fn var_and_arraylen_of_pro_cobol() {
     assert_eq!(execute(":INTTAB, :II, :INTTAB"), Ok(()));
     let error = execute(":INTTAB, :INTTAB2, :INTTAB").unwrap_err();
     assert!(error.contains("INTTAB2 is a host table without ARRAYLEN ... EXECUTE"), "{error}");
+    // Without it the block is executed once for each element (6-13), and a scalar beside the
+    // tables, which "simple host variables are treated as host tables of dimension one" (7-10)
+    // would make one time, is refused.
+    assert_eq!(execute(":INTTAB2, :INTTAB2"), Ok(()));
+    let error = execute(":INTTAB2, :II").unwrap_err();
+    assert!(error.contains("as only some of its host variables are tables"), "{error}");
     refused("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "as VARCHAR needs at least 3");
     let errors = lowered_for(&program("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "DISPLAY 'X'."), false).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("as VAR is of Pro*COBOL")), "{errors:?}");
@@ -2843,6 +2941,16 @@ fn more_precompiler_options() {
     let three = answer("SELECT A ...", "rows = [['a'], ['b'], ['c']]");
     let tab = "SQL{SELECT A INTO :TAB FROM T ORDER BY A}. DISPLAY T(1) T(2).";
     assert_eq!(run(&["SELECT_ERROR=NO"], &three, tab), ok("ab\n"));
+    // SQL-02112 of SELECT INTO host tables: SQLERRD(3) is "undefined" after an error, but has the rows
+    // before the row of an error "during a table operation", and the manuals do not tell whether this is
+    // one (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Precompilers 1.8, chapter 8): looking at it ends the run.
+    let too_many = answer("SELECT A ...", "sqlcode = -2112\nsqlstate = \"21000\"");
+    assert_eq!(run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}."), ok(""));
+    let text = run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}. DISPLAY SQLERRD(3).").1.unwrap_err();
+    assert!(text.contains("SQLERRD(3) after SQL-02112 of SELECT INTO host tables"), "{text}");
+    // Without tables it is the SQLERRD(3) of the statement before, as after other errors.
+    let one = answer("SELECT NAME ...", "sqlcode = -2112\nsqlstate = \"21000\"");
+    assert_eq!(run(&[], &one, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3)."), ok("+0000000000\n"));
 
     // PICX=VARCHAR2: VAR ... IS CHAR is VARCHAR2, which strips trailing blanks (4-37, 4-23).
     let with_var = |given: &[&str]| {
@@ -2948,7 +3056,7 @@ fn included_sqlca_of_pro_cobol() {
         rules.run.shown = Some(cobaltite_rules::Shown::Readable);
         let options = cobaltite_semantics::Options { rules: rules.into(), pro_cobol: true, oracle, ..Default::default() };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };
     let text = |include: &str| {
         format!(
@@ -2969,7 +3077,7 @@ fn included_sqlca_of_pro_cobol() {
     let own = text("SQLCA").replace("EXEC SQL INCLUDE SQLCA END-EXEC.", "01 SQLCODE PIC S9(9) COMP GLOBAL.");
     let errors = lowered(&own, &[]).unwrap_err().join("\n");
     assert!(errors.contains("an SQLCODE of its own is not one"), "{errors}");
-    let programs = cobaltite_ir::lower(&lowered(&text("SQLCA.ANX"), &[]).unwrap(), cobaltite_ir::Options { utf8: true }).unwrap();
+    let programs = cobaltite_ir::lower(&lowered(&text("SQLCA.ANX"), &[]).unwrap(), cobaltite_ir::Options { utf8: true, coverage: false }).unwrap();
     assert!(programs[0].externals.iter().any(|e| e.name == "SQLCA"), "{:?}", programs[0].externals);
 }
 
@@ -3001,8 +3109,8 @@ fn ansi_types_of_bytes() {
         d.statements().iter().rev().find(|s| s.text.starts_with("EXECUTE")).unwrap().values.clone()
     };
     assert_eq!(sent(&format!("MOVE X\"00024142\" TO VC(1:4). {}", set("T9", "VC"))), [("A".to_string(), Some("AB".to_string()))]);
-    // RAW: the bytes as they are, with the blank.
-    assert_eq!(sent(&set("T23", "RW")), [("A".to_string(), Some("AB ".to_string()))]);
+    // RAW: the bytes as hexadecimal characters, with the blank (20).
+    assert_eq!(sent(&set("T23", "RW")), [("A".to_string(), Some("414220".to_string()))]);
     // FETCH into VARCHAR.
     let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT X FROM T'\nrows = [['abc']]\n";
     let fetch = "MOVE 'SELECT X FROM T' TO DYN. SQL{ALLOCATE DESCRIPTOR 'out'}. SQL{PREPARE s FROM :DYN}. SQL{DECLARE c CURSOR FOR s}.
@@ -3128,6 +3236,8 @@ fn handles_of_pro_cobol() {
     assert!(why(&[], "SQL{ALLOCATE :N}.").contains("ALLOCATE :N needs a host variable of type SQL-CURSOR, SQL-ROWID"));
     assert!(why(&[], "SQL{CONTEXT ALLOCATE :CUR-VAR}.").contains("needs a host variable of type SQL-CONTEXT"));
     assert!(why(&[], "SQL{CONTEXT USE :N}.").contains("needs a host variable of type SQL-CONTEXT"));
+    // No other statement takes a runtime context, which has no external datatype (Table 4-6 on 4-12).
+    assert!(why(&[], "SQL{DELETE FROM T WHERE K = :CTX1}.").contains("with :CTX1, as a runtime context has no external datatype"));
     // ENABLE THREADS needs THREADS=YES, and then each statement a context of its own.
     assert!(why(&[], "SQL{ENABLE THREADS}.").contains("ENABLE THREADS needs the precompiler option THREADS=YES"));
     let threads = "SQL{ENABLE THREADS}. SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}. DISPLAY SQLCODE.";
@@ -3303,6 +3413,82 @@ fn sqllib_diagnostics_of_pro_cobol() {
     // Before any SQL statement, STMLEN is 0 (G 8-17).
     let procedure = "CALL \"SQLGLS\" USING STMT STMT-LEN FC. DISPLAY STMT-LEN FC.";
     assert_eq!(run("", decl, procedure), (format!("{}{}\n", n9(0), n9(0)), Ok(0)));
+}
+
+/// Pro*COBOL: CALL "SQLROWIDGET" USING context rowid puts into an allocated universal ROWID the
+/// ROWID of the last row inserted, updated or selected in the runtime context (G 10.2, 4-27), which
+/// `rowid` of the answer of that statement gives. NULL for the default context is not taken, as
+/// NULL as an argument of CALL is not.
+#[test]
+fn sqlrowidget_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        let decl = "01 MY-ROWID SQL-ROWID. 01 CTX SQL-CONTEXT. 01 OTHER SQL-CONTEXT. 01 K PIC 9(4) VALUE 1. 01 PTR POINTER.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}")
+    };
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(procedure), true);
+        (out, result)
+    };
+    let toml = "other-sql = { sqlcode = 0 }
+        [[sql]]
+        statement = \"INSERT INTO T VALUES (:K)\"
+        sqlcode = 0
+        rowid = \"AAAR3sAAEAAAACXAAA\"
+        [[sql]]
+        statement = \"UPDATE T SET K = 2 WHERE ROWID = :MY-ROWID\"
+        with = { 'MY-ROWID' = \"AAAR3sAAEAAAACXAAA\" }
+        sqlcode = 0
+        [[sql]]
+        statement = \"SELECT K INTO :K FROM T WHERE K = 2\"
+        rows = [[2]]
+        rowid = \"AAAR3sAAEAAAACXAAB\"
+        [[sql]]
+        statement = \"DELETE FROM T WHERE ROWID = :MY-ROWID\"
+        with = { 'MY-ROWID' = \"AAAR3sAAEAAAACXAAB\" }
+        sqlcode = 0\n";
+    let toml = toml.lines().map(str::trim).collect::<Vec<_>>().join("\n");
+    // That of each context, which the statements of another one do not change.
+    let procedure = "SQL{ALLOCATE :MY-ROWID}. SQL{CONTEXT ALLOCATE :CTX}. SQL{CONTEXT ALLOCATE :OTHER}.
+        SQL{CONTEXT USE :CTX}. SQL{INSERT INTO T VALUES (:K)}.
+        SQL{CONTEXT USE :OTHER}. SQL{SELECT K INTO :K FROM T WHERE K = 2}.
+        SQL{CONTEXT USE DEFAULT}. SQL{COMMIT}.
+        CALL \"SQLROWIDGET\" USING CTX MY-ROWID.
+        SQL{CONTEXT USE :CTX}. SQL{UPDATE T SET K = 2 WHERE ROWID = :MY-ROWID}. DISPLAY 'UPDATED'.
+        SQL{CONTEXT USE DEFAULT}.
+        CALL \"SQLROWIDGET\" USING OTHER MY-ROWID.
+        SQL{CONTEXT USE :OTHER}. SQL{DELETE FROM T WHERE ROWID = :MY-ROWID}. DISPLAY 'DELETED'.";
+    assert_eq!(run(&toml, procedure), ("UPDATED\nDELETED\n".to_string(), Ok(0)));
+    // An answer without `rowid`, a statement which found no row, and none before: the manual does
+    // not tell what it gives then.
+    let after = |first: &str| format!("SQL{{ALLOCATE :MY-ROWID}}. SQL{{CONTEXT ALLOCATE :CTX}}. SQL{{CONTEXT USE :CTX}}. {first} CALL \"SQLROWIDGET\" USING CTX MY-ROWID.");
+    let failed = |toml: &str, first: &str| run(toml, &after(first)).1.unwrap_err();
+    let plain = "other-sql = { sqlcode = 0 }";
+    assert!(failed(plain, "SQL{UPDATE T SET K = 3}.").contains("after UPDATE T SET K = 3, whose answer in the description of the input has no `rowid`"));
+    assert!(failed("other-sql = { sqlcode = 1403 }", "SQL{UPDATE T SET K = 3}.").contains("after UPDATE T SET K = 3, which found no row"));
+    assert!(failed(plain, "SQL{COMMIT}.").contains("before any row was inserted, updated or selected in the runtime context"));
+    // Both have to be allocated (4-27); a context which was freed holds 0 (E-15).
+    let not_allocated = run(plain, "SQL{CONTEXT ALLOCATE :CTX}. CALL \"SQLROWIDGET\" USING CTX MY-ROWID.").1.unwrap_err();
+    assert!(not_allocated.contains("with a universal ROWID which is not allocated"), "{not_allocated}");
+    let freed = run(plain, "SQL{ALLOCATE :MY-ROWID}. SQL{CONTEXT ALLOCATE :CTX}. SQL{CONTEXT FREE :CTX}. CALL \"SQLROWIDGET\" USING CTX MY-ROWID.").1.unwrap_err();
+    assert!(freed.contains("with a runtime context which is not allocated"), "{freed}");
+    // NULL, for the default context, is not taken yet, nor a pointer.
+    let pointer = run(plain, "SQL{ALLOCATE :MY-ROWID}. CALL \"SQLROWIDGET\" USING PTR MY-ROWID.").1.unwrap_err();
+    assert!(pointer.contains("with other than an item of SQL-CONTEXT for the runtime context"), "{pointer}");
+}
+
+/// Pro*COBOL: a host variable which EXEC SQL VAR makes a ROWID holds the text of the ROWID which
+/// a statement gets, filled with spaces, and sends that text back without them (G 10.2, 4-7, 4-34).
+#[test]
+fn var_rowid_of_pro_cobol() {
+    let decl = "01 RID PIC X(30). EXEC SQL VAR RID IS ROWID END-EXEC.";
+    let procedure = "EXEC SQL SELECT ROWID INTO :RID FROM T WHERE K = 2 END-EXEC.
+        EXEC SQL UPDATE T SET V = 'X' WHERE ROWID = :RID END-EXEC. DISPLAY SQLCODE.";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}");
+    let toml = "[[sql]]\nstatement = \"SELECT ROWID INTO :RID FROM T WHERE K = 2\"\nrows = [[\"AAASGeAAYAAAA1uAAB\"]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET V = 'X' WHERE ROWID = :RID\"\nwith = { RID = \"AAASGeAAYAAAA1uAAB\" }\nsqlcode = 0\n";
+    let (out, result, _) = outcome_for(toml, &source, true);
+    assert_eq!((out, result), ("+0000000000\n".to_string(), Ok(0)));
 }
 
 /// Pro*COBOL: a block of PL/SQL of dynamic SQL Method 2 takes its host variables in USING, and
@@ -4207,17 +4393,23 @@ fn boolean_of_pro_cobol() {
     assert!(why("SQL{VAR BX IS BOOLEAN(5)}.").contains("gives BOOLEAN of VAR no length"));
 }
 
-/// `[database]` of the description: an Oracle Database executes the statements of Pro*COBOL, which
-/// needs the cargo feature `oracle` (input.md, "A database for Pro*COBOL"); and only them.
+/// `[database]` of the description: with `connect` an Oracle Database executes the statements of
+/// Pro*COBOL, which needs the cargo feature `oracle` (input.md, "A database for Pro*COBOL"); and
+/// only them. Without `connect` the answers stand for it, and a statement without one is refused.
 #[test]
 fn a_database_for_pro_cobol() {
-    let toml = "[database]\nkind = \"oracle\"";
+    let toml = "[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"";
     let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), false);
     assert!(result.unwrap_err().contains("not supported with a database yet: a database is only for Pro*COBOL: COMMIT"));
     if cfg!(not(feature = "oracle")) {
         let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), true);
         assert!(result.unwrap_err().contains("this was built without Oracle (the cargo feature \"oracle\")"));
     }
+    let mock = "[database]\nkind = \"oracle:23\"";
+    let (_, result, _) = outcome_for(mock, &source("SQL{COMMIT}."), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for COMMIT")), "{result:?}");
+    let (out, result, _) = outcome_for(&format!("other-sql = {{ sqlcode = 0 }}\n{mock}"), &source("SQL{COMMIT}. DISPLAY SQLCODE."), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 }
 
 /// SQLERRD(3) of Pro*COBOL, `n` rows of an UPDATE before each of `statements`, which displays it after
@@ -4348,4 +4540,18 @@ fn host_text_in_the_character_set_of_the_client() {
     let without = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\", NLS_NCHAR = false }\n";
     let (_, result, _) = outcome_for(&into_k(without), national, true);
     assert!(result.as_ref().unwrap_err().contains("not supported: the text of :K, a PIC N host variable, which holds national characters in UTF-16 here (AL16UTF16), while the character set of NLS_NCHAR, or of NLS_LANG without it, is JA16SJIS"), "{result:?}");
+}
+
+/// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,
+/// "Creating Stored Subprograms", 6-16, and the CALL Example, 6-18; SQLWARN5, 8-10): the text is
+/// PL/SQL, where `:=` is an assignment and not a host variable.
+#[test]
+fn create_package_body_of_pro_cobol() {
+    let other = "other-sql = { sqlcode = 0 }";
+    let body = "SQL{CREATE OR REPLACE PACKAGE BODY P AS\n R NUMBER := 1;\n FUNCTION TWICE(N NUMBER) RETURN NUMBER IS\n BEGIN R := N * 2; RETURN R; END;\n END P\n}. DISPLAY SQLCODE.";
+    let (out, result, _) = outcome_for(other, &source(body), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let spec = "SQL{CREATE OR REPLACE PACKAGE P AS\n FUNCTION TWICE(N NUMBER) RETURN NUMBER;\n END P\n}. DISPLAY SQLCODE.";
+    let (out, result, _) = outcome_for(other, &source(spec), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 }

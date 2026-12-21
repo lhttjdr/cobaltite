@@ -1,6 +1,7 @@
 id: GUID-3E11AFEC-002D-4EE1-94CE-AE80AAEFB861
 page: HRLHLHPDF90C INSPECT 文, format 2
-versions: 3.0-6.0
+versions: 2.1-6.0
+# 2.1 to 2.3: lrpdf918.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 image: 3.0 | HRLHLHPDF918IMG
 image: 4.0 | HRLHLHPDF918IMG
 image: 5.0 | HRLHLHPDF918IMG

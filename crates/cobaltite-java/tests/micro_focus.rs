@@ -77,6 +77,27 @@ fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str)
     )
 }
 
+/// Packed numbers without a VALUE are spaces (run.data-without-value = 32, HRCDRHCDIR2L), also
+/// those given to a CALL, in a group of LINKAGE and in a table: MOVE and COMPUTE store into them
+/// without reading what was there, and a program which is called reads the bytes of its parameter
+/// only where it reads the parameter, as in the interpreter.
+#[test]
+fn packed_without_value() {
+    let data = "01 AMT PIC S9(7)V99 COMP-3.\n01 AMT2 PIC S9(7)V99 COMP-3.\n01 G.\n   05 G1 PIC S9(5) COMP-3.\n   05 G2 PIC 9(3)V9 COMP-3.\n\
+                01 T.\n   05 E PIC S9(3) COMP-3 OCCURS 3.\n01 I PIC 9 VALUE 2.\n01 D PIC -9(7).99.";
+    let main = "CALL 'SETAMT' USING AMT MOVE AMT TO D DISPLAY D CALL 'MAYBEAMT' USING AMT2 MOVE AMT2 TO D DISPLAY D CALL 'SETGRP' USING G MOVE G1 TO D DISPLAY D DISPLAY G2 \
+                MOVE 7 TO E (I) COMPUTE E (1) = E (I) * 2 MOVE E (1) TO D DISPLAY D MOVE E (2) TO D DISPLAY D INITIALIZE T MOVE E (3) TO D DISPLAY D STOP RUN.";
+    let group = vec![
+        program("PACKED", data, "", "", main),
+        program("SETAMT", "", "01 P PIC S9(7)V99 COMP-3.", "USING P", "MOVE 5000.00 TO P GOBACK."),
+        // It can read it, on a path which is not taken.
+        program("MAYBEAMT", "01 F PIC 9 VALUE 0.", "01 P PIC S9(7)V99 COMP-3.", "USING P", "IF F = 1 ADD 1 TO P END-IF MOVE 9 TO P GOBACK."),
+        program("SETGRP", "", "01 L.\n   05 L1 PIC S9(5) COMP-3.\n   05 L2 PIC 9(3)V9 COMP-3.", "USING L",
+                "MOVE -12 TO L1 COMPUTE L2 = 1.5 * 3 GOBACK."),
+    ];
+    check_groups_by("mf-packed-without-value", &[group], &[], Dialect::MicroFocus);
+}
+
 /// HRLHLHPDF804, HRLHLHPDF907: GIVING of GOBACK and EXIT PROGRAM puts a number into the
 /// system area, which the program which called gets after GIVING or RETURNING of its CALL, or
 /// else in its RETURN-CODE. A program which gives nothing puts its RETURN-CODE there.
@@ -168,9 +189,9 @@ fn giving_to_the_system() {
         files.push(format!("{}.java", c.name));
         std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
     }
-    let made = std::process::Command::new("javac").args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let ran = std::process::Command::new("java").arg(&classes[0].name).current_dir(&folder).output().unwrap();
+    let ran = std::process::Command::new("java").args(common::JAVA_FLAGS).arg(&classes[0].name).current_dir(&folder).output().unwrap();
     assert_eq!(ran.status.code(), Some(7), "{}", String::from_utf8_lossy(&ran.stderr));
     let _ = std::fs::remove_dir_all(&folder);
 }
@@ -886,4 +907,40 @@ fn switches_of_each_program() {
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
     let alone = set.replace("CALL 'SW2'\n", "");
     check_groups_by("mf-own-switches", &[vec![alone]], &[], Dialect::MicroFocus);
+}
+
+/// Pointer Dereferencing, the storage of the TYPEDEF of a pointer at its address (6fVuN8Enwj7ZJXsKAYELdw
+/// of Visual COBOL 12.0, la9sNSuv1cVrJ577_SFSKA of 10.0), with the forms of Pointer Examples
+/// (SxqxYvQ3NfNo9YB4zwNvCw of 10.0) and pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfGIw of 10.0).
+#[test]
+fn pointer_dereferencing() {
+    let data = "01 TYPE1 TYPEDEF.\n   03 ARRAY1 PIC X(5) OCCURS 3.\n   03 BUFF1 PIC X(10).\n\
+                01 TYPE2 TYPEDEF.\n   03 COMPONENT-1 PIC X(10).\n\
+                01 N1 TYPE1.\n01 P1 POINTER TYPE1.\n01 G2 TYPE2.\n01 P2 POINTER TO TYPE1.";
+    let procedure = "MOVE 'abcde' TO N1::ARRAY1(1). MOVE 'abcde' TO N1::ARRAY1(2)(2:4). MOVE 'abcdef' TO BUFF1 OF N1. \
+                     SET P1 TO ADDRESS OF N1. DISPLAY P1::ARRAY1(2)(2:1). DISPLAY P1::BUFF1(3:2). DISPLAY P1::DATA(8:3). \
+                     DISPLAY ARRAY1(2)(1:3) AT P1. DISPLAY ARRAY1(2) AT P1. DISPLAY BUFF1(3:2) AT P1. DISPLAY DATA(8:3) AT P1. \
+                     MOVE 'XY' TO BUFF1(1:2) AT P1. DISPLAY BUFF1 OF N1. \
+                     SET P2 AS TYPE2 TO ADDRESS OF G2. MOVE '0123456789' TO P2 AS TYPE2::COMPONENT-1. DISPLAY G2. \
+                     SET P1 TO NULL. SET P1 TO P2. DISPLAY DATA(1:4) AT P1. STOP RUN.";
+    check("mf-dereferencing", data, procedure);
+    // Java has one area for TYPE1, which one statement cannot have at the addresses of two pointers.
+    let two = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TWO.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+               01 TYPE1 TYPEDEF.\n   03 BUFF1 PIC X(4).\n01 N1 TYPE1.\n01 N2 TYPE1.\n01 P1 POINTER TYPE1.\n01 P2 POINTER TYPE1.\n\
+               PROCEDURE DIVISION.\nSET P1 TO ADDRESS OF N1 SET P2 TO ADDRESS OF N2\nMOVE P1::BUFF1 TO P2::BUFF1 STOP RUN.\n";
+    let errors = translated_together(&[two.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: TYPE1 at the addresses in two pointers in one statement, as Java has one area for it";
+    assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+}
+
+/// Format 5 of qualification with subscripts, each name with its own, from the highest name down
+/// (General Rules for Format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; the
+/// examples of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA of 12.0).
+#[test]
+fn qualification_with_colons_and_subscripts() {
+    let data = "01 TABLE2.\n   03 GRP1 OCCURS 3.\n      05 GRP2 OCCURS 3.\n         07 X1 PIC X(3).\n         07 X2 PIC X(3).\n01 I PIC 9 VALUE 1.";
+    let procedure = "MOVE '456' TO TABLE2::GRP1(2)::GRP2(2)::X1. MOVE '789' TO TABLE2::GRP1::GRP2::X2(2, 2). \
+                     MOVE 'ABC' TO TABLE2::GRP1(I + 2)::GRP2(I)::X2. \
+                     DISPLAY X1 OF TABLE2(2, 2) X2 OF TABLE2(2 2) TABLE2::GRP1(3)::X2(1). STOP RUN.";
+    check("mf-colons", data, procedure);
 }

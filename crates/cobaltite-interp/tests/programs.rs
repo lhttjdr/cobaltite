@@ -35,7 +35,7 @@ fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>)
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
-    let options = cobaltite_ir::Options { utf8: true };
+    let options = cobaltite_ir::Options { utf8: true, coverage: false };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -127,7 +127,7 @@ fn continued_words() {
     assert!(results.valid, "{:?}", results.errors);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = cobaltite_semantics::Rules::of(Default::default());
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
-    let options = cobaltite_ir::Options { utf8: true };
+    let options = cobaltite_ir::Options { utf8: true, coverage: false };
     let mut out = Vec::new();
     run(&cobaltite_ir::lower(&model, options).unwrap(), &mut out, &mut Vec::new()).unwrap();
     assert_eq!(out, b"2\n");
@@ -1569,7 +1569,7 @@ fn copybooks() {
         assert!(results.valid, "{:?}\n{source}", results.errors);
         let rules: std::sync::Arc<cobaltite_semantics::Rules> = readable(cobaltite_semantics::Rules::of(Default::default()));
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
-        let options = cobaltite_ir::Options { utf8: true };
+        let options = cobaltite_ir::Options { utf8: true, coverage: false };
         cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };
     let shown = |procedure: &str| {

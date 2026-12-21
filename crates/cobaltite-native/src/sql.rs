@@ -169,6 +169,28 @@ impl Memory for Storage<'_> {
         Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None })
     }
 
+    fn lasting(&self, p: &Spot, occurs: Option<u64>) -> Result<Spot, Wrong> {
+        // A place of this statement is by its number in it, which is another place in the
+        // next: the place at its address stays, as the storage of the program does not move.
+        let Spot::Given { index, occurrence } = p else { return Ok(p.clone()) };
+        let (kind, name) = (self.kind(p).clone(), self.name(p).to_string());
+        match (occurrence, occurs) {
+            // A table, whose elements are one after the other.
+            (None, Some(count)) => {
+                let (first, size) = self.located(*index, Some(1), false);
+                let stride = match count {
+                    0 | 1 => size as usize,
+                    _ => self.located(*index, Some(2), false).0 as usize - first as usize,
+                };
+                Ok(Spot::At { ptr: first as usize, size: size as usize, kind, name, step: Some((stride, count, 1)) })
+            }
+            _ => {
+                let (ptr, size) = self.find(p)?;
+                Ok(Spot::At { ptr: ptr as usize, size, kind, name, step: None })
+            }
+        }
+    }
+
     fn part_of(&self, p: &Spot, offset: usize, size: usize, kind: Kind) -> Spot {
         match p {
             Spot::At { ptr, name, step, .. } => Spot::At { ptr: ptr + offset, size, kind, name: name.clone(), step: *step },
@@ -218,16 +240,15 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
 }
 
 /// Whether a CALL of a program which is not there is one of the SQLLIB of Pro*COBOL: SQLADR,
-/// SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 10.2, 11-10, 11-14, 11-15), and
-/// SQLGLM and SQLGLS (8-9, 8-16).
+/// SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 10.2, 11-10, 11-14, 11-15),
+/// SQLGLM and SQLGLS (8-9, 8-16), and SQLROWIDGET (4-27).
 ///
 /// # Safety
 ///
 /// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_is_oracle_call(_ctx: *const Ctx, name: *const u8, len: u64) -> bool {
-    let routine = crate::programs::name_in(name, len).to_uppercase();
-    matches!(routine.as_str(), "SQLADR" | "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS")
+    cobaltite_description::sql::is_oracle_routine(&crate::programs::name_in(name, len))
 }
 
 fn oracle_prefix(text: &str, size: usize) -> &str {
@@ -319,6 +340,32 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
             let (p, s) = if routine == "SQLPRC" && scale == -127 { (0, 0) } else { (precision, scale) };
             oracle_put_number(ctx, args[1], p, "PRECISION");
             oracle_put_number(ctx, args[2], s, "SCALE");
+        }
+        // The ROWID of the last row inserted, updated or selected in a runtime context, or NULL
+        // for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27).
+        "SQLROWIDGET" => {
+            oracle_need(ctx, &routine, args.len(), 2);
+            let handle = |ctx: &mut Ctx, (ptr, len, kind): (*mut u8, u64, u32), what: Option<&str>| {
+                let kind = ctx.kind(kind).clone();
+                let data = unsafe { bytes(ptr, len) };
+                let found = match what {
+                    Some(what) => sql::handle_in(&kind, data, what),
+                    None => sql::context_in(&kind, data),
+                };
+                match found {
+                    Ok(h) => h,
+                    Err(text) => ctx.fail(&text),
+                }
+            };
+            let context = handle(ctx, args[0], None);
+            let rowid = handle(ctx, args[1], Some("the universal ROWID"));
+            let done = match ctx.described.as_mut() {
+                Some(d) => d.sql.rowid_get(context, rowid),
+                None => Err("CALL \"SQLROWIDGET\" needs a description of the input".to_string()),
+            };
+            if let Err(text) = done {
+                ctx.fail(&text);
+            }
         }
         "SQLGLM" => {
             oracle_need(ctx, &routine, args.len(), 3);

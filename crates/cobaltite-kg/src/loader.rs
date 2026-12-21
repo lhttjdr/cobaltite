@@ -7,6 +7,7 @@
 //! of this, by printing the resulting expressions.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::data::{Access, Tag};
 use cobaltite_core::grammar::dsl::*;
@@ -257,7 +258,7 @@ impl Walker<'_> {
                     let lit = d.child_named("literal").ok_or_else(|| self.err(&d, "dispatch without literal"))?;
                     let seq = d.child_named("sequence").ok_or_else(|| self.err(&d, "dispatch without sequence"))?;
                     let text: String = lit.tokens().iter().map(|t| t.text()).collect();
-                    entries.push((Rc::<str>::from(text), self.part(&seq)?));
+                    entries.push((Arc::<str>::from(text), self.part(&seq)?));
                 }
                 Expr::Dispatched(entries)
             }

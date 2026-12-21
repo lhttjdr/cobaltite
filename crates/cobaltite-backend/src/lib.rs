@@ -95,12 +95,19 @@ fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
 
 impl WorkerThread {
     fn spawn(name: &str) -> WorkerThread {
+        Self::spawn_with(name, None)
+    }
+
+    fn spawn_with(name: &str, session: Option<Session>) -> WorkerThread {
         let (tx, rx) = channel::<Job>();
         std::thread::Builder::new()
             .name(name.into())
             .stack_size(STACK_SIZE)
             .spawn(move || {
-                let mut worker = Worker::default();
+                let mut worker = match session {
+                    Some(session) => Worker { session, ..Default::default() },
+                    None => Worker::default(),
+                };
                 while let Ok(job) = rx.recv() {
                     job(&mut worker);
                 }
@@ -168,6 +175,20 @@ impl CobaltiteBackend {
         }
     }
 
+    /// A backend whose worker threads share the grammars of the set, built for the settings, with
+    /// other backends; a file whose settings need other grammars builds them as usual.
+    pub fn with_grammars(grammars: Arc<grammars::GrammarSet>, settings: &ParserSettings) -> Result<Self, ApiError> {
+        let main = Session::with_grammars(grammars.clone(), settings)?;
+        let batch = Session::with_grammars(grammars, settings)?;
+        Ok(CobaltiteBackend {
+            main: WorkerThread::spawn_with("cobaltite-parser", Some(main)),
+            batch: WorkerThread::spawn_with("cobaltite-batch", Some(batch)),
+            indexers: OnceLock::new(),
+            units: Arc::default(),
+            linked: Arc::default(),
+        })
+    }
+
     /// Parses text as the contents of `path` and keeps the parse.
     pub fn parse_text(&self, path: &str, text: String, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
         let path = path.to_string();
@@ -228,6 +249,26 @@ impl CobaltiteBackend {
         let (entry, units) = found.entry(result, settings);
         self.units.lock().unwrap().insert(result.file.clone(), units);
         Ok(entry)
+    }
+
+    /// The graph of the programs of a file, as JSON lines (`docs/graph-export.md`), with what was
+    /// read for it besides the file. `unit` is the path of the file in the project, `root` the
+    /// folder of the project.
+    pub fn graph(&self, job: &IndexJob, root: &Path, unit: &str) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
+        let (job, root, unit) = (job.clone(), root.to_path_buf(), unit.to_string());
+        let answer = self.batch.call(move |w| {
+            let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
+                let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+                let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
+                let model = semantics::model(&retained, session::rules(&job.settings)?);
+                let parse_sql = |sql: &str| w.session.parse_sql(sql);
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql };
+                Ok(cobaltite_graph::unit(&tree, &model, &source))
+            });
+            let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
+            Ok((lines, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))
+        });
+        answer.unwrap_or_else(|e| (Err(e), ReadInputs::default()))
     }
 
     /// Number of parses currently kept (for tests).

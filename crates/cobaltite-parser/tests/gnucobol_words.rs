@@ -2,15 +2,13 @@
 //! for names. Measured with cobc 3.2 and `-fsyntax-only`: each word as the name of an item
 //! in each of the statements of `STATEMENTS`.
 
+#[path = "../../../apps/cobaltite-cli/tests/parallel/mod.rs"]
+mod parallel;
+
 use std::rc::Rc;
 
-use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat};
-
-thread_local! {
-    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
-}
 
 /// `@` is the word. Those with arithmetic have numeric items, for cobc, and so have those with
 /// `AT @` and `LINE @`.
@@ -47,7 +45,7 @@ const ALWAYS_NAMES: &str = "B-EXOR BLINKING BOLD COLOUR CONVERT EJECT END-WAIT E
 fn parse(source: &str) -> ParseResults {
     let dialect = Dialect::from_name("GC");
     let config = ParserConfig { format: SourceFormat::FREE, dialect, strict: dialect, ..Default::default() };
-    CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source)
+    CobolParser::new(config).unwrap().parse_string(source)
 }
 
 fn program(data: &str, statements: &str) -> String {
@@ -83,8 +81,10 @@ fn not_names(word: &str) -> Vec<usize> {
 
 #[test]
 fn always_names() {
-    for word in ALWAYS_NAMES.split_whitespace() {
-        assert_eq!(not_names(word), [0usize; 0], "{word}");
+    let words: Vec<&str> = ALWAYS_NAMES.split_whitespace().collect();
+    let found = parallel::each(&words, || (), |_, word| not_names(word));
+    for (word, found) in words.iter().zip(found) {
+        assert_eq!(found, [0usize; 0], "{word}");
     }
 }
 
@@ -133,10 +133,10 @@ const ACCEPTED: &[usize] = &[10, 13, 17, 21];
 
 #[test]
 fn words_of_screens() {
-    let wrong: Vec<_> = SCREEN_WORDS
-        .iter()
-        .map(|(word, cobc)| (word, not_names(word), cobc))
-        .filter(|(_, here, cobc)| here.as_slice() != **cobc)
+    let results = parallel::each(&SCREEN_WORDS, || (), |_, (word, cobc)| (*word, not_names(word), *cobc));
+    let wrong: Vec<_> = results
+        .into_iter()
+        .filter(|(_, here, cobc)| here.as_slice() != *cobc)
         .map(|(word, here, cobc)| format!("{word}: here {here:?}, cobc {cobc:?}"))
         .collect();
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));

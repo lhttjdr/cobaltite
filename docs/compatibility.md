@@ -62,9 +62,9 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../reference/README.md) |
 | | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
-| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷ (in part), reserved words of 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](dialect-versions.md); not found: 10.1.1, 10.2.1 |
@@ -102,6 +102,8 @@ reserved words of its own is a version (`MF:NE4.0`); a level stands for its late
 
 ³ The rest is common knowledge, so there are fewer warnings than there should be.
 
+The transcribed syntax diagrams of each dialect, by part of its manual, with the page, the versions, the specification and what strict mode checks of each: [syntax-diagrams.md](syntax-diagrams.md).
+
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks; before 3.0 it
 stays "in part": their Language References are here in part, and their diagrams are images only, none
@@ -112,11 +114,11 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams).
 
-⁴ ✔ for 3.0 to 11.0 (levels 19 to 24): strict mode goes by each level, which the tests of the diagrams
+⁴ ✔ for 3.0 to 12.0 (levels 19 to 24; 12.0 has the level of 11.0): strict mode goes by each level, which the tests of the diagrams
 check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
 versions of the specifications and the lists of changes. ◐ before 3.0, where Language References are here in
 part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and
-some marks of the grammar, and for 12.0, whose English Language Reference is compared in part. Details:
+some marks of the grammar. Details:
 [compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
@@ -200,16 +202,16 @@ each row tells how far that version's programs are understood. The columns are t
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
-| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
-| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
-| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
-| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
 (G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
@@ -253,18 +255,20 @@ Also:
   (2-8, 14-13 of the guide 11.1), as `precompiler-options` and `--precompiler-option` give it.
 - COMMON_PARSER is refused before 11.1, and in EXEC ORACLE OPTION, where it cannot be (test
   `options_of_pro_cobol_in_strict_mode`).
-- Not reported, by decision, as the precompiler takes them and the database judges them
+- ✔: nothing of this note is left to do. Not reported, by decision, as they cannot be told from names or
+  functions of the user; the precompiler takes them and the database judges them
   ([input.md](input.md#oracles-own-sql-in-procobol)):
   - calls of functions with only expressions in their parentheses, which may be functions of the user;
-  - `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`, `TRUE` and `FALSE` as values, which may be names;
+  - `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` before 10.1, and `TRUE` and `FALSE` as values before 23,
+    which may be names;
   - `GROUP BY` by an alias or a position (23), whose syntax, a name or a constant, is that of the older
     releases;
   - the call of a SQL macro, which is that of any function. Its declaration, `SQL_MACRO` in a `CREATE
     FUNCTION` which the program embeds, is reported (19, and with `SCALAR` or `TABLE` 21).
-- ◐: the SQL/JSON functions other than `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` are reported as a whole
-  by their first release, not yet each of their clauses by its own; and in blocks of PL/SQL what 2-46 of the
-  PL/SQL Language Reference 12.2 (and 3-46 of 21) forbids in expressions, as `JSON_TABLE`, is not reported
-  yet ([todo.md](todo.md), item 41).
+- The other SQL/JSON functions and conditions, as `JSON_TABLE` and `IS JSON`, are reported with each of
+  their clauses by the release that first has it. In blocks of PL/SQL, also what the PL/SQL Language Reference of the version
+  forbids in expressions (2-46 of 12.2 to 3-46 of 21;
+  [compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)).
 - SQL which the grammar does not know is skipped and reported, as for other precompilers.
 
 What came with which version: [compatibility-notes.md](compatibility-notes.md#note-18).
@@ -288,10 +292,13 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 - Queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the SQLCA and ORACA and the
   [options](input.md#options-of-procobol) are executed with the answers of the description.
 - Or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and ROLLBACK,
-  blocks of PL/SQL and dynamic SQL of methods 1 to 3, in the interpreter and compiled programs
+  blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
+  interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
-- ◐: PL/SQL runs by its answer only, and some statements are
-  [refused](input.md#statements-of-procobol-which-are-refused).
+- ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
+  [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 23, which does part of the language
+  yet; its statements of SQL go to the database, or get the answers of the description. Some statements
+  are [refused](input.md#statements-of-procobol-which-are-refused).
 
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
 
@@ -612,6 +619,17 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
   Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser
   (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`,
   see input.md) it is refused; the default is `NO`. Not for other precompilers.
+- The Oracle SQL of the Pro\*COBOL samples is understood as well: `ROLLBACK [WORK] FORCE 'text'` (G 12.2, E.52
+  "ROLLBACK", E-60 and E-61, 3.13, 3-19); `ALTER SESSION SET` with the parameters of the session (SQL
+  Language Reference 23ai, page 106 of chapter 11); the literals of dates, timestamps and intervals
+  (pages 66 to 71 of chapter 2), `TRUE` and `FALSE` and a BOOLEAN value alone as a condition (pages 34
+  to 37 of chapter 2); the `MODEL` clause (pages 41, 51 and 52 of chapter 19), without the FOR loops of
+  a cell assignment and the ORDER BY of a rule; `WITH READ ONLY` and `WITH CHECK OPTION` of a subquery
+  (page 205 of chapter 15); `CREATE SEQUENCE` with its options (page 3 of chapter 15); and
+  `ORGANIZATION HEAP` or `INDEX` of a table (page 53 of chapter 15). Tests
+  `rollback_force_of_pro_cobol`, `alter_session_set_of_oracle`, `datetime_and_boolean_literals_of_oracle`,
+  `sequences_and_organization_of_oracle` and `subquery_restriction_and_model_of_oracle` in
+  crates/cobaltite-parser/tests/issues.rs.
 - The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of
   Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then
   in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard
@@ -691,6 +709,63 @@ statement which cannot end:
   not understood, the error "Incomplete parse" is for the same reason at the last word the
   rules around the statement took, as `RUN` of a last `STOP RUN.`, with these rules, not
   at the period after it with the SQL rules (test `place_of_a_statement_without_end_exec`).
+
+A scan of a whole repository with `check` (also `layout`, `flow` and `uses`) looks at the files on as many
+threads as there are CPUs, or as `--jobs` says. What it shows is the same with any number, in the order of the
+files.
+
+Measured on the machine of the tests (128 CPUs) on 2026-12-20, with a made-up repository of 1,000 Pro\*COBOL
+programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000 3000`):
+
+- 104 shared copybooks (100 of records, 4 of paragraphs), copied with `REPLACING`;
+- 3,004,090 lines and 103 MB in all;
+- `check --dialect MF --sql oracle --preprocess -I copy`.
+
+| | Time | CPU | Peak memory |
+| --- | --- | --- | --- |
+| Before, one file after the other | 9 min 21 s | 99% | 225 MB |
+| `--jobs 8` | 58 s | 785% | 513 MB |
+| `--jobs 32` | 16 s | 2,939% | 1.3 GB |
+| `--jobs 128` (the default there) | 7.6 s | 9,475% | 4.1 GB |
+
+The memory was measured again on 2026-12-21 with the same corpus, after the memory steps of docs/todo.md
+("Speed of a scan of a whole repository"): `--jobs 32` 924 MB, `--jobs 128` 2.9 GB (14.4 s and 8.1 s, the
+machine busy with other tests); the output was the same. One file of 3,000 lines: 30.4 MB peak with
+`scan_mem`, was 39.0 MB.
+
+- A file takes 0.48 s on one thread, about 160 µs a line. Of that, 0.39 s is parsing with preprocessing
+  and COPY (reading the file takes less than 1 ms), 0.074 s the semantic model, and the checks with the units
+  of the calls 0.0004 s (100 files, `check --jobs 1`). Of the 0.39 s of parsing, 0.054 s is reading the
+  tokens from the source (preprocessing, COPY and REPLACING, the tokens), and 0.33 s matching the grammar
+  and building the trees.
+- The semantic model is one pass of 0.074 s for Micro Focus: the rules which are only assumed or open are
+  those of what programs do at run time, and none of them changes the analysis (`run.pointers` matters to
+  the analysis only where it is that of GnuCOBOL). The second pass of the same analysis without those rules,
+  which marks what depends on them, is done only where some of them can change it, as with the rules which
+  the COBOL 85 standard leaves open, and takes another 0.074 s. In a pass: the model 0.020 s, resolving
+  references 0.017 s, the uses of data items 0.015 s, the flow 0.008 s, the types 0.004 s, and each of the
+  other steps under 0.003 s.
+- The grammars are built once (0.4 s, about 80 MB) and shared by all threads. Each parse makes its own
+  `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
+  with `Arc` there, 32 threads took 52 s instead of 16 s.
+- With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
+- Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines (30 MB before the memory
+  steps of 2026-12-21, docs/todo.md), so the peak memory grows with the number of threads.
+- `analyze` (the graph export, docs/graph-export.md) on 100 of these programs, 3,000 lines each:
+
+  | | Time | CPU | Peak memory | Written |
+  | --- | --- | --- | --- | --- |
+  | Full, `--jobs 32` | 29 s | 490% | 12.7 GB | 4.9 GB |
+  | Full, `--jobs 128` | 27 s | 1,532% | 16.8 GB | 4.9 GB |
+  | `--base`, one program changed, `--jobs 32` | 24 s | 577% | 7.3 GB | 68 MB |
+  | `--base`, one program changed, `--jobs 128` | 24 s | 1,685% | 11.5 GB | 68 MB |
+
+  The output is mostly `graph.ndjson` (2.5 GB) and the units (2.5 GB, 25 MB a program). Little CPU is used:
+  most of the time is writing the files (system time 299 s with 128 threads) and the memory. The incremental
+  run reads all units again, not only the changed one.
+
+- The test `check_of_a_repository_is_the_same_with_any_number_of_threads` (apps/cobaltite-cli/tests/scan.rs)
+  checks a small such repository with 1, 4 and 32 threads against `tests/scan/check.txt`.
 
 In fixed format, columns 73 to 80 are the identification area, not program text. Where
 an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
@@ -928,6 +1003,11 @@ programs which come after it in the file.
 In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
 Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,
 so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.
+Library text can have a placeholder in colons, as `:TAG:` in `:TAG:-NAME`, for partial word replacement
+(HRLHLHCOMP02 of Visual COBOL 11.0, "The COPY Statement"): it is part of the word, also in the name of a
+paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is taken as text which
+REPLACING puts there (tests `placeholder_paragraph_names` and `issue_66_and_54_replacing` in
+crates/cobaltite-parser/tests/issues.rs).
 
 Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
 GnuCOBOL and the run-time option `DEBUG` for IBM. `cobaltite java` leaves them out, as there is no such switch for Java. What `DEBUG-ITEM` has is the rule `debug-item`. The
@@ -3083,7 +3163,13 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 - Accepted with no effect, as what they ask for is what is done here:
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
-  - `NOCONVSPACE` (26): double-byte spaces in the source stay as they are. `CONVSPACE`, the default, should turn them into single-byte spaces with `NODBSPACE`; that is not done yet (todo.md).
+- Done as the pages tell, when the source is read:
+  - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere.
+    - Two, as with `NODBSPACE` the double-byte space "was two ASCII space characters (x"2020")" (2J). This keeps the bytes and the columns of the line.
+    - With `DBSPACE`, the default above `MF"7"`, it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
+    - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2"2"` and `"3"`, `COBOL370` and `MF` above 7 set `DBSPACE` (2I, 2J).
+    - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
+  - `NOCONVSPACE` (26): double-byte spaces stay as they are.
 - Refused, with the reason from the page:
   - `NOCANCEL` (CF): reserved for the use of Micro Focus.
   - `NOCSI`, `NOFASTSORT` and `NOFCD3` (2A, 32, 8P): reserved for the COBOL system.
@@ -4716,7 +4802,7 @@ For Micro Focus these are also:
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 | Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
-| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, the descriptors of ANSI dynamic SQL, LOBs, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
+| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the descriptors of ANSI dynamic SQL, the statements of LOBs and BFILEs, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers; `[database]` of Pro*COBOL through the Oracle JDBC driver (ojdbc11, tested with 23.26.4.0.0 and Oracle Database Free 23.26.4), with what the driver does otherwise than OCI refused ([java.md](java.md#a-database-through-jdbc)). Not yet: what `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists (bytes of parameters which the description does not have, through a MOVE, and the blocks of the interpreter of PL/SQL). The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
 
 ²⁸ Pointers in Java:
 

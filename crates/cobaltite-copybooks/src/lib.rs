@@ -173,6 +173,12 @@ pub fn is_built_in(folder: &Path) -> bool {
     folder.starts_with(cache().join(FOLDER))
 }
 
+/// The name of a file of one of [`folders`] relative to where they all are, with `/`, as
+/// `oracle/SQLCA.cpy`: the same on every machine. `None` for another file.
+pub fn built_in_name(file: &Path) -> Option<String> {
+    file.strip_prefix(cache().join(FOLDER)).ok().map(|rest| rest.to_string_lossy().replace('\\', "/"))
+}
+
 /// Whether one of [`folders`] is to be searched for a copybook of this name. For
 /// [`DialogSystem::ByNames`] the names which the program itself uses tell which one is meant. If there are none it is the one for graphical screens.
 pub fn is_meant(folder: &Path, name: &str, source_file: Option<&Path>) -> bool {

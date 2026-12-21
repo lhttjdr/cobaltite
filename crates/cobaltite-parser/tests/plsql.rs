@@ -4,13 +4,14 @@
 //! names.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
 use cobaltite_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat};
 
 thread_local! {
-    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
+    static GRAMMARS: Arc<Grammars> = Arc::new(cobaltite_grammars::build_grammars().0);
 }
 
 fn free(source: &str) -> ParseResults {
@@ -695,6 +696,69 @@ fn json_functions() {
     assert_eq!(nodes(&r, "jsonTypeMode"), ["TYPE ( STRICT )", "TYPE ( LAX )", "TYPE ( LAX )", "TYPE ( STRICT )"]);
 }
 
+/// The other SQL/JSON functions and conditions in PL/SQL expressions, by the diagrams of the SQL
+/// Language Reference 26 (json_object::=, p. 221; json_array::=, p. 213; json_arrayagg::=, p. 216;
+/// json_objectagg::=, p. 227; json_serialize::=, p. 237; json_transform::=, p. 253; json_dataguide::=,
+/// p. 218; json_mergepatch::=, p. 220; json_scalar::=, p. 236; json_table::=, p. 241; IS_JSON_condition,
+/// JSON_EQUAL_condition and JSON_TEXTCONTAINS_condition of chapter 6, pp. 30 to 36).
+#[test]
+fn other_json_functions() {
+    let r = block(
+        "BEGIN
+           X := JSON_OBJECT('a' VALUE A FORMAT JSON, KEY 'b' VALUE B ABSENT ON NULL RETURNING VARCHAR2(100) STRICT WITH UNIQUE KEYS);
+           X := JSON_OBJECT(*);
+           X := JSON_OBJECT('a' : A, T.*);
+           X := JSON_ARRAY(A FORMAT JSON, B NULL ON NULL RETURNING CLOB STRICT);
+           X := JSON_ARRAYAGG(A FORMAT JSON ORDER BY A DESC NULLS LAST ABSENT ON NULL RETURNING JSON STRICT) FILTER (WHERE A > 0);
+           X := JSON_OBJECTAGG(KEY 'a' VALUE A NULL ON NULL RETURNING BLOB WITH UNIQUE KEYS);
+           X := JSON_SERIALIZE(D RETURNING VARCHAR2(10) PRETTY ASCII ORDERED TRUNCATE EMPTY ARRAY ON ERROR);
+           X := JSON_TRANSFORM(D, SET '$.a' = 1, REMOVE '$.b' TYPE (LAX) PASSING N AS \"N\" RETURNING JSON);
+           X := JSON_DATAGUIDE(D, 1, 2);
+           X := JSON_MERGEPATCH(D, P RETURNING CLOB PRETTY ASCII TRUNCATE ERROR ON ERROR);
+           X := JSON_SCALAR(A JSON NULL ON NULL ERROR ON ERROR EMPTY STRING ON NULL);
+           IF D IS NOT JSON FORMAT JSON STRICT DISALLOW SCALARS WITH UNIQUE KEYS THEN NULL; END IF;
+           IF D IS JSON (OBJECT, SCALAR) VALIDATE '{}' THEN NULL; END IF;
+           IF JSON_EQUAL(A, B) AND JSON_TEXTCONTAINS(D, '$.a', 'x') THEN NULL; END IF;
+           X := JSON_TABLE(D, '$' COLUMNS (A NUMBER PATH '$.a', NESTED PATH '$.b' COLUMNS (B FOR ORDINALITY)));
+           IF D IS JSON (STRICT) THEN NULL; END IF;
+           X := JSON {'a' : A, 'b' VALUE JSON [A, B ABSENT ON NULL] RETURNING JSON};
+           SELECT JSON_ARRAY(SELECT A FROM T ORDER BY A RETURNING CLOB) INTO X FROM DUAL;
+         END;",
+    );
+    assert_eq!(count(&r, "jsonConstructor"), 2);
+    assert_eq!(count(&r, "jsonObjectBraces"), 1);
+    assert_eq!(count(&r, "jsonArrayBrackets"), 1);
+    assert_eq!(count(&r, "jsonArrayQuery"), 1);
+    assert_eq!(count(&r, "jsonObject"), 3);
+    assert_eq!(count(&r, "jsonArray"), 2);
+    assert_eq!(count(&r, "jsonArrayagg"), 1);
+    assert_eq!(count(&r, "jsonObjectagg"), 1);
+    assert_eq!(count(&r, "jsonSerialize"), 1);
+    assert_eq!(count(&r, "jsonTransform"), 1);
+    assert_eq!(count(&r, "jsonDataguide"), 1);
+    assert_eq!(count(&r, "jsonMergepatch"), 1);
+    assert_eq!(count(&r, "jsonScalar"), 1);
+    assert_eq!(count(&r, "isJsonTail"), 3);
+    assert_eq!(count(&r, "jsonTable"), 1);
+    assert_eq!(count(&r, "jsonNestedPath"), 1);
+    assert_eq!(nodes(&r, "jsonOperationName"), ["SET", "REMOVE"]);
+    assert_eq!(count(&r, "jsonEqual"), 1);
+    assert_eq!(count(&r, "jsonTextcontains"), 1);
+    assert_eq!(nodes(&r, "jsonFilter"), ["FILTER (WHERE A > 0)"]);
+    assert_eq!(nodes(&r, "jsonIsValidate"), ["VALIDATE '{}'"]);
+}
+
+/// A host table of Pro*COBOL in a block is a PL/SQL table of INDEX BY BINARY_INTEGER (Pro*COBOL
+/// Programmer's Guide 10.2, 6-10 to 6-13), so that `:T(i)` is an element of it, in a statement
+/// and in an expression, and the block may take `:T` whole as well (measured on Oracle Database
+/// Free 23.26.4: :1(2) := :1(1) and LENGTH(:1(3))).
+#[test]
+fn host_tables_in_blocks() {
+    let r = block("BEGIN :H1(2) := :H1(1); :H2 := LENGTH(:H1(3)); :H1 := NULL; END;");
+    assert_eq!(count(&r, "plsqlHostParameter"), 5);
+    assert_eq!(count(&r, "hostParameterName"), 5);
+}
+
 /// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
 /// of its own; it takes nothing which this grammar does not: each block of its cases which it
 /// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`
@@ -787,4 +851,32 @@ fn dollar_lines_in_blocks_of_pro_cobol() {
     assert!(mf.iter().any(|w| w.eq_ignore_ascii_case("ELSE")) || mf.iter().any(|w| w.contains("ELSE")), "{mf:?}");
     let pro = directive_words(&pro);
     assert!(!pro.iter().any(|w| w.contains("ELSE")), "{pro:?}");
+}
+
+
+/// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,
+/// "Creating Stored Subprograms", 6-16, and the CALL Example, 6-18; SQLWARN5, 8-10; PL/SQL Language
+/// Reference 23, "CREATE PACKAGE Statement", 15-35 to 15-39, and "CREATE PACKAGE BODY Statement",
+/// 15-39 to 15-41). The text is PL/SQL, where `:=` is an assignment and not a host variable.
+#[test]
+fn create_package_and_body_of_pro_cobol() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n\
+        EXEC SQL CREATE OR REPLACE PACKAGE P AS\n  FUNCTION TWICE(N NUMBER) RETURN NUMBER;\nEND P;\nEND-EXEC.\n\
+        EXEC SQL CREATE OR REPLACE PACKAGE BODY P AS\n  R NUMBER := 0;\n  FUNCTION TWICE(N NUMBER) RETURN NUMBER IS\n  BEGIN R := N * 2; RETURN R; END;\nEND P;\nEND-EXEC.\n\
+        STOP RUN.\n";
+    let r = free(source);
+    let mut problems: Vec<String> = r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).collect();
+    if !r.valid {
+        problems.push("not valid".into());
+    }
+    if let Some(t) = &r.tree {
+        let mut s = Vec::new();
+        skipped(t, &mut s);
+        problems.extend(s.iter().map(|s| format!("skipped: {s}")));
+    }
+    assert_eq!(problems, Vec::<String>::new(), "{}", r.to_xml(false));
+    assert_eq!(count(&r, "packageSpecification"), 1);
+    assert_eq!(count(&r, "packageBodyDefinition"), 1);
+    assert_eq!(nodes(&r, "plsqlAssignment"), ["R := N * 2;"]);
+    assert_eq!(nodes(&r, "hostParameterSpecification"), Vec::<String>::new());
 }

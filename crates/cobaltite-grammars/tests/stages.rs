@@ -5,7 +5,7 @@
 //! These come from upstream Koopa, and live in `testdata/koopa`.
 
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::{SourceFormat, TabStops};
 use cobaltite_core::data::Tag;
@@ -39,9 +39,9 @@ fn run(dir: &str, grammars: &Grammars, key: &str, sample_source: &dyn Fn(&str) -
 }
 
 /// With the maximum word length which Java had.
-fn grammars() -> Rc<Grammars> {
+fn grammars() -> Arc<Grammars> {
     let words = cobaltite_grammars::words::CobolWords::default().with_max_length(31);
-    Rc::new(cobaltite_grammars::build_grammars_from(&Default::default(), words).expect("the grammars load").0)
+    Arc::new(cobaltite_grammars::build_grammars_from(&Default::default(), words).expect("the grammars load").0)
 }
 
 /// `BasicTokens.getNewSource("test", reader)`.
@@ -51,7 +51,7 @@ fn basic(sample: &str) -> Box<dyn Source> {
 
 /// `CobolTokens.getNewSource(reader, project)` with a `BasicCobolProject` in
 /// FREE format.
-fn cobol(grammars: &Rc<Grammars>) -> impl Fn(&str) -> Box<dyn Source> + '_ {
+fn cobol(grammars: &Arc<Grammars>) -> impl Fn(&str) -> Box<dyn Source> + '_ {
     move |sample| {
         cobaltite_grammars::tokens::cobol_tokens(None, sample, SourceFormat::FREE, 1, TabStops::new(), grammars.clone())
     }

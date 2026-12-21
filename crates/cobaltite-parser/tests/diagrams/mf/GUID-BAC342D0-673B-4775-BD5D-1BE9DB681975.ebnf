@@ -1,6 +1,7 @@
 id: GUID-BAC342D0-673B-4775-BD5D-1BE9DB681975
 page: HRLHLHCLANU045F001 修飾, format 1
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this image again, the size of that of 9.0, with the same syntax; 10.0 does not
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 DN2. 05 DN1 PIC X. 88 CN1 VALUE "A".

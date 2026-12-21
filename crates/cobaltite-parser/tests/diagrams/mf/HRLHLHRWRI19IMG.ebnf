@@ -1,6 +1,7 @@
 id: HRLHLHRWRI19IMG
 page: HRLHLHRWRI10 SUM 句 (報告書作成機能)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: atrwri19.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

@@ -1,6 +1,7 @@
 id: GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374
 page: GUID-44DDA603-8D32-4332-8327-A612403219CC クラス, class-specification
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (classspecmanaged-png_guid-5d2a7fdc-7bcd-4ece-a_gaf1742957186, page s9XigX0aCzbBi6eqwFJmIg) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX03, the CLASS-ID paragraph of the COBOL language reference
 template: {}

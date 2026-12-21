@@ -1,6 +1,7 @@
 id: GUID-44434CA3-005B-4CFE-9BEA-46B709424D58
 page: GUID-E8FEFA36-F6BB-4F22-B306-0ABCA13A599F ADD 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (addstmtmanagedpng_guid-44434ca3-005b-4cfe-9bea_aeq1742957195, page 6_8N21hSqmH0s0pF~jQ33Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

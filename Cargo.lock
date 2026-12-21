@@ -573,6 +573,7 @@ dependencies = [
  "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-graph",
  "cobaltite-parser",
  "cobaltite-project",
  "cobaltite-rules",
@@ -592,10 +593,13 @@ dependencies = [
  "cobaltite-console",
  "cobaltite-copybooks",
  "cobaltite-core",
+ "cobaltite-description",
  "cobaltite-grammars",
+ "cobaltite-graph",
  "cobaltite-interp",
  "cobaltite-ir",
  "cobaltite-java",
+ "cobaltite-lint",
  "cobaltite-llvm",
  "cobaltite-mcs",
  "cobaltite-parser",
@@ -605,6 +609,7 @@ dependencies = [
  "cobaltite-semantics",
  "cobaltite-terminal",
  "cobaltite-xpath",
+ "flate2",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -644,6 +649,7 @@ dependencies = [
  "chrono",
  "cobaltite-mcs",
  "cobaltite-plsql",
+ "cobaltite-plsql-base",
  "cobaltite-rules",
  "cobaltite-runtime",
  "encoding_rs",
@@ -658,9 +664,19 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-kg",
- "cobaltite-plsql",
+ "cobaltite-plsql-base",
  "cobaltite-rules",
  "cobaltite-stage",
+]
+
+[[package]]
+name = "cobaltite-graph"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-copybooks",
+ "cobaltite-core",
+ "cobaltite-semantics",
+ "serde_json",
 ]
 
 [[package]]
@@ -732,6 +748,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobaltite-lint"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+ "cobaltite-grammars",
+ "cobaltite-parser",
+ "cobaltite-semantics",
+]
+
+[[package]]
 name = "cobaltite-llvm"
 version = "0.1.0"
 dependencies = [
@@ -776,6 +802,7 @@ dependencies = [
  "cobaltite-runtime",
  "postcard",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -793,8 +820,13 @@ dependencies = [
 name = "cobaltite-plsql"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-plsql-base",
  "toml_edit 0.25.21+spec-1.1.0",
 ]
+
+[[package]]
+name = "cobaltite-plsql-base"
+version = "0.1.0"
 
 [[package]]
 name = "cobaltite-project"

@@ -39,6 +39,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::Mutex;
 
 use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
@@ -949,7 +950,10 @@ impl Dialect {
             return Characters::default();
         }
         let ends_at_1a = self.platform.map(|p| p == Platform::Windows);
-        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8) };
+        // CONVSPACE is the default (HRCDRHCDIR26), and DBSPACE where MF"integer" is above 7 (HRCDRHCDIR2J),
+        // which MF without a level, the latest, is.
+        let dbcs_space = self.version.and_then(cobaltite_rules::micro_focus_level).is_none_or(|l| l > 7);
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
     }
 
@@ -1674,7 +1678,7 @@ impl Dialect {
         let this = Dialect { word_directives: WordDirectives { flag: None, ..this.word_directives }, ..this };
         let this = &this;
         let is_one =|w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
-        let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
+        let words: BTreeSet<Arc<str>> = declared(source).into_iter().filter(is_one).map(Arc::from).collect();
         let has_own = (this.name == "GC" || this.name == "MF") && (this.list.is_some() || this.words.is_some());
         let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
         (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free))
@@ -2121,12 +2125,26 @@ fn characters_by(text: &str, before: Characters) -> Characters {
                 }
             }
             ("NOSOURCETABSTOP", _) => c.tabs = Tabs::OneColumn,
+            ("CONVSPACE", _) => c.converts_spaces = true,
+            ("NOCONVSPACE", _) => c.converts_spaces = false,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
                 if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
                     c = characters_by(directives, c);
                 }
             }
-            _ => {}
+            // DBSPACE, which can be anywhere (HRCDRHCDIR2J), and the directives which set it.
+            (other, _) => {
+                let arguments: Vec<&str> = parts[i + 1..]
+                    .iter()
+                    .map_while(|p| match p {
+                        SetPart::Text(a) | SetPart::Parenthesized(a) => Some(a.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                if let Some(on) = cobaltite_rules::options::dbspace_by(other, &arguments) {
+                    c.dbcs_space = on;
+                }
+            }
         }
     }
     c
@@ -2316,8 +2334,9 @@ fn set_parts(text: &str) -> Vec<SetPart> {
 #[derive(Default)]
 pub struct Words {
     tokens: Vec<TokenRef>,
-    /// By the ranges, as tokens get copied when they are tagged.
-    places: HashMap<*const data::Range, usize>,
+    /// By the ranges of the tokens, as tokens get copied when they are tagged: the number of
+    /// their ranges, which the copy keeps ([`data::Token::range_id`]).
+    places: HashMap<u32, usize>,
 }
 
 impl Words {
@@ -2330,7 +2349,7 @@ impl Words {
         let mut words = Words::default();
         for tree in trees {
             for t in tree.tokens() {
-                words.places.entry(t.ranges().as_ptr()).or_insert(words.tokens.len());
+                words.places.entry(t.range_id()).or_insert(words.tokens.len());
                 words.tokens.push(t);
             }
             // So that no word goes on into the next tree.
@@ -2342,7 +2361,7 @@ impl Words {
     /// The word which starts with this token of the source, as one token. The
     /// token itself if it is something else.
     pub fn starting_with(&self, first: &TokenRef) -> TokenRef {
-        let Some(&from) = self.places.get(&first.ranges().as_ptr()) else { return first.clone() };
+        let Some(&from) = self.places.get(&first.range_id()) else { return first.clone() };
         let is_word = |t: &str| t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
         // What starts a directive, as `++INCLUDE`, `>>SOURCE` and `$SET`.
         let leads = |t: &str| !t.is_empty() && t.chars().all(|c| matches!(c, '+' | '>' | '$'));
@@ -2392,12 +2411,14 @@ enum Range {
     All,
     Before(&'static str),
     Since(&'static str),
+    /// `MF=23`: that version alone, for syntax which one version left out and a later one has again.
+    At(&'static str),
 }
 
 impl Term {
     /// `None` if there is no such dialect, directive or version.
     fn new(text: &str) -> Option<Term> {
-        let at = text.find(['<', '>']).unwrap_or(text.len());
+        let at = text.find(['<', '>', '=']).unwrap_or(text.len());
         let (name, range) = text.split_at(at);
         let (name, flag) = match name.strip_prefix("FLAG") {
             Some(n) => (n, true),
@@ -2433,6 +2454,7 @@ impl Term {
         let range = match range.strip_prefix('<') {
             Some(v) => Range::Before(version(v)?),
             None if range.is_empty() => Range::All,
+            None if range.starts_with('=') => Range::At(version(&range[1..])?),
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
         Some(Term { dialect, range, directive, flag, icon: None, std: None })
@@ -2445,6 +2467,7 @@ impl Term {
             Range::All => true,
             Range::Before(v) => own < d.age(v),
             Range::Since(v) => own >= d.age(v),
+            Range::At(v) => own == d.age(v),
         };
         self.icon.filter(|_| at)
     }
@@ -2477,6 +2500,7 @@ impl Term {
                     Range::All => true,
                     Range::Before(v) => l < number(v),
                     Range::Since(v) => l >= number(v),
+                    Range::At(v) => l == number(v),
                 });
         }
         let own = d.version.and_then(|v| d.age(v));
@@ -2485,6 +2509,7 @@ impl Term {
                 Range::All => true,
                 Range::Before(v) => own < d.age(v),
                 Range::Since(v) => own >= d.age(v),
+                Range::At(v) => own == d.age(v),
             }
     }
 
@@ -2496,6 +2521,7 @@ impl Term {
             Range::All => self.dialect.title.into(),
             Range::Before(v) => format!("{} before {}", self.dialect.title, v),
             Range::Since(v) => format!("{} from {}", self.dialect.title, v),
+            Range::At(v) => format!("{} {}", self.dialect.title, v),
         }
     }
 
@@ -2524,6 +2550,7 @@ impl Term {
             Range::All => &levels[..],
             Range::Before(v) => &levels[..at(v)],
             Range::Since(v) => &levels[at(v)..],
+            Range::At(v) => &levels[at(v)..=at(v)],
         };
         chosen.iter().map(|l| format!("{name}\"{l}\"")).collect::<Vec<_>>().join(" or ")
     }

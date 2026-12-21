@@ -5,6 +5,7 @@ place: procedure
 template: {}.
 note: by the rules of the page, each literal is a numeric literal.
 before: accepted | 3.0 draws the same PERFORM in four images (lrpdfb13 to lrpdfb16, GUID-FF194F09)
+known: PERFORM PN1 UNTIL EXIT | FLAG"ENTCOBOL" flagged | 12.0 boxes EXIT ENT as well (GUID-1C3D56C7@12.0, GUID-77BEC52C@12.0), whose level is that of 11.0, and FLAG at that level follows the later drawing
 ---
 PERFORM procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
 [ { identifier-1 | numeric-literal-1 } TIMES

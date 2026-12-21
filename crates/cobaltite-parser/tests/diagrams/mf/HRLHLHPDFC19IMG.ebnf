@@ -1,6 +1,7 @@
 id: HRLHLHPDFC19IMG
 page: HRLHLHPDFC06 STOP 文, 書き方 1
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdfc19.gif, the same bytes as the image of 3.0
 image: 3.0 | lrpdfc19
 image: 4.0 | lrpdfc19
 # the bytes of Visual COBOL 3.0 and 4.0; Enterprise Developer 3.0 and 4.0 draw it in lrpdfc19

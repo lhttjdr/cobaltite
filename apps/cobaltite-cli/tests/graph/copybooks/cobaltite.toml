@@ -1,0 +1,11 @@
+[project]
+name = "copybooks"
+sources = ["src"]
+
+[source]
+format = "free"
+sql = "oracle"
+
+[copybooks]
+paths = ["copy"]
+extensions = ["cpy"]

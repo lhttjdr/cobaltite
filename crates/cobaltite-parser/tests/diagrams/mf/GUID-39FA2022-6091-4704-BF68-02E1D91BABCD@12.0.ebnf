@@ -1,0 +1,32 @@
+id: GUID-39FA2022-6091-4704-BF68-02E1D91BABCD
+page: GUID-6B8BB4BF-3BC5-40FD-99FD-C62763AB7DCB メソッドのシグネチャ, method-signature, as the JVM COBOL reference of Visual COBOL 12.0 draws it (7q~YZ3dnYR3rTZvKOxVlJA)
+versions: 12.0
+place: source
+template: CLASS-ID. C1.
+template: METHOD-ID M1 {}.
+template: END METHOD.
+template: END CLASS C1.
+note: the JVM COBOL reference of 12.0 draws the parentheses outside the brackets, VALUE not underlined and its own branch with = default-value, and the attribute clause after each parameter.
+name: default-value | 1
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
+known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:20 flagged | the same
+known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:21 flagged | the same
+known: ( REFERENCE PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:22 flagged | the same
+known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:19 flagged | the same
+known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:20 flagged | the same
+known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:21 flagged | the same
+known: ( PRM1 AS TS1 ATTRIBUTE ATT1 ) | MF:22 flagged | the same
+known: ( PRM1 AS TS1 = 1 ) | MF:19 flagged | the same
+known: ( PRM1 AS TS1 = 1 ) | MF:20 flagged | the same
+known: ( PRM1 AS TS1 = 1 ) | MF:21 flagged | the same
+known: ( PRM1 AS TS1 = 1 ) | MF:22 flagged | the same
+known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:19 flagged | the same
+known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:20 flagged | the same
+known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:21 flagged | the same
+known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:22 flagged | the same
+known: ( ) RETURNING RI1 AS TS1 TS1 | MF accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item, as for 11.0
+---
+"(" [ { { REFERENCE | OUTPUT | PARAMS } param-name AS type-specifier [ attribute-clause ]
+      | [ VALUE ] param-name AS type-specifier [ attribute-clause ] [ "=" default-value ] } ... ] ")"
+[ { RETURNING | YIELDING } return-item-name AS type-specifier ... ]

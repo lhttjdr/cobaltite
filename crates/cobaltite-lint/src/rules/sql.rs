@@ -1,0 +1,375 @@
+//! Embedded SQL (group `lint.sql`).
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::flow::StepKind;
+use cobaltite_semantics::Model;
+
+use crate::{DbColumn, Schema, Settings};
+
+/// `SELECT *` or `SELECT t.*` whose columns go into host variables: by `INTO`, or by `FETCH` of a cursor.
+/// The host variables take the columns by their order, so they no longer match when the columns of the
+/// table change. Style. Not in a subquery, as in `EXISTS (SELECT * ...)`, nor in `INSERT ... SELECT *`.
+pub const SELECT_STAR: &str = "lint.sql.select-star";
+
+/// `UPDATE` or `DELETE` without `WHERE`, which changes every row. `WHERE CURRENT OF` is a `WHERE`. Style.
+pub const NO_WHERE: &str = "lint.sql.no-where";
+
+/// Embedded SQL with no WHENEVER SQLERROR in effect which goes to a paragraph, performs one or stops, and with
+/// no test of SQLCODE or SQLSTATE which control can reach before the next SQL statement. Style: the error
+/// is not handled.
+pub const UNCHECKED: &str = "lint.sql.unchecked";
+
+/// A character host variable (PIC X, A or alphanumeric-edited) shorter than the column which it gets, in a
+/// SELECT ... INTO or a FETCH INTO of a cursor: fewer characters than the CHAR_LENGTH of a VARCHAR2 or CHAR
+/// column of the table (docs/lint.md). Needs the database.
+pub const HOST_LENGTH: &str = "lint.sql.host-length";
+
+fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    if node.is_node_named(name) {
+        return Some(node.clone());
+    }
+    node.children().into_iter().find_map(|c| first_below(&c, name))
+}
+
+/// The statement of `EXEC SQL`, but for its subqueries.
+fn sql(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    for c in node.children() {
+        match c.name().unwrap_or_default() {
+            // Their columns go to no host variable.
+            "subquery" | "insertSource" => continue,
+            "selectStatement" => {
+                let all = c.children_named("selectList").iter().flat_map(|l| l.children()).find(|i| i.is_node_named("allColumns") || i.is_node_named("tableColumns"));
+                if let Some(all) = all {
+                    found.push((SELECT_STAR, all, "SELECT * into host variables, which no longer match when the columns of the table change".into()));
+                }
+            }
+            "updateStatement" | "deleteStatement" => {
+                // Oracle: the table can be an inline view, whose WHERE selects the rows to change.
+                let inline_where = c.child_named("targetTable").is_some_and(|t| first_below(&t, "where").is_some());
+                if !c.has_child("where") && !inline_where {
+                    let text = if c.is_node_named("updateStatement") {
+                        "UPDATE without WHERE changes every row of the table"
+                    } else {
+                        "DELETE without WHERE deletes every row of the table"
+                    };
+                    found.push((NO_WHERE, c.clone(), text.into()));
+                }
+            }
+            _ => {}
+        }
+        sql(&c, found);
+    }
+}
+
+/// Embedded SQL statements which require no WHENEVER SQLERROR and whose SQLCODE or SQLSTATE is
+/// not tested before the next SQL statement which control can reach.
+fn unchecked_sql(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    use std::collections::HashSet;
+    use cobaltite_semantics::flow::StepId;
+    let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();
+    for p in &model.programs {
+        let flow = &p.flow;
+        if !flow.complete || flow.entries.is_empty() {
+            continue;
+        }
+        let reach = flow.reach();
+        // Which step each EXEC SQL statement is.
+        let mut steps: HashMap<*const Tree, StepId> = HashMap::new();
+        for (s, step) in flow.steps.iter().enumerate() {
+            let StepKind::Statement(n) = &step.kind else { continue };
+            let mut stack = vec![n.clone()];
+            while let Some(x) = stack.pop() {
+                if x.is_node_named("execSQLStatement") {
+                    steps.insert(Rc::as_ptr(&x), s);
+                    continue;
+                }
+                stack.extend(x.children());
+            }
+        }
+        // Whether control from `step` tests SQLCODE or SQLSTATE before the next SQL statement.
+        let tested_after = |step: StepId| -> bool {
+            let mut seen = HashSet::new();
+            let mut todo = vec![step];
+            while let Some(s) = todo.pop() {
+                if !seen.insert(s) {
+                    continue;
+                }
+                for &n in &flow.steps[s].next {
+                    if !reach.steps[n] {
+                        continue;
+                    }
+                    if let StepKind::Statement(node) = &flow.steps[n].kind {
+                        if has_exec_sql(node) {
+                            continue;
+                        }
+                        if tests_sqlcode(node) {
+                            return true;
+                        }
+                    }
+                    todo.push(n);
+                }
+            }
+            false
+        };
+        // WHENEVER holds from where it is to the end of the program; the conditions and actions.
+        fn walk(node: &Rc<Tree>, p: &cobaltite_semantics::Program, programs: &HashSet<*const Tree>, state: &mut std::collections::HashMap<String, String>, steps: &HashMap<*const Tree, StepId>, reach: &cobaltite_semantics::flow::Reach, tested_after: &dyn Fn(StepId) -> bool, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+            for c in node.children() {
+                if c.is_node_named("execSQLStatement") {
+                    let text = c.tokens().iter().map(|t| t.text()).collect::<String>().to_uppercase();
+                    let words: Vec<&str> = text.split(|ch: char| ch.is_whitespace() || ch == ':' || ch == '.' || ch == '-').filter(|w| !w.is_empty()).collect();
+                    match words.get(2..).unwrap_or_default() {
+                        ["WHENEVER", rest @ ..] => {
+                            let is_action = |w: &&&str| matches!(**w, "GO" | "GOTO" | "CONTINUE" | "STOP" | "DO" | "PERFORM");
+                            let condition = rest.iter().take_while(|w| !is_action(w)).copied().collect::<Vec<_>>().join(" ");
+                            let condition = if condition == "NOTFOUND" { "NOT FOUND".to_string() } else { condition };
+                            let action = rest.iter().find(is_action).copied().unwrap_or("CONTINUE");
+                            state.insert(condition, action.to_string());
+                        }
+                        [] => {}
+                        // Declarations and includes are no statements which run.
+                        [first, ..] if matches!(*first, "INCLUDE" | "DECLARE" | "BEGIN" | "END") => {}
+                        _ => {
+                            let by_whenever = matches!(state.get("SQLERROR").map(String::as_str), Some("GO" | "GOTO" | "DO" | "PERFORM" | "STOP"));
+                            let by_test = steps.get(&Rc::as_ptr(&c)).is_some_and(|&s| reach.steps[s] && tested_after(s));
+                            if !by_whenever && !by_test {
+                                found.push((UNCHECKED, c.clone(), "EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it".into()));
+                            }
+                        }
+                    }
+                    continue;
+                }
+                if !Rc::ptr_eq(&c, &p.node) && programs.contains(&Rc::as_ptr(&c)) {
+                    continue;
+                }
+                walk(&c, p, programs, state, steps, reach, tested_after, found);
+            }
+        }
+        walk(&p.node, p, &programs, &mut std::collections::HashMap::new(), &steps, &reach, &tested_after, found);
+    }
+}
+
+fn has_exec_sql(node: &Rc<Tree>) -> bool {
+    node.is_node_named("execSQLStatement") || node.children().iter().any(has_exec_sql)
+}
+
+/// Whether the statement tests SQLCODE or SQLSTATE: in a condition, or as the subject of EVALUATE.
+fn tests_sqlcode(statement: &Rc<Tree>) -> bool {
+    fn walk(node: &Rc<Tree>) -> bool {
+        let name = node.name().unwrap_or_default();
+        let text = || node.tokens().iter().map(|t| t.text()).collect::<String>().to_uppercase();
+        if name == "condition" {
+            let t = text();
+            return t.contains("SQLCODE") || t.contains("SQLSTATE");
+        }
+        if name == "evaluateStatement" {
+            let t = text();
+            if t.contains("SQLCODE") || t.contains("SQLSTATE") {
+                return true;
+            }
+        }
+        node.children().iter().any(walk)
+    }
+    walk(statement)
+}
+
+/// What the rules of this group find in the tree.
+pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    fn walk(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+        if node.is_node_named("sqlStatement") {
+            sql(node, found);
+            return;
+        }
+        for c in node.children() {
+            walk(&c, found);
+        }
+    }
+    walk(tree, found);
+}
+
+/// What the rules of this group find in the model. `schema` is the database, if there is one.
+pub(super) fn model_rules(model: &Model, settings: &Settings, schema: Option<&mut dyn Schema>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) -> Result<(), String> {
+    unchecked_sql(model, found);
+    if let Some(schema) = schema {
+        if settings.severity(HOST_LENGTH) != crate::Severity::Off {
+            host_length(model, schema, found)?;
+        }
+    }
+    Ok(())
+}
+
+/// Host variables shorter than the columns which they get (docs/lint.md, lint.sql.host-length).
+fn host_length(model: &Model, schema: &mut dyn Schema, found: &mut Vec<(&'static str, Rc<Tree>, String)>) -> Result<(), String> {
+    use std::collections::{HashMap, HashSet};
+    let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();
+    for p in &model.programs {
+        // The SELECT of each cursor declared in the program, by its name.
+        let mut cursors: HashMap<String, Rc<Tree>> = HashMap::new();
+        fn declares(node: &Rc<Tree>, root: &Rc<Tree>, programs: &HashSet<*const Tree>, out: &mut HashMap<String, Rc<Tree>>) {
+            if !Rc::ptr_eq(node, root) && programs.contains(&Rc::as_ptr(node)) {
+                return;
+            }
+            if node.is_node_named("declareCursorStatement") {
+                if let (Some(name), Some(select)) = (node.child_named("cursorName").and_then(|c| name_of(&c)), find_node(node, "selectStatement")) {
+                    out.insert(name, select);
+                }
+            }
+            for c in node.children() {
+                declares(&c, root, programs, out);
+            }
+        }
+        declares(&p.node, &p.node, &programs, &mut cursors);
+        fn walk(node: &Rc<Tree>, p: &cobaltite_semantics::Program, programs: &HashSet<*const Tree>, cursors: &HashMap<String, Rc<Tree>>, schema: &mut dyn Schema, found: &mut Vec<(&'static str, Rc<Tree>, String)>) -> Result<(), String> {
+            if !Rc::ptr_eq(node, &p.node) && programs.contains(&Rc::as_ptr(node)) {
+                return Ok(());
+            }
+            if node.is_node_named("selectStatement") {
+                if let Some(into) = node.child_named("into") {
+                    check_select(p, node, &host_specs(&into), schema, found)?;
+                }
+            } else if node.is_node_named("fetchStatement") {
+                if let (Some(name), Some(into)) = (node.child_named("cursorName").and_then(|c| name_of(&c)), node.child_named("fetchInto")) {
+                    if let Some(select) = cursors.get(&name) {
+                        check_select(p, select, &host_specs(&into), schema, found)?;
+                    }
+                }
+            }
+            for c in node.children() {
+                walk(&c, p, programs, cursors, schema, found)?;
+            }
+            Ok(())
+        }
+        walk(&p.node, p, &programs, &cursors, schema, found)?;
+    }
+    Ok(())
+}
+
+fn find_node(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    if node.is_node_named(name) {
+        return Some(node.clone());
+    }
+    node.children().into_iter().find_map(|c| find_node(&c, name))
+}
+
+/// The text of `node` without spaces, in upper case.
+fn compact(node: &Rc<Tree>) -> String {
+    node.tokens().iter().map(|t| t.text()).collect::<String>().chars().filter(|c| !c.is_whitespace()).collect::<Vec<_>>().into_iter().collect()
+}
+
+/// The name which a node has: its first `regularIdentifier`, in upper case.
+fn name_of(node: &Rc<Tree>) -> Option<String> {
+    let n = find_node(node, "regularIdentifier")?;
+    let text = compact(&n).to_uppercase();
+    (!text.is_empty()).then_some(text)
+}
+
+/// The host variables of INTO: its `hostParameterSpecification`s, in order.
+fn host_specs(into: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    into.children().into_iter().filter(|c| c.is_node_named("hostParameterSpecification")).collect()
+}
+
+struct Table {
+    name: String,
+    alias: Option<String>,
+}
+
+fn tables_of(select: &Rc<Tree>) -> Vec<Table> {
+    let mut out = Vec::new();
+    let Some(from) = select.child_named("from") else { return out };
+    fn walk(node: &Rc<Tree>, out: &mut Vec<Table>) {
+        if node.is_node_named("tableReference") {
+            if let Some(name) = node.child_named("tableName").and_then(|n| name_of(&n)) {
+                let alias = node.child_named("correlationName").and_then(|c| name_of(&c));
+                out.push(Table { name, alias });
+            }
+            return;
+        }
+        for c in node.children() {
+            walk(&c, out);
+        }
+    }
+    walk(&from, &mut out);
+    out
+}
+
+/// The columns of the select list, as table qualifier (if any) and name, if all are plain column
+/// references.
+fn select_columns(select: &Rc<Tree>) -> Option<Vec<(Option<String>, String)>> {
+    let list = select.child_named("selectList")?;
+    let mut out = Vec::new();
+    for c in list.children() {
+        if !c.is_node() || c.is_node_named("unknown") {
+            continue;
+        }
+        if !c.is_node_named("columnReference") {
+            return None;
+        }
+        let qualifier = c.child_named("tableQualifier").and_then(|q| name_of(&q));
+        let column = c.child_named("identifier").and_then(|i| name_of(&i))?;
+        out.push((qualifier, column));
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// The character host variable of a hostParameterSpecification: its name, and its characters.
+fn host_variable(p: &cobaltite_semantics::Program, spec: &Rc<Tree>) -> Option<(String, u64)> {
+    let name = spec.child_named("hostParameterName").and_then(|h| name_of(&h))?;
+    let mut own = p.items.iter().filter(|i| i.name.as_deref() == Some(name.as_str()));
+    let item = own.next()?;
+    if own.next().is_some() || item.occurs.is_some() {
+        return None;
+    }
+    let mut up = item.parent;
+    while let Some(i) = up {
+        if p.items[i].occurs.is_some() {
+            return None;
+        }
+        up = p.items[i].parent;
+    }
+    let picture = item.picture.as_ref()?;
+    use cobaltite_semantics::Category;
+    if !matches!(picture.category, Category::Alphanumeric | Category::AlphanumericEdited | Category::Alphabetic) {
+        return None;
+    }
+    Some((name, u64::from(picture.positions)))
+}
+
+/// Checks the select list of `select` against the host variables of `specs`.
+fn check_select(p: &cobaltite_semantics::Program, select: &Rc<Tree>, specs: &[Rc<Tree>], schema: &mut dyn Schema, found: &mut Vec<(&'static str, Rc<Tree>, String)>) -> Result<(), String> {
+    let Some(columns) = select_columns(select) else { return Ok(()) };
+    let tables = tables_of(select);
+    if tables.is_empty() || columns.len() != specs.len() {
+        return Ok(());
+    }
+    for ((qualifier, column), spec) in columns.iter().zip(specs) {
+        let Some((host, host_characters)) = host_variable(p, spec) else { continue };
+        let candidates: Vec<&Table> = match qualifier {
+            Some(q) => tables.iter().filter(|t| t.alias.as_deref() == Some(q.as_str()) || t.name == *q).collect(),
+            None => tables.iter().collect(),
+        };
+        let mut matches: Vec<(String, DbColumn)> = Vec::new();
+        for t in candidates {
+            if let Some(col) = schema.columns(&t.name)?.into_iter().find(|c| c.name.eq_ignore_ascii_case(column)) {
+                matches.push((t.name.clone(), col));
+            }
+        }
+        if matches.len() != 1 {
+            continue;
+        }
+        let (table, col) = matches.remove(0);
+        let kind = col.data_type.to_uppercase();
+        if !matches!(kind.as_str(), "VARCHAR2" | "CHAR") {
+            continue;
+        }
+        if host_characters < col.char_length {
+            let text = format!(
+                "host variable {host} has {host_characters} characters, shorter than column {table}.{}: {} of {} characters (data length {} bytes)",
+                col.name, col.data_type, col.char_length, col.data_length
+            );
+            found.push((HOST_LENGTH, spec.clone(), text));
+        }
+    }
+    Ok(())
+}

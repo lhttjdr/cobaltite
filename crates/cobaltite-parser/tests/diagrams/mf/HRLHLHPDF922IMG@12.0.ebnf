@@ -1,0 +1,17 @@
+id: HRLHLHPDF922IMG
+page: HRLHLHPDF90D INVOKE 文, as the English pages of Visual COBOL 11.0 and 12.0 draw it (O6T9GiIBxUGKKtTFZGn2UQ)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+icons: ISO2002 MF | the box of ROCKET and ISO2002 around the statement, and the line of icons of the page
+note: BY, OF, IS and INTO are not underlined.
+note: 12.0 draws the group of USING once, with its ellipsis after the brace of the three phrases, so a later phrase may leave out BY REFERENCE too; the Japanese image of 11.0 draws a second group in which REFERENCE is required.
+known: INVOKE ID1 AS TPL1 "LIT1" | FLAG"ISO2002" flagged | the same words as an object view of the standard of 2002 (identifier AS class-name), which identifier-1 or object-identifier-1 may be
+known: INVOKE OB1 "LIT1" USING VALUE 2 | FLAG"ISO2002" flagged | the same words as arithmetic-expression-1 after BY VALUE, which has no box
+---
+INVOKE { object-identifier-1 | <MF: identifier-1 AS { template-1 | OBJECT }> } { literal-1 | identifier-2 }
+[ USING
+  { [ [ BY ] REFERENCE ] { identifier-3 | OMITTED | ADDRESS [ OF ] identifier-4 } ...
+  | [ BY ] CONTENT { identifier-5 | literal-2 | arithmetic-expression-1 | <MF: LENGTH [ OF ] identifier-6> } ...
+  | [ BY ] VALUE { identifier-7 | <MF: integer-1 [ SIZE [ IS ] integer-2 ]> | arithmetic-expression-1 | <MF: LENGTH [ OF ] identifier-8> } ... } ... ]
+[ { RETURNING | <MF: GIVING> } { <MF: [ INTO ]> identifier-9 | <MF: ADDRESS [ OF ] identifier-10> } ]

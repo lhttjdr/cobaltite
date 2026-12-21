@@ -8,6 +8,14 @@
 
 ## Micro Focus：Pointer Dereferencing（10.0）
 
+**2026-12-20 已找到。** docs.rocketsoftware.com 上 Visual COBOL 10.0 的英文 Language Reference（map zDdr5T1zcWtSWe2Dz9ygsA）以新的 ID 收录了这些页面，已保存在 `reference/micro-focus/visual-cobol-10.0-en/`：
+
+- Pointer Dereferencing，la9sNSuv1cVrJ577_SFSKA；
+- Pointer Examples，SxqxYvQ3NfNo9YB4zwNvCw；
+- USAGE，orn0QZ4XgkL2ETAB_kfGIw，含 `POINTER [TO] typedef-name-1`。
+
+下面按 GUID 的搜索记录保持原样。
+
 该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）当时没有找到（2026-12-17）。docs.rocketsoftware.com 后来加入的 11.0 和 12.0 英文页面有同样的页面：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ，6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw），于 2026-12-18 读取；10.0 的页面仍然找不到。结论：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 - `reference/micro-focus/` 的 55 个文件夹里都没有，Visual COBOL 和 Enterprise Developer 10.0、11.0 整个日文帮助的目录（`toc.tsv`）里也没有。
@@ -464,6 +472,39 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 不是 Oracle 错误的码的 SQLERRM（` 99999: non-ORACLE exception `）、超过 2048 字节的 RAISE_APPLICATION_ERROR 消息、赋值的值以外的表达式中的异常。
 - **23 版的文本** 与 26 版相同：26ai 的 Error Help 页面（reference/oracle/database-error-help）列出 26ai、21c 和 19c，没有 23ai 的。
 
+<a id="plsql-static-sql"></a>
+## PL/SQL：Oracle Database Free 23.26 上的静态 SQL
+
+解释器依据 PL/SQL Language Reference 23 第 7 章（Description of Static SQL、Implicit Cursors）、第 14 章的 SELECT INTO Statement 和附录 B（PL/SQL Name Resolution）。手册没写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/sql.toml；解释器把其中的 SQL 交给同一个数据库来跑，每个用例都与 Oracle 一致。
+
+- **名字。** 列遮住同名的变量（`WHERE N = N` 对每行为真）。不是列的变量，包括带块标签的（`B.N`），是绑定变量。
+  - 解释器用 DBMS_SQL.PARSE 让数据库解析每条语句；数据库在某个名字处报 ORA-00904 或 ORA-00984（`VALUES (K, T)`）时，把它改为绑定变量。
+- **SELECT INTO。**
+  - 没有行：ORA-01403，行号是语句开始的行；目标不变，SQL%ROWCOUNT 为 0。
+  - 多于一行：未处理时是 `ORA-01422: exact fetch returned more than the requested number of rows (1)`，没有 ORA-06512 行；处理时目标是第一行，SQL%ROWCOUNT 为 1，SQLERRM 的插入为空。
+  - 文本放入 NUMBER 而它不是数字，或放入太短的 VARCHAR2，与赋值一样是 ORA-06502；DATE 放入 VARCHAR2 按 NLS_DATE_FORMAT（`31-JAN-24`）。
+- **SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN。**
+  - 第一条语句之前：NULL、NULL、NULL、FALSE。
+  - INSERT、UPDATE、DELETE 之后：处理的行数；有行时 FOUND 为 TRUE。
+  - COMMIT、ROLLBACK、ROLLBACK TO、SAVEPOINT 之后：0，FOUND 为 FALSE。
+  - 数据库报错（ORA-00001）之后：0。
+- **数据库的错误。** ORA-00001 带有其详情的 ORA-03301 行和语句的 ORA-06512 行；SQLERRM 含这两行，SQLCODE 为 -1，DUP_VAL_ON_INDEX 能处理它。
+- **编译错误。**
+  - 名字的 ORA-00904：在名字处 `PL/SQL: ORA-00904: "NN": invalid identifier`，然后在语句开始处 `PL/SQL: SQL Statement ignored`；编译继续下一条语句。DBMS_SQL 给出相同的消息和位置。
+  - 常量作目标：PLS-00403；未声明的目标：PLS-00201。两者都在目标处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，语句被忽略。
+  - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
+- **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
+
+<a id="plsql-host-tables"></a>
+## PL/SQL：Oracle Database Free 23.26 上块中的宿主表
+
+解释器遵循 Pro\*COBOL Programmer's Guide 10.2 的 "Host Tables and PL/SQL"（6-10 至 6-13）：传给块的宿主表是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表，宿主表的第 1 到第 n 个元素就是它的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。手册没写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21），用动态 SQL Method 2、`ARRAYLEN ... EXECUTE` 和数据库路径的数组绑定（crates/cobaltite-description/src/sql/oracle.rs）；apps/cobaltite-cli/tests/oracle/hosttab 分别用解释器和数据库运行。
+
+- **元素的类型**与绑定的类型相同：数值宿主表为 NUMBER，PIC X（CHARF）宿主表为 CHAR(2000)（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1），PICX=VARCHAR2 为 VARCHAR2(8000)。CHAR 元素保留 OCI 给它的长度（值为 "C" 时 `LENGTH(:1(3))` 为 1），以及从同一表的另一元素复制来的长度；其他赋值把它补空格到 2000 个字符。
+- **1 到 n 以外的下标：** 读取为 ORA-01403 no data found，带第 1 行的 ORA-06512；写入为 ORA-06513 "PL/SQL: index for PL/SQL table out-of-range for host language array"，在块结束后引发（块的异常处理段接不住），此时不返回任何绑定变量。
+- **块内 SQL 语句**把 `:1(i)` 当值（`SELECT LENGTH(:1(2)) INTO :2 FROM DUAL`），`SELECT 42 INTO :1(1) FROM DUAL` 则把它当目标。
+- **OCI 的行为，手册未写：** 第一个元素之后的 CHAR 元素被补到 2000 个字符而第一个没有时，块结束时是 ORA-01405 "The fetched column returned a NULL value"；`SELECT ... INTO` 第一个之后的元素、以及 VARCHAR2 表也如此。解释器在这里保持 PL/SQL 的语义；这一差异列在 todo.md 第 40 项。
+
 ## PL/SQL：Oracle Database Free 23.26 上的 DBMS_OUTPUT
 
 解释器遵循 PL/SQL Packages and Types Reference 23（"PTR"）的 DBMS_OUTPUT 一章。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/dbms_output.toml；跨块保持的状态见 tests/sessions.rs。
@@ -488,3 +529,40 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 包中没有的名字：PLS-00302；单独的包名：PLS-00221；把过程当作函数调用：PLS-00222，报最后一段名字。
   - 把变量当作函数调用也是 PLS-00222，因为变量遮蔽了同名函数。
 - **尚未实现，予以拒绝：** GET_LINES（其数组是集合）；以及包内部引发的错误（ORU-10027 buffer overflow、ORU-10028 line length overflow、行比变量长时的 ORA-06502），它们的 ORA-06512 行是 SYS.DBMS_OUTPUT 的行。
+
+## PL/SQL：Oracle Database Free 23.26 上的记录与集合
+
+解释器遵循 PL/SQL Language Reference 23 第 6 章，以及第 14 章的 Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute 各页。页面没有写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/collections.toml 和 records.toml 中，Oracle 的结果与每个用例一致。
+
+- **手册之间不一致时，Oracle 与旧版一致。** LR 23 说 DELETE(m, n) 在 "m 和 n 都存在" 时删除 m 到 n 的元素。PL/SQL User's Guide 10.2（Using Collection Methods）说："If m is larger than n or if m or n is null, DELETE(m,n) does nothing"。Oracle 与 10.2 一致：DELETE(-10, 2) 删除元素 1 和 2，DELETE(2, NULL) 什么也不做。
+- **方法对 NULL 和非整数下标的处理。**
+  - 下标四舍五入：`a(1.6)` 即 `a(2)`，EXISTS(3.6) 即 EXISTS(4)。
+  - EXISTS(NULL) 为 FALSE；PRIOR(NULL) 和 NEXT(NULL) 为 NULL；TRIM(NULL)、EXTEND(NULL)、EXTEND(1, NULL)、DELETE(NULL) 什么也不做。
+  - 元素为 NOT NULL 的嵌套表，EXTEND 追加一个 NULL 元素。
+  - 以 VARCHAR2 为索引的关联数组，`a('')` 会生成一个键，FIRST 把它返回为 NULL。
+  - VARCHAR2 键按字节的二进制顺序排列：`' '`、`'10'`、`'5'`、`'A'`、`'a'`。
+- **运行时错误。**
+  - ORA-06531：null 的 varray 或嵌套表的元素或方法，包括 LIMIT 和 TRIM(0)；EXISTS 为 FALSE。
+  - ORA-06532：下标小于 1 或超过 varray 的上限、构造器的元素多于上限、EXTEND 超过上限、EXTEND(n, 0)。
+  - ORA-06533：下标超过元素个数、TRIM 的个数多于现有元素、EXTEND(n, i) 中 i 超过元素个数。
+  - ORA-01403：已删除的元素、不存在的键、EXTEND(n, i) 中 i 已删除。
+  - ORA-06502：NULL 下标是 "NULL index table key value"，键过长是 "associative array key violates its type constraints"，以 PLS_INTEGER 为索引的数组用文本下标是 "character to number conversion error"，TRIM(-1) 和 EXTEND(-1) 没有详细信息。下标 2147483648 是 ORA-01426。
+  - 先求值再求下标：`a(5) := 1 / 0` 是 ORA-01476。
+- **嵌套表的相等**：元素能两两配对相等时为 TRUE；个数不同，或任何配对都有不相等的一对时为 FALSE；否则为 NULL（"one-to-one correspondence"，SQL Language Reference 23，Comparison Conditions）。null 的嵌套表与任何嵌套表比较都是 NULL。CHAR 元素按补空格比较。
+- **记录。**
+  - `x := NULL` 使每个字段为 NULL，NOT NULL 字段也是；关联数组字段变空，嵌套表字段变为 null。
+  - 记录的关联数组的新元素，字段取其初始值。
+  - 限定表达式的值少于字段时，以及 `r()`，其余字段保持初始值。OTHERS 按每个字段转换：有 NUMBER 字段时 `r(OTHERS => 'x')` 是 ORA-06502。
+  - %TYPE 继承类型和 NOT NULL，不继承初始值。
+- **编译错误及 Oracle 报告的位置。**
+  - 在方法名处报 PLS-00306：varray 的 DELETE(n)、关联数组的 EXTEND 和 TRIM、表达式中的过程方法、没有下标的 EXISTS。作为语句时报在语句开头；把函数方法当作语句，在那里报 PLS-00221。EXISTS(TRUE) 在表达式开头报 PLS-00306。
+  - varray、关联数组、记录、记录的嵌套表的 `=`，在运算符处报 PLS-00306；记录的 IS NULL 在操作数处报。
+  - 在值处报 PLS-00382：其他类型的集合或记录、把 NULL 赋给关联数组或 NOT NULL 的元素或字段、标量与集合或记录之间的赋值、BOOLEAN 下标。
+  - 在 NOT NULL 元素的构造器中，在 NULL 处报 PLS-00567；上限为 0 时在 VARRAY 处报 PLS-00537；同名的两个字段，在第一个处报 PLS-00410。这些都结束编译。
+  - 未知的字段或方法在其处报 PLS-00302；标量的字段在点后的名字处报 PLS-00487，在 %TYPE 中则报在变量处；类型名的字段是 PLS-00330；没有初始值的 NOT NULL 字段是 PLS-00218；同名的两个类型在第二个处报 PLS-00305。
+  - 记录的限定表达式：值过多或名字未知，在类型处报 PLS-00306；命名值之后的位置值在其处报 PLS-00312；同一名字两次在类型处报 PLS-00703。
+- **拒绝：**
+  - 关联数组的 IS NULL，以及集合与 NULL 的 `=`：LR 23 都禁止（"Collection Comparisons"），而 Oracle 接受（关联数组的 IS NULL 为 FALSE）。
+  - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
+  - %ROWTYPE，需要数据库中的表。
+  - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。

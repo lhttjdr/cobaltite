@@ -1,0 +1,51 @@
+format = 1
+# What Oracle Database Free gave to descvals.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_DT VALUES ..."
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT ROWID INTO :RID FROM CBL_DT WHERE ID = 1"
+rows = [["AAASGcAAYAAAA1eAAB"]]
+
+[[sql]]
+statement = "SELECT V FROM CBL_DT WHERE ROWID = :K AND D = :DV AND R = :RV"
+rows = [["ONE"]]
+
+[[sql]]
+statement = "SELECT V FROM CBL_DT WHERE ID = 1 AND R = :RV"
+rows = [["ONE"]]
+
+[[sql]]
+statement = "SELECT V FROM CBL_DT WHERE ID = 1 AND R = :RV"
+rows = [["ONE"]]
+
+[[sql]]
+statement = "INSERT INTO CBL_DT (ID, R, D, V) VALUES (2, :RV, :DV, :TV)"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT RAWTOHEX(R), TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS') INTO :HEX, :DTXT FROM CBL_DT WHERE ID = 2"
+rows = [["0102ABFF", "1994-10-17 13:23:12"]]
+
+[[sql]]
+statement = "SELECT V FROM CBL_DT WHERE ROWID = :K AND D = :DV AND R = :RV ..."
+rows = [["ONE"]]
+
+[[sql]]
+statement = "INSERT INTO CBL_DT (ID, R, D, V) VALUES (2, :RV, :DV, :TV)"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_DT (ID, R, D, V) VALUES (3, :RV, :DV, :TV)"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :CNT FROM CBL_DT WHERE ID = 3 AND R IS NULL"
+rows = [[1]]

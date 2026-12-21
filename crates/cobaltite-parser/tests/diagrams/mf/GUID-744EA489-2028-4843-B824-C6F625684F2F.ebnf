@@ -1,6 +1,7 @@
 id: GUID-744EA489-2028-4843-B824-C6F625684F2F
 page: GUID-B4434EFD-C102-4A2A-87B3-AD6CA8125489 SUBTRACT 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (subtractstmtmanagedpng_guid-744ea489-2028-4843_oas1742957237, page o7U2K2UIlJGPUpb2d8bWCg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

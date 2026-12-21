@@ -1,0 +1,19 @@
+# Harbor Books order batch: what Cobaltite reads for this project.
+[project]
+name = "harbor-orders"
+sources = ["src"]
+
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+
+[copybooks]
+paths = ["copy"]
+expand = true
+
+[lint]
+# Two style rules of the linter which the code follows on purpose: scopes end with the next
+# statement, not END-CALL and the like; and LKAREA has the parameters of all CALLs, of which each
+# program uses its own.
+rules = { "lint.scope.implicit-end" = "off", "lint.data.unreferenced" = "off" }

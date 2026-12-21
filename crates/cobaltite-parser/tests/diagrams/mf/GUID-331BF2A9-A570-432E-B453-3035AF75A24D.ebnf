@@ -1,6 +1,7 @@
 id: GUID-331BF2A9-A570-432E-B453-3035AF75A24D
 page: GUID-C251F443-DD31-48CE-8670-705AD4AD8175 EXIT 文 (JVM COBOL), exit-statement
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (exitstmtmanaged_guid-331bf2a9-a570-432e-b453-3_fxp1742957211, page KnIHdSgfIpXXVuwgngzioQ) has the size of the Japanese image of 11.0, with the same syntax
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: source
 icons: MF | the page has no line of icons; the mark of HRLHLHPDF907 (EXIT) before format 2, EXIT PERFORM
