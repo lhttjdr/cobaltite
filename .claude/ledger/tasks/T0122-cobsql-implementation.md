@@ -2,24 +2,24 @@
 id: T0122
 title: "MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests"
 owner: procobol-engineer
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 2.5
-actual_min: 7
-progress: 75
+actual_min: 32
+progress: 100
 started: 2026-12-22 03:43
-finished:
+finished: 2026-12-22 07:09
 worktree: ../koopa-rs-t0122-cobsql-impl
 branch: t0122-cobsql-impl
 depends: [T0070, T0123, T0119, T0167, T0169]
-claims: [Pro*COBOL/COBSQL directive handling in crates/cobaltite-rules options, cobaltite-parser preprocessing of PREPROCESS(cobsql), docs compatibility.md#cobsql, todo.md COBSQL paragraph]
+claims: [Pro*COBOL/COBSQL directive handling in crates/cobaltite-rules options, cobaltite-parser preprocessing of PREPROCESS(cobsql), docs compatibility.md#cobsql, todo.md COBSQL paragraph, crates/cobaltite-grammars/kg/Directives.kg ($SET NAME=value, empty ()), crates/cobaltite-semantics/src/options.rs COBSQL_NOT_YET]
   - crates/cobaltite-parser/** (directive) and the options code it needs
   - crates/cobaltite-interp/tests/sql/** or a cobsql test file
   - docs/{,zh/,ja/}compatibility.md: #cobsql-of-micro-focus
 evidence: []
-commits: []
-updated: 2026-12-22 07:20
+commits: [6d7c63965]
+updated: 2026-12-22 07:09
 ---
 
 ## Brief
@@ -28,18 +28,25 @@ Implement the plan approved after review in docs/todo.md (COBSQL paragraph, T007
 
 ## Time
 - 2026-12-22 03:43 → 03:50 procobol-engineer (7 min)
-- 2026-12-22 06:44 → (open) procobol-engineer
+- 2026-12-22 06:44 → 07:09 procobol-engineer (25 min)
 
 ## Log
 
 - 2026-12-22 00:48 pm: created
 
 - 2026-12-22 03:50 procobol-engineer: read the design only (no code, no EC2, nothing committed); handed back at the PM wrap-up. progress 5 (design done, 0 of 12 tests). Size: L is too small; about 7 h remain, split proposed under Result.
-- 2026-12-22 07:00 procobol-engineer: new module crates/cobaltite-rules/src/cobsql.rs (find/split/take), Settings.cobsql, apply_cobsql in options.rs; semantics guard COBSQL_NOT_YET (program refused until T0162/T0163); pages read from reference/micro-focus/enterprise-developer-12.0-en (vso, qfm, pbg, xqe, kzt, ozg, ysj, fcx, vue, vcn, jpd, tql, lyg, oxs, wqe, tjc, ury, onn, rsu).
-- 2026-12-22 07:10 procobol-engineer: EC2 rules --test cobsql 9/9 first run, rules lib 35/35. Found: Directives.kg setting had no NAME=value and no empty (), so `$SET P(cobsql) csqlt=ora ...` and any `$SET X=1` were silently dropped (no mf/set node). Grammar fixed (setting '=' value, parameter () allowed): grammar change -> golden full running.
-- 2026-12-22 07:20 procobol-engineer: interp --test cobsql 2/2, options 24/24, parser+grammars all ok; docs en/zh/ja compatibility #cobsql, todo.md paragraph cut to open items. progress 75 (9 of 9 option tests + 2 interp tests; docs done; full-check pending).
+- 2026-12-22 06:58 procobol-engineer: new module crates/cobaltite-rules/src/cobsql.rs (find/split/take), Settings.cobsql, apply_cobsql in options.rs; semantics guard COBSQL_NOT_YET (program refused until T0162/T0163); pages read from reference/micro-focus/enterprise-developer-12.0-en (vso, qfm, pbg, xqe, kzt, ozg, ysj, fcx, vue, vcn, jpd, tql, lyg, oxs, wqe, tjc, ury, onn, rsu).
+- 2026-12-22 07:01 procobol-engineer: EC2 rules --test cobsql 9/9 first run, rules lib 35/35. Found: Directives.kg setting had no NAME=value and no empty (), so `$SET P(cobsql) csqlt=ora ...` and any `$SET X=1` were silently dropped (no mf/set node). Grammar fixed (setting '=' value, parameter () allowed): grammar change -> golden full running.
+- 2026-12-22 07:05 procobol-engineer: interp --test cobsql 2/2, options 24/24, parser+grammars all ok; docs en/zh/ja compatibility #cobsql, todo.md paragraph cut to open items. progress 75 (9 of 9 option tests + 2 interp tests; docs done; full-check pending).
+- 2026-12-22 07:09 procobol-engineer: (times of the three lines above corrected; first written with guessed times.) EC2: workspace check 0 warnings; rules+semantics+interp all ok; cli --test input 27/27; golden full 3/3 and nist 4/4 (release, no Skipped); manual_pages 2/2. Commit 6d7c63965. progress 100 (brief (a): 9 option tests + 2 interp tests + docs). state review.
 
 ## Result
+Session 2 (2026-12-22 06:44-07:09, worktree koopa-rs-t0122-cobsql-impl, branch t0122-cobsql-impl): commit 6d7c63965.
+- Code: crates/cobaltite-rules/src/cobsql.rs (find, split, take; struct Cobsql {wrong_type, makesyn, keepcomp, precompiler_options}); Settings.cobsql and Settings::apply_cobsql in options.rs; the guard COBSQL_NOT_YET in crates/cobaltite-semantics/src/options.rs refuses every program with the directive (with or without --sql oracle) until T0162/T0163 are done.
+- Outside the claims list: crates/cobaltite-grammars/kg/Directives.kg (not claimed by any running task). The MF `setting` rule had no `NAME=value` and no empty `()`, so `$SET P(cobsql) csqlt=ora ...` and any `$SET X=1` got no mf/set node and were dropped without a word. Now read; `$SET CSQLT=ORA` with no cobsql is refused as "not understood as options".
+- Tests: rules --test cobsql 9/9 (cobsql_end_markers, _without_endp, _short_names, _type_chooses_oracle, _last_type_counts, _sybase_informix_refused, _options_reach_pro_cobol, _options_which_do_nothing, _cstop); interp --test cobsql 2/2 (cobsql_programs_are_refused_yet in fixed and free format, cobsql_options_with_values_are_read); check 0 warnings; rules, semantics, interp, parser, grammars all ok; cli input 27/27; golden full 3/3 and nist 4/4; manual_pages 2/2.
+- Docs: compatibility.md #cobsql-of-micro-focus (en/zh/ja) "What is done" list; todo.md COBSQL paragraph now lists only open items. Version tables unchanged: programs are still refused, so support did not change.
+- Left for T0162: choose sql=oracle from the directive before parsing (CLI, Project::settings_for); pass Cobsql.precompiler_options to Pro*COBOL (OracleOptions, input_lines, defines); then remove COBSQL_NOT_YET once T0163 is done too. For T0163: COMP to COMP-5 (makesyn/keepcomp are recorded), the refused programs, directive not on line 1, cobsql.dir, columns 73-80, the CSQL-I-003 remark from Cobsql.wrong_type (lint SQL007). Not done here: cobsql_comp_to_comp5, cobsql_refused_programs, cobsql_dir (T0163 scope). Copybooks: no COBSQL-specific behaviour yet (the directive in a copybook falls under the line-1 rule of T0163).
 Handed back 2026-12-22 03:50, no commits, worktree clean (C:/Users/lhttjdr/Workspace/koopa-rs-t0122-cobsql at a72a10080). Design findings for the next session:
 - `settings()` in crates/cobaltite-rules/src/options.rs cannot read `NAME=value` (e.g. `CSQLT=ORA8`, `mode=ansi`): it returns "not understood". So the PREPROCESS(cobsql) part needs its own split by whitespace before `settings()`. COBSQL options run until END-COBSQL, END-C or END; precompiler options run until ENDP; the rest goes back to `settings()` (qfm1742952511753).
 - The precompiler is chosen before parsing (`o.sql` in apps/cobaltite-cli/src/main.rs; `ParserSettings.sql` from `Project::settings_for`, which the CLI, LSP projects.rs, GUI project.rs and workspace.rs use). So a pre-scan of the outside directives and line 1 must set sql=oracle and add the END-C..ENDP options as a level: in main.rs for single files, and in settings_for, with a `settings_with(path, command_line)` variant so that options named both there and in COBSQL can be refused (their order is not told).
@@ -50,5 +57,6 @@ Handed back 2026-12-22 03:50, no commits, worktree clean (C:/Users/lhttjdr/Works
 - Proposed split (about 7 h in all): (a) rules parsing, Settings::apply and its tests (end markers, without ENDP, short names, type, last type, Sybase/Informix, options which do nothing, CSTOP, options reaching Pro*COBOL), about 2.5 h; (b) the pre-scan in the CLI and the project, with cli input tests, about 2 h; (c) the semantics refusals (refused programs, COMP to COMP-5, cobsql.dir, columns 73-80), about 2 h; (d) docs en/zh/ja and the todo move, about 0.5 h.
 
 ## Notes for others
+- 2026-12-22 07:09 procobol-engineer: commit 6d7c63965 changes the grammar crates/cobaltite-grammars/kg/Directives.kg (MF $SET setting: NAME=value and empty ()): a grammar change, so the merge batch needs golden full (passed in the worktree: 3/3, nist 4/4).
 - 2026-12-22 PM: dispatched from T0123 tip a72a10080 (ready-to-merge, not yet in main).
 - 2026-12-22 PM: handed back at wrap-up (design done). Split accepted: T0122 = (a) 2.5 h; T0162 = (b) pre-scan sql=oracle in CLI and Project::settings_for 2 h; T0163 = (c) semantics refusals (nested/OO, COMP->COMP-5, cobsql.dir, columns 73-80 without closing period refused under COBSQL per qzy1742952329320) + lint rule SQL007 for CSQL-I-003 (cobaltite-lint, docs/lint.md en/zh/ja) 2.5 h; docs/todo move go with each. Order a -> b -> c (same files).

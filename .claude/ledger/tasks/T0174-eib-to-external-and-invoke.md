@@ -6,8 +6,8 @@ priority: high
 size: S
 estimate_h: 0.6
 actual_min: 20
-progress: 100
-state: review
+progress: 10
+state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0174-eib-external
 branch: t0174-eib-external
 started: 2026-12-22 06:44
@@ -25,6 +25,7 @@ From the T0171 re-review (tasks/T0171-eib-single-field-call-arg.md Log 06:18): C
 
 ## Time
 - 2026-12-22 06:44 → 07:04 runtime-engineer (20 min)
+- 2026-12-22 07:08 → (open) runtime-engineer
 
 ## Log
 - 2026-12-22 06:44 runtime-engineer: started in worktree koopa-rs-t0174-eib-external on c6207c2c0; read T0171 Result.
@@ -32,6 +33,8 @@ From the T0171 re-review (tasks/T0171-eib-single-field-call-arg.md Log 06:18): C
 
 - 2026-12-22 07:02 runtime-engineer: EC2: check --workspace --tests 0 warnings; interp cics 59, cics_options 12, dli 14 passed; cli compile 7 passed (native ran, no Skipped; run output of both new programs shows the refusal after the lines before it); message tweak ("is not known here") then rerun check 0 warnings, cics_options 12, compile 7, manual_pages 2. No IR lowering change, so no golden/NIST.
 - 2026-12-22 07:04 runtime-engineer: commit 1b119d426 in t0174-eib-external; ec2.md line removed; progress 100 (brief steps: interp, native, tests, compile test, docs, commit)
+
+- 2026-12-22 07:07 reviewer: review of 1b119d426 (read-only, ~3 min): FIX. (1) interp/native disagree on LINK/XCTL of a described program with COMMAREA in the EIB (COMMAREA(EIBTRNID), or MY-EIB after ADDRESS EIB): interp program_for -> call_described -> eib_outside refuses, worded "CALL of X"; native described_link (cobaltite-native/src/cics.rs:367) has no check and goes on. Decide, make both equal, fix wording, test. (2) gap: an address of the EIB passed as a value is not caught: P from ADDRESS EIB(P) passed BY REFERENCE or BY VALUE, BY VALUE ADDRESS OF EIBTRNID / ADDRESS OF MY-EIB (whole_eib covers only DFHEIBLK). (3) tests: SQLLIB and unit-test paths untested (placement differs: sql before the count check, unit before with_length/unit_test); native covers only described+INVOKE (no DL/I, no passed-on parameter). Doubt for PM: a described stand-in for the APG pattern CALL 'SUB' USING DFHEIBLK DFHCOMMAREA is now always refused (NOT_KNOWN), though its effect is fixed by the description. OK: "holds EIB bytes" = argument start in [eib, eib+85) at run time, so COMMAREA, WS copies, BY CONTENT temporaries are not caught; in-run CALL still goes through eib_arguments; PCB/SQLCA arguments unaffected; docs en/zh/ja agree, CJK spacing fine.
 
 ## Result
 Commit 1b119d426 (branch t0174-eib-external, on c6207c2c0).

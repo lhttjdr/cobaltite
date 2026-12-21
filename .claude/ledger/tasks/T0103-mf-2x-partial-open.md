@@ -2,7 +2,7 @@
 id: T0103
 title: "MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks)"
 owner: grammar-engineer
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 3
@@ -10,10 +10,11 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
+worktree: ../koopa-rs-t0103-mf-2x-marks
+branch: t0103-mf-2x-marks
 branch:
 depends: [T0102]
-claims:
+claims: [crates/cobaltite-grammars/kg MF strict marks before 3.0, crates/cobaltite-parser/tests/diagrams.rs PARTIAL_OPEN MF_COVERAGE MF_STRICT, MF 2.x specs, docs compatibility-notes.md micro-focus-2x, syntax-diagrams overview]
   - crates/cobaltite-grammars/**
   - crates/cobaltite-parser/tests/diagrams.rs (PARTIAL_OPEN)
 evidence:

@@ -2,11 +2,11 @@
 id: T0102
 title: "MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01"
 owner: grammar-engineer
-state: running
+state: ready-to-merge
 priority: high
 size: L
 estimate_h: 7
-actual_min: 121
+actual_min: 149
 progress: 100
 started: 2026-12-22 03:28
 finished: 2026-12-22 06:33
@@ -19,8 +19,8 @@ claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagram
   - docs/todo.md: MF strict section
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
-commits: [258078433, 8e5d6cc9a]
-updated: 2026-12-22 06:34
+commits: [258078433, 8e5d6cc9a, f5f0d68cf]
+updated: 2026-12-22 07:12
 ---
 
 ## Brief
@@ -31,8 +31,9 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 - 2026-12-22 03:28 → 03:50 grammar-engineer (22 min)
 - 2026-12-22 04:43 → 05:35 grammar-engineer (research, 52 min)
 - 2026-12-22 05:56 → 06:33 grammar-engineer (implementation, 37 min)
-- 2026-12-22 06:46 → (open) grammar-engineer (fix round)
+- 2026-12-22 06:46 → 07:12 grammar-engineer (fix round, 26 min)
 - 2026-12-22 06:35 → 06:45 reviewer (review of 8e5d6cc9a + merge fix of 258078433, 10 min)
+- 2026-12-22 07:12 → 07:15 reviewer (re-review of f5f0d68cf, 3 min)
 
 ## Log
 
@@ -50,6 +51,10 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 - 2026-12-22 06:33 grammar-engineer: tests green (below), overview regenerated (mf + index in en/zh/ja, rest LF/CRLF only), committed 8e5d6cc9a; EC2 line removed. progress 100% (all steps of the brief)
 
 - 2026-12-22 06:45 reviewer: review of 8e5d6cc9a and the copy_include.rs part of 258078433: PASS, no blocking defect. Checked: merge fix columns_for(..., self.dialect) = line 572 pattern; diagrams.rs before:/accepted from/by_level from 2.1/PARTIAL_OPEN +20 (list = comment); MF_STRICT arithmetic (296+200+87=583 etc., passes unchanged, +44 = 34 sourced + 10 gaps, no ✔ added, 2.x stays ◐); 18 new specs = overview 842->860; cited SHA prefixes of all A/B items match the files in reference/micro-focus/enterprise-developer-2.x-ja; ED23 pages U908/U909/U915/U916/B364669E/C343BC7C/728852C4 reference the pictures named; PM decisions followed (A16-19 from 2.1 text, $REGION/DBCS flagged with 2.3U1 reason); SHA256SUMS sorted, no duplicate paths, 5 sources.tsv + CC12 hashes present; zh/ja parallel, no CJK spacing faults in added lines. Minor fixes (optional, can ride the next touch): (1) GUID-EB68BB01.ebnf and GUID-FCE41781.ebnf `#` 2.3 lines give no SHA prefix (3e420d02, 91dd115d); (2) "bytes of 3.0" in A1-A9, BKUIUIWNSY01-03, EB68BB01, E8D2C1D1@2.3 (bf1342c9) is not backed by a stored 3.0 copy (reference/ has 4.0+ only for those; 3.0 copies exist for FCE41781, 5D2A7FDC, 63DF25DD and the RM pictures): store them or say "of 4.0 to 11.0"; (3) parse_spec does not assert that `accepted from <v>` lies before the spec's first version. Doubts for the PM: RM 2.0 specs read the brace literally (10 gaps the specs themselves call drawing artefacts; DRMF07@2.2U2 transcribes an admitted slip) while B2/B3 chose the 3.0 reading; 5654E958@2.1-2.3 writes identifier-1 where the 3.0 spec writes alphanumeric-identifier, so its 27 sourced exceptions per level are naming artefacts (source GUID-63DF25DD is valid); the 16-18 flagged claims of C858519F, 30277FCB, 8DFE6307, B06EF9E6, 19C46888 are unpinned (PARTIAL_OPEN, disclosed); A1-15 still rest on page reference + amc-served bytes, which the PM rule does not cover but the same overwrite risk would.
+
+- 2026-12-22 07:11 grammar-engineer: fix round (PM 06:46) done, committed f5f0d68cf. (1) SHA prefixes 3e420d02 (EB68BB01) and 91dd115d (FCE41781) checked by hashing ED23 and added. (2) 85 pictures named by 2.x specs fetched from amc ED30 and stored in reference/micro-focus/enterprise-developer-3.0-ja (sources.tsv +85, SHA256SUMS +86 -1, sorted, no duplicate paths); the 83 that ED23 also has match its bytes; 8A2449BE (E8D2C1D1@2.3) also matches VC30; 404 only HRLHLHDRMF04IMG (2.0 RM only). (3) parse_spec asserts accepted-from < first version; test before_accepted_from_must_precede_the_spec (should_panic). (4) RM 2.0 ACCEPT/DISPLAY: 3.0 reading, 3.0 operand names (first try kept 2.0 names: 279 failures "not in GUID-279929B9", i.e. naming), DRMF07@2.2U2 ellipsis restored, POS kept for 2.1-2.2U1; known regenerated (fix.js): only DIALECT"RM" refused lines remain, the 10 gaps are gone. (5) 5654E958/PDF605 @2.1-2.3: 2.1 text (HRLHLHPDF60C "Comparison of Nonnumeric Operands", 60B "operands whose class is numeric") means the 3.0 items, so 3.0 names; all their known lines gone (31 sourced/level). (6) A1-15 text check (ED21 pages): 11 agree, 4 partial (0740A5E1 literal/NO ADVANCING, 331BF2A9 CYCLE, 2D5E9319 constraints-paragraph, CC6330AE sending literal), a # line in each of the 15. MF_STRICT now 542/169/77, 389/100/73, 350/140/45, 296/152/37, 106/71/9 = before T0102 +3 sourced per level (FCE41781 INHERITS, E8D2C1D1 FOR, 120E9C49 SEPARATE), gaps as before T0102. Tests: parser diagrams 10/10, dialects 121/121, rules manual_pages 2/2, check workspace --tests 0 warnings + forced parser check 0; overview regenerated (mf.md en/zh/ja). target/tmp removed. progress 100%.
+
+- 2026-12-22 07:14 reviewer: re-review of f5f0d68cf: PASS. SHA256SUMS +86 -1: the -1 is the old hash of enterprise-developer-3.0-ja/sources.tsv, replaced by its new line (85 pictures + sources.tsv); sorted, no duplicate paths. EB68BB01/FCE41781 prefixes present. parse_spec asserts from < first; test before_accepted_from_must_precede_the_spec (should_panic with the message, names GUID-117DEEB2). RM 2.0 specs (279929B9@ x2, DRMF07@ x2) use the 3.0 reading, reason in each note, DRMF07@2.2U2 ellipsis restored; 10 gaps and the todo item gone. 5654E958/PDF605 @2.1-2.3 use the 3.0 names, no known lines left (-31 sourced/level). A1-15: 4 `# ... partial` lines with the amc caveat, 11 with text agreement. MF_STRICT 542/169/77 ... 106/71/9 = before T0102 +3 checks/+3 sourced, passes 296/216/165/107/26 and gaps unchanged; note 4 tables en/zh/ja agree; no CJK spacing faults. Cosmetic only: DRMF07@2.2U2 reuses identifier-6 and literal-2 for two phrases (copied from the 3.0 spec, harmless).
 
 ## Result
 
@@ -169,6 +174,19 @@ Tests that pin this: the diagrams test of each spec above (`cargo test -p cobalt
 - amc picture files probed by name in ED21-ED23 (none = 404): see corrections above; GUID-501EA7C4, AA225442, AB420206, CEC56D88, 30277FCB, E8D2C1D1, 63DF25DD (by GUID name), 5654E958: none in any 2.x; C858519F, 4D853FB7, B06EF9E6, EE1CD0E2, 120E9C49, 1CDEB574, 279929B9: ED23 only.
 - docs-be.rocketsoftware.com `api/bundle/visualcobol_rn12_120_pdf/toc` → the PDF at `bundle/visualcobol_rn12_120_pdf/raw/resource/enus/…vvc120.pdf` (the `api/…/resource/` URL answers JSON metadata).
 - CC12 and CC10 searched for INSPECT/TRAILING, boolean COMPUTE, STOP ITERATOR, XML PARSE phrases, ACCEPT FROM ENVIRONMENT, ALLOCATE/FREE/JSON GENERATE, RM CODE-SET/RECORD DELIMITER/CONTROL: no date given.
+
+### Fix round (2026-12-22 07:12, state review)
+
+Commit f5f0d68cf in t0102-mf-2x-lr-families, on top of 8e5d6cc9a.
+- SHA prefixes in the 2.3 lines of GUID-EB68BB01 (3e420d02) and GUID-FCE41781 (91dd115d).
+- "Bytes of 3.0" now rests on stored copies: 85 ED30 pictures in reference/micro-focus/enterprise-developer-3.0-ja (registered); the 83 that ED23 also has have its bytes. E8D2C1D1@2.3 now says "of Enterprise Developer and Visual COBOL 3.0".
+- parse_spec: `accepted from <v>` must lie before the spec's first version; test before_accepted_from_must_precede_the_spec.
+- RM 2.0 brace: 279929B9@2.1-2.2U1, @2.2U2, HRLHLHDRMF07IMG@2.1-2.2U1, @2.2U2 read as 3.0 (phrases after identifier-1, 3.0 operand names); DRMF07@2.2U2 ellipsis restored, POS left out as in 3.0; reason in each note. The 10 gaps are gone.
+- 5654E958@2.1-2.3 and HRLHLHPDF605IMG@2.1-2.3: 3.0 operand names (2.1 text means the same items); their 31 sourced exceptions per level are gone.
+- A1-15: changed to partial with the amc caveat: GUID-0740A5E1 (DISPLAY: literal, WITH NO ADVANCING), GUID-331BF2A9 (EXIT: CYCLE), GUID-2D5E9319 (method: constraints-paragraph), GUID-CC6330AE (MOVE: sending literal). The other 11 (195508FF, 3D15DAE2, 4E4ADEB5, AF08148C, C37C8AC1, F772A985, D782A2EF, 52989D8B, HRLHLHDRMF01/02/08IMG) agree with the 2.1 text; each spec has a # line saying which.
+- MF_STRICT moves: 583/200/87 -> 542/169/77 (MF:19), 430/131/83 -> 389/100/73, 391/171/55 -> 350/140/45, 337/183/47 -> 296/152/37, 147/102/19 -> 106/71/9: -10 gaps (RM brace), -31 sourced (naming of 5654E958 27 + PDF605 4). Net against before T0102: +3 sourced per level, gaps unchanged.
+- Docs: compatibility.md note 4 (table, bullet) en/zh/ja; compatibility-notes.md 2.x bullet en/zh/ja; evidence.md T0102 bullets en/zh/ja; todo.md gaps 77/73/45/37/9, RM 2.0 item removed; syntax-diagrams/mf.md en/zh/ja.
+- Tests: parser diagrams 10/10, dialects 121/121, rules manual_pages 2/2, cargo check --workspace --tests 0 warnings. Golden full, semantics/interp, NIST not run (no .kg or core change).
 
 ## Notes for others
 

@@ -34,6 +34,7 @@ PM 2026-12-22: research part only; no doc/code edits; downloads into reference/ 
 - 07:00 rules: options.rs:3278 gives TRUNCINC Effect::None, so a late $SET passes `does_same` (options.rs:1225) and is silently taken; range 8..255 already refused (options.rs:3277, test 3590).
 - 07:02 Wayback: availability API returned a VC 6.0 snapshot of HRCDRHCDIR93, but the CDX API and the snapshot fetch answered 503 "Temporarily Offline". ED 12.0 MFA "About Panvalet/Librarian" pages (docs-be bundle enterprisedevelopereclwin_ug_120, lbg1742952302685_1, zhg1742952303201_1, ecq1742952302600_1) fetched: Mainframe Access installation, no column rule; not kept.
 - 07:04 reference/: 6 pages copied into micro-focus/visual-cobol-12.0-en/, 6 lines in sources.tsv, 6 SHA256SUMS lines, 1 README row (after line 94). Not committed.
+- 07:10 background scan of reference/micro-focus finished: the English "contiguous sequence of upper-case characters starting in Area A or Area B" wording appears only in the PANVALET directive pages (cyadir of OC 4.1, OCDS 4.1.40 and 4.2, SE 1.0, 2.0, 2.0.11 SP1, 2.2 SP1; VC 12.0 J4cMXaAKOg3eOwXUuYa1dg), never in a Language Reference. The conclusion is unchanged.
 
 ## Result
 
