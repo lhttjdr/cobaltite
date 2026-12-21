@@ -30,3 +30,5 @@ Branch from main after batch 191.
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 PM: add to the registration list: from T0154 (tasks/T0154-euc-halfwidth-kana-columns.md Notes) reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html, msg12-{nlk1742953220937,rmb1742953221009,oan1742953221084}.json, reference/oracle/t0154/J06341-01.pdf (+ j.txt); from T0068 (tasks/T0068-tsql.md) reference/microsoft/sql-server-tsql/ (19 pages, sources.tsv has the URLs).

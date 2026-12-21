@@ -5,16 +5,16 @@ owner: runtime-engineer
 priority: 2
 size: M
 estimate_h: 0.8
-actual_min: 52
+actual_min: 69
 progress: 100
-state: running
+state: review
 worktree: ../koopa-rs-t0134-undefined-follow-move
 branch: t0134-undefined-follow-move
 depends: [T0110]
 claims: [as listed]
 evidence: [IBM 6.4 LR p.403 "Elementary moves", p.405 "Group moves"; docs/evidence.md#ibm-rest-of-area]
-commits: [d8342fb7e, 6f03c7047, ed8c6c403]
-updated: 2026-12-22 03:28
+commits: [d8342fb7e, 6f03c7047, ed8c6c403, 6b133bd3c]
+updated: 2026-12-22 03:46
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ Added 2026-12-22 01:58 from the T0110 review (Log 01:58): a group sender moved t
 - 2026-12-22 03:14 → 03:22 reviewer (8 min, re-review, not in actual_min)
 - 2026-12-22 03:29 → 03:31 reviewer (2 min, round-3 review, not in actual_min)
 - 2026-12-22 03:23 → 03:28 runtime-engineer (5 min, round 3 tests + commit; code and tests written before 03:23 counted in the session before)
+- 2026-12-22 03:29 → 03:46 runtime-engineer (17 min, round 4: CALL leak)
 
 ## Log
 
@@ -65,6 +66,7 @@ Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
 - Docs: compatibility.md en/zh/ja (rest-of-area bullets), native.md en/zh/ja (cbl_carry_*), todo.md (10 stops, two kinds).
 - Review fixes 6f03c7047: forgetting statements forget only what they change (undefined::forgotten: ACCEPT, STRING, UNSTRING, INSPECT); unknown ones (CALL etc.) clear all and turn carrying off for the program (Program::carries_undefined), restoring the refusal at the MOVE and the T0110 cut; MF ACCEPT FROM ENVIRONMENT marks are refused at the MOVE (HRLHLHPDF801). Tests options.rs ibm_rest_of_area_forgetting, outside.rs, java UACCEPT/UACCEPTW/USTRING/DACCEPT/DSTRING, compile undefined-accept-ibm.cbl.
 - Round 3 ed8c6c403 (conservative): STRING/UNSTRING/INSPECT check all they use (receivers too, undefined::forgetting_uses) and count as unknown changes (forgotten None), so a program with them carries no marks; carrying only into own non-GLOBAL, non-EXTERNAL storage (Program::global_storage; LINKAGE is not Area::Own), a MOVE of marked bytes to LINKAGE/GLOBAL/EXTERNAL refused at the MOVE. Tests: options.rs ibm_rest_of_area_forgetting (rewritten), ibm_rest_of_area_moved_to_linkage; java USTRINGW/USTRINGR/USTRINGI/UUNSTRING/UTALLY/UREPLACE/UGLOBAL/UEXTERNAL/DSTRING/DINSPECT + group "undefined moved to linkage"; compile undefined-{string,inspect,global,linkage}-ibm. Stray options.rs.n, undefined.rs.new removed. IX217A/SQ224A still end (no STRING/UNSTRING/INSPECT/CALL in them).
+- Round 4 6b133bd3c: a CALL in the caller forgot marks a called program carried into its own WORKING-STORAGE (kept between calls). Now only the first program of a run carries; any other which can return (USING, or a reachable End::Leave: GOBACK, EXIT PROGRAM, end of the procedure division; reachability taken widely from entry, ENTRYs, procedure starts, declaratives, SORT/ALTER targets) does not (undefined::can_return, not_first; applied in lower for id>0, in ir::join for later files, in Java translate for programs after the first). The first program carrying has no CALL, so no other program runs. Tests: options.rs ibm_rest_of_area_kept_between_calls, java group "undefined kept between calls", compile undefined-calls-ibm. Stray files: already deleted in ed8c6c403 (delete mode).
 - Open: (1) Java follows carrying only in MOVE statements; for WRITE/REWRITE/RELEASE FROM and the like it checks the sender as used (stricter than run). (2) Java converts a group moved to a numeric item ('ABC   ' is not a number) where run moves bytes: Java gap independent of this task, its cross-check case left out. (3) Merge: T0129 adds a todo item on IX217A/SQ224A that this settles; delete it when merging.
 
 ## Notes for others
@@ -76,3 +78,4 @@ Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
 
 - 2026-12-22 05:35 pm: re-review 03:22: STRING/UNSTRING/INSPECT and GOBACK into LINKAGE/EXTERNAL still leak; sent back with the conservative rule (check inputs; those receivers are unknown changes; carry only into own WS/LS). Stray files to remove.
 - 2026-12-22 03:28 runtime-engineer: round 3 committed ed8c6c403. EC2: check --workspace --tests 0 warnings; interp/ir/runtime/native all ok; java files_and_calls 16/16; cli compile 7/7; manual_pages 2/2; NIST 16 programs plain 4/4, Java 16/16 same in GC/IBM/ISO1985, compiled 16/16 each; IX217A/SQ224A still ended for IBM (IBM.tsv unchanged). state review.
+- 2026-12-22 03:46 runtime-engineer: round 4 committed 6b133bd3c (option b with the run's first program as the known main; option a would need every clear-all limited per program in three back ends). EC2: check 0 warnings; interp/ir/runtime/native all ok; java files_and_calls 16/16; cli compile 7/7; manual_pages 2/2; NIST 16 programs plain 4/4, Java 16/16 same x3, compiled 16/16 x3; IX217A/SQ224A still end (IBM.tsv unchanged). state review.

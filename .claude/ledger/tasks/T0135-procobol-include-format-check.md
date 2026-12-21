@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree:
 branch:
-depends: [T0123]
+depends: [T0123, T0122]
 claims: [Pro*COBOL line check of T0123, EXEC SQL INCLUDE handling]
 evidence: [see tasks/T0123-procobol-format-ireclen.md and tasks/done/T0069-*.md]
 commits: []
@@ -30,3 +30,4 @@ From T0123 (Open): lines of files brought in by EXEC SQL INCLUDE are not checked
 ## Result
 
 ## Notes for others
+- 2026-12-22 PM: now also depends on T0122 (both may touch crates\/cobaltite-parser preprocessing).

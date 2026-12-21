@@ -7,7 +7,7 @@ priority: high
 size: M
 estimate_h: 1.2
 actual_min: 0
-progress: 0
+progress: 55
 started: 2026-12-22 03:28
 finished:
 worktree: ../koopa-rs-t0119-cics-xopts
@@ -19,7 +19,7 @@ claims: [CICS translator options parsing (CBL XOPTS, CICSECM directive), cics te
   - docs/{,zh/,ja/}cics.md: translator options
 evidence: []
 commits: []
-updated: 2026-12-22 00:48
+updated: 2026-12-22 03:41
 ---
 
 ## Brief
@@ -32,6 +32,8 @@ User-approved follow-up of T0071 (tasks/T0071-cics-ims-implementations.md, Resul
 ## Log
 
 - 2026-12-22 00:48 pm: created
+- 2026-12-22 03:28 runtime-engineer: started; pages from T0071 + APG 5.3 pp. 79-96 re-read (pdftotext), ED HRCDRHCDIR9K, HRCORHCPRE01-07
+- 2026-12-22 03:41 runtime-engineer: code: rules options.rs cics_translator (CICS('..') and XOPTS), cics_ecm (CICSECM, outside only), Settings.cics_linkage; ir cics_header/without_linkage (NOLINKAGE); semantics commarea_parameter; tests rules/tests/cics_translator.rs, interp/tests/cics_options.rs. Outside claims: crates/cobaltite-ir/src/{cics,lower}.rs, crates/cobaltite-semantics/src/calls.rs (no running task claims them). progress 55 (code+tests written, not run; docs left)
 
 ## Result
 
