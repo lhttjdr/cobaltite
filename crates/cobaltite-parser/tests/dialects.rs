@@ -4067,7 +4067,18 @@ fn micro_focus_managed_by_level() {
     ] {
         by_level(source, 12);
     }
-    by_level(&program("01 A PIC X.", "TRY DISPLAY A CATCH DISPLAY 'X' END-TRY."), 12);
+    // TRY of level 12 names identifier-1 in each CATCH (lrpdfc0h.gif of Server Express 5.0, lhpdfc0h
+    // of Net Express 5.0). From level 16 the English Language Reference of Enterprise Developer 2.1
+    // (HRLHLHPDFC0H) lets identifier-1, CATCH and FINALLY be omitted, as the managed COBOL reference
+    // of 2.1 (GUID-A29D74AC) draws TRY without CATCH.
+    by_level(&program("01 A PIC X.\n01 E1 OBJECT REFERENCE.", "TRY DISPLAY A CATCH E1 DISPLAY 'X' END-TRY."), 12);
+    for statements in [
+        "TRY DISPLAY A CATCH DISPLAY 'X' END-TRY.",
+        "TRY DISPLAY A FINALLY DISPLAY 'X' END-TRY.",
+        "TRY DISPLAY A END-TRY.",
+    ] {
+        by_level(&program("01 A PIC X.", statements), 16);
+    }
     for source in [
         "CLASS-ID C1 SHARING PARENT.\nEND CLASS C1.\n".to_string(),
         "CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 1\nEND PROPERTY.\nEND CLASS C1.\n".to_string(),

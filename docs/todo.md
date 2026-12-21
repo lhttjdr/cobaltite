@@ -981,12 +981,12 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       subscripts, identifier format 2, the condition-name entry, and 10 families which the Japanese pages
       lack. The 6 images of 2.1 fetched from the Wayback Machine for this wait for a place in `reference/`. What is still to do with them:
       - fetch from the Wayback Machine the English images of 2.1 which are not here (`ENUMID2010IMG`,
-        `OPERATORIDEXT2010IMG`, GUID-56C6A560 of `TRY`, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`,
+        `OPERATORIDEXT2010IMG`, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`,
         `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG` and 13 more had no capture on 2026-12-21, or the archive was
         offline) and compare them with 3.0; where they have its bytes, drop the spec `@2.1…` of the Japanese
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
         below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
-        B-RIGHT, `UNBOUNDED`, `CATCH` without an identifier);
+        B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence.md);
       - `lrpdf605` (relation condition), `lrpdf307`, `lrpdf607` and `lrfrnt01` still to read.
     - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
       versions, an `@<versions>` spec or `before:`;

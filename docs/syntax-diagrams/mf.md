@@ -1,6 +1,6 @@
 # Syntax diagrams: Micro Focus
 
-654 of 654 diagrams of the newest version are transcribed, in 828 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
+654 of 654 diagrams of the newest version are transcribed, in 827 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
 
 The column "Strict mode": ✔ checked by the test; `known:` the number of sentences which the grammar does otherwise on purpose, each with its reason in the spec; `before:` what the levels before the first version of the diagram do with its syntax; ✘ not transcribed; – no syntax to check. The versions are those of each specification file.
 
@@ -450,7 +450,7 @@ Part 2: the procedure division, the statements from ALTER to XML, Enterprise Dev
 | UNSTRING 文 (UNSTRING statement) `unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9` | HRLHLHPDFC0B | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9.ebnf) 5.0-12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9@3.0-4.0.ebnf) 2.1-4.0 | ✔ |
 | XML PARSE 文 (XML PARSE statement) `HRLHLHPDFC48IMG` | HRLHLHPDFC0F | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC48IMG.ebnf) 3.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC48IMG@12.0.ebnf) 11.0 12.0 | ✔ |
 | XML GENERATE 文 (XML GENERATE statement) `HRLHLHPDFC49IMG` | HRLHLHPDFC0G | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG.ebnf) 2.3-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@12.0.ebnf) 11.0 12.0<br>[@2.1](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@2.1.ebnf) 2.1<br>[@2.2-2.2U2](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@2.2-2.2U2.ebnf) 2.2-2.2U2 | ✔ (known: 12) |
-| TRY 文 (TRY statement) `GUID-56C6A560-8839-425B-8576-009A1C30B1ED` | HRLHLHPDFC0H | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED.ebnf) 3.0-12.0<br>[@2.1-2.3](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 2) |
+| TRY 文 (TRY statement) `GUID-56C6A560-8839-425B-8576-009A1C30B1ED` | HRLHLHPDFC0H | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED.ebnf) 2.1-12.0 | ✔ |
 
 ## `b4`
 

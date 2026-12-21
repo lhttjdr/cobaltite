@@ -1,6 +1,6 @@
 # 構文図: Micro Focus
 
-最新版の構文図 654 個のうち 654 個を転記済みで、仕様は 828 個です（`crates/cobaltite-parser/tests/diagrams/mf/`）。版：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
+最新版の構文図 654 個のうち 654 個を転記済みで、仕様は 827 個です（`crates/cobaltite-parser/tests/diagrams/mf/`）。版：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
 
 「厳格モード」の列：✔ テストで確認。`known:` 文法がわざと別に扱う文の数（理由はそれぞれ仕様にあります）。`before:` 図の最初の版より前のレベルがその構文をどう扱うか。✘ 未転記。– 確かめる構文がない。版は仕様ファイルごとの版です。
 
@@ -450,7 +450,7 @@ Part 2: the procedure division, the statements from ALTER to XML, Enterprise Dev
 | UNSTRING 文 `unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9` | HRLHLHPDFC0B | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9.ebnf) 5.0-12.0<br>[@3.0-4.0](../../../crates/cobaltite-parser/tests/diagrams/mf/unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9@3.0-4.0.ebnf) 2.1-4.0 | ✔ |
 | XML PARSE 文 `HRLHLHPDFC48IMG` | HRLHLHPDFC0F | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC48IMG.ebnf) 3.0-11.0<br>[@12.0](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC48IMG@12.0.ebnf) 11.0 12.0 | ✔ |
 | XML GENERATE 文 `HRLHLHPDFC49IMG` | HRLHLHPDFC0G | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG.ebnf) 2.3-11.0<br>[@12.0](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@12.0.ebnf) 11.0 12.0<br>[@2.1](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@2.1.ebnf) 2.1<br>[@2.2-2.2U2](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@2.2-2.2U2.ebnf) 2.2-2.2U2 | ✔ (known: 12) |
-| TRY 文 `GUID-56C6A560-8839-425B-8576-009A1C30B1ED` | HRLHLHPDFC0H | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED.ebnf) 3.0-12.0<br>[@2.1-2.3](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 2) |
+| TRY 文 `GUID-56C6A560-8839-425B-8576-009A1C30B1ED` | HRLHLHPDFC0H | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED.ebnf) 2.1-12.0 | ✔ |
 
 ## `b4`
 

@@ -4432,14 +4432,18 @@ def tryStatement = %only(MF>=12 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICON
     'TRY'
       [nestedStatements]
     # [Fujitsu] At least one CATCH or FINALLY (syntax rule 2, p. 656 of V12.2).
-    # [MF] CATCH names an identifier in the pictures of Enterprise Developer 2.1 to 2.3: lrpdfc0h of
-    # the Language Reference (GUID-56C6A560@2.1-2.3) and GUID-A29D74AC of the managed COBOL reference
-    # (with the bytes of 3.0); 3.0 (level 19, GUID-56C6A560) makes it optional. TRY without CATCH is
-    # in the managed COBOL reference of 2.1 (GUID-A29D74AC), so at every level.
-    ( ( catchPhrase : 'CATCH' (dataName [AS typeName] | %except(MF<19) %at (%not dataName)) [nestedStatements] )+
+    # [MF] Level 12 (Net Express and Server Express 5.0, the first TRY): one or more CATCH, each with
+    # identifier-1 (lrpdfc0h.gif of Server Express 5.0 and 5.1, Japanese; the general rules of lhpdfc0h
+    # of Net Express 5.0 examine identifier-1 of each CATCH and say nothing of leaving it out). From
+    # level 16: the English Language Reference of Enterprise Developer 2.1 (HRLHLHPDFC0H, which draws
+    # GUID-56C6A560 of 3.0) makes CATCH, FINALLY and identifier-1 optional ("If identifier-1 is
+    # omitted, it is equivalent to specifying the special register EXCEPTION-OBJECT"); the managed
+    # COBOL reference of 2.1 (GUID-A29D74AC) draws TRY without CATCH too. The Japanese pages of 2.1 to
+    # 2.3 keep the picture of 5.0. No page of levels 13 to 15 is known: they keep the rule of 12.
+    ( ( catchPhrase : 'CATCH' (dataName [AS typeName] | %except(MF<16) %at (%not dataName)) [nestedStatements] )+
       [ finallyPhrase : 'FINALLY' [nestedStatements] ]
-    | ( finallyPhrase : 'FINALLY' [nestedStatements] )
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
+    | ( finallyPhrase : %except(MF<16) 'FINALLY' [nestedStatements] )
+    | %only(MF>=16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
     )
     'END-TRY'
 end
