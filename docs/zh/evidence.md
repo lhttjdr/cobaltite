@@ -738,7 +738,12 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
     - 任何 FORALL 之前，SQL%BULK_EXCEPTIONS.COUNT 和 `(i)` 是 ORA-06531；下标为 0 或大于 COUNT 是 ORA-06532；NULL 下标是 ORA-06502 "NULL index table key value"。
   - 下界大于上界的范围（`FORALL i IN 5 .. 1`，或 INDICES OF ... BETWEEN）什么也不做：SQL%ROWCOUNT、SQL%FOUND、SQL%BULK_ROWCOUNT 和 SQL%BULK_EXCEPTIONS 保持原样（实测：之前更新的一行仍在，SQL%BULK_ROWCOUNT(1) 仍是 ORA-06531）。
   - 空集合的 VALUES OF 不执行迭代：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%BULK_ROWCOUNT 为空（取下标是 ORA-06532），SQL%BULK_EXCEPTIONS.COUNT 为 0。
-  - 拒绝：DML 语句中放入标量的 RETURNING INTO（Oracle 报 ORA-01422 DML Returning: Too many rows；RETURNING BULK COLLECT INTO 已实现，见上），以及这里所列以外种类的集合的 INDICES OF。
+  - **FORALL ... INDICES OF 和 VALUES OF**（LR 23 第 14 章 FORALL Statement，14-106 和 14-107；2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 forall.toml。
+    - 编译时，每个错误之后都在关键字 INDICES 或 VALUES 处报 `PL/SQL: Statement ignored`，且不检查 DML 语句（不报 PLS-00435）：未声明的名字在名字处是 PLS-00201；不是集合的变量，以及以 VARCHAR2 为下标类型的关联数组，在名字处是 PLS-00668 `Type of expression should be a collection type`。
+    - VALUES OF：任何元素的 VARRAY 在类型的 VARRAY 处是 PLS-00707 `unsupported construct or internal error [2645]`；元素不是 PLS_INTEGER、BINARY_INTEGER 或其子类型（NUMBER、INTEGER、记录）的集合在类型的 TABLE 处是 PLS-00667 `Element type of associative array should be pls_integer or binary_integer`。BINARY_INTEGER、NATURAL、SIMPLE_INTEGER 和 POSITIVE 可以使用。
+    - INDICES OF 接受元素为记录的关联数组（DML 语句中可用 `a(i).n`）、稀疏嵌套表和带 BETWEEN 的 VARRAY；VALUES OF 稀疏的 PLS_INTEGER 嵌套表跳过已删除的元素。
+    - 集合没有的元素（关联数组没有该键、已删除的元素、超出末尾、VARRAY 的下标 0、未初始化的集合）在它的迭代处是 ORA-22160 `element at index [i] does not exist`：SQL%ROWCOUNT 是之前迭代的行数（1、1、2、0 和 0）。VALUES OF 的 NULL 值在之前迭代之后是 ORA-22160 `element at index [null] does not exist`（SQL%ROWCOUNT 为 1）。带 SAVE EXCEPTIONS 时两者都被保存：ORA-24381，SQL%ROWCOUNT 为 2，ERROR_INDEX 为 2，ERROR_CODE 为 22160。
+  - 拒绝：DML 语句中放入标量的 RETURNING INTO（Oracle 报 ORA-01422 DML Returning: Too many rows；RETURNING BULK COLLECT INTO 已实现，见上）。
 - **WHERE CURRENT OF**（LR 23 第 14 章 UPDATE Statement Extensions、DELETE Statement Extension；第 7 章 7-53，SELECT FOR UPDATE and FOR UPDATE Cursors；SQL Language Reference 23，SELECT，FOR UPDATE Clause；Oracle Free 23.26.4 实测）。用例在 cursors.toml 和 tests/sessions.rs。
   - UPDATE 和 DELETE 修改声明为 FOR UPDATE 的显式游标上一次 FETCH 取到的行，SQL%ROWCOUNT 为 1。下一次 FETCH 移到下一行；不再 FETCH 时再次修改同一行；COMMIT 或 ROLLBACK 之后仍修改当前行。
   - FETCH 之前，或 FETCH 没有取到行之后，是 ORA-01410 `The ROWID is invalid.`；游标未打开或已关闭是 ORA-01001 `cursor number is invalid or does not exist`，都带语句所在的 ORA-06512 行。

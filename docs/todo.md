@@ -278,7 +278,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         (input.md, evidence.md); WHERE CURRENT OF on explicit FOR UPDATE cursors (from blocks and
         stored subprograms, with database and answers), FORALL SAVE EXCEPTIONS with
         SQL%BULK_EXCEPTIONS, an empty VALUES OF collection and a lower bound above the upper
-        (tests/cases/cursors.toml and sql.toml, tests/sessions.rs);
+        (tests/cases/cursors.toml and sql.toml, tests/sessions.rs); FORALL INDICES OF and
+        VALUES OF collections of all kinds, their compile errors (PLS-00668, PLS-00667,
+        PLS-00707, PLS-00201 at INDICES or VALUES), ORA-22160 of a missing element or a NULL
+        value and `a(i).f` in the DML statement (tests/cases/forall.toml);
       - the numeric and math functions of SQL in expressions (ABS, CEIL, FLOOR, MOD, REMAINDER
         with a half to the even integer, POWER with fractional exponents, SQRT, EXP, LN, LOG, SIGN,
         ROUND and TRUNC of numbers, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, SINH, COSH, TANH,
@@ -293,9 +296,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         block"): whether the interpreter is to give it too, as the database path does, or not;
       - in static SQL: WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a collection,
         RETURNING INTO single-row and BULK COLLECT, FORALL (with and without SAVE EXCEPTIONS, SQL%BULK_ROWCOUNT,
-        SQL%BULK_EXCEPTIONS, empty VALUES OF and a lower bound above the upper), WHERE CURRENT
-        OF and the positions of ORA-00913/00947 of SELECT INTO are done (input.md);
-        more than one record target stays refused; columns and variables of
+        SQL%BULK_EXCEPTIONS, empty VALUES OF and a lower bound above the upper, INDICES OF and
+        VALUES OF of all kinds), WHERE CURRENT OF and the positions of ORA-00913/00947 of
+        SELECT INTO are done (input.md); more than one record target stays refused; columns and variables of
         DATE, TIMESTAMP, RAW, ROWID and BOOLEAN are done (input.md); columns and variables of
         other types;
       - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,

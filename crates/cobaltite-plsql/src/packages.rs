@@ -68,6 +68,7 @@ pub(super) fn builtin_type(name: &[Name]) -> Option<Type> {
             kind: CollectionKind::Associative { by_text: None },
             element: element(),
             not_null: false,
+            defined: Pos::default(),
         }))),
         ["DBMSOUTPUT_LINESARRAY"] | ["SYS", "DBMSOUTPUT_LINESARRAY"] => Some(Type::Collection(Rc::new(CollectionType {
             id: LINESARRAY,
@@ -75,6 +76,7 @@ pub(super) fn builtin_type(name: &[Name]) -> Option<Type> {
             kind: CollectionKind::Varray { limit: 2147483647 },
             element: element(),
             not_null: false,
+            defined: Pos::default(),
         }))),
         _ => None,
     }

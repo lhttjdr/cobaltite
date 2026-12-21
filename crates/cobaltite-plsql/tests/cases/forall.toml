@@ -1,0 +1,198 @@
+# FORALL with INDICES OF and VALUES OF collections of each kind (PL/SQL Language Reference 23,
+# ch. 13, "FORALL Statement"; ch. 14, "FORALL Statement", 14-105 to 14-107). The cases need the
+# table of `setup`: the interpreter runs them with Oracle Database (cobaltite-description, the
+# feature `oracle`), as Oracle Database itself does. Values are those of Oracle AI Database 26ai
+# Free 23.26.4 (docs/evidence.md).
+
+setup = [
+  "DROP TABLE IF EXISTS PLSQL_FA",
+  "CREATE TABLE PLSQL_FA (N NUMBER, S VARCHAR2(10))",
+]
+cleanup = ["DROP TABLE PLSQL_FA"]
+
+[[case]]
+name = "INDICES OF an associative array indexed by VARCHAR2 is PLS-00668"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF NUMBER INDEX BY VARCHAR2(10); a T; BEGIN a('x') := 1; FORALL i IN INDICES OF a INSERT INTO PLSQL_FA VALUES (1, 'a'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 105:",
+  "PLS-00668: Type of expression should be a collection type",
+  "ORA-06550: line 1, column 94:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "VALUES OF an associative array indexed by VARCHAR2 is PLS-00668"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER INDEX BY VARCHAR2(10); a T; TYPE U IS TABLE OF NUMBER; b U := U(5); BEGIN a('x') := 1; FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'b'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 149:",
+  "PLS-00668: Type of expression should be a collection type",
+  "ORA-06550: line 1, column 139:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "INDICES OF a variable which is no collection is PLS-00668"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106; measured on Oracle Free 23.26.4"
+block = "DECLARE a NUMBER := 1; TYPE U IS TABLE OF NUMBER; b U := U(5); BEGIN FORALL i IN INDICES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'c'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 93:",
+  "PLS-00668: Type of expression should be a collection type",
+  "ORA-06550: line 1, column 82:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "INDICES OF a name which is not declared is PLS-00201"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE U IS TABLE OF NUMBER; b U := U(5); BEGIN FORALL i IN INDICES OF zz INSERT INTO PLSQL_FA VALUES (b(i), 'd'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 78:",
+  "PLS-00201: identifier 'ZZ' must be declared",
+  "ORA-06550: line 1, column 67:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "VALUES OF a nested table of NUMBER is PLS-00667 at the type"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107 (index_collection of PLS_INTEGER or BINARY_INTEGER); measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF NUMBER; a T := T(1); TYPE U IS TABLE OF NUMBER; b U := U(5); BEGIN FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'e'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PLS-00667: Element type of associative array should be pls_integer or binary_integer",
+  "ORA-06550: line 1, column 107:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "VALUES OF an associative array of INTEGER is PLS-00667 at the type"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF INTEGER INDEX BY PLS_INTEGER; a T; TYPE U IS TABLE OF NUMBER; b U := U(5); BEGIN a(4) := 1; FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'f'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PLS-00667: Element type of associative array should be pls_integer or binary_integer",
+  "ORA-06550: line 1, column 132:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "VALUES OF a varray of PLS_INTEGER is PLS-00707 at the type"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS VARRAY(3) OF PLS_INTEGER; a T := T(1); TYPE U IS TABLE OF NUMBER; b U := U(5); BEGIN FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'g'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PLS-00707: unsupported construct or internal error [2645]",
+  "ORA-06550: line 1, column 116:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "VALUES OF associative arrays of BINARY_INTEGER, NATURAL and SIMPLE_INTEGER"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; ch. 4, Predefined Subtypes of PLS_INTEGER; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T1 IS TABLE OF BINARY_INTEGER INDEX BY PLS_INTEGER; a1 T1; TYPE T2 IS TABLE OF NATURAL INDEX BY PLS_INTEGER; a2 T2; TYPE T3 IS TABLE OF SIMPLE_INTEGER INDEX BY PLS_INTEGER; a3 T3; TYPE U IS TABLE OF NUMBER; b U := U(5, 6); BEGIN a1(9) := 2; a2(9) := 1; a3(4) := 2; a3(5) := 1; FORALL i IN VALUES OF a1 INSERT INTO PLSQL_FA VALUES (b(i), 'h'); :1 := SQL%ROWCOUNT; FORALL i IN VALUES OF a2 INSERT INTO PLSQL_FA VALUES (b(i), 'h'); :2 := SQL%ROWCOUNT; FORALL i IN VALUES OF a3 INSERT INTO PLSQL_FA VALUES (b(i), 'h'); :3 := SQL%ROWCOUNT; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "VALUES OF with a NULL element is ORA-22160 at that iteration"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER; a T := T(1, NULL, 2); TYPE U IS TABLE OF NUMBER; b U := U(5, 6); BEGIN FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'k'); EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "ORA-22160: element at index [null] does not exist" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "VALUES OF with an index which the bound collection does not have is ORA-22160"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER; a T := T(2, 3); TYPE U IS TABLE OF NUMBER; b U := U(5, 6); BEGIN FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'm'); EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "ORA-22160: element at index [3] does not exist" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "a range of FORALL past the end of the bound collection is ORA-22160"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE U IS TABLE OF NUMBER; b U := U(5, 6); BEGIN FORALL i IN 1 .. 3 INSERT INTO PLSQL_FA VALUES (b(i), 'n'); EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "ORA-22160: element at index [3] does not exist" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "INDICES OF an associative array of records, a sparse nested table and a varray BETWEEN"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE R IS RECORD (n NUMBER); TYPE T IS TABLE OF R INDEX BY PLS_INTEGER; a T; TYPE N IS TABLE OF NUMBER; b N := N(1, 2, 3); TYPE V IS VARRAY(3) OF NUMBER; c V := V(1, 2); BEGIN a(3).n := 7; a(5).n := 8; FORALL i IN INDICES OF a INSERT INTO PLSQL_FA VALUES (a(i).n, 'p'); :1 := SQL%ROWCOUNT; b.DELETE(2); FORALL i IN INDICES OF b INSERT INTO PLSQL_FA VALUES (b(i), 'p'); :2 := SQL%ROWCOUNT; FORALL i IN INDICES OF c BETWEEN 2 AND 9 INSERT INTO PLSQL_FA VALUES (c(i), 'p'); :3 := SQL%ROWCOUNT; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "2" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "VALUES OF a sparse nested table skips the deleted elements"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER; a T := T(2, 1, 2); TYPE U IS TABLE OF NUMBER; b U := U(5, 6); BEGIN a.DELETE(2); FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 'q'); :1 := SQL%ROWCOUNT; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "an element which is missing in the bound collection is ORA-22160: associative array, deleted, uninitialized, varray index 0"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE A IS TABLE OF NUMBER INDEX BY PLS_INTEGER; b1 A; TYPE U IS TABLE OF NUMBER; b2 U := U(5, 6, 7); b3 U; TYPE V IS VARRAY(5) OF NUMBER; b4 V := V(5, 6); BEGIN b1(1) := 5; b1(3) := 6; b2.DELETE(2); BEGIN FORALL i IN 1 .. 3 INSERT INTO PLSQL_FA VALUES (b1(i), 'r'); EXCEPTION WHEN OTHERS THEN :1 := SQLERRM || ' ' || SQL%ROWCOUNT; END; BEGIN FORALL i IN 1 .. 3 INSERT INTO PLSQL_FA VALUES (b2(i), 'r'); EXCEPTION WHEN OTHERS THEN :2 := SQLERRM || ' ' || SQL%ROWCOUNT; END; BEGIN FORALL i IN 1 .. 3 INSERT INTO PLSQL_FA VALUES (b3(i), 'r'); EXCEPTION WHEN OTHERS THEN :3 := SQLERRM || ' ' || SQL%ROWCOUNT; END; BEGIN FORALL i IN 0 .. 1 INSERT INTO PLSQL_FA VALUES (b4(i), 'r'); EXCEPTION WHEN OTHERS THEN :4 := SQLERRM || ' ' || SQL%ROWCOUNT; END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "ORA-22160: element at index [2] does not exist 1" },
+  { value = "ORA-22160: element at index [2] does not exist 1" },
+  { value = "ORA-22160: element at index [1] does not exist 0" },
+  { value = "ORA-22160: element at index [0] does not exist 0" },
+]
+database = true
+
+[[case]]
+name = "VALUES OF an associative array with a NULL value is ORA-22160 at that iteration"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; a T; TYPE U IS TABLE OF NUMBER; b U := U(5, 6); BEGIN a(1) := 1; a(2) := NULL; FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 's'); EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "ORA-22160: element at index [null] does not exist" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "VALUES OF with a NULL element, not handled: ORA-22160 and the line of the block"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER; a T := T(1, NULL); TYPE U IS TABLE OF NUMBER; b U := U(5, 6); BEGIN FORALL i IN VALUES OF a INSERT INTO PLSQL_FA VALUES (b(i), 't'); END;"
+error = 22160
+message = [
+  "ORA-22160: element at index [null] does not exist",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-22160/",
+]
+database = true
+
+[[case]]
+name = "SAVE EXCEPTIONS saves ORA-22160 of a NULL value of VALUES OF and of a deleted element"
+manual = "LR 23, ch. 13, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE T IS TABLE OF PLS_INTEGER; a T := T(1, NULL, 2); TYPE U IS TABLE OF NUMBER; b U := U(5, 6); c U := U(5, 6, 7); BEGIN c.DELETE(2); BEGIN FORALL i IN VALUES OF a SAVE EXCEPTIONS INSERT INTO PLSQL_FA VALUES (b(i), 'u'); EXCEPTION WHEN OTHERS THEN :1 := SQLCODE || ' ' || SQL%ROWCOUNT || ' ' || SQL%BULK_EXCEPTIONS(1).ERROR_INDEX || ' ' || SQL%BULK_EXCEPTIONS(1).ERROR_CODE; END; BEGIN FORALL i IN 1 .. 3 SAVE EXCEPTIONS INSERT INTO PLSQL_FA VALUES (c(i), 'u'); EXCEPTION WHEN OTHERS THEN :2 := SQLCODE || ' ' || SQL%ROWCOUNT || ' ' || SQL%BULK_EXCEPTIONS(1).ERROR_INDEX || ' ' || SQL%BULK_EXCEPTIONS(1).ERROR_CODE; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "-24381 2 2 22160" }, { value = "-24381 2 2 22160" }]
+database = true

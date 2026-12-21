@@ -122,6 +122,10 @@ pub struct CollectionType {
     pub element: Type,
     /// NOT NULL of the elements.
     pub not_null: bool,
+    /// Where TABLE or VARRAY of its definition is (the default for a type which Oracle defines):
+    /// errors of the type itself are there (measured on Oracle Free 23.26.4: PLS-00667 and
+    /// PLS-00707 of FORALL ... VALUES OF).
+    pub defined: crate::ast::Pos,
 }
 
 /// The family of a type, for whether a value fits it without a conversion.

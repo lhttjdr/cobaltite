@@ -166,8 +166,8 @@ pub enum TypeDefinition {
     /// RECORD (field_definition, ...).
     Record(Vec<FieldDefinition>),
     /// TABLE OF datatype [NOT NULL], with INDEX BY and the type of its index for an associative
-    /// array.
-    Table { element: DataType, not_null: bool, index: Option<DataType> },
+    /// array; TABLE is at `at`.
+    Table { element: DataType, not_null: bool, index: Option<DataType>, at: Pos },
     /// VARRAY (size_limit) OF datatype [NOT NULL], also VARYING ARRAY, which begins at `at`.
     Varray { limit: Size, element: DataType, not_null: bool, at: Pos },
     /// REF CURSOR (LR 23, ch. 14, "Cursor Variable Declaration"): a weak cursor variable type
@@ -323,10 +323,10 @@ pub struct UsingArg {
 pub enum ForallBounds {
     /// lower_bound .. upper_bound.
     Range { low: Expr, high: Expr },
-    /// INDICES OF collection [BETWEEN lower_bound AND upper_bound].
-    IndicesOf { collection: Vec<Name>, low: Option<Expr>, high: Option<Expr> },
-    /// VALUES OF index_collection.
-    ValuesOf { collection: Vec<Name> },
+    /// INDICES OF collection [BETWEEN lower_bound AND upper_bound]; INDICES is at `at`.
+    IndicesOf { collection: Vec<Name>, low: Option<Expr>, high: Option<Expr>, at: Pos },
+    /// VALUES OF index_collection; VALUES is at `at`.
+    ValuesOf { collection: Vec<Name>, at: Pos },
 }
 
 /// The statements of static SQL which a block may have (LR 23, 7.1.1, "Statements"): SELECT
