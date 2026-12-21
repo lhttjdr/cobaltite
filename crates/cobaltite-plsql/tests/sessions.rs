@@ -124,3 +124,66 @@ fn stored_packages() {
     assert_eq!(b[0].value.as_deref(), Some("10"));
     drop_object("DROP PACKAGE P", &mut session, &options).unwrap();
 }
+
+/// SQL inside a stored procedure and a package member (LR 23, ch. 7, "Static SQL"; ch. 15,
+/// "CREATE PROCEDURE Statement", "CREATE PACKAGE BODY Statement"; Pro*COBOL Programmer's Guide
+/// 23, 6-16): resolved when the CREATE runs, with the parameters and the package variables as
+/// the bind variables of the answers, without a database; and the package variable written by
+/// SELECT INTO is kept in the session.
+#[test]
+fn sql_in_stored_subprograms_and_packages() {
+    use cobaltite_plsql::{create, Executed, Failed, Sql, Statement};
+    struct TestSql {
+        seen: Vec<(String, Vec<(String, Option<String>)>)>,
+    }
+    impl Sql for TestSql {
+        fn parse(&mut self, _text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+            Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            self.seen.push((s.written.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            let w = s.written.to_uppercase();
+            if s.query {
+                let rows = if w.contains("COUNT") {
+                    vec![vec![Bind { value: Some("2".into()), kind: BindKind::Number }]]
+                } else {
+                    vec![vec![Bind { value: Some("x".into()), kind: BindKind::Text }]]
+                };
+                return Ok(Executed { rows, count: 1 });
+            }
+            Ok(Executed { rows: Vec::new(), count: if w.starts_with("COMMIT") { 0 } else { 1 } })
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = TestSql { seen: Vec::new() };
+    create(
+        "CREATE OR REPLACE PROCEDURE P(A IN NUMBER, V OUT VARCHAR2) IS BEGIN INSERT INTO T (N) VALUES (A); SELECT S INTO V FROM T WHERE N = A; UPDATE T SET S = 'y' WHERE N = A; DELETE FROM T WHERE N = A; COMMIT; END;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run("DECLARE X VARCHAR2(10); BEGIN P(5, X); :1 := X; END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("x"));
+    assert!(sql.seen.iter().any(|(w, binds)| w.starts_with("INSERT INTO T ( N ) VALUES ( A )") && binds == &vec![("A".to_string(), Some("5".to_string()))]), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, _)| w.contains("SELECT S INTO V FROM T WHERE N = A")), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, _)| w.starts_with("UPDATE T")), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, _)| w.starts_with("DELETE FROM T")), "{:?}", sql.seen);
+    create("CREATE OR REPLACE PACKAGE PK AS R NUMBER := 4; PROCEDURE BUMP; END PK;", &mut sql, &mut session, &options).unwrap();
+    create(
+        "CREATE OR REPLACE PACKAGE BODY PK AS PROCEDURE BUMP IS BEGIN INSERT INTO T (N) VALUES (R); SELECT COUNT(*) INTO R FROM T; END; END PK;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN PK.BUMP; :1 := PK.R; END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("2"), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, binds)| w.starts_with("INSERT INTO T ( N ) VALUES ( R )") && binds == &vec![("R".to_string(), Some("4".to_string()))]), "{:?}", sql.seen);
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN :1 := PK.R; END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("2"));
+}

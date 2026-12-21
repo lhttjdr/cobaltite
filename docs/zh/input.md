@@ -991,7 +991,9 @@ plsql = "interpreter"
 块内的静态 SQL（SELECT INTO，也可以带 WITH 子句；INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
 
 - 有数据库时，编译块时由数据库解析每条语句，与 Oracle 相同：其中不是列的 PL/SQL 名字成为绑定变量（LR 23，附录 B）；其他名字的 ORA-00904 是编译错误。其余编译错误拒绝，因为 Oracle 报告的位置与数据库告诉解释器的不同（[evidence.md](evidence.md#plsql-static-sql)）。
-- 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；带 RETURNING INTO 的 INSERT、UPDATE 和 DELETE 取 `rows`（它返回的值）和 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中有 PL/SQL 变量时拒绝，因为只有数据库知道它是不是列：
+
+- 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；带 RETURNING INTO 的 INSERT、UPDATE 和 DELETE 取 `rows`（它返回的值）和 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中的 PL/SQL 变量是它的绑定变量，在 `with` 中按名字匹配（同名的表列写在答案的文本里）：
+
 
   ```toml
   [[sql]]

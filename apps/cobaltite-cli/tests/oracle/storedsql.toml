@@ -1,0 +1,79 @@
+format = 1
+# Only CONNECT and COMMIT WORK RELEASE among the statements of the program have answers here:
+# CREATE, DROP and CALL of stored subprograms and packages are the interpreter's, and the SQL in
+# their bodies goes to the answers of the statements, with the variables of PL/SQL as binds
+# (input.md, "The interpreter of PL/SQL").
+
+[[sql]]
+statement = "CONNECT :USR IDENTIFIED BY :PWD"
+sqlcode = 0
+
+[[sql]]
+statement = "CREATE TABLE CBL_SS_T (ID NUMBER, NAME VARCHAR2(20))"
+sqlcode = 0
+row-count = 0
+
+[[sql]]
+statement = "INSERT INTO CBL_SS_T (ID, NAME) VALUES (P_ID, P_NAME)"
+with = { P_ID = 7, P_NAME = "abc" }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT NAME INTO O_SELECT FROM CBL_SS_T WHERE ID = P_ID"
+with = { P_ID = 7 }
+rows = [["abc"]]
+
+[[sql]]
+statement = "UPDATE CBL_SS_T SET NAME = NAME || '!' WHERE ID = P_ID"
+with = { P_ID = 7 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT NAME INTO O_SELECT FROM CBL_SS_T WHERE ID = P_ID"
+with = { P_ID = 7 }
+rows = [["abc!"]]
+
+[[sql]]
+statement = "DELETE FROM CBL_SS_T WHERE ID = P_ID"
+with = { P_ID = 7 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "COMMIT"
+sqlcode = 0
+
+[[sql]]
+statement = "INSERT INTO CBL_SS_T (ID, NAME) VALUES (R + P_D, 'pkg')"
+with = { R = 100, P_D = 5 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO R FROM CBL_SS_T"
+rows = [[1]]
+
+[[sql]]
+statement = "INSERT INTO CBL_SS_T (ID, NAME) VALUES (R + P_D, 'pkg')"
+with = { R = 1, P_D = 5 }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO R FROM CBL_SS_T"
+rows = [[2]]
+
+[[sql]]
+statement = "DROP TABLE CBL_SS_T"
+sqlcode = 0
+row-count = 0
+
+[[sql]]
+statement = "COMMIT WORK RELEASE"
+sqlcode = 0
+
+[database]
+kind = "oracle:23"
+plsql = "interpreter"

@@ -304,7 +304,7 @@ impl<'v> Parser<'v> {
             None
         };
         if self.eat_symbol(";") {
-            return Ok(Subprogram { kind, name, parameters, return_type, declarations: Vec::new(), body: Vec::new(), handlers: Vec::new(), at, forward: true, stored: false, package: None });
+            return Ok(Subprogram { kind, name, parameters, return_type, declarations: Vec::new(), body: Vec::new(), handlers: Vec::new(), at, forward: true, stored: false, package: None, sql_scope: 0 });
         }
         if !(self.eat_word("IS") || self.eat_word("AS")) {
             return self.not_yet("this form of subprogram declaration");
@@ -333,7 +333,7 @@ impl<'v> Parser<'v> {
             }
         }
         self.symbol(";")?;
-        Ok(Subprogram { kind, name, parameters, return_type, declarations, body, handlers, at, forward: false, stored: false, package: None })
+        Ok(Subprogram { kind, name, parameters, return_type, declarations, body, handlers, at, forward: false, stored: false, package: None, sql_scope: 0 })
     }
 
     fn declaration(&mut self) -> Parsed<Declaration> {

@@ -322,8 +322,11 @@ struct Machine<'s> {
     sql: &'s mut dyn Sql,
     /// The exceptions whose handlers run, the innermost last, for SQLCODE, SQLERRM and `RAISE;`.
     handling: Vec<Raised>,
-    /// The statements of SQL as the compilation resolved them, by where they begin.
-    resolved: HashMap<Pos, Resolved>,
+    /// The statements of SQL as the compilation resolved them, by the scope of their CREATE (0
+    /// for the block) and where they begin.
+    resolved: HashMap<(u32, Pos), Resolved>,
+    /// The scope of the stored subprogram whose body runs, 0 for the block.
+    sql_scope: u32,
     /// SQL%ROWCOUNT: `None` before the first statement of SQL (measured: NULL).
     rowcount: Option<u64>,
     /// How many TYPE definitions were elaborated, for the identity of each type.
@@ -701,17 +704,23 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
         "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" => {
             // VARCHAR and STRING are subtypes of VARCHAR2, CHARACTER of CHAR (LR 23, 4-23); the
             // length is from 1 to 32767, or PLS-00215 (measured: VARCHAR2(32768), VARCHAR2(0)).
-            let (Some(s), 1) = (size(0), t.sizes.len()) else { return Err(not_yet("this text type without a size")) };
-            let size = match s.parse::<u32>() {
-                Ok(n) if (1..=32767).contains(&n) => n,
-                _ => {
-                    return Err(Stop::Compiled(Compiled {
-                        at: t.sizes[0].at,
-                        pls: 215,
-                        message: "String length constraints must be in range (1 .. 32767)".into(),
-                        then: Then::Nothing,
-                    }))
-                }
+            // Without a length, Oracle Database Free 23.26.4 takes VARCHAR2 (32767 bytes, measured:
+            // DECLARE X VARCHAR2;) and CHAR (1); a length given with no size is refused.
+            let size = match (size(0), t.sizes.len()) {
+                (None, 0) if matches!(name.text.as_str(), "CHAR" | "CHARACTER") => 1,
+                (None, 0) => 32767,
+                (Some(s), 1) => match s.parse::<u32>() {
+                    Ok(n) if (1..=32767).contains(&n) => n,
+                    _ => {
+                        return Err(Stop::Compiled(Compiled {
+                            at: t.sizes[0].at,
+                            pls: 215,
+                            message: "String length constraints must be in range (1 .. 32767)".into(),
+                            then: Then::Nothing,
+                        }))
+                    }
+                },
+                _ => return Err(not_yet("this text type without a size")),
             };
             let chars = t.semantics.as_deref() == Some("CHAR");
             Ok(match name.text.as_str() {
@@ -1893,8 +1902,8 @@ impl<'a> Checker<'_, '_, 'a> {
     /// a bind variable, and the parse is done again; any other error is the error of the
     /// compilation, "PL/SQL: ORA-n" where it is and "PL/SQL: SQL Statement ignored" where the
     /// statement begins, and the compilation goes on (measured). Without a database, which the
-    /// answers of the description of the input stand for, a name of PL/SQL in it is refused, as
-    /// only the database tells whether it is a column.
+    /// answers of the description of the input stand for, a name of PL/SQL in it is a bind
+    /// variable of the answers, by its name in their `with`.
     fn sql(&mut self, q: &'a SqlStatement, statement: Pos) {
         let ignored = Then::SqlIgnored(statement);
         // FORALL (LR 23, ch. 13, "FORALL Statement"): the iteration variable may appear in the DML
@@ -2039,7 +2048,17 @@ impl<'a> Checker<'_, '_, 'a> {
         while parsed {
             let (text, offsets, _) = sql_text(q, &as_binds, true, self.m.reserved, &elements);
             match self.m.sql.parse(&text) {
-                Err(Failed::Refused(_)) => {
+                Err(Failed::Refused(why)) => {
+                    // Without a database (NoSql or the answers of the description of the input),
+                    // the names of PL/SQL in the statement are the bind variables of the answers.
+                    if why.starts_with("not supported without a database") {
+                        for c in &candidates {
+                            if !as_binds.iter().any(|b| b.start == c.start) {
+                                as_binds.push(c.clone());
+                            }
+                        }
+                        break;
+                    }
                     if let Some(c) = candidates.first() {
                         let shown = c.name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
                         self.refuse(format!(
@@ -2114,9 +2133,10 @@ impl<'a> Checker<'_, '_, 'a> {
                 return;
             }
         }
+
         let (text, _, slots) = sql_text(q, &as_binds, true, self.m.reserved, &elements);
         let (written, _, _) = sql_text(q, &[], false, self.m.reserved, &[]);
-        self.m.resolved.insert(statement, Resolved { text, written, slots, kinds });
+        self.m.resolved.insert((self.m.sql_scope, statement), Resolved { text, written, slots, kinds });
     }
 
     /// The collection of FORALL ... INDICES OF or VALUES OF: declared, and a collection.
@@ -2244,6 +2264,7 @@ impl<'a> Checker<'_, '_, 'a> {
             }
         }
         Some(kinds)
+
     }
 
     fn sequence(&mut self, statements: &'a [Statement]) {
@@ -3796,7 +3817,7 @@ impl Machine<'_> {
     /// processed, of COMMIT, ROLLBACK and SAVEPOINT 0 (measured). An error of the database raises
     /// its exception, after which SQL%ROWCOUNT is 0 (measured: ORA-00001).
     fn sql(&mut self, q: &SqlStatement, at: Pos) -> Done<()> {
-        let r = self.resolved.get(&at).cloned().ok_or_else(|| not_yet("a statement of SQL which the compilation did not resolve"))?;
+        let r = self.resolved.get(&(self.sql_scope, at)).cloned().ok_or_else(|| not_yet("a statement of SQL which the compilation did not resolve"))?;
         let mut binds = Vec::new();
         for slot in &r.slots {
             let (name, family, value) = match slot {
@@ -4136,6 +4157,12 @@ impl Machine<'_> {
         }
         self.frames.push(frame);
         self.return_types.push(ret);
+        // The statements of SQL of a stored subprogram or package were resolved under the scope
+        // of its CREATE; a subprogram of its own body has none and keeps the scope of its caller.
+        let old_scope = self.sql_scope;
+        if sub.sql_scope != 0 {
+            self.sql_scope = sub.sql_scope;
+        }
         let done = match self.declarations(&sub.declarations) {
             Ok(()) => match self.sequence(&sub.body) {
                 Err(Stop::Raised(r)) => self.handled(&sub.handlers, r),
@@ -4143,6 +4170,7 @@ impl Machine<'_> {
             },
             Err(e) => Err(e),
         };
+        self.sql_scope = old_scope;
         let mut result: Done<Option<Value>> = match done {
             Ok(()) => match sub.kind {
                 SubprogramKind::Procedure => Ok(None),
@@ -5044,26 +5072,6 @@ fn with_help(f: Failed, options: &Options) -> Failed {
     }
 }
 
-/// Whether a subprogram has a statement of SQL, in its body, its handlers or a subprogram of its
-/// own.
-fn stored_has_sql(statements: &[Statement]) -> bool {
-    statements.iter().any(|s| match &s.kind {
-        StatementKind::Sql(_) => true,
-        StatementKind::Block(b) => stored_has_sql(&b.body) || b.declarations.iter().any(declaration_has_sql),
-        StatementKind::If { branches, otherwise } => branches.iter().any(|(_, q)| stored_has_sql(&q.statements)) || otherwise.as_ref().is_some_and(|q| stored_has_sql(&q.statements)),
-        StatementKind::Case { whens, otherwise, .. } => whens.iter().any(|(_, q)| stored_has_sql(&q.statements)) || otherwise.as_ref().is_some_and(|q| stored_has_sql(&q.statements)),
-        StatementKind::Loop(q) | StatementKind::While { body: q, .. } | StatementKind::For { body: q, .. } => stored_has_sql(&q.statements),
-        _ => false,
-    })
-}
-
-fn declaration_has_sql(d: &Declaration) -> bool {
-    match d {
-        Declaration::Subprogram(sub) => sub.declarations.iter().any(declaration_has_sql) || stored_has_sql(&sub.body) || sub.handlers.iter().any(|h| stored_has_sql(&h.body.statements)),
-        _ => false,
-    }
-}
-
 /// CREATE [OR REPLACE] PROCEDURE, FUNCTION or PACKAGE, and PACKAGE BODY (LR 23, ch. 15): it
 /// becomes one of the session, compiled now, and the blocks which follow call it. Without OR
 /// REPLACE a name which is there already is ORA-00955.
@@ -5077,13 +5085,12 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
     };
     match parsed {
         Create::Subprogram(create) => {
-            let sub = create.subprogram;
+            let mut sub = create.subprogram;
             if !create.replace && session.stored.subprogram(&sub.name.text).is_some() {
                 return Err(with_help(Failed::Database { code: 955, message: "ORA-00955: name is already used by an existing object".into() }, options));
             }
-            if sub.declarations.iter().any(declaration_has_sql) || stored_has_sql(&sub.body) || sub.handlers.iter().any(|h| stored_has_sql(&h.body.statements)) {
-                return Err(Failed::Refused("not supported yet in PL/SQL: a stored subprogram with a statement of SQL".into()));
-            }
+            let scope = session.stored.scope();
+            sub.sql_scope = scope;
             let mut m = Machine {
                 frames: vec![Frame { subprograms: vec![sub.clone()], ..Frame::default() }],
                 binds: Vec::new(),
@@ -5092,19 +5099,27 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 session,
                 handling: Vec::new(),
                 resolved: HashMap::new(),
+                sql_scope: scope,
                 rowcount: None,
                 next_type: 0,
                 reserved,
                 return_types: Vec::new(),
             };
-            let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new() };
-            c.subprogram_body(&sub);
-            if let Some(why) = c.refused {
-                return Err(Failed::Refused(why));
+
+            {
+                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new() };
+                c.subprogram_body(&sub);
+                if let Some(why) = c.refused {
+                    return Err(Failed::Refused(why));
+                }
+                if !c.errors.is_empty() {
+                    return Err(with_help(ora_06550(&c.errors), options));
+                }
+
             }
-            if !c.errors.is_empty() {
-                return Err(with_help(ora_06550(&c.errors), options));
-            }
+            let resolved = std::mem::take(&mut m.resolved);
+            drop(m);
+            session.stored.resolved.extend(resolved);
             session.stored.define(sub);
             Ok(())
         }
@@ -5119,13 +5134,21 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
             }
             let spec = if package.body { session.stored.packages[existing.unwrap()].spec.clone() } else { Some(package.declarations.clone()) };
             let body = if package.body { Some(package.declarations.clone()) } else { existing.and_then(|i| session.stored.packages[i].body.clone()) };
-            let combined = match (&spec, &body) {
-                (Some(spec), Some(body)) => combine_package(&name, spec, body),
-                _ => Vec::new(),
+            let (combined, built) = match (&spec, &body) {
+                (Some(spec), Some(body)) => {
+                    let scope = session.stored.scope();
+                    let combined = combine_package(&name, spec, body, scope);
+                    let (state, resolved) = build_package_state(&combined, sql, session, options, scope)?;
+                    (combined, Some((state, resolved)))
+                }
+                _ => (Vec::new(), None),
             };
-            let state = match (&spec, &body) {
-                (Some(_), Some(_)) => Some(build_package_state(&combined, sql, session, options)?),
-                _ => None,
+            let state = match built {
+                Some((state, resolved)) => {
+                    session.stored.resolved.extend(resolved);
+                    Some(state)
+                }
+                None => None,
             };
             match existing {
                 Some(i) => {
@@ -5147,12 +5170,13 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
 
 /// The declarations of a package as one declare section: the items of the spec and the body,
 /// then the subprograms of the spec and the body, each with the package of its name.
-fn combine_package(name: &str, spec: &[Declaration], body: &[Declaration]) -> Vec<Declaration> {
+fn combine_package(name: &str, spec: &[Declaration], body: &[Declaration], scope: u32) -> Vec<Declaration> {
     let mark = |d: &Declaration| -> Declaration {
         match d {
             Declaration::Subprogram(sub) => {
                 let mut sub = sub.clone();
                 sub.package = Some(name.to_string());
+                sub.sql_scope = scope;
                 Declaration::Subprogram(sub)
             }
             other => other.clone(),
@@ -5175,10 +5199,7 @@ fn combine_package(name: &str, spec: &[Declaration], body: &[Declaration]) -> Ve
 
 /// Compiles the declarations of a package and makes the frame which holds its variables with
 /// their values, exceptions, types and subprograms.
-fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<Frame> {
-    if combined.iter().any(declaration_has_sql) {
-        return Err(Failed::Refused("not supported yet in PL/SQL: a package with a statement of SQL".into()));
-    }
+fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mut Session, options: &Options, scope: u32) -> Answered<(Frame, HashMap<(u32, Pos), Resolved>)> {
     let reserved = plsql_reserved(&options.version).0;
     let block = Block {
         labels: Vec::new(),
@@ -5195,6 +5216,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         session,
         handling: Vec::new(),
         resolved: HashMap::new(),
+        sql_scope: scope,
         rowcount: None,
         next_type: 0,
         reserved,
@@ -5210,8 +5232,8 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
             return Err(with_help(ora_06550(&c.errors), options));
         }
     }
+    let resolved = std::mem::take(&mut m.resolved);
     m.frames.clear();
-    m.resolved.clear();
     m.handling.clear();
     m.rowcount = None;
     m.frames.push(Frame::default());
@@ -5221,7 +5243,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         Stop::Compiled(c) => with_help(ora_06550(&[c]), options),
         _ => Failed::Refused("an EXIT, CONTINUE, GOTO or RETURN in a package's declarations".into()),
     })?;
-    Ok(m.frames.pop().unwrap())
+    Ok((m.frames.pop().unwrap(), resolved))
 }
 
 /// DROP PROCEDURE, FUNCTION or PACKAGE [BODY]: the one of the session goes. One which is not
@@ -5391,8 +5413,12 @@ fn executed(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mu
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
-    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), rowcount: None, next_type, reserved, return_types: Vec::new() };
+
+    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), sql_scope: 0, rowcount: None, next_type, reserved, return_types: Vec::new() };
+    let stored_resolved = m.session.stored.resolved.clone();
+    m.resolved.extend(stored_resolved);
     let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new() };
+
     c.block(&block, None);
     if let Some(why) = c.refused {
         return Err(Failed::Refused(why));

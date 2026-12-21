@@ -94,6 +94,9 @@ pub struct Subprogram {
     pub stored: bool,
     /// The package whose subprogram this is, when a CREATE PACKAGE BODY has made it.
     pub package: Option<String>,
+    /// Which statement of SQL of the session resolved this subprogram's statements of SQL: the
+    /// place of each in the CREATE text.
+    pub sql_scope: u32,
 }
 
 /// CREATE [OR REPLACE] PROCEDURE or FUNCTION (LR 23, ch. 15): what the interpreter keeps in the

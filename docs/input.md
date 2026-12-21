@@ -1517,9 +1517,10 @@ it goes to the answers of the description of the input; a statement without an a
   ([evidence.md](evidence.md#plsql-static-sql)).
 - With answers, an answer is found by the text of the statement as the block has it, with the names
   of the host variables, and by `with`. A query gets `rows`; INSERT, UPDATE, DELETE and MERGE need
-  `row-count`; INSERT, UPDATE and DELETE with RETURNING INTO get `rows`, the values which it
-  returns, and `row-count`; an error is `sqlcode` with `message`, which SQLERRM gives. A variable of
-  PL/SQL in the statement is refused, as only a database tells whether it is a column:
+
+  `row-count`; an error is `sqlcode` with `message`, which SQLERRM gives. A variable of PL/SQL in the
+  statement is a bind variable of it, by its name in `with` (a table column of the same name is in the text of the answer):
+
 
   ```toml
   [[sql]]
