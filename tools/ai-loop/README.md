@@ -29,6 +29,8 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   process that stays up into lexing with the copybooks, parsing with what was kept, the semantic
   model, its diagnostics and the graph unit, after a statement, a paragraph, a data item or a
   copybook is changed. The conclusions are in docs/ai-loop.md, "Is reparsing the bottleneck?".
+  `--redo-copybook` runs only the sample, the copybook step (one round, `--no-graph`) and a perf
+  profile of the 10,000-line program again, into the `measure.json` of `--report`.
 
   ```sh
   cargo build --locked --release -p cobaltite-cli

@@ -1,7 +1,7 @@
 //! Where the time of one cycle of the AI edit loop goes, phase by phase, in one process
 //! (`docs/ai-loop.md`, "Is reparsing the bottleneck?"; `tools/ai-loop/measure.py` runs it):
 //!
-//! `loop_phases ROOT [--files N] [--threads T] [--rounds R] [--graph-once]`
+//! `loop_phases ROOT [--files N] [--threads T] [--rounds R] [--graph-once] [--no-graph]`
 //!
 //! ROOT is a project with a `cobaltite.toml`. Its first N programs are each opened (parsed
 //! from nothing, keeping what [`cobaltite_parser::KeptParse`] keeps), then changed R times by
@@ -17,7 +17,8 @@
 //! - `model`: the semantic model (names, layouts, flow);
 //! - `messages`: the diagnostics of the model, as `check` gives them;
 //! - `graph`: the unit of the CFG/DFD graph (`cobaltite_graph::unit`), as `analyze` writes it;
-//!   with `--graph-once` only when the file is opened (it takes minutes on the largest programs).
+//!   with `--graph-once` only when the file is opened (it takes minutes on the largest programs),
+//!   with `--no-graph` never.
 //!
 //! The T threads each take every T-th file, each with a session of its own on the shared
 //! grammars, as several agents would. Then one copybook which many of the files copy is
@@ -38,6 +39,8 @@ use cobaltite_parser::KeptParse;
 
 /// See `--graph-once`.
 static GRAPH_ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// See `--no-graph`.
+static NO_GRAPH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 struct Args {
     root: PathBuf,
@@ -56,10 +59,11 @@ fn args() -> Args {
             "--threads" => a.threads = number("--threads").max(1),
             "--rounds" => a.rounds = number("--rounds"),
             "--graph-once" => GRAPH_ONCE.store(true, std::sync::atomic::Ordering::Relaxed),
+            "--no-graph" => NO_GRAPH.store(true, std::sync::atomic::Ordering::Relaxed),
             _ => a.root = PathBuf::from(x),
         }
     }
-    assert!(!a.root.as_os_str().is_empty(), "usage: loop_phases ROOT [--files N] [--threads T] [--rounds R] [--graph-once]");
+    assert!(!a.root.as_os_str().is_empty(), "usage: loop_phases ROOT [--files N] [--threads T] [--rounds R] [--graph-once] [--no-graph]");
     a
 }
 
@@ -129,10 +133,15 @@ impl Edit {
         };
         match self {
             Edit::Statement => {
-                // After a sentence in the last third, a little further on each time.
-                let from = (procedure + (lines.len() - procedure) * 2 / 3 + n).min(lines.len() - 1);
-                if let Some(i) = lines[from..].iter().position(|l| l.trim_end().ends_with('.')) {
-                    lines.insert(from + i + 1, format!("           DISPLAY 'STEP {n}'."));
+                // After a sentence in the last third, a little further on each time; never after
+                // the END PROGRAM of the program.
+                let end = (procedure..lines.len()).find(|&i| lines[i].to_uppercase().contains("END PROGRAM")).unwrap_or(lines.len());
+                let mut from = procedure + (end - procedure) * 2 / 3 + n;
+                if from >= end {
+                    from = procedure + 1;
+                }
+                if let Some(i) = (from..end).find(|&i| lines[i].trim_end().ends_with('.')) {
+                    lines.insert(i + 1, format!("           DISPLAY 'STEP {n}'."));
                 }
             }
             Edit::Paragraph => {
@@ -218,7 +227,7 @@ fn cycle(session: &mut Session, set: &GrammarSet, root: &Path, open: &mut Open, 
     let start = Instant::now();
     // With --graph-once the graph is made only when the file is opened: on the largest programs
     // it takes minutes (the REACHES of the data flow).
-    let skip = GRAPH_ONCE.load(std::sync::atomic::Ordering::Relaxed) && edit != "open";
+    let skip = NO_GRAPH.load(std::sync::atomic::Ordering::Relaxed) || GRAPH_ONCE.load(std::sync::atomic::Ordering::Relaxed) && edit != "open";
     let lines = match &retained.tree {
         _ if skip => 0,
         Some(tree) => {
@@ -277,8 +286,11 @@ fn main() {
     let in_folders: Vec<PathBuf> = folders.iter().flat_map(|f| std::fs::read_dir(f).into_iter().flatten().flatten()).map(|e| e.path()).collect();
     let mut by_count: Vec<(&String, &usize)> = counts.iter().filter(|(_, n)| **n > 1).collect();
     by_count.sort_by_key(|(_, n)| std::cmp::Reverse(**n));
+    // Only a copybook with a data item at level 05, which the edit adds to: those of procedure
+    // paragraphs (ERRnn.cpy of the corpus) would be written back unchanged.
+    let has_item = |p: &PathBuf| std::fs::read_to_string(p).unwrap_or_default().lines().any(|l| l.get(7..).unwrap_or("").split_whitespace().next() == Some("05"));
     let copybook = by_count.iter().find_map(|(name, _)| {
-        in_folders.iter().find(|p| p.file_stem().is_some_and(|s| s.to_string_lossy().eq_ignore_ascii_case(name))).cloned()
+        in_folders.iter().find(|p| p.file_stem().is_some_and(|s| s.to_string_lossy().eq_ignore_ascii_case(name)) && has_item(p)).cloned()
     });
     let stem = copybook.as_ref().map(|c| c.file_stem().unwrap().to_string_lossy().to_uppercase());
     let before = copybook.as_ref().map(|c| std::fs::read_to_string(c).expect("copybook"));

@@ -406,21 +406,21 @@ How it was measured:
 
 - `tools/ai-loop/measure.py` on the build machine (c7a.32xlarge, 128 CPUs), release build of main 32e6d1643 plus the tools; numbers in [tools/ai-loop/report/measure.md](../tools/ai-loop/report/measure.md).
 - Programs: made-up Pro\*COBOL repositories for Micro Focus from `parse_speed write-corpus` (each program with `EXEC SQL`, cursors, CALLs, and shared copybooks copied with `REPLACING`): 64 programs of 3,000 lines, 8 of 10,000 and 2 of 30,000; and the Harbor Books sample (24 programs of 30 lines on average).
-- Inside one process that stays up (as the language server does), `loop_phases`, an example of cobaltite-backend: each file is opened, then changed five times by each edit (a statement added; a whole paragraph replaced; a data item added), then a copybook which most files copy gets a new item. After each change it times each phase; the table gives medians. The 30,000-line program had two rounds and its graph only when opened.
+- Inside one process that stays up (as the language server does), `loop_phases`, an example of cobaltite-backend: each file is opened, then changed five times by each edit (a statement added; a whole paragraph replaced; a data item added), then a copybook of data which most of the files copy gets a new item after its first level-05 item (ORDHEAD in the sample, REC00 or REC03 in the repositories; measured again on 2026-12-22 with one round of the other edits and no graph). After each change it times each phase; the table gives medians. The 30,000-line program had two rounds and its graph only when opened. All edited programs stayed valid.
 - The commands as an agent runs them, each a process: the shortest of three runs, peak RSS by `/usr/bin/time`.
 
-One cycle after an edit, in a process that stays up (ms, medians):
+One cycle after an edit, in a process that stays up (ms, medians; for the 30,000-line program of 2 samples, and its cold parse and graph 1 run):
 
 | Program | Lex + COPY | Parse with what was kept | Cold parse | Units reused | Semantic model | Graph unit (CFG/DFD) |
 |---|---|---|---|---|---|---|
-| Sample, 30 lines | 1.5 | 2.4 | 4.0 | 85–100% | 0.8 | 0.6 |
+| Sample, 30 lines | 1.5 | 2.3 | 3.4 | 85–100% | 0.8 | 0.6 |
 | 3,000 lines | 39 | 98 | 305 | 97–98% | 83 | 323 |
 | 10,000 lines | 89 | 239 | 960 | 99.0–99.4% | 367 | 8,812 |
 | 30,000 lines | 238 | 731 | 2,930 | 99.7–99.8% | 1,857 | 509,149 (opened) |
 
-- The parse with what `cobaltite_core::kept` kept is a quarter of a cold parse at every size. It includes reading the stream again, a third to 40% of it (the lex column); the rest is the parse of what the edit reaches and the tree made again. Edits of a statement, a paragraph, a data item or a copybook gave the same.
+- The parse with what `cobaltite_core::kept` kept is a quarter of a cold parse at every size. It includes reading the stream again, a third to 40% of it (the lex column); the rest is the parse of what the edit reaches and the tree made again. A statement, a paragraph or a data item gave the same, and so did a new item in a shared copybook (86, 259 and 822 ms, 99.7–100% of the units reused). In the sample the paragraph edit changes only the programs with two paragraphs or more.
 - A red-green tree could only cut that rest: 59 ms of a 500 ms cycle (parse, model and graph) at 3,000 lines, 150 ms of 9.4 s at 10,000. Without the graph, the model (83, 367, 1,857 ms) still takes longer than that rest (59, 150, 490 ms) at every size.
-- The graph unit grows about with the cube of the program: 0.32 s, 8.8 s, 8.5 minutes. At 10,000 lines it has 564,000 lines, and 57% of all CPU samples of a run (perf) are in `cobaltite_graph::data::reaches`, the reaching definitions behind the REACHES edges: dense bit sets over all definitions for every node, a worklist in no particular order, and a kill set made by comparing every pair of definitions.
+- The graph unit grows faster than the square of the program: 0.32 s, 8.8 s and 8.5 minutes (one run), an exponent of about 2.8 from 3,000 to 10,000 lines and 3.7 from 10,000 to 30,000. At 10,000 lines it has 564,000 lines, and 57% of all CPU samples of a run (perf, in the report) are in `cobaltite_graph::data::reaches`, the reaching definitions behind the REACHES edges: dense bit sets over all definitions for every node, a worklist in no particular order, and a kill set made by comparing every pair of definitions.
 - The model grows faster than the program as well (83, 367, 1,857 ms) and is made again in full for each change.
 - 16 threads, each changing files of its own as 16 agents would, take the same time per cycle as one thread (3,000 lines: 90 against 98 ms).
 

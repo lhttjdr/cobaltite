@@ -148,8 +148,8 @@ def cli_sample(binary, root):
     return r
 
 
-def phases(binary, root, files, threads, rounds, graph_once=False):
-    extra = ["--graph-once"] if graph_once else []
+def phases(binary, root, files, threads, rounds, graph_once=False, no_graph=False):
+    extra = (["--graph-once"] if graph_once else []) + (["--no-graph"] if no_graph else [])
     p = subprocess.run([binary, str(root), "--files", str(files), "--threads", str(threads), "--rounds", str(rounds), *extra], capture_output=True, text=True, timeout=7200)
     if p.returncode != 0:
         raise SystemExit(f"loop_phases failed on {root}: {p.stderr[-2000:]}")
@@ -176,10 +176,12 @@ def summarize(rows):
             "lex_ms": median(r["lex_ms"] for r in rs),
             "parse_ms": median(r["parse_ms"] for r in rs),
             "cold_ms": median(r["cold_ms"] for r in rs),
+            "n_cold": sum(r["cold_ms"] is not None for r in rs),
             "reused_pct": median(100.0 * r["reused"] / r["units"] if r["units"] else 0 for r in rs),
             "model_ms": median(r["model_ms"] for r in rs),
             "messages_ms": median(r["messages_ms"] for r in rs),
             "graph_ms": median(r["graph_ms"] for r in rs),
+            "n_graph": sum(r["graph_ms"] is not None for r in rs),
             "valid": all(r["valid"] for r in rs),
         }
     for r in rows:
@@ -190,14 +192,17 @@ def summarize(rows):
 
 def markdown(report):
     md = ["# Is reparsing the bottleneck? Measurements", "", f"Made {report['when']} with `{report['binary']}`.", ""]
-    md += ["## One cycle in a process that stays up (`loop_phases`), medians in ms", "",
-           "| Corpus | Edit | Lines | Lex+COPY | Parse with kept | Cold parse | Reused | Model | Diagnostics | Graph unit |",
-           "|---|---|---|---|---|---|---|---|---|---|"]
+    md += ["## One cycle in a process that stays up (`loop_phases`), medians in ms of n samples", "",
+           "Cold parse and graph unit: the median of the samples in brackets (the cold parse only in the first round of each edit; the graph of the 30,000-line program only when opened, one run).", "",
+           "| Corpus | Edit | n | Valid | Lines | Lex+COPY | Parse with kept | Cold parse | Reused | Model | Diagnostics | Graph unit |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for run in report["phases"]:
         for edit in ["open", "statement", "paragraph", "data", "copybook"]:
             s = run["summary"].get(edit)
             if s:
-                md.append(f"| {run['name']} | {edit} | {s['lines']} | {s['lex_ms']} | {s['parse_ms']} | {s['cold_ms'] if s['cold_ms'] is not None else ''} | {s['reused_pct']}% | {s['model_ms']} | {s['messages_ms']} | {s['graph_ms']} |")
+                cold = "" if s["cold_ms"] is None else f"{s['cold_ms']} ({s.get('n_cold')})"
+                graph = "" if s["graph_ms"] is None else f"{s['graph_ms']} ({s.get('n_graph')})"
+                md.append(f"| {run['name']} | {edit} | {s['n']} | {s['valid']} | {s['lines']} | {s['lex_ms']} | {s['parse_ms']} | {cold} | {s['reused_pct']}% | {s['model_ms']} | {s['messages_ms']} | {graph} |")
     md += ["", "| Run | Start-up (grammars) | Threads | Files | Cycles | Wall | RSS after | Peak RSS |", "|---|---|---|---|---|---|---|---|"]
     for run in report["phases"]:
         s, e = run["summary"].get("startup", {}), run["summary"].get("edits", {})
@@ -210,7 +215,69 @@ def markdown(report):
                 md.append(f"| {c['corpus']} | {k} | {v['secs']} | {v['rss_kb']} | {v['exit']} |")
             elif isinstance(v, dict) and "wall" in v:
                 md.append(f"| {c['corpus']} | {k} | wall {v['wall']}, slowest {v['slowest']}, median {v['median']} | | {v['exits']} |")
+    if report.get("perf"):
+        p = report["perf"]
+        md += ["", "## Profile of the 10,000-line program", "", f"`{p.get('command')}`, then `perf report --children --sort symbol -g none`: children %, self %, symbol.", "", "```"]
+        md += p.get("children_self_symbol", [p.get("error", "")])
+        md += ["```"]
+    if report.get("redone"):
+        md += ["", f"Redone {report['redone']['when']}: {report['redone']['what']}."]
     return "\n".join(md) + "\n"
+
+
+def perf_profile(phases_binary, root):
+    """Where the CPU of one cycle of a 10,000-line program goes (perf, with children): the lines
+    of the graph and of the parse and model. Needs perf and sudo."""
+    data = root / ".perf.data"
+    cmd = ["sudo", "perf", "record", "-F", "999", "-g", "-o", str(data), phases_binary, str(root), "--files", "1", "--rounds", "1"]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+    if p.returncode != 0:
+        return {"command": " ".join(cmd), "error": p.stderr[-400:]}
+    rep = subprocess.run(["sudo", "perf", "report", "-i", str(data), "--children", "--sort", "symbol", "--stdio", "-g", "none"], capture_output=True, text=True, timeout=600)
+    keep = ("cobaltite_graph::data::reaches", "cobaltite_graph::data::build", "cobaltite_graph::unit", "cobaltite_semantics::analyze", "Session>::parse_again", "cobaltite_parser::tokens::cobol_tokens", "main")
+    lines = []
+    for l in rep.stdout.splitlines():
+        cols = l.split()
+        if len(cols) >= 4 and cols[0].endswith("%") and any(k in l for k in keep):
+            lines.append(f"{cols[0]} {cols[1]} {' '.join(cols[3:])[:120]}")
+    subprocess.run(["sudo", "rm", "-f", str(data)], capture_output=True)
+    return {"command": " ".join(cmd[2:]).replace(str(root), "<10k corpus>"), "children_self_symbol": lines[:20]}
+
+
+def redo_copybook(a, binary):
+    """After a fix of loop_phases: the sample again, the copybook step of each corpus again (one
+    round, no graph), and the profile; the rest of measure.json stays."""
+    out = Path(a.report)
+    report = json.loads((out / "measure.json").read_text())
+    work = Path(a.work)
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    sample = work / "sample"
+    shutil.copytree(HERE / "sample", sample)
+    runs = {r["name"]: r for r in report["phases"]}
+    runs["sample"]["summary"] = summarize(phases(a.phases, sample, 24, 1, 3))
+    for name, programs, lines in CORPORA:
+        root = work / name
+        subprocess.run([a.parse_speed, "write-corpus", str(root), str(programs), str(lines)], check=True, capture_output=True)
+        (root / "cobaltite.toml").write_text(TOML)
+        files = {"3k": 16, "10k": 4, "30k": 2}[name]
+        for run_name, f, threads in [(name, files, 1)] + ([("3k, 16 threads", 64, 16)] if name == "3k" else []):
+            s = summarize(phases(a.phases, root, f, threads, 1, no_graph=True))
+            old = runs[run_name]["summary"]
+            for edit in ["open", "statement", "paragraph", "data"]:
+                if edit in old:
+                    e = old[edit]
+                    e.setdefault("n_cold", 0 if edit == "open" else old["edits"]["files"])
+                    e.setdefault("n_graph", e["n"] if e.get("graph_ms") is not None else 0)
+            old["copybook"] = s.get("copybook")
+            old["copybook-changed"] = s.get("copybook-changed")
+        if name == "10k":
+            report["perf"] = perf_profile(a.phases, root)
+        print(f"{name} done", file=sys.stderr)
+    report["redone"] = {"when": time.strftime("%Y-%m-%d %H:%M"), "what": "sample phases; copybook step of each corpus (one round, no graph); perf profile of the 10k corpus"}
+    (out / "measure.json").write_text(json.dumps(report, indent=1) + "\n")
+    (out / "measure.md").write_text(markdown(report))
+    print(markdown(report))
 
 
 def main():
@@ -221,8 +288,11 @@ def main():
     ap.add_argument("--work", required=True)
     ap.add_argument("--report", required=True)
     ap.add_argument("--quick", action="store_true", help="smaller corpora and fewer rounds")
+    ap.add_argument("--redo-copybook", action="store_true", help="only the sample, the copybook step and the profile again, into the measure.json of --report")
     a = ap.parse_args()
     binary = str(Path(a.binary).resolve())
+    if a.redo_copybook:
+        return redo_copybook(a, binary)
     work = Path(a.work)
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)

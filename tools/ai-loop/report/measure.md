@@ -2,39 +2,41 @@
 
 Made 2026-12-21 16:59 with `/home/ubuntu/standard-85/w/t0113-reparse-measure/target/release/cobaltite`.
 
-## One cycle in a process that stays up (`loop_phases`), medians in ms
+## One cycle in a process that stays up (`loop_phases`), medians in ms of n samples
 
-| Corpus | Edit | Lines | Lex+COPY | Parse with kept | Cold parse | Reused | Model | Diagnostics | Graph unit |
-|---|---|---|---|---|---|---|---|---|---|
-| sample | open | 29.5 | 1.46 | 3.83 |  | 0.0% | 0.75 | 0.0 | 0.51 |
-| sample | statement | 31.5 | 1.47 | 2.37 | 3.61 | 93.65% | 0.78 | 0.0 | 0.53 |
-| sample | paragraph | 32.5 | 1.46 | 2.31 | 4.2 | 100.0% | 0.8 | 0.0 | 0.54 |
-| sample | data | 34.5 | 1.48 | 2.52 | 4.3 | 84.62% | 0.86 | 0.0 | 0.56 |
-| sample | copybook | 30 | 1.84 | 5.05 | 6.81 | 88.41% | 1.05 | 0.0 | 0.64 |
-| 3k | open | 2997.0 | 40.3 | 320.21 |  | 0.0% | 78.84 | 0.0 | 339.66 |
-| 3k | statement | 3000.0 | 38.66 | 98.04 | 307.47 | 98.2% | 83.37 | 0.0 | 334.22 |
-| 3k | paragraph | 3002.0 | 39.08 | 98.72 | 304.69 | 98.21% | 83.3 | 0.0 | 324.28 |
-| 3k | data | 3005.0 | 39.22 | 99.95 | 305.03 | 96.95% | 85.6 | 0.0 | 323.01 |
-| 3k | copybook | 3007.0 | 39.67 | 89.69 | 309.0 | 100.0% | 83.11 | 0.0 | 315.36 |
-| 3k, 16 threads | open | 2998.0 | 43.19 | 314.67 |  | 0.0% | 72.42 | 0.0 | 334.49 |
-| 3k, 16 threads | statement | 3000.0 | 42.06 | 90.51 | 318.27 | 98.2% | 75.11 | 0.0 | 321.22 |
-| 3k, 16 threads | paragraph | 3001.0 | 41.42 | 90.38 | 317.07 | 98.2% | 74.72 | 0.0 | 313.81 |
-| 3k, 16 threads | data | 3003.0 | 41.16 | 88.98 | 315.31 | 96.93% | 75.9 | 0.0 | 311.26 |
-| 3k, 16 threads | copybook | 3004.0 | 85.69 | 126.33 | 331.03 | 100.0% | 77.85 | 0.0 | 311.01 |
-| 10k | open | 10002.0 | 89.47 | 974.46 |  | 0.0% | 355.49 | 0.0 | 9050.48 |
-| 10k | statement | 10004.5 | 88.72 | 239.39 | 960.21 | 99.42% | 367.46 | 0.0 | 8950.06 |
-| 10k | paragraph | 10007.0 | 89.52 | 239.36 | 958.99 | 99.42% | 364.54 | 0.0 | 8812.1 |
-| 10k | data | 10009.5 | 89.8 | 236.13 | 960.89 | 99.01% | 368.22 | 0.0 | 8778.01 |
-| 10k | copybook | 10012.0 | 88.63 | 251.68 | 961.23 | 100.0% | 371.44 | 0.0 | 8837.54 |
-| 30k | open | 30010 | 244.93 | 3134.17 |  | 0.0% | 1865.07 | 0.0 | 509149.09 |
-| 30k | statement | 30011.5 | 239.04 | 727.75 | 2930.09 | 99.8% | 1847.45 | 0.0 | None |
-| 30k | paragraph | 30012.0 | 238.61 | 730.14 | 2921.92 | 99.8% | 1857.77 | 0.0 | None |
-| 30k | data | 30013.5 | 237.8 | 739.97 | 2981.93 | 99.66% | 1870.46 | 0.0 | None |
-| 30k | copybook | 30014 | 238.11 | 731.97 | 2915.43 | 100.0% | 1865.26 | 0.0 | None |
+Cold parse and graph unit: the median of the samples in brackets (the cold parse only in the first round of each edit; the graph of the 30,000-line program only when opened, one run).
+
+| Corpus | Edit | n | Valid | Lines | Lex+COPY | Parse with kept | Cold parse | Reused | Model | Diagnostics | Graph unit |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sample | open | 24 | True | 29.5 | 1.42 | 3.42 |  | 0.0% | 0.76 | 0.0 | 0.51 (24) |
+| sample | statement | 72 | True | 31.5 | 1.46 | 2.27 | 3.32 (24) | 93.44% | 0.78 | 0.0 | 0.54 (72) |
+| sample | paragraph | 72 | True | 32.5 | 1.44 | 2.22 | 3.45 (24) | 100.0% | 0.79 | 0.0 | 0.56 (72) |
+| sample | data | 72 | True | 34.5 | 1.45 | 2.38 | 3.47 (24) | 84.62% | 0.84 | 0.0 | 0.56 (72) |
+| sample | copybook | 7 | True | 30 | 1.8 | 2.85 | 4.03 (7) | 88.89% | 1.06 | 0.0 | 0.65 (7) |
+| 3k | open | 16 | True | 2997.0 | 40.3 | 320.21 |  | 0.0% | 78.84 | 0.0 | 339.66 (16) |
+| 3k | statement | 80 | True | 3000.0 | 38.66 | 98.04 | 307.47 (16) | 98.2% | 83.37 | 0.0 | 334.22 (80) |
+| 3k | paragraph | 80 | True | 3002.0 | 39.08 | 98.72 | 304.69 (16) | 98.21% | 83.3 | 0.0 | 324.28 (80) |
+| 3k | data | 80 | True | 3005.0 | 39.22 | 99.95 | 305.03 (16) | 96.95% | 85.6 | 0.0 | 323.01 (80) |
+| 3k | copybook | 10 | True | 2999.5 | 37.48 | 85.94 | 306.84 (10) | 99.74% | 78.5 | 0.0 |  |
+| 3k, 16 threads | open | 64 | True | 2998.0 | 43.19 | 314.67 |  | 0.0% | 72.42 | 0.0 | 334.49 (64) |
+| 3k, 16 threads | statement | 192 | True | 3000.0 | 42.06 | 90.51 | 318.27 (64) | 98.2% | 75.11 | 0.0 | 321.22 (192) |
+| 3k, 16 threads | paragraph | 192 | True | 3001.0 | 41.42 | 90.38 | 317.07 (64) | 98.2% | 74.72 | 0.0 | 313.81 (192) |
+| 3k, 16 threads | data | 192 | True | 3003.0 | 41.16 | 88.98 | 315.31 (64) | 96.93% | 75.9 | 0.0 | 311.26 (192) |
+| 3k, 16 threads | copybook | 38 | True | 3000.0 | 67.11 | 116.0 | 334.53 (38) | 99.87% | 80.72 | 0.0 |  |
+| 10k | open | 4 | True | 10002.0 | 89.47 | 974.46 |  | 0.0% | 355.49 | 0.0 | 9050.48 (4) |
+| 10k | statement | 20 | True | 10004.5 | 88.72 | 239.39 | 960.21 (4) | 99.42% | 367.46 | 0.0 | 8950.06 (20) |
+| 10k | paragraph | 20 | True | 10007.0 | 89.52 | 239.36 | 958.99 (4) | 99.42% | 364.54 | 0.0 | 8812.1 (20) |
+| 10k | data | 20 | True | 10009.5 | 89.8 | 236.13 | 960.89 (4) | 99.01% | 368.22 | 0.0 | 8778.01 (20) |
+| 10k | copybook | 4 | True | 10004.0 | 89.41 | 259.03 | 995.98 (4) | 99.96% | 378.66 | 0.0 |  |
+| 30k | open | 1 | True | 30010 | 244.93 | 3134.17 |  | 0.0% | 1865.07 | 0.0 | 509149.09 (1) |
+| 30k | statement | 2 | True | 30011.5 | 239.04 | 727.75 | 2930.09 (1) | 99.8% | 1847.45 | 0.0 |  |
+| 30k | paragraph | 2 | True | 30012.0 | 238.61 | 730.14 | 2921.92 (1) | 99.8% | 1857.77 | 0.0 |  |
+| 30k | data | 2 | True | 30013.5 | 237.8 | 739.97 | 2981.93 (1) | 99.66% | 1870.46 | 0.0 |  |
+| 30k | copybook | 1 | True | 30012 | 251.15 | 821.99 | 3037.92 (1) | 100.0% | 1986.41 | 0.0 |  |
 
 | Run | Start-up (grammars) | Threads | Files | Cycles | Wall | RSS after | Peak RSS |
 |---|---|---|---|---|---|---|---|
-| sample | 313.772 ms | 1 | 24 | 240 | 1941.4 ms | 86420 KB | 86420 KB |
+| sample | 314.122 ms | 1 | 24 | 240 | 1825.9 ms | 85776 KB | 85776 KB |
 | 3k | 319.08 ms | 1 | 16 | 256 | 163569.5 ms | 306080 KB | 332668 KB |
 | 3k, 16 threads | 318.063 ms | 16 | 64 | 640 | 27383.3 ms | 1911572 KB | 1926016 KB |
 | 10k | 323.673 ms | 1 | 4 | 64 | 649114.9 ms | 941944 KB | 941944 KB |
@@ -78,3 +80,32 @@ Made 2026-12-21 16:59 with `/home/ubuntu/standard-85/w/t0113-reparse-measure/tar
 | 30k | check_parallel_1 | wall 5.535, slowest 5.535, median 5.535 | | [0] |
 | 30k | check_parallel_8 | wall 5.596, slowest 5.593, median 5.5595 | | [0] |
 | 30k | check_parallel_32 | wall 5.757, slowest 5.747, median 5.724 | | [0] |
+
+## Profile of the 10,000-line program
+
+`record -F 999 -g -o <10k corpus>/.perf.data /home/ubuntu/standard-85/w/t0113-reparse-measure/target/release/examples/loop_phases <10k corpus> --files 1 --rounds 1`, then `perf report --children --sort symbol -g none`: children %, self %, symbol.
+
+```
+56.93% 52.96% cobaltite_graph::data::build - -
+56.92% 0.00% cobaltite_graph::data::reaches (inlined) - -
+4.64% 4.59% <core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph::data::reaches::{closure#4}> as core::it
+4.45% 0.00% <core::ops::range::Range<usize> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fo
+3.19% 0.00% core::iter::adapters::map::map_fold::<usize, u64, (), cobaltite_graph::data::reaches::{closure#4}, core::iter::traits::i
+3.02% 0.00% cobaltite_graph::data::reaches::{closure#4} (inlined) - -
+0.52% 0.04% cobaltite_graph::unit - -
+0.32% 0.20% <alloc::vec::Vec<u64> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<u64, core::iter::adapters::map::Map<core:
+0.17% 0.00% cobaltite_graph::data::reaches::{closure#5} (inlined) - -
+0.16% 0.00% <alloc::vec::Vec<u64>>::extend_trusted::<core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph:
+0.16% 0.00% core::iter::traits::iterator::Iterator::for_each::call::<u64, <alloc::vec::Vec<u64>>::extend_trusted<core::iter::adapter
+0.03% 0.00% <core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph::data::reaches::{closure#4}>>::new (inli
+0.03% 0.00% <core::ops::range::Range<usize> as core::iter::traits::iterator::Iterator>::map::<u64, cobaltite_graph::data::reaches::{
+0.02% 0.00% core::iter::adapters::map::map_fold::<usize, u64, (), cobaltite_graph::data::reaches::{closure#4}, core::iter::traits::i
+0.01% 0.01% cobaltite_semantics::analyze_by - -
+0.01% 0.00% cobaltite_graph::data::reaches::{closure#3} (inlined) - -
+0.01% 0.00% <alloc::vec::Vec<u64> as alloc::vec::spec_extend::SpecExtend<u64, core::iter::adapters::map::Map<core::ops::range::Range
+0.01% 0.00% <alloc::vec::Vec<u64>>::extend_trusted::<core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph:
+0.01% 0.00% <alloc::vec::Vec<u64> as alloc::vec::spec_from_iter::SpecFromIter<u64, core::iter::adapters::map::Map<core::ops::range::
+0.01% 0.00% <alloc::vec::Vec<u64> as core::iter::traits::collect::FromIterator<u64>>::from_iter::<core::iter::adapters::map::Map<cor
+```
+
+Redone 2026-12-21 18:16: sample phases; copybook step of each corpus (one round, no graph); perf profile of the 10k corpus.

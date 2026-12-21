@@ -268,79 +268,89 @@
      "n": 24,
      "lines": 29.5,
      "tokens": 573.0,
-     "lex_ms": 1.46,
-     "parse_ms": 3.83,
+     "lex_ms": 1.42,
+     "parse_ms": 3.42,
      "cold_ms": null,
+     "n_cold": 0,
      "reused_pct": 0.0,
-     "model_ms": 0.75,
+     "model_ms": 0.76,
      "messages_ms": 0.0,
      "graph_ms": 0.51,
+     "n_graph": 24,
      "valid": true
     },
     "statement": {
      "n": 72,
      "lines": 31.5,
      "tokens": 589.0,
-     "lex_ms": 1.47,
-     "parse_ms": 2.37,
-     "cold_ms": 3.61,
-     "reused_pct": 93.65,
+     "lex_ms": 1.46,
+     "parse_ms": 2.27,
+     "cold_ms": 3.32,
+     "n_cold": 24,
+     "reused_pct": 93.44,
      "model_ms": 0.78,
      "messages_ms": 0.0,
-     "graph_ms": 0.53,
-     "valid": false
+     "graph_ms": 0.54,
+     "n_graph": 72,
+     "valid": true
     },
     "paragraph": {
      "n": 72,
      "lines": 32.5,
      "tokens": 597.0,
-     "lex_ms": 1.46,
-     "parse_ms": 2.31,
-     "cold_ms": 4.2,
+     "lex_ms": 1.44,
+     "parse_ms": 2.22,
+     "cold_ms": 3.45,
+     "n_cold": 24,
      "reused_pct": 100.0,
-     "model_ms": 0.8,
+     "model_ms": 0.79,
      "messages_ms": 0.0,
-     "graph_ms": 0.54,
-     "valid": false
+     "graph_ms": 0.56,
+     "n_graph": 72,
+     "valid": true
     },
     "data": {
      "n": 72,
      "lines": 34.5,
      "tokens": 627.5,
-     "lex_ms": 1.48,
-     "parse_ms": 2.52,
-     "cold_ms": 4.3,
+     "lex_ms": 1.45,
+     "parse_ms": 2.38,
+     "cold_ms": 3.47,
+     "n_cold": 24,
      "reused_pct": 84.62,
-     "model_ms": 0.86,
+     "model_ms": 0.84,
      "messages_ms": 0.0,
      "graph_ms": 0.56,
-     "valid": false
+     "n_graph": 72,
+     "valid": true
     },
     "copybook": {
      "n": 7,
      "lines": 30,
      "tokens": 658,
-     "lex_ms": 1.84,
-     "parse_ms": 5.05,
-     "cold_ms": 6.81,
-     "reused_pct": 88.41,
-     "model_ms": 1.05,
+     "lex_ms": 1.8,
+     "parse_ms": 2.85,
+     "cold_ms": 4.03,
+     "n_cold": 7,
+     "reused_pct": 88.89,
+     "model_ms": 1.06,
      "messages_ms": 0.0,
-     "graph_ms": 0.64,
-     "valid": false
+     "graph_ms": 0.65,
+     "n_graph": 7,
+     "valid": true
     },
     "startup": {
-     "grammars_ms": 313.772,
-     "rss_kb_before": 4504,
-     "rss_kb_grammars": 72596
+     "grammars_ms": 314.122,
+     "rss_kb_before": 4604,
+     "rss_kb_grammars": 72632
     },
     "edits": {
      "threads": 1,
      "files": 24,
      "cycles": 240,
-     "wall_ms": 1941.4,
-     "rss_kb_kept": 86420,
-     "hwm_kb": 86420
+     "wall_ms": 1825.9,
+     "rss_kb_kept": 85776,
+     "hwm_kb": 85776
     },
     "copybook-changed": {
      "copybook": "ORDHEAD.cpy",
@@ -362,7 +372,9 @@
      "model_ms": 78.84,
      "messages_ms": 0.0,
      "graph_ms": 339.66,
-     "valid": true
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 16
     },
     "statement": {
      "n": 80,
@@ -375,7 +387,9 @@
      "model_ms": 83.37,
      "messages_ms": 0.0,
      "graph_ms": 334.22,
-     "valid": true
+     "valid": true,
+     "n_cold": 16,
+     "n_graph": 80
     },
     "paragraph": {
      "n": 80,
@@ -388,7 +402,9 @@
      "model_ms": 83.3,
      "messages_ms": 0.0,
      "graph_ms": 324.28,
-     "valid": true
+     "valid": true,
+     "n_cold": 16,
+     "n_graph": 80
     },
     "data": {
      "n": 80,
@@ -401,19 +417,23 @@
      "model_ms": 85.6,
      "messages_ms": 0.0,
      "graph_ms": 323.01,
-     "valid": true
+     "valid": true,
+     "n_cold": 16,
+     "n_graph": 80
     },
     "copybook": {
-     "n": 16,
-     "lines": 3007.0,
-     "tokens": 41366.0,
-     "lex_ms": 39.67,
-     "parse_ms": 89.69,
-     "cold_ms": 309.0,
-     "reused_pct": 100.0,
-     "model_ms": 83.11,
+     "n": 10,
+     "lines": 2999.5,
+     "tokens": 42331.0,
+     "lex_ms": 37.48,
+     "parse_ms": 85.94,
+     "cold_ms": 306.84,
+     "n_cold": 10,
+     "reused_pct": 99.74,
+     "model_ms": 78.5,
      "messages_ms": 0.0,
-     "graph_ms": 315.36,
+     "graph_ms": null,
+     "n_graph": 0,
      "valid": true
     },
     "startup": {
@@ -430,8 +450,8 @@
      "hwm_kb": 332668
     },
     "copybook-changed": {
-     "copybook": "ERR00.cpy",
-     "files": 16
+     "copybook": "REC03.cpy",
+     "files": 10
     }
    }
   },
@@ -449,7 +469,9 @@
      "model_ms": 72.42,
      "messages_ms": 0.0,
      "graph_ms": 334.49,
-     "valid": true
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 64
     },
     "statement": {
      "n": 192,
@@ -462,7 +484,9 @@
      "model_ms": 75.11,
      "messages_ms": 0.0,
      "graph_ms": 321.22,
-     "valid": true
+     "valid": true,
+     "n_cold": 64,
+     "n_graph": 192
     },
     "paragraph": {
      "n": 192,
@@ -475,7 +499,9 @@
      "model_ms": 74.72,
      "messages_ms": 0.0,
      "graph_ms": 313.81,
-     "valid": true
+     "valid": true,
+     "n_cold": 64,
+     "n_graph": 192
     },
     "data": {
      "n": 192,
@@ -488,19 +514,23 @@
      "model_ms": 75.9,
      "messages_ms": 0.0,
      "graph_ms": 311.26,
-     "valid": true
+     "valid": true,
+     "n_cold": 64,
+     "n_graph": 192
     },
     "copybook": {
-     "n": 64,
-     "lines": 3004.0,
-     "tokens": 41975.5,
-     "lex_ms": 85.69,
-     "parse_ms": 126.33,
-     "cold_ms": 331.03,
-     "reused_pct": 100.0,
-     "model_ms": 77.85,
+     "n": 38,
+     "lines": 3000.0,
+     "tokens": 42214.0,
+     "lex_ms": 67.11,
+     "parse_ms": 116.0,
+     "cold_ms": 334.53,
+     "n_cold": 38,
+     "reused_pct": 99.87,
+     "model_ms": 80.72,
      "messages_ms": 0.0,
-     "graph_ms": 311.01,
+     "graph_ms": null,
+     "n_graph": 0,
      "valid": true
     },
     "startup": {
@@ -517,8 +547,8 @@
      "hwm_kb": 1926016
     },
     "copybook-changed": {
-     "copybook": "ERR00.cpy",
-     "files": 64
+     "copybook": "REC00.cpy",
+     "files": 38
     }
    }
   },
@@ -536,7 +566,9 @@
      "model_ms": 355.49,
      "messages_ms": 0.0,
      "graph_ms": 9050.48,
-     "valid": true
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 4
     },
     "statement": {
      "n": 20,
@@ -549,7 +581,9 @@
      "model_ms": 367.46,
      "messages_ms": 0.0,
      "graph_ms": 8950.06,
-     "valid": true
+     "valid": true,
+     "n_cold": 4,
+     "n_graph": 20
     },
     "paragraph": {
      "n": 20,
@@ -562,7 +596,9 @@
      "model_ms": 364.54,
      "messages_ms": 0.0,
      "graph_ms": 8812.1,
-     "valid": true
+     "valid": true,
+     "n_cold": 4,
+     "n_graph": 20
     },
     "data": {
      "n": 20,
@@ -575,19 +611,23 @@
      "model_ms": 368.22,
      "messages_ms": 0.0,
      "graph_ms": 8778.01,
-     "valid": true
+     "valid": true,
+     "n_cold": 4,
+     "n_graph": 20
     },
     "copybook": {
      "n": 4,
-     "lines": 10012.0,
-     "tokens": 122297.0,
-     "lex_ms": 88.63,
-     "parse_ms": 251.68,
-     "cold_ms": 961.23,
-     "reused_pct": 100.0,
-     "model_ms": 371.44,
+     "lines": 10004.0,
+     "tokens": 122477.0,
+     "lex_ms": 89.41,
+     "parse_ms": 259.03,
+     "cold_ms": 995.98,
+     "n_cold": 4,
+     "reused_pct": 99.96,
+     "model_ms": 378.66,
      "messages_ms": 0.0,
-     "graph_ms": 8837.54,
+     "graph_ms": null,
+     "n_graph": 0,
      "valid": true
     },
     "startup": {
@@ -604,7 +644,7 @@
      "hwm_kb": 941944
     },
     "copybook-changed": {
-     "copybook": "ERR00.cpy",
+     "copybook": "REC03.cpy",
      "files": 4
     }
    }
@@ -623,7 +663,9 @@
      "model_ms": 1865.07,
      "messages_ms": 0.0,
      "graph_ms": 509149.09,
-     "valid": true
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 1
     },
     "statement": {
      "n": 2,
@@ -636,7 +678,9 @@
      "model_ms": 1847.45,
      "messages_ms": 0.0,
      "graph_ms": null,
-     "valid": true
+     "valid": true,
+     "n_cold": 1,
+     "n_graph": 0
     },
     "paragraph": {
      "n": 2,
@@ -649,7 +693,9 @@
      "model_ms": 1857.77,
      "messages_ms": 0.0,
      "graph_ms": null,
-     "valid": true
+     "valid": true,
+     "n_cold": 1,
+     "n_graph": 0
     },
     "data": {
      "n": 2,
@@ -662,19 +708,23 @@
      "model_ms": 1870.46,
      "messages_ms": 0.0,
      "graph_ms": null,
-     "valid": true
+     "valid": true,
+     "n_cold": 1,
+     "n_graph": 0
     },
     "copybook": {
      "n": 1,
-     "lines": 30014,
-     "tokens": 351337,
-     "lex_ms": 238.11,
-     "parse_ms": 731.97,
-     "cold_ms": 2915.43,
+     "lines": 30012,
+     "tokens": 351326,
+     "lex_ms": 251.15,
+     "parse_ms": 821.99,
+     "cold_ms": 3037.92,
+     "n_cold": 1,
      "reused_pct": 100.0,
-     "model_ms": 1865.26,
+     "model_ms": 1986.41,
      "messages_ms": 0.0,
      "graph_ms": null,
+     "n_graph": 0,
      "valid": true
     },
     "startup": {
@@ -696,5 +746,34 @@
     }
    }
   }
- ]
+ ],
+ "perf": {
+  "command": "record -F 999 -g -o <10k corpus>/.perf.data /home/ubuntu/standard-85/w/t0113-reparse-measure/target/release/examples/loop_phases <10k corpus> --files 1 --rounds 1",
+  "children_self_symbol": [
+   "56.93% 52.96% cobaltite_graph::data::build - -",
+   "56.92% 0.00% cobaltite_graph::data::reaches (inlined) - -",
+   "4.64% 4.59% <core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph::data::reaches::{closure#4}> as core::it",
+   "4.45% 0.00% <core::ops::range::Range<usize> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fo",
+   "3.19% 0.00% core::iter::adapters::map::map_fold::<usize, u64, (), cobaltite_graph::data::reaches::{closure#4}, core::iter::traits::i",
+   "3.02% 0.00% cobaltite_graph::data::reaches::{closure#4} (inlined) - -",
+   "0.52% 0.04% cobaltite_graph::unit - -",
+   "0.32% 0.20% <alloc::vec::Vec<u64> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<u64, core::iter::adapters::map::Map<core:",
+   "0.17% 0.00% cobaltite_graph::data::reaches::{closure#5} (inlined) - -",
+   "0.16% 0.00% <alloc::vec::Vec<u64>>::extend_trusted::<core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph:",
+   "0.16% 0.00% core::iter::traits::iterator::Iterator::for_each::call::<u64, <alloc::vec::Vec<u64>>::extend_trusted<core::iter::adapter",
+   "0.03% 0.00% <core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph::data::reaches::{closure#4}>>::new (inli",
+   "0.03% 0.00% <core::ops::range::Range<usize> as core::iter::traits::iterator::Iterator>::map::<u64, cobaltite_graph::data::reaches::{",
+   "0.02% 0.00% core::iter::adapters::map::map_fold::<usize, u64, (), cobaltite_graph::data::reaches::{closure#4}, core::iter::traits::i",
+   "0.01% 0.01% cobaltite_semantics::analyze_by - -",
+   "0.01% 0.00% cobaltite_graph::data::reaches::{closure#3} (inlined) - -",
+   "0.01% 0.00% <alloc::vec::Vec<u64> as alloc::vec::spec_extend::SpecExtend<u64, core::iter::adapters::map::Map<core::ops::range::Range",
+   "0.01% 0.00% <alloc::vec::Vec<u64>>::extend_trusted::<core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph:",
+   "0.01% 0.00% <alloc::vec::Vec<u64> as alloc::vec::spec_from_iter::SpecFromIter<u64, core::iter::adapters::map::Map<core::ops::range::",
+   "0.01% 0.00% <alloc::vec::Vec<u64> as core::iter::traits::collect::FromIterator<u64>>::from_iter::<core::iter::adapters::map::Map<cor"
+  ]
+ },
+ "redone": {
+  "when": "2026-12-21 18:16",
+  "what": "sample phases; copybook step of each corpus (one round, no graph); perf profile of the 10k corpus"
+ }
 }
