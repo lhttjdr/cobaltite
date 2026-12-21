@@ -452,13 +452,20 @@ The manuals searched:
 - Object COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX;
 - COBOL for UNIX on HP MPE/iX 5.0;
 - the pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise Developer 2.1,
-  REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX.
-
-Mainframe Express is not here.
+  REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX;
+- on 2026-12-21, after the download of the old manuals had ended, Mainframe Express 2.5 SP1 and 3.0,
+  Server Express 2.0.11 SP1, 4.0 and the English 4.0 SP1, the Object COBOL Developer Suite 4.1.40 and
+  4.2, Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1, and Enterprise Developer 2.1 in English: they tell
+  nothing more ([evidence.md](evidence.md#mf-old-manuals-download)).
 
 Twelve rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
+  - One older book has another number: `ARITHMETIC"MF"` "evaluates each intermediate result using an internal
+    floating-point register of 38 decimal digits" in Server Express 2.0.11 SP1 (`lrpdf6.htm`). The 24 other copies of
+    the sentence here (Net Express 4.0 to 5.1 WrapPack 1, Server Express 2.2 SP1 to 5.1 WrapPack 2, Mainframe Express
+    3.0, Enterprise Developer 2.1 HRLHLPDF603S005, Visual COBOL 11.0 and 12.0) say 40. A fact only: the rules are for 3.0
+    and later, and keep 40.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
 - `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
   - `"by-records"`: as `"all-records"`, but `RECORD CONTAINS` with one number does not give records

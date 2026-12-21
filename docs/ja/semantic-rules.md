@@ -332,12 +332,12 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - Object COBOL 4.1 とその Programmer's Guide、UNIX 版 4.1.20
 - HP MPE/iX の COBOL for UNIX 5.0
 - ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ
-
-Mainframe Express はここにありません。
+- 2026-12-21、古いマニュアルのダウンロードが終わった後に、Mainframe Express 2.5 SP1 と 3.0、Server Express 2.0.11 SP1、4.0 と英語の 4.0 SP1、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 5.0 WrapPack 3 と 5.1 WrapPack 1、英語の Enterprise Developer 2.1：これ以上のことは書いていない（[evidence.md](evidence.md#mf-old-manuals-download)）
 
 12 個の規則は、Micro Focus だけのための値を持ちます：
 
 - `arithmetic = "40-digits"`：40 桁の 10 進浮動小数点で計算します。
+  - 古い本の一冊だけ数が違います：Server Express 2.0.11 SP1（`lrpdf6.htm`）では `ARITHMETIC"MF"` が "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" とあります。ここにあるこの文のほかの 24 の写し（Net Express 4.0 から 5.1 WrapPack 1、Server Express 2.2 SP1 から 5.1 WrapPack 2、Mainframe Express 3.0、Enterprise Developer 2.1 HRLHLPDF603S005、Visual COBOL 11.0 と 12.0）は 40 です。事実の記録だけで、規則は 3.0 以降のためのもので 40 のままです。
 - `files.length-of-record = "micro-focus"`：長さの異なるレコードを持つファイルは独自のヘッダを持ちます。
 - `files.record-contains = "fixed"`：そのようなファイルを作るのは `RECORD VARYING` と `RECORDING MODE V` だけです。
   - `"by-records"`：`"all-records"` と同じですが、数が 1 つの `RECORD CONTAINS` は、異なる長さで記述されたレコードを同じ長さにしません（`RECMODE"OSVS"`、HRCDRHCDIR5H）。

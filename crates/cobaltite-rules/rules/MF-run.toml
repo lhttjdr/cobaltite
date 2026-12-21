@@ -16,7 +16,10 @@
 # pr*, fh*, em*, at*, in Shift_JIS), the directives and run-time switches (cyadir, cyswit) and the
 # pages in English. The pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise
 # Developer 2.1 (its Language Reference up to HRLHLHPDF401), REUZE Developer 6.0 and Studio Enterprise
-# Edition 6.0 for UNIX were searched too. Mainframe Express is not here:
+# Edition 6.0 for UNIX were searched too; on 2026-12-21, after the download had ended, also Mainframe
+# Express 2.5 SP1 and 3.0, Server Express 2.0.11 SP1, 4.0 and 4.0 SP1 in English, the Object COBOL
+# Developer Suite 4.1.40 and 4.2, Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1 and Enterprise
+# Developer 2.1 in English, with nothing more (docs/evidence.md#mf-old-manuals-download). Not known:
 # - sort.sort-return: SORT-RETURN is S9(4) COMP, and 16 in it ends SORT or MERGE (HRLHLHCLANU020;
 #   lrclan and lrpdfa 14.1.1 of Server Express 2.0), but nothing tells whether a program in
 #   another one has its own. For JSON-CODE and JSON-STATUS the page tells that they are GLOBAL in
