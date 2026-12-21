@@ -19,6 +19,9 @@
        01 CB PIC 9 COMP VALUE 3.
        01 DB PIC 9 COMP VALUE 2.
        01 YB PIC 9V99 COMP VALUE 0.
+       01 RB PIC 9V99 COMP VALUE 0.
+       01 DQ PIC 9V9(5) COMP VALUE 1.5.
+       01 YP PIC 9(2)V9(16) COMP.
        01 P PIC S9(3)V9 COMP-3 VALUE -12.5.
        01 Q PIC S9(5)V99.
        PROCEDURE DIVISION.
@@ -48,6 +51,11 @@
            DISPLAY YB
            ADD DB TO YB
            DISPLAY YB
+      * p. 419: DQ ** 3 is a single pair; p. 170: the remainder.
+           COMPUTE YP = DQ ** 3
+           DISPLAY YP
+           DIVIDE DB BY CB GIVING YB REMAINDER RB
+           DISPLAY YB " " RB
            ADD A B TO X
            DISPLAY X
            COMPUTE Q = P * A - D / C

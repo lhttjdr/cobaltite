@@ -1962,7 +1962,8 @@ fn os_vs_single_pair() {
     let data = "01 C PIC 9 VALUE 3.\n01 D PIC 9 VALUE 2.\n01 Y PIC 9V99.\n01 CB PIC 9 COMP VALUE 3.\n01 DB PIC 9 COMP VALUE 2.\n\
                 01 YB PIC 9V99 COMP VALUE 0.\n01 RB PIC 9V99 COMP VALUE 0.\n01 L PIC 9(18) VALUE 123456789012345678.\n01 Z PIC 9(18).\n\
                 01 G PIC 9(9)V9(9) VALUE 0.000000001.\n01 H PIC 9(4)V9(9) VALUE 0.000000001.\n01 S PIC V9(18).\n\
-                01 F COMP-2 VALUE 1.5E0.";
+                01 F COMP-2 VALUE 1.5E0.\n01 AB PIC 9V999 COMP VALUE 2.\n01 QB PIC 9V9 COMP.\n\
+                01 DP PIC 9V9(8) COMP VALUE 1.\n01 DQ PIC 9V9(5) COMP VALUE 1.5.\n01 YP PIC 9(2)V9(16) COMP.";
     let lowered = |procedure: &str| lowered_as(&fixed("ARITHMETIC\"OSVS\"", data, procedure), SourceFormat::FIXED, None);
     let refused = |procedure: &str, why: &[&str]| {
         let e = lowered(procedure).unwrap_err();
@@ -1982,6 +1983,18 @@ fn os_vs_single_pair() {
     // DIVIDE with REMAINDER computes the quotient for its receiver, so an intermediate result with other
     // decimals is refused.
     refused("    DIVIDE DB BY CB GIVING YB ROUNDED REMAINDER RB", &["DIVIDE with REMAINDER into a COMPUTATIONAL quotient"]);
+    // p. 170: the remainder is the dividend less the quotient times the divisor, with the quotient truncated to
+    // its receiver. The intermediate result of 2 / 3 has the places of YB (dmax is its 2 decimals), so both
+    // readings give the same remainder; that of AB / CB has the 3 decimals of AB, and it is not told whether
+    // the remainder comes from it or from the quotient in QB.
+    assert_eq!(shown(lowered("    DIVIDE DB BY CB GIVING YB REMAINDER RB\n    DISPLAY YB \" \" RB")), "066 002\n");
+    refused("    DIVIDE AB BY CB GIVING QB REMAINDER RB", &["DIVIDE with REMAINDER into a COMPUTATIONAL quotient", "the remainder is computed from the quotient (p. 170)"]);
+    // p. 419 counts the pairs of the statement: DP ** 3 is one, which TRUNC makes an intermediate result,
+    // although it is computed as DP * DP * DP; DP * DP * DP itself stores its last product into YP (p. 420).
+    // Either way its 24 decimals are more than the 18 of Micro Focus (HRLHLPDF603S005).
+    refused("    COMPUTE YP = DP ** 3", &["an intermediate result which can have", "single pair of operands into a COMPUTATIONAL item under TRUNC"]);
+    refused("    COMPUTE YP = DP * DP * DP", &["an operation which stores into the receiver"]);
+    assert_eq!(shown(lowered("    COMPUTE YP = DQ ** 3\n    DISPLAY YP")), "033750000000000000\n");
     // Stored into the receiver itself: neither Figure 105 nor its 30 digits count. G * H has 13 places before
     // the point and 18 after it, and as an intermediate result it would keep 17 decimals (os_vs_arithmetic).
     assert_eq!(shown(lowered("    COMPUTE S = G * H\n    DISPLAY S")), "000000000000000001\n");

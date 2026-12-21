@@ -1251,7 +1251,13 @@ impl Lowerer<'_> {
             let mut quotient = binary(Operator::Divide, dividend.clone(), divisor.clone());
             if self.rules.precision == cobaltite_rules::Precision::OsVs {
                 // A single pair, which TRUNC can make an intermediate result (GC26-3857-3, p. 419).
-                let r = crate::os_vs::Receiver { pair: true, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand: false, stored: true };
+                // The places of the quotient, from which the remainder is computed (p. 170); edited ones as with none
+                // before the point, which can only refuse more.
+                let places = match &*t.place.kind {
+                    Kind::Number(n) => n.form(),
+                    _ => cobaltite_runtime::Form { integer: 0, decimals: t.places() },
+                };
+                let r = crate::os_vs::Receiver { pair: true, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand: false, stored: Some(places) };
                 self.shaped_for(&mut quotient, &[t.receiver()], 0, Some(r), s)?;
             } else {
                 shape(&mut quotient, t.decimals(), most_digits(&self.rules));
@@ -1265,8 +1271,13 @@ impl Lowerer<'_> {
     }
 
     fn compute(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        // `**` by an integral literal comes as products, which have n - 2 operations more than the source.
+        self.power_products.set(0);
         let value = self.raw(&part(s, "arithmeticExpression")?)?;
-        self.arithmetic(s, value, self.targets(s)?, Update::Replace, context)
+        self.computed_products.set(Some(self.power_products.get()));
+        let done = self.arithmetic(s, value, self.targets(s)?, Update::Replace, context);
+        self.computed_products.set(None);
+        done
     }
 
     fn arithmetic(
@@ -1287,10 +1298,11 @@ impl Lowerer<'_> {
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
         let receivers: Vec<_> = targets.iter().map(Target::receiver).collect();
+        let products = self.computed_products.take().unwrap_or(0);
         // ARITHMETIC"OSVS": the last operation stores into the receiver if there is one, with GIVING or COMPUTE
         // (GC26-3857-3, p. 420); otherwise it is an intermediate result, as with ADD A B TO C.
         let direct = (matches!(update, Update::Replace) && targets.len() == 1).then(|| crate::os_vs::Receiver {
-            pair: crate::os_vs::operations(&value) == 1,
+            pair: crate::os_vs::operations(&value) as isize - products == 1,
             binary: crate::os_vs::is_cut_binary(&targets[0].place),
             ..Default::default()
         });
@@ -1312,7 +1324,7 @@ impl Lowerer<'_> {
                 Update::Replace => None,
                 Update::With(operator) => {
                     let mut e = binary(operator, t.as_expression(s)?, Expression::Value(form));
-                    let r = crate::os_vs::Receiver { pair: alone, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand, stored: false };
+                    let r = crate::os_vs::Receiver { pair: alone, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand, stored: None };
                     self.shaped_for(&mut e, &[t.receiver()], 0, Some(r), s)?;
                     Some(e)
                 }

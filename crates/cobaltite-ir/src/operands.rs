@@ -864,7 +864,10 @@ impl Lowerer<'_> {
                 return no("a power which has more than 31 digits with ARITH(EXTEND), as it is computed in floating point");
             }
             let power = match times.abs() {
-                n if is_product(&n) && (is_float || is_exact) => product(n),
+                n if is_product(&n) && (is_float || is_exact) => {
+                    self.power_products.set(self.power_products.get() + n as isize - 2);
+                    product(n)
+                }
                 n => binary(Operator::Power, base, Expression::Number(Decimal::new(n, 0))),
             };
             return Ok(if times < 0 { binary(Operator::Divide, Expression::Number(Decimal::new(1, 0)), power) } else { power });

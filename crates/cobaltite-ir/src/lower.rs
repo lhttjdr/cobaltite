@@ -123,6 +123,12 @@ pub(crate) struct Lowerer<'a> {
     pub rounds_all: Cell<bool>,
     /// In DIVIDE with CHECKDIV"ACOS", where the divisor is known not to be zero, see `Lowerer::divide`.
     pub divides_by_not_zero: Cell<bool>,
+    /// How many operations more than the source the multiplications into which `**` by integral literals was
+    /// expanded have (n - 2 for each, as `**` was one), since it was set to 0, so that
+    /// ARITHMETIC"OSVS" can tell a single pair of operands in the source (GC26-3857-3, p. 419).
+    pub power_products: Cell<isize>,
+    /// Those of the expression of the COMPUTE being lowered, for `compute_for`.
+    pub computed_products: Cell<Option<isize>>,
     /// An item whose value is undefined in the statements being lowered, and the first of them
     /// which reads it: see `accept_from_outside`.
     pub undefined: Option<(Place, Option<String>)>,
@@ -371,6 +377,8 @@ fn program<'a>(
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
         divides_by_not_zero: Cell::new(false),
+        power_products: Cell::new(0),
+        computed_products: Cell::new(None),
         undefined: None,
         undefined_on_failure: None,
         undefined_read: None,
