@@ -3200,7 +3200,7 @@ impl Machine<'_> {
     fn call_subprogram(&mut self, sub: &Subprogram, arguments: &[Expr], at: Pos) -> Done<Option<Value>> {
         match self.call_subprogram_at(sub, arguments, at) {
             Err(Stop::Raised(mut r)) => {
-                r.lines.push(at.line);
+                r.lines.push(Trace::Line(at.line));
                 Err(Stop::Raised(r))
             }
             other => other,
@@ -3286,7 +3286,7 @@ impl Machine<'_> {
                 SubprogramKind::Procedure => Ok(None),
                 SubprogramKind::Function => {
                     let mut r = Raised::new(6503, "ORA-06503: PL/SQL: function returned without value".into());
-                    r.lines.push(sub.body.last().map(|s| s.at.line).unwrap_or(sub.at.line));
+                    r.lines.push(Trace::Line(sub.body.last().map(|s| s.at.line).unwrap_or(sub.at.line)));
                     Err(Stop::Raised(r))
                 }
             },
