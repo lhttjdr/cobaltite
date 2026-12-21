@@ -2133,24 +2133,26 @@ How OpenESQL finds the database:
 
 - Native code goes through ODBC. `DBMAN=ODBC`, the default for native code, "Uses any ODBC drivers and data providers" and "Connects to one or more ODBC data sources" (ivi1742952477591 and lnp1742952472170 of Visual COBOL 12.0, GUID-59EAB9A1 of 11.0). OpenESQL "supports access to relational databases using ODBC 3.0-compliant drivers" (txg1742951277566).
 - The database is the one of the data source which `CONNECT` names: a DSN, a connection string of ODBC, or "the default ODBC data source" when it names none (bcj1764777205979 of 12.0, HRDBRHESQL07 of 11.0).
-- With `INIT` the program connects at the start to the DSN of `DB`, with the user of `PASS` (HRDBRHSQLO0G, GUID-CFEF4211; nbj1742952474252).
+- With `INIT` the program connects at the start. The pages differ on which option names what: `DB` is the "ODBC DSN" in HRDBRHSQLO0G, but GUID-CFEF4211 has `INIT` name the data source and `DB` the database. The plan follows HRDBRHSQLO0G, the page of the option.
 - No directive chooses the database. `TARGETDB` only tunes for one: "Set this directive if you want to optimize performance for a specific data source", default `NOTARGETDB` (HRDBRHSQLO12; qqt1742952490982 of 12.0, which adds `PGSQL` and `PGSQLAWS`).
-- What `TARGETDB` changes: `FOR READ ONLY` is kept only with `DB2`; `AUTOFETCH` works only with `MSSQLSERVER` (HRDBRHSQLO07); the primitive directives of `BEHAVIOR` need `DB2`, `ORACLE` or `MSSQLSERVER` (COBES0201, GUID-34A47026); `UPD_CURSOR=DYNAMIC` is an error with `ORACLE` (COBES0208, GUID-BE5DA735).
-- `DIALECT=MAINFRAME` of Enterprise Developer (HCOSS, HCOPG) rewrites Db2 SQL into T-SQL or PostgreSQL (tko1742951800123, ogr1742952786371 of Enterprise Developer 12.0). Visual COBOL has no such option. It stays refused.
+- What `TARGETDB` changes: `FOR READ ONLY` is kept only with `DB2`; `AUTOFETCH` works only with `MSSQLSERVER` (HRDBRHSQLO07); `BEHAVIOR` needs `TARGETDB` of `DB2`, `ORACLE` or `MSSQLSERVER` before it (COBES0201, GUID-34A47026); `UPD_CURSOR=DYNAMIC` is an error with `ORACLE` (COBES0208, GUID-BE5DA735).
+- `DIALECT` of Enterprise Developer (HCOSS, HCOPG) rewrites Db2 SQL into T-SQL or PostgreSQL (tko1742951800123, ogr1742952786371 of Enterprise Developer 12.0). `DIALECT=NONE`, the default, is "Equivalent to not specifying DIALECT" and is taken. `MAINFRAME` and `MIXED` are refused. The list of options of Visual COBOL 12.0 (iog1742952486558) does not have `DIALECT`.
 
 What `kind` decides, as planned:
 
 | `kind` | Data source | What it decides |
 | --- | --- | --- |
-| `"sqlserver"` | Microsoft ODBC Driver for SQL Server | the procedures are T-SQL, so the T-SQL interpreter applies; `AS db_name` of `CONNECT` is also the database (bcj1764777205979); `SQLERRD(1)` is "SQL Server error number" (HRDBRHESQL15) |
+| `"sqlserver"` | Microsoft ODBC Driver for SQL Server | a real SQL Server only; `AS db_name` of `CONNECT` is also the database (bcj1764777205979) |
+| `"sqlserver:V"`, as `"sqlserver:2022"` | the same | also allows Cobaltite's T-SQL interpreter, built from the T-SQL reference of that version |
 | `"postgresql"` | psqlODBC | `ALLOWNULLCHAR` is refused, as PostgreSQL does not take NUL in `CHAR` (HRDBRHSQLO04); positioned `UPDATE` and `DELETE` need the pseudo-column `oid` (GUID-DC52546D) |
 | `"mysql"` | MySQL Connector/ODBC | positioned `UPDATE` and `DELETE` need `_rowid` (GUID-DC52546D) |
 | `"db2"` | IBM Db2 ODBC driver | Db2's SQL |
 
-- The SQL dialect is the server's. OpenESQL passes the text to the driver: `ALLOWSERVERSELECT` passes on a `SELECT` which it does not know (GUID-800C6712), and `FOR READ ONLY` "is not supported by most servers" (HRDBRHSQLO12). So Cobaltite parses no SQL dialect for this path.
+- OpenESQL takes only the statements it knows, and inside them the SQL is the server's. It removes a `FOR READ ONLY` which it adds itself unless `TARGETDB=DB2` (HRDBRHSQLO12), and a `SELECT` which it does not recognise is an error with `NOALLOWSERVERSELECT`, the default, and goes to the server as written with `ALLOWSERVERSELECT` (GUID-800C6712).
+  - With `NOALLOWSERVERSELECT` a `SELECT` which Cobaltite's grammar does not know is refused, as no page lists which `SELECT`s OpenESQL recognises.
 - Stored procedures differ by database: "stored procedure calls are much less portable between data sources than other OpenESQL statements" (yiw1742952217328).
 - `kind` does not change SQLSTATE or SQLCODE (below): they are OpenESQL's rules for every driver.
-- Oracle through ODBC is not planned: Oracle has Pro\*COBOL (`sql = "oracle"`).
+- Oracle through ODBC is out of scope, not a gap: the pages allow it, but Oracle has Pro\*COBOL (`sql = "oracle"`).
 
 The forms of `CONNECT` (bcj1764777205979, HRDBRHESQL07):
 
@@ -2158,42 +2160,53 @@ The forms of `CONNECT` (bcj1764777205979, HRDBRHESQL07):
 | --- | --- |
 | 1 `CONNECT TO ds [AS name] USER u[.p]` | the DSN `ds` with user `u` and password `p` |
 | 2 `CONNECT u IDENTIFIED BY p [AT name] [USING ds]` | the same |
-| 3 `CONNECT WITH PROMPT` | refused: the driver manager would open a dialog |
+| 3 `CONNECT WITH PROMPT` | refused |
 | 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | disconnects |
 | 5 `CONNECT DSN conn`, 6 `CONNECT USING conn [AS name]` | the text `conn` as an ODBC connection string |
 
+- `WITH PROMPT`, which forms 1, 2 and 6 may have too, is refused in every form: the driver manager would open a dialog. `WITH NO PROMPT` asks for no dialog and is taken.
+- `CONNECT RESET` takes `CURRENT`, `DEFAULT` or `ALL`, which the page lists for `name`; another name is refused, though the page says "Resets (disconnects) the specified connection".
 - `RETURNING :out` gets the connection string which the driver gives back.
-- A user of one `/` with spaces or no password, or no user at all, is OS authentication.
+- OS authentication, a user of one `/` with spaces or no password, or no user at all, is stated "When using Oracle, DB2 or SQL Server". With `kind = "postgresql"` or `"mysql"` it is refused.
 - `connect` of `[database]` is then the default data source: for `CONNECT` without one, and for `INIT`.
+- `INIT` is taken with the database: a failed connection at the start gives SQLCODE -1, "Autoconnect failure" (hqm1742952528237, HRDBRHESQL17). Those pages give no SQLSTATE for it, so a program which reads SQLSTATE after a failed `INIT` is refused.
 - The errors of OpenESQL itself (hqm1742952528237 of the messages of 12.0): -19701 and -19702, a connection which does not exist; -19703, the connection could not be made; -19707, a name used twice.
 
 SQLCODE and SQLSTATE come from the diagnostics of the driver:
 
 - SQLSTATE is what the driver gives. Class `01` is a warning with SQLCODE 1; any other class but `IM` is an error with SQLCODE -10000 (fne1742952527671 of the messages of 12.0, HRDBRHESQL16 of 11.0, rhesql16 of Server Express 5.1 WP2).
 - The SQLCODE page has "database-provided SQLCODE values", but its only value for an error of ODBC is -10000, with the first message of `SQLError` (hqm1742952528237; HRDBRHESQL17 from 8.0 on). So an error of the driver is -10000.
-- No data is 100 with `02000`.
-- The message goes to `SQLERRMC` (70 bytes) and to `MFSQLMESSAGETEXT`, whole. `ERRORMAP` is applied after it (rzl1742952189757).
-- Refused: class `IM`, as no page gives its SQLCODE; and a program which reads `SQLERRD(2)`, the severity, which ODBC does not have. `SQLERRD(1)` is read only with `kind = "sqlserver"`.
+- No more rows is 100 with `02000`, an exception to the classes above: `FETCH` (HRDBRHESQL0I; wyi1742952484157 of 12.0) and `GET NEXT RESULT SET` (GUID-B5756FC8).
+- `ANSI92ENTRY`, `CHECKDUPCURSOR` and `CHECKSINGLETON` "can affect" SQLCODE, SQLSTATE and SQLWARN (hqm1742952528237). They do so as in [Options which change what statements give](#options-which-change-what-statements-give) and [Where OpenESQL differs from Db2](#where-openesql-differs-from-db2), and what is refused there stays refused with the database.
+- The message goes to `SQLERRMC`, 70 bytes, and to `MFSQLMESSAGETEXT` as for an answer (BKDBDBESQLS015). `ERRORMAP` is applied after it (rzl1742952189757).
+- Refused: class `IM`, as no page gives its SQLCODE; and a program which reads `SQLERRD(1)` or `SQLERRD(2)`, "SQL server error number" and "SQL server severity" (iaf1742952518103 of 12.0, rhesql15 of Server Express 5.1 WP2), as no page says what of the diagnostics of ODBC they get.
 
-Host variables are bound as the table of HRDBRHESQL13 (uie1742952528511 of 12.0) has them:
+Host variables:
 
-- `SQL_CHAR` and `SQL_VARCHAR` to `PIC X(n)`; `SQL_NCHAR` and `SQL_NVARCHAR` to `PIC X(n)` or `PIC N(n)`.
-- `SQL_DECIMAL(p,s)` and `SQL_NUMERIC(p,s)` to `PIC S9(p-s)V9(s) COMP-3`. An unsigned packed decimal is refused: "OpenESQL doesn't support using unsigned packed decimal host variables".
-- `SQL_SMALLINT`, `SQL_BIT` and `SQL_TINYINT` to `PIC S9(4) COMP-5`; `SQL_INTEGER` to `PIC S9(9) COMP-5`; `SQL_BIGINT` to `PIC S9(18) COMP-3`.
-- `SQL_REAL` to `COMP-1`; `SQL_FLOAT` and `SQL_DOUBLE` to `COMP-2`.
-- The binary types to `SQL TYPE BINARY`, `VARBINARY` and `LONG-VARBINARY`.
-- Dates, times and timestamps to `PIC X(10)`, `PIC X(8)` and `PIC X(29)` as text, or the `SQL TYPE`s of dates and times, with the options of "Dates and times" above.
+- Output follows the table of HRDBRHESQL13 (uie1742952528511 of 12.0), from the ODBC type to the COBOL item:
+  - `SQL_CHAR(n)` and `SQL_VARCHAR(n)`: `PIC X(n)`; `SQL_NCHAR(n)` and `SQL_NVARCHAR(n)`: `PIC X(n)` or `PIC N(n)`.
+  - `SQL_LONGVARCHAR`: `PIC X(max)` or `SQL TYPE LONG-VARCHAR(max)`; `SQL_NTEXT`: `PIC X(max)` or `PIC N(max)`.
+  - `SQL_DECIMAL(p,s)` and `SQL_NUMERIC(p,s)`: `PIC S9(p-s)V9(s) COMP-3`. An unsigned packed decimal is refused: "OpenESQL doesn't support using unsigned packed decimal host variables".
+  - `SQL_SMALLINT`, `SQL_BIT` and `SQL_TINYINT`: `PIC S9(4) COMP-5`; `SQL_INTEGER`: `PIC S9(9) COMP-5`; `SQL_BIGINT`: `PIC S9(18) COMP-3`.
+  - `SQL_REAL`: `COMP-1`; `SQL_FLOAT` and `SQL_DOUBLE`: `COMP-2`.
+  - `SQL_BINARY(n)`, `SQL_VARBINARY(n)` and `SQL_LONGVARBINARY`: `SQL TYPE BINARY(n)`, `VARBINARY(n)` and `LONG-VARBINARY(max)`.
+  - `SQL_DATE` and `SQL_TYPE_DATE`: `PIC X(10)` or `SQL TYPE DATE`, yyyy-mm-dd.
+  - `SQL_TIME`, `SQL_TYPE_TIME` and `SQL_SS_TIME2`: `PIC X(8)`, `SQL TYPE TIME` or `SQL TYPE TIME-RECORD`, hh:mm:ss.
+  - `SQL_TIMESTAMP` and `SQL_TYPE_TIMESTAMP`: `PIC X(29)`, `SQL TYPE TIMESTAMP` or `SQL TYPE TIMESTAMP-RECORD`.
+  - `SQL_SS_TIMESTAMPOFFSET`: `PIC X(34)`, with the offset +/-hh:mm.
+  - The options of [Dates and times](#dates-and-times) apply to the `PIC X` forms.
+- Input, from the COBOL item to the SQL type, follows "COBOL to SQL Data Type Mapping" (djy1742952468182 of 12.0) and the pages of SQL Data Types which it names (vup1742952488715).
 
 What executes the procedures, as `plsql` does for Pro\*COBOL:
 
 - `"database"`: the database, through `CALL` or `EXECSP`.
-- `"interpreter"`: Cobaltite's T-SQL interpreter, only with `kind = "sqlserver"`.
+- `"interpreter"`: Cobaltite's T-SQL interpreter, only with a versioned kind such as `"sqlserver:2022"`.
 - `"mock"`: the answers of the file.
 - The name of this key is still to be chosen with the T-SQL interpreter.
 
 Which database checks it:
 
-- PostgreSQL with psqlODBC and unixODBC: open, so it can run on the build machine; first.
+- PostgreSQL with psqlODBC and unixODBC: open, so it can run on the build machine; first. The 11.0 page of `WHERECURRENT` has a note "Windows only" in a comment of its source, which the page does not show, and the 12.0 page (hff1742952527287) has none.
 - SQL Server, Microsoft's container for Linux with its ODBC driver: for T-SQL and the rules of SQL Server.
 - Db2 Community Edition: later.
 - The Java translation uses each database's JDBC driver, as Pro\*COBOL does, and the cross-check tests keep it equal to the Rust side. `DBMAN=JDBC` itself, OpenESQL's own JVM path, stays refused.
