@@ -263,8 +263,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads are refused;
       - stored subprograms and packages (CREATE PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY,
-        DROP, CALL of SQL; src/stored.rs, tests/sessions.rs, tests/oracle/stored.cbl, evidence.md);
-        a statement of SQL in them, overloads, NOCOPY and package bodies without a spec are refused;
+        DROP, CALL of SQL, and the static SQL of a block in their bodies with the package variables,
+        types and exceptions in scope; src/stored.rs, tests/sessions.rs, tests/oracle/stored.cbl and
+        storedsql.cbl, evidence.md); overloads, NOCOPY and package bodies without a spec are refused;
       - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
         and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
