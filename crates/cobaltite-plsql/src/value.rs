@@ -23,6 +23,11 @@ pub enum Value {
     Text(String),
     /// A CHAR value, blank-padded to its length ("How Blank-Padding Works", LR 23, 4-24).
     Char(String),
+    /// An NVARCHAR2 value: text in the national character set, AL16UTF16 on Oracle Database
+    /// Free 23.26.4 (measured).
+    NText(String),
+    /// An NCHAR value, blank-padded to its length, in the national character set.
+    NChar(String),
     Boolean(bool),
     /// A DATE, without a fraction of a second.
     Date(DateTime),
@@ -110,8 +115,12 @@ pub enum Family {
     DaySecond,
     /// A cursor variable (REF CURSOR or SYS_REFCURSOR).
     Cursor,
-    /// A record or a collection, of the type with this id: it fits only that type.
+    /// A collection, of the type with this id: it fits only that type.
     Composite(u32),
+    /// A record: its type and the shape of its fields. A record of a %ROWTYPE or of a cursor FOR
+    /// loop (id in the high half) fits a record of the same shape, also one of a TYPE definition
+    /// (measured on Oracle Database Free 23.26.4: LR 23, ch. 6, "Data Type Compatibility").
+    Record { id: u32, shape: u64 },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -125,6 +134,11 @@ pub enum Type {
     Varchar2 { size: u32, chars: bool },
     /// CHAR of this many bytes or characters; a variable holds it blank-padded.
     Char { size: u32, chars: bool },
+    /// NVARCHAR2 of at most this many characters, in the national character set (measured:
+    /// NVARCHAR2(5) takes 'ééé' but not 'abcdef', and LENGTHB('abc') is 6).
+    Nvarchar2 { size: u32 },
+    /// NCHAR of this many characters, blank-padded with spaces, in the national character set.
+    Nchar { size: u32 },
     /// RAW of this many bytes; a value is its hexadecimal characters in upper case (measured:
     /// RAW(3) := 'A1B2C3' has length 6 and rawtohex A1B2C3; RAW(3) := 'ABC' is 0ABC).
     Raw { size: u32 },
@@ -148,13 +162,13 @@ impl Type {
     pub fn family(&self) -> Family {
         match self {
             Type::Number { .. } | Type::Integer { .. } => Family::Number,
-            Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } => Family::Text,
+            Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Family::Text,
             Type::Boolean => Family::Boolean,
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
             Type::DaySecond { .. } => Family::DaySecond,
             Type::RefCursor { .. } => Family::Cursor,
-            Type::Record(r) => Family::Composite(r.id),
+            Type::Record(r) => Family::Record { id: r.id, shape: r.shape() },
             Type::Collection(c) => Family::Composite(c.id),
         }
     }
@@ -163,6 +177,47 @@ impl Type {
     pub fn not_null(&self) -> bool {
         matches!(self, Type::Integer { not_null: true, .. })
     }
+
+    /// What of the type tells a compatible record field: its kind, without a length or a
+    /// precision (measured: table columns of different lengths and NUMBER precisions are
+    /// compatible, and CHAR and VARCHAR2 too).
+    pub fn shape_tag(&self) -> String {
+        match self {
+            Type::Number { .. } | Type::Integer { .. } => "N".into(),
+            Type::Varchar2 { .. } | Type::Char { .. } => "T".into(),
+            // Not measured against CHAR and VARCHAR2 fields, so a field of its own kind.
+            Type::Nvarchar2 { .. } | Type::Nchar { .. } => "NT".into(),
+            Type::Raw { .. } => "R".into(),
+            Type::Boolean => "B".into(),
+            Type::Date | Type::Timestamp { .. } => "D".into(),
+            Type::YearMonth { .. } => "YM".into(),
+            Type::DaySecond { .. } => "DS".into(),
+            Type::Record(r) => format!("R{:x}", r.shape()),
+            Type::Collection(c) => format!("C{:x}", c.id),
+            Type::RefCursor { .. } => "CUR".into(),
+        }
+    }
+}
+
+/// An identity of the shape of a record, the kinds of its fields in order.
+pub fn shape_hash(shape: &str) -> u64 {
+    let mut h: u64 = 14_695_981_039_346_656_037;
+    for b in shape.bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(1_099_511_628_211);
+    }
+    h
+}
+
+impl RecordType {
+    pub fn shape(&self) -> u64 {
+        let mut shape = String::new();
+        for f in &self.fields {
+            shape.push_str(&f.data_type.shape_tag());
+            shape.push(';');
+        }
+        shape_hash(&shape)
+    }
 }
 
 impl Value {
@@ -170,7 +225,7 @@ impl Value {
         match self {
             Value::Null => None,
             Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-            Value::Text(_) | Value::Char(_) => Some(Family::Text),
+            Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
             Value::Boolean(_) => Some(Family::Boolean),
             Value::Date(_) | Value::Timestamp(..) => Some(Family::Datetime),
             Value::YearMonth(_) => Some(Family::YearMonth),
@@ -183,13 +238,13 @@ impl Value {
 
     /// NULL, or the empty literal '', which is NULL in every context but a CHAR.
     pub fn is_null_like(&self) -> bool {
-        matches!(self, Value::Null) || matches!(self, Value::Text(s) | Value::Char(s) if s.is_empty())
+        matches!(self, Value::Null) || matches!(self, Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) if s.is_empty())
     }
 
     /// The text of a value which is of the TEXT family.
     pub fn text_of(&self) -> Option<&str> {
         match self {
-            Value::Text(s) | Value::Char(s) => Some(s),
+            Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => Some(s),
             _ => None,
         }
     }
@@ -200,5 +255,19 @@ impl Value {
         } else {
             Value::Text(s)
         }
+    }
+
+    /// An NVARCHAR2 value.
+    pub fn ntext(s: String) -> Value {
+        if s.is_empty() {
+            Value::Null
+        } else {
+            Value::NText(s)
+        }
+    }
+
+    /// Whether the text of the value is in the national character set (NVARCHAR2 or NCHAR).
+    pub fn national(&self) -> bool {
+        matches!(self, Value::NText(_) | Value::NChar(_))
     }
 }

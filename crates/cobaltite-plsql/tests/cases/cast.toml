@@ -1,0 +1,116 @@
+# CAST in expressions of PL/SQL (SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61).
+# Values are those of Oracle AI Database 26ai Free 23.26.4 (docs/evidence.md).
+
+[[case]]
+name = "CAST between numbers, texts and booleans"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(123 AS VARCHAR2); :2 := CAST('123' AS NUMBER); :3 := CAST(TRUE AS NUMBER); :4 := CAST(FALSE AS NUMBER); :5 := CASE WHEN CAST(0 AS BOOLEAN) THEN 'T' ELSE 'F' END; :6 := CASE WHEN CAST(2 AS BOOLEAN) THEN 'T' ELSE 'F' END; :7 := CASE WHEN CAST('yes' AS BOOLEAN) THEN 'T' ELSE 'F' END; :8 := CASE WHEN CAST(' n ' AS BOOLEAN) THEN 'T' ELSE 'F' END; :9 := CAST(123 AS CHAR); :10 := CAST(TRUE AS VARCHAR2); :11 := CASE WHEN CAST(TRUE AS BOOLEAN) THEN 'T' ELSE 'F' END; :12 := CASE WHEN CAST(-1 AS BOOLEAN) THEN 'T' ELSE 'F' END; :13 := CASE WHEN CAST(0.0 AS BOOLEAN) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "123" }, { value = "123" }, { value = "1" }, { value = "0" }, { value = "F" }, { value = "T" }, { value = "T" }, { value = "F" }, { value = "123" }, { value = "TRUE" }, { value = "T" }, { value = "T" }, { value = "F" }]
+
+[[case]]
+name = "CAST to CHAR, NCHAR, VARCHAR2 and NVARCHAR2: what the character set is"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := LENGTHB(CAST(123 AS NCHAR)); :2 := LENGTHB(CAST(123 AS NVARCHAR2)); :3 := LENGTHB(CAST(123 AS CHAR)); :4 := LENGTHB(CAST(123 AS VARCHAR2)); :5 := CAST(123 AS NVARCHAR2); :6 := LENGTH(CAST(123 AS NCHAR)); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "6" }, { value = "3" }, { value = "3" }, { value = "123" }, { value = "3" }]
+
+[[case]]
+name = "CAST between dates, timestamps and texts"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(DATE '2024-01-02' AS VARCHAR2); :2 := CASE WHEN CAST(DATE '2024-01-02' AS TIMESTAMP) = TIMESTAMP '2024-01-02 00:00:00' THEN 'T' ELSE 'F' END; :3 := CASE WHEN CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE) = TO_DATE('2024-01-02 03:04:05','YYYY-MM-DD HH24:MI:SS') THEN 'T' ELSE 'F' END; :4 := CASE WHEN CAST('02-JAN-24' AS DATE) = DATE '2024-01-02' THEN 'T' ELSE 'F' END; :5 := CASE WHEN CAST('02-JAN-24 03.04.05.000000 AM' AS TIMESTAMP) = TIMESTAMP '2024-01-02 03:04:05' THEN 'T' ELSE 'F' END; :6 := CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS VARCHAR2); :7 := CASE WHEN CAST(DATE '2024-01-02' AS DATE) = DATE '2024-01-02' THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "02-JAN-24" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "02-JAN-24 03.04.05.600000000 AM" }, { value = "T" }]
+
+[[case]]
+name = "CAST between intervals and texts"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CASE WHEN CAST('2-3' AS INTERVAL YEAR TO MONTH) = INTERVAL '2-3' YEAR TO MONTH THEN 'T' ELSE 'F' END; :2 := CASE WHEN CAST('1 02:03:04' AS INTERVAL DAY TO SECOND) = INTERVAL '1 02:03:04' DAY TO SECOND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }]
+
+[[case]]
+name = "CAST between RAW and texts"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(CAST('0123' AS RAW) AS VARCHAR2); :2 := CAST(CAST('abc' AS RAW) AS VARCHAR2); :3 := LENGTH(CAST('123' AS RAW)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "0123" }, { value = "0ABC" }, { value = "4" }]
+
+[[case]]
+name = "CAST of a text which is no hexadecimal to RAW"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN :1 := CAST('xyz' AS RAW); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: hex to raw conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "CAST of a text which is no BOOLEAN"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN IF CAST('maybe' AS BOOLEAN) THEN :1 := 'T'; ELSE :1 := 'F'; END IF; END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "CAST(NULL AS BOOLEAN) is NULL"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN :1 := CASE WHEN CAST(NULL AS BOOLEAN) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "F" }]
+
+[[case]]
+name = "CAST to the same text type is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN :1 := CAST('a' AS VARCHAR2); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a DATE to NUMBER is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN :1 := CAST(DATE '2024-01-01' AS NUMBER); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST with a length in PL/SQL is PLS-00103"
+manual = "SQL Language Reference 23, ch. 7, CAST; measured"
+block = "BEGIN :1 := CAST('1' AS VARCHAR2(10)); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 33:", "PLS-00103: Encountered the symbol \"(\" when expecting one of the following:", "", "   . ) , @ % default", "The symbol \",\" was substituted for \"(\" to continue.", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a TIMESTAMP to TIMESTAMP is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(TIMESTAMP '2024-01-02 03:04:05' AS TIMESTAMP); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of an INTERVAL to the same type is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(INTERVAL '1-2' YEAR TO MONTH AS INTERVAL YEAR TO MONTH); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a number to RAW is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(1 AS RAW); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a number to PLS_INTEGER is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(1 AS PLS_INTEGER); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

@@ -296,8 +296,8 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
 - ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
-  [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 23, which does part of the language
-  yet; its statements of SQL go to the database, or get the answers of the description. Some statements
+  [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 19, 21, 23 or 26, which does part of
+  the language yet; its statements of SQL go to the database, or get the answers of the description. Some statements
   are [refused](input.md#statements-of-procobol-which-are-refused).
 
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
@@ -472,6 +472,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, interpreted, compiled (`--compiled`) and in Java (`--java`), `mfunit.cpy`, the unit test routines, the reports; see [mfunit.md](mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
+| Oracle Database, for the interpreter of PL/SQL | 19, 21, 23, 26 (`kind = "oracle:V"` with `plsql = "interpreter"`) | the interpreter of PL/SQL: the texts of 19 and 21 from the 19c and 21c tabs of the error help pages and Database Error Messages 19 and 21, those of 23 and 26 measured on Oracle AI Database 26ai Free 23.26.4; the extended iterators of `FOR` and `OTHERS` of a qualified expression (21c) are refused for 19 ([input.md](input.md#the-interpreter-of-plsql), [evidence.md](evidence.md#plsql-versions)) |
 | Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |
 | Db2 for z/OS, Oracle Pro\*COBOL, IBM MQ, OpenTP1 | we did not note it | copybooks, and what the precompilers make of items |
 

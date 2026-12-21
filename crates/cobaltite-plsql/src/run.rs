@@ -5,6 +5,7 @@
 //! tests/cases tell; where its error messages changed with the release, the release has its own.
 
 use std::collections::{BTreeMap, HashMap};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::ast::*;
@@ -14,7 +15,7 @@ use crate::datetime::{days_as_seconds, nanos_as_days, DateTime};
 use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, parse_create, parse_expression, Unparsed};
 use crate::reserved::plsql_reserved;
-use crate::value::{Collection, CollectionKind, CollectionType, Field, Family, RecordType, Type, Value};
+use crate::value::{Collection, CollectionKind, CollectionType, Family, RecordType, Type, Value};
 use crate::{Answered, Bind, BindKind, Checked, Column, Failed, ReturnKind, Sql, Statement as SqlCall};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
@@ -129,11 +130,11 @@ impl Raised {
     /// What SQLERRM gives in its handler: the message, at most 512 bytes (LR 23, ch. 12,
     /// "Retrieving Error Code and Error Message"; measured: 512 of a message of 600 bytes), and
     /// "User-Defined Exception" for a user-defined exception with no code (measured).
-    fn sqlerrm(&self) -> String {
+    fn sqlerrm(&self, version: &str) -> String {
         if self.sqlcode == 1 {
             return "User-Defined Exception".into();
         }
-        cut(&self.message, 512)
+        cut(&old_messages(version, &self.message), 512)
     }
 }
 
@@ -315,6 +316,10 @@ struct CursorState {
     /// None after OPEN and before the first FETCH.
     found: Option<bool>,
     rowcount: u64,
+    /// The ROWID of the row which the last FETCH got, for WHERE CURRENT OF: with a database it
+    /// comes from the hidden ROWID column of a FOR UPDATE query, with answers it is a
+    /// placeholder; `None` after FETCH which found no row and after ROLLBACK (ORA-01410).
+    rowid: Option<String>,
 }
 
 /// An explicit cursor of a block: its declaration, its parameters, and its state when the block
@@ -327,6 +332,9 @@ struct CursorDecl {
     params: Vec<CursorParam>,
     /// The types of its formal parameters, in order.
     param_types: Vec<Type>,
+    /// Its query has FOR UPDATE: it can appear in WHERE CURRENT OF, and its database cursor
+    /// selects ROWID as an extra last column.
+    with_rowid: bool,
     state: CursorState,
 }
 
@@ -366,7 +374,7 @@ struct Machine<'s> {
     /// The bind variables, in the order of their first place in the text.
     binds: Vec<Variable>,
     bind_names: HashMap<String, usize>,
-    sql: &'s mut dyn Sql,
+    sql: RefCell<&'s mut dyn Sql>,
     /// The exceptions whose handlers run, the innermost last, for SQLCODE, SQLERRM and `RAISE;`.
     handling: Vec<Raised>,
     /// The statements of SQL as the compilation resolved them, by the scope of their CREATE (0
@@ -379,6 +387,9 @@ struct Machine<'s> {
     /// SQL%BULK_ROWCOUNT of the last FORALL: the rows of each index (measured: `None` before
     /// any FORALL, ORA-06531 when it is read, and a new FORALL replaces it).
     bulk_rowcount: Option<BTreeMap<i32, u64>>,
+    /// SQL%BULK_EXCEPTIONS of the last FORALL: the iteration (counted from 1) and the positive
+    /// error code of each exception which SAVE EXCEPTIONS saved; `None` before any FORALL.
+    bulk_exceptions: Option<Vec<(i32, i32)>>,
     /// How many TYPE definitions were elaborated, for the identity of each type.
     next_type: u32,
     /// What the session keeps from block to block.
@@ -481,7 +492,7 @@ fn target_text(e: &Expr) -> String {
 fn bind_for_value(value: &Value, family: Option<Family>, table: bool) -> Done<Bind> {
     let kind = match family {
         Some(Family::Number) => BindKind::Number,
-        Some(Family::Composite(_)) => {
+        Some(Family::Composite(_) | Family::Record { .. }) => {
             return Err(not_yet(if table { "a host table itself in a statement of SQL, which takes an element :T(i) of it" } else { "a value of this type in a statement of SQL" }));
         }
         _ => BindKind::Text,
@@ -490,7 +501,7 @@ fn bind_for_value(value: &Value, family: Option<Family>, table: bool) -> Done<Bi
         Value::Null => None,
         Value::Number(n) => Some(n.client_text()),
         Value::Integer(i, _) => Some(i.to_string()),
-        Value::Text(t) | Value::Char(t) => Some(t.clone()),
+        Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => Some(t.clone()),
         _ => return Err(not_yet("a value of this type in a statement of SQL")),
     };
     Ok(Bind { value, kind })
@@ -675,16 +686,6 @@ fn is_dynamic_block(text: &str) -> bool {
     }
 }
 
-/// The type of a column of a cursor FOR loop from its type code of DBMS_SQL (1 VARCHAR2, 2
-/// NUMBER, 96 CHAR). Other types are refused.
-fn column_type(code: i32) -> Result<Type, Stop> {
-    match code {
-        1 | 96 => Ok(Type::Varchar2 { size: 32767, chars: false }),
-        2 => Ok(Type::Number { precision: None, scale: None }),
-        _ => Err(not_yet("a column of a cursor FOR loop whose type is neither a text nor a number")),
-    }
-}
-
 /// The family of a column of a query, from the code which DBMS_SQL gives it, for the type check
 /// of a strong REF CURSOR: VARCHAR2 and CHAR are text, NUMBER is a number and DATE a datetime.
 fn strong_column_family(code: i32) -> Result<Family, Stop> {
@@ -697,14 +698,10 @@ fn strong_column_family(code: i32) -> Result<Family, Stop> {
 }
 
 /// The record type of the implicit record of a cursor FOR loop (LR 23, ch. 14, "Cursor FOR LOOP
-/// Statement"), from the columns of its query.
-fn record_type_of(columns: &[Column], name: &str, next_type: &mut u32) -> Result<Type, Stop> {
-    let mut fields = Vec::with_capacity(columns.len());
-    for c in columns {
-        fields.push(Field { name: c.name.clone(), data_type: column_type(c.code)?, not_null: false, value: None });
-    }
-    *next_type += 1;
-    Ok(Type::Record(Rc::new(RecordType { id: *next_type, name: format!("{name}%ROWTYPE"), fields })))
+/// Statement"), from the columns of its query. It has the shape of a %ROWTYPE of the same
+/// columns (measured: it is assigned to a record of a type definition of the same field types).
+fn record_type_of(columns: &[Column], name: &str, _next_type: &mut u32) -> Result<Type, Stop> {
+    composite::record_of_columns(name, columns)
 }
 
 /// The control of a cursor FOR loop (LR 23, ch. 14, "Cursor FOR LOOP Statement"): a query in
@@ -724,6 +721,38 @@ impl CursorControl<'_> {
     }
 }
 
+/// What a FOR loop uses which Oracle Database 19 does not have, if anything. The extended
+/// iterators of FOR came with Oracle Database 21c (PL/SQL Language Reference 21, 1.1.1 and
+/// 5.2.2): stepped ranges, single expression controls, collection controls, predicates, MUTABLE
+/// and IMMUTABLE, explicit iterand types and several controls. Oracle Database 19 has only
+/// `FOR index IN [REVERSE] lower_bound .. upper_bound LOOP` and the cursor FOR loop, of an
+/// explicit cursor or a query, without REVERSE (PL/SQL Language Reference 19, FOR LOOP Statement
+/// and Cursor FOR LOOP Statement). A cursor variable in a cursor FOR loop came with 21c too
+/// (PL/SQL Language Reference 19, "Restrictions on Cursor Variables": "You cannot use a cursor
+/// variable in a cursor FOR LOOP statement"; 21, 5.2.2.7).
+fn for_after_19(iterands: &[Iterand], controls: &[IterationControl], m: &Machine) -> Option<String> {
+    let extended = "the extended iterators of FOR, which came with Oracle Database 21c (PL/SQL Language Reference 21, 1.1.1 and 5.2.2; 19 has only FOR index IN [REVERSE] lower_bound .. upper_bound and a cursor FOR loop)";
+    if iterands.len() != 1 || iterands.iter().any(|it| it.mutable.is_some() || it.data_type.is_some()) || controls.len() != 1 {
+        return Some(format!("{extended} in Oracle Database 19"));
+    }
+    let control = &controls[0];
+    if control.stopping.is_some() || control.skipping.is_some() {
+        return Some(format!("{extended} in Oracle Database 19"));
+    }
+    match &control.kind {
+        IterationKind::Stepped { step: None, .. } => None,
+        IterationKind::Query(_) if !control.reverse => None,
+        IterationKind::Single { repeat: false, .. } => match m.cursor_control(controls) {
+            Some(CursorControl::Explicit { .. } | CursorControl::Query(..)) if !control.reverse => None,
+            Some(CursorControl::Variable { .. }) => {
+                Some("a cursor variable in a cursor FOR loop in Oracle Database 19: it came with Oracle Database 21c (PL/SQL Language Reference 21, 5.2.2.7; 19, Restrictions on Cursor Variables)".into())
+            }
+            _ => Some(format!("{extended} in Oracle Database 19")),
+        },
+        _ => Some(format!("{extended} in Oracle Database 19")),
+    }
+}
+
 /// The first word of a statement of SQL, in upper case; empty if none.
 fn first_word(text: &str) -> String {
     match crate::lexer::tokens(text).ok().and_then(|t| t.into_iter().next()) {
@@ -733,6 +762,91 @@ fn first_word(text: &str) -> String {
         },
         None => String::new(),
     }
+}
+
+/// Whether the query of a cursor has FOR UPDATE at its top level (LR 23, ch. 14, "Explicit
+/// Cursor Declaration and Definition"): only such a cursor can appear in WHERE CURRENT OF.
+fn query_is_for_update(q: &SqlStatement) -> bool {
+    let mut depth = 0usize;
+    let mut i = 0;
+    while i < q.tokens.len() {
+        match &q.tokens[i].kind {
+            Kind::Symbol("(") => depth += 1,
+            Kind::Symbol(")") => depth = depth.saturating_sub(1),
+            Kind::Word(w) if depth == 0 && w == "FOR" => {
+                if matches!(q.tokens.get(i + 1).map(|t| &t.kind), Some(Kind::Word(o)) if o == "UPDATE") {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    false
+}
+
+/// The text of a query with `, ROWID` before its top-level FROM, for a cursor with FOR UPDATE
+/// which a WHERE CURRENT OF can use: the database gives the ROWID of the row which FETCH got.
+fn add_rowid_to_query(text: &str) -> Option<String> {
+    let b = text.as_bytes();
+    let mut i = 0usize;
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut seen_select = false;
+    while i < b.len() {
+        let c = b[i];
+        if let Some(q) = quote {
+            if c == q {
+                if i + 1 < b.len() && b[i + 1] == q {
+                    i += 2;
+                    continue;
+                }
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            b'\'' | b'"' => {
+                quote = Some(c);
+                i += 1;
+            }
+            b'-' if i + 1 < b.len() && b[i + 1] == b'-' => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if i + 1 < b.len() && b[i + 1] == b'*' => {
+                i += 2;
+                while i + 1 < b.len() && !(b[i] == b'*' && b[i + 1] == b'/') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            b'(' => {
+                depth += 1;
+                i += 1;
+            }
+            b')' => {
+                depth -= 1;
+                i += 1;
+            }
+            _ if (c.is_ascii_alphabetic() || c == b'_' || c == b'$' || c == b'#') && depth == 0 => {
+                let start = i;
+                while i < b.len() && (b[i].is_ascii_alphanumeric() || matches!(b[i], b'_' | b'$' | b'#' | b'@')) {
+                    i += 1;
+                }
+                let w = &text[start..i];
+                if w.eq_ignore_ascii_case("SELECT") {
+                    seen_select = true;
+                } else if seen_select && w.eq_ignore_ascii_case("FROM") {
+                    return Some(format!("{} , ROWID {}", &text[..start], &text[start..]));
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    None
 }
 
 /// A name of PL/SQL in a statement of SQL, which is a bind variable if it is no column: its
@@ -755,6 +869,8 @@ enum Slot {
     /// An element `coll(i)` of a collection indexed by the index of the FORALL statement which
     /// this DML statement belongs to (LR 23, ch. 13, "FORALL Statement").
     ForallElement { collection: Vec<Name>, index: String },
+    /// The ROWID of the row which the last FETCH of the cursor of WHERE CURRENT OF got.
+    CursorRowid { cursor: Vec<Name> },
 }
 
 /// `coll(i)` in the DML statement of a FORALL: its tokens, from the name of the collection
@@ -830,6 +946,16 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: 
         }
         if let Some(into) = q.returning.as_ref().filter(|r| database && r.into.start == i) {
             i = into.into.end;
+            continue;
+        }
+        if let Some(c) = q.current_of.as_ref().filter(|c| database && c.range.start == i) {
+            if !glued {
+                out.push(' ');
+            }
+            glued = false;
+            slots.push(Slot::CursorRowid { cursor: c.cursor.clone() });
+            out.push_str(&format!("ROWID = :{}", slots.len()));
+            i = c.range.end;
             continue;
         }
         let t = &q.tokens[i];
@@ -1125,13 +1251,13 @@ impl Machine<'_> {
     /// Closes a cursor handle of `Sql`, and forgets it; errors of the database are not reported.
     fn close_handle(&mut self, handle: u64) {
         self.open_handles.retain(|h| *h != handle);
-        let _ = self.sql.close(handle);
+        let _ = self.sql.borrow_mut().close(handle);
     }
 
     /// Closes the cursors of `Sql` which this block opened and did not close.
     fn close_all_handles(&mut self) {
         for handle in std::mem::take(&mut self.open_handles) {
-            let _ = self.sql.close(handle);
+            let _ = self.sql.borrow_mut().close(handle);
         }
     }
 }
@@ -1219,6 +1345,31 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
                 "CHAR" | "CHARACTER" => Type::Char { size, chars },
                 _ => Type::Varchar2 { size, chars },
             })
+        }
+        // NCHAR and NVARCHAR2 are in the national character set, AL16UTF16 on Oracle Database
+        // Free 23.26.4; a size is in characters (measured: NVARCHAR2(5) takes 'ééé' and refuses
+        // 'abcdef'; NCHAR(5) := 'ééé' is 5 characters and 10 bytes).
+        "NCHAR" | "NVARCHAR2" => {
+            if t.semantics.is_some() {
+                return Err(not_yet("this national text type with CHAR or BYTE"));
+            }
+            let default = if name.text == "NCHAR" { 1 } else { 32767 };
+            let size = match (size(0), t.sizes.len()) {
+                (None, 0) => default,
+                (Some(s), 1) => match s.parse::<u32>() {
+                    Ok(n) if (1..=32767).contains(&n) => n,
+                    _ => {
+                        return Err(Stop::Compiled(Compiled {
+                            at: t.sizes[0].at,
+                            pls: 215,
+                            message: "String length constraints must be in range (1 .. 32767)".into(),
+                            then: Then::Nothing,
+                        }))
+                    }
+                },
+                _ => return Err(not_yet("this national text type without a size")),
+            };
+            Ok(if name.text == "NCHAR" { Type::Nchar { size } } else { Type::Nvarchar2 { size } })
         }
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         "DATE" if t.sizes.is_empty() => Ok(Type::Date),
@@ -1321,6 +1472,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Call { name, .. } if packages::random_family(m, name).is_some() => packages::random_family(m, name),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
+        ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| t.family()),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Association { value, .. } => family_of(m, value),
         ExprKind::Component { .. } | ExprKind::Element { .. } => None,
@@ -1331,7 +1483,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
             "ROWCOUNT" => Some(Family::Number),
             _ => None,
         },
-        ExprKind::SqlBulkRowcount(_) => Some(Family::Number),
+        ExprKind::SqlBulkRowcount(_) | ExprKind::SqlBulkExceptionCount | ExprKind::SqlBulkException { .. } => Some(Family::Number),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
         ExprKind::Extract { .. } => Some(Family::Number),
@@ -1376,8 +1528,13 @@ fn sql_function(m: &Machine, name: &[Name]) -> Option<(&'static str, Family)> {
 /// for BOOLEAN into NUMBER and an INTERVAL into NUMBER).
 fn assignable(from: Family, to: Family) -> bool {
     // A record or a collection only into a variable of its type (LR 23, ch. 6, "Data Type
-    // Compatibility"; measured: PLS-00382).
-    if matches!(from, Family::Composite(_)) || matches!(to, Family::Composite(_)) || from == Family::Cursor || to == Family::Cursor {
+    // Compatibility"; measured: PLS-00382). A record of a %ROWTYPE, of a cursor FOR loop or from
+    // a table column (a structural record) also takes a record of the same shape, of any type
+    // definition.
+    if let (Family::Record { id: a, shape: sa }, Family::Record { id: b, shape: sb }) = (from, to) {
+        return a == b || ((a | b) & 0x8000_0000 != 0 && sa == sb);
+    }
+    if matches!(from, Family::Composite(_) | Family::Record { .. }) || matches!(to, Family::Composite(_) | Family::Record { .. }) || from == Family::Cursor || to == Family::Cursor {
         return from == to;
     }
     from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
@@ -1409,6 +1566,148 @@ fn strong_cursor_row(ty: &Type) -> Option<Rc<RecordType>> {
         _ => None,
     }
 }
+
+/// What a CAST can make (SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; in PL/SQL
+/// measured on Oracle Database Free 23.26.4, where a CAST to the same text family, to RAW, to
+/// TIMESTAMP or to INTERVAL is PLS-00382 at the operand, and PLS_INTEGER is no type of CAST).
+fn cast_allowed(from: MatchType, to: MatchType) -> bool {
+    use MatchType::*;
+    match from {
+        // Measured: CAST(NULL AS BOOLEAN) compiles and is NULL, as CAST(NULL AS any scalar type).
+        Null => true,
+        PlsInteger | Number => matches!(to, Number | Text | Boolean),
+        Text => matches!(to, Number | Raw | Date | Timestamp | Interval(_) | Boolean),
+        Raw => matches!(to, Text),
+        Date => matches!(to, Text | Date | Timestamp),
+        Timestamp => matches!(to, Text | Date),
+        Interval(_) => matches!(to, Text),
+        Boolean => matches!(to, Number | Text | Boolean),
+        _ => false,
+    }
+}
+
+/// The type of the target of a CAST, as the compatibility check sees it: `None` where this
+/// interpreter has no CAST to it (PLS_INTEGER and the others of PL/SQL, a record or a collection).
+fn cast_target(t: &Type) -> Option<MatchType> {
+    match t {
+        Type::Number { .. } => Some(MatchType::Number),
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Some(MatchType::Text),
+        Type::Raw { .. } => Some(MatchType::Raw),
+        Type::Boolean => Some(MatchType::Boolean),
+        Type::Date => Some(MatchType::Date),
+        Type::Timestamp { .. } => Some(MatchType::Timestamp),
+        Type::YearMonth { .. } => Some(MatchType::Interval(0)),
+        Type::DaySecond { .. } => Some(MatchType::Interval(1)),
+        _ => None,
+    }
+}
+
+/// A value as the text which a CAST to a character type gives: a BOOLEAN is TRUE or FALSE, an
+/// interval in its default format, and a RAW its hexadecimal characters (measured on Oracle
+/// Database Free 23.26.4).
+fn cast_text(v: &Value, at: Pos) -> Done<String> {
+    Ok(match v {
+        Value::Boolean(b) => if *b { "TRUE".into() } else { "FALSE".into() },
+        Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => s.clone(),
+        _ => as_text(v, at)?,
+    })
+}
+
+/// The value of a CAST to `to`, by what Oracle Database Free 23.26.4 does in PL/SQL. The
+/// type without a size: CAST(x AS VARCHAR2), CHAR and NCHAR give the text unpadded in the
+/// database character set (measured: LENGTHB(CAST(123 AS NCHAR)) is 3, not 6),
+/// CAST(x AS NVARCHAR2) the national character set (LENGTHB is 6).
+fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
+    if v.is_null_like() {
+        return Ok(Value::Null);
+    }
+    let nls = Nls::default();
+    match to {
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nchar { .. } => Ok(Value::text(cast_text(&v, at)?)),
+        Type::Nvarchar2 { .. } => Ok(Value::ntext(cast_text(&v, at)?)),
+        Type::Raw { .. } => {
+            let t = v.text_of().ok_or_else(|| Stop::Refused("a CAST to RAW of a value which is no text, which the compilation refuses".into()))?;
+            let upper = t.to_ascii_uppercase();
+            if !upper.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(value_error(Some("hex to raw conversion error"), at));
+            }
+            let hex = if upper.len() % 2 == 1 { format!("0{upper}") } else { upper };
+            if hex.len() > 32767 {
+                return Err(value_error(Some("raw variable length too long"), at));
+            }
+            Ok(Value::Text(hex))
+        }
+        Type::Number { .. } => match &v {
+            Value::Number(n) => Ok(Value::Number(n.clone())),
+            Value::Integer(i, _) => Ok(Value::Number(Number::from_i32(*i))),
+            Value::Boolean(b) => Ok(Value::Number(Number::from_i32(if *b { 1 } else { 0 }))),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                convert::parse_number(t, &nls).map(Value::Number).map_err(|l| lost(l, at))
+            }
+            _ => Err(Stop::Refused("a CAST to NUMBER of this value, which the compilation refuses".into())),
+        },
+        Type::Boolean => match &v {
+            Value::Boolean(b) => Ok(Value::Boolean(*b)),
+            Value::Number(n) => Ok(Value::Boolean(!n.is_zero())),
+            Value::Integer(i, _) => Ok(Value::Boolean(*i != 0)),
+            // Measured: spaces are trimmed, the words are in any case, true is TRUE, YES, ON, T,
+            // Y and 1, false FALSE, NO, OFF, F, N and 0; anything else is ORA-06502 without a
+            // detail (also ' ' and 'maybe').
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                let s = t.trim_matches(' ').to_ascii_lowercase();
+                match s.as_str() {
+                    "true" | "yes" | "on" | "t" | "y" | "1" => Ok(Value::Boolean(true)),
+                    "false" | "no" | "off" | "f" | "n" | "0" => Ok(Value::Boolean(false)),
+                    _ => Err(value_error(None, at)),
+                }
+            }
+            _ => Err(Stop::Refused("a CAST to BOOLEAN of this value, which the compilation refuses".into())),
+        },
+        Type::Date => match &v {
+            Value::Date(d) => Ok(Value::Date(*d)),
+            Value::Timestamp(d) => Ok(Value::Date(d.whole_seconds())),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at))
+            }
+            _ => Err(Stop::Refused("a CAST to DATE of this value, which the compilation refuses".into())),
+        },
+        Type::Timestamp { precision } => match &v {
+            Value::Date(d) => Ok(Value::Timestamp(*d)),
+            Value::Timestamp(d) => {
+                let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+                Ok(Value::Timestamp(d))
+            }
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                let d = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls).map_err(|l| lost(l, at))?;
+                let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+                Ok(Value::Timestamp(d))
+            }
+            _ => Err(Stop::Refused("a CAST to TIMESTAMP of this value, which the compilation refuses".into())),
+        },
+        Type::YearMonth { .. } => match &v {
+            Value::YearMonth(m) => Ok(Value::YearMonth(*m)),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                match crate::datetime::interval_literal(t, crate::datetime::Field::Year, Some(crate::datetime::Field::Month)) {
+                    Some(crate::datetime::Interval::YearMonth(m)) => Ok(Value::YearMonth(m)),
+                    _ => Err(raised(1867, "ORA-01867: the interval is invalid", at)),
+                }
+            }
+            _ => Err(Stop::Refused("a CAST to INTERVAL YEAR TO MONTH of this value, which the compilation refuses".into())),
+        },
+        Type::DaySecond { .. } => match &v {
+            Value::DaySecond(n) => Ok(Value::DaySecond(*n)),
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
+                match crate::datetime::interval_literal(t, crate::datetime::Field::Day, Some(crate::datetime::Field::Second)) {
+                    Some(crate::datetime::Interval::DaySecond(n)) => Ok(Value::DaySecond(n)),
+                    _ => Err(raised(1867, "ORA-01867: the interval is invalid", at)),
+                }
+            }
+            _ => Err(Stop::Refused("a CAST to INTERVAL DAY TO SECOND of this value, which the compilation refuses".into())),
+        },
+        _ => Err(Stop::Refused("a CAST to this type, which the compilation refuses".into())),
+    }
+}
+
 
 /// Whether two data types are the same as Oracle compares them (their names, sizes and
 /// semantics; not where they are written).
@@ -1548,14 +1847,14 @@ fn match_type_of_type(t: &Type) -> MatchType {
     match t {
         Type::Integer { .. } => MatchType::PlsInteger,
         Type::Number { .. } => MatchType::Number,
-        Type::Varchar2 { .. } | Type::Char { .. } => MatchType::Text,
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => MatchType::Text,
         Type::Raw { .. } => MatchType::Raw,
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
         Type::Timestamp { .. } => MatchType::Timestamp,
         Type::YearMonth { .. } => MatchType::Interval(0),
         Type::DaySecond { .. } => MatchType::Interval(1),
-        Type::Record(r) => MatchType::Composite(Family::Composite(r.id)),
+        Type::Record(r) => MatchType::Composite(Family::Record { id: r.id, shape: r.shape() }),
         Type::Collection(c) => MatchType::Composite(Family::Composite(c.id)),
         Type::RefCursor { .. } => MatchType::Other,
     }
@@ -1567,7 +1866,7 @@ fn match_type_of_param(m: &Machine, p: &Parameter) -> Option<MatchType> {
         "PLS_INTEGER" | "BINARY_INTEGER" | "SIMPLE_INTEGER" | "NATURAL" | "NATURALN" | "POSITIVE" | "POSITIVEN" | "SIGNTYPE" => MatchType::PlsInteger,
         "INTEGER" | "INT" | "SMALLINT" => MatchType::Number,
         "NUMBER" | "DECIMAL" | "DEC" | "NUMERIC" => MatchType::Number,
-        "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" => MatchType::Text,
+        "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" | "NVARCHAR2" | "NCHAR" => MatchType::Text,
         "BOOLEAN" => MatchType::Boolean,
         "DATE" => MatchType::Date,
         "TIMESTAMP" => MatchType::Timestamp,
@@ -1589,6 +1888,7 @@ fn match_type_of_family(f: Family) -> MatchType {
         Family::YearMonth => MatchType::Interval(0),
         Family::DaySecond => MatchType::Interval(1),
         Family::Composite(id) => MatchType::Composite(Family::Composite(id)),
+        Family::Record { id, shape } => MatchType::Composite(Family::Record { id, shape }),
         Family::Cursor => MatchType::Other,
     }
 }
@@ -1679,6 +1979,7 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
         }
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => MatchType::Interval(0),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => MatchType::Interval(1),
+        ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| match_type_of_type(&t)).unwrap_or(MatchType::Other),
         ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => match_type_of_type(&m.variable(p).data_type),
@@ -2117,6 +2418,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Binary { left: a, right: b, .. } => self.exception_in(a).or_else(|| self.exception_in(b)),
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.exception_in(x)).or_else(|| whens.iter().find_map(|(w, r)| self.exception_in(w).or_else(|| self.exception_in(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.exception_in(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.exception_in(a)),
+            ExprKind::Cast { value, .. } => self.exception_in(value),
             ExprKind::Association { value, .. } => self.exception_in(value),
             _ => None,
         }
@@ -2151,8 +2453,11 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Binary { left: a, right: b, .. } => self.undeclared(a).or_else(|| self.undeclared(b)),
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.undeclared(x)).or_else(|| whens.iter().find_map(|(w, r)| self.undeclared(w).or_else(|| self.undeclared(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.undeclared(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.undeclared(a)),
+            ExprKind::Cast { value, .. } => self.undeclared(value),
             ExprKind::Association { value, .. } => self.undeclared(value),
             ExprKind::SqlBulkRowcount(i) => self.undeclared(i),
+            ExprKind::SqlBulkException { index, .. } => self.undeclared(index),
+            ExprKind::SqlBulkExceptionCount => None,
             _ => None,
         }
     }
@@ -2415,12 +2720,32 @@ impl<'a> Checker<'_, '_, 'a> {
         self.m.frames.push(Frame { variables, ..Frame::default() });
         let _ = self.check_query(query, at, at);
         self.m.frames.pop();
-        self.m.frames.last_mut().unwrap().cursors.push(CursorDecl { name: name.text.clone(), at, params: params.to_vec(), param_types, state: CursorState::default() });
+        self.m.frames.last_mut().unwrap().cursors.push(CursorDecl {
+            name: name.text.clone(),
+            at,
+            params: params.to_vec(),
+            param_types,
+            with_rowid: query_is_for_update(query),
+            state: CursorState::default(),
+        });
+    }
+
+    /// The type of a target of INTO: a variable, a bind variable, or a part of one.
+    fn into_type(&self, t: &Expr) -> Option<Type> {
+        match &t.kind {
+            ExprKind::Bind(b) => Some(self.m.variable(self.m.bind(b)).data_type.clone()),
+            ExprKind::Name(n) => self.m.find(n).map(|p| self.m.variable(p).data_type.clone()),
+            _ => match self.m.designate(t) {
+                Some(composite::Designated::Path(p)) => Some(p.data_type().clone()),
+                _ => None,
+            },
+        }
     }
 
     /// Checks the targets of INTO or RETURNING INTO which are not those of a SELECT INTO: each
-    /// must be a variable or a part of one which can be assigned, of a number or a text.
-    fn check_targets(&mut self, targets: &[Expr], statement: Pos, ignored: &Then) -> bool {
+    /// must be a variable or a part of one which can be assigned, of a number, a text, a date, or
+    /// (with `records`) a record.
+    fn check_targets(&mut self, targets: &[Expr], statement: Pos, ignored: &Then, records: bool) -> bool {
         let mut ok = true;
         for t in targets {
             match &t.kind {
@@ -2431,7 +2756,11 @@ impl<'a> Checker<'_, '_, 'a> {
                         None => (201, format!("identifier '{}' must be declared", n[0].text)),
                         Some(p) if self.m.variable(p).constant => (403, format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement")),
                         Some(p) => {
-                            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text) {
+                            let ty = &self.m.variable(p).data_type;
+                            if records && matches!(ty, Type::Record(_)) {
+                                continue;
+                            }
+                            if !matches!(ty.family(), Family::Number | Family::Text | Family::Datetime) {
                                 self.refuse(format!("INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                             }
                             continue;
@@ -2448,7 +2777,8 @@ impl<'a> Checker<'_, '_, 'a> {
                             self.errors.push(Compiled { at: t.at, pls: 403, message: format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement"), then: Then::Nothing });
                             self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
                             ok = false;
-                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text) {
+                        } else if records && matches!(p.data_type(), Type::Record(_)) {
+                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text | Family::Datetime) {
                             self.refuse(format!("INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                         }
                     }
@@ -2667,6 +2997,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
             ExprKind::Unary(_, v) => self.constants(v, then),
+            ExprKind::Cast { value, .. } => self.constants(value, then),
             ExprKind::Binary { left: a, right: b, .. } => {
                 self.constants(a, then.clone());
                 self.constants(b, then);
@@ -2804,6 +3135,17 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.op_types(x, then);
                 }
             }
+            ExprKind::Cast { value, data_type: ty } => {
+                // Measured: a CAST which Oracle does not take is PLS-00382 "expression is of
+                // wrong type" at the operand (not at CAST), with Statement ignored at the
+                // statement: CAST(DATE '2024-01-01' AS NUMBER), CAST('a' AS VARCHAR2).
+                let to = data_type(ty).ok().and_then(|t| cast_target(&t));
+                let from = match_type_of_expr(self.m, value);
+                if !to.is_some_and(|to| cast_allowed(from, to)) {
+                    self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: then.clone() });
+                }
+                self.op_types(value, then);
+            }
             ExprKind::Call { name, arguments } => {
                 // SQLCODE has no argument, and SQLERRM one number (measured: SQLCODE(1),
                 // SQLERRM(1, 2) and SQLERRM(TRUE) are PLS-00306 at the name).
@@ -2900,6 +3242,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.op_types(x, then);
                 }
             }
+            ExprKind::SqlBulkException { index, .. } => self.op_types(index, then),
             // Measured: SQL%BOGUS is PLS-00207 at the attribute.
             ExprKind::SqlAttribute(a) if sql_attribute(&a.text).is_none() => {
                 let message = format!("identifier '{}', applied to implicit cursor SQL, is not a legal cursor attribute", a.text);
@@ -2989,7 +3332,7 @@ impl<'a> Checker<'_, '_, 'a> {
         let mut out = Vec::new();
         let mut i = 0;
         while i < q.tokens.len() {
-            let in_into = q.into.as_ref().is_some_and(|r| r.contains(&i)) || q.returning.as_ref().is_some_and(|r| r.into.contains(&i));
+            let in_into = q.into.as_ref().is_some_and(|r| r.contains(&i)) || q.returning.as_ref().is_some_and(|r| r.into.contains(&i)) || q.current_of.as_ref().is_some_and(|c| c.range.contains(&i));
             let after_dot = i > 0 && matches!(kind(i - 1), Some(Kind::Symbol(".")));
             if let (false, false, Some(first)) = (in_into, after_dot, name(i)) {
                 match kind(i + 1) {
@@ -3110,6 +3453,8 @@ impl<'a> Checker<'_, '_, 'a> {
             }
         }
         let mut targets = true;
+        let mut record_target: Option<(Rc<crate::value::RecordType>, Pos)> = None;
+        let mut record_count = 0usize;
         for t in &q.targets {
             match &t.kind {
                 ExprKind::Bind(b) if q.bulk => {
@@ -3133,6 +3478,11 @@ impl<'a> Checker<'_, '_, 'a> {
                                     Some(true) => {}
                                     Some(false) => targets = false,
                                     None => return,
+                                }
+                            } else if let Type::Record(rec) = &ty {
+                                record_count += 1;
+                                if record_target.is_none() {
+                                    record_target = Some((rec.clone(), t.at));
                                 }
                             } else if !matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
                                 self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
@@ -3159,6 +3509,11 @@ impl<'a> Checker<'_, '_, 'a> {
                                 Some(false) => targets = false,
                                 None => return,
                             }
+                        } else if let Type::Record(rec) = p.data_type() {
+                            record_count += 1;
+                            if record_target.is_none() {
+                                record_target = Some((rec.clone(), t.at));
+                            }
                         } else if !matches!(p.data_type().family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
                             self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                         }
@@ -3170,6 +3525,13 @@ impl<'a> Checker<'_, '_, 'a> {
         if !targets {
             return;
         }
+        if record_count > 0 && q.targets.len() > 1 {
+            let at = record_target.as_ref().map(|(_, at)| *at).unwrap_or(statement);
+            self.errors.push(Compiled { at: statement, pls: 494, message: "coercion into multiple record targets not supported".into(), then: Then::Nothing });
+            self.errors.push(Compiled { at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
+            return;
+        }
+        let single_record = if record_count == 1 { record_target.as_ref().map(|(r, _)| r.clone()) } else { None };
         // RETURNING ... INTO (LR 23, ch. 14, "RETURNING INTO Clause"): the targets are PL/SQL
         // variables or a record, and the type of each value which the database gives back is
         // theirs (measured: a constant PLS-00403, an undeclared target PLS-00201, each with
@@ -3182,6 +3544,9 @@ impl<'a> Checker<'_, '_, 'a> {
         } else {
             Vec::new()
         };
+        if !self.check_current_of(q, &ignored) {
+            return;
+        }
         let candidates: Vec<Candidate> = self
             .candidates(q)
             .into_iter()
@@ -3197,7 +3562,8 @@ impl<'a> Checker<'_, '_, 'a> {
         );
         while parsed {
             let (text, offsets, _) = sql_text(q, &as_binds, true, self.m.reserved, &elements);
-            match self.m.sql.parse(&text) {
+            let parsed = self.m.sql.borrow_mut().parse(&text);
+            match parsed {
                 Err(Failed::Refused(why)) => {
                     // Without a database (NoSql or the answers of the description of the input),
                     // the names of PL/SQL in the statement are the bind variables of the answers.
@@ -3226,12 +3592,13 @@ impl<'a> Checker<'_, '_, 'a> {
                 Ok(Checked::Statement { columns }) => {
                     columns_found = columns.clone();
                     if q.kind == SqlKind::Select {
-                        if columns.len() != q.targets.len() {
+                        let expected = single_record.as_ref().map_or(q.targets.len(), |r| r.fields.len());
+                        if columns.len() != expected {
                             // Measured on Oracle Free 23.26.4: ORA-00947 (not enough values) when
                             // there are more columns than targets, ORA-00913 (too many values)
                             // when fewer, at the token after the targets (FROM, WHERE or the
                             // semicolon), with SQL Statement ignored at the statement.
-                            let what = if columns.len() > q.targets.len() {
+                            let what = if columns.len() > expected {
                                 "PL/SQL: ORA-00947: not enough values"
                             } else {
                                 "PL/SQL: ORA-00913: too many values"
@@ -3243,22 +3610,39 @@ impl<'a> Checker<'_, '_, 'a> {
                         // The type codes are those of DBMS_SQL.DESCRIBE_COLUMNS: 1 VARCHAR2, 2 NUMBER,
                         // 96 CHAR, 12 DATE, 180 TIMESTAMP, 23 RAW, 11 ROWID and 252 BOOLEAN
                         // (measured on Oracle Free 23.26.4: BOOLEAN 252, DATE 12, TIMESTAMP 180).
-                        for (c, t) in columns.iter().zip(&q.targets) {
-                            let ty = match self.m.target_type(t) {
-                                Some(Type::Collection(coll)) if q.bulk => coll.element.clone(),
-                                Some(ty) => ty,
-                                None => Type::Boolean,
-                            };
-                            let ok = match c {
-                                1 | 2 | 96 => true,
-                                12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
-                                252 => matches!(ty, Type::Boolean),
-                                23 | 11 => matches!(ty.family(), Family::Text),
-                                _ => false,
-                            };
-                            if !ok {
-                                self.refuse(format!("SELECT INTO of a column of the type {c} of DBMS_SQL (line {}, column {})", t.at.line, t.at.column));
-                                return;
+                        if let Some(rec) = &single_record {
+                            for (i, c) in columns.iter().enumerate() {
+                                let ty = &rec.fields[i].data_type;
+                                let ok = match c {
+                                    1 | 2 | 96 => true,
+                                    12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
+                                    252 => matches!(ty, Type::Boolean),
+                                    23 | 11 => matches!(ty.family(), Family::Text),
+                                    _ => false,
+                                };
+                                if !ok {
+                                    self.refuse(format!("SELECT INTO a record of a column of the type {c} of DBMS_SQL (line {}, column {})", statement.line, statement.column));
+                                    return;
+                                }
+                            }
+                        } else {
+                            for (c, t) in columns.iter().zip(&q.targets) {
+                                let ty = match self.m.target_type(t) {
+                                    Some(Type::Collection(coll)) if q.bulk => coll.element.clone(),
+                                    Some(ty) => ty,
+                                    None => Type::Boolean,
+                                };
+                                let ok = match c {
+                                    1 | 2 | 96 => true,
+                                    12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
+                                    252 => matches!(ty, Type::Boolean),
+                                    23 | 11 => matches!(ty.family(), Family::Text),
+                                    _ => false,
+                                };
+                                if !ok {
+                                    self.refuse(format!("SELECT INTO of a column of the type {c} of DBMS_SQL (line {}, column {})", t.at.line, t.at.column));
+                                    return;
+                                }
                             }
                         }
                     }
@@ -3314,7 +3698,8 @@ impl<'a> Checker<'_, '_, 'a> {
         let iter_type = match control {
             CursorControl::Query(q, _) => {
                 let Some(r) = self.check_query(q, s.at, s.at) else { return true };
-                let columns = match self.m.sql.describe(&r.text) {
+                let described = self.m.sql.borrow_mut().describe(&r.text);
+                let columns = match described {
                     Ok(c) => c,
                     Err(Failed::Refused(why)) => {
                         self.refuse(why);
@@ -3359,7 +3744,8 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.refuse("a cursor FOR loop whose query was not resolved".into());
                     return true;
                 };
-                let columns = match self.m.sql.describe(&r.text) {
+                let described = self.m.sql.borrow_mut().describe(&r.text);
+                let columns = match described {
                     Ok(c) => c,
                     Err(Failed::Refused(why)) => {
                         self.refuse(why);
@@ -3435,7 +3821,8 @@ impl<'a> Checker<'_, '_, 'a> {
         let mut columns: Vec<i32> = Vec::new();
         loop {
             let (text, offsets, _) = sql_text(q, &as_binds, true, self.m.reserved, &[]);
-            match self.m.sql.parse(&text) {
+            let parsed = self.m.sql.borrow_mut().parse(&text);
+            match parsed {
                 Err(Failed::Refused(_)) => {
                     if let Some(c) = candidates.first() {
                         let shown = c.name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
@@ -3488,6 +3875,35 @@ impl<'a> Checker<'_, '_, 'a> {
         let resolved = Resolved { text, written, slots, columns, kinds: Vec::new() };
         self.m.resolved.insert((self.m.sql_scope, key), resolved.clone());
         Some(resolved)
+    }
+
+    /// WHERE CURRENT OF cursorName (LR 23, ch. 14, UPDATE Statement Extensions and DELETE
+    /// Statement Extension; 7-53): the cursor must be an explicit cursor with FOR UPDATE. Measured
+    /// on Oracle Free 23.26.4: a cursor without it is PLS-00404, one which is not declared
+    /// PLS-00201, a cursor variable PLS-00413, each at the name with ORA-03058, and SQL Statement
+    /// ignored at the statement.
+    fn check_current_of(&mut self, q: &SqlStatement, ignored: &Then) -> bool {
+        let Some(co) = &q.current_of else { return true };
+        let at = co.cursor[0].at;
+        let shown = co.cursor.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+        let (pls, message) = match self.m.find_cursor(&co.cursor) {
+            None => (201, format!("identifier '{}' must be declared", co.cursor[0].text)),
+            Some(CursorPlace::Explicit { frame, at: c_at }) => {
+                if self.m.frames[frame].cursors[c_at].with_rowid {
+                    return true;
+                }
+                (404, format!("cursor '{shown}' must be declared with FOR UPDATE to use with CURRENT OF"))
+            }
+            Some(_) => (413, "identifier in CURRENT OF clause is not a cursor name".to_string()),
+        };
+        self.errors.push(Compiled { at, pls, message, then: Then::Nothing });
+        self.errors.push(Compiled {
+            at,
+            pls: 0,
+            message: format!("PL/SQL: ORA-03058: \"{shown}\": invalid cursor name in WHERE CURRENT OF clause"),
+            then: ignored.clone(),
+        });
+        false
     }
 
     /// The collection of FORALL ... INDICES OF or VALUES OF: declared, and a collection.
@@ -3593,7 +4009,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     // database (measured on Oracle Free 23.26.4).
                     Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
                     _ => {
-                        self.refuse(format!("RETURNING INTO a record with a field of a type other than numbers and texts (line {}, column {})", r.targets[0].at.line, r.targets[0].at.column));
+                        self.refuse(format!("RETURNING INTO a record with a field of a type other than numbers, texts and dates (line {}, column {})", r.targets[0].at.line, r.targets[0].at.column));
                         return None;
                     }
                 }
@@ -3610,7 +4026,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
                     _ => {
                         let t = &r.targets[kinds.len()];
-                        self.refuse(format!("RETURNING INTO a variable of a type other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
+                        self.refuse(format!("RETURNING INTO a variable of a type other than numbers, texts and dates (line {}, column {})", t.at.line, t.at.column));
                         return None;
                     }
                 }
@@ -3847,45 +4263,60 @@ impl<'a> Checker<'_, '_, 'a> {
                         self.errors.push(Compiled { at: s.at, pls: 438, message, then: ignored.clone() });
                     }
                 }
-                match self.m.find_cursor(cursor) {
-                    None => {
-                        let message = format!("identifier '{}' must be declared", cursor[0].text);
-                        self.errors.push(Compiled { at: cursor[0].at, pls: 201, message, then: ignored });
-                    }
-                    Some(CursorPlace::NotCursor) => {
-                        let message = format!("item '{}' is not a cursor", cursor[0].text);
-                        self.errors.push(Compiled { at: cursor[0].at, pls: 456, message, then: ignored });
-                    }
-                    Some(CursorPlace::Explicit { frame, at }) => {
-                        let decl_at = self.m.frames[frame].cursors[at].at;
-                        let wrong_count = self
-                            .m
-                            .resolved
-                            .get(&(self.m.sql_scope, decl_at))
-                            .is_some_and(|r| !r.columns.is_empty() && r.columns.len() != targets.len());
-                        if wrong_count {
-                            self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
-                        } else if *bulk {
-                            for t in targets {
-                                self.check_fetch_bulk_target(t);
-                            }
-                        } else {
-                            self.check_targets(targets, s.at, &ignored);
+                // A record among more than one target is PLS-00597 at the record (measured).
+                let record = if *bulk { None } else { targets.iter().find(|t| matches!(self.into_type(t), Some(Type::Record(_)))) };
+                if let (Some(t), true) = (record, targets.len() > 1) {
+                    self.errors.push(Compiled { at: t.at, pls: 597, message: format!("expression '{}' in the INTO list is of wrong type", target_text(t)), then: ignored });
+                } else {
+                    match self.m.find_cursor(cursor) {
+                        None => {
+                            let message = format!("identifier '{}' must be declared", cursor[0].text);
+                            self.errors.push(Compiled { at: cursor[0].at, pls: 201, message, then: ignored });
                         }
-                    }
-                    Some(CursorPlace::Variable(p)) => {
-                        let ty = self.m.variable(p).data_type.clone();
-                        if *bulk {
-                            let mismatch = strong_cursor_row(&ty).is_some_and(|row| row.fields.len() != targets.len());
-                            if mismatch {
-                                self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                        Some(CursorPlace::NotCursor) => {
+                            let message = format!("item '{}' is not a cursor", cursor[0].text);
+                            self.errors.push(Compiled { at: cursor[0].at, pls: 456, message, then: ignored });
+                        }
+                        Some(CursorPlace::Explicit { frame, at }) => {
+                            let decl_at = self.m.frames[frame].cursors[at].at;
+                            if *bulk {
+                                let wrong_count = self
+                                    .m
+                                    .resolved
+                                    .get(&(self.m.sql_scope, decl_at))
+                                    .is_some_and(|r| !r.columns.is_empty() && r.columns.len() != targets.len());
+                                if wrong_count {
+                                    self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                                } else {
+                                    for t in targets {
+                                        self.check_fetch_bulk_target(t);
+                                    }
+                                }
                             } else {
-                                for t in targets {
-                                    self.check_fetch_bulk_target(t);
+                                self.check_targets(targets, s.at, &ignored, true);
+                                let expected = match targets.first().and_then(|t| self.into_type(t)) {
+                                    Some(Type::Record(rec)) if targets.len() == 1 => rec.fields.len(),
+                                    _ => targets.len(),
+                                };
+                                if let Some(r) = self.m.resolved.get(&(self.m.sql_scope, decl_at)) {
+                                    if !r.columns.is_empty() && r.columns.len() != expected {
+                                        self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                                    }
                                 }
                             }
-                        } else {
-                            let mismatch = if let Some(row) = strong_cursor_row(&ty) {
+                        }
+                        Some(CursorPlace::Variable(p)) => {
+                            let ty = self.m.variable(p).data_type.clone();
+                            if *bulk {
+                                let mismatch = strong_cursor_row(&ty).is_some_and(|row| row.fields.len() != targets.len());
+                                if mismatch {
+                                    self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                                } else {
+                                    for t in targets {
+                                        self.check_fetch_bulk_target(t);
+                                    }
+                                }
+                            } else {
                                 let expected = if targets.len() == 1 {
                                     match composite::type_of(self.m, &targets[0]) {
                                         Some(Type::Record(rec)) => rec.fields.len(),
@@ -3894,14 +4325,12 @@ impl<'a> Checker<'_, '_, 'a> {
                                 } else {
                                     targets.len()
                                 };
-                                row.fields.len() != expected
-                            } else {
-                                false
-                            };
-                            if mismatch {
-                                self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
-                            } else {
-                                self.check_targets(targets, s.at, &ignored);
+                                let mismatch = strong_cursor_row(&ty).is_some_and(|row| row.fields.len() != expected);
+                                if mismatch {
+                                    self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                                } else {
+                                    self.check_targets(targets, s.at, &ignored, true);
+                                }
                             }
                         }
                     }
@@ -3929,9 +4358,9 @@ impl<'a> Checker<'_, '_, 'a> {
                         self.check_fetch_bulk_target(t);
                     }
                 } else {
-                    self.check_targets(into, s.at, &ignored);
+                    self.check_targets(into, s.at, &ignored, true);
                 }
-                self.check_targets(returning, s.at, &ignored);
+                self.check_targets(returning, s.at, &ignored, false);
                 if !into.is_empty() {
                     for a in using {
                         if a.mode != ParamMode::In {
@@ -3981,6 +4410,12 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             StatementKind::For { iterands, controls, body } => {
                 let ignored = Then::StatementIgnored(s.at);
+                if self.m.options.version == "19" {
+                    if let Some(what) = for_after_19(iterands, controls, self.m) {
+                        self.refuse(what);
+                        return;
+                    }
+                }
                 if let Some(control) = self.m.cursor_control(controls) {
                     if self.check_cursor_for(iterands, &control, body, s) {
                         return;
@@ -4192,10 +4627,7 @@ impl<'a> Checker<'_, '_, 'a> {
             // of the statement alone, which the DML statement sees.
             StatementKind::Forall { index, bounds, save_exceptions, dml } => {
                 let ignored = Then::StatementIgnored(s.at);
-                if *save_exceptions {
-                    self.refuse("FORALL ... SAVE EXCEPTIONS".into());
-                    return;
-                }
+                let _ = save_exceptions;
                 match bounds {
                     ForallBounds::Range { low, high } => {
                         for bound in [low, high] {
@@ -4683,12 +5115,12 @@ fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
 /// The order of two values which are not NULL, with the implicit conversions of a comparison.
 fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
     use std::cmp::Ordering;
-    if x.text_of().is_some() && !matches!(y, Value::Text(_) | Value::Char(_) | Value::Null) {
+    if x.text_of().is_some() && !matches!(y, Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) | Value::Null) {
         if let Some(r) = as_other(x, y, at) {
             return order(&r?, y, at);
         }
     }
-    if y.text_of().is_some() && !matches!(x, Value::Text(_) | Value::Char(_) | Value::Null) {
+    if y.text_of().is_some() && !matches!(x, Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) | Value::Null) {
         if let Some(r) = as_other(y, x, at) {
             return order(x, &r?, at);
         }
@@ -4711,7 +5143,7 @@ fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
             // a VARCHAR2 (LR 23, Value Comparisons, 4-24; SQL Language Reference 23, Text
             // Literals, 2-62). The order is that of the binary values (LR 23, Character
             // Comparisons, 3-39).
-            if matches!(x, Value::Char(_)) && matches!(y, Value::Char(_)) {
+            if matches!(x, Value::Char(_) | Value::NChar(_)) && matches!(y, Value::Char(_) | Value::NChar(_)) {
                 let n = a.len().max(b.len());
                 let byte = |s: &str, i: usize| s.as_bytes().get(i).copied().unwrap_or(b' ');
                 (0..n).map(|i| byte(a, i).cmp(&byte(b, i))).find(|o| *o != Ordering::Equal).unwrap_or(Ordering::Equal)
@@ -4806,7 +5238,7 @@ fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
 fn as_text(v: &Value, at: Pos) -> Done<String> {
     let nls = Nls::default();
     Ok(match v {
-        Value::Text(s) | Value::Char(s) => s.clone(),
+        Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => s.clone(),
         Value::Number(n) => convert::format_number_default(n),
         Value::Integer(i, _) => i.to_string(),
         Value::Date(d) => convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &nls).map_err(|l| lost(l, at))?,
@@ -4847,9 +5279,15 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         }
         // CHAR(5) := '' is five spaces, where CHAR(5) := NULL is NULL (measured).
         if let Type::Char { size, .. } = to {
-            let empty = matches!(&v, Value::Text(s) | Value::Char(s) if s.is_empty());
+            let empty = matches!(&v, Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) if s.is_empty());
             if empty {
                 return Ok(Value::Char(" ".repeat(*size as usize)));
+            }
+        }
+        if let Type::Nchar { size } = to {
+            let empty = matches!(&v, Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) if s.is_empty());
+            if empty {
+                return Ok(Value::NChar(" ".repeat(*size as usize)));
             }
         }
         return Ok(Value::Null);
@@ -4862,7 +5300,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             let (i, from_int) = match &v {
                 Value::Integer(i, _) => (*i, true),
                 Value::Number(n) => (to_pls_integer(n, *wrap, at)?, false),
-                Value::Text(t) | Value::Char(t) => (to_pls_integer(&convert::parse_number(t, &nls).map_err(|l| lost(l, at))?, *wrap, at)?, false),
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => (to_pls_integer(&convert::parse_number(t, &nls).map_err(|l| lost(l, at))?, *wrap, at)?, false),
                 _ => return Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
             };
             let _ = from_int;
@@ -4893,7 +5331,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         // than 2n is ORA-06502 "raw variable length too long" (measured on Oracle Free 23.26.4).
         (Type::Raw { size }, v) => {
             let t = match &v {
-                Value::Text(t) | Value::Char(t) => t.trim_end().to_ascii_uppercase(),
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => t.trim_end().to_ascii_uppercase(),
                 _ => return Err(value_error(Some("raw variable length too long"), at)),
             };
             let hex = if t.len() % 2 == 1 { format!("0{t}") } else { t };
@@ -4925,6 +5363,31 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             let mut padded = t;
             padded.push_str(&" ".repeat(width - padded.len()));
             Ok(Value::Char(padded))
+        }
+        (Type::Nvarchar2 { size }, v) => {
+            let is_text = v.text_of().is_some();
+            let t = as_text(&v, at)?;
+            if !is_text && t.chars().count() > *size as usize {
+                return Err(value_error(None, at));
+            }
+            if t.chars().count() > *size as usize {
+                return Err(value_error(Some("character string buffer too small"), at));
+            }
+            Ok(Value::NText(t))
+        }
+        (Type::Nchar { size }, v) => {
+            let is_text = v.text_of().is_some();
+            let t = as_text(&v, at)?;
+            if !is_text && t.chars().count() > *size as usize {
+                return Err(value_error(None, at));
+            }
+            let count = t.chars().count();
+            if count > *size as usize {
+                return Err(value_error(Some("character string buffer too small"), at));
+            }
+            let mut padded = t;
+            padded.push_str(&" ".repeat(*size as usize - count));
+            Ok(Value::NChar(padded))
         }
         (Type::Boolean, v @ Value::Boolean(_)) => Ok(v),
         (Type::RefCursor { .. }, v @ Value::Cursor(_)) => Ok(v),
@@ -5006,7 +5469,7 @@ impl Machine<'_> {
                     // handles, and outside handlers 0 and "ORA-0000: normal, successful
                     // completion" (measured; LR 23, ch. 14, "SQLCODE Function", "SQLERRM Function").
                     Some(("SQLCODE", _)) => Value::Number(Number::from_i32(self.handling.last().map_or(0, |r| r.sqlcode))),
-                    Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), Raised::sqlerrm)),
+                    Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), |r| r.sqlerrm(&self.options.version))),
                     None => {
                         let candidates = self.callables(n);
                         if !candidates.is_empty() {
@@ -5015,7 +5478,13 @@ impl Machine<'_> {
                                     Some(v) => v,
                                     None => return Err(Stop::Refused("a procedure used as a value, which the compilation refuses".into())),
                                 },
-                                Err(_) => return Err(Stop::Refused("a call of a function which the compilation refuses".into())),
+                                Err(_) => {
+                                    if let Some(v) = packages::random_name_value(self, n, e.at) {
+                                        v?
+                                    } else {
+                                        return Err(Stop::Refused("a call of a function which the compilation refuses".into()));
+                                    }
+                                }
                             }
                         } else if let Some(v) = packages::random_name_value(self, n, e.at) {
                             v?
@@ -5043,6 +5512,33 @@ impl Machine<'_> {
                     None => return Err(raised(6532, "ORA-06532: subscript outside of limit", e.at)),
                 }
             }
+            // SQL%BULK_EXCEPTIONS (LR 23, ch. 13, Handling FORALL Exceptions After FORALL
+            // Statement Completes): COUNT, and the iteration (counted from 1) and positive ORA
+            // code of each exception; measured: ORA-06531 before any FORALL, ORA-06532 outside
+            // 1 to COUNT, ORA-06502 for a NULL index.
+            ExprKind::SqlBulkExceptionCount => match &self.bulk_exceptions {
+                None => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at)),
+                Some(list) => Value::Number(Number::from_i32(list.len() as i32)),
+            },
+            ExprKind::SqlBulkException { index, field } => {
+                let v = self.value(index)?;
+                if v.is_null_like() {
+                    return Err(value_error(Some("NULL index table key value"), e.at));
+                }
+                let i = match fitted(v, &pls_integer(), false, e.at)? {
+                    Value::Integer(i, _) => i,
+                    _ => return Err(not_yet("an index of SQL%BULK_EXCEPTIONS which is no integer")),
+                };
+                let Some(list) = self.bulk_exceptions.as_ref() else {
+                    return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at));
+                };
+                if i < 1 || i as usize > list.len() {
+                    return Err(raised(6532, "ORA-06532: subscript outside of limit", e.at));
+                }
+                let (at_index, code) = list[i as usize - 1];
+                let n = if field.text == "ERROR_INDEX" { at_index } else { code };
+                Value::Number(Number::from_i32(n))
+            }
             ExprKind::SqlAttribute(a) => match (a.text.as_str(), self.rowcount) {
                 ("ISOPEN", _) => Value::Boolean(false),
                 (_, None) => Value::Null,
@@ -5055,14 +5551,14 @@ impl Machine<'_> {
             ExprKind::IsNull { value, not } => Value::Boolean(self.value(value)?.is_null_like() != *not),
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
                 v @ (Value::Integer(..) | Value::Number(_)) => v,
-                Value::Text(t) | Value::Char(t) => {
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?)
                 }
                 v if v.is_null_like() => Value::Null,
                 _ => return Err(not_yet("unary + of this value")),
             },
             ExprKind::Unary(Unary::Minus, v) => match self.value(v)? {
-                Value::Text(t) | Value::Char(t) => {
+                Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?.negated())
                 }
                 Value::Number(n) => Value::Number(n.negated()),
@@ -5223,6 +5719,13 @@ impl Machine<'_> {
                     },
                 }
             }
+            // CAST (SQL Language Reference 23, ch. 7, CAST; measured on Oracle Database Free
+            // 23.26.4 for PL/SQL): the conversions the compilation takes.
+            ExprKind::Cast { value, data_type: ty } => {
+                let v = self.value(value)?;
+                let to = data_type(ty)?;
+                cast_value(v, &to, e.at)?
+            }
             ExprKind::Call { name, arguments } if name.len() == 1 && name[0].text == "MOD" && arguments.len() == 2 => {
                 let (x, y) = (self.value(&arguments[0])?, self.value(&arguments[1])?);
                 if x.is_null_like() || y.is_null_like() {
@@ -5324,7 +5827,7 @@ impl Machine<'_> {
                     Value::YearMonth(_) | Value::DaySecond(_) => Err(not_yet("TO_CHAR of an interval with a format")),
                     Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
                     Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => Err(Stop::Refused("TO_CHAR of a record or a collection, which the compilation refuses".into())),
-                    Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
+                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
                     Value::Null => Ok(Value::Null),
                 }
             }
@@ -5444,9 +5947,9 @@ impl Machine<'_> {
         let text = match n {
             0 => NORMAL.to_string(),
             1 => "User-Defined Exception".to_string(),
-            100 => message_of(1403).unwrap_or_default(),
+            100 => old_messages(&self.options.version, &message_of(1403).unwrap_or_default()),
             n if n < 0 && n > -1_000_000 => match message_of(-n as i32) {
-                Some(m) => m,
+                Some(m) => old_messages(&self.options.version, &m),
                 None => return Err(not_yet(&format!("the message of ORA-{:05}, which the interpreter does not have", -n))),
             },
             _ => return Err(not_yet("SQLERRM of a code which is no error of Oracle")),
@@ -5553,6 +6056,25 @@ impl Machine<'_> {
                     let name = format!("{}({})", collection.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), index);
                     (name, ty, self.value(&e)?)
                 }
+                // WHERE CURRENT OF: the ROWID of the last row which FETCH got (measured: before a
+                // FETCH and after one which got no row it is ORA-01410; of a cursor which is not
+                // open, ORA-01001).
+                Slot::CursorRowid { cursor } => {
+                    let Some(place) = self.find_cursor(cursor) else {
+                        return Err(Stop::Refused("WHERE CURRENT OF a cursor which is not declared".into()));
+                    };
+                    let (open, rowid) = {
+                        let st = self.cursor_state(place);
+                        (st.is_some_and(|s| s.open), st.and_then(|s| s.rowid.clone()))
+                    };
+                    if !open {
+                        return Err(raised(1001, "ORA-01001: cursor number is invalid or does not exist", Pos::default()));
+                    }
+                    let Some(rid) = rowid else {
+                        return Err(raised(1410, "ORA-01410: The ROWID is invalid.", Pos::default()));
+                    };
+                    ("ROWID".to_string(), Type::Varchar2 { size: 4000, chars: false }, Value::text(rid))
+                }
             };
             if matches!(data_type.family(), Family::Composite(_)) {
                 return Err(not_yet("a host table itself in a statement of SQL, which takes an element :T(i) of it"));
@@ -5566,7 +6088,7 @@ impl Machine<'_> {
                     convert::format_datetime(d, "YYYY-MM-DD HH24:MI:SS", None, &Nls::default()).map_err(|l| lost(l, Pos::default()))?,
                 ),
                 (BindKind::Boolean, Value::Boolean(b)) => Some(if *b { "TRUE".to_string() } else { "FALSE".to_string() }),
-                (_, Value::Text(t) | Value::Char(t)) => Some(t.clone()),
+                (_, Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t)) => Some(t.clone()),
                 _ => return Err(not_yet("a value of this type in a statement of SQL")),
             };
             binds.push((name, Bind { value, kind }));
@@ -5601,7 +6123,8 @@ impl Machine<'_> {
         // (ORA-01422, with "DML Returning: Too many rows"), and SQL%ROWCOUNT is the rows which
         // the statement processed (measured on Oracle Free 23.26.4: 2 in its handler).
         if q.returning.is_some() {
-            let (count, rows) = match self.sql.execute_returning(&call, &r.kinds) {
+            let returned = self.sql.borrow_mut().execute_returning(&call, &r.kinds);
+        let (count, rows) = match returned {
                 Ok(x) => x,
                 Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
                 Err(Failed::Database { code, message }) => {
@@ -5621,7 +6144,7 @@ impl Machine<'_> {
             self.returning_into(q, &rows, at)?;
             return Ok(());
         }
-        let executed = if q.bulk { self.sql.execute_bulk(&call) } else { self.sql.execute(&call) };
+        let executed = if q.bulk { self.sql.borrow_mut().execute_bulk(&call) } else { self.sql.borrow_mut().execute(&call) };
         let done = match executed {
             Ok(done) => done,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
@@ -5643,13 +6166,25 @@ impl Machine<'_> {
                     self.rowcount = Some(0);
                     return Err(raised(1403, "ORA-01403: no data found", at));
                 };
-                if row.len() != q.targets.len() {
-                    return Err(not_yet("a row whose columns are not one for each target of INTO"));
-                }
                 self.rowcount = Some(1);
-                for (t, b) in q.targets.iter().zip(row) {
-                    let v = cell_value(b)?;
-                    self.assign_whole(t, v, at)?;
+                if let Some(Type::Record(rec)) = q.targets.first().filter(|_| q.targets.len() == 1).and_then(|t| self.target_type(t)) {
+                    if row.len() != rec.fields.len() {
+                        return Err(not_yet("a row whose columns are not one for each field of the record of INTO"));
+                    }
+                    let mut values = Vec::with_capacity(row.len());
+                    for (f, b) in rec.fields.iter().zip(row) {
+                        let v = cell_value(b)?;
+                        values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                    }
+                    self.assign_whole(&q.targets[0], Value::Record(values), at)?;
+                } else {
+                    if row.len() != q.targets.len() {
+                        return Err(not_yet("a row whose columns are not one for each target of INTO"));
+                    }
+                    for (t, b) in q.targets.iter().zip(row) {
+                        let v = cell_value(b)?;
+                        self.assign_whole(t, v, at)?;
+                    }
                 }
                 if done.rows.len() > 1 {
                     let mut r = Raised::new(1422, message_of(1422).expect("it has its message"));
@@ -5659,6 +6194,8 @@ impl Machine<'_> {
             }
             // LOCK TABLE and SET TRANSACTION change no rows (measured: SQL%ROWCOUNT 0 and
             // SQL%FOUND FALSE after LOCK TABLE, 0 after SET TRANSACTION).
+            // After COMMIT and ROLLBACK, UPDATE ... WHERE CURRENT OF still changes the row which
+            // FETCH got (measured on Oracle Free 23.26.4: 1 row each).
             SqlKind::Commit | SqlKind::Rollback | SqlKind::Savepoint | SqlKind::LockTable | SqlKind::SetTransaction => self.rowcount = Some(0),
             _ => self.rowcount = Some(done.count),
         }
@@ -5667,7 +6204,8 @@ impl Machine<'_> {
 
     /// Opens a cursor which `Sql` has for a query, and remembers its handle.
     fn open_sql(&mut self, call: &SqlCall) -> Done<u64> {
-        match self.sql.open(call) {
+        let opened = self.sql.borrow_mut().open(call);
+        match opened {
             Ok(handle) => {
                 self.open_handles.push(handle);
                 Ok(handle)
@@ -5689,9 +6227,9 @@ impl Machine<'_> {
             r.lines.push(Trace::Line(at.line));
             return Err(Stop::Raised(r));
         }
-        let (params, param_types, decl_at) = {
+        let (params, param_types, decl_at, with_rowid) = {
             let decl = &self.frames[frame].cursors[c_at];
-            (decl.params.clone(), decl.param_types.clone(), decl.at)
+            (decl.params.clone(), decl.param_types.clone(), decl.at, decl.with_rowid)
         };
         let mut values: Vec<Option<Value>> = vec![None; params.len()];
         for (i, arg) in arguments.iter().enumerate() {
@@ -5734,10 +6272,17 @@ impl Machine<'_> {
         let binds = self.resolved_binds(&r);
         self.frames.pop();
         let binds = binds?;
-        let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: true, dynamic: false };
+        // A cursor with FOR UPDATE selects ROWID as an extra last column for WHERE CURRENT OF;
+        // the written text stays that of the block, for the answers.
+        let text = if with_rowid {
+            add_rowid_to_query(&r.text).ok_or_else(|| not_yet("a cursor with FOR UPDATE whose query has no FROM"))?
+        } else {
+            r.text.clone()
+        };
+        let call = SqlCall { text: &text, written: &r.written, binds: &binds, query: true, dynamic: false };
         let handle = self.open_sql(&call)?;
         let decl = &mut self.frames[frame].cursors[c_at];
-        decl.state = CursorState { handle: Some(handle), open: true, found: None, rowcount: 0 };
+        decl.state = CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None };
         Ok(())
     }
 
@@ -5755,7 +6300,7 @@ impl Machine<'_> {
             if family.is_none() {
                 family = match &v {
                     Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-                    Value::Text(_) | Value::Char(_) => Some(Family::Text),
+                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
                     _ => None,
                 };
             }
@@ -5799,6 +6344,7 @@ impl Machine<'_> {
                 st.open = false;
                 st.found = None;
                 st.rowcount = 0;
+                st.rowid = None;
                 st.handle.take()
             });
             if let Some(h) = old_handle {
@@ -5807,10 +6353,40 @@ impl Machine<'_> {
         }
         self.next_cursor_state += 1;
         let id = self.next_cursor_state;
-        self.cursor_states.insert(id, CursorState { handle: Some(handle), open: true, found: None, rowcount: 0 });
+        self.cursor_states.insert(id, CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None });
         self.variable_mut(p).value = Value::Cursor(id);
         Ok(())
     }
+
+    /// The row which FETCH got of a cursor with FOR UPDATE: its database query has ROWID as an
+    /// extra last column, which is removed and kept in the cursor for WHERE CURRENT OF. A query
+    /// of the answers has no extra column and its ROWID is a placeholder.
+    fn take_hidden_rowid(&mut self, place: CursorPlace, mut row: Vec<Bind>, expected: usize, at: Pos) -> Done<Vec<Bind>> {
+        let with_rowid = match place {
+            CursorPlace::Explicit { frame, at: c } => self.frames[frame].cursors[c].with_rowid,
+            _ => false,
+        };
+        if !with_rowid {
+            return Ok(row);
+        }
+        let rid = if row.len() == expected + 1 {
+            let b = row.pop().expect("the last is there");
+            match bind_value(&b)? {
+                Value::Text(s) | Value::Char(s) => s,
+                Value::Null => return Err(raised(1410, "ORA-01410: The ROWID is invalid.", at)),
+                _ => return Err(not_yet("a ROWID column of the database which is no text")),
+            }
+        } else if row.len() == expected {
+            "ROWID".to_string()
+        } else {
+            return Err(not_yet("a row of a cursor whose columns are not those of its query"));
+        };
+        if let Some(st) = self.cursor_state_mut(place) {
+            st.rowid = Some(rid);
+        }
+        Ok(row)
+    }
+
 
     /// FETCH cursor [BULK COLLECT] INTO targets [LIMIT n] (LR 23, ch. 14, "FETCH Statement"; ch.
     /// 13, "BULK COLLECT Clause").
@@ -5846,7 +6422,8 @@ impl Machine<'_> {
                         break;
                     }
                 }
-                let row = match self.sql.fetch(handle) {
+                let fetched = self.sql.borrow_mut().fetch(handle);
+                let row = match fetched {
                     Ok(row) => row,
                     Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
                     Err(Failed::Database { code, message }) => return Err(Stop::Raised(Raised::new(code, message))),
@@ -5855,6 +6432,7 @@ impl Machine<'_> {
                     reached_end = true;
                     break;
                 };
+                let row = self.take_hidden_rowid(place, row, targets.len(), at)?;
                 if row.len() != targets.len() {
                     return Err(raised(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", at));
                 }
@@ -5868,19 +6446,35 @@ impl Machine<'_> {
             }
             return Ok(());
         }
-        let row = match self.sql.fetch(handle) {
+        let fetched = self.sql.borrow_mut().fetch(handle);
+        let row = match fetched {
             Ok(row) => row,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
             Err(Failed::Database { code, message }) => return Err(Stop::Raised(Raised::new(code, message))),
         };
         match row {
             Some(row) => {
-                if row.len() != targets.len() {
+                let record = targets.first().filter(|_| targets.len() == 1).and_then(|t| self.target_type(t)).and_then(|ty| match ty {
+                    Type::Record(r) => Some(r),
+                    _ => None,
+                });
+                let expected = record.as_ref().map_or(targets.len(), |r| r.fields.len());
+                let row = self.take_hidden_rowid(place, row, expected, at)?;
+                if row.len() != expected {
                     return Err(raised(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", at));
                 }
-                for (t, b) in targets.iter().zip(&row) {
-                    let v = bind_value(b)?;
-                    self.assign_value(t, v, at)?;
+                if let Some(rec) = record {
+                    let mut values = Vec::with_capacity(row.len());
+                    for (f, b) in rec.fields.iter().zip(&row) {
+                        let v = bind_value(b)?;
+                        values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                    }
+                    self.assign_whole(&targets[0], Value::Record(values), at)?;
+                } else {
+                    for (t, b) in targets.iter().zip(&row) {
+                        let v = bind_value(b)?;
+                        self.assign_value(t, v, at)?;
+                    }
                 }
                 if let Some(st) = self.cursor_state_mut(place) {
                     st.found = Some(true);
@@ -5890,6 +6484,7 @@ impl Machine<'_> {
             None => {
                 if let Some(st) = self.cursor_state_mut(place) {
                     st.found = Some(false);
+                    st.rowid = None;
                 }
             }
         }
@@ -5912,6 +6507,7 @@ impl Machine<'_> {
                     st.open = false;
                     st.found = None;
                     st.rowcount = 0;
+                    st.rowid = None;
                     st.handle.take()
                 };
                 if let Some(h) = handle {
@@ -5930,6 +6526,7 @@ impl Machine<'_> {
                     st.open = false;
                     st.found = None;
                     st.rowcount = 0;
+                    st.rowid = None;
                     st.handle.take()
                 });
                 if let Some(h) = handle {
@@ -5969,13 +6566,13 @@ impl Machine<'_> {
                 if family.is_none() {
                     family = match &v {
                         Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-                        Value::Text(_) | Value::Char(_) => Some(Family::Text),
+                        Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
                         _ => None,
                     };
                 }
                 block_binds.push(BlockBind::One(bind_for_value(&v, family, false)?));
             }
-            let result = executed(&text, &mut block_binds, &mut *self.sql, &mut *self.session, self.options);
+            let result = executed(&text, &mut block_binds, &mut **self.sql.borrow_mut(), &mut *self.session, self.options);
             match result {
                 Ok(_) => {}
                 Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
@@ -6002,7 +6599,7 @@ impl Machine<'_> {
             let binds = self.dynamic_binds(&text, using)?;
             let db_text = rewrite_dynamic_placeholders(&text);
             let call = SqlCall { text: &db_text, written: &text, binds: &binds, query: true, dynamic: true };
-            let done = match self.sql.execute_bulk(&call) {
+            let done = match self.sql.borrow_mut().execute_bulk(&call) {
                 Ok(done) => done,
                 Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
                 Err(Failed::Database { code, message }) => {
@@ -6020,7 +6617,8 @@ impl Machine<'_> {
             let binds = self.dynamic_binds(&text, using)?;
             let db_text = rewrite_dynamic_placeholders(&text);
             let call = SqlCall { text: &db_text, written: &text, binds: &binds, query: true, dynamic: true };
-            let done = match self.sql.execute(&call) {
+            let result = self.sql.borrow_mut().execute(&call);
+            let done = match result {
                 Ok(done) => done,
                 Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
                 Err(Failed::Database { code, message }) => {
@@ -6032,13 +6630,25 @@ impl Machine<'_> {
                 self.rowcount = Some(0);
                 return Err(raised(1403, "ORA-01403: no data found", at));
             };
-            if row.len() != into.len() {
-                return Err(not_yet("a row whose columns are not one for each target of INTO"));
-            }
             self.rowcount = Some(1);
-            for (t, b) in into.iter().zip(row) {
-                let v = bind_value(b)?;
-                self.assign_value(t, v, at)?;
+            if let Some(Type::Record(rec)) = into.first().filter(|_| into.len() == 1).and_then(|t| self.target_type(t)) {
+                if row.len() != rec.fields.len() {
+                    return Err(not_yet("a row whose columns are not one for each field of the record of INTO"));
+                }
+                let mut values = Vec::with_capacity(row.len());
+                for (f, b) in rec.fields.iter().zip(row) {
+                    let v = bind_value(b)?;
+                    values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                }
+                self.assign_whole(&into[0], Value::Record(values), at)?;
+            } else {
+                if row.len() != into.len() {
+                    return Err(not_yet("a row whose columns are not one for each target of INTO"));
+                }
+                for (t, b) in into.iter().zip(row) {
+                    let v = bind_value(b)?;
+                    self.assign_value(t, v, at)?;
+                }
             }
             if done.rows.len() > 1 {
                 let mut r = Raised::new(1422, message_of(1422).expect("it has its message"));
@@ -6059,7 +6669,8 @@ impl Machine<'_> {
         let binds = self.dynamic_binds(&text, using)?;
         let db_text = rewrite_dynamic_placeholders(&text);
         let call = SqlCall { text: &db_text, written: &text, binds: &binds, query: false, dynamic: true };
-        let count = match self.sql.execute(&call) {
+        let result = self.sql.borrow_mut().execute(&call);
+        let count = match result {
             Ok(done) => done.count,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
             Err(Failed::Database { code, message }) => {
@@ -6102,7 +6713,7 @@ impl Machine<'_> {
             if family.is_none() {
                 family = match &v {
                     Value::Number(_) | Value::Integer(..) => Some(Family::Number),
-                    Value::Text(_) | Value::Char(_) => Some(Family::Text),
+                    Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
                     _ => None,
                 };
             }
@@ -6123,7 +6734,8 @@ impl Machine<'_> {
         }
         let db_text = rewrite_dynamic_placeholders(text);
         let call = SqlCall { text: &db_text, written: text, binds: &in_binds, query: false, dynamic: true };
-        let result = match self.sql.execute_returning(&call, &out_kinds) {
+        let returned = self.sql.borrow_mut().execute_returning(&call, &out_kinds);
+        let result = match returned {
             Ok(r) => r,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
             Err(Failed::Database { code, message }) => {
@@ -6494,7 +7106,7 @@ impl Machine<'_> {
                     }
                     continue;
                 }
-                Declaration::Cursor { name, params, at, .. } => {
+                Declaration::Cursor { name, params, query, at } => {
                     let mut param_types = Vec::new();
                     for p in params {
                         let (t, _) = match cursor_parameter_type(&p.data_type) {
@@ -6503,7 +7115,14 @@ impl Machine<'_> {
                         };
                         param_types.push(t);
                     }
-                    self.frames.last_mut().unwrap().cursors.push(CursorDecl { name: name.text.clone(), at: *at, params: params.clone(), param_types, state: CursorState::default() });
+                    self.frames.last_mut().unwrap().cursors.push(CursorDecl {
+                        name: name.text.clone(),
+                        at: *at,
+                        params: params.clone(),
+                        param_types,
+                        with_rowid: query_is_for_update(query),
+                        state: CursorState::default(),
+                    });
                     continue;
                 }
             };
@@ -6671,16 +7290,13 @@ impl Machine<'_> {
                 (handle, None, None, String::new(), Some(place), Some(ty))
             }
         };
+        let column_count = columns.as_ref().map(Vec::len);
         let iter_type = if let Some(ty) = variable_type {
             ty
         } else {
             let columns = columns.unwrap_or_default();
-            let mut next_type = self.next_type;
-            match record_type_of(&columns, &record_name, &mut next_type) {
-                Ok(t) => {
-                    self.next_type = next_type;
-                    t
-                }
+            match composite::record_of_columns(&record_name, &columns) {
+                Ok(t) => t,
                 Err(e) => {
                     if let Some(name) = explicit_name {
                         let _ = self.close_cursor(name, at);
@@ -6696,9 +7312,14 @@ impl Machine<'_> {
         let frame = self.frames.len();
         self.frames.push(Frame { labels: labels.iter().map(|l| l.text.clone()).collect(), variables, ..Frame::default() });
         let place = Place::Variable { frame, at: 0 };
+        let cursor_place = match control {
+            CursorControl::Explicit { name, .. } => self.find_cursor(name),
+            _ => None,
+        };
         let mut result: Done<()> = Ok(());
         loop {
-            let row = match self.sql.fetch(handle) {
+            let fetched = self.sql.borrow_mut().fetch(handle);
+        let row = match fetched {
                 Ok(row) => row,
                 Err(Failed::Refused(why)) => {
                     result = Err(Stop::Refused(why));
@@ -6717,6 +7338,22 @@ impl Machine<'_> {
                 }
                 break;
             };
+            let row = match (cursor_place, column_count) {
+                (Some(p), Some(n)) => match self.take_hidden_rowid(p, row, n, at) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        result = Err(e);
+                        break;
+                    }
+                },
+                _ => row,
+            };
+            if let Some(n) = column_count {
+                if row.len() != n {
+                    result = Err(not_yet("a row of a cursor FOR loop whose columns are not those of its query"));
+                    break;
+                }
+            }
             if let Some(vp) = variable_place {
                 if let Some(st) = self.cursor_state_mut(vp) {
                     st.found = Some(true);
@@ -7101,14 +7738,19 @@ impl Machine<'_> {
             // each index; SQL%ROWCOUNT is the rows of all of them, and with an error of one
             // iteration it is those of the ones before it (measured on Oracle Free 23.26.4: 1
             // after the first of three rows, the second a duplicate).
-            StatementKind::Forall { index, bounds, dml, .. } => {
-                let indexes: Vec<i32> = match bounds {
+            StatementKind::Forall { index, bounds, save_exceptions, dml } => {
+                // Measured on Oracle Free 23.26.4: low > high in a range or BETWEEN does nothing
+                // at all (SQL%ROWCOUNT, SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS stay as they
+                // were); an empty collection of VALUES OF or INDICES OF runs no iteration, sets
+                // SQL%ROWCOUNT 0 and makes the two collections empty.
+                let (indexes, touch): (Vec<i32>, bool) = match bounds {
                     ForallBounds::Range { low, high } => {
                         let (low, high) = (self.forall_bound(low)?, self.forall_bound(high)?);
                         if low > high {
-                            return Err(not_yet("FORALL whose lower bound is greater than its upper bound, whose error was not measured"));
+                            (Vec::new(), false)
+                        } else {
+                            ((low..=high).collect(), true)
                         }
-                        (low..=high).collect()
                     }
                     ForallBounds::IndicesOf { collection, low, high } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
@@ -7117,13 +7759,17 @@ impl Machine<'_> {
                             (Some(l), Some(h)) => (Some(self.forall_bound(l)?), Some(self.forall_bound(h)?)),
                             _ => (None, None),
                         };
-                        let keys: Vec<i32> = match v {
-                            Value::Collection(Collection::ByInteger(map)) => map.keys().copied().collect(),
-                            Value::Collection(Collection::Array(arr)) => arr.iter().enumerate().filter(|(_, e)| e.is_some()).map(|(i, _)| i as i32 + 1).collect(),
-                            Value::Null => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", s.at)),
-                            _ => return Err(not_yet("FORALL INDICES OF a collection of this kind")),
-                        };
-                        keys.into_iter().filter(|k| lo.map_or(true, |l| *k >= l) && hi.map_or(true, |h| *k <= h)).collect()
+                        if matches!((lo, hi), (Some(l), Some(h)) if l > h) {
+                            (Vec::new(), false)
+                        } else {
+                            let keys: Vec<i32> = match v {
+                                Value::Collection(Collection::ByInteger(map)) => map.keys().copied().collect(),
+                                Value::Collection(Collection::Array(arr)) => arr.iter().enumerate().filter(|(_, e)| e.is_some()).map(|(i, _)| i as i32 + 1).collect(),
+                                Value::Null => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", s.at)),
+                                _ => return Err(not_yet("FORALL INDICES OF a collection of this kind")),
+                            };
+                            (keys.into_iter().filter(|k| lo.map_or(true, |l| *k >= l) && hi.map_or(true, |h| *k <= h)).collect(), true)
+                        }
                     }
                     ForallBounds::ValuesOf { collection } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
@@ -7135,24 +7781,31 @@ impl Machine<'_> {
                             _ => return Err(not_yet("FORALL VALUES OF a collection of this kind")),
                         };
                         if values.is_empty() {
-                            return Err(not_yet("FORALL ... VALUES OF an empty collection, whose error was not measured"));
-                        }
-                        let mut out = Vec::with_capacity(values.len());
-                        for v in values {
-                            match fitted(v, &pls_integer(), false, s.at)? {
-                                Value::Integer(i, _) => out.push(i),
-                                _ => return Err(not_yet("a value of FORALL ... VALUES OF which is no integer")),
+                            (Vec::new(), true)
+                        } else {
+                            let mut out = Vec::with_capacity(values.len());
+                            for v in values {
+                                match fitted(v, &pls_integer(), false, s.at)? {
+                                    Value::Integer(i, _) => out.push(i),
+                                    _ => return Err(not_yet("a value of FORALL ... VALUES OF which is no integer")),
+                                }
                             }
+                            (out, true)
                         }
-                        out
                     }
                 };
+                if !touch {
+                    return Ok(());
+                }
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
                 self.frames.push(Frame { labels, variables: vec![forall_index(index)], ..Frame::default() });
                 let mut total = 0u64;
                 let mut bulk = BTreeMap::new();
+                let mut exceptions: Vec<(i32, i32)> = Vec::new();
+                let mut ordinal = 0i32;
                 let mut done = Ok(());
                 for i in indexes {
+                    ordinal += 1;
                     self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i, false);
                     match self.sql(dml, s.at) {
                         Ok(()) => {
@@ -7161,17 +7814,34 @@ impl Machine<'_> {
                             bulk.insert(i, n);
                         }
                         Err(e) => {
+                            // With SAVE EXCEPTIONS an exception is saved and the iterations go on;
+                            // after them ORA-24381 is raised if any (measured on Oracle Free
+                            // 23.26.4: ERROR_INDEX is the iteration counted from 1, ERROR_CODE its
+                            // positive ORA code, and SQL%ROWCOUNT the rows of the iterations
+                            // which ended well).
+                            if *save_exceptions {
+                                if let Stop::Raised(r) = &e {
+                                    exceptions.push((ordinal, r.code.abs()));
+                                    bulk.insert(i, 0);
+                                    continue;
+                                }
+                            }
                             self.rowcount = Some(total);
                             self.bulk_rowcount = Some(bulk.clone());
+                            self.bulk_exceptions = Some(exceptions.clone());
                             done = Err(e);
                             break;
                         }
                     }
                 }
                 self.frames.pop();
-                done?;
                 self.rowcount = Some(total);
                 self.bulk_rowcount = Some(bulk);
+                self.bulk_exceptions = Some(exceptions.clone());
+                done?;
+                if !exceptions.is_empty() {
+                    return Err(Stop::Raised(Raised::new(24381, "ORA-24381: error(s) in array DML".into())));
+                }
                 Ok(())
             }
             StatementKind::Exit { continues, label, when } => {
@@ -7489,28 +8159,88 @@ pub enum TableKind {
 /// to n is ORA-06513 when the block gives the tables back; reading one is NO_DATA_FOUND (measured
 /// on Oracle Database Free 23.26.4).
 pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
-    match executed(text, binds, sql, session, options) {
-        Err(Failed::Database { code, message }) if (20000..=20999).contains(&code) && ["23", "26"].contains(&options.version.as_str()) => {
-            Err(Failed::Database { code, message })
+    executed(text, binds, sql, session, options).map_err(|f| with_help(f, options))
+}
+
+/// Whether an error has the `Help:` line of Oracle Database 23 and 26. Releases 19 and 21 do not
+/// have it: the messages of Database Error Messages 19 and 21, and of the error help pages of 21c
+/// and 19c, have none (docs/evidence.md#plsql-versions).
+fn has_help_line(version: &str) -> bool {
+    matches!(version, "23" | "26")
+}
+
+/// The releases whose errors have older texts than those of 26ai: 19 and 21, from the 19c and
+/// 21c tabs of the error help pages (docs/evidence.md#plsql-versions).
+fn has_old_messages(version: &str) -> bool {
+    matches!(version, "19" | "21")
+}
+
+/// The versions of Oracle for which the interpreter has the messages and features: 19, 21, 23
+/// and 26.
+fn is_interpreter_version(version: &str) -> bool {
+    matches!(version, "19" | "21" | "23" | "26")
+}
+
+/// A message of an error of 26ai in the texts of Oracle Database 19 or 21, where the error help
+/// pages of 19c and 21c give another text for the ORA code. The other lines, as those of
+/// ORA-06512, stay.
+fn old_messages(version: &str, message: &str) -> String {
+    if !has_old_messages(version) {
+        return message.to_string();
+    }
+    message.split('\n').map(old_message_line).collect::<Vec<_>>().join("\n")
+}
+
+/// The text of one line of a message of 26ai in Oracle Database 19 or 21, if it differs.
+fn old_message_line(line: &str) -> String {
+    let Some(rest) = line.strip_prefix("ORA-") else { return line.to_string() };
+    if rest.len() < 7 || !rest.as_bytes()[..5].iter().all(u8::is_ascii_digit) || &rest[5..7] != ": " {
+        return line.to_string();
+    }
+    let Ok(code) = rest[..5].parse::<i32>() else { return line.to_string() };
+    let message = &rest[7..];
+    let old: Option<String> = match code {
+        1 if message.starts_with("unique constraint (") && message.contains(") violated on table ") => {
+            message.split_once(") violated on table ").map(|(a, _)| format!("{a}) violated"))
         }
-        Err(Failed::Database { code, message }) if ["23", "26"].contains(&options.version.as_str()) => {
-            Err(Failed::Database { code, message: format!("{message}\nHelp: https://docs.oracle.com/error-help/db/ora-{code:05}/") })
-        }
-        Err(Failed::Database { code, .. }) => Err(Failed::Refused(format!(
-            "not supported yet in PL/SQL: the message of ORA-{code:05} of release {}, whose texts are not those of 26",
-            options.version
-        ))),
-        other => other,
+        1001 if message == "cursor number is invalid or does not exist" => Some("invalid cursor".into()),
+        1006 if message == "Bind variable does not exist." => Some("bind variable does not exist".into()),
+        1008 if message.starts_with("value for bind variable placeholder ") && message.ends_with(" was not provided") => Some("not all variables bound".into()),
+        1017 if message == "invalid credential or not authorized; logon denied" => Some("invalid username/password; logon denied".into()),
+        1410 if message == "The ROWID is invalid." => Some("invalid ROWID".into()),
+        1422 if message.starts_with("exact fetch returned more than the requested number of rows") => Some("exact fetch returns more than requested number of rows".into()),
+        1428 => message.strip_prefix("Argument ").and_then(|m| m.strip_suffix(" is out of range.")).map(|n| format!("argument '{n}' is out of range")),
+        1722 if message.starts_with("unable to convert string value containing ") => Some("invalid number".into()),
+        1830 if message == "Date format picture ends before converting entire input string." => Some("date format picture ends before converting entire input string".into()),
+        1843 if message == "An invalid month was specified." => Some("not a valid month".into()),
+        1898 if message == "too many precision specifiers in date format model" => Some("too many precision specifiers".into()),
+        4043 => message.strip_prefix("Object ").and_then(|m| m.strip_suffix(" does not exist.")).map(|n| format!("object {n} does not exist")),
+        6502 => message.strip_prefix("PL/SQL: value or conversion error").map(|rest| format!("PL/SQL: numeric or value error{rest}")),
+        6503 if message == "PL/SQL: function returned without value" => Some("PL/SQL: Function returned without value".into()),
+        6513 if message == "PL/SQL: index for PL/SQL table out-of-range for host language array" => Some("PL/SQL: index for PL/SQL table out of range for host language array".into()),
+        6532 if message == "subscript outside of limit" => Some("Subscript outside of limit".into()),
+        _ => None,
+    };
+    match old {
+        Some(m) => format!("ORA-{code:05}: {m}"),
+        None => line.to_string(),
     }
 }
 
-/// The message of an error of an operation other than a block, with the `Help:` line of releases
-/// 23 and 26, as [`run_block`] gives it.
+/// The message of an error of an operation other than a block: the texts of the version of
+/// `kind`, with the `Help:` line of releases 23 and 26, as [`run_block`] gives it.
 fn with_help(f: Failed, options: &Options) -> Failed {
     match f {
-        Failed::Database { code, message } if (20000..=20999).contains(&code) && ["23", "26"].contains(&options.version.as_str()) => Failed::Database { code, message },
-        Failed::Database { code, message } if ["23", "26"].contains(&options.version.as_str()) => {
-            Failed::Database { code, message: format!("{message}\nHelp: https://docs.oracle.com/error-help/db/ora-{code:05}/") }
+        Failed::Database { code, message } if is_interpreter_version(&options.version) => {
+            if options.version == "19" && (message.contains("ORA-03056:") || message.contains("ORA-03057:")) {
+                return Failed::Refused("not supported yet in PL/SQL: the error of Oracle Database 19 for an invalid expression in SELECT INTO or RETURNING INTO, which Oracle Database 21 and 26 give as ORA-03056 and ORA-03057 and which Database Error Messages 19 does not have".into());
+            }
+            let message = old_messages(&options.version, &message);
+            if has_help_line(&options.version) && !(20000..=20999).contains(&code) {
+                Failed::Database { code, message: format!("{message}\nHelp: https://docs.oracle.com/error-help/db/ora-{code:05}/") }
+            } else {
+                Failed::Database { code, message }
+            }
         }
         Failed::Database { code, .. } => {
             Failed::Refused(format!("not supported yet in PL/SQL: the message of ORA-{code:05} of release {}, whose texts are not those of 26", options.version))
@@ -7550,13 +8280,14 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 frames: vec![Frame { subprograms: root_subs, ..Frame::default() }],
                 binds: Vec::new(),
                 bind_names: HashMap::new(),
-                sql,
+                sql: RefCell::new(sql),
                 session,
                 handling: Vec::new(),
                 resolved: HashMap::new(),
                 sql_scope: scope,
                 rowcount: None,
                 bulk_rowcount: None,
+                bulk_exceptions: None,
                 next_type: 0,
                 reserved,
                 options,
@@ -7567,7 +8298,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 described: HashMap::new(),
             };
             {
-                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: false };
+                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false };
                 c.subprogram_body(&sub);
                 if let Some(why) = c.refused {
                     return Err(Failed::Refused(why));
@@ -7694,13 +8425,14 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         frames: Vec::new(),
         binds: Vec::new(),
         bind_names: HashMap::new(),
-        sql,
+        sql: RefCell::new(sql),
         session,
         handling: Vec::new(),
         resolved: HashMap::new(),
         sql_scope: scope,
         rowcount: None,
         bulk_rowcount: None,
+                bulk_exceptions: None,
         next_type: 0,
         reserved,
         options,
@@ -7711,7 +8443,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         described: HashMap::new(),
     };
     {
-        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: true };
+        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: true };
         c.block(&block, None);
         if let Some(why) = c.refused {
             return Err(Failed::Refused(why));
@@ -7905,13 +8637,14 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         frames: Vec::new(),
         binds: vars,
         bind_names,
-        sql,
+        sql: RefCell::new(sql),
         session,
         handling: Vec::new(),
         resolved: HashMap::new(),
         sql_scope: 0,
         rowcount: None,
         bulk_rowcount: None,
+                bulk_exceptions: None,
         next_type,
         reserved,
         options,
@@ -7923,7 +8656,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);
-    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: false };
+    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false };
     c.block(&block, None);
     if let Some(why) = c.refused {
         return Err(Failed::Refused(why));
@@ -7978,7 +8711,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                 Value::Null => None,
                 Value::Number(x) => Some(x.client_text()),
                 Value::Integer(i, _) => Some(i.to_string()),
-                Value::Char(t) | Value::Text(t) => Some(t.clone()),
+                Value::Char(t) | Value::Text(t) | Value::NText(t) | Value::NChar(t) => Some(t.clone()),
                 _ => return Err(Failed::Refused(format!("not supported yet in PL/SQL: a value of this type in the host table {}", v.name))),
             });
         }
@@ -7990,8 +8723,8 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             Value::Null => None,
             Value::Number(n) => Some(n.client_text()),
             Value::Integer(i, _) => Some(i.to_string()),
-            Value::Char(c) => Some(c.clone()),
-            Value::Text(t) => Some(t.clone()),
+            Value::Char(c) | Value::NChar(c) => Some(c.clone()),
+            Value::Text(t) | Value::NText(t) => Some(t.clone()),
             // A bind of a BOOLEAN or a DATE gives back its own type, as the database gives it.
             Value::Boolean(t) if b.kind == BindKind::Boolean => Some(if *t { "TRUE" } else { "FALSE" }.to_string()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),

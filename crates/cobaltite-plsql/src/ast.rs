@@ -359,9 +359,21 @@ pub struct SqlStatement {
     pub bulk: bool,
     /// INSERT, UPDATE and DELETE: RETURNING ... INTO (LR 23, ch. 14, "RETURNING INTO Clause").
     pub returning: Option<Returning>,
+    /// UPDATE and DELETE: WHERE CURRENT OF cursor (LR 23, ch. 14, "UPDATE Statement Extensions",
+    /// "DELETE Statement Extension").
+    pub current_of: Option<CurrentOf>,
     /// Where the semicolon after the statement is, where Oracle tells ORA-00913 and ORA-00947 of
     /// its INTO targets (measured on Oracle Free 23.26.4).
     pub end: Pos,
+}
+
+/// WHERE CURRENT OF cursorName: its cursor, the tokens from CURRENT through the name, and
+/// where CURRENT is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CurrentOf {
+    pub cursor: Vec<Name>,
+    pub range: std::ops::Range<usize>,
+    pub at: Pos,
 }
 
 /// The RETURNING clause of INSERT, UPDATE or DELETE: its expressions are the tokens before
@@ -423,6 +435,10 @@ pub enum ExprKind {
     Binary { op: Binary, left: Box<Expr>, right: Box<Expr>, op_at: Pos },
     /// CASE [selector] WHEN when THEN result ... [ELSE result] END (LR 23, CASE Expression).
     Case { selector: Option<Box<Expr>>, whens: Vec<(Expr, Expr)>, otherwise: Option<Box<Expr>> },
+    /// CAST ( expr AS type_name ) (SQL Language Reference 23, ch. 7, CAST; in PL/SQL the
+    /// type_name has no length, precision or scale: measured, CAST(x AS VARCHAR2(10)) is
+    /// PLS-00103 at the parenthesis).
+    Cast { value: Box<Expr>, data_type: DataType },
     IsNull { value: Box<Expr>, not: bool },
     /// value BETWEEN low AND high, and NOT BETWEEN.
     Between { value: Box<Expr>, low: Box<Expr>, high: Box<Expr>, not: bool },
@@ -446,6 +462,12 @@ pub enum ExprKind {
     /// SQL%BULK_ROWCOUNT(index) (LR 23, ch. 13, "Getting Number of Rows Affected by FORALL
     /// Statement"): the rows processed by the iteration of the last FORALL with that index.
     SqlBulkRowcount(Box<Expr>),
+    /// SQL%BULK_EXCEPTIONS.COUNT (LR 23, ch. 13, "Handling FORALL Exceptions After FORALL
+    /// Statement Completes"): how many exceptions a FORALL with SAVE EXCEPTIONS saved.
+    SqlBulkExceptionCount,
+    /// SQL%BULK_EXCEPTIONS(index).ERROR_INDEX or .ERROR_CODE: the iteration (counted from 1)
+    /// and the error code (positive, as ORA-n) of an exception which SAVE EXCEPTIONS saved.
+    SqlBulkException { index: Box<Expr>, field: Name },
     /// A field, or a collection method, of what is before the dot, which is no name: `a(1).f`.
     Component { base: Box<Expr>, name: Name },
     /// An element of what is before the parentheses, which is no name: `a(1)(2)`, `r.f(1).g(2)`.

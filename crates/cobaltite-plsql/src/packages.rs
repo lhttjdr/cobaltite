@@ -204,7 +204,7 @@ pub(super) fn not_a_target(m: &Machine, e: &Expr) -> Option<String> {
 
 /// An error raised inside a package of SYS: its ORA-06512 lines at the lines of the package where
 /// Oracle Database Free 23.26 raises it (measured), before that of the statement which called it.
-fn raised_in(package: &'static str, raise: i32, message: String, lines: &[u32]) -> Stop {
+pub(super) fn raised_in(package: &'static str, raise: i32, message: String, lines: &[u32]) -> Stop {
     let mut r = Raised::new(raise, message);
     r.lines = lines.iter().map(|l| Trace::Package(package, *l)).collect();
     Stop::Raised(r)
@@ -384,7 +384,7 @@ impl Machine<'_> {
     fn give_back(&mut self, target: &Expr, v: Value, at: Pos, line: bool) -> Done<()> {
         let p = self.place(target)?;
         let var = self.variable(p);
-        let characters = matches!(var.data_type, Type::Varchar2 { .. } | Type::Char { .. });
+        let characters = matches!(var.data_type, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. });
         let v = match fitted(v, &var.data_type, var.not_null, at) {
             Err(Stop::Raised(r)) if line && characters && r.code == 6502 => {
                 return Err(raised_in("SYS.DBMS_OUTPUT", 6502, "ORA-06502: PL/SQL: value or conversion error: character string buffer too small".into(), &[222]));

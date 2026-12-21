@@ -501,9 +501,12 @@ pub enum Plsql {
     Mock,
 }
 
-/// The major versions of Oracle which the interpreter of PL/SQL is for: those whose cases are
-/// checked against Oracle Database (Oracle AI Database 26ai is release 23.26, of major version 23).
-pub const INTERPRETED: &[u16] = &[23];
+/// The major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26, whose
+/// messages are in the 19c and 21c tabs of the error help pages and the measured 26ai (Oracle AI
+/// Database 26ai is release 23.26, of major version 23; 23 and 26 have the texts of 26ai), and
+/// whose PL/SQL is in the Language Reference of each (docs/evidence.md#plsql-versions). Releases
+/// 20c and before 19 are refused: their texts are not known.
+pub const INTERPRETED: &[u16] = &[19, 21, 23, 26];
 
 impl Answer {
     /// What a database gave to a statement.
