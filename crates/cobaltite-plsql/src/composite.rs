@@ -269,7 +269,29 @@ impl Machine<'_> {
                 let (element, _) = self.declared_type(element)?;
                 Type::Collection(Rc::new(CollectionType { id, name: name.text.clone(), kind: CollectionKind::Varray { limit }, element, not_null: *not_null }))
             }
-            TypeDefinition::RefCursor => Type::RefCursor,
+            TypeDefinition::RefCursor { return_type, at } => match return_type {
+                None => Type::RefCursor { id, row: None },
+                Some(rt) => {
+                    let (ty, _) = match self.declared_type(rt) {
+                        Ok(x) => x,
+                        Err(Stop::Refused(why)) => {
+                            let name = rt.name.last().map(|n| n.text.as_str()).unwrap_or("");
+                            if why.ends_with(&format!("the data type {name}")) {
+                                return Err(compiled(rt.at, 201, &format!("identifier '{name}' must be declared"), Then::Terminated));
+                            }
+                            return Err(Stop::Refused(why));
+                        }
+                        Err(e) => return Err(e),
+                    };
+                    match ty {
+                        Type::Record(rec) => Type::RefCursor { id, row: Some(rec) },
+                        _ => {
+                            let name = rt.name.last().map(|n| n.text.as_str()).unwrap_or("");
+                            return Err(compiled(*at, 362, &format!("invalid cursor return type; '{name}' must be a record type"), Then::Terminated));
+                        }
+                    }
+                }
+            },
         })
     }
 
@@ -985,7 +1007,7 @@ pub(super) fn check_definition(known: &[String], d: &TypeDefinition) -> Done<()>
             Ok(())
         }
         TypeDefinition::Varray { element, .. } => check(element),
-        TypeDefinition::RefCursor => Ok(()),
+        TypeDefinition::RefCursor { .. } => Ok(()),
     }
 }
 

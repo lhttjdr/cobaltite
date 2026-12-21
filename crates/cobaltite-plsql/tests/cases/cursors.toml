@@ -548,3 +548,147 @@ block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'SELECT :x * 2 FROM DUAL' INT
 binds = [{ type = "number" }]
 gives = [{ value = "42" }]
 database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a matching query, FETCH into a scalar, CLOSE"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; v NUMBER; BEGIN OPEN cv FOR SELECT 42 FROM DUAL; FETCH cv INTO v; CLOSE cv; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "42" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: assignment to SYS_REFCURSOR is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; a t; b SYS_REFCURSOR; v NUMBER; BEGIN OPEN a FOR SELECT 7 FROM DUAL; b := a; FETCH b INTO v; CLOSE b; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "7" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: assignment of the same type is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 6, Data Type Compatibility"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; a t; b t; v NUMBER; BEGIN OPEN a FOR SELECT 7 FROM DUAL; b := a; FETCH b INTO v; CLOSE b; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "7" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a query with another number of columns is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT 1, 2 FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 93:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a DATE into a NUMBER field is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT SYSDATE FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 93:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a dynamic string is PLS-00455"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR 'SELECT 1 FROM DUAL'; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 86:",
+  "PLS-00455: cursor 'CV' cannot be used in dynamic SQL OPEN statement",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: RETURN with a type which is not a record is PLS-00362"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t IS REF CURSOR RETURN NUMBER; cv t; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PLS-00362: invalid cursor return type; 'NUMBER' must be a record type",
+  "ORA-06550: line 0, column 0:",
+  "PL/SQL: Compilation unit analysis terminated",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: RETURN with an undeclared type is PLS-00201"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t IS REF CURSOR RETURN nosuch; cv t; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00201: identifier 'NOSUCH' must be declared",
+  "ORA-06550: line 0, column 0:",
+  "PL/SQL: Compilation unit analysis terminated",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: assignment of another strong type is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t1 IS REF CURSOR RETURN r; TYPE t2 IS REF CURSOR RETURN r; a t1; b t2; BEGIN b := a; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 125:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 120:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: a different strong type as a parameter is PLS-00306"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 8, Subprogram Parameters; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t1 IS REF CURSOR RETURN r; TYPE t2 IS REF CURSOR RETURN r; a t1; PROCEDURE p(x t2) IS BEGIN NULL; END; BEGIN p(a); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 152:",
+  "PLS-00306: wrong number or types of arguments in call to 'P'",
+  "ORA-06550: line 1, column 152:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: RETURN of another strong type is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 8, RETURN Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t1 IS REF CURSOR RETURN r; TYPE t2 IS REF CURSOR RETURN r; a t1; FUNCTION f RETURN t2 IS BEGIN RETURN a; END; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 145:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 138:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: FETCH INTO a record with another number of fields is PLS-00394"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, FETCH Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r1 IS RECORD (n NUMBER); TYPE r2 IS RECORD (n NUMBER, s VARCHAR2(10)); TYPE t IS REF CURSOR RETURN r1; a t; v r2; BEGIN OPEN a FOR SELECT 1 FROM DUAL; FETCH a INTO v; CLOSE a; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 165:",
+  "PLS-00394: wrong number of values in the INTO list of a FETCH statement",
+  "ORA-06550: line 1, column 165:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true

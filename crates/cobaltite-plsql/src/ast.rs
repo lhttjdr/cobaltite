@@ -170,8 +170,10 @@ pub enum TypeDefinition {
     Table { element: DataType, not_null: bool, index: Option<DataType> },
     /// VARRAY (size_limit) OF datatype [NOT NULL], also VARYING ARRAY, which begins at `at`.
     Varray { limit: Size, element: DataType, not_null: bool, at: Pos },
-    /// REF CURSOR (LR 23, ch. 14, "Cursor Variable Declaration"): a weak cursor variable type.
-    RefCursor,
+    /// REF CURSOR (LR 23, ch. 14, "Cursor Variable Declaration"): a weak cursor variable type
+    /// when `return_type` is None, and a strong one with its RETURN row type otherwise; `at` is
+    /// where REF is, for PLS-00362.
+    RefCursor { return_type: Option<DataType>, at: Pos },
 }
 
 /// field datatype [[NOT NULL] {:= | DEFAULT} expression].

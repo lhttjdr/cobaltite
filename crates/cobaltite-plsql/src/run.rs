@@ -618,6 +618,17 @@ fn column_type(code: i32) -> Result<Type, Stop> {
     }
 }
 
+/// The family of a column of a query, from the code which DBMS_SQL gives it, for the type check
+/// of a strong REF CURSOR: VARCHAR2 and CHAR are text, NUMBER is a number and DATE a datetime.
+fn strong_column_family(code: i32) -> Result<Family, Stop> {
+    match code {
+        1 | 96 => Ok(Family::Text),
+        2 => Ok(Family::Number),
+        12 => Ok(Family::Datetime),
+        _ => Err(not_yet("a column of a strong REF CURSOR whose type is neither a text, a number nor a date")),
+    }
+}
+
 fn column_types(columns: &[Column]) -> Result<Vec<Type>, Stop> {
     columns.iter().map(|c| column_type(c.code)).collect()
 }
@@ -980,7 +991,7 @@ impl Machine<'_> {
             }
             if let Some(at) = frame.variables.iter().rposition(|v| v.name == one.text) {
                 let p = Place::Variable { frame: f, at };
-                return Some(if frame.variables[at].data_type == Type::RefCursor { CursorPlace::Variable(p) } else { CursorPlace::NotCursor });
+                return Some(if matches!(frame.variables[at].data_type, Type::RefCursor { .. }) { CursorPlace::Variable(p) } else { CursorPlace::NotCursor });
             }
             None
         };
@@ -1159,7 +1170,7 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
         }
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         "DATE" if t.sizes.is_empty() => Ok(Type::Date),
-        "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor),
+        "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor { id: 0, row: None }),
         // The precisions are from 0 to 9 (SQL Language Reference 23, 2-19 to 2-21).
         "TIMESTAMP" | "INTERVAL YEAR TO MONTH" | "INTERVAL DAY TO SECOND" => {
             let digits = |i: usize, default: u32| -> Result<u32, Stop> {
@@ -1304,6 +1315,33 @@ fn assignable(from: Family, to: Family) -> bool {
         return from == to;
     }
     from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
+}
+
+/// Whether a cursor variable of one type can be assigned to one of another: a weak cursor
+/// variable (REF CURSOR without RETURN, or SYS_REFCURSOR) fits any; two strong cursor variables
+/// only of the same type (measured on Oracle Database Free 23.26.4: distinct strong types with
+/// the same RETURN record are PLS-00382, while weak and strong fit each other).
+fn cursor_compatible(from: &Type, to: &Type) -> bool {
+    match (from, to) {
+        (Type::RefCursor { id: a, row: ra }, Type::RefCursor { id: b, row: rb }) => ra.is_none() || rb.is_none() || a == b,
+        _ => false,
+    }
+}
+
+/// [`assignable`] for two known types, which tells cursor variables apart by their types.
+fn assignable_types(from: &Type, to: &Type) -> bool {
+    match (from, to) {
+        (Type::RefCursor { .. }, Type::RefCursor { .. }) => cursor_compatible(from, to),
+        _ => assignable(from.family(), to.family()),
+    }
+}
+
+/// The RETURN record type of a strong cursor variable type.
+fn strong_cursor_row(ty: &Type) -> Option<Rc<RecordType>> {
+    match ty {
+        Type::RefCursor { row: Some(row), .. } => Some(row.clone()),
+        _ => None,
+    }
 }
 
 /// Whether two data types are the same as Oracle compares them (their names, sizes and
@@ -1451,7 +1489,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::DaySecond { .. } => MatchType::Interval(1),
         Type::Record(r) => MatchType::Composite(Family::Composite(r.id)),
         Type::Collection(c) => MatchType::Composite(Family::Composite(c.id)),
-        Type::RefCursor => MatchType::Other,
+        Type::RefCursor { .. } => MatchType::Other,
     }
 }
 
@@ -1708,10 +1746,10 @@ struct Checker<'m, 's, 'a> {
 
 /// What a RETURN statement is inside: the anonymous block, a procedure, or a function with the
 /// family of its return type.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Returns {
     Procedure,
-    Function(Option<Family>),
+    Function(Option<Type>),
 }
 
 /// A sequence of statements which encloses a statement: one which a GOTO may go to, or the body
@@ -1892,11 +1930,20 @@ impl<'a> Checker<'_, '_, 'a> {
         for (pi, p) in chosen.parameters.iter().enumerate() {
             let Some(ai) = assigned[pi] else { continue };
             let value = argument_value(&arguments[ai]);
-            let want = self.m.declared_type(&p.data_type).ok().map(|(ty, _)| ty.family());
-            if let (Some(w), Some(h)) = (want, family_of(self.m, value)) {
-                if !assignable(h, w) || (p.mode != ParameterMode::In && !assignable(w, h)) {
-                    wrong_type = true;
+            let want = self.m.declared_type(&p.data_type).ok().map(|(ty, _)| ty);
+            let have = composite::type_of(self.m, value);
+            let mismatch = match (&want, &have) {
+                (Some(w), Some(h)) if matches!(w, Type::RefCursor { .. }) || matches!(h, Type::RefCursor { .. }) => {
+                    !assignable_types(h, w) || (p.mode != ParameterMode::In && !assignable_types(w, h))
                 }
+                _ => {
+                    let want_family = want.as_ref().map(|t| t.family());
+                    let have_family = family_of(self.m, value);
+                    matches!((want_family, have_family), (Some(w), Some(h)) if !assignable(h, w) || (p.mode != ParameterMode::In && !assignable(w, h)))
+                }
+            };
+            if mismatch {
+                wrong_type = true;
             }
             if p.mode != ParameterMode::In {
                 let not_target = match &value.kind {
@@ -2154,10 +2201,9 @@ impl<'a> Checker<'_, '_, 'a> {
     fn subprogram_body(&mut self, sub: &'a Subprogram) {
         self.m.frames.push(Frame::default());
         let return_type = sub.return_type.as_ref().and_then(|t| self.variable_type(t).map(|(ty, _)| ty));
-        let family = return_type.as_ref().map(|ty| ty.family());
         self.returns.push(match sub.kind {
             SubprogramKind::Procedure => Returns::Procedure,
-            SubprogramKind::Function => Returns::Function(family),
+            SubprogramKind::Function => Returns::Function(return_type.clone()),
         });
         for p in &sub.parameters {
             if p.mode != ParameterMode::In && p.value.is_some() {
@@ -3451,12 +3497,52 @@ impl<'a> Checker<'_, '_, 'a> {
                     Some(CursorPlace::Explicit { .. }) => {
                         self.errors.push(Compiled { at: cursor[0].at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
                     }
-                    Some(CursorPlace::Variable(_)) => {
+                    Some(CursorPlace::Variable(p)) => {
+                        let ty = self.m.variable(p).data_type.clone();
+                        let strong = strong_cursor_row(&ty);
                         match query {
                             OpenForQuery::Static(q) => {
-                                let _ = self.check_query(q, s.at, s.at);
+                                let r = self.check_query(q, s.at, s.at);
+                                if let (Some(row), Some(r)) = (&strong, &r) {
+                                    if r.columns.is_empty() {
+                                        self.refuse(format!(
+                                            "a strong REF CURSOR opened for a query without a database, which alone tells the types of its columns (line {}, column {})",
+                                            cursor[0].at.line, cursor[0].at.column
+                                        ));
+                                    } else {
+                                        let mut ok = r.columns.len() == row.fields.len();
+                                        if ok {
+                                            for (code, field) in r.columns.iter().zip(&row.fields) {
+                                                match strong_column_family(*code) {
+                                                    Ok(family) => {
+                                                        if !assignable(family, field.data_type.family()) {
+                                                            ok = false;
+                                                            break;
+                                                        }
+                                                    }
+                                                    Err(Stop::Refused(why)) => {
+                                                        self.refuse(why);
+                                                        ok = true;
+                                                        break;
+                                                    }
+                                                    Err(_) => {
+                                                        ok = false;
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if !ok {
+                                            self.errors.push(Compiled { at: q.tokens[0].at, pls: 382, message: "expression is of wrong type".into(), then: ignored.clone() });
+                                        }
+                                    }
+                                }
                             }
                             OpenForQuery::Dynamic(e) => {
+                                if strong.is_some() {
+                                    let message = format!("cursor '{}' cannot be used in dynamic SQL OPEN statement", cursor[0].text);
+                                    self.errors.push(Compiled { at: cursor[0].at, pls: 455, message, then: Then::StatementIgnored(s.at) });
+                                }
                                 self.operand(e, s.at);
                             }
                         }
@@ -3491,8 +3577,26 @@ impl<'a> Checker<'_, '_, 'a> {
                             }
                         }
                     }
-                    Some(CursorPlace::Variable(_)) => {
-                        self.check_targets(targets, s.at, &ignored);
+                    Some(CursorPlace::Variable(p)) => {
+                        let ty = self.m.variable(p).data_type.clone();
+                        let mismatch = if let Some(row) = strong_cursor_row(&ty) {
+                            let expected = if targets.len() == 1 {
+                                match composite::type_of(self.m, &targets[0]) {
+                                    Some(Type::Record(rec)) => rec.fields.len(),
+                                    _ => 1,
+                                }
+                            } else {
+                                targets.len()
+                            };
+                            row.fields.len() != expected
+                        } else {
+                            false
+                        };
+                        if mismatch {
+                            self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                        } else {
+                            self.check_targets(targets, s.at, &ignored);
+                        }
                     }
                 }
             }
@@ -3860,7 +3964,7 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             StatementKind::Return(value) => {
                 let ignored = Then::StatementIgnored(s.at);
-                match (self.returns.last().copied(), value) {
+                match (self.returns.last().cloned(), value) {
                     // In the anonymous block RETURN; ends the block (measured), and RETURN with a
                     // value is PLS-00372.
                     (None, None) | (Some(Returns::Procedure), None) => {}
@@ -3870,12 +3974,17 @@ impl<'a> Checker<'_, '_, 'a> {
                     (Some(Returns::Function(_)), None) => {
                         self.errors.push(Compiled { at: s.at, pls: 503, message: "RETURN <value> statement required for this return from function".into(), then: Then::Nothing });
                     }
-                    (Some(Returns::Function(fam)), Some(v)) => {
+                    (Some(Returns::Function(want)), Some(v)) => {
                         if self.operand(v, s.at) {
-                            if let (Some(want), Some(have)) = (fam, family_of(self.m, v)) {
-                                if !assignable(have, want) {
-                                    self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
-                                }
+                            let mismatch = match &want {
+                                Some(want) => match composite::type_of(self.m, v) {
+                                    Some(have) if matches!(want, Type::RefCursor { .. }) || matches!(have, Type::RefCursor { .. }) => !assignable_types(&have, want),
+                                    _ => family_of(self.m, v).is_some_and(|have| !assignable(have, want.family())),
+                                },
+                                None => false,
+                            };
+                            if mismatch {
+                                self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
                             }
                         }
                     }
@@ -3965,11 +4074,15 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
                 let (to, from) = (family_of(self.m, target), family_of(self.m, value));
+                let wrong = match (composite::type_of(self.m, target), composite::type_of(self.m, value)) {
+                    (Some(t), Some(v)) if matches!(t, Type::RefCursor { .. }) || matches!(v, Type::RefCursor { .. }) => !assignable_types(&v, &t),
+                    _ => to.is_some_and(|to| from.is_some_and(|from| !assignable(from, to))),
+                };
                 let not_null = match &target.kind {
                     ExprKind::Name(n) => self.m.find(n).is_some_and(|p| self.m.variable(p).not_null),
                     _ => false,
                 };
-                if to.is_some_and(|to| from.is_some_and(|from| !assignable(from, to))) || not_null && from.is_none() {
+                if wrong || not_null && from.is_none() {
                     self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
                 }
             }
@@ -4417,7 +4530,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             Ok(Value::Char(padded))
         }
         (Type::Boolean, v @ Value::Boolean(_)) => Ok(v),
-        (Type::RefCursor, v @ Value::Cursor(_)) => Ok(v),
+        (Type::RefCursor { .. }, v @ Value::Cursor(_)) => Ok(v),
         // A TIMESTAMP into a DATE loses the fraction of its second.
         (Type::Date, Value::Date(d) | Value::Timestamp(d)) => Ok(Value::Date(d.whole_seconds())),
         (Type::Timestamp { precision }, Value::Date(d) | Value::Timestamp(d)) => {
