@@ -1,0 +1,8 @@
+* The objects of the tests against a real IBM MQ (tools/mq-qm.sh), made each time the queue
+* manager starts; REPLACE makes it harmless when they are there. Each test program gets queues
+* under its own names, CBL.<program>.*, so that tests run at once.
+*
+* CBL.SETUP.QUEUE: the check of tools/mq-qm.sh, a message put and got back as the user app.
+DEFINE QLOCAL(CBL.SETUP.QUEUE) REPLACE
+* The user app of the developer configuration may use the queues CBL.*, as it may DEV.*.
+SET AUTHREC PROFILE('CBL.**') OBJTYPE(QUEUE) PRINCIPAL('app') AUTHADD(BROWSE,GET,INQ,PUT,DSP)
