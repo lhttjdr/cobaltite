@@ -468,10 +468,11 @@ Wayback Machine で（その CDX、2026-12-17）：
 - docs-be.rocketsoftware.com の bundle `visualcobolvs_ug_120`（Visual COBOL 12.0 for Visual Studio）：2026-12-22 に `/api/bundle/<bundle>/page/<page>` で章の 13 ページを取得し、`reference/micro-focus/visual-cobol-12.0-en/` に保存しました（`sources.tsv`）。ページは COBSQL (Known Issues)、COBSQL、Setting the COBSQL Preprocessor and Compiler Directive Options、Building COBSQL Applications、Troubleshooting、Using the CP Preprocessor、Oracle Considerations、Migration and Development、Oracle 8 and Rocket COBOL、Database Access Preprocessors、Migrating Pro\*COBOL Applications to OpenESQL with ADO.NET、COBSQL の SQLCA の 2 ページです。
 - Oracle：Pro\*COBOL Developer's Guide 26ai（G44201-03、付録 F.1.4 "The COBSQL Command"）、Pro\*COBOL Getting Started, Releases 9.2 and 1.8.77 for Windows（A96113-04、2-3 と 2-4）、Programmer's Guide 10.2（3-12）と 26ai（3.5、失敗したプログラムのトランザクションはロールバックされる）。
 - 経緯：Object COBOL 4.1（1996、`fhorac.htm`、"Interface to Oracle DBMS"）がすでに COBSQL を指しています。Server Express 2.0 の COBSQLTYPE は ORACLE、SYBASE、INFORMIX-NEW で、Server Express 4.0 SP2 で ORACLE8 が加わりました。
+- GnuCOBOL（cobc 3.2、2026-12-22 に計測）：`$SET X=1` と `$SET CSQLT=ORA NOSEG` は `-std=default` でも `-std=mf` でも "syntax error, unexpected =" となり、何もコンパイルされません。そのため GnuCOBOL でも `$SET` の `NAME=value` は拒否します。
 
 書かれていないこと：
 
-- `$SET` に UNIX の例の `==` を書けるか（`cob -C "p(cobsql) csqlt==ora …"`）。`==` は `cob` のコマンド行にしか出てきません。
+- `$SET` に UNIX の例の `==` を書けるか（`cob -C "p(cobsql) csqlt==ora …"`）。`==` は `cob` のコマンド行にしか出てきません。今は拒否します。
 - `$SET` の Pro\*COBOL オプションと、コマンド行や `pcbcfg.cfg` のオプションとの順序：比べているページはありません。
 - COMP から COMP-5 への既定の変換が Pro\*COBOL のオプション COMP5 によるか。MAKESYN のページは述べず、KEEPCOMP のページは `comp5=yes` を挙げ、CP のページは `comp5=yes` なら MAKESYN が SQLCA を変換すると述べています。DECLARE_SECTION と MODE=ANSI にもより、これらは変換を Declare Section に限ります（wsr1742952511382）。`comp5=yes` なら BINARY の項目も変換されます（znh1742952511316）。Oracle のガイドは COBSQL では MAKESYN が「自動的に指定される」と述べ（Pro\*COBOL 26ai、F.1）、MAKESYN のページ（fcx1742952535182）の、既定では MAKESYN も NOMAKESYN も指定されないという記述と合いません。COMP5 は台帳 T0069 で調べています。
 - 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。

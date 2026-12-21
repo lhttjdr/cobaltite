@@ -140,7 +140,8 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> V
             ("KEEPCBL" | "SQLDEBUG" | "VERBOSE", false, false) => {}
             ("KEEPCBL" | "SQLDEBUG" | "VERBOSE", true, false) => out.push(refused(&what, "as the syntax on its page has no NO form (lyg1742952535003, wqe1742952535351, onn1742952535631)")),
             // The directives of the compiler which it also passes to COBSQL (ysj1742952534248).
-            ("BELL" | "BRIEF" | "CONFIRM", _, false) | ("LIST" | "WARNING" | "WARNINGS", _, _) => {}
+            // LIST and WARNING with a parameter as the compiler has them; ysj1742952534248 shows no `=` form.
+            ("BELL" | "BRIEF" | "CONFIRM", _, false) | ("LIST" | "WARNING" | "WARNINGS", _, _) if value.is_none() => {}
             ("XAID", false, true) => out.push(refused(&what, "as it is for XARs of an Enterprise Server region (rsu1742952535713), which is not here")),
             _ => out.push(refused(
                 &what,
@@ -149,13 +150,15 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> V
         }
     }
     // A COBSQLTYPE which is not SYBASE or INFORMIX-NEW makes COBSQL use Oracle (pbg1742952534367, xqe1742952536056).
-    // ORA and ORA8 are those of Oracle's own guide (Pro*COBOL 26ai, F.1.4) and of the example of PREPROCESS(cobsql).
+    // The page lists only ORACLE, ORACLE8, SYBASE and INFORMIX-NEW (pbg1742952534367), so ORA and ORA8, which Oracle's guide
+    // writes (Pro*COBOL 26ai, F.1.4) and the example of PREPROCESS(cobsql) has (csqlt=ora, qfm1742952511753), get the
+    // remark of CSQL-I-003 and choose Oracle as any other wrong value.
     match last_type.as_deref() {
         Some(kind @ ("SYBASE" | "INFORMIX-NEW")) => out.push(refused(
             &format!("PREPROCESS(cobsql) with COBSQLTYPE={kind}"),
             "as only the precompiler of Oracle, Pro*COBOL, is here (pbg1742952534367)",
         )),
-        None | Some("ORACLE" | "ORACLE8" | "ORA" | "ORA8") => cobsql.wrong_type = None,
+        None | Some("ORACLE" | "ORACLE8") => cobsql.wrong_type = None,
         Some(wrong) => cobsql.wrong_type = Some(wrong.to_string()),
     }
     if !precompiler.is_empty() {

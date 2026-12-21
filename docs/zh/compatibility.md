@@ -283,11 +283,11 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 已完成的部分（测试在 `crates/cobaltite-rules/tests/cobsql.rs` 和 `crates/cobaltite-interp/tests/cobsql.rs`）：
 
 - 指令按页面所说拆分：到 END-COBSQL、END-C 或 END 为止是 COBSQL 的选项，到 ENDP 为止是 Pro\*COBOL 的选项，指令之前和 ENDP 之后是编译器指令。没有 ENDP 时其余部分都归 COBSQL，不会到达编译器。测试 `cobsql_end_markers`、`cobsql_without_endp`（qfm1742952511753）。
-- `$SET` 中的 `NAME=value` 现在会被读取；以前这样的行被悄悄略过。没有 PREPROCESS(cobsql) 接收它时，作为无法理解的选项拒绝。测试 `cobsql_options_with_values_are_read`。
+- `$SET` 中的 `NAME=value` 现在会被读取，值和名字由多个记号组成时也一样（`csqlt=oracle8`、`declare_section=yes`）；以前这样的行被悄悄略过。语法仍然读不了的 `$SET` 作为文本保留，并作为无法理解的选项拒绝，不再丢掉。没有 PREPROCESS(cobsql) 接收 `NAME=value` 时，作为无法理解的选项拒绝；对 GnuCOBOL 这与 cobc 3.2 的行为一致（`-std=default` 和 `-std=mf` 下都报 "syntax error, unexpected ="，[evidence.md](evidence.md#mf-cobsql)）。测试 `cobsql_options_with_values_are_read`、`cobsql_values_of_more_tokens`、`unreadable_set_is_refused`、`name_equals_value_in_set_of_gnucobol`。
 - 简写 CSQLT、CST、CSP、DEB 和 DIS，以及选项页面中给出的 NO 形式（`cobsql_short_names`，vso1742952352784）。
-- COBSQLTYPE：ORACLE、ORACLE8、ORA、ORA8、不指定或错误的值都选择 Oracle；只有最后一个有效，最后一个错误时保留下来，用于 CSQL-I-003 的提示。SYBASE 和 INFORMIX-NEW 被拒绝，因为这里没有它们的预编译器。测试 `cobsql_type_chooses_oracle`、`cobsql_last_type_counts`、`cobsql_sybase_informix_refused`（pbg1742952534367，xqe1742952536056）。
+- COBSQLTYPE：ORACLE、ORACLE8、不指定或错误的值都选择 Oracle；只有最后一个有效，最后一个错误时保留下来，用于 CSQL-I-003 的提示。ORA 和 ORA8 算作错误的值，因为页面只列出 ORACLE、ORACLE8、SYBASE 和 INFORMIX-NEW，尽管 PREPROCESS(cobsql) 的示例写的是 `csqlt=ora`，Oracle 的指南写的是 `CSQLT=ORA8`；它们仍然选择 Oracle。SYBASE 和 INFORMIX-NEW 被拒绝，因为这里没有它们的预编译器。测试 `cobsql_type_chooses_oracle`、`cobsql_last_type_counts`、`cobsql_sybase_informix_refused`（pbg1742952534367，xqe1742952536056，qfm1742952511753）。
 - END-C 与 ENDP 之间的选项按 `--precompiler-option` 的方式检查（[input.md](input.md#procobol-的选项)），因此 COMP5、FORMAT=TERMINAL 和未知选项被拒绝。测试 `cobsql_options_reach_pro_cobol`（qfm1742952511753）。
-- 在这里不起作用的选项，因为它们只影响列表、消息、调试文件或构建：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE，以及 BELL、BRIEF、CONFIRM、LIST、WARNING。拒绝：XAID（Enterprise Server）、页面上没有的 NO 形式，以及其他一切。MAKESYN 和 KEEPCOMP 被保留，供转换为 COMP-5 时使用。测试 `cobsql_options_which_do_nothing`。
+- 在这里不起作用的选项，因为它们只影响列表、消息、调试文件或构建：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE，以及 BELL、BRIEF、CONFIRM、LIST、WARNING。拒绝：XAID（Enterprise Server）、页面上没有的 NO 形式、带 `=` 的 LIST 和 WARNING（ysj1742952534248 没有这种形式），以及其他一切。MAKESYN 和 KEEPCOMP 被保留，供转换为 COMP-5 时使用。测试 `cobsql_options_which_do_nothing`。
 - CSTOP 和 CSP 被拒绝：还没有测试表明每种运行方式（Rust 的 ODPI-C、Java 的 JDBC、描述文件）在程序异常结束时都会回滚（kzt1742952534548）。测试 `cobsql_cstop`。
 - `==`（如 `csqlt==ora`）被拒绝：页面只在 UNIX 的 `cob` 命令行中出现它。
 - 带这个指令的程序，无论有没有 `--sql oracle`，都被拒绝，直到指令本身在解析源代码之前选择 Pro\*COBOL、其选项到达 Pro\*COBOL、COMP 项按 COBSQL 的方式转换为止。测试 `cobsql_programs_are_refused_yet`，固定格式和自由格式都有。

@@ -458,12 +458,16 @@ def mf =
       | constant: (CONSTANT name (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')'))
       # ADDSYN "word" = "word", ADDRSV "word" "word", OVERRIDE "word" = "word" "word" = "word"
       # Micro Focus lets a slash come before each (HRCDRHCDIR0X of Visual COBOL 11.0).
-      | setting: (%only(MF) ('/' ++ name) | name) (parameter ['=' parameter] | '=' (parameter | _))*
-      )+
+      | setting: (%only(MF) ('/' ++ optionName) | optionName) (parameter ['=' parameter] | '=' (parameter | anything))*
+      )*
+      # What is left is kept, so that the line is not lost: cobaltite-rules reads the text of the
+      # whole line and refuses what it does not understand.
+      [unreadable: _+]
 
     # [MF] `NAME=value`: the options of COBSQL and of Pro*COBOL after PREPROCESS(cobsql), such as
-    # `csqlt=ora` and `mode=ansi`, and `list()` with nothing in the parentheses (qfm1742952511753).
-    # Which of them are taken is told by cobaltite-rules.
+    # `csqlt=oracle8`, `mode=ansi` and `declare_section=yes`, and `list()` with nothing in the
+    # parentheses (qfm1742952511753). Which of them are taken is told by cobaltite-rules.
+    where def optionName = (@WORD _) ++ ((@WORD _ | @NUMBER _ | '_' | '-')*) end
     where def parameter =
       ( @STRING _
       | '(' ( (%not ')') _ )* ')'

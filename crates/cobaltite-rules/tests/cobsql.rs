@@ -99,15 +99,15 @@ fn cobsql_short_names() {
 
 /// A COBSQLTYPE which is not SYBASE or INFORMIX-NEW makes COBSQL use Oracle: ORACLE and ORACLE8 both set
 /// Oracle 8 (COBSQLTYPE, pbg1742952534367); one which is not set, wrong or obsolete defaults to Oracle, and
-/// CSQL-I-003 is shown for a wrong one (xqe1742952536056). ORA and ORA8 are what Oracle's guide writes
-/// (Pro*COBOL 26ai, F.1.4) and the example of qfm1742952511753 has.
+/// CSQL-I-003 is shown for a wrong one (xqe1742952536056). ORA and ORA8, which Oracle's guide writes (Pro*COBOL 26ai, F.1.4) and
+/// the example of qfm1742952511753 has (csqlt=ora), are not in the list of pbg1742952534367: they get the remark too.
 #[test]
 fn cobsql_type_chooses_oracle() {
-    for kind in ["ORACLE", "ORACLE8", "ORA", "ORA8", "oracle8"] {
+    for kind in ["ORACLE", "ORACLE8", "oracle8"] {
         assert_eq!(taken(&format!("P(cobsql) CSQLT={kind} END-C ENDP")).wrong_type, None, "{kind}");
     }
     assert_eq!(taken("P(cobsql) END-C ENDP").wrong_type, None);
-    for (kind, told) in [("DB2", "DB2"), ("ORACLE7", "ORACLE7"), ("INFORMIX", "INFORMIX"), ("", "")] {
+    for (kind, told) in [("ORA", "ORA"), ("ora8", "ORA8"), ("DB2", "DB2"), ("ORACLE7", "ORACLE7"), ("INFORMIX", "INFORMIX"), ("", "")] {
         assert_eq!(taken(&format!("P(cobsql) CSQLT={kind} END-C ENDP")).wrong_type.as_deref(), Some(told), "{kind}");
     }
     assert_eq!(taken("P(cobsql) CSQLT END-C ENDP").wrong_type.as_deref(), Some(""));
@@ -117,7 +117,7 @@ fn cobsql_type_chooses_oracle() {
 /// last one counts.
 #[test]
 fn cobsql_last_type_counts() {
-    assert_eq!(taken("P(cobsql) CSQLT=WRONG CSQLT=ORA END-C ENDP").wrong_type, None);
+    assert_eq!(taken("P(cobsql) CSQLT=WRONG CSQLT=ORACLE END-C ENDP").wrong_type, None);
     assert_eq!(taken("P(cobsql) CSQLT=ORA COBSQLTYPE=WRONG END-C ENDP").wrong_type.as_deref(), Some("WRONG"));
     assert_eq!(taken("P(cobsql) CSQLT=SYBASE CSQLT=ORACLE END-C ENDP").wrong_type, None);
     assert_eq!(set("P(cobsql) CSQLT=ORACLE CSQLT=SYBASE END-C ENDP").0.len(), 1);
@@ -186,7 +186,8 @@ fn cobsql_options_which_do_nothing() {
         let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
         assert!(out.len() == 1 && out[0].contains("no NO form"), "{option}: {out:?}");
     }
-    for option in ["MAKESYN=YES", "NOCOBSQLTYPE", "CSTART(1)", "FOO"] {
+    // LIST and WARNING have no `=` form on ysj1742952534248.
+    for option in ["MAKESYN=YES", "NOCOBSQLTYPE", "CSTART(1)", "FOO", "LIST=X", "WARNING=2", "NOLIST=X"] {
         assert_eq!(set(&format!("P(cobsql) {option} END-C ENDP")).0.len(), 1, "{option}");
     }
 }
