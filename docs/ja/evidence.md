@@ -202,6 +202,44 @@ IBM と Micro Focus がそのような数をどう扱うかを、2026-12-17 に�
 - "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
 - "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
 
+<a id="ibm-rest-of-area"></a>
+
+## IBM：READ の後のレコード領域の残り
+
+`READ` がレコード領域より短いレコードを返した後、領域の残りのバイトに何が入るかは、IBM のマニュアルにもサポートページにも書かれていない。触れているものはすべて未定義（undefined）としており、1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで変わらない。したがって `run.files.rest-of-area = "undefined"` はそのまま。2026-12-22 に調査（T0107）。
+
+マニュアルの記述（各版の Language Reference の READ に同じ文がある）：
+
+| マニュアル | ページ | 記述 |
+| --- | --- | --- |
+| IBM VS COBOL for OS/VS、GC26-3857-3（1983） | p. 148 | "only those data items within the range of the current record are replaced; data items stored beyond that range are undefined" |
+| COBOL for VSE/ESA 1.1 Language Reference、SC26-8073-02 | p. 295 | 同上 |
+| COBOL for OS/390 & VM 2.2 Language Reference、SC26-9046-04 | p. 344 | 同上 |
+| Enterprise COBOL 3.2、SC27-1408-01；3.4、SC27-1408-03；4.1、SC23-8528-00；4.2、SC23-8528-01 | pp. 351、402、415、424 | 同上（"Multiple record processing"） |
+| Enterprise COBOL 5.2、6.1、6.2、6.3 | pp. 404、359、379、401 | 同上、さらに "When a shorter record is read, the content of the remaining record area is undefined" |
+| Enterprise COBOL 6.4、SC27-8713-03 | p. 426 | 同上、最後の 10 バイトが "?" の例つき："The "?" characters are undefined characters in input area" |
+| Enterprise COBOL 6.4、SC27-8713-03 | p. 429、"READ statement notes" | "the portion of the record area that is to the right of the last valid character read is undefined"；READ が失敗した後は "the contents of the associated record area ... are undefined" |
+| COBOL/400 V3R0M5 Reference；ILE COBOL 7.3 Language Reference、SC09-2539-09 | pp. 328、384 | OS/VS COBOL と同じ |
+
+同じことを述べている他の IBM 資料：
+
+- Enterprise COBOL 6.4 Programming Guide、SC27-8714-03、"VLR"（p. 423）：同じ文。VLR(STANDARD) ではプログラムは "can add code to test for FS=04 to avoid accessing undefined data in a record"。
+- 同じガイドの "Optimizing buffer and device space"（p. 10）：ファイルが EXTERNAL でも SAME RECORD AREA の中でもなく、AWO でコンパイルされていなければ "the data in the record area is not guaranteed to be accessible by the program (storage undefined)"。
+- Enterprise COBOL 6.4 Migration Guide、GC27-8715-03、"Variable length records - wrong length READ"（p. 204）：1985 年規格を引用し（"the portion of the record area which is to the right of the last valid character read is undefined"）、VS COBOL II、COBOL/370、COBOL for MVS & VM はこの論理（状態 04）を実装していた（特定の APAR 修正を適用したものを除く）と述べる。
+- 技術情報 swg21242182 "ABEND0C4 When MOVING Fixed Area from FD After READ of Variable-Length Record"（Enterprise COBOL 3.4 から 4.2、COBOL for OS/390 & VM、COBOL for VSE/ESA）：公開されているのは要約だけで、残りは IBM のログインが必要。
+- 技術情報 swg21515326 "Excess CPU Usage When Using READ ... INTO on Variable-Block (VB) QSAM Files"：`READ ... INTO` は読んだレコードを "from the file buffer to the work area. Then the remainder of the work area is padded with blanks"。これは INTO の項目の話でレコード領域ではなく、Cobaltite の動作と一致する。
+- 唯一の例外は行順次ファイルで、空白になる（Programming Guide 6.4 第 11 章 "Reading records from line-sequential files"；規則に反映済み）。
+
+調べたが見つからなかったもの：
+
+- `reference/ibm`：すべての Language Reference と Programming Guide（4.2 から 6.4）、6.4 Migration Guide、COBOL/400、ILE COBOL：どれも "undefined" のみ。
+- publibfp.dhe.ibm.com：`igy3lr10.pdf`（3.2）、`igy3lr30.pdf`（3.4）、`igy3lr40.pdf`（4.1）、`igylr205.pdf`、`igypg205.pdf`、`igymg202.pdf`（COBOL for OS/390 & VM 2.2）を取得（HTTP 200）；public.dhe.ibm.com `s390/zos/vse/pdf3/manuals/sc268073.pdf` と `sc268072.pdf`（COBOL for VSE/ESA）："undefined" のみで、ガイドはレコード領域の残りに触れていない。
+- bitsavers（mirrorservice.org）`pdf/ibm/370/OS_VS/cobol/`：GC26-3857-3 を取得。このフォルダーに VS COBOL II と COBOL for MVS & VM のマニュアルはない。`pdf/ibm/370/DOS_VS/cobol/` は DOS/VS COBOL の本だけ。
+- VS COBOL II Application Programming Language Reference（GC26-4047）と COBOL for MVS & VM Language Reference（SC26-4769）：IBM のサーバーにも bitsavers にもない。SC26-4769-04 は Scribd へのアップロードしかなく、プログラムでは取得できない。
+- IBM Support：APAR PH17873（SAME RECORD AREA の中の可変長ソートレコードが 4 バイトずれる）は不具合の話で、領域の残りとは関係ない。"COBOL for OS/390 & VM documentation library" のページから上記の PDF のリンクを得た。
+- Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` と `www-1` のホストは 404、`www.ibm.com` のものは IBM のログインページへ転送、CDX 検索は "Temporarily Offline"。
+- Web 検索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus：XML 拡張のコピーブック
