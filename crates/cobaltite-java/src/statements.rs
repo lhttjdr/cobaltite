@@ -231,6 +231,7 @@ impl<'a> Translator<'a> {
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         self.undefined_before(s)?;
+        self.unknown_before(s)?;
         self.section_functions(s)?;
         self.one_pointer_per_record(s)?;
         let reach = self.statement_itself(s)?;
@@ -1221,6 +1222,9 @@ impl<'a> Translator<'a> {
                     first = a;
                 }
                 for line in self.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                    self.method.line(line);
+                }
+                for line in self.unknown_condition_places(&cobaltite_ir::undefined::condition_uses(first))? {
                     self.method.line(line);
                 }
                 return self.switch(&subject, cases, &whens, other.as_ref());

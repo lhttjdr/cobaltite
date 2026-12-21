@@ -81,8 +81,18 @@ interpreter decides what is right, and the tests compare with it.
   and descvals; tests of `cases.rs`: `literals_in_the_encoding_of_the_source`,
   `host_text_in_the_character_set_of_the_client`, `var_and_arraylen_of_pro_cobol`, `ansi_types_of_bytes`,
   `warnings_of_pro_cobol` and `oracle_method_4`.
-- Not yet in Java: bytes of parameters which the description does not have, and the blocks of the PL/SQL
-  interpreter ([todo.md](todo.md#to-do)).
+- Parameters of the first program (`parm` and `parameters` of the description, as `given.rs` fills them):
+  - `main` hands the parameter areas to `CobolSql.parameters`, which fills each with the values of the
+    description and the rest with spaces, low-values, the initial values or bytes not known (`rest`);
+  - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
+    MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
+  - where the interpreter checks (`unknown.rs` and `strings.rs` of the interpreter), the Java does too:
+    before a statement which reads an item (`Cobol.known`), in conditions, and where STRING, UNSTRING,
+    INSPECT and TRIM compare or delimit; the message names the item, as the interpreter's does;
+  - the SQL side finds those characters as unknown ranges, for the partial text with PART;
+  - only the first program with parameters has these checks, so other programs translate as before.
+  Test: `text_known_in_part` of `cases.rs`.
+- Not yet in Java: the blocks of the PL/SQL interpreter ([todo.md](todo.md#to-do)).
 
 ### A database through JDBC
 

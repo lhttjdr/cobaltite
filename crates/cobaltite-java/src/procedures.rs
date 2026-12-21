@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::files::OpenMode;
-use cobaltite_semantics::Definition;
+use cobaltite_semantics::{Definition, ItemId};
 
 use crate::comments::javadoc;
 use crate::names::{camel, constant, Scope};
@@ -806,8 +806,64 @@ impl Translator<'_> {
         out.push("    }".into());
     }
 
+    /// The call which fills the parameters of the first program from the description of the
+    /// input, if it has parameters (`CobolSql.parameters`).
+    fn parameters_call(&self) -> Option<String> {
+        if self.id != 0 || self.ir.parameters.is_empty() {
+            return None;
+        }
+        let mut args = Vec::new();
+        for (n, name) in self.ir.parameters.iter().enumerate() {
+            let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
+            let field = self.fields.areas.field_name(item)?.to_string();
+            let mut items = Vec::new();
+            self.parameter_items(item, item, &[], &mut items);
+            let items: Vec<String> = items
+                .into_iter()
+                .map(|(name, groups, offset, size, kind)| {
+                    let groups: Vec<String> = groups.iter().map(|g| crate::texts::quoted(g.as_bytes())).collect();
+                    format!(
+                        "new CobolSql.Item({}, new String[] {{{}}}, {offset}, {size}, {kind})",
+                        crate::texts::quoted(name.as_bytes()),
+                        groups.join(", ")
+                    )
+                })
+                .collect();
+            let items = if items.is_empty() { String::new() } else { format!(", {}", items.join(", ")) };
+            args.push(format!("new CobolSql.Parameter({}, program.{field}{items})", crate::texts::quoted(name.as_bytes())));
+        }
+        Some(format!("CobolSql.parameters({}, {})", crate::texts::quoted(self.ir.name.as_bytes()), args.join(", ")))
+    }
+
+    /// The items of a parameter, with the groups they are in, from inside out, as the description
+    /// of the input names them (`given::Item`).
+    fn parameter_items(&self, root: ItemId, item: ItemId, groups: &[String], out: &mut Vec<(String, Vec<String>, usize, usize, u8)>) {
+        let i = &self.program.items[item];
+        let Some(l) = i.layout else { return };
+        let base = self.program.items[root].layout.map_or(0, |l| l.offset);
+        let offset = l.offset.saturating_sub(base) as usize;
+        let name = i.name.clone().unwrap_or_else(|| "FILLER".to_string());
+        let kind = if crate::data::number_of_item(self.program, item).is_some() {
+            1
+        } else if i.is_group() || crate::data::is_text(i) {
+            0
+        } else {
+            2
+        };
+        out.push((name.clone(), groups.to_vec(), offset, l.size as usize, kind));
+        for &c in &i.children {
+            if self.program.items[c].layout.is_none() {
+                continue;
+            }
+            let mut inner = groups.to_vec();
+            inner.insert(0, name.clone());
+            self.parameter_items(root, c, &inner, out);
+        }
+    }
+
     fn main_method(&self, out: &mut Vec<String>) {
         let stops = self.follows_jumps || self.calls_others() || out.iter().any(|l| l.contains("Cobol.StopRun"));
+        let parameters = self.parameters_call();
         out.push(String::new());
         out.push("    public static void main(String[] args) {".into());
         // How the run reads numbers whose characters are not digits.
@@ -848,11 +904,14 @@ impl Translator<'_> {
         if uses_rowid {
             out.push("        CobolSql.rowidUsed = true;".into());
         }
-        if !stops && !self.uses_return_code && !has_files && !gives {
+        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start);
         }
         out.push(format!("        {class} program = {instance};"));
+        if let Some(call) = &parameters {
+            out.push(format!("        {call};"));
+        }
         if stops || has_files {
             out.push("        try {".into());
             out.push("            program.run();".into());

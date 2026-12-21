@@ -218,22 +218,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-21): units 1, 2 and 4 are done, unit 3 is begun; 104 of the 106 shared tests run in
+    Where it stands (2026-12-21): units 1, 2 and 4 are done, unit 3 is begun; 105 of the 106 shared tests run in
     Java. `[database]` through JDBC is in docs/java.md, "A database through JDBC", with what the driver does
     otherwise than OCI and is refused. Medium priority since 2026-12-20.
-    - The other 2 are in `NOT_YET`, by what they need:
-      - bytes of a parameter which the description does not have, through a MOVE (1), `text_known_in_part`:
-        stopped on 2026-12-21. Java has the marks of unknown bytes in `Cobol.Unknown` and the SQL side of them
-        (`CobolSql.Memory.unknownRanges`, the partial text with PART, the statements which end with
-        `session.unknown`), but (a) the `parameters` and `parm` of the description are not applied to the first
-        program's parameters (`given.rs`: `fill_parameter`, `rest = "unknown"`), which `CobolDescription` does
-        not parse; and (b) the translator does not move unknown bytes through MOVE, STRING and INSPECT, nor
-        check them where the interpreter does (`unknown.rs`, `strings.rs`: character moves keep them, STRING
-        and INSPECT check the delimiting and comparing, DISPLAY and numbers end the program). It needs the
-        parameter storage of the description as areas near the start of the program, and unknown ranges
-        carried by the generated string operations or sentinel characters, with the names of the items in the
-        messages;
-      - the blocks of the interpreter of PL/SQL, #40 (1).
+    - The other one is in `NOT_YET`: the blocks of the interpreter of PL/SQL, #40.
     - Characters other than ASCII in data and national items are done in Java (docs/java.md): data are bytes,
       one character to a byte in the Java strings, and written as their bytes; the character sets of
       `NLS_LANG` and `NLS_NCHAR` are those of `sql/nls.rs`, with the mappings of Oracle Free 23.26.4 for the
@@ -261,6 +249,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         (VALUE, NORMAL, RANDOM, STRING, SEED, INITIALIZE, TERMINATE), in src/packages.rs;
       - NCHAR and NVARCHAR2, and in expressions SOUNDEX, COMPOSE, DECOMPOSE, NCHR and CAST
         (tests/cases/national.toml and cast.toml, evidence.md, input.md);
+      - NLS_UPPER, NLS_LOWER, NLS_INITCAP, NLSSORT (BINARY, BINARY_CI), NLS_CHARSET_NAME, NLS_CHARSET_ID,
+        NLS_CHARSET_DECL_LEN and EXTRACT (tests/cases/nls_functions.toml and extract.toml,
+        evidence.md, input.md);
+      - HEXTORAW, RAWTOHEX and UTL_RAW (all its functions and constants; CONVERT of four
+        character sets) in src/utl_raw.rs, tests/cases/utl_raw.toml, evidence.md;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads in overloads.toml;
@@ -301,14 +294,15 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         OF and the positions of ORA-00913/00947 of SELECT INTO are done (input.md);
         more than one record target stays refused; columns and variables of
         DATE, TIMESTAMP, RAW, ROWID and BOOLEAN are done (input.md); columns and variables of
-        other types; the errors of the compilation other than ORA-00904 (and ORA-00913/00947 of
-        SELECT INTO), which Oracle tells at another place than DBMS_SQL;
+        other types;
       - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,
         weak and strong REF CURSOR RETURN with OPEN FOR, BULK COLLECT in FETCH and EXECUTE
         IMMEDIATE, cursor variable FOR loops, %ROWTYPE and FETCH into records (tests/cases/cursors.toml,
         rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records and other
         cursor expression forms remain;
-      - the other SQL functions and packages (NLS_*, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs the database),
+      - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, USER,
+        UID, SYS_CONTEXT, the time zone functions, NANVL and the others; DBMS_LOB is done for the
+        LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound in a block stays refused),
         and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 

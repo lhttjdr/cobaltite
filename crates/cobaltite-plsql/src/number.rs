@@ -327,6 +327,22 @@ impl Number {
         n
     }
 
+    /// A NUMBER from its base-100 digits and exponent, as Oracle stores it in binary: digits
+    /// which are at most 99, at most 20 of them, most significant first; the value is
+    /// 0.d1 d2 ... x 100^exponent.
+    pub(crate) fn from_digits(negative: bool, mut digits: Vec<u8>, exponent: i32) -> Option<Number> {
+        while digits.last() == Some(&0) {
+            digits.pop();
+        }
+        if digits.is_empty() {
+            return Some(Number::ZERO);
+        }
+        if digits.len() > MOST || digits.iter().any(|d| *d > 99) {
+            return None;
+        }
+        Some(Number { negative, digits, exponent })
+    }
+
     pub fn from_i32(v: i32) -> Number {
         Number::parse(&v.to_string()).expect("an i32 is a NUMBER")
     }

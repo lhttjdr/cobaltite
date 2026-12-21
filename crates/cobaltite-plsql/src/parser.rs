@@ -1174,7 +1174,10 @@ impl<'v> Parser<'v> {
             let t = self.peek().clone();
             match &t.kind {
                 Kind::End => return self.unexpected(";"),
-                Kind::Symbol(";") if depth == 0 => break,
+                // A semicolon ends the statement also with a parenthesis still open: Oracle then
+                // tells ORA-00907 (missing right parenthesis) or ORA-00936, as the SQL parser
+                // does when it gets the tokens (measured: SELECT COUNT(* INTO V FROM T).
+                Kind::Symbol(";") => break,
                 Kind::Symbol(")") if stop_rparen && depth == 0 => break,
                 Kind::Symbol("(") => depth += 1,
                 Kind::Symbol(")") => depth = depth.saturating_sub(1),
@@ -1279,7 +1282,7 @@ impl<'v> Parser<'v> {
                     continue;
                 }
                 Kind::Word(w) if w == "CURRENT" && matches!(self.peek_at(1), Kind::Word(o) if o == "OF") => return self.not_yet("WHERE CURRENT OF"),
-                Kind::Word(w) if depth == 0 && w == "INTO" && kind == SqlKind::Select && into.is_none() => {
+                Kind::Word(w) if w == "INTO" && kind == SqlKind::Select && into.is_none() => {
                     let start = bulk_at.take().unwrap_or(tokens.len());
                     let from = self.at;
                     self.bump();
@@ -1499,6 +1502,25 @@ fn power(&mut self) -> Parsed<Expr> {
         Ok(Expr { kind: ExprKind::Case { selector, whens, otherwise }, at })
     }
 
+    /// EXTRACT(field FROM value) (SQL Language Reference 23, ch. 7, EXTRACT).
+    fn extract_expression(&mut self) -> Parsed<Expr> {
+        let at = self.peek().at;
+        self.bump();
+        self.symbol("(")?;
+        let t = self.peek().clone();
+        let field = match t.kind {
+            Kind::Word(w) => {
+                self.bump();
+                Name { text: w, at: t.at }
+            }
+            _ => return self.unexpected("<an identifier>"),
+        };
+        self.word("FROM")?;
+        let value = self.expression()?;
+        self.symbol(")")?;
+        Ok(Expr { kind: ExprKind::Extract { field, value: Box::new(value) }, at })
+    }
+
     /// CAST ( expr AS type_name ) (SQL Language Reference 23, ch. 7, CAST). In PL/SQL the
     /// type_name has no length, precision or scale (measured on Oracle Database Free 23.26.4:
     /// CAST(123 AS VARCHAR2(10)) is PLS-00103 at the parenthesis).
@@ -1638,6 +1660,7 @@ fn power(&mut self) -> Parsed<Expr> {
                 ExprKind::Boolean(w == "TRUE")
             }
             Kind::Word(w) if w == "CASE" => return self.case_expression(),
+            Kind::Word(w) if w == "EXTRACT" && matches!(self.peek_at(1), Kind::Symbol("(")) => return self.extract_expression(),
             Kind::Word(w) if w == "CAST" && matches!(self.peek_at(1), Kind::Symbol("(")) => return self.cast_expression(),
             Kind::Word(w) if ["DATE", "TIMESTAMP", "INTERVAL"].contains(&w.as_str()) && matches!(self.peek_at(1), Kind::Text { .. }) => {
                 return self.datetime_literal()
