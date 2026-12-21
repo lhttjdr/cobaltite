@@ -102,7 +102,10 @@ const SELECTED: &str = "PL/SQL SELECT INTO";
 
 impl Sql for Inner<'_> {
     fn parse(&mut self, text: &str) -> Answered<Checked> {
-        let query = words(text).first().is_some_and(|w| w == "SELECT");
+        // A query is a SELECT, or a WITH which leads to one (measured: DBMS_SQL.PARSE and
+        // DESCRIBE_COLUMNS take WITH ... SELECT ..., and LOCK TABLE and SET TRANSACTION parse
+        // with no column).
+        let query = words(text).first().is_some_and(|w| w == "SELECT" || w == "WITH");
         let number = |v: Option<String>| Bind { value: v, kind: BindKind::Number };
         let text_of = |v: Option<String>| Bind { value: v, kind: BindKind::Text };
         let mut binds = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
@@ -157,13 +160,37 @@ impl Sql for Inner<'_> {
         self.db.close(&Inner::name(cursor)).map_err(without_help)
     }
 
+    /// All rows of the query, for BULK COLLECT: fetched a thousand at a time.
+    fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
+        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+        let _ = self.db.close(SELECTED);
+        self.db.open(SELECTED, s.text, &binds, false, &[]).map_err(without_help)?;
+        let mut cells = Vec::new();
+        let fetched = loop {
+            match self.db.fetch(SELECTED, 1000, &[]) {
+                Ok(rows) => {
+                    let n = rows.len();
+                    cells.extend(rows);
+                    if n < 1000 {
+                        break Ok(());
+                    }
+                }
+                Err(e) => break Err(e),
+            }
+        };
+        let _ = self.db.close(SELECTED);
+        fetched.map_err(without_help)?;
+        let rows = cells.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
+        Ok(Executed { count: rows.len() as u64, rows })
+    }
+
     fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
         let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
         let into: Vec<Returning> = kinds.iter().map(|k| match k {
             ReturnKind::Number => Returning::Number,
             ReturnKind::Text => Returning::Text,
         }).collect();
-        let (count, rows) = self.db.returning(s.text, &binds, &into).map_err(without_help)?;
+        let (count, rows) = self.db.returning_plsql(s.text, &binds, &into).map_err(without_help)?;
         let rows = rows
             .into_iter()
             .map(|row| {
@@ -290,14 +317,9 @@ impl<'d> Answers<'d> {
         }
         Ok((i, written))
     }
-}
 
-impl Sql for Answers<'_> {
-    fn parse(&mut self, _text: &str) -> Answered<Checked> {
-        Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
-    }
-
-    fn execute(&mut self, s: &Statement) -> Answered<Executed> {
+    /// Runs the statement of the answer: `all` for BULK COLLECT, which takes all its rows.
+    fn run(&mut self, s: &Statement, all: bool) -> Answered<Executed> {
         let (i, written) = self.locate(s)?;
         let w = words(&written);
         let refuse = |why: String| Err(Failed::Refused(format!("{why}: {}", super::short(&written))));
@@ -306,16 +328,34 @@ impl Sql for Answers<'_> {
             let Some(rows) = &a.rows else {
                 return refuse(format!("the answer in line {} of the description of the input needs the rows of the query", a.line));
             };
-            let rows = rows.iter().take(2).map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
-            return Ok(Executed { count: rows.len() as u64, rows });
+            let mut out = Vec::new();
+            for r in rows.iter().take(if all { usize::MAX } else { 2 }) {
+                out.push(r.iter().map(bind_of).collect::<Answered<Vec<_>>>()?);
+            }
+            return Ok(Executed { count: out.len() as u64, rows: out });
         }
         let first = w.first().map_or("", String::as_str);
         let count = match (first, a.ending.rows) {
-            ("COMMIT" | "ROLLBACK" | "SAVEPOINT", _) => 0,
+            ("COMMIT" | "ROLLBACK" | "SAVEPOINT" | "LOCK" | "SET", _) => 0,
             (_, Some(n)) if n >= 0 => n as u64,
             _ => return refuse(format!("the answer in line {} of the description of the input needs row-count, the rows which the statement processed", a.line)),
         };
         Ok(Executed { rows: Vec::new(), count })
+    }
+}
+
+impl Sql for Answers<'_> {
+    fn parse(&mut self, _text: &str) -> Answered<Checked> {
+        Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+    }
+
+    fn execute(&mut self, s: &Statement) -> Answered<Executed> {
+        self.run(s, false)
+    }
+
+    /// All rows of a query, for BULK COLLECT.
+    fn execute_bulk(&mut self, s: &Statement) -> Answered<Executed> {
+        self.run(s, true)
     }
 
     fn open(&mut self, s: &Statement) -> Answered<u64> {
@@ -509,6 +549,10 @@ impl Database for Interpreted {
 
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.inner()?.returning(text, binds, into)
+    }
+
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner()?.returning_plsql(text, binds, into)
     }
 
     fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {

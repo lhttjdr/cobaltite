@@ -19,11 +19,7 @@ const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null r
 
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
-    ("FORALL", "the FORALL statement"),
     ("PIPE", "the PIPE ROW statement"),
-    ("WITH", "SELECT INTO with a WITH clause"),
-    ("LOCK", "LOCK TABLE"),
-    ("SET", "SET TRANSACTION"),
 ];
 
 /// The words which begin a statement of static SQL (LR 23, 7.1.1).
@@ -36,6 +32,9 @@ const SQL_STATEMENTS: &[(&str, SqlKind)] = &[
     ("COMMIT", SqlKind::Commit),
     ("ROLLBACK", SqlKind::Rollback),
     ("SAVEPOINT", SqlKind::Savepoint),
+    ("WITH", SqlKind::Select),
+    ("LOCK", SqlKind::LockTable),
+    ("SET", SqlKind::SetTransaction),
 ];
 
 /// The words which begin a declaration of a later unit.
@@ -765,6 +764,7 @@ impl<'v> Parser<'v> {
                 StatementKind::While { condition, body }
             }
             Kind::Word(w) if w == "FOR" => self.for_statement()?,
+            Kind::Word(w) if w == "FORALL" => self.forall_statement()?,
             Kind::Word(w) if w == "EXIT" || w == "CONTINUE" => {
                 let continues = w == "CONTINUE";
                 self.bump();
@@ -789,7 +789,16 @@ impl<'v> Parser<'v> {
                 let value = if self.is_symbol(";") { None } else { Some(self.expression()?) };
                 StatementKind::Return(value)
             }
-            Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
+            // LOCK is LOCK TABLE and SET is SET TRANSACTION; other statements which begin with
+            // these words are no SQL (LR 23, ch. 7, "LOCK TABLE Statement", "SET TRANSACTION
+            // Statement").
+            Kind::Word(w) if w == "LOCK" && matches!(self.peek_at(1), Kind::Word(n) if n == "TABLE") => {
+                StatementKind::Sql(self.sql_statement(SqlKind::LockTable)?)
+            }
+            Kind::Word(w) if w == "SET" && matches!(self.peek_at(1), Kind::Word(n) if n == "TRANSACTION") => {
+                StatementKind::Sql(self.sql_statement(SqlKind::SetTransaction)?)
+            }
+            Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && w != "LOCK" && w != "SET" && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
                 let kind = SQL_STATEMENTS.iter().find(|(x, _)| x == w).map(|(_, k)| *k).unwrap();
                 StatementKind::Sql(self.sql_statement(kind)?)
             }
@@ -1082,10 +1091,55 @@ impl<'v> Parser<'v> {
         Ok(args)
     }
 
+    /// FORALL index IN bounds [SAVE EXCEPTIONS] dml_statement (LR 23, ch. 14, "FORALL
+    /// Statement", 14-105); the DML statement is static INSERT, UPDATE, DELETE or MERGE.
+    fn forall_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("FORALL")?;
+        let index = self.name()?;
+        self.word("IN")?;
+        let bounds = if self.eat_word("INDICES") {
+            self.word("OF")?;
+            let collection = self.dotted()?;
+            let (low, high) = if self.eat_word("BETWEEN") {
+                let low = self.expression()?;
+                self.word("AND")?;
+                let high = self.expression()?;
+                (Some(low), Some(high))
+            } else {
+                (None, None)
+            };
+            ForallBounds::IndicesOf { collection, low, high }
+        } else if self.eat_word("VALUES") {
+            self.word("OF")?;
+            ForallBounds::ValuesOf { collection: self.dotted()? }
+        } else {
+            let low = self.expression()?;
+            self.symbol("..")?;
+            let high = self.expression()?;
+            ForallBounds::Range { low, high }
+        };
+        let save_exceptions = if self.eat_word("SAVE") {
+            self.word("EXCEPTIONS")?;
+            true
+        } else {
+            false
+        };
+        let kind = match &self.peek().kind {
+            Kind::Word(w) if w == "INSERT" => SqlKind::Insert,
+            Kind::Word(w) if w == "UPDATE" => SqlKind::Update,
+            Kind::Word(w) if w == "DELETE" => SqlKind::Delete,
+            Kind::Word(w) if w == "MERGE" => SqlKind::Merge,
+            _ => return self.not_yet("FORALL of a statement other than INSERT, UPDATE, DELETE and MERGE"),
+        };
+        let dml = self.sql_statement(kind)?;
+        Ok(StatementKind::Forall { index, bounds, save_exceptions, dml })
+    }
+
     /// A statement of static SQL, up to the semicolon after it, which the database parses; for
-    /// SELECT, INTO and its targets, which are PL/SQL (LR 23, ch. 14, "SELECT INTO Statement").
-    /// What a later unit does is refused: BULK COLLECT, RETURNING INTO, CURRENT OF, and the
-    /// attributes of cursors in SQL.
+    /// SELECT, INTO and its targets and for INSERT, UPDATE and DELETE, RETURNING ... INTO, which
+    /// are PL/SQL (LR 23, ch. 14, "SELECT INTO Statement", "RETURNING INTO Clause"). What a later
+    /// unit does is refused: BULK COLLECT of RETURNING INTO, CURRENT OF, and the attributes of
+    /// cursors in SQL.
     fn sql_statement(&mut self, kind: SqlKind) -> Parsed<SqlStatement> {
         self.sql_statement_until(kind, true, false, false)
     }
@@ -1097,6 +1151,9 @@ impl<'v> Parser<'v> {
         let mut tokens = Vec::new();
         let mut into = None;
         let mut targets = Vec::new();
+        let mut bulk = false;
+        let mut bulk_at = None;
+        let mut returning = None;
         let mut depth = 0usize;
         loop {
             let t = self.peek().clone();
@@ -1108,11 +1165,80 @@ impl<'v> Parser<'v> {
                 Kind::Symbol(")") => depth = depth.saturating_sub(1),
                 Kind::Word(w) if stop_using && depth == 0 && w == "USING" && !matches!(self.peek_at(1), Kind::Symbol("(")) => break,
                 Kind::Symbol("%") => return self.not_yet("attributes in a statement of SQL"),
+                // BULK COLLECT INTO of a query (LR 23, ch. 13, "BULK COLLECT Clause"); it begins
+                // the part which the database text does not have, with INTO and its targets.
+                Kind::Word(w)
+                    if depth == 0 && w == "BULK" && kind == SqlKind::Select && matches!(self.peek_at(1), Kind::Word(o) if o == "COLLECT") =>
+                {
+                    bulk = true;
+                    bulk_at = Some(tokens.len());
+                    let from = self.at;
+                    self.bump();
+                    self.bump();
+                    tokens.extend(self.tokens[from..self.at].iter().cloned());
+                    if !self.is_word("INTO") {
+                        return self.unexpected("into");
+                    }
+                    continue;
+                }
                 Kind::Word(w) if depth == 0 && w == "BULK" => return self.not_yet("BULK COLLECT"),
+                // RETURNING expr [, expr]... INTO targets (LR 23, ch. 14, "RETURNING INTO
+                // Clause"): the expressions' tokens stay in the statement, and INTO and its
+                // targets are PL/SQL, which the database text does not have.
+                Kind::Word(w)
+                    if depth == 0 && (w == "RETURNING" || w == "RETURN")
+                        && matches!(kind, SqlKind::Insert | SqlKind::Update | SqlKind::Delete)
+                        && returning.is_none() =>
+                {
+                    tokens.push(t);
+                    self.bump();
+                    let mut exprs = 1usize;
+                    let mut inner = 0usize;
+                    loop {
+                        match self.peek().kind.clone() {
+                            Kind::End => return self.unexpected("into"),
+                            Kind::Symbol(";") if inner == 0 => return self.unexpected("into"),
+                            Kind::Symbol("(") => {
+                                inner += 1;
+                                tokens.push(self.bump());
+                            }
+                            Kind::Symbol(")") => {
+                                inner = inner.saturating_sub(1);
+                                tokens.push(self.bump());
+                            }
+                            Kind::Word(ref x) if inner == 0 && x == "INTO" => break,
+                            Kind::Word(ref x) if inner == 0 && x == "BULK" && matches!(self.peek_at(1), Kind::Word(o) if o == "COLLECT") => break,
+                            Kind::Symbol(",") if inner == 0 => {
+                                exprs += 1;
+                                tokens.push(self.bump());
+                            }
+                            _ => tokens.push(self.bump()),
+                        }
+                    }
+                    if self.is_word("BULK") {
+                        return self.not_yet("BULK COLLECT of RETURNING INTO");
+                    }
+                    if !self.is_word("INTO") {
+                        return self.unexpected("into");
+                    }
+                    let into_start = tokens.len();
+                    let into_from = self.at;
+                    self.bump();
+                    let mut rtargets = Vec::new();
+                    loop {
+                        rtargets.push(self.primary()?);
+                        if !self.eat_symbol(",") {
+                            break;
+                        }
+                    }
+                    tokens.extend(self.tokens[into_from..self.at].iter().cloned());
+                    returning = Some(Returning { targets: rtargets, into: into_start..tokens.len(), exprs, bulk: false });
+                    continue;
+                }
                 Kind::Word(w) if depth == 0 && (w == "RETURNING" || w == "RETURN") => return self.not_yet("RETURNING INTO"),
                 Kind::Word(w) if w == "CURRENT" && matches!(self.peek_at(1), Kind::Word(o) if o == "OF") => return self.not_yet("WHERE CURRENT OF"),
                 Kind::Word(w) if depth == 0 && w == "INTO" && kind == SqlKind::Select && into.is_none() => {
-                    let start = tokens.len();
+                    let start = bulk_at.take().unwrap_or(tokens.len());
                     let from = self.at;
                     self.bump();
                     loop {
@@ -1133,7 +1259,8 @@ impl<'v> Parser<'v> {
         if kind == SqlKind::Select && into_required && into.is_none() {
             return Err(Unparsed::NotYet { at: tokens[0].at, what: "a SELECT without INTO, whose error was not measured".into() });
         }
-        Ok(SqlStatement { kind, tokens, into, targets })
+        let end = self.peek().at;
+        Ok(SqlStatement { kind, tokens, into, targets, bulk, returning, end })
     }
 
     fn assignment_or_call(&mut self) -> Parsed<StatementKind> {
@@ -1729,15 +1856,52 @@ mod tests {
         assert!(matches!(&b.body[2].kind, StatementKind::Sql(q) if q.kind == SqlKind::Commit));
         assert!(matches!(&b.body[3].kind, StatementKind::Assign { value: Expr { kind: ExprKind::SqlAttribute(a), .. }, .. } if a.text == "ROWCOUNT"));
         for t in [
-            "BEGIN SELECT n BULK COLLECT INTO :1 FROM t; END;",
-            "BEGIN DELETE FROM t RETURNING n INTO :1; END;",
+            "BEGIN DELETE FROM t RETURNING n BULK COLLECT INTO :1; END;",
             "BEGIN SELECT n FROM t; END;",
-            "BEGIN LOCK TABLE t IN SHARE MODE; END;",
-            "BEGIN SET TRANSACTION READ ONLY; END;",
-            "BEGIN WITH w AS (SELECT 1 n FROM DUAL) SELECT n INTO :1 FROM w; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }
+        // RETURNING ... INTO (LR 23, ch. 14): the expressions stay, and INTO and its targets are
+        // the part which the database text does not have.
+        let b = block("BEGIN INSERT INTO t VALUES (1) RETURNING n + 1, s INTO :1, :2; END;");
+        match &b.body[0].kind {
+            StatementKind::Sql(q) => {
+                let r = q.returning.as_ref().unwrap();
+                assert_eq!(r.exprs, 2);
+                assert_eq!(r.targets.len(), 2);
+                assert!(matches!(&q.tokens[r.into.start].kind, Kind::Word(w) if w == "INTO"));
+                assert_eq!(r.into.end, q.tokens.len());
+                assert!(matches!(&q.tokens.last().unwrap().kind, Kind::Bind(b) if b == "2"));
+            }
+            k => panic!("{k:?}"),
+        }
+        // BULK COLLECT INTO (LR 23, ch. 13): BULK COLLECT and INTO begin the part which the
+        // database text does not have.
+        let b = block("BEGIN SELECT n BULK COLLECT INTO :1 FROM t; END;");
+        match &b.body[0].kind {
+            StatementKind::Sql(q) => {
+                assert!(q.bulk);
+                assert_eq!(q.targets.len(), 1);
+                let into = q.into.clone().unwrap();
+                assert!(matches!(&q.tokens[into.start].kind, Kind::Word(w) if w == "BULK"));
+                assert!(matches!(&q.tokens[into.end].kind, Kind::Word(w) if w == "FROM"));
+            }
+            k => panic!("{k:?}"),
+        }
+        // FORALL Statement (LR 23, ch. 14, "FORALL Statement"): its DML statement is static SQL.
+        let b = block("BEGIN FORALL i IN 1 .. 2 DELETE FROM t WHERE n = a(i); END;");
+        match &b.body[0].kind {
+            StatementKind::Forall { index, bounds: ForallBounds::Range { .. }, save_exceptions: false, dml } => {
+                assert_eq!(index.text, "I");
+                assert_eq!(dml.kind, SqlKind::Delete);
+            }
+            k => panic!("{k:?}"),
+        }
+        // LOCK TABLE, SET TRANSACTION and SELECT INTO with a WITH clause (LR 23, 7.1).
+        let b = block("BEGIN LOCK TABLE t IN SHARE MODE; SET TRANSACTION READ ONLY; WITH w AS (SELECT 1 n FROM DUAL) SELECT n INTO :1 FROM w; END;");
+        assert!(matches!(&b.body[0].kind, StatementKind::Sql(q) if q.kind == SqlKind::LockTable && q.tokens.len() == 6));
+        assert!(matches!(&b.body[1].kind, StatementKind::Sql(q) if q.kind == SqlKind::SetTransaction && q.targets.is_empty()));
+        assert!(matches!(&b.body[2].kind, StatementKind::Sql(q) if q.kind == SqlKind::Select && q.targets.len() == 1 && q.into.is_some()));
     }
 
     /// Exceptions (LR 23, ch. 14: Exception Declaration, EXCEPTION_INIT Pragma, Exception

@@ -282,6 +282,9 @@ pub enum StatementKind {
     Close { cursor: Vec<Name> },
     /// EXECUTE IMMEDIATE (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement").
     ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr> },
+    /// FORALL Statement (LR 23, ch. 14, "FORALL Statement", 14-105): its index, the bounds of
+    /// the indexes, SAVE EXCEPTIONS, and the DML statement.
+    Forall { index: Name, bounds: ForallBounds, save_exceptions: bool, dml: SqlStatement },
     /// RETURN [expression] (LR 23, "RETURN Statement").
     Return(Option<Expr>),
 }
@@ -310,8 +313,20 @@ pub struct UsingArg {
     pub expr: Expr,
 }
 
+/// The bounds clause of FORALL (LR 23, 14-106).
+#[derive(Clone, Debug, PartialEq)]
+pub enum ForallBounds {
+    /// lower_bound .. upper_bound.
+    Range { low: Expr, high: Expr },
+    /// INDICES OF collection [BETWEEN lower_bound AND upper_bound].
+    IndicesOf { collection: Vec<Name>, low: Option<Expr>, high: Option<Expr> },
+    /// VALUES OF index_collection.
+    ValuesOf { collection: Vec<Name> },
+}
+
 /// The statements of static SQL which a block may have (LR 23, 7.1.1, "Statements"): SELECT
-/// INTO, INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK and SAVEPOINT.
+/// INTO (also with a WITH clause), INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK, SAVEPOINT,
+/// LOCK TABLE and SET TRANSACTION.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SqlKind {
     Select,
@@ -322,6 +337,8 @@ pub enum SqlKind {
     Commit,
     Rollback,
     Savepoint,
+    LockTable,
+    SetTransaction,
 }
 
 /// A statement of SQL as its tokens, without the semicolon after it; for SELECT INTO, `into` is
@@ -330,8 +347,29 @@ pub enum SqlKind {
 pub struct SqlStatement {
     pub kind: SqlKind,
     pub tokens: Vec<crate::lexer::Token>,
+    /// The tokens from BULK COLLECT (of a query) or INTO up to and including the targets, which
+    /// the database text does not have (they are of PL/SQL).
     pub into: Option<std::ops::Range<usize>>,
     pub targets: Vec<Expr>,
+    /// SELECT: BULK COLLECT INTO, whose targets are collections (LR 23, ch. 13, "BULK COLLECT
+    /// Clause").
+    pub bulk: bool,
+    /// INSERT, UPDATE and DELETE: RETURNING ... INTO (LR 23, ch. 14, "RETURNING INTO Clause").
+    pub returning: Option<Returning>,
+    /// Where the semicolon after the statement is, where Oracle tells ORA-00913 and ORA-00947 of
+    /// its INTO targets (measured on Oracle Free 23.26.4).
+    pub end: Pos,
+}
+
+/// The RETURNING clause of INSERT, UPDATE or DELETE: its expressions are the tokens before
+/// `into`, and `exprs` how many of them there are.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Returning {
+    pub targets: Vec<Expr>,
+    /// The tokens from INTO (or BULK COLLECT) up to and including the targets.
+    pub into: std::ops::Range<usize>,
+    pub exprs: usize,
+    pub bulk: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]

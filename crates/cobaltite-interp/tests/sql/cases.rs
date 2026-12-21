@@ -1216,6 +1216,40 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let toml = answer("UPDATE T SET S = 'x'", "sqlcode = 0\nrow-count = 3");
     let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; :N := SQL%ROWCOUNT; END;}. DISPLAY N.");
     assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+    // SELECT INTO with a WITH clause, LOCK TABLE and SET TRANSACTION (LR 23, 7.1, 7.2): the
+    // answers have them by their text, and neither LOCK TABLE nor SET TRANSACTION changes rows.
+    let with_sql = "SQL{EXECUTE BEGIN WITH W AS (SELECT S FROM T WHERE K = 1) SELECT S INTO :NAME FROM W; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
+    let toml = answer("WITH W AS (SELECT S FROM T WHERE K = 1) SELECT S INTO :NAME FROM W", "rows = [['one']]");
+    let (out, result, _) = run(&toml, with_sql);
+    assert_eq!((out.as_str(), result), ("one  +0001+0000000000\n", Ok(0)));
+    let lock = "SQL{EXECUTE BEGIN LOCK TABLE T IN SHARE MODE NOWAIT; :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("LOCK TABLE T IN SHARE MODE NOWAIT", "sqlcode = 0"), lock);
+    assert_eq!((out.as_str(), result), ("+0000\n", Ok(0)));
+    let settr = "SQL{EXECUTE BEGIN COMMIT; SET TRANSACTION READ ONLY; :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
+    let toml = format!("{}{}", answer("COMMIT", "sqlcode = 0"), answer("SET TRANSACTION READ ONLY", "sqlcode = 0"));
+    let (out, result, _) = run(&toml, settr);
+    assert_eq!((out.as_str(), result), ("+0000\n", Ok(0)));
+    // BULK COLLECT INTO (LR 23, ch. 13): all the rows of the answer, not two (a SELECT INTO
+    // takes two to tell TOO_MANY_ROWS).
+    let bulk = "SQL{EXECUTE DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN SELECT N BULK COLLECT INTO a FROM T; :N := a.COUNT; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("SELECT N BULK COLLECT INTO a FROM T", "rows = [[1], [2], [3]]"), bulk);
+    assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+    // RETURNING INTO (LR 23, ch. 14): the answer gives its rows and row-count; with no row the
+    // target keeps its value; and more rows than one is TOO_MANY_ROWS, with SQL%ROWCOUNT the
+    // rows which the statement processed (measured on Oracle Free 23.26.4: 2).
+    let ret = "MOVE 'z' TO NAME. SQL{EXECUTE BEGIN UPDATE T SET S = 'x' WHERE K = 1 RETURNING S INTO :NAME; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
+    let (out, result, _) = run(&answer("UPDATE T SET S = 'x' WHERE K = 1 RETURNING S INTO :NAME", "rows = [['xx']]\nrow-count = 1"), ret);
+    assert_eq!((out.as_str(), result), ("xx   +0001+0000000000\n", Ok(0)));
+    let (out, result, _) = run(&answer("UPDATE T SET S = 'x' WHERE K = 99 RETURNING S INTO :NAME", "rows = []\nrow-count = 0"), &ret.replace("K = 1", "K = 99"));
+    assert_eq!((out.as_str(), result), ("z    +0000+0000000000\n", Ok(0)));
+    let multi = "SQL{EXECUTE DECLARE v VARCHAR2(5); BEGIN UPDATE T SET S = 'x' RETURNING S INTO v; :N := 99; EXCEPTION WHEN TOO_MANY_ROWS THEN :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("UPDATE T SET S = 'x' RETURNING S INTO v", "rows = [['a'], ['b']]\nrow-count = 2"), multi);
+    assert_eq!((out.as_str(), result), ("+0002\n", Ok(0)));
+    // FORALL (LR 23, ch. 13): the DML statement runs for each index, and SQL%ROWCOUNT is the
+    // rows of them all.
+    let forall = "SQL{EXECUTE DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN FORALL i IN 1 .. 2 DELETE FROM T WHERE K = a(i); :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("DELETE FROM T WHERE K = a(i)", "repeat = true\nsqlcode = 0\nrow-count = 1"), forall);
+    assert_eq!((out.as_str(), result), ("+0002\n", Ok(0)));
     // Without an answer it is refused; a variable of PL/SQL in the statement is a bind
     // variable of the answers, by its name in `with`.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
@@ -1328,6 +1362,12 @@ fn host_tables_in_blocks_by_the_interpreter() {
         DISPLAY NUMS(1) N.";
     let toml = answer("SELECT 42 INTO :NUMS(1) FROM DUAL", "rows = [[42]]");
     assert_eq!(run(&toml, into), ("+0042+0043\n".to_string(), Ok(0)));
+    // BULK COLLECT INTO the host table whole (LR 23, ch. 13): a PL/SQL table of INDEX BY
+    // BINARY_INTEGER, whose elements 1 to n the host table gets.
+    let bulk = "SQL{EXECUTE BEGIN SELECT N BULK COLLECT INTO :NUMS FROM T; :N := SQL%ROWCOUNT; END;}.
+        DISPLAY NUMS(1) NUMS(2) NUMS(3) N.";
+    let toml = answer("SELECT N BULK COLLECT INTO :NUMS FROM T", "rows = [[1], [2], [3]]");
+    assert_eq!(run(&toml, bulk), ("+0001+0002+0003+0003\n".to_string(), Ok(0)));
     let insert = "MOVE 1 TO NUMS(1) MOVE 'b' TO NAMES(2).
         SQL{EXECUTE BEGIN INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2)); END;}. DISPLAY SQLCODE.";
     let toml = answer("INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2))", "with = { 'NUMS(1)' = 1, 'NAMES(2)' = 'b' }\nsqlcode = 0\nrow-count = 1");

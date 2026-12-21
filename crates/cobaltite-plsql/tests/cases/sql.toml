@@ -345,3 +345,450 @@ manual = "LR 23, ch. 13, BULK COLLECT Clause"
 block = "BEGIN SELECT N BULK COLLECT INTO :1 FROM PLSQL_T; END;"
 binds = [{ type = "number" }]
 refused = "BULK COLLECT"
+
+[[case]]
+name = "SELECT INTO with a WITH clause"
+manual = "LR 23, 7.1, Description of Static SQL; SQL Language Reference 23, WITH Clause"
+block = "BEGIN WITH W AS (SELECT S FROM PLSQL_T WHERE N = 1) SELECT S INTO :1 FROM W; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "one" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in a WITH clause is a bind variable"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = "DECLARE K NUMBER := 2; BEGIN WITH W AS (SELECT S FROM PLSQL_T WHERE N = K) SELECT S INTO :1 FROM W; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "two" }]
+database = true
+
+[[case]]
+name = "LOCK TABLE: SQL%ROWCOUNT is 0 and SQL%FOUND FALSE"
+manual = "LR 23, 7.1, LOCK TABLE Statement"
+block = "BEGIN LOCK TABLE PLSQL_T IN SHARE MODE; :1 := SQL%ROWCOUNT; :2 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "SET TRANSACTION: SQL%ROWCOUNT is 0"
+manual = "LR 23, 7.1, SET TRANSACTION Statement"
+block = "BEGIN COMMIT; SET TRANSACTION READ ONLY; :1 := SQL%ROWCOUNT; COMMIT; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "0" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a nested table gets every row, and initializes a null one"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; SELECT INTO Statement with BULK COLLECT Clause, 13-27"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T ORDER BY N;
+  :1 := a.COUNT;
+  :2 := a(1);
+  :3 := a(2);
+  :4 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "1" }, { value = "2" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT with no row empties the collection and raises nothing"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T WHERE N > 100;
+  :1 := a.COUNT;
+  :2 := SQL%ROWCOUNT;
+  :3 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO an associative array replaces its elements"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 6, Associative Arrays"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(5) := 50;
+  a(10) := 100;
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T ORDER BY N DESC;
+  :1 := a.COUNT;
+  :2 := a(1);
+  :3 := a(2);
+  :4 := CASE WHEN a.EXISTS(5) THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "2" }, { value = "1" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT converts the columns to the type of the elements"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 4, Implicit Conversion"
+block = """
+DECLARE
+  TYPE ts IS TABLE OF VARCHAR2(10);
+  TYPE tn IS TABLE OF NUMBER;
+  s ts;
+  n tn;
+BEGIN
+  SELECT N BULK COLLECT INTO s FROM PLSQL_T WHERE N = 1;
+  SELECT '42' BULK COLLECT INTO n FROM PLSQL_T WHERE N = 1;
+  :1 := s(1);
+  :2 := LENGTH(s(1));
+  :3 := n(1) + 1;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "43" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO an associative array indexed by VARCHAR2 is PLS-00657"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(10);
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 5, column 30:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "ORA-06550: line 5, column 30:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 5, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a variable which is no collection is refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = "DECLARE v NUMBER; BEGIN SELECT N BULK COLLECT INTO v FROM PLSQL_T; END;"
+binds = []
+refused = "BULK COLLECT INTO a target which is no collection"
+
+[[case]]
+name = "RETURNING INTO of INSERT, UPDATE and DELETE gives the values and SQL%ROWCOUNT is 1"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (3, 'three') RETURNING N, S INTO :1, :2;
+  :3 := SQL%ROWCOUNT;
+  UPDATE PLSQL_T SET S = 'THREE' WHERE N = 3 RETURNING S INTO :2;
+  DELETE FROM PLSQL_T WHERE N = 3 RETURNING N INTO :1;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "THREE" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO with no row leaves the target and SQL%ROWCOUNT is 0"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER := 99;
+BEGIN
+  UPDATE PLSQL_T SET S = 'x' WHERE N = 999 RETURNING N INTO v;
+  :1 := v;
+  :2 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "99" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO of more than one row is TOO_MANY_ROWS, and the changes are undone"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; ch. 12, Predefined Exceptions; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  UPDATE PLSQL_T SET S = 'X' RETURNING N INTO v;
+  :1 := v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  :3 := SQLERRM;
+  SELECT S INTO :4 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :5 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "-1422" },
+  { value = "2" },
+  { value = "ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows" },
+  { value = "one" },
+  { value = "two" },
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a record gets its fields"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+DECLARE
+  TYPE r IS RECORD (n NUMBER, s VARCHAR2(10));
+  v r;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (4, 'four') RETURNING N, S INTO v;
+  :1 := v.n;
+  :2 := v.s;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "4" }, { value = "four" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in an expression of RETURNING is a bind variable"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE k NUMBER := 10; v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (5, 'five') RETURNING N + k INTO v;
+  :1 := v;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "15" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO an undeclared target is PLS-00201 with ORA-03057"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO w;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 65:",
+  "PLS-00201: identifier 'W' must be declared",
+  "ORA-06550: line 4, column 65:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a constant is PLS-00403 with ORA-03057"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v CONSTANT NUMBER := 1;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO v;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 65:",
+  "PLS-00403: expression 'V' cannot be used as an INTO-target of a SELECT/FETCH statement",
+  "ORA-06550: line 4, column 65:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of more expressions than targets is ORA-00947 at the semicolon"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N, S INTO v;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 69:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of fewer expressions than targets is ORA-00913 at the semicolon"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER; t VARCHAR2(10);
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO v, t;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 69:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FORALL runs the INSERT for each index, and SQL%ROWCOUNT is all the rows"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, FORALL Statement, 14-105"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 20, 30);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'x');
+  :1 := SQL%ROWCOUNT;
+  SELECT COUNT(*) INTO :2 FROM PLSQL_T WHERE N IN (10, 20, 30);
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "3" }]
+database = true
+
+[[case]]
+name = "FORALL UPDATE with an element of the collection in SET and WHERE"
+manual = "LR 23, ch. 13, FORALL Statement"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    UPDATE PLSQL_T SET S = 'u' || a(i) WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :3 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "u1" }, { value = "u2" }]
+database = true
+
+[[case]]
+name = "an error in a FORALL stops it, keeps the rows before it, and SQL%ROWCOUNT is theirs"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 1, 30);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'z');
+EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  SELECT COUNT(*) INTO :3 FROM PLSQL_T WHERE N = 10;
+  SELECT COUNT(*) INTO :4 FROM PLSQL_T WHERE N = 30;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-1" }, { value = "1" }, { value = "1" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "FORALL INDICES OF a sparse associative array"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(10) := 100;
+  a(20) := 200;
+  FORALL i IN INDICES OF a
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'i');
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "FORALL VALUES OF an index collection"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  TYPE it IS TABLE OF PLS_INTEGER;
+  a t;
+  ids it := it(10, 20);
+BEGIN
+  a(10) := 100;
+  a(20) := 200;
+  FORALL i IN VALUES OF ids
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'v');
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "the iteration variable of FORALL in an expression is PLS-00430 and PLS-00435"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2
+    INSERT INTO PLSQL_T (N, S) VALUES (i, 'd');
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 40:",
+  "PLS-00430: FORALL iteration variable I is not allowed in this context",
+  "ORA-06550: line 4, column 5:",
+  "PLS-00435: DML statement without BULK In-BIND cannot be used inside FORALL",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a DML statement of FORALL with no collection element is PLS-00435"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+BEGIN
+  FORALL i IN 1 .. 2
+    INSERT INTO PLSQL_T (N, S) VALUES (99, 'n');
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 3, column 5:",
+  "PLS-00435: DML statement without BULK In-BIND cannot be used inside FORALL",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS is refused"
+manual = "LR 23, ch. 13, FORALL Statement"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 20);
+BEGIN
+  FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+END;"""
+binds = []
+refused = "FORALL ... SAVE EXCEPTIONS"

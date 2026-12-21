@@ -530,6 +530,20 @@ impl Database for Oracle {
         Ok((count, rows))
     }
 
+    /// As [`Oracle::returning`], with what a block of PL/SQL does when RETURNING INTO a scalar
+    /// gets more than one row: ORA-01422 "DML Returning: Too many rows", and the statement's
+    /// changes undone (measured on Oracle Free 23.26.4).
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.connection()?.execute("SAVEPOINT CB_PLSQL_RETURNING", &[]).map_err(failed)?;
+        match self.returning(text, binds, into)? {
+            (count, rows) if count > 1 => {
+                self.connection()?.execute("ROLLBACK TO CB_PLSQL_RETURNING", &[]).map_err(failed)?;
+                Ok((count, rows))
+            }
+            other => Ok(other),
+        }
+    }
+
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
         let c = self.connection()?;
         let mut builder = c.statement(text);
