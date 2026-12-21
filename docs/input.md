@@ -87,11 +87,22 @@ In an encoding other than UTF-8, the columns of fixed and variable format count 
 
 - Micro Focus: FLAGEUC, message 1092, a Shift_JIS katakana of half width expands to two bytes in EUC and moves the source code (Visual COBOL 8.0, HRCDRHCDIRCH); a line of variable format has "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
 - IBM: a column is "a byte position within a print line or within a reference format line" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
-- GnuCOBOL: cobc 3.2 counts bytes with `-std=default`, `mf` and `ibm` (measured).
+- GnuCOBOL: cobc 3.2 counts bytes, measured with `-std=default`, `mf`, `ibm`, `cobol85`, `cobol2002`, `cobol2014`, `rm`, `mvs`, `bs2000`, `xopen`, `ibm-strict`, `mf-strict` and `rm-strict`, and in variable format (`-fformat=variable`).
 - Pro\*COBOL: bytes, as the user decided on 2026-12-22 (see [COMP5 and FORMAT](#comp5-and-format)).
+- Copybooks of `COPY` and members of `EXEC SQL INCLUDE` are counted as the program is. So is variable format, whose columns 1 to 6 and 7 are the sequence number and the indicator as in fixed format.
 - The other dialects (ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO) and sources in UTF-8 keep the columns of Koopa: one for a character of half width, two for one of full width. No manual of those dialects was found to say.
 - The formatter (`cobaltite format`) still lines up text by these display widths.
-- Tests: `fixed_format_columns_count_bytes_of_the_encoding` and `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `source_columns_count_bytes_of_the_encoding` (crates/cobaltite-cobol), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
+- Tests: `fixed_format_columns_count_bytes_of_the_encoding`, `byte_columns_in_copybooks_includes_and_variable_format` and `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `source_columns_count_bytes_of_the_encoding` (crates/cobaltite-cobol), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
+
+A program is not executed when the area of some text of a line in fixed or variable format is not known; commands which only read it give a warning instead ([evidence.md](evidence.md#characters-across-the-end-of-an-area)):
+
+- A character other than a space or a tab across the end of an area: after column 6, 7 or 72 in fixed format, after 6 or 7 in variable format. In a comment line (`*` or `/`) only 6 and 7 count, as its text is all comment. This holds in every dialect, as Cobaltite counts the columns there.
+  - Micro Focus makes it the programmer's task to keep the two bytes of a DBCS code together (HRLHLHDBCS01S015, Visual COBOL 11.0).
+  - Enterprise COBOL does not continue words and literals with DBCS characters (SC27-8713-03, p. 58).
+  - cobc 3.2 rejects such a line with `-std=default`, `mf` and `ibm`, and compiles it as a comment line (measured).
+  - Test `characters_across_the_end_of_an_area`.
+- In the dialects whose columns are bytes, a character whose bytes are not known, before the end of column 72 (or 7 in variable format, and in a comment line): U+FFFD for bytes which are no character of the encoding, a character of JIS X 0212 in EUC-JP (three bytes, which are not encoded back), or one which sequences of different lengths stand for. Test `characters_of_unknown_bytes_in_the_areas`.
+- In those dialects, fixed and variable format in UTF-16 (`--encoding UTF-16LE`, `UTF-16BE`): no manual tells what a column is there, where a character has two or four bytes. Micro Focus reads such sources (`SOURCE-ENCODING"UTF16"`, GUID-8D8BB85B), and its page says nothing of columns. Free format runs. Test `fixed_format_in_utf_16`.
 
 Refused, as the bytes of the source are then not known:
 

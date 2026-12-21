@@ -1251,12 +1251,24 @@ fn github_27_copy_statements_are_in_the_tree() {
     assert_eq!(found.replaced().unwrap().start.linenumber, 5);
 }
 
-/// A full-width space takes two columns, and may straddle the areas.
+/// A full-width space takes two columns, and may straddle the areas: the line is read all the same.
+/// Across the end of column 7 there is a warning, and a program with it is not executed, as no manual
+/// tells in which area the compiler takes such a character (HRLHLHDBCS01S015 of Micro Focus; IBM
+/// SC27-8713-03, p. 58; `ProgramArea::problems`).
 #[test]
 fn github_30_full_width_characters() {
-    for line in ["\u{3000}    *", "      \u{3000}", "\u{3000}", "\u{3000}\u{3000}\u{3000}\u{3000}CONTINUE"] {
+    for (line, across) in [("\u{3000}    *", false), ("      \u{3000}", true), ("\u{3000}", false), ("\u{3000}\u{3000}\u{3000}\u{3000}CONTINUE", true)] {
         let r = fixed(&format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       PROCEDURE DIVISION.\n       MAIN.\n           DISPLAY \"日本語\".\n{line}\n           STOP RUN.\n"));
-        assert_eq!(complaints(&r), Vec::<String>::new(), "{line:?}");
+        let warnings: Vec<String> = r.warnings.iter().map(|m| m.to_string()).collect();
+        let others: Vec<String> = complaints(&r).into_iter().filter(|c| !warnings.contains(c)).collect();
+        assert_eq!(others, Vec::<String>::new(), "{line:?}");
+        match across {
+            true => assert!(
+                warnings.len() == 1 && warnings[0].contains("line 6: not supported: U+3000 in columns 7 to 8, as Cobaltite counts them, two for a character of full width, across the end of column 7"),
+                "{line:?}: {warnings:?}"
+            ),
+            false => assert_eq!(warnings, Vec::<String>::new(), "{line:?}"),
+        }
     }
 }
 

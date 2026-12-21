@@ -1938,6 +1938,27 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 尚未查找：ILE、RM/COBOL、日立 COBOL2002、NonStop、ISO 标准。在找到页面之前保持 Koopa 的列。
   - 测试：`fixed_format_columns_count_bytes_of_the_encoding`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
 
+<a id="characters-across-the-end-of-an-area"></a>
+
+## 列中跨过区末尾的字符、字节数未知的字符和 UTF-16
+
+2026-12-22 查证（工作台账 T0169）。没有手册说明跨过固定格式或可变格式某个区末尾的字符由编译器归入哪个区，也没有手册说明 UTF-16 中的列是什么。所以有这种行的程序不执行（[input.md](input.md#源程序的编码)）。
+
+- **Micro Focus。**
+  - 混合字面量：程序员必须保证 DBCS 代码的两个字节不被分开（Visual COBOL 11.0 日文版，`HRLHLHDBCS01S015`）。
+  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：编辑器中“You cannot split DBCS characters across margin boundaries”。这讲的是编辑器，不是编译器。
+  - `SOURCE-ENCODING` 可取 `UTF16`（Visual COBOL 11.0 日文版，`GUID-8D8BB85B`），对列和行的格式没有说明。
+- **IBM。**“The following items cannot be continued: DBCS user-defined words, DBCS literals, Alphanumeric literals containing DBCS characters, National literals containing DBCS characters”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，续行，第 58 页）。对在第 72 列被分开的字符没有说明。
+- **GnuCOBOL 实测**（cobc 3.2，MSYS2 版，`-std=default`、`mf` 和 `ibm`，EUC-JP，テ = X'A5C6'）：
+  - `DISPLAY 'C'` 之后 X'A5' 在第 72 列、X'C6' 在第 73 列：“'?' is not defined”，不编译。
+  - 同样位置在字面量中、引号在其后：“continuation character expected”。
+  - X'A5' 在第 6 列、X'C6' 在第 7 列：“invalid indicator '?' at column 7”。
+  - 同一字符在注释行（第 7 列为 `*`）的第 72 和 73 列：编译并执行。
+  - 可变格式（`-fformat=variable`）：三个 EUC 半角片假名（六个字节）加 `*` 构成注释行；Shift_JIS 中（三个字节）该行是程序文本。
+- **字节数未知。** 从源程序解码出、却无法再得知其字节的字符：表示不是字符的字节的 U+FFFD，EUC-JP 中 JIS X 0212 的字符（三个字节；encoding_rs 能解码，从不编码），或由长度不同的字节序列表示的字符。列按字节计数时，其后文本所在的区就无法得知。
+- **查过但没有结果：** Visual COBOL 11.0 日文版（本地，全部页面）中同时含 DBCS 和 分割 的页面：只有上面的 `HRLHLHDBCS01S015`、`HRLHLHDBCS01S011`（程序中的 DBCS 数据）、术语表和 XML-INFORMATION，没有关于源程序列的内容。IBM 6.4 Language Reference 中 DBCS 与 column 72、split、across 和 Area B：只有上面的续行规则。
+- **对 Cobaltite 的意义。** `ProgramArea::problems`（crates/cobaltite-cobol）记下这样的行；`run`、`compile` 和 `java` 不执行它们，其他命令给出警告。测试：`characters_across_the_end_of_an_area`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL 通过 OpenESQL 调用的存储过程

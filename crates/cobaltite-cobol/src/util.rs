@@ -99,8 +99,10 @@ pub fn byte_encoding() -> Option<String> {
 /// The columns of a character which is not a tab: in a [`byte_encoding`] its bytes there, else
 /// [`char_width_in_columns`]. A character whose bytes are not known there (U+FFFD for bytes which
 /// were no character, one which the encoding does not have, or one which sequences of different
-/// lengths stand for) keeps [`char_width_in_columns`]: a literal with it is refused, and so is any
-/// line of Pro*COBOL (input.md, the encoding of the source).
+/// lengths stand for) keeps [`char_width_in_columns`], so that the line can still be read; a program
+/// with it before the end of the last area of the line is not executed
+/// ([`crate::sources::ProgramArea::problems`]), and neither is one with it in a literal, or any line of
+/// Pro*COBOL with it (input.md, the encoding of the source).
 pub fn source_columns(c: char, encoding: Option<&str>) -> i32 {
     match encoding {
         Some(_) if !c.is_ascii() => match cobaltite_core::util::encoded_length(c, encoding) {
@@ -128,6 +130,12 @@ pub fn char_index_for_source_column(text: &str, column: i32, encoding: Option<&s
         }
     }
     count
+}
+
+/// Whether the encoding is UTF-16, of either byte order: each character there has two or four bytes.
+pub fn is_utf16(encoding: &str) -> bool {
+    let is_a = |bytes: &[u8]| cobaltite_core::util::decode_bytes_with(bytes, Some(encoding)) == "A";
+    is_a(b"A\0") || is_a(b"\0A")
 }
 
 impl FromStr for TabStops {
@@ -364,7 +372,20 @@ mod tests {
         assert_eq!(char_index_for_source_column("Aｱｱテ", 3, sjis), 3);
         assert_eq!(column_after(5, '\t', 8, &TabStops::new(), euc), 8);
         assert_eq!(column_after(5, 'ｱ', 8, &TabStops::new(), euc), 7);
-        // U+FFFD: its bytes are not known, so the columns of Koopa.
+        // U+FFFD: its bytes are not known, so the columns of Koopa; a program with it before the end of
+        // the last area is not executed (ProgramArea::problems).
         assert_eq!(source_columns('\u{FFFD}', euc), 2);
+    }
+
+    /// UTF-16, in which a column of fixed format is not known where the columns are bytes (MF
+    /// HRLHLHINTR01U999; SOURCE-ENCODING"UTF16", GUID-8D8BB85B, says nothing of columns).
+    #[test]
+    fn utf_16_of_either_byte_order() {
+        for e in ["UTF-16LE", "UTF-16BE", "utf-16"] {
+            assert!(is_utf16(e), "{e}");
+        }
+        for e in ["UTF-8", "Shift_JIS", "EUC-JP", "ISO-8859-1", "US-ASCII", "windows-1252"] {
+            assert!(!is_utf16(e), "{e}");
+        }
     }
 }

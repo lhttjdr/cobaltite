@@ -83,11 +83,22 @@ WS-RATE = 1.0825
 
 - Micro Focus：FLAGEUC 的消息 1092，Shift_JIS 的半角片假名在 EUC 中扩展为两个字节，使源代码移位（Visual COBOL 8.0，HRCDRHCDIRCH）；可变格式的一行有“250 single-byte or 125 double-byte characters”（HRLHLHINTR01U999）。
 - IBM：列是“a byte position within a print line or within a reference format line”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，术语表，第 809 页）。
-- GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下都按字节计数（实测）。
+- GnuCOBOL：cobc 3.2 按字节计数，实测了 `-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict` 和 `rm-strict`，可变格式（`-fformat=variable`）也一样。
 - Pro\*COBOL：按字节，这是用户于 2026-12-22 的决定（见 [COMP5 与 FORMAT](#comp5-与-format)）。
+- `COPY` 的副本文件和 `EXEC SQL INCLUDE` 的成员与程序本身一样计数。可变格式也一样，它的第 1 到 6 列和第 7 列与固定格式一样是序号和指示符。
 - 其他方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）以及 UTF-8 的源程序保持 Koopa 的列：半角字符一列，全角字符两列。没有找到这些方言的手册对此有说明。
 - 格式化程序（`cobaltite format`）仍按这种显示宽度对齐。
-- 测试：`fixed_format_columns_count_bytes_of_the_encoding` 和 `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+- 测试：`fixed_format_columns_count_bytes_of_the_encoding`、`byte_columns_in_copybooks_includes_and_variable_format` 和 `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+
+固定格式或可变格式的一行中，有文本不知道属于哪个区时，程序不执行；只读取程序的命令改为给出警告（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
+
+- 空格和制表符以外的字符跨过一个区的末尾：固定格式中跨过第 6、7 或 72 列之后，可变格式中跨过第 6 或 7 列之后。注释行（`*` 或 `/`）只看第 6 和 7 列，因为其文本全是注释。这适用于所有方言，按 Cobaltite 在该方言中的列计数。
+  - Micro Focus 要求程序员保证 DBCS 代码的两个字节不被分开（HRLHLHDBCS01S015，Visual COBOL 11.0）。
+  - Enterprise COBOL 不允许含 DBCS 字符的字和字面量续行（SC27-8713-03，第 58 页）。
+  - cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下拒绝这样的行，是注释行时则照常编译（实测）。
+  - 测试 `characters_across_the_end_of_an_area`。
+- 在列按字节计数的方言中，第 72 列末尾之前（可变格式和注释行中为第 7 列）出现字节数未知的字符：表示不是该编码字符的字节的 U+FFFD，EUC-JP 中 JIS X 0212 的字符（三个字节，无法编码回去），或由长度不同的字节序列表示的字符。测试 `characters_of_unknown_bytes_in_the_areas`。
+- 在这些方言中，UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）的固定格式和可变格式：一个字符有两个或四个字节，没有手册说明那里的列是什么。Micro Focus 可以读取这样的源程序（`SOURCE-ENCODING"UTF16"`，GUID-8D8BB85B），该页对列没有说明。自由格式可以执行。测试 `fixed_format_in_utf_16`。
 
 以下情况会被拒绝，因为这时源程序的字节无法得知：
 

@@ -1939,6 +1939,27 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - まだ調べていないもの：ILE、RM/COBOL、日立 COBOL2002、NonStop、ISO 規格。ページが見つかるまで Koopa の桁のままです。
   - テスト：`fixed_format_columns_count_bytes_of_the_encoding`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
 
+<a id="characters-across-the-end-of-an-area"></a>
+
+## 桁の中で領域の終わりをまたぐ文字、バイト数の分からない文字、UTF-16
+
+2026-12-22 に確認（作業台帳 T0169）。固定形式や可変形式の領域の終わりをまたぐ文字をコンパイラーがどの領域に入れるかも、UTF-16 での桁が何かも、述べるマニュアルはありません。そのため、こうした行を持つプログラムは実行しません（[input.md](input.md#ソースのエンコーディング)）。
+
+- **Micro Focus。**
+  - 混合リテラル：DBCS コードの 2 バイトを分割しないことはプログラマーの責任です（Visual COBOL 11.0 日本語版、`HRLHLHDBCS01S015`）。
+  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：エディターでは「You cannot split DBCS characters across margin boundaries」。これはエディターの話で、コンパイラーの話ではありません。
+  - `SOURCE-ENCODING` は `UTF16` を取ります（Visual COBOL 11.0 日本語版、`GUID-8D8BB85B`）が、桁や行の形式については何も述べていません。
+- **IBM。**「The following items cannot be continued: DBCS user-defined words, DBCS literals, Alphanumeric literals containing DBCS characters, National literals containing DBCS characters」（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、継続行、58 ページ）。72 桁目で分かれる文字については何もありません。
+- **GnuCOBOL の実測**（cobc 3.2、MSYS2 版、`-std=default`、`mf`、`ibm`、EUC-JP、テ = X'A5C6'）：
+  - `DISPLAY 'C'` の後、X'A5' が 72 桁目、X'C6' が 73 桁目：「'?' is not defined」で、コンパイルしません。
+  - 同じ位置でリテラルの中、引用符がその後にあるとき：「continuation character expected」。
+  - X'A5' が 6 桁目、X'C6' が 7 桁目：「invalid indicator '?' at column 7」。
+  - 同じ文字が注記行（7 桁目が `*`）の 72 桁目と 73 桁目にあるとき：コンパイルして実行します。
+  - 可変形式（`-fformat=variable`）：EUC の半角カタカナ 3 文字（6 バイト）と `*` は注記行になり、Shift_JIS（3 バイト）ではその行はプログラムテキストです。
+- **バイト数が分からないもの。** ソースから復号したが、バイトをもう一度知ることができない文字：文字でなかったバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイト。encoding_rs は復号するが符号化しない）、長さの異なるバイト列が表す文字。桁をバイトで数えるとき、その後のテキストの領域が分かりません。
+- **探したが見つからなかったもの：** Visual COBOL 11.0 日本語版（ローカル、全ページ）で DBCS と 分割 の両方を含むページ：上の `HRLHLHDBCS01S015`、`HRLHLHDBCS01S011`（プログラム内の DBCS データ）、用語集、XML-INFORMATION だけで、ソースの桁についての記述はありません。IBM 6.4 Language Reference で DBCS と column 72、split、across、Area B：上の継続行の規則だけです。
+- **Cobaltite にとっての意味。** `ProgramArea::problems`（crates/cobaltite-cobol）がこうした行を記録し、`run`、`compile`、`java` は実行せず、ほかのコマンドは警告を出します。テスト：`characters_across_the_end_of_an_area`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL が OpenESQL を通して呼ぶストアド プロシージャ

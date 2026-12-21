@@ -519,9 +519,11 @@ impl CobolParser {
         for problem in problems {
             parse.messages().error(None, problem);
         }
-        // Lines of which it is not known what they are: a program with them is not executed.
-        let unclear: Vec<String> =
+        // Lines of which it is not known what they are, or in which area their text is
+        // (`ProgramArea::problems`): a program with them is not executed.
+        let mut unclear: Vec<String> =
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default());
         for problem in unclear {
             if self.executing {
                 accepts = false;

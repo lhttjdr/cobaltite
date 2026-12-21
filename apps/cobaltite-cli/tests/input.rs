@@ -875,6 +875,154 @@ fn pro_cobol_columns_of_euc_and_shift_jis() {
     assert!(code != 0, "{messages}");
 }
 
+/// The columns count bytes of `--encoding` in a copybook of COPY and in a member of EXEC SQL INCLUDE as
+/// in the program, and in variable format, whose sequence number and indicator are columns 1 to 6 and 7
+/// as in fixed format (Micro Focus HRCDRHCDIRCH, HRLHLHINTR01U999; IBM SC27-8713-03, p. 809; cobc 3.2
+/// with -fformat=variable, measured: three katakana of half width and `*` are a comment line in EUC and
+/// not in Shift_JIS). RM, whose manuals were not found to say, keeps the columns of Koopa, so a katakana
+/// of half width takes one column in EUC as well (evidence.md, euc-halfwidth-kana-columns).
+#[test]
+fn byte_columns_in_copybooks_includes_and_variable_format() {
+    let p = Place::new("byte-columns");
+    // 'B' in columns 68 to 70 in Shift_JIS, past column 72 in EUC.
+    let moved = |kana: &[u8]| {
+        let line = format!("           MOVE '@@@@@@' TO K{}DISPLAY 'A' 'B'\n", " ".repeat(26));
+        let at = line.find("@@@@@@").unwrap();
+        [line[..at].as_bytes(), &kana.repeat(6), line[at + 6..].as_bytes()].concat()
+    };
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(12).\nPROCEDURE DIVISION.");
+    let tail = fixed("    DISPLAY 'C'.\n    STOP RUN.");
+    let run = |program: &[u8], arguments: &[&str]| {
+        std::fs::write(p.0.join("p.cob"), program).unwrap();
+        let (code, out, messages) = p.run(&[&["run"], arguments, &["p.cob"]].concat());
+        assert_eq!(code, 0, "{arguments:?}: {messages}");
+        out
+    };
+    let (sjis, euc): (&[u8], &[u8]) = (b"\xb1", b"\x8e\xb1");
+    for (kana, encoding, out) in [(sjis, "Shift_JIS", "AB\nC\n"), (euc, "EUC-JP", "A\nC\n")] {
+        std::fs::write(p.0.join("K.cpy"), moved(kana)).unwrap();
+        let copy = [head.as_bytes(), fixed("    COPY K.").as_bytes(), tail.as_bytes()].concat();
+        assert_eq!(run(&copy, &["--format", "FIXED", "--dialect", "MF", "--preprocess", "-I", ".", "--encoding", encoding]), out, "COPY {encoding}");
+        let include = [head.as_bytes(), fixed("    EXEC SQL INCLUDE K END-EXEC.").as_bytes(), tail.as_bytes()].concat();
+        let db2 = ["--format", "FIXED", "--dialect", "IBM", "--preprocess", "-I", ".", "--sql", "db2", "--encoding", encoding];
+        assert_eq!(run(&include, &db2), out, "EXEC SQL INCLUDE {encoding}");
+    }
+    // Variable format: `*` in column 7 in EUC, in column 4 in Shift_JIS.
+    for (kana, encoding, out) in [(sjis, "Shift_JIS", "X\nC\n"), (euc, "EUC-JP", "C\n")] {
+        let line = [&kana.repeat(3)[..], b"*   DISPLAY 'X'.\n"].concat();
+        let program = [head.as_bytes(), &line, tail.as_bytes()].concat();
+        for dialect in ["MF", "GC"] {
+            assert_eq!(run(&program, &["--format", "VARIABLE", "--dialect", dialect, "--encoding", encoding]), out, "{dialect} {encoding}");
+        }
+    }
+    // RM, which has no rules for run, by the layout: BEYOND in columns 57 to 72 as Koopa counts, after
+    // sixteen katakana of half width, which are sixteen bytes more in EUC.
+    for (kana, encoding) in [(sjis, "Shift_JIS"), (euc, "EUC-JP")] {
+        let line = format!("       01 KANA PIC X(32) VALUE '@'.{}01 BEYOND PIC X.\n", " ".repeat(6));
+        let at = line.find('@').unwrap();
+        let line = [line[..at].as_bytes(), &kana.repeat(16), line[at + 1..].as_bytes()].concat();
+        let program = [fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.").as_bytes(), &line].concat();
+        std::fs::write(p.0.join("p.cob"), program).unwrap();
+        for (dialect, beyond) in [("RM", true), ("MF", encoding == "Shift_JIS")] {
+            let (code, layout, messages) = p.run(&["layout", "--format", "FIXED", "--dialect", dialect, "--encoding", encoding, "p.cob"]);
+            assert!(code == 0 && layout.contains("KANA") && layout.contains("BEYOND") == beyond, "{dialect} {encoding}: {layout} {messages}");
+        }
+    }
+}
+
+/// A character other than a space across the end of an area of fixed or variable format is refused, as no
+/// manual tells in which area the compiler takes it: Micro Focus makes it the programmer's task to keep
+/// the two bytes of a DBCS code together (HRLHLHDBCS01S015, Visual COBOL 11.0); Enterprise COBOL does not
+/// continue words and literals with DBCS characters (SC27-8713-03, p. 58); cobc 3.2 rejects such a line
+/// with -std=default, mf and ibm (measured: "invalid indicator" at column 7, an undefined word at column
+/// 72) and compiles it when it is a comment line. In a comment line columns 8 to 80 are all comment, so
+/// the end of column 72 does not matter there.
+#[test]
+fn characters_across_the_end_of_an_area() {
+    let p = Place::new("across");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.");
+    let tail = fixed("    DISPLAY 'K'.\n    STOP RUN.");
+    let source = |line: &[u8]| [head.as_bytes(), line, b"\n", tail.as_bytes()].concat();
+    // テ: X'A5C6' in EUC, three bytes and two columns in UTF-8.
+    let te: &[u8] = b"\xa5\xc6";
+    let at_72 = |text: &str, te: &[u8]| [format!("{text:<71}").as_bytes(), te].concat();
+    let run = |line: &[u8], arguments: &[&str]| {
+        std::fs::write(p.0.join("p.cob"), source(line)).unwrap();
+        p.run(&[&["run", "--format", "FIXED"], arguments, &["p.cob"]].concat())
+    };
+    let refused = |line: &[u8], arguments: &[&str], what: &str| {
+        let (code, out, messages) = run(line, arguments);
+        assert!(code != 0 && out.is_empty() && messages.contains(what), "{arguments:?}: {code} {out} {messages}");
+    };
+    for dialect in ["MF", "IBM", "GC"] {
+        let euc = ["--dialect", dialect, "--encoding", "EUC-JP"];
+        refused(&at_72("           DISPLAY 'C'", te), &euc, "line 4: not supported: U+30C6 in columns 72 to 73, counted in bytes of EUC-JP, across the end of column 72, where an area of the format FIXED ends");
+        refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6");
+        refused(&[b"      ", te, b"   DISPLAY 'D'."].concat(), &euc, "U+30C6 in columns 7 to 8, counted in bytes of EUC-JP, across the end of column 7");
+        let (code, out, messages) = run(&at_72("      * A comment", te), &euc);
+        assert_eq!((code, out.as_str()), (0, "K\n"), "{dialect}: {messages}");
+    }
+    // RM counts columns as Koopa does: テ takes two in UTF-8 as well.
+    refused(&at_72("           DISPLAY 'C'", "テ".as_bytes()), &["--dialect", "RM"], "U+30C6 in columns 72 to 73, as Cobaltite counts them, two for a character of full width");
+}
+
+/// Where the columns are bytes (MF HRCDRHCDIRCH, IBM SC27-8713-03, p. 809, GnuCOBOL measured), a character
+/// whose bytes are not known makes the area of the text after it unknown, and is refused before the
+/// end of column 72: one of JIS X 0212 in EUC-JP (three bytes, which encoding_rs decodes and never
+/// encodes) and U+FFFD for bytes which are no character. In a comment line, and after column 72, it
+/// changes no area.
+#[test]
+fn characters_of_unknown_bytes_in_the_areas() {
+    let p = Place::new("unknown-bytes");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.");
+    let tail = fixed("    DISPLAY 'K'.\n    STOP RUN.");
+    let run = |line: &[u8], dialect: &str| {
+        std::fs::write(p.0.join("p.cob"), [head.as_bytes(), line, b"\n", tail.as_bytes()].concat()).unwrap();
+        p.run(&["run", "--format", "FIXED", "--dialect", dialect, "--encoding", "EUC-JP", "p.cob"])
+    };
+    let comment = "           DISPLAY 'A'. *> ";
+    for bytes in [&b"\x8f\xb0\xa1"[..], b"\xff"] {
+        let c = cobaltite_core::util::decode_bytes_with(bytes, Some("EUC-JP")).chars().next().unwrap();
+        assert_eq!(cobaltite_core::util::encoded_length(c, Some("EUC-JP")), None, "{c}");
+        for dialect in ["MF", "IBM", "GC"] {
+            let (code, out, messages) = run(&[comment.as_bytes(), bytes].concat(), dialect);
+            let what = format!("line 4: not supported: U+{:04X} in column {} of a line in the format FIXED", c as u32, comment.len() + 1);
+            assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
+            let (code, out, messages) = run(&[b"      * ", bytes].concat(), dialect);
+            assert_eq!((code, out.as_str()), (0, "K\n"), "{dialect}: {messages}");
+            let (code, out, messages) = run(&[format!("{:<72}", "           DISPLAY 'A'.").as_bytes(), bytes].concat(), dialect);
+            assert_eq!((code, out.as_str()), (0, "A\nK\n"), "{dialect}: {messages}");
+        }
+    }
+}
+
+/// A source in UTF-16 in fixed or variable format is refused where the columns are bytes (MF HRCDRHCDIRCH,
+/// HRLHLHINTR01U999; IBM SC27-8713-03, p. 809): no manual tells what a column is there, where each
+/// character has two or four bytes, and SOURCE-ENCODING"UTF16" of Micro Focus (GUID-8D8BB85B) says
+/// nothing of columns. Free format has no columns and runs; RM keeps the columns of Koopa.
+#[test]
+fn fixed_format_in_utf_16() {
+    let p = Place::new("utf-16");
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ITEM PIC X.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n    STOP RUN.";
+    let run = |text: &str, arguments: &[&str]| {
+        let bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        std::fs::write(p.0.join("p.cob"), bytes).unwrap();
+        p.run(&[arguments, &["--encoding", "UTF-16LE", "p.cob"]].concat())
+    };
+    for dialect in ["MF", "IBM", "GC"] {
+        for format in ["FIXED", "VARIABLE"] {
+            let (code, out, messages) = run(&fixed(program), &["run", "--format", format, "--dialect", dialect]);
+            let what = format!("line 1: not supported: the format {format} in a source in UTF-16LE");
+            assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect} {format}: {code} {out} {messages}");
+        }
+        let (code, out, messages) = run(program, &["run", "--format", "FREE", "--dialect", dialect]);
+        assert_eq!((code, out.as_str()), (0, "A\n"), "{dialect}: {messages}");
+    }
+    // RM, which has no rules for run, by the layout.
+    let (code, layout, messages) = run(&fixed(program), &["layout", "--format", "FIXED", "--dialect", "RM"]);
+    assert!(code == 0 && layout.contains("ITEM"), "RM: {layout} {messages}");
+}
+
 /// An END-EXEC past column 72 of a fixed-format line: the remark names the ways out, and they work:
 /// `format` of a project, and SOURCEFORMAT of Micro Focus in the `directives` of a project and on
 /// the command line (HRCDRHCDIR63). `--format` may not say another format than these directives.

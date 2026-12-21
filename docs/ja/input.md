@@ -83,11 +83,22 @@ UTF-8 以外のエンコーディングでは、方言 MF、IBM、GC と、Pro\*
 
 - Micro Focus：FLAGEUC のメッセージ 1092。Shift_JIS の半角カタカナは EUC で 2 バイトに拡張され、ソース コードがずれます（Visual COBOL 8.0、HRCDRHCDIRCH）。可変形式の 1 行は「250 single-byte or 125 double-byte characters」です（HRLHLHINTR01U999）。
 - IBM：桁（column）は「a byte position within a print line or within a reference format line」です（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、用語集、809 ページ）。
-- GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` のいずれでもバイトで数えます（実測）。
+- GnuCOBOL：cobc 3.2 はバイトで数えます。`-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict`、`rm-strict` で実測し、可変形式（`-fformat=variable`）でも同じです。
 - Pro\*COBOL：バイト。ユーザーが 2026-12-22 に決めました（[COMP5 と FORMAT](#comp5-と-format) を参照）。
+- `COPY` の登録集と `EXEC SQL INCLUDE` のメンバーも、プログラムと同じように数えます。可変形式も同じで、1 桁目から 6 桁目と 7 桁目は固定形式と同じく一連番号と標識です。
 - ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）と UTF-8 のソースは Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
 - フォーマッター（`cobaltite format`）は今もこの表示幅でそろえます。
-- テスト：`fixed_format_columns_count_bytes_of_the_encoding` と `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+- テスト：`fixed_format_columns_count_bytes_of_the_encoding`、`byte_columns_in_copybooks_includes_and_variable_format`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+
+固定形式または可変形式の行で、テキストがどの領域にあるか分からないとき、プログラムは実行しません。プログラムを読むだけのコマンドは代わりに警告を出します（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
+
+- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7 桁目の後。注記行（`*` または `/`）ではテキストがすべて注記なので、6 と 7 桁目だけを見ます。Cobaltite がその方言で数える桁で、すべての方言に当てはまります。
+  - Micro Focus は、DBCS コードの 2 バイトを分割しないことをプログラマーの責任としています（HRLHLHDBCS01S015、Visual COBOL 11.0）。
+  - Enterprise COBOL は、DBCS 文字を含む語とリテラルを継続できません（SC27-8713-03、58 ページ）。
+  - cobc 3.2 は `-std=default`、`mf`、`ibm` でこうした行を拒否し、注記行ならコンパイルします（実測）。
+  - テスト `characters_across_the_end_of_an_area`。
+- 桁をバイトで数える方言で、72 桁目の終わり（可変形式と注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。テスト `characters_of_unknown_bytes_in_the_areas`。
+- これらの方言で、UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）の固定形式と可変形式：1 文字が 2 または 4 バイトで、そこでの桁が何かを述べるマニュアルはありません。Micro Focus はこうしたソースを読みますが（`SOURCE-ENCODING"UTF16"`、GUID-8D8BB85B）、そのページは桁について何も述べていません。自由形式は実行します。テスト `fixed_format_in_utf_16`。
 
 次のものは、ソースのバイトが分からないので拒否します：
 

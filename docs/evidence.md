@@ -1957,6 +1957,27 @@ Checked on 2026-12-22 (ledger T0154). Micro Focus counts the columns of a source
   - Not searched yet: ILE, RM/COBOL, Hitachi COBOL2002, NonStop, the ISO standards. They keep the columns of Koopa until a page is found.
   - Tests: `fixed_format_columns_count_bytes_of_the_encoding`, `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
 
+<a id="characters-across-the-end-of-an-area"></a>
+
+## Characters across the end of an area, characters of unknown bytes, and UTF-16 in the columns
+
+Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler takes a character which stands across the end of an area of fixed or variable format, or what a column is in UTF-16. So a program with such a line is not executed ([input.md](input.md#the-encoding-of-the-source)).
+
+- **Micro Focus.**
+  - Mixed literals: the programmer must keep the two bytes of a DBCS code from being split (Visual COBOL 11.0 Japanese, `HRLHLHDBCS01S015`).
+  - Object COBOL 4.1 Programmer's Guide, chapter 7 (`prnals.htm`): in the Editor "You cannot split DBCS characters across margin boundaries". This is about the editor, not the compiler.
+  - `SOURCE-ENCODING` takes `UTF16` (Visual COBOL 11.0 Japanese, `GUID-8D8BB85B`), and says nothing of columns or of the format of lines.
+- **IBM.** "The following items cannot be continued: DBCS user-defined words, DBCS literals, Alphanumeric literals containing DBCS characters, National literals containing DBCS characters" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, continuation lines, p. 58). Nothing on a character split at column 72.
+- **GnuCOBOL, measured** (cobc 3.2, MSYS2 build, `-std=default`, `mf` and `ibm`, EUC-JP, テ = X'A5C6'):
+  - X'A5' in column 72 and X'C6' in 73, after `DISPLAY 'C'`: "'?' is not defined", nothing compiled.
+  - The same inside a literal whose quote follows: "continuation character expected".
+  - X'A5' in column 6 and X'C6' in 7: "invalid indicator '?' at column 7".
+  - The same character at 72 and 73 of a comment line (`*` in column 7): compiled and run.
+  - Variable format (`-fformat=variable`): three EUC katakana of half width (six bytes) and `*` make a comment line; in Shift_JIS (three bytes) the line is program text.
+- **Unknown bytes.** A character decoded from the source whose bytes cannot be told again: U+FFFD for bytes which were no character, a character of JIS X 0212 in EUC-JP (three bytes; encoding_rs decodes them and never encodes them), or one which sequences of different lengths stand for. Where the columns are bytes, the area of the text after it is not known.
+- **Searched without a result:** Visual COBOL 11.0 Japanese (local, all pages) for pages with both DBCS and 分割: only `HRLHLHDBCS01S015` above, `HRLHLHDBCS01S011` (DBCS data in a program), the glossary and XML-INFORMATION, nothing on source columns. The IBM 6.4 Language Reference for DBCS with column 72, split, across and Area B: only the continuation rules above.
+- **What this means for Cobaltite.** `ProgramArea::problems` (crates/cobaltite-cobol) notes such lines; `run`, `compile` and `java` do not execute them, other commands warn. Tests: `characters_across_the_end_of_an_area`, `characters_of_unknown_bytes_in_the_areas`, `fixed_format_in_utf_16` (apps/cobaltite-cli/tests/input.rs).
+
 <a id="tsql"></a>
 
 ## T-SQL: the procedures which COBOL calls through OpenESQL
