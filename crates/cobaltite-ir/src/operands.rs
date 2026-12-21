@@ -743,7 +743,7 @@ impl Lowerer<'_> {
     /// whose last operation gives an intermediate result, as in a condition. `wanted`: the decimals which
     /// the statement needs at least, dmax.
     pub(crate) fn shaped(&self, e: &mut Expression, wanted: u32, node: &Tree) -> Result<Form> {
-        self.shaped_for(e, &[], wanted, false, node)
+        self.shaped_for(e, &[], wanted, None, node)
     }
 
     /// With ARITHMETIC"OSVS" an argument of a function is refused if it computes, as OS/VS COBOL has no
@@ -759,15 +759,15 @@ impl Lowerer<'_> {
 
     /// The same for an expression whose value goes to receivers with these decimals, and ROUNDED or not.
     /// `direct`: it goes to one receiver, into which its last operation stores, as "ADD ir5 TO ir1 yielding
-    /// Y" on p. 420 of GC26-3857-3.
-    pub(crate) fn shaped_for(&self, e: &mut Expression, receivers: &[(u32, bool)], operands: u32, direct: bool, node: &Tree) -> Result<Form> {
+    /// Y" on p. 420 of GC26-3857-3, unless TRUNC makes a single pair an intermediate result (p. 419).
+    pub(crate) fn shaped_for(&self, e: &mut Expression, receivers: &[(u32, bool)], operands: u32, direct: Option<crate::os_vs::Receiver>, node: &Tree) -> Result<Form> {
         let operands = operands.max(decimals(e));
         let plain = receivers.iter().map(|r| r.0).max().unwrap_or(0).max(operands);
         let wanted = receivers.iter().map(|r| r.0 + r.1 as u32).max().unwrap_or(0).max(operands);
         if self.rules.precision != Precision::OsVs {
             return Ok(shape(e, wanted, most_digits(&self.rules)));
         }
-        let top = if direct { crate::os_vs::Top::Direct { decimals: wanted } } else { crate::os_vs::Top::Intermediate };
+        let top = direct.map_or(crate::os_vs::Top::Intermediate, |r| crate::os_vs::Top::of(e, wanted, r));
         let s = crate::os_vs::Statement { dmax: plain, dmax_rounded: wanted, rounded: receivers.iter().any(|r| r.1), top };
         crate::os_vs::shape(e, &s).or_else(|why| error(node, format!("not supported: {why}")))
     }
@@ -839,11 +839,13 @@ impl Lowerer<'_> {
             return Ok(integer.filter(is_product).map_or_else(|| binary(Operator::Power, base.clone(), exponent), product));
         }
         let no = |what: &str| error(node, format!("not supported: {what}"));
-        // OS/VS COBOL: d1 * op2 decimals for an integral literal, dmax for others, which it does not tell how
-        // it computes (p. 420 of GC26-3857-3); Micro Focus may compute them in floating point (HRLHLPDF603S005).
+        // OS/VS COBOL: d1 * op2 decimals for an integral literal, dmax for others, whose value it does not tell
+        // how to compute (p. 420 of GC26-3857-3).
         if self.rules.precision == Precision::OsVs && !integer.is_some_and(|n| (1..=30).contains(&n)) {
-            return no("** with an exponent which is not an integral literal from 1 to 30, with ARITHMETIC\"OSVS\", as Appendix D of \
-                       IBM VS COBOL for OS/VS (GC26-3857-3, p. 420) does not tell how it is computed");
+            return no("** with an exponent which is not an integral literal from 1 to 30, with ARITHMETIC\"OSVS\": Appendix D of \
+                       IBM VS COBOL for OS/VS (GC26-3857-3, p. 420) gives such a power dmax decimals but does not tell how its \
+                       value is computed, which for an exponent with decimals, below 1, or known only when the statement runs (a data-name) \
+                       is no product of the base with itself");
         }
         let is_extended = self.rules.precision == Precision::Limited31;
         if is_extended && integer.is_none() {

@@ -1250,7 +1250,9 @@ impl Lowerer<'_> {
         if self.program.settings.has_host_arithmetic() {
             let mut quotient = binary(Operator::Divide, dividend.clone(), divisor.clone());
             if self.rules.precision == cobaltite_rules::Precision::OsVs {
-                self.shaped_for(&mut quotient, &[t.receiver()], 0, true, s)?;
+                // A single pair, which TRUNC can make an intermediate result (GC26-3857-3, p. 419).
+                let r = crate::os_vs::Receiver { pair: true, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand: false, stored: true };
+                self.shaped_for(&mut quotient, &[t.receiver()], 0, Some(r), s)?;
             } else {
                 shape(&mut quotient, t.decimals(), most_digits(&self.rules));
             }
@@ -1287,7 +1289,14 @@ impl Lowerer<'_> {
         let receivers: Vec<_> = targets.iter().map(Target::receiver).collect();
         // ARITHMETIC"OSVS": the last operation stores into the receiver if there is one, with GIVING or COMPUTE
         // (GC26-3857-3, p. 420); otherwise it is an intermediate result, as with ADD A B TO C.
-        let direct = matches!(update, Update::Replace) && targets.len() == 1;
+        let direct = (matches!(update, Update::Replace) && targets.len() == 1).then(|| crate::os_vs::Receiver {
+            pair: crate::os_vs::operations(&value) == 1,
+            binary: crate::os_vs::is_cut_binary(&targets[0].place),
+            ..Default::default()
+        });
+        // ADD A TO B: a single pair, unless the value is computed from several operands.
+        let alone = crate::os_vs::operations(&value) == 0;
+        let binary_operand = matches!(&value, Expression::Item(p) if crate::os_vs::is_cut_binary(p));
         if self.rules.precision == cobaltite_rules::Precision::OsVs
             && targets.iter().any(|t| is_floating(&t.place))
             && matches!(value, Expression::Binary { .. } | Expression::Negate(_))
@@ -1303,7 +1312,8 @@ impl Lowerer<'_> {
                 Update::Replace => None,
                 Update::With(operator) => {
                     let mut e = binary(operator, t.as_expression(s)?, Expression::Value(form));
-                    self.shaped_for(&mut e, &[t.receiver()], 0, true, s)?;
+                    let r = crate::os_vs::Receiver { pair: alone, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand, stored: false };
+                    self.shaped_for(&mut e, &[t.receiver()], 0, Some(r), s)?;
                     Some(e)
                 }
             };
@@ -1316,7 +1326,12 @@ impl Lowerer<'_> {
     /// For the program's own assignments, and those without other phrases.
     pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
         let target = Target { place: to, rounded: false };
-        if let Err(e) = self.shaped_for(&mut value, &[target.receiver()], 0, true, node) {
+        let r = crate::os_vs::Receiver {
+            pair: crate::os_vs::operations(&value) == 1,
+            binary: crate::os_vs::is_cut_binary(&target.place),
+            ..Default::default()
+        };
+        if let Err(e) = self.shaped_for(&mut value, &[target.receiver()], 0, Some(r), node) {
             self.fail(e);
             return;
         }

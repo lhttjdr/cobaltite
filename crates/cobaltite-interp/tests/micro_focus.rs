@@ -1952,6 +1952,47 @@ fn os_vs_arithmetic() {
     assert_eq!(shown(lowered(&format!("{os_vs} ARITHMETIC\"MF\""), quotient)), "4107\n");
 }
 
+/// ARITHMETIC"OSVS", GC26-3857-3 (1983) p. 419: "In the case of an arithmetic statement containing only a single
+/// pair of operands, no intermediate results are generated, except when the TRUNC option is specified for
+/// COMPUTATIONAL items." TRUNC cuts what goes into a COMPUTATIONAL receiving field to its picture (p. 67), as
+/// TRUNC"ANSI", the default of Micro Focus, does for COMP. Without an intermediate result Figure 105 (p. 421) does
+/// not count (the example "ADD ir5 TO ir1 yielding Y" on p. 420).
+#[test]
+fn os_vs_single_pair() {
+    let data = "01 C PIC 9 VALUE 3.\n01 D PIC 9 VALUE 2.\n01 Y PIC 9V99.\n01 CB PIC 9 COMP VALUE 3.\n01 DB PIC 9 COMP VALUE 2.\n\
+                01 YB PIC 9V99 COMP VALUE 0.\n01 RB PIC 9V99 COMP VALUE 0.\n01 L PIC 9(18) VALUE 123456789012345678.\n01 Z PIC 9(18).\n\
+                01 G PIC 9(9)V9(9) VALUE 0.000000001.\n01 H PIC 9(4)V9(9) VALUE 0.000000001.\n01 S PIC V9(18).\n\
+                01 F COMP-2 VALUE 1.5E0.";
+    let lowered = |procedure: &str| lowered_as(&fixed("ARITHMETIC\"OSVS\"", data, procedure), SourceFormat::FIXED, None);
+    let refused = |procedure: &str, why: &[&str]| {
+        let e = lowered(procedure).unwrap_err();
+        assert!(e.iter().any(|e| why.iter().all(|w| e.contains(w))), "{procedure}: {e:?}");
+    };
+    // p. 419: into a COMP item the single pair gives an intermediate result, whose quotient has dmax decimals,
+    // 2 or 3 as ROUNDED counts in dmax or not, which the appendix does not tell. Into a DISPLAY item it is
+    // stored itself, rounded from the exact quotient.
+    refused("    COMPUTE YB ROUNDED = DB / CB", &["whether ROUNDED counts in dmax", "single pair of operands into a COMPUTATIONAL item under TRUNC (GC26-3857-3, p. 419)"]);
+    assert_eq!(shown(lowered("    COMPUTE Y ROUNDED = D / C\n    DISPLAY Y")), "067\n");
+    assert_eq!(shown(lowered("    COMPUTE YB = DB / CB\n    DISPLAY YB")), "066\n");
+    assert_eq!(shown(lowered("    ADD DB TO YB\n    DISPLAY YB")), "200\n");
+    // Whether TRUNC counts for a COMP operand into another receiver p. 419 does not tell: refused where that
+    // changes the result, as here, and done where it does not.
+    refused("    COMPUTE Y ROUNDED = DB / CB", &["does not tell whether that counts for an operand", "whether ROUNDED counts in dmax"]);
+    assert_eq!(shown(lowered("    COMPUTE Y = DB / CB\n    DISPLAY Y")), "066\n");
+    // DIVIDE with REMAINDER computes the quotient for its receiver, so an intermediate result with other
+    // decimals is refused.
+    refused("    DIVIDE DB BY CB GIVING YB ROUNDED REMAINDER RB", &["DIVIDE with REMAINDER into a COMPUTATIONAL quotient"]);
+    // Stored into the receiver itself: neither Figure 105 nor its 30 digits count. G * H has 13 places before
+    // the point and 18 after it, and as an intermediate result it would keep 17 decimals (os_vs_arithmetic).
+    assert_eq!(shown(lowered("    COMPUTE S = G * H\n    DISPLAY S")), "000000000000000001\n");
+    // More than 18 places are not told for Micro Focus (HRLHLPDF603S005), but that is no intermediate result.
+    refused("    COMPUTE Z = L * 10", &["an operation which stores into the receiver and can have 19 digits before the point"]);
+    // Floating point with its own reason (an item which is not a number is refused before, by the semantics).
+    refused("    COMPUTE F = D + 1", &["for a floating-point receiver"]);
+    refused("    COMPUTE Y = F * 2 + 1", &["floating-point item F"]);
+    refused("    COMPUTE Y = D ** C + 1", &["known only when the statement runs (a data-name)"]);
+}
+
 /// NOSEG (HRCDRHCDIR5V): all segments are 0, so that none is as at first each time control comes to it.
 #[test]
 fn no_segments() {
