@@ -831,7 +831,7 @@ impl Resolver<'_> {
         let mut own = true;
         while let Some(id) = program {
             let p = &self.model.programs[id];
-            if let Some(c) = p.constants.iter().rfind(|c| c.name == name && (own || c.global)) {
+            if let Some(c) = p.constants.iter().rfind(|c| c.name == name && (own || c.global || p.is_object)) {
                 return Some(c.value.clone());
             }
             own = false;

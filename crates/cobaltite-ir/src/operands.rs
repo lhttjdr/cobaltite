@@ -666,7 +666,7 @@ impl Lowerer<'_> {
         })
     }
 
-    fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
+    pub(crate) fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
         if let Some(register) = self.when_compiled_register(node) {
             return Ok(register);
         }

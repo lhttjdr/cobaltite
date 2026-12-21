@@ -142,6 +142,39 @@ fn program(
     if let Some(d) = part(unit, "objectSection").filter(|_| unit.has_child("classDefinition")) {
         p.environment(&d);
     }
+    // [MF OO COBOL] The constant-names of the Object-Storage Section of the class object,
+    // which "may be used wherever a literal appears in a format" and "can only be used after
+    // it has been described" (Constant-names, GUID-286A88B5 of Visual COBOL 11.0), and which are
+    // replaced by their values (8.1.1 of lrpdf4 of Object COBOL 4.1), so no data, which "may only
+    // be accessed in class methods" (17.9.1 of lrooxt of Object COBOL 4.1), are used in
+    // the instance methods and instance data of the class: the source of the class library of
+    // Personal COBOL for Windows 1.1 (1996) declares "maxNumberBytes" and "objectReferenceSize"
+    // so and uses them so (base.cbl, chararry.cbl, associtn.cbl). The class object's data is
+    // copied into the subclass by WITH DATA, which is where a subclass gets them.
+    if rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus) && unit.is_node_named("instanceDefinition") {
+        if let Some(class) = parent {
+            let factory = before.iter().position(|q| {
+                q.parent == Some(class) && (q.node.is_node_named("classObjectDefinition") || q.node.is_node_named("factoryDefinition"))
+            });
+            if let Some(factory) = factory {
+                for c in &before[factory].constants {
+                    if c.by_directive || p.names.contains_key(&c.name) {
+                        continue;
+                    }
+                    let name = c.name.clone();
+                    p.constants.push(Constant {
+                        name: name.clone(),
+                        node: c.node.clone(),
+                        name_node: c.name_node.clone(),
+                        global: c.global,
+                        value: c.value.clone(),
+                        by_directive: c.by_directive,
+                    });
+                    p.define(&name, Definition::Constant(p.constants.len() - 1));
+                }
+            }
+        }
+    }
     // [MF OO COBOL] The data of a CLASS-OBJECT comes first (HRLHLHOOXT05).
     if let Some(d) = unit.child_named("objectStorageSection").filter(|_| unit.is_node_named("classObjectDefinition")) {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
@@ -1491,9 +1524,28 @@ impl DataBuilder<'_> {
                 parent = p.parent;
                 Some(p)
             });
-            let global = |p: &'_ Program| p.constants.iter().rfind(|c| c.global && c.name == name).map(|c| c.value.clone());
-            own.map(|c| c.value.clone()).or_else(|| around.into_iter().find_map(global))?.parse().ok()
+            // A constant of a class, object or factory is seen by its methods as its items are.
+            let global = |p: &'_ Program| p.constants.iter().rfind(|c| (c.global || p.is_object) && c.name == name).map(|c| c.value.clone());
+            let value = own.map(|c| c.value.clone()).or_else(|| around.into_iter().find_map(global))?;
+            value.parse().ok().or_else(|| self.hexadecimal_number(&value))
         })
+    }
+
+    /// [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
+    /// literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal
+    /// digits must be even" (HRLHLHCLANU014F002): H"0FFFFFFF", the maxNumberBytes of base.cbl of
+    /// Personal COBOL 1.1, is 268435455. With ACU H"..." is alphanumeric, as in cobaltite-ir.
+    fn hexadecimal_number(&self, text: &str) -> Option<u64> {
+        let settings = &self.p.settings;
+        let is_micro_focus = settings.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"));
+        if !is_micro_focus || settings.acu {
+            return None;
+        }
+        let quoted = text.strip_prefix(['H', 'h'])?;
+        let quote = quoted.chars().next().filter(|q| matches!(q, '"' | '\''))?;
+        let digits = quoted.strip_prefix(quote)?.strip_suffix(quote)?;
+        let even = digits.len() % 2 == 0 && (2..=16).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_hexdigit());
+        u64::from_str_radix(digits, 16).ok().filter(|_| even)
     }
 
     fn condition(&mut self, node: &Rc<Tree>, name_node: Option<Rc<Tree>>) {

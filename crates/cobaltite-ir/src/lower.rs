@@ -1302,6 +1302,17 @@ impl<'a> Lowerer<'a> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
         let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
+        // [MF] "A constant-name may be used wherever a literal appears in a format. Its effect is
+        // as if the literal in the VALUE clause of its data description had been written instead"
+        // (Constant-names, GUID-286A88B5 of Visual COBOL 11.0): VALUE objectReferenceSize in
+        // bag.cbl of Personal COBOL 1.1. A data item is no literal.
+        let named_constant = match one.is_node_named("constant") {
+            true => match self.named(&only(one)?)? {
+                Operand::Item(_) | Operand::Function(_) => return error(one, format!("{} is no literal nor constant, which a VALUE clause needs", text_of(one))),
+                constant => Some(constant),
+            },
+            false => None,
+        };
         let (kind, layout) = (self.kind(id)?, self.layout(id, &item.node)?);
         match (&*kind, crate::pointers::is_null(one)) {
             (Kind::Pointer(_) | Kind::Object, true) => return self.everywhere(id, vec![0; layout.size as usize]),
@@ -1313,6 +1324,7 @@ impl<'a> Lowerer<'a> {
         // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
         let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), _)).then_some(false));
         let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
+            _ if named_constant.is_some() => named_constant.clone().expect("a constant"),
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
             (Some(_), _) if self.rules.is_limited() => {
                 return error(&clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");
