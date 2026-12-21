@@ -99,12 +99,15 @@ struct Raised {
     chained: bool,
     /// ORA-01422 of a SELECT INTO which found more than one row.
     exact: bool,
+    /// An error which no exception handler catches (measured: ORA-06504 of a cursor variable FOR
+    /// loop escapes every handler, unlike FETCH).
+    uncatchable: bool,
 }
 
 impl Raised {
     fn new(code: i32, message: String) -> Raised {
         let sqlcode = if code == 1403 { 100 } else { -code };
-        Raised { code, sqlcode, message, user: None, lines: Vec::new(), cause: None, chained: false, exact: false }
+        Raised { code, sqlcode, message, user: None, lines: Vec::new(), cause: None, chained: false, exact: false, uncatchable: false }
     }
 
     /// The error stack: the message, its ORA-06512 lines and those of its cause.
@@ -254,6 +257,14 @@ fn raised(code: i32, message: &str, _at: Pos) -> Stop {
     Stop::Raised(Raised::new(code, message.into()))
 }
 
+/// ROWTYPE_MISMATCH of a cursor variable FOR loop: measured on Oracle Database Free 23.26.4, no
+/// exception handler catches it (unlike the same error of FETCH).
+fn cursor_var_for_mismatch() -> Stop {
+    let mut r = Raised::new(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match".into());
+    r.uncatchable = true;
+    Stop::Raised(r)
+}
+
 fn not_yet(what: &str) -> Stop {
     Stop::Refused(format!("not supported yet in PL/SQL: {what}"))
 }
@@ -394,6 +405,17 @@ fn cell_value(b: &Bind) -> Done<Value> {
         None => Ok(Value::Null),
         Some(x) if b.kind == BindKind::Number => Ok(Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?)),
         Some(x) => Ok(Value::text(x.clone())),
+    }
+}
+
+/// A LIMIT value as Oracle shows it in PLS-00438: NULL with a space before it, a text literal as
+/// its text, a number as written.
+fn limit_text(e: &Expr) -> String {
+    match &e.kind {
+        ExprKind::Null => " NULL".into(),
+        ExprKind::Text(t) => t.clone(),
+        ExprKind::Number(n) => n.clone(),
+        _ => target_text(e),
     }
 }
 
@@ -629,10 +651,6 @@ fn strong_column_family(code: i32) -> Result<Family, Stop> {
     }
 }
 
-fn column_types(columns: &[Column]) -> Result<Vec<Type>, Stop> {
-    columns.iter().map(|c| column_type(c.code)).collect()
-}
-
 /// The record type of the implicit record of a cursor FOR loop (LR 23, ch. 14, "Cursor FOR LOOP
 /// Statement"), from the columns of its query.
 fn record_type_of(columns: &[Column], name: &str, next_type: &mut u32) -> Result<Type, Stop> {
@@ -645,16 +663,18 @@ fn record_type_of(columns: &[Column], name: &str, next_type: &mut u32) -> Result
 }
 
 /// The control of a cursor FOR loop (LR 23, ch. 14, "Cursor FOR LOOP Statement"): a query in
-/// parentheses, or a single expression which is an explicit cursor, with or without arguments.
+/// parentheses, a single expression which is an explicit cursor, with or without arguments, or a
+/// cursor variable.
 enum CursorControl<'e> {
     Query(&'e SqlStatement, &'e IterationControl),
     Explicit { name: &'e [Name], arguments: &'e [Expr], control: &'e IterationControl },
+    Variable { name: &'e [Name], control: &'e IterationControl },
 }
 
 impl CursorControl<'_> {
     fn control(&self) -> &IterationControl {
         match self {
-            CursorControl::Query(_, c) | CursorControl::Explicit { control: c, .. } => c,
+            CursorControl::Query(_, c) | CursorControl::Explicit { control: c, .. } | CursorControl::Variable { control: c, .. } => c,
         }
     }
 }
@@ -1019,25 +1039,12 @@ impl Machine<'_> {
                 };
                 match self.find_cursor(name) {
                     Some(CursorPlace::Explicit { .. }) => Some(CursorControl::Explicit { name, arguments, control: c }),
+                    Some(CursorPlace::Variable(_)) if arguments.is_empty() => Some(CursorControl::Variable { name, control: c }),
                     _ => None,
                 }
             }
             _ => None,
         }
-    }
-
-    /// The cursor variable of a cursor FOR loop over a cursor variable, `FOR r IN cv`: a weak
-    /// cursor variable needs the type of its iterand (measured: PLS-00859 at the variable).
-    fn cursor_variable_control<'e>(&self, controls: &'e [IterationControl]) -> Option<&'e [Name]> {
-        if controls.len() != 1 {
-            return None;
-        }
-        let IterationKind::Single { repeat: false, expr } = &controls[0].kind else { return None };
-        let name = match &expr.kind {
-            ExprKind::Name(n) => n.as_slice(),
-            _ => return None,
-        };
-        matches!(self.find_cursor(name), Some(CursorPlace::Variable(_))).then_some(name)
     }
 
     /// The identity of the cursor of a cursor variable, if it has one open or closed.
@@ -2327,6 +2334,52 @@ impl<'a> Checker<'_, '_, 'a> {
         ok
     }
 
+    /// Checks a target of FETCH ... BULK COLLECT INTO (LR 23, ch. 13, "BULK COLLECT Clause"): a
+    /// collection of numbers or texts, not an associative array by VARCHAR2 (measured on Oracle
+    /// Database Free 23.26.4: PLS-00497 for a scalar target, PLS-00657 for VARCHAR2 keys).
+    fn check_fetch_bulk_target(&mut self, t: &Expr) {
+        if let ExprKind::Name(n) = &t.kind {
+            let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+            match self.m.find(n) {
+                None => {
+                    self.errors.push(Compiled { at: t.at, pls: 201, message: format!("identifier '{}' must be declared", n[0].text), then: Then::Nothing });
+                    return;
+                }
+                Some(p) if self.m.variable(p).constant => {
+                    self.errors.push(Compiled { at: t.at, pls: 403, message: format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement"), then: Then::Nothing });
+                    return;
+                }
+                _ => {}
+            }
+        }
+        let Some(ty) = composite::type_of(self.m, t) else {
+            self.refuse(format!("this target of FETCH BULK COLLECT (line {}, column {})", t.at.line, t.at.column));
+            return;
+        };
+        match ty {
+            Type::Collection(c) => {
+                if matches!(c.kind, CollectionKind::Associative { by_text: Some(_) }) {
+                    self.errors.push(Compiled {
+                        at: t.at,
+                        pls: 657,
+                        message: "Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.".into(),
+                        then: Then::Nothing,
+                    });
+                } else if !matches!(c.element.family(), Family::Number | Family::Text) {
+                    self.refuse(format!("BULK COLLECT into a collection of elements other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
+                }
+            }
+            _ => {
+                self.errors.push(Compiled {
+                    at: t.at,
+                    pls: 497,
+                    message: "cannot mix between single row and multi-row (BULK) in INTO list".into(),
+                    then: Then::Nothing,
+                });
+            }
+        }
+    }
+
     /// Checks the actual parameters of OPEN of an explicit cursor (LR 23, "OPEN Statement"): the
     /// count, the names of named parameters, the defaults, and the types.
     fn check_cursor_args(&mut self, cursor_name: &Name, params: &[CursorParam], param_types: &[Type], arguments: &[Expr], s: &Statement) -> bool {
@@ -3078,7 +3131,7 @@ impl<'a> Checker<'_, '_, 'a> {
             self.refuse("a cursor FOR loop with more than one iterand".into());
             return true;
         }
-        let (columns, name) = match control {
+        let iter_type = match control {
             CursorControl::Query(q, _) => {
                 let Some(r) = self.check_query(q, s.at, s.at) else { return true };
                 let columns = match self.m.sql.describe(&r.text) {
@@ -3093,7 +3146,25 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 };
                 self.m.described.insert((self.m.sql_scope, s.at), columns.clone());
-                (columns, "query".to_string())
+                let mut next_type = self.m.next_type;
+                let rec = record_type_of(&columns, "query", &mut next_type);
+                let rec = match rec {
+                    Ok(t) => t,
+                    Err(Stop::Refused(why)) => {
+                        self.refuse(why);
+                        return true;
+                    }
+                    Err(Stop::Compiled(c)) => {
+                        self.errors.push(c);
+                        return true;
+                    }
+                    Err(_) => {
+                        self.refuse("this cursor FOR loop".into());
+                        return true;
+                    }
+                };
+                self.m.next_type = next_type;
+                rec
             }
             CursorControl::Explicit { name, arguments, .. } => {
                 let Some(CursorPlace::Explicit { frame, at }) = self.m.find_cursor(name) else { return true };
@@ -3120,7 +3191,43 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 };
                 self.m.described.insert((self.m.sql_scope, decl_at), columns.clone());
-                (columns, name[0].text.clone())
+                let mut next_type = self.m.next_type;
+                let rec = record_type_of(&columns, &name[0].text, &mut next_type);
+                let rec = match rec {
+                    Ok(t) => t,
+                    Err(Stop::Refused(why)) => {
+                        self.refuse(why);
+                        return true;
+                    }
+                    Err(Stop::Compiled(c)) => {
+                        self.errors.push(c);
+                        return true;
+                    }
+                    Err(_) => {
+                        self.refuse("this cursor FOR loop".into());
+                        return true;
+                    }
+                };
+                self.m.next_type = next_type;
+                rec
+            }
+            CursorControl::Variable { name, .. } => {
+                let Some(CursorPlace::Variable(p)) = self.m.find_cursor(name) else { return true };
+                let var_ty = self.m.variable(p).data_type.clone();
+                match &iterands[0].data_type {
+                    Some(dt) => match self.variable_type(dt) {
+                        Some((ty, _)) => ty,
+                        None => return true,
+                    },
+                    None => match strong_cursor_row(&var_ty) {
+                        Some(rec) => Type::Record(rec),
+                        None => {
+                            let message = "No iterand type was specified for a weak Cursor Variable iteration control.".into();
+                            self.errors.push(Compiled { at: name[0].at, pls: 859, message, then: ignored });
+                            return true;
+                        }
+                    },
+                }
             }
         };
         if let Some(c) = &control.control().stopping {
@@ -3129,25 +3236,8 @@ impl<'a> Checker<'_, '_, 'a> {
         if let Some(c) = &control.control().skipping {
             self.condition(c, s.at);
         }
-        let mut next_type = self.m.next_type;
-        let rec_type = match record_type_of(&columns, &name, &mut next_type) {
-            Ok(t) => t,
-            Err(Stop::Refused(why)) => {
-                self.refuse(why);
-                return true;
-            }
-            Err(Stop::Compiled(c)) => {
-                self.errors.push(c);
-                return true;
-            }
-            Err(_) => {
-                self.refuse("this cursor FOR loop".into());
-                return true;
-            }
-        };
-        self.m.next_type = next_type;
         let labels = s.labels.iter().map(|l| l.text.clone()).collect();
-        let variables = vec![Variable { name: iterands[0].name.text.clone(), data_type: rec_type, value: Value::Null, constant: false, not_null: false, at: iterands[0].name.at }];
+        let variables = vec![Variable { name: iterands[0].name.text.clone(), data_type: iter_type, value: Value::Null, constant: false, not_null: false, at: iterands[0].name.at }];
         self.m.frames.push(Frame { labels, variables, ..Frame::default() });
         self.loop_body(&s.labels, body);
         self.m.frames.pop();
@@ -3502,38 +3592,46 @@ impl<'a> Checker<'_, '_, 'a> {
                         let strong = strong_cursor_row(&ty);
                         match query {
                             OpenForQuery::Static(q) => {
-                                let r = self.check_query(q, s.at, s.at);
-                                if let (Some(row), Some(r)) = (&strong, &r) {
-                                    if r.columns.is_empty() {
-                                        self.refuse(format!(
-                                            "a strong REF CURSOR opened for a query without a database, which alone tells the types of its columns (line {}, column {})",
-                                            cursor[0].at.line, cursor[0].at.column
-                                        ));
-                                    } else {
-                                        let mut ok = r.columns.len() == row.fields.len();
-                                        if ok {
-                                            for (code, field) in r.columns.iter().zip(&row.fields) {
-                                                match strong_column_family(*code) {
-                                                    Ok(family) => {
-                                                        if !assignable(family, field.data_type.family()) {
+                                if q.bulk || q.into.is_some() {
+                                    let what = if q.bulk { "BULK COLLECT" } else { "INTO" };
+                                    self.refuse(format!(
+                                        "OPEN FOR a static query with {what}, which Oracle Database Free 23.26.4 rejects as SQL syntax ORA-03049 (measured) (line {}, column {})",
+                                        cursor[0].at.line, cursor[0].at.column
+                                    ));
+                                } else {
+                                    let r = self.check_query(q, s.at, s.at);
+                                    if let (Some(row), Some(r)) = (&strong, &r) {
+                                        if r.columns.is_empty() {
+                                            self.refuse(format!(
+                                                "a strong REF CURSOR opened for a query without a database, which alone tells the types of its columns (line {}, column {})",
+                                                cursor[0].at.line, cursor[0].at.column
+                                            ));
+                                        } else {
+                                            let mut ok = r.columns.len() == row.fields.len();
+                                            if ok {
+                                                for (code, field) in r.columns.iter().zip(&row.fields) {
+                                                    match strong_column_family(*code) {
+                                                        Ok(family) => {
+                                                            if !assignable(family, field.data_type.family()) {
+                                                                ok = false;
+                                                                break;
+                                                            }
+                                                        }
+                                                        Err(Stop::Refused(why)) => {
+                                                            self.refuse(why);
+                                                            ok = true;
+                                                            break;
+                                                        }
+                                                        Err(_) => {
                                                             ok = false;
                                                             break;
                                                         }
                                                     }
-                                                    Err(Stop::Refused(why)) => {
-                                                        self.refuse(why);
-                                                        ok = true;
-                                                        break;
-                                                    }
-                                                    Err(_) => {
-                                                        ok = false;
-                                                        break;
-                                                    }
                                                 }
                                             }
-                                        }
-                                        if !ok {
-                                            self.errors.push(Compiled { at: q.tokens[0].at, pls: 382, message: "expression is of wrong type".into(), then: ignored.clone() });
+                                            if !ok {
+                                                self.errors.push(Compiled { at: q.tokens[0].at, pls: 382, message: "expression is of wrong type".into(), then: ignored.clone() });
+                                            }
                                         }
                                     }
                                 }
@@ -3557,8 +3655,16 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
             }
-            StatementKind::Fetch { cursor, targets } => {
+            StatementKind::Fetch { cursor, targets, bulk, limit } => {
                 let ignored = Then::SqlIgnored(s.at);
+                if limit.is_some() && !*bulk {
+                    self.errors.push(Compiled { at: s.at, pls: 439, message: "A LIMIT clause must be used within a BULK FETCH".into(), then: ignored.clone() });
+                } else if let Some(e) = limit {
+                    if self.operand(e, s.at) && family_of(self.m, e) != Some(Family::Number) {
+                        let message = format!("value in LIMIT clause: '{}' use is invalid", limit_text(e));
+                        self.errors.push(Compiled { at: s.at, pls: 438, message, then: ignored.clone() });
+                    }
+                }
                 match self.m.find_cursor(cursor) {
                     None => {
                         let message = format!("identifier '{}' must be declared", cursor[0].text);
@@ -3570,32 +3676,51 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                     Some(CursorPlace::Explicit { frame, at }) => {
                         let decl_at = self.m.frames[frame].cursors[at].at;
-                        self.check_targets(targets, s.at, &ignored);
-                        if let Some(r) = self.m.resolved.get(&(self.m.sql_scope, decl_at)) {
-                            if !r.columns.is_empty() && r.columns.len() != targets.len() {
-                                self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                        let wrong_count = self
+                            .m
+                            .resolved
+                            .get(&(self.m.sql_scope, decl_at))
+                            .is_some_and(|r| !r.columns.is_empty() && r.columns.len() != targets.len());
+                        if wrong_count {
+                            self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                        } else if *bulk {
+                            for t in targets {
+                                self.check_fetch_bulk_target(t);
                             }
+                        } else {
+                            self.check_targets(targets, s.at, &ignored);
                         }
                     }
                     Some(CursorPlace::Variable(p)) => {
                         let ty = self.m.variable(p).data_type.clone();
-                        let mismatch = if let Some(row) = strong_cursor_row(&ty) {
-                            let expected = if targets.len() == 1 {
-                                match composite::type_of(self.m, &targets[0]) {
-                                    Some(Type::Record(rec)) => rec.fields.len(),
-                                    _ => 1,
-                                }
+                        if *bulk {
+                            let mismatch = strong_cursor_row(&ty).is_some_and(|row| row.fields.len() != targets.len());
+                            if mismatch {
+                                self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
                             } else {
-                                targets.len()
+                                for t in targets {
+                                    self.check_fetch_bulk_target(t);
+                                }
+                            }
+                        } else {
+                            let mismatch = if let Some(row) = strong_cursor_row(&ty) {
+                                let expected = if targets.len() == 1 {
+                                    match composite::type_of(self.m, &targets[0]) {
+                                        Some(Type::Record(rec)) => rec.fields.len(),
+                                        _ => 1,
+                                    }
+                                } else {
+                                    targets.len()
+                                };
+                                row.fields.len() != expected
+                            } else {
+                                false
                             };
-                            row.fields.len() != expected
-                        } else {
-                            false
-                        };
-                        if mismatch {
-                            self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
-                        } else {
-                            self.check_targets(targets, s.at, &ignored);
+                            if mismatch {
+                                self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
+                            } else {
+                                self.check_targets(targets, s.at, &ignored);
+                            }
                         }
                     }
                 }
@@ -3614,10 +3739,16 @@ impl<'a> Checker<'_, '_, 'a> {
                     _ => {}
                 }
             }
-            StatementKind::ExecuteImmediate { sql, into, using, returning } => {
+            StatementKind::ExecuteImmediate { sql, into, using, returning, bulk } => {
                 let ignored = Then::SqlIgnored(s.at);
                 self.operand(sql, s.at);
-                self.check_targets(into, s.at, &ignored);
+                if *bulk {
+                    for t in into {
+                        self.check_fetch_bulk_target(t);
+                    }
+                } else {
+                    self.check_targets(into, s.at, &ignored);
+                }
                 self.check_targets(returning, s.at, &ignored);
                 if !into.is_empty() {
                     for a in using {
@@ -3668,13 +3799,6 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             StatementKind::For { iterands, controls, body } => {
                 let ignored = Then::StatementIgnored(s.at);
-                if iterands.len() == 1 && iterands[0].data_type.is_none() {
-                    if let Some(name) = self.m.cursor_variable_control(controls) {
-                        let message = "No iterand type was specified for a weak Cursor Variable iteration control.".into();
-                        self.errors.push(Compiled { at: name[0].at, pls: 859, message, then: ignored });
-                        return;
-                    }
-                }
                 if let Some(control) = self.m.cursor_control(controls) {
                     if self.check_cursor_for(iterands, &control, body, s) {
                         return;
@@ -5398,8 +5522,9 @@ impl Machine<'_> {
         Ok(())
     }
 
-    /// FETCH cursor INTO targets (LR 23, ch. 14, "FETCH Statement").
-    fn fetch_cursor(&mut self, cursor: &[Name], targets: &[Expr], at: Pos) -> Done<()> {
+    /// FETCH cursor [BULK COLLECT] INTO targets [LIMIT n] (LR 23, ch. 14, "FETCH Statement"; ch.
+    /// 13, "BULK COLLECT Clause").
+    fn fetch_cursor(&mut self, cursor: &[Name], targets: &[Expr], bulk: bool, limit: Option<&Expr>, at: Pos) -> Done<()> {
         let invalid = || raised(1001, "ORA-01001: cursor number is invalid or does not exist", at);
         let Some(place) = self.find_cursor(cursor) else {
             return Err(Stop::Refused("FETCH of a cursor which is not declared".into()));
@@ -5408,6 +5533,51 @@ impl Machine<'_> {
             Some(st) if st.open => st.handle.ok_or_else(invalid)?,
             _ => return Err(invalid()),
         };
+        if bulk {
+            let limit = match limit {
+                None => None,
+                Some(e) => match self.value(e)? {
+                    Value::Null => return Err(raised(6500, "ORA-06500: PL/SQL: storage error", at)),
+                    Value::Number(n) => match n.as_integer() {
+                        Some(i) if i > 0 => Some(i as usize),
+                        Some(_) => return Err(raised(6502, "ORA-06502: PL/SQL: value or conversion error", at)),
+                        None => return Err(raised(6502, "ORA-06502: PL/SQL: value or conversion error", at)),
+                    },
+                    Value::Integer(i, _) if i > 0 => Some(i as usize),
+                    Value::Integer(_, _) => return Err(raised(6502, "ORA-06502: PL/SQL: value or conversion error", at)),
+                    _ => return Err(not_yet("a LIMIT of BULK COLLECT which is not a number")),
+                },
+            };
+            let mut rows: Vec<Vec<Bind>> = Vec::new();
+            let mut reached_end = false;
+            loop {
+                if let Some(n) = limit {
+                    if rows.len() >= n {
+                        break;
+                    }
+                }
+                let row = match self.sql.fetch(handle) {
+                    Ok(row) => row,
+                    Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
+                    Err(Failed::Database { code, message }) => return Err(Stop::Raised(Raised::new(code, message))),
+                };
+                let Some(row) = row else {
+                    reached_end = true;
+                    break;
+                };
+                if row.len() != targets.len() {
+                    return Err(raised(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", at));
+                }
+                rows.push(row);
+            }
+            let count = rows.len();
+            self.bulk_into_targets(targets, &rows, at)?;
+            if let Some(st) = self.cursor_state_mut(place) {
+                st.found = Some(!reached_end && count > 0);
+                st.rowcount += count as u64;
+            }
+            return Ok(());
+        }
         let row = match self.sql.fetch(handle) {
             Ok(row) => row,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
@@ -5484,7 +5654,7 @@ impl Machine<'_> {
 
     /// EXECUTE IMMEDIATE of a dynamic statement or block (LR 23, ch. 14, "EXECUTE IMMEDIATE
     /// Statement"; ch. 8, "Native Dynamic SQL").
-    fn execute_immediate(&mut self, sql: &Expr, into: &[Expr], using: &[UsingArg], returning: &[Expr], at: Pos) -> Done<()> {
+    fn execute_immediate(&mut self, sql: &Expr, into: &[Expr], using: &[UsingArg], returning: &[Expr], bulk: bool, at: Pos) -> Done<()> {
         let v = self.value(sql)?;
         let text = as_text(&v, sql.at)?;
         if is_dynamic_block(&text) {
@@ -5534,6 +5704,27 @@ impl Machine<'_> {
         }
         let first = first_word(&text);
         let is_query = first == "SELECT" || first == "WITH";
+        if bulk {
+            if !is_query {
+                return Err(not_yet("BULK COLLECT of EXECUTE IMMEDIATE which is not a query"));
+            }
+            check_dynamic_binds(placeholder_names(&text).len(), using.len(), at)?;
+            let binds = self.dynamic_binds(&text, using)?;
+            let db_text = rewrite_dynamic_placeholders(&text);
+            let call = SqlCall { text: &db_text, written: &text, binds: &binds, query: true, dynamic: true };
+            let done = match self.sql.execute_bulk(&call) {
+                Ok(done) => done,
+                Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
+                Err(Failed::Database { code, message }) => {
+                    self.rowcount = Some(0);
+                    return Err(Stop::Raised(Raised::new(code, message)));
+                }
+            };
+            let rows = done.rows;
+            self.bulk_into_targets(into, &rows, at)?;
+            self.rowcount = Some(rows.len() as u64);
+            return Ok(());
+        }
         if !into.is_empty() {
             check_dynamic_binds(placeholder_names(&text).len(), using.len(), at)?;
             let binds = self.dynamic_binds(&text, using)?;
@@ -5676,12 +5867,18 @@ impl Machine<'_> {
     /// the values of its column, converted to its element type by `fitted` (measured: a number
     /// into a collection of VARCHAR2, and a text into one of NUMBER).
     fn bulk_into(&mut self, q: &SqlStatement, rows: &[Vec<Bind>], at: Pos) -> Done<()> {
+        self.bulk_into_targets(&q.targets, rows, at)
+    }
+
+    /// Assigns the rows of BULK COLLECT to their collection targets (LR 23, ch. 13, "BULK COLLECT
+    /// Clause"): each target collection replaces what it had.
+    fn bulk_into_targets(&mut self, targets: &[Expr], rows: &[Vec<Bind>], at: Pos) -> Done<()> {
         for row in rows {
-            if row.len() != q.targets.len() {
+            if row.len() != targets.len() {
                 return Err(not_yet("a row whose columns are not one for each target of INTO"));
             }
         }
-        for (i, t) in q.targets.iter().enumerate() {
+        for (i, t) in targets.iter().enumerate() {
             let (ty, path) = match &t.kind {
                 ExprKind::Name(_) | ExprKind::Bind(_) if self.designate(t).is_none() => {
                     let p = self.place(t)?;
@@ -5947,6 +6144,9 @@ impl Machine<'_> {
     /// the handler of NO_DATA_FOUND of a block in the handler of ZERO_DIVIDE is ORA-01422 alone),
     /// which no page explains.
     fn handled(&mut self, handlers: &[Handler], r: Raised) -> Done<()> {
+        if r.uncatchable {
+            return Err(Stop::Raised(r));
+        }
         let Some(h) = handlers.iter().find(|h| self.handles(h, &r)) else { return Err(Stop::Raised(r)) };
         self.handling.push(r);
         let done = self.sequence(&h.body.statements);
@@ -6133,14 +6333,14 @@ impl Machine<'_> {
         if iterands.len() != 1 {
             return Ok(false);
         }
-        let (handle, columns, explicit_name, name) = match control {
+        let (handle, columns, explicit_name, record_name, variable_place, variable_type) = match control {
             CursorControl::Query(_, _) => {
                 let r = self.resolved.get(&(self.sql_scope, at)).cloned().ok_or_else(|| not_yet("a query of a cursor FOR loop which was not resolved"))?;
                 let binds = self.resolved_binds(&r)?;
                 let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: true, dynamic: false };
                 let handle = self.open_sql(&call)?;
                 let columns = self.described.get(&(self.sql_scope, at)).cloned().ok_or_else(|| not_yet("the columns of a cursor FOR loop which were not described"))?;
-                (handle, columns, None, "query".to_string())
+                (handle, Some(columns), None, "query".to_string(), None, None)
             }
             CursorControl::Explicit { name, arguments, .. } => {
                 let Some(CursorPlace::Explicit { frame, at: c_at }) = self.find_cursor(name) else {
@@ -6154,34 +6354,55 @@ impl Machine<'_> {
                     None => return Err(not_yet("a cursor FOR loop whose cursor is not open")),
                 };
                 let columns = self.described.get(&(self.sql_scope, decl_at)).cloned().ok_or_else(|| not_yet("the columns of a cursor FOR loop which were not described"))?;
-                (handle, columns, Some(name), name[name.len() - 1].text.clone())
+                (handle, Some(columns), Some(name), name[name.len() - 1].text.clone(), None, None)
+            }
+            CursorControl::Variable { name, .. } => {
+                let Some(place) = self.find_cursor(name) else {
+                    return Err(Stop::Refused("a cursor FOR loop of a cursor which is not declared".into()));
+                };
+                let handle = match self.cursor_state(place) {
+                    Some(st) if st.open => st.handle.ok_or_else(|| raised(1001, "ORA-01001: cursor number is invalid or does not exist", at))?,
+                    _ => return Err(raised(1001, "ORA-01001: cursor number is invalid or does not exist", at)),
+                };
+                let var_ty = match place {
+                    CursorPlace::Variable(p) => self.variable(p).data_type.clone(),
+                    _ => return Err(Stop::Refused("a cursor FOR loop of a cursor which is not a cursor variable".into())),
+                };
+                let ty = match &iterands[0].data_type {
+                    Some(dt) => match self.declared_type(dt) {
+                        Ok((t, _)) => t,
+                        Err(e) => return Err(e),
+                    },
+                    None => match strong_cursor_row(&var_ty) {
+                        Some(rec) => Type::Record(rec),
+                        None => return Err(Stop::Refused("a cursor FOR loop of a weak cursor variable without an iterand type".into())),
+                    },
+                };
+                (handle, None, None, String::new(), Some(place), Some(ty))
             }
         };
-        let field_types = match column_types(&columns) {
-            Ok(t) => t,
-            Err(e) => {
-                if let CursorControl::Explicit { name, .. } = control {
-                    let _ = self.close_cursor(name, at);
-                } else {
-                    self.close_handle(handle);
+        let iter_type = if let Some(ty) = variable_type {
+            ty
+        } else {
+            let columns = columns.unwrap_or_default();
+            let mut next_type = self.next_type;
+            match record_type_of(&columns, &record_name, &mut next_type) {
+                Ok(t) => {
+                    self.next_type = next_type;
+                    t
                 }
-                return Err(e);
-            }
-        };
-        let mut next_type = self.next_type;
-        let rec_type = match record_type_of(&columns, &name, &mut next_type) {
-            Ok(t) => t,
-            Err(e) => {
-                if let CursorControl::Explicit { name, .. } = control {
-                    let _ = self.close_cursor(name, at);
-                } else {
-                    self.close_handle(handle);
+                Err(e) => {
+                    if let Some(name) = explicit_name {
+                        let _ = self.close_cursor(name, at);
+                    } else {
+                        self.close_handle(handle);
+                    }
+                    return Err(e);
                 }
-                return Err(e);
             }
         };
-        self.next_type = next_type;
-        let variables = vec![Variable { name: iterands[0].name.text.clone(), data_type: rec_type, value: Value::Null, constant: false, not_null: false, at: iterands[0].name.at }];
+        let is_variable = variable_place.is_some();
+        let variables = vec![Variable { name: iterands[0].name.text.clone(), data_type: iter_type.clone(), value: Value::Null, constant: false, not_null: false, at: iterands[0].name.at }];
         let frame = self.frames.len();
         self.frames.push(Frame { labels: labels.iter().map(|l| l.text.clone()).collect(), variables, ..Frame::default() });
         let place = Place::Variable { frame, at: 0 };
@@ -6198,26 +6419,65 @@ impl Machine<'_> {
                     break;
                 }
             };
-            let Some(row) = row else { break };
-            if row.len() != columns.len() {
-                result = Err(not_yet("a row of a cursor FOR loop whose columns are not those of its query"));
+            let Some(row) = row else {
+                if let Some(vp) = variable_place {
+                    if let Some(st) = self.cursor_state_mut(vp) {
+                        st.found = Some(false);
+                    }
+                }
                 break;
+            };
+            if let Some(vp) = variable_place {
+                if let Some(st) = self.cursor_state_mut(vp) {
+                    st.found = Some(true);
+                    st.rowcount += 1;
+                }
             }
-            let mut fields = Vec::with_capacity(row.len());
-            for (b, ty) in row.iter().zip(&field_types) {
-                let v = match bind_value(b).and_then(|v| fitted(v, ty, false, at)) {
-                    Ok(v) => v,
-                    Err(e) => {
-                        result = Err(e);
+            let value = match &iter_type {
+                Type::Record(rec) => {
+                    if row.len() != rec.fields.len() {
+                        result = Err(if is_variable {
+                            cursor_var_for_mismatch()
+                        } else {
+                            not_yet("a row of a cursor FOR loop whose columns are not those of its query")
+                        });
                         break;
                     }
-                };
-                fields.push(v);
-            }
-            if result.is_err() {
-                break;
-            }
-            self.variable_mut(place).value = Value::Record(fields);
+                    let mut fields = Vec::with_capacity(row.len());
+                    for (b, f) in row.iter().zip(&rec.fields) {
+                        let v = match bind_value(b).and_then(|v| fitted(v, &f.data_type, f.not_null, at)) {
+                            Ok(v) => v,
+                            Err(e) => {
+                                result = Err(e);
+                                break;
+                            }
+                        };
+                        fields.push(v);
+                    }
+                    if result.is_err() {
+                        break;
+                    }
+                    Value::Record(fields)
+                }
+                other => {
+                    if row.len() != 1 {
+                        result = Err(if is_variable {
+                            cursor_var_for_mismatch()
+                        } else {
+                            not_yet("a row of a cursor FOR loop whose columns are not those of its query")
+                        });
+                        break;
+                    }
+                    match bind_value(&row[0]).and_then(|v| fitted(v, other, false, at)) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            result = Err(e);
+                            break;
+                        }
+                    }
+                }
+            };
+            self.variable_mut(place).value = value;
             let c = control.control();
             if let Some(w) = &c.stopping {
                 match self.holds(w) {
@@ -6253,7 +6513,7 @@ impl Machine<'_> {
         self.frames.pop();
         if let Some(name) = explicit_name {
             let _ = self.close_cursor(name, at);
-        } else {
+        } else if variable_place.is_none() {
             self.close_handle(handle);
         }
         result?;
@@ -6478,9 +6738,9 @@ impl Machine<'_> {
             StatementKind::Sql(q) => self.sql(q, s.at),
             StatementKind::Open { cursor, arguments } => self.open_cursor(cursor, arguments, s.at),
             StatementKind::OpenFor { cursor, query, using } => self.open_reference_for(cursor, query, using, s.at),
-            StatementKind::Fetch { cursor, targets } => self.fetch_cursor(cursor, targets, s.at),
+            StatementKind::Fetch { cursor, targets, bulk, limit } => self.fetch_cursor(cursor, targets, *bulk, limit.as_ref(), s.at),
             StatementKind::Close { cursor } => self.close_cursor(cursor, s.at),
-            StatementKind::ExecuteImmediate { sql, into, using, returning } => self.execute_immediate(sql, into, using, returning, s.at),
+            StatementKind::ExecuteImmediate { sql, into, using, returning, bulk } => self.execute_immediate(sql, into, using, returning, *bulk, s.at),
             StatementKind::Block(b) => self.block(b),
             StatementKind::If { branches, otherwise } => {
                 for (condition, body) in branches {

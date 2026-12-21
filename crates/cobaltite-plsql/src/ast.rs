@@ -278,12 +278,13 @@ pub enum StatementKind {
     /// OPEN of a cursor variable with a query or a string of SQL: `OPEN cv FOR ... [USING ...];`
     /// (LR 23, ch. 14, "OPEN FOR Statement").
     OpenFor { cursor: Vec<Name>, query: OpenForQuery, using: Vec<UsingArg> },
-    /// FETCH of a cursor: `FETCH c INTO targets;` (LR 23, ch. 14, "FETCH Statement").
-    Fetch { cursor: Vec<Name>, targets: Vec<Expr> },
+    /// FETCH of a cursor: `FETCH c [BULK COLLECT] INTO targets [LIMIT expr];` (LR 23, ch. 14,
+    /// "FETCH Statement"; ch. 13, "BULK COLLECT Clause").
+    Fetch { cursor: Vec<Name>, targets: Vec<Expr>, bulk: bool, limit: Option<Expr> },
     /// CLOSE of a cursor: `CLOSE c;` (LR 23, ch. 14, "CLOSE Statement").
     Close { cursor: Vec<Name> },
     /// EXECUTE IMMEDIATE (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement").
-    ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr> },
+    ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr>, bulk: bool },
     /// FORALL Statement (LR 23, ch. 14, "FORALL Statement", 14-105): its index, the bounds of
     /// the indexes, SAVE EXCEPTIONS, and the DML statement.
     Forall { index: Name, bounds: ForallBounds, save_exceptions: bool, dml: SqlStatement },
