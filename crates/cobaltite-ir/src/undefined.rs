@@ -7,7 +7,8 @@
 //!
 //! - A READ of a file which [`tracks`] marks the bytes after the record it gives, up to the
 //!   end of the record area of the file, with the name of the file.
-//! - What is put into storage is not marked any more.
+//! - What is put into storage is not marked any more, except that a MOVE which [`carries`] bytes
+//!   gives the receiving items the marks of the bytes which it puts there.
 //! - Before an operation the places of [`used`] which are [`is_watched`] must not have marks;
 //!   in a condition the same holds for those of [`condition_uses`] of each comparison which is
 //!   evaluated, and for WRITE and REWRITE for the part of the record which is written. A use of
@@ -16,23 +17,23 @@
 //!   and before each end which is not [`end_is_followed`]: those of statements which change
 //!   storage in ways which are not followed, such as ACCEPT, STRING, INSPECT and CALL.
 //!
-//! Only places of the program's own storage are checked: that is where the record areas of
-//! the files which can have marks are, see [`tracks`].
+//! Only places of [`watched`] are checked: the record areas of the files which can have marks,
+//! which are in the program's own storage (see [`tracks`]), and where MOVE carries their bytes.
 //!
 //! [MF] ACCEPT ... FROM ENVIRONMENT leaves its item undefined when the variable is not there
 //! (HRLHLHPDF801): it marks the item then, by the same rules, and the items of [`accepted`] are
 //! watched too. As the ACCEPT is not followed, the marks before it are forgotten first.
 
-use std::borrow::Cow;
 use std::collections::HashSet;
+use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::files::Organization;
-use cobaltite_runtime::{Decimal, Kind};
+use cobaltite_runtime::Kind;
 
 use cobaltite_rules::Surroundings;
 
-use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Part, Place, Position, Program, RestOfArea, Rules};
+use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Place, Position, Program, RestOfArea, Rules};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -72,12 +73,9 @@ pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
 /// Why a program ends which uses undefined bytes.
 pub use cobaltite_runtime::undefined::text as message;
 
-/// Whether a place can have undefined bytes: one which starts in the record area of a file
-/// which [`tracks`], or which has bytes of an item of [`accepted`].
+/// Whether a place can have undefined bytes: one with bytes of [`watched`].
 pub fn is_watched(program: &Program, place: &Place) -> bool {
-    (place.area == Area::Own
-        && program.files.iter().any(|f| tracks(&program.rules, f) && (f.record.address..f.record.address + f.record.size).contains(&place.address)))
-        || accepted(program).any(|a| a.area == place.area && a.address < place.address + place.size && place.address < a.address + a.size)
+    overlaps(&program.watched, place)
 }
 
 /// Whether all which an operation changes in storage is followed, so that marks stay.
@@ -166,36 +164,80 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
     out
 }
 
-/// The places of [`uses`], each with only the bytes which the operation uses of it. A MOVE of
-/// characters to characters which are not JUSTIFIED fills each target from the left and leaves
-/// out what is longer than it: "excess characters on the right are truncated after the
-/// receiving item is filled" (alphanumeric receiving items under "Elementary moves", p. 403 of
-/// the Language Reference of 6.4), and a move with a group is such a move ("Group moves",
-/// p. 405). So of a longer item only as many bytes as the longest target has are used.
-pub fn used(operation: &Operation) -> Vec<Cow<'_, Place>> {
-    let mut out: Vec<Cow<Place>> = uses(operation).into_iter().map(Cow::Borrowed).collect();
+/// The places of [`uses`] whose bytes the operation looks at: all but the sending item of a MOVE
+/// which [`carries`] its bytes, whose marks go with them to the receiving items instead. Of that
+/// item only what its subscripts, reference modification and OCCURS DEPENDING ON use is.
+pub fn used(operation: &Operation) -> Vec<&Place> {
+    let mut out = uses(operation);
     if let Operation::Move { from: Operand::Item(from), to } = operation {
-        if let Some(n) = moved_bytes(from, to) {
-            if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
-                let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
-                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false };
-                out[i] = Cow::Owned(Place { part: Some(Box::new(part)), ..from.clone() });
-            }
+        if carries(from, to) {
+            out.retain(|p| !std::ptr::eq(*p, from));
         }
     }
     out
 }
 
-/// How many bytes of `from` a MOVE to `to` uses, if not all: the length of the longest target,
-/// when all are characters which are not JUSTIFIED and `from` is too, with lengths which do not
-/// change. A target whose OCCURS DEPENDING ON is at its end counts with its longest length.
-fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
-    let plain = |p: &Place| *p.kind == Kind::Text && p.part.is_none() && p.slides.is_none();
-    if !plain(from) || from.cut.is_some() || !to.iter().all(plain) {
-        return None;
+/// Whether a MOVE from the item `from` puts its bytes into each of `to` as they are, so that
+/// what is undefined of them is so in the receiving items, and is an error only where they are
+/// used later. That is a move of characters to characters, whose data "is aligned at the leftmost
+/// character position, and (if necessary) truncated or padded with spaces at the right"
+/// ("Alignment rules", p. 174 of the Language Reference of 6.4; "excess characters on the right
+/// are truncated", "Elementary moves", p. 403), or with JUSTIFIED "aligned at the rightmost
+/// character position", the leftmost truncated or filled with spaces ("JUSTIFIED clause",
+/// p. 198); and a group move, which "is treated as though it were an alphanumeric-to-alphanumeric
+/// elementary move" also to a numeric or edited item, "without consideration for the individual
+/// elementary items" ("Group moves", p. 405). The IR makes the receiving items of a group move characters, so
+/// both are moves of [`Kind::Text`] to [`Kind::Text`] or [`Kind::RightText`].
+pub fn carries(from: &Place, to: &[Place]) -> bool {
+    *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText))
+}
+
+/// Whether a receiving item of a MOVE which [`carries`] gets the bytes from the right.
+pub fn is_justified(to: &Place) -> bool {
+    *to.kind == Kind::RightText
+}
+
+/// The storage which can have undefined bytes: the record areas of the files which [`tracks`],
+/// the items of [`accepted`], and the receiving items of each MOVE which [`carries`] bytes of
+/// these, and so on. Each place with all occurrences of its tables. Empty if the program has
+/// nothing which [`has_tracked`].
+pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
+    if !has_tracked(program) {
+        return Vec::new();
     }
-    let n = to.iter().map(|t| t.size).max()?;
-    (n < from.size).then_some(n)
+    let mut out: Vec<(Area, Range<usize>)> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| (Area::Own, f.record.address..f.record.address + f.record.size)).collect();
+    out.extend(accepted(program).map(|a| (a.area, extent(a))));
+    let moves: Vec<(&Place, &[Place])> = (program.blocks.iter().flat_map(|b| &b.operations))
+        .filter_map(|(o, _)| match o {
+            Operation::Move { from: Operand::Item(from), to } if carries(from, to) => Some((from, to.as_slice())),
+            _ => None,
+        })
+        .collect();
+    let mut done = vec![false; moves.len()];
+    loop {
+        let mut grew = false;
+        for (i, (from, to)) in moves.iter().enumerate() {
+            if !done[i] && overlaps(&out, from) {
+                done[i] = true;
+                grew = true;
+                out.extend(to.iter().map(|t| (t.area, extent(t))));
+            }
+        }
+        if !grew {
+            return out;
+        }
+    }
+}
+
+/// The bytes which a place can have: with all occurrences of the tables it is in.
+fn extent(p: &Place) -> Range<usize> {
+    let tables: usize = p.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
+    p.address..p.address + p.size.max(1) + tables
+}
+
+fn overlaps(watched: &[(Area, Range<usize>)], p: &Place) -> bool {
+    let e = extent(p);
+    watched.iter().any(|(a, r)| *a == p.area && r.start < e.end && e.start < r.end)
 }
 
 /// The places which a comparison or a class condition uses. For NOT, AND and OR it is

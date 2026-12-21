@@ -553,7 +553,7 @@ fn program<'a>(
         Unit::Program => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
         _ => written_name.clone(),
     };
-    Ok(Program {
+    let mut program = Program {
         name,
         written_name,
         parent: p.parent,
@@ -608,7 +608,10 @@ fn program<'a>(
         rules,
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         oracle: l.oracle,
-    })
+        watched: Vec::new(),
+    };
+    program.watched = crate::undefined::watched(&program);
+    Ok(program)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

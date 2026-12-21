@@ -443,32 +443,54 @@ fn ibm_rest_of_area() {
     with_files("", select, fd, data, &read, "04 3 ABC|ABC   |\nABCXY\n |\n", &["f"]);
 }
 
-/// A MOVE of characters which are not JUSTIFIED uses of a longer sending item only as many
-/// characters as the longest receiving item has: "excess characters on the right are truncated
-/// after the receiving item is filled" (alphanumeric receiving items under "Elementary moves",
-/// p. 403 of the Language Reference of 6.4), and a move with a group is such a move ("Group
-/// moves", p. 405). So the undefined rest after a shorter record is not used by a MOVE of the
-/// whole record to a shorter item, as NIST RL207A and RL209A do; it is by one to an item which
-/// is as long as the area, to a numeric item, or to an item JUSTIFIED RIGHT. The written part
-/// of REWRITE is WRK-SIZE in RL207A (RECORD clause format 3, p. 188), checked as before.
+/// A MOVE of characters to characters puts the bytes of the sending item into each receiving item
+/// as they are, from the left, truncated or padded with spaces on the right ("Alignment rules",
+/// p. 174, "Elementary moves", p. 403 of the Language Reference of 6.4), or with JUSTIFIED from
+/// the right ("JUSTIFIED clause", p. 198). So what READ left undefined ("READ statement notes")
+/// goes with them, and only a later use of the receiving item's undefined bytes is an error: NIST
+/// IX217A and SQ224A copy whole records and never look at the copied rest. A group move is such a
+/// move also to a numeric or edited item ("Group moves", p. 405). An elementary item moved to a
+/// number is converted: all of it is used.
 #[test]
-fn ibm_rest_of_area_truncating_move() {
+fn ibm_rest_of_area_carried_by_move() {
     let select = "    SELECT F ASSIGN TO\n    '@/g'\n    FILE STATUS S.";
     let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R.\n 05 R1 PIC X(6).";
     let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 T PIC X(3).\n01 U PIC XX.\n01 J PIC X(3) JUSTIFIED RIGHT.\n\
-                01 N PIC 9(3).\n01 G.\n 05 G1 PIC X(3).";
+                01 J8 PIC X(8) JUSTIFIED RIGHT.\n01 N PIC 9(3).\n01 N6 PIC 9(6).\n01 E PIC ZZZ9.99.\n01 G.\n 05 G1 PIC X(3).\n\
+                01 TB.\n 05 TE PIC X(6) OCCURS 2.";
     let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F READ F\n";
     let undefined = |name: &str| cobaltite_ir::undefined::message(name, "F");
-    // The longest receiving item, of several, tells how much is used.
-    let shorter = "MOVE R TO T U DISPLAY T '|' U '|'\nMOVE R1 TO T DISPLAY T\nMOVE R TO G DISPLAY G1\nMOVE R TO T W";
-    with_files("", select, fd, data, &format!("{read}{shorter}"), &format!("ABC|AB|\nABC\nABC\n{}", undefined("R")), &["g"]);
-    // JUSTIFIED RIGHT and numeric receiving items take the characters on the right.
-    with_files("", select, fd, data, &format!("{read}MOVE R1 TO J"), &undefined("R1"), &["g"]);
-    with_files("", select, fd, data, &format!("{read}MOVE R1 TO N"), &undefined("R1"), &["g"]);
-    // As long as the area: all is used.
-    with_files("", select, fd, data, &format!("{read}MOVE R TO W"), &undefined("R"), &["g"]);
-    // Reference modification is not cut further.
-    with_files("", select, fd, data, &format!("{read}MOVE R(1:4) TO T"), &undefined("R"), &["g"]);
+    let run = |procedure: &str, expected: &str| with_files("", select, fd, data, &format!("{read}{procedure}"), expected, &["g"]);
+    // What is truncated on the right does not reach the receiving item (p. 403).
+    run("MOVE R TO T U DISPLAY T '|' U '|'\nMOVE R1 TO T DISPLAY T\nMOVE R TO G DISPLAY G1\nMOVE R(1:4) TO T DISPLAY T", "ABC|AB|\nABC\nABC\nABC\n");
+    // The receiving item has the undefined bytes where they were moved to.
+    run("MOVE R TO T W DISPLAY T W(1:3) '|'\nDISPLAY W", &format!("ABCABC|\n{}", undefined("W")));
+    run("MOVE R(2:4) TO W DISPLAY W(1:2) '|'\nDISPLAY W(3:1)", &format!("BC|\n{}", undefined("W")));
+    // Something put there later defines it again.
+    run("MOVE R TO W MOVE 'XYZ' TO W(4:3) DISPLAY W", "ABCXYZ\n");
+    // From one item to the next, and into an occurrence of a table, as IX217A does.
+    run("MOVE ALL '-' TO TB MOVE R TO W MOVE W TO TE(2)\nDISPLAY TE(2)(1:3) '|' TE(1) '|'\nIF TE(2) = SPACES DISPLAY 'NO' END-IF", &format!("ABC|------|\n{}", undefined("TE")));
+    // JUSTIFIED RIGHT takes the characters on the right (p. 198).
+    run("MOVE R1 TO J DISPLAY 'MOVED'\nDISPLAY J", &format!("MOVED\n{}", undefined("J")));
+    run("MOVE R TO J8 DISPLAY J8(1:5) '|'\nDISPLAY J8", &format!("  ABC|\n{}", undefined("J8")));
+    // A group to a numeric or edited item is a group move (p. 405).
+    run("MOVE R TO N N6 DISPLAY N(1:3)\nDISPLAY N6", &format!("ABC\n{}", undefined("N6")));
+    run("MOVE R TO E DISPLAY E(1:3) '|'\nDISPLAY E", &format!("ABC|\n{}", undefined("E")));
+    // An elementary item to a number is converted, which uses all of it (p. 403).
+    run("MOVE R1 TO N", &undefined("R1"));
+}
+
+/// REWRITE writes the part of the record which the item of RECORD VARYING ... DEPENDING ON tells
+/// (RECORD clause format 3, p. 188 of the Language Reference of 6.4): after a shorter READ it can
+/// rewrite the record with the bytes which were read, but not with the undefined rest.
+#[test]
+fn ibm_rest_of_area_rewrite() {
+    let select = "    SELECT F ASSIGN TO\n    '@/h'\n    FILE STATUS S.";
+    let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).";
+    let data = "01 S PIC XX.\n01 L PIC 9.";
+    let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN I-O F READ F\n";
+    with_files("", select, fd, data, &format!("{read}MOVE 3 TO L REWRITE R DISPLAY S"), "00\n", &["h"]);
+    with_files("", select, fd, data, &format!("{read}MOVE 6 TO L REWRITE R DISPLAY S"), &cobaltite_ir::undefined::message("R", "F"), &["h"]);
 }
 
 /// `-fhp-octal-literals=ok` of cobc 3.2: `%377` is the number 255. What cobc 3.2 shows, measured.

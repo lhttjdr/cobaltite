@@ -546,18 +546,24 @@ fn undefined_rest_of_area() {
             name,
             &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
             "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 G1 PIC X(3).\n 05 G2 PIC 9(3).",
-            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).",
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).\n01 N6 PIC 9(6).\n01 J PIC X(3) JUSTIFIED RIGHT.\n01 TB.\n 05 TE PIC X(6) OCCURS 2.",
             &format!("{write} DISPLAY S ' ' L ' ' R(1:L).\n{procedure}\nCLOSE F. DISPLAY 'END'."),
         )
     };
     let all = [
         // The undefined part is used.
-        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY 'NO'."),
-        ("UGROUP", "MOVE G TO W. DISPLAY 'NO'."),
+        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY W(3:1) '|'. DISPLAY W."),
+        ("UGROUP", "MOVE G TO W. DISPLAY W(1:3) '|'. DISPLAY W."),
         ("UADD", "ADD G2 TO N. DISPLAY 'NO'."),
         ("UIF", "IF R(1:1) = 'A' AND G2 = 0 DISPLAY 'NO' END-IF."),
         ("UWRITE", "MOVE 6 TO L. REWRITE R. DISPLAY 'NO'."),
-        ("USHORT", "MOVE G TO S W. DISPLAY 'NO'."),
+        ("USHORT", "MOVE G TO S W. DISPLAY S '|'. DISPLAY W."),
+        // MOVE carries what is undefined to the receiving item, also through others, into a table, with
+        // and with JUSTIFIED from the right (pp. 174, 198, 403 of the
+        // Language Reference of 6.4).
+        ("UCHAIN", "MOVE ALL '-' TO TB. MOVE R TO W. MOVE W TO TE(2). DISPLAY TE(2)(1:3) '|' TE(1) '|'. IF TE(2) = SPACES DISPLAY 'NO' END-IF."),
+        ("UJUST", "MOVE R TO J. DISPLAY 'MOVED'. DISPLAY J."),
+        ("DCARRY", "MOVE R TO W. MOVE 'XYZ' TO W(4:3). DISPLAY W '|'."),
         // Something is put there first, or only the record is used.
         ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
         ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),

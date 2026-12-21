@@ -2485,6 +2485,7 @@ final class Cobol {
     /** Forgets all undefined bytes. */
     static void forget() {
         undefined.clear();
+        taken.clear();
         unknown.clear();
     }
 
@@ -2717,6 +2718,49 @@ final class Cobol {
         }
         undefined.clear();
         undefined.addAll(rest);
+    }
+
+    /** The undefined characters of an area which a MOVE takes, from its start, as `cobaltite_runtime::undefined::Taken`. */
+    private record Taken(int size, List<Undefined> marks) {}
+
+    /** What the MOVE statement being executed takes, in the order of its moves. */
+    private static final List<Taken> taken = new ArrayList<>();
+
+    /** Before a MOVE statement: the marks of the characters of the area which one of its moves carries as they are. */
+    static void take(Area area) {
+        int at = area.offset();
+        char[] all = area.root();
+        List<Undefined> marks = new ArrayList<>();
+        for (Undefined u : undefined) {
+            if (u.all == all && u.from < at + area.size && at < u.to) {
+                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file));
+            }
+        }
+        taken.add(new Taken(area.size, marks));
+    }
+
+    /**
+     * After it: the area to which move {@code n} put those characters, from the left, or from the right if it is
+     * {@code justified} ("Alignment rules", p. 174, and "JUSTIFIED clause", p. 198 of the Language Reference of 6.4),
+     * gets their marks.
+     */
+    static void carry(int n, Area area, boolean justified) {
+        Taken t = taken.get(n);
+        int at = area.offset();
+        char[] all = area.root();
+        int shift = justified ? area.size - t.size : 0;
+        for (Undefined u : t.marks) {
+            int from = Math.max(u.from + shift, 0);
+            int to = Math.min(u.to + shift, area.size);
+            if (from < to) {
+                undefined.add(new Undefined(all, at + from, at + to, u.file));
+            }
+        }
+    }
+
+    /** The end of the MOVE statement. */
+    static void carried() {
+        taken.clear();
     }
 
     /** How many characters an area has. */

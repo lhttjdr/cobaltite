@@ -8,12 +8,11 @@
 //! are checked at its start, except those which an operation before puts something into; and
 //! those of a condition right before it is evaluated.
 
-use std::borrow::Cow;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, FileId, Operation, Place};
+use cobaltite_ir::{Condition, FileId, Operand, Operation, Place};
 
 use crate::syntax::{position, Result};
 use crate::texts::quoted;
@@ -78,7 +77,10 @@ impl Translator<'_> {
         Ok(Some(all.join(" && ")))
     }
 
-    /// Before a statement: forgets the marks, or checks what its operations use.
+    /// Before a statement: forgets the marks, or checks what its operations use. A MOVE statement
+    /// takes the marks of what its operations which [carry](undefined::carries) bytes move, for
+    /// [`Translator::undefined_after`]. Java does not follow the operations of other statements, as
+    /// the record which WRITE FROM moves to: there such a sending item is checked as used.
     pub fn undefined_before(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
             return Ok(());
@@ -93,39 +95,74 @@ impl Translator<'_> {
         if operations.iter().any(|o| matches!(o, Operation::Read { .. })) {
             return Ok(());
         }
-        let mut used: Vec<Cow<Place>> = Vec::new();
+        let is_move = s.is_node_named("moveStatement");
+        let mut used: Vec<&Place> = Vec::new();
         let mut set: Vec<&Place> = Vec::new();
         let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
+        let mut takes = Vec::new();
         for o in &operations {
-            // A place which `used` cut is one without a reference modification.
-            let whole = |p: &Cow<Place>| match p {
-                Cow::Owned(p) => Place { part: None, ..p.clone() },
-                Cow::Borrowed(p) => Place::clone(p),
-            };
-            used.extend(undefined::used(o).into_iter().filter(|p| !set.iter().any(|s| same(s, &whole(p)))));
+            let mut these = if is_move { undefined::used(o) } else { undefined::uses(o) };
+            these.retain(|p| !set.iter().any(|s| same(s, p)));
+            used.extend(these);
+            if let Some(from) = self.carried(o).filter(|_| is_move) {
+                takes.push(from);
+            }
             set.extend(changed(o));
         }
         for e in &ends {
-            used.extend(undefined::end_uses(e).into_iter().map(Cow::Borrowed));
+            used.extend(undefined::end_uses(e));
         }
-        let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
         for line in self.check_places(&used)? {
             self.method.line(line);
+        }
+        if !takes.is_empty() {
+            // What a MOVE statement before took and did not carry, as it ended with an error.
+            self.method.line("Cobol.carried();");
+        }
+        for from in takes {
+            let area = self.watched_area(from)?.expect("it is watched");
+            self.method.line(format!("Cobol.take({area});"));
         }
         Ok(())
     }
 
-    /// After a statement: INITIALIZE puts something into all of its items.
+    /// The sending item of a MOVE which carries the marks of its bytes, if it can have some.
+    fn carried<'o>(&self, o: &'o Operation) -> Option<&'o Place> {
+        match o {
+            Operation::Move { from: Operand::Item(from), to } if undefined::carries(from, to) && undefined::is_watched(self.ir, from) => Some(from),
+            _ => None,
+        }
+    }
+
+    /// After a statement: INITIALIZE puts something into all of its items, and the receiving items
+    /// of a MOVE statement get the marks which [`Translator::undefined_before`] took.
     pub fn undefined_after(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
             return Ok(());
         }
-        for o in self.operations(s) {
+        let operations = self.operations(s);
+        for o in &operations {
             if let Operation::Fill { to, .. } = o {
                 if let Some(area) = self.watched_area(to)? {
                     self.method.line(format!("Cobol.defines({area});"));
                 }
             }
+        }
+        let is_followed = operations.iter().all(|o| undefined::is_followed(o) && !matches!(o, Operation::Read { .. }));
+        if !s.is_node_named("moveStatement") || !is_followed {
+            return Ok(());
+        }
+        let mut taken = 0;
+        for o in &operations {
+            let (Some(_), Operation::Move { to, .. }) = (self.carried(o), o) else { continue };
+            for t in to {
+                let area = self.watched_area(t)?.expect("what a watched item is moved to is watched");
+                self.method.line(format!("Cobol.carry({taken}, {area}, {});", undefined::is_justified(t)));
+            }
+            taken += 1;
+        }
+        if taken > 0 {
+            self.method.line("Cobol.carried();");
         }
         Ok(())
     }

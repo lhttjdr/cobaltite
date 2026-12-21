@@ -1525,15 +1525,23 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   programs end the program with the same error when a statement uses such bytes before something was put
   there: `MOVE`, `DISPLAY`, comparisons, computing, subscripts and reference modification, and the part of
   the record which `WRITE` and `REWRITE` write.
-- A `MOVE` of characters to items which are not `JUSTIFIED` uses only as many characters as the
-  longest receiving item has, as the rest is truncated on the right ("Elementary moves", p. 403, and
-  "Group moves", p. 405, of the Language Reference of 6.4). So a `MOVE` of the whole record to a
-  shorter item is no error.
+- A `MOVE` of characters to characters does not use the bytes it moves: it puts them into each receiving
+  item as they are, and the undefined ones stay undefined there. Only a later use of them is an error.
+  - Evidence: "Alignment rules" (p. 174: from the left, truncated or padded with spaces on the right),
+    "Elementary moves" (p. 403), "JUSTIFIED clause" (p. 198: from the right) and "Group moves" (p. 405:
+    a group move is an alphanumeric-to-alphanumeric move, also to a numeric or edited item), in the
+    Language Reference of 6.4.
+  - So a `MOVE` of the whole record to another item is no error, as in NIST IX217A and SQ224A; what is
+    truncated never reaches the receiving item.
+  - An elementary item moved to a numeric or edited item is converted, which uses all of it.
+  - Java follows this for `MOVE` statements only; there the sending item of `WRITE ... FROM` and the
+    like is checked as used.
 - That can only be told while all which changes the memory is
   seen, so it is forgotten at the start of the other statements, such as `ACCEPT`, `STRING` and `INSPECT`,
   and at `CALL` and the like.
-- Only the program's own items in the record area are checked, not those which
-  point there, and only for files whose records can be shorter than the area by their descriptions.
+- Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are
+  checked, not those which point there, and only for files whose records can be shorter than the area by
+  their descriptions.
 - The bytes themselves are spaces,
   which is what a program sees where it is not told. `READ ... INTO` moves only the record which was read,
   so the rest of the item which gets it has spaces, as `MOVE` pads it.

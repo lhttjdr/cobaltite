@@ -1190,7 +1190,7 @@ impl<'a> Machine<'a> {
             if self.forgetting[self.current.program].contains(&undefined::at(position)) {
                 self.undefined.clear();
             } else {
-                self.check_all(&undefined::used(operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
+                self.check_all(&undefined::used(operation))?;
             }
         }
         self.check_known_in(operation)?;
@@ -1239,6 +1239,11 @@ impl<'a> Machine<'a> {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
                     _ => of_function,
                 };
+                // The marks of the bytes it moves as they are, see [`cobaltite_ir::undefined::carries`].
+                let carried = match from {
+                    Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(p, to) => Some(self.undefined.take(self.range(p)?)),
+                    _ => None,
+                };
                 let mut moved_over = false;
                 for t in to {
                     let range = self.range(t)?;
@@ -1261,6 +1266,9 @@ impl<'a> Machine<'a> {
                         moved_over = true;
                     } else {
                         move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                    }
+                    if let Some(carried) = carried.as_ref().filter(|c| !c.is_empty()) {
+                        self.undefined.carry(carried, range.clone(), undefined::is_justified(t));
                     }
                     if !taken.is_empty() {
                         self.unknown.put(&taken, range);

@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use cobaltite_ir::undefined::{self, At};
-use cobaltite_ir::{Condition, End, Operation, Place, Position, Program};
+use cobaltite_ir::{Condition, End, Operand, Operation, Place, Position, Program};
 
 use super::Gen;
 
@@ -15,6 +15,8 @@ declare void @cbl_used(ptr, ptr, i64, i32)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32)
 declare void @cbl_read_marks(ptr)
+declare void @cbl_carry_take(ptr, ptr, i64)
+declare void @cbl_carry_put(ptr, ptr, i64, i1)
 ";
 
 /// The statements before which a program forgets the marks, if a file of it can have them.
@@ -44,7 +46,7 @@ impl Gen<'_> {
             self.line("call void @cbl_forget(ptr %ctx)");
             return;
         }
-        self.check_used(&undefined::used(operation).iter().map(|p| &**p).collect::<Vec<_>>());
+        self.check_used(&undefined::used(operation));
         if let Operation::Write { record, .. } | Operation::Rewrite { record, .. } = operation {
             if undefined::is_watched(&self.programs[self.program], record) {
                 let name = self.text(&record.name);
@@ -88,5 +90,24 @@ impl Gen<'_> {
         if self.program_tracks() {
             self.check_used(&undefined::condition_uses(c));
         }
+    }
+}
+
+impl Gen<'_> {
+    /// Whether a MOVE from `from` [carries](undefined::carries) marks of undefined bytes to `to`:
+    /// then the runtime takes those of the bytes at `ptr`, which `len` long, before the move.
+    pub(super) fn carry_take(&mut self, from: &Operand, to: &[Place], ptr: &str, len: &str) -> bool {
+        let program = &self.programs[self.program];
+        let carries = matches!(from, Operand::Item(p) if undefined::carries(p, to) && undefined::is_watched(program, p));
+        if carries {
+            self.line(format!("call void @cbl_carry_take(ptr %ctx, ptr {ptr}, i64 {len})"));
+        }
+        carries
+    }
+
+    /// After the move to the receiving item `to`, at `ptr` and `len` long: it gets the marks taken.
+    pub(super) fn carry_put(&mut self, to: &Place, ptr: &str, len: &str) {
+        let justified = undefined::is_justified(to);
+        self.line(format!("call void @cbl_carry_put(ptr %ctx, ptr {ptr}, i64 {len}, i1 {justified})"));
     }
 }

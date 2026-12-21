@@ -225,6 +225,8 @@ pub struct Program {
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+    /// The storage which can have undefined bytes, see [`undefined::watched`].
+    pub watched: Vec<(Area, Range<usize>)>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called
