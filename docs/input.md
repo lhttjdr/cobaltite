@@ -156,6 +156,49 @@ The table `ims` has what DL/I gives to `EXEC DLI`, `CALL 'CBLTDLI'` and `CALL 'A
 segments and records, and the input messages. See [dli.md](dli.md). The PCBs are the parameters of the program, so such a
 description has no `parameters` or `parm`.
 
+## OpenTP1
+
+The services of Hitachi OpenTP1, which programs call by `CALL`, are not executed yet; only their copybooks are known.
+Until they are, each call can be answered as that of a program which is not there ([Calls](#calls)), with the status
+code in `sets`. What the manuals say, for the implementation, is below; the search record is in
+[evidence.md](evidence.md#hitachi-opentp1).
+
+Manuals (Japanese, on itpfdoc.hitachi.co.jp; page IDs are the names of their HTML pages):
+
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編, 3000-3-D55-A0, April 2024 (PCBL….HTM).
+- OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編, 3000-3-D70-50, April 2024 (TCPI….HTM), for the message calls which the first sends there.
+
+How a call looks:
+
+- **By `CALL`.** "OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します" (PCBL0027).
+- **Programs.** CBLDCADM, CBLDCADT, CBLDCDAM, CBLDCDMB, CBLDCIST, CBLDCJNL, CBLDCJUP, CBLDCLCK, CBLDCLOG, CBLDCMCF, CBLDCPRF, CBLDCRAP, CBLDCRPC, CBLDCRSV, CBLDCRTS, CBLDCTAM, CBLDCTRN, CBLDCUTO (PCBL0032 to PCBL0147) and CBLDCXAT (PCBL0190).
+- **Request code.** The first item of the first parameter, `PIC X(8)`, says what is asked, such as `'CALL    '` or `'BEGIN   '` (PCBL0114, PCBL0139).
+- **Status code.** The next item, `PIC X(5)`, gets five digits: "COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます" (PCBL0027). `00000` is success, the first row of the table of each request code, such as "00000 正常に終了しました。" (PCBL0114; also PCBL0139, PCBL0043, PCBL0083).
+- **Exceptions.** CBLDCDAM has `'DCDAMSVC'` as the request code and the function, such as `'READ'`, in the second parameter (PCBL0043); CBLDCDMB has `'DCDAMINT'` and the function, such as `'OPEN'` or `'BSEK'`, likewise (PCBL0049, PCBL0055). TAM has a code of four characters, then the status code (PCBL0134).
+
+Status codes, each page with its own list:
+
+| Service | Codes | Pages |
+| --- | --- | --- |
+| RPC | 003nn: 00301 a wrong value, 00302 no `OPEN`, 00307 no answer in time, … | PCBL0114, PCBL0124 |
+| Transactions | 009nn | PCBL0139, PCBL0140 |
+| Locks | 004nn | PCBL0069 |
+| Message log | 019nn | PCBL0073 |
+| DAM | 016nn | PCBL0043 |
+| TAM | 017nn | PCBL0134 |
+| MCF | 71nnn, 72nnn | PCBL0083, TCPI0073 |
+
+The services and programs:
+
+- **RPC.** `CBLDCRPC('CALL    ')` passes the service group, the service name, the input with its length, and room for the answer with its length. Data name C is the kind: 0 synchronous, 2 asynchronous, 1 without an answer, 4 chained, and 32 added for no transaction (PCBL0114).
+- **Service programs.** They get the input, its length, the answer and its length as the four items of `PROCEDURE DIVISION USING`, and set the answer and its length. They have no status code: "ステータスコードはありません。OpenTP1でもステータスコードを参照しません。" (PCBL0030).
+- **Service names.** "サービス名は，サービスプログラムのプログラムIDに対応させます", in the user service definition (PCBL0030, PCBL0011). A service program among the sources can thus be executed, and the description has to say which program a service name is.
+- **Main programs.** A SUP calls `CBLDCRPC('OPEN    ')`, `CBLDCADM('COMPLETE')` and `CBLDCRPC('CLOSE   ')`. An SPP calls `OPEN`, `CBLDCRSV('MAINLOOP')` and `CLOSE`. An MHP calls also `CBLDCMCF('OPEN    ')`, `('MAINLOOP')` and `('CLOSE   ')`. They end with `STOP RUN`, not `EXIT PROGRAM` (PCBL0029).
+- **Not from service programs.** `OPEN`, `COMPLETE`, `MAINLOOP`, `CLOSE`, and `CBLDCMCF('RECEIVE ')` (PCBL0030).
+- **Messages.** The formats of `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` are in the protocol manuals: "形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください" (PCBL0088). For TCP/IP they are TCPI0068 to TCPI0086.
+- **XATMI and TX.** The COBOL calls of X/Open: `TPCALL` and the others with TPSVCDEF, TPTYPE and TPSTATUS (PCBL0163, PCBL0168), and the TX calls with TX-RETURN-STATUS, whose values are TX-OK 0, TX-ROLLBACK -2 and so on (PCBL0179).
+- **DML.** MCF can also be used by a communication section with clauses of OpenTP1 (`FOR … STORAGE`, `JOURNAL`, `PROGRAM`, `COMMAND`, `MAP NAME`, `SYNCHRONOUS MODE`, …) and the statements `RECEIVE`, `SEND`, `DISABLE`, `COMMIT` and `ROLLBACK [WITH STOPPING]`, with TP1/Server Base only (PCBL0149). That it is not the communication module of the standard is our inference, as PCBL0149 does not compare the two: the CD entry of ANSI X3.23-1985 (XIV-2 to XIV-4, Communication Description Entry, formats 1 to 3) has none of these clauses, and the module has no `COMMIT` or `ROLLBACK`.
+
 ## Calls
 
 Programs which are among the given sources are executed. Each entry for another one is for one

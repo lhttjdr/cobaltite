@@ -120,6 +120,46 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 表 `ims` 给出 DL/I 提供给 `EXEC DLI`、`CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 的内容：PCB、数据库及其段和记录，以及输入消息。见 [dli.md](dli.md)。PCB 就是程序的参数，所以这样的描述没有 `parameters` 或 `parm`。
 
+## OpenTP1
+
+程序用 `CALL` 调用的日立 OpenTP1 服务还不执行，目前只认识它的拷贝簿。在实现之前，每次调用可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。下面是手册所说的内容，供实现使用；查找记录见 [evidence.md](evidence.md#hitachi-opentp1)。
+
+手册（日文，itpfdoc.hitachi.co.jp；页面 ID 是 HTML 页面的文件名）：
+
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編，3000-3-D55-A0，2024 年 4 月（PCBL….HTM）。
+- OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編，3000-3-D70-50，2024 年 4 月（TCPI….HTM），前者把消息调用的格式指向这里。
+
+调用的形式：
+
+- **用 `CALL`。**"OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します"（PCBL0027）。
+- **程序。**CBLDCADM、CBLDCADT、CBLDCDAM、CBLDCDMB、CBLDCIST、CBLDCJNL、CBLDCJUP、CBLDCLCK、CBLDCLOG、CBLDCMCF、CBLDCPRF、CBLDCRAP、CBLDCRPC、CBLDCRSV、CBLDCRTS、CBLDCTAM、CBLDCTRN、CBLDCUTO（PCBL0032 至 PCBL0147）和 CBLDCXAT（PCBL0190）。
+- **请求码。**第一个参数的第一个项，`PIC X(8)`，说明请求什么，如 `'CALL    '` 或 `'BEGIN   '`（PCBL0114、PCBL0139）。
+- **状态码。**下一个项，`PIC X(5)`，得到五位数字："COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます"（PCBL0027）。`00000` 表示成功，是每个请求码的表的第一行，如"00000 正常に終了しました。"（PCBL0114；另见 PCBL0139、PCBL0043、PCBL0083）。
+- **例外。**CBLDCDAM 的请求码是 `'DCDAMSVC'`，功能（如 `'READ'`）在第二个参数里（PCBL0043）；CBLDCDMB 的是 `'DCDAMINT'`，功能（如 `'OPEN'`、`'BSEK'`）同样在其后（PCBL0049、PCBL0055）。TAM 的码是四个字符，其后是状态码（PCBL0134）。
+
+状态码，每页有自己的列表：
+
+| 服务 | 码 | 页面 |
+| --- | --- | --- |
+| RPC | 003nn：00301 值错误，00302 未 `OPEN`，00307 未按时应答，… | PCBL0114、PCBL0124 |
+| 事务 | 009nn | PCBL0139、PCBL0140 |
+| 锁 | 004nn | PCBL0069 |
+| 消息日志 | 019nn | PCBL0073 |
+| DAM | 016nn | PCBL0043 |
+| TAM | 017nn | PCBL0134 |
+| MCF | 71nnn、72nnn | PCBL0083、TCPI0073 |
+
+服务和程序：
+
+- **RPC。**`CBLDCRPC('CALL    ')` 传递服务组、服务名、输入及其长度、应答区及其长度。数据名 C 是形态：0 同步，2 异步，1 无应答，4 链式，不作为事务时加 32（PCBL0114）。
+- **服务程序。**它以 `PROCEDURE DIVISION USING` 的四个项得到输入、输入长度、应答和应答长度，并设置应答及其长度。它没有状态码："ステータスコードはありません。OpenTP1でもステータスコードを参照しません。"（PCBL0030）。
+- **服务名。**"サービス名は，サービスプログラムのプログラムIDに対応させます"，在用户服务定义中指定（PCBL0030、PCBL0011）。所以源文件中的服务程序可以执行，描述须说明服务名对应哪个程序。
+- **主程序。**SUP 调用 `CBLDCRPC('OPEN    ')`、`CBLDCADM('COMPLETE')` 和 `CBLDCRPC('CLOSE   ')`。SPP 调用 `OPEN`、`CBLDCRSV('MAINLOOP')` 和 `CLOSE`。MHP 还调用 `CBLDCMCF('OPEN    ')`、`('MAINLOOP')` 和 `('CLOSE   ')`。它们以 `STOP RUN` 结束，而不是 `EXIT PROGRAM`（PCBL0029）。
+- **服务程序不能调用的。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE` 以及 `CBLDCMCF('RECEIVE ')`（PCBL0030）。
+- **消息。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC` 和 `RESEND` 的格式在协议手册里："形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください"（PCBL0088）。TCP/IP 的是 TCPI0068 至 TCPI0086。
+- **XATMI 和 TX。**X/Open 的 COBOL 调用：`TPCALL` 等使用 TPSVCDEF、TPTYPE 和 TPSTATUS（PCBL0163、PCBL0168），TX 调用使用 TX-RETURN-STATUS，其值为 TX-OK 0、TX-ROLLBACK -2 等（PCBL0179）。
+- **DML。**MCF 也可以通过带 OpenTP1 子句的通信节（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` 等）和语句 `RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` 使用，仅限 TP1/Server Base（PCBL0149）。说它不是标准的通信模块是我们的推断，因为 PCBL0149 没有把两者比较：ANSI X3.23-1985 的 CD 项（XIV-2 至 XIV-4，Communication Description Entry，格式 1 至 3）没有这些子句，该模块也没有 `COMMIT` 和 `ROLLBACK`。
+
 ## 调用
 
 给定源程序中的程序会被执行。对其他程序的每个条目对应它的一次调用，按文件中的顺序。使用 `repeat = true` 时，它适用于从那时起的所有调用。

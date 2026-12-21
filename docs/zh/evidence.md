@@ -135,6 +135,18 @@
 
 - 这里的拡張仕様編旧版（3020-3-D45-Q0，对应 01-02 至 03-05，以及 3021-3-605-40 和 -50）和使用の手引 3021-3-602-30 的全部文字：没有别的名称（25.5.5 中的 `NCHARPOS` 是数据项）。
 
+<a id="hitachi-opentp1"></a>
+
+## 日立：OpenTP1 的 CALL 接口
+
+**找到于 2026-12-21。**OpenTP1 Version 7 的 COBOL 参考手册及其 TCP/IP 协议手册描述了每个调用，所需内容没有缺失。结论：[input.md](input.md#opentp1)。
+
+- `reference/hitachi/` 中没有 OpenTP1 手册，只有 COBOL2002 的语言手册和使用指南。
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編，3000-3-D55-A0（2024 年 4 月，TP1/Server Base 07-60）：HTML 页面 PCBL0001 至 PCBL0216，位于 <https://itpfdoc.hitachi.co.jp/manuals/3000/30003D55A0/>，同处有 PDF `A03D55A0.PDF`，本地保存为 `reference/hitachi/3000-3-d55-a0.pdf`（SHA-256 89d458db0a52a0ea8df45f7d03876f7cf85890433d18dbd2b3209e0b562c58d5）。
+- 同一网站上的旧版：3000-3-D55-90（2023 年 7 月，`30003D5590/A03D5590.PDF`）、3000-3-D55-50（`30003D5550/c3D5550.PDF`），以及 2010 年的英文版 3000-3-D55-30(E)（`30003D5530e/PCBL0001.HTM`）。引用的是最新的日文版。
+- COBOL 参考手册把 `CBLDCMCF` 的 `SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC` 和 `RESEND` 的格式指向协议手册（PCBL0088）。找到了：OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編，3000-3-D70-50（2024 年 4 月），HTML TCPI0001 至 TCPI0217，位于 <https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/>，PDF `A03D7050.PDF`，本地保存为 `reference/hitachi/3000-3-d70-50.pdf`（SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec）。AIX 版是 `30003D7020/c3D7020.PDF`。
+- 没有下载的，因为只有使用这些协议的程序才需要：OSI TP 等其他协议的手册，以及含用户服务定义语法的 OpenTP1 システム定義（改由描述指出每个服务的程序）。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM 和 Micro Focus：字符不是数字的数

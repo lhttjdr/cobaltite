@@ -174,6 +174,18 @@ HP が MPE/iX 5.0 のために再印刷した言語リファレンスを見つ�
 
 - ここにある拡張仕様編の古い版（3020-3-D45-Q0、01-02 から 03-05 向け、および 3021-3-605-40 と -50）と使用の手引 3021-3-602-30 の全文：ほかの名前はない（25.5.5 の `NCHARPOS` はデータ項目）。
 
+<a id="hitachi-opentp1"></a>
+
+## 日立：OpenTP1 の CALL インタフェース
+
+**2026-12-21 に見つかった。**OpenTP1 Version 7 の COBOL 言語編と TCP/IP のプロトコル編に、すべての呼び出しが説明されている。必要なものに欠けはなかった。結論：[input.md](input.md#opentp1)。
+
+- `reference/hitachi/` には OpenTP1 のマニュアルがなく、COBOL2002 の言語と使用の手引だけがあった。
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編、3000-3-D55-A0（2024 年 4 月、TP1/Server Base 07-60）：HTML ページ PCBL0001 から PCBL0216 が https://itpfdoc.hitachi.co.jp/manuals/3000/30003D55A0/ にあり、同じ場所の PDF `A03D55A0.PDF` を `reference/hitachi/3000-3-d55-a0.pdf` としてローカルに保存した（SHA-256 89d458db0a52a0ea8df45f7d03876f7cf85890433d18dbd2b3209e0b562c58d5）。
+- 同じサイトの古い版：3000-3-D55-90（2023 年 7 月、`30003D5590/A03D5590.PDF`）、3000-3-D55-50（`30003D5550/c3D5550.PDF`）、2010 年の英語版 3000-3-D55-30(E)（`30003D5530e/PCBL0001.HTM`）。引用するのは最新の日本語版。
+- COBOL 言語編は `CBLDCMCF` の `SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式をプロトコル編に委ねている（PCBL0088）。見つかったもの：OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編、3000-3-D70-50（2024 年 4 月）、HTML TCPI0001 から TCPI0217 が https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/ にあり、PDF `A03D7050.PDF` を `reference/hitachi/3000-3-d70-50.pdf` としてローカルに保存した（SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec）。AIX 版は `30003D7020/c3D7020.PDF`。
+- 取得していないもの（そのプロトコルのプログラムだけが必要とする）：OSI TP などほかのプロトコル編、およびユーザサービス定義の文法がある OpenTP1 システム定義（各サービスのプログラムは記述で示す）。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM と Micro Focus：文字が数字でない数

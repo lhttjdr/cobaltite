@@ -139,6 +139,18 @@ Searched once more (2026-12-18):
 
 - The earlier editions of 拡張仕様編 here (3020-3-D45-Q0, for 01-02 to 03-05, and 3021-3-605-40 and -50) and 使用の手引 3021-3-602-30, all their text: no other name (`NCHARPOS` in 25.5.5 is a data item).
 
+<a id="hitachi-opentp1"></a>
+
+## Hitachi: the CALL interface of OpenTP1
+
+**Found on 2026-12-21.** The COBOL reference of OpenTP1 Version 7 and its protocol manual for TCP/IP describe every call; nothing needed was missing. Conclusion: [input.md](input.md#opentp1).
+
+- `reference/hitachi/` had no OpenTP1 manual, only the COBOL2002 language and user's guides.
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編, 3000-3-D55-A0 (April 2024, TP1/Server Base 07-60): HTML pages PCBL0001 to PCBL0216 under https://itpfdoc.hitachi.co.jp/manuals/3000/30003D55A0/, PDF `A03D55A0.PDF` there, saved locally as `reference/hitachi/3000-3-d55-a0.pdf` (SHA-256 89d458db0a52a0ea8df45f7d03876f7cf85890433d18dbd2b3209e0b562c58d5).
+- Earlier editions on the same site: 3000-3-D55-90 (July 2023, `30003D5590/A03D5590.PDF`), 3000-3-D55-50 (`30003D5550/c3D5550.PDF`), and the English 3000-3-D55-30(E) of 2010 (`30003D5530e/PCBL0001.HTM`). The latest Japanese edition is cited.
+- The COBOL reference sends the formats of `CBLDCMCF` `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` to the protocol manuals (PCBL0088). Found: OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編, 3000-3-D70-50 (April 2024), HTML TCPI0001 to TCPI0217 under https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/, PDF `A03D7050.PDF`, saved locally as `reference/hitachi/3000-3-d70-50.pdf` (SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec). An AIX edition is `30003D7020/c3D7020.PDF`.
+- Not fetched, as only programs of those protocols need them: the protocol manuals for OSI TP and the other protocols, and OpenTP1 システム定義, which has the syntax of the user service definition (the description will name the program of each service instead).
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM and Micro Focus: numbers whose characters are not digits
