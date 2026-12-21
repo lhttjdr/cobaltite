@@ -695,7 +695,38 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 行がないときはターゲットは元の値のままで、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。RETURNING の式の中の PL/SQL の変数はバインド変数です。
   - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、そのハンドラーの中では SQL%ROWCOUNT がその文の処理した行数（2）です。
   - コンパイルのとき：宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも同じ位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913、文の始まりに SQL Statement ignored が付きます。レコードのフィールド数が式の数と違うときも同じです。
-  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値、テキスト、日付以外の型のターゲット（DATE は NLS_DATE_FORMAT のテキストで返る）。
+  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、数値、テキスト、日付以外の型のターゲット（DATE は NLS_DATE_FORMAT のテキストで返る）。
+- **RETURNING BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause、FORALL Statement、第 14 章 RETURNING INTO Clause、EXECUTE IMMEDIATE Statement。2026-12-21 に Oracle Free 23.26.4 で測定）。ケースは sql.toml にあります。
+  - 結論：クエリの BULK COLLECT INTO と同じです。各コレクションはすべての行の値を要素の型に変換して受け取り、全体が置き換わります。
+  - 行：
+    - 三行の UPDATE：SQL%ROWCOUNT は 3、SQL%FOUND は TRUE、三つの要素が順に入ります。
+    - 行がないとき：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%NOTFOUND は TRUE で、コレクションは空です。
+    - 連想配列は元の要素を失います（a(5) と a(10) はなくなります）。
+    - 数値は VARCHAR2 のコレクションに、数値のテキストは NUMBER のコレクションに入ります。RETURNING の式の中の PL/SQL 変数はバインド変数です。
+    - DATE、RAW、BOOLEAN のコレクションも使えます。
+    - RETURNING 付きの INSERT ... SELECT は ORA-03049、INSERT ... VALUES は要素一つです。
+  - VARRAY：
+    - LIMIT より多い行は ORA-22165 `given index [n+1] must be in the range of [1] to [n]` です。
+    - VARRAY は入る n 個の要素を保ちます（三行を VARRAY(2) に入れると 1 と 2）。
+    - 文は取り消されます（二行の DELETE を VARRAY(1) に入れると二行とも残ります）が、ハンドラーの中の SQL%ROWCOUNT は文が処理した行数（2）のままです。
+    - 小さすぎる VARRAY への SELECT BULK COLLECT も同じエラーと要素で、SQL%ROWCOUNT は n です。
+  - FORALL：
+    - すべての反復の行がまとめて入ります（一行ずつ削除する二つの DELETE：要素二つ、SQL%ROWCOUNT は 2）。
+    - どの反復にも行がないとコレクションは空になります。
+    - ある反復が失敗する（ORA-12899）と FORALL は止まり、コレクションにはそれより前の反復の行が入ります（SQL%ROWCOUNT は 1、要素一つ）。
+    - ある反復が VARRAY をあふれさせると ORA-22165 で、その反復は取り消され、前の反復は残り、SQL%ROWCOUNT にはその反復の行も入ります（二つの DELETE を VARRAY(1) に：SQL%ROWCOUNT は 2、要素一つ、削除は一行）。
+  - EXECUTE IMMEDIATE：
+    - `'... RETURNING N INTO :1' RETURNING BULK COLLECT INTO c` は複数行、USING 付き、行なしで使えます。
+    - RETURNING なしで DML の文字列に BULK COLLECT INTO を使うと ORA-01008 です。
+  - 静的 DML のコンパイルエラー：
+    - スカラーのターゲットは文の始まりに PLS-00497 `cannot mix between single row and multi-row (BULK) in INTO list` です。
+    - レコードのターゲットはターゲットの位置に PLS-00497 です。
+    - VARCHAR2 をキーとする連想配列は PLS-00657 です。
+    - 宣言されていないターゲットは PLS-00201 です。
+    - 定数は PLS-00308 `this construct is not allowed as the origin of an assignment` と PLS-00403 です。
+    - どれもターゲットの位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の位置に `PL/SQL: SQL Statement ignored` が付きます。
+    - ターゲットが少なすぎるか多すぎるときは、セミコロンの位置に ORA-00947 か ORA-00913 です。
+  - EXECUTE IMMEDIATE のコンパイルエラー：ターゲットの位置に PLS-00497 か PLS-00657 だけです。
 - **FORALL**（LR 23 第 13 章 FORALL Statement、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。ケースは sql.toml にあります。
   - DML 文は各添字について実行されます。反復変数はその中でコレクションの添字 `a(i)` としてだけ使え、バインド配列としてバインドされます。SQL%ROWCOUNT はすべての反復の行数です。
   - エラーが起きると FORALL は止まります：それまでの反復の行は残り、後の反復は実行されず、そのハンドラーの中では SQL%ROWCOUNT がそれまでの行数です（実測：3 つのうち 2 つ目が重複で、行数は 1）。
@@ -708,7 +739,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - FORALL の前は SQL%BULK_EXCEPTIONS.COUNT も `(i)` も ORA-06531、添字 0 や COUNT より大きい添字は ORA-06532、NULL の添字は ORA-06502 "NULL index table key value" です。
   - 下界が上界より大きい範囲（`FORALL i IN 5 .. 1`、または INDICES OF ... BETWEEN）は何もしません：SQL%ROWCOUNT、SQL%FOUND、SQL%BULK_ROWCOUNT、SQL%BULK_EXCEPTIONS はそのままです（実測：前に更新した行は残り、SQL%BULK_ROWCOUNT(1) は ORA-06531 のまま）。
   - 空のコレクションの VALUES OF は反復しません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%BULK_ROWCOUNT は空（添字は ORA-06532）、SQL%BULK_EXCEPTIONS.COUNT は 0 です。
-  - 拒否するもの：DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、ここに挙げた以外の種類のコレクションの INDICES OF。
+  - 拒否するもの：DML 文の中のスカラーへの RETURNING INTO（Oracle は ORA-01422 DML Returning: Too many rows を返す。RETURNING BULK COLLECT INTO は実装済み、上を参照）、ここに挙げた以外の種類のコレクションの INDICES OF。
 - **WHERE CURRENT OF**（LR 23 第 14 章 UPDATE Statement Extensions、DELETE Statement Extension、第 7 章 7-53、SELECT FOR UPDATE and FOR UPDATE Cursors、SQL Language Reference 23、SELECT、FOR UPDATE Clause。Oracle Free 23.26.4 で実測）。ケースは cursors.toml と tests/sessions.rs にあります。
   - UPDATE と DELETE は、FOR UPDATE で宣言した明示カーソルの最後の FETCH が取った行を変更し、SQL%ROWCOUNT は 1 です。次の FETCH で次の行に移り、再び FETCH しなくても同じ行を変更し、COMMIT や ROLLBACK の後でも現在の行を変更します。
   - FETCH の前、または行を取らなかった FETCH の後は ORA-01410 `The ROWID is invalid.`、開いていないか閉じたカーソルは ORA-01001 `cursor number is invalid or does not exist` で、どちらも文の ORA-06512 の行を伴います。

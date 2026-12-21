@@ -292,10 +292,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         padded to 2000 characters and the first is not (evidence.md, "PL/SQL: host tables in a
         block"): whether the interpreter is to give it too, as the database path does, or not;
       - in static SQL: WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a collection,
-        RETURNING INTO single-row, FORALL (with and without SAVE EXCEPTIONS, SQL%BULK_ROWCOUNT,
+        RETURNING INTO single-row and BULK COLLECT, FORALL (with and without SAVE EXCEPTIONS, SQL%BULK_ROWCOUNT,
         SQL%BULK_EXCEPTIONS, empty VALUES OF and a lower bound above the upper), WHERE CURRENT
-        OF and the positions of ORA-00913/00947 of SELECT INTO are done (input.md); BULK COLLECT
-        of RETURNING INTO and more than one record target stay refused; columns and variables of
+        OF and the positions of ORA-00913/00947 of SELECT INTO are done (input.md);
+        more than one record target stays refused; columns and variables of
         DATE, TIMESTAMP, RAW, ROWID and BOOLEAN are done (input.md); columns and variables of
         other types;
       - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,

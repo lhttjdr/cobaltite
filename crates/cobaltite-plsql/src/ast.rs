@@ -283,8 +283,10 @@ pub enum StatementKind {
     Fetch { cursor: Vec<Name>, targets: Vec<Expr>, bulk: bool, limit: Option<Expr> },
     /// CLOSE of a cursor: `CLOSE c;` (LR 23, ch. 14, "CLOSE Statement").
     Close { cursor: Vec<Name> },
-    /// EXECUTE IMMEDIATE (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement").
-    ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr>, bulk: bool },
+    /// EXECUTE IMMEDIATE (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement"): `bulk` is BULK COLLECT
+    /// before INTO (a query), and `returning_bulk` BULK COLLECT after RETURNING (DML RETURNING
+    /// INTO collections; LR 23, ch. 13, "BULK COLLECT Clause").
+    ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr>, bulk: bool, returning_bulk: bool },
     /// FORALL Statement (LR 23, ch. 14, "FORALL Statement", 14-105): its index, the bounds of
     /// the indexes, SAVE EXCEPTIONS, and the DML statement.
     Forall { index: Name, bounds: ForallBounds, save_exceptions: bool, dml: SqlStatement },

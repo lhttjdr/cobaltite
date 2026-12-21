@@ -74,6 +74,7 @@ pub struct Statement<'t> {
 pub enum ReturnKind {
     Number,
     Text,
+    Boolean,
 }
 
 /// A column of a query of SQL: its name, and its type code as DBMS_SQL.DESCRIBE_COLUMNS gives
@@ -125,6 +126,16 @@ pub trait Sql {
     /// gives the rows which the statement processed and, for each of them, the values returned.
     fn execute_returning(&mut self, _statement: &Statement, _kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
         Err(Failed::Refused(WITHOUT.into()))
+    }
+    /// Executes `statement` with a RETURNING BULK COLLECT INTO clause (LR 23, ch. 13, "BULK
+    /// COLLECT Clause"; ch. 14, "RETURNING INTO Clause"): as [`Sql::execute_returning`], with the
+    /// values of every row which the statement processed, which are put into collections. More
+    /// than one row is not an error.
+    /// `held` is the rows which the targets hold, the smallest LIMIT of a varray among them: with
+    /// more the statement is undone, as PL/SQL undoes a statement which fails (ORA-22165, measured
+    /// on Oracle Free 23.26.4).
+    fn execute_returning_bulk(&mut self, statement: &Statement, kinds: &[ReturnKind], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Bind>>)> {
+        self.execute_returning(statement, kinds)
     }
 }
 

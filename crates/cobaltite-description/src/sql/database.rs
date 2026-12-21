@@ -130,6 +130,7 @@ pub enum LobOp {
 pub enum Returning {
     Number,
     Text,
+    Boolean,
     Lob(u64, LobKind),
 }
 
@@ -218,6 +219,16 @@ pub trait Database {
     /// PL/SQL tells as ORA-01422, the statement's changes are undone, as PL/SQL rolls back a
     /// statement which fails, and `count` with no row is given back for the caller to raise it.
     fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.returning(text, binds, into)
+    }
+    /// As [`Database::returning`] for RETURNING BULK COLLECT INTO collections (LR 23, ch. 13,
+    /// "BULK COLLECT Clause"): every row which the statement processed, with no ORA-01422 for
+    /// more than one, and the statement's changes kept, unless it processed more rows than
+    /// `held`, the rows which the target collections hold (the smallest LIMIT of a varray among
+    /// them): then PL/SQL raises ORA-22165 and the changes are undone, as PL/SQL undoes a
+    /// statement which fails (measured on Oracle Free 23.26.4). Without a savepoint to go back
+    /// to, the default keeps them.
+    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.returning(text, binds, into)
     }
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
@@ -498,6 +509,7 @@ impl Database for Logged {
             .map(|r| match r {
                 Returning::Number => Json::Bool(true),
                 Returning::Text => Json::Bool(false),
+                Returning::Boolean => Json::Text("boolean"),
                 Returning::Lob(_, kind) => Json::Text(lob_kind_name(*kind)),
             })
             .collect();
@@ -507,6 +519,10 @@ impl Database for Logged {
 
     fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.inner.returning_plsql(text, binds, into)
+    }
+
+    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner.returning_plsql_bulk(text, binds, into, held)
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {

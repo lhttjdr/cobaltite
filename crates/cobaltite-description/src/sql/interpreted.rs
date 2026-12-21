@@ -195,29 +195,52 @@ impl Sql for Inner<'_> {
     }
 
     fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
-        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
-        let into: Vec<Returning> = kinds.iter().map(|k| match k {
+        let (binds, into) = returning_binds(s, kinds);
+        let got = self.db.returning_plsql(s.text, &binds, &into).map_err(without_help)?;
+        Ok(returning_rows(kinds, got))
+    }
+
+    fn execute_returning_bulk(&mut self, s: &Statement, kinds: &[ReturnKind], held: Option<u64>) -> Answered<(u64, Vec<Vec<Bind>>)> {
+        let (binds, into) = returning_binds(s, kinds);
+        let got = self.db.returning_plsql_bulk(s.text, &binds, &into, held).map_err(without_help)?;
+        Ok(returning_rows(kinds, got))
+    }
+}
+
+/// The binds and the kinds of RETURNING INTO for the database.
+fn returning_binds(s: &Statement, kinds: &[ReturnKind]) -> (Vec<Bind>, Vec<Returning>) {
+    let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+    let into: Vec<Returning> = kinds
+        .iter()
+        .map(|k| match k {
             ReturnKind::Number => Returning::Number,
             ReturnKind::Text => Returning::Text,
-        }).collect();
-        let (count, rows) = self.db.returning_plsql(s.text, &binds, &into).map_err(without_help)?;
-        let rows = rows
-            .into_iter()
-            .map(|row| {
-                row.into_iter()
-                    .zip(kinds)
-                    .map(|(v, k)| Bind {
-                        value: v,
-                        kind: match k {
-                            ReturnKind::Number => BindKind::Number,
-                            ReturnKind::Text => BindKind::Text,
-                        },
-                    })
-                    .collect()
-            })
-            .collect();
-        Ok((count, rows))
-    }
+            ReturnKind::Boolean => Returning::Boolean,
+        })
+        .collect();
+    (binds, into)
+}
+
+/// The rows of RETURNING INTO as binds of the interpreter.
+fn returning_rows(kinds: &[ReturnKind], got: (u64, Vec<Vec<Option<String>>>)) -> (u64, Vec<Vec<Bind>>) {
+    let (count, rows) = got;
+    let rows = rows
+        .into_iter()
+        .map(|row| {
+            row.into_iter()
+                .zip(kinds)
+                .map(|(v, k)| Bind {
+                    value: v,
+                    kind: match k {
+                        ReturnKind::Number => BindKind::Number,
+                        ReturnKind::Text => BindKind::Text,
+                        ReturnKind::Boolean => BindKind::Boolean,
+                    },
+                })
+                .collect()
+        })
+        .collect();
+    (count, rows)
 }
 
 /// The answers of the description of the input for the statements of SQL of a block, which no
@@ -613,6 +636,10 @@ impl Database for Interpreted {
 
     fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.inner()?.returning_plsql(text, binds, into)
+    }
+
+    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner()?.returning_plsql_bulk(text, binds, into, held)
     }
 
     fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {

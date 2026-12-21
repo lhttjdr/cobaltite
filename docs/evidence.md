@@ -698,7 +698,38 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - With no row the targets keep their values, SQL%ROWCOUNT is 0 and SQL%FOUND FALSE. A variable of PL/SQL in an expression of RETURNING is a bind variable.
   - More than one row: ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows` (the whole message, 99 characters), its changes are undone as those of a statement of PL/SQL which fails are, and in its handler SQL%ROWCOUNT is the rows which the statement processed (2).
   - At the compilation: an undeclared target is PLS-00201 and a constant is PLS-00403 at the target, each with `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause` at the target and `PL/SQL: SQL Statement ignored` at the statement; too few or too many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the statement, with SQL Statement ignored at the statement, and the same for a record whose fields are not as many as the expressions.
-  - Refused: more than one record target (Oracle tells PLS-00494 at the statement with ORA-03057 at the semicolon), BULK COLLECT of RETURNING INTO, and targets of types other than numbers, texts and dates (a DATE comes back as text in NLS_DATE_FORMAT).
+  - Refused: more than one record target (Oracle tells PLS-00494 at the statement with ORA-03057 at the semicolon), and targets of types other than numbers, texts and dates (a DATE comes back as text in NLS_DATE_FORMAT).
+- **RETURNING BULK COLLECT INTO** (LR 23, ch. 13, BULK COLLECT Clause and FORALL Statement; ch. 14, RETURNING INTO Clause and EXECUTE IMMEDIATE Statement; measured on 2026-12-21 with Oracle Free 23.26.4). The cases are in sql.toml.
+  - Conclusion: as BULK COLLECT INTO of a query. Each collection gets the values of every row, converted to its element type, and is replaced whole.
+  - Rows:
+    - UPDATE of three rows: SQL%ROWCOUNT 3, SQL%FOUND TRUE, three elements in order.
+    - No row: SQL%ROWCOUNT 0, SQL%FOUND FALSE, SQL%NOTFOUND TRUE, the collection empty.
+    - An associative array loses the elements it had (a(5) and a(10) are gone).
+    - A number goes into a collection of VARCHAR2, and a text which is a number into one of NUMBER. A PL/SQL variable in an expression of RETURNING is a bind variable.
+    - DATE, RAW and BOOLEAN collections work.
+    - INSERT ... SELECT with RETURNING is ORA-03049; INSERT ... VALUES gives one element.
+  - Varrays:
+    - More rows than LIMIT is ORA-22165 `given index [n+1] must be in the range of [1] to [n]`.
+    - The varray keeps the n elements which fit (VARRAY(2) of three rows keeps 1 and 2).
+    - The statement is undone (a DELETE of two rows into VARRAY(1) leaves both rows), and SQL%ROWCOUNT in the handler is still the rows which it processed (2).
+    - A SELECT BULK COLLECT into a varray which is too small gives the same error and elements, with SQL%ROWCOUNT n.
+  - FORALL:
+    - The rows of all the iterations go in together (two DELETEs of one row: two elements, SQL%ROWCOUNT 2).
+    - No row in any iteration empties the collection.
+    - An iteration which fails (ORA-12899) stops the FORALL, and the collection gets the rows of the iterations before it (SQL%ROWCOUNT 1, one element).
+    - An iteration which overflows a varray is ORA-22165: that iteration is undone, the earlier ones stay, and SQL%ROWCOUNT counts its rows too (two DELETEs into VARRAY(1): SQL%ROWCOUNT 2, one element, one row deleted).
+  - EXECUTE IMMEDIATE:
+    - `'... RETURNING N INTO :1' RETURNING BULK COLLECT INTO c` works with several rows, with USING, and with no row.
+    - BULK COLLECT INTO of a DML string, without RETURNING, is ORA-01008.
+  - At the compilation, in static DML:
+    - A scalar target is PLS-00497 `cannot mix between single row and multi-row (BULK) in INTO list` at the start of the statement.
+    - A record target is PLS-00497 at the target.
+    - An associative array indexed by VARCHAR2 is PLS-00657.
+    - An undeclared target is PLS-00201.
+    - A constant is PLS-00308 `this construct is not allowed as the origin of an assignment` and PLS-00403.
+    - Each comes with `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause` at the target, and `PL/SQL: SQL Statement ignored` at the statement.
+    - Too few or too many targets is ORA-00947 or ORA-00913 at the semicolon.
+  - At the compilation, in EXECUTE IMMEDIATE: PLS-00497 and PLS-00657 alone, at the target.
 - **FORALL** (LR 23, ch. 13, FORALL Statement; ch. 14, FORALL Statement, 14-105 to 14-107; measured on 2026-12-21). The cases are in sql.toml.
   - The DML statement runs for each index; the iteration variable is used in it only as the subscript of a collection, `a(i)`, which is a bind array. SQL%ROWCOUNT is the rows of all the iterations.
   - An error stops the FORALL: the rows of the iterations before it stay, those after it do not run, and in its handler SQL%ROWCOUNT is the rows before it (measured: 1 of 3, where the second is a duplicate).
@@ -711,7 +742,7 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
     - Before any FORALL SQL%BULK_EXCEPTIONS.COUNT and `(i)` are ORA-06531; an index 0 or above COUNT is ORA-06532; a NULL index is ORA-06502 "NULL index table key value".
   - A range whose lower bound is above the upper bound (`FORALL i IN 5 .. 1`, or INDICES OF ... BETWEEN) does nothing at all: SQL%ROWCOUNT, SQL%FOUND, SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS stay as they were (measured: a row updated before it stays, and SQL%BULK_ROWCOUNT(1) is still ORA-06531).
   - VALUES OF an empty collection runs no iteration: SQL%ROWCOUNT is 0, SQL%FOUND FALSE, SQL%BULK_ROWCOUNT is empty (an index is ORA-06532), and SQL%BULK_EXCEPTIONS.COUNT is 0.
-  - Refused: RETURNING INTO in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows for a scalar target), and INDICES OF a collection of other kinds than those here.
+  - Refused: RETURNING INTO scalars in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows; RETURNING BULK COLLECT INTO is done, see above), and INDICES OF a collection of other kinds than those here.
 - **WHERE CURRENT OF** (LR 23, ch. 14, UPDATE Statement Extensions, DELETE Statement Extension; ch. 7, 7-53, SELECT FOR UPDATE and FOR UPDATE Cursors; SQL Language Reference 23, SELECT, FOR UPDATE Clause; measured on Oracle Free 23.26.4). The cases are in cursors.toml and tests/sessions.rs.
   - UPDATE and DELETE change the row of the last FETCH of an explicit cursor declared with FOR UPDATE, and SQL%ROWCOUNT is 1. The next FETCH moves to the next row; without another FETCH the same row is changed again; after COMMIT or ROLLBACK the current row is still changed.
   - Before a FETCH, or after a FETCH which got no row, it is ORA-01410 `The ROWID is invalid.`; of a cursor which is not open, or which was closed, ORA-01001 `cursor number is invalid or does not exist`, each with the ORA-06512 line of the statement.
