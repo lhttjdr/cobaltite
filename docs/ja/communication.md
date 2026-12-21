@@ -178,19 +178,20 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 
 ### ライセンス
 
-ライセンスはおそらく制限付きでこれを認めていますが、二点がはっきりしません。検索の記録は [evidence.md](evidence.md#ibm-mq-developers-licence) にあります。
+ライセンスはおそらく制限付きでこれを認めており、計画で使うものはすべて一つのライセンス L-HYGL-6STWD6 で賄えます。一点がはっきりしません。検索の記録は [evidence.md](evidence.md#ibm-mq-developers-licence) にあります。
 
 | 対象 | ライセンス |
 | --- | --- |
 | イメージ `icr.io/ibm-messaging/mq:9.4.5.1-r1` | L-HYGL-6STWD6、IBM MQ Advanced for Developers 9.4 |
-| C の再配布可能クライアント 9.4.5.1 | L-HYGL-6STWD6、同じ |
-| `com.ibm.mq.allclient` 9.4.5.1、Java のテスト用 | L-ASCR-N5A7RX、IBM MQ 9.4（有償エディション） |
+| C の再配布可能クライアント 9.4.5.1 | L-HYGL-6STWD6、同じ（その `Developer` の組） |
+| イメージからコピーした `com.ibm.mq.allclient.jar` 9.4.5.1、Java のテスト用 | L-HYGL-6STWD6、同じ |
 
 - 認められること：「internal development and unit testing」、「servers that allow the participation of multiple developers」へのインストール（L-HYGL-6STWD6）。IBM のソフトウェア・ポリシーが適用され（Z125-3301-14、1.a）、Eligible Public Cloud BYOSL ポリシーは EC2 を挙げています。
+- 要らないもの：ライセンス管理ツール。BYOSL ポリシーがそれを求めるのは「only when deploying capacity-based products」（PVU または VPC）のときで、開発者ライセンスは何も数えません。IBM がこれに与えるコンテナの注釈は productMetric「FREE」です。
+- 集められないもの：使用状況データ。「Deployment and Usage Data」の条項は 10.0 のライセンス L-GWLM-M6WVZU にだけあり、収集は IBM MQ 10.0.1 から（`setmqinst -u`）です。IBM MQ 9.4.x にはどちらもありません。
 - 認められないこと：再配布、「commercial IT, hosting or timesharing services to any third party」、リバースエンジニアリング（Z125-3301-14）。
-- はっきりしないこと：
-  - 自動テストが「unit testing」に当たるか。
-  - 有償エディションのライセンス L-ASCR-N5A7RX のもとの jar を、有償の権利なしに使えるか。開発者ライセンスは「IBM MQ Client 9.4」を自分の構成要素として挙げていますが、それが Maven の jar に及ぶとは書いていません。これが決まるまで、キュー・マネージャーに対する Java のテストは実行しません。
+- 使わないもの：Maven Central の `com.ibm.mq.allclient`。POM は有償エディションのライセンス L-ASCR-N5A7RX を挙げ、IBM と条件を合意していない者には評価ライセンス i125-5543-06 が適用されます（「IBM MQ 9.4 - 02/2025 (Evaluation)」：90 日、その後 10 日以内にすべての複製を破棄）。同じ jar が開発者イメージにあり、L-HYGL-6STWD6 の下にあります。IBM はそれを再配置可能な JAR ファイル（relocatable JAR file）としています。
+- はっきりしないこと：自動テストが「unit testing」に当たるか。どの言語のライセンスもこの語を定義していません。我々のテストは Cobaltite の開発の中でその自身のコードを確かめるもので、その開発者が共用のサーバーで動かし、本番にも第三者にも使いません。いずれにせよ「internal development」です。「unit testing」でもあるかは IBM にしか言えず、被許諾者であるユーザーが決めます。
 
 したがって：
 
@@ -202,8 +203,8 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 
 スクリプト `tools/mq-qm.sh` は二つの場合に起動を拒否します：
 
-- `COBALTITE_MQ_LICENSE=accept` がないとき。「IBM MQ Advanced for Developers 9.4 (image and C client): licence L-HYGL-6STWD6; the Java tests also use com.ibm.mq.allclient under L-ASCR-N5A7RX」と表示して止まります。受け入れるのはテストを実行する人で、ビルドマシンでは被許諾者であるユーザーが一度受け入れます。そのときだけ、スクリプトはコンテナに `LICENSE=accept` を渡します。
-- Deployment and Usage Data が無効になっていないとき。既定で有効で、クラウド事業者、所在地、アドレスを IBM に送ります。無効にする方法はまだ見つかっていないので、それまでスクリプトはキュー・マネージャーを起動しません。
+- `COBALTITE_MQ_LICENSE=accept` がないとき。「IBM MQ Advanced for Developers 9.4 (image, C client and Java client from the image): licence L-HYGL-6STWD6」と表示して止まります。受け入れるのはテストを実行する人で、ビルドマシンでは被許諾者であるユーザーが一度受け入れます。そのときだけ、スクリプトはコンテナに `LICENSE=accept` を渡します。
+- `COBALTITE_MQ_IMAGE` に 9.4 以外のバージョンのイメージが指定されたとき。そのライセンスはスクリプトが示すものではなく、また 10.0.1 からのイメージは `setmqinst -u DISABLED` で止めるまで L-GWLM-M6WVZU の下で使用状況データを集めます。その手順はまだ作っておらず、試してもいません。
 
 ### 構成
 
@@ -215,20 +216,17 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 | イメージ | `icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`、2026-12-22 時点の最新。`COBALTITE_MQ_IMAGE` で置き換えられます |
 | コンテナ | `cobaltite-mq`。`COBALTITE_MQ_KEEP=1` のときは `cobaltite-oracle` と同じく残ります。それ以外は `cobaltite-mq-$$` で、終了時に削除します |
 | キュー・マネージャー | `MQ_QMGR_NAME=COBALTITE`。既定の開発者オブジェクト：DEV.QUEUE.1 から 3、DEV.DEAD.LETTER.QUEUE、チャネル DEV.APP.SVRCONN |
-| ユーザー | `app` だけ。パスワードはシークレット `mqAppPassword` から：`/run/secrets/mqAppPassword` にマウントしたファイル。Podman と Docker Swarm がシークレットを置く場所です（最初の実行で確認） |
+| ユーザー | `app` だけ。パスワードはシークレット `mqAppPassword` から：`/run/secrets/mqAppPassword` に読み取り専用でマウントしたファイルで、イメージはここから読みます（mq-container 9.4.5、`internal/simpleauth/simpleauth.go`）。素の Docker でもそのために Swarm は要りません |
 | ポート | `-p 127.0.0.1:${COBALTITE_MQ_PORT:-1414}:1414`。Web コンソールは無効（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false`）、9443 と 9157 は公開しません |
 | テスト用のオブジェクト | 起動後に `docker exec -i … runmqsc COBALTITE` で `tools/mq/cobaltite.mqsc` を実行：テストプログラムごとに自分の名前のキュー（`CBL.<program>.*`）を使い、Oracle のテストと同じく同時に実行できるようにします |
 | 準備完了 | `STATUS(Running)` になるまで `docker exec … dspmq -m COBALTITE` を繰り返します。最長 `COBALTITE_MQ_WAIT` 分（3） |
 | テストに渡すもの | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`。`COBALTITE_MQ` がなければテストはスキップします |
 | Rust のクライアント | Linux x64 用の IBM MQ C 再配布可能クライアント 9.4.5.1（public.dhe.ibm.com の `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`、SHA-256 で確認）。イメージと同じバージョンで、一つのライセンスで両方を賄います。`~/mq/redist` に展開し（Instant Client が `~/oracle` にあるのと同じ）、フィーチャー `mq` で実行時に読み込みます |
-| Java のクライアント | Maven Central の `com.ibm.mq.allclient` 9.4.5.1。ojdbc11 と同じくテストの実行時に取得し、純粋な Java です。変換したプログラムと一緒に同梱することはしません。ライセンスの問題が決まってからです |
+| Java のクライアント | 動いているイメージからコピーした `com.ibm.mq.allclient.jar` 9.4.5.1（`docker cp …:/opt/mqm/java/lib/com.ibm.mq.allclient.jar`）。L-HYGL-6STWD6 の下にとどまります。IBM の言う再配置可能な JAR ファイルで、純粋な Java です。コミットせず、変換したプログラムと一緒に同梱もしません。L-ASCR-N5A7RX の下にある Maven Central の写しは使いません |
 | EC2 | 一台だけの Spot マシン。Oracle と同じく Docker は apt から。ユーザーの承認があるときだけ起動します |
 
 作る前に残っていること：
 
-- 被許諾者であるユーザーが L-HYGL-6STWD6（イメージと C クライアント）を、Java のテストのためには L-ASCR-N5A7RX も受け入れること。
-- はっきりしない：自動テストが「unit testing」に当たるか。
-- はっきりしない：L-ASCR-N5A7RX のもとの jar を有償の権利なしに使えるか。
-- Deployment and Usage Data を無効にする方法。それまでスクリプトは起動を拒否します。
-- シークレットのパス。
+- 被許諾者であるユーザーが L-HYGL-6STWD6（イメージ、C クライアント、イメージからコピーした Java クライアント）を受け入れること。
+- はっきりしない：自動テストが「unit testing」に当たるか。被許諾者であるユーザーが決めます。
 - 最初のテストがどの MQI 呼び出し（`MQCONN` から `MQDISC`）を扱うか。それぞれに IBM MQ マニュアルのページ ID を付けます。

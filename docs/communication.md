@@ -176,19 +176,20 @@ Cobaltite's own MQI, when it is written, is checked against a real IBM MQ queue 
 
 ### The licence
 
-The licences probably allow this, within limits; two points are unclear. The search is in [evidence.md](evidence.md#ibm-mq-developers-licence).
+The licence probably allows this, within limits, and one licence covers everything the plan uses: L-HYGL-6STWD6. One point is unclear. The search is in [evidence.md](evidence.md#ibm-mq-developers-licence).
 
 | What | Licence |
 | --- | --- |
 | The image `icr.io/ibm-messaging/mq:9.4.5.1-r1` | L-HYGL-6STWD6, IBM MQ Advanced for Developers 9.4 |
-| The C redistributable client 9.4.5.1 | L-HYGL-6STWD6, the same |
-| `com.ibm.mq.allclient` 9.4.5.1, for the Java tests | L-ASCR-N5A7RX, IBM MQ 9.4 (paid editions) |
+| The C redistributable client 9.4.5.1 | L-HYGL-6STWD6, the same (its `Developer` set) |
+| `com.ibm.mq.allclient.jar` 9.4.5.1, copied from the image, for the Java tests | L-HYGL-6STWD6, the same |
 
 - Allowed: "internal development and unit testing", installed "on servers that allow the participation of multiple developers" (L-HYGL-6STWD6). IBM's software policies apply (Z125-3301-14, 1.a), and the Eligible Public Cloud BYOSL policy lists EC2.
+- Not needed: a licensing tool. The BYOSL policy requires one "only when deploying capacity-based products" (PVU or VPC), and the developer licence counts nothing; IBM's container annotation for it is productMetric "FREE".
+- Not collected: usage data. The "Deployment and Usage Data" clause is only in the 10.0 licence L-GWLM-M6WVZU, and the collection begins with IBM MQ 10.0.1 (`setmqinst -u`); IBM MQ 9.4.x has neither.
 - Not allowed: further distribution; "commercial IT, hosting or timesharing services to any third party"; reverse engineering (Z125-3301-14).
-- Unclear:
-  - whether automated tests count as "unit testing";
-  - whether the jar under L-ASCR-N5A7RX, a licence of the paid editions, may be used without a paid entitlement. The developer licence lists "IBM MQ Client 9.4" as its own component, but does not say that this covers the jar from Maven. Until this is settled, the Java tests against the queue manager do not run.
+- Not used: `com.ibm.mq.allclient` from Maven Central. Its POM names L-ASCR-N5A7RX, the licence of the paid editions; whoever has agreed no terms with IBM gets the evaluation licence i125-5543-06 with it ("IBM MQ 9.4 - 02/2025 (Evaluation)": 90 days, then all copies destroyed within ten days). The same jar is in the developer image, under L-HYGL-6STWD6, and IBM documents it as a relocatable JAR file.
+- Unclear: whether automated tests count as "unit testing". No version of the licence defines the term. Our tests check Cobaltite's own code during its development, run by its developers on a server they share, for no production and no third party: "internal development" in any case. Whether this is also "unit testing" only IBM can say; the user, as licensee, decides.
 
 So:
 
@@ -200,8 +201,8 @@ So:
 
 The script `tools/mq-qm.sh` refuses to start in two cases:
 
-- Without `COBALTITE_MQ_LICENSE=accept`. It then prints "IBM MQ Advanced for Developers 9.4 (image and C client): licence L-HYGL-6STWD6; the Java tests also use com.ibm.mq.allclient under L-ASCR-N5A7RX" and stops. Whoever runs the tests accepts; on the build machines the user, as licensee, accepts once. Only then does the script pass `LICENSE=accept` to the container.
-- While the Deployment and Usage Data is not turned off. It is on by default and sends the cloud provider, the location and the address to IBM. How to turn it off is not yet found, so until then the script does not start the queue manager.
+- Without `COBALTITE_MQ_LICENSE=accept`. It then prints "IBM MQ Advanced for Developers 9.4 (image, C client and Java client from the image): licence L-HYGL-6STWD6" and stops. Whoever runs the tests accepts; on the build machines the user, as licensee, accepts once. Only then does the script pass `LICENSE=accept` to the container.
+- With an image of another version than 9.4 in `COBALTITE_MQ_IMAGE`. Its licence is not the one the script names, and from 10.0.1 on the image collects usage data under L-GWLM-M6WVZU until `setmqinst -u DISABLED` turns it off; that step is not built or tested yet.
 
 ### The setup
 
@@ -213,20 +214,17 @@ Modelled on `tools/oracle-db.sh` and `tools/oracle-test.sh`:
 | Image | `icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`, the newest on 2026-12-22; `COBALTITE_MQ_IMAGE` overrides it |
 | Container | `cobaltite-mq`, which stays with `COBALTITE_MQ_KEEP=1` as `cobaltite-oracle` does; otherwise `cobaltite-mq-$$`, removed on exit |
 | Queue manager | `MQ_QMGR_NAME=COBALTITE`, with the default developer objects: DEV.QUEUE.1 to 3, DEV.DEAD.LETTER.QUEUE, channel DEV.APP.SVRCONN |
-| User | only `app`, its password from the secret `mqAppPassword`: a file mounted at `/run/secrets/mqAppPassword`, where Podman and Docker Swarm put secrets (to be confirmed on the first run) |
+| User | only `app`, its password from the secret `mqAppPassword`: a file mounted read-only at `/run/secrets/mqAppPassword`, where the image reads it (mq-container 9.4.5, `internal/simpleauth/simpleauth.go`); plain Docker needs no Swarm for this |
 | Ports | `-p 127.0.0.1:${COBALTITE_MQ_PORT:-1414}:1414`; the web console off (`MQ_ENABLE_EMBEDDED_WEB_SERVER=false`); 9443 and 9157 not published |
 | Objects of the tests | `tools/mq/cobaltite.mqsc`, run with `docker exec -i … runmqsc COBALTITE` after the start: the queues of each test program under its own names (`CBL.<program>.*`), so that tests run at once, as the Oracle ones do |
 | Ready | `docker exec … dspmq -m COBALTITE` until `STATUS(Running)`, for at most `COBALTITE_MQ_WAIT` minutes (3) |
 | For the tests | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`, `COBALTITE_MQ_USER=app`, `COBALTITE_MQ_PASSWORD`; without `COBALTITE_MQ` the tests are skipped |
 | Client in Rust | the IBM MQ C redistributable client 9.4.5.1 for Linux x64 (`9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz` from public.dhe.ibm.com, checked by its SHA-256), the version of the image, so that one licence covers both; unpacked into `~/mq/redist`, as Instant Client is in `~/oracle`; loaded at run time with the feature `mq` |
-| Client in Java | `com.ibm.mq.allclient` 9.4.5.1 from Maven Central, fetched when the tests run, as ojdbc11 is; pure Java; never bundled with translated programs; only once its licence question is settled |
+| Client in Java | `com.ibm.mq.allclient.jar` 9.4.5.1, copied from the running image (`docker cp …:/opt/mqm/java/lib/com.ibm.mq.allclient.jar`) so that it stays under L-HYGL-6STWD6; a relocatable JAR file in IBM's terms; pure Java; never committed and never bundled with translated programs. Not the copy on Maven Central, which comes under L-ASCR-N5A7RX |
 | EC2 | the one Spot box; Docker from apt as for Oracle; started only with the user's approval |
 
 Open before it is built:
 
-- the user, as licensee, accepts L-HYGL-6STWD6 (image and C client), and L-ASCR-N5A7RX for the Java tests;
-- unclear: whether automated tests count as "unit testing";
-- unclear: whether the jar under L-ASCR-N5A7RX may be used without a paid entitlement;
-- how to turn off the Deployment and Usage Data; until then the script refuses to start;
-- the path of the secret;
+- the user, as licensee, accepts L-HYGL-6STWD6 (image, C client, and the Java client copied from the image);
+- unclear: whether automated tests count as "unit testing"; the user decides as licensee;
 - which MQI calls the first tests cover (`MQCONN` to `MQDISC`), each with the page ID of the IBM MQ manual.

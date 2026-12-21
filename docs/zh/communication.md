@@ -178,19 +178,20 @@ Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验
 
 ### 许可
 
-这些许可大概允许这样做，但有限制；有两点不明确。检索记录见 [evidence.md](evidence.md#ibm-mq-developers-licence)。
+许可大概允许这样做，但有限制；计划所用的一切都由一份许可涵盖：L-HYGL-6STWD6。有一点不明确。检索记录见 [evidence.md](evidence.md#ibm-mq-developers-licence)。
 
 | 对象 | 许可 |
 | --- | --- |
 | 镜像 `icr.io/ibm-messaging/mq:9.4.5.1-r1` | L-HYGL-6STWD6，IBM MQ Advanced for Developers 9.4 |
-| C 可再分发客户端 9.4.5.1 | L-HYGL-6STWD6，同上 |
-| `com.ibm.mq.allclient` 9.4.5.1，用于 Java 测试 | L-ASCR-N5A7RX，IBM MQ 9.4（付费版本） |
+| C 可再分发客户端 9.4.5.1 | L-HYGL-6STWD6，同上（其 `Developer` 一组） |
+| 从镜像复制的 `com.ibm.mq.allclient.jar` 9.4.5.1，用于 Java 测试 | L-HYGL-6STWD6，同上 |
 
 - 允许：“internal development and unit testing”，安装在“servers that allow the participation of multiple developers”上（L-HYGL-6STWD6）。IBM 的软件策略适用（Z125-3301-14，1.a），而 Eligible Public Cloud BYOSL 策略列出了 EC2。
+- 不需要：许可工具。BYOSL 策略只在“only when deploying capacity-based products”（PVU 或 VPC）时要求它，而开发者许可不计算任何数量；IBM 为它给出的容器注解是 productMetric “FREE”。
+- 不收集：使用数据。“Deployment and Usage Data”条款只在 10.0 的许可 L-GWLM-M6WVZU 中，收集从 IBM MQ 10.0.1 开始（`setmqinst -u`）；IBM MQ 9.4.x 两者都没有。
 - 不允许：再分发；“commercial IT, hosting or timesharing services to any third party”；逆向工程（Z125-3301-14）。
-- 不明确：
-  - 自动测试是否算“unit testing”；
-  - L-ASCR-N5A7RX（付费版本的许可）下的 jar 能否在没有付费授权的情况下使用。开发者许可把“IBM MQ Client 9.4”列为自己的组件，但没有说这涵盖来自 Maven 的 jar。在弄清之前，连接队列管理器的 Java 测试不运行。
+- 不使用：Maven Central 的 `com.ibm.mq.allclient`。其 POM 写的是付费版本的许可 L-ASCR-N5A7RX；没有与 IBM 约定条款的人由此得到评估许可 i125-5543-06（“IBM MQ 9.4 - 02/2025 (Evaluation)”：90 天，之后十天内销毁所有副本）。同一 jar 就在开发者镜像中，适用 L-HYGL-6STWD6，IBM 把它记为可移动的 JAR 文件（relocatable JAR file）。
+- 不明确：自动测试是否算“unit testing”。许可的任何语言版本都没有定义这个词。我们的测试在 Cobaltite 开发过程中检查其自身代码，由其开发者在共用的服务器上运行，不用于生产，也不为第三方服务：无论如何都是“internal development”。是否也算“unit testing”只有 IBM 能说；由用户作为被许可方决定。
 
 因此：
 
@@ -202,8 +203,8 @@ Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验
 
 脚本 `tools/mq-qm.sh` 在两种情况下拒绝启动：
 
-- 没有 `COBALTITE_MQ_LICENSE=accept` 时。它打印“IBM MQ Advanced for Developers 9.4 (image and C client): licence L-HYGL-6STWD6; the Java tests also use com.ibm.mq.allclient under L-ASCR-N5A7RX”后停止。由运行测试的人接受；在构建机上，由用户作为被许可方接受一次。只有这样，脚本才把 `LICENSE=accept` 传给容器。
-- Deployment and Usage Data 未关闭时。它默认开启，会把云服务商、位置和地址发送给 IBM。关闭方法还没有找到，所以在此之前脚本不启动队列管理器。
+- 没有 `COBALTITE_MQ_LICENSE=accept` 时。它打印“IBM MQ Advanced for Developers 9.4 (image, C client and Java client from the image): licence L-HYGL-6STWD6”后停止。由运行测试的人接受；在构建机上，由用户作为被许可方接受一次。只有这样，脚本才把 `LICENSE=accept` 传给容器。
+- `COBALTITE_MQ_IMAGE` 指定的镜像不是 9.4 版时。其许可不是脚本所列的那一份；而且从 10.0.1 起，镜像在 L-GWLM-M6WVZU 下收集使用数据，直到 `setmqinst -u DISABLED` 将其关闭；这一步还没有实现和测试。
 
 ### 搭建
 
@@ -215,20 +216,17 @@ Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验
 | 镜像 | `icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`，2026-12-22 时最新；可用 `COBALTITE_MQ_IMAGE` 替换 |
 | 容器 | `cobaltite-mq`，设置 `COBALTITE_MQ_KEEP=1` 时保留，与 `cobaltite-oracle` 相同；否则为 `cobaltite-mq-$$`，退出时删除 |
 | 队列管理器 | `MQ_QMGR_NAME=COBALTITE`，使用默认的开发者对象：DEV.QUEUE.1 到 3、DEV.DEAD.LETTER.QUEUE、通道 DEV.APP.SVRCONN |
-| 用户 | 只有 `app`，密码来自 secret `mqAppPassword`：挂载在 `/run/secrets/mqAppPassword` 的文件，Podman 和 Docker Swarm 把 secret 放在这里（第一次运行时确认） |
+| 用户 | 只有 `app`，密码来自 secret `mqAppPassword`：以只读方式挂载在 `/run/secrets/mqAppPassword` 的文件，镜像从这里读取（mq-container 9.4.5，`internal/simpleauth/simpleauth.go`）；普通 Docker 为此不需要 Swarm |
 | 端口 | `-p 127.0.0.1:${COBALTITE_MQ_PORT:-1414}:1414`；关闭 Web 控制台（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false`）；不发布 9443 和 9157 |
 | 测试用对象 | 启动后用 `docker exec -i … runmqsc COBALTITE` 执行 `tools/mq/cobaltite.mqsc`：每个测试程序使用自己名字下的队列（`CBL.<program>.*`），使测试可以像 Oracle 的测试一样同时运行 |
 | 就绪 | 反复执行 `docker exec … dspmq -m COBALTITE` 直到 `STATUS(Running)`，最多 `COBALTITE_MQ_WAIT` 分钟（3） |
 | 提供给测试 | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`；没有 `COBALTITE_MQ` 时跳过测试 |
 | Rust 客户端 | Linux x64 的 IBM MQ C 可再分发客户端 9.4.5.1（public.dhe.ibm.com 的 `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`，按 SHA-256 校验），与镜像同版本，使一份许可涵盖两者；解压到 `~/mq/redist`，与 Instant Client 在 `~/oracle` 中一样；由 feature `mq` 在运行时加载 |
-| Java 客户端 | Maven Central 的 `com.ibm.mq.allclient` 9.4.5.1，与 ojdbc11 一样在运行测试时获取；纯 Java；绝不与翻译出的程序一起打包；须等其许可问题弄清 |
+| Java 客户端 | 从运行中的镜像复制的 `com.ibm.mq.allclient.jar` 9.4.5.1（`docker cp …:/opt/mqm/java/lib/com.ibm.mq.allclient.jar`），使其仍适用 L-HYGL-6STWD6；按 IBM 的说法是可移动的 JAR 文件；纯 Java；绝不提交，也绝不与翻译出的程序一起打包。不用 Maven Central 的副本，它适用 L-ASCR-N5A7RX |
 | EC2 | 唯一的那台 Spot 机器；与 Oracle 一样从 apt 安装 Docker；只有经用户批准才启动 |
 
 实现前尚待确认：
 
-- 用户作为被许可方接受 L-HYGL-6STWD6（镜像和 C 客户端），Java 测试还需接受 L-ASCR-N5A7RX；
-- 不明确：自动测试是否算“unit testing”；
-- 不明确：L-ASCR-N5A7RX 下的 jar 能否在没有付费授权的情况下使用；
-- 如何关闭 Deployment and Usage Data；在此之前脚本拒绝启动；
-- secret 的路径；
+- 用户作为被许可方接受 L-HYGL-6STWD6（镜像、C 客户端，以及从镜像复制的 Java 客户端）；
+- 不明确：自动测试是否算“unit testing”；由用户作为被许可方决定；
 - 第一批测试覆盖哪些 MQI 调用（`MQCONN` 到 `MQDISC`），每个都附 IBM MQ 手册的页面 ID。
