@@ -138,7 +138,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符：源码中相连的记号保持相连，如 `G-1`、`A-1B (3:2)`；每处间隔，包括换行和注释行，写成一个空格）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)） |
+| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
 | `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
 | `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |

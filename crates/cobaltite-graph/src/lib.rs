@@ -415,29 +415,31 @@ fn verb(words: &[String]) -> String {
     }
 }
 
-/// The text of a node as it is written, without comments: tokens which follow one another in
-/// the source with nothing between them stay together (`G-1`, `A-1B`, `+1.5`, `('RATES')`), and
-/// each gap between tokens (spaces, line ends, comment lines, the areas of fixed format) is one
-/// space. Tokens of different files (a copybook) are never together; the text put in by
-/// REPLACING or REPLACE is together only where its own tokens touch where they are written.
-/// Joining the tokens with a space instead split a name like `G-1`, which the tokenizer reads as
-/// more than one token, into `G- 1`.
+/// The text of a node as it is written, from its tokens in order: each run of spaces, line ends,
+/// comments and the areas of fixed format between them is one space, and tokens with nothing
+/// between them stay together (`G-1`, `A-1B`, `+1.5`, `('RATES')`). Skipped tokens, which
+/// continuation leaves (the line end, the indicator `-` and the quote that opens the rest of a
+/// literal), are nothing, so a continued word or literal is one piece (`ABC-DEFGHIJ`,
+/// `"HELLO WORLD"`). The tokens put in by COPY REPLACING or REPLACE are where the replaced ones
+/// were: `(TAG)-WEEK` by `PAYROLL` is `PAYROLL-WEEK`. Joining every token with a space instead
+/// split a name like `G-1`, which the tokenizer reads as more than one token, into `G- 1`; joining
+/// by source positions split continued and replaced text.
 pub(crate) fn source_words(s: &Tree) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    let mut last: Option<Position> = None;
+    let mut gap = true;
     for t in s.tokens() {
-        if !is_program_text(&t) || t.text().trim().is_empty() {
+        if t.has_tag(cobaltite_core::data::Tag::SKIPPED) {
             continue;
         }
-        let start = t.start();
-        let follows = last.as_ref().is_some_and(|end| {
-            end.position_in_file > 0 && end.position_in_file + 1 == start.position_in_file && end.resource_name() == start.resource_name()
-        });
+        if !is_program_text(&t) || t.text().trim().is_empty() {
+            gap = true;
+            continue;
+        }
         match out.last_mut() {
-            Some(word) if follows => word.push_str(t.text()),
+            Some(word) if !gap => word.push_str(t.text()),
             _ => out.push(t.text().to_string()),
         }
-        last = Some(t.end().clone());
+        gap = false;
     }
     out
 }

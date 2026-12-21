@@ -351,11 +351,15 @@ fn definitions_ids_with_any_jobs_and_after_an_edit() {
 }
 
 /// The `text` of a statement is the source as written, each gap one space
-/// (docs/graph-export.md, Vertices): names with hyphens and digits (`G-1`, `A-1B`), signed
-/// numeric literals, a reference modification written against its name, a statement over three
-/// lines with a comment line between, in fixed format, whose sequence numbers and indicator area
-/// are gaps too. `assign` of a file the same: `DISK-1`. Joining the tokens with a space wrote
-/// `DISPLAY G- 1`.
+/// (docs/graph-export.md, Vertices). `names.cbl`, fixed format: names with hyphens and digits
+/// (`G-1`, `A-1B`), signed numeric literals, a reference modification written against its name, a
+/// statement over three lines with a comment line between (its sequence number and indicator are
+/// a gap too), a continued word, a continued literal and a floating continued literal (one piece,
+/// no space added inside), a tab, COPY REPLACING `==(TAG)==` of Micro Focus on `(TAG)-WEEK` and
+/// REPLACE `==(P)==` on `(P)-A` (the names the parser reads, `PAYROLL-WEEK`, `WS-A`). `free.cbl`,
+/// free format: an inline comment inside a statement. `assign` of a file the same: `DISK-1`.
+/// Joining the tokens with a space wrote `DISPLAY G- 1`; joining by source positions wrote
+/// `ABC- DEFGHIJ` and `PAYROLL -WEEK` (T0170 review).
 #[test]
 fn statement_text_as_written() {
     check("text");
@@ -363,11 +367,38 @@ fn statement_text_as_written() {
     let out = outside(&root, "out");
     analyze(&root, &out);
     let graph = json_lines(&out.join("graph.ndjson"));
-    let mut texts: Vec<&str> = graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == "Statement").filter_map(|v| v["properties"]["text"].as_str()).collect();
-    texts.sort();
-    let mut want = vec!["DISPLAY G-1", "MOVE A-1B TO G-1", "COMPUTE N = -1.5 + +2", "MOVE G-1(1:2) TO A-1B (3:2)", "DISPLAY \"A-1\" G-1 A-1B", "STOP RUN"];
-    want.sort();
-    assert_eq!(texts, want);
+    let texts = |unit: &str| -> Vec<String> {
+        let mut v: Vec<String> = graph
+            .iter()
+            .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["unit"] == unit)
+            .filter_map(|v| v["properties"]["text"].as_str().map(str::to_string))
+            .collect();
+        v.sort();
+        v
+    };
+    let sorted = |v: &[&str]| -> Vec<String> {
+        let mut v: Vec<String> = v.iter().map(|s| s.to_string()).collect();
+        v.sort();
+        v
+    };
+    assert_eq!(
+        texts("src/names.cbl"),
+        sorted(&[
+            "DISPLAY G-1",
+            "MOVE A-1B TO G-1",
+            "COMPUTE N = -1.5 + +2",
+            "MOVE G-1(1:2) TO A-1B (3:2)",
+            "DISPLAY \"A-1\" G-1 A-1B",
+            "MOVE G-1 TO ABC-DEFGHIJ",
+            "DISPLAY \"HELLO WORLD\"",
+            "DISPLAY \"HELLO WORLD\"",
+            "DISPLAY A-1B G-1",
+            "MOVE 1 TO PAYROLL-WEEK",
+            "MOVE \"Q\" TO WS-A",
+            "STOP RUN",
+        ])
+    );
+    assert_eq!(texts("src/free.cbl"), sorted(&["MOVE G-1(1:2) TO A-1B", "DISPLAY \"A-1\" G-1", "STOP RUN"]));
     let assign: Vec<&str> = graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == "FileDescription").filter_map(|v| v["properties"]["assign"].as_str()).collect();
     assert_eq!(assign, vec!["DISK-1"]);
     let _ = std::fs::remove_dir_all(&root);

@@ -4,3 +4,12 @@ sources = ["src"]
 
 [source]
 format = "fixed"
+dialect = "mf"
+
+[copybooks]
+paths = ["copy"]
+extensions = ["cpy"]
+
+[[override]]
+files = "src/free.cbl"
+format = "free"
