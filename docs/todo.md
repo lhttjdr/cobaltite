@@ -537,9 +537,9 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Before publishing
 
-- Find out whether the test data may be distributed: the licence of the COBOL 85
-  test suite is not clear, and its reports say "NOT FOR DISTRIBUTION" and "COPYRIGHT
-  1985". Two of its programs are in `crates/cobaltite-cobol/tests/data`. The same for the built-in copybooks.
+- Decide whether the 36 built-in copybooks which reproduce vendor declarations may be published
+  (a legal question; `crates/cobaltite-copybooks/tests/licence.rs` lists them). The programs of the
+  COBOL 85 test suite are no longer in the repository: tests read them from the suite at test time.
 - Keep the attribution to Koopa and its licence.
 
 ## Translations of the documentation
