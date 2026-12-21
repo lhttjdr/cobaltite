@@ -2,11 +2,11 @@
 id: T0102
 title: "MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01"
 owner: grammar-engineer
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 7
-actual_min: 111
+actual_min: 121
 progress: 100
 started: 2026-12-22 03:28
 finished: 2026-12-22 06:33
@@ -31,6 +31,8 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 - 2026-12-22 03:28 → 03:50 grammar-engineer (22 min)
 - 2026-12-22 04:43 → 05:35 grammar-engineer (research, 52 min)
 - 2026-12-22 05:56 → 06:33 grammar-engineer (implementation, 37 min)
+- 2026-12-22 06:46 → (open) grammar-engineer (fix round)
+- 2026-12-22 06:35 → 06:45 reviewer (review of 8e5d6cc9a + merge fix of 258078433, 10 min)
 
 ## Log
 
@@ -46,6 +48,8 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 - 2026-12-22 06:28 grammar-engineer: merged main 321810759 + T0167 c82f5d768 (conflict zh/ja/en evidence.md: both sections kept; merge left copy_include.rs:367 calling columns_for with 2 args after 3a9e7784a changed its signature: fixed with self.dialect, amended into the merge); registration patch applied (+3 ED23 RM pages fetched, sources.tsv hashes of the five 2.x dirs refreshed); edits A-E applied with deviations (see Result); diagrams MF green locally pending full run. progress 80% (specs+docs done; tests/overview/commit left)
 
 - 2026-12-22 06:33 grammar-engineer: tests green (below), overview regenerated (mf + index in en/zh/ja, rest LF/CRLF only), committed 8e5d6cc9a; EC2 line removed. progress 100% (all steps of the brief)
+
+- 2026-12-22 06:45 reviewer: review of 8e5d6cc9a and the copy_include.rs part of 258078433: PASS, no blocking defect. Checked: merge fix columns_for(..., self.dialect) = line 572 pattern; diagrams.rs before:/accepted from/by_level from 2.1/PARTIAL_OPEN +20 (list = comment); MF_STRICT arithmetic (296+200+87=583 etc., passes unchanged, +44 = 34 sourced + 10 gaps, no ✔ added, 2.x stays ◐); 18 new specs = overview 842->860; cited SHA prefixes of all A/B items match the files in reference/micro-focus/enterprise-developer-2.x-ja; ED23 pages U908/U909/U915/U916/B364669E/C343BC7C/728852C4 reference the pictures named; PM decisions followed (A16-19 from 2.1 text, $REGION/DBCS flagged with 2.3U1 reason); SHA256SUMS sorted, no duplicate paths, 5 sources.tsv + CC12 hashes present; zh/ja parallel, no CJK spacing faults in added lines. Minor fixes (optional, can ride the next touch): (1) GUID-EB68BB01.ebnf and GUID-FCE41781.ebnf `#` 2.3 lines give no SHA prefix (3e420d02, 91dd115d); (2) "bytes of 3.0" in A1-A9, BKUIUIWNSY01-03, EB68BB01, E8D2C1D1@2.3 (bf1342c9) is not backed by a stored 3.0 copy (reference/ has 4.0+ only for those; 3.0 copies exist for FCE41781, 5D2A7FDC, 63DF25DD and the RM pictures): store them or say "of 4.0 to 11.0"; (3) parse_spec does not assert that `accepted from <v>` lies before the spec's first version. Doubts for the PM: RM 2.0 specs read the brace literally (10 gaps the specs themselves call drawing artefacts; DRMF07@2.2U2 transcribes an admitted slip) while B2/B3 chose the 3.0 reading; 5654E958@2.1-2.3 writes identifier-1 where the 3.0 spec writes alphanumeric-identifier, so its 27 sourced exceptions per level are naming artefacts (source GUID-63DF25DD is valid); the 16-18 flagged claims of C858519F, 30277FCB, 8DFE6307, B06EF9E6, 19C46888 are unpinned (PARTIAL_OPEN, disclosed); A1-15 still rest on page reference + amc-served bytes, which the PM rule does not cover but the same overwrite risk would.
 
 ## Result
 

@@ -7,7 +7,7 @@ priority: high
 size: L
 estimate_h: 2.5
 actual_min: 7
-progress: 5
+progress: 75
 started: 2026-12-22 03:43
 finished:
 worktree: ../koopa-rs-t0122-cobsql-impl
@@ -19,7 +19,7 @@ claims: [Pro*COBOL/COBSQL directive handling in crates/cobaltite-rules options, 
   - docs/{,zh/,ja/}compatibility.md: #cobsql-of-micro-focus
 evidence: []
 commits: []
-updated: 2026-12-22 03:50
+updated: 2026-12-22 07:20
 ---
 
 ## Brief
@@ -28,12 +28,16 @@ Implement the plan approved after review in docs/todo.md (COBSQL paragraph, T007
 
 ## Time
 - 2026-12-22 03:43 → 03:50 procobol-engineer (7 min)
+- 2026-12-22 06:44 → (open) procobol-engineer
 
 ## Log
 
 - 2026-12-22 00:48 pm: created
 
 - 2026-12-22 03:50 procobol-engineer: read the design only (no code, no EC2, nothing committed); handed back at the PM wrap-up. progress 5 (design done, 0 of 12 tests). Size: L is too small; about 7 h remain, split proposed under Result.
+- 2026-12-22 07:00 procobol-engineer: new module crates/cobaltite-rules/src/cobsql.rs (find/split/take), Settings.cobsql, apply_cobsql in options.rs; semantics guard COBSQL_NOT_YET (program refused until T0162/T0163); pages read from reference/micro-focus/enterprise-developer-12.0-en (vso, qfm, pbg, xqe, kzt, ozg, ysj, fcx, vue, vcn, jpd, tql, lyg, oxs, wqe, tjc, ury, onn, rsu).
+- 2026-12-22 07:10 procobol-engineer: EC2 rules --test cobsql 9/9 first run, rules lib 35/35. Found: Directives.kg setting had no NAME=value and no empty (), so `$SET P(cobsql) csqlt=ora ...` and any `$SET X=1` were silently dropped (no mf/set node). Grammar fixed (setting '=' value, parameter () allowed): grammar change -> golden full running.
+- 2026-12-22 07:20 procobol-engineer: interp --test cobsql 2/2, options 24/24, parser+grammars all ok; docs en/zh/ja compatibility #cobsql, todo.md paragraph cut to open items. progress 75 (9 of 9 option tests + 2 interp tests; docs done; full-check pending).
 
 ## Result
 Handed back 2026-12-22 03:50, no commits, worktree clean (C:/Users/lhttjdr/Workspace/koopa-rs-t0122-cobsql at a72a10080). Design findings for the next session:
