@@ -220,6 +220,24 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 
 ¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都按其页面的格式和示例解析（测试 `openesql`）；有 `--strict` 时按其所有版本的语法图（87 个规格）检查，其关键字不能作为 SQL 中的名称（测试 `diagrams_of_open_esql`）。`VAR`、`ARRAYLEN` 等其他预编译器的语句会被报告（测试 `other_precompilers_in_open_esql`）。有 `sql = "openesql"` 或指令 `SQL` 时，这些语句用描述中的回答执行；页面没有说明的被拒绝。详情：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
+<a id="cobsql-of-micro-focus"></a>
+
+#### Micro Focus 的 COBSQL
+
+`PREPROCESS(cobsql)`（简写 `P(cobsql)`）目前被拒绝，和 "window1"、PREXML 以外的所有预处理器一样。有了它，Micro Focus 编译器在编译时自己运行 Pro\*COBOL，所以 Oracle 的程序可以在 `$SET` 行里带上预编译器。手册说明的内容足以把这样的程序按 `sql = "oracle"` 运行；计划见 [todo.md](todo.md)，搜索记录见 [evidence.md](evidence.md#mf-cobsql)。
+
+手册的内容（未另行注明的均为英文版 Visual COBOL 12.0 for Visual Studio）：
+
+- 语法：`{PREPROCESS | P}(cobsql) [COBSQL 选项] END-C [预编译器选项] ENDP [编译器指令]`。END-C 之前的交给 COBSQL，END-C 与 ENDP 之间的经 COBSQL 交给预编译器，ENDP 之后的交给编译器（PREPROCESS(cobsql)，qfm1742952511753）。例：`p(cobsql) csqlt=ora makesyn end-c xref=yes mode=ansi endp list()`。
+- 预编译器：`{COBSQLTYPE | CSQLT}={ORACLE | ORACLE8 | SYBASE | INFORMIX-NEW}`，默认 ORACLE8；ORACLE 和 ORACLE8 都表示 Oracle 8 及以后（COBSQLTYPE，pbg1742952534367）。值缺失、错误或已废弃时 COBSQL 使用 Oracle，并给出 CSQL-I-003（xqe1742952536056）。Oracle 自己的指南写作 `CSQLT=ORA8`，Pro\*COBOL 8.0 之前为 ORACLE 或 ORA（Pro\*COBOL Developer's Guide 26ai，G44201-03，F.1.4）。
+- 设置的位置：程序第一行的 `$SET`（固定格式下在第 7 列）、命令行、`cobol.dir` 或用户指令文件（到 ENDP 为止写在一行），或者 `cobsql.dir`，COBSQL 先在当前目录、再沿 COBDIR 查找它（Setting the COBSQL Preprocessor and Compiler Directive Options，vpw1742952351254）。
+- COBSQL 选项（vso1742952352784）：COBSQLTYPE、CSTART、CSTOP、DEBUGFILE、DISPLAY、END-COBSQL、HSFTRACE、KEEPCBL、KEEPCOMP、MAKESYN、SQLDEBUG、STOPCHK、TRACE、VERBOSE、XAID。Eclipse 版还有 SQLBGP，用于远程项目的后台解析（Enterprise Developer 12.0 for Eclipse，oxs1742952535268）。编译器还把 BELL、BRIEF、CONFIRM、LIST 和 WARNING 交给 COBSQL，不论它们写在哪里（COBOL Directives，ysj1742952534248）。
+- 二进制项：既无 MAKESYN 也无 NOMAKESYN 时，Working-Storage 中所有 COMP 和 COMP-4 项都变成 COMP-5。MAKESYN 只转换 Declare Section 中的项，NOMAKESYN 不转换。KEEPCOMP 保留 COMP，优先于前两者（MAKESYN，fcx1742952535182；KEEPCOMP，vue1742952535100）。在 x86 上不应使用 NOMAKESYN（Migration and Development，wsr1742952511382）。
+- 不接受的程序：面向对象程序和嵌套程序（COBSQL (Known Issues)，qzy1742952329320；Database Access Preprocessors，pda1742952467598），尽管 Migration and Development（wsr1742952511382）讲了如何把嵌套程序迁移到 Pro\*COBOL 8；FIXED 以外的 SOURCEFORMAT，但用 Pro\*COBOL 时也可以是 TERMINAL 和 VARIABLE（CSQL-F-047，zak1742952538582）；.NET 和 JVM 代码（CSQL-F-048，npw1742952538665）。
+- Pro\*COBOL 8 及以后拒绝指针、88 级项、VALUE 子句中的常量、external-form 项以及 Local-Storage 和 Thread-Local-Storage 节，除非它们在 Pro\*COBOL 不打开的副本中（Oracle 8 and Rocket COBOL，usv1742952511467）。COBSQL 自己不展开副本；指定了预处理器 CP 时由 CP 展开（cpe1742952510998）。
+- 运行时：用 CSTART 或 CSTOP 编译的模块要链接 `csqlsupp.lib`，`csqlsupp.dll` 随应用一起发布（Building COBSQL Applications，zir1742952510930）。CSTART 和 CSTOP 在 UNIX 上不可用（ozg1742952534466，kzt1742952534548）。
+- Micro Focus 只建议已经使用 COBSQL 的程序继续用它，其他情况用 OpenESQL（COBSQL，mwm1742952510851）。
+
 ### 不做比较的编译器
 
 有些厂商不允许为了与其他产品比较结果而执行其编译器。我们认为 IBM、Micro Focus（包括 ACUCOBOL-GT 和 RM/COBOL）、Fujitsu 和 Hitachi 的编译器属于这种情况。因此 Cobaltite 没有与它们做过比较，今后也不会。这并不是尚待填补的空白。我们对这些方言的了解来自手册和其他已公开的文档。

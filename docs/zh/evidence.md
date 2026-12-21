@@ -318,6 +318,28 @@
 
 不同的数字：Server Express 2.0.11 SP1 的 `lrpdf6.htm` 写 `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits"；这里这句话的其他 24 个副本（Net Express 4.0 至 5.1 WrapPack 1，Server Express 2.2 SP1 至 5.1 WrapPack 2，Mainframe Express 3.0，Enterprise Developer 2.1 的 `HRLHLPDF603S005`，Visual COBOL 11.0 和 12.0）都写 40。
 
+<a id="mf-cobsql"></a>
+
+## Micro Focus：COBSQL，由编译器运行的预编译器
+
+手册说明了 `PREPROCESS(cobsql)` 如何与 Pro\*COBOL 配合，只留下少数几点没有说。搜索于 2026-12-21 和 2026-12-22。结论：[compatibility.md](compatibility.md#cobsql-of-micro-focus)。
+
+搜索的地方：
+
+- `reference/micro-focus/`：Visual COBOL 和 Enterprise Developer 的所有版本（3.0 到 12.0，日文和英文）、日文 Enterprise Developer 2.1 到 2.3、Net Express 3.0 到 5.1、Server Express 2.0 到 5.1 和 Object COBOL 4.1 都有 COBSQL 的页面。参考节点的英文页面（PREPROCESS(cobsql)、COBSQL 选项、CSQL 消息）原本就在。
+- 整章 COBSQL 合在一页（`BKDBDBCSQL`）的只有日文 Enterprise Developer 2.1 到 2.3。从 3.0 起这一章拆成多页，这些页没有下载过。
+- docs-be.rocketsoftware.com 的 bundle `visualcobolvs_ug_120`（Visual COBOL 12.0 for Visual Studio）：2026-12-22 通过 `/api/bundle/<bundle>/page/<page>` 取得该章 13 页，保存在 `reference/micro-focus/visual-cobol-12.0-en/`（`sources.tsv`）。这些页是：COBSQL (Known Issues)、COBSQL、Setting the COBSQL Preprocessor and Compiler Directive Options、Building COBSQL Applications、Troubleshooting、Using the CP Preprocessor、Oracle Considerations、Migration and Development、Oracle 8 and Rocket COBOL、Database Access Preprocessors、Migrating Pro\*COBOL Applications to OpenESQL with ADO.NET，以及 COBSQL 的两页 SQLCA。
+- Oracle：Pro\*COBOL Developer's Guide 26ai（G44201-03，附录 F.1.4 "The COBSQL Command"）、Pro\*COBOL Getting Started, Releases 9.2 and 1.8.77 for Windows（A96113-04，2-3 和 2-4）、Programmer's Guide 10.2（3-12）和 26ai（3.5，失败程序的事务会被回滚）。
+- 历史：Object COBOL 4.1（1996，`fhorac.htm`，"Interface to Oracle DBMS"）已经提到 COBSQL。Server Express 2.0 的 COBSQLTYPE 有 ORACLE、SYBASE 和 INFORMIX-NEW，Server Express 4.0 SP2 增加了 ORACLE8。
+
+没有说明的几点：
+
+- `$SET` 中能否写 UNIX 示例里的 `==`（`cob -C "p(cobsql) csqlt==ora …"`）。页面只在 `cob` 命令行中写 `==`。
+- `$SET` 中的 Pro\*COBOL 选项与命令行和 `pcbcfg.cfg` 中的选项的先后：没有页面比较它们。
+- COMP 默认转成 COMP-5 是否取决于 Pro\*COBOL 的选项 COMP5。MAKESYN 的页面没有说；KEEPCOMP 的页面提到 `comp5=yes`；CP 的页面说有 `comp5=yes` 时由 MAKESYN 转换 SQLCA。COMP5 由台账 T0069 研究。
+- 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。
+- 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明。Oracle 无论如何都会回滚事务（Pro\*COBOL 26ai，3.5）。
+
 ## PL/SQL：NUMBER 的运算和 Oracle Database Free 23.26 的报错
 
 Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同的行为。解释器以手册为准，手册没写时以实测为准；手册有结论而 Oracle 做得不同的用例标了 `oracle = false`（crates/cobaltite-plsql/tests/cases/number.toml）。

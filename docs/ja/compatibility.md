@@ -220,6 +220,24 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 ¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
+<a id="cobsql-of-micro-focus"></a>
+
+#### Micro Focus の COBSQL
+
+`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は、"window1" と PREXML 以外のプリプロセッサと同じく、今は拒否します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。マニュアルの記述で、そのようなプログラムを `sql = "oracle"` として実行するには足ります。予定は [todo.md](todo.md)、探した記録は [evidence.md](evidence.md#mf-cobsql) にあります。
+
+マニュアルの記述（ほかの名がなければ英語版 Visual COBOL 12.0 for Visual Studio）：
+
+- 構文：`{PREPROCESS | P}(cobsql) [COBSQL のオプション] END-C [プリコンパイラのオプション] ENDP [コンパイラ指令]`。END-C の前は COBSQL へ、END-C と ENDP の間は COBSQL を通してプリコンパイラへ、ENDP の後はコンパイラへ渡ります（PREPROCESS(cobsql)、qfm1742952511753）。例：`p(cobsql) csqlt=ora makesyn end-c xref=yes mode=ansi endp list()`。
+- プリコンパイラ：`{COBSQLTYPE | CSQLT}={ORACLE | ORACLE8 | SYBASE | INFORMIX-NEW}`、既定値は ORACLE8。ORACLE と ORACLE8 はどちらも Oracle 8 以降です（COBSQLTYPE、pbg1742952534367）。値がない、誤っている、または廃止された値なら、COBSQL は CSQL-I-003 を出して Oracle を使います（xqe1742952536056）。Oracle 自身のガイドは `CSQLT=ORA8`、Pro\*COBOL 8.0 より前には ORACLE か ORA と書いています（Pro\*COBOL Developer's Guide 26ai、G44201-03、F.1.4）。
+- 指定する場所：プログラムの 1 行目の `$SET`（固定形式では 7 桁目）、コマンド行、`cobol.dir` かユーザー指令ファイル（ENDP までを 1 行に）、または `cobsql.dir`。COBSQL は `cobsql.dir` をカレントディレクトリ、次に COBDIR に沿って探します（Setting the COBSQL Preprocessor and Compiler Directive Options、vpw1742952351254）。
+- COBSQL のオプション（vso1742952352784）：COBSQLTYPE、CSTART、CSTOP、DEBUGFILE、DISPLAY、END-COBSQL、HSFTRACE、KEEPCBL、KEEPCOMP、MAKESYN、SQLDEBUG、STOPCHK、TRACE、VERBOSE、XAID。Eclipse 版にはリモートプロジェクトのバックグラウンド解析のための SQLBGP もあります（Enterprise Developer 12.0 for Eclipse、oxs1742952535268）。コンパイラは BELL、BRIEF、CONFIRM、LIST、WARNING も、どこに書かれていても COBSQL に渡します（COBOL Directives、ysj1742952534248）。
+- 2 進項目：MAKESYN も NOMAKESYN もなければ、Working-Storage の COMP と COMP-4 の項目はすべて COMP-5 になります。MAKESYN は Declare Section の中の項目だけを、NOMAKESYN はどれも変換しません。KEEPCOMP は COMP のまま残し、前の二つより優先します（MAKESYN、fcx1742952535182；KEEPCOMP、vue1742952535100）。x86 では NOMAKESYN を使ってはいけません（Migration and Development、wsr1742952511382）。
+- 受け付けないプログラム：オブジェクト指向のプログラムと入れ子のプログラム（COBSQL (Known Issues)、qzy1742952329320；Database Access Preprocessors、pda1742952467598。ただし Migration and Development（wsr1742952511382）は入れ子のプログラムを Pro\*COBOL 8 に移す方法を述べています）、FIXED 以外の SOURCEFORMAT（ただし Pro\*COBOL なら TERMINAL と VARIABLE も可、CSQL-F-047、zak1742952538582）、.NET と JVM のコード（CSQL-F-048、npw1742952538665）。
+- Pro\*COBOL 8 以降は、ポインター、レベル 88 の項目、VALUE 句の定数、external-form の項目、Local-Storage 節と Thread-Local-Storage 節を、Pro\*COBOL が開かないコピーブックの中になければ拒否します（Oracle 8 and Rocket COBOL、usv1742952511467）。COBSQL 自身はコピーブックを展開しません。プリプロセッサ CP を指定すれば CP が展開します（cpe1742952510998）。
+- 実行時：CSTART か CSTOP でコンパイルしたモジュールは `csqlsupp.lib` とリンクし、`csqlsupp.dll` をアプリケーションと一緒に出荷します（Building COBSQL Applications、zir1742952510930）。CSTART と CSTOP は UNIX では使えません（ozg1742952534466、kzt1742952534548）。
+- Micro Focus は、COBSQL をすでに使っているプログラムにだけ COBSQL を、それ以外には OpenESQL を勧めています（COBSQL、mwm1742952510851）。
+
 ### 比較していないコンパイラ
 
 一部のベンダーは、自社のコンパイラを実行して他の製品の結果と比較することを許可していません。IBM、Micro Focus（ACUCOBOL-GT と RM/COBOL を含む）、Fujitsu、Hitachi のコンパイラについてはそうであるとみなしています。したがって Cobaltite はこれらと比較しておらず、今後も比較しません。これは今後埋めるべき欠落ではありません。これらの方言についてわかっていることは、マニュアルとその他の公開文書によるものです。

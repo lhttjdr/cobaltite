@@ -231,11 +231,24 @@ The options `COMP5` and `FORMAT` of Pro\*COBOL are refused, as every option not 
 - `COMP5`, binary items as COMP-5 or COMP, which the guide leaves to the manual of each platform: whether it changes
   anything that a program sees, such as the byte order of the SQLDA in dynamic SQL method 4.
 
-`COBSQL` of Micro Focus, the directive by which the compiler runs an outside precompiler such as Pro\*COBOL
-while it compiles, is not done (ledger T0070). A Micro Focus program of Oracle can name it in its `$SET` lines
-instead of being precompiled apart. To find out from the manuals (Enterprise Developer 10.0 has its messages, as
-CSQL-F-025, in reference/micro-focus): which precompilers it runs, its options and how they reach the precompiler,
-and how `COBSQL` with Pro\*COBOL maps to `--sql oracle`, so that such a program runs without other options.
+`PREPROCESS(cobsql)` of Micro Focus is still refused. The manuals have been searched (ledger T0070), and the
+facts are in [compatibility.md](compatibility.md#cobsql-of-micro-focus). To be done, each with a test that names
+its page:
+
+- A COBSQLTYPE other than SYBASE or INFORMIX-NEW (none, ORACLE, ORACLE8, ORA, ORA8 or a wrong value, CSQL-I-003)
+  sets `sql = "oracle"`. SYBASE and INFORMIX-NEW are refused, as there is no precompiler of theirs here.
+- The options between END-C and ENDP are Pro\*COBOL options, as `--precompiler-option` is
+  ([input.md](input.md#options-of-procobol)). Their order against the project and the command line is to be decided,
+  as no page tells it.
+- Options which only change listings, messages, debug files or the build do nothing: DEBUGFILE, DISPLAY, KEEPCBL,
+  SQLDEBUG, TRACE, VERBOSE, HSFTRACE, SQLBGP, STOPCHK, CSTART, and BELL, BRIEF, CONFIRM, LIST, WARNING. CSTOP
+  does nothing too, if a run with a database rolls back when it ends abnormally, as Oracle does (Pro\*COBOL 26ai,
+  3.5). XAID (Enterprise Server) is refused.
+- COMP and COMP-4 of Working-Storage become COMP-5 by default, only in a Declare Section with MAKESYN, not at all
+  with NOMAKESYN or KEEPCOMP. This waits for COMP5 of Pro\*COBOL (above, ledger T0069).
+- Refused with COBSQL: object-oriented and nested programs, a SOURCEFORMAT other than FIXED or VARIABLE, the items
+  which Pro\*COBOL 8 rejects outside copybooks (pointers, level 88, ...), and `==` in a `$SET`.
+- `cobsql.dir`, which COBSQL reads from the current directory or COBDIR: read it, or refuse a program for which one exists.
 
 ## Versions of dialects
 

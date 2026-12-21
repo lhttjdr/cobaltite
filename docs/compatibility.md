@@ -320,6 +320,24 @@ parsed whatever `--sql` says.
 description; what the pages leave open is refused. Details:
 [compatibility-notes.md](compatibility-notes.md#note-19).
 
+<a id="cobsql-of-micro-focus"></a>
+
+#### COBSQL of Micro Focus
+
+`PREPROCESS(cobsql)` (short `P(cobsql)`) is refused for now, as every preprocessor but "window1" and PREXML is. With it the Micro Focus compiler runs Pro\*COBOL itself while it compiles, so that a program of Oracle carries its precompiler in a `$SET` line. The manuals tell enough to run such a program as `sql = "oracle"`; what is planned is in [todo.md](todo.md), and the search in [evidence.md](evidence.md#mf-cobsql).
+
+What the manuals say (Visual COBOL 12.0 for Visual Studio, in English, unless another is named):
+
+- Syntax: `{PREPROCESS | P}(cobsql) [COBSQL options] END-C [precompiler options] ENDP [compiler directives]`. What is before END-C goes to COBSQL, what is between END-C and ENDP goes through COBSQL to the precompiler, and what is after ENDP to the compiler (PREPROCESS(cobsql), qfm1742952511753). Example: `p(cobsql) csqlt=ora makesyn end-c xref=yes mode=ansi endp list()`.
+- The precompiler: `{COBSQLTYPE | CSQLT}={ORACLE | ORACLE8 | SYBASE | INFORMIX-NEW}`, default ORACLE8; ORACLE and ORACLE8 both mean Oracle 8 and later (COBSQLTYPE, pbg1742952534367). A value that is missing, wrong or obsolete makes COBSQL use Oracle, with CSQL-I-003 (xqe1742952536056). Oracle's own guide writes `CSQLT=ORA8`, and ORACLE or ORA before Pro\*COBOL 8.0 (Pro\*COBOL Developer's Guide 26ai, G44201-03, F.1.4).
+- Where it is set: a `$SET` on the first line of the program (column 7 in fixed format), the command line, `cobol.dir` or a user directives file (everything up to ENDP on one line), or `cobsql.dir`, which COBSQL looks for in the current directory and then along COBDIR (Setting the COBSQL Preprocessor and Compiler Directive Options, vpw1742952351254).
+- COBSQL options (vso1742952352784): COBSQLTYPE, CSTART, CSTOP, DEBUGFILE, DISPLAY, END-COBSQL, HSFTRACE, KEEPCBL, KEEPCOMP, MAKESYN, SQLDEBUG, STOPCHK, TRACE, VERBOSE, XAID. The editions for Eclipse also have SQLBGP, for the background parsing of remote projects (Enterprise Developer 12.0 for Eclipse, oxs1742952535268). The compiler also passes BELL, BRIEF, CONFIRM, LIST and WARNING to COBSQL, wherever they stand (COBOL Directives, ysj1742952534248).
+- Binary items: without MAKESYN or NOMAKESYN, all COMP and COMP-4 items of Working-Storage become COMP-5. MAKESYN converts only those in a Declare Section, and NOMAKESYN none. KEEPCOMP keeps COMP and wins over the other two (MAKESYN, fcx1742952535182; KEEPCOMP, vue1742952535100). NOMAKESYN is not to be used on x86 (Migration and Development, wsr1742952511382).
+- Programs it does not take: object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320; Database Access Preprocessors, pda1742952467598), although Migration and Development (wsr1742952511382) tells how to move nested programs to Pro\*COBOL 8; a SOURCEFORMAT other than FIXED, but with Pro\*COBOL also TERMINAL and VARIABLE (CSQL-F-047, zak1742952538582); .NET and JVM code (CSQL-F-048, npw1742952538665).
+- Pro\*COBOL 8 and later reject pointers, level-88 items, constants in VALUE clauses, external-form items, and the Local-Storage and Thread-Local-Storage Sections, unless they are in copybooks that Pro\*COBOL does not open (Oracle 8 and Rocket COBOL, usv1742952511467). COBSQL does not expand copybooks itself; the preprocessor CP does, if it is named (cpe1742952510998).
+- Run time: modules compiled with CSTART or CSTOP are linked with `csqlsupp.lib`, and `csqlsupp.dll` ships with the application (Building COBSQL Applications, zir1742952510930). CSTART and CSTOP are not available on UNIX (ozg1742952534466, kzt1742952534548).
+- Micro Focus recommends COBSQL only for programs that already use it, and OpenESQL for anything else (COBSQL, mwm1742952510851).
+
 ### Compilers which are not compared
 
 Some vendors do not permit that their compilers are executed to compare the results with those

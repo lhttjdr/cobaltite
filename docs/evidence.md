@@ -322,6 +322,28 @@ The books searched, which the header of `MF-run.toml` did not name yet: Mainfram
 
 The number which differs: `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" in `lrpdf6.htm` of Server Express 2.0.11 SP1; the 24 other copies of the sentence here (Net Express 4.0 to 5.1 WrapPack 1, Server Express 2.2 SP1 to 5.1 WrapPack 2, Mainframe Express 3.0, Enterprise Developer 2.1 `HRLHLPDF603S005`, Visual COBOL 11.0 and 12.0) say 40.
 
+<a id="mf-cobsql"></a>
+
+## Micro Focus: COBSQL, the precompilers which the compiler runs
+
+The manuals tell what `PREPROCESS(cobsql)` does with Pro\*COBOL; a few points they leave open. Searched on 2026-12-21 and 2026-12-22. Conclusion: [compatibility.md](compatibility.md#cobsql-of-micro-focus).
+
+Where:
+
+- `reference/micro-focus/`: COBSQL pages are in all versions of Visual COBOL and Enterprise Developer (3.0 to 12.0, in Japanese and in English), Enterprise Developer 2.1 to 2.3 in Japanese, Net Express 3.0 to 5.1, Server Express 2.0 to 5.1 and Object COBOL 4.1. The English pages of the reference node (PREPROCESS(cobsql), the COBSQL options, the CSQL messages) were there already.
+- The whole COBSQL chapter in one page (`BKDBDBCSQL`) only in the Japanese Enterprise Developer 2.1 to 2.3. From 3.0 on, the chapter is split into pages, and these were not downloaded.
+- docs-be.rocketsoftware.com, bundle `visualcobolvs_ug_120` (Visual COBOL 12.0 for Visual Studio): 13 pages of the chapter fetched through `/api/bundle/<bundle>/page/<page>` on 2026-12-22 and saved in `reference/micro-focus/visual-cobol-12.0-en/` (`sources.tsv`). The pages: COBSQL (Known Issues), COBSQL, Setting the COBSQL Preprocessor and Compiler Directive Options, Building COBSQL Applications, Troubleshooting, Using the CP Preprocessor, Oracle Considerations, Migration and Development, Oracle 8 and Rocket COBOL, Database Access Preprocessors, Migrating Pro\*COBOL Applications to OpenESQL with ADO.NET, and the two SQLCA pages for COBSQL.
+- Oracle: Pro\*COBOL Developer's Guide 26ai (G44201-03, appendix F.1.4, "The COBSQL Command"), Pro\*COBOL Getting Started, Releases 9.2 and 1.8.77 for Windows (A96113-04, 2-3 and 2-4), Programmer's Guide 10.2 (3-12) and 26ai (3.5, a failed program's transaction is rolled back).
+- History: Object COBOL 4.1 (1996, `fhorac.htm`, "Interface to Oracle DBMS") already points to COBSQL. Server Express 2.0 has COBSQLTYPE ORACLE, SYBASE and INFORMIX-NEW, and Server Express 4.0 SP2 adds ORACLE8.
+
+What they leave open:
+
+- Whether a `$SET` may have the `==` of the UNIX examples (`cob -C "p(cobsql) csqlt==ora …"`). The pages show `==` only in `cob` command lines.
+- The order of Pro\*COBOL options of a `$SET` against those of the command line and of `pcbcfg.cfg`: no page compares them.
+- Whether the default conversion of COMP to COMP-5 depends on the Pro\*COBOL option COMP5. The page of MAKESYN does not say; that of KEEPCOMP names `COMP5=yes`; the CP page says that with `comp5=yes` MAKESYN converts the SQLCA. Ledger T0069 studies COMP5.
+- Nested programs: the Known Issues page refuses them, but Migration and Development, of the same version, tells how to move them to Pro\*COBOL 8.
+- What the Micro Focus run time does at an abnormal end without CSTOP: not stated. Oracle rolls back the transaction anyway (Pro\*COBOL 26ai, 3.5).
+
 ## PL/SQL: the arithmetic of NUMBER and the errors of Oracle Database Free 23.26
 
 Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual tells. The interpreter follows the manual, and where the manual is silent the measurement; a case which the manual decides and Oracle does otherwise has `oracle = false` (crates/cobaltite-plsql/tests/cases/number.toml).
