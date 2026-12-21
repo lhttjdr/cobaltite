@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 9）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 10）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文書の目次](README.md#文書の目次)
 
-状態：形式 9、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 10（2026-12-21 の形式 9 に IBM MQ の呼び出しを加えたもの、2026-12-22）、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -137,7 +137,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false） |
 | `Section` | 手続き部の節 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`） |
+| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
 | `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
 | `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
@@ -145,7 +145,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
 | `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ |
-| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン | `name`、`kind`（`unit-test`、`dli`、`oracle`） |
+| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`）、`mq` では `page`（IBM MQ リファレンスのページ） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
 
@@ -162,7 +162,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `HAS_PART` | DataItem | DataItem | `order` | プログラム |
 | `REDEFINES` | DataItem | DataItem | | プログラム |
 | `OVERLAPS` | DataItem | DataItem | | プログラム |
-| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit` | プログラム |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`（[IBM MQ](#ibm-mq)） | プログラム |
 | `REACHES` | Statement | Statement | `item`（データ項目の ID） | プログラム |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（ホスト変数の ID）、`into`、`from` | プログラム |
 | `ASSIGNED_TO` | FileDescription | File | | プログラム |
@@ -219,7 +219,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 ## データフロー
 
 - `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
-  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない）。
+  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのキー）は `implicit: true` を持つ。
@@ -264,6 +264,25 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - RETURN TRANSID と START は `Transaction` への `STARTS` である。
   - プロジェクトの `[cics.transactions]` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ（links 単位。表にあるがどの単位にもないプログラムは `found: false` の `Program`）。
 
+### IBM MQ
+
+MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持ち、見つからないプログラムではなく kind が `mq` の `Routine` を `CALLS` する。呼び出しのページがパラメーターを示していれば、各実引数はそのパラメーターの方向どおりに使われる。
+
+- COBOL プログラムは、普通の `CALL 'MQxxx'` と IBM MQ の copybook（CMQV など）で IBM MQ を呼ぶ。プリコンパイラーはない（IBM MQ 9.4 q023750_、q023730_）。呼び出しはリテラルの名前で、またはデータ項目が取りうるただ 1 つの名前で分かる。
+- 分かる名前は、IBM MQ リファレンスのページが呼び出しと呼んでいるもの：MQCONN、MQCONNX、MQDISC、MQOPEN、MQCLOSE、MQGET、MQSUB、MQCB（9.1 q101740_）、MQBEGIN、MQBUFMH、MQCRTMH、MQMHBUF（9.3 q101710_）、MQPUT と MQPUT1（9.3 q097780_）。ほかの名前はこれまでどおりプログラムの呼び出しである。
+- パラメーター。COBOL での呼び出し形式と各パラメーターの `Type: ... - input` の行から：
+
+  | 呼び出し | ページ | パラメーター（方向） |
+  |---|---|---|
+  | MQCLOSE | 9.1 q101740_ | Hconn（input）、Hobj（input/output）、Options（input）、CompCode（output）、Reason（output） |
+  | MQBUFMH | 9.3 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength、CompCode、Reason（output） |
+
+- これらでは、参照渡しの実引数の `USES` 辺は方向から `access` を持ち（input は `read`、output は `write`、input/output は `update`）、パラメーター名の `mq_parameters` を持つ。`REACHES` もそれに従う：MQOPEN が設定しうるハンドルはそれを読む MQCLOSE に届き、前の呼び出しの CompCode は MQCLOSE に届かない（MQCLOSE は書くだけ）。呼び出しは失敗して出力を元のままにすることがあるので、前の書き込みを終わらせない。
+- ほかの呼び出しは、パラメーターのページを読むまで、普通の CALL BY REFERENCE の `update` のままである（調べた記録：[evidence.md](evidence.md#ibm-mq-calls)）。
+- 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
+- キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない。
+- 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。
+
 ## 不明
 
 解析でわからないことはそうと書き、推測しない。
@@ -275,7 +294,8 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
   - `alter`：知られていない手続きへの ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
-  作られるはずだった辺は出力しない。
+  - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
+  作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
@@ -792,6 +812,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 1 つのファイルを使う 2 つのプログラム
   - ホスト変数付きの EXEC SQL SELECT、INSERT、UPDATE、DELETE
   - COMMAREA 付きの CICS LINK
+  - IBM MQ：MQOPEN と MQCLOSE、実引数が足りない MQCLOSE、MQI の呼び出しでない名前
   - PUT CONTAINER と GET CONTAINER
   - RETURN TRANSID
 - 不明：データ項目の CALL、データ項目への ASSIGN、ホスト変数の EXECUTE IMMEDIATE

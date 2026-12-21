@@ -1403,3 +1403,17 @@ Not found:
   - IBM: CICS TS 5.3 Application Programming Reference SC34-7402-00 has "© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.", and no permission to reproduce.
   - Micro Focus: the Net Express 3.0 pages in `reference/micro-focus/net-express-3.0` say: "Copyright © 1998 Micro Focus Limited. All rights reserved."
   - Not read for their terms: the HiRDB UAP Development Guide and the X/Open specifications. Neither is in `reference/`.
+
+<a id="ibm-mq-calls"></a>
+
+## IBM MQ: the pages of the MQI calls
+
+Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T0114). The parameters of two calls were read; those of the others are still open.
+
+- **ibm.com/docs, 2026-12-22:** the pages answer a download with HTTP 403 (an "IBM notice" page), as for T0072. The pages themselves were not saved there.
+- **Wayback Machine, 2026-12-22:** its index of `www.ibm.com/docs/en/ibm-mq/9.x` holds few pages of the MQI calls.
+  - Read: "MQCLOSE - Close object" (9.1, q101740_) and "MQBUFMH - Convert buffer into message handle" (9.3, q101710_), each with its COBOL invocation and the type and direction of each parameter. Saved, as the archive returned them, in `reference/ibm-mq/` (`mq-9.1-q101740_-mqclose.html`, `mq-9.3-q101710_-mqbufmh.html`).
+  - Not in the archive under the topic names tried: MQBACK, MQBEGIN, MQCB, MQCMIT, MQCONN, MQCONNX, MQCRTMH, MQCTL, MQDISC, MQDLTMH, MQDLTMP. MQGET, MQINQ, MQOPEN, MQPUT, MQPUT1, MQSET, MQSTAT, MQSUB and MQSUBRQ were not reached.
+  - The old Knowledge Center URLs (`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`) have four pages in the archive, none of them a call.
+- **Names of calls:** q101740_ names MQOPEN, MQSUB, MQCONN, MQCONNX, MQDISC, MQGET and MQCB calls; q101710_ names MQCRTMH, MQMHBUF and MQBEGIN; q097780_ (MQMDE, 9.3, read for T0072) names MQPUT, MQPUT1 and MQGET.
+- **Still open:** the parameters of every call but MQCLOSE and MQBUFMH, and the layout of MQOD (where ObjectName is), which would tell the queue name apart from the rest of the object descriptor.
