@@ -1791,3 +1791,10 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - **对 Cobaltite 的意义。**
   - Shift_JIS 或 EUC 源代码（`--encoding`）中，固定格式的区域（7、8 至 11、12 至 72、73 至 80）按该编码的字节计算，Micro Focus 的读取与 Pro\*COBOL 块相同。两种计数不一致时的拒绝可以取消。
   - 测试应写明 `HRCDRHCDIRCH` 与 `HRLHLHINTR01U999`：一行 EUC，其半角片假名把文字推过第 72 字节（作为第 73 至 80 列被忽略）；同一行用 Shift_JIS 时仍在 B 区。
+- **其他方言（台账 T0157，2026-12-22）。** Cobaltite 现在对 MF、IBM 和 GC，以及凡是 Pro\*COBOL 读取源程序的地方按字节计数；其他方言保持 Koopa 的列。
+  - IBM：上面的术语表在 SC27-8713-03 第 809 页；现把它作为 IBM 方言的规则，不只是背景。
+  - GnuCOBOL：cobc 3.2（MSYS2 版），`-std=default`、`mf` 和 `ibm`，固定格式的一行 `MOVE 'ｱｱｱｱｱｱ' TO K` 后接 `DISPLAY 'A' 'B'`，其 `'B'` 在 Shift_JIS 中位于第 68 到 70 列：Shift_JIS 显示 `AB`，同一行用 EUC-JP（每个片假名 X'8EB1'）显示 `A`，即 `'B'` 按字节落入第 73 到 80 列。
+  - 富士通 NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0）参考格式（1.5）：区域按 “character position” 划分，没有说明源程序行按字节（只对数据而言：“The number of character positions is equal to the number of bytes”，USAGE 子句，5.4.17）。不作为源程序的依据。
+  - ACUCOBOL-GT 8.1.3 Reference Manual：标识区为第 73 到 80 列；没有关于多字节字符所占列的说明。
+  - 尚未查找：ILE、RM/COBOL、日立 COBOL2002、NonStop、ISO 标准。在找到页面之前保持 Koopa 的列。
+  - 测试：`fixed_format_columns_count_bytes_of_the_encoding`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。

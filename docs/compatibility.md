@@ -305,7 +305,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 - The lines are read as FORMAT and IRECLEN of Pro\*COBOL say: with FORMAT=ANSI, the default, only in the format
   FIXED, with FORMAT=VARIABLE (from 11.1 on) in the format VARIABLE, and no text after column IRECLEN; another
   program is not executed. Columns and IRECLEN count bytes of `--encoding` (indirect evidence, decided by the user
-  on 2026-12-22); a source in UTF-8 has only ASCII from 11.1 on, comments included (GUID-E8EED541). FORMAT=TERMINAL
+  on 2026-12-22; an EUC katakana of half width takes two columns, test `pro_cobol_columns_of_euc_and_shift_jis`); a source in UTF-8 has only ASCII from 11.1 on, comments included (GUID-E8EED541). FORMAT=TERMINAL
   and COMP5 are refused ([COMP5 and FORMAT](input.md#comp5-and-format); tests `pro_cobol_format_and_ireclen` and
   `input_line_problems_by_counting`).
 - ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
@@ -1148,6 +1148,8 @@ Characters and spaces:
 
 - The characters are in the code page of the source, which
   `--encoding` gives, Shift_JIS or EUC-JP; without it these items are refused.
+- The columns of fixed and variable format count bytes of that code page, so an EUC katakana of half width takes
+  two (FLAGEUC, message 1092, HRCDRHCDIRCH; HRLHLHINTR01U999); IBM and GC too ([input.md](input.md#the-encoding-of-the-source)).
 - With `DBSPACE`, the default above
   `MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
   (HRCDRHCDIR2J).

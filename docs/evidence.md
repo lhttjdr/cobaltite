@@ -1810,3 +1810,10 @@ Checked on 2026-12-22 (ledger T0154). Micro Focus counts the columns of a source
 - **What this means for Cobaltite.**
   - In a Shift_JIS or EUC source (`--encoding`), the areas of fixed format (7, 8 to 11, 12 to 72, 73 to 80) are counted in bytes of the encoding, for the Micro Focus reading and for Pro\*COBOL blocks alike. The refusal where the two counts differ can go.
   - Tests should name `HRCDRHCDIRCH` and `HRLHLHINTR01U999`: an EUC line whose half-width katakana pushes text past byte 72 (ignored as columns 73 to 80), and the same line in Shift_JIS, where it stays in area B.
+- **Other dialects (ledger T0157, 2026-12-22).** Cobaltite now counts bytes for MF, IBM and GC, and wherever Pro\*COBOL reads the source; the other dialects keep the columns of Koopa.
+  - IBM: the glossary above is on p. 809 of SC27-8713-03; it is taken as the rule for the dialect IBM, not only as context.
+  - GnuCOBOL: cobc 3.2 (MSYS2 build), `-std=default`, `mf` and `ibm`, a fixed-format line `MOVE 'ｱｱｱｱｱｱ' TO K` with `DISPLAY 'A' 'B'` whose `'B'` is in columns 68 to 70 in Shift_JIS: Shift_JIS displays `AB`, the same line in EUC-JP (each katakana X'8EB1') displays `A`, so `'B'` fell into columns 73 to 80 by bytes.
+  - Fujitsu NetCOBOL 12.2 Language Reference (B1WD-3477-04ENZ0), reference format (1.5): areas by "character position", with no statement of bytes for source lines (only for data: "The number of character positions is equal to the number of bytes", USAGE clause, 5.4.17). Not taken as evidence for the source.
+  - ACUCOBOL-GT 8.1.3 Reference Manual: the identification area is columns 73 to 80; nothing on multibyte characters in the columns.
+  - Not searched yet: ILE, RM/COBOL, Hitachi COBOL2002, NonStop, the ISO standards. They keep the columns of Koopa until a page is found.
+  - Tests: `fixed_format_columns_count_bytes_of_the_encoding`, `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).

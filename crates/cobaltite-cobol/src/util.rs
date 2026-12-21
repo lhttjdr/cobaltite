@@ -61,9 +61,10 @@ impl TabStops {
 
 /// The columns to the left of what follows a character, given those to the
 /// left of the character itself. Tab stops take precedence over the tab length.
-pub fn column_after(columns: i32, c: char, tab_length: i32, tab_stops: &TabStops) -> i32 {
+/// `encoding` as [`byte_encoding`]: the columns of a character are its bytes there.
+pub fn column_after(columns: i32, c: char, tab_length: i32, tab_stops: &TabStops, encoding: Option<&str>) -> i32 {
     if c != '\t' {
-        return columns + char_width_in_columns(c);
+        return columns + source_columns(c, encoding);
     }
     let stop = tab_stops.tab_stop_after(columns);
     if stop > columns {
@@ -73,9 +74,60 @@ pub fn column_after(columns: i32, c: char, tab_length: i32, tab_stops: &TabStops
     }
 }
 
-/// [`column_after`] for a `LineSplitter`.
-pub fn column_rule(tab_length: i32, tab_stops: TabStops) -> ColumnRule {
-    Rc::new(move |columns, c| column_after(columns, c, tab_length, &tab_stops))
+/// [`column_after`] for a `LineSplitter`; with `bytes`, where the dialect counts a column as a byte, in
+/// the [`byte_encoding`] of now (as [`crate::sources::ProgramArea::with_byte_columns`]).
+pub fn column_rule(tab_length: i32, tab_stops: TabStops, bytes: bool) -> ColumnRule {
+    let encoding = if bytes { byte_encoding() } else { None };
+    Rc::new(move |columns, c| column_after(columns, c, tab_length, &tab_stops, encoding.as_deref()))
+}
+
+/// The encoding of the source (`--encoding`, [`cobaltite_core::util::source_encoding`]) if it is not
+/// UTF-8: then the columns of fixed and variable format count its bytes. Micro Focus counts a column
+/// as a byte: a half-width katakana of Shift_JIS, two bytes in EUC, "moves source code" (FLAGEUC,
+/// message 1092, Visual COBOL 8.0, HRCDRHCDIRCH), a line of variable format has "250 single-byte or
+/// 125 double-byte characters" (HRLHLHINTR01U999), and a column is a character position, the storage
+/// of one character of USAGE DISPLAY (glossary, HRLHLHGLOS01); evidence.md, euc-halfwidth-kana-columns.
+/// IBM too: a column is "a byte position within a print line or within a reference format line"
+/// (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809), and so does cobc 3.2
+/// of GnuCOBOL with -std=default, mf and ibm, measured (evidence.md, euc-halfwidth-kana-columns).
+/// Pro*COBOL counts bytes as well (the user's decision of 2026-12-22). A source in UTF-8 keeps the
+/// columns of Koopa, one for a character of half width and two for one of full width.
+pub fn byte_encoding() -> Option<String> {
+    cobaltite_core::util::source_encoding().filter(|e| !cobaltite_core::util::is_utf8(Some(e)))
+}
+
+/// The columns of a character which is not a tab: in a [`byte_encoding`] its bytes there, else
+/// [`char_width_in_columns`]. A character whose bytes are not known there (U+FFFD for bytes which
+/// were no character, one which the encoding does not have, or one which sequences of different
+/// lengths stand for) keeps [`char_width_in_columns`]: a literal with it is refused, and so is any
+/// line of Pro*COBOL (input.md, the encoding of the source).
+pub fn source_columns(c: char, encoding: Option<&str>) -> i32 {
+    match encoding {
+        Some(_) if !c.is_ascii() => match cobaltite_core::util::encoded_length(c, encoding) {
+            Some(bytes) => bytes as i32,
+            None => char_width_in_columns(c),
+        },
+        _ => char_width_in_columns(c),
+    }
+}
+
+/// [`width_in_columns`] in a [`byte_encoding`].
+pub fn width_in_source_columns(text: &str, encoding: Option<&str>) -> i32 {
+    text.chars().map(|c| source_columns(c, encoding)).sum()
+}
+
+/// [`char_index_for_column`] in a [`byte_encoding`].
+pub fn char_index_for_source_column(text: &str, column: i32, encoding: Option<&str>) -> usize {
+    let mut c = 0;
+    let mut count = 0;
+    for (i, ch) in text.chars().enumerate() {
+        c += source_columns(ch, encoding);
+        count = i + 1;
+        if c >= column {
+            return i + 1;
+        }
+    }
+    count
 }
 
 impl FromStr for TabStops {
@@ -294,5 +346,25 @@ mod tests {
         assert_eq!(char_index_for_column("a\u{4e2d}b", 2), 2);
         assert_eq!(char_index_for_column("a\u{4e2d}b", 3), 2);
         assert_eq!(char_index_for_column("abc", 7), 3);
+    }
+
+    /// In an encoding other than UTF-8 a column is a byte, as Micro Focus counts it: a half-width
+    /// katakana of Shift_JIS has two bytes in EUC and "moves source code" (FLAGEUC, message 1092,
+    /// HRCDRHCDIRCH); "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
+    #[test]
+    fn source_columns_count_bytes_of_the_encoding() {
+        let (sjis, euc) = (Some("Shift_JIS"), Some("EUC-JP"));
+        // ｱ: one byte in Shift_JIS, two in EUC; テ two in both; § one column, two bytes in Shift_JIS.
+        assert_eq!((source_columns('ｱ', None), source_columns('ｱ', sjis), source_columns('ｱ', euc)), (1, 1, 2));
+        assert_eq!((source_columns('テ', None), source_columns('テ', sjis), source_columns('テ', euc)), (2, 2, 2));
+        assert_eq!((source_columns('§', None), source_columns('§', sjis)), (1, 2));
+        assert_eq!(width_in_source_columns("Aｱｱテ", euc), 7);
+        assert_eq!(width_in_source_columns("Aｱｱテ", sjis), 5);
+        assert_eq!(char_index_for_source_column("Aｱｱテ", 3, euc), 2);
+        assert_eq!(char_index_for_source_column("Aｱｱテ", 3, sjis), 3);
+        assert_eq!(column_after(5, '\t', 8, &TabStops::new(), euc), 8);
+        assert_eq!(column_after(5, 'ｱ', 8, &TabStops::new(), euc), 7);
+        // U+FFFD: its bytes are not known, so the columns of Koopa.
+        assert_eq!(source_columns('\u{FFFD}', euc), 2);
     }
 }

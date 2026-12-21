@@ -246,7 +246,7 @@ pub struct InputLine<'a> {
     pub in_block: bool,
     /// Whether it had a tab.
     pub tab: bool,
-    /// The columns which Cobaltite gives a character which is not ASCII: one, or two for one of
+    /// The columns which Cobaltite gives a character which is not ASCII in a source in UTF-8: one, or two for one of
     /// full width (`cobaltite_cobol::util::char_width_in_columns`).
     pub width: fn(char) -> usize,
     /// The encoding in which the source is read (`--encoding`); `None` is UTF-8.
@@ -268,8 +268,10 @@ pub type InputLineProblem = (&'static str, String, bool);
 /// - Columns count bytes of the encoding of the source (the user's decision of 2026-12-22, on indirect
 ///   evidence: the fixed bugs 265143 and 606918 cut lines by bytes, Pro*C reads its source as bytes of
 ///   NLS_LANG by COMP_CHARSET, and GUID-776F3ADD leaves the format of lines to the compiler; evidence.md,
-///   procobol-multibyte-columns): text after IRECLEN in bytes, and in a block in FIXED a character in
-///   another area by its bytes than by the columns of Cobaltite.
+///   procobol-multibyte-columns): text after IRECLEN in bytes, and in a block in FIXED a character
+///   across the end of an area. Cobaltite reads the columns of a source in Shift_JIS or EUC as bytes too,
+///   as Micro Focus, IBM and GnuCOBOL count them (evidence.md, euc-halfwidth-kana-columns), so a
+///   katakana of half width in EUC takes two columns and is no longer refused for that.
 /// - In UTF-8: from 11.1 on any character which is not ASCII (GUID-E8EED541); before, where counting
 ///   bytes or columns would differ at IRECLEN or at an area of a block, as no guide tells which.
 pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLineProblem> {
@@ -293,7 +295,8 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
         out.push(("unicode", "not supported: a character which is not ASCII in a source of Pro*COBOL read as UTF-8, also in a comment: \"Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code\" (Programmer's Guide 11.1, B28428-03, 4-30; 26, GUID-E8EED541); read a source in Shift_JIS or EUC with --encoding".to_string(), true));
         return out;
     }
-    // The column of each character, as Cobaltite reads it (two for one of full width) and in bytes
+    // The column of each character, as Cobaltite reads it (in UTF-8 two for one of full width, else
+    // its bytes, evidence.md, euc-halfwidth-kana-columns) and in bytes
     // of the encoding of the source: Pro*COBOL counts bytes (the user's decision of 2026-12-22, on
     // indirect evidence: bugs 265143 and 606918, Pro*C COMP_CHARSET, GUID-776F3ADD).
     let encoding = line.encoding.unwrap_or("UTF-8");
@@ -304,7 +307,8 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
             true => (1, 1),
             // U+FFFD stands for bytes which were no character of the encoding, also of UTF-8.
             false => match cobaltite_core::util::encoded_length(c, line.encoding) {
-                Some(bytes) => ((line.width)(c), bytes),
+                // In another encoding Cobaltite counts its bytes as well (cobaltite_cobol::util::source_columns).
+                Some(bytes) => (if utf8 { (line.width)(c) } else { bytes }, bytes),
                 None => {
                     let what = match utf8 {
                         true => "bytes which are no character of UTF-8".to_string(),
@@ -325,10 +329,8 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
     if last > ireclen && (utf8 || last == last_byte) {
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond IRECLEN={ireclen}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it"), true));
     } else if last_byte > ireclen {
-        out.push(match utf8 {
-            true => ("multibyte", format!("not supported: characters of more than one byte in a line of Pro*COBOL, whose text ends in column {last}, within IRECLEN={ireclen} (26, GUID-251BA944), as Cobaltite counts columns, and in column {last_byte} counted in bytes of UTF-8, {unknown}"), true),
-            false => ("IRECLEN", format!("not supported: text in column {last_byte} of a line of Pro*COBOL counted in bytes of {encoding}, beyond IRECLEN={ireclen}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it"), true),
-        });
+        // Only in UTF-8: in another encoding the columns are its bytes.
+        out.push(("multibyte", format!("not supported: characters of more than one byte in a line of Pro*COBOL, whose text ends in column {last}, within IRECLEN={ireclen} (26, GUID-251BA944), as Cobaltite counts columns, and in column {last_byte} counted in bytes of UTF-8, {unknown}"), true));
     } else if lines.variable && last > 250 {
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (compatibility.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
     }
@@ -354,7 +356,7 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
         let (columns, bytes) = (span(column, column_end), span(byte, byte_end));
         out.push(("multibyte", match utf8 {
             true => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, one of which is in {columns} as Cobaltite counts columns and in {bytes} counted in bytes of UTF-8, not all in one area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), {unknown}"),
-            false => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, one of which is in {bytes} counted in bytes of {encoding}, as Pro*COBOL counts, and in {columns} as Cobaltite reads the format FIXED, not all in one area (Coding Areas, GUID-776F3ADD; 10.2, 2-8)"),
+            false => format!("not supported: a character of more than one byte in a line of EXEC SQL of Pro*COBOL in {bytes} counted in bytes of {encoding}, across the end of an area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), as no guide tells in which area Pro*COBOL takes it"),
         }, true));
     }
     out
@@ -765,11 +767,16 @@ mod tests {
         assert!(check(ansi, sjis, &numbered, true, false).is_empty());
         assert!(check(ansi, Some("EUC-JP"), &numbered, true, false).is_empty());
         only(check(ansi, sjis, &format!("{:<72}テストテ0", "           DISPLAY 'A'."), false, false), "IRECLEN", "text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
-        // EUC: a katakana of half width has two bytes, so the text after it is in another area.
-        let kana = format!("{:<64}'{}'", "           EXEC SQL SELECT A FROM T WHERE B =", "ｱ".repeat(6));
-        only(check(ansi, Some("EUC-JP"), &kana, true, false), "multibyte", "in columns 72 to 73 counted in bytes of EUC-JP, as Pro*COBOL counts, and in column 69 as Cobaltite reads the format FIXED");
-        assert!(check(ansi, sjis, &kana, true, false).is_empty());
-        only(check(ansi, Some("EUC-JP"), &format!("{:<70}{}", "           DISPLAY 'A'.", "ｱ".repeat(6)), false, false), "IRECLEN", "column 82 of a line of Pro*COBOL counted in bytes of EUC-JP");
+        // EUC: a katakana of half width has two bytes and takes two columns, as Cobaltite reads the
+        // source too (MF HRCDRHCDIRCH, HRLHLHINTR01U999; evidence.md, euc-halfwidth-kana-columns): the
+        // text after it moves into columns 73 to 80, which are ignored, and only one across the end of
+        // an area is refused.
+        let kana = |pad: usize| format!("{:<pad$}'{}'", "           EXEC SQL SELECT A FROM T WHERE B =", "ｱ".repeat(6));
+        assert!(check(ansi, Some("EUC-JP"), &kana(63), true, false).is_empty());
+        assert!(check(ansi, sjis, &kana(63), true, false).is_empty());
+        only(check(ansi, Some("EUC-JP"), &kana(64), true, false), "multibyte", "in columns 72 to 73 counted in bytes of EUC-JP, across the end of an area");
+        assert!(check(ansi, sjis, &kana(64), true, false).is_empty());
+        only(check(ansi, Some("EUC-JP"), &format!("{:<70}{}", "           DISPLAY 'A'.", "ｱ".repeat(6)), false, false), "IRECLEN", "text in column 82 of a line of Pro*COBOL, beyond IRECLEN=80");
         // Bytes which were no character: their number, and so the column of the text after them, is not
         // known, and Pro*COBOL counts bytes (the user's decision of 2026-12-22; evidence.md,
         // procobol-multibyte-columns).
@@ -777,7 +784,7 @@ mod tests {
         only(check(old, None, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD in a line of Pro*COBOL, bytes which are no character of UTF-8");
         // A character of full width across the end of an area, at 7 and 8, 11 and 12, 72 and 73.
         let across = format!("{:<71}テ", "           EXEC SQL SELECT A FROM T WHERE B =");
-        only(check(ansi, sjis, &across, true, false), "multibyte", "in columns 72 to 73 counted in bytes of Shift_JIS, as Pro*COBOL counts, and in columns 72 to 73 as Cobaltite");
+        only(check(ansi, sjis, &across, true, false), "multibyte", "in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area");
         assert!(check(ansi, sjis, &across, false, false).is_empty());
         only(check(ansi, sjis, "      テ   EXEC SQL", true, false), "multibyte", "in columns 7 to 8 counted in bytes");
         only(check(ansi, sjis, "          テ EXEC SQL", true, false), "multibyte", "in columns 11 to 12 counted in bytes");

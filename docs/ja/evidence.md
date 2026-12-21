@@ -1792,3 +1792,10 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - **Cobaltite にとっての意味。**
   - Shift_JIS または EUC のソース（`--encoding`）では、固定形式の領域（7、8 から 11、12 から 72、73 から 80）をそのエンコーディングのバイトで数えます。Micro Focus の読み取りも Pro\*COBOL のブロックも同じです。二つの数え方が食い違うときの拒否はやめられます。
   - テストは `HRCDRHCDIRCH` と `HRLHLHINTR01U999` を名指しする：半角カタカナのために文字が 72 バイト目を越える EUC の行（73 から 80 桁として無視）と、同じ行を Shift_JIS にした場合（B 領域にとどまる）。
+- **ほかの方言（台帳 T0157、2026-12-22）。** Cobaltite は MF、IBM、GC と、Pro\*COBOL がソースを読む場合にバイトで数えるようになりました。ほかの方言は Koopa の桁のままです。
+  - IBM：上の用語集は SC27-8713-03 の 809 ページです。背景としてだけでなく、方言 IBM の規則として扱います。
+  - GnuCOBOL：cobc 3.2（MSYS2 版）、`-std=default`、`mf`、`ibm`。固定形式の 1 行 `MOVE 'ｱｱｱｱｱｱ' TO K` に続けて `DISPLAY 'A' 'B'` を置き、`'B'` は Shift_JIS で 68 桁目から 70 桁目：Shift_JIS では `AB`、同じ行を EUC-JP（カタカナは各 X'8EB1'）にすると `A` を表示し、`'B'` がバイトで 73 桁目から 80 桁目に入りました。
+  - 富士通 NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0）の正書法（1.5）：領域は「character position」で決まり、ソース行をバイトで数えるとは書いていません（データについてだけ：「The number of character positions is equal to the number of bytes」、USAGE 句、5.4.17）。ソースの根拠にはしません。
+  - ACUCOBOL-GT 8.1.3 Reference Manual：見出し領域は 73 桁目から 80 桁目。多バイト文字の桁についての記述はありません。
+  - まだ調べていないもの：ILE、RM/COBOL、日立 COBOL2002、NonStop、ISO 規格。ページが見つかるまで Koopa の桁のままです。
+  - テスト：`fixed_format_columns_count_bytes_of_the_encoding`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。

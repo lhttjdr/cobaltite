@@ -404,7 +404,7 @@ impl CopyInclude {
 
         let Some(replaced) = replaced(copy) else { return false };
 
-        let columns = columns_for(&self.project, Some(&copybook));
+        let columns = columns_for(&self.project, Some(&copybook), self.dialect);
         let Some(stack) = self.input_stack() else { return false };
 
         // Sources are pushed in reverse order: the rest of the line, the end

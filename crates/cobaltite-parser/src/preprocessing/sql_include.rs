@@ -263,7 +263,7 @@ impl SqlInclude {
             stack.push(Box::new(ListSource::new(line.drain(..))));
         }
         let splitter = LineSplitter::for_file(&include_file, &text, line_endings::choices())
-            .with_column_rule(columns_for(&self.project, Some(&include_file)));
+            .with_column_rule(columns_for(&self.project, Some(&include_file), self.dialect));
         stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
 
         sql_include.set_applied();

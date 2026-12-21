@@ -799,6 +799,82 @@ fn literals_in_the_encoding_of_the_source() {
     assert!(out.status.code() != Some(0) && messages.contains("the literal has bytes which are no character of UTF-8"), "{messages}");
 }
 
+/// The columns of fixed format count bytes of `--encoding`: a katakana of half width has one byte in
+/// Shift_JIS and two in EUC, so the same line puts text after it in area B in Shift_JIS and in columns
+/// 73 to 80, which are ignored, in EUC.
+/// - Micro Focus: FLAGEUC, message 1092, "moves source code" (Visual COBOL 8.0, HRCDRHCDIRCH); a line
+///   of variable format has "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
+/// - IBM: a column is "a byte position within a print line or within a reference format line"
+///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
+/// - GnuCOBOL: cobc 3.2 gives the same with -std=default, mf and ibm (measured).
+/// - Other dialects keep the columns of Koopa, a katakana of half width one, as their manuals were not
+///   found to say (evidence.md, euc-halfwidth-kana-columns).
+#[test]
+fn fixed_format_columns_count_bytes_of_the_encoding() {
+    let p = Place::new("euc-columns");
+    // ｱ in Shift_JIS and in EUC-JP.
+    let source = |kana: &[u8]| {
+        let line = format!("           MOVE '@@@@@@' TO K{}DISPLAY 'A' 'B'\n", " ".repeat(26));
+        let at = line.find("@@@@@@").unwrap();
+        let line = [line[..at].as_bytes(), &kana.repeat(6), line[at + 6..].as_bytes()].concat();
+        let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(12).\nPROCEDURE DIVISION.");
+        [head.as_bytes(), &line, fixed("    DISPLAY 'C'.\n    STOP RUN.").as_bytes()].concat()
+    };
+    let sjis = source(b"\xb1");
+    // 'B' in columns 68 to 70 in Shift_JIS.
+    assert_eq!(sjis.split(|&b| b == b'\n').nth(6).unwrap().len(), 70);
+    let euc = source(b"\x8e\xb1");
+    let run = |bytes: &[u8], encoding: &str, dialect: &str| {
+        std::fs::write(p.0.join("p.cob"), bytes).unwrap();
+        let (code, out, messages) = p.run(&["run", "--format", "FIXED", "--dialect", dialect, "--encoding", encoding, "p.cob"]);
+        assert_eq!(code, 0, "{dialect} {encoding}: {messages}");
+        out
+    };
+    for dialect in ["MF", "IBM", "GC"] {
+        assert_eq!(run(&sjis, "Shift_JIS", dialect), "AB\nC\n", "{dialect}");
+        assert_eq!(run(&euc, "EUC-JP", dialect), "A\nC\n", "{dialect}");
+    }
+    // Which dialects count bytes: `columns_count_bytes_by_dialect` of cobaltite-grammars.
+}
+
+/// Pro*COBOL counts the columns of a line in bytes of its encoding (the user's decision of 2026-12-22;
+/// evidence.md, procobol-multibyte-columns), and so does Cobaltite (MF HRCDRHCDIRCH, HRLHLHINTR01U999;
+/// evidence.md, euc-halfwidth-kana-columns): a katakana of half width in EUC, two bytes, is no longer
+/// refused, and `OR X=2` after it is in columns 73 to 80 of EXEC SQL, which are ignored ("columns 73
+/// through 80 are ignored", Programmer's Guide 8.0.5, 3-2; area B, GUID-776F3ADD), where it is in area
+/// B in Shift_JIS.
+#[test]
+fn pro_cobol_columns_of_euc_and_shift_jis() {
+    let p = Place::new("pro-cobol-euc");
+    let describe = |statement: &str| {
+        format!("format = 1\n[[sql]]\nstatement = \"{statement}\"\nsqlcode = 0\n")
+    };
+    p.write("sjis.toml", &describe("DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ' OR X=2"));
+    p.write("euc.toml", &describe("DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ'"));
+    let source = |kana: &[u8]| {
+        let line = format!("{:<50}'@@@@@@'        OR X=2\n", "           EXEC SQL DELETE FROM T WHERE NAME =");
+        let at = line.find("@@@@@@").unwrap();
+        let line = [line[..at].as_bytes(), &kana.repeat(6), line[at + 6..].as_bytes()].concat();
+        let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.");
+        [head.as_bytes(), &line, fixed("    END-EXEC.\n    DISPLAY 'D'.\n    STOP RUN.").as_bytes()].concat()
+    };
+    let sjis = source(b"\xb1");
+    // OR X=2 in columns 67 to 72 in Shift_JIS.
+    assert_eq!(sjis.split(|&b| b == b'\n').nth(6).unwrap().len(), 72);
+    let euc = source(b"\x8e\xb1");
+    let run = |bytes: &[u8], encoding: &str, input: &str| {
+        std::fs::write(p.0.join("p.cob"), bytes).unwrap();
+        p.run(&["run", "--preprocess", "--input", input, "--sql", "oracle", "--encoding", encoding, "p.cob"])
+    };
+    let (code, out, messages) = run(&sjis, "Shift_JIS", "sjis.toml");
+    assert!(code == 0 && out == "D\n", "{code} {out} {messages}");
+    let (code, out, messages) = run(&euc, "EUC-JP", "euc.toml");
+    assert!(code == 0 && out == "D\n", "{code} {out} {messages}");
+    // In EUC the statement is the one without OR X=2.
+    let (code, _, messages) = run(&euc, "EUC-JP", "sjis.toml");
+    assert!(code != 0, "{messages}");
+}
+
 /// An END-EXEC past column 72 of a fixed-format line: the remark names the ways out, and they work:
 /// `format` of a project, and SOURCEFORMAT of Micro Focus in the `directives` of a project and on
 /// the command line (HRCDRHCDIR63). `--format` may not say another format than these directives.

@@ -79,6 +79,16 @@ WS-RATE = 1.0825
 - Pro*COBOL のホスト変数のテキストは代わりに NLS_LANG の文字セットになります。[Pro*COBOL の SQLCA と回答](#procobol-の-sqlca-と回答)を参照してください。
 - Micro Focus の `SOURCE-ENCODING` と `RUNTIME-ENCODING` は [compatibility.md](compatibility.md) を参照してください。
 
+UTF-8 以外のエンコーディングでは、方言 MF、IBM、GC と、Pro\*COBOL がソースを読む場合に、固定形式と可変形式の桁をそのエンコーディングのバイトで数えます。そのため半角カタカナは Shift_JIS では 1 桁、EUC では 2 桁、Shift_JIS の § は 2 桁です（[evidence.md](evidence.md#euc-halfwidth-kana-columns)）：
+
+- Micro Focus：FLAGEUC のメッセージ 1092。Shift_JIS の半角カタカナは EUC で 2 バイトに拡張され、ソース コードがずれます（Visual COBOL 8.0、HRCDRHCDIRCH）。可変形式の 1 行は「250 single-byte or 125 double-byte characters」です（HRLHLHINTR01U999）。
+- IBM：桁（column）は「a byte position within a print line or within a reference format line」です（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、用語集、809 ページ）。
+- GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` のいずれでもバイトで数えます（実測）。
+- Pro\*COBOL：バイト。ユーザーが 2026-12-22 に決めました（[COMP5 と FORMAT](#comp5-と-format) を参照）。
+- ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）と UTF-8 のソースは Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
+- フォーマッター（`cobaltite format`）は今もこの表示幅でそろえます。
+- テスト：`fixed_format_columns_count_bytes_of_the_encoding` と `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+
 次のものは、ソースのバイトが分からないので拒否します：
 
 - そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）。
@@ -912,7 +922,8 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
   - バグ 265143 と 606918（8.0.5 と 10.1 の README）は、生成する行をバイトで切ります：「72 *bytes* not columns」；
   - Pro\*C はソースを NLS_LANG の文字セットのバイトとして読みます（COMP_CHARSET、Pro\*C/C++ 9.2）；
   - コーディング領域は「can be overridden by your compiler's rules」（26、GUID-776F3ADD）。
-- そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁まで、EXEC SQL のブロックでは各文字がバイトで数えても Cobaltite が読む桁で数えても同じ領域にあることが条件です。72 桁目と 73 桁目にまたがる全角文字のように、領域の境目をまたぐ文字も拒否します。Shift_JIS では全角文字は 2 バイトで 2 桁、半角カタカナは 1 バイトで 1 桁ですが、§ ¨ ° ± ´ ¶ × ÷ は 1 桁で 2 バイトです。U+FFE8 から U+FFEE は Shift_JIS にありません。EUC の半角カタカナは 2 バイトで 1 桁です。ブロック内でこうした文字の後のテキストが別の領域に移ることがあり、そのときは拒否します。バイト数のわからない文字（文字にならないバイトを表す U+FFFD や、そのエンコーディングにない文字）は、後のテキストの桁がわからないため、どの行でも拒否します。
+- そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁までです。Cobaltite もこうしたソースをバイトで読むので（[ソースのエンコーディング](#ソースのエンコーディング)）、EUC の半角カタカナは 2 桁になり、ブロック内でその後のテキストが 73 桁目から 80 桁目に移って無視されることがあります。同じ行は Shift_JIS では B 領域に残ります（テスト `pro_cobol_columns_of_euc_and_shift_jis`、[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
+- 72 桁目と 73 桁目にまたがる全角文字や Shift_JIS の § のように、ブロックの領域の境目をまたぐ文字は、Pro\*COBOL がどの領域に入れるかをどのガイドも書いていないので拒否します。バイト数のわからない文字（文字にならないバイトを表す U+FFFD や、Shift_JIS の U+FFE8 から U+FFEE のようにそのエンコーディングにない文字）は、後のテキストの桁がわからないため、どの行でも拒否します。
 - UTF-8 として読むソースは、11.1 からコメントも含めて ASCII だけです：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code」（11.1、B28428-03、4-30；26、GUID-E8EED541）。バージョンのない kind もこの規則です。11.1 より前（`oracle:10.2` 以前）では、桁で数えるかバイトで数えるかで IRECLEN やブロックの領域の境目の両側にテキストが来うる行だけを拒否します。どちらで数えるかを書いたガイドがないためです。
 - `format` のないプロジェクトでは、FORMAT=VARIABLE は各ファイル自身の `sql` とオプション（`--precompiler-option` を含む）で形式を決めます。ほかのプリコンパイラや FORMAT=VARIABLE のないオプションでは `[source]` の形式のままです。
 - VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけ成り立ちます。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。IRECLEN がそれより大きいとき、250 桁目より後のテキストはこの限界によって拒否します。

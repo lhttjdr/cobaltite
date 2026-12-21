@@ -83,6 +83,16 @@ Files which the program writes are written. `DISPLAY` is not changed by the desc
 - The text of host variables of Pro*COBOL is in the character set of NLS_LANG instead, see [the answers of Pro*COBOL](#the-sqlca-and-the-answers-of-procobol).
 - For `SOURCE-ENCODING` and `RUNTIME-ENCODING` of Micro Focus see [compatibility.md](compatibility.md).
 
+In an encoding other than UTF-8, the columns of fixed and variable format count bytes of that encoding for the dialects MF, IBM and GC, and wherever Pro\*COBOL reads the source. So a katakana of half width takes one column in Shift_JIS and two in EUC, and § in Shift_JIS two ([evidence.md](evidence.md#euc-halfwidth-kana-columns)):
+
+- Micro Focus: FLAGEUC, message 1092, a Shift_JIS katakana of half width expands to two bytes in EUC and moves the source code (Visual COBOL 8.0, HRCDRHCDIRCH); a line of variable format has "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
+- IBM: a column is "a byte position within a print line or within a reference format line" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
+- GnuCOBOL: cobc 3.2 counts bytes with `-std=default`, `mf` and `ibm` (measured).
+- Pro\*COBOL: bytes, as the user decided on 2026-12-22 (see [COMP5 and FORMAT](#comp5-and-format)).
+- The other dialects (ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO) and sources in UTF-8 keep the columns of Koopa: one for a character of half width, two for one of full width. No manual of those dialects was found to say.
+- The formatter (`cobaltite format`) still lines up text by these display widths.
+- Tests: `fixed_format_columns_count_bytes_of_the_encoding` and `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `source_columns_count_bytes_of_the_encoding` (crates/cobaltite-cobol), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
+
 Refused, as the bytes of the source are then not known:
 
 - a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is read as UTF-8 without `--encoding`;
@@ -1237,7 +1247,8 @@ IRECLEN, the length of the input lines, is taken as the guides give it. ORECLEN,
   - bugs 265143 and 606918 (READMEs of 8.0.5 and of 10.1) cut the generated lines by bytes, "72 *bytes* not columns";
   - Pro\*C reads its source as bytes of the character set of NLS_LANG (COMP_CHARSET, Pro\*C/C++ 9.2);
   - the coding areas "can be overridden by your compiler's rules" (26, GUID-776F3ADD).
-- So a line in Shift_JIS or EUC runs when its bytes fit: text up to column IRECLEN in bytes, and in a block of EXEC SQL each character in the same area by its bytes as by the columns in which Cobaltite reads it. A character across the end of an area, such as one of full width in columns 72 and 73, is refused too. In Shift_JIS a character of full width has two bytes and two columns and a katakana of half width one of each, but § ¨ ° ± ´ ¶ × ÷ have one column and two bytes, and U+FFE8 to U+FFEE are not in Shift_JIS; in EUC a katakana of half width has two bytes and one column. Text after such a character in a block can move to another area and is then refused. A character whose bytes are not known (U+FFFD for bytes which were no character, or one which the encoding does not have) is refused in any line, as the column of the text after it is not known.
+- So a line in Shift_JIS or EUC runs when its bytes fit: text up to column IRECLEN in bytes. Cobaltite reads such a source in bytes as well ([the encoding of the source](#the-encoding-of-the-source)), so a katakana of half width in EUC takes two columns and the text after it can move into columns 73 to 80 of a block, which are ignored; the same line in Shift_JIS keeps it in area B (test `pro_cobol_columns_of_euc_and_shift_jis`; [evidence.md](evidence.md#euc-halfwidth-kana-columns)).
+- A character across the end of an area of a block, such as one of full width or § of Shift_JIS in columns 72 and 73, is refused, as no guide tells in which area Pro\*COBOL takes it. A character whose bytes are not known (U+FFFD for bytes which were no character, or one which the encoding does not have, such as U+FFE8 to U+FFEE in Shift_JIS) is refused in any line, as the column of the text after it is not known.
 - A source read as UTF-8 has only ASCII from 11.1 on, comments included: "Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code" (11.1, B28428-03, 4-30; 26, GUID-E8EED541). A kind without a version takes this rule too. Before 11.1 (`oracle:10.2` and lower) a line in UTF-8 is refused only where counting columns or bytes would put text on either side of IRECLEN or of an area of a block, as no guide tells which.
 - In a project without `format`, FORMAT=VARIABLE gives the format of each file by its own `sql` and options, those of `--precompiler-option` included; another precompiler, or options without FORMAT=VARIABLE, keep the format of `[source]`.
 - The 253 columns of VARIABLE only hold "with the FORMAT=VARIABLE IRECLEN=300 options". Cobaltite's own VARIABLE format ends at column 250 (see [compatibility.md](compatibility.md)), a limit which rests on no Oracle page: with a larger IRECLEN, text after column 250 is refused by that limit.
