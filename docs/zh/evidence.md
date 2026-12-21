@@ -1944,11 +1944,20 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 
 2026-12-22 查证（工作台账 T0169）。没有手册说明跨过固定格式或可变格式某个区末尾的字符由编译器归入哪个区，也没有手册说明 UTF-16 中的列是什么。所以有这种行的程序不执行（[input.md](input.md#源程序的编码)）。
 
-- **Micro Focus。**
-  - 混合字面量：程序员必须保证 DBCS 代码的两个字节不被分开（Visual COBOL 11.0 日文版，`HRLHLHDBCS01S015`）。
-  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：编辑器中“You cannot split DBCS characters across margin boundaries”。这讲的是编辑器，不是编译器。
-  - `SOURCE-ENCODING` 可取 `UTF16`（Visual COBOL 11.0 日文版，`GUID-8D8BB85B`），对列和行的格式没有说明。
-- **IBM。**“The following items cannot be continued: DBCS user-defined words, DBCS literals, Alphanumeric literals containing DBCS characters, National literals containing DBCS characters”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，续行，第 58 页）。对在第 72 列被分开的字符没有说明。
+- **Micro Focus：没有说明** 跨过 6|7、7|8 或 72|73 的字符、那里字节数未知的字符，以及 UTF-16 源程序的列。手册说明的只有：
+  - DBCS 字符是两个字节、两个字符位置：“250 single-byte or 125 double-byte characters”（Server Express 4.0 SP2 `lhintr.htm`；Visual COBOL 11.0 Variable Format `ErOIdWdzdhiEX9h8JCbgXw`）；“All Double Byte Character Set (DBCS) symbols are two bytes (two characters) long”（COBCH1008，`kqb1742953214043`）。
+  - “It is the programmer's responsibility to ensure that the two halves of a DBCS code do not get separated”，针对数据和字面量（Server Express 4.0 SP2 `lhdbcs01.htm`、`lhedbc01.htm`；Enterprise Developer 2.1 `HRLHLHDBCS01S011`、`HRLHLHDBCS01S015`；Visual COBOL 和 Enterprise Developer 3.0 到 11.0 日文版 `HRLHLHDBCS01S015`）。
+  - DBCS 字面量和 N 字面量“cannot be continued across lines”（Enterprise Developer 2.1 `HRLHLHDBCS01S013`、`HRLHLHDBCS01S012`；Server Express 4.0 SP2 `lhdbcs01.htm`）。
+  - COBCH0570（`qfg1742953180060`）：“You do not have sufficient space in area B for SO/SI characters to be inserted for the DBCS items”：B 区按字节计到第 72 列；对跨过它的字符没有说明。
+  - COBCH1001（`soh1742953213426`）：编译器无法解释的第 7 列字符当作空格。这讲的是整个字符，不是半个，不据此接受跨区的字符。
+  - 只涉及编辑器：“You cannot split DBCS characters across margin boundaries”（Object COBOL 4.1 和 Server Express 2.0 `prnals.htm`；Server Express 4.0 SP2 日文版 `classic/prnals.htm`）。
+  - `SOURCE-ENCODING` 可取 `UTF16`（`GUID-8D8BB85B`，Visual COBOL 3.0 到 11.0），对列没有说明。对 Unicode 源程序行唯一的度量是自由格式的“256 bytes of source when represented in UTF8 encoding”（Visual COBOL 11.0 和 12.0 Free Format，`XXEVosWDQ2d60fSqs5d3mw`、`qEqyn_rdUHZxTI1S~ofKyA`）。
+- **IBM：DBCS 字符串不得延续到下一行**，这包括一行程序文本结束的第 72 列；没有页面说明编译器如何处理在那里被分开的字符（Enterprise COBOL 6.4 Language Reference，SC27-8713-03）：
+  - 第 12 页：“Words formed with DBCS characters cannot be continued across lines.”
+  - 第 48 页：“The embedding of DBCS characters in a comment line must be done on a line-by-line basis. Words containing those characters cannot be continued to a following line.”
+  - 第 58 页：DBCS 用户定义字、DBCS 字面量和含 DBCS 字符的字面量不能续行。
+  - 第 117 页：“When a comment-entry that is contained on multiple lines uses DBCS characters, shift-out and shift-in characters must be paired on a line.”
+  - Programming Guide 6.4 和 4.2：只讲数据的分割（“Avoid operations that might split a multibyte character”），对源程序的列没有说明。
 - **GnuCOBOL 实测**（cobc 3.2，MSYS2 版，`-std=default`、`mf` 和 `ibm`，EUC-JP，テ = X'A5C6'）：
   - `DISPLAY 'C'` 之后 X'A5' 在第 72 列、X'C6' 在第 73 列：“'?' is not defined”，不编译。
   - 同样位置在字面量中、引号在其后：“continuation character expected”。
@@ -1956,9 +1965,18 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 同一字符在注释行（第 7 列为 `*`）的第 72 和 73 列：编译并执行。
   - 可变格式（`-fformat=variable`）：三个 EUC 半角片假名（六个字节）加 `*` 构成注释行；Shift_JIS 中（三个字节）该行是程序文本。
 - **字节数未知。** 从源程序解码出、却无法再得知其字节的字符：表示不是字符的字节的 U+FFFD，EUC-JP 中 JIS X 0212 的字符（三个字节；encoding_rs 能解码，从不编码），或由长度不同的字节序列表示的字符。列按字节计数时，其后文本所在的区就无法得知。
-- **查过但没有结果：** Visual COBOL 11.0 日文版（本地，全部页面）中同时含 DBCS 和 分割 的页面：只有上面的 `HRLHLHDBCS01S015`、`HRLHLHDBCS01S011`（程序中的 DBCS 数据）、术语表和 XML-INFORMATION，没有关于源程序列的内容。IBM 6.4 Language Reference 中 DBCS 与 column 72、split、across 和 Area B：只有上面的续行规则。
+- **查过但没有结果**（2026-12-22；第一轮，以及工作台账 T0169 中更广的一轮）：
+  - 本地 `reference/micro-focus/` 全部 43927 个 `.html` 和 9193 个 `.htm` 页面：DBCS、double-byte、multi-byte 或 UTF 靠近 column 72、73、7、8、margin R 或 area B；split、straddle、cross 与 column 或 margin；日文 2 バイト、DBCS、全角、日本語 靠近 72 桁、7 桁目、カラム、列、領域 B。只有上面的编辑器说明和行长度。
+  - Server Express 4.0 SP2（`https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/` 的本地副本）：英文 `lhintr.htm`、`lhdbcs01.htm`、`lhedbc01.htm`、`lhglos01.htm`；日文 `classic/`（895 页，由 CP932 转换）：`atdbcs.htm`、`atedbc.htm`、`prnals.htm`、`emsynt.htm`（消息 0004、0570、0717、0718、1001、1008、1048）、`cyadir.htm`（DBCS、DBCSSOSI、DBCHECK、NCHAR、SOURCEFORMAT）。没有关于被分开的字符的内容。
+  - Visual COBOL 10.0 到 12.0 和 Enterprise Developer 12.0 英文版：源程序格式页面（`VRvo1vP6nBgcvQF_SDO65A`、`hDrIghe8eoQbbYdkD352SA`、`Z51KXvriH2AzFlWb1sNDDg`、`D6XoYVyaifhU7kvFj5Ke4Q`、`Ktk3TfS4OK2hff5Kl6M0Iw`、`ErOIdWdzdhiEX9h8JCbgXw`、`XXEVosWDQ2d60fSqs5d3mw`）、续行（`T7mCy8tjreKqZeLecgKgUg`）、术语表、UTF-8 字面量（`embiVkXp2eYHNBn35gOp7w`）。
+  - Enterprise Developer 2.1 英文版的 16 个 `HRLHLHDBCS01*` 页面；Visual COBOL 和 Enterprise Developer 3.0 到 11.0 日文版：`HRLHLHDBCS01*`、`GUID-8D8BB85B`、`GUID-12D27CD2`、含 7 桁 或 72 列 的指令页面（`HRCDRHCDIR0X`、`HRCDRHCDIR2S`、`HRCDRHCDIR9J`）、`HRLHLHINTR01U904`；Visual COBOL 11.0 日文版中同时含 DBCS 和 分割 的页面。
+  - Visual COBOL 和 Enterprise Developer 12.0 的消息（`https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<id>.html`）：全部 1939 个 COBCH 标题和其他标题中的 split、column、half、encoding、UTF；取得了 COBCH0004、0010、0570、0706、0717、0797、1001、1008 和 1048。没有一条讲被列分开的字符。COBCH0570、1001 和 1008 保存在 `reference/micro-focus/t0169/`。
+  - Wayback Machine 上的 Net Express 4.0 `atdbcs.htm`（`https://web.archive.org/web/20041119164413id_/http://supportline.microfocus.com:80/documentation/books/nx40/atdbcs.htm`）：与 `lhdbcs01.htm` 相同。microfocus.com 上 Net Express 3.1 的 `atdbcs.htm` 和 `atedbc.htm`：404。
+  - Visual COBOL 9.0 “Specifying character encoding”（`GUID-B456C3FA`）：microfocus.com 为 444，Wayback Machine 和 amc 为 404。
+  - 网络搜索：“Visual COBOL SOURCE-ENCODING directive UTF16 source fixed format columns”、“Micro Focus COBOL DBCS character column 72 split fixed format source”、“docs.rocketsoftware.com Visual COBOL 12.0 SOURCE-ENCODING UTF16”：只有上面的页面和一个社区帖子。
+  - IBM 6.4 Language Reference 中 DBCS 与 column 72、split、across、Area B：只有上面的规则；Programming Guide 6.4 和 4.2。
 - **对 Cobaltite 的意义。** `ProgramArea::problems`（crates/cobaltite-cobol）记下这样的行；`run`、`ir`、`compile` 和 `java` 不执行它们，其他命令给出警告。
-  - 每个方言的消息只引用该方言的依据：MF 是 HRLHLHDBCS01S015 的沉默，IBM 是 SC27-8713-03 第 58 页的沉默，只有 GC 引用 cobc 的实测（GnuCOBOL 只是 GC 的依据）。
+  - 每个方言的消息只引用该方言的依据：MF 是上面这些页面的沉默（HRLHLHDBCS01S015、`lhdbcs01.htm`、COBCH0570），IBM 是 SC27-8713-03 第 12、48、58 和 117 页，只有 GC 引用 cobc 的实测（GnuCOBOL 只是 GC 的依据）。
   - Cobaltite 按自己的约定计列时（全角字符两列：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO，以及 UTF-8 的源程序），上面的页面讲的是 DBCS 代码的字节，并不适用；拒绝依据的是这个约定。
   - 不拒绝：Micro Focus 第 1 列为 `*` 的整行注释（GUID-66D06BD6）；注释行的第 72 列；跨过第 72 列的 U+3000（两边都是空白）；其后只有空白、且无论有几个字节都在最后一个区结束前结束的字节数未知的字符。
   - 在 FIXED 的 EXEC SQL 块中，只给出 Pro\*COBOL 自己的拒绝消息（oracle.rs）。

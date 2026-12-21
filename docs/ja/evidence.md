@@ -1945,11 +1945,20 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 
 2026-12-22 に確認（作業台帳 T0169）。固定形式や可変形式の領域の終わりをまたぐ文字をコンパイラーがどの領域に入れるかも、UTF-16 での桁が何かも、述べるマニュアルはありません。そのため、こうした行を持つプログラムは実行しません（[input.md](input.md#ソースのエンコーディング)）。
 
-- **Micro Focus。**
-  - 混合リテラル：DBCS コードの 2 バイトを分割しないことはプログラマーの責任です（Visual COBOL 11.0 日本語版、`HRLHLHDBCS01S015`）。
-  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：エディターでは「You cannot split DBCS characters across margin boundaries」。これはエディターの話で、コンパイラーの話ではありません。
-  - `SOURCE-ENCODING` は `UTF16` を取ります（Visual COBOL 11.0 日本語版、`GUID-8D8BB85B`）が、桁や行の形式については何も述べていません。
-- **IBM。**「The following items cannot be continued: DBCS user-defined words, DBCS literals, Alphanumeric literals containing DBCS characters, National literals containing DBCS characters」（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、継続行、58 ページ）。72 桁目で分かれる文字については何もありません。
+- **Micro Focus：記述なし。** 6|7、7|8、72|73 をまたぐ文字、そこでのバイト数の分からない文字、UTF-16 のソースの桁については何も述べていません。ページが述べているのは次のことだけです：
+  - DBCS 文字は 2 バイト、2 文字位置です：「250 single-byte or 125 double-byte characters」（Server Express 4.0 SP2 `lhintr.htm`、Visual COBOL 11.0 Variable Format `ErOIdWdzdhiEX9h8JCbgXw`）、「All Double Byte Character Set (DBCS) symbols are two bytes (two characters) long」（COBCH1008、`kqb1742953214043`）。
+  - 「It is the programmer's responsibility to ensure that the two halves of a DBCS code do not get separated」。データとリテラルについてです（Server Express 4.0 SP2 `lhdbcs01.htm`、`lhedbc01.htm`、Enterprise Developer 2.1 `HRLHLHDBCS01S011`、`HRLHLHDBCS01S015`、Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語版 `HRLHLHDBCS01S015`）。
+  - DBCS リテラルと N リテラルは「cannot be continued across lines」（Enterprise Developer 2.1 `HRLHLHDBCS01S013`、`HRLHLHDBCS01S012`、Server Express 4.0 SP2 `lhdbcs01.htm`）。
+  - COBCH0570（`qfg1742953180060`）：「You do not have sufficient space in area B for SO/SI characters to be inserted for the DBCS items」。B 領域は 72 桁目までバイトで数えます。それをまたぐ文字については何もありません。
+  - COBCH1001（`soh1742953213426`）：コンパイラーが解釈できない 7 桁目の文字は空白とみなします。これは 1 文字全体の話で、半分の文字の話ではないので、またぐ文字を受け付ける根拠にはしません。
+  - エディターだけ：「You cannot split DBCS characters across margin boundaries」（Object COBOL 4.1 と Server Express 2.0 `prnals.htm`、Server Express 4.0 SP2 日本語版 `classic/prnals.htm`）。
+  - `SOURCE-ENCODING` は `UTF16` を取りますが（`GUID-8D8BB85B`、Visual COBOL 3.0 から 11.0）、桁については何も述べていません。Unicode のソース行の唯一の尺度は自由形式の「256 bytes of source when represented in UTF8 encoding」です（Visual COBOL 11.0 と 12.0 Free Format、`XXEVosWDQ2d60fSqs5d3mw`、`qEqyn_rdUHZxTI1S~ofKyA`）。
+- **IBM：DBCS の文字列は次の行へ続けられません。** 行のプログラムテキストが終わる 72 桁目もこれに含まれます。そこで分かれた文字をコンパイラーがどう扱うかを述べるページはありません（Enterprise COBOL 6.4 Language Reference、SC27-8713-03）：
+  - 12 ページ：「Words formed with DBCS characters cannot be continued across lines.」
+  - 48 ページ：「The embedding of DBCS characters in a comment line must be done on a line-by-line basis. Words containing those characters cannot be continued to a following line.」
+  - 58 ページ：DBCS 利用者語、DBCS リテラル、DBCS 文字を含むリテラルは継続できません。
+  - 117 ページ：「When a comment-entry that is contained on multiple lines uses DBCS characters, shift-out and shift-in characters must be paired on a line.」
+  - Programming Guide 6.4 と 4.2：データの分割だけ（「Avoid operations that might split a multibyte character」）で、ソースの桁については何もありません。
 - **GnuCOBOL の実測**（cobc 3.2、MSYS2 版、`-std=default`、`mf`、`ibm`、EUC-JP、テ = X'A5C6'）：
   - `DISPLAY 'C'` の後、X'A5' が 72 桁目、X'C6' が 73 桁目：「'?' is not defined」で、コンパイルしません。
   - 同じ位置でリテラルの中、引用符がその後にあるとき：「continuation character expected」。
@@ -1957,9 +1966,18 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - 同じ文字が注記行（7 桁目が `*`）の 72 桁目と 73 桁目にあるとき：コンパイルして実行します。
   - 可変形式（`-fformat=variable`）：EUC の半角カタカナ 3 文字（6 バイト）と `*` は注記行になり、Shift_JIS（3 バイト）ではその行はプログラムテキストです。
 - **バイト数が分からないもの。** ソースから復号したが、バイトをもう一度知ることができない文字：文字でなかったバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイト。encoding_rs は復号するが符号化しない）、長さの異なるバイト列が表す文字。桁をバイトで数えるとき、その後のテキストの領域が分かりません。
-- **探したが見つからなかったもの：** Visual COBOL 11.0 日本語版（ローカル、全ページ）で DBCS と 分割 の両方を含むページ：上の `HRLHLHDBCS01S015`、`HRLHLHDBCS01S011`（プログラム内の DBCS データ）、用語集、XML-INFORMATION だけで、ソースの桁についての記述はありません。IBM 6.4 Language Reference で DBCS と column 72、split、across、Area B：上の継続行の規則だけです。
+- **探したが見つからなかったもの**（2026-12-22。最初の調査と、作業台帳 T0169 での広げた調査）：
+  - ローカルの `reference/micro-focus/` の全 43927 個の `.html` と 9193 個の `.htm`：DBCS、double-byte、multi-byte、UTF と column 72、73、7、8、margin R、area B の近接、split、straddle、cross と column、margin、日本語の 2 バイト、DBCS、全角、日本語 と 72 桁、7 桁目、カラム、列、領域 B の近接。上のエディターの注意と行の長さだけでした。
+  - Server Express 4.0 SP2（`https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/` のローカルコピー）：英語の `lhintr.htm`、`lhdbcs01.htm`、`lhedbc01.htm`、`lhglos01.htm`、日本語の `classic/`（CP932 から変換した 895 ページ）：`atdbcs.htm`、`atedbc.htm`、`prnals.htm`、`emsynt.htm`（メッセージ 0004、0570、0717、0718、1001、1008、1048）、`cyadir.htm`（DBCS、DBCSSOSI、DBCHECK、NCHAR、SOURCEFORMAT）。分かれた文字についての記述はありません。
+  - Visual COBOL 10.0 から 12.0 と Enterprise Developer 12.0 の英語版：ソース形式のページ（`VRvo1vP6nBgcvQF_SDO65A`、`hDrIghe8eoQbbYdkD352SA`、`Z51KXvriH2AzFlWb1sNDDg`、`D6XoYVyaifhU7kvFj5Ke4Q`、`Ktk3TfS4OK2hff5Kl6M0Iw`、`ErOIdWdzdhiEX9h8JCbgXw`、`XXEVosWDQ2d60fSqs5d3mw`）、行の継続（`T7mCy8tjreKqZeLecgKgUg`）、用語集、UTF-8 リテラル（`embiVkXp2eYHNBn35gOp7w`）。
+  - Enterprise Developer 2.1 英語版の 16 ページの `HRLHLHDBCS01*`、Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語版：`HRLHLHDBCS01*`、`GUID-8D8BB85B`、`GUID-12D27CD2`、7 桁 または 72 列 を含む指令のページ（`HRCDRHCDIR0X`、`HRCDRHCDIR2S`、`HRCDRHCDIR9J`）、`HRLHLHINTR01U904`、Visual COBOL 11.0 日本語版で DBCS と 分割 の両方を含むページ。
+  - Visual COBOL と Enterprise Developer 12.0 のメッセージ（`https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<id>.html`）：全 1939 個の COBCH の題名と、ほかの題名の split、column、half、encoding、UTF。COBCH0004、0010、0570、0706、0717、0797、1001、1008、1048 を取得。桁で分かれた文字についてのものはありません。COBCH0570、1001、1008 は `reference/micro-focus/t0169/` に保存。
+  - Wayback Machine の Net Express 4.0 `atdbcs.htm`（`https://web.archive.org/web/20041119164413id_/http://supportline.microfocus.com:80/documentation/books/nx40/atdbcs.htm`）：`lhdbcs01.htm` と同じ文。microfocus.com の Net Express 3.1 の `atdbcs.htm` と `atedbc.htm`：404。
+  - Visual COBOL 9.0「Specifying character encoding」（`GUID-B456C3FA`）：microfocus.com で 444、Wayback Machine と amc で 404。
+  - Web 検索：「Visual COBOL SOURCE-ENCODING directive UTF16 source fixed format columns」、「Micro Focus COBOL DBCS character column 72 split fixed format source」、「docs.rocketsoftware.com Visual COBOL 12.0 SOURCE-ENCODING UTF16」：上のページとコミュニティのスレッドだけ。
+  - IBM 6.4 Language Reference で DBCS と column 72、split、across、Area B：上の規則だけ。Programming Guide 6.4 と 4.2。
 - **Cobaltite にとっての意味。** `ProgramArea::problems`（crates/cobaltite-cobol）がこうした行を記録し、`run`、`ir`、`compile`、`java` は実行せず、ほかのコマンドは警告を出します。
-  - 各方言のメッセージはその方言の根拠だけを挙げます：MF は HRLHLHDBCS01S015 が述べていないこと、IBM は SC27-8713-03 の 58 ページが述べていないこと、cobc の実測は GC だけです（GnuCOBOL は GC だけの根拠です）。
+  - 各方言のメッセージはその方言の根拠だけを挙げます：MF は上のページが述べていないこと（HRLHLHDBCS01S015、`lhdbcs01.htm`、COBCH0570）、IBM は SC27-8713-03 の 12、48、58、117 ページ、cobc の実測は GC だけです（GnuCOBOL は GC だけの根拠です）。
   - Cobaltite が独自の約束で桁を数える場合（全角文字は 2 桁：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO と UTF-8 のソース）、上のページは DBCS コードのバイトの話なので当てはまりません。拒否はこの約束に基づきます。
   - 拒否しないもの：Micro Focus の 1 桁目が `*` の行全体の注記（GUID-66D06BD6）、注記行の 72 桁目、72 桁目をまたぐ U+3000（両側とも空白）、後ろが空白だけで、何バイトであっても最後の領域の終わりより前で終わるバイト数不明の文字。
   - FIXED の EXEC SQL ブロックでは、Pro\*COBOL 自身の拒否（oracle.rs）だけをメッセージとして出します。

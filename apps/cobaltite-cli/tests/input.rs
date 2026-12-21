@@ -877,7 +877,8 @@ fn pro_cobol_columns_of_euc_and_shift_jis() {
 
 /// The columns count bytes of `--encoding` in a copybook of COPY and in a member of EXEC SQL INCLUDE as
 /// in the program, and in variable format, whose sequence number and indicator are columns 1 to 6 and 7
-/// as in fixed format (Micro Focus HRCDRHCDIRCH, HRLHLHINTR01U999; IBM SC27-8713-03, p. 809; cobc 3.2
+/// as in fixed format (Micro Focus HRCDRHCDIRCH, HRLHLHINTR01U999, "125 double-byte characters" also in
+/// Visual COBOL 11.0, ErOIdWdzdhiEX9h8JCbgXw; IBM SC27-8713-03, p. 809; cobc 3.2
 /// with -fformat=variable, measured: three katakana of half width and `*` are a comment line in EUC and
 /// not in Shift_JIS). RM, whose manuals were not found to say, keeps the columns of Koopa, so a katakana
 /// of half width takes one column in EUC as well (evidence.md, euc-halfwidth-kana-columns).
@@ -932,9 +933,11 @@ fn byte_columns_in_copybooks_includes_and_variable_format() {
 
 /// A character other than a space across the end of an area of fixed or variable format is refused, as no
 /// page found tells in which area the compiler takes it (evidence.md, characters-across-the-end-of-an-area):
-/// - Micro Focus makes it the programmer's task to keep the two bytes of a DBCS code together
-///   (HRLHLHDBCS01S015, Visual COBOL 11.0);
-/// - Enterprise COBOL does not continue words and literals with DBCS characters (SC27-8713-03, p. 58);
+/// - Micro Focus, searched from Object COBOL 4.1 to Visual COBOL 12.0, says only that the programmer keeps
+///   the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and
+///   that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060);
+/// - Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12,
+///   48, 58 and 117);
 /// - GnuCOBOL: cobc 3.2 rejects such a line with -std=default, mf and ibm (measured: "invalid indicator"
 ///   at column 7, an undefined word at column 72) and compiles it when it is a comment line.
 /// In a comment line columns 8 to 80 are all comment, so the end of column 72 does not matter there, and
@@ -965,7 +968,7 @@ fn characters_across_the_end_of_an_area() {
         let (code, out, messages) = run(line, arguments);
         assert_eq!((code, out.as_str()), (0, "K\n"), "{arguments:?}: {messages}");
     };
-    for (dialect, evidence) in [("MF", "HRLHLHDBCS01S015"), ("IBM", "SC27-8713-03, p. 58"), ("GC", "cobc 3.2 of GnuCOBOL rejects such a line (measured)")] {
+    for (dialect, evidence) in [("MF", "HRLHLHDBCS01S015"), ("IBM", "SC27-8713-03, pp. 12, 48, 58 and 117"), ("GC", "cobc 3.2 of GnuCOBOL rejects such a line (measured)")] {
         let fixed_euc = ["--format", "FIXED", "--dialect", dialect, "--encoding", "EUC-JP"];
         let messages = refused(&at_72("           DISPLAY 'C'", te), &fixed_euc, "line 4: not supported: U+30C6 in columns 72 to 73, counted in bytes of EUC-JP, across the end of column 72, where an area of the format FIXED ends");
         // GnuCOBOL is evidence for GC alone.
@@ -1066,7 +1069,8 @@ fn characters_of_unknown_bytes_in_the_areas() {
 /// A source in UTF-16 in fixed or variable format is refused where the columns are bytes (MF HRCDRHCDIRCH,
 /// HRLHLHINTR01U999; IBM SC27-8713-03, p. 809): no manual tells what a column is there, where each
 /// character has two or four bytes, and SOURCE-ENCODING"UTF16" of Micro Focus (GUID-8D8BB85B) says
-/// nothing of columns. Free format has no columns and runs; RM keeps the columns of Koopa.
+/// nothing of columns; the only measure of a Unicode source line of Micro Focus is 256 bytes of UTF-8 in
+/// free format (Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA). Free format has no columns and runs; RM keeps the columns of Koopa.
 #[test]
 fn fixed_format_in_utf_16() {
     let p = Place::new("utf-16");

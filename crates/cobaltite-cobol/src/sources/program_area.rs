@@ -205,9 +205,11 @@ impl ProgramArea {
     ///   space U+3000 across 72, which is blank on both sides), in variable format after column 6 or 7,
     ///   in TANDEM after column 1. Where the columns are bytes ([`ProgramArea::with_byte_columns`]),
     ///   no page found tells in which area the compiler takes a character split so (evidence.md,
-    ///   characters-across-the-end-of-an-area): Micro Focus makes it the programmer's task to keep
-    ///   the two bytes of a DBCS code together (HRLHLHDBCS01S015, Visual COBOL 11.0); Enterprise COBOL
-    ///   does not continue words and literals with DBCS characters (SC27-8713-03, p. 58); for GnuCOBOL,
+    ///   characters-across-the-end-of-an-area; Micro Focus searched from Object COBOL 4.1 to Visual COBOL
+    ///   12.0): Micro Focus says only that the programmer keeps the two halves of a DBCS code together
+    ///   (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 in
+    ///   bytes (COBCH0570, qfg1742953180060); Enterprise COBOL lets no DBCS word, literal or comment run
+    ///   onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GnuCOBOL,
     ///   cobc 3.2 rejects such a line, measured with -std=default, mf and ibm, and compiles it in a
     ///   comment line. Elsewhere the columns are Cobaltite's own convention, two for a character of full
     ///   width, which no page of the dialect gives: the refusal rests on that convention.
@@ -218,7 +220,9 @@ impl ProgramArea {
     ///   text after it is not known.
     /// - Where the columns are bytes, a source in UTF-16: no page found tells what a column of fixed or
     ///   variable format is there, where a character has two or four bytes. Micro Focus reads such a
-    ///   source (SOURCE-ENCODING"UTF16", GUID-8D8BB85B), and its page says nothing of columns. Once.
+    ///   source (SOURCE-ENCODING"UTF16", GUID-8D8BB85B), and its page says nothing of columns; its only
+    ///   measure of a Unicode source line is 256 bytes of UTF-8 in free format (qEqyn_rdUHZxTI1S~ofKyA,
+    ///   Visual COBOL 12.0). Once.
     pub fn problems(&self) -> &[AreaProblem] {
         &self.problems
     }
@@ -242,8 +246,8 @@ impl ProgramArea {
     /// Why no page tells the area of a character across the end of one, where the columns are bytes.
     fn across_evidence(&self) -> &'static str {
         match self.dialect {
-            Some("MF") => "Micro Focus makes it the programmer's task to keep the two bytes of a DBCS code together (HRLHLHDBCS01S015), and no page found tells in which area the compiler takes one split at the end of an area",
-            Some("IBM") => "Enterprise COBOL does not continue words and literals with DBCS characters (SC27-8713-03, p. 58), and no page found tells in which area the compiler takes one split at the end of an area",
+            Some("MF") => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
+            Some("IBM") => "Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117), and no page found tells what the compiler does with a character split at the end of an area",
             Some("GC") => "cobc 3.2 of GnuCOBOL rejects such a line (measured)",
             _ => "no page found tells in which area the compiler takes it",
         }
