@@ -2057,8 +2057,17 @@ impl<'a> Checker<'_, '_, 'a> {
                 Ok(Checked::Statement { columns }) => {
                     if q.kind == SqlKind::Select {
                         if columns.len() != q.targets.len() {
-                            let what = "a SELECT INTO whose columns are not as many as its targets, where Oracle tells ORA-00913 or ORA-00947 at a place which was not worked out";
-                            self.refuse(format!("{what} (line {}, column {})", statement.line, statement.column));
+                            // Measured on Oracle Free 23.26.4: ORA-00947 (not enough values) when
+                            // there are more columns than targets, ORA-00913 (too many values)
+                            // when fewer, at the token after the targets (FROM, WHERE or the
+                            // semicolon), with SQL Statement ignored at the statement.
+                            let what = if columns.len() > q.targets.len() {
+                                "PL/SQL: ORA-00947: not enough values"
+                            } else {
+                                "PL/SQL: ORA-00913: too many values"
+                            };
+                            let at = q.into.as_ref().and_then(|r| q.tokens.get(r.end)).map_or(q.end, |t| t.at);
+                            self.errors.push(Compiled { at, pls: 0, message: what.into(), then: ignored.clone() });
                             return;
                         }
                         for (c, t) in columns.iter().zip(&q.targets) {

@@ -598,7 +598,8 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - INDICES OF a sparse associative array and VALUES OF a collection of PLS_INTEGER give the indexes which they have.
   - The iteration variable in an expression is PLS-00430 at it, with PLS-00435 at the DML statement; a DML statement with no collection indexed by it is PLS-00435 alone.
   - Refused: SAVE EXCEPTIONS, RETURNING INTO in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows for a scalar target), VALUES OF an empty collection, a lower bound above the upper, and INDICES OF a collection of other kinds than those here.
-- **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
+- **SELECT INTO with columns and targets of different counts** (measured 2026-12-21): more columns than targets is ORA-00947 `not enough values`, fewer ORA-00913 `too many values`, at the token after the targets (FROM, WHERE or the semicolon), with SQL Statement ignored at the statement.
+- **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`.
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL: host tables in a block on Oracle Database Free 23.26

@@ -792,3 +792,41 @@ BEGIN
 END;"""
 binds = []
 refused = "FORALL ... SAVE EXCEPTIONS"
+
+[[case]]
+name = "SELECT INTO of more columns than targets is ORA-00947 at the FROM"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  SELECT N, S INTO v FROM PLSQL_T WHERE N = 1;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 3, column 22:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "SELECT INTO of fewer columns than targets is ORA-00913 at the FROM"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER; w NUMBER;
+BEGIN
+  SELECT N INTO v, w FROM PLSQL_T WHERE N = 1;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 3, column 22:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true

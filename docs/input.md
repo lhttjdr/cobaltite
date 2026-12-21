@@ -1530,7 +1530,8 @@ it goes to the answers of the description of the input; a statement without an a
 
 - SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
   first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
-  Oracle gives them.
+  Oracle gives them. Columns and targets of different counts are ORA-00947 or ORA-00913 at the
+  token after the targets (FROM, WHERE or the semicolon).
 - SELECT INTO with a WITH clause is a query, and a variable of PL/SQL in the WITH clause is a bind
   variable as elsewhere. LOCK TABLE and SET TRANSACTION change no rows: SQL%ROWCOUNT is 0 and
   SQL%FOUND FALSE, and with answers neither needs `row-count`. The database parses both when the

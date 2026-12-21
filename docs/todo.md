@@ -278,14 +278,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - in blocks with host tables, the ORA-01405 of OCI when a CHAR element after the first is
         padded to 2000 characters and the first is not (evidence.md, "PL/SQL: host tables in a
         block"): whether the interpreter is to give it too, as the database path does, or not;
-      - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
-        WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
-        WHERE CURRENT OF (WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a collection,
-        RETURNING INTO single-row and FORALL without SAVE EXCEPTIONS are done, input.md; BULK
-        COLLECT of RETURNING INTO, SAVE EXCEPTIONS and records more than one stay refused);
-        columns and
-        variables of other types than numbers and texts; the errors of the compilation other than
-        ORA-00904, which Oracle tells at another place than DBMS_SQL;
+      - in static SQL: WHERE CURRENT OF (WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a
+        collection, RETURNING INTO single-row, FORALL without SAVE EXCEPTIONS and the positions
+        of ORA-00913/00947 of SELECT INTO are done, input.md; BULK COLLECT of RETURNING INTO,
+        SAVE EXCEPTIONS and records more than one stay refused); columns and variables of other
+        types than numbers and texts; the errors of the compilation other than ORA-00904 (and
+        ORA-00913/00947 of SELECT INTO), which Oracle tells at another place than DBMS_SQL;
       - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
         LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, FORALL SAVE EXCEPTIONS
         and SQL%BULK_ROWCOUNT, the other SQL functions and packages (the math functions, NLS_*,
