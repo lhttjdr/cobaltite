@@ -577,6 +577,30 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - `SQL%BOGUS`：属性の位置に PLS-00207、Statement ignored。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
+<a id="plsql-cursors"></a>
+## PL/SQL：Oracle Database Free 23.26 でのカーソルと動的 SQL
+
+インタープリターは PL/SQL Language Reference 23 の第 7 章（PL/SQL Cursors：明示カーソル、明示カーソルの属性、パラメータ付きカーソル、カーソル変数）、第 8 章（PL/SQL Dynamic SQL、Native Dynamic SQL、EXECUTE IMMEDIATE Statement、Repeated Placeholder Names in Dynamic SQL Statements）、第 14 章のページ（Explicit Cursor Declaration and Definition、Cursor Variable Declaration、OPEN Statement、OPEN FOR Statement、FETCH Statement、CLOSE Statement、Named Cursor Attribute、Cursor FOR LOOP Statement、EXECUTE IMMEDIATE Statement、RETURNING INTO Clause）に従います。どのページにもないことは Oracle AI Database 26ai Free 23.26.4 で測りました。ケースは crates/cobaltite-plsql/tests/cases/cursors.toml にあり、インタープリターはデータベース上で実行し、すべて Oracle と一致します。
+
+- **カーソルの属性。**
+  - 開いたカーソルの最初の FETCH 前：`%ISOPEN` は TRUE、`%FOUND` と `%NOTFOUND` は NULL、`%ROWCOUNT` は 0。FETCH 後は TRUE/FALSE と取得した行数、失敗した FETCH 後は `%FOUND` が FALSE、`%NOTFOUND` が TRUE で `%ROWCOUNT` は変わりません。
+  - 開いていないカーソル：`%ISOPEN` は FALSE、`%FOUND`・`%NOTFOUND`・`%ROWCOUNT` は INVALID_CURSOR（ORA-01001）を発生させます。開いていない FETCH と CLOSE も同じです。
+  - 開いているカーソルをもう一度 OPEN すると ORA-06511 になり、OPEN 文の ORA-06512 行が二行付きます（実測）。
+- **カーソル変数。** 弱い REF CURSOR と SYS_REFCURSOR は静的な問合せまたは動的文字列 `[USING ...]` で開き、OPEN FOR で再度開けます。`cv2 := cv; OPEN cv; CLOSE cv;` の後、`cv2%ISOPEN` は TRUE ですが、`cv2` からの FETCH は ORA-01001 を起こします（実測）。
+- **コンパイルのエラー。**
+  - 宣言されていないカーソルは名前の位置に PLS-00201 と `PL/SQL: SQL Statement ignored`、カーソルでない変数は PLS-00456、FOR のないカーソル変数の OPEN と明示カーソルへの OPEN FOR は PLS-00382、`c%BOGUS` は PLS-00208、非カーソルの `v%ISOPEN` は PLS-00324 です。
+  - カーソル引数の誤り（不足・過剰）はカーソル名の位置に PLS-00306、FETCH のターゲットと列数の違いは文の位置に PLS-00394、カーソルパラメータの型の長さは `(` の位置に PLS-00103 です（実測）。
+  - INTO や OPEN FOR の文字列で USING に OUT または IN OUT を使うと、モードのキーワードの位置に PLS-00254、文の位置に `PL/SQL: Statement ignored` が付きます（実測）。
+  - 反復型のない弱いカーソル変数に対する `FOR r IN cv` は変数の位置に PLS-00859、FOR の位置に Statement ignored が付きます（実測）。
+- **動的 SQL。**
+  - INTO のない SELECT は実行されません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE（実測）。DML と DDL は処理した行数を返し、動的 PL/SQL ブロックは SQL%ROWCOUNT を 1 にします（実測）。
+  - 動的 SQL 文の同じプレースホルダ名は別々の位置バインド、動的 PL/SQL ブロックの同じ名前は一つのバインド変数です（LR 23、第 8 章 "Repeated Placeholder Names in Dynamic SQL Statements"、実測）。
+  - バインドの不足は ORA-01008、過剰は ORA-01006 です（実測）。
+  - 動的ブロックが書き込む IN バインド、または RETURNING 位置に束縛された IN バインドは ORA-06536、動的ブロックが読み取る OUT バインド、または入力位置に束縛された OUT バインドは ORA-06537 です。Oracle はブロックを実行する前に、実行されない分岐でもモードを検査します（実測）。
+  - 捕捉されない動的 PL/SQL ブロックのエラーは、そのブロックの ORA-06512 行と、外側の EXECUTE IMMEDIATE の行を持ちます（実測：ORA-01476 は二行）。
+- **動的 DML の RETURNING INTO。** 複数行を返すときは最初の行をターゲットに代入して TOO_MANY_ROWS を起こします。捕捉した SQLERRM は `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`、捕捉されないときは Oracle は `... rows (1)` を ORA-06512 行なしで返します（実測）。行がないときはターゲットは変わらず SQL%ROWCOUNT は 0 です（実測）。
+- **まだ拒否するもの：** RETURN 付きの強い REF CURSOR、`%ROWTYPE` とレコードへの FETCH、BULK COLLECT、FETCH BULK、OPEN FOR BULK、FORALL、USING 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）。データベースがあるときはカーソル FOR ループの列を DBMS_SQL の describe から得ます。答えだけのときは列のラベルが分からないため、ループは拒否されます。
+
 <a id="plsql-host-tables"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのブロック内のホスト表
 

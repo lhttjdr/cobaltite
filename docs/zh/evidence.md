@@ -576,6 +576,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
+<a id="plsql-cursors"></a>
+## PL/SQL：Oracle Database Free 23.26 上的游标和动态 SQL
+
+解释器遵循 PL/SQL Language Reference 23 的第 7 章（PL/SQL Cursors：显式游标、显式游标属性、带参数的游标、游标变量）、第 8 章（PL/SQL Dynamic SQL、Native Dynamic SQL、EXECUTE IMMEDIATE Statement、Repeated Placeholder Names in Dynamic SQL Statements）和第 14 章的各页（Explicit Cursor Declaration and Definition、Cursor Variable Declaration、OPEN Statement、OPEN FOR Statement、FETCH Statement、CLOSE Statement、Named Cursor Attribute、Cursor FOR LOOP Statement、EXECUTE IMMEDIATE Statement、RETURNING INTO Clause）。手册没写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测。用例在 crates/cobaltite-plsql/tests/cases/cursors.toml，解释器在数据库上运行它们，每一项都与 Oracle 一致。
+
+- **游标属性。**
+  - 打开的游标在第一次 FETCH 前：`%ISOPEN` 为 TRUE，`%FOUND` 和 `%NOTFOUND` 为 NULL，`%ROWCOUNT` 为 0。FETCH 后为 TRUE/FALSE 和已取的行数；失败的 FETCH 后 `%FOUND` 为 FALSE、`%NOTFOUND` 为 TRUE，`%ROWCOUNT` 不变。
+  - 未打开的游标：`%ISOPEN` 为 FALSE，`%FOUND`、`%NOTFOUND`、`%ROWCOUNT` 引发 INVALID_CURSOR（ORA-01001）；未打开的 FETCH 和 CLOSE 也一样。
+  - 对已打开的游标再 OPEN 是 ORA-06511，并带两行 OPEN 语句的 ORA-06512（实测）。
+- **游标变量。** 弱 REF CURSOR 和 SYS_REFCURSOR 用静态查询或动态字符串 `[USING ...]` 打开；OPEN FOR 会重新打开游标变量。`cv2 := cv; OPEN cv; CLOSE cv;` 之后，`cv2%ISOPEN` 为 TRUE，而通过 `cv2` 的 FETCH 引发 ORA-01001（实测）。
+- **编译错误。**
+  - 未声明的游标在名字处是 PLS-00201，带 `PL/SQL: SQL Statement ignored`；不是游标的变量是 PLS-00456；没有 FOR 的游标变量 OPEN 和对显式游标的 OPEN FOR 是 PLS-00382；`c%BOGUS` 是 PLS-00208；非游标的 `v%ISOPEN` 是 PLS-00324。
+  - 游标参数错误（缺少或多余）在游标名处是 PLS-00306；FETCH 目标与列数不同在语句处是 PLS-00394；游标参数类型带长度在 `(` 处是 PLS-00103（实测）。
+  - 带 INTO 或 OPEN FOR 字符串的 USING 中使用 OUT 或 IN OUT，在模式关键字处是 PLS-00254，并在语句处带 `PL/SQL: Statement ignored`（实测）。
+  - 对没有迭代类型的弱游标变量 `FOR r IN cv`，在变量处是 PLS-00859，在 FOR 处带 Statement ignored（实测）。
+- **动态 SQL。**
+  - 没有 INTO 的 SELECT 不执行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE（实测）。DML 和 DDL 返回处理的行数；动态 PL/SQL 块把 SQL%ROWCOUNT 设为 1（实测）。
+  - 动态 SQL 语句中的重复占位符名是各自独立的位置绑定；动态 PL/SQL 块中的同名是一个绑定变量（LR 23，第 8 章 "Repeated Placeholder Names in Dynamic SQL Statements"；实测）。
+  - 缺少绑定是 ORA-01008，多余绑定是 ORA-01006（实测）。
+  - 动态块写入的 IN 绑定，或绑定在 RETURNING 位置的 IN 绑定，是 ORA-06536；动态块读取的 OUT 绑定，或绑定在输入位置的 OUT 绑定，是 ORA-06537。Oracle 在动态块运行前检查模式，未执行的分支也一样（实测）。
+  - 未捕获的动态 PL/SQL 块错误先有自己的 ORA-06512 行，然后是外层 EXECUTE IMMEDIATE 的行（实测：ORA-01476 有两行）。
+- **动态 DML 的 RETURNING INTO。** 返回多行时把第一行赋给目标并引发 TOO_MANY_ROWS；被捕获时 SQLERRM 是 `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`；未捕获时 Oracle 给出 `... rows (1)` 且没有 ORA-06512 行（实测）。没有行时目标不变，SQL%ROWCOUNT 为 0（实测）。
+- **仍然拒绝：** 带 RETURN 的强 REF CURSOR、`%ROWTYPE` 和 FETCH 到记录、BULK COLLECT、FETCH BULK、OPEN FOR BULK、FORALL，以及带 USING 的静态 OPEN FOR 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。有数据库时游标 FOR 循环的列来自 DBMS_SQL 的 describe；只有答案时不知道列标签，循环被拒绝。
+
 <a id="plsql-host-tables"></a>
 ## PL/SQL：Oracle Database Free 23.26 上块中的宿主表
 

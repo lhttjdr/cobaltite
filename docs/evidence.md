@@ -580,6 +580,30 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - `SQL%BOGUS`: PLS-00207 at the attribute, Statement ignored.
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
 
+<a id="plsql-cursors"></a>
+## PL/SQL: cursors and dynamic SQL on Oracle Database Free 23.26
+
+The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (PL/SQL Cursors: Explicit Cursors, Explicit Cursor Attributes, Cursors that Accept Parameters, Cursor Variables), chapter 8 (PL/SQL Dynamic SQL, Native Dynamic SQL, EXECUTE IMMEDIATE Statement, Repeated Placeholder Names in Dynamic SQL Statements) and the pages of chapter 14 (Explicit Cursor Declaration and Definition, Cursor Variable Declaration, OPEN Statement, OPEN FOR Statement, FETCH Statement, CLOSE Statement, Named Cursor Attribute, Cursor FOR LOOP Statement, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4. The cases are in crates/cobaltite-plsql/tests/cases/cursors.toml; the interpreter runs them with its SQL on the database, and agrees with Oracle in each.
+
+- **Cursor attributes.**
+  - On an open cursor before the first fetch, `%ISOPEN` is TRUE, `%FOUND` and `%NOTFOUND` are NULL, and `%ROWCOUNT` is 0. After a fetch they are TRUE/FALSE and the rows fetched; after a failed fetch `%FOUND` is FALSE, `%NOTFOUND` TRUE, and `%ROWCOUNT` stays as it was.
+  - On a cursor which is not open, `%ISOPEN` is FALSE and `%FOUND`, `%NOTFOUND` and `%ROWCOUNT` raise INVALID_CURSOR (ORA-01001); FETCH and CLOSE of a cursor which is not open do too.
+  - OPEN of a cursor which is open is ORA-06511 with two ORA-06512 lines of the OPEN statement (measured).
+- **Cursor variables.** A weak REF CURSOR and SYS_REFCURSOR open with a static query or a dynamic string `[USING ...]`; a cursor variable is reopened by OPEN FOR. After `cv2 := cv; OPEN cv; CLOSE cv;`, `cv2%ISOPEN` is TRUE while FETCH through `cv2` raises ORA-01001 (measured).
+- **Errors of the compilation.**
+  - An undeclared cursor is PLS-00201 at its name with `PL/SQL: SQL Statement ignored`; a variable which is not a cursor is PLS-00456; OPEN of a cursor variable without FOR and OPEN FOR of an explicit cursor are PLS-00382; `c%BOGUS` is PLS-00208; `v%ISOPEN` of a non-cursor is PLS-00324.
+  - Wrong cursor arguments are PLS-00306 at the cursor name (missing or extra), and a FETCH whose targets differ from the columns is PLS-00394 at the statement. A size in the type of a cursor parameter is PLS-00103 at `(` (measured).
+  - OUT and IN OUT in USING with INTO or OPEN FOR a string are PLS-00254 at the mode keyword, with `PL/SQL: Statement ignored` at the statement (measured).
+  - `FOR r IN cv` over a weak cursor variable without an iterand type is PLS-00859 at the variable, with Statement ignored at FOR (measured).
+- **Dynamic SQL.**
+  - A SELECT without INTO never runs: SQL%ROWCOUNT is 0 and SQL%FOUND is FALSE (measured). DML and DDL return their row count; a dynamic PL/SQL block sets SQL%ROWCOUNT to 1 (measured).
+  - Repeated placeholder names in a dynamic SQL statement are separate positional binds; in a dynamic PL/SQL block the same name is one bind variable (LR 23, ch. 8, "Repeated Placeholder Names in Dynamic SQL Statements"; measured).
+  - A missing bind is ORA-01008 and an extra bind is ORA-01006 (measured).
+  - An IN bind written by a dynamic block or bound at a RETURNING position is ORA-06536; an OUT bind read by the block or bound at an input position is ORA-06537. Oracle checks the modes before the block runs, also in an untaken branch (measured).
+  - An uncaught error of a dynamic PL/SQL block has its own ORA-06512 line and then that of the enclosing EXECUTE IMMEDIATE (measured: ORA-01476 has two lines).
+- **Dynamic DML RETURNING INTO.** More than one returned row assigns the first row to the target and raises TOO_MANY_ROWS; handled, SQLERRM is `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`; unhandled, Oracle gives `... rows (1)` with no ORA-06512 line (measured). No row leaves the target unchanged and SQL%ROWCOUNT 0 (measured).
+- **Refused.** Strong REF CURSOR with RETURN, %ROWTYPE and FETCH into records, BULK COLLECT, FETCH BULK, OPEN FOR BULK, FORALL, and OPEN FOR of a static query with USING (Oracle's SQL parser rejects it with ORA-03049). The columns of a cursor FOR loop come from DBMS_SQL describe with a database; with answers only, their labels are not known and the loop is refused.
+
 <a id="plsql-host-tables"></a>
 ## PL/SQL: host tables in a block on Oracle Database Free 23.26
 
