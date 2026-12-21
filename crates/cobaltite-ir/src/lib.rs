@@ -229,6 +229,9 @@ pub struct Program {
     pub watched: Vec<(Area, Range<usize>)>,
     /// Whether MOVE carries the marks of undefined bytes, see [`undefined::carries_marks`].
     pub carries_undefined: bool,
+    /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
+    /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
+    pub global_storage: Vec<Range<usize>>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called

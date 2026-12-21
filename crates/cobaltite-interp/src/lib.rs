@@ -1191,6 +1191,7 @@ impl<'a> Machine<'a> {
         if !self.undefined.is_empty() {
             if self.forgetting[self.current.program].contains(&undefined::at(position)) {
                 if !undefined::is_followed(operation) {
+                    self.check_all(&undefined::forgetting_uses(operation))?;
                     self.forget_changed(operation);
                 }
             } else {

@@ -44,6 +44,7 @@ impl Gen<'_> {
         let Some(forgetting) = forgetting else { return };
         if forgetting.contains(&undefined::at(position)) {
             if !undefined::is_followed(operation) {
+                self.check_used(&undefined::forgetting_uses(operation));
                 self.forget_changed(operation);
             }
             return;

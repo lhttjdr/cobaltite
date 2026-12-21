@@ -610,7 +610,14 @@ fn program<'a>(
         oracle: l.oracle,
         watched: Vec::new(),
         carries_undefined: false,
+        global_storage: Vec::new(),
     };
+    // The records of its own storage which programs in it use too: GLOBAL, and EXTERNAL if one is there.
+    let size = |i: ItemId| p.items[i].layout.map_or(0, |l| l.total() as usize);
+    program.global_storage = (l.records.iter())
+        .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external))
+        .map(|(&i, r)| r.1..r.1 + size(i))
+        .collect();
     program.carries_undefined = crate::undefined::carries_marks(&program);
     program.watched = crate::undefined::watched(&program);
     Ok(program)

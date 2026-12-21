@@ -214,9 +214,12 @@ fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
 /// elementary move" also to a numeric or edited item, "without consideration for the individual
 /// elementary items" ("Group moves", p. 405). The IR makes the receiving items of a group move
 /// characters, so both are moves of [`Kind::Text`] to [`Kind::Text`] or [`Kind::RightText`].
-/// Only in a program which [`carries_marks`].
+/// Only in a program which [`carries_marks`], and only into its own storage which no other program
+/// uses: not into LINKAGE, EXTERNAL or GLOBAL items ([`Program::global_storage`]); a MOVE to those
+/// uses its sending item.
 pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
-    program.carries_undefined && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText))
+    let own = |t: &Place| t.area == Area::Own && !program.global_storage.iter().any(|r| r.start < extent(t).end && extent(t).start < r.end);
+    program.carries_undefined && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText) && own(t))
 }
 
 /// Whether marks can go with a MOVE in this program: when each operation and end which is not
@@ -227,25 +230,34 @@ pub fn carries_marks(program: &Program) -> bool {
     program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || forgotten(o).is_some()) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
 }
 
-/// What an operation which is not followed can change, if that is known: then only the marks
-/// there are forgotten before it. ACCEPT changes its item, STRING its item and pointer, UNSTRING
-/// its fields, delimiters, counts, pointer and tally, INSPECT TALLYING its counters, INSPECT
-/// REPLACING and CONVERTING its item; PAUSE, the counts of coverage and failures nothing.
+/// What an operation which is not followed changes, if that is known: then only the marks there
+/// are forgotten before it. ACCEPT puts an item into the whole of its own, as MOVE does; PAUSE, the
+/// counts of coverage and failures change nothing. STRING changes only the part of its item which
+/// it fills ("STRING statement", p. 461 of the Language Reference of 6.4), and INSPECT REPLACING
+/// and CONVERTING only some characters: what they change is not known, nor that of UNSTRING.
 pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
     Some(match operation {
         Operation::Accept { to, .. } => vec![to],
-        Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
-        Operation::Unstring { into, pointer, tally, .. } => {
-            into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).chain(pointer).chain(tally).collect()
-        }
-        Operation::Tally { phrases, .. } => phrases.iter().map(|(_, counter)| counter).collect(),
-        Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
         Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
         _ => return None,
     })
 }
 
-/// The same for an end of a block: STOP RUN and the end of a program change nothing more.
+/// What an operation which is not followed uses, checked before the marks are forgotten: all
+/// that STRING, UNSTRING and INSPECT use, also their receiving items, whose characters which they
+/// do not change stay as they are.
+pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
+    match operation {
+        Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => {
+            crate::unknown::places(operation).unwrap_or_default()
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The same for an end of a block: STOP RUN and the end of a program change nothing more. The
+/// marks which a MOVE carried are only in the program's own storage, which no other program uses
+/// (see [`carries`]).
 pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
     matches!(end, End::Stop | End::Leave { .. }).then(Vec::new)
 }
