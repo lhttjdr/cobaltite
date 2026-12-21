@@ -173,8 +173,8 @@ How a call looks:
 - **By `CALL`.** "OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します" (PCBL0027).
 - **Programs.** CBLDCADM, CBLDCADT, CBLDCDAM, CBLDCDMB, CBLDCIST, CBLDCJNL, CBLDCJUP, CBLDCLCK, CBLDCLOG, CBLDCMCF, CBLDCPRF, CBLDCRAP, CBLDCRPC, CBLDCRSV, CBLDCRTS, CBLDCTAM, CBLDCTRN, CBLDCUTO (PCBL0032 to PCBL0147) and CBLDCXAT (PCBL0190).
 - **Request code.** The first item of the first parameter, `PIC X(8)`, says what is asked, such as `'CALL    '` or `'BEGIN   '` (PCBL0114, PCBL0139).
-- **Status code.** The next item, `PIC X(5)`, gets five digits, `00000` when it succeeded: "COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます" (PCBL0027).
-- **Exceptions.** DAM has `'DCDAMSVC'` as the request code and the function, such as `'READ'`, in the second parameter (PCBL0043). TAM has a code of four characters, then the status code (PCBL0134).
+- **Status code.** The next item, `PIC X(5)`, gets five digits: "COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます" (PCBL0027). `00000` is success, the first row of the table of each request code, such as "00000 正常に終了しました。" (PCBL0114; also PCBL0139, PCBL0043, PCBL0083).
+- **Exceptions.** CBLDCDAM has `'DCDAMSVC'` as the request code and the function, such as `'READ'`, in the second parameter (PCBL0043); CBLDCDMB has `'DCDAMINT'` and the function, such as `'OPEN'` or `'BSEK'`, likewise (PCBL0049, PCBL0055). TAM has a code of four characters, then the status code (PCBL0134).
 
 Status codes, each page with its own list:
 
@@ -197,7 +197,7 @@ The services and programs:
 - **Not from service programs.** `OPEN`, `COMPLETE`, `MAINLOOP`, `CLOSE`, and `CBLDCMCF('RECEIVE ')` (PCBL0030).
 - **Messages.** The formats of `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` are in the protocol manuals: "形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください" (PCBL0088). For TCP/IP they are TCPI0068 to TCPI0086.
 - **XATMI and TX.** The COBOL calls of X/Open: `TPCALL` and the others with TPSVCDEF, TPTYPE and TPSTATUS (PCBL0163, PCBL0168), and the TX calls with TX-RETURN-STATUS, whose values are TX-OK 0, TX-ROLLBACK -2 and so on (PCBL0179).
-- **DML.** MCF can also be used by a communication section with clauses of OpenTP1 (`FOR … STORAGE`, `JOURNAL`, `PROGRAM`, `COMMAND`, `MAP NAME`, `SYNCHRONOUS MODE`, …) and the statements `RECEIVE`, `SEND`, `DISABLE`, `COMMIT` and `ROLLBACK [WITH STOPPING]`, with TP1/Server Base only (PCBL0149). This is not the communication module of the standard.
+- **DML.** MCF can also be used by a communication section with clauses of OpenTP1 (`FOR … STORAGE`, `JOURNAL`, `PROGRAM`, `COMMAND`, `MAP NAME`, `SYNCHRONOUS MODE`, …) and the statements `RECEIVE`, `SEND`, `DISABLE`, `COMMIT` and `ROLLBACK [WITH STOPPING]`, with TP1/Server Base only (PCBL0149). That it is not the communication module of the standard is our inference, as PCBL0149 does not compare the two: the CD entry of ANSI X3.23-1985 (XIV-2 to XIV-4, Communication Description Entry, formats 1 to 3) has none of these clauses, and the module has no `COMMIT` or `ROLLBACK`.
 
 ## Calls
 

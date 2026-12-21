@@ -134,8 +134,8 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 - **用 `CALL`。**"OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します"（PCBL0027）。
 - **程序。**CBLDCADM、CBLDCADT、CBLDCDAM、CBLDCDMB、CBLDCIST、CBLDCJNL、CBLDCJUP、CBLDCLCK、CBLDCLOG、CBLDCMCF、CBLDCPRF、CBLDCRAP、CBLDCRPC、CBLDCRSV、CBLDCRTS、CBLDCTAM、CBLDCTRN、CBLDCUTO（PCBL0032 至 PCBL0147）和 CBLDCXAT（PCBL0190）。
 - **请求码。**第一个参数的第一个项，`PIC X(8)`，说明请求什么，如 `'CALL    '` 或 `'BEGIN   '`（PCBL0114、PCBL0139）。
-- **状态码。**下一个项，`PIC X(5)`，得到五位数字，成功时为 `00000`："COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます"（PCBL0027）。
-- **例外。**DAM 的请求码是 `'DCDAMSVC'`，功能（如 `'READ'`）在第二个参数里（PCBL0043）。TAM 的码是四个字符，其后是状态码（PCBL0134）。
+- **状态码。**下一个项，`PIC X(5)`，得到五位数字："COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます"（PCBL0027）。`00000` 表示成功，是每个请求码的表的第一行，如"00000 正常に終了しました。"（PCBL0114；另见 PCBL0139、PCBL0043、PCBL0083）。
+- **例外。**CBLDCDAM 的请求码是 `'DCDAMSVC'`，功能（如 `'READ'`）在第二个参数里（PCBL0043）；CBLDCDMB 的是 `'DCDAMINT'`，功能（如 `'OPEN'`、`'BSEK'`）同样在其后（PCBL0049、PCBL0055）。TAM 的码是四个字符，其后是状态码（PCBL0134）。
 
 状态码，每页有自己的列表：
 
@@ -158,7 +158,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 - **服务程序不能调用的。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE` 以及 `CBLDCMCF('RECEIVE ')`（PCBL0030）。
 - **消息。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC` 和 `RESEND` 的格式在协议手册里："形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください"（PCBL0088）。TCP/IP 的是 TCPI0068 至 TCPI0086。
 - **XATMI 和 TX。**X/Open 的 COBOL 调用：`TPCALL` 等使用 TPSVCDEF、TPTYPE 和 TPSTATUS（PCBL0163、PCBL0168），TX 调用使用 TX-RETURN-STATUS，其值为 TX-OK 0、TX-ROLLBACK -2 等（PCBL0179）。
-- **DML。**MCF 也可以通过带 OpenTP1 子句的通信节（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` 等）和语句 `RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` 使用，仅限 TP1/Server Base（PCBL0149）。这不是标准的通信模块。
+- **DML。**MCF 也可以通过带 OpenTP1 子句的通信节（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` 等）和语句 `RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` 使用，仅限 TP1/Server Base（PCBL0149）。说它不是标准的通信模块是我们的推断，因为 PCBL0149 没有把两者比较：ANSI X3.23-1985 的 CD 项（XIV-2 至 XIV-4，Communication Description Entry，格式 1 至 3）没有这些子句，该模块也没有 `COMMIT` 和 `ROLLBACK`。
 
 ## 调用
 

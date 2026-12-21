@@ -134,8 +134,8 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 - **`CALL` で呼ぶ。**「OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します」（PCBL0027）。
 - **プログラム。**CBLDCADM、CBLDCADT、CBLDCDAM、CBLDCDMB、CBLDCIST、CBLDCJNL、CBLDCJUP、CBLDCLCK、CBLDCLOG、CBLDCMCF、CBLDCPRF、CBLDCRAP、CBLDCRPC、CBLDCRSV、CBLDCRTS、CBLDCTAM、CBLDCTRN、CBLDCUTO（PCBL0032 から PCBL0147）と CBLDCXAT（PCBL0190）。
 - **要求コード。**最初のパラメータの最初の項目、`PIC X(8)` が何を求めるかを示します。例えば `'CALL    '` や `'BEGIN   '`（PCBL0114、PCBL0139）。
-- **ステータスコード。**次の項目、`PIC X(5)` に 5 けたの数字が返り、成功なら `00000` です：「COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます」（PCBL0027）。
-- **例外。**DAM は要求コードが `'DCDAMSVC'` で、`'READ'` などの機能は 2 番目のパラメータにあります（PCBL0043）。TAM は 4 文字のコードのあとにステータスコードがあります（PCBL0134）。
+- **ステータスコード。**次の項目、`PIC X(5)` に 5 けたの数字が返ります：「COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます」（PCBL0027）。`00000` は成功で、各要求コードの表の最初の行です。例えば「00000 正常に終了しました。」（PCBL0114。ほかに PCBL0139、PCBL0043、PCBL0083）。
+- **例外。**CBLDCDAM は要求コードが `'DCDAMSVC'` で、`'READ'` などの機能は 2 番目のパラメータにあります（PCBL0043）。CBLDCDMB は `'DCDAMINT'` で、`'OPEN'` や `'BSEK'` などの機能を同じように渡します（PCBL0049、PCBL0055）。TAM は 4 文字のコードのあとにステータスコードがあります（PCBL0134）。
 
 ステータスコード（ページごとに一覧があります）：
 
@@ -158,7 +158,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 - **サービスプログラムから呼べないもの。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE`、`CBLDCMCF('RECEIVE ')`（PCBL0030）。
 - **メッセージ。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式はプロトコル編にあります：「形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください」（PCBL0088）。TCP/IP では TCPI0068 から TCPI0086 です。
 - **XATMI と TX。**X/Open の COBOL の呼び出し：`TPCALL` などは TPSVCDEF、TPTYPE、TPSTATUS を使い（PCBL0163、PCBL0168）、TX の呼び出しは TX-RETURN-STATUS を使います。その値は TX-OK 0、TX-ROLLBACK -2 などです（PCBL0179）。
-- **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これは規格の通信モジュールではありません。
+- **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これが規格の通信モジュールでないというのは推論です。PCBL0149 は両者を比べていませんが、ANSI X3.23-1985 の CD 記述項（XIV-2 から XIV-4、Communication Description Entry、形式 1 から 3）にはこれらの句がなく、このモジュールには `COMMIT` も `ROLLBACK` もありません。
 
 ## 呼び出し
 
