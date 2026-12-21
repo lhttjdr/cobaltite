@@ -472,7 +472,7 @@ fn ceil_or_floor(n: &Number, up: bool, at: Pos) -> Done<Number> {
 }
 
 // The functions of dates (SQL Language Reference 23, ch. 7), measured on Oracle Database Free
-// 23.26 where the pages are silent (docs/evidence.md, "PL/SQL: functions of SQL in expressions").
+// 23.26 where the pages are silent (docs/evidence.md, "PL/SQL: functions of dates").
 
 const SECONDS_PER_DAY: i64 = 86_400;
 

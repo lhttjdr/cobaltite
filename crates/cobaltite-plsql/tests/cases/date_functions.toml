@@ -174,3 +174,68 @@ manual = "SQL Language Reference 23, ch. 7, ROUND (date); measured: otherwise fr
 block = "BEGIN :1 := ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W'); END;"
 binds = [{ type = "text" }]
 refused = "ROUND of a date in the last week of a month to W"
+
+[[case]]
+name = "TRUNC of a date to a NULL format"
+manual = "SQL Language Reference 23, ch. 7, TRUNC (date); measured"
+block = "DECLARE f VARCHAR2(10); BEGIN :1 := TRUNC(DATE '2020-01-01', f); END;"
+binds = [{ type = "text" }]
+error = 1899
+message = ["ORA-01899: bad precision specifier", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01899/"]
+
+[[case]]
+name = "NEXT_DAY with a DATE as the day"
+manual = "SQL Language Reference 23, ch. 7, NEXT_DAY; measured"
+block = "BEGIN :1 := NEXT_DAY(DATE '2020-01-01', DATE '2020-01-01'); END;"
+binds = [{ type = "text" }]
+error = 1846
+message = ["ORA-01846: not a valid day of the week", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01846/"]
+
+[[case]]
+name = "ADD_MONTHS of numbers"
+manual = "SQL Language Reference 23, ch. 7, ADD_MONTHS; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.PUT_LINE(ADD_MONTHS(1, 1)); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00306: wrong number or types of arguments in call to 'ADD_MONTHS'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "ADD_MONTHS of a DATE as the number of months"
+manual = "SQL Language Reference 23, ch. 7, ADD_MONTHS; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.PUT_LINE(ADD_MONTHS(DATE '2020-01-01', DATE '2020-01-01')); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00306: wrong number or types of arguments in call to 'ADD_MONTHS'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "ADD_MONTHS of an INTERVAL as the number of months"
+manual = "SQL Language Reference 23, ch. 7, ADD_MONTHS; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.PUT_LINE(ADD_MONTHS(DATE '2020-01-01', INTERVAL '1' DAY)); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00306: wrong number or types of arguments in call to 'ADD_MONTHS'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "MONTHS_BETWEEN of a DATE and a number"
+manual = "SQL Language Reference 23, ch. 7, MONTHS_BETWEEN; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.PUT_LINE(MONTHS_BETWEEN(DATE '2020-01-01', 1)); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00306: wrong number or types of arguments in call to 'MONTHS_BETWEEN'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NEXT_DAY of a number"
+manual = "SQL Language Reference 23, ch. 7, NEXT_DAY; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.PUT_LINE(NEXT_DAY(1, 'MON')); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00306: wrong number or types of arguments in call to 'NEXT_DAY'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "ADD_MONTHS of a text date"
+manual = "SQL Language Reference 23, ch. 7, ADD_MONTHS; measured"
+block = "DECLARE f VARCHAR2(30) := 'YYYY-MM-DD HH24:MI:SS'; BEGIN :1 := TO_CHAR(ADD_MONTHS('31-JAN-20', 1), f); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2020-02-29 00:00:00" }]
+
+[[case]]
+name = "ROUND and TRUNC of a date to a quarter"
+manual = "SQL Language Reference 23, ch. 7, ROUND (date), TRUNC (date); measured"
+block = "DECLARE f VARCHAR2(30) := 'YYYY-MM-DD HH24:MI:SS'; BEGIN :1 := TO_CHAR(ROUND(TO_DATE('2021-05-15 23:59:59', f), 'Q'), f); :2 := TO_CHAR(ROUND(TO_DATE('2021-05-16 00:00:00', f), 'Q'), f); :3 := TO_CHAR(ROUND(DATE '2021-03-01', 'Q'), f); :4 := TO_CHAR(TRUNC(DATE '2021-05-16', 'Q'), f); :5 := TO_CHAR(ROUND(DATE '2021-08-01', 'Q'), f); :6 := TO_CHAR(TRUNC(DATE '2021-08-01', 'Q'), f); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2021-04-01 00:00:00" }, { value = "2021-07-01 00:00:00" }, { value = "2021-04-01 00:00:00" }, { value = "2021-04-01 00:00:00" }, { value = "2021-07-01 00:00:00" }, { value = "2021-07-01 00:00:00" }]
