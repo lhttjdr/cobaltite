@@ -138,7 +138,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false） |
 | `Section` | 手続き部の節 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)） |
+| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで：ソースで隣り合うトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、間のすき間は改行や注釈行も含めて空白 1 つ）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
 | `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
 | `Definitions` | データ項目の、その読み取りに届く書き込みの集合（[データフロー](#データフロー)） | `item`（データ項目の ID）。位置はない |
@@ -233,7 +233,10 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
   - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が三つ組ごとに得られる（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](#圧縮と速度)の生成プログラムでもテストした）。
   - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
-  - ID は `definitions:<項目>#<ハッシュ>`：項目は `data` ID のとおりで、ハッシュは書き込みの ID を並べ替え、それぞれの後に改行を付けたものの 64 ビット FNV-1a を 16 桁の 16 進数にしたもの。同じ項目の同じ書き込みは、どの実行でもどの `-j` でも、プログラムのほかの部分が変わっても同じ ID になるので、上層では書き込みの変わった集合だけが変わる。同じ項目の 2 つの集合のハッシュが同じとき（例はない。64 ビット）は区別する：読み取りの順で後のものが、先にソルトをハッシュする。
+  - ID は `definitions:<項目>#<ハッシュ>`：項目は `data` ID のとおりで、ハッシュは書き込みの ID を並べ替え、それぞれの後に改行を付けたものの 64 ビット FNV-1a を 16 桁の 16 進数にしたもの。同じ項目の同じ書き込みは、どの実行でもどの `-j` でも同じ ID になる（テストあり）。2 つの集合の ID が同じとき（例はない。64 ビット）は、単位のすべてのプログラムにわたって区別する。GLOBAL 項目の集合は、それを読むすべてのプログラムから来るため：プログラムと読み取りの順で後のものが、先にソルトをハッシュする。
+  - 上層は変わった単位の頂点を残さない：その単位の頂点をすべて削除し、単位を書き直す（`delete.jsonl`、`apply.sql`）。集合の ID は文の ID に従い、文の ID は段落の中の位置で番号が付く（`<段落>#n`）：
+    - 文の位置を変えない編集（リテラルの変更）では、すべての集合の ID が変わらない；
+    - 文を 1 つ追加または削除すると、同じ段落のそれより後の文の番号が変わるので、その中に書き込みを持つ集合はすべて新しい ID になる。書き込みがすべてそれより前にある集合は ID が変わらない（どちらもテストあり。`--jobs 1` と `--jobs 4`）。
   - 読み取りに届く書き込みの問い合わせ、Cypher と ArcadeDB の SQL で：
 
     ```cypher

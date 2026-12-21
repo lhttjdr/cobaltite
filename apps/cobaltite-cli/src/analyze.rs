@@ -708,7 +708,8 @@ struct Context<'a> {
 }
 
 fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit: &str) -> Analyzed {
-    // The control and summary levels have no REACHES edges: they are not computed.
+    // The control and summary levels have no reaching definitions (Definitions, DEFINES_INTO,
+    // REACHES): they are not computed.
     let (lines, read) = backend.graph_with(job, ctx.root, unit, ctx.level == Level::Full);
     let key = key_of(job, &read, ctx.tool, ctx.kept);
     let mut inputs = vec![json!({"path": unit, "sha256": sha256_of(Path::new(&job.file))})];

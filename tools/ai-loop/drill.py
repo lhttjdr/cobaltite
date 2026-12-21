@@ -1532,7 +1532,7 @@ def markdown(report):
             continue
         miss = lambda part: f"{c['missing_with_java_code'][part]}/{c['missing_without_java_code'][part]}"
         lines.append(f"| {p['name']} | {lay} | {b['translate_exit']} | {b['run'].get('same_output_as_run')} | {c['matched']['statements']} / {c['count_differs']['statements']} / {miss('statements')} | {c['matched']['procedures']} / {c['count_differs']['procedures']} / {len(c['missing_procedures'])} | {c['matched']['branches']} / {c['count_differs']['branches']} / {miss('branches')} |")
-    lines += ["", "## Graph levels and literal dynamic SQL", "", "| Phase | format | full lines | control lines | full without REACHES = control | summary lines | summary = full filtered | literal EXECUTE IMMEDIATE edges | issues |", "|---|---|---|---|---|---|---|---|---|"]
+    lines += ["", "## Graph levels and literal dynamic SQL", "", "| Phase | format | full lines | control lines | full without Definitions, DEFINES_INTO, REACHES = control | summary lines | summary = full filtered | literal EXECUTE IMMEDIATE edges | issues |", "|---|---|---|---|---|---|---|---|---|"]
     for p in report["phases"]:
         lv = p["steps"].get("levels") or {}
         if "skipped" in lv:

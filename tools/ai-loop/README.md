@@ -16,7 +16,8 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   vertices of the graph (format 7) with `cobaltite layout`, maps JaCoCo's report of the Java
   runs back to COBOL lines with `cobaltite coverage jacoco`, and compares the batch's mapped
   counts with those of `run --coverage`. It checks `analyze --level control` (the full graph
-  without REACHES) and `--level summary` (the interface and skeleton of the programs) against
+  without Definitions, DEFINES_INTO and REACHES) and `--level summary` (the interface and
+  skeleton of the programs) against
   the full graph, and that the literal SQL of `EXECUTE IMMEDIATE` in SQL005 has its WRITES and
   READS edges to a table and a column (format 9). It writes `report.json` and `report.md` to
   `--report`.
