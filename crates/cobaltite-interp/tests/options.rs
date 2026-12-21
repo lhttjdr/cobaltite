@@ -436,11 +436,39 @@ fn ibm_rest_of_area() {
     let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).";
     let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F\n\
                 READ F INTO W DISPLAY S ' ' L ' ' R(1:L) '|' W '|'\nMOVE 'XY' TO R(4:2) DISPLAY R(1:5)\nDISPLAY R";
-    let undefined = "R is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4)";
+    let undefined = "R is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence.md#ibm-rest-of-area)";
     with_files("", select, fd, data, read, &format!("04 3 ABC|ABC   |\nABCXY\n{undefined}"), &["f"]);
     // It is forgotten after a statement which is not followed.
     let read = read.replace("\nDISPLAY R", "\nACCEPT S FROM DATE DISPLAY R(6:1) '|'");
     with_files("", select, fd, data, &read, "04 3 ABC|ABC   |\nABCXY\n |\n", &["f"]);
+}
+
+/// A MOVE of characters which are not JUSTIFIED uses of a longer sending item only as many
+/// characters as the longest receiving item has: "excess characters on the right are truncated
+/// after the receiving item is filled" (alphanumeric receiving items under "Elementary moves",
+/// p. 403 of the Language Reference of 6.4), and a move with a group is such a move ("Group
+/// moves", p. 405). So the undefined rest after a shorter record is not used by a MOVE of the
+/// whole record to a shorter item, as NIST RL207A and RL209A do; it is by one to an item which
+/// is as long as the area, to a numeric item, or to an item JUSTIFIED RIGHT. The written part
+/// of REWRITE is WRK-SIZE in RL207A (RECORD clause format 3, p. 188), checked as before.
+#[test]
+fn ibm_rest_of_area_truncating_move() {
+    let select = "    SELECT F ASSIGN TO\n    '@/g'\n    FILE STATUS S.";
+    let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R.\n 05 R1 PIC X(6).";
+    let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 T PIC X(3).\n01 U PIC XX.\n01 J PIC X(3) JUSTIFIED RIGHT.\n\
+                01 N PIC 9(3).\n01 G.\n 05 G1 PIC X(3).";
+    let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F READ F\n";
+    let undefined = |name: &str| cobaltite_ir::undefined::message(name, "F");
+    // The longest receiving item, of several, tells how much is used.
+    let shorter = "MOVE R TO T U DISPLAY T '|' U '|'\nMOVE R1 TO T DISPLAY T\nMOVE R TO G DISPLAY G1\nMOVE R TO T W";
+    with_files("", select, fd, data, &format!("{read}{shorter}"), &format!("ABC|AB|\nABC\nABC\n{}", undefined("R")), &["g"]);
+    // JUSTIFIED RIGHT and numeric receiving items take the characters on the right.
+    with_files("", select, fd, data, &format!("{read}MOVE R1 TO J"), &undefined("R1"), &["g"]);
+    with_files("", select, fd, data, &format!("{read}MOVE R1 TO N"), &undefined("R1"), &["g"]);
+    // As long as the area: all is used.
+    with_files("", select, fd, data, &format!("{read}MOVE R TO W"), &undefined("R"), &["g"]);
+    // Reference modification is not cut further.
+    with_files("", select, fd, data, &format!("{read}MOVE R(1:4) TO T"), &undefined("R"), &["g"]);
 }
 
 /// `-fhp-octal-literals=ok` of cobc 3.2: `%377` is the number 255. What cobc 3.2 shows, measured.

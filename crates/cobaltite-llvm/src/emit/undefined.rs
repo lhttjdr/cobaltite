@@ -44,7 +44,7 @@ impl Gen<'_> {
             self.line("call void @cbl_forget(ptr %ctx)");
             return;
         }
-        self.check_used(&undefined::uses(operation));
+        self.check_used(&undefined::used(operation).iter().map(|p| &**p).collect::<Vec<_>>());
         if let Operation::Write { record, .. } | Operation::Rewrite { record, .. } = operation {
             if undefined::is_watched(&self.programs[self.program], record) {
                 let name = self.text(&record.name);

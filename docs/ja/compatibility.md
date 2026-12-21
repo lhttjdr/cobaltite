@@ -896,10 +896,12 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 
 - IBM の根拠：6.4 の Language Reference の "READ statement notes" と "Processing files with variable-length records or multiple record descriptions"、および 6.4 の Programming Guide の "VLR" によります。これは順ファイル、相対ファイル、索引ファイルについて言えます。
 - 例外は行順ファイルで、そこでは残りは空白です（6.4 の Programming Guide の "Reading records from line-sequential files"）。これはここでのすべてのコンパイラについて同じです。
+- これらのバイトの内容を述べる IBM のマニュアルはありません：1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで、触れているものはすべて未定義としています。調査の記録は [evidence.md](evidence.md#ibm-rest-of-area) にあり、エラーメッセージもこの調査を示します。
 
 これは規則 `rest-of-area = "undefined"` です（`crates/cobaltite-ir/src/undefined.rs` にこれらの規則があります）：
 
 - インタプリタ、Java、コンパイルされたプログラムは、何かが入れられる前にそのようなバイトを文が使うと、同じエラーでプログラムを終了させます：`MOVE`、`DISPLAY`、比較、計算、添字と部分参照、および `WRITE` と `REWRITE` が書き出すレコードの部分です。
+- `JUSTIFIED` でない項目への文字の `MOVE` は、最も長い受け取り側の項目と同じ数の文字だけを使います。残りは右側で切り捨てられるためです（6.4 の Language Reference の "Elementary moves"、p. 403、および "Group moves"、p. 405）。したがって、レコード全体をより短い項目に `MOVE` してもエラーではありません。
 - これはメモリを変更するものすべてが見えている間にしか判断できないため、その他の文、たとえば `ACCEPT`、`STRING`、`INSPECT` の開始時や、`CALL` などでは忘れられます。
 - 検査するのはレコード領域にあるプログラム自身の項目だけで、そこを指す項目は検査しません。また、記述上レコードが領域より短くなりうるファイルだけが対象です。
 - バイト自体は空白です。これは、何も指定されていない場合にプログラムが見るものです。`READ ... INTO` は読み込んだレコードだけを転記するので、それを受け取る項目の残りは、`MOVE` が埋めるのと同じく空白になります。

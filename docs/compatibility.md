@@ -1515,6 +1515,9 @@ for IBM, and stays as it was for GnuCOBOL (`kept`).
 - The exception are line-sequential files, where it is
   spaces ("Reading records from line-sequential files" in the Programming Guide of 6.4), as for all
   compilers here.
+- No IBM manual says what the bytes hold: all which speak of them call them undefined, from OS/VS COBOL
+  of 1983 to Enterprise COBOL 6.4. The search is in [evidence.md](evidence.md#ibm-rest-of-area), and
+  the error message names it.
 
 This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefined.rs` has these rules):
 
@@ -1522,6 +1525,10 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   programs end the program with the same error when a statement uses such bytes before something was put
   there: `MOVE`, `DISPLAY`, comparisons, computing, subscripts and reference modification, and the part of
   the record which `WRITE` and `REWRITE` write.
+- A `MOVE` of characters to items which are not `JUSTIFIED` uses only as many characters as the
+  longest receiving item has, as the rest is truncated on the right ("Elementary moves", p. 403, and
+  "Group moves", p. 405, of the Language Reference of 6.4). So a `MOVE` of the whole record to a
+  shorter item is no error.
 - That can only be told while all which changes the memory is
   seen, so it is forgotten at the start of the other statements, such as `ACCEPT`, `STRING` and `INSPECT`,
   and at `CALL` and the like.

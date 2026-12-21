@@ -8,6 +8,7 @@
 //! are checked at its start, except those which an operation before puts something into; and
 //! those of a condition right before it is evaluated.
 
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -92,16 +93,22 @@ impl Translator<'_> {
         if operations.iter().any(|o| matches!(o, Operation::Read { .. })) {
             return Ok(());
         }
-        let mut used: Vec<&Place> = Vec::new();
+        let mut used: Vec<Cow<Place>> = Vec::new();
         let mut set: Vec<&Place> = Vec::new();
         let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
         for o in &operations {
-            used.extend(undefined::uses(o).into_iter().filter(|p| !set.iter().any(|s| same(s, p))));
+            // A place which `used` cut is one without a reference modification.
+            let whole = |p: &Cow<Place>| match p {
+                Cow::Owned(p) => Place { part: None, ..p.clone() },
+                Cow::Borrowed(p) => Place::clone(p),
+            };
+            used.extend(undefined::used(o).into_iter().filter(|p| !set.iter().any(|s| same(s, &whole(p)))));
             set.extend(changed(o));
         }
         for e in &ends {
-            used.extend(undefined::end_uses(e));
+            used.extend(undefined::end_uses(e).into_iter().map(Cow::Borrowed));
         }
+        let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
         for line in self.check_places(&used)? {
             self.method.line(line);
         }
