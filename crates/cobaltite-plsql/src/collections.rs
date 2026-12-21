@@ -54,7 +54,7 @@ fn no_data(at: Pos) -> Stop {
 pub(super) fn key(t: &CollectionType, v: &Value, at: Pos) -> Done<Key> {
     // The literal '' is a key of an associative array indexed by string (measured: a('') := 1
     // makes one element), although a VARCHAR2 which is NULL is not.
-    let empty_literal = matches!(v, Value::Char(s) if s.is_empty());
+    let empty_literal = matches!(v, Value::Char(s) | Value::NChar(s) if s.is_empty());
     if v.is_null_like() && !(empty_literal && matches!(t.kind, CollectionKind::Associative { by_text: Some(_) })) {
         return Err(value_error(Some("NULL index table key value"), at));
     }
