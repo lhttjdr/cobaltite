@@ -233,6 +233,13 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 
+41. The byte order of the length fields of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW with
+    little-endian rules (Micro Focus). They are read high-order byte first, as `PIC S9(4) COMP` (4-21), while the
+    buffers of Method 4 use the order of the machine ([input.md](input.md), "More of Method 4").
+    No page says whether `COMP-5=yes` converts a length field which the program declares itself ("potential host
+    variables", Getting Started for Windows 10.2, 2-2). Search the platform manuals further; then read them in the
+    order of the machine or refuse COMP there, with a test.
+
 `PREPROCESS(cobsql)` of Micro Focus is still refused. The manuals have been searched (ledger T0070), and the
 facts are in [compatibility.md](compatibility.md#cobsql-of-micro-focus). To be done, each with a test that names
 its page:
