@@ -82,3 +82,35 @@ block = "BEGIN :1 := CAST('1' AS VARCHAR2(10)); END;"
 binds = [{ type = "text" }]
 error = 6550
 message = ["ORA-06550: line 1, column 33:", "PLS-00103: Encountered the symbol \"(\" when expecting one of the following:", "", "   . ) , @ % default", "The symbol \",\" was substituted for \"(\" to continue.", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a TIMESTAMP to TIMESTAMP is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(TIMESTAMP '2024-01-02 03:04:05' AS TIMESTAMP); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of an INTERVAL to the same type is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(INTERVAL '1-2' YEAR TO MONTH AS INTERVAL YEAR TO MONTH); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a number to RAW is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(1 AS RAW); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CAST of a number to PLS_INTEGER is PLS-00382"
+manual = "SQL Language Reference 23, ch. 7, CAST, Table 7-1 on p. 61; measured"
+block = "BEGIN :1 := CAST(1 AS PLS_INTEGER); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 18:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
