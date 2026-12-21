@@ -185,6 +185,8 @@ impl Type {
         match self {
             Type::Number { .. } | Type::Integer { .. } => "N".into(),
             Type::Varchar2 { .. } | Type::Char { .. } => "T".into(),
+            // Not measured against CHAR and VARCHAR2 fields, so a field of its own kind.
+            Type::Nvarchar2 { .. } | Type::Nchar { .. } => "NT".into(),
             Type::Raw { .. } => "R".into(),
             Type::Boolean => "B".into(),
             Type::Date | Type::Timestamp { .. } => "D".into(),
