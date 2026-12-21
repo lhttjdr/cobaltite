@@ -819,14 +819,11 @@ FORMAT は Pro\*COBOL がソースを読む形式で、拒否したままです�
 
 | 値 | マニュアル | 提案 |
 |---|---|---|
-| `ANSI`（既定値） | 1 から 6 桁目は順序番号、7 桁目は標識領域、A 領域は 8 から 11 桁目、B 領域は 12 から 72 桁目（26、Coding Areas、GUID-776F3ADD；10.2、2-8） | 形式が FIXED のとき受け付け、ほかの形式では拒否 |
+| `ANSI`（既定値） | 1 から 6 桁目は順序番号、7 桁目は標識領域、A 領域は 8 から 11 桁目、B 領域は 12 から 72 桁目（26、Coding Areas、GUID-776F3ADD；10.2、2-8） | 形式が FIXED のとき受け付け。FORMAT を指定しないときもこれが適用される（ユーザーが 2026-12-22 に決定）：そのとき 72 桁目より後の EXEC SQL のテキストは拒否し、VARIABLE か FREE で読むソースの `--sql oracle` での実行は、FORMAT=VARIABLE がなければ拒否 |
 | `TERMINAL` | 1.8 と 8.0.5：1 から 6 桁目は「are dropped」（8.0.5 では「are omitted」）、「making column 7 the leftmost column」（Pro\*COBOL Supplement 1.8、A42524-1、第 1 章 Coding Area；Programmer's Guide 8.0.5、3-2）。8.1.5 から 26：「COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area」（8.1.5、2-12；26、GUID-776F3ADD） | 拒否：リリースによって説明が 2 通りあり、Cobaltite は TERMINAL 形式を読まないため（[compatibility.md](compatibility.md) を参照） |
 | `VARIABLE` | 11.1 から（11.1、14-17；26、GUID-B054DAC4）。「Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options」（26、5.7 Flexible B Area Length、GUID-B871F7A4；11.1、5-16）。VARIABLE だけのときの行の長さはマニュアルになく、行の長さは IRECLEN のものです | VARIABLE 形式として受け付け：形式の指定がなければそれにし、ほかの形式と一緒なら拒否、11.1 より前のリリースでは拒否。下の IRECLEN が必要で、既定値 80 のとき 1 行は 80 桁 |
 
-FORMAT を指定しないときに何が適用されるかは、ユーザーが決めることです。ガイドは 2 通りに読めます：
-
-- 既定値 ANSI が適用されるので、FORMAT=VARIABLE なしにほかの形式で読むソースは拒否する；
-- FORMAT は指定したときだけ意味を持ち、`--format` または `[source]` の形式だけで決まる。
+FORMAT がなければ ANSI が適用されます。マニュアルがそれを既定値としているためです（26、GUID-B054DAC4；10.2、14-16）。ユーザーが 2026-12-22 にそう決めました。
 
 IRECLEN は入力行の長さで、上の表にないため今は拒否します。ガイドのとおりに受け付けることを提案します。
 
@@ -835,7 +832,7 @@ IRECLEN は入力行の長さで、上の表にないため今は拒否します
 | 構文と既定値 | `IRECLEN=integer`、既定値 80、「Specifies the record length of the input file」（8.0.5、7-25；9.2、14-25；10.2、14-19；11.1、14-20；26、14.8.25、GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8、A42525-1、第 6 章） |
 | インライン | 「Cannot be entered inline」（同じページ）なので、`EXEC ORACLE OPTION` では拒否 |
 | 値 | 「The maximum value allowed is system-dependent」：最大値を示すページはないので、正の整数ならどれでも |
-| ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN は出力行の長さで、既定値は 80（26、GUID-0CB1B401）。FORMAT=VARIABLE の例は ORECLEN なしで IRECLEN=300 としているので、このような組み合わせを拒否するかどうかは未決 |
+| ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN は出力行の長さで、既定値は 80（26、GUID-0CB1B401）。IRECLEN が ORECLEN より大きければ拒否（ユーザーが 2026-12-22 に決定）。FORMAT=VARIABLE の例はこれと矛盾します：既定値 80 の ORECLEN を指定せずに IRECLEN=300 としています（26、GUID-B871F7A4）。この決定のもとでは、その例には ORECLEN=300 以上が必要です |
 
 - 提案：IRECLEN 桁目より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを述べるページがないためです。
 - VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけです。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。そのため VARIABLE で IRECLEN が 250 を超えるときは、250 桁目より後のテキストを拒否する必要があります。根拠は Oracle ではなく Cobaltite の限界です。

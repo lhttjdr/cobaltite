@@ -1141,14 +1141,11 @@ FORMAT, the format in which Pro\*COBOL reads the source, stays refused. The tabl
 
 | Value | Manual | Proposal |
 |---|---|---|
-| `ANSI`, the default | Columns 1 to 6 for a sequence number, 7 the indicator, area A 8 to 11, area B 12 to 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8) | Accept with the format FIXED; refuse with another one |
+| `ANSI`, the default | Columns 1 to 6 for a sequence number, 7 the indicator, area A 8 to 11, area B 12 to 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8) | Accept with the format FIXED. Also applies when FORMAT is not given (decided by the user, 2026-12-22): then text of EXEC SQL after column 72 is refused, and a `--sql oracle` run of a source read as VARIABLE or FREE is refused unless FORMAT=VARIABLE is given |
 | `TERMINAL` | 1.8 and 8.0.5: columns 1 to 6 "are dropped" ("are omitted" in 8.0.5), "making column 7 the leftmost column" (Pro\*COBOL Supplement 1.8, A42524-1, chapter 1, Coding Area; Programmer's Guide 8.0.5, 3-2). 8.1.5 to 26: "COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area" (8.1.5, 2-12; 26, GUID-776F3ADD) | Refuse: the releases describe it in two different ways, and Cobaltite does not read the format TERMINAL (see [compatibility.md](compatibility.md)) |
 | `VARIABLE` | From 11.1 on (11.1, 14-17; 26, GUID-B054DAC4). "Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options" (26, 5.7 Flexible B Area Length, GUID-B871F7A4; 11.1, 5-16). The manual gives no length for VARIABLE alone, so the length of a line is that of IRECLEN | Accept as the format VARIABLE: set it when no format is given, refuse it with another one, and refuse it for releases before 11.1. It needs IRECLEN, below: with the default of 80 a line has 80 columns |
 
-What applies when FORMAT is not given is for the user to decide. The guides allow two readings:
-
-- the default ANSI applies, so a source read in another format without FORMAT=VARIABLE is refused;
-- FORMAT only counts when it is given, and the format of `--format` or `[source]` decides alone.
+Without FORMAT, ANSI applies, as the manual gives it as the default (26, GUID-B054DAC4; 10.2, 14-16). The user decided so on 2026-12-22.
 
 IRECLEN, the length of the input lines, is refused today, as it is not in the table above. The proposal is to accept it as the guides give it.
 
@@ -1157,7 +1154,7 @@ IRECLEN, the length of the input lines, is refused today, as it is not in the ta
 | Syntax and default | `IRECLEN=integer`, default 80, "Specifies the record length of the input file" (8.0.5, 7-25; 9.2, 14-25; 10.2, 14-19; 11.1, 14-20; 26, 14.8.25, GUID-251BA944; Programmer's Guide to the Oracle Precompilers 1.8, A42525-1, chapter 6) |
 | Inline | "Cannot be entered inline" (the same pages), so refused in `EXEC ORACLE OPTION` |
 | Values | "The maximum value allowed is system-dependent": no page gives a maximum, so any positive integer |
-| With ORECLEN | "The value you specify for IRECLEN should not exceed the value of ORECLEN" (the same pages); ORECLEN, the length of the output lines, has a default of 80 (26, GUID-0CB1B401). The example of FORMAT=VARIABLE gives IRECLEN=300 without ORECLEN, so whether such a pair is refused is open |
+| With ORECLEN | "The value you specify for IRECLEN should not exceed the value of ORECLEN" (the same pages); ORECLEN, the length of the output lines, has a default of 80 (26, GUID-0CB1B401). IRECLEN larger than ORECLEN is refused (decided by the user, 2026-12-22). The example of FORMAT=VARIABLE contradicts this: it gives IRECLEN=300 without ORECLEN, whose default is 80 (26, GUID-B871F7A4). With these decisions that example needs ORECLEN=300 or more |
 
 - Proposal: text after column IRECLEN is refused, as no page tells what Pro\*COBOL does with it.
 - The 253 columns of VARIABLE only hold "with the FORMAT=VARIABLE IRECLEN=300 options". Cobaltite's own VARIABLE format ends at column 250 (see [compatibility.md](compatibility.md)), and that limit rests on no Oracle page. So IRECLEN above 250 with VARIABLE would need text after column 250 to be refused, by Cobaltite's limit, not Oracle's.
