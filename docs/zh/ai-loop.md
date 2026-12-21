@@ -8,6 +8,10 @@ AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check -
 [tools/ai-loop](../../tools/ai-loop/README.md)，下面的数字来自
 [tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json)，在 main b98159257 上用调试版运行。
 
+![AI 开发闭环与增量索引](../ai-loop.svg)
+
+闭环：智能体修改项目，读取每个命令的退出码和 JSON，再查询图。`analyze --base` 只写出键与基础层不同的单元，并在 `changes.json` 中列出；键的组成见[单元、键与清单](graph-export.md#单元键与清单)。
+
 **结论。** 闭环的每个操作在样例上都走通了：每次改动后，AI 都能拿到退出码、可解析的 JSON、ID/位置/复制链齐全的诊断、
 位置带复制链的覆盖率（解释执行、本机编译，以及经 JaCoCo 的 Java，用 `cobaltite coverage jacoco` 映回 COBOL 行），以及只
 写出变化单元的增量上层图（改一个程序写 1/24 个单元，改一个 copybook 写 7 个，删除或新增程序各写 2 个）。编译后的程序计数

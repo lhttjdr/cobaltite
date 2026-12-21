@@ -5,6 +5,10 @@ after the other. What CICS would give it is in a
 [description of its input](input.md), in the table `cics`, and what goes out of the task is written to the standard
 output. What the description does not have is an error which names it, never a guess.
 
+![Tasks of EXEC CICS, without a CICS](cics-tasks.svg)
+
+The task model: the table `cics` gives what CICS would give, one task runs at a time, and what it writes, sends, starts or returns goes to the standard output. Tasks which `START` started run after it, in the order of [Time and tasks](#time-and-tasks).
+
 ```
 cobaltite run --input inquiry.toml INQUIRY.cbl PRICES.cbl
 ```

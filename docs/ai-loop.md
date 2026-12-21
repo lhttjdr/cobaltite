@@ -8,6 +8,10 @@ changes. The project, its generator and the drill are in [tools/ai-loop](../tool
 and the numbers below are of [tools/ai-loop/report/report.json](../tools/ai-loop/report/report.json),
 run on main b98159257 with the debug build.
 
+![The AI loop and the incremental index](ai-loop.svg)
+
+The loop: the agent edits the project, reads the exit code and JSON of each command, and queries the graph. `analyze --base` writes only the units whose key differs from the base, and lists them in `changes.json`; the key is explained in [Units, keys and the manifest](graph-export.md#units-keys-and-the-manifest).
+
 **Conclusion.** Every operation of the loop works end to end on the sample: after each change the
 AI gets exit codes, JSON which parses, diagnostics whose IDs, positions and COPY chains are
 complete, coverage whose positions carry the COPY chain (interpreted, compiled, and by JaCoCo in

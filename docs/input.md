@@ -4,6 +4,10 @@
 describes: what `ACCEPT` gets, where files are, what the program is called with, the
 date and time, what switches are at first, and what programs do which are not there.
 
+![What a program gets from outside](input-model.svg)
+
+Each thing a program uses from outside is answered by a key of the description. For some the description can choose the real thing instead (the computer, files on disk, an Oracle Database) or a stand-in of Cobaltite (the PL/SQL interpreter, the queues of `cobaltite-mcs`); programs among the given sources are executed.
+
 **What the file does not tell is an error as soon as the program needs it.** Nothing is
 made up. If something else should happen, the file has to say so, as below.
 

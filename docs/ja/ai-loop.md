@@ -9,6 +9,10 @@ AI が COBOL を開発するとき、`cobaltite` をフィードバックに使�
 [tools/ai-loop](../../tools/ai-loop/README.md) にあり、下の数値は
 [tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json) のもの（main b98159257、デバッグ ビルド）である。
 
+![AI 開発ループと増分インデックス](../ai-loop.svg)
+
+ループ：エージェントはプロジェクトを変更し、各コマンドの終了コードと JSON を読み、グラフを問い合わせる。`analyze --base` はベースとキーが異なる単位だけを書き出し、`changes.json` に列挙する。キーの中身は[単位、キー、マニフェスト](graph-export.md#単位キーマニフェスト)を参照。
+
 **結論。** ループのどの操作もサンプルで端から端まで動いた。変更のたびに AI は、終了コード、解析できる JSON、ID・位置・
 COPY チェーンのそろった診断、COPY チェーンの付いた位置を持つカバレッジ（インタープリター、コンパイルしたプログラム、
 JaCoCo による Java と、それを `cobaltite coverage jacoco` で COBOL の行に戻したもの）、変わったユニットだけを書く増分の

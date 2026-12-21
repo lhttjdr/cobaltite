@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" role="img" aria-labelledby="title desc">
+  <title id="title">What a program gets from outside</title>
+  <desc id="desc">What an interpreted program uses from outside and what answers it. ACCEPT, the date and time, switches, the environment and arguments, files, parameters, calls of other programs, EXEC SQL, EXEC CICS, DL/I of IMS and the communication module are answered by the input description given with --input. The description can also choose the real thing: the computer's clock and standard input, files on disk, an Oracle Database with connect. Programs among the sources are run by the interpreter. Blocks of PL/SQL can go to Cobaltite's PL/SQL interpreter, and the communication module uses the message queues of cobaltite-mcs. What the description does not have is an error as soon as the program needs it.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a6580"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9a6a2f"/>
+    </marker>
+    <marker id="arrow-todo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b4bcc4"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif; fill: #24323f; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #12324f; }
+      .layer { font-size: 12px; font-weight: 700; letter-spacing: .08em; fill: #6b7f92; }
+      .name { font-size: 15px; font-weight: 700; fill: #12324f; }
+      .crates { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11.5px; fill: #5b6f82; }
+      .desc { font-size: 12px; fill: #5b6f82; }
+      .foot { font-size: 12px; fill: #6b7f92; }
+      .box { fill: #ffffff; stroke-width: 1.5; rx: 10; }
+      .line { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+      .edge { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow); }
+      .edge-dash { fill: none; stroke: #9a6a2f; stroke-width: 2; stroke-dasharray: 6 5; stroke-linejoin: round; marker-end: url(#arrow-dash); }
+      .label { font-size: 11.5px; fill: #4a6580; }
+      .label-dash { font-size: 11.5px; fill: #8a5d27; }
+      .todo { fill: #f6f7f8; stroke: #b4bcc4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .todo-text { fill: #98a3ae; }
+      .line-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+      .edge-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; marker-end: url(#arrow-todo); }
+      .label-todo { font-size: 11.5px; fill: #98a3ae; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1500" height="900" fill="#ffffff"/>
+
+  <!-- title and legend -->
+  <text x="40" y="48" class="h1">Cobaltite — what a program gets from outside</text>
+  <line x1="1150" y1="42" x2="1190" y2="42" class="edge"/>
+  <text x="1198" y="46" class="label">asks / is answered by</text>
+  <line x1="1330" y1="42" x2="1370" y2="42" class="edge-dash"/>
+  <text x="1378" y="46" class="label-dash">external</text>
+
+  <text x="240" y="96" class="layer">WHAT THE PROGRAM USES</text>
+  <text x="580" y="96" class="layer">INPUT DESCRIPTION (--input)</text>
+  <text x="960" y="96" class="layer">STAND-IN IN COBALTITE</text>
+  <text x="1260" y="96" class="layer">REAL SYSTEM</text>
+
+  <!-- the program -->
+  <rect x="40" y="110" width="130" height="684" class="box" stroke="#7fa8d4"/>
+  <text x="56" y="140" class="name">Program</text>
+  <text x="56" y="162" class="desc">executed by</text>
+  <text x="56" y="180" class="desc">the interpreter</text>
+
+  <!-- 1 ACCEPT and the like -->
+  <rect x="240" y="110" width="280" height="64" class="box" stroke="#d189a2"/>
+  <text x="256" y="136" class="name">ACCEPT, date and time</text>
+  <text x="256" y="158" class="desc">switches, environment, arguments</text>
+  <rect x="580" y="110" width="320" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="136" class="crates">accept · keys · now · tick</text>
+  <text x="596" y="158" class="crates">switches · environment · arguments</text>
+  <rect x="1260" y="110" width="200" height="64" class="box" stroke="#c97a5e"/>
+  <text x="1276" y="136" class="name">The computer</text>
+  <text x="1276" y="158" class="desc">its clock, standard input</text>
+
+  <!-- 2 files -->
+  <rect x="240" y="192" width="280" height="64" class="box" stroke="#d189a2"/>
+  <text x="256" y="218" class="name">Files</text>
+  <text x="256" y="240" class="desc">by the name after ASSIGN</text>
+  <rect x="580" y="192" width="320" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="218" class="crates">files · other-files</text>
+  <text x="596" y="240" class="desc">the path of each</text>
+  <rect x="1260" y="192" width="200" height="64" class="box" stroke="#c97a5e"/>
+  <text x="1276" y="218" class="name">Files on disk</text>
+  <text x="1276" y="240" class="desc">read and written</text>
+
+  <!-- 3 parameters -->
+  <rect x="240" y="274" width="280" height="64" class="box" stroke="#d189a2"/>
+  <text x="256" y="300" class="name">Parameters</text>
+  <text x="256" y="322" class="desc">USING of the first program, PARM</text>
+  <rect x="580" y="274" width="320" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="300" class="crates">parameters · parm</text>
+  <text x="596" y="322" class="desc">values of the items, the rest</text>
+
+  <!-- 4 calls -->
+  <rect x="240" y="356" width="280" height="64" class="box" stroke="#d189a2"/>
+  <text x="256" y="382" class="name">CALL</text>
+  <text x="256" y="404" class="desc">of another program</text>
+  <rect x="580" y="356" width="320" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="382" class="crates">calls</text>
+  <text x="596" y="404" class="desc">what one which is not there sets and returns</text>
+  <rect x="960" y="356" width="240" height="64" class="box" stroke="#7db884"/>
+  <text x="976" y="382" class="name">The interpreter</text>
+  <text x="976" y="404" class="desc">runs those among the sources</text>
+
+  <!-- 5 SQL -->
+  <rect x="240" y="438" width="280" height="110" class="box" stroke="#d189a2"/>
+  <text x="256" y="464" class="name">EXEC SQL</text>
+  <text x="256" y="486" class="desc">Pro*COBOL, OpenESQL, Db2, HiRDB</text>
+  <text x="256" y="504" class="desc">blocks of PL/SQL</text>
+  <rect x="580" y="438" width="320" height="110" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="464" class="crates">sql · other-sql</text>
+  <text x="596" y="484" class="desc">the answer to each statement</text>
+  <text x="596" y="510" class="crates">[database] kind · connect · plsql</text>
+  <text x="596" y="530" class="desc">where Pro*COBOL's statements go</text>
+  <rect x="960" y="438" width="240" height="56" class="box" stroke="#9fb3c6"/>
+  <text x="976" y="462" class="name">PL/SQL interpreter</text>
+  <text x="976" y="482" class="crates">plsql = "interpreter"</text>
+  <rect x="1260" y="438" width="200" height="110" class="box" stroke="#c97a5e"/>
+  <text x="1276" y="464" class="name">Oracle Database</text>
+  <text x="1276" y="486" class="crates">connect</text>
+  <text x="1276" y="506" class="desc">statements, and blocks</text>
+  <text x="1276" y="524" class="desc">with plsql = "database"</text>
+
+  <!-- 6 CICS -->
+  <rect x="240" y="566" width="280" height="64" class="box" stroke="#d189a2"/>
+  <text x="256" y="592" class="name">EXEC CICS</text>
+  <text x="256" y="614" class="desc">commands, maps, START</text>
+  <rect x="580" y="566" width="320" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="592" class="crates">cics</text>
+  <text x="596" y="614" class="desc">EIB, COMMAREA, files, queues, input, maps</text>
+
+  <!-- 7 DL/I -->
+  <rect x="240" y="648" width="280" height="64" class="box" stroke="#d189a2"/>
+  <text x="256" y="674" class="name">DL/I of IMS</text>
+  <text x="256" y="696" class="desc">EXEC DLI, CBLTDLI, AIBTDLI</text>
+  <rect x="580" y="648" width="320" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="674" class="crates">ims</text>
+  <text x="596" y="696" class="desc">PCBs, databases, input messages</text>
+
+  <!-- 8 communication -->
+  <rect x="240" y="730" width="280" height="64" class="box" stroke="#d189a2"/>
+  <text x="256" y="756" class="name">Communication module</text>
+  <text x="256" y="778" class="desc">CD, RECEIVE, SEND</text>
+  <rect x="580" y="730" width="320" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="596" y="756" class="crates">communication</text>
+  <text x="596" y="778" class="desc">the queues, and messages there at the start</text>
+  <rect x="960" y="730" width="240" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="976" y="756" class="name">Message queues</text>
+  <text x="976" y="778" class="crates">cobaltite-mcs</text>
+
+  <!-- the program uses -->
+  <path d="M 170 142 H 238" class="edge"/>
+  <path d="M 170 224 H 238" class="edge"/>
+  <path d="M 170 306 H 238" class="edge"/>
+  <path d="M 170 388 H 238" class="edge"/>
+  <path d="M 170 493 H 238" class="edge"/>
+  <path d="M 170 598 H 238" class="edge"/>
+  <path d="M 170 680 H 238" class="edge"/>
+  <path d="M 170 762 H 238" class="edge"/>
+  <!-- the description answers -->
+  <path d="M 520 142 H 578" class="edge"/>
+  <path d="M 520 224 H 578" class="edge"/>
+  <path d="M 520 306 H 578" class="edge"/>
+  <path d="M 520 388 H 578" class="edge"/>
+  <path d="M 520 493 H 578" class="edge"/>
+  <path d="M 520 598 H 578" class="edge"/>
+  <path d="M 520 680 H 578" class="edge"/>
+  <path d="M 520 762 H 578" class="edge"/>
+  <!-- or chooses what does -->
+  <path d="M 900 142 H 1258" class="edge-dash"/>
+  <text x="920" y="134" class="label-dash">now = "computer", accept = "standard-input"</text>
+  <path d="M 900 224 H 1258" class="edge-dash"/>
+  <path d="M 900 466 H 958" class="edge"/>
+  <path d="M 900 530 H 1258" class="edge-dash"/>
+  <path d="M 900 762 H 958" class="edge"/>
+  <!-- programs among the sources need no description -->
+  <path d="M 380 420 V 429 H 1080 V 422" class="edge"/>
+  <!-- the interpreter of PL/SQL sends its SQL on -->
+  <path d="M 1200 466 H 1258" class="edge-dash"/>
+
+  <!-- footnotes -->
+  <text x="40" y="836" class="foot">What the description does not have is an error as soon as the program needs it, naming what is missing: nothing is made up. What it has and the program did not use is reported after the run.</text>
+  <text x="40" y="856" class="foot">The SQL of the PL/SQL interpreter goes to the database with connect, else to the answers of the description. The queues can also be a service: --mcs host:port.</text>
+</svg>
