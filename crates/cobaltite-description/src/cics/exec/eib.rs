@@ -104,10 +104,22 @@ pub fn entered(name: &str, linkage: bool, has_parameters: bool) -> Result<(), Pr
     ))
 }
 
-/// Fails, for program `name` which reads through a parameter what CALL passes there, if that is a part of the EIB
-/// which does not start at its first byte (`DFHEIBLK(9:4)`): which fields it reads is told only from the first byte.
-pub fn inside(name: &str) -> Result<(), Problem> {
-    wrong(format!(
-        "not supported: {name} gets as an argument a part of the EIB which does not start at its first byte, as which fields of the EIB it reads is told here only from there (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"
-    ))
+/// Fails if program `name` reads through a parameter, as `bytes` from its start (`Program::eib_parameters` in
+/// cobaltite-ir), a field of the EIB which is not known, when CALL passes there what starts `offset` bytes into the
+/// EIB: the whole EIB (`DFHEIBLK`, 0) or one of its fields (`EIBTRNID`, `DFHEIBLK(9:4)`). Fails too if that does not
+/// start at a field (`DFHEIBLK(10:3)`): which fields it reads is told only from the start of one. CICS TS 5.3
+/// Application Programming Reference SC34-7402-00, pp. 38-39 (ADDRESS EIB and the fields).
+pub fn through_argument(name: &str, offset: usize, bytes: &[(u64, u64)], unknown: &[&str], is_started: bool) -> Result<(), Problem> {
+    if !EIB_FIELDS.iter().any(|f| f.1 == offset) {
+        return wrong(format!(
+            "not supported: {name} gets as an argument a part of the EIB which does not start at one of its fields, as which fields of the EIB it reads is told here only from the start of the EIB or of a field (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"
+        ));
+    }
+    let at = offset as u64;
+    let read = |f: &&(&str, usize, usize, EibKind)| {
+        let (start, end) = (f.1 as u64, (f.1 + f.2) as u64);
+        bytes.iter().any(|&(s, e)| at.saturating_add(s) < end && start < at.saturating_add(e))
+    };
+    let fields: Vec<&str> = EIB_FIELDS.iter().filter(read).map(|f| f.0).collect();
+    known(name, &fields, unknown, is_started)
 }

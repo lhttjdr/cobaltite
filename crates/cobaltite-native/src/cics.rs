@@ -1115,7 +1115,7 @@ pub extern "C" fn cbl_cics_called(ctx: &mut Ctx, id: u32, is_outermost: bool, fi
 }
 
 /// Program `id` is called with `count` arguments at `ptrs`: what it reads of the EIB which it gets as one of them,
-/// `CALL ... USING DFHEIBLK`, has to be known, as the interpreter's `eib_arguments` (see `Program::eib_parameters`
+/// `CALL ... USING DFHEIBLK` or `USING EIBTRNID`, has to be known, as the interpreter's `eib_arguments` (see `Program::eib_parameters`
 /// in cobaltite-ir).
 ///
 /// # Safety
@@ -1126,19 +1126,15 @@ pub unsafe extern "C" fn cbl_eib_arguments(ctx: &mut Ctx, id: u32, ptrs: *const 
     let Some(eib) = ctx.cics.eib else { return };
     let program = &ctx.meta.programs[id as usize];
     let mut failed = None;
-    for (k, fields) in program.eib_parameters.iter().enumerate().take(count as usize) {
+    for (k, bytes) in program.eib_parameters.iter().enumerate().take(count as usize) {
         // SAFETY: there are `count` of them.
         let at = unsafe { *ptrs.add(k) };
         let offset = (at as usize).wrapping_sub(eib as usize);
-        if fields.is_empty() || at.is_null() || offset >= EIB_SIZE {
+        if bytes.is_empty() || at.is_null() || offset >= EIB_SIZE {
             continue;
         }
-        if offset > 0 {
-            failed = eib::inside(&program.name).err().map(text_of_problem);
-            break;
-        }
-        let fields: Vec<&str> = fields.iter().map(String::as_str).collect();
-        if let Err(p) = eib::known(&program.name, &fields, &ctx.cics.state.unknown, ctx.cics.state.starts.is_started()) {
+        let state = &ctx.cics.state;
+        if let Err(p) = eib::through_argument(&program.name, offset, bytes, &state.unknown, state.starts.is_started()) {
             failed = Some(text_of_problem(p));
             break;
         }

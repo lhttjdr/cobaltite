@@ -164,9 +164,13 @@ CICS トランスレータのオプションのうち、プログラムの動作
 - LINKAGE SECTION のレコードは、`ADDRESS EIB(ADDRESS OF record)`、または `ADDRESS EIB(pointer)` の後の `SET ADDRESS OF record TO pointer` で EIB のアドレスを得ます（CICS TS 5.3 Application Programming Reference SC34-7402-00、38-39 ページ）。
 - そのようなレコードの各名前は、そのバイトが覆う EIB のフィールドを使います。表の中では表全体が覆うフィールドです。
 - 次の場合は、どのフィールドを読むか分からないため拒否します：ポインタをほかの用途に使う場合（転記、受け渡し、比較、LINKAGE SECTION にある、GLOBAL または EXTERNAL。それを再定義する項目を通しても同じ）、そのようなレコードの `ADDRESS OF` をほかの用途に使う場合、そのようなレコードが GLOBAL または EXTERNAL の場合、トランスレータの `DFHEIBLK` 全体を、`CALL` が BY REFERENCE で渡す引数以外で使う場合。
-- `CALL` が BY REFERENCE で渡す引数として EIB を受け取るプログラム（`USING DFHEIBLK`、または先頭バイトから EIB に重ねたレコード）は、呼び出しのときに確認します。そのパラメータを通して読む部分は EIB の中の位置で判定し、入力の記述に必要です。`NOLINKAGE` で自分の `DFHEIBLK` を持つ CICS 用のプログラムでも、CICS 用ではないプログラムでも同じです。先頭バイトから始まらない EIB の一部（`DFHEIBLK(9:4)` など）は、呼び出しのときに拒否します。GLOBAL のパラメータは、含まれるプログラムも読むため、すべてのフィールドが必要です。
+- `CALL` が BY REFERENCE で渡す引数として EIB またはそのフィールドを受け取るプログラムは、呼び出しのときに確認します。そのパラメータを通して読む部分は EIB の中の位置で判定し、入力の記述に必要です。`NOLINKAGE` で自分の `DFHEIBLK` を持つ CICS 用のプログラムでも、CICS 用ではないプログラムでも同じです。
+  - EIB 全体：`USING DFHEIBLK`、または先頭バイトから EIB に重ねたレコード。
+  - 1 つのフィールド、またはフィールドの先頭から始まる一部：`USING EIBTRNID`、`DFHEIBLK(9:4)`。バイトはそのフィールドから数えるので、フィールドより長いパラメータは後に続くフィールドも必要です（`EIBTRNID` から 8 バイトなら `EIBTASKN` も必要）。
+  - 呼び出しのときに拒否：フィールドの先頭から始まらない一部（`DFHEIBLK(10:3)`、`EIBTRNID(2:3)` など）。
+  - GLOBAL のパラメータは、含まれるプログラムも読むため、始まる位置からのすべてのフィールドが必要です。
 
-テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl` と `cics-eib-argument-mf.cbl`。
+テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`。
 
 ## 仕組み
 

@@ -517,7 +517,7 @@ impl<'a> Gen<'a> {
             self.t.meta.programs.push(ProgramMeta {
                 cds,
                 parameters: p.parameters.clone(),
-                eib_parameters: p.eib_parameters.iter().map(|f| f.iter().map(|n| n.to_string()).collect()).collect(),
+                eib_parameters: p.eib_parameters.clone(),
                 by_value: p.by_value.iter().map(Option::is_some).collect(),
                 command_line_linkage: p.command_line_linkage,
                 data,

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 26;
+pub const VERSION: u32 = 27;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -106,7 +106,7 @@ pub struct ProgramMeta {
     /// The names of its parameters, and whether each is BY VALUE.
     pub parameters: Vec<String>,
     /// See `Program::eib_parameters` in cobaltite-ir.
-    pub eib_parameters: Vec<Vec<String>>,
+    pub eib_parameters: Vec<Vec<(u64, u64)>>,
     pub by_value: Vec<bool>,
     /// See `Program::command_line_linkage` in cobaltite-ir.
     pub command_line_linkage: bool,
