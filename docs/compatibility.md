@@ -119,14 +119,14 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams).
 
-⁴ ◐ for every version. Strict mode goes by each level (19 to 24 for 3.0 to 12.0; 12.0 has the level of 11.0), which the tests of the diagrams check: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 3.0 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
+⁴ ◐ for every version. Strict mode goes by each level. The tests of the diagrams measure levels 19 to 22 (3.0 to 9.0) and `MF`, the latest level, for 10.0 to 12.0; level 23, which 10.0 alone has, is not measured apart: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 3.0 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 3.0, 4.0 | `MF:19` | ◐ | 296 / 539 (54.9%) | 169 | 74 |
-| 5.0 | `MF:20` | ◐ | 216 / 386 (56.0%) | 98 | 72 |
-| 6.0, 7.0 | `MF:21` | ◐ | 165 / 347 (47.6%) | 138 | 44 |
-| 8.0, 9.0 | `MF:22` | ◐ | 107 / 293 (36.5%) | 150 | 36 |
+| 3.0, 4.0 | `MF:19` | ◐ | 296 / 539 (54.9%) | 166 | 77 |
+| 5.0 | `MF:20` | ◐ | 216 / 386 (56.0%) | 97 | 73 |
+| 6.0, 7.0 | `MF:21` | ◐ | 165 / 347 (47.6%) | 137 | 45 |
+| 8.0, 9.0 | `MF:22` | ◐ | 107 / 293 (36.5%) | 149 | 37 |
 | 10.0, 11.0, 12.0 | `MF` | ◐ | 26 / 103 (25.2%) | 68 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
@@ -138,7 +138,7 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
   - `INSPECT … BEFORE x OR y` of 7.0 at levels 19 and 20;
   - `ADD` without `TO`, which only 3.0 and 4.0 draw (in a box of ANS85), at levels 20 and later;
   - `IMPLEMENTS` of `OBJECT` without its period (12.0), and `CONTENT` in the suppress phrase of `XML GENERATE` (IBM), at the levels before;
-  - what 5.0 draws, at level 19: `COMPUTE … EQUALS`, `EXHIBIT` without `NAMED`, a boolean subject of `EVALUATE`, a mnemonic-name in `ENTRY`, `GOBACK GIVING ADDRESS` without `OF`; and `STATIC` or `VOLATILE` in a file description.
+  - what 5.0 draws, at level 19: `COMPUTE … EQUALS`, `EXHIBIT` without `NAMED`, a boolean subject of `EVALUATE`, a mnemonic-name in `ENTRY`, `GOBACK GIVING ADDRESS` without `OF`, `SUPPRESS` identifier-8 without `WHEN` in `XML GENERATE`; and `STATIC` or `VOLATILE` in a file description.
 - Not counted: the checks of `FLAG`, which are of the dialects of `FLAG`, not of the level; the partial levels 16 to 18.
 - Before 3.0 the Language References are here in part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and some marks of the grammar.
 - Strict mode is ✔ where a level has no gap. The test fails when a number changes, so this table changes with it. Details: [compatibility-notes.md](compatibility-notes.md#note-4).

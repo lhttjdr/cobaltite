@@ -9,7 +9,7 @@ also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER.
 note: lrpdf810 boxes [ BY REFERENCE ] ANS85, and draws BY CONTENT and BY VALUE as CHAIN does (GUID-0A73140E): the
 note: phrase in a box of VSC2 MF, and of MF, with the words BY CONTENT boxed ANS85 and BY VALUE boxed XOPEN. The
 note: names are numbered as in the spec of 4.0 to 11.0.
-known: CALL ID1 USING ID4 | MF:20 flagged (sourced) | BY REFERENCE left out, which lrpdf810 allows (in a bracket boxed ANS85); the grammar takes it at each level, though GUID-53ED6D97 of 4.0 to 11.0 draws BY REFERENCE without a way round it
+known: CALL ID1 USING ID4 | MF:20 flagged (sourced) | BY REFERENCE left out, which lrpdf810 allows (in a bracket boxed ANS85); GUID-53ED6D97 of 4.0 to 11.0 draws BY REFERENCE without a way round it, but its general rules assume BY REFERENCE when no BY phrase is written before the first parameter (HRLHLHPDF804 of 5.0, and of 4.0 to 11.0: "…のどの指定もないと、BY REFERENCE 指定があるものと想定される")
 known: CALL ID1 USING ID4 | MF:21 flagged (sourced) | the same
 known: CALL ID1 USING ID4 | MF:22 flagged (sourced) | the same
 known: CALL ID1 USING ID4 | MF flagged (sourced) | the same

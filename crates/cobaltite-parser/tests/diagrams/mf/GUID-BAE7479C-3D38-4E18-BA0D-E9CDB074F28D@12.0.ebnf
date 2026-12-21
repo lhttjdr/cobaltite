@@ -27,10 +27,10 @@ known: 05 VOLATILE | MF:19 flagged (sourced) | VOLATILE came with 2.3 Update 1, 
 known: 05 VOLATILE | MF:20 flagged (sourced) | the same
 known: 05 VOLATILE | MF:21 flagged (sourced) | the same
 known: 05 VOLATILE | MF:22 flagged (sourced) | the same
-known: 05 TYPE TO TN1 | MF:19 flagged (sourced) | TYPE TO is the TYPE clause of managed COBOL at these levels (GUID-40C97453), which a level does not tell from native code
-known: 05 TYPE TO TN1 | MF:20 flagged (sourced) | the same
-known: 05 TYPE TO TN1 | MF:21 flagged (sourced) | the same
-known: 05 TYPE TO TN1 | MF:22 flagged (sourced) | the same
+known: 05 TYPE TO TN1 | MF:19 flagged | TYPE TO is drawn first by 12.0: the TYPE clause of managed COBOL of 3.0 to 11.0 (GUID-40C97453) has only TYPE type-name, so the levels before take TO with no page (a gap)
+known: 05 TYPE TO TN1 | MF:20 flagged | the same
+known: 05 TYPE TO TN1 | MF:21 flagged | the same
+known: 05 TYPE TO TN1 | MF:22 flagged | the same
 known: 05 DYNAMIC | MF:21 flagged (sourced) | the same as DYNAMIC LENGTH: the DYNAMIC LENGTH clause came with 7.0, level 21 (Cumulative Changes 12.0, p. 45)
 known: 05 DYNAMIC | MF:22 flagged (sourced) | the same
 known: 05 DYNAMIC LENGTH | MF:21 flagged (sourced) | the DYNAMIC LENGTH clause came with 7.0, level 21 (Cumulative Changes 12.0, p. 45; GUID-A3722925 of 7.0 to 11.0), though the skeleton of the Japanese pages does not draw it

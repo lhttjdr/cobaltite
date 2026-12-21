@@ -6,15 +6,15 @@ template: {}.
 icons: ENT MF | the line of icons of the page, ROCKET ENT
 note: NAMESPACE-PREFIX is not underlined, a slip: it is the only word before its operand, written required.
 note: 12.0 draws identifier-8 and its when-phrase apart, the when-phrase in brackets, where the Japanese image of 11.0 has one name, identifier-8-when-phrase; generic-suppress-phrase is drawn apart (GUID-117DEEB2).
-known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 | MF:19 flagged (sourced) | identifier-8 can be written without WHEN by the rules of HRLHLHPDFC0G (WHEN なしで指定した identifier-8), which the Japanese images draw as one name, identifier-8-when-phrase
-known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 | MF:20 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 | MF:19 flagged | at level 19 a gap: the rule which lets identifier-8 be written without WHEN is on HRLHLHPDFC0G of 5.0 on, not of 3.0 and 4.0
+known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 | MF:20 flagged (sourced) | identifier-8 can be written without WHEN by the rules of HRLHLHPDFC0G of 5.0 to 12.0 (WHEN なしで指定した identifier-8), which the Japanese images draw as one name, identifier-8-when-phrase
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 | MF:21 flagged (sourced) | the same
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 | MF:22 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO | MF:19 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO | MF:19 flagged (sourced) | identifier-8 with its WHEN phrase (GUID-846684AB of 5.0 to 12.0) came with SUPPRESS in 2.2 Update 2, level 18 (Cumulative Changes 12.0, p. 84; `before: accepted` of that spec checks levels 19 and before)
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO | MF:20 flagged (sourced) | the same
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO | MF:21 flagged (sourced) | the same
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 WHEN ZERO | MF:22 flagged (sourced) | the same
-known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 EVERY NUMERIC WHEN SPACE | MF:19 flagged (sourced) | the same
+known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 EVERY NUMERIC WHEN SPACE | MF:19 flagged | as SUPPRESS ID8 alone: identifier-8 without WHEN, a gap at level 19, sourced from 5.0 on (HRLHLHPDFC0G)
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 EVERY NUMERIC WHEN SPACE | MF:20 flagged (sourced) | the same
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 EVERY NUMERIC WHEN SPACE | MF:21 flagged (sourced) | the same
 known: XML GENERATE ID1 FROM ID2 SUPPRESS ID8 EVERY NUMERIC WHEN SPACE | MF:22 flagged (sourced) | the same
