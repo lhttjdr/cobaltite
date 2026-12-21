@@ -88,6 +88,36 @@ for Pro\*COBOL").
    execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
    evidence.
 
+   Tally of 2026-12-21: `cobaltite run --dialect MF --preprocess -I copybooks`, the sources in the order of their
+   inheritance, gives 194 messages (1212 before). Done: level-78 constants of the class object, also through
+   `WITH DATA`, hexadecimal numeric constants and constants as `VALUE` (compatibility.md, "WITH DATA"). With
+   `--dialect MF:OC4.1`, the level of this code, the run stops at once on this branch: "The storage rules of Micro
+   Focus are not known". What is left, by cause:
+
+   - 53: `$SET MFOO`, `LINKCOUNT`, `NOSMALLDD`, refused at the default level (Visual COBOL 11.0); in progress in
+     another branch (they are accepted with `MF:OC4.1`).
+   - 40: `guibase.cbl` does not parse (a level-78 entry at its line 489), so the 38 GUI classes which inherit from
+     it WITH DATA are refused; in progress in another branch.
+   - 27: the `PROCEDURE DIVISION` of a class (class initialization code) does not see the data and constants of its
+     class object, nor `SELF` (associtn, compasoc, comp5, compx, picx, exptnmgr, mouse, p2emgr). Which object
+     `SELF` is there, and whether that data is in scope, the manuals are to be searched for (lrooxt of Object COBOL
+     4.1, opclap of Server Express 4.0 SP2).
+   - 20: method WORKING-STORAGE without OOCTRL(-W), whose default the pages disagree on from level 12 on.
+   - 12: REMAINDER with a quotient which can have more digits than its picture.
+   - 11: object references used as data (`INVOKE ... AS`, `MOVE` and the like of an object reference).
+   - 11: parts of a `RETURNING` item, its address set, and one with `REDEFINES` (base, collectn, associtn,
+     behavior, callback, chararry).
+   - 3: a class name as an operand (`DEPENDENT`, `INTRINSIC`); 4: `FR-Size` of the copybooks of `font.cbl`;
+     3: `HASHVALUE` without characters to take a part of; 2: reference modifications out of range; 3: classes
+     not in CLASS-CONTROL (persist, systemd); 4 follow from the `RETURNING` ones of base.cbl.
+
+   Running the library itself also needs 17 routines `oops...` of the run-time, called by the sources (most:
+   `oopsindexeddataoffset`, `oopsnewindexedinstance`, `oopsallocmemory`, `oopsnewinstance`; also `oopsgrow`,
+   `oopsbecomes`, `oopsshallowcopy` and others), and PANELS2 for the GUI classes. None of the manuals in
+   `reference/micro-focus`, of any product or version, names any of them (searched for `oops` in all the pages on
+   2026-12-21); the class library references document only the methods. So they stay refused, with that reason,
+   and are not guessed; what the methods do is executed from their pages instead, as now.
+
 ## Pro*COBOL
 
 Checked on 2026-12-16 against the Pro*COBOL 10.2 Programmer's Guide ("G", pages as in its footers), with the 10.1 Guide,
