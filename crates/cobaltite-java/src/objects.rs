@@ -630,8 +630,9 @@ impl<'a> Translator<'a> {
             out.push("        }".into());
             out.push(String::new());
         }
-        // [MF] Dependent, whose methods are refused (cldepn00).
-        if matches!(&self.ir.unit, ir::Unit::Class { parent, .. } if parent == DEPENDENT) {
+        // [MF] Dependent of the class library (cldepn00); its source in the run, as dependnt.cbl of
+        // Personal COBOL 1.1, is the class of that file, as `hierarchy` of cobaltite-interp has it.
+        if matches!(&self.ir.unit, ir::Unit::Class { parent, .. } if parent == DEPENDENT && world.class_named(parent).is_none()) {
             out.push("        @Override".into());
             out.push("        boolean dependent() {".into());
             out.push("            return true;".into());

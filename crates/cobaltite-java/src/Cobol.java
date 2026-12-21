@@ -12169,9 +12169,17 @@ final class Cobol {
             throw fail("the method \"" + method + "\" gives back an object reference, but " + given + " is not one");
         }
 
+        /**
+         * As `give_integer` of cobaltite-runtime: also into a binary item of four bytes without a sign, which has
+         * the same number when it is not below zero (HRLHLHOOXT07).
+         */
         private static Integer giveInteger(String method, int gives, String given, int value) {
-            if (gives == GIVES_INTEGER) {
+            if (gives == GIVES_INTEGER || gives == GIVES_WHOLE && value >= 0) {
                 return value;
+            }
+            if (gives == GIVES_WHOLE) {
+                throw fail("not supported: the method \"" + method + "\" gives back " + value + " in PIC S9(9) COMP-5, which " + given
+                        + ", a binary item without a sign, would hold as another number");
             }
             if (gives == GIVES_NOTHING) {
                 throw fail("the method \"" + method + "\" gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING");

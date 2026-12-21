@@ -78,6 +78,7 @@ fn types_of_a_contained_program_lrclan() {
     assert_eq!(shown(lowered_source(&source("01 X USAGE HDC.\n01 Y USAGE INT."))), "000000002 000000002\n");
     let twice = "01 INT IS TYPEDEF PIC S9(9) COMP-5.\n01 INT IS TYPEDEF PIC S9(9) COMP-5.\n01 X USAGE INT.\n01 Y PIC X.";
     let errors = lowered_source(&source(twice)).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("there are several types INT before this")), "{errors:?}");
     assert!(errors.iter().any(|e| e.contains("length of X is not known")), "{errors:?}");
 }
 
@@ -149,7 +150,7 @@ fn driven(library: &std::path::Path, driver: &str, classes: &[&str]) -> String {
 
 /// Classes of the class library of Personal COBOL for Windows 1.1 (1996), executed as they are,
 /// each with a driver in `tests/pcw` which names the pages of the classes they use; Base and the
-/// classes which are not in the run are those of the run, which does what their pages tell. The
+/// classes which are not in the run are those the interpreter has, which do what their pages tell. The
 /// class library reference of Server Express 4.0 SP2 has no pages of these classes, so what they
 /// display follows from their source and those pages.
 #[test]
@@ -159,8 +160,9 @@ fn class_library_classes_run_pcw() {
     assert_eq!(driven(&library, "recurset-driver.cbl", &["recurset.cbl"]), "1\n0\n0\n");
     assert_eq!(driven(&library, "text-driver.cbl", &["text.cbl"]), "0010\n0020\nhello \n0003\ncopied\n0001\n0000\n");
     assert_eq!(driven(&library, "event-driver.cbl", &["event.cbl"]), "0000\nno object\n0512\nsame\n");
-    // Dependent of dependnt.cbl, not the one of the run: "changed" goes to the dependents, which
-    // the order of an IdentitySet has, so it is refused with two.
+    // Dependent of dependnt.cbl, not the one the interpreter has: "changed" goes to the dependents
+    // by "asOrderedCollection" of an IdentitySet, which is refused with two, as no page tells
+    // their order.
     assert_eq!(driven(&library, "dependnt-driver.cbl", &["dependnt.cbl", "model.cbl", "watcher.cbl"]), "told\nitself\nend\n");
 }
 

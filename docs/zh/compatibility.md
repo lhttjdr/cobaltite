@@ -1389,7 +1389,12 @@ Base 的 `becomes`，"Change references to this object to point to lnkObject and
 
 类对象不理解这些消息，因为 "The notification scheme only works for instances and not classes"（cldepn00）。
 
-Dependent 的源程序在运行中时（如 `dependnt.cbl` 本身），它就是文件 `dependnt` 的类，执行的是它的方法；Base 与 `base.cbl` 也一样。解释器和编译后的程序都这样做（测试 `micro_focus_dependent_of_the_run_pcw`、`oo-dependent-source-mf`）；Java 翻译仍使用类库的方法。
+Dependent 的源程序在运行中时（如 `dependnt.cbl` 本身），它就是文件 `dependnt` 的类，执行的是它的方法；Base 与 `base.cbl` 也一样。解释器、编译后的程序和 Java 翻译都这样做（测试 `micro_focus_dependent_of_the_run_pcw`、`oo-dependent-source-mf`、cobaltite-java 的 `dependent_of_the_run_pcw`）。Base 与 `base.cbl` 依靠同一段代码，但只在解释器中用类库本身测试过（`class_library_classes_run_pcw`）。
+
+Personal COBOL 1.1 类库中有五个类按原样运行，每个都有一个注明所依据页面的驱动程序：delegate、recurset、text、event 和 dependnt（cobaltite-interp 的测试 `class_library_classes_run_pcw`）。
+
+- 它从 `reference/` 或 COBALTITE_PCW 指定的文件夹读取源程序；源程序不在仓库中，没有时输出 "Skipped"。
+- 类库其余部分还遇到的问题见 [todo.md](../todo.md) 的 "Executing whole programs of the references"。
 
 拒绝：
 
@@ -1843,7 +1848,7 @@ SortedCollection（`sortedcollection is class "srtdclln"`，Server Express 4.0 S
 
 Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection 继承的 Collection 方法：
 
-- `asBag`、`asValueSet` 和 `asIdentitySet`（clcoll04、clcoll08、clcoll05），`asArray` 和 `asOrderedCollection`（clcoll03、clcoll12），对 Bag、ValueSet 或 IdentitySet 只在有一个元素或没有元素时执行，因为没有页面说明其顺序（Personal COBOL 1.1 的 dependnt.cbl 对其依赖者这样调用）；
+- `asBag`、`asValueSet` 和 `asIdentitySet`（clcoll04、clcoll08、clcoll05），`asArray` 和 `asOrderedCollection`（clcoll03、clcoll12），对 Bag、ValueSet 或 IdentitySet 只在有一个元素或没有元素时执行，因为没有页面说明其顺序（Personal COBOL 1.1 的 dependnt.cbl 对其依赖者这样调用；测试 `micro_focus_unordered_with_one_element_or_none_pcw`、`oo-unordered-one-mf`）；
 - 按模板判断的 `isCompatible`（clcoll0r）；
 - 对每个元素发送 `add` 或 `remove` 的 `addAll` 和 `removeAll`（clcoll02、clcoll0y、cldyar02），所以 Array 引发 clarrd01 和 clseqn0v 的异常；
 - `indexOf`（没有该元素时为 0，clcoll0q）；
@@ -1856,7 +1861,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 
 页面没有说明之处，按 Personal COBOL for Windows 1.1 的 collectn.cbl、sequence.cbl 和 bag.cbl 执行。
 
-方法以 PIC S9(9) COMP-5 返回的数（如 `size`），在不小于零时也可放入 4 字节无符号二进制项（如 dependnt.cbl 的 `pic x(4) comp-5`）：RETURNING 之后的项就是方法放置结果的地方，与被调用的程序一样（HRLHLHOOXT07），字节相同。解释器和编译后的程序如此；Java 仍拒绝。
+方法以 PIC S9(9) COMP-5 返回的数（如 `size`），在不小于零时也可放入 4 字节无符号二进制项（如 dependnt.cbl 的 `pic x(4) comp-5`）：RETURNING 之后的项就是方法放置结果的地方，与被调用的程序一样（HRLHLHOOXT07），字节相同。解释器、编译后的程序和 Java 都如此（测试 `micro_focus_unordered_with_one_element_or_none_pcw`、`oo-unordered-one-mf`）。小于零时拒绝：那时这些字节在该项中是另一个数，没有页面说方法返回它。
 
 集合把 "equal" 发给它持有的元素，参数是传给它的那个；用 COBOL 写的 "equal" 会被执行（collectn.cbl 和 dynarray.cbl 的 isat 中的 "invoke anelement2 as object "equal" using anelement"；OO Programming with Object COBOL 7.1；clbase0t）。Array、OrderedCollection 和 SortedCollection 发送它的次数和顺序都与其源码相同（测试 `micro_focus_collections_send_equal`）：
 

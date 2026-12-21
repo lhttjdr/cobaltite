@@ -3541,6 +3541,17 @@ fn micro_focus_unordered_with_one_element_pcw() {
     );
 }
 
+/// [MF] The same of a Bag, a ValueSet and an IdentitySet (clbagg00, clvalu00, cliset00), with
+/// "asArray" (clcoll03) too, and below zero into the item without a sign, refused: there its bytes
+/// would be another number, which no page tells (oo-unordered-one-mf, which native code and Java
+/// run too).
+#[test]
+fn micro_focus_unordered_with_one_element_or_none_pcw() {
+    let shown = "bag none 0000\nvalueset none 0000\nbag one 0001\nbag same\nvalueset one 0001\nvalueset same\nidentityset one 0001\n";
+    let refused = "not supported: the method \"compareTo\" gives back -1 in PIC S9(9) COMP-5, which K, a binary item without a sign, would hold as another number";
+    assert_eq!(outcome_in(&[&free_fixture("oo-unordered-one-mf")], Dialect::MicroFocus), format!("{shown}{refused}"));
+}
+
 /// [MF] Dependent of the class library is executed from its pages (cldepn00), unless its source is
 /// in the run, as dependnt.cbl of Personal COBOL for Windows 1.1: then a class which inherits from it
 /// gets the methods of that source, as from any class of the run ("Dependent is class

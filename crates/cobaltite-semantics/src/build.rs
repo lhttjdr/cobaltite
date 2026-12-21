@@ -1078,14 +1078,13 @@ impl DataBuilder<'_> {
             };
             self.refused_in_types(&value, text);
         }
-        // What the qualifiers of SAME AS stand for, from the inside out, among the items of the
-        // program of the type, which may be one around this one.
-        let of: Vec<(Option<String>, Option<ItemId>)> = match qualifiers.is_empty() {
-            true => Vec::new(),
-            false => {
-                let typed = if program == self.before.len() { &*self.p } else { &self.before[program] };
-                typed.items.iter().map(|x| (x.name.clone(), x.parent)).collect()
-            }
+        // What the qualifiers of SAME AS stand for, from the inside out, among the items and files
+        // of the program of what it names. That is this one, as SAME AS names an item of this
+        // program (`item_called`); the type of USAGE, which has no qualifiers, may be of one around.
+        let typed = if program == self.before.len() { &*self.p } else { &self.before[program] };
+        let (of, files): (Vec<(Option<String>, Option<ItemId>)>, Vec<String>) = match qualifiers.is_empty() {
+            true => (Vec::new(), Vec::new()),
+            false => (typed.items.iter().map(|x| (x.name.clone(), x.parent)).collect(), typed.files.iter().map(|f| f.name.clone()).collect()),
         };
         let mut around = of.get(source).and_then(|s| s.1);
         for q in &qualifiers {
@@ -1093,7 +1092,7 @@ impl DataBuilder<'_> {
             while around.is_some_and(|i| of[i].0.as_ref() != Some(&name)) {
                 around = around.and_then(|i| of[i].1);
             }
-            let file = || self.p.files.iter().position(|f| f.name == name).map(Definition::File);
+            let file = || files.iter().position(|f| *f == name).map(Definition::File);
             if let Some(definition) = around.map(Definition::Item).or_else(file) {
                 let outcome = Outcome::Resolved(Target { program, definition });
                 self.p.references.push(Reference { name, qualifiers: Vec::new(), node: q.clone(), outcome });

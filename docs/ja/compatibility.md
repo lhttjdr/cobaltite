@@ -1389,7 +1389,12 @@ Dependent を継承する COBOL で書かれたクラス。`Dependent is class "
 
 クラスオブジェクトはこれらのメッセージを理解しません。"The notification scheme only works for instances and not classes"（cldepn00）だからです。
 
-Dependent のソースが実行の中にあるとき（`dependnt.cbl` そのものなど）は、それがファイル `dependnt` のクラスで、そのメソッドが実行されます。Base と `base.cbl` も同じです。インタプリタとコンパイルされたプログラムがそうします（テスト `micro_focus_dependent_of_the_run_pcw`、`oo-dependent-source-mf`）。Java への変換はまだクラスライブラリのメソッドを使います。
+Dependent のソースが実行の中にあるとき（`dependnt.cbl` そのものなど）は、それがファイル `dependnt` のクラスで、そのメソッドが実行されます。Base と `base.cbl` も同じです。インタプリタ、コンパイルされたプログラム、Java への変換がそうします（テスト `micro_focus_dependent_of_the_run_pcw`、`oo-dependent-source-mf`、cobaltite-java の `dependent_of_the_run_pcw`）。Base と `base.cbl` も同じコードによりますが、テストはインタプリタでクラスライブラリそのものを使うものだけです（`class_library_classes_run_pcw`）。
+
+Personal COBOL 1.1 のクラスライブラリのうち 5 つのクラスがそのまま実行されます。それぞれに、よりどころのページを挙げたドライバがあります：delegate、recurset、text、event、dependnt（cobaltite-interp のテスト `class_library_classes_run_pcw`）。
+
+- ソースは `reference/` か COBALTITE_PCW が指すフォルダから読みます。ソースはリポジトリにないので、なければ "Skipped" と出します。
+- ライブラリの残りがまだ当たる問題は [todo.md](../todo.md) の "Executing whole programs of the references" にあります。
 
 拒否するもの：
 
@@ -1843,7 +1848,7 @@ SortedCollection（`sortedcollection is class "srtdclln"`、Server Express 4.0 S
 
 Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が継承する Collection のメソッド：
 
-- `asBag`、`asValueSet`、`asIdentitySet`（clcoll04、clcoll08、clcoll05）、`asArray` と `asOrderedCollection`（clcoll03、clcoll12）。Bag、ValueSet、IdentitySet では要素が 1 つ以下のときだけ実行します。その順序を述べるページがないからです（Personal COBOL 1.1 の dependnt.cbl がその依存オブジェクトについて呼び出します）。
+- `asBag`、`asValueSet`、`asIdentitySet`（clcoll04、clcoll08、clcoll05）、`asArray` と `asOrderedCollection`（clcoll03、clcoll12）。Bag、ValueSet、IdentitySet では要素が 1 つ以下のときだけ実行します。その順序を述べるページがないからです（Personal COBOL 1.1 の dependnt.cbl がその依存オブジェクトについて呼び出します。テスト `micro_focus_unordered_with_one_element_or_none_pcw`、`oo-unordered-one-mf`）。
 - テンプレートで判定する `isCompatible`（clcoll0r）。
 - 各要素に `add` または `remove` を送る `addAll` と `removeAll`（clcoll02、clcoll0y、cldyar02）。そのため Array は clarrd01 と clseqn0v の例外を起こします。
 - `indexOf`（要素がなければ 0、clcoll0q）。
@@ -1856,7 +1861,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が�
 
 ページにないところは Personal COBOL for Windows 1.1 の collectn.cbl、sequence.cbl、bag.cbl と同じです。
 
-メソッドが PIC S9(9) COMP-5 で返す数（`size` など）は、0 以上なら符号のない 4 バイトの 2 進項目（dependnt.cbl の `pic x(4) comp-5` など）にも入ります。RETURNING の後の項目は、呼び出されるプログラムと同じく、メソッドが結果を置く場所で（HRLHLHOOXT07）、バイトは同じだからです。インタプリタとコンパイルされたプログラムがそうします。Java はまだ拒否します。
+メソッドが PIC S9(9) COMP-5 で返す数（`size` など）は、0 以上なら符号のない 4 バイトの 2 進項目（dependnt.cbl の `pic x(4) comp-5` など）にも入ります。RETURNING の後の項目は、呼び出されるプログラムと同じく、メソッドが結果を置く場所で（HRLHLHOOXT07）、バイトは同じだからです。インタプリタ、コンパイルされたプログラム、Java がそうします（テスト `micro_focus_unordered_with_one_element_or_none_pcw`、`oo-unordered-one-mf`）。0 未満は拒否します。その項目ではバイトが別の数になり、メソッドがそれを返すと述べるページはないからです。
 
 コレクションは、持っている要素に、渡された要素を引数として "equal" を送ります。COBOL で書かれた "equal" は実行します（collectn.cbl と dynarray.cbl の isat の "invoke anelement2 as object "equal" using anelement"、OO Programming with Object COBOL 7.1、clbase0t）。Array、OrderedCollection、SortedCollection は、そのソースと同じ回数、同じ順序で送ります（テスト `micro_focus_collections_send_equal`）：
 

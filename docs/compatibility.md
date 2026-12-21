@@ -2240,7 +2240,12 @@ Classes written in COBOL which inherit from Dependent, `Dependent is class "depe
 
 A class object, as "The notification scheme only works for instances and not classes" (cldepn00), does not understand them.
 
-When the source of Dependent is in the run, as `dependnt.cbl` itself, that is the class of the file `dependnt`, and its methods are executed instead; the same holds for Base and `base.cbl`. The interpreter and compiled programs do so (tests `micro_focus_dependent_of_the_run_pcw`, `oo-dependent-source-mf`); the Java translation still takes those of the class library.
+When the source of Dependent is in the run, as `dependnt.cbl` itself, that is the class of the file `dependnt`, and its methods are executed instead; the same holds for Base and `base.cbl`. The interpreter, compiled programs and the Java translation do so (tests `micro_focus_dependent_of_the_run_pcw`, `oo-dependent-source-mf`, `dependent_of_the_run_pcw` of cobaltite-java). For Base and `base.cbl` this rests on the same code, but it is tested only in the interpreter, with the class library itself (`class_library_classes_run_pcw`).
+
+Five classes of the Personal COBOL 1.1 class library run as they are, each with a driver that names the pages it rests on: delegate, recurset, text, event and dependnt (test `class_library_classes_run_pcw` of cobaltite-interp).
+
+- It reads the sources from `reference/` or from the folder that COBALTITE_PCW names, and says "Skipped" without them, as they are not in the repository.
+- What the rest of the library still meets is in [todo.md](todo.md), "Executing whole programs of the references".
 
 Refused:
 
@@ -2694,7 +2699,7 @@ Refused:
 
 The methods of Collection which a Bag, a ValueSet, an IdentitySet, an Array, an OrderedCollection and a SortedCollection inherit:
 
-- `asBag`, `asValueSet` and `asIdentitySet` (clcoll04, clcoll08, clcoll05), `asArray` and `asOrderedCollection` (clcoll03, clcoll12), of a Bag, a ValueSet or an IdentitySet only with one element or none, as no page tells their order (dependnt.cbl of Personal COBOL 1.1 asks it of its dependents);
+- `asBag`, `asValueSet` and `asIdentitySet` (clcoll04, clcoll08, clcoll05), `asArray` and `asOrderedCollection` (clcoll03, clcoll12), of a Bag, a ValueSet or an IdentitySet only with one element or none, as no page tells their order (dependnt.cbl of Personal COBOL 1.1 asks it of its dependents; tests `micro_focus_unordered_with_one_element_or_none_pcw`, `oo-unordered-one-mf`);
 - `isCompatible`, by the template (clcoll0r);
 - `addAll` and `removeAll`, which send `add` and `remove` with each element (clcoll02, clcoll0y, cldyar02), so an Array raises the exceptions of clarrd01 and clseqn0v;
 - `indexOf`, 0 if the element is not there (clcoll0q);
@@ -2707,7 +2712,7 @@ The methods of Collection which a Bag, a ValueSet, an IdentitySet, an Array, an 
 
 Where the pages are silent, as collectn.cbl, sequence.cbl and bag.cbl of Personal COBOL for Windows 1.1 have them.
 
-A number which a method gives back in PIC S9(9) COMP-5, as `size`, also goes into a binary item of four bytes without a sign, as `pic x(4) comp-5` of dependnt.cbl, when it is not below zero: the item after RETURNING is where the method puts it, as for a program which is called (HRLHLHOOXT07), and the bytes are the same. In the interpreter and compiled programs; Java still refuses it.
+A number which a method gives back in PIC S9(9) COMP-5, as `size`, also goes into a binary item of four bytes without a sign, as `pic x(4) comp-5` of dependnt.cbl, when it is not below zero: the item after RETURNING is where the method puts it, as for a program which is called (HRLHLHOOXT07), and the bytes are the same. In the interpreter, compiled programs and Java (tests `micro_focus_unordered_with_one_element_or_none_pcw`, `oo-unordered-one-mf`). Below zero it is refused: there the bytes would be another number, which no page says the method gives.
 
 A collection sends "equal" to the element which it holds, with the one which it is given, and an "equal" written in COBOL is executed ("invoke anelement2 as object "equal" using anelement", isat of collectn.cbl and dynarray.cbl; OO Programming with Object COBOL 7.1; clbase0t). An Array, an OrderedCollection and a SortedCollection send it as many times, and in the order, of their source (test `micro_focus_collections_send_equal`):
 

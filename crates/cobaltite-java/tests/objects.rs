@@ -425,6 +425,26 @@ fn dependent() {
     check("oo-dependent", fixture("oo-dependent-mf"));
 }
 
+/// The source of Dependent in the run, as dependnt.cbl of Personal COBOL 1.1, is the class of the
+/// file "dependnt" (cldepn00), as `micro_focus_dependent_of_the_run_pcw` of the interpreter.
+#[test]
+fn dependent_of_the_run_pcw() {
+    let source = |name: &str| {
+        let path = format!("{}/../../apps/cobaltite-cli/tests/compile/dependent-source/{name}.cbl", env!("CARGO_MANIFEST_DIR"));
+        free(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}")))
+    };
+    let group = vec![fixture("oo-dependent-source-mf"), source("dependnt"), source("model")];
+    check_groups_by("oo-dependent-source", &[group], &[], Dialect::MicroFocus);
+}
+
+/// "asArray" and "asOrderedCollection" (clcoll03, clcoll12) of a Bag, a ValueSet and an
+/// IdentitySet with one element or none, and "size" and "compareTo" into a binary item without a
+/// sign (HRLHLHOOXT07), as `micro_focus_unordered_with_one_element_or_none_pcw` of the interpreter.
+#[test]
+fn unordered_with_one_element_or_none_pcw() {
+    check("oo-unordered-one", fixture("oo-unordered-one-mf"));
+}
+
 /// Dependents of objects of the class library which inherit from Dependent: a CharacterArray and
 /// an OrderedCollection, which are Collections (clcoll00), and a Callback, an entryCallback
 /// (clentr00); "addDependent" (cldepn01), "changed" (cldepn02), "removeDependent" (cldepn07); and

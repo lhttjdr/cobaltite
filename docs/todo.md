@@ -90,19 +90,12 @@ for Pro\*COBOL").
    - 2026-12-21: all 76 parse with `check --dialect MF:OC4.1 --preprocess` (and `MF`); guibase.cbl, superclass of 35 GUI classes, was the last: a method with neither DATA DIVISION nor WORKING-STORAGE SECTION header (now taken at levels 10, 20, 21; test `micro_focus_method_without_data_headers`). horiscrl and vertscrl inherit scrollbr, which is not in the folder.
 
    Tally of 2026-12-21, at the level of this code: `cobaltite run --dialect MF:OC4.1 --rules MF --preprocess -I
-   copybooks`, the sources in the order of their inheritance, gives 98 messages (441 before the two fixes below;
-   1212 at first). Done: level-78 constants of the class object, also through `WITH DATA` (compatibility.md, "WITH
-   DATA"); the difference of two offsets in one record, `NEXT - START OF R` outside the LINKAGE SECTION, as the GUI
-   classes have (test `constants_with_offsets_in_one_record_hrlhlhpdf40r`); a typedef of a method of the same name as
-   one of its class, as guibase.cbl has (test `types_of_a_contained_program_lrclan`). At the default level (Visual
+   copybooks`, the sources in the order of their inheritance, gives 98 messages. At the default level (Visual
    COBOL 11.0) more come from `$SET MFOO`, `LINKCOUNT`, `NOSMALLDD` and method WORKING-STORAGE without
    OOCTRL(-W). The test `class_library_refusals_pcw` pins these 98 (`tests/pcw/library-refusals.txt` of
    cobaltite-interp; it reads the sources from `reference/` or COBALTITE_PCW, and says "Skipped" without them).
 
-   Executed with the expected results, on the Base of the run (`WITH DATA` from it gives the two constants of
-   base.cbl), each with a driver naming the pages it rests on (test `class_library_classes_run_pcw`): delegate,
-   recurset, text, event and dependnt (with the source of Dependent, as the run now takes the source of Dependent or
-   Base where it is there). Not yet: nil (no driver yet), alarm (PANELS2), callback (an address set of its
+   Not yet executed with expected results (test `class_library_classes_run_pcw` has those which are): nil (no driver yet), alarm (PANELS2), callback (an address set of its
    `RETURNING` item), exptnmgr (class initialization code, below), systemd and persist (classes not in
    CLASS-CONTROL), and the classes which need refused ones (collections, intrinsic data, GUI).
 
