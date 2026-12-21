@@ -304,8 +304,10 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
 - The lines are read as FORMAT and IRECLEN of Pro\*COBOL say: with FORMAT=ANSI, the default, only in the format
   FIXED, with FORMAT=VARIABLE (from 11.1 on) in the format VARIABLE, and no text after column IRECLEN; another
-  program is not executed. FORMAT=TERMINAL and COMP5 are refused ([COMP5 and FORMAT](input.md#comp5-and-format);
-  tests `pro_cobol_format_and_ireclen` and `input_line_problems_by_counting`).
+  program is not executed. Columns and IRECLEN count bytes of `--encoding` (indirect evidence, decided by the user
+  on 2026-12-22); a source in UTF-8 has only ASCII from 11.1 on, comments included (GUID-E8EED541). FORMAT=TERMINAL
+  and COMP5 are refused ([COMP5 and FORMAT](input.md#comp5-and-format); tests `pro_cobol_format_and_ireclen` and
+  `input_line_problems_by_counting`).
 - ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
   [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 19, 21, 23 or 26, which does part of
   the language yet; its statements of SQL go to the database, or get the answers of the description. Some statements

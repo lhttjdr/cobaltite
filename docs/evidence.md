@@ -1294,7 +1294,8 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
   - Pro\*COBOL Precompiler for Windows NT and Windows 95/98, Getting Started, 8.1.5 (A67993-01), chapter 2, https://docs.oracle.com/cd/A69464_01/nt_815/server.815/a67993/Output/ch2.htm: the same table for Fujitsu and Micro Focus; the configuration file of 8.1.5 "has the following option: comp5=yes". No default for the option itself.
   - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
   - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
-- **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column 72 with ANSI or after IRECLEN with VARIABLE.
+- **Columns 73 to 80 with FORMAT=ANSI, 2026-12-22.** Only 8.0.5 speaks of them: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Programmer's Guide 8.0.5, 3-2). The guides 8.1.5, 9.2, 10.2, 11.2, 12.2, 19, 23 and 26 only give area B, columns 12 to 72 (10.2, 2-8; 26, GUID-776F3ADD), and are silent on columns 73 to 80. Cobaltite follows 8.0.5 and ignores them without a remark.
+- **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column IRECLEN.
 
 <a id="openesql-odbc"></a>
 

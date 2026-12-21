@@ -108,7 +108,7 @@ pub struct LineProblem {
     /// Problems of one kind are told once, with how many lines have them.
     pub kind: &'static str,
     pub text: String,
-    /// Whether a program with it is not executed; otherwise it is a remark.
+    /// Whether a program with it is not executed; the others are not told.
     pub refused: bool,
 }
 
@@ -162,22 +162,13 @@ impl CompilerDirectives {
     /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
     /// kind of problem with the first line which has it, and how many more have it.
     pub fn precompiler_problems(&self) -> Vec<String> {
-        self.precompiler_found(true)
-    }
-
-    /// The same for the remarks.
-    pub fn precompiler_remarks(&self) -> Vec<String> {
-        self.precompiler_found(false)
-    }
-
-    fn precompiler_found(&self, refused: bool) -> Vec<String> {
         let Some(lines) = &self.precompiler_lines else { return Vec::new() };
         let more = |n: usize| match n {
             1 => String::new(),
             2 => " (and 1 more line)".to_string(),
             n => format!(" (and {} more lines)", n - 1),
         };
-        lines.problems.iter().filter(|(p, _)| p.refused == refused).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
+        lines.problems.iter().filter(|(p, _)| p.refused).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
     }
 
     fn check_precompiler_line(&mut self, line: &[Data]) {
@@ -557,7 +548,7 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
         SourceFormat::VARIABLE => (text.get(6).copied(), text.get(7..).unwrap_or(&[])),
     };
     if indicator.is_some_and(|c| c == '*' || c == '/') {
-        return before;
+        return Exec { touched: before.inside, ..before };
     }
     // Whether the line has words of a block: inside one at its start, or where one starts.
     let mut exec = Exec { touched: before.inside, ..before };

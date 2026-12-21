@@ -1,4 +1,4 @@
-//! The options of the preompiler of Pro*COBOL which change what a program does, as the
+//! The options of the precompiler of Pro*COBOL which change what a program does, as the
 //! Pro*COBOL Programmer's Guide 10.2 has them in chapter 14 (cited by page).
 //!
 //! MODE is a macro option: it sets the micro options of Table 14-1, unless they are given at the
@@ -169,11 +169,20 @@ pub struct InputLines {
     pub variable: bool,
     /// IRECLEN, "the record length of the input file", 80 by default.
     pub ireclen: u32,
+    /// From 11.1 on, and without a release: "Pro*COBOL does not support source code written with
+    /// Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII
+    /// code" (11.1, B28428-03, 4-30; 26, GUID-E8EED541).
+    #[serde(default = "ascii_only")]
+    pub ascii_only: bool,
+}
+
+fn ascii_only() -> bool {
+    true
 }
 
 impl Default for InputLines {
     fn default() -> InputLines {
-        InputLines { variable: false, ireclen: 80 }
+        InputLines { variable: false, ireclen: 80, ascii_only: true }
     }
 }
 
@@ -220,6 +229,7 @@ pub fn input_lines(levels: &[&[String]], release: Option<u16>) -> Result<InputLi
     if let Some(release) = release.filter(|r| lines.variable && *r < 1101) {
         return Err(format!("FORMAT=VARIABLE is only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-17; 10.2, 14-16 has only ANSI and TERMINAL), and this is {}.{}", release / 100, release % 100));
     }
+    lines.ascii_only = release.is_none_or(|r| r >= 1101);
     if lines.ireclen > oreclen {
         return Err(format!("not supported: IRECLEN={} above ORECLEN={oreclen}, as \"The value you specify for IRECLEN should not exceed the value of ORECLEN\" (26, GUID-251BA944; 10.2, 14-19), whose default is 80 (26, GUID-0CB1B401)", lines.ireclen));
     }
@@ -236,22 +246,32 @@ pub struct InputLine<'a> {
     pub in_block: bool,
     /// Whether it had a tab.
     pub tab: bool,
+    /// The columns which Cobaltite gives a character which is not ASCII: one, or two for one of
+    /// full width (`cobaltite_cobol::util::char_width_in_columns`).
+    pub width: fn(char) -> usize,
+    /// The encoding in which the source is read (`--encoding`); `None` is UTF-8.
+    pub encoding: Option<&'a str>,
 }
 
 /// A problem of an [`InputLine`]: its kind, which is told once, its text, and whether the program is
-/// refused for it (otherwise it is a remark).
+/// refused for it (no check gives a problem which is not refused yet).
 pub type InputLineProblem = (&'static str, String, bool);
 
-/// What [`InputLines`] refuses of a line which Pro*COBOL reads, or remarks on.
+/// What [`InputLines`] refuses of a line which Pro*COBOL reads. Text in columns 73 to 80 of a block
+/// in FIXED is not among them: Pro*COBOL ignores it, "columns 73 through 80 are ignored" (Programmer's
+/// Guide 8.0.5, 3-2), where the later guides only say that EXEC SQL "must be placed in area B (columns
+/// 12 through 72)" (10.2, 2-8; 26, GUID-776F3ADD), and so does Cobaltite, as FIXED does.
 /// - The format: with FORMAT=ANSI only FIXED, whose program text ends at column 72 as area B of ANSI
 ///   does (Coding Areas, GUID-776F3ADD; 10.2, 2-8); with FORMAT=VARIABLE only VARIABLE.
 /// - Text after column IRECLEN (GUID-251BA944), and after column 250, where Cobaltite's VARIABLE ends.
-/// - What no guide tells how to count: a tab in a block of EXEC SQL, and characters of more than one
-///   byte where the column of the text, counted in characters or in bytes (up to those of UTF-8, the
-///   most of the usual encodings), would be on either side of column 72 in a block, or of IRECLEN.
-/// - A remark on text in columns 73 to 80 of a block in FIXED, which Pro*COBOL ignores: "columns 73
-///   through 80 are ignored" (Programmer's Guide 8.0.5, 3-2), where the later guides only say that
-///   EXEC SQL "must be placed in area B (columns 12 through 72)" (10.2, 2-8; 26, GUID-776F3ADD).
+/// - A tab in a block of EXEC SQL, as no page tells its column.
+/// - Columns count bytes of the encoding of the source (the user's decision of 2026-12-22, on indirect
+///   evidence: the fixed bugs 265143 and 606918 cut lines by bytes, Pro*C reads its source as bytes of
+///   NLS_LANG by COMP_CHARSET, and GUID-776F3ADD leaves the format of lines to the compiler; evidence.md,
+///   procobol-multibyte-columns): text after IRECLEN in bytes, and in a block in FIXED a character in
+///   another area by its bytes than by the columns of Cobaltite.
+/// - In UTF-8: from 11.1 on any character which is not ASCII (GUID-E8EED541); before, where counting
+///   bytes or columns would differ at IRECLEN or at an area of a block, as no guide tells which.
 pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLineProblem> {
     let mut out = Vec::new();
     // A line without text is the same in all formats.
@@ -268,26 +288,62 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
     if line.tab && line.in_block {
         out.push(("tab", "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944)".to_string(), true));
     }
-    let last = end + 1;
+    let utf8 = cobaltite_core::util::is_utf8(line.encoding);
+    if utf8 && lines.ascii_only && !line.text.iter().all(char::is_ascii) {
+        out.push(("unicode", "not supported: a character which is not ASCII in a source of Pro*COBOL read as UTF-8, also in a comment: \"Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code\" (Programmer's Guide 11.1, B28428-03, 4-30; 26, GUID-E8EED541); read a source in Shift_JIS or EUC with --encoding".to_string(), true));
+        return out;
+    }
+    // The column of each character, as Cobaltite reads it (two for one of full width) and in bytes
+    // of the encoding of the source: Pro*COBOL counts bytes (the user's decision of 2026-12-22, on
+    // indirect evidence: bugs 265143 and 606918, Pro*C COMP_CHARSET, GUID-776F3ADD).
+    let encoding = line.encoding.unwrap_or("UTF-8");
+    let mut columns = Vec::with_capacity(line.text.len());
+    let (mut column, mut byte) = (0, 0);
+    let mut buffer = [0; 4];
+    for &c in line.text {
+        let (width, bytes) = match c.is_ascii() {
+            true => (1, 1),
+            false => match cobaltite_core::util::encode_with(c.encode_utf8(&mut buffer), line.encoding) {
+                Ok(bytes) => ((line.width)(c), bytes.len()),
+                Err(_) => {
+                    out.push(("bytes", format!("not supported: the character U+{:04X} in a line of Pro*COBOL, whose bytes in {encoding} are not known, so neither is the column of the text after it, which Pro*COBOL counts in bytes", c as u32), true));
+                    return out;
+                }
+            },
+        };
+        columns.push((column + 1, byte + 1, column + width, byte + bytes));
+        column += width;
+        byte += bytes;
+    }
+    let (_, _, last, last_byte) = columns[end];
     let ireclen = lines.ireclen as usize;
-    if last > ireclen {
+    let unknown = "and no guide tells whether Pro*COBOL before 11.1 counts characters or bytes in a source in UTF-8";
+    if last > ireclen && (utf8 || last == last_byte) {
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond IRECLEN={ireclen}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it"), true));
+    } else if last_byte > ireclen {
+        out.push(match utf8 {
+            true => ("multibyte", format!("not supported: characters of more than one byte in a line of Pro*COBOL, whose text ends in column {last}, within IRECLEN={ireclen} (26, GUID-251BA944), as Cobaltite counts columns, and in column {last_byte} counted in bytes of UTF-8, {unknown}"), true),
+            false => ("IRECLEN", format!("not supported: text in column {last_byte} of a line of Pro*COBOL counted in bytes of {encoding}, beyond IRECLEN={ireclen}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it"), true),
+        });
     } else if lines.variable && last > 250 {
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (compatibility.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
     }
-    // The column of the end of the text up to `upto` characters, in characters and in bytes of UTF-8.
-    let columns = |upto: usize| {
-        let text = &line.text[..upto.min(line.text.len())];
-        text.iter().rposition(|c| !c.is_whitespace()).map(|i| (i + 1, text[..=i].iter().map(|c| c.len_utf8()).sum::<usize>()))
+    // In a block in FIXED: each character in the same area counted in bytes as in the columns of
+    // Cobaltite (Coding Areas, GUID-776F3ADD; 10.2, 2-8; columns 73 to 80 ignored, 8.0.5, 3-2).
+    let area = |n: usize| match n {
+        1..=6 => 0,
+        7 => 1,
+        8..=11 => 2,
+        12..=72 => 3,
+        73..=80 => 4,
+        _ => 5,
     };
-    let between = |limit: usize, (chars, bytes): (usize, usize)| chars <= limit && bytes > limit;
-    let fixed_b = line.in_block && format == "FIXED" && columns(72).is_some_and(|c| between(72, c));
-    if fixed_b || columns(usize::MAX).is_some_and(|c| between(ireclen, c)) {
-        let limit = if fixed_b { "72, the end of area B (26, GUID-776F3ADD; 10.2, 2-8)".to_string() } else { format!("IRECLEN={ireclen} (26, GUID-251BA944)") };
-        out.push(("multibyte", format!("not supported: characters of more than one byte in a line of Pro*COBOL, whose text ends before column {limit} counted in characters but may end after it counted in bytes, and no guide tells which Pro*COBOL counts"), true));
-    }
-    if line.in_block && format == "FIXED" && line.text.iter().skip(72).take(8).any(|c| !c.is_whitespace()) {
-        out.push(("identification", "text in columns 73 to 80 of a line of EXEC SQL, which Pro*COBOL ignores: \"columns 73 through 80 are ignored\" (Programmer's Guide 8.0.5, 3-2; the later guides put EXEC SQL in area B, \"columns 12 through 72\", 10.2, 2-8, 26, GUID-776F3ADD), and so does Cobaltite".to_string(), false));
+    let moved = line.text.iter().zip(&columns).find(|(c, (column, byte, _, _))| !c.is_whitespace() && area(*column) != area(*byte));
+    if let (true, Some((_, (column, byte, _, _)))) = (line.in_block && format == "FIXED", moved) {
+        out.push(("multibyte", match utf8 {
+            true => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, which put text in column {column} as Cobaltite counts columns and in column {byte} counted in bytes of UTF-8, another area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), {unknown}"),
+            false => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, which put text in column {byte} counted in bytes of {encoding}, as Pro*COBOL counts, and in column {column} as Cobaltite reads the format FIXED, another area (Coding Areas, GUID-776F3ADD; 10.2, 2-8)"),
+        }, true));
     }
     out
 }
@@ -563,8 +619,8 @@ mod tests {
     /// 2-12; 26, GUID-776F3ADD).
     #[test]
     fn format_values() {
-        assert_eq!(lines(&[], None), Ok(InputLines { variable: false, ireclen: 80 }));
-        assert_eq!(lines(&["FORMAT=ANSI"], Some(802)), Ok(InputLines::default()));
+        assert_eq!(lines(&[], None), Ok(InputLines { variable: false, ireclen: 80, ascii_only: true }));
+        assert_eq!(lines(&["FORMAT=ANSI"], Some(802)), Ok(InputLines { ascii_only: false, ..InputLines::default() }));
         assert!(lines(&["format=variable"], Some(1101)).unwrap().variable);
         assert!(lines(&["FORMAT=VARIABLE", "FORMAT=ANSI"], Some(2600)).is_ok_and(|l| !l.variable));
         let old = lines(&["FORMAT=VARIABLE"], Some(1002)).unwrap_err();
@@ -586,7 +642,7 @@ mod tests {
     #[test]
     fn ireclen_values() {
         assert_eq!(lines(&["IRECLEN=72"], None).unwrap().ireclen, 72);
-        assert_eq!(lines(&["IRECLEN=300", "ORECLEN=300", "FORMAT=VARIABLE"], Some(2600)), Ok(InputLines { variable: true, ireclen: 300 }));
+        assert_eq!(lines(&["IRECLEN=300", "ORECLEN=300", "FORMAT=VARIABLE"], Some(2600)), Ok(InputLines { variable: true, ireclen: 300, ascii_only: true }));
         let above = lines(&["FORMAT=VARIABLE", "IRECLEN=300"], Some(2600)).unwrap_err();
         assert!(above.contains("IRECLEN=300 above ORECLEN=80") && above.contains("GUID-251BA944") && above.contains("GUID-0CB1B401"), "{above}");
         assert!(lines(&["ORECLEN=60"], None).unwrap_err().contains("IRECLEN=80 above ORECLEN=60"));
@@ -605,7 +661,7 @@ mod tests {
     fn input_line_problems_by_format_and_ireclen() {
         let check = |lines: InputLines, format: &str, text: &str| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: false })
+            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: false, width, encoding: None })
         };
         let only = |found: Vec<InputLineProblem>| -> (&'static str, String) {
             assert_eq!(found.len(), 1, "{found:?}");
@@ -625,52 +681,82 @@ mod tests {
         let (kind, text) = only(check(ansi, "FIXED", &col(81)));
         assert!(kind == "IRECLEN" && text.contains("column 81") && text.contains("IRECLEN=80"), "{text}");
         // IRECLEN below 72 cuts area B too.
-        let short = InputLines { variable: false, ireclen: 60 };
+        let short = InputLines { ireclen: 60, ..InputLines::default() };
         assert!(check(short, "FIXED", &col(60)).is_empty());
         assert!(only(check(short, "FIXED", &col(61))).1.contains("text in column 61 of a line of Pro*COBOL, beyond IRECLEN=60"));
-        let variable = InputLines { variable: true, ireclen: 80 };
+        let variable = InputLines { variable: true, ..InputLines::default() };
         assert!(check(variable, "VARIABLE", &col(80)).is_empty());
         assert!(only(check(variable, "VARIABLE", &col(81))).1.contains("beyond IRECLEN=80"));
         assert!(only(check(variable, "FIXED", &col(8))).1.contains("in the format FIXED with FORMAT=VARIABLE"));
-        let long = InputLines { variable: true, ireclen: 300 };
+        let long = InputLines { variable: true, ireclen: 300, ..InputLines::default() };
         assert!(check(long, "VARIABLE", &col(250)).is_empty());
         assert!(only(check(long, "VARIABLE", &col(251))).1.contains("beyond column 250, where the format VARIABLE of Cobaltite ends"));
     }
 
-    /// What no guide tells how to count is refused: a tab in a block of EXEC SQL, and characters of
-    /// more than one byte where counting in characters or bytes puts the text on either side of
-    /// column 72 in a block (Coding Areas, GUID-776F3ADD) or of IRECLEN (GUID-251BA944). Text in columns
-    /// 73 to 80 of a block is ignored, "columns 73 through 80 are ignored" (Programmer's Guide 8.0.5,
-    /// 3-2), with a remark.
+    /// The columns of Cobaltite: two for a character of full width.
+    fn width(c: char) -> usize {
+        let c = c as u32;
+        if c <= 0xFF || (0xFF61..=0xFFDC).contains(&c) { 1 } else { 2 }
+    }
+
+    /// How the columns are counted (the user's decision of 2026-12-22; evidence.md,
+    /// procobol-multibyte-columns): a tab in a block of EXEC SQL is refused, as no page tells its
+    /// column (GUID-776F3ADD, GUID-251BA944); columns 73 to 80 of a block are ignored, "columns 73
+    /// through 80 are ignored" (Programmer's Guide 8.0.5, 3-2); a source in Shift_JIS or EUC counts
+    /// bytes of its encoding, the unit of bugs 265143 and 606918 and of Pro*C COMP_CHARSET, for
+    /// IRECLEN (GUID-251BA944) and the areas (GUID-776F3ADD); a source in UTF-8 has only ASCII from
+    /// 11.1 on, comments included (11.1, B28428-03, 4-30; 26, GUID-E8EED541), and before is refused
+    /// where counting columns or bytes of UTF-8 would differ.
     #[test]
     fn input_line_problems_by_counting() {
-        let ansi = InputLines::default();
-        let check = |text: &str, in_block: bool, tab: bool| {
+        let check = |lines: InputLines, encoding: Option<&str>, text: &str, in_block: bool, tab: bool| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(ansi, &InputLine { format: "FIXED", text: &text, in_block, tab })
+            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block, tab, width, encoding })
         };
         let kinds = |found: Vec<InputLineProblem>| found.into_iter().map(|(k, _, refused)| (k, refused)).collect::<Vec<_>>();
+        let only = |found: Vec<InputLineProblem>, kind: &str, part: &str| {
+            assert!(found.len() == 1 && found[0].0 == kind && found[0].2 && found[0].1.contains(part), "{kind} {part}: {found:?}");
+        };
+        let ansi = InputLines::default();
+        let old = InputLines { ascii_only: false, ..ansi };
         let sql = "           EXEC SQL DELETE FROM T WHERE ID = 1";
-        assert!(check(sql, true, false).is_empty());
-        assert_eq!(kinds(check(sql, true, true)), [("tab", true)]);
-        assert!(check(sql, false, true).is_empty());
-        // Columns 73 to 80: `OR X=2` there is left out, with a remark; a sequence number too.
+        assert!(check(ansi, None, sql, true, false).is_empty());
+        assert_eq!(kinds(check(ansi, None, sql, true, true)), [("tab", true)]);
+        assert_eq!(kinds(check(ansi, Some("Shift_JIS"), sql, true, true)), [("tab", true)]);
+        assert!(check(ansi, None, sql, false, true).is_empty());
+        // Columns 73 to 80: `OR X=2` there is left out silently; a sequence number too.
         let or = format!("{sql:<72}OR X=2");
-        let found = check(&or, true, false);
-        assert_eq!(found.len(), 1);
-        assert!(!found[0].2 && found[0].1.contains("\"columns 73 through 80 are ignored\" (Programmer's Guide 8.0.5, 3-2"), "{found:?}");
-        assert!(check(&or, false, false).is_empty());
-        // Characters of more than one byte: up to column 72 either way, or not.
-        let near = format!("{:<60}'テスト'", "           EXEC SQL SELECT A FROM T WHERE B =");
-        assert!(check(&near, true, false).is_empty());
-        let far = format!("{:<66}'テスト'", "           EXEC SQL SELECT A FROM T WHERE B =");
-        assert_eq!(far.chars().count(), 71);
-        let found = check(&far, true, false);
-        assert!(found.len() == 1 && found[0].0 == "multibyte" && found[0].1.contains("before column 72, the end of area B"), "{found:?}");
-        // IRECLEN for every line: 80 characters, more bytes.
-        assert!(check("           DISPLAY 'テスト'.", false, false).is_empty());
-        let seq = format!("{:<72}テストテ0001", "           DISPLAY 'A'.");
-        let found = check(&seq, false, false);
-        assert!(found.len() == 1 && found[0].1.contains("before column IRECLEN=80"), "{found:?}");
+        assert!(check(ansi, None, &or, true, false).is_empty());
+        assert!(check(ansi, None, &or, false, false).is_empty());
+
+        // UTF-8 from 11.1 on: only ASCII, in a comment too (GUID-E8EED541).
+        let literal = |before: usize| format!("{:<before$}'テスト'", "           EXEC SQL SELECT A FROM T WHERE B =");
+        only(check(ansi, None, &literal(60), true, false), "unicode", "GUID-E8EED541");
+        only(check(ansi, Some("UTF-8"), "      * テスト", false, false), "unicode", "B28428-03, 4-30");
+        assert!(lines(&[], Some(1101)).unwrap().ascii_only && lines(&[], None).unwrap().ascii_only);
+        assert!(!lines(&[], Some(1002)).unwrap().ascii_only);
+        // UTF-8 before 11.1: refused where the columns of Cobaltite and the bytes differ at an area of
+        // a block or at IRECLEN.
+        assert!(check(old, None, &literal(60), true, false).is_empty());
+        only(check(old, None, &literal(64), true, false), "multibyte", "in column 72 as Cobaltite counts columns and in column 75 counted in bytes of UTF-8");
+        assert!(check(old, None, &literal(64), false, false).is_empty());
+        assert!(check(old, None, &format!("{:<72}テス01", "           DISPLAY 'A'."), false, false).is_empty());
+        only(check(old, None, &format!("{:<72}テスト01", "           DISPLAY 'A'."), false, false), "multibyte", "in column 80, within IRECLEN=80");
+
+        // Shift_JIS: bytes as the columns of Cobaltite, so a sequence number in columns 73 to 80 after
+        // Japanese text is where Pro*COBOL has it (GUID-776F3ADD, bug 265143).
+        let sjis = Some("Shift_JIS");
+        let numbered = format!("{}{}00000010", literal(60), " ".repeat(4));
+        assert_eq!(numbered.chars().count(), 77);
+        assert!(check(ansi, sjis, &numbered, true, false).is_empty());
+        assert!(check(ansi, Some("EUC-JP"), &numbered, true, false).is_empty());
+        only(check(ansi, sjis, &format!("{:<72}テストテ0", "           DISPLAY 'A'."), false, false), "IRECLEN", "text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
+        // EUC: a katakana of half width has two bytes, so the text after it is in another area.
+        let kana = format!("{:<64}'{}'", "           EXEC SQL SELECT A FROM T WHERE B =", "ｱ".repeat(6));
+        only(check(ansi, Some("EUC-JP"), &kana, true, false), "multibyte", "in column 74 counted in bytes of EUC-JP, as Pro*COBOL counts, and in column 70 as Cobaltite reads the format FIXED");
+        assert!(check(ansi, sjis, &kana, true, false).is_empty());
+        only(check(ansi, Some("EUC-JP"), &format!("{:<70}{}", "           DISPLAY 'A'.", "ｱ".repeat(6)), false, false), "IRECLEN", "column 82 of a line of Pro*COBOL counted in bytes of EUC-JP");
+        // Bytes which were no character: their column in bytes is not known.
+        only(check(ansi, sjis, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD");
     }
 }

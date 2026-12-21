@@ -232,6 +232,12 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
         NUMBER stays refused: Oracle Free 23.26.4 makes a NUMBER shown as ~.
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
+41. A lint rule of the group SQL (a new code `SQL0nn`, `lint.sql.<name>`, source Oracle) which shows text in
+    columns 73 to 80 of a line of EXEC SQL with FORMAT=ANSI. Pro\*COBOL ignores that text, "columns 73
+    through 80 are ignored" (Programmer's Guide 8.0.5, 3-2), and so does Cobaltite without a remark
+    ([input.md](input.md#comp5-and-format), ledger T0123); the rule would show a statement cut there. It needs
+    the source text, as the identification area is not in the tree which the lint rules read.
+
 
 `PREPROCESS(cobsql)` of Micro Focus is still refused. The manuals have been searched (ledger T0070), and the
 facts are in [compatibility.md](compatibility.md#cobsql-of-micro-focus). To be done, each with a test that names

@@ -879,7 +879,7 @@ FORMAT は Pro\*COBOL がソースを読む形式で、Cobaltite がそれを読
 
 | 値 | マニュアル | Cobaltite の扱い |
 |---|---|---|
-| `ANSI`（既定値） | 1 から 6 桁目は一連番号、7 桁目は標識領域、A 領域は 8 から 11 桁目、B 領域は 12 から 72 桁目（26、Coding Areas、GUID-776F3ADD；10.2、2-8）。8.0.5 には「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」ともあります（Programmer's Guide 8.0.5、3-2）。後のガイドは括弧内を削り、73 から 80 桁目には触れません | FIXED 形式だけを受け付けます。FIXED のプログラム本文も 72 桁目で終わります。73 から 80 桁目は 8.0.5 のとおり無視します。後のガイドが触れない点は古いガイドに従うためです。EXEC SQL のブロックでそこにテキストがあれば、切れた文が見過ごされないよう注意を出します。| FIXED 形式だけを受け付けます。FIXED のプログラム本文も 72 桁目で終わり、73 から 80 桁目は見出し領域です。FORMAT を指定しない場合も同じです（ユーザーが 2026-12-22 に決定）。FREE、VARIABLE、TANDEM 形式で読む行は拒否します。Micro Focus の `$SET SOURCEFORMAT` の後の行も同じです |
+| `ANSI`（既定値） | 1 から 6 桁目は一連番号、7 桁目は標識領域、A 領域は 8 から 11 桁目、B 領域は 12 から 72 桁目（26、Coding Areas、GUID-776F3ADD；10.2、2-8）。8.0.5 には「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」ともあります（Programmer's Guide 8.0.5、3-2）。後のガイドは括弧内を削り、73 から 80 桁目には触れません | FIXED 形式だけを受け付けます。FIXED のプログラム本文も 72 桁目で終わります。73 から 80 桁目は 8.0.5 のとおり無視します。後のガイドが触れない点は古いガイドに従うためです。FIXED 形式もこれらの桁を除くため、何も知らせません（そこのテキストを示す lint 規則は todo.md に未着手として載せています）。FORMAT を指定しない場合も同じです（ユーザーが 2026-12-22 に決定）。FREE、VARIABLE、TANDEM 形式で読む行は拒否します。Micro Focus の `$SET SOURCEFORMAT` の後の行も同じです |
 | `TERMINAL` | 1.8 と 8.0.5：1 から 6 桁目は「are dropped」（8.0.5 では「are omitted」）、「making column 7 the leftmost column」（Pro\*COBOL Supplement 1.8、A42524-1、第 1 章 Coding Area；Programmer's Guide 8.0.5、3-2）。8.1.5 から 26：「COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area」（8.1.5、2-12；26、GUID-776F3ADD） | 拒否します。リリースによって説明が 2 通りあり、Cobaltite は TERMINAL 形式を読まないためです（[compatibility.md](compatibility.md) を参照） |
 | `VARIABLE` | 11.1 から（11.1、14-17；26、GUID-B054DAC4）。「Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options」（26、5.7 Flexible B Area Length、GUID-B871F7A4；11.1、5-16）。VARIABLE だけのときの行の長さは書かれていないので、行の長さは IRECLEN です | VARIABLE 形式です。形式を指定しない場合はこれにし、ほかの形式で読む行は拒否します。11.1 より前のリリースでは拒否します（`--sql oracle:10.2`）。1 行は IRECLEN 桁、既定値で 80 桁です |
 
@@ -897,7 +897,13 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
 | ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN の既定値は 80（26、GUID-0CB1B401） | IRECLEN が ORECLEN より大きければ拒否します（ユーザーが 2026-12-22 に決定）。FORMAT=VARIABLE の例は ORECLEN なしで IRECLEN=300 を指定しており（26、GUID-B871F7A4）、これと矛盾します。ここでは ORECLEN=300 以上が必要です |
 
 - IRECLEN 桁より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを書いたページがないためです。FORMAT=ANSI で既定値 80 なら、行の 73 から 80 桁目は見出し領域で、その後にテキストは置けません。
-- タブや複数バイトの文字を Pro\*COBOL が何桁と数えるかを書いたガイドはありません。そのため EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも同じです。複数バイトの文字は、文字で数えるかバイトで（多くて UTF-8 のバイト数で）数えるかで、テキストの終わりが 72 桁目（ブロック内）か IRECLEN（すべての行）のどちら側にもなりうるとき拒否します。
+- タブの後のテキストが何桁目になるかを書いたページはないため、EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも同じです。
+- 桁、IRECLEN、ORECLEN は、ソースを読むエンコーディング（`--encoding`）のバイトで数えます。ユーザーが 2026-12-22 に決めました。根拠は間接的で、入力行についてそう書いたページはありません（[evidence.md](evidence.md#procobol-multibyte-columns)）：
+  - バグ 265143 と 606918（8.0.5 と 10.1 の README）は、生成する行をバイトで切ります：「72 *bytes* not columns」；
+  - Pro\*C はソースを NLS_LANG の文字セットのバイトとして読みます（COMP_CHARSET、Pro\*C/C++ 9.2）；
+  - コーディング領域は「can be overridden by your compiler's rules」（26、GUID-776F3ADD）。
+- そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁まで、EXEC SQL のブロックでは各文字がバイトで数えても Cobaltite が読む桁で数えても同じ領域にあることが条件です。Shift_JIS では両者は常に同じです。EUC の半角カタカナは 2 バイトで 1 桁なので、ブロック内でその後のテキストが別の領域に移ることがあり、そのときは拒否します。
+- UTF-8 として読むソースは、11.1 からコメントも含めて ASCII だけです：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code」（11.1、B28428-03、4-30；26、GUID-E8EED541）。バージョンのない kind もこの規則です。11.1 より前（`oracle:10.2` 以前）では、桁で数えるかバイトで数えるかで IRECLEN やブロックの領域の境目の両側にテキストが来うる行だけを拒否します。どちらで数えるかを書いたガイドがないためです。
 - `format` のないプロジェクトでは、FORMAT=VARIABLE は各ファイル自身の `sql` とオプション（`--precompiler-option` を含む）で形式を決めます。ほかのプリコンパイラや FORMAT=VARIABLE のないオプションでは `[source]` の形式のままです。
 - VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけ成り立ちます。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。IRECLEN がそれより大きいとき、250 桁目より後のテキストはこの限界によって拒否します。
 - FORMAT のページは残りをプラットフォームに任せています：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」

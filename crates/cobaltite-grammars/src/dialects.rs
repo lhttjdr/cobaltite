@@ -990,7 +990,13 @@ impl Dialect {
             Some(_) => {
                 let input = self.pro_cobol_options.input;
                 directives.with_precompiler_lines(move |line| {
-                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab };
+                    // The encoding counts only for a line with a character which is not ASCII.
+                    let encoding = match line.text.iter().all(char::is_ascii) {
+                        true => None,
+                        false => cobaltite_core::util::source_encoding(),
+                    };
+                    let width = |c: char| cobaltite_cobol::util::char_width_in_columns(c) as usize;
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, width, encoding: encoding.as_deref() };
                     let found = cobaltite_rules::oracle::input_line_problems(input, &facts);
                     found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect()
                 })

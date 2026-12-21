@@ -387,11 +387,15 @@ fn pro_cobol_format_and_ireclen() {
     refused(&["--sql", "oracle"], "text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
     // Text in columns 73 to 80 of EXEC SQL is ignored, "columns 73 through 80 are ignored" (Programmer's
     // Guide 8.0.5, 3-2; the later guides put it in area B, columns 12 through 72, 10.2, 2-8, GUID-776F3ADD),
-    // with a remark: the DELETE is executed without `OR X=2`.
+    // and so does Cobaltite, silently: the DELETE is executed without `OR X=2`.
     p.write("or.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n[[sql]]\nstatement = 'DELETE FROM T WHERE ID = 1'\nsqlcode = 0\n");
     p.write("p.cob", &format!("{}{:<72}OR X=2\n           END-EXEC.\n", program(&[]), "           EXEC SQL DELETE FROM T WHERE ID = 1"));
     let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "or.toml", "--sql", "oracle", "p.cob"]);
-    assert!(code == 0 && out == "ABC  \n" && messages.contains("line 10: text in columns 73 to 80 of a line of EXEC SQL, which Pro*COBOL ignores: \"columns 73 through 80 are ignored\" (Programmer's Guide 8.0.5, 3-2"), "{code} {out} {messages}");
+    assert!(code == 0 && out == "ABC  \n" && !messages.contains("73"), "{code} {out} {messages}");
+    // A comment line with a tab after END-EXEC. is not in the block: it runs.
+    p.write("p.cob", &format!("{}           EXEC SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n      *\tcomment\n", program(&[])));
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "or.toml", "--sql", "oracle", "p.cob"]);
+    assert!(code == 0 && out == "ABC  \n", "{code} {out} {messages}");
     // Each line is checked: comment lines and continuation lines too.
     p.write("p.cob", &format!("{}      *{}\n", program(&[]), "C".repeat(74)));
     refused(&["--sql", "oracle"], "line 10: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
@@ -403,6 +407,23 @@ fn pro_cobol_format_and_ireclen() {
     refused(&["--sql", "oracle", "--dialect", "MF"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL");
     p.write("p.cob", &format!("{}           DISPLAY\t'A'.\n", program(&[])));
     assert_eq!(run(&["--sql", "oracle"]), (0, "ABC  \nA\n".into(), String::new()));
+
+    // UTF-8: from 11.1 on only ASCII, in a comment too (Programmer's Guide 11.1, B28428-03, 4-30; 26,
+    // GUID-E8EED541); before 11.1 Japanese text which ends in the same place counted either way runs.
+    p.write("p.cob", &format!("{}      * テスト\n", program(&[])));
+    refused(&["--sql", "oracle"], "line 10: not supported: a character which is not ASCII in a source of Pro*COBOL read as UTF-8, also in a comment");
+    refused(&["--sql", "oracle:11.1"], "GUID-E8EED541");
+    assert_eq!(run(&["--sql", "oracle:10.2"]), (0, "ABC  \n".into(), String::new()));
+    // Shift_JIS: the columns count bytes, so a sequence number in columns 73 to 80 after Japanese text
+    // in EXEC SQL is ignored, where Pro*COBOL has it (GUID-776F3ADD; bug 265143 of the README of 8.0.5).
+    p.write("sjis.toml", "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n");
+    let source = format!("{}{:<60}'@@@@@@'    00000010\n           END-EXEC.\n", program(&[]), "           EXEC SQL DELETE FROM T WHERE NAME =");
+    let at = source.find("@@@@@@").unwrap();
+    // テスト in Shift_JIS: six bytes, as many as columns.
+    let bytes = [source[..at].as_bytes(), b"\x83\x65\x83\x58\x83\x67", source[at + 6..].as_bytes()].concat();
+    std::fs::write(p.0.join("p.cob"), &bytes).unwrap();
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "sjis.toml", "--sql", "oracle", "--encoding", "Shift_JIS", "p.cob"]);
+    assert!(code == 0 && out == "ABC  \n", "{code} {out} {messages}");
 
     // IRECLEN=300 needs ORECLEN=300 (GUID-B871F7A4 gives it alone); Cobaltite's VARIABLE ends at column 250.
     let to = |column: usize| format!("    DISPLAY '{}'.", "X".repeat(column - 22));

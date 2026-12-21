@@ -101,7 +101,7 @@ pub enum SqlCheck {
 
 impl Options {
     /// Those of none given.
-    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80 } };
+    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80, ascii_only: true } };
 
     /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version.
     pub fn of(levels: &[&[String]], version: &str) -> Result<Options, String> {

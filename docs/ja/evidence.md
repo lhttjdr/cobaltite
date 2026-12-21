@@ -1276,7 +1276,8 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - Pro\*COBOL Precompiler for Windows NT and Windows 95/98, Getting Started, 8.1.5（A67993-01）第 2 章、https://docs.oracle.com/cd/A69464_01/nt_815/server.815/a67993/Output/ch2.htm ：Fujitsu と Micro Focus の表は同じです。8.1.5 の構成ファイルは「has the following option: comp5=yes」。オプション自体の既定値はありません。
   - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
   - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
-- **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、ANSI での 72 桁目より後、VARIABLE での IRECLEN より後のテキストがどうなるか。
+- **FORMAT=ANSI での 73 から 80 桁目、2026-12-22。** 触れているのは 8.0.5 だけです：「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」（Programmer's Guide 8.0.5、3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23、26 のガイドは B 領域が 12 から 72 桁目であること（10.2、2-8；26、GUID-776F3ADD）だけを述べ、73 から 80 桁目には触れません。Cobaltite は 8.0.5 に従い、注意を出さずに無視します。
+- **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、IRECLEN 桁より後のテキストがどうなるか。
 
 <a id="openesql-odbc"></a>
 
