@@ -693,9 +693,15 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **RETURNING INTO**（LR 23 第 14 章 RETURNING INTO Clause、14-157 から 14-160。2026-12-21 に実測）。ケースは sql.toml にあります。
   - RETURNING 式 INTO 変数の INSERT、UPDATE、DELETE は行の値を変数に入れ、SQL%ROWCOUNT は 1 です。レコードのターゲットは行の各フィールドを受け取ります。
   - 行がないときはターゲットは元の値のままで、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。RETURNING の式の中の PL/SQL の変数はバインド変数です。
-  - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、そのハンドラーの中では SQL%ROWCOUNT がその文の処理した行数（2）です。
+  - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、最初の行がターゲットに入ります。そのハンドラーの中では SQL%ROWCOUNT は UPDATE と DELETE で 2（二行でも三行でも）、MERGE で 0 で、EXECUTE IMMEDIATE も同じです（2026-12-21 に Oracle AI Database 26ai Free 23.26.4 で、SQL*Plus と sql.toml、cursors.toml で実測）。RETURNING INTO のある静的 MERGE は Oracle 23.26.4 では動きます（実測）が、パーサーは拒否したままです。
   - コンパイルのとき：宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも同じ位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913、文の始まりに SQL Statement ignored が付きます。レコードのフィールド数が式の数と違うときも同じです。
-  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、数値、テキスト、日付以外の型のターゲット（DATE は NLS_DATE_FORMAT のテキストで返る）。
+  - レコードがほかのターゲットと一緒にあると、DML 文の位置に PLS-00494 `coercion into multiple record targets not supported`、最初のターゲットの位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、DML 文の位置に SQL Statement ignored です（2026-12-21 に Oracle AI Database 26ai Free 23.26.4 で実測）：
+    - `INTO r, x`、`INTO x, r`、`INTO r, s`、定数 c の `INTO r, c`、宣言されていない zz の `INTO r, zz` も同じです（PLS-00201 は出ない）；
+    - `RETURNING N INTO r, x` は ORA-00913 ではなく PLS-00494 です：レコードを値の数より先に調べます；
+    - FORALL の中では位置は FORALL ではなく DML 文のものです；
+    - `INTO zz, r` は PLS-00201 と zz の位置の ORA-03057 だけです：レコードの前に誤ったターゲットがあるとそのエラーだけです；
+    - RETURNING BULK COLLECT INTO でも、レコードまたはレコードのコレクションがほかのターゲットと一緒にあると同じです（`INTO r, xs`、`INTO xs, rc`、`INTO rc, rc2`、`INTO rc, zz`）。スカラー x の `INTO x, rc` は文の位置に PLS-00497 と PLS-00494、ORA-03057 が一つで、拒否したままです。
+  - 拒否するもの：数値、テキスト、日付以外の型のターゲット（DATE は NLS_DATE_FORMAT のテキストで返る）。
 - **RETURNING BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause、FORALL Statement、第 14 章 RETURNING INTO Clause、EXECUTE IMMEDIATE Statement。2026-12-21 に Oracle Free 23.26.4 で測定）。ケースは sql.toml にあります。
   - 結論：クエリの BULK COLLECT INTO と同じです。各コレクションはすべての行の値を要素の型に変換して受け取り、全体が置き換わります。
   - 行：
@@ -733,6 +739,14 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
   - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
   - SQL%BULK_ROWCOUNT(i) は FORALL の添字で索引付けした連想配列で、各反復の行数です（10 .. 12 なら 10、11、12）。ほかの SQL 文の後も残り、後の FORALL が置き換えます。範囲外の添字は ORA-06532 `subscript outside of limit`、FORALL の前は ORA-06531 `Reference to uninitialized collection` です（2026-12-21 に実測）。
+  - FORALL を止めたエラー（ORA-00001、ORA-01422、ORA-22165）の後、失敗した反復とその後の反復の SQL%BULK_ROWCOUNT は 0、添字の外は ORA-06532 です（2026-12-21 に Oracle AI Database 26ai Free 23.26.4 で実測：三つのうち二つ目が重複のとき 1、0、0）。
+  - **スカラーまたはレコードへの RETURNING INTO**（BULK COLLECT なし。LR 23 第 13 章 FORALL Statement、第 14 章 RETURNING INTO Clause。マニュアルには書かれていない。2026-12-21 に Oracle AI Database 26ai Free 23.26.4 で実測）。結論：最初の反復は一行を返せ、後の反復は返せません。
+    - 最初の反復：行がなければターゲットはそのまま、一行ならターゲットに入り、二行以上は TOO_MANY_ROWS で最初の行がターゲットに入り、SQL%ROWCOUNT は 2 です。単独の文と同じです。
+    - 後の反復が行を返すと TOO_MANY_ROWS です。最初の反復に行がなくても同じです（`nums(9, 1)`、三つ目の `(9, 8, 2)`）。その変更は取り消され、前の反復は残り、ターゲットは最初の反復が入れた値のままです。
+    - ハンドラーの中の SQL%ROWCOUNT：前の行数に、UPDATE と DELETE では 1（その反復が三行でも）、INSERT と MERGE では 0 を加えたもの。例：一行ずつの二つの UPDATE で 2、`nums(9, 1)` で 1、二つの INSERT で 1。
+    - 後の反復に行がなければエラーではありません（`nums(1, 9)`：SQL%ROWCOUNT 1、最初の反復の値）。
+    - SAVE EXCEPTIONS 付きでは、それを起こした反復はそれぞれ ERROR_CODE 1422 で保存され、行数に数えず、ほかの反復は続きます（`nums(1, 2, 9)`：ORA-24381、SQL%ROWCOUNT 1、添字 2 に一つ。`nums(9, 1, 2)`：2 と 3 に二つ）。
+    - 処理されないとき：`ORA-01422: exact fetch returned more than the requested number of rows (1)` で、ORA-06512 の行はありません。SELECT INTO と同じです。
   - **SAVE EXCEPTIONS と SQL%BULK_EXCEPTIONS**（LR 23 第 13 章 FORALL Statement、Handling FORALL Exceptions After FORALL Statement Completes、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。
     - 各反復のエラーは保存され、反復は続きます。エラーがあれば反復の後で ORA-24381 `error(s) in array DML` を発生させ、SQLCODE は -24381、位置は FORALL の行です。エラーがなければ何も発生せず、SQL%BULK_EXCEPTIONS.COUNT は 0 です。OCI での実測では、処理されない ORA-24381 でブロックはエラーなしに終わります（SQL*Plus はエラーと失敗した反復を表示します）。マニュアルは発生させると述べるので、そのケースは `oracle = false` です。
     - SQL%BULK_EXCEPTIONS(i).ERROR_INDEX は 1 から数えた反復の番号です（`t(10, 1, 20, 2)` のエラーは 2 と 4、疎な連想配列の INDICES OF でキーが 100 から 400 でも 2 と 4）。`.ERROR_CODE` は正の ORA エラーコードです（重複は 1）。SQL%ROWCOUNT は正常に終わった反復の行数です（4 回のうち 2）。

@@ -127,7 +127,11 @@ pub trait Sql {
     /// Executes `statement` with a RETURNING INTO clause: the placeholders of `text` which
     /// `binds` do not fill are those of the RETURNING INTO clause, one for each kind in `kinds`;
     /// gives the rows which the statement processed and, for each of them, the values returned.
-    fn execute_returning(&mut self, _statement: &Statement, _kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
+    /// `kept` is the rows which it may return without being undone, as PL/SQL undoes a statement
+    /// which fails: 1 for a statement of its own and for the first iteration of a FORALL, 0 for
+    /// the later iterations of a FORALL (measured on Oracle AI Database 26ai Free 23.26.4: the
+    /// second iteration which returns a row raises ORA-01422 and its changes are undone).
+    fn execute_returning(&mut self, _statement: &Statement, _kinds: &[ReturnKind], _kept: u64) -> Answered<(u64, Vec<Vec<Bind>>)> {
         Err(Failed::Refused(WITHOUT.into()))
     }
     /// Executes `statement` with a RETURNING BULK COLLECT INTO clause (LR 23, ch. 13, "BULK
@@ -138,7 +142,7 @@ pub trait Sql {
     /// more the statement is undone, as PL/SQL undoes a statement which fails (ORA-22165, measured
     /// on Oracle Free 23.26.4).
     fn execute_returning_bulk(&mut self, statement: &Statement, kinds: &[ReturnKind], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Bind>>)> {
-        self.execute_returning(statement, kinds)
+        self.execute_returning(statement, kinds, u64::MAX)
     }
 }
 

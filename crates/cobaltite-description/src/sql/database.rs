@@ -215,10 +215,12 @@ pub trait Database {
     /// for each of them what it returned, NULL as `None`; a locator as an empty text for a LOB.
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
     /// As [`Database::returning`] for the RETURNING INTO statement of a block of PL/SQL (LR 23,
-    /// ch. 14, "RETURNING INTO Clause"): when the statement processed more than one row, which
-    /// PL/SQL tells as ORA-01422, the statement's changes are undone, as PL/SQL rolls back a
-    /// statement which fails, and `count` with no row is given back for the caller to raise it.
-    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    /// ch. 14, "RETURNING INTO Clause"): when the statement returned more rows than `kept`,
+    /// which PL/SQL tells as ORA-01422, the statement's changes are undone, as PL/SQL rolls back
+    /// a statement which fails, and `count` with no row is given back for the caller to raise
+    /// it. `kept` is 1 for a statement of its own and for the first iteration of a FORALL, and 0
+    /// for the later iterations of a FORALL (measured on Oracle AI Database 26ai Free 23.26.4).
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], _kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.returning(text, binds, into)
     }
     /// As [`Database::returning`] for RETURNING BULK COLLECT INTO collections (LR 23, ch. 13,
@@ -517,8 +519,8 @@ impl Database for Logged {
         self.inner.returning(text, binds, into)
     }
 
-    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
-        self.inner.returning_plsql(text, binds, into)
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner.returning_plsql(text, binds, into, kept)
     }
 
     fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {

@@ -195,9 +195,9 @@ impl Sql for Inner<'_> {
         Ok(Executed { count: rows.len() as u64, rows })
     }
 
-    fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
+    fn execute_returning(&mut self, s: &Statement, kinds: &[ReturnKind], kept: u64) -> Answered<(u64, Vec<Vec<Bind>>)> {
         let (binds, into) = returning_binds(s, kinds);
-        let got = self.db.returning_plsql(s.text, &binds, &into).map_err(without_help)?;
+        let got = self.db.returning_plsql(s.text, &binds, &into, kept).map_err(without_help)?;
         Ok(returning_rows(kinds, got))
     }
 
@@ -475,7 +475,7 @@ impl Sql for Answers<'_> {
         Ok(())
     }
 
-    fn execute_returning(&mut self, s: &Statement, _kinds: &[ReturnKind]) -> Answered<(u64, Vec<Vec<Bind>>)> {
+    fn execute_returning(&mut self, s: &Statement, _kinds: &[ReturnKind], _kept: u64) -> Answered<(u64, Vec<Vec<Bind>>)> {
         let (i, written) = self.locate(s)?;
         let refuse = |why: String| Err(Failed::Refused(format!("{why}: {}", super::short(&written))));
         let a = &self.description.sql[i];
@@ -635,8 +635,8 @@ impl Database for Interpreted {
         self.inner()?.returning(text, binds, into)
     }
 
-    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
-        self.inner()?.returning_plsql(text, binds, into)
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner()?.returning_plsql(text, binds, into, kept)
     }
 
     fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {

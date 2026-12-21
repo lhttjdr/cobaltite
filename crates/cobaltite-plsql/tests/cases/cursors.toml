@@ -514,6 +514,29 @@ gives = [{ value = "-1422|v|ORA-01422: exact fetch returned more than the reques
 database = true
 
 [[case]]
+name = "EXECUTE IMMEDIATE with RETURNING INTO of three rows: SQL%ROWCOUNT 2 of an UPDATE, 0 of a MERGE"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  BEGIN
+    EXECUTE IMMEDIATE 'UPDATE CURSOR_T SET S = ''X'' WHERE N > 0 RETURNING N INTO :1' RETURNING INTO v;
+  EXCEPTION WHEN TOO_MANY_ROWS THEN
+    :1 := SQLCODE || '|' || SQL%ROWCOUNT;
+  END;
+  BEGIN
+    EXECUTE IMMEDIATE 'MERGE INTO CURSOR_T t USING (SELECT 1 K FROM DUAL UNION ALL SELECT 2 FROM DUAL) s ON (t.N = s.K) WHEN MATCHED THEN UPDATE SET S = ''M'' RETURNING N INTO :1' RETURNING INTO v;
+  EXCEPTION WHEN TOO_MANY_ROWS THEN
+    :2 := SQLCODE || '|' || SQL%ROWCOUNT;
+  END;
+  SELECT COUNT(*) INTO :3 FROM CURSOR_T WHERE S IN ('X', 'M');
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "-1422|2" }, { value = "-1422|0" }, { value = "0" }]
+database = true
+
+[[case]]
 name = "EXECUTE IMMEDIATE of a DML with RETURNING INTO no row leaves the target"
 manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; measured on Oracle Database Free 23.26.4"
 block = """

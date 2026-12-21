@@ -276,6 +276,18 @@ fn raised(code: i32, message: &str, _at: Pos) -> Stop {
     Stop::Raised(Raised::new(code, message.into()))
 }
 
+/// The rows which RETURNING INTO scalars or a record may give back without TOO_MANY_ROWS: one
+/// for a statement of its own and for the first iteration of a FORALL, none for the later
+/// iterations, `ordinal` being the iteration counted from 1 (measured on Oracle AI Database 26ai
+/// Free 23.26.4: a second iteration which returns a row raises ORA-01422 also when the first
+/// returned none, and one which returns no row does not).
+fn returning_kept(ordinal: Option<i32>) -> u64 {
+    match ordinal {
+        Some(n) if n > 1 => 0,
+        _ => 1,
+    }
+}
+
 /// More elements for a varray than its LIMIT holds: ORA-22165 (measured on Oracle Free 23.26.4
 /// with BULK COLLECT into VARRAY(1) of three rows).
 fn varray_overflow(limit: u64, at: Pos) -> Stop {
@@ -442,6 +454,10 @@ struct Machine<'s> {
     /// their collections together when it ends (measured: a collection gets the rows of all
     /// the iterations).
     forall_bulk_rows: Option<Vec<Vec<Bind>>>,
+    /// During a FORALL, its iteration, counted from 1: RETURNING INTO scalars or a record (no
+    /// BULK COLLECT) may give back one row in the first iteration and none in the others
+    /// (measured on Oracle AI Database 26ai Free 23.26.4, see `sql`).
+    forall_ordinal: Option<i32>,
 }
 
 /// The value of a column of the database, from what a statement of SQL gave back: NULL, a
@@ -4942,14 +4958,13 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 },
             };
+            if matches!(ty, Type::Record(_)) && r.targets.len() > 1 {
+                self.multiple_record_targets(q, r, ok);
+                return None;
+            }
             resolved.push(ty);
         }
         if !ok {
-            return None;
-        }
-        let records = resolved.iter().filter(|ty| matches!(ty, Type::Record(_))).count();
-        if records > 1 || records == 1 && resolved.len() > 1 {
-            self.refuse("RETURNING INTO more than one record, which Oracle Database Free 23.26.4 tells as PLS-00494 coercion into multiple record targets not supported (measured)".into());
             return None;
         }
         let mut kinds = Vec::new();
@@ -4990,6 +5005,28 @@ impl<'a> Checker<'_, '_, 'a> {
             }
         }
         Some(kinds)
+    }
+
+    /// A record, or in BULK COLLECT INTO a collection of records, among more than one target of
+    /// RETURNING INTO, which `ok` tells no target before it was wrong: PLS-00494 at the
+    /// DML statement, PL/SQL: ORA-03057 at the first target and PL/SQL: SQL Statement ignored at
+    /// the DML statement (in a FORALL too, not at FORALL), whether the record comes first or
+    /// not, before the count of the values is told and whatever the targets after it are; after
+    /// a wrong target the errors of that alone
+    /// (measured on Oracle AI Database 26ai Free 23.26.4: `INTO r, x`, `INTO x, r`, `INTO r, s`,
+    /// `INTO r, c` with a constant c, `INTO r, zz` with zz not declared, `RETURNING n INTO r, x`;
+    /// `INTO zz, r` is PLS-00201 alone).
+    fn multiple_record_targets(&mut self, q: &SqlStatement, r: &Returning, ok: bool) {
+        if !ok {
+            return;
+        }
+        self.errors.push(Compiled { at: q.tokens[0].at, pls: 494, message: "coercion into multiple record targets not supported".into(), then: Then::Nothing });
+        self.errors.push(Compiled {
+            at: r.targets[0].at,
+            pls: 0,
+            message: "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause".into(),
+            then: Then::SqlIgnored(q.tokens[0].at),
+        });
     }
 
     /// The targets of RETURNING ... BULK COLLECT INTO (LR 23, ch. 13, "BULK COLLECT Clause";
@@ -5066,6 +5103,27 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 },
             };
+            let record = match &ty {
+                Type::Record(_) => true,
+                Type::Collection(c) => matches!(c.element, Type::Record(_)),
+                _ => false,
+            };
+            if record && r.targets.len() > 1 {
+                // Measured on Oracle AI Database 26ai Free 23.26.4: PLS-00494 as without BULK
+                // COLLECT for `INTO r, xs` with a record r, `INTO rc, zz`, `INTO xs, rc` and
+                // `INTO rc, rc2` with collections of records; but `INTO x, rc` with a scalar x
+                // is PLS-00497 and PLS-00494 at the statement with one ORA-03057, which is not
+                // followed here.
+                if !ok {
+                    self.refuse(format!(
+                        "RETURNING BULK COLLECT INTO a record or a collection of records after a wrong target (line {}, column {}), whose errors Oracle Database Free 23.26.4 gives otherwise than those of each (measured)",
+                        t.at.line, t.at.column
+                    ));
+                    return None;
+                }
+                self.multiple_record_targets(q, r, ok);
+                return None;
+            }
             match &ty {
                 Type::Collection(c) => {
                     if matches!(c.kind, CollectionKind::Associative { by_text: Some(_) }) {
@@ -5764,10 +5822,6 @@ impl<'a> Checker<'_, '_, 'a> {
                             return;
                         }
                     }
-                }
-                if dml.returning.as_ref().is_some_and(|r| !r.bulk) {
-                    self.refuse("FORALL whose DML statement has RETURNING INTO, which Oracle Database Free 23.26.4 gives as ORA-01422 DML Returning: Too many rows for a scalar target (measured)".into());
-                    return;
                 }
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
                 self.m.frames.push(Frame { labels, variables: vec![forall_index(index)], ..Frame::default() });
@@ -7314,9 +7368,9 @@ impl Machine<'_> {
         let binds = self.resolved_binds(&r)?;
         let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: q.kind == SqlKind::Select, dynamic: false };
         // RETURNING INTO (LR 23, ch. 14, "RETURNING INTO Clause"): with no row the targets keep
-        // their values and SQL%ROWCOUNT is 0; with more rows than one it is TOO_MANY_ROWS
-        // (ORA-01422, with "DML Returning: Too many rows"), and SQL%ROWCOUNT is the rows which
-        // the statement processed (measured on Oracle Free 23.26.4: 2 in its handler).
+        // their values and SQL%ROWCOUNT is 0; with more rows than one (in a FORALL, see
+        // `returning_kept`) it is TOO_MANY_ROWS (ORA-01422, with "DML Returning: Too many
+        // rows"), the statement undone (measured on Oracle Free 23.26.4).
         if let Some(ret) = &q.returning {
             let got = if ret.bulk {
                 // During a FORALL the collections get the rows after the last iteration, and a
@@ -7325,7 +7379,7 @@ impl Machine<'_> {
                 let held = self.bulk_held(&ret.targets).map(|h| h.saturating_sub(before));
                 self.sql.borrow_mut().execute_returning_bulk(&call, &r.kinds, held)
             } else {
-                self.sql.borrow_mut().execute_returning(&call, &r.kinds)
+                self.sql.borrow_mut().execute_returning(&call, &r.kinds, returning_kept(self.forall_ordinal))
             };
             let (count, rows) = match got {
                 Ok(x) => x,
@@ -7356,7 +7410,24 @@ impl Machine<'_> {
                 }
                 return Ok(());
             }
-            if count > 1 || rows.len() > 1 {
+            let kept = returning_kept(self.forall_ordinal);
+            let returned = count.max(rows.len() as u64);
+            if returned > kept {
+                // More rows than may be given back: TOO_MANY_ROWS at the row after the last one
+                // which may, whose changes the database undid. The row which it may give back
+                // goes into the targets first, and SQL%ROWCOUNT counts the rows up to that
+                // after it for UPDATE and DELETE, none for INSERT and MERGE (measured on Oracle
+                // AI Database 26ai Free 23.26.4: an UPDATE of three rows leaves SQL%ROWCOUNT 2
+                // and the first value in the target, a MERGE of two 0; in a FORALL a second
+                // iteration which updates rows adds 1, one which inserts a row 0, and leaves
+                // the targets as the first iteration set them).
+                if kept > 0 {
+                    self.returning_into(q, &rows, at)?;
+                }
+                self.rowcount = Some(match q.kind {
+                    SqlKind::Insert | SqlKind::Merge => 0,
+                    _ => returned.min(kept + 1),
+                });
                 let mut r = Raised::new(
                     1422,
                     "ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows".into(),
@@ -8002,7 +8073,7 @@ impl Machine<'_> {
             let held = self.bulk_held(returning);
             self.sql.borrow_mut().execute_returning_bulk(&call, &out_kinds, held)
         } else {
-            self.sql.borrow_mut().execute_returning(&call, &out_kinds)
+            self.sql.borrow_mut().execute_returning(&call, &out_kinds, 1)
         };
         let result = match returned {
             Ok(r) => r,
@@ -8029,6 +8100,11 @@ impl Machine<'_> {
             }
         }
         if count > 1 || rows.len() > 1 {
+            // As of static SQL (see `sql`): SQL%ROWCOUNT counts two rows of UPDATE and DELETE,
+            // none of MERGE (measured on Oracle AI Database 26ai Free 23.26.4: 2 for an UPDATE
+            // of three rows, 0 for a MERGE of two, the first value in the target).
+            let first = text.trim_start().split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("").to_ascii_uppercase();
+            self.rowcount = Some(if first == "INSERT" || first == "MERGE" { 0 } else { count.max(rows.len() as u64).min(2) });
             let mut r = Raised::new(
                 1422,
                 "ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows".into(),
@@ -9147,8 +9223,10 @@ impl Machine<'_> {
                 let mut exceptions: Vec<(i32, i32)> = Vec::new();
                 let mut ordinal = 0i32;
                 let mut done = Ok(());
-                for i in indexes {
+                let outer_ordinal = self.forall_ordinal;
+                for (pos, &i) in indexes.iter().enumerate() {
                     ordinal += 1;
+                    self.forall_ordinal = Some(ordinal);
                     let ran = match i {
                         Some(i) => {
                             self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i, false);
@@ -9182,6 +9260,20 @@ impl Machine<'_> {
                             if bulk_returning && matches!(&e, Stop::Raised(r) if r.code == 22165) {
                                 total += self.rowcount.unwrap_or(0);
                             }
+                            // So does one whose RETURNING INTO gives back too many rows, with
+                            // the rows which `sql` counts (measured on Oracle AI Database 26ai
+                            // Free 23.26.4: SQL%ROWCOUNT 2 of two UPDATEs of a row each, 1 of two
+                            // INSERTs).
+                            if !bulk_returning && dml.returning.is_some() && matches!(&e, Stop::Raised(r) if r.code == 1422 && r.exact) {
+                                total += self.rowcount.unwrap_or(0);
+                            }
+                            // SQL%BULK_ROWCOUNT is 0 for the iteration which failed and those
+                            // after it (measured on Oracle AI Database 26ai Free 23.26.4, after
+                            // ORA-00001, ORA-01422 and ORA-22165: the second and the third of
+                            // three 0, the fourth ORA-06532).
+                            for &j in indexes[pos..].iter().flatten() {
+                                bulk.entry(j).or_insert(0);
+                            }
                             self.rowcount = Some(total);
                             self.bulk_rowcount = Some(bulk.clone());
                             self.bulk_exceptions = Some(exceptions.clone());
@@ -9191,6 +9283,7 @@ impl Machine<'_> {
                     }
                 }
                 self.frames.pop();
+                self.forall_ordinal = outer_ordinal;
                 let rows = self.forall_bulk_rows.take();
                 self.forall_bulk_rows = outer_rows;
                 // RETURNING BULK COLLECT INTO: the rows of all the iterations go into the
@@ -9668,6 +9761,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 return_types: Vec::new(),
                 described: HashMap::new(),
                 forall_bulk_rows: None,
+                forall_ordinal: None,
             };
             {
                 let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false, source: Some(source.clone()) };
@@ -9814,6 +9908,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         return_types: Vec::new(),
         described: HashMap::new(),
         forall_bulk_rows: None,
+        forall_ordinal: None,
     };
     {
         let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: true, source: None };
@@ -10049,6 +10144,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         return_types: Vec::new(),
         described: HashMap::new(),
         forall_bulk_rows: None,
+        forall_ordinal: None,
     };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);

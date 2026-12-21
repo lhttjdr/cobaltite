@@ -535,17 +535,16 @@ impl Database for Oracle {
     }
 
     /// As [`Oracle::returning`], with what a block of PL/SQL does when RETURNING INTO a scalar
-    /// gets more than one row: ORA-01422 "DML Returning: Too many rows", and the statement's
-    /// changes undone (measured on Oracle Free 23.26.4).
-    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    /// gets more rows than `kept` (1 for a statement of its own, 0 for the later iterations of
+    /// a FORALL): ORA-01422 "DML Returning: Too many rows", and the statement's changes undone
+    /// (measured on Oracle Free 23.26.4).
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.connection()?.execute("SAVEPOINT CB_PLSQL_RETURNING", &[]).map_err(failed)?;
-        match self.returning(text, binds, into)? {
-            (count, rows) if count > 1 => {
-                self.connection()?.execute("ROLLBACK TO CB_PLSQL_RETURNING", &[]).map_err(failed)?;
-                Ok((count, rows))
-            }
-            other => Ok(other),
+        let (count, rows) = self.returning(text, binds, into)?;
+        if count.max(rows.len() as u64) > kept {
+            self.connection()?.execute("ROLLBACK TO CB_PLSQL_RETURNING", &[]).map_err(failed)?;
         }
+        Ok((count, rows))
     }
 
     /// As [`Oracle::returning`], with what a block of PL/SQL does when RETURNING BULK COLLECT

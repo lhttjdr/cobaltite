@@ -1622,14 +1622,19 @@ it goes to the answers of the description of the input; a statement without an a
   target which is no collection is refused ([evidence.md](evidence.md#plsql-static-sql)).
 - RETURNING ... INTO of INSERT, UPDATE and DELETE (LR 23, ch. 14, "RETURNING INTO Clause"): the
   values go into variables, a record, or host variables, converted as an assignment converts them.
-  With no row the targets keep their values and SQL%ROWCOUNT is 0; more than one row is
-  TOO_MANY_ROWS (ORA-01422 with "DML Returning: Too many rows"), the statement's changes are undone
-  as a failing statement of PL/SQL is, and SQL%ROWCOUNT is the rows which the statement processed.
+  With no row the targets keep their values and SQL%ROWCOUNT is 0. More than one row is
+  TOO_MANY_ROWS (ORA-01422 with "DML Returning: Too many rows"): the first row goes into the
+  targets, the statement's changes are undone as a failing statement of PL/SQL is, and SQL%ROWCOUNT
+  is 2 for UPDATE and DELETE (also of three rows), 0 for MERGE (dynamic MERGE; a static MERGE with
+  RETURNING INTO is refused).
   The database gets `RETURNING expr INTO :placeholders` and gives the values back. An undeclared
   target is PLS-00201 and a constant PLS-00403, each with ORA-03057 at the target; too few or too
   many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the
-  statement, and the same for the fields of a record. More than one record target, and targets of
-  types other than numbers, texts and dates, are refused ([evidence.md](evidence.md#plsql-static-sql)).
+  statement, and the same for the fields of a record. A record among more than one target (also a
+  collection of records in BULK COLLECT INTO) is PLS-00494 at the DML statement with ORA-03057 at
+  the first target, before the count of the values; a wrong target before the record gives only its
+  own errors. Targets of types other than numbers, texts and dates are refused
+  ([evidence.md](evidence.md#plsql-static-sql)).
 - RETURNING ... BULK COLLECT INTO collections (LR 23, ch. 13, "BULK COLLECT Clause"; ch. 14,
   "RETURNING INTO Clause"), in static DML, in FORALL and in `EXECUTE IMMEDIATE ... RETURNING BULK
   COLLECT INTO`. The rules:
@@ -1675,7 +1680,13 @@ it goes to the answers of the description of the input; a statement without an a
     [i] does not exist" at its iteration: SQL%ROWCOUNT is the rows of the iterations before it.
     A NULL value of `VALUES OF` is ORA-22160 "element at index [null] does not exist" at its
     iteration in the same way; `SAVE EXCEPTIONS` saves both as any other error.
-  - RETURNING INTO a scalar target in the FORALL statement is refused (for RETURNING BULK COLLECT INTO see above) ([evidence.md](evidence.md#plsql-static-sql)).
+  - RETURNING INTO scalars or a record in FORALL: the first iteration may give back one row, the
+    later ones none. A later iteration with a row (also when the first had none) is TOO_MANY_ROWS:
+    its changes are undone and the targets keep what the first iteration gave. SQL%ROWCOUNT then
+    adds 1 for UPDATE and DELETE and 0 for INSERT and MERGE. With SAVE EXCEPTIONS each such
+    iteration is saved with code 1422.
+  - After an error which stops a FORALL, SQL%BULK_ROWCOUNT is 0 for that iteration and the ones
+    after it ([evidence.md](evidence.md#plsql-static-sql)).
 - WHERE CURRENT OF in UPDATE and DELETE (LR 23, ch. 14, "UPDATE Statement Extensions", "DELETE
   Statement Extension"; ch. 7, 7-53, "SELECT FOR UPDATE and FOR UPDATE Cursors"): the cursor must
   be an explicit cursor declared with FOR UPDATE, and the statement changes the row which its last
@@ -1795,7 +1806,7 @@ Attribute", "EXECUTE IMMEDIATE Statement", "Cursor FOR LOOP Statement"):
   at an OUT position or an OUT bind at an IN position is ORA-06536 or ORA-06537; OUT and IN OUT
   with `INTO` or with `OPEN FOR` a string are PLS-00254. A dynamic DML with `RETURNING INTO` more
   than one row leaves the first row in its target and raises TOO_MANY_ROWS, whose caught SQLERRM
-  is that of DML Returning.
+  is that of DML Returning; SQL%ROWCOUNT is 2 for UPDATE and DELETE and 0 for MERGE.
 - With a database, cursors use real database cursors through `Sql::open`, `fetch`, `close`,
   `describe` and `execute_returning`; without one, the answers of the description give the rows
   of a query, and a dynamic statement is matched by its text and placeholders.
