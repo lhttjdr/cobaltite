@@ -2,7 +2,7 @@
 id: T0106
 title: "reference/: README rows and SHA256SUMS lines for the PDFs saved by this round's research tasks"
 owner: manual-researcher
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 0.5
@@ -10,15 +10,15 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0106-reference-registration
+branch: t0106-reference-registration
 depends: []
-claims:
+claims: [reference/README.md, reference/SHA256SUMS]
   - reference/README.md
   - reference/SHA256SUMS
 evidence: []
 commits: []
-updated: 2026-12-22 00:04
+updated: 2026-12-22 01:03
 ---
 
 ## Brief
@@ -32,6 +32,8 @@ Research tasks save manuals into the main checkout's reference/ (git-ignored) bu
 - 2026-12-22 00:04 pm: created; waits for batch 188 and the end of T0063/T0069/T0070
 
 - 2026-12-22 00:51 pm: also register the reference pages fetched by T0063 (see tasks/T0063-openesql-odbc.md)
+
+- 2026-12-22 01:03 pm: dispatched; worktree from main 86b95394a. Also register T0107's 12 files in reference/ibm (tasks/done/T0107-*.md Notes) and T0071's 22 ED 11.0 ja pages in reference/micro-focus/enterprise-developer-11.0-ja/ (tasks/done/T0071-*.md). T0104 waits for this.
 
 ## Result
 

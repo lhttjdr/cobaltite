@@ -2,7 +2,7 @@
 id: T0111
 title: "Licence of the NIST COBOL 85 suite data and of the built-in copybooks (research)"
 owner: manual-researcher
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -10,14 +10,14 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0111-nist-licence
+branch: t0111-nist-licence
 depends: []
-claims:
+claims: [docs/{,zh/,ja/}evidence.md (new section only)]
   - docs/{,zh/,ja/}evidence.md: a section of your own
 evidence: []
 commits: []
-updated: 2026-12-22 00:48
+updated: 2026-12-22 01:03
 ---
 
 ## Brief
@@ -29,6 +29,8 @@ User decision 2026-12-22 (relayed): leave the two NIST programs in crates/cobalt
 ## Log
 
 - 2026-12-22 00:48 pm: created
+
+- 2026-12-22 01:03 pm: dispatched; worktree from main 86b95394a. 
 
 ## Result
 

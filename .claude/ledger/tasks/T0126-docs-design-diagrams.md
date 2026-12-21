@@ -15,7 +15,7 @@ claims: [docs/pipeline.svg, docs/ai-loop.svg, docs/input-model.svg, docs/cics-ta
 evidence: []
 commits: [1a3418eb2]
 finished: 2026-12-22 01:01
-updated: 2026-12-22 01:01
+updated: 2026-12-22 01:04
 ---
 
 ## Brief
@@ -50,6 +50,8 @@ Done means: committed on t0126-docs-diagrams with the trailer Co-Authored-By: Cl
 - 2026-12-22 00:59 docs-writer: ai-loop.svg (from ai-loop.md, graph-export.md 'Units, keys and the manifest'), input-model.svg (input.md key table, SQL/database, calls, messages), cics-tasks.svg (cics.md 'How it works') drawn and rendered; progress 70% (4 of 4 diagrams; docs inserts left)
 
 - 2026-12-22 01:01 docs-writer: inserted the 4 diagrams with en/zh/ja captions below the first paragraph of ai-loop, input, cics; created docs/{,zh/,ja/}architecture.md (layers + pipeline); new links and anchors checked with a node script (all resolve); committed 1a3418eb2. progress 100%
+
+- 2026-12-22 01:04 pm: 1a3418eb2 verified. Sent back: merge t0125-docs-toc, opener for architecture.md, TOC entry → architecture.md; then review
 
 ## Result
 

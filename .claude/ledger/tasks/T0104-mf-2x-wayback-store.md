@@ -12,7 +12,7 @@ started:
 finished:
 worktree:
 branch:
-depends: [T0100]
+depends: [T0100, T0106]
 claims:
   - reference/micro-focus/** (ED 2.1 images, managed ED21–ED23 pages)
   - reference/README.md
