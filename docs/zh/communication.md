@@ -183,6 +183,12 @@ Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验
 - 允许：“internal development and unit testing”，安装在 “servers that allow the participation of multiple developers” 上（10.0 的 License Information L-GWLM-M6WVZU，9.4 的 L-HYGL-6STWD6）。
 - 不允许：再分发；“commercial IT, hosting or timesharing services to any third party”；逆向工程（Z125-3301-14）。
 
+客户端可以下载到构建机上供测试使用；其中任何东西都不得提交。
+
+- C 可再分发客户端除付费版本的许可外，还带有同一份开发者许可 L-GWLM-M6WVZU。配合开发者版队列管理器使用时适用开发者许可，而它 “does not permit further distribution”。
+- Maven Central 上的 `com.ibm.mq.allclient` 标明 L-MKDD-7KHY2Q，即 IBM MQ 10.0 的许可。按它，客户端不计入授权数量，而再分发要求队列管理器 “entitled with one of the above Programs”，该列表不含开发者版（“IBM MQ Redistributable Components”，10.0.x）。开发者许可把 “IBM MQ Client 10.0” 列为自己的组件，所以 Java 客户端作为开发者版的客户端使用。
+- 因此，客户端的库、头文件和 copybook 以及 jar 都不进入仓库、构建产物或 Cobaltite 生成的 Java。脚本在运行测试的机器上下载它们。
+
 因此：
 
 - 镜像在运行测试的机器上从 icr.io 拉取，绝不保存到仓库、构建产物或其他镜像仓库。
@@ -208,12 +214,12 @@ Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验
 | 就绪 | 反复执行 `docker exec … dspmq -m COBALTITE` 直到 `STATUS(Running)`，最多 `COBALTITE_MQ_WAIT` 分钟（3） |
 | 提供给测试 | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`；没有 `COBALTITE_MQ` 时跳过测试 |
 | Rust 客户端 | Linux x64 的 IBM MQ C 可再分发客户端（public.dhe.ibm.com 的 `…-IBM-MQC-Redist-LinuxX64.tar.gz`）解压到 `~/mq/redist`，与 Instant Client 在 `~/oracle` 中一样；由 feature `mq` 在运行时加载；仓库中不含 IBM 的任何东西 |
-| Java 客户端 | Maven Central 的 `com.ibm.mq.allclient`，与 ojdbc11 一样；纯 Java |
+| Java 客户端 | Maven Central 的 `com.ibm.mq.allclient`，与 ojdbc11 一样在运行测试时获取；纯 Java；绝不与翻译出的程序一起打包 |
 | EC2 | 唯一的那台 Spot 机器；与 Oracle 一样从 apt 安装 Docker；只有经用户批准才启动 |
 
 实现前尚待确认：
 
-- 可再分发客户端和 `com.ibm.mq.allclient`（L-MKDD-7KHY2Q）的许可文件；
+- 用户作为被许可方接受 L-GWLM-M6WVZU；
 - 如何关闭 Deployment and Usage Data；
 - secret 的路径；
 - 第一批测试覆盖哪些 MQI 调用（`MQCONN` 到 `MQDISC`），每个都附 IBM MQ 手册的页面 ID。

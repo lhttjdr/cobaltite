@@ -181,6 +181,12 @@ The licence of the developer edition allows this, within limits. The search is i
 - Allowed: "internal development and unit testing", installed "on servers that allow the participation of multiple developers" (License Information L-GWLM-M6WVZU of 10.0, L-HYGL-6STWD6 of 9.4).
 - Not allowed: further distribution; "commercial IT, hosting or timesharing services to any third party"; reverse engineering (Z125-3301-14).
 
+The clients may be downloaded onto the build machine and used by the tests; nothing of them may be committed.
+
+- The C redistributable client carries the same developer licence, L-GWLM-M6WVZU, beside the licences of the paid editions. Used with the developer queue manager it falls under the developer licence, which "does not permit further distribution".
+- `com.ibm.mq.allclient` on Maven Central names L-MKDD-7KHY2Q, the licence of IBM MQ 10.0. Under it the client is not counted for entitlements, and redistribution needs a queue manager "entitled with one of the above Programs", a list without the developer edition ("IBM MQ Redistributable Components", 10.0.x). The developer licence lists "IBM MQ Client 10.0" as its own component, so the Java client is used as the client of the developer edition.
+- So neither the libraries, nor the headers and copybooks of the client, nor the jar go into the repository, a build artifact, or the Java that Cobaltite writes. The scripts download them on the machine which runs the tests.
+
 So:
 
 - The image is pulled from icr.io on the machine which runs the tests. It is never saved into the repository, an artifact or another registry.
@@ -206,12 +212,12 @@ Modelled on `tools/oracle-db.sh` and `tools/oracle-test.sh`:
 | Ready | `docker exec … dspmq -m COBALTITE` until `STATUS(Running)`, for at most `COBALTITE_MQ_WAIT` minutes (3) |
 | For the tests | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`, `COBALTITE_MQ_USER=app`, `COBALTITE_MQ_PASSWORD`; without `COBALTITE_MQ` the tests are skipped |
 | Client in Rust | the IBM MQ C redistributable client for Linux x64 (`…-IBM-MQC-Redist-LinuxX64.tar.gz` from public.dhe.ibm.com) unpacked into `~/mq/redist`, as Instant Client is in `~/oracle`; loaded at run time with the feature `mq`; nothing of IBM in the repository |
-| Client in Java | `com.ibm.mq.allclient` from Maven Central, as ojdbc11 is; pure Java |
+| Client in Java | `com.ibm.mq.allclient` from Maven Central, fetched when the tests run, as ojdbc11 is; pure Java; never bundled with translated programs |
 | EC2 | the one Spot box; Docker from apt as for Oracle; started only with the user's approval |
 
 Open before it is built:
 
-- the licence files of the redistributable client and of `com.ibm.mq.allclient` (L-MKDD-7KHY2Q);
+- the user, as licensee, accepts L-GWLM-M6WVZU;
 - how to turn off the Deployment and Usage Data;
 - the path of the secret;
 - which MQI calls the first tests cover (`MQCONN` to `MQDISC`), each with the page ID of the IBM MQ manual.

@@ -183,6 +183,12 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 - 認められること：「internal development and unit testing」、「servers that allow the participation of multiple developers」へのインストール（10.0 の License Information L-GWLM-M6WVZU、9.4 の L-HYGL-6STWD6）。
 - 認められないこと：再配布、「commercial IT, hosting or timesharing services to any third party」、リバースエンジニアリング（Z125-3301-14）。
 
+クライアントはビルドマシンにダウンロードしてテストで使ってかまいません。そのどれもコミットしてはいけません。
+
+- C の再配布可能クライアントは、有償エディションのライセンスと並んで、同じ開発者ライセンス L-GWLM-M6WVZU を持っています。開発者版のキュー・マネージャーと使うときは開発者ライセンスに従い、それは「does not permit further distribution」です。
+- Maven Central の `com.ibm.mq.allclient` は L-MKDD-7KHY2Q、IBM MQ 10.0 のライセンスを挙げます。そのもとでクライアントは権利の数に数えられず、再配布には「entitled with one of the above Programs」なキュー・マネージャーが必要で、その一覧に開発者版はありません（「IBM MQ Redistributable Components」、10.0.x）。開発者ライセンスは「IBM MQ Client 10.0」を自分の構成要素として挙げているので、Java のクライアントは開発者版のクライアントとして使います。
+- したがって、クライアントのライブラリー、ヘッダーとコピーブック、jar のどれも、リポジトリ、ビルド成果物、Cobaltite が書き出す Java に入れません。スクリプトがテストを実行するマシンでダウンロードします。
+
 したがって：
 
 - イメージはテストを実行するマシンで icr.io から取得し、リポジトリ、成果物、他のレジストリには決して保存しません。
@@ -208,12 +214,12 @@ Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マ
 | 準備完了 | `STATUS(Running)` になるまで `docker exec … dspmq -m COBALTITE` を繰り返します。最長 `COBALTITE_MQ_WAIT` 分（3） |
 | テストに渡すもの | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`。`COBALTITE_MQ` がなければテストはスキップします |
 | Rust のクライアント | Linux x64 用の IBM MQ C 再配布可能クライアント（public.dhe.ibm.com の `…-IBM-MQC-Redist-LinuxX64.tar.gz`）を `~/mq/redist` に展開。Instant Client が `~/oracle` にあるのと同じです。フィーチャー `mq` で実行時に読み込み、リポジトリには IBM のものを何も入れません |
-| Java のクライアント | Maven Central の `com.ibm.mq.allclient`。ojdbc11 と同じで、純粋な Java です |
+| Java のクライアント | Maven Central の `com.ibm.mq.allclient`。ojdbc11 と同じくテストの実行時に取得し、純粋な Java です。変換したプログラムと一緒に同梱することはしません |
 | EC2 | 一台だけの Spot マシン。Oracle と同じく Docker は apt から。ユーザーの承認があるときだけ起動します |
 
 作る前に残っていること：
 
-- 再配布可能クライアントと `com.ibm.mq.allclient`（L-MKDD-7KHY2Q）のライセンスファイル。
+- 被許諾者であるユーザーが L-GWLM-M6WVZU を受け入れること。
 - Deployment and Usage Data を無効にする方法。
 - シークレットのパス。
 - 最初のテストがどの MQI 呼び出し（`MQCONN` から `MQDISC`）を扱うか。それぞれに IBM MQ マニュアルのページ ID を付けます。
