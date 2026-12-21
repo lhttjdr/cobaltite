@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/gui-features.md`](../gui-features.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
+デスクトップアプリケーションとそのプロジェクト（`cobaltite.toml`）を、Koopa の Swing アプリケーションと比べます。
+
+関連：[デスクトップアプリケーション](README.md#デスクトップアプリケーション) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
+
 この文書は、Koopa の Swing アプリケーション（`koopa/src/apps/koopa/app`）と、Tauri 2 で作られた `apps/cobaltite-gui` を比較します。Java 版はファイルを開き、それを、あるいはフォルダを、メニューの設定で構文解析します。Cobaltite はフォルダをプロジェクトとして開きます：その設定は `cobaltite.toml` にあり、すべてのプログラムの索引が作られ、変更があれば作り直されます。そのため、一部の機能は別の場所にあるか、必要ありません。
 
 フロントエンドは TypeScript（`src`）です。それが呼び出すコマンドは、`src-tauri/src/main.rs` と、その隣の `project.rs` と `run.rs` にあります。これらは `cobaltite-project` と `cobaltite_api::Backend` トレイトを使い、このトレイトは `CobaltiteBackend`（`crates/cobaltite-backend`）が実装しています。`COBALTITE_MOCK=1` のときは代わりに `MockBackend` になります。これは文法を使わない経験的なトークナイザで、名前を解決することも呼び出しを検査することもできません。

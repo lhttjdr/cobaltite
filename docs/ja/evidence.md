@@ -2,6 +2,10 @@
 
 [English](../evidence.md) · [简体中文](../zh/evidence.md) · 日本語
 
+マニュアルやページをどこで探し、それぞれ何が分かったかの記録です。
+
+関連：[compatibility](compatibility.md) · [compatibility-notes](compatibility-notes.md) · [todo](../todo.md) · [文書の目次](README.md#文書の目次)
+
 文書がページやマニュアルを手に入らないとしているところについて、どこを探したかの記録をこのファイルに残します：試したフォルダー、ミラー、URL、その応答、日付です。結論は [compatibility.md](compatibility.md) と [compatibility-notes.md](compatibility-notes.md) にあり、ここの各節は、それが属する段落からリンクしています。
 
 <a id="mf-pointer-dereferencing"></a>

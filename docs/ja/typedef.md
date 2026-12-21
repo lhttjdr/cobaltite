@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/typedef.md`](../typedef.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `8a53b731` です。
 
+`TYPEDEF`、`TYPE`、`SAME AS` がデータ項目に別の項目のコピーをどう与えるかを説明します。
+
+関連：[gnucobol-layout](gnucobol-layout.md) · [semantic-rules](semantic-rules.md) · [文書の目次](README.md#文書の目次)
+
 `TYPE name`、`USAGE name`、`SAME AS name` を持つデータ項目は、もう一方のデータ項目にあるものすべてのコピーを得ます。それを作るのは [build.rs](../../crates/cobaltite-semantics/src/build.rs) の `typed` と `copy` なので、その後のすべて（名前、配置、型、データの使用）は通常のデータ項目を見ます。
 
 ## 規則

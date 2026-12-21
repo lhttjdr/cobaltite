@@ -2,6 +2,10 @@
 
 English · [简体中文](zh/coverage.md) · [日本語](ja/coverage.md)
 
+Statement, branch, condition and MC/DC coverage of runs, and its reports.
+
+Related: [mfunit](mfunit.md) · [json](json.md) · [ai-loop](ai-loop.md) · [all docs](README.md)
+
 `cobaltite run --coverage[=<file>]` counts which statements, procedures and branches a run executed, and
 adds the counts to the file (`cobaltite-coverage.json` if no name is given), as the agent of JaCoCo does
 with `append=true` (or `COBALTITE_COVERAGE`): statements (C0), branches (C1), conditions (C2) and MC/DC,

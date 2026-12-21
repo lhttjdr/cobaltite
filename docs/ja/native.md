@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/native.md`](../native.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `2bf62d21` です。
 
+`cobaltite compile` が LLVM でネイティブ プログラムをどう作るかを、それを変更する人向けに説明します。
+
+関連：[java](java.md) · [compatibility](compatibility.md) · [todo](../todo.md) · [文書の目次](README.md#文書の目次)
+
 `cobaltite compile` は、LLVM を使って COBOL プログラムからネイティブプログラムを作ります。サポートされているものは [compatibility.md](compatibility.md#プログラムのコンパイル) に、まだ残っている作業は [todo.md](../todo.md#compile-programs) にあります。この文書は `crates/cobaltite-llvm` と `crates/cobaltite-native` を変更する人のためのものです。
 
 ## 使い方

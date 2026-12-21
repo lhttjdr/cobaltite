@@ -1,5 +1,9 @@
 # Describing the input of a program
 
+The file that describes the input of a program for `cobaltite run`: `ACCEPT`, files, parameters, the date, missing programs and SQL results.
+
+Related: [precompilers](precompilers.md) · [cics](cics.md) · [dli](dli.md) · [communication](communication.md) · [all docs](README.md)
+
 `cobaltite run --input case.toml PROG.cbl` executes a program with what a file
 describes: what `ACCEPT` gets, where files are, what the program is called with, the
 date and time, what switches are at first, and what programs do which are not there.

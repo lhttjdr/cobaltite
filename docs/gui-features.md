@@ -1,5 +1,9 @@
 # Desktop application: compared with the Java version
 
+The desktop application and its projects (`cobaltite.toml`), compared with the Swing application of Koopa.
+
+Related: [desktop application](../README.md#desktop-application) · [compatibility](compatibility.md) · [all docs](README.md)
+
 This compares the Swing application of Koopa (`koopa/src/apps/koopa/app`) with
 `apps/cobaltite-gui`, which is made with Tauri 2. Java opens files, and parses them
 or a folder with settings from its menus. Cobaltite opens a folder as a project: its

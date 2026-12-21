@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/semantic-rules.md`](../semantic-rules.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
+コンパイラごとの違いを記述する規則ファイルです。
+
+関連：[compatibility](compatibility.md) · [gnucobol-layout](gnucobol-layout.md) · [dialect-versions](dialect-versions.md) · [文書の目次](README.md#文書の目次)
+
 **状態**：記憶域、転記と比較、実行時に起こること、およびその他いくつかのものについて規則ファイルがあります。[作業の順序](#作業の順序)を参照してください。残りは提案です。まだ決めるべきことは[決定事項](#決定事項)にあります。
 
 ## 理由

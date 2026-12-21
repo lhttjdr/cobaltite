@@ -2,6 +2,10 @@
 
 [English](../compatibility-notes.md) · [简体中文](../zh/compatibility-notes.md) · 日本語
 
+バージョンの表の注の詳細です。
+
+関連：[compatibility](compatibility.md) · [evidence](evidence.md) · [dialect-versions](dialect-versions.md) · [文書の目次](README.md#文書の目次)
+
 [compatibility.md](compatibility.md#方言とバージョン) の表の注の詳細です。注を短くするためにここへ移しました。
 
 <a id="note-2"></a>

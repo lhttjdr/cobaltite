@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/communication.md`](../communication.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
+`cobaltite run` が COBOL 85 の通信モジュール（`CD`、`RECEIVE`、`SEND`）をどう実行するかを説明します。
+
+関連：[input](input.md) · [cics](cics.md) · [semantic-rules](semantic-rules.md) · [文書の目次](README.md#文書の目次)
+
 `--dialect GC` または `--dialect ISO:1985` を指定した `cobaltite run` は、COBOL 85 の通信モジュールを実行します：`CD` 記述項、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT ... MESSAGE COUNT` です。これは規則 `run.communication` です。
 
 - それより後の規格にはありません。

@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/corpus.md`](../corpus.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
+改动前后用来试验的公开 COBOL 仓库。
+
+相关：[performance](performance.md) · [compatibility](compatibility.md) · [文档目录](README.md#文档目录)
+
 除了本仓库的测试数据之外，改动还会在来自公开仓库的 COBOL 程序上试验：在改动前后检查 1393 个文件，每一条新出现或消失的消息都会被查看。它们不属于本仓库；各有其自己的许可证。需要时请重新克隆：
 
 | 仓库 | 提交 |

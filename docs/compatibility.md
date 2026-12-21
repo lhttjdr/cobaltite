@@ -2,6 +2,10 @@
 
 English · [简体中文](zh/compatibility.md) · [日本語](ja/compatibility.md)
 
+Which dialects, versions and features are supported, with the source of each cell.
+
+Related: [compatibility-notes](compatibility-notes.md) · [dialect-versions](dialect-versions.md) · [dialect-history](dialect-history.md) · [evidence](evidence.md) · [all docs](README.md)
+
 State of 13 December 2026. The [README](../README.md) has a summary.
 
 | Sign | Meaning |

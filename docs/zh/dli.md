@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/dli.md`](../dli.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
+`cobaltite run` 如何在没有 IMS 的情况下执行使用 IMS 的 DL/I 的程序。
+
+相关：[input](input.md) · [cics](cics.md) · [文档目录](README.md#文档目录)
+
 带 `EXEC DLI`，或带 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'` 的程序，在没有 IMS 的情况下执行。IMS 会给它的内容写在[其输入的描述](input.md)中的表 `ims` 里：PSB 及其 PCB、数据库及其段，以及输入消息。调用和命令在这些数据库中查找并修改它们。输出的内容，例如输出消息和检查点，写到标准输出。描述中没有的内容是一个指出其名字的错误，决不会猜测。
 
 ```

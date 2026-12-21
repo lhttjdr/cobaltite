@@ -2,6 +2,10 @@
 
 [English](../coverage.md) · [简体中文](../zh/coverage.md) · 日本語
 
+実行の文、分岐、条件、MC/DC のカバレッジとそのレポートです。
+
+関連：[mfunit](mfunit.md) · [json](json.md) · [ai-loop](ai-loop.md) · [文書の目次](README.md#文書の目次)
+
 `cobaltite run --coverage[=<file>]` は、実行でどの文、手続き、分岐が実行されたかを数え、その数をファイル（名前がなければ `cobaltite-coverage.json`）に足し込みます。JaCoCo のエージェントが `append=true` でするのと同じです（`COBALTITE_COVERAGE` でも）。文（C0）、分岐（C1）、条件（C2）、MC/DC をインタプリタとコンパイルしたプログラムで数え、レポート（text、LCOV、JaCoCo XML、Cobertura、HTML）とマージがあります。Java は JaCoCo が数え、`cobaltite coverage jacoco` がそのレポートを COBOL の行に対応づけます。
 
 ## 数えるもの

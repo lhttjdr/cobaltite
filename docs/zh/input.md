@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/input.md`](../input.md) 的翻译，以英文版为准；译自提交 `5bec3e5e`。
 
+为 `cobaltite run` 描述程序输入的文件：`ACCEPT`、文件、参数、日期、不存在的程序和 SQL 结果。
+
+相关：[precompilers](precompilers.md) · [cics](cics.md) · [dli](dli.md) · [communication](communication.md) · [文档目录](README.md#文档目录)
+
 `cobaltite run --input case.toml PROG.cbl` 按一个文件的描述执行程序：`ACCEPT` 得到什么、文件在哪里、程序以什么参数被调用、日期和时间、各开关的初始状态，以及不存在的程序会做什么。
 
 **文件中没有说明的内容，一旦程序需要它就是错误。** 不会臆造任何东西。如果应当发生别的情况，文件必须如下所述明确写出。

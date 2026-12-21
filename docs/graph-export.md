@@ -1,5 +1,9 @@
 # Graph export: control flow and data flow as JSON lines (format 9)
 
+The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
+
+Related: [ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [all docs](README.md)
+
 Status: format 9, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 

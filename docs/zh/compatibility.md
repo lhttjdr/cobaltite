@@ -4,6 +4,10 @@
 
 本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `ba59da53`。
 
+支持哪些方言、版本和功能，每个单元格都注明来源。
+
+相关：[compatibility-notes](compatibility-notes.md) · [dialect-versions](dialect-versions.md) · [dialect-history](dialect-history.md) · [evidence](evidence.md) · [文档目录](README.md#文档目录)
+
 截至 2026 年 12 月 13 日的状态。[README](README.md) 中有概要。
 
 | 符号 | 含义 |

@@ -1,5 +1,9 @@
 # Dialects and their versions by year
 
+When each COBOL compiler and version came out.
+
+Related: [dialect-versions](dialect-versions.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 Which compilers there have been, and when. This is to find out how old a program or a manual
 is, and which versions belong together. It says nothing of what Cobaltite supports: that is in
 [compatibility.md](compatibility.md#dialects-and-versions), and how versions work in strict mode

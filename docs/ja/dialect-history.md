@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/dialect-history.md`](../dialect-history.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
+各 COBOL コンパイラとそのバージョンがいつ出たかを示します。
+
+関連：[dialect-versions](dialect-versions.md) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
+
 どのようなコンパイラが、いつあったか。プログラムやマニュアルがどれくらい古いか、どのバージョンが互いに対応するかを知るためのものです。Cobaltite が何をサポートしているかについては何も述べていません：それは [compatibility.md](compatibility.md#方言とバージョン) に、厳格モードでバージョンがどう働くかは [dialect-versions.md](dialect-versions.md) にあります。
 
 2026 年 12 月に公開文書からまとめました。[出典](#出典)は末尾にあります。`~` の付いた年は確かではありません：出典があいまいか、予定しか述べていないものです。

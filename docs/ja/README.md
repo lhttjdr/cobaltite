@@ -8,6 +8,10 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 
 これは*アイランド*パーサーです。文法が知っているもの（「陸」）を構文解析し、知らないもの（「水」）は読み飛ばします。登録集やコンパイラがなくても単独のソースファイルを読むことができ、埋め込み SQL、CICS、DLI にも対応します。
 
+## 文書
+
+すべての文書は、この文書の最後の[文書の目次](#文書の目次)に章ごとに挙げてあります。英語版の目次は [docs/README.md](../README.md) です。
+
 ## 機能
 
 ### 構文解析
@@ -287,6 +291,61 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 そのテストスイートのプログラムも実行され、そのテストの結果が表と比較されます：[nist.rs](../../apps/cobaltite-cli/tests/nist.rs) と [まだ動かないもの](../todo.md#the-cobol-85-test-suite)を参照してください。
 
 多くのテストは結果を Java 版と比較するため、そのソースが必要です：このフォルダの隣の `koopa` フォルダ、または `KOOPA_JAVA` が指すフォルダに置いてください。Java の結果が欠陥だった箇所では、期待する結果を修正してあります。Koopa の文法のテストは `testdata/koopa` にあります。
+
+## 文書の目次
+
+すべての文書を章ごとに、1 つにつき 1 行で挙げます。この目次は英語版 [docs/README.md](../README.md) に対応します。
+
+### 1. はじめに
+
+- [README](#cobaltite)：Cobaltite が何をするか、方言、コマンドライン、クレート、テスト。
+- [アーキテクチャ](#アーキテクチャ)：システム全体の 6 層構成（[図](../architecture.svg)）。
+
+### 2. 使い方
+
+- [コマンドライン](#コマンドライン)：`cobaltite` のコマンドとよく使うオプション。
+- [デスクトップアプリケーションとプロジェクト](gui-features.md)：デスクトップアプリケーションのプロジェクト（`cobaltite.toml`）と、Java 版との比較。
+- [input](input.md)：`cobaltite run` のためにプログラムの入力を記述するファイル。
+- [formatter](formatter.md)：レイアウトだけを変える `cobaltite format`。
+- [lint](lint.md)：`cobaltite lint` とそのルール、コード、抑止。
+- [json](json.md)：`check`、`lint`、`run`、`test` の JSON 出力。
+
+### 3. AI とインデクサーのために
+
+- [ai-loop](ai-loop.md)：AI エージェントのフィードバック ループを、サンプル プロジェクトで演習。
+- [graph-export](graph-export.md)：`cobaltite analyze` が出力する制御フローとデータフローの JSON lines。
+- [corpus](corpus.md)：変更を試す公開 COBOL リポジトリ。
+
+### 4. 実行
+
+- [semantic-rules](semantic-rules.md)：コンパイラごとの違いを記述する規則ファイル。
+- [cics](cics.md)：`EXEC CICS` を持つプログラムを CICS なしで実行。
+- [dli](dli.md)：IMS の DL/I を持つプログラムを IMS なしで実行。
+- [communication](communication.md)：COBOL 85 の通信モジュール。
+- [precompilers](precompilers.md)：プリコンパイラ、コンパイラ、方言、データベース、サブシステム。
+- [mfunit](mfunit.md)：`cobaltite test` による Micro Focus の単体テスト。
+- [coverage](coverage.md)：実行のカバレッジとそのレポート。
+- [performance](performance.md)：速度とメモリーの測定。
+
+### 5. 変換とコンパイル
+
+- [java](java.md)：COBOL の Java への変換。
+- [native](native.md)：LLVM によるネイティブ プログラム（`cobaltite compile`）。
+
+### 6. 方言と互換性
+
+- [compatibility](compatibility.md)：方言とバージョンごとのサポート範囲。
+- [compatibility-notes](compatibility-notes.md)：バージョンの表の注の詳細。
+- [dialect-versions](dialect-versions.md)：方言のバージョンの仕組みと出所。
+- [dialect-history](dialect-history.md)：各コンパイラとバージョンがいつ出たか。
+- [syntax-diagrams](syntax-diagrams.md)：書き写した言語リファレンスの構文図。
+- [gnucobol-layout](gnucobol-layout.md)：GnuCOBOL 3.2 のレコード配置。
+- [typedef](typedef.md)：`TYPEDEF` と `SAME AS`。
+
+### 7. 根拠と進み具合
+
+- [evidence](evidence.md)：マニュアルやページを探した記録。
+- [todo](../todo.md)：未解決の項目（英語のみ）。
 
 ## ライセンス
 

@@ -2,6 +2,10 @@
 
 [English](../ai-loop.md) · [简体中文](../zh/ai-loop.md) · 日本語
 
+AI が COBOL を変更するときに `cobaltite` をフィードバックとしてどう使うかを、サンプル プロジェクトで演習します。
+
+関連：[json](json.md) · [graph-export](graph-export.md) · [lint](lint.md) · [formatter](formatter.md) · [coverage](coverage.md) · [文書の目次](README.md#文書の目次)
+
 AI が COBOL を開発するとき、`cobaltite` をフィードバックに使う。コードを直してから `check --json` と `lint --json`
 で問題を読み、`format` でレイアウトを整え、`run --json` と `test --json` で結果を見て、カバレッジで実行されたものを確かめ、
 `analyze` でデータベースのグラフを得る。このページは、架空のプロジェクト Harbor Books でこのループを、AI による 1 回の

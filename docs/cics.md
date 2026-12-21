@@ -1,5 +1,9 @@
 # Executing programs with EXEC CICS
 
+How `cobaltite run` executes programs with `EXEC CICS` without a CICS.
+
+Related: [input](input.md) · [dli](dli.md) · [precompilers](precompilers.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 A program with `EXEC CICS` is executed as a task, without a CICS, and so are the tasks which it starts with `START`, one
 after the other. What CICS would give it is in a
 [description of its input](input.md), in the table `cics`, and what goes out of the task is written to the standard

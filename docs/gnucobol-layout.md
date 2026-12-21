@@ -1,5 +1,9 @@
 # Record layouts of GnuCOBOL
 
+How GnuCOBOL 3.2 lays out records, which `--dialect GC` follows.
+
+Related: [semantic-rules](semantic-rules.md) · [typedef](typedef.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 How cobc 3.2 lays out records, with its default configuration (`-std=default`),
 64-bit. This is what `--dialect GC` follows: sizes are in
 [GC.toml](../crates/cobaltite-rules/rules/GC.toml), offsets in

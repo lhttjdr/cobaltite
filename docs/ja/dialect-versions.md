@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/dialect-versions.md`](../dialect-versions.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
+方言のバージョンがコードでどう扱われ、その規則がどこから来るかを説明します。
+
+関連：[compatibility](compatibility.md) · [dialect-history](dialect-history.md) · [syntax-diagrams](syntax-diagrams.md) · [文書の目次](README.md#文書の目次)
+
 これに取り組む人のための文書です。何を選べるかは [README](README.md#バージョン) に、何がサポートされているかは [compatibility.md](compatibility.md) にあります。各バージョンがいつ出たかは [dialect-history.md](dialect-history.md) にあります。
 
 ## コードの中で

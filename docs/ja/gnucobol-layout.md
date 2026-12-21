@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/gnucobol-layout.md`](../gnucobol-layout.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
+GnuCOBOL 3.2 がレコードをどう配置するかを示します。`--dialect GC` はこれに従います。
+
+関連：[semantic-rules](semantic-rules.md) · [typedef](typedef.md) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
+
 cobc 3.2 が、デフォルトの構成（`-std=default`）、64 ビットでレコードをどう配置するかを示します。`--dialect GC` はこれに従います：大きさは [GC.toml](../../crates/cobaltite-rules/rules/GC.toml) に、オフセットは [layout.rs](../../crates/cobaltite-semantics/src/layout.rs) にあります。
 
 ## 規則
