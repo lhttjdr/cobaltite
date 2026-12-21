@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" role="img" aria-labelledby="title desc">
   <title id="title">What a program gets from outside</title>
-  <desc id="desc">What an interpreted program uses from outside and what answers it. ACCEPT, the date and time, switches, the environment and arguments, files, parameters, calls of other programs, EXEC SQL, EXEC CICS, DL/I of IMS and the communication module are answered by the input description given with --input. The description can also choose the real thing: the computer's clock and standard input, files on disk, an Oracle Database with connect. Programs among the sources are run by the interpreter. Blocks of PL/SQL can go to Cobaltite's PL/SQL interpreter, and the communication module uses the message queues of cobaltite-mcs. What the description does not have is an error as soon as the program needs it.</desc>
+  <desc id="desc">What a program, interpreted, compiled or in Java, uses from outside and what answers it. ACCEPT, the date and time, switches, the environment and arguments, files, parameters, calls of other programs, EXEC SQL, EXEC CICS, DL/I of IMS and the communication module are answered by the input description. The description can also choose the real thing: the computer's clock and standard input, files on disk, an Oracle Database with connect. Programs among the given sources are run. Blocks of PL/SQL can go to Cobaltite's PL/SQL interpreter, and the communication module uses the message queues of cobaltite-mcs. What the description does not have is an error as soon as the program needs it.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a6580"/>
@@ -43,15 +43,16 @@
   <text x="1378" y="46" class="label-dash">external</text>
 
   <text x="240" y="96" class="layer">WHAT THE PROGRAM USES</text>
-  <text x="580" y="96" class="layer">INPUT DESCRIPTION (--input)</text>
+  <text x="580" y="96" class="layer">INPUT DESCRIPTION (--input, COBALTITE_INPUT)</text>
   <text x="960" y="96" class="layer">STAND-IN IN COBALTITE</text>
   <text x="1260" y="96" class="layer">REAL SYSTEM</text>
 
   <!-- the program -->
   <rect x="40" y="110" width="130" height="684" class="box" stroke="#7fa8d4"/>
   <text x="56" y="140" class="name">Program</text>
-  <text x="56" y="162" class="desc">executed by</text>
-  <text x="56" y="180" class="desc">the interpreter</text>
+  <text x="56" y="162" class="desc">interpreted,</text>
+  <text x="56" y="180" class="desc">compiled or</text>
+  <text x="56" y="198" class="desc">in Java</text>
 
   <!-- 1 ACCEPT and the like -->
   <rect x="240" y="110" width="280" height="64" class="box" stroke="#d189a2"/>
@@ -91,8 +92,8 @@
   <text x="596" y="382" class="crates">calls</text>
   <text x="596" y="404" class="desc">what one which is not there sets and returns</text>
   <rect x="960" y="356" width="240" height="64" class="box" stroke="#7db884"/>
-  <text x="976" y="382" class="name">The interpreter</text>
-  <text x="976" y="404" class="desc">runs those among the sources</text>
+  <text x="976" y="382" class="name">The given sources</text>
+  <text x="976" y="404" class="desc">programs among them are run</text>
 
   <!-- 5 SQL -->
   <rect x="240" y="438" width="280" height="110" class="box" stroke="#d189a2"/>

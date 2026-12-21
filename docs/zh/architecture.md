@@ -21,7 +21,7 @@
 - **解析器**：使用 COBOL、SQL 和 CICS 的 `.kg` 文法的孤岛解析器。文法不认识的部分会被跳过并报告。
 - **语义模型**（`cobaltite-semantics`），结合编译器规则：记录布局、名称、控制流、数据使用和调用。无法确定的内容会被省略或标为不确定，绝不猜测。
 - **中间表示**（`cobaltite-ir`）：全有或全无。不支持的内容就是错误，程序不会被执行。
-- **后端**：解释器（配合[输入描述](input.md)）、本机编译器（LLVM，[native.md](native.md)）以及 Java 翻译（[java.md](java.md)）；Java 翻译的结构取自语法树，含义取自中间表示。
+- **后端**：解释器、本机编译器（LLVM，[native.md](native.md)）以及 Java 翻译（[java.md](java.md)）；Java 翻译的结构取自语法树，含义取自中间表示。三者都使用[输入描述](input.md)：解释器用 `--input`，编译后的程序和 Java 用环境变量 `COBALTITE_INPUT`。
 
 沿途的输出：
 

@@ -50,7 +50,7 @@
   <text x="58" y="224" class="crates">files · ts · td</text>
   <text x="58" y="244" class="crates">input · retrieve · web</text>
   <text x="58" y="264" class="crates">transactions · load · assign</text>
-  <text x="58" y="284" class="crates">mapsets · conditions</text>
+  <text x="58" y="284" class="crates">mapsets · conditions · …</text>
   <text x="58" y="310" class="desc">only what the program uses</text>
 
   <rect x="40" y="380" width="300" height="90" class="box" stroke="#9fb3c6"/>
