@@ -2,7 +2,7 @@
 id: T0122
 title: "MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests"
 owner: procobol-engineer
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 2.5
@@ -19,7 +19,7 @@ claims: [Pro*COBOL/COBSQL directive handling in crates/cobaltite-rules options, 
   - docs/{,zh/,ja/}compatibility.md: #cobsql-of-micro-focus
 evidence: []
 commits: [6d7c63965]
-updated: 2026-12-22 07:09
+updated: 2026-12-22 07:16
 ---
 
 ## Brief
@@ -29,6 +29,8 @@ Implement the plan approved after review in docs/todo.md (COBSQL paragraph, T007
 ## Time
 - 2026-12-22 03:43 → 03:50 procobol-engineer (7 min)
 - 2026-12-22 06:44 → 07:09 procobol-engineer (25 min)
+- 2026-12-22 07:10 → 07:17 reviewer (7 min, review of 6d7c63965)
+- 2026-12-22 07:16 → (open) procobol-engineer
 
 ## Log
 
@@ -39,6 +41,7 @@ Implement the plan approved after review in docs/todo.md (COBSQL paragraph, T007
 - 2026-12-22 07:01 procobol-engineer: EC2 rules --test cobsql 9/9 first run, rules lib 35/35. Found: Directives.kg setting had no NAME=value and no empty (), so `$SET P(cobsql) csqlt=ora ...` and any `$SET X=1` were silently dropped (no mf/set node). Grammar fixed (setting '=' value, parameter () allowed): grammar change -> golden full running.
 - 2026-12-22 07:05 procobol-engineer: interp --test cobsql 2/2, options 24/24, parser+grammars all ok; docs en/zh/ja compatibility #cobsql, todo.md paragraph cut to open items. progress 75 (9 of 9 option tests + 2 interp tests; docs done; full-check pending).
 - 2026-12-22 07:09 procobol-engineer: (times of the three lines above corrected; first written with guessed times.) EC2: workspace check 0 warnings; rules+semantics+interp all ok; cli --test input 27/27; golden full 3/3 and nist 4/4 (release, no Skipped); manual_pages 2/2. Commit 6d7c63965. progress 100 (brief (a): 9 option tests + 2 interp tests + docs). state review.
+- 2026-12-22 07:17 reviewer: review 6d7c63965 → fix list. (1) Likely half-run hole: the new `'=' (parameter | _)` takes ONE token, and the tokenizer splits words at digits and `_` (cobaltite-core separation.rs word(): is_letter only), so `CSQLT=ORACLE8`, `CSQLT=ORA8`, `XAID=XAR1`, `END-C DECLARE_SECTION=YES` / `HOLD_CURSOR=YES`, `INAME=a.pco` leave tokens the set rule cannot take; %upto then fails the whole $SET → no mf/set node → line dropped as before → no COBSQL_NOT_YET, and with --sql oracle the program runs as plain Pro*COBOL. Interp test only uses ORA, SYBASE, XREF, MODE. Fix: value as `anything` (adjacent tokens), names with `_`, and refuse a $SET line the grammar cannot read instead of dropping it (source fix); interp tests for ORACLE8, ORA8, an `_` option, XAID=XAR1. (2) Doubt: ORA/ORA8 treated as valid though pbg1742952534367 lists only ORACLE, ORACLE8, SYBASE, INFORMIX-NEW (affects only the future CSQL-I-003 remark). (3) Doubt: GnuCOBOL `$SET X=1` now refused (was dropped); no test or cobc measurement. (4) Minor: LIST=x and WARNING=x accepted. Rest OK: END markers, ENDP, short and NO forms, last-wins, SYBASE/INFORMIX-NEW, XAID, CSTOP, == match the pages; precompiler options checked with OracleOptions::of + input_lines as session.rs and pro_cobol.rs do; plain Pro*COBOL untouched; docs en/zh/ja consistent, CJK spacing ok, todo keeps only open items, tables unchanged (still refused).
 
 ## Result
 Session 2 (2026-12-22 06:44-07:09, worktree koopa-rs-t0122-cobsql-impl, branch t0122-cobsql-impl): commit 6d7c63965.

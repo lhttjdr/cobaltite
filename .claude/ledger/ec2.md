@@ -8,8 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0174 runtime-engineer since 2026-12-22 07:13: fix round: check, interp cics/cics_options/dli, cli compile, golden+nist
 - T0175 runtime-engineer since 2026-12-22 06:56: check, cobol, cli input/format, lsp, parser, golden
+- T0103 grammar-engineer since 2026-12-22 07:20: parser diagrams/dialects, semantics, interp, golden full, rules, check
 
 
 ## Log
@@ -127,3 +127,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 06:41 merge-195 (batch 195: T0167, T0171, T0169) used 9 (green first run: 205 binaries, 2396 passed, 0 failed; check 0 warnings; golden full/NIST Java/NIST compile exit 0; columns_for merge fix in T0167 merge commit; overview only line endings; main c6207c2c0 pushed; merge-195 dirs removed); box left up per brief
 - 2026-12-22 07:04 T0174 used 10 (check 0 warnings x2, interp cics/cics_options/dli, cli compile no Skipped x2, manual_pages; target/tmp removed; box left up for others)
 - 2026-12-22 07:09 T0122 used 30 (rules/interp/semantics/parser/grammars tests, check 0 warnings, cli input, golden full + nist release, manual_pages; target/tmp and release removed; box left up for others)
+- 2026-12-22 07:15 T0174 used 0 (fix round: box was shutting down at 07:13, 'System is going down', ssh refused; nothing ran; not restarted, needs approval)
+- 2026-12-22 07:13 box stopped answering SSH (status still 'running'; likely 3 h limit). User decided not to start a new one now (07:25). T0174/T0175/T0103/T0122 wait with uncommitted, untested work.

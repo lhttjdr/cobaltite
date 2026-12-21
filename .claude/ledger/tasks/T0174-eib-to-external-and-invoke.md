@@ -5,9 +5,9 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 0.6
-actual_min: 20
-progress: 10
-state: running
+actual_min: 32
+progress: 80
+state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0174-eib-external
 branch: t0174-eib-external
 started: 2026-12-22 06:44
@@ -16,7 +16,7 @@ depends: [T0171]
 claims: [crates/cobaltite-interp/src/cics.rs eib_arguments, crates/cobaltite-native cbl_eib_arguments, crates/cobaltite-ir/src/cics.rs]
 evidence: [APR SC34-7402-00 pp. 38-39]
 commits: [1b119d426]
-updated: 2026-12-22 07:04
+updated: 2026-12-22 07:15
 ---
 
 ## Brief
@@ -25,7 +25,7 @@ From the T0171 re-review (tasks/T0171-eib-single-field-call-arg.md Log 06:18): C
 
 ## Time
 - 2026-12-22 06:44 → 07:04 runtime-engineer (20 min)
-- 2026-12-22 07:08 → (open) runtime-engineer
+- 2026-12-22 07:08 → 07:15 runtime-engineer (12 min)
 
 ## Log
 - 2026-12-22 06:44 runtime-engineer: started in worktree koopa-rs-t0174-eib-external on c6207c2c0; read T0171 Result.
@@ -35,6 +35,9 @@ From the T0171 re-review (tasks/T0171-eib-single-field-call-arg.md Log 06:18): C
 - 2026-12-22 07:04 runtime-engineer: commit 1b119d426 in t0174-eib-external; ec2.md line removed; progress 100 (brief steps: interp, native, tests, compile test, docs, commit)
 
 - 2026-12-22 07:07 reviewer: review of 1b119d426 (read-only, ~3 min): FIX. (1) interp/native disagree on LINK/XCTL of a described program with COMMAREA in the EIB (COMMAREA(EIBTRNID), or MY-EIB after ADDRESS EIB): interp program_for -> call_described -> eib_outside refuses, worded "CALL of X"; native described_link (cobaltite-native/src/cics.rs:367) has no check and goes on. Decide, make both equal, fix wording, test. (2) gap: an address of the EIB passed as a value is not caught: P from ADDRESS EIB(P) passed BY REFERENCE or BY VALUE, BY VALUE ADDRESS OF EIBTRNID / ADDRESS OF MY-EIB (whole_eib covers only DFHEIBLK). (3) tests: SQLLIB and unit-test paths untested (placement differs: sql before the count check, unit before with_length/unit_test); native covers only described+INVOKE (no DL/I, no passed-on parameter). Doubt for PM: a described stand-in for the APG pattern CALL 'SUB' USING DFHEIBLK DFHCOMMAREA is now always refused (NOT_KNOWN), though its effect is fixed by the description. OK: "holds EIB bytes" = argument start in [eib, eib+85) at run time, so COMMAREA, WS copies, BY CONTENT temporaries are not caught; in-run CALL still goes through eib_arguments; PCB/SQLCA arguments unaffected; docs en/zh/ja agree, CJK spacing fine.
+
+- 2026-12-22 07:15 runtime-engineer: fix round (uncommitted in worktree): decision applied, described routines need no EIB field (interp described.rs and llvm described() no longer call eib_outside; LINK/XCTL go the same way, native described_link unchanged); ir whole_eib also refuses ADDRESS OF an EIB field; interp test rewritten (DL/I for the refused cases incl. literal/item/passed-on, SQLLIB via PRO_COBOL thread_local, unit routine, static refusals for ADDRESS OF EIBTRNID BY VALUE/REFERENCE, pointer from ADDRESS EIB BY REFERENCE/VALUE, BY VALUE ADDRESS OF MY-EIB) + new eib_to_a_described_routine_apr_pages_38_39 (CALL SUB USING DFHEIBLK DFHCOMMAREA, LINK/XCTL COMMAREA(EIBTRNID|MY-EIB)); compile tests cics-eib-outside-mf (reworked: described CALL+LINK go on, DL/I by item refused), cics-eib-on-mf, cics-eib-unit-mf, cics-eib-sqllib-mf (--sql oracle), cics-eib-xctl-mf; cics.md en/zh/ja. Not yet built or run.
+- 2026-12-22 07:15 runtime-engineer: BLOCKED: EC2 box shutting down at 07:13 ('System is going down', ssh closed; status still 'running'); nothing ran. Not restarted (start needs approval). Remaining: run check, interp cics/cics_options/dli, cli compile; fix what fails (expected outputs of XCTL to a described program and SQLLIB under MF not yet verified); commit. Remaining estimate 0.3-0.5 h.
 
 ## Result
 Commit 1b119d426 (branch t0174-eib-external, on c6207c2c0).
@@ -48,3 +51,4 @@ Commit 1b119d426 (branch t0174-eib-external, on c6207c2c0).
 - Outside claims (no running/review task claims them): interp testing.rs/dli.rs/sql.rs/described.rs/objects.rs, description eib.rs, llvm emit.rs and emit/{cics,dli,sql,unit}.rs, cli tests/compile/*, docs cics.md.
 
 ## Notes for others
+- 2026-12-22 PM: blocked: waiting for EC2 (user: not now). Fix round written, uncommitted; to run: check, interp cics/cics_options/dli, cli --test compile.
