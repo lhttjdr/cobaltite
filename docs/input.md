@@ -1690,6 +1690,18 @@ Attribute", "EXECUTE IMMEDIATE Statement", "Cursor FOR LOOP Statement"):
 - Tests: `crates/cobaltite-plsql/tests/cases/cursors.toml`, checked against Oracle Database Free
   23.26.4, and `cursors_and_dynamic_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql).
 
+RAW values in a block (SQL Language Reference 23, HEXTORAW and RAWTOHEX; PTR 23, chapter UTL_RAW):
+
+- HEXTORAW and RAWTOHEX in expressions, and the functions of UTL_RAW (also SYS.UTL_RAW) with their
+  constants BIG_ENDIAN, LITTLE_ENDIAN and MACHINE_ENDIAN: the bit, byte, compare, concatenation,
+  translation, copy, overlay and range functions, the casts to and from texts, BINARY_INTEGER, NUMBER,
+  BINARY_FLOAT and BINARY_DOUBLE, and CONVERT between AL32UTF8, UTF8, WE8ISO8859P1 and US7ASCII.
+  Errors inside the package carry the line of SYS.UTL_RAW which Oracle gives
+  ([evidence.md](evidence.md#plsql-utl-raw)).
+- Refused: bytes which are not valid UTF-8 (CAST_TO_VARCHAR2) or AL16UTF16 (CAST_TO_NVARCHAR2), NaN
+  and infinity, and other character sets.
+- Tests: crates/cobaltite-plsql/tests/cases/utl_raw.toml, checked against Oracle Database Free 23.26.4.
+
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and
 the block gives back as many elements as the PL/SQL table has after it.

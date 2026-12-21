@@ -729,7 +729,28 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 長さが NULL なら SYS.DBMS_RANDOM の 211 行の ORA-06502 "PL/SQL: value or conversion error" で、その後に呼出しの行と Help の行が来ます。長さのテキストが数値でないなら呼出しの位置の ORA-06502 "character to number conversion error" です。
 - **SEED** には数値と 2000 バイトまでのテキストの二つの多重定義があります。同じ種は同じ列を返し、`SEED(1.5)` は `SEED(2)`（四捨五入）、テキストはその文字で種を付けます。2000 バイトを超えるテキストは SYS.DBMS_RANDOM の 26 行の ORA-06502 "character string buffer too small" です。`INITIALIZE(n)` は種を付けて `SEED(n)` と同じ列を返し、`TERMINATE` の後は生成器が次の呼出しで自分を初期化します。
 - **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：引数の個数か型の誤りは名前の位置で PLS-00306（引数一つの VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）。`SEED(NULL)` は両方の多重定義に合うので名前の位置で PLS-00307。SEED を関数として呼ぶと名前の位置で PLS-00222。DBMS_RANDOM にない名前はその構成要素の位置で PLS-00302。文として呼ぶと VALUE は PLS-00306、NORMAL、RANDOM、STRING はその名前で PLS-00221 です。式で括弧なしのときは VALUE、NORMAL、RANDOM がその値、STRING は STRING の位置で PLS-00306、SEED は SEED の位置で PLS-00306 です。
-- **まだ行わず、拒否するもの：** UTL_RAW と DBMS_LOB（それらの値は RAW と LOB の型で、ブロックはまだ持ちません。DBMS_LOB にはデータベースも必要です）、およびその他のパッケージ。
+- **まだ行わず、拒否するもの：** DBMS_LOB（その値は LOB 型で、ブロックはまだ持ちません。データベースも必要です）、およびその他のパッケージ。UTL_RAW は次の節にあります。
+
+<a id="plsql-utl-raw"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での UTL_RAW、HEXTORAW、RAWTOHEX
+
+インタープリターは PTR 23 の UTL_RAW の章と、SQL Language Reference 23 の HEXTORAW と RAWTOHEX の項目に従います。ページが述べていないところや異なるところは Oracle AI Database 26ai Free 23.26.4 で測った結果（2026-12-21）に従います。ケースは crates/cobaltite-plsql/tests/cases/utl_raw.toml にあり、Oracle でも実行します。RAW は `Value::Text` にその大文字の十六進文字として入ります（静的 SQL の `RAW(n)` 変数、最大 32767 バイト）。
+
+- **HEXTORAW(c) と RAWTOHEX(r)。** 十六進の数字は大文字小文字どちらでもよく、奇数長では前に 0 を補います（`HEXTORAW('ABC')` は 0ABC）。空のテキストか NULL は NULL です。数値と日付は既定のテキストになります。HEXTORAW に RAW を渡すとそのまま返ります。RAWTOHEX はテキストをその十六進文字として扱います（`RAWTOHEX('abc')` は 0ABC）。名前付き引数は `c` と `r` です。十六進でないものは呼出しの位置で ORA-06502 "PL/SQL: value or conversion error: hex to raw conversion error" になり、SYS.UTL_RAW の行はありません。16383 バイトを超える RAWTOHEX は ORA-06502 "character string buffer too small" です。`LENGTH(HEXTORAW('A1B2'))` と LENGTHB は 4、UTL_RAW.LENGTH は 2 です。
+- **テキストとの変換。** CAST_TO_RAW(c) はテキストのデータベース文字セットでのバイトを取ります（UTF-8 では 'é日' は C3A9E697A5）。数値と日付はそのテキスト、RAW はその十六進文字、NULL か空は NULL です。CAST_TO_VARCHAR2(r) は UTF-8 を復号し（C3A9 は 'é'、NUL バイトは保たれます）、CAST_TO_NVARCHAR2(r) はビッグエンディアンの AL16UTF16 を復号します。UTF-8 や AL16UTF16 として妥当でないバイトは拒否します（Oracle の VARCHAR2 は UTF-8 として妥当でないバイトを保ちますが、UTF-8 のテキストには入りません）。
+- **バイトの関数。** LENGTH、SUBSTR、REVERSE、0 から 12 個の RAW の CONCAT、BIT_AND、BIT_OR、BIT_XOR、BIT_COMPLEMENT、COMPARE、COPIES、OVERLAY、TRANSLATE、TRANSLITERATE、XRANGE はこの章のページのとおりです。
+  - SUBSTR：負の pos は末尾から数え、0 は 1 と同じで、pos と len は四捨五入します。pos が範囲外か、len が 0・負・残りを超えるときは 380 行の VALUE_ERROR です。REVERSE の NULL か空は 307 行です。
+  - CONCAT は NULL と空の項目を無視し、何も残らなければ NULL です。32767 バイトを超えると 216 行の ORA-06502 "raw variable length too long" です。BIT_AND、BIT_OR、BIT_XOR は長い方の実引数の長さを取り、その残りをコピーします。NULL か空の実引数があれば NULL です。BIT_COMPLEMENT は各バイトを反転します。
+  - COMPARE は pad の最初のバイト（既定は 00）で埋め、0 か最初の違いの 1 始まりの位置を返します。NULL と空は長さ 0 です。COPIES は n をゼロから遠い方へ四捨五入します。n が 1 未満か 32767 バイトを超えると 290 行、n が 32 ビットを超えると 290 行付きの ORA-01426 です。
+  - TRANSLATE は各バイトを from_set での最初の位置で対応付け、対応する to_set のバイトがなければ削除し、それ以外はコピーします。r、from_set、to_set のどれかが NULL か空なら 258 行です。TRANSLITERATE は長さを保ち、from_set（既定は 00 から FF）のうち to_set に対応するバイトがないものを pad の最初のバイト（既定は 00）に置き換えます。r が NULL か空なら 269 行です。
+  - OVERLAY は pad の最初のバイト（既定は 00）で target を pos-1 と pos-1+len まで埋め、overlay の先頭 len バイトを書きます（足りなければそのバイトで埋めます）。pos（既定は 1）と len（既定は overlay の長さ）は四捨五入します。overlay が NULL か空、target が NULL、pos が 1 未満、len が負、結果が 32767 を超えるときは 281 行です。XRANGE は start_byte（既定は 00）から end_byte（既定は FF）までの最初のバイトの閉区間を返し、FF から 00 に回り込みます。
+- **バイナリの変換。** CAST_FROM_BINARY_INTEGER と CAST_TO_BINARY_INTEGER：BIG_ENDIAN は 1、LITTLE_ENDIAN は 2、MACHINE_ENDIAN は 3（ここではリトルエンディアン）です。数値はゼロから遠い方へ四捨五入します。CAST_TO は 1 から 4 バイトを取り（それより多いと 406 行）、上位のバイトを 0 にします。endianess が 1 から 3 以外なら 416 行と 406 行です。CAST_FROM の値が 32 ビットを超えると呼出しの位置で ORA-01426 です。数値、RAW、明示的な endianess が NULL のときは NULL です。
+  - CAST_FROM_NUMBER は NUMBER のバイナリ形式です（0 は 80、1 は C102、-1 は 3E6466、123.45 は C202182E、-123.45 は 3D644E3866）。CAST_TO_NUMBER で NUMBER でないバイトは 388 行です。
+  - CAST_FROM_BINARY_FLOAT と CAST_FROM_BINARY_DOUBLE は値の IEEE のビットです。CAST_TO_BINARY_FLOAT と CAST_TO_BINARY_DOUBLE は先頭の 4 か 8 バイトを取り（足りないとそれぞれ 426 行と 446 行）、NUMBER に変換してから TO_CHAR が出す十進数（1.5、.100000001、.10000000000000001）を返します。FROM の endianess が 1 から 3 以外ならそれぞれ 436 行と 456 行です。バイトから得た NaN と無限大は拒否します。
+- **CONVERT(r, to_charset, from_charset)。** AL32UTF8 か UTF8、WE8ISO8859P1、US7ASCII：WE8ISO8859P1 の E9 は AL32UTF8 で C3A9 になり、逆も同じです。未知の文字セットは 327 行の ORA-06502 です。その他の文字セットは拒否します。
+- **コンパイル時のエラー**（いずれも文（呼出しの始まり）の位置に "Statement ignored"）：UTL_RAW にない名前（CAST_FROM_RAW）は構成要素の位置で PLS-00302。引数の個数か型族の誤りは呼出しの位置で PLS-00306 で、誤った位置引数ごとに一つ、誤った名前付き引数に一つ。同じ名前付き引数を二度は呼出しの位置で PLS-00703。名前付き引数の後の位置引数はその引数の位置で PLS-00312。パッケージを値として使うと PLS-00226。パッケージか関数を文として呼ぶと最後の名前で PLS-00221。RAWTOHEX の引数が数値のとき、または引数なしの HEXTORAW は PLS-00306 です。
+- **拒否するもの：** UTF-8 でないバイトの CAST_TO_VARCHAR2、奇数長か不正な AL16UTF16 の CAST_TO_NVARCHAR2、NaN か無限大の BINARY_FLOAT と BINARY_DOUBLE の値、上の四つ以外の文字セット、およびブロック内の BINARY_FLOAT か BINARY_DOUBLE 型の変数。
 
 ## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション
 

@@ -259,6 +259,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         evidence (evidence.md);
       - DBMS_OUTPUT with GET_LINES and the errors raised inside the package, and DBMS_RANDOM
         (VALUE, NORMAL, RANDOM, STRING, SEED, INITIALIZE, TERMINATE), in src/packages.rs;
+      - HEXTORAW, RAWTOHEX and UTL_RAW (all its functions and constants; CONVERT of four
+        character sets) in src/utl_raw.rs, tests/cases/utl_raw.toml, evidence.md;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads in overloads.toml;
@@ -293,7 +295,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         evidence.md); %ROWTYPE and FETCH into records (with the records of the interpreter), and
         BULK COLLECT into collections of records remain;
       - FORALL SAVE EXCEPTIONS and SQL%BULK_EXCEPTIONS, the other SQL functions and packages (the
-        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the
+        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, DBMS_LOB and the
         others; DBMS_LOB needs the database), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 

@@ -49,6 +49,8 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("REMAINDER", 2, Some(2)),
     ("BITAND", 2, Some(2)),
     ("REVERSE", 1, Some(1)),
+    ("HEXTORAW", 1, Some(1)),
+    ("RAWTOHEX", 1, Some(1)),
     ("ASCIISTR", 1, Some(1)),
     ("UNISTR", 1, Some(1)),
     ("LENGTHB", 1, Some(1)),
@@ -124,6 +126,11 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
 /// COALESCE(1)), at the name of the function.
 pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<String> {
     let (f, least, most) = function(m, name)?;
+    if let [one] = name {
+        if utl_raw::check_single(&one.text, arguments).is_some() {
+            return Some(format!("wrong number or types of arguments in call to '{f}'"));
+        }
+    }
     let count = arguments.len() < *least || most.is_some_and(|most| arguments.len() > most);
     let typed = arguments.iter().enumerate().any(|(i, a)| family_of(m, a).is_some_and(|family| !takes(f, i, family)));
     (count || typed).then(|| format!("wrong number or types of arguments in call to '{f}'"))
@@ -136,6 +143,8 @@ pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<St
 /// run (measured: NEXT_DAY(SYSDATE, SYSDATE) is ORA-01846, ROUND(SYSDATE, SYSDATE) ORA-01821).
 fn takes(f: &str, i: usize, family: Family) -> bool {
     match (f, i) {
+        ("HEXTORAW", _) => matches!(family, Family::Text | Family::Number | Family::Datetime),
+        ("RAWTOHEX", _) => matches!(family, Family::Text),
         ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
         ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
         _ => family != Family::Boolean,
@@ -150,6 +159,12 @@ impl Machine<'_> {
     }
 
     fn call(&mut self, f: &str, args: &[Expr], at: Pos) -> Done<Value> {
+        if f == "HEXTORAW" {
+            return self.hextoraw(args, at);
+        }
+        if f == "RAWTOHEX" {
+            return self.rawtohex(args, at);
+        }
         // The functions whose arguments are evaluated only as far as they are needed (measured:
         // NVL(1, 'x') and COALESCE(1, 'a') give 1, with no conversion of the other).
         match f {

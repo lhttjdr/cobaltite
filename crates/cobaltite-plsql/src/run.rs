@@ -31,6 +31,9 @@ mod packages;
 // The subprograms and packages which CREATE stores in the session.
 #[path = "stored.rs"]
 mod stored;
+// UTL_RAW, by PTR 23 and measured on Oracle Database Free 23.26.4.
+#[path = "utl_raw.rs"]
+mod utl_raw;
 
 pub use packages::Session;
 
@@ -1308,10 +1311,14 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Null => None,
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => Some(m.variable(p).data_type.family()),
-            None => sql_function(m, n).map(|(_, f)| f).or_else(|| packages::random_family(m, n)).or_else(|| {
-                let candidates = m.callables(n);
-                resolve_overload(m, &candidates, &[], true).ok().and_then(|(i, _)| return_family(m, &candidates[i]))
-            }),
+            None => sql_function(m, n)
+                .map(|(_, f)| f)
+                .or_else(|| packages::random_family(m, n))
+                .or_else(|| utl_raw::name_family(m, n))
+                .or_else(|| {
+                    let candidates = m.callables(n);
+                    resolve_overload(m, &candidates, &[], true).ok().and_then(|(i, _)| return_family(m, &candidates[i]))
+                }),
         },
         ExprKind::Call { name, arguments } if !m.callables(name).is_empty() => {
             let candidates = m.callables(name);
@@ -1319,6 +1326,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         }
         ExprKind::Call { name, .. } if sql_function(m, name).is_some() => sql_function(m, name).map(|(_, f)| f),
         ExprKind::Call { name, .. } if packages::random_family(m, name).is_some() => packages::random_family(m, name),
+        ExprKind::Call { name, .. } if utl_raw::function_of(m, name).is_some() => utl_raw::function_of(m, name).map(utl_raw::family),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
@@ -1840,6 +1848,9 @@ impl<'a> Checker<'_, '_, 'a> {
     /// DBMS_OUTPUT.FOO PLS-00302 at FOO, a wrong argument PLS-00306 at the name, and a literal
     /// for an OUT parameter PLS-00363 at it.
     fn package_call(&mut self, name: &[Name], arguments: &[Expr], at: Pos) {
+        if let Some(named) = utl_raw::named(self.m, name) {
+            return self.utl_raw_call(named, name, arguments, at);
+        }
         if let Some(named) = packages::random_named(self.m, name) {
             return self.random_package_call(named, name, arguments, at);
         }
@@ -1879,6 +1890,59 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
             Some(packages::Named::NotYet(_)) | None => {}
+        }
+    }
+
+    /// A call of UTL_RAW as a statement: its functions are no procedures (measured: PLS-00221 at
+    /// the package name with the function's name; PLS-00306 for wrong arguments comes first, and
+    /// PLS-00302 for a name which the package does not have).
+    fn utl_raw_call(&mut self, named: utl_raw::Named, name: &[Name], arguments: &[Expr], at: Pos) {
+        let ignored = Then::StatementIgnored(at);
+        if let utl_raw::Named::NotYet(what) = named {
+            return self.refuse(what.into());
+        }
+        if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
+            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            return;
+        }
+        for a in arguments {
+            self.constants(a, ignored.clone());
+            self.op_types(a, ignored.clone());
+        }
+        let at_name = name[0].at;
+        match named {
+            utl_raw::Named::Package | utl_raw::Named::Constant(_) => {
+                let shown = &name[name.len() - 1].text;
+                self.errors.push(Compiled { at: at_name, pls: 221, message: format!("'{shown}' is not a procedure or is undefined"), then: ignored });
+            }
+            utl_raw::Named::Unknown(n) => {
+                self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then: ignored });
+            }
+            utl_raw::Named::Function(f) => {
+                let wrong = utl_raw::check(self.m, f, arguments);
+                match wrong {
+                    Some(utl_raw::Wrong::Types(n)) => {
+                        let message = format!("wrong number or types of arguments in call to '{}'", utl_raw::name_of(f));
+                        // One "Statement ignored" after all of them (measured: BIT_AND(1, 2)).
+                        for i in 0..n {
+                            let then = if i + 1 == n { ignored.clone() } else { Then::Nothing };
+                            self.errors.push(Compiled { at: at_name, pls: 306, message: message.clone(), then });
+                        }
+                    }
+                    Some(utl_raw::Wrong::Multiple) => {
+                        self.errors.push(Compiled { at: at_name, pls: 703, message: "multiple instances of named argument in list".into(), then: ignored });
+                    }
+                    Some(utl_raw::Wrong::PositionalAfterNamed(i)) => {
+                        let message = "a positional parameter association may not follow a named association".into();
+                        self.errors.push(Compiled { at: arguments[i].at, pls: 312, message, then: ignored });
+                    }
+                    None => {
+                        let shown = utl_raw::name_of(f);
+                        self.errors.push(Compiled { at: at_name, pls: 221, message: format!("'{shown}' is not a procedure or is undefined"), then: ignored });
+                    }
+                }
+            }
+            utl_raw::Named::NotYet(_) => {}
         }
     }
 
@@ -2079,7 +2143,16 @@ impl<'a> Checker<'_, '_, 'a> {
             return n;
         }
         match &e.kind {
-            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() && self.m.callables(n).is_empty() => Some(&n[0]),
+            ExprKind::Name(n)
+                if self.m.find(n).is_none()
+                    && self.m.named(n).is_none()
+                    && sql_function(self.m, n).is_none()
+                    && packages::random_named(self.m, n).is_none()
+                    && !utl_raw::is_package_name(self.m, n)
+                    && self.m.callables(n).is_empty() =>
+            {
+                Some(&n[0])
+            }
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
             ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
@@ -2784,6 +2857,34 @@ impl<'a> Checker<'_, '_, 'a> {
                         }
                         _ => {}
                     }
+                } else if let Some(named) = utl_raw::named(self.m, name) {
+                    match named {
+                        utl_raw::Named::Function(f) => match utl_raw::check(self.m, f, arguments) {
+                            Some(utl_raw::Wrong::Types(n)) => {
+                                let message = format!("wrong number or types of arguments in call to '{}'", utl_raw::name_of(f));
+                                // One "Statement ignored" after all of them (measured: BIT_AND(1, 2)).
+                                for i in 0..n {
+                                    let t = if i + 1 == n { then.clone() } else { Then::Nothing };
+                                    self.errors.push(Compiled { at: e.at, pls: 306, message: message.clone(), then: t });
+                                }
+                            }
+                            Some(utl_raw::Wrong::Multiple) => {
+                                self.errors.push(Compiled { at: e.at, pls: 703, message: "multiple instances of named argument in list".into(), then: then.clone() });
+                            }
+                            Some(utl_raw::Wrong::PositionalAfterNamed(i)) => {
+                                let message = "a positional parameter association may not follow a named association".into();
+                                self.errors.push(Compiled { at: arguments[i].at, pls: 312, message, then: then.clone() });
+                            }
+                            None => {}
+                        },
+                        utl_raw::Named::Unknown(n) => {
+                            self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then: then.clone() });
+                        }
+                        utl_raw::Named::Package | utl_raw::Named::Constant(_) => {
+                            self.errors.push(Compiled { at: name[0].at, pls: 226, message: "package 'UTL_RAW' used as variable reference".into(), then: then.clone() });
+                        }
+                        utl_raw::Named::NotYet(what) => self.refuse(what.into()),
+                    }
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
                 } else if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
@@ -2812,7 +2913,7 @@ impl<'a> Checker<'_, '_, 'a> {
             // A function whose parameters are all default (or none) is its value without
             // parentheses (measured: x := f); with a parameter it needs them, PLS-00306; a
             // procedure is no value, PLS-00222.
-            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() => {
+            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() && utl_raw::named(self.m, n).is_none() => {
                 let candidates = self.m.callables(n);
                 if !candidates.is_empty() {
                     self.user_call(&candidates, n, &[], e.at, then.clone(), false, true);
@@ -2861,20 +2962,39 @@ impl<'a> Checker<'_, '_, 'a> {
             // A name of DBMS_RANDOM without parentheses: VALUE, NORMAL and RANDOM take no
             // arguments; STRING does (measured: PLS-00306 at STRING); SEED and INITIALIZE are
             // procedures (measured: SEED is PLS-00306 at SEED); an unknown one is PLS-00302.
-            ExprKind::Name(name) => match packages::random_named(self.m, name) {
-                Some(packages::RandomNamed::Function(packages::RandomFunction::String, _)) => {
-                    let message = "wrong number or types of arguments in call to 'STRING'".to_string();
-                    self.errors.push(Compiled { at: name[name.len() - 1].at, pls: 306, message, then });
+            ExprKind::Name(name) => {
+                if let Some(named) = utl_raw::named(self.m, name) {
+                    match named {
+                        utl_raw::Named::Constant(_) => {}
+                        utl_raw::Named::Package => {
+                            self.errors.push(Compiled { at: name[0].at, pls: 226, message: "package 'UTL_RAW' used as variable reference".into(), then });
+                        }
+                        utl_raw::Named::Unknown(n) => {
+                            self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then });
+                        }
+                        utl_raw::Named::Function(_) => {
+                            let what = format!("wrong number or types of arguments in call to '{}'", name[name.len() - 1].text);
+                            self.errors.push(Compiled { at: name[0].at, pls: 306, message: what, then });
+                        }
+                        utl_raw::Named::NotYet(what) => self.refuse(what.into()),
+                    }
+                } else {
+                    match packages::random_named(self.m, name) {
+                        Some(packages::RandomNamed::Function(packages::RandomFunction::String, _)) => {
+                            let message = "wrong number or types of arguments in call to 'STRING'".to_string();
+                            self.errors.push(Compiled { at: name[name.len() - 1].at, pls: 306, message, then });
+                        }
+                        Some(packages::RandomNamed::Procedure(p)) => {
+                            let message = format!("wrong number or types of arguments in call to '{}'", p.name());
+                            self.errors.push(Compiled { at: name[name.len() - 1].at, pls: 306, message, then });
+                        }
+                        Some(packages::RandomNamed::Unknown(n)) => {
+                            self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then });
+                        }
+                        _ => {}
+                    }
                 }
-                Some(packages::RandomNamed::Procedure(p)) => {
-                    let message = format!("wrong number or types of arguments in call to '{}'", p.name());
-                    self.errors.push(Compiled { at: name[name.len() - 1].at, pls: 306, message, then });
-                }
-                Some(packages::RandomNamed::Unknown(n)) => {
-                    self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then });
-                }
-                _ => {}
-            },
+            }
             ExprKind::Association { value, .. } => self.op_types(value, then),
             _ => {}
         }
@@ -4214,7 +4334,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     // A procedure which is neither a subprogram of the block nor one of the
                     // packages this unit has (measured: PLS-00201 in the anonymous block and
                     // PLS-00313 in a procedure).
-                    if packages::named(self.m, name).is_none() && packages::random_named(self.m, name).is_none() {
+                    if packages::named(self.m, name).is_none() && packages::random_named(self.m, name).is_none() && utl_raw::named(self.m, name).is_none() {
                         if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
                             self.errors.push(Compiled { at: name[1].at, pls: 302, message: format!("component '{}' must be declared", name[1].text), then: Then::StatementIgnored(s.at) });
                             return;
@@ -4844,6 +4964,8 @@ impl Machine<'_> {
                             }
                         } else if let Some(v) = packages::random_name_value(self, n, e.at) {
                             v?
+                        } else if let Some(v) = utl_raw::name_value(self, n, e.at) {
+                            v?
                         } else {
                             return Err(Stop::Refused("a name which is not declared".into()));
                         }
@@ -5074,6 +5196,10 @@ impl Machine<'_> {
                 None => return Err(not_yet("calls of functions")),
             },
             ExprKind::Call { name, arguments } if packages::random_function(self, name).is_some() => match packages::random_call(self, name, arguments, e.at) {
+                Some(v) => v?,
+                None => return Err(not_yet("calls of functions")),
+            },
+            ExprKind::Call { name, arguments } if utl_raw::function_of(self, name).is_some() => match utl_raw::call(self, name, arguments, e.at) {
                 Some(v) => v?,
                 None => return Err(not_yet("calls of functions")),
             },
