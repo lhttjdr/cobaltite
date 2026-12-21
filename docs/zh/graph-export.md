@@ -138,7 +138,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)） |
+| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
 | `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
 | `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |
@@ -233,7 +233,10 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
   - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，逐个三元组得到格式 11 的 `REACHES` 边（在每个测试项目、NIST 的 NC 程序和[压缩与速度](#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
-  - ID 是 `definitions:<项>#<哈希>`：项如其 `data` ID 中所写，哈希是各写的 ID 排序后、每个后跟一个换行，取 64 位 FNV-1a 的 16 个十六进制数字。同一项的同样的写在每次运行、任何 `-j` 下都得到同样的 ID，不管程序里其他地方怎么变，所以上层只改变那些写有变化的集合。同一项的两个集合哈希相同时（未见过；64 位）会区分开：按读的顺序，后一个先对一个盐值做哈希。
+  - ID 是 `definitions:<项>#<哈希>`：项如其 `data` ID 中所写，哈希是各写的 ID 排序后、每个后跟一个换行，取 64 位 FNV-1a 的 16 个十六进制数字。同一项的同样的写在每次运行、任何 `-j` 下都得到同样的 ID（有测试）。两个集合 ID 相同时（未见过；64 位）在单元的所有程序之间区分开，因为 GLOBAL 项的集合来自每个读它的程序：按程序和读的顺序，后一个先对一个盐值做哈希。
+  - 上层不保留有变化的单元的顶点：它删除该单元的全部顶点，再整个重写（`delete.jsonl`、`apply.sql`）。集合 ID 跟随语句 ID，而语句 ID 按其在段落中的位置编号（`<段落>#n`）：
+    - 语句位置不变的修改（改一个字面量）保留所有集合 ID；
+    - 增删一条语句会给同一段落里其后的语句重新编号，所以含其中某个写的集合都得到新 ID；写全在它之前的集合保留原 ID（两种情况都有测试，`--jobs 1` 和 `--jobs 4`）。
   - 查询到达一次读的写，Cypher 和 ArcadeDB 的 SQL：
 
     ```cypher

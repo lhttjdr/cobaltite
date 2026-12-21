@@ -190,7 +190,7 @@ Only here are the properties flat.
 | `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed) |
 | `Section` | a section of the procedure division | `name`, `declarative` |
 | `Paragraph` | a paragraph | `name` |
-| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)) |
+| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
 | `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
 | `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
@@ -326,9 +326,17 @@ How the edges are made:
     reached one read for several items; format 12 has a set for each item instead.
   - The id is `definitions:<item>#<hash>`: the item as in its `data` id, and 16 hex digits of 64-bit
     FNV-1a of the ids of the writes, sorted, each followed by a newline. The same writes of the same
-    item give the same id in every run and with any `-j`, whatever else changed in the program, so an
-    upper layer changes only the sets whose writes changed. Two sets of one item with the same hash
-    (not seen; 64 bits) are told apart: the later one, in the order of the reads, hashes a salt first.
+    item give the same id in every run and with any `-j` (tested). Two sets with the same id (not
+    seen; 64 bits) are told apart across all programs of the unit, as the sets of a GLOBAL item come
+    from every program that reads it: the later one, in the order of the programs and the reads,
+    hashes a salt first.
+  - An upper layer does not keep the vertices of a changed unit: it deletes all of them and writes
+    the unit again (`delete.jsonl`, `apply.sql`). The set ids follow the statement ids, which are
+    numbered by position in their paragraph (`<paragraph>#n`):
+    - an edit that keeps the statements where they are (a literal changed) keeps every set id;
+    - a statement added or removed renumbers the later statements of its paragraph, so every set
+      with a write among them gets a new id; the sets whose writes are all before it keep theirs
+      (both tested, with `--jobs 1` and `--jobs 4`).
   - A query for the writes that reach a read, in Cypher and in the SQL of ArcadeDB:
 
     ```cypher

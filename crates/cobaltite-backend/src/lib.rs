@@ -258,8 +258,8 @@ impl CobaltiteBackend {
         self.graph_with(job, root, unit, true)
     }
 
-    /// [`Self::graph`]; `with_reaches` false neither computes nor writes the REACHES edges
-    /// ([`cobaltite_graph::unit_with`]).
+    /// [`Self::graph`]; `with_reaches` false neither computes nor writes the reaching definitions
+    /// (`Definitions`, `DEFINES_INTO`, `REACHES`; [`cobaltite_graph::unit_with`]).
     pub fn graph_with(&self, job: &IndexJob, root: &Path, unit: &str, with_reaches: bool) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
         let (job, root, unit) = (job.clone(), root.to_path_buf(), unit.to_string());
         let answer = self.batch.call(move |w| {

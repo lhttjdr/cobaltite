@@ -3,7 +3,7 @@
 //! (`USES`, from `Program::uses`), and which writes may reach which reads (`Definitions`,
 //! `DEFINES_INTO`, `REACHES`), over the control flow between the statements of the blocks.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -31,10 +31,13 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
             }
         }
     }
+    // The ids of the sets of writes are told apart across all programs of the unit: the item of a
+    // GLOBAL item read in a nested program is of the program that has it.
+    let mut sets = Sets::default();
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
         if with_reaches {
-            reaches(g, places, model, q, &cfgs[q], list, data_ids);
+            reaches(g, places, model, q, &cfgs[q], list, data_ids, &mut sets);
         }
     }
     for (q, p) in model.programs.iter().enumerate() {
@@ -246,7 +249,8 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
             props.insert("organization".into(), json!(organization));
             props.insert("access".into(), json!(access));
             if let Some(assign) = find(select, "assignClause") {
-                let w = words(&assign);
+                // As written: `DISK-1`, not `DISK- 1` (crate::source_words).
+                let w = crate::source_words(&assign);
                 let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING")).count();
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
             }
@@ -454,7 +458,8 @@ struct Def {
 /// it by [`spans`], so that the writes of one storage are a range of bits and those that a write
 /// of all of an item replaces are a range inside it. The data flow runs over the nodes in
 /// reverse postorder, and a read looks only at the bits of its own storage.
-fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
+#[allow(clippy::too_many_arguments)]
+fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], sets: &mut Sets) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
         Some(StepKind::Statement(t)) => always_stores(t) || (u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
@@ -616,7 +621,35 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             into.entry((&data_ids[owner][item], to)).or_default().insert(from);
         }
     }
-    definitions(g, places, into);
+    definitions(g, places, into, sets);
+}
+
+/// The sets of writes of a unit which have an id: each id with the item and the writes, sorted,
+/// of its set. Kept across the programs of the unit, so that two sets with the same hash are told
+/// apart wherever they are: the sets of a GLOBAL item come from the programs that read it.
+#[derive(Default)]
+struct Sets {
+    taken: HashMap<String, (String, Vec<String>)>,
+}
+
+impl Sets {
+    /// The id of the set of `item` with `writes` (sorted), `<base>#<hash>`, and whether it is new.
+    /// Two sets with the same hash, which 64 bits make unlikely: the later one, in the order of
+    /// the programs and the reads, takes the next salt. The same set again has its id.
+    fn claim(&mut self, base: &str, item: &str, writes: Vec<String>, hash: impl Fn(u32) -> u64) -> (String, bool) {
+        let mut salt = 0u32;
+        loop {
+            let id = format!("{base}#{:016x}", hash(salt));
+            match self.taken.get(&id) {
+                None => {
+                    self.taken.insert(id.clone(), (item.to_string(), writes));
+                    return (id, true);
+                }
+                Some((it, ws)) if it == item && *ws == writes => return (id, false),
+                Some(_) => salt += 1,
+            }
+        }
+    }
 }
 
 /// The REACHES of the reads, through shared sets of writes (format 12): a read of an item gets the
@@ -627,30 +660,24 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
 ///
 /// The id of a set is `definitions:<item id without data:>#<hash>`, the hash ([`set_hash`]) of
 /// the ids of its writes, sorted: the same writes give the same id in every run, whatever else
-/// changed in the program.
-fn definitions(g: &mut Graph, places: &Places, into: BTreeMap<(&String, &String), BTreeSet<&String>>) {
+/// changed in the program. A set whose id another set of the unit has (in this program or an
+/// earlier one) takes the next salt; one which is the same set as that one shares its vertex.
+fn definitions(g: &mut Graph, places: &Places, into: BTreeMap<(&String, &String), BTreeSet<&String>>, sets: &mut Sets) {
     let mut ids: HashMap<(&String, &BTreeSet<&String>), String> = HashMap::new();
-    let mut taken: HashSet<String> = HashSet::new();
     for ((item, read), writes) in &into {
         let id = match ids.get(&(*item, writes)) {
             Some(id) => id.clone(),
             None => {
                 let base = format!("definitions:{}", item.strip_prefix("data:").unwrap_or(item));
-                // Two sets of one item with the same hash, which 64 bits make unlikely: the
-                // later one in the order of the reads takes the next salt.
-                let mut salt = 0u32;
-                let id = loop {
-                    let id = format!("{base}#{:016x}", set_hash(writes, salt));
-                    if taken.insert(id.clone()) {
-                        break id;
+                let list: Vec<String> = writes.iter().map(|w| (*w).clone()).collect();
+                let (id, new) = sets.claim(&base, item, list, |salt| set_hash(writes, salt));
+                if new {
+                    let mut props = places.unit();
+                    props.insert("item".into(), json!(item));
+                    g.node("Definitions", &id, props);
+                    for w in writes {
+                        g.edge("DEFINES_INTO", ("Statement", w), ("Definitions", &id), places.unit());
                     }
-                    salt += 1;
-                };
-                let mut props = places.unit();
-                props.insert("item".into(), json!(item));
-                g.node("Definitions", &id, props);
-                for w in writes {
-                    g.edge("DEFINES_INTO", ("Statement", w), ("Definitions", &id), places.unit());
                 }
                 ids.insert((*item, writes), id.clone());
                 id
@@ -678,4 +705,27 @@ fn set_hash(writes: &BTreeSet<&String>, salt: u32) -> u64 {
         eat(b"\n");
     }
     h
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The ids of the sets are told apart across the programs of a unit (T0166 review): with a
+    /// hash that is always the same, a second set of a GLOBAL item (the same item id, other
+    /// writes, as from a nested program) takes salt 1, and a set seen again keeps its id and is
+    /// not new, so its vertex is written once.
+    #[test]
+    fn set_ids_unique_across_programs() {
+        let mut sets = Sets::default();
+        let same = |salt: u32| u64::from(salt);
+        let w = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let (base, item) = ("definitions:OUTER/FLAG", "data:OUTER/FLAG");
+        let outer = sets.claim(base, item, w(&["statement:OUTER/MAIN#1"]), same);
+        assert_eq!(outer, (format!("{base}#0000000000000000"), true));
+        let inner = sets.claim(base, item, w(&["statement:OUTER/INNER/MAIN#1"]), same);
+        assert_eq!(inner, (format!("{base}#0000000000000001"), true));
+        assert_eq!(sets.claim(base, item, w(&["statement:OUTER/INNER/MAIN#1"]), same), (inner.0.clone(), false));
+        assert_eq!(sets.claim(base, item, w(&["statement:OUTER/MAIN#1"]), same), (outer.0.clone(), false));
+    }
 }

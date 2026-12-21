@@ -310,7 +310,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             let mut props = places.of(s);
             let words = words(s);
             props.insert("verb".into(), json!(verb(&words)));
-            props.insert("text".into(), json!(text(&words)));
+            props.insert("text".into(), json!(text(&source_words(s))));
             if let Some(end) = ends(&words) {
                 props.insert("ends".into(), json!(end));
             }
@@ -380,11 +380,28 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
     control(g, places, p, index, &id, &procedure_ids, &statement_ids)
 }
 
-/// The words of a statement, without comments, in upper case where they are not literals.
+/// Whether a token is program text: not a comment, not a compiler directive, not skipped text,
+/// and not the sequence number, indicator or identification area of fixed format (the tokens of
+/// a comment line between the lines of a statement are in the statement).
+fn is_program_text(t: &cobaltite_core::data::TokenRef) -> bool {
+    use cobaltite_core::data::Tag;
+    !t.has_any_tag(&[
+        Tag::COMMENT,
+        Tag::SKIPPED,
+        Tag::COMPILER_DIRECTIVE,
+        Tag::SOURCE_FORMAT_DIRECTIVE,
+        Tag::SOURCE_LISTING_DIRECTIVE,
+        Tag::SEQUENCE_NUMBER_AREA,
+        Tag::INDICATOR_AREA,
+        Tag::IDENTIFICATION_AREA,
+    ])
+}
+
+/// The words of a statement, its tokens without comments and the areas of fixed format.
 fn words(s: &Tree) -> Vec<String> {
     s.tokens()
         .iter()
-        .filter(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT))
+        .filter(|t| is_program_text(t))
         .map(|t| t.text().to_string())
         .filter(|w| !w.trim().is_empty())
         .collect()
@@ -396,6 +413,35 @@ fn verb(words: &[String]) -> String {
         "EXEC" | "EXECUTE" => format!("EXEC {}", up(1)),
         w => w.to_string(),
     }
+}
+
+/// The text of a node as it is written, from its tokens in order: each run of spaces, line ends,
+/// comments and the areas of fixed format between them is one space, and tokens with nothing
+/// between them stay together (`G-1`, `A-1B`, `+1.5`, `('RATES')`). Skipped tokens, which
+/// continuation leaves (the line end, the indicator `-` and the quote that opens the rest of a
+/// literal), are nothing, so a continued word or literal is one piece (`ABC-DEFGHIJ`,
+/// `"HELLO WORLD"`). The tokens put in by COPY REPLACING or REPLACE are where the replaced ones
+/// were: `(TAG)-WEEK` by `PAYROLL` is `PAYROLL-WEEK`. Joining every token with a space instead
+/// split a name like `G-1`, which the tokenizer reads as more than one token, into `G- 1`; joining
+/// by source positions split continued and replaced text.
+pub(crate) fn source_words(s: &Tree) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut gap = true;
+    for t in s.tokens() {
+        if t.has_tag(cobaltite_core::data::Tag::SKIPPED) {
+            continue;
+        }
+        if !is_program_text(&t) || t.text().trim().is_empty() {
+            gap = true;
+            continue;
+        }
+        match out.last_mut() {
+            Some(word) if !gap => word.push_str(t.text()),
+            _ => out.push(t.text().to_string()),
+        }
+        gap = false;
+    }
+    out
 }
 
 fn text(words: &[String]) -> String {

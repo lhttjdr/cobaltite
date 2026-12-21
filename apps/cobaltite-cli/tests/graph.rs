@@ -138,7 +138,7 @@ fn manifest() {
 /// write reaches a read for an item exactly when it DEFINES_INTO a Definitions vertex of that
 /// item which REACHES the read. Checks the shape on the way: DEFINES_INTO goes from a Statement
 /// to a Definitions vertex, REACHES from a Definitions vertex to a Statement, one REACHES for each
-/// read and item, every set has writes and reads, and its id is
+/// read and item, every set has writes and reads, no id is on two Definitions lines, and its id is
 /// `definitions:<item id without data:>#<FNV-1a of its sorted write ids, each ended by \n>`.
 fn reaches_expanded(graph: &str) -> Vec<String> {
     use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -150,7 +150,8 @@ fn reaches_expanded(graph: &str) -> Vec<String> {
         let s = |k: &str| v[k]["id"].as_str().unwrap_or_default().to_string();
         let l = |k: &str| v[k]["labels"][0].as_str().unwrap_or_default().to_string();
         if v["type"] == "node" && v["labels"][0] == "Definitions" {
-            item.insert(v["id"].as_str().unwrap().to_string(), v["properties"]["item"].as_str().unwrap().to_string());
+            let before = item.insert(v["id"].as_str().unwrap().to_string(), v["properties"]["item"].as_str().unwrap().to_string());
+            assert!(before.is_none(), "two Definitions vertices with one id: {line}");
         } else if v["label"] == "DEFINES_INTO" {
             assert_eq!((l("start").as_str(), l("end").as_str()), ("Statement", "Definitions"), "{line}");
             assert!(writes.entry(s("end")).or_default().insert(s("start")), "{line}");
@@ -199,6 +200,31 @@ fn reaches_through_definitions_equal_format_11() {
         let _ = std::fs::remove_dir_all(&out);
     }
     assert!(total >= 71, "the fixtures have REACHES: {total}");
+}
+
+/// The Definitions, DEFINES_INTO and REACHES lines of a graph, sorted, without the APOC ids of the
+/// edges (graph.ndjson numbers the edges).
+fn definitions_lines(text: &str) -> Vec<String> {
+    let mut v: Vec<String> = text
+        .lines()
+        .filter(|l| l.contains("\"labels\":[\"Definitions\"]") || l.contains("\"label\":\"DEFINES_INTO\"") || l.contains("\"label\":\"REACHES\""))
+        .map(|l| {
+            let v: serde_json::Value = serde_json::from_str(l).unwrap();
+            format!("{} {}", v["id"].as_str().filter(|_| v["type"] == "node").unwrap_or(""), v["properties"])
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// The ids of the Definitions vertices of a graph, by their item.
+fn set_ids(text: &str) -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>> {
+    let mut out: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = Default::default();
+    for l in text.lines().filter(|l| l.starts_with("{\"type\":\"node\"") && l.contains("\"labels\":[\"Definitions\"]")) {
+        let v: serde_json::Value = serde_json::from_str(l).unwrap();
+        out.entry(v["properties"]["item"].as_str().unwrap().to_string()).or_default().insert(v["id"].as_str().unwrap().to_string());
+    }
+    out
 }
 
 /// The id of each statement of a graph, by its text.
@@ -265,15 +291,7 @@ fn definitions_sets() {
     assert_eq!(hash(&g1[0].0), hash(&g2[0].0));
     assert_ne!(g1[0].0, g2[0].0, "a set for each item");
     assert!(!text.contains("REACHES["), "no REACHES[<item>] edges in format 12");
-    let defs = |text: &str| -> Vec<String> {
-        let mut v: Vec<String> = text.lines().filter(|l| l.contains("\"labels\":[\"Definitions\"]") || l.contains("\"label\":\"DEFINES_INTO\"") || l.contains("\"label\":\"REACHES\"")).map(|l| {
-            // Without the APOC id of the edge: graph.ndjson numbers the edges.
-            let v: serde_json::Value = serde_json::from_str(l).unwrap();
-            format!("{} {}", v["id"].as_str().filter(|_| v["type"] == "node").unwrap_or(""), v["properties"])
-        }).collect();
-        v.sort();
-        v
-    };
+    let defs = definitions_lines;
     // Another run: the same sets and ids. An edit which keeps the statements (a literal) keeps them too.
     let again = outside(&root, "again");
     analyze(&root, &again);
@@ -286,6 +304,129 @@ fn definitions_sets() {
     for dir in [&root, &out, &again, &edited] {
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+/// The set ids with another `-j`, and in an upper layer after a statement is added
+/// (docs/graph-export.md, Data flow; T0156/T0166 review). The base and the upper layer have the
+/// same Definitions lines with `--jobs 1` and `--jobs 4`. Adding one statement in the middle of
+/// `sets.cbl` changes that unit only: the sets whose writes are before the new statement keep
+/// their ids; those whose writes are after it get new ids, as statement ids are numbered by
+/// position (`MAIN#n`); the sets of the other unit are not written again.
+#[test]
+fn definitions_ids_with_any_jobs_and_after_an_edit() {
+    let root = copy_of("definitions", "stable");
+    let base: Vec<PathBuf> = ["1", "4"].iter().map(|j| {
+        let out = outside(&root, &format!("base-{j}"));
+        analyze_with(&root, &out, &["--jobs", j]);
+        out
+    }).collect();
+    let base_text = read_text(&base[0].join("graph.ndjson"));
+    assert_eq!(definitions_lines(&read_text(&base[1].join("graph.ndjson"))), definitions_lines(&base_text), "the sets with --jobs 1 and 4");
+    let sets = root.join("src/sets.cbl");
+    let source = std::fs::read_to_string(&sets).unwrap();
+    assert!(source.contains("    MOVE \"B\" TO X Y"));
+    std::fs::write(&sets, source.replace("    MOVE \"B\" TO X Y", "    DISPLAY \"NEW\"\n    MOVE \"B\" TO X Y")).unwrap();
+    let upper: Vec<PathBuf> = ["1", "4"].iter().map(|j| {
+        let out = outside(&root, &format!("upper-{j}"));
+        analyze_with(&root, &out, &["--base", base[0].join("manifest.json").to_str().unwrap(), "--jobs", j]);
+        out
+    }).collect();
+    let upsert = read_text(&upper[0].join("upsert.jsonl"));
+    assert_eq!(definitions_lines(&read_text(&upper[1].join("upsert.jsonl"))), definitions_lines(&upsert), "the upper layer with --jobs 1 and 4");
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper[0].join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/sets.cbl"]);
+    let (before, after) = (set_ids(&base_text), set_ids(&upsert));
+    // Writes before the new statement: MOVE 1 TO A, and MOVE 2 and 3 TO A in the IF.
+    assert_eq!(before["data:SETS/A"].len(), 2, "{before:?}");
+    assert_eq!(after["data:SETS/A"], before["data:SETS/A"], "sets of writes before the new statement keep their ids");
+    // Writes after it: renumbered, so new ids, with the same number of sets.
+    for item in ["data:SETS/X", "data:SETS/Y", "data:SETS/G.GA", "data:SETS/G.GB"] {
+        assert_eq!(after[item].len(), before[item].len(), "{item}");
+        assert!(after[item].is_disjoint(&before[item]), "{item}: the writes after the new statement are renumbered: {:?} {:?}", before[item], after[item]);
+    }
+    assert!(before.contains_key("data:OTHER/K") && !after.contains_key("data:OTHER/K"), "the other unit is not written again");
+    for dir in [&root, &base[0], &base[1], &upper[0], &upper[1]] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// The `text` of a statement is the source as written, each gap one space
+/// (docs/graph-export.md, Vertices). `names.cbl`, fixed format: names with hyphens and digits
+/// (`G-1`, `A-1B`), signed numeric literals, a reference modification written against its name, a
+/// statement over three lines with a comment line between (its sequence number and indicator are
+/// a gap too), a continued word, a continued literal and a floating continued literal (one piece,
+/// no space added inside), a tab, COPY REPLACING `==(TAG)==` of Micro Focus on `(TAG)-WEEK` and
+/// REPLACE `==(P)==` on `(P)-A` (the names the parser reads, `PAYROLL-WEEK`, `WS-A`). `free.cbl`,
+/// free format: an inline comment inside a statement. In both, a literal keeps its spaces.
+/// `assign` of a file the same: `DISK-1`.
+/// Joining the tokens with a space wrote `DISPLAY G- 1`; joining by source positions wrote
+/// `ABC- DEFGHIJ` and `PAYROLL -WEEK` (T0170 review).
+#[test]
+fn statement_text_as_written() {
+    check("text");
+    let root = copy_of("text", "text");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let texts = |unit: &str| -> Vec<String> {
+        let mut v: Vec<String> = graph
+            .iter()
+            .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["unit"] == unit)
+            .filter_map(|v| v["properties"]["text"].as_str().map(str::to_string))
+            .collect();
+        v.sort();
+        v
+    };
+    let sorted = |v: &[&str]| -> Vec<String> {
+        let mut v: Vec<String> = v.iter().map(|s| s.to_string()).collect();
+        v.sort();
+        v
+    };
+    assert_eq!(
+        texts("src/names.cbl"),
+        sorted(&[
+            "DISPLAY G-1",
+            "MOVE A-1B TO G-1",
+            "COMPUTE N = -1.5 + +2",
+            "MOVE G-1(1:2) TO A-1B (3:2)",
+            "DISPLAY \"A-1\" G-1 A-1B",
+            "MOVE G-1 TO ABC-DEFGHIJ",
+            "DISPLAY \"HELLO WORLD\"",
+            "DISPLAY \"HELLO WORLD\"",
+            "DISPLAY A-1B G-1",
+            "MOVE 1 TO PAYROLL-WEEK",
+            "MOVE \"Q\" TO WS-A",
+            "DISPLAY \"A  B\"",
+            "STOP RUN",
+        ])
+    );
+    assert_eq!(texts("src/free.cbl"), sorted(&["MOVE G-1(1:2) TO A-1B", "DISPLAY \"A-1\" G-1", "DISPLAY \"A  B\"", "STOP RUN"]));
+    let assign: Vec<&str> = graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == "FileDescription").filter_map(|v| v["properties"]["assign"].as_str()).collect();
+    assert_eq!(assign, vec!["DISK-1"]);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// A GLOBAL item read in its program and in a nested one (`kills.cbl` of `data`): a set of the
+/// item for each program, under the item's own id, each written once, their ids told apart across
+/// the programs of the unit (T0166 review).
+#[test]
+fn definitions_of_a_global_item_in_two_programs() {
+    let root = copy_of("data", "global");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let text = read_text(&out.join("graph.ndjson"));
+    reaches_expanded(&text);
+    let flag = &set_ids(&text)["data:KILLS/FLAG"];
+    assert_eq!(flag.len(), 2, "{flag:?}");
+    let writes: std::collections::BTreeSet<String> = json_lines(&out.join("graph.ndjson"))
+        .iter()
+        .filter(|v| v["label"] == "DEFINES_INTO" && flag.contains(v["end"]["id"].as_str().unwrap()))
+        .map(|v| v["start"]["id"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(writes, ["statement:KILLS//MAIN#14", "statement:KILLS/INNER//WORK#1"].iter().map(|s| s.to_string()).collect());
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
 }
 
 /// A command of SQL of ArcadeDB on the server of COBALTITE_ARCADEDB, by its HTTP API: `server`
