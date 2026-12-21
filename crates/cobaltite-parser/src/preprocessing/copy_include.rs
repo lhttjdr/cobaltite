@@ -4,6 +4,7 @@ use std::any::Any;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::ReplacementData;
 use cobaltite_cobol::util::eq_ignore_case;
@@ -29,7 +30,7 @@ use crate::tokens::columns_for;
 pub struct CopyInclude {
     source: Box<dyn Source>,
     unseen: Unseen,
-    grammars: Rc<Grammars>,
+    grammars: Arc<Grammars>,
     grammar: &'static str,
     project: Rc<dyn CobolProject>,
     debugging_lines: bool,
@@ -51,7 +52,7 @@ impl CopyInclude {
     /// whether the words of these count in the text to replace.
     pub fn new(
         source: Box<dyn Source>,
-        grammars: Rc<Grammars>,
+        grammars: Arc<Grammars>,
         grammar: &'static str,
         project: Rc<dyn CobolProject>,
         debugging_lines: bool,

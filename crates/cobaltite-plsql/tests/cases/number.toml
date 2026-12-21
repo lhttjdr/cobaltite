@@ -144,11 +144,11 @@ error = 1426
 message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
 
 [[case]]
-name = "** with a fractional exponent is refused for now"
-manual = "SQL Language Reference 23, NUMBER Data Type, 2-12; docs/evidence.md"
-block = "BEGIN :1 := 2**0.5; END;"
-binds = [{ type = "number" }]
-refused = "** with an exponent which is no integer"
+name = "** with a fractional exponent is exp(e * ln(n))"
+manual = "LR 23, ch. 3, Arithmetic Operators; SQL Language Reference 23, ch. 7, Numeric Functions; measured"
+block = "BEGIN :1 := ROUND(2**0.5, 30); :2 := ROUND(4**0.5, 30); :3 := ROUND(9**0.5, 30); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1.41421356237309504880168872421" }, { value = "2" }, { value = "3" }]
 
 [[case]]
 name = "NULL in arithmetic is NULL"

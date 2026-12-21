@@ -1,19 +1,17 @@
 //! Strict mode: what a dialect does not have gets reported, and nothing else.
 
+#[path = "../../../apps/cobaltite-cli/tests/parallel/mod.rs"]
+mod parallel;
+
 use std::rc::Rc;
 
-use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
 use cobaltite_parser::{CobolParser, Dialect, Directives, ParseResults, ParserConfig, SourceFormat, DIALECTS};
-
-thread_local! {
-    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
-}
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
     let strict = Some(Dialect::from_name(dialect).unwrap());
     let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
-    CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source)
+    CobolParser::new(config).unwrap().parse_string(source)
 }
 
 fn program(data: &str, statements: &str) -> String {
@@ -42,7 +40,7 @@ fn skipped_statement(tree: &Rc<Tree>) -> bool {
 fn objections_as_the_dialect(source: &str, dialect: &str) -> Vec<String> {
     let strict = Some(Dialect::from_name(dialect).unwrap());
     let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    let r = CobolParser::new(config).unwrap().parse_string(source);
     assert!(r.valid, "{:?} in {}", r.errors, source);
     r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
 }
@@ -358,8 +356,8 @@ fn unmarked_mode_is_silent() {
     assert_eq!(rules, ["omittedEnvironmentDivision", "usageOperand", "unlockStatement", "unlockStatement"]);
 }
 
-/// Whether each place with the word has it as a name.
-fn is_always_a_name(word: &str, dialect: &str) -> bool {
+/// Whether each place with the word has it as a name, with `parser` of its dialect.
+fn is_always_a_name_with(parser: &CobolParser, word: &str) -> bool {
     let data = format!("01 {word} PIC X. 01 B PIC X. 01 T. 05 E OCCURS 5 PIC X.");
     let statements = format!(
         "DISPLAY 'X' {word} 'Y'. DISPLAY {word}. MOVE 'A' TO {word} DISPLAY B {word} B. MOVE {word} TO B {word}\n\
@@ -367,11 +365,16 @@ fn is_always_a_name(word: &str, dialect: &str) -> bool {
          ADD 1 TO {word} B. COMPUTE B = {word} + 1. PERFORM UNTIL {word} = B CALL 'X' USING {word} B {word} END-PERFORM.\n\
          STRING {word} DELIMITED BY SIZE B DELIMITED {word} INTO {word}. ACCEPT {word}. STOP RUN."
     );
-    let dialect = Dialect::from_name(dialect);
-    let config = ParserConfig { format: SourceFormat::FREE, dialect, strict: dialect, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&program(&data, &statements));
+    let r = parser.parse_string(&program(&data, &statements));
     let written = format!("{data} {statements}").split([' ', '.', '(', ')', '\n']).filter(|w| *w == word).count();
     r.valid && r.warnings.is_empty() && r.tree.is_some_and(|t| names(&t, word) == written)
+}
+
+/// Whether each place with the word has it as a name.
+fn is_always_a_name(word: &str, dialect: &str) -> bool {
+    let dialect = Dialect::from_name(dialect);
+    let config = ParserConfig { format: SourceFormat::FREE, dialect, strict: dialect, ..Default::default() };
+    is_always_a_name_with(&CobolParser::new(config).unwrap(), word)
 }
 
 fn names(tree: &Rc<Tree>, word: &str) -> usize {
@@ -394,7 +397,10 @@ fn words_which_are_names_elsewhere() {
     let ibm = Dialect::from_name("IBM").unwrap();
     let free: Vec<&String> = words.iter().filter(|w| ibm.reserves(w) == Some(false)).collect();
     assert!(free.len() > 100, "{}", free.len());
-    let not: Vec<&String> = free.iter().copied().filter(|w| !is_always_a_name(w, "IBM")).collect();
+    // The words are tried on several threads, each with its own parser.
+    let config = || ParserConfig { format: SourceFormat::FREE, dialect: Some(ibm), strict: Some(ibm), ..Default::default() };
+    let results = parallel::each(&free, || CobolParser::new(config()).unwrap(), |parser, w| is_always_a_name_with(parser, w.as_str()));
+    let not: Vec<&String> = free.iter().zip(results).filter(|(_, ok)| !ok).map(|(w, _)| *w).collect();
     assert_eq!(not, [""; 0]);
 }
 
@@ -718,7 +724,7 @@ fn directives_and_copy_statements_are_checked() {
     let check = |dialect: &str| {
         let strict = Some(Dialect::from_name(dialect).unwrap());
         let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        let r = CobolParser::new(config).unwrap().parse_string(source);
         assert!(r.valid, "{:?}", r.errors);
         r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
     };
@@ -786,7 +792,7 @@ fn card_warnings(line: &str, dialect: &str) -> usize {
     let source = format!("{line}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           CONTINUE.\n");
     let strict = Some(Dialect::from_name(dialect).unwrap());
     let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
     r.warnings.len()
 }
 
@@ -800,7 +806,7 @@ fn directive_words(line: &str, dialect: &str) -> Vec<String> {
     let strict = Some(Dialect::from_name(dialect).unwrap());
     let dialect = strict;
     let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
     r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
 }
 
@@ -1098,7 +1104,7 @@ fn notes_of_os_vs_cobol() {
                   \x20          STOP RUN.\n";
     let strict = Dialect::from_name("MF");
     let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    let r = CobolParser::new(config).unwrap().parse_string(source);
     assert!(r.valid, "{:?}", r.errors);
     assert_eq!(r.warnings.len(), 0, "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
     let tree = r.tree.unwrap();
@@ -1125,7 +1131,7 @@ fn notes_with_quotes() {
     for (source, format) in [(fixed, SourceFormat::FIXED), (free, SourceFormat::FREE)] {
         let strict = Dialect::from_name("MF");
         let config = ParserConfig { format, strict, dialect: strict, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        let r = CobolParser::new(config).unwrap().parse_string(source);
         assert!(r.valid, "{:?}", r.errors);
         assert_eq!(r.warnings.len(), 0, "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
         let tree = r.tree.unwrap();
@@ -1151,7 +1157,7 @@ fn copy_after_a_note_with_a_quote() {
     // NOTED.CPY is in upper case: on Windows the default COPYEXT takes it (HRCDRHCDIR27).
     let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
     let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect: strict, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    let r = CobolParser::new(config).unwrap().parse_string(source);
     assert!(r.valid, "{:?}", r.errors);
     assert_eq!(r.preprocessing_problems, Vec::<String>::new());
     let tree = r.tree.unwrap();
@@ -1395,7 +1401,7 @@ fn micro_focus_levels_within_a_version() {
         let source = format!("$SET MF\"{level}\"\n{}", program("01 A PIC X.", "STOP RUN."));
         let d = Some(Dialect::from_name(dialect).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>()
     };
     assert_eq!(
@@ -1447,7 +1453,7 @@ fn directives_from_outside() {
         let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
         let source = format!("{set}{}", program(data, "STOP RUN."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?}", r.errors);
         r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
     };
@@ -1474,7 +1480,7 @@ fn exec_statements_which_are_ignored() {
         let directives = Directives::gather(&std::env::temp_dir(), None, &lines).unwrap();
         let dialect = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        let r = CobolParser::new(config).unwrap().parse_string(source);
         assert!(r.valid, "{:?}", r.errors);
         count(r.tree.as_ref().unwrap(), "execSQLStatement")
     };
@@ -2320,7 +2326,7 @@ fn headers_left_out_before_copy() {
         // The copybooks are in upper case: on Windows the default COPYEXT takes them (HRCDRHCDIR27).
         let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
         let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?}", r.errors);
         let words: Vec<String> = r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect();
         (words, r.preprocessing_problems.len())
@@ -2380,7 +2386,7 @@ fn flags_of_micro_focus_on_comment_after_program_name() {
                  \x20         PROCEDURE DIVISION.\n          MAIN.\n              STOP RUN.\n";
     let strict = Dialect::from_name("MF");
     let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(fixed);
+    let r = CobolParser::new(config).unwrap().parse_string(fixed);
     assert!(r.valid, "{:?}", r.errors);
     let tree = r.tree.unwrap();
     assert_eq!(count(&tree, "environmentDivision"), 1);
@@ -2769,7 +2775,7 @@ fn flags_of_micro_focus_by_icons_on_boxes_of_their_own() {
         );
         let strict = Dialect::from_name("MF");
         let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?}", r.errors);
         r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
     };
@@ -2951,7 +2957,7 @@ fn micro_focus_on_omitted_procedure_header() {
     let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
                  \x20      01 A PIC X.\n       MAIN.\n           MOVE \"X\" TO A.\n           STOP RUN.\n";
     let config = ParserConfig { format: SourceFormat::FIXED, strict: Dialect::from_name("MF"), ..Default::default() };
-    assert!(!CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(fixed).valid);
+    assert!(!CobolParser::new(config).unwrap().parse_string(fixed).valid);
 }
 
 
@@ -3288,6 +3294,40 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     let headerless = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n01 A PIC X.\nPROCEDURE DIVISION.\nDISPLAY A.\n";
     assert!(parse(headerless, "MF").to_xml(false).contains("<workingStorageSection>"));
     assert_ne!(objections(headerless, "GC"), [""; 0]);
+}
+
+/// A method with neither DATA DIVISION nor WORKING-STORAGE SECTION, its entries right after
+/// METHOD-ID and other sections after them: the class library of Personal COBOL 1.1 (guibase.cbl,
+/// method "ConvertErrorCode", whose constants are copied from ooguierr.cpy), which is Object COBOL
+/// 4.x, level 10, although lrcpro03 of Object COBOL 4.1 does not box the header; GUID-CDE1F36E of
+/// 5.0 to 7.0 (levels 20 and 21) boxes both headers MF. Other levels report the omission.
+#[test]
+fn micro_focus_method_without_data_headers() {
+    let class = |data: &str| {
+        format!(
+            "CLASS-ID. C1 INHERITS FROM B.\nCLASS-CONTROL. B IS CLASS \"base\".\nMETHOD-ID. \"M\".\n{data}\n\
+             LOCAL-STORAGE SECTION. 78 EOFF VALUE 34.\nLINKAGE SECTION. 01 N PIC 9(4) COMP-5.\n\
+             PROCEDURE DIVISION USING N.\nADD E1 EOFF TO N.\nEND METHOD \"M\".\nEND CLASS C1.\n"
+        )
+    };
+    let headless = class("78 E1 VALUE 1. 78 E2 VALUE 2.");
+    let tree = parse(&headless, "MF").to_xml(false);
+    assert!(tree.contains("<workingStorageSection>") && tree.contains("<localStorageSection>"), "{tree}");
+    for level in ["MF:OC4.1", "MF:10", "MF:20", "MF:21", "MF:19", "MF:22", "MF"] {
+        let with_header = objections(&class("WORKING-STORAGE SECTION. 78 E1 VALUE 1. 78 E2 VALUE 2."), level);
+        let without = objections(&headless, level);
+        if ["MF:OC4.1", "MF:10", "MF:20", "MF:21"].contains(&level) {
+            assert_eq!(without, with_header, "{level}");
+        } else {
+            assert_ne!(without, with_header, "{level}");
+        }
+    }
+    // A constant can come first, after DATA DIVISION too (GUID-CDE1F36E): 78 is no levelNumber.
+    let constant_first = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n78 K VALUE 1.\n01 A PIC X.\n\
+                          PROCEDURE DIVISION.\nDISPLAY A K.\n";
+    assert!(parse(constant_first, "MF").to_xml(false).contains("<workingStorageSection>"));
+    assert_eq!(objections(constant_first, "MF:20"), [""; 0]);
+    assert_ne!(objections(constant_first, "MF:19"), [""; 0]);
 }
 
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
@@ -3713,7 +3753,7 @@ fn flagged_in_procedure(flag: Option<&str>, lines: &str) -> Vec<String> {
     );
     let strict = Some(Dialect::from_name("MF").unwrap());
     let config = ParserConfig { format: SourceFormat::FREE, preprocessing: true, strict, dialect: strict, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
     assert!(r.valid, "{:?} in {}", r.errors, source);
     r.warnings.iter().map(|w| w.token.as_ref().map_or(String::new(), |t| t.text().to_string())).collect()
 }
@@ -3782,7 +3822,7 @@ fn constants_which_micro_focus_defines() {
     let shown_on = |dialect: &str, target: CodeTarget, platform: Option<Platform>| {
         let dialect_on = Dialect::from_name(dialect).map(|d| Dialect { platform, ..d });
         let config = ParserConfig { format: SourceFormat::FREE, dialect: dialect_on, target, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} with {dialect}", r.errors);
         let text = r.tree.unwrap().program_text();
         ["N1", "J1", "D1", "W1", "U1", "X1"].into_iter().filter(|w| text.contains(&format!("\"{w}\""))).collect::<Vec<_>>()
@@ -3808,7 +3848,7 @@ fn constants_which_micro_focus_defines() {
         defines: vec!["__jvm".into()],
         ..Default::default()
     };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
     assert!(r.tree.unwrap().program_text().contains("\"J1\""));
     // Without the platform, `--define __windows` tells it: the other is then not defined.
     let config = ParserConfig {
@@ -3817,7 +3857,7 @@ fn constants_which_micro_focus_defines() {
         defines: vec!["__windows".into()],
         ..Default::default()
     };
-    let text = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source).tree.unwrap().program_text();
+    let text = CobolParser::new(config).unwrap().parse_string(&source).tree.unwrap().program_text();
     assert!(text.contains("\"W1\"") && !text.contains("\"U1\""), "{text}");
 }
 
@@ -4166,7 +4206,7 @@ fn ibm_sequence_numbers() {
         let source = format!(
             "{statement}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n       PN1.\n           STOP RUN.\n"
         );
-        let r = CobolParser::with_grammars(config(), GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config()).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {source}", r.errors);
         assert!(r.warnings.is_empty(), "{:?} in {source}", r.warnings);
     }
@@ -4196,7 +4236,7 @@ fn versions_of_pro_cobol() {
         let strict = Some(Dialect::from_name(dialect).unwrap().with_pro_cobol(version).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
@@ -4256,6 +4296,55 @@ fn versions_of_pro_cobol() {
     none("26", x, "REQUEST BEGIN");
     none("26", x, "AT :X REQUEST END");
     none("26", x, "AT DB_NAME REQUEST BEGIN");
+    // ROLLBACK FORCE and ALTER SESSION SET are of the Precompilers 1.8 Guide (appendix F, "ROLLBACK
+    // (Executable Embedded SQL)", and chapter 3, ALTER SESSION SET) and of the Oracle8 SQL Reference 8.0.5.
+    none("1.8", x, "ROLLBACK WORK FORCE '1.2.3'");
+    none("1.8", x, "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'");
+    // TRUE and FALSE as values may be names before 23 (input.md): not reported.
+    none("21", x, "SELECT A INTO :X FROM T WHERE B = TRUE");
+    // WITH READ ONLY and WITH CHECK OPTION: of a view from 8.0 (CREATE VIEW, 4-364 of the Oracle8 SQL
+    // Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE from 8.1.5 (DELETE,
+    // dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5).
+    one("1.8", x, "CREATE VIEW V AS SELECT A FROM T WITH READ ONLY", "WITH READ ONLY and WITH CHECK OPTION of a view", "8.0.5");
+    none("8.0.5", x, "CREATE VIEW V AS SELECT A FROM T WITH CHECK OPTION");
+    one("8.0.5", x, "DELETE FROM (SELECT A FROM T WITH READ ONLY)", "WITH READ ONLY and WITH CHECK OPTION of a subquery", "8.1.5");
+    one("8.0.5", x, "INSERT INTO U (SELECT A FROM T WITH CHECK OPTION)", "WITH READ ONLY and WITH CHECK OPTION of a subquery", "8.1.5");
+    none("8.1.5", x, "DELETE FROM (SELECT A FROM T WITH READ ONLY)");
+    // ORGANIZATION HEAP and INDEX of CREATE TABLE from 8.0 (CREATE TABLE, 4-308 of the Oracle8 SQL
+    // Reference 8.0.5).
+    one("1.8", x, "CREATE TABLE T (K NUMBER) ORGANIZATION INDEX", "ORGANIZATION HEAP and INDEX of CREATE TABLE", "8.0.5");
+    one("1.8", x, "CREATE TABLE T (K NUMBER) ORGANIZATION HEAP", "ORGANIZATION HEAP and INDEX of CREATE TABLE", "8.0.5");
+    none("8.0.5", x, "CREATE TABLE T (K NUMBER) ORGANIZATION INDEX");
+    // CREATE SEQUENCE: 15-97 of the SQL Language Reference 12.1, 15-3 of 12.2 and 18c, page 3 of 19c.
+    one("11.2", x, "CREATE SEQUENCE S KEEP", "KEEP, NOKEEP, SESSION and GLOBAL of CREATE SEQUENCE", "12.1");
+    none("12.1", x, "CREATE SEQUENCE S NOCACHE");
+    one("12.1", x, "CREATE SEQUENCE S SHARING = METADATA", "SHARING of CREATE SEQUENCE", "12.2");
+    none("12.2", x, "CREATE SEQUENCE S SHARING = METADATA");
+    one("12.2", x, "CREATE SEQUENCE S SCALE", "SCALE, EXTEND and NOSCALE of CREATE SEQUENCE", "18");
+    none("18", x, "CREATE SEQUENCE S SCALE EXTEND");
+    one("18", x, "CREATE SEQUENCE S SHARD", "SHARD and NOSHARD of CREATE SEQUENCE", "19");
+    none("19", x, "CREATE SEQUENCE S SHARD");
+    one("18", x, "CREATE SEQUENCE IF NOT EXISTS S", "IF NOT EXISTS of CREATE SEQUENCE", "19");
+    none("19", x, "CREATE SEQUENCE IF NOT EXISTS S");
+    // The Oracle SQL of the common syntax added 2026-12-21: the first release of the SQL Reference
+    // which has each (NULLS FIRST and NULLS LAST are of ORACLE_FORMS, below).
+    one("8.1.7", x, "SELECT A INTO :X FROM T FOR UPDATE WAIT 5", "WAIT n in FOR UPDATE", "9.0");
+    none("9.0", x, "SELECT A INTO :X FROM T FOR UPDATE WAIT 5");
+    one("8.0.5", x, "CREATE MATERIALIZED VIEW MV AS SELECT A FROM T", "MATERIALIZED VIEW", "8.1.5");
+    none("8.1.5", x, "CREATE MATERIALIZED VIEW MV AS SELECT A FROM T");
+    one("8.0.5", x, "CREATE GLOBAL TEMPORARY TABLE T (A NUMBER)", "GLOBAL TEMPORARY TABLE", "8.1.5");
+    none("8.1.5", x, "CREATE GLOBAL TEMPORARY TABLE T (A NUMBER) ON COMMIT PRESERVE ROWS");
+    one("8.0.5", x, "CREATE TABLE T (A NUMBER) ON COMMIT DELETE ROWS", "ON COMMIT of a temporary table", "8.1.5");
+    one("10.2", x, "CREATE TABLE T (A NUMBER, B NUMBER GENERATED ALWAYS AS (A * 2) VIRTUAL)", "a virtual column, GENERATED ALWAYS AS (...)", "11.1");
+    none("11.1", x, "CREATE TABLE T (A NUMBER, B NUMBER GENERATED ALWAYS AS (A * 2) VIRTUAL)");
+    one("11.2", x, "CREATE TABLE T (ID NUMBER GENERATED ALWAYS AS IDENTITY)", "GENERATED ... AS IDENTITY", "12.1");
+    none("12.1", x, "CREATE TABLE T (ID NUMBER GENERATED ALWAYS AS IDENTITY)");
+    one("8.0.5", x, "CREATE TABLE T (A NUMBER) PARTITION BY HASH (A) PARTITIONS 4", "PARTITION BY HASH", "8.1.5");
+    none("8.1.5", x, "CREATE TABLE T (A NUMBER) PARTITION BY HASH (A) PARTITIONS 4");
+    one("8.1.7", x, "CREATE TABLE T (R VARCHAR2(10)) PARTITION BY LIST (R) (PARTITION P1 VALUES ('A'))", "PARTITION BY LIST", "9.0");
+    none("9.0", x, "CREATE TABLE T (R VARCHAR2(10)) PARTITION BY LIST (R) (PARTITION P1 VALUES ('A'))");
+    one("8.0.5", x, "CREATE INDEX IX ON T (UPPER(A))", "an index on an expression (a function-based index)", "8.1.5");
+    none("8.1.5", x, "CREATE INDEX IX ON T (UPPER(A))");
     // The built-in data types of Oracle in DECLARE TABLE (E.17 of the guide 26: "datatype" is one
     // of the Oracle Database datatypes), by the SQL Reference of the release which first has each.
     // 1.8: CHAR, DATE, LONG, LONG RAW, NUMBER, RAW, ROWID, VARCHAR2 ("Internal Datatypes", chapter
@@ -4382,6 +4471,7 @@ fn versions_of_pro_cobol() {
     none("8.0.5", x, &format!("EXECUTE {cursor} BEGIN OPEN C FOR SELECT A FROM T; END;"));
     came("8.0.5", &format!("EXECUTE {v} BEGIN FORALL I IN 1..10 DELETE FROM T WHERE A = V(I); END;"), "FORALL", "8.1.5", "4-32 of");
     came("8.0.5", &format!("EXECUTE {v} BEGIN SELECT A BULK COLLECT INTO V FROM T; END;"), "BULK COLLECT", "8.1.5", "4-34 of");
+    came("8.0.5", "EXECUTE BEGIN INSERT INTO T VALUES (1) RETURNING A INTO X; END;", "RETURNING", "8.1.5", "xl and xli");
     came("8.0.5", "EXECUTE BEGIN X := SQL%BULK_ROWCOUNT(1); END;", "SQL%BULK_ROWCOUNT", "8.1.5", "4-36 of");
     came("8.0.5", "EXECUTE DECLARE PROCEDURE P (A IN OUT NOCOPY NUMBER) IS BEGIN NULL; END; BEGIN NULL; END;", "NOCOPY", "8.1.5", "5-63 of");
     came("8.0.5", "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;", "PRAGMA AUTONOMOUS_TRANSACTION", "8.1.5", "5-53 of");
@@ -4596,7 +4686,7 @@ fn versions_of_pro_cobol() {
     // Not in SQL, CALL is of COBOL.
     let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some("8.0.5")).unwrap());
     let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&program(x, "CALL 'P'."));
+    let r = CobolParser::new(config).unwrap().parse_string(&program(x, "CALL 'P'."));
     assert!(r.valid && r.warnings.is_empty(), "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
     assert!(Dialect::from_name("IBM").unwrap().with_pro_cobol(Some("8.2")).unwrap_err().starts_with("Unknown version of Pro*COBOL: 8.2"));
 }
@@ -4615,7 +4705,7 @@ fn reserved_words_of_pro_cobol() {
         let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
@@ -4678,7 +4768,7 @@ fn options_of_pro_cobol_in_strict_mode() {
         let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()])?);
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program("01 X PIC X(10).", statements);
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         Ok(r.warnings.iter().map(|w| w.text.clone()).collect())
     };
@@ -4726,7 +4816,7 @@ fn names_in_quotation_marks_of_pro_cobol() {
         let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program("01 X PIC X(40).", &format!("EXEC SQL {sql} END-EXEC."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
@@ -4762,7 +4852,7 @@ fn forms_of_sql99_of_pro_cobol() {
         let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
@@ -4773,6 +4863,7 @@ fn forms_of_sql99_of_pro_cobol() {
         ("DECLARE C CURSOR FOR SELECT A FROM T EXCEPT SELECT B FROM U", "E071-03, F302", "19", "20", false),
         ("DECLARE C CURSOR FOR SELECT A FROM T INTERSECT ALL SELECT B FROM U", "E071-03, F302", "19", "20", false),
         ("SELECT A INTO :X FROM T WHERE D = DATE '2000-01-01'", "F051", "8.1.7", "9.0", true),
+        ("SELECT A INTO :X FROM T WHERE D = TIMESTAMP '2000-01-01 00:00:00'", "F051", "8.1.7", "9.0", true),
         ("SELECT CURRENT_DATE INTO :X FROM DUAL", "F051", "8.1.7", "9.0", true),
         ("SELECT A INTO :X FROM T WHERE D > SYSDATE - INTERVAL '1' DAY", "F052", "8.1.5", "8.1.6", false),
         ("SELECT CAST(A AS VARCHAR2(10)) INTO :X FROM T", "F201", "8.0.5", "8.1.5", true),
@@ -4890,7 +4981,7 @@ fn oracle_sql_of_pro_cobol() {
         let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
@@ -4975,6 +5066,8 @@ fn oracle_sql_of_pro_cobol() {
         ("SELECT A INTO :X FROM T WHERE XMLEXISTS('/a' PASSING B)", "XMLEXISTS", "10.2", "11.1"),
         ("SELECT PREDICTION_BOUNDS(M USING *) INTO :X FROM T", "PREDICTION_BOUNDS with its clauses", "10.2", "11.1"),
         ("DECLARE C CURSOR FOR SELECT LAG(A IGNORE NULLS) OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
+        ("SELECT A INTO :X FROM T ORDER BY A NULLS LAST", "NULLS FIRST and NULLS LAST", "8.1.5", "8.1.6"),
+        ("SELECT A INTO :X FROM T ORDER BY A DESC NULLS FIRST", "NULLS FIRST and NULLS LAST", "8.1.5", "8.1.6"),
         ("DECLARE C CURSOR FOR SELECT FIRST_VALUE(A) RESPECT NULLS OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
         ("DECLARE C CURSOR FOR SELECT NTH_VALUE(A, 2) FROM LAST OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
         ("SELECT CLUSTER_DETAILS(M USING *) INTO :X FROM T", "CLUSTER_DETAILS with its clauses", "11.2", "12.1"),
@@ -5079,6 +5172,24 @@ fn oracle_sql_of_pro_cobol() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// A function call in SQL can name a function of a schema or of a package: `payroll.tax_rate
+/// (empno)` and `hr.employees.tax_rate (dependent, empno)@remote` (SQL Language Reference 23ai,
+/// ch. 7 "About User-Defined Functions", p. 520). The formatter needs it for
+/// `UTL_RAW.CAST_TO_RAW (DBMS_LOB.SUBSTR (C, 100, 1))` of tests/oracle/lobload.cbl.
+#[test]
+fn qualified_function_calls_in_sql() {
+    let dialect = Dialect::from_name("IBM").unwrap().with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() };
+    let sql = "SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(DBMS_LOB.SUBSTR(C, 100, 1))) INTO :X FROM T";
+    let source = program("01 X PIC X(10).\n01 C PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(r.valid, "{:?}", r.errors);
+    fn skipped(tree: &Rc<Tree>) -> bool {
+        (tree.is_node_named("unknown") && !tree.children().is_empty()) || tree.children().iter().any(skipped)
+    }
+    assert!(!r.tree.as_ref().is_some_and(skipped), "{}", r.to_xml(false));
+}
+
 /// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,
 /// A89856-01) breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback
 /// Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE, from
@@ -5088,7 +5199,7 @@ fn reserved_words_of_plsql_9_0_1_after_type() {
     let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some("9.0")).unwrap());
     let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
     let source = program("01 X PIC X(10).", "EXEC SQL SELECT A INTO :X FROM ZONE END-EXEC.");
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
     let found: Vec<String> = r.warnings.iter().map(|w| w.text.clone()).collect();
     let expected = "ZONE: a reserved word of PL/SQL (appendix F of the PL/SQL User's Guide and Reference 9.0.1)";
     assert!(found.len() == 1 && found[0].starts_with(expected), "{found:?}");
@@ -5108,7 +5219,7 @@ fn reserved_words_of_open_esql() {
         let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
@@ -5153,7 +5264,7 @@ fn syntax_of_open_esql() {
         let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program("01 X PIC X(10).\n01 Y PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
@@ -5186,7 +5297,7 @@ fn other_precompilers_in_open_esql() {
         let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program(&format!("01 X PIC X(10).\n01 Y PIC X(10).\n{data}"), statements);
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };

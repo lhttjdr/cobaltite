@@ -232,6 +232,9 @@ pub struct Ending {
     pub message: Option<String>,
     /// SQLERRD(3)
     pub rows: Option<i32>,
+    /// Pro*COBOL: the ROWID of the last row which it inserted, updated or selected, which CALL
+    /// "SQLROWIDGET" gives after it (Pro*COBOL Programmer's Guide 10.2, 4-27).
+    pub rowid: Option<String>,
     /// Which of the flags SQLWARN2, SQLWARN3 and SQLWARN4 of the SQLCA of Pro*COBOL are set, by
     /// their numbers (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9). SQLWARN0 is set with any.
     pub warnings: Vec<u8>,
@@ -473,16 +476,57 @@ pub fn words(text: &str) -> Vec<String> {
     out
 }
 
-/// A database which executes the SQL statements: Oracle Database, for Pro*COBOL. CONNECT
-/// connects to it as the program says, and to `default` if it does not say where.
+/// The database of Pro*COBOL, `[database]`: Oracle Database where `connect` is, which executes
+/// the SQL statements, CONNECT connecting where the program says and to `connect` if it does not
+/// say where; without `connect` the answers of the description stand for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Database {
+    /// The major version of `kind = "oracle:23"`: that of the server, which CONNECT checks, and
+    /// that of the interpreter of PL/SQL.
+    pub version: Option<u16>,
     /// A connect string, such as `//localhost:1521/FREEPDB1`.
-    pub default: Option<String>,
-    /// `plsql = "interpreter"`: the interpreter of PL/SQL executes the blocks of PL/SQL, and the
-    /// database the other statements; `plsql = "database"`, the default, the database all.
-    pub interpreter: bool,
+    pub connect: Option<String>,
+    /// What executes the blocks of PL/SQL.
+    pub plsql: Plsql,
+    /// The values of the session functions of the interpreter of PL/SQL, `[database.session]`:
+    /// without `connect`, which have no database to ask.
+    pub session: Option<SessionValues>,
 }
+
+/// The values of the session functions of the interpreter of PL/SQL, `[database.session]` of
+/// `[database]`: USER, UID, and SYS_CONTEXT('USERENV', parameter) for each parameter of `userenv`
+/// (input.md, "The interpreter of PL/SQL").
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SessionValues {
+    /// USER, the name of the session user; SYS_CONTEXT('USERENV', 'SESSION_USER') is the same
+    /// name (SQL Language Reference 23, SYS_CONTEXT, Table 18: "The name of the session user (the
+    /// user who logged on)", as USER returns it).
+    pub user: Option<String>,
+    /// UID, the integer which identifies the session user; SYS_CONTEXT('USERENV',
+    /// 'SESSION_USERID') is the same integer (SQL Language Reference 23, SYS_CONTEXT, Table 18:
+    /// "The identifier of the session user (the user who logged on)", as UID returns it).
+    pub uid: Option<i32>,
+    /// SYS_CONTEXT('USERENV', parameter) for each: its name in upper case, `None` for NULL.
+    pub userenv: BTreeMap<String, Option<String>>,
+}
+
+/// What executes the blocks of PL/SQL, `plsql` of `[database]`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Plsql {
+    /// The database of `connect`, the default with it.
+    Database,
+    /// The interpreter of PL/SQL, of the version of `kind`.
+    Interpreter,
+    /// The answers of the description, the default without `connect`.
+    Mock,
+}
+
+/// The major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26, whose
+/// messages are in the 19c and 21c tabs of the error help pages and the measured 26ai (Oracle AI
+/// Database 26ai is release 23.26, of major version 23; 23 and 26 have the texts of 26ai), and
+/// whose PL/SQL is in the Language Reference of each (docs/evidence.md#plsql-versions). Releases
+/// 20c and before 19 are refused: their texts are not known.
+pub const INTERPRETED: &[u16] = &[19, 21, 23, 26];
 
 impl Answer {
     /// What a database gave to a statement.
@@ -587,9 +631,12 @@ impl Description {
             let place = document.get("tick").and_then(Item::span);
             return Err(failed(("tick is only possible with a date and time as `now`".into(), place)));
         }
-        if out.database.is_some() && (!out.sql.is_empty() || out.other_sql.is_some()) {
+        // Without connect the answers stand for the database; with it they can stand only for the
+        // blocks of PL/SQL, of plsql = "mock".
+        let answers_all = out.database.as_ref().is_some_and(|d| d.connect.is_some() && d.plsql != Plsql::Mock);
+        if answers_all && (!out.sql.is_empty() || out.other_sql.is_some()) {
             let place = document.get("database").and_then(Item::span);
-            return Err(failed(("database cannot be there with sql or other-sql: the database answers every statement".into(), place)));
+            return Err(failed(("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"".into(), place)));
         }
         if out.parm.is_some() && !out.parameters.is_empty() {
             let place = document.get("parm").and_then(Item::span);
@@ -751,24 +798,67 @@ impl Description {
                 self.other_sql = Some(ending);
             }
             "database" => {
-                let (mut kind, mut default, mut interpreter) = (None, None, false);
+                let (mut kind, mut connect, mut plsql, mut session) = (None, None, None, None);
                 for (key, item) in table(key, item)?.iter() {
                     match key {
-                        "kind" => kind = Some(text(key, item)?),
-                        "default" => default = Some(text(key, item)?),
-                        "plsql" => match text(key, item)?.as_str() {
-                            "interpreter" => interpreter = true,
-                            "database" => interpreter = false,
-                            other => return Err((format!("plsql {other} is not known: it can be \"database\" or \"interpreter\""), item.span())),
-                        },
+                        "kind" => kind = Some((text(key, item)?, item.span())),
+                        "connect" => connect = Some(text(key, item)?),
+                        "session" => session = Some((session_values(item)?, item.span())),
+                        "default" => return Err(("database has no default: where CONNECT connects is connect".into(), item.span())),
+                        "plsql" => {
+                            plsql = Some(match text(key, item)?.as_str() {
+                                "database" => (Plsql::Database, item.span()),
+                                "interpreter" => (Plsql::Interpreter, item.span()),
+                                "mock" => (Plsql::Mock, item.span()),
+                                other => return Err((format!("plsql {other} is not known: it can be \"database\", \"interpreter\" or \"mock\""), item.span())),
+                            })
+                        }
                         _ => return Err(unknown(key, "database", item)),
                     }
                 }
-                match kind.as_deref() {
-                    Some("oracle") => self.database = Some(Database { default, interpreter }),
-                    Some(other) => return Err((format!("the kind of database {other} is not known: it can be \"oracle\""), item.span())),
-                    None => return Err(("database needs kind, which can be \"oracle\"".into(), item.span())),
+                let Some((kind, kind_span)) = kind else {
+                    return Err(("database needs kind, which can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"".into(), item.span()));
+                };
+                let version = match kind.split_once(':') {
+                    None if kind == "oracle" => None,
+                    Some(("oracle", text)) => match text.parse::<u16>() {
+                        // Only the digits of the number, as 23 and not 23.26 nor 023.
+                        Ok(v) if v > 0 && v.to_string() == text => Some(v),
+                        _ => return Err((format!("the kind of database {kind} is not known: the version after \"oracle:\" is the major version, such as 23"), kind_span)),
+                    },
+                    _ => return Err((format!("the kind of database {kind} is not known: it can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\""), kind_span)),
+                };
+                let plsql = match plsql {
+                    Some((Plsql::Database, span)) if connect.is_none() => {
+                        return Err(("plsql \"database\" needs connect: without it there is no database for the blocks of PL/SQL".into(), span));
+                    }
+                    Some((Plsql::Interpreter, span)) => match version {
+                        Some(v) if INTERPRETED.contains(&v) => Plsql::Interpreter,
+                        Some(v) => {
+                            let supported = INTERPRETED.iter().map(|v| format!("\"oracle:{v}\"")).collect::<Vec<_>>().join(", ");
+                            return Err((format!("not supported: the interpreter of PL/SQL for Oracle Database {v}; it is for {supported} only"), span));
+                        }
+                        None => {
+                            let supported = INTERPRETED.iter().map(|v| format!("\"oracle:{v}\"")).collect::<Vec<_>>().join(", ");
+                            return Err((format!("plsql \"interpreter\" needs the version of Oracle in kind, which can be {supported}"), span));
+                        }
+                    },
+                    Some((p, _)) => p,
+                    None if connect.is_some() => Plsql::Database,
+                    None => Plsql::Mock,
+                };
+                // [database.session]: the values of the session functions of the interpreter
+                // without a database. With connect the database answers them; without plsql =
+                // "interpreter" the interpreter does not run the blocks of PL/SQL.
+                if let Some((_, span)) = &session {
+                    if connect.is_some() {
+                        return Err(("database with connect cannot be there with session: the database answers the session functions then".into(), span.clone()));
+                    }
+                    if plsql != Plsql::Interpreter {
+                        return Err(("session needs plsql = \"interpreter\": without it the description of the input answers the blocks of PL/SQL, not the interpreter".into(), span.clone()));
+                    }
                 }
+                self.database = Some(Database { version, connect, plsql, session: session.map(|(s, _)| s) });
             }
             "not-found" => {
                 let code = integer(key, item)?;
@@ -945,6 +1035,7 @@ impl Ending {
             }
             "message" => self.message = Some(text(key, item)?),
             "row-count" => self.rows = Some(integer(key, item)?),
+            "rowid" => self.rowid = Some(text(key, item)?),
             // SQLWARN1 is set when a text is cut, which the rows tell; 5, 6 and 7 are no longer
             // in use (8-8, 8-9).
             "sqlwarn" => {
@@ -1195,6 +1286,38 @@ fn choice<T: Clone>(key: &str, item: &Item, all: &[(&str, T)], or: &str) -> Read
         let names: Vec<String> = all.iter().map(|(name, _)| format!("{name:?}")).collect();
         (format!("{key} must be {or}{}", names.join(" or ")), item.span())
     })
+}
+
+/// `[database.session]`: USER, UID, and SYS_CONTEXT('USERENV', parameter) for each parameter of
+/// `userenv`; `false` for NULL, as in `[environment]`. A parameter of `userenv` is one of the
+/// parameters of USERENV of SYS_CONTEXT (SQL Language Reference 23, Table 18; measured: any other
+/// name is ORA-02003), in upper or lower case.
+fn session_values(item: &Item) -> Read<SessionValues> {
+    let mut out = SessionValues::default();
+    for (key, item) in table("session", item)?.iter() {
+        match key {
+            "user" => out.user = Some(text("user", item)?),
+            "uid" => out.uid = Some(integer("uid", item)?),
+            "userenv" => {
+                for (name, value) in table("userenv", item)?.iter() {
+                    let upper = name.to_ascii_uppercase();
+                    if !cobaltite_plsql::USERENV.contains(&upper.as_str()) {
+                        return Err((format!("'{name}' is not a parameter of USERENV: SYS_CONTEXT('USERENV', '{name}') raises ORA-02003"), value.span()));
+                    }
+                    if out.userenv.contains_key(&upper) {
+                        return Err((format!("userenv has {upper} more than once"), value.span()));
+                    }
+                    let value = match value.as_bool() {
+                        Some(false) => None,
+                        _ => Some(text(&format!("userenv.{name}"), value)?),
+                    };
+                    out.userenv.insert(upper, value);
+                }
+            }
+            _ => return Err(unknown(key, "session", item)),
+        }
+    }
+    Ok(out)
 }
 
 fn table<'a>(key: &str, item: &'a Item) -> Read<&'a dyn TableLike> {

@@ -46,7 +46,7 @@ fn layouts(data: &str) -> Vec<String> {
 fn issues(source: &str) -> Vec<String> {
     let m = model(source);
     let sure = |i: &Issue| if i.certainty == Certainty::Sure { "" } else { "? " };
-    let wrong = |i: &&Issue| i.certainty != Certainty::Remark;
+    let wrong = |i: &&Issue| !i.certainty.is_remark();
     m.programs.iter().flat_map(|p| p.issues.iter().filter(wrong).map(|i| format!("{}{}", sure(i), i.text))).collect()
 }
 
@@ -611,7 +611,7 @@ fn only_missing_copybooks_are_gaps() {
         program(&format!("01 A PIC X.\n>>SOURCE FORMAT IS FIXED\n       COPY {copy}.\n       01  B PIC X.\n      $SET SOURCEFORMAT\"FREE\""), "    MOVE WS-FROM-COPY TO B.\n    MOVE NOWHERE TO B.")
     };
     let texts = |m: &Model| {
-        let wrong = m.programs[0].issues.iter().filter(|i| i.certainty != Certainty::Remark);
+        let wrong = m.programs[0].issues.iter().filter(|i| !i.certainty.is_remark());
         wrong.map(|i| (i.text.clone(), i.certainty == Certainty::Sure)).collect::<Vec<_>>()
     };
     let m = with_copybooks(&source("DIRECT"));

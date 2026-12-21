@@ -1,0 +1,237 @@
+//! Common Oracle SQL in EXEC SQL: the statements and expressions which Pro*COBOL programs use, by
+//! the syntax diagrams of the SQL Language Reference 23ai (reference/oracle/sql-language-reference-23.pdf).
+//! Each case names the diagram or statement of that reference which has its syntax; the tests of
+//! the versions of the forms are in dialects.rs (versions_of_pro_cobol, oracle_sql_of_pro_cobol).
+//! The cases were checked on 2026-12-21 as a survey: the grammar must understand all of them.
+
+use std::rc::Rc;
+use std::sync::Arc;
+
+use cobaltite_core::grammar::Grammars;
+use cobaltite_core::trees::Tree;
+use cobaltite_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat};
+
+thread_local! {
+    static GRAMMARS: Arc<Grammars> = Arc::new(cobaltite_grammars::build_grammars().0);
+}
+
+fn free(source: &str) -> ParseResults {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+}
+
+fn words(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn skipped(t: &Rc<Tree>, out: &mut Vec<String>) {
+    if (t.is_water() || t.is_node_named("unknown") || t.is_node_named("water")) && !t.program_text().trim().is_empty() {
+        out.push(words(&t.program_text()));
+        return;
+    }
+    t.children().iter().for_each(|c| skipped(c, out));
+}
+
+fn problems(sql: &str) -> Vec<String> {
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL {sql} END-EXEC.\n    STOP RUN.\n");
+    let r = free(&source);
+    let mut found: Vec<String> = r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).collect();
+    if !r.valid {
+        found.push("not valid".into());
+    }
+    if let Some(t) = &r.tree {
+        let mut s = Vec::new();
+        skipped(t, &mut s);
+        found.extend(s.iter().map(|s| format!("skipped: {s}")));
+    }
+    found
+}
+
+/// Each case: what it is, the SQL of the statement, and the section or diagram of the SQL Language
+/// Reference 23ai (chapter 19 is SELECT, chapter 15 the statements CREATE to DROP, chapter 2 the data
+/// types and literals, chapter 3 pseudocolumns).
+const CASES: &[(&str, &str, &str)] = &[
+    // SELECT
+    ("select", "SELECT A, B FROM T WHERE C = 1", "SELECT"),
+    ("select distinct", "SELECT DISTINCT A FROM T", "SELECT"),
+    ("select all", "SELECT ALL A FROM T", "SELECT"),
+    ("select star qualified", "SELECT T.*, U.A FROM T, U WHERE T.K = U.K", "SELECT"),
+    ("select no from", "SELECT 1 INTO :X", "SELECT without FROM"),
+    ("with", "WITH Q AS (SELECT A FROM T) SELECT A INTO :X FROM Q", "subquery_factoring_clause"),
+    ("with two", "WITH Q AS (SELECT A FROM T), R (B) AS (SELECT B FROM U) SELECT Q.A INTO :X FROM Q, R", "subquery_factoring_clause"),
+    ("with recursive", "WITH Q (N) AS (SELECT 1 FROM DUAL UNION ALL SELECT N + 1 FROM Q WHERE N < 5) SELECT N INTO :X FROM Q", "subquery_factoring_clause"),
+    ("join inner", "SELECT A INTO :X FROM T JOIN U ON T.K = U.K", "join_clause"),
+    ("join inner explicit", "SELECT A INTO :X FROM T INNER JOIN U ON T.K = U.K", "join_clause"),
+    ("join left", "SELECT A INTO :X FROM T LEFT JOIN U ON T.K = U.K", "join_clause"),
+    ("join left outer", "SELECT A INTO :X FROM T LEFT OUTER JOIN U ON T.K = U.K", "join_clause"),
+    ("join right outer", "SELECT A INTO :X FROM T RIGHT OUTER JOIN U ON T.K = U.K", "join_clause"),
+    ("join full outer", "SELECT A INTO :X FROM T FULL OUTER JOIN U ON T.K = U.K", "join_clause"),
+    ("join cross", "SELECT A INTO :X FROM T CROSS JOIN U", "join_clause"),
+    ("join natural", "SELECT A INTO :X FROM T NATURAL JOIN U", "join_clause"),
+    ("join using", "SELECT A INTO :X FROM T JOIN U USING (K)", "join_clause"),
+    ("join three", "SELECT A INTO :X FROM T JOIN U ON T.K = U.K LEFT JOIN V ON U.J = V.J", "join_clause"),
+    ("join parenthesised", "SELECT A INTO :X FROM T JOIN (U JOIN V ON U.J = V.J) ON T.K = U.K", "join_clause"),
+    ("join parenthesised start", "SELECT A INTO :X FROM (T JOIN U ON T.K = U.K)", "join_clause"),
+    ("join parenthesised name", "SELECT A INTO :X FROM (T)", "join_clause"),
+    ("join parenthesised alias", "SELECT A INTO :X FROM (T JOIN U ON T.K = U.K) Q", "join_clause"),
+    ("join parenthesised comma", "SELECT A INTO :X FROM T, (U JOIN V ON U.J = V.J)", "join_clause"),
+    ("join parenthesised simple", "SELECT A INTO :X FROM T JOIN (U JOIN V ON U.J = V.J) ON (T.K = U.K)", "join_clause"),
+    ("subquery scalar", "SELECT (SELECT MAX(B) FROM U WHERE U.K = T.K) INTO :X FROM T", "Scalar Subquery Expressions"),
+    ("subquery exists", "SELECT A INTO :X FROM T WHERE EXISTS (SELECT 1 FROM U WHERE U.K = T.K)", "EXISTS Condition"),
+    ("subquery not exists", "SELECT A INTO :X FROM T WHERE NOT EXISTS (SELECT 1 FROM U WHERE U.K = T.K)", "EXISTS Condition"),
+    ("subquery in", "SELECT A INTO :X FROM T WHERE K IN (SELECT K FROM U)", "IN Condition"),
+    ("subquery not in", "SELECT A INTO :X FROM T WHERE K NOT IN (1, 2, 3)", "IN Condition"),
+    ("subquery any", "SELECT A INTO :X FROM T WHERE K > ANY (SELECT K FROM U)", "ANY, SOME, ALL Comparison Conditions"),
+    ("subquery all", "SELECT A INTO :X FROM T WHERE K >= ALL (SELECT K FROM U)", "ANY, SOME, ALL Comparison Conditions"),
+    ("subquery inline view", "SELECT A INTO :X FROM (SELECT A FROM T) Q", "SELECT"),
+    ("subquery correlated in select", "SELECT A, (SELECT COUNT(*) FROM U WHERE U.K = T.K) C INTO :X FROM T", "Scalar Subquery Expressions"),
+    ("analytic row_number", "SELECT ROW_NUMBER() OVER (PARTITION BY A ORDER BY B) INTO :X FROM T", "Analytic Functions"),
+    ("analytic rank", "SELECT RANK() OVER (ORDER BY A DESC NULLS LAST) INTO :X FROM T", "Analytic Functions"),
+    ("analytic dense_rank", "SELECT DENSE_RANK() OVER (PARTITION BY C ORDER BY A) INTO :X FROM T", "Analytic Functions"),
+    ("analytic sum rows", "SELECT SUM(B) OVER (PARTITION BY A ORDER BY C ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) INTO :X FROM T", "Analytic Functions"),
+    ("analytic range", "SELECT SUM(B) OVER (ORDER BY C RANGE BETWEEN INTERVAL '1' DAY PRECEDING AND CURRENT ROW) INTO :X FROM T", "Analytic Functions"),
+    ("analytic lag lead", "SELECT LAG(B, 1, 0) OVER (ORDER BY A), LEAD(B) OVER (ORDER BY A) INTO :X FROM T", "LAG"),
+    ("analytic first_value", "SELECT FIRST_VALUE(B) OVER (PARTITION BY A ORDER BY C) INTO :X FROM T", "FIRST_VALUE"),
+    ("analytic listagg", "SELECT LISTAGG(A, ',') WITHIN GROUP (ORDER BY A) INTO :X FROM T", "LISTAGG"),
+    ("analytic ratio_to_report", "SELECT RATIO_TO_REPORT(B) OVER () INTO :X FROM T", "RATIO_TO_REPORT"),
+    ("keep dense rank", "SELECT MAX(B) KEEP (DENSE_RANK FIRST ORDER BY C) INTO :X FROM T", "FIRST"),
+    ("window clause", "SELECT SUM(B) OVER W INTO :X FROM T WINDOW W AS (PARTITION BY A ORDER BY C)", "SELECT"),
+    ("connect by", "SELECT LEVEL, A INTO :X FROM T CONNECT BY PRIOR ID = PID START WITH PID IS NULL", "Hierarchical Queries"),
+    ("connect by order", "SELECT A INTO :X FROM T START WITH PID IS NULL CONNECT BY NOCYCLE PRIOR ID = PID", "Hierarchical Queries"),
+    ("connect by root", "SELECT CONNECT_BY_ROOT A, CONNECT_BY_ISLEAF INTO :X FROM T CONNECT BY PRIOR ID = PID", "CONNECT_BY_ROOT"),
+    ("model", "SELECT A INTO :X FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0)", "SELECT"),
+    ("pivot", "SELECT * FROM T PIVOT (SUM(B) FOR C IN ('A' AS A1, 'B' AS B1))", "PIVOT"),
+    ("unpivot", "SELECT * FROM T UNPIVOT (B FOR C IN (D, E))", "UNPIVOT"),
+    ("fetch first", "SELECT A INTO :X FROM T ORDER BY A FETCH FIRST 5 ROWS ONLY", "SELECT"),
+    ("offset fetch", "SELECT A INTO :X FROM T ORDER BY A OFFSET 2 ROWS FETCH NEXT 5 ROWS ONLY", "SELECT"),
+    ("fetch percent ties", "SELECT A INTO :X FROM T ORDER BY A FETCH FIRST 10 PERCENT ROWS WITH TIES", "SELECT"),
+    ("order nulls", "SELECT A INTO :X FROM T ORDER BY A ASC NULLS FIRST, B DESC NULLS LAST", "SELECT"),
+    ("order position alias", "SELECT A, B INTO :X FROM T ORDER BY 1, B", "SELECT"),
+    ("for update", "SELECT A INTO :X FROM T WHERE K = 1 FOR UPDATE", "SELECT FOR UPDATE"),
+    ("for update of nowait", "SELECT A INTO :X FROM T FOR UPDATE OF B NOWAIT", "SELECT FOR UPDATE"),
+    ("for update wait", "SELECT A INTO :X FROM T FOR UPDATE WAIT 5", "SELECT FOR UPDATE"),
+    ("for update skip locked", "SELECT A INTO :X FROM T FOR UPDATE SKIP LOCKED", "SELECT FOR UPDATE"),
+    ("group by having", "SELECT A, COUNT(*) INTO :X FROM T GROUP BY A HAVING COUNT(*) > 1", "SELECT"),
+    ("group by rollup", "SELECT A, SUM(B) INTO :X FROM T GROUP BY ROLLUP (A, C)", "GROUP BY"),
+    ("group by cube", "SELECT A, SUM(B) INTO :X FROM T GROUP BY CUBE (A, C)", "GROUP BY"),
+    ("grouping sets", "SELECT A, SUM(B) INTO :X FROM T GROUP BY GROUPING SETS ((A), ())", "GROUP BY"),
+    ("grouping function", "SELECT GROUPING(A) INTO :X FROM T GROUP BY ROLLUP (A)", "GROUPING"),
+    ("set union", "SELECT A INTO :X FROM T UNION SELECT B FROM U", "The UNION Operator"),
+    ("set union all", "SELECT A INTO :X FROM T UNION ALL SELECT B FROM U ORDER BY 1", "The UNION Operator"),
+    ("set intersect", "SELECT A INTO :X FROM T INTERSECT SELECT B FROM U", "The INTERSECT Operator"),
+    ("set minus", "SELECT A INTO :X FROM T MINUS SELECT B FROM U", "The MINUS Operator"),
+    ("hint comment", "SELECT /*+ FIRST_ROWS(10) */ A INTO :X FROM T", "Comments"),
+    ("alias as", "SELECT A AS X, B Y INTO :X FROM T Q", "SELECT"),
+    ("table sample", "SELECT A INTO :X FROM T SAMPLE (10)", "SAMPLE Clause"),
+    ("flashback as of", "SELECT A INTO :X FROM T AS OF TIMESTAMP SYSDATE - 1", "Flashback Query"),
+    ("partition query", "SELECT A INTO :X FROM T PARTITION (P1)", "SELECT"),
+    ("outer join +", "SELECT A INTO :X FROM T, U WHERE T.K = U.K (+)", "Joins"),
+    // DML
+    ("insert values", "INSERT INTO T (A, B) VALUES (1, 'X')", "INSERT"),
+    ("insert select", "INSERT INTO T (A, B) SELECT C, D FROM U", "INSERT"),
+    ("insert default", "INSERT INTO T (A, B) VALUES (DEFAULT, 'X')", "INSERT"),
+    ("insert all", "INSERT ALL INTO T (A) VALUES (1) INTO U (A) VALUES (2) SELECT 1 FROM DUAL", "Multi-table INSERT"),
+    ("insert first", "INSERT FIRST WHEN A > 0 THEN INTO T (A) VALUES (A) ELSE INTO U (A) VALUES (A) SELECT A FROM V", "Multi-table INSERT"),
+    ("insert returning", "INSERT INTO T (A) VALUES (1) RETURNING A INTO :X", "INSERT"),
+    ("insert with check option", "INSERT INTO (SELECT A FROM T WITH CHECK OPTION) VALUES (1)", "INSERT"),
+    ("update simple", "UPDATE T SET A = 1, B = 'X' WHERE K = :X", "UPDATE"),
+    ("update subquery", "UPDATE T SET A = (SELECT MAX(B) FROM U) WHERE K = 1", "UPDATE"),
+    ("update multi column", "UPDATE T SET (A, B) = (SELECT C, D FROM U WHERE U.K = T.K) WHERE K = 1", "UPDATE"),
+    ("update multi column values", "UPDATE T SET (A, B) = (1, 2)", "UPDATE"),
+    ("update default", "UPDATE T SET A = DEFAULT WHERE K = 1", "UPDATE"),
+    ("update returning", "UPDATE T SET A = 1 RETURNING A INTO :X", "UPDATE"),
+    ("merge", "MERGE INTO T USING U ON (T.K = U.K) WHEN MATCHED THEN UPDATE SET T.A = U.A WHEN NOT MATCHED THEN INSERT (K, A) VALUES (U.K, U.A)", "MERGE"),
+    ("merge where", "MERGE INTO T USING U ON (T.K = U.K) WHEN MATCHED THEN UPDATE SET T.A = U.A WHERE T.B > 0 DELETE WHERE T.B = 0", "MERGE"),
+    ("merge only", "MERGE INTO T USING (SELECT * FROM U) S ON (T.K = S.K) WHEN NOT MATCHED THEN INSERT VALUES (S.K, S.A)", "MERGE"),
+    ("delete", "DELETE FROM T WHERE K = :X", "DELETE"),
+    ("delete subquery", "DELETE FROM (SELECT A FROM T) WHERE A = 1", "DELETE"),
+    ("delete returning", "DELETE FROM T WHERE K = 1 RETURNING A INTO :X", "DELETE"),
+    ("delete alias", "DELETE FROM T A WHERE A.K = 1", "DELETE"),
+    // DDL
+    ("create table", "CREATE TABLE T (K NUMBER(10) NOT NULL, V VARCHAR2(20) DEFAULT 'X', D DATE, PRIMARY KEY (K))", "CREATE TABLE"),
+    ("create table constraints", "CREATE TABLE T (K NUMBER CONSTRAINT PK_T PRIMARY KEY, V VARCHAR2(10) UNIQUE, F NUMBER REFERENCES U (K) ON DELETE CASCADE, C NUMBER CHECK (C > 0))", "CREATE TABLE"),
+    ("create table table constraints", "CREATE TABLE T (K NUMBER, V NUMBER, CONSTRAINT PK PRIMARY KEY (K), CONSTRAINT FK FOREIGN KEY (V) REFERENCES U (K), CONSTRAINT CK CHECK (V > 0), CONSTRAINT UQ UNIQUE (K, V))", "CREATE TABLE"),
+    ("create table identity", "CREATE TABLE T (ID NUMBER GENERATED ALWAYS AS IDENTITY, V VARCHAR2(10))", "CREATE TABLE"),
+    ("create table virtual", "CREATE TABLE T (A NUMBER, B NUMBER GENERATED ALWAYS AS (A * 2) VIRTUAL)", "CREATE TABLE"),
+    ("create table tablespace", "CREATE TABLE T (A NUMBER) TABLESPACE USERS PCTFREE 10 STORAGE (INITIAL 64K NEXT 1M)", "CREATE TABLE"),
+    ("create table partition", "CREATE TABLE T (A NUMBER, D DATE) PARTITION BY RANGE (D) (PARTITION P1 VALUES LESS THAN (TO_DATE('2020-01-01', 'YYYY-MM-DD')), PARTITION P2 VALUES LESS THAN (MAXVALUE))", "CREATE TABLE"),
+    ("create table partition list", "CREATE TABLE T (A NUMBER, R VARCHAR2(10)) PARTITION BY LIST (R) (PARTITION P1 VALUES ('A'), PARTITION P2 VALUES (DEFAULT))", "CREATE TABLE"),
+    ("create table partition list one", "CREATE TABLE T (R VARCHAR2(10)) PARTITION BY LIST (R) (PARTITION P1 VALUES ('A'))", "CREATE TABLE"),
+    ("create table partition list default", "CREATE TABLE T (R VARCHAR2(10)) PARTITION BY LIST (R) (PARTITION P1 VALUES (DEFAULT))", "CREATE TABLE"),
+    ("create table partition range one", "CREATE TABLE T (D DATE) PARTITION BY RANGE (D) (PARTITION P1 VALUES LESS THAN (TO_DATE('2020-01-01', 'YYYY-MM-DD')))", "CREATE TABLE"),
+    ("create table partition hash", "CREATE TABLE T (A NUMBER) PARTITION BY HASH (A) PARTITIONS 4", "CREATE TABLE"),
+    ("create table lob", "CREATE TABLE T (A NUMBER, B CLOB) LOB (B) STORE AS (TABLESPACE USERS)", "CREATE TABLE"),
+    ("create table as", "CREATE TABLE T AS SELECT A, B FROM U", "CREATE TABLE"),
+    ("create table if not exists", "CREATE TABLE IF NOT EXISTS T (A NUMBER)", "CREATE TABLE"),
+    ("create global temporary", "CREATE GLOBAL TEMPORARY TABLE T (A NUMBER) ON COMMIT PRESERVE ROWS", "CREATE TABLE"),
+    ("create index", "CREATE INDEX IX_T ON T (A, B DESC)", "CREATE INDEX"),
+    ("create unique index", "CREATE UNIQUE INDEX UX_T ON T (A) TABLESPACE USERS", "CREATE INDEX"),
+    ("create bitmap index", "CREATE BITMAP INDEX BX_T ON T (A)", "CREATE INDEX"),
+    ("create function based index", "CREATE INDEX FX_T ON T (UPPER(A))", "CREATE INDEX"),
+    ("alter table add", "ALTER TABLE T ADD (B NUMBER(10))", "ALTER TABLE"),
+    ("alter table add column", "ALTER TABLE T ADD B NUMBER(10) DEFAULT 0 NOT NULL", "ALTER TABLE"),
+    ("alter table modify", "ALTER TABLE T MODIFY (B VARCHAR2(20))", "ALTER TABLE"),
+    ("alter table drop column", "ALTER TABLE T DROP COLUMN B", "ALTER TABLE"),
+    ("alter table rename column", "ALTER TABLE T RENAME COLUMN A TO B", "ALTER TABLE"),
+    ("alter table add constraint", "ALTER TABLE T ADD CONSTRAINT PK PRIMARY KEY (K)", "ALTER TABLE"),
+    ("alter table drop constraint", "ALTER TABLE T DROP CONSTRAINT PK", "ALTER TABLE"),
+    ("alter table disable constraint", "ALTER TABLE T ENABLE CONSTRAINT PK", "ALTER TABLE"),
+    ("alter table rename", "ALTER TABLE T RENAME TO U", "ALTER TABLE"),
+    ("alter table add partition", "ALTER TABLE T ADD PARTITION P3 VALUES LESS THAN (MAXVALUE)", "ALTER TABLE"),
+    ("create view", "CREATE OR REPLACE VIEW V AS SELECT A, B FROM T WHERE C = 1", "CREATE VIEW"),
+    ("create view columns", "CREATE VIEW V (X, Y) AS SELECT A, B FROM T WITH READ ONLY", "CREATE VIEW"),
+    ("create materialized view", "CREATE MATERIALIZED VIEW MV AS SELECT A, SUM(B) S FROM T GROUP BY A", "CREATE MATERIALIZED VIEW"),
+    ("create trigger", "CREATE OR REPLACE TRIGGER TRG BEFORE INSERT ON T FOR EACH ROW BEGIN :NEW.A := 1; END;", "CREATE TRIGGER"),
+    ("create function", "CREATE OR REPLACE FUNCTION F (P NUMBER) RETURN NUMBER IS BEGIN RETURN P + 1; END;", "CREATE FUNCTION"),
+    ("create procedure", "CREATE OR REPLACE PROCEDURE P (X IN NUMBER, Y OUT NUMBER) IS BEGIN Y := X; END;", "CREATE PROCEDURE"),
+    ("create package", "CREATE OR REPLACE PACKAGE PKG AS PROCEDURE P; END PKG;", "CREATE PACKAGE"),
+    ("create synonym", "CREATE SYNONYM S FOR T", "CREATE SYNONYM"),
+    ("drop table", "DROP TABLE T CASCADE CONSTRAINTS", "DROP TABLE"),
+    ("drop index", "DROP INDEX IX_T", "DROP INDEX"),
+    ("drop view", "DROP VIEW V", "DROP VIEW"),
+    ("truncate", "TRUNCATE TABLE T", "TRUNCATE TABLE"),
+    ("comment on", "COMMENT ON TABLE T IS 'A table'", "COMMENT"),
+    ("grant", "GRANT SELECT, INSERT ON T TO U", "GRANT"),
+    ("rename", "RENAME T TO U", "RENAME"),
+    ("lock table", "LOCK TABLE T IN EXCLUSIVE MODE NOWAIT", "LOCK TABLE"),
+    ("analyze", "ANALYZE TABLE T COMPUTE STATISTICS", "ANALYZE"),
+    ("explain plan", "EXPLAIN PLAN FOR SELECT A FROM T", "EXPLAIN PLAN"),
+    ("savepoint", "SAVEPOINT S1", "SAVEPOINT"),
+    ("set transaction", "SET TRANSACTION READ ONLY", "SET TRANSACTION"),
+    // functions and expressions
+    ("case searched", "SELECT CASE WHEN A > 0 THEN 'P' WHEN A < 0 THEN 'N' ELSE 'Z' END INTO :X FROM T", "CASE Expressions"),
+    ("case simple", "SELECT CASE A WHEN 1 THEN 'A' WHEN 2 THEN 'B' END INTO :X FROM T", "CASE Expressions"),
+    ("cast", "SELECT CAST(A AS VARCHAR2(20)), CAST(B AS NUMBER(10, 2)) INTO :X FROM T", "CAST"),
+    ("extract", "SELECT EXTRACT(YEAR FROM D), EXTRACT(MONTH FROM D) INTO :X FROM T", "EXTRACT"),
+    ("date arithmetic", "SELECT D + 1, D - 7, SYSDATE - D FROM T", "Datetime Expressions"),
+    ("interval arithmetic", "SELECT D + INTERVAL '1' DAY, D - INTERVAL '2' MONTH FROM T", "Datetime Expressions"),
+    ("add_months", "SELECT ADD_MONTHS(D, 3) INTO :X FROM T", "ADD_MONTHS"),
+    ("to_char date", "SELECT TO_CHAR(D, 'YYYY-MM-DD'), TO_DATE('2020-01-01', 'YYYY-MM-DD') INTO :X FROM T", "TO_CHAR"),
+    ("to_number", "SELECT TO_NUMBER('12.5') INTO :X FROM DUAL", "TO_NUMBER"),
+    ("trunc date", "SELECT TRUNC(D), TRUNC(D, 'MM'), ROUND(D, 'DD') INTO :X FROM T", "TRUNC (date)"),
+    ("nvl", "SELECT NVL(A, 0), NVL2(A, B, C) INTO :X FROM T", "NVL"),
+    ("decode", "SELECT DECODE(A, 1, 'A', 2, 'B', 'X') INTO :X FROM T", "DECODE"),
+    ("coalesce", "SELECT COALESCE(A, B, C) INTO :X FROM T", "COALESCE"),
+    ("nullif", "SELECT NULLIF(A, 0) INTO :X FROM T", "NULLIF"),
+    ("greatest", "SELECT GREATEST(A, B), LEAST(A, B) INTO :X FROM T", "GREATEST"),
+    ("count", "SELECT COUNT(*), COUNT(DISTINCT A), SUM(B), AVG(B) INTO :X FROM T", "Aggregate Functions"),
+    ("string functions", "SELECT SUBSTR(A, 1, 2), INSTR(A, 'x'), LENGTH(A), UPPER(A), LOWER(A), TRIM(A), LTRIM(A), RTRIM(A), REPLACE(A, 'x', 'y'), LPAD(A, 5, '0'), RPAD(A, 5), CONCAT(A, B) INTO :X FROM T", "Character Functions"),
+    ("numeric functions", "SELECT ABS(A), CEIL(A), FLOOR(A), MOD(A, 2), POWER(A, 2), SQRT(A), SIGN(A), ROUND(A, 1), TRUNC(A, 1) INTO :X FROM T", "Numeric Functions"),
+    ("rownum", "SELECT A INTO :X FROM T WHERE ROWNUM <= 10", "ROWNUM Pseudocolumn"),
+    ("rowid", "SELECT ROWID INTO :X FROM T", "ROWID Pseudocolumn"),
+    ("sysdate", "SELECT SYSDATE, SYSTIMESTAMP, USER INTO :X FROM DUAL", "Pseudocolumns"),
+    ("sequence nextval", "SELECT SEQ.NEXTVAL INTO :X FROM DUAL", "Sequence Pseudocolumns"),
+    ("bind variables", "SELECT A INTO :X:IND FROM T WHERE K = :K", "Pro*COBOL"),
+];
+
+#[test]
+fn common_sql_of_oracle_is_understood() {
+    let mut failures = Vec::new();
+    for (what, sql, section) in CASES {
+        let p = problems(sql);
+        if !p.is_empty() {
+            failures.push(format!("[{what}] ({section}): {sql}\n    {}", p.join(" | ")));
+        }
+    }
+    assert!(failures.is_empty(), "{} of {} are not understood:\n{}", failures.len(), CASES.len(), failures.join("\n"));
+}

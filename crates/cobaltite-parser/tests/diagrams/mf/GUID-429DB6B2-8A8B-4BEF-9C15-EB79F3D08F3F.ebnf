@@ -1,6 +1,7 @@
 id: GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F
 page: HRLHLHDPF602 手続き部の見出し, format 1
-versions: 3.0-11.0
+versions: 2.1-11.0
+# 2.1: the English page (HRLHLHDPF602 of enterprise-developer-2.1-en) shows GUID-429DB6B2 with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine), with OPTIONAL and RETURNING outside the USING phrase, and the rules of HRLHLHPDF602 of 2.1 have OPTIONAL. The Japanese pages of 2.1 to 2.3 draw an older picture, lrpdf603, without OPTIONAL and with RETURNING inside the USING phrase. What 2.1 has, 2.2 to 2.3 keep.
 place: procedure-division
 template: {}.
 also: special-names | CALL-CONVENTION 0 IS MN1.

@@ -54,7 +54,7 @@
 | | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 8.0（`MF:8.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
+| | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS），保留字（英文）：参见 [reference](../../reference/README.md) |
 | | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
 | | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
@@ -206,7 +206,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 - 查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
-- ◐：PL/SQL 只按其回答执行，有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。
+- ◐：PL/SQL 块由数据库或其回答执行，`plsql = "interpreter"` 时由 Oracle 19、21、23 或 26 的 [PL/SQL 解释器](input.md#plsql-解释器)执行，它目前只做了语言的一部分；块内的 SQL 语句交给数据库，或取描述中的回答。有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。
 
 详情：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
@@ -317,6 +317,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | Language Environment | z/OS 1.13 | 符号反馈码 |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0，5.0 至 10.0 以及 Enterprise Developer 5.0 至 11.0 的页面与之相同；教程 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT | 运行器 `cobaltite test`（解释执行、编译后执行 `--compiled` 和 Java 中执行 `--java`）、`mfunit.cpy`、单元测试例程、报告；参见 [mfunit.md](mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
+| Oracle Database，用于 PL/SQL 解释器 | 19、21、23、26（`kind = "oracle:V"` 加 `plsql = "interpreter"`） | PL/SQL 解释器：19 和 21 的文本取自 Error Help 页面的 19c 和 21c 标签以及 Database Error Messages 19 和 21，23 和 26 的文本在 Oracle AI Database 26ai Free 23.26.4 上实测；对 19，`FOR` 的扩展迭代器和限定表达式的 `OTHERS`（21c）拒绝（[input.md](input.md#plsql-解释器)、[evidence.md](evidence.md#plsql-versions)） |
 | Micro Focus Dialog System | 2；字符模式为 Net Express 3.0 所带的版本 | 控制块 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。两个同名控制块包含不同的数据项。具体指哪一个，由程序本身使用的名称决定，例如字符模式的 `DS-SYSTEM-ERROR-NO` 或 `DS-PANEL-NAME`。没有任何这类名称时，为用于图形屏幕的那个。`--dialog-system graphical` 或 `character`，以及 `cobaltite.toml` 中的 `dialog-system`，可以指定它。 |
 | Db2 for z/OS、Oracle Pro\*COBOL、IBM MQ、OpenTP1 | 我们没有记录 | 拷贝簿，以及预编译器对数据项的处理 |
 
@@ -426,6 +427,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 - 注释 `/* ... */`，包括 Oracle 的提示，按其 SQL Language Reference 为注释，不在语句的文本中；`--` 到行尾也是，包括提示 `--+`，按 Pro\*COBOL 指南（12.2、23）的 2.2.6 "Comments"，但 `END-EXEC` 之后不是，那里是 COBOL。
 - `DELETE` 可以给它的表一个名称（`DELETE FROM T A WHERE A.C = :X`），即该指南 E.18 "DELETE (Executable Embedded SQL)" 中的 alias。
 - 在 `sql = "oracle"`（`--sql oracle`）下，`SELECT` 和 `FETCH` 的 `INTO` 中没有冒号的名称，若是数据项，就是宿主变量（也可以是用组项限定的 `GROUP.ITEM`，见指南 4.3.2.1 "Group Items as Host Variables"），因为 Pro\*COBOL 接受它：从 Precompilers 1.8 到 26ai 的所有手册中，FIPS 标记器都把它列为 Oracle 的扩展（FIPS 选项）。从 11.1 起，其统一解析器（`COMMON_PARSER=YES`）不接受它，给出该选项（`--precompiler-option COMMON_PARSER=YES`，见 input.md）时会被拒绝；默认值是 `NO`。其他预编译器不接受。
+- Pro\*COBOL 样例中的以下 Oracle SQL 也能理解：`ROLLBACK [WORK] FORCE 'text'`（指南 12.2 的 E.52 "ROLLBACK"、E-60 和 E-61、3.13、3-19）；带会话参数的 `ALTER SESSION SET`（SQL Language Reference 23ai 第 11 章第 106 页）；日期、时间戳和间隔字面量（第 2 章第 66 至 71 页），`TRUE` 和 `FALSE` 以及布尔值单独作条件（第 2 章第 34 至 37 页）；`MODEL` 子句（第 19 章第 41、51 和 52 页），不含单元赋值的 FOR 循环和规则的 ORDER BY；子查询的 `WITH READ ONLY` 和 `WITH CHECK OPTION`（第 15 章第 205 页）；带各选项的 `CREATE SEQUENCE`（第 15 章第 3 页）；表的 `ORGANIZATION HEAP` 或 `INDEX`（第 15 章第 53 页）。测试 `rollback_force_of_pro_cobol`、`alter_session_set_of_oracle`、`datetime_and_boolean_literals_of_oracle`、`sequences_and_organization_of_oracle` 和 `subquery_restriction_and_model_of_oracle`，在 crates/cobaltite-parser/tests/issues.rs。
 - `EXEC SQL INCLUDE` 的拷贝簿按 Pro\*COBOL 手册中 INCLUDE 选项的顺序查找：先在程序的文件夹（代表预编译器的当前目录），再按顺序在拷贝簿文件夹中，最后在内置拷贝簿中（代表其标准文件的目录）；在这些文件夹中先找 `.cob`，即其源文件的默认扩展名，"usually COB"（其指南 12.2 和 23 的 2.3.3.1 "Filename Extensions"），再找任何扩展名。
 
 解析所需的时间，单位为每行 µs，由 `parse_speed time` 和 `parse_speed time sql` 在测试用的机器上测得：1,000 到 30,000 行的虚构 COBOL 程序为 37 到 44，与之前相同。嵌入的 SQL 更慢，子查询嵌套得越深越慢，因为 `SQL.kg` 中每一层括号都有自己的 `%upto` 和 `%balancing`：
@@ -463,6 +465,41 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 
 - 程序能被理解时，最远匹配的规则（`final_rule_stack`）是该语句外层的规则，而不再是第一条没有 `END-EXEC` 的 `EXEC`（它一直读到源程序末尾）的 SQL 规则；位置（`final_position`）是程序匹配到的最后一个 token，而不是那些规则在它之后读到的内容（例如最后一行的行尾）。
 - 这样的语句使程序无法理解时，出于同样的原因，错误“Incomplete parse”落在该语句外层规则取到的最后一个单词上，例如最后的 `STOP RUN.` 中的 `RUN`，并给出这些规则，而不再落在其后的句点上、给出 SQL 规则（测试 `place_of_a_statement_without_end_exec`）。
+
+用 `check`（以及 `layout`、`flow`、`uses`）扫描整个代码库时，文件在多个线程上处理：线程数等于 CPU 数，或由 `--jobs` 指定。无论线程数多少，输出都相同，并按文件的顺序给出。
+
+2026-12-20 在测试用的机器（128 个 CPU）上测量，使用一个虚构的代码库：1,000 个面向 Micro Focus 的 Pro\*COBOL 程序，每个 3,000 行（`parse_speed write-corpus DIR 1000 3000`）：
+
+- 104 个共用的 copybook（100 个记录，4 个段落），用 `REPLACING` 复制；
+- 共 3,004,090 行，103 MB；
+- `check --dialect MF --sql oracle --preprocess -I copy`。
+
+| | 时间 | CPU | 内存峰值 |
+| --- | --- | --- | --- |
+| 以前，逐个文件处理 | 9 min 21 s | 99% | 225 MB |
+| `--jobs 8` | 58 s | 785% | 513 MB |
+| `--jobs 32` | 16 s | 2,939% | 1.3 GB |
+| `--jobs 128`（该机器上的默认值） | 7.6 s | 9,475% | 4.1 GB |
+
+2026-12-21 用同一语料在 docs/todo.md 的「Speed of a scan of a whole repository」的内存步骤之后重新测量：`--jobs 32` 924 MB，`--jobs 128` 2.9 GB（14.4 s 和 8.1 s，机器上有其他测试在跑）；输出相同。单个 3,000 行的文件：`scan_mem` 测得峰值 30.4 MB，原为 39.0 MB。
+
+- 单线程处理一个文件要 0.48 s，约每行 160 µs。其中解析（含预处理和 COPY）占 0.39 s（读文件不到 1 ms），语义模型占 0.074 s，检查以及调用的单元占 0.0004 s（100 个文件，`check --jobs 1`）。解析的 0.39 s 中，从源读取记号（预处理、COPY 与 REPLACING、记号化）占 0.054 s，语法匹配和建树占 0.33 s。
+- 语义模型在 Micro Focus 下只做一遍，0.074 s：只是假定或开放的规则都是运行时行为的规则，没有一条会改变分析（`run.pointers` 只在它是 GnuCOBOL 的值时影响分析）。去掉这些规则再分析一遍、用来标出依赖它们的结果的第二遍，只在其中有规则能改变分析时才做（例如 COBOL 85 标准留下开放的规则），再做一遍需 0.074 s。一遍中：建立模型 0.020 s，解析引用 0.017 s，数据项的使用 0.015 s，流程 0.008 s，类型 0.004 s，其余各步均不到 0.003 s。
+- 语法只构建一次（0.4 s，约 80 MB），由所有线程共用。每个解析对自己复制进树的名称和标记使用自己的 `Rc`，各线程不共享引用计数：若在那里用 `Arc`，32 个线程要 52 s 而不是 16 s。
+- 128 个线程时 CPU 时间为 615 s，32 个线程时是 460 s：这 128 个 CPU 是 64 个核，每核两个线程。
+- 每个线程持有正在解析的文件的树，3,000 行约 20 MB（2026-12-21 内存步骤之前为 30 MB，见 docs/todo.md），所以内存峰值随线程数增长。
+- `analyze`（图导出，docs/graph-export.md）对其中 100 个程序（每个 3,000 行）：
+
+  | | 时间 | CPU | 内存峰值 | 写出 |
+  | --- | --- | --- | --- | --- |
+  | 全量，`--jobs 32` | 29 s | 490% | 12.7 GB | 4.9 GB |
+  | 全量，`--jobs 128` | 27 s | 1,532% | 16.8 GB | 4.9 GB |
+  | `--base`，改动一个程序，`--jobs 32` | 24 s | 577% | 7.3 GB | 68 MB |
+  | `--base`，改动一个程序，`--jobs 128` | 24 s | 1,685% | 11.5 GB | 68 MB |
+
+  输出主要是 `graph.ndjson`（2.5 GB）和各单元（2.5 GB，每个程序 25 MB）。CPU 使用不多：大部分时间用于写文件（128 线程时系统时间 299 s）和内存。增量运行仍会重新读取全部单元，不只改动的那个。
+
+- 测试 `check_of_a_repository_is_the_same_with_any_number_of_threads`（apps/cobaltite-cli/tests/scan.rs）用 1、4、32 个线程检查一个这样的小代码库，并与 `tests/scan/check.txt` 比较。
 
 固定格式下，第 73 到 80 列是标识区，不是程序文本。若 `END-EXEC` 越过第 72 列，或整个在第 72 列之后，它所在的语句就没有结尾；源程序可能是为读取更长行的编译器写的。这时会给出一条提示。这只是提示：源程序仍按原样读取。
 
@@ -593,7 +630,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。
 
-在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。
+在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：它是单词的一部分，段名中也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
 
 带 `USE FOR DEBUGGING` 的节只在使用 `--debugging` 时执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG=1` 和 IBM 的运行时选项 `DEBUG`。`cobaltite java` 略去这些节，因为 Java 没有这样的开关。`DEBUG-ITEM` 中的内容由规则 `debug-item` 决定。IBM 的手册没有说明 `DEBUG-LINE` 中的行号如何存放，也没有说明 `DEBUG-CONTENTS` 有多长。我们存放前面补零的行号，`DEBUG-CONTENTS` 中为 30 个字符。在以下情况中，我们不照 cobc 3.2 的做法，因为那必定是错误：
 
@@ -1128,6 +1165,7 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 - 带 `DATA IS PROTECTED`（或 `RESTRICTED`）的类生成这些文件，"with all the definitions for inherited data" 开头（Server Express 2.0 的 "OO Programming with Object COBOL" 11.3.2.1），"generated by the Compiler from the Object-Storage Sections"，该类要先编译（15.2.1）。
 - 这样它的数据就是所继承的类的数据："the data item that gets updated is instanceItemA held in instance object B1's storage"（11.3.2.2）。
 - 定义按原样从那个类的源程序复制，`VALUE` 和 `REDEFINES` 也一样，那个源程序在运行中排在前面：文件中是什么文本，没有手册说明（Object COBOL 4.1、Net Express 3.0、3.1 和 4.0 的 lrooxt 以及 Visual COBOL 11.0 的 HRLHLHOOXT02 只有规则；HRCDRHCDIR4U 的 OOCTRL L 在其中加入目录位置的注释），而布局和值就是运行时能看到的全部。
+- 级别 78 的常量也随之复制。类对象的 Object-Storage Section 中的常量，在其后也可用于类方法、实例数据和实例方法，因为 "a constant-name may be used wherever a literal appears in a format"（Visual COBOL 11.0 的 GUID-286A88B5），且 "your COBOL system replaces each reference to a constant-name by its value"（Object COBOL 4.1 的 lrpdf4 8.1.1）：常量不是数据，而数据 "may only be accessed in class methods"（Object COBOL 4.1 的 lrooxt 17.9.1）。Personal COBOL 1.1（1996）的类库也这样做：`base.cbl` 的 `maxNumberBytes` 和 `objectReferenceSize` 用于 WITH DATA 继承它的类。值为十六进制数值字面量（如 `H"0FFFFFFF"`）的常量，在 `PICTURE` 和 `OCCURS` 中算作那个数（HRLHLHCLANU014F002）。常量名也可作数据项的 `VALUE`，如 `bag.cbl` 的 `VALUE objectReferenceSize`。
 
 按手册拒绝的有：
 
@@ -2670,7 +2708,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - 只有级别 12 及以下的手册才有的 72 个指令（Object COBOL 4.1 和 Server Express 1.0 至 4.0 SP2 的 cyadir；见 options.rs 中的 `MF_LEVELS`），已逐个按其中的条目处理（2026-12-17；options.rs 中的测试 `micro_focus_directives_up_to_level_12` 固定了每一个）。
   - 从级别 13 起，该级别的列表中没有的就被拒绝：16 至 19 按其产品的指令列表，这些列表中 `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT` 和 `TRUNCALLNAME` 到 18 都有，`FAULTFIND`、`FLAGCD` 和 `GNTANLZ` 在 16 有（在那里按级别 12 及以下处理）；13 至 15 是级别 16 没有的；20 至 23 按其产品的目录；最后的级别因为 Visual COBOL 11.0 的 430 个指令页面（HRCDRHCDIR01）中都没有；`COMS85` 按 COBCH1895 拒绝（见 [communication.md](communication.md)）。
   - 级别 12 及以下：已实现的有 `EXTINDEX`（Object COBOL 4.1 的 0107），使 `EXTERNAL` 记录中的表的索引名也成为 `EXTERNAL`，在所有有它们的程序中相同（Java 拒绝，因为那里索引是其程序的字段）；`TRUNCALLNAME`（Server Express 4.0 SP2 的 0172a），像后来的 `TRUNCCALLNAME` 一样截短 `CALL` 调用的名字。`FLAGCD` 见上文。
-  - 不起作用而接受的有：用于列表、构建和调试用的文件、为 16 位机器生成的代码的指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKCOUNT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`，以及 `SIGNCOMPARE`，因为中间代码本来就像带它时那样比较）；允许这里本来就允许的东西的 `NESTCALL`、`NESTLOCALSTORAGE` 和 `MF-OO`；以及下面各指令的默认值。
+  - 不起作用而接受的有：用于列表、构建和调试用的文件、为 16 位机器生成的代码的指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`，以及 `SIGNCOMPARE`，因为中间代码本来就像带它时那样比较）；允许这里本来就允许的东西的 `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（其保留字在该级别的语法中）和 `LINKCOUNT`（Object COBOL 4.1 的 0154，链接节项和 `EXTERNAL` 项的最大个数）；以及下面各指令的默认值。Personal COBOL for Windows 1.1 类库源程序中的 18 个 `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）在 `--dialect MF:OC4.1` 或 12 及以下任一级别下照此接受，在最后的级别下除 `LOCALCOUNT` 外均拒绝（测试 `personal_cobol_class_library_directives`）。
   - 拒绝并给出理由的有：条目不允许写在 `$SET` 中的 `ANALYZE`、`CICS-CPY`、`CICSOPTIMIZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT` 和 `XNIM`；没有说明无效符号得到什么的 `BADSIGNS` 和 `HOSTSIGNS`；没有说明如何调用其指定程序的 `CALLADIS`、`CALLMAP` 和 `CALLMCS`；把重定义 `POINTER` 的项与机器中地址的字节联系起来的 `CONVERTPTR` 和 `RDEFPTR`；只供内部使用的 `ENSUITE` 和 `OLDFILEIO`；使 `IS INITIAL` 和 `CANCEL` 不再设置初值的 `EXPANDDATA`，以及没有说明 `CANCEL` 何时不设置初值的 `OBJLITE`；没有说明改变哪些行为的 `ISO2000`（Server Express 2.2 SP1）；没有说明每个下标在语句的哪一次传送之后求值的 `OLDSTRSUB`；与 `INDD` 同理的 `SYSIN`；以及没有说明增加哪些语法的 `EARLY-RELEASE`。
 - Micro Focus 的 `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：两个长度为 0 的组之间，以及长度为 0 的数据项与表意常量之间的所有比较都为假，不论是什么关系。
 - Micro Focus 的 `ADV` "has no effect unless FILETYPE"11" is set"（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR7J；Object
@@ -3095,7 +3133,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 不包括将 PICTURE 中带 `P` 的编辑型数据项 `MOVE` 到数字，也不包括对带 `OCCURS` 或 `REDEFINES` 的组项、`BY` 之后为字面量的 `INITIALIZE REPLACING`（除非其记录以字节存放，如 Micro Focus 的 `FASTINIT`）；指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数 |
+| `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数 |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED` |
@@ -3124,7 +3162,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 页面与 `cobaltite run` 相同，但不能用外层程序的文件的 `LINAGE-COUNTER` |
 | `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致 |
 | `JSON` 和 `XML` 语句 | ✘ |
-| `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ `INSPECT` 不能对带符号的数字使用 `REPLACING` 或 `CONVERTING`；对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外 |
+| `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ 对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外 |
 | `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` 只能用于单个字符，不能对 `TRIM` 和 `SUBSTITUTE` 的结果做引用修饰，且不能用于国家字符；字符函数不能使用下标 `ALL` |
 | `ACOS`、`ANNUITY`、`ASIN`、`ATAN`、`COS`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`PI`、`PRESENT-VALUE`、`SIN`、`SQRT`、`STANDARD-DEVIATION`、`TAN`、`VARIANCE`、`RANDOM`、`NUMVAL-F` | ◐ 只对 IBM 和 GnuCOBOL |
 | 下标 `ALL` | ✔ 在 `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE` 和 `STANDARD-DEVIATION` 中，对 GnuCOBOL 还可以在 `PRESENT-VALUE` 中，对 IBM 还可以用于浮点以及有计算得出的实参的情况 |
@@ -3132,7 +3170,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | 其他内部函数 | ✘ |
 | 作为整体使用的组项的 `OCCURS DEPENDING ON` | ◐ 只在数据项不带符号时 |
 | 带 `OCCURS DEPENDING ON` 的表之后的数据项，以及内含这种表的表 | ✘ |
-| `EXEC SQL` | ◐ 使用输入描述，与 `run --input` 相同，不使用数据库：宿主变量和指示符、SQLCA 和 SQLSTATE、`WHENEVER`、单行语句、游标、动态 SQL、Db2 和 Oracle 方式 4 的 SQLDA、ANSI 动态 SQL 的描述符、LOB 和 BFILE 语句、SQLLIB 的例程，以及大多数 Pro*COBOL 和 OpenESQL 的回答。尚未支持：通过 JDBC 的 `[database]`、NLS 和 national 项，以及 `crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中列出的其余内容。规则是第二套实现，纯 Java（`CobolSql.java`）；与解释器共享的测试使两者保持一致（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 使用输入描述，与 `run --input` 相同，不使用数据库：宿主变量和指示符、SQLCA 和 SQLSTATE、`WHENEVER`、单行语句、游标、动态 SQL、Db2 和 Oracle 方式 4 的 SQLDA、ANSI 动态 SQL 的描述符、LOB 和 BFILE 语句、SQLLIB 的例程，以及大多数 Pro*COBOL 和 OpenESQL 的回答；通过 Oracle JDBC 驱动的 Pro*COBOL `[database]`（ojdbc11，用 23.26.4.0.0 和 Oracle Database Free 23.26.4 测试），驱动与 OCI 做法不同之处被拒绝（[java.md](java.md#通过-jdbc-的数据库)）。尚未支持：`crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中列出的内容（经 MOVE 传递的描述中没有的参数所占的字节，以及 PL/SQL 解释器的块）。规则是第二套实现，纯 Java（`CobolSql.java`）；与解释器共享的测试使两者保持一致（[java.md](java.md#exec-sql)） |
 
 有两件事在 COBOL 中未作定义，可能与 `cobaltite run` 不同：没有 `VALUE` 的数据项中有什么，以及在返回之前再次被执行的 `PERFORM`。对于后者会有一条注释说明。
 

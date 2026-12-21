@@ -40,7 +40,102 @@ final class CobolDescription {
         Integer notFound;
         /** The files of the BFILEs of Pro*COBOL (13-6, 13-12). */
         final List<Bfile> bfiles = new ArrayList<>();
+        /** `[database]`: the database which executes the statements of Pro*COBOL, through JDBC; null without one. */
+        Database database;
+        /** `parm`: the command line of the one parameter of the first program, or null. */
+        String parm;
+        /** The parameters of the first program (`[[parameters]]`). */
+        final List<Parameter> parameters = new ArrayList<>();
     }
+
+    /** `Parameter`: a parameter of the first program, which the description fills. */
+    static final class Parameter {
+        String name;
+        /** For all of it. */
+        Value value;
+        /** For items in it. */
+        final List<Pair<ItemName, Value>> values = new ArrayList<>();
+        /** What is in the rest of it. */
+        Rest rest;
+    }
+
+    /** `Rest`: what is in the rest of a parameter. */
+    enum Rest {
+        SPACES, LOW_VALUES, INITIALIZED, UNKNOWN
+    }
+
+    /** `parameter`: one table of `[[parameters]]`. */
+    private static Parameter parameter(TomlTable t) {
+        Parameter p = new Parameter();
+        Object span = t;
+        for (Map.Entry<String, Object> e : t.map.entrySet()) {
+            String key = e.getKey();
+            Object item = e.getValue();
+            switch (key) {
+                case "name" -> p.name = text("the name of a parameter", item).toUpperCase(Locale.ROOT);
+                case "value" -> p.value = valueOf(key, item);
+                case "values" -> p.values.addAll(items(key, item));
+                case "rest" -> {
+                    String rest = text(key, item);
+                    switch (rest) {
+                        case "spaces" -> p.rest = Rest.SPACES;
+                        case "low-values" -> p.rest = Rest.LOW_VALUES;
+                        case "initialized" -> p.rest = Rest.INITIALIZED;
+                        case "unknown" -> p.rest = Rest.UNKNOWN;
+                        default -> throw problem("rest must be one of \"spaces\", \"low-values\", \"initialized\" and \"unknown\", not \"" + rest + "\"", item);
+                    }
+                }
+                default -> throw unknown(key, "a parameter", item);
+            }
+        }
+        if (p.name == null) {
+            throw problem("a parameter must have a name", span);
+        }
+        if (p.value != null && (!p.values.isEmpty() || p.rest != null)) {
+            throw problem(p.name + " has a value for all of it, so it cannot have values or rest", span);
+        }
+        return p;
+    }
+
+    /**
+     * `Database`: `version`, the major version of `kind = "oracle:23"`, which CONNECT checks; `connect`, a connect string, such as
+     * `//localhost:1521/FREEPDB1`, null without one; `plsql`, what executes the blocks of PL/SQL: "database", "interpreter" or "mock";
+     * `session`, `[database.session]`, the values of the session functions of the interpreter of PL/SQL without a database, null without it.
+     */
+    record Database(Integer version, String connect, String plsql, Session session) {
+        /** `Plsql::Mock` and the rest. */
+        boolean mock() {
+            return plsql.equals("mock");
+        }
+    }
+
+    /**
+     * `SessionValues`: `user`, USER; `uid`, UID; `userenv`, SYS_CONTEXT('USERENV', parameter) for each parameter, its name in upper case, a null value for NULL.
+     */
+    record Session(String user, Integer uid, Map<String, String> userenv) {
+    }
+
+    /** `cobaltite_plsql::USERENV`: the parameters of USERENV which SYS_CONTEXT takes (SQL Language Reference 23, Table 18). */
+    static final List<String> USERENV = List.of(
+            "ACTION", "AUDITED_CURSORID", "AUTHENTICATED_IDENTITY", "AUTHENTICATION_DATA", "AUTHENTICATION_METHOD",
+            "BG_JOB_ID", "CDB_DOMAIN", "CDB_NAME", "CLIENT_IDENTIFIER", "CLIENT_INFO", "CLIENT_PROGRAM_NAME",
+            "CLOUD_MIGRATION_MODE", "CLOUD_SERVICE", "CON_ID", "CON_NAME", "CURRENT_BIND", "CURRENT_EDITION_ID",
+            "CURRENT_EDITION_NAME", "CURRENT_SCHEMA", "CURRENT_SCHEMAID", "CURRENT_SQL", "CURRENT_SQL1", "CURRENT_SQL2",
+            "CURRENT_SQL3", "CURRENT_SQL4", "CURRENT_SQL5", "CURRENT_SQL6", "CURRENT_SQL7", "CURRENT_SQL_LENGTH",
+            "CURRENT_USER", "CURRENT_USERID", "DATABASE_ROLE", "DB_DOMAIN", "DB_NAME", "DB_SUPPLEMENTAL_LOG_LEVEL",
+            "DB_UNIQUE_NAME", "DBLINK_INFO", "DRAIN_STATUS", "ENTRYID", "ENTERPRISE_IDENTITY", "FG_JOB_ID",
+            "GLOBAL_CONTEXT_MEMORY", "GLOBAL_UID", "HOST", "IDENTIFICATION_TYPE", "INSTANCE", "INSTANCE_NAME",
+            "IP_ADDRESS", "IS_APPLY_SERVER", "IS_APPLICATION_PDB", "IS_APPLICATION_ROOT", "IS_DG_ROLLING_UPGRADE",
+            "ISDBA", "LANG", "LANGUAGE", "LDAP_SERVER_TYPE", "MODULE", "MULTIFACTOR_AUTHENTICATION_METHODS",
+            "NETWORK_PROTOCOL", "NLS_CALENDAR", "NLS_CURRENCY", "NLS_DATE_FORMAT", "NLS_DATE_LANGUAGE", "NLS_SORT",
+            "NLS_TERRITORY", "ORACLE_HOME", "OS_USER", "PID", "PLATFORM_SLASH", "POLICY_INVOKER",
+            "PROXY_ENTERPRISE_IDENTITY", "PROXY_USER", "PROXY_USERID", "RESET_STATE", "SCHEDULER_JOB", "SERVER_HOST",
+            "SERVICE_NAME", "SERVICE_TAG", "SESSION_DEFAULT_COLLATION", "SESSION_EDITION_ID", "SESSION_EDITION_NAME",
+            "SESSION_USER", "SESSION_USERID", "SESSIONID", "SID", "STANDBY_MAX_DATA_DELAY", "STATEMENTID", "TERMINAL",
+            "TLS_CIPHERSUITE", "TLS_VERSION", "UNIFIED_AUDIT_SESSIONID");
+
+    /** `INTERPRETED`: the major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26. */
+    static final List<Integer> INTERPRETED = List.of(19, 21, 23, 26);
 
     /** `Value`: what is put into an item. */
     static final class Value {
@@ -169,6 +264,8 @@ final class CobolDescription {
         String state;
         String message;
         Integer rows;
+        /** `Ending::rowid` */
+        String rowid;
         List<Integer> warnings = new ArrayList<>();
 
         Ending copy() {
@@ -177,6 +274,7 @@ final class CobolDescription {
             e.state = state;
             e.message = message;
             e.rows = rows;
+            e.rowid = rowid;
             e.warnings = new ArrayList<>(warnings);
             return e;
         }
@@ -194,6 +292,7 @@ final class CobolDescription {
                 }
                 case "message" -> message = text(key, item);
                 case "row-count" -> rows = integer(key, item);
+                case "rowid" -> rowid = text(key, item);
                 case "sqlwarn" -> {
                     String wrong = "sqlwarn must be a list of the numbers 2, 3 and 4 of SQLWARN2 to SQLWARN4: [2]";
                     if (!(item instanceof TomlArray all) || all.ofTables) {
@@ -651,6 +750,14 @@ final class CobolDescription {
                     entry(out, e.getKey(), e.getValue());
                 }
             }
+            if (out.parm != null && !out.parameters.isEmpty()) {
+                throw problem("parm and parameters cannot both be there: parm is what the program is called with", document.map.get("parm"));
+            }
+            // Without connect the answers stand for the database; with it they can stand only for the blocks of PL/SQL, of plsql = "mock".
+            boolean answersAll = out.database != null && out.database.connect() != null && !out.database.mock();
+            if (answersAll && (!out.sql.isEmpty() || out.otherSql != null)) {
+                throw problem("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"", document.map.get("database"));
+            }
             return out;
         } catch (Problem p) {
             throw new CobolSql.Wrong(p.line > 0 ? file + ", line " + p.line + ": " + p.getMessage() : file + ": " + p.getMessage());
@@ -659,7 +766,7 @@ final class CobolDescription {
 
     /** The keys of a description which are not of SQL, which a program in Java does not take. */
     private static final List<String> NOT_OF_SQL = List.of("accept", "keys", "arguments", "now", "tick", "communication", "cics", "ims",
-            "switches", "debugging", "files", "other-files", "parm", "parameters", "calls");
+            "switches", "debugging", "files", "other-files", "calls");
 
     /** `Description::entry`, of what Java takes. */
     private static void entry(Description self, String key, Object item) {
@@ -719,17 +826,102 @@ final class CobolDescription {
                     throw problem("not-found must be more than zero", item);
                 }
             }
-            case "database" -> throw problem("not supported in Java yet: [database], a database which executes the SQL statements", item);
+            case "database" -> {
+                String kind = null;
+                Object kindItem = null;
+                String connect = null;
+                String plsql = null;
+                Object plsqlItem = null;
+                Session session = null;
+                Object sessionItem = null;
+                for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
+                    switch (e.getKey()) {
+                        case "kind" -> {
+                            kind = text(e.getKey(), e.getValue());
+                            kindItem = e.getValue();
+                        }
+                        case "connect" -> connect = text(e.getKey(), e.getValue());
+                        case "session" -> {
+                            session = sessionValues(e.getValue());
+                            sessionItem = e.getValue();
+                        }
+                        case "default" -> throw problem("database has no default: where CONNECT connects is connect", e.getValue());
+                        case "plsql" -> {
+                            String p = text(e.getKey(), e.getValue());
+                            if (!List.of("database", "interpreter", "mock").contains(p)) {
+                                throw problem("plsql " + p + " is not known: it can be \"database\", \"interpreter\" or \"mock\"", e.getValue());
+                            }
+                            plsql = p;
+                            plsqlItem = e.getValue();
+                        }
+                        default -> throw unknown(e.getKey(), "database", e.getValue());
+                    }
+                }
+                if (kind == null) {
+                    throw problem("database needs kind, which can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"", item);
+                }
+                Integer version = null;
+                int colon = kind.indexOf(':');
+                if (colon < 0 && !kind.equals("oracle") || colon >= 0 && !kind.substring(0, colon).equals("oracle")) {
+                    throw problem("the kind of database " + kind + " is not known: it can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"", kindItem);
+                }
+                if (colon >= 0) {
+                    String text = kind.substring(colon + 1);
+                    int v = -1;
+                    // Only the digits of the number, as 23 and not 23.26 nor 023 (`u16` in Rust).
+                    if (!text.isEmpty() && text.length() <= 5 && text.chars().allMatch(c -> c >= '0' && c <= '9')) {
+                        v = Integer.parseInt(text);
+                    }
+                    if (v <= 0 || v > 65535 || !Integer.toString(v).equals(text)) {
+                        throw problem("the kind of database " + kind + " is not known: the version after \"oracle:\" is the major version, such as 23", kindItem);
+                    }
+                    version = v;
+                }
+                String supported = INTERPRETED.stream().map(v -> "\"oracle:" + v + "\"").collect(java.util.stream.Collectors.joining(", "));
+                if (plsql == null) {
+                    plsql = connect != null ? "database" : "mock";
+                } else if (plsql.equals("database") && connect == null) {
+                    throw problem("plsql \"database\" needs connect: without it there is no database for the blocks of PL/SQL", plsqlItem);
+                } else if (plsql.equals("interpreter") && version == null) {
+                    throw problem("plsql \"interpreter\" needs the version of Oracle in kind, which can be " + supported, plsqlItem);
+                } else if (plsql.equals("interpreter") && !INTERPRETED.contains(version)) {
+                    throw problem("not supported: the interpreter of PL/SQL for Oracle Database " + version + "; it is for " + supported + " only", plsqlItem);
+                }
+                // [database.session]: the values of the session functions of the interpreter without a database. With connect the
+                // database answers them; without plsql = "interpreter" the interpreter does not run the blocks of PL/SQL.
+                if (session != null) {
+                    if (connect != null) {
+                        throw problem("database with connect cannot be there with session: the database answers the session functions then", sessionItem);
+                    }
+                    if (!plsql.equals("interpreter")) {
+                        throw problem("session needs plsql = \"interpreter\": without it the description of the input answers the blocks of PL/SQL, not the interpreter", sessionItem);
+                    }
+                }
+                self.database = new Database(version, connect, plsql, session);
+            }
             case "bfiles" -> {
                 self.bfiles.clear();
                 for (TomlTable t : tables(key, item)) {
                     self.bfiles.add(bfile(t));
                 }
             }
+            case "parm" -> {
+                String parm = text(key, item);
+                if (parm.getBytes(StandardCharsets.UTF_8).length > Short.MAX_VALUE) {
+                    throw problem("parm is too long", item);
+                }
+                self.parm = parm;
+            }
+            case "parameters" -> {
+                self.parameters.clear();
+                for (TomlTable t : tables(key, item)) {
+                    self.parameters.add(parameter(t));
+                }
+            }
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
                     throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input: "
-                            + "name, environment, sql, other-sql, error-maps, not-found and bfiles", item);
+                            + "name, environment, sql, other-sql, error-maps, not-found, bfiles and database", item);
                 }
                 throw problem(key + " is not something which a description of the input has", item);
             }
@@ -1119,6 +1311,40 @@ final class CobolDescription {
             throw problem("a BFILE must have a directory, a filename and a content", table);
         }
         return new Bfile(directory, filename, content);
+    }
+
+    /**
+     * `session_values`: `[database.session]`: USER in `user`, UID in `uid`, and SYS_CONTEXT('USERENV', parameter) in `userenv` for each parameter, `false` for NULL;
+     * a parameter is one of USERENV, in upper or lower case.
+     */
+    private static Session sessionValues(Object item) {
+        String user = null;
+        Integer uid = null;
+        Map<String, String> userenv = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : table("session", item).map.entrySet()) {
+            String key = e.getKey();
+            Object value = e.getValue();
+            switch (key) {
+                case "user" -> user = text("user", value);
+                case "uid" -> uid = integer("uid", value);
+                case "userenv" -> {
+                    for (Map.Entry<String, Object> p : table("userenv", value).map.entrySet()) {
+                        String name = p.getKey();
+                        String upper = name.toUpperCase(Locale.ROOT);
+                        if (!USERENV.contains(upper)) {
+                            throw problem("'" + name + "' is not a parameter of USERENV: SYS_CONTEXT('USERENV', '" + name + "') raises ORA-02003", p.getValue());
+                        }
+                        if (userenv.containsKey(upper)) {
+                            throw problem("userenv has " + upper + " more than once", p.getValue());
+                        }
+                        String v = p.getValue() instanceof TomlBool b && !b.value ? null : text("userenv." + name, p.getValue());
+                        userenv.put(upper, v);
+                    }
+                }
+                default -> throw unknown(key, "session", value);
+            }
+        }
+        return new Session(user, uid, userenv);
     }
 
     private static Problem unknown(String key, String what, Object item) {

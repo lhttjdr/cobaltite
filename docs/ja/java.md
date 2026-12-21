@@ -40,7 +40,78 @@
 - 入力の記述は、環境変数 `COBALTITE_INPUT` が示すファイル（コンパイルされたプログラムと同じ）、またはシステム・プロパティ `cobaltite.input` が示すファイルです。それがないと、`EXEC SQL` を含むプログラムは開始前に終わります。`run` と同じです。
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
-- Java ではまだのもの：NLS と national 項目、PL/SQL のブロックが設定するホスト表、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。
+- ASCII 以外の文字のデータ：データ項目のバイトは 1 バイトごとに 1 つの Java の `char`（X'00' から X'FF'）で、`DISPLAY` はそのバイトをそのまま書きます（`Cobol.outPrint`、`Cobol.errPrint`）。そのためバイトはインタープリタと同じです。リテラル、figurative 定数、初期値にはどのバイトも置けます。
+- national 項目（`PIC N`、UTF-16、上位バイトが先）と Oracle クライアントの文字セット：`PIC N` の項目は UTF-16 のバイトを持ち、そこへの `MOVE` とそれとの比較はインタープリタと同じく変換します（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：national でないテキストは UTF-8、短い方の後ろには national の空白 X'0020' を補います）。`NLS_LANG` と `NLS_NCHAR` の文字セットは `sql/nls.rs` と同じです（Pro\*COBOL Programmer's Guide 12.2、4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、AL16UTF16。日本語の文字セットは Oracle AI Database 26ai Free 23.26.4.0.0 の写像です：JDK の文字セット `windows-31j` と `EUC-JP` の写像に、`nls.rs` が述べる TILDE の文字セットの波線などの写像、`ONE_WAY_SJIS` と `ONE_WAY_EUC` の片方向のコード、Shift_JIS の利用者定義文字 X'F040' から X'F9FC'、および X'EAA5' から X'EAFC' と文字のないバイトの拒否を加えたものです。テスト：データベースとともに動くプログラム nls、varsend、descvals、および `cases.rs` の `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol`、`oracle_method_4`。
+- 最初のプログラムのパラメータ（記述の `parm` と `parameters`。`given.rs` と同じように埋めます）：
+  - `main` はパラメータの領域を `CobolSql.parameters` に渡し、そこで記述の値を入れ、残りは `rest` に従って空白、LOW-VALUE、初期値または値の分からないバイトにします；
+  - 値の分からないバイトは私用領域の文字（`\uE000` から）で、理由ごとに一つです。そのため MOVE、STRING、UNSTRING、INSPECT はほかの文字と同じようにそれを運びます；
+  - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
+  - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
+  - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
+  テスト：`cases.rs` の `text_known_in_part`。
+- Java ではまだのもの：PL/SQL インタプリタのブロック（[todo.md](../todo.md#to-do)）。
+
+### JDBC によるデータベース
+
+`[database]` とその `connect` があると（[input.md](input.md#procobol-のデータベース)）、Java ランタイムは Pro\*COBOL の文を Oracle JDBC ドライバで実行します（`CobolDatabase.java`）。送るテキストとバインド変数、およびその順序は、`run` が ODPI-C で送るものと同じです。ドライバが OCI と同じことをできないところでは、プログラムは理由とともに拒否され、代わりのものは作りません。
+
+- **ドライバ**は Cobaltite に含まれません。`ojdbc11.jar`（JDK 17 以降）をクラスパスに置きます。ないと、`[database]` の `connect` のあるプログラムは、データベースに渡す最初の文で、その旨を言って終わります。テストは Maven Central の ojdbc11 23.26.4.0.0（`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`、SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`、Oracle Free Use Terms and Conditions）で、Oracle Database Free 23.26.4 に対して行いました。
+- **`plsql`** は Rust と同じです。`"database"`（`connect` があるときの既定）ではデータベースが PL/SQL のブロックを実行し、`"mock"`（ないときの既定）では記述の応答がその代わりになります。`"interpreter"` は拒否されます。PL/SQL インタプリタは Java ランタイムにありません（#40）。
+- **`kind = "oracle:V"`**：CONNECT は `run` と同じくサーバのメジャー・バージョンを確かめます。Java はドライバの `DatabaseMetaData` から読みます。
+- **テスト**は `apps/cobaltite-cli/tests/oracle.rs` の `in_java_with_the_database`（`tools/oracle-test.sh`）です。
+  - `apps/cobaltite-cli/tests/oracle` の各プログラムを翻訳し、`javac` でコンパイルし、データベースとともに実行します。
+  - 出力は `<name>.out`、ドライバのメッセージの書き方が違うところでは `<name>.jdbc.out`（下記）でなければなりません。
+  - 両ランタイムは送ったものをログに書きます。`run` は `COBALTITE_DATABASE_LOG`、Java はシステム・プロパティ `cobaltite.database.log` です。二つのログは同じでなければならず、各 ROWID は表を作り直すたびに変わるので `ROWID` とします。
+  - Java が拒否するものは理由とともに `REFUSED_IN_JAVA` にあります。
+
+**PL/SQL のブロックは、ランタイム自身のブロックの中に入れて送ります。** JDBC はブロックに複数回現れるプレースホルダをバインドできず（番号では ORA-17041、各箇所をバインドすると ORA-01006）、ブロックが読むだけのバインド変数には NULL を返します。OCI ではそのままです。そこで各プレースホルダ `:k` を同じ長さのローカル変数 `Qk` にし、その型で宣言して、ランタイム自身のバインド変数で設定し、取り戻します。
+
+```sql
+DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:k を Qk に> :o1 := Q1; :o2 := Q2; END;
+```
+
+- 前置部分はブロックの 1 行目に置きます。そのためエラーの行はプログラムのブロックの行のままで、1 行目だけ列が前置部分の長さだけ大きくなります。ODPI-C の `column 13` が `ORA-06550: line 1, column 45` になります（`tests/oracle/plsql.jdbc.out`）。
+- `Q` は、ブロックのどの名前も後に数字を付けて使っていない文字です。すべての文字がそう使われているブロックは拒否されます。
+- ブロックが設定した値は、ブロックがエラーなく終わったときだけ取り戻します。ODPI-C も同じで、execute が成功した後でだけバインド変数を読みます。`:N` を設定してからエラーになるブロックでは、`N` は元のままです（`tests/oracle/plsql.cbl` の最後のケース）。
+- ホスト表とカーソル変数はそのままバインドします。ブロックに複数回現れるものは拒否されます。
+
+**エラーのメッセージはドライバのものです。** 変えずに、そのまま記録します。
+
+- JDBC は `ORA-n: text`、空行、エラーのページの URL と書きます。OCI は `ORA-n: text` の後に `Help: ` と URL を書きます。
+- そのため、テキストがおよそ 70 文字より短いと `SQLERRMC` の最初の 70 文字が異なります。JDBC では `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`、ODPI-C では `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` です。`SQLCODE` は同じです。これが出るプログラムは commit、forupdate、loop、plsql、subquery です（それぞれの `.jdbc.out`）。
+- ORA-17000 から ORA-17999 はドライバ自身のエラーで（JDBC Developer's Guide 23、"JDBC Error Messages"）、データベースのものではありません。ODPI-C の DPI- エラーと同じく拒否します。
+
+**行の取り出し。** 行は 1 行ずつ取り出します。DATE と RAW は、ドライバの `defineColumnType` によって、データベースがセッションの NLS 書式で作るテキストとして受け取ります。文字のホスト変数と同じです（Pro\*COBOL Programmer's Guide 23、4.12）。LONG RAW は LONG として受け取ります。`n` が 0 以下の `FETCH ABSOLUTE n` は OCI と同じく NOT FOUND です。JDBC なら負の `n` を末尾から数えます。
+
+**バインド変数の型。** バインド変数は、OCI と同じくデータベースが受け取る型で送られます（`BindKind`）。`Text` は VARCHAR2、`Number` は NUMBER、`EXEC SQL VAR ... IS DATE` または `... IS BOOLEAN` のホスト変数（Pro\*COBOL Programmer's Guide 10.2、4-4、4-34；23、4.1.2.24）は DATE（`java.sql.Timestamp`）または BOOLEAN です。1 年より前の DATE は拒否されます。`java.sql.Timestamp` に紀元前の年がないためです。ブロックの包装（`CobolDatabase.wrapped`）では、バインド変数のローカル変数はその型で宣言します：`NUMBER`、`DATE`、`BOOLEAN`、`VARCHAR2(8191 CHAR)`。データベースのログは型を名前で書きます：`["5","Number"]`。ブロック内の DATE や BOOLEAN のホスト表は Rust と同じく拒否されます。
+
+**最後の行の ROWID（`SQLROWIDGET`）。** OCI は `INSERT`、`UPDATE`、`DELETE` が最後に変更した行の ROWID を `OCI_ATTR_ROWID` に保ちます（Pro\*COBOL Programmer's Guide 10.2、4-27）。JDBC にはそのような属性がありません。ドライバは DML returning で ROWID を得ます（Oracle JDBC Developer's Guide 19c、"Retrieval of Auto-Generated Keys"、3-4 から 3-6；23、"DML Returning"、4.6）：
+
+- `INSERT ... VALUES` と `UPDATE` は `Statement.RETURN_GENERATED_KEYS` で実行し、ドライバ自身が `RETURNING ROWID INTO :1` を付けます。データベースのログのテキストはプログラムのものです。ojdbc11 23.26.4.0.0 と Oracle Database Free 23.26.4 で実測：`INSERT ... VALUES` は挿入した行の ROWID、`UPDATE` は処理順に変更した各行の ROWID を返します。その最後のものが OCI の与える ROWID です（5 行の `UPDATE ... WHERE K >= 1` では 5 の行、`WHERE K <= 2` では 2 の行で、OCI と同じ）。
+- プログラムが `SQLROWIDGET` を呼ぶときだけ、生成された `main` が `CobolSql.rowidUsed` を設定します。ほかのプログラムはこのフラグなしで実行します。
+- 対応しないため、その後の `SQLROWIDGET` は拒否されます（データベースが ROWID を返さなかった場合と同じ）：`DELETE`（ドライバはキーを返さない）、`INSERT ... SELECT` と `INSERT ALL`（フラグ付きでは ORA-03048 と ORA-03049 で失敗。ドライバが Oracle の受け付けない位置に `RETURNING ROWID` を付けるため）、`RETURNING`（自動生成キーと併用できない、23、4.6.4）、PL/SQL のブロック、`CALL`、問い合わせ（OCI も返さない）、ホスト表（`execute_many`）。
+
+**データベースとともに使う LOB。** OCI では LOB のロケータはデータベースの LOB です（`BindKind::Locator`）。JDBC ではドライバの `oracle.sql.BLOB`、`CLOB`、`NCLOB`、`BFILE` です。LOB の文は `oracle.rs` と同じく PL/SQL のブロックで `DBMS_LOB` を呼びます（Pro\*COBOL Programmer's Guide 10.2、13-8 から 13-19）。テストはプログラム lob、loberr、lobfile、lobload です。データベースとともに使うと、Java も同じものを表示し、データベースのログに同じ行を書きます。LOB のロケータのホスト表（プログラム lobtab）は Java ではまだ実装していないので拒否します。Rust は行います。ojdbc11 23.26.4.0.0 と Oracle Database Free 23.26.4 で実測：
+
+- ドライバはバインド変数がブロックに初めて現れる順にバインドします。OCI と同じなので、`CobolDatabase` の包装は LOB を最初（`:1`）に置きます。
+- ブロックが変更する LOB のバインド変数（IN OUT）は OUT として登録し、IN としてもバインドします。IN だけのものは登録せず、読み返しもしません。IN だけでバインドした一時 LOB では `DBMS_LOB.WRITE` が ORA-22922 で失敗し、値が一時 LOB である IN の LOB パラメータではドライバ自身の `getObject` が失敗します（`ArrayIndexOutOfBoundsException`）。そのため `APPEND`、`ASSIGN`、`COPY` は変更先だけを返します。
+- `EMPTY_BLOB()`、`EMPTY_CLOB()`、`CAST(EMPTY_CLOB() AS NCLOB)` が `ALLOCATE` の空の LOB を与えます。最後のものをドライバは `oracle.sql.CLOB` として返すので、`oracle.sql.NCLOB(CLOB)` で包みます。BFILE は `oracle.sql.BFILE` で、ドライバの `setBfile` でバインドします。DIRECTORY と FILENAME はドライバの `getDirAlias` と `getName` から取ります。
+- `RETURNING ... INTO` でロケータに入れるときは LOB の型の戻りパラメータを登録します。`RETURNING`、`SELECT INTO`、ロケータへの `FETCH` が得る LOB は、それぞれの行のロケータです。
+- BFILE の `CHUNKSIZE` は Rust と同じく Pro\*COBOL Programmer's Guide 10.2、Table 13-3 の理由で拒否します。`DBMS_LOB.GETCHUNKSIZE` 自体が BFILE を受け付けません（PLS-00306）。
+- Rust の OCI と同じく、データベースとともに使う `ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER` は拒否します。LOB Buffering Subsystem（Pro\*COBOL Programmer's Guide 10.2、13-7）はどちらのクライアントにもないためです。
+
+**ドライバが OCI と違うことをするため Java で拒否するもの**（ojdbc11 23.26.4.0.0 で実測）：
+
+| もの | OCI | JDBC |
+|---|---|---|
+| TIMESTAMP または INTERVAL の列を文字に | セッションの NLS 書式（Programmer's Guide 23、4.12） | ドライバ自身の書式。`defineColumnType` は効かない。`TO_CHAR` でテキストにできる |
+| BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
+| `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
+| `DELETE`、`INSERT ... SELECT`、`RETURNING`、ホスト表の後の `SQLROWIDGET` | その行の ROWID（`OCI_ATTR_ROWID`） | ROWID なし：呼び出しで拒否 |
+| `DESCRIBE OUTPUT` の `NCHAR` と `NVARCHAR2`（プログラム ansinat） | バイト数の OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2、10-12、10-13） | バイト数を返さない：拒否 |
+| ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
+| VARCHAR2 の PL/SQL 表に対する CHARF（`PICX=CHARF`）のホスト表 | PLS-00418（Programmer's Guide 10.2、6-11、Table 6-1） | ドライバのバインドの仕方では受け付けられる |
+| 行数が知らされない、ホスト表付きの `INSERT`、`UPDATE`、`DELETE`、`MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
 
 ### 数値と算術
 
@@ -89,6 +160,7 @@
 - **CALL：** 呼び出されるクラスは一つのオブジェクト `program` を持ちます。呼び出しの間でデータを保持するからです。パラメータはそのフィールドです：呼び出し側はそれを設定し、`run()` を呼び出し、そこで変更されうるものを取り戻します。それはコピーですが、ほかの何からも見えない間は記憶域そのものと同じです。
 - **記憶域を共有するパラメータ：** 同じ記憶域が二度渡される場合、または呼び出されるプログラムにとって GLOBAL でもある場合で、その一方がそれを変更するとき、両方を `Cobol.Area` にし、パラメータは `shareWith` でもう一方の場所を得ます。
 - **ゾーン形式の数を持つパラメータ**（単独でもグループの中でも）は `Cobol.Area` です。プログラムが呼ばれるとき実引数に数が入っているとは限らず、`BY CONTENT` のコピーはその一部しか埋めないこともあるためです。そのバイトはプログラムがパラメータを読む所でだけ読まれるので、数でない数はそこで `run.invalid-zoned` によりプログラムを終わらせます。インタプリタと同じです。
+- **パック 10 進数を持つパラメータ**も同じ理由で `Cobol.Area` です。`CALL` に渡された `VALUE` のない項目のバイトは `run.data-without-value` によるもので、Micro Focus では空白（`DEFAULTBYTE"32"`、HRCDRHCDIR2L）であり、パック 10 進数ではありません。プログラムがどの経路でも、読み得る所や終わる前にそのすべてへ数を格納する場合（`assigned.rs` の `sets_parameter_first`）だけはフィールドのままです。そのとき `CALL` は実引数のバイトをまったく渡さず、プログラムが格納したものを受け取ります。呼び出し側のそのような項目もそれ自体が領域にあり、ゾーン形式の数と同じくバイトをそのまま渡します。テスト: `tests/micro_focus.rs` の `packed_without_value`。
 - **データ項目にある名前の CALL** は、パラメータが合い、すでに活動中であることがありえない、与えられたすべてのプログラムに対する `switch` です。注記がそれらの名前を挙げます。IBM では、データ項目は、このプログラムの中のプログラムをその名前で、ほかのプログラムの中にないプログラムをそのモジュールの名前で見つけます。後者は `Cobol.calledName` によります。両者が同じ場合、`Cobol.calledApart` がモジュールの名前の前に `/` を付け、`switch` のうち他のプログラムの中にないプログラムの `case` のラベルもそうします。
 - **IBM のリテラルと NODYNAM による CALL**：プログラムのクラスは、プログラムが存在する間、どのように呼び出されたかを `calledDynamically` に保持します。そのようにも動的にも呼び出されるプログラムは二重に存在することになるので、それが起きた時点で拒否します。
 - **ON EXCEPTION** は注記とともに省きます：プログラムはすべて揃っているからです。
@@ -190,7 +262,7 @@
 - **OCCURS DEPENDING ON を持つ集団項目**は、常に表全体を持ちます。集団項目が全体として使われる箇所で、そのテキストだけを `substring` で切り詰めます。`INITIALIZE` は、出現数を引数とするメソッドです。
 - **Micro Focus の `USAGE NCHAR` と `JAPANESE`** は、英数字項目と同じく、そのバイトを持つフィールドです。それらを単独で使うものはすべて IR が拒否するので、それらを使うのはそれらを含む集団項目だけです（`data.rs` の `is_text`）。
 - **複数のデータ項目への MOVE** は、それぞれについて転記するものを取り直します。そのうちの一つを設定することでそれが変わりうる場合は拒否します。
-- **REPLACING のある INITIALIZE**（`BY` の後がリテラル）と、編集項目の INITIALIZE は、IR が持つバイトをそれが覆う各項目に入れます（`initialize_replacing`）。バイトで持つ集団項目では、その領域に直接入れます。`BY` の後が項目の場合は、IR の `MOVE` です。
+- **REPLACING のある INITIALIZE**（`BY` の後がリテラル）と、編集項目の INITIALIZE は、IR が持つバイトをそれが覆う各項目に入れます（`initialize_replacing`）。バイトで持つ集団項目では、その領域に直接入れます。`OCCURS` か `REDEFINES` を含む集団項目は、そのためにバイトで持ちます（`find_areas`）。IR はすべての出現のバイトを持ち、ほかを再定義する項目のバイトは持ちません。`BY` の後が項目の場合は、IR の `MOVE` です。
 - Micro Focus の **FASTINIT**：IR は `INITIALIZE` の前に、表の最初の要素の `FILLER` 項目をほかの要素に写します。このときレコードは `Cobol.Area` で、これらの写しはその文字の写しです（`fast_copy`）。
 - **`PROGRAM COLLATING SEQUENCE`** はフィールド `collation` で、各文字の位置と各位置の最初の文字を持つ `Cobol.Order` です。文字の比較はこれを使い（`collation.compare(a, b)`）、文字の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` も同様です。`run.ord-and-char` が `by-sequence` なら `ORD` と `CHAR` も使います。`SORT` や `MERGE` のキーは文の順序、なければプログラムの順序を取ります。
 - **WHEN-COMPILED** は `cobaltite run` と同じくプログラムが開始された時刻です：`Cobol.STARTED` で、`Cobol` が読み込まれた時刻を取ります。プロパティ `cobaltite.clock` はテストのためにその時計を固定します。
@@ -200,7 +272,8 @@
 
 - **STRING** はテキストの和で、`Cobol.insert` でその受け取り側に入れます。直前の行が受け取り側、または `INSPECT TALLYING` のカウンタをクリアするだけの場合、文自身がそれを設定します（`take_clearing`）。最初のデータ項目の後で、受け取り側からも何かを取るものは拒否します。
 - **UNSTRING** は、オブジェクト `Cobol.Pieces` から断片を取り出します。**INSPECT** は、どの指定もほかの指定から何かを奪わない場合は `String.replace`、`Cobol.count` などを使い、それ以外では `Cobol.tally` と `Cobol.replacing` を使います。
-- **INSPECT** は、符号付きの数値では符号を除いた数字を、インタプリタと同じく数えます（`inspected`）。そのような数値の `REPLACING` と `CONVERTING` は拒否されます。IBM では負の数はゼロになっても符号を保ちますが、Java の数値はそれを持てないからです。
+- **INSPECT** は、符号付きの数値では符号を除いた数字を、インタプリタと同じく数えます（`inspected`）。そのような数値（ゾーン 10 進数だけが許されます）の `REPLACING` と `CONVERTING` は、`Number::put_characters` と同じく数字を変え、ゼロになっても符号を保ちます。数字でない文字が入るとプログラムは終わります。Java の数値には負のゼロがないので、この数値は文字を持ちます。`Cobol.Area` にあり（`items_with_any_characters`）、`Cobol.fieldDigits` と `Cobol.putDigits` が読み書きします。
+- **PICTURE に `P` のある数値**：`DISPLAY` は、ランタイムの `moves.rs` の `display` と同じく、数字に `P` の表すゼロかその前の小数点を付けて表示します（`Cobol.showScaled`）。`P` のある編集項目から数値への `MOVE` は、表示している数を `P` のゼロも含めて取ります（負のスケールの `Cobol.deEdit`）。
 - 大きくなりすぎた**カウンタとポインタ**は、`Cobol.counted` でプログラムを終了させます。
 
 ### ファイルと報告書

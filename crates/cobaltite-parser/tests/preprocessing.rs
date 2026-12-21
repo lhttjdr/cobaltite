@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::{CobolProject, SourceFormat, StandardCobolProject};
 use cobaltite_core::Data;
@@ -46,7 +47,7 @@ fn preprocessing_samples() {
     files.sort();
     assert!(files.len() >= 20, "expected the Java samples in {}", dir.display());
 
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let mut project = StandardCobolProject::new();
     project.set_default_format(SourceFormat::FREE);
     project.set_default_preprocessing(true);
@@ -95,7 +96,7 @@ fn copy_replacing_identifiers() {
     let input = "COPY QUAL REPLACING A OF B BY X IN Y T (1) BY Z.\n";
     std::fs::write(&main, input).unwrap();
 
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let mut project = StandardCobolProject::new();
     project.set_default_format(SourceFormat::FREE);
     project.set_default_preprocessing(true);

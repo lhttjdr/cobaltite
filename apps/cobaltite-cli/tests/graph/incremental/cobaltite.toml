@@ -1,0 +1,10 @@
+[project]
+name = "incremental"
+sources = ["src"]
+
+[source]
+format = "free"
+
+[copybooks]
+paths = ["copy"]
+extensions = ["cpy"]

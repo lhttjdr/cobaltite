@@ -31,7 +31,7 @@ fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) 
         cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, options);
-        let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true });
+        let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
         all.push(lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?);
     }
     Ok(cobaltite_ir::join(all))
@@ -3434,6 +3434,51 @@ fn micro_focus_with_data() {
     refused(&[&client(""), &savings, &account], mf, "not supported: WITH DATA of SAVINGS with ACCOUNT, whose source does not come before it");
     let crowded = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", "OBJECT-STORAGE SECTION.\n01 Mine PIC 9.\n");
     refused(&[&client(""), &account, &crowded], mf, "the class extension EXTRA has data in the Object-Storage Section of its OBJECT paragraph");
+}
+
+#[test]
+fn micro_focus_constants_of_the_class_object() {
+    // "A constant-name may be used wherever a literal appears in a format .. or in a PICTURE
+    // character-string", "only .. after it has been described" (Constant-names, GUID-286A88B5 of
+    // Visual COBOL 11.0); "your COBOL system replaces each reference to a constant-name by its
+    // value" (8.1.1, Format 4, of lrpdf4 of Object COBOL 4.1), so it is no data, which "may only be
+    // accessed in class methods" (17.9.1 of lrooxt of Object COBOL 4.1). One of the
+    // Object-Storage Section of the class object is used after it
+    // by the class methods, the instance data and the instance methods: so the class library of
+    // Personal COBOL 1.1 (1996) has maxNumberBytes and objectReferenceSize in base.cbl, used in
+    // the instance methods of base.cbl and in the classes which inherit from it WITH DATA
+    // (chararry.cbl, associtn.cbl), whose Checker puts the definitions of the class object data
+    // "at the start of the Object-Storage Sections for class and instance data" (opmfdi of
+    // Server Express 4.0 SP2). The class body here is written as in base.cbl, whose maxNumberBytes
+    // is H"0FFFFFFF", a hexadecimal numeric literal (HRLHLHCLANU014F002), and bag.cbl has VALUE
+    // objectReferenceSize.
+    let all = [("Account", "account"), ("Savings", "savings"), ("Plain", "plain"), ("Base", "base")];
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let account = format!(
+        "CLASS-ID. Account DATA IS PROTECTED INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+         OBJECT-STORAGE SECTION.\n78 Width VALUE 5.\n78 Most VALUE H\"0FFFFFFF\".\n{}OBJECT.\nOBJECT-STORAGE SECTION.\n01 Item PIC X(Width) VALUE \"hello\".\n{}END OBJECT.\nEND CLASS Account.\n",
+        mf_method("word", "LOCAL-STORAGE SECTION.\n01 W PIC X(Width) VALUE \"abcde\".\n01 S PIC 9 VALUE Width.", "", "DISPLAY W S"),
+        mf_method("show", "LOCAL-STORAGE SECTION.\n01 Here PIC X(Width) VALUE ALL \"*\".", "", "DISPLAY Item Here"),
+    );
+    let class_object = mf_method("count", "LOCAL-STORAGE SECTION.\n01 T PIC 9(Width) VALUE 42.", "", "DISPLAY T");
+    let object = format!(
+        "OBJECT-STORAGE SECTION.\n01 Own PIC X(Width) VALUE \"own12\".\n{}",
+        mf_method("show2", "LINKAGE SECTION.\n01 N PIC 9.\n01 L.\n  03 C PIC X OCCURS 1 TO Most DEPENDING ON N.", " USING N L", "DISPLAY Own \" \" L")
+    );
+    let savings = mf_class_of("Savings INHERITS FROM Account WITH DATA", "Savings", &all, &class_object, &object);
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 N PIC 9 VALUE 3.\n01 X PIC X(9) VALUE \"xyzuvw\".\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let statements = "INVOKE Account \"word\"\nINVOKE Savings \"count\"\nINVOKE Savings \"new\" RETURNING A\nINVOKE A \"show\"\nINVOKE A \"show2\" USING N X";
+    assert_eq!(outcome_in(&[&client(statements), &account, &savings], mf), "abcde5\n00042\nhello*****\nown12 xyz\n");
+    // Without WITH DATA the subclass has not got them.
+    let plain = mf_class_of("Plain INHERITS FROM Account", "Plain", &all, "", &mf_method("show3", "", "", "DISPLAY Width"));
+    refused(&[&client(""), &account, &plain], mf, "WIDTH is not defined");
 }
 
 #[test]

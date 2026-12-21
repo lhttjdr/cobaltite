@@ -39,6 +39,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::Mutex;
 
 use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
@@ -1677,7 +1678,7 @@ impl Dialect {
         let this = Dialect { word_directives: WordDirectives { flag: None, ..this.word_directives }, ..this };
         let this = &this;
         let is_one =|w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
-        let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
+        let words: BTreeSet<Arc<str>> = declared(source).into_iter().filter(is_one).map(Arc::from).collect();
         let has_own = (this.name == "GC" || this.name == "MF") && (this.list.is_some() || this.words.is_some());
         let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
         (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free))
@@ -2333,8 +2334,9 @@ fn set_parts(text: &str) -> Vec<SetPart> {
 #[derive(Default)]
 pub struct Words {
     tokens: Vec<TokenRef>,
-    /// By the ranges, as tokens get copied when they are tagged.
-    places: HashMap<*const data::Range, usize>,
+    /// By the ranges of the tokens, as tokens get copied when they are tagged: the number of
+    /// their ranges, which the copy keeps ([`data::Token::range_id`]).
+    places: HashMap<u32, usize>,
 }
 
 impl Words {
@@ -2347,7 +2349,7 @@ impl Words {
         let mut words = Words::default();
         for tree in trees {
             for t in tree.tokens() {
-                words.places.entry(t.ranges().as_ptr()).or_insert(words.tokens.len());
+                words.places.entry(t.range_id()).or_insert(words.tokens.len());
                 words.tokens.push(t);
             }
             // So that no word goes on into the next tree.
@@ -2359,7 +2361,7 @@ impl Words {
     /// The word which starts with this token of the source, as one token. The
     /// token itself if it is something else.
     pub fn starting_with(&self, first: &TokenRef) -> TokenRef {
-        let Some(&from) = self.places.get(&first.ranges().as_ptr()) else { return first.clone() };
+        let Some(&from) = self.places.get(&first.range_id()) else { return first.clone() };
         let is_word = |t: &str| t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
         // What starts a directive, as `++INCLUDE`, `>>SOURCE` and `$SET`.
         let leads = |t: &str| !t.is_empty() && t.chars().all(|c| matches!(c, '+' | '>' | '$'));

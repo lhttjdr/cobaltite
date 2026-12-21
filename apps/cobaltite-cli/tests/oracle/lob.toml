@@ -1,0 +1,47 @@
+format = 1
+# What Oracle Database Free gave to lob.cbl, as answers: the LOBs of the row, and the CLOB after
+# the statements of LOBs changed it; the statements of LOBs work on the LOBs of the answers.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT C, B INTO :CL, :BL FROM CBL_LB WHERE K = 1 FOR UPDATE"
+rows = [["HELLO WORLD", "ABC"]]
+
+[[sql]]
+statement = "SELECT C INTO :BUF2 FROM CBL_LB WHERE K = 1"
+rows = [["A  LO WOR"]]
+
+# The cursor opened for the FETCH into locators: the CLOB after TRIM and ERASE above.
+[[sql]]
+statement = "SELECT C, B FROM CBL_LB WHERE K = 1"
+rows = [["A  LO WOR", "ABC"]]
+
+# What the INSERT of the two locators put into CBL_LB2.
+[[sql]]
+statement = "SELECT C, B INTO :C2, :B2 FROM CBL_LB2"
+rows = [["A  LO WOR", "ABC"]]
+
+# The empty LOBs which the INSERT of the two locators of ALLOCATE put into CBL_LB3, which are not
+# NULL.
+[[sql]]
+statement = "SELECT C, B INTO :C2, :B2 FROM CBL_LB3"
+rows = [["", ""]]
+
+[[sql]]
+statement = "SELECT CASE WHEN C IS NULL THEN 1 ELSE 0 END INTO :N1 FROM CBL_LB3"
+rows = [[0]]
+
+[[sql]]
+statement = "SELECT CASE WHEN B IS NULL THEN 1 ELSE 0 END INTO :N2 FROM CBL_LB3"
+rows = [[0]]
+
+# RETURNING ... INTO the locator C4: the LOB of the row which the INSERT put in.
+[[sql]]
+statement = "INSERT INTO CBL_LB3 (C) VALUES (EMPTY_CLOB()) RETURNING C INTO :C4"
+rows = [[""]]
+row-count = 1
+
+# The NCLOB which the INSERT of the empty NCLOB of ALLOCATE put into CBL_LB4.
+[[sql]]
+statement = "SELECT N INTO :NL FROM CBL_LB4 FOR UPDATE"
+rows = [[""]]

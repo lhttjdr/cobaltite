@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::ContinuationOfLines;
 use cobaltite_core::grammar::Grammars;
@@ -151,7 +152,7 @@ fn get_pseudo_literal(source: &mut dyn Source, line: &mut Line) -> Option<Vec<Da
 /// resolving line continuations first. Returns the syntax tree on success, and
 /// adds what it uses of the syntax of some dialects to `dialect_uses`.
 pub(crate) fn parse_statement(
-    grammars: &Rc<Grammars>,
+    grammars: &Arc<Grammars>,
     grammar: &str,
     rule: &str,
     statement: &[Data],

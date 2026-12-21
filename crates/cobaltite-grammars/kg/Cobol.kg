@@ -261,7 +261,12 @@ private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONM
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (%not COPY) end
 private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (FD | SD) end
 # [MF] 5.0 to 7.0 only (GUID-CDE1F36E); 3.0 and 4.0 (lrcpro03) and 8.0 to 11.0 (HRLHLHPDF330IMG) do not box the header.
-private def omittedWorkingStorageSectionHeader = %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF>=22) %at levelNumber end
+private def omittedWorkingStorageSectionHeader = %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF>=22) %at (levelNumber | 78) end
+# [MF] Object COBOL 4.x: the class library of Personal COBOL 1.1 (1996) leaves out both headers in a method, with
+# its constants right after METHOD-ID and LOCAL-STORAGE SECTION after them (guibase.cbl, "ConvertErrorCode").
+# lrcpro03 of Object COBOL 4.1 does not box the header; the source shipped with the product is the evidence.
+# Level 10 (Object COBOL 4.1), and 20 and 21 as above. levelNumber does not take 78, which a constant can start with.
+private def omittedMethodWorkingStorageSectionHeader = %only(MF<11 MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<10 MF>=22) %at (levelNumber | 78) end
 
 private def typeStart =
     ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID' | 'ATTRIBUTE-ID'
@@ -559,6 +564,15 @@ end
 private def methodBody =
     [environmentDivision]
     [ dataDivision
+    # [MF] Neither the header of the division nor that of the working-storage section, at levels 20 and 21
+    # (GUID-CDE1F36E) and in Object COBOL 4.x (see omittedMethodWorkingStorageSectionHeader). Only where
+    # LOCAL-STORAGE SECTION follows, as in guibase.cbl: otherwise the entries are the local data items of
+    # managed COBOL below, which the same text is too.
+    | %only(MF) dataDivision :
+        ( workingStorageSection :
+            ( omittedMethodWorkingStorageSectionHeader (recordDescriptionEntry)+ )
+          localStorageSection [linkageSection]
+        )
     # [MF managed COBOL] The data items come right after the header, without the header of
     # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764).
     | %only(MF) dataDivision : ( (localStorageSection : (recordDescriptionEntry)+) [linkageSection] )
@@ -755,13 +769,13 @@ def delegateDefinition = %only(MF>=12 FUJITSU)
     END DELEGATE [endName] .
 end
 
-# [MF] Enterprise Developer 2.1 to 2.2 Update 1 draw the name alone (lrpdfx10,
-# DELEGATEID2010IMG@2.1-2.2U1); AS, the access modifiers and the attribute clause are drawn from 2.2
-# Update 2 (level 18, DELEGATEID2010IMG).
+# [MF] The English pages of Enterprise Developer 2.1 (level 16) draw DELEGATEID2010IMG with the bytes
+# of 3.0: AS, the access modifiers and the attribute clause are there from 16. The Japanese pages of
+# 2.1 to 2.2 Update 1 draw an older picture with the name alone (lhpdfx10).
 def delegateIdParagraph =
-    DELEGATE-ID [.] ( delegateName : qualifiedWord ) [ %except(MF<18) AS literal ]
+    DELEGATE-ID [.] ( delegateName : qualifiedWord ) [ AS literal ]
     signature
-    ( %except(MF<18) ([IS] modifier | attributeClause) )*
+    ( [IS] modifier | attributeClause )*
     [.]
 end
 
@@ -918,15 +932,15 @@ def valueTypeDefinition = %only(MF>=12)
     END VALUETYPE [endName] .
 end
 
-# [MF] Enterprise Developer 2.1 to 2.2 Update 1 draw the name alone (lrpdfx12,
-# VALUETYPEID2010IMG@2.1-2.2U1); AS, the modifiers, the attribute clause and IMPLEMENTS are drawn from
-# 2.2 Update 2 (level 18, VALUETYPEID2010IMG).
+# [MF] The English pages of Enterprise Developer 2.1 (level 16) draw VALUETYPEID2010IMG with the bytes
+# of 3.0: AS, the modifiers, the attribute clause and IMPLEMENTS are there from 16. The Japanese pages
+# of 2.1 to 2.2 Update 1 draw an older picture with the name alone (lhpdfx13).
 def valueTypeIdParagraph =
-    VALUETYPE-ID [.] ( valuetypeName : qualifiedWord ) [ %except(MF<18) AS literal ]
-    ( %except(MF<18) IMPLEMENTS (baseType)+
+    VALUETYPE-ID [.] ( valuetypeName : qualifiedWord ) [ AS literal ]
+    ( IMPLEMENTS (baseType)+
     | USING (parameterName)+
-    | %except(MF<18) [IS] modifier
-    | %except(MF<18) attributeClause
+    | [IS] modifier
+    | attributeClause
     )*
     [.]
 end
@@ -3266,6 +3280,11 @@ def constantValueClause =
     | %only(MF RM) (SIZE [OF] dataName)
     | %only(MF RM) ('(' arithmeticExpression ')')
     | %only(MF RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R)
+    # [MF] TRUE and FALSE are drawn for level 78 from 3.0 (level 19, HRLHLHPDF310IMG); lrpdf310 of
+    # Enterprise Developer 2.1 to 2.3 and HRLHLHPDF310IMG of the English pages of 2.1 do not have
+    # them (HRLHLHPDF310IMG@2.1-2.3). What serves the later picture comes first, as a mark objects
+    # to what took the words.
+    | %except(MF<19) (%at (TRUE | FALSE)) literal
     | literal                    # MF and GNU COBOL
     | constant                   # MF
     )
@@ -3813,9 +3832,11 @@ def usageOperand =
     | %only(FUJITSU) OBJECT (%not REFERENCE) className
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) OBJECT                                # *.NET *JVM
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) PACKED-DECIMAL                        # *ANSI85
-    # [MF] POINTER TO typedef-name, TO boxed ROCKET: new in the English pages of 11.0 and 12.0
-    # (GUID-2A637728), level 24.
-    | %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) POINTER [%only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) TO typedefName]   # *VSC2 *MF
+    # [MF] POINTER [TO] typedef-name-1, a typed pointer, boxed MF, TO not underlined: in the English
+    # USAGE page of Visual COBOL 10.0 (orn0QZ4XgkL2ETAB_kfGIw), level 23, with Pointer Dereferencing,
+    # whose examples write "01 p1 pointer type1." (SxqxYvQ3NfNo9YB4zwNvCw); 11.0 and 12.0 box TO
+    # ROCKET (GUID-2A637728). 9.0 and the Japanese pages of 10.0 and 11.0 do not have it.
+    | %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) POINTER [%only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [TO] (%at typedefName) typedefName]   # *VSC2 *MF
     | %only(IBM>=6.3 MF>=22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'POINTER-32'                          # IBM
     | %only(IBM>=6.3 MF>=21 GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8'                            # IBM
     # Micro Focus: not in USAGE (HRLHLHPDF40Q), but in its examples of JSON GENERATE.
@@ -4118,7 +4139,12 @@ end
 def sentence =
     ( .
     | compilerStatement
-    | placeholder
+    # A placeholder which is the start of a word, as :TAG:-NAME, is part of that word (cobolWord),
+    # not text which stands for whole statements: the COPY statement says that a part of a name is
+    # enclosed in colons to be replaced (partial word replacement, HRLHLHCOMP02 of Visual COBOL
+    # 11.0, "The COPY Statement"). So a paragraph :TAG:-SQL-ERROR-00. is a paragraph with a
+    # placeholder in its name.
+    | placeholder (%not '-')
     | statement ([statementConnector] statement | compilerStatement | continuationOfStatement)*
       ( .
       | missingPeriodBeforeTheEnd
@@ -4406,8 +4432,9 @@ def tryStatement = %only(MF>=12 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICON
       [nestedStatements]
     # [Fujitsu] At least one CATCH or FINALLY (syntax rule 2, p. 656 of V12.2).
     # [MF] Enterprise Developer 2.1 to 2.3 draw one CATCH or more (lrpdfc0h,
-    # GUID-56C6A560@2.1-2.3); 3.0 (level 19) makes them optional.
-    ( ( catchPhrase : 'CATCH' [dataName [AS typeName]] [nestedStatements] )+
+    # GUID-56C6A560@2.1-2.3); 3.0 (level 19) makes them optional. Their CATCH names an
+    # identifier, which 3.0 makes optional too.
+    ( ( catchPhrase : 'CATCH' (dataName [AS typeName] | %except(MF<19) %at (%not dataName)) [nestedStatements] )+
       [ finallyPhrase : 'FINALLY' [nestedStatements] ]
     | %except(MF<19) ( finallyPhrase : 'FINALLY' [nestedStatements] )
     | %only(MF>=19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
@@ -4865,7 +4892,7 @@ private def escapeWithoutKey = %except(MF) %at (%not KEY) end
 def acceptScreenFormat =
     ( %only(ACU GC MF) OMITTED                                                  # [ACUCOBOL-GT]
     | [positionSpecification]                                  # [MF - MS COBOL]
-      identifier
+      screenOperand
     )
     [ unitPhrase ]
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
@@ -5305,7 +5332,7 @@ def displayStatement =
       ( %except(IBM ILE TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE            # [MF] with MS (HRLHLHDMSO01U910)
       | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
       | concatenation                                          # [MF managed COBOL]
-      | identifier
+      | screenOperand
       | literal
       )
     
@@ -5425,13 +5452,22 @@ end
 
 def displayTerminalFormat =
     (
-        ( OMITTED | identifier | literal )
+        ( OMITTED | screenOperand | literal )
         [ %except(MF) UNIT (identifier | literal) ]
         ( dtAtPositioning | dtLineColPositioning )
         [ uponClause ]
         [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
         [ [WITH] (screenEntryPhrase)+ ]
     )+
+end
+
+# [MF] The operand of DISPLAY and ACCEPT before AT: the position on the screen follows it, which
+# the analysis tells from a pointer, whose AT is Pointer Dereferencing (format 2 of
+# la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0; "display array1(2) at p1" of SxqxYvQ3NfNo9YB4zwNvCw).
+private def screenOperand =
+    ( (%at pointerAtStart) (identifier: plainIdentifier [objectView])
+    | identifier
+    )
 end
 
 def dtAtPositioning = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
@@ -7214,7 +7250,7 @@ private def setOther =
         | %except(ICONNET ICONJVM) literal                            # [MF managed COBOL]
         | %only(MF ICONNET ICONJVM) content: ('(' (contentList | argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
         )
-        [objectView]                                     # [MF managed COBOL]
+        [objectView | pointerCoercion]                   # [MF managed COBOL]; [MF] coercion
       )
     # [MF] Formats 24 and 25, SET LENGTH OF and SET SIZE OF an item UP or DOWN BY: new in the
     # English pages of Visual COBOL 12.0 (SET Statement), boxed ROCKET, whose level is that of 11.0.
@@ -7244,7 +7280,7 @@ private def setOther =
       # 12.0, p. 45), level 21; 3.0 to 6.0 have no format 22.
       | %except(IBM<6.3 MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
-      | qualifiedDataName (%not memberStart)
+      | qualifiedDataName (%not memberStart) [pointerCoercion]
       | identifier
       )
   end
@@ -8242,6 +8278,7 @@ def identifier =
     # [MF] NAME OF TYPE and NAME OF a member, which came with 8.0 (Cumulative Changes 12.0, p. 41):
     # tried before a name qualified by another, which earlier levels take them as, and report.
     ( %only(MF>=22) (%at ('NAME' OF ('TYPE' | qualifiedWord ':' ++ ':'))) managedExpression
+    | (%at pointerAtStart) pointerDereference          # [MF] format 2 with a name, from 10.0
     | (%not creationStart) plainIdentifier (%not (memberStart | SECTION)) [objectView]   # Not a section-name after a missing period.
     | (%at managedStart) managedExpression
     )
@@ -8295,16 +8332,25 @@ private def plainIdentifier =
     )
 end
 
+# [MF] Pointer coercion, "pointer-1 AS typedef-name-1" after a typed pointer or ADDRESS OF identifier,
+# so that the types match (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0), as SET of the
+# examples has it: "set p1 as type2 to address of grp2", "set p2 to p1 as type2"
+# (SxqxYvQ3NfNo9YB4zwNvCw).
+def pointerCoercion = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    'AS' typedefName
+end
+
 # [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the English pages of Visual COBOL 12.0,
-# WoWFAJ7zUmUivFsBpzWUHQ of 11.0; GUID-EFD3A9F2 of 10.0, not to be had), which came with 10.0, level 23
+# WoWFAJ7zUmUivFsBpzWUHQ of 11.0, la9sNSuv1cVrJ577_SFSKA of 10.0), which came with 10.0, level 23
 # ("improvements have been made in the ability to dereference pointers using both the DATA...AT and
 # :: (colon-colon) syntax", Cumulative Changes 12.0, p. 32). Format 1, pointer-1 [AS typedef-name-1]
 # :: { typedef-name-1 | typedef-component-1 | DATA }, and format 2, { DATA | typedef-name-2 |
 # typedef-component-2 } AT pointer-2 [AS typedef-name-3]. What a name is, a pointer, a typedef or one
 # of its components, only the analysis knows: so pointer-1 :: name is a qualified name
-# (qualifiedDataName), and only the forms which no other syntax has are this rule: AS after the
-# pointer, DATA after ::, and DATA before AT. A name before AT is not, as DISPLAY and ACCEPT have AT
-# after an operand.
+# (qualifiedDataName), or, with subscripts or a reference modification, the access of a
+# member (managedExpression, see high_low_names); only the forms which no other syntax has are this
+# rule: AS after the pointer, DATA after ::, DATA before AT, and a name before AT, which DISPLAY and
+# ACCEPT leave to their position on the screen (screenOperand), as the analysis tells them apart.
 private def pointerDereferenceStart = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     ( DATA [referenceModifier] AT
     | dataName 'AS' typedefName ':' ++ ':'
@@ -8312,8 +8358,16 @@ private def pointerDereferenceStart = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 I
     )
 end
 
+# A name, its subscripts and its reference modification before AT (typedef-component-2 cannot be
+# qualified, la9sNSuv1cVrJ577_SFSKA of 10.0); not END and the others after AT, which are of READ and
+# WRITE, as dataName is no reserved word.
+private def pointerAtStart = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    dataName [balanced] [balanced] AT dataName
+end
+
 def pointerDereference = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     ( dataAt : DATA [referenceModifier] AT dataName ['AS' typedefName]
+    | nameAt : qualifiedDataName [referenceModifier] AT dataName ['AS' typedefName]
     | colons : dataName ['AS' typedefName] ':' ++ ':' ( DATA [referenceModifier] | qualifiedDataName [referenceModifier] )
     )
 end
@@ -8453,7 +8507,10 @@ end
 def memberAccess = %except(IBM ILE GC ACU RM TANDEM ISO<2002 ICONISO2002 ICONMF)   # [MF] HRLHLHCLANU045F006, format 4
     ':' ++ ':' ( memberName : (anyWord | alphanumericLiteral) )
     [ typeArguments managedArguments
-    | managedArguments
+    # [MF] A reference modification after the subscripts of a component at a pointer,
+    # ptr1::array1(2)(2:1), from 10.0 (Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA), and of a name
+    # of qualification format 5 (see high_low_names).
+    | managedArguments [%only(MF>=23) referenceModifier]
     | referenceModifier
     ]
 end
@@ -9230,7 +9287,9 @@ def qualifiedDataName =
     # [Fujitsu] The same words are its in-line method invocation (12.3.4.2, p. 572 of V12.2), which
     # the analysis refuses where what is before :: is no object.
     # [MF] Marked ENT as well from level 24: format 6 of the English pages of Visual COBOL 12.0, the
-    # same words, under the mark of Enterprise COBOL for z/OS (rdKjEpNx2UUJISRjn3bDAA).
+    # same words, under the mark of Enterprise COBOL for z/OS (rdKjEpNx2UUJISRjn3bDAA). Format 5 with
+    # subscripts, DN3(1)::DN4(2), from level 23 (MINrWe_o30Xc_kMAiR6GUg of 10.0), has the words of a
+    # memberAccess, which the analysis resolves as this qualification (high_low_names).
     ( %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONENT>=24) (%at (dataName ':' ++ ':' dataName))
       (qualifier: (dataName ':' ++ ':')+) dataName (%not ('(' | '[' | ':' ++ ':'))
     | dataName

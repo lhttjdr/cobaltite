@@ -23,6 +23,9 @@ pub struct Options {
     /// Whether the source is in UTF-8. If not, the bytes of characters other
     /// than ASCII are not known, and they are not accepted in literals.
     pub utf8: bool,
+    /// Coverage: [`Operation::Count`] at each statement and procedure, and on the edges of each branch, see
+    /// [`Program::probes`].
+    pub coverage: bool,
 }
 
 /// What is not known of how programs are executed, in the dialect `name`, and the
@@ -57,6 +60,18 @@ pub(crate) struct Lowerer<'a> {
     /// The program which contains it.
     pub outer: Outer<'a>,
     utf8: bool,
+    /// See [`Options::coverage`].
+    pub coverage: bool,
+    /// What [`Operation::Count`] counts, see [`crate::Program::probes`].
+    pub probes: Vec<crate::Probe>,
+    /// The decisions of C2 and MC/DC, see [`crate::Program::decisions`].
+    pub decisions: Vec<crate::Decision>,
+    /// For each place of a statement, its index in `statements`.
+    pub statement_at: HashMap<(Option<Rc<str>>, i32, i32), usize>,
+    /// The statements being lowered, the innermost last.
+    pub within: Vec<usize>,
+    /// Which cases the edges of the next branch are, for coverage: see [`crate::statements::Cases`].
+    pub cases: Option<crate::statements::Cases>,
     pub rules: Rules,
     unknown: &'a Unknown,
     outcomes: HashMap<*const Tree, &'a Outcome>,
@@ -67,6 +82,9 @@ pub(crate) struct Lowerer<'a> {
     extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
     pub based: Vec<Based>,
+    /// [MF] The names which stand for the storage at the address in a pointer: the record of
+    /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
+    pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
     pub(crate) dbcs_literals: Cell<Option<bool>>,
@@ -137,6 +155,10 @@ pub(crate) struct Lowerer<'a> {
     pub mentions: Option<crate::debugging::Mentions>,
     /// What new blocks have for [`Block::segment`].
     pub segment: Option<u8>,
+    /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
+    pub copies: crate::syntax::Copies,
+    /// The statements so far, see [`crate::Program::statements`].
+    pub statements: Vec<crate::Statement>,
     /// Phrases which belong to another statement than the one they are in.
     pub taken: Vec<Rc<Tree>>,
     pub reports: Vec<crate::reports::Report>,
@@ -217,7 +239,7 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
-        let lowered = charset::within(charset, || program(model, id, options.utf8, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
         let node = &model.programs[id].node;
         let lowered = match lowered {
             // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
@@ -264,6 +286,7 @@ fn program<'a>(
     model: &'a sem::Model,
     id: sem::ProgramId,
     utf8: bool,
+    coverage: bool,
     debugs: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
@@ -316,12 +339,19 @@ fn program<'a>(
         by_file: Vec::new(),
         by_mode: Vec::new(),
         utf8,
+        coverage,
+        probes: Vec::new(),
+        decisions: Vec::new(),
+        statement_at: HashMap::new(),
+        within: Vec::new(),
+        cases: None,
         rules,
         unknown,
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
         extents: HashMap::new(),
         based: Vec::new(),
+        dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
@@ -358,6 +388,8 @@ fn program<'a>(
         is_declarative: false,
         mentions: None,
         segment: None,
+        copies: crate::syntax::copies(&p.node.root()),
+        statements: Vec::new(),
         taken: Vec::new(),
         reports: Vec::new(),
         current_report: None,
@@ -466,6 +498,7 @@ fn program<'a>(
                 l.oraca = crate::sql::oraca_inline(&root);
             }
             l.entry_and_procedures(division);
+            l.cursor_locators();
         }
         None => {
             l.current = l.block();
@@ -494,7 +527,9 @@ fn program<'a>(
         l.fail(Error { position: position(&r.node), text });
     }
     if !l.errors.is_empty() {
-        return Err(std::mem::take(&mut l.errors));
+        let mut errors = std::mem::take(&mut l.errors);
+        l.with_copies(&mut errors);
+        return Err(errors);
     }
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
@@ -557,6 +592,11 @@ fn program<'a>(
         entries: std::mem::take(&mut l.entries),
         procedures: std::mem::take(&mut l.procedures),
         procedure_starts: std::mem::take(&mut l.starts),
+        procedure_positions: p.procedures.iter().map(|x| l.source_place(&x.node)).collect(),
+        procedure_sections: p.procedures.iter().map(|x| (x.is_section, x.section)).collect(),
+        statements: std::mem::take(&mut l.statements),
+        probes: std::mem::take(&mut l.probes),
+        decisions: std::mem::take(&mut l.decisions),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),
@@ -699,6 +739,18 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// Gives an error which is in a copybook the COPY statements which brought it in, which the
+    /// errors of the statements already have (docs/json.md, Positions).
+    pub fn with_copies(&self, errors: &mut [Error]) {
+        for e in errors {
+            if e.position.copied_at.is_none() {
+                if let Some(at) = self.copies.at(&e.position) {
+                    e.position.copied_at = Some(at);
+                }
+            }
+        }
+    }
+
     /// What was found wrong or not understood before.
     fn check(&mut self) {
         for (node, why) in &self.program.refused {
@@ -741,7 +793,7 @@ impl<'a> Lowerer<'a> {
         for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
-                Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line }
+                Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
             });
             self.fail(Error { position: at.unwrap_or_default(), text: format!("not understood: {}", n.text()) });
         }
@@ -998,6 +1050,7 @@ impl<'a> Lowerer<'a> {
             let address = self.counter(&p.indexes[i].name, self.index().digits).address;
             self.indexes.push((Area::Own, address));
         }
+        self.dereferencing();
         self.transfers();
     }
 
@@ -1249,6 +1302,17 @@ impl<'a> Lowerer<'a> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
         let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
+        // [MF] "A constant-name may be used wherever a literal appears in a format. Its effect is
+        // as if the literal in the VALUE clause of its data description had been written instead"
+        // (Constant-names, GUID-286A88B5 of Visual COBOL 11.0): VALUE objectReferenceSize in
+        // bag.cbl of Personal COBOL 1.1. A data item is no literal.
+        let named_constant = match one.is_node_named("constant") {
+            true => match self.named(&only(one)?)? {
+                Operand::Item(_) | Operand::Function(_) => return error(one, format!("{} is no literal nor constant, which a VALUE clause needs", text_of(one))),
+                constant => Some(constant),
+            },
+            false => None,
+        };
         let (kind, layout) = (self.kind(id)?, self.layout(id, &item.node)?);
         match (&*kind, crate::pointers::is_null(one)) {
             (Kind::Pointer(_) | Kind::Object, true) => return self.everywhere(id, vec![0; layout.size as usize]),
@@ -1260,6 +1324,7 @@ impl<'a> Lowerer<'a> {
         // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
         let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), _)).then_some(false));
         let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
+            _ if named_constant.is_some() => named_constant.clone().expect("a constant"),
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
             (Some(_), _) if self.rules.is_limited() => {
                 return error(&clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");

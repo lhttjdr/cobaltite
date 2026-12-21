@@ -1,9 +1,7 @@
 //! What parsers can start with. Most alternatives of a choice fail on the very
 //! first token. Knowing which ones do saves trying them one by one.
 
-use std::cell::OnceCell;
-use std::collections::HashSet;
-use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
 
 use crate::data::{self, Data, Position, Tag, Tags};
 use crate::grammar::{Gid, Grammars, Node, Opt, P};
@@ -20,9 +18,9 @@ pub(crate) struct Starts {
     /// Whether the parser succeeds when something else comes next.
     may_be_empty: bool,
     /// Words, as the keyword parser of the grammar reads them.
-    words: FastSet<Rc<str>>,
+    words: FastSet<Arc<str>>,
     /// Texts of single tokens.
-    texts: FastSet<Rc<str>>,
+    texts: FastSet<Arc<str>>,
     tags: Tags,
     /// Whether the parser may succeed where nothing comes next.
     at_end: bool,
@@ -61,10 +59,10 @@ pub(crate) struct ChoiceTable {
     pub grammar: Gid,
     /// The alternatives of which we can not tell.
     always: Vec<usize>,
-    by_word: FastMap<Rc<str>, Vec<usize>>,
+    by_word: FastMap<Arc<str>, Vec<usize>>,
     /// All alternatives in `by_word`.
     with_words: Vec<usize>,
-    by_text: FastMap<Rc<str>, Vec<usize>>,
+    by_text: FastMap<Arc<str>, Vec<usize>>,
     by_tag: Vec<(Tags, usize)>,
 }
 
@@ -87,34 +85,39 @@ impl ChoiceTable {
 /// The results of the analysis, each made when first asked for.
 #[derive(Default)]
 pub(crate) struct StartsCache {
-    starts: Vec<OnceCell<Option<Rc<Starts>>>>,
-    tables: Vec<OnceCell<Option<ChoiceTable>>>,
-    balances: Vec<OnceCell<bool>>,
+    starts: Vec<OnceLock<Option<Arc<Starts>>>>,
+    tables: Vec<OnceLock<Option<ChoiceTable>>>,
+    balances: Vec<OnceLock<bool>>,
+    /// Whether a node can match nothing ([`Grammars::can_match_empty_inputs`]).
+    pub(crate) can_match_empty: Vec<OnceLock<bool>>,
 }
 
 impl StartsCache {
     pub fn new(nodes: usize) -> StartsCache {
         StartsCache {
-            starts: (0..nodes).map(|_| OnceCell::new()).collect(),
-            tables: (0..nodes).map(|_| OnceCell::new()).collect(),
-            balances: (0..nodes).map(|_| OnceCell::new()).collect(),
+            starts: (0..nodes).map(|_| OnceLock::new()).collect(),
+            tables: (0..nodes).map(|_| OnceLock::new()).collect(),
+            balances: (0..nodes).map(|_| OnceLock::new()).collect(),
+            can_match_empty: (0..nodes).map(|_| OnceLock::new()).collect(),
         }
     }
 }
 
 impl Grammars {
     /// What the parser can start with, or `None` if we can not tell.
-    fn starts(&self, p: P) -> Option<Rc<Starts>> {
-        self.starts_guarded(p, &mut HashSet::new())
+    fn starts(&self, p: P) -> Option<Arc<Starts>> {
+        self.starts_guarded(p, &mut FastSet::default())
     }
 
     /// The grammar by which `p` skips, if there is something it must start with.
-    pub(crate) fn must_start(&self, p: P) -> Option<(Gid, Rc<Starts>)> {
+    /// Borrowed, so that a parse on a thread of its own does not touch what the other threads
+    /// read of the grammars at each token.
+    pub(crate) fn must_start(&self, p: P) -> Option<(Gid, &Starts)> {
         let cell = &self.starts_cache.starts[p];
-        let starts = match cell.get() {
-            Some(s) => s.clone(),
-            None => self.starts(p),
-        }?;
+        if cell.get().is_none() {
+            let _ = self.starts(p);
+        }
+        let starts = cell.get()?.as_ref()?;
         if starts.may_be_empty {
             return None;
         }
@@ -131,7 +134,7 @@ impl Grammars {
     }
 
     fn build_choice_table(&self, alts: &[P]) -> Option<ChoiceTable> {
-        let starts: Vec<Option<Rc<Starts>>> = alts.iter().map(|&q| self.starts(q)).collect();
+        let starts: Vec<Option<Arc<Starts>>> = alts.iter().map(|&q| self.starts(q)).collect();
         let grammar = starts.iter().flatten().find_map(|s| s.grammar)?;
         let mut table = ChoiceTable {
             grammar,
@@ -163,7 +166,7 @@ impl Grammars {
         (table.always.len() < alts.len()).then_some(table)
     }
 
-    fn starts_guarded(&self, p: P, visiting: &mut HashSet<P>) -> Option<Rc<Starts>> {
+    fn starts_guarded(&self, p: P, visiting: &mut FastSet<P>) -> Option<Arc<Starts>> {
         let cell = &self.starts_cache.starts[p];
         if let Some(known) = cell.get() {
             return known.clone();
@@ -176,18 +179,18 @@ impl Grammars {
         cell.get_or_init(|| starts).clone()
     }
 
-    fn find_starts(&self, p: P, visiting: &mut HashSet<P>) -> Option<Rc<Starts>> {
+    fn find_starts(&self, p: P, visiting: &mut FastSet<P>) -> Option<Arc<Starts>> {
         use Node::*;
-        let not_empty = |s: Rc<Starts>| (!s.may_be_empty).then_some(s);
-        let with_empty = |s: Rc<Starts>, may_be_empty| Rc::new(Starts { may_be_empty, ..(*s).clone() });
+        let not_empty = |s: Arc<Starts>| (!s.may_be_empty).then_some(s);
+        let with_empty = |s: Arc<Starts>, may_be_empty| Arc::new(Starts { may_be_empty, ..(*s).clone() });
         match &self.nodes[p] {
             // These leave a trace when they succeed.
-            Scoped { body, .. } => self.starts_guarded(body.get(), visiting).and_then(not_empty),
+            Scoped { body, .. } => self.starts_guarded(body.get().copied().unwrap(), visiting).and_then(not_empty),
             As { body, .. } | Marked { body, .. } | TestForKeyword { body, .. } | TestForCase { body, .. } => {
                 self.starts_guarded(*body, visiting).and_then(not_empty)
             }
             Nested(q) | NotNested(q) | Once(q) => self.starts_guarded(*q, visiting).and_then(not_empty),
-            Future { body } => self.starts_guarded(body.get(), visiting),
+            Future { body } => self.starts_guarded(body.get().copied().unwrap(), visiting),
             Counting(q) | Plus(q) | At(q) => self.starts_guarded(*q, visiting),
             Sequence(ps) => {
                 let mut all = Starts { may_be_empty: true, ..Starts::default() };
@@ -199,7 +202,7 @@ impl Grammars {
                         break;
                     }
                 }
-                Some(Rc::new(all))
+                Some(Arc::new(all))
             }
             Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
                 let mut any = Starts::default();
@@ -208,7 +211,7 @@ impl Grammars {
                     any.add(&s)?;
                     any.may_be_empty |= s.may_be_empty;
                 }
-                Some(Rc::new(any))
+                Some(Arc::new(any))
             }
             Optional(q) | Star(q) => Some(with_empty(self.starts_guarded(*q, visiting)?, true)),
             NotEmpty(q) => Some(with_empty(self.starts_guarded(*q, visiting)?, false)),
@@ -219,11 +222,11 @@ impl Grammars {
             }
             Keyword { grammar, word } => {
                 let words = FastSet::from_iter([word.clone()]);
-                Some(Rc::new(Starts { grammar: Some(*grammar), words, ..Starts::default() }))
+                Some(Arc::new(Starts { grammar: Some(*grammar), words, ..Starts::default() }))
             }
             Dispatched { grammar, table } => {
                 let words = table.keys().cloned().collect();
-                Some(Rc::new(Starts { grammar: Some(*grammar), words, ..Starts::default() }))
+                Some(Arc::new(Starts { grammar: Some(*grammar), words, ..Starts::default() }))
             }
             Literal { grammar, text } => {
                 // A literal stops at itself, where others would skip it.
@@ -235,26 +238,26 @@ impl Grammars {
                 let mut texts = FastSet::from_iter([text.clone()]);
                 if text.bytes().any(|b| b.is_ascii_digit()) {
                     // It may be in several tokens.
-                    texts.extend(text.char_indices().skip(1).map(|(i, _)| Rc::from(&text[..i])));
+                    texts.extend(text.char_indices().skip(1).map(|(i, _)| Arc::from(&text[..i])));
                 }
-                Some(Rc::new(Starts { grammar: Some(*grammar), texts, ..Starts::default() }))
+                Some(Arc::new(Starts { grammar: Some(*grammar), texts, ..Starts::default() }))
             }
             Token { grammar, text } => {
                 let texts = FastSet::from_iter([text.clone()]);
-                Some(Rc::new(Starts { grammar: Some(*grammar), texts, ..Starts::default() }))
+                Some(Arc::new(Starts { grammar: Some(*grammar), texts, ..Starts::default() }))
             }
             Number { grammar, .. } => {
-                Some(Rc::new(Starts { grammar: Some(*grammar), tags: Tags::of(&[Tag::NUMBER]), ..Starts::default() }))
+                Some(Arc::new(Starts { grammar: Some(*grammar), tags: Tags::of(&[Tag::NUMBER]), ..Starts::default() }))
             }
             Tagged { grammar, tag } => {
-                Some(Rc::new(Starts { grammar: Some(*grammar), tags: Tags::of(&[*tag]), ..Starts::default() }))
+                Some(Arc::new(Starts { grammar: Some(*grammar), tags: Tags::of(&[*tag]), ..Starts::default() }))
             }
             // Where nothing gets skipped it may be something else which is next.
             WithOption(Opt::NoSkip, _) => None,
             // These look at what comes next by themselves, in ways which may
             // leave a trace.
             Limited { .. } | UpTo { .. } | Balancing { .. } | Native { .. } => None,
-            Eof { grammar } => Some(Rc::new(Starts { grammar: Some(*grammar), at_end: true, ..Starts::default() })),
+            Eof { grammar } => Some(Arc::new(Starts { grammar: Some(*grammar), at_end: true, ..Starts::default() })),
             SkipTo(_) | Any { .. } | Ranged { .. } | Tree { .. } | Fail => None,
         }
     }
@@ -262,17 +265,17 @@ impl Grammars {
     /// Does the outcome of this parser depend on the pairs which are open
     /// around it?
     pub(crate) fn uses_balance(&self, p: P) -> bool {
-        *self.starts_cache.balances[p].get_or_init(|| self.reaches_balance(p, &mut HashSet::new()))
+        *self.starts_cache.balances[p].get_or_init(|| self.reaches_balance(p, &mut FastSet::default()))
     }
 
-    fn reaches_balance(&self, p: P, seen: &mut HashSet<P>) -> bool {
+    fn reaches_balance(&self, p: P, seen: &mut FastSet<P>) -> bool {
         use Node::*;
         if !seen.insert(p) {
             return false;
         }
         match &self.nodes[p] {
             Nested(_) | NotNested(_) | Balancing { .. } => true,
-            Scoped { body, .. } | Future { body } => self.reaches_balance(body.get(), seen),
+            Scoped { body, .. } | Future { body } => self.reaches_balance(body.get().copied().unwrap(), seen),
             Sequence(ps) | Choice { alts: ps, .. } | Permuted { alts: ps, .. } => {
                 ps.iter().any(|&q| self.reaches_balance(q, seen))
             }

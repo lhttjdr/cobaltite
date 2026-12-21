@@ -110,6 +110,106 @@ final class Cobol {
         System.exit(3);
     }
 
+    /** The bytes of a text: a character of it is a byte, as COBOL data are. */
+    private static byte[] bytesOfChars(String text) {
+        byte[] bytes = new byte[text.length()];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) text.charAt(i);
+        }
+        return bytes;
+    }
+
+    /** DISPLAY of a text: its bytes as they are, which are the characters of the data. */
+    static void outPrint(String text) {
+        System.out.write(bytesOfChars(text), 0, text.length());
+    }
+
+    static void outPrintln(String text) {
+        outPrint(text);
+        System.out.write('\n');
+    }
+
+    /** DISPLAY UPON SYSERR of a text, as [`outPrint`]. */
+    static void errPrint(String text) {
+        System.err.write(bytesOfChars(text), 0, text.length());
+    }
+
+    static void errPrintln(String text) {
+        errPrint(text);
+        System.err.write('\n');
+    }
+
+    // -- national characters: UTF-16 with the first byte first (cobaltite-runtime `national`) -------
+
+    /** The bytes of a Java string of byte-characters. */
+    private static byte[] rawBytes(String text) {
+        return bytesOfChars(text);
+    }
+
+    /** A Java string of byte-characters from bytes. */
+    private static String rawOf(byte[] bytes) {
+        char[] out = new char[bytes.length];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (char) (bytes[i] & 0xFF);
+        }
+        return new String(out);
+    }
+
+    /** `national` of national.rs: characters (UTF-8 bytes, as a Java string) as national ones. */
+    static String national(String utf8) {
+        String text;
+        try {
+            text = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(rawBytes(utf8))).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw new Failed("this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16");
+        }
+        return rawOf(text.getBytes(java.nio.charset.StandardCharsets.UTF_16BE));
+    }
+
+    /** National bytes fitted into an item of `size` bytes: truncated, or filled with national spaces (0, ' '). */
+    private static String fittedNational(String national, int size, boolean right) {
+        if (national.length() > size) {
+            return right ? national.substring(national.length() - size) : national.substring(0, size);
+        }
+        int need = size - national.length();
+        char[] pad = new char[need];
+        for (int i = 0; i < need; i++) {
+            pad[i] = i % 2 == 0 ? (char) 0 : ' ';
+        }
+        return right ? new String(pad) + national : national + new String(pad);
+    }
+
+    /** A text in UTF-8 bytes as national characters in an item of `size` bytes (`Kind::National`, `RightNational`). */
+    static String nationalOf(String utf8, int size, boolean right) {
+        return fittedNational(national(utf8), size, right);
+    }
+
+    /** National bytes in an item of `size` bytes. */
+    static String nationalPad(String national, int size, boolean right) {
+        return fittedNational(national, size, right);
+    }
+
+    /**
+     * `compare_national` of moves.rs: national characters by their bytes, with national spaces
+     * after the shorter; the bytes of a value which is not national are UTF-8.
+     */
+    static int compareNational(String a, boolean aNational, String b, boolean bNational) {
+        String x = aNational ? a : national(a);
+        String y = bNational ? b : national(b);
+        int n = Math.max(x.length(), y.length());
+        for (int i = 0; i < n; i++) {
+            int ca = i < x.length() ? x.charAt(i) & 0xFF : (i % 2 == 0 ? 0 : ' ');
+            int cb = i < y.length() ? y.charAt(i) & 0xFF : (i % 2 == 0 ? 0 : ' ');
+            if (ca != cb) {
+                return ca < cb ? -1 : 1;
+            }
+        }
+        return 0;
+    }
+
     // -- text ---------------------------------------------------------------
 
     /** With spaces up to the size of the field. */
@@ -244,6 +344,53 @@ final class Cobol {
             start++;
         }
         return text.substring(start);
+    }
+
+    /** The first character which is not a space: the one which TRIM LEADING has to know. */
+    private static void checkedFirst(String text, String name) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == ' ') {
+                continue;
+            }
+            if (isUnknown(c)) {
+                throw new IllegalStateException(unknownText(name, UNKNOWN_REASONS.get(c)));
+            }
+            return;
+        }
+    }
+
+    /** The last character which is not a space: the one which TRIM TRAILING has to know. */
+    private static void checkedLast(String text, String name) {
+        for (int i = text.length() - 1; i >= 0; i--) {
+            char c = text.charAt(i);
+            if (c == ' ') {
+                continue;
+            }
+            if (isUnknown(c)) {
+                throw new IllegalStateException(unknownText(name, UNKNOWN_REASONS.get(c)));
+            }
+            return;
+        }
+    }
+
+    /** FUNCTION TRIM with only LEADING: the first character which is not a space has to be known. */
+    static String trimStart(String text, String name) {
+        checkedFirst(text, name);
+        return trimStart(text);
+    }
+
+    /** FUNCTION TRIM with only TRAILING: the last character which is not a space has to be known. */
+    static String trimEnd(String text, String name) {
+        checkedLast(text, name);
+        return strip(text);
+    }
+
+    /** FUNCTION TRIM of both: the first and the last characters which are not spaces have to be known. */
+    static String trimBoth(String text, String name) {
+        checkedFirst(text, name);
+        checkedLast(text, name);
+        return trimStart(strip(text));
     }
 
     /** The name of a module of IBM, as a dynamic CALL finds it: see ProgramNames in cobaltite-rules. */
@@ -584,15 +731,54 @@ final class Cobol {
         return end < 0 ? text : text.substring(0, end);
     }
 
+    /** The same, where a character which is not known, compared, ends the program: `name` is the text used. */
+    static String before(String text, String delimiter, String name) {
+        int end = findKnown(text, delimiter, 0, name);
+        return end < 0 ? text : text.substring(0, end);
+    }
+
     /** What comes after another text, or nothing if that is not there. */
     static String after(String text, String delimiter) {
         int start = find(text, delimiter, 0);
         return start < 0 ? "" : text.substring(start + delimiter.length());
     }
 
+    /** The same, where a character which is not known, compared, ends the program: `name` is the text used. */
+    static String after(String text, String delimiter, String name) {
+        int start = findKnown(text, delimiter, 0, name);
+        return start < 0 ? "" : text.substring(start + delimiter.length());
+    }
+
     /** Nothing is never found. */
     private static int find(String text, String what, int from) {
         return what.isEmpty() ? -1 : text.indexOf(what, from);
+    }
+
+    /**
+     * As `find`, but a comparison which reaches a character which is not known ends the program, as
+     * `unknown::Symbol` in `cobaltite_runtime::unknown` makes it not known what the search finds.
+     */
+    private static int findKnown(String text, String what, int from, String name) {
+        if (what.isEmpty()) {
+            return -1;
+        }
+        for (int at = from; at + what.length() <= text.length(); at++) {
+            boolean matches = true;
+            for (int i = 0; i < what.length(); i++) {
+                char c = text.charAt(at + i);
+                if (isUnknown(c)) {
+                    throw new IllegalStateException(unknownText(name, UNKNOWN_REASONS.get(c)));
+                }
+                if (c != what.charAt(i)) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) {
+                return at;
+            }
+        }
+        return -1;
     }
 
     /**
@@ -619,12 +805,18 @@ final class Cobol {
 
     /** To take a text apart: {@code split(text).at(",").atAll(" ")}. */
     static Pieces split(String text) {
-        return new Pieces(text);
+        return new Pieces(text, null);
+    }
+
+    /** The same, where a comparison reaching a character which is not known ends the program: `name` is the text used. */
+    static Pieces split(String text, String name) {
+        return new Pieces(text, name);
     }
 
     /** The pieces of a text, one after the other. */
     static final class Pieces {
         private final String text;
+        private final String name;
         private final List<Delimiter> delimiters = new ArrayList<>();
         private int next;
         private String delimiter = "";
@@ -634,8 +826,9 @@ final class Cobol {
         private record Delimiter(String text, boolean canRepeat) {
         }
 
-        private Pieces(String text) {
+        private Pieces(String text, String name) {
             this.text = text;
+            this.name = name;
         }
 
         Pieces at(String text) {
@@ -666,9 +859,9 @@ final class Cobol {
             }
             for (int end = next; end < text.length(); end++) {
                 for (Delimiter d : delimiters) {
-                    if (!d.text.isEmpty() && text.startsWith(d.text, end)) {
+                    if (starts(d.text, end)) {
                         int after = end + d.text.length();
-                        while (d.canRepeat && text.startsWith(d.text, after)) {
+                        while (d.canRepeat && starts(d.text, after)) {
                             after += d.text.length();
                         }
                         return take(end, d.text, after);
@@ -676,6 +869,26 @@ final class Cobol {
                 }
             }
             return take(text.length(), "", text.length());
+        }
+
+        /** Whether `text` from `at` starts with `what`, where a comparison reaching a character which is not known ends the program. */
+        private boolean starts(String what, int at) {
+            if (what.isEmpty() || at + what.length() > text.length()) {
+                return false;
+            }
+            if (name == null) {
+                return text.startsWith(what, at);
+            }
+            for (int i = 0; i < what.length(); i++) {
+                char c = text.charAt(at + i);
+                if (isUnknown(c)) {
+                    throw new IllegalStateException(unknownText(name, UNKNOWN_REASONS.get(c)));
+                }
+                if (c != what.charAt(i)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /** The next piece, or something else if there is none. */
@@ -735,6 +948,15 @@ final class Cobol {
         return count;
     }
 
+    /** The same, where a comparison reaching a character which is not known ends the program. */
+    static int count(String text, String what, String name) {
+        int count = 0;
+        for (int at = findKnown(text, what, 0, name); at >= 0; at = findKnown(text, what, at + what.length(), name)) {
+            count++;
+        }
+        return count;
+    }
+
     /** How often a text starts with another one. */
     static int countLeading(String text, String what) {
         int count = 0;
@@ -744,6 +966,32 @@ final class Cobol {
         return count;
     }
 
+    /** The same, where a comparison reaching a character which is not known ends the program. */
+    static int countLeading(String text, String what, String name) {
+        int count = 0;
+        while (!what.isEmpty() && startsWithKnown(text, what, count * what.length(), name)) {
+            count++;
+        }
+        return count;
+    }
+
+    /** `text` from `at` starts with `what`, where a comparison reaching a character which is not known ends the program. */
+    private static boolean startsWithKnown(String text, String what, int at, String name) {
+        if (at + what.length() > text.length()) {
+            return false;
+        }
+        for (int i = 0; i < what.length(); i++) {
+            char c = text.charAt(at + i);
+            if (isUnknown(c)) {
+                throw new IllegalStateException(unknownText(name, UNKNOWN_REASONS.get(c)));
+            }
+            if (c != what.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Each character which is in {@code from} becomes the one at the same place in {@code to}. */
     static String convert(String text, String from, String to) {
         return convert(text, from, to, characters());
@@ -751,9 +999,16 @@ final class Cobol {
 
     /** The same only for a part of the text, as {@code characters().before(" ")}. */
     static String convert(String text, String from, String to, Search part) {
+        return convert(text, from, to, part, null);
+    }
+
+    /** The same, where the part has to be known: `name` is the text used. */
+    static String convert(String text, String from, String to, Search part, String name) {
         checkLengths(from, to);
+        int start = part.start(text, name);
+        int end = part.end(text, name);
         StringBuilder out = new StringBuilder(text);
-        for (int i = part.start(text); i < part.end(text); i++) {
+        for (int i = start; i < end; i++) {
             int at = from.indexOf(text.charAt(i));
             if (at >= 0) {
                 out.setCharAt(i, to.charAt(at));
@@ -820,43 +1075,85 @@ final class Cobol {
             return this;
         }
 
-        private int end(String text) {
-            int at = find(text, before, 0);
+        private int end(String text, String name) {
+            int at = findKnown(text, before, 0, name);
             return at < 0 ? text.length() : at;
         }
 
-        private int start(String text) {
-            int at = after == null ? 0 : find(text, after, 0);
-            return Math.min(at < 0 ? text.length() : at + (after == null ? 0 : after.length()), end(text));
+        private int start(String text, String name) {
+            int at = after == null ? 0 : findKnown(text, after, 0, name);
+            return Math.min(at < 0 ? text.length() : at + (after == null ? 0 : after.length()), end(text, name));
         }
     }
 
     /** How often each of them is in a text. What one takes is not there for those after it. */
     static int[] tally(String text, Search... all) {
         int[] counts = new int[all.length];
-        inspect(text, all, (i, at) -> counts[i]++);
+        inspect(text, all, true, null, (i, at) -> counts[i]++);
+        return counts;
+    }
+
+    /** The same, with the name of the text for a character which is not known. */
+    static int[] tally(String text, String name, Search... all) {
+        int[] counts = new int[all.length];
+        inspect(text, all, true, name, (i, at) -> counts[i]++);
         return counts;
     }
 
     /** The text with other characters for what is found. */
     static String replacing(String text, Search... all) {
         StringBuilder out = new StringBuilder(text);
-        inspect(text, all, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
+        inspect(text, all, false, null, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
+        return out.toString();
+    }
+
+    /** The same, with the name of the text for a character which is not known. */
+    static String replacing(String text, String name, Search... all) {
+        StringBuilder out = new StringBuilder(text);
+        inspect(text, all, !replacesByPosition(all), name, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
         return out.toString();
     }
 
     /** As {@link #tally}, but each looks at all of the text, before the next one gets what is left. */
     static int[] tallyByPhrase(String text, Search... all) {
         int[] counts = new int[all.length];
-        inspectByPhrase(text, all, (i, at) -> counts[i]++);
+        inspectByPhrase(text, all, true, null, (i, at) -> counts[i]++);
+        return counts;
+    }
+
+    /** The same, with the name of the text for a character which is not known. */
+    static int[] tallyByPhrase(String text, String name, Search... all) {
+        int[] counts = new int[all.length];
+        inspectByPhrase(text, all, true, name, (i, at) -> counts[i]++);
         return counts;
     }
 
     /** As {@link #replacing}, but each looks at all of the text, before the next one gets what is left. */
     static String replacingByPhrase(String text, Search... all) {
         StringBuilder out = new StringBuilder(text);
-        inspectByPhrase(text, all, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
+        inspectByPhrase(text, all, false, null, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
         return out.toString();
+    }
+
+    /** The same, with the name of the text for a character which is not known. */
+    static String replacingByPhrase(String text, String name, Search... all) {
+        StringBuilder out = new StringBuilder(text);
+        inspectByPhrase(text, all, !replacesByPosition(all), name, (i, at) -> out.replace(at, at + all[i].replacement.length(), all[i].replacement));
+        return out.toString();
+    }
+
+    /** Whether each phrase replaces each character by what it is: CHARACTERS or ALL of one character. */
+    private static boolean replacesByPosition(Search[] all) {
+        for (Search s : all) {
+            if (s.kind == Search.Kind.CHARACTERS) {
+                continue;
+            }
+            if (s.kind == Search.Kind.ALL && s.what.length() <= 1) {
+                continue;
+            }
+            return false;
+        }
+        return true;
     }
 
     private interface Found {
@@ -864,20 +1161,27 @@ final class Cobol {
     }
 
     /** At each place the first one which is there takes its characters. */
-    private static void inspect(String text, Search[] all, Found found) {
+    private static void inspect(String text, Search[] all, boolean check, String name, Found found) {
         int[] counts = new int[all.length];
+        int[] starts = new int[all.length];
+        int[] ends = new int[all.length];
+        for (int i = 0; i < all.length; i++) {
+            starts[i] = all[i].start(text, name);
+            ends[i] = all[i].end(text, name);
+        }
         // Where the next one has to be if it is a leading one.
-        int[] leading = Arrays.stream(all).mapToInt(s -> s.start(text)).toArray();
+        int[] leading = starts.clone();
         int at = 0;
         while (at < text.length()) {
             int taken = 0;
             for (int i = 0; i < all.length && taken == 0; i++) {
                 Search s = all[i];
                 int length = s.kind == Search.Kind.CHARACTERS ? 1 : s.what.length();
-                boolean isHere = at >= s.start(text) && at + length <= s.end(text) && text.startsWith(s.what, at)
-                        && (s.kind != Search.Kind.LEADING || leading[i] == at)
-                        && (s.kind != Search.Kind.FIRST || counts[i] == 0);
-                if (isHere && length > 0) {
+                boolean fits = length > 0 && at >= starts[i] && at + length <= ends[i];
+                boolean isHere = fits && (s.kind != Search.Kind.LEADING || leading[i] == at)
+                        && (s.kind != Search.Kind.FIRST || counts[i] == 0)
+                        && (s.kind == Search.Kind.CHARACTERS || (check && name != null ? startsWithKnown(text, s.what, at, name) : text.startsWith(s.what, at)));
+                if (isHere) {
                     found.found(i, at);
                     counts[i]++;
                     taken = length;
@@ -888,14 +1192,16 @@ final class Cobol {
         }
     }
 
-    private static void inspectByPhrase(String text, Search[] all, Found found) {
+    private static void inspectByPhrase(String text, Search[] all, boolean check, String name, Found found) {
         boolean[] isTaken = new boolean[text.length()];
         for (int i = 0; i < all.length; i++) {
             Search s = all[i];
             int length = s.kind == Search.Kind.CHARACTERS ? 1 : s.what.length();
-            int at = s.start(text);
-            while (length > 0 && at + length <= s.end(text)) {
-                boolean isHere = text.startsWith(s.what, at);
+            int start = s.start(text, name);
+            int end = s.end(text, name);
+            int at = start;
+            while (length > 0 && at + length <= end) {
+                boolean isHere = s.kind == Search.Kind.CHARACTERS || (check && name != null ? startsWithKnown(text, s.what, at, name) : text.startsWith(s.what, at));
                 for (int j = at; j < at + length; j++) {
                     isHere &= !isTaken[j];
                 }
@@ -1247,6 +1553,36 @@ final class Cobol {
     }
 
     /**
+     * The characters which INSPECT sees of a zoned number with a sign: its digits without the sign, also if they
+     * are no digits (as {@code Number::characters} of the interpreter).
+     */
+    static String fieldDigits(String field, String picture) {
+        return digitsOf(field, picture);
+    }
+
+    /**
+     * The field of a zoned number with a sign after INSPECT REPLACING or CONVERTING changed its digits to
+     * {@code digits}: the sign stays as it is, also if all digits become zeros, and only digits can go where
+     * a character is changed (as {@code Number::put_characters} of the interpreter).
+     */
+    static String putDigits(String field, String digits, String picture, String name) {
+        String old = digitsOf(field, picture);
+        for (int i = 0; i < old.length(); i++) {
+            char c = digits.charAt(i);
+            if (c != old.charAt(i) && (c < '0' || c > '9')) {
+                throw new IllegalArgumentException(name + " has a sign, and can only get digits from INSPECT");
+            }
+        }
+        if (picture.startsWith("+")) {
+            return field.charAt(0) + digits;
+        }
+        if (picture.endsWith("+")) {
+            return digits + field.charAt(field.length() - 1);
+        }
+        return hasMinus(field, picture) ? withSign(digits, picture, 0x40) : digits;
+    }
+
+    /**
      * The number in a field with text, as an unsigned integer of its last 31 characters, read as the interpreter reads
      * a zoned number (by {@link #readsLowBits}).
      */
@@ -1272,6 +1608,27 @@ final class Cobol {
         int before = digits.length() - decimals;
         String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
         return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
+    }
+
+    /**
+     * As DISPLAY shows a number with P in its picture: {@code value} is what its field holds (its digits, with
+     * the sign), and the picture has the zeros which P stands for, or the point before them (S99P as S999,
+     * PP99 as V9999).
+     */
+    static String showScaled(long value, String picture, int scale) {
+        return show(BigDecimal.valueOf(value, scale), picture);
+    }
+
+    static String showScaled(BigDecimal value, String picture, int scale) {
+        return show(value.movePointLeft(scale), picture);
+    }
+
+    /** The same of a zoned field, whose picture is {@code digits}: if it is no number, the field as it is. */
+    static String showScaledField(String field, String digits, String picture, int scale) {
+        if (!isNumeric(digitsOf(field, digits))) {
+            return field;
+        }
+        return showScaled(fromZoned(field, digits, true), picture, scale);
     }
 
     // -- COMP-1 and COMP-2 --------------------------------------------------
@@ -2153,22 +2510,38 @@ final class Cobol {
     /** The parts of `area` which are not known, each as {from, to} from its start. */
     static List<int[]> unknownRanges(Area area) {
         int base = area.offset();
+        char[] root = area.root();
         List<int[]> out = new ArrayList<>();
         for (Unknown u : unknown) {
-            if (u.all == area.root() && u.from < base + area.size && base < u.to) {
+            if (u.all == root && u.from < base + area.size && base < u.to) {
                 out.add(new int[] {Math.max(u.from, base) - base, Math.min(u.to, base + area.size) - base});
             }
         }
+        out.addAll(sentinelRanges(root, base, area.size));
         out.sort((a, b) -> Integer.compare(a[0], b[0]));
-        return out;
+        List<int[]> merged = new ArrayList<>();
+        for (int[] r : out) {
+            if (!merged.isEmpty() && r[0] <= merged.get(merged.size() - 1)[1]) {
+                merged.get(merged.size() - 1)[1] = Math.max(merged.get(merged.size() - 1)[1], r[1]);
+            } else {
+                merged.add(new int[] {r[0], r[1]});
+            }
+        }
+        return merged;
     }
 
     /** Why `area` is not known, if it is not. */
     static String unknownWhy(Area area) {
         int from = area.offset();
         int to = from + area.size;
+        char[] root = area.root();
+        for (int i = from; i < to; i++) {
+            if (isUnknown(root[i])) {
+                return UNKNOWN_REASONS.get(root[i]);
+            }
+        }
         for (Unknown u : unknown) {
-            if (u.all == area.root() && u.from < to && from < u.to) {
+            if (u.all == root && u.from < to && from < u.to) {
                 return u.why;
             }
         }
@@ -2188,6 +2561,101 @@ final class Cobol {
                 throw new IllegalStateException(unknownText(u.name, u.why));
             }
         }
+    }
+
+    // -- bytes which are not known, in the characters of strings ------------------
+
+    /**
+     * The unknown bytes of a description of the input (a parameter which the description does not
+     * have, or the rest of one with `rest = "unknown"`), as `cobaltite_runtime::unknown`: each why
+     * is a character of its own from the private use area, so that the characters of a text carry
+     * them through MOVE, STRING, UNSTRING, INSPECT and the functions.
+     */
+    private static final char UNKNOWN_FIRST = '\uE000';
+    private static final char UNKNOWN_LAST = '\uF8FF';
+    private static final java.util.Map<String, Character> UNKNOWN_CHARS = new java.util.HashMap<>();
+    private static final java.util.Map<Character, String> UNKNOWN_REASONS = new java.util.HashMap<>();
+
+    static char unknownChar(String why) {
+        Character c = UNKNOWN_CHARS.get(why);
+        if (c == null) {
+            c = (char) (UNKNOWN_FIRST + UNKNOWN_CHARS.size());
+            if (c > UNKNOWN_LAST) {
+                throw new IllegalStateException("too many parts of the description of the input which are not known");
+            }
+            UNKNOWN_CHARS.put(why, c);
+            UNKNOWN_REASONS.put(c, why);
+        }
+        return c;
+    }
+
+    static boolean isUnknown(char c) {
+        return c >= UNKNOWN_FIRST && c <= UNKNOWN_LAST;
+    }
+
+    /** The why of the first unknown character of `text`, or null. */
+    static String unknownReasonOf(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (isUnknown(c)) {
+                return UNKNOWN_REASONS.get(c);
+            }
+        }
+        return null;
+    }
+
+    /** `text`, which ends the program if any of its characters is not known: `name` is what is used. */
+    static String known(String text, String name) {
+        String why = unknownReasonOf(text);
+        if (why != null) {
+            throw new IllegalStateException(unknownText(name, why));
+        }
+        return text;
+    }
+
+    /** The same as a condition, which is true. */
+    static boolean knownBool(String text, String name) {
+        known(text, name);
+        return true;
+    }
+
+    /** The unknown ranges of these characters, relative to their start, as [from, to). */
+    private static List<int[]> sentinelRanges(char[] all, int start, int size) {
+        List<int[]> out = new ArrayList<>();
+        int end = start + size;
+        int i = start;
+        while (i < end) {
+            if (!isUnknown(all[i])) {
+                i++;
+                continue;
+            }
+            int j = i + 1;
+            while (j < end && isUnknown(all[j])) {
+                j++;
+            }
+            out.add(new int[] {i - start, j - start});
+            i = j;
+        }
+        return out;
+    }
+
+    /** The same for a text. */
+    private static List<int[]> sentinelRanges(String text) {
+        List<int[]> out = new ArrayList<>();
+        int i = 0;
+        while (i < text.length()) {
+            if (!isUnknown(text.charAt(i))) {
+                i++;
+                continue;
+            }
+            int j = i + 1;
+            while (j < text.length() && isUnknown(text.charAt(j))) {
+                j++;
+            }
+            out.add(new int[] {i, j});
+            i = j;
+        }
+        return out;
     }
 
     private static void unknownKnows(char[] all, int from, int to) {

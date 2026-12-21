@@ -1,0 +1,327 @@
+# BULK COLLECT INTO collections of records, and what BULK COLLECT does with the types and the
+# number of the columns (PL/SQL Language Reference 23, ch. 13 "BULK COLLECT Clause", ch. 14
+# "SELECT INTO Statement", "FETCH Statement", "EXECUTE IMMEDIATE Statement"). What no page tells
+# was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21).
+
+setup = [
+  "DROP TABLE IF EXISTS CBL_BULK_T",
+  "CREATE TABLE CBL_BULK_T (A NUMBER, B VARCHAR2(10), D DATE)",
+  "INSERT INTO CBL_BULK_T VALUES (1, 'one', DATE '2024-01-31')",
+  "INSERT INTO CBL_BULK_T VALUES (2, 'two', DATE '2024-02-29')",
+  "INSERT INTO CBL_BULK_T VALUES (3, 'three', DATE '2024-03-31')",
+  "DROP TABLE IF EXISTS CBL_BULK_P",
+  "CREATE TABLE CBL_BULK_P (N NUMBER(8,2), V VARCHAR2(10), D DATE, TS TIMESTAMP, R RAW(3), B BOOLEAN)",
+  "INSERT INTO CBL_BULK_P VALUES (1.5, 'x', DATE '2024-01-31', TIMESTAMP '2024-01-31 10:20:30.123', HEXTORAW('A1B2C3'), TRUE)",
+]
+cleanup = ["DROP TABLE CBL_BULK_T", "DROP TABLE CBL_BULK_P"]
+
+[[case]]
+name = "SELECT BULK COLLECT INTO a nested table of records: a record of each row, its fields by position"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, SELECT INTO Statement"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(10), d DATE); TYPE t IS TABLE OF r; v t; BEGIN SELECT A, B, D BULK COLLECT INTO v FROM CBL_BULK_T WHERE A <= 2 ORDER BY A; :1 := v.COUNT || '|' || v(1).a || '|' || v(1).b || '|' || TO_CHAR(v(1).d, 'YYYY-MM-DD') || '|' || v(2).b || '|' || SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2|1|one|2024-01-31|two|2" }]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT of no row empties the collection of records and raises nothing"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(10), d DATE); TYPE t IS TABLE OF r; v t; BEGIN SELECT A, B, D BULK COLLECT INTO v FROM CBL_BULK_T WHERE A = 1; :1 := v.COUNT; SELECT A, B, D BULK COLLECT INTO v FROM CBL_BULK_T WHERE 1 = 0; :2 := v.COUNT || '|' || SQL%ROWCOUNT || '|' || CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "0|0|F" }]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT INTO an associative array of records replaces its elements"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 6, Associative Arrays; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r INDEX BY PLS_INTEGER; v t; BEGIN v(7).a := 9; SELECT A, B BULK COLLECT INTO v FROM CBL_BULK_T WHERE A <= 2 ORDER BY A; :1 := v.COUNT || '|' || v.FIRST || '|' || v.LAST || '|' || v(2).b; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2|1|2|two" }]
+database = true
+
+[[case]]
+name = "SELECT * BULK COLLECT INTO a nested table of table%ROWTYPE"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, %ROWTYPE Attribute"
+block = "DECLARE TYPE t IS TABLE OF CBL_BULK_T%ROWTYPE; v t; BEGIN SELECT * BULK COLLECT INTO v FROM CBL_BULK_T ORDER BY A; :1 := v.COUNT || '|' || v(1).A || '|' || v(1).B || '|' || TO_CHAR(v(1).D, 'YYYY-MM-DD'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "3|1|one|2024-01-31" }]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT INTO records of TIMESTAMP, RAW, BOOLEAN, and DATE and ROWID into VARCHAR2"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 4, PL/SQL Data Types; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (ts TIMESTAMP, x RAW(3), b BOOLEAN, d VARCHAR2(20), rid VARCHAR2(30)); TYPE t IS TABLE OF r; v t; BEGIN SELECT TS, R, B, D, ROWID BULK COLLECT INTO v FROM CBL_BULK_P; :1 := TO_CHAR(v(1).ts, 'YYYY-MM-DD HH24:MI:SS.FF3') || '|' || v(1).x || '|' || CASE WHEN v(1).b THEN 'T' ELSE 'F' END || '|' || v(1).d || '|' || LENGTH(v(1).rid); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2024-01-31 10:20:30.123|A1B2C3|T|31-JAN-24|18" }]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT INTO records with fewer columns than fields is ORA-00913 at FROM"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); TYPE t IS TABLE OF r; v t; BEGIN SELECT A BULK COLLECT INTO v FROM CBL_BULK_T; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 110:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT INTO records with more columns than fields is ORA-00947 at FROM"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); TYPE t IS TABLE OF r; v t; BEGIN SELECT A, A, A BULK COLLECT INTO v FROM CBL_BULK_T; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 116:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT INTO a collection of records and another collection is PLS-00494"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); TYPE t IS TABLE OF r; TYPE n IS TABLE OF NUMBER; v t; w n; BEGIN SELECT A, A BULK COLLECT INTO v, w FROM CBL_BULK_T; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 103:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 133:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 103:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT of more rows than a varray takes is ORA-22165, of records and of scalars"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 6, Varrays; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); TYPE t IS VARRAY(2) OF r; v t; TYPE s IS VARRAY(2) OF NUMBER; w s; BEGIN BEGIN SELECT A BULK COLLECT INTO v FROM CBL_BULK_T; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; BEGIN SELECT A BULK COLLECT INTO w FROM CBL_BULK_T; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "ORA-22165: given index [3] must be in the range of [1] to [2]" }, { value = "ORA-22165: given index [3] must be in the range of [1] to [2]" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT of a text too long for a field or an element is Bulk Bind: Truncated Bind"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (s VARCHAR2(2)); TYPE t IS TABLE OF r; v t; TYPE n IS TABLE OF VARCHAR2(2); w n; BEGIN BEGIN SELECT B BULK COLLECT INTO v FROM CBL_BULK_T; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; BEGIN SELECT B BULK COLLECT INTO w FROM CBL_BULK_T; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "ORA-06502: PL/SQL: value or conversion error: Bulk Bind: Truncated Bind" }, { value = "ORA-06502: PL/SQL: value or conversion error: Bulk Bind: Truncated Bind" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT of a number beyond the precision of a field or an element is Bulk bind: Error in define"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER(3)); TYPE t IS TABLE OF r; v t; TYPE n IS TABLE OF NUMBER(3); w n; BEGIN BEGIN SELECT 12345 BULK COLLECT INTO v FROM CBL_BULK_T; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; BEGIN SELECT 12345 BULK COLLECT INTO w FROM CBL_BULK_T; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "ORA-06502: PL/SQL: value or conversion error: Bulk bind: Error in define" }, { value = "ORA-06502: PL/SQL: value or conversion error: Bulk bind: Error in define" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT INTO records with LIMIT: batches, %ROWCOUNT and %FOUND"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 13, BULK COLLECT Clause; ch. 7, Explicit Cursor Attributes"
+block = "DECLARE CURSOR c IS SELECT A, B FROM CBL_BULK_T ORDER BY A; TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r; v t; s VARCHAR2(200); BEGIN OPEN c; FETCH c BULK COLLECT INTO v LIMIT 2; s := v.COUNT || ':' || v(2).b || ':' || c%ROWCOUNT || ':' || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END; FETCH c BULK COLLECT INTO v LIMIT 2; s := s || '|' || v.COUNT || ':' || v(1).a || ':' || c%ROWCOUNT || ':' || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END; FETCH c BULK COLLECT INTO v; s := s || '|' || v.COUNT || ':' || c%ROWCOUNT; CLOSE c; :1 := s; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2:two:2:T|1:3:3:F|0:3" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT INTO records of ROWID, TIMESTAMP, RAW, BOOLEAN and a DATE into VARCHAR2"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT ROWID AS RID, TS, R, B, D FROM CBL_BULK_P; TYPE r IS RECORD (rid VARCHAR2(30), ts TIMESTAMP, x RAW(3), b BOOLEAN, d VARCHAR2(20)); TYPE t IS TABLE OF r; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; :1 := LENGTH(v(1).rid) || '|' || TO_CHAR(v(1).ts, 'YYYY-MM-DD HH24:MI:SS.FF3') || '|' || v(1).x || '|' || CASE WHEN v(1).b THEN 'T' ELSE 'F' END || '|' || v(1).d; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "18|2024-01-31 10:20:30.123|A1B2C3|T|31-JAN-24" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of an explicit cursor with fewer columns than the fields is PLS-00394"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT A FROM CBL_BULK_T; TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 133:",
+  "PLS-00394: wrong number of values in the INTO list of a FETCH statement",
+  "ORA-06550: line 1, column 133:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT INTO a collection of records and another collection is PLS-00597"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT A, B FROM CBL_BULK_T; TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r; TYPE n IS TABLE OF NUMBER; v t; w n; BEGIN OPEN c; FETCH c BULK COLLECT INTO v, w; CLOSE c; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 194:",
+  "PLS-00597: expression 'V' in the INTO list is of wrong type",
+  "ORA-06550: line 1, column 168:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of a DATE column into a NUMBER field is PLS-00386"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT D FROM CBL_BULK_T; TYPE r IS RECORD (n NUMBER); TYPE t IS TABLE OF r; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 143:",
+  "PLS-00386: type mismatch found at 'V' between FETCH cursor and INTO variables",
+  "ORA-06550: line 1, column 117:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of a NUMBER column into a collection of DATE is PLS-00386"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT A FROM CBL_BULK_T; TYPE t IS TABLE OF DATE; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 117:",
+  "PLS-00386: type mismatch found at 'V' between FETCH cursor and INTO variables",
+  "ORA-06550: line 1, column 91:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of a BOOLEAN column into a VARCHAR2 field is PLS-00386"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT B FROM CBL_BULK_P; TYPE r IS RECORD (v VARCHAR2(10)); TYPE t IS TABLE OF r; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 149:",
+  "PLS-00386: type mismatch found at 'V' between FETCH cursor and INTO variables",
+  "ORA-06550: line 1, column 123:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of a strong cursor variable into records of other names and the same number of fields"
+manual = "LR 23, ch. 14, FETCH Statement, Cursor Variable Declaration; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r1 IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE r2 IS RECORD (x NUMBER, y VARCHAR2(10)); TYPE s IS REF CURSOR RETURN r1; cv s; TYPE t IS TABLE OF r2; v t; BEGIN OPEN cv FOR SELECT A, B FROM CBL_BULK_T WHERE A = 1; FETCH cv BULK COLLECT INTO v; CLOSE cv; :1 := v.COUNT || '|' || v(1).x || '|' || v(1).y; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1|1|one" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of a strong cursor variable into records of another number of fields is PLS-00394"
+manual = "LR 23, ch. 14, FETCH Statement, Cursor Variable Declaration; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r1 IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE r2 IS RECORD (a NUMBER); TYPE s IS REF CURSOR RETURN r1; cv s; TYPE t IS TABLE OF r2; v t; BEGIN OPEN cv FOR SELECT A, B FROM CBL_BULK_T; FETCH cv BULK COLLECT INTO v; CLOSE cv; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 198:",
+  "PLS-00394: wrong number of values in the INTO list of a FETCH statement",
+  "ORA-06550: line 1, column 198:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of a weak cursor variable: fewer columns than fields is ORA-01007, more ORA-00932"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 7, Cursor Variables; measured on Oracle Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r; v t; BEGIN OPEN cv FOR 'SELECT A FROM CBL_BULK_T'; BEGIN FETCH cv BULK COLLECT INTO v; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; CLOSE cv; OPEN cv FOR 'SELECT A, B, D FROM CBL_BULK_T'; BEGIN FETCH cv BULK COLLECT INTO v; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; CLOSE cv; OPEN cv FOR 'SELECT A, B FROM CBL_BULK_T ORDER BY A'; FETCH cv BULK COLLECT INTO v; CLOSE cv; :3 := v.COUNT || '|' || v(3).b; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "ORA-01007: Reference to a variable not in SELECT clause." },
+  { value = "ORA-00932: expression is of data type -, which is incompatible with expected data type -" },
+  { value = "3|three" },
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT of a weak cursor variable with fewer columns than collections: ROWTYPE_MISMATCH opened FOR a query, ORA-01007 FOR a string"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; TYPE n IS TABLE OF NUMBER; a n; b n; BEGIN OPEN cv FOR SELECT A FROM CBL_BULK_T; BEGIN FETCH cv BULK COLLECT INTO a, b; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; CLOSE cv; OPEN cv FOR 'SELECT A FROM CBL_BULK_T'; BEGIN FETCH cv BULK COLLECT INTO a, b; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; CLOSE cv; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match" }, { value = "ORA-01007: Reference to a variable not in SELECT clause." }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE ... BULK COLLECT INTO records, with USING, and of no row"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r; v t; k NUMBER := 2; BEGIN EXECUTE IMMEDIATE 'SELECT A, B FROM CBL_BULK_T WHERE A <= :k ORDER BY A' BULK COLLECT INTO v USING k; :1 := v.COUNT || '|' || v(2).b || '|' || SQL%ROWCOUNT; EXECUTE IMMEDIATE 'SELECT A, B FROM CBL_BULK_T WHERE 1 = 0' BULK COLLECT INTO v; :2 := v.COUNT || '|' || SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "2|two|2" }, { value = "0|0" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE ... BULK COLLECT INTO records of DATE, RAW and BOOLEAN"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (d DATE, x RAW(3), b BOOLEAN); TYPE t IS TABLE OF r; v t; BEGIN EXECUTE IMMEDIATE 'SELECT D, R, B FROM CBL_BULK_P' BULK COLLECT INTO v; :1 := TO_CHAR(v(1).d, 'YYYY-MM-DD') || '|' || v(1).x || '|' || CASE WHEN v(1).b THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2024-01-31|A1B2C3|T" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE ... BULK COLLECT: fewer columns than targets take is ORA-01007, more ORA-00932"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r; v t; TYPE n IS TABLE OF NUMBER; w n; BEGIN BEGIN EXECUTE IMMEDIATE 'SELECT A FROM CBL_BULK_T' BULK COLLECT INTO v; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; BEGIN EXECUTE IMMEDIATE 'SELECT A, B, D FROM CBL_BULK_T' BULK COLLECT INTO v; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; BEGIN EXECUTE IMMEDIATE 'SELECT A, A FROM CBL_BULK_T' BULK COLLECT INTO w; EXCEPTION WHEN OTHERS THEN :3 := SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "ORA-01007: Reference to a variable not in SELECT clause." },
+  { value = "ORA-00932: expression is of data type -, which is incompatible with expected data type -" },
+  { value = "ORA-00932: expression is of data type -, which is incompatible with expected data type -" },
+]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE ... BULK COLLECT INTO a collection of records and another is PLS-00597"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(10)); TYPE t IS TABLE OF r; TYPE n IS TABLE OF NUMBER; v t; w n; BEGIN EXECUTE IMMEDIATE 'SELECT A, B, A FROM CBL_BULK_T' BULK COLLECT INTO v, w; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 188:",
+  "PLS-00597: expression 'V' in the INTO list is of wrong type",
+  "ORA-06550: line 1, column 119:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT into records with a field which is a record is refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause (Oracle Free 23.26.4 tells PLS-00597 with ORA-03056, measured, which no page explains)"
+block = "DECLARE TYPE i IS RECORD (a NUMBER); TYPE r IS RECORD (x i); TYPE t IS TABLE OF r; v t; BEGIN SELECT A BULK COLLECT INTO v FROM CBL_BULK_T; END;"
+binds = []
+refused = "BULK COLLECT into a collection of elements other than numbers, texts, dates, BOOLEAN and INTERVALs, or records of them"
+
+[[case]]
+name = "SELECT BULK COLLECT of a NUMBER column into a BOOLEAN field is refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause (Oracle Free 23.26.4 converts 0 to FALSE and others to TRUE, measured)"
+block = "DECLARE TYPE r IS RECORD (b BOOLEAN); TYPE t IS TABLE OF r; v t; BEGIN SELECT A BULK COLLECT INTO v FROM CBL_BULK_T; END;"
+binds = []
+refused = "SELECT INTO a record of a column of the type 2"
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE ... BULK COLLECT of a text which is no number into a NUMBER field is refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause (Oracle Free 23.26.4 raises ORA-01722 with ORA-03302 details, measured)"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS TABLE OF r; v t; BEGIN EXECUTE IMMEDIATE 'SELECT B FROM CBL_BULK_T' BULK COLLECT INTO v; END;"
+binds = []
+refused = "BULK COLLECT of a value which does not convert to its element or field"
+database = true

@@ -44,7 +44,7 @@
 //!
 //! The reserved words of PL/SQL of the release of each version are reported where SQL names a
 //! database object, as Pro*COBOL refuses them there, but not with SQLCHECK=NONE of 1.8 and 8.0.5
-//! (see [`plsql_reserved`](cobaltite_plsql::reserved::plsql_reserved) and [`Options`]); its
+//! (see [`plsql_reserved`](cobaltite_plsql_base::reserved::plsql_reserved) and [`Options`]); its
 //! keywords of appendix B (C before 10.1) are not, as its guides have host variables with these
 //! names (docs/input.md).
 
@@ -52,7 +52,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
-use cobaltite_plsql::reserved::plsql_reserved;
+use cobaltite_plsql_base::reserved::plsql_reserved;
 
 mod forms;
 
@@ -181,7 +181,7 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
             later("the descriptors of ANSI dynamic SQL", "8.1.5", OF_8_1_5)
         }
         "descriptorName" if is_ansi_descriptor(node) => later("the descriptors of ANSI dynamic SQL", "8.1.5", OF_8_1_5),
-        "returningClause" => later("RETURNING", "8.1.5", OF_8_1_3),
+        "returningClause" | "plsqlReturningClause" => later("RETURNING", "8.1.5", OF_8_1_3),
         "doCall" => later("WHENEVER ... DO CALL", "8.1.5", "\"What's New\" of the Programmer's Guide 9.2, p. xxxix"),
         "connectStatement" if has_word(node, &["SYSDBA", "SYSOPER"]) => later("IN SYSDBA MODE and IN SYSOPER MODE", "8.1.5", OF_8_1_3),
         // E121-17 of SQL:1999, but of the precompiler, before FOR and so not the body of the cursor
@@ -343,6 +343,51 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
                 "19",
                 "\"SQL_MACRO Clause\", page 154 of chapter 13 of the PL/SQL Language Reference 19 (E96448-09)",
             ),
+        },
+        // Oracle: what came with a later release than Oracle8.0, by the SQL Reference of the first
+        // release which has it.
+        "forUpdateWait" if has_word(node, &["WAIT"]) => {
+            later("WAIT n in FOR UPDATE", "9.0", "for_update_clause of SELECT, 17-11 of the Oracle9i SQL Reference 9.0.1")
+        }
+        "materializedView" => later("MATERIALIZED VIEW", "8.1.5", "CREATE MATERIALIZED VIEW / SNAPSHOT, 7-300 of the Oracle8i SQL Reference 8.1.5"),
+        "globalTempTable" => later("GLOBAL TEMPORARY TABLE", "8.1.5", "CREATE TABLE, 7-359 of the Oracle8i SQL Reference 8.1.5"),
+        "onCommit" => later("ON COMMIT of a temporary table", "8.1.5", "CREATE TABLE, 7-359 of the Oracle8i SQL Reference 8.1.5"),
+        "virtualColumn" => later("a virtual column, GENERATED ALWAYS AS (...)", "11.1", "virtual_column_definition::=, 12-9 of the SQL Language Reference 11.1"),
+        "identityColumn" => later("GENERATED ... AS IDENTITY", "12.1", "identity_clause::=, 12-13 of the SQL Language Reference 12.1"),
+        "partitionByHash" => later("PARTITION BY HASH", "8.1.5", "hash_partitioning::=, 7-365 of the Oracle8i SQL Reference 8.1.5"),
+        "partitionByList" => later("PARTITION BY LIST", "9.0", "list_partitioning::=, 14-15 of the Oracle9i SQL Reference 9.0.1"),
+        "indexKeyColumn" if node.program_text().contains('(') => {
+            later("an index on an expression (a function-based index)", "8.1.5", "CREATE INDEX, 7-273 of the Oracle8i SQL Reference 8.1.5")
+        }
+        // Oracle: WITH READ ONLY and WITH CHECK OPTION of a view, from 8.0 (CREATE VIEW, 4-364 of
+        // the Oracle8 SQL Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE, from 8.1.5
+        // (DELETE, dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5; the same
+        // in UPDATE). ORGANIZATION HEAP and INDEX of CREATE TABLE, from 8.0 (CREATE TABLE, 4-308 of
+        // the Oracle8 SQL Reference 8.0.5).
+        "subqueryRestriction" if node.ancestor("viewDefinition").is_some() => {
+            later("WITH READ ONLY and WITH CHECK OPTION of a view", "8.0.5", "CREATE VIEW, 4-364 of the Oracle8 SQL Reference 8.0.5")
+        }
+        "subqueryRestriction" => {
+            later("WITH READ ONLY and WITH CHECK OPTION of a subquery", "8.1.5", "DELETE, dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5")
+        }
+        "organization" => later("ORGANIZATION HEAP and INDEX of CREATE TABLE", "8.0.5", "CREATE TABLE, 4-308 of the Oracle8 SQL Reference 8.0.5"),
+        // CREATE SEQUENCE: KEEP, NOKEEP, SESSION and GLOBAL of 12.1; SHARING of 12.2; SCALE, EXTEND and
+        // NOSCALE of 18; SHARD, NOSHARD and IF NOT EXISTS of 19.
+        "sequenceDefinition" if has_word(node, &["SHARING"]) => {
+            later("SHARING of CREATE SEQUENCE", "12.2", "create_sequence::=, 15-3 of the SQL Language Reference 12.2")
+        }
+        "sequenceDefinition" if has_word(node, &["IF"]) => later("IF NOT EXISTS of CREATE SEQUENCE", "19", "create_sequence::=, page 3 of the SQL Language Reference 19c"),
+        "sequenceOption" => match node.program_text().trim().to_uppercase().as_str() {
+            "KEEP" | "NOKEEP" | "SESSION" | "GLOBAL" => {
+                later("KEEP, NOKEEP, SESSION and GLOBAL of CREATE SEQUENCE", "12.1", "create_sequence::=, 15-97 of the SQL Language Reference 12.1")
+            }
+            text if text.starts_with("SHARD") || text == "NOSHARD" => {
+                later("SHARD and NOSHARD of CREATE SEQUENCE", "19", "create_sequence::=, page 3 of the SQL Language Reference 19c")
+            }
+            text if text.starts_with("SCALE") || text.starts_with("EXTEND") || text.starts_with("NOEXTEND") || text == "NOSCALE" => {
+                later("SCALE, EXTEND and NOSCALE of CREATE SEQUENCE", "18", "create_sequence::=, 15-3 of the SQL Language Reference 18c")
+            }
+            _ => None,
         },
         "requestStatement" => later("REQUEST BEGIN and REQUEST END", "26","from 23.6: \"Changes in Pro*COBOL\" and 5.10 of the Programmer's Guide 26"),
         "scrollability" => later("scrollable cursors", "11.1", OF_11_1),

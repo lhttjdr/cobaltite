@@ -82,6 +82,11 @@ impl Areas {
             self.all[a].name = name;
         }
     }
+
+    /// The field of the area which has this item, if it has been named.
+    pub fn field_name(&self, item: ItemId) -> Option<&str> {
+        self.by_member.get(&item).map(|&a| self.all[a].name.as_str()).filter(|n| !n.is_empty())
+    }
 }
 
 /// The first one of those which describe the same storage.
@@ -182,7 +187,9 @@ impl Translator<'_> {
         for (item, why) in unset {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
-            if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_))) {
+            // Its characters are copied as they are, as by a CALL, also those of a packed
+            // number, which are spaces without a VALUE for Micro Focus (run.data-without-value).
+            if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked)) {
                 self.fields.areas.tested.insert(item);
             }
             self.fields.areas.unset.insert(item, why);
@@ -200,9 +207,30 @@ impl Translator<'_> {
                 Some(_) => {}
                 None => self.zoned_below(item, &mut zoned),
             }
-            if used.contains(&item) && !is_value && !zoned.is_empty() {
+            // So is one with packed numbers, as those of items without a VALUE given to the
+            // CALL (run.data-without-value), unless the program sets them all first: then it
+            // reads none of the bytes of the argument (`sets_parameter_first`).
+            let has_packed = self.has_packed(item) && !self.sets_parameter_first(n);
+            if used.contains(&item) && !is_value && (!zoned.is_empty() || has_packed) {
                 self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
                 self.fields.areas.tested.extend(zoned);
+            }
+        }
+        // INITIALIZE REPLACING of a group with OCCURS or REDEFINES in it puts the bytes which the IR
+        // has into its area, as the interpreter does: only those of the items of the categories
+        // named, in all occurrences, and none for those which redefine others.
+        let replacing: HashSet<crate::At> = crate::syntax::all_named(&p.node, &["initializeStatement"])
+            .iter()
+            .filter(|s| s.has_child("replacing"))
+            .map(|s| crate::key(&crate::syntax::position(s)))
+            .collect();
+        for b in self.lowered_below().flat_map(|l| &l.blocks) {
+            for (o, at) in &b.operations {
+                let Operation::Fill { to: Place { item: Some(group), part: None, cut: None, .. }, .. } = o else { continue };
+                if replacing.contains(&crate::key(at)) && p.items[*group].is_group() && !self.elementary_in(*group, &mut Vec::new()) {
+                    let first = first_of(p, self.fields.chain(p, *group)[0]);
+                    self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
+                }
             }
         }
         // INITIALIZE of a group is for the first description of a storage.
@@ -270,6 +298,14 @@ impl Translator<'_> {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
         }
+        // The parameters of the first program are filled from the description of the input
+        // (`CobolSql.parameters`), which can leave part of them not known.
+        if self.id == 0 {
+            for n in 0..self.ir.parameters.len() {
+                let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
+                self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
+            }
+        }
         // All which is in a view is one as well.
         let chain = |i: ItemId| self.fields.chain(p, i);
         let has_outer = |i: ItemId| chain(i).iter().any(|&o| o != i && self.fields.areas.is_member(o));
@@ -326,6 +362,13 @@ impl Translator<'_> {
                     }
                     o => crate::calls::changed_by(o),
                 };
+                // INSPECT REPLACING and CONVERTING change the digits of a zoned number with a sign, whose
+                // sign stays as it is, also on a zero (`Number::put_characters`).
+                if let Operation::Replace { item, .. } | Operation::Convert { item, .. } = o {
+                    if number_of(item).is_some_and(|n| n.signed && matches!(n.repr, Repr::Zoned(_))) && item.part.is_none() {
+                        numbers.extend(item.item);
+                    }
+                }
                 let as_characters: Vec<ItemId> = changed.into_iter().filter(|p| number_of(p).is_none()).filter_map(|p| p.item).collect();
                 // A MOVE from a group puts its characters into a number, as they are.
                 numbers.extend(as_characters.iter().filter(|&&i| number_of_item(self.program, i).is_some()));
@@ -351,6 +394,14 @@ impl Translator<'_> {
         match number_of_item(self.program, group) {
             Some(n) => matches!(n.repr, Repr::Zoned(SignPlace::Last | SignPlace::First)),
             None => i.children.iter().all(|&c| self.zoned_only(Some(c))),
+        }
+    }
+
+    /// Whether it is a packed number, or a group which has one.
+    fn has_packed(&self, item: ItemId) -> bool {
+        match number_of_item(self.program, item) {
+            Some(n) => matches!(n.repr, Repr::Packed | Repr::UnsignedPacked),
+            None => self.program.items[item].children.iter().any(|&c| self.has_packed(c)),
         }
     }
 
@@ -473,9 +524,6 @@ impl Translator<'_> {
             let there = at.map(|a| &self.ir.memory[a..a + bytes.len()]);
             let number = self.format(item);
             match there {
-                Some(there) if number.is_none() && !there.is_ascii() && !there.iter().all(|b| *b == 0xFF) => {
-                    return error(&i.node, "not supported in Java: characters other than ASCII in data");
-                }
                 Some(there) => bytes.copy_from_slice(there),
                 None => {
                     if let Some(n) = number {
@@ -661,7 +709,9 @@ impl Translator<'_> {
             Some((a, b)) => a != b || self.program.items[a].is_group() || is_text(&self.program.items[a]),
             None => is_text(i),
         };
-        let get = format!("{area}get({at}, {size})");
+        // National characters keep their bytes, the spaces of two bytes at the end too: the getter does not strip
+        // the way `get` strips the character X'20', which is half of one of them.
+        let get = if crate::data::is_national(i) { format!("{area}part({at}, {size}).text()") } else { format!("{area}get({at}, {size})") };
         let little = self.ir.rules.has_little_pointers();
         let quoted_name = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
         let (java, value, code) = match number {

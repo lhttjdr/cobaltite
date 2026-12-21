@@ -1,0 +1,280 @@
+# PL/SQL Records (LR 23, ch. 6; the pages of ch. 14: Record Variable Declaration, Qualified
+# Expression, %TYPE Attribute). What no page tells was measured on Oracle AI Database 26ai Free
+# 23.26.4 (2026-12-20): where the compiler tells its errors. %ROWTYPE of tables and cursors is in
+# rowtype.toml; without a database it needs an answer with its columns (input.md).
+
+[[case]]
+name = "the fields of a record have their initial values, and NULL without one"
+manual = "LR 23, ch. 6, Record Types, Example 6-41"
+block = "DECLARE TYPE DeptRecTyp IS RECORD (dept_id NUMBER(4) NOT NULL := 10, dept_name VARCHAR2(30) NOT NULL := 'Administration', mgr_id NUMBER(6) := 200, loc_id NUMBER(4) DEFAULT 1700, other NUMBER); dept_rec DeptRecTyp; BEGIN :1 := dept_rec.dept_id || ' ' || dept_rec.dept_name || ' ' || dept_rec.mgr_id || ' ' || dept_rec.loc_id || ' ' || NVL(TO_CHAR(dept_rec.other), 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "10 Administration 200 1700 null" }]
+
+[[case]]
+name = "a record with a record field"
+manual = "LR 23, ch. 6, Record Types, Example 6-42"
+block = "DECLARE TYPE name_rec IS RECORD (first VARCHAR2(20), last VARCHAR2(25)); TYPE contact IS RECORD (name name_rec, phone VARCHAR2(20)); friend contact; BEGIN friend.name.first := 'John'; friend.name.last := 'Smith'; friend.phone := '1-650-555-1234'; :1 := friend.name.first || ' ' || friend.name.last || ', ' || friend.phone; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "John Smith, 1-650-555-1234" }]
+
+[[case]]
+name = "a record with a varray field, which has an initial value"
+manual = "LR 23, ch. 6, Record Types, Example 6-43"
+block = "DECLARE TYPE full_name IS VARRAY(2) OF VARCHAR2(20); TYPE contact IS RECORD (name full_name := full_name('John', 'Smith'), phone VARCHAR2(20)); friend contact; BEGIN friend.phone := '1-650-555-1234'; :1 := friend.name(1) || ' ' || friend.name(2) || ', ' || friend.phone; friend.name(2) := 'Doe'; :1 := :1 || ' ' || friend.name(2) || friend.name.COUNT; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "John Smith, 1-650-555-1234 Doe2" }]
+
+[[case]]
+name = "a record is assigned by value"
+manual = "LR 23, ch. 6, Assigning One Record Variable to Another, Example 6-53"
+block = "DECLARE TYPE name_rec IS RECORD (first VARCHAR2(20) DEFAULT 'John', last VARCHAR2(25) DEFAULT 'Doe'); name1 name_rec; name2 name_rec; BEGIN name1.first := 'Jane'; name1.last := 'Smith'; name2 := name1; name1.first := 'Ann'; :1 := name2.first || ' ' || name2.last || ' ' || name1.first; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Jane Smith Ann" }]
+
+[[case]]
+name = "a nested record into a field of another record type"
+manual = "LR 23, ch. 6, Assigning One Record Variable to Another, Example 6-55"
+block = "DECLARE TYPE name_rec IS RECORD (first VARCHAR2(20), last VARCHAR2(25)); TYPE phone_rec IS RECORD (name name_rec, phone VARCHAR2(20)); TYPE email_rec IS RECORD (name name_rec, email VARCHAR2(40)); p phone_rec; e email_rec; BEGIN p.name.first := 'John'; p.name.last := 'Smith'; e.name := p.name; e.email := e.name.first || '.' || e.name.last || '@example.com'; :1 := e.email; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "John.Smith@example.com" }]
+
+[[case]]
+name = "NULL into a record makes each field NULL, also of a record in it"
+manual = "LR 23, ch. 6, Assigning NULL to a Record Variable, Example 6-59"
+block = "DECLARE TYPE age_rec IS RECORD (years INTEGER DEFAULT 35, months INTEGER DEFAULT 6); TYPE name_rec IS RECORD (first VARCHAR2(20) DEFAULT 'John', last VARCHAR2(25) DEFAULT 'Doe', age age_rec); n name_rec; BEGIN :1 := n.first || ' ' || n.last || ' ' || n.age.years || ' ' || n.age.months; n := NULL; :1 := :1 || ', ' || NVL(n.first, 'NULL') || ' ' || NVL(n.last, 'NULL') || ' ' || NVL(TO_CHAR(n.age.years), 'NULL') || ' ' || NVL(TO_CHAR(n.age.months), 'NULL'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "John Doe 35 6, NULL NULL NULL NULL" }]
+
+[[case]]
+name = "NULL into a record makes NULL even a NOT NULL field"
+manual = "LR 23, ch. 6, Assigning NULL to a Record Variable; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER NOT NULL := 1); x r; BEGIN x := NULL; :1 := NVL(TO_CHAR(x.a), 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "null" }]
+
+[[case]]
+name = "record constants by positional and named qualified expressions"
+manual = "LR 23, ch. 6, Declaring Record Constant, Examples 6-39 and 6-40"
+block = "DECLARE TYPE My_Rec IS RECORD (a NUMBER, b NUMBER); r CONSTANT My_Rec := My_Rec(0, 1); TYPE t_size IS RECORD (x NUMBER, y NUMBER); c_large CONSTANT t_size := t_size(y => 292, x => 192); BEGIN :1 := r.a || ' ' || r.b || ' ' || c_large.x || ' ' || c_large.y; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "0 1 192 292" }]
+
+[[case]]
+name = "a record qualified expression with OTHERS"
+manual = "LR 23, ch. 14, Qualified Expression; ch. 6, Example 6-12"
+block = "DECLARE TYPE r IS RECORD (a PLS_INTEGER, b PLS_INTEGER, c NUMBER); rec r; BEGIN rec := r(1, c => 3.0, OTHERS => 2); :1 := rec.a || rec.b || rec.c; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "123" }]
+
+[[case]]
+name = "the fields left out of a qualified expression have their initial values"
+manual = "LR 23, ch. 14, Qualified Expression; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER := 4, b NUMBER); x r := r(b => 1); y r := r(); BEGIN :1 := NVL(TO_CHAR(x.a), 'null') || x.b || NVL(TO_CHAR(y.a), 'null') || NVL(TO_CHAR(y.b), 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "414null" }]
+
+[[case]]
+name = "%TYPE takes the type, not the value"
+manual = "LR 23, ch. 14, %TYPE Attribute"
+block = "DECLARE x NUMBER(3) := 5; y x%TYPE; z y%TYPE := 7; BEGIN :1 := NVL(TO_CHAR(y), 'null') || z; y := 1234; END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "%TYPE of a field and of a record"
+manual = "LR 23, ch. 14, %TYPE Attribute"
+block = "DECLARE TYPE r IS RECORD (a NUMBER(1), b VARCHAR2(3) := 'abc'); x r; y x.a%TYPE; z x%TYPE; BEGIN z.a := 5; :1 := z.a || NVL(z.b, 'null'); y := 12; END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "%TYPE takes NOT NULL"
+manual = "LR 23, ch. 14, %TYPE Attribute: \"the NOT NULL constraint\""
+block = "DECLARE x VARCHAR2(5) NOT NULL := 'a'; y x%TYPE := 'b'; BEGIN :1 := y; y := NULL; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 77:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 72:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a value too large for the field is ORA-06502"
+manual = "LR 23, ch. 6, Record Variables"
+block = "DECLARE TYPE r IS RECORD (a NUMBER(2)); x r; BEGIN x.a := 123; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "an unknown field is PLS-00302"
+manual = "LR 23, ch. 14, Record Variable Declaration"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(5)); x r; BEGIN x.c := 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 66:", "PLS-00302: component 'C' must be declared", "ORA-06550: line 1, column 64:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an unknown field in an expression is PLS-00302"
+manual = "LR 23, ch. 14, Record Variable Declaration"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b VARCHAR2(5)); x r; y NUMBER; BEGIN y := x.c; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 81:", "PLS-00302: component 'C' must be declared", "ORA-06550: line 1, column 74:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a record is assigned one of the same type only"
+manual = "LR 23, ch. 6, Assigning One Record Variable to Another: same RECORD type"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); TYPE s IS RECORD (a NUMBER); x r; y s; BEGIN x := y; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 88:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 83:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a record is not tested with IS NULL"
+manual = "LR 23, ch. 6, Record Comparisons"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); x r; BEGIN IF x IS NULL THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 52:", "PLS-00306: wrong number or types of arguments in call to 'IS NULL'", "ORA-06550: line 1, column 49:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "records are not compared with ="
+manual = "LR 23, ch. 6, Record Comparisons"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); x r; y r; BEGIN IF x = y THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 59:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 54:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a NOT NULL field needs an initial value"
+manual = "LR 23, ch. 14, Record Variable Declaration: NOT NULL"
+block = "DECLARE TYPE r IS RECORD (a NUMBER NOT NULL); x r; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 27:", "PLS-00218: a variable declared NOT NULL must have an initialization assignment", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NULL into a NOT NULL field is PLS-00382"
+manual = "LR 23, ch. 14, Record Variable Declaration: NOT NULL; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER NOT NULL := 1); x r; BEGIN x.a := NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 70:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 63:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a number into a record is PLS-00382"
+manual = "LR 23, ch. 6, Assigning Values to Record Variables"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); x r; BEGIN x := 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 49:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a record into a number is PLS-00382"
+manual = "LR 23, ch. 6, Assigning Values to Record Variables"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); x r; n NUMBER; BEGIN n := x; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 64:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 59:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a qualified expression with fewer values than fields"
+manual = "LR 23, ch. 14, Qualified Expression; measured: the others have their initial values"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); x r; BEGIN x := r(1); END;"
+gives = []
+
+[[case]]
+name = "a qualified expression with more values than fields is PLS-00306"
+manual = "LR 23, ch. 14, Qualified Expression; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); x r; BEGIN x := r(1, 2, 3); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 64:", "PLS-00306: wrong number or types of arguments in call to 'R'", "ORA-06550: line 1, column 59:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a qualified expression with an unknown name is PLS-00306"
+manual = "LR 23, ch. 14, Qualified Expression; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); x r; BEGIN x := r(a => 1, c => 2); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 64:", "PLS-00306: wrong number or types of arguments in call to 'R'", "ORA-06550: line 1, column 59:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a positional value after a named one is PLS-00312"
+manual = "LR 23, ch. 14, Qualified Expression; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); x r; BEGIN x := r(a => 1, 2); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 74:", "PLS-00312: a positional parameter association may not follow a named association", "ORA-06550: line 1, column 59:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "two fields of one name are PLS-00410"
+manual = "LR 23, ch. 14, Record Variable Declaration"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, a NUMBER); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 27:", "PLS-00410: duplicate fields in RECORD,TABLE or argument list are not permitted", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "two types of one name are PLS-00305"
+manual = "LR 23, ch. 2, Scope and Visibility of Identifiers; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); TYPE r IS RECORD (b NUMBER); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 43:", "PLS-00305: previous use of 'R' (at line 1) conflicts with this use", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a type which is neither predefined nor of the block is refused"
+manual = "LR 23, ch. 14, Scalar Variable Declaration; Appendix E, PL/SQL Predefined Data Types: a name which is neither is a type of the database, which the interpreter has not (Oracle: PLS-00201 where none is, docs/evidence.md)"
+block = "DECLARE x undefined_t; BEGIN NULL; END;"
+refused = "the data type UNDEFINED_T"
+
+[[case]]
+name = "%TYPE of a field of a number is PLS-00487"
+manual = "LR 23, ch. 14, %TYPE Attribute; measured"
+block = "DECLARE x NUMBER; y x.a%TYPE; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00487: Invalid reference to variable 'X'", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a record into a bind is PLS-00382"
+manual = "LR 23, ch. 6, Record Variables; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); x r; BEGIN :1 := x; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 55:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 49:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a number as the initial value of a record is PLS-00382"
+manual = "LR 23, ch. 6, Record Variables; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); x r := 5; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 45:", "PLS-00382: expression is of wrong type", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a type name with a field is PLS-00330"
+manual = "LR 23, ch. 14, Record Variable Declaration; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); BEGIN :1 := r.a; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 50:", "PLS-00330: invalid use of type name or subtype name", "ORA-06550: line 1, column 44:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a field of a number is PLS-00487"
+manual = "LR 23, ch. 14, Record Variable Declaration; measured"
+block = "DECLARE x NUMBER; BEGIN :1 := x.a; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 33:", "PLS-00487: Invalid reference to variable 'X'", "ORA-06550: line 1, column 25:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an initial value too large for the field is ORA-06502"
+manual = "LR 23, ch. 14, Record Variable Declaration; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER(1) := 12); x r; BEGIN NULL; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "%ROWTYPE without a database or an answer with its columns is refused with the reason"
+manual = "LR 23, ch. 14, %ROWTYPE Attribute; input.md, The interpreter of PL/SQL"
+block = "DECLARE dept_rec departments%ROWTYPE; BEGIN NULL; END;"
+refused = "%ROWTYPE of DEPARTMENTS without a database"
+
+[[case]]
+name = "OTHERS is converted to each field"
+manual = "LR 23, ch. 14, Qualified Expression; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER := 1, b VARCHAR2(5)); x r; BEGIN x := r(OTHERS => 'x'); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a name twice in a qualified expression is PLS-00703"
+manual = "LR 23, ch. 14, Qualified Expression; measured"
+block = "DECLARE TYPE r IS RECORD (a NUMBER, b NUMBER); x r; BEGIN x := r(a => 1, a => 2); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 64:", "PLS-00703: multiple instances of named argument in list", "ORA-06550: line 1, column 59:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

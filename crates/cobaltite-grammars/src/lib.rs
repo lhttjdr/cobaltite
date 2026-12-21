@@ -26,7 +26,7 @@ pub mod tokens;
 pub mod words;
 
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::grammar::{BuildError, Gid, Grammars, GrammarsBuilder};
 use cobaltite_kg::loader::LoadError;
@@ -215,7 +215,7 @@ impl From<BuildError> for Error {
 pub fn define_grammars(
     b: &mut GrammarsBuilder,
     sources: &GrammarSources,
-    words: &Rc<CobolWords>,
+    words: &Arc<CobolWords>,
 ) -> Result<GrammarIds, Error> {
     let kg = cobaltite_kg::kg_grammars();
     let parse = |s: &GrammarSource| cobaltite_kg::parse_grammar(&kg, &s.name, &s.text);
@@ -236,6 +236,7 @@ pub fn define_grammars(
 
     // SQLGrammar extends SQLBaseGrammar.
     let sql = b.grammar(SQL, Box::new(CaseInsensitive { namespace: "sql" }));
+    base::define_sql_base(b, sql);
     sql_def.define(b, sql);
     b.keyword_rule(sql, "word");
 
@@ -282,7 +283,7 @@ pub fn build_grammars() -> (Grammars, GrammarIds) {
 /// rules.
 pub fn build_grammars_from(sources: &GrammarSources, words: CobolWords) -> Result<(Grammars, GrammarIds), Error> {
     let mut b = GrammarsBuilder::new();
-    let ids = define_grammars(&mut b, sources, &Rc::new(words))?;
+    let ids = define_grammars(&mut b, sources, &Arc::new(words))?;
     let grammars = b.finish()?;
     if let Some((dialect, rule)) = dialects::unknown_dialect(&grammars) {
         return Err(Error::Link(BuildError(format!("rule {}: unknown dialect `{}`", rule, dialect))));

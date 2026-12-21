@@ -69,6 +69,30 @@ impl Lowerer<'_> {
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
                     return Ok(Name { node: name, subscripts, modifier });
                 }
+                // [MF] Qualification format 5 with subscripts, which the analysis has resolved to
+                // the last name: the subscripts of all the names, from the highest down
+                // (cobaltite_semantics::high_low_names). Otherwise managed COBOL.
+                "managedExpression" => {
+                    let names = cobaltite_semantics::high_low_names(&node).filter(|n| self.outcome(&n[n.len() - 1].0).is_some());
+                    let Some(names) = names else { return unsupported(&node) };
+                    let last = names[names.len() - 1].0.clone();
+                    let subscripts = names.into_iter().flat_map(|(_, s)| s).collect();
+                    let modifier = cobaltite_semantics::high_low_modifier(&node).or(modifier);
+                    return Ok(Name { node: last, subscripts, modifier });
+                }
+                // [MF] Pointer Dereferencing: the name of an item of the TYPEDEF, or for DATA the
+                // whole, which the analysis has resolved to the TYPEDEF.
+                "pointerDereference" => {
+                    let Some(form) = nodes(&node).into_iter().next() else { return unsupported(&node) };
+                    let modifier = form.child_named("referenceModifier");
+                    return Ok(match form.child_named("qualifiedDataName") {
+                        Some(q) => {
+                            let Some(name) = q.child_named("dataName") else { return unsupported(&node) };
+                            Name { node: name, subscripts: q.children_named("subscript"), modifier }
+                        }
+                        None => Name { node: node.clone(), subscripts: Vec::new(), modifier },
+                    });
+                }
                 // SET ... TO name, or where only a constant was expected.
                 "dataName" | "name" | "integerConstant" | "alphanumericConstant" => {
                     return Ok(Name { node, subscripts: Vec::new(), modifier });
@@ -124,6 +148,7 @@ impl Lowerer<'_> {
 
     fn place_with(&self, name: Name, subscripts: Vec<Expression>) -> Result<Place> {
         let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
+        place = self.dereferenced_place(place, &name.node)?;
         if let Kind::Pointer(_) = &*place.kind {
             self.needs_pointers(&name.node)?;
         }
@@ -641,7 +666,7 @@ impl Lowerer<'_> {
         })
     }
 
-    fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
+    pub(crate) fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
         if let Some(register) = self.when_compiled_register(node) {
             return Ok(register);
         }

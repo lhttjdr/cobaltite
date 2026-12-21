@@ -237,6 +237,12 @@ vim.lsp.enable("cobaltite")
 
 源程序按 UTF-8 读取。其他编码请传入 `--encoding`（`GBK`、`Shift_JIS`、`windows-1252` 等），或在应用程序的设置中选择编码。
 
+## 架构
+
+![全体架构图](architecture.svg)
+
+[docs/architecture.svg](architecture.svg) 展示整个系统：前端、项目与输入描述、解析前端、语义模型与输出、执行与翻译后端，以及嵌入 SQL 与 PL/SQL 解释器。实线箭头表示调用或使用，虚线箭头表示验证或外部数据库。
+
 ## Crate
 
 程序位于 [apps](../../apps)，构成它们的库位于 [crates](../../crates)。

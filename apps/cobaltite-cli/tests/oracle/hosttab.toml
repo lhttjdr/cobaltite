@@ -1,0 +1,35 @@
+format = 1
+# Only the statements of SQL outside the blocks have answers: the interpreter of PL/SQL, of
+# plsql = "interpreter" without connect, executes the blocks and does what Oracle Database Free
+# does with them (input.md, "The interpreter of PL/SQL").
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CONNECT :USR IDENTIFIED BY :PWD"
+sqlcode = 0
+
+[[sql]]
+statement = "INSERT INTO CBL_HT (K, V) VALUES (:K-TAB, :V-TAB)"
+sqlcode = 0
+row-count = 3
+
+[[sql]]
+statement = "SELECT K, V INTO ... FROM CBL_HT ORDER BY K"
+rows = [[1, "ONE"], [2, "TWO"], [3, "THREE"]]
+
+[[sql]]
+statement = "SELECT K, V FROM CBL_HT ORDER BY K"
+rows = [[1, "ONE"], [2, "TWO"], [3, "THREE"]]
+
+[[sql]]
+statement = "SELECT LENGTH(:T-NAME(2)) INTO :N FROM DUAL"
+with = { 'T-NAME(2)' = 'ALPHA' }
+rows = [[5]]
+
+[[sql]]
+statement = "SELECT 42 INTO :N-NUM(1) FROM DUAL"
+rows = [[42]]
+
+[database]
+kind = "oracle:23"
+plsql = "interpreter"

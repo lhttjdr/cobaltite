@@ -7,9 +7,9 @@ use cobaltite_ir::{Expression, Field, Input, Operand, Operation, Phrase, Place, 
 use cobaltite_runtime::text::{self, Search};
 use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
-use crate::areas::assigned;
+use crate::areas::{assigned, characters_setter};
 use crate::data::{operand, place};
-use crate::numbers::{power, Num, Type, ADDITIVE, PRIMARY};
+use crate::numbers::{power, storage, Num, Type, ADDITIVE, PRIMARY};
 use crate::places::number_of;
 use crate::statements::Reach;
 use crate::syntax::{body, unsupported, Result};
@@ -238,10 +238,20 @@ impl Translator<'_> {
             }
             size += text.size;
             can_end_with_space = true;
+            let name = match item {
+                Operand::Item(p) => Some(p.name.as_str()),
+                Operand::Function(_) => Some("the result of the function"),
+                _ => None,
+            };
+            let checking = self.tracks_unknown();
+            let checked = |method: &str, text: &str, delimiter: &str| match (checking, name) {
+                (true, Some(name)) => format!("Cobol.{method}({text}, {delimiter}, {})", quoted(name.as_bytes())),
+                _ => format!("Cobol.{method}({text}, {delimiter})"),
+            };
             parts.push(match delimited {
                 None => text.full,
-                Some((_, d)) if is_space(d) => format!("Cobol.before({}, \" \")", text.code),
-                Some((d, _)) => format!("Cobol.before({}, {})", text.full, d.full),
+                Some((_, d)) if is_space(d) => checked("before", &text.code, "\" \""),
+                Some((d, _)) => checked("before", &text.full, &d.full),
             });
         }
         if !constants.is_empty() || parts.is_empty() {
@@ -257,7 +267,10 @@ impl Translator<'_> {
             return unsupported(s);
         };
         let text = self.text_of(from)?;
-        let mut code = format!("Cobol.split({})", text.full);
+        let mut code = match self.tracks_unknown() {
+            true => format!("Cobol.split({}, {})", text.full, quoted(from.name.as_bytes())),
+            false => format!("Cobol.split({})", text.full),
+        };
         for (d, all) in delimiters {
             let method = if *all { "atAll" } else { "at" };
             code += &format!(".{method}({})", self.characters(d, 1)?.full);
@@ -268,7 +281,7 @@ impl Translator<'_> {
         let pieces = self.method.names.add("pieces");
         self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
         for f in into {
-            self.piece(f, &pieces, text.size, delimiters.is_empty())?;
+            self.piece(f, &pieces, text.size, delimiters.is_empty(), &from.name)?;
         }
         if let Some(p) = pointer {
             self.set_pointer(format!("{pieces}.position()"), text.size, p)?;
@@ -287,9 +300,12 @@ impl Translator<'_> {
 
     /// One of the items of UNSTRING, which stays as it is if there are no more
     /// pieces. Without delimiters each gets as much as it has room for.
-    fn piece(&mut self, f: &Field, pieces: &str, size: usize, has_no_delimiters: bool) -> Result<()> {
+    fn piece(&mut self, f: &Field, pieces: &str, size: usize, has_no_delimiters: bool, from: &str) -> Result<()> {
         let is_plain = |p: &Place| matches!(&*p.kind, Kind::Text) && p.part.is_none();
+        let tracking = self.tracks_unknown();
         let piece = |code: String, size: usize, to: &Place| {
+            // What is not known cannot go into a number.
+            let code = if tracking && !matches!(&*to.kind, Kind::Text) { format!("Cobol.known({code}, {})", quoted(from.as_bytes())) } else { code };
             // If there is not enough room it is cut off and stripped anyway.
             let stripped = if is_plain(to) && size <= to.size { format!("Cobol.strip({code})") } else { code.clone() };
             Text { code: stripped, full: code, size, is_constant: false, varies: true }
@@ -335,6 +351,9 @@ impl Translator<'_> {
             _ => None,
         };
         let Some((p, n)) = signed else { return self.characters(o, size) };
+        if let Some((text, _, picture)) = self.signed_field(p)? {
+            return Ok(Text::known(format!("Cobol.fieldDigits({text}, {picture})"), n.digits as usize));
+        }
         if n.scale != 0 || !matches!(n.repr, Repr::Zoned(_)) {
             return self.no(format!("the characters of the number {}", p.name));
         }
@@ -342,12 +361,24 @@ impl Translator<'_> {
         Ok(Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize))
     }
 
+    /// Of a zoned number with a sign, whose field has its characters: the code
+    /// which gets them, the start of the code which sets them, and its picture.
+    fn signed_field(&mut self, p: &Place) -> Result<Option<(String, String, String)>> {
+        let Some(n) = number_of(p).filter(|n| n.signed && matches!(n.repr, Repr::Zoned(_)) && p.part.is_none()) else { return Ok(None) };
+        let path = self.path(p)?;
+        let Some(text) = self.tested_text(p, &path) else { return Ok(None) };
+        let found = characters_setter(&path).zip(crate::stored::picture(&storage(n)));
+        Ok(found.map(|(setter, picture)| (text.full, setter, picture)))
+    }
+
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
-            // Its digits are counted, and are its value, but which characters they become is
-            // not: for IBM a negative number keeps its sign, also if it becomes zero.
+            // Its digits change, and its sign stays, also if it becomes zero: so its field has its
+            // characters (`Translator::items_with_any_characters`).
             if let Some(p) = changed(o).filter(|p| matches!(&*p.kind, Kind::Number(n) if n.signed)) {
-                return self.no(format!("REPLACING or CONVERTING in {}, which has a sign", p.name));
+                if self.signed_field(p)?.is_none() {
+                    return self.no(format!("REPLACING or CONVERTING in {}, which has a sign and is not zoned", p.name));
+                }
             }
             match o {
                 Operation::Tally { item, phrases } => self.tally(item, phrases)?,
@@ -359,12 +390,21 @@ impl Translator<'_> {
         Ok(())
     }
 
+    /// The name of the item as the last argument of a checked method, which
+    /// says what is not known; nothing where unknown bytes are not followed.
+    fn name_argument(&self, name: &str) -> String {
+        match self.tracks_unknown() {
+            true => format!(", {}", quoted(name.as_bytes())),
+            false => String::new(),
+        }
+    }
+
     /// The part of a text which BEFORE and AFTER leave.
-    fn region(&mut self, text: &str, region: &Region) -> Result<String> {
+    fn region(&mut self, text: &str, region: &Region, name: &str) -> Result<String> {
         let mut code = text.to_string();
         for (method, o) in [("before", &region.before), ("after", &region.after)] {
             if let Some(o) = o {
-                code = format!("Cobol.{method}({code}, {})", self.inspected(o, 1)?.full);
+                code = format!("Cobol.{method}({code}, {}{})", self.inspected(o, 1)?.full, self.name_argument(name));
             }
         }
         Ok(code)
@@ -411,18 +451,27 @@ impl Translator<'_> {
     fn tally(&mut self, item: &Place, phrases: &[(Phrase, Place)]) -> Result<()> {
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
         let text = self.inspected(&Operand::Item(item.clone()), 1)?;
+        let item_name = item.name.clone();
         let is_simple = phrases.len() == 1
             || (are_separate(phrases.iter().map(|p| &p.0)) && !phrases.iter().any(|p| self.can_overlap(&p.1, item)));
         let mut counts: Vec<String> = Vec::new();
         if is_simple {
             for (p, _) in phrases {
-                counts.push(self.count(&text, p)?);
+                counts.push(self.count(&text, p, &item_name)?);
             }
         } else {
             let all = phrases.iter().map(|(p, _)| self.searched(p, None)).collect::<Result<Vec<_>>>()?;
             let name = self.method.names.add("counts");
-            self.method.line(format!("int[] {name} = Cobol.tally{}({}, {});", self.in_turn(), text.full, all.join(", ")));
+            self.method.line(format!("int[] {name} = Cobol.tally{}({}{}, {});", self.in_turn(), text.full, self.name_argument(&item_name), all.join(", ")));
             counts.extend((0..phrases.len()).map(|i| format!("{name}[{i}]")));
+        }
+        // A count which is not known where it ends can end the program, before the counter is read.
+        if self.tracks_unknown() {
+            for code in counts.iter_mut() {
+                let name = self.method.names.add("count");
+                self.method.line(format!("int {name} = {code};"));
+                *code = name;
+            }
         }
         // Those for the same counter are one sum.
         let mut sums: Vec<(String, String, &Place)> = Vec::new();
@@ -445,22 +494,24 @@ impl Translator<'_> {
     }
 
     /// What a single phrase counts.
-    fn count(&mut self, text: &Text, p: &Phrase) -> Result<String> {
+    fn count(&mut self, text: &Text, p: &Phrase, name: &str) -> Result<String> {
         let Some(pattern) = &p.pattern else {
             // How far it is to the first space: a usual way to find a length.
             let is_to_space = p.region.before.as_ref().is_some_and(is_space) && p.region.after.is_none();
             let source = if is_to_space { &text.code } else { &text.full };
-            return Ok(format!("{}.length()", self.region(source, &p.region)?));
+            return Ok(format!("{}.length()", self.region(source, &p.region, name)?));
         };
         let source = if has_no_space(pattern) && ignores_spaces(&p.region) { &text.code } else { &text.full };
         let method = if p.search == Search::Leading { "countLeading" } else { "count" };
-        Ok(format!("Cobol.{method}({}, {})", self.region(source, &p.region)?, self.inspected(pattern, 1)?.full))
+        Ok(format!("Cobol.{method}({}, {}{})", self.region(source, &p.region, name)?, self.inspected(pattern, 1)?.full, self.name_argument(name)))
     }
 
     /// Writes the statement which puts a text back into the item it is from.
     fn put_back(&mut self, code: String, can_end_with_space: bool, item: &Place, size: usize) -> Result<()> {
         self.note_numbers(item);
-        let line = if item.part.is_some() || item.cut.is_some() {
+        let line = if let Some((text, setter, picture)) = self.signed_field(item)? {
+            format!("{setter}Cobol.putDigits({text}, {code}, {picture}, {}))", quoted(item.name.as_bytes()))
+        } else if item.part.is_some() || item.cut.is_some() {
             self.moved_text(Text::known(code, size), item)?
         } else if can_end_with_space && !self.is_group(item) && number_of(item).is_none() {
             self.put_bytes(item, &format!("Cobol.strip({code})"))?
@@ -474,8 +525,14 @@ impl Translator<'_> {
     fn replace(&mut self, item: &Place, phrases: &[(Phrase, Operand)]) -> Result<()> {
         let text = self.inspected(&Operand::Item(item.clone()), 1)?;
         let all = phrases.iter().map(|(p, by)| self.searched(p, Some(by))).collect::<Result<Vec<_>>>()?;
-        let Some(pairs) = constant_pairs(phrases) else {
-            let code = format!("Cobol.replacing{}({}, {})", if phrases.len() > 1 { self.in_turn() } else { "" }, text.full, all.join(", "));
+        let code = format!(
+            "Cobol.replacing{}({}{}, {})",
+            if phrases.len() > 1 { self.in_turn() } else { "" },
+            text.full,
+            self.name_argument(&item.name),
+            all.join(", ")
+        );
+        let Some(pairs) = constant_pairs(phrases).filter(|_| !self.tracks_unknown()) else {
             return self.put_back(code, true, item, text.size);
         };
         // For ALL Java has a method itself.
@@ -501,7 +558,7 @@ impl Translator<'_> {
         let letters = |first: u8| Some((first..first + 26).collect::<Vec<u8>>());
         let boundaries = self.boundaries(region)?;
         let code = if !boundaries.is_empty() {
-            format!("Cobol.convert({source}, {}, {}, Cobol.characters(){boundaries})", from_text.full, to_text.full)
+            format!("Cobol.convert({source}, {}, {}, Cobol.characters(){boundaries}{})", from_text.full, to_text.full, self.name_argument(&item.name))
         } else if (&a, &b) == (&letters(b'a'), &letters(b'A')) {
             format!("Cobol.upperCase({source})")
         } else if (&a, &b) == (&letters(b'A'), &letters(b'a')) {

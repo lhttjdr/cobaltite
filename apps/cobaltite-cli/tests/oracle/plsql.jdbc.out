@@ -1,0 +1,18 @@
+SQLCODE        0
+SQLCODE        0
+N        8 NAME abc  
+SQLCODE        0
+IND-1 NAME abc  
+SQLCODE    -6502
+ORA-06502: PL/SQL: value or conversion error: character string buffer 
+SQLCODE    -6502
+ORA-06502: PL/SQL: value or conversion error
+ORA-06512: at line 1
+
+htt
+SQLCODE    -6550
+ORA-06550: line 1, column 13:
+PLS-00201: identifier 'Y' must be declar
+SQLCODE    -6502
+ORA-06502: PL/SQL: value or conversion error: character string buffer 
+N        7

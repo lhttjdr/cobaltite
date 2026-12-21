@@ -1,0 +1,21 @@
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+PKG1 num1                
+SQLCODE        0
+PKG2 stra                
+SQLCODE        0
+LOC1 num                 
+SQLCODE        0
+LOC2 str                 
+SQLCODE        0
+PROC       10
+FUNC        7
+SQLCODE    -6550
+ORA-06550: line 1, column 101:
+PLS-00307: too many declarations of 'P'
+SQLCODE    -6550
+ORA-06550: line 1, column 18:
+PLS-00302: component 'HIDDEN' must be de
+SQLCODE        0

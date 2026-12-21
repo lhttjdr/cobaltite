@@ -1,0 +1,108 @@
+# Characters other than ASCII in UPPER, LOWER, INITCAP, ASCII, CHR, SUBSTRB, NEXT_DAY and the
+# formats of ROUND and TRUNC of dates (SQL Language Reference 23, ch. 7), in the character sets
+# of Oracle AI Database 26ai Free 23.26.4: AL32UTF8 for the database, AL16UTF16 for NCHAR and
+# NVARCHAR2. The manual tells the functions, not the case of each character nor a part of a
+# character; those are measured (docs/evidence.md, "PL/SQL: characters other than ASCII").
+
+[[case]]
+name = "UPPER, LOWER and INITCAP of characters other than ASCII, one character for one"
+manual = "SQL Language Reference 23, ch. 7, UPPER, LOWER, INITCAP; measured on every code point (crates/cobaltite-plsql/measure/case_map.sql)"
+block = "BEGIN :1 := UPPER('éàçøñ ß ǆ σς'); :2 := LOWER('ÉİẞΣ'); :3 := INITCAP('éCOLE 日本a ǆX'); :4 := UPPER('ıſ'); :5 := INITCAP('a日b ab٣c'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ÉÀÇØÑ ß Ǆ ΣΣ" }, { value = "éißσ" }, { value = "École 日本A Ǆx" }, { value = "IS" }, { value = "A日B Ab٣c" }]
+
+[[case]]
+name = "a case which would make the character longer in AL32UTF8 is not done there, and is in NVARCHAR2"
+manual = "SQL Language Reference 23, ch. 7, UPPER, LOWER; measured on every code point (crates/cobaltite-plsql/measure/case_map.sql)"
+block = "DECLARE N NVARCHAR2(10) := 'ɐȺ'; BEGIN :1 := UPPER('ɐȺ'); :2 := LOWER('ɐȺ'); :3 := UPPER(N); :4 := LOWER(N); :5 := LENGTHB(UPPER(N)); :6 := UPPER('ⱥ'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "ɐȺ" }, { value = "ɐȺ" }, { value = "ⱯȺ" }, { value = "ɐⱥ" }, { value = "4" }, { value = "Ⱥ" }]
+
+[[case]]
+name = "ASCII of a character other than ASCII: its bytes in AL32UTF8, or its UTF-16 units in NVARCHAR2"
+manual = "SQL Language Reference 23, ch. 7, ASCII; measured"
+block = "DECLARE N NVARCHAR2(10) := 'é'; M NVARCHAR2(10) := '😀'; BEGIN :1 := ASCII('é'); :2 := ASCII('日本'); :3 := ASCII('😀'); :4 := ASCII(N); :5 := ASCII(M); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "50089" }, { value = "15112101" }, { value = "4036991104" }, { value = "233" }, { value = "3627933184" }]
+
+[[case]]
+name = "CHR above 127: the bytes of the number in AL32UTF8, the number truncated"
+manual = "SQL Language Reference 23, ch. 7, CHR; measured"
+block = "BEGIN :1 := CHR(50089); :2 := CHR(14844588); :3 := CHR(4036991104); :4 := ASCII(CHR(127.6)); :5 := LENGTH(CHR(256)); :6 := ASCII(CHR(256)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "é" }, { value = "€" }, { value = "😀" }, { value = "127" }, { value = "2" }, { value = "1" }]
+
+[[case]]
+name = "CHR of bytes which end in the middle of a character is ORA-29275"
+manual = "SQL Language Reference 23, ch. 7, CHR; measured"
+block = "BEGIN :1 := CHR(57986); END;"
+binds = [{ type = "text" }]
+error = 29275
+message = ["ORA-29275: partial multibyte character", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-29275/"]
+
+[[case]]
+name = "CHR beyond four bytes is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, CHR; measured"
+block = "BEGIN :1 := CHR(4294967296); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "CHR of bytes which are no character of UTF-8 is refused"
+manual = "SQL Language Reference 23, ch. 7, CHR; measured: Oracle keeps the byte 80 as a character"
+block = "BEGIN :1 := CHR(128); END;"
+binds = [{ type = "text" }]
+refused = "CHR of bytes which are no character of AL32UTF8"
+
+[[case]]
+name = "SUBSTRB which cuts a character: a space for each of its bytes, to its end at the start of the text"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR; measured on 1581 positions and lengths"
+block = "BEGIN :1 := '[' || SUBSTRB('日', 2, 1) || ']'; :2 := '[' || SUBSTRB('é日a', 4, 1) || ']'; :3 := '[' || SUBSTRB('é日a', 2, 3) || ']'; :4 := '[' || SUBSTRB('😀x', 2, 2) || ']'; :5 := '[' || SUBSTRB('é日a', 4) || ']'; :6 := '[' || SUBSTRB('é日a', 1, 3) || ']'; :7 := '[' || SUBSTRB('a😀', 3, 1) || ']'; :8 := '[' || SUBSTRB('a😀', 4, 1) || ']'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "[  ]" }, { value = "[ ]" }, { value = "[   ]" }, { value = "[   ]" }, { value = "[  a]" }, { value = "[é ]" }, { value = "[   ]" }, { value = "[ ]" }]
+
+[[case]]
+name = "SUBSTRB of NVARCHAR2 takes the whole UTF-16 units"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR; measured on 1314 positions and lengths"
+block = "DECLARE N NVARCHAR2(10) := 'é日a'; BEGIN :1 := SUBSTRB(N, 2, 3); :2 := NVL(SUBSTRB(N, 2, 2), 'null'); :3 := SUBSTRB(N, 1, 3); :4 := LENGTHB(SUBSTRB(N, 3)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "日" }, { value = "null" }, { value = "é" }, { value = "4" }]
+
+[[case]]
+name = "SUBSTRB of NVARCHAR2 which takes half of a character beyond U+FFFF is refused"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR; measured: Oracle keeps the surrogate alone"
+block = "DECLARE N NVARCHAR2(10) := '😀x'; BEGIN :1 := SUBSTRB(N, 1, 2); END;"
+binds = [{ type = "text" }]
+refused = "half of a character beyond U+FFFF"
+
+[[case]]
+name = "NEXT_DAY reads the day in LOWER's case: İ is i, ı is not"
+manual = "SQL Language Reference 23, ch. 7, NEXT_DAY; measured"
+block = "BEGIN :1 := TO_CHAR(NEXT_DAY(DATE '2024-01-03', 'frİ'), 'YYYY-MM-DD'); :2 := TO_CHAR(NEXT_DAY(DATE '2024-01-03', 'FRIé'), 'YYYY-MM-DD'); :3 := TO_CHAR(NEXT_DAY(DATE '2024-01-03', 'SUNDAY日'), 'YYYY-MM-DD'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2024-01-05" }, { value = "2024-01-05" }, { value = "2024-01-07" }]
+
+[[case]]
+name = "NEXT_DAY with ı for i is ORA-01846"
+manual = "SQL Language Reference 23, ch. 7, NEXT_DAY; measured"
+block = "BEGIN :1 := NEXT_DAY(DATE '2024-01-03', 'frı'); END;"
+binds = [{ type = "text" }]
+error = 1846
+message = ["ORA-01846: not a valid day of the week", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01846/"]
+
+[[case]]
+name = "a format of TRUNC of a date with a character other than ASCII is ORA-01821, even one whose UPPER is ASCII"
+manual = "SQL Language Reference 23, ch. 7, ROUND and TRUNC Date Functions; measured"
+block = "BEGIN :1 := TRUNC(DATE '2024-05-17', 'ıw'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "a format of ROUND of a date with a character other than ASCII is ORA-01821"
+manual = "SQL Language Reference 23, ch. 7, ROUND and TRUNC Date Functions; measured"
+block = "BEGIN :1 := ROUND(DATE '2024-05-17', 'MMé'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]

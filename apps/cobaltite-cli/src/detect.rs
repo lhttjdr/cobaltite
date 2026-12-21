@@ -3,7 +3,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
@@ -135,7 +135,7 @@ fn parsers(o: &Options) -> Result<Vec<CobolParser>, String> {
     if !o.has_format {
         kinds.extend([(SourceFormat::FIXED, OTHER_TABS), (SourceFormat::VARIABLE, OTHER_TABS)]);
     }
-    let mut grammars: Option<Rc<Grammars>> = None;
+    let mut grammars: Option<Arc<Grammars>> = None;
     let mut parsers = Vec::new();
     for (format, tab_length) in kinds {
         let mut config = o.config.clone();

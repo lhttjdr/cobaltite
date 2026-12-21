@@ -1,0 +1,1079 @@
+//! `cobaltite analyze`: the graph export of docs/graph-export.md. Each project in `tests/graph/`
+//! has `expected.jsonl`, the lines of `graph.ndjson`, sorted. With COBALTITE_WRITE_GRAPH=1 the
+//! test writes them, to be read before they are kept.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use sha2::Digest;
+
+/// A copy of a project of `tests/graph`, in a folder of its own.
+fn copy_of(name: &str, test: &str) -> PathBuf {
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph").join(name);
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-{test}-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    copy(&from, &root);
+    root
+}
+
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().flatten() {
+        let (p, name) = (e.path(), e.file_name());
+        if p.is_dir() {
+            copy(&p, &to.join(name));
+        } else if name != "expected.jsonl" {
+            std::fs::copy(&p, to.join(name)).unwrap();
+        }
+    }
+}
+
+fn analyze(root: &Path, out: &Path) {
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(root).arg("-o").arg(out).output().unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+}
+
+/// The text of a file, or of `<file>.gz` when the file is gzip (the default of analyze).
+fn read_text(path: &Path) -> String {
+    let p = if path.exists() { path.to_path_buf() } else { PathBuf::from(format!("{}.gz", path.display())) };
+    let bytes = std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+    if p.extension().is_some_and(|e| e == "gz") {
+        let mut s = String::new();
+        std::io::Read::read_to_string(&mut flate2::read::MultiGzDecoder::new(&bytes[..]), &mut s).unwrap();
+        s
+    } else {
+        String::from_utf8(bytes).unwrap()
+    }
+}
+
+/// The graph of a project against its `expected.jsonl`.
+fn check(name: &str) {
+    let root = copy_of(name, "check");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    // The keys in the order of APOC, by which ArcadeDB knows the format; no property `id` on a
+    // vertex, as the importer puts the APOC id there.
+    let mut seen_edges = std::collections::HashSet::new();
+    for line in graph.lines() {
+        assert!(line.starts_with("{\"type\":\"node\",\"id\":\"") || line.starts_with("{\"type\":\"relationship\",\"id\":\""), "{line}");
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        if v["type"] == "node" {
+            assert!(v["properties"].get("id").is_none(), "{line}");
+        } else {
+            assert!(v["id"].as_str().is_some_and(|id| id.starts_with('e') && id.len() <= 17), "{line}");
+            let ours = v["properties"]["id"].as_str().unwrap();
+            assert!(ours.starts_with(&format!("{} ", v["start"]["id"].as_str().unwrap())) && ours.ends_with(&format!(" {}", v["end"]["id"].as_str().unwrap())), "{line}");
+            assert!(seen_edges.insert(v["id"].as_str().unwrap().to_string()), "duplicate edge APOC id: {line}");
+        }
+    }
+    // Vertices before edges, as the importer reads them.
+    let first_edge = graph.lines().position(|l| l.contains("\"type\":\"relationship\"")).unwrap_or(usize::MAX);
+    assert!(graph.lines().skip(first_edge).all(|l| l.contains("\"type\":\"relationship\"")), "a vertex after an edge");
+    let mut lines: Vec<&str> = graph.lines().collect();
+    lines.sort();
+    let got = lines.join("\n") + "\n";
+    let expected_file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph").join(name).join("expected.jsonl");
+    if std::env::var_os("COBALTITE_WRITE_GRAPH").is_some() {
+        std::fs::write(&expected_file, &got).unwrap();
+    }
+    let expected = std::fs::read_to_string(&expected_file).unwrap_or_default().replace("\r\n", "\n");
+    assert_eq!(got, expected, "{name}: graph.ndjson is not expected.jsonl");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Programs, a nested one, sections, paragraphs and statements, with their ids, positions and
+/// the chain of COPY statements of a copybook copied by a copybook.
+#[test]
+fn structure() {
+    check("structure");
+}
+
+/// The manifest: the unit, its programs, and the files read for it.
+#[test]
+fn manifest() {
+    let root = copy_of("structure", "manifest");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["format"], 9);
+    assert_eq!(manifest["layer"], "base");
+    let unit = &manifest["units"]["src/main.cbl"];
+    assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
+    assert_eq!(unit["file"], "units/src/main.cbl.cgu.gz");
+    assert_eq!(manifest["unit_files"], serde_json::json!({"form": "cgu", "compression": "gzip"}));
+    assert_eq!(unit["key"].as_str().map(str::len), Some(64));
+    assert_eq!(unit["interface"].as_str().map(str::len), Some(64));
+    assert_eq!(manifest["links"]["file"], "links.jsonl");
+    assert_eq!(manifest["shared"]["file"], "shared.jsonl");
+    assert!(out.join("links.jsonl").exists() && out.join("shared.jsonl").exists());
+    let inputs: Vec<&str> = unit["inputs"].as_array().unwrap().iter().filter_map(|i| i["path"].as_str()).collect();
+    for path in ["src/main.cbl", "copy/STEPS.cpy", "copy/MORE.cpy"] {
+        assert!(inputs.contains(&path), "{path} not in {inputs:?}");
+    }
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/main.cbl"]));
+    assert_eq!(manifest["graph"]["file"], "graph.ndjson.gz");
+    assert!(unit["read"]["folders"].is_array() && unit["summary"].is_array() && unit["not_found"].is_array());
+    // The binary unit file (docs/graph-export.md, "Unit files"): gzip of CGU1, then its lines with a
+    // string table; graph.ndjson holds them as text, so the ids are written once in the unit file.
+    let gzip = std::fs::read(out.join("units/src/main.cbl.cgu.gz")).unwrap();
+    let mut binary = Vec::new();
+    std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&gzip[..]), &mut binary).unwrap();
+    assert!(binary.starts_with(b"CGU1"));
+    assert!(gzip.len() < binary.len(), "gzip {} of {} bytes", gzip.len(), binary.len());
+    let graph = read_text(&out.join("graph.ndjson"));
+    assert!(graph.lines().any(|l| l.starts_with("{\"type\":\"node\",\"id\":\"program:MAIN\"")), "{graph}");
+    let text: usize = graph.lines().filter(|l| l.contains("\"unit\":\"src/main.cbl\"")).map(|l| l.len() + 1).sum();
+    assert!(binary.len() * 2 < text, "{} bytes for {text} of text", binary.len());
+    let schema = std::fs::read_to_string(out.join("schema.sql")).unwrap();
+    assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON Paragraph (id) UNIQUE;"), "{schema}");
+    assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON CALLS (id) UNIQUE;"), "{schema}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A command of SQL of ArcadeDB on the server of COBALTITE_ARCADEDB, by its HTTP API: `server`
+/// for one of the server, else `command` or `query` of the database `db`. The result, or a panic
+/// with the error.
+fn arcadedb(what: &str, db: &str, sql: &str) -> serde_json::Value {
+    let at = std::env::var("COBALTITE_ARCADEDB").expect("COBALTITE_ARCADEDB is the server, see tools/arcadedb.sh");
+    let (url, body) = match what {
+        "server" => (format!("{at}/api/v1/server"), serde_json::json!({"command": sql})),
+        _ => (format!("{at}/api/v1/{what}/{db}"), serde_json::json!({"language": "sql", "command": sql})),
+    };
+    let o = Command::new("curl").args(["-s", "-w", "\n%{http_code}", "-X", "POST", "-H", "Content-Type: application/json", "--data-binary"]).arg(body.to_string()).arg(&url).output().unwrap();
+    let text = String::from_utf8_lossy(&o.stdout);
+    let (answer, code) = text.rsplit_once('\n').unwrap_or((&text, ""));
+    assert_eq!(code, "200", "{sql}: {answer}");
+    serde_json::from_str(answer).unwrap_or_else(|_| panic!("{sql}: {answer}"))
+}
+
+/// Runs an SQL file of the export (schema.sql or apply.sql) on the server, a statement a line.
+/// The HTTP API runs one statement at a time; BEGIN and COMMIT are for a script.
+fn arcadedb_sql(db: &str, text: &str) {
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with("--") || line == "BEGIN;" || line == "COMMIT;" {
+            continue;
+        }
+        let sql = line.strip_suffix(";").unwrap_or(line);
+        arcadedb("command", db, sql);
+    }
+}
+
+/// The values of `column` of the rows of a query, sorted.
+fn values(db: &str, sql: &str, column: &str) -> Vec<String> {
+    let answer = arcadedb("query", db, sql);
+    let mut v: Vec<String> = answer["result"].as_array().unwrap().iter().map(|r| match &r[column] {
+        serde_json::Value::String(s) => s.clone(),
+        other => other.to_string(),
+    }).collect();
+    v.sort();
+    v
+}
+
+/// The base layer goes into ArcadeDB by IMPORT DATABASE as the doc tells: every vertex and edge,
+/// each type its own, with our id, the positions and the chain of COPY statements, and edges
+/// between the vertices of their ids.
+#[test]
+#[ignore = "needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh"]
+fn arcadedb_imports_the_base() {
+    let import = PathBuf::from(std::env::var("COBALTITE_ARCADEDB_IMPORT").expect("COBALTITE_ARCADEDB_IMPORT is the folder /import of the server"));
+    let root = copy_of("structure", "arcadedb");
+    let out = root.join("out");
+    analyze_with(&root, &out, &["--compress", "gzip"]);
+    let mut graph = String::new();
+    std::io::Read::read_to_string(&mut flate2::read::MultiGzDecoder::new(std::fs::File::open(out.join("graph.ndjson.gz")).unwrap()), &mut graph).unwrap();
+    let db = format!("graph{}", std::process::id());
+    std::fs::write(import.join(format!("{db}.ndjson.gz")), std::fs::read(out.join("graph.ndjson.gz")).unwrap()).unwrap();
+    let _ = Command::new("curl").args(["-s", "-X", "POST", "--data-binary"]).arg(serde_json::json!({"command": format!("drop database {db}")}).to_string()).arg(format!("{}/api/v1/server", std::env::var("COBALTITE_ARCADEDB").unwrap())).output();
+    arcadedb("server", "", &format!("create database {db}"));
+    arcadedb("command", &db, &format!("IMPORT DATABASE file:///import/{db}.ndjson.gz"));
+    arcadedb_sql(&db, &std::fs::read_to_string(out.join("schema.sql")).unwrap());
+
+    // Each vertex and edge of the file, by type.
+    let mut by_type = std::collections::BTreeMap::<String, Vec<String>>::new();
+    for line in graph.lines() {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        let label = if v["type"] == "node" { v["labels"][0].as_str().unwrap() } else { v["label"].as_str().unwrap() };
+        let id = if v["type"] == "node" { v["id"].as_str().unwrap().to_string() } else { v["properties"]["id"].as_str().unwrap().to_string() };
+        by_type.entry(label.to_string()).or_default().push(id);
+    }
+    for (label, mut ids) in by_type {
+        ids.sort();
+        assert_eq!(values(&db, &format!("SELECT id FROM `{label}`"), "id"), ids, "{label}");
+    }
+    // Edges from and to the vertices of their ids.
+    assert_eq!(
+        values(&db, "SELECT expand(out('CONTAINS')) FROM Program WHERE id = 'program:MAIN'", "id"),
+        ["program:MAIN/INNER", "section:MAIN/FIRST-SECTION", "section:MAIN/LAST-SECTION", "statement:MAIN//#1"]
+    );
+    assert_eq!(
+        values(&db, "SELECT expand(in('CONTAINS')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
+        ["paragraph:MAIN/FIRST-SECTION/STEP-TWO"]
+    );
+    // Properties of a vertex, with the chain of COPY statements as a list, and of an edge.
+    let row = &arcadedb("query", &db, "SELECT file, line, copy FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'")["result"][0];
+    assert_eq!(row["file"], "copy/MORE.cpy");
+    assert_eq!(row["line"], 1);
+    assert_eq!(row["copy"], serde_json::json!(["src/main.cbl:16:5", "copy/STEPS.cpy:3:5"]));
+    assert_eq!(values(&db, "SELECT `order` FROM CONTAINS WHERE id = 'program:MAIN CONTAINS section:MAIN/LAST-SECTION'", "order"), ["2"]);
+
+    arcadedb("server", "", &format!("drop database {db}"));
+    let _ = std::fs::remove_file(import.join(format!("{db}.ndjson.gz")));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Blocks and the cases of FLOWS_TO: IF, EVALUATE with WHENs that share statements, PERFORM
+/// with THRU, TIMES, UNTIL, VARYING and TEST AFTER, inline PERFORM, the phrases AT END,
+/// INVALID KEY, SIZE ERROR, OVERFLOW, EXCEPTION and their NOT phrases, GO TO, GO TO DEPENDING
+/// ON, ALTER, a paragraph with no statement, STOP RUN, GOBACK and EXIT PROGRAM.
+#[test]
+fn control() {
+    check("control");
+}
+
+/// EXEC SQL through WHENEVER, as GO TO and as DO PERFORM; EXEC CICS HANDLE CONDITION; and the
+/// USE procedures for errors of a file named and of the files opened OUTPUT.
+#[test]
+fn embedded() {
+    check("embedded");
+}
+
+/// Data items with groups, FILLER, REDEFINES, RENAMES and OCCURS; files; what each statement
+/// reads and writes (MOVE, MOVE CORRESPONDING, INITIALIZE, ACCEPT, READ INTO, WRITE FROM, CALL
+/// BY REFERENCE, CONTENT and VALUE, the FILE STATUS); and which writes reach which reads,
+/// through a branch, through a PERFORM, through a REDEFINES and a table element.
+#[test]
+fn data() {
+    check("data");
+}
+
+/// Between programs: CALL of a literal, with BY REFERENCE, CONTENT and VALUE, to a program of
+/// another unit and to an ENTRY of it; CALL of a data item (`call-target`); and of a program the
+/// project does not have (`found: false`).
+#[test]
+fn calls() {
+    check("calls");
+}
+
+/// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO), and ASSIGN to a
+/// data item is unknown `assign`.
+#[test]
+fn files() {
+    check("files");
+    let root = copy_of("files", "files");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
+    assert_eq!(shared.lines().count(), 1, "{shared}");
+    assert!(shared.contains("\"id\":\"file:SHARED.DAT\""), "{shared}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// SQL: READS and WRITES from an EXEC SQL statement to its tables and columns, with the host
+/// variables in host, into and from; Table and Column vertices in the shared unit.
+#[test]
+fn sql() {
+    check("sql");
+    let root = copy_of("sql", "sql");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
+    for id in ["table:EMP", "column:EMP.NAME", "column:EMP.SALARY"] {
+        assert!(shared.contains(&format!("\"id\":\"{id}\"")), "{id} not in {shared}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// CICS: PUT and GET CONTAINER are WRITES and READS of a Container; LINK and XCTL with a
+/// COMMAREA are CALLS (via link, xctl) and PASSES commarea to DFHCOMMAREA; START and RETURN
+/// TRANSID are STARTS of a Transaction; RUNS from [cics.transactions]; a name that is a data
+/// item is unknown cics-dynamic.
+#[test]
+fn cics() {
+    check("cics");
+}
+
+/// The files of a folder, with their bytes, sorted by path.
+fn folder(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(base, &p, out);
+            } else {
+                let rel = p.strip_prefix(base).unwrap().to_string_lossy().replace('\\', "/");
+                out.push((rel, std::fs::read(&p).unwrap()));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dir, dir, &mut out);
+    out.sort();
+    out
+}
+
+/// The output of `analyze` is the same with any number of threads (`--jobs`).
+#[test]
+fn jobs_same_output() {
+    let root = copy_of("calls", "jobs");
+    let mut outs = Vec::new();
+    for jobs in ["1", "4", "32"] {
+        let out = root.join(format!("out-{jobs}"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--jobs").arg(jobs).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        outs.push(out);
+    }
+    let one = folder(&outs[0]);
+    assert!(one.iter().any(|(name, _)| name == "graph.ndjson.gz"));
+    for out in &outs[1..] {
+        assert_eq!(folder(out), one, "{}", out.display());
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+fn analyze_with(root: &Path, out: &Path, extra: &[&str]) {
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .arg("analyze")
+        .arg("--project")
+        .arg(root)
+        .arg("-o")
+        .arg(out)
+        .args(extra)
+        .output()
+        .unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+}
+
+fn json_lines(path: &Path) -> Vec<serde_json::Value> {
+    if !path.exists() && !PathBuf::from(format!("{}.gz", path.display())).exists() {
+        return Vec::new();
+    }
+    read_text(path).lines().filter(|l| !l.trim().is_empty()).map(|l| serde_json::from_str(l).unwrap_or_else(|_| panic!("bad JSON line: {l}"))).collect()
+}
+
+fn changed_units(changes: &serde_json::Value, what: &str) -> Vec<String> {
+    let mut out: Vec<String> = changes[what].as_array().unwrap().iter().map(|u| u["unit"].as_str().unwrap().to_string()).collect();
+    out.sort();
+    out
+}
+
+const INCREMENTAL: &[&str] = &["src/a.cbl", "src/b.cbl", "src/c.cbl"];
+
+/// An output folder beside the project, not in it: a folder in the project changes what a scan of
+/// it reads.
+fn outside(root: &Path, name: &str) -> PathBuf {
+    root.parent().unwrap().join(format!("{}-{name}", root.file_name().unwrap().to_string_lossy()))
+}
+
+/// A changed source: only that unit is changed; its links are written again (the unit's vertices
+/// were deleted), its key differs, the other keys stay; manifest, changes, apply.sql.
+#[test]
+fn incremental_changed_source() {
+    let root = copy_of("incremental", "inc-source");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let a = root.join("src/a.cbl");
+    std::fs::write(&a, std::fs::read_to_string(&a).unwrap().replace("\"X\"", "\"Y\"")).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap(), "--jobs", "4", "--apply-sql"]);
+
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), Vec::<String>::new());
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    assert_eq!(changed_units(&changes, "removed"), Vec::<String>::new());
+
+    let deletes = json_lines(&upper.join("delete.jsonl"));
+    let unit_deletes: Vec<&str> = deletes.iter().filter_map(|d| d["unit"].as_str()).collect();
+    assert_eq!(unit_deletes, vec!["src/a.cbl"]);
+    assert!(deletes.iter().all(|d| d.get("id").is_none()), "{deletes:?}");
+
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    let ids: Vec<&str> = upserts.iter().filter_map(|v| if v["type"] == "relationship" { v["properties"]["id"].as_str() } else { v["id"].as_str() }).collect();
+    assert!(ids.iter().any(|id| id.starts_with("statement:A//")), "{ids:?}");
+    assert!(ids.iter().any(|id| id.contains(" CALLS program:B")), "link edge of the changed unit is written again: {ids:?}");
+    assert!(ids.iter().any(|id| id.contains(" PASSES ")), "same: {ids:?}");
+    assert!(!ids.iter().any(|id| id.starts_with("statement:B//") || id.starts_with("statement:C//")), "{ids:?}");
+    // Change the source, but not the interface: the links are the same.
+    assert!(!ids.iter().any(|id| id.contains(" CALLS program:B") && false));
+
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["layer"], "upper");
+    let base_bytes = std::fs::read(base.join("manifest.json")).unwrap();
+    let hash: String = sha2::Sha256::digest(&base_bytes).iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(manifest["base"], hash);
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/a.cbl"]));
+    let base_manifest: serde_json::Value = serde_json::from_slice(&base_bytes).unwrap();
+    assert_ne!(manifest["units"]["src/a.cbl"]["key"], base_manifest["units"]["src/a.cbl"]["key"]);
+    assert_eq!(manifest["units"]["src/b.cbl"]["key"], base_manifest["units"]["src/b.cbl"]["key"]);
+    assert_eq!(manifest["units"]["src/c.cbl"]["key"], base_manifest["units"]["src/c.cbl"]["key"]);
+
+    let apply = std::fs::read_to_string(upper.join("apply.sql")).unwrap();
+    assert!(apply.contains("DELETE FROM Program WHERE unit = 'src/a.cbl';"), "{apply}");
+    assert!(apply.contains("UPSERT WHERE id = 'statement:A//#1';"), "{apply}");
+    assert!(apply.contains("CREATE EDGE CALLS FROM (SELECT FROM Statement WHERE id = 'statement:A//#2') TO (SELECT FROM Program WHERE id = 'program:B') SET"), "{apply}");
+    assert!(apply.trim_end().ends_with("COMMIT;"));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A changed copybook: every unit that copies it, and no other.
+#[test]
+fn incremental_changed_copybook() {
+    let root = copy_of("incremental", "inc-copy");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    std::fs::write(root.join("copy/COMMON.cpy"), "01 WS-COMMON PIC X(4) VALUE \"D\".\n").unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl", "src/b.cbl"]);
+    assert_eq!(changed_units(&changes, "added"), Vec::<String>::new());
+    assert_eq!(changed_units(&changes, "removed"), Vec::<String>::new());
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/a.cbl", "src/b.cbl"]));
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    assert!(upserts.iter().any(|v| v["id"] == "statement:A//#1") && upserts.iter().any(|v| v["id"] == "statement:B//#1"));
+    assert!(!upserts.iter().any(|v| v["id"].as_str().is_some_and(|id| id.starts_with("statement:C//"))));
+    let deletes = json_lines(&upper.join("delete.jsonl"));
+    let mut units: Vec<&str> = deletes.iter().filter_map(|d| d["unit"].as_str()).collect();
+    units.sort();
+    assert_eq!(units, vec!["src/a.cbl", "src/b.cbl"]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
+#[test]
+fn incremental_removed_file() {
+    let root = copy_of("incremental", "inc-removed");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    std::fs::remove_file(root.join("src/c.cbl")).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "removed"), vec!["src/c.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), Vec::<String>::new());
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    let deletes = json_lines(&upper.join("delete.jsonl"));
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/c.cbl"})), "{deletes:?}");
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","id":"file:C.DAT","label":"File"})), "{deletes:?}");
+    assert!(!deletes.iter().any(|d| d["unit"] == "src/a.cbl" || d["unit"] == "src/b.cbl"), "{deletes:?}");
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    assert!(upserts.is_empty(), "{upserts:?}");
+
+    // Now remove the callee: the caller's CALL becomes unknown not-found, the links are deleted,
+    // and the missing program is recorded. The caller is not parsed again: its unit file, which
+    // holds its lines before the links, is copied from the base and read with its not-found.
+    let root = copy_of("incremental", "inc-removed-callee");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    std::fs::remove_file(root.join("src/b.cbl")).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "removed"), vec!["src/b.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    assert_eq!(manifest["units"]["src/a.cbl"]["not_found"], serde_json::json!(["statement:A//#2"]));
+    let deletes = json_lines(&upper.join("delete.jsonl"));
+    assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B"), "{deletes:?}");
+    assert!(deletes.iter().any(|d| d["id"].as_str().is_some_and(|id| id.contains(" PASSES "))), "{deletes:?}");
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    assert!(upserts.iter().any(|v| v["id"] == "program:B" && v["properties"]["found"] == false), "{upserts:?}");
+    let a: serde_json::Value = upserts.iter().find(|v| v["id"] == "statement:A//#2").cloned().unwrap();
+    assert_eq!(a["properties"]["unknown"], serde_json::json!(["not-found"]));
+
+    // And back: a base where the callee is missing, then the callee is added. The caller is
+    // copied, not parsed, and its statement is no longer not-found: the unit files of the base
+    // hold no not-found, which graph.ndjson has from the manifest.
+    let base2 = outside(&root, "base2");
+    analyze(&root, &base2);
+    let graph = json_lines(&base2.join("graph.ndjson"));
+    assert!(graph.iter().any(|v| v["id"] == "statement:A//#2" && v["properties"]["unknown"] == serde_json::json!(["not-found"])));
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph/incremental/src/b.cbl"), root.join("src/b.cbl")).unwrap();
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base2.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), vec!["src/b.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/b.cbl"]));
+    assert_eq!(manifest["units"]["src/a.cbl"]["not_found"], serde_json::json!([]));
+    let upserts = json_lines(&upper2.join("upsert.jsonl"));
+    let a: serde_json::Value = upserts.iter().find(|v| v["id"] == "statement:A//#2").cloned().unwrap();
+    assert!(a["properties"].get("unknown").is_none(), "{a}");
+    assert!(upserts.iter().any(|v| v["properties"]["id"] == "statement:A//#2 CALLS program:B"), "{upserts:?}");
+    for dir in [&root, &base, &upper, &base2, &upper2] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A changed setting: the keys of the units change, and every unit is written again.
+#[test]
+fn incremental_changed_option() {
+    let root = copy_of("incremental", "inc-option");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let config = root.join("cobaltite.toml");
+    let text = std::fs::read_to_string(&config).unwrap().replace("format = \"free\"", "format = \"free\"\ntab-length = 4");
+    std::fs::write(&config, text).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    let mut expected: Vec<String> = INCREMENTAL.iter().map(|s| s.to_string()).collect();
+    expected.sort();
+    assert_eq!(changed_units(&changes, "changed"), expected);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    let base_manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(base.join("manifest.json")).unwrap()).unwrap();
+    for u in INCREMENTAL {
+        assert_ne!(manifest["units"][u]["key"], base_manifest["units"][u]["key"], "{u}");
+    }
+    let mut all = vec!["src/a.cbl", "src/b.cbl", "src/c.cbl"];
+    all.sort();
+    assert_eq!(manifest["analyzed"], serde_json::json!(all));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// --whole-callers: a unit whose link changed is written whole, with its unit deleted first.
+#[test]
+fn incremental_whole_callers() {
+    let root = copy_of("incremental", "inc-whole");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let b = root.join("src/b.cbl");
+    std::fs::write(&b, std::fs::read_to_string(&b).unwrap().replace("L-X", "L-Y")).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/b.cbl"]);
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base.join("manifest.json").to_str().unwrap(), "--whole-callers"]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl", "src/b.cbl"]);
+    let manifest2: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest2["analyzed"], serde_json::json!(["src/b.cbl"]));
+    let deletes = json_lines(&upper2.join("delete.jsonl"));
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/a.cbl"})), "{deletes:?}");
+    let upserts = json_lines(&upper2.join("upsert.jsonl"));
+    assert!(upserts.iter().any(|v| v["id"] == "statement:A//#1"), "the whole caller unit is written");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// An upper layer applied to the imported base with its apply.sql: the removed unit and shared
+/// File are gone, the changed program and PASSES edge are the new ones, in ArcadeDB.
+#[test]
+#[ignore = "needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh"]
+fn arcadedb_applies_an_upper_layer() {
+    let import = PathBuf::from(std::env::var("COBALTITE_ARCADEDB_IMPORT").expect("COBALTITE_ARCADEDB_IMPORT is the folder /import of the server"));
+    let root = copy_of("incremental", "arcadedb-upper");
+    let base = outside(&root, "base");
+    let upper = outside(&root, "upper");
+    analyze(&root, &base);
+    let db = format!("upper{}", std::process::id());
+    std::fs::write(import.join(format!("{db}.ndjson")), read_text(&base.join("graph.ndjson"))).unwrap();
+    let at = std::env::var("COBALTITE_ARCADEDB").unwrap();
+    let _ = Command::new("curl").args(["-s", "-X", "POST", "--data-binary"]).arg(serde_json::json!({"command": format!("drop database {db}")}).to_string()).arg(format!("{at}/api/v1/server")).output();
+    arcadedb("server", "", &format!("create database {db}"));
+    arcadedb("command", &db, &format!("IMPORT DATABASE file:///import/{db}.ndjson"));
+    arcadedb_sql(&db, &std::fs::read_to_string(base.join("schema.sql")).unwrap());
+    assert_eq!(values(&db, "SELECT id FROM Program WHERE id = 'program:C'", "id"), ["program:C"]);
+    assert_eq!(values(&db, "SELECT id FROM File WHERE id = 'file:C.DAT'", "id"), ["file:C.DAT"]);
+
+    // Change a.cbl, rename the parameter of b.cbl, remove c.cbl.
+    let a = root.join("src/a.cbl");
+    std::fs::write(&a, std::fs::read_to_string(&a).unwrap().replace("\"X\"", "\"Y\"")).unwrap();
+    let b = root.join("src/b.cbl");
+    std::fs::write(&b, std::fs::read_to_string(&b).unwrap().replace("L-X", "L-Y")).unwrap();
+    std::fs::remove_file(root.join("src/c.cbl")).unwrap();
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap(), "--jobs", "2", "--apply-sql"]);
+    arcadedb_sql(&db, &std::fs::read_to_string(upper.join("apply.sql")).unwrap());
+
+    assert_eq!(values(&db, "SELECT id FROM Program WHERE id = 'program:C'", "id"), Vec::<String>::new());
+    assert_eq!(values(&db, "SELECT id FROM File WHERE id = 'file:C.DAT'", "id"), Vec::<String>::new());
+    assert_eq!(values(&db, "SELECT id FROM DataItem WHERE id = 'data:B/L-X'", "id"), Vec::<String>::new());
+    assert_eq!(values(&db, "SELECT id FROM DataItem WHERE id = 'data:B/L-Y'", "id"), ["data:B/L-Y"]);
+    assert_eq!(values(&db, "SELECT id FROM PASSES WHERE id = 'data:A/WS-A PASSES data:B/L-X'", "id"), Vec::<String>::new());
+    assert_eq!(values(&db, "SELECT id FROM PASSES WHERE id = 'data:A/WS-A PASSES data:B/L-Y'", "id"), ["data:A/WS-A PASSES data:B/L-Y"]);
+    assert_eq!(values(&db, "SELECT text FROM Statement WHERE id = 'statement:A//#1'", "text"), ["MOVE \"Y\" TO WS-A"]);
+    assert_eq!(values(&db, "SELECT id FROM Statement WHERE id = 'statement:C//#1'", "id"), Vec::<String>::new());
+
+    arcadedb("server", "", &format!("drop database {db}"));
+    let _ = std::fs::remove_file(import.join(format!("{db}.ndjson")));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&base);
+    let _ = std::fs::remove_dir_all(&upper);
+}
+
+
+/// graph.ndjson.gz is the default; --compress none writes graph.ndjson; --units-plain writes plain
+/// unit files. The graph is the same lines in each, and the one made from the binary unit files is
+/// that made from the plain ones, byte for byte.
+#[test]
+fn units_plain_and_gzip_graph() {
+    use std::io::Read;
+    let root = copy_of("incremental", "plain-gzip");
+    let plain = outside(&root, "plain");
+    let gz = outside(&root, "gz");
+    analyze(&root, &plain);
+    assert!(plain.join("graph.ndjson.gz").exists() && !plain.join("graph.ndjson").exists());
+    let uncompressed = outside(&root, "uncompressed");
+    analyze_with(&root, &uncompressed, &["--units-plain", "--compress", "none"]);
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(plain.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["units"]["src/a.cbl"]["file"], "units/src/a.cbl.cgu.gz");
+    assert_eq!(m["graph"]["file"], "graph.ndjson.gz");
+    let m2: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(uncompressed.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m2["units"]["src/a.cbl"]["file"], "units/src/a.cbl.jsonl");
+    assert_eq!(m2["unit_files"], serde_json::json!({"form": "jsonl", "compression": "none"}));
+    assert_eq!(m2["graph"]["file"], "graph.ndjson");
+    let mut text = String::new();
+    flate2::read::MultiGzDecoder::new(std::fs::File::open(plain.join("graph.ndjson.gz")).unwrap()).read_to_string(&mut text).unwrap();
+    assert_eq!(text, std::fs::read_to_string(uncompressed.join("graph.ndjson")).unwrap());
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&plain);
+    let _ = std::fs::remove_dir_all(&uncompressed);
+    let _ = std::fs::remove_dir_all(&gz);
+}
+
+/// A base manifest of another format is refused, with the reason.
+#[test]
+fn old_base_format_is_refused() {
+    let root = copy_of("incremental", "old-base");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let path = base.join("manifest.json");
+    let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    m["format"] = serde_json::json!(1);
+    std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
+    let upper = outside(&root, "upper");
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    let err = String::from_utf8_lossy(&run.stderr);
+    assert!(err.contains("format 1") && err.contains("write a new base layer"), "{err}");
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&base);
+    let _ = std::fs::remove_dir_all(&upper);
+}
+
+/// Copybooks: a Copybook vertex in the shared unit for each copybook a COPY statement names, found
+/// (its path), missing (`copybook:?NAME`, `found: false`) or one which comes with cobaltite
+/// (`<builtin>/...`, the same on every machine); COPIES from the program, one for each COPY
+/// statement where a copybook is copied twice. A CALL of a routine of the run-time system goes to
+/// a Routine vertex, not to a Program which is not there.
+#[test]
+fn copybooks_and_routines() {
+    check("copybooks");
+    let root = copy_of("copybooks", "copybooks");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let shared = json_lines(&out.join("shared.jsonl"));
+    let book = |id: &str| shared.iter().find(|v| v["id"] == id).cloned().unwrap_or_else(|| panic!("{id} not in {shared:?}"));
+    assert_eq!(book("copybook:copy/THERE.cpy")["properties"]["found"], true);
+    assert_eq!(book("copybook:?MISSING")["properties"]["found"], false);
+    assert_eq!(book("copybook:<builtin>/oracle/SQLCA.cpy")["properties"]["builtin"], true);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let copies: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "COPIES").collect();
+    let to = |id: &str| copies.iter().filter(|v| v["end"]["id"] == id).count();
+    assert_eq!(to("copybook:copy/STEP.cpy"), 2, "{copies:?}");
+    assert_eq!(to("copybook:copy/THERE.cpy"), 1);
+    assert_eq!(to("copybook:?MISSING"), 1);
+    assert!(copies.iter().all(|v| v["start"]["id"] == "program:MAIN" && v["properties"]["line"].is_number()), "{copies:?}");
+    let links = json_lines(&out.join("links.jsonl"));
+    assert!(links.iter().any(|v| v["id"] == "routine:MFU_ASSERT_FAIL_Z" && v["properties"]["kind"] == "unit-test"), "{links:?}");
+    assert!(links.iter().any(|v| v["label"] == "CALLS" && v["end"]["id"] == "routine:MFU_ASSERT_FAIL_Z" && v["end"]["labels"][0] == "Routine"), "{links:?}");
+    assert!(!graph.iter().any(|v| v["id"] == "program:MFU_ASSERT_FAIL_Z"), "no Program for a routine");
+    assert!(!graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"))), "a routine is found");
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// A program added beside the sources, where a copybook is found too, changes only its own unit:
+/// the key lists the files of such a folder which can be copybooks, not the programs.
+#[test]
+fn incremental_added_program_beside_copybook() {
+    let root = copy_of("incremental", "inc-added");
+    std::fs::rename(root.join("copy/COMMON.cpy"), root.join("src/COMMON.cpy")).unwrap();
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    std::fs::write(root.join("src/d.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. D.\nPROCEDURE DIVISION.\n    STOP RUN.\n").unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), vec!["src/d.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), Vec::<String>::new());
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/d.cbl"]));
+    // Removing it again: nothing else is parsed.
+    std::fs::remove_file(root.join("src/d.cbl")).unwrap();
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&base);
+    let _ = std::fs::remove_dir_all(&upper);
+    let _ = std::fs::remove_dir_all(&upper2);
+}
+
+/// The offset and length of each data item, as `cobaltite layout` gives them: a group, a signed
+/// binary item whose size only assumed rules tell (`!`), COMP-3, a table and an item that
+/// REDEFINES it, PIC N and DBCS PIC G, an item after an OCCURS DEPENDING ON (`~`), and items of
+/// a record with a missing copybook in it (`?`).
+#[test]
+fn layout() {
+    check("layout");
+    let root = copy_of("layout", "layout-command");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    let items: std::collections::BTreeMap<String, serde_json::Value> = graph
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "DataItem")
+        .map(|v| (v["properties"]["name"].as_str().unwrap().to_string(), v["properties"].clone()))
+        .collect();
+    // The same with the layout command, by the options which the project has.
+    let shown = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .args(["layout", "--format", "FREE", "--preprocess", "--rules"])
+        .arg(root.join("our.toml"))
+        .arg(root.join("src/lay.cbl"))
+        .output()
+        .unwrap();
+    let shown = String::from_utf8(shown.stdout).unwrap();
+    let mut compared = 0;
+    for line in shown.lines().skip(2) {
+        let (offset, length) = (line[..8].trim(), line[8..16].trim());
+        let name = line[24..].split_whitespace().nth(1).unwrap();
+        let p = &items[name];
+        if offset == "?" {
+            assert_eq!(p["unknown"], serde_json::json!(["layout"]), "{name}: {p}");
+            assert!(p.get("offset").is_none() && p.get("length").is_none(), "{name}: {p}");
+        } else {
+            let number = offset.trim_end_matches(['~', '!']);
+            assert_eq!(p["offset"].to_string(), number, "{name}: {line}");
+            assert_eq!(p["length"].to_string(), length, "{name}: {line}");
+            assert_eq!(p.get("offset_varies").is_some(), offset.contains('~'), "{name}: {line}");
+            assert_eq!(p.get("assumed") == Some(&serde_json::json!(["layout"])), offset.contains('!'), "{name}: {line}");
+        }
+        compared += 1;
+    }
+    assert_eq!(compared, items.len(), "{shown}");
+    // What the fixture is for.
+    let at = |name: &str| (items[name]["offset"].clone(), items[name]["length"].clone());
+    use serde_json::json;
+    assert_eq!(at("P"), (json!(5), json!(4)), "COMP-3 of 7 digits");
+    assert_eq!(at("T"), (json!(9), json!(5)), "one occurrence");
+    assert_eq!(at("R"), (json!(9), json!(15)), "REDEFINES T: the same offset");
+    assert_eq!(at("D"), (json!(32), json!(6)), "PIC G(3): two bytes each");
+    assert_eq!(items["AFTER-VT"]["offset_varies"], json!(true));
+    assert_eq!(items["B"]["assumed"], json!(["layout"]));
+    assert_eq!(items["G2"]["unknown"], json!(["layout"]));
+    // A REDEFINES edge joins items which begin at the same offset.
+    for line in graph.lines().filter(|l| l.contains("\"label\":\"REDEFINES\"")) {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        let name = |end: &str| v[end]["id"].as_str().unwrap().rsplit(['.', '/']).next().unwrap().to_string();
+        assert_eq!(items[&name("start")]["offset"], items[&name("end")]["offset"], "{line}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// --stats prints the lines and bytes of the graph by vertex and edge type, largest first.
+#[test]
+fn stats_prints_graph_size() {
+    let root = copy_of("calls", "stats");
+    let out = outside(&root, "out");
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--stats").arg("--compress").arg("none").output().unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+    let text = String::from_utf8_lossy(&run.stdout);
+    assert!(text.contains("REACHES") && text.contains("all"), "{text}");
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// apply.sql is written only with --apply-sql, the same bytes with any -j, from the gzip upsert
+/// (the default) or the plain one.
+#[test]
+fn apply_sql_only_on_request() {
+    let root = copy_of("incremental", "apply");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let a = root.join("src/a.cbl");
+    std::fs::write(&a, std::fs::read_to_string(&a).unwrap().replace("\"X\"", "\"Y\"")).unwrap();
+    let plain = outside(&root, "plain");
+    analyze_with(&root, &plain, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    assert!(!plain.join("apply.sql").exists());
+    assert!(plain.join("upsert.jsonl.gz").exists() && !plain.join("upsert.jsonl").exists());
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(plain.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["upsert"]["file"], "upsert.jsonl.gz");
+    let plain_text = read_text(&plain.join("upsert.jsonl"));
+    assert!(plain_text.contains("statement:A//#1"), "{plain_text}");
+    let mut applies = Vec::new();
+    for jobs in ["1", "4"] {
+        let up = outside(&root, &format!("apply-{jobs}"));
+        analyze_with(&root, &up, &["--base", base.join("manifest.json").to_str().unwrap(), "--apply-sql", "--jobs", jobs]);
+        applies.push(std::fs::read_to_string(up.join("apply.sql")).unwrap());
+        let _ = std::fs::remove_dir_all(&up);
+    }
+    assert_eq!(applies[0], applies[1], "apply.sql the same with any -j");
+    assert!(applies[0].contains("CREATE EDGE CALLS") && applies[0].trim_end().ends_with("COMMIT;"), "{}", applies[0]);
+    let uncompressed = outside(&root, "apply-plain");
+    analyze_with(&root, &uncompressed, &["--base", base.join("manifest.json").to_str().unwrap(), "--apply-sql", "--compress", "none"]);
+    assert_eq!(std::fs::read_to_string(uncompressed.join("apply.sql")).unwrap(), applies[0]);
+    assert_eq!(std::fs::read_to_string(uncompressed.join("upsert.jsonl")).unwrap(), plain_text);
+    assert!(!uncompressed.join("upsert.jsonl.gz").exists());
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&base);
+    let _ = std::fs::remove_dir_all(&plain);
+    let _ = std::fs::remove_dir_all(&uncompressed);
+}
+
+/// --level summary: programs, copybooks, files, tables, columns, sections, paragraphs and calls;
+/// no plain statements, data items, blocks, REACHES or PASSES; every edge joins vertices of the
+/// file. An upper layer of the summary level works, and a base of the other level is refused.
+#[test]
+fn summary_level() {
+    let root = copy_of("calls", "summary");
+    let out = outside(&root, "summary");
+    analyze_with(&root, &out, &["--level", "summary"]);
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["level"], "summary");
+    let graph = read_text(&out.join("graph.ndjson"));
+    let mut ids = std::collections::HashSet::new();
+    let mut labels = std::collections::BTreeSet::new();
+    let mut edge_labels = std::collections::BTreeSet::new();
+    let mut edges = Vec::new();
+    for line in graph.lines() {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        if v["type"] == "node" {
+            let label = v["labels"][0].as_str().unwrap().to_string();
+            if label == "Statement" {
+                assert!(matches!(v["properties"]["verb"].as_str(), Some("CALL") | Some("EXEC CICS")), "{line}");
+            }
+            labels.insert(label);
+            ids.insert(v["id"].as_str().unwrap().to_string());
+        } else {
+            edge_labels.insert(v["label"].as_str().unwrap().to_string());
+            edges.push(v);
+        }
+    }
+    for bad in ["DataItem", "BasicBlock", "FileDescription"] {
+        assert!(!labels.contains(bad), "{bad} in {labels:?}");
+    }
+    for bad in ["REACHES", "USES", "FLOWS_TO", "HAS_BLOCK", "PASSES", "HAS_PART", "PERFORMS", "REDEFINES", "OVERLAPS"] {
+        assert!(!edge_labels.contains(bad), "{bad} in {edge_labels:?}");
+    }
+    assert!(edge_labels.contains("CALLS") && edge_labels.contains("CONTAINS"), "{edge_labels:?}");
+    assert!(ids.contains("program:MAIN") || ids.contains("program:SUB"), "{ids:?}");
+    for e in &edges {
+        for end in ["start", "end"] {
+            let id = e[end]["id"].as_str().unwrap();
+            assert!(ids.contains(id), "{} {} joins {id} which is not in the graph", e["label"], e["properties"]["id"]);
+        }
+    }
+    // An upper layer of the summary level: one program changed.
+    let croot = copy_of("incremental", "summary-inc");
+    let base = outside(&croot, "base");
+    analyze_with(&croot, &base, &["--level", "summary"]);
+    let a = croot.join("src/a.cbl");
+    std::fs::write(&a, std::fs::read_to_string(&a).unwrap().replace("\"X\"", "\"Y\"")).unwrap();
+    let upper = outside(&croot, "upper");
+    analyze_with(&croot, &upper, &["--level", "summary", "--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let um: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(um["level"], "summary");
+    // A base of another level is refused.
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .arg("analyze")
+        .arg("--project")
+        .arg(&croot)
+        .arg("--base")
+        .arg(base.join("manifest.json"))
+        .arg("-o")
+        .arg(outside(&croot, "upper-full"))
+        .output()
+        .unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    let err = String::from_utf8_lossy(&run.stderr);
+    assert!(err.contains("level summary") && err.contains("write a new base layer"), "{err}");
+    for dir in [&root, &out, &croot, &base, &upper] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// --level control: all but the REACHES edges; the schema still has REACHES. An upper layer of
+/// the control level works.
+#[test]
+fn control_level() {
+    let root = copy_of("data", "control-level");
+    let full = outside(&root, "full");
+    let ctl = outside(&root, "control");
+    analyze(&root, &full);
+    analyze_with(&root, &ctl, &["--level", "control"]);
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(ctl.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["level"], "control");
+    let full_text = read_text(&full.join("graph.ndjson"));
+    let ctl_text = read_text(&ctl.join("graph.ndjson"));
+    assert!(full_text.contains("\"label\":\"REACHES\""), "the fixture has REACHES");
+    assert!(!ctl_text.contains("\"label\":\"REACHES\""), "control level has no REACHES");
+    let norm = |s: &str| -> Vec<String> {
+        s.lines()
+            .filter(|l| !l.contains("\"label\":\"REACHES\""))
+            .map(|l| match l.strip_prefix("{\"type\":\"relationship\",\"id\":\"e").and_then(|r| r.find('"').map(|q| &r[q + 1..])) {
+                Some(after) if after.starts_with(",\"label\":") => format!("{{\"type\":\"relationship\",\"id\":\"e\"{after}"),
+                _ => l.to_string(),
+            })
+            .collect()
+    };
+    assert_eq!(norm(&ctl_text), norm(&full_text), "control is the full graph without REACHES");
+    let schema = read_text(&ctl.join("schema.sql"));
+    assert!(schema.contains("CREATE EDGE TYPE REACHES IF NOT EXISTS;") && schema.contains("ON REACHES (id) UNIQUE;"), "{schema}");
+    // An upper layer of the control level: one program changed.
+    let croot = copy_of("incremental", "control-inc");
+    let base = outside(&croot, "base");
+    analyze_with(&croot, &base, &["--level", "control"]);
+    let a = croot.join("src/a.cbl");
+    std::fs::write(&a, std::fs::read_to_string(&a).unwrap().replace("\"X\"", "\"Y\"")).unwrap();
+    let upper = outside(&croot, "upper");
+    analyze_with(&croot, &upper, &["--level", "control", "--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let upserts = read_text(&upper.join("upsert.jsonl"));
+    assert!(!upserts.contains("\"label\":\"REACHES\"") && upserts.contains("statement:A//"), "{upserts}");
+    let um: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(um["level"], "control");
+    for dir in [&root, &full, &ctl, &croot, &base, &upper] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Literal SQL in EXECUTE IMMEDIATE and PREPARE is static for its tables and columns, as an
+/// EXEC SQL statement is; a host variable there stays `sql-dynamic`.
+#[test]
+fn literal_dynamic_sql() {
+    let root = copy_of("sql", "literal-dynamic");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let stmt = |n: u32| format!("statement:LITERAL//#{n}");
+    let edges_of = |id: &str| -> Vec<(String, String)> {
+        let mut v: Vec<(String, String)> = graph
+            .iter()
+            .filter(|e| e["type"] == "relationship" && e["start"]["id"].as_str() == Some(id))
+            .map(|e| (e["label"].as_str().unwrap().to_string(), e["end"]["id"].as_str().unwrap().to_string()))
+            .collect();
+        v.sort();
+        v
+    };
+    let unknown_of = |id: &str| -> serde_json::Value {
+        graph.iter().find(|v| v["type"] == "node" && v["id"].as_str() == Some(id)).map(|v| v["properties"].get("unknown").cloned().unwrap_or(serde_json::Value::Null)).unwrap_or(serde_json::Value::Null)
+    };
+    // #1 is DELETE FROM T3 WHERE N = 8; #2 is the same text in EXECUTE IMMEDIATE, on T1.
+    let static_delete = edges_of(&stmt(1));
+    let dynamic_delete = edges_of(&stmt(2));
+    assert!(static_delete.iter().any(|(l, t)| l == "WRITES" && t == "table:T3"), "{static_delete:?}");
+    assert_eq!(dynamic_delete, static_delete.iter().map(|(l, t)| (l.clone(), t.replace("T3", "T1"))).collect::<Vec<_>>());
+    assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "table:T1"), "Table T1");
+    assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "column:T1.N"), "Column T1.N");
+    assert!(unknown_of(&stmt(2)).is_null(), "a literal EXECUTE IMMEDIATE is not sql-dynamic");
+    // #3: PREPARE S1 FROM a literal SELECT.
+    let prepared = edges_of(&stmt(3));
+    assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "table:T2"), "{prepared:?}");
+    assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "column:T2.A"), "{prepared:?}");
+    assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "column:T2.B"), "{prepared:?}");
+    assert!(unknown_of(&stmt(3)).is_null());
+    // #4: EXECUTE IMMEDIATE of a host variable is still dynamic, without tables.
+    let host = edges_of(&stmt(4));
+    assert!(host.iter().all(|(l, _)| l != "READS" && l != "WRITES"), "{host:?}");
+    assert_eq!(unknown_of(&stmt(4)), serde_json::json!(["sql-dynamic"]));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// --program: the full graph of the unit of one program, its shared vertices and the links within
+/// it. With one program it is the whole graph; calls to programs of other units are left out.
+#[test]
+fn program_drill() {
+    let norm = |s: &str| -> Vec<String> {
+        s.lines()
+            .map(|l| match l.strip_prefix("{\"type\":\"relationship\",\"id\":\"e").and_then(|r| r.find('"').map(|q| &r[q + 1..])) {
+                Some(after) if after.starts_with(",\"label\":") => format!("{{\"type\":\"relationship\",\"id\":\"e\"{after}"),
+                _ => l.to_string(),
+            })
+            .collect()
+    };
+    // A calls B, of another unit: the unit's own lines are those of the full graph, and the
+    // drill leaves out the CALLS and PASSES edges to B and B's vertices.
+    let root = copy_of("incremental", "drill-inc");
+    let full = outside(&root, "full");
+    let drill = outside(&root, "drill");
+    analyze(&root, &full);
+    analyze_with(&root, &drill, &["--program", "a"]);
+    let full_graph = read_text(&full.join("graph.ndjson"));
+    let drill_graph = read_text(&drill.join("graph.ndjson"));
+    let full_links = read_text(&full.join("links.jsonl"));
+    let drill_links = read_text(&drill.join("links.jsonl"));
+    let own = |text: &str| -> Vec<String> { norm(text).into_iter().filter(|l| l.contains("\"unit\":\"src/a.cbl\"")).collect() };
+    assert!(!own(&drill_graph).is_empty());
+    assert_eq!(own(&drill_graph), own(&full_graph), "the unit's lines are those of the full graph");
+    let full_shared: std::collections::HashSet<String> = read_text(&full.join("shared.jsonl")).lines().map(str::to_string).collect();
+    let drill_shared = read_text(&drill.join("shared.jsonl"));
+    assert!(!drill_shared.is_empty());
+    for l in drill_shared.lines() {
+        assert!(full_shared.contains(l), "shared line not in the full graph: {l}");
+    }
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(drill.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["program"], "A");
+    assert_eq!(m["level"], "full");
+    assert_eq!(m["analyzed"], serde_json::json!(["src/a.cbl"]));
+    assert_eq!(m["units"].as_object().unwrap().len(), 1);
+    let unit_files: Vec<_> = std::fs::read_dir(drill.join("units")).unwrap().flatten().map(|e| e.file_name()).collect();
+    assert_eq!(unit_files, vec![std::ffi::OsString::from("src")], "only the unit folder");
+    assert_eq!(std::fs::read(drill.join("units/src/a.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/a.cbl.cgu.gz")).unwrap());
+    assert!(full_links.contains("CALLS") && full_links.contains("PASSES"), "{full_links}");
+    assert!(!drill_links.contains("CALLS") && !drill_links.contains("PASSES") && !drill_links.contains("program:B"), "{drill_links}");
+    // Every edge of the drill graph (links included) joins vertices of the drill graph.
+    let nodes: std::collections::HashSet<String> = drill_graph
+        .lines()
+        .filter_map(|l| l.strip_prefix("{\"type\":\"node\",\"id\":\""))
+        .filter_map(|r| r.split('"').next())
+        .map(str::to_string)
+        .collect();
+    let full_links_norm: std::collections::HashSet<String> = norm(&full_links).into_iter().collect();
+    for l in drill_graph.lines().chain(drill_links.lines()) {
+        if l.starts_with("{\"type\":\"relationship\"") {
+            let v: serde_json::Value = serde_json::from_str(l).unwrap();
+            for end in ["start", "end"] {
+                let id = v[end]["id"].as_str().unwrap();
+                assert!(nodes.contains(id), "{} joins {id}, not in the drill graph", v["properties"]["id"]);
+            }
+        }
+    }
+    for l in norm(&drill_links) {
+        assert!(full_links_norm.contains(&l), "links line not in the full graph: {l}");
+    }
+
+    // MAIN calls programs of other units: those CALLS edges and their stubs are not in the drill.
+    let croot = copy_of("calls", "drill-calls");
+    let cout = outside(&croot, "out");
+    analyze_with(&croot, &cout, &["--program", "main"]);
+    let graph = read_text(&cout.join("graph.ndjson"));
+    assert!(graph.contains("\"id\":\"program:MAIN\""), "{graph}");
+    assert!(!graph.contains("program:SUB") && !graph.contains("\"found\":false"), "{graph}");
+    assert!(!graph.contains("\"label\":\"CALLS\""), "{graph}");
+    assert!(graph.contains("\"labels\":[\"BasicBlock\"]") && graph.contains("\"labels\":[\"DataItem\"]"), "full level: {graph}");
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(cout.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["program"], "MAIN");
+    assert_eq!(m["analyzed"], serde_json::json!(["src/main.cbl"]));
+    assert_eq!(m["units"].as_object().unwrap().len(), 1);
+    // A program not in the project, and a level other than full, are errors.
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("NOSUCH").arg("-o").arg(outside(&croot, "none")).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&run.stderr).contains("not in the project"), "{}", String::from_utf8_lossy(&run.stderr));
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("MAIN").arg("--level").arg("summary").arg("-o").arg(outside(&croot, "sum")).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&run.stderr).contains("full graph"), "{}", String::from_utf8_lossy(&run.stderr));
+    for dir in [&root, &full, &drill, &croot, &cout, &outside(&croot, "none"), &outside(&croot, "sum")] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

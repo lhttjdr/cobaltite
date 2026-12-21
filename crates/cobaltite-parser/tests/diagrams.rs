@@ -18,17 +18,17 @@
 //! The railroad diagrams of the embedded SQL of OpenESQL (HRDBRHESQL pages of Visual COBOL 11.0) are
 //! in `tests/diagrams/openesql/`, checked with strict mode of Micro Focus and `--sql openesql`.
 
+// The cases of a test on several threads, shared with the tests of the command line.
+#[path = "../../../apps/cobaltite-cli/tests/parallel/mod.rs"]
+mod parallel;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat};
 
-thread_local! {
-    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
-}
 
 /// The books whose diagrams are transcribed: the specs of each are in `tests/diagrams/<dir>`, the
 /// lists of its diagrams by chapter in `tests/diagrams/<lists>`.
@@ -1507,7 +1507,7 @@ fn parse(source: &str, dialect: &str) -> ParseResults {
     let (dialect, open_esql) = dialect.strip_suffix("+OpenESQL").map_or((dialect, false), |d| (d, true));
     let d = Some(Dialect::from_name(dialect).unwrap().with_open_esql(open_esql));
     let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
-    GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+    CobolParser::new(config).unwrap().parse_string(source)
 }
 
 fn skipped(tree: &Rc<Tree>, out: &mut Vec<String>) {
@@ -1664,7 +1664,11 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     // of the levels before either.
     let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.says(&format!("{l} accepted"))));
     if let Some(new) = spec.before.filter(|_| !refused) {
-        let first = spec.book.versions.iter().position(|x| x.0 == spec.versions[0]).unwrap();
+        // The first version of the spec which is not partial: a spec may name 2.1 to 2.3 by the
+        // English pages of 2.1 and then a later version, where the versions between give the
+        // syntax as text (HRLHLHPDFX14IMG).
+        let first_full = spec.versions.iter().find(|v| !spec.book.partial.contains(&v.as_str())).unwrap_or(&spec.versions[0]);
+        let first = spec.book.versions.iter().position(|x| x.0 == first_full).unwrap();
         let has = |v: &str| family.iter().any(|f| f.versions.iter().chain(f.images.iter().map(|i| &i.0)).any(|x| x == v));
         let level_of = |v: &str| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
         let taken: Vec<&str> = spec.book.versions.iter().filter(|(v, _)| has(v)).map(|x| x.1).collect();
@@ -1678,7 +1682,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             done.push(*level);
             let c = complaints(&parse(&program(spec, &text, None), level));
             let what = if new { "flagged" } else { "accepted" };
-            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {}; {}", spec.versions[0], c.join("; "))));
+            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {first_full}; {}", c.join("; "))));
         }
     }
     // FLAG reports what goes through a box with none of its icons, at the last level of the
@@ -1788,63 +1792,90 @@ fn check(book: &'static Book) {
     for s in &specs {
         families.entry(&s.family).or_default().push(s);
     }
+    // Each spec on a thread of its own, with its own failures, in the order of the specs. That a
+    // `known:` line is made by no sentence is told after all failures before it, as before.
+    struct Done {
+        failures: Vec<String>,
+        count: usize,
+        carried_known: usize,
+        /// (`sentence`, `what`) of each `known:` line which no sentence used.
+        unused: Vec<(String, String)>,
+        file: String,
+    }
+    let done = parallel::each(&specs, || (), |_, spec| {
+        let mut failures = Vec::new();
+        let mut count = 0;
+        let mut carried_known = 0;
+        let mut unused = Vec::new();
+        'spec: {
+            if let Some(check) = &spec.check {
+                count += check_strings(spec, check, &mut failures);
+                break 'spec;
+            }
+            let family = &families[spec.family.as_str()];
+            let mut known_used = vec![false; spec.known.len()];
+            for s in sentences(&spec.diagram, &spec.file) {
+                count += 1;
+                let text = s.text();
+                // A sentence which the rules of the page do not allow: each level reports it.
+                if let Some(k) = spec.known.iter().position(|k| k.sentence == text && k.what == "refused") {
+                    known_used[k] = true;
+                    for level in levels(spec) {
+                        if complaints(&parse(&program(spec, &text, None), level)).is_empty() {
+                            failures.push(format!("{} ({}): `{text}`: {level} takes it, which `known:` says is refused", spec.file, spec.id));
+                        }
+                    }
+                    continue;
+                }
+                for (what, ok, said) in outcomes(spec, &s, family) {
+                    let known = spec.known.iter().position(|k| k.sentence == text && k.says(&what));
+                    // A partial version is named by a spec only where its image has the bytes of the
+                    // first version which is not partial: a `known:` line of the level of that version
+                    // holds for the partial levels too, for the same reason.
+                    let carried = known.is_none().then(|| carry_known(spec, &text, &what)).flatten();
+                    if let Some(k) = carried {
+                        known_used[k] = true;
+                        carried_known += 1;
+                        continue;
+                    }
+                    match (ok, known) {
+                        (true, None) => {}
+                        (false, Some(k)) => known_used[k] = true,
+                        (false, None) => failures.push(format!("{} ({}): `{text}`: not {what}: {said}", spec.file, spec.id)),
+                        (true, Some(_)) => failures.push(format!("{} ({}): `{text}`: {what} now, which `known:` says it is not", spec.file, spec.id)),
+                    }
+                }
+            }
+            // What the grammar takes beyond the diagram and every other page: strict mode reports it.
+            for text in &spec.flagged {
+                count += 1;
+                for level in levels(spec) {
+                    let r = parse(&program(spec, text, None), level);
+                    let c = complaints(&r);
+                    // Reported, not skipped: what the grammar skips it does not take.
+                    if !r.valid || c.is_empty() || c.iter().any(|m| m.starts_with("skipped")) {
+                        failures.push(format!("{} ({}): `{text}`: not {level} flagged: {}", spec.file, spec.id, c.join("; ")));
+                    }
+                }
+            }
+            for (k, used) in spec.known.iter().zip(known_used) {
+                if !used {
+                    unused.push((k.sentence.clone(), k.what.clone()));
+                }
+            }
+        }
+        Done { failures, count, carried_known, unused, file: spec.file.clone() }
+    });
     let mut failures = Vec::new();
     let mut count = 0;
     let mut carried_known = 0;
-    for spec in &specs {
-        if let Some(check) = &spec.check {
-            count += check_strings(spec, check, &mut failures);
-            continue;
-        }
-        let family = &families[spec.family.as_str()];
-        let mut known_used = vec![false; spec.known.len()];
-        for s in sentences(&spec.diagram, &spec.file) {
-            count += 1;
-            let text = s.text();
-            // A sentence which the rules of the page do not allow: each level reports it.
-            if let Some(k) = spec.known.iter().position(|k| k.sentence == text && k.what == "refused") {
-                known_used[k] = true;
-                for level in levels(spec) {
-                    if complaints(&parse(&program(spec, &text, None), level)).is_empty() {
-                        failures.push(format!("{} ({}): `{text}`: {level} takes it, which `known:` says is refused", spec.file, spec.id));
-                    }
-                }
-                continue;
-            }
-            for (what, ok, said) in outcomes(spec, &s, family) {
-                let known = spec.known.iter().position(|k| k.sentence == text && k.says(&what));
-                // A partial version is named by a spec only where its image has the bytes of the
-                // first version which is not partial: a `known:` line of the level of that version
-                // holds for the partial levels too, for the same reason.
-                let carried = known.is_none().then(|| carry_known(spec, &text, &what)).flatten();
-                if let Some(k) = carried {
-                    known_used[k] = true;
-                    carried_known += 1;
-                    continue;
-                }
-                match (ok, known) {
-                    (true, None) => {}
-                    (false, Some(k)) => known_used[k] = true,
-                    (false, None) => failures.push(format!("{} ({}): `{text}`: not {what}: {said}", spec.file, spec.id)),
-                    (true, Some(_)) => failures.push(format!("{} ({}): `{text}`: {what} now, which `known:` says it is not", spec.file, spec.id)),
-                }
-            }
-        }
-        // What the grammar takes beyond the diagram and every other page: strict mode reports it.
-        for text in &spec.flagged {
-            count += 1;
-            for level in levels(spec) {
-                let r = parse(&program(spec, text, None), level);
-                let c = complaints(&r);
-                // Reported, not skipped: what the grammar skips it does not take.
-                if !r.valid || c.is_empty() || c.iter().any(|m| m.starts_with("skipped")) {
-                    failures.push(format!("{} ({}): `{text}`: not {level} flagged: {}", spec.file, spec.id, c.join("; ")));
-                }
-            }
-        }
-        for (k, used) in spec.known.iter().zip(known_used) {
-            if !used && !failures.iter().any(|f| f.contains(&format!("`{}`", k.sentence))) {
-                failures.push(format!("{}: `known: {} | {}` is made by no sentence", spec.file, k.sentence, k.what));
+    for d in done {
+        failures.extend(d.failures);
+        count += d.count;
+        carried_known += d.carried_known;
+        for (sentence, what) in d.unused {
+            if !failures.iter().any(|f| f.contains(&format!("`{sentence}`"))) {
+                failures.push(format!("{}: `known: {sentence} | {what}` is made by no sentence", d.file));
             }
         }
     }

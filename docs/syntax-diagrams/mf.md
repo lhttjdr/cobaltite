@@ -1,6 +1,6 @@
 # Syntax diagrams: Micro Focus
 
-654 of 654 diagrams of the newest version are transcribed, in 819 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
+654 of 654 diagrams of the newest version are transcribed, in 828 specifications (`crates/cobaltite-parser/tests/diagrams/mf/`). Versions: 2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0.
 
 The column "Strict mode": ✔ checked by the test; `known:` the number of sentences which the grammar does otherwise on purpose, each with its reason in the spec; `before:` what the levels before the first version of the diagram do with its syntax; ✘ not transcribed; – no syntax to check. The versions are those of each specification file.
 
@@ -77,24 +77,24 @@ Part 2: the identification and environment divisions, the compilation group, com
 | ファイル管理記述項 (file control entry) `GUID-7691A938-367F-4C32-BBA3-3F6D499895E6` | HRLHLHPDF209 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-7691A938-367F-4C32-BBA3-3F6D499895E6.ebnf) 6.0-12.0<br>[@3.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-7691A938-367F-4C32-BBA3-3F6D499895E6@3.0.ebnf) 2.1-3.0<br>[@4.0-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-7691A938-367F-4C32-BBA3-3F6D499895E6@4.0-5.0.ebnf) 4.0-5.0 | ✔ (known: 138) |
 | ファイル管理記述項 (file control entry) `HRLHLHPDF210IMG` | HRLHLHPDF209 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF210IMG.ebnf) 2.1-12.0 | ✔ (known: 18) |
 | 入出力管理段落 (I-O-CONTROL paragraph) `HRLHLHPDF211IMG` | HRLHLHPDF20A | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF211IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ (known: 59) |
-| 制約段落 (制約 paragraph) `HRLHLHPDF212IMG` | HRLHLHPDF210 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF212IMG.ebnf) 5.0-12.0 | ✔ (before: accepted) |
+| 制約段落 (制約 paragraph) `HRLHLHPDF212IMG` | HRLHLHPDF210 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF212IMG.ebnf) 2.1-2.3 5.0-12.0 | ✔ (before: accepted) |
 | 見出し部 - 概要 (identification division - overview) `GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B` | HRLHLHPDFX01 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B.ebnf) 5.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B@12.0.ebnf) 11.0 12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 15) |
 | プログラム名段落 (PROGRAM-ID paragraph) `HRLHLHPDFX05IMG` | HRLHLHPDFX02 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX05IMG.ebnf) 2.1-12.0 | ✔ |
 | プログラム名段落 (PROGRAM-ID paragraph) `HRLHLHPDFX06IMG` | HRLHLHPDFX02 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX06IMG.ebnf) 2.1-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX06IMG@12.0.ebnf) 11.0 12.0 | ✔ |
 | プログラム名段落 (PROGRAM-ID paragraph) `HRLHLHPDFX08IMG` | HRLHLHPDFX02 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX08IMG.ebnf) 2.1-12.0 | ✔ |
 | プログラム名段落 (PROGRAM-ID paragraph) `HRLHLHPDFX20IMG` | HRLHLHPDFX02 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX20IMG.ebnf) 2.1-12.0 | ✔ |
-| クラス名段落 (クラス名 paragraph) `CLASSIDID2010IMG` | HRLHLHPDFX03 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/CLASSIDID2010IMG.ebnf) 5.0-12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/CLASSIDID2010IMG@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 12) |
+| クラス名段落 (クラス名 paragraph) `CLASSIDID2010IMG` | HRLHLHPDFX03 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/CLASSIDID2010IMG.ebnf) 5.0-12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/CLASSIDID2010IMG@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 8) |
 | ファクトリ段落 (ファクトリ paragraph) `HRLHLHPDFX12IMG` | HRLHLHPDFX04 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX12IMG.ebnf) 2.1-12.0 | ✔ (known: 1) |
-| オブジェクト段落 (オブジェクト paragraph) `HRLHLHPDFX14IMG` | HRLHLHPDFX05 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX14IMG.ebnf) 5.0-12.0 | ✔ (before: accepted) |
+| オブジェクト段落 (オブジェクト paragraph) `HRLHLHPDFX14IMG` | HRLHLHPDFX05 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX14IMG.ebnf) 2.1-2.3 5.0-12.0 | ✔ (before: accepted) |
 | メソッド名段落 (METHOD-ID paragraph) `GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD` | HRLHLHPDFX06 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD.ebnf) 5.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD@12.0.ebnf) 11.0 12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 33) |
-| インターフェイス名段落 (インターフェイス名 paragraph) `INTERFACEID2010IMG` | HRLHLHPDFX07 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/INTERFACEID2010IMG.ebnf) 5.0-12.0 | ✔ (before: accepted) |
-| 関数名段落 (FUNCTION-ID paragraph) `HRLHLHPDFX16IMG` | HRLHLHPDFX08 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX16IMG.ebnf) 5.0-11.0 | ✔ (before: accepted) |
-| 関数名段落 (FUNCTION-ID paragraph) `HRLHLHPDFX17IMG` | HRLHLHPDFX08 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX17IMG.ebnf) 5.0-11.0 | ✔ (before: accepted) |
+| インターフェイス名段落 (インターフェイス名 paragraph) `INTERFACEID2010IMG` | HRLHLHPDFX07 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/INTERFACEID2010IMG.ebnf) 2.1-2.3 5.0-12.0 | ✔ (before: accepted) |
+| 関数名段落 (FUNCTION-ID paragraph) `HRLHLHPDFX16IMG` | HRLHLHPDFX08 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX16IMG.ebnf) 2.1-2.3 5.0-11.0 | ✔ (before: accepted) |
+| 関数名段落 (FUNCTION-ID paragraph) `HRLHLHPDFX17IMG` | HRLHLHPDFX08 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX17IMG.ebnf) 2.1-2.3 5.0-11.0 | ✔ (before: accepted) |
 | 翻訳日付段落 (DATE-COMPILED paragraph) `HRLHLHPDFX07IMG` | HRLHLHPDFX09 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFX07IMG.ebnf) 2.1-12.0 | ✔ |
-| デリゲート名段落 (デリゲート名 paragraph) `DELEGATEID2010IMG` | HRLHLHPDFX10 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/DELEGATEID2010IMG.ebnf) 2.2U2-12.0 | ✔ |
-| 演算子名段落 (演算子名 paragraph) `OPERATORIDEXT2010IMG` | HRLHLHPDFX11 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG.ebnf) 3.0-12.0 | ✔ |
-| ValueType 名段落 (ValueType 名 paragraph) `VALUETYPEID2010IMG` | HRLHLHPDFX12 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/VALUETYPEID2010IMG.ebnf) 2.2U2-12.0 | ✔ |
-| 列挙名段落 (列挙名 paragraph) `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.2U2-12.0 | ✔ |
+| デリゲート名段落 (デリゲート名 paragraph) `DELEGATEID2010IMG` | HRLHLHPDFX10 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/DELEGATEID2010IMG.ebnf) 2.1-12.0 | ✔ |
+| 演算子名段落 (演算子名 paragraph) `OPERATORIDEXT2010IMG` | HRLHLHPDFX11 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG.ebnf) 3.0-12.0<br>[@2.1-2.3](../../crates/cobaltite-parser/tests/diagrams/mf/OPERATORIDEXT2010IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 1) |
+| ValueType 名段落 (ValueType 名 paragraph) `VALUETYPEID2010IMG` | HRLHLHPDFX12 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/VALUETYPEID2010IMG.ebnf) 2.1-12.0 | ✔ |
+| 列挙名段落 (列挙名 paragraph) `ENUMID2010IMG` | HRLHLHPDFX13 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG.ebnf) 2.2U2-12.0<br>[@2.1-2.2U1](../../crates/cobaltite-parser/tests/diagrams/mf/ENUMID2010IMG@2.1-2.2U1.ebnf) 2.1-2.2U1 | ✔ |
 | 反復子名段落 (反復子名 paragraph) `ITERATORID2010IMG` | HRLHLHPDFX14 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/ITERATORID2010IMG.ebnf) 2.2U2-12.0 | ✔ |
 
 ## `b12`
@@ -127,9 +127,9 @@ Visual COBOL 12.0 (English pages, docs.rocketsoftware.com, 2026-12-18): the imag
 | The Function-ID Paragraph / format 1 `function-id-definition_guid-715f3638-107b-45be` | JrYtsZRwwNWhagbXKWHN8Q | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/function-id-definition_guid-715f3638-107b-45be.ebnf) 11.0-12.0 | ✔ (known: 42, before: accepted) |
 | The Function-ID Paragraph / format 2 `function-id-prototype_guid-fecbb10f-1387-4b8b-` | JrYtsZRwwNWhagbXKWHN8Q | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/function-id-prototype_guid-fecbb10f-1387-4b8b-.ebnf) 11.0-12.0 | ✔ (known: 43, before: accepted) |
 | The OCCURS Clause / format 4 `occurs-clause-format-4_guid-6c1d6850-e8dc-4144` | bydc4iedN5~W13byVI1Hnw | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/occurs-clause-format-4_guid-6c1d6850-e8dc-4144.ebnf) 9.0-12.0 | ✔ (before: flagged) |
-| Uniqueness of Reference / qualification format 5 `qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e` | rdKjEpNx2UUJISRjn3bDAA | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e.ebnf) 11.0-12.0 | ✔ (known: 4, before: accepted) |
-| Pointer Dereferencing / format 1 `coloncolonpointers_guid-d7476b0f-919b-4771-b36` | 6fVuN8Enwj7ZJXsKAYELdw | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36.ebnf) 11.0-12.0 | ✔ (known: 10, before: flagged) |
-| Pointer Dereferencing / format 2 `data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787` | 6fVuN8Enwj7ZJXsKAYELdw | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787.ebnf) 11.0-12.0 | ✔ (known: 2, before: flagged) |
+| Uniqueness of Reference / qualification format 5 `qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e` | rdKjEpNx2UUJISRjn3bDAA | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e.ebnf) 10.0-12.0 | ✔ (known: 4, before: accepted) |
+| Pointer Dereferencing / format 1 `coloncolonpointers_guid-d7476b0f-919b-4771-b36` | 6fVuN8Enwj7ZJXsKAYELdw | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36.ebnf) 10.0-12.0 | ✔ (known: 10, before: flagged) |
+| Pointer Dereferencing / format 2 `data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787` | 6fVuN8Enwj7ZJXsKAYELdw | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787.ebnf) 10.0-12.0 | ✔ (before: flagged) |
 | MOVE Statement (JVM COBOL) / format 2 `move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d` | bBo6axTYuIzaqkZiP20YOA | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d.ebnf) 12.0 | ✔ (before: accepted, FLAG not checked) |
 
 ## `b2`
@@ -144,13 +144,13 @@ Part 2: the data division, Enterprise Developer 11.0
 | CONSTANT 句 (CONSTANT clause) `GUID-E062B05B-9519-41F6-831A-C9E046F97962` | GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-E062B05B-9519-41F6-831A-C9E046F97962.ebnf) 6.0-12.0 | ✔ (before: accepted) |
 | 概要 (データ部) (overview (data division)) `HRLHLHPDF330IMG` | HRLHLHPDF301 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF330IMG.ebnf) 8.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF330IMG@12.0.ebnf) 11.0 12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF330IMG@3.0-4.0.ebnf) 2.1-4.0<br>[@5.0-7.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF330IMG@5.0-7.0.ebnf) 5.0-7.0 | ✔ (known: 39) |
 | 作業場所節 (作業場所 section) `HRLHLHPDF305IMG` | HRLHLHPDF303 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF305IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
-| スレッド局所記憶節 (スレッド局所記憶 section) `HRLHLHPDF325IMG` | HRLHLHPDF304 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF325IMG.ebnf) 3.0-12.0 | ✔ |
+| スレッド局所記憶節 (スレッド局所記憶 section) `HRLHLHPDF325IMG` | HRLHLHPDF304 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF325IMG.ebnf) 2.1-12.0 | ✔ |
 | 局所記憶節 (局所記憶 section) `HRLHLHPDF306IMG` | HRLHLHPDF306 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF306IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | 画面節 (screen section) `HRLHLHPDF500IMG` | HRLHLHPDF308 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF500IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
-| データ記述項の骨組み (data description entry skeleton) `GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D.ebnf) 3.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D@12.0.ebnf) 12.0 | ✔ (known: 44) |
-| データ記述項の骨組み (data description entry skeleton) `HRLHLHPDF308IMG` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF308IMG.ebnf) 3.0-12.0 | ✔ |
-| データ記述項の骨組み (data description entry skeleton) `GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF.ebnf) 6.0-12.0<br>[@3.0-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF@3.0-5.0.ebnf) 3.0-5.0 | ✔ |
-| データ記述項の骨組み (data description entry skeleton) `HRLHLHPDF310IMG` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF310IMG.ebnf) 3.0-12.0 | ✔ |
+| データ記述項の骨組み (data description entry skeleton) `GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D.ebnf) 2.1-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D@12.0.ebnf) 12.0 | ✔ (known: 44) |
+| データ記述項の骨組み (data description entry skeleton) `HRLHLHPDF308IMG` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF308IMG.ebnf) 2.1-12.0 | ✔ |
+| データ記述項の骨組み (data description entry skeleton) `GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF.ebnf) 6.0-12.0<br>[@2.1-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF@2.1-5.0.ebnf) 2.1-5.0 | ✔ |
+| データ記述項の骨組み (data description entry skeleton) `HRLHLHPDF310IMG` | HRLHLHPDF402 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF310IMG.ebnf) 3.0-12.0<br>[@2.1-2.3](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF310IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 19) |
 | BLANK WHEN ZERO 句 (BLANK WHEN ZERO clause) `HRLHLHPDF311IMG` | HRLHLHPDF404 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF311IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | BLOCK CONTAINS 句 (BLOCK CONTAINS clause) `HRLHLHPDF312IMG` | HRLHLHPDF405 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF312IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | CODE-SET 句 (CODE-SET clause) `HRLHLHPDF313IMG` | HRLHLHPDF406 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF313IMG.ebnf) 2.1-3.0 5.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF313IMG@12.0.ebnf) 11.0 12.0 | ✔ |
@@ -163,8 +163,8 @@ Part 2: the data division, Enterprise Developer 11.0
 | レベル番号 (level number) `HRLHLHPDF320IMG` | HRLHLHPDF40D | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF320IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | LINAGE 句 (LINAGE clause) `HRLHLHPDF321IMG` | HRLHLHPDF40E | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF321IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | OCCURS 句 (OCCURS clause) `HRLHLHPDF322IMG` | HRLHLHPDF40F | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF322IMG.ebnf) 2.1-12.0 | ✔ |
-| OCCURS 句 (OCCURS clause) `GUID-4336DCA4-61DC-4233-9918-5074EF628F86` | HRLHLHPDF40F | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86.ebnf) 3.0-12.0 | ✔ |
-| OCCURS 句 (OCCURS clause) `HRLHLHPDF333IMG` | HRLHLHPDF40F | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF333IMG.ebnf) 3.0-12.0 | ✔ (known: 1) |
+| OCCURS 句 (OCCURS clause) `GUID-4336DCA4-61DC-4233-9918-5074EF628F86` | HRLHLHPDF40F | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86.ebnf) 3.0-12.0<br>[@2.1-2.3](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86@2.1-2.3.ebnf) 2.1-2.3 | ✔ |
+| OCCURS 句 (OCCURS clause) `HRLHLHPDF333IMG` | HRLHLHPDF40F | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF333IMG.ebnf) 2.1-12.0 | ✔ (known: 1) |
 | PICTURE 句 (PICTURE clause) `GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39` | HRLHLHPDF40G | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39.ebnf) 6.0-12.0<br>[@3.0-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39@3.0-5.0.ebnf) 2.1-5.0 | ✔ |
 | PROPERTY 句 (PROPERTY clause) `HRLHLHPDF419IMG` | HRLHLHPDF40H | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF419IMG.ebnf) 2.1-12.0 | ✔ |
 | RECORD 句 (RECORD clause) `HRLHLHPDF402IMG` | HRLHLHPDF40I | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF402IMG.ebnf) 2.1-12.0 | ✔ |
@@ -182,7 +182,7 @@ Part 2: the data division, Enterprise Developer 11.0
 | VALUE 句 (VALUE clause) `HRLHLHPDF415IMG` | HRLHLHPDF40R | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF415IMG.ebnf) 5.0-12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF415IMG@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 5) |
 | VALUE 句 (VALUE clause) `GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41` | HRLHLHPDF40R | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41.ebnf) 2.1-12.0 | ✔ |
 | VALUE 句 (VALUE clause) `HRLHLHPDF420IMG` | HRLHLHPDF40R | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF420IMG.ebnf) 2.1-12.0 | ✔ |
-| VALUE 句 (VALUE clause) `HRLHLHPDF421IMG` | HRLHLHPDF40R | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF421IMG.ebnf) 5.0-12.0 | ✔ (before: accepted) |
+| VALUE 句 (VALUE clause) `HRLHLHPDF421IMG` | HRLHLHPDF40R | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF421IMG.ebnf) 2.1-2.3 5.0-12.0 | ✔ (before: accepted) |
 | GROUP-USAGE 句 (GROUP-USAGE clause) `GUID-B59C563A-10BC-42B3-B3F4-8D770C5C3617` | HRLHLHPDF40V | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B59C563A-10BC-42B3-B3F4-8D770C5C3617.ebnf) 6.0-12.0<br>[@3.0-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B59C563A-10BC-42B3-B3F4-8D770C5C3617@3.0-5.0.ebnf) 2.1-5.0 | ✔ |
 | 画面節の概要 (screen section の overview) `HRLHLHPDF501IMG` | HRLHLHPDF501 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF501IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | AUTO 句 (AUTO clause) `HRLHLHPDF502IMG` | HRLHLHPDF502 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF502IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
@@ -258,8 +258,8 @@ Part 2: the procedure division, its header, conditions, functions, ACCEPT, ADD, 
 | PERFORM 文 (PERFORM statement) `GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0.ebnf) 6.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0@12.0.ebnf) 11.0 12.0<br>[@4.0-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0@4.0-5.0.ebnf) 4.0-5.0 | ✔ (known: 5, before: accepted) |
 | PERFORM 文 (PERFORM statement) `GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE.ebnf) 4.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE@12.0.ebnf) 11.0 12.0<br>[@3.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE@3.0.ebnf) 2.1-3.0 | ✔ (known: 52) |
 | PERFORM 文 (PERFORM statement) `GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3.ebnf) 6.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3@12.0.ebnf) 11.0 12.0<br>[@4.0-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3@4.0-5.0.ebnf) 4.0-5.0 | ✔ (known: 29, before: accepted) |
-| 手続き部の見出し (procedure division header) `GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F` | HRLHLHDPF602 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F.ebnf) 3.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F@12.0.ebnf) 12.0 | ✔ (known: 4) |
-| 手続き部の見出し (procedure division header) `GUID-A39F9673-A55C-4072-9436-7756E53215BA` | HRLHLHDPF602 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-A39F9673-A55C-4072-9436-7756E53215BA.ebnf) 3.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-A39F9673-A55C-4072-9436-7756E53215BA@12.0.ebnf) 11.0 12.0 | ✔ (known: 87) |
+| 手続き部の見出し (procedure division header) `GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F` | HRLHLHDPF602 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F.ebnf) 2.1-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F@12.0.ebnf) 12.0 | ✔ (known: 4) |
+| 手続き部の見出し (procedure division header) `GUID-A39F9673-A55C-4072-9436-7756E53215BA` | HRLHLHDPF602 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-A39F9673-A55C-4072-9436-7756E53215BA.ebnf) 2.1-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-A39F9673-A55C-4072-9436-7756E53215BA@12.0.ebnf) 11.0 12.0 | ✔ (known: 87) |
 | 手続き部の見出し (procedure division header) `HRLHLHPDF604IMG` | HRLHLHDPF602 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF604IMG.ebnf) 2.1-12.0 | ✔ (known: 25) |
 | 数字作用対象の比較 (比較条件) (数字作用対象の比較 (relation condition)) `HRLHLHPDF605IMG` | HRLHLHPDF60B | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF605IMG.ebnf) 3.0-12.0 | ✔ |
 | 指標名および指標データ項目を含む比較 (比較条件) (指標名および指標データ項目を含む比較 (relation condition)) `GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2` | HRLHLHPDF60D | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2.ebnf) 3.0-12.0 | ✔ |
@@ -449,8 +449,8 @@ Part 2: the procedure division, the statements from ALTER to XML, Enterprise Dev
 | UNLOCK 文 (UNLOCK statement) `HRLHLHPDFC26IMG` | HRLHLHPDFC0A | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC26IMG.ebnf) 5.0-12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC26IMG@3.0-4.0.ebnf) 2.1-4.0 | ✔ |
 | UNSTRING 文 (UNSTRING statement) `unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9` | HRLHLHPDFC0B | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9.ebnf) 5.0-12.0<br>[@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9@3.0-4.0.ebnf) 2.1-4.0 | ✔ |
 | XML PARSE 文 (XML PARSE statement) `HRLHLHPDFC48IMG` | HRLHLHPDFC0F | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC48IMG.ebnf) 3.0-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC48IMG@12.0.ebnf) 11.0 12.0 | ✔ |
-| XML GENERATE 文 (XML GENERATE statement) `HRLHLHPDFC49IMG` | HRLHLHPDFC0G | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG.ebnf) 2.3-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@12.0.ebnf) 11.0 12.0 | ✔ (known: 12) |
-| TRY 文 (TRY statement) `GUID-56C6A560-8839-425B-8576-009A1C30B1ED` | HRLHLHPDFC0H | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED.ebnf) 3.0-12.0 | ✔ |
+| XML GENERATE 文 (XML GENERATE statement) `HRLHLHPDFC49IMG` | HRLHLHPDFC0G | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG.ebnf) 2.3-11.0<br>[@12.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@12.0.ebnf) 11.0 12.0<br>[@2.1](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@2.1.ebnf) 2.1<br>[@2.2-2.2U2](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDFC49IMG@2.2-2.2U2.ebnf) 2.2-2.2U2 | ✔ (known: 12) |
+| TRY 文 (TRY statement) `GUID-56C6A560-8839-425B-8576-009A1C30B1ED` | HRLHLHPDFC0H | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED.ebnf) 3.0-12.0<br>[@2.1-2.3](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-56C6A560-8839-425B-8576-009A1C30B1ED@2.1-2.3.ebnf) 2.1-2.3 | ✔ |
 
 ## `b4`
 
@@ -462,20 +462,20 @@ Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11
 | --- | --- | --- | --- |
 | UTF-8 定数 (UTF-8 literal) `GUID-384CA591-7CE3-41AD-B6C2-E04A19A6B7B0` | GUID-03D75585-CBD6-4342-8B0D-8589A9BF2D76 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-384CA591-7CE3-41AD-B6C2-E04A19A6B7B0.ebnf) 6.0-12.0 | ✔ (before: flagged) |
 | UTF-8 定数 (UTF-8 literal) `GUID-9CE96DF9-9457-4DAF-8197-B95F6B23CD82` | GUID-03D75585-CBD6-4342-8B0D-8589A9BF2D76 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-9CE96DF9-9457-4DAF-8197-B95F6B23CD82.ebnf) 6.0-12.0 | ✔ (before: flagged) |
-| CONTROL 句 (RM/COBOL) (CONTROL clause (RM/COBOL)) `HRLHLHPDF509IMG` | GUID-728852C4-CBF1-45FD-A8E1-5A119743CEDE | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF509IMG.ebnf) 3.0-12.0 | ✔ (known: 12) |
+| CONTROL 句 (RM/COBOL) (CONTROL clause (RM/COBOL)) `HRLHLHPDF509IMG` | GUID-728852C4-CBF1-45FD-A8E1-5A119743CEDE | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF509IMG.ebnf) 2.1-12.0 | ✔ (known: 12) |
 | CODE-SET 句 (RM/COBOL) (CODE-SET clause (RM/COBOL)) `GUID-4D853FB7-4FA6-4243-91AB-791473982EB9` | GUID-B364669E-D08C-46EA-AD27-2EA77971B652 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-4D853FB7-4FA6-4243-91AB-791473982EB9.ebnf) 3.0-12.0 | ✔ (known: 2) |
 | RECORD DELIMITER 句 (RM/COBOL) (RECORD DELIMITER clause (RM/COBOL)) `GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C` | GUID-C343BC7C-9C20-4F55-B63A-EEF2B6803818 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C.ebnf) 3.0-12.0 | ✔ (known: 3) |
 | 各国文字定数 (各国 statement 字 literal) `HRLHLHCLAN31IMG` | HRLHLHCLANU014F003 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN31IMG.ebnf) 2.1-12.0 | ✔ (known: 12) |
 | 各国文字定数 (各国 statement 字 literal) `HRLHLHCLAN32IMG` | HRLHLHCLANU014F003 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN32IMG.ebnf) 2.1-12.0 | ✔ |
 | 連結式 (連結 expression) `HRLHLHCLAN04IMG` | HRLHLHCLANU014F006 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN04IMG.ebnf) 2.1-12.0 | ✔ |
-| 修飾 (qualification) `HRLHLHCLAN20IMG` | HRLHLHCLANU045F001 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN20IMG.ebnf) 3.0 4.0 5.0 6.0 7.0 8.0 10.0 11.0 | ✔ |
+| 修飾 (qualification) `HRLHLHCLAN20IMG` | HRLHLHCLANU045F001 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN20IMG.ebnf) 2.1-2.3 3.0 4.0 5.0 6.0 7.0 8.0 10.0 11.0 | ✔ |
 | 修飾 (qualification) `HRLHLHCLAN21IMG` | HRLHLHCLANU045F001 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN21IMG.ebnf) 2.1-12.0 | ✔ |
 | 修飾 (qualification) `HRLHLHCLAN22IMG` | HRLHLHCLANU045F001 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN22IMG.ebnf) 2.1-12.0 | ✔ (known: 18) |
 | 修飾 (qualification) `HRLHLHCLAN23IMG` | HRLHLHCLANU045F001 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN23IMG.ebnf) 2.1-12.0 | ✔ |
 | 添え字付け `GUID-651DDF89-8289-4FD4-83C8-9779BD96363D` | HRLHLHCLANU045F002 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D.ebnf) 7.0-12.0 | ✔ (before: accepted) |
 | 関数一意名 (function identifier) `HRLHLHCLAN30IMG` | HRLHLHCLANU045F004 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN30IMG.ebnf) 2.1-12.0 | ✔ (known: 29) |
 | 一意名 (identifier) `HRLHLHCLAN27IMG` | HRLHLHCLANU045F006 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN27IMG.ebnf) 2.1-12.0 | ✔ |
-| 一意名 (identifier) `HRLHLHCLAN26IMG` | HRLHLHCLANU045F006 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN26IMG.ebnf) 3.0 4.0 5.0 6.0 7.0 8.0 10.0 11.0 | ✔ |
+| 一意名 (identifier) `HRLHLHCLAN26IMG` | HRLHLHCLANU045F006 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN26IMG.ebnf) 2.1-2.3 3.0 4.0 5.0 6.0 7.0 8.0 10.0 11.0 | ✔ |
 | 一意名 (identifier) `HRLHLHCLAN35IMG` | HRLHLHCLANU045F006 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN35IMG.ebnf) 2.1-12.0 | ✔ (known: 6) |
 | 文内メソッド呼び出し (statement 内メソッド呼び出し) `HRLHLHCLAN33IMG` | HRLHLHCLANU045F009 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN33IMG.ebnf) 2.1-12.0 | ✔ |
 | オブジェクト ビュー `HRLHLHCLAN34IMG` | HRLHLHCLANU045F010 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN34IMG.ebnf) 2.1-12.0 | ✔ |
@@ -485,7 +485,7 @@ Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11
 | WITH DEBUGGING MODE 句 (WITH DEBUGGING MODE clause) `HRLHLHDEBU01IMG` | HRLHLHDEBU06 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDEBU01IMG.ebnf) 2.1-12.0 | ✔ |
 | READY TRACE 文 (READY TRACE statement) `HRLHLHDEBU02IMG` | HRLHLHDEBU08 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDEBU02IMG.ebnf) 2.1-12.0 | ✔ |
 | RESET TRACE 文 (RESET TRACE statement) `HRLHLHDEBU03IMG` | HRLHLHDEBU09 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDEBU03IMG.ebnf) 2.1-12.0 | ✔ |
-| USE FOR DEBUGGING 文 (USE FOR DEBUGGING statement) `HRLHLHDEBU04IMG` | HRLHLHDEBU0A | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDEBU04IMG.ebnf) 3.0-12.0 | ✔ (known: 27) |
+| USE FOR DEBUGGING 文 (USE FOR DEBUGGING statement) `HRLHLHDEBU04IMG` | HRLHLHDEBU0A | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDEBU04IMG.ebnf) 3.0-12.0<br>[@2.1-2.3](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDEBU04IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 62) |
 | ASSIGN 句 (RM/COBOL) (ASSIGN clause (RM/COBOL)) `HRLHLHDRMF01IMG` | HRLHLHDRMF01U903 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF01IMG.ebnf) 3.0-12.0 | ✔ (known: 7) |
 | ORGANIZATION 句 (RM/COBOL) (ORGANIZATION clause (RM/COBOL)) `HRLHLHDRMF02IMG` | HRLHLHDRMF01U904 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF02IMG.ebnf) 3.0-12.0 | ✔ (known: 12) |
 | USAGE 句 (RM/COBOL) (USAGE clause (RM/COBOL)) `GUID-BEFE7D3F-04FB-4899-A41F-D37696904801` | HRLHLHDRMF01U909 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BEFE7D3F-04FB-4899-A41F-D37696904801.ebnf) 3.0-12.0 | ✔ (known: 31) |
@@ -496,7 +496,7 @@ Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11
 | STOP RUN 文 (RM/COBOL) (STOP RUN statement (RM/COBOL)) `HRLHLHDRMF08IMG` | HRLHLHDRMF01U922 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF08IMG.ebnf) 3.0-12.0 | ✔ (known: 2) |
 | 表の整列 `HRLHLHDSNI02IMG` | HRLHLHDSNI01U962 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDSNI02IMG.ebnf) 2.1-12.0 | ✔ (known: 1) |
 | USAGE 句 (DBCS) (USAGE clause (DBCS)) `HRLHLHEDBC01IMG` | HRLHLHEDBC0O | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHEDBC01IMG.ebnf) 2.1-12.0 | ✔ (known: 6) |
-| クラス定義 (オブジェクト指向ネイティブ COBOL) `HRLHLHOOXT01IMG` | HRLHLHOOXT02 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT01IMG.ebnf) 3.0-12.0 | ✔ |
+| クラス定義 (オブジェクト指向ネイティブ COBOL) `HRLHLHOOXT01IMG` | HRLHLHOOXT02 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT01IMG.ebnf) 3.0-12.0<br>[@2.1-2.3](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT01IMG@2.1-2.3.ebnf) 2.1-2.3 | ✔ (known: 6) |
 | クラス拡張 (オブジェクト指向ネイティブ COBOL) `HRLHLHOOXT02IMG` | HRLHLHOOXT03 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT02IMG.ebnf) 2.1-12.0 | ✔ |
 | クラス本体 (オブジェクト指向ネイティブ COBOL) `HRLHLHOOXT03IMG` | HRLHLHOOXT04 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT03IMG.ebnf) 2.1-12.0 | ✔ |
 | クラス本体 (オブジェクト指向ネイティブ COBOL) `HRLHLHOOXT04IMG` | HRLHLHOOXT04 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT04IMG.ebnf) 2.1-12.0 | ✔ |
@@ -608,7 +608,7 @@ The second count of 11.0: images under other headings than the general format, E
 | START 文 / START 文 (START statement / START statement) `HRLHLHDMSO12IMG` | HRLHLHDMSO01U916 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDMSO12IMG.ebnf) 2.1-12.0 | ✔ (known: 6) |
 | デフォルトの符号表現 / デフォルトの符号表現 `GUID-120E9C49-153C-4499-A1B4-892D103C31CF` | HRLHLHDRMF01U908 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-120E9C49-153C-4499-A1B4-892D103C31CF.ebnf) 3.0-12.0 | ✔ |
 | VALUE 句 (Siemens BS2000 COBOL) / 書き方 4 (VALUE clause (Siemens BS2000 COBOL) / format 4) `HRLHLHDSNI01IMG` | HRLHLHDSNI01U936 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDSNI01IMG.ebnf) 2.1-12.0 | ✔ (known: 12) |
-| 用語集 / D `HRLHLHGLOS01IMG` | HRLHLHGLOS01 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHGLOS01IMG.ebnf) 3.0-12.0 | ✔ (known: 6) |
+| 用語集 / D `HRLHLHGLOS01IMG` | HRLHLHGLOS01 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHGLOS01IMG.ebnf) 3.0-12.0 | ✔ (known: 6, before: accepted) |
 | 表記 / 表記 `HRLHLHNOTN01IMG` | HRLHLHNOTN | – | – not syntax |
 | 表記 / 表記 `COMPUTE-Statement-Format-2_GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18` | HRLHLHNOTN | – | – not syntax |
 | 表記 / 表記 `nested-dialects_GUID-919F0B8D-4EB5-4D0F-AAAC-AF0137E8BE68` | HRLHLHNOTN | – | – not syntax |
@@ -788,7 +788,7 @@ The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (no
 | PERFORM (実行) 文 (PERFORM (実行) statement) `lrpdfb05` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | – | – not syntax |
 | コンパイルにより生成されるファイル タイプ `HHBUCHLINK01IMG` | HHBUCHCOMP03 | – | – not syntax |
 | DG `blankbtn` | HRCDRHCDIR2O | – | – image not to be had |
-| 添字付け `HRLHLHCLAN24IMG` | HRLHLHCLANU045F002 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN24IMG.ebnf) 3.0-6.0 | ✔ |
+| 添字付け `HRLHLHCLAN24IMG` | HRLHLHCLANU045F002 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCLAN24IMG.ebnf) 2.1-6.0 | ✔ |
 | COPY 文 (COPY statement) `lrcomp02` | HRLHLHCOMP02 | [@3.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCOMP02IMG@3.0.ebnf) 2.1-3.0 | ✔ |
 | REPLACE 文 (REPLACE statement) `lrcomp13` | HRLHLHCOMP03 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCOMP13IMG.ebnf) 2.1-12.0 | ✔ |
 | REPLACE 文 (REPLACE statement) `lrcomp14` | HRLHLHCOMP03 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHCOMP14IMG.ebnf) 2.1-12.0 | ✔ |
@@ -838,7 +838,7 @@ The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (no
 | ファイル記述項の全体的な骨組み (file description entry, the whole skeleton) `lrpdf302` | HRLHLHPDF401 | [@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF302IMG@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 1) |
 | ファイル記述項の全体的な骨組み (file description entry, the whole skeleton) `lrpdf303` | HRLHLHPDF401 | [@3.0-4.0](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF303IMG@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 31) |
 | ファイル記述項の全体的な骨組み (file description entry, the whole skeleton) `lrpdf304` | HRLHLHPDF401 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF304IMG.ebnf) 2.1-12.0 | ✔ (known: 3) |
-| データ記述項の骨組み (data description entry skeleton) `HRLHLHPDF309IMG` | HRLHLHPDF402 | [@3.0-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF@3.0-5.0.ebnf) 3.0-5.0 | ✔ |
+| データ記述項の骨組み (data description entry skeleton) `HRLHLHPDF309IMG` | HRLHLHPDF402 | [@2.1-5.0](../../crates/cobaltite-parser/tests/diagrams/mf/GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF@2.1-5.0.ebnf) 2.1-5.0 | ✔ |
 | BLANK WHEN ZERO 句 (BLANK WHEN ZERO clause) `lrpdf311` | HRLHLHPDF404 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF311IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | BLOCK CONTAINS 句 (BLOCK CONTAINS clause) `lrpdf312` | HRLHLHPDF405 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF312IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | CODE-SET 句 (CODE-SET clause) `lrpdf313` | HRLHLHPDF406 | [spec](../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF313IMG.ebnf) 2.1-3.0 5.0-11.0 | ✔ |

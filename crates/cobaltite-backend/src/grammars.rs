@@ -7,7 +7,7 @@
 //! grammar file makes the next parse rebuild the grammars.
 
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use cobaltite_api::{ApiError, ParserSettings};
@@ -17,7 +17,7 @@ use cobaltite_grammars::{GrammarIds, GrammarSources};
 
 /// A linked set of grammars.
 pub struct GrammarSet {
-    pub grammars: Rc<Grammars>,
+    pub grammars: Arc<Grammars>,
     pub ids: GrammarIds,
 }
 
@@ -33,12 +33,12 @@ struct Key {
 /// Keeps the most recently used grammar set.
 #[derive(Default)]
 pub struct GrammarCache {
-    current: Option<(Key, Rc<GrammarSet>)>,
+    current: Option<(Key, Arc<GrammarSet>)>,
 }
 
 impl GrammarCache {
     /// The grammars which were used last.
-    pub fn latest(&self) -> Option<Rc<GrammarSet>> {
+    pub fn latest(&self) -> Option<Arc<GrammarSet>> {
         self.current.as_ref().map(|(_, set)| set.clone())
     }
 }
@@ -87,8 +87,8 @@ fn fingerprint(dir: &Path, out: &mut Vec<(PathBuf, u64, Option<SystemTime>)>) ->
 }
 
 impl GrammarCache {
-    /// The grammars for the given settings, building them if needed.
-    pub fn get(&mut self, settings: &ParserSettings) -> Result<Rc<GrammarSet>, ApiError> {
+    /// The key of the grammars which the settings ask for, and its word rules.
+    fn key_of(settings: &ParserSettings) -> Result<(Key, CobolWords), ApiError> {
         let dir = grammar_dir(settings);
         let mut files = Vec::new();
         if let Some(d) = &dir {
@@ -103,6 +103,19 @@ impl GrammarCache {
             extended_in_copybooks: words.extended_in_copybooks,
             extended_characters: words.extended_characters.clone(),
         };
+        Ok((key, words))
+    }
+
+    /// A cache which first uses the set, built for the settings; another settings builds its own
+    /// grammars when it differs.
+    pub fn sharing(set: Arc<GrammarSet>, settings: &ParserSettings) -> Result<GrammarCache, ApiError> {
+        let (key, _) = Self::key_of(settings)?;
+        Ok(GrammarCache { current: Some((key, set)) })
+    }
+
+    /// The grammars for the given settings, building them if needed.
+    pub fn get(&mut self, settings: &ParserSettings) -> Result<Arc<GrammarSet>, ApiError> {
+        let (key, words) = Self::key_of(settings)?;
         if let Some((k, set)) = &self.current {
             if *k == key {
                 return Ok(set.clone());
@@ -113,7 +126,7 @@ impl GrammarCache {
         let sources = sources(settings)?;
         let (grammars, ids) = cobaltite_grammars::build_grammars_from(&sources, words)
             .map_err(|e| ApiError::new(format!("Cannot load the grammars: {e}")))?;
-        let set = Rc::new(GrammarSet { grammars: Rc::new(grammars), ids });
+        let set = Arc::new(GrammarSet { grammars: Arc::new(grammars), ids });
         self.current = Some((key, set.clone()));
         Ok(set)
     }

@@ -174,6 +174,10 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii })
 }
 
+pub(crate) fn is_national(i: &DataItem) -> bool {
+    i.usage == Usage::National && i.picture.as_ref().is_some_and(|p| matches!(p.category, Category::National | Category::NationalEdited))
+}
+
 pub(crate) fn is_text(i: &DataItem) -> bool {
     let is_display = i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
@@ -184,7 +188,7 @@ pub(crate) fn is_text(i: &DataItem) -> bool {
     // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate
     // representation refuses all which uses one of them by itself, as the interpreter does not
     // know their code page, so only the groups with them are used.
-    is_display || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
+    is_display || is_national(i) || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
 }
 
 pub(crate) fn size_of(i: &DataItem) -> usize {
@@ -481,6 +485,18 @@ impl<'a> Translator<'a> {
             let chain = self.fields.chain(p, item);
             bases.insert(chain[0], Some(address));
             used.extend(chain);
+        }
+        // The parameters of the first program are areas, which the description of the input fills.
+        if self.id == 0 {
+            for n in 0..self.ir.parameters.len() {
+                let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
+                let chain = self.fields.chain(p, item);
+                if self.fields.passing.contains(&chain[0]) {
+                    continue;
+                }
+                bases.entry(chain[0]).or_insert(None);
+                used.extend(chain);
+            }
         }
         let in_use = self.find_redefinitions(&used);
         self.find_areas(&used, &in_use, &bases);
@@ -1030,9 +1046,6 @@ impl<'a> Translator<'a> {
                             Some(value) => Ok(value),
                             None => error(&i.node, "its VALUE is not a valid number"),
                         },
-                        None if !bytes.is_ascii() && !bytes.iter().all(|b| *b == 0xFF) => {
-                            error(&i.node, "not supported in Java: characters other than ASCII in data")
-                        }
                         None => {
                             let end = bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
                             Ok(quoted(&bytes[..end]))

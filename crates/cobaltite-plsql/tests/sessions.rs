@@ -1,0 +1,636 @@
+//! What a session keeps from block to block: the buffer of DBMS_OUTPUT (PL/SQL Packages and Types
+//! Reference 23, DBMS_OUTPUT). The cases of tests/cases run each block in a session of its own
+//! here, and all in one on Oracle, so these are not cases; each was measured on Oracle Database
+//! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence.md, "PL/SQL:
+//! DBMS_OUTPUT on Oracle Database Free 23.26").
+
+use cobaltite_plsql::{run, Bind, BindKind, Failed, LobType, NoSql, Options, Session};
+
+/// The line and the status which GET_LINE gives in a block of its own.
+fn get_line(session: &mut Session) -> (Option<String>, Option<String>) {
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }, Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN DBMS_OUTPUT.GET_LINE(:1, :2); END;", &mut binds, &mut NoSql, session, &Options::default()).unwrap();
+    (binds[0].value.clone(), binds[1].value.clone())
+}
+
+fn block(session: &mut Session, text: &str) {
+    run(text, &mut [], &mut NoSql, session, &Options::default()).unwrap();
+}
+
+/// A locator of a LOB as a bind variable of a block is refused, with the reason: Pro*COBOL binds
+/// its SQL-CLOB locator there (measured on Oracle Database Free 23.26.4: DBMS_LOB.SUBSTR(:L, 10,
+/// 1) reads its text, SQLCODE 0; Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8), but the LOB
+/// is of the description of the input or of the database, which the interpreter does not hold.
+#[test]
+fn a_locator_bind_of_a_block_is_refused() {
+    let mut binds = vec![Bind { value: Some("1".into()), kind: BindKind::Locator(LobType::Clob) }];
+    let err = run("BEGIN DBMS_LOB.WRITEAPPEND(:1, 1, 'a'); END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap_err();
+    match err {
+        Failed::Refused(m) => {
+            assert!(m.contains("a locator of a LOB as the bind variable :1 of a block"), "{m}");
+            assert!(m.contains("Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8"), "{m}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A new session has DBMS_OUTPUT disabled: what is put before ENABLE is not got.
+#[test]
+fn a_new_session_has_it_disabled() {
+    let mut session = Session::default();
+    block(&mut session, "BEGIN DBMS_OUTPUT.PUT_LINE('a'); END;");
+    assert_eq!(get_line(&mut session), (None, Some("1".into())));
+}
+
+/// What one block puts, a later one gets; the line which PUT began is not got.
+#[test]
+fn lines_stay_from_block_to_block() {
+    let mut session = Session::default();
+    block(&mut session, "BEGIN DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('one'); DBMS_OUTPUT.PUT('two'); END;");
+    assert_eq!(get_line(&mut session), (Some("one".into()), Some("0".into())));
+    assert_eq!(get_line(&mut session), (None, Some("1".into())));
+}
+
+/// DISABLE holds for the blocks after it, until ENABLE.
+#[test]
+fn disable_stays_for_the_next_blocks() {
+    let mut session = Session::default();
+    block(&mut session, "BEGIN DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.DISABLE; END;");
+    block(&mut session, "BEGIN DBMS_OUTPUT.PUT_LINE('w'); END;");
+    assert_eq!(get_line(&mut session), (None, Some("1".into())));
+}
+
+/// Each session has its own buffer.
+#[test]
+fn sessions_are_apart() {
+    let (mut one, mut two) = (Session::default(), Session::default());
+    block(&mut one, "BEGIN DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('x'); END;");
+    assert_eq!(get_line(&mut two), (None, Some("1".into())));
+    assert_eq!(get_line(&mut one), (Some("x".into()), Some("0".into())));
+}
+
+/// Stored subprograms: CREATE keeps one of the session, the blocks which follow call it, DROP
+/// takes it away.
+#[test]
+fn stored_subprograms() {
+    use cobaltite_plsql::{create, drop_object};
+    let options = Options::default();
+    let mut session = Session::default();
+    create("CREATE OR REPLACE PROCEDURE ADD(A IN NUMBER, B IN OUT NUMBER) IS BEGIN B := B + A; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: Some("5".into()), kind: BindKind::Number }, Bind { value: Some("10".into()), kind: BindKind::Number }];
+    run("BEGIN ADD(:1, :2); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[1].value.as_deref(), Some("15"));
+    create("CREATE FUNCTION TWICE(N IN NUMBER, M OUT NUMBER) RETURN NUMBER IS BEGIN M := N + 1; RETURN N * 2; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![
+        Bind { value: None, kind: BindKind::Number },
+        Bind { value: Some("21".into()), kind: BindKind::Number },
+        Bind { value: Some("0".into()), kind: BindKind::Number },
+    ];
+    run("BEGIN :1 := TWICE(:2, :3); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!((b[0].value.as_deref(), b[2].value.as_deref()), (Some("42"), Some("22")));
+    // A name of the block hides a stored subprogram.
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("DECLARE ADD NUMBER := 7; BEGIN :1 := ADD; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("7"));
+    // Without OR REPLACE, a name which is there is ORA-00955.
+    let e = create("CREATE PROCEDURE ADD IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("ORA-00955"), "{e:?}");
+    drop_object("DROP PROCEDURE ADD", &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    let e = run("BEGIN :1 := ADD(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00201"), "{e:?}");
+    let e = drop_object("DROP PROCEDURE ADD", &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("ORA-04043"), "{e:?}");
+}
+
+/// Stored packages: the spec and the body of CREATE, their subprograms and variables, which
+/// keep their values from block to block in the session.
+#[test]
+fn stored_packages() {
+    use cobaltite_plsql::{create, drop_object};
+    let options = Options::default();
+    let mut session = Session::default();
+    create(
+        "CREATE OR REPLACE PACKAGE P AS FUNCTION TWICE(N NUMBER) RETURN NUMBER; PROCEDURE INC(A NUMBER, B IN OUT NUMBER); END P;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    create(
+        "CREATE OR REPLACE PACKAGE BODY P AS R NUMBER := 1; FUNCTION TWICE(N NUMBER) RETURN NUMBER IS BEGIN R := R + 1; RETURN N * 2; END; PROCEDURE INC(A NUMBER, B IN OUT NUMBER) IS BEGIN B := B + A; END; END P;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }, Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("BEGIN :1 := P.TWICE(21); :2 := P.R; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!((b[0].value.as_deref(), b[1].value.as_deref()), (Some("42"), Some("2")));
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("BEGIN :1 := P.TWICE(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("2"));
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("BEGIN :1 := P.R; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("3"));
+    let mut b = vec![Bind { value: Some("5".into()), kind: BindKind::Number }, Bind { value: Some("10".into()), kind: BindKind::Number }];
+    run("BEGIN P.INC(:1, :2); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[1].value.as_deref(), Some("15"));
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("DECLARE X NUMBER; BEGIN X := P.TWICE(3); :1 := X + P.R; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("10"));
+    drop_object("DROP PACKAGE P", &mut session, &options).unwrap();
+}
+
+/// SQL inside a stored procedure and a package member (LR 23, ch. 7, "Static SQL"; ch. 15,
+/// "CREATE PROCEDURE Statement", "CREATE PACKAGE BODY Statement"; Pro*COBOL Programmer's Guide
+/// 23, 6-16): resolved when the CREATE runs, with the parameters and the package variables as
+/// the bind variables of the answers, without a database; and the package variable written by
+/// SELECT INTO is kept in the session.
+#[test]
+fn sql_in_stored_subprograms_and_packages() {
+    use cobaltite_plsql::{create, Executed, Failed, Sql, Statement};
+    struct TestSql {
+        seen: Vec<(String, Vec<(String, Option<String>)>)>,
+    }
+    impl Sql for TestSql {
+        fn parse(&mut self, _text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+            Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            self.seen.push((s.written.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            let w = s.written.to_uppercase();
+            if s.query {
+                let rows = if w.contains("COUNT") {
+                    vec![vec![Bind { value: Some("2".into()), kind: BindKind::Number }]]
+                } else {
+                    vec![vec![Bind { value: Some("x".into()), kind: BindKind::Text }]]
+                };
+                return Ok(Executed { rows, count: 1 });
+            }
+            Ok(Executed { rows: Vec::new(), count: if w.starts_with("COMMIT") { 0 } else { 1 } })
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = TestSql { seen: Vec::new() };
+    create(
+        "CREATE OR REPLACE PROCEDURE P(A IN NUMBER, V OUT VARCHAR2) IS BEGIN INSERT INTO T (N) VALUES (A); SELECT S INTO V FROM T WHERE N = A; UPDATE T SET S = 'y' WHERE N = A; DELETE FROM T WHERE N = A; COMMIT; END;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run("DECLARE X VARCHAR2(10); BEGIN P(5, X); :1 := X; END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("x"));
+    assert!(sql.seen.iter().any(|(w, binds)| w.starts_with("INSERT INTO T ( N ) VALUES ( A )") && binds == &vec![("A".to_string(), Some("5".to_string()))]), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, _)| w.contains("SELECT S INTO V FROM T WHERE N = A")), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, _)| w.starts_with("UPDATE T")), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, _)| w.starts_with("DELETE FROM T")), "{:?}", sql.seen);
+    create("CREATE OR REPLACE PACKAGE PK AS R NUMBER := 4; PROCEDURE BUMP; END PK;", &mut sql, &mut session, &options).unwrap();
+    create(
+        "CREATE OR REPLACE PACKAGE BODY PK AS PROCEDURE BUMP IS BEGIN INSERT INTO T (N) VALUES (R); SELECT COUNT(*) INTO R FROM T; END; END PK;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN PK.BUMP; :1 := PK.R; END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("2"), "{:?}", sql.seen);
+    assert!(sql.seen.iter().any(|(w, binds)| w.starts_with("INSERT INTO T ( N ) VALUES ( R )") && binds == &vec![("R".to_string(), Some("4".to_string()))]), "{:?}", sql.seen);
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN :1 := PK.R; END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("2"));
+}
+
+/// Overloaded subprograms and packages (LR 23, ch. 8, "Overloading Subprogram Names" and "Overload
+/// Errors"; ch. 9, "Static Subprogram References"; ch. 15, "CREATE PACKAGE BODY Statement"): the
+/// package's overloads, its private ones (PLS-00302 outside), the specification's missing body
+/// (PLS-00323), duplicates (PLS-00305), functions of one parameter list and return types
+/// (PLS-00307), and the overloads of the session's stored subprograms.
+#[test]
+fn overloaded_subprograms_and_packages() {
+    use cobaltite_plsql::create;
+    let options = Options::default();
+    let mut session = Session::default();
+    create(
+        "CREATE OR REPLACE PACKAGE OVP AS R VARCHAR2(20); PROCEDURE P(X NUMBER); PROCEDURE P(X VARCHAR2); FUNCTION F(X NUMBER) RETURN NUMBER; FUNCTION F(X VARCHAR2) RETURN VARCHAR2; END OVP;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    create(
+        "CREATE OR REPLACE PACKAGE BODY OVP AS PROCEDURE P(X NUMBER) IS BEGIN R := 'pnum'; END; PROCEDURE P(X VARCHAR2) IS BEGIN R := 'pstr'; END; FUNCTION F(X NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END; FUNCTION F(X VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'a'; END; PROCEDURE HIDDEN(X NUMBER) IS BEGIN NULL; END; END OVP;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![
+        Bind { value: None, kind: BindKind::Text },
+        Bind { value: None, kind: BindKind::Text },
+        Bind { value: None, kind: BindKind::Number },
+        Bind { value: None, kind: BindKind::Text },
+    ];
+    run("BEGIN OVP.P(1); :1 := OVP.R; OVP.P('a'); :2 := OVP.R; :3 := OVP.F(1); :4 := OVP.F('a'); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b.iter().map(|x| x.value.as_deref()).collect::<Vec<_>>(), vec![Some("pnum"), Some("pstr"), Some("1"), Some("a")]);
+    let mut b = vec![];
+    let e = run("BEGIN OVP.HIDDEN(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00302") && format!("{e:?}").contains("component 'HIDDEN' must be declared"), "{e:?}");
+    // A specification's overload without a body in the body: PLS-00323.
+    create("CREATE OR REPLACE PACKAGE OVP2 AS PROCEDURE P(X NUMBER); PROCEDURE P(X VARCHAR2); END OVP2;", &mut NoSql, &mut session, &options).unwrap();
+    let e = create("CREATE OR REPLACE PACKAGE BODY OVP2 AS PROCEDURE P(X NUMBER) IS BEGIN NULL; END; END OVP2;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00323") && format!("{e:?}").contains("subprogram or cursor 'P' is declared in a package specification and must be defined in the package body"), "{e:?}");
+    // Duplicates of a signature: the specification ends the compilation; the body ignores the item.
+    let e = create("CREATE OR REPLACE PACKAGE OVP3 AS PROCEDURE P(X NUMBER); PROCEDURE P(X NUMBER); END OVP3;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00305") && format!("{e:?}").contains("PLS-00305: previous use of 'P' (at line 1)"), "{e:?}");
+    create("CREATE OR REPLACE PACKAGE OVP4 AS PROCEDURE P(X NUMBER); END OVP4;", &mut NoSql, &mut session, &options).unwrap();
+    let e = create("CREATE OR REPLACE PACKAGE BODY OVP4 AS PROCEDURE P(X NUMBER) IS BEGIN NULL; END; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; END OVP4;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00305") && format!("{e:?}").contains("PL/SQL: Item ignored"), "{e:?}");
+    // Functions which differ only in their return type: PLS-00307 at the call.
+    create("CREATE OR REPLACE PACKAGE OVP5 AS FUNCTION F(X NUMBER) RETURN NUMBER; FUNCTION F(X NUMBER) RETURN VARCHAR2; END OVP5;", &mut NoSql, &mut session, &options).unwrap();
+    create("CREATE OR REPLACE PACKAGE BODY OVP5 AS FUNCTION F(X NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END; FUNCTION F(X NUMBER) RETURN VARCHAR2 IS BEGIN RETURN 'a'; END; END OVP5;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    let e = run("BEGIN :1 := OVP5.F(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00307") && format!("{e:?}").contains("too many declarations of 'F' match this call"), "{e:?}");
+    // Stored subprograms of the session: overloads of different parameter lists; OR REPLACE
+    // replaces the overload of its signature; not OR REPLACE on the same signature is ORA-00955.
+    create("CREATE OR REPLACE PROCEDURE SP(X NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap();
+    create("CREATE OR REPLACE FUNCTION SP(X VARCHAR2) RETURN NUMBER IS BEGIN RETURN 5; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN SP(1); :1 := SP('a'); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("5"));
+    let e = create("CREATE PROCEDURE SP(X NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("ORA-00955"), "{e:?}");
+    create("CREATE OR REPLACE PROCEDURE SP(X NUMBER, Y NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut none: Vec<Bind> = Vec::new();
+    let e = run("BEGIN SP(1, 2, 3); END;", &mut none, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00306") && format!("{e:?}").contains("wrong number or types of arguments in call to 'SP'"), "{e:?}");
+}
+
+/// %ROWTYPE without a database (LR 23, ch. 14, "%ROWTYPE Attribute"; ch. 5, "Using %ROWTYPE"):
+/// the columns of a table and of the query of a cursor come from what the description of the
+/// input knows of a query (`Sql::describe`: an answer with `columns`); without that a %ROWTYPE
+/// of a table is refused with the reason. The fields are those of the record, and SELECT INTO
+/// and FETCH give a record its fields.
+#[test]
+fn rowtype_without_a_database() {
+    use cobaltite_plsql::{Column, Executed, Failed, Sql, Statement};
+    struct TestSql {
+        described: Vec<String>,
+        next: u64,
+        rows: Vec<Vec<Bind>>,
+    }
+    impl TestSql {
+        fn columns(&self, text: &str) -> cobaltite_plsql::Answered<Vec<Column>> {
+            let number = |name: &str, precision: Option<i64>, scale: Option<i64>| Column {
+                name: name.into(),
+                code: 2,
+                size: 22,
+                precision,
+                scale,
+                national: false,
+            };
+            let text_column = |name: &str| Column { name: name.into(), code: 1, size: 10, precision: None, scale: None, national: false };
+            let date = |name: &str| Column { name: name.into(), code: 12, size: 0, precision: None, scale: None, national: false };
+            let key = text.to_uppercase().split_whitespace().collect::<Vec<_>>().join(" ").replace(" ,", ",");
+            match key.as_str() {
+                "SELECT * FROM T" => Ok(vec![number("ID", Some(8), Some(2)), text_column("NAME"), date("D")]),
+                "SELECT ID AS X, NAME AS Y FROM T" => Ok(vec![number("X", None, None), text_column("Y")]),
+                other => Err(Failed::Refused(format!("the test description has no columns for {other}"))),
+            }
+        }
+    }
+    impl Sql for TestSql {
+        fn parse(&mut self, _text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+            Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+        }
+        fn describe(&mut self, text: &str) -> cobaltite_plsql::Answered<Vec<Column>> {
+            self.described.push(text.to_string());
+            self.columns(text)
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            if s.written.to_uppercase().contains("INTO R FROM T") {
+                return Ok(Executed {
+                    rows: vec![vec![
+                        Bind { value: Some("1".into()), kind: BindKind::Number },
+                        Bind { value: Some("one".into()), kind: BindKind::Text },
+                        Bind { value: Some("02-JAN-20".into()), kind: BindKind::Text },
+                    ]],
+                    count: 1,
+                });
+            }
+            Err(Failed::Refused(format!("the test has no rows for {}", s.written)))
+        }
+        fn open(&mut self, _s: &Statement) -> cobaltite_plsql::Answered<u64> {
+            self.next += 1;
+            Ok(self.next)
+        }
+        fn fetch(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<Option<Vec<Bind>>> {
+            Ok(self.rows.pop().map(|row| row))
+        }
+        fn close(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<()> {
+            Ok(())
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = TestSql { described: Vec::new(), next: 0, rows: Vec::new() };
+    // The fields of table%ROWTYPE are read and written, one record is assigned to another, and
+    // SELECT INTO gives the fields by position, a DATE too.
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run(
+        "DECLARE R T%ROWTYPE; S T%ROWTYPE; BEGIN SELECT ID, NAME, D INTO R FROM T WHERE ID = 1; S := R; S.ID := S.ID + 2; :1 := S.ID || '|' || S.NAME || '|' || TO_CHAR(S.D, 'YYYY-MM-DD') || '|' || R.ID; END;",
+        &mut b,
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("3|one|2020-01-02|1"));
+    assert!(sql.described.iter().any(|d| d == "SELECT * FROM T"), "{:?}", sql.described);
+    // cursor%ROWTYPE: the fields are the aliases of the query, and FETCH INTO the record gives
+    // them its row.
+    sql.rows.push(vec![Bind { value: Some("9".into()), kind: BindKind::Number }, Bind { value: Some("nine".into()), kind: BindKind::Text }]);
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run(
+        "DECLARE CURSOR c IS SELECT ID AS X, NAME AS Y FROM T; R c%ROWTYPE; BEGIN OPEN c; FETCH c INTO R; CLOSE c; :1 := R.X || '|' || R.Y; END;",
+        &mut b,
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("9|nine"));
+    assert!(sql.described.iter().any(|d| d.contains("SELECT ID AS X") && d.contains("NAME AS Y FROM T")), "{:?}", sql.described);
+    // cursor_variable%ROWTYPE of a strong REF CURSOR, whose row type is that of the table.
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run(
+        "DECLARE TYPE scv IS REF CURSOR RETURN T%ROWTYPE; V scv; R V%ROWTYPE; BEGIN R.ID := 4; R.NAME := 'four'; :1 := R.ID || '|' || R.NAME; END;",
+        &mut b,
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("4|four"));
+    // A weak cursor variable has no row type: PLS-00320, and the compilation ends.
+    let mut none: Vec<Bind> = Vec::new();
+    let e = run("DECLARE TYPE w IS REF CURSOR; V w; R V%ROWTYPE; BEGIN NULL; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00320") && format!("{e:?}").contains("Compilation unit analysis terminated"), "{e:?}");
+    // A table which the description does not know: refused with the reason.
+    let e = run("DECLARE R NOSUCH%ROWTYPE; BEGIN NULL; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    let Failed::Refused(why) = &e else { panic!("{e:?}") };
+    assert!(why.contains("%ROWTYPE of NOSUCH without a database") && why.contains("no columns for SELECT * FROM NOSUCH"), "{why}");
+    // A record among more than one target of SELECT INTO or FETCH: the errors of the compilation.
+    let e = run("DECLARE R T%ROWTYPE; V NUMBER; BEGIN SELECT ID, NAME, D INTO R, V FROM T; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00494") && format!("{e:?}").contains("ORA-03056"), "{e:?}");
+    let e = run("DECLARE CURSOR c IS SELECT ID FROM T; R T%ROWTYPE; V NUMBER; BEGIN FETCH c INTO R, V; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00597") && format!("{e:?}").contains("expression 'R' in the INTO list is of wrong type"), "{e:?}");
+}
+
+/// Stored subprograms with static SQL of DATE and RAW variables (LR 23, ch. 4, ch. 7):
+/// the SQL of a stored subprogram goes the same way as that of a block, so its DATE and RAW
+/// columns go into variables of those types.
+#[test]
+fn stored_subprogram_sql_of_date_and_raw() {
+    use cobaltite_plsql::{create, Checked, Executed, Sql, Statement};
+    struct Rows;
+    impl Sql for Rows {
+        fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<Checked> {
+            if text.contains("SELECT") {
+                Ok(Checked::Statement { columns: vec![12, 23] })
+            } else {
+                Ok(Checked::Statement { columns: Vec::new() })
+            }
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            if s.query {
+                Ok(Executed {
+                    rows: vec![vec![
+                        Bind { value: Some("31-JAN-24".into()), kind: BindKind::Text },
+                        Bind { value: Some("A1B2C3".into()), kind: BindKind::Text },
+                    ]],
+                    count: 1,
+                })
+            } else {
+                Ok(Executed { rows: Vec::new(), count: 0 })
+            }
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = Rows;
+    create(
+        "CREATE OR REPLACE PROCEDURE TY(O_D OUT DATE, O_R OUT RAW(3)) IS BEGIN SELECT DATE '2024-01-31', HEXTORAW('A1B2C3') INTO O_D, O_R FROM DUAL; END;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }, Bind { value: None, kind: BindKind::Number }];
+    run("DECLARE D DATE; R RAW(3); BEGIN TY(D, R); :1 := D; :2 := LENGTH(R); END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!((b[0].value.as_deref(), b[1].value.as_deref()), (Some("31-JAN-24"), Some("6")));
+}
+
+/// WHERE CURRENT OF in a stored subprogram (LR 23, ch. 14, UPDATE Statement Extensions;
+/// ch. 7, 7-53): a stored procedure with a cursor declared FOR UPDATE resolves the
+/// `WHERE CURRENT OF` at CREATE, its query gets the hidden ROWID column with a database, and the
+/// UPDATE which the procedure runs has `ROWID = :1` with that row of the cursor.
+#[test]
+fn where_current_of_in_a_stored_subprogram() {
+    use cobaltite_plsql::{create, Checked, Executed, Failed, Sql, Statement};
+    struct CursorSql {
+        seen: Vec<(String, Vec<(String, Option<String>)>)>,
+    }
+    impl Sql for CursorSql {
+        fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<Checked> {
+            let columns = if text.to_uppercase().contains("SELECT") { vec![2] } else { Vec::new() };
+            Ok(Checked::Statement { columns })
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            self.seen.push((s.text.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            Ok(Executed { rows: Vec::new(), count: 1 })
+        }
+        fn open(&mut self, s: &Statement) -> cobaltite_plsql::Answered<u64> {
+            self.seen.push((s.text.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            if !s.text.to_uppercase().contains("ROWID") {
+                return Err(Failed::Refused("the query of the cursor has no ROWID column".into()));
+            }
+            Ok(1)
+        }
+        fn fetch(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<Option<Vec<Bind>>> {
+            Ok(Some(vec![
+                Bind { value: Some("1".into()), kind: BindKind::Number },
+                Bind { value: Some("AAAR3sAAEAAAW0lAAA".into()), kind: BindKind::Text },
+            ]))
+        }
+        fn close(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<()> {
+            Ok(())
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = CursorSql { seen: Vec::new() };
+    create(
+        "CREATE OR REPLACE PROCEDURE UPD_ROW(O OUT NUMBER) IS CURSOR C IS SELECT N FROM T WHERE N = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; UPDATE T SET S = 'x' WHERE CURRENT OF C; O := SQL%ROWCOUNT; CLOSE C; END;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN UPD_ROW(:1); END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("1"));
+    assert!(sql.seen.iter().any(|(text, _)| text.contains("ROWID = :1")), "{:?}", sql.seen);
+    assert!(
+        sql.seen.iter().any(|(text, binds)| text.contains("ROWID = :1")
+            && binds == &vec![("ROWID".to_string(), Some("AAAR3sAAEAAAW0lAAA".to_string()))]),
+        "{:?}",
+        sql.seen
+    );
+}
+
+/// The database whose session has a time zone, as ALTER SESSION SET TIME_ZONE gives it; its
+/// statements of SQL it does not have.
+struct ZoneSql {
+    session: &'static str,
+    database: &'static str,
+}
+
+impl cobaltite_plsql::Sql for ZoneSql {
+    fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+        cobaltite_plsql::Sql::parse(&mut NoSql, text)
+    }
+    fn execute(&mut self, s: &cobaltite_plsql::Statement) -> cobaltite_plsql::Answered<cobaltite_plsql::Executed> {
+        cobaltite_plsql::Sql::execute(&mut NoSql, s)
+    }
+    fn session_timezone(&mut self) -> cobaltite_plsql::Answered<String> {
+        Ok(self.session.into())
+    }
+    fn database_timezone(&mut self) -> cobaltite_plsql::Answered<String> {
+        Ok(self.database.into())
+    }
+}
+
+/// A session at +02:00 and a database at +00:00, measured after ALTER SESSION SET TIME_ZONE =
+/// '+02:00' on Oracle Database Free 23.26.4 (docs/evidence.md#plsql-time-zones): TZR of a TIMESTAMP
+/// is +00:00 whatever the session's zone, and a text compared with a TIMESTAMP WITH LOCAL TIME ZONE
+/// is the session's wall clock.
+#[test]
+fn time_zones_of_the_session_and_the_database_in_a_block() {
+    let text = "DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+  d DATE := DATE '2024-03-10';
+  z TIMESTAMP WITH TIME ZONE;
+  w TIMESTAMP WITH LOCAL TIME ZONE;
+  q DATE;
+BEGIN
+  :1 := SESSIONTIMEZONE || '|' || DBTIMEZONE || '|' || TZ_OFFSET(SESSIONTIMEZONE) || '|' || TO_CHAR(CURRENT_TIMESTAMP, 'TZR') || '|' || TO_CHAR(SYSTIMESTAMP, 'TZR');
+  :2 := EXTRACT(TIMEZONE_HOUR FROM l) || '|' || EXTRACT(HOUR FROM l) || '|' || EXTRACT(HOUR FROM a) || '|' || EXTRACT(DAY FROM a) || '|' || EXTRACT(TIMEZONE_HOUR FROM CURRENT_TIMESTAMP) || '|' || EXTRACT(TIMEZONE_HOUR FROM SYSTIMESTAMP);
+  :3 := l;
+  :4 := TO_CHAR(l, 'TZR');
+  w := a; :5 := w;
+  w := t; :6 := w;
+  z := w; :7 := z;
+  q := l; :8 := TO_CHAR(q, 'YYYY-MM-DD HH24:MI:SS');
+  q := a; :9 := TO_CHAR(q, 'YYYY-MM-DD HH24:MI:SS');
+  :10 := t AT LOCAL;
+  :11 := a AT TIME ZONE '-05:00';
+  :12 := FROM_TZ(l, '+01:00');
+  :13 := CAST(l AS TIMESTAMP) || '|' || CAST(t AS TIMESTAMP WITH TIME ZONE) || '|' || CAST(d AS TIMESTAMP WITH TIME ZONE);
+  :14 := SYS_EXTRACT_UTC(t) || '|' || (a - l);
+  :15 := TO_CHAR(TRUNC(a), 'YYYY-MM-DD');
+  :16 := TO_CHAR(t, 'TZR') || '[' || TO_CHAR(l, 'TZR') || '][' || TO_CHAR(l, 'TZD') || ']';
+  :17 := CASE WHEN l = '10-MAR-24 03.30.00.000000 AM' THEN 'T' ELSE 'F' END;
+END;";
+    let mut binds: Vec<Bind> = (1..=17).map(|_| Bind { value: None, kind: BindKind::Text }).collect();
+    run(text, &mut binds, &mut ZoneSql { session: "+02:00", database: "+00:00" }, &mut Session::default(), &Options::default()).unwrap();
+    let got: Vec<&str> = binds.iter().map(|b| b.value.as_deref().unwrap_or("NULL")).collect();
+    assert_eq!(
+        got,
+        [
+            "+02:00|+00:00|+02:00|+02:00|+00:00",
+            "2|3|20|9|2|0",
+            "10-MAR-24 03.30.00.000000 AM",
+            "+02:00",
+            "09-MAR-24 10.00.00.000000 PM",
+            "10-MAR-24 01.30.00.000000 AM",
+            "10-MAR-24 01.30.00.000000 AM +02:00",
+            "2024-03-10 03:30:00",
+            "2024-03-10 01:30:00",
+            "10-MAR-24 01.30.00.000000000 AM +02:00",
+            "09-MAR-24 03.00.00.000000000 PM -05:00",
+            "10-MAR-24 03.30.00.000000000 AM +01:00",
+            "10-MAR-24 03.30.00.000000000 AM|10-MAR-24 01.30.00.000000000 AM +02:00|10-MAR-24 12.00.00.000000000 AM +02:00",
+            "09-MAR-24 11.30.00.000000000 PM|-000000000 05:30:00.000000000",
+            "2024-03-10",
+            "+00:00[+02:00][]",
+            "T",
+        ]
+    );
+}
+
+/// A session at -03:30, measured after ALTER SESSION SET TIME_ZONE = '-03:30' on Oracle Database
+/// Free 23.26.4 (docs/evidence.md#plsql-time-zones): a text without a zone takes the session's,
+/// the difference of a TIMESTAMP WITH LOCAL TIME ZONE and a TIMESTAMP is of their instants, and
+/// AT TIME ZONE keeps the instant.
+#[test]
+fn time_zones_in_a_session_west_of_utc() {
+    let text = "DECLARE
+  a TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +05:30';
+  l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-03-10 01:30:00 +00:00';
+  t TIMESTAMP := TIMESTAMP '2024-03-10 01:30:00';
+  z TIMESTAMP WITH TIME ZONE;
+BEGIN
+  z := '10-MAR-24 01.30.00.000000 AM'; :1 := z;
+  :2 := l - t;
+  :3 := t AT TIME ZONE '+01:00';
+  :4 := a AT TIME ZONE SESSIONTIMEZONE;
+  :5 := a AT TIME ZONE DBTIMEZONE;
+END;";
+    let mut binds: Vec<Bind> = (1..=5).map(|_| Bind { value: None, kind: BindKind::Text }).collect();
+    run(text, &mut binds, &mut ZoneSql { session: "-03:30", database: "+00:00" }, &mut Session::default(), &Options::default()).unwrap();
+    let got: Vec<&str> = binds.iter().map(|b| b.value.as_deref().unwrap_or("NULL")).collect();
+    assert_eq!(
+        got,
+        [
+            "10-MAR-24 01.30.00.000000 AM -03:30",
+            "-000000000 03:30:00.000000000",
+            "10-MAR-24 06.00.00.000000000 AM +01:00",
+            "09-MAR-24 04.30.00.000000000 PM -03:30",
+            "09-MAR-24 08.00.00.000000000 PM +00:00",
+        ]
+    );
+}
+
+/// A time zone region of the session is refused where a conversion needs its offset, with the
+/// reason: the offsets of a region are those of the time zone file of the database which the
+/// interpreter does not have (measured on Oracle Database Free 23.26.4: timezlrg_46.dat).
+#[test]
+fn a_session_time_zone_region_is_refused() {
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+    run("BEGIN :1 := SESSIONTIMEZONE; END;", &mut binds, &mut ZoneSql { session: "Europe/Paris", database: "+00:00" }, &mut Session::default(), &Options::default()).unwrap();
+    assert_eq!(binds[0].value.as_deref(), Some("Europe/Paris"));
+    let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+    let err = run(
+        "DECLARE l TIMESTAMP WITH LOCAL TIME ZONE := TIMESTAMP '2024-01-01 00:00:00 +00:00'; BEGIN :1 := l; END;",
+        &mut binds,
+        &mut ZoneSql { session: "Europe/Paris", database: "+00:00" },
+        &mut Session::default(),
+        &Options::default(),
+    )
+    .unwrap_err();
+    match err {
+        Failed::Refused(m) => {
+            assert!(m.contains("the time zone of the session Europe/Paris: a time zone region"), "{m}");
+            assert!(m.contains("time zone file of the database"), "{m}");
+        }
+        other => panic!("{other:?}"),
+    }
+}

@@ -5,7 +5,7 @@ use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, 
 
 use crate::areas::assigned;
 use crate::data::description_of;
-use crate::numbers::{field_type, floating_constant, power, shown, Num, Type, PRIMARY, UNARY};
+use crate::numbers::{field_type, floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
 use crate::stored::Format;
@@ -108,16 +108,10 @@ impl Translator<'_> {
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
         Ok(match o {
-            Operand::Text(t) if !t.is_ascii() => {
-                return self.no("characters other than ASCII in data: one can take several bytes in COBOL");
-            }
-            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => return self.no("national literals"),
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Text::constant(t),
             Operand::Text(t) => Text::constant(t),
             Operand::Number(n, digits) => {
                 Text::constant(format!("{:0width$}", n.value.unsigned_abs(), width = *digits as usize).as_bytes())
-            }
-            Operand::Figurative(Figurative::All(t)) if !t.is_ascii() => {
-                return self.no("characters other than ASCII in data");
             }
             Operand::Figurative(f) => Text::constant(&figurative_bytes(f, size)),
             Operand::Item(p) => self.text_of(p)?,
@@ -182,9 +176,6 @@ impl Translator<'_> {
             Figurative::All(t) => t.clone(),
             _ => figurative_bytes(f, 1),
         };
-        if !one.is_ascii() && one != [0xFF] {
-            return self.no("characters other than ASCII in data");
-        }
         let code = match one.len() {
             1 => format!("{}.repeat({length})", quoted(&one)),
             n => format!("{}.repeat(({length}) / {n} + 1)", quoted(&one)),
@@ -294,15 +285,18 @@ impl Translator<'_> {
         let Kind::Edited(e) = &*from.kind else { unreachable!("an edited item") };
         let picture = from.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref());
         let Some((digits, scale)) = picture.map(|p| (p.digits, p.scale)) else { return self.no(format!("the PICTURE of {}", from.name)) };
-        let Ok(decimals) = u32::try_from(scale) else {
-            return self.no(format!("MOVE of the edited {}, which has P in its picture, to a number", from.name));
-        };
         if floating_of(to).is_some() {
             return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
         }
         let text = self.text_of(from)?.full;
         let code = format!("Cobol.deEdit({text}, {}, {scale})", quoted(e.symbol_codes().as_bytes()));
-        let value = Num::new(code, PRIMARY, Type::Big, power(digits) - 1, decimals, true);
+        // With P at its end the number which it shows is its digits times 10^-scale, which
+        // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of
+        // the interpreter; as an integer it has the zeros which P stands for.
+        let value = match scale < 0 {
+            true => Num::new(format!("{code}.setScale(0)"), PRIMARY, Type::Big, (power(digits) - 1).saturating_mul(power(scale.unsigned_abs())), 0, true),
+            false => Num::new(code, PRIMARY, Type::Big, power(digits) - 1, scale as u32, true),
+        };
         let target = self.path(to)?;
         if number_of(to).is_none() {
             return Ok(assigned(&target, &self.edited(value, to)));
@@ -332,6 +326,9 @@ impl Translator<'_> {
                 _ => self.text(from, known.unwrap_or(1))?,
             };
             return self.moved_text(text, to);
+        }
+        if to.part.is_none() && to.cut.is_none() && !self.is_group(to) && matches!(&*to.kind, Kind::National | Kind::RightNational) {
+            return self.moved_national(from, to);
         }
         // Characters to a number with RM of Micro Focus, as to an item justified right, see `move_to`
         // in cobaltite-ir.
@@ -408,6 +405,52 @@ impl Translator<'_> {
         }
         let text = self.text(from, to.size)?;
         self.moved_text(text, to)
+    }
+
+    /// Whether an operand is national characters (`Kind::is_national`, `Operand::National`).
+    fn is_national_operand(&self, o: &Operand) -> bool {
+        match o {
+            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => true,
+            Operand::Item(p) => p.kind.is_national(),
+            _ => false,
+        }
+    }
+
+    /// `MOVE from TO to` where `to` holds national characters in UTF-16 with the first byte first
+    /// (cobaltite-runtime `moves::move_to`, `Kind::National` and `Kind::RightNational`).
+    fn moved_national(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let target = self.path(to)?;
+        let (size, right) = (to.size, matches!(&*to.kind, Kind::RightNational));
+        let code = match from {
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => format!("Cobol.nationalPad({}, {size}, {right})", quoted(t)),
+            Operand::Figurative(f) => match f {
+                Figurative::Space => format!("Cobol.nationalOf(\" \".repeat({}), {size}, {right})", size / 2),
+                Figurative::Zero => format!("Cobol.nationalOf(\"0\".repeat({}), {size}, {right})", size / 2),
+                Figurative::Quote => format!("Cobol.nationalOf(\"\\\"\".repeat({}), {size}, {right})", size / 2),
+                Figurative::HighValue => format!("Cobol.nationalPad({}.repeat({}), {size}, {right})", quoted(&[0xFF, 0xFF]), size / 2),
+                Figurative::LowValue => format!("Cobol.nationalPad({}.repeat({}), {size}, {right})", quoted(&[0, 0]), size / 2),
+                _ => return self.no(format!("MOVE of this figurative constant to the national item {}", to.name)),
+            },
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {size}, {right})", self.text_of(p)?.full),
+            _ => {
+                let text = self.text(from, size)?;
+                format!("Cobol.nationalOf({}, {size}, {right})", text.full)
+            }
+        };
+        Ok(assigned(&target, &code))
+    }
+
+    /// An operand of a comparison with national characters: its bytes as a Java string, and whether
+    /// they are national ones already.
+    fn national_side(&mut self, o: &Operand) -> Result<(String, bool)> {
+        match o {
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok((quoted(t), true)),
+            Operand::Item(p) if p.kind.is_national() => Ok((self.text_of(p)?.full, true)),
+            _ => {
+                let text = self.text(o, 1)?;
+                Ok((text.full, false))
+            }
+        }
     }
 
     /// A text in the part of an item.
@@ -558,17 +601,41 @@ impl Translator<'_> {
         if let Some(value) = unsupported {
             return self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", value));
         }
-        if let Some(field) = self.shown_field(n, p)? {
+        // Of a number with P its field has only the digits: that is what DISPLAY shows.
+        let stored = storage(*n);
+        if let Some(field) = self.shown_field(&stored, p)? {
             return Ok(field.replacen("showField", "displayField", 1));
         }
-        if field_type(n, p.size).is_none() {
+        if field_type(&stored, p.size).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
         }
         let path = self.path(p)?;
-        Ok(match n.repr {
-            Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(n).expect("has a type")),
-            _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(n, p.size)),
+        Ok(match stored.repr {
+            Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(&stored).expect("has a type")),
+            _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(&stored, p.size)),
         })
+    }
+
+    /// What DISPLAY shows of a number with P in its picture, which can be read
+    /// (run.display-numbers = "readable"): its digits, with the zeros which P
+    /// stands for or the point before them, as the interpreter shows it
+    /// (`display` in moves.rs of cobaltite-runtime). A zoned field which is no
+    /// number is shown as it is.
+    fn shown_scaled(&mut self, n: &Number, p: &Place) -> Result<String> {
+        let stored = storage(*n);
+        if field_type(&stored, p.size).is_none() {
+            return self.no(format!("the PICTURE of {}", p.name));
+        }
+        let mut picture = crate::numbers::shown_scaled(n, p.size);
+        if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) {
+            picture = picture.replace('S', "") + "+";
+        }
+        let path = self.path(p)?;
+        if let Some(text) = self.tested_text(p, &path).filter(|_| matches!(n.repr, Repr::Zoned(_))) {
+            let Some(digits) = crate::stored::picture(&stored) else { return self.no(format!("the PICTURE of {}", p.name)) };
+            return Ok(format!("Cobol.showScaledField({}, {digits}, \"{picture}\", {})", text.full, n.scale));
+        }
+        Ok(format!("Cobol.showScaled({path}, \"{picture}\", {})", n.scale))
     }
 
     /// What DISPLAY shows of a number for Micro Focus (run.display-numbers = "micro-focus"):
@@ -600,11 +667,8 @@ impl Translator<'_> {
 
     pub fn displayed(&mut self, o: &Operand) -> Result<String> {
         match o {
-            Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => match std::str::from_utf8(t) {
-                Ok(s) if !s.is_ascii() => Ok(format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))),
-                _ => Ok(quoted(t)),
-            },
-            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => self.no("national literals"),
+            Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => Ok(quoted(t)),
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok(quoted(t)),
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_)) => self.shown_pointer(p),
             Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus && floating_of(p).is_some_and(|k| !k.is_hexadecimal()) => Ok(format!("Cobol.showWithExponent({})", self.path(p)?)),
@@ -623,6 +687,7 @@ impl Translator<'_> {
                 self.no(format!("DISPLAY of {}, which has decimals, with DECIMAL-POINT IS COMMA", p.name))
             }
             Operand::Item(p) => match number_of(p) {
+                Some(n) if is_scaled(&n) && style(&self.ir.rules) == Style::Readable => self.shown_scaled(&n, p),
                 Some(n) if matches!(n.repr, Repr::Integer { .. }) && self.with_decimals(p).is_some() => {
                     let described = self.with_decimals(p).expect("has them");
                     if field_type(&described, p.size).is_none() {
@@ -655,8 +720,15 @@ impl Translator<'_> {
     // -- conditions ----------------------------------------------------------
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
-        let checks = self.condition_checks(c)?;
+        let mut checks: Vec<String> = Vec::new();
+        if let Some(found) = self.condition_checks(c)? {
+            checks.push(found);
+        }
+        if let Some(found) = self.unknown_condition_checks(c)? {
+            checks.push(found);
+        }
         let test = self.test_itself(c, negated)?;
+        let checks = (!checks.is_empty()).then(|| checks.join(" && "));
         Ok(match checks {
             Some(checks) => Test { code: format!("{checks} && {}", test.at(AND)), precedence: AND },
             None => test,
@@ -670,6 +742,7 @@ impl Translator<'_> {
         let relation = |r: &Relation| if negated { r.inverse() } else { *r };
         Ok(match c {
             Condition::Always(b) => Test { code: (*b != negated).to_string(), precedence: SIMPLE },
+            Condition::Observed { inner, .. } => self.test(inner, negated)?,
             Condition::Not(c) => self.test(c, !negated)?,
             Condition::And(a, b) | Condition::Or(a, b) => {
                 let is_and = matches!(c, Condition::And(..));
@@ -695,6 +768,11 @@ impl Translator<'_> {
                 compare_numbers(a, relation(r), b)
             }
             Condition::Texts(a, r, b) => {
+                if self.is_national_operand(a) || self.is_national_operand(b) {
+                    let (a_code, a_national) = self.national_side(a)?;
+                    let (b_code, b_national) = self.national_side(b)?;
+                    return Ok(Test::relation(format!("Cobol.compareNational({a_code}, {a_national}, {b_code}, {b_national})"), relation(r), "0"));
+                }
                 let sizes = (self.known_size(a)?, self.known_size(b)?);
                 let depends = |o: &Operand| matches!(o, Operand::Figurative(f) if *f != Figurative::Space);
                 if (depends(a) && sizes.1.is_none()) || (depends(b) && sizes.0.is_none()) {

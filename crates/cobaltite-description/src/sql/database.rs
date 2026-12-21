@@ -16,7 +16,7 @@
 use crate::Cell;
 use cobaltite_runtime::Decimal;
 
-pub use cobaltite_plsql::{Answered, Bind, Failed};
+pub use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed, LobType};
 
 /// Where a FETCH moves a scrollable cursor (Pro*COBOL Programmer's Guide 23, 5.6.1.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,6 +57,94 @@ pub enum TableKind {
     Varchar2,
 }
 
+/// The type of the LOB of a locator (Pro*COBOL Programmer's Guide 10.2, 13-2, 13-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LobKind {
+    Blob,
+    Clob,
+    Nclob,
+    Bfile,
+}
+
+/// A column of INTO which locators of LOBs get: the handle of the locator of each row, from the
+/// first, one for a scalar and one for each element of a host table (Pro*COBOL Programmer's Guide
+/// 10.2, 7-5, 13-5, 13-6). A row beyond them gets no LOB.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LobInto {
+    pub handles: Vec<u64>,
+    pub kind: LobKind,
+}
+
+/// What a LOB holds: the bytes of a BLOB or a BFILE, the characters of a CLOB or an NCLOB.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LobData {
+    Bytes(Vec<u8>),
+    Text(String),
+}
+
+/// A statement of LOBs, for the LOBs of the database, each by the handle of its locator
+/// (Pro*COBOL Programmer's Guide 10.2, 13-8 to 13-19). An offset counts from 1, an offset and
+/// an amount in characters of a CLOB or an NCLOB, and in bytes of a BLOB or a BFILE.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LobOp {
+    /// The locator is freed, or gets another LOB: the database keeps nothing for it.
+    Forget(u64),
+    /// ALLOCATE: the LOB of the locator is empty, and of no table (13-5).
+    Initialize(u64, LobKind),
+    /// ASSIGN: `to` gets a copy of the locator `from` (13-9).
+    Assign { from: u64, to: u64, kind: LobKind },
+    /// CREATE TEMPORARY and FREE TEMPORARY (13-10, 13-13).
+    CreateTemporary(u64, LobKind),
+    FreeTemporary(u64),
+    /// The attributes of DESCRIBE (Table 13-3).
+    Length(u64),
+    ChunkSize(u64),
+    IsOpen(u64),
+    IsTemporary(u64),
+    FileExists(u64),
+    FileName(u64),
+    /// READ: up to `amount` from `at` (13-15).
+    Read { handle: u64, at: u64, amount: u64 },
+    /// WRITE: at `at`, or at the end with APPEND (13-17).
+    Write { handle: u64, at: Option<u64>, data: LobData },
+    Trim { handle: u64, length: u64 },
+    /// OPEN, READ WRITE or READ ONLY, and CLOSE (13-9, 13-14).
+    Open { handle: u64, write: bool },
+    Close(u64),
+    /// APPEND: `from` at the end of `to` (13-8).
+    Append { from: u64, to: u64 },
+    /// COPY and LOAD FROM FILE: `amount` from `from_at` of `from` to `to_at` of `to` (13-10,
+    /// 13-14), where `from` is a BFILE for LOAD.
+    Copy { from: u64, to: u64, amount: u64, from_at: u64, to_at: u64 },
+    Load { from: u64, to: u64, amount: u64, from_at: u64, to_at: u64 },
+    /// ERASE: `amount` from `at`; what it erased (13-11).
+    Erase { handle: u64, amount: u64, at: u64 },
+    /// FILE SET and FILE CLOSE ALL (13-12, 13-13).
+    FileSet { handle: u64, directory: String, filename: String },
+    FileCloseAll,
+}
+
+/// What a host variable of INTO of RETURNING ... INTO gets (Pro*COBOL Programmer's Guide 10.2,
+/// 5-7): a NUMBER, a text, or the LOB of a locator, by the handle of the locator (13-5, 13-8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Returning {
+    Number,
+    Text,
+    Boolean,
+    Lob(u64, LobKind),
+}
+
+/// What a [`LobOp`] gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LobDone {
+    Nothing,
+    Count(u64),
+    Flag(bool),
+    Data(LobData),
+    /// The alias of the DIRECTORY and the FILENAME of a BFILE.
+    Names(String, String),
+}
+
 /// A column of the select list of a query, as the database describes it without executing the
 /// query (OCI Developer's Guide 19c, Table 8-13, "Attributes of Columns of Tables or Views").
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,7 +153,9 @@ pub struct Described {
     /// The internal datatype of Pro*COBOL Programmer's Guide 10.2, Table 11-1 on 11-11.
     pub code: i32,
     /// The maximum size in bytes, OCI_ATTR_DATA_SIZE: of strings and raws, and 22 for a NUMBER;
-    /// 0 for the others, of which Table 8-13 does not tell it.
+    /// 0 for the others, of which Table 8-13 does not tell it. For NCHAR and NVARCHAR2, the
+    /// length in characters instead, as `OCTET_LENGTH` gives the bytes (Pro*COBOL Programmer's
+    /// Guide 10.2, Table 10-4 on 10-12, 10-13).
     pub size: i64,
     /// Of a NUMBER, as the database gives them: a precision of 0 for one without a precision
     /// (OCI_ATTR_PRECISION, OCI_ATTR_SCALE).
@@ -73,6 +163,11 @@ pub struct Described {
     pub scale: Option<i64>,
     /// Whether it can be NULL (OCI_ATTR_IS_NULL).
     pub nullable: bool,
+    /// NCHAR or NVARCHAR2, whose `size` is in characters: NATIONAL_CHARACTER is 2 for them, and
+    /// 1 for the other character columns (10-13, Table 10-5).
+    pub national: bool,
+    /// For a national column, its size in bytes (OCI_ATTR_DATA_SIZE), for OCTET_LENGTH.
+    pub octets: Option<i64>,
 }
 
 /// What executes the statements, one after the other, in a transaction until COMMIT or
@@ -91,49 +186,402 @@ pub trait Database {
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
+    /// A block of PL/SQL or another statement, as [`Database::execute`]; the interpreter of
+    /// PL/SQL without a database takes the statements of SQL of a block to `answers`, the answers
+    /// of the description of the input.
+    fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+        let _ = answers;
+        self.execute(text, binds)
+    }
     /// A block of PL/SQL, or CALL, with host tables or cursor variables: one [`Bound`] for each bind variable of
     /// `text`, in order. They are bound to PL/SQL tables of `INDEX BY BINARY_INTEGER` (Pro*COBOL
     /// Programmer's Guide 10.2, 6-10 to 6-13), and the block changes each table to the elements
     /// which the PL/SQL table has after it. The rows which it changed (SQLERRD(3)): 1 for a block.
     fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64>;
+    /// A block of PL/SQL or CALL with host tables, as [`Database::execute_block`]; the interpreter
+    /// of PL/SQL without a database takes the statements of SQL of a block to `answers`, the
+    /// answers of the description of the input, as [`Database::execute_answered`] does.
+    fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+        let _ = answers;
+        self.execute_block(text, binds)
+    }
     /// INSERT, UPDATE, DELETE or MERGE with host tables: one execution for all `rows`, each with
     /// the binds of one element of the tables (Pro*COBOL Programmer's Guide 10.2, 7-9 to 7-12).
     /// The rows which it processed, also when it stopped at an error, which is then the second
     /// (7-6).
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>);
     /// INSERT, UPDATE or DELETE with RETURNING ... INTO, whose bind variables are `binds` and
-    /// then one for each host variable of INTO, `true` for a NUMBER: the rows which it changed,
-    /// and for each of them what it returned, NULL as `None`.
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
+    /// then one for each host variable of INTO ([`Returning`]): the rows which it changed, and
+    /// for each of them what it returned, NULL as `None`; a locator as an empty text for a LOB.
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
+    /// As [`Database::returning`] for the RETURNING INTO statement of a block of PL/SQL (LR 23,
+    /// ch. 14, "RETURNING INTO Clause"): when the statement returned more rows than `kept`,
+    /// which PL/SQL tells as ORA-01422, the statement's changes are undone, as PL/SQL rolls back
+    /// a statement which fails, and `count` with no row is given back for the caller to raise
+    /// it. `kept` is 1 for a statement of its own and for the first iteration of a FORALL, and 0
+    /// for the later iterations of a FORALL (measured on Oracle AI Database 26ai Free 23.26.4).
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], _kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.returning(text, binds, into)
+    }
+    /// As [`Database::returning`] for RETURNING BULK COLLECT INTO collections (LR 23, ch. 13,
+    /// "BULK COLLECT Clause"): every row which the statement processed, with no ORA-01422 for
+    /// more than one, and the statement's changes kept, unless it processed more rows than
+    /// `held`, the rows which the target collections hold (the smallest LIMIT of a varray among
+    /// them): then PL/SQL raises ORA-22165 and the changes are undone, as PL/SQL undoes a
+    /// statement which fails (measured on Oracle Free 23.26.4). Without a savepoint to go back
+    /// to, the default keeps them.
+    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], _held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.returning(text, binds, into)
+    }
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
-    /// [`Database::scroll`] fetches in any order.
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()>;
+    /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
+    /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators.
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()>;
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
     fn describe(&mut self, text: &str) -> Answered<Vec<Described>>;
     /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
-    /// when there is none there.
-    fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>>;
+    /// when there is none there. The columns of `into` which are locators of LOBs, by their handles,
+    /// get the LOBs of the row, which the database keeps for the handle of the row: a column of a
+    /// locator as NULL, or an empty text (Pro*COBOL Programmer's Guide 10.2, 7-5, 13-5, 13-8).
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>>;
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
-    /// no more.
-    fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<Cell>>>;
+    /// no more. `into` as of [`Database::scroll`].
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>>;
     fn close(&mut self, cursor: &str) -> Answered<()>;
     fn commit(&mut self) -> Answered<()>;
     fn rollback(&mut self) -> Answered<()>;
     /// RELEASE of COMMIT and ROLLBACK: after that, it is not connected.
     fn disconnect(&mut self) -> Answered<()>;
+    /// The ROWID of the last row which the last statement inserted, updated, deleted or selected,
+    /// as the database gives it; `None` if it gave none.
+    fn last_rowid(&self) -> Option<String>;
+    /// A statement of LOBs.
+    fn lob(&mut self, op: LobOp) -> Answered<LobDone>;
 }
 
-/// The database of `[database]`, before CONNECT, with the interpreter of PL/SQL for its blocks if
-/// it says `plsql = "interpreter"`; `release` is that of Pro*COBOL, for the interpreter.
-pub fn open(d: &crate::Database, release: u16) -> Result<Box<dyn Database>, String> {
-    #[cfg(feature = "oracle")]
-    let database: Result<Box<dyn Database>, String> = Ok(Box::new(super::oracle::Oracle::new(d.default.clone())));
-    #[cfg(not(feature = "oracle"))]
-    let database: Result<Box<dyn Database>, String> = Err("not supported: the description of the input has a database, but this was built without Oracle (the cargo feature \"oracle\")".into());
-    match d.interpreter {
-        true => Ok(Box::new(super::interpreted::Interpreted::new(Some(database?), release)?)),
-        false => database,
+/// The database of `[database]`, before CONNECT: Oracle Database at `connect`, with the
+/// interpreter of PL/SQL of the version of `kind` for its blocks if it says
+/// `plsql = "interpreter"`, which without `connect` executes only the blocks.
+pub fn open(d: &crate::Database) -> Result<Box<dyn Database>, String> {
+    let database = match &d.connect {
+        Some(connect) => Some(logged(oracle(connect, d.version)?)?),
+        None => None,
+    };
+    match (d.plsql, database) {
+        (crate::Plsql::Interpreter, database) => {
+            let version = d.version.expect("plsql = \"interpreter\" has the version of kind");
+            Ok(Box::new(super::interpreted::Interpreted::new(database, version)))
+        }
+        (_, Some(database)) => Ok(database),
+        (_, None) => unreachable!("without connect only the blocks of plsql = \"interpreter\" are for the database"),
+    }
+}
+
+/// COBALTITE_DATABASE_LOG: a file into which what is asked of the database is written (see [`Logged`]).
+fn logged(inner: Box<dyn Database>) -> Result<Box<dyn Database>, String> {
+    match std::env::var_os("COBALTITE_DATABASE_LOG") {
+        Some(file) => {
+            let out = std::fs::OpenOptions::new().create(true).append(true).open(&file).map_err(|e| format!("the log of the database {}: {e}", file.to_string_lossy()))?;
+            Ok(Box::new(Logged { inner, out }))
+        }
+        None => Ok(inner),
+    }
+}
+
+#[cfg(feature = "oracle")]
+fn oracle(connect: &str, version: Option<u16>) -> Result<Box<dyn Database>, String> {
+    Ok(Box::new(super::oracle::Oracle::new(connect.to_string(), version)))
+}
+
+#[cfg(not(feature = "oracle"))]
+fn oracle(_: &str, _: Option<u16>) -> Result<Box<dyn Database>, String> {
+    Err("not supported: the description of the input has connect of [database], but this was built without Oracle (the cargo feature \"oracle\")".into())
+}
+
+/// Each thing which is asked of `inner`, written as a line of JSON into the file of the
+/// environment variable COBALTITE_DATABASE_LOG, so that a test sees what is sent to the
+/// database: the Java runtime writes the same with the system property cobaltite.database.log
+/// (crates/cobaltite-java/src/CobolDatabase.java), and the two have to send the same.
+struct Logged {
+    inner: Box<dyn Database>,
+    out: std::fs::File,
+}
+
+/// A value of the log.
+enum Json<'a> {
+    Null,
+    Text(&'a str),
+    Owned(String),
+    Bool(bool),
+    Number(u64),
+    List(Vec<Json<'a>>),
+}
+
+impl Json<'_> {
+    fn write(&self, out: &mut String) {
+        match self {
+            Json::Null => out.push_str("null"),
+            Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            Json::Number(n) => out.push_str(&n.to_string()),
+            Json::Text(t) => quote(t, out),
+            Json::Owned(t) => quote(t, out),
+            Json::List(items) => {
+                out.push('[');
+                for (i, item) in items.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    item.write(out);
+                }
+                out.push(']');
+            }
+        }
+    }
+}
+
+/// A text as a JSON string.
+fn quote(t: &str, out: &mut String) {
+    out.push('"');
+    for c in t.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+fn text_or_null(v: Option<&str>) -> Json<'_> {
+    v.map_or(Json::Null, Json::Text)
+}
+
+/// The name of a `BindKind` in the log: Text, Number, Date, Boolean, or the kind of a LOB.
+fn kind_name(kind: BindKind) -> &'static str {
+    match kind {
+        BindKind::Text => "Text",
+        BindKind::Number => "Number",
+        BindKind::Date => "Date",
+        BindKind::Boolean => "Boolean",
+        BindKind::Raw => "Raw",
+        BindKind::Locator(kind) => lob_kind_name(match kind {
+            LobType::Blob => LobKind::Blob,
+            LobType::Clob => LobKind::Clob,
+            LobType::Nclob => LobKind::Nclob,
+            LobType::Bfile => LobKind::Bfile,
+        }),
+    }
+}
+
+/// The name of the kind of a LOB in the log: Blob, Clob, Nclob or Bfile.
+fn lob_kind_name(kind: LobKind) -> &'static str {
+    match kind {
+        LobKind::Blob => "Blob",
+        LobKind::Clob => "Clob",
+        LobKind::Nclob => "Nclob",
+        LobKind::Bfile => "Bfile",
+    }
+}
+
+fn binds_json(binds: &[Bind]) -> Json<'_> {
+    Json::List(binds.iter().map(|b| Json::List(vec![text_or_null(b.value.as_deref()), Json::Text(kind_name(b.kind))])).collect())
+}
+
+/// The locator of each column of INTO: `null`, or the kind of its LOB and the handles of its
+/// locator, one for a scalar and one for each element of a host table.
+fn locators_json(into: &[Option<LobInto>]) -> Json<'_> {
+    Json::List(
+        into.iter()
+            .map(|o| match o {
+                None => Json::Null,
+                Some(LobInto { handles, kind }) => Json::List(vec![
+                    Json::Text(lob_kind_name(*kind)),
+                    Json::List(handles.iter().map(|&h| Json::Number(h)).collect()),
+                ]),
+            })
+            .collect(),
+    )
+}
+
+/// Bytes as hexadecimal, two digits for each.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// A statement of LOBs as the log writes it: its name, and its fields.
+fn lob_json(op: &LobOp) -> Vec<Json<'_>> {
+    match *op {
+        LobOp::Forget(handle) => vec![Json::Text("Forget"), Json::Number(handle)],
+        LobOp::Initialize(handle, kind) => vec![Json::Text("Initialize"), Json::Number(handle), Json::Text(lob_kind_name(kind))],
+        LobOp::Assign { from, to, kind } => vec![Json::Text("Assign"), Json::Number(from), Json::Number(to), Json::Text(lob_kind_name(kind))],
+        LobOp::CreateTemporary(handle, kind) => vec![Json::Text("CreateTemporary"), Json::Number(handle), Json::Text(lob_kind_name(kind))],
+        LobOp::FreeTemporary(handle) => vec![Json::Text("FreeTemporary"), Json::Number(handle)],
+        LobOp::Length(handle) => vec![Json::Text("Length"), Json::Number(handle)],
+        LobOp::ChunkSize(handle) => vec![Json::Text("ChunkSize"), Json::Number(handle)],
+        LobOp::IsOpen(handle) => vec![Json::Text("IsOpen"), Json::Number(handle)],
+        LobOp::IsTemporary(handle) => vec![Json::Text("IsTemporary"), Json::Number(handle)],
+        LobOp::FileExists(handle) => vec![Json::Text("FileExists"), Json::Number(handle)],
+        LobOp::FileName(handle) => vec![Json::Text("FileName"), Json::Number(handle)],
+        LobOp::Read { handle, at, amount } => vec![Json::Text("Read"), Json::Number(handle), Json::Number(at), Json::Number(amount)],
+        LobOp::Write { ref handle, ref at, ref data } => {
+            let data = match data {
+                LobData::Bytes(b) => Json::List(vec![Json::Text("Bytes"), Json::Owned(hex(b))]),
+                LobData::Text(t) => Json::List(vec![Json::Text("Text"), Json::Text(t)]),
+            };
+            vec![Json::Text("Write"), Json::Number(*handle), at.map_or(Json::Null, Json::Number), data]
+        }
+        LobOp::Trim { handle, length } => vec![Json::Text("Trim"), Json::Number(handle), Json::Number(length)],
+        LobOp::Open { handle, write } => vec![Json::Text("Open"), Json::Number(handle), Json::Bool(write)],
+        LobOp::Close(handle) => vec![Json::Text("Close"), Json::Number(handle)],
+        LobOp::Append { from, to } => vec![Json::Text("Append"), Json::Number(from), Json::Number(to)],
+        LobOp::Copy { from, to, amount, from_at, to_at } => {
+            vec![Json::Text("Copy"), Json::Number(from), Json::Number(to), Json::Number(amount), Json::Number(from_at), Json::Number(to_at)]
+        }
+        LobOp::Load { from, to, amount, from_at, to_at } => {
+            vec![Json::Text("Load"), Json::Number(from), Json::Number(to), Json::Number(amount), Json::Number(from_at), Json::Number(to_at)]
+        }
+        LobOp::Erase { handle, amount, at } => vec![Json::Text("Erase"), Json::Number(handle), Json::Number(amount), Json::Number(at)],
+        LobOp::FileSet { ref handle, ref directory, ref filename } => vec![Json::Text("FileSet"), Json::Number(*handle), Json::Text(directory), Json::Text(filename)],
+        LobOp::FileCloseAll => vec![Json::Text("FileCloseAll")],
+    }
+}
+
+impl Logged {
+    fn log(&mut self, items: Vec<Json>) {
+        use std::io::Write;
+        let mut line = String::new();
+        Json::List(items).write(&mut line);
+        line.push('\n');
+        // The log is for tests: one which cannot be written shows in what they compare.
+        let _ = self.out.write_all(line.as_bytes());
+    }
+}
+
+impl Database for Logged {
+    fn at(&mut self, connection: &str) {
+        self.log(vec![Json::Text("at"), Json::Text(connection)]);
+        self.inner.at(connection)
+    }
+
+    fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
+        self.log(vec![Json::Text("connect"), Json::Text(user), text_or_null(using)]);
+        self.inner.connect(user, password, using)
+    }
+
+    fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
+        self.log(vec![Json::Text("execute"), Json::Text(text), binds_json(binds)]);
+        self.inner.execute(text, binds)
+    }
+
+    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
+        let all = binds
+            .iter()
+            .map(|b| match b {
+                Bound::One(b) => Json::List(vec![text_or_null(b.value.as_deref()), Json::Text(kind_name(b.kind))]),
+                Bound::Cursor(name) => Json::List(vec![Json::Text("cursor"), Json::Text(name)]),
+                Bound::Table { kind, elements } => {
+                    let kind = match kind {
+                        TableKind::Number => "Number",
+                        TableKind::Char => "Char",
+                        TableKind::Varchar2 => "Varchar2",
+                    };
+                    Json::List(vec![Json::Text(kind), Json::List(elements.iter().map(|e| text_or_null(e.as_deref())).collect())])
+                }
+            })
+            .collect();
+        self.log(vec![Json::Text("execute_block"), Json::Text(text), Json::List(all)]);
+        self.inner.execute_block(text, binds)
+    }
+
+    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+        self.log(vec![Json::Text("execute_many"), Json::Text(text), Json::List(rows.iter().map(|r| binds_json(r)).collect())]);
+        self.inner.execute_many(text, rows)
+    }
+
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        let kinds: Vec<Json> = into
+            .iter()
+            .map(|r| match r {
+                Returning::Number => Json::Bool(true),
+                Returning::Text => Json::Bool(false),
+                Returning::Boolean => Json::Text("boolean"),
+                Returning::Lob(_, kind) => Json::Text(lob_kind_name(*kind)),
+            })
+            .collect();
+        self.log(vec![Json::Text("returning"), Json::Text(text), binds_json(binds), Json::List(kinds)]);
+        self.inner.returning(text, binds, into)
+    }
+
+    fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning], kept: u64) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner.returning_plsql(text, binds, into, kept)
+    }
+
+    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.inner.returning_plsql_bulk(text, binds, into, held)
+    }
+
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
+        let which = Json::List(locators.iter().map(|&b| Json::Bool(b)).collect());
+        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Text(text), binds_json(binds), Json::Bool(scrollable), which]);
+        self.inner.open(cursor, text, binds, scrollable, locators)
+    }
+
+    fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {
+        self.log(vec![Json::Text("describe"), Json::Text(text)]);
+        self.inner.describe(text)
+    }
+
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+        let to_text = match to {
+            Scroll::Absolute(n) => format!("Absolute {n}"),
+            Scroll::Relative(n) => format!("Relative {n}"),
+            other => format!("{other:?}"),
+        };
+        self.log(vec![Json::Text("scroll"), Json::Text(cursor), Json::Text(&to_text), locators_json(into)]);
+        self.inner.scroll(cursor, to, into)
+    }
+
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
+        self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64), locators_json(into)]);
+        self.inner.fetch(cursor, n, into)
+    }
+
+    fn close(&mut self, cursor: &str) -> Answered<()> {
+        self.log(vec![Json::Text("close"), Json::Text(cursor)]);
+        self.inner.close(cursor)
+    }
+
+    fn commit(&mut self) -> Answered<()> {
+        self.log(vec![Json::Text("commit")]);
+        self.inner.commit()
+    }
+
+    fn rollback(&mut self) -> Answered<()> {
+        self.log(vec![Json::Text("rollback")]);
+        self.inner.rollback()
+    }
+
+    fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
+        let mut items = vec![Json::Text("lob")];
+        items.extend(lob_json(&op));
+        self.log(items);
+        self.inner.lob(op)
+    }
+
+    fn disconnect(&mut self) -> Answered<()> {
+        self.log(vec![Json::Text("disconnect")]);
+        self.inner.disconnect()
+    }
+
+    fn last_rowid(&self) -> Option<String> {
+        self.inner.last_rowid()
     }
 }
 
@@ -145,7 +593,7 @@ pub fn open(d: &crate::Database, release: u16) -> Result<Box<dyn Database>, Stri
 /// variable wherever it is, INTO is its own, and a colon before `=` is that of `:=`. A block ends
 /// with a semicolon, which the text in the program does not have.
 pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
-    let block = super::is_plsql_block(text);
+    let block = super::is_plsql_block(text) || is_create_package(text);
     let chars: Vec<char> = text.chars().collect();
     let is_name = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '$' || c == '#' || !c.is_ascii();
     let mut out = String::with_capacity(text.len());
@@ -261,6 +709,25 @@ pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
         out.push(';');
     }
     Ok((out, names))
+}
+
+/// Whether a text is `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which
+/// Pro*COBOL embeds as PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16; PL/SQL Language
+/// Reference 23, 15-35 to 15-41): its text ends with a semicolon, which the program does not have
+/// (the grammar leaves the last `;` outside the statement), and its bind variables are by name.
+fn is_create_package(text: &str) -> bool {
+    let w = crate::words(text);
+    if w.first().map(String::as_str) != Some("CREATE") {
+        return false;
+    }
+    let mut i = 1;
+    if w.get(i).map(String::as_str) == Some("OR") && w.get(i + 1).map(String::as_str) == Some("REPLACE") {
+        i += 2;
+    }
+    if matches!(w.get(i).map(String::as_str), Some("EDITIONABLE" | "NONEDITIONABLE")) {
+        i += 1;
+    }
+    w.get(i).map(String::as_str) == Some("PACKAGE")
 }
 
 fn is_word(chars: &[char], i: usize, word: &str) -> bool {
@@ -432,17 +899,108 @@ mod tests {
     #[test]
     fn a_description_with_a_database() {
         let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
-        let d = read("[database]\nkind = \"oracle\"\ndefault = \"//h:1521/X\"").unwrap();
-        assert_eq!(d.database, Some(crate::Database { default: Some("//h:1521/X".into()), interpreter: false }));
-        // The interpreter of PL/SQL in place of the database for blocks (input.md, "PL/SQL without Oracle").
-        let d = read("[database]\nkind = \"oracle\"\nplsql = \"interpreter\"").unwrap();
-        assert!(d.database.unwrap().interpreter);
-        let e = read("[database]\nkind = \"oracle\"\nplsql = \"both\"").unwrap_err();
-        assert!(e.message.contains("plsql both is not known"), "{e}");
-        let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"").unwrap_err();
-        assert!(e.message.contains("database cannot be there with sql or other-sql"), "{e}");
-        let e = read("[database]\nkind = \"db2\"").unwrap_err();
-        assert!(e.message.contains("the kind of database db2 is not known"), "{e}");
+        use crate::{Database, Plsql};
+        let database = |t: &str| read(&format!("[database]\n{t}")).map(|d| d.database.unwrap());
+        let refused = |t: &str| read(&format!("[database]\n{t}")).unwrap_err().message;
+        // With connect the database executes the blocks too, by default.
+        let d = database("kind = \"oracle\"\nconnect = \"//h:1521/X\"").unwrap();
+        assert_eq!(d, Database { version: None, connect: Some("//h:1521/X".into()), plsql: Plsql::Database, session: None });
+        // The major version of the server (Oracle AI Database 26ai is release 23.26).
+        let d = database("kind = \"oracle:23\"\nconnect = \"//h:1521/X\"").unwrap();
+        assert_eq!(d.version, Some(23));
+        // Without connect the answers stand for the database, also for the blocks by default.
+        let d = database("kind = \"oracle\"").unwrap();
+        assert_eq!(d, Database { version: None, connect: None, plsql: Plsql::Mock, session: None });
+        assert_eq!(database("kind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap().plsql, Plsql::Mock);
+        // The interpreter of PL/SQL for the blocks, with connect or without, of the version of kind:
+        // 19, 21, 23 and 26.
+        for v in [19, 21, 23, 26] {
+            let d = database(&format!("kind = \"oracle:{v}\"\nplsql = \"interpreter\"")).unwrap();
+            assert_eq!(d, Database { version: Some(v), connect: None, plsql: Plsql::Interpreter, session: None });
+            assert_eq!(database(&format!("kind = \"oracle:{v}\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"")).unwrap().plsql, Plsql::Interpreter);
+        }
+        // What is refused.
+        let e = refused("kind = \"oracle\"\nplsql = \"database\"");
+        assert!(e.contains("plsql \"database\" needs connect"), "{e}");
+        let e = refused("kind = \"oracle\"\nplsql = \"interpreter\"");
+        assert!(
+            e.contains("plsql \"interpreter\" needs the version of Oracle in kind, which can be \"oracle:19\", \"oracle:21\", \"oracle:23\", \"oracle:26\""),
+            "{e}"
+        );
+        let e = refused("kind = \"oracle:18\"\nplsql = \"interpreter\"");
+        assert!(
+            e.contains("not supported: the interpreter of PL/SQL for Oracle Database 18; it is for \"oracle:19\", \"oracle:21\", \"oracle:23\", \"oracle:26\" only"),
+            "{e}"
+        );
+        let e = refused("kind = \"oracle:20\"\nplsql = \"interpreter\"");
+        assert!(e.contains("for Oracle Database 20; it is for \"oracle:19\", \"oracle:21\", \"oracle:23\", \"oracle:26\" only"), "{e}");
+        let e = refused("kind = \"oracle\"\ndefault = \"//h:1521/X\"");
+        assert!(e.contains("database has no default: where CONNECT connects is connect"), "{e}");
+        let e = refused("kind = \"oracle\"\nplsql = \"both\"");
+        assert!(e.contains("plsql both is not known: it can be \"database\", \"interpreter\" or \"mock\""), "{e}");
+        for kind in ["oracle:23.26", "oracle:023", "oracle:", "oracle:0", "oracle:x"] {
+            let e = refused(&format!("kind = \"{kind}\""));
+            assert!(e.contains(&format!("the kind of database {kind} is not known: the version after \"oracle:\" is the major version")), "{e}");
+        }
+        let e = refused("kind = \"db2\"");
+        assert!(e.contains("the kind of database db2 is not known"), "{e}");
+        let e = refused("connect = \"//h:1521/X\"");
+        assert!(e.contains("database needs kind"), "{e}");
+        // Answers with connect only for the blocks of plsql = "mock"; without connect they are the database.
+        let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"").unwrap_err();
+        assert!(e.message.contains("database with connect cannot be there with sql or other-sql"), "{e}");
+        let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"").unwrap_err();
+        assert!(e.message.contains("database with connect cannot be there with sql or other-sql"), "{e}");
+        read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap();
+        read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"").unwrap();
+    }
+
+    /// `[database.session]`: the values of USER, UID and SYS_CONTEXT('USERENV', parameter) for
+    /// the interpreter of PL/SQL without a database (input.md, "The interpreter of PL/SQL").
+    #[test]
+    fn session_values_of_the_description() {
+        use crate::{Plsql, SessionValues};
+        let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
+        let session = |t: &str| read(&format!("{t}")).map(|d| d.database.unwrap().session.unwrap());
+        let refused = |t: &str| read(&format!("{t}")).unwrap_err().message;
+        let interpreter = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+        // The keys, in a table or inline; a parameter of userenv in any case, false for NULL.
+        let s = session(&format!("{interpreter}[database.session]\nuser = \"COBALTITE\"\nuid = 136\n[database.session.userenv]\ncurrent_schema = \"APP\"\nPROXY_USER = false\n")).unwrap();
+        assert_eq!(s, SessionValues { user: Some("COBALTITE".into()), uid: Some(136), userenv: [("CURRENT_SCHEMA".to_string(), Some("APP".to_string())), ("PROXY_USER".to_string(), None)].into_iter().collect() });
+        let s = session(&format!("{interpreter}session = {{ user = \"A\", uid = 1, userenv = {{ sid = \"7\" }} }}\n")).unwrap();
+        assert_eq!(s, SessionValues { user: Some("A".into()), uid: Some(1), userenv: [("SID".to_string(), Some("7".to_string()))].into_iter().collect() });
+        // An empty session, and the values it does not give.
+        assert_eq!(session(&format!("{interpreter}session = {{}}\n")).unwrap(), SessionValues::default());
+        assert_eq!(read(interpreter).unwrap().database.unwrap().session, None);
+        // With connect the database answers; without plsql = "interpreter" the interpreter does not run the blocks.
+        let e = refused("[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"\n[database.session]\nuser = \"A\"\n");
+        assert!(e.contains("database with connect cannot be there with session: the database answers the session functions then"), "{e}");
+        for t in ["[database]\nkind = \"oracle:23\"\n[database.session]\nuser = \"A\"\n", "[database]\nkind = \"oracle:23\"\nplsql = \"mock\"\nsession = { user = \"A\" }\n"] {
+            let e = refused(t);
+            assert!(e.contains("session needs plsql = \"interpreter\""), "{e}");
+        }
+        // What is refused in [database.session].
+        let e = refused(&format!("{interpreter}session = \"A\"\n"));
+        assert!(e.contains("session must be a table"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nfoo = \"A\"\n"));
+        assert!(e.contains("foo is not something which session has"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nuser = 1\n"));
+        assert!(e.contains("user must be a text"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nuid = \"1\"\n"));
+        assert!(e.contains("uid must be an integer, and not too large"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session]\nuserenv = \"x\"\n"));
+        assert!(e.contains("userenv must be a table"), "{e}");
+        let e = refused(&format!("{interpreter}[database.session.userenv]\nSID = 1\n"));
+        assert!(e.contains("userenv.SID must be a text"), "{e}");
+        // The parameters of USERENV of SYS_CONTEXT (SQL Language Reference 23, Table 18); measured:
+        // any other name, also CONNECTION_CLASS of the table on Free 23.26.4, is ORA-02003.
+        for (name, shown) in [("NOPE", "NOPE"), ("\" CURRENT_SCHEMA \"", " CURRENT_SCHEMA "), ("CONNECTION_CLASS", "CONNECTION_CLASS")] {
+            let e = refused(&format!("{interpreter}[database.session.userenv]\n{name} = \"x\"\n"));
+            assert!(e.contains(&format!("'{shown}' is not a parameter of USERENV: SYS_CONTEXT('USERENV', '{shown}') raises ORA-02003")), "{e}");
+        }
+        let e = refused(&format!("{interpreter}[database.session.userenv]\nsid = \"1\"\nSID = \"2\"\n"));
+        assert!(e.contains("userenv has SID more than once"), "{e}");
+        assert_eq!(read(interpreter).unwrap().database.unwrap().plsql, Plsql::Interpreter);
     }
 
     /// Pro*COBOL Programmer's Guide 26, Table 8-4 (error-handling-and-diagnostics.html of the

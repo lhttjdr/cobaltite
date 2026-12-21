@@ -112,6 +112,9 @@ declare zeroext i1 @cbl_debugs(ptr)
 declare void @cbl_performs_end(ptr)
 declare void @cbl_save_frame(ptr, ptr, i32)
 declare void @cbl_restore_frame(ptr, ptr, i32)
+declare void @cbl_count(ptr, i32, i32)
+declare void @cbl_observe(ptr, i32, i32, i32, i1)
+declare void @cbl_decide(ptr, i32, i32, i1)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
@@ -1487,6 +1490,22 @@ impl<'a> Gen<'a> {
                 self.line(format!("br label %{}", if *b { yes } else { no }));
                 return;
             }
+            Condition::Observed { decision, index, inner, .. } => {
+                // Coverage (C2, MC/DC): what the simple condition gave, for the decision.
+                if *decision == usize::MAX {
+                    return self.condition(inner, yes, no);
+                }
+                let (t, f) = (self.label(), self.label());
+                let program = self.program;
+                self.condition(inner, &t, &f);
+                self.start(&t);
+                self.line(format!("call void @cbl_observe(ptr %ctx, i32 {program}, i32 {decision}, i32 {index}, i1 true)"));
+                self.line(format!("br label %{yes}"));
+                self.start(&f);
+                self.line(format!("call void @cbl_observe(ptr %ctx, i32 {program}, i32 {decision}, i32 {index}, i1 false)"));
+                self.line(format!("br label %{no}"));
+                return;
+            }
             Condition::Not(c) => return self.condition(c, no, yes),
             Condition::And(a, b) => {
                 let middle = self.label();
@@ -1789,6 +1808,7 @@ impl<'a> Gen<'a> {
                 let after = self.label();
                 self.start(&after);
             }
+            Operation::Count(probe) => self.line(format!("call void @cbl_count(ptr %ctx, i32 {program}, i32 {probe})")),
             Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::ForgetException => {}
@@ -2674,7 +2694,20 @@ impl<'a> Gen<'a> {
             }
             End::Branch { condition, yes, no } => {
                 let (yes, no) = (self.to(*yes), self.to(*no));
-                self.condition(condition, &yes, &no)
+                match decision_of(condition) {
+                    Some(d) => {
+                        // Coverage (C2, MC/DC): the outcome, with what its simple conditions gave.
+                        let (t, f) = (self.label(), self.label());
+                        self.condition(condition, &t, &f);
+                        self.start(&t);
+                        self.line(format!("call void @cbl_decide(ptr %ctx, i32 {program}, i32 {d}, i1 true)"));
+                        self.line(format!("br label %{yes}"));
+                        self.start(&f);
+                        self.line(format!("call void @cbl_decide(ptr %ctx, i32 {program}, i32 {d}, i1 false)"));
+                        self.line(format!("br label %{no}"));
+                    }
+                    None => self.condition(condition, &yes, &no),
+                }
             }
             End::Altered { paragraph, otherwise } => {
                 let v = self.value();
@@ -3865,4 +3898,16 @@ enum CallArguments<'x> {
 fn is_compiled_library(class: &str) -> bool {
     use cobaltite_runtime::objects::{library_class, refused_class, DBCS_ARRAY};
     library_class(class).is_some() || refused_class(class).is_some() || class == DBCS_ARRAY
+}
+
+/// Coverage (C2, MC/DC): the decision whose simple conditions a branch condition has, the first
+/// [`Condition::Observed`] in it which was numbered.
+fn decision_of(c: &Condition) -> Option<usize> {
+    match c {
+        Condition::Observed { decision, .. } if *decision != usize::MAX => Some(*decision),
+        Condition::Observed { .. } => None,
+        Condition::Not(a) => decision_of(a),
+        Condition::And(a, b) | Condition::Or(a, b) => decision_of(a).or_else(|| decision_of(b)),
+        _ => None,
+    }
 }

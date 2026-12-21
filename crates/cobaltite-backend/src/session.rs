@@ -22,9 +22,32 @@ use crate::grammars::GrammarCache;
 use crate::index;
 use crate::parser::{GrammarParser, ParseOptions, ParseOutcome, Parser, PreprocessingParser};
 
+/// See [`Session::checking`].
+pub struct Checking {
+    pub parser: cobaltite_parser::CobolParser,
+    pub text: String,
+    pub syntax: cobaltite_grammars::dialects::Dialect,
+}
+
+/// How `cobaltite format` reads a file of a project: a parser with the settings for it, without
+/// preprocessing, as the formatter changes only the file itself; the encoding of the file; and
+/// whether its text ends at a Ctrl-Z.
+pub struct Formatting {
+    pub parser: cobaltite_parser::CobolParser,
+    pub encoding: String,
+    pub cuts_ctrl_z: bool,
+}
+
 #[derive(Default)]
 pub struct Session {
     grammars: GrammarCache,
+}
+
+impl Session {
+    /// A session which shares the grammars of the set, built for the settings, with other sessions.
+    pub fn with_grammars(set: Arc<crate::grammars::GrammarSet>, settings: &ParserSettings) -> Result<Session, ApiError> {
+        Ok(Session { grammars: GrammarCache::sharing(set, settings)? })
+    }
 }
 
 /// A parse result (with `parse_id` 0) and what is kept for queries.
@@ -290,6 +313,53 @@ impl Session {
         let text = read_source(path, settings)?;
         let opts = ParseOptions { executing: true, target, ..options(path, &text, settings)? };
         Ok(self.parser(settings)?.parse(&text, path, &opts, None))
+    }
+
+    /// How `cobaltite check` reads a file of a project: a parser with the settings for it, which
+    /// gives the messages of strict mode among the warnings and what they were found in apart
+    /// (`ParseResults::dialect_uses`), as a [`ParseOutcome`] does not; the text, read with the
+    /// encoding of the settings, which this sets for the thread, as the copybooks are read with
+    /// it too; and the syntax of the file.
+    pub fn checking(&mut self, path: &str, settings: &ParserSettings) -> Result<Checking, ApiError> {
+        let text = read_source(path, settings)?;
+        let parser = self.parser_for_text(path, &text, settings, None)?;
+        Ok(Checking { parser, text, syntax: syntax_of(settings)? })
+    }
+
+    /// As [`Session::checking`], for `cobaltite format`: never with preprocessing.
+    pub fn formatting(&mut self, path: &str, settings: &ParserSettings) -> Result<Formatting, ApiError> {
+        let text = read_source(path, settings)?;
+        let parser = self.parser_for_text(path, &text, settings, Some(false))?;
+        let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
+        Ok(Formatting { parser, encoding: settings.encoding.clone(), cuts_ctrl_z })
+    }
+
+    /// The parser of [`Session::checking`] for a file and its text; `preprocessing`, if given, in
+    /// place of that of the settings.
+    fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>) -> Result<cobaltite_parser::CobolParser, ApiError> {
+        let opts = options(path, text, settings)?;
+        // The parser of cobaltite_parser does not take them for one parse; only the GrammarParser does.
+        if opts.line_endings != line_endings::defaults() || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
+            return Err(ApiError::new("check, lint and format do not read with other line endings than the usual ones yet."));
+        }
+        let extensions: Vec<&str> = opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
+        cobaltite_cobol::files::CobolFiles::set_thread_copybook_extensions(Some(&extensions));
+        let config = cobaltite_parser::ParserConfig {
+            format: opts.format,
+            preprocessing: preprocessing.unwrap_or(opts.preprocessing),
+            copybook_paths: opts.copybook_paths,
+            working_folder: opts.working_folder,
+            copy_extensions_first: opts.copy_extensions_first,
+            tab_length: opts.tab_length,
+            tab_stops: opts.tab_stops,
+            build_trees: true,
+            strict: opts.strict,
+            dialect: opts.dialect,
+            defines: opts.defines,
+            ..Default::default()
+        };
+        let set = self.grammars.get(settings)?;
+        cobaltite_parser::CobolParser::with_grammars(config, set.grammars.clone()).map_err(|e| ApiError::new(format!("Invalid parser settings: {e}")))
     }
 
     /// Parses an SQL statement, as it would be in a program. Gives the tree of

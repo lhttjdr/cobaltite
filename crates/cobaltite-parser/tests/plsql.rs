@@ -4,13 +4,14 @@
 //! names.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
 use cobaltite_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat};
 
 thread_local! {
-    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
+    static GRAMMARS: Arc<Grammars> = Arc::new(cobaltite_grammars::build_grammars().0);
 }
 
 fn free(source: &str) -> ParseResults {
@@ -473,7 +474,11 @@ fn statements_of_sql() {
     let r = block(
         "BEGIN
            SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO;
+           WITH W AS (SELECT 1 N FROM DUAL) SELECT N INTO :EMP-NAME FROM W;
+           SELECT EMPNO BULK COLLECT INTO LIST FROM EMP;
            INSERT INTO LOG VALUES (M);
+           INSERT INTO LOG VALUES (M) RETURNING LOGID INTO X;
+           UPDATE EMP SET SAL = SAL * 2 RETURNING SAL INTO :EMP-NAME, X;
            UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE;
            DELETE FROM T4;
            LOCK TABLE EMP IN EXCLUSIVE MODE;
@@ -491,7 +496,11 @@ fn statements_of_sql() {
         nodes(&r, "plsqlSql"),
         [
             "SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO",
+            "WITH W AS (SELECT 1 N FROM DUAL) SELECT N INTO :EMP-NAME FROM W",
+            "SELECT EMPNO BULK COLLECT INTO LIST FROM EMP",
             "INSERT INTO LOG VALUES (M)",
+            "INSERT INTO LOG VALUES (M) RETURNING LOGID INTO X",
+            "UPDATE EMP SET SAL = SAL * 2 RETURNING SAL INTO :EMP-NAME, X",
             "UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE",
             "DELETE FROM T4",
             "LOCK TABLE EMP IN EXCLUSIVE MODE",
@@ -747,6 +756,17 @@ fn other_json_functions() {
     assert_eq!(nodes(&r, "jsonIsValidate"), ["VALIDATE '{}'"]);
 }
 
+/// A host table of Pro*COBOL in a block is a PL/SQL table of INDEX BY BINARY_INTEGER (Pro*COBOL
+/// Programmer's Guide 10.2, 6-10 to 6-13), so that `:T(i)` is an element of it, in a statement
+/// and in an expression, and the block may take `:T` whole as well (measured on Oracle Database
+/// Free 23.26.4: :1(2) := :1(1) and LENGTH(:1(3))).
+#[test]
+fn host_tables_in_blocks() {
+    let r = block("BEGIN :H1(2) := :H1(1); :H2 := LENGTH(:H1(3)); :H1 := NULL; END;");
+    assert_eq!(count(&r, "plsqlHostParameter"), 5);
+    assert_eq!(count(&r, "hostParameterName"), 5);
+}
+
 /// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
 /// of its own; it takes nothing which this grammar does not: each block of its cases which it
 /// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`
@@ -841,3 +861,46 @@ fn dollar_lines_in_blocks_of_pro_cobol() {
     assert!(!pro.iter().any(|w| w.contains("ELSE")), "{pro:?}");
 }
 
+
+/// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,
+/// "Creating Stored Subprograms", 6-16, and the CALL Example, 6-18; SQLWARN5, 8-10; PL/SQL Language
+/// Reference 23, "CREATE PACKAGE Statement", 15-35 to 15-39, and "CREATE PACKAGE BODY Statement",
+/// 15-39 to 15-41). The text is PL/SQL, where `:=` is an assignment and not a host variable.
+#[test]
+fn create_package_and_body_of_pro_cobol() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n\
+        EXEC SQL CREATE OR REPLACE PACKAGE P AS\n  FUNCTION TWICE(N NUMBER) RETURN NUMBER;\nEND P;\nEND-EXEC.\n\
+        EXEC SQL CREATE OR REPLACE PACKAGE BODY P AS\n  R NUMBER := 0;\n  FUNCTION TWICE(N NUMBER) RETURN NUMBER IS\n  BEGIN R := N * 2; RETURN R; END;\nEND P;\nEND-EXEC.\n\
+        STOP RUN.\n";
+    let r = free(source);
+    let mut problems: Vec<String> = r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).collect();
+    if !r.valid {
+        problems.push("not valid".into());
+    }
+    if let Some(t) = &r.tree {
+        let mut s = Vec::new();
+        skipped(t, &mut s);
+        problems.extend(s.iter().map(|s| format!("skipped: {s}")));
+    }
+    assert_eq!(problems, Vec::<String>::new(), "{}", r.to_xml(false));
+    assert_eq!(count(&r, "packageSpecification"), 1);
+    assert_eq!(count(&r, "packageBodyDefinition"), 1);
+    assert_eq!(nodes(&r, "plsqlAssignment"), ["R := N * 2;"]);
+    assert_eq!(nodes(&r, "hostParameterSpecification"), Vec::<String>::new());
+}
+
+/// Quoted user-defined identifiers in expressions and calls (PL/SQL Language Reference 23, ch. 2,
+/// "Quoted User-Defined Identifiers"; measured on Oracle Database Free 23.26.4: a block calls
+/// `"SYS"."DBMS_RANDOM"."SEED"(1)` and reads `"SYS"."DBMS_RANDOM"."VALUE"`). A token in double
+/// quotation marks is a delimited identifier here, and still a string of COBOL; a string literal of
+/// SQL and PL/SQL is in single quotation marks.
+#[test]
+fn quoted_identifiers_in_expressions() {
+    let r = block(
+        "BEGIN \"DBMS_RANDOM\".\"SEED\"(1); :H1 := \"SYS\".\"DBMS_RANDOM\".\"VALUE\"; :H2 := SYS.\"DBMS_RANDOM\".\"VALUE\" + \"SYS\".DBMS_RANDOM.VALUE; :H3 := \"SYS\".\"DBMS_RANDOM\".\"STRING\"('U', 10) || 'x'; END;",
+    );
+    assert_eq!(count(&r, "plsqlCall"), 1);
+    assert_eq!(count(&r, "plsqlReference"), 4);
+    assert_eq!(count(&r, "delimitedIdentifier"), 11);
+    assert_eq!(nodes(&r, "stringLiteral"), ["'U'", "'x'"]);
+}

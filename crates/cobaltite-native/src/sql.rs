@@ -240,16 +240,15 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
 }
 
 /// Whether a CALL of a program which is not there is one of the SQLLIB of Pro*COBOL: SQLADR,
-/// SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 10.2, 11-10, 11-14, 11-15), and
-/// SQLGLM and SQLGLS (8-9, 8-16).
+/// SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 10.2, 11-10, 11-14, 11-15),
+/// SQLGLM and SQLGLS (8-9, 8-16), and SQLROWIDGET (4-27).
 ///
 /// # Safety
 ///
 /// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_is_oracle_call(_ctx: *const Ctx, name: *const u8, len: u64) -> bool {
-    let routine = crate::programs::name_in(name, len).to_uppercase();
-    matches!(routine.as_str(), "SQLADR" | "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS")
+    cobaltite_description::sql::is_oracle_routine(&crate::programs::name_in(name, len))
 }
 
 fn oracle_prefix(text: &str, size: usize) -> &str {
@@ -341,6 +340,32 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
             let (p, s) = if routine == "SQLPRC" && scale == -127 { (0, 0) } else { (precision, scale) };
             oracle_put_number(ctx, args[1], p, "PRECISION");
             oracle_put_number(ctx, args[2], s, "SCALE");
+        }
+        // The ROWID of the last row inserted, updated or selected in a runtime context, or NULL
+        // for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27).
+        "SQLROWIDGET" => {
+            oracle_need(ctx, &routine, args.len(), 2);
+            let handle = |ctx: &mut Ctx, (ptr, len, kind): (*mut u8, u64, u32), what: Option<&str>| {
+                let kind = ctx.kind(kind).clone();
+                let data = unsafe { bytes(ptr, len) };
+                let found = match what {
+                    Some(what) => sql::handle_in(&kind, data, what),
+                    None => sql::context_in(&kind, data),
+                };
+                match found {
+                    Ok(h) => h,
+                    Err(text) => ctx.fail(&text),
+                }
+            };
+            let context = handle(ctx, args[0], None);
+            let rowid = handle(ctx, args[1], Some("the universal ROWID"));
+            let done = match ctx.described.as_mut() {
+                Some(d) => d.sql.rowid_get(context, rowid),
+                None => Err("CALL \"SQLROWIDGET\" needs a description of the input".to_string()),
+            };
+            if let Err(text) = done {
+                ctx.fail(&text);
+            }
         }
         "SQLGLM" => {
             oracle_need(ctx, &routine, args.len(), 3);

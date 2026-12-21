@@ -1,0 +1,337 @@
+# 机器可读输出（`--json`）
+
+`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json` 和 `cobaltite test --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
+
+测试在 `apps/cobaltite-cli/tests/json.rs`。
+
+## check 的文档
+
+```json
+{
+  "version": 1,
+  "command": "check",
+  "files": ["src/MAIN.cbl"],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "kind": "problem",
+      "id": "check.names.undefined",
+      "text": "UNDEFINED-ONE is not defined",
+      "position": {
+        "file": "src/INNER.cpy", "line": 1, "column": 22, "end_line": 1, "end_column": 34,
+        "copy": [
+          { "file": "src/MAIN.cbl", "line": 7, "column": 12 },
+          { "file": "src/OUTER.cpy", "line": 2, "column": 14 }
+        ]
+      }
+    }
+  ],
+  "summary": { "errors": 1, "warnings": 0, "infos": 0 },
+  "exit": 1
+}
+```
+
+- `version`：格式的版本，现在是 1。
+  - 只有字段改变含义或被去掉时才变。
+  - 新字段可以不升版本就加入，所以读取方应忽略不认识的字段。
+- `command`：`check`（lint 为 `lint`，见[lint 的文档](#lint-的文档)）。
+- `files`：检查过的文件，写法同位置的 `file`。
+- `diagnostics`：按文件顺序排列。
+  - 每个文件里先是解析器的，再是检查的。
+  - 最后是文件之间调用的。
+- `summary`：各严重程度的诊断各有几条。
+- `exit`：退出码，也就是进程的退出码。
+- 文档写在一行里，标准输出上没有别的内容。标准错误只在还没有文档就结束时才有内容（退出码 2 和 3）。
+
+## 诊断
+
+| 字段 | 含义 |
+|---|---|
+| `severity` | `error`、`warning` 或 `info` |
+| `kind` | 文本输出里的那个词：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint` |
+| `id` | 诊断的内容，各版本之间不变（见“IDs”）：那里的表中的 `check.*` 或 `run.*`，提示（remark）和 `lint` 的结果为其规则的代码，如 `FLW001`（`lint --json`，见 [lint.md](lint.md)） |
+| `name` | 只用于提示和 `lint` 的结果：规则的名称，如 `lint.flow.never-executed` |
+| `group` | 只用于提示和 `lint` 的结果：规则的组，如 `flow` |
+| `source` | 只用于提示和 `lint` 的结果：规则的来源：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style` 或 `lint` |
+| `text` | 消息，与文本输出相同 |
+| `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy` |
+
+种类与严重程度的对应：
+
+| 种类 | 严重程度 | 是否计入退出码 1 | 含义 |
+|---|---|---|---|
+| `syntax` | `error` | 文件无法解析时计入 | 解析器的错误，以及 "Could not parse FILE" |
+| `syntax` | `warning` | 否 | 解析器的警告 |
+| `dialect` | `error` | 是 | `--strict` 发现的、check 算作问题的内容 |
+| `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook |
+| `problem` | `error` | 是 | 确定的问题 |
+| `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
+| `remark` | `info` | 否 | 备注 |
+| `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
+
+相关位置和修正已为 linter 预留：
+
+- `related`（有时才有）：`[{"position": P, "text": "..."}]`。
+- `fixes`（有时才有）：`[{"text": "...", "edits": [{"position": P, "replacement": "..."}]}]`。
+  - 一个 edit 替换从 `line`/`column` 到 `end_line`/`end_column` 的字符，两端都包含。
+  - replacement 为空表示删除。
+  - 插入时，在同一行上令 `end_column` = `column` - 1。
+
+## ID
+
+每条诊断都有 ID，在各版本之间保持不变。工具用 ID 而不是文本来匹配诊断。
+
+- ID 的形式是 `<tool>.<group>.<name>`，小写。`check.*` 是读取和检查源程序时的诊断，run 和 test 也会给出；`run.*` 只有 run 和 test 才有。linter 以 `SQL003` 这样的代码为 ID，名称为 `lint.*`。
+- ID 一经给出就保持不变；去掉的 ID 不再使用。
+- 检查中的多个地方发现同一类问题时，给出同一个 ID。
+- 表在 `cobaltite_semantics::ids` 里，测试保证它、代码和本表一致。
+- `check` 的提示（remark）是 linter 规则的结果：它们的 ID 是 [lint.md](lint.md) 中规则的代码，不在本表里。
+
+| ID | 含义 |
+|---|---|
+| `check.syntax.error` | 解析器的错误 |
+| `check.syntax.warning` | 解析器的警告 |
+| `check.syntax.unparsable` | 文件无法解析 |
+| `check.syntax.skipped` | 语法不认识、被跳过的子句 |
+| `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook |
+| `check.dialect.strict` | 方言没有的语法（--strict） |
+| `check.names.undefined` | 没有定义的名字 |
+| `check.names.no-procedure` | 不存在的节或段落 |
+| `check.names.ambiguous` | 有多个定义的名字 |
+| `check.names.all-of-item` | ALL 后是数据项而不是符号字符 |
+| `check.names.type-as-item` | 需要数据项的地方用了类型 |
+| `check.qualification.method` | NetCOBOL 的 `::`，那是行内方法调用 |
+| `check.qualification.level` | Micro Focus 该级别还没有的 `::` 限定 |
+| `check.qualification.flag` | FLAG 和 FLAGAS 拒绝的 `::` 限定 |
+| `check.qualification.subscripts` | 限定里的下标比表多 |
+| `check.literals.octal` | HP COBOL 的八进制字面量 |
+| `check.dereference.level` | 使用 Micro Focus 等级没有的指针解引用 |
+| `check.dereference.flag` | FLAG 和 FLAGAS 拒绝的指针解引用 |
+| `check.dereference.not-pointer` | 读取其地址的项不是指针 |
+| `check.dereference.no-typedef` | AS 指定的 TYPEDEF 不在本程序中 |
+| `check.dereference.pointer-typedef` | 指针的 TO 指向不存在的 TYPEDEF |
+| `check.dereference.outer-typedef` | 指针的 TYPEDEF 属于包含本程序的程序，不支持 |
+| `check.dereference.untyped` | 必须是有类型的指针 |
+| `check.dereference.not-in-record` | 名称不在地址处的 TYPEDEF 中 |
+| `check.dereference.untyped-data` | 在无类型指针的地址处用 DATA，不支持 |
+| `check.dereference.types` | 指向一种类型的指针赋给指向另一种类型的指针 |
+| `check.dereference.subscripts` | `::` 之前的指针带下标 |
+| `check.data.no-level-01` | 低于 01 级、却没有 01 级项的数据项 |
+| `check.data.no-cd` | 通信节里没有 CD 的记录 |
+| `check.data.cd-names` | CD 里的名字比字段多 |
+| `check.data.no-condition-item` | 没有所属数据项的 88 级 |
+| `check.data.redefines` | REDEFINES 的对象不是同级的前一个项 |
+| `check.data.renames-record` | RENAMES 整个记录 |
+| `check.data.renames` | RENAMES 的对象不在该记录里 |
+| `check.data.varying` | Pro*COBOL 的 VARYING 用了非字母数字的图形 |
+| `check.data.xd` | XD 的数据项不能有的子句 |
+| `check.data.picture` | 错误或无法理解的图形字符串 |
+| `check.data.currency-sign` | 不能作为货币符号的 CURRENCY SIGN |
+| `check.data.currency-symbol` | 不能作为货币符号的符号 |
+| `check.data.currency-case` | 只有大小写不同的两个货币符号 |
+| `check.types.typedef-level` | 不是 01 级的项上的 TYPEDEF |
+| `check.types.typedef-filler` | 没有名字的 TYPEDEF |
+| `check.types.beside-typedef` | 不能与 TYPEDEF 同时出现的子句 |
+| `check.types.value-in-type` | 类型里的项的 VALUE |
+| `check.types.usage-above` | 上级项有 USAGE 子句时的类型 |
+| `check.types.several` | 同名的多个类型 |
+| `check.types.type-clause` | Micro Focus 的 TYPE，那是给 .NET 或 JVM 的 |
+| `check.types.refused` | 从类型得到全部内容的项不能有的东西 |
+| `check.types.group-local` | 组 TYPEDEF 作为局部项的类型 |
+| `check.layout.occurrences` | 出现次数不知道 |
+| `check.layout.length` | 数据项的长度不知道 |
+| `check.layout.alignment` | SYNCHRONIZED，对齐方式取决于编译器设置 |
+| `check.layout.bits` | 不从字节边界开始的出现 |
+| `check.value.not-a-number` | 数值项的 VALUE 不是数 |
+| `check.value.unsigned` | 无符号项的负 VALUE |
+| `check.value.edited` | 数值编辑项的 VALUE 是数 |
+| `check.value.alphabetic` | 字母项的 VALUE 是 ZERO |
+| `check.moves.kinds` | 不能互相传送的两种数据项之间的传送 |
+| `check.moves.literal` | 不能传送给该项的字面量 |
+| `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
+| `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
+| `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
+| `check.compare.kinds` | 不能互相比较的两种数据项的比较 |
+| `check.string.operand` | 不能用在 STRING 里的数据项 |
+| `check.inspect.lengths` | INSPECT 中必须等长的操作数 |
+| `check.subscripts.not-table` | 不在表里的项带下标 |
+| `check.subscripts.count` | 下标个数与表的层数不符 |
+| `check.subscripts.range` | 超出出现次数的下标 |
+| `check.reference.zero` | 长度为 0 的引用修改 |
+| `check.reference.range` | 超出数据项的引用修改 |
+| `check.sections.default-by-value` | 有默认值但不是 BY VALUE 的参数 |
+| `check.sections.default-order` | 有默认值的参数之后、没有默认值的参数 |
+| `check.sections.perform-paragraph` | PERFORM 带参数的节里的段落 |
+| `check.sections.typedef` | 按 BY REFERENCE 传递时实参与形参的 TYPEDEF 不同 |
+| `check.sections.definition` | 按 BY REFERENCE 传递时实参与形参的定义不同 |
+| `check.sections.arguments` | 实参比形参多 |
+| `check.sections.missing` | 没有默认值、也没有实参的形参 |
+| `check.sections.by-content` | 形参不是 BY REFERENCE 却用 BY CONTENT 传递 |
+| `check.calls.missing` | 被使用、但没有给出或为 OMITTED 的形参 |
+| `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
+| `check.calls.size` | 比形参短的实参 |
+| `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
+| `check.calls.literal` | 编译器不这样传递的数值字面量实参 |
+| `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
+| `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
+| `run.program.not-executable` | 源程序里无法执行的内容 |
+| `run.program.inherited-data` | 无法继承的类的数据 |
+| `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
+| `run.input.unused` | 输入描述里有、但程序没用到的内容 |
+
+## 位置
+
+| 字段 | 含义 |
+|---|---|
+| `file` | 文本所在的文件：相对项目（`--project`），否则相对当前目录，用 `/` 分隔。文本在 copybook 里时就是那个 copybook。不在该目录下的文件保留完整路径 |
+| `line`、`column` | 文本开始处，都从 1 起算。column 是该字符在物理行里的位置，按字符计（不按 UTF-8 字节）：固定格式下 A 区从第 8 列开始 |
+| `end_line`、`end_column` | 最后一个字符，包含在内。不知道时，或文本结束在另一个 copybook 里时省略 |
+| `copy` | 文本经过的 COPY 语句（以及 EXEC SQL INCLUDE 语句），程序里的那条在前。每项是该语句的 `{"file", "line", "column"}`。文本不来自 copybook 时为 `[]` |
+
+COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也不检查。
+
+## 退出码
+
+| 代码 | `check` |
+|---|---|
+| 0 | 没有计入的内容：没有确定的问题，所有文件都能解析 |
+| 1 | 有确定的问题、`dialect` 诊断，或有无法解析的文件 |
+| 2 | 命令行或描述有误；什么也没检查，没有文档 |
+| 3 | 文件无法读取，或输出无法写出；没有文档 |
+
+有无 `--json` 退出码都相同。`--json` 用于 `check`、`lint`、`run` 和 `test` 以外的命令时被拒绝，退出码 2。
+
+## lint 的文档
+
+`cobaltite lint --json` 给出与 check 相同的文档，`"command": "lint"`（[lint.md](lint.md) 的“输出”一节）：
+
+- `diagnostics` 是 check 的诊断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`，写法与 check 相同，`id` 为 null），加上规则的结果：`kind` 为 `lint`，`id` 是规则的代码（另有 `name`、`group` 和 `source`），`severity` 是它在设置下的严重度（`error`、`warning` 或 `info`；设为 `off` 的规则不出现）。check 的 remark 是规则的结果，不是 `remark` 种类的诊断。
+- `files` 和 `summary` 与 check 相同。`exit`：找到错误，或有 error、warning 严重度的结果时为 1；info 不计入。
+- 顺序：每个文件内先是解析器的诊断，然后是错误和 uncertain 的结果，然后是规则的结果。所有文件之后是文件之间（调用）的结果，最后是每个文件中没有关闭任何东西的抑制注释（`MET001`、`MET002`）。
+
+## run 的文档
+
+```json
+{
+  "version": 1,
+  "command": "run",
+  "files": ["FAIL.cbl"],
+  "diagnostics": [],
+  "end": "error",
+  "return_code": null,
+  "failure": {
+    "text": "there is no program \"NOT-THERE\"",
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
+  },
+  "sql": null,
+  "output": "BEFORE\n",
+  "errors": "",
+  "exit": 3
+}
+```
+
+- `version`、`command`（`run`）、`files` 和 `exit` 与 check 的文档相同。
+- `diagnostics`：
+  - 读取源程序时的诊断，与 check 相同；
+  - `not-executable`：源程序里无法执行的内容；
+  - 之后是没有位置的 `info`：`assumed` 指程序的行为依赖于只是假定的规则，`unused` 指输入描述里有、但程序没用到的内容。
+- `end`：运行如何结束。
+
+| `end` | 发生了什么 | `exit` |
+|---|---|---|
+| `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码的低 8 位 |
+| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | 3 |
+| `input` | 输入描述与程序不符；什么也没执行 | 3 |
+| `output` | 程序显示的内容无法写出 | 3 |
+| `not-run` | 源程序有错误，或有无法执行的内容；什么也没执行 | 1 |
+
+- `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
+- `failure`：`error`、`input`、`output` 时为 `{"text", "position"}`，否则为 `null`。
+  - 运行时错误的位置是该语句的位置：`copy` 与 check 相同，没有 `end_line` 和 `end_column`。
+  - 其余两种的 position 为 `null`。
+- `sql`：执行过的 EXEC SQL 语句的结果，见下文；没有执行任何 EXEC SQL 语句时为 `null`。
+- `output`：程序显示到标准输出的内容。`errors`：UPON SYSERR（标准错误）显示的内容。
+  - 字节不是 UTF-8 时该字段为 `null`，字节以十六进制写在 `output_hex` 或 `errors_hex` 里。
+- 有 `--json` 时 ACCEPT 仍读标准输入；即使标准输入输出是终端，也不使用控制台。
+
+### EXEC SQL 语句的结果
+
+用于排查数据库问题：每条语句的结果，按程序在 SQLCA 里看到的值；有 OpenESQL 的错误映射（ERRORMAP）时取映射之后的值。
+
+```json
+"sql": {
+  "executed": 4,
+  "codes": [
+    { "sqlcode": -404, "sqlstate": "22001", "count": 1 },
+    { "sqlcode": 0, "sqlstate": null, "count": 2 },
+    { "sqlcode": 100, "sqlstate": "02000", "count": 1 }
+  ],
+  "last_error": {
+    "sqlcode": -404, "sqlstate": "22001", "message": "KFPA", "statement": "DELETE FROM T",
+    "position": { "file": "m.cob", "line": 6, "column": 5, "copy": [] }
+  }
+}
+```
+
+- `executed`：执行过的 EXEC SQL 语句条数，以错误结束的也算。
+- `codes`：每种 SQLCODE 与 SQLSTATE 组合的条数，按 SQLCODE、再按 SQLSTATE 排序。
+  - 输入描述和数据库都没给出 SQLSTATE 时，`sqlstate` 为 `null`。
+  - 没有得到结果的语句两者都为 `null`：输入描述缺少所需内容，或只知道语句文本的一部分。此时运行以 `error` 结束，`failure` 说明原因。
+- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。
+  - `message`：SQLERRMC，没有给出时为 `null`。
+  - `statement`：语句在程序中的文本。
+  - `position`：语句所在位置，与运行时错误相同，带 `copy`。
+
+run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
+
+## test 的文档
+
+`cobaltite test --json` 运行 Micro Focus Unit Testing Framework 的测试用例，运行方式与没有 `--json` 时相同（mfunit.md）。每个测试用例的结果写进文档，不再逐行打印到标准输出。报告仍按运行器的选项写出。
+
+```json
+{
+  "version": 1,
+  "command": "test",
+  "files": ["suite.cbl"],
+  "diagnostics": [],
+  "cases": [
+    { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
+      "millis": 3, "output": "fine\n", "errors": "" },
+    { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
+      "error": null, "millis": 1, "output": "", "errors": "" },
+    { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
+      "millis": 1, "output": "", "errors": "before\n" }
+  ],
+  "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
+  "exit": 1
+}
+```
+
+- `version`、`command`（`test`）、`files` 和 `exit` 与 check 的文档相同。
+- `diagnostics`：与 run 的文档相同。
+- `cases`：按运行顺序排列的测试用例。
+
+| 字段 | 含义 |
+|---|---|
+| `name` | 入口点的名字，与报告里相同 |
+| `outcome` | `passed`、`failed` 或 `errored` |
+| `return_code` | 测试用例的 RETURN-CODE；errored 时为 `null` |
+| `messages` | 单元测试例程（如 MFU-ASSERT-FAIL-Z）给出的消息，按顺序 |
+| `error` | errored 时为 `{"text", "position"}`，否则为 `null` |
+| `millis` | 运行时间，毫秒 |
+| `output`、`errors` | 显示的内容和 UPON SYSERR 显示的内容，与 run 的文档相同 |
+
+- 返回码不是 0（除非有 `-ignore-return-code`），或单元测试例程给出了消息时，测试用例为 failed（GUID-338FFB06）。
+- 有 `--compiled` 或 `--java` 时，每个测试用例作为单独的进程运行，其输出也收进文档。
+  - 这时错误的 position 为 `null`，text 以位置开头，与没有 `--json` 时相同。
+- `summary`：运行、通过、失败、出错的测试用例各有几个。
+
+退出码是运行器的退出码（GUID-C5A44CCA，mfunit.md），有无 `--json` 都相同：
+
+| 代码 | `test` | 文档 |
+|---|---|---|
+| 0 | 全部通过 | 有 |
+| 1 | 有失败或出错的 | 有 |
+| 36 | 源程序有错误 | 有，含诊断，没有测试用例；读取后无法编译（`--compiled`）或翻译（`--java`）时没有 |
+| 32、34、35、38、42 | 参数无效、没有测试套件、没有该测试用例、报告无法写出、被拒绝的内容 | 没有；原因写在标准错误 |

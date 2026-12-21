@@ -1,0 +1,502 @@
+//! The graph of the programs of a source file: typed vertices and edges, written as the JSON
+//! lines of the APOC export of Neo4j, which the Neo4j importer of ArcadeDB reads. The format,
+//! the ids and the positions are those of `docs/graph-export.md`.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
+
+use cobaltite_core::data::Position;
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::flow::StepKind;
+use cobaltite_semantics::{Model, Program};
+use serde_json::{json, Map, Value};
+
+mod calls;
+mod cics;
+mod control;
+mod data;
+mod sql;
+pub use calls::{links, shared};
+use control::{control, Cfg};
+
+/// The version of the format, part of the key of a unit.
+pub const FORMAT: u32 = 9;
+
+/// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
+const BUILT_IN: &str = "<builtin>";
+
+/// The longest `text` of a statement, in characters.
+const TEXT_LENGTH: usize = 200;
+
+/// Vertices and edges, each a line of JSON.
+#[derive(Default, Debug)]
+pub struct Graph {
+    pub nodes: Vec<String>,
+    pub edges: Vec<String>,
+    /// The interface summary of each program, which the links are made from ([`links`]).
+    pub interface: Vec<Value>,
+}
+
+/// A short key for the APOC id of an edge, from our id: 64 bits of FNV-1a as hex.
+pub fn edge_key(id: &str) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in id.as_bytes() {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    format!("e{h:016x}")
+}
+
+/// The properties without those whose value is empty: an empty list, empty string or false.
+fn without_empty(properties: Map<String, Value>) -> Map<String, Value> {
+    properties
+        .into_iter()
+        .filter(|(k, v)| !matches!(v, Value::Null) && !(matches!(v, Value::Bool(false)) && k != "found" && k != "analysed") && !v.as_array().is_some_and(|a| a.is_empty()) && !v.as_str().is_some_and(|s| s.is_empty()))
+        .collect()
+}
+
+impl Graph {
+    /// The lines, vertices first, as an APOC export has them.
+    pub fn lines(&self) -> impl Iterator<Item = String> + '_ {
+        self.nodes.iter().chain(&self.edges).cloned()
+    }
+
+    // IMPORT DATABASE of ArcadeDB takes a file for one of Neo4j only when it holds `"type":"node","id":"`
+    // (tried on the container of tools/arcadedb.sh), so the keys are written in the order of APOC, not
+    // sorted. A vertex has no property `id`: the importer puts the APOC id there itself.
+
+    fn node(&mut self, label: &str, id: &str, properties: Map<String, Value>) {
+        self.nodes.push(format!("{{\"type\":\"node\",\"id\":{},\"labels\":{},\"properties\":{}}}", json!(id), json!([label]), Value::Object(without_empty(properties))));
+    }
+
+    fn edge(&mut self, label: &str, from: (&str, &str), to: (&str, &str), properties: Map<String, Value>) {
+        self.edge_as(label, label, from, to, properties)
+    }
+
+    /// An edge whose id has `in_id` for the label, such as `FLOWS_TO[false]` where two edges of
+    /// one label join the same vertices.
+    fn edge_as(&mut self, label: &str, in_id: &str, from: (&str, &str), to: (&str, &str), properties: Map<String, Value>) {
+        let id = format!("{} {in_id} {}", from.1, to.1);
+        let mut p = Map::new();
+        p.insert("id".into(), json!(id));
+        p.extend(properties);
+        let end = |(l, i): (&str, &str)| format!("{{\"id\":{},\"labels\":{}}}", json!(i), json!([l]));
+        // The APOC id of an edge is only its local key: ArcadeDB keeps our id from properties.id.
+        let local = edge_key(&id);
+        self.edges.push(format!(
+            "{{\"type\":\"relationship\",\"id\":{},\"label\":{},\"start\":{},\"end\":{},\"properties\":{}}}",
+            json!(local),
+            json!(label),
+            end(from),
+            end(to),
+            Value::Object(without_empty(p))
+        ));
+    }
+}
+
+/// What a unit gives: its lines, and the interface summary of each of its programs.
+pub struct Unit {
+    pub lines: Vec<String>,
+    pub interface: Vec<Value>,
+}
+
+/// The unit of one source file.
+pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
+    let g = build(tree, model, source);
+    Unit { lines: g.lines().collect(), interface: g.interface }
+}
+
+/// Where the source file is.
+pub struct Source<'a> {
+    /// The unit: the path of the file, relative to the project, with `/`.
+    pub unit: &'a str,
+    /// The root of the project, which paths are relative to.
+    pub root: &'a Path,
+    /// The source file.
+    pub file: &'a Path,
+    /// Parses an SQL statement as it would be in a program, for the literal text of PREPARE and
+    /// EXECUTE IMMEDIATE.
+    pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
+}
+
+/// The graph of the programs of one source file.
+pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
+    let mut g = Graph::default();
+    let places = Places::new(tree, source);
+    let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
+    let mut nested: HashMap<usize, usize> = HashMap::new();
+    let mut cfgs = Vec::new();
+    let data_ids = data::item_ids_all(model, &ids);
+    for (i, p) in model.programs.iter().enumerate() {
+        // The COPY statements of a program are not those of the programs in it.
+        let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
+        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids, &inner));
+        if let Some(parent) = p.parent {
+            let mut props = places.unit();
+            let n = nested.entry(parent).or_insert(0);
+            *n += 1;
+            props.insert("order".into(), json!(*n));
+            g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
+        }
+    }
+    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql);
+    g
+}
+
+/// `OUTER/INNER`, in upper case.
+fn program_name(model: &Model, i: usize) -> String {
+    let p = &model.programs[i];
+    let own = name(&p.name);
+    match p.parent {
+        Some(parent) => format!("{}/{own}", program_name(model, parent)),
+        None => own,
+    }
+}
+
+/// A name as an id has it: in upper case, a literal without its quotes.
+fn name(text: &str) -> String {
+    text.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase()
+}
+
+/// The COPY statements under a node, not in the nodes of `skip`, in the order of the text. Not
+/// those of resources (COPY RESOURCE of ACUCOBOL-GT), which bring in no text.
+fn copy_statements(node: &Rc<Tree>, skip: &HashSet<*const Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children() {
+        if skip.contains(&Rc::as_ptr(&c)) {
+            continue;
+        }
+        if c.is_node_named("copyStatement") && !c.has_child("copyResource") {
+            out.push(c.clone());
+        }
+        copy_statements(&c, skip, out);
+    }
+}
+
+/// The Copybook vertex of a COPY statement: its id and properties. A copybook which was found is
+/// `copybook:<path>`; one which was not is `copybook:?<NAME>`, or `copybook:?<LIBRARY>/<NAME>`.
+fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>) {
+    let mut props = Map::new();
+    if let Some(book) = copy.copybook() {
+        let path = places.relative(book);
+        props.insert("path".into(), json!(path));
+        props.insert("found".into(), json!(true));
+        if path.starts_with(BUILT_IN) {
+            props.insert("builtin".into(), json!(true));
+        }
+        return (format!("copybook:{path}"), props);
+    }
+    let text = |n: &str| copy.child_named(n).map(|t| name(&t.all_text())).filter(|t| !t.is_empty());
+    let book = text("textName").unwrap_or_default();
+    props.insert("name".into(), json!(book));
+    props.insert("found".into(), json!(false));
+    let id = match text("libraryName") {
+        Some(library) => {
+            props.insert("library".into(), json!(library));
+            format!("copybook:?{library}/{book}")
+        }
+        None => format!("copybook:?{book}"),
+    };
+    (id, props)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
+    let id = format!("program:{prog}");
+    let own = prog.rsplit('/').next().unwrap_or(prog);
+    let mut program_props = places.of(&p.node);
+    program_props.insert("name".into(), json!(own));
+    program_props.insert("source".into(), json!(source.unit));
+    program_props.insert("analysed".into(), json!(true));
+    let mut unknown = calls::unknowns(p);
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)) {
+        let all = unknown.entry(node).or_default();
+        for reason in reasons {
+            if !all.contains(&reason) {
+                all.push(reason);
+            }
+        }
+    }
+    // ALTER of a procedure that is not known.
+    let procedures: std::collections::HashSet<String> = p.procedures.iter().map(|x| name(&x.name)).collect();
+    for s in &p.flow.steps {
+        let StepKind::Statement(t) = &s.kind else { continue };
+        let Some(alter) = t.children().into_iter().find(|c| c.is_node_named("alterStatement")) else { continue };
+        fn any(node: &Rc<Tree>, procedures: &std::collections::HashSet<String>) -> bool {
+            if node.is_node_named("procedureName") {
+                return !procedures.contains(&name(&node.all_text()));
+            }
+            node.children().iter().any(|c| any(c, procedures))
+        }
+        let missing = any(&alter, &procedures);
+        if missing {
+            let all = unknown.entry(Rc::as_ptr(t)).or_default();
+            if !all.contains(&"alter") {
+                all.push("alter");
+            }
+        }
+    }
+
+    // Sections and paragraphs.
+    let section_name = |i: usize| name(&p.procedures[i].name);
+    let mut procedure_ids = Vec::new();
+    let mut children: HashMap<String, usize> = HashMap::new();
+    for (i, proc) in p.procedures.iter().enumerate() {
+        let (label, pid, parent) = if proc.is_section {
+            ("Section", format!("section:{prog}/{}", section_name(i)), ("Program", id.clone()))
+        } else {
+            let section = proc.section.map(section_name).unwrap_or_default();
+            let parent = match proc.section {
+                Some(s) => ("Section", format!("section:{prog}/{}", section_name(s))),
+                None => ("Program", id.clone()),
+            };
+            ("Paragraph", format!("paragraph:{prog}/{section}/{}", name(&proc.name)), parent)
+        };
+        let mut props = places.of(&proc.node);
+        props.insert("name".into(), json!(name(&proc.name)));
+        if proc.is_section {
+            props.insert("declarative".into(), json!(proc.node.ancestor("declaratives").is_some()));
+        }
+        g.node(label, &pid, props);
+        // From 1 among those of the same section or program.
+        let n = children.entry(parent.1.clone()).or_insert(0);
+        *n += 1;
+        let mut order = places.unit();
+        order.insert("order".into(), json!(*n));
+        g.edge("CONTAINS", (parent.0, &parent.1), (label, &pid), order);
+        procedure_ids.push((label, pid));
+    }
+
+    // Statements, numbered in each section or paragraph in the order of the text.
+    let mut by_procedure: HashMap<Option<usize>, Vec<Rc<Tree>>> = HashMap::new();
+    let mut seen = std::collections::HashSet::new();
+    for step in &p.flow.steps {
+        if let StepKind::Statement(s) = &step.kind {
+            if seen.insert(Rc::as_ptr(s)) {
+                by_procedure.entry(step.procedure).or_default().push(s.clone());
+            }
+        }
+    }
+    let mut keys: Vec<Option<usize>> = by_procedure.keys().copied().collect();
+    keys.sort();
+    // The id of each statement, and what has it.
+    let mut statement_ids: HashMap<*const Tree, (String, (&str, String))> = HashMap::new();
+    for at in keys {
+        let mut statements = by_procedure.remove(&at).unwrap_or_default();
+        statements.sort_by_key(|s| places.order(s));
+        // The name of the paragraph which the ids of the statements have, and what has them.
+        let (paragraph, parent) = match at {
+            None => (format!("{prog}//"), ("Program", id.clone())),
+            Some(i) if p.procedures[i].is_section => (format!("{prog}/{}/", section_name(i)), procedure_ids[i].clone()),
+            Some(i) => (procedure_ids[i].1.trim_start_matches("paragraph:").to_string(), procedure_ids[i].clone()),
+        };
+        for (n, s) in statements.iter().enumerate() {
+            let sid = format!("statement:{paragraph}#{}", n + 1);
+            let mut props = places.of(s);
+            let words = words(s);
+            props.insert("verb".into(), json!(verb(&words)));
+            props.insert("text".into(), json!(text(&words)));
+            if let Some(end) = ends(&words) {
+                props.insert("ends".into(), json!(end));
+            }
+            if let Some(why) = unknown.get(&Rc::as_ptr(s)) {
+                props.insert("unknown".into(), json!(why));
+            }
+            g.node("Statement", &sid, props);
+            let mut order = places.unit();
+            order.insert("order".into(), json!(n + 1));
+            g.edge("CONTAINS", (parent.0, &parent.1), ("Statement", &sid), order);
+            statement_ids.insert(Rc::as_ptr(s), (sid, parent.clone()));
+        }
+    }
+    let by_node: HashMap<*const Tree, String> = statement_ids.iter().map(|(k, v)| (*k, v.0.clone())).collect();
+    let step_ids: HashMap<usize, String> = p
+        .flow
+        .steps
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| match &s.kind {
+            StepKind::Statement(t) => statement_ids.get(&Rc::as_ptr(t)).map(|x| (i, x.0.clone())),
+            _ => None,
+        })
+        .collect();
+    cics::edges(g, places, p, &step_ids);
+    let summary = calls::summary(p, prog, &by_node, data_ids, index, source.parse_sql);
+    // The entries, and the USING of the program's own one: that of its name, or the first.
+    let entries: Vec<Value> = summary["entries"].as_array().cloned().unwrap_or_default();
+    let mut seen_entries = std::collections::HashSet::new();
+    let entry_names: Vec<Value> = entries.iter().map(|e| e["name"].clone()).filter(|n| seen_entries.insert(n.clone())).collect();
+    program_props.insert("entries".into(), json!(entry_names));
+    if let Some(main) = entries.iter().find(|e| e["name"] == json!(own) && e["cics"] == json!(false)).or(entries.first()) {
+        if !main["using"].is_null() {
+            program_props.insert("using".into(), main["using"].clone());
+        }
+    }
+    g.node("Program", &id, program_props);
+    // COPIES: from the program to each copybook which one of its COPY statements names, also one
+    // in a copybook, with where the COPY statement is.
+    let mut copies = Vec::new();
+    copy_statements(&p.node, inner, &mut copies);
+    let mut by_book: BTreeMap<String, (Map<String, Value>, Vec<Map<String, Value>>)> = BTreeMap::new();
+    for copy in &copies {
+        let (book, props) = copybook_of(places, copy);
+        by_book.entry(book).or_insert_with(|| (props, Vec::new())).1.push(places.of(copy));
+    }
+    let mut summary = summary;
+    summary["copybooks"] = Value::Array(by_book.iter().map(|(book, (props, _))| {
+        let mut v = props.clone();
+        v.insert("id".into(), json!(book));
+        Value::Object(v)
+    }).collect());
+    for (book, (_, at)) in &by_book {
+        for place in at {
+            let in_id = if at.len() > 1 {
+                format!("COPIES[{}:{}:{}]", place["file"].as_str().unwrap_or_default(), place["line"], place["column"])
+            } else {
+                "COPIES".to_string()
+            };
+            g.edge_as("COPIES", &in_id, ("Program", &id), ("Copybook", book), place.clone());
+        }
+    }
+    g.interface.push(summary);
+    control(g, places, p, index, &id, &procedure_ids, &statement_ids)
+}
+
+/// The words of a statement, without comments, in upper case where they are not literals.
+fn words(s: &Tree) -> Vec<String> {
+    s.tokens()
+        .iter()
+        .filter(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT))
+        .map(|t| t.text().to_string())
+        .filter(|w| !w.trim().is_empty())
+        .collect()
+}
+
+fn verb(words: &[String]) -> String {
+    let up = |i: usize| words.get(i).map(|w| w.to_uppercase()).unwrap_or_default();
+    match up(0).as_str() {
+        "EXEC" | "EXECUTE" => format!("EXEC {}", up(1)),
+        w => w.to_string(),
+    }
+}
+
+fn text(words: &[String]) -> String {
+    let all = words.join(" ");
+    match all.char_indices().nth(TEXT_LENGTH) {
+        Some((at, _)) => all[..at].to_string(),
+        None => all,
+    }
+}
+
+/// How a statement ends the run unit or the program, if it does.
+fn ends(words: &[String]) -> Option<&'static str> {
+    let up: Vec<String> = words.iter().take(2).map(|w| w.to_uppercase()).collect();
+    match (up.first().map(String::as_str), up.get(1).map(String::as_str)) {
+        (Some("STOP"), Some("RUN")) => Some("stop-run"),
+        (Some("GOBACK"), _) => Some("goback"),
+        (Some("EXIT"), Some("PROGRAM")) => Some("exit-program"),
+        _ => None,
+    }
+}
+
+/// What positions are written with: the order of the nodes in the text, and the COPY statements.
+struct Places<'a> {
+    source: &'a Source<'a>,
+    order: HashMap<*const Tree, usize>,
+    /// The COPY statements which brought text in, in the order of the text: where they are, and
+    /// the copybook, relative to the project.
+    copies: Vec<(usize, String, Position)>,
+}
+
+impl<'a> Places<'a> {
+    fn new(tree: &Rc<Tree>, source: &'a Source<'a>) -> Places<'a> {
+        let mut places = Places { source, order: HashMap::new(), copies: Vec::new() };
+        let mut stack = vec![tree.clone()];
+        while let Some(t) = stack.pop() {
+            let n = places.order.len();
+            places.order.insert(Rc::as_ptr(&t), n);
+            if t.is_node_named("copyStatement") && (t.is_applied() || t.has_child("copyResource")) {
+                if let (Some(book), Some(at)) = (t.copybook(), t.start_position()) {
+                    places.copies.push((n, places.relative(book), at));
+                }
+            }
+            let children = t.children();
+            stack.extend(children.into_iter().rev());
+        }
+        places
+    }
+
+    fn order(&self, t: &Rc<Tree>) -> usize {
+        self.order.get(&Rc::as_ptr(t)).copied().unwrap_or(usize::MAX)
+    }
+
+    /// A path relative to the project, with `/`.
+    fn relative(&self, path: &Path) -> String {
+        let absolute = |p: &Path| -> PathBuf {
+            let p = if p.is_absolute() { p.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(p) };
+            let mut out = PathBuf::new();
+            for c in p.components() {
+                match c {
+                    Component::CurDir => {}
+                    Component::ParentDir => {
+                        out.pop();
+                    }
+                    c => out.push(c),
+                }
+            }
+            out
+        };
+        let (p, root) = (absolute(path), absolute(self.source.root));
+        // A copybook which comes with cobaltite: the same name on every machine.
+        if let Some(name) = cobaltite_copybooks::built_in_name(&p) {
+            return format!("{BUILT_IN}/{name}");
+        }
+        p.strip_prefix(&root).unwrap_or(&p).to_string_lossy().replace('\\', "/")
+    }
+
+    /// The file of a position, relative to the project.
+    fn file_of(&self, p: &Position) -> String {
+        match p.resource_name() {
+            Some(r) => self.relative(Path::new(r)),
+            None => self.source.unit.to_string(),
+        }
+    }
+
+    fn unit(&self) -> Map<String, Value> {
+        let mut m = Map::new();
+        m.insert("unit".into(), json!(self.source.unit));
+        m
+    }
+
+    /// The properties of the position of a node, with `unit`.
+    fn of(&self, t: &Rc<Tree>) -> Map<String, Value> {
+        let mut m = self.unit();
+        let Some(start) = t.start_position() else { return m };
+        let file = self.file_of(&start);
+        m.insert("file".into(), json!(file));
+        m.insert("line".into(), json!(start.linenumber));
+        m.insert("column".into(), json!(start.position_in_line));
+        if let Some(end) = t.end_position().filter(|e| self.file_of(e) == file) {
+            m.insert("end_line".into(), json!(end.linenumber));
+            m.insert("end_column".into(), json!(end.position_in_line));
+        }
+        m.insert("copy".into(), json!(self.chain(self.order(t), file)));
+        m
+    }
+
+    /// The COPY statements which brought in text of `file` at `at`, outermost first.
+    fn chain(&self, mut at: usize, mut file: String) -> Vec<String> {
+        let mut out = Vec::new();
+        while file != self.source.unit {
+            let Some((n, _, p)) = self.copies.iter().rev().find(|(n, book, _)| *n < at && *book == file) else { break };
+            let outer = self.file_of(p);
+            out.push(format!("{outer}:{}:{}", p.linenumber, p.position_in_line));
+            if out.len() > 64 {
+                break;
+            }
+            (at, file) = (*n, outer);
+        }
+        out.reverse();
+        out
+    }
+}

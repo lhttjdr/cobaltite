@@ -30,8 +30,35 @@ pub fn options() -> Result<&'static [String], &'static str> {
         if !built.success() {
             return Err("cargo could not build cobaltite-native".into());
         }
-        let lib = profile.join(if cfg!(windows) { "cobaltite_native.lib" } else { "libcobaltite_native.a" });
-        Ok(vec!["--clang".into(), clang.display().to_string(), "--native-lib".into(), lib.display().to_string()])
+        let archive = profile.join(if cfg!(windows) { "cobaltite_native.lib" } else { "libcobaltite_native.a" });
+        // On Linux the runtime is linked as a shared library, made once from the archive: linking
+        // a program against it takes 0.1 s instead of 0.5 s, and the executable is 300 KB instead
+        // of 10 MB. Each test binary makes it if it is not there yet, at a name of its own and
+        // then renames it, as they run at the same time.
+        let lib = if cfg!(target_os = "linux") {
+            let so = profile.join("libcobaltite_native.so");
+            let newer = |a: &Path, b: &Path| match (std::fs::metadata(a).and_then(|m| m.modified()), std::fs::metadata(b).and_then(|m| m.modified())) {
+                (Ok(a), Ok(b)) => a >= b,
+                _ => false,
+            };
+            if !newer(&so, &archive) {
+                let tmp = profile.join(format!("libcobaltite_native.so.{}.tmp", std::process::id()));
+                let mut shared = Command::new(&clang);
+                shared.args(["-shared", "-Wl,--whole-archive"]).arg(&archive).args(["-Wl,--no-whole-archive", "-Wl,-soname,libcobaltite_native.so", "-o"]).arg(&tmp);
+                shared.args(cobaltite_cli::link::LIBRARIES.iter().map(|l| format!("-l{l}")));
+                let made = shared.status().map_err(|e| format!("clang: {e}"))?;
+                if !made.success() {
+                    return Err("clang could not make the shared library of the runtime".into());
+                }
+                std::fs::rename(&tmp, &so).map_err(|e| format!("{}: {e}", so.display()))?;
+            }
+            so
+        } else {
+            archive
+        };
+        // The tests compile many programs and run them once each: without optimization (-O0)
+        // clang compiles them two or three times faster, and they do the same.
+        Ok(vec!["--clang".into(), clang.display().to_string(), "--native-lib".into(), lib.display().to_string(), "--optimize".into(), "0".into()])
     });
     options.as_deref().map_err(String::as_str)
 }

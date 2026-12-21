@@ -2,7 +2,8 @@
 //! rest is done as with the answers of a description of the input: one for each statement, and
 //! for each FETCH the rows which it fetched.
 
-use super::database::{bound, state_of_ora, Answered, Bind, Bound, Database, Failed, Scroll, TableKind};
+use super::interpreted::Answers;
+use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -34,9 +35,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The descriptors of ANSI dynamic SQL and the SQLDA of Oracle dynamic SQL Method 4.
         let described = [s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some(), s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
         let by_descriptor = described.into_iter().any(|x| x);
-        if by_descriptor && s.rows.is_some() {
-            return refuse("FOR with a descriptor or an SQLDA");
-        }
+        // FOR n with a descriptor of ANSI dynamic SQL or an SQLDA: n elements of each value, for a
+        // batch of rows of EXECUTE and FETCH (Pro*COBOL Programmer's Guide 10.2, "Using Tables for
+        // Bulk Operations", 10-7; "Using Host Tables with Method 4", 11-33).
+        let descriptor_n = match by_descriptor && s.rows.is_some() {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
         if (s.into_ansi.is_some() || s.into_oracle.is_some()) && !matches!(s.action, SqlAction::Fetch { .. }) {
             return refuse("INTO a descriptor or an SQLDA other than that of FETCH");
         }
@@ -52,9 +57,40 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_variable = |h: &Host<M::Place>| h.handle == Some(HandleKind::Cursor);
         // A universal ROWID, of SQL-ROWID, is its text, which the database gives for a ROWID and
         // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
-        // 4-26; Table 4-7 on 4-14, note 6). Those of LOBs and contexts are not done yet.
-        if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some() && !is_variable(h) && h.handle != Some(HandleKind::Rowid)) {
-            return refuse("handles of LOBs and runtime contexts");
+        // 4-26; Table 4-7 on 4-14, note 6). A runtime context is in no statement here, as the IR
+        // refuses it (Table 4-6 on 4-12). A locator of a LOB is a LOB of the database which the
+        // statements of LOBs work on (13-5, 13-8): SELECT INTO and FETCH get them, and a
+        // statement sends them as the locators which they are (`BindKind::Locator`); not yet
+        // CALL, a block or RETURNING into one.
+        let is_lob = |h: &Host<M::Place>| h.handle.is_some_and(|k| k.is_lob());
+        // Tables of locators are host tables as any other (7-5, 7-10), whose elements ALLOCATE
+        // gives as far as FOR says (13-6).
+        let returns_into = matches!(s.action, SqlAction::Execute)
+            && !s.into.is_empty()
+            && words(&s.text).iter().any(|w| w == "RETURNING" || w == "RETURN");
+        let selects = matches!(s.action, SqlAction::Execute) && words(&s.text).first().is_some_and(|w| w == "SELECT");
+        let puts = selects
+            || matches!(s.action, SqlAction::Fetch { is_rowset: false, .. })
+            || returns_into && s.rows.is_none() && s.into.iter().all(|h| h.occurs.is_none());
+        if s.into.iter().any(is_lob) && !puts {
+            return refuse("locators of LOBs into which other than SELECT INTO, FETCH or RETURNING without host tables puts them");
+        }
+        // The handles of the locators of each column of INTO: one for a scalar, and one for each
+        // element of a table.
+        let mut lob_into: Vec<Option<LobInto>> = Vec::new();
+        if s.into.iter().any(is_lob) {
+            for h in &s.into {
+                lob_into.push(match h.handle.and_then(lob_kind) {
+                    Some(kind) => {
+                        let handles = match h.occurs {
+                            None => vec![self.handle_of(h)?],
+                            Some(n) => (1..=n).map(|i| self.handle_of(&h.occurrence(i))).collect::<Done<Vec<u64>>>()?,
+                        };
+                        Some(LobInto { handles, kind })
+                    }
+                    None => None,
+                });
+            }
         }
         // A block of PL/SQL, or CALL of a procedure, opens them.
         if s.uses.iter().chain(&s.into).any(is_variable) && !matches!(s.action, SqlAction::Call | SqlAction::FetchVariable { .. } | SqlAction::CloseVariable { .. }) {
@@ -86,7 +122,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Those of SELECT INTO, which gets as many rows as they have (7-5), of INSERT, UPDATE,
         // DELETE and MERGE, which are executed once for all their elements (7-9 to 7-12), and of
         // blocks of PL/SQL, which bind them to PL/SQL tables (6-10 to 6-13).
-        let has_tables = s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+        let has_tables = descriptor_n.is_none() && s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
         let dml = |t: &str| words(t).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let selects_tables = matches!(s.action, SqlAction::Execute)
             && !s.into.is_empty()
@@ -99,6 +135,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 SqlAction::ExecutePrepared { .. } => other.is_some_and(dml),
                 _ => false,
             };
+        // FOR n of a descriptor is for EXECUTE, OPEN and FETCH (10-7, 11-33). EXECUTE of INSERT,
+        // UPDATE, DELETE or MERGE is executed once for each element, as with host tables (7-9 to
+        // 7-12); FETCH gets n rows. What n values for each bind variable of a query mean, no guide
+        // tells: FOR is not allowed in a SELECT, as "its meaning is unclear" (7-13), and of OPEN the
+        // guides tell only the size (10-7).
+        if let Some(n) = descriptor_n.filter(|&n| n > 1) {
+            match &s.action {
+                SqlAction::ExecutePrepared { .. } if changes_tables => {}
+                SqlAction::Fetch { .. } if !self.program.cursor.is_some_and(|c| c.scrolls) => {}
+                SqlAction::Open { .. } => {
+                    return refuse(&format!("FOR {n} OPEN with a descriptor or an SQLDA, which gives each bind variable of the query {n} values: what the query does with them no guide tells, as FOR in a SELECT is not allowed because \"its meaning is unclear\" (Pro*COBOL Programmer's Guide 10.2, 7-13, 10-7)"));
+                }
+                SqlAction::Fetch { .. } => return refuse("FOR with a descriptor or an SQLDA in a FETCH of a scrollable cursor"),
+                _ => return refuse("FOR with a descriptor or an SQLDA for a statement other than EXECUTE of INSERT, UPDATE, DELETE or MERGE, OPEN or FETCH"),
+            }
+        }
         // A block of PL/SQL: CALL, EXECUTE of one, or dynamic SQL which executes one.
         let call_text = match &s.action {
             SqlAction::Call => Some(match words(&s.text).first().map(String::as_str) {
@@ -109,19 +161,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         let block = call_text.as_deref().is_some_and(is_plsql_block)
             || matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. }) && other.is_some_and(is_plsql_block);
-        let block_tables = block && has_tables;
         // Dynamic SQL binds host tables to PL/SQL tables only with ARRAYLEN ... EXECUTE; without
-        // it "the PL/SQL block will be executed multiple times", once for each element (6-13).
+        // it "the PL/SQL block will be executed multiple times, with the actual number determined
+        // by the minimum dimension of ARRAYLEN used", and "the host array cannot be bound to a
+        // PL/SQL table" (6-13): once for each element, as many times as the smallest table has,
+        // or ARRAYLEN says (see `row_count`). The IR takes care that then no host table has
+        // ARRAYLEN ... EXECUTE.
         let dynamic_block = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. });
-        if block_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute)) {
-            return refuse("a block of dynamic SQL with host tables without ARRAYLEN ... EXECUTE, which is executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13)");
-        }
-        if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables {
+        let repeated = block && has_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute));
+        let block_tables = block && has_tables && !repeated;
+        if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables && !repeated {
             return refuse("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL");
         }
         // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
         // values of, one for each element; a scalar is the same in each (7-10).
-        let table_rows = match changes_tables && has_tables {
+        // With FOR n of a descriptor, n rows, from the n elements of each value (10-7, 11-33).
+        let table_rows = match (changes_tables && has_tables, descriptor_n) {
+            (true, _) => Some(self.row_count(s, None)? as usize),
+            (false, Some(n)) if changes_tables && n > 1 => Some(n),
+            _ => None,
+        };
+        // How many times a block of dynamic SQL without ARRAYLEN ... EXECUTE is executed (6-13).
+        let repeated_rows = match repeated {
             true => Some(self.row_count(s, None)? as usize),
             false => None,
         };
@@ -142,24 +203,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // bytes of NUMBER and VARNUM, which are a number (4-7, 4-8); RAW, LONG RAW, VARRAW and
         // LONG VARRAW as the hexadecimal characters of their bytes, which the database makes the
         // same RAW where it wants one, and the same characters where it wants characters (SQL
-        // Language Reference 23, "Implicit Data Conversion", RAW and character data). Not yet the
-        // bytes of ROWID and DATE, nor a BOOLEAN.
-        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Rowid | ExternalType::Date | ExternalType::Boolean);
-        if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
-            return refuse("EXEC SQL VAR of ROWID, DATE or BOOLEAN for what a statement sends");
+        // Language Reference 23, "Implicit Data Conversion", RAW and character data); ROWID as the
+        // text of the ROWID which it holds (see `host_value`); DATE and BOOLEAN as a DATE and a
+        // BOOLEAN of the database (`BindKind`), from the 7 bytes of DATE (4-4) and the value of
+        // BOOLEAN (Pro*COBOL Programmer's Guide 23, 4.1.2.24). A host table of them in a block of
+        // PL/SQL would be bound to a PL/SQL table of characters, which is not done.
+        let dated = |h: &Host<M::Place>| h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Date | ExternalType::Boolean));
+        if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && dated(h)) {
+            return refuse("a host table of EXEC SQL VAR DATE or BOOLEAN in a block of PL/SQL");
+        }
+        // A table of locators in a block would be a PL/SQL table of LOBs, of which Table 6-1 (6-11)
+        // tells nothing.
+        if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && is_lob(h)) {
+            return refuse("a host table of locators of LOBs in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has no PL/SQL table of LOBs");
         }
         // What a block gives back to a RAW host variable would be the hexadecimal characters.
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
             return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
         }
         if self.session.database.is_none() {
-            let release = s.oracle.map_or(0, |o| o.release);
-            let opened = match self.description.database.as_ref() {
-                Some(d) => database::open(d, release),
-                // Without one, only the blocks of PL/SQL which have no answer come here.
-                None => interpreted::Interpreted::new(None, release).map(|i| Box::new(i) as Box<dyn database::Database>),
-            };
-            self.session.database = Some(opened.or_else(wrong)?);
+            // Only statements of `[database]` come here (`to_the_database`).
+            let d = self.description.database.as_ref().expect("a statement for the database has [database]");
+            self.session.database = Some(database::open(d).or_else(wrong)?);
         }
         // The host variables of the values, for whether they are numbers.
         let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
@@ -168,22 +233,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // The binds of each host variable: one value for a scalar, and for a host table one for
         // each element which is used (7-5, 7-10, 6-11).
-        let table_n = table_rows.or(block_rows);
+        let table_n = table_rows.or(repeated_rows).or(block_rows);
         // The values of USING DESCRIPTOR and of an SQLDA, which `answered` took from it, one for
         // each bind variable of the statement (10-18, 11-6).
-        let numbers_given = match (&s.using_ansi, &s.using_oracle) {
-            (Some(d), _) => Some(self.ansi_numbers(s.oracle.unwrap_or_default(), d)?),
-            (_, Some(d)) => Some(self.oracle_numbers(d)?),
+        let kinds_given = match (&s.using_ansi, &s.using_oracle) {
+            (Some(d), _) => Some(self.ansi_kinds(s.oracle.unwrap_or_default(), d)?),
+            (_, Some(d)) => Some(self.oracle_kinds(d)?),
             _ => None,
         };
-        if numbers_given.is_some() && block {
+        if kinds_given.is_some() && block {
             return refuse("a block of PL/SQL with a descriptor or an SQLDA");
         }
-        let columns: Vec<Vec<Bind>> = if let Some(numbers) = &numbers_given {
-            if numbers.len() != values.len() {
+        let columns: Vec<Vec<Bind>> = if let Some(kinds) = &kinds_given {
+            // With FOR n, n values of each item, one after the other (`ansi_values`,
+            // `oracle_values`): the n elements of a column, as those of a host table.
+            let n = descriptor_n.unwrap_or(1);
+            if kinds.len() * n != values.len() {
                 return refuse("a descriptor whose items are not one for one with their values");
             }
-            values.iter().zip(numbers).map(|((_, v), &number)| vec![Bind { value: v.clone(), number }]).collect()
+            values
+                .chunks(n)
+                .zip(kinds)
+                .map(|(elements, &kind)| elements.iter().map(|(_, v)| Bind { value: v.clone(), kind }).collect())
+                .collect()
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
@@ -193,7 +265,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let mut columns = Vec::new();
             for h in &hosts {
                 let k = each(h);
-                let number = self.is_number(h) || h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Number | ExternalType::Varnum));
+                // A locator of a LOB is sent as the locator which it is: the handle of its LOB of
+                // the database, which the database keeps (13-5, 13-8).
+                if is_lob(h) {
+                    let kind = BindKind::Locator(lob_type(h.handle.expect("it is a locator of a LOB")));
+                    // Of a table, the locator of each element which is used (7-10).
+                    let mut column = Vec::new();
+                    for j in 0..k {
+                        let one = if h.occurs.is_some() && table_n.is_some() { h.occurrence(j as u64 + 1) } else { (*h).clone() };
+                        column.push(Bind { value: Some(self.handle_of(&one)?.to_string()), kind });
+                    }
+                    columns.push(column);
+                    at += k;
+                    continue;
+                }
+                // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`.
+                let kind = match h.external.as_ref().map(|e| e.kind) {
+                    Some(ExternalType::Date) => BindKind::Date,
+                    Some(ExternalType::Boolean) => BindKind::Boolean,
+                    Some(ExternalType::Number | ExternalType::Varnum) => BindKind::Number,
+                    _ => BindKind::of_number(self.is_number(h)),
+                };
                 let mut column = Vec::new();
                 for (j, (_, v)) in values[at..at + k].iter().enumerate() {
                     let value = match (&h.external, v) {
@@ -204,7 +296,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                         _ => v.clone(),
                     };
-                    column.push(Bind { value, number });
+                    column.push(Bind { value, kind });
                 }
                 columns.push(column);
                 at += k;
@@ -223,8 +315,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => TableKind::Char,
             })
             .collect();
-        // For INSERT, UPDATE, DELETE and MERGE with tables, one row of binds for each element.
-        let rows_of_binds: Vec<Vec<Bind>> = match table_rows {
+        // For INSERT, UPDATE, DELETE and MERGE with tables, and a block executed once for each
+        // element, one row of binds for each element.
+        let rows_of_binds: Vec<Vec<Bind>> = match table_rows.or(repeated_rows) {
             Some(n) => (0..n).map(|r| columns.iter().map(|c| c[if c.len() == 1 { 0 } else { r }].clone()).collect()).collect(),
             None => Vec::new(),
         };
@@ -251,9 +344,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
             for (&i, after) in at.iter().zip(given) {
+                // A locator of a LOB is no item of the program which a value goes into: the
+                // statements of LOBs work on its LOB.
+                if is_lob(hosts[i]) {
+                    continue;
+                }
                 let value = match &after.value {
                     None => None,
-                    Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                    Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(&hosts[i].name), value));
             }
@@ -306,7 +404,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mode = s.oracle.map(|o| o.mode);
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
         // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
-        let rows_wanted = if fetches_tables { self.row_count(s, None)? as usize } else { 1 };
+        // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
+        let fetches_n = matches!(s.action, SqlAction::Fetch { .. }).then_some(descriptor_n).flatten();
+        let rows_wanted = match fetches_n {
+            Some(n) => n,
+            None if fetches_tables => self.row_count(s, None)? as usize,
+            None => 1,
+        };
         let into_ansi = s.into_ansi.is_some();
         let db = self.session.database.as_mut().expect("it is opened");
         db.at(&connection);
@@ -355,7 +459,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let (t, at) = to_bind(&s.text)?;
                     let marks: Vec<String> = (1..=into_numbers.len()).map(|k| format!(":{}", at.len() + k)).collect();
                     let t = format!("{} INTO {}", t.trim_end(), marks.join(", "));
-                    let (count, rows) = match db.returning(&t, &chosen(&at), &into_numbers) {
+                    let returning: Vec<Returning> = into_numbers
+                        .iter()
+                        .enumerate()
+                        .map(|(j, &number)| match lob_into.get(j).and_then(|l| l.as_ref()) {
+                            Some(LobInto { handles, kind }) => Returning::Lob(handles[0], *kind),
+                            None if number => Returning::Number,
+                            None => Returning::Text,
+                        })
+                        .collect();
+                    let (count, rows) = match db.returning(&t, &chosen(&at), &returning) {
                         Ok(r) => r,
                         Err(Failed::Database { code, message }) => {
                             let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
@@ -368,10 +481,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         [] if ending.code != 0 => Ok(Answer::of_database(None, Vec::new(), ending)),
                         [one] => {
                             let mut row = Vec::new();
-                            for (v, &number) in one.iter().zip(&into_numbers) {
-                                row.push(match v {
-                                    None => Cell::Null,
-                                    Some(v) => Cell::Value(value_of(v, number).or_else(wrong)?),
+                            for (v, r) in one.iter().zip(&returning) {
+                                row.push(match (v, r) {
+                                    (None, _) => Cell::Null,
+                                    (Some(v), Returning::Number) => Cell::Value(value_of(v, true).or_else(wrong)?),
+                                    (Some(v), Returning::Text) => Cell::Value(value_of(v, false).or_else(wrong)?),
+                                    (Some(v), Returning::Boolean) => Cell::Boolean(v.eq_ignore_ascii_case("TRUE")),
+                                    (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
                             }
                             Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
@@ -383,9 +499,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let (t, at) = to_bind(&s.text)?;
                 // As many rows as it can take, a row or as many as the smallest table has (7-5), and
-                // one more, to tell whether there are too many.
+                // one more, to tell whether there are too many. A column of locators of LOBs is
+                // fetched as locators, and each row which a locator takes keeps its LOB for it.
                 let most = select_rows.unwrap_or(1);
-                let rows = db.open(SELECTED, &t, &chosen(&at), false).and_then(|()| db.fetch(SELECTED, most + 1));
+                let locators: Vec<bool> = lob_into.iter().map(Option::is_some).collect();
+                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
                 let _ = db.close(SELECTED);
                 let rows = match rows {
                     Ok(rows) => rows,
@@ -405,8 +523,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         rows.truncate(most);
                         Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default()))
                     }
-                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40; 7-5).
-                    _ => Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() })),
+                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40; 7-5): no host
+                    // variable gets a value, and no locator a LOB.
+                    _ => {
+                        for handle in lob_into.iter().flatten().flat_map(|l| &l.handles) {
+                            if let Err(e) = db.lob(LobOp::Forget(*handle)) {
+                                return finish(Err(e), &text);
+                            }
+                        }
+                        Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }))
+                    }
                 }
             }
             SqlAction::Execute => {
@@ -433,7 +559,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
                     };
                     t = format!("{}ROWID = CHARTOROWID(:{}){}", &t[..from], given.len() + 1, &t[to..]);
-                    given.push(Bind { value: Some(rowid.clone()), number: false });
+                    given.push(Bind { value: Some(rowid.clone()), kind: BindKind::Text });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
                 db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
@@ -469,16 +595,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) if variables.contains_key(&hosts[*i].name) => Bound::Cursor(variables[&hosts[*i].name].clone()),
                     Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
                     Some(i) => Bound::One(binds[*i].clone()),
-                    None => Bound::One(Bind { value: None, number: returns_number }),
+                    None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
                 }).collect();
-                match db.execute_block(&t, &mut given) {
+                let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
+                match db.execute_block_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let sets = table_sets(&places, &given, &hosts)?;
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
-                            Some(Bound::One(Bind { value: Some(v), number })) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
+                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
                             Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
                         // Its cursor variables are open, as `open_variables` takes them, with the
@@ -518,16 +645,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let mut given: Vec<Bind> = places.iter().map(|p| match p {
                     Some(i) => binds[*i].clone(),
-                    None => Bind { value: None, number: returns_number },
+                    None => Bind { value: None, kind: BindKind::of_number(returns_number) },
                 }).collect();
-                match db.execute(&t, &mut given) {
+                let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
+                match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let (at, back): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
-                            Some(Bind { value: Some(v), number }) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
+                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
                         };
                         Ok(Answer::of_database(row, sets(&at, &back)?, Ending::default()))
                     }
@@ -541,6 +669,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let first = words(&t).into_iter().next().unwrap_or_default();
                     return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
                 }
+                if repeated_rows.is_some() {
+                    // Once for each element (6-13), each time with its elements; all host variables
+                    // are tables, as the IR refuses scalars with them (7-10). What a time gives back
+                    // goes to its elements. An error stops it there, with the elements of the times
+                    // before set, as "processing stops at the row that caused the error" (7-6).
+                    let mut back = Vec::new();
+                    let mut ending = Ending::default();
+                    for (r, row) in chosen_rows(&at).into_iter().enumerate() {
+                        let mut given = row;
+                        match db.execute(&t, &mut given) {
+                            Ok(_) => {}
+                            Err(Failed::Database { code, message }) => {
+                                ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+                                break;
+                            }
+                            Err(e) => return finish(Err(e), &text),
+                        }
+                        for (&i, after) in at.iter().zip(&given) {
+                            let value = match &after.value {
+                                None => None,
+                                Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
+                            };
+                            back.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
+                        }
+                    }
+                    return Ok(Answer::of_database(None, back, ending));
+                }
                 if block_rows.is_some() {
                     // The host variables of USING, one for each bind variable of the block, the
                     // host tables as PL/SQL tables (G 6-10 to 6-13, 9-21).
@@ -549,13 +704,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         Some(_) => Bound::Table { kind: kinds[i], elements: columns[i].iter().map(|b| b.value.clone()).collect() },
                         None => Bound::One(binds[i].clone()),
                     }).collect();
-                    return match db.execute_block(&t, &mut given) {
+                    let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                    let mut answers = Answers::new(self.description, &mut *self.given, names);
+                    return match db.execute_block_answered(&t, &mut given, &mut answers) {
                         Err(e) => finish(Err(e), &text),
                         Ok(_) => Ok(Answer::of_database(None, table_sets(&places, &given, &hosts)?, Ending::default())),
                     };
                 }
                 let mut given = chosen(&at);
-                match db.execute(&t, &mut given) {
+                // The bind variables of a block of dynamic SQL go by their own names.
+                let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                let mut answers = Answers::new(self.description, &mut *self.given, names);
+                match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(n) if !is_plsql_block(&t) => {
                         let first = words(&t).into_iter().next().unwrap_or_default();
@@ -583,7 +743,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some(k) = &key {
                     self.session.current_rows.remove(k);
                 }
-                db.open(&cursor, &t, &chosen(&at), c.scrolls).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
+                db.open(&cursor, &t, &chosen(&at), c.scrolls, &c.locators).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
             }
             SqlAction::Fetch { from, .. } => {
                 // A scrollable cursor is moved by the database, which tells where it is (OCI
@@ -613,7 +773,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let _ = db.close(&cursor);
                     Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() })
                 } else if let Some(to) = to {
-                    db.scroll(&cursor, to).map(|row| match row {
+                    db.scroll(&cursor, to, &lob_into).map(|row| match row {
                         Some((cells, at)) => {
                             position = Some(at);
                             vec![cells]
@@ -621,7 +781,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => Vec::new(),
                     })
                 } else {
-                    db.fetch(&cursor, rows_wanted)
+                    db.fetch(&cursor, rows_wanted, &lob_into)
                 };
                 let current_of = declared.is_some_and(|c| c.current_of);
                 fetched.map(|mut rows| {
@@ -637,7 +797,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // Fewer rows than the tables have: the last batch, with NOT FOUND (G 7-7, 8-6).
                     // And INTO a descriptor of ANSI after the last row, which `answered` takes as rows for
                     // tables (FOR of 10-19): "no data found" (G 11-27, as with Method 4).
-                    let ended = fetches_tables && rows.len() < rows_wanted || into_ansi && rows.is_empty();
+                    // With FOR n of a descriptor as with tables: fewer rows than n are the last batch.
+                    let ended = (fetches_tables || fetches_n.is_some()) && rows.len() < rows_wanted || into_ansi && rows.is_empty();
                     let code = if ended { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, rows: at, ..Ending::default() })
                 })
@@ -662,6 +823,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 let mut columns = Vec::new();
                 for d in described {
+                    // NCHAR and NVARCHAR2 are an Oracle extension of ANSI dynamic SQL ("Support for
+                    // object types, NCHAR columns, and LOBs", 10.4; Table 10-5 on 10-13). For the SQLDA
+                    // of Method 4 the guides tell SELDVLN in bytes for CHAR only (11-8) and nothing of
+                    // national columns (Pro*COBOL Programmer's Guide 10.2, 23 and 26, chapter 11).
+                    if d.national && s.describes_oracle.is_some() {
+                        return refuse(&format!("DESCRIBE SELECT LIST of the NCHAR or NVARCHAR2 column {}, of which the guides tell nothing for the SQLDA of Method 4 (Pro*COBOL Programmer's Guide 23, 11-8; NCHAR columns are an extension of ANSI dynamic SQL, 10.4)", d.name));
+                    }
                     let length = match d.code {
                         // VARCHAR2, CHAR and RAW: the maximum length in bytes (11-6, 10-12), and a
                         // NUMBER the 22 bytes which OCI describes it with (OCI Developer's Guide
@@ -674,22 +842,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // 11-6, 11-7, Table 4-1 on 4-2), nor OCI_ATTR_DATA_SIZE (Table 8-13).
                         code => return refuse(&format!("DESCRIBE of the column {} of the internal datatype {code}, whose length no guide tells (Pro*COBOL Programmer's Guide 10.2, 10-12, 11-6, 4-2)", d.name)),
                     };
+                    // OCTET_LENGTH: the length in bytes; for NCHAR and NVARCHAR2 the LENGTH is in
+                    // characters (10-12, 10-13).
+                    let octet_length = d.octets.unwrap_or(length);
                     // INTERNAL_LENGTH "has the same value as the length member of the Oracle
                     // descriptor area" (10-13): that of a NUMBER has its precision and scale in its
-                    // two low bytes (11-7).
+                    // two low bytes (11-7), and that of a national column is its size in bytes.
                     let internal_length = match (d.code, d.precision, d.scale) {
                         (2, Some(p), Some(s)) => ((p & 0xFF) << 8) | (s & 0xFF),
+                        _ if d.national => octet_length,
                         _ => length,
                     };
-                    // NATIONAL_CHARACTER: 1 for a character column, 0 for the others (10-13).
-                    let national = i64::from(matches!(d.code, 1 | 96));
+                    // NATIONAL_CHARACTER: 2 for NCHAR and NVARCHAR2, 1 for a character column, 0
+                    // for the others (10-13, Table 10-5).
+                    let national = if d.national { 2 } else { i64::from(matches!(d.code, 1 | 96)) };
                     let oracle = crate::OracleColumn {
                         kind: d.code,
                         length,
                         precision: d.precision,
                         scale: d.scale,
                         nullable: Some(i64::from(d.nullable)),
-                        octet_length: Some(length),
+                        octet_length: Some(octet_length),
                         internal_length: Some(internal_length),
                         // Which name it is, no guide tells (10-13).
                         character_set: None,
@@ -706,7 +879,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // block opened is no cursor of the database, which tells that it is not open.
             SqlAction::FetchVariable { .. } => {
                 let cursor = variable.expect("it is of a cursor variable");
-                db.fetch(&cursor, rows_wanted).map(|rows| {
+                db.fetch(&cursor, rows_wanted, &[]).map(|rows| {
                     let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, ..Ending::default() })
                 })
@@ -714,12 +887,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::CloseVariable { .. } => db.close(&variable.expect("it is of a cursor variable")).map(|()| done(None)),
             _ => return refuse("this statement"),
         };
-        finish(answered, &text)
+        // The ROWID of the last row which it changed, which CALL "SQLROWIDGET" gives (4-27).
+        let rowid = db.last_rowid();
+        finish(answered.map(|mut a| {
+            a.ending.rowid = rowid;
+            a
+        }), &text)
     }
 
-    /// For each item of the descriptor `d` which USING gives the values of, whether its value is
-    /// sent as a NUMBER, by the external datatype of the item (see [`sent_as_number`]).
-    fn ansi_numbers(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<bool>> {
+    /// For each item of the descriptor `d` which USING gives the values of, what its value is
+    /// sent as, by the external datatype of the item (see [`sent_kind`]).
+    fn ansi_kinds(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<BindKind>> {
         let key = self.ansi_key(d)?;
         let Some(area) = self.session.descriptors.get(&key) else { return wrong(format!("the descriptor {} is not allocated", key.1)) };
         let mut out = Vec::new();
@@ -728,17 +906,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else { return Err(ansi_not_set(&what)) };
             let host = self.ansi_typed(o, entry.kind, host);
             let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
-            out.push(sent_as_number(code, &what)?);
+            out.push(sent_kind(code, &what)?);
         }
         Ok(out)
     }
 
     /// The same for the bind variables of the SQLDA `d` of Method 4, by BNDDVTYP.
-    fn oracle_numbers(&self, d: &OracleSqlda<M::Place>) -> Done<Vec<bool>> {
+    fn oracle_kinds(&self, d: &OracleSqlda<M::Place>) -> Done<Vec<BindKind>> {
         let mut out = Vec::new();
         for j in 1..=self.sqlda_room(d)? {
             let code = (self.sqlda_value(&d.kind.occurrence(j))? & 0x7FFF) as i32;
-            out.push(sent_as_number(code, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
+            out.push(sent_kind(code, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
         }
         Ok(out)
     }
@@ -756,15 +934,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 }
 
-/// Whether a value of the external datatype `code` (Pro*COBOL Programmer's Guide 10.2, Table 11-2
-/// on 11-12) is sent to the database as a NUMBER, or as a text: the numbers NUMBER, INTEGER,
-/// FLOAT, VARNUM, DECIMAL and DISPLAY, which are made a number, and the characters VARCHAR2,
-/// STRING, LONG, VARCHAR, LONG VARCHAR, CHARF and CHARZ. ROWID, DATE, the raws and the others are
-/// not sent as they are: see the refusal of them for EXEC SQL VAR in `from_database`.
-fn sent_as_number(code: i32, what: &str) -> Done<bool> {
+/// What a value of the external datatype `code` (Pro*COBOL Programmer's Guide 10.2, Table 11-2 on
+/// 11-12) is sent to the database as, by the type of its BNDDVTYP or TYPE of a descriptor:
+/// - a NUMBER (`BindKind::Number`) for the numbers NUMBER (2), INTEGER (3), FLOAT (4), VARNUM
+///   (6), DECIMAL (7) and DISPLAY (91), which are made a number;
+/// - a VARCHAR2 (`BindKind::Text`) for the characters VARCHAR2 (1), STRING (5), LONG (8),
+///   VARCHAR (9), LONG VARCHAR (94), CHARF (96), CHARZ (97) and CHAR (1), and for ROWID (11): the
+///   database makes a ROWID of the text which the host variable holds, as it does for EXEC SQL
+///   VAR ... IS ROWID (4-6, 4-7, 4-25);
+/// - a DATE (`BindKind::Date`) for DATE (12), from its 7 bytes (4-4, Table 4-3);
+/// - a RAW (`BindKind::Raw`) for RAW (23), LONG RAW (24), VARRAW (15) and LONG VARRAW (95), as the
+///   hexadecimal characters of their bytes, which `descriptor_value` gives (4-6 to 4-8).
+/// The others are not sent yet.
+fn sent_kind(code: i32, what: &str) -> Done<BindKind> {
     match code {
-        2 | 3 | 4 | 6 | 7 | 91 => Ok(true),
-        1 | 5 | 8 | 9 | 94 | 96 | 97 => Ok(false),
+        2 | 3 | 4 | 6 | 7 | 91 => Ok(BindKind::Number),
+        1 | 5 | 8 | 9 | 94 | 96 | 97 | 11 => Ok(BindKind::Text),
+        12 => Ok(BindKind::Date),
+        15 | 23 | 24 | 95 => Ok(BindKind::Raw),
         _ => wrong(format!("not supported with a database yet: {what}, of the external datatype {code}, which is sent as its bytes")),
     }
 }
@@ -883,7 +1070,7 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) 
             Bound::One(b) => {
                 let value = match &b.value {
                     None => None,
-                    Some(v) => Some(value_of(v, b.number).or_else(wrong)?),
+                    Some(v) => Some(value_of(v, b.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(host), value));
             }
@@ -1053,5 +1240,27 @@ mod tests {
         assert_eq!(without_for("FOR 3 UPDATE T SET A = :A"), "UPDATE T SET A = :A");
         assert_eq!(without_for("INSERT INTO FORMS VALUES (:A)"), "INSERT INTO FORMS VALUES (:A)");
         assert_eq!(without_for("FORALL"), "FORALL");
+    }
+}
+
+/// The type of the LOB of a locator, of a handle of SQL-BLOB, SQL-CLOB, SQL-NCLOB or SQL-BFILE.
+pub(super) fn lob_kind(kind: HandleKind) -> Option<LobKind> {
+    match kind {
+        HandleKind::Blob => Some(LobKind::Blob),
+        HandleKind::Clob => Some(LobKind::Clob),
+        HandleKind::Nclob => Some(LobKind::Nclob),
+        HandleKind::Bfile => Some(LobKind::Bfile),
+        _ => None,
+    }
+}
+
+/// The same as a bind variable of [`BindKind::Locator`], of a handle of a locator of a LOB.
+pub(super) fn lob_type(kind: HandleKind) -> LobType {
+    match kind {
+        HandleKind::Blob => LobType::Blob,
+        HandleKind::Clob => LobType::Clob,
+        HandleKind::Nclob => LobType::Nclob,
+        HandleKind::Bfile => LobType::Bfile,
+        _ => unreachable!("{kind:?} is no locator of a LOB"),
     }
 }

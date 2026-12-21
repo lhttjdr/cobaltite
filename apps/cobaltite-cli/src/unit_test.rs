@@ -19,7 +19,8 @@ use std::time::Instant;
 
 use cobaltite_interp::{run_entries, Came, Failure, World};
 
-use crate::run::{lowered, Lowered};
+use crate::json::{self, Sink};
+use crate::run::{lowered_into, Lowered};
 use crate::terminal::complain;
 
 /// The options of the runner (GUID-E3D17BF8), without the dash and the value.
@@ -83,12 +84,15 @@ struct Runner {
     compiled: bool,
     /// Whether the test suite is translated to Java, and each test case run in a JVM of its own.
     java: bool,
+    /// With `--json`: what file names are made relative to. The outcome is then one JSON document
+    /// (docs/json.md), and what the test cases display goes into it.
+    json: Option<json::Paths>,
 }
 
 impl Runner {
     /// Takes the options of the runner out of `args`, and leaves those of Cobaltite.
     fn take(args: &[String]) -> Result<(Runner, Vec<String>), Stop> {
-        let mut r = Runner { test_cases: None, ignore_return_code: false, verbose: true, printfile: true, junit: false, report_file: None, outdir: None, package: None, compiled: false, java: false };
+        let mut r = Runner { test_cases: None, ignore_return_code: false, verbose: true, printfile: true, junit: false, report_file: None, outdir: None, package: None, compiled: false, java: false, json: None };
         let mut rest = Vec::new();
         for (i, a) in args.iter().enumerate() {
             if a == "--" {
@@ -101,6 +105,11 @@ impl Runner {
             }
             if a == "--java" {
                 r.java = true;
+                continue;
+            }
+            // The project is not known yet; see `test`.
+            if a == "--json" {
+                r.json = Some(json::Paths::new(None));
                 continue;
             }
             let Some((name, value)) = a.strip_prefix('-').filter(|n| !n.starts_with('-')).map(|n| n.split_once(':').map_or((n, None), |(n, v)| (n, Some(v)))) else {
@@ -261,6 +270,11 @@ struct Ran {
     outcome: Outcome,
     millis: u128,
     started: cobaltite_runtime::functions::Now,
+    /// For `--json`: the error, with where it is if the interpreter ran the test case, and what
+    /// the test case displayed, and displayed upon SYSERR.
+    error: Option<serde_json::Value>,
+    output: Vec<u8>,
+    errors: Vec<u8>,
 }
 
 /// What came of the calls of a test case, as [`cobaltite_interp::Called`] has it, however it ran.
@@ -271,13 +285,16 @@ struct Calls {
     failure: Option<(String, bool)>,
     /// The messages of the unit test routines, with the call which they came in.
     asserted: Vec<(usize, Vec<u8>)>,
+    /// For `--json`: the text of the failure without its place, and the place.
+    failure_at: Option<(String, serde_json::Value)>,
 }
 
 /// Runs a test case in a machine of its own: the program, then its set-up, the test case and its
 /// teardown (GUID-E6B7EBE0).
 fn run_one(all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> {
-    let mut out = std::io::stdout();
-    let mut errors = std::io::stderr();
+    let (mut written, mut written_errors) = (Vec::new(), Vec::new());
+    let mut out: Box<dyn Write + '_> = if runner.json.is_some() { Box::new(&mut written) } else { Box::new(std::io::stdout()) };
+    let mut errors: Box<dyn Write + '_> = if runner.json.is_some() { Box::new(&mut written_errors) } else { Box::new(std::io::stderr()) };
     let mut input = std::io::stdin().lock();
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let started = cobaltite_interp::now();
@@ -286,9 +303,16 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> 
     let called = run_entries(&all.programs, world, &entries);
     let millis = clock.elapsed().as_millis();
     let _ = out.flush();
+    drop((out, errors));
     let failure = called.failure.as_ref().map(|f| (all.explained(f), matches!(f, Failure::Program { text, .. } if text.starts_with("not supported"))));
-    let calls = Calls { came: called.came, failure, asserted: called.asserted };
-    judge(all, case, calls, millis, started, runner)
+    let failure_at = match (&called.failure, &runner.json) {
+        (Some(Failure::Program { program, position, text }), Some(paths)) => Some((text.clone(), all.json_position(paths, *program, position))),
+        _ => None,
+    };
+    let calls = Calls { came: called.came, failure, asserted: called.asserted, failure_at };
+    let mut ran = judge(all, case, calls, millis, started, runner)?;
+    (ran.output, ran.errors) = (written, written_errors);
+    Ok(ran)
 }
 
 /// What a test case came to, from what came of its calls.
@@ -304,7 +328,10 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
         if refused {
             return Err(stop(NOT_AVAILABLE, &format!("{}: {text}", case.name)));
         }
-        return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started });
+        // Its place is in the text when the test case ran as a process of its own.
+        let (plain, at) = called.failure_at.unwrap_or_else(|| (text.clone(), serde_json::Value::Null));
+        let error = Some(serde_json::json!({ "text": plain, "position": at }));
+        return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new() });
     }
     for (i, came) in called.came.iter().enumerate() {
         if let Came::Back(code) = came {
@@ -322,7 +349,7 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
     let messages: Vec<String> = called.asserted.into_iter().map(|(_, m)| String::from_utf8_lossy(&m).into_owned()).collect();
     let fails = (code != 0 && !runner.ignore_return_code) || !messages.is_empty();
     let outcome = if fails { Outcome::Failed(code, messages) } else { Outcome::Passed(code) };
-    Ok(Ran { case, outcome, millis, started })
+    Ok(Ran { case, outcome, millis, started, error: None, output: Vec::new(), errors: Vec::new() })
 }
 
 pub fn cmd_test(args: &[String]) -> ExitCode {
@@ -330,7 +357,7 @@ pub fn cmd_test(args: &[String]) -> ExitCode {
 }
 
 fn test(args: &[String]) -> Result<ExitCode, Stop> {
-    let (runner, mut rest) = Runner::take(args)?;
+    let (mut runner, mut rest) = Runner::take(args)?;
     // The test cases are entry points of Micro Focus, which copy mfunit.cpy.
     let before = rest.iter().position(|a| a == "--").unwrap_or(rest.len());
     if !rest[..before].iter().any(|a| a == "--project") {
@@ -372,8 +399,17 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if !runner.compiled && (o.clang.is_some() || o.native_lib.is_some()) {
         return Err(stop(INVALID_ARGUMENT, "--clang and --native-lib are for test --compiled."));
     }
-    let all = lowered(&o).map_err(|_| Stop(NOT_LOADED))?;
-    crate::run::report_assumed(&all);
+    if runner.json.is_some() {
+        runner.json = Some(json::Paths::new(o.project.as_deref()));
+    }
+    let mut sink = Sink::new(runner.json.is_some(), o.project.as_deref());
+    let all = match lowered_into(&o, &mut sink) {
+        Ok(all) => all,
+        // The sources have mistakes: the document tells them.
+        Err(code) if runner.json.is_some() && code == ExitCode::from(1) => return document(&o, sink, &[], NOT_LOADED),
+        Err(_) => return Err(Stop(NOT_LOADED)),
+    };
+    crate::run::report_assumed(&all, &mut sink);
     let mut cases = test_cases(&all)?;
     if let Some(wanted) = &runner.test_cases {
         if let Some(missing) = wanted.iter().find(|w| !cases.iter().any(|c| c.name == **w)) {
@@ -395,13 +431,16 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
             Some(c) => c.run(&all, case, &runner)?,
             None => run_one(&all, case, &runner)?,
         };
-        if runner.verbose {
+        if runner.verbose && runner.json.is_none() {
             show(&one);
         }
         ran.push(one);
     }
     let passed = ran.iter().filter(|r| matches!(r.outcome, Outcome::Passed(_))).count();
-    println!("{} run, {passed} passed, {} failed, {} errored", ran.len(), count(&ran, |o| matches!(o, Outcome::Failed(..))), count(&ran, |o| matches!(o, Outcome::Errored(_))));
+    let code = if passed == ran.len() { 0 } else { ONE_OR_MORE_ERRORS };
+    if runner.json.is_none() {
+        println!("{} run, {passed} passed, {} failed, {} errored", ran.len(), count(&ran, |o| matches!(o, Outcome::Failed(..))), count(&ran, |o| matches!(o, Outcome::Errored(_))));
+    }
     let name = suite.file_name().map_or_else(|| first.clone(), |n| n.to_string_lossy().into_owned());
     let folder = runner.outdir.clone().unwrap_or_else(|| PathBuf::from("."));
     if runner.printfile {
@@ -417,7 +456,47 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
             write(&folder.join(format!("TEST-{package}-{}.xml", r.case.name)), &junit_report(r, &host)?)?;
         }
     }
-    Ok(ExitCode::from(if passed == ran.len() { 0 } else { ONE_OR_MORE_ERRORS }))
+    if runner.json.is_some() {
+        return document(&o, sink, &ran, code);
+    }
+    Ok(ExitCode::from(code))
+}
+
+/// The document of `test --json` (docs/json.md).
+fn document(o: &crate::Options, sink: Sink, ran: &[Ran], code: u8) -> Result<ExitCode, Stop> {
+    let Sink::Json(paths, diagnostics) = sink else { unreachable!("document is only for --json") };
+    let cases: Vec<serde_json::Value> = ran
+        .iter()
+        .map(|r| {
+            let (outcome, return_code, messages) = match &r.outcome {
+                Outcome::Passed(code) => ("passed", Some(*code), Vec::new()),
+                Outcome::Failed(code, messages) => ("failed", Some(*code), messages.clone()),
+                Outcome::Errored(_) => ("errored", None, Vec::new()),
+            };
+            let mut case = serde_json::Map::new();
+            case.insert("name".into(), r.case.name.clone().into());
+            case.insert("outcome".into(), outcome.into());
+            case.insert("return_code".into(), return_code.into());
+            case.insert("messages".into(), messages.into());
+            case.insert("error".into(), r.error.clone().unwrap_or_default());
+            case.insert("millis".into(), (r.millis as u64).into());
+            json::written(&mut case, "output", &r.output);
+            json::written(&mut case, "errors", &r.errors);
+            serde_json::Value::Object(case)
+        })
+        .collect();
+    let count = |which: &str| cases.iter().filter(|c| c["outcome"] == which).count();
+    let document = serde_json::json!({
+        "version": json::VERSION,
+        "command": "test",
+        "files": o.args.iter().map(|f| paths.name(f)).collect::<Vec<_>>(),
+        "diagnostics": diagnostics,
+        "cases": cases,
+        "summary": { "run": cases.len(), "passed": count("passed"), "failed": count("failed"), "errored": count("errored") },
+        "exit": code,
+    });
+    json::print(&document).map_err(|_| Stop(CANNOT_CREATE))?;
+    Ok(ExitCode::from(code))
 }
 
 /// The test suite, compiled to a native program or translated to Java, in a folder of its own,
@@ -453,7 +532,13 @@ impl Compiled {
         files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
         let made = std::process::Command::new("javac").args(["-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();
         match made {
-            Ok(s) if s.success() => Ok(compiled),
+            Ok(s) if s.success() => {
+                // The lines of COBOL in the classes, for JaCoCo and debuggers.
+                if let Err(e) = cobaltite_java::smap::inject_folder(&compiled.folder, &classes) {
+                    return Err(stop(NOT_LOADED, &format!("{e}")));
+                }
+                Ok(compiled)
+            }
             Ok(s) => Err(stop(NOT_LOADED, &format!("javac failed ({s})."))),
             Err(e) => Err(stop(NOT_LOADED, &format!("javac: {e}. test --java needs javac and java on the PATH."))),
         }
@@ -482,11 +567,18 @@ impl Compiled {
                 c
             }
         };
-        let status = command.env("COBALTITE_UNIT_RESULTS", &results).status();
+        command.env("COBALTITE_UNIT_RESULTS", &results);
+        let (status, written) = match runner.json {
+            Some(_) => match command.stdin(std::process::Stdio::inherit()).output() {
+                Ok(o) => (Ok(o.status), Some((o.stdout, o.stderr))),
+                Err(e) => (Err(e), None),
+            },
+            None => (command.status(), None),
+        };
         let millis = clock.elapsed().as_millis();
         let status = status.map_err(|e| stop(NOT_LOADED, &format!("{}: {e}", self.program.as_deref().map_or("java".into(), |p| p.display().to_string()))))?;
         let told = std::fs::read_to_string(&results).unwrap_or_default();
-        let mut calls = Calls { came: Vec::new(), failure: None, asserted: Vec::new() };
+        let mut calls = Calls { came: Vec::new(), failure: None, asserted: Vec::new(), failure_at: None };
         let mut is_done = false;
         for line in told.lines() {
             let words: Vec<&str> = line.split(' ').collect();
@@ -510,7 +602,11 @@ impl Compiled {
         if calls.failure.is_none() && !is_done && !is_stopped {
             calls.failure = Some((format!("the test suite ended ({status}) before it told what came of its calls"), false));
         }
-        judge(all, case, calls, millis, started, runner)
+        let mut ran = judge(all, case, calls, millis, started, runner)?;
+        if let Some((out, errors)) = written {
+            (ran.output, ran.errors) = (out, errors);
+        }
+        Ok(ran)
     }
 }
 

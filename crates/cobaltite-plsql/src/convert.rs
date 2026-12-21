@@ -54,6 +54,8 @@ impl Default for Nls {
 
 pub const DEFAULT_DATE_FORMAT: &str = "DD-MON-RR";
 pub const DEFAULT_TIMESTAMP_FORMAT: &str = "DD-MON-RR HH.MI.SSXFF AM";
+/// NLS_TIMESTAMP_TZ_FORMAT of a new session of Oracle Database Free 23.26.4 (measured).
+pub const DEFAULT_TIMESTAMP_TZ_FORMAT: &str = "DD-MON-RR HH.MI.SSXFF AM TZR";
 
 /// `'nlsparam'` of TO_CHAR and TO_NUMBER: `NLS_NUMERIC_CHARACTERS = 'dg'`, `NLS_CURRENCY =
 /// 'text'`, and for datetimes `NLS_DATE_LANGUAGE = AMERICAN` (SQL Language Reference 23, TO_CHAR
@@ -216,6 +218,7 @@ enum NTok {
     Roman(bool),
     Hex,
     Tm,
+    Tme,
 }
 
 fn number_tokens(fmt: &str) -> Converted<Vec<(NTok, bool)>> {
@@ -258,7 +261,9 @@ fn number_tokens(fmt: &str) -> Converted<Vec<(NTok, bool)>> {
                 continue;
             }
             if n >= 3 && u(i + 2) == Some('E') {
-                return Err(Lost::NotYet("the TME number format element".into()));
+                out.push((NTok::Tme, fm));
+                i += 3;
+                continue;
             }
             out.push((NTok::Tm, fm));
             i += 2;
@@ -398,8 +403,10 @@ fn layout(toks: &[(NTok, bool)], nls: &Nls) -> Converted<Layout> {
 pub fn format_number(n: &Number, fmt: &str, nls: &Nls, explicit_nls: bool) -> Converted<String> {
     let toks = number_tokens(fmt)?;
     let fmt_len = fmt.chars().count();
-    let out = if toks.is_empty() || (toks.len() == 1 && toks[0].0 == NTok::Tm) {
+    let out = if toks.is_empty() {
         format_number_default(n)
+    } else if toks.len() == 1 && matches!(toks[0].0, NTok::Tm | NTok::Tme) {
+        format_text_minimum(n, toks[0].0 == NTok::Tme)
     } else if toks.iter().any(|t| t.0 == NTok::Eeee) {
         format_scientific(n, &toks, nls)?
     } else if let Some((pos, &(NTok::Roman(upper), _))) = toks.iter().enumerate().find(|(_, (t, _))| matches!(t, NTok::Roman(_))) {
@@ -444,6 +451,36 @@ pub fn format_number(n: &Number, fmt: &str, nls: &Nls, explicit_nls: bool) -> Co
         format_plain(n, &toks, fmt_len, nls, explicit_nls)?
     };
     Ok(if explicit_nls { out.trim_start_matches(' ').to_string() } else { out })
+}
+
+/// TM, TM9 and TME (Table 2-16, p. 2-89): the plain number while it has 64 characters or fewer,
+/// and otherwise in scientific notation with the fewest digits and an exponent of a sign and two
+/// digits, as TME always is (measured on Oracle Database Free 23.26.4: TM9 of 1e63 is 64 digits,
+/// of 1e64 '1E+64', of -1e64 '-1E+64' and of 1e-64 '1E-64'; TME of 100 is '1E+02', of 0 '0E+00'
+/// and of 1.5 '1.5E+00').
+fn format_text_minimum(n: &Number, scientific: bool) -> String {
+    let plain = n.plain();
+    if !scientific && plain.chars().count() <= 64 {
+        return plain;
+    }
+    if n.is_zero() {
+        return "0E+00".into();
+    }
+    let (d, point) = n.decimal();
+    let digit = |x: &u8| char::from(b'0' + x);
+    let mut out = String::new();
+    if n.is_negative() {
+        out.push('-');
+    }
+    out.push(digit(&d[0]));
+    if d.len() > 1 {
+        out.push('.');
+        for x in &d[1..] {
+            out.push(digit(x));
+        }
+    }
+    out.push_str(&format!("E{:+03}", point - 1));
+    out
 }
 
 fn roman(v: u32, upper: bool) -> String {
@@ -705,6 +742,9 @@ pub fn parse_number_format(s: &str, fmt: &str, nls: &Nls) -> Converted<Number> {
     if toks.len() == 1 && toks[0].0 == NTok::Tm {
         return parse_number(s, nls);
     }
+    if toks.iter().any(|t| t.0 == NTok::Tme) {
+        return Err(Lost::NotYet("a TME number format in TO_NUMBER".into()));
+    }
     if toks.iter().any(|t| matches!(t.0, NTok::Eeee | NTok::Roman(_) | NTok::Hex | NTok::V)) {
         return Err(Lost::NotYet("this number format model in TO_NUMBER".into()));
     }
@@ -869,6 +909,13 @@ enum DElem {
     DecimalChar,
     J,
     Q,
+    /// TZH, TZM, TZD and TZR: the time zone (measured on Oracle Database Free 23.26.4:
+    /// TO_CHAR of a TIMESTAMP WITH TIME ZONE, TZH '+05', TZM '30', TZR '+05:30' and TZD
+    /// empty for an offset; of the other datetimes as [`ZoneFormat`] tells).
+    Tzh,
+    Tzm,
+    Tzd,
+    Tzr,
 }
 
 #[derive(Clone, Debug)]
@@ -903,6 +950,14 @@ fn datetime_tokens(fmt: &str) -> Converted<DateFormat> {
             }
             items.push(DItem::Literal(text));
             i = j + 1;
+            continue;
+        }
+        // A vertical bar is nothing (measured on Oracle Database Free 23.26.4: TO_CHAR with
+        // 'MI|SS' writes 3000, and TO_DATE('20240305', 'YYYY|MM|DD') is 5 March 2024; the other
+        // characters of ASCII which are not letters, the punctuation of Table 2-17 among them,
+        // are written as they are).
+        if c == '|' {
+            i += 1;
             continue;
         }
         if !c.is_ascii_alphabetic() {
@@ -955,10 +1010,10 @@ fn datetime_tokens(fmt: &str) -> Converted<DateFormat> {
             ("YYYY", Some(DElem::Yyyy)),
             ("DDD", Some(DElem::Ddd)),
             ("DAY", Some(DElem::Day)),
-            ("TZH", None),
-            ("TZM", None),
-            ("TZD", None),
-            ("TZR", None),
+            ("TZH", Some(DElem::Tzh)),
+            ("TZM", Some(DElem::Tzm)),
+            ("TZD", Some(DElem::Tzd)),
+            ("TZR", Some(DElem::Tzr)),
             ("A.D.", None),
             ("B.C.", None),
             ("MON", Some(DElem::Mon)),
@@ -1021,11 +1076,34 @@ fn datetime_tokens(fmt: &str) -> Converted<DateFormat> {
 /// DATE, which has no FF, and for a TIMESTAMP the digits which FF without a number writes: "the
 /// precision specified for the datetime data type" (Table 2-18, FF), 9 for a literal (measured).
 pub fn format_datetime(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls: &Nls) -> Converted<String> {
+    format_datetime_zone(dt, fmt, fraction, nls, ZoneFormat::None)
+}
+
+/// Which time zone the text of a datetime may write with TZH, TZM, TZD and TZR (measured on
+/// Oracle Database Free 23.26.4 in sessions at +00:00 and +02:00).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ZoneFormat {
+    /// A DATE: the four elements are ORA-01821.
+    None,
+    /// A TIMESTAMP without a zone: TZR writes +00:00 whatever the session's zone, TZD nothing,
+    /// and TZH and TZM are ORA-01821.
+    Plain,
+    /// A TIMESTAMP WITH TIME ZONE of this offset in minutes: TZH, TZM and TZR write it, TZD
+    /// nothing.
+    Offset(i32),
+    /// A TIMESTAMP WITH LOCAL TIME ZONE: its wall clock is that of the session, whose offset TZR
+    /// writes; TZD writes nothing, and TZH and TZM are ORA-01821.
+    Local(i32),
+}
+
+/// A datetime as a format model writes it, with what its time zone writes (Table 2-18, 2-97 to
+/// 2-100, TZH, TZM, TZD and TZR; measured on Oracle Database Free 23.26.4).
+pub fn format_datetime_zone(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls: &Nls, zone: ZoneFormat) -> Converted<String> {
     let f = datetime_tokens(fmt)?;
     let (y, mo, d) = dt.ymd();
     let (hh, mi, ss, nanos) = dt.hmsn();
     let mut out = String::new();
-    for item in &f.items {
+    for (k, item) in f.items.iter().enumerate() {
         match item {
             DItem::Literal(t) => out.push_str(t),
             DItem::Elem(elem, case, fm) => {
@@ -1087,7 +1165,33 @@ pub fn format_datetime(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls: &Nl
                         };
                         out.push_str(&cased(word, *case));
                     }
-                    DElem::DecimalChar => out.push(nls.decimal),
+                    // X before an FF which writes no digit, that of a TIMESTAMP(0) in its default
+                    // format, writes nothing either (measured on Oracle Database Free 23.26.4: a
+                    // TIMESTAMP(0) variable of 00:00:00.7 is 01-JAN-24 12.00.01 AM, without a
+                    // decimal point).
+                    DElem::DecimalChar => {
+                        let no_digits = matches!(f.items.get(k + 1), Some(DItem::Elem(DElem::Ff(0), _, _))) && fraction == Some(0);
+                        if !no_digits {
+                            out.push(nls.decimal);
+                        }
+                    }
+                    DElem::Tzh | DElem::Tzm | DElem::Tzd | DElem::Tzr => {
+                        let offset = match (zone, elem) {
+                            (ZoneFormat::Offset(o), _) => o,
+                            (ZoneFormat::Local(o), DElem::Tzr | DElem::Tzd) => o,
+                            (ZoneFormat::Plain, DElem::Tzr | DElem::Tzd) => 0,
+                            _ => return Err(Lost::Ora(1821, "ORA-01821: date format not recognized")),
+                        };
+                        let sign = if offset < 0 { '-' } else { '+' };
+                        let a = offset.unsigned_abs();
+                        let (h, m) = (a / 60, a % 60);
+                        match elem {
+                            DElem::Tzh => out.push_str(&format!("{sign}{h:02}")),
+                            DElem::Tzm => out.push_str(&format!("{m:02}")),
+                            DElem::Tzd => {}
+                            _ => out.push_str(&format!("{sign}{h:02}:{m:02}")),
+                        }
+                    }
                     DElem::J => out.push_str(&format!("{}", dt.julian_day())),
                     DElem::Q => out.push_str(&(((mo - 1) / 3 + 1).to_string())),
                 }
@@ -1100,7 +1204,18 @@ pub fn format_datetime(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls: &Nl
 /// A text as a datetime by a format model (TO_DATE and TO_TIMESTAMP, and the conversion of a text
 /// compared with a DATE).
 pub fn parse_datetime(text: &str, fmt: &str, nls: &Nls) -> Converted<DateTime> {
+    parse_datetime_zone(text, fmt, nls).and_then(|(d, zone)| match zone {
+        None => Ok(d),
+        Some(_) => Err(Lost::NotYet("a time zone in a text where no zone is taken".into())),
+    })
+}
+
+/// A text as a datetime by a format model, with the text of its TZR if the format has one
+/// (TO_TIMESTAMP_TZ and the default format of a TIMESTAMP WITH TIME ZONE: measured on Oracle
+/// Database Free 23.26.4 in PL/SQL, a text without the zone takes the session's).
+pub fn parse_datetime_zone(text: &str, fmt: &str, nls: &Nls) -> Converted<(DateTime, Option<String>)> {
     let f = datetime_tokens(fmt)?;
+    let mut zone: Option<String> = None;
     let chars: Vec<char> = text.chars().collect();
     let mut at = 0usize;
     let mut year: Option<i64> = None;
@@ -1180,7 +1295,7 @@ pub fn parse_datetime(text: &str, fmt: &str, nls: &Nls) -> Converted<DateTime> {
         if exhausted {
             match item {
                 DItem::Literal(_) => continue,
-                DItem::Elem(DElem::Hh | DElem::Hh12 | DElem::Hh24 | DElem::Mi | DElem::Ss | DElem::Sssss | DElem::Ff(_) | DElem::Meridian(_) | DElem::DecimalChar, _, _) => continue,
+                DItem::Elem(DElem::Hh | DElem::Hh12 | DElem::Hh24 | DElem::Mi | DElem::Ss | DElem::Sssss | DElem::Ff(_) | DElem::Meridian(_) | DElem::DecimalChar | DElem::Tzr, _, _) => continue,
                 _ => return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format")),
             }
         }
@@ -1338,6 +1453,18 @@ pub fn parse_datetime(text: &str, fmt: &str, nls: &Nls) -> Converted<DateTime> {
                     at += 1;
                 }
                 DElem::J => jdn = Some(read_num(&mut at, 7, false)?.unwrap_or(0)),
+                DElem::Tzr => {
+                    skip_blanks(&mut at);
+                    let start = at;
+                    while at < chars.len() && chars[at] != ' ' {
+                        at += 1;
+                    }
+                    if at == start {
+                        return Err(literal_does_not_match());
+                    }
+                    zone = Some(chars[start..at].iter().collect());
+                }
+                DElem::Tzh | DElem::Tzm | DElem::Tzd => return Err(Lost::NotYet("TZH, TZM or TZD in the parse of a datetime".into())),
             },
         }
     }
@@ -1390,9 +1517,9 @@ pub fn parse_datetime(text: &str, fmt: &str, nls: &Nls) -> Converted<DateTime> {
                 None => return Err(Lost::NotYet("a date without a month in TO_DATE, whose month is that of the current date".into())),
             }
         };
-        return finish(y, mo, d, hour24, hour12, pm, minute, second, nanos, sssss);
+        return finish(y, mo, d, hour24, hour12, pm, minute, second, nanos, sssss).map(|d| (d, zone));
     };
-    finish(y, mo, d, hour24, hour12, pm, minute, second, nanos, sssss)
+    finish(y, mo, d, hour24, hour12, pm, minute, second, nanos, sssss).map(|d| (d, zone))
 }
 
 fn finish(

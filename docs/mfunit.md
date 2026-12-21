@@ -122,6 +122,8 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
 - The exit codes are those of GUID-C5A44CCA: 0 all passed, 1 one or more failed or errored, 32
   an invalid argument, 34 the suite is not there, 35 no such test case or none, 36 the sources have
   errors, 38 a report cannot be written, 42 what is refused.
+- `--json`, which is Cobaltite's own, gives the outcome of each test case as one JSON document
+  instead of the lines on standard output, with the same exit codes (json.md, "The document of test").
 - What is refused at run time also ends the run with 42: STOP RUN in a test case, a return code
   which is not 0 from the program, the set-up or the teardown, and whatever the interpreter does
   not support.

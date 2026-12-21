@@ -231,7 +231,9 @@ impl<'a> Translator<'a> {
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         self.undefined_before(s)?;
+        self.unknown_before(s)?;
         self.section_functions(s)?;
+        self.one_pointer_per_record(s)?;
         let reach = self.statement_itself(s)?;
         self.undefined_after(s)?;
         Ok(reach)
@@ -347,6 +349,11 @@ impl<'a> Translator<'a> {
     fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
             let Operation::Display { items, newline, to_errors } = o else {
+                // [MF] The record at the address in a pointer which the DISPLAY dereferences.
+                if let Operation::Point { to, at } = o {
+                    self.point(to, at)?;
+                    continue;
+                }
                 if let Operation::DisplayOnScreen(_) = o {
                     return self.no("DISPLAY on the screen");
                 }
@@ -368,9 +375,13 @@ impl<'a> Translator<'a> {
             if !text.is_empty() {
                 parts.push(self.displayed(&Operand::Text(text))?);
             }
-            let stream = if *to_errors { "err" } else { "out" };
-            let method = if *newline { "println" } else { "print" };
-            self.method.line(format!("System.{stream}.{method}({});", parts.join(" + ")));
+            let method = match (*to_errors, *newline) {
+                (false, true) => "outPrintln",
+                (false, false) => "outPrint",
+                (true, true) => "errPrintln",
+                (true, false) => "errPrint",
+            };
+            self.method.line(format!("Cobol.{method}({});", parts.join(" + ")));
         }
         Ok(())
     }
@@ -491,7 +502,7 @@ impl<'a> Translator<'a> {
 
     /// The elementary items in a group, with their sizes. False if one of them
     /// has OCCURS or REDEFINES, or is in one which has.
-    fn elementary_in(&self, item: ItemId, out: &mut Vec<(ItemId, usize)>) -> bool {
+    pub(crate) fn elementary_in(&self, item: ItemId, out: &mut Vec<(ItemId, usize)>) -> bool {
         let i = &self.program.items[item];
         let Some(l) = i.layout else { return false };
         if l.occurrences != 1 || i.redefines.is_some() {
@@ -1211,6 +1222,9 @@ impl<'a> Translator<'a> {
                     first = a;
                 }
                 for line in self.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                    self.method.line(line);
+                }
+                for line in self.unknown_condition_places(&cobaltite_ir::undefined::condition_uses(first))? {
                     self.method.line(line);
                 }
                 return self.switch(&subject, cases, &whens, other.as_ref());

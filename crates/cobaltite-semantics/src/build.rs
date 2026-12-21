@@ -8,6 +8,7 @@ use cobaltite_core::trees::Tree;
 use crate::options::OptionsSoFar;
 use crate::syntax::*;
 use crate::*;
+use crate::ids;
 
 pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>) {
     let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree);
@@ -114,6 +115,7 @@ fn program(
         locals: Vec::new(),
         others: Vec::new(),
         references: Vec::new(),
+        dereferences: Vec::new(),
         flow: Flow::default(),
         uses: Vec::new(),
         calls: Vec::new(),
@@ -139,6 +141,39 @@ fn program(
     // [MF OO COBOL] A class has its CLASS-CONTROL paragraph also after its environment division.
     if let Some(d) = part(unit, "objectSection").filter(|_| unit.has_child("classDefinition")) {
         p.environment(&d);
+    }
+    // [MF OO COBOL] The constant-names of the Object-Storage Section of the class object,
+    // which "may be used wherever a literal appears in a format" and "can only be used after
+    // it has been described" (Constant-names, GUID-286A88B5 of Visual COBOL 11.0), and which are
+    // replaced by their values (8.1.1 of lrpdf4 of Object COBOL 4.1), so no data, which "may only
+    // be accessed in class methods" (17.9.1 of lrooxt of Object COBOL 4.1), are used in
+    // the instance methods and instance data of the class: the source of the class library of
+    // Personal COBOL for Windows 1.1 (1996) declares "maxNumberBytes" and "objectReferenceSize"
+    // so and uses them so (base.cbl, chararry.cbl, associtn.cbl). The class object's data is
+    // copied into the subclass by WITH DATA, which is where a subclass gets them.
+    if rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus) && unit.is_node_named("instanceDefinition") {
+        if let Some(class) = parent {
+            let factory = before.iter().position(|q| {
+                q.parent == Some(class) && (q.node.is_node_named("classObjectDefinition") || q.node.is_node_named("factoryDefinition"))
+            });
+            if let Some(factory) = factory {
+                for c in &before[factory].constants {
+                    if c.by_directive || p.names.contains_key(&c.name) {
+                        continue;
+                    }
+                    let name = c.name.clone();
+                    p.constants.push(Constant {
+                        name: name.clone(),
+                        node: c.node.clone(),
+                        name_node: c.name_node.clone(),
+                        global: c.global,
+                        value: c.value.clone(),
+                        by_directive: c.by_directive,
+                    });
+                    p.define(&name, Definition::Constant(p.constants.len() - 1));
+                }
+            }
+        }
     }
     // [MF OO COBOL] The data of a CLASS-OBJECT comes first (HRLHLHOOXT05).
     if let Some(d) = unit.child_named("objectStorageSection").filter(|_| unit.is_node_named("classObjectDefinition")) {
@@ -240,6 +275,8 @@ impl Program {
                 value: None,
                 value_clause: None,
                 type_of: None,
+
+                points_to: None,
                 copy_of: None,
                 incomplete: false,
                 after_gap: false,
@@ -360,20 +397,20 @@ impl Program {
         let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
         let value = match currency_literal(&text_of(&sign)) {
             Ok(v) => v,
-            Err(why) => return self.issue(Certainty::Sure, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
+            Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
         };
         let checked = match &symbol {
             None => currency_symbol(&value, &family, false),
             Some(_) => currency_string(&value, &family),
         };
         if let Err(why) = checked {
-            return self.issue(Certainty::Sure, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
+            return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
         }
         let c = match &symbol {
             None => value.chars().next().expect("one character"),
             Some(l) => match currency_literal(&text_of(l)).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
                 Ok(s) => s.chars().next().expect("one character"),
-                Err(why) => return self.issue(Certainty::Sure, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
+                Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SYMBOL, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
             },
         };
         if self.pictures.currency == pictures(&self.settings).currency {
@@ -383,7 +420,7 @@ impl Program {
         // upper case.
         if let Some(&other) = self.pictures.currency.iter().find(|&&s| family == "IBM" && s != c && s.eq_ignore_ascii_case(&c)) {
             let at = symbol.as_ref().unwrap_or(&sign);
-            return self.issue(Certainty::Sure, at, format!(
+            return self.issue(Certainty::Sure, ids::DATA_CURRENCY_CASE, at, format!(
                 "not supported: the currency symbols \"{other}\" and \"{c}\", which differ only in case (the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4), as pictures are read here in upper case"
             ));
         }
@@ -691,7 +728,7 @@ impl DataBuilder<'_> {
                     });
                     match field {
                         Some(i) => names.push((i, c.clone())),
-                        None => self.p.issue(Certainty::Sure, &c, format!("{} is one name more than there are fields in this CD", name_of(&c))),
+                        None => self.p.issue(Certainty::Sure, ids::DATA_CD_NAMES, &c, format!("{} is one name more than there are fields in this CD", name_of(&c))),
                     }
                 }
                 ("integer", _) => table = text_of(&c).parse::<u64>().ok().filter(|n| *n > 0),
@@ -736,6 +773,8 @@ impl DataBuilder<'_> {
                 value: None,
                 value_clause: None,
                 type_of: None,
+
+                points_to: None,
                 copy_of: None,
                 incomplete: false,
                 after_gap: false,
@@ -844,10 +883,10 @@ impl DataBuilder<'_> {
             return;
         }
         if level != 1 {
-            self.p.issue(Certainty::Sure, node, format!("TYPEDEF is only for an item of level 01, not of level {level:02}"));
+            self.p.issue(Certainty::Sure, ids::TYPES_TYPEDEF_LEVEL, node, format!("TYPEDEF is only for an item of level 01, not of level {level:02}"));
         }
         if name_node.is_none() {
-            self.p.issue(Certainty::Sure, node, "TYPEDEF needs a name, so it cannot be FILLER".into());
+            self.p.issue(Certainty::Sure, ids::TYPES_TYPEDEF_FILLER, node, "TYPEDEF needs a name, so it cannot be FILLER".into());
         }
         const BESIDE: [(&str, &str); 5] = [
             ("dynamicLengthClause", "DYNAMIC LENGTH"),
@@ -858,7 +897,7 @@ impl DataBuilder<'_> {
         ];
         for (clause, name) in BESIDE {
             if let Some(c) = node.child_named(clause) {
-                self.p.issue(Certainty::Sure, &c, format!("{name} cannot be given beside TYPEDEF"));
+                self.p.issue(Certainty::Sure, ids::TYPES_BESIDE_TYPEDEF, &c, format!("{name} cannot be given beside TYPEDEF"));
             }
         }
     }
@@ -869,7 +908,7 @@ impl DataBuilder<'_> {
         let clauses = [("typedefClause", "TYPEDEF"), ("externalClause", "EXTERNAL"), ("threadLocalClause", "THREAD-LOCAL"), ("valueClause", "VALUE"), ("anyLengthClause", "ANY LENGTH")];
         for (clause, word) in clauses {
             if let Some(c) = node.child_named(clause) {
-                self.p.issue(Certainty::Sure, &c, format!("{word} is not for an item of an XD (BKDIDIXMLES004)"));
+                self.p.issue(Certainty::Sure, ids::DATA_XD, &c, format!("{word} is not for an item of an XD (BKDIDIXMLES004)"));
             }
         }
     }
@@ -907,7 +946,7 @@ impl DataBuilder<'_> {
         if parent.is_none() && !matches!(level, 1 | 77) {
             // Happens after a COPY, or when a copybook is analysed by itself.
             let certainty = self.certainty();
-            self.p.issue(certainty, node, format!("level {level:02} item without a level 01 item"));
+            self.p.issue(certainty, ids::DATA_NO_LEVEL_01, node, format!("level {level:02} item without a level 01 item"));
             if level == 66 {
                 return;
             }
@@ -932,7 +971,7 @@ impl DataBuilder<'_> {
         // Micro Focus: VALUE is not for the items in a type, 88 aside (HRLHLHPDF40P).
         if is_mf && self.p.is_in_type(id) && node.has_child("valueClause") {
             let name = name_of_item(&self.p.items[id]);
-            self.p.issue(Certainty::Sure, node, format!("VALUE cannot be given in {name}, which is in a type"));
+            self.p.issue(Certainty::Sure, ids::TYPES_VALUE_IN_TYPE, node, format!("VALUE cannot be given in {name}, which is in a type"));
         }
         if let Some(name) = &name {
             self.p.define(name, Definition::Item(id));
@@ -952,7 +991,7 @@ impl DataBuilder<'_> {
             None if self.section == Section::Communication => {
                 if self.last_communication.is_none() {
                     let certainty = self.certainty();
-                    self.p.issue(certainty, node, "there is no CD before this record".into());
+                    self.p.issue(certainty, ids::DATA_NO_CD, node, "there is no CD before this record".into());
                 }
                 self.p.items[id].redefines = self.last_communication;
             }
@@ -977,7 +1016,12 @@ impl DataBuilder<'_> {
     /// other one has, and copies of all in it.
     fn typed(&mut self, node: &Rc<Tree>, id: ItemId) {
         let type_name = node.child_named("typeNameTypeClause").and_then(|c| c.child_named("typeName"));
-        let usage = || first_below(&node.child_named("usageClause")?, "typedefName");
+        let clause = node.child_named("usageClause");
+        let is_pointer = clause.as_ref().is_some_and(|c| text_of(c).split_whitespace().any(|w| w.eq_ignore_ascii_case("POINTER")));
+        if let Some(n) = clause.as_ref().filter(|_| is_pointer).and_then(|c| first_below(c, "typedefName")) {
+            self.points_to(&n, id);
+        }
+        let usage = || first_below(&clause.clone().filter(|_| !is_pointer)?, "typedefName");
         let same = node.child_named("sameAsClause");
         let same = || same.as_ref().and_then(|c| c.child_named("dataName"));
         let mut qualifiers = Vec::new();
@@ -1002,7 +1046,7 @@ impl DataBuilder<'_> {
             while let Some(p) = up {
                 if self.p.items[p].node.has_child("usageClause") {
                     let (name, above) = (name_of_item(&self.p.items[id]), name_of_item(&self.p.items[p]));
-                    self.p.issue(Certainty::Sure, node, format!("{} cannot be given in {name}, as {above} has a USAGE clause", typed_by(node)));
+                    self.p.issue(Certainty::Sure, ids::TYPES_USAGE_ABOVE, node, format!("{} cannot be given in {name}, as {above} has a USAGE clause", typed_by(node)));
                     break;
                 }
                 up = self.p.items[p].parent;
@@ -1043,6 +1087,21 @@ impl DataBuilder<'_> {
         self.copy(program, source, id);
     }
 
+    /// [MF] USAGE POINTER [TO] typedef-name-1: "When specifying typedef-name-1 for a pointer, it is
+    /// considered to be typed" (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). The pointer
+    /// gets no items of the TYPEDEF, which is what is at its address.
+    fn points_to(&mut self, name_node: &Rc<Tree>, id: ItemId) {
+        let found = if self.micro_focus_types() { self.type_of_micro_focus(name_node, false, id) } else { self.type_called(&name_of(name_node), id) };
+        let name = name_of(name_node);
+        let Some((program, source)) = found else {
+            self.p.issue(Certainty::Sure, ids::DEREFERENCE_POINTER_TYPEDEF, name_node, format!("there is no TYPEDEF {name} before this, for the pointer to point to"));
+            return;
+        };
+        self.p.items[id].points_to = Some((program, source));
+        let outcome = Outcome::Resolved(Target { program, definition: Definition::Item(source) });
+        self.p.references.push(Reference { name, qualifiers: Vec::new(), node: name_node.clone(), outcome });
+    }
+
     /// The type which USAGE names, as the manual of Micro Focus has it: previously defined in the
     /// same source file (HRLHLHPDF40Q of Visual COBOL 11.0, 8.1.1.23 of Object COBOL 4.1). TYPE
     /// is for a type of .NET or JVM in managed COBOL, which is not a TYPEDEF.
@@ -1061,12 +1120,13 @@ impl DataBuilder<'_> {
             }));
         let (Some(first), second) = (all.next(), all.next()) else { return None };
         if second.is_some() {
-            self.p.issue(Certainty::Sure, name_node, format!("there are several types {name} before this"));
+            self.p.issue(Certainty::Sure, ids::TYPES_SEVERAL, name_node, format!("there are several types {name} before this"));
             return None;
         }
         if is_type_clause {
             self.p.issue(
                 Certainty::Sure,
+                ids::TYPES_TYPE_CLAUSE,
                 name_node,
                 format!("not supported: TYPE {name}, as Micro Focus has USAGE {name} for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL"),
             );
@@ -1077,12 +1137,12 @@ impl DataBuilder<'_> {
 
     fn refused_in_types(&mut self, node: &Rc<Tree>, text: String) {
         if self.micro_focus_types() {
-            return self.p.issue(Certainty::Sure, node, text);
+            return self.p.issue(Certainty::Sure, ids::TYPES_REFUSED, node, text);
         }
         match self.rules.add_to_types {
             Some(true) => {}
-            Some(false) => self.p.issue(Certainty::Sure, node, text),
-            None => self.p.issue(Certainty::Unsure, node, format!("{text} (as far as GnuCOBOL is concerned)")),
+            Some(false) => self.p.issue(Certainty::Sure, ids::TYPES_REFUSED, node, text),
+            None => self.p.issue(Certainty::Unsure, ids::TYPES_REFUSED, node, format!("{text} (as far as GnuCOBOL is concerned)")),
         }
     }
 
@@ -1198,7 +1258,7 @@ impl DataBuilder<'_> {
         let Some(picture) = self.p.items[id].picture.take() else { return };
         if picture.category != Category::Alphanumeric {
             let text = format!("VARYING needs a picture like X(10), not {}", picture.text);
-            self.p.issue(Certainty::Unsure, &clause, text);
+            self.p.issue(Certainty::Unsure, ids::DATA_VARYING, &clause, text);
             return;
         }
         self.part(&clause, id, "LEN", made_up("S9(4)"), Usage::Binary);
@@ -1280,6 +1340,8 @@ impl DataBuilder<'_> {
             value: None,
             value_clause: None,
             type_of: None,
+
+            points_to: None,
             copy_of: None,
             incomplete: false,
             after_gap: false,
@@ -1299,7 +1361,7 @@ impl DataBuilder<'_> {
         if let Some(s) = clause("pictureClause").and_then(|c| first_below(&c, "pictureString")) {
             match Picture::parse(&self.with_constants(&text_of(&s)), &self.p.pictures) {
                 Ok(pic) => picture = Some(pic),
-                Err(e) => self.p.issue(Certainty::Unsure, &s, e.to_string()),
+                Err(e) => self.p.issue(Certainty::Unsure, ids::DATA_PICTURE, &s, e.to_string()),
             }
         }
         let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| name_of(&u));
@@ -1429,6 +1491,8 @@ impl DataBuilder<'_> {
             value: clause("valueClause").map(|v| text_after_keyword(&v)),
             value_clause: clause("valueClause"),
             type_of: None,
+
+            points_to: None,
             copy_of: None,
             incomplete: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),
@@ -1460,15 +1524,34 @@ impl DataBuilder<'_> {
                 parent = p.parent;
                 Some(p)
             });
-            let global = |p: &'_ Program| p.constants.iter().rfind(|c| c.global && c.name == name).map(|c| c.value.clone());
-            own.map(|c| c.value.clone()).or_else(|| around.into_iter().find_map(global))?.parse().ok()
+            // A constant of a class, object or factory is seen by its methods as its items are.
+            let global = |p: &'_ Program| p.constants.iter().rfind(|c| (c.global || p.is_object) && c.name == name).map(|c| c.value.clone());
+            let value = own.map(|c| c.value.clone()).or_else(|| around.into_iter().find_map(global))?;
+            value.parse().ok().or_else(|| self.hexadecimal_number(&value))
         })
+    }
+
+    /// [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
+    /// literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal
+    /// digits must be even" (HRLHLHCLANU014F002): H"0FFFFFFF", the maxNumberBytes of base.cbl of
+    /// Personal COBOL 1.1, is 268435455. With ACU H"..." is alphanumeric, as in cobaltite-ir.
+    fn hexadecimal_number(&self, text: &str) -> Option<u64> {
+        let settings = &self.p.settings;
+        let is_micro_focus = settings.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"));
+        if !is_micro_focus || settings.acu {
+            return None;
+        }
+        let quoted = text.strip_prefix(['H', 'h'])?;
+        let quote = quoted.chars().next().filter(|q| matches!(q, '"' | '\''))?;
+        let digits = quoted.strip_prefix(quote)?.strip_suffix(quote)?;
+        let even = digits.len() % 2 == 0 && (2..=16).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_hexdigit());
+        u64::from_str_radix(digits, 16).ok().filter(|_| even)
     }
 
     fn condition(&mut self, node: &Rc<Tree>, name_node: Option<Rc<Tree>>) {
         let Some(item) = self.last else {
             let certainty = self.certainty();
-            self.p.issue(certainty, node, "level 88 without an item to apply to".into());
+            self.p.issue(certainty, ids::DATA_NO_CONDITION_ITEM, node, "level 88 without an item to apply to".into());
             return;
         };
         let Some(name_node) = name_node else { return };
@@ -1477,7 +1560,7 @@ impl DataBuilder<'_> {
         if self.micro_focus_types() && self.p.items[item].type_of.is_some() {
             let name = name_of(&name_node);
             let text = format!("{name} cannot be in {}, which gets all that is in it by {}", name_of_item(&self.p.items[item]), typed_by(&self.p.items[item].node));
-            self.p.issue(Certainty::Sure, node, text);
+            self.p.issue(Certainty::Sure, ids::TYPES_REFUSED, node, text);
             return;
         }
         let name = name_of(&name_node);
@@ -1498,7 +1581,7 @@ impl DataBuilder<'_> {
         if target.is_none() {
             let text = format!("{name} is not an earlier item at this level, so it cannot be redefined");
             let certainty = self.certainty();
-            self.p.issue(certainty, &name_node, text);
+            self.p.issue(certainty, ids::DATA_REDEFINES, &name_node, text);
         }
         self.p.items[id].redefines = target;
         self.resolved(&name_node, name, target);
@@ -1517,7 +1600,7 @@ impl DataBuilder<'_> {
             if is_record && self.rules.rename_records != Some(false) {
                 if self.rules.rename_records.is_none() {
                     let text = format!("{name} is a whole record, which not all compilers can rename");
-                    self.p.issue(Certainty::Unsure, &name_node, text);
+                    self.p.issue(Certainty::Unsure, ids::DATA_RENAMES_RECORD, &name_node, text);
                 }
                 self.resolved(&name_node, name, Some(record));
                 found.push(record);
@@ -1532,7 +1615,7 @@ impl DataBuilder<'_> {
             });
             if target.is_none() {
                 let certainty = self.certainty();
-                self.p.issue(certainty, &name_node, format!("{name} is not in this record, so it cannot be renamed"));
+                self.p.issue(certainty, ids::DATA_RENAMES, &name_node, format!("{name} is not in this record, so it cannot be renamed"));
             }
             self.resolved(&name_node, name, target);
             found.push(target?);
@@ -1705,7 +1788,7 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
             "EXEC ORACLE IFDEF and IFNDEF take {} as not defined, as neither the program nor --define defines them",
             symbols.join(", ")
         );
-        model.programs[id].issues.push(Issue { certainty: Certainty::Remark, text, node });
+        model.programs[id].issues.push(Issue { id: crate::remarks::ORACLE_IFDEF, certainty: Certainty::Remark, text, node });
     }
 }
 

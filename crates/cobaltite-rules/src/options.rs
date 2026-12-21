@@ -2864,7 +2864,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // 16-bit machines (OC 0012, 0013, 0033, 0054, 0055, 0080, 0114, 0117, 0173, 0195, 0196, 0214, 0227, 0238,
         // 0239, 0248, 0277, 0283, and SIGNCOMPARE, 0247, as intermediate code compares as with it), where things
         // are looked for (SE 0168 TARGET, OC 0172), or what is allowed (NESTCALL and NESTLOCALSTORAGE, SE 0105 and
-        // 0106, which are allowed here anyway; MF-OO, OC 0171, which sets MF).
+        // 0106, which are allowed here anyway; MF-OO, OC 0171, which sets MF, and whose reserved words are in the
+        // grammar of the dialect; LINKCOUNT, OC 0154, the most items of the Linkage Section and EXTERNAL ones, which
+        // here have no such limit).
         (
             "64KPARA" | "NO64KPARA" | "64KSECT" | "NO64KSECT" | "ASMLIST" | "NOASMLIST" | "ASSUME" | "NOASSUME" | "BROWSE" | "NOBROWSE"
             | "CHECKSTACK" | "NOCHECKSTACK" | "CHIP" | "NOCHIP" | "DATALIT" | "NODATALIT" | "DEFFILE" | "NODEFFILE" | "DEFFILETYPE"
@@ -3825,6 +3827,34 @@ mod tests {
                 assert!(all.len() == 1 && all[0].contains("none of the 430 pages"), "{line}: {all:?}");
             }
         }
+    }
+
+    /// Each of the 18 `$SET` lines of the class-library sources of Personal COBOL for Windows 1.1 (1996), as they are
+    /// there: MFOO (MF-OO, 0171 of the cyadir of Object COBOL 4.1), LINKCOUNT (0154; 0127 of Server Express 1.0; "not
+    /// in this product" in mgdirs of Server Express 4.0 SP2), NOSMALLDD (0248, 16-bit only) and LOCALCOUNT
+    /// (HRCDRHCDIR49). With the level of Object COBOL 4.1 they are taken without effect; at the last level MFOO,
+    /// LINKCOUNT and SMALLDD are refused, as the pages of Visual COBOL 11.0 do not have them.
+    #[test]
+    fn personal_cobol_class_library_directives() {
+        let lines = [
+            "mfoo", "linkcount(150) mfoo", "localcount(200) linkcount(150) mfoo", "linkcount(200) mfoo localcount(200)",
+            "mfoo localcount(100)", "localcount(150) linkcount(150) mfoo", "linkcount(150) mfoo localcount(150)",
+            "nosmalldd mfoo linkcount(250)", "nosmalldd mfoo", "mfoo localcount(150)", "mfoo linkcount(255)",
+            "mfoo linkcount(110)", "mfoo linkcount(100)", "localcount(250) linkcount(150) mfoo",
+            "localcount(150) mfoo linkcount(200)", "localcount(150) linkcount(200) mfoo",
+            "linkcount(150) mfoo localCount(200)", "linkcount(150) localcount(100) mfoo",
+        ];
+        let at = |level: &str, line: &str| {
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(level);
+            Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
+        };
+        for line in lines {
+            assert_eq!(at("MF:OC4.1", line), [""; 0], "{line}");
+            let all = at("MF", line);
+            let refused = line.split(' ').filter(|w| !w.to_ascii_uppercase().starts_with("LOCALCOUNT")).count();
+            assert!(all.len() == refused && all.iter().all(|m| m.contains("none of the 430 pages")), "{line}: {all:?}");
+        }
+        assert_eq!(at("MF", "localcount(200)"), [""; 0]);
     }
 
     /// Directives for finding sources and copybooks, for warnings, and for precompilers and files

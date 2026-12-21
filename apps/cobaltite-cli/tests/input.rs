@@ -607,7 +607,7 @@ fn compiled_for_the_jvm_or_natively() {
     let (code, out, _) = p.run(&["java", "--format", "FREE", "--dialect", "MF", "t.cob"]);
     assert_eq!(code, 0);
     // What is not compiled stays as a comment.
-    let shown = |out: &str, what: &str| out.contains(&format!("println(\"{what}\")"));
+    let shown = |out: &str, what: &str| out.contains(&format!("Cobol.outPrintln(\"{what}\")"));
     assert!(shown(&out, "is-jvm") && !shown(&out, "is-native"), "{out}");
 }
 

@@ -1,0 +1,2540 @@
+# Static SQL in a block (LR 23, ch. 7, "PL/SQL Static SQL"; ch. 14, "SELECT INTO Statement";
+# Appendix B, "PL/SQL Name Resolution"). The cases with `database = true` need the table of
+# `setup`: the interpreter runs them with Oracle Database (cobaltite-description, the feature
+# `oracle`), as Oracle Database itself does.
+
+setup = [
+  "DROP TABLE IF EXISTS PLSQL_T",
+  "CREATE TABLE PLSQL_T (N NUMBER PRIMARY KEY, S VARCHAR2(10), D DATE)",
+  "INSERT INTO PLSQL_T VALUES (1, 'one', DATE '2024-01-31')",
+  "INSERT INTO PLSQL_T VALUES (2, 'two', NULL)",
+  "DROP TABLE IF EXISTS PLSQL_TY",
+  "CREATE TABLE PLSQL_TY (N NUMBER PRIMARY KEY, S VARCHAR2(10), R RAW(3), D DATE, TS TIMESTAMP, B BOOLEAN)",
+  "INSERT INTO PLSQL_TY VALUES (1, 'a', HEXTORAW('A1B2C3'), DATE '2024-01-31', TIMESTAMP '2024-01-31 01:02:03.456', TRUE)",
+  "DROP TABLE IF EXISTS PLSQL_EB",
+  "CREATE TABLE PLSQL_EB (N NUMBER PRIMARY KEY, S VARCHAR2(10), B BLOB)",
+  "INSERT INTO PLSQL_EB (N, S, B) VALUES (1, 'a', NULL)",
+]
+cleanup = ["DROP TABLE PLSQL_EB", "DROP TABLE PLSQL_TY", "DROP TABLE PLSQL_T"]
+
+[[case]]
+name = "before any SQL, SQL%ROWCOUNT and SQL%FOUND are NULL, and SQL%ISOPEN is FALSE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+BEGIN
+  :1 := CASE WHEN SQL%ROWCOUNT IS NULL THEN 'null' END;
+  :2 := CASE WHEN SQL%FOUND IS NULL THEN 'null' END;
+  :3 := CASE WHEN SQL%NOTFOUND IS NULL THEN 'null' END;
+  :4 := CASE WHEN SQL%ISOPEN THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "null" }, { value = "null" }, { value = "null" }, { value = "F" }]
+
+[[case]]
+name = "an attribute which SQL does not have is PLS-00207"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = "BEGIN :1 := SQL%BOGUS; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = [
+  "ORA-06550: line 1, column 17:",
+  "PLS-00207: identifier 'BOGUS', applied to implicit cursor SQL, is not a legal cursor attribute",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SELECT INTO of one row: its value, SQL%ROWCOUNT 1; the column hides the variable of its name"
+manual = "LR 23, ch. 14, SELECT INTO Statement; Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE s VARCHAR2(10);
+BEGIN
+  SELECT S INTO s FROM PLSQL_T WHERE N = 1;
+  :1 := s;
+  :2 := SQL%ROWCOUNT;
+  :3 := CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "one" }, { value = "1" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "SELECT INTO without a row is NO_DATA_FOUND at the line where it begins"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = """
+DECLARE v VARCHAR2(10);
+BEGIN
+  NULL;
+  SELECT S INTO v
+    FROM PLSQL_T WHERE N = 3;
+END;"""
+error = 1403
+message = [
+  "ORA-01403: no data found",
+  "ORA-06512: at line 4",
+  "Help: https://docs.oracle.com/error-help/db/ora-01403/",
+]
+database = true
+
+[[case]]
+name = "after NO_DATA_FOUND the target is as it was, SQL%ROWCOUNT 0 and SQL%FOUND FALSE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+DECLARE v VARCHAR2(10) := 'x';
+BEGIN
+  SELECT S INTO v FROM PLSQL_T WHERE N = 3;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    :1 := v;
+    :2 := SQL%ROWCOUNT;
+    :3 := CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "x" }, { value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "SELECT INTO of more than one row is TOO_MANY_ROWS, with no ORA-06512 line"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = """
+DECLARE v VARCHAR2(10);
+BEGIN
+  SELECT S INTO v FROM PLSQL_T;
+END;"""
+error = 1422
+message = [
+  "ORA-01422: exact fetch returned more than the requested number of rows (1)",
+  "Help: https://docs.oracle.com/error-help/db/ora-01422/",
+]
+database = true
+
+[[case]]
+name = "after TOO_MANY_ROWS the target has the first row, and SQL%ROWCOUNT is 1"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+DECLARE v VARCHAR2(10);
+BEGIN
+  SELECT S INTO v FROM PLSQL_T ORDER BY N;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN
+    :1 := v;
+    :2 := SQL%ROWCOUNT;
+    :3 := SQLERRM;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "one" }, { value = "1" }, { value = "ORA-01422: exact fetch returned more than the requested number of rows " }]
+database = true
+
+[[case]]
+name = "in SQL a column hides a variable of its name"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = "DECLARE N NUMBER := 1; BEGIN SELECT COUNT(*) INTO :1 FROM PLSQL_T WHERE N = N; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "a variable which is no column is a bind variable"
+manual = "LR 23, 7.1, Description of Static SQL"
+block = "DECLARE K NUMBER := 2; BEGIN SELECT S INTO :1 FROM PLSQL_T WHERE N = K; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "two" }]
+database = true
+
+[[case]]
+name = "a variable named with the label of its block is no column"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = "<<B>> DECLARE N NUMBER := 2; BEGIN SELECT S INTO :1 FROM PLSQL_T WHERE N = B.N; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "two" }]
+database = true
+
+[[case]]
+name = "variables in INSERT"
+manual = "LR 23, 7.1, Description of Static SQL"
+block = """
+DECLARE K NUMBER := 7; T VARCHAR2(5) := 'seven';
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (K, T);
+  :1 := SQL%ROWCOUNT;
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = K;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "seven" }]
+database = true
+
+[[case]]
+name = "the bind variables of the block in SQL"
+manual = "LR 23, 7.1, Description of Static SQL"
+block = "BEGIN SELECT S INTO :1 FROM PLSQL_T WHERE N = :2; END;"
+binds = [{ type = "text" }, { type = "number", value = "2" }]
+gives = [{ value = "two" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "UPDATE: SQL%ROWCOUNT is the rows, and SQL%FOUND TRUE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = "BEGIN UPDATE PLSQL_T SET S = S; :1 := SQL%ROWCOUNT; :2 := CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "DELETE of no row: SQL%ROWCOUNT 0, and SQL%NOTFOUND TRUE"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = "BEGIN DELETE FROM PLSQL_T WHERE N = 9; :1 := SQL%ROWCOUNT; :2 := CASE WHEN SQL%NOTFOUND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "after SAVEPOINT, ROLLBACK and COMMIT SQL%ROWCOUNT is 0"
+manual = "LR 23, 7.2.1, Implicit Cursors"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (5, 'five');
+  :1 := SQL%ROWCOUNT;
+  SAVEPOINT A;
+  :2 := SQL%ROWCOUNT;
+  :3 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+  ROLLBACK TO A;
+  :4 := SQL%ROWCOUNT;
+  ROLLBACK;
+  COMMIT;
+  :5 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "F" }, { value = "0" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "an error of the database is its exception, with the line where the statement begins"
+manual = "LR 23, ch. 12, Internally Defined Exceptions"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (N)
+    VALUES (1);
+END;"""
+error = 1
+message = [
+  "ORA-00001: unique constraint (COBALTITE.SYS_C...",
+  "ORA-03301: (ORA-00001 details) row with column values (N:1) already exists",
+  "ORA-06512: at line 2",
+  "Help: https://docs.oracle.com/error-help/db/ora-00001/",
+]
+database = true
+
+[[case]]
+name = "an error of the database is handled by its predefined exception, and SQL%ROWCOUNT is 0"
+manual = "LR 23, ch. 12, Predefined Exceptions"
+block = "BEGIN INSERT INTO PLSQL_T (N) VALUES (1); EXCEPTION WHEN DUP_VAL_ON_INDEX THEN :1 := SQLCODE; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "-1" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "a text into a NUMBER which it is not is VALUE_ERROR"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "DECLARE x NUMBER; BEGIN SELECT S INTO x FROM PLSQL_T WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error: character to number conversion error",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a text longer than its target is VALUE_ERROR"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "DECLARE v VARCHAR2(2); BEGIN SELECT S INTO v FROM PLSQL_T WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error: character string buffer too small",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a DATE into a VARCHAR2 by NLS_DATE_FORMAT"
+manual = "SQL Language Reference 23, Implicit Data Conversion"
+block = "DECLARE v VARCHAR2(20); BEGIN SELECT D INTO v FROM PLSQL_T WHERE N = 1; :1 := v; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "31-JAN-24" }]
+database = true
+
+[[case]]
+name = "a name which is neither a column nor a variable is ORA-00904 when the block is compiled"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  SELECT NN INTO v FROM PLSQL_T;
+END;"""
+error = 6550
+message = [
+  "ORA-06550: line 3, column 10:",
+  "PL/SQL: ORA-00904: \"NN\": invalid identifier",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "each statement of SQL has its own error, and the compilation goes on"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (Q) VALUES (1);
+  UPDATE PLSQL_T SET Z = 1;
+END;"""
+error = 6550
+message = [
+  "ORA-06550: line 2, column 24:",
+  "PL/SQL: ORA-00904: \"Q\": invalid identifier",
+  "ORA-06550: line 2, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "ORA-06550: line 3, column 22:",
+  "PL/SQL: ORA-00904: \"Z\": invalid identifier",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00942 of SELECT: at the name of the table, without the owner and the name that DBMS_SQL gives"
+manual = "LR 23, 7.1, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select s into v from NO_SUCH_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 52:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00942 of INSERT, UPDATE and DELETE is at the name of the table"
+manual = "LR 23, 7.1, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "begin insert into NO_SUCH_T (n) values (1); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00942 of UPDATE is at the name of the table"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin update NO_SUCH_T set s = 'x'; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 14:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00942 of DELETE is at the name of the table"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin delete from NO_SUCH_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a constant is no target of INTO"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "DECLARE V CONSTANT NUMBER := 1; BEGIN SELECT 1 INTO V FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 53:",
+  "PLS-00403: expression 'V' cannot be used as an INTO-target of a SELECT/FETCH statement",
+  "ORA-06550: line 1, column 53:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 39:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a target of INTO which is not declared is PLS-00201"
+manual = "LR 23, ch. 14, SELECT INTO Statement"
+block = "BEGIN SELECT 1 INTO W FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 21:",
+  "PLS-00201: identifier 'W' must be declared",
+  "ORA-06550: line 1, column 21:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT is of a later unit"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = "BEGIN SELECT N BULK COLLECT INTO :1 FROM PLSQL_T; END;"
+binds = [{ type = "number" }]
+refused = "BULK COLLECT"
+
+[[case]]
+name = "SELECT INTO with a WITH clause"
+manual = "LR 23, 7.1, Description of Static SQL; SQL Language Reference 23, WITH Clause"
+block = "BEGIN WITH W AS (SELECT S FROM PLSQL_T WHERE N = 1) SELECT S INTO :1 FROM W; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "one" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in a WITH clause is a bind variable"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = "DECLARE K NUMBER := 2; BEGIN WITH W AS (SELECT S FROM PLSQL_T WHERE N = K) SELECT S INTO :1 FROM W; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "two" }]
+database = true
+
+[[case]]
+name = "LOCK TABLE: SQL%ROWCOUNT is 0 and SQL%FOUND FALSE"
+manual = "LR 23, 7.1, LOCK TABLE Statement"
+block = "BEGIN LOCK TABLE PLSQL_T IN SHARE MODE; :1 := SQL%ROWCOUNT; :2 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "SET TRANSACTION: SQL%ROWCOUNT is 0"
+manual = "LR 23, 7.1, SET TRANSACTION Statement"
+block = "BEGIN COMMIT; SET TRANSACTION READ ONLY; :1 := SQL%ROWCOUNT; COMMIT; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "0" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a nested table gets every row, and initializes a null one"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; SELECT INTO Statement with BULK COLLECT Clause, 13-27"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T ORDER BY N;
+  :1 := a.COUNT;
+  :2 := a(1);
+  :3 := a(2);
+  :4 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "1" }, { value = "2" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT with no row empties the collection and raises nothing"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T WHERE N > 100;
+  :1 := a.COUNT;
+  :2 := SQL%ROWCOUNT;
+  :3 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO an associative array replaces its elements"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 6, Associative Arrays"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(5) := 50;
+  a(10) := 100;
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T ORDER BY N DESC;
+  :1 := a.COUNT;
+  :2 := a(1);
+  :3 := a(2);
+  :4 := CASE WHEN a.EXISTS(5) THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "2" }, { value = "1" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT converts the columns to the type of the elements"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 4, Implicit Conversion"
+block = """
+DECLARE
+  TYPE ts IS TABLE OF VARCHAR2(10);
+  TYPE tn IS TABLE OF NUMBER;
+  s ts;
+  n tn;
+BEGIN
+  SELECT N BULK COLLECT INTO s FROM PLSQL_T WHERE N = 1;
+  SELECT '42' BULK COLLECT INTO n FROM PLSQL_T WHERE N = 1;
+  :1 := s(1);
+  :2 := LENGTH(s(1));
+  :3 := n(1) + 1;
+END;"""
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "43" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO an associative array indexed by VARCHAR2 is PLS-00657"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(10);
+  a t;
+BEGIN
+  SELECT N BULK COLLECT INTO a FROM PLSQL_T;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 5, column 30:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "ORA-06550: line 5, column 30:",
+  "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause",
+  "ORA-06550: line 5, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a variable which is no collection is refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause"
+block = "DECLARE v NUMBER; BEGIN SELECT N BULK COLLECT INTO v FROM PLSQL_T; END;"
+binds = []
+refused = "BULK COLLECT INTO a target which is no collection"
+
+[[case]]
+name = "RETURNING INTO of INSERT, UPDATE and DELETE gives the values and SQL%ROWCOUNT is 1"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (3, 'three') RETURNING N, S INTO :1, :2;
+  :3 := SQL%ROWCOUNT;
+  UPDATE PLSQL_T SET S = 'THREE' WHERE N = 3 RETURNING S INTO :2;
+  DELETE FROM PLSQL_T WHERE N = 3 RETURNING N INTO :1;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "THREE" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO with no row leaves the target and SQL%ROWCOUNT is 0"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER := 99;
+BEGIN
+  UPDATE PLSQL_T SET S = 'x' WHERE N = 999 RETURNING N INTO v;
+  :1 := v;
+  :2 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "99" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO of more than one row is TOO_MANY_ROWS, and the changes are undone"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; ch. 12, Predefined Exceptions; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  UPDATE PLSQL_T SET S = 'X' RETURNING N INTO v;
+  :1 := v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  :3 := SQLERRM;
+  SELECT S INTO :4 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :5 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "-1422" },
+  { value = "2" },
+  { value = "ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows" },
+  { value = "one" },
+  { value = "two" },
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a record gets its fields"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+DECLARE
+  TYPE r IS RECORD (n NUMBER, s VARCHAR2(10));
+  v r;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (4, 'four') RETURNING N, S INTO v;
+  :1 := v.n;
+  :2 := v.s;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "4" }, { value = "four" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in an expression of RETURNING is a bind variable"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE k NUMBER := 10; v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (5, 'five') RETURNING N + k INTO v;
+  :1 := v;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "15" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO an undeclared target is PLS-00201 with ORA-03057"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO w;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 65:",
+  "PLS-00201: identifier 'W' must be declared",
+  "ORA-06550: line 4, column 65:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a constant is PLS-00403 with ORA-03057"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v CONSTANT NUMBER := 1;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO v;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 65:",
+  "PLS-00403: expression 'V' cannot be used as an INTO-target of a SELECT/FETCH statement",
+  "ORA-06550: line 4, column 65:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of more expressions than targets is ORA-00947 at the semicolon"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N, S INTO v;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 69:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of fewer expressions than targets is ORA-00913 at the semicolon"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER; t VARCHAR2(10);
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (6, 'six') RETURNING N INTO v, t;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 69:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 4, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FORALL runs the INSERT for each index, and SQL%ROWCOUNT is all the rows"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, FORALL Statement, 14-105"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 20, 30);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'x');
+  :1 := SQL%ROWCOUNT;
+  SELECT COUNT(*) INTO :2 FROM PLSQL_T WHERE N IN (10, 20, 30);
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "3" }]
+database = true
+
+[[case]]
+name = "FORALL UPDATE with an element of the collection in SET and WHERE"
+manual = "LR 23, ch. 13, FORALL Statement"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    UPDATE PLSQL_T SET S = 'u' || a(i) WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :3 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "u1" }, { value = "u2" }]
+database = true
+
+[[case]]
+name = "an error in a FORALL stops it, keeps the rows before it, and SQL%ROWCOUNT is theirs"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 1, 30);
+BEGIN
+  FORALL i IN 1 .. a.COUNT
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'z');
+EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  SELECT COUNT(*) INTO :3 FROM PLSQL_T WHERE N = 10;
+  SELECT COUNT(*) INTO :4 FROM PLSQL_T WHERE N = 30;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-1" }, { value = "1" }, { value = "1" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "FORALL INDICES OF a sparse associative array"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(10) := 100;
+  a(20) := 200;
+  FORALL i IN INDICES OF a
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'i');
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "FORALL VALUES OF an index collection"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  TYPE it IS TABLE OF PLS_INTEGER;
+  a t;
+  ids it := it(10, 20);
+BEGIN
+  a(10) := 100;
+  a(20) := 200;
+  FORALL i IN VALUES OF ids
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'v');
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
+name = "the iteration variable of FORALL in an expression is PLS-00430 and PLS-00435"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2
+    INSERT INTO PLSQL_T (N, S) VALUES (i, 'd');
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 4, column 40:",
+  "PLS-00430: FORALL iteration variable I is not allowed in this context",
+  "ORA-06550: line 4, column 5:",
+  "PLS-00435: DML statement without BULK In-BIND cannot be used inside FORALL",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a DML statement of FORALL with no collection element is PLS-00435"
+manual = "LR 23, ch. 13, FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+BEGIN
+  FORALL i IN 1 .. 2
+    INSERT INTO PLSQL_T (N, S) VALUES (99, 'n');
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 3, column 5:",
+  "PLS-00435: DML statement without BULK In-BIND cannot be used inside FORALL",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS saves the exceptions and raises ORA-24381, with SQL%BULK_EXCEPTIONS"
+manual = "LR 23, ch. 13, FORALL Statement, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 1, 20, 2);
+BEGIN
+  FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  :3 := SQL%BULK_EXCEPTIONS.COUNT;
+  :4 := SQL%BULK_EXCEPTIONS(1).ERROR_INDEX;
+  :5 := SQL%BULK_EXCEPTIONS(1).ERROR_CODE;
+  :6 := SQL%BULK_EXCEPTIONS(2).ERROR_INDEX;
+  :7 := SQL%BULK_EXCEPTIONS(2).ERROR_CODE;
+  :8 := CASE WHEN SQLERRM = 'ORA-24381: error(s) in array DML' THEN 'T' ELSE SQLERRM END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "-24381" }, { value = "2" }, { value = "2" }, { value = "2" }, { value = "1" }, { value = "4" }, { value = "1" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS with no exception raises nothing and COUNT is 0"
+manual = "LR 23, ch. 13, FORALL Statement, Handling FORALL Exceptions After FORALL Statement Completes"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 20);
+BEGIN
+  FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+  :1 := SQL%BULK_EXCEPTIONS.COUNT;
+  :2 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS unhandled raises ORA-24381 at the FORALL"
+manual = "LR 23, ch. 13, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1);
+BEGIN
+  FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+END;"""
+binds = []
+error = 24381
+message = ["ORA-24381: error(s) in array DML", "ORA-06512: at line 5", "Help: https://docs.oracle.com/error-help/db/ora-24381/"]
+# Through the OCI path of [database], Oracle Free 23.26.4 ends the block without an error
+# (SQL*Plus shows ORA-24381 with the errors of the iterations; LR 23 tells that it raises it).
+oracle = false
+database = true
+
+[[case]]
+name = "SQL%BULK_EXCEPTIONS index outside 1 to COUNT is ORA-06532, NULL ORA-06502 and before any FORALL ORA-06531"
+manual = "LR 23, ch. 13, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 10);
+  v NUMBER;
+BEGIN
+  BEGIN
+    v := SQL%BULK_EXCEPTIONS(1).ERROR_INDEX;
+    :1 := v;
+  EXCEPTION WHEN OTHERS THEN :1 := SQLCODE; END;
+  BEGIN
+    v := SQL%BULK_EXCEPTIONS.COUNT;
+    :2 := v;
+  EXCEPTION WHEN OTHERS THEN :2 := SQLCODE; END;
+  FORALL i IN 1 .. 2 SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+EXCEPTION WHEN OTHERS THEN
+  BEGIN :3 := SQL%BULK_EXCEPTIONS(0).ERROR_INDEX; EXCEPTION WHEN OTHERS THEN :3 := SQLCODE; END;
+  BEGIN :4 := SQL%BULK_EXCEPTIONS(2).ERROR_INDEX; EXCEPTION WHEN OTHERS THEN :4 := SQLCODE; END;
+  BEGIN v := SQL%BULK_EXCEPTIONS(NULL).ERROR_CODE; :5 := v; EXCEPTION WHEN OTHERS THEN :5 := SQLCODE; END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-6531" }, { value = "-6531" }, { value = "-6532" }, { value = "-6532" }, { value = "-6502" }]
+database = true
+
+[[case]]
+name = "FORALL VALUES OF an empty collection runs no iteration, sets SQL%ROWCOUNT 0 and empty collections"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE it IS TABLE OF PLS_INTEGER;
+  ids it := it();
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  UPDATE PLSQL_T SET S = 'q' WHERE N = 1;
+  FORALL i IN VALUES OF ids
+    DELETE FROM PLSQL_T WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+  :2 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+  BEGIN
+    :3 := SQL%BULK_ROWCOUNT(1);
+  EXCEPTION WHEN OTHERS THEN :3 := SQLCODE; END;
+  :4 := SQL%BULK_EXCEPTIONS.COUNT;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "F" }, { value = "-6532" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "FORALL with a lower bound above the upper does nothing at all"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  UPDATE PLSQL_T SET S = 'q' WHERE N = 1;
+  FORALL i IN 5 .. 1
+    DELETE FROM PLSQL_T WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+  :2 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+  BEGIN
+    :3 := SQL%BULK_ROWCOUNT(1);
+  EXCEPTION WHEN OTHERS THEN :3 := SQLCODE; END;
+  BEGIN
+    :4 := SQL%BULK_EXCEPTIONS.COUNT;
+  EXCEPTION WHEN OTHERS THEN :4 := SQLCODE; END;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "T" }, { value = "-6531" }, { value = "-6531" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_EXCEPTIONS ERROR_INDEX is the iteration counted from 1, also for INDICES OF"
+manual = "LR 23, ch. 13, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(100) := 10;
+  a(200) := 1;
+  a(300) := 20;
+  a(400) := 2;
+  FORALL i IN INDICES OF a SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'x');
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQL%BULK_EXCEPTIONS(1).ERROR_INDEX;
+  :2 := SQL%BULK_EXCEPTIONS(2).ERROR_INDEX;
+  :3 := SQL%BULK_EXCEPTIONS(1).ERROR_CODE;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "4" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "SELECT INTO of more columns than targets is ORA-00947 at the FROM"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  SELECT N, S INTO v FROM PLSQL_T WHERE N = 1;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 3, column 22:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "SELECT INTO of fewer columns than targets is ORA-00913 at the FROM"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER; w NUMBER;
+BEGIN
+  SELECT N INTO v, w FROM PLSQL_T WHERE N = 1;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 3, column 22:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 3, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT gives the rows of each iteration of FORALL"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; ch. 14, Implicit Cursor Attribute"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 99, 2);
+BEGIN
+  FORALL i IN 1 .. 3
+    UPDATE PLSQL_T SET S = 'x' WHERE N = a(i);
+  :1 := SQL%BULK_ROWCOUNT(1);
+  :2 := SQL%BULK_ROWCOUNT(2);
+  :3 := SQL%BULK_ROWCOUNT(3);
+  :4 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "1" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT is indexed by the index of FORALL, and outside it is ORA-06532"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(10) := 1;
+  a(11) := 99;
+  a(12) := 2;
+  FORALL i IN 10 .. 12
+    UPDATE PLSQL_T SET S = 'x' WHERE N = a(i);
+  :1 := SQL%BULK_ROWCOUNT(10);
+  :2 := SQL%BULK_ROWCOUNT(11);
+  :3 := SQL%BULK_ROWCOUNT(12);
+  BEGIN
+    :4 := SQL%BULK_ROWCOUNT(1);
+  EXCEPTION WHEN OTHERS THEN
+    :4 := SQLCODE;
+  END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "1" }, { value = "-6532" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT stays after other statements, and a FORALL replaces it"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  FORALL i IN 1 .. 2
+    UPDATE PLSQL_T SET S = 'y' WHERE N = a(i);
+  UPDATE PLSQL_T SET S = 'z' WHERE N = 1;
+  :1 := SQL%BULK_ROWCOUNT(1);
+  FORALL i IN 1 .. 2
+    DELETE FROM PLSQL_T WHERE N = a(i) + 100;
+  :2 := SQL%BULK_ROWCOUNT(1);
+  :3 := SQL%BULK_ROWCOUNT(2);
+  BEGIN
+    :4 := SQL%BULK_ROWCOUNT(3);
+  EXCEPTION WHEN OTHERS THEN
+    :4 := SQLCODE;
+  END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "0" }, { value = "-6532" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT before any FORALL is ORA-06531"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  v := SQL%BULK_ROWCOUNT(1);
+  :1 := v;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "-6531" }]
+database = true
+
+[[case]]
+name = "SELECT INTO RAW, DATE, TIMESTAMP, BOOLEAN and ROWID variables"
+manual = "LR 23, ch. 4, PL/SQL Data Types; SQL Language Reference 23, Data Type Comparison Rules; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  vr RAW(3);
+  vd DATE;
+  vt TIMESTAMP;
+  vb BOOLEAN;
+  vid ROWID;
+BEGIN
+  SELECT R, D, TS, B, ROWID INTO vr, vd, vt, vb, vid FROM PLSQL_TY WHERE N = 1;
+  :1 := vr;
+  :2 := vd;
+  :3 := CASE WHEN vt = TIMESTAMP '2024-01-31 01:02:03.456' THEN 'T' ELSE 'F' END;
+  :4 := CASE WHEN vb THEN 'T' ELSE 'F' END;
+  :5 := CASE WHEN LENGTH(vid) = 18 THEN '18' ELSE 'other' END;
+  :6 := LENGTH(vr);
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }]
+gives = [
+  { value = "A1B2C3" },
+  { value = "31-JAN-24" },
+  { value = "T" },
+  { value = "T" },
+  { value = "18" },
+  { value = "6" },
+]
+database = true
+
+[[case]]
+name = "RAW, DATE and BOOLEAN variables in the WHERE clause of UPDATE"
+manual = "LR 23, ch. 4, PL/SQL Data Types"
+block = """
+DECLARE
+  vr RAW(3);
+  vd DATE;
+  vb BOOLEAN;
+BEGIN
+  SELECT R, D, B INTO vr, vd, vb FROM PLSQL_TY WHERE N = 1;
+  UPDATE PLSQL_TY SET S = 'x' WHERE R = vr AND D = vd AND B = vb;
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "a RAW variable too small for the column is ORA-06502 raw variable length too long"
+manual = "LR 23, ch. 4, PL/SQL Data Types; measured on Oracle Free 23.26.4"
+block = """
+DECLARE vr RAW(2);
+BEGIN
+  SELECT R INTO vr FROM PLSQL_TY WHERE N = 1;
+  :1 := 0;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE;
+  :2 := SQLERRM;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "-6502" }, { value = "ORA-06502: PL/SQL: value or conversion error: raw variable length too long" }]
+database = true
+
+[[case]]
+name = "a ROWID variable receives a rowid and UPDATE by it finds the row"
+manual = "LR 23, ch. 4, PL/SQL Data Types; SQL Language Reference 23, ROWID Pseudocolumn"
+block = """
+DECLARE vid ROWID;
+BEGIN
+  SELECT ROWID INTO vid FROM PLSQL_TY WHERE N = 1;
+  UPDATE PLSQL_TY SET S = 'r' WHERE ROWID = vid;
+  :1 := SQL%ROWCOUNT;
+  :2 := LENGTH(vid);
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "18" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO DATE and RAW variables"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+DECLARE vd DATE; vr RAW(3);
+BEGIN
+  UPDATE PLSQL_TY SET S = 'y' WHERE N = 1 RETURNING D, R INTO vd, vr;
+  :1 := vd;
+  :2 := vr;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "31-JAN-24" }, { value = "A1B2C3" }]
+database = true
+
+
+[[case]]
+name = "a text bind variable of 8191 characters: LENGTH through static SQL"
+manual = "measured on Oracle Free 23.26.4: the client binds text as VARCHAR2(8191), 32764 bytes"
+block = "BEGIN SELECT LENGTH(:1) INTO :2 FROM DUAL; END;"
+binds = [{ type = "text", value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, { type = "number" }]
+gives = [{ value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, { value = "8191" }]
+database = true
+
+[[case]]
+name = "a text bind variable of 8191 characters: SELECT INTO a column and into ROWID"
+manual = "measured on Oracle Free 23.26.4: SELECT ... INTO :1 of a column and of ROWID"
+block = "BEGIN SELECT S INTO :1 FROM PLSQL_T WHERE N = 1; :2 := LENGTH(:1); SELECT ROWID INTO :1 FROM PLSQL_T WHERE N = 1; :3 := LENGTH(:1); :1 := 'ok'; END;"
+binds = [{ type = "text", value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "ok" }, { value = "3" }, { value = "18" }]
+database = true
+
+[[case]]
+name = "a text bind variable of 8191 characters: WHERE ROWID = :1 is ORA-01410"
+manual = "measured on Oracle Free 23.26.4: WHERE ROWID = :1 with 8191 characters"
+block = "BEGIN UPDATE PLSQL_T SET S = 'x' WHERE ROWID = :1; END;"
+binds = [{ type = "text", value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }]
+error = 1410
+message = ["ORA-01410: The ROWID is invalid.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01410/"]
+database = true
+
+[[case]]
+name = "a text bind variable of 8191 characters: WHERE DUMMY = :1 is ORA-01722"
+manual = "measured on Oracle Free 23.26.4: WHERE DUMMY = :1 with 8191 characters"
+block = "BEGIN SELECT COUNT(*) INTO :2 FROM DUAL WHERE DUMMY = :1; END;"
+binds = [{ type = "text", value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, { type = "number" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing 'X' to a number: DUMMY",
+  "ORA-03302: (ORA-01722 details) invalid string value: X",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+database = true
+
+[[case]]
+name = "a text bind variable of 8191 characters: DATE compared with a date padded to 8191"
+manual = "measured on Oracle Free 23.26.4: DATE ... = :1 with 8191 characters"
+block = "DECLARE d DATE; BEGIN d := :1; SELECT COUNT(*) INTO :2 FROM DUAL WHERE DATE '2024-01-01' = d; END;"
+binds = [{ type = "text", value = "01-JAN-24                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      " }, { type = "number" }]
+gives = [{ value = "01-JAN-24                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      " }, { value = "1" }]
+database = true
+
+[[case]]
+name = "FORALL INDICES OF a collection BETWEEN two bounds"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(10) := 1;
+  a(20) := 99;
+  a(30) := 2;
+  FORALL i IN INDICES OF a BETWEEN 11 AND 30
+    UPDATE PLSQL_T SET S = 'b' WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "ORA-00932 of DATE = NUMBER is at = and without the expression that DBMS_SQL names"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00932"
+block = "declare v varchar2(10); begin select s into v from PLSQL_T where d = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 68:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of NUMBER = DATE is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select s into v from PLSQL_T where 1 = d; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 68:",
+  "PL/SQL: ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of UPDATE SET is at the expression, not at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "begin update PLSQL_T set d = n where n = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 30:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of UPDATE SET with an arithmetic expression is at the token of the expression which DBMS_SQL gives"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin update PLSQL_T set d = n + 1 where n = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of D = N + 1 is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where d = n + 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of D IN (1) is at IN"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where d in (1); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of D BETWEEN 1 AND 2 is at BETWEEN"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where d between 1 and 2; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of 1 = (SELECT D ...) is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where 1 = (select d from PLSQL_T where rownum = 1); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 in CASE WHEN is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select case when d = 1 then 'a' else 'b' end into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 50:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00918 ambiguous column is at the column"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00918"
+block = "declare v number; begin select n into v from PLSQL_T a, PLSQL_T b; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00918: N: column ambiguously specified - appears in PLSQL_T and PLSQL_T",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00984 of a name in VALUES which is no column and no variable is at the name"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00984"
+block = "begin insert into PLSQL_T (n, s) values (5, w); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 45:",
+  "PL/SQL: ORA-00984: column not allowed here",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00947 of INSERT with too few values is at VALUES"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00947"
+block = "begin insert into PLSQL_T (n, s) values (2); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 34:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00913 of INSERT with too many values is at the table"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00913"
+block = "begin insert into PLSQL_T (n, s) values (3, 'c', 'd'); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00947 of INSERT without a column list is at the table"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin insert into PLSQL_T values (4, 'd'); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00913 of a subquery with too many columns is at SELECT of the subquery"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where n in (select n, s from PLSQL_T); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 66:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-22848 of BLOB = text is at the BLOB column"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-22848"
+block = "declare v varchar2(10); begin select s into v from PLSQL_EB where b = 'x'; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 67:",
+  "PL/SQL: ORA-22848: cannot use BLOB type as comparison key",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00934 of a group function in WHERE is at the function"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00934"
+block = "declare v number; begin select n into v from PLSQL_T where count(*) > 0; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 60:",
+  "PL/SQL: ORA-00934: group function is not allowed here",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-01790 of UNION with different datatypes is at the column"
+manual = "measured on Oracle Free 23.26.4; SQL Language Reference 23, Set Operators, The UNION Operator"
+block = "declare v number; begin select n into v from PLSQL_T union select s from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-01790: expression must have same datatype as corresponding expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-01789 of UNION with different numbers of columns is at SELECT"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T union select n, s from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: ORA-01789: query block has incorrect number of result columns",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 with no expression after WHERE is at the semicolon"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00936"
+block = "declare v number; begin select n into v from PLSQL_T where; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 59:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 of a trailing comma in VALUES is at the parenthesis"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin insert into PLSQL_T (n, s) values (6, 'f',); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 49:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 of a double = is at the second ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where n == 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 63:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 of a SELECT in an expression is at SELECT"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select s into v from PLSQL_T where s = select; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 70:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+
+[[case]]
+name = "ORA-00907 of a missing right parenthesis before INTO is at INTO"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00907"
+block = "declare v number; begin select count(* into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 40:",
+  "PL/SQL: ORA-00907: missing right parenthesis",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 with a comma before INTO is at INTO"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n, into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 35:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00909 of COUNT with no argument is at the function"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00909"
+block = "declare v number; begin select count() into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00909: invalid number of arguments",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00911 of an invalid character # is at it"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00911"
+block = "declare v number; begin select n into v from PLSQL_T where n = 1 #; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 66:",
+  "PL/SQL: ORA-00911: #: invalid character after <number>",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00928 of EXISTS without SELECT is at its argument"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00928"
+block = "declare v number; begin select n into v from PLSQL_T where exists (n); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 68:",
+  "PL/SQL: ORA-00928: SELECT keyword missing",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00903 of FROM without a table is at the semicolon"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00903"
+block = "declare v number; begin select n into v from; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 45:",
+  "PL/SQL: ORA-00903: invalid table name",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00925 of INSERT without INTO is at the table"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00925"
+block = "begin insert PLSQL_T (n) values (2); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 14:",
+  "PL/SQL: ORA-00925: missing INTO keyword",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-02000 of BETWEEN without AND is at the semicolon"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-02000"
+block = "declare v number; begin select n into v from PLSQL_T where n between 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 71:",
+  "PL/SQL: ORA-02000: missing AND keyword",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00923 of SELECT INTO with a token after the target and no FROM is at that token"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00923"
+block = "declare v number; begin select n into v nofrom PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 41:",
+  "PL/SQL: ORA-00923: FROM keyword not found where expected",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00923 of SELECT INTO with another name and no FROM is at that name"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v plsql_t; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 41:",
+  "PL/SQL: ORA-00923: FROM keyword not found where expected",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00904 of SELECT INTO with no token after the target is at the name"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00904: \"N\": invalid identifier",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-03049 quotes the statement as written, with its first word in upper case"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-03049"
+block = "declare v number; begin select n into v from PLSQL_T whr n = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 58:",
+  "PL/SQL: ORA-03049: SQL keyword 'N' is not syntactically valid following '...n into v from PLSQL_T whr '",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-03047 quotes the statement as written, with its first word in upper case"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-03047"
+block = "declare v number; begin select n into v from PLSQL_T where n 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-03047: number '1' is not syntactically valid following '...n into v from PLSQL_T where n '",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-03047 of a short statement has no ... and SELECT in upper case"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare cursor c is select 1 from dual whr 1=1; begin open c; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 44:",
+  "PL/SQL: ORA-03047: number '1' is not syntactically valid following 'SELECT 1 from dual whr '",
+  "ORA-06550: line 1, column 21:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00979 of GROUP BY is raised at runtime, not at compilation"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00979"
+block = "declare v number; begin select n into v from PLSQL_T group by s; end;"
+binds = []
+error = 979
+message = [
+  "ORA-00979: \"N\": must appear in the GROUP BY clause or be used in an aggregate function",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-00979/",
+]
+database = true
+
+[[case]]
+name = "ORA-00937 of a mixed aggregate is raised at runtime, not at compilation"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00937"
+block = "declare v number; begin select count(*) + n into v from PLSQL_T; end;"
+binds = []
+error = 937
+message = [
+  "ORA-00937: not a single-group group function",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-00937/",
+]
+database = true
+
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO nested tables of numbers and texts gives every row, SQL%ROWCOUNT is the rows"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  TYPE ts IS TABLE OF VARCHAR2(10);
+  vn tn; vs ts;
+  a VARCHAR2(200);
+BEGIN
+  UPDATE PLSQL_T SET S = S || '!' RETURNING N, S BULK COLLECT INTO vn, vs;
+  a := vn.COUNT || ':' || vs.COUNT || ':rc=' || SQL%ROWCOUNT || ':f=' || CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+  FOR i IN 1..vn.COUNT LOOP a := a || '|' || vn(i) || '=' || vs(i); END LOOP;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:2:rc=2:f=T|1=one!|2=two!" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT with no row empties the collection and SQL%ROWCOUNT is 0"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn := tn(7, 8);
+BEGIN
+  DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO vn;
+  :1 := vn.COUNT || ':rc=' || SQL%ROWCOUNT || ':f=' || CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END || ':nf=' || CASE WHEN SQL%NOTFOUND THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0:rc=0:f=F:nf=T" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT replaces the elements of an associative array and a varray"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE ta IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+  va ta;
+  TYPE tv IS VARRAY(5) OF NUMBER;
+  vv tv := tv(7, 8);
+BEGIN
+  va(5) := 50;
+  va(10) := 100;
+  DELETE FROM PLSQL_T WHERE N <= 1 RETURNING N BULK COLLECT INTO va;
+  UPDATE PLSQL_T SET N = N RETURNING N BULK COLLECT INTO vv;
+  :1 := va.COUNT || ':' || CASE WHEN va.EXISTS(1) THEN 'T' ELSE 'F' END || CASE WHEN va.EXISTS(5) THEN 'T' ELSE 'F' END
+    || CASE WHEN va.EXISTS(10) THEN 'T' ELSE 'F' END || ':' || va(1) || ':' || vv.COUNT || ':' || vv(1);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:TFF:1:1:2" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT converts the values to the element types of the collections"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; ch. 4, Implicit Conversion; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE ts IS TABLE OF VARCHAR2(10);
+  TYPE tn IS TABLE OF NUMBER;
+  vs ts; vn tn;
+BEGIN
+  UPDATE PLSQL_T SET N = N RETURNING N BULK COLLECT INTO vs;
+  UPDATE PLSQL_T SET N = N RETURNING TO_CHAR(N) BULK COLLECT INTO vn;
+  :1 := vs.COUNT || ':' || vs(1) || ',' || vs(2) || ':' || vn.COUNT || ':' || (vn(1) + vn(2));
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:1,2:2:3" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of DATE, RAW and BOOLEAN into collections"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; ch. 4, PL/SQL Data Types; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE td IS TABLE OF DATE;
+  TYPE tr IS TABLE OF RAW(3);
+  TYPE tb IS TABLE OF BOOLEAN;
+  vd td; vr tr; vb tb;
+BEGIN
+  UPDATE PLSQL_TY SET N = N RETURNING D, R, B BULK COLLECT INTO vd, vr, vb;
+  :1 := vd.COUNT || ':' || TO_CHAR(vd(1), 'YYYY-MM-DD') || ':' || vr(1) || ':' || CASE WHEN vb(1) THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:2024-01-31:A1B2C3:T" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in an expression of RETURNING with BULK COLLECT is a bind variable"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn;
+  k NUMBER := 100;
+BEGIN
+  UPDATE PLSQL_T SET N = N RETURNING N + k BULK COLLECT INTO vn;
+  :1 := vn.COUNT || ':' || vn(1) || ',' || vn(2);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:101,102" }]
+database = true
+
+[[case]]
+name = "FORALL ... RETURNING BULK COLLECT INTO a collection gets the rows of all its iterations"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, FORALL Statement; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2);
+  vn tn;
+BEGIN
+  FORALL i IN 1..nums.COUNT
+    DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N BULK COLLECT INTO vn;
+  :1 := vn.COUNT || ':' || vn(1) || ',' || vn(2) || ':rc=' || SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:1,2:rc=2" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with RETURNING BULK COLLECT INTO gets every row, with USING and with no row"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn;
+  k NUMBER := 10;
+  a VARCHAR2(100);
+BEGIN
+  EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N + :1 RETURNING N INTO :2' USING k RETURNING BULK COLLECT INTO vn;
+  a := vn.COUNT || ':' || vn(1) || ',' || vn(2) || ':rc=' || SQL%ROWCOUNT;
+  EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N WHERE N = 999 RETURNING N INTO :1' RETURNING BULK COLLECT INTO vn;
+  :1 := a || '|' || vn.COUNT || ':rc=' || SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:11,12:rc=2|0:rc=0" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a scalar is PLS-00497"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO v; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 25:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 88:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a record is PLS-00497 at the target"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER, s VARCHAR2(10)); v r; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N, S BULK COLLECT INTO v; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 131:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 131:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 65:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO an associative array indexed by VARCHAR2 is PLS-00657"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE ta IS TABLE OF NUMBER INDEX BY VARCHAR2(10); va ta; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO va; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 135:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "ORA-06550: line 1, column 135:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 72:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO an undeclared target is PLS-00201 with ORA-03057"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO w; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 70:",
+  "PLS-00201: identifier 'W' must be declared",
+  "ORA-06550: line 1, column 70:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a constant is PLS-00308 and PLS-00403 with ORA-03057"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; vn tn; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO 5; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 113:",
+  "PLS-00308: this construct is not allowed as the origin of an assignment",
+  "ORA-06550: line 1, column 113:",
+  "PLS-00403: expression '5' cannot be used as an INTO-target of a SELECT/FETCH statement",
+  "ORA-06550: line 1, column 113:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 50:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of more expressions than targets is ORA-00947 at the semicolon"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; vn tn; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N, S BULK COLLECT INTO vn; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 118:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 1, column 50:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of fewer expressions than targets is ORA-00913 at the semicolon"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; TYPE ts IS TABLE OF VARCHAR2(10); vn tn; vs ts; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO vn, vs; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 160:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 1, column 91:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with RETURNING BULK COLLECT INTO a scalar is PLS-00497"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N RETURNING N INTO :1' RETURNING BULK COLLECT INTO v; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 118:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with RETURNING BULK COLLECT INTO an associative array indexed by VARCHAR2 is PLS-00657"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE ta IS TABLE OF NUMBER INDEX BY VARCHAR2(10); va ta; BEGIN EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N RETURNING N INTO :1' RETURNING BULK COLLECT INTO va; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 165:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of more rows than a varray holds is ORA-22165; the varray keeps those which fit and the statement is undone"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; ch. 6, Varrays; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tv IS VARRAY(1) OF NUMBER;
+  vv tv;
+  n NUMBER;
+BEGIN
+  DELETE FROM PLSQL_T RETURNING N BULK COLLECT INTO vv;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vv.COUNT || ':' || vv(1);
+  SELECT COUNT(*) INTO n FROM PLSQL_T;
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-22165:2:1:1:2" }]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT of more rows than a varray holds is ORA-22165 with SQL%ROWCOUNT the rows which fit"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 6, Varrays; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tv IS VARRAY(1) OF NUMBER;
+  vv tv := tv(9);
+BEGIN
+  SELECT N BULK COLLECT INTO vv FROM PLSQL_T ORDER BY N;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vv.COUNT || ':' || vv(1);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-22165:1:1:1" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING BULK COLLECT of more rows than a varray holds stops at that iteration with ORA-22165"
+manual = "LR 23, ch. 13, FORALL Statement; BULK COLLECT Clause; ch. 6, Varrays; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tv IS VARRAY(1) OF NUMBER;
+  vv tv;
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2);
+  n NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N BULK COLLECT INTO vv;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vv.COUNT || ':' || vv(1);
+  SELECT COUNT(*) INTO n FROM PLSQL_T;
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-22165:2:1:1:1" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING BULK COLLECT whose second iteration fails gives the collection the rows of the first"
+manual = "LR 23, ch. 13, FORALL Statement; BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  TYPE ts IS TABLE OF VARCHAR2(20);
+  vn tn := tn(7, 8, 9);
+  nums tn := tn(1, 2);
+  vals ts := ts('x', 'much too long');
+BEGIN
+  FORALL i IN 1 .. 2 UPDATE PLSQL_T SET S = vals(i) WHERE N = nums(i) RETURNING N BULK COLLECT INTO vn;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vn.COUNT || ':' || vn(1);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-12899:1:1:1" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING BULK COLLECT and no row empties the collection"
+manual = "LR 23, ch. 13, FORALL Statement; BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn := tn(99);
+  nums tn := tn(5, 6);
+BEGIN
+  FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N BULK COLLECT INTO vn;
+  :1 := SQL%ROWCOUNT || ':' || vn.COUNT;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0:0" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO of three rows of an UPDATE puts a row into the target, and SQL%ROWCOUNT is 2"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE v NUMBER := 99; n NUMBER;
+BEGIN
+  INSERT INTO PLSQL_T (N, S) VALUES (3, 'three');
+  UPDATE PLSQL_T SET S = 'X' WHERE N > 0 RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || CASE WHEN v IN (1, 2, 3) THEN 'row' ELSE TO_CHAR(v) END;
+  SELECT COUNT(*) INTO n FROM PLSQL_T WHERE S = 'X';
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-1422:2:row:0" }]
+database = true
+
+[[case]]
+name = "MERGE with RETURNING INTO stays refused (Oracle: two rows are TOO_MANY_ROWS with SQL%ROWCOUNT 0)"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4: -1422:0:1:0"
+block = """
+DECLARE v NUMBER := 99; n NUMBER;
+BEGIN
+  MERGE INTO PLSQL_T t USING (SELECT 1 K FROM DUAL UNION ALL SELECT 2 FROM DUAL) s ON (t.N = s.K)
+    WHEN MATCHED THEN UPDATE SET S = 'X' RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v;
+  SELECT COUNT(*) INTO n FROM PLSQL_T WHERE S = 'X';
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+refused = "RETURNING INTO"
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a scalar: a second iteration which updates a row is TOO_MANY_ROWS, undone"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2);
+  v NUMBER := 99;
+BEGIN
+  FORALL i IN 1 .. 2 UPDATE PLSQL_T SET S = 'X' WHERE N = nums(i) RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v || ':' || SQL%BULK_ROWCOUNT(1) || ':' || SQL%BULK_ROWCOUNT(2);
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = 1;
+  SELECT S INTO :3 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "-1422:2:1:1:0" }, { value = "X" }, { value = "two" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a scalar: a second iteration with a row is TOO_MANY_ROWS also when the first had none"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(9, 1);
+  v NUMBER := 99;
+BEGIN
+  FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v;
+  SELECT COUNT(*) INTO :2 FROM PLSQL_T;
+END;"""
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "-1422:1:99" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a scalar whose later iterations have no row gives the row of the first"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 9, 8);
+  v VARCHAR2(10);
+BEGIN
+  FORALL i IN 1 .. 3 UPDATE PLSQL_T SET S = 'X' WHERE N = nums(i) RETURNING S || N INTO v;
+  :1 := SQL%ROWCOUNT || ':' || v || ':' || SQL%BULK_ROWCOUNT(1) || ':' || SQL%BULK_ROWCOUNT(3);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:X1:1:0" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO of INSERT: the second iteration is TOO_MANY_ROWS and SQL%ROWCOUNT does not count it"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(5, 6);
+  v NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2 INSERT INTO PLSQL_T (N, S) VALUES (nums(i), 'n') RETURNING N INTO v;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || v;
+  SELECT COUNT(*) INTO :2 FROM PLSQL_T WHERE N IN (5, 6);
+END;"""
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "-1422:1:5" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS with RETURNING INTO saves ORA-01422 of each later iteration with a row"
+manual = "LR 23, ch. 13, FORALL Statement, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2, 9);
+  w VARCHAR2(10);
+BEGIN
+  FORALL i IN 1 .. 3 SAVE EXCEPTIONS UPDATE PLSQL_T SET S = 'X' WHERE N = nums(i) RETURNING S INTO w;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || w || ':' || SQL%BULK_EXCEPTIONS.COUNT || ':'
+    || SQL%BULK_EXCEPTIONS(1).ERROR_INDEX || ':' || SQL%BULK_EXCEPTIONS(1).ERROR_CODE;
+  SELECT S INTO :2 FROM PLSQL_T WHERE N = 2;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "-24381:1:X:1:2:1422" }, { value = "two" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO a record whose first iteration has two rows: a row in the record, SQL%ROWCOUNT 2"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  TYPE rt IS RECORD (n NUMBER, s VARCHAR2(10));
+  nums tn := tn(0, 1);
+  r rt;
+  n NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2 UPDATE PLSQL_T SET S = 'X' WHERE N > nums(i) RETURNING N, S INTO r;
+EXCEPTION WHEN TOO_MANY_ROWS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || CASE WHEN r.n IN (1, 2) THEN 'row' END || ':' || r.s;
+  SELECT COUNT(*) INTO n FROM PLSQL_T WHERE S = 'X';
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-1422:2:row:X:0" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING INTO which no handler takes is ORA-01422 with (1)"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; nums tn := tn(1, 2); v NUMBER; BEGIN FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N INTO v; END;"
+binds = []
+error = 1422
+message = ["ORA-01422: exact fetch returned more than the requested number of rows (1)", "Help: https://docs.oracle.com/error-help/db/ora-01422/"]
+database = true
+
+[[case]]
+name = "after an error of FORALL, SQL%BULK_ROWCOUNT is 0 for that iteration and those after it"
+manual = "LR 23, ch. 13, FORALL Statement, Getting Number of Rows Affected by FORALL Statement; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(5, 1, 6);
+BEGIN
+  FORALL i IN 1 .. 3 INSERT INTO PLSQL_T (N, S) VALUES (nums(i), 'z');
+EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
+  :1 := SQL%ROWCOUNT || ':' || SQL%BULK_ROWCOUNT(1) || ':' || SQL%BULK_ROWCOUNT(2) || ':' || SQL%BULK_ROWCOUNT(3);
+  BEGIN
+    :2 := SQL%BULK_ROWCOUNT(4);
+  EXCEPTION WHEN OTHERS THEN
+    :2 := SQLCODE;
+  END;
+END;"""
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "1:1:0:0" }, { value = "-6532" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO a record and a scalar is PLS-00494 at the statement with ORA-03057 at the first target"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; x NUMBER; BEGIN UPDATE PLSQL_T SET S = S WHERE N = 1 RETURNING N, S, D INTO x, r; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 44:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 104:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 44:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO a record and an undeclared target is PLS-00494 alone"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; BEGIN UPDATE PLSQL_T SET S = S WHERE N = 1 RETURNING N, S INTO r, zz; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 34:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 91:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 34:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO an undeclared target and then a record is PLS-00201 alone"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; BEGIN UPDATE PLSQL_T SET S = S WHERE N = 1 RETURNING N, S INTO zz, r; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 91:",
+  "PLS-00201: identifier 'ZZ' must be declared",
+  "ORA-06550: line 1, column 91:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 34:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING of one expression INTO a record and a scalar is PLS-00494, not ORA-00913"
+manual = "LR 23, ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; x NUMBER; BEGIN DELETE FROM PLSQL_T WHERE N = 9 RETURNING N INTO r, x; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 44:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 93:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 44:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING INTO two records in a FORALL is PLS-00494 at the DML statement"
+manual = "LR 23, ch. 13, FORALL Statement; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; nums tn := tn(1); r PLSQL_T%ROWTYPE; s PLSQL_T%ROWTYPE; BEGIN FORALL i IN 1 .. 1 UPDATE PLSQL_T SET S = S WHERE N = nums(i) RETURNING N, S, D INTO r, s; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 118:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 184:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 118:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a record and a collection is PLS-00494"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE r PLSQL_T%ROWTYPE; TYPE tn IS TABLE OF NUMBER; xs tn; BEGIN UPDATE PLSQL_T SET S = S RETURNING N, S BULK COLLECT INTO r, xs; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 69:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 127:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 69:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a collection and a collection of records is PLS-00494"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tr IS TABLE OF PLSQL_T%ROWTYPE; rc tr; TYPE tn IS TABLE OF NUMBER; xs tn; BEGIN UPDATE PLSQL_T SET S = S RETURNING N, S BULK COLLECT INTO xs, rc; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 94:",
+  "PLS-00494: coercion into multiple record targets not supported",
+  "ORA-06550: line 1, column 152:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 94:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a scalar and a collection of records stays refused"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4: PLS-00497 and PLS-00494 at the statement with one ORA-03057"
+block = "DECLARE x NUMBER; TYPE tr IS TABLE OF PLSQL_T%ROWTYPE; rc tr; BEGIN UPDATE PLSQL_T SET S = S RETURNING N, S BULK COLLECT INTO x, rc; END;"
+binds = []
+refused = "RETURNING BULK COLLECT INTO a record or a collection of records after a wrong target"
+database = true

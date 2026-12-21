@@ -1,6 +1,7 @@
 id: DELEGATEID2010IMG
 page: HRLHLHPDFX10 デリゲート名段落
-versions: 2.2U2-12.0
+versions: 2.1-12.0
+# 2.1: the English page (HRLHLHPDFX10 of enterprise-developer-2.1-en) shows DELEGATEID2010IMG with the bytes of 3.0 (its capture of 2013-06-14 on the Wayback Machine). The Japanese pages of 2.1 to 2.2 Update 1 draw an older picture, lhpdfx10, with the name alone and a period after DELEGATE-ID. What 2.1 has, 2.2 and 2.2 Update 1 keep.
 place: source
 template: {}.
 template: PROCEDURE DIVISION.

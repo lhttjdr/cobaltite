@@ -1,0 +1,238 @@
+# DBMS_OUTPUT, by the PL/SQL Packages and Types Reference 23 ("PTR"), chapter DBMS_OUTPUT, and as
+# Oracle Database Free 23.26 does it (docs/evidence.md, "PL/SQL: DBMS_OUTPUT on Oracle Database
+# Free 23.26"). Its buffer is of the session, and the check against Oracle runs all cases in one:
+# so each case which runs begins with DISABLE, which purges it, and ENABLE. That a new session has
+# it disabled, and that it stays from block to block, tests/sessions.rs shows.
+
+[[case]]
+name = "PUT, PUT_LINE and NEW_LINE make lines, which GET_LINE gets in order"
+manual = "PTR 23, DBMS_OUTPUT, PUT, PUT_LINE, NEW_LINE and GET_LINE Procedures; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('a'); DBMS_OUTPUT.PUT('b'); DBMS_OUTPUT.PUT(1); DBMS_OUTPUT.NEW_LINE; DBMS_OUTPUT.PUT_LINE(NULL); DBMS_OUTPUT.PUT_LINE(' sp '); DBMS_OUTPUT.PUT('c'); DBMS_OUTPUT.GET_LINE(:1, :2); DBMS_OUTPUT.GET_LINE(:3, :4); DBMS_OUTPUT.GET_LINE(:5, :6); DBMS_OUTPUT.GET_LINE(:7, :8); DBMS_OUTPUT.GET_LINE(:9, :10); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "a" }, { value = "0" }, { value = "b1" }, { value = "0" }, {}, { value = "0" }, { value = " sp " }, { value = "0" }, {}, { value = "1" }]
+
+[[case]]
+name = "after GET_LINE, PUT_LINE discards the lines which are not got"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure, Usage Notes; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('p'); DBMS_OUTPUT.PUT_LINE('q'); DBMS_OUTPUT.GET_LINE(:1, :2); DBMS_OUTPUT.PUT_LINE('t'); DBMS_OUTPUT.GET_LINE(:3, :4); DBMS_OUTPUT.GET_LINE(:5, :6); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{ value = "p" }, { value = "0" }, { value = "t" }, { value = "0" }, {}, { value = "1" }]
+
+[[case]]
+name = "a GET_LINE which gets nothing makes NEW_LINE discard the line which PUT began"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure, Usage Notes; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT('two'); DBMS_OUTPUT.GET_LINE(:1, :2); DBMS_OUTPUT.NEW_LINE; DBMS_OUTPUT.GET_LINE(:3, :4); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{}, { value = "1" }, {}, { value = "0" }]
+
+[[case]]
+name = "disabled, PUT_LINE does nothing, GET_LINE gives NULL and 1, and DISABLE purges the buffer"
+manual = "PTR 23, DBMS_OUTPUT, Overview and DISABLE Procedure; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('y'); DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.PUT_LINE('z'); :1 := 'keep'; DBMS_OUTPUT.GET_LINE(:1, :2); DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.GET_LINE(:3, :4); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }, { type = "number" }]
+gives = [{}, { value = "1" }, {}, { value = "1" }]
+
+[[case]]
+name = "a second ENABLE keeps the lines"
+manual = "PTR 23, DBMS_OUTPUT, ENABLE Procedure, Usage Notes; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE(); DBMS_OUTPUT.PUT_LINE('a'); DBMS_OUTPUT.ENABLE(NULL); DBMS_OUTPUT.GET_LINE(:1, :2); END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "a" }, { value = "0" }]
+
+[[case]]
+name = "numbers, dates and intervals are put as text by their default formats"
+manual = "PTR 23, DBMS_OUTPUT, PUT_LINE Procedure; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE(1/3); DBMS_OUTPUT.PUT_LINE(-0.5); DBMS_OUTPUT.PUT_LINE(DATE '2020-01-02'); DBMS_OUTPUT.PUT_LINE(INTERVAL '1' DAY); DBMS_OUTPUT.GET_LINE(:1, :2); DBMS_OUTPUT.GET_LINE(:3, :2); DBMS_OUTPUT.GET_LINE(:4, :2); DBMS_OUTPUT.GET_LINE(:5, :2); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = ".3333333333333333333333333333333333333333" }, { value = "0" }, { value = "-.5" }, { value = "02-JAN-20" }, { value = "+000000001 00:00:00.000000000" }]
+
+[[case]]
+name = "ENABLE takes 2000 bytes for less, and only the bytes of the text count"
+manual = "PTR 23, DBMS_OUTPUT, ENABLE Procedure, Usage Notes; measured"
+block = "DECLARE l VARCHAR2(4000); s INTEGER; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE(10); FOR i IN 1..2000 LOOP DBMS_OUTPUT.PUT('1'); END LOOP; DBMS_OUTPUT.NEW_LINE; DBMS_OUTPUT.GET_LINE(l, s); :1 := LENGTH(l); :2 := s; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "2000" }, { value = "0" }]
+
+[[case]]
+name = "lines past the limit"
+manual = "PTR 23, DBMS_OUTPUT, PUT Procedure, Exceptions; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE(10); FOR i IN 1..2001 LOOP DBMS_OUTPUT.PUT('1'); END LOOP; END;"
+error = 20000
+message = ["ORA-20000: ORU-10027: buffer overflow, limit of 2000 bytes", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 32", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 145", "ORA-06512: at line 1"]
+
+[[case]]
+name = "lines past the limit by PUT_LINE, whose lines follow that of PUT"
+manual = "PTR 23, DBMS_OUTPUT, PUT_LINE Procedure, Exceptions; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE(2000); FOR i IN 1..300 LOOP DBMS_OUTPUT.PUT_LINE('123456789'); END LOOP; END;"
+error = 20000
+message = ["ORA-20000: ORU-10027: buffer overflow, limit of 2000 bytes", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 32", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 145", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 167", "ORA-06512: at line 1"]
+
+[[case]]
+name = "a line too long"
+manual = "PTR 23, DBMS_OUTPUT, Rules and Limits; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE(NULL); DBMS_OUTPUT.PUT(RPAD('x', 32767, 'x')); DBMS_OUTPUT.PUT('y'); END;"
+error = 20000
+message = ["ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 32", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 139", "ORA-06512: at line 1"]
+
+[[case]]
+name = "a line longer than its variable"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure, Parameters; measured"
+block = "DECLARE l VARCHAR2(10); s INTEGER; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('12345678901'); DBMS_OUTPUT.GET_LINE(l, s); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at \"SYS.DBMS_OUTPUT\", line 222", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "GET_LINES of CHARARR: the lines, then a NULL when fewer were there than asked"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINES Procedure; measured"
+block = "DECLARE l DBMS_OUTPUT.CHARARR; n INTEGER := 5; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('a'); DBMS_OUTPUT.PUT_LINE('bb'); DBMS_OUTPUT.PUT('c'); DBMS_OUTPUT.NEW_LINE; DBMS_OUTPUT.GET_LINES(l, n); :1 := n; :2 := l.COUNT; :3 := l(1); :4 := l(2); :5 := l(3); :6 := l(4); :7 := l.EXISTS(4); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "boolean" }]
+gives = [{ value = "3" }, { value = "4" }, { value = "a" }, { value = "bb" }, { value = "c" }, {}, { value = "TRUE" }]
+
+[[case]]
+name = "GET_LINES with numlines equal to the lines there: no NULL after them"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINES Procedure; measured"
+block = "DECLARE l DBMS_OUTPUT.CHARARR; n INTEGER := 2; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('a'); DBMS_OUTPUT.PUT_LINE('b'); DBMS_OUTPUT.PUT_LINE('c'); l(7) := 'old'; DBMS_OUTPUT.GET_LINES(l, n); :1 := n; :2 := l.COUNT; :3 := l(2); :4 := l.EXISTS(7); n := 5; DBMS_OUTPUT.GET_LINES(l, n); :5 := n; :6 := l.COUNT; :7 := l(1); :8 := l(2); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "boolean" }, { type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2" }, { value = "2" }, { value = "b" }, { value = "FALSE" }, { value = "1" }, { value = "2" }, { value = "c" }, {}]
+
+[[case]]
+name = "GET_LINES with a DBMSOUTPUT_LINESARRAY (SYS) and the lines which PUT did not end"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINES Procedure; measured"
+block = "DECLARE v SYS.DBMSOUTPUT_LINESARRAY; n INTEGER := 4; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('p'); DBMS_OUTPUT.PUT('unfinished'); DBMS_OUTPUT.GET_LINES(v, n); :1 := n; :2 := v.COUNT; :3 := v(1); :4 := v(2); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "2" }, { value = "p" }, {}]
+
+[[case]]
+name = "GET_LINES with 0, a negative, NULL or a fraction for numlines"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINES Procedure; measured"
+block = "DECLARE l DBMS_OUTPUT.CHARARR; n NUMBER := 0; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('a'); DBMS_OUTPUT.GET_LINES(l, n); :1 := n; :2 := l.COUNT; DBMS_OUTPUT.PUT_LINE('b'); n := -1.5; DBMS_OUTPUT.GET_LINES(l, n); :3 := n; :4 := l.COUNT; DBMS_OUTPUT.PUT_LINE('c'); n := NULL; DBMS_OUTPUT.GET_LINES(l, n); :5 := n; :6 := l.COUNT; DBMS_OUTPUT.PUT_LINE('d'); n := 1.5; DBMS_OUTPUT.GET_LINES(l, n); :7 := n; :8 := l.COUNT; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "0" }, { value = "0" }, { value = "0" }, { value = "0" }, { value = "2" }, { value = "2" }]
+
+[[case]]
+name = "GET_LINES when disabled leaves no lines and gives 0, and does not discard what PUT_LINE put next"
+manual = "PTR 23, DBMS_OUTPUT, Overview and GET_LINES Procedure; measured"
+block = "DECLARE l DBMS_OUTPUT.CHARARR; n INTEGER := 4; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('a'); DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.GET_LINES(l, n); :1 := n; :2 := l.COUNT; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('b'); n := 1; DBMS_OUTPUT.GET_LINES(l, n); :3 := n; :4 := l(1); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "1" }, { value = "b" }]
+
+[[case]]
+name = "GET_LINES into another collection type"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINES Procedure; LR 23, PLS-00306; measured"
+block = """
+DECLARE
+  TYPE t IS TABLE OF VARCHAR2(10) INDEX BY BINARY_INTEGER;
+  l t;
+  n INTEGER := 1;
+BEGIN
+  DBMS_OUTPUT.GET_LINES(l, n);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 3:", "PLS-00306: wrong number or types of arguments in call to 'GET_LINES'", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GET_LINES with a literal for numlines"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINES Procedure; LR 23, PLS-00363; measured"
+block = """
+DECLARE
+  l DBMS_OUTPUT.CHARARR;
+BEGIN
+  DBMS_OUTPUT.GET_LINES(l, 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 28:", "PLS-00363: expression '1' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GET_LINES without its arguments"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINES Procedure; LR 23, PLS-00306; measured"
+block = """
+BEGIN
+  DBMS_OUTPUT.GET_LINES();
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 3:", "PLS-00306: wrong number or types of arguments in call to 'GET_LINES'", "ORA-06550: line 2, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GET_LINE into a NUMBER and a VARCHAR2"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure; measured"
+block = "DECLARE l NUMBER; s VARCHAR2(10); BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE(' 12 '); DBMS_OUTPUT.GET_LINE(l, s); :1 := l; :2 := s; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "12" }, { value = "0" }]
+
+[[case]]
+name = "a line which is no number, into a NUMBER"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure; measured"
+block = "DECLARE l NUMBER; s INTEGER; BEGIN DBMS_OUTPUT.DISABLE; DBMS_OUTPUT.ENABLE; DBMS_OUTPUT.PUT_LINE('x'); DBMS_OUTPUT.GET_LINE(l, s); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "the package in any case, quoted, and with SYS"
+manual = "LR 23, ch. 2, Identifiers; measured"
+block = "BEGIN DBMS_OUTPUT.DISABLE; dbms_output.enable; dbms_output.put_line('lower'); SYS.DBMS_OUTPUT.PUT_LINE('sys'); \"DBMS_OUTPUT\".\"PUT_LINE\"('q'); Dbms_Output.Get_Line(:1, :2); sys.dbms_output.get_line(:3, :2); \"SYS\".\"DBMS_OUTPUT\".\"GET_LINE\"(:4, :2); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "lower" }, { value = "0" }, { value = "sys" }, { value = "q" }]
+
+[[case]]
+name = "a BOOLEAN to PUT_LINE"
+manual = "PTR 23, DBMS_OUTPUT, PUT_LINE Procedure; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.PUT_LINE(TRUE); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00306: wrong number or types of arguments in call to 'PUT_LINE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PUT_LINE without its argument"
+manual = "PTR 23, DBMS_OUTPUT, PUT_LINE Procedure; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.PUT_LINE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00306: wrong number or types of arguments in call to 'PUT_LINE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "ENABLE with two arguments"
+manual = "PTR 23, DBMS_OUTPUT, ENABLE Procedure; LR 23, PLS-00306; measured"
+block = "BEGIN DBMS_OUTPUT.ENABLE(1, 2); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00306: wrong number or types of arguments in call to 'ENABLE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GET_LINE with one argument"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure; LR 23, PLS-00306; measured"
+block = "DECLARE l VARCHAR2(10); BEGIN DBMS_OUTPUT.GET_LINE(l); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 31:", "PLS-00306: wrong number or types of arguments in call to 'GET_LINE'", "ORA-06550: line 1, column 31:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GET_LINE into a BOOLEAN"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure; LR 23, PLS-00306; measured"
+block = "DECLARE l VARCHAR2(10); s BOOLEAN; BEGIN DBMS_OUTPUT.GET_LINE(l, s); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 42:", "PLS-00306: wrong number or types of arguments in call to 'GET_LINE'", "ORA-06550: line 1, column 42:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "literals for the OUT parameters of GET_LINE"
+manual = "PTR 23, DBMS_OUTPUT, GET_LINE Procedure; LR 23, PLS-00363; measured"
+block = "BEGIN DBMS_OUTPUT.GET_LINE('a', 1); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00363: expression 'a' cannot be used as an assignment target", "ORA-06550: line 1, column 33:", "PLS-00363: expression '1' cannot be used as an assignment target", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a name which DBMS_OUTPUT does not have"
+manual = "LR 23, PLS-00302; measured"
+block = "BEGIN DBMS_OUTPUT.FOO('x'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 19:", "PLS-00302: component 'FOO' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "the package called as a procedure"
+manual = "LR 23, PLS-00221; measured"
+block = "BEGIN DBMS_OUTPUT; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00221: 'DBMS_OUTPUT' is not a procedure or is undefined", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "PUT_LINE called as a function"
+manual = "LR 23, PLS-00222; measured"
+block = "BEGIN :1 := DBMS_OUTPUT.PUT_LINE('x'); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00222: no function with name 'PUT_LINE' exists in this scope", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

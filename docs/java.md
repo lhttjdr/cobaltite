@@ -64,9 +64,163 @@ interpreter decides what is right, and the tests compare with it.
   those bytes as the program does.
 - Bytes whose value is not known, as with `UNSAFE_NULL=YES` or the statistics of the ORACA, end
   the program where they are read, as in the interpreter.
-- Not yet in Java: NLS and national items, host tables set by a block of PL/SQL, bytes of parameters which the description does not have,
-  the blocks of the PL/SQL interpreter, and `[database]` through JDBC
-  ([todo.md](todo.md#to-do)).
+- Data of characters other than ASCII: the characters of a data item are one Java `char` for each byte
+  (X'00' to X'FF'), and `DISPLAY` writes their bytes as they are (`Cobol.outPrint`, `Cobol.errPrint`), so
+  that the bytes are the same as those of the interpreter. A literal, a figurative constant or an initial
+  value has any byte.
+- National items (`PIC N`, UTF-16 with the first byte first) and the character sets of the client of
+  Oracle: a `PIC N` item holds its UTF-16 bytes, and `MOVE` to it, and a comparison with it, convert as the
+  interpreter does (`Cobol.nationalOf`, `Cobol.nationalPad`, `Cobol.compareNational`: non-national text
+  is UTF-8, and the shorter gets national spaces X'0020' after it). The sets of `NLS_LANG` and `NLS_NCHAR`
+  are those of `sql/nls.rs` (Pro\*COBOL Programmer's Guide 12.2, 4.33, 4.34): US7ASCII, AL32UTF8, UTF8,
+  JA16SJIS, JA16SJISTILDE, JA16EUC, JA16EUCTILDE and AL16UTF16. The Japanese sets are those of Oracle AI
+  Database 26ai Free 23.26.4.0.0: the mappings of the JDK character sets `windows-31j` and `EUC-JP`, with
+  the wave dash and the others which the TILDE sets map as `nls.rs` says, the one-way codes of `ONE_WAY_SJIS`
+  and `ONE_WAY_EUC`, the user-defined characters X'F040' to X'F9FC' of Shift_JIS, and the refusals of
+  X'EAA5' to X'EAFC' and of bytes without a character. Tests: the programs nls with the database and varsend
+  and descvals; tests of `cases.rs`: `literals_in_the_encoding_of_the_source`,
+  `host_text_in_the_character_set_of_the_client`, `var_and_arraylen_of_pro_cobol`, `ansi_types_of_bytes`,
+  `warnings_of_pro_cobol` and `oracle_method_4`.
+- Parameters of the first program (`parm` and `parameters` of the description, as `given.rs` fills them):
+  - `main` hands the parameter areas to `CobolSql.parameters`, which fills each with the values of the
+    description and the rest with spaces, low-values, the initial values or bytes not known (`rest`);
+  - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
+    MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
+  - where the interpreter checks (`unknown.rs` and `strings.rs` of the interpreter), the Java does too:
+    before a statement which reads an item (`Cobol.known`), in conditions, and where STRING, UNSTRING,
+    INSPECT and TRIM compare or delimit; the message names the item, as the interpreter's does;
+  - the SQL side finds those characters as unknown ranges, for the partial text with PART;
+  - only the first program with parameters has these checks, so other programs translate as before.
+  Test: `text_known_in_part` of `cases.rs`.
+- Not yet in Java: the blocks of the PL/SQL interpreter ([todo.md](todo.md#to-do)).
+
+### A database through JDBC
+
+With `[database]` and its `connect` ([input.md](input.md#a-database-for-procobol)) the Java runtime executes the statements of
+Pro\*COBOL through the Oracle JDBC driver (`CobolDatabase.java`). It sends the same texts and bind variables, in
+the same order, as `run` does through ODPI-C. Where the driver cannot do what OCI does, the program is refused
+with why; nothing is made up in its place.
+
+- **The driver** is not part of Cobaltite. Put `ojdbc11.jar` (JDK 17 or later) on the class path; without it a
+  program with `connect` of `[database]` ends at its first statement for the database, saying so. Tested with ojdbc11 23.26.4.0.0
+  from Maven Central
+  (`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`,
+  SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`, under the Oracle Free Use Terms and Conditions),
+  against Oracle Database Free 23.26.4.
+- **`plsql`** as in Rust: `"database"`, the default with `connect`, has the database execute the blocks of PL/SQL;
+  `"mock"`, the default without it, has the answers of the description stand for them. `"interpreter"` is
+  refused: the interpreter of PL/SQL is not in the Java runtime (#40).
+- **`kind = "oracle:V"`**: CONNECT checks the major version of the server, as `run` does; Java reads it from
+  the driver's `DatabaseMetaData`.
+- **The test** is `in_java_with_the_database` in `apps/cobaltite-cli/tests/oracle.rs` (`tools/oracle-test.sh`).
+  - Each program of `apps/cobaltite-cli/tests/oracle` is translated, compiled with `javac` and run with the
+    database.
+  - Its output has to be `<name>.out`, or `<name>.jdbc.out` where the driver writes messages otherwise (below).
+  - Both runtimes write what they send into a log: `COBALTITE_DATABASE_LOG` for `run`, the system
+    property `cobaltite.database.log` for Java. The two logs have to be the same, with each ROWID as
+    `ROWID`, as it is another one each time the tables are made.
+  - What Java refuses is in `REFUSED_IN_JAVA`, with why.
+
+**A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
+block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind
+variable which the block only reads, where OCI leaves it as it was. So each placeholder `:k` becomes a local
+variable `Qk` of the same length, declared by its type, and set from and given back through bind variables
+of the runtime's own:
+
+```sql
+DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <the block, :k as Qk> :o1 := Q1; :o2 := Q2; END;
+```
+
+- The prefix is on the first line of the block. So the lines of an error are those of the program's block,
+  and on its first line the column is larger by the length of the prefix: `ORA-06550: line 1, column 45`
+  where ODPI-C has `column 13` (`tests/oracle/plsql.jdbc.out`).
+- `Q` is a letter which no name of the block uses with digits after it; a block in which every letter is so used
+  is refused.
+- What the block sets is given back only when it ends without an error, as through ODPI-C, which reads its
+  bind variables only after a successful execute. A block which sets `:N` and then raises leaves `N` as it
+  was (the last case of `tests/oracle/plsql.cbl`).
+- Host tables and cursor variables are bound as they are; one which is in the block more than once is
+  refused.
+
+**The messages of errors are the driver's.** They are recorded as they are, not changed:
+
+- JDBC writes `ORA-n: text`, an empty line, then the URL of the page of the error; OCI writes
+  `ORA-n: text`, then `Help: ` and the URL.
+- So the first 70 characters in `SQLERRMC` differ when the text is shorter than about 70 characters:
+  `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he` through JDBC,
+  `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` through ODPI-C. `SQLCODE` is the
+  same. The programs where this shows are commit, forupdate, loop, plsql and subquery (their `.jdbc.out`).
+- ORA-17000 to ORA-17999 are errors of the driver itself (JDBC Developer's Guide 23, "JDBC Error Messages"),
+  not of the database. They are refused, as the DPI- errors of ODPI-C are.
+
+**Fetching.** Rows are fetched one at a time. DATE and RAW come as texts which the database makes with the
+NLS formats of the session, as for a character host variable (Pro\*COBOL Programmer's Guide 23, 4.12), and
+LONG RAW as LONG, through the driver's `defineColumnType`. `FETCH ABSOLUTE n` with `n` of 0 or less is NOT
+FOUND, as through OCI; JDBC would count a negative `n` from the end.
+
+**Types of bind variables.** A bind variable is sent as the database takes it, as through OCI (`BindKind`):
+`Text` as a VARCHAR2, `Number` as a NUMBER, and a host variable of `EXEC SQL VAR ... IS DATE` or `... IS
+BOOLEAN` (Pro\*COBOL Programmer's Guide 10.2, 4-4, 4-34; 23, 4.1.2.24) as a DATE (`java.sql.Timestamp`) or a
+BOOLEAN. A DATE before 1 AD is refused, as `java.sql.Timestamp` has no year BC. In the wrapper of a block
+(`CobolDatabase.wrapped`), the local variable of a bind variable has the type of its kind: `NUMBER`, `DATE`,
+`BOOLEAN` or `VARCHAR2(8191 CHAR)`. The log of the database writes the kind by its name: `["5","Number"]`.
+A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
+
+**The ROWID of the last row (`SQLROWIDGET`).** OCI keeps the ROWID of the last row which `INSERT`, `UPDATE` or
+`DELETE` changed in `OCI_ATTR_ROWID` (Pro\*COBOL Programmer's Guide 10.2, 4-27). JDBC has no such attribute; the
+driver retrieves a ROWID with DML returning (Oracle JDBC Developer's Guide 19c, "Retrieval of Auto-Generated
+Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
+
+- `INSERT ... VALUES` and `UPDATE` are run with `Statement.RETURN_GENERATED_KEYS`, whose driver appends
+  `RETURNING ROWID INTO :1` itself; the text in the log of the database is the program's. Measured with
+  ojdbc11 23.26.4.0.0 on Oracle Database Free 23.26.4: `INSERT ... VALUES` gives the ROWID of the row inserted,
+  and `UPDATE` the ROWID of each row updated, in the order processed; the last of them is the ROWID which OCI
+  gives (`UPDATE ... WHERE K >= 1` of five rows gives the row of 5, `WHERE K <= 2` the row of 2, as through OCI).
+- Only when the program calls `SQLROWIDGET` does the generated `main` set `CobolSql.rowidUsed`; other programs
+  run without the flag.
+- Not covered, and a `SQLROWIDGET` after one of them is refused, as if the database gave no ROWID: `DELETE`
+  (the driver gives no keys); `INSERT ... SELECT` and `INSERT ALL` (with the flag they fail with ORA-03048 and
+  ORA-03049, as the driver appends `RETURNING ROWID` where Oracle does not take it); `RETURNING` (cannot be
+  combined with auto-generated keys, 23, 4.6.4); a block of PL/SQL, `CALL` and queries (OCI gives none there
+  too); host tables (`execute_many`).
+
+**LOBs with a database.** A locator of a LOB is a LOB of the database through OCI (`BindKind::Locator`) and
+an `oracle.sql.BLOB`, `CLOB`, `NCLOB` or `BFILE` of the JDBC driver through JDBC; a statement of LOBs calls
+`DBMS_LOB` in PL/SQL blocks as `oracle.rs` does (Pro\*COBOL Programmer's Guide 10.2, 13-8 to 13-19). The tests
+are the programs lob, loberr, lobfile and lobload, with the database, where Java displays the same and sends
+the same lines to the log of the database. Host tables of locators of LOBs (the program lobtab) are refused in
+Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on Oracle Database Free 23.26.4:
+
+- The driver binds by the order in which the bind variables first appear in a block, as OCI does, so the
+  wrappers of `CobolDatabase` put the LOB first (`:1`).
+- Each LOB bind variable which the block changes (IN OUT) is registered as OUT and bound in; one which is only
+  IN is not registered and is not read back: for a temporary LOB bound IN only, `DBMS_LOB.WRITE` fails with
+  ORA-22922, and `getObject` of an IN LOB whose value is temporary fails in the driver itself
+  (`ArrayIndexOutOfBoundsException`). So `APPEND`, `ASSIGN` and `COPY` give back only their destination or
+  target.
+- `EMPTY_BLOB()`, `EMPTY_CLOB()` and `CAST(EMPTY_CLOB() AS NCLOB)` give the empty LOBs of `ALLOCATE`; the
+  driver gives the last as an `oracle.sql.CLOB`, which `oracle.sql.NCLOB(CLOB)` wraps. A BFILE is an
+  `oracle.sql.BFILE`, bound by the driver's `setBfile`; its DIRECTORY and FILENAME are the `getDirAlias` and
+  `getName` of the driver.
+- `RETURNING ... INTO` a locator registers a return parameter of the LOB type, and the LOBs of
+  `RETURNING`, `SELECT INTO` and `FETCH` into locators are the locators of the rows.
+- `CHUNKSIZE` of a BFILE is refused with the reason of Pro\*COBOL Programmer's Guide 10.2, Table 13-3, as in
+  Rust; `DBMS_LOB.GETCHUNKSIZE` itself does not take a BFILE (PLS-00306).
+- As in Rust through OCI, `ENABLE BUFFERING`, `DISABLE BUFFERING` and `FLUSH BUFFER` with a database are
+  refused, as the LOB Buffering Subsystem (Pro\*COBOL Programmer's Guide 10.2, 13-7) is of neither client.
+
+**Refused in Java, as the driver does otherwise than OCI** (measured with ojdbc11 23.26.4.0.0):
+
+| What | Through OCI | Through JDBC |
+|---|---|---|
+| A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
+| A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
+| An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
+| `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
+| `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
+| A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
+| A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
+| `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
 
 ### Numbers and arithmetic
 
@@ -194,6 +348,13 @@ interpreter decides what is right, and the tests compare with it.
   them when the program is called, and a copy `BY CONTENT` may only fill a part of them. Their bytes are read only where
   the program reads the parameter, so a number which is not one ends the program there, by `run.invalid-zoned`, as in
   the interpreter.
+- **Parameters with packed numbers** are a `Cobol.Area` for the same reason: an item without a `VALUE` given to the
+  `CALL` has the bytes of `run.data-without-value`, for Micro Focus spaces (`DEFAULTBYTE"32"`, HRCDRHCDIR2L), which
+  are not a packed number. They stay fields only if the program stores a number into all of them before it can read
+  them or end, on each path (`sets_parameter_first` in `assigned.rs`): then the `CALL` does not give them the bytes of
+  the argument at all, and takes back what the program stored. Such an item of the caller is in an area itself, and
+  gives its bytes as they are, as a zoned one does. Test: `packed_without_value` in
+  `tests/micro_focus.rs`.
 - **CALL of a name in an item** is a `switch` with all given programs whose
   parameters fit, and which cannot be active already. A note names them.
   For IBM the item finds a program in this one by its own name, and one which is not in
@@ -428,8 +589,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 - **MOVE to several items** takes what is moved again for each of them. It is refused
   if setting one of them can change that.
 - **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
-  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. With an item after
-  `BY` it is the `MOVE`s of the IR.
+  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. A group with
+  `OCCURS` or `REDEFINES` in it is in bytes for this (`find_areas`): the IR has the bytes of all occurrences, and
+  none of the items which redefine others. With an item after `BY` it is the `MOVE`s of the IR.
 - **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
   `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
 - **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
@@ -450,8 +612,14 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   `String.replace`, `Cobol.count` and the like where no phrase takes something
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
 - **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
-  (`inspected`). `REPLACING` and `CONVERTING` in such a number are refused, as for IBM a negative number keeps
-  its sign there also when it becomes zero, which a Java number cannot have.
+  (`inspected`). `REPLACING` and `CONVERTING` in such a number (only zoned ones are allowed) change its digits
+  and keep its sign, also when it becomes zero, as `Number::put_characters` does; a character which is not a
+  digit ends the program. A Java number has no negative zero, so the number keeps its characters: it is in a
+  `Cobol.Area` (`items_with_any_characters`), and `Cobol.fieldDigits` and `Cobol.putDigits` read and set them.
+- **Numbers with `P` in their picture**: `DISPLAY` shows their digits with the zeros which `P` stands for, or
+  the point before them, as `display` in `moves.rs` of the runtime (`Cobol.showScaled`). `MOVE` of an edited
+  item with `P` to a number takes the number which it shows, with the zeros of `P` (`Cobol.deEdit` with a
+  negative scale).
 - **Counters and pointers** which get too large end the program, with
   `Cobol.counted`.
 
