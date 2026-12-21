@@ -457,7 +457,9 @@ fn below_the_screen() {
     let display = |statement: &str, cursor: &str, text: &str| check("", data, &format!("{statement}."), "[]", &end(cursor, text));
     let up = format!("B\n{}C\n", "\n".repeat(23));
     display("DISPLAY 'A' AT 0101 'B' AT 0201 'C' AT 2601", "25,2", &up);
-    // Only by one line, however far below it is.
+    // The page says only that the screen "scrolls up one line" (BKCICIADISS021). That the item
+    // then is on the last line, line 25, and that AT 4001 scrolls once and not 15 times, is inferred
+    // from that wording, not stated.
     display("DISPLAY 'A' AT 0101 'B' AT 0201 'C' AT 4001", "25,2", &up);
     display("DISPLAY 'A' AT 0101 W AT 2501", "25,80", &format!("A\n{}one\n", "\n".repeat(23)));
 }

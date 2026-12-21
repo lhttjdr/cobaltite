@@ -1686,10 +1686,10 @@ Its examples of numbers typed in fixed format are tests of the runtime.
 
 The book "Adis" agrees with what `run` does in four more points, and tests pin them (`crates/cobaltite-interp/tests/screens.rs`):
 
-- An item of the `SCREEN SECTION` has a work area. Only `DISPLAY` fills it from the data and only `ACCEPT` empties it, so a second `ACCEPT` without a `DISPLAY` between them starts from what the first one left (BKCICIADISS017).
+- An item of the `SCREEN SECTION` has a work area. Only `DISPLAY` fills it from the data and only `ACCEPT` moves it back to the data, and it keeps what it has, so a second `ACCEPT` without a `DISPLAY` between them starts from what the first one left (BKCICIADISS017).
 - In a group each elementary item is a field of its own, and a `FILLER` only takes up its positions: what is on the screen there stays (BKCICIADISS013, 015).
 - A place of `AT` off the screen moves the screen up by one line, and lines of a group which go past the screen are lost (BKCICIADISS021).
-- An item takes as many columns as it has bytes, and a binary item shows its bytes as they are stored, two for `9(4) COMP`. Only the `DISPLAY` of ANSI makes numbers `USAGE DISPLAY` first (BKCICIADISS008, 009).
+- An item takes as many columns as it has bytes, except in DBCS encodings such as EUC, where a character can take another size on the screen than in memory. A binary item shows its bytes as they are stored, two for `9(4) COMP`. Only the `DISPLAY` of ANSI makes numbers `USAGE DISPLAY` first (BKCICIADISS008, 009).
 
 And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
 `ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
