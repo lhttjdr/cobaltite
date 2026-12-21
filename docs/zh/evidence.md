@@ -1409,7 +1409,8 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - Pro\*COBOL Precompiler for Windows NT and Windows 95/98, Getting Started, 8.1.5（A67993-01）第 2 章，https://docs.oracle.com/cd/A69464_01/nt_815/server.815/a67993/Output/ch2.htm ：Fujitsu 与 Micro Focus 的表相同；8.1.5 的配置文件“has the following option: comp5=yes”。选项本身没有默认值。
   - 检索含 COMP5 的 Linux 与 UNIX 版 Administrator's Reference：没有找到。一条检索结果提到 My Oracle Support note 412258.1：在 Linux x86-64 和 Solaris x86-64 的 10.2.0.1 到 10.2.0.4 上，用 COMP5 预编译会报“PCB-S-0001: CMD-LINE: Option does not exist: comp5”。该 note 需要登录，未读。
   - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
-- **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及 ANSI 时第 72 列之后、VARIABLE 时 IRECLEN 之后的文本会怎样。
+- **FORMAT=ANSI 时的第 73 到 80 列，2026-12-22。** 只有 8.0.5 提到它们：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）。8.1.5、9.2、10.2、11.2、12.2、19、23 和 26 的指南只给出 B 区为第 12 到 72 列（10.2，2-8；26，GUID-776F3ADD），对第 73 到 80 列没有说明。Cobaltite 按 8.0.5 忽略这些列，不给出提示。
+- **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及第 IRECLEN 列之后的文本会怎样。
 
 <a id="openesql-odbc"></a>
 
@@ -1902,3 +1903,37 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 以 UTF-8 读入、含有 ASCII 以外字符的源代码，不论列怎样，都在 11.1 至 26 支持的范围之外。在那里按 UTF-8 字节计数没有任何页面依据。
   - Shift_JIS、EUC 或其他多字节字符集（`--encoding`）的源代码没有任何页面拒绝，README 表明这些字符集在使用中（652497、1885390）。Oracle 为 Pro\*COBOL 的行指明的单位是字节（265143），按推断 Pro\*C 把源代码当作 NLS_LANG 字符集的字节来读，指南把行的格式交给编译器。对输入的列和 IRECLEN 来说，这是间接的：没有页面直接这样说。
   - 制表符：各版都没有页面提到。
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus 与 Pro\*COBOL：列中的 EUC 半角片假名
+
+2026-12-22 查证（账本 T0154）。Micro Focus 按字节计算源代码行的列：其手册说，Shift-JIS 半角片假名在 EUC 中变成两个字节，会使源代码移位，从而无法编译。Oracle 没有页面给出 Pro\*COBOL 输入行的单位，T0139 的间接证据同样指向字节（见[上文](#procobol-multibyte-columns)）。因此 EUC 半角片假名对两者都算两列，两种计数不会把一个字符放进不同的区域。建议：取消 T0123 的拒绝，按字节计数。
+
+- **Micro Focus：页面原文。**
+  - FLAGEUC，消息 1092："Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." 消息 1090："Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC."（Visual COBOL 8.0 for Eclipse on Windows，`HRCDRHCDIRCH`；Visual COBOL 8.0 与 11.0 日文版同一页面 ID：「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」）。Messages Reference 12.0：COBCH1090、COBCH1091、COBCH1092（`nlk1742953220937`、`rmb1742953221009`、`oan1742953221084`；只有标题）。
+  - 可变格式："this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1，`HRLHLHINTR01U999`；Visual COBOL 11.0 日文版同一 ID：「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」；Object COBOL 4.1 `lrintr.htm`；Server Express 5.1 日文版 `lhintr.htm`）。上限是 250 字节。
+  - 自由格式：UTF-8 源代码行的最大长度为源代码的 256 字节（Visual COBOL 11.0 日文版，`HRLHLHINTR01U008`）。
+  - 术语表：列是 "A character position within a print line"，字符位置是 "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（Object COBOL 4.1 `lrglos.htm`；Visual COBOL 11.0 日文版 `HRLHLHGLOS01`，列位置与文字位置）。
+  - 混合字面量：程序员须保证 DBCS 代码的两个字节不被拆开（Visual COBOL 11.0 日文版 `HRLHLHDBCS01S015`：「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」）。
+  - EUC 半角片假名是"混合双字节字符"，不能用于 ALPHABET IS（Visual COBOL 11.0 日文版 `HRLHLHEDBC0I`）。
+  - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：工具中的编辑与光标移动 "are by byte and not by character"，编辑器中 "You cannot split DBCS characters across margin boundaries"。
+- **Pro\*COBOL。** Bug 1885390（9.2.0 修正），11.1（E05740-04）与 10.1 的日文 README：「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」。说的是生成的 FILLER 的长度（以字节计），不是输入列。其余见 [Pro\*COBOL：列中的多字节字符](#procobol-multibyte-columns)。
+- **IBM，仅作背景。** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character."（Enterprise COBOL for z/OS 6.4 Language Reference，SC27-8713-03，术语表）。
+- **查过但无结果。**
+  - Visual COBOL 11.0 日文版（本地，全部页面）：半角カ、EUC、72/73 与バイト、桁、カラム、列。只有上述页面，以及 `$SET` 指令须在第 72 列以内结束（`HRCDRHCDIR0X`），未给单位。
+  - Server Express 4.0 SP1 至 5.1、Net Express 5.0 至 5.1、Mainframe Express 3.0（英文，本地）：katakana；只有 Language Reference 的 DBCS 页面（`lhedbc0i`、`lhedbc0u`）和类库方法（asDBKatakana、asSBKatakana）。
+  - Server Express 2.2、4.0 SP1、5.0、5.1 与 Net Express 5.0 日文版（本地，从 Shift_JIS 解码）：半角カ与 EUC 只出现在 5.0 与 5.1 的 `lhedbc01.htm`（ALPHABET：EUC 中半角片假名「シフト・コードと組み合わせて2バイトで使用される」，以及 NCHAR 示例）；5.1 的源代码格式页（`lhintr.htm`）用カラム，可变格式上限同上。没有关于 EUC 列的内容。
+  - Pro\*COBOL for Windows Getting Started 9.2 与 1.8.77 日文版（J06341-01，https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf，存于 `reference/oracle/t0154/`）：没有列、字节、EUC 或假名的内容。
+  - 网络搜索，2026-12-22："Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル"、"Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式"、"\"Pro*COBOL\" \"1885390\""：只有 Oracle 指南及富士通、日立、NEC 的手册，与问题无关。
+- **保存的页面（不提交）。** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html`（https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html）、`reference/micro-focus/t0154/msg12-*.json`（https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>）、`reference/oracle/t0154/J06341-01.pdf`。
+- **对 Cobaltite 的意义。**
+  - Shift_JIS 或 EUC 源代码（`--encoding`）中，固定格式的区域（7、8 至 11、12 至 72、73 至 80）按该编码的字节计算，Micro Focus 的读取与 Pro\*COBOL 块相同。两种计数不一致时的拒绝可以取消。
+  - 测试应写明 `HRCDRHCDIRCH` 与 `HRLHLHINTR01U999`：一行 EUC，其半角片假名把文字推过第 72 字节（作为第 73 至 80 列被忽略）；同一行用 Shift_JIS 时仍在 B 区。
+- **其他方言（台账 T0157，2026-12-22）。** Cobaltite 现在对 MF、IBM 和 GC，以及凡是 Pro\*COBOL 读取源程序的地方按字节计数；其他方言保持 Koopa 的列。
+  - IBM：上面的术语表在 SC27-8713-03 第 809 页；现把它作为 IBM 方言的规则，不只是背景。
+  - GnuCOBOL：cobc 3.2（MSYS2 版），`-std=default`、`mf` 和 `ibm`，固定格式的一行 `MOVE 'ｱｱｱｱｱｱ' TO K` 后接 `DISPLAY 'A' 'B'`，其 `'B'` 在 Shift_JIS 中位于第 68 到 70 列：Shift_JIS 显示 `AB`，同一行用 EUC-JP（每个片假名 X'8EB1'）显示 `A`，即 `'B'` 按字节落入第 73 到 80 列。
+  - 富士通 NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0）参考格式（1.5）：区域按 “character position” 划分，没有说明源程序行按字节（只对数据而言：“The number of character positions is equal to the number of bytes”，USAGE 子句，5.4.17）。不作为源程序的依据。
+  - ACUCOBOL-GT 8.1.3 Reference Manual：标识区为第 73 到 80 列；没有关于多字节字符所占列的说明。
+  - 尚未查找：ILE、RM/COBOL、日立 COBOL2002、NonStop、ISO 标准。在找到页面之前保持 Koopa 的列。
+  - 测试：`fixed_format_columns_count_bytes_of_the_encoding`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。

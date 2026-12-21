@@ -103,6 +103,9 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         ApiFormat::Free => SourceFormat::FREE,
         ApiFormat::Variable => SourceFormat::VARIABLE,
         ApiFormat::Tandem => SourceFormat::TANDEM,
+        // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26,
+        // GUID-B054DAC4); see cobaltite_rules::oracle::input_line_problem.
+        ApiFormat::Auto if syntax_of(settings).is_ok_and(|d| d.pro_cobol.is_some() && d.pro_cobol_options.input.variable) => SourceFormat::VARIABLE,
         ApiFormat::Auto => guess_format(text),
     };
     let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");

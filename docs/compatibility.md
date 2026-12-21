@@ -302,6 +302,12 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
+- The lines are read as FORMAT and IRECLEN of Pro\*COBOL say: with FORMAT=ANSI, the default, only in the format
+  FIXED, with FORMAT=VARIABLE (from 11.1 on) in the format VARIABLE, and no text after column IRECLEN; another
+  program is not executed. Columns and IRECLEN count bytes of `--encoding` (indirect evidence, decided by the user
+  on 2026-12-22; an EUC katakana of half width takes two columns, test `pro_cobol_columns_of_euc_and_shift_jis`); a source in UTF-8 has only ASCII from 11.1 on, comments included (GUID-E8EED541). FORMAT=TERMINAL
+  and COMP5 are refused ([COMP5 and FORMAT](input.md#comp5-and-format); tests `pro_cobol_format_and_ireclen` and
+  `input_line_problems_by_counting`).
 - ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
   [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 19, 21, 23 or 26, which does part of
   the language yet; its statements of SQL go to the database, or get the answers of the description. Some statements
@@ -310,7 +316,8 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
 
 ¹⁸ The versions differ: 8.0.5 has no LOBs, contexts or ANSI dynamic SQL, 8.1.5 no threads (`ENABLE THREADS`
-came with 8.1.6), and from 11.1 on `COMMON_PARSER=YES` refuses a host variable without a colon in `INTO`.
+came with 8.1.6), and from 11.1 on `COMMON_PARSER=YES` refuses a host variable without a colon in `INTO`;
+FORMAT=VARIABLE came with 11.1 and is refused before it (Programmer's Guide 11.1, 14-17).
 Details: [compatibility-notes.md](compatibility-notes.md#note-18).
 
 OpenESQL, the precompiler of Micro Focus, is chosen with `sql = "openesql"` (`--sql openesql`); its SQL is
@@ -1141,6 +1148,8 @@ Characters and spaces:
 
 - The characters are in the code page of the source, which
   `--encoding` gives, Shift_JIS or EUC-JP; without it these items are refused.
+- The columns of fixed and variable format count bytes of that code page, so an EUC katakana of half width takes
+  two (FLAGEUC, message 1092, HRCDRHCDIRCH; HRLHLHINTR01U999); IBM and GC too ([input.md](input.md#the-encoding-of-the-source)).
 - With `DBSPACE`, the default above
   `MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
   (HRCDRHCDIR2J).

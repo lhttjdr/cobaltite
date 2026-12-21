@@ -1428,7 +1428,8 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
   - Pro\*COBOL Precompiler for Windows NT and Windows 95/98, Getting Started, 8.1.5 (A67993-01), chapter 2, https://docs.oracle.com/cd/A69464_01/nt_815/server.815/a67993/Output/ch2.htm: the same table for Fujitsu and Micro Focus; the configuration file of 8.1.5 "has the following option: comp5=yes". No default for the option itself.
   - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
   - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
-- **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column 72 with ANSI or after IRECLEN with VARIABLE.
+- **Columns 73 to 80 with FORMAT=ANSI, 2026-12-22.** Only 8.0.5 speaks of them: "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Programmer's Guide 8.0.5, 3-2). The guides 8.1.5, 9.2, 10.2, 11.2, 12.2, 19, 23 and 26 only give area B, columns 12 to 72 (10.2, 2-8; 26, GUID-776F3ADD), and are silent on columns 73 to 80. Cobaltite follows 8.0.5 and ignores them without a remark.
+- **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column IRECLEN.
 
 <a id="openesql-odbc"></a>
 
@@ -1921,3 +1922,37 @@ Checked on 2026-12-22 for [input.md](input.md#procobol-ireclen) (ledger T0139). 
   - A source read as UTF-8 with a character above ASCII is outside what 11.1 to 26 support, whatever the columns say. Counting UTF-8 bytes there rests on no page.
   - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
   - Tabs: no page of any release.
+
+<a id="euc-halfwidth-kana-columns"></a>
+
+## Micro Focus and Pro\*COBOL: EUC half-width katakana in the columns
+
+Checked on 2026-12-22 (ledger T0154). Micro Focus counts the columns of a source line in bytes: its manuals say that a Shift-JIS half-width katakana, which becomes two bytes in EUC, moves the source code so that it no longer compiles. No Oracle page gives the unit for Pro\*COBOL input lines, and the indirect evidence of T0139 also points to bytes (see [above](#procobol-multibyte-columns)). So an EUC half-width katakana counts as two columns for both, and the two counts never put a character in different areas. Recommendation: drop the refusal of T0123 and count bytes.
+
+- **Micro Focus: what the pages say.**
+  - FLAGEUC, message 1092: "Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." Message 1090: "Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC." (Visual COBOL 8.0 for Eclipse on Windows, `HRCDRHCDIRCH`; the Japanese of Visual COBOL 8.0 and 11.0, same page ID: 「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」). Messages Reference 12.0: COBCH1090, COBCH1091 and COBCH1092 (`nlk1742953220937`, `rmb1742953221009`, `oan1742953221084`; titles only).
+  - Variable format: "this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters" (Enterprise Developer 2.1, `HRLHLHINTR01U999`; Visual COBOL 11.0 Japanese, same ID: 「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」; Object COBOL 4.1 `lrintr.htm`; Server Express 5.1 Japanese `lhintr.htm`). The limit is 250 bytes.
+  - Free format: the maximum length of a source line in UTF-8 is 256 bytes of source (Visual COBOL 11.0 Japanese, `HRLHLHINTR01U008`).
+  - Glossary: a column is "A character position within a print line", and a character position "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY" (Object COBOL 4.1 `lrglos.htm`; Visual COBOL 11.0 Japanese `HRLHLHGLOS01`, 列位置 and 文字位置).
+  - Mixed literals: the programmer must keep the two bytes of a DBCS code from being split (Visual COBOL 11.0 Japanese `HRLHLHDBCS01S015`: 「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」).
+  - EUC half-width katakana is a "hybrid double-byte character" and cannot be used in ALPHABET IS (Visual COBOL 11.0 Japanese `HRLHLHEDBC0I`).
+  - Object COBOL 4.1 Programmer's Guide, chapter 7 (`prnals.htm`): editing and cursor movement in the tools "are by byte and not by character", and in the Editor "You cannot split DBCS characters across margin boundaries".
+- **Pro\*COBOL.** Bug 1885390 (fixed in 9.2.0), Japanese README of 11.1 (E05740-04) and 10.1: 「SQL文に日本語半角かな文字を使用する場合に、SQLの長さが最大のリテラルより長いと、そのSQL文を保持する充填文字についてPro*COBOLで正しい長さが生成されませんでした」. It is about the length of the generated FILLER (a length in bytes), not about input columns. The rest is in [Pro\*COBOL: multibyte characters in the columns](#procobol-multibyte-columns).
+- **IBM, context only.** "column: A byte position within a print line or within a reference format line. ... A column holds one single-byte character." (Enterprise COBOL for z/OS 6.4 Language Reference, SC27-8713-03, glossary).
+- **Searched without a result.**
+  - Visual COBOL 11.0 Japanese (local, all pages): 半角カ, EUC, 72/73 with バイト, 桁, カラム, 列. Only the pages above, and the rule that a `$SET` directive must end by column 72 (`HRCDRHCDIR0X`), with no unit.
+  - Server Express 4.0 SP1 to 5.1, Net Express 5.0 to 5.1, Mainframe Express 3.0 (English, local): katakana; only the DBCS pages of the Language Reference (`lhedbc0i`, `lhedbc0u`) and class library methods (asDBKatakana, asSBKatakana).
+  - Server Express 2.2, 4.0 SP1, 5.0 and 5.1 and Net Express 5.0 in Japanese (local, decoded from Shift_JIS): 半角カ and EUC are only in `lhedbc01.htm` of 5.0 and 5.1 (ALPHABET: in EUC half-width katakana 「シフト・コードと組み合わせて2バイトで使用される」, and the NCHAR examples); the source format page of 5.1 (`lhintr.htm`) says カラム and gives the variable format limit as above. Nothing on EUC columns.
+  - Pro\*COBOL for Windows Getting Started 9.2 and 1.8.77, Japanese (J06341-01, https://docs.oracle.com/cd/F25597_01/document/oracle9i/920/windows/J06341-01.pdf, saved to `reference/oracle/t0154/`): nothing on columns, bytes, EUC or kana.
+  - Web searches, 2026-12-22: "Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル", "Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式", "\"Pro*COBOL\" \"1885390\"": only Oracle guides, Fujitsu, Hitachi and NEC manuals, nothing on the question.
+- **Pages saved (not committed).** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html` (https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html), `reference/micro-focus/t0154/msg12-*.json` (https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>), `reference/oracle/t0154/J06341-01.pdf`.
+- **What this means for Cobaltite.**
+  - In a Shift_JIS or EUC source (`--encoding`), the areas of fixed format (7, 8 to 11, 12 to 72, 73 to 80) are counted in bytes of the encoding, for the Micro Focus reading and for Pro\*COBOL blocks alike. The refusal where the two counts differ can go.
+  - Tests should name `HRCDRHCDIRCH` and `HRLHLHINTR01U999`: an EUC line whose half-width katakana pushes text past byte 72 (ignored as columns 73 to 80), and the same line in Shift_JIS, where it stays in area B.
+- **Other dialects (ledger T0157, 2026-12-22).** Cobaltite now counts bytes for MF, IBM and GC, and wherever Pro\*COBOL reads the source; the other dialects keep the columns of Koopa.
+  - IBM: the glossary above is on p. 809 of SC27-8713-03; it is taken as the rule for the dialect IBM, not only as context.
+  - GnuCOBOL: cobc 3.2 (MSYS2 build), `-std=default`, `mf` and `ibm`, a fixed-format line `MOVE 'ｱｱｱｱｱｱ' TO K` with `DISPLAY 'A' 'B'` whose `'B'` is in columns 68 to 70 in Shift_JIS: Shift_JIS displays `AB`, the same line in EUC-JP (each katakana X'8EB1') displays `A`, so `'B'` fell into columns 73 to 80 by bytes.
+  - Fujitsu NetCOBOL 12.2 Language Reference (B1WD-3477-04ENZ0), reference format (1.5): areas by "character position", with no statement of bytes for source lines (only for data: "The number of character positions is equal to the number of bytes", USAGE clause, 5.4.17). Not taken as evidence for the source.
+  - ACUCOBOL-GT 8.1.3 Reference Manual: the identification area is columns 73 to 80; nothing on multibyte characters in the columns.
+  - Not searched yet: ILE, RM/COBOL, Hitachi COBOL2002, NonStop, the ISO standards. They keep the columns of Koopa until a page is found.
+  - Tests: `fixed_format_columns_count_bytes_of_the_encoding`, `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).

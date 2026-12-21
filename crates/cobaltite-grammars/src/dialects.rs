@@ -985,6 +985,24 @@ impl Dialect {
             "MF" => directives.with_format_directives(move |directive| self.source_format_after(directive)),
             _ => directives,
         };
+        // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
+        let directives = match self.pro_cobol {
+            Some(_) => {
+                let input = self.pro_cobol_options.input;
+                directives.with_precompiler_lines(move |line| {
+                    // The encoding counts only for a line with a character which is not ASCII.
+                    let encoding = match line.text.iter().all(char::is_ascii) {
+                        true => None,
+                        false => cobaltite_core::util::source_encoding(),
+                    };
+                    let width = crate::pro_cobol::column_width;
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, width, encoding: encoding.as_deref() };
+                    let found = cobaltite_rules::oracle::input_line_problems(input, &facts);
+                    found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect()
+                })
+            }
+            None => directives,
+        };
         directives
             .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)
@@ -1020,6 +1038,22 @@ impl Dialect {
             .with_pipe_directives(move |directive, before| self.pipe_comments_after(directive, before))
             // Tabs are padded before, see [`Dialect::characters`].
             .with_tabs_in_one_column(self.name == "MF")
+            .with_byte_columns(self.counts_bytes())
+    }
+
+    /// Whether a column of the source is a byte of its encoding (`--encoding`, other than UTF-8), so
+    /// that a katakana of half width in EUC takes two columns:
+    /// - Micro Focus: FLAGEUC, message 1092 (Visual COBOL 8.0, HRCDRHCDIRCH), 250 single-byte or 125
+    ///   double-byte characters a line (HRLHLHINTR01U999);
+    /// - IBM: a column is "a byte position within a print line or within a reference format line"
+    ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809);
+    /// - GnuCOBOL: cobc 3.2 measured with -std=default, mf and ibm;
+    /// - Pro*COBOL: the user's decision of 2026-12-22 (evidence.md, procobol-multibyte-columns).
+    ///
+    /// The other dialects keep the columns of Koopa (two for a character of full width), as their
+    /// manuals were not found to say (evidence.md, euc-halfwidth-kana-columns).
+    pub fn counts_bytes(&self) -> bool {
+        matches!(self.name, "MF" | "IBM" | "GC") || self.pro_cobol.is_some()
     }
 
     /// Whether a line with `*` in the first column is a comment line after this directive,
@@ -3698,5 +3732,19 @@ mod tests {
         assert_eq!(set("NOLANGLEVEL"), set("NOMF"));
         assert!(!mf_comment("NOALTCOMMENT", true) && mf_comment("NOALTCOMMENT ALTCOMMENT", false));
         assert!(!mf_comment("DIALECT\"ANS85\"", true) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false));
+    }
+
+    /// The dialects whose columns are bytes of the encoding of the source: Micro Focus (HRCDRHCDIRCH,
+    /// HRLHLHINTR01U999), IBM (SC27-8713-03, p. 809), GnuCOBOL (cobc 3.2, measured) and any with
+    /// Pro*COBOL (the user's decision of 2026-12-22). The others keep the columns of Koopa, as their
+    /// manuals were not found to say (evidence.md, euc-halfwidth-kana-columns).
+    #[test]
+    fn columns_count_bytes_by_dialect() {
+        let counts = |name: &str| Dialect::from_name(name).unwrap().counts_bytes();
+        assert!(counts("MF") && counts("IBM") && counts("GC"));
+        for name in ["ILE", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"] {
+            assert!(!counts(name), "{name}");
+            assert!(Dialect::from_name(name).unwrap().with_pro_cobol(Some(crate::pro_cobol::LATEST)).unwrap().counts_bytes(), "{name} with Pro*COBOL");
+        }
     }
 }

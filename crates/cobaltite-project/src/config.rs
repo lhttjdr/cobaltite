@@ -53,6 +53,10 @@ pub struct Config {
     #[serde(rename = "column")]
     pub columns: Vec<CustomColumn>,
     pub lint: Lint,
+    /// Whether `[source]` gives `format`, for [`crate::Project::imply_format`]. One which [`crate::detect`]
+    /// finds gives the format which it found.
+    #[serde(skip)]
+    pub source_format_given: bool,
 }
 
 /// `[lint]`: the severities of rules of the linter, by ID, and their options (docs/lint.md). Which
@@ -272,9 +276,11 @@ fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, ConfigError> {
-        let config: Config =
+        let mut config: Config =
             toml_edit::de::from_str(text).map_err(|e| ConfigError::at(text, e.message(), e.span()))?;
         config.check()?;
+        // Without it FORMAT=VARIABLE of Pro*COBOL gives the format of a file (Project::imply_format).
+        config.source_format_given = text.parse::<DocumentMut>().ok().is_some_and(|d| d.get("source").and_then(|s| s.get("format")).is_some());
         Ok(config)
     }
 

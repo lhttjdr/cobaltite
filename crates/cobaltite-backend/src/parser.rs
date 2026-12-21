@@ -104,7 +104,7 @@ impl GrammarParser {
     fn source(&self, text: &str, path: &str, opts: &ParseOptions) -> Box<dyn Source> {
         let lines =
             LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
-                .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone()));
+                .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone(), opts.dialect.is_some_and(|d| d.counts_bytes())));
         // What some characters are, as the directives say: see `cobol_tokens` in cobaltite-parser.
         let characters = std::rc::Rc::new(std::cell::Cell::new(opts.dialect.map(|d| d.characters()).unwrap_or_default()));
         let lines = SourceCharacters::new(Box::new(lines), characters.clone());
@@ -234,6 +234,15 @@ impl Parser for GrammarParser {
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
             parse.messages().warn(None, cut);
+        }
+        // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
+        // is not executed (CompilerDirectives::with_precompiler_lines).
+        if opts.executing {
+            let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
+            for problem in refused {
+                accepted = false;
+                parse.messages().error(None, problem);
+            }
         }
         parse.done();
 

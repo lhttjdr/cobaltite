@@ -121,6 +121,8 @@ pub fn detect(root: &Path) -> Detected {
         0 => SourceFormat::Free,
         _ => SourceFormat::Auto,
     };
+    // The proposal writes it, so it is given.
+    config.source_format_given = true;
     let encoding = encodings.into_iter().max_by_key(|(_, n)| *n).map(|(e, _)| e);
     config.source.encoding = encoding.unwrap_or("UTF-8").into();
     if source_folders.contains(".") {

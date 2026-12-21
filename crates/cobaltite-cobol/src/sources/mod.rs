@@ -19,7 +19,7 @@ pub mod source_characters;
 pub mod sql_comments;
 mod source_format;
 
-pub use compiler_directives::{CompilerDirectives, Directive, DirectiveParser};
+pub use compiler_directives::{CompilerDirectives, Directive, DirectiveParser, LineProblem, PrecompilerLine};
 pub use continuation_of_lines::ContinuationOfLines;
 pub use debugging_lines::{is_debugging_text, DebuggingIndicators, DebuggingLines, DebuggingText};
 pub use debugging_mode::DebuggingMode;

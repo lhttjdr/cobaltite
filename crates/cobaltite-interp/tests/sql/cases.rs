@@ -1618,6 +1618,14 @@ fn oracle_options() {
     assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
     refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as Pro*COBOL takes CLOSE_ON_COMMIT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-11)");
     refused(&option("COMMON_PARSER=YES"), "not supported: EXEC ORACLE OPTION (COMMON_PARSER=YES), as Pro*COBOL takes COMMON_PARSER only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 11.1, 14-13)");
+    // FORMAT, IRECLEN and ORECLEN: "Cannot be entered inline" (26, GUID-B054DAC4, GUID-251BA944,
+    // GUID-0CB1B401; 10.2, 14-16, 14-19, 14-24). COMP5 is refused anywhere (10.2, A96113-04, 2-2).
+    refused(&option("FORMAT=VARIABLE"), "not supported: EXEC ORACLE OPTION (FORMAT=VARIABLE), as Pro*COBOL takes FORMAT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-16; 26, GUID-B054DAC4)");
+    refused(&option("FORMAT=ANSI"), "EXEC ORACLE OPTION (FORMAT=ANSI), as Pro*COBOL takes FORMAT only on its command line");
+    refused(&option("IRECLEN=132"), "EXEC ORACLE OPTION (IRECLEN=132), as Pro*COBOL takes IRECLEN only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-19; 26, GUID-251BA944)");
+    refused(&option("ORECLEN=132"), "EXEC ORACLE OPTION (ORECLEN=132), as Pro*COBOL takes ORECLEN only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-24; 26, GUID-0CB1B401)");
+    refused(&option("COMP5=YES"), "EXEC ORACLE OPTION (COMP5=YES): not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2;");
+    refused(&option("COMP5=NO"), "EXEC ORACLE OPTION (COMP5=NO): not supported: the option COMP5 of Pro*COBOL");
     let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("SELECT_ERROR=NO")));
     let errors = lowered(&data).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");

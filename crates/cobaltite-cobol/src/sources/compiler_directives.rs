@@ -14,7 +14,7 @@ use std::rc::Rc;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
 use cobaltite_core::data::{tokens, DialectUse};
-use cobaltite_core::{Data, Replaced, Tag};
+use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
 use super::conditional_compilation::ConditionalCompilation;
 use super::source_characters::Characters;
@@ -79,7 +79,40 @@ pub struct CompilerDirectives {
     /// Where the lines are, as a precompiler which runs before the compiler sees them, if there
     /// is one: see [`CompilerDirectives::with_precompiled_blocks`].
     precompiled: Option<Exec>,
+    /// See [`CompilerDirectives::with_precompiler_lines`].
+    precompiler_lines: Option<PrecompilerLines>,
 }
+
+/// What a precompiler finds in the lines which it reads, with the first line of each kind of
+/// problem and how many lines have it.
+struct PrecompilerLines {
+    check: LineCheck,
+    problems: Vec<(LineProblem, usize)>,
+}
+
+/// A line which a precompiler reads, as [`CompilerDirectives::with_precompiler_lines`] hands it over.
+pub struct PrecompilerLine<'a> {
+    /// The format in which it is read here.
+    pub format: SourceFormat,
+    /// Its characters, as they are read here, without the end of the line.
+    pub text: &'a [char],
+    /// Whether it is in a block of the precompiler, from `EXEC SQL` (or ORACLE, TOOLS, IAF) to `END-EXEC`.
+    pub in_block: bool,
+    /// Whether it had a tab, which may have become spaces already.
+    pub tab: bool,
+}
+
+/// What a precompiler does not take of a line, or takes otherwise than it is read here.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LineProblem {
+    /// Problems of one kind are told once, with how many lines have them.
+    pub kind: &'static str,
+    pub text: String,
+    /// Whether a program with it is not executed; the others are not told.
+    pub refused: bool,
+}
+
+type LineCheck = Box<dyn Fn(&PrecompilerLine) -> Vec<LineProblem>>;
 
 /// Where a line is, as for the blocks of `EXEC` which a precompiler takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -88,6 +121,8 @@ struct Exec {
     inside: bool,
     /// After an `EXEC` which ended a line: the next word tells whether a block starts.
     after_exec: bool,
+    /// Whether the line last read had words of a block, see [`exec_after`].
+    touched: bool,
 }
 
 /// What the characters of a source are after a directive, when they were so before.
@@ -113,6 +148,53 @@ impl CompilerDirectives {
             character_directives: None,
             cards: true,
             precompiled: None,
+            precompiler_lines: None,
+        }
+    }
+
+    /// Checks each line which the precompiler reads with `check`: those of the source, not those
+    /// of copybooks, as "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8,
+    /// GUID-0499C071; 10.2, 2-10). See [`CompilerDirectives::precompiler_problems`].
+    pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> Vec<LineProblem> + 'static) -> CompilerDirectives {
+        CompilerDirectives { precompiler_lines: Some(PrecompilerLines { check: Box::new(check), problems: Vec::new() }), ..self }
+    }
+
+    /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
+    /// kind of problem with the first line which has it, and how many more have it.
+    pub fn precompiler_problems(&self) -> Vec<String> {
+        let Some(lines) = &self.precompiler_lines else { return Vec::new() };
+        let more = |n: usize| match n {
+            1 => String::new(),
+            2 => " (and 1 more line)".to_string(),
+            n => format!(" (and {} more lines)", n - 1),
+        };
+        lines.problems.iter().filter(|(p, _)| p.refused).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
+    }
+
+    fn check_precompiler_line(&mut self, line: &[Data]) {
+        let Some(lines) = &mut self.precompiler_lines else { return };
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        if first.replaced().is_some() {
+            return;
+        }
+        let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();
+        let text: Vec<char> = tokens.iter().flat_map(|t| t.text().chars().collect::<Vec<_>>()).collect();
+        // A line without text, as what is left of a line after a directive, is the same in all formats.
+        if text.iter().all(|c| c.is_whitespace()) {
+            return;
+        }
+        // A tab which became spaces leaves a range of its place for each of them.
+        let tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().windows(2).any(|r| r[0].start.position_in_file == r[1].start.position_in_file));
+        let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
+        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab };
+        for problem in (lines.check)(&facts) {
+            match lines.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
+                Some((_, n)) => *n += 1,
+                None => {
+                    let text = format!("line {}: {}", first.start().linenumber, problem.text);
+                    lines.problems.push((LineProblem { text, ..problem }, 1));
+                }
+            }
         }
     }
 
@@ -247,6 +329,7 @@ impl CompilerDirectives {
         // Grab a line from the source.
         let line: Vec<Data> = get_line(self.source.as_mut())?.into();
         self.enter_or_leave_copybooks(&line);
+        self.check_precompiler_line(&line);
 
         // Check if it contains a compiler directive. A CBL or PROCESS card is one only where it may
         // stand (see `cards`).
@@ -465,9 +548,10 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
         SourceFormat::VARIABLE => (text.get(6).copied(), text.get(7..).unwrap_or(&[])),
     };
     if indicator.is_some_and(|c| c == '*' || c == '/') {
-        return before;
+        return Exec { touched: before.inside, ..before };
     }
-    let mut exec = before;
+    // Whether the line has words of a block: inside one at its start, or where one starts.
+    let mut exec = Exec { touched: before.inside, ..before };
     let mut i = 0;
     while i < program.len() {
         let c = program[i];
@@ -491,6 +575,7 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
             if exec.after_exec {
                 exec.after_exec = false;
                 exec.inside = matches!(word.as_str(), "SQL" | "ORACLE" | "TOOLS" | "IAF");
+                exec.touched |= exec.inside;
             } else if !exec.inside && word == "EXEC" {
                 exec.after_exec = true;
             } else if exec.inside && word == "END-EXEC" {

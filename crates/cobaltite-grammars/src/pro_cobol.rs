@@ -85,6 +85,8 @@ pub struct Options {
     pub sqlcheck: SqlCheck,
     /// COMMON_PARSER=YES; NO by default (14-13 of the Programmer's Guide 11.1).
     pub common_parser: bool,
+    /// How the lines are read: FORMAT and IRECLEN, see [`cobaltite_rules::oracle::input_lines`].
+    pub input: cobaltite_rules::oracle::InputLines,
 }
 
 /// The levels of SQLCHECK: SEMANTICS is FULL, and SYNTAX is LIMITED; NONE is only of 1.8 and 8.0.5
@@ -99,7 +101,7 @@ pub enum SqlCheck {
 
 impl Options {
     /// Those of none given.
-    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false };
+    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80, ascii_only: true } };
 
     /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version.
     pub fn of(levels: &[&[String]], version: &str) -> Result<Options, String> {
@@ -124,8 +126,17 @@ impl Options {
                 _ => {}
             }
         }
+        let release = cobaltite_rules::oracle::release_of(version);
+        options.input = cobaltite_rules::oracle::input_lines(levels, release)?;
         Ok(options)
     }
+}
+
+/// Whether the options at each level give FORMAT=VARIABLE, the format VARIABLE where a project gives
+/// none (Programmer's Guide 26, GUID-B054DAC4). Wrong options say nothing here; they are refused where
+/// they are taken.
+pub fn format_is_variable(levels: &[&[String]]) -> bool {
+    cobaltite_rules::oracle::input_lines(levels, None).is_ok_and(|l| l.variable)
 }
 
 /// The level of a value of SQLCHECK in a version.
@@ -1129,4 +1140,42 @@ fn in_do_call(node: &Rc<Tree>) -> bool {
 /// Whether the node is in a block of PL/SQL, which the database parses.
 fn in_plsql(node: &Rc<Tree>) -> bool {
     std::iter::successors(node.parent(), |t| t.parent()).any(|t| t.is_node_named("plsqlBlockStatement"))
+}
+
+/// The columns which Cobaltite gives a character in a line in UTF-8 (`cobaltite_cobol::util::char_width_in_columns`;
+/// in another encoding its bytes, `cobaltite_cobol::util::source_columns`),
+/// for the check of the lines which Pro*COBOL reads (`cobaltite_rules::oracle::input_line_problems`).
+pub(crate) fn column_width(c: char) -> usize {
+    cobaltite_cobol::util::char_width_in_columns(c) as usize
+}
+
+#[cfg(test)]
+mod tests {
+    use cobaltite_rules::oracle::{input_line_problems, InputLine, InputLineProblem, InputLines};
+
+    /// The lines which Pro*COBOL reads, by the columns in which Cobaltite reads them: Pro*COBOL counts
+    /// bytes of the encoding (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns),
+    /// and so does Cobaltite in Shift_JIS or EUC (MF HRCDRHCDIRCH, HRLHLHINTR01U999; IBM SC27-8713-03, p. 809);
+    /// § and × have two bytes there, and U+FFE8 none (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944).
+    #[test]
+    fn input_lines_by_the_columns_of_cobaltite() {
+        let check = |text: &str, encoding: Option<&str>, in_block: bool| -> Vec<InputLineProblem> {
+            let text: Vec<char> = text.chars().collect();
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block, tab: false, width: super::column_width, encoding })
+        };
+        let sjis = Some("Shift_JIS");
+        let sql = "           EXEC SQL SELECT A FROM T WHERE B =";
+        assert!(check(&format!("{sql:<60}'テスト'    00000010"), sjis, true).is_empty());
+        let across = check(&format!("{sql:<71}テ"), sjis, true);
+        assert!(across.len() == 1 && across[0].1.contains("in columns 72 to 73 counted in bytes of Shift_JIS"), "{across:?}");
+        // § and ×: two bytes, so two columns, as Cobaltite reads a source in Shift_JIS too (evidence.md,
+        // euc-halfwidth-kana-columns).
+        assert!(check(&format!("{sql:<60}'§×'"), sjis, true).is_empty());
+        let moved = check(&format!("{sql:<70}'§'"), sjis, true);
+        assert!(moved.len() == 1 && moved[0].1.contains("in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area"), "{moved:?}");
+        let ireclen = check(&format!("{:<70}{}", "           DISPLAY 'A'.", "§".repeat(6)), sjis, false);
+        assert!(ireclen.len() == 1 && ireclen[0].1.contains("text in column 82 of a line of Pro*COBOL, beyond IRECLEN=80"), "{ireclen:?}");
+        let unknown = check("           DISPLAY '\u{FFE8}'.", sjis, false);
+        assert!(unknown.len() == 1 && unknown[0].0 == "bytes" && unknown[0].1.contains("U+FFE8"), "{unknown:?}");
+    }
 }

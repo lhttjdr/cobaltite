@@ -8,7 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Tag, TokenRef};
 
 use super::SourceFormat;
-use crate::util::{char_index_for_column, column_after, width_in_columns, TabStops};
+use crate::util::{byte_encoding, char_index_for_source_column, column_after, width_in_source_columns, TabStops};
 
 const AREA_TAGS: [Tag; 4] = [Tag::PROGRAM_TEXT_AREA, Tag::COMMENT, Tag::SKIPPED, Tag::COMPILER_DIRECTIVE];
 const COBOL_AREA_TAGS: [Tag; 3] = [Tag::SEQUENCE_NUMBER_AREA, Tag::INDICATOR_AREA, Tag::IDENTIFICATION_AREA];
@@ -33,6 +33,8 @@ pub struct ProgramArea {
     pipe_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
     /// See [`ProgramArea::cut_lines`].
     cut: Cut,
+    /// The encoding whose bytes are the columns, if any: see [`ProgramArea::with_byte_columns`].
+    encoding: Option<String>,
 }
 
 /// Lines of program text in fixed format with text past column 72.
@@ -110,6 +112,7 @@ impl ProgramArea {
             pipe_comments: false,
             pipe_directives: None,
             cut: Cut::default(),
+            encoding: None,
         }
     }
 
@@ -170,6 +173,16 @@ impl ProgramArea {
                 self.cut.first = Some(format!("{file}line {}", line.start().linenumber));
             }
         }
+    }
+
+    /// With `yes`, the columns of a source in an encoding other than UTF-8 are its bytes
+    /// ([`crate::util::byte_encoding`]), as the dialect counts them: a katakana of half width in EUC
+    /// takes two columns, § in Shift_JIS two. Micro Focus (HRCDRHCDIRCH, HRLHLHINTR01U999), IBM
+    /// (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, p. 809: "a byte position") and cobc 3.2
+    /// of GnuCOBOL, measured, do so; evidence.md, euc-halfwidth-kana-columns. Without it the columns
+    /// of Koopa, one for a character of half width and two for one of full width.
+    pub fn with_byte_columns(self, yes: bool) -> ProgramArea {
+        ProgramArea { encoding: if yes { byte_encoding() } else { None }, ..self }
     }
 
     /// Tabs in one column, whatever the project tells: those of Micro Focus, which are padded with
@@ -358,7 +371,7 @@ impl ProgramArea {
             return text.len() as i32;
         }
         if self.cheap_tabs {
-            return width_in_columns(text);
+            return width_in_source_columns(text, self.encoding.as_deref());
         }
         let offset = columns_before(line);
         text.chars().fold(offset, |columns, c| self.advance(columns, c)) - offset
@@ -366,7 +379,7 @@ impl ProgramArea {
 
     /// Tab stops are counted from the start of the line.
     fn advance(&self, columns: i32, c: char) -> i32 {
-        column_after(columns, c, self.tab_length, &self.tab_stops)
+        column_after(columns, c, self.tab_length, &self.tab_stops, self.encoding.as_deref())
     }
 
     /// The inverse of `width_in_columns`: which character index matches the
@@ -380,7 +393,8 @@ impl ProgramArea {
             return (column as usize).min(text.len());
         }
         if self.cheap_tabs {
-            return if column < width_in_columns(text) { char_index_for_column(text, column) } else { line.len() };
+            let encoding = self.encoding.as_deref();
+            return if column < width_in_source_columns(text, encoding) { char_index_for_source_column(text, column, encoding) } else { line.len() };
         }
         let offset = columns_before(line);
         let mut columns = offset;

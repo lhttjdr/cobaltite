@@ -159,6 +159,8 @@ impl Reader<'_> {
                 if !options.is_empty() {
                     settings.precompiler_options.push(options.to_vec());
                 }
+                // FORMAT=VARIABLE of them may give the format (Project::imply_format).
+                project.imply_format(Path::new(&*full), &mut settings);
                 let failed = |e: cobaltite_api::ApiError| {
                     complain(&e.message);
                     ExitCode::from(3)

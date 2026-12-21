@@ -47,7 +47,7 @@ pub fn cobol_tokens(
         Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
         None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
     };
-    input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file))));
+    input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file, dialect))));
     // What some characters are, as the directives say.
     let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
     let read = SourceCharacters::new(Box::new(input_stack), characters.clone());
@@ -114,6 +114,7 @@ pub fn cobol_tokens(
 }
 
 /// How wide characters, and tabs above all, are in a file of the project.
-pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>) -> ColumnRule {
-    column_rule(project.tab_length(file), project.tab_stops(file).clone())
+/// Its columns are bytes where the dialect counts them so ([`Dialect::counts_bytes`]).
+pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>, dialect: Option<Dialect>) -> ColumnRule {
+    column_rule(project.tab_length(file), project.tab_stops(file).clone(), dialect.is_some_and(|d| d.counts_bytes()))
 }

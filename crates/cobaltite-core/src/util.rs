@@ -262,6 +262,75 @@ fn ambiguous(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashSet<char>>
     set
 }
 
+/// How many bytes a character has in an encoding, where all the sequences of bytes of the encoding
+/// which stand for it have as many, such as the NEC and IBM duplicates of Shift_JIS (two bytes each).
+/// `None` for U+FFFD, which stands for bytes which were no character; for a character which the
+/// encoding does not have; and for one whose sequences differ in length, as in EUC-JP one of JIS X
+/// 0208 (two bytes) and of JIS X 0212 (three).
+pub fn encoded_length(c: char, encoding: Option<&str>) -> Option<usize> {
+    if c == '\u{FFFD}' {
+        return None;
+    }
+    let name = encoding.map(normalized).unwrap_or_default();
+    if is_latin_1(&name) || is_ascii(&name) {
+        return encode_with(c.encode_utf8(&mut [0; 4]), encoding).ok().map(|b| b.len());
+    }
+    let e = match encoding.and_then(for_label) {
+        Some(e) if e != encoding_rs::UTF_8 => e,
+        _ => return Some(c.len_utf8()),
+    };
+    if e.output_encoding() != e {
+        return c.is_ascii().then_some(1);
+    }
+    if ambiguous(e).contains(&c) {
+        return lengths_of_duplicates(e).get(&c).and_then(|&(least, most)| (least == most).then_some(least));
+    }
+    let mut buffer = [0; 4];
+    let (bytes, _, unmappable) = e.encode(c.encode_utf8(&mut buffer));
+    (!unmappable).then_some(bytes.len())
+}
+
+/// The fewest and the most bytes of the sequences which stand for each character of [`ambiguous`].
+fn lengths_of_duplicates(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashMap<char, (usize, usize)>> {
+    type Found = Vec<(&'static encoding_rs::Encoding, std::sync::Arc<HashMap<char, (usize, usize)>>)>;
+    static FOUND: std::sync::Mutex<Found> = std::sync::Mutex::new(Vec::new());
+    if let Some((_, map)) = FOUND.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(x, _)| *x == e) {
+        return map.clone();
+    }
+    let duplicates = ambiguous(e);
+    let mut lengths: HashMap<char, (usize, usize)> = HashMap::new();
+    let mut note = |bytes: &[u8]| {
+        if let Some(text) = e.decode_without_bom_handling_and_without_replacement(bytes) {
+            let mut chars = text.chars();
+            if let (Some(c), None) = (chars.next(), chars.next()) {
+                if duplicates.contains(&c) {
+                    let (least, most) = lengths.entry(c).or_insert((bytes.len(), bytes.len()));
+                    *least = (*least).min(bytes.len());
+                    *most = (*most).max(bytes.len());
+                }
+            }
+        }
+    };
+    for a in 0..=255u8 {
+        note(&[a]);
+    }
+    for a in 0x80..=255u8 {
+        for b in 0..=255u8 {
+            note(&[a, b]);
+        }
+    }
+    if e == encoding_rs::EUC_JP {
+        for b in 0xA1..=0xFEu8 {
+            for c in 0xA1..=0xFEu8 {
+                note(&[0x8F, b, c]);
+            }
+        }
+    }
+    let map = std::sync::Arc::new(lengths);
+    FOUND.lock().unwrap_or_else(|e| e.into_inner()).push((e, map.clone()));
+    map
+}
+
 /// Whether a file which is named like a program is one, and not a copybook.
 /// One which cannot be read is no copybook.
 pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
@@ -323,6 +392,29 @@ mod tests {
         // Characters of one byte are no DBCS characters.
         assert_eq!(DoubleByteCode::ShiftJis.encode("A"), Err('A'));
         assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), Err('\u{FF71}'));
+    }
+
+    /// The number of bytes of a character, also of one which several sequences of bytes stand for:
+    /// ㈱ and Ⅰ of Shift_JIS have an NEC and an IBM sequence, two bytes each.
+    #[test]
+    fn encoded_lengths() {
+        assert_eq!(encoded_length('a', None), Some(1));
+        assert_eq!(encoded_length('\u{30C6}', None), Some(3));
+        assert_eq!(encoded_length('\u{30C6}', Some("Shift_JIS")), Some(2));
+        assert_eq!(encode_with("\u{3231}", Some("Shift_JIS")), Err('\u{3231}'));
+        for duplicate in ['\u{3231}', '\u{2160}', '\u{FFE2}'] {
+            assert_eq!(encoded_length(duplicate, Some("Shift_JIS")), Some(2), "{duplicate}");
+            assert_eq!(encoded_length(duplicate, Some("windows-31j")), Some(2), "{duplicate}");
+        }
+        assert_eq!(encoded_length('\u{FF71}', Some("EUC-JP")), Some(2));
+        assert_eq!(encoded_length('\u{FF71}', Some("Shift_JIS")), Some(1));
+        assert_eq!(encoded_length('\u{00E9}', Some("ISO-8859-1")), Some(1));
+        assert_eq!(encoded_length('\u{FFFD}', None), None);
+        assert_eq!(encoded_length('\u{FFE8}', Some("Shift_JIS")), None);
+        // Where the sequences differ in length, as JIS X 0208 and 0212 of EUC-JP may, it is not known.
+        for (c, (least, most)) in lengths_of_duplicates(encoding_rs::EUC_JP).iter() {
+            assert_eq!(encoded_length(*c, Some("EUC-JP")), (least == most).then_some(*least), "{c}");
+        }
     }
 
     #[test]

@@ -827,6 +827,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     } else if !directives.is_empty() {
         return Err("--directives is only for Micro Focus.".into());
     }
+    // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26, GUID-B054DAC4);
+    // another one, and FORMAT=ANSI with another one than FIXED, refuse the lines when they are executed
+    // (cobaltite_rules::oracle::input_line_problem).
+    if o.project.is_none() && o.syntax.pro_cobol.is_some() && o.syntax.pro_cobol_options.input.variable && !o.has_format {
+        o.config.format = SourceFormat::VARIABLE;
+        o.has_format = true;
+    }
     Ok(o)
 }
 

@@ -26,6 +26,12 @@ impl Place {
     }
 }
 
+/// The lines in the format FIXED, as Pro*COBOL reads them by default (FORMAT=ANSI, Coding Areas,
+/// GUID-776F3ADD): from column 8, up to column 72.
+fn fixed(text: &str) -> String {
+    text.lines().map(|l| format!("       {l}\n")).inspect(|l| assert!(l.trim_end().len() <= 72, "{l}")).collect()
+}
+
 impl Drop for Place {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
@@ -298,12 +304,12 @@ fn precompiler_options() {
     let p = Place::new("precompiler-options");
     p.write(
         "p.cob",
-        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
          01 NAME PIC X(5).\n01 C PIC -(9)9.\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :NAME FROM CUST END-EXEC.\n\
-         MOVE SQLCODE TO C.\n    DISPLAY C.\n",
+         MOVE SQLCODE TO C.\n    DISPLAY C.\n"),
     );
     p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = []\n");
-    let run = |more: &[&str]| p.run(&[&["run", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "in.toml"], more, &["p.cob"]].concat());
+    let run = |more: &[&str]| p.run(&[&["run", "--preprocess", "--sql", "oracle", "--input", "in.toml"], more, &["p.cob"]].concat());
     assert_eq!(run(&[]), (0, "      1403\n".into(), String::new()));
     assert_eq!(run(&["--precompiler-option", "END_OF_FETCH=100"]), (0, "       100\n".into(), String::new()));
     let (code, _, messages) = run(&["--precompiler-option", "END_OF_FETCH=99"]);
@@ -311,10 +317,152 @@ fn precompiler_options() {
     let (code, _, messages) = p.run(&["run", "--precompiler-option", "MODE=ANSI", "p.cob"]);
     assert!(code == 2 && messages.contains("--precompiler-option is only for --sql oracle"), "{messages}");
 
-    p.write("cobaltite.toml", "[source]\nformat = \"free\"\nsql = \"oracle\"\nprecompiler-options = [\"END_OF_FETCH=100\"]\n[copybooks]\nexpand = true\n");
+    p.write("cobaltite.toml", "[source]\nformat = \"fixed\"\nsql = \"oracle\"\nprecompiler-options = [\"END_OF_FETCH=100\"]\n[copybooks]\nexpand = true\n");
     let project = |more: &[&str]| p.run(&[&["run", "--project", ".", "--input", "in.toml"], more, &["p.cob"]].concat());
     assert_eq!(project(&[]), (0, "       100\n".into(), String::new()));
     assert_eq!(project(&["--precompiler-option", "END_OF_FETCH=1403"]), (0, "      1403\n".into(), String::new()));
+}
+
+/// FORMAT and IRECLEN of Pro*COBOL: how it reads its lines, which have to agree with the format in which
+/// Cobaltite reads them, or the program is not executed.
+/// - FORMAT=ANSI, the default (26, GUID-B054DAC4; 10.2, 14-16), puts EXEC SQL in area B, "columns 12
+///   through 72" (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8): only the format FIXED, also when FORMAT is
+///   not given (the user's decision of 2026-12-22).
+/// - FORMAT=VARIABLE, from 11.1 on (11.1, 14-17), "Flexible B Area Length" (26, GUID-B871F7A4): the format
+///   VARIABLE, which it sets where no format is given.
+/// - IRECLEN, 80 by default, "the record length of the input file" (26, GUID-251BA944; 10.2, 14-19): text
+///   after it is refused; not above ORECLEN (26, GUID-0CB1B401; 10.2, 14-24).
+/// - FORMAT=TERMINAL (8.0.5, 3-2; 8.1.5, 2-12) and COMP5 (10.2, A96113-04, 2-2; 26, GUID-AFBB4EE2) are refused.
+/// - Lines of copybooks of COPY are not read by Pro*COBOL (26, 2.2.8, GUID-0499C071; 10.2, 2-10).
+#[test]
+fn pro_cobol_format_and_ireclen() {
+    let p = Place::new("pro-cobol-format");
+    let fixed = |lines: &[&str]| lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    let program = |more: &[&str]| {
+        let head = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "01 NAME PIC X(5).", "PROCEDURE DIVISION.", "    EXEC SQL SELECT NAME INTO :NAME FROM CUST END-EXEC.", "    DISPLAY NAME."];
+        fixed(&[&head[..], more].concat())
+    };
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n");
+    let run = |more: &[&str]| p.run(&[&["run", "--preprocess", "--input", "in.toml"], more, &["p.cob"]].concat());
+    let refused = |more: &[&str], text: &str| {
+        let (code, out, messages) = run(more);
+        assert!(code != 0 && out.is_empty() && messages.contains(text), "{code} {out} {messages}");
+    };
+
+    // FORMAT=ANSI, given or not: the format FIXED, and no other.
+    p.write("p.cob", &program(&[]));
+    assert_eq!(run(&["--sql", "oracle"]), (0, "ABC  \n".into(), String::new()));
+    assert_eq!(run(&["--sql", "oracle", "--precompiler-option", "FORMAT=ANSI"]), (0, "ABC  \n".into(), String::new()));
+    let ansi = "in the format FREE with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2, 14-16): its area B ends at column 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8)";
+    refused(&["--sql", "oracle", "--format", "FREE"], ansi);
+    refused(&["--sql", "oracle", "--format", "VARIABLE"], "in the format VARIABLE with FORMAT=ANSI");
+    // Only once, with the number of the other lines.
+    let (_, _, messages) = run(&["--sql", "oracle", "--format", "FREE"]);
+    assert!(messages.matches("with FORMAT=ANSI").count() == 1 && messages.contains("p.cob: error: line 1: not supported") && messages.contains(" more lines)"), "{messages}");
+    // Not for other precompilers, nor where nothing is executed.
+    assert_eq!(run(&["--sql", "db2", "--format", "FREE"]).0, 0);
+    assert_eq!(p.run(&["check", "--preprocess", "--sql", "oracle", "--format", "FREE", "p.cob"]).0, 0);
+    // A directive of Micro Focus which changes the format on the way.
+    p.write("p.cob", &format!("{}      $SET SOURCEFORMAT\"FREE\"\nDISPLAY 'B'.\n", program(&[])));
+    refused(&["--dialect", "MF", "--sql", "oracle"], "line 11: not supported: a line of Pro*COBOL in the format FREE with FORMAT=ANSI");
+
+    // FORMAT=VARIABLE: the format VARIABLE where none is given; text up to IRECLEN, 80.
+    let to_80 = format!("    DISPLAY NAME '{}'.", "X".repeat(53));
+    assert_eq!(fixed(&[&to_80]).trim_end().len(), 80);
+    p.write("p.cob", &program(&[&to_80]));
+    let variable = ["--sql", "oracle", "--precompiler-option", "FORMAT=VARIABLE"];
+    assert_eq!(run(&variable), (0, format!("ABC  \nABC  {}\n", "X".repeat(53)), String::new()));
+    assert_eq!(run(&[&variable[..], &["--format", "VARIABLE"]].concat()).0, 0);
+    refused(&[&variable[..], &["--format", "FIXED"]].concat(), "in the format FIXED with FORMAT=VARIABLE, which is the format VARIABLE (26, GUID-B054DAC4, GUID-B871F7A4)");
+    let (code, _, messages) = run(&["--sql", "oracle:10.2", "--precompiler-option", "FORMAT=VARIABLE"]);
+    assert!(code == 2 && messages.contains("FORMAT=VARIABLE is only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-17"), "{messages}");
+    assert_eq!(run(&["--sql", "oracle:11.1", "--precompiler-option", "FORMAT=VARIABLE"]).0, 0);
+    let to_81 = format!("    DISPLAY NAME '{}'.", "X".repeat(54));
+    p.write("p.cob", &program(&[&to_81]));
+    refused(&variable, "line 10: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19)");
+    // With FORMAT=ANSI as well: the columns 73 to 80 are left out, those after IRECLEN refused.
+    p.write("p.cob", &format!("{}{:<72}ORDER001\n", program(&[]), "           DISPLAY 'A'."));
+    assert_eq!(run(&["--sql", "oracle"]), (0, "ABC  \nA\n".into(), String::new()));
+    p.write("p.cob", &format!("{}{:<72}ORDER0001\n", program(&[]), "           DISPLAY 'A'."));
+    refused(&["--sql", "oracle"], "text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
+    // Text in columns 73 to 80 of EXEC SQL is ignored, "columns 73 through 80 are ignored" (Programmer's
+    // Guide 8.0.5, 3-2; the later guides put it in area B, columns 12 through 72, 10.2, 2-8, GUID-776F3ADD),
+    // and so does Cobaltite, silently: the DELETE is executed without `OR X=2`.
+    p.write("or.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n[[sql]]\nstatement = 'DELETE FROM T WHERE ID = 1'\nsqlcode = 0\n");
+    p.write("p.cob", &format!("{}{:<72}OR X=2\n           END-EXEC.\n", program(&[]), "           EXEC SQL DELETE FROM T WHERE ID = 1"));
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "or.toml", "--sql", "oracle", "p.cob"]);
+    assert!(code == 0 && out == "ABC  \n" && !messages.contains("73"), "{code} {out} {messages}");
+    // A comment line with a tab after END-EXEC. is not in the block: it runs.
+    p.write("p.cob", &format!("{}           EXEC SQL DELETE FROM T WHERE ID = 1 END-EXEC.\n      *\tcomment\n", program(&[])));
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "or.toml", "--sql", "oracle", "p.cob"]);
+    assert!(code == 0 && out == "ABC  \n", "{code} {out} {messages}");
+    // Each line is checked: comment lines and continuation lines too.
+    p.write("p.cob", &format!("{}      *{}\n", program(&[]), "C".repeat(74)));
+    refused(&["--sql", "oracle"], "line 10: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
+    p.write("p.cob", &format!("{}{:<72}\n      -    'BB{}'.\n", program(&[]), "           DISPLAY 'AAAA", "B".repeat(65)));
+    refused(&["--sql", "oracle"], "line 11: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
+    // A tab in EXEC SQL: no guide tells its column, also where Micro Focus makes it spaces.
+    p.write("p.cob", &format!("{}           EXEC SQL DELETE FROM T\tWHERE ID = 1 END-EXEC.\n", program(&[])));
+    refused(&["--sql", "oracle"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is");
+    refused(&["--sql", "oracle", "--dialect", "MF"], "line 10: not supported: a tab in a line of EXEC SQL of Pro*COBOL");
+    p.write("p.cob", &format!("{}           DISPLAY\t'A'.\n", program(&[])));
+    assert_eq!(run(&["--sql", "oracle"]), (0, "ABC  \nA\n".into(), String::new()));
+
+    // UTF-8: from 11.1 on only ASCII, in a comment too (Programmer's Guide 11.1, B28428-03, 4-30; 26,
+    // GUID-E8EED541); before 11.1 Japanese text which ends in the same place counted either way runs.
+    p.write("p.cob", &format!("{}      * テスト\n", program(&[])));
+    refused(&["--sql", "oracle"], "line 10: not supported: a character which is not ASCII in a source of Pro*COBOL read as UTF-8, also in a comment");
+    refused(&["--sql", "oracle:11.1"], "GUID-E8EED541");
+    assert_eq!(run(&["--sql", "oracle:10.2"]), (0, "ABC  \n".into(), String::new()));
+    // Shift_JIS: the columns count bytes, so a sequence number in columns 73 to 80 after Japanese text
+    // in EXEC SQL is ignored, where Pro*COBOL has it (GUID-776F3ADD; bug 265143 of the README of 8.0.5):
+    // the DELETE is the one without 00000010.
+    p.write("sjis.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'テスト'\"\nsqlcode = 0\n");
+    let source = format!("{}{:<60}'@@@@@@'    00000010\n           END-EXEC.\n", program(&[]), "           EXEC SQL DELETE FROM T WHERE NAME =");
+    let at = source.find("@@@@@@").unwrap();
+    // テスト in Shift_JIS: six bytes, as many as columns.
+    let bytes = [source[..at].as_bytes(), b"\x83\x65\x83\x58\x83\x67", source[at + 6..].as_bytes()].concat();
+    std::fs::write(p.0.join("p.cob"), &bytes).unwrap();
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--input", "sjis.toml", "--sql", "oracle", "--encoding", "Shift_JIS", "p.cob"]);
+    assert!(code == 0 && out == "ABC  \n", "{code} {out} {messages}");
+
+    // IRECLEN=300 needs ORECLEN=300 (GUID-B871F7A4 gives it alone); Cobaltite's VARIABLE ends at column 250.
+    let to = |column: usize| format!("    DISPLAY '{}'.", "X".repeat(column - 22));
+    assert_eq!(fixed(&[&to(250)]).trim_end().len(), 250);
+    p.write("p.cob", &program(&[&to(250)]));
+    let long = ["--sql", "oracle", "--precompiler-option", "FORMAT=VARIABLE", "--precompiler-option", "IRECLEN=300"];
+    let (code, _, messages) = run(&long);
+    assert!(code == 2 && messages.contains("IRECLEN=300 above ORECLEN=80"), "{messages}");
+    let long = [&long[..], &["--precompiler-option", "ORECLEN=300"]].concat();
+    assert_eq!(run(&long), (0, format!("ABC  \n{}\n", "X".repeat(228)), String::new()));
+    p.write("p.cob", &program(&[&to(251)]));
+    refused(&long, "text in column 251 of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends");
+
+    // TERMINAL and COMP5.
+    p.write("p.cob", &program(&[]));
+    for (option, text) in [("FORMAT=TERMINAL", "not supported: FORMAT=TERMINAL of Pro*COBOL"), ("COMP5=YES", "A96113-04, 2-2"), ("COMP5=NO", "GUID-AFBB4EE2")] {
+        let (code, _, messages) = run(&["--sql", "oracle", "--precompiler-option", option]);
+        assert!(code == 2 && messages.contains(text), "{option}: {messages}");
+    }
+
+    // A project: format = "free" is refused, FORMAT=VARIABLE without a format is VARIABLE; a
+    // copybook of COPY in another format is not read by Pro*COBOL.
+    p.write("p.cob", &program(&[&to_80]));
+    p.write("cobaltite.toml", "[source]\nsql = \"oracle\"\nformat = \"free\"\n[copybooks]\nexpand = true\n");
+    let project = |more: &[&str]| p.run(&[&["run", "--project", ".", "--input", "in.toml"], more, &["p.cob"]].concat());
+    let (code, _, messages) = project(&[]);
+    assert!(code != 0 && messages.contains("in the format FREE with FORMAT=ANSI"), "{messages}");
+    p.write("cobaltite.toml", "[source]\nsql = \"oracle\"\nprecompiler-options = [\"FORMAT=VARIABLE\"]\n[copybooks]\nexpand = true\n");
+    assert_eq!(project(&[]), (0, format!("ABC  \nABC  {}\n", "X".repeat(53)), String::new()));
+    p.write("cobaltite.toml", "[source]\nsql = \"oracle\"\nformat = \"fixed\"\ndialect = \"mf\"\n[copybooks]\nexpand = true\n");
+    p.write("FREE.cpy", "      $SET SOURCEFORMAT\"FREE\"\nDISPLAY 'C'.\n");
+    p.write("p.cob", &program(&["    COPY 'FREE.cpy'."]));
+    let (code, out, _) = project(&[]);
+    assert_eq!((code, out.as_str()), (0, "ABC  \nC\n"));
+    // FORMAT=VARIABLE of the command line where the project gives no format.
+    p.write("cobaltite.toml", "[source]\nsql = \"oracle\"\n[copybooks]\nexpand = true\n");
+    p.write("p.cob", &program(&[&to_80]));
+    assert_eq!(project(&["--precompiler-option", "FORMAT=VARIABLE"]), (0, format!("ABC  \nABC  {}\n", "X".repeat(53)), String::new()));
 }
 
 /// Strict mode follows SQLCHECK and COMMON_PARSER of Pro*COBOL from the command line and from a
@@ -343,7 +491,13 @@ fn strict_mode_follows_precompiler_options() {
     let wrong = check(&["--sql", "oracle:10.2", "--precompiler-option", "SQLCHECK=NONE"]);
     assert!(wrong.contains("SQLCHECK=NONE is not of Pro*COBOL 10.2"), "{wrong}");
 
-    p.write("cobaltite.toml", "[source]\nformat = \"free\"\nsql = \"oracle\"\nstrict = true\nprecompiler-options = [\"COMMON_PARSER=YES\"]\n");
+    // ir executes nothing but lowers as for executing: in the format of FORMAT=ANSI.
+    p.write(
+        "p.cob",
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nPROCEDURE DIVISION.\n\
+         \x20   EXEC SQL SELECT A INTO :X FROM T JOIN U\n        ON T.K = U.K END-EXEC.\n    EXEC SQL UPDATE T SET MODE = 1 END-EXEC.\n"),
+    );
+    p.write("cobaltite.toml", "[source]\nformat = \"fixed\"\nsql = \"oracle\"\nstrict = true\nprecompiler-options = [\"COMMON_PARSER=YES\"]\n");
     let (_, out, messages) = p.run(&["ir", "--project", ".", "p.cob"]);
     let project = format!("{out}{messages}");
     assert!(!project.contains(join) && project.contains(mode), "{project}");
@@ -354,7 +508,7 @@ fn strict_mode_follows_precompiler_options() {
 #[test]
 fn sql_at_a_database() {
     let p = Place::new("sql-at");
-    p.write("t.cob", "IDENTIFICATION DIVISION.
+    p.write("t.cob", &fixed("IDENTIFICATION DIVISION.
 PROGRAM-ID. T.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
@@ -367,12 +521,12 @@ MAIN SECTION.
     EXEC SQL AT :DB UPDATE DEPT SET N = 1 END-EXEC.
     EXEC SQL INSERT INTO LOG VALUES (1) END-EXEC.
     GOBACK.
-");
+"));
     let answers = "[[sql]]\nstatement = 'AT REMOTE DELETE ...'\nsqlcode = 0\n\
         [[sql]]\nstatement = 'AT :DB UPDATE ...'\nwith = { DB = 'SALES' }\nsqlcode = 0\n\
         [[sql]]\nstatement = 'INSERT ...'\nsqlcode = 0\n";
     p.write("a.toml", &format!("format = 1\n{answers}"));
-    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    let (code, out, messages) = p.run(&["sql", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
     assert_eq!((code, messages.as_str()), (0, ""), "{out}");
     assert!(out.contains("MAIN writes EMP through the database link LINK at the database REMOTE\n"), "{out}");
     assert!(out.contains("MAIN writes DEPT at the database SALES\n"), "{out}");
@@ -383,7 +537,7 @@ MAIN SECTION.
 #[test]
 fn sql_returning_of_pro_cobol() {
     let p = Place::new("sql-returning");
-    p.write("t.cob", "IDENTIFICATION DIVISION.
+    p.write("t.cob", &fixed("IDENTIFICATION DIVISION.
 PROGRAM-ID. T.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
@@ -392,16 +546,19 @@ WORKING-STORAGE SECTION.
 01 NAME PIC X(5).
 PROCEDURE DIVISION.
 MAIN SECTION.
-    EXEC SQL INSERT INTO CUST (NAME) VALUES (:NAME) RETURNING NAME INTO :NAME END-EXEC.
-    EXEC SQL UPDATE DEPT SET N = :N WHERE N = 1 RETURN N INTO :N END-EXEC.
-    EXEC SQL DELETE FROM LOG WHERE N = :N RETURN ROWID INTO :NAME END-EXEC.
+    EXEC SQL INSERT INTO CUST (NAME) VALUES (:NAME)
+        RETURNING NAME INTO :NAME END-EXEC.
+    EXEC SQL UPDATE DEPT SET N = :N WHERE N = 1
+        RETURN N INTO :N END-EXEC.
+    EXEC SQL DELETE FROM LOG WHERE N = :N
+        RETURN ROWID INTO :NAME END-EXEC.
     GOBACK.
-");
+"));
     let answers = "[[sql]]\nstatement = 'INSERT INTO CUST ...'\nrows = [['A']]\n\
         [[sql]]\nstatement = 'UPDATE DEPT ...'\nrows = [[1]]\n\
         [[sql]]\nstatement = 'DELETE FROM LOG ...'\nrows = [['R']]\n";
     p.write("a.toml", &format!("format = 1\n{answers}"));
-    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    let (code, out, messages) = p.run(&["sql", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
     assert_eq!((code, messages.as_str()), (0, ""), "{out}");
     assert!(out.contains("MAIN writes CUST\n"), "{out}");
     assert!(out.contains("MAIN writes DEPT\n"), "{out}");
@@ -412,7 +569,7 @@ MAIN SECTION.
 #[test]
 fn sql_partition_of_pro_cobol() {
     let p = Place::new("sql-partition");
-    p.write("t.cob", "IDENTIFICATION DIVISION.
+    p.write("t.cob", &fixed("IDENTIFICATION DIVISION.
 PROGRAM-ID. T.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
@@ -420,13 +577,14 @@ WORKING-STORAGE SECTION.
 01 N PIC S9(4) COMP.
 PROCEDURE DIVISION.
 MAIN SECTION.
-    EXEC SQL DELETE FROM EMP PARTITION (P1) WHERE N = :N END-EXEC.
+    EXEC SQL DELETE FROM EMP PARTITION (P1) WHERE N = :N
+        END-EXEC.
     EXEC SQL UPDATE DEPT PARTITION (P2) SET N = :N END-EXEC.
     EXEC SQL INSERT INTO LOG PARTITION (P3) VALUES (:N) END-EXEC.
     GOBACK.
-");
+"));
     p.write("a.toml", "format = 1\nother-sql = { sqlcode = 0 }\n");
-    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    let (code, out, messages) = p.run(&["sql", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
     assert_eq!((code, messages.as_str()), (0, ""), "{out}");
     assert!(out.contains("MAIN writes EMP\n"), "{out}");
     assert!(out.contains("MAIN writes DEPT\n"), "{out}");
@@ -438,7 +596,7 @@ MAIN SECTION.
 #[test]
 fn sql_subquery_as_the_table() {
     let p = Place::new("sql-subquery-table");
-    p.write("t.cob", "IDENTIFICATION DIVISION.
+    p.write("t.cob", &fixed("IDENTIFICATION DIVISION.
 PROGRAM-ID. T.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
@@ -446,13 +604,15 @@ WORKING-STORAGE SECTION.
 01 N PIC S9(4) COMP.
 PROCEDURE DIVISION.
 MAIN SECTION.
-    EXEC SQL DELETE FROM (SELECT A FROM EMP WHERE A = :N) WHERE B = 1 END-EXEC.
+    EXEC SQL DELETE FROM (SELECT A FROM EMP WHERE A = :N)
+        WHERE B = 1 END-EXEC.
     EXEC SQL UPDATE (SELECT A FROM DEPT) SET A = :N END-EXEC.
-    EXEC SQL INSERT INTO (SELECT * FROM LOG) VALUES (:N) END-EXEC.
+    EXEC SQL INSERT INTO (SELECT * FROM LOG) VALUES (:N)
+        END-EXEC.
     GOBACK.
-");
+"));
     p.write("a.toml", "format = 1\nother-sql = { sqlcode = 0 }\n");
-    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    let (code, out, messages) = p.run(&["sql", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
     assert_eq!((code, messages.as_str()), (0, ""), "{out}");
     for table in ["EMP", "DEPT", "LOG"] {
         assert!(out.contains(&format!("MAIN reads and writes {table}\n")), "{out}");
@@ -637,6 +797,82 @@ fn literals_in_the_encoding_of_the_source() {
     let out = run(&["run", "--format", "FREE", "p.cob"]);
     let messages = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.code() != Some(0) && messages.contains("the literal has bytes which are no character of UTF-8"), "{messages}");
+}
+
+/// The columns of fixed format count bytes of `--encoding`: a katakana of half width has one byte in
+/// Shift_JIS and two in EUC, so the same line puts text after it in area B in Shift_JIS and in columns
+/// 73 to 80, which are ignored, in EUC.
+/// - Micro Focus: FLAGEUC, message 1092, "moves source code" (Visual COBOL 8.0, HRCDRHCDIRCH); a line
+///   of variable format has "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
+/// - IBM: a column is "a byte position within a print line or within a reference format line"
+///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
+/// - GnuCOBOL: cobc 3.2 gives the same with -std=default, mf and ibm (measured).
+/// - Other dialects keep the columns of Koopa, a katakana of half width one, as their manuals were not
+///   found to say (evidence.md, euc-halfwidth-kana-columns).
+#[test]
+fn fixed_format_columns_count_bytes_of_the_encoding() {
+    let p = Place::new("euc-columns");
+    // ｱ in Shift_JIS and in EUC-JP.
+    let source = |kana: &[u8]| {
+        let line = format!("           MOVE '@@@@@@' TO K{}DISPLAY 'A' 'B'\n", " ".repeat(26));
+        let at = line.find("@@@@@@").unwrap();
+        let line = [line[..at].as_bytes(), &kana.repeat(6), line[at + 6..].as_bytes()].concat();
+        let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(12).\nPROCEDURE DIVISION.");
+        [head.as_bytes(), &line, fixed("    DISPLAY 'C'.\n    STOP RUN.").as_bytes()].concat()
+    };
+    let sjis = source(b"\xb1");
+    // 'B' in columns 68 to 70 in Shift_JIS.
+    assert_eq!(sjis.split(|&b| b == b'\n').nth(6).unwrap().len(), 70);
+    let euc = source(b"\x8e\xb1");
+    let run = |bytes: &[u8], encoding: &str, dialect: &str| {
+        std::fs::write(p.0.join("p.cob"), bytes).unwrap();
+        let (code, out, messages) = p.run(&["run", "--format", "FIXED", "--dialect", dialect, "--encoding", encoding, "p.cob"]);
+        assert_eq!(code, 0, "{dialect} {encoding}: {messages}");
+        out
+    };
+    for dialect in ["MF", "IBM", "GC"] {
+        assert_eq!(run(&sjis, "Shift_JIS", dialect), "AB\nC\n", "{dialect}");
+        assert_eq!(run(&euc, "EUC-JP", dialect), "A\nC\n", "{dialect}");
+    }
+    // Which dialects count bytes: `columns_count_bytes_by_dialect` of cobaltite-grammars.
+}
+
+/// Pro*COBOL counts the columns of a line in bytes of its encoding (the user's decision of 2026-12-22;
+/// evidence.md, procobol-multibyte-columns), and so does Cobaltite (MF HRCDRHCDIRCH, HRLHLHINTR01U999;
+/// evidence.md, euc-halfwidth-kana-columns): a katakana of half width in EUC, two bytes, is no longer
+/// refused, and `OR X=2` after it is in columns 73 to 80 of EXEC SQL, which are ignored ("columns 73
+/// through 80 are ignored", Programmer's Guide 8.0.5, 3-2; area B, GUID-776F3ADD), where it is in area
+/// B in Shift_JIS.
+#[test]
+fn pro_cobol_columns_of_euc_and_shift_jis() {
+    let p = Place::new("pro-cobol-euc");
+    let describe = |statement: &str| {
+        format!("format = 1\n[[sql]]\nstatement = \"{statement}\"\nsqlcode = 0\n")
+    };
+    p.write("sjis.toml", &describe("DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ' OR X=2"));
+    p.write("euc.toml", &describe("DELETE FROM T WHERE NAME = 'ｱｱｱｱｱｱ'"));
+    let source = |kana: &[u8]| {
+        let line = format!("{:<50}'@@@@@@'        OR X=2\n", "           EXEC SQL DELETE FROM T WHERE NAME =");
+        let at = line.find("@@@@@@").unwrap();
+        let line = [line[..at].as_bytes(), &kana.repeat(6), line[at + 6..].as_bytes()].concat();
+        let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.");
+        [head.as_bytes(), &line, fixed("    END-EXEC.\n    DISPLAY 'D'.\n    STOP RUN.").as_bytes()].concat()
+    };
+    let sjis = source(b"\xb1");
+    // OR X=2 in columns 67 to 72 in Shift_JIS.
+    assert_eq!(sjis.split(|&b| b == b'\n').nth(6).unwrap().len(), 72);
+    let euc = source(b"\x8e\xb1");
+    let run = |bytes: &[u8], encoding: &str, input: &str| {
+        std::fs::write(p.0.join("p.cob"), bytes).unwrap();
+        p.run(&["run", "--preprocess", "--input", input, "--sql", "oracle", "--encoding", encoding, "p.cob"])
+    };
+    let (code, out, messages) = run(&sjis, "Shift_JIS", "sjis.toml");
+    assert!(code == 0 && out == "D\n", "{code} {out} {messages}");
+    let (code, out, messages) = run(&euc, "EUC-JP", "euc.toml");
+    assert!(code == 0 && out == "D\n", "{code} {out} {messages}");
+    // In EUC the statement is the one without OR X=2.
+    let (code, _, messages) = run(&euc, "EUC-JP", "sjis.toml");
+    assert!(code != 0, "{messages}");
 }
 
 /// An END-EXEC past column 72 of a fixed-format line: the remark names the ways out, and they work:
