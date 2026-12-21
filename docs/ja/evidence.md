@@ -626,7 +626,19 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - エラーが起きると FORALL は止まります：それまでの反復の行は残り、後の反復は実行されず、そのハンドラーの中では SQL%ROWCOUNT がそれまでの行数です（実測：3 つのうち 2 つ目が重複で、行数は 1）。
   - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
   - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
+  - SQL%BULK_ROWCOUNT(i) は FORALL の添字で索引付けした連想配列で、各反復の行数です（10 .. 12 なら 10、11、12）。ほかの SQL 文の後も残り、後の FORALL が置き換えます。範囲外の添字は ORA-06532 `subscript outside of limit`、FORALL の前は ORA-06531 `Reference to uninitialized collection` です（2026-12-21 に実測）。
   - 拒否するもの：SAVE EXCEPTIONS、DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、空のコレクションの VALUES OF、下界が上界より大きいもの、ここに挙げた以外の種類のコレクションの INDICES OF。
+- **静的 SQL の 8191 文字のテキストのバインド変数**（2026-12-21 に Oracle Free 23.26.4 で実測。クライアントはテキストを VARCHAR2(8191)、32764 バイトでバインドします。上記参照）。ケースは sql.toml。
+  - 8191 文字の `LENGTH(:1)` は 8191 です。
+  - `SELECT S INTO :1` と `SELECT ROWID INTO :1` はそのような変数に書き込みます（LENGTH は 3 と 18）。
+  - `WHERE ROWID = :1` は ORA-01410 `The ROWID is invalid.`、`WHERE DUMMY = :1` は ORA-01722 で 'X' を数値に変換できないエラーです。'01-JAN-24' を空白で 8191 文字にしたものを DATE 変数に代入すると DATE '2024-01-01' と等しくなります。
+- **列とターゲットの数が違う SELECT INTO**（2026-12-21 に実測）：列がターゲットより多いときは ORA-00947 `not enough values`、少ないときは ORA-00913 `too many values` で、ターゲットの後ろのトークン（FROM、WHERE、またはセミコロン）の位置、文の始まりに SQL Statement ignored が付きます。
+- **DATE、TIMESTAMP、RAW、ROWID、BOOLEAN の列と変数**（LR 23 第 4 章 PL/SQL Data Types。2026-12-21 に Oracle Free 23.26.4 で実測）。ケースは sql.toml、保存サブプログラムは同じ経路です（sessions.rs）。
+  - DBMS_SQL.DESCRIBE_COLUMNS は DATE 12、TIMESTAMP 180、RAW 23、ROWID 11、BOOLEAN 252 を返します。SELECT INTO でこれらの型と ROWID の変数を使えます：DATE は 31-JAN-24、TIMESTAMP はリテラルと等しく、RAW(3) は A1B2C3（LENGTH 6、十六進の文字）、ROWID は 18 文字、BOOLEAN は true です。
+  - RAW(n) は大文字の十六進の文字を持ちます：RAW(3) := 'ABC' は 0ABC（LENGTH 4）、2n 文字を超えると ORA-06502 `raw variable length too long` です。RAW から VARCHAR2 へは十六進の文字列、ROWID から VARCHAR2 へは 18 文字です。
+  - UPDATE の WHERE 句で、それぞれの型としてバインドした RAW、DATE、BOOLEAN の変数はその行を見つけます。
+  - DATE や RAW を RETURNING で DATE や RAW の変数に入れると、テキストとして返してから変換します。
+  - 答えを使うときは値がテキストで渡り、同じように変数に入ります（blocks_of_pl_sql_by_the_interpreter）。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。
 
 <a id="plsql-cursors"></a>

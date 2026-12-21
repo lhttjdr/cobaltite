@@ -1478,7 +1478,69 @@ Measured on the EC2 build machine, 2026-12-21:
   9 s, `host_length_with_the_database` 2.5 s, the cases of `cobaltite-description` 2 s.
 - Now, all at once: `apps/cobaltite-cli/tests/oracle` 24–30 s, the cases of `cobaltite-description` 1 s.
 
+### Databases of COBOL
+
+What COBOL programs commonly use for data, how they reach it, and its procedural language, if it has
+one:
+
+| Database | How COBOL reaches it | Procedural language |
+|---|---|---|
+| Oracle | Pro\*COBOL (`EXEC SQL`) | PL/SQL |
+| Db2 for z/OS and Db2 LUW | SQL precompiler for COBOL | SQL PL |
+| Informix | ESQL/COBOL | SPL |
+| PostgreSQL | GnuCOBOL by OCESQL; ODBC or JDBC | PL/pgSQL (also other PL/\*) |
+| MySQL, MariaDB | OCESQL; ODBC or JDBC | stored programs (SQL/PSM style) |
+| SQL Server, Sybase | Micro Focus OpenESQL (ODBC), T-SQL dialect | T-SQL |
+| SQLite | GnuCOBOL and others by an SQL interface or an extension | none of its own |
+| IMS | DL/I calls of COBOL | none (DL/I, not SQL) |
+| IDMS | DML of the IDMS COBOL dialect | none (its DML) |
+| VSAM under CICS; Micro Focus, ACUCOBOL-GT Vision and RM/COBOL files | file I/O and runtime calls | none |
+| Fujitsu NetCOBOL, Hitachi COBOL2002 | ODBC or JDBC to the databases above; Hitachi also HiRDB | of the database |
+
+Cobaltite's interpreter of PL/SQL covers only Oracle's PL/SQL, the blocks of Pro\*COBOL. It does not
+execute the procedural languages of the other databases: Db2 SQL PL and Informix and Teradata SPL
+are their own languages; T-SQL through OpenESQL is the SQL of Micro Focus's OpenESQL (see
+"OpenESQL" below); PostgreSQL PL/pgSQL and MySQL stored programs are not interpreted by Cobaltite;
+and ISO/IEC 9075-4 (SQL/PSM), the standard's procedural language, is none of them as such.
+
+For a general tool which reads, runs and tests COBOL programs from many places, the order of those
+to support, by what COBOL programs use:
+
+1. Oracle PL/SQL (Pro\*COBOL): the interpreter here, with procedures, functions, packages, cursors,
+   collections and static SQL of blocks.
+2. Db2 SQL PL (Db2 for z/OS and Db2 LUW): the first SQL database of mainframe COBOL; compound
+   statements, handlers, cursors and dynamic SQL are close to PL/SQL, but the semantics, SQLCODE
+   and SQLSTATE are Db2's, so it is an interpreter of its own, not one more mode of the PL/SQL
+   interpreter.
+3. Micro Focus OpenESQL, its options, and the T-SQL which SQL Server takes: this is the
+   precompiler's SQL and statements (see "OpenESQL" below), not a procedural language; a T-SQL
+   interpreter only for the procedures which COBOL calls (variables, IF and WHILE, TRY/CATCH,
+   functions, temporary tables), as far as measurements ask for it.
+4. Informix SPL (ESQL/COBOL): the stored procedures of Informix, kept in older financial systems.
+5. PostgreSQL PL/pgSQL, then the stored programs of MySQL and MariaDB: rare in COBOL, mostly in
+   migrations to open-source databases.
+6. ISO/IEC 9075-4 (SQL/PSM): no database runs it as it is; it is the standard's reference only.
+7. IMS DL/I, IDMS DML, and the files of VSAM and the vendors (Micro Focus, ACUCOBOL-GT Vision,
+   RM/COBOL): not procedural languages; a general tool needs their calls, DML dialect and file
+   semantics, which the sections of CICS and IMS and of the input describe.
+
+The Pro\*COBOL frame (host variables, SQLCA, answers, embedded SQL) is shared; each procedural
+language has its own crate, following the manual and the error codes of its database. Oracle
+Database Free 23.26.4 is the database used here for checking; PostgreSQL and MySQL/MariaDB can be
+run as open databases; Db2, SQL Server, Informix and the mainframe systems are followed by their
+manuals, error codes and samples of real programs.
+
 ### The interpreter of PL/SQL
+
+PL/SQL is Oracle's own name for its procedural SQL, not a generic term; `plsql = "interpreter"`
+here is for Oracle's PL/SQL only. The SQL standard's procedural language is SQL/PSM (ISO/IEC
+9075-4); other databases have their own names:
+
+- PostgreSQL: PL/pgSQL (also PL/Python, PL/Perl, PL/Tcl and others, PL/*);
+- SQL Server and Sybase: T-SQL, whose stored procedures are part of the language;
+- Db2: SQL PL; MySQL and MariaDB: stored programs (stored routines), in SQL/PSM style;
+- Informix: SPL (with SQL/PSM too); Teradata: SPL; SAP HANA: SQLScript; Snowflake: Snowflake
+  Scripting; BigQuery: GoogleSQL scripting.
 
 With `plsql = "interpreter"` Cobaltite's own interpreter (crates/cobaltite-plsql) executes the blocks of
 PL/SQL instead of the database:
@@ -1534,7 +1596,8 @@ it goes to the answers of the description of the input; a statement without an a
 
 - SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
   first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
-  Oracle gives them.
+  Oracle gives them. Columns and targets of different counts are ORA-00947 or ORA-00913 at the
+  token after the targets (FROM, WHERE or the semicolon).
 - SELECT INTO with a WITH clause is a query, and a variable of PL/SQL in the WITH clause is a bind
   variable as elsewhere. LOCK TABLE and SET TRANSACTION change no rows: SQL%ROWCOUNT is 0 and
   SQL%FOUND FALSE, and with answers neither needs `row-count`. The database parses both when the
@@ -1565,11 +1628,24 @@ it goes to the answers of the description of the input; a statement without an a
   the statement; none is PLS-00435 alone). The bounds are `low .. high`, `INDICES OF` a collection
   [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
   iterations; an error stops it, keeping the rows of the iterations before and not running those
-  after. SAVE EXCEPTIONS, RETURNING INTO in it, VALUES OF an empty collection and other bounds
-  are refused ([evidence.md](evidence.md#plsql-static-sql)).
-- Refused still: WHERE CURRENT OF; a SELECT INTO of a DATE column into a DATE variable (a DATE
-  into a text is done); columns of other types than numbers, texts and dates into records; and
-  errors of the compilation other than ORA-00904 and the counts of targets.
+  after. SQL%BULK_ROWCOUNT(i) gives the rows of the iteration with index i of the last FORALL
+  (ORA-06532 outside its bounds, ORA-06531 before any FORALL). SAVE EXCEPTIONS, RETURNING INTO in
+  it, VALUES OF an empty collection and other bounds are refused
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- Static SQL takes variables and columns of DATE, TIMESTAMP, RAW, ROWID and BOOLEAN (LR 23,
+  ch. 4): SELECT INTO, BULK COLLECT and RETURNING INTO put them into variables of those types (a
+  DATE or TIMESTAMP from the default formats of the database; RAW as hexadecimal characters, with
+  ORA-06502 "raw variable length too long" beyond 2n; ROWID as its characters; BOOLEAN), and
+  variables of RAW, DATE and BOOLEAN are bound as those types in the SQL. With answers the values
+  are texts which fit the same way, and stored subprograms go the same way
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- A text bind variable of a block takes 8191 characters (32764 bytes): LENGTH(:1) of them is
+  8191, SELECT INTO a column or ROWID writes into it, WHERE ROWID = :1 is ORA-01410, WHERE
+  DUMMY = :1 is ORA-01722, and a date text padded with spaces to 8191 characters into a DATE
+  variable equals that date ([evidence.md](evidence.md#plsql-static-sql)).
+- Refused still: WHERE CURRENT OF; columns or variables of other types than numbers, texts, DATE,
+  TIMESTAMP, RAW, ROWID and BOOLEAN; columns of other types than numbers, texts and dates into
+  records; and errors of the compilation other than ORA-00904 and the counts of targets.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
 Dynamic SQL", ch. 13 "BULK COLLECT Clause", ch. 14 "Explicit Cursor Declaration and Definition",

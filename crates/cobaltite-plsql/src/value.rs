@@ -129,6 +129,9 @@ pub enum Type {
     Varchar2 { size: u32, chars: bool },
     /// CHAR of this many bytes or characters; a variable holds it blank-padded.
     Char { size: u32, chars: bool },
+    /// RAW of this many bytes; a value is its hexadecimal characters in upper case (measured:
+    /// RAW(3) := 'A1B2C3' has length 6 and rawtohex A1B2C3; RAW(3) := 'ABC' is 0ABC).
+    Raw { size: u32 },
     Boolean,
     Date,
     /// TIMESTAMP with the digits of the fraction of its seconds, 6 if not given.
@@ -149,7 +152,7 @@ impl Type {
     pub fn family(&self) -> Family {
         match self {
             Type::Number { .. } | Type::Integer { .. } => Family::Number,
-            Type::Varchar2 { .. } | Type::Char { .. } => Family::Text,
+            Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } => Family::Text,
             Type::Boolean => Family::Boolean,
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
@@ -172,6 +175,7 @@ impl Type {
         match self {
             Type::Number { .. } | Type::Integer { .. } => "N".into(),
             Type::Varchar2 { .. } | Type::Char { .. } => "T".into(),
+            Type::Raw { .. } => "R".into(),
             Type::Boolean => "B".into(),
             Type::Date | Type::Timestamp { .. } => "D".into(),
             Type::YearMonth { .. } => "YM".into(),

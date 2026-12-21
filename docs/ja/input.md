@@ -966,7 +966,46 @@ EC2 ビルド マシンでの実測、2026-12-21：
 - 変更前、プログラムを 1 つずつ実行して 330 秒：`in_java_with_the_database` 162 秒、`with_the_database_and_with_the_answers` 131 秒、`refused_with_the_database` 21 秒、`samples_of_the_guide` 9 秒、`host_length_with_the_database` 2.5 秒、`cobaltite-description` のケース 2 秒。
 - 変更後、すべて同時に実行：`apps/cobaltite-cli/tests/oracle` 24–30 秒、`cobaltite-description` のケース 1 秒。
 
+### COBOL でよく使うデータベース
+
+COBOL プログラムがデータに使うもの、アクセス方法、手続き型言語（あれば）：
+
+| データベース | COBOL からのアクセス | 手続き型言語 |
+|---|---|---|
+| Oracle | Pro\*COBOL（`EXEC SQL`） | PL/SQL |
+| Db2 for z/OS と Db2 LUW | COBOL の SQL プリコンパイラー | SQL PL |
+| Informix | ESQL/COBOL | SPL |
+| PostgreSQL | GnuCOBOL の OCESQL、ODBC または JDBC | PL/pgSQL（ほかの PL/\* も） |
+| MySQL、MariaDB | OCESQL、ODBC または JDBC | ストアド プログラム（SQL/PSM 風） |
+| SQL Server、Sybase | Micro Focus OpenESQL（ODBC）、T-SQL 方言 | T-SQL |
+| SQLite | GnuCOBOL などが SQL インターフェースや拡張で | 独自のものはない |
+| IMS | COBOL から DL/I 呼び出し | なし（DL/I で SQL ではない） |
+| IDMS | IDMS の COBOL 方言の DML | なし（その DML） |
+| CICS 下の VSAM、Micro Focus・ACUCOBOL-GT Vision・RM/COBOL のファイル | ファイル入出力とランタイム呼び出し | なし |
+| Fujitsu NetCOBOL、Hitachi COBOL2002 | ODBC または JDBC で上記のデータベースへ、Hitachi は HiRDB も | データベースによる |
+
+Cobaltite の PL/SQL インタープリターが扱うのは Oracle の PL/SQL、つまり Pro\*COBOL のブロックだけです。ほかのデータベースの手続き型言語は実行しません。Db2 SQL PL と Informix・Teradata の SPL はそれぞれの言語、OpenESQL 経由の T-SQL は Micro Focus OpenESQL の SQL（下記「OpenESQL」）、PostgreSQL の PL/pgSQL や MySQL のストアド プログラムは Cobaltite が解釈せず、ISO/IEC 9075-4（SQL/PSM）という標準の手続き型言語もこれらのデータベースのそのままの言語ではありません。
+
+各地の COBOL プログラムを読み、実行し、テストする汎用ツールを作るなら、COBOL プログラムでの使用量に応じた対応の順は次のとおりです：
+
+1. Oracle PL/SQL（Pro\*COBOL）：このリポジトリのインタープリターです。プロシージャー、関数、パッケージ、カーソル、コレクション、ブロック内の静的 SQL を扱います。
+2. Db2 SQL PL（Db2 for z/OS と Db2 LUW）：メインフレーム COBOL の最大の SQL データベースです。複合文、例外ハンドラー、カーソル、動的 SQL は PL/SQL に近いですが、意味論・SQLCODE・SQLSTATE は Db2 のものなので、PL/SQL インタープリターの一つのモードではなく独立したインタープリターにします。
+3. Micro Focus OpenESQL とそのオプション、および SQL Server が受ける T-SQL：これはプリコンパイラーの SQL と文（下記「OpenESQL」）で、手続き型言語ではありません。T-SQL インタープリターは COBOL が呼ぶストアド プロシージャー（変数、IF と WHILE、TRY/CATCH、関数、一時表）だけを、実測の必要に応じて広げます。
+4. Informix SPL（ESQL/COBOL）：Informix のストアド プロシージャーで、古い金融システムに残っています。
+5. PostgreSQL の PL/pgSQL、続いて MySQL・MariaDB のストアド プログラム：COBOL では少なく、オープンソースのデータベースへの移行で主に見られます。
+6. ISO/IEC 9075-4（SQL/PSM）：これをそのまま実行するデータベースはなく、標準の参照にとどめます。
+7. IMS DL/I、IDMS DML、VSAM とベンダーのファイル（Micro Focus、ACUCOBOL-GT Vision、RM/COBOL）：手続き型言語ではありません。汎用ツールに必要なのは呼び出し、DML 方言、ファイルの意味論で、CICS と IMS などの章および入力の説明にあります。
+
+Pro\*COBOL の枠組み（ホスト変数、SQLCA、答え、埋め込み SQL）は共通です。手続き型言語ごとに別の crate とし、それぞれのデータベースのマニュアルとエラーコードに従います。このリポジトリでは Oracle Database Free 23.26.4 で照合し、PostgreSQL と MySQL/MariaDB はオープンソースのデータベースとして実行して照合できます。Db2、SQL Server、Informix、メインフレームのシステムは、それぞれのマニュアル、エラーコード、実際のプログラムのサンプルに従います。
+
 ### PL/SQL インタープリター
+
+PL/SQL は Oracle が自らの手続き型 SQL（procedural SQL）に付けた固有名で、一般名ではありません。下記の `plsql = "interpreter"` は Oracle の PL/SQL だけを対象にします。SQL 標準の手続き型言語は SQL/PSM（ISO/IEC 9075-4）で、ほかのデータベースはそれぞれ違う名前を使います：
+
+- PostgreSQL：PL/pgSQL（ほかに PL/Python、PL/Perl、PL/Tcl など、総称 PL/*）；
+- SQL Server と Sybase：T-SQL（ストアド プロシージャーは言語の一部）；
+- Db2：SQL PL；MySQL と MariaDB：ストアド プログラム（stored programs / stored routines）、SQL/PSM 風；
+- Informix：SPL（SQL/PSM も対応）；Teradata：SPL；SAP HANA：SQLScript；Snowflake：Snowflake Scripting；BigQuery：GoogleSQL scripting。
 
 `plsql = "interpreter"` なら、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）が PL/SQL のブロックを実行します：
 
@@ -1002,12 +1041,14 @@ plsql = "interpreter"
   ```
 
 - `columns` 付きの答え（下記の `DESCRIBE OUTPUT` と同じ）は、データベースがないときの SQL の問合せの列も示します：表（`SELECT * FROM T`）、明示カーソル、カーソル FOR ループの暗黙レコードの `%ROWTYPE` はそこからフィールドを得ます。そのような答えがないと `%ROWTYPE` は理由付きで拒否します。
-- SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら最初の行をターゲットに入れてから TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。
+- SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら最初の行をターゲットに入れてから TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。列とターゲットの数が違うときは、ターゲットの後ろのトークン（FROM、WHERE、またはセミコロン）の位置に ORA-00947 か ORA-00913 が出ます。
 - WITH 句付きの SELECT INTO は問合せで、WITH 句の中の PL/SQL の変数もほかの場所と同じくバインド変数です。LOCK TABLE と SET TRANSACTION は行を変えません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE で、答えを使うときも `row-count` は要りません。ブロックのコンパイル時にデータベースがこの二つの文を解析し、SET TRANSACTION がトランザクションの最初の文でなければデータベースは ORA-01453 を返します（[evidence.md](evidence.md#plsql-static-sql)）。
 - BULK COLLECT INTO コレクション（LR 23 第 13 章「BULK COLLECT Clause」）：問合せのすべての行が各コレクションの要素を置き換えます（連想配列は持っていた添字を失い、null のネストした表や varray は初期化されます）。行がないときは例外を発生させず、コレクションは空で not found になります。SQL%ROWCOUNT は行数です。列は代入と同じように要素の型に変換されます（数値は VARCHAR2 へ、数のテキストは NUMBER へ）。ホスト表 `:T` を丸ごと使うときも、ほかのコレクションと同じく対象になります。VARCHAR2 で索引付けした連想配列はターゲットの位置に PLS-00657、続けて ORA-03056 と Statement ignored を返します。コレクションでない対象は拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
 - INSERT、UPDATE、DELETE の RETURNING ... INTO（LR 23 第 14 章「RETURNING INTO Clause」）：値は代入と同じように変換されて変数、レコード、ホスト変数に入ります。行がないときはターゲットは元の値のままで SQL%ROWCOUNT は 0 です。二行以上は TOO_MANY_ROWS（ORA-01422、「DML Returning: Too many rows」付き）で、文の変更は失敗した PL/SQL の文と同じく取り消され、SQL%ROWCOUNT はその文が処理した行数です。データベースは `RETURNING expr INTO :placeholders` を受け取り、値を返します。宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも ORA-03057 が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913 が付き、レコードのフィールド数も同じです。二つ以上のレコードのターゲット、RETURNING INTO の BULK COLLECT、数値、テキスト、日付以外の型のターゲットは拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
-- FORALL（LR 23 第 13 章「FORALL Statement」）：INSERT、UPDATE、DELETE、MERGE が各添字について実行されます。反復変数は DML 文の中でコレクションの添字 `a(i)` としてだけ使え、配列としてバインドされます（ほかの場所ではその位置に PLS-00430、文の位置に PLS-00435。まったくないときは PLS-00435 だけ）。範囲は `low .. high`、コレクションの `INDICES OF` [BETWEEN]、PLS_INTEGER のコレクションの `VALUES OF` です。SQL%ROWCOUNT はすべての反復の行数です。エラーが起きると止まり、それまでの反復の行は残り、後の反復は実行されません。SAVE EXCEPTIONS、その中の RETURNING INTO、空のコレクションの VALUES OF、そのほかの範囲は拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
-- まだ拒否するもの：WHERE CURRENT OF、DATE の列の SELECT INTO から DATE の変数へ（DATE をテキストに入れるのは可）、レコードで数値、テキスト、日付以外の型の列、ORA-00904 とターゲット数以外のコンパイルのエラー。
+- FORALL（LR 23 第 13 章「FORALL Statement」）：INSERT、UPDATE、DELETE、MERGE が各添字について実行されます。反復変数は DML 文の中でコレクションの添字 `a(i)` としてだけ使え、配列としてバインドされます（ほかの場所ではその位置に PLS-00430、文の位置に PLS-00435。まったくないときは PLS-00435 だけ）。範囲は `low .. high`、コレクションの `INDICES OF` [BETWEEN]、PLS_INTEGER のコレクションの `VALUES OF` です。SQL%ROWCOUNT はすべての反復の行数です。エラーが起きると止まり、それまでの反復の行は残り、後の反復は実行されません。SQL%BULK_ROWCOUNT(i) は最後の FORALL の添字 i の反復の行数です（その範囲外は ORA-06532、FORALL の前は ORA-06531）。SAVE EXCEPTIONS、その中の RETURNING INTO、空のコレクションの VALUES OF、そのほかの範囲は拒否します（[evidence.md](evidence.md#plsql-static-sql)）。
+- 静的 SQL は DATE、TIMESTAMP、RAW、ROWID、BOOLEAN の変数と列を受け付けます（LR 23 第 4 章）：SELECT INTO、BULK COLLECT、RETURNING INTO はそれらをその型の変数に入れ（DATE と TIMESTAMP はデータベースの既定の書式、RAW は十六進の文字で 2n を超えると ORA-06502 "raw variable length too long"、ROWID はその文字、BOOLEAN）、RAW、DATE、BOOLEAN の変数は SQL の中でその型としてバインドされます。答えを使うときは値のテキストが同じように入り、保存サブプログラムも同じです（[evidence.md](evidence.md#plsql-static-sql)）。
+- ブロックのテキストのバインド変数は 8191 文字（32764 バイト）を持ちます：その `LENGTH(:1)` は 8191、SELECT INTO で列や ROWID を書き込み、`WHERE ROWID = :1` は ORA-01410、`WHERE DUMMY = :1` は ORA-01722、空白で 8191 文字にした日付のテキストを DATE 変数に入れるとその日付と等しくなります（[evidence.md](evidence.md#plsql-static-sql)）。
+- まだ拒否するもの：WHERE CURRENT OF、数値、テキスト、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN 以外の型の列や変数、レコードで数値、テキスト、日付以外の型の列、ORA-00904 とターゲット数以外のコンパイルのエラー。
 
 カーソルと動的 SQL はインタープリターで扱われます（LR 23 の第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause"、第 14 章の "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
 

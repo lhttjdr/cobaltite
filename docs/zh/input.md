@@ -966,7 +966,46 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 改前，逐个程序运行，共 330 秒：`in_java_with_the_database` 162 秒，`with_the_database_and_with_the_answers` 131 秒，`refused_with_the_database` 21 秒，`samples_of_the_guide` 9 秒，`host_length_with_the_database` 2.5 秒，`cobaltite-description` 的用例 2 秒。
 - 现在，全部同时运行：`apps/cobaltite-cli/tests/oracle` 24–30 秒，`cobaltite-description` 的用例 1 秒。
 
+### COBOL 常用的数据库
+
+COBOL 程序常用的数据存储、访问方式和过程语言（如有）：
+
+| 数据库 | COBOL 的访问方式 | 过程语言 |
+|---|---|---|
+| Oracle | Pro\*COBOL（`EXEC SQL`） | PL/SQL |
+| Db2 for z/OS 与 Db2 LUW | COBOL 的 SQL 预编译器 | SQL PL |
+| Informix | ESQL/COBOL | SPL |
+| PostgreSQL | GnuCOBOL 经 OCESQL；ODBC 或 JDBC | PL/pgSQL（以及其它 PL/\*） |
+| MySQL、MariaDB | OCESQL；ODBC 或 JDBC | 存储程序（SQL/PSM 风格） |
+| SQL Server、Sybase | Micro Focus OpenESQL（ODBC），T-SQL 方言 | T-SQL |
+| SQLite | GnuCOBOL 等经 SQL 接口或扩展 | 无自己的过程语言 |
+| IMS | COBOL 调用 DL/I | 无（DL/I，不是 SQL） |
+| IDMS | IDMS COBOL 方言的 DML | 无（其 DML） |
+| CICS 下的 VSAM；Micro Focus、ACUCOBOL-GT Vision 和 RM/COBOL 文件 | 文件 I/O 与运行时调用 | 无 |
+| Fujitsu NetCOBOL、Hitachi COBOL2002 | 经 ODBC 或 JDBC 访问上述数据库；Hitachi 另有 HiRDB | 随数据库 |
+
+Cobaltite 的 PL/SQL 解释器只覆盖 Oracle 的 PL/SQL，即 Pro\*COBOL 的块。它不执行其他数据库的过程语言：Db2 SQL PL 以及 Informix、Teradata SPL 是各自的语言；经 OpenESQL 的 T-SQL 是 Micro Focus OpenESQL 的 SQL（见下文“OpenESQL”）；PostgreSQL 的 PL/pgSQL 与 MySQL 的存储程序不由 Cobaltite 解释；ISO/IEC 9075-4（SQL/PSM）这一标准过程语言也不是上述任何一种数据库的现成语言。
+
+如果要做读懂、运行、测试各地 COBOL 程序的泛用工具，按 COBOL 程序的使用量，支持顺序为：
+
+1. Oracle PL/SQL（Pro\*COBOL）：即本仓库的解释器，覆盖过程、函数、包、游标、集合和块内静态 SQL。
+2. Db2 SQL PL（Db2 for z/OS 与 Db2 LUW）：大型机 COBOL 的第一大 SQL 数据库；复合语句、异常处理、游标、动态 SQL 与 PL/SQL 相近，但语义、SQLCODE 和 SQLSTATE 是 Db2 的，因此应作为独立解释器，而不是 PL/SQL 解释器的一个模式。
+3. Micro Focus OpenESQL 及其选项和 SQL Server 接受的 T-SQL：这是预编译器的 SQL 与语句（见下文“OpenESQL”），不是过程语言；T-SQL 解释器只做 COBOL 会调用的存储过程（变量、IF/WHILE、TRY/CATCH、函数、临时表），并以实测需求为准逐步扩大。
+4. Informix SPL（ESQL/COBOL）：Informix 的存储过程，旧金融系统仍有使用。
+5. PostgreSQL 的 PL/pgSQL，然后是 MySQL/MariaDB 的存储程序：COBOL 中较少，多见于迁移到开源数据库的项目。
+6. ISO/IEC 9075-4（SQL/PSM）：没有数据库原样运行它，只作为标准的参照。
+7. IMS DL/I、IDMS DML，以及 VSAM 和厂商文件（Micro Focus、ACUCOBOL-GT Vision、RM/COBOL）：不是过程语言；泛用工具需要的是它们的调用、DML 方言和文件语义，CICS 与 IMS 等章节及输入说明已有描述。
+
+Pro\*COBOL 这一层（宿主变量、SQLCA、答案、嵌入 SQL）是共用的；每种过程语言各自一个 crate，按各自数据库的手册和错误码实现。本仓库用 Oracle Database Free 23.26.4 对照；PostgreSQL 和 MySQL/MariaDB 可以作为开源数据库运行对照；Db2、SQL Server、Informix 和大型机系统按各自手册、错误码和真实程序样本实现。
+
 ### PL/SQL 解释器
+
+PL/SQL 是 Oracle 对其过程语言（procedural SQL）的专名，不是通用术语；下文的 `plsql = "interpreter"` 只针对 Oracle 的 PL/SQL。SQL 标准的过程语言是 SQL/PSM（ISO/IEC 9075-4），其他数据库各有名称：
+
+- PostgreSQL：PL/pgSQL（另有 PL/Python、PL/Perl、PL/Tcl 等，统称 PL/*）；
+- SQL Server 与 Sybase：T-SQL，存储过程属于该语言的一部分；
+- Db2：SQL PL；MySQL 与 MariaDB：存储程序（stored programs / stored routines），风格接近 SQL/PSM；
+- Informix：SPL（也支持 SQL/PSM）；Teradata：SPL；SAP HANA：SQLScript；Snowflake：Snowflake Scripting；BigQuery：GoogleSQL scripting。
 
 `plsql = "interpreter"` 时，由 Cobaltite 自己的解释器（crates/cobaltite-plsql）代替数据库执行 PL/SQL 块：
 
@@ -1001,12 +1040,14 @@ plsql = "interpreter"
   ```
 
 - 带 `columns` 的答案（见下文的 `DESCRIBE OUTPUT`）也告诉没有数据库时 SQL 查询的列：表（`SELECT * FROM T`）、显式游标和游标 FOR 循环隐式记录的 `%ROWTYPE` 从它取得字段。没有这样的答案时 `%ROWTYPE` 带着原因被拒绝。
-- SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。
+- SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。列数与目标数不同时，在目标之后的记号（FROM、WHERE 或分号）处报 ORA-00947 或 ORA-00913。
 - 带 WITH 子句的 SELECT INTO 是查询，WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。LOCK TABLE 和 SET TRANSACTION 不改变行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，用答案时也不需要 `row-count`。编译块时由数据库解析这两条语句；SET TRANSACTION 不是事务中的第一条语句时数据库报 ORA-01453（[evidence.md](evidence.md#plsql-static-sql)）。
 - BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”）：查询返回全部行，这些行替换每个集合的元素（关联数组失去原有的下标；null 的嵌套表或 varray 被初始化）。没有行时不引发异常：集合为空，结果为 not found。SQL%ROWCOUNT 是行数。列像赋值一样转换为元素类型（数字放入 VARCHAR2，表示数字的文本放入 NUMBER）。整个宿主表 `:T` 和任何集合一样作为目标。以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并带 ORA-03056 和 Statement ignored；不是集合的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
 - INSERT、UPDATE 和 DELETE 的 RETURNING ... INTO（LR 23 第 14 章“RETURNING INTO Clause”）：值像赋值一样转换后放入变量、记录或宿主变量。没有行时目标保持原值，SQL%ROWCOUNT 为 0；多于一行时是 TOO_MANY_ROWS（ORA-01422，带“DML Returning: Too many rows”），语句的修改像失败的 PL/SQL 语句一样被撤销，SQL%ROWCOUNT 是该语句处理的行数。数据库收到 `RETURNING expr INTO :placeholders`，并把值返回。未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都带 ORA-03057；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，记录的字段数也一样。多于一个记录目标、RETURNING INTO 的 BULK COLLECT，以及数字、文本和日期以外类型的目标被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
-- FORALL（LR 23 第 13 章“FORALL Statement”）：INSERT、UPDATE、DELETE 或 MERGE 对每个下标执行一次；迭代变量在 DML 语句中只能作为集合的下标 `a(i)` 使用，它以数组绑定（在其他地方，在它处报 PLS-00430，在语句处报 PLS-00435；完全没有时只报 PLS-00435）。范围是 `low .. high`、集合的 `INDICES OF` [BETWEEN]，或 PLS_INTEGER 集合的 `VALUES OF`。SQL%ROWCOUNT 是所有迭代的行数；出错时停止，保留之前迭代的行，不执行之后的迭代。SAVE EXCEPTIONS、其中的 RETURNING INTO、空集合的 VALUES OF 以及其他范围被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
-- 仍然拒绝：WHERE CURRENT OF；DATE 列的 SELECT INTO 到 DATE 变量（DATE 放入文本已支持）；记录中数字、文本和日期以外类型的列；以及 ORA-00904 和目标数以外的编译错误。
+- FORALL（LR 23 第 13 章“FORALL Statement”）：INSERT、UPDATE、DELETE 或 MERGE 对每个下标执行一次；迭代变量在 DML 语句中只能作为集合的下标 `a(i)` 使用，它以数组绑定（在其他地方，在它处报 PLS-00430，在语句处报 PLS-00435；完全没有时只报 PLS-00435）。范围是 `low .. high`、集合的 `INDICES OF` [BETWEEN]，或 PLS_INTEGER 集合的 `VALUES OF`。SQL%ROWCOUNT 是所有迭代的行数；出错时停止，保留之前迭代的行，不执行之后的迭代。SQL%BULK_ROWCOUNT(i) 给出最后一次 FORALL 中下标为 i 的迭代的行数（超出其范围是 ORA-06532，任何 FORALL 之前是 ORA-06531）。SAVE EXCEPTIONS、其中的 RETURNING INTO、空集合的 VALUES OF 以及其他范围被拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
+- 静态 SQL 接受 DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的变量和列（LR 23 第 4 章）：SELECT INTO、BULK COLLECT 和 RETURNING INTO 把它们放入这些类型的变量（DATE 或 TIMESTAMP 用数据库的默认格式；RAW 为十六进制字符，超过 2n 时是 ORA-06502 "raw variable length too long"；ROWID 为其字符；BOOLEAN），RAW、DATE 和 BOOLEAN 变量在 SQL 中按这些类型绑定。用答案时值的文本以同样方式放入变量，存储子程序也一样（[evidence.md](evidence.md#plsql-static-sql)）。
+- 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](evidence.md#plsql-static-sql)）。
+- 仍然拒绝：WHERE CURRENT OF；数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量；记录中数字、文本和日期以外类型的列；以及 ORA-00904 和目标数以外的编译错误。
 
 游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
 

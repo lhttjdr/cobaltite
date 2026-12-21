@@ -1216,6 +1216,7 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let toml = answer("UPDATE T SET S = 'x'", "sqlcode = 0\nrow-count = 3");
     let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; :N := SQL%ROWCOUNT; END;}. DISPLAY N.");
     assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+
     // SELECT INTO with a WITH clause, LOCK TABLE and SET TRANSACTION (LR 23, 7.1, 7.2): the
     // answers have them by their text, and neither LOCK TABLE nor SET TRANSACTION changes rows.
     let with_sql = "SQL{EXECUTE BEGIN WITH W AS (SELECT S FROM T WHERE K = 1) SELECT S INTO :NAME FROM W; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
@@ -1250,6 +1251,12 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let forall = "SQL{EXECUTE DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN FORALL i IN 1 .. 2 DELETE FROM T WHERE K = a(i); :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
     let (out, result, _) = run(&answer("DELETE FROM T WHERE K = a(i)", "repeat = true\nsqlcode = 0\nrow-count = 1"), forall);
     assert_eq!((out.as_str(), result), ("+0002\n", Ok(0)));
+    // Columns of DATE and RAW into variables of those types from the answers (LR 23, ch. 4):
+    // the answer gives them as texts of the database, which fit the variables.
+    let types = "SQL{EXECUTE DECLARE vd DATE; vr RAW(3); BEGIN SELECT D, R INTO vd, vr FROM T WHERE K = 1; :N := CASE WHEN vd = DATE '2024-01-31' THEN 1 ELSE 0 END; :I := LENGTH(vr); END;}. DISPLAY N I.";
+    let toml = answer("SELECT D, R INTO vd, vr FROM T WHERE K = 1", "rows = [['31-JAN-24', 'A1B2C3']]");
+    let (out, result, _) = run(&toml, types);
+    assert_eq!((out.as_str(), result), ("+0001+0006\n", Ok(0)));
     // Without an answer it is refused; a variable of PL/SQL in the statement is a bind
     // variable of the answers, by its name in `with`.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
