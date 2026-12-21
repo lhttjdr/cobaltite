@@ -530,13 +530,46 @@ impl Machine<'_> {
         }
     }
 
-    /// The subprogram of a stored package of a name `package.member`.
-    fn package_member(&self, name: &[Name]) -> Option<(usize, Subprogram)> {
-        let [package, member] = name else { return None };
-        let pi = self.session.stored.package_index(&package.text)?;
-        let state = self.session.stored.packages[pi].state.as_ref()?;
-        let sub = state.subprograms.iter().rev().find(|s| s.name.text == member.text)?.clone();
-        Some((pi, sub))
+    /// The subprograms of a stored package of a name `package.member` which its specification
+    /// declares: those which the body keeps to itself cannot be called from outside (measured:
+    /// PLS-00302 at the member).
+    fn package_members(&self, name: &[Name]) -> Vec<Subprogram> {
+        let [package, member] = name else { return Vec::new() };
+        let Some(pi) = self.session.stored.package_index(&package.text) else { return Vec::new() };
+        let pkg = &self.session.stored.packages[pi];
+        let Some(state) = pkg.state.as_ref() else { return Vec::new() };
+        state
+            .subprograms
+            .iter()
+            .filter(|s| s.name.text == member.text && spec_declares(&pkg.spec, s))
+            .cloned()
+            .collect()
+    }
+
+    /// The PROCEDUREs and FUNCTIONs of a name which a block calls: those of the innermost block
+    /// which declares any of the name, or the stored ones of the session.
+    fn subprograms(&self, name: &[Name]) -> Vec<Subprogram> {
+        let [one] = name else { return Vec::new() };
+        for frame in self.frames.iter().rev() {
+            if frame.aliases.iter().any(|(n, _)| *n == one.text) || frame.variables.iter().any(|v| v.name == one.text) {
+                return Vec::new();
+            }
+            let found: Vec<Subprogram> = frame.subprograms.iter().filter(|s| s.name.text == one.text).cloned().collect();
+            if !found.is_empty() {
+                return found;
+            }
+        }
+        self.session.stored.subprograms(&one.text).into_iter().cloned().collect()
+    }
+
+    /// The PROCEDUREs and FUNCTIONs which a call of `name` finds: a local or stored subprogram of
+    /// one name, or the subprograms of a stored package `package.member`.
+    fn callables(&self, name: &[Name]) -> Vec<Subprogram> {
+        match name {
+            [_] => self.subprograms(name),
+            [_, _] => self.package_members(name),
+            _ => Vec::new(),
+        }
     }
 
     /// The frame of a stored package in whose body its subprograms run: the package's variables
@@ -554,21 +587,6 @@ impl Machine<'_> {
         scope.subprograms = state.subprograms.clone();
         scope.aliases = state.variables.iter().enumerate().map(|(i, v)| (v.name.clone(), Place::Package { package: pi, at: i })).collect();
         Ok(scope)
-    }
-
-    /// The local PROCEDURE or FUNCTION of a name, from the innermost block, unless a variable of
-    /// that block has the name first.
-    fn subprogram(&self, name: &[Name]) -> Option<Subprogram> {
-        let [one] = name else { return None };
-        for frame in self.frames.iter().rev() {
-            if frame.aliases.iter().any(|(n, _)| *n == one.text) || frame.variables.iter().any(|v| v.name == one.text) {
-                return None;
-            }
-            if let Some(s) = frame.subprograms.iter().rev().find(|s| s.name.text == one.text) {
-                return Some(s.clone());
-            }
-        }
-        self.session.stored.subprogram(&one.text).cloned()
     }
 
     fn variable(&self, p: Place) -> &Variable {
@@ -717,6 +735,10 @@ fn comparable(l: Family, r: Family) -> bool {
     l == r || (l == Family::Text || r == Family::Text) && l != Family::Boolean && r != Family::Boolean
 }
 
+fn return_family(m: &Machine, sub: &Subprogram) -> Option<Family> {
+    sub.return_type.as_ref().and_then(|t| m.declared_type(t).ok()).map(|(ty, _)| ty.family())
+}
+
 /// The family of the value of an expression, as far as the compiler knows it: `None` for NULL,
 /// which fits any, and where it is not known before it runs.
 fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
@@ -733,30 +755,14 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Name(n) => match m.find(n) {
             Some(p) => Some(m.variable(p).data_type.family()),
             None => sql_function(m, n).map(|(_, f)| f).or_else(|| {
-                m.subprogram(n)
-                    .filter(|s| s.kind == SubprogramKind::Function)
-                    .and_then(|s| s.return_type)
-                    .and_then(|t| m.declared_type(&t).ok())
-                    .map(|(ty, _)| ty.family())
-                    .or_else(|| {
-                        m.package_member(n)
-                            .filter(|(_, s)| s.kind == SubprogramKind::Function)
-                            .and_then(|(_, s)| s.return_type)
-                            .and_then(|t| m.declared_type(&t).ok())
-                            .map(|(ty, _)| ty.family())
-                    })
+                let candidates = m.callables(n);
+                resolve_overload(m, &candidates, &[], true).ok().and_then(|(i, _)| return_family(m, &candidates[i]))
             }),
         },
-        ExprKind::Call { name, .. } if m.subprogram(name).is_some() => m
-            .subprogram(name)
-            .and_then(|s| s.return_type)
-            .and_then(|t| m.declared_type(&t).ok())
-            .map(|(ty, _)| ty.family()),
-        ExprKind::Call { name, .. } if m.package_member(name).is_some() => m
-            .package_member(name)
-            .and_then(|(_, s)| s.return_type)
-            .and_then(|t| m.declared_type(&t).ok())
-            .map(|(ty, _)| ty.family()),
+        ExprKind::Call { name, arguments } if !m.callables(name).is_empty() => {
+            let candidates = m.callables(name);
+            resolve_overload(m, &candidates, arguments, true).ok().and_then(|(i, _)| return_family(m, &candidates[i]))
+        }
         ExprKind::Call { name, .. } if sql_function(m, name).is_some() => sql_function(m, name).map(|(_, f)| f),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
@@ -929,6 +935,260 @@ fn argument_show(m: &Machine, e: &Expr) -> String {
     }
 }
 
+/// The type of an argument or a parameter as overload resolution sees it (LR 23, ch. 8,
+/// "Overloading Subprogram Names" and "Overload Errors"; ch. 9, "Static Subprogram References"):
+/// the numeric types which convert to one another, the text types, which Oracle does not tell
+/// apart (measured: CHAR and VARCHAR2 overloads make every call PLS-00307), and the others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MatchType {
+    Null,
+    PlsInteger,
+    Number,
+    Text,
+    Boolean,
+    Date,
+    Timestamp,
+    /// 0 for INTERVAL YEAR TO MONTH, 1 for INTERVAL DAY TO SECOND.
+    Interval(u8),
+    Composite(Family),
+    Other,
+}
+
+fn match_type_of_type(t: &Type) -> MatchType {
+    match t {
+        Type::Integer { .. } => MatchType::PlsInteger,
+        Type::Number { .. } => MatchType::Number,
+        Type::Varchar2 { .. } | Type::Char { .. } => MatchType::Text,
+        Type::Boolean => MatchType::Boolean,
+        Type::Date => MatchType::Date,
+        Type::Timestamp { .. } => MatchType::Timestamp,
+        Type::YearMonth { .. } => MatchType::Interval(0),
+        Type::DaySecond { .. } => MatchType::Interval(1),
+        Type::Record(r) => MatchType::Composite(Family::Composite(r.id)),
+        Type::Collection(c) => MatchType::Composite(Family::Composite(c.id)),
+    }
+}
+
+fn match_type_of_param(m: &Machine, p: &Parameter) -> Option<MatchType> {
+    let name = p.data_type.name.last()?.text.as_str();
+    Some(match name {
+        "PLS_INTEGER" | "BINARY_INTEGER" | "SIMPLE_INTEGER" | "NATURAL" | "NATURALN" | "POSITIVE" | "POSITIVEN" | "SIGNTYPE" => MatchType::PlsInteger,
+        "INTEGER" | "INT" | "SMALLINT" => MatchType::Number,
+        "NUMBER" | "DECIMAL" | "DEC" | "NUMERIC" => MatchType::Number,
+        "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" => MatchType::Text,
+        "BOOLEAN" => MatchType::Boolean,
+        "DATE" => MatchType::Date,
+        "TIMESTAMP" => MatchType::Timestamp,
+        "INTERVAL YEAR TO MONTH" => MatchType::Interval(0),
+        "INTERVAL DAY TO SECOND" => MatchType::Interval(1),
+        _ => match m.declared_type(&p.data_type) {
+            Ok((t, _)) => match_type_of_type(&t),
+            Err(_) => return None,
+        },
+    })
+}
+
+fn match_type_of_family(f: Family) -> MatchType {
+    match f {
+        Family::Number => MatchType::Number,
+        Family::Text => MatchType::Text,
+        Family::Boolean => MatchType::Boolean,
+        Family::Datetime => MatchType::Date,
+        Family::YearMonth => MatchType::Interval(0),
+        Family::DaySecond => MatchType::Interval(1),
+        Family::Composite(id) => MatchType::Composite(Family::Composite(id)),
+    }
+}
+
+fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
+    match &e.kind {
+        ExprKind::Null => MatchType::Null,
+        ExprKind::Number(n) => {
+            let small = n.bytes().all(|b| b.is_ascii_digit())
+                && Number::parse(n).and_then(|v| v.as_integer()).is_some_and(|i| i <= i32::MAX as i64);
+            if small {
+                MatchType::PlsInteger
+            } else {
+                MatchType::Number
+            }
+        }
+        ExprKind::Text(_) => MatchType::Text,
+        ExprKind::Boolean(_) => MatchType::Boolean,
+        ExprKind::Datetime { timestamp, .. } => {
+            if *timestamp {
+                MatchType::Timestamp
+            } else {
+                MatchType::Date
+            }
+        }
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => MatchType::Interval(0),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => MatchType::Interval(1),
+        ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
+        ExprKind::Name(n) => match m.find(n) {
+            Some(p) => match_type_of_type(&m.variable(p).data_type),
+            None => family_of(m, e).map(match_type_of_family).unwrap_or(MatchType::Other),
+        },
+        ExprKind::Unary(Unary::Plus | Unary::Minus, v) => {
+            if let ExprKind::Number(n) = &v.kind {
+                let integral = n.bytes().all(|b| b.is_ascii_digit());
+                let limit = if matches!(e.kind, ExprKind::Unary(Unary::Minus, _)) { 2_147_483_648i128 } else { 2_147_483_647i128 };
+                if integral && Number::parse(n).and_then(|x| x.as_integer()).is_some_and(|i| (i as i128) <= limit) {
+                    return MatchType::PlsInteger;
+                }
+            }
+            match_type_of_expr(m, v)
+        }
+        _ => family_of(m, e).map(match_type_of_family).unwrap_or(MatchType::Other),
+    }
+}
+
+/// How well an argument of a type fits a parameter of another, as Oracle ranks them: 0 exact, 1
+/// a conversion within its family (or a subtype), 2 the other implicit conversions; `None` when
+/// it does not convert. Measured on Oracle Database Free 23.26.4: a literal 1 matches PLS_INTEGER
+/// exactly and INTEGER and NUMBER both at 1 (ambiguous); 1.5 matches NUMBER; a CHAR or
+/// VARCHAR2 matches both CHAR and VARCHAR2 at 0; NULL matches any at 0; a DATE matches VARCHAR2
+/// at 1.
+fn match_rank(actual: MatchType, param: MatchType) -> Option<u8> {
+    use MatchType::*;
+    if actual == Null {
+        return Some(0);
+    }
+    match (actual, param) {
+        (PlsInteger, PlsInteger) => Some(0),
+        (PlsInteger, Number) => Some(1),
+        (PlsInteger, Text) => Some(2),
+        (Number, Number) => Some(0),
+        (Number, PlsInteger) => Some(1),
+        (Number, Text) => Some(2),
+        (Text, Text) => Some(0),
+        (Text, Number | Date | Timestamp) => Some(1),
+        (Text, Interval(_)) => Some(2),
+        (Date, Date) => Some(0),
+        (Date, Timestamp | Text) => Some(1),
+        (Timestamp, Timestamp) => Some(0),
+        (Timestamp, Date | Text) => Some(1),
+        (Boolean, Boolean) => Some(0),
+        (Interval(x), Interval(y)) if x == y => Some(0),
+        (Composite(f), Composite(g)) if f == g => Some(0),
+        _ => None,
+    }
+}
+
+/// Why a call of an overloaded name has no one subprogram.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResolveError {
+    /// PLS-00306: no overload has these arguments.
+    NoMatch,
+    /// PLS-00307: more than one does.
+    Ambiguous,
+    /// PLS-00703: a parameter given twice.
+    Multiple,
+    /// PLS-00312: a positional argument after a named one.
+    PositionalAfterNamed(usize),
+}
+
+/// Chooses the overload of `candidates` of the kind (a FUNCTION when `want_function`) whose
+/// parameters fit the arguments best: by the argument mapping of named and positional arguments,
+/// with defaults, and the sum of the ranks of each argument; the lowest sum wins, and two the
+/// same are PLS-00307. Parameter modes do not take part (measured: overloads differing only in
+/// IN, OUT and IN OUT give PLS-00307 for every call).
+fn resolve_overload(m: &Machine, candidates: &[Subprogram], arguments: &[Expr], want_function: bool) -> Result<(usize, Vec<Option<usize>>), ResolveError> {
+    let mut best: Option<(u64, usize, Vec<Option<usize>>)> = None;
+    let mut ties = 0usize;
+    let mut syntax: Option<ResolveError> = None;
+    for (ci, sub) in candidates.iter().enumerate() {
+        if (sub.kind == SubprogramKind::Function) != want_function {
+            continue;
+        }
+        let assigned = match match_arguments(sub, arguments) {
+            Ok(a) => a,
+            Err(ArgProblem::Wrong) => continue,
+            Err(ArgProblem::Multiple) => {
+                if syntax.is_none() {
+                    syntax = Some(ResolveError::Multiple);
+                }
+                continue;
+            }
+            Err(ArgProblem::PositionalAfterNamed(i)) => {
+                if syntax.is_none() {
+                    syntax = Some(ResolveError::PositionalAfterNamed(i));
+                }
+                continue;
+            }
+        };
+        let mut total = 0u64;
+        let mut fits = true;
+        for (pi, p) in sub.parameters.iter().enumerate() {
+            let Some(ai) = assigned[pi] else { continue };
+            let Some(param) = match_type_of_param(m, p) else {
+                fits = false;
+                break;
+            };
+            let actual = match_type_of_expr(m, argument_value(&arguments[ai]));
+            match match_rank(actual, param) {
+                Some(r) => total += u64::from(r),
+                None => {
+                    fits = false;
+                    break;
+                }
+            }
+        }
+        if !fits {
+            continue;
+        }
+        match &best {
+            Some((t, _, _)) if total == *t => ties += 1,
+            Some((t, _, _)) if total > *t => {}
+            _ => {
+                best = Some((total, ci, assigned));
+                ties = 1;
+            }
+        }
+    }
+    match best {
+        None => Err(syntax.unwrap_or(ResolveError::NoMatch)),
+        Some((_, _, _)) if ties > 1 => Err(ResolveError::Ambiguous),
+        Some((_, ci, assigned)) => Ok((ci, assigned)),
+    }
+}
+
+/// Whether a package specification declares this subprogram of a body (by its signature).
+fn spec_declares(spec: &Option<Vec<Declaration>>, sub: &Subprogram) -> bool {
+    spec.as_ref().is_some_and(|declarations| {
+        declarations.iter().any(|d| match d {
+            Declaration::Subprogram(s) => s.name.text == sub.name.text && same_signature(s, sub),
+            _ => false,
+        })
+    })
+}
+
+/// A duplicate of the same signature in a package specification: PLS-00305, and the compilation
+/// of the specification ends (measured: Oracle Database Free 23.26.4 gives "PLS-00305: previous
+/// use of 'P' (at line 2) conflicts with this use" and "PL/SQL: Compilation unit analysis
+/// terminated").
+fn package_spec_duplicate(declarations: &[Declaration]) -> Option<Compiled> {
+    let subs: Vec<&Subprogram> = declarations
+        .iter()
+        .filter_map(|d| match d {
+            Declaration::Subprogram(s) => Some(s),
+            _ => None,
+        })
+        .collect();
+    for (i, b) in subs.iter().enumerate() {
+        for a in &subs[..i] {
+            if a.name.text == b.name.text && same_signature(a, b) {
+                return Some(Compiled {
+                    at: b.at,
+                    pls: 305,
+                    message: format!("previous use of '{}' (at line {}) conflicts with this use", b.name.text, a.at.line),
+                    then: Then::Terminated,
+                });
+            }
+        }
+    }
+    None
+}
+
 /// The compilation: the names which are not declared, and what may not be assigned. It declares
 /// the variables as it goes, with no values, and takes them away after.
 struct Checker<'m, 's, 'a> {
@@ -952,6 +1212,9 @@ struct Checker<'m, 's, 'a> {
     /// declare section whose subprogram encloses it: a call of one of them is PLS-00313
     /// (measured).
     later: Vec<Vec<String>>,
+    /// A package body: a subprogram of its specification without a body is PLS-00323, not
+    /// PLS-00328 as a forward declaration of a block (measured).
+    package_body: bool,
 }
 
 /// What a RETURN statement is inside: the anonymous block, a procedure, or a function with the
@@ -1027,7 +1290,7 @@ impl<'a> Checker<'_, '_, 'a> {
     /// PLS-00703 at the call for a parameter given twice; PLS-00312 at a positional argument after
     /// a named one; PLS-00363 at an argument of an OUT or IN OUT parameter which is no target;
     /// PLS-00221 for a function called as a statement, PLS-00222 for a procedure as a value.
-    fn user_call(&mut self, sub: &Subprogram, name: &[Name], arguments: &[Expr], call_at: Pos, then: Then, operands: bool) {
+    fn user_call(&mut self, candidates: &[Subprogram], name: &[Name], arguments: &[Expr], call_at: Pos, then: Then, operands: bool, want_function: bool) {
         let shown = name[name.len() - 1].text.clone();
         let at_arg = |e: &Expr| e.at;
         if operands {
@@ -1044,24 +1307,57 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.op_types(v, then.clone());
             }
         }
-        let assigned = match match_arguments(sub, arguments) {
-            Ok(a) => a,
-            Err(ArgProblem::Wrong) => {
-                self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then });
-                return;
+        let kinds: Vec<&Subprogram> = candidates.iter().filter(|s| (s.kind == SubprogramKind::Function) == want_function).collect();
+        if kinds.is_empty() {
+            if want_function {
+                self.errors.push(Compiled { at: call_at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then });
+            } else {
+                self.errors.push(Compiled { at: call_at, pls: 221, message: format!("'{}' is not a procedure or is undefined", shown), then });
             }
-            Err(ArgProblem::Multiple) => {
-                self.errors.push(Compiled { at: call_at, pls: 703, message: "multiple instances of named argument in list".into(), then });
-                return;
-            }
-            Err(ArgProblem::PositionalAfterNamed(i)) => {
-                self.errors.push(Compiled { at: at_arg(&arguments[i]), pls: 312, message: "a positional parameter association may not follow a named association".into(), then });
-                return;
+            return;
+        }
+        let (chosen, assigned) = if kinds.len() == 1 {
+            let sub = kinds[0];
+            let assigned = match match_arguments(sub, arguments) {
+                Ok(a) => a,
+                Err(ArgProblem::Wrong) => {
+                    self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then });
+                    return;
+                }
+                Err(ArgProblem::Multiple) => {
+                    self.errors.push(Compiled { at: call_at, pls: 703, message: "multiple instances of named argument in list".into(), then });
+                    return;
+                }
+                Err(ArgProblem::PositionalAfterNamed(i)) => {
+                    self.errors.push(Compiled { at: at_arg(&arguments[i]), pls: 312, message: "a positional parameter association may not follow a named association".into(), then });
+                    return;
+                }
+            };
+            (sub, assigned)
+        } else {
+            match resolve_overload(self.m, candidates, arguments, want_function) {
+                Ok((idx, assigned)) => (&candidates[idx], assigned),
+                Err(ResolveError::NoMatch) => {
+                    self.errors.push(Compiled { at: call_at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then });
+                    return;
+                }
+                Err(ResolveError::Ambiguous) => {
+                    self.errors.push(Compiled { at: call_at, pls: 307, message: format!("too many declarations of '{shown}' match this call"), then });
+                    return;
+                }
+                Err(ResolveError::Multiple) => {
+                    self.errors.push(Compiled { at: call_at, pls: 703, message: "multiple instances of named argument in list".into(), then });
+                    return;
+                }
+                Err(ResolveError::PositionalAfterNamed(i)) => {
+                    self.errors.push(Compiled { at: at_arg(&arguments[i]), pls: 312, message: "a positional parameter association may not follow a named association".into(), then });
+                    return;
+                }
             }
         };
         let mut wrong_type = false;
         let mut targets: Vec<(Pos, String)> = Vec::new();
-        for (pi, p) in sub.parameters.iter().enumerate() {
+        for (pi, p) in chosen.parameters.iter().enumerate() {
             let Some(ai) = assigned[pi] else { continue };
             let value = argument_value(&arguments[ai]);
             let want = self.m.declared_type(&p.data_type).ok().map(|(ty, _)| ty.family());
@@ -1136,7 +1432,7 @@ impl<'a> Checker<'_, '_, 'a> {
             return n;
         }
         match &e.kind {
-            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && self.m.subprogram(n).is_none() && self.m.package_member(n).is_none() => Some(&n[0]),
+            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && self.m.callables(n).is_empty() => Some(&n[0]),
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
             ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
@@ -1245,11 +1541,17 @@ impl<'a> Checker<'_, '_, 'a> {
             self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null, at: name.at });
         }
         // A forward declaration whose body is not in this declare section (measured: PLS-00328
-        // at its name, and no Statement ignored).
+        // at its name for a block, and no Statement ignored; PLS-00323 at the declaration of the
+        // package specification for a package body).
         if !self.terminated {
             let missing: Vec<(Pos, String)> = self.m.frames.last().map(|f| f.subprograms.iter().filter(|s| s.forward).map(|s| (s.name.at, s.name.text.clone())).collect()).unwrap_or_default();
             for (at, name) in missing {
-                self.errors.push(Compiled { at, pls: 328, message: format!("A subprogram body must be defined for the forward declaration of {name}."), then: Then::Nothing });
+                let (pls, message) = if self.package_body {
+                    (323, format!("subprogram or cursor '{name}' is declared in a package specification and must be defined in the package body"))
+                } else {
+                    (328, format!("A subprogram body must be defined for the forward declaration of {name}."))
+                };
+                self.errors.push(Compiled { at, pls, message, then: Then::Nothing });
             }
         }
         self.handlers.push(handlers);
@@ -1259,10 +1561,11 @@ impl<'a> Checker<'_, '_, 'a> {
     }
 
     /// A PROCEDURE or FUNCTION of the declarative part (measured: a second declaration of the
-    /// name in the same block is PLS-00305 at it, with "PL/SQL: Item ignored"; a forward
-    /// declaration is paired with its body).
+    /// same signature in the same block or package body is PLS-00305 at it, with "PL/SQL: Item
+    /// ignored"; other parameter types, modes, kind or return type are another overload, which
+    /// a forward declaration is paired with its body by its signature).
     fn subprogram_declaration(&mut self, sub: &'a Subprogram, later: Vec<String>) {
-        let (clash, existing) = {
+        let (clash, same) = {
             let frame = self.m.frames.last().unwrap();
             let clash = frame
                 .variables
@@ -1270,26 +1573,36 @@ impl<'a> Checker<'_, '_, 'a> {
                 .find(|v| v.name == sub.name.text)
                 .map(|v| v.at.line)
                 .or_else(|| frame.exceptions.iter().find(|e| e.name == sub.name.text).map(|e| e.at.line));
-            (clash, frame.subprograms.iter().position(|s| s.name.text == sub.name.text))
+            let same: Vec<(usize, bool, u32)> = frame
+                .subprograms
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.name.text == sub.name.text)
+                .map(|(i, s)| (i, s.forward, s.at.line))
+                .collect();
+            (clash, same)
         };
         if let Some(line) = clash {
             let message = format!("previous use of '{}' (at line {}) conflicts with this use", sub.name.text, line);
             self.errors.push(Compiled { at: sub.at, pls: 305, message, then: Then::ItemIgnored(sub.at) });
             return;
         }
-        if let Some(i) = existing {
-            let old = self.m.frames.last().unwrap().subprograms[i].clone();
-            if old.forward && !sub.forward && same_signature(&old, sub) {
+        let frame = self.m.frames.last().unwrap();
+        let forward = same.iter().find(|&&(i, is_forward, _)| is_forward && same_signature(&frame.subprograms[i], sub)).map(|&(i, _, _)| i);
+        let duplicate = same.iter().find(|&&(i, _, _)| same_signature(&frame.subprograms[i], sub)).map(|&(i, _, line)| (i, line));
+        if let Some(i) = forward {
+            if !sub.forward {
                 self.m.frames.last_mut().unwrap().subprograms[i] = sub.clone();
-            } else if old.forward && sub.forward && same_signature(&old, sub) {
-                return;
-            } else if same_signature(&old, sub) {
-                let message = format!("previous use of '{}' (at line {}) conflicts with this use", sub.name.text, old.at.line);
+            } else {
+                let line = same.iter().find(|&&(j, _, _)| j == i).map(|&(_, _, l)| l).unwrap_or(sub.at.line);
+                let message = format!("previous use of '{}' (at line {}) conflicts with this use", sub.name.text, line);
                 self.errors.push(Compiled { at: sub.at, pls: 305, message, then: Then::ItemIgnored(sub.at) });
                 return;
-            } else {
-                return self.refuse("overloaded subprograms".into());
             }
+        } else if let Some((_, line)) = duplicate {
+            let message = format!("previous use of '{}' (at line {}) conflicts with this use", sub.name.text, line);
+            self.errors.push(Compiled { at: sub.at, pls: 305, message, then: Then::ItemIgnored(sub.at) });
+            return;
         } else {
             self.m.frames.last_mut().unwrap().subprograms.push(sub.clone());
         }
@@ -1591,18 +1904,14 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Call { name, arguments } => {
                 // SQLCODE has no argument, and SQLERRM one number (measured: SQLCODE(1),
                 // SQLERRM(1, 2) and SQLERRM(TRUE) are PLS-00306 at the name).
-                if let Some(sub) = self.m.subprogram(name).or_else(|| self.m.package_member(name).map(|(_, s)| s)) {
+                let candidates = self.m.callables(name);
+                if !candidates.is_empty() {
                     let at = name[0].at;
                     let ignored_at = match &then {
                         Then::StatementIgnored(p) => *p,
                         _ => at,
                     };
-                    if sub.kind == SubprogramKind::Procedure {
-                        let shown = &name[name.len() - 1].text;
-                        self.errors.push(Compiled { at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
-                    } else {
-                        self.user_call(&sub, name, arguments, at, Then::StatementIgnored(ignored_at), false);
-                    }
+                    self.user_call(&candidates, name, arguments, at, Then::StatementIgnored(ignored_at), false, true);
                 } else if let Some((f, _)) = sql_function(self.m, name) {
                     let wrong = match f {
                         "SQLCODE" => true,
@@ -1620,6 +1929,8 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
+                } else if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
+                    self.errors.push(Compiled { at: name[1].at, pls: 302, message: format!("component '{}' must be declared", name[1].text), then: then.clone() });
                 } else if name.len() == 1
                     && self.m.find(name).is_none()
                     && !functions::is_function(self.m, name)
@@ -1645,13 +1956,9 @@ impl<'a> Checker<'_, '_, 'a> {
             // parentheses (measured: x := f); with a parameter it needs them, PLS-00306; a
             // procedure is no value, PLS-00222.
             ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() => {
-                if let Some(sub) = self.m.subprogram(n).or_else(|| self.m.package_member(n).map(|(_, s)| s)) {
-                    let shown = &n[n.len() - 1].text;
-                    if sub.kind == SubprogramKind::Procedure {
-                        self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
-                    } else if match_arguments(&sub, &[]).is_err() {
-                        self.errors.push(Compiled { at: e.at, pls: 306, message: format!("wrong number or types of arguments in call to '{shown}'"), then: then.clone() });
-                    }
+                let candidates = self.m.callables(n);
+                if !candidates.is_empty() {
+                    self.user_call(&candidates, n, &[], e.at, then.clone(), false, true);
                 }
             }
             ExprKind::Case { selector, whens, otherwise } => {
@@ -2093,13 +2400,10 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
             StatementKind::Call { name, arguments } => {
-                if let Some(sub) = self.m.subprogram(name).or_else(|| self.m.package_member(name).map(|(_, s)| s)) {
+                let candidates = self.m.callables(name);
+                if !candidates.is_empty() {
                     let ignored = Then::StatementIgnored(s.at);
-                    if sub.kind == SubprogramKind::Function {
-                        self.errors.push(Compiled { at: name[0].at, pls: 221, message: format!("'{}' is not a procedure or is undefined", sub.name.text), then: ignored });
-                    } else {
-                        self.user_call(&sub, name, arguments, name[0].at, ignored, true);
-                    }
+                    self.user_call(&candidates, name, arguments, name[0].at, ignored, true, false);
                     return;
                 }
                 // RAISE_APPLICATION_ERROR (LR 23, ch. 12, "RAISE_APPLICATION_ERROR Procedure"),
@@ -2110,6 +2414,10 @@ impl<'a> Checker<'_, '_, 'a> {
                     // packages this unit has (measured: PLS-00201 in the anonymous block and
                     // PLS-00313 in a procedure).
                     if packages::named(self.m, name).is_none() {
+                        if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
+                            self.errors.push(Compiled { at: name[1].at, pls: 302, message: format!("component '{}' must be declared", name[1].text), then: Then::StatementIgnored(s.at) });
+                            return;
+                        }
                         let first = &name[0];
                         let later = self.later.iter().rev().any(|l| l.iter().any(|n| *n == first.text));
                         let (pls, message) = if later {
@@ -2708,22 +3016,20 @@ impl Machine<'_> {
                     // completion" (measured; LR 23, ch. 14, "SQLCODE Function", "SQLERRM Function").
                     Some(("SQLCODE", _)) => Value::Number(Number::from_i32(self.handling.last().map_or(0, |r| r.sqlcode))),
                     Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), Raised::sqlerrm)),
-                    None => match self.subprogram(n) {
-                        Some(sub) => match self.call_subprogram(&sub, &[], e.at)? {
-                            Some(v) => v,
-                            None => return Err(Stop::Refused("a procedure used as a value, which the compilation refuses".into())),
-                        },
-                        None => {
-                            if let Some((_, sub)) = self.package_member(n) {
-                                match self.call_subprogram(&sub, &[], e.at)? {
+                    None => {
+                        let candidates = self.callables(n);
+                        if !candidates.is_empty() {
+                            match resolve_overload(self, &candidates, &[], true) {
+                                Ok((i, _)) => match self.call_subprogram(&candidates[i], &[], e.at)? {
                                     Some(v) => v,
                                     None => return Err(Stop::Refused("a procedure used as a value, which the compilation refuses".into())),
-                                }
-                            } else {
-                                return Err(Stop::Refused("a name which is not declared".into()));
+                                },
+                                Err(_) => return Err(Stop::Refused("a call of a function which the compilation refuses".into())),
                             }
+                        } else {
+                            return Err(Stop::Refused("a name which is not declared".into()));
                         }
-                    },
+                    }
                 },
             },
             ExprKind::Call { name, arguments } if sql_function(self, name).is_some() => self.sqlerrm_of(&arguments[0])?,
@@ -2919,16 +3225,13 @@ impl Machine<'_> {
             ExprKind::Call { name, arguments } if name.len() == 1 && ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str()) => {
                 self.conversion(&name[0].text, arguments, e.at)?
             }
-            ExprKind::Call { name, arguments } if self.subprogram(name).is_some() => {
-                let sub = self.subprogram(name).unwrap();
-                match self.call_subprogram(&sub, arguments, e.at)? {
-                    Some(v) => v,
-                    None => return Err(Stop::Refused("a procedure called as a function, which the compilation refuses".into())),
-                }
-            }
-            ExprKind::Call { name, arguments } if self.package_member(name).is_some() => {
-                let (_, sub) = self.package_member(name).unwrap();
-                match self.call_subprogram(&sub, arguments, e.at)? {
+            ExprKind::Call { name, arguments } if !self.callables(name).is_empty() => {
+                let candidates = self.callables(name);
+                let chosen = match resolve_overload(self, &candidates, arguments, true) {
+                    Ok((i, _)) => candidates[i].clone(),
+                    Err(_) => return Err(Stop::Refused("a call of a function which the compilation refuses".into())),
+                };
+                match self.call_subprogram(&chosen, arguments, e.at)? {
                     Some(v) => v,
                     None => return Err(Stop::Refused("a procedure called as a function, which the compilation refuses".into())),
                 }
@@ -3467,7 +3770,7 @@ impl Machine<'_> {
             let (name, t, constant, not_null, value) = match d {
                 Declaration::Variable { name, data_type, constant, not_null, value } => (name, data_type, constant, not_null, value),
                 Declaration::Subprogram(sub) => {
-                    if !sub.forward && !self.frames.last().is_some_and(|f| f.subprograms.iter().any(|s| s.name.text == sub.name.text)) {
+                    if !sub.forward {
                         self.frames.last_mut().unwrap().subprograms.push(sub.clone());
                     }
                     continue;
@@ -3700,13 +4003,13 @@ impl Machine<'_> {
                 let d = self.designate_call(name, arguments).unwrap();
                 self.method_statement(d, s.at)
             }
-            StatementKind::Call { name, arguments } if self.subprogram(name).is_some() => {
-                let sub = self.subprogram(name).unwrap();
-                self.call_subprogram(&sub, arguments, s.at).map(|_| ())
-            }
-            StatementKind::Call { name, arguments } if self.package_member(name).is_some() => {
-                let (_, sub) = self.package_member(name).unwrap();
-                self.call_subprogram(&sub, arguments, s.at).map(|_| ())
+            StatementKind::Call { name, arguments } if !self.callables(name).is_empty() => {
+                let candidates = self.callables(name);
+                let chosen = match resolve_overload(self, &candidates, arguments, false) {
+                    Ok((i, _)) => candidates[i].clone(),
+                    Err(_) => return Err(Stop::Refused("a call of a procedure which the compilation refuses".into())),
+                };
+                self.call_subprogram(&chosen, arguments, s.at).map(|_| ())
             }
             StatementKind::Call { name, arguments } if is_raise_application_error(name) && self.find(name).is_none() => {
                 Err(Stop::Raised(self.raise_application_error(arguments, s.at)?))
@@ -3957,13 +4260,21 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
     match parsed {
         Create::Subprogram(create) => {
             let mut sub = create.subprogram;
-            if !create.replace && session.stored.subprogram(&sub.name.text).is_some() {
+            if !create.replace && !session.stored.subprograms(&sub.name.text).is_empty() {
                 return Err(with_help(Failed::Database { code: 955, message: "ORA-00955: name is already used by an existing object".into() }, options));
             }
             let scope = session.stored.scope();
             sub.sql_scope = scope;
+            let mut root_subs: Vec<Subprogram> = session
+                .stored
+                .subprograms(&sub.name.text)
+                .into_iter()
+                .filter(|s| !(create.replace && same_signature(s, &sub)))
+                .cloned()
+                .collect();
+            root_subs.push(sub.clone());
             let mut m = Machine {
-                frames: vec![Frame { subprograms: vec![sub.clone()], ..Frame::default() }],
+                frames: vec![Frame { subprograms: root_subs, ..Frame::default() }],
                 binds: Vec::new(),
                 bind_names: HashMap::new(),
                 sql,
@@ -3977,7 +4288,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 return_types: Vec::new(),
             };
             {
-                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new() };
+                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false };
                 c.subprogram_body(&sub);
                 if let Some(why) = c.refused {
                     return Err(Failed::Refused(why));
@@ -4003,6 +4314,11 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
             }
             let spec = if package.body { session.stored.packages[existing.unwrap()].spec.clone() } else { Some(package.declarations.clone()) };
             let body = if package.body { Some(package.declarations.clone()) } else { existing.and_then(|i| session.stored.packages[i].body.clone()) };
+            if let Some(declarations) = &spec {
+                if let Some(err) = package_spec_duplicate(declarations) {
+                    return Err(with_help(ora_06550(&[err]), options));
+                }
+            }
             let (combined, built) = match (&spec, &body) {
                 (Some(spec), Some(body)) => {
                     let scope = session.stored.scope();
@@ -4052,16 +4368,34 @@ fn combine_package(name: &str, spec: &[Declaration], body: &[Declaration], scope
         }
     };
     let is_sub = |d: &Declaration| matches!(d, Declaration::Subprogram(_));
+    let spec_forwards: Vec<&Subprogram> = spec
+        .iter()
+        .filter_map(|d| match d {
+            Declaration::Subprogram(s) => Some(s),
+            _ => None,
+        })
+        .collect();
     let mut out = Vec::new();
     for d in spec.iter().chain(body.iter()) {
         if !is_sub(d) {
             out.push(mark(d));
         }
     }
-    for d in spec.iter().chain(body.iter()) {
+    for d in spec.iter() {
         if is_sub(d) {
             out.push(mark(d));
         }
+    }
+    for d in body.iter() {
+        if !is_sub(d) {
+            continue;
+        }
+        if let Declaration::Subprogram(sub) = d {
+            if sub.forward && spec_forwards.iter().any(|s| same_signature(s, sub)) {
+                continue;
+            }
+        }
+        out.push(mark(d));
     }
     out
 }
@@ -4092,7 +4426,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         return_types: Vec::new(),
     };
     {
-        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new() };
+        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), package_body: true };
         c.block(&block, None);
         if let Some(why) = c.refused {
             return Err(Failed::Refused(why));
@@ -4285,7 +4619,7 @@ fn executed(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mu
     let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), sql_scope: 0, rowcount: None, next_type, reserved, return_types: Vec::new() };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);
-    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new() };
+    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false };
     c.block(&block, None);
     if let Some(why) = c.refused {
         return Err(Failed::Refused(why));

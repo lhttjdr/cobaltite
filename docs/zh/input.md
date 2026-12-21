@@ -981,9 +981,10 @@ plsql = "interpreter"
 - 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。目前只支持 23，对照 Oracle AI Database 26ai Free（23.26.4）检查。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。
 - 块中的静态 SQL 也一样，交给数据库或答案（见下）。
 - 存储过程、函数和包（Pro\*COBOL 6-16 的 CREATE [OR REPLACE] PROCEDURE、FUNCTION、PACKAGE 和
-  PACKAGE BODY 以及 DROP）保存在连接的会话中：块调用它们，SQL 的 CALL 也运行它们
-  （[evidence.md](evidence.md#plsql-stored)）。含 SQL 语句的存储子程序或包、重载、NOCOPY 以及
-  OR REPLACE 和 EDITIONABLE 以外的 CREATE 子句予以拒绝。
+  PACKAGE BODY 以及 DROP）保存在连接的会话中：块调用它们，SQL 的 CALL 也运行它们，其中的 SQL
+  语句与块一样执行；重载按实参类型选择（[evidence.md](evidence.md#plsql-stored)、
+  [evidence.md](evidence.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
+  以外的 CREATE 子句予以拒绝。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。

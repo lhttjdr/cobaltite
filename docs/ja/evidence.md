@@ -477,11 +477,11 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
   - 前方宣言はシグネチャーで本体と組になります。本体のない前方宣言はその名前の位置で PLS-00328 で、Statement ignored は付きません。同じブロックで同じ名前を二度宣言すると二つ目の宣言の位置で PLS-00305 と "PL/SQL: Item ignored" で、一つ目の行番号を示します。
   - 同じ宣言部で後ろに宣言されたサブプログラムは前のサブプログラムからは見えません：その呼び出しは PLS-00313（"'Q' not declared in this scope"）です。どこにも宣言されていない名前の呼び出しは PLS-00201（"identifier 'Q' must be declared"）で、無名ブロックでもプロシージャーでも同じです。
   - END の後の名前はサブプログラムの名前でなければなりません：その位置で PLS-00113（"END identifier 'Q' must match 'P' at line 2, column 13"）です。
-  - オーバーロードされたサブプログラムは拒否します（未実装）。
+  - オーバーロードは次の次の節 "PL/SQL：Oracle Database Free 23.26 でのオーバーロードされたサブプログラム" にあります。
 - **エラー。**
   - どのハンドラーも取らないサブプログラムのエラーは、呼び出しごとに ORA-06512 の行を加えます：投げた所、呼び出し側の呼び出し、と続きます（実測：4、8、11 行目）。サブプログラムのハンドラーの中の `RAISE;` は、ブロックの中と同じく自分の行をほかの行の前に置きます。
   - RETURN なしで終わる関数は ORA-06503 "PL/SQL: function returned without value" で、行はまず最後の文の行、次に呼び出しの行です（実測）。
-- **未実装で拒否するもの：** オーバーロードされたサブプログラム、NOCOPY パラメーター、レコードやコレクションの一部である OUT・IN OUT の実引数、IS または AS と本体以外のサブプログラム宣言の形（DETERMINISTIC、LANGUAGE、EXTERNAL など）。
+- **未実装で拒否するもの：** NOCOPY パラメーター、レコードやコレクションの一部である OUT・IN OUT の実引数、IS または AS と本体以外のサブプログラム宣言の形（DETERMINISTIC、LANGUAGE、EXTERNAL など）。
 
 <a id="plsql-stored"></a>
 
@@ -499,7 +499,36 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 仕様で宣言した変数はセッションのパッケージ変数で、ブロックは `package.name` として見て、ブロックからブロックへ値を保ちます。本体のサブプログラムは名前でそれらを見て、パッケージの型、例外、サブプログラムも見ます。
   - CREATE PACKAGE BODY は、仕様と本体を合わせた宣言に対して本体のすべてのサブプログラムをコンパイルします。本体のない仕様のサブプログラムは前方宣言と同じく PLS-00328 です。
 - **SQL 文。** ストアド サブプログラムとパッケージ本体は、ブロックと同じ経路で静的 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）を実行します：接続があればデータベースが解析して実行し、なければ入力の記述の答えが実行します。CREATE は自身のテキストのスコープで各文を一度だけ解決し、呼び出しのたびにその解決結果を実行します。文の中の PL/SQL の名前（パラメーター、ローカル変数、パッケージ本体のパッケージ変数）はそのバインド変数で、答えの `with` でも名前で照合します。SELECT INTO の対象はパッケージ変数でもよく、パッケージ メンバーの SQL はそれを読み書きします。パッケージの型、例外、変数はそのサブプログラムのスコープのもので、PL/SQL、ハンドラー、SQL のいずれでも見えます。長さのない宣言やパラメーターの VARCHAR2 と CHAR は 32767 バイトと 1 として扱います（実測：DECLARE X VARCHAR2; とパラメーター P_NAME IN VARCHAR2 は Oracle Database Free 23.26.4 でコンパイルできる）。
-- **未実装で拒否するもの：** オーバーロードされたサブプログラム、NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型、およびブロックが拒否する静的 SQL（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+- **未実装で拒否するもの：** NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型、およびブロックが拒否する静的 SQL（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+
+<a id="plsql-overloads"></a>
+
+## PL/SQL：Oracle Database Free 23.26 でのオーバーロードされたサブプログラム
+
+ブロックの中、パッケージの仕様と本体、およびセッションのストアド サブプログラムで、同じ名前の複数の PROCEDURE と FUNCTION について、インタープリターは PL/SQL Language Reference 23 の第 8 章（"Overloading Subprogram Names"、"Overload Errors"）、第 9 章（"Static Subprogram References"）、第 15 章（"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/overloads.toml で、Oracle でも実行します。パッケージとストアドのものは tests/sessions.rs と Pro*COBOL のプログラム apps/cobaltite-cli/tests/oracle/overload.cbl で確かめ、後者は Oracle Database 上でも、そばでインタープリターが動くときにも実行します。
+
+- **何がオーバーロードで、何が重複か。**
+  - 同じ名前の二つの宣言は、引数の数またはその型かモードが違うとき、FUNCTION と PROCEDURE が同じ引数リストを持つとき、または二つの FUNCTION が戻り型だけ違うときに、別のオーバーロードです。これらはすべてコンパイルできます（実測）。
+  - 種類、戻り型、引数の型とモードがすべて同じ二つの宣言は重複で、二つ目の位置で PLS-00305 "previous use of 'P' (at line N) conflicts with this use" です。ブロックまたはパッケージ本体では続けて "PL/SQL: Item ignored"、パッケージの仕様ではコンパイルが終わります（"PL/SQL: Compilation unit analysis terminated"、0 行 0 列）。
+  - モード（IN、OUT、IN OUT）だけ、または戻り型だけが違うオーバーロードはコンパイルできますが、どの呼び出しもあいまいで PLS-00307 です（IN と OUT、OUT と IN OUT を変数とリテラルで、および NUMBER と VARCHAR2 を返す関数で実測）。
+- **呼び出しの選び方。**
+  - 文では PROCEDURE だけ、式では FUNCTION だけを考えます。両方が同じ引数リストを持つとき、`P(1);` はプロシージャーを、`x := P(1);` は関数を実行します（実測）。
+  - 各オーバーロードは、位置または名前（`name => value`）で引数を受け取り、省略した引数には既定値がなければなりません。既定値を使う候補も使わない候補と同じように競います：`P(X NUMBER)` と `P(X NUMBER, Y NUMBER := 2)` はどちらも `P(1)` に合い、PLS-00307 です。
+  - 各引数は各パラメーターに対して段階を持ちます：同じ型が 0、同じ族の中の変換またはサブタイプが 1、その他の暗黙変換が 2。合計が最も小さいオーバーロードが選ばれ、同じ合計が二つなら呼び出しの位置で PLS-00307 "too many declarations of 'P' match this call" と "PL/SQL: Statement ignored" です。どのオーバーロードも引数を受け取れないときは PLS-00306 "wrong number or types of arguments in call to 'P'" です。
+  - 実測した段階：
+    - `NUMBER` と `VARCHAR2`：`1` は NUMBER、`'a'` は VARCHAR2、DATE は VARCHAR2、NULL は PLS-00307。
+    - `PLS_INTEGER`（および `BINARY_INTEGER`）と `NUMBER`：`1` は PLS_INTEGER、`1.5` は NUMBER、`'1'` は NUMBER。PLS_INTEGER と INTEGER に `1` は PLS_INTEGER。
+    - オーバーロードでは `INTEGER` と `NUMBER` は同じ型です：`1`、`1.5`、NUMBER の変数、INTEGER の変数はすべて PLS-00307（実測）。
+    - `CHAR` と `VARCHAR2` は同じ型です：両方のオーバーロードでは CHAR・VARCHAR2 の変数、リテラル、数値、NULL はすべて PLS-00307。
+    - `DATE` と `TIMESTAMP`：DATE リテラルは DATE、TIMESTAMP リテラルは TIMESTAMP、テキスト `'2020-01-01'` は PLS-00307。NUMBER と DATE ではテキストは PLS-00307。
+    - BOOLEAN は NUMBER にも VARCHAR2 にも合わず PLS-00306。
+  - 名前付き引数は各オーバーロードのパラメーター名に従います：`P(A NUMBER, B VARCHAR2)` と `P(A VARCHAR2, B NUMBER)` では `P(A => 1, B => 'x')` も `P(B => 'x', A => 1)` も一つ目。`P(A NUMBER := 1, B NUMBER := 2)` と `P(A NUMBER, B VARCHAR2)` では `P(A => 1, B => 2)` は一つ目、`P(B => 'x', A => 1)` は二つ目です。パラメーターがすべて既定値を持つオーバーロードでは `P;` は PLS-00307 で、`P(2)` と `P('b')` は NUMBER と VARCHAR2 を選びます。
+  - パラメーターのモードは選択に加わりません：モードだけが違うオーバーロードはどの呼び出しも PLS-00307 です。選ばれたオーバーロードの OUT パラメーターにリテラルを渡すと、一つのサブプログラムのときと同じく引数の位置で PLS-00363 です。
+- **パッケージ。**
+  - 仕様がオーバーロードを宣言し、本体がシグネチャーでそれぞれを定義します。仕様のオーバーロードに本体がないときは、仕様の宣言の位置で PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body" です（SQL*Plus は警告として示し、USER_ERRORS は仕様の名前の位置です。EXECUTE IMMEDIATE による動的な CREATE OR REPLACE PACKAGE BODY は ORA-24344 "A compilation error occurred while creating an object." を投げます）。
+  - 本体にだけ宣言されたサブプログラムは非公開で、本体とそのサブプログラムからは呼べますが、外から呼ぶとパッケージのメンバーの名前の位置で PLS-00302 "component 'HIDDEN' must be declared" です。
+- **セッションのストアド サブプログラム。** Oracle Database は名前ごとに一つの独立したサブプログラムを持ちます：引数リストの違う二度目の CREATE は OR REPLACE なら置き換え（USER_OBJECTS のオブジェクトは一つ）、OR REPLACE なしなら ORA-00955 "name is already used by an existing object" です。インタープリターはセッションでシグネチャーの違うオーバーロードを保ちます（CREATE OR REPLACE は新しいシグネチャーのオーバーロードを加え、同じシグネチャーのものを置き換えます）。OR REPLACE なしで既にある名前は Oracle Database と同じく ORA-00955 です。選択の規則は上と同じです。
+- **未実装で拒否するもの：** ここに挙げていないオーバーロードの他の部分、NOCOPY、AUTHID、仕様のないパッケージ本体、その他のサブプログラムの拒否。
 
 ## PL/SQL：Oracle Database Free 23.26 での例外
 

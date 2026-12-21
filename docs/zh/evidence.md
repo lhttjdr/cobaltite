@@ -476,11 +476,11 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 前向声明按签名与它的体配对；没有体的前向声明在名字处报 PLS-00328，不报 Statement ignored。同一块里同名第二次声明在第二个声明处报 PLS-00305，并报 "PL/SQL: Item ignored"，给出第一次的行号。
   - 同一声明段中后面声明的子程序对前面的子程序不可见：调用它是 PLS-00313（"'Q' not declared in this scope"）；调用哪里都没有声明的名字是 PLS-00201（"identifier 'Q' must be declared"），匿名块和过程里都一样。
   - END 后的名字必须是子程序的名字：在其处报 PLS-00113（"END identifier 'Q' must match 'P' at line 2, column 13"）。
-  - 重载子程序予以拒绝（尚未实现）。
+  - 重载见下下节 "PL/SQL：Oracle Database Free 23.26 上的重载子程序"。
 - **错误。**
   - 子程序中无人处理的错误逐层加上每次调用的 ORA-06512 行：抛出处、调用方的调用处，依此类推（实测：第 4、8、11 行）。子程序处理程序里的 `RAISE;` 与块中一样，把它自己的行加在其他行之前。
   - 没有 RETURN 而结束的函数是 ORA-06503 "PL/SQL: function returned without value"，行号先是它最后一条语句的行，再是调用的行（实测）。
-- **尚未实现，予以拒绝：** 重载子程序、NOCOPY 参数、作为记录或集合一部分的 OUT 或 IN OUT 实参，以及除 IS 或 AS 带体以外的子程序声明形式（DETERMINISTIC、LANGUAGE、EXTERNAL 等）。
+- **尚未实现，予以拒绝：** NOCOPY 参数、作为记录或集合一部分的 OUT 或 IN OUT 实参，以及除 IS 或 AS 带体以外的子程序声明形式（DETERMINISTIC、LANGUAGE、EXTERNAL 等）。
 
 <a id="plsql-stored"></a>
 
@@ -498,7 +498,36 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 在说明中声明的变量是会话中的包变量，块用 `package.name` 看到它们，并且它们在各块之间保持值；包体的子程序按名字看到它们，以及包的类型、异常和子程序。
   - CREATE PACKAGE BODY 按说明和体合在一起的声明编译体中的每个子程序；说明中没有体的子程序与前向声明一样报 PLS-00328。
 - **SQL 语句。** 存储子程序和包体按块相同的路径运行静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）：有连接时由数据库解析和执行，没有时由输入描述的答案执行。CREATE 在其源文本自己的作用域里把每条语句解析一次，每次调用都运行这一解析结果。语句中的 PL/SQL 名字（参数、局部变量、包体的包变量）是它的绑定变量，在答案的 `with` 中也按名字匹配；SELECT INTO 的目标可以是包变量，包成员的 SQL 读写它们。包的类型、异常和变量属于其子程序的作用域，在它们的 PL/SQL、处理程序和 SQL 中都可见。声明或参数中不带长度的 VARCHAR2 或 CHAR 按 32767 字节和 1 处理（实测：DECLARE X VARCHAR2; 和参数 P_NAME IN VARCHAR2 在 Oracle Database Free 23.26.4 上能编译）。
-- **尚未实现，予以拒绝：** 重载子程序、NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体、块所在会话以外的模式和类型，以及块的静态 SQL 所拒绝的语句（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+- **尚未实现，予以拒绝：** NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体、块所在会话以外的模式和类型，以及块的静态 SQL 所拒绝的语句（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+
+<a id="plsql-overloads"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的重载子程序
+
+对块内、包的说明与体中、以及会话的存储子程序中同名的多个 PROCEDURE 和 FUNCTION，解释器按 PL/SQL Language Reference 23 第 8 章（"Overloading Subprogram Names"、"Overload Errors"）、第 9 章（"Static Subprogram References"）和第 15 章（"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/overloads.toml，也在 Oracle 上运行；tests/sessions.rs 和 Pro*COBOL 程序 apps/cobaltite-cli/tests/oracle/overload.cbl 检查包和存储的重载，后者在 Oracle Database 上以及旁边带解释器时都运行。
+
+- **什么是重载，什么是重复。**
+  - 同名的两个声明在参数个数、类型或模式不同，或一个 FUNCTION 和一个 PROCEDURE 有同一参数列表，或两个 FUNCTION 只在返回类型上不同时，是不同的重载。这些都能编译（实测）。
+  - 种类、返回类型、参数类型和模式都相同的两个声明是重复：在第二个处报 PLS-00305 "previous use of 'P' (at line N) conflicts with this use"。在块或包体中随后报 "PL/SQL: Item ignored"；在包的说明中编译结束（"PL/SQL: Compilation unit analysis terminated"，第 0 行第 0 列）。
+  - 只在模式（IN、OUT、IN OUT）或只在返回类型上不同的重载能编译，但每次调用都有歧义：PLS-00307（实测了 IN 与 OUT、OUT 与 IN OUT 用变量和字面量，以及返回 NUMBER 和 VARCHAR2 的函数）。
+- **调用如何选择。**
+  - 语句中只考虑 PROCEDURE，表达式中只考虑 FUNCTION；两者有同一参数列表时，`P(1);` 运行过程，`x := P(1);` 运行函数（实测）。
+  - 每个重载必须能按位置或按名字（`name => value`）接受实参，省略的参数有默认值。使用默认值的候选与不使用默认值的候选同样竞争：`P(X NUMBER)` 和 `P(X NUMBER, Y NUMBER := 2)` 都匹配 `P(1)`，是 PLS-00307。
+  - 每个实参对每个参数有一个级别：0 同类型，1 同族内转换或子类型，2 其他隐式转换；总和最低的重载胜出，两个总和相同则在调用处报 PLS-00307 "too many declarations of 'P' match this call"，并报 "PL/SQL: Statement ignored"。没有一个重载能接受实参时报 PLS-00306 "wrong number or types of arguments in call to 'P'"。
+  - 实测的级别：
+    - `NUMBER` 和 `VARCHAR2`：`1` 选 NUMBER，`'a'` 选 VARCHAR2，DATE 选 VARCHAR2，NULL 是 PLS-00307。
+    - `PLS_INTEGER`（和 `BINARY_INTEGER`）与 `NUMBER`：`1` 选 PLS_INTEGER，`1.5` 选 NUMBER，`'1'` 选 NUMBER；PLS_INTEGER 与 INTEGER 用 `1` 选 PLS_INTEGER。
+    - 对重载而言 `INTEGER` 和 `NUMBER` 是同一类型：`1`、`1.5`、NUMBER 变量和 INTEGER 变量都是 PLS-00307（实测）。
+    - `CHAR` 和 `VARCHAR2` 是同一类型：两者重载时 CHAR 或 VARCHAR2 变量、字面量、数值或 NULL 都是 PLS-00307。
+    - `DATE` 和 `TIMESTAMP`：DATE 字面量选 DATE，TIMESTAMP 字面量选 TIMESTAMP，文本 `'2020-01-01'` 是 PLS-00307；NUMBER 和 DATE 重载时文本也是 PLS-00307。
+    - BOOLEAN 不匹配 NUMBER 和 VARCHAR2：PLS-00306。
+  - 命名参数按每个重载的参数名匹配：`P(A NUMBER, B VARCHAR2)` 与 `P(A VARCHAR2, B NUMBER)` 时，`P(A => 1, B => 'x')` 和 `P(B => 'x', A => 1)` 都选第一个；`P(A NUMBER := 1, B NUMBER := 2)` 与 `P(A NUMBER, B VARCHAR2)` 时，`P(A => 1, B => 2)` 选第一个，`P(B => 'x', A => 1)` 选第二个。参数都有默认值的重载使 `P;` 为 PLS-00307，而 `P(2)` 和 `P('b')` 分别选 NUMBER 和 VARCHAR2。
+  - 参数模式不参与选择：只在模式上不同的重载每次调用都是 PLS-00307；被选中的重载的 OUT 参数给字面量时，在实参处报 PLS-00363，与单个子程序一样。
+- **包。**
+  - 说明声明重载，体按签名定义每个重载；说明中的重载没有体时，在说明的声明处报 PLS-00323 "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body"（SQL*Plus 作为警告显示，USER_ERRORS 在说明的名字处；通过 EXECUTE IMMEDIATE 动态 CREATE OR REPLACE PACKAGE BODY 抛出 ORA-24344 "A compilation error occurred while creating an object."）。
+  - 只在体中声明的子程序是私有的：体及其子程序可以调用，外部调用在包中的名字处报 PLS-00302 "component 'HIDDEN' must be declared"。
+- **会话的存储子程序。** Oracle Database 对一个名字只保留一个独立子程序：换参数列表的第二次 CREATE 用 OR REPLACE 会替换它（USER_OBJECTS 中只有一个对象），没有 OR REPLACE 是 ORA-00955 "name is already used by an existing object"。解释器在会话中保留不同签名的重载（CREATE OR REPLACE 添加新签名的重载，替换同签名的重载）；没有 OR REPLACE 时已存在的名字与 Oracle Database 一样是 ORA-00955。选择规则同上。
+- **尚未实现，予以拒绝：** 这里未列出的重载其他部分、NOCOPY、AUTHID、没有说明的包体，以及子程序的其他拒绝项。
 
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 
