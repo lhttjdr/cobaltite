@@ -1129,8 +1129,13 @@ pub unsafe extern "C" fn cbl_eib_arguments(ctx: &mut Ctx, id: u32, ptrs: *const 
     for (k, fields) in program.eib_parameters.iter().enumerate().take(count as usize) {
         // SAFETY: there are `count` of them.
         let at = unsafe { *ptrs.add(k) };
-        if fields.is_empty() || at != eib as *const u8 {
+        let offset = (at as usize).wrapping_sub(eib as usize);
+        if fields.is_empty() || at.is_null() || offset >= EIB_SIZE {
             continue;
+        }
+        if offset > 0 {
+            failed = eib::inside(&program.name).err().map(text_of_problem);
+            break;
         }
         let fields: Vec<&str> = fields.iter().map(String::as_str).collect();
         if let Err(p) = eib::known(&program.name, &fields, &ctx.cics.state.unknown, ctx.cics.state.starts.is_started()) {

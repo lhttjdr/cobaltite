@@ -164,7 +164,7 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只
 - LINKAGE SECTION 的记录通过 `ADDRESS EIB(ADDRESS OF record)`，或者先 `ADDRESS EIB(pointer)` 再 `SET ADDRESS OF record TO pointer`，得到 EIB 的地址（CICS TS 5.3 Application Programming Reference SC34-7402-00，第 38-39 页）。
 - 这种记录中的每个名字，使用其字节所覆盖的 EIB 字段；在表中则是整个表所覆盖的字段。
 - 以下情况会被拒绝（报错），因为无法判定读取了哪些字段：指针有其他用法（被移动、传递、比较；在 LINKAGE SECTION 中、GLOBAL 或 EXTERNAL），包括通过重定义它的项目使用，这种记录的 `ADDRESS OF` 有其他用法，这种记录是 GLOBAL 或 EXTERNAL，以及翻译器的 `DFHEIBLK` 作为整体出现在 `CALL` 按 BY REFERENCE 传递的实参以外的地方。
-- 作为 `CALL` 按 BY REFERENCE 传递的实参得到 EIB 的程序（`USING DFHEIBLK`，或从首字节起覆盖在 EIB 上的记录），在调用时检查：它通过该参数读取的部分按其在 EIB 中的位置判定，必须由输入描述给出。对使用 `NOLINKAGE` 且有自己的 `DFHEIBLK` 的 CICS 程序，以及不是 CICS 程序的程序，都是如此。
+- 作为 `CALL` 按 BY REFERENCE 传递的实参得到 EIB 的程序（`USING DFHEIBLK`，或从首字节起覆盖在 EIB 上的记录），在调用时检查：它通过该参数读取的部分按其在 EIB 中的位置判定，必须由输入描述给出。对使用 `NOLINKAGE` 且有自己的 `DFHEIBLK` 的 CICS 程序，以及不是 CICS 程序的程序，都是如此。在调用时拒绝（报错）：不从首字节开始的 EIB 片段，例如 `DFHEIBLK(9:4)`。GLOBAL 参数需要全部字段，因为它包含的程序也会读取它。
 
 测试：`crates/cobaltite-rules/tests/cics_translator.rs`（每个选项）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI` 和 `EXECDLI` 对程序的作用，`NOLINKAGE` 下的 `CALL`、`LINK` 和 `XCTL`，以及程序自己覆盖在 EIB 上的记录）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`），以及编译后与 run 对照的 `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl` 和 `cics-eib-argument-mf.cbl`。
 

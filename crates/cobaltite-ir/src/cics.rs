@@ -1054,6 +1054,10 @@ impl Lowerer<'_> {
             .map(|&i| {
                 let mut records = HashSet::from([self.program.record_of(i)]);
                 self.with_redefinitions(&mut records);
+                // Programs which it contains read a GLOBAL record, which are not looked at here.
+                if records.iter().any(|&r| self.program.items[r].global) {
+                    return all();
+                }
                 let reads = self.reads_through(division, &records, &HashSet::new());
                 if reads.addressed.is_empty() && reads.unplaced.is_empty() { reads.fields } else { all() }
             })
@@ -1167,7 +1171,7 @@ impl Lowerer<'_> {
         whole
             .map(|r| Error {
                 position: position(&r.node),
-                text: format!("not supported: {EIB} as a whole, other than as an argument which CALL passes BY REFERENCE, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some"),
+                text: format!("not supported: {EIB} as a whole, other than as an argument which CALL passes BY REFERENCE, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"),
             })
             .collect()
     }

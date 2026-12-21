@@ -230,3 +230,41 @@ fn eib_passed_by_call_apr_pages_38_39() {
     // BY CONTENT passes a copy, which is not checked: refused.
     refused(MF, &[], &program("", "", "", "", "CALL 'Q' USING BY CONTENT DFHEIBLK.\nCICS{RETURN}."), "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE");
 }
+
+/// Where what the program called reads of the EIB cannot be told from its parameter, it is refused when the EIB is
+/// passed (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39): a part of the EIB which does not
+/// start at its first byte, and a GLOBAL parameter, which programs that it contains read.
+#[test]
+fn eib_passed_by_call_refused_apr_pages_38_39() {
+    let told = "[cics]\ntransaction = 'CU01'";
+    let sub = program("", "", "01 T PIC X(4).", " USING T", "DISPLAY T.\nGOBACK.");
+    for argument in ["DFHEIBLK(9:4)", "MY-EIB(9:4)"] {
+        let main = program("", "", "01 MY-EIB PIC X(85).", "", &format!("CICS{{ADDRESS EIB(ADDRESS OF MY-EIB)}}.\nCALL 'Q' USING {argument}.\nCICS{{RETURN}}."));
+        let (out, result, _) = outcome(MF, &[], told, &two(&main, &sub));
+        assert_eq!(out, "", "{argument}");
+        assert!(result.as_ref().unwrap_err().contains("not supported: Q gets as an argument a part of the EIB which does not start at its first byte"), "{argument}: {result:?}");
+    }
+    // Q has a GLOBAL parameter, which the program R in it reads: all fields are needed, also EIBTIME.
+    let nested: String = [
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. Q.", "DATA DIVISION.", "LINKAGE SECTION.", "01 E GLOBAL.", "05 FILLER PIC X(8).", "05 TR PIC X(4).",
+        "PROCEDURE DIVISION USING E.", "CALL 'R'.", "GOBACK.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. R.", "PROCEDURE DIVISION.", "DISPLAY TR.",
+        "GOBACK.", "END PROGRAM R.", "END PROGRAM Q.",
+    ]
+    .iter()
+    .map(|l| format!("       {l}\n"))
+    .collect();
+    let main = program("", "", "", "", "CALL 'Q' USING DFHEIBLK.\nCICS{RETURN}.");
+    let source = format!("{main}       END PROGRAM P.\n{nested}");
+    let (out, result, _) = outcome(MF, &[], told, &source);
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains("Q uses EIBTIME, so the description of the input needs `now`"), "{result:?}");
+}
+
+/// For GnuCOBOL an item of the LINKAGE SECTION without an address is passed as none, also in a run with CICS
+/// (`parameters_for`); it is not taken for the EIB.
+#[test]
+fn gnucobol_unaddressed_argument_with_cics() {
+    let main = program("", "01 PN POINTER.", "01 L PIC X(4).", "", "SET ADDRESS OF L TO PN.\nCALL 'Q' USING L.\nCICS{RETURN}.");
+    let sub = program("", "", "01 X PIC X(4).", " USING X", "IF ADDRESS OF X = NULL\nDISPLAY 'null'\nEND-IF.\nGOBACK.");
+    shows(Dialect::GnuCobol, &[], "[cics]", &two(&main, &sub), "null\n");
+}
