@@ -550,6 +550,9 @@ refused with an error. Still missing, with what is probably needed most first:
   - the NIST programs `NC215A.CBL` and `SQ101M.CBL`, once in `crates/cobaltite-cobol/tests/data`,
     and their golden dumps `nc215a_all.txt` and `sq101m_all.txt` in `tests/golden`;
   - `testdata/koopa/test/cobol/koopa/cobol/sources/test/All.NC215A.sample`;
+  - the NIST fragments that T0132 replaced with own text and that stay in the history: the NC205A
+    lines in `testdata/koopa/test/cobol/koopa/cobol/sources/test/ContinuationOfLines.sample`, and the
+    NC211A and NC238A conditions in `testdata/koopa/test/cobol/koopa/cobol/grammar/test/Conditions.stage`;
   - any built-in copybooks still not cleared (see the item above).
 
 ## Translations of the documentation
