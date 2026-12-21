@@ -1338,10 +1338,23 @@ OpenESQL 怎样找到数据库：
 
 - 本机代码经由 ODBC。`DBMAN=ODBC` 是本机代码的默认值，"Uses any ODBC drivers and data providers"，"Connects to one or more ODBC data sources"（Visual COBOL 12.0 的 ivi1742952477591 和 lnp1742952472170，11.0 的 GUID-59EAB9A1）。OpenESQL "supports access to relational databases using ODBC 3.0-compliant drivers"（txg1742951277566）。
 - 数据库就是 `CONNECT` 所指数据源的数据库：一个 DSN、一个 ODBC 连接字符串，或者在没有指定时"默认的 ODBC 数据源"（12.0 的 bcj1764777205979，11.0 的 HRDBRHESQL07）。
-- 有 `INIT` 时，程序在开始时连接。哪个选项指定什么，各页说法不同：HRDBRHSQLO0G 中 `DB` 是"ODBC DSN"，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。计划按选项本身的页面 HRDBRHSQLO0G。
+- 有 `INIT` 时，程序在开始时连接到 `DB` 所指的数据源，使用 `PASS` 的登录信息。
+  - Net Express 3.0 的 OpenESQL，7.4 Database Connections：“the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option”（dbesql.htm）。
+  - `DB` 是“The name of the data source to connect to”（Net Express 3.0 至 4.0，Server Express 2.0 至 5.1 的 rhsqlo0g），对 ODBC 运行时是“An ODBC DSN”（11.0 的 HRDBRHSQLO0G，12.0 的 njx1742952484881，12.0 的 Linux/UNIX 手册中也一样）。
+  - `INIT` 不带名称：它的值是 `INIT`、`INIT=PROT` 和 `INIT=P`，并且“you can use it with the DB and PASS SQL compiler directive options”（12.0 的 ibk1742952485065，8.0 的 HRDBRHSQLO0P）。
+  - 概述页 Database Connections 写着“INIT - to identify the data source name”和“DB - to identify the database”（8.0 和 11.0 的 GUID-CFEF4211，12.0 的 nbj1742952474252）。只有这一页这样说，而 `INIT` 没有可以用来指定名称的值，所以以选项本身的页面为准。
 - 没有哪个指令选择数据库。`TARGETDB` 只是为某个数据库调优："Set this directive if you want to optimize performance for a specific data source"，默认 `NOTARGETDB`（HRDBRHSQLO12；12.0 的 qqt1742952490982 增加了 `PGSQL` 和 `PGSQLAWS`）。
 - `TARGETDB` 改变的东西：只有 `DB2` 保留 `FOR READ ONLY`；`AUTOFETCH` 只在 `MSSQLSERVER` 下起作用（HRDBRHSQLO07）；`BEHAVIOR` 之前需要 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB`（COBES0201，GUID-34A47026）；`UPD_CURSOR=DYNAMIC` 与 `ORACLE` 一起是错误（COBES0208，GUID-BE5DA735）。
-- Enterprise Developer 的 `DIALECT`（HCOSS、HCOPG）把 Db2 的 SQL 改写为 T-SQL 或 PostgreSQL（Enterprise Developer 12.0 的 tko1742951800123、ogr1742952786371）。默认值 `DIALECT=NONE` "Equivalent to not specifying DIALECT"，予以接受。`MAINFRAME` 和 `MIXED` 被拒绝。Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。
+- Enterprise Developer 的 `DIALECT`（HCOSS、HCOPG）把 Db2 的 SQL 改写为 T-SQL 或 PostgreSQL（Enterprise Developer 12.0 的 tko1742951800123、ogr1742952786371）。默认值 `DIALECT=NONE` “Equivalent to not specifying DIALECT”，予以接受。`MAINFRAME` 和 `MIXED` 被拒绝。
+- `DIALECT` 只是 Enterprise Developer 的选项，不是 Visual COBOL 的。
+  - Enterprise Developer 12.0 把它列在“SQL Compiler Directive Options - HCOSS”（rtw1742951807493）和“- HCOPG”（aod1742952786018）下，不在两个产品共用的总列表（iog1742952486558）中。
+  - Visual COBOL 12.0 的目录，无论 Visual Studio 版还是 Linux/UNIX 的 Eclipse 版，既没有 `DIALECT`，也没有这两个列表。
+  - “Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server. For details, see HCO for SQL Server (HCOSS)”（Enterprise Developer 12.0 的 rme1742952214503）。
+- 语句前缀（`EXEC SQL [prefix] ...`）：接受 `[NOPLAN]`；`[MAINFRAME]` 和 `[NODIALECT]` 被拒绝，因为 `DIALECT` 是 `NONE`。
+  - 前缀有 `[NOPLAN]`、`[MAINFRAME]` 和 `[NODIALECT]`（omn1742951800388，HCOSS）；HCOPG 只有 `[MAINFRAME]` 和 `[NODIALECT]`（pul1742952785439）。
+  - `NONE` “Supports only the [NOPLAN] statement prefix”（tko1742951800123）。在 `NONE` 下，`[MAINFRAME]` 和 `[NODIALECT]` “cause compilation errors”；“However, you can specify the [NOPLAN] prefix on statements of your choice”（yke1742951800539）。
+  - `[NOPLAN]` 使语句不进入 DBRM、绑定文件和 `ACCESS` 生成的存储过程（omn1742951800388）：这些是预编译器的输出，不改变语句在这里做的事。
+  - `TARGETDB` 为 PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`，qqt1742952490982）时 `[NOPLAN]` 也被拒绝：HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出任何前缀，它的前缀页面也没有 `[NOPLAN]`（ogr1742952786371、pul1742952785439）。两个 `DIALECT` 页面在这里不同，没有哪一页说 `NONE` 适用哪一个。
 
 `kind` 决定什么（计划）：
 
@@ -1369,7 +1382,13 @@ OpenESQL 怎样找到数据库：
 | 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | 断开连接 |
 | 5 `CONNECT DSN conn`，6 `CONNECT USING conn [AS name]` | 文本 `conn` 作为 ODBC 连接字符串 |
 
-- 形式 1、2、6 也可以带 `WITH PROMPT`，它在所有形式中都被拒绝：驱动管理器会打开对话框。`WITH NO PROMPT` 不要求对话框，予以接受。
+- 接受 `WITH NO PROMPT`，其连接方式与不带该子句的同一形式相同。任何版本都没有页面说明它；它只出现在语法图中（Server Express 2.0 至 5.1，Visual COBOL 和 Enterprise Developer 3.0 至 12.0）。
+  - 只有 `WITH PROMPT` 被说明会提示：“To cause the ODBC run-time module to prompt at run-time for entry or confirmation of connection details, use CONNECT WITH PROMPT”（12.0 的 bcj1764777205979，Server Express 5.1 WP2 的 rhesql07）。不带 `WITH PROMPT` 的形式不提示。
+- 形式 1、2、6 也可以带 `WITH PROMPT`，它在所有形式中都被拒绝：它做什么取决于平台，而 Cobaltite 不知道平台。
+  - 在 Windows 上 ODBC 运行时会提示，即对话框（上面那句）。
+  - “The WITH PROMPT option has no effect in a UNIX environment”（Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 的 dbembe.htm）。Server Express 5.1 和 Visual COBOL 12.0 的 Linux/UNIX 手册有同样的语法，但没有这条说明。
+  - 使用 Oracle OCI 时，“WITH PROMPT parameter on CONNECT statement (not available on UNIX)”属于不支持的内容（Net Express 4.0 至 5.1 WP1 的 dbesql.htm）。
+  - “The CONNECT WITH PROMPT syntax is not supported for applications compiled with SQL(DBMAN=ADO)”（bcj1764777205979）。
 - `CONNECT RESET` 接受页面为 `name` 列出的 `CURRENT`、`DEFAULT` 或 `ALL`；其他名称被拒绝，尽管页面说"Resets (disconnects) the specified connection"。
 - `RETURNING :out` 得到驱动返回的连接字符串。
 - 操作系统认证（用户为单个 `/` 且密码为空格或省略，或者完全没有用户）只写明"When using Oracle, DB2 or SQL Server"。`kind = "postgresql"` 或 `"mysql"` 时被拒绝。
@@ -1411,7 +1430,9 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 
 由哪个数据库来检验：
 
-- PostgreSQL，配 psqlODBC 和 unixODBC：开源，可以在构建机上运行；最先做。11.0 的 `WHERECURRENT` 页面源码的注释里有"仅 Windows"的说明，页面并不显示；12.0 的页面（hff1742952527287）没有这一说明。
+- PostgreSQL，配 psqlODBC 和 unixODBC：开源，可以在构建机上运行；最先做。PostgreSQL 和 MySQL 需要的 `WHERECURRENT` 在 Linux 上也成立。
+  - 它的页面在 Visual COBOL 12.0 的 Linux/UNIX 手册中（`visualcoboleclux_ug_120` 的 hff1742952527287），没有关于平台的说明。
+  - “本トピックは Windows 環境にのみ該当します”（本主题只适用于 Windows）这条说明在 Visual COBOL 和 Enterprise Developer 4.0 的日文页面（GUID-DC52546D）上是显示的。从 5.0 到 11.0 它在 HTML 注释里，不显示；9.0 的日文页面和 5.0 至 12.0 的英文页面都没有它。以较新的手册为准。
 - SQL Server，Microsoft 的 Linux 容器及其 ODBC 驱动：用于 T-SQL 和 SQL Server 的规则。
 - Db2 Community Edition：以后。
 - Java 翻译与 Pro\*COBOL 一样使用各数据库的 JDBC 驱动，交叉检验测试让它与 Rust 一侧保持一致。OpenESQL 自己的 JVM 路径 `DBMAN=JDBC` 仍然被拒绝。
