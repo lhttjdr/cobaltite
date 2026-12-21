@@ -136,11 +136,11 @@ struct Strict {
 /// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:19", strict(583, 200, 87)),
-    ("MF:20", strict(430, 131, 83)),
-    ("MF:21", strict(391, 171, 55)),
-    ("MF:22", strict(337, 183, 47)),
-    ("MF", strict(147, 102, 19)),
+    ("MF:19", strict(542, 169, 77)),
+    ("MF:20", strict(389, 100, 73)),
+    ("MF:21", strict(350, 140, 45)),
+    ("MF:22", strict(296, 152, 37)),
+    ("MF", strict(106, 71, 9)),
 ];
 
 /// A [`Strict`], with its fields in their order.
@@ -468,6 +468,7 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
     }
     let one = |k: &str| fields.get(k).and_then(|v| v.first()).cloned().unwrap_or_else(|| panic!("{name}: no {k}"));
     let versions = versions(&one("versions"), &name, book);
+    let first = versions[0].clone();
     let known = fields
         .get("known")
         .into_iter()
@@ -560,7 +561,9 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             match what.trim().split_once(" from ") {
                 Some(("accepted", from)) => {
                     let from = from.trim();
-                    assert!(book.versions.iter().any(|x| x.0 == from), "{name}: before: no version {from} in the book");
+                    let at = |v: &str| book.versions.iter().position(|x| x.0 == v);
+                    let (Some(f), Some(i)) = (at(from), at(&first)) else { panic!("{name}: before: no version {from} in the book") };
+                    assert!(f < i, "{name}: before: accepted from {from}, which is not before {first}, the first version of the spec");
                     Before { new: false, from: Some(from.to_string()) }
                 }
                 None if matches!(what.trim(), "flagged" | "accepted") => Before { new: what.trim() == "flagged", from: None },
@@ -1905,6 +1908,19 @@ fn diagrams_of_hitachi() {
 #[test]
 fn diagrams_of_open_esql() {
     check(&OPEN_ESQL);
+}
+
+/// `before: accepted from <version>` names the levels before the first version of the spec
+/// (the 2.x syntax of Micro Focus, as GUID-117DEEB2 `accepted from 2.2U2`); a version at or after
+/// the first is a slip of the spec, which parse_spec refuses.
+#[test]
+#[should_panic(expected = "which is not before 2.2U2")]
+fn before_accepted_from_must_precede_the_spec() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-diagrams-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("GUID-117DEEB2-TEST.ebnf");
+    std::fs::write(&file, "id: GUID-117DEEB2-TEST\npage: GUID-117DEEB2\nversions: 2.2U2-12.0\nplace: procedure\ntemplate: {}.\nbefore: accepted from 2.3 | test\n---\nEXIT\n").unwrap();
+    parse_spec(&file, &MICRO_FOCUS);
 }
 
 /// Diagrams of which a later version draws syntax that the image of 3.0 (and so of the partial

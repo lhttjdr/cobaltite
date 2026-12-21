@@ -123,14 +123,14 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 3.0, 4.0 | `MF:19` | ◐ | 296 / 583 (50.8%) | 200 | 87 |
-| 5.0 | `MF:20` | ◐ | 216 / 430 (50.2%) | 131 | 83 |
-| 6.0, 7.0 | `MF:21` | ◐ | 165 / 391 (42.2%) | 171 | 55 |
-| 8.0, 9.0 | `MF:22` | ◐ | 107 / 337 (31.8%) | 183 | 47 |
-| 10.0, 11.0, 12.0 | `MF` | ◐ | 26 / 147 (17.7%) | 102 | 19 |
+| 3.0, 4.0 | `MF:19` | ◐ | 296 / 542 (54.6%) | 169 | 77 |
+| 5.0 | `MF:20` | ◐ | 216 / 389 (55.5%) | 100 | 73 |
+| 6.0, 7.0 | `MF:21` | ◐ | 165 / 350 (47.1%) | 140 | 45 |
+| 8.0, 9.0 | `MF:22` | ◐ | 107 / 296 (36.1%) | 152 | 37 |
+| 10.0, 11.0, 12.0 | `MF` | ◐ | 26 / 106 (24.5%) | 71 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
-- Since 2026-12-22 (T0102) the checks of each level include 44 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`): 34 are sourced exceptions (the comparisons which HRLHLHPDF60B and 60C of 2.1 to 2.3 draw with the picture of 60D, several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE), 10 are gaps (ACCEPT and DISPLAY of the chapter for RM/COBOL version 2.0 without identifier-1, which only the drawing makes and the grammar takes).
+- Since 2026-12-22 (T0102) the checks of each level include 3 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`), all sourced exceptions: several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE. The 2.x specs write their operands with the names of 3.0 where the text of 2.1 means the same items (HRLHLHPDF60B and 60C), and read the brace of the chapter for RM/COBOL version 2.0 as 3.0 does (the phrases follow identifier-1), so that no check differs by naming or by drawing alone.
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).

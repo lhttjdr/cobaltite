@@ -714,6 +714,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16
 - `PARTIAL_OPEN` 中有 47 个图族：它们在 16 到 18 的检查要等按级别区分的语法标记（T0103）。其中 27 个在更晚版本里画出了 3.0 图片没有的语法，而语法在 16 到 18 也接受它：3.0 和 4.0 同为级别 19，所以语法中没有区分它的标记。其中两个是读 2.x 的图时新增的：`INVOKE`（`HRLHLHPDF922IMG`），3.0 和 2.x 写 `ADDRESS OF`、`LENGTH OF`、`SIZE IS`，4.0 让 `OF` 和 `IS` 可省略；以及 `PERFORM` 的书写形式 3（GUID-4FAFD785），4.0 扩展了它。另外 20 个随 T0102 加入：按 `before: flagged` 随 2.3 或之后才出现的语法（托管表达式、RM/COBOL 12 版一章、2.3 Update 1 的 `$REGION` 和 DBCS 字类测试、4.0 的 `ACCEPT` 书写形式 6），以及 2.x 的图比 3.0 画得少的图族（`PARTIAL_OPEN` 的注释列出了它们）。
 - 画出与 3.0 不同语法的 2.x 图会有自己的规格，并带上它们在 16 到 18 需要的语法标记：以通信记述项名称限定（`lrclan20.gif`、`lrclan26.gif`、`atdebu04.gif`）；没有 `AS`、`FINAL`、`INHERITS` 后多个类以及 `USING` 的 `CLASS-ID`（`lrooxt01.gif`）；`>=` 和 `<=` 前没有 `NOT`、也没有 `NOT EQUALS` 和 `NOT EXCEEDS` 的比较条件（`lrpdf605.gif`）；没有算术式的下标（`lrclan24.gif`），等等。
 - 每个图族都写上了 2.1、有自己的 2.x 规格，或写了 `before:`（2026-12-22）。只靠 2.1 英文页面引用的文件名、加上 amc 提供的字节来定年的图不采用：amc 在 2.x 的文件包中提供 3.0 的文件。`STOP ITERATOR`、`INSPECT` 的书写形式 5、`ITERATOR-ID` 和 `XML PARSE` 改为按 2.1 的正文转写（`@2.1-2.3`、`@2.1-2.2U1`）；正文没有确定短语顺序之处，规格在 note 中写明。
+- 2.x 页面提到、与 3.0 字节相同的 15 张图（存于 `reference/micro-focus/enterprise-developer-3.0-ja`）已与该页正文核对：11 张一致；4 张（托管 COBOL 参考的 DISPLAY、EXIT、方法和 MOVE）有一部分只靠图，规格中已写明。2.1 的正文指同一项时，2.x 规格用 3.0 的操作数名称（HRLHLHPDF60B 和 60C 的关系条件），并按 3.0 的方式读 RM/COBOL 2.0 版一章中 ACCEPT 和 DISPLAY 的大括号，因此没有检查只因命名或画法而不同。
 - 2.x 的托管 COBOL 参考（www.amc.rocketsoftware.co.jp/manuals/ED21 至 ED23）也同样检查：它的每个图族都写上画出它的 2.x 版本、有 `@2.1-2.2U2` 之类的规格，或写了 `before:`（docs/evidence.md）。
 
 <a id="micro-focus-12"></a>
