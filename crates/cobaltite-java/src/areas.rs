@@ -246,6 +246,20 @@ impl Translator<'_> {
                 }
             }
         }
+        // What a MOVE carries undefined bytes to is watched (`cobaltite_ir::undefined::watched`):
+        // only an area knows them.
+        let mut carried: Vec<ItemId> = Vec::new();
+        for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
+            let Operation::Move { from: Operand::Item(from), to } = o else { continue };
+            if cobaltite_ir::undefined::carries(self.ir, from, to) && cobaltite_ir::undefined::is_watched(self.ir, from) {
+                carried.extend(to.iter().filter_map(|t| t.item).filter(|&i| p.has(i)).map(|i| first_of(p, self.fields.chain(p, i)[0])));
+            }
+        }
+        carried.sort_unstable();
+        carried.dedup();
+        for r in carried {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
         // What a pointer can point into, or where one says, has the bytes of an area.
         let mut pointed: Vec<ItemId> = self.pointed_records().into_iter().collect();
         pointed.sort_unstable();

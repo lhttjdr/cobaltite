@@ -1667,6 +1667,7 @@ impl<'a> Gen<'a> {
             Operation::Move { from, to } => {
                 let (tag, id, ptr, len, name) = self.source(from);
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
+                let carries = self.carry_take(from, to, &ptr, &len);
                 for t in to {
                     let a = self.place(t);
                     let kind = self.t.kind(&t.kind);
@@ -1675,6 +1676,9 @@ impl<'a> Gen<'a> {
                             self.line(format!("call void @cbl_move_to_mf(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i1 {by_bytes})", a.ptr, a.len))
                         }
                         _ => self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len)),
+                    }
+                    if carries {
+                        self.carry_put(t, &a.ptr, &a.len);
                     }
                 }
             }

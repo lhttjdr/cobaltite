@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use cobaltite_ir::undefined::{self, At};
-use cobaltite_ir::{Condition, End, Operation, Place, Position, Program};
+use cobaltite_ir::{Condition, End, Operand, Operation, Place, Position, Program};
 
 use super::Gen;
 
@@ -15,6 +15,8 @@ declare void @cbl_used(ptr, ptr, i64, i32)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32)
 declare void @cbl_read_marks(ptr)
+declare void @cbl_carry_take(ptr, ptr, i64, i32)
+declare void @cbl_carry_put(ptr, ptr, i64, i1)
 ";
 
 /// The statements before which a program forgets the marks, if a file of it can have them.
@@ -41,10 +43,14 @@ impl Gen<'_> {
     pub(super) fn before_operation(&mut self, operation: &Operation, position: &Position, forgetting: Option<&HashSet<At>>) {
         let Some(forgetting) = forgetting else { return };
         if forgetting.contains(&undefined::at(position)) {
-            self.line("call void @cbl_forget(ptr %ctx)");
+            if !undefined::is_followed(operation) {
+                self.check_used(&undefined::forgetting_uses(operation));
+                self.forget_changed(operation);
+            }
             return;
         }
-        self.check_used(&undefined::used(operation).iter().map(|p| &**p).collect::<Vec<_>>());
+        let used = undefined::used(&self.programs[self.program], operation);
+        self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
         if let Operation::Write { record, .. } | Operation::Rewrite { record, .. } = operation {
             if undefined::is_watched(&self.programs[self.program], record) {
                 let name = self.text(&record.name);
@@ -77,9 +83,23 @@ impl Gen<'_> {
             return;
         }
         if !undefined::end_is_followed(end) {
-            self.line("call void @cbl_forget(ptr %ctx)");
+            if undefined::end_forgotten(end).is_none() {
+                self.line("call void @cbl_forget(ptr %ctx)");
+            }
         } else {
             self.check_used(&undefined::end_uses(end));
+        }
+    }
+
+    /// Before an operation which is not followed: forgets the marks of what it can change, or all
+    /// if that is not known ([`undefined::forgotten`]).
+    fn forget_changed(&mut self, operation: &Operation) {
+        let Some(places) = undefined::forgotten(operation) else { return self.line("call void @cbl_forget(ptr %ctx)") };
+        let program = &self.programs[self.program];
+        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
+        for p in watched {
+            let a = self.place(p);
+            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
         }
     }
 
@@ -88,5 +108,29 @@ impl Gen<'_> {
         if self.program_tracks() {
             self.check_used(&undefined::condition_uses(c));
         }
+    }
+}
+
+impl Gen<'_> {
+    /// Whether a MOVE from `from` [carries](undefined::carries) marks of undefined bytes to `to`:
+    /// then the runtime takes those of the bytes at `ptr`, which `len` long, before the move.
+    pub(super) fn carry_take(&mut self, from: &Operand, to: &[Place], ptr: &str, len: &str) -> bool {
+        let program = &self.programs[self.program];
+        let carried = match from {
+            Operand::Item(p) if undefined::carries(program, p, to) && undefined::is_watched(program, p) => Some(p),
+            _ => None,
+        };
+        if let Some(p) = carried {
+            let name = self.text(&p.name);
+            self.line(format!("call void @cbl_carry_take(ptr %ctx, ptr {ptr}, i64 {len}, i32 {name})"));
+        }
+        let carries = carried.is_some();
+        carries
+    }
+
+    /// After the move to the receiving item `to`, at `ptr` and `len` long: it gets the marks taken.
+    pub(super) fn carry_put(&mut self, to: &Place, ptr: &str, len: &str) {
+        let justified = undefined::is_justified(to);
+        self.line(format!("call void @cbl_carry_put(ptr %ctx, ptr {ptr}, i64 {len}, i1 {justified})"));
     }
 }

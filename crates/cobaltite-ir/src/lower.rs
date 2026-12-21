@@ -283,6 +283,8 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
     for programs in files {
         let before = out.len();
         out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), source: p.source + before, ..p }));
+        // Only the first program of the run starts it, see [`crate::undefined::not_first`].
+        out[before.max(1)..].iter_mut().for_each(crate::undefined::not_first);
     }
     out
 }
@@ -561,7 +563,7 @@ fn program<'a>(
         Unit::Program => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
         _ => written_name.clone(),
     };
-    Ok(Program {
+    let mut program = Program {
         name,
         written_name,
         parent: p.parent,
@@ -616,7 +618,22 @@ fn program<'a>(
         rules,
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         oracle: l.oracle,
-    })
+        watched: Vec::new(),
+        carries_undefined: false,
+        global_storage: Vec::new(),
+    };
+    // The records of its own storage which programs in it use too: GLOBAL, and EXTERNAL if one is there.
+    let size = |i: ItemId| p.items[i].layout.map_or(0, |l| l.total() as usize);
+    program.global_storage = (l.records.iter())
+        .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external))
+        .map(|(&i, r)| r.1..r.1 + size(i))
+        .collect();
+    program.carries_undefined = crate::undefined::carries_marks(&program);
+    if id > 0 {
+        crate::undefined::not_first(&mut program);
+    }
+    program.watched = crate::undefined::watched(&program);
+    Ok(program)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

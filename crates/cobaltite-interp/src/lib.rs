@@ -1076,7 +1076,9 @@ impl<'a> Machine<'a> {
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
         if !undefined::end_is_followed(end) {
-            self.undefined.clear();
+            if undefined::end_forgotten(end).is_none() {
+                self.undefined.clear();
+            }
         } else if !self.undefined.is_empty() {
             self.check_all(&undefined::end_uses(end))?;
         }
@@ -1195,9 +1197,13 @@ impl<'a> Machine<'a> {
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
         if !self.undefined.is_empty() {
             if self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.undefined.clear();
+                if !undefined::is_followed(operation) {
+                    self.check_all(&undefined::forgetting_uses(operation))?;
+                    self.forget_changed(operation);
+                }
             } else {
-                self.check_all(&undefined::used(operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
+                let program = &self.programs[self.current.program];
+                self.check_all(&undefined::used(program, operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
             }
         }
         self.check_known_in(operation)?;
@@ -1246,6 +1252,13 @@ impl<'a> Machine<'a> {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
                     _ => of_function,
                 };
+                // The marks of the bytes it moves as they are, see [`cobaltite_ir::undefined::carries`].
+                let carried = match from {
+                    Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(&self.programs[self.current.program], p, to) => {
+                        Some(self.undefined.take(self.range(p)?, &p.name).map_err(Problem::Text)?)
+                    }
+                    _ => None,
+                };
                 let mut moved_over = false;
                 for t in to {
                     let range = self.range(t)?;
@@ -1268,6 +1281,9 @@ impl<'a> Machine<'a> {
                         moved_over = true;
                     } else {
                         move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                    }
+                    if let Some(carried) = carried.as_ref().filter(|c| !c.is_empty()) {
+                        self.undefined.carry(carried, range.clone(), undefined::is_justified(t));
                     }
                     if !taken.is_empty() {
                         self.unknown.put(&taken, range);

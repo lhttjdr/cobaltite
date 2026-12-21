@@ -1543,15 +1543,39 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   programs end the program with the same error when a statement uses such bytes before something was put
   there: `MOVE`, `DISPLAY`, comparisons, computing, subscripts and reference modification, and the part of
   the record which `WRITE` and `REWRITE` write.
-- A `MOVE` of characters to items which are not `JUSTIFIED` uses only as many characters as the
-  longest receiving item has, as the rest is truncated on the right ("Elementary moves", p. 403, and
-  "Group moves", p. 405, of the Language Reference of 6.4). So a `MOVE` of the whole record to a
-  shorter item is no error.
-- That can only be told while all which changes the memory is
-  seen, so it is forgotten at the start of the other statements, such as `ACCEPT`, `STRING` and `INSPECT`,
-  and at `CALL` and the like.
-- Only the program's own items in the record area are checked, not those which
-  point there, and only for files whose records can be shorter than the area by their descriptions.
+- A `MOVE` of characters to characters does not use the bytes it moves: it puts them into each receiving
+  item as they are, and the undefined ones stay undefined there. Only a later use of them is an error.
+  - Evidence: "Alignment rules" (p. 174: from the left, truncated or padded with spaces on the right),
+    "Elementary moves" (p. 403), "JUSTIFIED clause" (p. 198: from the right) and "Group moves" (p. 405:
+    a group move is an alphanumeric-to-alphanumeric move, also to a numeric or edited item), in the
+    Language Reference of 6.4.
+  - So a `MOVE` of the whole record to another item is no error, as in NIST IX217A and SQ224A; what is
+    truncated never reaches the receiving item.
+  - An elementary item moved to a numeric or edited item is converted, which uses all of it.
+  - Java follows this for `MOVE` statements only; there the sending item of `WRITE ... FROM` and the
+    like is checked as used.
+- That can only be told while all which changes the memory is seen. `ACCEPT` puts its value into the
+  whole of its item, so it forgets only the marks of that item.
+  - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`
+    only some characters, and what `UNSTRING` changes is not followed either. So all that these use is
+    checked, their receiving items too, and then all marks are forgotten, as at `CALL` and the like.
+  - A program with such a statement does not carry marks with `MOVE`: there a `MOVE` of undefined bytes
+    is the error, as the use of undefined bytes stays refused.
+  - Nor are marks carried into storage which other programs use: `LINKAGE`, `EXTERNAL` and `GLOBAL`
+    items. A `MOVE` of undefined bytes to them is the error.
+  - Nor does a program carry marks which can go back to the program which called it (`USING`, or a
+    `GOBACK`, `EXIT PROGRAM` or end of its procedure division which can be reached), unless it is the
+    first program of the run. A `CALL` in its caller forgets all marks, also those of its own
+    `WORKING-STORAGE`, which keeps its contents until the next call; so there a `MOVE` of undefined
+    bytes is the error.
+    - In Java the first program of the run is the one whose class gets `main`, which no other
+      program calls; it need not be the first source (`ksub.cbl kmain.cbl` starts with `KMAIN`).
+      Every program which others call is never the first.
+- What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
+  HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
+- Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are
+  checked, not those which point there, and only for files whose records can be shorter than the area by
+  their descriptions.
 - The bytes themselves are spaces,
   which is what a program sees where it is not told. `READ ... INTO` moves only the record which was read,
   so the rest of the item which gets it has spaces, as `MOVE` pads it.

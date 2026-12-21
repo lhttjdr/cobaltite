@@ -226,6 +226,13 @@ pub struct Program {
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+    /// The storage which can have undefined bytes, see [`undefined::watched`].
+    pub watched: Vec<(Area, Range<usize>)>,
+    /// Whether MOVE carries the marks of undefined bytes, see [`undefined::carries_marks`].
+    pub carries_undefined: bool,
+    /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
+    /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
+    pub global_storage: Vec<Range<usize>>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called

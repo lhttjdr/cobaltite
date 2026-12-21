@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 use cobaltite_ir::undefined;
-use cobaltite_ir::{externals, Advance, Closing, Declarative, Expression, File, FileId, Place, Reading, Rules};
+use cobaltite_ir::{externals, Advance, Closing, Declarative, Expression, File, FileId, Operation, Place, Reading, Rules};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -410,6 +410,21 @@ impl<'a> Machine<'a> {
             self.check_defined(&self.range(p)?, &p.name)?;
         }
         Ok(())
+    }
+
+    /// Before an operation which is not followed: the marks of what it can change are forgotten,
+    /// or all if that is not known ([`undefined::forgotten`]). A place whose subscripts are not
+    /// valid is left to the operation, which fails on it; all marks are forgotten then.
+    pub(crate) fn forget_changed(&mut self, operation: &Operation) {
+        let Some(places) = undefined::forgotten(operation) else { return self.undefined.clear() };
+        let program = &self.programs[self.current.program];
+        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
+        for p in watched {
+            match self.range(p) {
+                Ok(range) => self.undefined.defines(range),
+                Err(_) => return self.undefined.clear(),
+            }
+        }
     }
 
     pub(crate) fn check_defined(&self, range: &Range<usize>, name: &str) -> Result1<()> {

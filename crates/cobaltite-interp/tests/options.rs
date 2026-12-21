@@ -438,37 +438,132 @@ fn ibm_rest_of_area() {
                 READ F INTO W DISPLAY S ' ' L ' ' R(1:L) '|' W '|'\nMOVE 'XY' TO R(4:2) DISPLAY R(1:5)\nDISPLAY R";
     let undefined = "R is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence.md#ibm-rest-of-area)";
     with_files("", select, fd, data, read, &format!("04 3 ABC|ABC   |\nABCXY\n{undefined}"), &["f"]);
-    // It is forgotten after a statement which is not followed.
+    // A statement which is not followed forgets only the marks of what it changes.
     let read = read.replace("\nDISPLAY R", "\nACCEPT S FROM DATE DISPLAY R(6:1) '|'");
-    with_files("", select, fd, data, &read, "04 3 ABC|ABC   |\nABCXY\n |\n", &["f"]);
+    with_files("", select, fd, data, &read, &format!("04 3 ABC|ABC   |\nABCXY\n{undefined}"), &["f"]);
 }
 
-/// A MOVE of characters which are not JUSTIFIED uses of a longer sending item only as many
-/// characters as the longest receiving item has: "excess characters on the right are truncated
-/// after the receiving item is filled" (alphanumeric receiving items under "Elementary moves",
-/// p. 403 of the Language Reference of 6.4), and a move with a group is such a move ("Group
-/// moves", p. 405). So the undefined rest after a shorter record is not used by a MOVE of the
-/// whole record to a shorter item, as NIST RL207A and RL209A do; it is by one to an item which
-/// is as long as the area, to a numeric item, or to an item JUSTIFIED RIGHT. The written part
-/// of REWRITE is WRK-SIZE in RL207A (RECORD clause format 3, p. 188), checked as before.
+/// A MOVE of characters to characters puts the bytes of the sending item into each receiving item
+/// as they are, from the left, truncated or padded with spaces on the right ("Alignment rules",
+/// p. 174, "Elementary moves", p. 403 of the Language Reference of 6.4), or with JUSTIFIED from
+/// the right ("JUSTIFIED clause", p. 198). So what READ left undefined ("READ statement notes")
+/// goes with them, and only a later use of the receiving item's undefined bytes is an error: NIST
+/// IX217A and SQ224A copy whole records and never look at the copied rest. A group move is such a
+/// move also to a numeric or edited item ("Group moves", p. 405). An elementary item moved to a
+/// number is converted: all of it is used.
 #[test]
-fn ibm_rest_of_area_truncating_move() {
+fn ibm_rest_of_area_carried_by_move() {
     let select = "    SELECT F ASSIGN TO\n    '@/g'\n    FILE STATUS S.";
     let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R.\n 05 R1 PIC X(6).";
     let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 T PIC X(3).\n01 U PIC XX.\n01 J PIC X(3) JUSTIFIED RIGHT.\n\
-                01 N PIC 9(3).\n01 G.\n 05 G1 PIC X(3).";
+                01 J8 PIC X(8) JUSTIFIED RIGHT.\n01 N PIC 9(3).\n01 N6 PIC 9(6).\n01 E PIC ZZZ9.99.\n01 G.\n 05 G1 PIC X(3).\n\
+                01 TB.\n 05 TE PIC X(6) OCCURS 2.";
     let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F READ F\n";
     let undefined = |name: &str| cobaltite_ir::undefined::message(name, "F");
-    // The longest receiving item, of several, tells how much is used.
-    let shorter = "MOVE R TO T U DISPLAY T '|' U '|'\nMOVE R1 TO T DISPLAY T\nMOVE R TO G DISPLAY G1\nMOVE R TO T W";
-    with_files("", select, fd, data, &format!("{read}{shorter}"), &format!("ABC|AB|\nABC\nABC\n{}", undefined("R")), &["g"]);
-    // JUSTIFIED RIGHT and numeric receiving items take the characters on the right.
-    with_files("", select, fd, data, &format!("{read}MOVE R1 TO J"), &undefined("R1"), &["g"]);
-    with_files("", select, fd, data, &format!("{read}MOVE R1 TO N"), &undefined("R1"), &["g"]);
-    // As long as the area: all is used.
-    with_files("", select, fd, data, &format!("{read}MOVE R TO W"), &undefined("R"), &["g"]);
-    // Reference modification is not cut further.
-    with_files("", select, fd, data, &format!("{read}MOVE R(1:4) TO T"), &undefined("R"), &["g"]);
+    let run = |procedure: &str, expected: &str| with_files("", select, fd, data, &format!("{read}{procedure}"), expected, &["g"]);
+    // What is truncated on the right does not reach the receiving item (p. 403).
+    run("MOVE R TO T U DISPLAY T '|' U '|'\nMOVE R1 TO T DISPLAY T\nMOVE R TO G DISPLAY G1\nMOVE R(1:4) TO T DISPLAY T", "ABC|AB|\nABC\nABC\nABC\n");
+    // The receiving item has the undefined bytes where they were moved to.
+    run("MOVE R TO T W DISPLAY T W(1:3) '|'\nDISPLAY W", &format!("ABCABC|\n{}", undefined("W")));
+    run("MOVE R(2:4) TO W DISPLAY W(1:2) '|'\nDISPLAY W(3:1)", &format!("BC|\n{}", undefined("W")));
+    // Something put there later defines it again.
+    run("MOVE R TO W MOVE 'XYZ' TO W(4:3) DISPLAY W", "ABCXYZ\n");
+    // From one item to the next, and into an occurrence of a table, as IX217A does.
+    run("MOVE ALL '-' TO TB MOVE R TO W MOVE W TO TE(2)\nDISPLAY TE(2)(1:3) '|' TE(1) '|'\nIF TE(2) = SPACES DISPLAY 'NO' END-IF", &format!("ABC|------|\n{}", undefined("TE")));
+    // JUSTIFIED RIGHT takes the characters on the right (p. 198).
+    run("MOVE R1 TO J DISPLAY 'MOVED'\nDISPLAY J", &format!("MOVED\n{}", undefined("J")));
+    run("MOVE R TO J8 DISPLAY J8(1:5) '|'\nDISPLAY J8", &format!("  ABC|\n{}", undefined("J8")));
+    // A group to a numeric or edited item is a group move (p. 405).
+    run("MOVE R TO N N6 DISPLAY N(1:3)\nDISPLAY N6", &format!("ABC\n{}", undefined("N6")));
+    run("MOVE R TO E DISPLAY E(1:3) '|'\nDISPLAY E", &format!("ABC|\n{}", undefined("E")));
+    // An elementary item to a number is converted, which uses all of it (p. 403).
+    run("MOVE R1 TO N", &undefined("R1"));
+}
+
+/// ACCEPT puts its value into the whole of its item, as MOVE does, so it forgets only the marks of
+/// that item (`cobaltite_ir::undefined::forgotten`), and what a MOVE carried (pp. 174, 403 of the
+/// Language Reference of 6.4) stays undefined after ACCEPT of another item. STRING changes only the
+/// part of its item which it fills ("STRING statement", p. 461), and INSPECT REPLACING and
+/// CONVERTING only some characters, so what they and UNSTRING change is not known: all that they
+/// use, their receiving items too, is checked, and all marks are forgotten after them, as at CALL.
+/// A program with such a statement does not carry marks: a MOVE of undefined bytes is the error
+/// there, as the use of undefined bytes stays refused ("READ statement notes"); a shorter
+/// receiving item still uses only what reaches it (p. 403). Nor are marks carried into storage
+/// which other programs use: EXTERNAL and GLOBAL items, and LINKAGE (see the next test).
+#[test]
+fn ibm_rest_of_area_forgetting() {
+    let select = "    SELECT F ASSIGN TO\n    '@/k'\n    FILE STATUS S.";
+    let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).";
+    let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 T PIC X(3).\n01 U PIC XX.\n01 N PIC 99 VALUE 0.\n\
+                01 P PIC X(8) VALUE 'NOSUCH'.\n01 GL PIC X(6) GLOBAL.\n01 EX PIC X(6) EXTERNAL.";
+    let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F READ F\n";
+    let undefined = |name: &str| cobaltite_ir::undefined::message(name, "F");
+    let run = |procedure: &str, expected: &str| with_files("", select, fd, data, &format!("{read}{procedure}"), expected, &["k"]);
+    run("MOVE R TO W\nACCEPT S FROM DATE\nDISPLAY W(1:3) '|'\nDISPLAY W", &format!("ABC|\n{}", undefined("W")));
+    // With STRING, UNSTRING or INSPECT in the program, the MOVE is the error.
+    run("MOVE R TO T DISPLAY T\nMOVE R TO W DISPLAY 'NO'\nSTRING 'X' DELIMITED BY SIZE INTO W", &format!("ABC\n{}", undefined("R")));
+    run("MOVE R TO W DISPLAY 'NO'\nINSPECT W REPLACING ALL 'A' BY 'B'", &undefined("R"));
+    // What they use is checked: the sending item, the receiving item, the inspected item.
+    run("STRING R DELIMITED BY SIZE INTO W DISPLAY 'NO'", &undefined("R"));
+    run("STRING 'X' DELIMITED BY SIZE INTO R DISPLAY 'NO'", &undefined("R"));
+    run("UNSTRING R INTO T U DISPLAY 'NO'", &undefined("R"));
+    run("INSPECT R TALLYING N FOR ALL 'A' DISPLAY 'NO'", &undefined("R"));
+    run("INSPECT R REPLACING ALL 'A' BY 'B' DISPLAY 'NO'", &undefined("R"));
+    run("MOVE 'ABCDEF' TO R\nINSPECT R REPLACING ALL 'A' BY 'B'\nDISPLAY R", "BBCDEF\n");
+    let call = "\nCALL P ON EXCEPTION DISPLAY 'NONE' END-CALL";
+    run(&format!("MOVE R TO T DISPLAY T\nMOVE R TO W DISPLAY 'NO'{call}"), &format!("ABC\n{}", undefined("R")));
+    // Not into storage which other programs use.
+    run("MOVE R TO GL DISPLAY 'NO'", &undefined("R"));
+    run("MOVE R TO EX DISPLAY 'NO'", &undefined("R"));
+}
+
+/// A subprogram does not carry marks into its LINKAGE items, whose storage is its caller's, which
+/// does not check them: the MOVE is the error ("READ statement notes" of the Language Reference of
+/// 6.4).
+#[test]
+fn ibm_rest_of_area_moved_to_linkage() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-linkage-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(6).\n\
+                PROCEDURE DIVISION.\n    CALL 'SUB' USING W\n    DISPLAY W\n    GOBACK.\nEND PROGRAM T.\n\
+                IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/m'\n    FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+                LINKAGE SECTION.\n01 K PIC X(6).\nPROCEDURE DIVISION USING K.\n    OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n    OPEN INPUT F READ F\n    MOVE R TO K\n    DISPLAY 'MOVED'\n    GOBACK.\nEND PROGRAM SUB.";
+    let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+    shows(IBM, &source, &cobaltite_ir::undefined::message("R", "F"));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A program which can go back to its caller does not carry marks into its own WORKING-STORAGE,
+/// which keeps its contents until the next call, as a CALL in the caller forgets all marks: the
+/// MOVE is the error ("READ statement notes" of the Language Reference of 6.4). The first program
+/// of the run still carries them with GOBACK (the tests above).
+#[test]
+fn ibm_rest_of_area_kept_between_calls() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-calls-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL 'SUB'\n    CALL 'SUB'\n    GOBACK.\nEND PROGRAM T.\n\
+                IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/c'\n    FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9 VALUE 0.\n\
+                PROCEDURE DIVISION.\n    IF N = 0\n      MOVE 1 TO N\n      OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n      OPEN INPUT F READ F\n      MOVE R TO W\n      DISPLAY 'MOVED'\n    ELSE\n      DISPLAY W '|'\n    END-IF\n    GOBACK.\nEND PROGRAM SUB.";
+    let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+    shows(IBM, &source, &cobaltite_ir::undefined::message("R", "F"));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// REWRITE writes the part of the record which the item of RECORD VARYING ... DEPENDING ON tells
+/// (RECORD clause format 3, p. 188 of the Language Reference of 6.4): after a shorter READ it can
+/// rewrite the record with the bytes which were read, but not with the undefined rest.
+#[test]
+fn ibm_rest_of_area_rewrite() {
+    let select = "    SELECT F ASSIGN TO\n    '@/h'\n    FILE STATUS S.";
+    let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).";
+    let data = "01 S PIC XX.\n01 L PIC 9.";
+    let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN I-O F READ F\n";
+    with_files("", select, fd, data, &format!("{read}MOVE 3 TO L REWRITE R DISPLAY S"), "00\n", &["h"]);
+    with_files("", select, fd, data, &format!("{read}MOVE 6 TO L REWRITE R DISPLAY S"), &cobaltite_ir::undefined::message("R", "F"), &["h"]);
 }
 
 /// `-fhp-octal-literals=ok` of cobc 3.2: `%377` is the number 255. What cobc 3.2 shows, measured.

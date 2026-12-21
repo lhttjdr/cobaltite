@@ -625,14 +625,6 @@ second on VI-71 and the third on XII-4.
 reports: a test which fails and is not there is an error, and so is one which is there and
 does not fail.
 
-For IBM, 12 programs stay refused because they use record bytes which READ left undefined; the user
-decided on 2026-12-22 to keep refusing them ([evidence.md](evidence.md#ibm-rest-of-area), with the
-check of all 14: none lets the bytes decide a PASS or FAIL). Still open: IX217A and SQ224A only copy
-the whole record to an item as long as the area and later look only at bytes which the record had.
-They could run if the marks went with a `MOVE` to its target and only a later use were an error, as
-for bytes which are not known (`cobaltite_runtime::unknown`); that is a change of the rule for all
-three back ends.
-
 ## Syntax of Micro Focus
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:

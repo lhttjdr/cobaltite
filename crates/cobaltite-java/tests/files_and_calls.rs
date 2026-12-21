@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups, check_groups_by, java_failures, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, java_failures, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -546,18 +546,23 @@ fn undefined_rest_of_area() {
             name,
             &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
             "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 G1 PIC X(3).\n 05 G2 PIC 9(3).",
-            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).",
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).\n01 N6 PIC 9(6).\n01 J PIC X(3) JUSTIFIED RIGHT.\n01 TB.\n 05 TE PIC X(6) OCCURS 2.\n01 GL PIC X(6) GLOBAL.\n01 EX PIC X(6) EXTERNAL.",
             &format!("{write} DISPLAY S ' ' L ' ' R(1:L).\n{procedure}\nCLOSE F. DISPLAY 'END'."),
         )
     };
     let all = [
         // The undefined part is used.
-        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY 'NO'."),
-        ("UGROUP", "MOVE G TO W. DISPLAY 'NO'."),
+        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY W(3:1) '|'. DISPLAY W."),
+        ("UGROUP", "MOVE G TO W. DISPLAY W(1:3) '|'. DISPLAY W."),
         ("UADD", "ADD G2 TO N. DISPLAY 'NO'."),
         ("UIF", "IF R(1:1) = 'A' AND G2 = 0 DISPLAY 'NO' END-IF."),
         ("UWRITE", "MOVE 6 TO L. REWRITE R. DISPLAY 'NO'."),
-        ("USHORT", "MOVE G TO S W. DISPLAY 'NO'."),
+        ("USHORT", "MOVE G TO S W. DISPLAY S '|'. DISPLAY W."),
+        // MOVE carries what is undefined to the receiving item, also through others, into a table, and
+        // with JUSTIFIED from the right (pp. 174, 198, 403 of the Language Reference of 6.4).
+        ("UCHAIN", "MOVE ALL '-' TO TB. MOVE R TO W. MOVE W TO TE(2). DISPLAY TE(2)(1:3) '|' TE(1) '|'. IF TE(2) = SPACES DISPLAY 'NO' END-IF."),
+        ("UJUST", "MOVE R TO J. DISPLAY 'MOVED'. DISPLAY J."),
+        ("DCARRY", "MOVE R TO W. MOVE 'XYZ' TO W(4:3). DISPLAY W '|'."),
         // Something is put there first, or only the record is used.
         ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
         ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),
@@ -565,12 +570,52 @@ fn undefined_rest_of_area() {
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
         // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
         ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
-        // A statement which is not followed forgets what is undefined.
-        ("DACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
-        ("DSTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::forgotten`). STRING,
+        // UNSTRING and INSPECT check all they use, and a program with them carries no marks (p. 461
+        // of the Language Reference of 6.4). No marks are carried into EXTERNAL or GLOBAL items.
+        ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
+        ("UACCEPTW", "MOVE R TO W. ACCEPT S FROM DATE. DISPLAY W '|'."),
+        ("USTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+        ("DACCEPT", "ACCEPT R FROM DATE. IF R(6:1) = SPACE DISPLAY 'S' ELSE DISPLAY 'OK' END-IF."),
+        ("USTRINGW", "MOVE R TO W. DISPLAY 'NO'. STRING 'X' DELIMITED BY SIZE INTO W. DISPLAY W."),
+        ("USTRINGR", "STRING R DELIMITED BY SIZE INTO W. DISPLAY 'NO'."),
+        ("USTRINGI", "STRING 'X' DELIMITED BY SIZE INTO R. DISPLAY 'NO'."),
+        ("UUNSTRING", "UNSTRING R INTO S W. DISPLAY 'NO'."),
+        ("UTALLY", "INSPECT R TALLYING N FOR ALL 'A'. DISPLAY 'NO'."),
+        ("UREPLACE", "MOVE R TO W. DISPLAY 'NO'. INSPECT W REPLACING ALL 'A' BY 'B'. DISPLAY W."),
+        ("UGLOBAL", "MOVE R TO GL. DISPLAY 'NO'."),
+        ("UEXTERNAL", "MOVE R TO EX. DISPLAY 'NO'."),
+        ("DSTRING", "MOVE 'ABCDEF' TO R. STRING 'XY' DELIMITED BY SIZE INTO R. DISPLAY R '|'."),
+        ("DINSPECT", "MOVE 'ABCDEF' TO R. INSPECT R REPLACING ALL 'A' BY 'B'. DISPLAY R '|'."),
     ];
     let groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
     check_groups("undefined rest of area", &groups, &[]);
+    // A subprogram does not carry marks into its LINKAGE items: the MOVE is the error.
+    let main = main_program("ULMAIN", "01 W PIC X(6).", "CALL 'ULSUB' USING W. DISPLAY W. STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ULSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+               SELECT F ASSIGN TO '@/ULSUB.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+               FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+               LINKAGE SECTION.\n01 K PIC X(6).\nPROCEDURE DIVISION USING K.\n\
+               OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n\
+               MOVE R TO K. DISPLAY 'MOVED'. CLOSE F. GOBACK.\n";
+    check_groups("undefined moved to linkage", &[vec![main, sub.to_string()]], &[]);
+    // Nor into its own WORKING-STORAGE, kept until the next call, as a program which can go back:
+    // the CALL in its caller forgets all marks.
+    let main = main_program("UKMAIN", "", "CALL 'UKSUB'. CALL 'UKSUB'. STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+               SELECT F ASSIGN TO '@/UKSUB.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+               FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+               01 W PIC X(6).\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n\
+               IF N = 0 MOVE 1 TO N\n\
+               OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F\n\
+               MOVE R TO W DISPLAY 'MOVED' CLOSE F ELSE DISPLAY W '|' END-IF. GOBACK.\n";
+    check_groups("undefined kept between calls", &[vec![main, sub.to_string()]], &[]);
+    // The same with the called program first, as `ksub.cbl kmain.cbl`: Java starts with KMAIN,
+    // which nobody calls, and KSUB, which can go back to it, carries no marks either.
+    let main = main_program("KMAIN", "", "CALL 'KSUB'. CALL 'KSUB'. STOP RUN.");
+    let sub = sub.replace("UKSUB", "KSUB");
+    let shown = check_group_started_by("undefined kept between calls, called first", &[sub, main], "Kmain", 1);
+    assert!(shown.ends_with("FAILED") && !shown.contains('|'), "{shown:?}");
 }
 
 /// An index item given to another program, as IC106A and IC207A do: its bytes go there.

@@ -3,7 +3,7 @@
 //! have such bytes; the functions which put something into storage call
 //! [`Undefined::defines`] in any case.
 
-use cobaltite_runtime::undefined::Marks;
+use cobaltite_runtime::undefined::{Marks, Taken};
 
 use crate::Ctx;
 
@@ -16,6 +16,8 @@ pub(crate) struct Undefined {
     pub(crate) read: Option<(usize, usize, usize, u32)>,
     /// The name of the record of the WRITE or REWRITE which follows, whose bytes are checked.
     writing: Option<u32>,
+    /// The marks of the bytes which the MOVE being executed takes, see [`cbl_carry_take`].
+    taken: Taken,
 }
 
 impl Undefined {
@@ -87,5 +89,32 @@ pub unsafe extern "C" fn cbl_read_marks(ctx: *mut Ctx) {
             let name = ctx.meta.files[file as usize].name.clone();
             ctx.undefined.marks.mark(start + length..start + size, &name);
         }
+    }
+}
+
+/// Before a MOVE which carries the bytes of its sending item, at `ptr` and `len` long, as they are
+/// (`cobaltite_ir::undefined::carries`): takes their marks. Those of ACCEPT ... FROM ENVIRONMENT
+/// end the program, as the sending item `name` is used then.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_carry_take(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+    let ctx = &mut *ctx;
+    if ctx.undefined.marks.is_empty() {
+        ctx.undefined.taken = Taken::default();
+        return;
+    }
+    let taken = ctx.undefined.marks.take(ptr as usize..ptr as usize + len as usize, ctx.text(name));
+    match taken {
+        Ok(t) => ctx.undefined.taken = t,
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+/// After that MOVE put them into the receiving item at `ptr`, `len` long, `justified` or not: it
+/// gets their marks.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_carry_put(ctx: *mut Ctx, ptr: *const u8, len: u64, justified: bool) {
+    let u = &mut (*ctx).undefined;
+    if !u.taken.is_empty() {
+        u.marks.carry(&u.taken, ptr as usize..ptr as usize + len as usize, justified);
     }
 }

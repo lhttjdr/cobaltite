@@ -303,6 +303,24 @@ pub fn check_groups_with(what: &str, groups: &[Vec<String>], files_there: &[(&st
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// Programs which call each other, translated in the order given and started in Java with the
+/// class `start`, which the program of source `first` gets: they do what the interpreter does when
+/// the run starts with that source. Gives back what the interpreter displayed.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn check_group_started_by(what: &str, group: &[String], start: &str, first: usize) -> String {
+    let Ran { folder, data, out, failures, ended, .. } = run_in_java_from(what, &[group.to_vec()], &[], Dialect::default(), INPUT, &[], Some(start));
+    assert!(ended, "{failures}");
+    let theirs = out.split_once(&format!("=== {start}\n")).unwrap().1.split_once("\n=== end\n").unwrap().0;
+    let mut order: Vec<String> = group.iter().map(|s| s.replace('@', &data[0].display().to_string().replace('\\', "/"))).collect();
+    let started = order.remove(first);
+    order.insert(0, started);
+    let ours = interpreted(&order, Dialect::default(), INPUT);
+    assert_eq!(ours, theirs, "in {}:\n{failures}", folder.display());
+    // It is only of use after a failure.
+    let _ = std::fs::remove_dir_all(&folder);
+    ours
+}
+
 /// The programs of the groups as Java ran them.
 struct Ran {
     folder: PathBuf,
@@ -427,6 +445,11 @@ fn compile_in_jvm(folder: &Path, files: &[String], runtime: &Path) -> Result<(),
 
 /// Translates the groups, compiles them with the runtime and runs the first program of each.
 fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str, env: &[(&str, &str)]) -> Ran {
+    run_in_java_from(what, groups, files_there, dialect, input, env, None)
+}
+
+/// The same, started with the class `start` of each group instead of its first.
+fn run_in_java_from(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str, env: &[(&str, &str)], start: Option<&str>) -> Ran {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
     let data = ["cobol", "java"].map(|n| folder.join(n));
     for d in &data {
@@ -438,8 +461,11 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
     let mut others: Vec<Class> = Vec::new();
     for g in groups {
         let all: Vec<String> = g.iter().map(|s| with_folder(s, 1)).collect();
-        let mut made = translated_together(&all, dialect).unwrap_or_else(|e| panic!("{e:?}\n{}", g.join("\n"))).into_iter();
-        classes.extend(made.next());
+        let mut made = translated_together(&all, dialect).unwrap_or_else(|e| panic!("{e:?}\n{}", g.join("\n")));
+        let first = start.map_or(0, |s| made.iter().position(|c| c.name == s).unwrap_or_else(|| panic!("no class {s}")));
+        if !made.is_empty() {
+            classes.push(made.remove(first));
+        }
         others.extend(made);
     }
     let sources: Vec<String> = groups.iter().map(|g| with_folder(&g[0], 0)).collect();

@@ -61,6 +61,36 @@ impl Marks {
         self.marks = rest;
     }
 
+    /// The marks of the bytes of `range`, the sending item `name`, from its start, which a MOVE of
+    /// them [`Marks::carry`]s. Those which ACCEPT ... FROM ENVIRONMENT of Micro Focus left are not
+    /// carried: HRLHLHPDF801 tells only that the item is undefined, so its use by the MOVE is the
+    /// error, as before.
+    pub fn take(&self, range: Range<usize>, name: &str) -> Result<Taken, String> {
+        if self.marks.iter().any(|(r, cause)| matches!(cause, Cause::Accept) && r.start < range.end && range.start < r.end) {
+            return Err(accepted_text(name));
+        }
+        let marks = (self.marks.iter())
+            .filter(|(r, _)| r.start < range.end && range.start < r.end)
+            .map(|(r, cause)| (r.start.max(range.start) - range.start..r.end.min(range.end) - range.start, cause.clone()))
+            .collect();
+        Ok(Taken { len: range.len(), marks })
+    }
+
+    /// The bytes [`Marks::take`] took were moved to `to`, which is defined already, as characters:
+    /// from the left and truncated or padded on the right, or `justified` from the right and
+    /// truncated or padded on the left ("Alignment rules", p. 174, and "JUSTIFIED clause", p. 198
+    /// of the Language Reference of 6.4). Each byte which came from a marked one is marked.
+    pub fn carry(&mut self, taken: &Taken, to: Range<usize>, justified: bool) {
+        let shift = if justified { to.len() as isize - taken.len as isize } else { 0 };
+        for (r, cause) in &taken.marks {
+            let start = (r.start as isize + shift).max(0) as usize;
+            let end = (r.end as isize + shift).clamp(0, to.len() as isize) as usize;
+            if start < end {
+                self.marks.push((to.start + start..to.start + end, cause.clone()));
+            }
+        }
+    }
+
     /// The bytes of `name` are used: the message if some of them are undefined.
     pub fn check(&self, range: Range<usize>, name: &str) -> Result<(), String> {
         match self.marks.iter().find(|(r, _)| r.start < range.end && range.start < r.end) {
@@ -68,6 +98,19 @@ impl Marks {
             Some((_, Cause::Accept)) => Err(accepted_text(name)),
             None => Ok(()),
         }
+    }
+}
+
+/// The marks of the bytes which a MOVE takes, see [`Marks::take`].
+#[derive(Default)]
+pub struct Taken {
+    len: usize,
+    marks: Vec<(Range<usize>, Cause)>,
+}
+
+impl Taken {
+    pub fn is_empty(&self) -> bool {
+        self.marks.is_empty()
     }
 }
 
@@ -82,4 +125,32 @@ pub fn text(name: &str, file: &str) -> String {
 /// variable was not there.
 pub fn accepted_text(name: &str) -> String {
     format!("{name} is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Marks go where the bytes go: from the left, truncated or padded on the right ("Alignment
+    /// rules", p. 174 of the Language Reference of 6.4), or JUSTIFIED from the right ("JUSTIFIED
+    /// clause", p. 198).
+    #[test]
+    fn carried_marks() {
+        let mut m = Marks::default();
+        m.mark(13..16, "F");
+        let taken = m.take(10..16, "R").unwrap();
+        let at = |m: &Marks, i: usize| m.check(i..i + 1, "X").is_err();
+        let mut left = Marks::default();
+        left.carry(&taken, 100..104, false);
+        assert_eq!((100..104).map(|i| at(&left, i)).collect::<Vec<_>>(), [false, false, false, true]);
+        let mut right = Marks::default();
+        right.carry(&taken, 200..204, true);
+        assert_eq!((200..204).map(|i| at(&right, i)).collect::<Vec<_>>(), [false, true, true, true]);
+        let mut padded = Marks::default();
+        padded.carry(&taken, 300..308, true);
+        assert_eq!((300..308).map(|i| at(&padded, i)).collect::<Vec<_>>(), [false, false, false, false, false, true, true, true]);
+        let mut wide = Marks::default();
+        wide.carry(&taken, 400..408, false);
+        assert_eq!((400..408).map(|i| at(&wide, i)).collect::<Vec<_>>(), [false, false, false, true, true, true, false, false]);
+    }
 }

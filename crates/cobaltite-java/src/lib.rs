@@ -222,7 +222,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         sources.resize(programs.len(), options.files.get(k).cloned().unwrap_or_default());
         models_of.resize(programs.len(), k);
     }
-    let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
+    let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
     for (program, lowered) in programs.iter().zip(&lowered) {
         let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::Display1);
         for i in program.items.iter().filter(|i| is_wide(&i.usage)) {
@@ -287,11 +287,16 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         return Err(errors);
     }
 
-    let mut world = calls::World::of(programs.iter().zip(&lowered).collect())?;
+    // Only a program which a run can start with carries undefined marks, as the first program of
+    // `cobaltite_ir::join` does: Java gives `main` to each program which nobody calls, which need
+    // not be the first. A program which others call is never the first of its run.
+    let starts: Vec<bool> = {
+        let world = calls::World::with(&programs, &lowered, options.unit_test)?;
+        (0..lowered.len()).map(|i| world.starts(i)).collect()
+    };
+    lowered.iter_mut().zip(&starts).filter(|(_, s)| !**s).for_each(|(l, _)| ir::undefined::not_first(l));
+    let mut world = calls::World::with(&programs, &lowered, options.unit_test)?;
     world.models = models_of;
-    if options.unit_test {
-        world.called_by_runner();
-    }
     let errors = objects::unsupported_in(&world);
     if !errors.is_empty() {
         return Err(errors);
