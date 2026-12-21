@@ -22,7 +22,7 @@ evidence:
   - Pro*COBOL Programmer's Guide 23 front matter; Supplement 1.8 A42524-1
   - CICS TS 5.3 SC34-7402-00 copyright page; Net Express 3.0 pages (c) 1998 Micro Focus
 commits: [a4f18c6a1, b66056946, 5bbe1b985]
-updated: 2026-12-22 01:31
+updated: 2026-12-22 01:49
 ---
 
 ## Brief

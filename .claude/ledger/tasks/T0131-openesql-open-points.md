@@ -5,16 +5,17 @@ owner: manual-researcher
 priority: 1
 size: M
 estimate_h: 0.4
-actual_min: 0
-progress: 0
-state: running
+actual_min: 31
+progress: 100
+state: review
 worktree: ../koopa-rs-t0131-openesql-open-points
 branch: t0131-openesql-open-points
 depends: []
 claims: [docs/{,zh/,ja/}input.md "A database through ODBC" section, docs/{,zh/,ja/}evidence.md #openesql-odbc]
-evidence: []
-commits: []
-updated: 2026-12-22 01:34
+evidence: [Net Express 3.0 dbesql.htm 7.4, Server Express 2.0-4.0 dbembe.htm, ibk1742952485065, njx1742952484881, hff1742952527287 (visualcoboleclux_ug_120), rtw1742951807493, aod1742952786018, rme1742952214503, omn1742951800388, pul1742952785439, yke1742951800539, tko1742951800123, ogr1742952786371, qqt1742952490982]
+commits: [0187b14a8]
+finished: 2026-12-22 02:10
+updated: 2026-12-22 02:11
 ---
 
 ## Brief
@@ -25,10 +26,37 @@ Open points from T0063 (tasks/T0063-openesql-odbc.md Log and Result; this worktr
 
 ## Time
 
+- 2026-12-22 02:11 → 02:21 reviewer (10 min)
+
 ## Log
 
 - 2026-12-22 01:34 pm: created and dispatched; worktree from 4d72642b9
 
+- 2026-12-22 02:02 manual-researcher: (1) NO PROMPT: no page in any version (SE 5.1 rhesql07, VC 3.0-12.0, NE 3.0-5.1, Rocket docs search API, web, community thread 2012) describes it; NE 4.0-5.1 dbesql: WITH PROMPT "not available on UNIX". (2) INIT vs DB resolved: NE 3.0 dbesql 7.4 "connect ... to the data source specified in the DB option"; INIT has no value (ibk1742952485065); DB = ODBC DSN (njx1742952484881, rhsqlo0g). progress 40% (2 of 5 points)
+
+- 2026-12-22 02:10 manual-researcher: (1) more: SE 2.0-4.0 dbembe "The WITH PROMPT option has no effect in a UNIX environment". (3) WHERECURRENT Windows-only: visible in VC/ED 4.0 ja, commented 5.0-11.0 ja, absent from en 5.0-12.0 and ja 9.0; page is in the Linux/UNIX bundle visualcoboleclux_ug_120 (fetched to reference/micro-focus/visual-cobol-12.0-eclux-en). (4) DIALECT: iog is the shared list; DIALECT only under ED HCOSS/HCOPG lists (rtw, aod); VC 12.0 tocs (VS, Eclipse UNIX) have none; rme1742952214503 "Enterprise Developer also provides tooling". (5) yke1742951800539: [MAINFRAME]/[NODIALECT] "cause compilation errors when DIALECT is set to NONE"; [NOPLAN] allowed (omn1742951800388). Wayback offline 2026-12-22. progress 70% (research done; docs left)
+
+- 2026-12-22 02:10 manual-researcher: docs en/zh/ja input.md + evidence.md, commit 0187b14a8; state review. progress 100% (5 of 5 points answered, docs done)
+
+- 2026-12-22 02:11 pm: 0187b14a8; sent to review; page registration given to T0104. Tests listed in Result go to the OpenESQL implementation task
+
+- 2026-12-22 02:21 reviewer: verdict on 0187b14a8 — all 5 conclusions match the saved pages (bcj, SE 2.0/2.0.11/2.2/4.0 dbembe, NE 3.0 dbesql 7.4, ibk, njx, nbj, hff in visualcoboleclux_ug_120 toc, rtw/aod/iog/rme, omn/tko/yke/pul/ogr/qqt; GUID-DC52546D shown 4.0 ja, commented 5.0-11.0 ja except 9.0, absent en). zh/ja agree with en; CJK spacing clean. No confirmed bug beyond: (a) NE 4.0 dbesql lists WITH PROMPT as unsupported with OCI WITHOUT "(not available on UNIX)" (only 5.0, 5.0 WS3, 5.1 WP1 have it): input.md and evidence.md en/zh/ja say "Net Express 4.0 to 5.1 WP1" for the quote. Doubts: (b) input.md states "A form without WITH PROMPT does not prompt" and NO PROMPT = form without clause as fact; bcj only says WITH PROMPT causes prompting, and the explicit NO keyword hints the default may differ (ODBC SQL_DRIVER_COMPLETE); word it as Cobaltite decision/inference. (c) [NOPLAN] taken without product scope, though doc itself finds no VC page has NOPLAN or DIALECT and omn/pul say prefixes "must be used in conjunction with the DIALECT compiler directive option"; also omn says NOPLAN "treats the statement as dynamic SQL at run time", omitted from the "does not change what the statement does" bullet. (d) PG refusal keyed on TARGETDB only, not on kind=postgresql without TARGETDB. (e) ibk Comments name INIT=S and INIT=X, not covered by "values are INIT, INIT=PROT, INIT=P". (f) WITH PROMPT rationale "platform, which Cobaltite does not know" reads oddly. Verdict: approve after fixing (a); (b)-(f) for the author/PM.
+
 ## Result
 
+Commit 0187b14a8 (branch t0131-openesql-open-points, on T0063 tip 4d72642b9): docs/{,zh/,ja/}input.md "A database through ODBC", docs/{,zh/,ja/}evidence.md #openesql-odbc new subsection "Searched again". Docs only; no tests run (no EC2; page IDs are in input/evidence, not compatibility*.md).
+
+Conclusions:
+1. WITH NO PROMPT: no page in any version describes it (syntax only). Taken = same form without the clause: only WITH PROMPT prompts (bcj1764777205979, SE 5.1 rhesql07). WITH PROMPT stays refused: SE 2.0-4.0 dbembe.htm "no effect in a UNIX environment", Windows dialog; NE 4.0-5.1 dbesql (OCI) "not available on UNIX".
+2. INIT vs DB resolved: INIT connects to the data source named by DB with PASS (NE 3.0 dbesql.htm 7.4 quote); INIT has no value (ibk1742952485065); DB = data source / ODBC DSN (SE 5.1 rhsqlo0g, njx1742952484881). The overview line (GUID-CFEF4211, nbj1742952474252) loses.
+3. WHERECURRENT Windows-only: shown only in VC/ED 4.0 ja, commented 5.0-11.0 ja, absent elsewhere; the page is in the Linux/UNIX book visualcoboleclux_ug_120 (hff1742952527287). Not a restriction.
+4. DIALECT: ED only (HCOSS rtw1742951807493 / HCOPG aod1742952786018 lists; VC 12.0 VS and Linux tocs lack it; rme1742952214503). iog is the shared general list.
+5. Prefixes: [NOPLAN], [MAINFRAME], [NODIALECT] (omn1742951800388; HCOPG pul1742952785439 has no NOPLAN). DIALECT=NONE: [NOPLAN] taken, [MAINFRAME]/[NODIALECT] refused (yke1742951800539 "cause compilation errors"); with TARGETDB PostgreSQL [NOPLAN] refused (HCOPG pages differ, unclear).
+
+Tests to pin (implementing task, each names the page): WITH NO PROMPT accepted in forms 1/2/6 (bcj1764777205979); WITH PROMPT refused (bcj1764777205979, SE 2.0 dbembe); INIT+DB connects to DSN of DB (ibk1742952485065, njx1742952484881); [NOPLAN] taken, [MAINFRAME] and [NODIALECT] refused under NONE/no DIALECT (yke1742951800539, omn1742951800388); [NOPLAN] with TARGETDB=PGSQL refused (pul1742952785439, ogr1742952786371); DIALECT=MAINFRAME/MIXED refused in VC mode (rtw1742951807493); WHERECURRENT taken with postgresql on Linux (hff1742952527287).
+
+Open: Wayback was offline on 2026-12-22 (sx11 dbembe could not be checked).
+
 ## Notes for others
+- PM: new reference pages need README rows and SHA256SUMS lines (outside my claims): new folder reference/micro-focus/visual-cobol-12.0-eclux-en (bundle visualcoboleclux_ug_120: toc.json, hff1742952527287, bcj1764777205979, njx1742952484881, ibk1742952485065, nbj1742952474252; sources.tsv), and enterprise-developer-12.0-en/rme1742952214503.html (sources.tsv appended).
+- PM: the docs-be.rocketsoftware.com search API (/api/search?q=..&page=n) works and is worth noting in tools/mf-manuals/README.md (not in my claims).

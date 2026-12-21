@@ -7,14 +7,14 @@ size: L
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0124-sqlda-float
 branch: t0124-sqlda-float
 depends: [T0109]
-claims: [crates/cobaltite-runtime/src/sql.rs (oracle_sqlda float), crates/cobaltite-java/src/CobolSql.java (float)]
+claims: [crates/cobaltite-runtime/src/sql.rs oracle_sqlda FLOAT and VARCHAR prefixes, crates/cobaltite-description/src/sql.rs signed_prefix, CobolSql.java same parts, docs input.md method 4]
 evidence: []
 commits: []
-updated: 2026-12-22 00:54
+updated: 2026-12-22 02:06
 ---
 
 ## Brief
@@ -27,7 +27,11 @@ Added 2026-12-22 00:54 from the T0109 review (tasks/T0109-procobol-method4-byte-
 
 ## Time
 
+- 2026-12-22 02:07 → (open) procobol-engineer
+
 ## Log
+
+- 2026-12-22 02:06 pm: dispatched (user: finish high priority quickly); worktree from main
 
 ## Result
 

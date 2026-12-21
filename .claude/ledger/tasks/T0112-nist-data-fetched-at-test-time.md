@@ -2,11 +2,11 @@
 id: T0112
 title: "Tests: fetch the two NIST programs of cobaltite-cobol at test time instead of shipping them"
 owner: grammar-engineer
-state: review
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 12
+actual_min: 25
 progress: 100
 started: 2026-12-22 01:27
 finished: 2026-12-22 01:39
@@ -18,8 +18,8 @@ claims: [crates/cobaltite-cobol/tests (NIST programs fetched at test time), crat
   - crates/cobaltite-cobol/tests/data/** (removal of the two NIST programs)
   - docs/{,zh/,ja/}* where the test data is described
 evidence: []
-commits: [c333069d4]
-updated: 2026-12-22 01:40
+commits: [c333069d4, ac9af0966, d419b7331, 5552720af, 479202cd6, b3e769e3f]
+updated: 2026-12-22 02:05
 ---
 
 ## Brief
@@ -30,6 +30,9 @@ Added 2026-12-22 01:23 from T0111 (tasks/T0111-nist-copybooks-licence-research.m
 
 ## Time
 - 2026-12-22 01:27 → 01:39 grammar-engineer (12 min)
+- 2026-12-22 01:40 → 01:45 reviewer (5 min, review)
+- 2026-12-22 01:45 → 01:48 grammar-engineer (4 min, review fixes)
+- 2026-12-22 01:54 → 01:56 grammar-engineer (2 min, todo item)
 
 ## Log
 
@@ -44,7 +47,21 @@ Added 2026-12-22 01:23 from T0111 (tasks/T0111-nist-copybooks-licence-research.m
 
 - 2026-12-22 01:40 pm: c333069d4; sent to review. Must merge with T0111 (anchor). testdata/koopa All.NC215A.sample (excerpt of NC215A) → user decision
 
+- 2026-12-22 01:45 reviewer: VERDICT approve, no confirmed bug. Checked: removed blobs were CR LF (tests/data has * -text), suite files identical modulo CR (485/1883 CR); golden blobs have no CR, so old test (expected CRLF->LF) == new; FNV-1a of the blobs recomputed = 0x9308a364a3913b73/399974, 0x5c5aace00e078e19/1368010 (exact-equality strength kept, only the first-difference diagnostic lost). Merge box has the suite: setup.sh clones krisds/koopa to ~/koopa, ec2.sh sets KOOPA_JAVA, box.sh run finds /home/ubuntu/koopa via ancestors; a missing suite would also panic nist.rs (expect), so the skip cannot hide a regression in a batch. #[test] placement ok; Cargo.lock untouched (license field not in lock). Nothing else reads the removed files (generate.sh only via cases.txt). Anchor present in t0111-nist-licence 5bbe1b985 docs/evidence.md:1294 -> merge together. Doubts for the batch: (1) T0111 evidence.md:1299 and :1333 (en/zh/ja) become stale after this merge ("two programs in tests/data", "license field says only BSD-3-Clause"); (2) T0111 evidence says the 6 own-text copybooks are part of the same open legal question, while todo.md and copybooks licence.rs call them publishable and narrow the open item to the 36: align; (3) todo.md sentence "no longer in the repository" is a done note in todo and not fully true while testdata/koopa .../All.NC215A.sample remains; (4) "Skipped:" is println without --nocapture, invisible in full-merge3 logs (harmless given (nist.rs panics), but could print to stderr/eprintln is equally captured; minor).
+
+- 2026-12-22 01:48 grammar-engineer: review fixes. Merged t0111-nist-licence 5bbe1b985 (ac9af0966); evidence.md en/zh/ja: stale lines on tests/data and the licence field updated; copybooks licence.rs pins classes: 1 cleared (CMQV), 6 own-text + 36 vendor pending; todo.md item covers the 36 + 6, removed-programs note dropped; "Skipped:" via eprintln. EC2: -p cobaltite-cobol -p cobaltite-copybooks 26/26 ok, KOOPA_JAVA=/nonexistent passes, workspace check 0 warnings. Commit d419b7331.
+
+- 2026-12-22 01:49 pm: review approved; consistency fixes d419b7331 checked (contains T0111 via merge ac9af0966); ready-to-merge (batch 190)
+
+- 2026-12-22 01:56 grammar-engineer: todo.md "Before publishing": new item, clean git history (NIST programs + golden dumps, All.NC215A.sample, uncleared copybooks; git filter-repo or fresh repo); no trademark item in todo.md to place it next to. Docs only.
+
+- 2026-12-22 01:55 grammar-engineer: todo.md trademark check item (TMview, J-PlatPat) next to the history item; commit 479202cd6 (1 min).
+
+- 2026-12-22 02:05 grammar-engineer: todo.md history item names the NC205A (ContinuationOfLines.sample) and NC211A/NC238A (Conditions.stage) fragments; commit b3e769e3f (1 min).
+
 ## Result
+
+Update 01:48: branch now also holds T0111 (merge ac9af0966) and the review fixes d419b7331 (see log).
 
 Commit c333069d4 (branch t0112-nist-fetch).
 - git rm crates/cobaltite-cobol/tests/data/{NC215A,SQ101M}.CBL and tests/golden/{nc215a,sq101m}_all.txt (the golden token dumps also held the full program text).
