@@ -303,7 +303,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - エラーメッセージの末尾には必ず `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/` の行があり、NNNNN はメッセージの最初の ORA 番号です。ODPI-C が返すメッセージに含まれ、先頭 70 バイトが届くなら SQLERRMC にも入ります（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 確認したもの：PL/SQL Language Reference 23 第 3 章と第 12 章、Pro*COBOL Programmer's Guide 26（docs.oracle.com/en/error-help/db/ へのリンクだけ）、Database Reference 26 の `ERROR_MESSAGE_DETAILS`（付け加えるのは値の詳細で、ORA-01722 に対する ORA-03302 のようなもので、この行ではありません）。この行を説明するマニュアルはありません。
 - Free 23.26.4 で `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` を試しましたが、この行は消えませんでした（2026-12-19）。
-- インタープリターはリリース 23 と 26 でこの行を書きます。メッセージの文面はすべて 26 のものです。RAISE_APPLICATION_ERROR のエラー -20000 から -20999 にはこの行がありません（実測）。
+- インタープリターはリリース 23 と 26 でこの行を書きます。19 と 21 にはありません（[PL/SQL：リリース 19、21、23、26](#plsql-versions)）。RAISE_APPLICATION_ERROR のエラー -20000 から -20999 にはこの行がありません（実測）。
 
 ### 絶対値 1.0 × 10^126 以上の結果
 
@@ -317,7 +317,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 ### `**` のオーバーフローと小数指数
 
 - 実測：オーバーフローする `X ** E`（2**1000、10**127、10**126）、`0**-1`、`(-1)**0.5` は ORA-06502 PL/SQL: value or conversion error です。`2**-1` と `2**2**3` はコンパイルできません（PLS-00103）：指数の位置には primary しか置けません。
-- 小数指数は exp と ln で計算され、最下位桁まで正しく丸められません：2**0.5 は 1.41421356237309504880168872420969807855（2 の平方根は ...7857）、4**0.5 は 1.999...99、9**0.5 は 3.000...01 です。アルゴリズムを書いたマニュアルはないので、インタープリターは今のところ小数指数を拒否します。
+- 小数指数は exp と ln で計算され、最下位桁まで正しく丸められません：Oracle では 2**0.5 は 1.41421356237309504880168872420969807855（2 の平方根は ...7857）、4**0.5 は 1.999...99、9**0.5 は 3.000...01 です。インタープリターは 220 桁の 10 進で exp と ln を計算し、NUMBER に丸めます（2**0.5 は ...7857、4**0.5 は 2、9**0.5 は 3。マニュアルの精度の範囲内）。ケースは小数点以下 30 桁に丸めます（docs/evidence.md、"PL/SQL：数値と数学の関数"）。
 - 整数指数は二乗法で行い、積のたびに 100 進 20 桁に丸めます。
 
 ### 実測だけが根拠の規則
@@ -440,11 +440,11 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
 - **結果の型。** CHAR の引数は、STANDARD パッケージの宣言どおり VARCHAR2 になります。ただし COALESCE と NULLIF は引数をそのまま返します：`C CHAR(5) := 'ab'` に対して `UPPER(C) = 'AB'` と `NVL(C, 'x') = 'ab'` は FALSE、`COALESCE(C, 'x') = 'ab'` は TRUE です。
 - **位置と長さは四捨五入されます：** `SUBSTR('hello', 1.7, 2.9)` は `ell`、`LPAD('ab', 2.9)` は ` ab`、`ROUND(2.567, 1.9)` は 2.57 です。
 - **使わない引数は変換しません：** `NVL(1, 'x')` と `COALESCE(1, 'a')` は 1 です。
-- **REMAINDER と BITAND。** REMAINDER は n - m*ROUND(n/m) で、商はゼロから遠い方へ四捨五入します：`REMAINDER(11, 4)` は -1、`REMAINDER(11, 5)` は 1、`REMAINDER(5.5, 2)` は -.5 です。PL/SQL の式で除数が 0 なら ORA-06502 で詳細なし（実測 `REMAINDER(11, 0)`）、ORA-01476 ではありません。BITAND は引数をゼロへ切り捨て、負の数は 2 の補数として扱います：`BITAND(1.9, 2)` は 0、`BITAND(-1, 5)` は 5、`BITAND(-1, -5)` は -5 です。
+- **REMAINDER と BITAND。** REMAINDER は n - m*N で、N は n/m に最も近い整数（ちょうど半分なら偶数）です：`REMAINDER(11, 4)` は -1、`REMAINDER(11, 5)` は 1、`REMAINDER(5.5, 2)` は -.5、`REMAINDER(5, 2)` は 1、`REMAINDER(7, 2)` は -1、`REMAINDER(-5, 2)` は -1 です。PL/SQL の式で除数が 0 なら ORA-06502 で詳細なし（実測 `REMAINDER(11, 0)`）、ORA-01476 ではありません。BITAND は引数をゼロへ切り捨て、負の数は 2 の補数として扱います：`BITAND(1.9, 2)` は 0、`BITAND(-1, 5)` は 5、`BITAND(-1, -5)` は -5 です。
 - **ASCIISTR と UNISTR。** ASCIISTR は ASCII 以外の文字を、その UTF-16 単位の 4 桁の大文字 16 進数と逆斜線で書きます（`ASCIISTR('aé日')` は `a\00E9\65E5`）。UNISTR はそれを読み戻し、`\\` は一つの逆斜線です。
 - **バイト、文字、UTF-16 単位、コードポイント。** データベースの文字セットは AL32UTF8、NCHAR は AL16UTF16 です：`LENGTHB('é日a')` は 6、LENGTHC、LENGTH2、LENGTH4 は 3 です。SUBSTRB と INSTRB はバイト、SUBSTRC と INSTRC は文字、SUBSTR2 と INSTR2 は UTF-16 単位、SUBSTR4 と INSTR4 はコードポイントで数えます。位置と長さはほかの関数と同じく四捨五入されます（`SUBSTR2('é日a', 2.9, 1.2)` は `a`）。
 - **REVERSE** は SQL の関数ですが、Oracle Database Free 23.26.4 の PL/SQL コンパイラは知りません：PL/SQL の式の `REVERSE('abc')` はその名前の位置で PLS-00201 "identifier 'REVERSE' must be declared" です。
-- **SQL 文だけで使う関数。** DECODE、DUMP と "SQL Functions in PL/SQL Expressions" に挙げられたほかの関数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）は、関数名の位置で PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"、文の位置で "Statement ignored" です。
+- **SQL 文だけで使う関数。** "SQL Functions in PL/SQL Expressions" に挙げられた DECODE と DUMP は、関数名の位置で PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"、文の位置で "Statement ignored" です。その一覧のほかの関数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）は Oracle Database Free 23.26.4 の PL/SQL コンパイラが知りません。REVERSE と同じく、関数名の位置で PLS-00201 です。
 - **正規表現関数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR、REGEXP_REPLACE。
   - REGEXP_LIKE は PL/SQL の式で BOOLEAN です。一致は Oracle と同じく最も左が先です（`REGEXP_SUBSTR('abc', 'b|bc')` は `b`）。一致パラメータ i、c、n、m、x を受け付け、ほかの文字やここでのエンジンが受け付けないパターンは拒否します。
   - 引数が NULL なら結果は NULL ですが、REGEXP_REPLACE の NULL のパターンは元のテキストを返し、NULL の置換は一致を消します。位置または出現回数が 1 未満なら ORA-01428 "Argument N is out of range." で、呼び出しの行と Help の行を伴います。戻りオプションや部分式が範囲外でも同じです。
@@ -454,7 +454,38 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（数学関数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB など。日付の関数は次の節にあります）。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（NLS_*、TO_CLOB など。国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST と数値・数学の関数は下の各節に、日付の関数は別の節にあります）。
+
+<a id="plsql-national-functions"></a>
+
+## PL/SQL：国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST（Oracle Database Free 23.26）
+
+NCHAR と NVARCHAR2 については PL/SQL Language Reference 23 の第 4 章（"PL/SQL Data Types"）、SOUNDEX（367 ページ）、COMPOSE（89 ページ）、DECOMPOSE（119 ページ）、NCHR、CAST（表 7-1、61 ページ）については SQL Language Reference 23 の第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/national.toml と cast.toml にあります。
+
+- **NCHAR と NVARCHAR2。** 国家文字セットは AL16UTF16 で、1 文字に 2 バイトです：NVARCHAR2 の `'ééé'` の `LENGTHB` は 6、NCHAR(5) の `'ab'` の `LENGTHB` は 10 です。長さは文字数です：NVARCHAR2(5) は `'ééé'` を受け付け、`'abcdef'` は受け付けません。NCHAR は空白で埋めます（`NCHAR(5) := 'ab'` は 5 文字）。`NCHAR(3) := ''` は空白 3 つです。長すぎる値は ORA-06502 "character string buffer too small" です。
+- **SOUNDEX**（SQL Language Reference 23 第 7 章 SOUNDEX、367 ページ）は、最初の ASCII 文字を大文字にして最大 3 桁の数字を付けます：b、f、p、v は 1、c、g、j、k、q、s、x、z は 2、d、t は 3、l は 4、m、n は 5、r は 6。同じ数字の隣り合う文字は省き、母音、h、w、y、および ASCII でない文字はリセットします。4 文字になるよう 0 で埋めます：`SOUNDEX('Smith')` と `SOUNDEX('Smythe')` は S530、`'Ashcraft'` は A226、`'Pfister'` は P236、`'bib'` と `'b b'` は B100 です。ASCII 文字がなければ NULL です（`''`、`'123'`、`'é'`）。NVARCHAR2 からは NVARCHAR2 を返します：`SOUNDEX(NVARCHAR2 'Robert')` は R163、`LENGTHB(SOUNDEX(NVARCHAR2 'Robert'))` は 8 です。
+- **COMPOSE**（第 7 章 COMPOSE、89 ページ）は与えられた文字の正準合成で、入力を分解せず、結合文字も並べ替えません：`'e'` + U+0301 は U+00E9、`'e'` + U+0301 + U+0323 は U+00E9 + U+0323、U+212B はそのまま、ハングルの字母 U+1100 + U+1161 は U+AC00 に合成されます。NVARCHAR2 からは NVARCHAR2 を返します：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` は 6 です。
+- **DECOMPOSE**（第 7 章 DECOMPOSE、119 ページ）は NFD、`'COMPATIBILITY'` のときは NFKD です：`'é'` は `'e'` + U+0301、`'Å'` は `'A'` + U+030A、`'ﬁ'`（U+FB01）は正準形式ではそのまま、COMPATIBILITY では `'fi'`、`'²'` はそのまま、COMPATIBILITY では `'2'` です。結合文字は正準結合クラスで並べ替えます：`DECOMPOSE('é' + U+0323)` は `'e'` + U+0323 + U+0301 です。NVARCHAR2 からは NVARCHAR2 を返します（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` は 4）。形式が NULL または未知なら ORA-06502 で詳細なしです。
+- **NCHR**（第 7 章 NCHR）は数値をゼロへ切り捨てた小数を除き、その下位 16 ビットを UTF-16 単位として NVARCHAR2 を返します：`NCHR(65)` は `'A'`（`LENGTHB` は 2）、`NCHR(26085)` は `'日'`、`NCHR(131137)` は `'A'`、`NCHR(65.9)` は `'A'` です。負の数は詳細なしの ORA-06502 で、文の行の前に "SYS.STANDARD" の 563 行目の ORA-06512 が出ます。
+- **CAST**（第 7 章 CAST、表 7-1 "Allowed Conversions for CAST"、61 ページ）。PL/SQL では型に長さ、精度、スケールを書けません：`CAST('1' AS VARCHAR2(10))` は括弧の位置で PLS-00103 で、Oracle は "(" の代わりに "," を続けて使ったとも述べます。Oracle が受け付けない CAST はオペランドの位置で PLS-00382 "expression is of wrong type"、文の位置で "Statement ignored" になります：同じテキストの系統（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同じ TIMESTAMP や間隔の型、数から RAW、PLS_INTEGER、数から DATE、DATE から数。
+  - 数、テキスト、BOOLEAN：`CAST(123 AS VARCHAR2)` と `CAST(123 AS CHAR)` は `'123'`、`CAST(TRUE AS NUMBER)` は 1、`CAST(FALSE AS NUMBER)` は 0、`CAST(TRUE AS VARCHAR2)` は `'TRUE'`、`CAST(0 AS BOOLEAN)` と `CAST(0.0 AS BOOLEAN)` は FALSE、`CAST(2 AS BOOLEAN)` と `CAST(-1 AS BOOLEAN)` は TRUE です。テキストは前後の空白を除き、大文字小文字を問わず TRUE、YES、ON、T、Y、1 または FALSE、NO、OFF、F、N、0 を受け付け、それ以外は詳細なしの ORA-06502 です。`CAST(NULL AS BOOLEAN)` はコンパイルでき、NULL です。
+  - 文字：`CAST(123 AS NCHAR)` と `CAST(123 AS CHAR)` はデータベースの文字セット（`LENGTHB` は 3）、`CAST(123 AS NVARCHAR2)` は国家文字セット（`LENGTHB` は 6）で、どちらも埋めません。
+  - 日付とタイムスタンプ：DATE から VARCHAR2 は NLS_DATE_FORMAT（`02-JAN-24`）です。`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` は小数を捨てます。TIMESTAMP から VARCHAR2 は NLS_TIMESTAMP_FORMAT で小数が 9 桁です（`02-JAN-24 03.04.05.600000000 AM`）。テキストは既定の書式で読みます。DATE から DATE は許され、TIMESTAMP から TIMESTAMP は PLS-00382 です。
+  - 間隔と RAW：テキストは間隔として読みます（`'2-3'` は INTERVAL YEAR TO MONTH、`'1 02:03:04'` は INTERVAL DAY TO SECOND）。`CAST('123' AS RAW)` は `0123`（LENGTH 4）、`CAST('abc' AS RAW)` は `0ABC`、16 進数でないテキストは ORA-06502 "hex to raw conversion error"、RAW から VARCHAR2 はその 16 進の文字です。
+
+<a id="plsql-math-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での数値と数学の関数
+
+インタープリターは SQL Language Reference 23 第 7 章 "Single-Row Functions" の "Numeric Functions" に従います：ABS、CEIL、FLOOR、MOD、REMAINDER、POWER、ROUND、SIGN、TRUNC、SQRT、EXP、LN、LOG、GREATEST、LEAST、SIN、COS、TAN、ASIN、ACOS、ATAN、ATAN2、SINH、COSH、TANH（および LR 23 第 2 章 "SQL Functions in PL/SQL Expressions"）。ページが書いていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/arithmetic_functions.toml、functions.toml、number.toml、sql_functions_more.toml にあります。
+
+- **精度。** マニュアルは、ほとんどの数値関数で 38 桁、超越関数（COS、COSH、EXP、LN、LOG、SIN、SINH、SQRT、TAN、TANH）で 36 桁、ACOS、ASIN、ATAN、ATAN2 で 30 桁を挙げています。Oracle Free 23.26.4 は 40 桁の NUMBER を返し、末尾の数桁は Oracle 自身の雑音です（実測：`EXP(2)` は `...78132` で終わりますが値は `...781318`、`SIN(1)` は `...9996233` で終わりますが値は `...9996226`）。インタープリターは 220 桁の 10 進で計算し、ゼロから遠い方へ丸めて NUMBER にします（`EXP(2)` は `...781318`、`SIN(1)` は `...9996226`）。それらの桁が違うケースは小数点以下 30 桁に丸めるか、40 桁が一致する値（`SQRT(2)`、`SQRT(3)`、`EXP(1)`、π）を使います。
+- **NULL と変換。** NULL の引数はどの関数でも NULL になり、GREATEST と LEAST も同じです。テキストの引数は NUMBER に変換されます（`SQRT('4')` は 2、`LOG('10', '100')` は 2）。数でないテキストは呼出しの行で ORA-06502 "character to number conversion error" です。数値関数への DATE の引数は関数名の位置で PLS-00306 です（`SQRT(DATE '2020-01-01')`）。BOOLEAN も同じです。
+- **PL/SQL での定義域のエラー。** PL/SQL の式では Oracle は SQL の ORA-01428 ではなく ORA-06502 を返します：負の数の SQRT、0 や負の数の LN、底が 1・0・負の数または値が 0・負の数の LOG、0 の負の小数乗と負の数の小数乗の POWER、除数が 0 の REMAINDER（詳細なし）、-1 から 1 の外の ASIN や ACOS、ATAN2(0, 0) です。ASIN、ACOS、ATAN2 は ORA-06502 に加えて "SYS.STANDARD" の 309、303、315 行の ORA-06512 を持ちます。ほかの関数にはパッケージの行がありません。捕捉されないときは、それぞれ呼出しの行の ORA-06512 と Help の行が付きます。
+- **POWER と小数指数の `**`。** Oracle は小数指数を exp(e * ln(n)) で計算し、最寄り桁に丸めません：Oracle では `POWER(4, 0.5)` は 1.999...99、`POWER(9, 0.5)` は 3.000...01、`2**0.5` は ...7855 で終わりますが 2 の平方根は ...7857 で終わります。インタープリターは 220 桁で exp と ln を計算して NUMBER に丸めます（2、3、...7857。マニュアルの精度の範囲内）。ケースは小数点以下 30 桁に丸めます。`POWER(0, 0.5)` は 0、`POWER(10, 127)` と `POWER(2, 1000)` は PL/SQL では ORA-06502 です（SQL の POWER(10,127) は ORA-01426）。
+- **REMAINDER。** n - m*N で、N は n/m に最も近い整数（ちょうど半分なら偶数）です：実測 `REMAINDER(5, 2)` は 1、`REMAINDER(7, 2)` は -1、`REMAINDER(-5, 2)` は -1、`REMAINDER(5, -2)` は 1 です。除数が 0 なら詳細なしの ORA-06502 です。
+- **オーバーフローと、SIN と COS の大きな引数。** マニュアルは結果が 1.0 x 10^126 以上ならエラー（ORA-01426）としています。Oracle Free の PL/SQL はそのとき壊れた NUMBER を例外なしに返します（実測：`EXP(300)` と `TANH(1e100)` は 1e125 より大きく、`~` と表示されます）。インタープリターはマニュアルに従い ORA-01426 を返し、`EXP(300)` のケースは `oracle = false` です。Oracle は 1e20 の角度を約分するとき桁が足りず（そこでは SIN(1e20) は `-0.6452512852657808442748...`、真の値は `-0.6452512852657808442058...`）、SIN(1e40) は sin(1) を返します。インタープリターは 220 桁の π で約分し、SIN(1e20) と SIN(1e40) のケースは `oracle = false` です。LN も 1 に近いと相対精度を失います（実測：そこでは LN(1 - 1e-38) は -1.5267...e-38、真の値は -1e-38）。そのケースも `oracle = false` です。
+- **ROUND、TRUNC と既に測った関数。** 数の ROUND と TRUNC は functions.toml のケースのとおりです。日付の ROUND と TRUNC は日付の関数の節のままです。GREATEST と LEAST は最初の引数の型を取ります：実測 `LEAST('10', 9)` はテキストとして `'10'`、`LEAST(2, '10')` は数として 2 です。
 
 <a id="plsql-date-functions"></a>
 
@@ -517,7 +548,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 仕様で宣言した変数はセッションのパッケージ変数で、ブロックは `package.name` として見て、ブロックからブロックへ値を保ちます。本体のサブプログラムは名前でそれらを見て、パッケージの型、例外、サブプログラムも見ます。
   - CREATE PACKAGE BODY は、仕様と本体を合わせた宣言に対して本体のすべてのサブプログラムをコンパイルします。本体のない仕様のサブプログラムは前方宣言と同じく PLS-00328 です。
 - **SQL 文。** ストアド サブプログラムとパッケージ本体は、ブロックと同じ経路で静的 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）を実行します：接続があればデータベースが解析して実行し、なければ入力の記述の答えが実行します。CREATE は自身のテキストのスコープで各文を一度だけ解決し、呼び出しのたびにその解決結果を実行します。文の中の PL/SQL の名前（パラメーター、ローカル変数、パッケージ本体のパッケージ変数）はそのバインド変数で、答えの `with` でも名前で照合します。SELECT INTO の対象はパッケージ変数でもよく、パッケージ メンバーの SQL はそれを読み書きします。パッケージの型、例外、変数はそのサブプログラムのスコープのもので、PL/SQL、ハンドラー、SQL のいずれでも見えます。長さのない宣言やパラメーターの VARCHAR2 と CHAR は 32767 バイトと 1 として扱います（実測：DECLARE X VARCHAR2; とパラメーター P_NAME IN VARCHAR2 は Oracle Database Free 23.26.4 でコンパイルできる）。
-- **未実装で拒否するもの：** NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型、およびブロックが拒否する静的 SQL（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+- **未実装で拒否するもの：** NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型、およびブロックが拒否する静的 SQL（ブロックが受け付ける型以外の列や変数、および RETURNING INTO の BULK COLLECT）。
 
 <a id="plsql-overloads"></a>
 
@@ -583,6 +614,20 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
 - **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
 
+<a id="plsql-versions"></a>
+
+## PL/SQL：リリース 19、21、23、26
+
+インタープリターは Oracle Database 19、21、23、26 用です（`kind = "oracle:V"`）。それ以外のリリースは拒否します。Error Help のページには 26ai、21c、19c のタブしかなく、20c と 19 より前のリリースの文面は分からないためです。19 と 21 の文面は Oracle Database 19 や 21 では測っておらず、Error Help のページの 19c と 21c のタブ（docs.oracle.com/en/error-help/db/<error>/、2026-12-21 取得）と Database Error Messages 19・21（reference/oracle/database-error-messages-19.pdf、database-error-messages-21.pdf）から取っています。23 と 26 の文面は 26ai のもので、Oracle AI Database 26ai Free 23.26.4 で測りました（上記）。
+
+- **19 と 21 のメッセージ。** インタープリターが知っているエラーについて、19c と 21c のタブの文面は互いに同じで、26ai と違うのは ORA-00001、ORA-01001、ORA-01006、ORA-01008、ORA-01017、ORA-01410、ORA-01422、ORA-01428、ORA-01722、ORA-01830、ORA-01843、ORA-01898、ORA-04043、ORA-06502、ORA-06503、ORA-06513、ORA-06532 です。crates/cobaltite-plsql/src/run.rs の `old_messages` が返します。インタープリターが出す PL/SQL コンパイラーのメッセージ（PLS-n）は 19、21、26ai で同じです。PLS-00854 から PLS-00863 は 21c だけのものです（拡張イテレーター）。
+- **`Help:` 行** は 23 と 26 だけのものです。Database Error Messages 19 と 21 にはこの行がなく、Error Help のページの 19c と 21c のタブにもありません。
+- **ORA-03056 と ORA-03057** は Database Error Messages 21 にあり、19 にはありません。Oracle Database 19 では、21 と 26 で ORA-03056 または ORA-03057 となるコンパイルのエラーをインタープリターは拒否します。19 が何を返すかを書いたページがないためです。
+- **21c にあって 19 にない機能。** FOR の拡張イテレーターは Oracle Database 21c で入りました（PL/SQL Language Reference 21、1.1.1 と 5.2.2）：ステップ付きの範囲（`BY`）、単一式制御と `REPEAT`、コレクション制御（`VALUES OF`、`INDICES OF`、`PAIRS OF`）、停止述語 `WHILE` とスキップ述語 `WHEN`、`MUTABLE` と `IMMUTABLE`、明示的な反復子の型、複数の制御、カーソル反復制御のカーソル変数と `REVERSE`。Oracle Database 19 には `FOR index IN [REVERSE] lower_bound .. upper_bound` と、明示カーソルまたは問合せのカーソル FOR ループだけがあり、後者はカーソル変数になれず、`REVERSE` もありません（PL/SQL Language Reference 19、FOR LOOP Statement、Cursor FOR LOOP Statement、Restrictions on Cursor Variables）。限定式の `OTHERS` セレクターは Oracle Database 21c の 21.3 で入りました（PL/SQL Language Reference 21、1.1.2；19、`qualified_expression ::=`）。Oracle Database 19 では、これらを使うブロックをインタープリターは拒否します。19 の構文エラーはどのページにもなく、測っていないためです。
+- **予約語** は 11.2 から 26 まで同じ 85 語です（crates/cobaltite-plsql-base/src/reserved.rs；PL/SQL Language Reference 19、21、23、26 の Table D-1）。
+- **測っていないこと。** Oracle Database 19 と 21 はここでは動かしていません。したがって 19 と 21 の文面、およびそのパーサーの PLS-00103 は測っていません。19 として拒否したブロックが Oracle Database 19 で何を返すかも再現していません。ORA-06512 の `SYS.DBMS_OUTPUT` と `SYS.DBMS_RANDOM` の行番号は 26ai で測ったものです。
+- テスト：crates/cobaltite-plsql/tests/versions.rs、および `a_description_with_a_database`（crates/cobaltite-description）。
+
 <a id="plsql-static-sql"></a>
 ## PL/SQL：Oracle Database Free 23.26 での静的 SQL
 
@@ -594,6 +639,8 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 行がない：ORA-01403、行番号は文の始まる行。ターゲットは元のまま、SQL%ROWCOUNT は 0。
   - 二行以上：処理されなければ `ORA-01422: exact fetch returned more than the requested number of rows (1)` で、ORA-06512 行はなし。処理されればターゲットは最初の行、SQL%ROWCOUNT は 1、SQLERRM の挿入は空。
   - 数値でないテキストを NUMBER に、または短すぎる VARCHAR2 に入れると、代入と同じく ORA-06502。DATE を VARCHAR2 に入れると NLS_DATE_FORMAT（`31-JAN-24`）。
+  - レコードのターゲット（`%ROWTYPE` または `TYPE RECORD`）は列を位置の順に受け取り、代入と同じく変換します：NUMBER、VARCHAR2、DATE のフィールドを持つレコードに他の型の列で `SELECT NAME, ID, D INTO R` すると、文の行で ORA-06502 `character to number conversion error` になります。DATE の列を DATE のフィールドに入れると NLS_DATE_FORMAT で読みます。
+  - レコードのフィールド数は SELECT INTO の列数と同じで、スカラーの SELECT INTO のターゲット数も列数と同じです：列が少ないと `PL/SQL: ORA-00913: too many values`、多いと `PL/SQL: ORA-00947: not enough values`、位置は INTO リストの後のトークン（`FROM`）で、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。レコードが SELECT INTO のほかのターゲットと一緒にあると、文の始まりに PLS-00494、レコードの位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`、文の始まりに SQL Statement ignored です（Oracle Free 23.26.4 で実測）。
 - **SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN。**
   - 最初の文の前：NULL、NULL、NULL、FALSE。
   - INSERT、UPDATE、DELETE の後：処理した行数。行があれば FOUND は TRUE。
@@ -618,14 +665,25 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 行がないときはターゲットは元の値のままで、SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。RETURNING の式の中の PL/SQL の変数はバインド変数です。
   - 二行以上は ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（メッセージ全体で 99 文字）で、その変更は失敗した PL/SQL の文と同じく取り消され、そのハンドラーの中では SQL%ROWCOUNT がその文の処理した行数（2）です。
   - コンパイルのとき：宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも同じ位置に `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`、文の始まりに `PL/SQL: SQL Statement ignored` が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913、文の始まりに SQL Statement ignored が付きます。レコードのフィールド数が式の数と違うときも同じです。
-  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値とテキスト以外の型のターゲット。
+  - 拒否するもの：二つ以上のレコードのターゲット（Oracle は文の始まりに PLS-00494、セミコロンの位置に ORA-03057）、RETURNING INTO の BULK COLLECT、数値、テキスト、日付以外の型のターゲット（DATE は NLS_DATE_FORMAT のテキストで返る）。
 - **FORALL**（LR 23 第 13 章 FORALL Statement、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。ケースは sql.toml にあります。
   - DML 文は各添字について実行されます。反復変数はその中でコレクションの添字 `a(i)` としてだけ使え、バインド配列としてバインドされます。SQL%ROWCOUNT はすべての反復の行数です。
   - エラーが起きると FORALL は止まります：それまでの反復の行は残り、後の反復は実行されず、そのハンドラーの中では SQL%ROWCOUNT がそれまでの行数です（実測：3 つのうち 2 つ目が重複で、行数は 1）。
   - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
   - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
   - SQL%BULK_ROWCOUNT(i) は FORALL の添字で索引付けした連想配列で、各反復の行数です（10 .. 12 なら 10、11、12）。ほかの SQL 文の後も残り、後の FORALL が置き換えます。範囲外の添字は ORA-06532 `subscript outside of limit`、FORALL の前は ORA-06531 `Reference to uninitialized collection` です（2026-12-21 に実測）。
-  - 拒否するもの：SAVE EXCEPTIONS、DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、空のコレクションの VALUES OF、下界が上界より大きいもの、ここに挙げた以外の種類のコレクションの INDICES OF。
+  - **SAVE EXCEPTIONS と SQL%BULK_EXCEPTIONS**（LR 23 第 13 章 FORALL Statement、Handling FORALL Exceptions After FORALL Statement Completes、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。
+    - 各反復のエラーは保存され、反復は続きます。エラーがあれば反復の後で ORA-24381 `error(s) in array DML` を発生させ、SQLCODE は -24381、位置は FORALL の行です。エラーがなければ何も発生せず、SQL%BULK_EXCEPTIONS.COUNT は 0 です。OCI での実測では、処理されない ORA-24381 でブロックはエラーなしに終わります（SQL*Plus はエラーと失敗した反復を表示します）。マニュアルは発生させると述べるので、そのケースは `oracle = false` です。
+    - SQL%BULK_EXCEPTIONS(i).ERROR_INDEX は 1 から数えた反復の番号です（`t(10, 1, 20, 2)` のエラーは 2 と 4、疎な連想配列の INDICES OF でキーが 100 から 400 でも 2 と 4）。`.ERROR_CODE` は正の ORA エラーコードです（重複は 1）。SQL%ROWCOUNT は正常に終わった反復の行数です（4 回のうち 2）。
+    - FORALL の前は SQL%BULK_EXCEPTIONS.COUNT も `(i)` も ORA-06531、添字 0 や COUNT より大きい添字は ORA-06532、NULL の添字は ORA-06502 "NULL index table key value" です。
+  - 下界が上界より大きい範囲（`FORALL i IN 5 .. 1`、または INDICES OF ... BETWEEN）は何もしません：SQL%ROWCOUNT、SQL%FOUND、SQL%BULK_ROWCOUNT、SQL%BULK_EXCEPTIONS はそのままです（実測：前に更新した行は残り、SQL%BULK_ROWCOUNT(1) は ORA-06531 のまま）。
+  - 空のコレクションの VALUES OF は反復しません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%BULK_ROWCOUNT は空（添字は ORA-06532）、SQL%BULK_EXCEPTIONS.COUNT は 0 です。
+  - 拒否するもの：DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、ここに挙げた以外の種類のコレクションの INDICES OF。
+- **WHERE CURRENT OF**（LR 23 第 14 章 UPDATE Statement Extensions、DELETE Statement Extension、第 7 章 7-53、SELECT FOR UPDATE and FOR UPDATE Cursors、SQL Language Reference 23、SELECT、FOR UPDATE Clause。Oracle Free 23.26.4 で実測）。ケースは cursors.toml と tests/sessions.rs にあります。
+  - UPDATE と DELETE は、FOR UPDATE で宣言した明示カーソルの最後の FETCH が取った行を変更し、SQL%ROWCOUNT は 1 です。次の FETCH で次の行に移り、再び FETCH しなくても同じ行を変更し、COMMIT や ROLLBACK の後でも現在の行を変更します。
+  - FETCH の前、または行を取らなかった FETCH の後は ORA-01410 `The ROWID is invalid.`、開いていないか閉じたカーソルは ORA-01001 `cursor number is invalid or does not exist` で、どちらも文の ORA-06512 の行を伴います。
+  - コンパイル時、カーソル名の位置で：FOR UPDATE のないカーソルは PLS-00404 `cursor 'C' must be declared with FOR UPDATE to use with CURRENT OF`、宣言されていない名前は PLS-00201、カーソル変数は PLS-00413 `identifier in CURRENT OF clause is not a cursor name` です。同じ位置に `PL/SQL: ORA-03058: "C": invalid cursor name in WHERE CURRENT OF clause` があり、文の位置に `PL/SQL: SQL Statement ignored` があります。
+  - データベースがあるときは、カーソル問合せが最後に ROWID を余分な列として選び、FETCH がそれを取り出し、文はその値を持つ `ROWID = :placeholder` になります。答えを使うときは、カーソル問合せがその列を返し、ROWID はプレースホルダーで、UPDATE や DELETE の答えは書かれたとおりの文（`WHERE CURRENT OF C`）です。このカーソルと文を持つ保存サブプログラムも同じ経路です（tests/sessions.rs）。
 - **静的 SQL の 8191 文字のテキストのバインド変数**（2026-12-21 に Oracle Free 23.26.4 で実測。クライアントはテキストを VARCHAR2(8191)、32764 バイトでバインドします。上記参照）。ケースは sql.toml。
   - 8191 文字の `LENGTH(:1)` は 8191 です。
   - `SELECT S INTO :1` と `SELECT ROWID INTO :1` はそのような変数に書き込みます（LENGTH は 3 と 18）。
@@ -663,6 +721,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **コンパイルのエラー。**
   - 宣言されていないカーソルは名前の位置に PLS-00201 と `PL/SQL: SQL Statement ignored`、カーソルでない変数は PLS-00456、FOR のないカーソル変数の OPEN と明示カーソルへの OPEN FOR は PLS-00382、`c%BOGUS` は PLS-00208、非カーソルの `v%ISOPEN` は PLS-00324 です。
   - カーソル引数の誤り（不足・過剰）はカーソル名の位置に PLS-00306、FETCH のターゲットと列数の違いは文の位置に PLS-00394、カーソルパラメータの型の長さは `(` の位置に PLS-00103 です（実測）。
+  - レコードへの FETCH：複数のターゲットにレコードがあると、レコードの位置で PLS-00597（`expression 'R' in the INTO list is of wrong type`）、文の始まりに SQL Statement ignored。明示カーソルまたは強いカーソル変数の行のフィールド数がレコードと違うと、FETCH の位置で PLS-00394 です（実測）。
   - INTO や OPEN FOR の文字列で USING に OUT または IN OUT を使うと、モードのキーワードの位置に PLS-00254、文の位置に `PL/SQL: Statement ignored` が付きます（実測）。
   - 反復型のない弱いカーソル変数に対する `FOR r IN cv` は変数の位置に PLS-00859、FOR の位置に Statement ignored が付きます（実測）。
 - **動的 SQL。**
@@ -672,7 +731,8 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 動的ブロックが書き込む IN バインド、または RETURNING 位置に束縛された IN バインドは ORA-06536、動的ブロックが読み取る OUT バインド、または入力位置に束縛された OUT バインドは ORA-06537 です。Oracle はブロックを実行する前に、実行されない分岐でもモードを検査します（実測）。
   - 捕捉されない動的 PL/SQL ブロックのエラーは、そのブロックの ORA-06512 行と、外側の EXECUTE IMMEDIATE の行を持ちます（実測：ORA-01476 は二行）。
 - **動的 DML の RETURNING INTO。** 複数行を返すときは最初の行をターゲットに代入して TOO_MANY_ROWS を起こします。捕捉した SQLERRM は `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`、捕捉されないときは Oracle は `... rows (1)` を ORA-06512 行なしで返します（実測）。行がないときはターゲットは変わらず SQL%ROWCOUNT は 0 です（実測）。
-- **まだ拒否するもの：** `%ROWTYPE` とレコードへの FETCH（レコード側の実装とともに）、レコードのコレクションへの BULK COLLECT、USING・BULK COLLECT・INTO 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）。データベースがあるときはカーソル FOR ループの列を DBMS_SQL の describe から得ます。答えだけのときは列のラベルが分からないため、ループは拒否されます。
+- **答えを使うカーソル FOR ループ。** データベースがあるときは暗黙レコードの列を DBMS_SQL の describe から得ます。答えだけのときは `columns` を持つ答えから得て（input.md、"PL/SQL インタープリター"）、それがなければループは拒否されます。
+- **まだ拒否するもの：** レコードのコレクションへの BULK COLLECT、USING・BULK COLLECT・INTO 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）。
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのブロック内のホスト表
@@ -756,9 +816,10 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **Pro*COBOL のロケータのバインド変数。** Pro*COBOL はブロックの SQL-CLOB ロケータのホスト変数をバインド変数として渡し、DBMS_LOB はその LOB を読みます：Oracle Database Free 23.26.4 で測ると、`DBMS_LOB.SUBSTR(:L, 10, 1)` は LOB のテキストを返し、SQLCODE は 0 でした（Pro*COBOL Programmer's Guide 10.2、6-6、13-5 から 13-8）。インタプリタはこれを拒否します。ロケータの LOB は入力記述かデータベースの LOB で、インタプリタが持つ LOB ではないからです。メッセージはそう述べ、13-5 から 13-8 ページを示します。
 - **まだ行わず、拒否するもの：** BFILE のロケータ（BFILENAME、FILEOPEN、FILECLOSE、LOADFROMFILE など）、SQL の永続的な LOB ロケータ、DBMS_LOB の他のサブプログラム（ISTEMPORARY、CONVERTTOBLOB、LOADCLOBFROMFILE、GETOPTIONS、LOB Buffering Subsystem など）。
 
+<a id="plsql-records"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション
 
-インタプリタは PL/SQL Language Reference 23 の第 6 章と、第 14 章の Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute の各ページに従います。ページに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/collections.toml と records.toml にあり、Oracle の結果はどのケースとも一致します。
+インタプリタは PL/SQL Language Reference 23 の第 6 章、第 5 章（Using %ROWTYPE）、第 13・14 章の Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute、%ROWTYPE Attribute、SELECT INTO Statement、FETCH Statement、RETURNING INTO Clause、BULK COLLECT Clause の各ページに従います。ページに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20、%ROWTYPE は 2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/collections.toml、records.toml、rowtype.toml にあり、Oracle の結果はどのケースとも一致します。
 
 - **マニュアルどうしが違うとき、Oracle は古いほうに従います。** LR 23 は DELETE(m, n) が「m と n が両方存在すれば」m から n までの要素を削除するとしています。PL/SQL User's Guide 10.2（Using Collection Methods）は "If m is larger than n or if m or n is null, DELETE(m,n) does nothing" です。Oracle は 10.2 のとおりで、DELETE(-10, 2) は要素 1 と 2 を削除し、DELETE(2, NULL) は何もしません。
 - **NULL と整数でない添字に対するメソッドの動き。**
@@ -780,6 +841,11 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - レコードの連想配列の新しい要素は、フィールドの初期値を持ちます。
   - 値がフィールドより少ない修飾式と `r()` では、残りのフィールドは初期値のままです。OTHERS はフィールドごとに変換されます：NUMBER のフィールドがあれば `r(OTHERS => 'x')` は ORA-06502 です。
   - %TYPE は型と NOT NULL を受け継ぎ、初期値は受け継ぎません。
+- **%ROWTYPE。** LR 23 第 5 章 "Using %ROWTYPE"、第 6 章 "Declaring Items using the %ROWTYPE Attribute"、第 7 章 "Cursor Variables and %ROWTYPE"、第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"。Oracle Free 23.26.4 で実測（2026-12-21）。
+  - 表またはビューの `T%ROWTYPE`、明示カーソルの `c%ROWTYPE`、カーソル変数の `v%ROWTYPE` はレコードで、フィールドの名前と型は `SELECT * FROM T` またはカーソルの問合せの列（別名も含む）と同じです：NUMBER は精度と位取り付き、VARCHAR2 と CHAR は長さ付き、DATE も同じです。ない表は表名の位置に PLS-00201、続いて行 0、列 0 に `PL/SQL: Compilation unit analysis terminated`。レコードにないフィールドはその位置に PLS-00302 で Statement ignored。弱い REF CURSOR と SYS_REFCURSOR は行型を持たず、`v%ROWTYPE` は変数の位置に PLS-00320 で、コンパイルを終わらせます。
+  - データベースがないときは、`SELECT * FROM T` とカーソルの問合せの列を、入力の記述の `columns` 付きの答えから取ります（input.md、"PL/SQL インタープリター"）。その答えがなければ %ROWTYPE は理由付きで拒否します。カーソルの列は、それを最初に必要とする %ROWTYPE の位置で記述します。
+  - 二つの %ROWTYPE レコード、またはカーソル FOR ループのレコードは、フィールドの種類と順序が同じなら互換です。名前、長さ、NUMBER の精度、CHAR か VARCHAR2 か、どの表かは関係しません。同じフィールドの種類の RECORD 型も %ROWTYPE と互換ですが、二つの TYPE RECORD 型は互換でないままです（LR 23 第 6 章 "Data Type Compatibility"、"Assigning One Record Variable to Another"）。フィールド数が違うか、NUMBER と VARCHAR2 が違うと、値の位置に PLS-00382、文の始まりに Statement ignored です。
+  - SELECT INTO、RETURNING INTO、FETCH INTO は行を位置の順にレコードのフィールドへ入れ、代入と同じく変換します。フィールド数と、レコードがほかのターゲットと一緒にあるときのエラーは上の静的 SQL とカーソルにあります。INSERT ... RETURNING の DATE フィールドは NLS_DATE_FORMAT で読みます。弱いカーソル変数の FETCH でレコードと行の列数が違うと、FETCH の行で ORA-06504 です。
 - **コンパイルのエラーと、Oracle が報告する位置。**
   - メソッド名の位置で PLS-00306：varray の DELETE(n)、連想配列の EXTEND と TRIM、式の中のプロシージャのメソッド、添字のない EXISTS。文としては文の先頭の位置です。関数のメソッドを文にするとそこで PLS-00221 です。EXISTS(TRUE) は式の先頭で PLS-00306 です。
   - varray、連想配列、レコード、レコードのネストした表の `=` は演算子の位置で PLS-00306、レコードの IS NULL はオペランドの位置です。
@@ -790,7 +856,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **拒否するもの：**
   - 連想配列の IS NULL と、コレクションと NULL の `=`：LR 23 はどちらも禁じ（"Collection Comparisons"）、Oracle は受け付けます（連想配列の IS NULL は FALSE）。
   - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
-  - %ROWTYPE。データベースの表が要ります。
+  - レコードのコレクションへの BULK COLLECT（LR 23 第 13 章 "BULK COLLECT Clause"）、列が NUMBER、VARCHAR2、CHAR、DATE 以外の表の %ROWTYPE、`columns` 付きの答えがないときの %ROWTYPE。
   - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>

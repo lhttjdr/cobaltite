@@ -259,6 +259,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         evidence (evidence.md);
       - DBMS_OUTPUT with GET_LINES and the errors raised inside the package, and DBMS_RANDOM
         (VALUE, NORMAL, RANDOM, STRING, SEED, INITIALIZE, TERMINATE), in src/packages.rs;
+      - NCHAR and NVARCHAR2, and in expressions SOUNDEX, COMPOSE, DECOMPOSE, NCHR and CAST
+        (tests/cases/national.toml and cast.toml, evidence.md, input.md);
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads in overloads.toml;
@@ -271,8 +273,21 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
       - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26;
+      - the releases 19, 21, 23 and 26 of Oracle Database (`kind = "oracle:V"`): the texts of
+        19 and 21 from the 19c and 21c tabs of the error help pages and Database Error Messages
+        19 and 21, the extended iterators of FOR and OTHERS of a qualified expression (21c)
+        refused for 19, and the other releases refused as their texts are not known
+        (tests/versions.rs, evidence.md#plsql-versions, input.md);
       - static SQL in blocks (unit 9), which goes to the database or to the answers of the description
-        (input.md, evidence.md);
+        (input.md, evidence.md); WHERE CURRENT OF on explicit FOR UPDATE cursors (from blocks and
+        stored subprograms, with database and answers), FORALL SAVE EXCEPTIONS with
+        SQL%BULK_EXCEPTIONS, an empty VALUES OF collection and a lower bound above the upper
+        (tests/cases/cursors.toml and sql.toml, tests/sessions.rs);
+      - the numeric and math functions of SQL in expressions (ABS, CEIL, FLOOR, MOD, REMAINDER
+        with a half to the even integer, POWER with fractional exponents, SQRT, EXP, LN, LOG, SIGN,
+        ROUND and TRUNC of numbers, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, SINH, COSH, TANH,
+        GREATEST and LEAST; WIDTH_BUCKET and the other SQL-only names are PLS-00201 or PLS-00204)
+        in src/math.rs and src/functions.rs, tests/cases/arithmetic_functions.toml, evidence.md;
       - host tables in blocks (unit 10), which are PL/SQL tables of INDEX BY BINARY_INTEGER in the
         interpreter: `:T(i)` read, written and in SQL, with ORA-01403 and ORA-06513 outside 1 to n
         (input.md, evidence.md; tests/oracle/hosttab).
@@ -280,22 +295,23 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - in blocks with host tables, the ORA-01405 of OCI when a CHAR element after the first is
         padded to 2000 characters and the first is not (evidence.md, "PL/SQL: host tables in a
         block"): whether the interpreter is to give it too, as the database path does, or not;
-      - in static SQL: WHERE CURRENT OF (WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a
-        collection, RETURNING INTO single-row, FORALL without SAVE EXCEPTIONS, SQL%BULK_ROWCOUNT
-        and the positions of ORA-00913/00947 of SELECT INTO are done, input.md; BULK COLLECT of
-        RETURNING INTO, SAVE EXCEPTIONS and records more than one stay refused); columns and
-        variables of DATE, TIMESTAMP, RAW, ROWID and BOOLEAN are done (input.md); columns and
-        variables of other types; the errors of the compilation other than ORA-00904 (and
-        ORA-00913/00947 of SELECT INTO), which Oracle tells at another place than DBMS_SQL;
+      - in static SQL: WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a collection,
+        RETURNING INTO single-row, FORALL (with and without SAVE EXCEPTIONS, SQL%BULK_ROWCOUNT,
+        SQL%BULK_EXCEPTIONS, empty VALUES OF and a lower bound above the upper), WHERE CURRENT
+        OF and the positions of ORA-00913/00947 of SELECT INTO are done (input.md); BULK COLLECT
+        of RETURNING INTO and more than one record target stay refused; columns and variables of
+        DATE, TIMESTAMP, RAW, ROWID and BOOLEAN are done (input.md); columns and variables of
+        other types; the errors of the compilation other than ORA-00904 (and ORA-00913/00947 of
+        SELECT INTO), which Oracle tells at another place than DBMS_SQL;
       - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,
         weak and strong REF CURSOR RETURN with OPEN FOR, BULK COLLECT in FETCH and EXECUTE
-        IMMEDIATE, and cursor variable FOR loops (tests/cases/cursors.toml, input.md,
-        evidence.md); %ROWTYPE and FETCH into records (with the records of the interpreter), and
-        BULK COLLECT into collections of records remain;
-      - FORALL SAVE EXCEPTIONS and SQL%BULK_EXCEPTIONS, the other SQL functions and packages (the
-        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW and the others;
+        IMMEDIATE, cursor variable FOR loops, %ROWTYPE and FETCH into records (tests/cases/cursors.toml,
+        rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records and other
+        cursor expression forms remain;
+      - the other SQL functions and packages (NLS_*, UTL_RAW and the others;
         DBMS_LOB is done for the LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound
-        in a block stays refused), other versions than 23, and the Java side (#39).
+        in a block stays refused),
+        and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects

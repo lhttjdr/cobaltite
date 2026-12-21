@@ -1177,6 +1177,20 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let error = "SQL{EXECUTE DECLARE X NUMBER NOT NULL := 1; Y NUMBER; BEGIN X := Y; END;}. DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
     let (out, result, _) = run("", error);
     assert_eq!((out.as_str(), result), ("-0000006502\nORA-06502: PL/SQL: value or conversion error\nORA-06512: at line 1\nHelp\n", Ok(0)));
+    // Releases 19 and 21: the texts of their error help pages, without the Help line; a feature of
+    // 21c is refused for 19 (evidence.md, "PL/SQL: the releases 19, 21, 23 and 26").
+    for version in ["19", "21"] {
+        let toml = format!("[database]\nkind = \"oracle:{version}\"\nplsql = \"interpreter\"\n");
+        let (out, result, _) = outcome_for(&toml, &source(error), true);
+        assert_eq!(
+            (out.as_str(), result),
+            ("-0000006502\nORA-06502: PL/SQL: numeric or value error\nORA-06512: at line 1\n", Ok(0)),
+            "{version}"
+        );
+    }
+    let toml = "[database]\nkind = \"oracle:19\"\nplsql = \"interpreter\"\n";
+    let (_, result, _) = outcome_for(&toml, &source("SQL{EXECUTE BEGIN FOR I IN 1..3 BY 2 LOOP NULL; END LOOP; END;}."), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("Oracle Database 19")), "{result:?}");
     // The interpreter, not an answer for the block; the answers have the other statements.
     let toml = answer("EXECUTE DECLARE X NUMBER := 8; ...", "sqlcode = 0\nsets = { N = 9 }");
     let (out, result, _) = run(&toml, block);
@@ -1257,6 +1271,19 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let toml = answer("SELECT D, R INTO vd, vr FROM T WHERE K = 1", "rows = [['31-JAN-24', 'A1B2C3']]");
     let (out, result, _) = run(&toml, types);
     assert_eq!((out.as_str(), result), ("+0001+0006\n", Ok(0)));
+    // WHERE CURRENT OF (LR 23, ch. 14): the answer of the cursor query gives its columns, and the
+    // answer of UPDATE ... WHERE CURRENT OF C gives its row-count; the ROWID is the database\x27s.
+    let cur = "SQL{EXECUTE DECLARE CURSOR C IS SELECT K FROM T WHERE K = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; UPDATE T SET S = 'x' WHERE CURRENT OF C; :N := SQL%ROWCOUNT; CLOSE C; END;}. DISPLAY N.";
+    let toml = format!("{}{}", answer("SELECT K FROM T WHERE K = 1 FOR UPDATE", "rows = [[1]]"), answer("UPDATE T SET S = 'x' WHERE CURRENT OF C", "sqlcode = 0\nrow-count = 1"));
+    let (out, result, _) = run(&toml, cur);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
+    // Before a FETCH, and after the cursor is closed, the answers raise ORA-01410 and ORA-01001.
+    let before = "SQL{EXECUTE DECLARE CURSOR C IS SELECT K FROM T WHERE K = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; BEGIN UPDATE T SET S = 'x' WHERE CURRENT OF C; EXCEPTION WHEN OTHERS THEN :N := CASE WHEN SQLCODE = -1410 THEN 1 ELSE 0 END; END; CLOSE C; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("SELECT K FROM T WHERE K = 1 FOR UPDATE", "rows = [[1]]"), before);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
+    let closed = "SQL{EXECUTE DECLARE CURSOR C IS SELECT K FROM T WHERE K = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; CLOSE C; BEGIN UPDATE T SET S = 'x' WHERE CURRENT OF C; EXCEPTION WHEN OTHERS THEN :N := CASE WHEN SQLCODE = -1001 THEN 1 ELSE 0 END; END; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("SELECT K FROM T WHERE K = 1 FOR UPDATE", "rows = [[1]]"), closed);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
     // Without an answer it is refused; a variable of PL/SQL in the statement is a bind
     // variable of the answers, by its name in `with`.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
@@ -1321,6 +1348,42 @@ fn cursors_and_dynamic_sql_by_the_interpreter() {
         EXECUTE IMMEDIATE 'BEGIN UPDATE T SET S = ''y''; :r := SQL%ROWCOUNT; END;' USING OUT :N;
         END;}. DISPLAY N.";
     assert_eq!(run(&dynamic, block), ("+0002\n".to_string(), Ok(0)));
+}
+
+/// Pro*COBOL with `plsql = "interpreter"` without a database: %ROWTYPE of a table and of a
+/// cursor from the answers of the description of the input, which give their columns (`columns`,
+/// input.md, "The interpreter of PL/SQL"), and SELECT INTO and FETCH into the record.
+#[test]
+fn rowtype_by_the_interpreter_with_answers() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
+        (out, result)
+    };
+    let table = answer(
+        "SELECT * FROM CUST",
+        "columns = [{ name = \"ID\", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0 }, { name = \"NAME\", oracle-type = 1, oracle-length = 10 }]",
+    );
+    let select = answer("SELECT ID, NAME INTO R FROM CUST", "rows = [[1, 'one']]");
+    let block = "MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE R CUST%ROWTYPE; BEGIN
+        SELECT ID, NAME INTO R FROM CUST; :NAME := R.ID || '|' || R.NAME; END;}. DISPLAY NAME.";
+    assert_eq!(run(&format!("{table}{select}"), block), ("1|one\n".to_string(), Ok(0)));
+    // cursor%ROWTYPE: the fields are the aliases of the columns answer; FETCH gives the record
+    // its row from the answer of the query.
+    let columns = answer(
+        "SELECT ID AS X, NAME AS Y FROM CUST",
+        "columns = [{ name = \"X\", oracle-type = 2, oracle-length = 22 }, { name = \"Y\", oracle-type = 1, oracle-length = 10 }]",
+    );
+    let rows = answer("SELECT ID AS X, NAME AS Y FROM CUST", "rows = [[7, 'seven']]");
+    let cursor = "MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE CURSOR c IS SELECT ID AS X, NAME AS Y FROM CUST; R c%ROWTYPE; BEGIN
+        OPEN c; FETCH c INTO R; CLOSE c; IF R.X = 7 THEN :NAME := R.Y; END IF; END;}. DISPLAY NAME.";
+    assert_eq!(run(&format!("{columns}{rows}"), cursor), ("seven\n".to_string(), Ok(0)));
+    // Without an answer with columns, %ROWTYPE is refused with the reason.
+    let (_, result) = run("", "SQL{EXECUTE DECLARE R CUST%ROWTYPE; BEGIN NULL; END;}.");
+    let why = result.unwrap_err();
+    assert!(why.contains("%ROWTYPE of CUST without a database") && why.contains("no answer with columns for SELECT * FROM CUST"), "{why}");
 }
 
 /// Pro*COBOL: a host table passed to a block of PL/SQL is a PL/SQL table of `INDEX BY

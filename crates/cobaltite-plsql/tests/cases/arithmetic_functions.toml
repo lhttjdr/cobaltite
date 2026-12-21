@@ -1,0 +1,299 @@
+# The math and number functions of SQL in expressions of PL/SQL (SQL Language Reference 23, ch. 7,
+# "Numeric Functions": ABS, CEIL, FLOOR, MOD, REMAINDER, POWER, SQRT, EXP, LN, LOG, SIGN, ROUND,
+# TRUNC, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, SINH, COSH, TANH, GREATEST and LEAST; LR 23,
+# ch. 2, "SQL Functions in PL/SQL Expressions"). Values and errors are those of Oracle AI Database
+# 26ai Free 23.26.4 (measured on 2026-12-21): the manual gives 38 decimal digits of accuracy, 36
+# for the transcendental functions and 30 for ACOS, ASIN, ATAN and ATAN2, so the cases round to 30
+# decimal places where Oracle's last digits are its own noise. `oracle = false` marks what the
+# manual decides and PL/SQL does otherwise (docs/evidence.md).
+
+[[case]]
+name = "SQRT: the square root, zero and exact squares"
+manual = "SQL Language Reference 23, ch. 7, SQRT"
+block = "BEGIN :1 := SQRT(2); :2 := SQRT(3); :3 := SQRT(4); :4 := SQRT(0.25); :5 := SQRT(0); :6 := SQRT(NULL); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "1.41421356237309504880168872420969807857" },
+  { value = "1.73205080756887729352744634150587236694" },
+  { value = "2" },
+  { value = "0.5" },
+  { value = "0" },
+  {},
+]
+
+[[case]]
+name = "EXP: e to the power n, rounded to 30 decimal places where Oracle's last digits differ"
+manual = "SQL Language Reference 23, ch. 7, EXP"
+block = "BEGIN :1 := ROUND(EXP(2), 30); :2 := ROUND(EXP(0.5), 30); :3 := EXP(1); :4 := ROUND(EXP(-1), 30); :5 := EXP(0); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "7.389056098930650227230427460575" },
+  { value = "1.648721270700128146848650787814" },
+  { value = "2.71828182845904523536028747135266249776" },
+  { value = "0.367879441171442321595523770161" },
+  { value = "1" },
+]
+
+[[case]]
+name = "LN and LOG"
+manual = "SQL Language Reference 23, ch. 7, LN, LOG"
+block = "BEGIN :1 := ROUND(LN(2), 30); :2 := ROUND(LN(10), 30); :3 := ROUND(LOG(10, 2), 30); :4 := LOG(10, 100); :5 := ROUND(LOG(2, 8), 30); :6 := ROUND(LOG(0.5, 0.25), 30); :7 := LN(1); :8 := ROUND(LN(1e125), 30); :9 := ROUND(LN(1e-125), 30); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "0.693147180559945309417232121458" },
+  { value = "2.302585092994045684017991454684" },
+  { value = "0.301029995663981195213738894724" },
+  { value = "2" },
+  { value = "3" },
+  { value = "2" },
+  { value = "0" },
+  { value = "287.823136624255710502248931835546" },
+  { value = "-287.823136624255710502248931835546" },
+]
+
+[[case]]
+name = "SIN, COS, TAN, SINH, COSH and TANH"
+manual = "SQL Language Reference 23, ch. 7, SIN, COS, TAN, SINH, COSH, TANH"
+block = "BEGIN :1 := ROUND(SIN(1), 30); :2 := ROUND(COS(1), 30); :3 := ROUND(TAN(1), 30); :4 := ROUND(SIN(2), 30); :5 := ROUND(COS(2), 30); :6 := ROUND(TAN(2), 30); :7 := ROUND(SINH(1), 30); :8 := ROUND(COSH(1), 30); :9 := ROUND(TANH(1), 30); :10 := ROUND(SINH(2), 30); :11 := ROUND(COSH(2), 30); :12 := ROUND(TANH(2), 30); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "0.84147098480789650665250232163" },
+  { value = "0.540302305868139717400936607443" },
+  { value = "1.557407724654902230506974807458" },
+  { value = "0.909297426825681695396019865912" },
+  { value = "-0.416146836547142386997568229501" },
+  { value = "-2.185039863261518991643306102314" },
+  { value = "1.175201193643801456882381850596" },
+  { value = "1.543080634815243778477905620757" },
+  { value = "0.761594155955764888119458282605" },
+  { value = "3.626860407847018767668213982801" },
+  { value = "3.762195691083631459562213477774" },
+  { value = "0.964027580075816883946413724101" },
+]
+
+[[case]]
+name = "ASIN, ACOS, ATAN and ATAN2"
+manual = "SQL Language Reference 23, ch. 7, ASIN, ACOS, ATAN, ATAN2"
+block = "BEGIN :1 := ROUND(ASIN(0.5), 30); :2 := ROUND(ACOS(0.5), 30); :3 := ROUND(ATAN(1), 30); :4 := ROUND(ATAN2(1, 2), 30); :5 := ROUND(ASIN(0.9), 30); :6 := ROUND(ACOS(-0.75), 30); :7 := ROUND(ATAN(2), 30); :8 := ROUND(ATAN2(-1, -1), 30); :9 := ACOS(-1); :10 := ATAN2(0, -1); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "0.523598775598298873077107230547" },
+  { value = "1.047197551196597746154214461093" },
+  { value = "0.78539816339744830961566084582" },
+  { value = "0.463647609000806116214256231461" },
+  { value = "1.119769514998634186686677055845" },
+  { value = "2.418858405776377627284266030638" },
+  { value = "1.107148717794090503017065460179" },
+  { value = "-2.35619449019234492884698253746" },
+  { value = "3.1415926535897932384626433832795028842" },
+  { value = "3.1415926535897932384626433832795028842" },
+]
+
+[[case]]
+name = "POWER: a fractional exponent and zero"
+manual = "SQL Language Reference 23, ch. 7, POWER"
+block = "BEGIN :1 := ROUND(POWER(2, 0.5), 30); :2 := ROUND(POWER(2, 0.3), 30); :3 := ROUND(POWER(4, 0.5), 30); :4 := ROUND(POWER(9, 0.5), 30); :5 := ROUND(POWER(10, 0.5), 30); :6 := ROUND(POWER(2, -0.5), 30); :7 := POWER(0, 0.5); :8 := POWER(2, 10); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "1.41421356237309504880168872421" },
+  { value = "1.231144413344916284499393069168" },
+  { value = "2" },
+  { value = "3" },
+  { value = "3.162277660168379331998893544433" },
+  { value = "0.707106781186547524400844362105" },
+  { value = "0" },
+  { value = "1024" },
+]
+
+[[case]]
+name = "REMAINDER: a half-integer quotient goes to the even integer"
+manual = "SQL Language Reference 23, ch. 7, REMAINDER; measured"
+block = "BEGIN :1 := REMAINDER(5, 2); :2 := REMAINDER(7, 2); :3 := REMAINDER(-5, 2); :4 := REMAINDER(-7, 2); :5 := REMAINDER(5, -2); :6 := REMAINDER(7, -2); :7 := REMAINDER(-5, -2); :8 := REMAINDER(-7, -2); :9 := REMAINDER(3, 2); :10 := REMAINDER(1, 2); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "1" }, { value = "-1" }, { value = "-1" }, { value = "1" },
+  { value = "1" }, { value = "-1" }, { value = "-1" }, { value = "1" },
+  { value = "-1" }, { value = "1" },
+]
+
+[[case]]
+name = "NULL to a numeric function gives NULL"
+manual = "SQL Language Reference 23, ch. 7, Numeric Functions; measured"
+block = "BEGIN :1 := SQRT(NULL); :2 := EXP(NULL); :3 := LN(NULL); :4 := LOG(NULL, 2); :5 := LOG(10, NULL); :6 := SIN(NULL); :7 := COS(NULL); :8 := TAN(NULL); :9 := ASIN(NULL); :10 := ACOS(NULL); :11 := ATAN(NULL); :12 := ATAN2(NULL, 1); :13 := SINH(NULL); :14 := COSH(NULL); :15 := TANH(NULL); :16 := POWER(NULL, 2); :17 := POWER(2, NULL); :18 := REMAINDER(NULL, 2); :19 := GREATEST(NULL, 1); :20 := LEAST(1, NULL); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+
+[[case]]
+name = "a text argument is converted to NUMBER"
+manual = "SQL Language Reference 23, ch. 4, Implicit Data Conversion; measured"
+block = "BEGIN :1 := SQRT('4'); :2 := SIN('0'); :3 := LOG('10', '100'); :4 := POWER('2', '3'); :5 := ABS('-2.5'); :6 := REMAINDER('7', '2'); :7 := ROUND(SQRT('2'), 30); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "0" }, { value = "2" }, { value = "8" }, { value = "2.5" }, { value = "-1" }, { value = "1.41421356237309504880168872421" }]
+
+[[case]]
+name = "SQRT of a text which is no number is ORA-06502"
+manual = "SQL Language Reference 23, ch. 4, Implicit Data Conversion; measured"
+block = "BEGIN :1 := SQRT('abc'); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "SQRT of a negative number is ORA-06502 in PL/SQL"
+manual = "SQL Language Reference 23, ch. 7, SQRT; measured"
+block = "BEGIN :1 := SQRT(-1); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "LN of zero and of a negative number is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, LN; measured"
+block = "BEGIN :1 := LN(0); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "LOG with base 1 is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, LOG; measured"
+block = "BEGIN :1 := LOG(1, 10); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "LOG of a negative number is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, LOG; measured"
+block = "BEGIN :1 := LOG(10, -1); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "ASIN out of range is ORA-06502 of SYS.STANDARD line 309"
+manual = "SQL Language Reference 23, ch. 7, ASIN; measured"
+block = "BEGIN :1 := ASIN(2); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.STANDARD\", line 309", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "ACOS out of range is ORA-06502 of SYS.STANDARD line 303"
+manual = "SQL Language Reference 23, ch. 7, ACOS; measured"
+block = "BEGIN :1 := ACOS(2); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.STANDARD\", line 303", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "ATAN2(0, 0) is ORA-06502 of SYS.STANDARD line 315"
+manual = "SQL Language Reference 23, ch. 7, ATAN2; measured"
+block = "BEGIN :1 := ATAN2(0, 0); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.STANDARD\", line 315", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "POWER of zero to a negative fraction is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, POWER; measured"
+block = "BEGIN :1 := POWER(0, -0.5); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "POWER of a negative number to a fraction is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, POWER; measured"
+block = "BEGIN :1 := POWER(-8, 0.5); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "POWER which overflows is ORA-06502 in PL/SQL"
+manual = "SQL Language Reference 23, ch. 7, POWER; measured"
+block = "BEGIN :1 := POWER(10, 127); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "EXP which overflows is ORA-01426, as the manual says"
+manual = "SQL Language Reference 23, ch. 7, EXP; 2-12, NUMBER Data Type"
+oracle = false
+block = "BEGIN :1 := EXP(300); END;"
+binds = [{ type = "number" }]
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "WIDTH_BUCKET is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, WIDTH_BUCKET; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := WIDTH_BUCKET(5, 0, 10, 2); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'WIDTH_BUCKET' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a DATE argument to a numeric function is PLS-00306"
+manual = "SQL Language Reference 23, ch. 7, Numeric Functions; measured"
+block = "BEGIN :1 := SQRT(DATE '2020-01-01'); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SQRT'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "LOG of zero is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, LOG; measured"
+block = "BEGIN :1 := LOG(10, 0); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "SIN and COS of a very large angle: the interpreter reduces with 220 digits, Oracle with fewer"
+manual = "SQL Language Reference 23, ch. 7, SIN, COS; measured"
+oracle = false
+block = "BEGIN :1 := SIN(1e20); :2 := SIN(1e40); END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "-0.6452512852657808442058117113125230074069" }, { value = "-0.5696334009536363273080341815735687231329" }]
+
+[[case]]
+name = "LN close to 1 keeps more digits than Oracle"
+manual = "SQL Language Reference 23, ch. 7, LN; measured"
+oracle = false
+block = "BEGIN :1 := LN(0.99999999999999999999999999999999999999); END;"
+binds = [{ type = "number" }]
+gives = [{ value = "-0.0000000000000000000000000000000000000100000000000000000000000000000000000001" }]
+
+[[case]]
+name = "TANH of 1e100 is 1 (Oracle gives a corrupted NUMBER)"
+manual = "SQL Language Reference 23, ch. 7, TANH; 2-12, NUMBER Data Type; measured"
+oracle = false
+block = "BEGIN :1 := TANH(1e100); END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+
+[[case]]
+name = "GREATEST and LEAST compare as the type of the first argument"
+manual = "SQL Language Reference 23, ch. 7, GREATEST, LEAST; measured"
+block = "BEGIN :1 := LEAST('10', 9); :2 := GREATEST('10', 9); :3 := LEAST(2, '10'); :4 := GREATEST(1, 3, 2); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "10" }, { value = "9" }, { value = "2" }, { value = "3" }]
+
+[[case]]
+name = "a BOOLEAN argument to SQRT is PLS-00306"
+manual = "SQL Language Reference 23, ch. 7, SQRT; measured"
+block = "BEGIN :1 := SQRT(TRUE); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SQRT'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "POWER of 2 to 1000 is ORA-06502 in PL/SQL"
+manual = "SQL Language Reference 23, ch. 7, POWER; measured"
+block = "BEGIN :1 := POWER(2, 1000); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]

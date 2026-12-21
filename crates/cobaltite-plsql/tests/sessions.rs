@@ -271,6 +271,126 @@ fn overloaded_subprograms_and_packages() {
     assert!(format!("{e:?}").contains("PLS-00306") && format!("{e:?}").contains("wrong number or types of arguments in call to 'SP'"), "{e:?}");
 }
 
+/// %ROWTYPE without a database (LR 23, ch. 14, "%ROWTYPE Attribute"; ch. 5, "Using %ROWTYPE"):
+/// the columns of a table and of the query of a cursor come from what the description of the
+/// input knows of a query (`Sql::describe`: an answer with `columns`); without that a %ROWTYPE
+/// of a table is refused with the reason. The fields are those of the record, and SELECT INTO
+/// and FETCH give a record its fields.
+#[test]
+fn rowtype_without_a_database() {
+    use cobaltite_plsql::{Column, Executed, Failed, Sql, Statement};
+    struct TestSql {
+        described: Vec<String>,
+        next: u64,
+        rows: Vec<Vec<Bind>>,
+    }
+    impl TestSql {
+        fn columns(&self, text: &str) -> cobaltite_plsql::Answered<Vec<Column>> {
+            let number = |name: &str, precision: Option<i64>, scale: Option<i64>| Column {
+                name: name.into(),
+                code: 2,
+                size: 22,
+                precision,
+                scale,
+            };
+            let text_column = |name: &str| Column { name: name.into(), code: 1, size: 10, precision: None, scale: None };
+            let date = |name: &str| Column { name: name.into(), code: 12, size: 0, precision: None, scale: None };
+            let key = text.to_uppercase().split_whitespace().collect::<Vec<_>>().join(" ").replace(" ,", ",");
+            match key.as_str() {
+                "SELECT * FROM T" => Ok(vec![number("ID", Some(8), Some(2)), text_column("NAME"), date("D")]),
+                "SELECT ID AS X, NAME AS Y FROM T" => Ok(vec![number("X", None, None), text_column("Y")]),
+                other => Err(Failed::Refused(format!("the test description has no columns for {other}"))),
+            }
+        }
+    }
+    impl Sql for TestSql {
+        fn parse(&mut self, _text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+            Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+        }
+        fn describe(&mut self, text: &str) -> cobaltite_plsql::Answered<Vec<Column>> {
+            self.described.push(text.to_string());
+            self.columns(text)
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            if s.written.to_uppercase().contains("INTO R FROM T") {
+                return Ok(Executed {
+                    rows: vec![vec![
+                        Bind { value: Some("1".into()), kind: BindKind::Number },
+                        Bind { value: Some("one".into()), kind: BindKind::Text },
+                        Bind { value: Some("02-JAN-20".into()), kind: BindKind::Text },
+                    ]],
+                    count: 1,
+                });
+            }
+            Err(Failed::Refused(format!("the test has no rows for {}", s.written)))
+        }
+        fn open(&mut self, _s: &Statement) -> cobaltite_plsql::Answered<u64> {
+            self.next += 1;
+            Ok(self.next)
+        }
+        fn fetch(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<Option<Vec<Bind>>> {
+            Ok(self.rows.pop().map(|row| row))
+        }
+        fn close(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<()> {
+            Ok(())
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = TestSql { described: Vec::new(), next: 0, rows: Vec::new() };
+    // The fields of table%ROWTYPE are read and written, one record is assigned to another, and
+    // SELECT INTO gives the fields by position, a DATE too.
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run(
+        "DECLARE R T%ROWTYPE; S T%ROWTYPE; BEGIN SELECT ID, NAME, D INTO R FROM T WHERE ID = 1; S := R; S.ID := S.ID + 2; :1 := S.ID || '|' || S.NAME || '|' || TO_CHAR(S.D, 'YYYY-MM-DD') || '|' || R.ID; END;",
+        &mut b,
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("3|one|2020-01-02|1"));
+    assert!(sql.described.iter().any(|d| d == "SELECT * FROM T"), "{:?}", sql.described);
+    // cursor%ROWTYPE: the fields are the aliases of the query, and FETCH INTO the record gives
+    // them its row.
+    sql.rows.push(vec![Bind { value: Some("9".into()), kind: BindKind::Number }, Bind { value: Some("nine".into()), kind: BindKind::Text }]);
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run(
+        "DECLARE CURSOR c IS SELECT ID AS X, NAME AS Y FROM T; R c%ROWTYPE; BEGIN OPEN c; FETCH c INTO R; CLOSE c; :1 := R.X || '|' || R.Y; END;",
+        &mut b,
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("9|nine"));
+    assert!(sql.described.iter().any(|d| d.contains("SELECT ID AS X") && d.contains("NAME AS Y FROM T")), "{:?}", sql.described);
+    // cursor_variable%ROWTYPE of a strong REF CURSOR, whose row type is that of the table.
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }];
+    run(
+        "DECLARE TYPE scv IS REF CURSOR RETURN T%ROWTYPE; V scv; R V%ROWTYPE; BEGIN R.ID := 4; R.NAME := 'four'; :1 := R.ID || '|' || R.NAME; END;",
+        &mut b,
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("4|four"));
+    // A weak cursor variable has no row type: PLS-00320, and the compilation ends.
+    let mut none: Vec<Bind> = Vec::new();
+    let e = run("DECLARE TYPE w IS REF CURSOR; V w; R V%ROWTYPE; BEGIN NULL; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00320") && format!("{e:?}").contains("Compilation unit analysis terminated"), "{e:?}");
+    // A table which the description does not know: refused with the reason.
+    let e = run("DECLARE R NOSUCH%ROWTYPE; BEGIN NULL; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    let Failed::Refused(why) = &e else { panic!("{e:?}") };
+    assert!(why.contains("%ROWTYPE of NOSUCH without a database") && why.contains("no columns for SELECT * FROM NOSUCH"), "{why}");
+    // A record among more than one target of SELECT INTO or FETCH: the errors of the compilation.
+    let e = run("DECLARE R T%ROWTYPE; V NUMBER; BEGIN SELECT ID, NAME, D INTO R, V FROM T; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00494") && format!("{e:?}").contains("ORA-03056"), "{e:?}");
+    let e = run("DECLARE CURSOR c IS SELECT ID FROM T; R T%ROWTYPE; V NUMBER; BEGIN FETCH c INTO R, V; END;", &mut none, &mut sql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00597") && format!("{e:?}").contains("expression 'R' in the INTO list is of wrong type"), "{e:?}");
+}
+
 /// Stored subprograms with static SQL of DATE and RAW variables (LR 23, ch. 4, ch. 7):
 /// the SQL of a stored subprogram goes the same way as that of a block, so its DATE and RAW
 /// columns go into variables of those types.
@@ -313,4 +433,62 @@ fn stored_subprogram_sql_of_date_and_raw() {
     let mut b = vec![Bind { value: None, kind: BindKind::Text }, Bind { value: None, kind: BindKind::Number }];
     run("DECLARE D DATE; R RAW(3); BEGIN TY(D, R); :1 := D; :2 := LENGTH(R); END;", &mut b, &mut sql, &mut session, &options).unwrap();
     assert_eq!((b[0].value.as_deref(), b[1].value.as_deref()), (Some("31-JAN-24"), Some("6")));
+}
+
+/// WHERE CURRENT OF in a stored subprogram (LR 23, ch. 14, UPDATE Statement Extensions;
+/// ch. 7, 7-53): a stored procedure with a cursor declared FOR UPDATE resolves the
+/// `WHERE CURRENT OF` at CREATE, its query gets the hidden ROWID column with a database, and the
+/// UPDATE which the procedure runs has `ROWID = :1` with that row of the cursor.
+#[test]
+fn where_current_of_in_a_stored_subprogram() {
+    use cobaltite_plsql::{create, Checked, Executed, Failed, Sql, Statement};
+    struct CursorSql {
+        seen: Vec<(String, Vec<(String, Option<String>)>)>,
+    }
+    impl Sql for CursorSql {
+        fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<Checked> {
+            let columns = if text.to_uppercase().contains("SELECT") { vec![2] } else { Vec::new() };
+            Ok(Checked::Statement { columns })
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            self.seen.push((s.text.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            Ok(Executed { rows: Vec::new(), count: 1 })
+        }
+        fn open(&mut self, s: &Statement) -> cobaltite_plsql::Answered<u64> {
+            self.seen.push((s.text.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            if !s.text.to_uppercase().contains("ROWID") {
+                return Err(Failed::Refused("the query of the cursor has no ROWID column".into()));
+            }
+            Ok(1)
+        }
+        fn fetch(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<Option<Vec<Bind>>> {
+            Ok(Some(vec![
+                Bind { value: Some("1".into()), kind: BindKind::Number },
+                Bind { value: Some("AAAR3sAAEAAAW0lAAA".into()), kind: BindKind::Text },
+            ]))
+        }
+        fn close(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<()> {
+            Ok(())
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = CursorSql { seen: Vec::new() };
+    create(
+        "CREATE OR REPLACE PROCEDURE UPD_ROW(O OUT NUMBER) IS CURSOR C IS SELECT N FROM T WHERE N = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; UPDATE T SET S = 'x' WHERE CURRENT OF C; O := SQL%ROWCOUNT; CLOSE C; END;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN UPD_ROW(:1); END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("1"));
+    assert!(sql.seen.iter().any(|(text, _)| text.contains("ROWID = :1")), "{:?}", sql.seen);
+    assert!(
+        sql.seen.iter().any(|(text, binds)| text.contains("ROWID = :1")
+            && binds == &vec![("ROWID".to_string(), Some("AAAR3sAAEAAAW0lAAA".to_string()))]),
+        "{:?}",
+        sql.seen
+    );
 }

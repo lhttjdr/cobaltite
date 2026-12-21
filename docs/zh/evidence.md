@@ -302,7 +302,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - 每条错误消息末尾都有一行 `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`，NNNNN 是消息里第一个 ORA 码。ODPI-C 拿到的消息里有这一行；消息前 70 字节够长时 SQLERRMC 里也有（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 查过的：PL/SQL Language Reference 23 第 3 章和第 12 章；Pro*COBOL Programmer's Guide 26（只有指向 docs.oracle.com/en/error-help/db/ 的链接）；Database Reference 26 的 `ERROR_MESSAGE_DETAILS`（该参数加的是出错值的细节，例如 ORA-01722 的 ORA-03302，不是这一行）。没有手册写这一行。
 - 在 Free 23.26.4 上 `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` 去不掉这一行（2026-12-19 试过）。
-- 解释器在 23 版和 26 版写出这一行；它的消息文本都是 26 版的。RAISE_APPLICATION_ERROR 的错误 -20000 到 -20999 没有这一行（实测）。
+- 解释器在 23 版和 26 版写出这一行；19 版和 21 版没有（[PL/SQL：19、21、23 和 26 版](#plsql-versions)）。RAISE_APPLICATION_ERROR 的错误 -20000 到 -20999 没有这一行（实测）。
 
 ### 结果绝对值 ≥ 1.0×10^126
 
@@ -316,7 +316,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 ### `**` 的溢出和分数指数
 
 - 实测：溢出的 `X ** E`（2**1000、10**127、10**126）、`0**-1`、`(-1)**0.5` 报 ORA-06502 PL/SQL: value or conversion error。`2**-1` 和 `2**2**3` 不能编译（PLS-00103）：指数位置只能是一个 primary。
-- 分数指数用 exp 和 ln 算，不保证末位正确舍入：2**0.5 = 1.41421356237309504880168872420969807855（2 的平方根是 ...7857），4**0.5 = 1.999...99，9**0.5 = 3.000...01。没有手册写算法，所以解释器目前拒绝分数指数。
+- 分数指数用 exp 和 ln 算，不保证末位正确舍入：Oracle 的 2**0.5 为 1.41421356237309504880168872420969807855（2 的平方根是 ...7857），4**0.5 为 1.999...99，9**0.5 为 3.000...01。解释器用 220 位十进制数字计算 exp 和 ln，并舍入到 NUMBER（2**0.5 为 ...7857，4**0.5 为 2，9**0.5 为 3，在手册的精度以内）；用例舍入到小数点后 30 位（docs/evidence.md，"PL/SQL：数值和数学函数"）。
 - 整数指数用平方乘法，每次乘积舍入到 20 对百进制数字。
 
 ### 只有实测依据的规则
@@ -439,11 +439,11 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **结果类型。** CHAR 参数得到 VARCHAR2，与 STANDARD 包的声明一致；但 COALESCE 和 NULLIF 原样返回参数：对 `C CHAR(5) := 'ab'`，`UPPER(C) = 'AB'` 和 `NVL(C, 'x') = 'ab'` 为 FALSE，`COALESCE(C, 'x') = 'ab'` 为 TRUE。
 - **位置和长度四舍五入：** `SUBSTR('hello', 1.7, 2.9)` 是 `ell`，`LPAD('ab', 2.9)` 是 ` ab`，`ROUND(2.567, 1.9)` 是 2.57。
 - **不需要的参数不做转换：** `NVL(1, 'x')` 和 `COALESCE(1, 'a')` 都是 1。
-- **REMAINDER 和 BITAND。** REMAINDER 是 n - m*ROUND(n/m)，商按远离零的方向四舍五入：`REMAINDER(11, 4)` 是 -1，`REMAINDER(11, 5)` 是 1，`REMAINDER(5.5, 2)` 是 -.5。在 PL/SQL 表达式中除数为零是 ORA-06502，不带详细信息（实测 `REMAINDER(11, 0)`），而不是 ORA-01476。BITAND 把参数向零截断，负数按二进制补码：`BITAND(1.9, 2)` 是 0，`BITAND(-1, 5)` 是 5，`BITAND(-1, -5)` 是 -5。
+- **REMAINDER 和 BITAND。** REMAINDER 是 n - m*N，N 是最接近 n/m 的整数，恰好一半时取偶数：`REMAINDER(11, 4)` 是 -1，`REMAINDER(11, 5)` 是 1，`REMAINDER(5.5, 2)` 是 -.5，而 `REMAINDER(5, 2)` 是 1，`REMAINDER(7, 2)` 是 -1，`REMAINDER(-5, 2)` 是 -1。在 PL/SQL 表达式中除数为零是 ORA-06502，不带详细信息（实测 `REMAINDER(11, 0)`），而不是 ORA-01476。BITAND 把参数向零截断，负数按二进制补码：`BITAND(1.9, 2)` 是 0，`BITAND(-1, 5)` 是 5，`BITAND(-1, -5)` 是 -5。
 - **ASCIISTR 和 UNISTR。** ASCIISTR 把 ASCII 以外的字符写成反斜杠加四个大写十六进制数字，对应它的 UTF-16 单元（`ASCIISTR('aé日')` 是 `a\00E9\65E5`）；UNISTR 读回它们，`\\` 是一个反斜杠。
 - **字节、字符、UTF-16 单元和码点。** 数据库字符集是 AL32UTF8，NCHAR 是 AL16UTF16：`LENGTHB('é日a')` 是 6，LENGTHC、LENGTH2 和 LENGTH4 是 3。SUBSTRB 和 INSTRB 按字节计，SUBSTRC 和 INSTRC 按字符，SUBSTR2 和 INSTR2 按 UTF-16 单元，SUBSTR4 和 INSTR4 按码点；位置和长度与其余函数一样四舍五入（`SUBSTR2('é日a', 2.9, 1.2)` 是 `a`）。
 - **REVERSE** 是 SQL 函数，但 Oracle Database Free 23.26.4 的 PL/SQL 编译器不认识它：PL/SQL 表达式中的 `REVERSE('abc')` 在名字处报 PLS-00201 "identifier 'REVERSE' must be declared"。
-- **只能用于 SQL 的函数。** DECODE、DUMP 以及 "SQL Functions in PL/SQL Expressions" 中列出的其他函数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）在函数名处报 PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"，语句处报 "Statement ignored"。
+- **只能用于 SQL 的函数。** "SQL Functions in PL/SQL Expressions" 中列出的 DECODE 和 DUMP 在函数名处报 PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"，语句处报 "Statement ignored"。该列表中的其他函数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）不为 Oracle Database Free 23.26.4 的 PL/SQL 编译器所知：与 REVERSE 一样，都在函数名处报 PLS-00201。
 - **正则表达式函数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR 和 REGEXP_REPLACE。
   - REGEXP_LIKE 在 PL/SQL 表达式中是 BOOLEAN；匹配采用最左优先，与 Oracle 一致（`REGEXP_SUBSTR('abc', 'b|bc')` 是 `b`）。接受匹配参数 i、c、n、m 和 x；其他字母或本引擎不接受的模式会被拒绝。
   - 参数为 NULL 时结果为 NULL，但 REGEXP_REPLACE 的 NULL 模式返回源文本，NULL 替换删去匹配。位置或出现次数小于 1 是 ORA-01428 "Argument N is out of range."，在调用的行，带 Help 行；返回选项或子表达式超出范围也一样。
@@ -453,7 +453,38 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（数学函数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB 等；日期函数见下一节）。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（NLS_*、TO_CLOB 等；国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
+
+<a id="plsql-national-functions"></a>
+
+## PL/SQL：国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（Oracle Database Free 23.26）
+
+对 NCHAR 和 NVARCHAR2，解释器按 PL/SQL Language Reference 23 第 4 章（"PL/SQL Data Types"）；对 SOUNDEX（第 367 页）、COMPOSE（第 89 页）、DECOMPOSE（第 119 页）、NCHR 和 CAST（表 7-1，第 61 页），按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/national.toml 和 cast.toml。
+
+- **NCHAR 和 NVARCHAR2。** 国家字符集是 AL16UTF16，每个字符两个字节：NVARCHAR2 `'ééé'` 的 `LENGTHB` 是 6，NCHAR(5) `'ab'` 的 `LENGTHB` 是 10。长度按字符计：NVARCHAR2(5) 接受 `'ééé'`，不接受 `'abcdef'`。NCHAR 用空格补齐（`NCHAR(5) := 'ab'` 有 5 个字符），`NCHAR(3) := ''` 是三个空格。超出长度的值是 ORA-06502 "character string buffer too small"。
+- **SOUNDEX**（SQL Language Reference 23 第 7 章 SOUNDEX，第 367 页）取第一个 ASCII 字母的大写形式和至多三位数字：b、f、p、v 为 1；c、g、j、k、q、s、x、z 为 2；d、t 为 3；l 为 4；m、n 为 5；r 为 6。与前一字母数字相同的相邻字母略去；元音、h、w、y 或任何非 ASCII 字母都会重置。数字补零到四个字符：`SOUNDEX('Smith')` 和 `SOUNDEX('Smythe')` 是 S530，`'Ashcraft'` 是 A226，`'Pfister'` 是 P236，`'bib'` 和 `'b b'` 是 B100。没有 ASCII 字母时结果是 NULL（`''`、`'123'`、`'é'`）。NVARCHAR2 得到 NVARCHAR2：`SOUNDEX(NVARCHAR2 'Robert')` 是 R163，`LENGTHB(SOUNDEX(NVARCHAR2 'Robert'))` 是 8。
+- **COMPOSE**（第 7 章 COMPOSE，第 89 页）对得到的字符做规范合成，不分解输入，也不重排其组合记号：`'e'` + U+0301 是 U+00E9；`'e'` + U+0301 + U+0323 是 U+00E9 + U+0323；U+212B 保持不变；谚文字母 U+1100 + U+1161 合成为 U+AC00。NVARCHAR2 得到 NVARCHAR2：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` 是 6。
+- **DECOMPOSE**（第 7 章 DECOMPOSE，第 119 页）是 NFD，指定 `'COMPATIBILITY'` 时是 NFKD：`'é'` 是 `'e'` + U+0301，`'Å'` 是 `'A'` + U+030A，`'ﬁ'`（U+FB01）在规范形式下不变，在 COMPATIBILITY 下是 `'fi'`，`'²'` 不变，在 COMPATIBILITY 下是 `'2'`。组合记号按规范类别排序：`DECOMPOSE('é' + U+0323)` 是 `'e'` + U+0323 + U+0301。NVARCHAR2 得到 NVARCHAR2（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` 是 4）。形式为 NULL 或未知时是 ORA-06502，不带详细信息。
+- **NCHR**（第 7 章 NCHR）把数字向零截断小数后取其低 16 位作为 UTF-16 单元，返回 NVARCHAR2：`NCHR(65)` 是 `'A'`（`LENGTHB` 为 2），`NCHR(26085)` 是 `'日'`，`NCHR(131137)` 是 `'A'`，`NCHR(65.9)` 是 `'A'`。负数是不带详细信息的 ORA-06502，并且 ORA-06512 在语句的那一行之前先给出 "SYS.STANDARD" 第 563 行。
+- **CAST**（第 7 章 CAST，表 7-1 "Allowed Conversions for CAST"，第 61 页）。在 PL/SQL 中类型不能带长度、精度或标度：`CAST('1' AS VARCHAR2(10))` 在左括号处是 PLS-00103，Oracle 还会说用 "," 替换了 "(" 以继续。Oracle 不接受的 CAST 在操作数处是 PLS-00382 "expression is of wrong type"，语句处是 "Statement ignored"：同一文本族（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同一 TIMESTAMP 或区间类型、从数字到 RAW、PLS_INTEGER、从数字到 DATE 或从 DATE 到数字。
+  - 数字、文本和 BOOLEAN：`CAST(123 AS VARCHAR2)` 和 `CAST(123 AS CHAR)` 是 `'123'`；`CAST(TRUE AS NUMBER)` 是 1，`CAST(FALSE AS NUMBER)` 是 0；`CAST(TRUE AS VARCHAR2)` 是 `'TRUE'`；`CAST(0 AS BOOLEAN)` 和 `CAST(0.0 AS BOOLEAN)` 是 FALSE，`CAST(2 AS BOOLEAN)` 和 `CAST(-1 AS BOOLEAN)` 是 TRUE。文本去掉首尾空格，不区分大小写地接受 TRUE、YES、ON、T、Y、1 或 FALSE、NO、OFF、F、N、0；其他文本是不带详细信息的 ORA-06502。`CAST(NULL AS BOOLEAN)` 能编译，值为 NULL。
+  - 字符：`CAST(123 AS NCHAR)` 和 `CAST(123 AS CHAR)` 使用数据库字符集（`LENGTHB` 为 3），`CAST(123 AS NVARCHAR2)` 使用国家字符集（`LENGTHB` 为 6）；都不补齐。
+  - 日期和时间戳：DATE 到 VARCHAR2 按 NLS_DATE_FORMAT（`02-JAN-24`）；`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` 丢弃小数部分；TIMESTAMP 到 VARCHAR2 按 NLS_TIMESTAMP_FORMAT，小数有九位（`02-JAN-24 03.04.05.600000000 AM`）；文本按默认格式读取。DATE 到 DATE 允许；TIMESTAMP 到 TIMESTAMP 是 PLS-00382。
+  - 区间和 RAW：文本读作区间（`'2-3'` 为 INTERVAL YEAR TO MONTH，`'1 02:03:04'` 为 INTERVAL DAY TO SECOND）；`CAST('123' AS RAW)` 是 `0123`（LENGTH 4），`CAST('abc' AS RAW)` 是 `0ABC`，不是十六进制的文本是 ORA-06502 "hex to raw conversion error"，RAW 到 VARCHAR2 得到其十六进制字符。
+
+<a id="plsql-math-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的数值和数学函数
+
+解释器遵循 SQL Language Reference 23 第 7 章 "Single-Row Functions" 的 "Numeric Functions"：ABS、CEIL、FLOOR、MOD、REMAINDER、POWER、ROUND、SIGN、TRUNC、SQRT、EXP、LN、LOG、GREATEST、LEAST、SIN、COS、TAN、ASIN、ACOS、ATAN、ATAN2、SINH、COSH 和 TANH（以及 LR 23 第 2 章 "SQL Functions in PL/SQL Expressions"）。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/arithmetic_functions.toml、functions.toml、number.toml 和 sql_functions_more.toml。
+
+- **精度。** 手册给出多数数值函数 38 位十进制数字，超越函数（COS、COSH、EXP、LN、LOG、SIN、SINH、SQRT、TAN 和 TANH）36 位，ACOS、ASIN、ATAN 和 ATAN2 30 位。Oracle Free 23.26.4 返回 40 位 NUMBER，最后几位是它自己的噪声（实测：`EXP(2)` 以 `...78132` 结尾，而其值为 `...781318`；`SIN(1)` 以 `...9996233` 结尾，而其值为 `...9996226`）；解释器用 220 位十进制数字计算，并向远离零的方向舍入到 NUMBER（`EXP(2)` 为 `...781318`，`SIN(1)` 为 `...9996226`）。这些数字不同的用例舍入到小数点后 30 位，或使用 40 位都一致的值（`SQRT(2)`、`SQRT(3)`、`EXP(1)`、π）。
+- **NULL 和转换。** NULL 参数在所有函数中都得到 NULL，GREATEST 和 LEAST 也一样。文本参数转换为 NUMBER（`SQRT('4')` 为 2，`LOG('10', '100')` 为 2）；不是数字的文本在调用所在行报 ORA-06502 "character to number conversion error"；数值函数的 DATE 参数在函数名处报 PLS-00306（`SQRT(DATE '2020-01-01')`），BOOLEAN 也一样。
+- **PL/SQL 中的定义域错误。** 在 PL/SQL 表达式中 Oracle 报 ORA-06502，而不是 SQL 的 ORA-01428：负数的 SQRT、0 或负数的 LN、底数为 1、0 或负数或值为 0 或负数的 LOG、0 的负分数次幂和负数的分数次幂的 POWER、除数为 0 的 REMAINDER（不带详细信息），以及 -1 到 1 以外的 ASIN 或 ACOS 和 ATAN2(0, 0)。ASIN、ACOS 和 ATAN2 报 ORA-06502，并带 "SYS.STANDARD" 第 309、303 和 315 行的 ORA-06512；其他函数没有包的行。未捕获时，每个都有调用所在行的 ORA-06512 和 Help 行。
+- **POWER 和分数指数的 `**`。** Oracle 用 exp(e * ln(n)) 计算分数指数，不保证舍入到最近位：在 Oracle 中 `POWER(4, 0.5)` 为 1.999...99，`POWER(9, 0.5)` 为 3.000...01，`2**0.5` 以 ...7855 结尾，而 2 的平方根以 ...7857 结尾。解释器用 220 位计算 exp 和 ln 并舍入到 NUMBER（2、3、...7857），在手册的精度以内；用例舍入到小数点后 30 位。`POWER(0, 0.5)` 为 0；`POWER(10, 127)` 和 `POWER(2, 1000)` 在 PL/SQL 中是 ORA-06502（SQL 的 POWER(10,127) 是 ORA-01426）。
+- **REMAINDER。** n - m*N，N 是最接近 n/m 的整数，恰好一半时取偶数：实测 `REMAINDER(5, 2)` 为 1，`REMAINDER(7, 2)` 为 -1，`REMAINDER(-5, 2)` 为 -1，`REMAINDER(5, -2)` 为 1。除数为零是 ORA-06502，不带详细信息。
+- **溢出，以及 SIN 和 COS 的大参数。** 手册说结果不小于 1.0 x 10^126 是错误（ORA-01426）；Oracle Free 的 PL/SQL 在那种情况下不报错而返回损坏的 NUMBER（实测：`EXP(300)` 和 `TANH(1e100)` 大于 1e125，打印为 `~`），解释器按手册给出 ORA-01426；`EXP(300)` 用例带 `oracle = false`。Oracle 约简 1e20 的角度时位数不够（那里的 SIN(1e20) 是 `-0.6452512852657808442748...`，而真正的是 `-0.6452512852657808442058...`），SIN(1e40) 返回 sin(1)；解释器用 220 位的 π 约简，SIN(1e20) 和 SIN(1e40) 的用例带 `oracle = false`。LN 在接近 1 时也会失去相对精度（实测：那里的 LN(1 - 1e-38) 是 -1.5267...e-38，而应为 -1e-38），其用例也带 `oracle = false`。
+- **ROUND、TRUNC 以及已经测过的函数。** 数值的 ROUND 和 TRUNC 按 functions.toml 的用例；日期的 ROUND 和 TRUNC 仍见日期函数一节。GREATEST 和 LEAST 取第一个参数的类型：实测 `LEAST('10', 9)` 按文本是 `'10'`，而 `LEAST(2, '10')` 按数值是 2。
 
 <a id="plsql-date-functions"></a>
 
@@ -516,7 +547,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 在说明中声明的变量是会话中的包变量，块用 `package.name` 看到它们，并且它们在各块之间保持值；包体的子程序按名字看到它们，以及包的类型、异常和子程序。
   - CREATE PACKAGE BODY 按说明和体合在一起的声明编译体中的每个子程序；说明中没有体的子程序与前向声明一样报 PLS-00328。
 - **SQL 语句。** 存储子程序和包体按块相同的路径运行静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）：有连接时由数据库解析和执行，没有时由输入描述的答案执行。CREATE 在其源文本自己的作用域里把每条语句解析一次，每次调用都运行这一解析结果。语句中的 PL/SQL 名字（参数、局部变量、包体的包变量）是它的绑定变量，在答案的 `with` 中也按名字匹配；SELECT INTO 的目标可以是包变量，包成员的 SQL 读写它们。包的类型、异常和变量属于其子程序的作用域，在它们的 PL/SQL、处理程序和 SQL 中都可见。声明或参数中不带长度的 VARCHAR2 或 CHAR 按 32767 字节和 1 处理（实测：DECLARE X VARCHAR2; 和参数 P_NAME IN VARCHAR2 在 Oracle Database Free 23.26.4 上能编译）。
-- **尚未实现，予以拒绝：** NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体、块所在会话以外的模式和类型，以及块的静态 SQL 所拒绝的语句（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+- **尚未实现，予以拒绝：** NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体、块所在会话以外的模式和类型，以及块的静态 SQL 所拒绝的内容（它接受的类型以外的列和变量，以及 RETURNING INTO 的 BULK COLLECT）。
 
 <a id="plsql-overloads"></a>
 
@@ -582,6 +613,20 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 不是 Oracle 错误的码的 SQLERRM（` 99999: non-ORACLE exception `）、超过 2048 字节的 RAISE_APPLICATION_ERROR 消息、赋值的值以外的表达式中的异常。
 - **23 版的文本** 与 26 版相同：26ai 的 Error Help 页面（reference/oracle/database-error-help）列出 26ai、21c 和 19c，没有 23ai 的。
 
+<a id="plsql-versions"></a>
+
+## PL/SQL：19、21、23 和 26 版
+
+解释器用于 Oracle Database 19、21、23 和 26（`kind = "oracle:V"`）。其他版本拒绝：Error Help 页面只有 26ai、21c 和 19c 三个标签，20c 和 19 之前版本的文本未知。19 和 21 的文本没有在 Oracle Database 19 或 21 上实测；它们取自 Error Help 页面的 19c 和 21c 标签（docs.oracle.com/en/error-help/db/<error>/，2026-12-21 获取）以及 Database Error Messages 19 和 21（reference/oracle/database-error-messages-19.pdf 和 database-error-messages-21.pdf）。23 和 26 的文本是 26ai 的文本，在 Oracle AI Database 26ai Free 23.26.4 上实测（见上）。
+
+- **19 和 21 的消息。** 对解释器知道的错误，19c 和 21c 标签的文本彼此相同，与 26ai 不同的是：ORA-00001、ORA-01001、ORA-01006、ORA-01008、ORA-01017、ORA-01410、ORA-01422、ORA-01428、ORA-01722、ORA-01830、ORA-01843、ORA-01898、ORA-04043、ORA-06502、ORA-06503、ORA-06513 和 ORA-06532；由 crates/cobaltite-plsql/src/run.rs 的 `old_messages` 给出。解释器给出的 PL/SQL 编译消息（PLS-n）在 19、21 和 26ai 中相同；PLS-00854 到 PLS-00863 只属于 21c（扩展迭代器）。
+- **`Help:` 行** 只属于 23 和 26：Database Error Messages 19 和 21 没有这一行，Error Help 页面的 19c 和 21c 标签也没有。
+- **ORA-03056 和 ORA-03057** 在 Database Error Messages 21 中有，在 19 中没有。对 Oracle Database 19，解释器拒绝在 21 和 26 中为这两条错误的编译错误，因为没有页面说明 19 给出什么。
+- **21c 有而 19 没有的功能。** FOR 的扩展迭代器随 Oracle Database 21c 出现（PL/SQL Language Reference 21，1.1.1 和 5.2.2）：步长范围（`BY`）、单表达式控制与 `REPEAT`、集合控制（`VALUES OF`、`INDICES OF` 和 `PAIRS OF`）、停止谓词 `WHILE` 和跳过谓词 `WHEN`、`MUTABLE` 和 `IMMUTABLE`、显式迭代变量类型、多个控制，以及游标迭代控制中的游标变量或 `REVERSE`。Oracle Database 19 只有 `FOR index IN [REVERSE] lower_bound .. upper_bound` 和显式游标或查询的游标 FOR 循环，后者不能是游标变量，也没有 `REVERSE`（PL/SQL Language Reference 19，FOR LOOP Statement、Cursor FOR LOOP Statement、Restrictions on Cursor Variables）。限定表达式的 `OTHERS` 选择器随 Oracle Database 21c（21.3 版）出现（PL/SQL Language Reference 21，1.1.2；19，`qualified_expression ::=`）。对 Oracle Database 19，解释器拒绝使用其中任何一项的块：19 的语法错误没有页面记载，也没有实测。
+- **保留字** 在 11.2 到 26 中相同，共 85 个（crates/cobaltite-plsql-base/src/reserved.rs；PL/SQL Language Reference 19、21、23 和 26，Table D-1）。
+- **未实测。** 这里没有运行 Oracle Database 19 和 21。因此 19 和 21 的文本以及其解析器的 PLS-00103 都是未实测的；被 19 拒绝的块在 Oracle Database 19 中给出什么，没有复现。ORA-06512 中 `SYS.DBMS_OUTPUT` 和 `SYS.DBMS_RANDOM` 的行号是 26ai 的实测值。
+- 测试：crates/cobaltite-plsql/tests/versions.rs，以及 `a_description_with_a_database`（crates/cobaltite-description）。
+
 <a id="plsql-static-sql"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的静态 SQL
 
@@ -593,6 +638,8 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 没有行：ORA-01403，行号是语句开始的行；目标不变，SQL%ROWCOUNT 为 0。
   - 多于一行：未处理时是 `ORA-01422: exact fetch returned more than the requested number of rows (1)`，没有 ORA-06512 行；处理时目标是第一行，SQL%ROWCOUNT 为 1，SQLERRM 的插入为空。
   - 文本放入 NUMBER 而它不是数字，或放入太短的 VARCHAR2，与赋值一样是 ORA-06502；DATE 放入 VARCHAR2 按 NLS_DATE_FORMAT（`31-JAN-24`）。
+  - 记录目标（`%ROWTYPE` 或 `TYPE RECORD`）按位置得到各列，像赋值一样转换：NUMBER、VARCHAR2、DATE 字段的记录用其他类型的列做 `SELECT NAME, ID, D INTO R` 时，在语句所在行是 ORA-06502 `character to number conversion error`；DATE 列进入 DATE 字段按 NLS_DATE_FORMAT 读取。
+  - 记录的字段数与 SELECT INTO 的列数相同，标量 SELECT INTO 的目标数也与列数相同：列较少是 `PL/SQL: ORA-00913: too many values`，列较多是 `PL/SQL: ORA-00947: not enough values`，位置在 INTO 列表之后的记号（`FROM`），语句开始处带 `PL/SQL: SQL Statement ignored`。记录与任何其他目标一起出现在 SELECT INTO 中，在语句开始处是 PLS-00494，在记录处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，并在语句开始处带 SQL Statement ignored（Oracle Free 23.26.4 实测）。
 - **SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN。**
   - 第一条语句之前：NULL、NULL、NULL、FALSE。
   - INSERT、UPDATE、DELETE 之后：处理的行数；有行时 FOUND 为 TRUE。
@@ -617,14 +664,25 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 没有行时目标保持原值，SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。RETURNING 表达式中的 PL/SQL 变量是绑定变量。
   - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，并在其处理程序中 SQL%ROWCOUNT 为该语句处理的行数（2）。
   - 编译时：未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，并在语句开始处带 SQL Statement ignored；记录的字段数与表达式数不同时也一样。
-  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057）、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标。
+  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057）、RETURNING INTO 的 BULK COLLECT，以及数字、文本和日期以外类型的目标（DATE 按 NLS_DATE_FORMAT 以文本返回）。
 - **FORALL**（LR 23 第 13 章 FORALL Statement；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。用例在 sql.toml。
   - DML 语句对每个下标执行一次；迭代变量在其中只能作为集合的下标 `a(i)` 使用，它以绑定数组绑定。SQL%ROWCOUNT 是所有迭代的行数。
   - 出错时 FORALL 停止：之前迭代的行保留，之后的迭代不执行，在其处理程序中 SQL%ROWCOUNT 是之前的行数（实测：3 个中的第 2 个重复，行数为 1）。
   - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
   - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
   - SQL%BULK_ROWCOUNT(i) 是按 FORALL 下标索引的关联数组，值为每次迭代的行数（10 .. 12 得到 10、11、12）；其他 SQL 语句之后仍保留，之后的 FORALL 会替换它，超出范围的下标是 ORA-06532 `subscript outside of limit`，任何 FORALL 之前是 ORA-06531 `Reference to uninitialized collection`（2026-12-21 实测）。
-  - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
+  - **SAVE EXCEPTIONS 和 SQL%BULK_EXCEPTIONS**（LR 23 第 13 章 FORALL Statement、Handling FORALL Exceptions After FORALL Statement Completes；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。
+    - 每次迭代的错误被保存，迭代继续；有错误时在迭代之后引发 ORA-24381 `error(s) in array DML`，SQLCODE 为 -24381，位置在 FORALL 所在行；没有错误时不引发任何异常，SQL%BULK_EXCEPTIONS.COUNT 为 0。用 OCI 实测时，未处理的 ORA-24381 使块结束而不报错（SQL*Plus 显示该错误和失败的迭代）；手册说会引发，所以该用例为 `oracle = false`。
+    - SQL%BULK_EXCEPTIONS(i).ERROR_INDEX 是从 1 起数的迭代序号（`t(10, 1, 20, 2)` 的错误是第 2 和第 4 次；INDICES OF 稀疏关联数组的键为 100 到 400 时同样是 2 和 4），`.ERROR_CODE` 是正的 ORA 错误码（重复是 1）。SQL%ROWCOUNT 是成功结束的迭代的行数（4 次中的 2）。
+    - 任何 FORALL 之前，SQL%BULK_EXCEPTIONS.COUNT 和 `(i)` 是 ORA-06531；下标为 0 或大于 COUNT 是 ORA-06532；NULL 下标是 ORA-06502 "NULL index table key value"。
+  - 下界大于上界的范围（`FORALL i IN 5 .. 1`，或 INDICES OF ... BETWEEN）什么也不做：SQL%ROWCOUNT、SQL%FOUND、SQL%BULK_ROWCOUNT 和 SQL%BULK_EXCEPTIONS 保持原样（实测：之前更新的一行仍在，SQL%BULK_ROWCOUNT(1) 仍是 ORA-06531）。
+  - 空集合的 VALUES OF 不执行迭代：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%BULK_ROWCOUNT 为空（取下标是 ORA-06532），SQL%BULK_EXCEPTIONS.COUNT 为 0。
+  - 拒绝：DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows），以及这里所列以外种类的集合的 INDICES OF。
+- **WHERE CURRENT OF**（LR 23 第 14 章 UPDATE Statement Extensions、DELETE Statement Extension；第 7 章 7-53，SELECT FOR UPDATE and FOR UPDATE Cursors；SQL Language Reference 23，SELECT，FOR UPDATE Clause；Oracle Free 23.26.4 实测）。用例在 cursors.toml 和 tests/sessions.rs。
+  - UPDATE 和 DELETE 修改声明为 FOR UPDATE 的显式游标上一次 FETCH 取到的行，SQL%ROWCOUNT 为 1。下一次 FETCH 移到下一行；不再 FETCH 时再次修改同一行；COMMIT 或 ROLLBACK 之后仍修改当前行。
+  - FETCH 之前，或 FETCH 没有取到行之后，是 ORA-01410 `The ROWID is invalid.`；游标未打开或已关闭是 ORA-01001 `cursor number is invalid or does not exist`，都带语句所在的 ORA-06512 行。
+  - 编译时，在游标名字处：没有 FOR UPDATE 的游标是 PLS-00404 `cursor 'C' must be declared with FOR UPDATE to use with CURRENT OF`，未声明的名字是 PLS-00201，游标变量是 PLS-00413 `identifier in CURRENT OF clause is not a cursor name`；同一位置各有 `PL/SQL: ORA-03058: "C": invalid cursor name in WHERE CURRENT OF clause`，然后在语句处 `PL/SQL: SQL Statement ignored`。
+  - 有数据库时，游标查询额外选出 ROWID 作为最后一列，FETCH 去掉它，语句为 `ROWID = :placeholder` 并带上该值。用答案时，游标查询给出它的列，其 ROWID 是占位符，UPDATE 或 DELETE 的答案是按原样写的语句（`WHERE CURRENT OF C`）。带这种游标和语句的存储子程序走同一路径（tests/sessions.rs）。
 - **静态 SQL 中 8191 个字符的文本绑定变量**（2026-12-21 在 Oracle Free 23.26.4 上实测；客户端把文本绑定为 VARCHAR2(8191)，32764 字节，见上）。用例在 sql.toml。
   - 8191 个字符的 `LENGTH(:1)` 为 8191。
   - `SELECT S INTO :1` 和 `SELECT ROWID INTO :1` 写入这样的变量（它们的 LENGTH 为 3 和 18）。
@@ -662,6 +720,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **编译错误。**
   - 未声明的游标在名字处是 PLS-00201，带 `PL/SQL: SQL Statement ignored`；不是游标的变量是 PLS-00456；没有 FOR 的游标变量 OPEN 和对显式游标的 OPEN FOR 是 PLS-00382；`c%BOGUS` 是 PLS-00208；非游标的 `v%ISOPEN` 是 PLS-00324。
   - 游标参数错误（缺少或多余）在游标名处是 PLS-00306；FETCH 目标与列数不同在语句处是 PLS-00394；游标参数类型带长度在 `(` 处是 PLS-00103（实测）。
+  - FETCH 到记录：多个目标中有一个记录时，在记录处是 PLS-00597（`expression 'R' in the INTO list is of wrong type`），语句开始处带 SQL Statement ignored；显式游标或强游标变量的行字段数与记录不同时，在 FETCH 处是 PLS-00394（实测）。
   - 带 INTO 或 OPEN FOR 字符串的 USING 中使用 OUT 或 IN OUT，在模式关键字处是 PLS-00254，并在语句处带 `PL/SQL: Statement ignored`（实测）。
   - 对没有迭代类型的弱游标变量 `FOR r IN cv`，在变量处是 PLS-00859，在 FOR 处带 Statement ignored（实测）。
 - **动态 SQL。**
@@ -671,7 +730,8 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 动态块写入的 IN 绑定，或绑定在 RETURNING 位置的 IN 绑定，是 ORA-06536；动态块读取的 OUT 绑定，或绑定在输入位置的 OUT 绑定，是 ORA-06537。Oracle 在动态块运行前检查模式，未执行的分支也一样（实测）。
   - 未捕获的动态 PL/SQL 块错误先有自己的 ORA-06512 行，然后是外层 EXECUTE IMMEDIATE 的行（实测：ORA-01476 有两行）。
 - **动态 DML 的 RETURNING INTO。** 返回多行时把第一行赋给目标并引发 TOO_MANY_ROWS；被捕获时 SQLERRM 是 `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`；未捕获时 Oracle 给出 `... rows (1)` 且没有 ORA-06512 行（实测）。没有行时目标不变，SQL%ROWCOUNT 为 0（实测）。
-- **仍然拒绝：** `%ROWTYPE` 和 FETCH 到记录（随解释器的记录支持）、BULK COLLECT 到记录集合，以及带 USING、BULK COLLECT 或 INTO 的静态 OPEN FOR 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。有数据库时游标 FOR 循环的列来自 DBMS_SQL 的 describe；只有答案时不知道列标签，循环被拒绝。
+- **带答案的游标 FOR 循环。** 有数据库时隐式记录的列来自 DBMS_SQL 的 describe；只有答案时，列来自带 `columns` 的答案（input.md，"PL/SQL 解释器"），没有这样的答案时循环被拒绝。
+- **仍然拒绝：** BULK COLLECT 到记录集合，以及带 USING、BULK COLLECT 或 INTO 的静态 OPEN FOR 查询（Oracle 的 SQL 解析器以 ORA-03049 拒绝）。
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL：Oracle Database Free 23.26 上块中的宿主表
@@ -755,9 +815,10 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **Pro*COBOL 定位符作为绑定变量。** Pro*COBOL 把块的 SQL-CLOB 定位符宿主变量作为绑定变量，DBMS_LOB 读它的 LOB：在 Oracle Database Free 23.26.4 上实测，`DBMS_LOB.SUBSTR(:L, 10, 1)` 读到 LOB 的文本，SQLCODE 0（Pro*COBOL Programmer's Guide 10.2，6-6，13-5 至 13-8）。解释器予以拒绝，因为定位符的 LOB 是输入描述或数据库的 LOB，不是解释器持有的 LOB；消息说明了这一点并给出第 13-5 至 13-8 页。
 - **尚未实现，予以拒绝：** BFILE 定位符（BFILENAME、FILEOPEN、FILECLOSE、LOADFROMFILE 等）、SQL 的持久 LOB 定位符，以及 DBMS_LOB 的其他子程序（ISTEMPORARY、CONVERTTOBLOB、LOADCLOBFROMFILE、GETOPTIONS、LOB Buffering Subsystem 等）。
 
+<a id="plsql-records"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的记录与集合
 
-解释器遵循 PL/SQL Language Reference 23 第 6 章，以及第 14 章的 Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute 各页。页面没有写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/collections.toml 和 records.toml 中，Oracle 的结果与每个用例一致。
+解释器遵循 PL/SQL Language Reference 23 第 6 章、第 5 章（Using %ROWTYPE），以及第 13、14 章的 Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute、%ROWTYPE Attribute、SELECT INTO Statement、FETCH Statement、RETURNING INTO Clause、BULK COLLECT Clause 各页。页面没有写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20；%ROWTYPE 为 2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/collections.toml、records.toml 和 rowtype.toml 中，Oracle 的结果与每个用例一致。
 
 - **手册之间不一致时，Oracle 与旧版一致。** LR 23 说 DELETE(m, n) 在 "m 和 n 都存在" 时删除 m 到 n 的元素。PL/SQL User's Guide 10.2（Using Collection Methods）说："If m is larger than n or if m or n is null, DELETE(m,n) does nothing"。Oracle 与 10.2 一致：DELETE(-10, 2) 删除元素 1 和 2，DELETE(2, NULL) 什么也不做。
 - **方法对 NULL 和非整数下标的处理。**
@@ -779,6 +840,11 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 记录的关联数组的新元素，字段取其初始值。
   - 限定表达式的值少于字段时，以及 `r()`，其余字段保持初始值。OTHERS 按每个字段转换：有 NUMBER 字段时 `r(OTHERS => 'x')` 是 ORA-06502。
   - %TYPE 继承类型和 NOT NULL，不继承初始值。
+- **%ROWTYPE。** LR 23 第 5 章 "Using %ROWTYPE"；第 6 章 "Declaring Items using the %ROWTYPE Attribute"；第 7 章 "Cursor Variables and %ROWTYPE"；第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"。Oracle Free 23.26.4 实测（2026-12-21）。
+  - 表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和游标变量的 `v%ROWTYPE` 是记录，其字段的名字和类型来自 `SELECT * FROM T` 或游标查询的列（包括别名）：NUMBER 及其精度和标度，VARCHAR2 和 CHAR 及其长度，DATE。未知表在表名处是 PLS-00201，然后在第 0 行第 0 列是 `PL/SQL: Compilation unit analysis terminated`；记录没有的字段在该字段处是 PLS-00302，带 Statement ignored。弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型：`v%ROWTYPE` 在变量处是 PLS-00320，并结束编译。
+  - 没有数据库时，`SELECT * FROM T` 和游标查询的列来自输入描述中带 `columns` 的答案（input.md，"PL/SQL 解释器"）；没有这样的答案时 %ROWTYPE 带着原因被拒绝。游标的列在第一个需要它的 %ROWTYPE 处描述。
+  - 两个 %ROWTYPE 记录或游标 FOR 循环记录，只要字段的种类和顺序相同就兼容，与名字、长度、NUMBER 精度、CHAR 或 VARCHAR2、所在的表无关；相同字段种类的 RECORD 类型也与 %ROWTYPE 兼容，而两个 TYPE RECORD 类型仍然不兼容（LR 23 第 6 章 "Data Type Compatibility"、"Assigning One Record Variable to Another"）。字段数不同，或 NUMBER 与 VARCHAR2 不同，在值处是 PLS-00382，语句开始处带 Statement ignored。
+  - SELECT INTO、RETURNING INTO 和 FETCH INTO 按位置把一行放进记录的字段，转换方式与赋值相同；字段数错误和记录与其他目标一起出现的错误见上面静态 SQL 和游标部分。INSERT ... RETURNING 的 DATE 字段按 NLS_DATE_FORMAT 读回。弱游标变量的 FETCH 到记录而行的列数不同时，在 FETCH 所在行是 ORA-06504。
 - **编译错误及 Oracle 报告的位置。**
   - 在方法名处报 PLS-00306：varray 的 DELETE(n)、关联数组的 EXTEND 和 TRIM、表达式中的过程方法、没有下标的 EXISTS。作为语句时报在语句开头；把函数方法当作语句，在那里报 PLS-00221。EXISTS(TRUE) 在表达式开头报 PLS-00306。
   - varray、关联数组、记录、记录的嵌套表的 `=`，在运算符处报 PLS-00306；记录的 IS NULL 在操作数处报。
@@ -789,7 +855,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **拒绝：**
   - 关联数组的 IS NULL，以及集合与 NULL 的 `=`：LR 23 都禁止（"Collection Comparisons"），而 Oracle 接受（关联数组的 IS NULL 为 FALSE）。
   - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
-  - %ROWTYPE，需要数据库中的表。
+  - BULK COLLECT 到记录集合（LR 23 第 13 章 "BULK COLLECT Clause"）、列为 NUMBER、VARCHAR2、CHAR 或 DATE 以外的表的 %ROWTYPE，以及没有带 `columns` 答案时的 %ROWTYPE。
   - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
