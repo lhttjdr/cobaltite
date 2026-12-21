@@ -14,7 +14,10 @@ use serde_json::json;
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) {
+/// `with_reaches` false leaves out the reaching definitions (`REACHES`), which nothing else here
+/// needs: the control level of `analyze` has no REACHES edges.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool) {
     for (i, p) in model.programs.iter().enumerate() {
         items(g, places, p, &ids[i], &data_ids[i]);
         files(g, places, p, &ids[i], &data_ids[i]);
@@ -30,7 +33,9 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     }
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
-        reaches(g, places, model, q, &cfgs[q], list, data_ids);
+        if with_reaches {
+            reaches(g, places, model, q, &cfgs[q], list, data_ids);
+        }
     }
     for (q, p) in model.programs.iter().enumerate() {
         sql_edges(g, places, p, &cfgs[q], &data_ids[q], parse_sql);

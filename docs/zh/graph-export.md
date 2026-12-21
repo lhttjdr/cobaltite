@@ -420,6 +420,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 `analyze --level control` 写出除 `REACHES` 边（数据的到达定义，见[数据流](#数据流)）之外的完整图：程序、节、段落、语句、基本块、`FLOWS_TO`、`PERFORMS`、数据项、`USES`、文件、表、列和调用。`REACHES` 占完整图字节约 82%：在 1000 个程序的仓库上（[压缩与速度](#压缩与速度)），控制级别是 3,925.2 MB JSON lines、gzip 后 160.1 MB（12,496,267 行），而 `full` 是 21,975.8 MB 和 684.5 MB。默认 `-j` 的完整运行用 108.6 s、峰值内存 1,795 MB，单元文件 224.8 MB（`full` 为 413.6 MB）。
 
+control 与 summary 级别根本不计算 `REACHES` 边，而不是先建出再丢掉：8 个 10,000 行程序用 3.4 s 和 1.8 GB，原来是 7.6 s 和 4.8 GB，输出相同（[performance.md](performance.md#control-与-summary-级别所用的时间2026-12-22)）。
+
 schema 仍保留 `REACHES` 类型和它的索引，边的 `id` 属性不变（去掉 `REACHES` 后，APOC id `e1`、`e2`……按写出顺序编号）。清单写 `"level": "control"`；其他级别的底层会被拒绝，控制级别的上层与其他级别一样可用。
 
 ## 摘要级别

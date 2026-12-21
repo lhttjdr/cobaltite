@@ -1007,6 +1007,36 @@ fn control_level() {
     }
 }
 
+/// --level control does not compute REACHES, and its output is what it was when REACHES were
+/// computed and then dropped: each unit file of every fixture is that of the full level without
+/// its REACHES lines, byte for byte.
+#[test]
+fn control_level_is_full_without_reaches() {
+    let is_reaches = |l: &&str| l.starts_with("{\"type\":\"relationship\",") && l.contains(",\"label\":\"REACHES\",");
+    let mut reaches = 0;
+    for name in ["calls", "cics", "control", "copybooks", "data", "embedded", "files", "incremental", "layout", "mq", "sql", "structure"] {
+        let root = copy_of(name, "control-bytes");
+        let full = outside(&root, "full");
+        let ctl = outside(&root, "control");
+        analyze_with(&root, &full, &["--units-plain", "--compress", "none"]);
+        analyze_with(&root, &ctl, &["--level", "control", "--units-plain", "--compress", "none"]);
+        let units = |out: &Path| folder(&out.join("units"));
+        let (f, c) = (units(&full), units(&ctl));
+        assert_eq!(f.iter().map(|(n, _)| n).collect::<Vec<_>>(), c.iter().map(|(n, _)| n).collect::<Vec<_>>(), "{name}: unit files");
+        for ((unit, fb), (_, cb)) in f.iter().zip(&c) {
+            let text = String::from_utf8(fb.clone()).unwrap();
+            reaches += text.lines().filter(is_reaches).count();
+            // Every line of a plain unit file ends in a newline.
+            let expected: String = text.lines().filter(|l| !is_reaches(l)).map(|l| format!("{l}\n")).collect();
+            assert_eq!(String::from_utf8(cb.clone()).unwrap(), expected, "{name}: {unit}");
+        }
+        for dir in [&root, &full, &ctl] {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+    assert!(reaches > 0, "the fixtures have REACHES");
+}
+
 /// Literal SQL in EXECUTE IMMEDIATE and PREPARE is static for its tables and columns, as an
 /// EXEC SQL statement is; a host variable there stays `sql-dynamic`.
 #[test]

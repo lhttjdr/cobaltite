@@ -268,12 +268,6 @@ fn filter_drill_links(links: &[String], unit_lines: &[String], shared: &[String]
     nodes
 }
 
-/// The lines of a unit of the control level: all except the REACHES edges, the reaching definitions
-/// of data. The schema still has the REACHES type.
-fn filter_control_lines(lines: &[String]) -> Vec<String> {
-    lines.iter().filter(|l| edge_label(l) != Some("REACHES")).cloned().collect()
-}
-
 /// The lines of a unit of the summary level: its programs, copybooks, files, tables and columns,
 /// the skeleton of sections and paragraphs, and the calls: no plain statements, basic blocks,
 /// data items, REACHES or USES.
@@ -714,7 +708,8 @@ struct Context<'a> {
 }
 
 fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit: &str) -> Analyzed {
-    let (lines, read) = backend.graph(job, ctx.root, unit);
+    // The control and summary levels have no REACHES edges: they are not computed.
+    let (lines, read) = backend.graph_with(job, ctx.root, unit, ctx.level == Level::Full);
     let key = key_of(job, &read, ctx.tool, ctx.kept);
     let mut inputs = vec![json!({"path": unit, "sha256": sha256_of(Path::new(&job.file))})];
     let mut files: Vec<&String> = read.files.iter().collect();
@@ -739,7 +734,9 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     let lines = lines.unwrap_or_default();
     let lines = match ctx.level {
         Level::Full => lines,
-        Level::Control => filter_control_lines(&lines),
+        // All except the REACHES edges, the reaching definitions of data, which were not computed
+        // above. The schema still has the REACHES type.
+        Level::Control => lines,
         Level::Summary => filter_summary_lines(&lines),
     };
     if let Err(e) = write_lines(&path, &lines) {

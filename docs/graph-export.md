@@ -609,6 +609,10 @@ speed](#compression-and-speed)) the control level is 3,925.2 MB of JSON lines an
 (12,496,267 lines), against 21,975.8 MB and 684.5 MB for `full`. A full run at the default `-j`
 takes 108.6 s and 1,795 MB of memory, and the unit files are 224.8 MB (against 413.6 MB).
 
+The control and summary levels do not compute the `REACHES` edges at all, rather than building and
+dropping them: eight 10,000-line programs take 3.4 s and 1.8 GB instead of 7.6 s and 4.8 GB, with
+the same output ([performance.md](performance.md#time-of-the-control-and-summary-levels-2026-12-22)).
+
 The schema still has the `REACHES` type and its index, the edge id `id` is still the property
 (without `REACHES`, the APOC ids `e1`, `e2`, ... are numbered as they are written). The manifest
 has `"level": "control"`; a base of another level is refused, and an upper layer of the control

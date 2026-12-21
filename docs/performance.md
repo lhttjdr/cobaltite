@@ -71,6 +71,21 @@ Where the memory went before the steps:
 
 - The memory of `analyze` is now that of the graph it writes, not of the data flow. Less would need fewer REACHES edges, which changes the output.
 
+## Time of the control and summary levels (2026-12-22)
+
+**`analyze --level control` of eight 10,000-line programs takes 3.4 s and 1.8 GB, down from 7.6 s and 4.8 GB: the control and summary levels no longer compute the REACHES edges they do not write.** Before, they built the whole graph and then dropped the REACHES lines; now `cobaltite_graph::unit_with` leaves out the data flow of `reaches` when the level is not `full`.
+
+- Same output: for every level, `graph.ndjson` and the unit files were byte for byte those of the binary before the change, on both corpora; only `manifest.json` differs (the binary's hash and the unit keys made with it).
+- Pinned by `control_level_is_full_without_reaches` (`cobaltite-cli --test graph`): every unit file of the control level of each graph fixture is that of the full level without its REACHES lines.
+- The full level is unchanged.
+- Measured on the build machine (c7a.32xlarge), release build, `parse_speed write-corpus` with 8 programs of 3,000 and of 10,000 lines, `/usr/bin/time`, mean of two runs (the full level: the range of all four).
+
+| `analyze` | 3,000 lines (8) | 10,000 lines (8) |
+| --- | --- | --- |
+| `--level full` | 1.92–1.96 s, 872–904 MB, before and after | 9.78–9.97 s, 4.98–5.24 GB, before and after |
+| `--level control` | 1.74 → 1.52 s, 784 → 712 MB | 7.57 → 3.40 s, 4.76 → 1.81 GB |
+| `--level summary` | 1.64 → 1.40 s, 727 → 683 MB | 7.25 → 3.25 s, 4.75 → 1.83 GB |
+
 ## Memory of a scan of a whole repository (2026-12-21)
 
 **A parse of one 3,000-line program peaks at 30.37 MB, down from 38.99 MB (−22%); with 128 threads a scan of 1,000 such programs takes 2.9 GB, down from 4.1 GB.** Each thread holds the trees of its file, so the peak grows with the number of threads; the grammars are shared.

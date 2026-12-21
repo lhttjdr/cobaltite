@@ -102,9 +102,16 @@ pub struct Unit {
     pub interface: Vec<Value>,
 }
 
-/// The unit of one source file.
+/// The unit of one source file, with every edge.
 pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
-    let g = build(tree, model, source);
+    unit_with(tree, model, source, true)
+}
+
+/// The unit of one source file; `with_reaches` false leaves out the REACHES edges and does not
+/// compute them (the control and summary levels of `analyze`). The other lines are those of
+/// [`unit`], in the same order.
+pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
+    let g = build_with(tree, model, source, with_reaches);
     Unit { lines: g.lines().collect(), interface: g.interface }
 }
 
@@ -123,6 +130,12 @@ pub struct Source<'a> {
 
 /// The graph of the programs of one source file.
 pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
+    build_with(tree, model, source, true)
+}
+
+/// The graph of the programs of one source file, without the REACHES edges when `with_reaches`
+/// is false.
+pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
     let places = Places::new(tree, source);
     let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
@@ -141,7 +154,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
             g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
         }
     }
-    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql);
+    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql, with_reaches);
     g
 }
 

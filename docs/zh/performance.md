@@ -73,6 +73,21 @@
 
 - `analyze` 的内存现在是它所写的图的内存，而不是数据流的。要更少就需要更少的 REACHES 边，那会改变输出。
 
+## control 与 summary 级别所用的时间（2026-12-22）
+
+**8 个 10,000 行程序的 `analyze --level control` 现在用 3.4 s 和 1.8 GB，原来是 7.6 s 和 4.8 GB：control 与 summary 级别不再计算它们不写出的 REACHES 边。** 以前它们先建出整个图，再丢掉 REACHES 行；现在级别不是 `full` 时，`cobaltite_graph::unit_with` 不做 `reaches` 的数据流。
+
+- 输出不变：在两个语料上，每个级别的 `graph.ndjson` 和单元文件都与改动前的二进制逐字节相同；只有 `manifest.json` 不同（二进制的哈希以及用它算出的单元键）。
+- 由 `control_level_is_full_without_reaches`（`cobaltite-cli --test graph`）固定：每个图测试项目在 control 级别的每个单元文件，都等于 full 级别的去掉 REACHES 行。
+- full 级别不变。
+- 在构建机（c7a.32xlarge）上测量，release 构建，`parse_speed write-corpus` 生成 3,000 行和 10,000 行各 8 个程序，`/usr/bin/time`，两次运行的平均（full 级别：四次运行的范围）。
+
+| `analyze` | 3,000 行（8） | 10,000 行（8） |
+| --- | --- | --- |
+| `--level full` | 1.92–1.96 s，872–904 MB，改动前后相同 | 9.78–9.97 s，4.98–5.24 GB，改动前后相同 |
+| `--level control` | 1.74 → 1.52 s，784 → 712 MB | 7.57 → 3.40 s，4.76 → 1.81 GB |
+| `--level summary` | 1.64 → 1.40 s，727 → 683 MB | 7.25 → 3.25 s，4.75 → 1.83 GB |
+
 ## 整个仓库扫描的内存（2026-12-21）
 
 **解析一个 3,000 行的程序，峰值为 30.37 MB，原为 38.99 MB（−22%）；用 128 个线程扫描 1,000 个这样的程序需要 2.9 GB，原为 4.1 GB。** 每个线程持有自己文件的树，所以峰值随线程数增长；语法是共享的。
