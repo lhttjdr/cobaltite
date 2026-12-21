@@ -5,5 +5,6 @@ versions: 3.0-12.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
+before: accepted | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; the RUN statement to invoke a delegate and named parameters came with 2.2 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84), which is level 16 as 2.1
 ---
 RUN primary-expression "(" positional-argument ... { { PARAM | PARAMETER } param-name "=" named-argument } ... ")"

@@ -671,15 +671,12 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
       2.1; then rewrite the `before:` lines written for 3.0 whose syntax came at 16 to 18 (as `SUPPRESS` of
       XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
-    - empty `PARTIAL_OPEN` (21 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20) with
+    - empty `PARTIAL_OPEN` (27 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, and six
+      JVM families whose pictures of 2.1 to 2.2 Update 2 draw less than 2.3, docs/evidence.md) with
       marks of the grammar for 16 to 18;
-    - the JVM COBOL reference: the managed COBOL reference of 2.1 to 2.3 is on
-      www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html. Its pages of 67 of the 85 JVM families
-      reference the image of 3.0 with the same bytes, and those specs name the versions (2026-12-21); the
-      pages and images still wait for a place in `reference/`. Still to read: 17 families whose image of 2.1
-      to 2.2 Update 2 has other bytes (as `READ identifier-1 INTO identifier-2 KEY identifier-3` of
-      GUID-129A6E5F, without INVALID KEY and END-READ), and 29 whose pages of some or all of 2.1 to 2.3
-      reference another image or none.
+    - the pages and images of the managed COBOL reference of 2.1 to 2.3
+      (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html), on which the specs of the 85 JVM families
+      rest, still wait for a place in `reference/`.
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with

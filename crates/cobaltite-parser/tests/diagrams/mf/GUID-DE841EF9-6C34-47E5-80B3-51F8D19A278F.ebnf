@@ -10,5 +10,6 @@ template: {}
 template: PROCEDURE DIVISION USING BY VALUE IX1 AS BINARY-LONG.
 template: END INDEXER.
 template: END CLASS C1.
+known: INDEXER-ID TS1 (PAR1 AS BINARY-LONG) . | MF:17 flagged | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 INDEXER-ID type-specifier [ method-signature ] [ access-modifier ] [ attribute-clause ] "."

@@ -1,0 +1,11 @@
+id: GUID-D757EF4D-28E0-462E-B50C-298B37CB82BD
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, binary-expression
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2/html) references GUID-D757EF4D-28E0-462E-B50C-298B37CB82BD-low.png with other bytes than 3.0, the same in all of them, which draws this (2026-12-22); 2.3 draws the image of 3.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+name: primary-expression | - ID1
+note: primary-expression is written as the unary-expression of 3.0, so that the sentences compare.
+---
+primary-expression binary-operator primary-expression

@@ -5,6 +5,7 @@ versions: 2.2U1-2.3 3.0-12.0
 # 12.0: the English image (inspect-format2-mgd_guid-8869ddab-eae5-413a-90_sbu1742957213, page hTxCtQQlomN4crto8fXp6Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+before: accepted | the managed COBOL reference of 2.1 and 2.2 has no page GUID-323EADF9 (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22/html answer 404, 2026-12-22); INSPECT is a statement of the Language Reference of 2.1, and the page came with 2.2 Update 1, which let STRING, UNSTRING and INSPECT take fields of type string (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79)
 ---
 INSPECT identifier-1 REPLACING
   { CHARACTERS BY { identifier-2 | literal-1 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-3 | literal-2 } ] ...

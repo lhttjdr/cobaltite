@@ -6,5 +6,6 @@ place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: the slash is drawn for one of the two.
+before: accepted | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; member access with :: is "Object property" of the Language Reference of 2.1 (HRLHLHCLANU045F008 of the English pages), and the managed pages of 2.1 use it (GUID-ED0FD1A6: display myTime::anHour)
 ---
 { primary-expression | type-specifier } "::" member-name

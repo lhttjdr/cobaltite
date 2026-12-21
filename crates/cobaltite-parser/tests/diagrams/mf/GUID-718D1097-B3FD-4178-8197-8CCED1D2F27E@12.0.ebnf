@@ -35,6 +35,7 @@ known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:19 flagged | the same
 known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:20 flagged | the same
 known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:21 flagged | the same
 known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:22 flagged | the same
+known: 01 DN1 TS1 CONSTANT . | MF:17 flagged | the CONSTANT keyword came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 01 data-name type-specifier [ STATIC ] [ CONSTANT ] [ VALUE value-expression ] [ INITIALIZE ONLY ]
   [ { PROPERTY [ NO { GET | SET } ] | EVENT } { FINAL | REDEFINE | OVERRIDE | FOR interface-name } ABSTRACT ]
