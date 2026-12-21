@@ -299,15 +299,18 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
     let encoding = line.encoding.unwrap_or("UTF-8");
     let mut columns = Vec::with_capacity(line.text.len());
     let (mut column, mut byte) = (0, 0);
-    let mut buffer = [0; 4];
     for &c in line.text {
         let (width, bytes) = match c.is_ascii() {
             true => (1, 1),
             // U+FFFD stands for bytes which were no character of the encoding, also of UTF-8.
-            false => match cobaltite_core::util::encode_with(c.encode_utf8(&mut buffer), line.encoding).ok().filter(|_| c != '\u{FFFD}') {
-                Some(bytes) => ((line.width)(c), bytes.len()),
+            false => match cobaltite_core::util::encoded_length(c, line.encoding) {
+                Some(bytes) => ((line.width)(c), bytes),
                 None => {
-                    out.push(("bytes", format!("not supported: U+{:04X} in a line of Pro*COBOL, bytes which are no character of {encoding} or a character which {encoding} does not have: how many bytes they are, and so the column of the text after them, is not known, and Pro*COBOL counts columns in bytes (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns)", c as u32), true));
+                    let what = match utf8 {
+                        true => "bytes which are no character of UTF-8".to_string(),
+                        false => format!("bytes which are no character of {encoding}, a character which {encoding} does not have, or one which sequences of bytes of different lengths stand for"),
+                    };
+                    out.push(("bytes", format!("not supported: U+{:04X} in a line of Pro*COBOL, {what}: how many bytes they are, and so the column of the text after them, is not known, and Pro*COBOL counts columns in bytes (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns)", c as u32), true));
                     return out;
                 }
             },
@@ -339,11 +342,13 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
         73..=80 => 4,
         _ => 5,
     };
-    // Where each character starts and where it ends, so that one across the end of an area counts too.
+    // Where each character starts and where it ends, so that one across the end of an area counts too;
+    // an ideographic space too, which may stand across one; spaces of ASCII, which move with the text
+    // before them, change nothing.
     let one = |from: usize, to: usize| area(from) == area(to);
     let span = |from: usize, to: usize| if from == to { format!("column {from}") } else { format!("columns {from} to {to}") };
     let moved = line.text.iter().zip(&columns).find(|(c, &(column, byte, column_end, byte_end))| {
-        !c.is_whitespace() && !(one(column, column_end) && one(byte, byte_end) && one(column, byte))
+        !c.is_ascii_whitespace() && !(one(column, column_end) && one(byte, byte_end) && one(column, byte))
     });
     if let (true, Some((_, &(column, byte, column_end, byte_end)))) = (line.in_block && format == "FIXED", moved) {
         let (columns, bytes) = (span(column, column_end), span(byte, byte_end));
@@ -705,7 +710,7 @@ mod tests {
     /// `pro_cobol::tests::input_lines_by_the_columns_of_cobaltite` of cobaltite-grammars uses that one.
     fn width(c: char) -> usize {
         let c = c as u32;
-        if c <= 0xFF || (0xFF61..=0xFFDC).contains(&c) { 1 } else { 2 }
+        if c <= 0xFF || (0xFF61..=0xFFDC).contains(&c) || (0xFFE8..=0xFFEE).contains(&c) { 1 } else { 2 }
     }
 
     /// How the columns are counted (the user's decision of 2026-12-22; evidence.md,
@@ -765,7 +770,9 @@ mod tests {
         only(check(ansi, Some("EUC-JP"), &kana, true, false), "multibyte", "in columns 72 to 73 counted in bytes of EUC-JP, as Pro*COBOL counts, and in column 69 as Cobaltite reads the format FIXED");
         assert!(check(ansi, sjis, &kana, true, false).is_empty());
         only(check(ansi, Some("EUC-JP"), &format!("{:<70}{}", "           DISPLAY 'A'.", "ｱ".repeat(6)), false, false), "IRECLEN", "column 82 of a line of Pro*COBOL counted in bytes of EUC-JP");
-        // Bytes which were no character: their column in bytes is not known.
+        // Bytes which were no character: their number, and so the column of the text after them, is not
+        // known, and Pro*COBOL counts bytes (the user's decision of 2026-12-22; evidence.md,
+        // procobol-multibyte-columns).
         only(check(ansi, sjis, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD");
         only(check(old, None, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD in a line of Pro*COBOL, bytes which are no character of UTF-8");
         // A character of full width across the end of an area, at 7 and 8, 11 and 12, 72 and 73.
@@ -775,5 +782,13 @@ mod tests {
         only(check(ansi, sjis, "      テ   EXEC SQL", true, false), "multibyte", "in columns 7 to 8 counted in bytes");
         only(check(ansi, sjis, "          テ EXEC SQL", true, false), "multibyte", "in columns 11 to 12 counted in bytes");
         assert!(check(ansi, sjis, "           テ EXEC SQL", true, false).is_empty());
+        // An ideographic space across the end of an area moves the text after it as well.
+        only(check(ansi, sjis, &format!("{:<71}\u{3000}X", "           EXEC SQL SELECT A FROM T WHERE B ="), true, false), "multibyte", "in columns 72 to 73 counted in bytes of Shift_JIS");
+        only(check(ansi, sjis, "      \u{3000}   EXEC SQL", true, false), "multibyte", "in columns 7 to 8 counted in bytes");
+        // Characters which an NEC and an IBM sequence of Shift_JIS stand for have two bytes either way.
+        assert!(check(ansi, sjis, "      * \u{3231}\u{30C6}\u{30B9}\u{30C8}\u{2160}", false, false).is_empty());
+        assert!(check(ansi, sjis, &format!("{:<60}'\u{3231}\u{2160}'", "           EXEC SQL SELECT A FROM T WHERE B ="), true, false).is_empty());
+        // Spaces of ASCII after text which moved change nothing: UTF-8 before 11.1, padded to column 80.
+        assert!(check(old, None, &format!("{:<74}", literal(60)), true, false).is_empty());
     }
 }
