@@ -71,6 +71,65 @@ Where the memory went before the steps:
 
 - The memory of `analyze` is now that of the graph it writes, not of the data flow. Less would need fewer REACHES edges, which changes the output.
 
+## Language server: latency per edit (2026-12-22)
+
+**An edit now takes 0.45 s to its diagnostics at 3,000 lines, 1.0 s at 10,000 and 3.2 s at 30,000. Before, it took 0.69–0.78 s, 3.3–5.2 s and 24–33 s.** The index entry of the file searched the whole tree once for each CALL and EXEC SQL statement, to find the program it is in. It now goes up the parents of the statement instead. What is left is mostly the semantic model and the parse; a red-green tree is not needed.
+
+- The change: `index::program_of` (cobaltite-backend) took each program and searched its tree for the statement, which is quadratic. Now the programs are looked up by their nodes once, and each statement goes up its parents to the first program on the way: the innermost.
+- Same result: the unit test of `index.rs` compares the walk with the search on every node of a file with nested programs (one named by a literal) and with statements that a copybook brings, copied with REPLACING into two programs. On the 14 programs of the three repositories below, the old and the new `lsp_phases` give the same programs for all calls and tables (the same hash of them).
+- The index entry: 253–327 ms → 13–14 ms at 3,000 lines, 2.3–7.9 s → 45–66 ms at 10,000, 21.6–31.0 s → 125–156 ms at 30,000 (single edits).
+
+What the server does after `didChange` (apps/cobaltite-lsp):
+
+- `Server::take` keeps the new text and drops the analysis. The server waits until nothing has come from the editor for 250 ms (`PAUSE`), then `catch_up` → `Server::analysis` → `Analysis::new`.
+- The parse reuses what was kept: `CobaltiteBackend::parse_again` keeps a `KeptParse` for each file and parses only what the edit can reach (the path that [ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22) measured).
+- The semantic model is made again whole, once for each parse (`Worker::model`), in `index_parsed`. `index_parsed` then makes the index entry of the file (`find`: programs, calls, copies, tables, messages, summaries of the calls).
+- `Projects::add` checks the calls between the programs, `Analysis::check` takes the names from the cached model and turns all messages into diagnostics, and `publishDiagnostics` follows.
+- A request that needs the analysis (`definition`, `documentSymbol`) makes it at once, without the wait.
+- The editor sends the whole text with each change (`TextDocumentSyncKind::FULL`). Hover and completion are not offered: the server answers -32601.
+
+How it was measured:
+
+- `tools/ai-loop/lsp_latency.py` drives the release `cobaltite-lsp` on standard input and output, as an editor does. Numbers are in [tools/ai-loop/report/lsp-latency.md](../tools/ai-loop/report/lsp-latency.md).
+- Programs: the made-up Pro\*COBOL repositories for Micro Focus of `parse_speed write-corpus` (as in [ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22)), with 8 programs of 3,000 lines, 4 of 10,000 and 2 of 30,000. One program is opened; the others are read in the background.
+- Edits: at the start (a data item after WORKING-STORAGE SECTION, line 7), the middle and the end (a statement after a sentence), three at each place (`--rounds`, default 3; the run before the change had five). Each is timed from `didChange` to the `publishDiagnostics` of that version.
+- The phases: `lsp_phases`, an example of cobaltite-lsp, takes the same versions of the text through the same calls of the backend as the server, each timed. "Other" is what the latency has beyond them and the wait.
+- Build machine (128 CPUs), the release build of the branch, before and after the change.
+
+Latency of an edit until its diagnostics (ms, single edits, lowest to highest):
+
+| Program | Latency before | Latency now | Wait | Parse with what was kept | Semantic model | Index entry (`find`) | Names, call check |
+|---|---|---|---|---|---|---|---|
+| 3,000 lines | 690–780 | 442–459 | 250 | 87–111 | 84–89 | 13–14 | 1 |
+| 10,000 lines | 3,315–5,165 | 952–1,039 | 250 | 250–286 | 388–444 | 45–66 | 3–5 |
+| 30,000 lines | 24,084–33,190 | 3,087–3,314 | 250 | 753–840 | 1,878–1,995 | 125–156 | 13–18 |
+
+- Where the edit is makes no difference: start, middle and end are within 5% of each other.
+- T0148 expected about 0.46 s, 1.05 s and 3.3 s from the phases it measured; the server now takes 0.45 s, 0.98–1.01 s and 3.23–3.26 s (medians of the places).
+- Before the change the edits alternated between two levels, in the server and in `lsp_phases` alike, so not because of load: at 30,000 lines 32–33 s for the first, third and fifth edit at a place, 24–25 s for the second and fourth (the index phase 30.5 s against 21.8 s), and so at the other sizes. The cause was not found. Now the even edits are 3–8% faster at 10,000 and 30,000 lines, and no faster at 3,000.
+- Dropping the version before takes 6–9, 26–42 and 92–108 ms. It happens during the wait.
+
+The rest (ms; memory in MB):
+
+| Program | Open to diagnostics | Background read of the project | Edit, then `definition` at once | `documentSymbol` | `definition` | `hover`, `completion` | RSS after open | Peak RSS of the server | Peak RSS of `lsp_phases` |
+|---|---|---|---|---|---|---|---|---|---|
+| 3,000 lines | 1,284 → 1,027 | 1.4 → 1.1 s | 465–486 → 211–217 | 2.7 | 0.3 | not offered | 94 | 829 | 97 |
+| 10,000 lines | 4,449 → 2,074 | 4.8 → 2.2 s | 3,153–3,783 → 748–763 | 1.8 | 0.1 | not offered | 118 | 1,088 | 146 |
+| 30,000 lines | 29,129 → 5,824 | 28.6 → 6.5 s | 24,156–25,649 → 2,929–3,015 | 11.2 | 0.1 | not offered | 274 | 1,581 | 380 |
+
+- "Edit, then `definition` at once" skips the wait, so it is 240–300 ms below the latency. Before the change all its runs fell on the lower of the two levels, so its old figures compare with the even edits only.
+- Opening a file and the background read gained as much as an edit: each file read for the index goes through `find` too.
+- The peak of the server is that of the background read of the other programs; the open program alone needs what `lsp_phases` needs. The change did not alter memory.
+
+What would cut the latency next, in this order:
+
+1. **The semantic model made again only for what changed.** It is now the largest part: 19% at 3,000 lines, 41–45% at 10,000 and 61% at 30,000.
+2. **A shorter wait.** The 250 ms are the floor of every edit: 55% of the latency at 3,000 lines, 25% at 10,000 and 8% at 30,000. 100 ms would save 150 ms at every size.
+3. **Parse reuse: nothing to do.** It is wired up already.
+4. **No red-green tree.** It could only shorten the part of the parse after lexing: 59, 150 and 490 ms ([ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22)), 13–15% of the latency, less than the model at every size.
+
+Hover and completion would be cheap to add: `definition` answers in 0.1–0.3 ms from the names already found.
+
 ## Memory of a scan of a whole repository (2026-12-21)
 
 **A parse of one 3,000-line program peaks at 30.37 MB, down from 38.99 MB (−22%); with 128 threads a scan of 1,000 such programs takes 2.9 GB, down from 4.1 GB.** Each thread holds the trees of its file, so the peak grows with the number of threads; the grammars are shared.

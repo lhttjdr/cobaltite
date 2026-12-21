@@ -1,6 +1,7 @@
 //! What the index of a project has about a file: which programs it has, what
 //! they call and copy, and what is wrong or was not understood.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -67,12 +68,13 @@ pub(crate) fn programs(retained: &Retained, model: &Model) -> Vec<ProgramEntry> 
 
 /// The CALL statements, and the commands of CICS which start a program.
 pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
+    let owners = Owners::new(model);
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {
             if n.is_node_named("callStatement") {
                 if let Some(name) = n.child_named("programName") {
-                    out.push(call(retained, model, &name));
+                    out.push(call(retained, model, &owners, &name));
                 }
             }
         });
@@ -81,13 +83,13 @@ pub(crate) fn calls(retained: &Retained, model: &Model) -> Vec<CallEntry> {
     for c in by_cics {
         // Which program a transaction starts is not known for all.
         if !c.is_transaction || !c.to.is_empty() {
-            out.push(call(retained, model, &c.place));
+            out.push(call(retained, model, &owners, &c.place));
         }
     }
     out
 }
 
-fn call(retained: &Retained, model: &Model, name: &Rc<Tree>) -> CallEntry {
+fn call(retained: &Retained, model: &Model, owners: &Owners, name: &Rc<Tree>) -> CallEntry {
     let text = text_of(name);
     // For an item, the model knows what was moved to it.
     let known = model.programs.iter().flat_map(|p| &p.calls).find(|c| Rc::ptr_eq(&c.place, name));
@@ -98,17 +100,34 @@ fn call(retained: &Retained, model: &Model, name: &Rc<Tree>) -> CallEntry {
         None => unquoted(&text).map(|t| t.trim().to_uppercase()).into_iter().collect(),
     };
     let unknown = known.and_then(|c| c.unknown.clone());
-    CallEntry { programs, text, place: place(retained, name), caller: program_of(model, name), unknown }
+    CallEntry { programs, text, place: place(retained, name), caller: owners.program_of(name), unknown }
 }
 
-/// The name of the innermost program which a node is in, upper case.
-fn program_of(model: &Model, node: &Rc<Tree>) -> String {
-    fn has(within: &Rc<Tree>, node: &Rc<Tree>) -> bool {
-        Rc::ptr_eq(within, node) || within.children().iter().any(|c| has(c, node))
+/// The programs of a model by their nodes, to find which program a node is in.
+struct Owners<'m> {
+    by_node: HashMap<*const Tree, &'m cobaltite_semantics::Program>,
+}
+
+impl<'m> Owners<'m> {
+    fn new(model: &'m Model) -> Self {
+        let by_node = model.programs.iter().filter(|p| !p.name.is_empty()).map(|p| (Rc::as_ptr(&p.node), p)).collect();
+        Owners { by_node }
     }
-    let depth = |p: &cobaltite_semantics::Program| std::iter::successors(p.parent, |&i| model.programs[i].parent).count();
-    let all = model.programs.iter().filter(|p| !p.name.is_empty() && has(&p.node, node));
-    all.max_by_key(|p| depth(p)).map(|p| unquoted(&p.name).unwrap_or(&p.name).to_uppercase()).unwrap_or_default()
+
+    /// The name of the innermost program which a node is in, upper case; empty if it is in none.
+    /// Up the parents, not a search of the tree: the first program on the way is the innermost,
+    /// as a nested program's node is inside that of the program which contains it. The search was
+    /// quadratic in the size of the file (docs/performance.md, "Language server: latency per edit").
+    fn program_of(&self, node: &Rc<Tree>) -> String {
+        let mut at = Some(node.clone());
+        while let Some(n) = at {
+            if let Some(p) = self.by_node.get(&Rc::as_ptr(&n)) {
+                return unquoted(&p.name).unwrap_or(&p.name).to_uppercase();
+            }
+            at = n.parent();
+        }
+        String::new()
+    }
 }
 
 /// The tables which the EXEC SQL statements name, with what they do with them.
@@ -122,8 +141,9 @@ pub(crate) fn tables(retained: &Retained, model: &Model) -> Vec<TableEntry> {
         });
     }
     let mut out = Vec::new();
+    let owners = Owners::new(model);
     for exec in execs {
-        let program = program_of(model, &exec);
+        let program = owners.program_of(&exec);
         for (table, operation) in sql_tables(&exec) {
             out.push(TableEntry { program: program.clone(), table, operation, place: place(retained, &exec) });
         }
@@ -279,4 +299,92 @@ pub(crate) fn skipped(retained: &Retained) -> Vec<SkippedEntry> {
         });
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::session::{rules, Session};
+
+    /// The search of the whole tree which [`Owners::program_of`] replaced, kept to show that
+    /// both find the same program.
+    fn program_by_search(model: &Model, node: &Rc<Tree>) -> String {
+        fn has(within: &Rc<Tree>, node: &Rc<Tree>) -> bool {
+            Rc::ptr_eq(within, node) || within.children().iter().any(|c| has(c, node))
+        }
+        let depth = |p: &cobaltite_semantics::Program| std::iter::successors(p.parent, |&i| model.programs[i].parent).count();
+        let all = model.programs.iter().filter(|p| !p.name.is_empty() && has(&p.node, node));
+        all.max_by_key(|p| depth(p)).map(|p| unquoted(&p.name).unwrap_or(&p.name).to_uppercase()).unwrap_or_default()
+    }
+
+    // Nested programs (one of them named by a literal), a program after them, and statements
+    // which a copybook brings, copied with REPLACING into two programs.
+    const MAIN: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OUTER.
+       PROCEDURE DIVISION.
+           CALL 'A1'.
+           COPY STMTS REPLACING ==:T:== BY =='OUTT'==.
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER.
+       PROCEDURE DIVISION.
+           CALL 'B1'.
+           COPY STMTS REPLACING ==:T:== BY =='INNT'==.
+           EXEC SQL DELETE FROM TABI END-EXEC.
+           GOBACK.
+       END PROGRAM INNER.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. 'Sib'.
+       PROCEDURE DIVISION.
+           CALL 'C1'.
+           GOBACK.
+       END PROGRAM 'Sib'.
+       END PROGRAM OUTER.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SECOND.
+       PROCEDURE DIVISION.
+           CALL 'D1'.
+           EXEC SQL DELETE FROM TABS END-EXEC.
+           GOBACK.
+       END PROGRAM SECOND.
+";
+
+    const STMTS: &str = "           CALL :T:.
+           EXEC SQL DELETE FROM TABC END-EXEC.
+";
+
+    #[test]
+    fn the_program_of_a_statement_is_found_up_its_parents() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-program-of-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("MAIN.cbl"), MAIN).unwrap();
+        std::fs::write(dir.join("STMTS.cpy"), STMTS).unwrap();
+        let settings = ParserSettings {
+            preprocessing: true,
+            copybook_paths: vec![dir.to_string_lossy().into_owned()],
+            ..Default::default()
+        };
+        let parsed = Session::default().parse_file(&dir.join("MAIN.cbl").to_string_lossy(), &settings).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        let retained = parsed.retained;
+        let model = crate::semantics::model(&retained, rules(&settings).unwrap());
+
+        let calls: Vec<_> = calls(&retained, &model).into_iter().map(|c| (c.programs.join(" "), c.caller)).collect();
+        let expected = [("A1", "OUTER"), ("OUTT", "OUTER"), ("B1", "INNER"), ("INNT", "INNER"), ("C1", "SIB"), ("D1", "SECOND")];
+        assert_eq!(calls, expected.map(|(a, b)| (a.to_string(), b.to_string())));
+        let tables: Vec<_> = tables(&retained, &model).into_iter().map(|t| (t.table, t.program)).collect();
+        let expected = [("TABC", "OUTER"), ("TABC", "INNER"), ("TABI", "INNER"), ("TABS", "SECOND")];
+        assert_eq!(tables, expected.map(|(a, b)| (a.to_string(), b.to_string())));
+
+        // Every node of the tree, statements from the copybook too, has the program which the
+        // search of the whole tree found.
+        let owners = Owners::new(&model);
+        let tree = retained.tree.as_ref().unwrap();
+        let mut nodes = 0;
+        visit(tree, &mut |n| {
+            nodes += 1;
+            assert_eq!(owners.program_of(n), program_by_search(&model, n), "{:?}", n.name());
+        });
+        assert!(nodes > 100, "{nodes}");
+    }
 }
