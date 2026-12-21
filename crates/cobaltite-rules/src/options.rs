@@ -310,6 +310,8 @@ pub struct Settings {
     /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D): the foreground and background colours of DISPLAY and ACCEPT with
     /// AT which tell none.
     pub display_at: Option<(u8, u8)>,
+    /// PREPROCESS(cobsql) of Micro Focus, which runs Pro*COBOL (qfm1742952511753); `None` without it.
+    pub cobsql: Option<crate::cobsql::Cobsql>,
 }
 
 /// The compilers whose options are known here.
@@ -829,6 +831,7 @@ impl Settings {
             cics_linkage: true,
             declare_in_local_storage: false,
             display_at: None,
+            cobsql: None,
         }
     }
 
@@ -896,6 +899,11 @@ impl Settings {
             Line::Set(text) => (text, by_set(family)),
             Line::Other(name) => return other(family, name).map(|why| refused(&format!("the directive {name}"), why)).into_iter().collect(),
         };
+        // PREPROCESS(cobsql) has options of its own and of Pro*COBOL, such as `CSQLT=ORA` and `MODE=ANSI`, which are
+        // no directives of the compiler (qfm1742952511753).
+        if let (Family::MicroFocus, Line::Set(_), Some((start, end))) = (family, line, crate::cobsql::find(text)) {
+            return self.apply_cobsql(text, start, end, place);
+        }
         let all = match settings(text) {
             Ok(all) => all,
             Err(rest) => return vec![format!("not understood as options: {rest}")],
@@ -949,6 +957,33 @@ impl Settings {
             } else if let Err(why) = self.take(s, by(s, &self.rules), family, place) {
                 out.push(why);
             }
+        }
+        out
+    }
+
+    /// A line of `$SET` with PREPROCESS(cobsql) between `start` and `end`: the directives before it and those
+    /// after ENDP are for the compiler, those up to END-COBSQL, END-C or END for COBSQL, and those up to ENDP
+    /// for Pro*COBOL. Without ENDP COBSQL takes all that follows (qfm1742952511753, vso1742952352784).
+    fn apply_cobsql(&mut self, text: &str, start: usize, end: usize, place: Place) -> Vec<String> {
+        // "The $SET statement cannot end with a period" (HHBUCHCOMP08 of Visual COBOL 11.0).
+        if text.trim_end().ends_with('.') {
+            return vec![refused(&format!("$SET {}", text.trim()), "as it ends with a period, which Micro Focus does not allow")];
+        }
+        let mut out = Vec::new();
+        let before = text[..start].trim();
+        if !before.is_empty() {
+            out.extend(self.apply(&Line::Set(before.to_string()), place));
+        }
+        let (own, precompiler, after) = crate::cobsql::split(&text[end..]);
+        if matches!(place, Place::Outside | Place::BeforeAll) {
+            let mut cobsql = self.cobsql.take().unwrap_or_default();
+            out.extend(crate::cobsql::take(&mut cobsql, &own, &precompiler));
+            self.cobsql = Some(cobsql);
+        } else {
+            out.push(refused(&format!("the option {}", &text[start..end]), "which is only allowed before the program (HRCDRHCDIR56)"));
+        }
+        if let Some(after) = after.map(str::trim).filter(|a| !a.is_empty()) {
+            out.extend(self.apply(&Line::Set(after.to_string()), place));
         }
         out
     }
@@ -3572,7 +3607,9 @@ mod tests {
         assert_eq!(window1("P(WINDOW1) ENDP NOPREPROCESS", Place::BeforeAll), [""; 0]);
         assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll).len(), 1);
         assert_eq!(window1("PREPROCESS\"window1\" FOO", Place::BeforeAll).len(), 1);
-        assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll).len(), 1);
+        // PREPROCESS(cobsql) is read by crate::cobsql (qfm1742952511753), see tests/cobsql.rs.
+        assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll), [""; 0]);
+        assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::InProgram).len(), 1);
         assert_eq!(window1("PREPROCESS\"window1\"", Place::InProgram).len(), 1);
         // PREPROCESS(PREXML), the XML syntax (BKDIDIXMLOS002); WARN and O of its examples are not told.
         assert_eq!(window1("PREPROCESS(PREXML) ENDP", Place::BeforeAll), [""; 0]);

@@ -278,7 +278,19 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 #### Micro Focus の COBSQL
 
-`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は、"window1" と PREXML 以外のプリプロセッサと同じく、今は拒否します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。予定は [todo.md](todo.md)、探した記録と書かれていない点は [evidence.md](evidence.md#mf-cobsql) にあります。
+`PREPROCESS(cobsql)`（短縮形 `P(cobsql)`）は読み取り、そのオプションも検査しますが、これを持つプログラムはまだ拒否します。これがあると Micro Focus のコンパイラはコンパイル中に Pro\*COBOL を自分で動かすので、Oracle のプログラムはプリコンパイラを `$SET` 行に書いておけます。そのようなプログラムを `sql = "oracle"` として実行するのに要ることの多くはマニュアルに書かれていますが、書かれていない点もあります。残りは [todo.md](../todo.md)、探した記録と書かれていない点は [evidence.md](evidence.md#mf-cobsql) にあります。
+
+できていること（テストは `crates/cobaltite-rules/tests/cobsql.rs` と `crates/cobaltite-interp/tests/cobsql.rs`）：
+
+- 指令はページのとおりに分けます：END-COBSQL、END-C か END までは COBSQL のオプション、ENDP までは Pro\*COBOL のオプション、指令の前と ENDP の後はコンパイラ指令です。ENDP がなければ残りはすべて COBSQL が取り、コンパイラには届きません。テスト `cobsql_end_markers`、`cobsql_without_endp`（qfm1742952511753）。
+- `$SET` の `NAME=value` を読むようにしました。以前はそのような行が黙って読み飛ばされていました。PREPROCESS(cobsql) が受け取らない場所では、理解できないオプションとして拒否します。テスト `cobsql_options_with_values_are_read`。
+- 短縮名 CSQLT、CST、CSP、DEB、DIS と、オプションのページにある NO 形式（`cobsql_short_names`、vso1742952352784）。
+- COBSQLTYPE：ORACLE、ORACLE8、ORA、ORA8、指定なし、誤った値はどれも Oracle を選びます。最後のものだけが有効で、最後のものが誤っていれば CSQL-I-003 の注意のために残します。SYBASE と INFORMIX-NEW は、そのプリコンパイラがここにないので拒否します。テスト `cobsql_type_chooses_oracle`、`cobsql_last_type_counts`、`cobsql_sybase_informix_refused`（pbg1742952534367、xqe1742952536056）。
+- END-C と ENDP の間のオプションは `--precompiler-option` と同じように検査します（[input.md](input.md#procobol-のオプション)）。そのため COMP5、FORMAT=TERMINAL、知らないオプションは拒否します。テスト `cobsql_options_reach_pro_cobol`（qfm1742952511753）。
+- リスト、メッセージ、デバッグファイル、ビルドだけを変えるので、ここでは何もしないオプション：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE と、BELL、BRIEF、CONFIRM、LIST、WARNING。拒否するもの：XAID（Enterprise Server）、ページにない NO 形式、それ以外のすべて。MAKESYN と KEEPCOMP は COMP-5 への変換のために残します。テスト `cobsql_options_which_do_nothing`。
+- CSTOP と CSP は拒否します：プログラムが異常終了したときに、どの実行方法（Rust の ODPI-C、Java の JDBC、記述ファイル）でもロールバックすることを示すテストがまだありません（kzt1742952534548）。テスト `cobsql_cstop`。
+- `==`（`csqlt==ora` など）は拒否します：ページでは UNIX の `cob` のコマンド行にしか出てきません。
+- この指令を持つプログラムは、`--sql oracle` があってもなくても拒否します。指令自身がソースの解析前に Pro\*COBOL を選び、そのオプションが Pro\*COBOL に届き、COMP の項目を COBSQL と同じように変換するようになるまでです。テスト `cobsql_programs_are_refused_yet`、固定形式と自由形式の両方。
 
 マニュアルの記述（ほかの名がなければ英語版 Visual COBOL 12.0 for Visual Studio）：
 

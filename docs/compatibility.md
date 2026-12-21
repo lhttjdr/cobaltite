@@ -379,7 +379,19 @@ description; what the pages leave open is refused. Details:
 
 #### COBSQL of Micro Focus
 
-`PREPROCESS(cobsql)` (short `P(cobsql)`) is refused for now, as every preprocessor but "window1" and PREXML is. With it the Micro Focus compiler runs Pro\*COBOL itself while it compiles, so that a program of Oracle carries its precompiler in a `$SET` line. The manuals describe most of what running such a program as `sql = "oracle"` needs, but leave some points open. The plan is in [todo.md](todo.md); the search and the open points are in [evidence.md](evidence.md#mf-cobsql).
+`PREPROCESS(cobsql)` (short `P(cobsql)`) is read and its options are checked, but its programs are still refused. With it the Micro Focus compiler runs Pro\*COBOL itself while it compiles, so that a program of Oracle carries its precompiler in a `$SET` line. The manuals describe most of what running such a program as `sql = "oracle"` needs, but leave some points open. What is left is in [todo.md](todo.md); the search and the open points are in [evidence.md](evidence.md#mf-cobsql).
+
+What is done (tests in `crates/cobaltite-rules/tests/cobsql.rs` and `crates/cobaltite-interp/tests/cobsql.rs`):
+
+- The directive is split as the page says: options of COBSQL up to END-COBSQL, END-C or END, options of Pro\*COBOL up to ENDP, and directives of the compiler before the directive and after ENDP. Without ENDP COBSQL takes the rest, which then does not reach the compiler. Tests `cobsql_end_markers`, `cobsql_without_endp` (qfm1742952511753).
+- `NAME=value` is read in a `$SET`; before, such a line was left out without a word. Where no PREPROCESS(cobsql) takes it, it is refused as not understood. Test `cobsql_options_with_values_are_read`.
+- The short names CSQLT, CST, CSP, DEB and DIS, with NO where the page of the option has it (`cobsql_short_names`, vso1742952352784).
+- COBSQLTYPE: ORACLE, ORACLE8, ORA, ORA8, none, or a wrong value choose Oracle; only the last one counts, and a wrong last one is kept for the remark of CSQL-I-003. SYBASE and INFORMIX-NEW are refused, as their precompilers are not here. Tests `cobsql_type_chooses_oracle`, `cobsql_last_type_counts`, `cobsql_sybase_informix_refused` (pbg1742952534367, xqe1742952536056).
+- The options between END-C and ENDP are checked as `--precompiler-option` is ([input.md](input.md#options-of-procobol)), so that COMP5, FORMAT=TERMINAL and unknown options are refused. Test `cobsql_options_reach_pro_cobol` (qfm1742952511753).
+- Options that do nothing here, as they only change listings, messages, debug files or the build: CSTART, DEBUGFILE, DISPLAY, HSFTRACE (SMFTRACE), KEEPCBL, SQLBGP, SQLDEBUG, STOPCHK, TRACE, VERBOSE, and BELL, BRIEF, CONFIRM, LIST, WARNING. Refused: XAID (Enterprise Server), NO forms that the pages do not have, and anything else. MAKESYN and KEEPCOMP are kept for the conversion to COMP-5. Test `cobsql_options_which_do_nothing`.
+- CSTOP and CSP are refused: no test yet shows that every way of running a program (Rust with ODPI-C, Java with JDBC, the description) rolls back when it ends abnormally (kzt1742952534548). Test `cobsql_cstop`.
+- `==` (as in `csqlt==ora`) is refused: the pages show it only in `cob` command lines on UNIX.
+- A program with the directive is refused, with or without `--sql oracle`, until the directive itself chooses Pro\*COBOL before the source is parsed, its options reach Pro\*COBOL, and COMP items are converted as COBSQL converts them. Test `cobsql_programs_are_refused_yet`, in fixed and free format.
 
 What the manuals say (Visual COBOL 12.0 for Visual Studio, in English, unless another is named):
 

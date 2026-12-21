@@ -278,7 +278,19 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 
 #### Micro Focus 的 COBSQL
 
-`PREPROCESS(cobsql)`（简写 `P(cobsql)`）目前被拒绝，和 "window1"、PREXML 以外的所有预处理器一样。有了它，Micro Focus 编译器在编译时自己运行 Pro\*COBOL，所以 Oracle 的程序可以在 `$SET` 行里带上预编译器。把这样的程序按 `sql = "oracle"` 运行所需的大部分内容手册都有说明，但还有几点没有说。计划见 [todo.md](todo.md)，搜索记录和未说明的几点见 [evidence.md](evidence.md#mf-cobsql)。
+`PREPROCESS(cobsql)`（简写 `P(cobsql)`）现在会被读取，其选项也会被检查，但带它的程序仍被拒绝。有了它，Micro Focus 编译器在编译时自己运行 Pro\*COBOL，所以 Oracle 的程序可以在 `$SET` 行里带上预编译器。把这样的程序按 `sql = "oracle"` 运行所需的大部分内容手册都有说明，但还有几点没有说。剩下的工作见 [todo.md](../todo.md)，搜索记录和未说明的几点见 [evidence.md](evidence.md#mf-cobsql)。
+
+已完成的部分（测试在 `crates/cobaltite-rules/tests/cobsql.rs` 和 `crates/cobaltite-interp/tests/cobsql.rs`）：
+
+- 指令按页面所说拆分：到 END-COBSQL、END-C 或 END 为止是 COBSQL 的选项，到 ENDP 为止是 Pro\*COBOL 的选项，指令之前和 ENDP 之后是编译器指令。没有 ENDP 时其余部分都归 COBSQL，不会到达编译器。测试 `cobsql_end_markers`、`cobsql_without_endp`（qfm1742952511753）。
+- `$SET` 中的 `NAME=value` 现在会被读取；以前这样的行被悄悄略过。没有 PREPROCESS(cobsql) 接收它时，作为无法理解的选项拒绝。测试 `cobsql_options_with_values_are_read`。
+- 简写 CSQLT、CST、CSP、DEB 和 DIS，以及选项页面中给出的 NO 形式（`cobsql_short_names`，vso1742952352784）。
+- COBSQLTYPE：ORACLE、ORACLE8、ORA、ORA8、不指定或错误的值都选择 Oracle；只有最后一个有效，最后一个错误时保留下来，用于 CSQL-I-003 的提示。SYBASE 和 INFORMIX-NEW 被拒绝，因为这里没有它们的预编译器。测试 `cobsql_type_chooses_oracle`、`cobsql_last_type_counts`、`cobsql_sybase_informix_refused`（pbg1742952534367，xqe1742952536056）。
+- END-C 与 ENDP 之间的选项按 `--precompiler-option` 的方式检查（[input.md](input.md#procobol-的选项)），因此 COMP5、FORMAT=TERMINAL 和未知选项被拒绝。测试 `cobsql_options_reach_pro_cobol`（qfm1742952511753）。
+- 在这里不起作用的选项，因为它们只影响列表、消息、调试文件或构建：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE，以及 BELL、BRIEF、CONFIRM、LIST、WARNING。拒绝：XAID（Enterprise Server）、页面上没有的 NO 形式，以及其他一切。MAKESYN 和 KEEPCOMP 被保留，供转换为 COMP-5 时使用。测试 `cobsql_options_which_do_nothing`。
+- CSTOP 和 CSP 被拒绝：还没有测试表明每种运行方式（Rust 的 ODPI-C、Java 的 JDBC、描述文件）在程序异常结束时都会回滚（kzt1742952534548）。测试 `cobsql_cstop`。
+- `==`（如 `csqlt==ora`）被拒绝：页面只在 UNIX 的 `cob` 命令行中出现它。
+- 带这个指令的程序，无论有没有 `--sql oracle`，都被拒绝，直到指令本身在解析源代码之前选择 Pro\*COBOL、其选项到达 Pro\*COBOL、COMP 项按 COBSQL 的方式转换为止。测试 `cobsql_programs_are_refused_yet`，固定格式和自由格式都有。
 
 手册的内容（未另行注明的均为英文版 Visual COBOL 12.0 for Visual Studio）：
 
