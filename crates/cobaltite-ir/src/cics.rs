@@ -1044,10 +1044,11 @@ impl Lowerer<'_> {
         (reads.fields, [errors, self.whole_eib(division)].concat())
     }
 
-    /// For each parameter: the fields of the EIB which the program reads through it if the caller passes the EIB
-    /// there, `CALL ... USING DFHEIBLK` (see `Program::eib_parameters`). All of them where that cannot be told.
-    pub fn eib_parameters(&self, division: &Rc<Tree>) -> Vec<Vec<&'static str>> {
-        let all = || EIB_FIELDS.iter().map(|f| f.0).collect::<Vec<_>>();
+    /// For each parameter: the bytes from its start which the program reads through it, for when the caller passes
+    /// the EIB or a field of it there, `CALL ... USING DFHEIBLK` (see `Program::eib_parameters`). None where that
+    /// cannot be told: with the address of the parameter, or through a GLOBAL record, the program can reach any byte
+    /// of the EIB, also before the field passed.
+    pub fn eib_parameters(&self, division: &Rc<Tree>) -> Vec<Option<Vec<(u64, u64)>>> {
         let parameters = self.parameters.clone();
         parameters
             .iter()
@@ -1056,10 +1057,10 @@ impl Lowerer<'_> {
                 self.with_redefinitions(&mut records);
                 // Programs which it contains read a GLOBAL record, which are not looked at here.
                 if records.iter().any(|&r| self.program.items[r].global) {
-                    return all();
+                    return None;
                 }
                 let reads = self.reads_through(division, &records, &HashSet::new());
-                if reads.addressed.is_empty() && reads.unplaced.is_empty() { reads.fields } else { all() }
+                (reads.addressed.is_empty() && reads.unplaced.is_empty()).then_some(reads.bytes)
             })
             .collect()
     }
@@ -1113,7 +1114,7 @@ impl Lowerer<'_> {
         declaring.extend(division.child_named("header"));
         let declaring: HashSet<*const Tree> = declaring.iter().flat_map(subtree).collect();
         let passed = passed_by_reference(division);
-        let mut reads = Reads { fields: Vec::new(), addressed: Vec::new(), unplaced: Vec::new() };
+        let mut reads = Reads { fields: Vec::new(), bytes: Vec::new(), addressed: Vec::new(), unplaced: Vec::new() };
         if records.is_empty() {
             return reads;
         }
@@ -1143,6 +1144,9 @@ impl Lowerer<'_> {
             }
             match self.item_bytes(j) {
                 Some((start, end)) => {
+                    if !reads.bytes.contains(&(start, end)) {
+                        reads.bytes.push((start, end));
+                    }
                     let covered = EIB_FIELDS.iter().filter(|f| f.1 < end as usize && (start as usize) < f.1 + f.2).map(|f| f.0);
                     for f in covered {
                         if !reads.fields.contains(&f) {
@@ -1294,6 +1298,8 @@ fn qualifiers(division: &Rc<Tree>) -> HashSet<*const Tree> {
 /// What [`Lowerer::reads_through`] finds.
 struct Reads<'p> {
     fields: Vec<&'static str>,
+    /// The bytes of each name read, from the start of its record.
+    bytes: Vec<(u64, u64)>,
     /// ADDRESS OF a name in the records, other than where the address is only passed on.
     addressed: Vec<&'p Reference>,
     /// Names whose place in their record is not known.

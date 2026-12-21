@@ -220,26 +220,24 @@ impl<'a> Machine<'a> {
         Ok(rest)
     }
 
-    /// What a program reads of the EIB which it gets as an argument, `CALL ... USING DFHEIBLK`, has to be known,
+    /// What a program reads of the EIB which it gets as an argument, `CALL ... USING DFHEIBLK` or `USING EIBTRNID`, has to be known,
     /// as for a program for CICS (see `Program::eib_parameters` in cobaltite-ir).
     fn eib_arguments(&self, id: usize, arguments: &[Argument]) -> Result1<()> {
         let Some(eib) = self.cics.eib else { return Ok(()) };
         let callee = &self.programs[id];
-        for (a, fields) in arguments.iter().zip(&callee.eib_parameters) {
+        for (a, bytes) in arguments.iter().zip(&callee.eib_parameters) {
             // What has no address is not the EIB: a COMMAREA which is not there, and for GnuCOBOL an item of the
             // LINKAGE SECTION without one, as `parameters_for` has them.
             let unaddressed = self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area);
-            if fields.is_empty() || !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
+            if bytes.as_ref().is_some_and(Vec::is_empty) || !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
                 continue;
             }
             let start = self.argument_range(a)?.start;
-            if start > eib && start < eib + EIB_SIZE {
-                return Ok(eib::inside(&callee.name)?);
-            }
-            if start != eib {
+            if start < eib || start >= eib + EIB_SIZE {
                 continue;
             }
-            eib::known(&callee.name, fields, &self.cics.state.unknown, self.cics.state.starts.is_started())?;
+            let state = &self.cics.state;
+            eib::through_argument(&callee.name, start - eib, bytes.as_deref(), &state.unknown, state.starts.is_started())?;
         }
         Ok(())
     }
