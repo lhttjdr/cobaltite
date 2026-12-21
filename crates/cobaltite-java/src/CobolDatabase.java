@@ -897,6 +897,7 @@ final class CobolDatabase {
             // A block is wrapped (`wrapped`); CALL is as it is, each bind variable in and out.
             List<Slot> plan = new ArrayList<>();
             String sent = text;
+            int firstLineExtra = 0;
             if (isBlock(text)) {
                 List<String> kinds = new ArrayList<>();
                 for (Bound b : binds) {
@@ -905,6 +906,7 @@ final class CobolDatabase {
                 Wrapped w = wrapped(text, kinds);
                 sent = w.text();
                 plan = w.slots();
+                firstLineExtra = w.prefix();
             } else {
                 for (int i = 0; i < binds.size(); i++) {
                     plan.add(new Slot(i + 1, binds.get(i).is.equals("One") ? "InOut" : "Kept"));
@@ -914,7 +916,7 @@ final class CobolDatabase {
             try {
                 statement = c.prepareCall(sent);
             } catch (SQLException e) {
-                throw failed(e);
+                throw failed(e, firstLineExtra);
             }
             boolean kept = false;
             try {
@@ -1018,7 +1020,7 @@ final class CobolDatabase {
                 }
                 return n;
             } catch (SQLException e) {
-                throw failed(e);
+                throw failed(e, firstLineExtra);
             } finally {
                 if (!kept) {
                     try {
@@ -1748,8 +1750,8 @@ final class CobolDatabase {
     record Slot(int k, String how) {
     }
 
-    /** A block as JDBC gets it: its text and its bind variables, in order. */
-    record Wrapped(String text, List<Slot> slots) {
+    /** A block as JDBC gets it: its text, its bind variables in order, and the length of the declarations which go before it on its first line. */
+    record Wrapped(String text, List<Slot> slots, int prefix) {
     }
 
     /**
@@ -1840,7 +1842,9 @@ final class CobolDatabase {
                 back.append(" :o").append(k).append(" := ").append(letter).append(k).append(';');
             }
         }
-        out.append("BEGIN ").append(body);
+        out.append("BEGIN ");
+        int prefix = out.length();
+        out.append(body);
         slots.addAll(kept);
         for (int k = 1; k <= kinds.size(); k++) {
             String kind = kinds.get(k - 1);
@@ -1849,7 +1853,7 @@ final class CobolDatabase {
             }
         }
         out.append(back).append(" END;");
-        return new Wrapped(out.toString(), slots);
+        return new Wrapped(out.toString(), slots, prefix);
     }
 
     /** Whether a text is a block of PL/SQL, which [`wrapped`] takes. */
@@ -2210,7 +2214,25 @@ final class CobolDatabase {
 
     /** `failed`: an error of the database, ORA-, or one of the driver, which is not of the database. */
     static Failed failed(SQLException e) {
+        return failed(e, 0);
+    }
+
+    /**
+     * `failed`, for a block which `wrapped` gave `firstLineExtra` more characters on its first line than the text of the block: a
+     * column of ORA-06550 on line 1 is that much less, so that Java gives the same message as OCI, which executes the block as it is.
+     */
+    static Failed failed(SQLException e, int firstLineExtra) {
         String message = e.getMessage() == null ? "" : e.getMessage().stripTrailing();
+        if (firstLineExtra > 0) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("ORA-06550: line 1, column (\\d+):").matcher(message);
+            StringBuilder out = new StringBuilder();
+            while (m.find()) {
+                int column = Integer.parseInt(m.group(1));
+                m.appendReplacement(out, "ORA-06550: line 1, column " + Math.max(column - firstLineExtra, 1) + ":");
+            }
+            m.appendTail(out);
+            message = out.toString();
+        }
         // ORA-17000 to ORA-17999 are of the driver itself, as the DPI- errors of ODPI-C are (JDBC Developer's Guide 23,
         // "JDBC Error Messages"): not of the database.
         boolean ofTheDriver = e.getErrorCode() >= 17000 && e.getErrorCode() < 18000;
