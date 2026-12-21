@@ -228,14 +228,14 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR8T", "HOST-NUMCOMPARE", Accepted, &[], &["HOST-NUMCOMPARE", "NOHOST-NUMCOMPARE"]),
     ("HRCDRHCDIR8U", "HOST-NUMMOVE", Accepted, &[], &["HOST-NUMMOVE", "NOHOST-NUMMOVE"]),
     ("HRCDRHCDIR8V", "JAPANESE", Whole, &["JAPANESE", r#"JAPANESE"1""#, r#"JAPANESE"2""#], &["NOJAPANESE"]),
-    ("HRCDRHCDIR8W", "LIBRARIAN", Whole, &["LIBRARIAN", r#"LIBRARIAN"1""#, r#"LIBRARIAN"2""#], &["NOLIBRARIAN"]),
+    ("HRCDRHCDIR8W", "LIBRARIAN", Accepted, &[], &["LIBRARIAN", r#"LIBRARIAN"1""#, r#"LIBRARIAN"2""#, "NOLIBRARIAN"]),
     ("HRCDRHCDIR8X", "MAPNAME", Accepted, &[], &["MAPNAME", "NOMAPNAME"]),
     ("HRCDRHCDIR8Y", "MVS", Accepted, &[], &["MVS", "NOMVS"]),
     ("HRCDRHCDIR8Z", "ODOOSVS", Whole, &["ODOOSVS"], &["NOODOOSVS"]),
     ("HRCDRHCDIR90", "OLDCOPY", Whole, &["OLDCOPY"], &["NOOLDCOPY"]),
     ("HRCDRHCDIR91", "OS390", Accepted, &[], &["OS390", "NOOS390"]),
     ("HRCDRHCDIR92", "P64", Accepted, &[], &["P64", "NOP64"]),
-    ("HRCDRHCDIR93", "PANVALET", Whole, &["PANVALET", r#"PANVALET"1""#, r#"PANVALET"2""#], &["NOPANVALET"]),
+    ("HRCDRHCDIR93", "PANVALET", Accepted, &[], &["PANVALET", r#"PANVALET"1""#, r#"PANVALET"2""#, "NOPANVALET"]),
     ("HRCDRHCDIR94", "PROGID-COMMENT", Accepted, &[], &["PROGID-COMMENT", "NOPROGID-COMMENT"]),
     ("HRCDRHCDIR95", "RDW", Accepted, &[], &["RDW", "NORDW"]),
     ("HRCDRHCDIR96", "REMAINDER", Accepted, &[], &[r#"REMAINDER"1""#, r#"REMAINDER"2""#]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [73, 36, 168]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [71, 36, 170]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

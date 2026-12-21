@@ -779,6 +779,91 @@ fn micro_focus_has_these_directives_only_by_a_directive() {
     // A warning names the whole directive, not its first character.
     assert_eq!(directive_words("-INC SOME", "MF"), ["-INC"]);
     assert_eq!(directive_words("       ++INCLUDE SOME", "MF"), ["++INCLUDE"]);
+    // With the directive, at either level, strict mode takes them: -INC with LIBRARIAN (HRLHLHCOMP0H;
+    // HRCDRHCDIR8W), ++INCLUDE with PANVALET (HRLHLHCOMP0I; HRCDRHCDIR93), BASIS, DELETE and INSERT with
+    // PREPROCESS(BASIS) (HRLHLHCOMP0D to 0F; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0).
+    for (set, line) in [
+        ("LIBRARIAN", "-INC SOME"),
+        ("LIBRARIAN\"1\"", "-INC SOME"),
+        ("PANVALET", "       ++INCLUDE SOME"),
+        ("PANVALET\"1\"", "       ++INCLUDE SOME"),
+        ("PREPROCESS(BASIS) ENDP", "       BASIS SOME"),
+        ("P(BASIS) ENDP", "000100 DELETE 000200, 000300-000400"),
+        ("PREPROCESS(BASIS) ENDP", "       INSERT 000200"),
+    ] {
+        assert_eq!(directive_words(&format!("      $SET {set}\n{line}"), "MF"), [""; 0], "{set}: {line}");
+    }
+    // DIALECT"MF" sets NOLIBRARIAN (HRCDRHCDIRB7), NOPREPROCESS ends the preprocessor.
+    assert_eq!(directive_words("      $SET LIBRARIAN DIALECT\"MF\"\n-INC SOME", "MF"), ["-INC"]);
+    assert_ne!(directive_words("      $SET P(BASIS) ENDP NOPREPROCESS\n       BASIS SOME", "MF"), [""; 0]);
+}
+
+/// -INC and ++INCLUDE of Micro Focus "include all of the data records of one source file in another
+/// source file at compilation time", where they are; "any other text appearing on the line is treated
+/// as a comment" (HRLHLHCOMP0G to 0I). LIBRARIAN and PANVALET "1" ignore them without an error, "2", their
+/// default level, includes the file (HRCDRHCDIR8W, 93). TRUNCINC cuts the names of ++INCLUDE, by default to
+/// 10 characters (HRCDRHCDIRCC); with INC-FORMAT"PC", the default, a period gives the extension, and
+/// COPYEXT is not tried (GUID-EDF17D22); PANVALET-INCLUDES-IN-COMMENTS, the default, does ++INCLUDE in a
+/// comment line too (GUID-5E14B067), in column 8 as the Language Reference has it.
+#[test]
+fn micro_focus_library_includes() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-library-includes-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (file, item) in [("CB1.cpy", "ITEM-CB1"), ("ABCDEFGHIJ.cpy", "ITEM-TEN"), ("CB3.TXT", "ITEM-TXT"), ("CB4.cpy", "ITEM-CB4")] {
+        std::fs::write(dir.join(file), format!("       01 {item} PIC X.\n")).unwrap();
+    }
+    let parse = |set: &str, line: &str| {
+        let source = format!(
+            "      $SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(r.valid && r.errors.is_empty(), "{set} {line}: {:?}", r.errors);
+        let text = r.tree.as_ref().map(|t| t.all_text()).unwrap_or_default();
+        assert!(text.contains("AFTER-IT"), "{set} {line}");
+        let items = ["ITEM-CB1", "ITEM-TEN", "ITEM-TXT", "ITEM-CB4"].into_iter().filter(|i| text.contains(i)).collect::<Vec<_>>();
+        (items, r.preprocessing_problems)
+    };
+    let none: Vec<String> = Vec::new();
+    assert_eq!(parse("LIBRARIAN", "-INC CB1 THE REST IS A COMMENT"), (vec!["ITEM-CB1"], none.clone()));
+    assert_eq!(parse("LIBRARIAN\"2\"", "-INC CB3.TXT"), (vec!["ITEM-TXT"], none.clone()));
+    assert_eq!(parse("LIBRARIAN\"1\"", "-INC CB1"), (vec![], none.clone()));
+    assert_eq!(parse("PANVALET", "       ++INCLUDE CB1"), (vec!["ITEM-CB1"], none.clone()));
+    assert_eq!(parse("PANVALET", "       ++INCLUDE ABCDEFGHIJKLM"), (vec!["ITEM-TEN"], none.clone()));
+    assert_eq!(parse("PANVALET\"1\"", "       ++INCLUDE CB1"), (vec![], none.clone()));
+    // In a comment line.
+    assert_eq!(parse("PANVALET", "      *++INCLUDE CB4"), (vec!["ITEM-CB4"], none.clone()));
+    assert_eq!(parse("PANVALET NOPANVALET-INCLUDES-IN-COMMENTS", "      *++INCLUDE CB4"), (vec![], none.clone()));
+    assert_eq!(parse("NOPANVALET", "      *++INCLUDE CB4"), (vec![], none.clone()));
+    // TRUNCINC"13" keeps the name whole, which is not there; NOTRUNCINC too.
+    for set in ["PANVALET TRUNCINC\"13\"", "PANVALET NOTRUNCINC"] {
+        let (items, problems) = parse(set, "       ++INCLUDE ABCDEFGHIJKLM");
+        assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("Missing copybook ABCDEFGHIJKLM"), "{set}: {problems:?}");
+    }
+    // What is not done is said: without the directive, with INC-FORMAT"MAINFRAME", and the BASIS mechanism.
+    let (items, problems) = parse("NOLIBRARIAN", "-INC CB1");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("only with LIBRARIAN"), "{problems:?}");
+    let (items, problems) = parse("LIBRARIAN INC-FORMAT\"MAINFRAME\"", "-INC CB1");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("INC-FORMAT\"MAINFRAME\""), "{problems:?}");
+    let (_, problems) = parse("P(BASIS) ENDP", "       BASIS CB1");
+    assert!(problems.len() == 1 && problems[0].contains("the BASIS mechanism"), "{problems:?}");
+    // Level 1 ignores the statement, also one in lower case, which upper case only would make no -INC.
+    assert_eq!(parse("LIBRARIAN\"1\"", "-inc CB1"), (vec![], none.clone()));
+    let (items, problems) = parse("LIBRARIAN", "-inc CB1");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("in upper case"), "{problems:?}");
+    // The Language Reference has ++INCLUDE in column 8 (HRLHLHCOMP0I), the page of PANVALET in area A or B
+    // (HRCDRHCDIR93): column 8 is taken, another column of a comment line refused.
+    let (items, problems) = parse("PANVALET", "      *   ++INCLUDE CB4");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("column 11"), "{problems:?}");
+    // TRUNCINC does not tell whether it cuts an extension (HRCDRHCDIRCC).
+    let (items, problems) = parse("PANVALET", "       ++INCLUDE ABCDEFGHIJK.cpy");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("whether the extension is cut"), "{problems:?}");
+    // PANVALET with LIBRARIAN: a warning that the program is not compatible with the mainframe (HRCDRHCDIR93).
+    let (items, problems) = parse("LIBRARIAN PANVALET", "-INC CB1");
+    assert!(items == ["ITEM-CB1"] && problems.len() == 1 && problems[0].contains("not compatible with the mainframe"), "{problems:?}");
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// How many warnings strict mode gives for a line in the working-storage section of a

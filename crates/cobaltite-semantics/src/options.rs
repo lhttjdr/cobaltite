@@ -71,6 +71,18 @@ impl OptionsSoFar {
     }
 
     fn take(&mut self, directive: &Rc<Tree>, place: Place) {
+        // -INC and ++INCLUDE "include all of the data records of one source file" (HRLHLHCOMP0G to 0I): one
+        // which the preprocessing did not apply leaves the program without that text, as a COPY statement
+        // without its copybook; without LIBRARIAN or PANVALET Micro Focus does not recognise it and gives an
+        // error (HRCDRHCDIR8W, 93). Why it was not applied is in the problems of the preprocessing.
+        if let Some(include) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) {
+            if !include.is_applied() {
+                let text = include.all_text();
+                let text = text.trim();
+                self.refused.push((directive.clone(), format!("not supported: {text}, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)")));
+            }
+            return;
+        }
         let Some(mut line) = line(directive) else { return };
         // The directives of the files which it names, in their place (HHBUCHCOMP0A of Visual COBOL 8.0).
         // Without folders it is not known where they are.

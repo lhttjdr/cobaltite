@@ -161,26 +161,25 @@ levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take 
 be had (6 of Enterprise Developer 5.0,
 one of Visual COBOL 8.0, 3 which are not images).
 
-No version of 3.0 to 12.0 is complete yet: each has gaps, sentences of its own diagrams which its level does not take. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
+9.0 to 12.0 are complete: their levels take every sentence of their diagrams but the sourced exceptions. 3.0 to 8.0 still have gaps, sentences of their own diagrams which their level does not take, or images missing. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
 
 | Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 579 / 586 | 4479 / 4578 (97.8%) | 70 | 29 | 1 |
+| 3.0 | `MF:19` | ◐ | 584 / 586 | 4479 / 4578 (97.8%) | 84 | 15 | 1 |
 | 4.0 | `MF:19` | ◐ | 507 / 509 | 4061 / 4132 (98.3%) | 56 | 15 | 3 |
-| 5.0 | `MF:20` | ◐ | 595 / 601 | 4573 / 4658 (98.2%) | 69 | 16 | 6 |
-| 6.0 | `MF:21` | ◐ | 608 / 614 | 4671 / 4755 (98.2%) | 68 | 16 | 0 |
-| 7.0 | `MF:21` | ◐ | 612 / 618 | 4711 / 4795 (98.2%) | 68 | 16 | 0 |
-| 8.0 | `MF:22` | ◐ | 620 / 625 | 4815 / 4897 (98.3%) | 68 | 14 | 1 |
-| 9.0 | `MF:22` | ◐ | 626 / 631 | 4827 / 4908 (98.3%) | 67 | 14 | 0 |
-| 10.0 | `MF` | ◐ | 624 / 629 | 4830 / 4912 (98.3%) | 68 | 14 | 0 |
-| 11.0 | `MF` | ◐ | 682 / 687 | 5593 / 5682 (98.4%) | 75 | 14 | 0 |
-| 12.0 | `MF` | ◐ | 642 / 647 | 4950 / 5032 (98.4%) | 68 | 14 | 0 |
+| 5.0 | `MF:20` | ◐ | 600 / 601 | 4573 / 4658 (98.2%) | 83 | 2 | 6 |
+| 6.0 | `MF:21` | ◐ | 613 / 614 | 4671 / 4755 (98.2%) | 82 | 2 | 0 |
+| 7.0 | `MF:21` | ◐ | 617 / 618 | 4711 / 4795 (98.2%) | 82 | 2 | 0 |
+| 8.0 | `MF:22` | ◐ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 1 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
+| 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
+| 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
 
 - A sourced exception is a sentence which the level does not take on purpose, with the page that says why in its `known:` line:
-  - syntax which the page gives only with a directive (`OSVS`, `DOSVS` or `VSC2`): the test checks that the level takes it after `$SET OSVS`;
-  - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids.
+  - syntax which the page gives only with a directive (`OSVS`, `DOSVS`, `VSC2`, `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET`): the test checks that the level takes it after `$SET OSVS`;
+  - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids (as `INSERT` with its statements on one line, `BASIS`, `DELETE` and `INSERT` in free format, which the BASIS mechanism does not have, or `++INCLUDE` in free format, which has no column 8).
 - The gaps (open in [todo.md](todo.md)):
-  - 3.0 and 5.0 to 12.0, 14 sentences: `BASIS`, `DELETE` and `INSERT` (`PREPROCESS(BASIS)`, which is refused), `-INC` (`LIBRARIAN`) and `++INCLUDE` (`PANVALET`); the grammar does not take them with their directive either;
   - 3.0 and 4.0, 15 sentences: `STRING` without `DELIMITED` and `REWRITE … FROM` a literal, as the managed COBOL reference draws them (GUID-F9CE37EA, GUID-7FC564F6); strict mode goes by level and cannot tell managed code from native;
   - 5.0 to 7.0, 2 sentences: a working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E).
 - Not counted: sentences which a rule of their page refuses (`known: … | refused`), and strings given at run time (`check:`). "Images missing" leaves out rows of the lists which name no image (a button, `about:blank`, a script).
@@ -3223,7 +3222,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 168 are accepted, 36 are refused in part and 73 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 170 are accepted, 36 are refused in part and 71 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3492,7 +3491,17 @@ The books of each level:
 Directives which find sources and copybooks, which give warnings, or which are for precompilers and files not done here (the pages of Visual COBOL 11.0):
 
 - `COPYSEARCH` with `"MF"`, `"RM"` or `"RM-EXPANDED"` tells in which folder copybooks are looked for first (see "Where copybooks are looked for").
-- `OSEXT` has no effect, as sources are named whole; so have `INC-FORMAT` and `PANVALET-INCLUDES-IN-COMMENTS`, as `-INC` and `++INCLUDE` are not read (they need `LIBRARIAN` and `PANVALET`), and `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664.
+- `OSEXT` has no effect, as sources are named whole; nor has `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664.
+- `LIBRARIAN` and `PANVALET` are taken at both levels; `-INC` and `++INCLUDE` include their file where they stand, as `COPY` without `REPLACING` does (HRLHLHCOMP0G to 0I; HRCDRHCDIR8W, HRCDRHCDIR93):
+  - with `"2"`, the default level, the file is included; with `"1"` the statement is ignored, without a message, in any case;
+  - one whose file is not included makes `check` and `run` refuse the program, as a `COPY` without its copybook: without its directive (Micro Focus does not recognise it and gives an error, HRCDRHCDIR8W, 93), a file not found, a keyword not in upper case, no name, an inclusion of itself, and the cases below;
+  - the name is the word after the keyword; the rest of the line is a comment;
+  - `TRUNCINC` cuts the names of `++INCLUDE`, by default to 10 characters; a value outside 8 to 255 is refused (HRCDRHCDIRCC); a longer name with an extension is not included, as the page does not tell whether the extension is cut;
+  - with `INC-FORMAT"PC"`, the default, a period in the name gives the extension and `COPYEXT` is not tried; with `INC-FORMAT"MAINFRAME"` no file is included, as its page does not tell which file a superset.subset name is (GUID-EDF17D22);
+  - `++INCLUDE` is taken in column 8, as the Language References have it (HRLHLHCOMP0I); the pages of `PANVALET` say area A or B (HRCDRHCDIR93), so `++INCLUDE` in another column of a comment line is not included (see [evidence.md](evidence.md#micro-focus-include-column)); elsewhere it is no directive;
+  - with `PANVALET-INCLUDES-IN-COMMENTS`, the default, `++INCLUDE` from column 8 of a comment line is done too (GUID-5E14B067);
+  - `PANVALET` with `LIBRARIAN` gives the warning that the program is not compatible with the mainframe (HRCDRHCDIR93).
+- `PREPROCESS(BASIS)` is refused, and so are `BASIS`, `INSERT` and `DELETE` in the source: the BASIS mechanism edits another source file by the sequence numbers of its lines (HRLHLHCOMP0C to 0F), which is not done here. Strict mode takes their syntax with the directive; the mechanism is for fixed format only (HRLHLHCOMP0C), which strict mode does not check.
 - `DB2` (EXEC SQL as calls of DB2 LUW), `PCOMP` (a program of the user as precompiler), `XMLGEN` (an XML model file for the XML Extensions), `HOSTRW` (files of the report writer with ASA characters), `EXECSQL-FLAG` (EXEC statements checked as the DB2 preprocessor or coprocessor has them) and `ACUOPT` (options of the compiler of ACUCOBOL-GT) are refused with that reason; their defaults `NODB2`, `NOXMLGEN`, `NOHOSTRW` and `NOEXECSQL-FLAG` are accepted.
 
 With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GUID-BD48A3B0 of Visual COBOL 11.0): the parser takes them out of the tree, whether the directive comes from outside the source or from `$SET`, until `NOIGNOREEXEC`. Those of the data division stay. As with the other directives which count for the whole source, it is refused after the start of the first program.
@@ -3975,7 +3984,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `TRUNCCOPY` cuts the names of copybooks in `COPY` to its length, from 8 to 255 (HRCDRHCDIR9A of Visual COBOL 11.0,
   cyadir of Object COBOL 4.1); the dialects of IBM set `TRUNCCOPY"8"`, the others `NOTRUNCCOPY`, the default. The
   pages do not tell whether a literal, which can have a folder and an extension, is cut, so `COPY` with a longer
-  literal is refused. Object COBOL 4.1 also cuts the names of `++INCLUDE`, which is for `LIBRARIAN` and not supported.
+  literal is refused. Object COBOL 4.1 also cuts the names of `++INCLUDE`, which `TRUNCINC` does (see `LIBRARIAN` and `PANVALET`).
 - `COPYEXT` gives the extensions which `COPY` tries in turn for a name without one, and only these, `""` for none (HRCDRHCDIR27 of Visual COBOL 11.0); a name with an extension is that of its file.
   - Its default is `"cbl,CPY"` on Windows and `",cbl,cpy"` on UNIX, so it is taken from `platform` of the rules (see semantic-rules.md); without that, a copybook is refused where the two would take other files, as with `BARE` and `BARE.cpy` in one folder.
   - Each dialect of `DIALECT` sets it: `"cbl,CPY,"` for `MF` (HRCDRHCDIRB7), `"CPY,CBL"` for those of IBM.
@@ -4050,7 +4059,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL`, `LOCALCOUNT`,
     `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
-    call the program. Those which only count for what is refused in any case: `TRUNCINC` (`++INCLUDE`), `PRINT-EXT`
+    call the program. Those which only count for what is refused in any case: `PRINT-EXT`
     (`ASSIGN TO PRINTER` without a file name), `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
     mainframe), `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,

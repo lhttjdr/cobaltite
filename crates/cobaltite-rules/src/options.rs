@@ -1360,6 +1360,9 @@ fn refused(what: &str, why: &str) -> String {
 /// which no page explains.
 fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
     let what = format!("the option {}", s.text);
+    if s.argument().is_some_and(|a| a.eq_ignore_ascii_case("BASIS")) {
+        return vec![refused(&what, "as the BASIS mechanism, which edits another source file by its sequence numbers, is not done here (HRLHLHCOMP0C)")];
+    }
     if !matches!(s.argument(), Some("WINDOW1" | "PREXML")) {
         return vec![refused(&what, "as only the preprocessors \"window1\" and PREXML are known")];
     }
@@ -3212,9 +3215,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // (GUID-FBE3DF53 of Visual COBOL 11.0), is done by the dialect of the grammars, as COPYEXT
         // is. No name of a source is given without its extension (HRCDRHCDIR4X).
         ("COPYSEARCH", Some("MF" | "RM" | "RM-EXPANDED")) | ("OSEXT", Some(_)) => Effect::None,
-        // `-INC` and `++INCLUDE` are not read (they need LIBRARIAN and PANVALET, which are
-        // refused), so neither how a period in their names is taken (GUID-EDF17D22) nor whether
-        // they count in comment lines (GUID-5E14B067, which needs PANVALET too) matters.
+        // How -INC and ++INCLUDE find their files (GUID-EDF17D22) and whether ++INCLUDE counts in comment lines
+        // (GUID-5E14B067) are done by `CopyInclude::library_include` of cobaltite-parser, which does not include
+        // the file with INC-FORMAT"MAINFRAME", as its page does not tell which file a name is; the semantics then
+        // refuse the program, as for any -INC or ++INCLUDE not applied.
         ("INCFORMAT", Some("PC" | "MAINFRAME")) => Effect::None,
         ("PANVALETINCLUDESINCOMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) if is_plain => Effect::None,
         // Only warnings, COBCH1663 and COBCH1664 (GUID-09B6A8E7).
@@ -3265,10 +3269,12 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // which writes a class for Java to call the program).
         ("FASTLINK" | "NOFASTLINK" | "FIXOPT" | "NOFIXOPT" | "PROGIDINTNAME" | "NOPROGIDINTNAME" | "JAVACALLABLE" | "NOJAVACALLABLE", _) if is_plain => Effect::None,
         ("INTLEVEL" | "LOCALCOUNT", _) | ("NOINTLEVEL", None) => Effect::None,
-        // They only count for what is refused in any case: ++INCLUDE (PANVALET; HRCDRHCDIRCC), ASSIGN TO PRINTER
+        // TRUNCINC cuts the names of ++INCLUDE in `CopyInclude::library_include` (HRCDRHCDIRCC). The others only
+        // count for what is refused in any case: ASSIGN TO PRINTER
         // without a file name (HRCDRHCDIR58, 1E), several threads on SYSOUT or OUTDD (HRCDRHCDIR82), the dialects of
         // the mainframe (GUID-D16C5A95), NLS (GUID-6508FD4C), PIC N with PIC X in STRING, UNSTRING and
         // INSPECT (HRCDRHCDIR4S; these statements are refused for DBCS items), and AMODE (HRCDRHCDIR9F).
+        ("TRUNCINC", Some(length)) if !length.parse::<u16>().is_ok_and(|n| (8..=255).contains(&n)) => Refused("as its value is a number of characters from 8 to 255 (HRCDRHCDIRCC)"),
         ("TRUNCINC" | "PRINTEXT" | "DISPSIGN" | "NLSCURRENCYLENGTH" | "DATA", Some(_)) | ("NOTRUNCINC" | "NOPRINTEXT", None) => Effect::None,
         ("SHAREOUTDD" | "NOSHAREOUTDD" | "OLDSTRMIX" | "NOOLDSTRMIX", None) => Effect::None,
         // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48). The files of directives of USE,
@@ -3289,8 +3295,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("DIRECTIVESINCOMMENTS", _) if is_plain => Refused("as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
         // PIC N of double-byte characters is supported with DBCS, which excludes these (HRCDRHCDIR2I, 8V, 4J).
         ("JAPANESE" | "NCHAR", _) => Refused("as with it MOVE turns characters of one byte into those of two bytes which match them, and no manual has that table (HRLHLHEDBC01, HRLHLHEDBC0Y; HRCDRHCDIR8V, 4J); PIC N of double-byte characters is supported with DBCS instead"),
-        ("LIBRARIAN", _) => Refused("as -INC is not read here (HRCDRHCDIR8W)"),
-        ("PANVALET", _) => Refused("as ++INCLUDE is not read here (HRCDRHCDIR93)"),
+        // -INC and ++INCLUDE include their files, or are ignored with level 1 (HRCDRHCDIR8W, 93): see
+        // `CopyInclude::library_include` of cobaltite-parser.
+        ("LIBRARIAN" | "PANVALET", None | Some("1" | "2")) => Effect::None,
         ("OLDCOPY", _) if is_plain => Refused("as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         // What a program does, which the pages do not tell enough of.
         ("SYMBSTART", _) => Refused("as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
@@ -3571,6 +3578,20 @@ mod tests {
         assert_eq!(window1("PREPROCESS(PREXML) ENDP", Place::BeforeAll), [""; 0]);
         let prexml = window1("PREPROCESS(PREXML) WARN ENDP", Place::BeforeAll);
         assert!(prexml.len() == 1 && prexml[0].contains("the option WARN of PREXML"), "{prexml:?}");
+        // PREPROCESS(BASIS), the BASIS mechanism (HRLHLHCOMP0C; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL
+        // 12.0), which edits another file by sequence numbers: not done here.
+        let basis = window1("P(BASIS) ENDP", Place::Outside);
+        assert!(basis.len() == 1 && basis[0].contains("the BASIS mechanism"), "{basis:?}");
+        // LIBRARIAN and PANVALET, at both levels (HRCDRHCDIR8W, 93): CopyInclude of the parser includes or
+        // ignores -INC and ++INCLUDE; so do TRUNCINC (HRCDRHCDIRCC) and INC-FORMAT (GUID-EDF17D22) count there.
+        for text in ["LIBRARIAN", "LIBRARIAN\"1\"", "PANVALET\"2\"", "TRUNCINC\"12\"", "INC-FORMAT\"MAINFRAME\""] {
+            assert_eq!(window1(text, Place::BeforeAll), [""; 0], "{text}");
+        }
+        // TRUNCINC takes 8 to 255 characters (HRCDRHCDIRCC); another value is refused, not ignored.
+        for text in ["TRUNCINC\"7\"", "TRUNCINC\"256\"", "TRUNCINC\"X\""] {
+            let refused = window1(text, Place::BeforeAll);
+            assert!(refused.len() == 1 && refused[0].contains("8 to 255"), "{text}: {refused:?}");
+        }
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
         assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));
@@ -4229,8 +4250,6 @@ mod tests {
             ("DIRECTIVES-IN-COMMENTS", "as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
             ("NCHAR\"2\"", nchar),
             ("JAPANESE", nchar),
-            ("LIBRARIAN\"1\"", "as -INC is not read here (HRCDRHCDIR8W)"),
-            ("PANVALET", "as ++INCLUDE is not read here (HRCDRHCDIR93)"),
             ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
             ("SYMBSTART\"0\"", "as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
             ("CALL-RECOVERY\"2\"", "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),

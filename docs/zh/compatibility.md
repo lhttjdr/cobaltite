@@ -133,26 +133,25 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 ⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。
 
-3.0 到 12.0 还没有一个版本是完整的：每个版本都有缺口，即其级别不接受的、由它自己的语法图生成的句子。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`，2026-12-22）：
+9.0 到 12.0 已完整：除有出处的例外外，其级别接受由其语法图生成的每个句子。3.0 到 8.0 仍有缺口（其级别不接受的、由它自己的语法图生成的句子）或缺失的图。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`，2026-12-22）：
 
 | 版本 | 级别 | 语法 | 没有缺口的语法图 | 被接受的句子 | 有出处的例外 | 缺口 | 缺失的图 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 579 / 586 | 4479 / 4578 (97.8%) | 70 | 29 | 1 |
+| 3.0 | `MF:19` | ◐ | 584 / 586 | 4479 / 4578 (97.8%) | 84 | 15 | 1 |
 | 4.0 | `MF:19` | ◐ | 507 / 509 | 4061 / 4132 (98.3%) | 56 | 15 | 3 |
-| 5.0 | `MF:20` | ◐ | 595 / 601 | 4573 / 4658 (98.2%) | 69 | 16 | 6 |
-| 6.0 | `MF:21` | ◐ | 608 / 614 | 4671 / 4755 (98.2%) | 68 | 16 | 0 |
-| 7.0 | `MF:21` | ◐ | 612 / 618 | 4711 / 4795 (98.2%) | 68 | 16 | 0 |
-| 8.0 | `MF:22` | ◐ | 620 / 625 | 4815 / 4897 (98.3%) | 68 | 14 | 1 |
-| 9.0 | `MF:22` | ◐ | 626 / 631 | 4827 / 4908 (98.3%) | 67 | 14 | 0 |
-| 10.0 | `MF` | ◐ | 624 / 629 | 4830 / 4912 (98.3%) | 68 | 14 | 0 |
-| 11.0 | `MF` | ◐ | 682 / 687 | 5593 / 5682 (98.4%) | 75 | 14 | 0 |
-| 12.0 | `MF` | ◐ | 642 / 647 | 4950 / 5032 (98.4%) | 68 | 14 | 0 |
+| 5.0 | `MF:20` | ◐ | 600 / 601 | 4573 / 4658 (98.2%) | 83 | 2 | 6 |
+| 6.0 | `MF:21` | ◐ | 613 / 614 | 4671 / 4755 (98.2%) | 82 | 2 | 0 |
+| 7.0 | `MF:21` | ◐ | 617 / 618 | 4711 / 4795 (98.2%) | 82 | 2 | 0 |
+| 8.0 | `MF:22` | ◐ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 1 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
+| 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
+| 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
 
 - 有出处的例外是级别有意不接受的句子，其 `known:` 行写明说明原因的页面：
-  - 页面只在某个指令（`OSVS`、`DOSVS` 或 `VSC2`）下才有的语法：测试检查级别在 `$SET OSVS` 之后接受它；
-  - 其他页面纠正了的图的笔误，或只有图能生成、而规则禁止的句子。
+  - 页面只在某个指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` 或 `PANVALET`）下才有的语法：测试检查级别在 `$SET OSVS` 之后接受它；
+  - 其他页面纠正了的图的笔误，或只有图能生成、而规则禁止的句子（如语句写在同一行的 `INSERT`，写在 BASIS 机制所没有的自由格式中的 `BASIS`、`DELETE` 和 `INSERT`，或写在没有第 8 列的自由格式中的 `++INCLUDE`）。
 - 缺口（在 [todo.md](todo.md) 中待办）：
-  - 3.0 和 5.0 到 12.0，14 个句子：`BASIS`、`DELETE` 和 `INSERT`（`PREPROCESS(BASIS)`，该指令被拒绝）、`-INC`（`LIBRARIAN`）和 `++INCLUDE`（`PANVALET`）；即使设了它们的指令，语法也不接受；
   - 3.0 和 4.0，15 个句子：托管 COBOL 参考所画的没有 `DELIMITED` 的 `STRING` 和 `REWRITE … FROM` 字面量（GUID-F9CE37EA、GUID-7FC564F6）；严格模式按级别判断，分不清托管代码和本机代码；
   - 5.0 到 7.0，2 个句子：既没有数据部首部、也没有其节首部的工作存储项（GUID-CDE1F36E）。
 - 不计入：被所在页面的规则拒绝的句子（`known: … | refused`），以及运行时给出的字符串（`check:`）。“缺失的图”不含列表中并非图片的行（按钮、`about:blank`、脚本）。
@@ -2332,7 +2331,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，168 个接受，36 个部分拒绝，73 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，170 个接受，36 个部分拒绝，71 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN` 和 `PANVALET` 也是）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -2601,7 +2600,17 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 用于查找源文件和副本、只产生警告，或用于这里没有实现的预编译器和文件的指令（Visual COBOL 11.0 的各页）：
 
 - `COPYSEARCH` 取 `"MF"`、`"RM"` 或 `"RM-EXPANDED"` 决定先在哪个文件夹查找副本（见"副本在哪里查找"）。
-- `OSEXT` 不起作用，因为源文件以全名给出；`INC-FORMAT` 和 `PANVALET-INCLUDES-IN-COMMENTS` 也不起作用，因为 `-INC` 和 `++INCLUDE` 不被读取（它们需要 `LIBRARIAN` 和 `PANVALET`）；`SHOWPERFORMOVERLAP` 只产生警告 COBCH1663 和 COBCH1664，同样不起作用。
+- `OSEXT` 不起作用，因为源文件以全名给出；`SHOWPERFORMOVERLAP` 只产生警告 COBCH1663 和 COBCH1664，同样不起作用。
+- `LIBRARIAN` 和 `PANVALET` 两个级别都接受；`-INC` 和 `++INCLUDE` 在所在位置包含其文件，与不带 `REPLACING` 的 `COPY` 相同（HRLHLHCOMP0G 至 0I；HRCDRHCDIR8W、HRCDRHCDIR93）：
+  - 级别 `"2"`（默认）包含文件；级别 `"1"` 在任何情况下都忽略该语句，不给消息；
+  - 文件没有被包含时，`check` 和 `run` 拒绝该程序，与缺少副本的 `COPY` 相同：没有其指令（Micro Focus 不识别它并报错，HRCDRHCDIR8W、93）、找不到文件、关键字不是大写、没有名称、包含自身，以及下面的情况；
+  - 名称是关键字后的词；该行其余部分是注释；
+  - `TRUNCINC` 截断 `++INCLUDE` 的名称，默认截到 10 个字符；8 到 255 以外的值被拒绝（HRCDRHCDIRCC）；带扩展名且更长的名称不包含，因为页面没有说明扩展名是否也被截断；
+  - 在默认的 `INC-FORMAT"PC"` 下，名称中的句点给出扩展名，不再尝试 `COPYEXT`；在 `INC-FORMAT"MAINFRAME"` 下不包含任何文件，因为其页面没有说明 superset.subset 名称对应哪个文件（GUID-EDF17D22）；
+  - `++INCLUDE` 按语言参考在第 8 列接受（HRLHLHCOMP0I）；`PANVALET` 的页面说在 A 区或 B 区（HRCDRHCDIR93），因此注释行中其他列的 `++INCLUDE` 不包含（见 [evidence.md](evidence.md#micro-focus-include-column)）；在其他地方它不是指令；
+  - 在默认的 `PANVALET-INCLUDES-IN-COMMENTS` 下，注释行中从第 8 列开始的 `++INCLUDE` 也执行（GUID-5E14B067）；
+  - `PANVALET` 与 `LIBRARIAN` 同时指定时，给出程序与大型机不兼容的警告（HRCDRHCDIR93）。
+- `PREPROCESS(BASIS)` 被拒绝，源中的 `BASIS`、`INSERT` 和 `DELETE` 也被拒绝：BASIS 机制按行的序号编辑另一个源文件（HRLHLHCOMP0C 至 0F），这里不做。严格模式在设了该指令时接受其语法；该机制只用于固定格式（HRLHLHCOMP0C），严格模式不检查这一点。
 - `DB2`（把 EXEC SQL 变为 DB2 LUW 的调用）、`PCOMP`（以用户程序作为预编译器）、`XMLGEN`（为 XML Extensions 生成 XML 模型文件）、`HOSTRW`（报表编写器的文件带 ASA 字符）、`EXECSQL-FLAG`（按 DB2 预处理器或协处理器检查 EXEC 语句）和 `ACUOPT`（ACUCOBOL-GT 编译器的选项）以相应理由拒绝；它们的默认值 `NODB2`、`NOXMLGEN`、`NOHOSTRW` 和 `NOEXECSQL-FLAG` 被接受。
 
 有 `IGNOREEXEC` 时，过程部的 EXEC 语句是注释（Visual COBOL 11.0 的 GUID-BD48A3B0）：无论这个指令来自源文件之外还是来自 `$SET`，解析器都把它们从树中去掉，直到 `NOIGNOREEXEC`。数据部的 EXEC 语句保留。与其他对整个源文件有效的指令一样，它出现在第一个程序开始之后会被拒绝。
@@ -2794,7 +2803,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - `ODOOSVS` 被拒绝，设定它的方言（`OSVS`、`DOSVS`）也一样。它使含可变长度表的组的长度、以及这种表之后各项的位置，在 `OCCURS DEPENDING ON` 的对象被改变时求出，而不是在使用时（Visual COBOL 11.0 的 HRCDRHCDIR8Z；Object COBOL 4.1 和 Server Express 2.0 的 cyadir）。这些手册，以及 Net Express 3.0 到 4.0、Server Express 2.0 和 Object COBOL 4.1 的 lrpdf4，还有 Enterprise COBOL 6.4 的 Migration Guide（它说 OS/VS COBOL 总是取对象的当前值，第 76 页），都没有说明哪些改变算数（`MOVE` 到组、通过 `REDEFINES`、`READ` 或被调用的程序所做的改变），也没有说明第一次改变之前长度是多少。这里的 Enterprise Developer 3.0 到 11.0 和 Visual COBOL 3.0 到 10.0 只在 `OCCURS` 的页面（HRLHLHPDF40F）中有一行，以及 `DIALECT` 的列表。
 - IBM 的方言设定的 `RTNCODE-SIZE"2"` 使 `RETURN-CODE` 为 `PIC S9(4) COMP`，默认的 `"4"` 使它为 `PIC S9(9) COMP`（HRCDRHCDIR5S）；用于 UNIX 64 位的 `"8"` 被拒绝。用 `RTNCODE-SIZE"2"` 和 `TRUNC` 时它容纳 4 位数字，不用 `TRUNC` 时容纳 2 个字节所能容纳的值。没有 `RETURNING` 的程序把它留在系统区中的值交给调用它的程序，所以两个 `RETURN-CODE` 大小不同的程序之间的 `CALL` 会被拒绝，因为这时有些字节没有定义或者丢失。
 - Micro Focus 的 `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 的 GUID-A34A0AD2）使 `RETURN-CODE` 成为 `RTNCODE-SIZE` 所给大小的 `COMP-5`，因此用 `RTNCODE-SIZE"2"` 时，即使有 `TRUNC` 它也容纳 2 个字节所能容纳的值；`"COMP"` 是默认值。页面说它只用于原生 COBOL，所以 Java 拒绝 `"COMP5"`。
-- `TRUNCCOPY` 把 `COPY` 中副本的名称截到它的长度，取值 8 到 255（Visual COBOL 11.0 的 HRCDRHCDIR9A，Object COBOL 4.1 的 cyadir）；IBM 的方言设定 `TRUNCCOPY"8"`，其他方言设定默认的 `NOTRUNCCOPY`。这些页面没有说明文字（它可以带文件夹和扩展名）是否也被截断，所以带更长文字的 `COPY` 会被拒绝。Object COBOL 4.1 也截断 `++INCLUDE` 的名称，它属于 `LIBRARIAN`，不支持。
+- `TRUNCCOPY` 把 `COPY` 中副本的名称截到它的长度，取值 8 到 255（Visual COBOL 11.0 的 HRCDRHCDIR9A，Object COBOL 4.1 的 cyadir）；IBM 的方言设定 `TRUNCCOPY"8"`，其他方言设定默认的 `NOTRUNCCOPY`。这些页面没有说明文字（它可以带文件夹和扩展名）是否也被截断，所以带更长文字的 `COPY` 会被拒绝。Object COBOL 4.1 也截断 `++INCLUDE` 的名称，这由 `TRUNCINC` 完成（见 `LIBRARIAN` 和 `PANVALET`）。
 - `COPYEXT` 给出 `COPY` 对不带扩展名的名称依次尝试的扩展名，只试这些，`""` 表示没有扩展名（Visual COBOL 11.0 的 HRCDRHCDIR27）；带扩展名的名称就是该文件的名称。
   - 它的默认值在 Windows 上是 `"cbl,CPY"`，在 UNIX 上是 `",cbl,cpy"`，所以取自规则的 `platform`（见 semantic-rules.md）；没有它时，若两者会取不同的文件，例如同一文件夹中有 `BARE` 和 `BARE.cpy`，该副本会被拒绝。
   - `DIALECT` 的每个方言都设定它：`MF` 为 `"cbl,CPY,"`（HRCDRHCDIRB7），IBM 的方言为 `"CPY,CBL"`。
@@ -2820,7 +2829,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - `DIALECT"RM"`（GUID-FFB75D4D）设定 `RM"ANSI"`，但不带 `RM"ANSI"` 单独设定时所设的指令；它会被拒绝：除了 `FILETYPE"21"` 等不支持的指令之外，它还设定 `IBMCOMP` 的一部分标志（其页面没有指明是哪些），以及 `CALL` 的 `GIVING` 和 `RETURNING` 的一个标志。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，在这里不改变什么。
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（2026-12-17；options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
-  - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `TRUNCINC`（`++INCLUDE`）、`PRINT-EXT`（没有文件名的 `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（多个线程写 `OUTDD`）、`DISPSIGN`（大型机的方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
+  - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `PRINT-EXT`（没有文件名的 `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（多个线程写 `OUTDD`）、`DISPSIGN`（大型机的方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
   - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS`、`KEYCOMPRESS` 和 `IDXFORMAT`，以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`JAPANESE`、`NCHAR`、`LIBRARIAN`、`PANVALET` 和 `OLDCOPY`，因为这里不这样读源程序；`SYMBSTART"0"`，因为这里的符号字符从 1 开始编号；`CURRENT-DATE"DDMMYY"`，因为特殊寄存器 `CURRENT-DATE` 不受支持；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`HOSTARITHMETIC`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、`"4"` 以外的 `LITVAL-SIZE`、`NATIVE-FLOATING-POINT`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`RWHARDPAGE` 和 `SIGN-FIXUP`。
 - 只有级别 12 及以下的手册才有的 72 个指令（Object COBOL 4.1 和 Server Express 1.0 至 4.0 SP2 的 cyadir；见 options.rs 中的 `MF_LEVELS`），已逐个按其中的条目处理（2026-12-17；options.rs 中的测试 `micro_focus_directives_up_to_level_12` 固定了每一个）。
   - 从级别 13 起，该级别的列表中没有的就被拒绝：16 至 19 按其产品的指令列表，这些列表中 `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT` 和 `TRUNCALLNAME` 到 18 都有，`FAULTFIND`、`FLAGCD` 和 `GNTANLZ` 在 16 有（在那里按级别 12 及以下处理）；13 至 15 是级别 16 没有的；20 至 23 按其产品的目录；最后的级别因为 Visual COBOL 11.0 的 430 个指令页面（HRCDRHCDIR01）中都没有；`COMS85` 按 COBCH1895 拒绝（见 [communication.md](communication.md)）。
