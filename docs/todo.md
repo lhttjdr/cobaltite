@@ -254,6 +254,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - the SQL functions for characters, numbers and NULL, and the functions of dates
         (ADD_MONTHS, LAST_DAY, MONTHS_BETWEEN, NEXT_DAY and ROUND and TRUNC of a date) in
         src/functions.rs, with their evidence (evidence.md), and DBMS_OUTPUT (src/packages.rs);
+      - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
+        parameters, defaults and named arguments, RETURN, recursion and forward declarations),
+        tests/cases/subprograms.toml, evidence.md; overloads are refused;
       - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
         and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
@@ -274,7 +277,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
       - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
         INDICES OF, PAIRS OF, a type of the iterand), refused now;
-      - cursors and cursor variables, %ROWTYPE, local (d4) and stored subprograms and packages,
+      - cursors and cursor variables, %ROWTYPE, stored subprograms and packages,
         dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
         DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.

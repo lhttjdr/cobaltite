@@ -458,6 +458,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 1583 年以前（儒略历）的日期，以及 9999 年以后或公元 1 年以前的结果予以拒绝：实测 `TRUNC(DATE '0001-01-01', 'IW')` 是 0001-12-27，而 `ADD_MONTHS(DATE '9999-12-01', 1)` 和 `ROUND(DATE '9999-12-31', 'YYYY')` 得到的日期 Oracle 在 TO_CHAR 时才报 ORA-01801，之前不报错。
   - 年被年末截短的周（WW）或月被月末截短的周（W）中的日期作 ROUND 予以拒绝，因为 Oracle Database Free 23.26 每次调用给出的结果不同：实测在同一个块里，`ROUND(DATE '2020-12-31', 'WW')` 一次是 2020-12-30，一次是 2021-01-01，`ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` 一次是 2021-01-29，一次是 2021-02-01。TRUNC 和完整周中的 ROUND 每次都相同。
 
+<a id="plsql-subprograms"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的局部子程序
+
+对块 DECLARE 段中的 PROCEDURE 和 FUNCTION，解释器按 PL/SQL Language Reference 23 第 8 章（Subprograms、Subprogram Declaration、Forward Declaration、Subprogram Parameters、Overloading Subprogram Names、RETURN Statement）实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/subprograms.toml。
+
+- **声明段。** 变量、类型、异常和 pragma 等项写在子程序之前；子程序之后再写变量、类型或异常是 PLS-00103，期望的是 "begin function pragma procedure"（实测）。
+- **参数。**
+  - 作为调用方变量的 IN 参数就是该变量：子程序通过 IN 参数能看到外部变量的改动（`q(y IN NUMBER)` 里的 `v := 5` 使 `y` 为 5）。OUT 和 IN OUT 是副本：IN OUT 参数的改动在返回后才在调用方可见，调用期间不可见；OUT 参数起初是 NULL，可以读。
+  - OUT 或 IN OUT 参数的实参必须不是常量的变量：字面量、表达式、常量或 IN 参数在实参处报 PLS-00363，文本与 Oracle 显示的一致（'1'、'+(1, 2)'、'C'、'Y'）。
+  - OUT 和 IN OUT 不能有默认值：在参数处报 PLS-00230，不报 Statement ignored。
+  - 参数个数或类型不对在调用处报 PLS-00306；同一个参数给了两次（两次按名字，或先按位置再按名字）在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；不是参数的命名参数报 PLS-00306。把函数当语句调用在调用处报 PLS-00221，把过程当值用在名字处报 PLS-00222。没有参数、或参数都有默认值的函数不用括号就是它的值；有必填参数的函数不用括号是 PLS-00306（实测）。
+  - 默认值表达式在调用没有给实参时求值。
+- **返回。** 函数里的 `RETURN;` 在 RETURN 处报 PLS-00503，不报 Statement ignored；过程或匿名块里带值的 `RETURN` 在 RETURN 处报 PLS-00372 并报 Statement ignored；匿名块里的 `RETURN;` 结束匿名块（实测）。类型不符的值在值处报 PLS-00382（实测：返回 NUMBER 的函数里 RETURN TRUE）；不能转换的值在 RETURN 行报 ORA-06502 "character to number conversion error"（实测：RETURN 'abc'）。
+- **名字与声明。**
+  - 前向声明按签名与它的体配对；没有体的前向声明在名字处报 PLS-00328，不报 Statement ignored。同一块里同名第二次声明在第二个声明处报 PLS-00305，并报 "PL/SQL: Item ignored"，给出第一次的行号。
+  - 同一声明段中后面声明的子程序对前面的子程序不可见：调用它是 PLS-00313（"'Q' not declared in this scope"）；调用哪里都没有声明的名字是 PLS-00201（"identifier 'Q' must be declared"），匿名块和过程里都一样。
+  - END 后的名字必须是子程序的名字：在其处报 PLS-00113（"END identifier 'Q' must match 'P' at line 2, column 13"）。
+  - 重载子程序予以拒绝（尚未实现）。
+- **错误。**
+  - 子程序中无人处理的错误逐层加上每次调用的 ORA-06512 行：抛出处、调用方的调用处，依此类推（实测：第 4、8、11 行）。子程序处理程序里的 `RAISE;` 与块中一样，把它自己的行加在其他行之前。
+  - 没有 RETURN 而结束的函数是 ORA-06503 "PL/SQL: function returned without value"，行号先是它最后一条语句的行，再是调用的行（实测）。
+- **尚未实现，予以拒绝：** 重载子程序、NOCOPY 参数、作为记录或集合一部分的 OUT 或 IN OUT 实参，以及除 IS 或 AS 带体以外的子程序声明形式（DETERMINISTIC、LANGUAGE、EXTERNAL 等）。
+
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 
 解释器遵循 PL/SQL Language Reference 23 第 12 章，以及第 14 章的 Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function 各页。手册没写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/exceptions.toml。
