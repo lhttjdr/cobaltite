@@ -2,7 +2,7 @@
 id: T0105
 title: "EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW)"
 owner: ec2-runner
-state: planned
+state: dropped
 priority: high
 size: S
 estimate_h: 0.5
@@ -18,7 +18,7 @@ claims:
   - C:/Users/lhttjdr/.cobaltite/ec2/full-merge3.sh
 evidence: []
 commits: []
-updated: 2026-12-22 00:03
+updated: 2026-12-22 01:43
 ---
 
 ## Brief
@@ -30,6 +30,8 @@ From the T0006 review (tasks/T0006-pcw-classlib-run.md, finding 1): box.sh:75 do
 ## Log
 
 - 2026-12-22 00:03 pm: created from the T0006 review; waits for batch 188 to finish
+
+- 2026-12-22 01:43 pm: dropped — batch 189 merge test ran the pcw binary 4/4 (class_library_refusals_pcw, class_library_classes_run_pcw), none skipped: PCW already runs at merge
 
 ## Result
 

@@ -7,7 +7,7 @@ size: L
 estimate_h: 4
 actual_min: 14
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0126-docs-diagrams
 branch: t0126-docs-diagrams
 depends: []
@@ -15,7 +15,7 @@ claims: [docs/pipeline.svg, docs/ai-loop.svg, docs/input-model.svg, docs/cics-ta
 evidence: []
 commits: [1a3418eb2, 43f690037, 0ce54e942, bdcd59444, 9a13156df]
 finished: 2026-12-22 01:01
-updated: 2026-12-22 01:15
+updated: 2026-12-22 01:43
 ---
 
 ## Brief
@@ -72,6 +72,8 @@ Done means: committed on t0126-docs-diagrams with the trailer Co-Authored-By: Cl
 - 2026-12-22 01:14 docs-writer: ai-loop.md times row en/zh/ja: analyze --base measured from the previous phase's full analysis; commit 9a13156df
 
 - 2026-12-22 01:15 pm: re-review approved; wording fix 9a13156df checked; ready-to-merge (batch 189; tip contains T0125)
+
+- 2026-12-22 01:43 pm: merged in batch 189, main 32e6d1643 pushed
 
 ## Result
 

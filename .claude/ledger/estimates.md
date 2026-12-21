@@ -23,10 +23,15 @@ New estimates are the raw guess × this factor. 1.0 until there is history.
 | --- | --- | --- | --- |
 | research (manual-researcher) | 7 | 0.18 (applied from 2026-12-22) | T0033 T0054 T0100 T0066 T0070 T0107 (T0063 pending) |
 | grammar (grammar-engineer) | 1 | 0.18 (not applied yet) | T0037 |
+| T0109 | procobol | M | 1.5 | 0.62 | 0.41 | 1 | Oracle Free runs plus a second defect found (COMP-5 SQLDA NULL bit) |
+| T0063 | research | M | 1 | 0.62 | 0.62 | 3 | 9 review findings, one re-review round |
+| T0121 | docs | S | 0.5 | 0.13 | 0.27 | 3 | copy of existing records; two small review rounds |
+| T0125 | docs | M | 2 | 0.10 | 0.05 | 2 | openers for 75 files written by script-like pass |
+| T0126 | docs | L | 4 | 0.23 | 0.06 | 4 | 4 SVGs in 10 min; two review rounds |
 | runtime (runtime-engineer) | 4 | 0.26 (applied from 2026-12-22) | T0032 T0058 T0059 T0006 |
 | java (java-engineer) | 0 | 1.0 | |
-| procobol (procobol-engineer) | 1 | 0.90 (not applied yet) | T0069; T0109 pending (33 min vs ?) |
-| docs (docs-writer) | 1 | 0.11 (not applied yet) | T0001 |
+| procobol (procobol-engineer) | 2 | 0.66 (not applied yet) | T0069 0.90, T0109 0.41 |
+| docs (docs-writer) | 4 | 0.08 (applied from 2026-12-22) | T0001 T0121 T0125 T0126 |
 | review (rules-reviewer) | 0 | 1.0 | |
 | merge batch (merge-tester) | 3 | — | 187 ~15 min; 188 red run; 188 rerun 10 min, box 12 min |
 
@@ -84,4 +89,8 @@ Five tasks finished today, all at 6–21% of their estimates (median |factor −
 ### 2026-12-22 batch 188 retrospective
 
 Batch 188 (10 tasks) merged green on the second run; the first run was red because the T0037 brief did not require every cobaltite-parser test binary (rule already added). Factors of the 10 tasks: 0.15–0.32, one outlier 0.90 (T0069, which waited on research, a user decision and three review rounds within its sessions). Median |factor − 1| of the last 10 finished tasks: 0.75 (previous retro 0.85): going down, still far off. Cause: my raw sizes stay about 4× too high for every kind, even after halving the research bounds. Changes: factors are now applied (research 0.18 over 7 tasks, runtime 0.26 over 4); grammar, procobol and docs stay raw until 3 tasks each. Review rounds add 10–30 % to a task: keep them in the estimate. The 10-minute merge rerun shows a full merge test costs ~12 box-minutes.
+
+### 2026-12-22 batch 189 retrospective
+
+Batch 189 (5 tasks) green on the second full run; the first failed on a NIST Java GC javac cascade under load (T0133). Docs tasks are the worst estimated: 0.05–0.27 (four tasks, factor now 0.08 applied). Research with many review findings (T0063 0.62) and Pro*COBOL with real-database runs (T0109 0.41) come closest. Median |factor − 1| of the last 10 finished: 0.73 (previous 0.75). Change: docs tasks are sized by files touched, not by doc length (S ≤ 20 files, M ≤ 100); reviews are budgeted at +10 min each.
 

@@ -11,6 +11,7 @@ stale: check with `pgrep` before trusting them.
 - T0128 runtime-engineer since 2026-12-22 01:40: render PDF pages, cargo test -p cobaltite-rules -p cobaltite-ir -p cobaltite-interp (ARITHMETIC"OSVS")
 - T0110 runtime-engineer since 2026-12-22 01:40: nist IBM RL/IX programs, ir/interp tests
 - T0123 procobol-engineer since 2026-12-22 01:40: cargo check/test rules, cobol, grammars, parser, backend, semantics, cli input
+- T0060 runtime-engineer since 2026-12-22 01:43: cargo check/test cobaltite-description, cobaltite-interp --test cics, cobaltite-native
 
 ## Log
 
