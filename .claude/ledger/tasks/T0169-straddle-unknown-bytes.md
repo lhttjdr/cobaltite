@@ -5,8 +5,8 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 53
-progress: 75
+actual_min: 57
+progress: 100
 started: 2026-12-22 05:07
 finished:
 state: running
@@ -15,8 +15,8 @@ branch: t0169-straddle-bytes
 depends: [T0157]
 claims: [crates/cobaltite-cobol/src/{util,sources/program_area,sources/compiler_directives,sources/mod}.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/parser.rs and crates/cobaltite-backend/src/parser.rs (reporting ProgramArea problems), apps/cobaltite-cli/tests/input.rs (new tests), docs/{,zh/,ja/}{input,compatibility,evidence}.md encoding paragraphs]
 evidence: [tasks/T0157-euc-kana-count-bytes.md Log 04:42 review findings 1-3, 5]
-commits: [b4c4d3869]
-updated: 2026-12-22 06:13
+commits: [b4c4d3869, 82e2ed2da, a9f3bcb35]
+updated: 2026-12-22 06:22
 ---
 
 ## Brief
@@ -25,8 +25,11 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
 
 ## Time
 - 2026-12-22 05:07 → 05:39 runtime-engineer (32 min)
-- 2026-12-22 05:43 → (open) runtime-engineer
+- 2026-12-22 05:43 → 06:00 runtime-engineer (17 min)
+- 2026-12-22 06:14 → 06:22 runtime-engineer (8 min; 06:00-06:14 waiting for the researcher, not counted)
+- 2026-12-22 06:25 → (open) runtime-engineer
 - 2026-12-22 05:39 → 05:46 reviewer (7 min, read-only review)
+- 2026-12-22 06:23 → 06:32 reviewer (9 min, re-review)
 - 2026-12-22 05:52 → 06:13 researcher (21 min, MF search extension)
 
 ## Log
@@ -54,6 +57,12 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
 
 - 2026-12-22 06:13 researcher: MF search extension done (see "## MF search extension"): MF silent on straddle/unknown bytes/UTF-16 columns across SE 4.0 SP2, VC 10-12 en, ED 2.1 en, VC/ED ja, NX 4.0, VC 12 messages; IBM SC27-8713-03 p. 48/117/12/58 forbid DBCS strings leaving a line. 3 message JSON added to reference/micro-focus/t0169 (main checkout, uncommitted).
 
+- 2026-12-22 06:22 runtime-engineer: fix round done. 82e2ed2da (review fixes) and a9f3bcb35 (MF search folded into evidence/input en/zh/ja, messages and test comments cite HRLHLHDBCS01S015, lhdbcs01.htm, COBCH0570 qfg1742953180060 for MF, SC27-8713-03 pp. 12/48/58/117 for IBM, qEqyn_rdUHZxTI1S~ofKyA, ErOIdWdzdhiEX9h8JCbgXw; reference registration patch applied). EC2: check 0 warnings; cli input 27/27; -p cobol/semantics/interp/parser/backend/grammars 77 result lines ok; golden full --release 3/3; manual_pages 2/2. target/tmp, release removed; ec2.md line removed. State review.
+
+- 2026-12-22 06:31 reviewer: re-review of 82e2ed2da, a9f3bcb35 (read-only). Items 1-6 of 05:45 done: starred MF lines skip check_columns (test `*`+U+3000+処理); per-dialect evidence via with_dialect, cobc only for GC (test asserts it); MF search folded into evidence.md/input.md en/zh/ja; display-width convention stated in docs and message; tests VARIABLE 6|7 7|8, TANDEM 1|2, D line, copybook (file prefix), `check` warning; Pro*COBOL single message via precompiler_refused_lines/problems_but (keyed resource+line+kind; oracle.rs kind `bytes` exists at line 317). Reference: README row + 3 SHA256SUMS lines match the files in the main checkout's reference/micro-focus/t0169 (gitignored, as usual). zh/ja anchors to COMP5 headings resolve. Bound for unknown-length char: `start + 4 <= last` is right (char ends at column start+n, n<=4); a literal with such a char is refused elsewhere (util.rs source_columns doc), so the trailing blanks of a continued literal are not at stake.
+  - BUG (wrong result) program_area.rs, U+3000 exemption at 72 ("blank on both sides"): false inside an open alphanumeric or national literal continued on a `-` line. Fixed format takes the literal up to column 72, so with bytes the compiler would keep one byte of the DBCS space (X'A1' in EUC, X'81' in Shift_JIS) or neither; Cobaltite puts all of U+3000 in the literal and executes. Example: `MOVE 'ＡＢ` padded so U+3000 is at 72-73, next line `-    'ＣＤ'.`. Fix: exempt only when no literal is open at column 72 (no odd quote in the program text and not a continuation line), else refuse; add the literal case to the test.
+  - Minor: dedup only when executing, so `check` still prints both warnings for a Pro*COBOL EXEC SQL line; the 4-byte bound has no test at its edge (start = 68 vs 69).
+
 ## Result
 
 b4c4d3869 on t0169-straddle-bytes (from main 5e2c3fcc1 + ledger commit 0f708df39):
@@ -65,6 +74,15 @@ b4c4d3869 on t0169-straddle-bytes (from main 5e2c3fcc1 + ledger commit 0f708df39
 - EC2: check --workspace --tests 0 warnings; -p cobaltite-cobol ok; cli input 25/25; semantics/interp/parser/backend/grammars 70 result lines ok after the issue-30 change; golden full --release 3/3; cli/lsp/backend 42 ok; rules manual_pages 2/2.
 - Docs en/zh/ja: input.md (encoding section: GC -std values measured, copybooks/INCLUDE/variable, the three refusals), compatibility.md (row under Source formats), evidence.md#characters-across-the-end-of-an-area.
 Open: inside EXEC SQL of Pro*COBOL a straddling character now gets both the Pro*COBOL refusal (oracle.rs) and this one (two messages, both refuse). Pro*COBOL comments out EXEC SQL lines for the compiler, so the second is arguably redundant there; not deduplicated. Merge needs golden full (done on the branch).
+
+Fix round (82e2ed2da, a9f3bcb35 on top of b4c4d3869):
+- MF whole-line comments (`*`/control char in column 1, GUID-66D06BD6) skip the check; U+3000 across 72 taken; an unknown-byte char followed only by blanks and ending (at most 4 bytes) before the last area taken.
+- Messages per dialect (ProgramArea::with_dialect, set in parser tokens.rs and backend parser.rs): MF HRLHLHDBCS01S015 + lhdbcs01.htm + COBCH0570 and the silence; IBM SC27-8713-03 pp. 12, 48, 58, 117; cobc only for GC; display-width cases say they rest on Cobaltite's convention.
+- Pro*COBOL: CompilerDirectives::precompiler_refused_lines + ProgramArea::problems_but drop the generic message on a line Pro*COBOL refuses (kinds multibyte/bytes, same file and line, when executing).
+- Tests: characters_across_the_end_of_an_area (VARIABLE 6|7 7|8, D line at 72, MF `*` line, U+3000 at 72, per-dialect evidence, no cobc for MF/IBM), characters_across_in_copybooks_and_warnings (copybook prefix, `check` warning, TANDEM 1|2), pro_cobol_refuses_a_character_across_an_area_once, characters_of_unknown_bytes_in_the_areas (last on a short line taken).
+- Docs en/zh/ja: input.md (convention for display-width dialects, exemptions, one Pro*COBOL message, MF/IBM pages), evidence.md (MF search record from the researcher, IBM pages); reference/README.md row + 3 SHA256SUMS lines for reference/micro-focus/t0169.
+- Tests: check 0 warnings; cli input 27/27; cobol/semantics/interp/parser/backend/grammars 77 ok; golden full 3/3; manual_pages 2/2.
+Open: UTF-8 byte columns in MF/IBM/GC -> T0172 (not this task).
 
 ## Notes for others
 

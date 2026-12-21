@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 38/49 merged, 5 active, 0 blocked | 83% of 96.39999999999999 h | 25.9 | 16.6 h | see 进度 | 0 without estimate |
+| High priority | 39/50 merged, 4 active, 0 blocked | 83% of 97.6 h | 26.5 | 16.8 h | see 进度 | 0 without estimate |
 | Medium priority | 2/25 merged, 0 active, 2 blocked | 14% of 21.4 h | 1.1 | 18.4 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -17,8 +17,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | running | 55% | T0036, T0165, T0167 |
-| [T0169](tasks/T0169-straddle-unknown-bytes.md) | Source columns: refuse a character across 6-8 / 72-73 outside EXEC SQL and characters of unknown byte count (MF/IBM/GC); tests for variable format, copybook, SQL INCLUDE | runtime-engineer | high | running | 75% | T0157 |
-| [T0172](tasks/T0172-utf8-byte-columns-mf-ibm.md) | MF/IBM/GC with UTF-8 sources: are columns bytes? (today Koopa widths, a line crossing 72 in bytes runs silently) | manual-researcher | high | running | 40% | T0169 |
+| [T0169](tasks/T0169-straddle-unknown-bytes.md) | Source columns: refuse a character across 6-8 / 72-73 outside EXEC SQL and characters of unknown byte count (MF/IBM/GC); tests for variable format, copybook, SQL INCLUDE | runtime-engineer | high | running | 100% | T0157 |
 | [T0167](tasks/T0167-mf-basis-inc-include.md) | MF: BASIS/DELETE/INSERT under PREPROCESS(BASIS), -INC under LIBRARIAN, ++INCLUDE under PANVALET (the 70 real gaps of T0036) | grammar-engineer | high | ready-to-merge | 100% | T0165 |
 | [T0171](tasks/T0171-eib-single-field-call-arg.md) | CICS: a single EIB field passed by CALL is refused although its read is already checked by name | runtime-engineer | high | ready-to-merge | 100% | T0119 |
 | [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | planned | 0% | T0102 |
@@ -27,6 +26,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | planned | 0% | T0122 |
 | [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | planned | 0% | T0162 |
 | [T0174](tasks/T0174-eib-to-external-and-invoke.md) | CICS: EIB (or a part) passed to a routine outside the run or to an INVOKEd method is not checked | runtime-engineer | high | planned | 0% | T0171 |
+| [T0175](tasks/T0175-utf8-byte-columns-impl.md) | UTF-8 sources in MF/IBM/GC: count columns in bytes (implementation of T0172) | runtime-engineer | high | planned | 0% | T0169 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -65,6 +65,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0166](tasks/done/T0166-graph-format-10-definitions.md) | Graph format 10: shared Definitions vertices replace REACHES fan-out (option C) | runtime-engineer | high | merged | 100% | T0164 |
 | [T0168](tasks/done/T0168-format-lsp-byte-columns.md) | Formatter and LSP count source columns like the reader (bytes of --encoding where the dialect says so) | runtime-engineer | high | merged | 100% | T0157 |
 | [T0170](tasks/done/T0170-statement-text-hyphen.md) | Graph follow-ups: statement text G- 1, Definitions id collisions across programs, stability wording, test gaps | runtime-engineer | high | merged | 100% | T0166 |
+| [T0172](tasks/done/T0172-utf8-byte-columns-mf-ibm.md) | MF/IBM/GC with UTF-8 sources: are columns bytes? (today Koopa widths, a line crossing 72 in bytes runs silently) | manual-researcher | high | merged | 100% | T0169 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
