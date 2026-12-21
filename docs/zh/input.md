@@ -548,7 +548,7 @@ Method 4 在这里的其他做法：
 - FLOAT (4) 的缓冲区是程序的 COMP-1 或 COMP-2（Table 11-2，11-12）：IBM 规则下是十六进制浮点，Micro Focus 规则下是二进制浮点（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2，11-14）。
   - 2026-12-22 之前在所有规则下都按二进制浮点读取。
-- 两者都由 `crates/cobaltite-interp/tests/sql/cases.rs` 中的 `oracle_method_4_length_fields` 和 `oracle_method_4_float` 固定。Java 运行时运行前者；它还完全不能读取 COMP-1 和 COMP-2 的宿主变量，所以后者被列为尚未支持。
+- 两者都由 `crates/cobaltite-interp/tests/sql/cases.rs` 中的 `oracle_method_4_length_fields` 和 `oracle_method_4_float` 固定，Method 4 之外的 COMP-1 和 COMP-2 宿主变量由 `comp_1_and_comp_2_host_variables` 固定。Java 运行时运行这三个测试，结果逐字节相同。
 - 未决：SQLDA 自身的字段（SQLDNUM、SELDV、SELDVLN 等）按其 USAGE 读取，所以小端规则下 COMP 的 SQLDA 也能工作，尽管 11-3 的同一条注释要求那里用 COMP5。这类平台上真正的 SQLLIB 很可能会读错；没有页面说明它的行为，所以这里比 SQLLIB 宽松。
 - 占位符个数不等于 SQLDNUM 时的 OPEN 或 EXECUTE 会被拒绝，因为手册没有说此时会怎样。
 - 曾在一份 Method 4 字段简表中出现的 SELLN、SELTYP、SELPREC、SELSCL、SELNUL 和 SELNAM，不在 Programmer's Guide 8.0.5 至 26 的任何 Method 4 SQLDA 中：SELTYP、SELPREC、SELLEN 和 SELNAME 是 ANSI 动态 SQL 的项（10-6），SELSCL 和 SELNUL 根本没有出现。

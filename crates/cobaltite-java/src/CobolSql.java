@@ -48,10 +48,6 @@ final class CobolSql {
         return new Wrong(text);
     }
 
-    private static Wrong notYet(String what) {
-        return new Wrong("not supported in Java yet: " + what);
-    }
-
     // -- text as the Rust has it -------------------------------------------------------------------------------
 
     /** `char::is_whitespace`: the White_Space property. */
@@ -1490,7 +1486,11 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(Cobol.unknownText(p.name, why));
             }
-            throw notYet("a host variable of hexadecimal floating point, " + p.name);
+            // `Machine::evaluate` of the item: by the rules of IBM, the only ones with which Java has hexadecimal
+            // floating point (rules.rs, has_hexadecimal_floats), it is computed in floating point with 18 digits.
+            String text = area(p).text();
+            HexFloat f = kind(p).floating.equals("HexadecimalShort") ? HexFloat.fromComp1(text) : HexFloat.fromComp2(text);
+            return f.decimal();
         }
     }
 
@@ -5799,7 +5799,7 @@ final class CobolSql {
                                 return CobolDescription.written(m.hexadecimal(p));
                             }
                             if (k.is == CobolDescription.Kind.Is.FLOATING) {
-                                throw notYet("the value of " + m.name(p) + ", a host variable of COMP-1 or COMP-2");
+                                return binaryFloating(p);
                             }
                         }
                     }
@@ -5862,7 +5862,7 @@ final class CobolSql {
                 return CobolDescription.written(m.hexadecimal(p));
             }
             if (k.is == CobolDescription.Kind.Is.FLOATING) {
-                throw notYet("the value of " + m.name(p) + ", a host variable of COMP-1 or COMP-2");
+                return binaryFloating(p);
             }
             if (k.isText() && (cutsAtNull || detectsDates != null)) {
                 byte[] bytes = m.bytes(p);
@@ -5885,6 +5885,26 @@ final class CobolSql {
                 return text;
             }
             return hostText(h.value);
+        }
+
+        /**
+         * What `host_value` sends of a host variable of COMP-1 or COMP-2 in binary floating point: what DISPLAY shows
+         * of it (`display_as(Style::Readable, ..)`, which is `Floating::display`), such as {@code -0.75} or
+         * {@code 1.5E-16}.
+         */
+        String binaryFloating(Place p) {
+            byte[] bytes = m.bytes(p);
+            StringBuilder text = new StringBuilder();
+            for (byte b : bytes) {
+                text.append((char) (b & 0xFF));
+            }
+            boolean isShort = m.kind(p).floating.equals("Short");
+            double value = isShort ? Cobol.fromComp1(text.toString()) : Cobol.fromComp2(text.toString());
+            if (!Double.isFinite(value)) {
+                // `Fault::NotNumeric` of `Floating::get`.
+                throw wrong("this is not a valid number");
+            }
+            return (isShort ? Cobol.show((float) value) : Cobol.show(value)).trim();
         }
 
         /** `Executing::external_data`: the bytes which a host variable sends, and how many there are with the length field. */

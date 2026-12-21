@@ -20,10 +20,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("cursors_and_dynamic_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("rowtype_by_the_interpreter_with_answers", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
     ("session_functions_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
-    (
-        "oracle_method_4_float",
-        "the Java runtime does not yet read host variables of COMP-1 and COMP-2 (CobolSql.java: Memory.hexadecimal and the binary floats of hostValue say \"not supported in Java yet\")",
-    ),
 ];
 
 /// Where Java says the same as the interpreter in its own words, with why: the test, the text of
