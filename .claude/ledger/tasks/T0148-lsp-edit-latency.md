@@ -27,6 +27,8 @@ User asked 2026-12-22: does the LSP need a red-green tree? Measure, do not chang
 - 2026-12-22 03:07 runtime-engineer: started; worktree ../koopa-rs-t0148-lsp-latency created from 984559b57
 - 2026-12-22 03:12 runtime-engineer: code paths: didChange (apps/cobaltite-lsp/src/lib.rs Server::take) sets analysis=None; after PAUSE 250 ms catch_up → Server::analysis → Analysis::new (analysis.rs) → CobaltiteBackend::parse_again (kept reuse IS wired, KeptParse per path in Worker.kept) → index_parsed (model built whole per new ParseId, Worker::model, + find incl. calls::summarize) → Projects::add (link) → Analysis::check → names (cached model) + diagnose → publish. hover/completion are not implemented (MethodNotFound). Full-text sync (TextDocumentSyncKind::FULL)
 - 2026-12-22 03:16 runtime-engineer: wrote apps/cobaltite-lsp/examples/lsp_phases.rs + tools/ai-loop/lsp_latency.py; trial 3k OK (latency ~700 ms = 250 wait + 93 parse + 85 model + ~270 names/index/calls); full run (rounds 5, 3k/10k/30k) started on EC2. progress 45 (steps 1-2 of 4 brief steps underway)
+- 2026-12-22 03:40 runtime-engineer: full run done (tools/ai-loop/report/lsp-latency.md): latency median 3k ~745 ms, 10k ~3.8 s, 30k ~32 s; index_parsed's find is 290 ms / 2.7-5.5 s / 30 s of it. perf (10k): 53% Tree::children + 11% index::program_of::has — program_of searches the whole tree for every CALL and EXEC SQL (quadratic). box was loaded by merge-191 during the run (load avg up to 40 of 128 CPUs)
+- 2026-12-22 03:44 runtime-engineer: experiment, NOT committed (index.rs restored, git clean): program_of walking parents → index 287→13 ms (3k), 2784→51 ms (10k), 30662→163 ms (30k), same calls/tables owners hash. progress 75 (measurement + breakdown done; docs left)
 
 ## Result
 

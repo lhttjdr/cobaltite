@@ -2,11 +2,11 @@
 id: T0123
 title: "Pro*COBOL FORMAT and IRECLEN as decided; COMP5 refused"
 owner: procobol-engineer
-state: running
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 2
-actual_min: 109
+actual_min: 114
 progress: 100
 started: 2026-12-22 01:27
 finished: 2026-12-22 02:31
@@ -18,8 +18,8 @@ claims: [Pro*COBOL option handling (FORMAT, IRECLEN, COMP5, TERMINAL) in crates/
   - the precompiler option code
   - docs/{,zh/,ja/}input.md: COMP5 and FORMAT
 evidence: [26 GUID-B054DAC4, GUID-776F3ADD, GUID-B871F7A4, GUID-251BA944, GUID-0CB1B401, GUID-0499C071, GUID-AFBB4EE2; 10.2 2-8, 2-10, 14-16, 14-19, 14-24; 11.1 14-17; 8.0.5 3-2; 8.1.5 2-12; GS 10.2 A96113-04 2-2]
-commits: [d9c95271e, f1ccec30a, a886e92a5, 8203f8dd7, 02aa235dd]
-updated: 2026-12-22 03:36
+commits: [d9c95271e, f1ccec30a, a886e92a5, 8203f8dd7, 02aa235dd, a72a10080]
+updated: 2026-12-22 03:42
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ Implement T0069's proposal as decided (tasks/T0069-procobol-comp5-format.md; use
 - 2026-12-22 02:10 → 2026-12-22 02:31 procobol-engineer (21 min)
 - 2026-12-22 02:46 → 2026-12-22 03:21 procobol-engineer (35 min)
 - 2026-12-22 03:27 → 2026-12-22 03:31 procobol-engineer (4 min)
+- 2026-12-22 03:37 → 2026-12-22 03:42 procobol-engineer (5 min)
 - 2026-12-22 02:01 → 2026-12-22 02:09 reviewer (8 min)
 - 2026-12-22 02:33 → 2026-12-22 02:37 reviewer (4 min)
 - 2026-12-22 03:22 → 2026-12-22 03:25 reviewer (3 min)
@@ -68,6 +69,7 @@ Implement T0069's proposal as decided (tasks/T0069-procobol-comp5-format.md; use
 - 2026-12-22 03:31 procobol-engineer: review fixes of 8203f8dd7: area check compares start and end of each character (SJIS full width across 7/8, 11/12, 72/73 refused); U+FFFD refused as bytes not known in every encoding incl. UTF-8 before 11.1, message says why; grammars test input_lines_by_the_columns_of_cobaltite with the real char_width_in_columns (§, ×, U+FFE8); input.md en/zh/ja Shift_JIS sentence corrected; cli SJIS test pins the DELETE text (no other-sql). EC2: check 0 warnings, rules lib 35/35, grammars lib 2/2, cli input 19/19, interp sql 113/113. Commit 02aa235dd. EUC half-width refusal left as is (T0154)
 
 - 2026-12-22 03:36 reviewer: verdict on 02aa235dd: small changes needed (1 over-refusal of common Japanese text, 1 missing refusal); the three earlier points are fixed. Fixed: (1) area check by start and end (oracle.rs:345-347), SJIS テ across 7/8, 11/12, 72/73 refused, 12/13 runs, tests in rules and grammars; (2) input.md en/zh/ja sentence right (§ ¨ ° ± ´ ¶ × ÷ one column two bytes, U+FFE8-FFEE not in Shift_JIS), grammars input_lines_by_the_columns_of_cobaltite uses the real char_width_in_columns; (3) cli input.rs:420 pins DELETE ... 'テスト' without other-sql (unanswered SQL is an error, input.md:67). U+FFFD refusal fits the decisions (bytes of --encoding unknown -> refuse; 11.1+/no-version UTF-8 refused earlier by the unicode check, GUID-E8EED541 / B28428-03 4-30 tested in rules :743-744 and cli :411-415). Findings: (A) over-refusal, oracle.rs:307 via cobaltite-core util.rs:214: encode_with returns Err for every character in ambiguous() (decoded from more than one byte sequence); in Shift_JIS that is every NEC/IBM duplicate, e.g. ㈱ (878D, FA58), №, ℡, ¬, ∵, ≒, ≡, ∫, √, ∠, ⊥, ∩, ∪, Ⅰ-Ⅹ, all two bytes either way, so `      * ㈱テスト` in a Shift_JIS Pro*COBOL source is refused at run as 'a character which Shift_JIS does not have', against decision (1) accept Shift_JIS/EUC lines whose bytes fit; count the length (refuse only where the sequences decoding to c differ in length, e.g. EUC-JP 0208 vs 0212, or take lengths from the file's bytes), test ㈱. (B) missing refusal, oracle.rs:346: whitespace is skipped before the start/end check, so U+3000 across 72/73 or 7/8 in a block (Shift_JIS `      　  EXEC SQL ...`: byte 0x81 in column 7 for Pro*COBOL) runs; apply one(column,column_end) && one(byte,byte_end) to whitespace too. Minor: the rules test width (oracle.rs:706) is called a copy but lacks FFE8-FFEE; the U+FFFD test comment (:769) names no page (rests on the decision; the message points to evidence.md); the UTF-8 U+FFFD message also says 'a character which UTF-8 does not have'. No vendor comparison, CJK spacing fine, no Cargo change, no version-table change needed.
+- 2026-12-22 03:42 procobol-engineer: review fixes of 02aa235dd: cobaltite-core gains encoded_length (additive; lengths of NEC/IBM duplicates, None only where lengths differ, EUC-JP 0208/0212; core test encoded_lengths with ㈱, Ⅰ, ￢) used by rules instead of encode_with, so ㈱/Ⅰ in Shift_JIS run; area check covers non-ASCII spaces (U+3000 across 7/8, 72/73 refused), ASCII spaces skipped; UTF-8 U+FFFD message fixed; test width copy has FFE8-FFEE; U+FFFD test names the decision. EC2: check 0 warnings, core lib 25/25, rules lib 35/35, grammars lib 2/2, cli input 19/19, interp sql 113/113. Commit a72a10080. cobaltite-core changed: golden full at merge
 
 ## Result
 
@@ -89,3 +91,4 @@ Commits d9c95271e, f1ccec30a (format per file in projects, tabs refused), a886e9
 
 - 2026-12-22 04:25 pm: user decisions on T0139: (1) count bytes of the file encoding (--encoding) for columns 72/73-80, IRECLEN, ORECLEN and accept Shift_JIS/EUC lines; docs state the evidence is indirect; (2) for 11.1+ a UTF-8 source with any non-ASCII character (comments included) is refused (GUID-E8EED541). Relayed to T0123.
 - 2026-12-22 PM: review of 02aa235dd: 2 findings (ambiguous-encoding over-refusal, U+3000 across areas) + 3 minor; sent back.
+- 2026-12-22 PM: a72a10080 checked against the 03:36 review (encoded_length: equal-length duplicates accepted, unequal/unknown refused; U+3000 checked; minors done). ready-to-merge; core changed -> merge needs COBALTITE_GOLDEN=full.

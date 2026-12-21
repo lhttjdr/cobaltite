@@ -7,7 +7,7 @@ size: L
 estimate_h: 3
 actual_min: 46
 progress: 100
-state: review
+state: running
 started: 2026-12-22 02:53
 worktree: ../koopa-rs-t0144-openesql-odbc-run
 branch: t0144-openesql-odbc-run
@@ -25,12 +25,15 @@ L task: first report a split if it does not fit one session (e.g. connection+CON
 
 ## Time
 - 2026-12-22 02:53 → 03:39 procobol-engineer (46 min)
+- 2026-12-22 03:48 → (open) procobol-engineer
 
 ## Log
 - 2026-12-22 02:53 procobol-engineer: started; reading T0063/T0131 docs and test list
 
 - 2026-12-22 03:16 procobol-engineer: EC2: installed unixodbc, unixodbc-dev, postgresql 16, odbc-postgresql; role/db cobaltite, isql connects. Wrote description [database] ODBC kinds (Server enum), sql/odbc.rs (trait, SQLSTATE->SQLCODE, CONNECT forms), odbc/driver.rs (odbc-sys FFI), to_odbc.rs (CONNECT/RESET, COMMIT/ROLLBACK, SELECT INTO, DML/DDL, static cursors). Size: L is more than 3 h; remaining estimate ~4 h for part 1 (connection+CONNECT+SQLCODE+basic statements); part 2 (binding table, INIT, [NOPLAN], dynamic SQL, Java) to split. progress 35 (code written, not compiled)
 - 2026-12-22 03:39 procobol-engineer: commit d927d45c6; tests green (see Result); docs en/zh/ja; state review. progress 100 of part 1 (brief's first part: connection+CONNECT+SQLCODE; binding/INIT/prefixes/Java split to part 2)
+- 2026-12-22 03:46 reviewer: d927d45c6 changes requested: (1) PICXBINDING non-default taken but ignored with ODBC: always trims and binds VARCHAR (options.rs:1866-1867, driver.rs:126); (2) CLOSE gives SQLCODE 0 for a cursor not open or closed by COMMIT, a guess (to_odbc.rs:215-220); (3) COMP-1/COMP-2 bound as SQL_DECIMAL of exponent text, scale > precision (driver.rs:118-124); (4) SQLGetData SUCCESS_WITH_INFO other than 01004 takes 8191 bytes (driver.rs:315); (5) UID/PWD not brace-quoted (odbc.rs:324); minor: SELECT INTO drops fetch warnings, ANSI92ENTRY re-OPEN executes before refusal, RESET-current-leaves-none unsourced; no NULL/indicator/truncation/COMMIT-cursor DB tests. Rules OK (Cargo.lock, en/zh/ja, Java NOT_YET, no vendor comparison).
+- 2026-12-22 03:48 procobol-engineer: review round 1 started (5 fixes, minors, doubts, a-c)
 ## Result
 
 Part 1 done (connection + CONNECT + SQLCODE + basic statements), commit d927d45c6 on branch t0144-openesql-odbc-run (from eb75cf640).
@@ -44,3 +47,8 @@ Part 1 done (connection + CONNECT + SQLCODE + basic statements), commit d927d45c
 ## Notes for others
 - PM: options.rs touched only in the OpenESQL SQL-option part (OpenEsqlOptions.init, SqlOption::Init, INIT=S/X), not T0128's ARITHMETIC part; expect a trivial merge.
 - PM: EC2 box now has unixodbc, postgresql 16, odbc-postgresql and role/db cobaltite (lost when the Spot box is replaced; tools/odbc-test.sh reinstalls). Consider adding `bash tools/odbc-test.sh` to the merge test.
+- 2026-12-22 PM: d927d45c6 verified (Cargo.lock adds odbc-sys); review dispatched. Part 2 (INIT auto-connect, dynamic SQL, procedures, host tables, scrollable cursors/WHERE CURRENT OF, SET CONNECTION, [NOPLAN] grammar, binary binding, SQL Server/MySQL/Db2, JDBC) to be split into new tasks after review. Merge tests of batches with T0144 should run tools/odbc-test.sh.
+
+- From T0068 (tasks/T0068-tsql.md): the T-SQL interpreter key is `tsql` (`[database] tsql = "database" | "interpreter" | "mock"`); update the input.md line "The name of this key is still to be chosen" in the review fix round.
+- 2026-12-22 PM: part 2 split must leave out SQL Server/MySQL/Db2 real-database checks (user questioned SQL Server); PostgreSQL via ODBC stays the real-database test.
+- 2026-12-22 PM: review 5 bugs + minors sent back; odbc-test.sh joins the merge test (Skipped when no PostgreSQL); no SQL Server/MySQL/Db2 checks.
