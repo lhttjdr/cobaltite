@@ -541,6 +541,14 @@ refused with an error. Still missing, with what is probably needed most first:
   reproduce vendor declarations and the 6 of our own text whose names come from the vendors' lists
   (a legal question; `crates/cobaltite-copybooks/tests/licence.rs` lists them by class).
 - Keep the attribution to Koopa and its licence.
+- Clean the git history before the repository is made public, or a crate, extension or release
+  is published: removing a file from HEAD does not remove it from the history. Use `git filter-repo`,
+  or publish from a fresh repository without history. Files that may not be published
+  (docs/evidence.md#nist-suite-and-copybooks-licence):
+  - the NIST programs `NC215A.CBL` and `SQ101M.CBL`, once in `crates/cobaltite-cobol/tests/data`,
+    and their golden dumps `nc215a_all.txt` and `sq101m_all.txt` in `tests/golden`;
+  - `testdata/koopa/test/cobol/koopa/cobol/sources/test/All.NC215A.sample`;
+  - any built-in copybooks still not cleared (see the item above).
 
 ## Translations of the documentation
 
