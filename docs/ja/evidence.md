@@ -294,6 +294,31 @@ Wayback Machine で（その CDX、2026-12-17）：
 - `SWITCH-TYPE` を `BS2000`、`TSW`、`USW` とともに。
 - `ARITHMETIC"OSVS"` を "intermediate results" とともに。
 
+<a id="mf-old-manuals-download"></a>
+
+## Micro Focus：古いマニュアルのダウンロードの終わりと、その中の実行時の規則
+
+[tools/mf-manuals](../../tools/mf-manuals/README.md) のダウンロードは終わりました。Wayback Machine にはこれらの本のほかの部分はありません。取ってきた本は、まだわからない実行時の規則（[semantic-rules.md](semantic-rules.md#実行時の規則)）について新しいことを何も書いていません。一つの版で数が一つ違うだけです。2026-12-21 に確かめました。
+
+ダウンロードの状態を、`jobs.sh` の 23 冊すべてについて `tools/mf-manuals/cdx.txt`（2026-12-15 の CDX の一覧）と、`list-ed21.tsv` と `list-see60ux.tsv` とで照らし合わせました：
+
+- 一覧にあるファイルは 20 個を除いてすべて `reference/micro-focus/` にあります。
+- 2026-12-21 に 22 個を、すべての取得時点と接頭辞でもう一度求めました。Mainframe Express 3.0 の `lhdebu01.htm` と `lhdebu06.htm`（Debug Module）は取れました。残りの 20 個についてアーカイブの答えは 404 か、ファイルの代わりのページでした：Object COBOL 4.1 の図 16 枚（`lrclan06.gif` から `lrclan27.gif`、`lrfrnt01.gif`、`lrpdf301.gif` から `lrpdf306.gif`）と、Net Express 5.0、Server Express 4.0 SP2 と 5.0、Mainframe Express 3.0 の `lhpdf60t.htm`。
+- 目次にあって `cdx.txt` にないページ（たとえば Server Express 4.0 SP2 の `lh` ページ 304 個。その英語の言語リファレンスは amc のミラーから取りました）は、これらの接頭辞ではアーカイブにありません。
+
+調べた本、つまり `MF-run.toml` の頭書きにまだない本：Mainframe Express 2.5 SP1 と 3.0、Server Express 2.0.11 SP1 と 4.0、Object COBOL Developer Suite 4.1.40 と 4.2、英語の Server Express 4.0 SP1、英語の Enterprise Developer 2.1 の残り（頭書きにあるのは HRLHLHPDF401 まで）、Net Express 5.0 WrapPack 3 と 5.1 WrapPack 1。書いてあること：
+
+- 内側のプログラムの `SORT-RETURN`：この特殊レジスターは S9(4) COMP で、16 を入れると整列を終えるとだけあります（Mainframe Express 3.0 の `lhclan`、`lhpdfc04`、`lhpdfa01`、ほかの本も同じ）。GLOBAL 句があるとき大域名になると書かれているのは `LINAGE-COUNTER`、`LINE-COUNTER`、`PAGE-COUNTER` だけです。
+- 宣言（`USE`）：前に調べた本と同じ規則です（Mainframe Express 3.0 の `lhpdfc0c`、2.5 SP1 の `lrpdfc`、Enterprise Developer 2.1 の `HRLHLHPDFC0C`）。閉じたファイルについては何もありません。
+- 符号が分離していない項目の `DISPLAY`：同じ形式 1 の一般規則 1 です（"converted to USAGE DISPLAY with separate sign"、Mainframe Express 2.5 SP1 の `lrpdf8`）。`COMP-3`、`SIGN LEADING`、`COMP-X` を表示する例はありません。
+- 浮動小数点：式が浮動小数点で評価されるとき "all truncation of intermediate results ceases"、また "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree" とあります（Mainframe Express 3.0 の `lhpdf603`、Server Express 2.0.11 SP1 と Object COBOL Developer Suite 4.1.40 の `lrpdf6`）。精度はありません。
+- ゼロ除算："the results of division by zero when no ON SIZE ERROR phrase is specified are unpredictable" とあります。`CHECKDIV` は前の本と同じです（Mainframe Express 3.0 の `lrpdf6`、Server Express 2.0.11 SP1 と Object COBOL Developer Suite 4.1.40 の `cyadir`）。
+- 行順ファイル：`REWRITE` と実行時スイッチ N、T は前と同じです（Mainframe Express 2.5 SP1 の `lrpdfb`、Enterprise Developer 2.1 の `HRLHLHPDFB05`）。RM/COBOL のページは同じ長さのレコードを求めます（Mainframe Express 3.0 の `lhdrmf01`、`HRLHLHDRMF01U921`）。レコードより長い行や、前に NUL のない制御文字については何もありません。
+- 再帰：やはり食い違う二つの文があります（Server Express 2.0.11 SP1 の `lrpdfx`："The RECURSIVE clause is also implied for a program in which the Local-Storage Section is specified"、Object COBOL Developer Suite 4.1.40 の `lrpdf3`："The COBOL system allows recursion in programs if and only if a Local-Storage Section appears in the program"）。
+- レベル 13 から 15 の組み込み関数：これらの本はどれもそのレベルではありません。ここにある Net Express 6.0 のページ（`lhpdf790`）にも一覧はありません（[上](#mf-functions-13-15)を参照）。
+
+違う数：Server Express 2.0.11 SP1 の `lrpdf6.htm` では `ARITHMETIC"MF"` が "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" とあります。ここにあるこの文のほかの 24 の写し（Net Express 4.0 から 5.1 WrapPack 1、Server Express 2.2 SP1 から 5.1 WrapPack 2、Mainframe Express 3.0、Enterprise Developer 2.1 の `HRLHLPDF603S005`、Visual COBOL 11.0 と 12.0）は 40 です。
+
 ## PL/SQL：NUMBER の演算と Oracle Database Free 23.26 のエラー
 
 Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれていない、または書かれているのと違う振る舞いがあります。インタープリターはマニュアルに従い、マニュアルが黙っているところでは実測に従います。マニュアルが決めていて Oracle が違う動きをするケースには `oracle = false` を付けています（crates/cobaltite-plsql/tests/cases/number.toml）。

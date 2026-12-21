@@ -297,6 +297,31 @@ The words searched:
 - `SWITCH-TYPE` with `BS2000`, `TSW` and `USW`.
 - `ARITHMETIC"OSVS"` with "intermediate results".
 
+<a id="mf-old-manuals-download"></a>
+
+## Micro Focus: the end of the download of the old manuals, and the run-time rules in them
+
+The download of [tools/mf-manuals](../tools/mf-manuals/README.md) has ended: the Wayback Machine has nothing more of these books. The books which it brought tell nothing new on the run-time rules which are not known ([semantic-rules.md](semantic-rules.md#run-time-rules)); one version differs in a number. Checked on 2026-12-21.
+
+The download, measured against `tools/mf-manuals/cdx.txt` (the CDX listing of 2026-12-15) for all 23 books of `jobs.sh`, and against `list-ed21.tsv` and `list-see60ux.tsv`:
+
+- Every file listed is in `reference/micro-focus/`, but for 20.
+- 22 were asked for again on 2026-12-21, under every capture and prefix. `lhdebu01.htm` and `lhdebu06.htm` of Mainframe Express 3.0 (the Debug Module) came. For the other 20 the archive answered 404, or a page in place of the file: the 16 pictures of Object COBOL 4.1 (`lrclan06.gif` to `lrclan27.gif`, `lrfrnt01.gif`, `lrpdf301.gif` to `lrpdf306.gif`), and `lhpdf60t.htm` of Net Express 5.0, Server Express 4.0 SP2 and 5.0 and Mainframe Express 3.0.
+- The pages of a table of contents which `cdx.txt` does not list (for example 304 of the `lh` pages of Server Express 4.0 SP2, whose English Language Reference came from the mirror of amc instead) are not in the archive under these prefixes.
+
+The books searched, which the header of `MF-run.toml` did not name yet: Mainframe Express 2.5 SP1 and 3.0, Server Express 2.0.11 SP1 and 4.0, Object COBOL Developer Suite 4.1.40 and 4.2, the English Server Express 4.0 SP1, the rest of Enterprise Developer 2.1 in English (the header names it up to HRLHLHPDF401), Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1. What they tell:
+
+- `SORT-RETURN` in a contained program: the special register is told only as S9(4) COMP, with 16 to end the sort (`lhclan`, `lhpdfc04`, `lhpdfa01` of Mainframe Express 3.0, the same in the others); only `LINAGE-COUNTER`, `LINE-COUNTER` and `PAGE-COUNTER` are told to be global names, with a GLOBAL clause.
+- Declaratives (`USE`): the same rules as in the books searched before (`lhpdfc0c` of Mainframe Express 3.0, `lrpdfc` of 2.5 SP1, `HRLHLHPDFC0C` of Enterprise Developer 2.1); nothing on files which are closed.
+- `DISPLAY` of items with a sign which is not separate: the same general rule 1 of format 1 ("converted to USAGE DISPLAY with separate sign", `lrpdf8` of Mainframe Express 2.5 SP1); no example of `COMP-3`, `SIGN LEADING` or `COMP-X` shown.
+- Floating point: "all truncation of intermediate results ceases" when an expression is evaluated in floating point, and "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree" (`lhpdf603` of Mainframe Express 3.0, `lrpdf6` of Server Express 2.0.11 SP1 and of Object COBOL Developer Suite 4.1.40); no precision.
+- Division by zero: "the results of division by zero when no ON SIZE ERROR phrase is specified are unpredictable", and `CHECKDIV` as in the books before (`lrpdf6` of Mainframe Express 3.0, `cyadir` of Server Express 2.0.11 SP1 and Object COBOL Developer Suite 4.1.40).
+- Line sequential files: `REWRITE` and the run-time switches N and T as before (`lrpdfb` of Mainframe Express 2.5 SP1, `HRLHLHPDFB05` of Enterprise Developer 2.1); the RM/COBOL page asks for a record of the same length (`lhdrmf01` of Mainframe Express 3.0, `HRLHLHDRMF01U921`). Nothing on a line longer than the record or a control character without a NUL.
+- Recursion: the same two texts which do not agree (`lrpdfx` of Server Express 2.0.11 SP1, "The RECURSIVE clause is also implied for a program in which the Local-Storage Section is specified"; `lrpdf3` of Object COBOL Developer Suite 4.1.40, "The COBOL system allows recursion in programs if and only if a Local-Storage Section appears in the program").
+- Intrinsic functions of levels 13 to 15: none of these books is of those levels; the pages of Net Express 6.0 here (`lhpdf790`) have no list either (see [above](#mf-functions-13-15)).
+
+The number which differs: `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" in `lrpdf6.htm` of Server Express 2.0.11 SP1; the 24 other copies of the sentence here (Net Express 4.0 to 5.1 WrapPack 1, Server Express 2.2 SP1 to 5.1 WrapPack 2, Mainframe Express 3.0, Enterprise Developer 2.1 `HRLHLPDF603S005`, Visual COBOL 11.0 and 12.0) say 40.
+
 ## PL/SQL: the arithmetic of NUMBER and the errors of Oracle Database Free 23.26
 
 Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual tells. The interpreter follows the manual, and where the manual is silent the measurement; a case which the manual decides and Oracle does otherwise has `oracle = false` (crates/cobaltite-plsql/tests/cases/number.toml).

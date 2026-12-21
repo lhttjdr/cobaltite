@@ -331,13 +331,13 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、4.0 SP2 的全部（Language Reference、Programmer's Guide、File Handling、Error Messages 和指令），以及 5.0；
 - Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；
 - HP MPE/iX 上的 COBOL for UNIX 5.0；
-- 这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面。
-
-Mainframe Express 不在这里。
+- 这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面；
+- 2026-12-21 旧手册下载结束后，Mainframe Express 2.5 SP1 和 3.0、Server Express 2.0.11 SP1、4.0 和英文的 4.0 SP1、Object COBOL Developer Suite 4.1.40 和 4.2、Net Express 5.0 WrapPack 3 和 5.1 WrapPack 1，以及英文的 Enterprise Developer 2.1：都没有更多说明（[evidence.md](evidence.md#mf-old-manuals-download)）。
 
 有十二条规则具有仅用于 Micro Focus 的值：
 
 - `arithmetic = "40-digits"`：它用 40 位的十进制浮点数进行计算。
+  - 有一本较旧的书写的数字不同：Server Express 2.0.11 SP1（`lrpdf6.htm`）写 `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits"。这里这句话的其他 24 个副本（Net Express 4.0 至 5.1 WrapPack 1，Server Express 2.2 SP1 至 5.1 WrapPack 2，Mainframe Express 3.0，Enterprise Developer 2.1 HRLHLPDF603S005，Visual COBOL 11.0 和 12.0）都写 40。这只是事实记录：规则针对 3.0 及以后，仍为 40。
 - `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
 - `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。
   - `"by-records"`：同 `"all-records"`，但只有一个数的 `RECORD CONTAINS` 不会使以不同长度描述的记录具有同一长度（`RECMODE"OSVS"`，HRCDRHCDIR5H）。

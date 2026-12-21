@@ -589,24 +589,6 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported.
 
-Old manuals of Micro Focus from the Wayback Machine are fetched by
-[tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
-for the Language References, and `sh tools/mf-manuals/jobs-guides.sh` for the File Handling, Programmer's
-Guide and Error Messages books. On 2026-12-16 these are there: Net Express 3.0, 3.1 and 4.0; Object COBOL 4.1
-(with its Programmer's Guide, File Handling, Error Messages and User Interface) and Object COBOL 4.1.20 for
-UNIX (File Handling and Programmer's Guide); Server Express 1.0 and 2.0 (with the same books). A download was
-still going on (its log is in the temporary folder): the rest of the queue of `jobs.sh` is Net Express 5.0,
-5.0 WrapPack 3, 5.1 WrapPack 1 and 6.0; Server Express 2.0.11 SP1, 2.2 SP1, 4.0, 4.0 SP2, 5.1 and 6.0;
-Mainframe Express 2.0, 2.5 SP1 and 3.0; the Object COBOL Developer Suite 4.1.40 and 4.2; the infocenter of
-Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio Enterprise Edition 6.0 for UNIX (`list-see60ux.tsv`).
-`reference/README.md` has a line for each new folder; `reference/SHA256SUMS` was made on 2026-12-16 and is made
-again when the download has ended.
-
-The rules of Micro Focus for executing programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol),
-and the header of [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)) were searched again on 2026-12-17 in all the books
-which were fetched, with Server Express 4.0 SP2 complete; what was found is in MF-run.toml with the page. Mainframe
-Express is not here yet: when it is, search it for these rules as well.
-
 The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is executed on the screen of
 Micro Focus, but for what the pages leave open (compatibility.md). Still to do: check when the source is read that the
 statements and `EXIT PROGRAM` are each alone on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85
@@ -666,9 +648,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
 
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
 searched, is in [semantic-rules.md](semantic-rules.md#run-time-rules): programs which depend on it are refused, and
-only a new manual can change that.
-The books which the download still brings (Net Express 5.0 to 6.0, Server Express 2.2 to 6.0, Mainframe Express,
-Enterprise Developer 2.1) are to be searched for these too.
+only a new manual can change that. All the old manuals which the Wayback Machine has are fetched and were searched for it
+([evidence.md](evidence.md#mf-old-manuals-download)).
 
 What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
