@@ -3122,7 +3122,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 167 are accepted, 37 are refused in part and 73 are refused whole. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 168 are accepted, 36 are refused in part and 73 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3164,7 +3164,6 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | without a value |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`, `ANS85"SYNTAX"` |
-| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
 | `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`, `"ILZERO"` |
@@ -3587,7 +3586,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     - The cheapest of them, `"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and
       `"OS390"`: by `COBFSTATCONV`, `HOSTFD`, `INDD` and `OUTDD` alone.
     - `"VSC21"` and `"VSC22"`: also by `NOANS85`.
-    - `"OSVS"` and `"DOSVS"`: also by `NOANS85`, `ARITHMETIC"OSVS"` and `ODOOSVS`.
+    - `"OSVS"` and `"DOSVS"`: also by `NOANS85` and `ODOOSVS`.
     - `"MVS"`: also by `PERFORM-TYPE"MVS"` and by `FLAGAS"S"` with `FLAG"MVS"`.
     - `"ISO2002"`: by `NOANS85` and `ISO2002`.
     - `"BS2000"` and `"BS2000-OFFLOAD"`: by `NOANS85`, `BS2000`, `ISO2002`,
@@ -4163,7 +4162,16 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1" (table 24 of its Migration Guide of 6.4), with the other
   two those of 31 digits, as `ARITH(EXTEND)`. Micro Focus stops cutting them as the mainframe does where they have
   more than 18 digits before or after the point, and in floating point, so such expressions are refused with these.
-  `ARITHMETIC"OSVS"` is still refused, but no longer for want of a manual: nothing implements the rules yet. HRLHLPDF603S005 of Enterprise Developer 2.1 says that the rules, "which are slightly different for each version of COBOL, are documented in appendices of the IBM VS COBOL for OS/VS manual", and that manual is now here: IBM VS COBOL for OS/VS, Release 2.4, GC26-3857-3 (1983), Appendix D "Intermediate Results" (pp. 419 to 421) gives the integer and decimal places of each intermediate result and, in Figure 105, how they are cut to 30 digits at most. The text layer of the scan garbles Figure 105, so it has to be read from the page image. cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 only says "Truncate according to the rules of OS/VS COBOL", and the Migration Guide of Enterprise COBOL 6.4 adds only that `ON SIZE ERROR` of `MULTIPLY` and `DIVIDE` counted for intermediate results too.
+- `ARITHMETIC"OSVS"` of Micro Focus: the intermediate results of OS/VS COBOL (`run.arithmetic = "os-vs"`). HRLHLPDF603S005 of Enterprise Developer 2.1 says that the rules "are documented in appendices of the IBM VS COBOL for OS/VS manual": Appendix D "Intermediate Results" of IBM VS COBOL for OS/VS, Release 2.4, GC26-3857-3 (1983), pp. 419 to 421. What the appendix leaves open is refused. The test `os_vs_arithmetic` in `micro_focus.rs` of cobaltite-interp pins each point.
+  - Places before the point: those of the largest value of the intermediate result. An item counts with the value of its picture (9V99 is 9.99), a literal with its own value, a divisor with its least value other than zero (p. 420). So `L * 1` with `L PIC 9(18)` has 18 places, where VS COBOL II counts 19.
+  - Places after it: the larger of d1 and d2 for `+` and `-`, d1 + d2 for `*`, dmax for `/`, and d1 × n for `**` by an integral literal n (p. 420). VS COBOL II keeps d1 − d2 decimals in a quotient if they are more than dmax.
+  - Figure 105 (p. 421) cuts them to 30 digits as for VS COBOL II. The text layer of the scan garbles the figure; it was read from the page image.
+  - The last operation stores into the receiver itself, as "ADD ir5 TO ir1 yielding Y" in the example on p. 420. With more than one receiver, or none (a condition), it gives an intermediate result too.
+  - As with `"VSC2"`, more than 18 places before or after the point, and floating point, are refused (HRLHLPDF603S005).
+  - Refused, as the appendix does not tell what happens: Figure 105 cutting places before the point; Figure 105 cutting decimals where the places before the point are not certain, that is after a subtraction or an addition of signed numbers (the sum of the largest values, or the largest value which the result can take) or with the integer place which `ROUNDED` "may" add (p. 419); `ROUNDED` where counting its decimal in dmax changes an intermediate result; `**` with any other exponent than an integral literal from 1 to 30; intrinsic functions and their computed arguments, as OS/VS COBOL has none; items which can hold more digits than their pictures, such as `COMP-5`; an expression for a floating-point receiver.
+  - The Migration Guide of Enterprise COBOL 6.4 adds that `ON SIZE ERROR` of `MULTIPLY` and `DIVIDE` counted for intermediate results too. Here no intermediate result can be too large, as the cases where Figure 105 cuts places before the point are refused.
+  - cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 only says "Truncate according to the rules of OS/VS COBOL".
+  - The other book which HRLHLPDF603S005 names, the COBOL for OS/390 & VM 2.2 Programming Guide (SC26-9049-05, Appendix A, pp. 559 to 567), gives the rules of COBOL/370 and later, those of `"VSC2"`, `"ENTCOBOL"` and `"OS390"`, and nothing of OS/VS COBOL.
 - `NOSEG` of Micro Focus (HRCDRHCDIR5V): all segment numbers count as 0, so no segment is independent, and an
   `ALTER` in one stays as it left it (`run.independent-segments = "as-left"`).
 - `TRACE` of Micro Focus (HRCDRHCDIR71): with `NOTRACE`, the default, `READY TRACE` and `RESET TRACE` do nothing.

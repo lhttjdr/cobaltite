@@ -21,6 +21,10 @@ pub enum Precision {
     Limited,
     /// The same, but at most 31.
     Limited31,
+    /// Those of OS/VS COBOL, at most 30: places by the largest value that each can have, and quotients
+    /// with as many decimals as the statement needs (Appendix D of IBM VS COBOL for OS/VS, GC26-3857-3),
+    /// see `os_vs` in cobaltite-ir.
+    OsVs,
     /// All, and quotients 38 decimals.
     Exact,
     /// The first 40, wherever the decimal point is: decimal floating point.
@@ -151,7 +155,7 @@ impl RunRules {
     /// Those which an intermediate result can have, if it [is limited](Self::is_limited).
     pub fn most_digits(&self) -> Option<u32> {
         match self.precision {
-            Precision::Limited => Some(30),
+            Precision::Limited | Precision::OsVs => Some(30),
             Precision::Limited31 => Some(31),
             Precision::Exact | Precision::Forty => None,
         }
@@ -539,6 +543,7 @@ run_rules! {
         choice(v, &[
             ("limited", Precision::Limited),
             ("limited-31", Precision::Limited31),
+            ("os-vs", Precision::OsVs),
             ("exact", Precision::Exact),
             ("40-digits", Precision::Forty),
         ])

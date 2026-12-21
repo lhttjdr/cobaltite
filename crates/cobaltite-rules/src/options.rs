@@ -828,11 +828,11 @@ impl Settings {
         Family::of(&self.rules) == Some(Family::Ibm) && !self.is_dynamic
     }
 
-    /// ARITHMETIC"VSC2", "ENTCOBOL" or "OS390" of Micro Focus, whose intermediate results are those of
+    /// ARITHMETIC"OSVS", "VSC2", "ENTCOBOL" or "OS390" of Micro Focus, whose intermediate results are those of
     /// the mainframe but for those with more than 18 digits before or after the point and those in
     /// floating point (HRLHLPDF603S005), see `host_arithmetic` in cobaltite-ir.
     pub fn has_host_arithmetic(&self) -> bool {
-        Family::of(&self.rules) == Some(Family::MicroFocus) && matches!(self.rules.run.precision, Some(crate::Precision::Limited | crate::Precision::Limited31))
+        Family::of(&self.rules) == Some(Family::MicroFocus) && matches!(self.rules.run.precision, Some(crate::Precision::Limited | crate::Precision::Limited31 | crate::Precision::OsVs))
     }
 
     /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE.
@@ -2555,11 +2555,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // not cut as the mainframe is refused in cobaltite-ir, see `has_host_arithmetic`.
         ("ARITHMETIC", Some("VSC2")) => rules(&[("run.arithmetic", "\"limited\""), ("run.max-digits", "18")]),
         ("ARITHMETIC", Some("ENTCOBOL" | "OS390")) => rules(&[("run.arithmetic", "\"limited-31\""), ("run.max-digits", "31")]),
-        // "The rules differ slightly for each version of COBOL" (HRLHLPDF603S005), and those of OS/VS COBOL
-        // are in IBM VS COBOL for OS/VS, which is not here. cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1
-        // only says "truncate according to the rules of OS/VS COBOL"; the Migration Guide of Enterprise COBOL 6.4
-        // tells only that ON SIZE ERROR of MULTIPLY and DIVIDE counted for intermediate results too.
-        ("ARITHMETIC", Some("OSVS")) => Refused("as the rules of OS/VS COBOL for intermediate results, which differ from those of VS COBOL II, are not in the manuals here"),
+        // "The rules differ slightly for each version of COBOL" and "are documented in appendices of the IBM VS
+        // COBOL for OS/VS manual" (HRLHLPDF603S005): Appendix D "Intermediate Results" of GC26-3857-3 (1983),
+        // pp. 419-421 with Figure 105, which `os_vs` in cobaltite-ir follows. cyadir of Object COBOL 4.1 and Server
+        // Express 1.0 to 2.2 SP1 only says "truncate according to the rules of OS/VS COBOL".
+        ("ARITHMETIC", Some("OSVS")) => rules(&[("run.arithmetic", "\"os-vs\""), ("run.max-digits", "18")]),
         // The default (HRCDRHCDIR56); PREPROCESS itself is taken in Settings::apply.
         ("NOPREPROCESS" | "NOP", _) if is_plain => Effect::None,
         // All segment numbers count as 0 (HRCDRHCDIR5V), so that no segment is independent.
@@ -3590,6 +3590,9 @@ mod tests {
         assert!(host.has_host_arithmetic() && !host.ignores_trace() && host.longest_report_line() == Some(132));
         assert_eq!((host.rules.run.precision, host.rules.run.renews_segments, host.rules.run.record_lengths), (Some(crate::Precision::Limited), Some(false), Some(crate::RecordLengths::ByRecords)));
         assert_eq!(set("ARITHMETIC\"OS390\"").rules.run.precision, Some(crate::Precision::Limited31));
+        // Appendix D of GC26-3857-3 (pp. 419-421), to which HRLHLPDF603S005 points.
+        let osvs = set("ARITHMETIC\"OSVS\"");
+        assert!(osvs.has_host_arithmetic() && osvs.rules.run.precision == Some(crate::Precision::OsVs) && osvs.rules.run.max_digits == Some(18));
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
         assert!(!plain.has_host_arithmetic() && plain.ignores_trace() && plain.longest_report_line() == Some(256));
         assert!(!Settings::new(Rules::of(Dialect::Ibm)).ignores_trace() && Settings::new(Rules::of(Dialect::Ibm)).longest_report_line().is_none());
@@ -3597,7 +3600,7 @@ mod tests {
         assert_eq!((plain.comma_in_xml, plain.comma_in_json), (true, false));
         assert_eq!((set("DPCINDATA\"JSON\"").comma_in_xml, set("DPCINDATA\"JSON\"").comma_in_json), (false, true));
         assert_eq!((set("DPC-IN-DATA\"ALL\"").comma_in_xml, set("NODPCINDATA").comma_in_xml), (true, false));
-        for wrong in ["ARITHMETIC\"OSVS\"", "BS2000", "SWITCHTYPE\"3\"", "RTNCODETYPE\"COMP6\"", "DPCINDATA\"XYZ\"", "REPORTLINE\"0\""] {
+        for wrong in ["BS2000", "SWITCHTYPE\"3\"", "RTNCODETYPE\"COMP6\"", "DPCINDATA\"XYZ\"", "REPORTLINE\"0\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -4172,7 +4175,7 @@ mod tests {
     #[test]
     fn micro_focus_dialects_and_what_keeps_them_refused() {
         let mainframe = ["COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
-        let osvs = ["NOANS85", "ARITHMETIC\"OSVS\"", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "ODOOSVS", "OUTDD\"SYSOUT 121 R\""];
+        let osvs = ["NOANS85", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "ODOOSVS", "OUTDD\"SYSOUT 121 R\""];
         let vsc2 = ["NOANS85", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
         let mvs = ["COBFSTATCONV", "FLAGAS\"S\"", "NOFLAGSTD", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\"", "PERFORMTYPE\"MVS\""];
         let bs2000 = |switches: &'static str| vec!["NOANS85", "BS2000", "FLAGAS\"S\"", "NOFLAGSTD", "ISO2002", switches];

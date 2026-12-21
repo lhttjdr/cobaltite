@@ -1898,6 +1898,60 @@ fn host_arithmetic() {
     assert_eq!(shown(lowered("ARITHMETIC\"VSC2\" ARITHMETIC\"MF\"", large)), "000000000000000012\n");
 }
 
+/// ARITHMETIC"OSVS" (HRLHLPDF603S005, which points to "appendices of the IBM VS COBOL for OS/VS manual"):
+/// Appendix D "Intermediate Results" of GC26-3857-3 (1983), pp. 419-421, with Figure 105 on p. 421. What the
+/// appendix leaves open is refused, and so is what Micro Focus does not cut, as with "VSC2".
+#[test]
+fn os_vs_arithmetic() {
+    let data = "01 A PIC 9V99 VALUE 1.11.\n01 B PIC 9V99 VALUE 1.11.\n01 C PIC 9 VALUE 3.\n01 D PIC 9 VALUE 2.\n\
+                01 X PIC 99V99.\n01 Y PIC 9V99.\n01 L PIC 9(18) VALUE 123456789012345678.\n01 Z PIC 9(18).\n\
+                01 G PIC 9(9)V9(9) VALUE 0.000000001.\n01 H PIC 9(4)V9(9) VALUE 0.000000001.\n01 S PIC V9(18).\n\
+                01 N PIC 9(4) COMP-5 VALUE 1.\n01 F COMP-2.";
+    let lowered = |set: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let os_vs = "ARITHMETIC\"OSVS\"";
+    let refused = |procedure: &str, why: &str| {
+        let e = lowered(os_vs, procedure).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(why)), "{procedure}: {e:?}");
+    };
+    // p. 420: a quotient has dmax decimals, here the 2 of X, A and B, where VS COBOL II keeps d1 - d2, the 4
+    // of A * B; the last operation stores into X itself (the example on p. 420).
+    let quotient = "    COMPUTE X = A * B / C * 100\n    DISPLAY X";
+    assert_eq!(shown(lowered(os_vs, quotient)), "4100\n");
+    assert_eq!(shown(lowered("ARITHMETIC\"VSC2\"", quotient)), "4107\n");
+    assert_eq!(shown(lowered("", quotient)), "4107\n");
+    // p. 420: a literal counts with its value, so that L * 1 has 18 places before the point, not the 19 of
+    // VS COBOL II, which Micro Focus does not cut (HRLHLPDF603S005).
+    let literal = "    COMPUTE Z = L * 1\n    DISPLAY Z";
+    assert_eq!(shown(lowered(os_vs, literal)), "123456789012345678\n");
+    let e = lowered("ARITHMETIC\"VSC2\"", literal).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("an intermediate result with 19 digits before the point")), "{e:?}");
+    // Figure 105 (p. 421): G * H has 13 places before the point and 18 after it, more than 30, with more
+    // decimals than dmax (9), so that it keeps 30 - 13 = 17 of them, and its 1E-18 is 0.
+    let cut = "    IF G * H = 0\n        DISPLAY \"CUT\"\n    ELSE\n        DISPLAY \"KEPT\"\n    END-IF";
+    assert_eq!(shown(lowered(os_vs, cut)), "CUT\n");
+    assert_eq!(shown(lowered("", cut)), "KEPT\n");
+    // With 18 decimals in dmax it would keep 30 - 18 = 12 places before the point of the 13: what becomes of
+    // the digits cut off is not told.
+    refused("    IF G * H = S\n        DISPLAY \"X\"\n    END-IF", "leaves it fewer places before the point");
+    // The largest value of a difference: the sum of those of the operands (14 places) or the largest that it
+    // can take (13). Figure 105 keeps 30 less these decimals.
+    refused("    IF G * H - G * H = 0\n        DISPLAY \"X\"\n    END-IF", "which can be 13 or 14");
+    // ROUNDED: dmax with the 2 decimals of Y or 3 gives the quotient other decimals (p. 419). With one
+    // operation there is no intermediate result.
+    let rounded = "    COMPUTE Y ROUNDED = D / C\n    DISPLAY Y";
+    assert_eq!(shown(lowered(os_vs, rounded)), "067\n");
+    refused("    COMPUTE Y ROUNDED = D / C + 0\n    DISPLAY Y", "whether ROUNDED counts in dmax");
+    assert_eq!(shown(lowered(os_vs, "    COMPUTE Y = D / C + 0\n    DISPLAY Y")), "066\n");
+    // p. 420: ** by an integral literal has d1 * op2 decimals; how other exponents are computed is not told.
+    assert_eq!(shown(lowered(os_vs, "    COMPUTE X = A ** 2 + 1\n    DISPLAY X")), "0223\n");
+    refused("    COMPUTE X = A ** D + 1", "an exponent which is not an integral literal");
+    // Pictures, functions and floating point.
+    refused("    COMPUTE X = N + 1", "N with ARITHMETIC\"OSVS\", as it can hold more digits than its picture");
+    refused("    COMPUTE X = FUNCTION MAX(A B) + 1", "an intrinsic function in an arithmetic expression");
+    refused("    COMPUTE F = A + 1", "for a floating-point receiver");
+    assert_eq!(shown(lowered(&format!("{os_vs} ARITHMETIC\"MF\""), quotient)), "4107\n");
+}
+
 /// NOSEG (HRCDRHCDIR5V): all segments are 0, so that none is as at first each time control comes to it.
 #[test]
 fn no_segments() {

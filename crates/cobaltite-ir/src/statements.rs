@@ -81,9 +81,18 @@ struct Target {
 impl Target {
     /// The decimals which have to be computed for it.
     fn decimals(&self) -> u32 {
+        self.places() + self.rounded as u32
+    }
+
+    /// Its decimals, and whether it is ROUNDED: see `shaped_for`.
+    fn receiver(&self) -> (u32, bool) {
+        (self.places(), self.rounded)
+    }
+
+    fn places(&self) -> u32 {
         match &*self.place.kind {
-            Kind::Number(n) => n.form().decimals + self.rounded as u32,
-            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() + self.rounded as u32,
+            Kind::Number(n) => n.form().decimals,
+            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
             _ => 0,
         }
     }
@@ -565,7 +574,7 @@ impl Lowerer<'_> {
                     stores.push(Store { to, rounded: false, with: None });
                 }
                 let wanted = decimals(&value);
-                shape(&mut value, wanted, most_digits(&self.rules));
+                self.shaped(&mut value, wanted, s)?;
                 self.host_arithmetic(&value, s)?;
                 self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
                 for (cut, place, node) in after {
@@ -1240,7 +1249,11 @@ impl Lowerer<'_> {
         // The quotient as an intermediate result.
         if self.program.settings.has_host_arithmetic() {
             let mut quotient = binary(Operator::Divide, dividend.clone(), divisor.clone());
-            shape(&mut quotient, t.decimals(), most_digits(&self.rules));
+            if self.rules.precision == cobaltite_rules::Precision::OsVs {
+                self.shaped_for(&mut quotient, &[t.receiver()], 0, true, s)?;
+            } else {
+                shape(&mut quotient, t.decimals(), most_digits(&self.rules));
+            }
             self.host_arithmetic(&quotient, s)?;
         }
         let checked = has_size_error(s);
@@ -1271,9 +1284,18 @@ impl Lowerer<'_> {
 
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
-        let wanted = targets.iter().map(Target::decimals).max().unwrap_or(0).max(decimals(&value));
-        let most = most_digits(&self.rules);
-        let form = shape(&mut value, wanted, most);
+        let receivers: Vec<_> = targets.iter().map(Target::receiver).collect();
+        // ARITHMETIC"OSVS": the last operation stores into the receiver if there is one, with GIVING or COMPUTE
+        // (GC26-3857-3, p. 420); otherwise it is an intermediate result, as with ADD A B TO C.
+        let direct = matches!(update, Update::Replace) && targets.len() == 1;
+        if self.rules.precision == cobaltite_rules::Precision::OsVs
+            && targets.iter().any(|t| is_floating(&t.place))
+            && matches!(value, Expression::Binary { .. } | Expression::Negate(_))
+        {
+            return error(s, "not supported: an arithmetic expression for a floating-point receiver with ARITHMETIC\"OSVS\", as Appendix D \
+                             of IBM VS COBOL for OS/VS (GC26-3857-3, p. 419) counts the decimals of the receivers in dmax, and those have none");
+        }
+        let form = self.shaped_for(&mut value, &receivers, 0, direct, s)?;
         self.host_arithmetic(&value, s)?;
         let mut stores = Vec::new();
         for t in targets {
@@ -1281,8 +1303,7 @@ impl Lowerer<'_> {
                 Update::Replace => None,
                 Update::With(operator) => {
                     let mut e = binary(operator, t.as_expression(s)?, Expression::Value(form));
-                    let wanted = t.decimals().max(decimals(&e));
-                    shape(&mut e, wanted, most);
+                    self.shaped_for(&mut e, &[t.receiver()], 0, true, s)?;
                     Some(e)
                 }
             };
@@ -1295,8 +1316,10 @@ impl Lowerer<'_> {
     /// For the program's own assignments, and those without other phrases.
     pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
         let target = Target { place: to, rounded: false };
-        let wanted = target.decimals().max(decimals(&value));
-        shape(&mut value, wanted, most_digits(&self.rules));
+        if let Err(e) = self.shaped_for(&mut value, &[target.receiver()], 0, true, node) {
+            self.fail(e);
+            return;
+        }
         let stores = vec![Store { to: target.place, rounded: false, with: None }];
         self.add(Operation::Compute { value, stores, checked: false, continues: false }, node);
     }
