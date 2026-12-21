@@ -548,7 +548,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - FLOAT (4) のバッファはプログラムの COMP-1 または COMP-2 です（Table 11-2、11-12）。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点です（`run.floating-point`）。
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2、11-14）。
   - 2026-12-22 より前は、どの規則でも 2 進浮動小数点として読んでいました。
-- どちらも `crates/cobaltite-interp/tests/sql/cases.rs` の `oracle_method_4_length_fields` と `oracle_method_4_float` で固定しています。Java ランタイムは前者を実行します。COMP-1 と COMP-2 のホスト変数はまだまったく読めないため、後者は未対応として挙げています。
+- どちらも `crates/cobaltite-interp/tests/sql/cases.rs` の `oracle_method_4_length_fields` と `oracle_method_4_float` で固定し、Method 4 以外の COMP-1 と COMP-2 のホスト変数は `comp_1_and_comp_2_host_variables` で固定しています。Java ランタイムはこの 3 つを実行し、バイト単位で同じ結果になります。
 - 未解決：SQLDA 自体のフィールド（SQLDNUM、SELDV、SELDVLN など）は USAGE どおりに読むため、11-3 の同じ注記がそこにも COMP5 を求めているにもかかわらず、リトルエンディアンの規則でも COMP の SQLDA が動きます。そうしたプラットフォームの実際の SQLLIB はおそらく読み違えますが、その動作を述べたページはなく、ここでは SQLLIB より寛容です。
 - プレースホルダの数が SQLDNUM と違うときの OPEN や EXECUTE は、どうなるかマニュアルにないため拒否されます。
 - Method 4 のフィールドの短い一覧にあった SELLN、SELTYP、SELPREC、SELSCL、SELNUL、SELNAM は、Programmer's Guide 8.0.5 から 26 のどの Method 4 の SQLDA にもありません。SELTYP、SELPREC、SELLEN、SELNAME は ANSI 動的 SQL の項目で（10-6）、SELSCL と SELNUL はまったく出てきません。

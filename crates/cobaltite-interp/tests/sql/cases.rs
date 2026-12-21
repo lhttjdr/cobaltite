@@ -3060,6 +3060,31 @@ fn oracle_method_4_float() {
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
 }
 
+/// Pro*COBOL: host variables of COMP-1 and COMP-2 are FLOAT (Table 11-2 on 11-12 of the
+/// Programmer's Guide 10.2), the program's own floating point (11-14). With the rules of IBM that
+/// is hexadecimal, and the number sent has 18 digits, as a MOVE to fixed point gets them; with
+/// those of Micro Focus it is binary, and the number sent is what DISPLAY shows of it. 0.1 is not
+/// exact in either, so the digits tell which one was read.
+#[test]
+fn comp_1_and_comp_2_host_variables() {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n\
+         01 F1 COMP-1. 01 F2 COMP-2. 01 F3 COMP-2.\nPROCEDURE DIVISION.\n\
+         EXEC SQL SELECT A, B, C INTO :F1, :F2, :F3 FROM T END-EXEC.\n\
+         EXEC SQL UPDATE T SET A = :F1, B = :F2, C = :F3 END-EXEC.\nDISPLAY SQLCODE.\n"
+    );
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT A, B, C INTO ... FROM T'\nrows = [[0.1, 0.1, -2.5]]\n";
+    let sent = |f1: &str, f2: &str| vec![(":F1".to_string(), Some(f1.to_string())), (":F2".to_string(), Some(f2.to_string())), (":F3".to_string(), Some("-2.5".to_string()))];
+    // IBM: X'4019999A' and X'401999999999999A', the nearest to 0.1 with 6 and 14 hexadecimal digits.
+    let (out, result, d) = outcome_with(toml, &source, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[1].values, sent("0.10000002384185791", "0.100000000000000006"));
+    // Micro Focus: float and double, shown with 8 and 16 digits.
+    let (out, result, d) = with_micro_focus(&|| outcome_with(toml, &source, Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[1].values, sent("0.1", "0.09999999999999999"));
+}
+
 /// SQLADR, SQLPRC, SQLPR2 and SQLNUL of Pro*COBOL (G 11-10, 11-14, 11-15): precision and scale
 /// in the low and next-higher bytes of the length, the high bit of the datatype code and the NULL
 /// status, and the exceptions of SQLPR2.
