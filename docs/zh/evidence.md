@@ -1271,3 +1271,62 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 检索含 COMP5 的 Linux 与 UNIX 版 Administrator's Reference：没有找到。一条检索结果提到 My Oracle Support note 412258.1：在 Linux x86-64 和 Solaris x86-64 的 10.2.0.1 到 10.2.0.4 上，用 COMP5 预编译会报“PCB-S-0001: CMD-LINE: Option does not exist: comp5”。该 note 需要登录，未读。
   - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
 - **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及 ANSI 时第 72 列之后、VARIABLE 时 IRECLEN 之后的文本会怎样。
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## 许可：NIST COBOL 85 测试套件与内置副本文件
+
+于 2026-12-22 检索（台账 T0111）。这里记录的是各来源怎么说，不是法律意见。
+
+**NIST COBOL 85 测试套件（CCVS85，`newcob.val`）不是美国政府作品，也没有找到它的许可。** NIST 写明作者是英国 National Computing Centre，程序本身打印“COPY - NOT FOR DISTRIBUTION”，分发它的各方都没有写明条款。因此 `crates/cobaltite-cobol/tests/data` 中的两个程序（`NC215A.CBL`、`SQ101M.CBL`）不能凭许可放回。像 GnuCOBOL 和 GCC 那样在测试时获取套件，仍是使用它的方式。
+
+- NIST，“COBOL Test Suites”，`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback 存档，1997-06-16 至 2023-05-31）：“The COBOL85 test suite is a product of the National Computing Centre, UK.” 页面没有许可，也没有版权声明。1997 年下载前要求填写姓名、电子邮件和单位；1999 至 2023 年直接链接 `newcob.val.Z`（4417 KB，5/27/99）。2026-12-22 该页和 `suites/newcob.val.Z` 都重定向到 `https://www.nist.gov/itl`。
+- 17 U.S.C. 101 与 105（law.cornell.edu）：“Copyright protection under this title is not available for any work of the United States Government”。这种作品是“prepared by an officer or employee of the United States Government as part of that person's official duties”。National Computing Centre 两者都不是。
+- NIST，“Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications”（2026-11-05 更新）：“The software developed by NIST employees is not subject to copyright protection within the United States”；“Some works published by NIST may have been written by third parties and may be subject to copyright protection.”
+- NTIS 记录 PB89151310，“COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)”，1986：团体作者为曼彻斯特的 National Computing Centre Ltd. 和 Falls Church 的 Office of Software Development and Information Technology（GSA）。套件本身以磁带 PB89-151260 出售。记录没有条款。
+- GnuCOBOL 镜像的套件（`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`，2016-04-22 的 `newcob.val`，首行“CCVS85 VERSION 4.0 01 OCT 1992”）：
+  - 程序的标题行写着“CCVS85 4.2 COPY - NOT FOR DISTRIBUTION”（`CCVS-H-2A` 的三个 FILLER）、“FOR OFFICIAL USE ONLY”和“COPYRIGHT 1985”（有的是“COPYRIGHT 1985,1986”）。`NC215A.CBL`（第 146 至 171 行）和 `SQ101M.CBL`（第 357 至 380 行）有相同的行。
+  - 通信和调试模块的程序写着“CCVS74 NCC COPY, NOT FOR DISTRIBUTION.”。
+  - 没有一行写出版权持有人，也没有一行给出许可。
+- GnuCOBOL 3.2 不附带该套件。`tests/cobol85/README` 和 `Makefile.am` 从 `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` 或 `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz` 下载。Debian 的源码包 `gnucobol3` 3.2-4（sources.debian.org）的 `tests/cobol85` 中也没有 `newcob.val`。
+- GCC 邮件列表：
+  - Tim Josling，2003-05-06，gcc 列表：“While they have given permission to use the suite freely, it is not public domain, nor copyright FSF.” Geoff Keating 的回答：“It would depend on the exact license.”
+  - James K. Lowden，2025-02-04，gcc-patches，“Re: The COBOL front end, in 8 notes + toplevel patch”：“The code has neither license nor copyright notice.” 他还说 CCVS 用户指南印有“Copyright 1993 The National Computing Centre Limited All rights reserved”，并说“CCVS funding came from the US government”。
+  - Richard Biener，Simon Sobisch 于 2025-04-07 引用：一个测试框架“plus a contrib/download_cobol_nist script that downloads the NIST file”。即在测试时下载，而不是把副本放进源码树。
+- Koopa（`../koopa`，2009 年的 BSD 许可）。`README.md`：“a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site.” `testsuite/cobol85/README.txt`：“I am unsure of the license, but it seems to be in the public domain.” Cobaltite 的 NIST 测试在测试时从这个文件夹读取套件。
+- NIST VPL 1997-10-17 的通知（`vpl/newvplnotice.htm`，Wayback）：“All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing.” 这只涉及 ITL 自己开发的材料，不涉及 NIST 称为 NCC 产品的 CCVS85。
+- 现在谁持有权利不明。National Computing Centre 的商业部分于 1999 年成为 NCC Group；其余部分进入破产管理，一家新公司改名为 The National Computing Centre Limited（Companies House 04225835）并收购了其资产。没有来源说明 CCVS85 的版权归谁。
+
+没有找到：
+
+- NIST、NTIS、National Computing Centre 或其继承者的许可、授权或公有领域声明。CCVS85 用户指南本身（NTIS PB89151310）在网上找不到，网络检索也一无所获。
+- Wayback 上 `cobol_form.htm` 周围的页面（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）没有提到 COBOL 套件的条款。`language.htm` 只说副本“can be downloaded”。
+
+**43 个内置副本文件中，6 个是 Cobaltite 自己的文本，1 个采用 Apache License 2.0，36 个照录厂商印出的声明。这 36 个没有找到许可。** 每个文件的头部写明了来源（`crates/cobaltite-copybooks/builtin`）。
+
+- 自己的文本，依据事实编写。手册给出名称，顺序和值由其他页面推出：
+  - `cics/DFHAID.cpy` 与 `cics/DFHBMSCA.cpy`：名称来自 CICS TS，值来自 3270 Data Stream Programmer's Reference。
+  - `le/CEEIGZCT.cpy` 与 `le/IGZIGZCT.cpy`：条件标记由 Language Environment Run-Time Messages（SA22-7566）的编号和 Programming Guide（SA22-7561）的格式算出。
+  - `mfunit/mfunit.cpy` 与 `mfunit/mfunit_prototypes.cpy`：依据头部所列的 Visual COBOL 11.0 页面编写。
+  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 6 个文件的东西。
+- Apache License 2.0：`mq/CMQV.cpy`，取自 `mq-mqi-nodejs` 的值（`lib/mqidefs_*.js`，“Copyright (c) IBM Corporation 1993,2026”）。
+  - 条款已满足：许可副本（`builtin/mq/LICENSE-APACHE`）、版权行，以及说明“Changed: turned into COBOL, and without the constants for PCF”。
+  - 该仓库没有 `NOTICE` 文件（GitHub API，2026-12-22），所以第 4(d) 条不适用。
+  - crate 的 `license` 字段只写 `BSD-3-Clause`，但 crate 含有这个 Apache-2.0 文件。
+- 照录厂商印出的声明（“As in …”、“Written after figure …”）：
+  - `oracle/`（5 个）：Pro\*COBOL Developer's Guide 的图 8-2 和 8-3。其前言（Programmer's Guide 23）写道：“Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means.”
+  - `db2/`（2 个）：Db2 for z/OS SQL Reference 的“The included SQLCA”和“The included SQLDA”。
+  - `hirdb/`（5 个）：HiRDB Version 10 UAP Development Guide 的附录 A.2、B.2 和 E.2。
+  - `openesql/SQLCA.cpy`：Visual COBOL 11.0 的页面 HRDBRHESQL15。
+  - `dialog-character/`（2 个）：Net Express 3.0 Dialog System 手册的 10.1.1.4 节。
+  - `dialog/DS-CNTRL.MF`：Micro Focus 自己的 `ds-cntrl.mf`（Dialog System 2）的数据项，取自一名学生贴到 COBOL 新闻组的展开列表（`reference/README.md`，`ds-cntrl-listing.html`）。文件的名称、图样、值和顺序与该列表相同；注释行是 Cobaltite 的。
+  - `mq/`（14 个，`CMQV.cpy` 以外）：IBM MQ Application Programming Reference 中 MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM 和 MQTMC2 的 COBOL 声明。
+  - `xopen/`（6 个）：X/Open XATMI 与 TX 规范的 TPINTRO 和 TXINTRO。
+  - 读过条款的手册中，没有一本授予复制或再分发其声明的权利（见下）。程序为互操作必须遵循的记录布局能否受保护，是法律问题；手册没有回答，这次检索也无法回答。
+
+没有找到：
+
+- Oracle、IBM、Hitachi、Micro Focus（Rocket Software）或 The Open Group 对其印出的声明给出的许可或授权。读过的条款：
+  - Oracle：Pro\*COBOL Programmer's Guide 23 的前言（上面已引）和 Pro\*COBOL Supplement 1.8（A42524-1）的前言：“provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law”。
+  - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 写有“© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.”，没有复制许可。
+  - Micro Focus：`reference/micro-focus/net-express-3.0` 中 Net Express 3.0 的页面写着：“Copyright © 1998 Micro Focus Limited. All rights reserved.”
+  - 没有读其条款的：HiRDB UAP Development Guide 和 X/Open 规范，两者都不在 `reference/` 中。
