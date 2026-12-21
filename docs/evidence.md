@@ -486,6 +486,23 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 (Subprogra
   - A function which ends without RETURN is ORA-06503, "PL/SQL: function returned without value", with the line of its last statement and then the line of the call (measured).
 - **Not done yet, and refused:** overloaded subprograms, NOCOPY parameters, OUT or IN OUT arguments which are a part of a record or a collection, and the forms of a subprogram declaration other than IS or AS with a body (DETERMINISTIC, LANGUAGE, EXTERNAL and the others).
 
+<a id="plsql-stored"></a>
+
+## PL/SQL: stored subprograms and packages on Oracle Database Free 23.26
+
+The interpreter follows chapter 15 of the PL/SQL Language Reference 23 ("CREATE PROCEDURE Statement", "CREATE FUNCTION Statement", "CREATE PACKAGE Statement", "CREATE PACKAGE BODY Statement") and chapter 8 for the stored PROCEDUREs, FUNCTIONs and PACKAGEs which Pro*COBOL embeds (Pro*COBOL Programmer's Guide 23, 6-16, "Creating Stored Subprograms"), keeping them in the session of the connection which created them. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21). The tests are tests/sessions.rs of crates/cobaltite-plsql and the Pro*COBOL program apps/cobaltite-cli/tests/oracle/stored.cbl, which runs on Oracle Database and with the interpreter beside it, and agrees.
+
+- **What is kept.** CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY go to the interpreter of `plsql = "interpreter"`, with or without connect; DROP PROCEDURE, FUNCTION and PACKAGE [BODY] take them away, and CALL of SQL runs a stored procedure or function (the target of CALL ... INTO gets the value of a function).
+- **Errors.**
+  - CREATE without OR REPLACE of a name which is there is ORA-00955, "name is already used by an existing object".
+  - DROP of one which is not there is ORA-04043, "Object NAME does not exist." (with its period). DROP PACKAGE BODY of a package without a body is the same.
+  - CALL of a subprogram which is not there is ORA-06576, "not a valid function or procedure name".
+  - A CREATE PACKAGE BODY without its spec is refused: Oracle compiles it with errors (PLS-00304 and PLS-00201) and keeps an invalid body.
+- **Packages.**
+  - The variables declared in the spec are its variables of the session, which the blocks see as `package.name` and which keep their values from block to block; the subprograms of the body see them by their names, and the types, exceptions and subprograms of the package.
+  - CREATE PACKAGE BODY compiles every subprogram of the body against the declarations of the spec and the body together; a subprogram of the spec without a body is PLS-00328 as a forward declaration.
+- **Not done yet, and refused:** a statement of SQL in a stored subprogram or package, overloaded subprograms, NOCOPY parameters, AUTHID and the other clauses of CREATE besides OR REPLACE and EDITIONABLE, a package body without its spec, and the packages and types of a schema other than the block's session.
+
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 
 The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the pages of chapter 14: Exception Declaration, Exception Handler, EXCEPTION_INIT Pragma, RAISE Statement, SQLCODE Function, SQLERRM Function. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/exceptions.toml.

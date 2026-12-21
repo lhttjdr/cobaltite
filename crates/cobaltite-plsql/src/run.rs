@@ -3988,7 +3988,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 return Err(with_help(Failed::Database { code: 955, message: "ORA-00955: name is already used by an existing object".into() }, options));
             }
             if package.body && existing.is_none() {
-                return Err(with_help(Failed::Database { code: 4063, message: format!("ORA-04063: package body \"{name}\" has errors") }, options));
+                return Err(Failed::Refused("not supported yet in PL/SQL: a CREATE PACKAGE BODY without its specification, which Oracle compiles with PLS-00304 and PLS-00201".into()));
             }
             let spec = if package.body { session.stored.packages[existing.unwrap()].spec.clone() } else { Some(package.declarations.clone()) };
             let body = if package.body { Some(package.declarations.clone()) } else { existing.and_then(|i| session.stored.packages[i].body.clone()) };

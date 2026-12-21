@@ -482,6 +482,23 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 没有 RETURN 而结束的函数是 ORA-06503 "PL/SQL: function returned without value"，行号先是它最后一条语句的行，再是调用的行（实测）。
 - **尚未实现，予以拒绝：** 重载子程序、NOCOPY 参数、作为记录或集合一部分的 OUT 或 IN OUT 实参，以及除 IS 或 AS 带体以外的子程序声明形式（DETERMINISTIC、LANGUAGE、EXTERNAL 等）。
 
+<a id="plsql-stored"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的存储子程序和包
+
+对 Pro*COBOL 嵌入的存储 PROCEDURE、FUNCTION 和 PACKAGE（Pro*COBOL Programmer's Guide 23, 6-16 "Creating Stored Subprograms"），解释器按 PL/SQL Language Reference 23 第 15 章（"CREATE PROCEDURE Statement"、"CREATE FUNCTION Statement"、"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）和第 8 章实现，把它们保存在创建它们的连接的会话里。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。测试是 crates/cobaltite-plsql 的 tests/sessions.rs 和 Pro*COBOL 程序 apps/cobaltite-cli/tests/oracle/stored.cbl，后者在 Oracle Database 上以及旁边带解释器时都运行，结果相同。
+
+- **保存什么。** `plsql = "interpreter"` 时，无论有没有 connect，CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE、FUNCTION、PACKAGE 和 PACKAGE BODY 都交给解释器；DROP PROCEDURE、FUNCTION 和 PACKAGE [BODY] 删除它们；SQL 的 CALL 运行存储过程或函数（CALL ... INTO 的目标得到函数的值）。
+- **错误。**
+  - 没有 OR REPLACE 创建已存在的名字是 ORA-00955 "name is already used by an existing object"。
+  - 删除不存在的对象是 ORA-04043 "Object NAME does not exist."（带句点）。对没有体的包执行 DROP PACKAGE BODY 也一样。
+  - CALL 不存在的子程序是 ORA-06576 "not a valid function or procedure name"。
+  - 没有说明的 CREATE PACKAGE BODY 予以拒绝：Oracle 编译它时报错（PLS-00304 和 PLS-00201），并留下无效的体。
+- **包。**
+  - 在说明中声明的变量是会话中的包变量，块用 `package.name` 看到它们，并且它们在各块之间保持值；包体的子程序按名字看到它们，以及包的类型、异常和子程序。
+  - CREATE PACKAGE BODY 按说明和体合在一起的声明编译体中的每个子程序；说明中没有体的子程序与前向声明一样报 PLS-00328。
+- **尚未实现，予以拒绝：** 存储子程序或包中的 SQL 语句、重载子程序、NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体，以及块所在会话以外的模式和类型。
+
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 
 解释器遵循 PL/SQL Language Reference 23 第 12 章，以及第 14 章的 Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function 各页。手册没写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/exceptions.toml。

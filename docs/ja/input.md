@@ -980,6 +980,11 @@ plsql = "interpreter"
 - `connect` があればほかの文はデータベースへ行き、なければファイルの答えが返します。
 - インタープリターのバージョンは `kind` によるもので、Pro\*COBOL のリリースにはよりません。今は 23 だけで、Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあります。`kind` にバージョンがないとき、またはほかのバージョンのときは、対応するバージョンを示して拒否します。
 - ブロック内の静的 SQL も同じく、データベースか答えに渡します（下記）。
+- ストアド プロシージャー、関数、パッケージ（Pro\*COBOL 6-16 の CREATE [OR REPLACE] PROCEDURE、
+  FUNCTION、PACKAGE、PACKAGE BODY と DROP）は接続のセッションに保存し、ブロックがそれらを呼び、
+  SQL の CALL も実行します（[evidence.md](evidence.md#plsql-stored)）。SQL 文を含むストアド
+  サブプログラムやパッケージ、オーバーロード、NOCOPY、OR REPLACE と EDITIONABLE 以外の CREATE の
+  句は拒否します。
 - まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - テスト：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、apps/cobaltite-cli/tests/oracle/plsql（答えとインタープリターで、またデータベースで実行）。
