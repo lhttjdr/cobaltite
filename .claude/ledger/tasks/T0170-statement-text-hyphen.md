@@ -5,7 +5,7 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.2
-actual_min: 23
+actual_min: 35
 progress: 100
 state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0170-graph-followups
@@ -13,10 +13,10 @@ branch: t0170-graph-followups
 depends: [T0166]
 claims: [statement text rendering in cobaltite-graph/backend]
 evidence: [tasks/T0166-graph-format-10-definitions.md Needs]
-commits: [33f92eb56]
+commits: [33f92eb56, 9af234460]
 started: 2026-12-22 05:07
-finished: 2026-12-22 05:30
-updated: 2026-12-22 05:36
+finished: 2026-12-22 05:41
+updated: 2026-12-22 05:46
 ---
 
 ## Brief
@@ -27,6 +27,8 @@ A statement's `text` in the graph renders `DISPLAY G-1` as `DISPLAY G- 1` (token
 
 - 2026-12-22 05:07 → 05:30 runtime-engineer (23 min)
 - 2026-12-22 05:30 → 05:36 reviewer (6 min)
+- 2026-12-22 05:41 → 05:46 reviewer (5 min)
+- 2026-12-22 05:35 → 05:41 runtime-engineer (6 min, fix round)
 
 ## Log
 
@@ -37,7 +39,13 @@ A statement's `text` in the graph renders `DISPLAY G-1` as `DISPLAY G- 1` (token
 - 2026-12-22 05:29 runtime-engineer: EC2 -p cobaltite-graph -p cobaltite-backend all ok (graph 21, backend 48), check --locked --workspace --tests 0 warnings, drill.py py_compile ok; committed 33f92eb56 on t0170-graph-followups; EC2 target/tmp and release removed, ec2.md line removed (box left up). progress 100 (5 brief items done, tests green, docs en/zh/ja). Earlier log times 05:25/05:45 were guesses, corrected to measured bounds (05:14/05:27).
 - 2026-12-22 05:35 reviewer: review of 33f92eb56, verdict FIX (2 wrong results in `text`, both in the brief's focus). (A) cobaltite-graph lib.rs:267 source_words joins by position adjacency, which splits text the parser reads as one. (A1) continuation: a continued word `ABC-` / `-    DEFGHIJ` gives "ABC- DEFGHIJ"; a continued literal `"HELLO` / `-  " WORLD"` (and the floating `"HELLO"-`) gives `"HELLO  WORLD"` with an extra space inside the literal; the pieces are separate tokens with only SKIPPED tokens between (crates/cobaltite-cobol/tests/golden/continuation_all.txt lines 14-18, 42-48, 57-62). (A2) pseudo-text REPLACING/REPLACE: replacement tokens keep the positions of the BY text (cobaltite-parser preprocessing/replacing.rs:472 clones by.tokens()), so the common MF idiom `COPY X REPLACING ==(TAG)== BY ==PAYROLL==` on `MOVE (TAG)-WEEK ...` gives "PAYROLL -WEEK" (other resource) and REPLACE in the same file gives "WS -A" (not adjacent); the parser reads PAYROLL-WEEK (cobaltite-parser tests/issues.rs:521). Fix: build text from the token stream, not positions: concatenate program-text tokens (PROGRAM_TEXT_AREA, not COMMENT/SKIPPED), each run of whitespace/END_OF_LINE separator tokens one space (like Tree::program_text, trees.rs:316, plus collapsing); continuation skips then join, comment lines and areas stay a gap. Add to tests/graph/text: continued word and literal (fixed), floating continuation, free format, COPY REPLACING ==(TAG)==, REPLACE, a tab between tokens; reword "tokens that touch in the source" in graph-export.md en/zh/ja. Checked OK: positions count characters (line_splitter.rs:177), so tabs and T0157 byte columns (Position::column) do not affect adjacency; Sets across programs deterministic (program order, BTreeMap of reads), same set reuses id and writes its vertex once, unit test forces the collision; reaches_expanded asserts no duplicate ids; no format bump needed (unit key holds the executable hash, graph-export.md:505, so every unit is rewritten); stability wording accurate; zh/ja CJK spacing ok; no stolen #[test]; no vendor comparison. Doubts: tokens with no resource in two in-memory files could join falsely by position (moot after the fix); the cross-program same-set branch cannot occur in practice (a set's writes are statements of one program), harmless.
 
+- 2026-12-22 05:40 runtime-engineer: fix round (review 05:35): source_words now from the token stream: SKIPPED tokens (what continuation leaves) are nothing; whitespace/EOL, comments, directives, fixed-format areas are one gap; the rest joined. No positions. Fixture tests/graph/text extended: continued word, continued literal, floating continued literal, tab, COPY STEP REPLACING ==(TAG)== (copy/STEP.cpy), REPLACE ==(P)== on (P)-A, src/free.cbl (override format free) with inline comment; dialect mf; cobc -std=mf -fsyntax-only ok on both. EC2: cli --test graph 33/33 first run (2 ignored), graph 21, backend 48, workspace check 0 warnings. Text values: new fixture gives "MOVE G-1 TO ABC-DEFGHIJ", "DISPLAY \"HELLO WORLD\"" (x2), "DISPLAY A-1B G-1", "MOVE 1 TO PAYROLL-WEEK", "MOVE \"Q\" TO WS-A", free "MOVE G-1(1:2) TO A-1B"; no text of the other 12 fixtures changed against 33f92eb56. Docs en/zh/ja reworded. Commit 9af234460. EC2 tmp/release removed, ec2.md line removed. progress 100
+
+- 2026-12-22 05:45 reviewer: re-review of 9af234460, verdict PASS (one small test add). source_words now skips SKIPPED tokens (nothing), and every run of whitespace, line ends, comments and fixed areas is one gap; this is the parser's own view (cobaltite-grammars base.rs:172/269 skip SKIPPED while building words and pictures), so text shows what the parser reads. Checked: continued word and literal pieces have only SKIPPED tokens between them (continuation_of_lines.rs shift_all_and_skip; the continued line's identification area is SKIPPED too); floating `"-` and the leading quote are SKIPPED; REPLACING/REPLACE BY tokens are put where the match was with no whitespace token unless the BY text has one (preprocessing/replacing.rs:462-472), which the parser then also reads as a gap; STRING tokens are pushed whole (only whitespace-only tokens are gaps, and a literal token always holds its quote), so spaces inside a literal are kept; fixture covers continued word, continued and floating literal, tab, COPY REPLACING ==(TAG)==, REPLACE ==(P)==, comment line, free format with an inline comment; expected texts right; only tests/graph/text/expected.jsonl changed among fixtures (git diff 33f92eb56 9af234460), so no other text regressed; docs en/zh/ja agree, CJK spacing ok. Fix (small): no case pins a literal with several spaces inside (e.g. DISPLAY "A  B" -> text keeps both spaces), which the coordinator asked about; add it to names.cbl and free.cbl. Not checked by run (read-only).
+
 ## Result
+
+- Fix round: commit 9af234460 (text from the token stream; see Log 05:40). Points below about adjacency by position are superseded.
 
 - Commit 33f92eb56 (branch t0170-graph-followups, on 0f708df39).
 - (text) cobaltite-graph lib.rs `source_words`: tokens touching by source position (same file) stay one word, each gap one space; `is_program_text` drops comments, directives, skipped text and fixed-format areas (a comment line inside a statement put "002300*" in text before). Used for Statement `text` and FileDescription `assign`. Real defects fixed in existing fixtures: "S 1"/"T 3"/": WS-ID"/"( 'RATES' )" -> "S1"/"T3"/":WS-ID"/"('RATES')".
