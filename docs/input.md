@@ -1553,9 +1553,12 @@ plsql = "interpreter"
 
 - Only then: without `[database]`, or with another `plsql`, a block goes where any statement goes (to the database with `connect`, to the answers without).
 - With `connect` the other statements go to the database; without it the answers of the file have them.
-- The interpreter is of the version of `kind`, not of the release of Pro\*COBOL. It is for 23 only, and is
-  checked against Oracle AI Database 26ai Free (23.26.4). `kind` without a version, or with another one, is
-  refused with the versions it is for.
+- The interpreter is of the version of `kind`, not of the release of Pro\*COBOL. It is for 19, 21, 23 and
+  26: the texts of 19 and 21 are those of their error help pages and of Database Error Messages of each, and
+  those of 23 and 26 are measured on Oracle AI Database 26ai Free (23.26.4)
+  ([evidence.md](evidence.md#plsql-versions)). `kind` without a version, or with another one, is refused with
+  the versions it is for. For 19, the extended iterators of `FOR` and `OTHERS` of a qualified expression,
+  which came with 21c, are refused.
 - Static SQL in a block goes the same way, to the database or to the answers (below).
 - Stored procedures, functions and packages (CREATE [OR REPLACE] PROCEDURE, FUNCTION, PACKAGE and
   PACKAGE BODY, and DROP, of Pro\*COBOL 6-16) are kept in the session of the connection: the blocks
@@ -1565,7 +1568,8 @@ plsql = "interpreter"
   REPLACE and EDITIONABLE are refused.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
-- A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).
+- A message of an error is that of the release of `kind`: those of 19 and 21 without the `Help:` line, and
+  those of 23 and 26 with it ([evidence.md](evidence.md#plsql-versions)).
 - Tests: `blocks_of_pl_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql), and
   apps/cobaltite-cli/tests/oracle/plsql, with answers and the interpreter, and with the database.
 
@@ -1591,6 +1595,8 @@ it goes to the answers of the description of the input; a statement without an a
   with = { N = 2 }
   rows = [["two"]]
   ```
+
+- An answer with `columns` (as for `DESCRIBE OUTPUT`, below) also tells the columns of a query of SQL without a database: a `%ROWTYPE` of a table (`SELECT * FROM T`), of an explicit cursor and the implicit record of a cursor FOR loop take their fields from it. Without such an answer a `%ROWTYPE` is refused with the reason.
 
 - SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
   first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
@@ -1618,7 +1624,7 @@ it goes to the answers of the description of the input; a statement without an a
   target is PLS-00201 and a constant PLS-00403, each with ORA-03057 at the target; too few or too
   many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the
   statement, and the same for the fields of a record. More than one record target, and targets of
-  types other than numbers and texts, are refused ([evidence.md](evidence.md#plsql-static-sql)).
+  types other than numbers, texts and dates, are refused ([evidence.md](evidence.md#plsql-static-sql)).
 - RETURNING ... BULK COLLECT INTO collections (LR 23, ch. 13, "BULK COLLECT Clause"; ch. 14,
   "RETURNING INTO Clause"), in static DML, in FORALL and in `EXECUTE IMMEDIATE ... RETURNING BULK
   COLLECT INTO`. The rules:
@@ -1641,9 +1647,28 @@ it goes to the answers of the description of the input; a statement without an a
   [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
   iterations; an error stops it, keeping the rows of the iterations before and not running those
   after. SQL%BULK_ROWCOUNT(i) gives the rows of the iteration with index i of the last FORALL
-  (ORA-06532 outside its bounds, ORA-06531 before any FORALL). SAVE EXCEPTIONS, RETURNING INTO in
-  it, VALUES OF an empty collection and other bounds are refused
-  ([evidence.md](evidence.md#plsql-static-sql)).
+  (ORA-06532 outside its bounds, ORA-06531 before any FORALL).
+  - `SAVE EXCEPTIONS` saves the error of each iteration and goes on; if there was one, after the
+    iterations ORA-24381 "error(s) in array DML" is raised. SQL%BULK_EXCEPTIONS.COUNT is their
+    number; SQL%BULK_EXCEPTIONS(i).ERROR_INDEX is the iteration counted from 1, also for INDICES
+    OF, and `.ERROR_CODE` its positive ORA code. A NULL index is ORA-06502, an index outside 1 to
+    COUNT ORA-06532, and before any FORALL both are ORA-06531.
+  - A range whose lower bound is above its upper bound does nothing at all: SQL%ROWCOUNT,
+    SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS stay as they were. `VALUES OF` an empty collection
+    runs no iteration: SQL%ROWCOUNT is 0, SQL%FOUND FALSE, and SQL%BULK_ROWCOUNT and
+    SQL%BULK_EXCEPTIONS are empty.
+  - RETURNING INTO scalars in the FORALL statement (for RETURNING BULK COLLECT INTO see above), and INDICES OF a collection of other kinds than those
+    here, are refused ([evidence.md](evidence.md#plsql-static-sql)).
+- WHERE CURRENT OF in UPDATE and DELETE (LR 23, ch. 14, "UPDATE Statement Extensions", "DELETE
+  Statement Extension"; ch. 7, 7-53, "SELECT FOR UPDATE and FOR UPDATE Cursors"): the cursor must
+  be an explicit cursor declared with FOR UPDATE, and the statement changes the row which its last
+  FETCH got, also again without another FETCH and after COMMIT or ROLLBACK. Before a FETCH, or
+  after one which got no row, that is ORA-01410; of a cursor which is not open or which was closed,
+  ORA-01001. A cursor without FOR UPDATE is PLS-00404, an undeclared one PLS-00201 and a cursor
+  variable PLS-00413, each at its name with ORA-03058 and SQL Statement ignored. With a database
+  the cursor query selects ROWID as an extra column and the statement has `ROWID = :placeholder`;
+  with answers the cursor query gives its columns and the answer of UPDATE or DELETE has the
+  statement as written. Stored subprograms take the same way ([evidence.md](evidence.md#plsql-static-sql)).
 - Static SQL takes variables and columns of DATE, TIMESTAMP, RAW, ROWID and BOOLEAN (LR 23,
   ch. 4): SELECT INTO, BULK COLLECT and RETURNING INTO put them into variables of those types (a
   DATE or TIMESTAMP from the default formats of the database; RAW as hexadecimal characters, with
@@ -1655,8 +1680,14 @@ it goes to the answers of the description of the input; a statement without an a
   8191, SELECT INTO a column or ROWID writes into it, WHERE ROWID = :1 is ORA-01410, WHERE
   DUMMY = :1 is ORA-01722, and a date text padded with spaces to 8191 characters into a DATE
   variable equals that date ([evidence.md](evidence.md#plsql-static-sql)).
-- Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers, texts,
-  DATE, TIMESTAMP, RAW, ROWID and BOOLEAN.
+- NCHAR and NVARCHAR2 variables (national character set AL16UTF16, sizes in characters) and, in
+  expressions, SOUNDEX, COMPOSE, DECOMPOSE, NCHR and CAST (SQL Language Reference 23, ch. 7,
+  Table 7-1 on p. 61). A CAST is `CAST(expr AS type)` with no length, precision or scale in
+  PL/SQL; the conversions it takes, the character sets of its results and the errors are in
+  [evidence.md](evidence.md#plsql-national-functions).
+- Refused still: columns or variables of other types than numbers, texts, DATE, TIMESTAMP, RAW,
+  ROWID and BOOLEAN; columns of other types than numbers, texts and dates into records; and
+  errors of the compilation other than ORA-00904 and the counts of targets.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
 Dynamic SQL", ch. 13 "BULK COLLECT Clause", ch. 14 "Explicit Cursor Declaration and Definition",
@@ -1698,11 +1729,26 @@ Attribute", "EXECUTE IMMEDIATE Statement", "Cursor FOR LOOP Statement"):
 - With a database, cursors use real database cursors through `Sql::open`, `fetch`, `close`,
   `describe` and `execute_returning`; without one, the answers of the description give the rows
   of a query, and a dynamic statement is matched by its text and placeholders.
-- Refused still: `%ROWTYPE` and FETCH into records (with the records of the interpreter), BULK
-  COLLECT into collections of records, `OPEN FOR` a static query with `USING` (Oracle rejects it
-  as ORA-03049), and other cursor expression forms.
+- Refused still: BULK COLLECT into collections of records, `OPEN FOR` a static query with `USING`,
+  BULK COLLECT or INTO (Oracle rejects them as ORA-03049), and other cursor expression forms.
 - Tests: `crates/cobaltite-plsql/tests/cases/cursors.toml`, checked against Oracle Database Free
   23.26.4, and `cursors_and_dynamic_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql).
+
+Records and %ROWTYPE (LR 23, ch. 5, "Using %ROWTYPE"; ch. 6, "PL/SQL Collections and Records";
+ch. 14, "%ROWTYPE Attribute", "Record Variable Declaration"): a RECORD type and collections are
+those of ch. 6; `T%ROWTYPE` of a table or view, `c%ROWTYPE` of an explicit cursor and `v%ROWTYPE` of
+a strong REF CURSOR are records whose fields have the names and types of the columns (NUMBER,
+VARCHAR2, CHAR and DATE); a weak REF CURSOR or SYS_REFCURSOR has no row type (PLS-00320 at the
+variable, which ends the compilation). Without a database the columns of `SELECT * FROM T` and of a
+cursor's query come from an answer with `columns` (above); without one, %ROWTYPE is refused with
+the reason. Two %ROWTYPE records, and a cursor FOR loop's record, are compatible when their fields
+have the same kinds in the same order, also with a RECORD type of the same kinds; two TYPE RECORD
+types are not. SELECT INTO, RETURNING INTO, FETCH INTO and EXECUTE IMMEDIATE INTO put a row into a
+record's fields by position, converted as an assignment converts them: fewer columns than fields is
+ORA-00913 at the token after the INTO list, more is ORA-00947; a record with another target is
+PLS-00494 with ORA-03056 (SELECT INTO) or PLS-00597 (FETCH); an explicit cursor or strong cursor
+variable with other columns is PLS-00394. An unknown table is PLS-00201 at its name
+([evidence.md](evidence.md#plsql-records), `tests/cases/rowtype.toml`).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and

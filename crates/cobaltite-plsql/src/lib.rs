@@ -19,6 +19,7 @@ pub mod cases;
 pub mod convert;
 pub mod datetime;
 pub mod lexer;
+mod math;
 pub mod number;
 pub mod parser;
 mod run;
@@ -81,6 +82,12 @@ pub enum ReturnKind {
 pub struct Column {
     pub name: String,
     pub code: i32,
+    /// The maximum length in bytes (OCI_ATTR_DATA_SIZE, from a database; from a description's
+    /// oracle-length).
+    pub size: i64,
+    /// Of a NUMBER, its precision and scale when given.
+    pub precision: Option<i64>,
+    pub scale: Option<i64>,
 }
 
 /// What executes the statements of SQL of a block: the database of the program, or the answers

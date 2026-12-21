@@ -1038,30 +1038,40 @@ mod plsql_cases {
 
     /// Each case by Oracle Database; those with `database = true` by the interpreter as well,
     /// whose SQL goes to a connection of its own, after `setup` of their file made the tables.
+    /// `COBALTITE_ORACLE_VERSION` is the major version of the database, 23 if not set, for the
+    /// cases of another release; with `COBALTITE_ORACLE_PROBE` set, only the cases which Oracle
+    /// runs are run, without the tables and the interpreter, to see what another release gives.
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
     fn cases_of_plsql_by_oracle() {
         let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
-        let mut db = Oracle::new(at.clone(), Some(23));
+        let version: u16 = std::env::var("COBALTITE_ORACLE_VERSION").ok().and_then(|v| v.parse().ok()).unwrap_or(23);
+        let mut db = Oracle::new(at.clone(), Some(version));
         db.connect("COBALTITE", "COBALTITE", None).unwrap();
-        let mut second = Oracle::new(at, Some(23));
+        let mut second = Oracle::new(at, Some(version));
         second.connect("COBALTITE", "COBALTITE", None).unwrap();
-        let mut interpreter = Interpreted::new(Some(Box::new(second)), 23);
+        let mut interpreter = Interpreted::new(Some(Box::new(second)), version);
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
         let mut files: Vec<_> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
         files.sort();
         let mut wrong = Vec::new();
         let mut count = 0;
+        let probe = std::env::var("COBALTITE_ORACLE_PROBE").is_ok();
         for file in &files {
             let source = fs::read_to_string(file).unwrap();
             let (before, after) = setup(&source).unwrap();
-            for s in &before {
-                db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+            if !probe {
+                for s in &before {
+                    db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+                }
+                db.commit().unwrap();
             }
-            db.commit().unwrap();
             let shown = file.file_name().unwrap().to_string_lossy().to_string();
             for case in read(&source).unwrap() {
                 if case.database {
+                    if probe {
+                        continue;
+                    }
                     count += 1;
                     let mut binds = case.binds.clone();
                     let result = interpreter.execute(&case.block, &mut binds);
@@ -1081,8 +1091,10 @@ mod plsql_cases {
                 }
                 db.rollback().unwrap();
             }
-            for s in &after {
-                db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+            if !probe {
+                for s in &after {
+                    db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+                }
             }
         }
         assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));

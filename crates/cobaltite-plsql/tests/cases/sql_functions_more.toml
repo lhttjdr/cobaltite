@@ -113,3 +113,51 @@ BEGIN
 END;"""
 error = 6550
 message = ["ORA-06550: line 4, column 8:", "PLS-00204: function or pseudo-column 'DUMP' may be used inside a SQL statement only", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "BIN_TO_NUM is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, BIN_TO_NUM; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := BIN_TO_NUM(1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'BIN_TO_NUM' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "LNNVL is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, LNNVL; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := LNNVL(1=1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'LNNVL' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SYS_CONNECT_BY_PATH is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, SYS_CONNECT_BY_PATH; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := SYS_CONNECT_BY_PATH('a', '/'); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'SYS_CONNECT_BY_PATH' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "COLLATION is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, COLLATION; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := COLLATION('a'); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'COLLATION' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NLS_COLLATION_ID is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, NLS_COLLATION_ID; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := NLS_COLLATION_ID('BINARY'); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'NLS_COLLATION_ID' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NLS_COLLATION_NAME is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, NLS_COLLATION_NAME; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := NLS_COLLATION_NAME(0); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'NLS_COLLATION_NAME' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

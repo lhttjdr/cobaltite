@@ -206,7 +206,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 - 問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答えで実行します。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。
-- ◐：PL/SQL のブロックはデータベースか答えで実行し、`plsql = "interpreter"` なら Oracle 23 の [PL/SQL インタープリター](input.md#plsql-インタープリター)が実行します。インタープリターが実装しているのは、まだ言語の一部です。ブロック内の SQL 文はデータベースに渡すか、記述の答えを受け取ります。一部の文は[拒否します](input.md#拒否する-procobol-の文)。
+- ◐：PL/SQL のブロックはデータベースか答えで実行し、`plsql = "interpreter"` なら Oracle 19、21、23、26 の [PL/SQL インタープリター](input.md#plsql-インタープリター)が実行します。インタープリターが実装しているのは、まだ言語の一部です。ブロック内の SQL 文はデータベースに渡すか、記述の答えを受け取ります。一部の文は[拒否します](input.md#拒否する-procobol-の文)。
 
 詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
@@ -317,6 +317,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`（インタープリター、コンパイル済み `--compiled`、Java `--java`）、`mfunit.cpy`、単体テスト ルーチン、レポート。[mfunit.md](mfunit.md) を参照 |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
+| Oracle Database（PL/SQL インタープリター用） | 19、21、23、26（`kind = "oracle:V"` と `plsql = "interpreter"`） | PL/SQL インタープリター：19 と 21 の文面は Error Help のページの 19c と 21c のタブおよび Database Error Messages 19・21 から、23 と 26 の文面は Oracle AI Database 26ai Free 23.26.4 で実測。19 では `FOR` の拡張イテレーターと限定式の `OTHERS`（21c）を拒否する（[input.md](input.md#plsql-インタープリター)、[evidence.md](evidence.md#plsql-versions)） |
 | Micro Focus Dialog System | 2；文字モードについては Net Express 3.0 のもの | 制御ブロック `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。同じ名前の二つは別の項目を持つ。どちらを指すかはプログラム自身の中の名前、たとえば文字モード用の `DS-SYSTEM-ERROR-NO` や `DS-PANEL-NAME` で判断する。どれもなければグラフィカルな画面用のもの。`--dialog-system graphical` または `character`、および `cobaltite.toml` の `dialog-system` で指定できる。 |
 | Db2 for z/OS、Oracle Pro\*COBOL、IBM MQ、OpenTP1 | 記録していない | 登録集、およびプリコンパイラが項目をどう扱うか |
 

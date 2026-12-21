@@ -783,8 +783,32 @@ message = [
 database = true
 
 [[case]]
-name = "FORALL SAVE EXCEPTIONS is refused"
-manual = "LR 23, ch. 13, FORALL Statement"
+name = "FORALL SAVE EXCEPTIONS saves the exceptions and raises ORA-24381, with SQL%BULK_EXCEPTIONS"
+manual = "LR 23, ch. 13, FORALL Statement, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(10, 1, 20, 2);
+BEGIN
+  FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE;
+  :2 := SQL%ROWCOUNT;
+  :3 := SQL%BULK_EXCEPTIONS.COUNT;
+  :4 := SQL%BULK_EXCEPTIONS(1).ERROR_INDEX;
+  :5 := SQL%BULK_EXCEPTIONS(1).ERROR_CODE;
+  :6 := SQL%BULK_EXCEPTIONS(2).ERROR_INDEX;
+  :7 := SQL%BULK_EXCEPTIONS(2).ERROR_CODE;
+  :8 := CASE WHEN SQLERRM = 'ORA-24381: error(s) in array DML' THEN 'T' ELSE SQLERRM END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "text" }]
+gives = [{ value = "-24381" }, { value = "2" }, { value = "2" }, { value = "2" }, { value = "1" }, { value = "4" }, { value = "1" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS with no exception raises nothing and COUNT is 0"
+manual = "LR 23, ch. 13, FORALL Statement, Handling FORALL Exceptions After FORALL Statement Completes"
 block = """
 DECLARE
   TYPE t IS TABLE OF NUMBER;
@@ -792,9 +816,130 @@ DECLARE
 BEGIN
   FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
     INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+  :1 := SQL%BULK_EXCEPTIONS.COUNT;
+  :2 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "FORALL SAVE EXCEPTIONS unhandled raises ORA-24381 at the FORALL"
+manual = "LR 23, ch. 13, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1);
+BEGIN
+  FORALL i IN 1 .. a.COUNT SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
 END;"""
 binds = []
-refused = "FORALL ... SAVE EXCEPTIONS"
+error = 24381
+message = ["ORA-24381: error(s) in array DML", "ORA-06512: at line 5", "Help: https://docs.oracle.com/error-help/db/ora-24381/"]
+# Through the OCI path of [database], Oracle Free 23.26.4 ends the block without an error
+# (SQL*Plus shows ORA-24381 with the errors of the iterations; LR 23 tells that it raises it).
+oracle = false
+database = true
+
+[[case]]
+name = "SQL%BULK_EXCEPTIONS index outside 1 to COUNT is ORA-06532, NULL ORA-06502 and before any FORALL ORA-06531"
+manual = "LR 23, ch. 13, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 10);
+  v NUMBER;
+BEGIN
+  BEGIN
+    v := SQL%BULK_EXCEPTIONS(1).ERROR_INDEX;
+    :1 := v;
+  EXCEPTION WHEN OTHERS THEN :1 := SQLCODE; END;
+  BEGIN
+    v := SQL%BULK_EXCEPTIONS.COUNT;
+    :2 := v;
+  EXCEPTION WHEN OTHERS THEN :2 := SQLCODE; END;
+  FORALL i IN 1 .. 2 SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 's');
+EXCEPTION WHEN OTHERS THEN
+  BEGIN :3 := SQL%BULK_EXCEPTIONS(0).ERROR_INDEX; EXCEPTION WHEN OTHERS THEN :3 := SQLCODE; END;
+  BEGIN :4 := SQL%BULK_EXCEPTIONS(2).ERROR_INDEX; EXCEPTION WHEN OTHERS THEN :4 := SQLCODE; END;
+  BEGIN v := SQL%BULK_EXCEPTIONS(NULL).ERROR_CODE; :5 := v; EXCEPTION WHEN OTHERS THEN :5 := SQLCODE; END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-6531" }, { value = "-6531" }, { value = "-6532" }, { value = "-6532" }, { value = "-6502" }]
+database = true
+
+[[case]]
+name = "FORALL VALUES OF an empty collection runs no iteration, sets SQL%ROWCOUNT 0 and empty collections"
+manual = "LR 23, ch. 14, FORALL Statement, 14-107; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE it IS TABLE OF PLS_INTEGER;
+  ids it := it();
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  UPDATE PLSQL_T SET S = 'q' WHERE N = 1;
+  FORALL i IN VALUES OF ids
+    DELETE FROM PLSQL_T WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+  :2 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+  BEGIN
+    :3 := SQL%BULK_ROWCOUNT(1);
+  EXCEPTION WHEN OTHERS THEN :3 := SQLCODE; END;
+  :4 := SQL%BULK_EXCEPTIONS.COUNT;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "F" }, { value = "-6532" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "FORALL with a lower bound above the upper does nothing at all"
+manual = "LR 23, ch. 14, FORALL Statement, 14-106; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  UPDATE PLSQL_T SET S = 'q' WHERE N = 1;
+  FORALL i IN 5 .. 1
+    DELETE FROM PLSQL_T WHERE N = a(i);
+  :1 := SQL%ROWCOUNT;
+  :2 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END;
+  BEGIN
+    :3 := SQL%BULK_ROWCOUNT(1);
+  EXCEPTION WHEN OTHERS THEN :3 := SQLCODE; END;
+  BEGIN
+    :4 := SQL%BULK_EXCEPTIONS.COUNT;
+  EXCEPTION WHEN OTHERS THEN :4 := SQLCODE; END;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "T" }, { value = "-6531" }, { value = "-6531" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_EXCEPTIONS ERROR_INDEX is the iteration counted from 1, also for INDICES OF"
+manual = "LR 23, ch. 13, Handling FORALL Exceptions After FORALL Statement Completes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(100) := 10;
+  a(200) := 1;
+  a(300) := 20;
+  a(400) := 2;
+  FORALL i IN INDICES OF a SAVE EXCEPTIONS
+    INSERT INTO PLSQL_T (N, S) VALUES (a(i), 'x');
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQL%BULK_EXCEPTIONS(1).ERROR_INDEX;
+  :2 := SQL%BULK_EXCEPTIONS(2).ERROR_INDEX;
+  :3 := SQL%BULK_EXCEPTIONS(1).ERROR_CODE;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "4" }, { value = "1" }]
+database = true
 
 [[case]]
 name = "SELECT INTO of more columns than targets is ORA-00947 at the FROM"
