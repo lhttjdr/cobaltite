@@ -1716,3 +1716,33 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - イメージの `notices` にも `non_ibm_license` にも `org.json.jar` の項目はありません（`org.json`、`json-java`、`JSON in Java` で検索。そこにある JSON の項目は RapidJSON などほかの部分のもの）。別のライセンスを指定するものはないので、プログラムの一部として L-HYGL-6STWD6 の下で提供されています。（2026-12-22。ファイルはイメージのレイヤー sha256:4aadc448… からストリームで取り出し、実行はしていません。）
 - q134770_ は curl に 403 を返し、Wayback Machine にもありません。2026-12-22 に Web フェッチで読みました。
 - `reference/` には IBM MQ のマニュアルもライセンスもありませんでした。ライセンスの本文は今は `reference/ibm/mq-licences/` にあります（README と SHA256SUMS への登録は未了）。
+
+<a id="procobol-multibyte-columns"></a>
+
+## Pro*COBOL：マルチバイト文字と桁、IRECLEN と ORECLEN
+
+2026-12-22 に [input.md](input.md#procobol-ireclen) のために調べました（台帳 T0139）。Pro\*COBOL が入力行の桁（12 から 72、73 から 80）と IRECLEN をバイトで数えるのか文字で数えるのかを述べた Oracle のページはなく、タブに触れたページもありません。Oracle が Pro\*COBOL の行について単位を示すところでは単位はバイトです。11.1 からガイドは Unicode のソースをサポートしません。ほかのマルチバイト文字セットについては何も書いていませんが、README の修正済みバグは Pro\*COBOL がそれらで使われていることを示しています（シフト・ベースの文字セット、半角かな）。
+
+- **ページの内容。**
+  - 11.1 から：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code.」（Programmer's Guide 11.1、B28428-03、4-30、「Unicode Support for Pro*COBOL」；11.2 から 23 も同じ；26、4.10、GUID-E8EED541；日本語版 26：「Pro*COBOLでは、Unicodeで記述されたソース・コードをサポートしていません」）。8.0.5 から 10.2 にはありません。
+  - Pro\*COBOL 1.7.3/1.6.9 で修正されたバグ 265143：「Pro*Cobol did string continuation based on columns instead of bytes, which caused problems for COBOL compilers that limit the line length to 72 *bytes* not columns.」（8.0.5 に付く Pro\*COBOL 1.8.27 の README；10.1 の日本語 README、B56292-13 も同じ）。生成される行の話で、以後はバイトで区切られます。
+  - Pro\*COBOL 1.8.27 と 8.0.5 で修正されたバグ 606918（10.1 の日本語 README にもあります）：「In a multi-byte environment, the line break could have occurred between bytes of a multi-byte character, causing compile time errors.」文字の途中で改行しないようにしたもので、修正後の単位は書かれていません。
+  - Pro\*COBOL 8.0.3 で修正されたバグ 495491：「Source lines longer than IRECLEN usually resulted in spurious errors.」、8.0.4 で修正されたバグ 547565：「Pro*COBOL would hang when IRECLEN was exceeded.」（Pro\*COBOL 8.0.5 の README）。修正後に長い行がどうなるかは書かれていません。
+  - 8.1.6 で修正されたバグ 706465（10.1 の日本語 README）：オプション EOL_PADDING=FALSE で 72 桁目より後のコードを受け付け、そのとき IRECLEN をその行の長さより大きくする必要があります。単位はありません。
+  - 11.1 の日本語 README（E05740-04、`reference/oracle/pro-cobol-11.1-readme-ja/`）の修正済みバグ：652497（8.1.5）、シフト・ベースのマルチバイト・キャラクタ・セットのアプリケーションに対して不正なコードを生成；616759（8.1.5）、識別子に英数字以外のマルチバイト・キャラクタがあると擬似的なエラー；750712（8.1.5）、マルチバイト・キャラクタを含むプログラムに無効なコードを生成；1885390（9.2.0）、日本語半角かな文字を含む SQL が最大のリテラルより長いと、その SQL を保持する充填文字の長さが正しく生成されない。どれも桁の単位は示していません。
+  - IRECLEN と ORECLEN：どのリリースも「Specifies the record length of the input file」／「of the output file」で、単位はありません（26、GUID-251BA944 と GUID-0CB1B401；日本語版「入力ファイルのレコード長を指定します」）。「The IRECLEN and ORECLEN parameters do not have maximum values」（Administrator's Reference for Linux and UNIX 19、第 6 章、「Value of IRECLEN and ORECLEN parameters」）。
+  - コーディング領域は「can be overridden by your compiler's rules」、また「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」（26、GUID-776F3ADD と GUID-B054DAC4）。
+- **他製品、Pro\*C/C++ 9.2（A97269）の COMP_CHARSET：**「It is intended for use by developers working in a multibyte client-side environment (for example, when NLS_LANG is set to a multibyte character set)」；「in the second byte of a double-byte character」の円記号（バックスラッシュ）をエスケープする；「The need for this feature is common when developing in a Shift-JIS environment」；「This option has no effect when NLS_LANG is set to a single-byte character set.」このオプションは生成される C コードについてのものです。Oracle のプリコンパイラがソースを NLS_LANG の文字セットのバイトとして読むというのはここからの推論で、ページの文ではありません。Pro\*COBOL にはこのようなページはありません。
+- **調べて見つからなかったもの。**
+  - Programmer's Guide 8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26（`reference/oracle/` の PDF）、11.1 から 26 の日本語 HTML、10.1 と 10.2 の日本語 PDF：IRECLEN、ORECLEN、multibyte、multi-byte、NLS、NCHAR、PIC N、DBCS、column、character set、tab。マルチバイトのページはホスト変数（NLS_LOCAL、PIC N と PIC G、空白埋め）の話で、行の話ではありません。
+  - Pro\*COBOL Supplement 1.8（A42524-1）と Programmer's Guide to the Oracle Precompilers 1.8（A42525-1）：同じ。1.8 のガイドの CHAR と VARCHAR2 の幅「in bytes, not characters」はデータベースの列のことです。
+  - Release Notes 12.1 から 23、Getting Started for Windows 8.1.6 から 10.2（10.1 の日本語版を含む）：サンプルのバッチ・ファイルの `ireclen=132` だけ。
+  - Globalization Support Guide 19 の「Programming with Unicode」（https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/programming-with-unicode.html）と `reference/oracle/dl-nls/`：プリコンパイラのソースについては何もありません。
+  - 2026-12-22 の英語と日本語の Web 検索（Pro\*COBOL IRECLEN multibyte；全角 72桁 バイト；IRECLEN 漢字 シフトJIS）：上のページと、他社のコンパイラのマニュアルだけ。
+  - Pro\*C/C++ 19 のガイドの PDF（https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpcc/pro-c-c-programmers-guide.pdf）とその globalization のページ：空の応答と 404。
+  - docs.oracle.com の 10.1、10.2、11.2 の英語 README（`readmes.112/e41331`、`readmes.102/b14227`、`readmes.101/b12813`）：404。Wayback Machine にもありません。
+- **ページの場所。** 1.8.27 と 8.0.5 の README は Brookhaven にある Oracle 8.0.5 ドキュメントのミラー（https://www.sdcc.bnl.gov/phobos/Detectors/Computing/Orant/doc/relnote.805/w27.htm と w28.htm）、10.1 の日本語 README は https://docs.oracle.com/cd/E16338_01/readmes.112/b56292/procobol101_readme.htm と https://docs.oracle.com/cd/F25597_01/document/products/oracle10g/101/generic/B13723-07/ch09.htm、Pro\*C/C++ 9.2 は https://docs.oracle.com/cd/B10500_01/appdev.920/a97269/pc_10opt.htm、UNIX のリファレンスは https://docs.oracle.com/en/database/oracle/oracle-database/19/unxar/using-oracle-precompilers-and-oracle-call-interface.html から読みました。
+- **Cobaltite にとっての意味。**
+  - UTF-8 として読み、ASCII 以外の文字を含むソースは、桁がどうであれ 11.1 から 26 のサポート外です。そこで UTF-8 のバイトを数えることには、どのページの根拠もありません。
+  - Shift_JIS、EUC などのマルチバイト文字セット（`--encoding`）のソースを拒否するページはなく、README はそれらが使われていることを示しています（652497、1885390）。Oracle が Pro\*COBOL の行について示す単位はバイト（265143）で、推論では Pro\*C はソースを NLS_LANG の文字セットのバイトとして読み、ガイドは行の形式をコンパイラに任せています。入力の桁と IRECLEN については間接的で、直接そう書いたページはありません。
+  - タブ：どのリリースのページにもありません。

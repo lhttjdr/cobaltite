@@ -890,6 +890,8 @@ FORMAT は Pro\*COBOL がソースを読む形式で、拒否したままです�
 
 FORMAT がなければ ANSI が適用されます。マニュアルがそれを既定値としているためです（26、GUID-B054DAC4；10.2、14-16）。ユーザーが 2026-12-22 にそう決めました。
 
+<a id="procobol-ireclen"></a>
+
 IRECLEN は入力行の長さで、上の表にないため今は拒否します。ガイドのとおりに受け付けることを提案します。
 
 | | マニュアル |
@@ -900,6 +902,7 @@ IRECLEN は入力行の長さで、上の表にないため今は拒否します
 | ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN は出力行の長さで、既定値は 80（26、GUID-0CB1B401）。IRECLEN が ORECLEN より大きければ拒否（ユーザーが 2026-12-22 に決定）。FORMAT=VARIABLE の例はこれと矛盾します：既定値 80 の ORECLEN を指定せずに IRECLEN=300 としています（26、GUID-B871F7A4）。この決定のもとでは、その例には ORECLEN=300 以上が必要です |
 
 - 提案：IRECLEN 桁目より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを述べるページがないためです。
+- マルチバイト文字：桁と IRECLEN をバイトで数えるのか文字で数えるのか、タブをどう数えるのかを述べたガイドはありません。11.1 からは Unicode で書いたソースはサポートされず（「source code should be written with only ASCII code」、26、GUID-E8EED541）、Oracle が Pro\*COBOL の行について示す単位はバイトです。調査記録：[evidence.md](evidence.md#procobol-multibyte-columns)。
 - VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけです。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。そのため VARIABLE で IRECLEN が 250 を超えるときは、250 桁目より後のテキストを拒否する必要があります。根拠は Oracle ではなく Cobaltite の限界です。
 - どのリリースも FORMAT について「Cannot be entered inline」としているので、`EXEC ORACLE OPTION` では拒否します（26、GUID-B054DAC4；10.2、14-16）。
 - FORMAT のページは残りをプラットフォームに任せています：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」
