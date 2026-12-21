@@ -344,6 +344,10 @@ struct CursorState {
     /// comes from the hidden ROWID column of a FOR UPDATE query, with answers it is a
     /// placeholder; `None` after FETCH which found no row and after ROLLBACK (ORA-01410).
     rowid: Option<String>,
+    /// Opened FOR a string of dynamic SQL, whose FETCH tells other errors of its columns than one
+    /// FOR a static query (measured on Oracle Database Free 23.26.4: fewer columns than the
+    /// targets are ORA-01007 there and ROWTYPE_MISMATCH here).
+    dynamic: bool,
 }
 
 /// An explicit cursor of a block: its declaration, its parameters, and its state when the block
@@ -482,7 +486,12 @@ fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
                 }
             }
             Type::Timestamp { .. } => {
+                // A DATE column comes as a text of DD-MON-RR, which a TIMESTAMP field takes at
+                // midnight (measured: SELECT D into a TIMESTAMP field is 2020-01-02 00:00:00).
                 if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls) {
+                    return fitted(Value::Timestamp(d), to, not_null, at);
+                }
+                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls) {
                     return fitted(Value::Timestamp(d), to, not_null, at);
                 }
             }
@@ -557,13 +566,10 @@ fn bind_for_value(value: &Value, family: Option<Family>, table: bool) -> Done<Bi
     Ok(Bind { value, kind })
 }
 
-/// The value of a column or a returned value of a statement of SQL.
+/// The value of a column or a returned value of a statement of SQL, with a BOOLEAN as the
+/// database gives it (measured: a BOOLEAN of a cursor fetched into a BOOLEAN field or variable).
 fn bind_value(b: &Bind) -> Done<Value> {
-    Ok(match &b.value {
-        None => Value::Null,
-        Some(x) if b.kind == BindKind::Number => Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?),
-        Some(x) => Value::text(x.clone()),
-    })
+    cell_value(b)
 }
 
 /// A dynamic statement of SQL with each placeholder `:name` changed to its place `:1`, `:2` and
@@ -1716,8 +1722,9 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         "DATE" if t.sizes.is_empty() => Ok(Type::Date),
         "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor { id: 0, row: None }),
-        // PL/SQL ROWID holds a rowid as characters (measured: its length is 18).
-        "ROWID" if t.sizes.is_empty() => Ok(Type::Varchar2 { size: 4000, chars: false }),
+        // PL/SQL ROWID holds a rowid as characters (measured: its length is 18); it is a type of
+        // its own, which RAW does not fit (measured: PLS-00382).
+        "ROWID" if t.sizes.is_empty() => Ok(Type::Rowid),
         // A UROWID takes only a valid rowid: 'abc' is ORA-01410 (measured on Oracle Free
         // 23.26.4), which the interpreter does not check yet; a UROWID column into a VARCHAR2
         // is done.
@@ -1914,9 +1921,206 @@ fn cursor_compatible(from: &Type, to: &Type) -> bool {
 
 /// [`assignable`] for two known types, which tells cursor variables apart by their types.
 fn assignable_types(from: &Type, to: &Type) -> bool {
+    if raw_rowid_mismatch(from, to) {
+        return false;
+    }
     match (from, to) {
         (Type::RefCursor { .. }, Type::RefCursor { .. }) => cursor_compatible(from, to),
         _ => assignable(from.family(), to.family()),
+    }
+}
+
+/// Whether the two types are RAW and ROWID: PLS-00382 into one another (measured on Oracle
+/// Database Free 23.26.4), while ROWID and VARCHAR2 fit each other.
+fn raw_rowid_mismatch(a: &Type, b: &Type) -> bool {
+    matches!((a, b), (Type::Raw { .. }, Type::Rowid) | (Type::Rowid, Type::Raw { .. }))
+}
+
+/// The type code of DBMS_SQL DESCRIBE_COLUMNS and a target type which Oracle Database Free
+/// 23.26.4 tells as ORA-00932 when SELECT INTO gives a column to it (measured: a ROWID column
+/// into a RAW field, a RAW or NUMBER column into a ROWID field or variable, a DATE or TIMESTAMP
+/// column into a NUMBER, RAW or ROWID field, a BOOLEAN column into a DATE or RAW field).
+fn sql_described_mismatch(code: i32, ty: &Type) -> bool {
+    match code {
+        11 => matches!(ty, Type::Raw { .. } | Type::Number { .. } | Type::Integer { .. } | Type::Date | Type::Timestamp { .. } | Type::Boolean),
+        23 => matches!(ty, Type::Rowid | Type::Number { .. } | Type::Integer { .. } | Type::Date | Type::Timestamp { .. } | Type::Boolean),
+        2 => matches!(ty, Type::Rowid | Type::Date | Type::Timestamp { .. } | Type::Raw { .. }),
+        12 | 180 => matches!(ty, Type::Number { .. } | Type::Integer { .. } | Type::Raw { .. } | Type::Rowid | Type::Boolean),
+        252 => matches!(ty, Type::Date | Type::Timestamp { .. } | Type::Raw { .. } | Type::Rowid),
+        _ => false,
+    }
+}
+
+/// The name of a type of a column of DBMS_SQL in ORA-00932: RAW is BINARY (measured on Oracle
+/// Database Free 23.26.4: `expression is of data type ROWID, which is incompatible with
+/// expected data type BINARY`).
+fn ora_code_type_name(code: i32) -> Option<&'static str> {
+    match code {
+        1 => Some("VARCHAR2"),
+        96 => Some("CHAR"),
+        2 => Some("NUMBER"),
+        12 => Some("DATE"),
+        180 => Some("TIMESTAMP"),
+        23 => Some("BINARY"),
+        11 => Some("ROWID"),
+        252 => Some("BOOLEAN"),
+        _ => None,
+    }
+}
+
+fn ora_expected_type_name(ty: &Type) -> Option<&'static str> {
+    match ty {
+        Type::Number { .. } | Type::Integer { .. } => Some("NUMBER"),
+        Type::Varchar2 { .. } => Some("VARCHAR2"),
+        Type::Char { .. } => Some("CHAR"),
+        Type::Nvarchar2 { .. } => Some("NVARCHAR2"),
+        Type::Nchar { .. } => Some("NCHAR"),
+        Type::Raw { .. } => Some("BINARY"),
+        Type::Rowid => Some("ROWID"),
+        Type::Boolean => Some("BOOLEAN"),
+        Type::Date => Some("DATE"),
+        Type::Timestamp { .. } => Some("TIMESTAMP"),
+        _ => None,
+    }
+}
+
+/// The token where a column of the SELECT list begins, by its place from 0: Oracle Database Free
+/// 23.26.4 tells ORA-00932 of SELECT INTO a column of another type there (measured: at ROWID in
+/// `SELECT ROWID INTO v`, at 1 in `SELECT 1 INTO r`).
+fn select_item_at(q: &SqlStatement, item: usize) -> Option<Pos> {
+    let end = q.into.as_ref().map_or(q.tokens.len(), |r| r.start);
+    let mut depth = 0i32;
+    let mut seen_select = false;
+    let mut current = 0usize;
+    let mut start: Option<usize> = None;
+    for i in 0..end {
+        let kind = &q.tokens[i].kind;
+        if !seen_select {
+            if depth == 0 && matches!(kind, Kind::Word(w) if w == "SELECT") {
+                seen_select = true;
+            }
+            match kind {
+                Kind::Symbol("(") => depth += 1,
+                Kind::Symbol(")") => depth -= 1,
+                _ => {}
+            }
+            continue;
+        }
+        if depth == 0 {
+            if matches!(kind, Kind::Word(w) if w == "FROM") {
+                break;
+            }
+            if matches!(kind, Kind::Symbol(",")) {
+                if current == item {
+                    break;
+                }
+                current += 1;
+                start = None;
+                continue;
+            }
+            if start.is_none() {
+                start = Some(i);
+            }
+        }
+        match kind {
+            Kind::Symbol("(") => depth += 1,
+            Kind::Symbol(")") => depth -= 1,
+            _ => {}
+        }
+    }
+    if current == item {
+        start.and_then(|s| q.tokens.get(s)).map(|t| t.at)
+    } else {
+        None
+    }
+}
+
+/// The record type of the elements of a collection type, for BULK COLLECT INTO a collection of
+/// records (LR 23, ch. 13, "BULK COLLECT Clause").
+fn record_elements(ty: &Type) -> Option<Rc<RecordType>> {
+    match ty {
+        Type::Collection(c) => match &c.element {
+            Type::Record(r) => Some(r.clone()),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Whether a value of this type is one which BULK COLLECT puts into an element or a field here:
+/// a number, a text, a date or a BOOLEAN.
+fn bulk_scalar(ty: &Type) -> bool {
+    matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean)
+}
+
+/// Whether a value of this type is one which BULK COLLECT of static SQL puts into an element or a
+/// field: those of [`bulk_scalar`] and the INTERVALs.
+fn bulk_scalar_or_interval(ty: &Type) -> bool {
+    bulk_scalar(ty) || matches!(ty.family(), Family::YearMonth | Family::DaySecond)
+}
+
+/// How many columns BULK COLLECT INTO these targets takes: the fields of a collection of records
+/// alone, or one for each target.
+fn bulk_width(targets: &[Option<Type>]) -> usize {
+    match targets {
+        [Some(ty)] => record_elements(ty).map_or(1, |r| r.fields.len()),
+        _ => targets.len(),
+    }
+}
+
+/// Whether FETCH ... BULK COLLECT of an explicit cursor takes a column of a type code of
+/// DBMS_SQL into an element or a field of this type, as the PL/SQL compiler of Oracle Database
+/// Free 23.26.4 tells it (measured; PLS-00386 "type mismatch found at ... between FETCH cursor
+/// and INTO variables" for `Some(false)`): a text goes into a number, a date or a RAW and is
+/// converted when it runs; a number, a date, a RAW and a ROWID go into a text; NUMBER, DATE, RAW,
+/// ROWID and BOOLEAN do not go into one another. `None` for a pair which was not measured.
+fn fetch_bulk_fits(code: i32, ty: &Type) -> Option<bool> {
+    let field = match ty {
+        Type::Number { .. } | Type::Integer { .. } => 'N',
+        Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => 'T',
+        Type::Raw { .. } => 'R',
+        Type::Rowid => 'I',
+        Type::Date | Type::Timestamp { .. } => 'D',
+        Type::Boolean => 'B',
+        _ => return None,
+    };
+    let column = match code {
+        1 | 96 => 'T',
+        2 => 'N',
+        12 | 180 => 'D',
+        23 => 'R',
+        11 => 'I',
+        252 => 'B',
+        _ => return None,
+    };
+    match (column, field) {
+        ('T', 'T' | 'N' | 'D' | 'R') | ('N', 'N' | 'T') | ('D', 'D' | 'T') | ('R', 'R' | 'T') | ('I', 'T' | 'I') | ('B', 'B') => Some(true),
+        ('T', 'B') | ('N', 'D' | 'R' | 'B') | ('D', 'N' | 'R' | 'B') | ('R', 'N' | 'D' | 'B' | 'I') | ('I', 'N' | 'D' | 'R' | 'B') | ('B', 'N' | 'T' | 'D') => Some(false),
+        _ => None,
+    }
+}
+
+/// A value of a row of BULK COLLECT into an element or a field: as it fits a variable, but a
+/// text or a RAW too long and a NUMBER beyond its precision are the errors of the bulk bind
+/// (measured on Oracle Database Free 23.26.4: "Bulk Bind: Truncated Bind" for a VARCHAR2, a
+/// RAW, a DATE into a short VARCHAR2; "Bulk bind: Error in define" for NUMBER(3) of 12345, in
+/// collections of scalars and of records alike). A value which does not convert is refused:
+/// Oracle raises the error of SQL there (ORA-01722 with ORA-03302 details, ORA-01858,
+/// ORA-01465, ORA-61800), which no page explains.
+fn bulk_fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
+    let null = v.is_null_like();
+    match fitted_from_db(v, to, not_null, at) {
+        Err(Stop::Raised(r)) if r.code == 6502 => {
+            if r.message.ends_with("character string buffer too small") || r.message.ends_with("raw variable length too long") || !null && r.message == "ORA-06502: PL/SQL: value or conversion error" && matches!(to, Type::Varchar2 { .. } | Type::Char { .. }) {
+                Err(value_error(Some("Bulk Bind: Truncated Bind"), at))
+            } else if r.message.ends_with("number precision too large") {
+                Err(value_error(Some("Bulk bind: Error in define"), at))
+            } else {
+                Err(not_yet("BULK COLLECT of a value which does not convert to its element or field, for which Oracle Database Free 23.26.4 raises the error of SQL (ORA-01722, ORA-01858, ORA-01465, ORA-61800; measured), which no page explains"))
+            }
+        }
+        Err(Stop::Raised(_)) => Err(not_yet("BULK COLLECT of a value which does not convert to its element or field, for which Oracle Database Free 23.26.4 raises the error of SQL (measured), which no page explains")),
+        done => done,
     }
 }
 
@@ -1954,6 +2158,7 @@ fn cast_target(t: &Type) -> Option<MatchType> {
         Type::Number { .. } => Some(MatchType::Number),
         Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Some(MatchType::Text),
         Type::Raw { .. } => Some(MatchType::Raw),
+        Type::Rowid => None,
         Type::Boolean => Some(MatchType::Boolean),
         Type::Date => Some(MatchType::Date),
         Type::Timestamp { .. } => Some(MatchType::Timestamp),
@@ -2211,6 +2416,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::Number { .. } => MatchType::Number,
         Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => MatchType::Text,
         Type::Raw { .. } => MatchType::Raw,
+        Type::Rowid => MatchType::Other,
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
         Type::Timestamp { .. } => MatchType::Timestamp,
@@ -3275,6 +3481,37 @@ impl<'a> Checker<'_, '_, 'a> {
         ok
     }
 
+    /// The types of the columns of an explicit cursor against the elements or fields of FETCH ...
+    /// BULK COLLECT INTO (measured on Oracle Database Free 23.26.4): a pair which does not go is
+    /// PLS-00386 at the first target which has one, with SQL Statement ignored at FETCH
+    /// ([`fetch_bulk_fits`]); a pair which was not measured is refused.
+    fn check_fetch_bulk_types(&mut self, targets: &[Expr], types: &[Option<Type>], columns: &[i32], ignored: &Then) {
+        let mut column = 0usize;
+        for (t, ty) in targets.iter().zip(types) {
+            let Some(Type::Collection(c)) = ty else { return };
+            let wanted: Vec<Type> = match &c.element {
+                Type::Record(r) => r.fields.iter().map(|f| f.data_type.clone()).collect(),
+                e => vec![e.clone()],
+            };
+            for w in &wanted {
+                let Some(&code) = columns.get(column) else { return };
+                column += 1;
+                match fetch_bulk_fits(code, w) {
+                    Some(true) => {}
+                    Some(false) => {
+                        let message = format!("type mismatch found at '{}' between FETCH cursor and INTO variables", target_text(t));
+                        self.errors.push(Compiled { at: t.at, pls: 386, message, then: ignored.clone() });
+                        return;
+                    }
+                    None => {
+                        self.refuse(format!("FETCH BULK COLLECT of a column of the type {code} of DBMS_SQL into this type, which was not measured (line {}, column {})", t.at.line, t.at.column));
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
     /// Checks a target of FETCH ... BULK COLLECT INTO (LR 23, ch. 13, "BULK COLLECT Clause"): a
     /// collection of numbers or texts, not an associative array by VARCHAR2 (measured on Oracle
     /// Database Free 23.26.4: PLS-00497 for a scalar target, PLS-00657 for VARCHAR2 keys).
@@ -3306,8 +3543,14 @@ impl<'a> Checker<'_, '_, 'a> {
                         message: "Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.".into(),
                         then: Then::Nothing,
                     });
-                } else if !matches!(c.element.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
-                    self.refuse(format!("BULK COLLECT into a collection of elements other than numbers, texts, dates and booleans (line {}, column {})", t.at.line, t.at.column));
+                } else {
+                    let fits = match &c.element {
+                        Type::Record(r) => r.fields.iter().all(|f| bulk_scalar(&f.data_type)),
+                        e => bulk_scalar(e),
+                    };
+                    if !fits {
+                        self.refuse(format!("BULK COLLECT into a collection of elements other than numbers, texts, dates and BOOLEAN, or records of them (line {}, column {})", t.at.line, t.at.column));
+                    }
                 }
             }
             _ => {
@@ -3970,8 +4213,12 @@ impl<'a> Checker<'_, '_, 'a> {
             self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
             return Some(false);
         }
-        if !matches!(c.element.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean | Family::YearMonth | Family::DaySecond) {
-            self.refuse(format!("BULK COLLECT into a collection of elements other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
+        let fits = match &c.element {
+            Type::Record(r) => r.fields.iter().all(|f| bulk_scalar_or_interval(&f.data_type)),
+            e => bulk_scalar_or_interval(e),
+        };
+        if !fits {
+            self.refuse(format!("BULK COLLECT into a collection of elements other than numbers, texts, dates, BOOLEAN and INTERVALs, or records of them (line {}, column {})", t.at.line, t.at.column));
             return None;
         }
         Some(true)
@@ -4129,6 +4376,20 @@ impl<'a> Checker<'_, '_, 'a> {
         if !targets {
             return;
         }
+        // BULK COLLECT INTO a collection of records is SELECT INTO a record for each row (LR 23,
+        // ch. 13, "BULK COLLECT Clause"): measured on Oracle Database Free 23.26.4, its columns
+        // and fields have the ORA-00913 and ORA-00947 of a record at the token after the INTO
+        // list, and with another target it is PLS-00494 with ORA-03056 at the collection.
+        if q.bulk {
+            for t in &q.targets {
+                if let Some(rec) = self.m.target_type(t).as_ref().and_then(record_elements) {
+                    record_count += 1;
+                    if record_target.is_none() {
+                        record_target = Some((rec, t.at));
+                    }
+                }
+            }
+        }
         if record_count > 0 && q.targets.len() > 1 {
             let at = record_target.as_ref().map(|(_, at)| *at).unwrap_or(statement);
             self.errors.push(Compiled { at: statement, pls: 494, message: "coercion into multiple record targets not supported".into(), then: Then::Nothing });
@@ -4217,13 +4478,23 @@ impl<'a> Checker<'_, '_, 'a> {
                         if let Some(rec) = &single_record {
                             for (i, c) in columns.iter().enumerate() {
                                 let ty = &rec.fields[i].data_type;
+                                // A number or a text into a BOOLEAN field Oracle converts (measured:
+                                // 0 is FALSE, others TRUE; 'yes', 'on', 'Y' and '1' are TRUE), which
+                                // is not done here.
                                 let ok = match c {
-                                    1 | 2 | 96 => true,
-                                    12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
+                                    1 | 96 => !matches!(ty, Type::Boolean),
+                                    // A NUMBER into a ROWID is ORA-00932 (measured).
+                                    2 => !matches!(ty, Type::Boolean | Type::Rowid),
+                                    // DATE and TIMESTAMP into a text, a DATE or a TIMESTAMP; RAW into
+                                    // a text or a RAW and ROWID into a text or a ROWID, not into the
+                                    // other (measured: ORA-00932 for a ROWID column into a RAW field
+                                    // and a RAW column into a ROWID field).
+                                    12 | 180 => matches!(ty, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } | Type::Date | Type::Timestamp { .. }),
                                     182 => matches!(ty.family(), Family::Text | Family::YearMonth),
                                     183 => matches!(ty.family(), Family::Text | Family::DaySecond),
                                     252 => matches!(ty, Type::Boolean),
-                                    23 | 11 => matches!(ty.family(), Family::Text),
+                                    23 => matches!(ty, Type::Raw { .. } | Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. }),
+                                    11 => matches!(ty, Type::Rowid | Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. }),
                                     208 => matches!(ty.family(), Family::Text),
                                     // A CLOB or NCLOB into a text (measured: a CLOB into a VARCHAR2
                                     // or a CHAR, an NCLOB into an NVARCHAR2; a CLOB into a RAW is
@@ -4233,24 +4504,33 @@ impl<'a> Checker<'_, '_, 'a> {
                                     _ => false,
                                 };
                                 if !ok {
+                                    if sql_described_mismatch(*c, ty) {
+                                        if let (Some(at), Some(from), Some(to)) = (select_item_at(q, i), ora_code_type_name(*c), ora_expected_type_name(ty)) {
+                                            self.errors.push(Compiled { at, pls: 0, message: format!("PL/SQL: ORA-00932: expression is of data type {from}, which is incompatible with expected data type {to}"), then: ignored.clone() });
+                                            return;
+                                        }
+                                    }
                                     self.refuse(format!("SELECT INTO a record of {} (line {}, column {})", column_kind(*c), statement.line, statement.column));
                                     return;
                                 }
                             }
                         } else {
-                            for (c, t) in columns.iter().zip(&q.targets) {
+                            for (i, (c, t)) in columns.iter().zip(&q.targets).enumerate() {
                                 let ty = match self.m.target_type(t) {
                                     Some(Type::Collection(coll)) if q.bulk => coll.element.clone(),
                                     Some(ty) => ty,
                                     None => Type::Boolean,
                                 };
                                 let ok = match c {
-                                    1 | 2 | 96 => true,
-                                    12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
+                                    1 | 96 => true,
+                                    // A NUMBER into a ROWID is ORA-00932 (measured: `SELECT 1 INTO R`).
+                                    2 => !matches!(ty, Type::Rowid),
+                                    12 | 180 => matches!(ty, Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } | Type::Date | Type::Timestamp { .. }),
                                     182 => matches!(ty.family(), Family::Text | Family::YearMonth),
                                     183 => matches!(ty.family(), Family::Text | Family::DaySecond),
                                     252 => matches!(ty, Type::Boolean),
-                                    23 | 11 => matches!(ty.family(), Family::Text),
+                                    23 => matches!(ty, Type::Raw { .. } | Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. }),
+                                    11 => matches!(ty, Type::Rowid | Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. }),
                                     208 => matches!(ty.family(), Family::Text),
                                     // A CLOB or NCLOB into a text (measured: a CLOB into a VARCHAR2
                                     // or a CHAR, an NCLOB into an NVARCHAR2; a CLOB into a RAW is
@@ -4260,6 +4540,12 @@ impl<'a> Checker<'_, '_, 'a> {
                                     _ => false,
                                 };
                                 if !ok {
+                                    if sql_described_mismatch(*c, &ty) {
+                                        if let (Some(at), Some(from), Some(to)) = (select_item_at(q, i), ora_code_type_name(*c), ora_expected_type_name(&ty)) {
+                                            self.errors.push(Compiled { at, pls: 0, message: format!("PL/SQL: ORA-00932: expression is of data type {from}, which is incompatible with expected data type {to}"), then: ignored.clone() });
+                                            return;
+                                        }
+                                    }
                                     self.refuse(format!("SELECT INTO of {} into this target (line {}, column {})", column_kind(*c), t.at.line, t.at.column));
                                     return;
                                 }
@@ -5070,8 +5356,16 @@ impl<'a> Checker<'_, '_, 'a> {
                         self.errors.push(Compiled { at: s.at, pls: 438, message, then: ignored.clone() });
                     }
                 }
-                // A record among more than one target is PLS-00597 at the record (measured).
-                let record = if *bulk { None } else { targets.iter().find(|t| matches!(self.into_type(t), Some(Type::Record(_)))) };
+                // A record among more than one target is PLS-00597 at the record (measured), and
+                // so is a collection of records with BULK COLLECT (measured on Oracle Database Free
+                // 23.26.4: at the first of them, also with two collections of records).
+                let record = if *bulk {
+                    targets.iter().find(|t| self.into_type(t).as_ref().and_then(record_elements).is_some())
+                } else {
+                    targets.iter().find(|t| matches!(self.into_type(t), Some(Type::Record(_))))
+                };
+                let bulk_types: Vec<Option<Type>> = targets.iter().map(|t| self.into_type(t)).collect();
+                let width = bulk_width(&bulk_types);
                 if let (Some(t), true) = (record, targets.len() > 1) {
                     self.errors.push(Compiled { at: t.at, pls: 597, message: format!("expression '{}' in the INTO list is of wrong type", target_text(t)), then: ignored });
                 } else {
@@ -5087,16 +5381,15 @@ impl<'a> Checker<'_, '_, 'a> {
                         Some(CursorPlace::Explicit { frame, at }) => {
                             let decl_at = self.m.frames[frame].cursors[at].at;
                             if *bulk {
-                                let wrong_count = self
-                                    .m
-                                    .resolved
-                                    .get(&(self.m.sql_scope, decl_at))
-                                    .is_some_and(|r| !r.columns.is_empty() && r.columns.len() != targets.len());
-                                if wrong_count {
+                                let columns = self.m.resolved.get(&(self.m.sql_scope, decl_at)).map(|r| r.columns.clone()).unwrap_or_default();
+                                if !columns.is_empty() && columns.len() != width {
                                     self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
                                 } else {
                                     for t in targets {
                                         self.check_fetch_bulk_target(t);
+                                    }
+                                    if !columns.is_empty() {
+                                        self.check_fetch_bulk_types(targets, &bulk_types, &columns, &ignored);
                                     }
                                 }
                             } else {
@@ -5115,7 +5408,7 @@ impl<'a> Checker<'_, '_, 'a> {
                         Some(CursorPlace::Variable(p)) => {
                             let ty = self.m.variable(p).data_type.clone();
                             if *bulk {
-                                let mismatch = strong_cursor_row(&ty).is_some_and(|row| row.fields.len() != targets.len());
+                                let mismatch = strong_cursor_row(&ty).is_some_and(|row| row.fields.len() != width);
                                 if mismatch {
                                     self.errors.push(Compiled { at: s.at, pls: 394, message: "wrong number of values in the INTO list of a FETCH statement".into(), then: ignored });
                                 } else {
@@ -5160,7 +5453,12 @@ impl<'a> Checker<'_, '_, 'a> {
             StatementKind::ExecuteImmediate { sql, into, using, returning, bulk, returning_bulk } => {
                 let ignored = Then::SqlIgnored(s.at);
                 self.operand(sql, s.at);
-                if *bulk {
+                // A collection of records among more targets is PLS-00597 at it, with Statement
+                // ignored at EXECUTE (measured on Oracle Database Free 23.26.4).
+                let records = if *bulk && into.len() > 1 { into.iter().find(|t| self.into_type(t).as_ref().and_then(record_elements).is_some()) } else { None };
+                if let Some(t) = records {
+                    self.errors.push(Compiled { at: t.at, pls: 597, message: format!("expression '{}' in the INTO list is of wrong type", target_text(t)), then: Then::StatementIgnored(s.at) });
+                } else if *bulk {
                     for t in into {
                         self.check_fetch_bulk_target(t);
                     }
@@ -5632,7 +5930,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 let (to, from) = (family_of(self.m, target), family_of(self.m, value));
                 let wrong = match (composite::type_of(self.m, target), composite::type_of(self.m, value)) {
-                    (Some(t), Some(v)) if matches!(t, Type::RefCursor { .. }) || matches!(v, Type::RefCursor { .. }) => !assignable_types(&v, &t),
+                    (Some(t), Some(v)) if matches!(t, Type::RefCursor { .. }) || matches!(v, Type::RefCursor { .. }) || raw_rowid_mismatch(&t, &v) => !assignable_types(&v, &t),
                     _ => to.is_some_and(|to| from.is_some_and(|from| !assignable(from, to))),
                 };
                 let not_null = match &target.kind {
@@ -5640,7 +5938,13 @@ impl<'a> Checker<'_, '_, 'a> {
                     _ => false,
                 };
                 if wrong || not_null && from.is_none() {
-                    self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
+                    // A dotted name is told at its last name (measured on Oracle Database Free
+                    // 23.26.4: `X := R.RID` of a ROWID field into a RAW at RID).
+                    let at = match &value.kind {
+                        ExprKind::Name(n) if n.len() > 1 => n.last().map_or(value.at, |n| n.at),
+                        _ => value.at,
+                    };
+                    self.errors.push(Compiled { at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
                 }
             }
         }
@@ -6176,6 +6480,12 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             }
             Ok(Value::Text(hex))
         }
+        // A ROWID holds its characters as a text (measured: a VARCHAR2 into a ROWID and a ROWID
+        // into a VARCHAR2; a RAW into a ROWID is PLS-00382).
+        (Type::Rowid, v) => match &v {
+            Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => Ok(Value::text(t.clone())),
+            _ => Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
+        },
         (Type::Varchar2 { size, .. }, v) => {
             let is_text = v.text_of().is_some();
             let t = as_text(&v, at)?;
@@ -7088,7 +7398,7 @@ impl Machine<'_> {
                     let mut values = Vec::with_capacity(row.len());
                     for (i, (f, b)) in rec.fields.iter().zip(row).enumerate() {
                         let v = cell_value(b)?;
-                        values.push(fitted_field(v, &f.data_type, f.not_null, at).map_err(|e| of_column(r.columns.get(i), e))?);
+                        values.push(fitted_from_db(v, &f.data_type, f.not_null, at).map_err(|e| of_column(r.columns.get(i), e))?);
                     }
                     self.assign_whole(&q.targets[0], Value::Record(values), at)?;
                 } else {
@@ -7196,7 +7506,7 @@ impl Machine<'_> {
         let call = SqlCall { text: &text, written: &r.written, binds: &binds, query: true, dynamic: false };
         let handle = self.open_sql(&call)?;
         let decl = &mut self.frames[frame].cursors[c_at];
-        decl.state = CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None };
+        decl.state = CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None, dynamic: false };
         Ok(())
     }
 
@@ -7267,7 +7577,7 @@ impl Machine<'_> {
         }
         self.next_cursor_state += 1;
         let id = self.next_cursor_state;
-        self.cursor_states.insert(id, CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None });
+        self.cursor_states.insert(id, CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None, dynamic });
         self.variable_mut(p).value = Value::Cursor(id);
         Ok(())
     }
@@ -7328,6 +7638,9 @@ impl Machine<'_> {
                     _ => return Err(not_yet("a LIMIT of BULK COLLECT which is not a number")),
                 },
             };
+            let width = self.bulk_targets_width(targets);
+            let records = targets.len() == 1 && self.target_type(&targets[0]).as_ref().and_then(record_elements).is_some();
+            let dynamic = self.cursor_state(place).is_some_and(|st| st.dynamic);
             let mut rows: Vec<Vec<Bind>> = Vec::new();
             let mut reached_end = false;
             loop {
@@ -7346,9 +7659,20 @@ impl Machine<'_> {
                     reached_end = true;
                     break;
                 };
-                let row = self.take_hidden_rowid(place, row, targets.len(), at)?;
-                if row.len() != targets.len() {
-                    return Err(raised(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", at));
+                let row = self.take_hidden_rowid(place, row, width, at)?;
+                // A cursor variable whose query has other columns than the targets (measured on
+                // Oracle Database Free 23.26.4): opened FOR a static query, it is ROWTYPE_MISMATCH
+                // into collections of scalars; opened FOR a string, fewer columns are ORA-01007,
+                // and more ORA-00932 with no types into a collection of records. What was not
+                // measured is refused.
+                if row.len() != width {
+                    let fewer = row.len() < width;
+                    return Err(match (dynamic, records, fewer) {
+                        (false, false, _) => raised(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", at),
+                        (true, _, true) => raised(1007, "ORA-01007: Reference to a variable not in SELECT clause.", at),
+                        (true, true, false) => raised(932, "ORA-00932: expression is of data type -, which is incompatible with expected data type -", at),
+                        _ => not_yet("FETCH BULK COLLECT of a cursor variable whose query has other columns than the targets, which was not measured in this case"),
+                    });
                 }
                 rows.push(row);
             }
@@ -7381,7 +7705,7 @@ impl Machine<'_> {
                     let mut values = Vec::with_capacity(row.len());
                     for (f, b) in rec.fields.iter().zip(&row) {
                         let v = bind_value(b)?;
-                        values.push(fitted_field(v, &f.data_type, f.not_null, at)?);
+                        values.push(fitted_from_db(v, &f.data_type, f.not_null, at)?);
                     }
                     self.assign_whole(&targets[0], Value::Record(values), at)?;
                 } else {
@@ -7522,6 +7846,16 @@ impl Machine<'_> {
                 }
             };
             let rows = done.rows;
+            // A query with fewer columns than the targets take is ORA-01007, with more ORA-00932
+            // with no types, into collections of scalars and of records (measured on Oracle
+            // Database Free 23.26.4).
+            let width = self.bulk_targets_width(into);
+            if rows.iter().any(|r| r.len() < width) {
+                return Err(raised(1007, "ORA-01007: Reference to a variable not in SELECT clause.", at));
+            }
+            if rows.iter().any(|r| r.len() > width) {
+                return Err(raised(932, "ORA-00932: expression is of data type -, which is incompatible with expected data type -", at));
+            }
             self.bulk_into_targets(into, &rows, at)?;
             self.rowcount = Some(rows.len() as u64);
             return Ok(());
@@ -7552,7 +7886,7 @@ impl Machine<'_> {
                 let mut values = Vec::with_capacity(row.len());
                 for (f, b) in rec.fields.iter().zip(row) {
                     let v = bind_value(b)?;
-                    values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                    values.push(fitted_from_db(v, &f.data_type, f.not_null, at)?);
                 }
                 self.assign_whole(&into[0], Value::Record(values), at)?;
             } else {
@@ -7747,14 +8081,28 @@ impl Machine<'_> {
         held
     }
 
+    /// How many columns BULK COLLECT INTO these targets takes (see [`bulk_width`]).
+    fn bulk_targets_width(&self, targets: &[Expr]) -> usize {
+        let types: Vec<Option<Type>> = targets.iter().map(|t| self.target_type(t)).collect();
+        bulk_width(&types)
+    }
+
     /// Assigns the rows of BULK COLLECT to their collection targets (LR 23, ch. 13, "BULK COLLECT
-    /// Clause"): each target collection replaces what it had.
+    /// Clause"): each target collection replaces what it had. A collection of records alone gets
+    /// a record of each row, its fields by position. A varray gets at most its limit, and more
+    /// rows are ORA-22165 (measured on Oracle Database Free 23.26.4, of scalars and of records:
+    /// "given index [3] must be in the range of [1] to [2]").
     fn bulk_into_targets(&mut self, targets: &[Expr], rows: &[Vec<Bind>], at: Pos) -> Done<()> {
+        let width = self.bulk_targets_width(targets);
         for row in rows {
-            if row.len() != targets.len() {
+            if row.len() != width {
                 return Err(not_yet("a row whose columns are not one for each target of INTO"));
             }
         }
+        let records = match targets {
+            [t] => self.target_type(t).as_ref().and_then(record_elements),
+            _ => None,
+        };
         for (i, t) in targets.iter().enumerate() {
             let (ty, path) = self.bulk_target_type(t)?;
             let Type::Collection(c) = ty else { return Err(not_yet("a target of BULK COLLECT INTO which is no collection")) };
@@ -7768,8 +8116,16 @@ impl Machine<'_> {
             let take = overflow.map_or(rows.len(), |limit| limit as usize);
             let mut elements = Vec::with_capacity(take);
             for row in &rows[..take] {
-                let v = cell_value(&row[i])?;
-                elements.push(fitted_from_db(v, &c.element, c.not_null, at)?);
+                match &records {
+                    Some(rec) => {
+                        let mut fields = Vec::with_capacity(rec.fields.len());
+                        for (f, b) in rec.fields.iter().zip(row) {
+                            fields.push(bulk_fitted(cell_value(b)?, &f.data_type, f.not_null, at)?);
+                        }
+                        elements.push(Value::Record(fields));
+                    }
+                    None => elements.push(bulk_fitted(cell_value(&row[i])?, &c.element, c.not_null, at)?),
+                }
             }
             let value = Value::Collection(match c.kind {
                 CollectionKind::Associative { by_text: None } => {

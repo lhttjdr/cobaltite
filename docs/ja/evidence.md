@@ -819,7 +819,14 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 捕捉されない動的 PL/SQL ブロックのエラーは、そのブロックの ORA-06512 行と、外側の EXECUTE IMMEDIATE の行を持ちます（実測：ORA-01476 は二行）。
 - **動的 DML の RETURNING INTO。** 複数行を返すときは最初の行をターゲットに代入して TOO_MANY_ROWS を起こします。捕捉した SQLERRM は `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`、捕捉されないときは Oracle は `... rows (1)` を ORA-06512 行なしで返します（実測）。行がないときはターゲットは変わらず SQL%ROWCOUNT は 0 です（実測）。
 - **答えを使うカーソル FOR ループ。** データベースがあるときは暗黙レコードの列を DBMS_SQL の describe から得ます。答えだけのときは `columns` を持つ答えから得て（input.md、"PL/SQL インタープリター"）、それがなければループは拒否されます。
-- **まだ拒否するもの：** レコードのコレクションへの BULK COLLECT、USING・BULK COLLECT・INTO 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）。
+- **レコードのコレクションへの BULK COLLECT**（LR 23 第 13 章 "BULK COLLECT Clause"。2026-12-21 に Oracle Free 23.26.4 で実測）。ケースは bulk_records.toml にあります。
+  - レコードのコレクションへの `SELECT ... BULK COLLECT INTO`、`FETCH ... BULK COLLECT INTO ... [LIMIT n]`、`EXECUTE IMMEDIATE ... BULK COLLECT INTO ... [USING ...]` は各行をコレクションの一つのレコードにし、フィールドは位置の順に、代入と同じく変換されます。ネスト表、varray、PLS_INTEGER キーの連想配列は要素が置き換えられ、行がなければコレクションは空になります（`%ROWCOUNT` と `%FOUND` はスカラーの BULK COLLECT と同じ）。
+  - レコードのコレクションは SELECT INTO のレコードのターゲットです：列がフィールドより少ないか多いと、INTO リストの後のトークンの位置に ORA-00913 か ORA-00947。SELECT INTO のほかのターゲットと一緒だと PLS-00494 で、その位置に ORA-03056。FETCH のほかのターゲットと一緒だとその位置に PLS-00597、FETCH の位置に SQL Statement ignored。EXECUTE IMMEDIATE のほかのターゲットと一緒だと PLS-00597 と Statement ignored。明示カーソルまたは強いカーソル変数の行のフィールド数がレコードと違うと、FETCH の位置に PLS-00394 です（実測）。
+  - FETCH BULK COLLECT は明示カーソルの列の型を要素またはフィールドと照合します：NUMBER、DATE、RAW、ROWID、BOOLEAN の相互と BOOLEAN からテキストへは、最初のターゲットの位置に PLS-00386、FETCH の位置に SQL Statement ignored。テキストは NUMBER、DATE、RAW、ROWID に入り実行時に変換され、NUMBER、DATE、RAW、ROWID はテキストに入ります（実測）。
+  - 問合せの列がターゲットと違うカーソル変数：静的問合せで開いたときは、スカラーのコレクションへは ROWTYPE_MISMATCH ORA-06504。文字列で開いたときは、列が少ないと ORA-01007 `Reference to a variable not in SELECT clause.`、レコードのコレクションへ列が多いと型なしの ORA-00932。EXECUTE IMMEDIATE ... BULK COLLECT は列が少ないと ORA-01007、多いと型なしの ORA-00932 です（実測）。ほかの組合せは拒否します。
+  - 実行時：varray の上限を超える行は ORA-22165 `given index [N] must be in the range of [1] to [L]` で、スカラーでもレコードでも同じです。長すぎるテキストや RAW、短い VARCHAR2 への DATE は ORA-06502「Bulk Bind: Truncated Bind」、要素やフィールドの精度を超える NUMBER は ORA-06502「Bulk bind: Error in define」です（実測）。
+  - 拒否するもの：列を受け取れないフィールド（レコード、コレクション）を持つレコードのコレクション。BOOLEAN との間で変換される列（NUMBER は 0 で FALSE、それ以外で TRUE、BOOLEAN はテキストで 1 か 0、TRUE か FALSE、テキストの true、yes、Y、on、1 は TRUE、ほかのテキストは ORA-61800。実測）。ここでは行いません。変換できない値（Oracle では ORA-03302 の詳細付きの ORA-01722、ORA-01858、ORA-01465、ORA-61800）。
+- **まだ拒否するもの：** USING・BULK COLLECT・INTO 付きの静的な OPEN FOR 問合せ（Oracle の SQL パーサーは ORA-03049 で拒否します）。
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのブロック内のホスト表
@@ -950,10 +957,12 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 値がフィールドより少ない修飾式と `r()` では、残りのフィールドは初期値のままです。OTHERS はフィールドごとに変換されます：NUMBER のフィールドがあれば `r(OTHERS => 'x')` は ORA-06502 です。
   - %TYPE は型と NOT NULL を受け継ぎ、初期値は受け継ぎません。
 - **%ROWTYPE。** LR 23 第 5 章 "Using %ROWTYPE"、第 6 章 "Declaring Items using the %ROWTYPE Attribute"、第 7 章 "Cursor Variables and %ROWTYPE"、第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"。Oracle Free 23.26.4 で実測（2026-12-21）。
-  - 表またはビューの `T%ROWTYPE`、明示カーソルの `c%ROWTYPE`、カーソル変数の `v%ROWTYPE` はレコードで、フィールドの名前と型は `SELECT * FROM T` またはカーソルの問合せの列（別名も含む）と同じです：NUMBER は精度と位取り付き、VARCHAR2 と CHAR は長さ付き、DATE も同じです。ない表は表名の位置に PLS-00201、続いて行 0、列 0 に `PL/SQL: Compilation unit analysis terminated`。レコードにないフィールドはその位置に PLS-00302 で Statement ignored。弱い REF CURSOR と SYS_REFCURSOR は行型を持たず、`v%ROWTYPE` は変数の位置に PLS-00320 で、コンパイルを終わらせます。
+  - 表またはビューの `T%ROWTYPE`、明示カーソルの `c%ROWTYPE`、カーソル変数の `v%ROWTYPE` はレコードで、フィールドの名前と型は `SELECT * FROM T` またはカーソルの問合せの列（別名も含む）と同じです：NUMBER は精度と位取り付き、VARCHAR2 と CHAR は長さ付き、DATE、TIMESTAMP は秒の小数部の精度付き、RAW は長さ付き、ROWID と BOOLEAN も同じです（DBMS_SQL の型コード 180、23、11、252。実測）。ない表は表名の位置に PLS-00201、続いて行 0、列 0 に `PL/SQL: Compilation unit analysis terminated`。レコードにないフィールドはその位置に PLS-00302 で Statement ignored。弱い REF CURSOR と SYS_REFCURSOR は行型を持たず、`v%ROWTYPE` は変数の位置に PLS-00320 で、コンパイルを終わらせます。
   - データベースがないときは、`SELECT * FROM T` とカーソルの問合せの列を、入力の記述の `columns` 付きの答えから取ります（input.md、"PL/SQL インタープリター"）。その答えがなければ %ROWTYPE は理由付きで拒否します。カーソルの列は、それを最初に必要とする %ROWTYPE の位置で記述します。
   - 二つの %ROWTYPE レコード、またはカーソル FOR ループのレコードは、フィールドの種類と順序が同じなら互換です。名前、長さ、NUMBER の精度、CHAR か VARCHAR2 か、どの表かは関係しません。同じフィールドの種類の RECORD 型も %ROWTYPE と互換ですが、二つの TYPE RECORD 型は互換でないままです（LR 23 第 6 章 "Data Type Compatibility"、"Assigning One Record Variable to Another"）。フィールド数が違うか、NUMBER と VARCHAR2 が違うと、値の位置に PLS-00382、文の始まりに Statement ignored です。
   - SELECT INTO、RETURNING INTO、FETCH INTO は行を位置の順にレコードのフィールドへ入れ、代入と同じく変換します。フィールド数と、レコードがほかのターゲットと一緒にあるときのエラーは上の静的 SQL とカーソルにあります。INSERT ... RETURNING の DATE フィールドは NLS_DATE_FORMAT で読みます。弱いカーソル変数の FETCH でレコードと行の列数が違うと、FETCH の行で ORA-06504 です。
+  - ROWID は独自の型です（2026-12-21 に Oracle Free 23.26.4 で実測。ケースは rowtype.toml）：ROWID と VARCHAR2 は互いに代入でき、%ROWTYPE のレコードのフィールドとしても同じです。ROWID から RAW と RAW から ROWID は PLS-00382 で、ROWID のフィールドを持つ cursor%ROWTYPE は RAW のフィールドを持つレコードと互換ではありません。
+  - 型の合わない列の SELECT INTO は、SELECT リストのその列の位置に `PL/SQL: ORA-00932: expression is of data type X, which is incompatible with expected data type Y`、SQL Statement ignored 付きです：ROWID の列を RAW のフィールドへ（RAW は BINARY と呼ばれます）、RAW や NUMBER を ROWID へ、DATE や TIMESTAMP を NUMBER、RAW、ROWID へ、BOOLEAN を DATE や RAW へ。TIMESTAMP の列は DATE のフィールドに入り、DATE の列は TIMESTAMP のフィールドに午前 0 時として入ります。
 - **コンパイルのエラーと、Oracle が報告する位置。**
   - メソッド名の位置で PLS-00306：varray の DELETE(n)、連想配列の EXTEND と TRIM、式の中のプロシージャのメソッド、添字のない EXISTS。文としては文の先頭の位置です。関数のメソッドを文にするとそこで PLS-00221 です。EXISTS(TRUE) は式の先頭で PLS-00306 です。
   - varray、連想配列、レコード、レコードのネストした表の `=` は演算子の位置で PLS-00306、レコードの IS NULL はオペランドの位置です。
@@ -964,7 +973,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **拒否するもの：**
   - 連想配列の IS NULL と、コレクションと NULL の `=`：LR 23 はどちらも禁じ（"Collection Comparisons"）、Oracle は受け付けます（連想配列の IS NULL は FALSE）。
   - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
-  - レコードのコレクションへの BULK COLLECT（LR 23 第 13 章 "BULK COLLECT Clause"）、列が NUMBER、VARCHAR2、CHAR、DATE 以外の表の %ROWTYPE、`columns` 付きの答えがないときの %ROWTYPE。
+  - 列が NUMBER、VARCHAR2、CHAR、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN 以外の表の %ROWTYPE、数値やテキストを BOOLEAN のフィールドに入れること（Oracle は変換します）、`columns` 付きの答えがないときの %ROWTYPE。
   - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。
 
 <a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>

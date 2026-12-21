@@ -169,6 +169,11 @@ pub enum Type {
     /// RAW of this many bytes; a value is its hexadecimal characters in upper case (measured:
     /// RAW(3) := 'A1B2C3' has length 6 and rawtohex A1B2C3; RAW(3) := 'ABC' is 0ABC).
     Raw { size: u32 },
+    /// ROWID: a value is its characters, as a text; it is a type of its own, which RAW does not
+    /// fit and which does not fit RAW (measured on Oracle Free 23.26.4: PLS-00382 for ROWID and
+    /// RAW into one another, ORA-00932 for a ROWID column into a RAW field; a ROWID field of a
+    /// cursor%ROWTYPE is compatible with a VARCHAR2 field and not with a RAW one).
+    Rowid,
     Boolean,
     Date,
     /// TIMESTAMP with the digits of the fraction of its seconds, 6 if not given.
@@ -191,7 +196,7 @@ impl Type {
     pub fn family(&self) -> Family {
         match self {
             Type::Number { .. } | Type::Integer { .. } => Family::Number,
-            Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Family::Text,
+            Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } | Type::Rowid | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Family::Text,
             Type::Boolean => Family::Boolean,
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
@@ -214,7 +219,7 @@ impl Type {
     pub fn shape_tag(&self) -> String {
         match self {
             Type::Number { .. } | Type::Integer { .. } => "N".into(),
-            Type::Varchar2 { .. } | Type::Char { .. } => "T".into(),
+            Type::Varchar2 { .. } | Type::Char { .. } | Type::Rowid => "T".into(),
             // NCHAR and NVARCHAR2 fields are compatible with each other, and not with CHAR or
             // VARCHAR2 fields (measured on Oracle Free 23.26.4: PLS-00382 both ways).
             Type::Nvarchar2 { .. } | Type::Nchar { .. } => "NT".into(),

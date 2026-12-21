@@ -1732,13 +1732,18 @@ it goes to the answers of the description of the input; a statement without an a
   - A whole record or an associative array in a statement of SQL is PLS-00382 at its name, a
     nested table or varray of the block PLS-00642 at its name, each with no SQL Statement
     ignored; the compilation goes on.
+- ROWID is a type of its own: a ROWID and a VARCHAR2 go into each other, a ROWID and a RAW do not
+  (PLS-00382 in an assignment). SELECT INTO a record or variable of a column which does not fit
+  (a ROWID into a RAW, a RAW or NUMBER into a ROWID, a DATE into a NUMBER) is ORA-00932 at the
+  column; a DATE column goes into a TIMESTAMP field at midnight (measured on Oracle Free 23.26.4;
+  [evidence.md](evidence.md#plsql-records)).
 - Refused still: columns or variables of other types than numbers, texts, DATE, TIMESTAMP, RAW,
   ROWID, BOOLEAN, INTERVAL YEAR TO MONTH, INTERVAL DAY TO SECOND, UROWID, CLOB and NCLOB;
-  columns of other types than numbers, texts, DATE, NCHAR, NVARCHAR2 and INTERVALs into records;
-  BLOB columns (measured: into a RAW they give their bytes, and into a VARCHAR2 their bytes as
-  characters); a UROWID variable (measured: it takes only a valid rowid, ORA-01410 otherwise);
-  and errors of the compilation other than ORA-00904, PLS-00382, PLS-00642 and the counts of
-  targets.
+  columns of other types than numbers, texts, DATE, TIMESTAMP, RAW, ROWID, BOOLEAN, NCHAR,
+  NVARCHAR2 and INTERVALs into records; a number or a text into a BOOLEAN field; BLOB columns
+  (measured: into a RAW they give their bytes, and into a VARCHAR2 their bytes as characters); a
+  UROWID variable (measured: it takes only a valid rowid, ORA-01410 otherwise); and errors of the
+  compilation other than ORA-00904, ORA-00932, PLS-00382, PLS-00642 and the counts of targets.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
 Dynamic SQL", ch. 13 "BULK COLLECT Clause", ch. 14 "Explicit Cursor Declaration and Definition",
@@ -1769,6 +1774,20 @@ Attribute", "EXECUTE IMMEDIATE Statement", "Cursor FOR LOOP Statement"):
   associative array by VARCHAR2 key is PLS-00657. `EXECUTE IMMEDIATE ... BULK COLLECT INTO`
   works as well; `OPEN FOR` a static query with BULK COLLECT or INTO is refused because Oracle
   rejects it as SQL syntax (ORA-03049).
+- BULK COLLECT into a collection of records: `SELECT ... BULK COLLECT INTO`, `FETCH ... BULK
+  COLLECT INTO ... [LIMIT n]` and `EXECUTE IMMEDIATE ... BULK COLLECT INTO ... [USING ...]` make
+  each row one record of the collection, its fields by position.
+  - Errors of the compilation: fewer or more columns than fields is ORA-00913 or ORA-00947 (SELECT)
+    or PLS-00394 (FETCH of an explicit cursor or strong cursor variable); a collection of records
+    with another target is PLS-00494 (SELECT) or PLS-00597 (FETCH, EXECUTE IMMEDIATE); FETCH of
+    an explicit cursor whose column types do not fit is PLS-00386.
+  - Errors when it runs: a weak cursor variable opened FOR a string, or EXECUTE IMMEDIATE, with
+    fewer columns is ORA-01007, with more ORA-00932; more rows than a varray's limit is ORA-22165;
+    a value too long is ORA-06502 "Bulk Bind: Truncated Bind", a number beyond its precision
+    ORA-06502 "Bulk bind: Error in define".
+  - Refused: a field which is a record or a collection, a conversion to or from BOOLEAN, and a
+    value which does not convert ([evidence.md](evidence.md#plsql-cursors),
+    `tests/cases/bulk_records.toml`).
 - Dynamic SQL: `EXECUTE IMMEDIATE` with `INTO`, `USING [IN | OUT | IN OUT]`, `RETURNING INTO`,
   `BULK COLLECT INTO`, and a dynamic PL/SQL block; `OPEN cv FOR` a dynamic string; a `SELECT`
   with no `INTO` never runs. Repeated placeholder names are separate binds in a SQL statement and
@@ -1780,8 +1799,7 @@ Attribute", "EXECUTE IMMEDIATE Statement", "Cursor FOR LOOP Statement"):
 - With a database, cursors use real database cursors through `Sql::open`, `fetch`, `close`,
   `describe` and `execute_returning`; without one, the answers of the description give the rows
   of a query, and a dynamic statement is matched by its text and placeholders.
-- Refused still: BULK COLLECT into collections of records, `OPEN FOR` a static query with `USING`,
-  BULK COLLECT or INTO (Oracle rejects them as ORA-03049), and other cursor expression forms.
+- Refused still: `OPEN FOR` a static query with `USING`, BULK COLLECT or INTO (Oracle rejects them as ORA-03049), and other cursor expression forms.
 - Tests: `crates/cobaltite-plsql/tests/cases/cursors.toml`, checked against Oracle Database Free
   23.26.4, and `cursors_and_dynamic_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql).
 
@@ -1789,9 +1807,9 @@ Records and %ROWTYPE (LR 23, ch. 5, "Using %ROWTYPE"; ch. 6, "PL/SQL Collections
 ch. 14, "%ROWTYPE Attribute", "Record Variable Declaration"): a RECORD type and collections are
 those of ch. 6; `T%ROWTYPE` of a table or view, `c%ROWTYPE` of an explicit cursor and `v%ROWTYPE` of
 a strong REF CURSOR are records whose fields have the names and types of the columns (NUMBER,
-VARCHAR2, CHAR and DATE; NCHAR and NVARCHAR2, with the size in characters; INTERVAL YEAR TO
-MONTH and INTERVAL DAY TO SECOND, with the precision of years or days and fractional seconds); a
-weak REF CURSOR or SYS_REFCURSOR has no row type (PLS-00320 at the
+VARCHAR2, CHAR, DATE, TIMESTAMP, RAW, ROWID and BOOLEAN; NCHAR and NVARCHAR2, with the size in
+characters; INTERVAL YEAR TO MONTH and INTERVAL DAY TO SECOND, with the precision of years or days
+and fractional seconds); a weak REF CURSOR or SYS_REFCURSOR has no row type (PLS-00320 at the
 variable, which ends the compilation). Without a database the columns of `SELECT * FROM T` and of a
 cursor's query come from an answer with `columns` (above); without one, %ROWTYPE is refused with
 the reason. Two %ROWTYPE records, and a cursor FOR loop's record, are compatible when their fields

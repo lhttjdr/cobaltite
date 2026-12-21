@@ -603,6 +603,12 @@ impl Database for Oracle {
                 OracleType::NVarchar2(n) => (1, n as i64, None, None, true),
                 OracleType::IntervalYM(p) => (182, 0, Some(p as i64), Some(0), false),
                 OracleType::IntervalDS(d, f) => (183, 0, Some(d as i64), Some(f as i64), false),
+                // TIMESTAMP is 180 and BOOLEAN 252 (measured on Oracle Free 23.26.4); the
+                // fractional precision of a TIMESTAMP is in `precision`, and the size in bytes
+                // of the column, which only `col_maxlen` gives, is not told by the guides here
+                // for LATEST OCI attributes.
+                OracleType::Timestamp(n) => (180, 0, Some(i64::from(n)), None, false),
+                OracleType::Boolean => (252, 0, None, None, false),
                 // A FLOAT is a NUMBER whose scale is -127 (Table 8-13), for which SQLPRC and SQLPR2
                 // give different precisions (Pro*COBOL Programmer's Guide 10.2, 11-14, Table 11-4).
                 OracleType::Float(_) => {
