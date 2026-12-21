@@ -520,7 +520,7 @@ Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名�
 
 缓冲区，按外部数据类型：
 
-- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的缓冲区，格式与 EXEC SQL VAR 给出的相同（11-12 的 Table 11-2 为此指向第 4 章），VARCHAR 等的长度字段在缓冲区之内。所以未经强制转换的 NUMBER 列按 Oracle 的内部格式取出（11-14）。
+- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的缓冲区，格式与 EXEC SQL VAR 给出的相同（11-12 的 Table 11-2 为此指向第 4 章），VARCHAR 等的长度字段在缓冲区之内；在小端规则下这个长度字段按机器的字节序存放，与 EXEC SQL VAR 不同（见下文）。所以未经强制转换的 NUMBER 列按 Oracle 的内部格式取出（11-14）。
 - DECIMAL (7) 需要转换格式串：SELDFMT 或 BNDDFMT 中的地址处放 `PP.+SS` 或 `PP.-SS`，长度在 SELDFMTL 或 BNDDFMTL，给出精度和小数位数（11-7、11-8）。格式串只对它读取，因为手册说格式串只用于压缩十进制，负的小数位数会被拒绝。
 - 被拒绝：STRING (5) 和 CHARZ (97)，因为 Table 11-2 说它们只用于 EXEC SQL VAR；UNSIGNED (68)，因为该表写明不支持；DISPLAY (91)，因为 SQLDA 中没有它的小数位数。
 
@@ -539,6 +539,16 @@ Method 4 在这里的其他做法：
   - 类型不取自缓冲区的 USAGE：SQLADR 只给出地址。
   - COMP-5 的 SQLDA 字段和 COMP 的一样，能存放其字节容得下的任何值，所以 DESCRIBE 为允许 NULL 的列在 SELDVTYP 中设置的高位（11-8）也放得下。
   - 由 `crates/cobaltite-interp/tests/sql/cases.rs` 中的 `oracle_method_4_integer_byte_order` 固定，Java 运行时也运行它；连接数据库时由 `apps/cobaltite-cli/tests/oracle/method4mf.cbl` 固定，它是改用 COMP-5 和 Micro Focus 规则的 `method4.cbl`。
+- 这类缓冲区中 VARCHAR (9)、VARRAW (15)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的长度字段，同样按机器的字节序读写。
+  - Table 11-2（11-12）的注 2："Include the n-byte length field"。Pro*COBOL 把它声明为 `PIC S9(4) COMP`（10.2，4-21）。
+  - `COMP-5=yes` 时预编译器生成的项都是 COMP-5；`COMP-5=no` 时 "precompiled files generally do not run on Intel platforms"（Getting Started for Windows 10.2，2-2）。所以 SQLLIB 按机器的字节序读长度字段。
+  - 因此在 Micro Focus 规则下长度字段必须是 COMP-5。`CALL "SQLADR"` 的缓冲区如果是以 2 或 4 字节的 COMP、BINARY 或 COMP-4 项开头的组，不论其中存着什么，都在程序运行之前被拒绝：按字节交换读取时 256 会变成 1，而手册没有说明 `COMP-5=no` 时会怎样。
+  - 这里 `PIC X(n) VARYING` 的 -LEN 是 COMP，因为 COMP5 选项被拒绝（见“COMP5 与 FORMAT”），所以在这些规则下交给 `CALL "SQLADR"` 的 VARYING 项同样被拒绝。
+  - EXEC SQL VAR 仍是高位字节在前：没有页面说明 `COMP-5=yes` 是否转换程序自己声明的长度字段（"potential host variables"）。
+- FLOAT (4) 的缓冲区是程序的 COMP-1 或 COMP-2（Table 11-2，11-12）：IBM 规则下是十六进制浮点，Micro Focus 规则下是二进制浮点（`run.floating-point`）。
+  - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system"（10.2，11-14）。
+  - 2026-12-22 之前在所有规则下都按二进制浮点读取。
+- 两者都由 `crates/cobaltite-interp/tests/sql/cases.rs` 中的 `oracle_method_4_length_fields` 和 `oracle_method_4_float` 固定。Java 运行时运行前者；它还完全不能读取 COMP-1 和 COMP-2 的宿主变量，所以后者被列为尚未支持。
 - 未决：SQLDA 自身的字段（SQLDNUM、SELDV、SELDVLN 等）按其 USAGE 读取，所以小端规则下 COMP 的 SQLDA 也能工作，尽管 11-3 的同一条注释要求那里用 COMP5。这类平台上真正的 SQLLIB 很可能会读错；没有页面说明它的行为，所以这里比 SQLLIB 宽松。
 - 占位符个数不等于 SQLDNUM 时的 OPEN 或 EXECUTE 会被拒绝，因为手册没有说此时会怎样。
 - 曾在一份 Method 4 字段简表中出现的 SELLN、SELTYP、SELPREC、SELSCL、SELNUL 和 SELNAM，不在 Programmer's Guide 8.0.5 至 26 的任何 Method 4 SQLDA 中：SELTYP、SELPREC、SELLEN 和 SELNAME 是 ANSI 动态 SQL 的项（10-6），SELSCL 和 SELNUL 根本没有出现。

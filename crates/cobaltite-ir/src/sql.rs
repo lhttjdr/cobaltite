@@ -1354,7 +1354,39 @@ impl Lowerer<'_> {
             indicator_name_max: optional("I-MAX-VNAMEL")?,
             indicator_name_len: optional("I-CUR-VNAMEL")?,
             is_little: self.rules.is_little_endian,
+            binary_floats: self.rules.has_binary_floats,
         })
+    }
+
+    /// `CALL "SQLADR" USING buffer address` of Pro*COBOL with little-endian rules: a buffer which
+    /// is a group whose first item is COMP, BINARY or COMP-4 of 2 or 4 bytes, as `PIC X(n)
+    /// VARYING` and the buffers of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW
+    /// (95) are, is refused, whatever its length holds. SQLLIB reads those length fields in the
+    /// order of the bytes of the machine (see `OracleSqlda::is_little`), and a COMP one is
+    /// big-endian here: with `COMP-5=no` "precompiled files generally do not run on Intel
+    /// platforms" (Getting Started for Windows 10.2, 2-2), so what happens is not told.
+    pub(crate) fn sqladr_buffer(&self, arguments: &[Argument], s: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() || !self.rules.is_little_endian {
+            return Ok(());
+        }
+        let Some(id) = arguments.first().and_then(|a| a.place.item) else { return Ok(()) };
+        let items = &self.program.items;
+        let mut first = id;
+        while let Some(&child) = items[first].children.first() {
+            first = child;
+        }
+        let size = items[first].layout.map(|l| l.size).unwrap_or(0);
+        if first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4) {
+            return error(
+                s,
+                format!(
+                    "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, which needs COMP-5; with COMP-5=no \"precompiled files generally do not run on Intel platforms\" (Pro*COBOL Getting Started for Windows 10.2, 2-2)",
+                    items[id].name.as_deref().unwrap_or("FILLER"),
+                    items[first].name.as_deref().unwrap_or("FILLER")
+                ),
+            );
+        }
+        Ok(())
     }
 
     /// The text after a word in PREPARE or EXECUTE IMMEDIATE.
@@ -1562,7 +1594,7 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: {}, as the length of FLOAT has to be 4 or 8 (Pro*COBOL Programmer's Guide 10.2, Table 4-12 on 4-36)", text_of(s)));
             }
         }
-        Ok(Some(VarType { kind, length, precision, scale, conv_buffer }))
+        Ok(Some(VarType { kind, length, precision, scale, conv_buffer, little_prefix: false }))
     }
 
     fn var_number(&self, node: &Rc<Tree>, what: &str) -> Result<u64> {

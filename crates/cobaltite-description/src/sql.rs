@@ -713,8 +713,12 @@ fn oracle_date_of(bytes: &[u8]) -> Result<String, String> {
 /// of VARCHAR and the like is in the buffer (its note 2).
 /// `format`: the precision and scale of the conversion format string in SELDFMT or BNDDFMT, which
 /// is only for packed decimals (11-7, 11-8).
-fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) -> Result<(External, Kind), String> {
-    let text = |kind| Ok((External { kind, length: None, precision: None, scale: None, conv_buffer: None }, Kind::Text));
+/// `is_little`: the length field of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW
+/// (95) is in the order of the bytes of the machine, see `OracleSqlda::is_little`.
+/// `binary_floats`: FLOAT (4) is COMP-1 or COMP-2 of the program, "the length of COMP-1 numbers
+/// on your system" (11-14): binary, or hexadecimal with the rules of IBM.
+fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>, is_little: bool, binary_floats: bool) -> Result<(External, Kind), String> {
+    let text = |kind| Ok((External { kind, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: is_little }, Kind::Text));
     match code {
         7 => {
             let Some((precision, scale)) = format else {
@@ -727,7 +731,7 @@ fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) 
                 return Err(format!("{field}: a packed decimal of {precision} digits has {} bytes, not {len}", precision / 2 + 1));
             }
             let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true, signs: Signs::Ascii };
-            Ok((External { kind: ExternalType::Decimal, length: None, precision: Some(precision as i64), scale: Some(scale as i64), conv_buffer: None }, Kind::Number(number)))
+            Ok((External { kind: ExternalType::Decimal, length: None, precision: Some(precision as i64), scale: Some(scale as i64), conv_buffer: None, little_prefix: false }, Kind::Number(number)))
         }
         2 => text(ExternalType::Number),
         6 => text(ExternalType::Varnum),
@@ -741,11 +745,13 @@ fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) 
         95 => text(ExternalType::LongVarraw),
         4 => {
             let floating = match len {
-                4 => Floating::Short,
-                8 => Floating::Long,
+                4 if binary_floats => Floating::Short,
+                8 if binary_floats => Floating::Long,
+                4 => Floating::HexadecimalShort,
+                8 => Floating::HexadecimalLong,
                 _ => return Err(format!("not supported: {field} is {len} for the external datatype 4 (FLOAT), which is COMP-1 or COMP-2: 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)")),
             };
-            Ok((External { kind: ExternalType::Float, length: None, precision: None, scale: None, conv_buffer: None }, Kind::Floating(floating)))
+            Ok((External { kind: ExternalType::Float, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: false }, Kind::Floating(floating)))
         }
         5 | 97 => Err(format!("not supported: the external datatype {code} in {field}, which is \"for use in an EXEC SQL VAR statement only\" (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)")),
         68 => Err(format!("not supported: the external datatype 68 (UNSIGNED) in {field}, which Table 11-2 on 11-12 has as \"not supported\"")),
@@ -930,11 +936,16 @@ fn decimal_at_scale(n: Decimal, scale: i32) -> Option<Decimal> {
 }
 
 /// The signed number in the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, in
-/// the order of the bytes of `PIC S9(4) COMP`: the high-order byte first (G 4-21).
-fn signed_prefix(bytes: &[u8]) -> i64 {
+/// the order of the bytes of `PIC S9(4) COMP`: the high-order byte first (G 4-21), or the
+/// lowest first if `little` (the buffers of Method 4 on a little-endian machine, see
+/// `External::little_prefix`).
+fn signed_prefix(bytes: &[u8], little: bool) -> i64 {
     let mut n = 0i64;
-    for &b in bytes {
-        n = (n << 8) | i64::from(b);
+    let mut take = |b: u8| n = (n << 8) | i64::from(b);
+    if little {
+        bytes.iter().rev().for_each(|&b| take(b));
+    } else {
+        bytes.iter().for_each(|&b| take(b));
     }
     let bits = bytes.len() * 8;
     if bits < 64 && n & (1i64 << (bits - 1)) != 0 {
@@ -943,11 +954,16 @@ fn signed_prefix(bytes: &[u8]) -> i64 {
     n
 }
 
-fn write_prefix(n: i64, bytes: &mut [u8]) {
+fn write_prefix(n: i64, bytes: &mut [u8], little: bool) {
     let mut n = n;
-    for b in bytes.iter_mut().rev() {
+    let mut put = |b: &mut u8| {
         *b = n as u8;
         n >>= 8;
+    };
+    if little {
+        bytes.iter_mut().for_each(&mut put);
+    } else {
+        bytes.iter_mut().rev().for_each(&mut put);
     }
 }
 
@@ -2461,7 +2477,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         if all.len() < k {
                             return wrong(format!("{} has {} bytes, but {} needs a {k}-byte length field", self.m.name(p), all.len(), e.kind.name()));
                         }
-                        let n = signed_prefix(&all[..k]);
+                        let n = signed_prefix(&all[..k], e.little_prefix);
                         let cap = all.len() - k;
                         if n < 0 || n as usize > cap {
                             return wrong(format!("the length field of {} is {n}, which is not from 0 to {cap}", self.m.name(p)));
@@ -2859,7 +2875,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             written(self.number(&p)?)
                         }
                         other => {
-                            let (e, kind) = match method4_type(other, len as usize, &format!("BNDDVTYP({j})"), self.method4_format(d, j, "BND", other)?) {
+                            let (e, kind) = match method4_type(other, len as usize, &format!("BNDDVTYP({j})"), self.method4_format(d, j, "BND", other)?, d.is_little, d.binary_floats) {
                                 Ok(t) => t,
                                 Err(why) => return wrong(why),
                             };
@@ -2953,7 +2969,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         self.give(what.clone(), &p, value)?;
                     }
                     other => {
-                        let (e, kind) = match method4_type(other, len as usize, &format!("SELDVTYP({j})"), self.method4_format(d, j, "SEL", other)?) {
+                        let (e, kind) = match method4_type(other, len as usize, &format!("SELDVTYP({j})"), self.method4_format(d, j, "SEL", other)?, d.is_little, d.binary_floats) {
                             Ok(t) => t,
                             Err(why) => return wrong(why),
                         };
@@ -3382,7 +3398,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             let fill = if e.kind.is_raw() { 0 } else { b' ' };
             let bytes = self.m.bytes_mut(p)?;
-            write_prefix(data.len() as i64, &mut bytes[..prefix]);
+            write_prefix(data.len() as i64, &mut bytes[..prefix], e.little_prefix);
             bytes[prefix..prefix + data.len()].copy_from_slice(&data);
             bytes[prefix + data.len()..].fill(fill);
             return Ok(());
@@ -4649,7 +4665,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Some(95) => ExternalType::LongVarraw,
             _ => return host.clone(),
         };
-        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None }), ..host.clone() }
+        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None, little_prefix: false }), ..host.clone() }
     }
 
     fn ansi_external(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
