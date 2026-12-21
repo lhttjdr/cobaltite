@@ -2,7 +2,7 @@
 id: T0122
 title: "MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests"
 owner: procobol-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: L
 estimate_h: 2.5
@@ -19,7 +19,7 @@ claims: [Pro*COBOL/COBSQL directive handling in crates/cobaltite-rules options, 
   - docs/{,zh/,ja/}compatibility.md: #cobsql-of-micro-focus
 evidence: []
 commits: [6d7c63965, 3b9e86e69]
-updated: 2026-12-22 08:28
+updated: 2026-12-22
 ---
 
 ## Brief

@@ -109,6 +109,10 @@ One row per finished or dropped task, appended by the PM.
 | T0167 | grammar | M | 1.5 | 1.00 | 0.67 | 2 | review found unapplied -INC still running; TRUNCINC |
 | T0171 | runtime | S | 0.4 | 0.32 | 0.79 | 3 | leak via pointer arithmetic found in review |
 | T0169 | runtime | M | 1.5 | 1.05 | 0.70 | 4 | wider MF search in parallel; PM exemption bug (literal at 72) |
+| T0102 | grammar+research | L | 7 | 2.48 | 0.35 | 5 | research split out and run in parallel; one fix round |
+| T0122 | procobol | L | 2.5 | 0.78 | 0.31 | 3 | half-run hole in $SET found in review; part of the plan moved to T0162/T0163 |
+| T0174 | runtime | S | 0.6 | 0.63 | 1.06 | 3 | described-routine decision mid-task; EC2 stop |
+| T0175 | runtime | M | 1.2 | 0.75 | 0.63 | 3 | research (T0172) settled scope; IBM ✔ downgraded in review |
 
 ## Retrospectives
 
@@ -166,3 +170,7 @@ Batch 194 (5 tasks) green on the first full run: 2385 passed, NIST 0 different; 
 ### 2026-12-22 batch 195 retrospective
 
 Batch 195 (T0167, T0171, T0169) green on the first run, 2396 passed; one merge-induced compile fix (columns_for arity), caught early by T0102's own merge and relayed. Median |factor−1| of the 3: 0.30 (194: 0.49). Review rounds still dominate actual time (T0169 four rounds, one caused by a PM-decided exemption that was not checked against continued literals). Change: before deciding an exemption myself, ask the reviewer to check it against the edge-input list in the same round instead of after the fix.
+
+### 2026-12-22 batch 196 retrospective
+
+Batch 196 (T0102, T0122, T0174, T0175) green on the first run, 2419 passed, NIST unchanged; no conflicts. Median |factor−1| of the 4: 0.51 (195: 0.30). Large tasks were overestimated again (T0102 0.35, T0122 0.31) because research was split off and part of the scope moved to follow-up tasks; small CICS tasks keep landing near 1.0 because review finds a leak each round. The EC2 box stopping at its 3 h limit (07:13) cost about 1.5 h of wall time with four tasks waiting; the stale id file made the restart fail once. Change: L tasks whose research is a separate task get the factor of their kind after the split (≈0.4); before a long round, check the box's remaining time and plan the batch to finish inside it.

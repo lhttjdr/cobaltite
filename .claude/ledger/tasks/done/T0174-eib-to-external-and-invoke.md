@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.6
 actual_min: 38
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0174-eib-external
 branch: t0174-eib-external
 started: 2026-12-22 06:44
@@ -16,7 +16,7 @@ depends: [T0171]
 claims: [crates/cobaltite-interp/src/cics.rs eib_arguments, crates/cobaltite-native cbl_eib_arguments, crates/cobaltite-ir/src/cics.rs]
 evidence: [APR SC34-7402-00 pp. 38-39]
 commits: [1b119d426, 10577fa05]
-updated: 2026-12-22 08:24
+updated: 2026-12-22
 ---
 
 ## Brief

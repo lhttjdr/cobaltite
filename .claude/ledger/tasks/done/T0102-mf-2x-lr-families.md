@@ -2,7 +2,7 @@
 id: T0102
 title: "MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: L
 estimate_h: 7
@@ -20,7 +20,7 @@ claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagram
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
 commits: [258078433, 8e5d6cc9a, f5f0d68cf]
-updated: 2026-12-22 07:12
+updated: 2026-12-22
 ---
 
 ## Brief

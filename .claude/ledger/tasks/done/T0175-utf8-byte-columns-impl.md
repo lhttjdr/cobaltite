@@ -9,14 +9,14 @@ started: 2026-12-22 06:44
 finished: 2026-12-22 08:25
 actual_min: 45
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0175-utf8-bytes
 branch: t0175-utf8-bytes
 depends: [T0169]
 claims: [crates/cobaltite-cobol/src/{util,program_area}.rs, crates/cobaltite-core dialect counts_bytes, apps/cobaltite-cli/src/format.rs, apps/cobaltite-cli/tests/{input,format}.rs, crates/cobaltite-parser/tests/issues.rs github_30, docs input.md formatter.md evidence.md compatibility.md]
 evidence: [SC28-3117-01 p. 648, SC28-3118-01 pp. 201/205, VC 12 en qEqyn_rdUHZxTI1S~ofKyA, HRLHLHINTR01U008, glossary UlZubuEfG3a7MzmmzMWEYg, cobc 3.2 measurements]
 commits: [f23c7bd61, 973ab5c0e, a169e74c2]
-updated: 2026-12-22 08:30
+updated: 2026-12-22
 ---
 
 ## Brief
