@@ -12,9 +12,15 @@
 set -euo pipefail
 
 if ! command -v odbcinst >/dev/null || ! dpkg -s odbc-postgresql >/dev/null 2>&1 || ! command -v psql >/dev/null; then
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q unixodbc unixodbc-dev postgresql odbc-postgresql >/dev/null
+    if ! sudo -n DEBIAN_FRONTEND=noninteractive apt-get install -y -q unixodbc unixodbc-dev postgresql odbc-postgresql >/dev/null 2>&1; then
+        echo "Skipped: the tests through ODBC, as unixODBC, PostgreSQL or psqlODBC is missing and could not be installed"
+        exit 0
+    fi
 fi
-sudo systemctl start postgresql
+if ! sudo -n systemctl start postgresql 2>/dev/null; then
+    echo "Skipped: the tests through ODBC, as PostgreSQL could not be started"
+    exit 0
+fi
 if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'cobaltite'" | grep -q 1; then
     sudo -u postgres psql -qc "CREATE ROLE cobaltite LOGIN PASSWORD 'cobaltite'"
 fi

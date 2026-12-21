@@ -2228,15 +2228,14 @@ What executes the procedures, as `plsql` does for Pro\*COBOL:
 - `"database"`: the database, through `CALL` or `EXECSP`.
 - `"interpreter"`: Cobaltite's T-SQL interpreter, only with a versioned kind such as `"sqlserver:2022"`.
 - `"mock"`: the answers of the file.
-- The name of this key is still to be chosen with the T-SQL interpreter.
+- The key is `tsql`: `tsql = "database" | "interpreter" | "mock"`.
 
 Which database checks it:
 
 - PostgreSQL with psqlODBC and unixODBC: open, so it can run on the build machine; first. `WHERECURRENT`, which PostgreSQL and MySQL need, holds on Linux too.
   - Its page is in the Linux/UNIX book of Visual COBOL 12.0 (hff1742952527287 of `visualcoboleclux_ug_120`), with no note of the platform.
   - The note "本トピックは Windows 環境にのみ該当します" (this topic applies to Windows only) is shown on the Japanese page of Visual COBOL and Enterprise Developer 4.0 (GUID-DC52546D). From 5.0 to 11.0 it is inside an HTML comment, not shown; the Japanese pages of 9.0 and the English pages of 5.0 to 12.0 do not have it. The later manuals win.
-- SQL Server, Microsoft's container for Linux with its ODBC driver: for T-SQL and the rules of SQL Server.
-- Db2 Community Edition: later.
+- SQL Server, MySQL and Db2 are not checked against a database (decision of 2026-12-22): their kinds stay ◐, "not checked against a database".
 - The Java translation uses each database's JDBC driver, as Pro\*COBOL does, and the cross-check tests keep it equal to the Rust side. `DBMAN=JDBC` itself, OpenESQL's own JVM path, stays refused.
 
 ##### What runs through ODBC
@@ -2257,7 +2256,7 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
 - `SELECT INTO`: one row; none is 100; more than one keeps the first, with the rules of `CHECKSINGLETON` above (HRDBRHSQLO0B). Test `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`.
 - `DECLARE CURSOR` of a query, `OPEN`, `FETCH` (forward, one row) and `CLOSE`. After the last row `FETCH` is 100 (HRDBRHESQL0I).
 - SQLCODE and SQLSTATE come from the diagnostics of the driver as said above: `01` is 1, another class -10000, `IM` refused (test `sqlcode_of_sqlstate_fne1742952527671`). The message goes to `SQLERRMC` and `MFSQLMESSAGETEXT`. An error without a diagnostic record is -10000, "Unable to retrieve ODBC error", with no SQLSTATE.
-- Host variables go to the driver as text: a numeric one as `SQL_DECIMAL` of its digits, another as `SQL_VARCHAR`, NULL by its indicator. Columns come back as text (`SQL_C_CHAR`): a number by its digits, a date, a time and a timestamp as such, which [Dates and times](#dates-and-times) puts into `PIC X`. A binary column is refused yet.
+- Host variables go to the driver as text, NULL by its indicator. No page we have tells the SQL type which OpenESQL binds a `PIC X` host variable with under `PICXBINDING=DEFAULT`, nor its spaces at the end; Cobaltite sends the text without them, which is its own choice and not checked against a page. `PICXBINDING` other than `DEFAULT` is refused, and so is a `COMP-1` or `COMP-2` host variable, which is not bound as `SQL_DOUBLE` yet. `CLOSE` of a cursor which is not open, or which `COMMIT` or `ROLLBACK` closed, is refused as `FETCH` is: the pages give no SQLCODE for it. A value longer than the buffer of `SQLGetData` comes in pieces. Columns come back as text (`SQL_C_CHAR`): a number by its digits, a date, a time and a timestamp as such, which [Dates and times](#dates-and-times) puts into `PIC X`. A binary column is refused yet.
 - Refused before the driver is asked: an unsigned packed decimal host variable (uie1742952528511); `ALLOWNULLCHAR` with `kind = "postgresql"` (HRDBRHSQLO04); `INIT=PROT` and `INIT=P`; a statement of Pro\*COBOL, which needs `kind = "oracle"`; OpenESQL with `kind = "oracle"`. Test `open_esql_through_odbc_without_a_driver_bcj1764777205979`.
 - `INIT=S` and `INIT=X` are refused for every run (test `other_options_of_open_esql`).
 - Not yet, and refused: dynamic SQL, `CALL` and the other statements of stored procedures, host tables, scrollable cursors and `FETCH` other than forward, `WHERE CURRENT OF`, `AT`, `GET NEXT RESULT SET`, the statements of OpenESQL which are not SQL (such as `SET CONNECTION`, `BEGIN TRAN`, `QUERY ODBC`), the statement prefixes (they are not parsed yet), binary columns and the rest of the table of host variables, and the Java translation.

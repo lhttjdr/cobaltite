@@ -1433,15 +1433,14 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `"database"`：数据库，通过 `CALL` 或 `EXECSP`。
 - `"interpreter"`：Cobaltite 的 T-SQL 解释器，只用于带版本的 kind，如 `"sqlserver:2022"`。
 - `"mock"`：文件中的答案。
-- 这个键的名称还要和 T-SQL 解释器一起决定。
+- 这个键是 `tsql`：`tsql = "database" | "interpreter" | "mock"`。
 
 由哪个数据库来检验：
 
 - PostgreSQL，配 psqlODBC 和 unixODBC：开源，可以在构建机上运行；最先做。PostgreSQL 和 MySQL 需要的 `WHERECURRENT` 在 Linux 上也成立。
   - 它的页面在 Visual COBOL 12.0 的 Linux/UNIX 手册中（`visualcoboleclux_ug_120` 的 hff1742952527287），没有关于平台的说明。
   - “本トピックは Windows 環境にのみ該当します”（本主题只适用于 Windows）这条说明在 Visual COBOL 和 Enterprise Developer 4.0 的日文页面（GUID-DC52546D）上是显示的。从 5.0 到 11.0 它在 HTML 注释里，不显示；9.0 的日文页面和 5.0 至 12.0 的英文页面都没有它。以较新的手册为准。
-- SQL Server，Microsoft 的 Linux 容器及其 ODBC 驱动：用于 T-SQL 和 SQL Server 的规则。
-- Db2 Community Edition：以后。
+- SQL Server、MySQL 和 Db2 不与数据库核对（2026-12-22 的决定）：它们的 kind 保持 ◐，“未与数据库核对”。
 - Java 翻译与 Pro\*COBOL 一样使用各数据库的 JDBC 驱动，交叉检验测试让它与 Rust 一侧保持一致。OpenESQL 自己的 JVM 路径 `DBMAN=JDBC` 仍然被拒绝。
 
 ##### 通过 ODBC 运行的内容
@@ -1462,7 +1461,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`。
 - 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（向前，一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
 - SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
-- 宿主变量以文本交给驱动程序：数值型按其数字作为 `SQL_DECIMAL`，其他作为 `SQL_VARCHAR`，NULL 由指示变量给出。列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`。二进制列暂时被拒绝。
+- 宿主变量以文本交给驱动程序，NULL 由指示变量给出。我们手头的页面都没有说明 `PICXBINDING=DEFAULT` 下 OpenESQL 用哪种 SQL 类型绑定 `PIC X` 宿主变量，也没有说明末尾空格如何处理；Cobaltite 去掉末尾空格后发送，这是它自己的选择，未经页面核对。`PICXBINDING` 不是 `DEFAULT` 时被拒绝；`COMP-1` 或 `COMP-2` 宿主变量也被拒绝，因为还没有以 `SQL_DOUBLE` 绑定。对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE`，与 `FETCH` 一样被拒绝：页面没有给出它的 SQLCODE。长于 `SQLGetData` 缓冲区的值分段读取。列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`。二进制列暂时被拒绝。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`INIT=PROT` 和 `INIT=P`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
 - 尚未实现、因而被拒绝：动态 SQL，`CALL` 和存储过程的其他语句，宿主表，可滚动游标和向前以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译。

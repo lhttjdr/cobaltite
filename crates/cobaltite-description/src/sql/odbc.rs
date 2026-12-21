@@ -151,6 +151,14 @@ pub fn sqlcode_of(state: &str) -> Option<i32> {
     }
 }
 
+/// A value of a keyword of a connection string: in braces, with each `}` doubled, when it has a
+/// character which would end it or a space at either end ("attribute-value" of SQLDriverConnect in
+/// the ODBC 3 reference: "{[]}(),;?*=!@" are special, and a value in braces may hold them).
+pub fn attribute(value: &str) -> String {
+    let special = value.chars().any(|c| "[]{}(),;?*=!@".contains(c)) || value.starts_with(' ') || value.ends_with(' ');
+    if special { format!("{{{}}}", value.replace('}', "}}")) } else { value.to_string() }
+}
+
 /// The text for the driver: that of `bound`, with `?` for each of its bind variables `:1`, `:2`
 /// and so on, which are in their order in a statement of SQL.
 pub fn with_markers(bound: &str) -> String {
@@ -321,7 +329,7 @@ pub fn connect_form(text: &str, host: HostText<'_>, default: Option<&str>, serve
     };
     let login = |mut connection: String, user: &str, password: &str| {
         if !user.trim().is_empty() && user.trim() != "/" {
-            connection.push_str(&format!(";UID={};PWD={}", user.trim(), password.trim()));
+            connection.push_str(&format!(";UID={};PWD={}", attribute(user.trim()), attribute(password.trim())));
         }
         connection
     };
@@ -398,6 +406,17 @@ mod tests {
         assert_eq!(with_markers("INSERT INTO T VALUES (:1, ':2', :2)"), "INSERT INTO T VALUES (?, ':2', ?)");
         assert_eq!(with_markers("SELECT A FROM T WHERE B = :1 AND C = \"x:1\""), "SELECT A FROM T WHERE B = ? AND C = \"x:1\"");
         assert_eq!(with_markers("SELECT A::INT FROM T"), "SELECT A::INT FROM T");
+    }
+
+    /// A user or password with `;`, `=` or braces goes in braces, `}` doubled (SQLDriverConnect,
+    /// ODBC 3 reference), so that it does not end the value or add a keyword.
+    #[test]
+    fn user_and_password_in_braces_bcj1764777205979() {
+        assert_eq!(attribute("Secret"), "Secret");
+        assert_eq!(attribute("a;DSN=x"), "{a;DSN=x}");
+        assert_eq!(attribute("p}w{"), "{p}}w{}");
+        let host: HostText<'_> = &|_: &str| Ok("u.p;w=1".into());
+        assert_eq!(connect_form("CONNECT TO 'PG1' USER :U", host, None, Server::PostgreSql), to("DSN=PG1;UID=u;PWD={p;w=1}", "DEFAULT", false));
     }
 
 

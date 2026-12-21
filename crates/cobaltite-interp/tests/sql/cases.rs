@@ -4843,6 +4843,12 @@ fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
     assert!(result.as_ref().unwrap_err().contains("a CONNECT which names no data source, as [database] of the description of the input has no connect"), "{result:?}");
     let (_, result) = run("SQL{SELECT A INTO :UP FROM T}.");
     assert!(result.as_ref().unwrap_err().contains("the unsigned packed decimal host variable UP, as \"OpenESQL doesn't support using unsigned packed decimal host variables\" (uie1742952528511"), "{result:?}");
+    // COMP-1 and COMP-2 are not bound as SQL_DOUBLE yet (uie1742952528511).
+    let (_, result) = run("SQL{INSERT INTO T VALUES (:F2)}.");
+    assert!(result.as_ref().unwrap_err().contains("the floating-point host variable F2, which is not bound as SQL_DOUBLE yet"), "{result:?}");
+    // PICXBINDING other than DEFAULT: no page tells what a PIC X host variable binds with ODBC.
+    let (_, result) = with_sql_directive("SQL(PICXBINDING=PAD)", toml, "SQL{DELETE FROM T}.");
+    assert!(result.as_ref().unwrap_err().contains("PICXBINDING other than DEFAULT"), "{result:?}");
     // A data source which is not there: the driver manager refuses it (IM002), or this was built
     // without ODBC.
     let (_, result) = run("SQL{CONNECT TO 'COBALTITE_NO_SUCH_DSN' USER 'A.B'}.");
@@ -4940,4 +4946,9 @@ fn select_into_and_cursors_through_odbc_hrdbrhsqlo0b() {
         +0000000100 02000\n";
     let (out, result) = odbc_outcome(&toml, procedure, &c);
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // CLOSE of a cursor which is not open has no SQLCODE on the pages (hqm1742952528237).
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DECLARE C2 CURSOR FOR SELECT 1} SQL{CLOSE C2}.";
+    let (_, result) = odbc_outcome(&toml, procedure, &c);
+    assert!(result.as_ref().unwrap_err().contains("CLOSE of the cursor C2, which is not open"), "{result:?}");
 }

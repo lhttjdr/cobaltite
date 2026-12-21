@@ -42,6 +42,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if server == Some(crate::Server::PostgreSql) && s.open_esql.is_some_and(|o| o.allow_null_char) {
             return wrong(format!("not supported: ALLOWNULLCHAR with kind = \"postgresql\", as PostgreSQL does not take NUL in CHAR, which ALLOWNULLCHAR sends (HRDBRHSQLO04): {text}"));
         }
+        // PICXBINDING other than DEFAULT changes the spaces at the end of what a PIC X host variable
+        // sends, and its SQL type; what each value binds with ODBC no page we have tells.
+        if s.open_esql.is_some_and(|o| o.picx_binding_not_default) {
+            return refuse("PICXBINDING other than DEFAULT, as no page we have tells with what type and spaces each value binds a PIC X host variable");
+        }
         if s.at.is_some() {
             return refuse("AT");
         }
@@ -60,6 +65,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // uie1742952528511 of Visual COBOL 12.0, HRDBRHESQL13 of 11.0).
         for h in hosts.iter().copied().chain(&s.into) {
             if let HostValue::Item(p) = &h.value {
+                // COMP-1 and COMP-2 would go as the decimal text of their value, which is not the
+                // SQL_DOUBLE of such a host variable (SQL Data Types, uie1742952528511).
+                if let Kind::Floating(_) = self.m.kind(p) {
+                    return refuse(&format!("the floating-point host variable {}, which is not bound as SQL_DOUBLE yet", h.name.trim_start_matches(':')));
+                }
                 if let Kind::Number(n) = self.m.kind(p) {
                     if matches!(n.repr, Repr::UnsignedPacked) || matches!(n.repr, Repr::Packed) && !n.signed {
                         return wrong(format!("not supported: the unsigned packed decimal host variable {}, as \"OpenESQL doesn't support using unsigned packed decimal host variables\" (uie1742952528511 of Visual COBOL 12.0): {text}", h.name.trim_start_matches(':')));
@@ -213,6 +223,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::Fetch { .. } => refuse("FETCH other than FETCH NEXT of one row"),
             SqlAction::Close { .. } => {
+                // As with FETCH: CLOSE of a cursor which was never opened, or which COMMIT or
+                // ROLLBACK closed, has no SQLCODE on the pages of OpenESQL (hqm1742952528237).
+                let k = key.expect("it is a cursor");
+                if self.session.open.get(&k).is_none_or(|o| o.ended_by.is_some()) {
+                    return wrong(format!("not supported: CLOSE of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
+                }
                 let cursor = cursor.expect("it is a cursor");
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 db.close(&cursor);

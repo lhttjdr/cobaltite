@@ -1434,15 +1434,14 @@ SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
 - `"database"`：データベースが、`CALL` か `EXECSP` を通して。
 - `"interpreter"`：Cobaltite の T-SQL インタプリタ。`"sqlserver:2022"` のようなバージョン付きの kind だけです。
 - `"mock"`：ファイルの回答。
-- このキーの名前は T-SQL インタプリタと一緒に決めます。
+- このキーは `tsql` です：`tsql = "database" | "interpreter" | "mock"`。
 
 どのデータベースで確かめるか：
 
 - PostgreSQL と psqlODBC、unixODBC：オープンなのでビルド マシンで動かせます。最初です。PostgreSQL と MySQL に要る `WHERECURRENT` は Linux でも成り立ちます。
   - そのページは Visual COBOL 12.0 の Linux/UNIX 版のマニュアルにあり（`visualcoboleclux_ug_120` の hff1742952527287）、プラットフォームの注記はありません。
   - 「本トピックは Windows 環境にのみ該当します」という注記は、Visual COBOL と Enterprise Developer 4.0 の日本語のページ（GUID-DC52546D）では表示されます。5.0 から 11.0 では HTML のコメントの中にあって表示されず、9.0 の日本語のページと 5.0 から 12.0 の英語のページにはありません。新しいマニュアルに従います。
-- SQL Server、Microsoft の Linux 用コンテナーとその ODBC ドライバー：T-SQL と SQL Server の規則のため。
-- Db2 Community Edition：あとで。
+- SQL Server、MySQL、Db2 はデータベースと照合しません（2026-12-22 の決定）。これらの kind は ◐「データベースと未照合」のままです。
 - Java への翻訳は Pro\*COBOL と同じく各データベースの JDBC ドライバーを使い、クロスチェックのテストで Rust 側と同じに保ちます。OpenESQL 自身の JVM の経路 `DBMAN=JDBC` は拒否のままです。
 
 ##### ODBC を通して動くもの
@@ -1463,7 +1462,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`。
 - 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（前方へ 1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
 - SQLCODE と SQLSTATE は上記のとおりドライバーの診断から得ます。`01` は 1、ほかのクラスは -10000、`IM` は拒否します（テスト `sqlcode_of_sqlstate_fne1742952527671`）。メッセージは `SQLERRMC` と `MFSQLMESSAGETEXT` に入ります。診断レコードのないエラーは -10000、"Unable to retrieve ODBC error" で、SQLSTATE はありません。
-- ホスト変数はテキストとしてドライバーへ渡します。数値のものはその数字の `SQL_DECIMAL`、ほかは `SQL_VARCHAR` で、NULL は標識変数によります。列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。バイナリの列はまだ拒否します。
+- ホスト変数はテキストとしてドライバーへ渡し、NULL は標識変数によります。`PICXBINDING=DEFAULT` で OpenESQL が `PIC X` ホスト変数をどの SQL 型でバインドするか、末尾の空白をどう扱うかは、手元のどのページにもありません。Cobaltite は末尾の空白を除いて送りますが、これは独自の選択でページとは照合していません。`DEFAULT` 以外の `PICXBINDING` は拒否します。`COMP-1` と `COMP-2` のホスト変数も、まだ `SQL_DOUBLE` でバインドしないので拒否します。開いていないカーソル、または `COMMIT` や `ROLLBACK` が閉じたカーソルの `CLOSE` は、`FETCH` と同じく拒否します。ページにその SQLCODE がないためです。`SQLGetData` のバッファーより長い値は分けて読みます。列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。バイナリの列はまだ拒否します。
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`INIT=PROT` と `INIT=P`、`kind = "oracle"` が要る Pro\*COBOL の文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
 - まだなく、拒否するもの：動的 SQL、`CALL` とストアド プロシージャのほかの文、ホスト テーブル、スクロール カーソルと前方以外の `FETCH`、`WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC` など）、文の接頭辞（まだ解析しません）、バイナリの列とホスト変数の表の残り、Java への翻訳。

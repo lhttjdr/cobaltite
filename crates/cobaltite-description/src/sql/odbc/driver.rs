@@ -309,10 +309,12 @@ impl Odbc for Driver {
                             null = true;
                             break;
                         }
-                        // Without the NUL at the end; all of the buffer but it when the rest
-                        // comes in the next call (01004) or its length is not known.
+                        // Without the NUL at the end: the length of the indicator when it fits,
+                        // also with SUCCESS_WITH_INFO of another warning; all of the buffer but
+                        // the NUL when the rest comes in the next call (01004) or the length is
+                        // not known.
                         let room = buffer.len() - 1;
-                        let got = if r.0 == 1 || indicator < 0 { room } else { (indicator as usize).min(room) };
+                        let got = if (0..=room as Len).contains(&indicator) { indicator as usize } else { room };
                         value.extend_from_slice(&buffer[..got]);
                         if r.0 == 0 {
                             break;
