@@ -120,3 +120,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 06:04 T0171 used 5 (registration line had a wrong time, 06:10; workspace check 0 warnings, interp cics/cics_options/dli, cli compile no Skipped, rules manual_pages; target/tmp removed; box left up for others)
 - 2026-12-22 06:16 T0171 used 4 (fix round: check 0 warnings, interp cics/cics_options/dli, cli compile no Skipped, golden full + NIST release; target/tmp and release removed; box left up for others)
 - 2026-12-22 06:22 T0169 used 20 (fix round: check, cobol, cli input x3, semantics/interp/parser/backend/grammars, golden full release, manual_pages x2; target/tmp and release removed; box left up for others)
+- 2026-12-22 06:30 T0169 used 6 (last fix: check, cobol, cli input, parser, backend; target/tmp and release removed; box left up for others)

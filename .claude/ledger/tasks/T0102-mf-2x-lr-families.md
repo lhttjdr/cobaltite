@@ -7,7 +7,7 @@ priority: high
 size: L
 estimate_h: 7
 actual_min: 74
-progress: 55
+progress: 80
 started: 2026-12-22 03:28
 finished:
 worktree: ../koopa-rs-t0102-mf-2x-lr-families
@@ -20,7 +20,7 @@ claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagram
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
 commits: []
-updated: 2026-12-22 05:56
+updated: 2026-12-22 06:28
 ---
 
 ## Brief
@@ -42,6 +42,9 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 
 - 2026-12-22 05:35 grammar-engineer: research done (round 2, read-only, no cargo, no commit): 8 to-read pages + lrpdf605/307/607/lrfrnt01 read; dates from Cumulative Changes 12.0 (now in reference) and 10.0; 4 before: values checked (2 wrong, ACCEPT fmt 6 -> flagged, SET SIZE OF holds); corrections: F772A985, D782A2EF, 52989D8B exist in 2.1, ATTACH/DETACH served from 2.2U1, amc serves 3.0 picture files in 2.x bundles; 289 2.x files + CC12 PDF stored in reference/micro-focus (sources.tsv, SHA256SUMS +290, README +2 rows, uncommitted in the main checkout); edit list A-E in Result. progress 55% (research 100%: inventory, comparisons, reading, dates, edit list; left: apply ~60 spec edits, diagrams.rs review, EC2 tests, docs en/zh/ja); remaining estimate 3-4 h
 - 2026-12-22 05:56 grammar-engineer: implementation part started (stash, merge main 321810759 + T0167 c82f5d768, registration patch, edits A-E)
+
+- T0170 runtime-engineer since 2026-12-22 05:37: fix round: cli --test graph, graph, backend, check
+- 2026-12-22 06:28 grammar-engineer: merged main 321810759 + T0167 c82f5d768 (conflict zh/ja/en evidence.md: both sections kept; merge left copy_include.rs:367 calling columns_for with 2 args after 3a9e7784a changed its signature: fixed with self.dialect, amended into the merge); registration patch applied (+3 ED23 RM pages fetched, sources.tsv hashes of the five 2.x dirs refreshed); edits A-E applied with deviations (see Result); diagrams MF green locally pending full run. progress 80% (specs+docs done; tests/overview/commit left)
 
 ## Result
 

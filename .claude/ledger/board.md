@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 39/50 merged, 4 active, 0 blocked | 83% of 97.6 h | 26.5 | 16.8 h | see 进度 | 0 without estimate |
+| High priority | 39/50 merged, 4 active, 0 blocked | 85% of 97.6 h | 26.6 | 15.1 h | see 进度 | 0 without estimate |
 | Medium priority | 2/25 merged, 0 active, 2 blocked | 14% of 21.4 h | 1.1 | 18.4 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -16,9 +16,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | running | 55% | T0036, T0165, T0167 |
-| [T0169](tasks/T0169-straddle-unknown-bytes.md) | Source columns: refuse a character across 6-8 / 72-73 outside EXEC SQL and characters of unknown byte count (MF/IBM/GC); tests for variable format, copybook, SQL INCLUDE | runtime-engineer | high | running | 100% | T0157 |
+| [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | running | 80% | T0036, T0165, T0167 |
 | [T0167](tasks/T0167-mf-basis-inc-include.md) | MF: BASIS/DELETE/INSERT under PREPROCESS(BASIS), -INC under LIBRARIAN, ++INCLUDE under PANVALET (the 70 real gaps of T0036) | grammar-engineer | high | ready-to-merge | 100% | T0165 |
+| [T0169](tasks/T0169-straddle-unknown-bytes.md) | Source columns: refuse a character across 6-8 / 72-73 outside EXEC SQL and characters of unknown byte count (MF/IBM/GC); tests for variable format, copybook, SQL INCLUDE | runtime-engineer | high | ready-to-merge | 100% | T0157 |
 | [T0171](tasks/T0171-eib-single-field-call-arg.md) | CICS: a single EIB field passed by CALL is refused although its read is already checked by name | runtime-engineer | high | ready-to-merge | 100% | T0119 |
 | [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | planned | 0% | T0102 |
 | [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | planned | 0% | T0119, T0171 |

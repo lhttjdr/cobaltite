@@ -5,18 +5,18 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 57
+actual_min: 63
 progress: 100
 started: 2026-12-22 05:07
-finished:
-state: running
+finished: 2026-12-22 06:31
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0169-straddle-bytes
 branch: t0169-straddle-bytes
 depends: [T0157]
 claims: [crates/cobaltite-cobol/src/{util,sources/program_area,sources/compiler_directives,sources/mod}.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/parser.rs and crates/cobaltite-backend/src/parser.rs (reporting ProgramArea problems), apps/cobaltite-cli/tests/input.rs (new tests), docs/{,zh/,ja/}{input,compatibility,evidence}.md encoding paragraphs]
 evidence: [tasks/T0157-euc-kana-count-bytes.md Log 04:42 review findings 1-3, 5]
-commits: [b4c4d3869, 82e2ed2da, a9f3bcb35]
-updated: 2026-12-22 06:22
+commits: [b4c4d3869, 82e2ed2da, a9f3bcb35, f02a8cd6b]
+updated: 2026-12-22 06:31
 ---
 
 ## Brief
@@ -27,9 +27,10 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
 - 2026-12-22 05:07 → 05:39 runtime-engineer (32 min)
 - 2026-12-22 05:43 → 06:00 runtime-engineer (17 min)
 - 2026-12-22 06:14 → 06:22 runtime-engineer (8 min; 06:00-06:14 waiting for the researcher, not counted)
-- 2026-12-22 06:25 → (open) runtime-engineer
+- 2026-12-22 06:25 → 06:31 runtime-engineer (6 min)
 - 2026-12-22 05:39 → 05:46 reviewer (7 min, read-only review)
 - 2026-12-22 06:23 → 06:32 reviewer (9 min, re-review)
+- 2026-12-22 06:31 → 06:37 reviewer (6 min, last check)
 - 2026-12-22 05:52 → 06:13 researcher (21 min, MF search extension)
 
 ## Log
@@ -63,6 +64,10 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
   - BUG (wrong result) program_area.rs, U+3000 exemption at 72 ("blank on both sides"): false inside an open alphanumeric or national literal continued on a `-` line. Fixed format takes the literal up to column 72, so with bytes the compiler would keep one byte of the DBCS space (X'A1' in EUC, X'81' in Shift_JIS) or neither; Cobaltite puts all of U+3000 in the literal and executes. Example: `MOVE 'ＡＢ` padded so U+3000 is at 72-73, next line `-    'ＣＤ'.`. Fix: exempt only when no literal is open at column 72 (no odd quote in the program text and not a continuation line), else refuse; add the literal case to the test.
   - Minor: dedup only when executing, so `check` still prints both warnings for a Pro*COBOL EXEC SQL line; the 4-byte bound has no test at its edge (start = 68 vs 69).
 
+- 2026-12-22 06:31 runtime-engineer: last fix f02a8cd6b: U+3000 across 72 exempt only with no literal open (quote tracking in program text up to *>, not on a '-' continuation line); check prints Pro*COBOL's message instead of the generic one (RefusedLine.text, problems_but(refused, executing)); tests: open literal + continuation line, unknown char at column 69 taken / 70 refused, check of the Pro*COBOL line. EC2: check 0 warnings, -p cobaltite-cobol ok, cli input 27/27, parser+backend ok. Golden not rerun (only this check changed). State review.
+
+- 2026-12-22 06:36 reviewer: check of f02a8cd6b (read-only). Pass. Quote tracking (program_area.rs check_columns) cannot exempt wrongly: the other quote inside a literal is ignored (open = Some(d) closes only on d); doubled quotes toggle twice, so the state after `'IT''S'` is right; a literal from an earlier line can only go on via a `-` line, which never exempts, and a line leaving one open refuses; `*>` counts only outside a literal; a closing quote past 72 is not seen, so the literal stays open and it refuses (conservative); trail bytes of Shift_JIS, EUC, GBK are never X'22'/X'27'. Apostrophes in comment-entries refuse, never exempt. `check`: precompiler_problems are printed only when executing (parser.rs:544, backend parser.rs:245), so check gets exactly r.text once (deduplicated in problems_but); test asserts the generic text is absent. Minor: RefusedLine.text is `line n:` without the copybook name, unlike AreaProblem. Bound test: edge(69) taken, edge(70) refused, matches `start + 4 <= 72`.
+
 ## Result
 
 b4c4d3869 on t0169-straddle-bytes (from main 5e2c3fcc1 + ledger commit 0f708df39):
@@ -83,6 +88,7 @@ Fix round (82e2ed2da, a9f3bcb35 on top of b4c4d3869):
 - Docs en/zh/ja: input.md (convention for display-width dialects, exemptions, one Pro*COBOL message, MF/IBM pages), evidence.md (MF search record from the researcher, IBM pages); reference/README.md row + 3 SHA256SUMS lines for reference/micro-focus/t0169.
 - Tests: check 0 warnings; cli input 27/27; cobol/semantics/interp/parser/backend/grammars 77 ok; golden full 3/3; manual_pages 2/2.
 Open: UTF-8 byte columns in MF/IBM/GC -> T0172 (not this task).
+- Last fix f02a8cd6b: U+3000 at 72 only outside an open literal and not on a continuation line; check gives Pro*COBOL's message for those lines; 4-byte edge test (69 taken, 70 refused).
 
 ## Notes for others
 

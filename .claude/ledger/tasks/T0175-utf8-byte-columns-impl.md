@@ -28,3 +28,4 @@ Implement the decision in tasks/done/T0172-utf8-byte-columns-mf-ibm.md (Result: 
 ## Result
 
 ## Notes for others
+- From T0169 review 06:36 (tasks/done/T0169-…md): in a copybook, the Pro*COBOL refusal shown by `check` starts "line n:" without the copybook file name; fix it here (same code path).
