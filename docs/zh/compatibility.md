@@ -208,11 +208,12 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 - 查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
+- 源程序各行按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。FORMAT=TERMINAL 和 COMP5 被拒绝（[COMP5 与 FORMAT](input.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen` 和 `input_line_problems`）。
 - ◐：PL/SQL 块由数据库或其回答执行，`plsql = "interpreter"` 时由 Oracle 19、21、23 或 26 的 [PL/SQL 解释器](input.md#plsql-解释器)执行，它目前只做了语言的一部分；块内的 SQL 语句交给数据库，或取描述中的回答。有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。
 
 详情：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
-¹⁸ 各版本的功能不同：8.0.5 没有 LOB、运行时上下文和 ANSI 动态 SQL，8.1.5 不支持多线程（8.1.6 增加了 `ENABLE THREADS`），从 11.1 起 `COMMON_PARSER=YES` 拒绝 `INTO` 中不带冒号的宿主变量。详情：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁸ 各版本的功能不同：8.0.5 没有 LOB、运行时上下文和 ANSI 动态 SQL，8.1.5 不支持多线程（8.1.6 增加了 `ENABLE THREADS`），从 11.1 起 `COMMON_PARSER=YES` 拒绝 `INTO` 中不带冒号的宿主变量；FORMAT=VARIABLE 从 11.1 起才有，之前的版本拒绝它（Programmer's Guide 11.1，14-17）。详情：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
 Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`）选择；无论 `--sql` 是什么，都解析它的 SQL。
 

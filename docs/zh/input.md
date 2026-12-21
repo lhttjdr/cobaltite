@@ -839,6 +839,7 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 | `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
 | `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。 |
 | `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（5-13、14-26）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。各版指南允许 0 到 9999；从 11.1 起，可滚动游标一节写的是 65535（Programmer's Guide 11.1，5-16），与该选项本身那一页的 9999（14-30）不一致，所以 10000 到 65535 被拒绝。 |
+| `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 和 COMP5 被拒绝。 |
 
 UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，使用 SQLERRM 的程序会被拒绝：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。使用 SQLERRD 的程序同样会被拒绝，因为语句失败后 SQLERRD(3) 没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
 
@@ -846,7 +847,7 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 #### COMP5 与 FORMAT
 
-COMP5 无论取哪个值都仍被拒绝：它会改变手册没有指明的那些项的 USAGE，而 NO 的效果手册没有说明。检索记录见 [evidence.md](evidence.md#procobol-comp5-format)。
+COMP5 无论取哪个值都被拒绝，无论是命令行或项目中的选项，还是 `EXEC ORACLE OPTION`：它会改变手册没有指明的那些项的 USAGE，而 NO 的效果手册没有说明。检索记录见 [evidence.md](evidence.md#procobol-comp5-format)。
 
 - 1.8 到 26 的 Programmer's Guide 都没有把 COMP5 列入选项表，只说“on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items”，并让读者参看各平台的手册（10.2，Table 14-2 之前的注，14-7，以及 A-2；26，GUID-AFBB4EE2 和 GUID-1DC74BAF）。
 - 只有 Windows 版 Getting Started 描述了它：文件 `pcbcfg.cfg` 中的 `COMP-5= yes | no`（8.1.6 为 `comp5`）（8.1.6 A73024-01，2-3；9.0.1 A90168-01，2-3；9.2 A96113-01，2-3；10.2 A96113-04，2-2；日文版 E05651-01，`build.htm#sthref64`）。
@@ -855,29 +856,33 @@ COMP5 无论取哪个值都仍被拒绝：它会改变手册没有指明的那�
 - 从 26 起，COMP5“is not supported on SPARC Solaris 64 bit Computers”（GUID-AFBB4EE2），以及“The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers”（GUID-2A80FF01）。
 - 尚待测试：这里的 SQLDA 是否需要这个选项。它的字段按名字查找、按各自的 USAGE 读取，所以 `sqlda5.cob`（COMP-5）和 `sqlda.cob`（COMP）应当给出相同的值；目前还没有测试固定这一点。
 
-FORMAT，即 Pro\*COBOL 读取源程序的格式，仍被拒绝。下表是对每个取值的提议，尚未实现。COBOL 编译器按自己的格式读取生成的程序，而 Cobaltite 只读一次源程序，用的是 `--format` 或 `[source]` 的 `format` 所给的格式，所以 FORMAT 只能与该格式一致。
+FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它的格式（`--format` 或 `[source]` 的 `format`）一致，因为 Cobaltite 只读一次源程序。Pro\*COBOL 会以另一种方式读取其中某些行的程序不会被执行。
 
-| 取值 | 手册 | 提议 |
+- `run`、`compile`、`java`、`sql` 和 `ir` 拒绝它，并指出第一行这样的行以及另外还有多少行。
+- `check`、`lint` 等其他命令不执行任何东西，按所给的格式读取源程序。
+- 只检查源程序本身的行。COPY 的副本文件的行不检查，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。Pro\*COBOL 会读取的 `EXEC SQL INCLUDE` 文件目前还不检查。
+
+| 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
-| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8） | 格式为 FIXED 时接受。没有给出 FORMAT 时也适用（用户于 2026-12-22 决定）：此时第 72 列之后的 EXEC SQL 文本被拒绝；按 VARIABLE 或 FREE 读取的源程序做 `--sql oracle` 运行时，没有 FORMAT=VARIABLE 就被拒绝 |
+| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8） | 只接受 FIXED 格式，它的程序正文同样到第 72 列为止，第 73 到 80 列是标识区。没有给出 FORMAT 时也一样（用户于 2026-12-22 决定）。按 FREE、VARIABLE 或 TANDEM 格式读取的行被拒绝，Micro Focus 的 `$SET SOURCEFORMAT` 之后的行也一样 |
 | `TERMINAL` | 1.8 和 8.0.5：第 1 到 6 列“are dropped”（8.0.5 为“are omitted”），“making column 7 the leftmost column”（Pro\*COBOL Supplement 1.8，A42524-1，第 1 章 Coding Area；Programmer's Guide 8.0.5，3-2）。8.1.5 到 26：“COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area”（8.1.5，2-12；26，GUID-776F3ADD） | 拒绝：各版本的描述有两种，而且 Cobaltite 不读取 TERMINAL 格式（见 [compatibility.md](compatibility.md)） |
-| `VARIABLE` | 从 11.1 起才有（11.1，14-17；26，GUID-B054DAC4）。“Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options”（26，5.7 Flexible B Area Length，GUID-B871F7A4；11.1，5-16）。手册没有给出只有 VARIABLE 时的行长，所以行长就是 IRECLEN | 作为 VARIABLE 格式接受：没有给出格式时设为它，与其他格式同时给出时拒绝，11.1 之前的版本拒绝。它需要下面的 IRECLEN：默认值 80 时一行有 80 列 |
+| `VARIABLE` | 从 11.1 起才有（11.1，14-17；26，GUID-B054DAC4）。“Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options”（26，5.7 Flexible B Area Length，GUID-B871F7A4；11.1，5-16）。手册没有给出只有 VARIABLE 时的行长，所以行长就是 IRECLEN | VARIABLE 格式：没有给出格式时设为它；按其他格式读取的行被拒绝。11.1 之前的版本拒绝（`--sql oracle:10.2`）。一行有 IRECLEN 列，默认 80 列 |
 
 没有 FORMAT 时适用 ANSI，因为手册把它作为默认值（26，GUID-B054DAC4；10.2，14-16）。用户于 2026-12-22 这样决定。
 
-IRECLEN，即输入行的长度，目前被拒绝，因为它不在上面的表中。提议按各版指南所写的接受它。
+IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即输出行的长度，只用于下面的检查，因为它在这里不改变别的东西。
 
-| | 手册 |
-|---|---|
-| 语法与默认值 | `IRECLEN=integer`，默认 80，“Specifies the record length of the input file”（8.0.5，7-25；9.2，14-25；10.2，14-19；11.1，14-20；26，14.8.25，GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8，A42525-1，第 6 章） |
-| 内联 | “Cannot be entered inline”（同上各页），所以在 `EXEC ORACLE OPTION` 中拒绝 |
-| 取值 | “The maximum value allowed is system-dependent”：没有哪一页给出最大值，所以任何正整数 |
-| 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 是输出行的长度，默认 80（26，GUID-0CB1B401）。IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子与此矛盾：它给了 IRECLEN=300 而没有给 ORECLEN，而 ORECLEN 默认为 80（26，GUID-B871F7A4）。按这些决定，该例子需要 ORECLEN=300 或更大 |
+| | 手册 | Cobaltite 的做法 |
+|---|---|---|
+| 语法与默认值 | `IRECLEN=integer`，默认 80，“Specifies the record length of the input file”（8.0.5，7-25；9.2，14-25；10.2，14-19；11.1，14-20；26，14.8.25，GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8，A42525-1，第 6 章） | 没有给出时为 80 |
+| 内联 | “Cannot be entered inline”（同上各页；ORECLEN 见 10.2，14-24 和 26，GUID-0CB1B401） | IRECLEN、ORECLEN 和 FORMAT 在 `EXEC ORACLE OPTION` 中被拒绝 |
+| 取值 | “The maximum value allowed is system-dependent”：没有哪一页给出最大值 | 任何正整数 |
+| 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
 
-- 提议：第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。
-- VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据。所以 VARIABLE 下 IRECLEN 大于 250 时，第 250 列之后的文本需要拒绝，依据是 Cobaltite 的界限，而不是 Oracle 的。
-- 各版本对 FORMAT 都说“Cannot be entered inline”，所以在 `EXEC ORACLE OPTION` 中拒绝（26，GUID-B054DAC4；10.2，14-16）。
+- 第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。FORMAT=ANSI 且取默认值 80 时，一行的第 73 到 80 列是标识区，其后不能再有文本。
+- VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
+- 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
 
 ### Pro\*COBOL 的数据库
 

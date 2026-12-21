@@ -208,11 +208,12 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 - 問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答えで実行します。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。
+- ソースの各行は Pro\*COBOL の FORMAT と IRECLEN のとおりに読みます。FORMAT=ANSI（既定値）なら FIXED 形式だけ、FORMAT=VARIABLE（11.1 から）なら VARIABLE 形式で、IRECLEN 桁より後にテキストは置けません。そうでないプログラムは実行しません。FORMAT=TERMINAL と COMP5 は拒否します（[COMP5 と FORMAT](input.md#comp5-と-format)；テスト `pro_cobol_format_and_ireclen` と `input_line_problems`）。
 - ◐：PL/SQL のブロックはデータベースか答えで実行し、`plsql = "interpreter"` なら Oracle 19、21、23、26 の [PL/SQL インタープリター](input.md#plsql-インタープリター)が実行します。インタープリターが実装しているのは、まだ言語の一部です。ブロック内の SQL 文はデータベースに渡すか、記述の答えを受け取ります。一部の文は[拒否します](input.md#拒否する-procobol-の文)。
 
 詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
-¹⁸ バージョンによって異なります。8.0.5 には LOB、実行時コンテキスト、ANSI 動的 SQL がなく、8.1.5 はマルチスレッドをサポートしません（8.1.6 で `ENABLE THREADS` が加わりました）。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁸ バージョンによって異なります。8.0.5 には LOB、実行時コンテキスト、ANSI 動的 SQL がなく、8.1.5 はマルチスレッドをサポートしません（8.1.6 で `ENABLE THREADS` が加わりました）。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を拒否します。FORMAT=VARIABLE は 11.1 で加わり、それより前では拒否します（Programmer's Guide 11.1、14-17）。詳細：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
 Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql openesql`）で選びます。`--sql` が何であっても、その SQL を解析します。
 

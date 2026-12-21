@@ -85,6 +85,8 @@ pub struct Options {
     pub sqlcheck: SqlCheck,
     /// COMMON_PARSER=YES; NO by default (14-13 of the Programmer's Guide 11.1).
     pub common_parser: bool,
+    /// How the lines are read: FORMAT and IRECLEN, see [`cobaltite_rules::oracle::input_lines`].
+    pub input: cobaltite_rules::oracle::InputLines,
 }
 
 /// The levels of SQLCHECK: SEMANTICS is FULL, and SYNTAX is LIMITED; NONE is only of 1.8 and 8.0.5
@@ -99,7 +101,7 @@ pub enum SqlCheck {
 
 impl Options {
     /// Those of none given.
-    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false };
+    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80 } };
 
     /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version.
     pub fn of(levels: &[&[String]], version: &str) -> Result<Options, String> {
@@ -124,8 +126,17 @@ impl Options {
                 _ => {}
             }
         }
+        let release = cobaltite_rules::oracle::release_of(version);
+        options.input = cobaltite_rules::oracle::input_lines(levels, release)?;
         Ok(options)
     }
+}
+
+/// Whether the options at each level give FORMAT=VARIABLE, the format VARIABLE where a project gives
+/// none (Programmer's Guide 26, GUID-B054DAC4). Wrong options say nothing here; they are refused where
+/// they are taken.
+pub fn format_is_variable(levels: &[&[String]]) -> bool {
+    cobaltite_rules::oracle::input_lines(levels, None).is_ok_and(|l| l.variable)
 }
 
 /// The level of a value of SQLCHECK in a version.

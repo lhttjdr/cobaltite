@@ -79,7 +79,20 @@ pub struct CompilerDirectives {
     /// Where the lines are, as a precompiler which runs before the compiler sees them, if there
     /// is one: see [`CompilerDirectives::with_precompiled_blocks`].
     precompiled: Option<Exec>,
+    /// See [`CompilerDirectives::with_precompiler_lines`].
+    precompiler_lines: Option<PrecompilerLines>,
 }
+
+/// What a precompiler refuses of the lines which it reads, with the first line of each problem and
+/// how many lines have it.
+struct PrecompilerLines {
+    check: LineCheck,
+    problems: Vec<(String, String, usize)>,
+}
+
+/// Why a precompiler does not take a line in a format, with the last column which has text, if any:
+/// the kind of problem, and its text.
+type LineCheck = Box<dyn Fn(SourceFormat, Option<usize>) -> Option<(&'static str, String)>>;
 
 /// Where a line is, as for the blocks of `EXEC` which a precompiler takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -113,6 +126,49 @@ impl CompilerDirectives {
             character_directives: None,
             cards: true,
             precompiled: None,
+            precompiler_lines: None,
+        }
+    }
+
+    /// Checks each line which the precompiler reads with `check`: those of the source, not those
+    /// of copybooks, as "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8,
+    /// GUID-0499C071; 10.2, 2-10). See [`CompilerDirectives::precompiler_problems`].
+    pub fn with_precompiler_lines(self, check: impl Fn(SourceFormat, Option<usize>) -> Option<(&'static str, String)> + 'static) -> CompilerDirectives {
+        CompilerDirectives { precompiler_lines: Some(PrecompilerLines { check: Box::new(check), problems: Vec::new() }), ..self }
+    }
+
+    /// What the check of [`CompilerDirectives::with_precompiler_lines`] found: each kind of problem
+    /// with the first line which has it, and how many more have it.
+    pub fn precompiler_problems(&self) -> Vec<String> {
+        let Some(lines) = &self.precompiler_lines else { return Vec::new() };
+        let more = |n: usize| match n {
+            1 => String::new(),
+            2 => " (and 1 more line)".to_string(),
+            n => format!(" (and {} more lines)", n - 1),
+        };
+        lines.problems.iter().map(|(_, text, n)| format!("{text}{}", more(*n))).collect()
+    }
+
+    fn check_precompiler_line(&mut self, line: &[Data]) {
+        let Some(lines) = &mut self.precompiler_lines else { return };
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        if first.replaced().is_some() {
+            return;
+        }
+        let text: Vec<char> = line
+            .iter()
+            .filter_map(|d| d.as_token())
+            .filter(|t| !t.has_tag(Tag::END_OF_LINE))
+            .flat_map(|t| t.text().chars().collect::<Vec<_>>())
+            .collect();
+        // A line without text, as what is left of a line after a directive, is the same in all formats.
+        let Some(last) = text.iter().rposition(|c| !c.is_whitespace()).map(|i| i + 1) else { return };
+        let Some((kind, problem)) = (lines.check)(self.format, Some(last)) else { return };
+        match lines.problems.iter_mut().find(|(k, _, _)| *k == kind) {
+            Some((_, _, n)) => *n += 1,
+            None => {
+                lines.problems.push((kind.to_string(), format!("line {}: {problem}", first.start().linenumber), 1));
+            }
         }
     }
 
@@ -247,6 +303,7 @@ impl CompilerDirectives {
         // Grab a line from the source.
         let line: Vec<Data> = get_line(self.source.as_mut())?.into();
         self.enter_or_leave_copybooks(&line);
+        self.check_precompiler_line(&line);
 
         // Check if it contains a compiler directive. A CBL or PROCESS card is one only where it may
         // stand (see `cards`).

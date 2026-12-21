@@ -297,6 +297,10 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
+- The lines are read as FORMAT and IRECLEN of Pro\*COBOL say: with FORMAT=ANSI, the default, only in the format
+  FIXED, with FORMAT=VARIABLE (from 11.1 on) in the format VARIABLE, and no text after column IRECLEN; another
+  program is not executed. FORMAT=TERMINAL and COMP5 are refused ([COMP5 and FORMAT](input.md#comp5-and-format);
+  tests `pro_cobol_format_and_ireclen` and `input_line_problems`).
 - ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
   [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 19, 21, 23 or 26, which does part of
   the language yet; its statements of SQL go to the database, or get the answers of the description. Some statements
@@ -305,7 +309,8 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
 
 ¹⁸ The versions differ: 8.0.5 has no LOBs, contexts or ANSI dynamic SQL, 8.1.5 no threads (`ENABLE THREADS`
-came with 8.1.6), and from 11.1 on `COMMON_PARSER=YES` refuses a host variable without a colon in `INTO`.
+came with 8.1.6), and from 11.1 on `COMMON_PARSER=YES` refuses a host variable without a colon in `INTO`;
+FORMAT=VARIABLE came with 11.1 and is refused before it (Programmer's Guide 11.1, 14-17).
 Details: [compatibility-notes.md](compatibility-notes.md#note-18).
 
 OpenESQL, the precompiler of Micro Focus, is chosen with `sql = "openesql"` (`--sql openesql`); its SQL is

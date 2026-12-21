@@ -192,6 +192,20 @@ fn sql_for_some_files() {
     assert_eq!(p.settings_for(Path::new("x/db2/A.cbl")).sql, SqlPrecompiler::None);
 }
 
+/// FORMAT=VARIABLE of Pro*COBOL (Programmer's Guide 26, GUID-B054DAC4; 11.1, 14-17) is the format VARIABLE
+/// where the project gives none, in [source] and in an override; a format given stays.
+#[test]
+fn pro_cobol_format_variable() {
+    let format = |text: &str, file: &str| Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap().settings_for(Path::new(file)).format;
+    let variable = "[source]\nsql = \"oracle\"\nprecompiler-options = [\"FORMAT=VARIABLE\"]\n";
+    assert_eq!(format(variable, "x/A.cbl"), SourceFormat::Variable);
+    assert_eq!(format(&variable.replace("VARIABLE", "ANSI"), "x/A.cbl"), SourceFormat::Fixed);
+    assert_eq!(format(&format!("{variable}format = \"free\"\n"), "x/A.cbl"), SourceFormat::Free);
+    let by_override = "[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"new/**\"\nprecompiler-options = [\"FORMAT=VARIABLE\"]\n";
+    assert_eq!(format(by_override, "x/A.cbl"), SourceFormat::Fixed);
+    assert_eq!(format(by_override, "x/new/A.cbl"), SourceFormat::Variable);
+}
+
 #[test]
 fn precompiler_options() {
     let text = "[source]\nsql = \"oracle\"\nprecompiler-options = [\"MODE=ANSI\"]\n\

@@ -272,9 +272,21 @@ fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, ConfigError> {
-        let config: Config =
+        let mut config: Config =
             toml_edit::de::from_str(text).map_err(|e| ConfigError::at(text, e.message(), e.span()))?;
         config.check()?;
+        // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no format is given (Programmer's
+        // Guide 26, GUID-B054DAC4), in [source] and in an override.
+        let given = text.parse::<toml_edit::DocumentMut>().ok().is_some_and(|d| d.get("source").and_then(|s| s.get("format")).is_some());
+        let variable = |options: &[String]| cobaltite_grammars::pro_cobol::format_is_variable(&[options]);
+        if !given && config.source.sql == SqlPrecompiler::Oracle && variable(&config.source.precompiler_options) {
+            config.source.format = SourceFormat::Variable;
+        }
+        for o in config.overrides.iter_mut().filter(|o| o.format.is_none() && !given) {
+            if o.sql.unwrap_or(config.source.sql) == SqlPrecompiler::Oracle && o.precompiler_options.as_deref().is_some_and(variable) {
+                o.format = Some(SourceFormat::Variable);
+            }
+        }
         Ok(config)
     }
 

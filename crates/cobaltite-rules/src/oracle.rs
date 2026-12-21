@@ -159,6 +159,95 @@ pub fn memforprefetch(value: &str, release: u16) -> Result<(), String> {
     }
 }
 
+/// How Pro*COBOL reads the lines of its input: FORMAT (26, 14.8.19, GUID-B054DAC4; 10.2, 14-16) and
+/// IRECLEN (26, 14.8.25, GUID-251BA944; 10.2, 14-19). Neither can be entered inline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InputLines {
+    /// FORMAT=VARIABLE, from 11.1 on (11.1, 14-17; "Flexible B Area Length", GUID-B871F7A4); else
+    /// FORMAT=ANSI, the default, whose area B ends at column 72 (Coding Areas, GUID-776F3ADD; 10.2,
+    /// 2-8). Without FORMAT it is ANSI (the user's decision of 2026-12-22, by the default).
+    pub variable: bool,
+    /// IRECLEN, "the record length of the input file", 80 by default.
+    pub ireclen: u32,
+}
+
+impl Default for InputLines {
+    fn default() -> InputLines {
+        InputLines { variable: false, ireclen: 80 }
+    }
+}
+
+/// A length of IRECLEN or ORECLEN: "The maximum value allowed is system-dependent", so any positive
+/// whole number (GUID-251BA944, GUID-0CB1B401).
+fn record_length(name: &str, value: &str, page: &str) -> Result<u32, String> {
+    match value.parse::<u32>() {
+        Ok(n) if n > 0 && value.bytes().all(|b| b.is_ascii_digit()) => Ok(n),
+        _ => Err(format!("{name}={value} is not a positive whole number ({page})")),
+    }
+}
+
+/// COMP5 (any value): only the Getting Started for Windows describes it, as COMP-5 in pcbcfg.cfg,
+/// and neither what YES converts ("potential host variables") nor what NO does is told.
+pub const COMP5_REFUSED: &str = "not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2; 26, GUID-AFBB4EE2 points there): YES converts COMP items which are \"potential host variables\", which no manual defines, to COMP-5, and what NO does is not told";
+
+/// [`InputLines`] of the options at each level, the last one of each name counting. `release` as
+/// [`OracleOptions::release`], `None` if not known yet. Refuses FORMAT=TERMINAL, which the releases
+/// describe in two ways (1.8 and 8.0.5: columns 1 to 6 "are omitted", 8.0.5, 3-2; from 8.1.5 on:
+/// "can begin in column 1 ... or column 1 can be the indicator area", 8.1.5, 2-12, GUID-776F3ADD)
+/// and which Cobaltite does not read; FORMAT=VARIABLE before 11.1; COMP5; and IRECLEN above
+/// ORECLEN: "The value you specify for IRECLEN should not exceed the value of ORECLEN"
+/// (GUID-251BA944; 10.2, 14-19), ORECLEN 80 by default (GUID-0CB1B401; 10.2, 14-24).
+pub fn input_lines(levels: &[&[String]], release: Option<u16>) -> Result<InputLines, String> {
+    let mut lines = InputLines::default();
+    let mut oreclen = 80;
+    for (name, value) in levels.iter().flat_map(|l| l.iter()).filter_map(|o| o.split_once('=')) {
+        let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
+        match name.as_str() {
+            "COMP5" => return Err(COMP5_REFUSED.into()),
+            "FORMAT" => {
+                lines.variable = match value.as_str() {
+                    "ANSI" => false,
+                    "VARIABLE" => true,
+                    "TERMINAL" => return Err("not supported: FORMAT=TERMINAL of Pro*COBOL, as the releases describe it in two ways (columns 1 to 6 \"are omitted\", Programmer's Guide 8.0.5, 3-2; \"can begin in column 1 ... or column 1 can be the indicator area\" from 8.1.5 on, 8.1.5, 2-12; 26, GUID-776F3ADD) and Cobaltite does not read the format TERMINAL".into()),
+                    v => return Err(format!("FORMAT={v} is not one of ANSI, TERMINAL and VARIABLE (26, GUID-B054DAC4)")),
+                }
+            }
+            "IRECLEN" => lines.ireclen = record_length("IRECLEN", &value, "26, GUID-251BA944; 10.2, 14-19")?,
+            "ORECLEN" => oreclen = record_length("ORECLEN", &value, "26, GUID-0CB1B401; 10.2, 14-24")?,
+            _ => {}
+        }
+    }
+    if let Some(release) = release.filter(|r| lines.variable && *r < 1101) {
+        return Err(format!("FORMAT=VARIABLE is only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-17; 10.2, 14-16 has only ANSI and TERMINAL), and this is {}.{}", release / 100, release % 100));
+    }
+    if lines.ireclen > oreclen {
+        return Err(format!("not supported: IRECLEN={} above ORECLEN={oreclen}, as \"The value you specify for IRECLEN should not exceed the value of ORECLEN\" (26, GUID-251BA944; 10.2, 14-19), whose default is 80 (26, GUID-0CB1B401)", lines.ireclen));
+    }
+    Ok(lines)
+}
+
+/// What [`InputLines`] refuses of a line which Pro*COBOL reads, by `format`, the name of the format
+/// in which Cobaltite reads it (FIXED, VARIABLE, FREE, TANDEM), and `last`, the last column with
+/// text, if any. Its fixed format ends at column 72 as FORMAT=ANSI does, and its VARIABLE format at
+/// column 250 (see compatibility.md), which no page of Oracle gives.
+pub fn input_line_problem(lines: InputLines, format: &str, last: Option<usize>) -> Option<(&'static str, String)> {
+    let wanted = if lines.variable { "VARIABLE" } else { "FIXED" };
+    if format != wanted {
+        return Some(("format", match lines.variable {
+            true => format!("not supported: a line of Pro*COBOL in the format {format} with FORMAT=VARIABLE, which is the format VARIABLE (26, GUID-B054DAC4, GUID-B871F7A4); read the source with --format VARIABLE, or format = \"variable\" in [source]"),
+            false => format!("not supported: a line of Pro*COBOL in the format {format} with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2, 14-16): its area B ends at column 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8), as in the format FIXED; read the source with --format FIXED, or give FORMAT=VARIABLE (from 11.1 on) with --format VARIABLE"),
+        }));
+    }
+    let last = last?;
+    if last > lines.ireclen as usize {
+        return Some(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond IRECLEN={}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it", lines.ireclen)));
+    }
+    if lines.variable && last > 250 {
+        return Some(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (compatibility.md), though IRECLEN={} goes on; no page of Oracle gives that limit", lines.ireclen)));
+    }
+    None
+}
+
 /// The micro options which [`OracleOptions`] has.
 const MICRO: [&str; 7] = ["CLOSE_ON_COMMIT", "DECLARE_SECTION", "END_OF_FETCH", "DYNAMIC", "TYPE_CODE", "UNSAFE_NULL", "VARCHAR"];
 
@@ -179,6 +268,9 @@ pub fn not_inline(name: &str) -> Option<&'static str> {
         "VARCHAR" => "10.2, 14-31",
         "THREADS" => "10.2, 14-29",
         "COMMON_PARSER" => "11.1, 14-13",
+        "FORMAT" => "10.2, 14-16; 26, GUID-B054DAC4",
+        "IRECLEN" => "10.2, 14-19; 26, GUID-251BA944",
+        "ORECLEN" => "10.2, 14-24; 26, GUID-0CB1B401",
         _ => return None,
     })
 }
@@ -217,6 +309,7 @@ impl OracleOptions {
                 memforprefetch(value.trim(), release)?;
             }
         }
+        input_lines(levels, Some(release))?;
         Ok(OracleOptions { release, ..self })
     }
 
@@ -243,6 +336,10 @@ impl OracleOptions {
                     continue;
                 }
                 if ONLY_HOW.contains(&name.as_str()) {
+                    continue;
+                }
+                // How the lines are read, see [`input_lines`].
+                if matches!(name.as_str(), "FORMAT" | "IRECLEN" | "ORECLEN" | "COMP5") {
                     continue;
                 }
                 // DEFINE is for the conditional precompilation, see [`define_symbols`].
@@ -335,6 +432,7 @@ impl OracleOptions {
         if out.type_code_ansi && !out.dynamic_ansi {
             return Err("TYPE_CODE=ANSI is allowed only with DYNAMIC=ANSI (10-9)".into());
         }
+        input_lines(levels, None)?;
         Ok(out)
     }
 }
@@ -399,5 +497,83 @@ mod tests {
         let config = vec!["define=a".to_string()];
         let line = vec!["DEFINE=b".to_string(), "MODE=ANSI".to_string()];
         assert_eq!(define_symbols(&[&config, &line]), ["A", "B"]);
+    }
+
+    fn lines(options: &[&str], release: Option<u16>) -> Result<InputLines, String> {
+        let options: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        input_lines(&[&options], release)
+    }
+
+    /// COMP5=YES and COMP5=NO are refused: only the Getting Started for Windows describes COMP-5 of
+    /// pcbcfg.cfg (10.2, A96113-04, 2-2), and the guides only point there (26, GUID-AFBB4EE2).
+    #[test]
+    fn comp5_is_refused() {
+        for value in ["YES", "NO", "yes"] {
+            let refused = of(&[], &[&format!("COMP5={value}")]).unwrap_err();
+            assert!(refused.contains("A96113-04, 2-2") && refused.contains("GUID-AFBB4EE2"), "{refused}");
+        }
+    }
+
+    /// FORMAT (26, 14.8.19, GUID-B054DAC4; 10.2, 14-16): ANSI, the default, and VARIABLE from 11.1
+    /// (11.1, 14-17); TERMINAL is refused, as the releases describe it in two ways (8.0.5, 3-2; 8.1.5,
+    /// 2-12; 26, GUID-776F3ADD).
+    #[test]
+    fn format_values() {
+        assert_eq!(lines(&[], None), Ok(InputLines { variable: false, ireclen: 80 }));
+        assert_eq!(lines(&["FORMAT=ANSI"], Some(802)), Ok(InputLines::default()));
+        assert!(lines(&["format=variable"], Some(1101)).unwrap().variable);
+        assert!(lines(&["FORMAT=VARIABLE", "FORMAT=ANSI"], Some(2600)).is_ok_and(|l| !l.variable));
+        let old = lines(&["FORMAT=VARIABLE"], Some(1002)).unwrap_err();
+        assert!(old.contains("only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-17") && old.contains("this is 10.2"), "{old}");
+        let terminal = lines(&["FORMAT=TERMINAL"], None).unwrap_err();
+        assert!(terminal.starts_with("not supported: FORMAT=TERMINAL") && terminal.contains("8.0.5, 3-2") && terminal.contains("GUID-776F3ADD"), "{terminal}");
+        assert!(lines(&["FORMAT=FREE"], None).unwrap_err().contains("is not one of ANSI, TERMINAL and VARIABLE"));
+        // Through the options of OracleOptions, and by the release.
+        assert!(of(&["FORMAT=ANSI"], &["FORMAT=VARIABLE"]).is_ok());
+        assert!(of(&["FORMAT=TERMINAL"], &[]).unwrap_err().contains("FORMAT=TERMINAL"));
+        let options = vec!["FORMAT=VARIABLE".to_string()];
+        assert!(OracleOptions::default().for_release(&[&options], 1002).is_err());
+        assert!(OracleOptions::default().for_release(&[&options], 1101).is_ok());
+    }
+
+    /// IRECLEN (26, 14.8.25, GUID-251BA944; 10.2, 14-19): 80 by default, any positive number, not
+    /// above ORECLEN (26, GUID-0CB1B401; 10.2, 14-24), whose default is 80. So the example IRECLEN=300 of
+    /// "Flexible B Area Length" (GUID-B871F7A4) needs ORECLEN=300 too.
+    #[test]
+    fn ireclen_values() {
+        assert_eq!(lines(&["IRECLEN=72"], None).unwrap().ireclen, 72);
+        assert_eq!(lines(&["IRECLEN=300", "ORECLEN=300", "FORMAT=VARIABLE"], Some(2600)), Ok(InputLines { variable: true, ireclen: 300 }));
+        let above = lines(&["FORMAT=VARIABLE", "IRECLEN=300"], Some(2600)).unwrap_err();
+        assert!(above.contains("IRECLEN=300 above ORECLEN=80") && above.contains("GUID-251BA944") && above.contains("GUID-0CB1B401"), "{above}");
+        assert!(lines(&["ORECLEN=60"], None).unwrap_err().contains("IRECLEN=80 above ORECLEN=60"));
+        for wrong in ["IRECLEN=0", "IRECLEN=-1", "IRECLEN=X", "ORECLEN=+90"] {
+            assert!(lines(&[wrong], None).unwrap_err().contains("is not a positive whole number"), "{wrong}");
+        }
+        assert!(of(&["IRECLEN=100", "ORECLEN=132"], &[]).is_ok());
+        assert!(of(&["IRECLEN=100"], &[]).is_err());
+    }
+
+    /// The lines which Pro*COBOL reads: with FORMAT=ANSI only in the format FIXED, whose area B ends
+    /// at column 72 as ANSI's does (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8); with FORMAT=VARIABLE
+    /// only in the format VARIABLE (GUID-B871F7A4); and no text past IRECLEN (GUID-251BA944), nor past
+    /// column 250, where the format VARIABLE of Cobaltite ends.
+    #[test]
+    fn input_line_problems() {
+        let ansi = InputLines::default();
+        assert_eq!(input_line_problem(ansi, "FIXED", Some(80)), None);
+        assert_eq!(input_line_problem(ansi, "FIXED", None), None);
+        for format in ["FREE", "VARIABLE", "TANDEM"] {
+            let (kind, text) = input_line_problem(ansi, format, Some(10)).unwrap();
+            assert!(kind == "format" && text.contains(&format!("in the format {format} with FORMAT=ANSI")) && text.contains("GUID-776F3ADD"), "{text}");
+        }
+        let (kind, text) = input_line_problem(ansi, "FIXED", Some(81)).unwrap();
+        assert!(kind == "IRECLEN" && text.contains("column 81") && text.contains("IRECLEN=80"), "{text}");
+        let variable = InputLines { variable: true, ireclen: 80 };
+        assert_eq!(input_line_problem(variable, "VARIABLE", Some(80)), None);
+        assert!(input_line_problem(variable, "VARIABLE", Some(81)).unwrap().1.contains("beyond IRECLEN=80"));
+        assert!(input_line_problem(variable, "FIXED", Some(8)).unwrap().1.contains("in the format FIXED with FORMAT=VARIABLE"));
+        let long = InputLines { variable: true, ireclen: 300 };
+        assert_eq!(input_line_problem(long, "VARIABLE", Some(250)), None);
+        assert!(input_line_problem(long, "VARIABLE", Some(251)).unwrap().1.contains("beyond column 250, where the format VARIABLE of Cobaltite ends"));
     }
 }

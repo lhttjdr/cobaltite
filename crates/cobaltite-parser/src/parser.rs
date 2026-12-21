@@ -534,6 +534,15 @@ impl CobolParser {
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
             parse.messages().warn(None, cut);
         }
+        // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
+        // is not executed (CompilerDirectives::with_precompiler_lines).
+        if self.executing {
+            let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
+            for problem in refused {
+                accepts = false;
+                parse.messages().error(None, problem);
+            }
+        }
 
         let mut dialect_uses = Vec::new();
         // The trees of what is parsed on its own, whose words strict mode may name.

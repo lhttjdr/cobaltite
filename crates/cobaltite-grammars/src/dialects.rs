@@ -985,6 +985,14 @@ impl Dialect {
             "MF" => directives.with_format_directives(move |directive| self.source_format_after(directive)),
             _ => directives,
         };
+        // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
+        let directives = match self.pro_cobol {
+            Some(_) => {
+                let input = self.pro_cobol_options.input;
+                directives.with_precompiler_lines(move |format, last| cobaltite_rules::oracle::input_line_problem(input, format.name(), last))
+            }
+            None => directives,
+        };
         directives
             .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)

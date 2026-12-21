@@ -235,6 +235,15 @@ impl Parser for GrammarParser {
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
             parse.messages().warn(None, cut);
         }
+        // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
+        // is not executed (CompilerDirectives::with_precompiler_lines).
+        if opts.executing {
+            let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
+            for problem in refused {
+                accepted = false;
+                parse.messages().error(None, problem);
+            }
+        }
         parse.done();
 
         if !accepted && parse.messages().errors.is_empty() {
