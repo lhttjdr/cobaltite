@@ -1,0 +1,439 @@
+# UTL_RAW and HEXTORAW / RAWTOHEX in blocks of PL/SQL (PL/SQL Packages and Types Reference 23,
+# chapter UTL_RAW; SQL Language Reference 23, HEXTORAW and RAWTOHEX; measured on Oracle Database
+# Free 23.26.4).
+
+[[case]]
+name = "HEXTORAW and RAWTOHEX: hexadecimal characters, odd lengths and upper case"
+manual = "SQL Language Reference 23, HEXTORAW, RAWTOHEX; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(HEXTORAW('a1b2')) || '|' || RAWTOHEX(HEXTORAW('ABC')) || '|' || RAWTOHEX(HEXTORAW('A')) || '|' || RAWTOHEX(HEXTORAW('0a0b')) || '|' || RAWTOHEX(HEXTORAW('00')); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "A1B2|0ABC|0A|0A0B|00" }]
+
+[[case]]
+name = "HEXTORAW of the empty text, NULL, a number and a RAW"
+manual = "SQL Language Reference 23, HEXTORAW; measured on Oracle Database Free 23.26.4"
+block = """DECLARE r RAW(10); BEGIN r := HEXTORAW(''); :1 := CASE WHEN r IS NULL THEN 'Y' ELSE 'N' END; r := HEXTORAW(NULL); :2 := CASE WHEN r IS NULL THEN 'Y' ELSE 'N' END; :3 := RAWTOHEX(HEXTORAW(1)) || '|' || RAWTOHEX(HEXTORAW(HEXTORAW('A1'))); END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "Y" }, { value = "Y" }, { value = "01|A1" }]
+
+[[case]]
+name = "RAWTOHEX of text, empty text and NULL"
+manual = "SQL Language Reference 23, RAWTOHEX; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX('abc') || '|' || RAWTOHEX('A') || '|' || CASE WHEN RAWTOHEX('') IS NULL THEN 'Y' ELSE 'N' END || CASE WHEN RAWTOHEX(NULL) IS NULL THEN 'Y' ELSE 'N' END; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0ABC|0A|YY" }]
+
+[[case]]
+name = "HEXTORAW of text which is not hexadecimal is ORA-06502"
+manual = "SQL Language Reference 23, HEXTORAW; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(HEXTORAW('GG')); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: hex to raw conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "RAWTOHEX of text which is not hexadecimal is ORA-06502"
+manual = "SQL Language Reference 23, RAWTOHEX; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX('  '); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: hex to raw conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "HEXTORAW and RAWTOHEX with named arguments"
+manual = "SQL Language Reference 23, HEXTORAW, RAWTOHEX; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(r => HEXTORAW(c => 'A1')); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "A1" }]
+
+[[case]]
+name = "LENGTH, LENGTHB and UTL_RAW.LENGTH of a RAW"
+manual = "PTR 23, UTL_RAW, LENGTH Function; SQL Language Reference 23, LENGTH; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := LENGTH(HEXTORAW('A1B2')) || '|' || LENGTHB(HEXTORAW('A1B2')) || '|' || UTL_RAW.LENGTH(HEXTORAW('A1B2')) || '|' || CASE WHEN UTL_RAW.LENGTH(NULL) IS NULL THEN 'N' ELSE 'X' END; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "4|4|2|N" }]
+
+[[case]]
+name = "CAST_TO_RAW: text, UTF-8, number, RAW and an empty text"
+manual = "PTR 23, UTL_RAW, CAST_TO_RAW Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CAST_TO_RAW('abc')) || '|' || RAWTOHEX(UTL_RAW.CAST_TO_RAW('é日')) || '|' || RAWTOHEX(UTL_RAW.CAST_TO_RAW(123)) || '|' || RAWTOHEX(UTL_RAW.CAST_TO_RAW(HEXTORAW('A1'))) || '|' || CASE WHEN UTL_RAW.CAST_TO_RAW('') IS NULL THEN 'N' ELSE 'X' END; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "616263|C3A9E697A5|313233|4131|N" }]
+
+[[case]]
+name = "CAST_TO_VARCHAR2: text bytes, UTF-8, and a NUL byte"
+manual = "PTR 23, UTL_RAW, CAST_TO_VARCHAR2 Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('616263')) || '|' || LENGTH(UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('C3A9'))) || '|' || RAWTOHEX(UTL_RAW.CAST_TO_RAW(UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('00')))); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "abc|1|00" }]
+
+[[case]]
+name = "CAST_TO_VARCHAR2 of bytes which are not valid UTF-8 is refused"
+manual = "PTR 23, UTL_RAW, CAST_TO_VARCHAR2 Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('FF')); END;"""
+binds = [{ type = "text" }]
+refused = "UTL_RAW.CAST_TO_VARCHAR2 of bytes which are not valid UTF-8"
+
+[[case]]
+name = "CAST_TO_NVARCHAR2 of AL16UTF16 bytes"
+manual = "PTR 23, UTL_RAW, CAST_TO_NVARCHAR2 Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := LENGTH(UTL_RAW.CAST_TO_NVARCHAR2(HEXTORAW('00410042'))) || '|' || LENGTH(UTL_RAW.CAST_TO_NVARCHAR2(HEXTORAW('00E9'))); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2|1" }]
+
+[[case]]
+name = "UTL_RAW.SUBSTR: positions, lengths, negative positions and defaults"
+manual = "PTR 23, UTL_RAW, SUBSTR Function; measured on Oracle Database Free 23.26.4"
+block = """DECLARE a VARCHAR2(500); BEGIN a := RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),1)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),2)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),2,2)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),-2)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),-2,1)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),0)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),0,2)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),4,1)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),2,NULL)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),1.9,2.9)) || '|' || RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),NULL)); :1 := a; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "01020304|020304|0203|0304|03|01020304|0102|04|020304|020304|01020304" }]
+
+[[case]]
+name = "UTL_RAW.SUBSTR with a wrong position or length is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, SUBSTR Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.SUBSTR(HEXTORAW('01020304'),-5)); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 380", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.SUBSTR of NULL is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, SUBSTR Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.SUBSTR(NULL,2)); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 380", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.REVERSE"
+manual = "PTR 23, UTL_RAW, REVERSE Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.REVERSE(HEXTORAW('0102F3'))) || '|' || RAWTOHEX(UTL_RAW.REVERSE(HEXTORAW('AB'))); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "F30201|AB" }]
+
+[[case]]
+name = "UTL_RAW.REVERSE of NULL is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, REVERSE Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.REVERSE(NULL)); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 307", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW BIT_AND, BIT_OR, BIT_XOR and BIT_COMPLEMENT, with longer operands"
+manual = "PTR 23, UTL_RAW, BIT_AND, BIT_OR, BIT_XOR, BIT_COMPLEMENT Functions; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.BIT_AND(HEXTORAW('0F'),HEXTORAW('F3'))) || '|' || RAWTOHEX(UTL_RAW.BIT_AND(HEXTORAW('0F'),HEXTORAW('F3FF'))) || '|' || RAWTOHEX(UTL_RAW.BIT_AND(HEXTORAW('0FFF'),HEXTORAW('F3'))) || '|' || RAWTOHEX(UTL_RAW.BIT_OR(HEXTORAW('0F'),HEXTORAW('F3FF'))) || '|' || RAWTOHEX(UTL_RAW.BIT_XOR(HEXTORAW('F3'),HEXTORAW('0F00'))) || '|' || RAWTOHEX(UTL_RAW.BIT_COMPLEMENT(HEXTORAW('0001'))); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "03|03FF|03FF|FFFF|FC00|FFFE" }]
+
+[[case]]
+name = "UTL_RAW bit functions with text literals and NULL"
+manual = "PTR 23, UTL_RAW, BIT_AND, BIT_COMPLEMENT Functions; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.BIT_AND('0F','F3')) || '|' || CASE WHEN UTL_RAW.BIT_AND(NULL,HEXTORAW('F3')) IS NULL THEN 'N' ELSE 'X' END || CASE WHEN UTL_RAW.BIT_COMPLEMENT(NULL) IS NULL THEN 'N' ELSE 'X' END || '|' || RAWTOHEX(UTL_RAW.SUBSTR('010203',2)); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "03|NN|0203" }]
+
+[[case]]
+name = "UTL_RAW.COMPARE: equal, differing, padding and NULL"
+manual = "PTR 23, UTL_RAW, COMPARE Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.COMPARE(HEXTORAW('0102'),HEXTORAW('0102')) || '|' || UTL_RAW.COMPARE(HEXTORAW('0102'),HEXTORAW('0103')) || '|' || UTL_RAW.COMPARE(HEXTORAW('01'),HEXTORAW('0100')) || '|' || UTL_RAW.COMPARE(HEXTORAW('01'),HEXTORAW('0100'),HEXTORAW('FF')) || '|' || UTL_RAW.COMPARE(HEXTORAW('01'),HEXTORAW('01FF'),HEXTORAW('FF')) || '|' || UTL_RAW.COMPARE(NULL,NULL) || '|' || UTL_RAW.COMPARE(NULL,HEXTORAW('01')) || '|' || UTL_RAW.COMPARE(HEXTORAW('01'),NULL,HEXTORAW('FF')) || '|' || UTL_RAW.COMPARE(HEXTORAW('0102'),HEXTORAW('010203'),NULL); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0|2|0|2|0|0|1|1|3" }]
+
+[[case]]
+name = "UTL_RAW.CONCAT: up to 12 items, NULL items ignored"
+manual = "PTR 23, UTL_RAW, CONCAT Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := CASE WHEN UTL_RAW.CONCAT() IS NULL THEN 'N' ELSE RAWTOHEX(UTL_RAW.CONCAT()) END || '|' || RAWTOHEX(UTL_RAW.CONCAT(HEXTORAW('01'))) || '|' || RAWTOHEX(UTL_RAW.CONCAT(HEXTORAW('01'), HEXTORAW('0203'))) || '|' || RAWTOHEX(UTL_RAW.CONCAT(HEXTORAW('01'), NULL, HEXTORAW('02'), NULL)) || '|' || RAWTOHEX(UTL_RAW.CONCAT(HEXTORAW('01'), HEXTORAW('02'), HEXTORAW('03'), HEXTORAW('04'), HEXTORAW('05'), HEXTORAW('06'), HEXTORAW('07'), HEXTORAW('08'), HEXTORAW('09'), HEXTORAW('0A'), HEXTORAW('0B'), HEXTORAW('0C'))); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "N|01|010203|0102|0102030405060708090A0B0C" }]
+
+[[case]]
+name = "UTL_RAW.CONCAT over 32767 bytes is VALUE_ERROR raw variable length too long"
+manual = "PTR 23, UTL_RAW, CONCAT Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.CONCAT(UTL_RAW.COPIES(HEXTORAW('AA'),20000), UTL_RAW.COPIES(HEXTORAW('BB'),12768)); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: raw variable length too long", "ORA-06512: at \"SYS.UTL_RAW\", line 216", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.TRANSLATE and TRANSLITERATE: sets, shorter to_set, pad and defaults"
+manual = "PTR 23, UTL_RAW, TRANSLATE and TRANSLITERATE Functions; measured on Oracle Database Free 23.26.4"
+block = """DECLARE a VARCHAR2(1000); BEGIN a := RAWTOHEX(UTL_RAW.TRANSLATE(HEXTORAW('01020304'),HEXTORAW('010203'),HEXTORAW('0A0B0C'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLATE(HEXTORAW('0102'),HEXTORAW('0101'),HEXTORAW('0A0B'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLATE(HEXTORAW('01020304'),HEXTORAW('010203'),HEXTORAW('0A0B'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLATE(HEXTORAW('0102'),HEXTORAW('01'),HEXTORAW('0A0B'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLATE(HEXTORAW('01020304'),HEXTORAW('02'),HEXTORAW('FF'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('01020304'),HEXTORAW('0A0B0C'),HEXTORAW('010203'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('0102'),HEXTORAW('0A0B'),HEXTORAW('0101'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('01020304'),HEXTORAW('0A0B'),HEXTORAW('010203'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('01020304'),HEXTORAW('0A0B'),HEXTORAW('010203'),HEXTORAW('EE'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('01020304'),HEXTORAW('0A0B'),HEXTORAW('010203'),NULL)) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('0102'),HEXTORAW('0A0B'),HEXTORAW('01'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('0102'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('0102'),HEXTORAW('0A0B'),NULL)) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('0102'),NULL,HEXTORAW('0102'))) || '|' || RAWTOHEX(UTL_RAW.TRANSLITERATE(HEXTORAW('010203'),HEXTORAW('0A'),HEXTORAW('010203'),HEXTORAW('EEFF'))); :1 := a; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0A0B0C04|0A02|0A0B04|0A02|01FF0304|0A0B0C04|0A02|0A0B0004|0A0BEE04|0A0B0004|0A02|0000|0B00|0000|0AEEEE" }]
+
+[[case]]
+name = "UTL_RAW.TRANSLATE with NULL or empty sets is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, TRANSLATE Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.TRANSLATE(NULL,HEXTORAW('01'),HEXTORAW('02'))); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 258", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.TRANSLITERATE of NULL is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, TRANSLITERATE Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.TRANSLITERATE(NULL,HEXTORAW('01'),HEXTORAW('02'))); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 269", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.COPIES: copies, rounding of n, text n and the maximum length"
+manual = "PTR 23, UTL_RAW, COPIES Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.COPIES(HEXTORAW('0A0B'),3)) || '|' || RAWTOHEX(UTL_RAW.COPIES(HEXTORAW('0A0B'),1)) || '|' || RAWTOHEX(UTL_RAW.COPIES(HEXTORAW('0A0B'),2.6)) || '|' || RAWTOHEX(UTL_RAW.COPIES(HEXTORAW('0A0B'),2.4)) || '|' || RAWTOHEX(UTL_RAW.COPIES(HEXTORAW('0A0B'),0.5)) || '|' || RAWTOHEX(UTL_RAW.COPIES(HEXTORAW('0A0B'),'2')) || '|' || UTL_RAW.LENGTH(UTL_RAW.COPIES(HEXTORAW('AA'),32767)); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0A0B0A0B0A0B|0A0B|0A0B0A0B0A0B|0A0B0A0B|0A0B|0A0B0A0B|32767" }]
+
+[[case]]
+name = "UTL_RAW.COPIES with n below 1 is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, COPIES Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.COPIES(HEXTORAW('0A0B'),0)); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 290", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.COPIES beyond the maximum RAW is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, COPIES Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.COPIES(HEXTORAW('AA'),32768); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 290", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.OVERLAY: pos, len, pad, extension and NULL defaults"
+manual = "PTR 23, UTL_RAW, OVERLAY Function; measured on Oracle Database Free 23.26.4"
+block = """DECLARE a VARCHAR2(1000); BEGIN a := RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AABB'),HEXTORAW('01020304'),2)) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AABB'),HEXTORAW('01020304'),2,1)) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AA'),HEXTORAW('01020304'),2,3,HEXTORAW('EE'))) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AABBCC'),HEXTORAW('0102'),3)) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AA'),HEXTORAW('0102'),5)) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AA'),HEXTORAW('0102'),5,2,HEXTORAW('EE'))) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AABB'),HEXTORAW('01020304'),2,0)) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AA'),HEXTORAW('0102'),NULL)) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AABBCC'),HEXTORAW('0102'),1,NULL)) || '|' || RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AABB'),HEXTORAW('01020304'),1.6,1.4)); :1 := a; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "01AABB04|01AA0304|01AAEEEE|0102AABBCC|01020000AA|0102EEEEAAEE|01020304|AA02|AABBCC|01AA0304" }]
+
+[[case]]
+name = "UTL_RAW.OVERLAY with pos 0 is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, OVERLAY Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.OVERLAY(HEXTORAW('AA'),HEXTORAW('0102'),0)); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 281", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.XRANGE: ranges, wrap, defaults and multi-byte arguments"
+manual = "PTR 23, UTL_RAW, XRANGE Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.XRANGE(HEXTORAW('01'),HEXTORAW('05'))) || '|' || RAWTOHEX(UTL_RAW.XRANGE(HEXTORAW('FE'),HEXTORAW('02'))) || '|' || RAWTOHEX(UTL_RAW.XRANGE(HEXTORAW('05'),HEXTORAW('05'))) || '|' || UTL_RAW.LENGTH(UTL_RAW.XRANGE()) || ':' || RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.XRANGE(),1,1)) || ':' || RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.XRANGE(),256,1)) || '|' || RAWTOHEX(UTL_RAW.XRANGE(NULL,HEXTORAW('02'))) || '|' || UTL_RAW.LENGTH(UTL_RAW.XRANGE(HEXTORAW('FE'),NULL)) || ':' || RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.XRANGE(HEXTORAW('FE'),NULL),2,1)) || '|' || RAWTOHEX(UTL_RAW.XRANGE(HEXTORAW('0203'),HEXTORAW('05'))); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0102030405|FEFF000102|05|256:00:FF|000102|2:FF|02030405" }]
+
+[[case]]
+name = "UTL_RAW.CAST_FROM_BINARY_INTEGER: endianness, rounding and constants"
+manual = "PTR 23, UTL_RAW, CAST_FROM_BINARY_INTEGER Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(1)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(1,2)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(1,3)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(-1)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(2147483647)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(-2147483648)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(1.5)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(2.5)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(1,UTL_RAW.BIG_ENDIAN)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(1,UTL_RAW.LITTLE_ENDIAN)); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "00000001|01000000|01000000|FFFFFFFF|7FFFFFFF|80000000|00000002|00000003|00000001|01000000" }]
+
+[[case]]
+name = "UTL_RAW.CAST_FROM_BINARY_INTEGER with NULL"
+manual = "PTR 23, UTL_RAW, CAST_FROM_BINARY_INTEGER Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := CASE WHEN UTL_RAW.CAST_FROM_BINARY_INTEGER(NULL) IS NULL THEN 'Y' ELSE 'N' END || CASE WHEN UTL_RAW.CAST_FROM_BINARY_INTEGER(1,NULL) IS NULL THEN 'Y' ELSE 'N' END; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "YY" }]
+
+[[case]]
+name = "UTL_RAW.CAST_FROM_BINARY_INTEGER with endianness 0 is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, CAST_FROM_BINARY_INTEGER Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(1,0)); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 416", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.CAST_FROM_BINARY_INTEGER beyond 32 bits is ORA-01426"
+manual = "PTR 23, UTL_RAW, CAST_FROM_BINARY_INTEGER Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_INTEGER(2147483648)); END;"""
+binds = [{ type = "text" }]
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "UTL_RAW.CAST_TO_BINARY_INTEGER: byte lengths, endianness and NULL"
+manual = "PTR 23, UTL_RAW, CAST_TO_BINARY_INTEGER Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('00000001')); :2 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('01000000'),2); :3 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('FFFFFFFF')); :4 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('80000000')); :5 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('7FFFFFFF')); :6 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('000001')); :7 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('0102')); :8 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('010203'),2); :9 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('00000001'),3); :10 := UTL_RAW.CAST_TO_BINARY_INTEGER(NULL); :11 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('00000001'),NULL); END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "-1" }, { value = "-2147483648" }, { value = "2147483647" }, { value = "1" }, { value = "258" }, { value = "197121" }, { value = "16777216" }, {}, {}]
+
+[[case]]
+name = "UTL_RAW.CAST_TO_BINARY_INTEGER of more than 4 bytes is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, CAST_TO_BINARY_INTEGER Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.CAST_TO_BINARY_INTEGER(HEXTORAW('0000000001')); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 406", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.CAST_FROM_NUMBER and CAST_TO_NUMBER"
+manual = "PTR 23, UTL_RAW, CAST_FROM_NUMBER and CAST_TO_NUMBER Functions; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(0)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(1)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(-1)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(123)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(123.45)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(-123.45)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(0.005)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(1e125)) || '|' || UTL_RAW.CAST_TO_NUMBER(UTL_RAW.CAST_FROM_NUMBER(123.45)) || '|' || UTL_RAW.CAST_TO_NUMBER(HEXTORAW('80')); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "80|C102|3E6466|C20218|C202182E|3D644E3866|BF33|FF0B|123.45|0" }]
+
+[[case]]
+name = "UTL_RAW.CAST_TO_NUMBER of invalid bytes is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, CAST_TO_NUMBER Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := UTL_RAW.CAST_TO_NUMBER(HEXTORAW('0102')); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 388", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW.CAST_FROM_BINARY_FLOAT and CAST_FROM_BINARY_DOUBLE"
+manual = "PTR 23, UTL_RAW, CAST_FROM_BINARY_FLOAT and CAST_FROM_BINARY_DOUBLE Functions; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_FLOAT(1.5)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_FLOAT(0.1)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_FLOAT(1,2)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_DOUBLE(1.5)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_DOUBLE(0.1)) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_DOUBLE(1,2)) || '|' || CASE WHEN UTL_RAW.CAST_FROM_BINARY_FLOAT(NULL) IS NULL THEN 'Y' ELSE 'N' END || CASE WHEN UTL_RAW.CAST_FROM_BINARY_DOUBLE(NULL) IS NULL THEN 'Y' ELSE 'N' END; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "3FC00000|3DCCCCCD|0000803F|3FF8000000000000|3FB999999999999A|000000000000F03F|YY" }]
+
+[[case]]
+name = "UTL_RAW.CAST_TO_BINARY_FLOAT and CAST_TO_BINARY_DOUBLE"
+manual = "PTR 23, UTL_RAW, CAST_TO_BINARY_FLOAT and CAST_TO_BINARY_DOUBLE Functions; measured on Oracle Database Free 23.26.4"
+block = """DECLARE f1 NUMBER; f2 NUMBER; d1 NUMBER; d2 NUMBER; BEGIN f1 := UTL_RAW.CAST_TO_BINARY_FLOAT(HEXTORAW('3FC00000')); f2 := UTL_RAW.CAST_TO_BINARY_FLOAT(HEXTORAW('3DCCCCCD')); d1 := UTL_RAW.CAST_TO_BINARY_DOUBLE(HEXTORAW('3FF8000000000000')); d2 := UTL_RAW.CAST_TO_BINARY_DOUBLE(HEXTORAW('3FB999999999999A')); :1 := f1 || '|' || f2 || '|' || d1 || '|' || d2 || '|' || CASE WHEN UTL_RAW.CAST_TO_BINARY_FLOAT(NULL) IS NULL THEN 'Y' ELSE 'N' END || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_FLOAT(UTL_RAW.CAST_TO_BINARY_FLOAT(HEXTORAW('3DCCCCCD')))) || '|' || RAWTOHEX(UTL_RAW.CAST_FROM_BINARY_DOUBLE(UTL_RAW.CAST_TO_BINARY_DOUBLE(HEXTORAW('3FB999999999999A')))); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1.5|.100000001|1.5|.10000000000000001|Y|3DCCCCCD|3FB999999999999A" }]
+
+[[case]]
+name = "UTL_RAW.CONVERT between AL32UTF8 and WE8ISO8859P1"
+manual = "PTR 23, UTL_RAW, CONVERT Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CONVERT(HEXTORAW('E9'),'AL32UTF8','WE8ISO8859P1')) || '|' || RAWTOHEX(UTL_RAW.CONVERT(HEXTORAW('C3A9'),'WE8ISO8859P1','AL32UTF8')); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "C3A9|E9" }]
+
+[[case]]
+name = "UTL_RAW.CONVERT with an unknown character set is VALUE_ERROR"
+manual = "PTR 23, UTL_RAW, CONVERT Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN :1 := RAWTOHEX(UTL_RAW.CONVERT(HEXTORAW('E9'),'NOPE','WE8ISO8859P1')); END;"""
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at \"SYS.UTL_RAW\", line 327", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "UTL_RAW with named arguments and SYS.UTL_RAW"
+manual = "PTR 23, UTL_RAW; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v RAW(10); BEGIN v := UTL_RAW.BIT_AND(r1 => HEXTORAW('0F'), r2 => HEXTORAW('F3')); :1 := RAWTOHEX(v) || '|' || RAWTOHEX(SYS.UTL_RAW.SUBSTR(r => HEXTORAW('010203'), pos => 2, len => 1)); END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "03|02" }]
+
+[[case]]
+name = "UTL_RAW.BIT_AND with two numbers is two PLS-00306 errors"
+manual = "PTR 23, UTL_RAW, BIT_AND Function; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v RAW(10); BEGIN v := UTL_RAW.BIT_AND(1, 2); END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 31:",
+  "PLS-00306: wrong number or types of arguments in call to 'BIT_AND'",
+  "ORA-06550: line 1, column 31:",
+  "PLS-00306: wrong number or types of arguments in call to 'BIT_AND'",
+  "ORA-06550: line 1, column 26:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UTL_RAW.CAST_FROM_RAW does not exist: PLS-00302"
+manual = "PTR 23, UTL_RAW; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v RAW(10); BEGIN v := UTL_RAW.CAST_FROM_RAW('A1'); END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 39:",
+  "PLS-00302: component 'CAST_FROM_RAW' must be declared",
+  "ORA-06550: line 1, column 26:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UTL_RAW as a value is PLS-00226"
+manual = "PTR 23, UTL_RAW; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v RAW(10); BEGIN v := UTL_RAW; END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 31:",
+  "PLS-00226: package 'UTL_RAW' used as variable reference",
+  "ORA-06550: line 1, column 26:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UTL_RAW as a statement is PLS-00221"
+manual = "PTR 23, UTL_RAW; measured on Oracle Database Free 23.26.4"
+block = """BEGIN UTL_RAW; END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'UTL_RAW' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UTL_RAW function as a statement is PLS-00221 with its name"
+manual = "PTR 23, UTL_RAW, LENGTH Function; measured on Oracle Database Free 23.26.4"
+block = """BEGIN UTL_RAW.LENGTH(HEXTORAW('01')); END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'LENGTH' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UTL_RAW.BIT_AND with a wrong named argument is PLS-00306"
+manual = "PTR 23, UTL_RAW, BIT_AND Function; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v RAW(10); BEGIN v := UTL_RAW.BIT_AND(a => HEXTORAW('0F'), r2 => HEXTORAW('F3')); END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 31:",
+  "PLS-00306: wrong number or types of arguments in call to 'BIT_AND'",
+  "ORA-06550: line 1, column 26:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UTL_RAW.BIT_AND with a named argument twice is PLS-00703"
+manual = "PTR 23, UTL_RAW, BIT_AND Function; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v RAW(10); BEGIN v := UTL_RAW.BIT_AND(r1 => HEXTORAW('0F'), r1 => HEXTORAW('F3')); END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 31:",
+  "PLS-00703: multiple instances of named argument in list",
+  "ORA-06550: line 1, column 26:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "HEXTORAW with no argument is PLS-00306"
+manual = "SQL Language Reference 23, HEXTORAW; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v RAW(10); BEGIN v := HEXTORAW(); END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 31:",
+  "PLS-00306: wrong number or types of arguments in call to 'HEXTORAW'",
+  "ORA-06550: line 1, column 26:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "RAWTOHEX of a number is PLS-00306"
+manual = "SQL Language Reference 23, RAWTOHEX; measured on Oracle Database Free 23.26.4"
+block = """DECLARE v VARCHAR2(10); BEGIN v := RAWTOHEX(1); END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 36:",
+  "PLS-00306: wrong number or types of arguments in call to 'RAWTOHEX'",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]

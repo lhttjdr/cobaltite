@@ -1068,6 +1068,12 @@ plsql = "interpreter"
 
 レコードと %ROWTYPE（LR 23 第 5 章 "Using %ROWTYPE"、第 6 章 "PL/SQL Collections and Records"、第 14 章 "%ROWTYPE Attribute"、"Record Variable Declaration"）：RECORD 型とコレクションは第 6 章のとおりです。表またはビューの `T%ROWTYPE`、明示カーソルの `c%ROWTYPE`、強い REF CURSOR の `v%ROWTYPE` はレコードで、フィールドの名前と型は列（NUMBER、VARCHAR2、CHAR、DATE）と同じです。弱い REF CURSOR と SYS_REFCURSOR は行型を持ちません（変数の位置に PLS-00320 で、コンパイルを終わらせます）。データベースがないときは `SELECT * FROM T` とカーソルの問合せの列を `columns` 付きの答えから取ります（上記）。なければ %ROWTYPE は理由付きで拒否します。二つの %ROWTYPE レコードとカーソル FOR ループのレコードは、フィールドの種類と順序が同じなら互換で、同じフィールドの種類の RECORD 型とも互換です。二つの TYPE RECORD 型は互換ではありません。SELECT INTO、RETURNING INTO、FETCH INTO、EXECUTE IMMEDIATE INTO は行を位置の順にレコードのフィールドに入れ、代入と同じく変換します：列がフィールドより少ないと ORA-00913（INTO リストの後のトークンの位置）、多いと ORA-00947。レコードがほかのターゲットと一緒にあると、SELECT INTO は PLS-00494 と ORA-03056、FETCH は PLS-00597。明示カーソルまたは強いカーソル変数の列が違うと PLS-00394 です。ない表は表名の位置に PLS-00201 です（[evidence.md](evidence.md#plsql-records)、`tests/cases/rowtype.toml`）。
 
+ブロックの RAW 値（SQL Language Reference 23 の HEXTORAW と RAWTOHEX、PTR 23 の UTL_RAW の章）：
+
+- 式の中の HEXTORAW と RAWTOHEX、UTL_RAW（SYS.UTL_RAW とも）の関数と定数 BIG_ENDIAN、LITTLE_ENDIAN、MACHINE_ENDIAN：ビット、バイト、比較、連結、変換、複製、上書き、範囲の関数、テキスト・BINARY_INTEGER・NUMBER・BINARY_FLOAT・BINARY_DOUBLE との変換、AL32UTF8・UTF8・WE8ISO8859P1・US7ASCII の間の CONVERT。パッケージ内のエラーには Oracle が返す SYS.UTL_RAW の行が付きます（[evidence.md](evidence.md#plsql-utl-raw)）。
+- 拒否するもの：UTF-8（CAST_TO_VARCHAR2）や AL16UTF16（CAST_TO_NVARCHAR2）として妥当でないバイト、NaN と無限大、その他の文字セット。
+- テスト：crates/cobaltite-plsql/tests/cases/utl_raw.toml（Oracle Database Free 23.26.4 と照合）。
+
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 
 - ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。

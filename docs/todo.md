@@ -264,6 +264,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - NLS_UPPER, NLS_LOWER, NLS_INITCAP, NLSSORT (BINARY, BINARY_CI), NLS_CHARSET_NAME, NLS_CHARSET_ID,
         NLS_CHARSET_DECL_LEN and EXTRACT (tests/cases/nls_functions.toml and extract.toml,
         evidence.md, input.md);
+      - HEXTORAW, RAWTOHEX and UTL_RAW (all its functions and constants; CONVERT of four
+        character sets) in src/utl_raw.rs, tests/cases/utl_raw.toml, evidence.md;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads in overloads.toml;
@@ -312,7 +314,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records and other
         cursor expression forms remain;
       - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, USER,
-        UID, SYS_CONTEXT, the time zone functions, NANVL, UTL_RAW, DBMS_LOB and the others;
+        UID, SYS_CONTEXT, the time zone functions, NANVL, DBMS_LOB and the others;
         DBMS_LOB needs the database),
         and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.

@@ -803,7 +803,28 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 长度为 NULL 是 SYS.DBMS_RANDOM 第 211 行的 ORA-06502 "PL/SQL: value or conversion error"，后面是调用行和 Help 行；长度文本不是数字是在调用处的 ORA-06502 "character to number conversion error"。
 - **SEED** 有两个重载：数字和至多 2000 字节的文本。同一粒种子得到同一序列；`SEED(1.5)` 是 `SEED(2)`（四舍五入）；文本按字符播种。超过 2000 字节的文本是 SYS.DBMS_RANDOM 第 26 行的 ORA-06502 "character string buffer too small"。`INITIALIZE(n)` 播种并与 `SEED(n)` 得到相同序列；`TERMINATE` 之后生成器在下次调用时自行初始化。
 - **编译错误**，均在调用处报 "Statement ignored"：参数个数或类型不对在名字处报 PLS-00306（只有一个参数的 VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）；`SEED(NULL)` 两个重载都匹配，在名字处报 PLS-00307；把 SEED 当函数调用在名字处报 PLS-00222；DBMS_RANDOM 没有的名字在组件处报 PLS-00302。作为语句调用时，VALUE 报 PLS-00306，NORMAL、RANDOM 和 STRING 以其名字报 PLS-00221。表达式中不加括号时，VALUE、NORMAL 和 RANDOM 是它们的值，STRING 在 STRING 处报 PLS-00306，SEED 在 SEED 处报 PLS-00306。
-- **尚未实现，予以拒绝：** UTL_RAW 和 DBMS_LOB（它们的值是 RAW 和 LOB 类型，块里还没有；DBMS_LOB 还需要数据库），以及其他包。
+- **尚未实现，予以拒绝：** DBMS_LOB（它的值是 LOB 类型，块里还没有，且需要数据库），以及其他包；UTL_RAW 见下一节。
+
+<a id="plsql-utl-raw"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 UTL_RAW、HEXTORAW 和 RAWTOHEX
+
+解释器遵循 PTR 23 的 UTL_RAW 一章，以及 SQL Language Reference 23 的 HEXTORAW 和 RAWTOHEX 条目。页面没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/utl_raw.toml，Oracle 也运行。RAW 在 `Value::Text` 中是它的大写十六进制字符（静态 SQL 的 `RAW(n)` 变量，至多 32767 字节）。
+
+- **HEXTORAW(c) 和 RAWTOHEX(r)。** 十六进制数字大小写皆可，奇数长度前补 0（`HEXTORAW('ABC')` 是 0ABC）；空文本或 NULL 得到 NULL；数字或日期按默认文本转换；HEXTORAW 的 RAW 实参原样返回；RAWTOHEX 把文本按其十六进制字符处理（`RAWTOHEX('abc')` 是 0ABC）；命名参数是 `c` 和 `r`。非法十六进制在调用处报 ORA-06502 "PL/SQL: value or conversion error: hex to raw conversion error"，没有 SYS.UTL_RAW 行；RAWTOHEX 超过 16383 字节报 ORA-06502 "character string buffer too small"。`LENGTH(HEXTORAW('A1B2'))` 和 LENGTHB 是 4；UTL_RAW.LENGTH 是 2。
+- **与文本互转。** CAST_TO_RAW(c) 取文本在数据库字符集中的字节（UTF-8：'é日' 是 C3A9E697A5），数字和日期按其文本，RAW 按其十六进制字符，NULL 或空得到 NULL。CAST_TO_VARCHAR2(r) 解码 UTF-8（C3A9 是 'é'，保留 NUL 字节）；CAST_TO_NVARCHAR2(r) 解码大端 AL16UTF16。不是合法 UTF-8 或 AL16UTF16 的字节被拒绝（Oracle 的 VARCHAR2 保留不是合法 UTF-8 的字节，UTF-8 的文本装不下）。
+- **字节函数。** LENGTH、SUBSTR、REVERSE、0 到 12 个 RAW 的 CONCAT、BIT_AND、BIT_OR、BIT_XOR、BIT_COMPLEMENT、COMPARE、COPIES、OVERLAY、TRANSLATE、TRANSLITERATE 和 XRANGE 按该章的页面。
+  - SUBSTR：负的 pos 从末尾算，0 当作 1，pos 和 len 四舍五入；pos 越界，或 len 为 0、负数或超过剩余长度，在第 380 行报 VALUE_ERROR。REVERSE 的 NULL 或空在第 307 行。
+  - CONCAT 忽略 NULL 和空的项，什么都不剩时得到 NULL，超过 32767 字节是第 216 行的 ORA-06502 "raw variable length too long"。BIT_AND、BIT_OR 和 BIT_XOR 取较长实参的长度并复制其尾部；有一个 NULL 或空实参就得到 NULL。BIT_COMPLEMENT 对每个字节取反。
+  - COMPARE 用 pad 的第一个字节（默认 00）填充，返回 0 或第一个不同处从 1 开始的位置；NULL 和空长度为 0。COPIES 把 n 按远离零的方向四舍五入；n 小于 1 或超过 32767 字节在第 290 行，n 超出 32 位是带第 290 行的 ORA-01426。
+  - TRANSLATE 按字节在 from_set 中第一次出现的位置映射，对应位置没有 to_set 字节的删除，其余复制；r、from_set 或 to_set 为 NULL 或空在第 258 行。TRANSLITERATE 保持长度，from_set（默认 00 到 FF）中没有对应 to_set 字节的字节替换为 pad 的第一个字节（默认 00），r 为 NULL 或空在第 269 行。
+  - OVERLAY 用 pad 的第一个字节（默认 00）把 target 填充到 pos-1 和 pos-1+len，写入 overlay 的前 len 个字节（不够时用该字节填充），pos（默认 1）和 len（默认 overlay 的长度）四舍五入；overlay 为 NULL 或空、target 为 NULL、pos 小于 1、len 小于 0 或结果超过 32767 在第 281 行。XRANGE 给出从 start_byte（默认 00）到 end_byte（默认 FF）的首字节闭区间，从 FF 回绕到 00。
+- **二进制转换。** CAST_FROM_BINARY_INTEGER 和 CAST_TO_BINARY_INTEGER：BIG_ENDIAN 是 1，LITTLE_ENDIAN 是 2，MACHINE_ENDIAN 是 3（这里是 little endian）；数字按远离零的方向四舍五入；CAST_TO 接受 1 到 4 个字节（更多在第 406 行）并在高位字节补 0；endianess 不在 1 到 3 是第 416 行和第 406 行；CAST_FROM 的值超出 32 位在调用处是 ORA-01426；数字、RAW 或显式 endianess 为 NULL 得到 NULL。
+  - CAST_FROM_NUMBER 使用 NUMBER 的二进制形式（0 是 80，1 是 C102，-1 是 3E6466，123.45 是 C202182E，-123.45 是 3D644E3866）；CAST_TO_NUMBER 遇到不是 NUMBER 的字节在第 388 行。
+  - CAST_FROM_BINARY_FLOAT 和 CAST_FROM_BINARY_DOUBLE 是值的 IEEE 位；CAST_TO_BINARY_FLOAT 和 CAST_TO_BINARY_DOUBLE 取前 4 或 8 个字节（更少分别在第 426 和 446 行），给出转成 NUMBER 后 TO_CHAR 给出的十进制（1.5、.100000001、.10000000000000001）；FROM 的 endianess 不在 1 到 3 分别在第 436 和 456 行。从字节得到的 NaN 和无穷被拒绝。
+- **CONVERT(r, to_charset, from_charset)。** AL32UTF8 或 UTF8、WE8ISO8859P1 和 US7ASCII：WE8ISO8859P1 中的 E9 在 AL32UTF8 中得到 C3A9，反过来也一样；未知字符集是第 327 行的 ORA-06502；其他字符集被拒绝。
+- **编译错误**，都在语句（调用开始）处带 "Statement ignored"：UTL_RAW 没有的名字（CAST_FROM_RAW）在组件处报 PLS-00302；参数个数或族不对在调用处报 PLS-00306，每个错误的定位参数一次，错误的命名参数一次；同一命名参数两次在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；包作为值报 PLS-00226；包或函数作为语句以最后一个名字报 PLS-00221；RAWTOHEX 的参数是数字、或无实参的 HEXTORAW 报 PLS-00306。
+- **拒绝：** 不是 UTF-8 的字节的 CAST_TO_VARCHAR2，奇数或不合法的 AL16UTF16 的 CAST_TO_NVARCHAR2，NaN 或无穷的 BINARY_FLOAT 和 BINARY_DOUBLE 值，以上以外的字符集，以及块中 BINARY_FLOAT 或 BINARY_DOUBLE 类型的变量。
 
 <a id="plsql-records"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的记录与集合
