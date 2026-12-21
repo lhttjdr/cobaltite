@@ -516,6 +516,33 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 - 只有 [`[database]`](#procobol-的数据库) 的数据库能决定，答案不能代替它。
 - Oracle Database Free 23 对其中的 `FOR UPDATE` 和 `FOR READ ONLY` 给出 ORA-00907，对 `WITH READ ONLY` 给出 ORA-42399，对 MODEL 给出 ORA-01732（apps/cobaltite-cli/tests/oracle/subquery.cbl）。
 
+### Pro*COBOL 的语句和指令在这里做什么
+
+这些语句和指令按 Pro\*COBOL 10.2 Programmer's Guide（“G”）执行。每一项都对照过 10.2 和 10.1 的 Guide，在它们说得更多的地方也对照了 Pro\*COBOL 1.8 Supplement 和 Precompilers 1.8 Programmer's Guide（2026-12-16），每一项都有测试。
+
+| 语句或指令 | 在这里做什么 | 页码 | 测试 |
+| --- | --- | --- | --- |
+| `EXEC ORACLE OPTION` | 只说明预编译器如何工作的，忽略；改变程序行为的，在任何部中都拒绝该程序（[选项](#procobol-的选项)） | G 14-5 至 14-7 | `oracle_options`、`options_of_pro_cobol_in_strict_mode` |
+| 单独成行的 `EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | 是指令。Pro\*COBOL 可能自己定义的 CMS、MVS、UNIX 和 VMS，除非由 `--define` 定义，否则拒绝该程序；其他符号视为未定义，并给出提示。除这四个以外，Pro\*COBOL 自己定义哪些符号不得而知 | G 2-18 | `conditional_precompilation` |
+| `PIC X(n) VARYING` | 是 VARCHAR，作为动态语句的文本也一样 | | `varying_of_pro_cobol` |
+| 没有指示变量的 NULL | SQLCODE -1405、SQLSTATE 22002，不再放入行；SQLERRMC 见[选项](#procobol-的选项) | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
+| `ROLLBACK TO sp`（带或不带 SAVEPOINT）；`ROLLBACK FORCE` | 不结束任何游标 | G E-56、E-57 | `defaults_of_pro_cobol`、`rollback_force_of_pro_cobol` |
+| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO 时只结束 FOR UPDATE 的游标，以及源代码中任何地方用于 CURRENT OF 的游标；为 YES 时结束所有不带 WITH HOLD 的游标。此后对这样的游标 FETCH 需要答案 | G 3-11、3-12、5-11、14-11 | `defaults_of_pro_cobol`、`cursors_after_commit` |
+| ALTER、ANALYZE、AUDIT、COMMENT、CREATE、DROP、GRANT、NOAUDIT、RENAME、REVOKE、TRUNCATE | 像 COMMIT 一样结束游标，失败时也一样。Table 2-1 不是数据定义语句的完整列表，也没有区分 ALTER SESSION | G 3-11、E-57、Table 2-1；SQL Language Reference 23 第 10 章 | `defaults_of_pro_cobol` |
+| 对已打开的游标 `OPEN` | 重新打开，MODE=ANSI 时除外 | G 14-22、5-11 | `defaults_of_pro_cobol` |
+| 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数 | G 8-6 | `defaults_of_pro_cobol` |
+| `MINUS`、`START WITH`、`CONNECT BY`；一个或多个表的 `LOCK TABLE` | 解析并执行 | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
+| `EXECUTE IMMEDIATE` | 文本可以不带引号，也可以是不带冒号的宿主变量 | G E-32、10-17 | `execute_immediate_of_pro_cobol`、`start_with` |
+| `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | 按 Guide 所说（[WHENEVER](#procobol-的-whenever)） | G E-68、8-11 至 8-13 | `whenever_of_pro_cobol` |
+| INSERT、UPDATE 和 DELETE 的 `RETURNING ... INTO` | 像 `SELECT ... INTO` 一样返回一行，没有行时为 NOT FOUND | G 5-7、E-23、E-40、E-64、8-15 | `returning_of_pro_cobol` |
+| `FOR :n OPEN` | 指定处理 `USING` 中的表的多少个元素（[SQL](#sql)） | G 7-12、E-51、9-21 | `for_of_open`、`open_with_scalars_of_pro_cobol` |
+| `CALL ... INTO` | 接收函数返回的值及其指示变量 | G E-9、6-16 | `call_into_of_pro_cobol` |
+| `COMMIT ... COMMENT`、`COMMIT ... FORCE` | COMMENT 像 `COMMIT` 一样结束当前事务；FORCE 只提交有疑问的事务，保留当前事务（[COMMIT](#procobol-的-commit)） | G E-11、3-17 | `commit_of_pro_cobol` |
+| INSERT、UPDATE 和 DELETE 的表的 `PARTITION (p)` | 修改表的该分区中的行 | G E-23、E-40、E-64 | `partition_of_pro_cobol` |
+| 作为 INSERT、UPDATE 和 DELETE 的表的子查询 | 像视图一样修改其基表的行（[子查询](#procobol-中作为表的子查询)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
+| 表或过程之后的数据库链接 | 与名字区分开（[查找动态 SQL](#查找动态-sql)） | | `database_links` |
+
 ### 被拒绝的 Pro*COBOL 语句
 
 以下语句会被拒绝并给出理由，因为手册没有说明它们做什么。“G” 指 Pro\*COBOL 10.2 Programmer's Guide。
@@ -954,8 +981,7 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
   - 4，到显示图像为止。没有指示变量、又比宿主变量长的 LONG RAW，指南 4-20 说是错误，5-5 说不是。
   - 12，在 `GET DESCRIPTOR` 取 PRECISION 时被拒绝，因为没有 `SET DESCRIPTOR` 设过它。
 - 对正文的一处修正：指南把 1 和 4 开头的注释行排在没有六列序号区的位置，`*` 落在第 1 列；测试把它们放到第 7 列，与其他示例相同。
-- 等待 todo.md 第 37 项（它在有数据库时拒绝这些程序所需的内容）：
-  - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
+- 拒绝：ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2，因为它们需要 Micro Focus 线程的 `START`，而它被拒绝。它们使用的运行时上下文已经完成（单元 9；[句柄与运行时上下文](#procobol-的句柄与运行时上下文)）。
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。

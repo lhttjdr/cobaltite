@@ -214,8 +214,8 @@ each row tells how far that version's programs are understood. The columns are t
 | | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
-(G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
-[todo.md](todo.md) name them at each point: for example the pseudotypes, `WHENEVER ... DO CALL`, and
+(G). Where it is unclear or silent, the other versions were read, and [input.md](input.md)
+names them at each point: for example the pseudotypes, `WHENEVER ... DO CALL`, and
 `COMMIT ... RELEASE`, which follows the syntax diagram of 26. Precompilers 1.8 was read only for such
 points.
 
@@ -729,8 +729,8 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128` (the default there) | 7.6 s | 9,475% | 4.1 GB |
 
-The memory was measured again on 2026-12-21 with the same corpus, after the memory steps of docs/todo.md
-("Speed of a scan of a whole repository"): `--jobs 32` 924 MB, `--jobs 128` 2.9 GB (14.4 s and 8.1 s, the
+The memory was measured again on 2026-12-21 with the same corpus, after the memory steps in
+[performance.md](performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21): `--jobs 32` 924 MB, `--jobs 128` 2.9 GB (14.4 s and 8.1 s, the
 machine busy with other tests); the output was the same. One file of 3,000 lines: 30.4 MB peak with
 `scan_mem`, was 39.0 MB.
 
@@ -751,7 +751,7 @@ machine busy with other tests); the output was the same. One file of 3,000 lines
   with `Arc` there, 32 threads took 52 s instead of 16 s.
 - With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
 - Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines (30 MB before the memory
-  steps of 2026-12-21, docs/todo.md), so the peak memory grows with the number of threads.
+  steps of 2026-12-21, [performance.md](performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21)), so the peak memory grows with the number of threads.
 - `analyze` (the graph export, docs/graph-export.md) on 100 of these programs, 3,000 lines each:
 
   | | Time | CPU | Peak memory | Written |

@@ -1,0 +1,142 @@
+# Speed and memory: what was measured and changed
+
+This records the measurements behind the changes made for speed and memory, so that a later change can be compared with them. Each step was its own commit, measured before and after, and checked to give the same trees and output. The speed of a scan of a whole repository is in [compatibility.md](compatibility.md#source-formats-and-embedded-languages), that of the graph export in [graph-export.md](graph-export.md#compression-and-speed).
+
+All measurements were made on the build machine (128 CPUs, 64 cores with two threads each), with release builds unless said otherwise.
+
+## Memory of a program with many COPY statements (2026-12-21)
+
+**The peak heap of a parse with many copies went from 717.3 MB to 537.4 MB (−25%), about 0.93 KB a word, down from 1.1 KB.** The case came from use on programs from practice ([corpus.md](corpus.md#programs-from-practice-2026-12-19)): 200 copies of a 150-line copybook, 578,000 words after COPY, took 625 MB.
+
+- Program: `parse_speed generate-copies N` writes it; `parse_speed time copies` parses it.
+- Measured with heaptrack (`cobaltite check --preprocess`). Before the steps: peak heap 704 MB, RSS 751 MB (on the merged main, 717 MB and 757 MB).
+
+Where the memory went before the steps:
+
+- leaves of the tree (`TreeBuilder::leaf`, `add_child`): about 190 MB;
+- splitting lines into tokens (`subtoken`, `from_parts`) and `ProgramArea`: about 265 MB;
+- `WaterTagger`, which copied every token to tag it LAND or WATER (`with_tag_set`): 116 MB;
+- `holding_push`: 24 MB; the `Vec`s of `read_all`: about 48 MB.
+
+| Step | Peak heap | RSS | Test |
+| --- | --- | --- | --- |
+| 1. LAND and WATER in a `Cell` on the token, as `skipped` is, without copying it (`Token::with_island` in `data.rs`) | 717.3 → 656.6 MB | 775.6 → 709.9 MB (heaptrack peak RSS 824.5 → 755.5 MB) | |
+| 4. `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all` (the `Vec` of the source gives back its spare room) | 656.6 → 633.8 MB | 709.9 → 688.4 MB | |
+| 2. Compact positions: a `Position` is 24 B, not 48; the file and the columns of the line are in a shared `Rc<Place>` (the columns only where they differ, for tabs) | 633.8 → 564.5 MB | 688.4 → 625.0 MB | `position_is_small` |
+| 3. Slimmer leaves: a `Tree`, one for each token, is 80 B, not 96; the parent in a `Cell`, not a `RefCell`, and the place among the children an `i32` beside the two flags | 564.5 → 537.4 MB | 625.0 → 598.5 MB | `tree_is_small`, `parent_and_place` |
+
+- The steps are numbered as they were planned and listed in the order in which they were measured.
+- Golden full passed after steps 2 and 3.
+- The largest part left is the tokens of the lines, split and joined (`subtoken`, `from_parts`). Whether a program of real size needs more is open in [todo.md](todo.md).
+- The time of 3 to 17 s, over 120 s for 443 KB, came from `EXEC` statements without `END-EXEC`; it is linear now ([compatibility.md](compatibility.md#source-formats-and-embedded-languages)).
+
+## Memory of a scan of a whole repository (2026-12-21)
+
+**A parse of one 3,000-line program peaks at 30.37 MB, down from 38.99 MB (−22%); with 128 threads a scan of 1,000 such programs takes 2.9 GB, down from 4.1 GB.** Each thread holds the trees of its file, so the peak grows with the number of threads; the grammars are shared.
+
+- Program: one program of the corpus of `parse_speed write-corpus`, 3,000 lines, `--dialect MF --preprocess -I copy`, measured with `scan_mem` (an example of cobaltite-parser). Each step was checked with `parse_speed digest` on 4 programs (identical) and the tests.
+- The grammars are 11.8 MB. Sharing them took a scan from 10.7 GB.
+- Whole scans, before → after: 4.1 GB → 2.9 GB with 128 threads of 1,000 programs, 1.3 GB → 924 MB with 32 and 377 MB → 287 MB with 8 on 256 of them; the output and the time the same.
+
+Where the memory was at the peak before the steps (heaptrack and valgrind massif of `check --jobs 1`; the parse peaked 27.1 MB above the grammars and held 16.7 MB after it):
+
+- tree nodes: 75,854, each 80 B + 16 B of `Rc` = 7.3 MB, 43,245 of them leaves; the lists of children 0.7 MB;
+- tokens: 42,506, each in three allocations (56 B `Token` + 16 B `Rc`, 48 B `Range` + 16 B `Rc`, the text `Rc<str>`), 7.1 MB;
+- the stream kept until the parse commits (`pending`): 89,216 items of 24 B, a `VecDeque` of capacity 131,072, 3.1 MB;
+- what the parser remembers (`outcomes`, `no_pairs`, `limits`, `no_limits`, up to 10,000 entries each, and the words of `get_keyword`): 4.4 MB;
+- the source read into `Items` (twice, by `with_names` and `with_statements`) and the rest: about 2 MB.
+
+| Step | Peak | Above the grammars | Test |
+| --- | --- | --- | --- |
+| 1. `Data` is 16 bytes, not 24: the custom data of `Data::Custom` is behind a thin `Rc` (`CustomDataRef`), as it is rare. A `Tree` is 72 bytes, not 80 | 38.99 → 36.50 MB | 27.13 → 24.65 MB | `data_is_small`, `tree_is_small` |
+| 2. The parser's finds are kept up to 1,000 at a time, not 10,000 (`MOST_FINDINGS`): the tables took 4.4 MB of the peak on a long file, 0.4 MB now. The parse is no slower (0.408 s → 0.398 s, which `scan_mem` now prints) | 36.50 → 32.69 MB | 24.65 → 20.83 MB | |
+| 3. The children of a node are in a `Cell<Vec<..>>`, not a `RefCell` (taken out while they are looked at, `Tree::with_children`), so a `Tree` is 64 bytes, not 72 | 32.69 → 32.08 MB | 20.83 → 20.22 MB | |
+| 4. `Parse::with_names_and_statements` reads the source once for the names and the defined statements; before, each reading was kept as an `Items` of its own | 32.08 → 31.39 MB | 20.22 → 19.54 MB | |
+| 5. A token keeps its one range in itself (`Ranges::One`), not in an `Rc<[Range]>` of its own; more ranges (a line continued, a replacement) stay in an `Rc`. 42,506 fewer allocations; a token is 96 bytes with its `Rc`, not 136 | 31.39 → 30.37 MB | 19.54 → 18.51 MB | `token_is_small` |
+
+- After step 5, `Token::range_id`, the same on copies of a token, is what `Words` of the grammars goes by, where it used the pointer of the `Rc<[Range]>`.
+- What is left of the 18.51 MB over the grammars: the trees 6.1 MB (75,854 nodes of 80 B with their `Rc`), the tokens 5.8 MB (42,506 of 96 B with their `Rc`, and the text 1.0 MB), the `pending` stream 2.1 MB, the children lists 0.8 MB, and the rest 3.7 MB.
+
+## Speed of the grammar matching (2026-12-21)
+
+**Two rounds took the instructions of a 10,000-line parse from 36.0 G to 32.0 G (−11%) and the time of `parse_speed time` by 6% to 13%.** The matching (0.33 s a file) has no single hot spot, so each round took several small costs out.
+
+- A flat profile of `batch` on 20 programs: Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%, ChoiceTable::next 2.5%, malloc and free about 3%.
+- callgrind on `parse_speed time` of 10,000 lines, before the rounds: 36 G instructions for its ten parses; 27.9 M allocations, 16% of the instructions in malloc and free; Parse::matches 3.4%, accepts 1.9%, holding_push 1.6%, holding_pop 1.3%, push_frame 1.3%, rewind 1.2%, bookmark 1.0%, peek 0.9%, look_ahead 0.9%, is_keyword_in_scope 1.1% with SipHash, Data::drop 1.6%, Items::unshift 1.3%.
+
+The shortest of five runs of `parse_speed time` for the programs it generates (Micro Focus, fixed format):
+
+| Lines | Before | After round 1 | After round 2 |
+| --- | --- | --- | --- |
+| 1,000 | 0.048 s | 0.046 s | 0.045 s |
+| 8,000 | 0.392 s | 0.373 s | 0.364 s |
+| 15,000 | 0.792 s | 0.703 s | 0.694 s |
+| 30,000 | 1.605 s | 1.435 s | 1.394 s |
+
+After round 1, 1,000 programs of the corpus took 6.8 s with `check --jobs 128`.
+
+### Round 1: 36.0 G → 33.0 G instructions (−8.4%), 27.9 M → 27.1 M allocations
+
+- The keywords in a scope (`is_keyword_in_scope`) and the sets of `Names` were `HashSet`s with SipHash: `FastSet` now (3.6 M lookups of a word in the 10,000-line parse); the `visiting` sets of the grammar checks too.
+- `can_match_empty_inputs` was computed again at each of its 9,500 calls, 3.3 M recursive calls while the scopes were read: it is kept per node in `StartsCache`.
+- `comparable_eq` compares ASCII with `eq_ignore_ascii_case`; `comparable_cow` is used by `skip_other`, so a literal in capitals takes no `String`; `Dispatched` tables and `keyword_memo` are `FastMap`.
+- `holding_push` cloned the token for the balancers even when there were none; `Token::has_tag` checks the island alone; `balance_number` compares the numbers without building the iterators.
+- Tried and dropped: `Delayed` as two markers in place and more in an `Rc` (not a list of `Rc` nodes) was slower (0.055 s against 0.048 s), as each bookmark copies it.
+- Left there: an allocation for each start marker which waits (326,000 for 10,000 lines), one for each frame of `accepts` (`Rc<Frame>`, 236,000, since `Around` holds the stack), and the tokens made for each parse.
+
+### Round 2: 33.0 G → 32.0 G instructions (−3.0%)
+
+- `Needed::simplify`: the `Needed` of the `directive` rule, which `directive_parser` asks of every line of the source, was a tree of 119 texts, 32 `contains` for a line which is no directive. Nested `All` and `Any` are joined, what is written twice is written once (the `CBL` and `PROCESS` of an `Any` stood three times), and a text which all the alternatives of an `Any` need is asked first (the `$` of the eight `$` directives was asked eight times). 20 `contains` now (test `needed_simplifies`). `Needed::is_in` took 0.9 G instructions, 0.5 G now.
+- `directive_parser` does not copy a line in capitals for `to_uppercase`.
+- `last_program_words` (for `procedureWithoutHeader`) made an `Rc<str>` of every word of `pending` and then kept the last four: it reads only the end now (0.53 G → 0.03 G).
+- Tried and dropped: `is_keyword_in_scope` shared the set of a Scoped parser and its Future body (they are the same), but the body of a Scoped rule is not a Future, so it only added a match per call: 33.2 G, slower.
+
+## Time of the unit tests (2026-12-21)
+
+**All 163 test binaries of the workspace run in 48 s of wall time, down from 138 s, and 3,843 s of CPU, down from 12,674 s.** The tests and their cases are the same. The time is set by the CPU: 128 cores can do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time.
+
+- Measured with `RUST_TEST_THREADS=8` on the build machine, shared with other work; 330 s at the start in the merge run of the coordinator.
+- 56 s after the merge of `main` (with the NIST and SQL changes of `nist.rs` and `sql.rs`), 48 s after the second round.
+
+| Step | CPU of the test binaries | Wall time |
+| --- | --- | --- |
+| Start (162 binaries) | 12,674 s | 138 s |
+| The Java runtime compiled once for each test binary, not for each program | 8,408 s | 122 s |
+| The grammars of `CobolParser::new` built once for the process | 6,239 s | 101 s |
+| `javac` and `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC` | 4,854 s | 88 s |
+| Tests that ran one program for each case one after another now on up to 16 threads | 4,890 s | 81 s |
+| `main` merged: the NIST suite and the SQL compiler of `nist.rs` and `sql.rs` | 4,068 s | 56 s |
+| The compiler of the JDK in a JVM of each test thread, not a `javac` process for each program | 3,843 s | 48 s |
+
+What each step changed:
+
+- The Java tests compiled the 30,000 lines of the Java runtime with `javac` again for every test, 15 s of CPU each. The JVM flags are for short runs: the JIT compiles less, from 15.6 s to 2.8 s for one `javac`.
+- `CobolParser::new` built its grammars again for every test case, about 0.4 s of CPU each.
+- The tests on several threads took the cases of the last column from 49–98 s of wall time to 2–16 s: `rules.rs`, `semantics.rs`, `unit_test.rs`, `dialects.rs`, `backend/tests/changes.rs`, and earlier `compile.rs`, `format.rs`, `diagrams.rs`. They share `tests/parallel/mod.rs` (`COBALTITE_TEST_JOBS` or 16 threads).
+- The Java tests of `cobaltite-java` started a `javac` for each program, which took 0.3 s or more to start and about 1 s of CPU with the runtime on its classpath: the 155 compilations were most of the 183 s of CPU of `objects`. A small `Compiler` in a JVM of each test thread compiles with `ToolProvider.getSystemJavaCompiler()` and the same options: `objects` takes 64 s (31 s of it in the compiler JVMs) and the Java tests 498 s against 739 s. The 4,068 s and 3,843 s above count the JVMs which the tests leave running (the compiler of `sql.rs` and those of `common/mod.rs`).
+- The two tests of `crates/cobaltite-parser/tests/changes.rs` and `gnucobol_words.rs` changed and tried their cases one after another; they run on up to 16 threads now. The tests of the formatter built the parser's grammars for each test; they use `CobolParser::new`, whose grammars are built once.
+- `nist` in the debug build, alone with `COBALTITE_GOLDEN=full` on 8 threads of the harness: 60.3 s → 9.7 s. `water_of_the_recovery` parsed every program of the suite on one thread (59.9 s, finding nothing); it parses them on several threads now (4.7 s). The programs of each dialect run on up to 32 threads (before 16, or 128 at first).
+- The Java part of `sql.rs` (109 tests, 626 programs run in Java), with `RUST_TEST_THREADS=8`: 57.7 s → 15.7 s of wall time, 735 s → 110 s of CPU. `javac` took 0.3 s or more to start for each program: a compiler stays in a JVM of its own (8 at most, the compiler of the JDK in it, 20 ms for a program), and programs with the same Java sources are compiled once (498 of 626).
+- `backend/tests/backend.rs`: `whole_cobol85_suite` parsed the 500 files of the suite one after another, 47.8 s of wall time with `COBALTITE_GOLDEN=full`, which was the wall time of the whole batch. It parses them on up to 16 threads now, each with a backend of its own (a backend parses on a worker thread of its own): 4.1 s alone, 19 tests.
+
+What is left:
+
+- The CPU is mostly parsing and running COBOL: `nist` (1,063 s, in `nist.rs`), `compile` (520 s, in `compile.rs`), `format` (301 s: the full suite formatted for each case and each format parsed again to compare its tree), `diagrams` (227 s: the grammar specs), `sql` (158 s, in `sql.rs`), `unit_test` (158 s), `rules` (98 s), `dialects` (71 s). `backend` is 54 s of CPU on one thread.
+- The `cobaltite` commands which the CLI tests start build the embedded grammars in each process, about 0.3 s of CPU in a debug build: this is the last repeated setup, and a test cannot share it between processes.
+- `RUST_TEST_THREADS=16` instead of 8 gave 87 s: no gain.
+
+## Time of the release tests (2026-12-21)
+
+**The three release stages of the merge test take 2 to 24 s each alone, down from 23 to 146 s.** They run at the same time as the unit tests, all with `COBALTITE_GOLDEN=full`: golden, NIST Java (`COBALTITE_NIST_JAVA=1`) and NIST compiled (`COBALTITE_NIST_COMPILE=1`). In the batch of 56c8809fd (155) they took NIST Java 85 s, NIST compiled 58 s and golden 9 s, with the whole batch at 85 s.
+
+| Stage | At first | Now | What |
+| --- | --- | --- | --- |
+| golden | 22.6 s | 1.9 s | files checked on up to 16 threads |
+| NIST compiled | 78 s | 20.9 s | runtime as a shared library, `--optimize 0`; CPU 2,060 s → 900 s |
+| NIST Java | 146 s | 23.6 s | runtime compiled once for each dialect; 32 threads; compiler staying in a JVM; `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC`; CPU 16,900 s → 1,900 s |
+
+- golden: one parser checked the files one after another; now one for each thread (`tests/parallel`).
+- NIST compiled: each program linked the 169 MB static archive with clang `-O2` (0.5 s to link, and 2 s for a large program against 0.8 s with `-O0`). `cobaltite compile --optimize <level>` passes it to clang (-O2 by default), `--native-lib` may be a shared library, and the tests make `libcobaltite_native.so` once and link against it with `--optimize 0`.
+- NIST Java: each program compiled the 622 KB `Cobol.java` again (146 s → 51 s with the runtime compiled once); 16 threads per dialect → 32 (41 s); and each program started `javac`, which takes 0.3 s or more to start: a compiler stays in a JVM of its own, 8 for each dialect, and compiles a program in 20 ms (23.6 s). The debug `nist` binary after the same changes measured 85 s → 9.7 s alone (above).
+- The merge script run on the worktree of these changes (163 debug test binaries, built in the run: 54 s, golden, NIST Java, NIST compiled; without Oracle): total 110 s, test 110 s, golden 3 s, NIST Java 40 s, NIST compiled 79 s; all 2,219 tests of the 163 binaries passed.
+- The slowest binary left by wall time is `backend` (48 s on one thread), then the Java part of `sql.rs` (37 s) and `compile` (33 s).

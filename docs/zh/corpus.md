@@ -70,3 +70,14 @@ GnuCOBOL 的规则也在其测试套件中的程序上试验（GnuCOBOL 3.2 源�
     cargo run -p cobaltite-semantics --example compare_cobc -- --names <folder>/*.at
 
 这些程序带有它们在测试套件中的选项和拷贝簿。在这些选项中，我们的检查把 `-std=ibm` 当作 `--rules GC,GC+IBM`，`-std=mf` 当作 `GC,GC+MF`，`-fintrinsics` 当作规则 `names.intrinsics`，`-fhp-octal-literals` 当作 `types.hp-octal-literals`，`-freserved-words` 当作 `names.reserved-words`，`-fregister` 当作 `names.registers`，`-freserved` 和 `-fnot-reserved` 当作 `[names.words]`。在 cobc 能编译的 1255 个程序中，有 16 个报告了问题（参见 [todo.md](../todo.md#data-of-gnucobols-test-suite)）。C 的 `long` 的大小取决于运行 cobc 的计算机：`GC-LP64`，在 Windows 上为 `GC-LLP64`。
+
+## 实际项目中的程序（2026-12-19）
+
+**用户用自己的 263 个 Micro Focus Pro\*COBOL 批处理程序试运行：29% 原样被接受，打上六个本地补丁后达到 98%。** 这些程序不在本仓库中。他们发现的问题，先按手册（Micro Focus、Pro\*COBOL、Oracle）确定，再改动代码，并附上写明页码的测试；手册没有说明的，在查过手册后拒绝。
+
+- 源代码为 Shift_JIS，`PIC N` 为 Shift_JIS 双字节字符。
+- 运行命令为 `cobaltite run --dialect MF --encoding Shift_JIS --preprocess --sql oracle:19 --precompiler-option MODE=ORACLE`，启用 cargo 特性 `oracle`，连接 Oracle XE 21c，作为进入真正测试环境前的检查。
+- 不含 CALL 的 97 个程序中 96 个、含 CALL 的 98 个程序中 85 个运行到结束。
+- 一个批处理主程序在 19 个测试周期中的 12 个给出了预期的错误消息；另有 1 个只因其中一项发现（B1）而不同。
+- 对他们的发现所做的第一次核对（2026-12-19，对照代码和 Pro\*COBOL 12.2 指南日文版）确认了其中除一项以外的全部。
+- 他们测得的内存（COPY 展开后每个单词约 1.1 KB）已减少四分之一：见 [performance.md](performance.md#包含大量-copy-的程序的内存2026-12-21)。
