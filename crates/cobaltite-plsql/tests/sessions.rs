@@ -275,9 +275,10 @@ fn rowtype_without_a_database() {
                 size: 22,
                 precision,
                 scale,
+                national: false,
             };
-            let text_column = |name: &str| Column { name: name.into(), code: 1, size: 10, precision: None, scale: None };
-            let date = |name: &str| Column { name: name.into(), code: 12, size: 0, precision: None, scale: None };
+            let text_column = |name: &str| Column { name: name.into(), code: 1, size: 10, precision: None, scale: None, national: false };
+            let date = |name: &str| Column { name: name.into(), code: 12, size: 0, precision: None, scale: None, national: false };
             let key = text.to_uppercase().split_whitespace().collect::<Vec<_>>().join(" ").replace(" ,", ",");
             match key.as_str() {
                 "SELECT * FROM T" => Ok(vec![number("ID", Some(8), Some(2)), text_column("NAME"), date("D")]),

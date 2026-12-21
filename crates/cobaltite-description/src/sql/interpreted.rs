@@ -146,6 +146,7 @@ impl Sql for Inner<'_> {
                 size: c.size,
                 precision: c.precision.filter(|p| *p > 0),
                 scale: c.scale,
+                national: c.national,
             })
             .collect())
     }
@@ -361,7 +362,7 @@ impl<'d> Answers<'d> {
 /// or the SQLTYPE of Db2.
 fn described_column(c: &crate::Column) -> Answered<Column> {
     if let Some(o) = &c.oracle {
-        return Ok(Column { name: c.name.clone(), code: o.kind, size: o.length, precision: o.precision, scale: o.scale });
+        return Ok(Column { name: c.name.clone(), code: o.kind, size: o.length, precision: o.precision, scale: o.scale, national: o.national == Some(2) });
     }
     let code = if crate::is_string(c.kind) {
         if matches!(c.kind & !1, 448 | 464 | 468) {
@@ -382,7 +383,7 @@ fn described_column(c: &crate::Column) -> Answered<Column> {
     } else {
         (None, None)
     };
-    Ok(Column { name: c.name.clone(), code, size: c.length as i64, precision, scale })
+    Ok(Column { name: c.name.clone(), code, size: c.length as i64, precision, scale, national: false })
 }
 
 impl Sql for Answers<'_> {

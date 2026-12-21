@@ -82,11 +82,14 @@ pub struct Column {
     pub name: String,
     pub code: i32,
     /// The maximum length in bytes (OCI_ATTR_DATA_SIZE, from a database; from a description's
-    /// oracle-length).
+    /// oracle-length); of a national text, in characters.
     pub size: i64,
     /// Of a NUMBER, its precision and scale when given.
     pub precision: Option<i64>,
     pub scale: Option<i64>,
+    /// A text of the national character set, NCHAR (96) or NVARCHAR2 (1): NATIONAL_CHARACTER 2
+    /// (Pro*COBOL Programmer's Guide 10.2, Table 10-4 on 10-12).
+    pub national: bool,
 }
 
 /// What executes the statements of SQL of a block: the database of the program, or the answers

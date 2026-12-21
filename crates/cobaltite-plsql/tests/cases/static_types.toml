@@ -1,0 +1,350 @@
+# Static SQL with columns and variables of types beyond numbers, texts, DATE,
+# TIMESTAMP, RAW, ROWID and BOOLEAN: intervals, national character types, UROWID,
+# LOBs, and collections and records in SQL (PL/SQL Language Reference 23, ch. 7,
+# "Description of Static SQL"; SQL Language Reference 23, ch. 2, "Data Types").
+# What no page tells was measured on Oracle AI Database 26ai Free 23.26.4
+# (2026-12-21; docs/evidence.md, "Static SQL of other types").
+
+setup = [
+  "DROP TABLE IF EXISTS PLSQL_TYPES",
+  "CREATE TABLE PLSQL_TYPES (N NUMBER PRIMARY KEY, IYM INTERVAL YEAR TO MONTH, IDS INTERVAL DAY TO SECOND, NC NCHAR(5), NVC NVARCHAR2(7), UR UROWID)",
+  "INSERT INTO PLSQL_TYPES VALUES (1, INTERVAL '1-2' YEAR TO MONTH, INTERVAL '3 04:05:06.7' DAY TO SECOND, N'AB', N'xy簇', NULL)",
+  "UPDATE PLSQL_TYPES SET UR = (SELECT ROWID FROM PLSQL_TYPES WHERE N = 1) WHERE N = 1",
+  "DROP TABLE IF EXISTS PLSQL_TYPES_I",
+  "CREATE TABLE PLSQL_TYPES_I (N NUMBER, IYM INTERVAL YEAR(3) TO MONTH, IDS INTERVAL DAY TO SECOND(3))",
+  "INSERT INTO PLSQL_TYPES_I VALUES (1, INTERVAL '123-4' YEAR(3) TO MONTH, INTERVAL '5 06:07:08.123' DAY TO SECOND(3))",
+  "DROP TABLE IF EXISTS PLSQL_TYPES_V",
+  "CREATE TABLE PLSQL_TYPES_V (N NUMBER, V VARCHAR2(7))",
+  "DROP TABLE IF EXISTS PLSQL_TYPES_NV",
+  "CREATE TABLE PLSQL_TYPES_NV (N NUMBER, V NVARCHAR2(7))",
+  "DROP TABLE IF EXISTS PLSQL_TYPES_NC",
+  "CREATE TABLE PLSQL_TYPES_NC (N NUMBER, V NCHAR(7))",
+  "DROP TABLE IF EXISTS PLSQL_TYPES_L",
+  "CREATE TABLE PLSQL_TYPES_L (N NUMBER, C CLOB, B BLOB, NCL NCLOB)",
+  "INSERT INTO PLSQL_TYPES_L VALUES (1, 'clob text', HEXTORAW('0A0B'), N'nclob')",
+]
+cleanup = [
+  "DROP TABLE PLSQL_TYPES",
+  "DROP TABLE PLSQL_TYPES_I",
+  "DROP TABLE PLSQL_TYPES_V",
+  "DROP TABLE PLSQL_TYPES_NV",
+  "DROP TABLE PLSQL_TYPES_NC",
+  "DROP TABLE PLSQL_TYPES_L",
+]
+
+# Intervals
+
+[[case]]
+name = "SELECT INTO INTERVAL YEAR TO MONTH and DAY TO SECOND variables"
+manual = "SQL Language Reference 23, ch. 2, INTERVAL YEAR TO MONTH Data Type, INTERVAL DAY TO SECOND Data Type; LR 23, ch. 7, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  Y INTERVAL YEAR TO MONTH;
+  S INTERVAL DAY TO SECOND;
+BEGIN
+  SELECT IYM, IDS INTO Y, S FROM PLSQL_TYPES WHERE N = 1;
+  :1 := CASE WHEN Y = INTERVAL '1-2' YEAR TO MONTH AND S = INTERVAL '3 04:05:06.7' DAY TO SECOND THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "T" }]
+database = true
+
+[[case]]
+name = "SELECT INTO a VARCHAR2 from an INTERVAL column converts it with the default format"
+manual = "SQL Language Reference 23, ch. 2, INTERVAL YEAR TO MONTH Data Type; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  Y VARCHAR2(50);
+  S VARCHAR2(50);
+BEGIN
+  SELECT IYM, IDS INTO Y, S FROM PLSQL_TYPES WHERE N = 1;
+  :1 := Y;
+  :2 := S;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "+01-02" }, { value = "+03 04:05:06.700000" }]
+database = true
+
+[[case]]
+name = "an INTERVAL variable in the WHERE clause of a static statement"
+manual = "SQL Language Reference 23, ch. 2, INTERVAL YEAR TO MONTH Data Type; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  Y INTERVAL YEAR TO MONTH := INTERVAL '1-2' YEAR TO MONTH;
+  S INTERVAL DAY TO SECOND := INTERVAL '3 04:05:06.7' DAY TO SECOND;
+  V NUMBER;
+BEGIN
+  SELECT N INTO V FROM PLSQL_TYPES WHERE IYM = Y AND IDS = S;
+  :1 := V;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a collection of INTERVAL YEAR TO MONTH"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE ti IS TABLE OF INTERVAL YEAR TO MONTH;
+  A ti;
+BEGIN
+  SELECT IYM BULK COLLECT INTO A FROM PLSQL_TYPES;
+  :1 := A.COUNT;
+  :2 := CASE WHEN A(1) = INTERVAL '1-2' YEAR TO MONTH THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "T" }]
+database = true
+
+[[case]]
+name = "a %ROWTYPE with INTERVAL columns has their precisions"
+manual = "LR 23, ch. 14, %ROWTYPE Attribute; SQL Language Reference 23, ch. 2, INTERVAL YEAR TO MONTH Data Type; measured on Oracle Free 23.26.4"
+block = "DECLARE r PLSQL_TYPES_I%ROWTYPE; BEGIN SELECT * INTO r FROM PLSQL_TYPES_I; :1 := CASE WHEN r.IYM = INTERVAL '123-4' YEAR TO MONTH AND r.IDS = INTERVAL '5 06:07:08.123' DAY TO SECOND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "T" }]
+database = true
+
+[[case]]
+name = "a field of a %ROWTYPE of INTERVAL YEAR(3) TO MONTH takes no more years"
+manual = "LR 23, ch. 14, %ROWTYPE Attribute; SQL Language Reference 23, ch. 2, INTERVAL YEAR TO MONTH Data Type; measured on Oracle Free 23.26.4"
+block = "DECLARE r PLSQL_TYPES_I%ROWTYPE; BEGIN r.IYM := INTERVAL '1234' YEAR; END;"
+error = 1873
+message = [
+  "ORA-01873: the leading precision of the interval is too small",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01873/",
+]
+database = true
+
+[[case]]
+name = "FETCH of INTERVAL columns into INTERVAL variables"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT IYM, IDS FROM PLSQL_TYPES_I; y INTERVAL YEAR(3) TO MONTH; s INTERVAL DAY TO SECOND(3); BEGIN OPEN c; FETCH c INTO y, s; CLOSE c; :1 := CASE WHEN y = INTERVAL '123-4' YEAR TO MONTH AND s = INTERVAL '5 06:07:08.123' DAY TO SECOND THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "T" }]
+database = true
+
+[[case]]
+name = "a cursor FOR loop record with INTERVAL fields"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; measured on Oracle Free 23.26.4"
+block = "BEGIN FOR r IN (SELECT IYM, IDS FROM PLSQL_TYPES_I) LOOP :1 := CASE WHEN r.IYM = INTERVAL '123-4' YEAR TO MONTH AND r.IDS = INTERVAL '5 06:07:08.123' DAY TO SECOND THEN 'T' ELSE 'F' END; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "T" }]
+database = true
+
+# NCHAR and NVARCHAR2
+
+[[case]]
+name = "SELECT INTO NCHAR and NVARCHAR2 variables"
+manual = "SQL Language Reference 23, ch. 2, NCHAR Data Type, NVARCHAR2 Data Type; measured on Oracle Free 23.26.4"
+block = "DECLARE a NCHAR(5); b NVARCHAR2(7); BEGIN SELECT NC, NVC INTO a, b FROM PLSQL_TYPES WHERE N = 1; :1 := '[' || a || ']' || LENGTH(a) || ' [' || b || ']' || LENGTH(b) || ' ' || LENGTHB(b); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "[AB   ]5 [xy簇]3 6" }]
+database = true
+
+[[case]]
+name = "SELECT INTO a VARCHAR2 and a CHAR from NCHAR and NVARCHAR2 columns"
+manual = "SQL Language Reference 23, ch. 2, Data Type Comparison Rules; measured on Oracle Free 23.26.4"
+block = "DECLARE a VARCHAR2(10); b CHAR(10); BEGIN SELECT NC, NVC INTO a, b FROM PLSQL_TYPES WHERE N = 1; :1 := '[' || a || ']' || LENGTH(a) || ' [' || b || ']' || LENGTHB(b); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "[AB   ]5 [xy簇     ]10" }]
+database = true
+
+[[case]]
+name = "NCHAR and NVARCHAR2 variables in the WHERE clause"
+manual = "LR 23, ch. 7, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "DECLARE a NVARCHAR2(7) := 'xy簇'; c NCHAR(5) := 'AB'; v NUMBER; BEGIN SELECT N INTO v FROM PLSQL_TYPES WHERE NVC = a AND NC = c; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "BULK COLLECT INTO a collection of NVARCHAR2"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE t IS TABLE OF NVARCHAR2(7); x t; BEGIN SELECT NVC BULK COLLECT INTO x FROM PLSQL_TYPES; :1 := x.COUNT || x(1); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1xy簇" }]
+database = true
+
+[[case]]
+name = "an NVARCHAR2 column into a shorter NVARCHAR2 is VALUE_ERROR"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured on Oracle Free 23.26.4"
+block = "DECLARE b NVARCHAR2(2); BEGIN SELECT NVC INTO b FROM PLSQL_TYPES WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error: character string buffer too small",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a %ROWTYPE with an NVARCHAR2 field is not assigned to one with a VARCHAR2 field"
+manual = "LR 23, ch. 6, Data Type Compatibility; measured on Oracle Free 23.26.4"
+block = "DECLARE a PLSQL_TYPES_V%ROWTYPE; b PLSQL_TYPES_NV%ROWTYPE; BEGIN a := b; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 71:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 66:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a %ROWTYPE with an NCHAR field is assigned to one with an NVARCHAR2 field"
+manual = "LR 23, ch. 6, Assigning One Record Variable to Another; measured on Oracle Free 23.26.4"
+block = "DECLARE a PLSQL_TYPES_NV%ROWTYPE; b PLSQL_TYPES_NC%ROWTYPE; BEGIN b.N := 1; b.V := 'ab'; a := b; :1 := '[' || a.V || ']'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "[ab     ]" }]
+database = true
+
+[[case]]
+name = "a field of a %ROWTYPE of an NCHAR(7) column is NCHAR(7)"
+manual = "LR 23, ch. 14, %ROWTYPE Attribute; measured on Oracle Free 23.26.4"
+block = "DECLARE r PLSQL_TYPES_NC%ROWTYPE; BEGIN r.V := 'ab'; :1 := '[' || r.V || ']' || LENGTHB(r.V); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "[ab     ]14" }]
+database = true
+
+# UROWID
+
+[[case]]
+name = "SELECT INTO a VARCHAR2 from a UROWID column gives the rowid"
+manual = "SQL Language Reference 23, ch. 2, UROWID Data Type; measured on Oracle Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); w VARCHAR2(100); BEGIN SELECT UR, ROWID INTO v, w FROM PLSQL_TYPES WHERE N = 1; :1 := LENGTH(v) || ' ' || CASE WHEN v = w THEN 'same' ELSE 'diff' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "18 same" }]
+database = true
+
+[[case]]
+name = "a UROWID column into a shorter VARCHAR2 is VALUE_ERROR without its detail"
+manual = "measured on Oracle Free 23.26.4"
+block = "DECLARE v VARCHAR2(5); BEGIN SELECT UR INTO v FROM PLSQL_TYPES WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a UROWID column into a shorter CHAR field of a record is VALUE_ERROR without its detail"
+manual = "measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a CHAR(5)); x r; BEGIN SELECT UR INTO x FROM PLSQL_TYPES WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a UROWID variable is refused: it takes only a valid rowid (ORA-01410)"
+manual = "LR 23, ch. 4, UROWID; measured on Oracle Free 23.26.4: UROWID := 'abc' is ORA-01410"
+block = "DECLARE u UROWID; BEGIN SELECT UR INTO u FROM PLSQL_TYPES WHERE N = 1; END;"
+refused = "a UROWID variable"
+database = true
+
+# Records and collections in SQL
+
+[[case]]
+name = "a whole record in the WHERE clause is PLS-00382, with no SQL Statement ignored"
+manual = "LR 23, ch. 7, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "DECLARE r PLSQL_TYPES_V%ROWTYPE; v NUMBER; BEGIN SELECT N INTO v FROM PLSQL_TYPES WHERE N = r; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 93:",
+  "PLS-00382: expression is of wrong type",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "a nested table of the block in the WHERE clause is PLS-00642"
+manual = "LR 23, ch. 7, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; c t := t(1); v NUMBER; BEGIN SELECT N INTO v FROM PLSQL_TYPES WHERE N = c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 108:",
+  "PLS-00642: local collection types not allowed in SQL statements",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "an associative array in the WHERE clause is PLS-00382"
+manual = "LR 23, ch. 7, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; c t; v NUMBER; BEGIN SELECT N INTO v FROM PLSQL_TYPES WHERE N = c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 121:",
+  "PLS-00382: expression is of wrong type",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "an element of a collection and a field of a record in the WHERE clause are values"
+manual = "LR 23, ch. 7, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; c t := t(1); r PLSQL_TYPES_V%ROWTYPE; v NUMBER; BEGIN r.N := 1; SELECT N INTO v FROM PLSQL_TYPES WHERE N = c(1) AND N = r.N; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+# LOBs
+
+[[case]]
+name = "SELECT INTO a VARCHAR2, an NVARCHAR2 and a CHAR from CLOB and NCLOB columns"
+manual = "SecureFiles and Large Objects Developer's Guide 23, Implicit Conversion of CLOB to CHAR Types; measured on Oracle Free 23.26.4"
+block = "DECLARE a VARCHAR2(50); b NVARCHAR2(50); c CHAR(12); BEGIN SELECT C, NCL, C INTO a, b, c FROM PLSQL_TYPES_L WHERE N = 1; :1 := '[' || a || '][' || b || '][' || c || ']'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "[clob text][nclob][clob text   ]" }]
+database = true
+
+[[case]]
+name = "a CLOB column into a shorter VARCHAR2 is VALUE_ERROR without its detail"
+manual = "measured on Oracle Free 23.26.4"
+block = "DECLARE v VARCHAR2(3); BEGIN SELECT C INTO v FROM PLSQL_TYPES_L WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a CLOB column into a shorter field of a record is VALUE_ERROR without its detail"
+manual = "measured on Oracle Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (a VARCHAR2(3)); x r; BEGIN SELECT C INTO x FROM PLSQL_TYPES_L WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "an NCLOB column into a shorter NVARCHAR2 is VALUE_ERROR without its detail"
+manual = "measured on Oracle Free 23.26.4"
+block = "DECLARE v NVARCHAR2(2); BEGIN SELECT NCL INTO v FROM PLSQL_TYPES_L WHERE N = 1; END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "a BLOB column into a RAW, which Oracle converts to its bytes, is refused"
+manual = "measured on Oracle Free 23.26.4: BLOB HEXTORAW('0A0B') into RAW(50) gives 0A0B, into RAW(1) is ORA-06502"
+block = "DECLARE v RAW(50); BEGIN SELECT B INTO v FROM PLSQL_TYPES_L WHERE N = 1; END;"
+refused = "a BLOB column (type 113 of DBMS_SQL)"
+database = true

@@ -609,7 +609,8 @@ pub(super) fn record_of_columns(label: &str, columns: &[Column]) -> Result<Type,
 }
 
 /// The type of a field of a %ROWTYPE from the type code of DBMS_SQL (1 VARCHAR2, 2 NUMBER, 12
-/// DATE, 96 CHAR): the other codes are refused.
+/// DATE, 96 CHAR, NVARCHAR2 and NCHAR of the national character set, 182 INTERVAL YEAR TO MONTH,
+/// 183 INTERVAL DAY TO SECOND): the other codes are refused.
 fn row_column_type(c: &Column) -> Result<Type, Stop> {
     let text_size = |s: i64, other: u32| -> u32 {
         if s <= 0 {
@@ -618,9 +619,14 @@ fn row_column_type(c: &Column) -> Result<Type, Stop> {
             s.min(32767) as u32
         }
     };
+    let digits = |p: Option<i64>, other: u32| p.map_or(other, |p| p.clamp(0, 9) as u32);
     match c.code {
+        1 if c.national => Ok(Type::Nvarchar2 { size: text_size(c.size, 32767) }),
+        96 if c.national => Ok(Type::Nchar { size: text_size(c.size, 1) }),
         1 => Ok(Type::Varchar2 { size: text_size(c.size, 32767), chars: false }),
         96 => Ok(Type::Char { size: text_size(c.size, 1), chars: false }),
+        182 => Ok(Type::YearMonth { precision: digits(c.precision, 2) }),
+        183 => Ok(Type::DaySecond { day: digits(c.precision, 2), fraction: digits(c.scale, 6) }),
         2 => {
             let precision = c.precision.filter(|p| *p > 0).map(|p| p.min(u32::MAX as i64) as u32);
             let scale = if precision.is_some() { c.scale.map(|s| s as i32) } else { None };
