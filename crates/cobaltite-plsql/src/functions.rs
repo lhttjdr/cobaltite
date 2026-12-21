@@ -22,6 +22,13 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("UPPER", 1, Some(1)),
     ("LOWER", 1, Some(1)),
     ("INITCAP", 1, Some(1)),
+    ("NLS_UPPER", 1, Some(2)),
+    ("NLS_LOWER", 1, Some(2)),
+    ("NLS_INITCAP", 1, Some(2)),
+    ("NLSSORT", 1, Some(2)),
+    ("NLS_CHARSET_NAME", 1, Some(1)),
+    ("NLS_CHARSET_ID", 1, Some(1)),
+    ("NLS_CHARSET_DECL_LEN", 2, Some(2)),
     ("LENGTH", 1, Some(1)),
     ("SUBSTR", 2, Some(3)),
     ("INSTR", 2, Some(4)),
@@ -69,6 +76,8 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("TANH", 1, Some(1)),
     ("BITAND", 2, Some(2)),
     ("REVERSE", 1, Some(1)),
+    ("HEXTORAW", 1, Some(1)),
+    ("RAWTOHEX", 1, Some(1)),
     ("ASCIISTR", 1, Some(1)),
     ("UNISTR", 1, Some(1)),
     ("LENGTHB", 1, Some(1)),
@@ -111,6 +120,189 @@ pub(super) fn sql_only(name: &[Name]) -> Option<&'static str> {
 /// 40000) is "character string buffer too small").
 const LONGEST: usize = 32767;
 
+// The names of the NLS_SORT values of Oracle Database Free 23.26.4 (V$NLS_VALID_VALUES,
+/// measured 2026-12-21); the ones with a space in V$NLS_VALID_VALUES, such as CANADIAN FRENCH,
+/// are not taken in nlsparam (measured: ORA-06502). A value with the suffix _CI or _AI is taken
+/// when the value before it is one of these (measured: BINARY_CI and GENERIC_M_CI, and X_CI and
+/// BINARY_CI_AI are not).
+const NLS_SORTS: &[&'static str] = &[
+    "ARABIC", "ARABIC_ABJ_MATCH", "ARABIC_ABJ_SORT", "ARABIC_MATCH", "ASCII7", "AZERBAIJANI", "BENGALI", "BIG5",
+    "BINARY", "BIN_IBM1026", "BIN_IBM1140", "BIN_IBM1141", "BIN_IBM1142", "BIN_IBM1143", "BIN_IBM1144", "BIN_IBM1145",
+    "BIN_IBM1146", "BIN_IBM1147", "BIN_IBM1148", "BIN_IBM273", "BIN_IBM277", "BIN_IBM278", "BIN_IBM280", "BIN_IBM284",
+    "BIN_IBM285", "BIN_IBM297", "BIN_IBM37", "BIN_IBM420", "BIN_IBM500", "BIN_IBM875", "BSEBCDIC", "BSEBCDIC037",
+    "BSEBCDIC285", "BSEBCDIC500", "BULGARIAN", "CANADIAN_M", "CATALAN", "CROATIAN", "CZECH", "CZECH_PUNCTUATION",
+    "DANISH", "DANISH_M", "DUTCH", "EBCDIC", "EEC_EURO", "EEC_EUROPA3", "ESTONIAN", "FINNISH",
+    "FRENCH", "FRENCH_M", "GBK", "GENERIC_BASELETTER", "GENERIC_M", "GERMAN", "GERMAN_DIN", "GREEK",
+    "HEBREW", "HKSCS", "HUNGARIAN", "ICELANDIC", "ICELANDIC_IST", "INDONESIAN", "ITALIAN", "JAPANESE",
+    "JAPANESE_M", "KOREAN_M", "LATIN", "LATVIAN", "LITHUANIAN", "MALAY", "NORWEGIAN", "POLISH",
+    "PUNCTUATION", "ROMANIAN", "RUSSIAN", "SCHINESE_PINYIN_M", "SCHINESE_RADICAL_M", "SCHINESE_STROKE_M", "SLOVAK", "SLOVENIAN",
+    "SPANISH", "SPANISH_M", "SWEDISH", "SWISS", "TCHINESE_RADICAL_M", "TCHINESE_STROKE_M", "THAI_DICTIONARY", "THAI_M",
+    "THAI_TELEPHONE", "TURKISH", "UCA0610_CFRENCH", "UCA0610_DANISH", "UCA0610_DUCET", "UCA0610_JAPANESE", "UCA0610_KOREAN", "UCA0610_ROOT",
+    "UCA0610_SCHINESE", "UCA0610_SCHINESE1", "UCA0610_SCHINESE2", "UCA0610_SPANISH", "UCA0610_TCHINESE", "UCA0610_TCHINESE1", "UCA0610_THAI", "UCA0610_TSPANISH",
+    "UCA0620_CFRENCH", "UCA0620_DANISH", "UCA0620_DUCET", "UCA0620_JAPANESE", "UCA0620_KOREAN", "UCA0620_ROOT", "UCA0620_SCHINESE", "UCA0620_SCHINESE1",
+    "UCA0620_SCHINESE2", "UCA0620_SPANISH", "UCA0620_TCHINESE", "UCA0620_TCHINESE1", "UCA0620_THAI", "UCA0620_TSPANISH", "UCA0700_CFRENCH", "UCA0700_DANISH",
+    "UCA0700_DUCET", "UCA0700_JAPANESE", "UCA0700_KOREAN", "UCA0700_ORADUCET", "UCA0700_ORAROOT", "UCA0700_ROOT", "UCA0700_SCHINESE", "UCA0700_SCHINESE1",
+    "UCA0700_SCHINESE2", "UCA0700_SPANISH", "UCA0700_TCHINESE", "UCA0700_TCHINESE1", "UCA0700_THAI", "UCA0700_TSPANISH", "UCA1210_CFRENCH", "UCA1210_DANISH",
+    "UCA1210_DUCET", "UCA1210_JAPANESE", "UCA1210_JAPANESE_IVS", "UCA1210_KOREAN", "UCA1210_ORADUCET", "UCA1210_ORAROOT", "UCA1210_ROOT", "UCA1210_SCHINESE",
+    "UCA1210_SCHINESE1", "UCA1210_SCHINESE2", "UCA1210_SPANISH", "UCA1210_TCHINESE", "UCA1210_TCHINESE1", "UCA1210_THAI", "UCA1210_TSPANISH", "UKRAINIAN",
+    "UNICODE_BINARY", "VIETNAMESE", "WEST_EUROPEAN", "XAZERBAIJANI", "XCATALAN", "XCROATIAN", "XCZECH", "XCZECH_PUNCTUATION",
+    "XDANISH", "XDUTCH", "XFRENCH", "XGERMAN", "XGERMAN_DIN", "XGERMAN_DIN_S", "XGERMAN_S", "XHUNGARIAN",
+    "XPUNCTUATION", "XSLOVAK", "XSLOVENIAN", "XSPANISH", "XSWISS", "XTURKISH", "XWEST_EUROPEAN",
+];
+
+const CHARSETS: &[(u32, &'static str)] = &[
+    (1, "US7ASCII"), (2, "WE8DEC"), (3, "WE8HP"), (4, "US8PC437"), (5, "WE8EBCDIC37"), (6, "WE8EBCDIC500"),
+    (7, "WE8EBCDIC1140"), (8, "WE8EBCDIC285"), (9, "WE8EBCDIC1146"), (10, "WE8PC850"), (11, "D7DEC"), (12, "F7DEC"),
+    (13, "S7DEC"), (14, "E7DEC"), (15, "SF7ASCII"), (16, "NDK7DEC"), (17, "I7DEC"), (18, "NL7DEC"),
+    (19, "CH7DEC"), (20, "YUG7ASCII"), (21, "SF7DEC"), (22, "TR7DEC"), (23, "IW7IS960"), (25, "IN8ISCII"),
+    (27, "WE8EBCDIC1148"), (28, "WE8PC858"), (31, "WE8ISO8859P1"), (32, "EE8ISO8859P2"), (33, "SE8ISO8859P3"), (34, "NEE8ISO8859P4"),
+    (35, "CL8ISO8859P5"), (36, "AR8ISO8859P6"), (37, "EL8ISO8859P7"), (38, "IW8ISO8859P8"), (39, "WE8ISO8859P9"), (40, "NE8ISO8859P10"),
+    (41, "TH8TISASCII"), (42, "TH8TISEBCDIC"), (43, "BN8BSCII"), (44, "VN8VN3"), (45, "VN8MSWIN1258"), (46, "WE8ISO8859P15"),
+    (47, "BLT8ISO8859P13"), (48, "CEL8ISO8859P14"), (49, "CL8ISOIR111"), (50, "WE8NEXTSTEP"), (51, "CL8KOI8U"), (52, "AZ8ISO8859P9E"),
+    (61, "AR8ASMO708PLUS"), (70, "AR8EBCDICX"), (72, "AR8XBASIC"), (81, "EL8DEC"), (82, "TR8DEC"), (90, "WE8EBCDIC37C"),
+    (91, "WE8EBCDIC500C"), (92, "IW8EBCDIC424"), (93, "TR8EBCDIC1026"), (94, "WE8EBCDIC871"), (95, "WE8EBCDIC284"), (96, "WE8EBCDIC1047"),
+    (97, "WE8EBCDIC1140C"), (98, "WE8EBCDIC1145"), (99, "WE8EBCDIC1148C"), (100, "WE8EBCDIC1047E"), (101, "WE8EBCDIC924"), (110, "EEC8EUROASCI"),
+    (113, "EEC8EUROPA3"), (114, "LA8PASSPORT"), (140, "BG8PC437S"), (150, "EE8PC852"), (152, "RU8PC866"), (153, "RU8BESTA"),
+    (154, "IW8PC1507"), (155, "RU8PC855"), (156, "TR8PC857"), (158, "CL8MACCYRILLIC"), (159, "CL8MACCYRILLICS"), (160, "WE8PC860"),
+    (161, "IS8PC861"), (162, "EE8MACCES"), (163, "EE8MACCROATIANS"), (164, "TR8MACTURKISHS"), (165, "IS8MACICELANDICS"), (166, "EL8MACGREEKS"),
+    (167, "IW8MACHEBREWS"), (170, "EE8MSWIN1250"), (171, "CL8MSWIN1251"), (172, "ET8MSWIN923"), (173, "BG8MSWIN"), (174, "EL8MSWIN1253"),
+    (175, "IW8MSWIN1255"), (176, "LT8MSWIN921"), (177, "TR8MSWIN1254"), (178, "WE8MSWIN1252"), (179, "BLT8MSWIN1257"), (180, "D8EBCDIC273"),
+    (181, "I8EBCDIC280"), (182, "DK8EBCDIC277"), (183, "S8EBCDIC278"), (184, "EE8EBCDIC870"), (185, "CL8EBCDIC1025"), (186, "F8EBCDIC297"),
+    (187, "IW8EBCDIC1086"), (188, "CL8EBCDIC1025X"), (189, "D8EBCDIC1141"), (190, "N8PC865"), (191, "BLT8CP921"), (192, "LV8PC1117"),
+    (193, "LV8PC8LR"), (194, "BLT8EBCDIC1112"), (195, "LV8RST104090"), (196, "CL8KOI8R"), (197, "BLT8PC775"), (198, "DK8EBCDIC1142"),
+    (199, "S8EBCDIC1143"), (200, "I8EBCDIC1144"), (201, "F7SIEMENS9780X"), (202, "E7SIEMENS9780X"), (203, "S7SIEMENS9780X"), (204, "DK7SIEMENS9780X"),
+    (205, "N7SIEMENS9780X"), (206, "I7SIEMENS9780X"), (207, "D7SIEMENS9780X"), (208, "F8EBCDIC1147"), (210, "WE8GCOS7"), (211, "EL8GCOS7"),
+    (221, "US8BS2000"), (222, "D8BS2000"), (223, "F8BS2000"), (224, "E8BS2000"), (225, "DK8BS2000"), (226, "S8BS2000"),
+    (230, "WE8BS2000E"), (231, "WE8BS2000"), (232, "EE8BS2000"), (233, "CE8BS2000"), (235, "CL8BS2000"), (239, "WE8BS2000L5"),
+    (241, "WE8DG"), (251, "WE8NCR4970"), (261, "WE8ROMAN8"), (262, "EE8MACCE"), (263, "EE8MACCROATIAN"), (264, "TR8MACTURKISH"),
+    (265, "IS8MACICELANDIC"), (266, "EL8MACGREEK"), (267, "IW8MACHEBREW"), (277, "US8ICL"), (278, "WE8ICL"), (279, "WE8ISOICLUK"),
+    (301, "EE8EBCDIC870C"), (311, "EL8EBCDIC875S"), (312, "TR8EBCDIC1026S"), (314, "BLT8EBCDIC1112S"), (315, "IW8EBCDIC424S"), (316, "EE8EBCDIC870S"),
+    (317, "CL8EBCDIC1025S"), (319, "TH8TISEBCDICS"), (320, "AR8EBCDIC420S"), (322, "CL8EBCDIC1025C"), (323, "CL8EBCDIC1025R"), (324, "EL8EBCDIC875R"),
+    (325, "CL8EBCDIC1158"), (326, "CL8EBCDIC1158R"), (327, "EL8EBCDIC423R"), (351, "WE8MACROMAN8"), (352, "WE8MACROMAN8S"), (353, "TH8MACTHAI"),
+    (354, "TH8MACTHAIS"), (368, "HU8CWI2"), (380, "EL8PC437S"), (381, "EL8EBCDIC875"), (382, "EL8PC737"), (383, "LT8PC772"),
+    (384, "LT8PC774"), (385, "EL8PC869"), (386, "EL8PC851"), (390, "CDN8PC863"), (401, "HU8ABMOD"), (500, "AR8ASMO8X"),
+    (504, "AR8NAFITHA711T"), (505, "AR8SAKHR707T"), (506, "AR8MUSSAD768T"), (507, "AR8ADOS710T"), (508, "AR8ADOS720T"), (509, "AR8APTEC715T"),
+    (511, "AR8NAFITHA721T"), (514, "AR8HPARABIC8T"), (554, "AR8NAFITHA711"), (555, "AR8SAKHR707"), (556, "AR8MUSSAD768"), (557, "AR8ADOS710"),
+    (558, "AR8ADOS720"), (559, "AR8APTEC715"), (560, "AR8MSWIN1256"), (561, "AR8NAFITHA721"), (563, "AR8SAKHR706"), (565, "AR8ARABICMAC"),
+    (566, "AR8ARABICMACS"), (567, "AR8ARABICMACT"), (590, "LA8ISO6937"), (601, "IBM37"), (602, "IBM273"), (603, "IBM277"),
+    (604, "IBM278"), (605, "IBM280"), (606, "IBM284"), (607, "IBM285"), (608, "IBM297"), (609, "IBM420"),
+    (610, "IBM500"), (611, "IBM875"), (612, "IBM1026"), (613, "IBM1140"), (614, "IBM1141"), (615, "IBM1142"),
+    (616, "IBM1143"), (617, "IBM1144"), (618, "IBM1145"), (619, "IBM1146"), (620, "IBM1147"), (621, "IBM1148"),
+    (798, "WE8DECTST"), (829, "JA16VMS"), (830, "JA16EUC"), (831, "JA16EUCYEN"), (832, "JA16SJIS"), (833, "JA16DBCS"),
+    (834, "JA16SJISYEN"), (835, "JA16EBCDIC930"), (836, "JA16MACSJIS"), (837, "JA16EUCTILDE"), (838, "JA16SJISTILDE"), (840, "KO16KSC5601"),
+    (842, "KO16DBCS"), (845, "KO16KSCCS"), (846, "KO16MSWIN949"), (850, "ZHS16CGB231280"), (851, "ZHS16MACCGB231280"), (852, "ZHS16GBK"),
+    (853, "ZHS16DBCS"), (854, "ZHS32GB18030"), (860, "ZHT32EUC"), (861, "ZHT32SOPS"), (862, "ZHT16DBT"), (863, "ZHT32TRIS"),
+    (864, "ZHT16DBCS"), (865, "ZHT16BIG5"), (866, "ZHT16CCDC"), (867, "ZHT16MSWIN950"), (868, "ZHT16HKSCS"), (870, "AL24UTFFSS"),
+    (871, "UTF8"), (872, "UTFE"), (873, "AL32UTF8"), (992, "ZHT16HKSCS31"), (993, "ZHT32EUCTST"), (994, "WE16DECTST2"),
+    (995, "WE16DECTST"), (996, "KO16TSTSET"), (997, "JA16TSTSET2"), (998, "JA16TSTSET"), (1000, "UTF16"), (1001, "US16TSTFIXED"),
+    (1002, "TIMESTEN8"), (1830, "JA16EUCFIXED"), (1832, "JA16SJISFIXED"), (1833, "JA16DBCSFIXED"), (1840, "KO16KSC5601FIXED"), (1842, "KO16DBCSFIXED"),
+    (1850, "ZHS16CGB231280FIXED"), (1852, "ZHS16GBKFIXED"), (1853, "ZHS16DBCSFIXED"), (1860, "ZHT32EUCFIXED"), (1863, "ZHT32TRISFIXED"), (1864, "ZHT16DBCSFIXED"),
+    (1865, "ZHT16BIG5FIXED"), (2000, "AL16UTF16"), (2002, "AL16UTF16LE"),
+];
+
+fn valid_nls_sort(value: &str) -> bool {
+    if value.is_empty() || value.contains(' ') {
+        return false;
+    }
+    if NLS_SORTS.contains(&value) {
+        return true;
+    }
+    match value.strip_suffix("_CI").or_else(|| value.strip_suffix("_AI")) {
+        Some(base) => NLS_SORTS.contains(&base),
+        None => false,
+    }
+}
+
+/// The nlsparam of NLS_UPPER, NLS_LOWER, NLS_INITCAP or NLSSORT, its NLS_SORT in upper case:
+/// `NLS_SORT = sort` in any case and with spaces around it (measured on Oracle Database Free
+/// 23.26.4: an invalid one, or another NLS parameter, is ORA-06502 without a detail).
+fn nls_sort_parameter(value: &Value, at: Pos) -> Done<String> {
+    let text_value = text(value, at)?;
+    let trimmed = text_value.trim();
+    let Some((name, value)) = trimmed.split_once('=') else {
+        return Err(value_error(None, at));
+    };
+    if name.trim().to_ascii_uppercase() != "NLS_SORT" {
+        return Err(value_error(None, at));
+    }
+    let sort = value.trim().to_ascii_uppercase();
+    if !valid_nls_sort(&sort) {
+        return Err(value_error(None, at));
+    }
+    Ok(sort)
+}
+
+/// Simple one-character upper case as NLS_UPPER of Oracle Database Free 23.26.4 does it for the
+/// NLS_SORT values measured (TURKISH and others do the same as BINARY): a mapping to more than
+/// one character (such as ß to SS) is not taken (measured: NLS_UPPER('ß') is 'ß').
+fn simple_upper(c: char) -> char {
+    let mut it = c.to_uppercase();
+    match (it.next(), it.next()) {
+        (Some(one), None) => one,
+        _ => c,
+    }
+}
+
+/// Simple one-character lower case; İ becomes i as NLS_LOWER of Oracle gives it (measured).
+fn simple_lower(c: char) -> char {
+    if c == 'İ' {
+        return 'i';
+    }
+    let mut it = c.to_lowercase();
+    match (it.next(), it.next()) {
+        (Some(one), None) => one,
+        _ => c,
+    }
+}
+
+fn nls_upper(s: &str) -> String {
+    s.chars().map(simple_upper).collect()
+}
+
+fn nls_lower(s: &str) -> String {
+    s.chars().map(simple_lower).collect()
+}
+
+fn nls_initcap(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut in_word = false;
+    for c in s.chars() {
+        out.push(if in_word { simple_lower(c) } else { simple_upper(c) });
+        in_word = c.is_alphanumeric();
+    }
+    out
+}
+
+/// The key of NLSSORT for BINARY and BINARY_CI as hexadecimal characters: the bytes of the text
+/// in AL32UTF8 and a zero byte (measured on Oracle Database Free 23.26.4: 'abc' is 61626300, 'é'
+/// is C3A900, and BINARY_CI has the simple lower case, É as é and ß as ß).
+fn nls_sort_key(s: &str, lower: bool) -> String {
+    let bytes: Vec<u8> = if lower {
+        s.chars().flat_map(|c| {
+            let mut buf = [0u8; 4];
+            simple_lower(c).encode_utf8(&mut buf).as_bytes().to_vec()
+        }).collect()
+    } else {
+        s.as_bytes().to_vec()
+    };
+    let mut out = String::with_capacity(2 * (bytes.len() + 1));
+    for b in bytes.iter().chain(std::iter::once(&0u8)) {
+        out.push_str(&format!("{b:02X}"));
+    }
+    out
+}
+
+fn charset_name(id: i64) -> Option<&'static str> {
+    if id < 0 || id > u32::MAX as i64 {
+        return None;
+    }
+    CHARSETS.iter().find(|(x, _)| i64::from(*x) == id).map(|(_, n)| *n)
+}
+
+fn charset_id(name: &str) -> Option<u32> {
+    CHARSETS.iter().find(|(_, n)| *n == name).map(|(id, _)| *id)
+}
+
 /// The function of a call, if it is one of this module: not where a declared name of the same
 /// spelling hides it, as names of the block come before those of the package STANDARD (LR 23,
 /// ch. 2, "Scope and Visibility of Identifiers").
@@ -130,7 +322,8 @@ pub(super) fn is_function(m: &Machine, name: &[Name]) -> bool {
 pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<Family> {
     let (f, ..) = function(m, name)?;
     match *f {
-        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" => Some(Family::Number),
+        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" | "NLS_CHARSET_ID" | "NLS_CHARSET_DECL_LEN" => Some(Family::Number),
+        "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" | "NLSSORT" | "NLS_CHARSET_NAME" => Some(Family::Text),
         "REGEXP_LIKE" => Some(Family::Boolean),
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" => Some(Family::Datetime),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
@@ -147,6 +340,11 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
 /// COALESCE(1)), at the name of the function.
 pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<String> {
     let (f, least, most) = function(m, name)?;
+    if let [one] = name {
+        if utl_raw::check_single(&one.text, arguments).is_some() {
+            return Some(format!("wrong number or types of arguments in call to '{f}'"));
+        }
+    }
     let count = arguments.len() < *least || most.is_some_and(|most| arguments.len() > most);
     let typed = arguments.iter().enumerate().any(|(i, a)| family_of(m, a).is_some_and(|family| !takes(f, i, family)));
     (count || typed).then(|| format!("wrong number or types of arguments in call to '{f}'"))
@@ -161,6 +359,8 @@ pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<St
 /// ROUND(SYSDATE, SYSDATE) ORA-01821).
 fn takes(f: &str, i: usize, family: Family) -> bool {
     match (f, i) {
+        ("HEXTORAW", _) => matches!(family, Family::Text | Family::Number | Family::Datetime),
+        ("RAWTOHEX", _) => matches!(family, Family::Text),
         ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
         ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
         ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "REMAINDER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH", _) => {
@@ -178,6 +378,12 @@ impl Machine<'_> {
     }
 
     fn call(&mut self, f: &str, args: &[Expr], at: Pos) -> Done<Value> {
+        if f == "HEXTORAW" {
+            return self.hextoraw(args, at);
+        }
+        if f == "RAWTOHEX" {
+            return self.rawtohex(args, at);
+        }
         // The functions whose arguments are evaluated only as far as they are needed (measured:
         // NVL(1, 'x') and COALESCE(1, 'a') give 1, with no conversion of the other).
         match f {
@@ -220,7 +426,7 @@ impl Machine<'_> {
             "GREATEST" | "LEAST" => self.extreme(f == "GREATEST", v, at),
             // Of a date, a NULL format is an error (measured: ORA-01899).
             "ROUND" | "TRUNC" if matches!(v[0], Value::Date(_) | Value::Timestamp(_)) => date_rounded(f == "ROUND", &v[0], v.get(1), at),
-            _ if v.iter().any(Value::is_null_like) && !matches!(f, "REPLACE" | "CONCAT" | "DECOMPOSE") => Ok(Value::Null),
+            _ if v.iter().any(Value::is_null_like) && !matches!(f, "REPLACE" | "CONCAT" | "DECOMPOSE" | "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" | "NLSSORT") => Ok(Value::Null),
             "SOUNDEX" => {
                 let s = text(&v[0], at)?;
                 Ok(match soundex(&s) {
@@ -294,6 +500,71 @@ impl Machine<'_> {
             "UPPER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_uppercase(), at),
             "LOWER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_lowercase(), at),
             "INITCAP" => text_result(initcap(&ascii(&text(&v[0], at)?)?), at),
+            "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" => {
+                if v[0].is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let s = text(&v[0], at)?;
+                if let Some(p) = v.get(1).filter(|x| !x.is_null_like()) {
+                    let _ = nls_sort_parameter(p, at)?;
+                }
+                let out = match f {
+                    "NLS_UPPER" => nls_upper(&s),
+                    "NLS_LOWER" => nls_lower(&s),
+                    _ => nls_initcap(&s),
+                };
+                text_result(out, at)
+            }
+            "NLSSORT" => {
+                if v[0].is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let s = text(&v[0], at)?;
+                let sort = match v.get(1).filter(|x| !x.is_null_like()) {
+                    Some(p) => nls_sort_parameter(p, at)?,
+                    None => "BINARY".to_string(),
+                };
+                if s.is_empty() {
+                    return Ok(Value::Null);
+                }
+                let key = match sort.as_str() {
+                    "BINARY" => nls_sort_key(&s, false),
+                    "BINARY_CI" => nls_sort_key(&s, true),
+                    "BINARY_AI" => return Err(not_yet("NLSSORT with NLS_SORT=BINARY_AI, whose keys have the accents removed")),
+                    other => return Err(not_yet(&format!("NLSSORT with the linguistic sort {other}"))),
+                };
+                text_result(key, at)
+            }
+            "NLS_CHARSET_NAME" => {
+                let n = number(&v[0], at)?;
+                let Some(id) = n.round_scale(0).as_integer() else { return Ok(Value::Null) };
+                Ok(match charset_name(id) {
+                    Some(name) => Value::text(name.to_string()),
+                    None => Value::Null,
+                })
+            }
+            "NLS_CHARSET_ID" => {
+                let name = text(&v[0], at)?.to_ascii_uppercase();
+                Ok(match charset_id(&name) {
+                    Some(id) => Value::Number(Number::parse(&id.to_string()).expect("a character set id is a number")),
+                    None => Value::Null,
+                })
+            }
+            "NLS_CHARSET_DECL_LEN" => {
+                let bytes = number(&v[0], at)?;
+                let id = number(&v[1], at)?;
+                let illegal = || package_error(1760, "ORA-01760: illegal argument for function", 264);
+                if bytes.is_negative() || id.is_negative() {
+                    return Err(illegal());
+                }
+                let bytes = truncated(&bytes, 0, at)?.as_integer().ok_or_else(illegal)?;
+                let id = truncated(&id, 0, at)?.as_integer().ok_or_else(illegal)?;
+                if charset_name(id).is_none() {
+                    return Err(illegal());
+                }
+                let len = if id == 2000 { bytes / 2 } else { bytes };
+                Ok(Value::Number(Number::parse(&len.to_string()).expect("a length is a number")))
+            }
             "LENGTH" => Ok(count(text(&v[0], at)?.chars().count())),
             "SUBSTR" => {
                 let s: Vec<char> = text(&v[0], at)?.chars().collect();
@@ -630,12 +901,18 @@ fn math_value(r: Result<Number, Arithmetic>, at: Pos) -> Done<Value> {
     }
 }
 
-/// ORA-06502 raised by a function of the PL/SQL package STANDARD, which has the line of the
-/// package body in its error stack (measured: ASIN line 309, ACOS line 303, ATAN2 line 315).
-fn standard_error(line: u32) -> Stop {
-    let mut r = Raised::new(6502, "ORA-06502: PL/SQL: value or conversion error".into());
+/// An error raised by a function of the PL/SQL package STANDARD, which has the line of the
+/// package body in its error stack (measured: ASIN line 309, ACOS line 303, ATAN2 line 315,
+/// NLS_CHARSET_DECL_LEN ORA-01760 line 264).
+fn package_error(code: i32, message: &str, line: u32) -> Stop {
+    let mut r = Raised::new(code, message.into());
     r.lines.push(Trace::Package("SYS.STANDARD", line));
     Stop::Raised(r)
+}
+
+/// ORA-06502 raised by a function of the PL/SQL package STANDARD.
+fn standard_error(line: u32) -> Stop {
+    package_error(6502, "ORA-06502: PL/SQL: value or conversion error", line)
 }
 
 impl Machine<'_> {

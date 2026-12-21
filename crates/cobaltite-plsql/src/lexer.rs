@@ -39,7 +39,7 @@ pub struct Unlexed {
 /// and `"` of literals and quoted identifiers.
 const SYMBOLS: &[&str] = &[
     "**", ":=", "=>", "||", "..", "<<", ">>", "<>", "!=", "~=", "^=", "<=", ">=", "+", "%", ".", "/", "(", ")", ":", ",", "*", "=",
-    "<", ">", "@", ";", "-",
+    "<", ">", "@", ";", "-", "#",
 ];
 
 /// Whether a character may be in an ordinary identifier after its first letter: letters, digits,

@@ -1,0 +1,83 @@
+# EXTRACT(field FROM value) in expressions of PL/SQL (SQL Language Reference 23, ch. 7, EXTRACT;
+# LR 23, ch. 2, SQL Functions in PL/SQL Expressions). Values and errors are those of Oracle AI
+# Database 26ai Free 23.26.4 (measured on 2026-12-21).
+
+[[case]]
+name = "EXTRACT of a DATE has YEAR, MONTH and DAY"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT"
+block = "BEGIN :1 := EXTRACT(YEAR FROM DATE '2020-02-03'); :2 := EXTRACT(MONTH FROM DATE '2020-02-03'); :3 := EXTRACT(DAY FROM DATE '2020-02-03'); :4 := EXTRACT(YEAR FROM DATE '2020-02-03' + 1); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2020" }, { value = "2" }, { value = "3" }, { value = "2020" }]
+
+[[case]]
+name = "EXTRACT of a TIMESTAMP has the date, the time and the fraction of a second"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT"
+block = "BEGIN :1 := EXTRACT(YEAR FROM TIMESTAMP '2020-02-03 04:05:06.789'); :2 := EXTRACT(MONTH FROM TIMESTAMP '2020-02-03 04:05:06.789'); :3 := EXTRACT(DAY FROM TIMESTAMP '2020-02-03 04:05:06.789'); :4 := EXTRACT(HOUR FROM TIMESTAMP '2020-02-03 04:05:06.789'); :5 := EXTRACT(MINUTE FROM TIMESTAMP '2020-02-03 04:05:06.789'); :6 := EXTRACT(SECOND FROM TIMESTAMP '2020-02-03 04:05:06.789'); :7 := EXTRACT(SECOND FROM TIMESTAMP '2020-02-03 04:05:06.123456789'); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "2020" }, { value = "2" }, { value = "3" }, { value = "4" },
+  { value = "5" }, { value = "6.789" }, { value = "6.123456789" },
+]
+
+[[case]]
+name = "EXTRACT of an INTERVAL YEAR TO MONTH has YEAR and MONTH"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "BEGIN :1 := EXTRACT(YEAR FROM INTERVAL '2-3' YEAR TO MONTH); :2 := EXTRACT(MONTH FROM INTERVAL '2-3' YEAR TO MONTH); :3 := EXTRACT(YEAR FROM INTERVAL '-2-3' YEAR TO MONTH); :4 := EXTRACT(MONTH FROM INTERVAL '-2-3' YEAR TO MONTH); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "3" }, { value = "-2" }, { value = "-3" }]
+
+[[case]]
+name = "EXTRACT of an INTERVAL DAY TO SECOND has DAY, HOUR, MINUTE and SECOND"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "BEGIN :1 := EXTRACT(DAY FROM INTERVAL '4 5:6:7.89' DAY TO SECOND); :2 := EXTRACT(HOUR FROM INTERVAL '4 5:6:7.89' DAY TO SECOND); :3 := EXTRACT(MINUTE FROM INTERVAL '4 5:6:7.89' DAY TO SECOND); :4 := EXTRACT(SECOND FROM INTERVAL '4 5:6:7.89' DAY TO SECOND); :5 := EXTRACT(DAY FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND); :6 := EXTRACT(HOUR FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND); :7 := EXTRACT(MINUTE FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND); :8 := EXTRACT(SECOND FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "4" }, { value = "5" }, { value = "6" }, { value = "7.89" },
+  { value = "-4" }, { value = "-5" }, { value = "-6" }, { value = "-7.89" },
+]
+
+[[case]]
+name = "EXTRACT of TIMESTAMP minus TIMESTAMP is an interval"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "BEGIN :1 := EXTRACT(HOUR FROM (TIMESTAMP '2020-02-03 04:05:06.789' - TIMESTAMP '2020-02-03 04:05:06.000')); :2 := EXTRACT(SECOND FROM (TIMESTAMP '2020-02-03 04:05:06.789' - TIMESTAMP '2020-02-03 04:05:06.000')); END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "0.789" }]
+
+[[case]]
+name = "EXTRACT of a NULL DATE or TIMESTAMP is NULL"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "DECLARE D DATE; TS TIMESTAMP; BEGIN :1 := EXTRACT(YEAR FROM D); :2 := EXTRACT(HOUR FROM TS); END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{}, {}]
+
+[[case]]
+name = "EXTRACT HOUR from a DATE is PLS-00656 at the field"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "BEGIN :1 := EXTRACT(HOUR FROM DATE '2020-02-03'); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00656: field 'HOUR' not available in input argument", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXTRACT MONTH from an INTERVAL DAY TO SECOND is PLS-00656 at the field"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "BEGIN :1 := EXTRACT(MONTH FROM INTERVAL '4 5:6:7.89' DAY TO SECOND); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00656: field 'MONTH' not available in input argument", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXTRACT of a number is PLS-00306"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "BEGIN :1 := EXTRACT(YEAR FROM 1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXTRACT of NULL has no field available (PLS-00656)"
+manual = "SQL Language Reference 23, ch. 7, EXTRACT; measured"
+block = "BEGIN :1 := EXTRACT(YEAR FROM NULL); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00656: field 'YEAR' not available in input argument", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

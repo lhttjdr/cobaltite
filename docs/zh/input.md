@@ -931,7 +931,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
 - LOB 的语句在数据库上执行：`DESCRIBE`、`READ`、`WRITE`、`WRITE APPEND`、`TRIM`、`ERASE`、`APPEND`、`COPY`、`ASSIGN`、`OPEN`、`CLOSE`、`CREATE TEMPORARY` 和 `FREE TEMPORARY`。它们经由 PL/SQL 块中的 DBMS_LOB 执行，因为该 crate 以 UTF-16 单位计算 CLOB 中的位置；`ASSIGN` 是 PL/SQL 的赋值，会复制临时 LOB（13-9）。
 - 数据库的错误就是 SQLCODE；应答模式则拒绝（代码见下）。
 - 以原因拒绝的：
-  - PL/SQL 块中定位符的宿主表，因为 Pro*COBOL Programmer's Guide 10.2 的 Table 6-1（6-11）没有 LOB 的 PL/SQL 表；以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为解释器没有 LOB；
+  - PL/SQL 块中定位符的宿主表，因为 Pro*COBOL Programmer's Guide 10.2 的 Table 6-1（6-11）没有 LOB 的 PL/SQL 表；以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为该 LOB 是输入描述或数据库中 Pro\*COBOL 定位符的 LOB，不是解释器持有的 LOB（Pro\*COBOL 在块中绑定 SQL-CLOB 定位符：在 Oracle Database Free 23.26.4 上实测，`DBMS_LOB.SUBSTR(:L, 10, 1)` 读到其文本，SQLCODE 0；13-5 至 13-8）；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7），因为 ODPI-C 没有缓冲。
 - `FILE SET` 由 tests/oracle/lobfile 测试：其中的 BFILE 定位符的 DIRECTORY 不是数据库的对象，文件也不在机器上；测试检查 `FILE SET` 与 `DESCRIBE` 给出的结果，以及语句发送、查询取得和 `RETURNING ... INTO` 给出的 BFILE。
 - `LOAD FROM FILE` 和 `FILE CLOSE ALL` 由 tests/oracle/lobload 测试：BFILE 是目录对象 `CBL_LOB_DIR` 中的 `image.gif`，该目录对象和内容为 `HELLO` 的文件由 `tools/oracle-db.sh` 在容器中建立。测试把它装入 BLOB，也装入 CLOB：数据库把文件的字节当作 AL16UTF16（见下）。
@@ -1024,13 +1024,14 @@ plsql = "interpreter"
   语句与块一样执行；重载按实参类型选择（[evidence.md](evidence.md#plsql-stored)、
   [evidence.md](evidence.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。
+- DBMS_LOB 处理块内部的 LOB，不需要数据库或答案：CLOB、BLOB 和 NCLOB 变量，临时 LOB（CREATETEMPORARY 和 FREETEMPORARY），把文本赋给 CLOB 或 NCLOB，以及 OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY 和 COMPARE（[evidence.md](evidence.md#plsql-dbms-lob)）。块的绑定变量是 LOB 定位符时拒绝，因为该 LOB 属于输入描述或数据库。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 错误消息用 `kind` 对应版本的文本：19 和 21 没有 `Help:` 行，23 和 26 有（[evidence.md](evidence.md#plsql-versions)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
 
 块内的静态 SQL（SELECT INTO，也可以带 WITH 子句；INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
 
-- 有数据库时，编译块时由数据库解析每条语句，与 Oracle 相同：其中不是列的 PL/SQL 名字成为绑定变量（LR 23，附录 B）；其他名字的 ORA-00904 是编译错误。其余编译错误拒绝，因为 Oracle 报告的位置与数据库告诉解释器的不同（[evidence.md](evidence.md#plsql-static-sql)）。
+- 有数据库时，编译块时由数据库解析每条语句，与 Oracle 相同：其中不是列的 PL/SQL 名字成为绑定变量（LR 23，附录 B）；SQL 的编译错误（例如 ORA-00904、ORA-00942、ORA-00932，以及语法错误 ORA-00936、ORA-00907、ORA-00923、ORA-03047、ORA-03049）按 Oracle 的行、列和消息给出；ORA-00979 和 ORA-00937 与 Oracle 一样在执行时引发。手册没有说明的其余编译错误拒绝（[evidence.md](evidence.md#plsql-static-sql)）。
 - 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；带 RETURNING INTO 的 INSERT、UPDATE 和 DELETE 取 `rows`（它返回的值）和 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中的 PL/SQL 变量是它的绑定变量，在 `with` 中按名字匹配（同名的表列写在答案的文本里）：
   ```toml
   [[sql]]
@@ -1052,6 +1053,7 @@ plsql = "interpreter"
 - 静态 SQL 接受 DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的变量和列（LR 23 第 4 章）：SELECT INTO、BULK COLLECT 和 RETURNING INTO 把它们放入这些类型的变量（DATE 或 TIMESTAMP 用数据库的默认格式；RAW 为十六进制字符，超过 2n 时是 ORA-06502 "raw variable length too long"；ROWID 为其字符；BOOLEAN），RAW、DATE 和 BOOLEAN 变量在 SQL 中按这些类型绑定。用答案时值的文本以同样方式放入变量，存储子程序也一样（[evidence.md](evidence.md#plsql-static-sql)）。
 - 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](evidence.md#plsql-static-sql)）。
 - NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；它接受的转换、结果的字符集和错误见 [evidence.md](evidence.md#plsql-national-functions)。
+- NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY 和 BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN，以及日期时间和间隔的 EXTRACT（SQL Language Reference 23 第 7 章）；Oracle 没有的 NLS_SORT 是 ORA-06502，NLSSORT 的语言排序予以拒绝（[evidence.md](evidence.md#plsql-nls-functions)）。
 - 仍然拒绝：数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量；记录中数字、文本和日期以外类型的列；以及 ORA-00904 和目标数以外的编译错误。
 
 游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
@@ -1065,6 +1067,12 @@ plsql = "interpreter"
 - 测试：`crates/cobaltite-plsql/tests/cases/cursors.toml`，对照 Oracle Database Free 23.26.4 检查；以及 `cursors_and_dynamic_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）。
 
 记录和 %ROWTYPE（LR 23 第 5 章“Using %ROWTYPE”、第 6 章“PL/SQL Collections and Records”、第 14 章“%ROWTYPE Attribute”“Record Variable Declaration”）：RECORD 类型和集合按第 6 章支持；表或视图的 `T%ROWTYPE`、显式游标的 `c%ROWTYPE` 和强 REF CURSOR 的 `v%ROWTYPE` 是记录，字段的名字和类型来自列（NUMBER、VARCHAR2、CHAR 和 DATE）；弱 REF CURSOR 或 SYS_REFCURSOR 没有行类型（在变量处是 PLS-00320，并结束编译）。没有数据库时，`SELECT * FROM T` 和游标查询的列来自带 `columns` 的答案（见上）；没有时 %ROWTYPE 带着原因被拒绝。两个 %ROWTYPE 记录和游标 FOR 循环记录在字段种类和顺序相同时兼容，也与相同字段种类的 RECORD 类型兼容；两个 TYPE RECORD 类型不兼容。SELECT INTO、RETURNING INTO、FETCH INTO 和 EXECUTE IMMEDIATE INTO 按位置把一行放入记录字段，像赋值一样转换：列少于字段是 ORA-00913，位置在 INTO 列表之后；列多是 ORA-00947；记录与其他目标一起出现时，SELECT INTO 是 PLS-00494 和 ORA-03056，FETCH 是 PLS-00597；显式游标或强游标变量的列不同是 PLS-00394。未知表在表名处是 PLS-00201（[evidence.md](evidence.md#plsql-records)，`tests/cases/rowtype.toml`）。
+
+块中的 RAW 值（SQL Language Reference 23，HEXTORAW 和 RAWTOHEX；PTR 23，UTL_RAW 一章）：
+
+- 表达式中的 HEXTORAW 和 RAWTOHEX，以及 UTL_RAW（也写作 SYS.UTL_RAW）的函数和常量 BIG_ENDIAN、LITTLE_ENDIAN、MACHINE_ENDIAN：位运算、字节、比较、连接、转换、复制、覆盖和范围函数，与文本、BINARY_INTEGER、NUMBER、BINARY_FLOAT、BINARY_DOUBLE 的互转，以及 AL32UTF8、UTF8、WE8ISO8859P1、US7ASCII 之间的 CONVERT。包内的错误带有 Oracle 给出的 SYS.UTL_RAW 行号（[evidence.md](evidence.md#plsql-utl-raw)）。
+- 拒绝：不是合法 UTF-8（CAST_TO_VARCHAR2）或 AL16UTF16（CAST_TO_NVARCHAR2）的字节、NaN 和无穷，以及其他字符集。
+- 测试：crates/cobaltite-plsql/tests/cases/utl_raw.toml，对照 Oracle Database Free 23.26.4 检查。
 
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
 
@@ -1082,7 +1090,7 @@ plsql = "interpreter"
 |---|---|
 | `name`、`manual` | 演示什么，以及手册的版本和页码 |
 | `block` | 块的文本，绑定变量 `:1`、`:2`…… 按首次出现的顺序编号 |
-| `binds` | 每个绑定变量一项，按上述顺序：`type = "number"`、`"text"`、`"date"`（`YYYY-MM-DD HH:MI:SS`）或 `"boolean"`（`TRUE`、`FALSE`），`value` 为文本，NULL 省略 |
+| `binds` | 每个绑定变量一项，按上述顺序：`type = "number"`、`"text"`、`"date"`（`YYYY-MM-DD HH:MI:SS`）、`"boolean"`（`TRUE`、`FALSE`）或 `"raw"`（十六进制字符），`value` 为文本，NULL 省略 |
 | `gives` | 块执行后各绑定变量的值：`{ value = "..." }`，NULL 为 `{}` |
 | `error`、`message` | ORA 码和消息各行；以 `...` 结尾的行表示行首，最后一行 `...` 表示后面还有任意多行 |
 | `refused` | `not supported yet` 消息的一部分；Oracle Database 不跑这个用例 |

@@ -692,8 +692,15 @@ impl Translator<'_> {
     // -- conditions ----------------------------------------------------------
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
-        let checks = self.condition_checks(c)?;
+        let mut checks: Vec<String> = Vec::new();
+        if let Some(found) = self.condition_checks(c)? {
+            checks.push(found);
+        }
+        if let Some(found) = self.unknown_condition_checks(c)? {
+            checks.push(found);
+        }
         let test = self.test_itself(c, negated)?;
+        let checks = (!checks.is_empty()).then(|| checks.join(" && "));
         Ok(match checks {
             Some(checks) => Test { code: format!("{checks} && {}", test.at(AND)), precedence: AND },
             None => test,

@@ -42,7 +42,14 @@
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
 - 非 ASCII 的字符数据：数据项的每个字节是一个 Java `char`（X'00' 至 X'FF'），`DISPLAY` 按原样写出这些字节（`Cobol.outPrint`、`Cobol.errPrint`），所以字节与解释器相同。字面量、 figurative 常量和初值可以是任意字节。
 - national 项（`PIC N`，UTF-16，首字节在前）和 Oracle 客户端的字符集：`PIC N` 项保存其 UTF-16 字节；向它 `MOVE` 和与它比较时，转换与解释器相同（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：非 national 文本为 UTF-8，较短的一方在后面补 national 空格 X'0020'）。`NLS_LANG` 和 `NLS_NCHAR` 的字符集与 `sql/nls.rs` 相同（Pro\*COBOL Programmer's Guide 12.2，4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE 和 AL16UTF16。日文字符集采用 Oracle AI Database 26ai Free 23.26.4.0.0 的映射：JDK 字符集 `windows-31j` 和 `EUC-JP` 的映射，加上 `nls.rs` 所述的 TILDE 字符集对波浪线等字符的映射、`ONE_WAY_SJIS` 和 `ONE_WAY_EUC` 的单向代码、Shift_JIS 的用户定义字符 X'F040' 至 X'F9FC'，以及对 X'EAA5' 至 X'EAFC' 和不成字符的字节的拒绝。测试：带数据库的程序 nls，以及 varsend 和 descvals；`cases.rs` 的 `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol` 和 `oracle_method_4`。
-- Java 尚未支持：描述中没有的参数所占的字节，以及 PL/SQL 解释器执行的块（[todo.md](../todo.md#to-do)）。
+- 第一个程序的参数（描述中的 `parm` 和 `parameters`，按 `given.rs` 的方式填充）：
+  - `main` 把参数区域交给 `CobolSql.parameters`，它用描述中的值填充每个参数，其余部分按 `rest` 填空格、低值、初始值或未知字节；
+  - 未知字节是私用区的字符（从 `\uE000` 起），每种原因一个，所以 MOVE、STRING、UNSTRING 和 INSPECT 像搬运其他字符一样搬运它；
+  - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
+  - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；
+  - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
+  测试：`cases.rs` 中的 `text_known_in_part`。
+- Java 尚未支持：PL/SQL 解释器执行的块（[todo.md](../todo.md#to-do)）。
 
 ### 通过 JDBC 的数据库
 

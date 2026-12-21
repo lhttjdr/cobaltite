@@ -11,8 +11,11 @@ setup = [
   "DROP TABLE IF EXISTS PLSQL_TY",
   "CREATE TABLE PLSQL_TY (N NUMBER PRIMARY KEY, S VARCHAR2(10), R RAW(3), D DATE, TS TIMESTAMP, B BOOLEAN)",
   "INSERT INTO PLSQL_TY VALUES (1, 'a', HEXTORAW('A1B2C3'), DATE '2024-01-31', TIMESTAMP '2024-01-31 01:02:03.456', TRUE)",
+  "DROP TABLE IF EXISTS PLSQL_EB",
+  "CREATE TABLE PLSQL_EB (N NUMBER PRIMARY KEY, S VARCHAR2(10), B BLOB)",
+  "INSERT INTO PLSQL_EB (N, S, B) VALUES (1, 'a', NULL)",
 ]
-cleanup = ["DROP TABLE PLSQL_TY", "DROP TABLE PLSQL_T"]
+cleanup = ["DROP TABLE PLSQL_EB", "DROP TABLE PLSQL_TY", "DROP TABLE PLSQL_T"]
 
 [[case]]
 name = "before any SQL, SQL%ROWCOUNT and SQL%FOUND are NULL, and SQL%ISOPEN is FALSE"
@@ -303,11 +306,63 @@ message = [
 database = true
 
 [[case]]
-name = "a table which is not there: ORA-00942, whose place Oracle tells otherwise than DBMS_SQL, is refused"
-manual = "LR 23, 7.1, Description of Static SQL"
-block = "BEGIN SELECT 1 INTO :1 FROM NO_SUCH_T; END;"
-binds = [{ type = "number" }]
-refused = "ORA-00942 of a statement of SQL when the block is compiled"
+name = "ORA-00942 of SELECT: at the name of the table, without the owner and the name that DBMS_SQL gives"
+manual = "LR 23, 7.1, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select s into v from NO_SUCH_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 52:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00942 of INSERT, UPDATE and DELETE is at the name of the table"
+manual = "LR 23, 7.1, Description of Static SQL; measured on Oracle Free 23.26.4"
+block = "begin insert into NO_SUCH_T (n) values (1); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00942 of UPDATE is at the name of the table"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin update NO_SUCH_T set s = 'x'; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 14:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00942 of DELETE is at the name of the table"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin delete from NO_SUCH_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00942: table or view does not exist",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
 database = true
 
 [[case]]
@@ -1222,4 +1277,586 @@ BEGIN
 END;"""
 binds = [{ type = "number" }]
 gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "ORA-00932 of DATE = NUMBER is at = and without the expression that DBMS_SQL names"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00932"
+block = "declare v varchar2(10); begin select s into v from PLSQL_T where d = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 68:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of NUMBER = DATE is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select s into v from PLSQL_T where 1 = d; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 68:",
+  "PL/SQL: ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of UPDATE SET is at the expression, not at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "begin update PLSQL_T set d = n where n = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 30:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of UPDATE SET with an arithmetic expression is at the token of the expression which DBMS_SQL gives"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin update PLSQL_T set d = n + 1 where n = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of D = N + 1 is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where d = n + 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of D IN (1) is at IN"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where d in (1); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of D BETWEEN 1 AND 2 is at BETWEEN"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where d between 1 and 2; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 of 1 = (SELECT D ...) is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where 1 = (select d from PLSQL_T where rownum = 1); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-00932: expression is of data type DATE, which is incompatible with expected data type NUMBER",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00932 in CASE WHEN is at ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select case when d = 1 then 'a' else 'b' end into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 50:",
+  "PL/SQL: ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type DATE",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00918 ambiguous column is at the column"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00918"
+block = "declare v number; begin select n into v from PLSQL_T a, PLSQL_T b; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00918: N: column ambiguously specified - appears in PLSQL_T and PLSQL_T",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00984 of a name in VALUES which is no column and no variable is at the name"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00984"
+block = "begin insert into PLSQL_T (n, s) values (5, w); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 45:",
+  "PL/SQL: ORA-00984: column not allowed here",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00947 of INSERT with too few values is at VALUES"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00947"
+block = "begin insert into PLSQL_T (n, s) values (2); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 34:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00913 of INSERT with too many values is at the table"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00913"
+block = "begin insert into PLSQL_T (n, s) values (3, 'c', 'd'); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00947 of INSERT without a column list is at the table"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin insert into PLSQL_T values (4, 'd'); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00913 of a subquery with too many columns is at SELECT of the subquery"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where n in (select n, s from PLSQL_T); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 66:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-22848 of BLOB = text is at the BLOB column"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-22848"
+block = "declare v varchar2(10); begin select s into v from PLSQL_EB where b = 'x'; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 67:",
+  "PL/SQL: ORA-22848: cannot use BLOB type as comparison key",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00934 of a group function in WHERE is at the function"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00934"
+block = "declare v number; begin select n into v from PLSQL_T where count(*) > 0; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 60:",
+  "PL/SQL: ORA-00934: group function is not allowed here",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-01790 of UNION with different datatypes is at the column"
+manual = "measured on Oracle Free 23.26.4; SQL Language Reference 23, Set Operators, The UNION Operator"
+block = "declare v number; begin select n into v from PLSQL_T union select s from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-01790: expression must have same datatype as corresponding expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-01789 of UNION with different numbers of columns is at SELECT"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T union select n, s from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: ORA-01789: query block has incorrect number of result columns",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 with no expression after WHERE is at the semicolon"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00936"
+block = "declare v number; begin select n into v from PLSQL_T where; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 59:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 of a trailing comma in VALUES is at the parenthesis"
+manual = "measured on Oracle Free 23.26.4"
+block = "begin insert into PLSQL_T (n, s) values (6, 'f',); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 49:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 of a double = is at the second ="
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v from PLSQL_T where n == 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 63:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 of a SELECT in an expression is at SELECT"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v varchar2(10); begin select s into v from PLSQL_T where s = select; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 70:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 31:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+
+[[case]]
+name = "ORA-00907 of a missing right parenthesis before INTO is at INTO"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00907"
+block = "declare v number; begin select count(* into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 40:",
+  "PL/SQL: ORA-00907: missing right parenthesis",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00936 with a comma before INTO is at INTO"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n, into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 35:",
+  "PL/SQL: ORA-00936: missing expression",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00909 of COUNT with no argument is at the function"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00909"
+block = "declare v number; begin select count() into v from PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00909: invalid number of arguments",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00911 of an invalid character # is at it"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00911"
+block = "declare v number; begin select n into v from PLSQL_T where n = 1 #; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 66:",
+  "PL/SQL: ORA-00911: #: invalid character after <number>",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00928 of EXISTS without SELECT is at its argument"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00928"
+block = "declare v number; begin select n into v from PLSQL_T where exists (n); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 68:",
+  "PL/SQL: ORA-00928: SELECT keyword missing",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00903 of FROM without a table is at the semicolon"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00903"
+block = "declare v number; begin select n into v from; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 45:",
+  "PL/SQL: ORA-00903: invalid table name",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00925 of INSERT without INTO is at the table"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00925"
+block = "begin insert PLSQL_T (n) values (2); end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 14:",
+  "PL/SQL: ORA-00925: missing INTO keyword",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-02000 of BETWEEN without AND is at the semicolon"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-02000"
+block = "declare v number; begin select n into v from PLSQL_T where n between 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 71:",
+  "PL/SQL: ORA-02000: missing AND keyword",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00923 of SELECT INTO with a token after the target and no FROM is at that token"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00923"
+block = "declare v number; begin select n into v nofrom PLSQL_T; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 41:",
+  "PL/SQL: ORA-00923: FROM keyword not found where expected",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00923 of SELECT INTO with another name and no FROM is at that name"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v plsql_t; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 41:",
+  "PL/SQL: ORA-00923: FROM keyword not found where expected",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00904 of SELECT INTO with no token after the target is at the name"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare v number; begin select n into v; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: ORA-00904: \"N\": invalid identifier",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-03049 quotes the statement as written, with its first word in upper case"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-03049"
+block = "declare v number; begin select n into v from PLSQL_T whr n = 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 58:",
+  "PL/SQL: ORA-03049: SQL keyword 'N' is not syntactically valid following '...n into v from PLSQL_T whr '",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-03047 quotes the statement as written, with its first word in upper case"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-03047"
+block = "declare v number; begin select n into v from PLSQL_T where n 1; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 62:",
+  "PL/SQL: ORA-03047: number '1' is not syntactically valid following '...n into v from PLSQL_T where n '",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-03047 of a short statement has no ... and SELECT in upper case"
+manual = "measured on Oracle Free 23.26.4"
+block = "declare cursor c is select 1 from dual whr 1=1; begin open c; end;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 44:",
+  "PL/SQL: ORA-03047: number '1' is not syntactically valid following 'SELECT 1 from dual whr '",
+  "ORA-06550: line 1, column 21:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "ORA-00979 of GROUP BY is raised at runtime, not at compilation"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00979"
+block = "declare v number; begin select n into v from PLSQL_T group by s; end;"
+binds = []
+error = 979
+message = [
+  "ORA-00979: \"N\": must appear in the GROUP BY clause or be used in an aggregate function",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-00979/",
+]
+database = true
+
+[[case]]
+name = "ORA-00937 of a mixed aggregate is raised at runtime, not at compilation"
+manual = "measured on Oracle Free 23.26.4; Oracle Database Error Messages, ORA-00937"
+block = "declare v number; begin select count(*) + n into v from PLSQL_T; end;"
+binds = []
+error = 937
+message = [
+  "ORA-00937: not a single-group group function",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-00937/",
+]
 database = true

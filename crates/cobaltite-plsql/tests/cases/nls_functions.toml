@@ -1,0 +1,147 @@
+# The NLS functions of SQL in expressions of PL/SQL (SQL Language Reference 23, ch. 7, NLS_UPPER,
+# NLS_LOWER, NLS_INITCAP, NLSSORT, NLS_CHARSET_NAME, NLS_CHARSET_ID, NLS_CHARSET_DECL_LEN;
+# ch. 3, NLS parameters; LR 23, ch. 2, SQL Functions in PL/SQL Expressions). Values and errors are
+# those of Oracle AI Database 26ai Free 23.26.4 (measured on 2026-12-21), whose session has
+# NLS_SORT=BINARY and NLS_LANGUAGE=AMERICAN, and whose database character set is AL32UTF8.
+
+[[case]]
+name = "NLS_UPPER, NLS_LOWER and NLS_INITCAP of ASCII and Unicode letters"
+manual = "SQL Language Reference 23, ch. 7, NLS_UPPER, NLS_LOWER, NLS_INITCAP; measured"
+block = "BEGIN :1 := NLS_UPPER('aBc é ß 日 αβ Σ ς İ ı µ'); :2 := NLS_LOWER('ÀÉ αβ Σ ς İ ı ẞ'); :3 := NLS_INITCAP('hello-world foo_bar 1st'); :4 := NLS_INITCAP('ábc écoleÉCOLE'); :5 := NLS_INITCAP('o''neil a_b'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "ABC É ß 日 ΑΒ Σ Σ İ I Μ" },
+  { value = "àé αβ σ ς i ı ß" },
+  { value = "Hello-World Foo_Bar 1st" },
+  { value = "Ábc Écoleécole" },
+  { value = "O'Neil A_B" },
+]
+
+[[case]]
+name = "NLS_UPPER and NLS_LOWER accept an NLS_SORT parameter in any case and with spaces"
+manual = "SQL Language Reference 23, ch. 7, NLS_UPPER, NLS_LOWER; ch. 3, NLS parameters; measured"
+block = "BEGIN :1 := NLS_UPPER('abc', 'NLS_SORT=BINARY'); :2 := NLS_UPPER('abc', 'NLS_SORT = BINARY'); :3 := NLS_UPPER('abc', 'nls_sort=binary'); :4 := NLS_UPPER('abc', ' NLS_SORT = BINARY_CI '); :5 := NLS_UPPER('abc', 'NLS_SORT=GENERIC_M_CI'); :6 := NLS_UPPER('abc', 'NLS_SORT=WEST_EUROPEAN'); :7 := NLS_UPPER('i ı I İ', 'NLS_SORT=TURKISH'); :8 := NLS_LOWER('ABC', 'NLS_SORT=BINARY_CI'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "ABC" }, { value = "ABC" }, { value = "ABC" }, { value = "ABC" },
+  { value = "ABC" }, { value = "ABC" }, { value = "I I I İ" }, { value = "abc" },
+]
+
+[[case]]
+name = "NLS functions accept a number or a DATE as text, and NULL gives NULL"
+manual = "SQL Language Reference 23, ch. 7, NLS_UPPER, NLS_LOWER, NLS_INITCAP; ch. 4, Implicit Data Conversion; measured"
+block = "BEGIN :1 := NLS_UPPER(123); :2 := NLS_UPPER(DATE '2020-01-01'); :3 := NLS_UPPER('abc', NULL); :4 := NLS_UPPER(NULL); :5 := NLS_UPPER(''); :6 := NLS_LOWER(NULL); :7 := NLS_INITCAP(NULL); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "123" }, { value = "01-JAN-20" }, { value = "ABC" }, {}, {}, {}, {},
+]
+
+[[case]]
+name = "an invalid NLS_SORT parameter is ORA-06502"
+manual = "SQL Language Reference 23, ch. 3, NLS parameters; ch. 7, NLS_UPPER; measured"
+block = "BEGIN :1 := NLS_UPPER('abc', 'NLS_SORT=X'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "an NLS_SORT with a suffix it has not, or two suffixes, is ORA-06502"
+manual = "SQL Language Reference 23, ch. 3, NLS parameters; measured"
+block = "BEGIN :1 := NLS_UPPER('abc', 'NLS_SORT=BINARY_CI_AI'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NLSSORT without a parameter is the bytes of AL32UTF8 and a zero byte, in hexadecimal"
+manual = "SQL Language Reference 23, ch. 7, NLSSORT; measured"
+block = "BEGIN :1 := NLSSORT('abc'); :2 := NLSSORT('é'); :3 := NLSSORT('日'); :4 := NLSSORT('abc', 'NLS_SORT = BINARY'); :5 := NLSSORT(123); :6 := NLSSORT(DATE '2020-01-01'); :7 := LENGTH(NLSSORT('abc')); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }]
+gives = [
+  { value = "61626300" }, { value = "C3A900" }, { value = "E697A500" },
+  { value = "61626300" }, { value = "31323300" }, { value = "30312D4A414E2D323000" }, { value = "8" },
+]
+
+[[case]]
+name = "NLSSORT BINARY_CI has the simple lower case of each character"
+manual = "SQL Language Reference 23, ch. 7, NLSSORT; measured"
+block = "BEGIN :1 := NLSSORT('É', 'NLS_SORT=BINARY_CI'); :2 := NLSSORT('ß', 'NLS_SORT=BINARY_CI'); :3 := NLSSORT('ABC', 'NLS_SORT=BINARY_CI'); :4 := NLSSORT('日', 'NLS_SORT=BINARY_CI'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "C3A900" }, { value = "C39F00" }, { value = "61626300" }, { value = "E697A500" }]
+
+[[case]]
+name = "NLSSORT of NULL and of the empty text is NULL"
+manual = "SQL Language Reference 23, ch. 7, NLSSORT; measured"
+block = "BEGIN :1 := NLSSORT(NULL); :2 := NLSSORT(''); :3 := NLSSORT('abc', NULL); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{}, {}, { value = "61626300" }]
+
+[[case]]
+name = "NLSSORT with an invalid NLS_SORT parameter is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, NLSSORT; ch. 3, NLS parameters; measured"
+block = "BEGIN :1 := NLSSORT('abc', 'NLS_SORT=X'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NLSSORT with a linguistic sort is refused"
+manual = "SQL Language Reference 23, ch. 7, NLSSORT; docs/evidence.md"
+block = "BEGIN :1 := NLSSORT('abc', 'NLS_SORT=GENERIC_M'); END;"
+binds = [{ type = "text" }]
+refused = "NLSSORT with the linguistic sort GENERIC_M"
+
+[[case]]
+name = "NLS_CHARSET_NAME gives the name of the character set of an id"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_NAME; measured"
+block = "BEGIN :1 := NLS_CHARSET_NAME(1); :2 := NLS_CHARSET_NAME(2); :3 := NLS_CHARSET_NAME(31); :4 := NLS_CHARSET_NAME(178); :5 := NLS_CHARSET_NAME(832); :6 := NLS_CHARSET_NAME(852); :7 := NLS_CHARSET_NAME(871); :8 := NLS_CHARSET_NAME(873); :9 := NLS_CHARSET_NAME(2000); :10 := NLS_CHARSET_NAME(2002); :11 := NLS_CHARSET_NAME(0); :12 := NLS_CHARSET_NAME(-1); :13 := NLS_CHARSET_NAME(99999); :14 := NLS_CHARSET_NAME(NULL); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "US7ASCII" }, { value = "WE8DEC" }, { value = "WE8ISO8859P1" }, { value = "WE8MSWIN1252" },
+  { value = "JA16SJIS" }, { value = "ZHS16GBK" }, { value = "UTF8" }, { value = "AL32UTF8" },
+  { value = "AL16UTF16" }, { value = "AL16UTF16LE" }, {}, {}, {}, {},
+]
+
+[[case]]
+name = "NLS_CHARSET_NAME rounds its id half away from zero and takes a text id"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_NAME; measured"
+block = "BEGIN :1 := NLS_CHARSET_NAME(873.0); :2 := NLS_CHARSET_NAME(873.4); :3 := NLS_CHARSET_NAME(873.5); :4 := NLS_CHARSET_NAME(873.9); :5 := NLS_CHARSET_NAME('873'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "AL32UTF8" }, { value = "AL32UTF8" }, {}, {}, { value = "AL32UTF8" }]
+
+[[case]]
+name = "NLS_CHARSET_ID gives the id of a character set name, in any case"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_ID; measured"
+block = "BEGIN :1 := NLS_CHARSET_ID('US7ASCII'); :2 := NLS_CHARSET_ID('AL32UTF8'); :3 := NLS_CHARSET_ID('utf8'); :4 := NLS_CHARSET_ID('AL16UTF16'); :5 := NLS_CHARSET_ID('AL16UTF16LE'); :6 := NLS_CHARSET_ID('WE8ISO8859P1'); :7 := NLS_CHARSET_ID('JA16SJIS'); :8 := NLS_CHARSET_ID('ZHS16GBK'); :9 := NLS_CHARSET_ID('BOGUS'); :10 := NLS_CHARSET_ID('AL32UTF8 '); :11 := NLS_CHARSET_ID(123); :12 := NLS_CHARSET_ID(NULL); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "1" }, { value = "873" }, { value = "871" }, { value = "2000" }, { value = "2002" },
+  { value = "31" }, { value = "832" }, { value = "852" }, {}, {}, {}, {},
+]
+
+[[case]]
+name = "NLS_CHARSET_DECL_LEN divides by two only for AL16UTF16, and truncates its numbers"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_DECL_LEN; measured"
+block = "BEGIN :1 := NLS_CHARSET_DECL_LEN(10, 873); :2 := NLS_CHARSET_DECL_LEN(10, 871); :3 := NLS_CHARSET_DECL_LEN(10, 2000); :4 := NLS_CHARSET_DECL_LEN(9, 2000); :5 := NLS_CHARSET_DECL_LEN(10, 2002); :6 := NLS_CHARSET_DECL_LEN(10, 1); :7 := NLS_CHARSET_DECL_LEN(10, 2); :8 := NLS_CHARSET_DECL_LEN(0, 2000); :9 := NLS_CHARSET_DECL_LEN(1, 2000); :10 := NLS_CHARSET_DECL_LEN(10.9, 1); :11 := NLS_CHARSET_DECL_LEN(11.9, 2000); :12 := NLS_CHARSET_DECL_LEN(10, 2000.9); :13 := NLS_CHARSET_DECL_LEN(10, '2000'); :14 := NLS_CHARSET_DECL_LEN('10', 2000); :15 := NLS_CHARSET_DECL_LEN(NULL, 2000); :16 := NLS_CHARSET_DECL_LEN(10, NULL); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "10" }, { value = "10" }, { value = "5" }, { value = "4" }, { value = "10" }, { value = "10" },
+  { value = "10" }, { value = "0" }, { value = "0" }, { value = "10" }, { value = "5" }, { value = "5" },
+  { value = "5" }, { value = "5" }, {}, {},
+]
+
+[[case]]
+name = "NLS_CHARSET_DECL_LEN with an invalid id or a negative number is ORA-01760 of SYS.STANDARD line 264"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_DECL_LEN; measured"
+block = "BEGIN :1 := NLS_CHARSET_DECL_LEN(10, 99999); END;"
+binds = [{ type = "number" }]
+error = 1760
+message = ["ORA-01760: illegal argument for function", "ORA-06512: at \"SYS.STANDARD\", line 264", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01760/"]
+
+[[case]]
+name = "NLS_CHARSET_MAX_LEN is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, NLS_CHARSET_MAX_LEN; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := NLS_CHARSET_MAX_LEN(873); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'NLS_CHARSET_MAX_LEN' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
