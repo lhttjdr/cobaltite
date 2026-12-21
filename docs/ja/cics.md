@@ -370,9 +370,73 @@ Cobaltite のコマンドにとっての意味：
   - ほかのシステムは、それを記述するものがないので拒否されます。`cics.conditions` はそのようなコマンドに `SYSIDERR` を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
 - Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../todo.md) にあります。
-  - オプション：たとえばほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。
+  - オプション：たとえばほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の五つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
+
+<a id="five-options-of-enterprise-developer"></a>
+#### Enterprise Developer の五つのオプション
+
+Enterprise Developer 11.0 は、Cobaltite がいまは拒否する五つのオプションを完全サポートしています。そのページにはラベルしかなく、オプションが何をするかは CICS TS によります。以下はマニュアルの記述と、記述ファイルに必要なものです。まだ実装されていません。調査記録は [evidence.md](evidence.md#cics-five-options-of-enterprise-developer) にあります。
+
+| オプション | Enterprise Developer 11.0 のページ |
+| --- | --- |
+| `SYSID` | READ、READNEXT、READPREV、WRITE（HRRHCAPIAR01、AR02、AR03、AW0X）、READQ TS、WRITEQ TS（AR06、AW13）、LINK（AL01）、START、START CHANNEL（AS2C、AS2F） |
+| `WRITE` の `RBA`、`XRBA` | HRRHCAPIAW0X |
+| `READNEXT`、`READPREV` の `TOKEN` | HRRHCAPIAR02、HRRHCAPIAR03 |
+| `SEND MAP` の `SET` | HRRHCAPIAS03。`MAPPINGDEV` 付きでは構文許容のみ（HRRHCAPIAS04） |
+| コンテナの変換 | PUT CONTAINER（HRRHCAPIAP0H：`DATATYPE`、`CHAR`、`BIT`、`FROMCCSID`、`FROMCODEPAGE`）、GET CONTAINER（HRRHCAPIAG0F：`INTOCCSID`、`INTOCODEPAGE`、`CONVERTST`、`NOCONVERT`、`CCSID`） |
+
+API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引用に 6.x とあるものは 6.x のページです。ページ ID は IBM Documentation のものです。
+
+ほかのシステムの `SYSID`。ローカルシステムでも記述ファイルにあるリモートシステムでもない名前は `SYSIDERR` で、これにはシステムの一覧しか要りません。記述されたシステムなら、コマンドはそのシステムのリソースに対して実行され、条件はローカルのものと同じです。
+
+- 「The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a CONNECTION or IPCONN definition」は `SYSIDERR` です（READ、dfhp4_read。WRITE、dfhp4_write。6.x も同じ）。
+- この `SYSIDERR` の `RESP2`：
+  - ファイルのコマンドでは 130。
+  - `READQ TS` と `WRITEQ TS` では 4。
+  - `LINK` では 18、「The SYSID specified cannot be found in the intersystem table」（dfhp4_link）。
+  - `DELETEQ TS`、一時データのコマンド、`START`、`CANCEL` ではなし。`START` は「the nature of the error is indicated by the second byte of the EIBRCODE」ですが、その値はどのページにもありません。それを見るプログラムは拒否されます。
+- リモートのリソース：「Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local」（Intercommunication Guide 5.3、SC34-7415-00、「Function shipping exception conditions」）。「The link to the remote system is out of service」のときも `SYSIDERR` です。
+- `SYSID` 付きでは「If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition」（dfhp4_write）。それらがないと「an INVREQ with RESP2=23 might occur」ですが、「might」は規則ではないので、そのようなコマンドは拒否されます。
+- `SYSID` 付きの `LINK` は、プログラムをほかのリージョンで分散プログラムリンク（DPL）のサーバーとして実行します：「A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition」（dfhp4_link）。そこでは端末のコマンドなどが `INVREQ` 200、「A distributed program link server application ...」で、「RESP2 values are not returned for conditions occurring on DPL requests」です。
+- 記述ファイルには `cics.systems` が必要です：各システムの名前、そのファイル、キュー、プログラム、リンクが使用不可かどうか。
+
+`RBA` または `XRBA` 付きの `WRITE`。CICS はレコードを末尾に追加し、そのアドレスを RIDFLD に返します。このアドレスは VSAM が計算し、CICS のページにはその方法がないので、記述ファイルが与える必要があります。
+
+- 「For a VSAM ESDS or VSAM extended format, extended addressing ESDS, the record is always added at the end of the data set. CICS does not use the identification field specified in RIDFLD when calculating the relative byte address」と「the new RBA or XRBA is returned to the application in the record identification field specified in the RIDFLD option」（dfhp4_write、5.3 と 6.x）。
+- RIDFLD は「is an output field that contains the relative byte address (greater than or equal to zero) of the record if the command is successful. This RBA value is calculated for you by CICS.」
+- 条件：`INVREQ` 59、「XRBA was specified, but the data set is not an extended addressing ESDS」。`INVREQ` 51、RLS モードのキー順ファイルへの `RBA`。`LENGERR` 10、12、14 はほかのファイルと同じ。`NOSPACE`。
+- `RBA` は「VSAM ESDS base data sets only」です。RLS モードでないキー順ファイルへの `RBA` 付き `WRITE` が何をするかは書かれていないので、拒否のままです。
+- Micro Focus の File Handler は、レコードのアドレスをどこに置くかは述べていますが（Server Express 4.0 SP2、`fhexfh.htm`、「Relative Byte Addressing」）、どう数えるかは述べていません。
+- 記述ファイルには、ファイルの新しいレコードそれぞれのアドレスが必要です。たとえば `WRITE` の順の一覧 `new-rbas` で、それを超える `WRITE` は拒否されます。
+
+`READNEXT` と `READPREV` の `TOKEN`。RLS モードで開かれないファイル（これが省略時）では、`UPDATE` や `TOKEN` は `INVREQ` 54 です。トークンを得るのは、記述ファイルが RLS と指定したファイルだけです。
+
+- 「If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ」、「TOKEN without the UPDATE keyword implies UPDATE」、`INVREQ` 54 は「UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS mode」です（dfhp4_readnext、dfhp4_readprev。6.x も同じ）。
+- 省略時：「If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode」（FILE attributes、dfha4_attributes、5.5）。
+- RLS モードでは「CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or UNLOCK command (whichever is first)」です（dfhp4_readnext。5.3 の READPREV には RESETBR がありません）。`STARTBR` と `RESETBR` には `UPDATE` は使えません。
+- 記述ファイルには、そのようなファイルに `rls = true` が必要です。
+- 同じページでは、RLS モードでないファイルへの `CONSISTENT`、`REPEATABLE`、`NOSUSPEND` は `INVREQ` 52、53、55 です。Cobaltite はこれらを無視します。Enterprise Developer が構文をチェックするだけだからです（[上](#micro-focus-の-enterprise-developer)）。そのページは、そのファイルが RLS モードかどうかを述べていません。
+
+`SEND MAP` の `SET`。`SET` は、BMS が装置向けに組み立てたデータストリームを持つページの一覧を返します。このストリームをバイト単位で示すマニュアルはなく、IBM は変わりうると述べているので、`SET` は拒否のままです。
+
+- 「BMS returns formatted output by setting the pointer variable named in the SET option to the address of a page list. This list consists of one or more 4-byte entries」：バイト 0 が端末タイプ、バイト 1 から 3 が TIOA のアドレス。「An entry containing -1 (X'FF') in the terminal type signals the end of the page list」（Application Programming Guide 5.3、SC34-7401-00、「Using SET」、表 51 と 52）。
+- TIOA は `TIOASAA`（8 バイト）、`TIOATDL`（2）、予約の 2 バイト、`TIOADBA`（「Formatted output page」）からなります。「When you use BMS, CICS builds the entire data stream for you」（「The output datastream」）。どのオーダーをどの順で使うかは書かれていません。
+- 「Modify the device dependent data stream returned by BMS. This is not recommended because the format of the data stream is not guaranteed to remain unchanged」（CICS/MVS 2.1.2 Application Programmer's Reference、SC33-0512-1、1991、「Full function BMS」、189 ページ）。
+- `TIOAPFX=YES` では「the pointer returned contains the address of the TIOA prefix. The user data starts at offset X'0C'」（SEND MAP、dfhp4_sendmap）。
+- ここではプログラムの文字は EBCDIC ではなく ASCII なので、それから組み立てた 3270 ストリームも 3270 が受け取るものにはなりません。
+- できること：`SET` のあと、そのページを `SEND TEXT MAPPED`（Enterprise Developer はサポート、HRRHCAPIAS09）で送る往復。ただしインタープリターが、ページのバイトを読むプログラムを拒否できる場合です。
+
+コンテナの変換。`DATATYPE`、`BIT`、`CHAR` の規則はすでに実行されます（[上](#記憶域とチャネル)）。足りないのは変換そのもので、その表はサイトが z/OS の変換サービスに与えるものです。表の要らない部分は実装できます。
+
+- 「CICS supports character conversions with the z/OS conversion services」、「Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image」（Application Programming Guide 5.3、「Preparing for code page conversion with channels」、dfhp3_dcprep）。したがって `CCSIDERR` 2、「an unsupported combination」はサイトによります。
+- 表が要らないもの：
+  - `CONVERTST(NOCONVERT)`：「The container data is retrieved without being converted」（GET CONTAINER、dfhp4_getcontainerchannel）。`CCSID` がデータの CCSID を返します。
+  - 1200、1201、1202 の間：「If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services」、「All outbound data for CCSID 1200 is UTF16-BE」（dfhp3_dcprep）。
+- コードページ：各 CCSID の IANA 名は「CICS-supported conversions」（dfht8kn）とそのグループのページにあります。たとえば「Latin-1 and Latin-9」（dfht8c0067、5.6）では、819 が `iso-8859-1` と `iso_8859-1`、37 が `ibm037`、1047 はなしです。「Also use this option if you prefer to specify the CCSID in alphanumeric characters」（FROMCODEPAGE、dfhp4_putcontainerchannel）。
+- IBM の CDRA の表（[reference](../../reference/README.md)、いまは一組）は技法ごとのバイトを与えますが、CICS はその変換イメージがどの技法を使うかを述べていません。
+- ここではプログラムの文字は ASCII か UTF-8 ですが、z/OS の LOCALCCSID は EBCDIC の CCSID です。リージョンの CCSID からの変換は、プログラムの実際のエンコードから始める必要があります。まずこれを決める必要があります。
 
 #### `TOKEN` 付きの `READ`
 

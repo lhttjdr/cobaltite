@@ -1114,3 +1114,24 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - SQL Language Reference 26ai，CREATE VIEW，Notes on Updatable Views（key-preserved 表）；DELETE：连接视图的 DELETE 用第一个 key-preserved 表，没有时为 ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c，24.1.5 DML Statements and Join Views（24.1.5.1 规则：只能一张基表；UPDATE 规则及 24.1.5.3.1 的 ORA-01779；DELETE 规则；INSERT 规则及 24.1.5.3.3 的 ORA-01776；24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - 这些规则取决于数据库的键，所以该语句不被拒绝：由它的答案或数据库决定（crates/cobaltite-ir/src/sql.rs 的 not_updatable；tests/oracle/subquery.cbl）。
+
+<a id="cics-five-options-of-enterprise-developer"></a>
+
+## CICS：Enterprise Developer 支持的五个选项
+
+2026-12-21 查找了 CICS 对其他系统的 `SYSID`、带 `RBA` 和 `XRBA` 的 `WRITE`、`READNEXT` 和 `READPREV` 的 `TOKEN`、`SEND MAP` 的 `SET` 以及容器转换的做法。结论见 [cics.md](cics.md#five-options-of-enterprise-developer)。
+
+找到的：
+
+- `reference/micro-focus/other-books/cics-support.tsv` 和页面 `HRRHCAPI*.html` 中 Enterprise Developer 11.0 的标签：只有标签，没有行为。
+- `https://publibfp.dhe.ibm.com/epubs/pdf/` 上的 CICS TS 5.3 Application Programming Reference SC34-7402-00（`dfhp4h00.pdf`）、Application Programming Guide SC34-7401-00（`dfhp3h00.pdf`）和 Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`）；还有 5.2 的（`dfhp4g00`、`dfhp3g00`、`dfht1g00`）。没有存入 `reference/`（每个 3.5 到 5.9 MB）。
+- 通过网页抓取读到的 CICS TS 6.x 和 5.6 的 READNEXT、WRITE、“CICS-supported conversions”（dfht8kn）和“Latin-1 and Latin-9”（dfht8c0067），以及 5.5 的 FILE attributes（dfha4_attributes）。
+- `reference/ibm/` 中已有的 CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1（1991），“Full function BMS”，第 189 页：`SET` 的页面列表，以及数据流格式不保证不变。
+
+没有找到的：
+
+- 在 CICS 的页面中，VSAM 怎样计算按输入顺序文件新记录的地址：WRITE 只说由 CICS 计算。Micro Focus 的 File Handler（Server Express 4.0 SP2，amc.rocketsoftware.co.jp 上的 `fhexfh.htm`，“Relative Byte Addressing”）说明了地址放在哪里，没有说明怎么计数。Enterprise Developer 11.0 的页面 EXTENDEDESDS（GUID-1833BA68）、EXTENDEDESDSXRBA（GUID-391E537A）和 SXRBAFORMAT（GUID-6996F4F6）只是打开扩展文件。网页搜索（`Enterprise Server ESDS "relative byte address" Micro Focus file handler record sequential RBA offset`；`z/OS DFSMS Using Data Sets "relative byte address" "control interval" ...`）找到了 File Handler 和 DFSMS 关于控制区间的页面，没有 CICS 的规则。
+- BMS 用 `SET` 返回的数据流的字节：5.3 的 API 参考和 Application Programming Guide 都没有，SC33-0512-1 也没有。
+- Enterprise Developer 的文件是否是 RLS 方式：READNEXT 和 READPREV 的页面（HRRHCAPIAR02、AR03）只有标签。
+- CICS 的转换映像用哪种技术（往返、强制子集……）：dfhp3_dcprep 没有；网页搜索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）只找到 Db2 建议用 `ER`。
+- `https://www.ibm.com/docs/...` 和 `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` 对 curl 回答 403；网页抓取能读 HTML 页面。`dfhp4h01.pdf` 回答 404。6.1 的 `dfha4_attributes` 回答 404。

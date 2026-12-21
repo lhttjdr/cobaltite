@@ -1115,3 +1115,24 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - SQL Language Reference 26ai、CREATE VIEW、Notes on Updatable Views（キー保存表）、DELETE：結合ビューの DELETE は最初のキー保存表を使い、なければ ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c、24.1.5 DML Statements and Join Views（24.1.5.1 の規則：基表は一つだけ、UPDATE の規則と 24.1.5.3.1 の ORA-01779、DELETE の規則、INSERT の規則と 24.1.5.3.3 の ORA-01776、24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - これらの規則はデータベースのキーによるので、文は拒否しません：その答えかデータベースが決めます（crates/cobaltite-ir/src/sql.rs の not_updatable、tests/oracle/subquery.cbl）。
+
+<a id="cics-five-options-of-enterprise-developer"></a>
+
+## CICS：Enterprise Developer がサポートする五つのオプション
+
+2026-12-21 に、ほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナの変換で CICS が何をするかを調べました。結論は [cics.md](cics.md#five-options-of-enterprise-developer) にあります。
+
+見つかったもの：
+
+- `reference/micro-focus/other-books/cics-support.tsv` とページ `HRRHCAPI*.html` の Enterprise Developer 11.0 のラベル：ラベルだけで、動作はありません。
+- `https://publibfp.dhe.ibm.com/epubs/pdf/` の CICS TS 5.3 Application Programming Reference SC34-7402-00（`dfhp4h00.pdf`）、Application Programming Guide SC34-7401-00（`dfhp3h00.pdf`）、Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`）。5.2 のもの（`dfhp4g00`、`dfhp3g00`、`dfht1g00`）も。`reference/` には保存していません（それぞれ 3.5 から 5.9 MB）。
+- Web 取得で読んだ CICS TS 6.x と 5.6 の READNEXT、WRITE、「CICS-supported conversions」（dfht8kn）、「Latin-1 and Latin-9」（dfht8c0067）、5.5 の FILE attributes（dfha4_attributes）。
+- `reference/ibm/` にある CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1（1991）、「Full function BMS」、189 ページ：`SET` のページ一覧と、データストリームの形式が保証されないこと。
+
+見つからなかったもの：
+
+- CICS のページで、VSAM が入力順ファイルの新しいレコードのアドレスをどう計算するか：WRITE は CICS が計算するとしか述べていません。Micro Focus の File Handler（Server Express 4.0 SP2、amc.rocketsoftware.co.jp の `fhexfh.htm`、「Relative Byte Addressing」）はアドレスをどこに置くかを述べ、どう数えるかは述べていません。Enterprise Developer 11.0 のページ EXTENDEDESDS（GUID-1833BA68）、EXTENDEDESDSXRBA（GUID-391E537A）、SXRBAFORMAT（GUID-6996F4F6）は拡張ファイルを有効にするだけです。Web 検索（`Enterprise Server ESDS "relative byte address" Micro Focus file handler record sequential RBA offset`、`z/OS DFSMS Using Data Sets "relative byte address" "control interval" ...`）は File Handler と DFSMS の制御インターバルのページを見つけましたが、CICS の規則はありませんでした。
+- BMS が `SET` で返すデータストリームのバイト：5.3 の API リファレンスにも Application Programming Guide にも、SC33-0512-1 にもありません。
+- Enterprise Developer のファイルが RLS モードかどうか：READNEXT と READPREV のページ（HRRHCAPIAR02、AR03）にはラベルしかありません。
+- CICS の変換イメージがどの技法（ラウンドトリップ、強制サブセットなど）を使うか：dfhp3_dcprep にはなく、Web 検索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）では `ER` を使うという Db2 の助言しか見つかりませんでした。
+- `https://www.ibm.com/docs/...` と `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` は curl に 403 を返します。Web 取得なら HTML のページを読めます。`dfhp4h01.pdf` は 404、6.1 の `dfha4_attributes` は 404 です。

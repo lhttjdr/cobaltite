@@ -507,10 +507,132 @@ What this means for the commands of Cobaltite:
   say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
   - Options such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`, `TOKEN` of `READNEXT` and `READPREV`,
     `SET` of `SEND MAP`, the conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the
-    screen.
+    screen. What CICS does with the first five is [below](#five-options-of-enterprise-developer).
   - Commands such as `INQUIRE` and `SET` of resources.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
+
+<a id="five-options-of-enterprise-developer"></a>
+#### Five options of Enterprise Developer
+
+Enterprise Developer 11.0 fully supports (完全サポート) five options which Cobaltite refuses so far. Its pages give only
+the label; what the options do comes from CICS TS. This is what the manuals say, and what a description would need.
+Nothing is implemented yet; the search record is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
+
+| Option | Pages of Enterprise Developer 11.0 |
+| --- | --- |
+| `SYSID` | READ, READNEXT, READPREV, WRITE (HRRHCAPIAR01, AR02, AR03, AW0X), READQ TS, WRITEQ TS (AR06, AW13), LINK (AL01), START, START CHANNEL (AS2C, AS2F) |
+| `RBA`, `XRBA` of `WRITE` | HRRHCAPIAW0X |
+| `TOKEN` of `READNEXT`, `READPREV` | HRRHCAPIAR02, HRRHCAPIAR03 |
+| `SET` of `SEND MAP` | HRRHCAPIAS03; with `MAPPINGDEV` only 構文許容 (HRRHCAPIAS04) |
+| conversion of containers | PUT CONTAINER (HRRHCAPIAP0H: `DATATYPE`, `CHAR`, `BIT`, `FROMCCSID`, `FROMCODEPAGE`), GET CONTAINER (HRRHCAPIAG0F: `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `NOCONVERT`, `CCSID`) |
+
+The API reference was read in the PDF of CICS TS 5.3 (SC34-7402-00), with the pages of 6.x where a quote says so. Page
+IDs are those of IBM Documentation.
+
+`SYSID` of another system. A name which is neither the local system nor a described remote system is `SYSIDERR`, which
+needs only a list of systems; a described one runs the command against the resources of that system, with the
+conditions of a local one.
+
+- "The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a
+  CONNECTION or IPCONN definition" is `SYSIDERR` (READ, dfhp4_read; WRITE, dfhp4_write, also in 6.x).
+- `RESP2` of that `SYSIDERR`:
+  - 130 for the commands for files;
+  - 4 for `READQ TS` and `WRITEQ TS`;
+  - 18 for `LINK`, "The SYSID specified cannot be found in the intersystem table" (dfhp4_link);
+  - none for `DELETEQ TS`, the commands for transient data, `START` and `CANCEL`. For `START` "the nature of the error
+    is indicated by the second byte of the EIBRCODE", whose value no page gives: a program which looks at it is
+    refused.
+- A remote resource: "Requests that are shipped to a remote system can raise any of the exception conditions for the
+  command that can occur if the resource is local" (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping
+  exception conditions"). `SYSIDERR` also comes when "The link to the remote system is out of service".
+- With `SYSID`, "If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they
+  cannot be found in the resource definition" (dfhp4_write). Without them, "an INVREQ with RESP2=23 might occur": as
+  "might" is no rule, such a command is refused.
+- `LINK` with `SYSID` runs the program in the other region, as a server of a distributed program link: "A remote system
+  name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource
+  definition" (dfhp4_link). There commands such as those for the terminal are `INVREQ` 200, "A distributed program link
+  server application ...", and "RESP2 values are not returned for conditions occurring on DPL requests".
+- The description would need `cics.systems`: the name of each system, its files, queues and programs, and whether its
+  link is out of service.
+
+`WRITE` with `RBA` or `XRBA`. CICS adds the record at the end and gives its address back in RIDFLD; VSAM works out that
+address, and no page of CICS tells how, so the description has to give it.
+
+- "For a VSAM ESDS or VSAM extended format, extended addressing ESDS, the record is always added at the end of the data
+  set. CICS does not use the identification field specified in RIDFLD when calculating the relative byte address" and
+  "the new RBA or XRBA is returned to the application in the record identification field specified in the RIDFLD
+  option" (dfhp4_write, 5.3 and 6.x).
+- RIDFLD "is an output field that contains the relative byte address (greater than or equal to zero) of the record if
+  the command is successful. This RBA value is calculated for you by CICS."
+- Conditions: `INVREQ` 59, "XRBA was specified, but the data set is not an extended addressing ESDS"; `INVREQ` 51, `RBA`
+  for a key-sequenced file in RLS mode; `LENGERR` 10, 12 and 14 as for other files; `NOSPACE`.
+- `RBA` is for "VSAM ESDS base data sets only"; what `WRITE` with `RBA` to a key-sequenced file not in RLS mode does is
+  not said, so it stays refused.
+- The File Handler of Micro Focus says where it puts the address of a record (Server Express 4.0 SP2, `fhexfh.htm`,
+  "Relative Byte Addressing"), not how it is counted.
+- The description would need the address of each new record of a file, such as a list `new-rbas`, in the order of the
+  `WRITE`s; a `WRITE` beyond it is refused.
+
+`TOKEN` of `READNEXT` and `READPREV`. For a file which is not opened in RLS mode, the default, `UPDATE` or `TOKEN` is
+`INVREQ` 54; only a file which the description marks as RLS gets a token.
+
+- "If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ", "TOKEN without the UPDATE keyword
+  implies UPDATE", and `INVREQ` 54 is "UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS
+  mode" (dfhp4_readnext, dfhp4_readprev; the same in 6.x).
+- The default: "If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode"
+  (FILE attributes, dfha4_attributes, 5.5).
+- In RLS mode "CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only
+  until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or
+  UNLOCK command (whichever is first)" (dfhp4_readnext; READPREV of 5.3 does not list RESETBR). `UPDATE` is not
+  allowed on `STARTBR` and `RESETBR`.
+- The description would need `rls = true` for such a file.
+- The same pages make `CONSISTENT`, `REPEATABLE` and `NOSUSPEND` for a file not in RLS mode `INVREQ` 52, 53 and 55.
+  Cobaltite ignores them, as Enterprise Developer only checks them ([above](#enterprise-developer-of-micro-focus)); its
+  pages do not say whether its files are in RLS mode.
+
+`SET` of `SEND MAP`. `SET` gives a list of pages which hold the data stream that BMS built for the device; no manual
+gives that stream byte for byte, and IBM says it can change, so `SET` stays refused.
+
+- "BMS returns formatted output by setting the pointer variable named in the SET option to the address of a page list.
+  This list consists of one or more 4-byte entries": byte 0 the terminal type, bytes 1 to 3 the address of a TIOA; "An
+  entry containing -1 (X'FF') in the terminal type signals the end of the page list" (Application Programming Guide
+  5.3, SC34-7401-00, "Using SET", tables 51 and 52).
+- The TIOA has `TIOASAA` (8 bytes), `TIOATDL` (2), 2 reserved bytes and `TIOADBA`, the "Formatted output page". "When
+  you use BMS, CICS builds the entire data stream for you" ("The output datastream"); which orders it uses, and in
+  which order, is not said.
+- "Modify the device dependent data stream returned by BMS. This is not recommended because the format of the data
+  stream is not guaranteed to remain unchanged" (CICS/MVS 2.1.2 Application Programmer's Reference, SC33-0512-1, 1991,
+  "Full function BMS", page 189).
+- With `TIOAPFX=YES` "the pointer returned contains the address of the TIOA prefix. The user data starts at offset
+  X'0C'" (SEND MAP, dfhp4_sendmap).
+- The characters of a program are ASCII here, not EBCDIC, so a 3270 stream built from them would not be the one a 3270
+  gets either.
+- What could be done: `SET`, then `SEND TEXT MAPPED` of the page (supported by Enterprise Developer, HRRHCAPIAS09) as a
+  round trip, if the interpreter refuses a program which reads the bytes of the page.
+
+The conversion of containers. The rules of `DATATYPE`, `BIT` and `CHAR` are executed already
+([above](#storage-and-channels)); what is missing is the conversion itself, whose tables are those which the site gives
+to the z/OS conversion services. The parts which need no table can be done.
+
+- "CICS supports character conversions with the z/OS conversion services", and "Those CCSIDs used as part of CICS
+  applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image"
+  (Application Programming Guide 5.3, "Preparing for code page conversion with channels", dfhp3_dcprep). So `CCSIDERR`
+  2, "an unsupported combination", depends on the site.
+- No table is needed:
+  - for `CONVERTST(NOCONVERT)`: "The container data is retrieved without being converted" (GET CONTAINER,
+    dfhp4_getcontainerchannel), with `CCSID` giving the CCSID of the data;
+  - between 1200, 1201 and 1202: "If the conversion is between any of these CCSIDs then CICS will carry out the
+    transformation without calling the z/OS conversion services", and "All outbound data for CCSID 1200 is UTF16-BE"
+    (dfhp3_dcprep).
+- Code pages: the IANA names of each CCSID are in "CICS-supported conversions" (dfht8kn) and its pages of groups, such
+  as "Latin-1 and Latin-9" (dfht8c0067, 5.6): 819 is `iso-8859-1` and `iso_8859-1`, 37 is `ibm037`, and 1047 has none.
+  "Also use this option if you prefer to specify the CCSID in alphanumeric characters" (FROMCODEPAGE,
+  dfhp4_putcontainerchannel).
+- The tables of IBM's CDRA ([reference](../reference/README.md), one pair so far) give the bytes of each technique, but
+  CICS does not say which technique its image uses.
+- The characters of a program are ASCII or UTF-8 here, while LOCALCCSID is an EBCDIC CCSID on z/OS: a conversion from
+  the CCSID of the region would have to start from the real encoding of the program. This needs a decision first.
 
 #### `READ` with `TOKEN`
 

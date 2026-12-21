@@ -1133,3 +1133,24 @@ Checked on 2026-12-21 for the three statements of [input.md](input.md#statements
   - SQL Language Reference 26ai, CREATE VIEW, Notes on Updatable Views (key-preserved tables); DELETE: a DELETE of a join view uses the first key-preserved table, ORA-01752 if none. https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c, 24.1.5 DML Statements and Join Views (24.1.5.1 rules: one base table, UPDATE rule with ORA-01779 in 24.1.5.3.1, DELETE rule, INSERT rule with ORA-01776 in 24.1.5.3.3; 24.1.5.2 Key-Preserved Tables). https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - These rules depend on the keys of the database, so the statement is not refused: its answer or the database decides (crates/cobaltite-ir/src/sql.rs, not_updatable; tests/oracle/subquery.cbl).
+
+<a id="cics-five-options-of-enterprise-developer"></a>
+
+## CICS: five options which Enterprise Developer supports
+
+Searched on 2026-12-21 for what CICS does with `SYSID` of another system, `WRITE` with `RBA` and `XRBA`, `TOKEN` of `READNEXT` and `READPREV`, `SET` of `SEND MAP` and the conversion of containers. The conclusions are in [cics.md](cics.md#five-options-of-enterprise-developer).
+
+Found:
+
+- The labels of Enterprise Developer 11.0 in `reference/micro-focus/other-books/cics-support.tsv` and its pages `HRRHCAPI*.html`: only the labels, no behaviour.
+- CICS TS 5.3 Application Programming Reference SC34-7402-00 (`dfhp4h00.pdf`), Application Programming Guide SC34-7401-00 (`dfhp3h00.pdf`) and Intercommunication Guide SC34-7415-00 (`dfht1h00.pdf`) at `https://publibfp.dhe.ibm.com/epubs/pdf/`; also those of 5.2 (`dfhp4g00`, `dfhp3g00`, `dfht1g00`). Not saved in `reference/` (3.5 to 5.9 MB each).
+- The pages of CICS TS 6.x and 5.6 for READNEXT, WRITE, "CICS-supported conversions" (dfht8kn) and "Latin-1 and Latin-9" (dfht8c0067), and FILE attributes of 5.5 (dfha4_attributes), through a web fetch.
+- CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 (1991), already in `reference/ibm/`, "Full function BMS", page 189: the page list of `SET` and that the format of the data stream is not guaranteed.
+
+Not found:
+
+- How VSAM counts the address of a new record of an entry-sequenced file, in the pages of CICS: WRITE only says that CICS calculates it. The File Handler of Micro Focus (Server Express 4.0 SP2, `fhexfh.htm` at amc.rocketsoftware.co.jp, "Relative Byte Addressing") says where it puts the address, not how it counts it. The pages EXTENDEDESDS (GUID-1833BA68), EXTENDEDESDSXRBA (GUID-391E537A) and SXRBAFORMAT (GUID-6996F4F6) of Enterprise Developer 11.0 only switch extended files on. A web search (`Enterprise Server ESDS "relative byte address" Micro Focus file handler record sequential RBA offset`; `z/OS DFSMS Using Data Sets "relative byte address" "control interval" ...`) found the pages of the File Handler and of DFSMS on control intervals, not a rule for CICS.
+- The bytes of the data stream which BMS returns with `SET`: neither the API reference nor the Application Programming Guide of 5.3, nor SC33-0512-1.
+- Whether the files of Enterprise Developer are in RLS mode: the pages of READNEXT and READPREV (HRRHCAPIAR02, AR03) give only labels.
+- Which technique (round trip, enforced subset, ...) the conversion image of CICS uses: neither dfhp3_dcprep nor a web search (`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`), which found only the advice of Db2 to use `ER`.
+- `https://www.ibm.com/docs/...` and `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` answer 403 to curl; the web fetch reads the HTML pages. `dfhp4h01.pdf` answers 404. `dfha4_attributes` of 6.1 answers 404.
