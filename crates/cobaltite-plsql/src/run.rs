@@ -23,6 +23,8 @@ use crate::{Answered, Bind, BindKind, Checked, Column, Failed, LobType, ReturnKi
 mod functions;
 #[path = "collections.rs"]
 mod collections;
+#[path = "binary.rs"]
+mod binary;
 #[path = "composite.rs"]
 mod composite;
 
@@ -450,6 +452,12 @@ fn bind_kind_for(t: &Type) -> BindKind {
 fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
     let nls = Nls::default();
     if let Value::Text(t) = &v {
+        // The text form of a BINARY_FLOAT or BINARY_DOUBLE NaN or infinity into a number is
+        // ORA-03087 or ORA-01426 when it is of such a column, and ORA-06502 when it is a text of
+        // the database; which it is, only SELECT INTO tells here (`binary::from_column`).
+        if matches!(to, Type::Number { .. } | Type::Integer { .. }) && matches!(t.as_str(), "Nan" | "Inf" | "-Inf") {
+            return Err(not_yet("the text Nan, Inf or -Inf of the database into a number other than by SELECT INTO, whose error depends on the type of its column"));
+        }
         match to {
             Type::Date => {
                 if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls) {
@@ -697,7 +705,7 @@ fn is_dynamic_block(text: &str) -> bool {
 fn strong_column_family(code: i32) -> Result<Family, Stop> {
     match code {
         1 | 96 => Ok(Family::Text),
-        2 => Ok(Family::Number),
+        2 | 100 | 101 => Ok(Family::Number),
         12 => Ok(Family::Datetime),
         _ => Err(not_yet("a column of a strong REF CURSOR whose type is neither a text, a number nor a date")),
     }
@@ -1120,6 +1128,9 @@ struct Candidate {
     start: usize,
     end: usize,
     name: Vec<Name>,
+    /// For a BINARY_FLOAT or a BINARY_DOUBLE variable, the function which makes its text form,
+    /// which the statement gets, a value of its type again (TO_BINARY_FLOAT, TO_BINARY_DOUBLE).
+    binary: Option<&'static str>,
 }
 
 /// What a bind variable of a statement of SQL is: a bind variable of the block, a variable, or an
@@ -1231,7 +1242,10 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: 
         offsets[i] = Some(out.len());
         if let Some(c) = as_binds.iter().find(|c| c.start == i) {
             slots.push(Slot::Variable(c.name.clone()));
-            out.push_str(&format!(":{}", slots.len()));
+            match c.binary {
+                Some(f) => out.push_str(&format!("{f}(:{})", slots.len())),
+                None => out.push_str(&format!(":{}", slots.len())),
+            }
             i = c.end;
             continue;
         }
@@ -1646,6 +1660,18 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
         }
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         "DATE" if t.sizes.is_empty() => Ok(Type::Date),
+        // BINARY_FLOAT and BINARY_DOUBLE, and SIMPLE_FLOAT and SIMPLE_DOUBLE, which are NOT NULL
+        // (LR 23, ch. 3; measured: BINARY_DOUBLE(10) is PLS-00566).
+        "BINARY_FLOAT" | "BINARY_DOUBLE" | "SIMPLE_FLOAT" | "SIMPLE_DOUBLE" if !t.sizes.is_empty() => Err(Stop::Compiled(Compiled {
+            at: t.at,
+            pls: 566,
+            message: format!("type name \"{}\" cannot be constrained", name.text),
+            then: Then::Terminated,
+        })),
+        "BINARY_FLOAT" => Ok(Type::BinaryFloat { not_null: false }),
+        "BINARY_DOUBLE" => Ok(Type::BinaryDouble { not_null: false }),
+        "SIMPLE_FLOAT" => Ok(Type::BinaryFloat { not_null: true }),
+        "SIMPLE_DOUBLE" => Ok(Type::BinaryDouble { not_null: true }),
         "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor { id: 0, row: None }),
         // PL/SQL ROWID holds a rowid as characters (measured: its length is 18).
         "ROWID" if t.sizes.is_empty() => Ok(Type::Varchar2 { size: 4000, chars: false }),
@@ -1766,7 +1792,13 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
         ExprKind::Extract { .. } => Some(Family::Number),
-        ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
+        ExprKind::Unary(Unary::Not, _)
+        | ExprKind::IsNull { .. }
+        | ExprKind::IsNan { .. }
+        | ExprKind::IsInfinite { .. }
+        | ExprKind::Between { .. }
+        | ExprKind::Like { .. }
+        | ExprKind::In { .. } => Some(Family::Boolean),
         ExprKind::Unary(_, _) => Some(Family::Number),
         ExprKind::Binary { op, left, right, .. } => match op {
             Binary::Power | Binary::Times | Binary::Divide | Binary::Plus | Binary::Minus | Binary::Modulo => {
@@ -1797,7 +1829,7 @@ fn sql_function(m: &Machine, name: &[Name]) -> Option<(&'static str, Family)> {
     match one.text.as_str() {
         "SQLCODE" => Some(("SQLCODE", Family::Number)),
         "SQLERRM" => Some(("SQLERRM", Family::Text)),
-        _ => None,
+        c => binary::constant_name(c).map(|c| (c, Family::Number)),
     }
 }
 
@@ -1908,6 +1940,9 @@ fn cast_text(v: &Value, at: Pos) -> Done<String> {
 fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
     if v.is_null_like() {
         return Ok(Value::Null);
+    }
+    if binary::is_binary(&v) {
+        return Err(not_yet("CAST of a BINARY_FLOAT or BINARY_DOUBLE"));
     }
     let nls = Nls::default();
     match to {
@@ -2135,7 +2170,8 @@ enum MatchType {
 fn match_type_of_type(t: &Type) -> MatchType {
     match t {
         Type::Integer { .. } => MatchType::PlsInteger,
-        Type::Number { .. } => MatchType::Number,
+        // Not measured in overloads of their own: as NUMBER.
+        Type::Number { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. } => MatchType::Number,
         Type::Varchar2 { .. } | Type::Char { .. } | Type::Nvarchar2 { .. } | Type::Nchar { .. } => MatchType::Text,
         Type::Raw { .. } => MatchType::Raw,
         Type::Boolean => MatchType::Boolean,
@@ -2812,7 +2848,7 @@ impl<'a> Checker<'_, '_, 'a> {
     fn exception_in<'e>(&self, e: &'e Expr) -> Option<&'e Name> {
         match &e.kind {
             ExprKind::Name(n) if self.m.find(n).is_none() && matches!(self.m.named(n), Some(Named::Exception { .. })) => Some(&n[0]),
-            ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.exception_in(v),
+            ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } | ExprKind::IsNan { value: v, .. } | ExprKind::IsInfinite { value: v, .. } => self.exception_in(v),
             ExprKind::Between { value, low, high, .. } => self.exception_in(value).or_else(|| self.exception_in(low)).or_else(|| self.exception_in(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.exception_in(value).or_else(|| self.exception_in(pattern)).or_else(|| escape.as_deref().and_then(|x| self.exception_in(x))),
             ExprKind::In { value, list, .. } => self.exception_in(value).or_else(|| list.iter().find_map(|x| self.exception_in(x))),
@@ -2857,7 +2893,7 @@ impl<'a> Checker<'_, '_, 'a> {
             {
                 Some(&n[0])
             }
-            ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
+            ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } | ExprKind::IsNan { value: v, .. } | ExprKind::IsInfinite { value: v, .. } => self.undeclared(v),
             ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
             ExprKind::In { value, list, .. } => self.undeclared(value).or_else(|| list.iter().find_map(|x| self.undeclared(x))),
@@ -3403,6 +3439,13 @@ impl<'a> Checker<'_, '_, 'a> {
     /// its overflow is ORA-06502 of `**` or ORA-01426 by the manual when it runs).
     fn constants(&mut self, e: &Expr, then: Then) {
         match &e.kind {
+            // Of BINARY_FLOAT and BINARY_DOUBLE: too large for the type, or too small to be
+            // other than zero (measured: 1e39f, 1e-46f, 1e309d, 1e-324d).
+            ExprKind::Number(n) if binary::is_literal(n) => {
+                if binary::literal(n).is_none() {
+                    self.errors.push(Compiled { at: e.at, pls: 569, message: "numeric overflow or underflow".into(), then: then.clone() });
+                }
+            }
             ExprKind::Number(n) => {
                 if Number::parse(n).is_some_and(|v| v.literal_out_of_range()) {
                     self.errors.push(Compiled { at: e.at, pls: 569, message: "numeric overflow or underflow".into(), then: then.clone() });
@@ -3432,7 +3475,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
             ExprKind::Association { value, .. } => self.constants(value, then),
-            ExprKind::IsNull { value, .. } => self.constants(value, then),
+            ExprKind::IsNull { value, .. } | ExprKind::IsNan { value, .. } | ExprKind::IsInfinite { value, .. } => self.constants(value, then),
             ExprKind::Between { value, low, high, .. } => {
                 self.constants(value, then.clone());
                 self.constants(low, then.clone());
@@ -3517,6 +3560,18 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.op_types(v, then);
             }
             ExprKind::IsNull { value, .. } => self.op_types(value, then),
+            ExprKind::IsNan { value, .. } | ExprKind::IsInfinite { value, .. } => {
+                // Measured: IS NAN and IS INFINITE take a NUMBER, a binary float or a text (the
+                // text is converted to a NUMBER: 'NaN' IS NAN is ORA-06502); a DATE or a BOOLEAN
+                // is PLS-00306 "wrong number or types of arguments in call to 'IS NAN'".
+                let name = if matches!(e.kind, ExprKind::IsNan { .. }) { "IS NAN" } else { "IS INFINITE" };
+                if let Some(f) = family_of(self.m, value) {
+                    if !matches!(f, Family::Number | Family::Text) {
+                        self.errors.push(Compiled { at: e.at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then: then.clone() });
+                    }
+                }
+                self.op_types(value, then);
+            }
             ExprKind::Between { value, low, high, .. } => {
                 let fs = [family_of(self.m, value), family_of(self.m, low), family_of(self.m, high)];
                 if fs.contains(&Some(Family::Boolean)) && fs.iter().any(|f| *f != Some(Family::Boolean)) {
@@ -3551,6 +3606,10 @@ impl<'a> Checker<'_, '_, 'a> {
                 // Measured: a CAST which Oracle does not take is PLS-00382 "expression is of
                 // wrong type" at the operand (not at CAST), with Statement ignored at the
                 // statement: CAST(DATE '2024-01-01' AS NUMBER), CAST('a' AS VARCHAR2).
+                // CAST to BINARY_FLOAT and BINARY_DOUBLE is not done yet.
+                if matches!(data_type(ty), Ok(Type::BinaryFloat { .. } | Type::BinaryDouble { .. })) {
+                    self.refuse("CAST to BINARY_FLOAT or BINARY_DOUBLE".into());
+                }
                 let to = data_type(ty).ok().and_then(|t| cast_target(&t));
                 let from = match_type_of_expr(self.m, value);
                 if !to.is_some_and(|to| cast_allowed(from, to)) {
@@ -3817,7 +3876,8 @@ impl<'a> Checker<'_, '_, 'a> {
                             let labeled = self.m.frames.iter().any(|f| f.labels.contains(&first.text));
                             let n = vec![first, second];
                             if !more && labeled && self.m.find(&n).is_some() {
-                                out.push(Candidate { start: i, end: i + 3, name: n });
+                                let binary = self.binary_wrapper(&n);
+                                out.push(Candidate { start: i, end: i + 3, name: n, binary });
                                 i += 3;
                                 continue;
                             }
@@ -3826,7 +3886,9 @@ impl<'a> Checker<'_, '_, 'a> {
                     Some(Kind::Symbol("(")) => {}
                     _ => {
                         if self.m.find(std::slice::from_ref(&first)).is_some() {
-                            out.push(Candidate { start: i, end: i + 1, name: vec![first] });
+                            let n = vec![first];
+                            let binary = self.binary_wrapper(&n);
+                            out.push(Candidate { start: i, end: i + 1, name: n, binary });
                         }
                     }
                 }
@@ -3834,6 +3896,20 @@ impl<'a> Checker<'_, '_, 'a> {
             i += 1;
         }
         out
+    }
+
+    /// The function which gives a variable of BINARY_FLOAT or BINARY_DOUBLE its type in a
+    /// statement of SQL, to which it goes as its text form: the 9 or 17 digits of the text give
+    /// the value back exactly, and NaN and the infinities are read too (measured on Oracle
+    /// Database Free 23.26.4: SELECT bd + 1 INTO v FROM DUAL with bd := 0.1d is
+    /// 1.1000000000000001E+000, the sum of BINARY_DOUBLE, not of NUMBER).
+    fn binary_wrapper(&self, n: &[Name]) -> Option<&'static str> {
+        let p = self.m.find(n)?;
+        match self.m.variable(p).data_type {
+            Type::BinaryFloat { .. } => Some("TO_BINARY_FLOAT"),
+            Type::BinaryDouble { .. } => Some("TO_BINARY_DOUBLE"),
+            _ => None,
+        }
     }
 
     /// A target of BULK COLLECT INTO: a collection (LR 23, ch. 13, "BULK COLLECT Clause") of
@@ -4093,6 +4169,9 @@ impl<'a> Checker<'_, '_, 'a> {
                                     12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
                                     252 => matches!(ty, Type::Boolean),
                                     23 | 11 => matches!(ty.family(), Family::Text),
+                                    // BINARY_FLOAT and BINARY_DOUBLE come as their text forms
+                                    // (`binary::from_column`).
+                                    100 | 101 => matches!(ty.family(), Family::Number | Family::Text),
                                     _ => false,
                                 };
                                 if !ok {
@@ -4112,6 +4191,7 @@ impl<'a> Checker<'_, '_, 'a> {
                                     12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
                                     252 => matches!(ty, Type::Boolean),
                                     23 | 11 => matches!(ty.family(), Family::Text),
+                                    100 | 101 => !q.bulk && matches!(ty.family(), Family::Number | Family::Text),
                                     _ => false,
                                 };
                                 if !ok {
@@ -5436,8 +5516,24 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
             // A number of days, to the nearest second; a TIMESTAMP is a DATE first and loses the
             // fraction of its second, and the result is a DATE ("Oracle internally converts
             // timestamp values to date values", 2-22).
-            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), n) | (Binary::Plus, n, Date(d) | Timestamp(d)) if numeric(n).is_some() => {
-                let seconds = days_as_seconds(&numeric(n).unwrap_or(Number::ZERO)).ok_or_else(|| outside(crate::datetime::Outside::Year, at))?;
+            // A BINARY_FLOAT or a BINARY_DOUBLE is a NUMBER first (measured: DATE + 1.5d is 12:00
+            // of the next day, DATE + 0.1d two hours and 24 minutes, and NaN is ORA-06502, an
+            // infinity or too many days ORA-01841).
+            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), n) | (Binary::Plus, n, Date(d) | Timestamp(d)) if numeric(n).is_some() || binary::is_binary(n) => {
+                let days = match n {
+                    Value::Float(_) | Value::Double(_) => {
+                        let x = binary::as_double(n, at)?;
+                        if x.is_nan() {
+                            return Err(value_error(None, at));
+                        }
+                        if x.is_infinite() {
+                            return Err(outside(crate::datetime::Outside::Year, at));
+                        }
+                        binary::to_number(n, at)?
+                    }
+                    _ => numeric(n).unwrap_or(Number::ZERO),
+                };
+                let seconds = days_as_seconds(&days).ok_or_else(|| outside(crate::datetime::Outside::Year, at))?;
                 let seconds = if minus { -seconds } else { seconds };
                 datetime_value(DateTime::from_instant(d.whole_seconds().instant() + seconds * NANOS_PER_SECOND), false, at)
             }
@@ -5461,8 +5557,11 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
             }
             (Binary::Plus | Binary::Minus, YearMonth(a), YearMonth(b)) => Ok(YearMonth(if minus { a - b } else { a + b })),
             (Binary::Plus | Binary::Minus, DaySecond(a), DaySecond(b)) => Ok(DaySecond(if minus { a - b } else { a + b })),
-            (Binary::Times | Binary::Divide, YearMonth(_) | DaySecond(_), n) | (Binary::Times, n, YearMonth(_) | DaySecond(_)) if numeric(n).is_some() => {
-                let factor = numeric(n).unwrap_or(Number::ZERO);
+            (Binary::Times | Binary::Divide, YearMonth(_) | DaySecond(_), n) | (Binary::Times, n, YearMonth(_) | DaySecond(_)) if numeric(n).is_some() || binary::is_binary(n) => {
+                let factor = match n {
+                    Value::Float(_) | Value::Double(_) => binary::to_number(n, at)?,
+                    _ => numeric(n).unwrap_or(Number::ZERO),
+                };
                 let (units, ym) = match (x, y) {
                     (YearMonth(m), _) | (_, YearMonth(m)) => (*m as i128, true),
                     (DaySecond(n), _) | (_, DaySecond(n)) => (*n, false),
@@ -5492,6 +5591,9 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
 /// 3.5 for PLS_INTEGERs, and 2 ** -1 is 0.5); MOD of two integers is an integer.
 fn arithmetic(op: Binary, x: Value, y: Value, at: Pos) -> Done<Value> {
     if let Some(r) = datetime_arithmetic(op, &x, &y, at) {
+        return r;
+    }
+    if let Some(r) = binary::arithmetic(op, &x, &y, at) {
         return r;
     }
     use Value::{Integer as Int, Number as Num};
@@ -5568,6 +5670,27 @@ fn boolean(value: Option<bool>, not: bool) -> Value {
     }
 }
 
+/// value IS NAN or value IS INFINITE: NULL for NULL, the test of the binary float, FALSE for a
+/// NUMBER (which has neither), and for a text the conversion to a NUMBER, as Oracle does
+/// (measured: 'NaN' IS NAN is ORA-06502 character to number conversion error, '1.5' IS NAN FALSE).
+fn is_special(v: Value, nan: bool, not: bool, at: Pos) -> Done<Value> {
+    if v.is_null_like() {
+        return Ok(Value::Null);
+    }
+    let yes = match &v {
+        Value::Float(f) => if nan { f.is_nan() } else { f.is_infinite() },
+        Value::Double(d) => if nan { d.is_nan() } else { d.is_infinite() },
+        Value::Integer(..) | Value::Number(_) => false,
+        v if v.text_of().is_some() => {
+            let t = v.text_of().unwrap_or_default();
+            convert::parse_number(t, &Nls::default()).map_err(|l| lost(l, at))?;
+            false
+        }
+        _ => return Err(not_yet("IS NAN or IS INFINITE of this value")),
+    };
+    Ok(Value::Boolean(yes != not))
+}
+
 /// A conversion which failed, as the exception of the block.
 fn lost(l: convert::Lost, at: Pos) -> Stop {
     match l {
@@ -5597,6 +5720,9 @@ fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
 /// The order of two values which are not NULL, with the implicit conversions of a comparison.
 fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
     use std::cmp::Ordering;
+    if let Some(r) = binary::order(x, y, at) {
+        return r;
+    }
     if x.text_of().is_some() && !matches!(y, Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) | Value::Null) {
         if let Some(r) = as_other(x, y, at) {
             return order(&r?, y, at);
@@ -5723,6 +5849,7 @@ fn as_text(v: &Value, at: Pos) -> Done<String> {
         Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => s.clone(),
         Value::Number(n) => convert::format_number_default(n),
         Value::Integer(i, _) => i.to_string(),
+        Value::Float(_) | Value::Double(_) => binary::text_form(v).expect("a BINARY_FLOAT or BINARY_DOUBLE"),
         Value::Date(d) => convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &nls).map_err(|l| lost(l, at))?,
         Value::Timestamp(d) => convert::format_datetime(d, convert::DEFAULT_TIMESTAMP_FORMAT, Some(9), &nls).map_err(|l| lost(l, at))?,
         Value::YearMonth(m) => convert::format_interval(crate::datetime::Interval::YearMonth(*m)),
@@ -5783,6 +5910,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             let (i, from_int) = match &v {
                 Value::Integer(i, _) => (*i, true),
                 Value::Number(n) => (to_pls_integer(n, *wrap, at)?, false),
+                v @ (Value::Float(_) | Value::Double(_)) => (binary::to_pls_integer(v, at)?, false),
                 Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => (to_pls_integer(&convert::parse_number(t, &nls).map_err(|l| lost(l, at))?, *wrap, at)?, false),
                 _ => return Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
             };
@@ -5793,6 +5921,12 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             Ok(Value::Integer(i, *wrap))
         }
         (Type::Number { .. }, Value::Integer(i, _)) => fitted(Value::Number(Number::from_i32(i)), to, not_null, at),
+        (Type::Number { .. }, v @ (Value::Float(_) | Value::Double(_))) => fitted(Value::Number(binary::to_number(&v, at)?), to, not_null, at),
+        // BINARY_FLOAT and BINARY_DOUBLE from a number, a text or either type: the nearest value,
+        // an infinity beyond the range and zero below it (measured: BINARY_FLOAT := 1e39 is Inf,
+        // := 1e-46 is 0, := 'NaN' Nan, := 'abc' ORA-06502 without a detail).
+        (Type::BinaryDouble { .. }, v) => Ok(Value::Double(binary::as_double(&v, at)?)),
+        (Type::BinaryFloat { .. }, v) => Ok(Value::Float(binary::as_float(&v, at)?)),
         (Type::Number { .. }, v) if v.text_of().is_some() => {
             let n = convert::parse_number(v.text_of().unwrap_or_default(), &nls).map_err(|l| lost(l, at))?;
             fitted(Value::Number(n), to, not_null, at)
@@ -5937,8 +6071,8 @@ impl Machine<'_> {
         }
         Ok(match &e.kind {
             ExprKind::Number(n) => {
-                if n.ends_with(['f', 'F', 'd', 'D']) {
-                    return Err(not_yet("BINARY_FLOAT and BINARY_DOUBLE"));
+                if binary::is_literal(n) {
+                    return binary::literal(n).ok_or_else(|| Stop::Refused("a literal of BINARY_FLOAT or BINARY_DOUBLE which the compilation refuses".into()));
                 }
                 let v = Number::parse(n).ok_or_else(|| not_yet("numeric literals of more than 40 digits"))?;
                 // An integer literal which is a PLS_INTEGER is one (measured: PLS_INTEGER
@@ -5968,6 +6102,8 @@ impl Machine<'_> {
                     // handles, and outside handlers 0 and "ORA-0000: normal, successful
                     // completion" (measured; LR 23, ch. 14, "SQLCODE Function", "SQLERRM Function").
                     Some(("SQLCODE", _)) => Value::Number(Number::from_i32(self.handling.last().map_or(0, |r| r.sqlcode))),
+                    // The constants of BINARY_FLOAT and BINARY_DOUBLE (LR 23, ch. 3, Table 3-1).
+                    Some((c, _)) if binary::constant_name(c).is_some() => binary::constant(c).expect("a constant"),
                     Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), |r| r.sqlerrm(&self.options.version))),
                     None => {
                         let candidates = self.callables(n);
@@ -6052,8 +6188,10 @@ impl Machine<'_> {
             },
             ExprKind::CursorAttribute { cursor, attribute } => self.cursor_attribute(cursor, attribute, e.at)?,
             ExprKind::IsNull { value, not } => Value::Boolean(self.value(value)?.is_null_like() != *not),
+            ExprKind::IsNan { value, not } => is_special(self.value(value)?, true, *not, e.at)?,
+            ExprKind::IsInfinite { value, not } => is_special(self.value(value)?, false, *not, e.at)?,
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
-                v @ (Value::Integer(..) | Value::Number(_)) => v,
+                v @ (Value::Integer(..) | Value::Number(_) | Value::Float(_) | Value::Double(_)) => v,
                 Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?)
                 }
@@ -6065,6 +6203,8 @@ impl Machine<'_> {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?.negated())
                 }
                 Value::Number(n) => Value::Number(n.negated()),
+                Value::Float(f) => Value::Float(-f),
+                Value::Double(d) => Value::Double(-d),
 
                 // -(-2147483648) is ORA-01426 (measured); SIMPLE_INTEGER wraps around.
                 Value::Integer(i, wrap) => {
@@ -6307,6 +6447,27 @@ impl Machine<'_> {
                         let s = convert::format_number(n, fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?;
                         Ok(Value::text(s))
                     }
+                    // Without a format its text form; with one, that of its NUMBER, and NaN and
+                    // the infinities are the # of the width of the format (measured: TO_CHAR(0.1d,
+                    // '9.99999999999999999999') is '  .10000000000000001000', TO_CHAR(NaN, '99.99')
+                    // '######'; SQL Language Reference 23, ch. 7, TO_CHAR (number)).
+                    Value::Float(_) | Value::Double(_) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(binary::text_form(&v).expect("a binary value"))),
+                    Value::Float(_) | Value::Double(_) => {
+                        let x = binary::as_double(&v, at)?;
+                        let f = fmt.as_deref().unwrap_or("");
+                        if x.is_nan() || x.is_infinite() {
+                            // Measured: the # of the width of the format plus one, and 64 of the
+                            // text minimum formats TM, TM9 and TME (TO_CHAR(NaN, 'TM9')).
+                            let tm = matches!(f.to_ascii_uppercase().as_str(), "TM" | "TM9" | "TME");
+                            return Ok(Value::text("#".repeat(if tm { 64 } else { f.chars().count() + 1 })));
+                        }
+                        let nls = match &nls_text {
+                            Some(t) => convert::nls_params(t, false).map_err(l)?,
+                            None => Nls::default(),
+                        };
+                        let n = binary::to_number(&v, at)?;
+                        Ok(Value::text(convert::format_number(&n, f, &nls, explicit_nls).map_err(l)?))
+                    }
                     Value::Integer(i, _) => {
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, false).map_err(l)?,
@@ -6354,6 +6515,20 @@ impl Machine<'_> {
                 let t = match &v {
                     Value::Number(n) => return Ok(Value::Number(n.clone())),
                     Value::Integer(i, _) => return Ok(Value::Number(Number::from_i32(*i))),
+                    // Measured: TO_NUMBER(0.1d) is .10000000000000001, of NaN ORA-06502; with a
+                    // format, the text form is read against it (TO_NUMBER(1.5d, '9.9EEEE') is 1.5,
+                    // TO_NUMBER(1.5d, '99.99') ORA-06502 without a detail).
+                    v @ (Value::Float(_) | Value::Double(_)) => {
+                        let n = binary::to_number(v, at)?;
+                        if fmt.is_none() {
+                            return Ok(Value::Number(n));
+                        }
+                        let t = binary::text_form(v).expect("a binary value");
+                        return match &fmt {
+                            Some(f) => convert::parse_number_format(&t, f, &nls).map(Value::Number).map_err(|l| lost(l, at)),
+                            None => unreachable!(),
+                        };
+                    }
                     v => v.text_of().ok_or_else(|| not_yet("TO_NUMBER of a value which is not a number or a text"))?.to_string(),
                 };
                 let n = match &fmt {
@@ -6601,6 +6776,9 @@ impl Machine<'_> {
                 ),
                 (BindKind::Boolean, Value::Boolean(b)) => Some(if *b { "TRUE".to_string() } else { "FALSE".to_string() }),
                 (_, Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t)) => Some(t.clone()),
+                // Its text form, which TO_BINARY_FLOAT or TO_BINARY_DOUBLE around the placeholder
+                // makes its value again (`binary_wrapper`).
+                (BindKind::Text, v @ (Value::Float(_) | Value::Double(_))) if matches!(slot, Slot::Variable(_)) => binary::text_form(v),
                 _ => return Err(not_yet("a value of this type in a statement of SQL")),
             };
             binds.push((name, Bind { value, kind }));
@@ -6684,8 +6862,8 @@ impl Machine<'_> {
                         return Err(not_yet("a row whose columns are not one for each field of the record of INTO"));
                     }
                     let mut values = Vec::with_capacity(row.len());
-                    for (f, b) in rec.fields.iter().zip(row) {
-                        let v = cell_value(b)?;
+                    for (j, (f, b)) in rec.fields.iter().zip(row).enumerate() {
+                        let v = binary::from_column(cell_value(b)?, r.columns.get(j), Some(&f.data_type), at)?;
                         values.push(fitted(v, &f.data_type, f.not_null, at)?);
                     }
                     self.assign_whole(&q.targets[0], Value::Record(values), at)?;
@@ -6693,8 +6871,8 @@ impl Machine<'_> {
                     if row.len() != q.targets.len() {
                         return Err(not_yet("a row whose columns are not one for each target of INTO"));
                     }
-                    for (t, b) in q.targets.iter().zip(row) {
-                        let v = cell_value(b)?;
+                    for (j, (t, b)) in q.targets.iter().zip(row).enumerate() {
+                        let v = binary::from_column(cell_value(b)?, r.columns.get(j), self.target_type(t).as_ref(), at)?;
                         self.assign_whole(t, v, at)?;
                     }
                 }
@@ -9281,6 +9459,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             })?),
             Value::YearMonth(m) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
             Value::DaySecond(n) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
+            v @ (Value::Float(_) | Value::Double(_)) => binary::text_form(v),
             Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => return Err(Failed::Refused("a record or a collection in a bind variable, which the compilation refuses".into())),
             Value::Lob(_) => return Err(Failed::Refused("a LOB in a bind variable, which the compilation refuses".into())),
         };

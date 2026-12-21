@@ -47,6 +47,9 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("COMPOSE", 1, Some(1)),
     ("DECOMPOSE", 1, Some(2)),
     ("NVL", 2, Some(2)),
+    ("NANVL", 2, Some(2)),
+    ("TO_BINARY_FLOAT", 1, Some(3)),
+    ("TO_BINARY_DOUBLE", 1, Some(3)),
     ("NVL2", 3, Some(3)),
     ("COALESCE", 2, None),
     ("NULLIF", 2, Some(2)),
@@ -325,6 +328,7 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
         "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" | "NLS_CHARSET_ID" | "NLS_CHARSET_DECL_LEN" => Some(Family::Number),
         "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" | "NLSSORT" | "NLS_CHARSET_NAME" => Some(Family::Text),
         "REGEXP_LIKE" => Some(Family::Boolean),
+        "NANVL" | "TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE" => Some(Family::Number),
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" => Some(Family::Datetime),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
         "ROUND" | "TRUNC" => family_of(m, arguments.first()?).filter(|f| matches!(f, Family::Number | Family::Datetime)),
@@ -363,6 +367,10 @@ fn takes(f: &str, i: usize, family: Family) -> bool {
         ("RAWTOHEX", _) => matches!(family, Family::Text),
         ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
         ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
+        // Measured: TO_BINARY_DOUBLE(DATE '2020-01-01') and NANVL(DATE '2020-01-01', 1) are
+        // PLS-00306, and TO_BINARY_DOUBLE(TRUE) is 1.
+        ("TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE", 0) => matches!(family, Family::Number | Family::Text | Family::Boolean),
+        ("NANVL", _) => matches!(family, Family::Number | Family::Text),
         ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "REMAINDER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH", _) => {
             matches!(family, Family::Number | Family::Text)
         }
@@ -400,6 +408,34 @@ impl Machine<'_> {
                 let chosen = if first.is_null_like() { &args[2] } else { &args[1] };
                 return Ok(varchar2(self.value(chosen)?));
             }
+            // NANVL (SQL Language Reference 23, ch. 7, NANVL): the second argument when the first
+            // is NaN, else the first, as the higher of the types of the two (measured: NANVL(1,
+            // NULL) is 1, NANVL(NaN, NULL) NULL, NANVL(1.5, 2) a NUMBER, NANVL(NaN, '1') 1.0E+000,
+            // NANVL(NaN, 'x') ORA-06502 without a detail).
+            "NANVL" => {
+                let (a, b) = (self.value(&args[0])?, self.value(&args[1])?);
+                if a.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let kind = [&a, &b].iter().fold(0u8, |k, v| match v {
+                    Value::Double(_) => 2,
+                    Value::Float(_) => k.max(1),
+                    _ => k,
+                });
+                let as_kind = |v: &Value| -> Done<Value> {
+                    if v.is_null_like() {
+                        return Ok(Value::Null);
+                    }
+                    Ok(match kind {
+                        2 => Value::Double(binary::as_double(v, at)?),
+                        1 => Value::Float(binary::as_float(v, at)?),
+                        _ => Value::Number(number(v, at)?),
+                    })
+                };
+                let first = as_kind(&a)?;
+                let nan = matches!(first, Value::Double(d) if d.is_nan()) || matches!(first, Value::Float(f) if f.is_nan());
+                return if nan { as_kind(&b) } else { Ok(first) };
+            }
             "COALESCE" => {
                 for a in args {
                     let v = self.value(a)?;
@@ -413,6 +449,11 @@ impl Machine<'_> {
         }
         let values = args.iter().map(|a| self.value(a)).collect::<Done<Vec<Value>>>()?;
         let v = &values;
+        // The other functions of a BINARY_FLOAT or a BINARY_DOUBLE have results of those types,
+        // which are not done yet (measured: SQRT(2d) is 1.4142135623730951E+000, ROUND(2.5d) 2.0E+000).
+        if v.iter().any(binary::is_binary) && !matches!(f, "TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE") {
+            return Err(not_yet(&format!("{f} of a BINARY_FLOAT or a BINARY_DOUBLE")));
+        }
         if f.starts_with("REGEXP_") {
             return self.regexp_call(f, v, at);
         }
@@ -497,6 +538,30 @@ impl Machine<'_> {
             }
             "MONTHS_BETWEEN" => months_between(date(&v[0], at)?, date(&v[1], at)?),
             "NEXT_DAY" => next_day(date(&v[0], at)?, &text(&v[1], at)?, at),
+            // TO_BINARY_FLOAT and TO_BINARY_DOUBLE (SQL Language Reference 23, ch. 7): a number,
+            // a text, NaN and INF in any case, a BOOLEAN as 1 or 0; with a format, the text is read
+            // as TO_NUMBER reads it (measured: TO_BINARY_DOUBLE('1.5', '9.9') is 1.5E+000).
+            "TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE" => {
+                let x = match (v.get(1), v[0].text_of()) {
+                    (Some(fmt), Some(t)) => {
+                        let nls = match v.get(2) {
+                            Some(p) => convert::nls_params(&text(p, at)?, false).map_err(|l| lost(l, at))?,
+                            None => Nls::default(),
+                        };
+                        let n = convert::parse_number_format(t, &text(fmt, at)?, &nls).map_err(|l| lost(l, at))?;
+                        binary::number_to_double(&n)
+                    }
+                    _ => binary::as_double(&v[0], at)?,
+                };
+                Ok(if f == "TO_BINARY_FLOAT" {
+                    Value::Float(match &v[0] {
+                        Value::Float(x) => *x,
+                        _ => x as f32,
+                    })
+                } else {
+                    Value::Double(x)
+                })
+            }
             "UPPER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_uppercase(), at),
             "LOWER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_lowercase(), at),
             "INITCAP" => text_result(initcap(&ascii(&text(&v[0], at)?)?), at),

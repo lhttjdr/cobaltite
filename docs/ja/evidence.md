@@ -486,7 +486,31 @@ NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_NAME、NLS_CHARSET_I
 - **NLS_CHARSET_DECL_LEN。** AL16UTF16（2000）ではバイト数を 2 で割って切り捨て、ほかの文字セットではバイト数です。どちらの数も先に切り捨てます（`NLS_CHARSET_DECL_LEN(11.9, 2000)` は 5、`(10, 2000.9)` は 5）。文字セットでない id（0、99999、2001.9）や負の数は ORA-01760 "illegal argument for function" で、"SYS.STANDARD" の 264 行の ORA-06512 が付きます。
 - **PL/SQL が知らないもの。** NLS_CHARSET_MAX_LEN は NLS_COLLATION_ID、NLS_COLLATION_NAME と同じく、PL/SQL の式では名前の位置で PLS-00201 です。
 - **EXTRACT（datetime）。** DATE の YEAR、MONTH、DAY、TIMESTAMP はさらに HOUR、MINUTE、SECOND（SECOND は小数付き、`6.123456789`）、INTERVAL YEAR TO MONTH の YEAR と MONTH、INTERVAL DAY TO SECOND の DAY、HOUR、MINUTE、SECOND です。負の間隔はどのフィールドも負です（`EXTRACT(HOUR FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND)` は -5）。NULL の変数は NULL です。値にないフィールドはフィールドの位置で PLS-00656 "field 'HOUR' not available in input argument"（リテラルの NULL も同じ）で、"Statement ignored" は付きません。数やテキストは EXTRACT の位置で PLS-00306 "wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'" です。時間帯のない TIMESTAMP の TIMEZONE_HOUR などの時間帯のフィールドは PLS-00656 で、時間帯のある型はまだ行いません。
-- **ここで行わないもの。** USER、UID、SYS_CONTEXT はデータベースのセッションが要り、DBTIMEZONE、SESSIONTIMEZONE、TZ_OFFSET は時間帯が要りますが、インタープリターはまだ持ちません。DECODE と DUMP は SQL だけのものです（PLS-00204）。NANVL には BINARY_FLOAT と BINARY_DOUBLE が要ります。
+- **ここで行わないもの。** USER、UID、SYS_CONTEXT はデータベースのセッションが要り、DBTIMEZONE、SESSIONTIMEZONE、TZ_OFFSET は時間帯が要りますが、インタープリターはまだ持ちません。DECODE と DUMP は SQL だけのものです（PLS-00204）。
+
+<a id="plsql-binary-float"></a>
+## PL/SQL：Oracle Database Free 23.26 の BINARY_FLOAT と BINARY_DOUBLE
+
+インタープリターは LR 23 第 3 章（"BINARY_FLOAT and BINARY_DOUBLE Data Types"、Table 3-1）、SQL Language Reference 23 第 2 章（"Floating-Point Numbers"、"Numeric Precedence"）、第 6 章（浮動小数点の条件）、第 7 章（TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR）に従います。値は IEEE 754 の単精度と倍精度です。マニュアルが決めていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/binary_float.toml にあります。
+
+- **テキスト形式。** VARCHAR2 としての値（代入、`||`、書式なしの TO_CHAR、テキストのバインド変数）は有効数字 9 桁（BINARY_FLOAT）か 17 桁（BINARY_DOUBLE）で、末尾のゼロを除き小数点の後に少なくとも 1 桁を残し、指数は符号と 3 桁です：`1.5f` は `1.5E+000`、`0.1d` は `1.0000000000000001E-001`、`0.1f` は `1.00000001E-001`、`2d` は `2.0E+000`。正負のゼロは `0`、NaN は `Nan`、無限大は `Inf` と `-Inf` です。テキスト形式が VARCHAR2 より長いと ORA-06502 です。
+- **リテラルと型。** `1.5f` と `2d`（F と D も）。型の範囲を超えるか、ゼロにしかならないほど小さいリテラルは PLS-00569 です（`1e39f`、`1e-46f`、`1e309d`）。長さ付き（`BINARY_DOUBLE(10)`）は PLS-00566 です。SIMPLE_FLOAT と SIMPLE_DOUBLE は NOT NULL です（初期値がないと PLS-00218）。
+- **定数。** Table 3-1 の 12 個：`BINARY_FLOAT_MAX_NORMAL` は `3.40282347E+038`、`BINARY_FLOAT_MAX_SUBNORMAL` は `1.17549421E-038`、`BINARY_DOUBLE_MAX_SUBNORMAL` は `2.2250738585072009E-308`、`BINARY_DOUBLE_MIN_SUBNORMAL` は `4.9406564584124654E-324` です。
+- **算術。** エラーのない IEEE の算術です：`1d/0` は `Inf`、`0d/0` は `Nan`、`1e308d*10` は `Inf`。オペランドの一つが BINARY_DOUBLE なら結果は BINARY_DOUBLE、そうでなければ BINARY_FLOAT（`1.5f + 1`）で、`**` は BINARY_DOUBLE です。MOD は被除数の符号を保ち、`MOD(7d, 0)` は 7 です。
+- **比較。** 二つのうち上位の型で比べます：`0.1f = 0.1` と `0.1d = 0.1` は TRUE、`0.1f = 0.1d` は FALSE。NaN はどの値よりも大きく、自身と等しく、-0 は 0 と等しいです。
+- **IS NAN と IS INFINITE。** NUMBER はどちらでもありません（`1 IS NAN` は FALSE）。テキストは NUMBER に変換します（`'NaN' IS NAN` は ORA-06502 "character to number conversion error"）。DATE は PLS-00306 "wrong number or types of arguments in call to 'IS NAN'" です。
+- **NUMBER と PLS_INTEGER へ。** NUMBER は 17 桁か 9 桁の十進数になり（`0.1d` は .10000000000000001、`0.1f` は .100000001）、1.0E-130 未満はゼロです（`1e-300d`）。PLS_INTEGER は半分を偶数に丸めます（`2.5d` は 2、`3.5d` は 4）。丸める前に PLS_INTEGER を超えると ORA-01426 です（`2147483647.4d`）。NaN は ORA-06502 です。
+- **NUMBER とテキストから。** 最も近い値で、範囲を超えると無限大、下回るとゼロです（`BINARY_FLOAT := 1e39` は `Inf`、`:= 1e-46` は 0）。NUMBER は BINARY_DOUBLE を経て BINARY_FLOAT になります（`1.0000000596046447753906251` は 1.0）。テキストは前後に空白があってよく、大文字小文字を問わず `NaN`、`INF`、`INFINITY` も読み、無限大の前に符号を付けられます。それ以外のテキストは詳細なしの ORA-06502 です（`'1,5'`、`'  '`）。
+- **関数。** TO_BINARY_FLOAT と TO_BINARY_DOUBLE は数値、テキスト（書式付きなら TO_NUMBER と同じく読む）、BOOLEAN（1 か 0）を取り、DATE は PLS-00306 です。NANVL は第 1 引数が NaN なら第 2 引数を、二つのうち上位の型で返します（`NANVL(1, NULL)` は 1、`NANVL(BINARY_FLOAT_NAN, '1')` は `1.0E+000`、数値でないテキストは ORA-06502）。書式付きの TO_CHAR は値の NUMBER を書式化し、NaN と無限大は書式の幅に 1 を足した数の `#`、TM9 では 64 個です。TO_NUMBER は値の NUMBER です。
+- **日付。** DATE に BINARY_DOUBLE を足すとその日数を足します（`+ 0.1d` は 02:24:00）。NaN は ORA-06502、無限大は ORA-01841 です。
+- **静的 SQL。** この二つの型の変数はテキスト形式を TO_BINARY_FLOAT か TO_BINARY_DOUBLE で囲んで文に渡すので、文の中でもその型です（`bd := 0.1d` のとき `SELECT bd + 1 INTO v FROM DUAL` は `1.1000000000000001E+000`）。この二つの型の列はテキスト形式で返り、値を正確に戻せます。NaN を NUMBER に SELECT INTO すると ORA-03087 "unable to convert BINARY_FLOAT or BINARY_DOUBLE NaN (Not a Number) value to NUMBER"、無限大は ORA-01426 です。DBMS_SQL は BINARY_FLOAT を型 100（4 バイト）、BINARY_DOUBLE を 101（8 バイト）と記述します。
+- **拒否するもの。**
+  - 無限大か 1.0E+126 以上の値を NUMBER に入れること：Oracle はエラーにせず、`~` と表示される NUMBER にします（`NUMBER := BINARY_DOUBLE_INFINITY`、`:= 1e300d`、`TO_NUMBER(BINARY_DOUBLE_INFINITY)`）。そのためそのような値の書式付き TO_CHAR も、Oracle は書式化しますが（`TO_CHAR(1e300d, '9.9EEEE')`）拒否します。
+  - この二つの型のほかの SQL 関数で、結果がその型のもの（`SQRT(2d)` は `1.4142135623730951E+000`、`ROUND(2.5d)` は `2.0E+000`）。
+  - この二つの型への、またはこの二つの型からの CAST。
+  - この二つの型の書式付き TO_NUMBER、TO_NUMBER の TME 書式。
+  - その列の BULK COLLECT、および SELECT INTO 以外でテキスト `Nan`、`Inf`、`-Inf` を NUMBER に入れること（エラーが列の型によるため）。
+  - 動的 SQL の USING のこの二つの型。
 
 <a id="plsql-math-functions"></a>
 
@@ -833,7 +857,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - CAST_FROM_BINARY_FLOAT と CAST_FROM_BINARY_DOUBLE は値の IEEE のビットです。CAST_TO_BINARY_FLOAT と CAST_TO_BINARY_DOUBLE は先頭の 4 か 8 バイトを取り（足りないとそれぞれ 426 行と 446 行）、NUMBER に変換してから TO_CHAR が出す十進数（1.5、.100000001、.10000000000000001）を返します。FROM の endianess が 1 から 3 以外ならそれぞれ 436 行と 456 行です。バイトから得た NaN と無限大は拒否します。
 - **CONVERT(r, to_charset, from_charset)。** AL32UTF8 か UTF8、WE8ISO8859P1、US7ASCII：WE8ISO8859P1 の E9 は AL32UTF8 で C3A9 になり、逆も同じです。未知の文字セットは 327 行の ORA-06502 です。その他の文字セットは拒否します。
 - **コンパイル時のエラー**（いずれも文（呼出しの始まり）の位置に "Statement ignored"）：UTL_RAW にない名前（CAST_FROM_RAW）は構成要素の位置で PLS-00302。引数の個数か型族の誤りは呼出しの位置で PLS-00306 で、誤った位置引数ごとに一つ、誤った名前付き引数に一つ。同じ名前付き引数を二度は呼出しの位置で PLS-00703。名前付き引数の後の位置引数はその引数の位置で PLS-00312。パッケージを値として使うと PLS-00226。パッケージか関数を文として呼ぶと最後の名前で PLS-00221。RAWTOHEX の引数が数値のとき、または引数なしの HEXTORAW は PLS-00306 です。
-- **拒否するもの：** UTF-8 でないバイトの CAST_TO_VARCHAR2、奇数長か不正な AL16UTF16 の CAST_TO_NVARCHAR2、NaN か無限大の BINARY_FLOAT と BINARY_DOUBLE の値、上の四つ以外の文字セット、およびブロック内の BINARY_FLOAT か BINARY_DOUBLE 型の変数。
+- **拒否するもの：** UTF-8 でないバイトの CAST_TO_VARCHAR2、奇数長か不正な AL16UTF16 の CAST_TO_NVARCHAR2、NaN か無限大の BINARY_FLOAT と BINARY_DOUBLE の値、上の四つ以外の文字セット、および CAST_FROM_BINARY_FLOAT と CAST_FROM_BINARY_DOUBLE の引数としての BINARY_FLOAT か BINARY_DOUBLE の値。
 
 <a id="plsql-dbms-lob"></a>
 

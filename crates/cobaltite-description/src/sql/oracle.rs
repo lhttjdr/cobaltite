@@ -273,6 +273,11 @@ fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>) {
         | OracleType::IntervalYM(_)
         | OracleType::BLOB
         | OracleType::Raw(_) => Some(OracleType::Varchar2(4000)),
+        // A BINARY_FLOAT or a BINARY_DOUBLE into a character host variable is converted by the
+        // database, as SELECT of one into a VARCHAR2 does (measured on Oracle Database Free
+        // 23.26.4: 1.5f is '1.5E+000', 0.1d '1.0000000000000001E-001', NaN 'Nan', infinity 'Inf');
+        // the 17 digits of a BINARY_DOUBLE and 9 of a BINARY_FLOAT give the value back exactly.
+        OracleType::BinaryFloat | OracleType::BinaryDouble => Some(OracleType::Varchar2(4000)),
         OracleType::LongRaw => Some(OracleType::Long),
         _ => None,
     });
@@ -305,13 +310,14 @@ fn cell(row: &Row, i: usize) -> Answered<Cell> {
     }
     let t = v.oracle_type().map_err(failed)?.clone();
     match t {
-        OracleType::Number(..) | OracleType::Float(_) | OracleType::Int64 | OracleType::BinaryFloat | OracleType::BinaryDouble => {
+        OracleType::Number(..) | OracleType::Float(_) | OracleType::Int64 => {
             let text: String = v.get().map_err(failed)?;
             match super::database::oracle_number(&text) {
                 Some(d) => Ok(Cell::Value(Value::Number(d))),
                 None => Err(Failed::Refused(format!("the number {text} of the column {} of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)", i + 1))),
             }
         }
+        OracleType::BinaryFloat | OracleType::BinaryDouble => Ok(Cell::Value(Value::Text(v.get().map_err(failed)?))),
         // A CLOB and an NCLOB come whole, as the crate fetches them as LONG: their text, which is cut
         // to its host variable as any text is (4-19).
         OracleType::Varchar2(_)
@@ -578,6 +584,10 @@ impl Database for Oracle {
                 OracleType::Raw(n) => (23, n as i64, None, None, false),
                 OracleType::LongRaw => (24, 0, None, None, false),
                 OracleType::Char(n) => (96, n as i64, None, None, false),
+                // DBMS_SQL.DESCRIBE_COLUMNS: BINARY_FLOAT is 100 and BINARY_DOUBLE 101, with 4 and
+                // 8 bytes (measured on Oracle Database Free 23.26.4).
+                OracleType::BinaryFloat => (100, 4, None, None, false),
+                OracleType::BinaryDouble => (101, 8, None, None, false),
                 // NCHAR and NVARCHAR2 are SQLT_AFC (96) and SQLT_CHR (1) in OCI with the national
                 // character set, and have their LENGTH in characters (Pro*COBOL Programmer's Guide
                 // 10.2, Table 10-4 on 10-12, 10-13, Table 11-1 on 11-11): NATIONAL_CHARACTER is 2.

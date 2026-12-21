@@ -440,6 +440,11 @@ pub enum ExprKind {
     /// PLS-00103 at the parenthesis).
     Cast { value: Box<Expr>, data_type: DataType },
     IsNull { value: Box<Expr>, not: bool },
+    /// value IS [NOT] NAN, for a BINARY_FLOAT or a BINARY_DOUBLE (measured: IS NAN of a NUMBER is
+    /// FALSE, of a text is converted to a NUMBER, and of a DATE or a BOOLEAN is PLS-00306).
+    IsNan { value: Box<Expr>, not: bool },
+    /// value IS [NOT] INFINITE.
+    IsInfinite { value: Box<Expr>, not: bool },
     /// value BETWEEN low AND high, and NOT BETWEEN.
     Between { value: Box<Expr>, low: Box<Expr>, high: Box<Expr>, not: bool },
     /// value LIKE pattern [ESCAPE escape], and NOT LIKE.
