@@ -1210,6 +1210,8 @@ FORMAT, the format in which Pro\*COBOL reads the source, has to agree with the f
 
 Without FORMAT, ANSI applies, as the manual gives it as the default (26, GUID-B054DAC4; 10.2, 14-16). The user decided so on 2026-12-22.
 
+<a id="procobol-ireclen"></a>
+
 IRECLEN, the length of the input lines, is taken as the guides give it. ORECLEN, the length of the output lines, is taken only for the check below, as it changes nothing else here.
 
 | | Manual | What Cobaltite does |

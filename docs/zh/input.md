@@ -885,6 +885,8 @@ FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它
 
 没有 FORMAT 时适用 ANSI，因为手册把它作为默认值（26，GUID-B054DAC4；10.2，14-16）。用户于 2026-12-22 这样决定。
 
+<a id="procobol-ireclen"></a>
+
 IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即输出行的长度，只用于下面的检查，因为它在这里不改变别的东西。
 
 | | 手册 | Cobaltite 的做法 |
