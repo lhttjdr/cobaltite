@@ -93,11 +93,20 @@ pub unsafe extern "C" fn cbl_read_marks(ctx: *mut Ctx) {
 }
 
 /// Before a MOVE which carries the bytes of its sending item, at `ptr` and `len` long, as they are
-/// (`cobaltite_ir::undefined::carries`): takes their marks.
+/// (`cobaltite_ir::undefined::carries`): takes their marks. Those of ACCEPT ... FROM ENVIRONMENT
+/// end the program, as the sending item `name` is used then.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_carry_take(ctx: *mut Ctx, ptr: *const u8, len: u64) {
-    let u = &mut (*ctx).undefined;
-    u.taken = if u.marks.is_empty() { Taken::default() } else { u.marks.take(ptr as usize..ptr as usize + len as usize) };
+pub unsafe extern "C" fn cbl_carry_take(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+    let ctx = &mut *ctx;
+    if ctx.undefined.marks.is_empty() {
+        ctx.undefined.taken = Taken::default();
+        return;
+    }
+    let taken = ctx.undefined.marks.take(ptr as usize..ptr as usize + len as usize, ctx.text(name));
+    match taken {
+        Ok(t) => ctx.undefined.taken = t,
+        Err(text) => ctx.fail(&text),
+    }
 }
 
 /// After that MOVE put them into the receiving item at `ptr`, `len` long, `justified` or not: it

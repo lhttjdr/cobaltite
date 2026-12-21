@@ -251,7 +251,7 @@ impl Translator<'_> {
         let mut carried: Vec<ItemId> = Vec::new();
         for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
             let Operation::Move { from: Operand::Item(from), to } = o else { continue };
-            if cobaltite_ir::undefined::carries(from, to) && cobaltite_ir::undefined::is_watched(self.ir, from) {
+            if cobaltite_ir::undefined::carries(self.ir, from, to) && cobaltite_ir::undefined::is_watched(self.ir, from) {
                 carried.extend(to.iter().filter_map(|t| t.item).filter(|&i| p.has(i)).map(|i| first_of(p, self.fields.chain(p, i)[0])));
             }
         }

@@ -227,6 +227,8 @@ pub struct Program {
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     /// The storage which can have undefined bytes, see [`undefined::watched`].
     pub watched: Vec<(Area, Range<usize>)>,
+    /// Whether MOVE carries the marks of undefined bytes, see [`undefined::carries_marks`].
+    pub carries_undefined: bool,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called

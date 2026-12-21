@@ -1538,9 +1538,13 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
     432 and 473; "INITIALIZE statement", p. 352), in Java too: the record gets the marks before the part
     which is written is checked. `RELEASE` forgets them.
   - Java follows this in these statements only; in others the sending item is checked as used.
-- That can only be told while all which changes the memory is
-  seen, so it is forgotten at the start of the other statements, such as `ACCEPT`, `STRING` and `INSPECT`,
-  and at `CALL` and the like.
+- That can only be told while all which changes the memory is seen. The other statements forget only the
+  marks of what they change: `ACCEPT` its item, `STRING` and `UNSTRING` their items, `INSPECT` its item
+  or counters. At `CALL` and the like, whose changes are not known, all marks are forgotten; a program
+  with such a statement does not carry marks with `MOVE`, so there a `MOVE` of undefined bytes is the
+  error, as the use of undefined bytes stays refused.
+- What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
+  HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
 - Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are
   checked, not those which point there, and only for files whose records can be shorter than the area by
   their descriptions.

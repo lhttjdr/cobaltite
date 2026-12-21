@@ -1069,7 +1069,9 @@ impl<'a> Machine<'a> {
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
         if !undefined::end_is_followed(end) {
-            self.undefined.clear();
+            if undefined::end_forgotten(end).is_none() {
+                self.undefined.clear();
+            }
         } else if !self.undefined.is_empty() {
             self.check_all(&undefined::end_uses(end))?;
         }
@@ -1188,9 +1190,12 @@ impl<'a> Machine<'a> {
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
         if !self.undefined.is_empty() {
             if self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.undefined.clear();
+                if !undefined::is_followed(operation) {
+                    self.forget_changed(operation);
+                }
             } else {
-                self.check_all(&undefined::used(operation))?;
+                let program = &self.programs[self.current.program];
+                self.check_all(&undefined::used(program, operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
             }
         }
         self.check_known_in(operation)?;
@@ -1241,7 +1246,9 @@ impl<'a> Machine<'a> {
                 };
                 // The marks of the bytes it moves as they are, see [`cobaltite_ir::undefined::carries`].
                 let carried = match from {
-                    Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(p, to) => Some(self.undefined.take(self.range(p)?)),
+                    Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(&self.programs[self.current.program], p, to) => {
+                        Some(self.undefined.take(self.range(p)?, &p.name).map_err(Problem::Text)?)
+                    }
                     _ => None,
                 };
                 let mut moved_over = false;

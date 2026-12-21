@@ -609,7 +609,9 @@ fn program<'a>(
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         oracle: l.oracle,
         watched: Vec::new(),
+        carries_undefined: false,
     };
+    program.carries_undefined = crate::undefined::carries_marks(&program);
     program.watched = crate::undefined::watched(&program);
     Ok(program)
 }

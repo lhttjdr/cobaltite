@@ -13,9 +13,11 @@
 //!   in a condition the same holds for those of [`condition_uses`] of each comparison which is
 //!   evaluated, and for WRITE and REWRITE for the part of the record which is written. A use of
 //!   marked bytes ends the program with [`message`].
-//! - All marks are forgotten before each operation of a statement which [`forgetting`] has,
-//!   and before each end which is not [`end_is_followed`]: those of statements which change
-//!   storage in ways which are not followed, such as ACCEPT, STRING, INSPECT and CALL.
+//! - Nothing is checked in a statement which [`forgetting`] has: one which changes storage in
+//!   ways which are not followed, such as ACCEPT, STRING, INSPECT and CALL. Before each of its
+//!   operations which is not followed, and before each end which is not [`end_is_followed`], the
+//!   marks of what [`forgotten`] or [`end_forgotten`] tell are forgotten, or all if that is not
+//!   known; a program with one of those does not carry marks with MOVE ([`carries_marks`]).
 //!
 //! Only places of [`watched`] are checked: the record areas of the files which can have marks,
 //! which are in the program's own storage (see [`tracks`]), and where MOVE carries their bytes.
@@ -24,16 +26,17 @@
 //! (HRLHLHPDF801): it marks the item then, by the same rules, and the items of [`accepted`] are
 //! watched too. As the ACCEPT is not followed, the marks before it are forgotten first.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::files::Organization;
-use cobaltite_runtime::Kind;
+use cobaltite_runtime::{Decimal, Kind};
 
 use cobaltite_rules::Surroundings;
 
-use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Place, Position, Program, RestOfArea, Rules};
+use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Part, Place, Position, Program, RestOfArea, Rules};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -164,17 +167,40 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
     out
 }
 
-/// The places of [`uses`] whose bytes the operation looks at: all but the sending item of a MOVE
-/// which [`carries`] its bytes, whose marks go with them to the receiving items instead. Of that
-/// item only what its subscripts, reference modification and OCCURS DEPENDING ON use is.
-pub fn used(operation: &Operation) -> Vec<&Place> {
-    let mut out = uses(operation);
+/// The places of [`uses`], each with only the bytes which the operation looks at. A MOVE which
+/// [`carries`] its bytes does not look at those of its sending item: their marks go with them to
+/// the receiving items instead, and only what its subscripts, reference modification and OCCURS
+/// DEPENDING ON use is used. In a program which does not carry marks (see [`carries_marks`]) a
+/// MOVE of characters to characters which are not JUSTIFIED uses of a longer item only as many
+/// bytes as the longest target has: "excess characters on the right are truncated after the
+/// receiving item is filled" ("Elementary moves", p. 403 of the Language Reference of 6.4), and a
+/// move with a group is such a move ("Group moves", p. 405).
+pub fn used<'o>(program: &Program, operation: &'o Operation) -> Vec<Cow<'o, Place>> {
+    let mut out: Vec<Cow<Place>> = uses(operation).into_iter().map(Cow::Borrowed).collect();
     if let Operation::Move { from: Operand::Item(from), to } = operation {
-        if carries(from, to) {
-            out.retain(|p| !std::ptr::eq(*p, from));
+        if carries(program, from, to) {
+            out.retain(|p| !std::ptr::eq(&**p, from));
+        } else if let Some(n) = moved_bytes(from, to) {
+            if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
+                let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
+                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false };
+                out[i] = Cow::Owned(Place { part: Some(Box::new(part)), ..from.clone() });
+            }
         }
     }
     out
+}
+
+/// How many bytes of `from` a MOVE to `to` uses, if not all: the length of the longest target,
+/// when all are characters which are not JUSTIFIED and `from` is too, with lengths which do not
+/// change. A target whose OCCURS DEPENDING ON is at its end counts with its longest length.
+fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
+    let plain = |p: &Place| *p.kind == Kind::Text && p.part.is_none() && p.slides.is_none();
+    if !plain(from) || from.cut.is_some() || !to.iter().all(plain) {
+        return None;
+    }
+    let n = to.iter().map(|t| t.size).max()?;
+    (n < from.size).then_some(n)
 }
 
 /// Whether a MOVE from the item `from` puts its bytes into each of `to` as they are, so that
@@ -186,10 +212,42 @@ pub fn used(operation: &Operation) -> Vec<&Place> {
 /// character position", the leftmost truncated or filled with spaces ("JUSTIFIED clause",
 /// p. 198); and a group move, which "is treated as though it were an alphanumeric-to-alphanumeric
 /// elementary move" also to a numeric or edited item, "without consideration for the individual
-/// elementary items" ("Group moves", p. 405). The IR makes the receiving items of a group move characters, so
-/// both are moves of [`Kind::Text`] to [`Kind::Text`] or [`Kind::RightText`].
-pub fn carries(from: &Place, to: &[Place]) -> bool {
-    *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText))
+/// elementary items" ("Group moves", p. 405). The IR makes the receiving items of a group move
+/// characters, so both are moves of [`Kind::Text`] to [`Kind::Text`] or [`Kind::RightText`].
+/// Only in a program which [`carries_marks`].
+pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
+    program.carries_undefined && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText))
+}
+
+/// Whether marks can go with a MOVE in this program: when each operation and end which is not
+/// followed tells what it changes ([`forgotten`], [`end_forgotten`]), so that only the marks of
+/// that are forgotten. Otherwise all marks are forgotten there, and those which a MOVE carried
+/// would be lost; so a MOVE uses its sending item, as the refusal of undefined bytes is kept.
+pub fn carries_marks(program: &Program) -> bool {
+    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || forgotten(o).is_some()) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
+}
+
+/// What an operation which is not followed can change, if that is known: then only the marks
+/// there are forgotten before it. ACCEPT changes its item, STRING its item and pointer, UNSTRING
+/// its fields, delimiters, counts, pointer and tally, INSPECT TALLYING its counters, INSPECT
+/// REPLACING and CONVERTING its item; PAUSE, the counts of coverage and failures nothing.
+pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
+    Some(match operation {
+        Operation::Accept { to, .. } => vec![to],
+        Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
+        Operation::Unstring { into, pointer, tally, .. } => {
+            into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).chain(pointer).chain(tally).collect()
+        }
+        Operation::Tally { phrases, .. } => phrases.iter().map(|(_, counter)| counter).collect(),
+        Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
+        Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
+        _ => return None,
+    })
+}
+
+/// The same for an end of a block: STOP RUN and the end of a program change nothing more.
+pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
+    matches!(end, End::Stop | End::Leave { .. }).then(Vec::new)
 }
 
 /// Whether a receiving item of a MOVE which [`carries`] gets the bytes from the right.
@@ -209,7 +267,7 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
     out.extend(accepted(program).map(|a| (a.area, extent(a))));
     let moves: Vec<(&Place, &[Place])> = (program.blocks.iter().flat_map(|b| &b.operations))
         .filter_map(|(o, _)| match o {
-            Operation::Move { from: Operand::Item(from), to } if carries(from, to) => Some((from, to.as_slice())),
+            Operation::Move { from: Operand::Item(from), to } if carries(program, from, to) => Some((from, to.as_slice())),
             _ => None,
         })
         .collect();

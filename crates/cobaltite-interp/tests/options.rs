@@ -438,9 +438,9 @@ fn ibm_rest_of_area() {
                 READ F INTO W DISPLAY S ' ' L ' ' R(1:L) '|' W '|'\nMOVE 'XY' TO R(4:2) DISPLAY R(1:5)\nDISPLAY R";
     let undefined = "R is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence.md#ibm-rest-of-area)";
     with_files("", select, fd, data, read, &format!("04 3 ABC|ABC   |\nABCXY\n{undefined}"), &["f"]);
-    // It is forgotten after a statement which is not followed.
+    // A statement which is not followed forgets only the marks of what it changes.
     let read = read.replace("\nDISPLAY R", "\nACCEPT S FROM DATE DISPLAY R(6:1) '|'");
-    with_files("", select, fd, data, &read, "04 3 ABC|ABC   |\nABCXY\n |\n", &["f"]);
+    with_files("", select, fd, data, &read, &format!("04 3 ABC|ABC   |\nABCXY\n{undefined}"), &["f"]);
 }
 
 /// A MOVE of characters to characters puts the bytes of the sending item into each receiving item
@@ -478,6 +478,27 @@ fn ibm_rest_of_area_carried_by_move() {
     run("MOVE R TO E DISPLAY E(1:3) '|'\nDISPLAY E", &format!("ABC|\n{}", undefined("E")));
     // An elementary item to a number is converted, which uses all of it (p. 403).
     run("MOVE R1 TO N", &undefined("R1"));
+}
+
+/// A statement which is not followed forgets the marks of what it changes, by
+/// `cobaltite_ir::undefined::forgotten`: ACCEPT its item, STRING its item and pointer. So what a MOVE
+/// carried (pp. 174, 403 of the Language Reference of 6.4) stays undefined after ACCEPT of another
+/// item. A program with a statement whose changes are not known, as CALL, forgets all marks there:
+/// then MOVE does not carry them, and a MOVE of undefined bytes is the error, as the use of
+/// undefined bytes stays refused ("READ statement notes"); a shorter receiving item still uses
+/// only what reaches it (p. 403).
+#[test]
+fn ibm_rest_of_area_forgetting() {
+    let select = "    SELECT F ASSIGN TO\n    '@/k'\n    FILE STATUS S.";
+    let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).";
+    let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 T PIC X(3).\n01 P PIC X(8) VALUE 'NOSUCH'.";
+    let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F READ F\n";
+    let undefined = |name: &str| cobaltite_ir::undefined::message(name, "F");
+    let run = |procedure: &str, expected: &str| with_files("", select, fd, data, &format!("{read}{procedure}"), expected, &["k"]);
+    run("MOVE R TO W\nACCEPT S FROM DATE\nDISPLAY W(1:3) '|'\nDISPLAY W", &format!("ABC|\n{}", undefined("W")));
+    run("MOVE R TO W\nSTRING 'abcdef' DELIMITED BY SIZE INTO W\nDISPLAY W '|'\nDISPLAY R", &format!("abcdef|\n{}", undefined("R")));
+    let call = "\nCALL P ON EXCEPTION DISPLAY 'NONE' END-CALL";
+    run(&format!("MOVE R TO T DISPLAY T\nMOVE R TO W DISPLAY 'NO'{call}"), &format!("ABC\n{}", undefined("R")));
 }
 
 /// REWRITE writes the part of the record which the item of RECORD VARYING ... DEPENDING ON tells
