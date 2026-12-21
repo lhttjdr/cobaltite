@@ -241,7 +241,11 @@ fn embedded() {
 /// Data items with groups, FILLER, REDEFINES, RENAMES and OCCURS; files; what each statement
 /// reads and writes (MOVE, MOVE CORRESPONDING, INITIALIZE, ACCEPT, READ INTO, WRITE FROM, CALL
 /// BY REFERENCE, CONTENT and VALUE, the FILE STATUS); and which writes reach which reads,
-/// through a branch, through a PERFORM, through a REDEFINES and a table element.
+/// through a branch, through a PERFORM, through a REDEFINES and a table element. `kills.cbl`:
+/// a write of a group replaces an earlier write of its field; a write by reference modification
+/// or of a table element replaces nothing; in a REDEFINES pair the redefining record replaces
+/// its field but the record it redefines does not; a GLOBAL item written in a nested program
+/// reaches only that program's reads (a CALL carries no data flow).
 #[test]
 fn data() {
     check("data");
