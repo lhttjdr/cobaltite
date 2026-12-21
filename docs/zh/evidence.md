@@ -1768,13 +1768,13 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 
 ## Micro Focus 与 Pro\*COBOL：列中的 EUC 半角片假名
 
-2026-12-22 查证（账本 T0154）。Micro Focus 按字节计算源代码行的列：其手册说，Shift-JIS 半角片假名在 EUC 中变成两个字节，会使源代码移位，从而无法编译。Oracle 没有页面给出 Pro\*COBOL 输入行的单位，T0139 的间接证据同样指向字节（见[上文](#procobol-multibyte-columns)）。因此 EUC 半角片假名对两者都算两列，两种计数不会把一个字符放进不同的区域。建议：取消 T0123 的拒绝，按字节计数。
+2026-12-22 查证（账本 T0154）。Micro Focus 按字节计算源代码行的列：其手册说，Shift-JIS 半角片假名在 EUC 中变成两个字节，会使源代码移位，从而无法编译。Pro\*COBOL 方面，Oracle 没有页面给出输入行的单位：在那里按 `--encoding` 的字节计数是用户 2026-12-22 的决定，依据是 T0139 的间接证据（见[上文](#procobol-multibyte-columns)）。两者都按字节计数时，EUC 半角片假名算两列，两种计数不再把一个字符放进不同的区域。建议：取消 T0123 的拒绝，按字节计数。
 
 - **Micro Focus：页面原文。**
   - FLAGEUC，消息 1092："Source code contains SHIFT-JIS Katakana characters which will not compile on the target machine due to codes expanding to two bytes and moving source code." 消息 1090："Alphanumeric literals contain 8-bit Shift-JIS Hankaku Katakana characters which will expand into 16-bit codes on EUC."（Visual COBOL 8.0 for Eclipse on Windows，`HRCDRHCDIRCH`；Visual COBOL 8.0 与 11.0 日文版同一页面 ID：「これらの文字は、2 バイトに拡張されてソース コードが変更されるため、ターゲット マシン上でコンパイルされません」）。Messages Reference 12.0：COBCH1090、COBCH1091、COBCH1092（`nlk1742953220937`、`rmb1742953221009`、`oan1742953221084`；只有标题）。
   - 可变格式："this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1，`HRLHLHINTR01U999`；Visual COBOL 11.0 日文版同一 ID：「1 バイト文字では最長 250 文字まで、2 バイト文字では最長 125 文字まで」；Object COBOL 4.1 `lrintr.htm`；Server Express 5.1 日文版 `lhintr.htm`）。上限是 250 字节。
   - 自由格式：UTF-8 源代码行的最大长度为源代码的 256 字节（Visual COBOL 11.0 日文版，`HRLHLHINTR01U008`）。
-  - 术语表：列是 "A character position within a print line"，字符位置是 "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（Object COBOL 4.1 `lrglos.htm`；Visual COBOL 11.0 日文版 `HRLHLHGLOS01`，列位置与文字位置）。
+  - 术语表：列是 "A character position within a print line"，字符位置是 "the amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（Object COBOL 4.1 `lrglos.htm`；Visual COBOL 11.0 日文版 `HRLHLHGLOS01`，列位置与文字位置）。术语表说的是打印行；同一单位也适用于源代码行的列，这是推断。
   - 混合字面量：程序员须保证 DBCS 代码的两个字节不被拆开（Visual COBOL 11.0 日文版 `HRLHLHDBCS01S015`：「プログラマーは DBCS コードの 2 つのバイトが分割されないようにする責任がある」）。
   - EUC 半角片假名是"混合双字节字符"，不能用于 ALPHABET IS（Visual COBOL 11.0 日文版 `HRLHLHEDBC0I`）。
   - Object COBOL 4.1 Programmer's Guide 第 7 章（`prnals.htm`）：工具中的编辑与光标移动 "are by byte and not by character"，编辑器中 "You cannot split DBCS characters across margin boundaries"。
@@ -1788,5 +1788,5 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 网络搜索，2026-12-22："Pro*COBOL 半角カナ EUC 72桁 バイト プリコンパイル"、"Micro Focus COBOL EUC 半角カタカナ ソース 桁 ずれ 2バイト 固定形式"、"\"Pro*COBOL\" \"1885390\""：只有 Oracle 指南及富士通、日立、NEC 的手册，与问题无关。
 - **保存的页面（不提交）。** `reference/micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html`（https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html）、`reference/micro-focus/t0154/msg12-*.json`（https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>）、`reference/oracle/t0154/J06341-01.pdf`。
 - **对 Cobaltite 的意义。**
-  - Shift_JIS 或 EUC 源代码（`--encoding`）中，固定格式的区域（7、8 至 11、12 至 72、73 至 80）按该编码的字节计算，Micro Focus 的读取与 Pro\*COBOL 块相同。两种计数不一致时的拒绝可以取消。
+  - Shift_JIS 或 EUC 源代码（`--encoding`）中，固定格式的区域（7、8 至 11、12 至 72、73 至 80）按该编码的字节计算，Micro Focus 的读取与（按上述决定）Pro\*COBOL 块相同。两种计数不一致时的拒绝可以取消。
   - 测试应写明 `HRCDRHCDIRCH` 与 `HRLHLHINTR01U999`：一行 EUC，其半角片假名把文字推过第 72 字节（作为第 73 至 80 列被忽略）；同一行用 Shift_JIS 时仍在 B 区。
