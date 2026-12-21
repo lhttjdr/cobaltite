@@ -486,7 +486,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 ## PL/SQL：Oracle Database Free 23.26 上的存储子程序和包
 
-对 Pro*COBOL 嵌入的存储 PROCEDURE、FUNCTION 和 PACKAGE（Pro*COBOL Programmer's Guide 23, 6-16 "Creating Stored Subprograms"），解释器按 PL/SQL Language Reference 23 第 15 章（"CREATE PROCEDURE Statement"、"CREATE FUNCTION Statement"、"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）和第 8 章实现，把它们保存在创建它们的连接的会话里。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。测试是 crates/cobaltite-plsql 的 tests/sessions.rs 和 Pro*COBOL 程序 apps/cobaltite-cli/tests/oracle/stored.cbl，后者在 Oracle Database 上以及旁边带解释器时都运行，结果相同。
+对 Pro*COBOL 嵌入的存储 PROCEDURE、FUNCTION 和 PACKAGE（Pro*COBOL Programmer's Guide 23, 6-16 "Creating Stored Subprograms"），解释器按 PL/SQL Language Reference 23 第 15 章（"CREATE PROCEDURE Statement"、"CREATE FUNCTION Statement"、"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）、第 8 章（子程序）和第 7 章（"Static SQL"，其体内的 SQL 语句）实现，把它们保存在创建它们的连接的会话里。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。测试是 crates/cobaltite-plsql 的 tests/sessions.rs 和 Pro*COBOL 程序 apps/cobaltite-cli/tests/oracle/stored.cbl、storedsql.cbl，后者在 Oracle Database 上、用答案时以及旁边带解释器时都运行，结果逐字节相同。
 
 - **保存什么。** `plsql = "interpreter"` 时，无论有没有 connect，CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE、FUNCTION、PACKAGE 和 PACKAGE BODY 都交给解释器；DROP PROCEDURE、FUNCTION 和 PACKAGE [BODY] 删除它们；SQL 的 CALL 运行存储过程或函数（CALL ... INTO 的目标得到函数的值）。
 - **错误。**
@@ -497,7 +497,8 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **包。**
   - 在说明中声明的变量是会话中的包变量，块用 `package.name` 看到它们，并且它们在各块之间保持值；包体的子程序按名字看到它们，以及包的类型、异常和子程序。
   - CREATE PACKAGE BODY 按说明和体合在一起的声明编译体中的每个子程序；说明中没有体的子程序与前向声明一样报 PLS-00328。
-- **尚未实现，予以拒绝：** 存储子程序或包中的 SQL 语句、重载子程序、NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体，以及块所在会话以外的模式和类型。
+- **SQL 语句。** 存储子程序和包体按块相同的路径运行静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）：有连接时由数据库解析和执行，没有时由输入描述的答案执行。CREATE 在其源文本自己的作用域里把每条语句解析一次，每次调用都运行这一解析结果。语句中的 PL/SQL 名字（参数、局部变量、包体的包变量）是它的绑定变量，在答案的 `with` 中也按名字匹配；SELECT INTO 的目标可以是包变量，包成员的 SQL 读写它们。包的类型、异常和变量属于其子程序的作用域，在它们的 PL/SQL、处理程序和 SQL 中都可见。声明或参数中不带长度的 VARCHAR2 或 CHAR 按 32767 字节和 1 处理（实测：DECLARE X VARCHAR2; 和参数 P_NAME IN VARCHAR2 在 Oracle Database Free 23.26.4 上能编译）。
+- **尚未实现，予以拒绝：** 重载子程序、NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体、块所在会话以外的模式和类型，以及块的静态 SQL 所拒绝的语句（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
 
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 

@@ -487,7 +487,7 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
 
 ## PL/SQL：Oracle Database Free 23.26 でのストアド サブプログラムとパッケージ
 
-Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL Programmer's Guide 23, 6-16 "Creating Stored Subprograms"）について、インタープリターは PL/SQL Language Reference 23 の第 15 章（"CREATE PROCEDURE Statement"、"CREATE FUNCTION Statement"、"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）と第 8 章に従い、作成した接続のセッションに保存します。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。テストは crates/cobaltite-plsql の tests/sessions.rs と、Pro*COBOL のプログラム apps/cobaltite-cli/tests/oracle/stored.cbl で、後者は Oracle Database 上でも、そばでインタープリターが動くときにも実行され、同じ結果になります。
+Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL Programmer's Guide 23, 6-16 "Creating Stored Subprograms"）について、インタープリターは PL/SQL Language Reference 23 の第 15 章（"CREATE PROCEDURE Statement"、"CREATE FUNCTION Statement"、"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）、第 8 章（サブプログラム）、第 7 章（"Static SQL"、その本体の SQL 文）に従い、作成した接続のセッションに保存します。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。テストは crates/cobaltite-plsql の tests/sessions.rs と、Pro*COBOL のプログラム apps/cobaltite-cli/tests/oracle/stored.cbl と storedsql.cbl で、後者は Oracle Database 上でも、答えを使うときにも、そばでインタープリターが動くときにも実行され、バイトまで同じ結果になります。
 
 - **保存するもの。** `plsql = "interpreter"` では、connect の有無にかかわらず、CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE、FUNCTION、PACKAGE、PACKAGE BODY がインタープリターに行きます。DROP PROCEDURE、FUNCTION、PACKAGE [BODY] はそれらを削除し、SQL の CALL はストアド プロシージャーまたは関数を実行します（CALL ... INTO の対象は関数の値を受け取ります）。
 - **エラー。**
@@ -498,7 +498,8 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **パッケージ。**
   - 仕様で宣言した変数はセッションのパッケージ変数で、ブロックは `package.name` として見て、ブロックからブロックへ値を保ちます。本体のサブプログラムは名前でそれらを見て、パッケージの型、例外、サブプログラムも見ます。
   - CREATE PACKAGE BODY は、仕様と本体を合わせた宣言に対して本体のすべてのサブプログラムをコンパイルします。本体のない仕様のサブプログラムは前方宣言と同じく PLS-00328 です。
-- **未実装で拒否するもの：** ストアド サブプログラムやパッケージの中の SQL 文、オーバーロードされたサブプログラム、NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型。
+- **SQL 文。** ストアド サブプログラムとパッケージ本体は、ブロックと同じ経路で静的 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）を実行します：接続があればデータベースが解析して実行し、なければ入力の記述の答えが実行します。CREATE は自身のテキストのスコープで各文を一度だけ解決し、呼び出しのたびにその解決結果を実行します。文の中の PL/SQL の名前（パラメーター、ローカル変数、パッケージ本体のパッケージ変数）はそのバインド変数で、答えの `with` でも名前で照合します。SELECT INTO の対象はパッケージ変数でもよく、パッケージ メンバーの SQL はそれを読み書きします。パッケージの型、例外、変数はそのサブプログラムのスコープのもので、PL/SQL、ハンドラー、SQL のいずれでも見えます。長さのない宣言やパラメーターの VARCHAR2 と CHAR は 32767 バイトと 1 として扱います（実測：DECLARE X VARCHAR2; とパラメーター P_NAME IN VARCHAR2 は Oracle Database Free 23.26.4 でコンパイルできる）。
+- **未実装で拒否するもの：** オーバーロードされたサブプログラム、NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型、およびブロックが拒否する静的 SQL（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
 
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
