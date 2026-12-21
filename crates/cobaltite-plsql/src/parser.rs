@@ -738,7 +738,9 @@ impl<'v> Parser<'v> {
             }
         }
         self.word("IN")?;
-        if self.is_symbol("(") || self.is_word("SELECT") {
+        // A query in parentheses, `(SELECT ...)`, is the cursor FOR loop, which is not done yet;
+        // `(1)` is a single expression control (measured on Oracle Database Free 23.26.4).
+        if self.is_word("SELECT") || self.is_symbol("(") && matches!(self.peek_at(1), Kind::Word(w) if w == "SELECT") {
             return self.not_yet("the cursor FOR loop");
         }
         let mut controls = Vec::new();

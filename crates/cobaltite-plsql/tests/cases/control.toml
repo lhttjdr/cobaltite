@@ -536,3 +536,17 @@ manual = "LR 23, ch. 14, Iterator, pred_clause_seq: the stopping predicate WHILE
 block = "BEGIN FOR i IN 1..6 WHEN i < 4 WHILE i > 1 LOOP NULL; END LOOP; END;"
 error = 6550
 message = ["ORA-06550: line 1, column 32:", "PLS-00103: Encountered the symbol \"WHILE\" when expecting one of the following:", "", "   , * & - + / at loop mod remainder rem <an exponent (**)> and", "   or || multiset <=> <-> <#>", "The symbol \", was inserted before \"WHILE\" to continue.", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a single expression in parentheses is a single expression control, not a cursor"
+manual = "LR 23, ch. 14, Iterator, single_expression_control; measured: FOR i IN (1) is 1"
+block = "BEGIN FOR i IN (1 + 2) LOOP :1 := :1 || i; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "3" }]
+
+[[case]]
+name = "FOR: REVERSE of a parenthesized single expression is PLS-00857 at the parenthesis"
+manual = "LR 23, ch. 14, Iterator, single_expression_control; measured"
+block = "BEGIN FOR i IN (1) LOOP NULL; END LOOP; FOR i IN REVERSE (1) LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 58:", "PLS-00857: REVERSE not allowed in a single expression iteration control.", "ORA-06550: line 1, column 41:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

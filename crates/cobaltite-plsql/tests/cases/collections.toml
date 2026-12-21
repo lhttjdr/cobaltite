@@ -726,3 +726,31 @@ manual = "LR 23, ch. 5, Iterand Mutability; measured: PLS-00363 of the value ite
 block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x, y IN PAIRS OF v LOOP y := 5; END LOOP; END;"
 error = 6550
 message = ["ORA-06550: line 1, column 127:", "PLS-00363: expression 'Y' cannot be used as an assignment target", "ORA-06550: line 1, column 127:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF and PAIRS OF a collection of records"
+manual = "LR 23, ch. 6, RECORD Types; LR 23, ch. 5, Collection Iteration Controls; measured"
+block = "DECLARE TYPE r IS RECORD (a PLS_INTEGER, b VARCHAR2(5)); TYPE t IS TABLE OF r INDEX BY PLS_INTEGER; v t; BEGIN v(2).a := 20; v(2).b := 'x'; v(1).a := 10; v(1).b := 'y'; FOR x IN VALUES OF v LOOP :1 := :1 || x.a || x.b || ','; END LOOP; FOR k, x IN PAIRS OF v LOOP :2 := :2 || k || ':' || x.a || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "10y,20x," }, { value = "1:10,2:20," }]
+
+[[case]]
+name = "FOR REVERSE VALUES OF a nested table of records, and INDICES OF a varray of records"
+manual = "LR 23, ch. 5, Collection Iteration Controls; measured"
+block = "DECLARE TYPE r IS RECORD (a PLS_INTEGER); TYPE tn IS TABLE OF r; TYPE tv IS VARRAY(2) OF r; n tn := tn(r(1), r(2)); v tv := tv(r(3), r(4)); BEGIN FOR x IN REVERSE VALUES OF n LOOP :1 := :1 || x.a || ','; END LOOP; FOR x IN INDICES OF v LOOP :2 := :2 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "2,1," }, { value = "1,2," }]
+
+[[case]]
+name = "FOR VALUES OF a collection which is a field of a record"
+manual = "LR 23, ch. 6, RECORD Types; LR 23, ch. 5, Collection Iteration Controls; measured"
+block = "DECLARE TYPE t IS TABLE OF PLS_INTEGER; TYPE r IS RECORD (v t); rr r; BEGIN rr.v := t(4, 5); FOR x IN VALUES OF rr.v LOOP :1 := :1 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "4,5," }]
+
+[[case]]
+name = "FOR REPEAT without a stopping predicate ends with EXIT"
+manual = "LR 23, ch. 5, Single Expression Iteration Controls; measured"
+block = "BEGIN FOR i IN REPEAT 1 LOOP :1 := :1 || 'once'; EXIT; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "once" }]

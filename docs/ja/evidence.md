@@ -407,12 +407,21 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 
 ## PL/SQL：Oracle Database Free 23.26 での制御文
 
-インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml にあります。
+インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図、および第 14 章のイテレーター（FOR LOOP Statement Overview、Iterator）に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml と collections.toml にあります。
 
 - **FOR の境界。**
   - 一度だけ評価され、ゼロから遠い方向に四捨五入されます：`1.5..3.5` は 2、3、4 です。
   - NULL の境界は ORA-06502、PLS_INTEGER を超える境界は ORA-01426 です。
   - BOOLEAN の境界は PLS-00862 で、範囲の先頭の位置で報告されます。
+- **21c の FOR の反復制御。**
+  - 反復変数の暗黙の型は表 14-1 のとおりです：ステップ制御と単一式制御は PLS_INTEGER、VALUES OF はコレクションの要素型、INDICES OF はその索引型、PAIRS OF は索引型と要素型です。明示的な型は各値を変換し、それを超える値は ORA-06502 です（`NUMBER(2)` に 100）。
+  - 境界、ステップ、単一式は反復変数の型に変換されます：PLS_INTEGER では `BY 2.5` は 3、`BY 0.5` は 1、`BY 0.4` は 0 で ORA-06502 です。`FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` は 1、1.3、1.6、1.9 です。ステップが 0、負、NULL なら ORA-06502、数でないテキストは詳細つきの ORA-06502 です。
+  - 範囲の最後の値の次の値は、型に変換する前に範囲で判定されます：`2147483645..2147483647 BY 2` は ORA-01426 を出さずに終わります（ステップや境界が PLS_INTEGER を超えると制御の開始時に ORA-01426）。
+  - 反復変数は MUTABLE でない限り、またすべての制御がカーソル制御でない限り不変です：代入は PLS-00363 です。MUTABLE のとき、ステップ制御と REPEAT 制御の次の値は変更後の値から計算されます。VALUES OF、INDICES OF、PAIRS OF の値は列を変えません。INDICES OF と PAIRS OF の索引の反復変数は MUTABLE にできません：PLS-00861 は line 0, column 0、PLS-00854 は反復変数の位置です。
+  - 最初の制御の反復変数はその型の既定値 NULL です：`FOR i IN i + 1..3` は実行時に ORA-06502 です。制御の間、反復変数は最後の値（WHILE が TRUE でなかった値も含む）を保ち、値を一つも生まない制御は値を変えません。
+  - コレクションの変数は各ステップで読み直されます（マニュアルはループ内でコレクションを変更したときの動作を規定していません）：ループ本体で現在のキーより後のキーに追加した要素は見え、削除した要素は飛ばされます（テキストはキーのバイナリ順：'C' < 'a' < 'b'）。NULL のネスト表と空の連想配列は値を生みません。
+  - 同じ制御では WHILE が WHEN より先に評価され、BOOLEAN でない式は PLS-00382 です。WHEN の後の WHILE は WHILE の位置の PLS-00103 で、式の期待される記号の一覧が出ます。
+  - エラー：PLS-00855（PAIRS OF の反復変数が一つ、制御の位置）、PLS-00856（PAIRS OF でない制御の反復変数が二つ、制御の位置）、PLS-00857（単一式の REVERSE、その位置）、PLS-00860（式がコレクションでない、line 0, column 0）、PLS-00862（反復変数の型が制御と互換でない、制御または範囲の先頭の位置）、PLS-00863（反復変数は数値型でなければならない、その名前の位置）、PLS-00364（暗黙の型のループ索引変数が自分のコレクション制御の式にある、使用の位置）。
 - **ラベル。**
   - END LOOP や END CASE の後のラベルは、その文のラベルでなくてもかまいません。
   - 入れ子の二つのループが同じラベルを持つとき、そのラベルの EXIT や CONTINUE は内側のループに働きます。
@@ -422,7 +431,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - IF や CASE の分岐の中のラベルへは PLS-00375 です。このとき "Statement ignored" は、その分岐を始める THEN や ELSE の位置で報告されます。
   - ループやブロックの中のラベルは外から見えません：PLS-00201。
   - 二つの文が持つラベルは PLS-00371 です。
-- **未実装で拒否するもの：** 21c が FOR に加えた反復制御（BY、WHEN、WHILE、REPEAT、複数の制御、VALUES OF、INDICES OF、PAIRS OF、反復変数の型）と、第 10 単元のカーソル FOR ループ。
+- **未実装で拒否するもの：** 第 10 単元のカーソル FOR ループと、イテレーターのカーソル反復制御（LR 23, ch. 14, cursor_iteration_control）。
 
 ## PL/SQL：Oracle Database Free 23.26 での式の中の SQL 関数
 
