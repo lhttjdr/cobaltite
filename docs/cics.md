@@ -127,7 +127,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
-| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID`, `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST(NOCONVERT)` and `CCSID`, but not `PREPEND` ([conversion of containers](#conversion-of-containers)) |
+| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion, except between the UTF-16 CCSIDs 1200, 1201 and 1202: `FROMCCSID`, `INTOCCSID`, `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST(NOCONVERT)` and `CCSID`, but not `PREPEND` ([conversion of containers](#conversion-of-containers)) |
 | `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
@@ -218,8 +218,9 @@ refuses `EXEC CICS`.
   - A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET`
     gives it in `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER
     dfhp4_getcontainerchannel).
-  - Code pages are IANA names or CCSIDs, and data whose CCSID would change is refused, as CICS converts with its own
-    tables and "the z/OS conversion services" (dfhp3_dcprep), which no page gives; see
+  - Code pages are IANA names or CCSIDs, and data whose CCSID would change is refused (except between 1200, 1201
+    and 1202), as CICS converts with its own tables and "the z/OS conversion services" (dfhp3_dcprep), which no page
+    gives; see
     [the conversion of containers](#conversion-of-containers).
   - `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is room for is refused, as the API reference does not
     say whether that is `LENGERR`.
@@ -666,7 +667,8 @@ gives that stream byte for byte, and IBM says it can change, so `SET` stays refu
 
 <a id="conversion-of-containers"></a>
 The conversion of containers. Code pages, `CONVERTST(NOCONVERT)` and data whose CCSID stays the same are executed;
-data whose CCSID would change is refused, as that needs conversion tables which no page gives. The CCSID of the region
+data whose CCSID would change is refused, as that needs conversion tables which no page gives, except between the
+CCSIDs of UTF-16 1200, 1201 and 1202. The CCSID of the region
 is `ccsid` in `cics` of the description (decided on 2026-12-22); a command which needs it while it is not set is
 refused with a message which names the setting.
 
@@ -695,6 +697,21 @@ refused with a message which names the setting.
   digits `CODEPAGEERR` 1. The pages of the containers do not give the range; CICS "accepts any decimal number of up to
   8 digits ... in the range 1 to 65535 as a code page name" (HOSTCODEPAGE of DOCUMENT CREATE, API reference 5.3,
   page 174; WEB OPEN, page 780).
+- UTF-16: CICS converts between 1200, 1201 and 1202 itself, "without calling the z/OS conversion services"
+  (Application Programming Guide 5.3, "Handling CCSID 1200", dfhp3_dcprep, page 296).
+  - 1201 is "Unicode UTF-16 big-endian" and 1202 "Unicode UTF-16 little-endian" (Internet Guide 5.3, SC34-7416-00,
+    Appendix A, Table 27, page 396; 5.6 dfhtldy). IBM's CCSID documents say the same, and that 1200 is big-endian
+    too and differs from 1201 only in the defaults of the private use area
+    ([search record](evidence.md#cics-container-conversion)).
+  - So 1200 data without a byte order mark and 1201 have the same bytes, and to or from 1202 each 16-bit unit is
+    swapped.
+  - "CICS respects the byte order marker for inbound conversions, but is not able to retain that information when
+    handling a related outbound conversion" (dfhp3_dcprep) gives the byte order of 1200 data which starts with a
+    mark, but not whether the mark is given on; the Unicode Standard and IBM's CCSID 1200 document do not agree on
+    it ([search record](evidence.md#cics-container-conversion)). So data of 1200 which starts with FE FF or FF FE is
+    refused.
+  - Also refused: a byte order mark at the start of 1201 or 1202 data, as no page says what it does; and an odd
+    number of bytes.
 - Conversions which stay refused:
   - by CICS's own tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that
     use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that
@@ -705,11 +722,6 @@ refused with a message which names the setting.
     "Preparing for code page conversion with channels", dfhp3_dcprep). So `CCSIDERR` 2, "an unsupported combination",
     depends on the site. The tables of IBM's CDRA ([reference](../reference/README.md), one pair so far) give the
     bytes of each technique, but CICS does not say which technique its image uses.
-  - between 1200, 1201 and 1202, which CICS converts itself: "If the conversion is between any of these CCSIDs then
-    CICS will carry out the transformation without calling the z/OS conversion services". The page says that "All
-    outbound data for CCSID 1200 is UTF16-BE" and that "CICS respects the byte order marker for inbound conversions",
-    but not which byte order 1201 and 1202 have; nor do the other pages searched
-    ([search record](evidence.md#cics-container-conversion)).
 
 <a id="function-shipping"></a>
 #### Function shipping

@@ -1386,6 +1386,10 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 仍未解决（与字节序无关）：
 
 - 1201 或 1202 数据开头的字节顺序标记，CICS 是遵从还是去掉。dfhp3_dcprep（5.3，第 296 页）只说“CICS respects the byte order marker for inbound conversions”和“All outbound data for CCSID 1200 is UTF16-BE”；没有找到说明 1201 或 1202 数据中 BOM 作用的页面。
+- 1200 数据开头的字节顺序标记，CICS 是否传下去（2026-12-22 查找，账本 T0147）。dfhp3_dcprep 说这个标记决定其余部分的字节序，但没有说标记本身是否保留。Cobaltite 拒绝这样的数据，因为其他来源说法不一致：
+  - Unicode Standard 15.0，第 3 章，3.10 节（`reference/unicode/unicode-15.0-ch03.pdf`，第 131 页），D98：“In the UTF-16 encoding scheme, an initial byte sequence corresponding to U+FEFF is interpreted as a byte order mark ... The BOM is not considered part of the content of the text.” D96：“In UTF-16BE, an initial byte sequence <FE FF> is interpreted as U+FEFF zero width no-break space.”
+  - IBM 的 CCSID 1200 文档给出编码方案 7200，“Big Endian order”，而不是 720F，后者“endianness is determined by byte order mark (BOM)”（`es.html`）。按 Unicode Standard，这样的数据开头的 FE FF 是内容（D96），不是标记。
+  - CICS 仍说它对 1200“respects the byte order marker”，而只有 UTF-16 编码方案（D98，方案 720F）才有这个标记。Internet Guide 5.3 表 27 把 1200 叫作 `utf-16`，1201 叫作 `utf-16be`，但没有页面说转换之后写出什么。
 
 查找过但没有新答案的：CICS TS 5.6“Unicode data”（gmgm001，只有 1200、13488 和 17584，没有 BOM 时都是大端）；IBM i 7.4“CCSID values defined on IBM i”（只有 1200 和 13488）；Db2 for LUW 11.5“Supported territory codes and code pages”（读过的部分只有 1200）。为了比较取了 CICS TS 4.x Internet Guide SC34-5445-00（`dfhtl00.pdf`），其中没有 UTF-16 字节序的表。有了这些来源，就不再需要 z/OS Unicode Services User's Guide 和 CDRA SC09-2190。
 

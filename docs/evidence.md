@@ -1405,6 +1405,10 @@ Found:
 Still open (not part of the byte order):
 
 - Whether CICS honours or strips a byte order mark at the start of 1201 or 1202 data. dfhp3_dcprep (5.3, page 296) says only "CICS respects the byte order marker for inbound conversions" and "All outbound data for CCSID 1200 is UTF16-BE"; no page found says what a BOM in 1201 or 1202 data does.
+- Whether CICS gives on a byte order mark at the start of 1200 data (searched 2026-12-22, ledger T0147). dfhp3_dcprep says the mark gives the byte order of the rest, but not whether the mark itself stays. Cobaltite refuses such data, as the other sources do not agree:
+  - The Unicode Standard 15.0, chapter 3, section 3.10 (`reference/unicode/unicode-15.0-ch03.pdf`, page 131), D98: "In the UTF-16 encoding scheme, an initial byte sequence corresponding to U+FEFF is interpreted as a byte order mark ... The BOM is not considered part of the content of the text." D96: "In UTF-16BE, an initial byte sequence <FE FF> is interpreted as U+FEFF zero width no-break space."
+  - IBM's CCSID 1200 document gives encoding scheme 7200, "Big Endian order", and not 720F, whose "endianness is determined by byte order mark (BOM)" (`es.html`). By the Unicode Standard, a leading FE FF in such data is content (D96), not a mark.
+  - CICS still says it "respects the byte order marker" for 1200, which only the UTF-16 encoding scheme (D98, scheme 720F) has. Internet Guide 5.3 Table 27 names 1200 `utf-16` and 1201 `utf-16be`, but no page says what the transformation then writes.
 
 Searched without a new answer: CICS TS 5.6 "Unicode data" (gmgm001, only 1200, 13488 and 17584, all big-endian without a BOM); IBM i 7.4 "CCSID values defined on IBM i" (1200 and 13488 only); Db2 for LUW 11.5 "Supported territory codes and code pages" (1200 only in the part read). CICS TS 4.x Internet Guide SC34-5445-00 (`dfhtl00.pdf`) was fetched for comparison and has no table of UTF-16 byte orders. The z/OS Unicode Services User's Guide and CDRA SC09-2190 were not needed after these sources.
 

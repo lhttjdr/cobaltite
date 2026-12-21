@@ -1,7 +1,8 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. CPG.
       * Containers: code pages of IANA names or CCSIDs in characters,
-      * CONVERTST(NOCONVERT), and the conditions of code pages.
+      * CONVERTST(NOCONVERT), the conditions of code pages, and UTF-16
+      * 1200 to 1202 (Internet Guide 5.3 SC34-7416-00 Table 27).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 REC PIC X(5).
@@ -34,4 +35,10 @@
            EXEC CICS GET CONTAINER('C') CHANNEL('X') INTO(REC)
                CONVERTST(N) RESP(R) RESP2(R2) END-EXEC
            DISPLAY 'convertst ' R ' ' R2
+           EXEC CICS PUT CONTAINER('W') CHANNEL('X') FROM('abcd')
+               FROMCCSID(1200) END-EXEC
+           MOVE SPACES TO REC
+           EXEC CICS GET CONTAINER('W') CHANNEL('X') INTO(REC)
+               INTOCCSID(1202) END-EXEC
+           DISPLAY 'utf-16le ' REC
            EXEC CICS RETURN END-EXEC.

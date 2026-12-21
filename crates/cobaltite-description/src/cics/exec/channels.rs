@@ -82,6 +82,43 @@ fn code_page_ccsid(name: &str) -> Option<i128> {
 /// The CCSIDs of UTF-16 which CICS converts between itself ("Handling CCSID 1200", dfhp3_dcprep).
 const UTF16: [i128; 3] = [1200, 1201, 1202];
 
+/// Converts between two different CCSIDs of [`UTF16`], which CICS does "without calling the z/OS
+/// conversion services" ("Handling CCSID 1200", Application Programming Guide 5.3, dfhp3_dcprep,
+/// page 296). Or says why it is refused.
+///
+/// - 1201 is "Unicode UTF-16 big-endian" and 1202 "Unicode UTF-16 little-endian" (CICS TS 5.3
+///   Internet Guide SC34-7416-00, Appendix A, Table 27, page 396; 5.6 dfhtldy). IBM's CCSID
+///   documents say the same (encoding schemes 7200 and 720B), and that 1200 is big-endian too and
+///   differs from 1201 only in the defaults of the private use area. So 1200 data without a byte
+///   order mark and 1201 have the same bytes, and to or from 1202 each 16-bit unit is swapped.
+/// - Data which starts with a byte order mark (FE FF or FF FE) is refused:
+///   - 1200: "CICS respects the byte order marker for inbound conversions, but is not able to
+///     retain that information when handling a related outbound conversion" (dfhp3_dcprep) says
+///     which byte order the rest has, but not whether the mark itself is given on. The Unicode
+///     Standard (15.0, chapter 3, D98) drops it in the UTF-16 encoding scheme ("The BOM is not
+///     considered part of the content of the text"), but keeps it as U+FEFF in UTF-16BE (D96), and
+///     IBM's CCSID 1200 document gives it encoding scheme 7200, "Big Endian order", not 720F,
+///     whose "endianness is determined by byte order mark". The sources do not agree.
+///   - 1201 and 1202: no page says what a mark does there.
+/// - No page says what CICS does with an odd number of bytes; that is refused too.
+fn utf16_converted(mut data: Vec<u8>, from: i128, to: i128) -> Result<Vec<u8>, &'static str> {
+    if data.len() % 2 != 0 {
+        return Err("the pages of CICS do not say what it does with UTF-16 data of an odd number of bytes");
+    }
+    if matches!(data.get(..2), Some([0xFE, 0xFF] | [0xFF, 0xFE])) {
+        return Err(match from {
+            1200 => "the pages of CICS do not say whether it gives on a byte order mark at the start of data of CCSID 1200, and IBM's CCSID 1200 (encoding scheme 7200) and the Unicode Standard (D96, D98) do not settle it",
+            _ => "the pages of CICS say nothing of a byte order mark in data of CCSID 1201 or 1202",
+        });
+    }
+    if (from == 1202) != (to == 1202) {
+        for unit in data.chunks_exact_mut(2) {
+            unit.swap(0, 1);
+        }
+    }
+    Ok(data)
+}
+
 #[derive(Default)]
 pub struct Channels {
     all: BTreeMap<u64, Channel>,
@@ -273,17 +310,16 @@ pub trait Containers: Executes {
     /// The characters of `data` in the CCSID `to`, from `from`. Data whose CCSID is the same is
     /// not converted. Which other pairs CICS converts between, and how, are its own tables and
     /// those of "the z/OS conversion services" ("Preparing for code page conversion with
-    /// channels", dfhp3_dcprep), which the description does not have, so they are refused. That
-    /// page says that CICS converts between 1200, 1201 and 1202 itself, and that 1200 is
-    /// big-endian unless a byte order mark says otherwise; it does not say which byte order 1201
-    /// and 1202 have, so these are refused too.
+    /// channels", dfhp3_dcprep), which the description does not have, so they are refused, except
+    /// for the CCSIDs of UTF-16 which CICS converts between itself ([`utf16_converted`]).
     fn converted(&self, data: Vec<u8>, from: Option<i128>, to: Option<i128>, c: &Command<Self::Parts>, verb: &str) -> Result<Vec<u8>, Problem> {
         if self.same_ccsid(from, to, c)? {
             return Ok(data);
         }
         let (from, to) = (self.ccsid_of(from, c)?, self.ccsid_of(to, c)?);
         if UTF16.contains(&from) && UTF16.contains(&to) {
-            return wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as the pages of CICS do not say which byte order the CCSIDs 1201 and 1202 have: {}", c.text));
+            return utf16_converted(data, from, to)
+                .or_else(|why| wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as {why}: {}", c.text)));
         }
         wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as which of them CICS converts between is not in the description: {}", c.text))
     }
