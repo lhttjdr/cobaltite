@@ -1565,7 +1565,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 
 ## IBM MQ：MQI 呼び出しのページ
 
-グラフ出力が認識する 14 の MQI 呼び出しと MQBACK、MQCMIT、MQINQ、MQSET のパラメーター、および MQOD のレイアウトを IBM MQ 9.4.x から読んだ（台帳 T0137、2026-12-22）。T0114 のための最初の調査では MQCLOSE と MQBUFMH しか見つからなかった。
+グラフ出力が認識する 14 の MQI 呼び出しと MQBACK、MQCMIT、MQINQ、MQSET のパラメーター、および MQOD のレイアウトを IBM MQ 9.4.x から読んだ（台帳 T0137、2026-12-22）。T0114 のための最初の調査では MQCLOSE と MQBUFMH しか見つからなかった。MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ の 7 つの呼び出しはその後に読んだ（台帳 T0149、2026-12-22）。
 
 - **ibm.com/docs、2026-12-22：** ページのダウンロードには HTTP 403（"IBM notice" のページ）が返る。T0072 と同じである。そのページ自体はそこに保存していない。
 - **Wayback Machine、2026-12-22：** `www.ibm.com/docs/en/ibm-mq/9.x` の索引には MQI 呼び出しのページが少ない。
@@ -1587,20 +1587,155 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 | MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
 | MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
 | MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQCTL | q101790_ | Hconn in; Operation in; ControlOpts (MQCTLO) in; CompCode out; Reason out |
 | MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQDLTMH | q101810_ | Hconn in; Hmsg in/out; DltMsgHOpts (MQDMHO) in; CompCode out; Reason out |
+| MQDLTMP | q101820_ | Hconn in; Hmsg in; DltPropOpts (MQDMPO) in; Name (MQCHARV) in; CompCode out; Reason out |
 | MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
 | MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQINQMP | q101850_ | Hconn in; Hmsg in; InqPropOpts (MQIMPO) in/out; Name (MQCHARV) in/out; PropDesc (MQPD) out; Type in/out; ValueLength in; Value out; DataLength out; CompCode out; Reason out |
 | MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
 | MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
 | MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
 | MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
 | MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSETMP | q101910_ | Hconn in; Hmsg in; SetPropOpts (MQSMPO) in; Name (MQCHARV) in; PropDesc (MQPD) in/out; Type in; ValueLength in; Value in; CompCode out; Reason out |
+| MQSTAT | q101920_ | Hconn in; Type in; Stat (MQSTS) in/out; CompCode out; Reason out |
 | MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+| MQSUBRQ | q101940_ | Hconn in; Hsub in; Action in; SubRqOpts (MQSRO) in/out; CompCode out; Reason out |
 
 - **MQOD、IBM MQ 9.4.x q098100_（COBOL 宣言）と q098105_（フィールドの詳細）：** StrucId PIC X(4)、Version と ObjectType PIC S9(9) BINARY、続いて MQOD-OBJECTNAME PIC X(48)、ObjectQMgrName X(48)、DynamicQName X(48)、AlternateUserId X(12)。その後に RecsPresent、KnownDestCount、UnknownDestCount、InvalidDestCount、ObjectRecOffset、ResponseRecOffset PIC S9(9) BINARY、ObjectRecPtr と ResponseRecPtr POINTER、AlternateSecurityId X(40)、ResolvedQName X(48)、ResolvedQMgrName X(48)、3 つの MQCHARV のグループ（ObjectString、SelectionString、ResObjectString）と ResolvedType PIC S9(9) BINARY が続く。これらのフィールドが構造のどのバージョンのものかは、抜粋には書かれていない。
   - ObjectName："This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"。"an input/output field for the MQOPEN call when ObjectName is the name of a model queue"、"an input-only field in all other cases"。長さは MQ_Q_NAME_LENGTH。
   - ページにはバイトオフセットの記載がない。宣言から求めると、ObjectName は 12-59 バイト目（オフセット 12、長さ 48）、バージョン 1 のフィールドは 168 で終わり、ObjectRecPtr 以降のオフセットは POINTER の大きさによる。
-- **読んでいないもの：** MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ、MQCB_FUNCTION（ページは q101640_ に並ぶ）。T0114 はこれらを認識しない。構造体 MQMD、MQPMO、MQGMO、MQCNO、MQSD（ページは q093560_ に並ぶ）。
+- **残り 7 つの呼び出し、IBM MQ 9.4.x（台帳 T0149、2026-12-22）：** 呼び出しのページにある COBOL 宣言。
+  - ハンドルと件数は PIC S9(9) BINARY、Hmsg は PIC S9(18) BINARY（MQDLTMP、MQINQMP、MQSETMP。MQDLTMH のページには HMSG の宣言がない）、Value は PIC X(n)。
+  - オプション構造体は COPY で取り込む：CMQCTLOV（MQCTL）、CMQDMHOL（MQDLTMH、初期値のない L ファイル）、CMQDMPOV、CMQCHRVV（Name）、CMQIMPOV、CMQPDV、CMQSMPOV、CMQSTSV、CMQSROV。
+  - MQSUBRQ：有効な Action は MQSR_ACTION_PUBLICATION だけ。MQSTAT：再接続の状態タイプはクライアント接続でのみ有効。MQSETMP：IBM COBOL for z/OS では MQTYPE_FLOAT32 と MQTYPE_FLOAT64 をサポートしない。MQCTL：z/OS の CICS と非スレッドのライブラリーでは MQOP_START をサポートしない。
+- **読んでいないもの：** MQCB_FUNCTION（q101730_）。T0114 はこれを認識しない。7 つの呼び出しのオプション構造体（MQCTLO、MQDMHO、MQDMPO、MQIMPO、MQPD、MQSMPO、MQSRO、MQSTS、MQCHARV。q093560_ に並ぶ）。構造体 MQMD、MQPMO、MQGMO、MQCNO、MQCSP、MQSD は [IBM MQ：構造体と Encoding フィールド](#ibm-mq-structures) を参照。
+
+<a id="ibm-mq-structures"></a>
+
+## IBM MQ：構造体と Encoding フィールド
+
+IBM MQ 9.4.x のページで MQMD、MQPMO、MQGMO の COBOL レイアウトは完全である。MQCNO はバージョン 5 まで、MQCSP は Reserved2 までしか完全でなく、MQSD には使える COBOL 宣言がない。MQENC_NATIVE は Windows の Micro Focus COBOL に専用の値 17（2 進整数は NORMAL、最上位バイトが先）を持ち、Windows そのものは 546（REVERSED）である。Linux の Micro Focus COBOL の値を示すページはない。
+
+- **読み方（台帳 T0149、2026-12-22）：** `https://www.ibm.com/docs/en/SSFKSJ_9.4.0/refdev/<page>.html` を WebFetch で読んだ。ページ ID は "Data types used in the MQI"（q093560_）の子リンクから。curl は依然 403。抜粋は `reference/ibm-mq/mq-9.4-<page>-<name>.md`。
+- **オフセットは導出したもので、記載ではない：** バイトオフセットや構造体の長さを示すページはない。下のオフセットは宣言順に COBOL 項目の大きさを足したもの：X(n) は n バイト、S9(9) BINARY は 4、S9(18) BINARY は 8、POINTER は p（4 または 8）。宣言に SYNCHRONIZED がないので遊びバイトは入れない。q023750_ は "Align your IBM MQ structures on word boundaries before passing them to the MQI calls." と求めるだけである。
+- **初期値：** 各構造体ページの表から。"¬" は空白 1 文字、"Null string or blanks" は C 以外では空白。接尾辞 V の COPY ファイルは初期値を持ち、L は持たない（q023730_）。MQMD（q097390_）、MQPMO（q098650_）、MQCNO（q095410_）、MQCSP（q095610_）のページは、COPY ファイルは現行バージョンを含むが Version はバージョン 1 に設定されていると述べる。MQGMO と MQSD のページにはこの記述がない。
+
+| 構造体 | ページ | 現行バージョン | COPY ファイルの Version | 各バージョンで追加されるフィールド | 各バージョンの終わり（導出） |
+| --- | --- | --- | --- | --- | --- |
+| MQMD | q097390_ | 2 | 1 | 1: StrucId～ApplOriginData（24 フィールド）; 2: GroupId, MsgSeqNumber, Offset, MsgFlags, OriginalLength | 1: 324; 2: 364 |
+| MQPMO | q098650_ | 3 | 1 | 1: StrucId～ResolvedQMgrName; 2: RecsPresent～ResponseRecPtr; 3: OriginalMsgHandle, NewMsgHandle, Action, PubLevel | 1: 128; 2: 144+2p; 3: 168+2p |
+| MQGMO | q096710_, q096715_ | 4 | 1 | 1: StrucId～ResolvedQName; 2: MatchOptions, GroupStatus, SegmentStatus, Segmentation, Reserved1; 3: MsgToken, ReturnedLength; 4: Reserved2, MsgHandle | 1: 72; 2: 80; 3: 100; 4: 112 |
+| MQCNO | q095410_ | 8 | 1 | 1: StrucId, Version, Options; 2: ClientConnOffset, ClientConnPtr; 3: ConnTag; 4: SSLConfigPtr, SSLConfigOffset; 5: ConnectionId, SecurityParmsOffset, SecurityParmsPtr; 6: Reserved, CCDTUrlLength, CCDTUrlPtr, CCDTUrlOffset; 7: ApplName, Reserved2; 8: BalanceParmsOffset, BalanceParmsPtr | 1: 12; 2: 16+p; 3: 144+p; 4: 148+2p; 5: 176+3p; 6～8：なし |
+| MQCSP | q095610_, q095615_ | 3 | 1（q095615_ では 3） | 1: StrucId～CSPPasswordLength; 2: Reserved3, InitialKeyPtr, InitialKeyOffset, InitialKeyLength; 3: Reserved4, TokenPtr, TokenOffset, TokenLength | なし。Reserved2 は 24+p から |
+| MQSD | q100010_ | 1 | 1 | バージョン 1 のみ | なし |
+
+| MQMD フィールド | PIC | オフセット | 初期値 |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQMD_STRUC_ID |
+| Version | S9(9) BINARY | 4 | MQMD_VERSION_1 (1) |
+| Report | S9(9) BINARY | 8 | MQRO_NONE (0) |
+| MsgType | S9(9) BINARY | 12 | MQMT_DATAGRAM (8) |
+| Expiry | S9(9) BINARY | 16 | MQEI_UNLIMITED (-1) |
+| Feedback | S9(9) BINARY | 20 | MQFB_NONE (0) |
+| Encoding | S9(9) BINARY | 24 | MQENC_NATIVE（"Depends on environment"） |
+| CodedCharSetId | S9(9) BINARY | 28 | MQCCSI_Q_MGR (0) |
+| Format | X(8) | 32 | MQFMT_NONE（空白） |
+| Priority | S9(9) BINARY | 40 | MQPRI_PRIORITY_AS_Q_DEF (-1) |
+| Persistence | S9(9) BINARY | 44 | MQPER_PERSISTENCE_AS_Q_DEF (2) |
+| MsgId | X(24) | 48 | MQMI_NONE（ヌル） |
+| CorrelId | X(24) | 72 | MQCI_NONE（ヌル） |
+| BackoutCount | S9(9) BINARY | 96 | 0 |
+| ReplyToQ | X(48) | 100 | 空白 |
+| ReplyToQMgr | X(48) | 148 | 空白 |
+| UserIdentifier | X(12) | 196 | 空白 |
+| AccountingToken | X(32) | 208 | MQACT_NONE（ヌル） |
+| ApplIdentityData | X(32) | 240 | 空白 |
+| PutApplType | S9(9) BINARY | 272 | MQAT_NO_CONTEXT (0) |
+| PutApplName | X(28) | 276 | 空白 |
+| PutDate | X(8) | 304 | 空白 |
+| PutTime | X(8) | 312 | 空白 |
+| ApplOriginData | X(4) | 320 | 空白 |
+| GroupId | X(24) | 324 | MQGI_NONE（ヌル） |
+| MsgSeqNumber | S9(9) BINARY | 348 | 1 |
+| Offset | S9(9) BINARY | 352 | 0 |
+| MsgFlags | S9(9) BINARY | 356 | MQMF_NONE (0) |
+| OriginalLength | S9(9) BINARY | 360 | MQOL_UNDEFINED (-1) |
+
+| MQPMO フィールド | PIC | オフセット | 初期値 |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQPMO_STRUC_ID ('PMO¬') |
+| Version | S9(9) BINARY | 4 | MQPMO_VERSION_1 (1) |
+| Options | S9(9) BINARY | 8 | MQPMO_NONE (0) |
+| Timeout | S9(9) BINARY | 12 | -1 |
+| Context | S9(9) BINARY | 16 | 0 |
+| KnownDestCount | S9(9) BINARY | 20 | 0 |
+| UnknownDestCount | S9(9) BINARY | 24 | 0 |
+| InvalidDestCount | S9(9) BINARY | 28 | 0 |
+| ResolvedQName | X(48) | 32 | 空白 |
+| ResolvedQMgrName | X(48) | 80 | 空白 |
+| RecsPresent | S9(9) BINARY | 128 | 0 |
+| PutMsgRecFields | S9(9) BINARY | 132 | MQPMRF_NONE (0) |
+| PutMsgRecOffset | S9(9) BINARY | 136 | 0 |
+| ResponseRecOffset | S9(9) BINARY | 140 | 0 |
+| PutMsgRecPtr | POINTER | 144 | ヌルポインター |
+| ResponseRecPtr | POINTER | 144+p | ヌルポインター |
+| OriginalMsgHandle | S9(18) BINARY | 144+2p | MQHM_NONE (0) |
+| NewMsgHandle | S9(18) BINARY | 152+2p | MQHM_NONE (0) |
+| Action | S9(9) BINARY | 160+2p | MQACTP_NEW (0) |
+| PubLevel | S9(9) BINARY | 164+2p | 9 |
+
+| MQGMO フィールド | PIC | オフセット | 初期値 |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQGMO_STRUC_ID ('GMO¬') |
+| Version | S9(9) BINARY | 4 | MQGMO_VERSION_1 (1) |
+| Options | S9(9) BINARY | 8 | MQGMO_NO_WAIT (0) |
+| WaitInterval | S9(9) BINARY | 12 | 0 |
+| Signal1 | S9(9) BINARY; z/OS では POINTER | 16 | 0; z/OS ではヌルポインター |
+| Signal2 | S9(9) BINARY | 20 | 0 |
+| ResolvedQName | X(48) | 24 | 空白 |
+| MatchOptions | S9(9) BINARY | 72 | MQMO_MATCH_MSG_ID + MQMO_MATCH_CORREL_ID (3) |
+| GroupStatus | X | 76 | MQGS_NOT_IN_GROUP ('¬') |
+| SegmentStatus | X | 77 | MQSS_NOT_A_SEGMENT ('¬') |
+| Segmentation | X | 78 | MQSEG_INHIBITED ('¬') |
+| Reserved1 | X | 79 | '¬' |
+| MsgToken | X(16) | 80 | MQMTOK_NONE（ヌル） |
+| ReturnedLength | S9(9) BINARY | 96 | MQRL_UNDEFINED (-1) |
+| Reserved2 | S9(9) BINARY | 100 | '¬'（ページのとおり） |
+| MsgHandle | S9(18) BINARY | 104 | MQHM_NONE (0) |
+
+- **ページ上の欠陥と矛盾**（影響する箇所ではレイアウトを導出しない）：
+  - MQCNO q095410_：バージョン 6 から 8 のフィールドの COBOL 行（MQCNO-CCDTURLLENGTH から MQCNO-BALANCEPARMSPTR）は名前だけで PIC がない。C と PL/I の宣言は MQLONG/fixed bin(31)、pointer、MQBYTE4、MQCHAR28 を示すが、順序は CCDTUrlLength、CCDTUrlOffset、CCDTUrlPtr で、COBOL は CCDTURLLENGTH、CCDTURLPTR、CCDTURLOFFSET の順に並べる。
+  - MQCSP q095610_：2 つの COBOL ブロックとも "15 MQCSP-RESERVED2         PIC X(4)." だが、C 宣言とフィールドの詳細 q095615_ は Reserved2 を MQBYTE8 とする（"A reserved field, required for pointer alignment on IBM i."）。表では Version の初期値は MQCSP_VERSION_1 だが、q095615_ は "The initial value of this field is MQCSP_VERSION_3." と書く。表では Reserved1 の初期値は "Null string or blanks" だが、q095615_ は "The initial value of this field is all null." と書く。
+  - MQSD q100010_：COBOL 宣言は "20  MQSD-OBJECTSTRING-VSPTR" から始まり（レベル 10 の MQSD も StrucId から SubExpiry もない）、"20  MQSD-SELECTIONSTRING-SUBLEVEL" と "20  MQSD-SELECTIONSTRING-RESOBJSTRING"（どちらも PIC S9(9) BINARY）で終わる。C は SubLevel を MQLONG、ResObjectString を MQCHARV と宣言する。9.3 のページも同じ文面。C の順序は StrucId、Version、Options、ObjectName（48）、AlternateUserId（12）、AlternateSecurityId（40）、SubExpiry、ObjectString、SubName、SubUserData（MQCHARV）、SubCorrelId（24）、PubPriority、PubAccountingToken（32）、PubApplIdentityData（32）、SelectionString、SubLevel、ResObjectString。
+  - MQGMO q096710_：Reserved2 は PIC S9(9) BINARY なのに初期値は '¬' とされる。Signal1 は z/OS では POINTER なので、z/OS ではその後のオフセットが p による。
+  - MQGMO のバージョン：フィールドの詳細 q096715_ は、MatchOptions から Reserved1 は "ignored if Version is less than MQGMO_VERSION_2"、ReturnedLength は 3 未満、Reserved2 と MsgHandle は 4 未満で無視されるとし、MsgToken には "an MQGMO of version 3 or later must be supplied to the call." とある。
+- **Encoding（MQMD q097395_）：** "This specifies the numeric encoding of numeric data in the message"。MQMD 自体の表現ではない。
+  - MQENC_NATIVE："The encoding is the default for the programming language and machine on which the application is running." "Applications that put messages usually specify MQENC_NATIVE." "Applications that retrieve messages must compare this field against the value MQENC_NATIVE"。
+  - MQPUT と MQPUT1 では入力、MQGET では出力、MQGMO_CONVERT 付きの MQGET では入出力。q097390_："Data in MQMD must be in the character set and encoding of the local queue manager"。
+  - このフィールドは 32 ビット整数で、サブフィールドに分かれる：整数はビット 28-31（MQENC_INTEGER_MASK 15）、10 進は 24-27（240）、浮動小数点は 20-23（3840）、予約は 0-19（q103950_、q091390_）。値は種類ごとに 1 つずつ定数を足して作る（q103990_）。
+  - MQENC_INTEGER_NORMAL（1）："The least significant byte in the number has the highest address of any of the bytes in the number; the most significant byte has the lowest address"。MQENC_INTEGER_REVERSED（2）：同じで "with the bytes arranged in reverse order"（q103960_）。整数の大きさには触れていない。
+  - 10 進 NORMAL 16、REVERSED 32。浮動小数点 IEEE_NORMAL 256、IEEE_REVERSED 512、S390 768、TNS 1024（q091390_）。マシン・アーキテクチャー（q104010_）：IBM i、PowerPC、System/390 は normal、Intel x86 は reversed。
+- **プラットフォームごとの MQENC_NATIVE（q091390_、"Table 1. Values of constants by platform"。各部分への分解は q103990_ による）：**
+
+| MQENC_NATIVE、プラットフォーム名は q091390_ のとおり | 10 進 | 16 進 | 整数部 | 10 進部 | 浮動小数点部 |
+| --- | --- | --- | --- | --- | --- |
+| IBM i | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Linux | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| Linux on SPARC | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Linux on x86 | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| AIX and Linux | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Windows | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| Micro Focus COBOL on Windows | 17 | X'00000011' | NORMAL | NORMAL | UNDEFINED |
+| z/OS | 785 | X'00000311' | NORMAL | NORMAL | S390 |
+
+- **Micro Focus COBOL と 2 進項目：**
+  - 17 = MQENC_INTEGER_NORMAL + MQENC_DECIMAL_NORMAL：Windows の Micro Focus COBOL では、メッセージデータ中の 2 進整数は最上位バイトが先で、Windows の 546 とは異なる。
+  - Linux には Micro Focus の行がない。"Preparing COBOL programs in Linux"（q028500_、develop）は Micro Focus を `cob64 -xvP amqsput.cbl -L... -lmqmcb` でコンパイルし、バイト順のオプションはない。IBM COBOL は `-q"BINARY(BE)" -q"FLOAT(BE)" -q"UTF16(BE)"` を使うが、説明の文はない。Windows のページ（q028680_）は `cobol amq0put0 LITLINK`、CICS では `/LITLINK /NOTRUNC` を使う。
+  - COBOL プログラムから渡す MQMD、MQPMO、MQGMO などの構造体の 2 進フィールドを MQI がどのバイト順で期待するかを述べるページはない。
+- **探したが見つからなかったもの：** Linux または AIX の Micro Focus COBOL の MQENC_NATIVE の値（q091390_、q028500_、q023730_、q023750_、q097395_）。COBOL の BINARY、COMP-5、バイト順についての文（q023750_、q023730_、q028680_、q028500_）。完全な MQSD の COBOL 宣言（9.4.x と 9.3 の q100010_）。読んでいないもの：MQSD（q100015_）と MQPMO（q098655_）のフィールドの詳細。
 
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus：MFUnit の失敗したテスト ケースのレポート

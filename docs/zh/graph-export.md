@@ -269,7 +269,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 kind 为 `mq` 的 `Routine`，而不是缺失的程序。调用的页面给出参数时，每个实参按参数的方向使用。
 
 - COBOL 程序用普通的 `CALL 'MQxxx'` 和 IBM MQ 的 copybook（CMQV 等）调用 IBM MQ，没有预编译器（IBM MQ 9.4 q023750_、q023730_）。调用按字面量名字识别，或按数据项只能取的那一个名字识别。
-- 已知的调用是读过 IBM MQ 9.4.x 中其自身页面的那些（“Function calls” q101640_ 的子页面）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。其他名字照旧是程序调用，MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 也是：它们的页面尚未读过（[evidence.md](evidence.md#ibm-mq-calls)）。
+- 已知的调用是读过 IBM MQ 9.4.x 中其自身页面的那些（“Function calls” q101640_ 的子页面）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。其他名字照旧是程序调用，MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 也是：它们的页面已读过（[evidence.md](evidence.md#ibm-mq-calls)），但导出尚未使用它们。
 - 参数，取自调用页面的 COBOL 调用形式和每个参数的 `Type: ... - input` 行；每个调用都以 CompCode 和 Reason（output）结尾，此处从略：
 
   | 调用 | 页面 | 参数（方向） |

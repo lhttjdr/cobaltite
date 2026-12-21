@@ -1583,7 +1583,7 @@ Not found:
 
 ## IBM MQ: the pages of the MQI calls
 
-The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, MQCMIT, MQINQ and MQSET, and the layout of MQOD are read from IBM MQ 9.4.x (ledger T0137, 2026-12-22). The first search, for T0114, found only MQCLOSE and MQBUFMH.
+The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, MQCMIT, MQINQ and MQSET, and the layout of MQOD are read from IBM MQ 9.4.x (ledger T0137, 2026-12-22). The first search, for T0114, found only MQCLOSE and MQBUFMH. The 7 calls MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ followed (ledger T0149, 2026-12-22).
 
 - **ibm.com/docs, 2026-12-22:** the pages answer a download with HTTP 403 (an "IBM notice" page), as for T0072. The pages themselves were not saved there.
 - **Wayback Machine, 2026-12-22:** its index of `www.ibm.com/docs/en/ibm-mq/9.x` holds few pages of the MQI calls.
@@ -1605,20 +1605,155 @@ The parameters of the 14 MQI calls that the graph export recognises, of MQBACK, 
 | MQCONN | q101760_ | QMgrName (PIC X(48)) in; Hconn out; CompCode out; Reason out |
 | MQCONNX | q101770_ | QMgrName (PIC X(48)) in; ConnectOpts (MQCNO) in/out; Hconn out; CompCode out; Reason out |
 | MQCRTMH | q101780_ | Hconn in; CrtMsgHOpts (MQCMHO) in; Hmsg out; CompCode out; Reason out |
+| MQCTL | q101790_ | Hconn in; Operation in; ControlOpts (MQCTLO) in; CompCode out; Reason out |
 | MQDISC | q101800_ | Hconn in/out; CompCode out; Reason out |
+| MQDLTMH | q101810_ | Hconn in; Hmsg in/out; DltMsgHOpts (MQDMHO) in; CompCode out; Reason out |
+| MQDLTMP | q101820_ | Hconn in; Hmsg in; DltPropOpts (MQDMPO) in; Name (MQCHARV) in; CompCode out; Reason out |
 | MQGET | q101830_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; GetMsgOpts (MQGMO) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
 | MQINQ | q101840_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs out; CharAttrLength in; CharAttrs out; CompCode out; Reason out |
+| MQINQMP | q101850_ | Hconn in; Hmsg in; InqPropOpts (MQIMPO) in/out; Name (MQCHARV) in/out; PropDesc (MQPD) out; Type in/out; ValueLength in; Value out; DataLength out; CompCode out; Reason out |
 | MQMHBUF | q101860_ | Hconn in; Hmsg in; MsgHBufOpts (MQMHBO) in; Name (MQCHARV) in; MsgDesc (MQMD) in/out; BufferLength in; Buffer out; DataLength out; CompCode out; Reason out |
 | MQOPEN | q101870_ | Hconn in; ObjDesc (MQOD) in/out; Options in; Hobj out; CompCode out; Reason out |
 | MQPUT | q101880_ | Hconn in; Hobj in; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
 | MQPUT1 | q101890_ | Hconn in; ObjDesc (MQOD) in/out; MsgDesc (MQMD) in/out; PutMsgOpts (MQPMO) in/out; BufferLength in; Buffer in; CompCode out; Reason out |
 | MQSET | q101900_ | Hconn in; Hobj in; SelectorCount in; Selectors in; IntAttrCount in; IntAttrs in; CharAttrLength in; CharAttrs in; CompCode out; Reason out |
+| MQSETMP | q101910_ | Hconn in; Hmsg in; SetPropOpts (MQSMPO) in; Name (MQCHARV) in; PropDesc (MQPD) in/out; Type in; ValueLength in; Value in; CompCode out; Reason out |
+| MQSTAT | q101920_ | Hconn in; Type in; Stat (MQSTS) in/out; CompCode out; Reason out |
 | MQSUB | q101930_ | Hconn in; SubDesc (MQSD) in/out; Hobj in/out; Hsub out; CompCode out; Reason out |
+| MQSUBRQ | q101940_ | Hconn in; Hsub in; Action in; SubRqOpts (MQSRO) in/out; CompCode out; Reason out |
 
 - **MQOD, IBM MQ 9.4.x q098100_ (COBOL declaration) and q098105_ (field details):** StrucId PIC X(4), Version and ObjectType PIC S9(9) BINARY, then MQOD-OBJECTNAME PIC X(48), ObjectQMgrName X(48), DynamicQName X(48), AlternateUserId X(12); then RecsPresent, KnownDestCount, UnknownDestCount, InvalidDestCount, ObjectRecOffset and ResponseRecOffset PIC S9(9) BINARY, ObjectRecPtr and ResponseRecPtr POINTER, AlternateSecurityId X(40), ResolvedQName X(48), ResolvedQMgrName X(48), three MQCHARV groups (ObjectString, SelectionString, ResObjectString) and ResolvedType PIC S9(9) BINARY. The extract gives no structure version for these fields.
   - ObjectName: "This is the local name of the object as defined on the queue manager identified by ObjectQMgrName"; "an input/output field for the MQOPEN call when ObjectName is the name of a model queue", "an input-only field in all other cases"; length MQ_Q_NAME_LENGTH.
   - The pages state no byte offsets. From the declaration: ObjectName is bytes 12-59 (offset 12, length 48); the version-1 fields end at 168; after ObjectRecPtr the offsets depend on the size of a POINTER.
-- **Not read:** MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT, MQSUBRQ and MQCB_FUNCTION (their pages are listed in q101640_), which T0114 does not recognise; the structures MQMD, MQPMO, MQGMO, MQCNO, MQSD (their pages are named in q093560_).
+- **The 7 further calls, IBM MQ 9.4.x (ledger T0149, 2026-12-22):** COBOL declarations on the call pages.
+  - Handles and counts PIC S9(9) BINARY; Hmsg PIC S9(18) BINARY (MQDLTMP, MQINQMP, MQSETMP; the MQDLTMH page declares no HMSG); Value PIC X(n).
+  - Option structures by COPY: CMQCTLOV (MQCTL), CMQDMHOL (MQDLTMH, the L file without initial values), CMQDMPOV, CMQCHRVV (Name), CMQIMPOV, CMQPDV, CMQSMPOV, CMQSTSV, CMQSROV.
+  - MQSUBRQ: the only valid Action is MQSR_ACTION_PUBLICATION. MQSTAT: the reconnection types are valid only for client connections. MQSETMP: MQTYPE_FLOAT32 and MQTYPE_FLOAT64 are not supported with IBM COBOL for z/OS. MQCTL: MQOP_START is not supported in CICS on z/OS or with a nonthreaded library.
+- **Not read:** MQCB_FUNCTION (q101730_), which T0114 does not recognise, and the option structures of the 7 calls (MQCTLO, MQDMHO, MQDMPO, MQIMPO, MQPD, MQSMPO, MQSRO, MQSTS, MQCHARV; listed in q093560_). The structures MQMD, MQPMO, MQGMO, MQCNO, MQCSP and MQSD are in [IBM MQ: structures and the Encoding field](#ibm-mq-structures).
+
+<a id="ibm-mq-structures"></a>
+
+## IBM MQ: structures and the Encoding field
+
+The COBOL layouts of MQMD, MQPMO and MQGMO are complete on the IBM MQ 9.4.x pages; MQCNO is complete up to version 5, MQCSP up to Reserved2, and MQSD has no usable COBOL declaration. MQENC_NATIVE has its own value for Micro Focus COBOL on Windows, 17 (binary integers NORMAL, most significant byte first), where Windows otherwise has 546 (REVERSED); no page gives a value for Micro Focus COBOL on Linux.
+
+- **How read (ledger T0149, 2026-12-22):** WebFetch of `https://www.ibm.com/docs/en/SSFKSJ_9.4.0/refdev/<page>.html`, page IDs from the child links of "Data types used in the MQI" (q093560_); curl still gets 403. Extracts in `reference/ibm-mq/mq-9.4-<page>-<name>.md`.
+- **Offsets are derived, not stated:** no page gives a byte offset or a structure length. The offsets below add up the COBOL item sizes in declaration order: X(n) is n bytes, S9(9) BINARY 4, S9(18) BINARY 8, POINTER p (4 or 8). No slack bytes are added: the declarations have no SYNCHRONIZED. q023750_ only asks to "Align your IBM MQ structures on word boundaries before passing them to the MQI calls."
+- **Initial values:** from the table of each structure page; "¬" is one blank, "Null string or blanks" means blanks outside C. COPY files with suffix V have the initial values, with suffix L none (q023730_). The pages of MQMD (q097390_), MQPMO (q098650_), MQCNO (q095410_) and MQCSP (q095610_) say the COPY files hold the current version with Version set to version 1; the MQGMO and MQSD pages do not say it.
+
+| Structure | Page | Current version | Version in the COPY files | Fields added by each version | End of each version (derived) |
+| --- | --- | --- | --- | --- | --- |
+| MQMD | q097390_ | 2 | 1 | 1: StrucId to ApplOriginData (24 fields); 2: GroupId, MsgSeqNumber, Offset, MsgFlags, OriginalLength | 1: 324; 2: 364 |
+| MQPMO | q098650_ | 3 | 1 | 1: StrucId to ResolvedQMgrName; 2: RecsPresent to ResponseRecPtr; 3: OriginalMsgHandle, NewMsgHandle, Action, PubLevel | 1: 128; 2: 144+2p; 3: 168+2p |
+| MQGMO | q096710_, q096715_ | 4 | 1 | 1: StrucId to ResolvedQName; 2: MatchOptions, GroupStatus, SegmentStatus, Segmentation, Reserved1; 3: MsgToken, ReturnedLength; 4: Reserved2, MsgHandle | 1: 72; 2: 80; 3: 100; 4: 112 |
+| MQCNO | q095410_ | 8 | 1 | 1: StrucId, Version, Options; 2: ClientConnOffset, ClientConnPtr; 3: ConnTag; 4: SSLConfigPtr, SSLConfigOffset; 5: ConnectionId, SecurityParmsOffset, SecurityParmsPtr; 6: Reserved, CCDTUrlLength, CCDTUrlPtr, CCDTUrlOffset; 7: ApplName, Reserved2; 8: BalanceParmsOffset, BalanceParmsPtr | 1: 12; 2: 16+p; 3: 144+p; 4: 148+2p; 5: 176+3p; 6 to 8: none |
+| MQCSP | q095610_, q095615_ | 3 | 1 (q095615_ says 3) | 1: StrucId to CSPPasswordLength; 2: Reserved3, InitialKeyPtr, InitialKeyOffset, InitialKeyLength; 3: Reserved4, TokenPtr, TokenOffset, TokenLength | none; Reserved2 starts at 24+p |
+| MQSD | q100010_ | 1 | 1 | only version 1 | none |
+
+| MQMD field | PIC | Offset | Initial value |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQMD_STRUC_ID |
+| Version | S9(9) BINARY | 4 | MQMD_VERSION_1 (1) |
+| Report | S9(9) BINARY | 8 | MQRO_NONE (0) |
+| MsgType | S9(9) BINARY | 12 | MQMT_DATAGRAM (8) |
+| Expiry | S9(9) BINARY | 16 | MQEI_UNLIMITED (-1) |
+| Feedback | S9(9) BINARY | 20 | MQFB_NONE (0) |
+| Encoding | S9(9) BINARY | 24 | MQENC_NATIVE ("Depends on environment") |
+| CodedCharSetId | S9(9) BINARY | 28 | MQCCSI_Q_MGR (0) |
+| Format | X(8) | 32 | MQFMT_NONE (blanks) |
+| Priority | S9(9) BINARY | 40 | MQPRI_PRIORITY_AS_Q_DEF (-1) |
+| Persistence | S9(9) BINARY | 44 | MQPER_PERSISTENCE_AS_Q_DEF (2) |
+| MsgId | X(24) | 48 | MQMI_NONE (nulls) |
+| CorrelId | X(24) | 72 | MQCI_NONE (nulls) |
+| BackoutCount | S9(9) BINARY | 96 | 0 |
+| ReplyToQ | X(48) | 100 | blanks |
+| ReplyToQMgr | X(48) | 148 | blanks |
+| UserIdentifier | X(12) | 196 | blanks |
+| AccountingToken | X(32) | 208 | MQACT_NONE (nulls) |
+| ApplIdentityData | X(32) | 240 | blanks |
+| PutApplType | S9(9) BINARY | 272 | MQAT_NO_CONTEXT (0) |
+| PutApplName | X(28) | 276 | blanks |
+| PutDate | X(8) | 304 | blanks |
+| PutTime | X(8) | 312 | blanks |
+| ApplOriginData | X(4) | 320 | blanks |
+| GroupId | X(24) | 324 | MQGI_NONE (nulls) |
+| MsgSeqNumber | S9(9) BINARY | 348 | 1 |
+| Offset | S9(9) BINARY | 352 | 0 |
+| MsgFlags | S9(9) BINARY | 356 | MQMF_NONE (0) |
+| OriginalLength | S9(9) BINARY | 360 | MQOL_UNDEFINED (-1) |
+
+| MQPMO field | PIC | Offset | Initial value |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQPMO_STRUC_ID ('PMO¬') |
+| Version | S9(9) BINARY | 4 | MQPMO_VERSION_1 (1) |
+| Options | S9(9) BINARY | 8 | MQPMO_NONE (0) |
+| Timeout | S9(9) BINARY | 12 | -1 |
+| Context | S9(9) BINARY | 16 | 0 |
+| KnownDestCount | S9(9) BINARY | 20 | 0 |
+| UnknownDestCount | S9(9) BINARY | 24 | 0 |
+| InvalidDestCount | S9(9) BINARY | 28 | 0 |
+| ResolvedQName | X(48) | 32 | blanks |
+| ResolvedQMgrName | X(48) | 80 | blanks |
+| RecsPresent | S9(9) BINARY | 128 | 0 |
+| PutMsgRecFields | S9(9) BINARY | 132 | MQPMRF_NONE (0) |
+| PutMsgRecOffset | S9(9) BINARY | 136 | 0 |
+| ResponseRecOffset | S9(9) BINARY | 140 | 0 |
+| PutMsgRecPtr | POINTER | 144 | null pointer |
+| ResponseRecPtr | POINTER | 144+p | null pointer |
+| OriginalMsgHandle | S9(18) BINARY | 144+2p | MQHM_NONE (0) |
+| NewMsgHandle | S9(18) BINARY | 152+2p | MQHM_NONE (0) |
+| Action | S9(9) BINARY | 160+2p | MQACTP_NEW (0) |
+| PubLevel | S9(9) BINARY | 164+2p | 9 |
+
+| MQGMO field | PIC | Offset | Initial value |
+| --- | --- | --- | --- |
+| StrucId | X(4) | 0 | MQGMO_STRUC_ID ('GMO¬') |
+| Version | S9(9) BINARY | 4 | MQGMO_VERSION_1 (1) |
+| Options | S9(9) BINARY | 8 | MQGMO_NO_WAIT (0) |
+| WaitInterval | S9(9) BINARY | 12 | 0 |
+| Signal1 | S9(9) BINARY; POINTER on z/OS | 16 | 0; null pointer on z/OS |
+| Signal2 | S9(9) BINARY | 20 | 0 |
+| ResolvedQName | X(48) | 24 | blanks |
+| MatchOptions | S9(9) BINARY | 72 | MQMO_MATCH_MSG_ID + MQMO_MATCH_CORREL_ID (3) |
+| GroupStatus | X | 76 | MQGS_NOT_IN_GROUP ('¬') |
+| SegmentStatus | X | 77 | MQSS_NOT_A_SEGMENT ('¬') |
+| Segmentation | X | 78 | MQSEG_INHIBITED ('¬') |
+| Reserved1 | X | 79 | '¬' |
+| MsgToken | X(16) | 80 | MQMTOK_NONE (nulls) |
+| ReturnedLength | S9(9) BINARY | 96 | MQRL_UNDEFINED (-1) |
+| Reserved2 | S9(9) BINARY | 100 | '¬' (as on the page) |
+| MsgHandle | S9(18) BINARY | 104 | MQHM_NONE (0) |
+
+- **Defects and conflicts on the pages** (no layout is derived where they matter):
+  - MQCNO q095410_: the COBOL lines of the version 6 to 8 fields (MQCNO-CCDTURLLENGTH to MQCNO-BALANCEPARMSPTR) carry only the name, no PIC. The C and PL/I declarations give MQLONG/fixed bin(31), pointer, MQBYTE4, MQCHAR28, but in the order CCDTUrlLength, CCDTUrlOffset, CCDTUrlPtr, while COBOL lists CCDTURLLENGTH, CCDTURLPTR, CCDTURLOFFSET.
+  - MQCSP q095610_: COBOL "15 MQCSP-RESERVED2         PIC X(4)." in both COBOL blocks, but the C declaration and the field details q095615_ give Reserved2 as MQBYTE8 ("A reserved field, required for pointer alignment on IBM i."). The table gives Version the initial value MQCSP_VERSION_1; q095615_ says "The initial value of this field is MQCSP_VERSION_3." The table gives Reserved1 "Null string or blanks"; q095615_ says "The initial value of this field is all null."
+  - MQSD q100010_: the COBOL declaration begins at "20  MQSD-OBJECTSTRING-VSPTR" (no level-10 MQSD, no StrucId to SubExpiry) and ends with "20  MQSD-SELECTIONSTRING-SUBLEVEL" and "20  MQSD-SELECTIONSTRING-RESOBJSTRING", both PIC S9(9) BINARY, where C declares SubLevel MQLONG and ResObjectString MQCHARV. The 9.3 page has the same text. The C order is StrucId, Version, Options, ObjectName (48), AlternateUserId (12), AlternateSecurityId (40), SubExpiry, ObjectString, SubName, SubUserData (MQCHARV), SubCorrelId (24), PubPriority, PubAccountingToken (32), PubApplIdentityData (32), SelectionString, SubLevel, ResObjectString.
+  - MQGMO q096710_: Reserved2 is PIC S9(9) BINARY, but its initial value is given as '¬'. Signal1 is a POINTER on z/OS, so the offsets after it on z/OS depend on p.
+  - MQGMO versions: the field details q096715_ say MatchOptions to Reserved1 are "ignored if Version is less than MQGMO_VERSION_2", ReturnedLength below 3, Reserved2 and MsgHandle below 4; MsgToken "an MQGMO of version 3 or later must be supplied to the call."
+- **Encoding (MQMD q097395_):** "This specifies the numeric encoding of numeric data in the message", not of MQMD itself.
+  - MQENC_NATIVE: "The encoding is the default for the programming language and machine on which the application is running." "Applications that put messages usually specify MQENC_NATIVE." "Applications that retrieve messages must compare this field against the value MQENC_NATIVE".
+  - Input on MQPUT and MQPUT1, output on MQGET, input/output on MQGET with MQGMO_CONVERT. q097390_: "Data in MQMD must be in the character set and encoding of the local queue manager".
+  - The field is a 32-bit integer with subfields: integer bits 28-31 (MQENC_INTEGER_MASK 15), decimal 24-27 (240), float 20-23 (3840), reserved 0-19 (q103950_, q091390_). A value is built by adding one constant of each kind (q103990_).
+  - MQENC_INTEGER_NORMAL (1): "The least significant byte in the number has the highest address of any of the bytes in the number; the most significant byte has the lowest address". MQENC_INTEGER_REVERSED (2): the same "with the bytes arranged in reverse order" (q103960_). No integer size is named.
+  - Decimal NORMAL 16, REVERSED 32; float IEEE_NORMAL 256, IEEE_REVERSED 512, S390 768, TNS 1024 (q091390_). Machine architectures (q104010_): IBM i, PowerPC and System/390 normal; Intel x86 reversed.
+- **MQENC_NATIVE by platform (q091390_, "Table 1. Values of constants by platform"; the split into parts follows q103990_):**
+
+| MQENC_NATIVE, platform as on q091390_ | Decimal | Hex | Integer part | Decimal part | Float part |
+| --- | --- | --- | --- | --- | --- |
+| IBM i | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Linux | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| Linux on SPARC | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Linux on x86 | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| AIX and Linux | 273 | X'00000111' | NORMAL | NORMAL | IEEE_NORMAL |
+| Windows | 546 | X'00000222' | REVERSED | REVERSED | IEEE_REVERSED |
+| Micro Focus COBOL on Windows | 17 | X'00000011' | NORMAL | NORMAL | UNDEFINED |
+| z/OS | 785 | X'00000311' | NORMAL | NORMAL | S390 |
+
+- **Micro Focus COBOL and binary items:**
+  - 17 = MQENC_INTEGER_NORMAL + MQENC_DECIMAL_NORMAL: for Micro Focus COBOL on Windows, binary integers in message data are most significant byte first, unlike the 546 of Windows.
+  - Linux has no Micro Focus row. "Preparing COBOL programs in Linux" (q028500_, develop) compiles Micro Focus with `cob64 -xvP amqsput.cbl -L... -lmqmcb` and no option on byte order, and IBM COBOL with `-q"BINARY(BE)" -q"FLOAT(BE)" -q"UTF16(BE)"`, with no sentence explaining them. The Windows page (q028680_) uses `cobol amq0put0 LITLINK`, and `/LITLINK /NOTRUNC` for CICS.
+  - No page says in which byte order the MQI expects the binary fields of MQMD, MQPMO, MQGMO and the other structures from a COBOL program.
+- **Searched without result:** an MQENC_NATIVE value for Micro Focus COBOL on Linux or AIX (q091390_, q028500_, q023730_, q023750_, q097395_); sentences on COBOL BINARY, COMP-5 or byte order (q023750_, q023730_, q028680_, q028500_); a complete MQSD COBOL declaration (9.4.x and 9.3 q100010_). Not read: the field details of MQSD (q100015_) and MQPMO (q098655_).
 
 <a id="mfunit-failed-test-cases"></a>
 ## Micro Focus: the reports of a failed MFUnit test case

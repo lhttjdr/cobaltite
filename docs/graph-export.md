@@ -381,7 +381,8 @@ as the parameter's direction says.
   calls", q101640_): MQBACK, MQBEGIN, MQBUFMH, MQCB, MQCLOSE, MQCMIT, MQCONN, MQCONNX, MQCRTMH,
   MQDISC, MQGET, MQINQ, MQMHBUF, MQOPEN, MQPUT, MQPUT1, MQSET, MQSUB. Other names are calls of
   programs as before, MQCTL, MQDLTMH, MQDLTMP, MQINQMP, MQSETMP, MQSTAT and MQSUBRQ too: their
-  pages are not read yet ([evidence.md](evidence.md#ibm-mq-calls)).
+  pages are read now ([evidence.md](evidence.md#ibm-mq-calls)), but the export does not use
+  them yet.
 - Parameters, from the COBOL invocation and the `Type: ... - input` line of each parameter of
   the page of the call; every call ends with CompCode and Reason (output), left out here:
 

@@ -269,7 +269,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持ち、見つからないプログラムではなく kind が `mq` の `Routine` を `CALLS` する。呼び出しのページがパラメーターを示していれば、各実引数はそのパラメーターの方向どおりに使われる。
 
 - COBOL プログラムは、普通の `CALL 'MQxxx'` と IBM MQ の copybook（CMQV など）で IBM MQ を呼ぶ。プリコンパイラーはない（IBM MQ 9.4 q023750_、q023730_）。呼び出しはリテラルの名前で、またはデータ項目が取りうるただ 1 つの名前で分かる。
-- 分かる呼び出しは、IBM MQ 9.4.x のそれ自身のページを読んだもの（「Function calls」q101640_ の子ページ）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。ほかの名前はこれまでどおりプログラムの呼び出しであり、MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ も同じ：それらのページはまだ読んでいない（[evidence.md](evidence.md#ibm-mq-calls)）。
+- 分かる呼び出しは、IBM MQ 9.4.x のそれ自身のページを読んだもの（「Function calls」q101640_ の子ページ）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。ほかの名前はこれまでどおりプログラムの呼び出しであり、MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT、MQSUBRQ も同じ：それらのページは読んである（[evidence.md](evidence.md#ibm-mq-calls)）が、エクスポートはまだ使っていない。
 - パラメーター。呼び出しのページの COBOL での呼び出し形式と各パラメーターの `Type: ... - input` の行から。どの呼び出しも CompCode と Reason（output）で終わるので、ここでは省く：
 
   | 呼び出し | ページ | パラメーター（方向） |
