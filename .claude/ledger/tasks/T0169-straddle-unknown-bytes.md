@@ -6,12 +6,12 @@ priority: high
 size: M
 estimate_h: 1.5
 actual_min: 0
-progress: 0
+progress: 15
 state: running
-worktree:
-branch:
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0169-straddle-bytes
+branch: t0169-straddle-bytes
 depends: [T0157]
-claims: [crates/cobaltite-cobol/src/{util,program_area}.rs, related tests]
+claims: [crates/cobaltite-cobol/src/{util,program_area}.rs, crates/cobaltite-parser/src/parser.rs and crates/cobaltite-backend/src/parser.rs (reporting ProgramArea problems), apps/cobaltite-cli/tests/input.rs (new tests), docs/{,zh/,ja/}{input,compatibility,evidence}.md encoding paragraphs]
 evidence: [tasks/T0157-euc-kana-count-bytes.md Log 04:42 review findings 1-3, 5]
 commits: []
 updated: 2026-12-22
@@ -22,10 +22,13 @@ updated: 2026-12-22
 From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 outside EXEC SQL is silently put in the earlier area (util.rs:172, program_area.rs extract) — refuse it (or find what the manuals say) with a test; (2) characters with unknown byte count (EUC-JP JIS X 0212, U+FFFD) fall back to display width for MF/IBM/GC (util.rs:156-163) — refuse; (3) tests for variable format, byte columns in a copybook and in SQL INCLUDE, a display-width dialect end to end; (5) UTF-16 --encoding: byte_encoding returns Some but counts neither bytes nor docs (util.rs:147) — decide and test. Also list in docs which GC -std values were measured (reviewer measured cobol85, cobol2002, cobol2014, rm, mvs, bs2000, xopen, ibm-strict, mf-strict, rm-strict: all bytes). Golden full at merge.
 
 ## Time
+- 2026-12-22 05:07 → (open) runtime-engineer
 
 ## Log
 
 - 2026-12-22 pm: created from the T0157 review
+
+- 2026-12-22 05:30 runtime-engineer: started (worktree at 0f708df39 = main 5e2c3fcc1 + ledger commit). Evidence: GC measured (cobc 3.2, -std=default/mf/ibm, local MSYS2): EUC テ split at 72/73 in program text -> cobc error ('X is not defined' / 'continuation character expected'); split at 6/7 -> 'invalid indicator at column 7'; in a comment line at 72/73 -> compiles and runs; -fformat=variable counts bytes too (EUC ｱｱｱ* is a comment line, Shift_JIS not). IBM 6.4 LR SC27-8713-03 p. 58 (Continuation lines): DBCS words and literals with DBCS characters cannot be continued; no page on a character split at 72. MF: HRLHLHDBCS01S015, OC 4.1 prnals (editor only); SOURCE-ENCODING UTF16 (GUID-8D8BB85B) silent on columns. Design: ProgramArea::problems() reported like SourceCharacters problems (error and not executed when executing, else warning): (1) non-blank char across 6|7, 7|8, 72|73 (72 not in comment lines), any dialect; (2) char of unknown byte count before the last area end in a byte dialect; (5) UTF-16 + fixed/variable in a byte dialect refused. Claims extended (both parser.rs for reporting, input.rs tests, docs encoding paragraphs; no running task claims them). Progress 15% (evidence done; code, tests, docs open).
 
 ## Result
 

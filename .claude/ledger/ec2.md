@@ -8,8 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0167 grammar-engineer since 2026-12-22 05:40: parser, rules, golden full, semantics, interp
-- T0119 runtime-engineer since 2026-12-22 05:00: rules, interp cics/cics_options, semantics, cli compile, check
+- T0146 grammar-engineer since 2026-12-22 05:20: cli check, cli tests (bin, input, lint, project), release measure
+- T0170 runtime-engineer since 2026-12-22 05:15: graph, backend, cli --test graph, check
 
 
 ## Log
@@ -104,3 +104,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 04:47 T0166 used 50 (check, cli --test graph, graph/backend tests, ArcadeDB tests and demo rerun, release measure NIST NC/3k/10k/30k before/after; target/release, tmp, m/ corpora removed; box left up)
 - 2026-12-22 05:01 T0165 used 3 (review fixes: diagrams, manual_pages, check; target/tmp and release removed; box left up for others)
 - 2026-12-22 05:02 merge-193 (batch 193: T0157+T0123+T0154, T0154 docs, T0068, T0153, T0134, T0143, T0036, T0158+T0148, T0166+T0164) used 25 (green first run: 202 binaries, 2356 passed, 0 failed; check 0 warnings; golden full/NIST Java/NIST compile exit 0; overview only line endings; main 5e2c3fcc1 pushed); box left up for PM
+- 2026-12-22 05:08 T0119 used 15 (re-review fixes: interp cics/cics_options/dli/options, rules, semantics, cli compile 206 programs, workspace check; target/tmp and release removed; box left up for others)
+- 2026-12-22 05:12 T0119 used 20 (verification run on 30e318a00: golden full, NIST full, interp+ir; all green; target/tmp removed, target/release kept; box left up: T0167 in use)
+- 2026-12-22 05:17 T0167 used 20 (registration line had a wrong time, 05:40; parser dialects/diagrams, rules, check workspace 0 warnings, parser+semantics+interp+backend, golden full + NIST release, overview, manual_pages; target/tmp and release removed; box left up)
+- 2026-12-22 05:19 T0119 used 8 (round 4: interp cics/cics_options/dli/options, rules, cli compile, workspace check; target/tmp and release removed; box left up for others)
+- 2026-12-22 05:40 T0168 used 20 (cli format, format_corpus, lsp, manual_pages, workspace check; target/tmp and release removed; box left up for others)
