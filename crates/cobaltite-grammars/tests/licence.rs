@@ -1,5 +1,7 @@
-//! `testdata/koopa` (upstream Koopa's grammar tests) holds no text of the COBOL 85 test suite
-//! (NIST CCVS85) beyond the lines listed here. The suite has no licence and its programs say
+//! `testdata/koopa/test` (upstream Koopa's grammar tests) holds no line with "NOT FOR
+//! DISTRIBUTION", "CCVS" or a CCVS85 identification area (`NC2154.2`) beyond the lines listed
+//! here. Fragments of the COBOL 85 test suite without these marks are not found by this test;
+//! the known ones are listed in testdata/koopa/README.md. The suite has no licence and its programs say
 //! "NOT FOR DISTRIBUTION" (docs/evidence.md#nist-suite-and-copybooks-licence); tests that need
 //! its programs read them from the suite folder at test time (apps/cobaltite-cli/tests/nist.rs).
 
@@ -34,7 +36,7 @@ const KNOWN: &[(&str, &str)] = &[
     ("test/cobol/koopa/cobol/sources/test/ContinuationOfLines.sample", "004600-                              6)V9(6).                           NC2054.2"),
 ];
 
-/// docs/evidence.md#nist-suite-and-copybooks-licence: no CCVS85 program text under test/, but
+/// docs/evidence.md#nist-suite-and-copybooks-licence: no line under test/ with the marks above, but
 /// for KNOWN (README.md names the suite, which is no text of it).
 #[test]
 fn testdata_koopa_holds_no_ccvs85_text() {
