@@ -1,10 +1,10 @@
-# Precompiler, compiler, dialect and database
+# Precompiler, compiler, dialect, database and subsystems
 
 The dialect belongs to the COBOL compiler, and the database to the precompiler. Each precompiler is for one
 database, except OpenESQL of Micro Focus. Compilers and precompilers combine freely. Cobaltite keeps the three
-apart: `--dialect`, `--sql` and `[database]`.
+apart: `--dialect`, `--sql` and `[database]`. Subsystems depend on their product, not on the dialect.
 
-![Precompiler, compiler, dialect and database](precompilers.svg)
+![Precompiler, compiler, dialect, database and subsystems](precompilers.svg)
 
 ## How a program with EXEC SQL is built
 
@@ -66,6 +66,29 @@ setting:
   Pro\*COBOL are refused for now; whether they should be taken is open (`docs/todo.md`, Pro\*COBOL).
 - Without `--sql` the statements are recognised by their form ([input.md](input.md)), as the rowsets of Db2.
 
+## Subsystems: the product decides, not the dialect
+
+Subsystems are not bound the way `EXEC SQL` is bound to its database. CICS, IMS, IBM MQ and OpenTP1 each have one
+interface, defined by their maker, and the COBOL dialect does not change what a call means. The compiler still
+matters in two places: the character set of the program (`CHARSET`), and how it lays out binary items.
+
+| How a program calls it | Who implements it | What has to fit |
+| --- | --- | --- |
+| `EXEC CICS`, through a translator | CICS TS; Enterprise Developer, a subset of the same API | `CHARSET`; the translator options |
+| `EXEC DLI` through the translator, or `CALL 'CBLTDLI'` | IMS; Enterprise Developer | as for CICS |
+| `CALL 'MQxxx'`, no precompiler | IBM MQ, on z/OS and distributed systems | the binary layout of the compiler |
+| `CALL 'CBLDCxxx'`, and `CD` of OpenTP1 | OpenTP1 of Hitachi only (COBOL85, COBOL2002) | COMP for its services, COMP-5 for XATMI and TX |
+| `CD`, `SEND`, `RECEIVE` of ISO | the COBOL system itself | the dialect: whether it has them at all |
+
+- **CICS and IMS:**
+  - Enterprise Developer calls itself a broad subset of IBM's CICS API, with some values fixed (ED 11.0, BKMDMDINTRS007). So the CICS TS manuals stay the specification and Cobaltite needs no setting of the implementation; the values that ED fixes come from the [description](cics.md#enterprise-developer-of-micro-focus).
+  - The character set is the real difference. CICS TS is EBCDIC. In ED the program's `CHARSET` decides, and `DIALECT"ENTCOBOL"` and the other mainframe dialects set `CHARSET"EBCDIC"` (HRCDRHCDIRB5). Cobaltite refuses `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"` for now.
+  - The translator options can change what a program sees, as the options of a precompiler do: `LINKAGE`, `SYSEIB`, `LENGTH`, `SP` and `DLI` of CICS TS, `LINKAGE`, `FUNCTION`, `OPTION` and `EXECDLI` of `CICSECM` in ED (HRCORHCPRE01 to HRCORHCPRE07). Cobaltite does not take them yet.
+  - The binary fields of the EIB and the PCB are COMP, which is big-endian in both (ED 2.1, HRLHLHCLANU943).
+- **IBM MQ:** a plain `CALL`. The structures follow the binary layout of the compiler, so the native encoding differs by compiler and platform: 17, not 546, for Micro Focus COBOL on Windows (IBM MQ q091390_, q103960_). Where no manual gives the value, it is refused.
+- **OpenTP1:** Hitachi only. Its services use `PIC S9(9) COMP`, XATMI and TX use COMP-5 (3000-3-D55-A0). Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, not to the communication module of ISO, so for `CD` the dialect does choose what runs it.
+- **The communication module of ISO:** obsolete since ISO 2002; Fujitsu NetCOBOL V11.1 does not have it.
+
 ## Still open
 
 These are in [todo.md](todo.md):
@@ -73,4 +96,7 @@ These are in [todo.md](todo.md):
 - how OpenESQL chooses its database, and how `[database] kind` maps to it;
 - `COBSQL` of Micro Focus with Pro\*COBOL;
 - the options `COMP5` and `FORMAT` of Pro\*COBOL;
-- real Db2 and databases through ODBC, and the interpreters of SQL PL and T-SQL.
+- real Db2 and databases through ODBC, and the interpreters of SQL PL and T-SQL;
+- IBM MQ: first in CFG/DFD, then answered by a description, then Cobaltite's own MQI checked against a real IBM MQ;
+- the translator options of CICS, and CICS and DL/I under `CHARSET"EBCDIC"`;
+- no communication module for Hitachi and Fujitsu.

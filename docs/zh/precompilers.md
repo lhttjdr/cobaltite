@@ -1,8 +1,8 @@
-# 预编译器、编译器、方言与数据库
+# 预编译器、编译器、方言、数据库与子系统
 
-方言属于 COBOL 编译器，数据库属于预编译器。每个预编译器只对一种数据库，Micro Focus 的 OpenESQL 除外。编译器和预编译器可以自由组合。Cobaltite 把三者分开设置：`--dialect`、`--sql` 和 `[database]`。
+方言属于 COBOL 编译器，数据库属于预编译器。每个预编译器只对一种数据库，Micro Focus 的 OpenESQL 除外。编译器和预编译器可以自由组合。Cobaltite 把三者分开设置：`--dialect`、`--sql` 和 `[database]`。子系统取决于产品，而不是方言。
 
-![预编译器、编译器、方言与数据库](../precompilers.svg)
+![预编译器、编译器、方言、数据库与子系统](../precompilers.svg)
 
 ## 带 EXEC SQL 的程序怎样构建
 
@@ -57,6 +57,27 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
 - 只为让写出的 COBOL 适合某个编译器的选项，在这里大多没有意义。Pro\*COBOL 的 `COMP5` 和 `FORMAT` 目前会被拒绝；是否应该接受还待定（`docs/todo.md`，Pro\*COBOL 一节）。
 - 不给 `--sql` 时，按语句的写法识别，比如 Db2 的 rowset（[input.md](input.md)）。
 
+## 子系统：由产品决定，不由方言决定
+
+子系统不像 `EXEC SQL` 那样绑定到某一种数据库。CICS、IMS、IBM MQ 和 OpenTP1 各自只有一套由厂商定义的接口，COBOL 方言不改变调用的含义。编译器只在两处起作用：程序的字符集（`CHARSET`），以及二进制项的布局。
+
+| 程序怎样调用 | 由谁实现 | 要适配什么 |
+| --- | --- | --- |
+| `EXEC CICS`，经翻译器 | CICS TS；Enterprise Developer，同一 API 的子集 | `CHARSET`；翻译器选项 |
+| `EXEC DLI` 经翻译器，或 `CALL 'CBLTDLI'` | IMS；Enterprise Developer | 同 CICS |
+| `CALL 'MQxxx'`，没有预编译器 | IBM MQ，z/OS 和分布式系统 | 编译器的二进制布局 |
+| `CALL 'CBLDCxxx'`，以及 OpenTP1 的 `CD` | 只有日立的 OpenTP1（COBOL85、COBOL2002） | 服务用 COMP，XATMI 和 TX 用 COMP-5 |
+| ISO 的 `CD`、`SEND`、`RECEIVE` | COBOL 系统本身 | 方言：有没有这些语句 |
+
+- **CICS 和 IMS：**
+  - Enterprise Developer 自称是 IBM CICS API 的广泛子集，部分值是固定的（ED 11.0，BKMDMDINTRS007）。所以仍以 CICS TS 的手册为规范，Cobaltite 不需要设置“实现”；ED 固定的值来自[描述文件](cics.md#enterprise-developer-of-micro-focus)。
+  - 真正的差别是字符集。CICS TS 用 EBCDIC。ED 由程序的 `CHARSET` 决定，`DIALECT"ENTCOBOL"` 等主机方言会设成 `CHARSET"EBCDIC"`（HRCDRHCDIRB5）。Cobaltite 目前在 `CHARSET"EBCDIC"` 下拒绝 `EXEC CICS` 和 `EXEC DLI`。
+  - 翻译器选项会改变程序看到的结果，和预编译器的选项一样：CICS TS 的 `LINKAGE`、`SYSEIB`、`LENGTH`、`SP`、`DLI`，ED 中 `CICSECM` 的 `LINKAGE`、`FUNCTION`、`OPTION`、`EXECDLI`（HRCORHCPRE01 至 HRCORHCPRE07）。Cobaltite 还不处理它们。
+  - EIB 和 PCB 的二进制字段是 COMP，在两者中都是大端（ED 2.1，HRLHLHCLANU943）。
+- **IBM MQ：** 普通的 `CALL`。结构遵循编译器的二进制布局，所以本机编码因编译器和平台而异：Windows 上的 Micro Focus COBOL 是 17，不是 546（IBM MQ q091390_、q103960_）。手册没给出的值一律拒绝。
+- **OpenTP1：** 只有日立。服务用 `PIC S9(9) COMP`，XATMI 和 TX 用 COMP-5（3000-3-D55-A0）。日立的 `CD`、`SEND`、`RECEIVE` 属于 OpenTP1，不是 ISO 的通信模块，所以对 `CD` 而言，方言确实决定了由谁执行。
+- **ISO 的通信模块：** ISO 2002 起已废弃；富士通 NetCOBOL V11.1 没有它。
+
 ## 尚未解决
 
 这些在 [todo.md](../todo.md) 里：
@@ -64,4 +85,7 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
 - OpenESQL 怎样选择数据库，以及 `[database] kind` 怎样对应它；
 - Micro Focus 的 `COBSQL` 配合 Pro\*COBOL；
 - Pro\*COBOL 的选项 `COMP5` 和 `FORMAT`；
-- 真实的 Db2 和经 ODBC 连接的数据库，以及 SQL PL 和 T-SQL 的解释器。
+- 真实的 Db2 和经 ODBC 连接的数据库，以及 SQL PL 和 T-SQL 的解释器；
+- IBM MQ：先进 CFG/DFD，再由描述文件给出结果，然后是 Cobaltite 自己的 MQI，并以真实的 IBM MQ 核对；
+- CICS 的翻译器选项，以及 `CHARSET"EBCDIC"` 下的 CICS 和 DL/I；
+- 日立和富士通没有通信模块。
