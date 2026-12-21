@@ -331,6 +331,28 @@ Wayback Machine で（その CDX、2026-12-17）：
 
 違う数：Server Express 2.0.11 SP1 の `lrpdf6.htm` では `ARITHMETIC"MF"` が "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" とあります。ここにあるこの文のほかの 24 の写し（Net Express 4.0 から 5.1 WrapPack 1、Server Express 2.2 SP1 から 5.1 WrapPack 2、Mainframe Express 3.0、Enterprise Developer 2.1 の `HRLHLPDF603S005`、Visual COBOL 11.0 と 12.0）は 40 です。
 
+<a id="mf-cobsql"></a>
+
+## Micro Focus：COBSQL、コンパイラが動かすプリコンパイラ
+
+`PREPROCESS(cobsql)` が Pro\*COBOL とどう動くかはマニュアルに書かれており、未記載は数点だけです。2026-12-21 と 2026-12-22 に探しました。結論：[compatibility.md](compatibility.md#cobsql-of-micro-focus)。
+
+探した場所：
+
+- `reference/micro-focus/`：COBSQL のページは Visual COBOL と Enterprise Developer の全バージョン（3.0 から 12.0、日本語と英語）、日本語の Enterprise Developer 2.1 から 2.3、Net Express 3.0 から 5.1、Server Express 2.0 から 5.1、Object COBOL 4.1 にあります。リファレンスのノードの英語ページ（PREPROCESS(cobsql)、COBSQL のオプション、CSQL のメッセージ）はもとからありました。
+- COBSQL の章全体が 1 ページ（`BKDBDBCSQL`）にあるのは日本語の Enterprise Developer 2.1 から 2.3 だけです。3.0 からは章が複数のページに分かれており、それらはダウンロードしていませんでした。
+- docs-be.rocketsoftware.com の bundle `visualcobolvs_ug_120`（Visual COBOL 12.0 for Visual Studio）：2026-12-22 に `/api/bundle/<bundle>/page/<page>` で章の 13 ページを取得し、`reference/micro-focus/visual-cobol-12.0-en/` に保存しました（`sources.tsv`）。ページは COBSQL (Known Issues)、COBSQL、Setting the COBSQL Preprocessor and Compiler Directive Options、Building COBSQL Applications、Troubleshooting、Using the CP Preprocessor、Oracle Considerations、Migration and Development、Oracle 8 and Rocket COBOL、Database Access Preprocessors、Migrating Pro\*COBOL Applications to OpenESQL with ADO.NET、COBSQL の SQLCA の 2 ページです。
+- Oracle：Pro\*COBOL Developer's Guide 26ai（G44201-03、付録 F.1.4 "The COBSQL Command"）、Pro\*COBOL Getting Started, Releases 9.2 and 1.8.77 for Windows（A96113-04、2-3 と 2-4）、Programmer's Guide 10.2（3-12）と 26ai（3.5、失敗したプログラムのトランザクションはロールバックされる）。
+- 経緯：Object COBOL 4.1（1996、`fhorac.htm`、"Interface to Oracle DBMS"）がすでに COBSQL を指しています。Server Express 2.0 の COBSQLTYPE は ORACLE、SYBASE、INFORMIX-NEW で、Server Express 4.0 SP2 で ORACLE8 が加わりました。
+
+書かれていないこと：
+
+- `$SET` に UNIX の例の `==` を書けるか（`cob -C "p(cobsql) csqlt==ora …"`）。`==` は `cob` のコマンド行にしか出てきません。
+- `$SET` の Pro\*COBOL オプションと、コマンド行や `pcbcfg.cfg` のオプションとの順序：比べているページはありません。
+- COMP から COMP-5 への既定の変換が Pro\*COBOL のオプション COMP5 によるか。MAKESYN のページは述べず、KEEPCOMP のページは `comp5=yes` を挙げ、CP のページは `comp5=yes` なら MAKESYN が SQLCA を変換すると述べています。DECLARE_SECTION と MODE=ANSI にもより、これらは変換を Declare Section に限ります（wsr1742952511382）。`comp5=yes` なら BINARY の項目も変換されます（znh1742952511316）。Oracle のガイドは COBSQL では MAKESYN が「自動的に指定される」と述べ（Pro\*COBOL 26ai、F.1）、MAKESYN のページ（fcx1742952535182）の、既定では MAKESYN も NOMAKESYN も指定されないという記述と合いません。COMP5 は台帳 T0069 で調べています。
+- 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。
+- CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません。Oracle は失敗したプログラムのトランザクションをロールバックします（Pro\*COBOL 26ai、3.5）が、Cobaltite の各経路（Rust の ODPI-C、Java の JDBC、記述）がそうするかはテストしていないので、テストで確かめるまで CSTOP は拒否する予定です。
+
 ## PL/SQL：NUMBER の演算と Oracle Database Free 23.26 のエラー
 
 Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれていない、または書かれているのと違う振る舞いがあります。インタープリターはマニュアルに従い、マニュアルが黙っているところでは実測に従います。マニュアルが決めていて Oracle が違う動きをするケースには `oracle = false` を付けています（crates/cobaltite-plsql/tests/cases/number.toml）。
