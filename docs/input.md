@@ -2137,6 +2137,8 @@ How OpenESQL finds the database:
   - Net Express 3.0, OpenESQL, 7.4 Database Connections: "the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option" (dbesql.htm).
   - `DB` is "The name of the data source to connect to" (Net Express 3.0 to 4.0, Server Express 2.0 to 5.1 rhsqlo0g) and "An ODBC DSN" for the ODBC run time (HRDBRHSQLO0G of 11.0, njx1742952484881 of 12.0, also in the Linux/UNIX book of 12.0).
   - `INIT` takes no name: its values are `INIT`, `INIT=PROT` and `INIT=P`, and "you can use it with the DB and PASS SQL compiler directive options" (ibk1742952485065 of 12.0, HRDBRHSQLO0P of 8.0).
+  - `INIT=S` and `INIT=X` are refused. The Comments of ibk1742952485065 name them ("instead of using INIT, INIT=S or INIT=X"), but they are values of the `INIT` of the Db2 preprocessor, `INIT[={[PROT|P] | S | X}]`: `INIT=S` connects in shared mode as `INIT` does, and `INIT=X` "Generates a CONNECT statement in exclusive mode" (pev1742952501134 of 12.0).
+  - The syntax of the OpenESQL `INIT` has neither, in any version: ibk1742952485065, HRDBRHSQLO0P of 3.0 to 11.0, `[NO]INIT` in Server Express 4.0 SP2 dbesql.htm and 5.1 WP2 rhsqlo0p.
   - The overview page Database Connections has "INIT - to identify the data source name" and "DB - to identify the database" (GUID-CFEF4211 of 8.0 and 11.0, nbj1742952474252 of 12.0). It is the only page that says so, and `INIT` has no value with which it could name one, so the pages of the options win.
 - No directive chooses the database. `TARGETDB` only tunes for one: "Set this directive if you want to optimize performance for a specific data source", default `NOTARGETDB` (HRDBRHSQLO12; qqt1742952490982 of 12.0, which adds `PGSQL` and `PGSQLAWS`).
 - What `TARGETDB` changes: `FOR READ ONLY` is kept only with `DB2`; `AUTOFETCH` works only with `MSSQLSERVER` (HRDBRHSQLO07); `BEHAVIOR` needs `TARGETDB` of `DB2`, `ORACLE` or `MSSQLSERVER` before it (COBES0201, GUID-34A47026); `UPD_CURSOR=DYNAMIC` is an error with `ORACLE` (COBES0208, GUID-BE5DA735).
@@ -2145,10 +2147,13 @@ How OpenESQL finds the database:
   - Enterprise Developer 12.0 lists it under "SQL Compiler Directive Options - HCOSS" (rtw1742951807493) and "- HCOPG" (aod1742952786018), not in the general list (iog1742952486558), which both products share.
   - The contents of Visual COBOL 12.0, for Visual Studio and for Eclipse on Linux/UNIX, have neither `DIALECT` nor those two lists.
   - "Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server. For details, see HCO for SQL Server (HCOSS)" (rme1742952214503 of Enterprise Developer 12.0).
-- Statement prefixes (`EXEC SQL [prefix] ...`): `[NOPLAN]` is taken; `[MAINFRAME]` and `[NODIALECT]` are refused, as `DIALECT` is `NONE`.
+- Statement prefixes (`EXEC SQL [prefix] ...`) are syntax of Enterprise Developer. `[NOPLAN]` is taken as Enterprise Developer takes it with `DIALECT=NONE`; `[MAINFRAME]` and `[NODIALECT]` are refused, as `DIALECT` is `NONE`.
   - The prefixes are `[NOPLAN]`, `[MAINFRAME]` and `[NODIALECT]` (omn1742951800388, HCOSS); HCOPG has only `[MAINFRAME]` and `[NODIALECT]` (pul1742952785439).
-  - `NONE` "Supports only the [NOPLAN] statement prefix" (tko1742951800123). With `NONE`, `[MAINFRAME]` and `[NODIALECT]` "cause compilation errors"; "However, you can specify the [NOPLAN] prefix on statements of your choice" (yke1742951800539).
-  - `[NOPLAN]` keeps the statement out of the DBRM, the bind file and the stored procedures of `ACCESS` (omn1742951800388): outputs of the precompiler, which do not change what the statement does here.
+  - Both pages: "Statement prefixes must be used in conjunction with the DIALECT compiler directive option". `DIALECT` is an option of Enterprise Developer only (above), and no page of Visual COBOL has `NOPLAN` or `DIALECT`.
+  - `NONE` "Supports only the [NOPLAN] statement prefix" (tko1742951800123). With `NONE`, `[MAINFRAME]` and `[NODIALECT]` "cause compilation errors"; "However, you can specify the [NOPLAN] prefix on statements of your choice" (yke1742951800539). These pages speak of `NONE` itself, "Equivalent to not specifying DIALECT", so for `[NOPLAN]` they win over the line on dependencies.
+  - Cobaltite does not tell Visual COBOL from Enterprise Developer. No page says what Visual COBOL does with a prefix.
+  - `[NOPLAN]`: "The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time" (omn1742951800388). Its Example 1 adds the bind script of `BIND` and the stored procedures of `ACCESS`.
+  - Cobaltite writes none of these outputs, and every statement goes to the database when it runs, so a `[NOPLAN]` statement runs as the others do. This is Cobaltite's decision: no page says how a statement treated "as dynamic SQL at run time" differs in its results from the same statement without the prefix.
   - With `TARGETDB` of PostgreSQL (`POSTGRESQL`, `PGSQL`, `PGSQLAWS`, qqt1742952490982) `[NOPLAN]` is refused too: the `DIALECT` page of HCOPG lists no prefix for `NONE`, and its prefix page has no `[NOPLAN]` (ogr1742952786371, pul1742952785439). The two `DIALECT` pages differ here, and no page says which one holds for `NONE`.
 
 What `kind` decides, as planned:
@@ -2177,12 +2182,14 @@ The forms of `CONNECT` (bcj1764777205979, HRDBRHESQL07):
 | 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | disconnects |
 | 5 `CONNECT DSN conn`, 6 `CONNECT USING conn [AS name]` | the text `conn` as an ODBC connection string |
 
-- `WITH NO PROMPT` is taken and connects as the same form without the clause does. No page in any version describes it; it is only in the syntax diagrams (Server Express 2.0 to 5.1, Visual COBOL and Enterprise Developer 3.0 to 12.0).
-  - Prompting is stated only of `WITH PROMPT`: "To cause the ODBC run-time module to prompt at run-time for entry or confirmation of connection details, use CONNECT WITH PROMPT" (bcj1764777205979 of 12.0, rhesql07 of Server Express 5.1 WP2). A form without `WITH PROMPT` does not prompt.
-- `WITH PROMPT`, which forms 1, 2 and 6 may have too, is refused in every form: what it does depends on the platform, which Cobaltite does not know.
+- `WITH NO PROMPT` is taken and connects as the same form without the clause does; neither prompts. This is Cobaltite's decision: no page in any version describes `WITH NO PROMPT`, nor says whether a form without `WITH PROMPT` prompts. The clause is only in the syntax diagrams (Server Express 2.0 to 5.1, Visual COBOL and Enterprise Developer 3.0 to 12.0).
+  - Prompting is stated only of `WITH PROMPT`: "To cause the ODBC run-time module to prompt at run-time for entry or confirmation of connection details, use CONNECT WITH PROMPT" (bcj1764777205979 of 12.0, rhesql07 of Server Express 5.1 WP2).
+  - The explicit `NO` hints that the default could differ, as ODBC itself has a mode that prompts only for missing details. No OpenESQL page says what a form without the clause asks of the driver.
+  - The sample connect.app of Net Express 3.0 and 3.1 (dbesql.htm) shows a dialog only in its fifth test, after "Four tests which perform connects and disconnects using a variety of syntax options"; the page does not say which syntax each test uses.
+- `WITH PROMPT`, which forms 1, 2 and 6 may have too, is refused in every form. The manuals leave its effect to the platform: a dialog of the ODBC run time on Windows, "no effect" on UNIX in Server Express 2.0 to 4.0, and nothing said for UNIX in Server Express 5.1 and the Linux/UNIX book of Visual COBOL 12.0. Cobaltite does not pick one platform's rule.
   - On Windows the ODBC run time prompts, a dialog (the sentence above).
   - "The WITH PROMPT option has no effect in a UNIX environment" (Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0, dbembe.htm). Server Express 5.1 and the Linux/UNIX book of Visual COBOL 12.0 have the same syntax without that note.
-  - With Oracle OCI, "WITH PROMPT parameter on CONNECT statement (not available on UNIX)" is among what is not supported (Net Express 4.0 to 5.1 WP1, dbesql.htm).
+  - With Oracle OCI, "WITH PROMPT parameter on CONNECT statement (not available on UNIX)" is among what is not supported (dbesql.htm of Net Express 5.0, 5.0 WS3, 5.1 WP1 and 6.0, and of Server Express 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2, 5.0 and 5.1 WP2). Net Express 4.0 has the item without "(not available on UNIX)".
   - "The CONNECT WITH PROMPT syntax is not supported for applications compiled with SQL(DBMAN=ADO)" (bcj1764777205979).
 - `CONNECT RESET` takes `CURRENT`, `DEFAULT` or `ALL`, which the page lists for `name`; another name is refused, though the page says "Resets (disconnects) the specified connection".
 - `RETURNING :out` gets the connection string which the driver gives back.
