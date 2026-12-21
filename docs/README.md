@@ -9,7 +9,7 @@ Related: [README](../README.md) · [compatibility](compatibility.md) · [todo](t
 ## 1. Start
 
 - [README](../README.md): what Cobaltite does, the dialects, the command line, the crates and the tests.
-- [Architecture](../README.md#architecture): the whole system in six layers ([diagram](architecture.svg)).
+- [Architecture](architecture.md): the whole system in six layers, and the processing pipeline of a source.
 
 ## 2. Using
 

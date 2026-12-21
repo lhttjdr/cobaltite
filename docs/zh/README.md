@@ -243,9 +243,9 @@ vim.lsp.enable("cobaltite")
 
 ## 架构
 
-![全体架构图](architecture.svg)
+![全体架构图](../architecture.svg)
 
-[docs/architecture.svg](architecture.svg) 分六层展示整个系统：前端、解析、分析、执行与翻译、程序使用的子系统，以及替身：没有中间件和数据库时代替它们的 Cobaltite 组件。最下方的虚线区域是 Cobaltite 之外的部分：各种数据库。
+[docs/architecture.svg](../architecture.svg) 分六层展示整个系统：前端、解析、分析、执行与翻译、程序使用的子系统，以及替身：没有中间件和数据库时代替它们的 Cobaltite 组件。最下方的虚线区域是 Cobaltite 之外的部分：各种数据库。
 
 - 解释器在没有真实中间件的情况下执行 `EXEC CICS`、IMS 的 DL/I、通信模块和 `EXEC SQL`。中间件本应返回的内容来自输入描述；SQL 也可以交给 Oracle 数据库，过程 SQL（Oracle 的 PL/SQL，以后还有 Db2 的 SQL PL 和 T-SQL）也可以交给 Cobaltite 对应语言的解释器：它代替数据库中执行该语言的引擎，并以真实的数据库核对。
 - 实线箭头表示调用或使用，虚线箭头通向外部数据库。
@@ -299,7 +299,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ### 1. 入门
 
 - [README](#cobaltite)：Cobaltite 做什么、方言、命令行、crate 和测试。
-- [架构](#架构)：整个系统的六层结构（[图](../architecture.svg)）。
+- [架构](architecture.md)：整个系统的六层结构，以及源码的处理流水线。
 
 ### 2. 使用
 

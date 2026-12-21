@@ -2,6 +2,8 @@
 
 本页说明 Cobaltite 的构成：整个系统的分层，以及源码经过的各个阶段。
 
+相关：[README](README.md#架构) · [input](input.md) · [graph-export](graph-export.md) · [java](java.md) · [native](native.md) · [文档目录](README.md#文档目录)
+
 ## 分层
 
 ![全体架构图](../architecture.svg)

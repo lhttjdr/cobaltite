@@ -2,6 +2,8 @@
 
 This page shows how Cobaltite is built: the layers of the whole system, and the stages which a source goes through.
 
+Related: [README](../README.md#architecture) · [input](input.md) · [graph-export](graph-export.md) · [java](java.md) · [native](native.md) · [all docs](README.md)
+
 ## The layers
 
 ![Overall architecture](architecture.svg)

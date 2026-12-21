@@ -243,9 +243,9 @@ VS Code 用には、これを起動する拡張機能が [apps/cobaltite-vscode]
 
 ## アーキテクチャ
 
-![全体アーキテクチャ](architecture.svg)
+![全体アーキテクチャ](../architecture.svg)
 
-[docs/architecture.svg](architecture.svg) はシステム全体を 6 層で示します：フロントエンド、解析、分析、実行と翻訳、プログラムが使うサブシステム、そして代役、つまりミドルウェアやデータベースがないときにその代わりをする Cobaltite の部品です。最下部の破線の領域は Cobaltite の外にあるもの、つまりデータベースです。
+[docs/architecture.svg](../architecture.svg) はシステム全体を 6 層で示します：フロントエンド、解析、分析、実行と翻訳、プログラムが使うサブシステム、そして代役、つまりミドルウェアやデータベースがないときにその代わりをする Cobaltite の部品です。最下部の破線の領域は Cobaltite の外にあるもの、つまりデータベースです。
 
 - インタープリターは `EXEC CICS`、IMS の DL/I、通信モジュール、`EXEC SQL` を本物のミドルウェアなしで実行します。ミドルウェアが返すはずのものは入力の記述から来ます。SQL は Oracle データベースにも、手続き型 SQL（Oracle の PL/SQL、のちに Db2 の SQL PL と T-SQL）は Cobaltite のその言語のインタープリターにも渡せます。これはデータベースのエンジンの代わりをし、本物のデータベースと照合されます。
 - 実線の矢印は呼び出し・使用、破線の矢印は外部データベースへの経路を表します。
@@ -299,7 +299,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ### 1. はじめに
 
 - [README](#cobaltite)：Cobaltite が何をするか、方言、コマンドライン、クレート、テスト。
-- [アーキテクチャ](#アーキテクチャ)：システム全体の 6 層構成（[図](../architecture.svg)）。
+- [アーキテクチャ](architecture.md)：システム全体の 6 層構成と、ソースの処理パイプライン。
 
 ### 2. 使い方
 

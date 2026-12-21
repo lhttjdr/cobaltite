@@ -2,6 +2,8 @@
 
 このページは Cobaltite の構成を示します。システム全体の層と、ソースが通る段階です。
 
+関連：[README](README.md#アーキテクチャ) · [input](input.md) · [graph-export](graph-export.md) · [java](java.md) · [native](native.md) · [文書の目次](README.md#文書の目次)
+
 ## 層
 
 ![全体アーキテクチャ](../architecture.svg)
