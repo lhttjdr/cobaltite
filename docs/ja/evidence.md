@@ -637,7 +637,15 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - UPDATE の WHERE 句で、それぞれの型としてバインドした RAW、DATE、BOOLEAN の変数はその行を見つけます。
   - DATE や RAW を RETURNING で DATE や RAW の変数に入れると、テキストとして返してから変換します。
   - 答えを使うときは値がテキストで渡り、同じように変数に入ります（blocks_of_pl_sql_by_the_interpreter）。
-- **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。
+- **SQL のコンパイルのエラー**（2026-12-21 に Oracle Free 23.26.4 で実測）。ケースは sql.toml にあります。Oracle はこれらのエラーをエラー・メッセージの位置と文面で報告しますが、DBMS_SQL は一部を別の位置や別の文面で報告します。インタープリターは Oracle の行、列、メッセージを使います。
+  - ORA-00942：SELECT、INSERT、UPDATE、DELETE のいずれも表名の位置に `PL/SQL: ORA-00942: table or view does not exist`。DBMS_SQL も表名の位置ですが、`"COBALTITE"."NO_SUCH_T"` と書きます。
+  - ORA-00932：`expression is of data type X, which is incompatible with expected data type Y` で、DBMS_SQL のかっこ内の式はありません。比較では比較の位置（`=`、`<`、`IN`、`BETWEEN`、`D = N + 1`、`1 = (SELECT D ...)`、CASE WHEN も同じ）に、UPDATE の SET 句では DBMS_SQL と同じく式の位置に出ます。
+  - ORA-00904、ORA-00984、ORA-00918 は DBMS_SQL と同じく名前か列の位置、ORA-22848 は BLOB 列の位置、ORA-00934 はグループ関数の位置、ORA-01790 は最初の問合せの列の位置、ORA-01789 は SELECT の位置、INSERT の ORA-00947 と ORA-00913 は VALUES か表の位置（副問合せはその SELECT の位置）、ORA-00909 は関数の位置、ORA-00925 は表の位置、ORA-00928 は引数の位置、ORA-00911 は `#` の位置、ORA-02000 と ORA-00903 はセミコロンの位置です。
+  - FROM のない SELECT INTO の ORA-00923 は、ターゲットの後ろにトークンがあればその位置（`SELECT N INTO v PLSQL_T` と `SELECT N INTO v NOFROM PLSQL_T`）、ターゲットの後にトークンがなければ名前の位置に ORA-00904 です。
+  - ORA-00936 は式が欠けているセミコロンかトークンの位置です。INTO の後で FROM の前の ORA-00936 と ORA-00907 は INTO の位置です。INTO を除いた文面では DBMS_SQL が FROM を指すためです（`SELECT N, INTO v`、`SELECT COUNT(* INTO v FROM ...`）。
+  - ORA-03047 と ORA-03049 はそのトークンまでの文を書かれたまま引用し、最初の語は大文字です。長いときは `...` の後に最後の 30 文字を、語の途中で切らずに付けます：`...n into v from PLSQL_T whr `（26 文字）、`...n into v from PLSQL_T where n `（30 文字）、`SELECT 1 from dual whr `（`...` なし）。
+  - GROUP BY の ORA-00979 と ORA-00937 は Oracle が実行時に ORA-06512 で発生させるもので、ORA-06550 ではありません。DBMS_SQL は解析で拒否するため、インタープリターは文を実行させ、データベースが発生させます。
+  - 拒否するもの：どのページにもないその他のコンパイルのエラー。CREATE PACKAGE の ORA-03047 と ORA-03049（その文面は複数の宣言から来ており、文の元のテキストではないため）。
 
 <a id="plsql-cursors"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのカーソルと動的 SQL

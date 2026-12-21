@@ -1574,9 +1574,11 @@ ROLLBACK, SAVEPOINT, LOCK TABLE, SET TRANSACTION) goes, with `connect`, to the d
 it goes to the answers of the description of the input; a statement without an answer is refused.
 
 - With a database, the database parses each statement when the block is compiled, as Oracle does: a
-  name of PL/SQL in it which is no column becomes a bind variable (LR 23, Appendix B); ORA-00904 of
-  another name is the error of the compilation. Other errors of the compilation are refused, as
-  Oracle tells them at another place than the database tells the interpreter
+  name of PL/SQL in it which is no column becomes a bind variable (LR 23, Appendix B); errors of the
+  compilation of SQL, such as ORA-00904, ORA-00942 and ORA-00932 and the syntax errors ORA-00936,
+  ORA-00907, ORA-00923, ORA-03047 and ORA-03049, are given with Oracle's line, column and message;
+  ORA-00979 and ORA-00937 are raised at execution, as Oracle raises them. Other errors of the
+  compilation, which no page explains, are refused
   ([evidence.md](evidence.md#plsql-static-sql)).
 - With answers, an answer is found by the text of the statement as the block has it, with the names
   of the host variables, and by `with`. A query gets `rows`; INSERT, UPDATE, DELETE and MERGE need

@@ -636,7 +636,15 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - UPDATE 的 WHERE 子句中按相应类型绑定的 RAW、DATE 和 BOOLEAN 变量能找到该行。
   - 把 DATE 或 RAW RETURNING 到 DATE 或 RAW 变量时，以文本返回值再转换。
   - 用答案时值以文本给出，并以同样方式放入变量（blocks_of_pl_sql_by_the_interpreter）。
-- **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。
+- **SQL 的编译错误**（2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 sql.toml。Oracle 按错误消息里的位置和文面报告这些错误，而 DBMS_SQL 有些报在别处或另有文面；解释器采用 Oracle 的行、列和消息。
+  - ORA-00942：SELECT、INSERT、UPDATE 和 DELETE 都在表名处报 `PL/SQL: ORA-00942: table or view does not exist`。DBMS_SQL 也报在表名处，但写作 `"COBALTITE"."NO_SUCH_T"`。
+  - ORA-00932：`expression is of data type X, which is incompatible with expected data type Y`，不带 DBMS_SQL 的括号内表达式。在比较中报在比较处（`=`、`<`、`IN`、`BETWEEN`，`D = N + 1`、`1 = (SELECT D ...)` 和 CASE WHEN 也一样）；在 UPDATE 的 SET 子句中与 DBMS_SQL 一样报在表达式处。
+  - ORA-00904、ORA-00984 和 ORA-00918 与 DBMS_SQL 一样报在名字或列处；ORA-22848 报在 BLOB 列处；ORA-00934 报在组函数处；ORA-01790 报在第一查询的列处，ORA-01789 报在 SELECT 处；INSERT 的 ORA-00947 和 ORA-00913 报在 VALUES 或表处（子查询的报在其 SELECT 处）；ORA-00909 报在函数处；ORA-00925 报在表处；ORA-00928 报在实参处；ORA-00911 报在 `#` 处；ORA-02000 和 ORA-00903 报在分号处。
+  - 没有 FROM 的 SELECT INTO 的 ORA-00923，目标之后还有记号时报在该记号处（`SELECT N INTO v PLSQL_T` 和 `SELECT N INTO v NOFROM PLSQL_T`）；目标之后没有记号时是名字处的 ORA-00904。
+  - ORA-00936 报在缺少表达式的分号或记号处；INTO 之后、FROM 之前，ORA-00936 和 ORA-00907 报在 INTO 处，因为去掉 INTO 的文本让 DBMS_SQL 指向 FROM（`SELECT N, INTO v`、`SELECT COUNT(* INTO v FROM ...`）。
+  - ORA-03047 和 ORA-03049 引用到该记号为止按原文书写的语句，第一个词大写；超过时在 `...` 后给最后 30 个字符，且不拆开一个词：`...n into v from PLSQL_T whr `（26 个字符）、`...n into v from PLSQL_T where n `（30 个）、`SELECT 1 from dual whr `（没有 `...`）。
+  - GROUP BY 的 ORA-00979 和 ORA-00937 是 Oracle 在执行时用 ORA-06512 引发的，不是 ORA-06550；DBMS_SQL 在解析时拒绝，所以解释器让语句执行，由数据库引发。
+  - 拒绝：手册没有说明的其余编译错误；CREATE PACKAGE 中的 ORA-03047 和 ORA-03049，因为它的文本来自不止一个声明，不是该语句的原文。
 
 <a id="plsql-cursors"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的游标和动态 SQL

@@ -735,6 +735,264 @@ fn first_word(text: &str) -> String {
     }
 }
 
+/// What a compile error of a statement of SQL is, from what DBMS_SQL tells of it: the error
+/// which Oracle Database Free 23.26.4 tells when the block is compiled, or that it is not told
+/// at the compilation but at the execution (measured).
+enum SqlCompile {
+    Compile { at: Pos, message: String },
+    Defer,
+    Refuse,
+}
+
+/// The first line of a message of Oracle, which is what ORA-06550 quotes.
+fn first_line(message: &str) -> &str {
+    message.lines().next().unwrap_or_default()
+}
+
+/// Whether a token is a comparison of an expression, where Oracle tells ORA-00932 (measured:
+/// `=`, `<`, `IN` and `BETWEEN`, while a comparison in the WHERE clause points at it and one
+/// of the SET clause of an UPDATE at the expression).
+fn is_comparison(kind: &Kind) -> bool {
+    matches!(kind, Kind::Symbol("=" | "<>" | "!=" | "~=" | "^=" | "<" | ">" | "<=" | ">="))
+        || matches!(kind, Kind::Word(w) if w == "IN" || w == "BETWEEN" || w == "LIKE")
+}
+
+/// Whether the token `j` is in the expression of a SET clause of an UPDATE and not in its WHERE
+/// clause, where Oracle tells ORA-00932 at the expression itself (measured).
+fn in_update_set(q: &SqlStatement, j: usize) -> bool {
+    if q.kind != SqlKind::Update {
+        return false;
+    }
+    let mut depth = 0i32;
+    let mut in_set = false;
+    for (i, t) in q.tokens.iter().enumerate() {
+        if i == j {
+            return in_set;
+        }
+        match &t.kind {
+            Kind::Symbol("(") => depth += 1,
+            Kind::Symbol(")") => depth -= 1,
+            Kind::Word(w) if depth == 0 && w == "SET" => in_set = true,
+            Kind::Word(w) if depth == 0 && w == "WHERE" => in_set = false,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The comparison of an expression: the nearest before the token which DBMS_SQL points at,
+/// which is the right operand of the comparison, or inside a subquery which is one (measured:
+/// `D = 1`, `1 = D`, `D = N + 1`, `1 = (SELECT D ...)`, `D IN (1)`, `D BETWEEN 1 AND 2`).
+fn comparison_before(q: &SqlStatement, j: usize) -> Option<Pos> {
+    (0..j).rev().find(|&i| is_comparison(&q.tokens[i].kind)).map(|i| q.tokens[i].at)
+}
+
+/// The token INTO of the INTO clause of a SELECT, whose range starts at BULK COLLECT or INTO.
+fn into_token(q: &SqlStatement) -> Option<Pos> {
+    let r = q.into.as_ref()?;
+    (r.start..r.end)
+        .find(|&i| matches!(&q.tokens[i].kind, Kind::Word(w) if w == "INTO"))
+        .or(Some(r.start))
+        .and_then(|i| q.tokens.get(i))
+        .map(|t| t.at)
+}
+
+/// Whether a SELECT has a FROM at its top level after the INTO clause: without one Oracle
+/// tells ORA-00923 at the token after the targets (measured: `SELECT N INTO v PLSQL_E` and
+/// `SELECT N INTO v NOFROM PLSQL_E`), while with no token after them it tells ORA-00904 at
+/// the name (measured: `SELECT N INTO v`).
+fn from_after_into(q: &SqlStatement, from: usize) -> bool {
+    let mut depth = 0i32;
+    for t in &q.tokens[from..] {
+        match &t.kind {
+            Kind::Word(w) if depth == 0 && w == "FROM" => return true,
+            Kind::Symbol("(") => depth += 1,
+            Kind::Symbol(")") => depth -= 1,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The byte which the line and column of `p` are in `source`, if any.
+fn source_byte(source: &str, p: Pos) -> Option<usize> {
+    let (mut line, mut column) = (1u32, 1u32);
+    for (i, c) in source.char_indices() {
+        if line == p.line && column == p.column {
+            return Some(i);
+        }
+        if c == '\n' {
+            line += 1;
+            column = 1;
+        } else {
+            column += 1;
+        }
+    }
+    if line == p.line && column == p.column {
+        Some(source.len())
+    } else {
+        None
+    }
+}
+
+/// The text which Oracle quotes before the token where a statement has a syntax error: the
+/// statement as it is written, with its first word in upper case, and the last 30 characters
+/// after "..." when it is longer (measured on Oracle Free 23.26.4: `SELECT 1 from dual whr `,
+/// and `...n into v from PLSQL_E where n ` for the same statement with INTO).
+fn source_context(source: &str, from: Pos, to: Pos) -> Option<String> {
+    let a = source_byte(source, from)?;
+    let b = source_byte(source, to)?;
+    if b < a {
+        return None;
+    }
+    let raw = &source[a..b];
+    let mut out = String::new();
+    let mut first = true;
+    for c in raw.chars() {
+        let word = c.is_alphanumeric() || matches!(c, '_' | '$' | '#');
+        if first && word {
+            out.extend(c.to_uppercase());
+        } else {
+            first = false;
+            out.push(c);
+        }
+    }
+    let chars: Vec<char> = out.chars().collect();
+    if chars.len() > 30 {
+        // Oracle keeps the last 30 characters, but starts at the beginning of a token when the
+        // cut would be inside one (measured: "...n into v from PLSQL_E whr " has 26 characters
+        // because "select" would make 33, while "...n into v from PLSQL_E where n " has 30).
+        let mut start = chars.len() - 30;
+        while start > 0 && !chars[start - 1].is_whitespace() {
+            start += 1;
+        }
+        while start < chars.len() && chars[start].is_whitespace() {
+            start += 1;
+        }
+        Some(format!("...{}", chars[start..].iter().collect::<String>()))
+    } else {
+        Some(out)
+    }
+}
+
+/// ORA-00932 of DBMS_SQL has the expression in parentheses, as `expression (1)` or
+/// `expression ("PLSQL_E"."N"+1)`; Oracle drops it (measured on Oracle Free 23.26.4).
+fn without_expression_name(message: &str) -> String {
+    if let Some(a) = message.find("expression (") {
+        if let Some(b) = message[a..].find(") is of ") {
+            let mut out = String::from(&message[..a]);
+            out.push_str("expression");
+            out.push_str(&message[a + b + 1..]);
+            return out;
+        }
+    }
+    message.to_string()
+}
+
+/// What the PL/SQL compiler tells of an error of a statement of SQL when the block is compiled.
+/// Oracle Database Free 23.26.4 tells these at the place and with the message of the manual
+/// messages of ORA, while DBMS_SQL tells some at another place and with another text (measured);
+/// the others, which no page explains, are refused.
+fn map_sql_compile_error(
+    q: &SqlStatement,
+    text_len: usize,
+    offsets: &[Option<usize>],
+    code: i32,
+    message: &str,
+    offset: usize,
+    source: Option<&str>,
+) -> SqlCompile {
+    // GROUP BY and not a single group: Oracle tells them at the execution with ORA-06512, not
+    // at the compilation with ORA-06550 (measured on Oracle Free 23.26.4).
+    if code == 979 || code == 937 {
+        return SqlCompile::Defer;
+    }
+    let known = matches!(
+        code,
+        903 | 904 | 907 | 909 | 911 | 913 | 918 | 923 | 925 | 928 | 932 | 934 | 936 | 942 | 947 | 984 | 1789 | 1790 | 2000 | 22848 | 3047 | 3049
+    );
+    if !known {
+        return SqlCompile::Refuse;
+    }
+    // A SELECT INTO without FROM: Oracle tells ORA-00923 at the token after the targets when
+    // there is one (measured: SELECT N INTO v PLSQL_E and SELECT N INTO v NOFROM PLSQL_E),
+    // while DBMS_SQL sees ORA-00904 or ORA-00923 at another token.
+    if code == 904 || code == 923 {
+        if let Some(r) = q.into.as_ref() {
+            if q.kind == SqlKind::Select
+                && q.tokens.get(r.end).is_some()
+                && !from_after_into(q, r.end)
+            {
+                return SqlCompile::Compile {
+                    at: q.tokens[r.end].at,
+                    message: "ORA-00923: FROM keyword not found where expected".into(),
+                };
+            }
+        }
+    }
+    let j = if offset >= text_len {
+        None
+    } else {
+        offsets
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.is_some_and(|o| o <= offset))
+            .map(|(i, _)| i)
+            .last()
+    };
+    let mut at = j.and_then(|i| q.tokens.get(i)).map_or(q.end, |t| t.at);
+    let base = first_line(message);
+    let mut msg = base.to_string();
+    match code {
+        942 => msg = "ORA-00942: table or view does not exist".into(),
+        932 => {
+            msg = without_expression_name(base);
+            if let Some(i) = j {
+                if !in_update_set(q, i) {
+                    if let Some(p) = comparison_before(q, i) {
+                        at = p;
+                    }
+                }
+            }
+        }
+        // A missing expression or right parenthesis which DBMS_SQL sees at the FROM which the
+        // text without INTO now has there: Oracle tells it at INTO (measured: SELECT N, INTO v
+        // FROM ... and SELECT COUNT(* INTO v FROM ...).
+        936 | 907 => {
+            if let (Some(r), Some(i)) = (q.into.as_ref(), j) {
+                if i == r.end {
+                    if let Some(p) = into_token(q) {
+                        at = p;
+                    }
+                }
+            }
+        }
+        3047 | 3049 => {
+            let Some(src) = source else {
+                return SqlCompile::Refuse;
+            };
+            let Some(i) = j else {
+                return SqlCompile::Refuse;
+            };
+            let Some(first) = q.tokens.first() else {
+                return SqlCompile::Refuse;
+            };
+            let Some(to) = q.tokens.get(i) else {
+                return SqlCompile::Refuse;
+            };
+            let Some(ctx) = source_context(src, first.at, to.at) else {
+                return SqlCompile::Refuse;
+            };
+            let Some((head, _)) = base.split_once(" following '") else {
+                return SqlCompile::Refuse;
+            };
+            msg = format!("{head} following '{ctx}'");
+        }
+        _ => {}
+    }
+    SqlCompile::Compile { at, message: msg }
+}
+
 /// A name of PL/SQL in a statement of SQL, which is a bind variable if it is no column: its
 /// tokens from `start` to `end`, and the name.
 #[derive(Clone, Debug)]
@@ -1810,6 +2068,9 @@ struct Checker<'m, 's, 'a> {
     /// A package body: a subprogram of its specification without a body is PLS-00323, not
     /// PLS-00328 as a forward declaration of a block (measured).
     package_body: bool,
+    /// The text of the block or subprogram, for the errors whose message quotes the statement
+    /// as Oracle does (ORA-03047 and ORA-03049, measured).
+    source: Option<String>,
 }
 
 /// What a RETURN statement is inside: the anonymous block, a procedure, or a function with the
@@ -2349,7 +2610,8 @@ impl<'a> Checker<'_, '_, 'a> {
             .map(|(p, t)| Variable { name: p.name.text.clone(), data_type: t.clone(), value: Value::Null, constant: true, not_null: false, at: p.name.at })
             .collect();
         self.m.frames.push(Frame { variables, ..Frame::default() });
-        let _ = self.check_query(query, at, at);
+        let start = query.tokens.first().map_or(at, |t| t.at);
+        let _ = self.check_query(query, at, start);
         self.m.frames.pop();
         self.m.frames.last_mut().unwrap().cursors.push(CursorDecl { name: name.text.clone(), at, params: params.to_vec(), param_types, state: CursorState::default() });
     }
@@ -3178,19 +3440,20 @@ impl<'a> Checker<'_, '_, 'a> {
                             continue;
                         }
                     }
-                    // Others Oracle tells at another place than DBMS_SQL, and with another
-                    // message (measured: ORA-00942 two columns after the name of the table,
-                    // without the name), which no page explains.
-                    if code != 904 {
-                        self.refuse(format!(
-                            "ORA-{code:05} of a statement of SQL when the block is compiled (line {}, column {}), which Oracle Database Free 23.26.4 tells at another place and with another message than DBMS_SQL (measured), and which no page explains",
-                            statement.line, statement.column
-                        ));
-                        return;
+                    match map_sql_compile_error(q, text.len(), &offsets, code, &message, offset, self.source.as_deref()) {
+                        SqlCompile::Compile { at, message } => {
+                            self.errors.push(Compiled { at, pls: 0, message: format!("PL/SQL: {message}"), then: ignored });
+                            return;
+                        }
+                        SqlCompile::Defer => break,
+                        SqlCompile::Refuse => {
+                            self.refuse(format!(
+                                "ORA-{code:05} of a statement of SQL when the block is compiled (line {}, column {}), which Oracle Database Free 23.26.4 tells at another place and with another message than DBMS_SQL (measured), and which no page explains",
+                                statement.line, statement.column
+                            ));
+                            return;
+                        }
                     }
-                    let line = message.lines().next().unwrap_or_default();
-                    self.errors.push(Compiled { at: q.tokens[at].at, pls: 0, message: format!("PL/SQL: {line}"), then: ignored });
-                    return;
                 }
             }
         }
@@ -3217,7 +3480,8 @@ impl<'a> Checker<'_, '_, 'a> {
         }
         let iter_type = match control {
             CursorControl::Query(q, _) => {
-                let Some(r) = self.check_query(q, s.at, s.at) else { return true };
+                let start = q.tokens.first().map_or(s.at, |t| t.at);
+                let Some(r) = self.check_query(q, s.at, start) else { return true };
                 let columns = match self.m.sql.describe(&r.text) {
                     Ok(c) => c,
                     Err(Failed::Refused(why)) => {
@@ -3367,16 +3631,20 @@ impl<'a> Checker<'_, '_, 'a> {
                             continue;
                         }
                     }
-                    if code != 904 {
-                        self.refuse(format!(
-                            "ORA-{code:05} of a statement of SQL when the block is compiled (line {}, column {}), which Oracle Database Free 23.26.4 tells at another place and with another message than DBMS_SQL (measured), and which no page explains",
-                            statement.line, statement.column
-                        ));
-                        return None;
+                    match map_sql_compile_error(q, text.len(), &offsets, code, &message, offset, self.source.as_deref()) {
+                        SqlCompile::Compile { at, message } => {
+                            self.errors.push(Compiled { at, pls: 0, message: format!("PL/SQL: {message}"), then: ignored });
+                            return None;
+                        }
+                        SqlCompile::Defer => break,
+                        SqlCompile::Refuse => {
+                            self.refuse(format!(
+                                "ORA-{code:05} of a statement of SQL when the block is compiled (line {}, column {}), which Oracle Database Free 23.26.4 tells at another place and with another message than DBMS_SQL (measured), and which no page explains",
+                                statement.line, statement.column
+                            ));
+                            return None;
+                        }
                     }
-                    let line = message.lines().next().unwrap_or_default();
-                    self.errors.push(Compiled { at: q.tokens[at].at, pls: 0, message: format!("PL/SQL: {line}"), then: ignored });
-                    return None;
                 }
             }
         }
@@ -3685,7 +3953,8 @@ impl<'a> Checker<'_, '_, 'a> {
                                         cursor[0].at.line, cursor[0].at.column
                                     ));
                                 } else {
-                                    let r = self.check_query(q, s.at, s.at);
+                                    let start = q.tokens.first().map_or(s.at, |t| t.at);
+                                    let r = self.check_query(q, s.at, start);
                                     if let (Some(row), Some(r)) = (&strong, &r) {
                                         if r.columns.is_empty() {
                                             self.refuse(format!(
@@ -7392,7 +7661,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 described: HashMap::new(),
             };
             {
-                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: false };
+                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: false, source: Some(source.clone()) };
                 c.subprogram_body(&sub);
                 if let Some(why) = c.refused {
                     return Err(Failed::Refused(why));
@@ -7536,7 +7805,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         described: HashMap::new(),
     };
     {
-        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: true };
+        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: true, source: None };
         c.block(&block, None);
         if let Some(why) = c.refused {
             return Err(Failed::Refused(why));
@@ -7748,7 +8017,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);
-    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: false };
+    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: false, source: Some(text.to_string()) };
     c.block(&block, None);
     if let Some(why) = c.refused {
         return Err(Failed::Refused(why));
