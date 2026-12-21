@@ -116,9 +116,11 @@ pub trait Commands: Executes {
         // SYSIDERR there, so its byte 3 is EIBRESP, as for every condition without one ("byte 3 of
         // EIBRCODE has the same value as EIBRESP", the note of EIBRCODE). For a SYSIDERR which the
         // description gives for another cause, figure 5 has other values, which it does not tell.
+        // X'0800', "no session available, all sessions are out of service, or released, or being
+        // quiesced", under X'08..', "sysid is not available", for a link which is out of service.
         if condition == "SYSIDERR" && found_row(c.function[0], condition) {
-            if self.undefined_system(c)? {
-                code[1] = 0x0c;
+            if let Some(bytes) = self.unavailable_system(c)? {
+                code[1..3].copy_from_slice(&bytes);
             } else if self.program_uses("EIBRCODE") {
                 return wrong(format!(
                     "not supported: SYSIDERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 5 of EIBRCODE in the API reference), which the description does not give: {}",
@@ -154,8 +156,18 @@ pub trait Commands: Executes {
     /// A name which is "neither the local system nor a remote system that is defined by a
     /// CONNECTION or IPCONN definition" is SYSIDERR (dfhp4_read, dfhp4_write), with RESP2 130 for
     /// the commands for files, 4 for READQ TS and WRITEQ TS, 18 for LINK, "The SYSID specified
-    /// cannot be found in the intersystem table" (dfhp4_link), and none for the others. A system
-    /// which `cics.systems` describes would get the command shipped to it, which is not done.
+    /// cannot be found in the intersystem table" (dfhp4_link), and none for the others.
+    ///
+    /// A system which `cics.systems` describes gets the commands for its files and queues shipped
+    /// to it, with "any of the exception conditions for the command that can occur if the resource
+    /// is local" (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping exception
+    /// conditions", p. 253); START is only written. If "The link to the remote system is out of
+    /// service" (the same page), it is SYSIDERR: RESP2 130 for files, where "SYSIDERR also occurs
+    /// when the link to the remote system is closed" (dfhp4_read, dfhp4_write, dfhp4_delete), 4 for
+    /// READQ TS and WRITEQ TS, of which "The link to the remote system is closed" is one case
+    /// (dfhp4_readqts, dfhp4_writeqts), 28 for LINK, "The remote system specified by SYSID is not
+    /// in service" (dfhp4_link), and none for the others (dfhp4_deleteqts, dfhp4_writeqtd,
+    /// dfhp4_start, dfhp4_cancel).
     fn on_this_system(&self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
         use CicsCommand::*;
         let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(None) };
@@ -167,30 +179,67 @@ pub trait Commands: Executes {
             return Ok(None);
         }
         needs_lengths(c)?;
-        if cics.is_some_and(|x| x.systems.iter().any(|s| s.name == sysid)) {
-            return wrong(format!(
-                "not supported: SYSID('{sysid}'), a remote system which `cics.systems` describes, as commands are not shipped to another system: {}",
-                c.text
-            ));
-        }
-        let resp2 = match c.command {
-            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => 130,
-            ReadTs | WriteTs => 4,
-            Link => 18,
+        let system = cics.and_then(|x| x.systems.iter().find(|s| s.name == sysid));
+        let resp2 = match (c.command, system) {
+            (_, Some(s)) if !s.out_of_service => {
+                return match c.command {
+                    Link => wrong(format!(
+                        "not supported: LINK with SYSID('{sysid}'), a remote system which `cics.systems` describes, which would run the program there as the server of a distributed program link: {}",
+                        c.text
+                    )),
+                    Cancel => wrong(format!(
+                        "not supported: CANCEL with SYSID('{sysid}'), a remote system which `cics.systems` describes, as the description does not tell which START requests that system has: {}",
+                        c.text
+                    )),
+                    Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse | ReadTs | WriteTs
+                    | DeleteTs | ReadTd | WriteTd | DeleteTd | Start => Ok(None),
+                    _ => wrong(format!("not supported: SYSID of EXEC CICS {}, which is not shipped: {}", c.command.name(), c.text)),
+                };
+            }
+            // "Provided that the remote system is directly connected to this CICS system, and that
+            // you specify the NOCHECK option on the START command, you can arrange for the request
+            // to be queued locally", by LOCALQ(YES) or the exits XISLCLQ and XISQLCL
+            // (Intercommunication Guide 5.3, "Local queuing of START commands", p. 59).
+            (Start, Some(_)) if has(c, "NOCHECK") => {
+                return wrong(format!(
+                    "not supported: START NOCHECK to SYSID('{sysid}'), whose link is out of service, as the description does not tell whether the request is queued locally (LOCALQ, XISLCLQ, XISQLCL) or ends with SYSIDERR: {}",
+                    c.text
+                ));
+            }
+            (Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse, _) => 130,
+            (ReadTs | WriteTs, _) => 4,
+            (Link, None) => 18,
+            (Link, Some(_)) => 28,
             // The pages of DELETEQ TS, of the commands for transient data and of CANCEL give no
             // RESP2 for SYSIDERR; those of START, 1 and 2, are for routing and CHANNEL.
-            DeleteTs | ReadTd | WriteTd | DeleteTd | Start | Cancel => 0,
+            (DeleteTs | ReadTd | WriteTd | DeleteTd | Start | Cancel, _) => 0,
             _ => return wrong(format!("not supported: SYSID of EXEC CICS {}, for which no page gives SYSIDERR: {}", c.command.name(), c.text)),
         };
         Ok(Some(("SYSIDERR", resp2)))
     }
 
-    /// Whether SYSID names a system which is neither the local one nor described.
-    fn undefined_system(&self, c: &Command<Self::Parts>) -> Result<bool, Problem> {
+    /// Bytes 1 and 2 of EIBRCODE, if SYSID names a system which is neither the local one nor
+    /// described, X'0C00', or one whose link is out of service, X'0800' (figure 5 of EIBRCODE).
+    fn unavailable_system(&self, c: &Command<Self::Parts>) -> Result<Option<[u8; 2]>, Problem> {
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(None) };
+        let cics = self.description().and_then(|d| d.cics.as_ref());
+        let Some(crate::Value::Text(local)) = cics.and_then(|c| c.assigns.get("SYSID")) else { return Ok(None) };
+        if local.trim_end() == sysid {
+            return Ok(None);
+        }
+        Ok(match cics.and_then(|x| x.systems.iter().find(|s| s.name == sysid)) {
+            None => Some([0x0c, 0x00]),
+            Some(s) if s.out_of_service => Some([0x08, 0x00]),
+            Some(_) => None,
+        })
+    }
+
+    /// Whether SYSID names a remote system which `cics.systems` describes, to which the command is
+    /// shipped.
+    fn is_shipped(&self, c: &Command<Self::Parts>) -> Result<bool, Problem> {
         let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(false) };
         let cics = self.description().and_then(|d| d.cics.as_ref());
-        let Some(crate::Value::Text(local)) = cics.and_then(|c| c.assigns.get("SYSID")) else { return Ok(false) };
-        Ok(local.trim_end() != sysid && !cics.is_some_and(|x| x.systems.iter().any(|s| s.name == sysid)))
+        Ok(cics.is_some_and(|x| x.systems.iter().any(|s| s.name == sysid)))
     }
 
     fn forced_condition(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
@@ -245,8 +294,18 @@ pub trait Commands: Executes {
     fn common_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         use CicsCommand::*;
         match c.command {
-            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => self.file_command(c),
-            ReadTs | WriteTs | DeleteTs | ReadTd | WriteTd | DeleteTd => self.queue_command(c),
+            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => {
+                let shipped = self.ships(c)?;
+                let done = self.file_command(c);
+                self.ships_back(shipped);
+                done
+            }
+            ReadTs | WriteTs | DeleteTs | ReadTd | WriteTd | DeleteTd => {
+                let shipped = self.ships(c)?;
+                let done = self.queue_command(c);
+                self.ships_back(shipped);
+                done
+            }
             SyncPoint => self.sync_point(c),
             Send | SendText | SendMap | SendControl | SendPage => self.sends(c),
             PurgeMessage => self.purges_message(c),

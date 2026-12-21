@@ -10,7 +10,7 @@
 use cobaltite_runtime::cics::{Command, EIB_SIZE};
 
 use super::eib::NOT_KNOWN;
-use super::{has, raised, wrong, Containers, Done, Executes, Passed, Storage, Store, Times};
+use super::{has, raised, wrong, Commands, Containers, Done, Executes, Passed, Storage, Store, Times};
 use crate::cics::Retrieve;
 use crate::executing::Problem;
 
@@ -102,6 +102,14 @@ pub trait Tasks: Executes {
         let channel = self.channel_for(c, "CHANNEL", false)?;
         let lines = self.told_containers(channel);
         self.tells(c, &lines)?;
+        // To a remote system which `cics.systems` describes it is only written, as the task runs
+        // there: "You can, however, name a remote system explicitly in the SYSID option. This use of
+        // the START command is thus essentially a special case of CICS function shipping"
+        // (Intercommunication Guide 5.3, SC34-7415-00, "Starting a transaction on a remote
+        // system", p. 259).
+        if self.is_shipped(c)? {
+            return Ok(());
+        }
         self.schedule(c, seconds, channel)
     }
 

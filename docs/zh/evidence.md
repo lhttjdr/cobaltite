@@ -1259,6 +1259,23 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - CICS 自己的转换表的字节：“Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported”（Application Programming Guide 5.3，dfhp3_dcprep），但没有找到给出它们的页面。
 - `https://www.ibm.com/docs/...` 和 `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` 对 curl 回答 403；网页抓取能读 HTML 页面。`dfhp4h01.pdf` 回答 404。6.1 的 `dfha4_attributes` 回答 404。
 
+<a id="cics-container-conversion"></a>
+## CICS：容器的转换
+
+2026-12-22 查找了 `FROMCODEPAGE` 和 `INTOCODEPAGE` 的代码页、`CONVERTST(NOCONVERT)` 的值，以及 CCSID 1201 和 1202 的字节序（台账 T0061）。结论见 [cics.md](cics.md#conversion-of-containers)。
+
+找到的：
+
+- 代码页的 IANA 名字：CICS TS 5.3 Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`，`reference/ibm/`），第 35 章“CICS-supported conversions”（dfht8kn），表 33 到 69，第 361 到 373 页，用 `pdftotext -raw` 读取。
+- 这些名字不区分大小写：IANA 注册表“Character Sets”（`https://www.iana.org/assignments/character-sets/character-sets.xhtml`）：“no distinction is made between use of upper and lower case letters”。
+- `NOCONVERT` 在“CVDAs and numeric values”（dfha813）中是 734，已在 `crates/cobaltite-ir/src/cvda.txt` 中。
+- 选项和条件：CICS TS 5.3 API 参考 SC34-7402-00，PUT CONTAINER（第 428 到 431 页）和 GET CONTAINER（第 284 到 288 页）。
+- “Handling CCSID 1200”：Application Programming Guide 5.3 SC34-7401-00（dfhp3_dcprep，第 296 页）：除非字节顺序标记另有说明，1200 是大端；CICS 自己在 1200、1201 和 1202 之间转换。
+
+没有找到的：
+
+- CCSID 1201 和 1202 是哪种字节序。查找过：上面三本 CICS TS 5.3 手册；z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`，只有“UTF-16 (big endian) 1200”）；Enterprise COBOL 6.4 Language Reference（只有 big-endian、little-endian 和 byte order mark 这些词）；CDRA 包的索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`，只有 1200）。`https://www.ibm.com/docs/api/v1/content/...` 对 curl 返回 403，Wayback Machine 当时离线，`publibfp.dhe.ibm.com/epubs/pdf/` 上的 PDF 名 `cunu100_v2r3` 到 `cunu100_v2r5` 和 `cunu1a00` 到 `cunu1a30`（z/OS Unicode Services）返回 404。
+
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL：选项 COMP5 与 FORMAT
 

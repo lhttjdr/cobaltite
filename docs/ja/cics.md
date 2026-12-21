@@ -45,7 +45,7 @@ aid = "PF3"
 | `cics` の中 | |
 | --- | --- |
 | `transaction`、`terminal`、`task` | EIB 用 |
-| `ccsid` | リージョンの CCSID（LOCALCCSID）。コンテナの `FROMCCSID`、`INTOCCSID`、`CCSID` に使います |
+| `ccsid` | リージョンの CCSID（LOCALCCSID）。コンテナの `FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CCSID` に使います。それが要るのに設定されていないコマンドは拒否されます（[コンテナの変換](#conversion-of-containers)） |
 | `aid`、`cursor` | タスクを開始させたキー（`"ENTER"`、`"CLEAR"`、`"PA1"`、`"PF3"` など）と、カーソルの位置。なければ最初の `input` のもの |
 | `commarea` | その文字を書いた `value`。または [パラメータ](input.md#パラメータ)と同じく `values`、`rest`、そして `DFHCOMMAREA` より短い場合は `length` |
 | `date-format` | `YYMMDD`、`DDMMYY`、`MMDDYY`：`FORMATTIME DATE` が返すもの |
@@ -64,7 +64,7 @@ aid = "PF3"
 | `screen` | 端末の行数と桁数、つまりその `DEFINE TYPETERM` の DEFSCREEN。なければそのページのとおり `[24, 80]` です（HRMTRHCSDS08） |
 | `page` | `ACCUM` のページサイズ、つまり同じ定義の PAGESIZE。なければこれも `[24, 80]` です |
 | `paging` | `PAGING` のため：`retrieve` と `purge` は CSPG の要求のコード、つまり SIT の PGRET と PGPURGE で、デフォルトはありません（dfha2_sitparm_descriptions）。たとえば `"P/"` と `"T/"` です。`chain` と `copy` は、リージョンに PGCHAIN と PGCOPY があればそのコードで、規則は PGRET と同じです（dfha2_pgchain、dfha2_pgcopy）。`ati` は端末に ATI があるかどうかで、あれば CSPG はタスクの終わりにひとりでに始まります（dfhp320）。要求は `input` の `text` 付きの入力です |
-| `systems` | `SYSID` が指せるリモートシステムで、`name` を持つ `[[cics.systems]]` です。これらとローカルシステム（`assign` の `SYSID`）以外の名前へのコマンドは `SYSIDERR` で終わります。[下](#five-options-of-enterprise-developer)を参照してください |
+| `systems` | `SYSID` が指せるリモートシステムで、`name` を持つ `[[cics.systems]]` です。コマンドがシップされるそのシステム自身の `files`、`ts`、`td` と、リンクが使用不可のシステムには `out-of-service = true` を持ちます。[機能シップ](#function-shipping)を参照してください。これらとローカルシステム（`assign` の `SYSID`）以外の名前へのコマンドは `SYSIDERR` で終わります。[下](#five-options-of-enterprise-developer)を参照してください |
 | `conditions` | 条件で終わるコマンド。後述を参照してください |
 
 ファイルとキューは、プログラムがそれを変更した後で `SYNCPOINT ROLLBACK` を使う場合、`recoverable = true` か `false` も必要です。
@@ -120,7 +120,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ `ACEE` は除きます |
-| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`INTOCCSID`、`CCSID` は使えます。`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST`、`PREPEND` は除きます |
+| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST(NOCONVERT)`、`CCSID` は使えます。`PREPEND` は除きます（[コンテナの変換](#conversion-of-containers)） |
 | `DELETE CHANNEL`、コンテナのブラウズ、BTS のコンテナ、その他すべて | ✘ |
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。Java への変換は `EXEC CICS` を拒否します。
@@ -179,7 +179,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 - プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンクレベルが作ったチャネル、`DFHTRANSACTION` です。リンクレベルが作ったチャネルはその終了とともになくなります。
   - `LINK` はチャネルそのものを渡すので、呼び出したプログラムはその変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。
   - 文字のコンテナの CCSID は、最初の `PUT` の `FROMCCSID` か「the CCSID of the region」で、`GET` は `INTOCCSID` かリージョンの CCSID でデータを返します（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
-  - CICS がどの CCSID の間で変換するかは「the z/OS conversion services」（dfhp3_dcprep）によりますが、それは記述にないので、変換が必要なデータは拒否されます。コードページも、その CCSID が記述にないので拒否されます。
+  - コードページは IANA の名前か CCSID です。CCSID が変わるデータは拒否されます。CICS は自身の表と「the z/OS conversion services」（dfhp3_dcprep）で変換し、それらを示すページがないからです。[コンテナの変換](#conversion-of-containers)を参照してください。
   - 入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
 - `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。
   - 長さは CICS と同じく 16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。
@@ -376,10 +376,10 @@ Cobaltite のコマンドにとっての意味：
 - Enterprise Developer では `ASSIGN ABDUMP` と `ABPROGRAM` は `x"00"` を、`USERNAME` は空白を返します。ここでは `ASSIGN` のほかのオプションと同じく記述の `assign` から取られます。そのようなプログラムの記述にはこれらの値を書いてください。
 - ファイル、キュー、`LINK`、`START`、`CANCEL` のコマンドの `SYSID` は、ローカルシステムを指す必要があります。ローカルシステムは、`ASSIGN SYSID` と同じく `cics.assign` の `SYSID` が与えます。
   - そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。
-  - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムは、いまは拒否されます。[下](#five-options-of-enterprise-developer)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
+  - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムには、ファイルとキューのコマンドがシップされます。[機能シップ](#function-shipping)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
 - Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../todo.md) にあります。
-  - オプション：たとえば記述されたリモートシステムの `SYSID`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の三つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
+  - オプション：たとえば記述されたリモートシステムへの `LINK` と `CANCEL` の `SYSID`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の三つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
@@ -388,8 +388,8 @@ Cobaltite のコマンドにとっての意味：
 
 Enterprise Developer 11.0 は、Cobaltite が拒否していた五つのオプションを完全サポートしています。そのページにはラベルしかなく、オプションが何をするかは CICS TS によります。以下はマニュアルの記述と、記述ファイルに必要なものです。
 
-- 実行されるもの：ローカルでも記述されてもいないシステムの `SYSIDERR`、`RBA` または `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`。
-- 拒否のままのもの：記述されたシステムの `SYSID`、`SEND MAP` の `SET`、コンテナの変換。
+- 実行されるもの：ローカルでも記述されてもいないシステムの `SYSIDERR`、ファイル、キュー、`START` の記述されたシステムへの `SYSID`（[機能シップ](#function-shipping)）、`RBA` または `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、コンテナのコードページと `CONVERTST(NOCONVERT)`。
+- 拒否のままのもの：`LINK` と `CANCEL` の記述されたシステムへの `SYSID`、`SEND MAP` の `SET`、コンテナの別の CCSID への変換。
 - 調査記録は [evidence.md](evidence.md#cics-five-options-of-enterprise-developer) にあります。
 
 | オプション | Enterprise Developer 11.0 のページ |
@@ -402,7 +402,7 @@ Enterprise Developer 11.0 は、Cobaltite が拒否していた五つのオプ�
 
 API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引用に 6.x とあるものは 6.x のページです。ページ ID は IBM Documentation のものです。
 
-ほかのシステムの `SYSID`。ローカルシステムでも記述ファイルにあるリモートシステムでもない名前は `SYSIDERR` で、これにはシステムの一覧しか要らず、実行されます。記述されたシステムなら、コマンドはそのシステムのリソースに対して実行され、条件はローカルのものと同じですが、いまは拒否されます。
+ほかのシステムの `SYSID`。ローカルシステムでも記述ファイルにあるリモートシステムでもない名前は `SYSIDERR` です。記述されたシステムには、ファイルとキューのコマンドがシップされます。[機能シップ](#function-shipping)を参照してください。どちらも実行されます。
 
 - 「The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a CONNECTION or IPCONN definition」は `SYSIDERR` です（READ、dfhp4_read。WRITE、dfhp4_write。6.x も同じ）。
 - この `SYSIDERR` の `RESP2`：
@@ -414,14 +414,14 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - `EIBRCODE`：ファイル、キュー、`START`、`CANCEL` のコマンドではバイト 0 が X'D0' で、「When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE」です（API リファレンス 5.3 の EIB フィールド、EIBRCODE、注 1 と図 5、899 ページ）。
   - どのシステムの名前でもない名前では X'0C00'、「name not that of TCTSE」です。X'0C04' は「name not that of remote TCTSE」です。
   - その表には `LINK` の `SYSIDERR` の行がないので、行のないほかの条件と同じく、バイト 3 が `EIBRESP`、つまり X'35' です：「byte 3 of EIBRCODE has the same value as EIBRESP」（EIBRCODE の注）。
-  - `cics.conditions` がほかの原因（リンクの使用不可など）で与える `SYSIDERR` は、別のバイト 1、2（X'08..' は「sysid is not available」）を持ちますが、記述はそれを与えません。そのとき `EIBRCODE` を使うプログラムは拒否されます。
-- リモートのリソース：「Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local」（Intercommunication Guide 5.3、SC34-7415-00、「Function shipping exception conditions」）。「The link to the remote system is out of service」のときも `SYSIDERR` です。
+  - リンクが使用不可の記述されたシステムでは X'0800' です。[下](#function-shipping)を参照してください。
+  - `cics.conditions` がほかの原因（リンクが混んでいるなど）で与える `SYSIDERR` は、別のバイト 1、2 を持ちますが、記述はそれを与えません。そのとき `EIBRCODE` を使うプログラムは拒否されます。
 - `SYSID` 付きでは「If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition」（dfhp4_write）。それらがないと「an INVREQ with RESP2=23 might occur」ですが、「might」は規則ではないので、そのようなコマンドは拒否されます。
   - `READ`、`READNEXT`、`READPREV`、`WRITE`、`REWRITE` は常に `LENGTH` が必要です（「This option must be specified if SYSID is specified」、dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）。最初の四つは、`RBA` と `RRN`（`WRITE` では `XRBA` も）がなければ `KEYLENGTH` も必要です。
   - `DELETE`、`STARTBR`、`RESETBR` は、`RBA` と `RRN` がなければ `KEYLENGTH` が必要です（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
   - `WRITE` の `LENGTH` は「must either be specified explicitly or must be capable of being defaulted from the FROM option」ですが、これはアセンブラー言語と PL/I についてです。COBOL は挙げられていないので、書く必要があります。
-- `SYSID` 付きの `LINK` は、プログラムをほかのリージョンで分散プログラムリンク（DPL）のサーバーとして実行します：「A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition」（dfhp4_link）。そこでは端末のコマンドなどが `INVREQ` 200、「A distributed program link server application ...」で、「RESP2 values are not returned for conditions occurring on DPL requests」です。
-- 記述ファイルは `[[cics.systems]]` で各リモートシステムの `name`（1 から 4 文字、ローカルシステムではないもの）を与えます。機能シップ（function shipping）には、さらに各システムのファイル、キュー、プログラム、リンクが使用不可かどうかが必要になります。
+- `SYSID` 付きの `LINK` は、プログラムをほかのリージョンで分散プログラムリンク（DPL）のサーバーとして実行します：「A remote system name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource definition」（dfhp4_link）。そこでは端末のコマンドなどが `INVREQ` 200、「A distributed program link server application ...」で、「RESP2 values are not returned for conditions occurring on DPL requests」です。これはまだ実行されません。
+- 記述ファイルは `[[cics.systems]]` で各リモートシステムの `name`（1 から 4 文字、ローカルシステムではないもの）と、[機能シップ](#function-shipping)に要るものを与えます。
 
 `RBA` または `XRBA` 付きの `WRITE`。CICS はレコードを末尾に追加し、そのアドレスを RIDFLD に返します。このアドレスは VSAM が計算し、CICS のページにはその方法がないので、記述ファイルが与え、これは実行されます。
 
@@ -457,17 +457,76 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - ここではプログラムの文字は EBCDIC ではなく ASCII なので、それから組み立てた 3270 ストリームも 3270 が受け取るものにはなりません。
 - できること：`SET` のあと、そのページを `SEND TEXT MAPPED`（Enterprise Developer はサポート、HRRHCAPIAS09）で送る往復。ただしインタープリターが、ページのバイトを読むプログラムを拒否できる場合です。
 
-コンテナの変換。`DATATYPE`、`BIT`、`CHAR` の規則はすでに実行されます（[上](#記憶域とチャネル)）。足りないのは変換そのもので、その表は CICS 自身の以前からの表と、サイトが z/OS の変換サービスに与えるものです。表の要らない部分は実装できます。
+<a id="conversion-of-containers"></a>
+コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。リージョンの CCSID は記述の `cics` の `ccsid` です（2026-12-22 決定）。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
 
-- 「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used」（dfhp3_dcprep）。それらの表のバイトを示すページは見つからないので、表による変換は拒否のままです。
+- コードページ：`FROMCODEPAGE` と `INTOCODEPAGE` は「an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)」を取り、「CICS converts the IANA name into a CCSID」です（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
+  - 名前は「CICS-supported conversions」（dfht8kn、Intercommunication Guide 5.3、SC34-7415-00、第 35 章、表 33 から 69）の「IANA character set name」の列のものです。たとえば 37 は `ibm037`、819 は `iso-8859-1` と `iso_8859-1`、1200 は `utf-16`、1208 は `utf-8` で、1047 にはありません。
+  - 大文字と小文字は同じです。「no distinction is made between use of upper and lower case letters」だからです（IANA のレジストリ「Character Sets」）。
+  - 数字は CCSID です：「Also use this option if you prefer to specify the CCSID in alphanumeric characters」。
+  - 一覧にない名前は `CODEPAGEERR` 1 です。`DATATYPE(BIT)` と一緒なら `INVREQ` 34、「A data-type of BIT is invalid with a CCSID」です。
+- `CONVERTST(NOCONVERT)`：「The container data is retrieved without being converted」で、`CCSID` は「the CCSID of the data returned by the CONVERTST(NOCONVERT) option」を返します。リージョンの CCSID は要りません。ほかの値は `INVREQ` 5 です。`INTOCCSID` か `INTOCODEPAGE` と一緒なら拒否されます。API リファレンスがそのときどうなるかを述べていないからです。
+- `BIT` のコンテナに `INTOCCSID` なら `CCSIDERR` 3、`INTOCODEPAGE` なら `CODEPAGEERR` 3 で、「The data was returned without any code page conversion」です。領域も短すぎるときは、どちらの条件が先かをページが述べていないので、コマンドは拒否されます。
+- プログラムに現在のチャネルがないとき、チャネルなしの `PUT` の `DATATYPE` は `INVREQ` 1、`PUT` の `FROMCCSID` と `GET` の `INTOCCSID` は `INVREQ` 2、それ以外（`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST` を含む）は `INVREQ` 4、「outside the scope of a currently-active BTS activity」です。`DATATYPE` と `FROMCCSID` が両方あるときは、ページがそれが 1 か 2 かを述べていないので拒否されます。
+- 1 から 65535 の外の CCSID は `CCSIDERR` 1、「outside the range of valid CCSID values」で、そのような数字のコードページは `CODEPAGEERR` 1 です。コンテナのページは範囲を示しません。CICS は「accepts any decimal number of up to 8 digits ... in the range 1 to 65535 as a code page name」です（DOCUMENT CREATE の HOSTCODEPAGE、API リファレンス 5.3、174 ページ。WEB OPEN、780 ページ）。
+- 拒否のままの変換：
+  - CICS 自身の表によるもの：「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used」（dfhp3_dcprep）。それらの表のバイトを示すページは見つかっていません。
+  - z/OS の変換サービスによるもの：「Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image」（Application Programming Guide 5.3、「Preparing for code page conversion with channels」、dfhp3_dcprep）。したがって `CCSIDERR` 2、「an unsupported combination」はサイトによります。IBM の CDRA の表（[reference](../../reference/README.md)、今のところ 1 組）は各技法のバイトを示しますが、CICS はそのイメージがどの技法を使うかを述べていません。
+  - CICS 自身が変換する 1200、1201、1202 の間：「If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services」。ページは「All outbound data for CCSID 1200 is UTF16-BE」と「CICS respects the byte order marker for inbound conversions」を述べますが、1201 と 1202 のバイト順は述べていません。調べたほかのページにもありません（[調査記録](evidence.md#cics-container-conversion)）。
 
-- 「CICS supports character conversions with the z/OS conversion services」、「Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image」（Application Programming Guide 5.3、「Preparing for code page conversion with channels」、dfhp3_dcprep）。したがって `CCSIDERR` 2、「an unsupported combination」はサイトによります。
-- 表が要らないもの：
-  - `CONVERTST(NOCONVERT)`：「The container data is retrieved without being converted」（GET CONTAINER、dfhp4_getcontainerchannel）。`CCSID` がデータの CCSID を返します。
-  - 1200、1201、1202 の間：「If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services」、「All outbound data for CCSID 1200 is UTF16-BE」（dfhp3_dcprep）。
-- コードページ：各 CCSID の IANA 名は「CICS-supported conversions」（dfht8kn）とそのグループのページにあります。たとえば「Latin-1 and Latin-9」（dfht8c0067、5.6）では、819 が `iso-8859-1` と `iso_8859-1`、37 が `ibm037`、1047 はなしです。「Also use this option if you prefer to specify the CCSID in alphanumeric characters」（FROMCODEPAGE、dfhp4_putcontainerchannel）。
-- IBM の CDRA の表（[reference](../../reference/README.md)、いまは一組）は技法ごとのバイトを与えますが、CICS はその変換イメージがどの技法を使うかを述べていません。
-- ここではプログラムの文字は ASCII か UTF-8 ですが、z/OS の LOCALCCSID は EBCDIC の CCSID です。リージョンの CCSID からの変換は、プログラムの実際のエンコードから始める必要があります。まずこれを決める必要があります。
+<a id="function-shipping"></a>
+#### 機能シップ
+
+`cics.systems` が記述するシステムの `SYSID` を持つファイルまたはキューのコマンドは、そのシステムにシップされます。そのシステムのファイルとキューに対して、ローカルと同じ条件で実行されます。そのようなシステムへの `START` は書き出されるだけです。リンクが使用不可のシステムは `SYSIDERR` になります。
+
+```toml
+[cics.assign]
+SYSID = "CICA"                        # ローカルシステム
+
+[[cics.systems]]
+name = "CICB"
+[[cics.systems.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["01REM"]
+recoverable = true
+[[cics.systems.ts]]
+name = "Q"
+items = ["one"]
+
+[[cics.systems]]
+name = "CICC"
+out-of-service = true
+```
+
+- システムは `cics` と同じ書き方で `files`、`ts`、`td` を持ちます。`ts` がなければ、その一時記憶域キューへのコマンドはローカルと同じく拒否されます。
+- 「The mirror transaction executes the request on your behalf」、また「the resource definitions on the local system are not referenced, unless the SYSID option names the local system」（Intercommunication Guide 5.3、SC34-7415-00、「Introduction to programming for function shipping」、251 ページ）。
+  - リモートのファイルのブラウズ、`READ UPDATE`、`READ` の `SET` は、同じ名前のローカルのファイルのものではありません。
+  - `TOKEN` はすべてのシステムを通じて一意です。
+- 「Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur if the resource is local」（「Function shipping exception conditions」、253 ページ）：`NOTFND`、`KEYLENGTH` の `INVREQ` 26、`LENGERR` など、それぞれの `RESP2` とともに。
+- 同期点はリモートシステムの同期点でもあるので、`SYNCPOINT ROLLBACK` は `recoverable = true` のそのファイルとキューの変更も元に戻します。
+  - 「the intercommunication component exchanges sync point messages with any mirror transactions that have not yet ended」（「CICS function shipping」、45 ページ）。
+  - 同期レベル 2 は「is the equivalent of full CICS syncpointing, including rollback」（「Synchronization levels」、28 ページ）。
+- `SYSID` 付きの `START` は「is thus essentially a special case of CICS function shipping」（「Starting a transaction on a remote system」、259 ページ）。タスクはほかのシステムで動くので、コマンドは書き出され、ここではタスクを開始しません。
+- リモートのキューが固定長レコードなら、`WRITEQ TD` にはレコード長が必要です（252 ページ）。COBOL では翻訳プログラムが `FROM` から `LENGTH` を与えます（「LENGTH options in CICS commands」、API リファレンス 5.3、11 ページ）。
+- 拒否のままのもの：
+  - そのようなシステムへの `LINK`。そこでプログラムを分散プログラムリンクのサーバーとして実行することになります。
+  - `CANCEL`。そのシステムにどの `START` 要求があるかを記述が与えないためです。
+  - リンクが使用不可のシステムへの `START NOCHECK`。下を参照してください。
+- 実際のリンクにしかない条件は作り出しません：`QUEUELIMIT` に達した混んでいるリンク、`ISCINVREQ`、ミラーの異常終了 `AIPM`、`ATNI`、`AZI6`（253 ページ）。最初の二つは `cics.conditions` で与えられます。
+
+`out-of-service = true`。「The link to the remote system is out of service」は `SYSIDERR` です（253 ページ）。各コマンドの `RESP2` は次のとおりです。
+
+| コマンド | `RESP2` | 出典 |
+| --- | --- | --- |
+| ファイル | 130 | 「SYSIDERR also occurs when the link to the remote system is closed」（dfhp4_read、dfhp4_delete） |
+| `READQ TS`、`WRITEQ TS` | 4 | 「The link to the remote system is closed」がその場合の一つ（dfhp4_readqts、dfhp4_writeqts） |
+| `DELETEQ TS`、一時データ、`START`、`CANCEL` | なし | dfhp4_deleteqts、dfhp4_writeqtd、dfhp4_start、dfhp4_cancel |
+| `LINK` | 28 | 「The remote system specified by SYSID is not in service」（dfhp4_link） |
+
+- `EIBRCODE` のバイト 1、2 は X'0800'、「no session available, all sessions are out of service, or released, or being quiesced」で、X'08..'「sysid is not available」の下にあります（EIBRCODE の図 5、API リファレンス 5.3、899 ページ）。`LINK` のバイト 3 は上と同じく `EIBRESP` です。
+- `START NOCHECK` は拒否されます：`NOCHECK` があれば、サイトはそれを「queued locally, and forwarded when the required link is in service」にでき、それは `LOCALQ(YES)` または出口 `XISLCLQ` と `XISQLCL` によります（「Local queuing of START commands」、59 ページ）が、記述はそれを与えません。
 
 #### `TOKEN` 付きの `READ`
 

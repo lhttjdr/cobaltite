@@ -48,7 +48,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | In `cics` | |
 | --- | --- |
 | `transaction`, `terminal`, `task` | for the EIB |
-| `ccsid` | the CCSID of the region, LOCALCCSID, for `FROMCCSID`, `INTOCCSID` and `CCSID` of containers |
+| `ccsid` | the CCSID of the region, LOCALCCSID, for `FROMCCSID`, `INTOCCSID`, `FROMCODEPAGE`, `INTOCODEPAGE` and `CCSID` of containers; a command which needs it while it is not set is refused ([conversion of containers](#conversion-of-containers)) |
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
@@ -67,7 +67,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
 | `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
 | `paging` | for `PAGING`: `retrieve` and `purge`, the codes of the requests of CSPG, PGRET and PGPURGE of the SIT, which have no default (dfha2_sitparm_descriptions), such as `"P/"` and `"T/"`; `chain` and `copy`, those of PGCHAIN and PGCOPY if the region has them, which follow the rules of PGRET (dfha2_pgchain, dfha2_pgcopy); and `ati`, whether the terminal has ATI, by which CSPG starts by itself at the end of the task (dfhp320). The requests are inputs of `input` with `text` |
-| `systems` | the remote systems which `SYSID` can name, as `[[cics.systems]]` with `name`; a command for another name than these and the local one, `SYSID` of `assign`, ends with `SYSIDERR`, see [below](#five-options-of-enterprise-developer) |
+| `systems` | the remote systems which `SYSID` can name, as `[[cics.systems]]` with `name`, and their own `files`, `ts` and `td`, to which commands are shipped, and `out-of-service = true` for one whose link is out of service, see [function shipping](#function-shipping); a command for another name than these and the local one, `SYSID` of `assign`, ends with `SYSIDERR`, see [below](#five-options-of-enterprise-developer) |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -127,7 +127,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
-| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID` and `CCSID`, but not `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST` and `PREPEND` |
+| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID`, `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST(NOCONVERT)` and `CCSID`, but not `PREPEND` ([conversion of containers](#conversion-of-containers)) |
 | `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
@@ -218,9 +218,9 @@ refuses `EXEC CICS`.
   - A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET`
     gives it in `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER
     dfhp4_getcontainerchannel).
-  - Which CCSIDs CICS converts between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description
-    does not have, so data which would be converted is refused, and so are code pages, whose CCSIDs it does not have
-    either.
+  - Code pages are IANA names or CCSIDs, and data whose CCSID would change is refused, as CICS converts with its own
+    tables and "the z/OS conversion services" (dfhp3_dcprep), which no page gives; see
+    [the conversion of containers](#conversion-of-containers).
   - `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is room for is refused, as the API reference does not
     say whether that is `LENGERR`.
 - What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it.
@@ -509,13 +509,14 @@ What this means for the commands of Cobaltite:
   - Then the command is for this system: "in which case the resource to be accessed is assumed to be on the local
     system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function shipping, dfht124), and
     of `LINK`, "CICS ignores the name" (dfhp4_link).
-  - Another system is `SYSIDERR`, unless `cics.systems` describes it, which is refused for now; see
-    [below](#five-options-of-enterprise-developer). `cics.conditions` can have another condition for such a command.
+  - Another system is `SYSIDERR`, unless `cics.systems` describes it: then the commands for files and queues are
+    shipped to it, see [function shipping](#function-shipping). `cics.conditions` can have another condition for such
+    a command.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
   say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
-  - Options such as `SYSID` of a described remote system, `SET` of `SEND MAP`, the conversion of the data of
+  - Options such as `SYSID` of `LINK` and `CANCEL` to a described remote system, `SET` of `SEND MAP`, the conversion of the data of
     containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen. What CICS
     does with the first three is [below](#five-options-of-enterprise-developer).
   - Commands such as `INQUIRE` and `SET` of resources.
@@ -528,9 +529,11 @@ What this means for the commands of Cobaltite:
 Enterprise Developer 11.0 fully supports (完全サポート) five options which Cobaltite refused. Its pages give only the
 label; what the options do comes from CICS TS. This is what the manuals say, and what a description needs.
 
-- Executed: `SYSIDERR` for a system which is neither local nor described, `WRITE` with `RBA` or `XRBA`, and `TOKEN`
-  of `READNEXT` and `READPREV`.
-- Still refused: `SYSID` of a described system, `SET` of `SEND MAP` and the conversion of containers.
+- Executed: `SYSIDERR` for a system which is neither local nor described, `SYSID` of a described system for files,
+  queues and `START` ([function shipping](#function-shipping)), `WRITE` with `RBA` or `XRBA`, `TOKEN` of
+  `READNEXT` and `READPREV`, and the code pages and `CONVERTST(NOCONVERT)` of containers.
+- Still refused: `SYSID` of a described system for `LINK` and `CANCEL`, `SET` of `SEND MAP`, and the conversion of
+  containers to another CCSID.
 - The search record is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
 
 | Option | Pages of Enterprise Developer 11.0 |
@@ -544,9 +547,9 @@ label; what the options do comes from CICS TS. This is what the manuals say, and
 The API reference was read in the PDF of CICS TS 5.3 (SC34-7402-00), with the pages of 6.x where a quote says so. Page
 IDs are those of IBM Documentation.
 
-`SYSID` of another system. A name which is neither the local system nor a described remote system is `SYSIDERR`, which
-needs only a list of systems, and is executed; a described one would run the command against the resources of that
-system, with the conditions of a local one, and is refused for now.
+`SYSID` of another system. A name which is neither the local system nor a described remote system is `SYSIDERR`; a
+described one gets the commands for its files and queues shipped to it, see [function shipping](#function-shipping).
+Both are executed.
 
 - "The SYSID option specifies a name that is neither the local system nor a remote system that is defined by a
   CONNECTION or IPCONN definition" is `SYSIDERR` (READ, dfhp4_read; WRITE, dfhp4_write, also in 6.x).
@@ -564,12 +567,9 @@ system, with the conditions of a local one, and is refused for now.
     TCTSE".
   - `LINK` has no row for `SYSIDERR` in that table, so its byte 3 is `EIBRESP`, X'35', as for every condition without a
     row: "byte 3 of EIBRCODE has the same value as EIBRESP" (the note of EIBRCODE).
-  - A `SYSIDERR` which `cics.conditions` gives for another cause, such as a link out of service, would have other bytes
-    1 and 2 (X'08..' is "sysid is not available"), which the description does not tell: a program which uses
-    `EIBRCODE` is refused then.
-- A remote resource: "Requests that are shipped to a remote system can raise any of the exception conditions for the
-  command that can occur if the resource is local" (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping
-  exception conditions"). `SYSIDERR` also comes when "The link to the remote system is out of service".
+  - For a described system whose link is out of service they are X'0800', [below](#function-shipping).
+  - A `SYSIDERR` which `cics.conditions` gives for another cause, such as a busy link, would have other bytes 1 and 2,
+    which the description does not tell: a program which uses `EIBRCODE` is refused then.
 - With `SYSID`, "If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they
   cannot be found in the resource definition" (dfhp4_write). Without them, "an INVREQ with RESP2=23 might occur": as
   "might" is no rule, such a command is refused.
@@ -583,10 +583,10 @@ system, with the conditions of a local one, and is refused for now.
 - `LINK` with `SYSID` runs the program in the other region, as a server of a distributed program link: "A remote system
   name specified on the SYSID option takes priority over any remote system name specified on the PROGRAM resource
   definition" (dfhp4_link). There commands such as those for the terminal are `INVREQ` 200, "A distributed program link
-  server application ...", and "RESP2 values are not returned for conditions occurring on DPL requests".
-- The description has `[[cics.systems]]` with the `name` of each remote system, 1 to 4 characters, not the local one.
-  For function shipping it would also need the files, queues and programs of each, and whether its link is out of
-  service.
+  server application ...", and "RESP2 values are not returned for conditions occurring on DPL requests". This is not
+  executed yet.
+- The description has `[[cics.systems]]` with the `name` of each remote system, 1 to 4 characters, not the local one,
+  and what [function shipping](#function-shipping) needs.
 
 `WRITE` with `RBA` or `XRBA`. CICS adds the record at the end and gives its address back in RIDFLD; VSAM works out that
 address, and no page of CICS tells how, so the description gives it, and this is executed.
@@ -664,33 +664,125 @@ gives that stream byte for byte, and IBM says it can change, so `SET` stays refu
 - What could be done: `SET`, then `SEND TEXT MAPPED` of the page (supported by Enterprise Developer, HRRHCAPIAS09) as a
   round trip, if the interpreter refuses a program which reads the bytes of the page.
 
-The conversion of containers. The rules of `DATATYPE`, `BIT` and `CHAR` are executed already
-([above](#storage-and-channels)); what is missing is the conversion itself, whose tables are CICS's own older ones and
-those which the site gives to the z/OS conversion services. The parts which need no table can be done.
+<a id="conversion-of-containers"></a>
+The conversion of containers. Code pages, `CONVERTST(NOCONVERT)` and data whose CCSID stays the same are executed;
+data whose CCSID would change is refused, as that needs conversion tables which no page gives. The CCSID of the region
+is `ccsid` in `cics` of the description (decided on 2026-12-22); a command which needs it while it is not set is
+refused with a message which names the setting.
 
-- "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables
-  continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by
-  these tables, the z/OS conversion services are used" (dfhp3_dcprep). No page found gives the bytes of those tables,
-  so conversions by table stay refused.
+- Code pages: `FROMCODEPAGE` and `INTOCODEPAGE` take "an IANA-registered alphanumeric charset name or a Coded
+  Character Set Identifier (CCSID)", and "CICS converts the IANA name into a CCSID" (PUT CONTAINER
+  dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel).
+  - The names are those of the column "IANA character set name" of "CICS-supported conversions" (dfht8kn,
+    Intercommunication Guide 5.3, SC34-7415-00, chapter 35, tables 33 to 69): for example 37 is `ibm037`, 819 is
+    `iso-8859-1` and `iso_8859-1`, 1200 is `utf-16`, 1208 is `utf-8`, and 1047 has none.
+  - Upper and lower case are the same, as "no distinction is made between use of upper and lower case letters" (the
+    IANA registry "Character Sets").
+  - Digits are the CCSID: "Also use this option if you prefer to specify the CCSID in alphanumeric characters".
+  - A name which is not in the list is `CODEPAGEERR` 1; with `DATATYPE(BIT)` it is `INVREQ` 34, "A data-type of BIT
+    is invalid with a CCSID".
+- `CONVERTST(NOCONVERT)`: "The container data is retrieved without being converted", and `CCSID` gives "the CCSID of
+  the data returned by the CONVERTST(NOCONVERT) option"; it needs no CCSID of the region. Another value is `INVREQ` 5.
+  With `INTOCCSID` or `INTOCODEPAGE` it is refused, as the API reference does not say what it does then.
+- A container of `BIT` with `INTOCCSID` is `CCSIDERR` 3, and with `INTOCODEPAGE` `CODEPAGEERR` 3, and "The data was
+  returned without any code page conversion". If the area is also too short, the command is refused, as the page does
+  not say which condition comes first.
+- Without a channel, when the program has no current channel, `DATATYPE` of `PUT` is `INVREQ` 1, `FROMCCSID` of `PUT`
+  and `INTOCCSID` of `GET` are `INVREQ` 2, and the rest, `FROMCODEPAGE`, `INTOCODEPAGE` and `CONVERTST` among them, is
+  `INVREQ` 4, "outside the scope of a currently-active BTS activity". `DATATYPE` with `FROMCCSID` is refused, as the
+  page does not say whether that is 1 or 2.
+- A CCSID outside 1 to 65535 is `CCSIDERR` 1, "outside the range of valid CCSID values", and such a code page in
+  digits `CODEPAGEERR` 1. The pages of the containers do not give the range; CICS "accepts any decimal number of up to
+  8 digits ... in the range 1 to 65535 as a code page name" (HOSTCODEPAGE of DOCUMENT CREATE, API reference 5.3,
+  page 174; WEB OPEN, page 780).
+- Conversions which stay refused:
+  - by CICS's own tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that
+    use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that
+    are not supported by these tables, the z/OS conversion services are used" (dfhp3_dcprep). No page found gives the
+    bytes of those tables.
+  - by the z/OS conversion services: "Those CCSIDs used as part of CICS applications must be made known to the system
+    programmers responsible for maintaining the z/OS Conversion Image" (Application Programming Guide 5.3,
+    "Preparing for code page conversion with channels", dfhp3_dcprep). So `CCSIDERR` 2, "an unsupported combination",
+    depends on the site. The tables of IBM's CDRA ([reference](../reference/README.md), one pair so far) give the
+    bytes of each technique, but CICS does not say which technique its image uses.
+  - between 1200, 1201 and 1202, which CICS converts itself: "If the conversion is between any of these CCSIDs then
+    CICS will carry out the transformation without calling the z/OS conversion services". The page says that "All
+    outbound data for CCSID 1200 is UTF16-BE" and that "CICS respects the byte order marker for inbound conversions",
+    but not which byte order 1201 and 1202 have; nor do the other pages searched
+    ([search record](evidence.md#cics-container-conversion)).
 
-- "CICS supports character conversions with the z/OS conversion services", and "Those CCSIDs used as part of CICS
-  applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image"
-  (Application Programming Guide 5.3, "Preparing for code page conversion with channels", dfhp3_dcprep). So `CCSIDERR`
-  2, "an unsupported combination", depends on the site.
-- No table is needed:
-  - for `CONVERTST(NOCONVERT)`: "The container data is retrieved without being converted" (GET CONTAINER,
-    dfhp4_getcontainerchannel), with `CCSID` giving the CCSID of the data;
-  - between 1200, 1201 and 1202: "If the conversion is between any of these CCSIDs then CICS will carry out the
-    transformation without calling the z/OS conversion services", and "All outbound data for CCSID 1200 is UTF16-BE"
-    (dfhp3_dcprep).
-- Code pages: the IANA names of each CCSID are in "CICS-supported conversions" (dfht8kn) and its pages of groups, such
-  as "Latin-1 and Latin-9" (dfht8c0067, 5.6): 819 is `iso-8859-1` and `iso_8859-1`, 37 is `ibm037`, and 1047 has none.
-  "Also use this option if you prefer to specify the CCSID in alphanumeric characters" (FROMCODEPAGE,
-  dfhp4_putcontainerchannel).
-- The tables of IBM's CDRA ([reference](../reference/README.md), one pair so far) give the bytes of each technique, but
-  CICS does not say which technique its image uses.
-- The characters of a program are ASCII or UTF-8 here, while LOCALCCSID is an EBCDIC CCSID on z/OS: a conversion from
-  the CCSID of the region would have to start from the real encoding of the program. This needs a decision first.
+<a id="function-shipping"></a>
+#### Function shipping
+
+A command for files or queues with `SYSID` of a system which `cics.systems` describes is shipped to it: it runs against
+the files and queues of that system, with the conditions of local ones. `START` to such a system is only written. A
+system whose link is out of service gives `SYSIDERR`.
+
+```toml
+[cics.assign]
+SYSID = "CICA"                        # the local system
+
+[[cics.systems]]
+name = "CICB"
+[[cics.systems.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["01REM"]
+recoverable = true
+[[cics.systems.ts]]
+name = "Q"
+items = ["one"]
+
+[[cics.systems]]
+name = "CICC"
+out-of-service = true
+```
+
+- A system has `files`, `ts` and `td` as `cics` has them. Without `ts`, a command for its temporary storage queues is
+  refused, as for the local ones.
+- "The mirror transaction executes the request on your behalf", and "the resource definitions on the local system are
+  not referenced, unless the SYSID option names the local system" (Intercommunication Guide 5.3, SC34-7415-00,
+  "Introduction to programming for function shipping", p. 251).
+  - A browse, a `READ UPDATE` and the `SET` of a `READ` of a remote file are not those of the local file of the same
+    name.
+  - A `TOKEN` is unique among all systems.
+- "Requests that are shipped to a remote system can raise any of the exception conditions for the command that can occur
+  if the resource is local" ("Function shipping exception conditions", p. 253): `NOTFND`, `INVREQ` 26 of `KEYLENGTH`,
+  `LENGERR` and the others, with their `RESP2`.
+- A sync point is that of the remote systems too, so `SYNCPOINT ROLLBACK` gives back what was changed in their files and
+  queues with `recoverable = true`.
+  - "the intercommunication component exchanges sync point messages with any mirror transactions that have not yet
+    ended" ("CICS function shipping", p. 45).
+  - Synchronization level 2 "is the equivalent of full CICS syncpointing, including rollback" ("Synchronization levels",
+    p. 28).
+- `START` with `SYSID` "is thus essentially a special case of CICS function shipping" ("Starting a transaction on a remote
+  system", p. 259). The task runs on the other system, so the command is written and no task is started here.
+- `WRITEQ TD` needs the length of a fixed-length record of a remote queue (p. 252). In COBOL the translator gives
+  `LENGTH` from `FROM` ("LENGTH options in CICS commands", API reference 5.3, p. 11).
+- Still refused:
+  - `LINK` to such a system, which would run the program there as the server of a distributed program link;
+  - `CANCEL`, as the description does not tell which `START` requests that system has;
+  - `START NOCHECK` to a system whose link is out of service, see below.
+- The conditions which only a real link has are not made up: a busy link with `QUEUELIMIT` reached, `ISCINVREQ`, and the
+  abends `AIPM`, `ATNI` and `AZI6` of the mirror (p. 253). `cics.conditions` can give the first two.
+
+`out-of-service = true`. "The link to the remote system is out of service" is `SYSIDERR` (p. 253), with the `RESP2` of
+each command:
+
+| Command | `RESP2` | Source |
+| --- | --- | --- |
+| files | 130 | "SYSIDERR also occurs when the link to the remote system is closed" (dfhp4_read, dfhp4_delete) |
+| `READQ TS`, `WRITEQ TS` | 4 | "The link to the remote system is closed" is one of its cases (dfhp4_readqts, dfhp4_writeqts) |
+| `DELETEQ TS`, transient data, `START`, `CANCEL` | none | dfhp4_deleteqts, dfhp4_writeqtd, dfhp4_start, dfhp4_cancel |
+| `LINK` | 28 | "The remote system specified by SYSID is not in service" (dfhp4_link) |
+
+- Bytes 1 and 2 of `EIBRCODE` are X'0800', "no session available, all sessions are out of service, or released, or
+  being quiesced", under X'08..', "sysid is not available" (figure 5 of EIBRCODE, API reference 5.3, p. 899). `LINK`
+  has byte 3 = `EIBRESP`, as above.
+- `START NOCHECK` is refused: with `NOCHECK` the site can have it "queued locally, and forwarded when the required link
+  is in service", by `LOCALQ(YES)` or the exits `XISLCLQ` and `XISQLCL` ("Local queuing of START commands", p. 59),
+  which the description does not tell.
 
 #### `READ` with `TOKEN`
 
