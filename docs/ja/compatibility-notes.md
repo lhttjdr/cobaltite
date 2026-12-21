@@ -959,7 +959,7 @@ REUZE Developer 6.0d の表（microfocus.com の `lhares01`、2026-12-17）は�
 
 - マニュアルがエラーとしながらどのエラーかを述べていない LOB とカーソル変数の操作。
 - マニュアルがサポートしない動的 SQL でのカーソル変数。
-- [拒否する Pro\*COBOL の文](input.md#拒否する-procobol-の文)にあるもの。
+- [拒否する Pro\*COBOL の文](input.md#拒否する-procobol-の文)にあるもの。そのうち初めの二つは 2026-12-21 に docs.oracle.com でも探しました（Pro\*COBOL 26ai から 9.2、Pro\*C/C++ 26ai、Pro\*FORTRAN Supplement 21c、SQL Language Reference 26ai、Administrator's Guide 19c、Oracle Call Interface Programmer's Guide）が見つかりませんでした（ページは [evidence.md](evidence.md#procobol-the-refused-statements-in-the-manuals-on-docsoraclecom)）。二つ以上の表の副問合せを DML の表にする文は拒否せず、その答えかデータベースが決めます。
 
 ### PL/SQL ブロック
 

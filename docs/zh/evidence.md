@@ -458,6 +458,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 1583 年以前（儒略历）的日期，以及 9999 年以后或公元 1 年以前的结果予以拒绝：实测 `TRUNC(DATE '0001-01-01', 'IW')` 是 0001-12-27，而 `ADD_MONTHS(DATE '9999-12-01', 1)` 和 `ROUND(DATE '9999-12-31', 'YYYY')` 得到的日期 Oracle 在 TO_CHAR 时才报 ORA-01801，之前不报错。
   - 年被年末截短的周（WW）或月被月末截短的周（W）中的日期作 ROUND 予以拒绝，因为 Oracle Database Free 23.26 每次调用给出的结果不同：实测在同一个块里，`ROUND(DATE '2020-12-31', 'WW')` 一次是 2020-12-30，一次是 2021-01-01，`ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` 一次是 2021-01-29，一次是 2021-02-01。TRUNC 和完整周中的 ROUND 每次都相同。
 
+<a id="plsql-subprograms"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的局部子程序
+
+对块 DECLARE 段中的 PROCEDURE 和 FUNCTION，解释器按 PL/SQL Language Reference 23 第 8 章（Subprograms、Subprogram Declaration、Forward Declaration、Subprogram Parameters、Overloading Subprogram Names、RETURN Statement）实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/subprograms.toml。
+
+- **声明段。** 变量、类型、异常和 pragma 等项写在子程序之前；子程序之后再写变量、类型或异常是 PLS-00103，期望的是 "begin function pragma procedure"（实测）。
+- **参数。**
+  - 作为调用方变量的 IN 参数就是该变量：子程序通过 IN 参数能看到外部变量的改动（`q(y IN NUMBER)` 里的 `v := 5` 使 `y` 为 5）。OUT 和 IN OUT 是副本：IN OUT 参数的改动在返回后才在调用方可见，调用期间不可见；OUT 参数起初是 NULL，可以读。
+  - OUT 或 IN OUT 参数的实参必须不是常量的变量：字面量、表达式、常量或 IN 参数在实参处报 PLS-00363，文本与 Oracle 显示的一致（'1'、'+(1, 2)'、'C'、'Y'）。
+  - OUT 和 IN OUT 不能有默认值：在参数处报 PLS-00230，不报 Statement ignored。
+  - 参数个数或类型不对在调用处报 PLS-00306；同一个参数给了两次（两次按名字，或先按位置再按名字）在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；不是参数的命名参数报 PLS-00306。把函数当语句调用在调用处报 PLS-00221，把过程当值用在名字处报 PLS-00222。没有参数、或参数都有默认值的函数不用括号就是它的值；有必填参数的函数不用括号是 PLS-00306（实测）。
+  - 默认值表达式在调用没有给实参时求值。
+- **返回。** 函数里的 `RETURN;` 在 RETURN 处报 PLS-00503，不报 Statement ignored；过程或匿名块里带值的 `RETURN` 在 RETURN 处报 PLS-00372 并报 Statement ignored；匿名块里的 `RETURN;` 结束匿名块（实测）。类型不符的值在值处报 PLS-00382（实测：返回 NUMBER 的函数里 RETURN TRUE）；不能转换的值在 RETURN 行报 ORA-06502 "character to number conversion error"（实测：RETURN 'abc'）。
+- **名字与声明。**
+  - 前向声明按签名与它的体配对；没有体的前向声明在名字处报 PLS-00328，不报 Statement ignored。同一块里同名第二次声明在第二个声明处报 PLS-00305，并报 "PL/SQL: Item ignored"，给出第一次的行号。
+  - 同一声明段中后面声明的子程序对前面的子程序不可见：调用它是 PLS-00313（"'Q' not declared in this scope"）；调用哪里都没有声明的名字是 PLS-00201（"identifier 'Q' must be declared"），匿名块和过程里都一样。
+  - END 后的名字必须是子程序的名字：在其处报 PLS-00113（"END identifier 'Q' must match 'P' at line 2, column 13"）。
+  - 重载子程序予以拒绝（尚未实现）。
+- **错误。**
+  - 子程序中无人处理的错误逐层加上每次调用的 ORA-06512 行：抛出处、调用方的调用处，依此类推（实测：第 4、8、11 行）。子程序处理程序里的 `RAISE;` 与块中一样，把它自己的行加在其他行之前。
+  - 没有 RETURN 而结束的函数是 ORA-06503 "PL/SQL: function returned without value"，行号先是它最后一条语句的行，再是调用的行（实测）。
+- **尚未实现，予以拒绝：** 重载子程序、NOCOPY 参数、作为记录或集合一部分的 OUT 或 IN OUT 实参，以及除 IS 或 AS 带体以外的子程序声明形式（DETERMINISTIC、LANGUAGE、EXTERNAL 等）。
+
 ## PL/SQL：Oracle Database Free 23.26 上的异常
 
 解释器遵循 PL/SQL Language Reference 23 第 12 章，以及第 14 章的 Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function 各页。手册没写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/exceptions.toml。
@@ -587,3 +611,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
   - %ROWTYPE，需要数据库中的表。
   - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。
+
+<a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
+
+## Pro*COBOL：docs.oracle.com 上关于拒绝语句的手册
+
+2026-12-21 为 [input.md](input.md#被拒绝的-procobol-语句)中被拒绝的三条语句，以及超过一张表的子查询作为 DML 的表而检查。全部是 Oracle 在 docs.oracle.com 上的官方手册页面，没有使用其他站点。
+
+- **名字不带引号的 `WHENEVER ... DO CALL`。**
+  - Pro\*COBOL Programmer's Guide 26ai，Error Handling and Diagnostics，WHENEVER Directive：`EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`，“The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive”，示例 `WHENEVER SQLERROR DO CALL "SQL-ERROR"`。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL Statements and Precompiler Directives，WHENEVER 的 `subprogram_name`：“The subprogram to be executed. It may have to be inside quotes”。
+  - 21c、19c（E96466-02）、12c（https://docs.oracle.com/database/121/LNPCB/pco08err.htm）、11.2（e10826）、9.2（A97385_01/a96109.pdf）的指南是同一句话。
+  - Pro\*FORTRAN Supplement 21c，Error Handling and Diagnostics，WHENEVER：`EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`，示例 `DO CALL INSERR`；名字是 FORTRAN 的子程序。https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ 没有 DO CALL。
+  - 没有一处说明 COBOL 中不带引号的名字是什么。
+- **`RETURNING ... INTO` 中的宿主表。**
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：`{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`；“The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause.” 没有提到宿主表或几行。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai，Host Tables：“You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements”；“Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed.” 没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Host Arrays：关于 INSERT、UPDATE、DELETE 和 SELECT、FETCH INTO 的同一句话，以及关于混用的同一句话；没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：“Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL.” https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai，INSERT，returning_clause：“When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html（UPDATE 和 DELETE 相同）。
+  - Oracle Call Interface Programmer's Guide，Binding and Defining in OCI，“Array Interface for DML RETURNING Statements in OCI”：是 OCI 的接口，不是 Pro\*COBOL 的。
+  - 没有一处说明 `RETURNING ... INTO` 中如何使用宿主表。
+- **超过一张表的子查询作为 INSERT、UPDATE 和 DELETE 的表。**
+  - SQL Language Reference 26ai，Using Subqueries：“You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai，CREATE VIEW，Notes on Updatable Views（key-preserved 表）；DELETE：连接视图的 DELETE 用第一个 key-preserved 表，没有时为 ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c，24.1.5 DML Statements and Join Views（24.1.5.1 规则：只能一张基表；UPDATE 规则及 24.1.5.3.1 的 ORA-01779；DELETE 规则；INSERT 规则及 24.1.5.3.3 的 ORA-01776；24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - 这些规则取决于数据库的键，所以该语句不被拒绝：由它的答案或数据库决定（crates/cobaltite-ir/src/sql.rs 的 not_updatable；tests/oracle/subquery.cbl）。

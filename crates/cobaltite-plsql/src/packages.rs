@@ -467,7 +467,7 @@ pub(super) fn random_family(m: &Machine, name: &[Name]) -> Option<Family> {
 
 /// The value of a function of DBMS_RANDOM in an expression without arguments or parentheses,
 /// `DBMS_RANDOM.VALUE`: `None` for what is not one, or for STRING, which needs arguments.
-pub(super) fn random_name_value(m: &Machine, name: &[Name], at: Pos) -> Option<Done<Value>> {
+pub(super) fn random_name_value(m: &mut Machine, name: &[Name], at: Pos) -> Option<Done<Value>> {
     match random_shown(m, name)? {
         (f @ (RandomFunction::Value | RandomFunction::Normal | RandomFunction::Random), _) => Some(m.dbms_random_function(f, &[], at)),
         _ => None,
@@ -482,7 +482,7 @@ fn random_shown(m: &Machine, name: &[Name]) -> Option<(RandomFunction, &'static 
 }
 
 /// The value of a call of a function of DBMS_RANDOM in an expression.
-pub(super) fn random_call(m: &Machine, name: &[Name], arguments: &[Expr], at: Pos) -> Option<Done<Value>> {
+pub(super) fn random_call(m: &mut Machine, name: &[Name], arguments: &[Expr], at: Pos) -> Option<Done<Value>> {
     let (f, _) = random_shown(m, name)?;
     Some(m.dbms_random_function(f, arguments, at))
 }
@@ -652,7 +652,7 @@ const RANDOM_SEED_TEXT: u32 = 26;
 const RANDOM_STRING_LENGTH: u32 = 211;
 
 impl Machine<'_> {
-    fn dbms_random_function(&self, f: RandomFunction, args: &[Expr], at: Pos) -> Done<Value> {
+    fn dbms_random_function(&mut self, f: RandomFunction, args: &[Expr], at: Pos) -> Done<Value> {
         match f {
             RandomFunction::Value => {
                 if args.is_empty() {

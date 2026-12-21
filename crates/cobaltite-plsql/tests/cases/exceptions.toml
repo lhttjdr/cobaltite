@@ -631,7 +631,8 @@ binds = [{ type = "text" }]
 gives = [{ value = "out" }]
 
 [[case]]
-name = "a call of a procedure other than RAISE_APPLICATION_ERROR is refused"
-manual = "LR 23, ch. 14, Procedure Call; a later unit"
+name = "a call of a procedure which is not declared"
+manual = "LR 23, ch. 14, Procedure Call; measured"
 block = "BEGIN P(1); END;"
-refused = "calls of procedures"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00201: identifier 'P' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

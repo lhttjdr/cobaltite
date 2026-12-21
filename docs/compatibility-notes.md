@@ -966,7 +966,7 @@ Refused, with the reason:
 
 - what the manual calls an error of LOBs and cursor variables without saying which;
 - cursor variables in dynamic SQL, which the manual does not support;
-- those in [Statements of Pro\*COBOL which are refused](input.md#statements-of-procobol-which-are-refused).
+- those in [Statements of Pro\*COBOL which are refused](input.md#statements-of-procobol-which-are-refused). Of those, the first two were looked for again on docs.oracle.com on 2026-12-21 (Pro\*COBOL 26ai to 9.2, Pro\*C/C++ 26ai, Pro\*FORTRAN Supplement 21c, SQL Language Reference 26ai, Administrator's Guide 19c, Oracle Call Interface Programmer's Guide), with nothing found (pages in [evidence.md](evidence.md#procobol-the-refused-statements-in-the-manuals-on-docsoraclecom)). A subquery over more than one table as the table of DML is not refused: the answer or the database decides.
 
 ### Blocks of PL/SQL
 

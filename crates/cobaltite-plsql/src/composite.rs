@@ -275,7 +275,7 @@ impl Machine<'_> {
     /// The value of a variable of a type which it has when it is declared without one: NULL; a
     /// record of the initial values of its fields, or NULL (LR 23, ch. 6, "Initial Values of
     /// Record Variables"); an empty associative array, or a null varray or nested table.
-    pub(super) fn initial(&self, t: &Type) -> Done<Value> {
+    pub(super) fn initial(&mut self, t: &Type) -> Done<Value> {
         Ok(match t {
             Type::Record(r) => {
                 let mut fields = Vec::new();
@@ -294,7 +294,7 @@ impl Machine<'_> {
 
     /// The value of what an expression designates, if it is a part of a record or a collection,
     /// a collection method, or a constructor.
-    pub(super) fn composite_value(&self, e: &Expr) -> Option<Done<Value>> {
+    pub(super) fn composite_value(&mut self, e: &Expr) -> Option<Done<Value>> {
         if let ExprKind::Association { .. } = e.kind {
             return Some(Err(not_yet("=> outside of a qualified expression")));
         }
@@ -308,7 +308,7 @@ impl Machine<'_> {
     }
 
     /// The keys of the elements on a path, evaluated.
-    fn keys(&self, p: &Path) -> Done<Vec<Option<Key>>> {
+    fn keys(&mut self, p: &Path) -> Done<Vec<Option<Key>>> {
         let mut out = Vec::new();
         for s in &p.steps {
             out.push(match s {
@@ -319,7 +319,7 @@ impl Machine<'_> {
         Ok(out)
     }
 
-    fn path_value<'v>(&'v self, p: &Path) -> Done<&'v Value> {
+    fn path_value(&mut self, p: &Path) -> Done<&Value> {
         let keys = self.keys(p)?;
         let mut v = &self.variable(p.place).value;
         for (s, k) in p.steps.iter().zip(&keys) {
@@ -386,7 +386,7 @@ impl Machine<'_> {
         self.change_path(&path, |v| collections::procedure(&collection, v, &name.text, &values, at))
     }
 
-    fn method_value(&self, path: &Path, c: &CollectionType, name: &Name, arguments: &[Expr], at: Pos) -> Done<Value> {
+    fn method_value(&mut self, path: &Path, c: &CollectionType, name: &Name, arguments: &[Expr], at: Pos) -> Done<Value> {
         let argument = match arguments.first() {
             Some(a) => Some(self.value(a)?),
             None => None,
@@ -395,19 +395,20 @@ impl Machine<'_> {
         collections::function(c, v, &name.text, argument.as_ref(), at)
     }
 
+    fn constructed_value(&mut self, a: &Expr) -> Done<Value> {
+        match &a.kind {
+            ExprKind::Association { value, .. } => self.value(value),
+            _ => self.value(a),
+        }
+    }
+
     /// A constructor of a varray or nested table, or a qualified expression of a record or a
     /// collection (LR 23, ch. 6, "Collection Constructors", "Qualified Expressions Overview").
-    fn constructed(&self, ty: &Type, arguments: &[Expr], at: Pos) -> Done<Value> {
+    fn constructed(&mut self, ty: &Type, arguments: &[Expr], at: Pos) -> Done<Value> {
         let choice_of = |a: &Expr| -> Option<Option<Expr>> {
             match &a.kind {
                 ExprKind::Association { choice, .. } => Some(choice.as_deref().cloned()),
                 _ => None,
-            }
-        };
-        let value_of = |a: &Expr| -> Done<Value> {
-            match &a.kind {
-                ExprKind::Association { value, .. } => self.value(value),
-                _ => self.value(a),
             }
         };
         match ty {
@@ -420,10 +421,10 @@ impl Machine<'_> {
                 for (i, a) in arguments.iter().enumerate() {
                     match choice_of(a) {
                         None if i >= fields.len() => return Err(Stop::Refused("more values than fields, which the compilation refuses".into())),
-                        None => fields[i] = Some(fitted(value_of(a)?, &r.fields[i].data_type, r.fields[i].not_null, at)?),
+                        None => fields[i] = Some(fitted(self.constructed_value(a)?, &r.fields[i].data_type, r.fields[i].not_null, at)?),
                         Some(Some(Expr { kind: ExprKind::Name(n), .. })) => {
                             let k = r.fields.iter().position(|f| f.name == n[0].text).ok_or_else(|| Stop::Refused("a field which the record does not have".into()))?;
-                            fields[k] = Some(fitted(value_of(a)?, &r.fields[k].data_type, r.fields[k].not_null, at)?);
+                            fields[k] = Some(fitted(self.constructed_value(a)?, &r.fields[k].data_type, r.fields[k].not_null, at)?);
                         }
                         Some(None) => others = Some(a),
                         Some(Some(_)) => return Err(not_yet("this choice of a qualified expression of a record")),
@@ -435,7 +436,7 @@ impl Machine<'_> {
                         (Some(v), _) => v,
                         // OTHERS is converted for each field (measured: r(OTHERS => 'x') of a
                         // NUMBER field is ORA-06502 "character to number conversion error").
-                        (None, Some(o)) => fitted(value_of(o)?, &f.data_type, f.not_null, at)?,
+                        (None, Some(o)) => fitted(self.constructed_value(o)?, &f.data_type, f.not_null, at)?,
                         (None, None) => match &f.value {
                             Some(e) => fitted(self.value(e)?, &f.data_type, f.not_null, e.at)?,
                             None => self.initial(&f.data_type)?,
@@ -453,7 +454,7 @@ impl Machine<'_> {
                         for a in arguments {
                             let Some(Some(i)) = choice_of(a) else { return Err(not_yet("a qualified expression of an associative array with other than index => value")) };
                             let k = collections::key(c, &self.value(&i)?, at)?;
-                            let x = element(value_of(a)?)?;
+                            let x = element(self.constructed_value(a)?)?;
                             *collections::element_mut(c, &mut v, &k, Value::Null, at)? = x;
                         }
                         Ok(v)
@@ -466,7 +467,7 @@ impl Machine<'_> {
                         let mut others = None;
                         for a in arguments {
                             match choice_of(a) {
-                                None => values.push(Some(element(value_of(a)?)?)),
+                                None => values.push(Some(element(self.constructed_value(a)?)?)),
                                 Some(None) => others = Some(a),
                                 Some(Some(i)) => {
                                     let k = collections::key(c, &self.value(&i)?, at)?;
@@ -478,7 +479,7 @@ impl Machine<'_> {
                                     if values.len() < k {
                                         values.resize(k, None);
                                     }
-                                    values[k - 1] = Some(element(value_of(a)?)?);
+                                    values[k - 1] = Some(element(self.constructed_value(a)?)?);
                                 }
                             }
                         }
@@ -488,7 +489,7 @@ impl Machine<'_> {
                                 values.resize(limit as usize, None);
                             }
                             for v in values.iter_mut().filter(|v| v.is_none()) {
-                                *v = Some(element(value_of(o)?)?);
+                                *v = Some(element(self.constructed_value(o)?)?);
                             }
                         }
                         let values = values.into_iter().collect::<Option<Vec<Value>>>().ok_or_else(|| not_yet("a qualified expression which leaves out elements"))?;

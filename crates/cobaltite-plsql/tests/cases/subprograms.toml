@@ -1,0 +1,576 @@
+# Subprograms of a block (LR 23, ch. 8, "Subprograms"; ch. 14, "Subprogram Declaration",
+# "RETURN Statement"): PROCEDURE and FUNCTION of the declarative part, their parameters IN, OUT
+# and IN OUT, defaults and named arguments, recursion and forward declarations.
+# Values and messages are those of Oracle AI Database 26ai Free 23.26.4 (measured 2026-12-21).
+
+[[case]]
+name = "a function, a procedure and recursion"
+manual = "LR 23, ch. 8, Subprograms, Recursive Subprograms"
+block = """
+DECLARE
+  v NUMBER := 10;
+  FUNCTION fact(n NUMBER) RETURN NUMBER IS
+  BEGIN
+    IF n <= 1 THEN
+      RETURN 1;
+    END IF;
+    RETURN n * fact(n - 1);
+  END fact;
+  PROCEDURE add_to(x IN OUT NUMBER, n NUMBER := 1) IS
+  BEGIN
+    x := x + n;
+  END;
+BEGIN
+  :1 := fact(5);
+  add_to(v);
+  add_to(v, 5);
+  :2 := v;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "120" }, { value = "16" }]
+
+[[case]]
+name = "a function with default parameters and named arguments"
+manual = "LR 23, ch. 8, Subprogram Parameters"
+block = "DECLARE FUNCTION add(a NUMBER, b NUMBER DEFAULT 10) RETURN NUMBER IS BEGIN RETURN a + b; END; FUNCTION sub(a NUMBER, b NUMBER := 2) RETURN NUMBER IS BEGIN RETURN a - b; END; BEGIN :1 := add(1); :2 := add(1, 2); :3 := add(b => 3, a => 4); :4 := sub(b => 1, a => 5); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "11" }, { value = "3" }, { value = "7" }, { value = "4" }]
+
+[[case]]
+name = "a procedure with OUT and IN OUT parameters"
+manual = "LR 23, ch. 8, Subprogram Parameters"
+block = """
+DECLARE
+  v NUMBER;
+  PROCEDURE p(a NUMBER, x OUT NUMBER) IS
+  BEGIN
+    x := a * 2;
+  END;
+  PROCEDURE twice(x IN OUT NUMBER) IS
+  BEGIN
+    x := x * 2;
+  END;
+BEGIN
+  p(x => v, a => 4);
+  :1 := v;
+  twice(v);
+  :2 := v;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "8" }, { value = "16" }]
+
+[[case]]
+name = "an IN parameter is the variable of the caller, and an OUT parameter starts NULL"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  v NUMBER := 1;
+  PROCEDURE p(x IN OUT NUMBER) IS
+  BEGIN
+    x := 2;
+    :1 := v;
+  END;
+  PROCEDURE q(y IN NUMBER) IS
+  BEGIN
+    v := 5;
+    :2 := y;
+  END;
+  PROCEDURE r(x OUT NUMBER) IS
+  BEGIN
+    :3 := CASE WHEN x IS NULL THEN 1 ELSE 0 END;
+    x := 9;
+  END;
+BEGIN
+  p(v);
+  :4 := v;
+  v := 1;
+  q(v);
+  :5 := v;
+  r(v);
+  :6 := v;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "5" }, { value = "1" }, { value = "2" }, { value = "5" }, { value = "9" }]
+
+[[case]]
+name = "an OUT and IN OUT parameter is not given back when the subprogram raises"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  v NUMBER := 7;
+  PROCEDURE e(x OUT NUMBER) IS
+  BEGIN
+    x := 8;
+    RAISE_APPLICATION_ERROR(-20001, 'boom');
+  END;
+BEGIN
+  BEGIN
+    e(v);
+  EXCEPTION WHEN OTHERS THEN
+    :1 := v;
+  END;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "7" }]
+
+[[case]]
+name = "RETURN in a procedure, and RETURN in a function with a handler"
+manual = "LR 23, ch. 8, RETURN Statement"
+block = """
+DECLARE
+  v NUMBER := 1;
+  PROCEDURE p(x IN OUT NUMBER) IS
+  BEGIN
+    x := x + 1;
+    RETURN;
+    x := 99;
+  END;
+  FUNCTION f(x NUMBER) RETURN NUMBER IS
+  BEGIN
+    RETURN 10 / x;
+  EXCEPTION WHEN ZERO_DIVIDE THEN
+    RETURN -1;
+  END;
+BEGIN
+  p(v);
+  :1 := v;
+  :2 := f(0);
+  :3 := f(2);
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "-1" }, { value = "5" }]
+
+[[case]]
+name = "RETURN; in the anonymous block ends it"
+manual = "LR 23, ch. 8, RETURN Statement; measured"
+block = "BEGIN :1 := 1; RETURN; :1 := 2; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+
+[[case]]
+name = "a function inside a procedure"
+manual = "LR 23, ch. 8, Subprograms"
+block = """
+DECLARE
+  PROCEDURE g IS
+    FUNCTION h RETURN NUMBER IS BEGIN RETURN 2; END;
+  BEGIN
+    :1 := h;
+  END;
+BEGIN
+  g;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+
+[[case]]
+name = "mutual recursion with a forward declaration"
+manual = "LR 23, ch. 8, Forward Declaration"
+block = """
+DECLARE
+  FUNCTION odd(n NUMBER) RETURN BOOLEAN;
+  FUNCTION even(n NUMBER) RETURN BOOLEAN IS
+  BEGIN
+    IF n = 0 THEN RETURN TRUE; END IF;
+    RETURN odd(n - 1);
+  END;
+  FUNCTION odd(n NUMBER) RETURN BOOLEAN IS
+  BEGIN
+    IF n = 0 THEN RETURN FALSE; END IF;
+    RETURN even(n - 1);
+  END;
+BEGIN
+  :1 := CASE WHEN even(10) THEN 'yes' ELSE 'no' END;
+  :2 := CASE WHEN odd(7) THEN 'yes' ELSE 'no' END;
+  :3 := CASE WHEN even(7) THEN 'yes' ELSE 'no' END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "yes" }, { value = "yes" }, { value = "no" }]
+
+[[case]]
+name = "the error stack of procedures called in procedures"
+manual = "LR 23, ch. 8, Subprograms; ch. 12, Error Handling"
+block = """
+DECLARE
+  PROCEDURE inner IS
+  BEGIN
+    RAISE_APPLICATION_ERROR(-20002, 'deep');
+  END;
+  PROCEDURE outer IS
+  BEGIN
+    inner;
+  END;
+BEGIN
+  outer;
+END;"""
+error = 20002
+message = ["ORA-20002: deep", "ORA-06512: at line 4", "ORA-06512: at line 8", "ORA-06512: at line 11"]
+
+[[case]]
+name = "RAISE; in a procedure's handler, through its caller"
+manual = "LR 23, ch. 12, RAISE Statement; measured"
+block = """
+DECLARE
+  PROCEDURE inner IS
+  BEGIN
+    RAISE ZERO_DIVIDE;
+  END;
+  PROCEDURE outer IS
+  BEGIN
+    inner;
+  EXCEPTION WHEN ZERO_DIVIDE THEN
+    RAISE;
+  END;
+BEGIN
+  outer;
+END;"""
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 10", "ORA-06512: at line 4", "ORA-06512: at line 8", "ORA-06512: at line 13", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "a function which ends without RETURN"
+manual = "LR 23, ch. 8, RETURN Statement; measured"
+block = """
+DECLARE
+  FUNCTION f RETURN NUMBER IS BEGIN NULL; END;
+BEGIN
+  :1 := f;
+END;"""
+binds = [{ type = "number" }]
+error = 6503
+message = ["ORA-06503: PL/SQL: function returned without value", "ORA-06512: at line 2", "ORA-06512: at line 4", "Help: https://docs.oracle.com/error-help/db/ora-06503/"]
+
+[[case]]
+name = "a value of RETURN which is not the type of the function"
+manual = "LR 23, ch. 8, RETURN Statement; measured"
+block = """
+DECLARE
+  FUNCTION f RETURN NUMBER IS
+  BEGIN
+    RETURN 'abc';
+  END;
+BEGIN
+  :1 := f;
+END;"""
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 4", "ORA-06512: at line 7", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "RETURN; in a function"
+manual = "LR 23, ch. 8, RETURN Statement; measured"
+block = """
+DECLARE
+  FUNCTION f RETURN NUMBER IS BEGIN RETURN; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 37:", "PLS-00503: RETURN <value> statement required for this return from function", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "RETURN with a value in a procedure"
+manual = "LR 23, ch. 8, RETURN Statement; measured"
+block = """
+DECLARE
+  PROCEDURE p IS BEGIN RETURN 1; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 24:", "PLS-00372: In a procedure, RETURN statement cannot contain an expression", "ORA-06550: line 2, column 24:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "RETURN with a value in the anonymous block"
+manual = "LR 23, ch. 8, RETURN Statement; measured"
+block = """
+BEGIN
+  RETURN 1;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 3:", "PLS-00372: In a procedure, RETURN statement cannot contain an expression", "ORA-06550: line 2, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an assignment to an IN parameter"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(x IN NUMBER) IS BEGIN x := 1; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 37:", "PLS-00363: expression 'X' cannot be used as an assignment target", "ORA-06550: line 2, column 37:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a literal for an OUT parameter"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(x IN OUT NUMBER) IS BEGIN x := 1; END;
+BEGIN
+  p(1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '1' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a constant for an OUT parameter"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  c CONSTANT NUMBER := 1;
+  PROCEDURE p(x IN OUT NUMBER) IS BEGIN x := 1; END;
+BEGIN
+  p(c);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 5:", "PLS-00363: expression 'C' cannot be used as an assignment target", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an expression for an OUT parameter"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(x IN OUT NUMBER) IS BEGIN x := 1; END;
+BEGIN
+  p(1 + 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '+(1, 2)' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "too many arguments to a procedure"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(x NUMBER) IS BEGIN NULL; END;
+BEGIN
+  p(1, 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "too many arguments to a function"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  x NUMBER;
+  FUNCTION f(y NUMBER) RETURN NUMBER IS BEGIN RETURN y; END;
+BEGIN
+  x := f(1, 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 8:", "PLS-00306: wrong number or types of arguments in call to 'F'", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a BOOLEAN argument to a NUMBER parameter"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  x NUMBER;
+  FUNCTION f(y NUMBER) RETURN NUMBER IS BEGIN RETURN y; END;
+BEGIN
+  x := f(TRUE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 8:", "PLS-00306: wrong number or types of arguments in call to 'F'", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a function called as a statement"
+manual = "LR 23, ch. 8, Subprograms; measured"
+block = """
+DECLARE
+  FUNCTION f RETURN NUMBER IS BEGIN RETURN 1; END;
+BEGIN
+  f;
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 3:", "PLS-00221: 'F' is not a procedure or is undefined", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a procedure called as a function"
+manual = "LR 23, ch. 8, Subprograms; measured"
+block = """
+DECLARE
+  PROCEDURE p IS BEGIN NULL; END;
+BEGIN
+  DBMS_OUTPUT.PUT_LINE(p);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 24:", "PLS-00222: no function with name 'P' exists in this scope", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a procedure declared twice"
+manual = "LR 23, ch. 8, Subprograms; measured"
+block = """
+DECLARE
+  PROCEDURE p(x NUMBER) IS BEGIN NULL; END;
+  PROCEDURE p(x NUMBER) IS BEGIN NULL; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 3, column 3:", "PLS-00305: previous use of 'P' (at line 2) conflicts with this use", "ORA-06550: line 3, column 3:", "PL/SQL: Item ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an OUT parameter with a default"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(x OUT NUMBER DEFAULT 1) IS BEGIN NULL; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 15:", "PLS-00230: OUT and IN OUT formal parameters may not have default expressions", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "the name after END is not that of the subprogram"
+manual = "LR 23, ch. 8, Subprogram Body; measured"
+block = """
+DECLARE
+  PROCEDURE p IS BEGIN NULL; END q;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 34:", "PLS-00113: END identifier 'Q' must match 'P' at line 2, column 13", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a positional argument after a named one"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(a NUMBER, b NUMBER) IS BEGIN NULL; END;
+BEGIN
+  p(b => 1, 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 13:", "PLS-00312: a positional parameter association may not follow a named association", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a parameter given twice, once by position and once by name"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(a NUMBER, b NUMBER) IS BEGIN NULL; END;
+BEGIN
+  p(1, a => 2);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 3:", "PLS-00703: multiple instances of named argument in list", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a named argument which is not a parameter"
+manual = "LR 23, ch. 8, Subprogram Parameters; measured"
+block = """
+DECLARE
+  PROCEDURE p(a NUMBER, b NUMBER) IS BEGIN NULL; END;
+BEGIN
+  p(c => 1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a forward declaration without a body"
+manual = "LR 23, ch. 8, Forward Declaration; measured"
+block = """
+DECLARE
+  PROCEDURE q;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 13:", "PLS-00328: A subprogram body must be defined for the forward declaration of Q.", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a variable after a subprogram"
+manual = "LR 23, ch. 14, Block; measured"
+block = """
+DECLARE
+  PROCEDURE p IS BEGIN NULL; END;
+  c CONSTANT NUMBER := 1;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 3, column 3:", "PLS-00103: Encountered the symbol \"C\" when expecting one of the following:", "..."]
+
+[[case]]
+name = "a return value of another type"
+manual = "LR 23, ch. 8, RETURN Statement; measured"
+block = """
+DECLARE
+  FUNCTION f RETURN NUMBER IS BEGIN RETURN TRUE; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 44:", "PLS-00382: expression is of wrong type", "ORA-06550: line 2, column 37:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a call of a procedure which does not exist, in the anonymous block"
+manual = "LR 23, ch. 8, Subprograms; measured"
+block = """
+BEGIN
+  q;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 3:", "PLS-00201: identifier 'Q' must be declared", "ORA-06550: line 2, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a call of a procedure which does not exist, in a procedure"
+manual = "LR 23, ch. 8, Subprograms; measured"
+block = """
+DECLARE
+  PROCEDURE p IS BEGIN q; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 24:", "PLS-00201: identifier 'Q' must be declared", "ORA-06550: line 2, column 24:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a call of a procedure declared later in the same block"
+manual = "LR 23, ch. 8, Forward Declaration; measured"
+block = """
+DECLARE
+  PROCEDURE p IS BEGIN q; END;
+  PROCEDURE q IS BEGIN NULL; END;
+BEGIN
+  p;
+END;"""
+error = 6550
+message = ["ORA-06550: line 2, column 24:", "PLS-00313: 'Q' not declared in this scope", "ORA-06550: line 2, column 24:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a call of a function declared later in the same block"
+manual = "LR 23, ch. 8, Forward Declaration; measured"
+block = """
+DECLARE
+  PROCEDURE p IS
+    x NUMBER;
+  BEGIN
+    x := q(1);
+  END;
+  FUNCTION q(a NUMBER) RETURN NUMBER IS BEGIN RETURN a; END;
+BEGIN
+  p;
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 10:", "PLS-00313: 'Q' not declared in this scope", "ORA-06550: line 5, column 5:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "overloaded subprograms are refused"
+manual = "LR 23, ch. 8, Overloading Subprogram Names"
+block = """
+DECLARE
+  FUNCTION f(x NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END;
+  FUNCTION f(x NUMBER, y NUMBER) RETURN NUMBER IS BEGIN RETURN 2; END;
+BEGIN
+  NULL;
+END;"""
+refused = "overloaded subprograms"
