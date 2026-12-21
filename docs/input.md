@@ -1845,6 +1845,15 @@ RAW values in a block (SQL Language Reference 23, HEXTORAW and RAWTOHEX; PTR 23,
   and infinity, and other character sets.
 - Tests: crates/cobaltite-plsql/tests/cases/utl_raw.toml, checked against Oracle Database Free 23.26.4.
 
+BINARY_FLOAT and BINARY_DOUBLE in a block (LR 23, ch. 3; SQL Language Reference 23, ch. 2 and 7):
+
+- The types, SIMPLE_FLOAT and SIMPLE_DOUBLE, the literals `1.5f` and `2d`, and the constants such as BINARY_FLOAT_NAN and BINARY_DOUBLE_INFINITY.
+- IEEE arithmetic and comparisons with NaN and the infinities, IS [NOT] NAN and IS [NOT] INFINITE.
+- Conversions to and from NUMBER, PLS_INTEGER and text in Oracle's text form (`1.5E+000`), TO_BINARY_FLOAT, TO_BINARY_DOUBLE, NANVL, TO_CHAR and TO_NUMBER, and a DATE plus a number of days.
+- Their variables and columns in static SQL.
+- Refused: an infinity or a value of 1.0E+126 or more into a NUMBER (Oracle makes a NUMBER which it shows as `~`), the other SQL functions of these types, CAST, and BULK COLLECT of their columns ([evidence.md](evidence.md#plsql-binary-float)).
+- Tests: crates/cobaltite-plsql/tests/cases/binary_float.toml, checked against Oracle Database Free 23.26.4.
+
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and
 the block gives back as many elements as the PL/SQL table has after it.

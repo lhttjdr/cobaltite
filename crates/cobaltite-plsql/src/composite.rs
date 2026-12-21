@@ -639,6 +639,10 @@ fn row_column_type(c: &Column) -> Result<Type, Stop> {
         23 => Ok(Type::Raw { size: text_size(c.size, 1) }),
         11 => Ok(Type::Rowid),
         252 => Ok(Type::Boolean),
+        // DBMS_SQL.DESCRIBE_COLUMNS gives BINARY_FLOAT 100 and BINARY_DOUBLE 101 (measured on
+        // Oracle Database Free 23.26.4: SELECT bf, bd, bf+1f, bd+1 from a table of both).
+        100 => Ok(Type::BinaryFloat { not_null: false }),
+        101 => Ok(Type::BinaryDouble { not_null: false }),
         other => Err(not_yet(&format!("a column of the type {other} of DBMS_SQL in %ROWTYPE"))),
     }
 }

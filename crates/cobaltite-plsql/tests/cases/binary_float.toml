@@ -1,0 +1,383 @@
+# BINARY_FLOAT and BINARY_DOUBLE (LR 23, ch. 3, "BINARY_FLOAT and BINARY_DOUBLE Data Types";
+# SQL Language Reference 23, ch. 2, "Floating-Point Numbers", "Numeric Precedence"; ch. 7,
+# TO_BINARY_FLOAT, TO_BINARY_DOUBLE, NANVL, TO_CHAR (number)). Text forms, rounding and errors are
+# those of Oracle AI Database 26ai Free 23.26.4 (measured on 2026-12-21).
+
+setup = [
+  "DROP TABLE IF EXISTS PLSQL_BF",
+  "CREATE TABLE PLSQL_BF (N NUMBER PRIMARY KEY, F BINARY_FLOAT, D BINARY_DOUBLE)",
+  "INSERT INTO PLSQL_BF VALUES (1, 1.5f, 0.1d)",
+  "INSERT INTO PLSQL_BF VALUES (2, BINARY_FLOAT_NAN, -BINARY_DOUBLE_INFINITY)",
+]
+cleanup = ["DROP TABLE PLSQL_BF"]
+
+[[case]]
+name = "the text form has 9 or 17 significant digits and an exponent of three digits"
+manual = "LR 23, ch. 3, BINARY_FLOAT and BINARY_DOUBLE Data Types; measured"
+block = "BEGIN :1 := 1.5f; :2 := 0.1d; :3 := 0.1f; :4 := 2d; :5 := -0.0d; :6 := 0d/0; :7 := 100d; :8 := 12345678901234567890d; :9 := -2.5f; :10 := 1e-5d; :11 := 123456789f; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "1.5E+000" }, { value = "1.0000000000000001E-001" }, { value = "1.00000001E-001" }, { value = "2.0E+000" },
+  { value = "0" }, { value = "Nan" }, { value = "1.0E+002" }, { value = "1.2345678901234567E+019" },
+  { value = "-2.5E+000" }, { value = "1.0000000000000001E-005" }, { value = "1.23456792E+008" },
+]
+
+[[case]]
+name = "the constants of BINARY_FLOAT"
+manual = "LR 23, ch. 3, Table 3-1 Predefined PL/SQL BINARY_FLOAT and BINARY_DOUBLE Constants; measured"
+block = "BEGIN :1 := BINARY_FLOAT_NAN; :2 := BINARY_FLOAT_INFINITY; :3 := BINARY_FLOAT_MAX_NORMAL; :4 := BINARY_FLOAT_MIN_NORMAL; :5 := BINARY_FLOAT_MAX_SUBNORMAL; :6 := BINARY_FLOAT_MIN_SUBNORMAL; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "Nan" }, { value = "Inf" }, { value = "3.40282347E+038" }, { value = "1.17549435E-038" }, { value = "1.17549421E-038" }, { value = "1.40129846E-045" }]
+
+[[case]]
+name = "the constants of BINARY_DOUBLE"
+manual = "LR 23, ch. 3, Table 3-1 Predefined PL/SQL BINARY_FLOAT and BINARY_DOUBLE Constants; measured"
+block = "BEGIN :1 := BINARY_DOUBLE_NAN; :2 := BINARY_DOUBLE_INFINITY; :3 := BINARY_DOUBLE_MAX_NORMAL; :4 := BINARY_DOUBLE_MIN_NORMAL; :5 := BINARY_DOUBLE_MAX_SUBNORMAL; :6 := BINARY_DOUBLE_MIN_SUBNORMAL; :7 := -BINARY_DOUBLE_INFINITY; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "Nan" }, { value = "Inf" }, { value = "1.7976931348623157E+308" }, { value = "2.2250738585072014E-308" },
+  { value = "2.2250738585072009E-308" }, { value = "4.9406564584124654E-324" }, { value = "-Inf" },
+]
+
+[[case]]
+name = "arithmetic is IEEE 754: no error for a divisor of zero or an overflow"
+manual = "SQL Language Reference 23, ch. 2, Floating-Point Numbers; measured"
+block = "BEGIN :1 := 1d/0; :2 := 1e308d*10; :3 := -7.5d MOD 2; :4 := MOD(7d, 0); :5 := 1f/3; :6 := 1d/3; :7 := 0.1f + 0.2f; :8 := 0.1d + 0.2d; :9 := 1e10f; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "Inf" }, { value = "Inf" }, { value = "-1.5E+000" }, { value = "7.0E+000" }, { value = "3.33333343E-001" },
+  { value = "3.3333333333333331E-001" }, { value = "3.00000012E-001" }, { value = "3.0000000000000004E-001" }, { value = "1.0E+010" },
+]
+
+[[case]]
+name = "the result is BINARY_DOUBLE if one operand is, else BINARY_FLOAT, and ** is BINARY_DOUBLE"
+manual = "SQL Language Reference 23, ch. 2, Numeric Precedence; measured"
+block = "BEGIN :1 := 1.5f + 1; :2 := 1 + 1.5f; :3 := 1.5f * 2.5d; :4 := 2f ** 0.5; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2.5E+000" }, { value = "2.5E+000" }, { value = "3.75E+000" }, { value = "1.4142135623730951E+000" }]
+
+[[case]]
+name = "NaN is above every value and equal to itself, and the comparison is in the higher type"
+manual = "SQL Language Reference 23, ch. 2, Floating-Point Numbers, Numeric Precedence; measured"
+block = """
+BEGIN
+  :1 := CASE WHEN BINARY_DOUBLE_NAN > BINARY_DOUBLE_INFINITY THEN 'T' ELSE 'F' END;
+  :2 := CASE WHEN BINARY_DOUBLE_NAN = BINARY_DOUBLE_NAN THEN 'T' ELSE 'F' END;
+  :3 := CASE WHEN BINARY_DOUBLE_NAN <> BINARY_DOUBLE_NAN THEN 'T' ELSE 'F' END;
+  :4 := CASE WHEN 0.1f = 0.1 THEN 'T' ELSE 'F' END;
+  :5 := CASE WHEN 0.1f = 0.1d THEN 'T' ELSE 'F' END;
+  :6 := CASE WHEN 0.1d = 0.1 THEN 'T' ELSE 'F' END;
+  :7 := CASE WHEN -0d = 0d THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "F" }, { value = "T" }, { value = "F" }, { value = "T" }, { value = "T" }]
+
+[[case]]
+name = "IS NAN and IS INFINITE; a NUMBER is neither, and a text is converted to a NUMBER"
+manual = "SQL Language Reference 23, ch. 6, Floating-Point Conditions; measured"
+block = """
+BEGIN
+  :1 := CASE WHEN BINARY_FLOAT_NAN IS NAN THEN 'T' ELSE 'F' END;
+  :2 := CASE WHEN BINARY_FLOAT_INFINITY IS INFINITE THEN 'T' ELSE 'F' END;
+  :3 := CASE WHEN 1 IS NAN THEN 'T' ELSE 'F' END;
+  :4 := CASE WHEN 1d IS NOT NAN THEN 'T' ELSE 'F' END;
+  :5 := CASE WHEN '1.5' IS NAN THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "F" }, { value = "T" }, { value = "F" }]
+
+[[case]]
+name = "'NaN' IS NAN converts the text to a NUMBER, which is ORA-06502"
+manual = "SQL Language Reference 23, ch. 6, Floating-Point Conditions; measured"
+block = "DECLARE B BOOLEAN; BEGIN B := 'NaN' IS NAN; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "IS NAN of a DATE is PLS-00306"
+manual = "SQL Language Reference 23, ch. 6, Floating-Point Conditions; measured"
+block = "DECLARE B BOOLEAN; BEGIN B := DATE '2020-01-01' IS NAN; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 31:", "PLS-00306: wrong number or types of arguments in call to 'IS NAN'", "ORA-06550: line 1, column 26:", "PL/SQL: Statement ignored", "..."]
+
+[[case]]
+name = "into a NUMBER the 17 or 9 digits, into a PLS_INTEGER the even integer of a half"
+manual = "LR 23, ch. 3, BINARY_FLOAT and BINARY_DOUBLE Data Types; measured"
+block = "DECLARE N NUMBER; I PLS_INTEGER; BEGIN N := 0.1d; :1 := N; N := 0.1f; :2 := N; I := 2.5d; :3 := I; I := 3.5d; :4 := I; I := -2.5d; :5 := I; N := 1e-300d; :6 := N; N := 1.5e-130d; :7 := TO_CHAR(N, 'TME'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = ".10000000000000001" }, { value = ".100000001" }, { value = "2" }, { value = "4" }, { value = "-2" }, { value = "0" }, { value = "1.4999999999999999E-130" }]
+
+[[case]]
+name = "NaN into a NUMBER is ORA-06502"
+manual = "LR 23, ch. 3, BINARY_FLOAT and BINARY_DOUBLE Data Types; measured"
+block = "DECLARE N NUMBER; BEGIN N := BINARY_DOUBLE_NAN; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "NaN into a PLS_INTEGER is ORA-06502"
+manual = "LR 23, ch. 3, BINARY_FLOAT and BINARY_DOUBLE Data Types; measured"
+block = "DECLARE I PLS_INTEGER; BEGIN I := BINARY_DOUBLE_NAN; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "beyond PLS_INTEGER before the rounding is ORA-01426"
+manual = "LR 23, ch. 3, BINARY_FLOAT and BINARY_DOUBLE Data Types; measured"
+block = "DECLARE I PLS_INTEGER; BEGIN I := 2147483647.4d; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "an infinity into a NUMBER is refused: Oracle makes a NUMBER which it shows as ~"
+manual = "SQL Language Reference 23, ch. 2, NUMBER Data Type; measured (docs/evidence.md)"
+block = "DECLARE N NUMBER; BEGIN N := BINARY_DOUBLE_INFINITY; END;"
+refused = "makes a NUMBER it shows as ~"
+
+[[case]]
+name = "1e300d into a NUMBER is refused: Oracle makes a NUMBER which it shows as ~"
+manual = "SQL Language Reference 23, ch. 2, NUMBER Data Type; measured (docs/evidence.md)"
+block = "DECLARE N NUMBER; BEGIN N := 1e300d; END;"
+refused = "makes a NUMBER it shows as ~"
+
+[[case]]
+name = "from a NUMBER and a text: the nearest value, an infinity beyond the range and zero below it"
+manual = "SQL Language Reference 23, ch. 7, TO_BINARY_FLOAT, TO_BINARY_DOUBLE; measured"
+block = """
+DECLARE F BINARY_FLOAT; D BINARY_DOUBLE;
+BEGIN
+  F := 1e39; :1 := F; F := 1e-46; :2 := F; F := 'NaN'; :3 := F; D := ' 1.5 '; :4 := D; D := '-INF'; :5 := D;
+  D := 'nan'; :6 := D; D := '1e400'; :7 := D; D := 'infinity'; :8 := D; F := 1.0000000596046447753906251; :9 := F;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "Inf" }, { value = "0" }, { value = "Nan" }, { value = "1.5E+000" }, { value = "-Inf" },
+  { value = "Nan" }, { value = "Inf" }, { value = "Inf" }, { value = "1.0E+000" },
+]
+
+[[case]]
+name = "a text which is no number into a BINARY_DOUBLE is ORA-06502 without a detail"
+manual = "SQL Language Reference 23, ch. 7, TO_BINARY_DOUBLE; measured"
+block = "DECLARE D BINARY_DOUBLE; BEGIN D := '1,5'; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "blanks into a BINARY_DOUBLE are ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, TO_BINARY_DOUBLE; measured"
+block = "DECLARE D BINARY_DOUBLE; BEGIN D := '  '; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "the text form longer than its VARCHAR2 is ORA-06502"
+manual = "LR 23, ch. 3, BINARY_FLOAT and BINARY_DOUBLE Data Types; measured"
+block = "DECLARE V VARCHAR2(10); BEGIN V := 0.1d; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error...", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "a literal beyond the range of BINARY_FLOAT is PLS-00569"
+manual = "LR 23, ch. 2, Numeric Literals; measured"
+block = "DECLARE F BINARY_FLOAT; BEGIN F := 1e39f; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 36:", "PLS-00569: numeric overflow or underflow", "ORA-06550: line 1, column 31:", "PL/SQL: Statement ignored", "..."]
+
+[[case]]
+name = "a literal below the range of BINARY_FLOAT is PLS-00569"
+manual = "LR 23, ch. 2, Numeric Literals; measured"
+block = "DECLARE F BINARY_FLOAT; BEGIN F := 1e-46f; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 36:", "PLS-00569: numeric overflow or underflow", "ORA-06550: line 1, column 31:", "PL/SQL: Statement ignored", "..."]
+
+[[case]]
+name = "a literal beyond the range of BINARY_DOUBLE is PLS-00569"
+manual = "LR 23, ch. 2, Numeric Literals; measured"
+block = "DECLARE D BINARY_DOUBLE; BEGIN D := 1e309d; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 37:", "PLS-00569: numeric overflow or underflow", "ORA-06550: line 1, column 32:", "PL/SQL: Statement ignored", "..."]
+
+[[case]]
+name = "BINARY_DOUBLE with a size is PLS-00566"
+manual = "LR 23, ch. 3, BINARY_FLOAT and BINARY_DOUBLE Data Types; measured"
+block = "DECLARE D BINARY_DOUBLE(10); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 11:", "PLS-00566: type name \"BINARY_DOUBLE\" cannot be constrained", "..."]
+
+[[case]]
+name = "SIMPLE_DOUBLE is NOT NULL"
+manual = "LR 23, ch. 3, Additional PL/SQL Subtypes of BINARY_FLOAT and BINARY_DOUBLE; measured"
+block = "DECLARE D SIMPLE_DOUBLE; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 11:", "PLS-00218: a variable declared NOT NULL must have an initialization assignment", "..."]
+
+[[case]]
+name = "SIMPLE_DOUBLE with a value is a BINARY_DOUBLE"
+manual = "LR 23, ch. 3, Additional PL/SQL Subtypes of BINARY_FLOAT and BINARY_DOUBLE; measured"
+block = "DECLARE D SIMPLE_DOUBLE := 1; BEGIN D := 2d; :1 := D; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2.0E+000" }]
+
+[[case]]
+name = "TO_BINARY_FLOAT and TO_BINARY_DOUBLE of a text, a BOOLEAN and a number, and with a format"
+manual = "SQL Language Reference 23, ch. 7, TO_BINARY_FLOAT, TO_BINARY_DOUBLE; measured"
+block = "BEGIN :1 := TO_BINARY_DOUBLE('1.5', '9.9'); :2 := TO_BINARY_FLOAT('1.5'); :3 := TO_BINARY_DOUBLE(TRUE); :4 := TO_BINARY_FLOAT(1e39); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.5E+000" }, { value = "1.5E+000" }, { value = "1.0E+000" }, { value = "Inf" }]
+
+[[case]]
+name = "TO_BINARY_DOUBLE of a DATE is PLS-00306"
+manual = "SQL Language Reference 23, ch. 7, TO_BINARY_DOUBLE; measured"
+block = "DECLARE D BINARY_DOUBLE; BEGIN D := TO_BINARY_DOUBLE(DATE '2020-01-01'); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 37:", "PLS-00306: wrong number or types of arguments in call to 'TO_BINARY_DOUBLE'", "ORA-06550: line 1, column 32:", "PL/SQL: Statement ignored", "..."]
+
+[[case]]
+name = "NANVL gives the second argument for NaN, in the higher type of the two"
+manual = "SQL Language Reference 23, ch. 7, NANVL; measured"
+block = "BEGIN :1 := NANVL(BINARY_DOUBLE_NAN, 1); :2 := NANVL(1, NULL); :3 := NANVL(1.5, 2); :4 := NANVL(BINARY_FLOAT_NAN, '1'); :5 := NVL(TO_CHAR(NANVL(BINARY_DOUBLE_NAN, NULL)), 'null'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.0E+000" }, { value = "1" }, { value = "1.5" }, { value = "1.0E+000" }, { value = "null" }]
+
+[[case]]
+name = "NANVL of NaN and a text which is no number is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, NANVL; measured"
+block = "DECLARE D BINARY_DOUBLE; BEGIN D := NANVL(BINARY_DOUBLE_NAN, 'x'); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "TO_CHAR without a format is the text form, with one that of the NUMBER, and NaN is #"
+manual = "SQL Language Reference 23, ch. 7, TO_CHAR (number); measured"
+block = """
+BEGIN
+  :1 := TO_CHAR(0.1d); :2 := TO_CHAR(0.1d, '9.99999999999999999999'); :3 := TO_CHAR(BINARY_DOUBLE_NAN, '99.99');
+  :4 := TO_CHAR(BINARY_DOUBLE_NAN, 'TM9'); :5 := TO_CHAR(1.5d, '99.99'); :6 := TO_CHAR(BINARY_DOUBLE_INFINITY, '9999');
+  :7 := TO_CHAR(-BINARY_DOUBLE_INFINITY, '99');
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "1.0000000000000001E-001" }, { value = "  .10000000000000001000" }, { value = "######" },
+  { value = "################################################################" }, { value = "  1.50" },
+  { value = "#####" }, { value = "###" },
+]
+
+[[case]]
+name = "the text minimum formats TM9 and TME"
+manual = "SQL Language Reference 23, ch. 2, Table 2-16 Number Format Elements; measured"
+block = "BEGIN :1 := TO_CHAR(1.5f, 'TME'); :2 := TO_CHAR(100, 'TME'); :3 := TO_CHAR(0, 'TME'); :4 := TO_CHAR(1e64, 'TM9'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.5E+00" }, { value = "1E+02" }, { value = "0E+00" }, { value = "1E+64" }]
+
+[[case]]
+name = "TO_NUMBER of a BINARY_DOUBLE is its NUMBER"
+manual = "SQL Language Reference 23, ch. 7, TO_NUMBER; measured"
+block = "BEGIN :1 := TO_NUMBER(0.1d); END;"
+binds = [{ type = "text" }]
+gives = [{ value = ".10000000000000001" }]
+
+[[case]]
+name = "TO_NUMBER of a BINARY_DOUBLE with a format which does not read its text form is ORA-06502"
+manual = "SQL Language Reference 23, ch. 7, TO_NUMBER; measured"
+block = "DECLARE N NUMBER; BEGIN N := TO_NUMBER(1.5d, '99.99'); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "a DATE plus a BINARY_DOUBLE adds its days"
+manual = "SQL Language Reference 23, ch. 2, Datetime/Interval Arithmetic; measured"
+block = "BEGIN :1 := TO_CHAR(DATE '2020-01-01' + 1.5d, 'YYYY-MM-DD HH24:MI:SS'); :2 := TO_CHAR(DATE '2020-01-01' + 0.1d, 'YYYY-MM-DD HH24:MI:SS'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "2020-01-02 12:00:00" }, { value = "2020-01-01 02:24:00" }]
+
+[[case]]
+name = "a DATE plus NaN is ORA-06502"
+manual = "SQL Language Reference 23, ch. 2, Datetime/Interval Arithmetic; measured"
+block = "DECLARE T DATE; BEGIN T := DATE '2020-01-01' + BINARY_DOUBLE_NAN; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "a DATE plus an infinity is ORA-01841"
+manual = "SQL Language Reference 23, ch. 2, Datetime/Interval Arithmetic; measured"
+block = "DECLARE T DATE; BEGIN T := DATE '2020-01-01' + BINARY_DOUBLE_INFINITY; END;"
+error = 1841
+message = ["ORA-01841: (full) year must be between -4713 and +9999, and not be 0", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "the other SQL functions of a BINARY_DOUBLE are not done yet"
+manual = "SQL Language Reference 23, ch. 7, SQRT; measured: SQRT(2d) is 1.4142135623730951E+000"
+block = "BEGIN :1 := SQRT(2d); END;"
+binds = [{ type = "text" }]
+refused = "SQRT of a BINARY_FLOAT or a BINARY_DOUBLE"
+
+[[case]]
+name = "CAST to BINARY_DOUBLE is not done yet"
+manual = "SQL Language Reference 23, ch. 7, CAST"
+block = "BEGIN :1 := CAST('1' AS BINARY_DOUBLE); END;"
+binds = [{ type = "text" }]
+refused = "CAST to BINARY_FLOAT or BINARY_DOUBLE"
+
+[[case]]
+name = "SELECT INTO of BINARY_FLOAT and BINARY_DOUBLE columns gives their values"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured"
+database = true
+block = """
+DECLARE BF BINARY_FLOAT; BD BINARY_DOUBLE; N NUMBER; V VARCHAR2(100);
+BEGIN
+  SELECT F, D INTO BF, BD FROM PLSQL_BF WHERE N = 1; :1 := BF || ' ' || BD;
+  SELECT F, D INTO BF, BD FROM PLSQL_BF WHERE N = 2; :2 := BF || ' ' || BD;
+  SELECT D INTO N FROM PLSQL_BF WHERE N = 1; :3 := N;
+  SELECT D INTO V FROM PLSQL_BF WHERE N = 1; :4 := V;
+  SELECT F INTO V FROM PLSQL_BF WHERE N = 2; :5 := V;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.5E+000 1.0000000000000001E-001" }, { value = "Nan -Inf" }, { value = ".10000000000000001" }, { value = "1.0000000000000001E-001" }, { value = "Nan" }]
+
+[[case]]
+name = "a BINARY_DOUBLE variable in a statement of SQL is a BINARY_DOUBLE"
+manual = "LR 23, ch. 7, PL/SQL Static SQL; measured"
+database = true
+block = """
+DECLARE BF BINARY_FLOAT; BD BINARY_DOUBLE; C NUMBER; V VARCHAR2(100); N NUMBER;
+BEGIN
+  BD := 0.1d; SELECT COUNT(*) INTO C FROM PLSQL_BF WHERE D = BD; :1 := C;
+  SELECT BD + 1 INTO V FROM DUAL; :2 := V;
+  BF := BINARY_FLOAT_NAN; INSERT INTO PLSQL_BF VALUES (3, BF, BD);
+  SELECT TO_CHAR(F) || ' ' || TO_CHAR(D) INTO V FROM PLSQL_BF WHERE N = 3; :3 := V;
+  SELECT COUNT(*) INTO C FROM PLSQL_BF WHERE F IS NAN; :4 := C;
+  N := 0.1; SELECT N + 0.2d INTO V FROM DUAL; :5 := V;
+  BD := BINARY_DOUBLE_INFINITY; SELECT COUNT(*) INTO C FROM PLSQL_BF WHERE D < BD; :6 := C;
+  SELECT 1.5f INTO BD FROM DUAL; :7 := BD;
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "1.1000000000000001E+000" }, { value = "Nan 1.0000000000000001E-001" }, { value = "2" }, { value = "3.0000000000000004E-001" }, { value = "3" }, { value = "1.5E+000" }]
+
+[[case]]
+name = "a cursor FOR loop of BINARY_FLOAT and BINARY_DOUBLE columns"
+manual = "LR 23, ch. 6, Query Result Set Processing With Cursor FOR LOOP Statements; measured"
+database = true
+block = """
+DECLARE V VARCHAR2(200);
+BEGIN
+  FOR R IN (SELECT F, D FROM PLSQL_BF ORDER BY N) LOOP V := V || R.F || ' ' || R.D || ';'; END LOOP;
+  :1 := V;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1.5E+000 1.0000000000000001E-001;Nan -Inf;" }]
+
+[[case]]
+name = "SELECT INTO a NUMBER of a BINARY_FLOAT NaN is ORA-03087"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured"
+database = true
+block = "DECLARE N NUMBER; BEGIN SELECT F INTO N FROM PLSQL_BF WHERE N = 2; END;"
+error = 3087
+message = ["ORA-03087: unable to convert BINARY_FLOAT or BINARY_DOUBLE NaN (Not a Number) value to NUMBER", "ORA-06512: at line 1", "..."]
+
+[[case]]
+name = "SELECT INTO a NUMBER of a BINARY_DOUBLE infinity is ORA-01426"
+manual = "LR 23, ch. 14, SELECT INTO Statement; measured"
+database = true
+block = "DECLARE N NUMBER; BEGIN SELECT D INTO N FROM PLSQL_BF WHERE N = 2; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "..."]

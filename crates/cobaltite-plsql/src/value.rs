@@ -25,6 +25,11 @@ pub enum Value {
     Text(String),
     /// A CHAR value, blank-padded to its length ("How Blank-Padding Works", LR 23, 4-24).
     Char(String),
+    /// A BINARY_FLOAT: IEEE 754 single precision (LR 23, ch. 3, "BINARY_FLOAT and BINARY_DOUBLE
+    /// Data Types").
+    Float(f32),
+    /// A BINARY_DOUBLE: IEEE 754 double precision.
+    Double(f64),
     /// An NVARCHAR2 value: text in the national character set, AL16UTF16 on Oracle Database
     /// Free 23.26.4 (measured).
     NText(String),
@@ -175,6 +180,11 @@ pub enum Type {
     /// cursor%ROWTYPE is compatible with a VARCHAR2 field and not with a RAW one).
     Rowid,
     Boolean,
+    /// BINARY_FLOAT, and SIMPLE_FLOAT with `not_null` (LR 23, ch. 3, "Additional PL/SQL
+    /// Subtypes of BINARY_FLOAT and BINARY_DOUBLE").
+    BinaryFloat { not_null: bool },
+    /// BINARY_DOUBLE, and SIMPLE_DOUBLE with `not_null`.
+    BinaryDouble { not_null: bool },
     Date,
     /// TIMESTAMP with the digits of the fraction of its seconds, 6 if not given.
     Timestamp { precision: u32 },
@@ -195,7 +205,7 @@ pub enum Type {
 impl Type {
     pub fn family(&self) -> Family {
         match self {
-            Type::Number { .. } | Type::Integer { .. } => Family::Number,
+            Type::Number { .. } | Type::Integer { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. } => Family::Number,
             Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } | Type::Rowid | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Family::Text,
             Type::Boolean => Family::Boolean,
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
@@ -210,7 +220,7 @@ impl Type {
 
     /// NOT NULL by its type, as SIMPLE_INTEGER, NATURALN and POSITIVEN are.
     pub fn not_null(&self) -> bool {
-        matches!(self, Type::Integer { not_null: true, .. })
+        matches!(self, Type::Integer { not_null: true, .. } | Type::BinaryFloat { not_null: true } | Type::BinaryDouble { not_null: true })
     }
 
     /// What of the type tells a compatible record field: its kind, without a length or a
@@ -224,6 +234,9 @@ impl Type {
             // VARCHAR2 fields (measured on Oracle Free 23.26.4: PLS-00382 both ways).
             Type::Nvarchar2 { .. } | Type::Nchar { .. } => "NT".into(),
             Type::Raw { .. } => "R".into(),
+            // Not measured against NUMBER fields, so fields of their own kinds.
+            Type::BinaryFloat { .. } => "BF".into(),
+            Type::BinaryDouble { .. } => "BD".into(),
             Type::Boolean => "B".into(),
             Type::Date | Type::Timestamp { .. } => "D".into(),
             Type::YearMonth { .. } => "YM".into(),
@@ -262,7 +275,7 @@ impl Value {
     pub fn family(&self) -> Option<Family> {
         match self {
             Value::Null => None,
-            Value::Number(_) | Value::Integer(..) => Some(Family::Number),
+            Value::Number(_) | Value::Integer(..) | Value::Float(_) | Value::Double(_) => Some(Family::Number),
             Value::Text(_) | Value::Char(_) | Value::NText(_) | Value::NChar(_) => Some(Family::Text),
             Value::Boolean(_) => Some(Family::Boolean),
             Value::Date(_) | Value::Timestamp(..) => Some(Family::Datetime),

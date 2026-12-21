@@ -216,6 +216,7 @@ enum NTok {
     Roman(bool),
     Hex,
     Tm,
+    Tme,
 }
 
 fn number_tokens(fmt: &str) -> Converted<Vec<(NTok, bool)>> {
@@ -258,7 +259,9 @@ fn number_tokens(fmt: &str) -> Converted<Vec<(NTok, bool)>> {
                 continue;
             }
             if n >= 3 && u(i + 2) == Some('E') {
-                return Err(Lost::NotYet("the TME number format element".into()));
+                out.push((NTok::Tme, fm));
+                i += 3;
+                continue;
             }
             out.push((NTok::Tm, fm));
             i += 2;
@@ -398,8 +401,10 @@ fn layout(toks: &[(NTok, bool)], nls: &Nls) -> Converted<Layout> {
 pub fn format_number(n: &Number, fmt: &str, nls: &Nls, explicit_nls: bool) -> Converted<String> {
     let toks = number_tokens(fmt)?;
     let fmt_len = fmt.chars().count();
-    let out = if toks.is_empty() || (toks.len() == 1 && toks[0].0 == NTok::Tm) {
+    let out = if toks.is_empty() {
         format_number_default(n)
+    } else if toks.len() == 1 && matches!(toks[0].0, NTok::Tm | NTok::Tme) {
+        format_text_minimum(n, toks[0].0 == NTok::Tme)
     } else if toks.iter().any(|t| t.0 == NTok::Eeee) {
         format_scientific(n, &toks, nls)?
     } else if let Some((pos, &(NTok::Roman(upper), _))) = toks.iter().enumerate().find(|(_, (t, _))| matches!(t, NTok::Roman(_))) {
@@ -444,6 +449,36 @@ pub fn format_number(n: &Number, fmt: &str, nls: &Nls, explicit_nls: bool) -> Co
         format_plain(n, &toks, fmt_len, nls, explicit_nls)?
     };
     Ok(if explicit_nls { out.trim_start_matches(' ').to_string() } else { out })
+}
+
+/// TM, TM9 and TME (Table 2-16, p. 2-89): the plain number while it has 64 characters or fewer,
+/// and otherwise in scientific notation with the fewest digits and an exponent of a sign and two
+/// digits, as TME always is (measured on Oracle Database Free 23.26.4: TM9 of 1e63 is 64 digits,
+/// of 1e64 '1E+64', of -1e64 '-1E+64' and of 1e-64 '1E-64'; TME of 100 is '1E+02', of 0 '0E+00'
+/// and of 1.5 '1.5E+00').
+fn format_text_minimum(n: &Number, scientific: bool) -> String {
+    let plain = n.plain();
+    if !scientific && plain.chars().count() <= 64 {
+        return plain;
+    }
+    if n.is_zero() {
+        return "0E+00".into();
+    }
+    let (d, point) = n.decimal();
+    let digit = |x: &u8| char::from(b'0' + x);
+    let mut out = String::new();
+    if n.is_negative() {
+        out.push('-');
+    }
+    out.push(digit(&d[0]));
+    if d.len() > 1 {
+        out.push('.');
+        for x in &d[1..] {
+            out.push(digit(x));
+        }
+    }
+    out.push_str(&format!("E{:+03}", point - 1));
+    out
 }
 
 fn roman(v: u32, upper: bool) -> String {
@@ -704,6 +739,9 @@ pub fn parse_number_format(s: &str, fmt: &str, nls: &Nls) -> Converted<Number> {
     let toks = number_tokens(fmt)?;
     if toks.len() == 1 && toks[0].0 == NTok::Tm {
         return parse_number(s, nls);
+    }
+    if toks.iter().any(|t| t.0 == NTok::Tme) {
+        return Err(Lost::NotYet("a TME number format in TO_NUMBER".into()));
     }
     if toks.iter().any(|t| matches!(t.0, NTok::Eeee | NTok::Roman(_) | NTok::Hex | NTok::V)) {
         return Err(Lost::NotYet("this number format model in TO_NUMBER".into()));

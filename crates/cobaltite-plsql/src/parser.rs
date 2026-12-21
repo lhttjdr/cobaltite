@@ -1384,8 +1384,14 @@ impl<'v> Parser<'v> {
         if self.is_word("IS") {
             self.bump();
             let not = self.eat_word("NOT");
-            self.word("NULL")?;
             let at = left.at;
+            if self.eat_word("NAN") {
+                return Ok(Expr { kind: ExprKind::IsNan { value: Box::new(left), not }, at });
+            }
+            if self.eat_word("INFINITE") {
+                return Ok(Expr { kind: ExprKind::IsInfinite { value: Box::new(left), not }, at });
+            }
+            self.word("NULL")?;
             return Ok(Expr { kind: ExprKind::IsNull { value: Box::new(left), not }, at });
         }
         // LIKE, BETWEEN and IN, with NOT before them (LR 23, 3-33 to 3-37).
@@ -1910,6 +1916,8 @@ mod tests {
             ExprKind::Unary(op, v) => format!("({op:?} {})", tree(v)),
             ExprKind::Binary { op, left: a, right: b, .. } => format!("({} {op:?} {})", tree(a), tree(b)),
             ExprKind::IsNull { value, not } => format!("({} IS{} NULL)", tree(value), if *not { " NOT" } else { "" }),
+            ExprKind::IsNan { value, not } => format!("({} IS{} NAN)", tree(value), if *not { " NOT" } else { "" }),
+            ExprKind::IsInfinite { value, not } => format!("({} IS{} INFINITE)", tree(value), if *not { " NOT" } else { "" }),
             k => format!("{k:?}"),
         }
     }

@@ -255,6 +255,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - characters other than ASCII in UPPER, LOWER, INITCAP, ASCII, CHR above 127, SUBSTRB which
         cuts a character (also in NCHAR and NVARCHAR2), NEXT_DAY and date formats (src/case_map.rs,
         tests/cases/character_sets.toml, measure/case_map.sql and case_map.js, evidence.md, input.md);
+      - BINARY_FLOAT and BINARY_DOUBLE: types, literals, constants, IEEE arithmetic and comparisons,
+        IS NAN and IS INFINITE, the conversions, TO_BINARY_FLOAT, TO_BINARY_DOUBLE, NANVL, TO_CHAR,
+        and their variables and columns in static SQL (tests/cases/binary_float.toml,
+        evidence.md#plsql-binary-float, input.md);
       - HEXTORAW, RAWTOHEX and UTL_RAW (all its functions and constants; CONVERT of four
         character sets) in src/utl_raw.rs, tests/cases/utl_raw.toml, evidence.md;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
@@ -319,9 +323,18 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         (ORA-01722 with ORA-03302 details, ORA-01858, ORA-01465), fields which are records or
         collections, and other cursor expression forms;
       - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, USER,
-        UID, SYS_CONTEXT, the time zone functions, NANVL and the others; DBMS_LOB is done for the
+        UID, SYS_CONTEXT, the time zone functions and the others; DBMS_LOB is done for the
         LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound in a block stays refused),
         and the Java side (#39).
+      - of BINARY_FLOAT and BINARY_DOUBLE (evidence.md#plsql-binary-float): the other SQL functions
+        of them, whose results are of their types (SQRT(2d) is 1.4142135623730951E+000, ROUND(2.5d)
+        2.0E+000; each to be measured); CAST to and from them; TO_NUMBER of them with a format and
+        the TME format in TO_NUMBER; BULK COLLECT of their columns and their NaN and infinities into
+        a NUMBER by FETCH (the column type has to reach the conversion, as for SELECT INTO); them in
+        USING of dynamic SQL; UTL_RAW.CAST_TO_BINARY_FLOAT and CAST_TO_BINARY_DOUBLE, which give a
+        NUMBER and should now give values of these types (then NaN and the infinities need no
+        refusal), and CAST_FROM_BINARY_* of them. An infinity or a value of 1.0E+126 or more into a
+        NUMBER stays refused: Oracle Free 23.26.4 makes a NUMBER shown as ~.
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects

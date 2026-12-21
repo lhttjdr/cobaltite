@@ -500,7 +500,31 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **NLS_CHARSET_DECL_LEN。** 对 AL16UTF16（2000）是字节数除以二并截断，对其他字符集是字节数；两个数都先截断（`NLS_CHARSET_DECL_LEN(11.9, 2000)` 是 5，`(10, 2000.9)` 是 5）。不是字符集的 id（0、99999、2001.9）或负数是 ORA-01760 "illegal argument for function"，带 "SYS.STANDARD" 第 264 行的 ORA-06512。
 - **PL/SQL 不认识的。** NLS_CHARSET_MAX_LEN 与 NLS_COLLATION_ID、NLS_COLLATION_NAME 一样，在 PL/SQL 表达式中于函数名处报 PLS-00201。
 - **EXTRACT（datetime）。** DATE 的 YEAR、MONTH、DAY；TIMESTAMP 还有 HOUR、MINUTE、SECOND，SECOND 带小数部分（`6.123456789`）；INTERVAL YEAR TO MONTH 的 YEAR 和 MONTH；INTERVAL DAY TO SECOND 的 DAY、HOUR、MINUTE、SECOND。负间隔的每个字段都是负的（`EXTRACT(HOUR FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND)` 是 -5）。NULL 变量得到 NULL。值没有的字段在字段处报 PLS-00656 "field 'HOUR' not available in input argument"，字面量 NULL 也一样，不带 "Statement ignored"；数字或文本在 EXTRACT 处报 PLS-00306 "wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'"。不带时区的 TIMESTAMP 的 TIMEZONE_HOUR 等时区字段是 PLS-00656；带时区的类型尚未实现。
-- **这里没有做的。** USER、UID 和 SYS_CONTEXT 需要数据库的会话；DBTIMEZONE、SESSIONTIMEZONE 和 TZ_OFFSET 需要时区，解释器还没有；DECODE 和 DUMP 只能用于 SQL（PLS-00204）。NANVL 需要 BINARY_FLOAT 和 BINARY_DOUBLE。
+- **这里没有做的。** USER、UID 和 SYS_CONTEXT 需要数据库的会话；DBTIMEZONE、SESSIONTIMEZONE 和 TZ_OFFSET 需要时区，解释器还没有；DECODE 和 DUMP 只能用于 SQL（PLS-00204）。
+
+<a id="plsql-binary-float"></a>
+## PL/SQL：Oracle Database Free 23.26 上的 BINARY_FLOAT 和 BINARY_DOUBLE
+
+解释器遵循 LR 23 第 3 章（“BINARY_FLOAT and BINARY_DOUBLE Data Types”，Table 3-1）、SQL Language Reference 23 第 2 章（“Floating-Point Numbers”“Numeric Precedence”）、第 6 章（浮点条件）和第 7 章（TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR）。值是 IEEE 754 单精度和双精度。手册没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）；用例在 crates/cobaltite-plsql/tests/cases/binary_float.toml。
+
+- **文本形式。** 值作为 VARCHAR2（赋值、`||`、不带格式的 TO_CHAR、文本绑定变量）时有 9 位（BINARY_FLOAT）或 17 位（BINARY_DOUBLE）有效数字，去掉末尾的零但小数点后至少留一位，指数是符号加三位数字：`1.5f` 是 `1.5E+000`，`0.1d` 是 `1.0000000000000001E-001`，`0.1f` 是 `1.00000001E-001`，`2d` 是 `2.0E+000`。正负零都是 `0`；NaN 是 `Nan`，无穷是 `Inf` 和 `-Inf`。文本形式比 VARCHAR2 长时是 ORA-06502。
+- **字面量和类型。** `1.5f` 和 `2d`（也可写 F 和 D）；超出类型范围或小到只能为零的字面量是 PLS-00569（`1e39f`、`1e-46f`、`1e309d`）。带长度（`BINARY_DOUBLE(10)`）是 PLS-00566。SIMPLE_FLOAT 和 SIMPLE_DOUBLE 是 NOT NULL（没有初值时 PLS-00218）。
+- **常量。** Table 3-1 的十二个：`BINARY_FLOAT_MAX_NORMAL` 是 `3.40282347E+038`，`BINARY_FLOAT_MAX_SUBNORMAL` 是 `1.17549421E-038`，`BINARY_DOUBLE_MAX_SUBNORMAL` 是 `2.2250738585072009E-308`，`BINARY_DOUBLE_MIN_SUBNORMAL` 是 `4.9406564584124654E-324`。
+- **算术。** IEEE 算术，不报错：`1d/0` 是 `Inf`，`0d/0` 是 `Nan`，`1e308d*10` 是 `Inf`。有一个操作数是 BINARY_DOUBLE 时结果是 BINARY_DOUBLE，否则是 BINARY_FLOAT（`1.5f + 1`），`**` 是 BINARY_DOUBLE。MOD 保留被除数的符号，`MOD(7d, 0)` 是 7。
+- **比较。** 按两者中较高的类型：`0.1f = 0.1` 和 `0.1d = 0.1` 为 TRUE，`0.1f = 0.1d` 为 FALSE。NaN 大于任何值并等于自身，-0 等于 0。
+- **IS NAN 和 IS INFINITE。** NUMBER 两者都不是（`1 IS NAN` 为 FALSE）。文本先转成 NUMBER（`'NaN' IS NAN` 是 ORA-06502 “character to number conversion error”）。DATE 是 PLS-00306 “wrong number or types of arguments in call to 'IS NAN'”。
+- **到 NUMBER 和 PLS_INTEGER。** NUMBER 得到 17 或 9 位数字的十进制（`0.1d` 是 .10000000000000001，`0.1f` 是 .100000001），小于 1.0E-130 为零（`1e-300d`）。PLS_INTEGER 把一半取到偶数（`2.5d` 是 2，`3.5d` 是 4）。舍入前超出 PLS_INTEGER 是 ORA-01426（`2147483647.4d`）。NaN 是 ORA-06502。
+- **从 NUMBER 和文本。** 取最近的值，超出范围为无穷，低于范围为零（`BINARY_FLOAT := 1e39` 是 `Inf`，`:= 1e-46` 是 0）。NUMBER 经由 BINARY_DOUBLE 转成 BINARY_FLOAT（`1.0000000596046447753906251` 是 1.0）。文本前后可以有空格，可以是任意大小写的 `NaN`、`INF` 和 `INFINITY`，无穷前可带符号。其他文本是不带细节的 ORA-06502（`'1,5'`、`'  '`）。
+- **函数。** TO_BINARY_FLOAT 和 TO_BINARY_DOUBLE 接受数字、文本（带格式时像 TO_NUMBER 那样读）和 BOOLEAN（1 或 0）；DATE 是 PLS-00306。第一个参数是 NaN 时 NANVL 给出第二个参数，类型是两者中较高的（`NANVL(1, NULL)` 是 1，`NANVL(BINARY_FLOAT_NAN, '1')` 是 `1.0E+000`，不是数字的文本是 ORA-06502）。带格式的 TO_CHAR 格式化值的 NUMBER；NaN 和无穷是格式宽度加一个 `#`，TM9 是 64 个。TO_NUMBER 是值的 NUMBER。
+- **日期。** DATE 加 BINARY_DOUBLE 加上其天数（`+ 0.1d` 是 02:24:00）。NaN 是 ORA-06502，无穷是 ORA-01841。
+- **静态 SQL。** 这两种类型的变量以文本形式放在 TO_BINARY_FLOAT 或 TO_BINARY_DOUBLE 中送给语句，所以在语句中仍是其类型（`bd := 0.1d` 时 `SELECT bd + 1 INTO v FROM DUAL` 是 `1.1000000000000001E+000`）。这两种类型的列以文本形式返回，能精确还原值。NaN 的 SELECT INTO 到 NUMBER 是 ORA-03087 “unable to convert BINARY_FLOAT or BINARY_DOUBLE NaN (Not a Number) value to NUMBER”，无穷是 ORA-01426。DBMS_SQL 把 BINARY_FLOAT 描述为类型 100（4 字节），BINARY_DOUBLE 为 101（8 字节）。
+- **拒绝。**
+  - 无穷或 1.0E+126 以上的值放入 NUMBER：Oracle 不报错，而是给出显示为 `~` 的 NUMBER（`NUMBER := BINARY_DOUBLE_INFINITY`、`:= 1e300d`、`TO_NUMBER(BINARY_DOUBLE_INFINITY)`）。因此这样的值的带格式 TO_CHAR 也被拒绝，尽管 Oracle 能格式化它（`TO_CHAR(1e300d, '9.9EEEE')`）。
+  - 这两种类型的其他 SQL 函数，其结果是该类型（`SQRT(2d)` 是 `1.4142135623730951E+000`，`ROUND(2.5d)` 是 `2.0E+000`）。
+  - 到或从这两种类型的 CAST。
+  - 带格式的这两种类型的 TO_NUMBER；TO_NUMBER 中的 TME 格式。
+  - 其列的 BULK COLLECT，以及 SELECT INTO 以外把文本 `Nan`、`Inf`、`-Inf` 放入 NUMBER，其错误取决于列的类型。
+  - 动态 SQL 的 USING 中的这两种类型。
 
 <a id="plsql-math-functions"></a>
 
@@ -917,7 +941,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - CAST_FROM_BINARY_FLOAT 和 CAST_FROM_BINARY_DOUBLE 是值的 IEEE 位；CAST_TO_BINARY_FLOAT 和 CAST_TO_BINARY_DOUBLE 取前 4 或 8 个字节（更少分别在第 426 和 446 行），给出转成 NUMBER 后 TO_CHAR 给出的十进制（1.5、.100000001、.10000000000000001）；FROM 的 endianess 不在 1 到 3 分别在第 436 和 456 行。从字节得到的 NaN 和无穷被拒绝。
 - **CONVERT(r, to_charset, from_charset)。** AL32UTF8 或 UTF8、WE8ISO8859P1 和 US7ASCII：WE8ISO8859P1 中的 E9 在 AL32UTF8 中得到 C3A9，反过来也一样；未知字符集是第 327 行的 ORA-06502；其他字符集被拒绝。
 - **编译错误**，都在语句（调用开始）处带 "Statement ignored"：UTL_RAW 没有的名字（CAST_FROM_RAW）在组件处报 PLS-00302；参数个数或族不对在调用处报 PLS-00306，每个错误的定位参数一次，错误的命名参数一次；同一命名参数两次在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；包作为值报 PLS-00226；包或函数作为语句以最后一个名字报 PLS-00221；RAWTOHEX 的参数是数字、或无实参的 HEXTORAW 报 PLS-00306。
-- **拒绝：** 不是 UTF-8 的字节的 CAST_TO_VARCHAR2，奇数或不合法的 AL16UTF16 的 CAST_TO_NVARCHAR2，NaN 或无穷的 BINARY_FLOAT 和 BINARY_DOUBLE 值，以上以外的字符集，以及块中 BINARY_FLOAT 或 BINARY_DOUBLE 类型的变量。
+- **拒绝：** 不是 UTF-8 的字节的 CAST_TO_VARCHAR2，奇数或不合法的 AL16UTF16 的 CAST_TO_NVARCHAR2，NaN 或无穷的 BINARY_FLOAT 和 BINARY_DOUBLE 值，以上以外的字符集，以及作为 CAST_FROM_BINARY_FLOAT 和 CAST_FROM_BINARY_DOUBLE 参数的 BINARY_FLOAT 或 BINARY_DOUBLE 值。
 
 <a id="plsql-dbms-lob"></a>
 
