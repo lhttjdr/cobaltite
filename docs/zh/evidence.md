@@ -1279,21 +1279,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 **NIST COBOL 85 测试套件（CCVS85，`newcob.val`）不是美国政府作品，也没有找到它的许可。** NIST 写明作者是英国 National Computing Centre，程序本身打印“COPY - NOT FOR DISTRIBUTION”，分发它的各方都没有写明条款。因此 `crates/cobaltite-cobol/tests/data` 中的两个程序（`NC215A.CBL`、`SQ101M.CBL`）不能凭许可放回。像 GnuCOBOL 和 GCC 那样在测试时获取套件，仍是使用它的方式。
 
-- NIST，“COBOL Test Suites”，`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback 存档，1997-06-16 至 2023-05-31）：“The COBOL85 test suite is a product of the National Computing Centre, UK.” 页面没有许可，也没有版权声明。1997 年下载前要求填写姓名、电子邮件和单位；1999 至 2023 年直接链接 `newcob.val.Z`（4417 KB，5/27/99）。2026-12-22 该页和 `suites/newcob.val.Z` 都重定向到 `https://www.nist.gov/itl`。
+- NIST，“COBOL Test Suites”，`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback 存档，1997-06-16 至 2023-05-31）：“The COBOL85 test suite is a product of the National Computing Centre, UK.”页面没有许可，也没有版权声明。1997 年下载前要求填写姓名、电子邮件和单位；1999 至 2023 年直接链接 `newcob.val.Z`（4417 KB，5/27/99）。2026-12-22 该页和 `suites/newcob.val.Z` 都重定向到 `https://www.nist.gov/itl`。
 - 17 U.S.C. 101 与 105（law.cornell.edu）：“Copyright protection under this title is not available for any work of the United States Government”。这种作品是“prepared by an officer or employee of the United States Government as part of that person's official duties”。National Computing Centre 两者都不是。
 - NIST，“Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications”（2026-11-05 更新）：“The software developed by NIST employees is not subject to copyright protection within the United States”；“Some works published by NIST may have been written by third parties and may be subject to copyright protection.”
 - NTIS 记录 PB89151310，“COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)”，1986：团体作者为曼彻斯特的 National Computing Centre Ltd. 和 Falls Church 的 Office of Software Development and Information Technology（GSA）。套件本身以磁带 PB89-151260 出售。记录没有条款。
 - GnuCOBOL 镜像的套件（`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`，2016-04-22 的 `newcob.val`，首行“CCVS85 VERSION 4.0 01 OCT 1992”）：
-  - 程序的标题行写着“CCVS85 4.2 COPY - NOT FOR DISTRIBUTION”（`CCVS-H-2A` 的三个 FILLER）、“FOR OFFICIAL USE ONLY”和“COPYRIGHT 1985”（有的是“COPYRIGHT 1985,1986”）。`NC215A.CBL`（第 146 至 171 行）和 `SQ101M.CBL`（第 357 至 380 行）有相同的行。
+  - 程序的标题行写着“CCVS85 4.2 COPY - NOT FOR DISTRIBUTION”（`CCVS-H-2A` 的三个 FILLER）、“FOR OFFICIAL USE ONLY”和“COPYRIGHT 1985”（有的是“COPYRIGHT 1985,1986”）。`NC215A.CBL`（第 146 至 171 行）和 `SQ101M.CBL`（第 356 至 380 行）有相同的行。
   - 通信和调试模块的程序写着“CCVS74 NCC COPY, NOT FOR DISTRIBUTION.”。
   - 没有一行写出版权持有人，也没有一行给出许可。
 - GnuCOBOL 3.2 不附带该套件。`tests/cobol85/README` 和 `Makefile.am` 从 `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` 或 `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz` 下载。Debian 的源码包 `gnucobol3` 3.2-4（sources.debian.org）的 `tests/cobol85` 中也没有 `newcob.val`。
 - GCC 邮件列表：
-  - Tim Josling，2003-05-06，gcc 列表：“While they have given permission to use the suite freely, it is not public domain, nor copyright FSF.” Geoff Keating 的回答：“It would depend on the exact license.”
-  - James K. Lowden，2025-02-04，gcc-patches，“Re: The COBOL front end, in 8 notes + toplevel patch”：“The code has neither license nor copyright notice.” 他还说 CCVS 用户指南印有“Copyright 1993 The National Computing Centre Limited All rights reserved”，并说“CCVS funding came from the US government”。
+  - Tim Josling，2003-05-06，gcc 列表：“While they have given permission to use the suite freely, it is not public domain, nor copyright FSF.”Geoff Keating 的回答：“It would depend on the exact license.”
+  - James K. Lowden，2025-02-04，gcc-patches，“Re: The COBOL front end, in 8 notes + toplevel patch”：“The code has neither license nor copyright notice.”他还说 CCVS 用户指南印有“Copyright 1993 The National Computing Centre Limited All rights reserved”，并说“CCVS funding came from the US government”。
   - Richard Biener，Simon Sobisch 于 2025-04-07 引用：一个测试框架“plus a contrib/download_cobol_nist script that downloads the NIST file”。即在测试时下载，而不是把副本放进源码树。
-- Koopa（`../koopa`，2009 年的 BSD 许可）。`README.md`：“a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site.” `testsuite/cobol85/README.txt`：“I am unsure of the license, but it seems to be in the public domain.” Cobaltite 的 NIST 测试在测试时从这个文件夹读取套件。
-- NIST VPL 1997-10-17 的通知（`vpl/newvplnotice.htm`，Wayback）：“All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing.” 这只涉及 ITL 自己开发的材料，不涉及 NIST 称为 NCC 产品的 CCVS85。
+- Koopa（`../koopa`，2009 年的 BSD 许可）。`README.md`：“a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site.”`testsuite/cobol85/README.txt`：“I am unsure of the license, but it seems to be in the public domain.”Cobaltite 的 NIST 测试在测试时从这个文件夹读取套件。
+- NIST VPL 1997-10-17 的通知（`vpl/newvplnotice.htm`，Wayback）：“All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing.”这只涉及 ITL 自己开发的材料，不涉及 NIST 称为 NCC 产品的 CCVS85。
 - 现在谁持有权利不明。National Computing Centre 的商业部分于 1999 年成为 NCC Group；其余部分进入破产管理，一家新公司改名为 The National Computing Centre Limited（Companies House 04225835）并收购了其资产。没有来源说明 CCVS85 的版权归谁。
 
 没有找到：
@@ -1307,7 +1307,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - `cics/DFHAID.cpy` 与 `cics/DFHBMSCA.cpy`：名称来自 CICS TS，值来自 3270 Data Stream Programmer's Reference。
   - `le/CEEIGZCT.cpy` 与 `le/IGZIGZCT.cpy`：条件标记由 Language Environment Run-Time Messages（SA22-7566）的编号和 Programming Guide（SA22-7561）的格式算出。
   - `mfunit/mfunit.cpy` 与 `mfunit/mfunit_prototypes.cpy`：依据头部所列的 Visual COBOL 11.0 页面编写。
-  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 6 个文件的东西。
+  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 6 个文件的东西。但它们的名称取自 IBM 的列表（CICS、Language Environment）和 Micro Focus 的页面，只有值和顺序是推出的。因此它们的地位也属于下面照录声明的同一个未决法律问题。
 - Apache License 2.0：`mq/CMQV.cpy`，取自 `mq-mqi-nodejs` 的值（`lib/mqidefs_*.js`，“Copyright (c) IBM Corporation 1993,2026”）。
   - 条款已满足：许可副本（`builtin/mq/LICENSE-APACHE`）、版权行，以及说明“Changed: turned into COBOL, and without the constants for PCF”。
   - 该仓库没有 `NOTICE` 文件（GitHub API，2026-12-22），所以第 4(d) 条不适用。

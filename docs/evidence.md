@@ -1303,7 +1303,7 @@ Searched on 2026-12-22 (ledger T0111). This is a record of what the sources say,
 - NIST, "Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications" (updated 2026-11-05): "The software developed by NIST employees is not subject to copyright protection within the United States"; "Some works published by NIST may have been written by third parties and may be subject to copyright protection."
 - NTIS record PB89151310, "COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)", 1986: the corporate authors are the National Computing Centre Ltd., Manchester, and the Office of Software Development and Information Technology, Falls Church (GSA). The suite itself was sold on tape as PB89-151260. The record gives no terms.
 - The suite as GnuCOBOL mirrors it (`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`, `newcob.val` of 2016-04-22, header "CCVS85 VERSION 4.0 01 OCT 1992"):
-  - The heading lines of the programs say "CCVS85 4.2 COPY - NOT FOR DISTRIBUTION" (three FILLERs of `CCVS-H-2A`), "FOR OFFICIAL USE ONLY" and "COPYRIGHT 1985" (some say "COPYRIGHT 1985,1986"). `NC215A.CBL` (lines 146 to 171) and `SQ101M.CBL` (lines 357 to 380) have the same lines.
+  - The heading lines of the programs say "CCVS85 4.2 COPY - NOT FOR DISTRIBUTION" (three FILLERs of `CCVS-H-2A`), "FOR OFFICIAL USE ONLY" and "COPYRIGHT 1985" (some say "COPYRIGHT 1985,1986"). `NC215A.CBL` (lines 146 to 171) and `SQ101M.CBL` (lines 356 to 380) have the same lines.
   - The communication and debug programs say "CCVS74 NCC COPY, NOT FOR DISTRIBUTION.".
   - No line names a holder of the copyright, and none gives a licence.
 - GnuCOBOL 3.2 does not ship the suite. `tests/cobol85/README` and `Makefile.am` download it from `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` or `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`. The source package `gnucobol3` 3.2-4 of Debian (sources.debian.org) also has no `newcob.val` in `tests/cobol85`.
@@ -1326,7 +1326,7 @@ Not found:
   - `cics/DFHAID.cpy` and `cics/DFHBMSCA.cpy`: names from CICS TS; values from the 3270 Data Stream Programmer's Reference.
   - `le/CEEIGZCT.cpy` and `le/IGZIGZCT.cpy`: condition tokens computed from the numbers in Language Environment Run-Time Messages (SA22-7566) and the format in the Programming Guide (SA22-7561).
   - `mfunit/mfunit.cpy` and `mfunit/mfunit_prototypes.cpy`: written after the Visual COBOL 11.0 pages named in their headers.
-  - Nothing found stands in the way of publishing these six under the licence of the project (BSD-3-Clause).
+  - Nothing found stands in the way of publishing these six under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment) and the Micro Focus pages; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
 - Apache License 2.0: `mq/CMQV.cpy`, the values of `mq-mqi-nodejs` (`lib/mqidefs_*.js`, "Copyright (c) IBM Corporation 1993,2026").
   - The terms are met: a copy of the licence (`builtin/mq/LICENSE-APACHE`), the copyright line, and the statement "Changed: turned into COBOL, and without the constants for PCF".
   - The repository has no `NOTICE` file (GitHub API, 2026-12-22), so section 4(d) does not apply.
