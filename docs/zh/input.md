@@ -890,6 +890,7 @@ IRECLEN，即输入行的长度，目前被拒绝，因为它不在上面的表�
 | 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 是输出行的长度，默认 80（26，GUID-0CB1B401）。IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子与此矛盾：它给了 IRECLEN=300 而没有给 ORECLEN，而 ORECLEN 默认为 80（26，GUID-B871F7A4）。按这些决定，该例子需要 ORECLEN=300 或更大 |
 
 - 提议：第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。
+- 多字节字符：没有哪版指南说明列和 IRECLEN 按字节还是按字符计数，也没有说明制表符怎样计数。从 11.1 起不支持以 Unicode 写的源代码（“source code should be written with only ASCII code”，26，GUID-E8EED541）；Oracle 为 Pro\*COBOL 的行指明的单位是字节。查证记录：[evidence.md](evidence.md#procobol-multibyte-columns)。
 - VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据。所以 VARIABLE 下 IRECLEN 大于 250 时，第 250 列之后的文本需要拒绝，依据是 Cobaltite 的界限，而不是 Oracle 的。
 - 各版本对 FORMAT 都说“Cannot be entered inline”，所以在 `EXEC ORACLE OPTION` 中拒绝（26，GUID-B054DAC4；10.2，14-16）。
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”

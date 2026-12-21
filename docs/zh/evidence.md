@@ -1398,3 +1398,32 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 旧的 Knowledge Center 网址（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）在存档里有四个页面，都不是调用。
 - **调用的名字：** q101740_ 提到 MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET 和 MQCB 调用；q101710_ 提到 MQCRTMH、MQMHBUF 和 MQBEGIN；q097780_（MQMDE，9.3，T0072 时已读）提到 MQPUT、MQPUT1 和 MQGET。
 - **仍未知：** 除 MQCLOSE 和 MQBUFMH 外所有调用的参数，以及 MQOD 的布局（ObjectName 在哪里），有了它才能把队列名和对象描述符的其余部分区分开。
+
+<a id="procobol-multibyte-columns"></a>
+
+## Pro*COBOL：多字节字符与列、IRECLEN 和 ORECLEN
+
+2026-12-22 为 [input.md](input.md#comp5-and-format) 查证（台账 T0139）。没有任何 Oracle 页面说明 Pro\*COBOL 对输入行的列（12 至 72、73 至 80）和 IRECLEN 按字节还是按字符计数，也没有页面提到制表符。Oracle 凡是为 Pro\*COBOL 的行指明单位的地方，单位都是字节；从 11.1 起，多字节源代码只在非 Unicode 字符集下受支持。
+
+- **各页的内容。**
+  - 从 11.1 起：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code.”（Programmer's Guide 11.1，B28428-03，4-30，“Unicode Support for Pro*COBOL”；11.2 至 23 相同；26，4.10，GUID-E8EED541；日文 26：「Pro*COBOLでは、Unicodeで記述されたソース・コードをサポートしていません」）。8.0.5 至 10.2 没有。
+  - Pro\*COBOL 1.7.3/1.6.9 修正的 bug 265143：“Pro*Cobol did string continuation based on columns instead of bytes, which caused problems for COBOL compilers that limit the line length to 72 *bytes* not columns.”（8.0.5 所附 Pro\*COBOL 1.8.27 的 README；10.1 的日文 README，B56292-13，相同）。这说的是生成的行：此后按字节切分。
+  - Pro\*COBOL 1.8.27 与 8.0.5 修正的 bug 606918（10.1 的日文 README 中也有）：“In a multi-byte environment, the line break could have occurred between bytes of a multi-byte character, causing compile time errors.” 同样是生成的行，按字节切分。
+  - Pro\*COBOL 8.0.3 修正的 bug 495491：“Source lines longer than IRECLEN usually resulted in spurious errors.”；8.0.4 修正的 bug 547565：“Pro*COBOL would hang when IRECLEN was exceeded.”（Pro\*COBOL 8.0.5 的 README）。它们没有说修正后更长的行怎样处理。
+  - 8.1.6 修正的 bug 706465（10.1 的日文 README）：用选项 EOL_PADDING=FALSE 可接受第 72 列之后的代码，此时 IRECLEN 必须大于这些行的长度。没有给出单位。
+  - IRECLEN 和 ORECLEN：各版都是“Specifies the record length of the input file”/“of the output file”，没有单位（26，GUID-251BA944 与 GUID-0CB1B401；日文「入力ファイルのレコード長を指定します」）。“The IRECLEN and ORECLEN parameters do not have maximum values”（Administrator's Reference for Linux and UNIX 19，第 6 章，“Value of IRECLEN and ORECLEN parameters”）。
+  - 编码区“can be overridden by your compiler's rules”，并且“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”（26，GUID-776F3ADD 与 GUID-B054DAC4）。
+- **其他产品，Pro\*C/C++ 9.2（A97269）的 COMP_CHARSET：**“It is intended for use by developers working in a multibyte client-side environment (for example, when NLS_LANG is set to a multibyte character set)”；“in the second byte of a double-byte character”的反斜杠会被转义；“The need for this feature is common when developing in a Shift-JIS environment”；“This option has no effect when NLS_LANG is set to a single-byte character set.” 可见 Oracle 的预编译器把源代码当作 NLS_LANG 客户端字符集的字节来读。Pro\*COBOL 没有这样的页面。
+- **查过但没有结果。**
+  - Programmer's Guide 8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26（`reference/oracle/` 中的 PDF），11.1 至 26 的日文 HTML，10.1 与 10.2 的日文 PDF：IRECLEN、ORECLEN、multibyte、multi-byte、NLS、NCHAR、PIC N、DBCS、column、character set、tab。多字节相关的页面讲的是宿主变量（NLS_LOCAL、PIC N 与 PIC G、空格填充），不是行。
+  - Pro\*COBOL Supplement 1.8（A42524-1）与 Programmer's Guide to the Oracle Precompilers 1.8（A42525-1）：同上；1.8 指南中 CHAR 和 VARCHAR2 的宽度“in bytes, not characters”，指的是数据库列。
+  - Release Notes 12.1 至 23，Getting Started for Windows 8.1.6 至 10.2（含 10.1 日文版）：只有示例批处理文件中的 `ireclen=132`。
+  - Globalization Support Guide 19 的“Programming with Unicode”（https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/programming-with-unicode.html）与 `reference/oracle/dl-nls/`：没有关于预编译器源代码的内容。
+  - 2026-12-22 的英文与日文网页搜索（Pro\*COBOL IRECLEN multibyte；全角 72桁 バイト；IRECLEN 漢字 シフトJIS）：只有上面这些页面，以及其他厂商的编译器手册。
+  - Pro\*C/C++ 19 指南 PDF（https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpcc/pro-c-c-programmers-guide.pdf）及其 globalization 页面：空响应与 404。
+  - docs.oracle.com 上 10.1、10.2、11.2 的英文 README（`readmes.112/e41331`、`readmes.102/b14227`、`readmes.101/b12813`）：404；Wayback Machine 也没有。
+- **页面在哪里。** 1.8.27 与 8.0.5 的 README 读自 Brookhaven 的 Oracle 8.0.5 文档镜像（https://www.sdcc.bnl.gov/phobos/Detectors/Computing/Orant/doc/relnote.805/w27.htm 与 w28.htm）；10.1 的日文 README 读自 https://docs.oracle.com/cd/E16338_01/readmes.112/b56292/procobol101_readme.htm 与 https://docs.oracle.com/cd/F25597_01/document/products/oracle10g/101/generic/B13723-07/ch09.htm；Pro\*C/C++ 9.2 读自 https://docs.oracle.com/cd/B10500_01/appdev.920/a97269/pc_10opt.htm；UNIX 参考读自 https://docs.oracle.com/en/database/oracle/oracle-database/19/unxar/using-oracle-precompilers-and-oracle-call-interface.html。
+- **对 Cobaltite 的意义。**
+  - 以 UTF-8 读入、含有 ASCII 以外字符的源代码，不论列怎样，都在 11.1 至 26 支持的范围之外。在那里按 UTF-8 字节计数没有任何页面依据。
+  - Shift_JIS、EUC 或其他多字节字符集（`--encoding`）的源代码受支持。Oracle 为 Pro\*COBOL 的行指明的单位是字节（265143、606918），Pro\*C 把源代码当作 NLS_LANG 字符集的字节来读，指南把行的格式交给编译器。对输入的列和 IRECLEN 来说，这是间接的：没有页面直接这样说。
+  - 制表符：各版都没有页面提到。
