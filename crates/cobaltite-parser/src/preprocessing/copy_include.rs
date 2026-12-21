@@ -218,8 +218,124 @@ impl CopyInclude {
                     self.dialect = Some(dialect.with_directives([directive]));
                 }
             }
+            let included = self.library_include(&d, line);
             self.pending.push_back(d);
+            if included {
+                return;
+            }
         }
+    }
+
+    /// -INC of LIBRARIAN and ++INCLUDE of PANVALET of Micro Focus, "used to include all of the data
+    /// records of one source file in another source file at compilation time" (HRLHLHCOMP0G to 0I):
+    /// the file goes where the statement is, after it, as for COPY; the rest of the line is a comment.
+    /// Level 1 of the directives ignores them, without an error (HRCDRHCDIR8W, 93). With
+    /// PANVALET-INCLUDES-IN-COMMENTS, the default, ++INCLUDE in column 8 of a comment line is done too
+    /// (GUID-5E14B067). Whether the file was put on the input stack, after the rest of the line.
+    fn library_include(&mut self, d: &Data, line: &mut Line) -> bool {
+        let Some(dialect) = self.dialect.filter(|d| d.name == "MF") else { return false };
+        let w = dialect.word_directives;
+        let (statement, text, replaced) = match d {
+            Data::Tree(t) => {
+                let Some(directive) = as_directive(t) else { return false };
+                // The BASIS mechanism edits another source file by the sequence numbers of its lines
+                // (HRLHLHCOMP0C to 0F; PREPROCESS(BASIS), VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0),
+                // which is not done here: the lines would not be those of the program read.
+                if let Some(s) = ["basis", "insert", "delete"].iter().find_map(|n| directive.descendant(&["ibm", n])) {
+                    self.problems.push(format!(
+                        "not supported: {}, as the BASIS mechanism of Micro Focus, which edits another source file by its sequence numbers, is not done here (HRLHLHCOMP0C)",
+                        s.all_text().trim()
+                    ));
+                    return false;
+                }
+                let Some(statement) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) else { return false };
+                let Some(replaced) = replaced(&statement) else { return false };
+                (Some(statement.clone()), statement.all_text(), replaced)
+            }
+            // A comment line, whose text from column 8 on is one token.
+            Data::Token(t) if t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::PROGRAM_TEXT_AREA) && t.start().column() == 8 => {
+                let text = t.text();
+                if !text.starts_with("++INCLUDE") || !text[9..].starts_with([' ', '\t']) || w.panvalet != Some(2) || w.no_panvalet_in_comments {
+                    return false;
+                }
+                (None, text.to_string(), Replaced::new(t.start().clone(), t.end().clone(), t.replaced().cloned()))
+            }
+            _ => return false,
+        };
+        let text = text.trim();
+        let (keyword, level) = if text.get(..1) == Some("-") { ("-INC", w.librarian) } else { ("++INCLUDE", w.panvalet) };
+        // "It must, in its entirety, be contained on a single line and must be in upper case": the name,
+        // up to the first space, and any other text "is treated as a comment" (HRLHLHCOMP0H, 0I).
+        let Some(rest) = text.get(keyword.len()..).filter(|_| text.starts_with(keyword)) else {
+            self.problems.push(format!("not supported: {text}, as Micro Focus has {keyword} in upper case (HRLHLHCOMP0H, 0I)"));
+            return false;
+        };
+        let mut name = rest.split_whitespace().next().unwrap_or_default().to_string();
+        match level {
+            None => {
+                let directive = if keyword == "-INC" { "LIBRARIAN (HRCDRHCDIR8W)" } else { "PANVALET (HRCDRHCDIR93)" };
+                self.problems.push(format!("{keyword} {name} is not included: Micro Focus takes it only with {directive}"));
+                return false;
+            }
+            Some(1) => return false,
+            Some(_) => {}
+        }
+        if name.is_empty() {
+            self.problems.push(format!("{keyword} without the name of a file"));
+            return false;
+        }
+        if w.inc_format_mainframe {
+            self.problems.push(format!(
+                "not supported: {keyword} {name} with INC-FORMAT\"MAINFRAME\", as its page tells only that a period is then part of a superset.subset name, not which file that is (GUID-EDF17D22)"
+            ));
+            return false;
+        }
+        // TRUNCINC cuts the names of ++INCLUDE, by default to 10 characters (HRCDRHCDIRCC).
+        if let Some(length) = w.inc_names.filter(|_| keyword == "++INCLUDE") {
+            if let Some((at, _)) = name.char_indices().nth(usize::from(length)) {
+                name.truncate(at);
+            }
+        }
+        let explicit = self.project.explicit_copybook_extensions().to_vec();
+        let extensions = dialect.library_include_extensions(&name, &explicit);
+        let file = self.current_file();
+        let first = dialect.copy_first_folder();
+        let found = match self.project.locate_copybook_in_order(&name, None, file.as_deref(), first, &extensions) {
+            Ok(Some(found)) => found,
+            Ok(None) => {
+                let hint = self.next_to_the_program(&name, None, file.as_deref(), first, &extensions).unwrap_or_default();
+                self.problems.push(format!("Missing copybook {name} of {keyword}{hint}"));
+                return false;
+            }
+            Err(why) => {
+                self.problems.push(format!("{keyword} {name}: {why}"));
+                return false;
+            }
+        };
+        if is_expanded_at(&replaced.start, replaced.context.clone(), &found) {
+            self.problems.push(format!("Recursive inclusion of copybook {}", found.display()));
+            return false;
+        }
+        let text = match cobaltite_core::util::read_source_file_with(&found, !dialect.keeps_ctrl_z()) {
+            Ok(text) => text,
+            Err(_) => {
+                self.problems.push(format!("IOException while opening copybook {}", found.display()));
+                return false;
+            }
+        };
+        let columns = columns_for(&self.project, Some(&found));
+        let Some(stack) = self.input_stack() else { return false };
+        if !line.is_empty() {
+            stack.push(Box::new(ListSource::new(line.drain(..))));
+        }
+        let splitter = LineSplitter::for_file(&found, &text, line_endings::choices()).with_column_rule(columns);
+        stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
+        if let Some(statement) = statement {
+            statement.set_applied();
+            statement.set_copybook(&found);
+            self.handled.push(statement);
+        }
+        true
     }
 
     fn input_stack(&mut self) -> Option<&mut StackOfSources> {
@@ -475,16 +591,22 @@ fn has_word(text: &str, word: &str) -> bool {
 /// Whether the statement is in this file, or in something which the file
 /// includes.
 pub(crate) fn is_being_expanded(statement: &Tree, file: &Path) -> bool {
+    let Some(start) = statement.start_position() else { return false };
+    is_expanded_at(&start, statement.start_token().and_then(|t| t.replaced().cloned()), file)
+}
+
+/// The same for what starts here, in this context.
+fn is_expanded_at(start: &Position, context: Option<Rc<Replaced>>, file: &Path) -> bool {
     let same = |p: &Position| {
         p.resource_name().is_some_and(|r| {
             let other = Path::new(r);
             other == file || matches!((other.canonicalize(), file.canonicalize()), (Ok(a), Ok(b)) if a == b)
         })
     };
-    if statement.start_position().is_some_and(|p| same(&p)) {
+    if same(start) {
         return true;
     }
-    let mut context = statement.start_token().and_then(|t| t.replaced().cloned());
+    let mut context = context;
     while let Some(r) = context {
         if same(&r.start) {
             return true;

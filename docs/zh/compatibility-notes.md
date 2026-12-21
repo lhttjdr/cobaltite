@@ -169,7 +169,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - HRLHLHPDF209：`ASSIGN` 和 `FILE STATUS` 对所有文件是同一个子句，因为格式 1（HRLHLHPDF206IMG）把它们画在框外；`PASSWORD` 需要保留它的 OSVS、DOSVS 或 VSC2；`LOCK MODE` 和 `SHARING` 不按组织区分。
 - HRLHLHPDF20A 和 HRLHLHPDFX01：`APPLY` 和 `REMARKS` 需要保留其单词的指令（HRLHLHARES01U005）。
 - HRLHLHPDFX04：`STATIC` 只对托管 COBOL 保留。
-- HRLHLHCOMP0D 到 HRLHLHCOMP0I：`BASIS`、`DELETE`、`INSERT`、`-INC` 和 `++INCLUDE` 需要 `PREPROCESS(BASIS)`、`LIBRARIAN` 或 `PANVALET`（HRLHLHCOMP0C、HRCDRHCDIRB7），而这些指令会被拒绝。
+- HRLHLHCOMP0D 到 HRLHLHCOMP0I：`BASIS`、`DELETE`、`INSERT`、`-INC` 和 `++INCLUDE` 需要 `PREPROCESS(BASIS)`、`LIBRARIAN` 或 `PANVALET`（HRLHLHCOMP0C、HRCDRHCDIRB7），设了这些指令就接受（`(with …)`）；`-INC` 和 `++INCLUDE` 包含其文件，BASIS 机制被拒绝（compatibility.md，`LIBRARIAN` 和 `PANVALET`）。
 
 **语言的概念（第 1 部）和第 3 部的追加主题**（报表编写、调试、分段、双字节字符、面向对象 COBOL 与 XML 的扩展、其他方言），77 个图，已完成，并已全部转写为规格，77 个（2026-12-17）。因此修改的有：
 

@@ -98,16 +98,16 @@ const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 /// version table in docs/compatibility.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
-    ("3.0", coverage(586, 7, 4578, 70, 29, 1)),
+    ("3.0", coverage(586, 2, 4578, 84, 15, 1)),
     ("4.0", coverage(509, 2, 4132, 56, 15, 3)),
-    ("5.0", coverage(601, 6, 4658, 69, 16, 6)),
-    ("6.0", coverage(614, 6, 4755, 68, 16, 0)),
-    ("7.0", coverage(618, 6, 4795, 68, 16, 0)),
-    ("8.0", coverage(625, 5, 4897, 68, 14, 1)),
-    ("9.0", coverage(631, 5, 4908, 67, 14, 0)),
-    ("10.0", coverage(629, 5, 4912, 68, 14, 0)),
-    ("11.0", coverage(687, 5, 5682, 75, 14, 0)),
-    ("12.0", coverage(647, 5, 5032, 68, 14, 0)),
+    ("5.0", coverage(601, 1, 4658, 83, 2, 6)),
+    ("6.0", coverage(614, 1, 4755, 82, 2, 0)),
+    ("7.0", coverage(618, 1, 4795, 82, 2, 0)),
+    ("8.0", coverage(625, 0, 4897, 82, 0, 1)),
+    ("9.0", coverage(631, 0, 4908, 81, 0, 0)),
+    ("10.0", coverage(629, 0, 4912, 82, 0, 0)),
+    ("11.0", coverage(687, 0, 5682, 89, 0, 0)),
+    ("12.0", coverage(647, 0, 5032, 82, 0, 0)),
 ];
 
 /// A [`Coverage`], with its fields in their order.

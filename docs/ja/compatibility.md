@@ -133,26 +133,25 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 ⁷ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。
 
-3.0 から 12.0 で完全なバージョンはまだありません。どのバージョンにも欠け、つまり自分の構文図から作る文のうちそのレベルが受け付けないものがあります。テスト `diagrams_of_micro_focus` が各バージョンのカバー率を出力し、固定しています（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_COVERAGE`、2026-12-22）。
+9.0 から 12.0 は完全です。そのレベルは、出典のある例外を除き、構文図から作る文をすべて受け付けます。3.0 から 8.0 にはまだ欠け（自分の構文図から作る文のうちそのレベルが受け付けないもの）か、欠けている図があります。テスト `diagrams_of_micro_focus` が各バージョンのカバー率を出力し、固定しています（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_COVERAGE`、2026-12-22）。
 
 | バージョン | レベル | 構文 | 欠けのない構文図 | 受け付ける文 | 出典のある例外 | 欠け | 欠けている画像 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 579 / 586 | 4479 / 4578 (97.8%) | 70 | 29 | 1 |
+| 3.0 | `MF:19` | ◐ | 584 / 586 | 4479 / 4578 (97.8%) | 84 | 15 | 1 |
 | 4.0 | `MF:19` | ◐ | 507 / 509 | 4061 / 4132 (98.3%) | 56 | 15 | 3 |
-| 5.0 | `MF:20` | ◐ | 595 / 601 | 4573 / 4658 (98.2%) | 69 | 16 | 6 |
-| 6.0 | `MF:21` | ◐ | 608 / 614 | 4671 / 4755 (98.2%) | 68 | 16 | 0 |
-| 7.0 | `MF:21` | ◐ | 612 / 618 | 4711 / 4795 (98.2%) | 68 | 16 | 0 |
-| 8.0 | `MF:22` | ◐ | 620 / 625 | 4815 / 4897 (98.3%) | 68 | 14 | 1 |
-| 9.0 | `MF:22` | ◐ | 626 / 631 | 4827 / 4908 (98.3%) | 67 | 14 | 0 |
-| 10.0 | `MF` | ◐ | 624 / 629 | 4830 / 4912 (98.3%) | 68 | 14 | 0 |
-| 11.0 | `MF` | ◐ | 682 / 687 | 5593 / 5682 (98.4%) | 75 | 14 | 0 |
-| 12.0 | `MF` | ◐ | 642 / 647 | 4950 / 5032 (98.4%) | 68 | 14 | 0 |
+| 5.0 | `MF:20` | ◐ | 600 / 601 | 4573 / 4658 (98.2%) | 83 | 2 | 6 |
+| 6.0 | `MF:21` | ◐ | 613 / 614 | 4671 / 4755 (98.2%) | 82 | 2 | 0 |
+| 7.0 | `MF:21` | ◐ | 617 / 618 | 4711 / 4795 (98.2%) | 82 | 2 | 0 |
+| 8.0 | `MF:22` | ◐ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 1 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
+| 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
+| 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
 
 - 出典のある例外は、レベルがわざと受け付けない文で、その `known:` 行に理由を述べるページを添えています。
-  - ページが指令（`OSVS`、`DOSVS` または `VSC2`）があるときだけ持つとする構文：テストは `$SET OSVS` の後でレベルが受け付けることを確かめます。
-  - ほかのページが正している図の誤り、または図だけが作り規則が禁じる文。
+  - ページが指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` または `PANVALET`）があるときだけ持つとする構文：テストは `$SET OSVS` の後でレベルが受け付けることを確かめます。
+  - ほかのページが正している図の誤り、または図だけが作り規則が禁じる文（文を同じ行に書いた `INSERT`、8 桁目のない自由形式の `++INCLUDE` など）。
 - 欠け（[todo.md](todo.md) で未解決）：
-  - 3.0 と 5.0 から 12.0、14 文：`BASIS`、`DELETE`、`INSERT`（`PREPROCESS(BASIS)`、この指令は拒否）、`-INC`（`LIBRARIAN`）、`++INCLUDE`（`PANVALET`）。指令を設定しても文法は受け付けません。
   - 3.0 と 4.0、15 文：マネージ COBOL のリファレンスが描く `DELIMITED` のない `STRING` と、リテラルを `FROM` に書く `REWRITE`（GUID-F9CE37EA、GUID-7FC564F6）。厳格モードはレベルで決まり、マネージコードとネイティブを区別できません。
   - 5.0 から 7.0、2 文：データ部の見出しも節の見出しもない作業場所節の記述項（GUID-CDE1F36E）。
 - 数えないもの：そのページの規則が拒否する文（`known: … | refused`）と、実行時に与える文字列（`check:`）。「欠けている画像」には、一覧のうち画像でない行（ボタン、`about:blank`、スクリプト）を含めません。
@@ -2310,7 +2309,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、168 個は受け付け、36 個は一部を拒否、73 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、170 個は受け付け、36 個は一部を拒否、71 個は全体を拒否します（`ARITHMETIC"OSVS"` は 2026-12-22 から受け付けます。`LIBRARIAN` と `PANVALET` も同様です）。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -2579,7 +2578,14 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 ソースとコピーブックを探す指令、警告だけを出す指令、ここにないプリコンパイラとファイルのための指令（Visual COBOL 11.0 の各ページ）：
 
 - `"MF"`、`"RM"` または `"RM-EXPANDED"` の `COPYSEARCH` は、コピーブックを最初に探すフォルダーを決めます（「コピーブックを探す場所」を参照）。
-- `OSEXT` は効果がありません。ソースは名前全体で与えるためです。`INC-FORMAT` と `PANVALET-INCLUDES-IN-COMMENTS` も効果がありません。`-INC` と `++INCLUDE` は読まないためです（`LIBRARIAN` と `PANVALET` が必要です）。`SHOWPERFORMOVERLAP` は警告 COBCH1663 と COBCH1664 を出すだけなので、やはり効果がありません。
+- `OSEXT` は効果がありません。ソースは名前全体で与えるためです。`SHOWPERFORMOVERLAP` は警告 COBCH1663 と COBCH1664 を出すだけなので、やはり効果がありません。
+- `LIBRARIAN` と `PANVALET` はどちらのレベルも受け付けます。`-INC` と `++INCLUDE` は、その位置にファイルを取り込みます。`REPLACING` のない `COPY` と同じです（HRLHLHCOMP0G から 0I、HRCDRHCDIR8W、HRCDRHCDIR93）。
+  - レベル `"2"`（既定）でファイルを取り込み、`"1"` では文を無視してメッセージも出しません。指令がなければ取り込まず、パーサーがそう伝えます。
+  - 名前はキーワードの後の語で、行の残りは注記です。
+  - `TRUNCINC` は `++INCLUDE` の名前を切り詰めます。既定は 10 文字です（HRCDRHCDIRCC）。
+  - 既定の `INC-FORMAT"PC"` では、名前のピリオドが拡張子を示し、`COPYEXT` は試しません。`INC-FORMAT"MAINFRAME"` はファイルを取り込むところで拒否します。superset.subset の名前がどのファイルかをページが述べていないためです（GUID-EDF17D22）。
+  - 既定の `PANVALET-INCLUDES-IN-COMMENTS` では、注記行の 8 桁目からの `++INCLUDE` も処理します（GUID-5E14B067。8 桁目は HRLHLHCOMP0I による）。
+- `PREPROCESS(BASIS)` は拒否し、ソース中の `BASIS`、`INSERT`、`DELETE` も拒否します。BASIS 機構は別のソースファイルを行の順序番号で編集するもので（HRLHLHCOMP0C から 0F）、ここでは行いません。厳格モードは指令があればその構文を受け付けます。
 - `DB2`（EXEC SQL を DB2 LUW の呼び出しにする）、`PCOMP`（ユーザーのプログラムをプリコンパイラにする）、`XMLGEN`（XML Extensions 用の XML モデルファイル）、`HOSTRW`（ASA 文字付きの報告書作成のファイル）、`EXECSQL-FLAG`（EXEC 文を DB2 のプリプロセッサまたはコプロセッサのとおりに検査する）、`ACUOPT`（ACUCOBOL-GT のコンパイラのオプション）は、その理由で拒否します。既定の `NODB2`、`NOXMLGEN`、`NOHOSTRW`、`NOEXECSQL-FLAG` は受け入れます。
 
 `IGNOREEXEC` があると、手続き部の EXEC 文は注記になります（Visual COBOL 11.0 の GUID-BD48A3B0）。この指令がソースの外から来ても `$SET` から来ても、`NOIGNOREEXEC` までパーサが木から取り除きます。データ部の EXEC 文は残ります。ソース全体に効くほかの指令と同じく、最初のプログラムが始まった後にあれば拒否します。
@@ -2783,7 +2789,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - `ODOOSVS` は拒否し、それを設定する方言（`OSVS`、`DOSVS`）も拒否します。これは、可変長の表を含む集団の長さと、そのような表に続く項目の位置を、参照したときではなく `OCCURS DEPENDING ON` の目的語が変更されたときに求めるようにします（Visual COBOL 11.0 の HRCDRHCDIR8Z、Object COBOL 4.1 と Server Express 2.0 の cyadir）。これらも、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 の lrpdf4 も、OS/VS COBOL は目的語の現在の値を常に使ったとする Enterprise COBOL 6.4 の Migration Guide（76 ページ）も、どの変更が数えられるのか（集団への `MOVE`、`REDEFINES` を通したもの、`READ`、呼び出したプログラムによるもの）、最初の変更の前の長さが何かを書いていません。ここにある Enterprise Developer 3.0 から 11.0 と Visual COBOL 3.0 から 10.0 には、`OCCURS` のページ（HRLHLHPDF40F）の一行と `DIALECT` の一覧しかありません。
 - IBM の方言が設定する `RTNCODE-SIZE"2"` は `RETURN-CODE` を `PIC S9(4) COMP` に、デフォルトの `"4"` は `PIC S9(9) COMP` にします（HRCDRHCDIR5S）。UNIX の 64 ビット用の `"8"` は拒否します。`RTNCODE-SIZE"2"` と `TRUNC` では 4 桁を、`TRUNC` なしでは 2 バイトに入る値を保持します。`RETURNING` のないプログラムは、システム領域に残した値を呼び出したプログラムに渡すので、`RETURN-CODE` の大きさが異なる二つのプログラムの間の `CALL` は拒否します。そのときバイトの一部が未定義になるか失われるためです。
 - Micro Focus の `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 の GUID-A34A0AD2）は、`RETURN-CODE` を `RTNCODE-SIZE` が示す大きさの `COMP-5` にします。そのため `RTNCODE-SIZE"2"` では、`TRUNC` があっても 2 バイトに入る値を保持します。`"COMP"` がデフォルトです。ページはネイティブ COBOL だけのものとしているので、Java は `"COMP5"` を拒否します。
-- `TRUNCCOPY` は `COPY` のコピーブック名をその長さ（8 から 255）に切り詰めます（Visual COBOL 11.0 の HRCDRHCDIR9A、Object COBOL 4.1 の cyadir）。IBM の方言は `TRUNCCOPY"8"` を、その他はデフォルトの `NOTRUNCCOPY` を設定します。フォルダーと拡張子を含みうるリテラルも切り詰めるかどうかはページに書かれていないので、それより長いリテラルを持つ `COPY` は拒否します。Object COBOL 4.1 は `++INCLUDE` の名前も切り詰めますが、これは `LIBRARIAN` のためのもので、サポートしていません。
+- `TRUNCCOPY` は `COPY` のコピーブック名をその長さ（8 から 255）に切り詰めます（Visual COBOL 11.0 の HRCDRHCDIR9A、Object COBOL 4.1 の cyadir）。IBM の方言は `TRUNCCOPY"8"` を、その他はデフォルトの `NOTRUNCCOPY` を設定します。フォルダーと拡張子を含みうるリテラルも切り詰めるかどうかはページに書かれていないので、それより長いリテラルを持つ `COPY` は拒否します。Object COBOL 4.1 は `++INCLUDE` の名前も切り詰めます。これは `TRUNCINC` が行います（`LIBRARIAN` と `PANVALET` を参照）。
 - `COPYEXT` は、拡張子のない名前に対して `COPY` が順に試す拡張子を指定し、試すのはそれだけです。`""` は拡張子なしを表します（Visual COBOL 11.0 の HRCDRHCDIR27）。拡張子のある名前はそのファイルの名前です。
   - 既定値は Windows では `"cbl,CPY"`、UNIX では `",cbl,cpy"` なので、規則の `platform` から取ります（semantic-rules.md を参照）。それがなければ、たとえば 1 つのフォルダーに `BARE` と `BARE.cpy` があるときのように、両者が別のファイルを取る場合はそのコピーブックを拒否します。
   - `DIALECT` の各方言がこれを設定します：`MF` は `"cbl,CPY,"`（HRCDRHCDIRB7）、IBM の方言は `"CPY,CBL"` です。
@@ -2809,7 +2815,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `DIALECT"RM"`（GUID-FFB75D4D）は `RM"ANSI"` を設定しますが、`RM"ANSI"` を直接設定したときの指令は伴いません。これは拒否します：`FILETYPE"21"` などサポートしない指令のほかに、`IBMCOMP` のフラグの一部（ページはどれかを示していない）と、`CALL` の `GIVING` と `RETURNING` のためのフラグを設定するからです。すべてのファイルに設定する `LOCK MODE IS AUTOMATIC` は、`RM` と同じく、ここでは何も変えません。
 - Visual COBOL 11.0 の指令のアルファベット順一覧（HRCDRHCDIR0W）の残り 111 の指令は、これまで理由なしに拒否していましたが、それぞれのページから扱いを決めました（2026-12-17。options.rs のテスト `micro_focus_rest_of_the_list` がそれぞれを固定し、既定値は受け付けます）。
   - 実装したもの：`OLDNEXTSENTENCE`（HRCDRHCDIR4Q）で `NEXT SENTENCE` は `CONTINUE` と同じになり、`ALPHASTART"0"`（HRCDRHCDIR15）で `ALPHABET` 句の数は文字を 0 から数え、66 は `B` になります。`OLDBLANKLINE`（HRCDRHCDIR4O）で画面節の `BLANK LINE` は `ERASE EOL` のように項目の右だけを消します。
-  - 効果なしで受け付けるもの：ページが .NET または JVM COBOL 専用とする指令（`ILGEN` ほかの `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）の `NO` 形。`NO` なしは拒否します。ここのプログラムはそのようなコードにコンパイルされないためです。オブジェクトコード、中間コード、プログラムを Java から呼ぶクラスのための `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME`、`JAVA-CALLABLE`。どのみち拒否するものにだけ効く `TRUNCINC`（`++INCLUDE`）、`PRINT-EXT`（ファイル名のない `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（複数のスレッドによる `OUTDD`）、`DISPSIGN`（メインフレームの方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（各国語項目）、`DATA`（`AMODE`）。
+  - 効果なしで受け付けるもの：ページが .NET または JVM COBOL 専用とする指令（`ILGEN` ほかの `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）の `NO` 形。`NO` なしは拒否します。ここのプログラムはそのようなコードにコンパイルされないためです。オブジェクトコード、中間コード、プログラムを Java から呼ぶクラスのための `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME`、`JAVA-CALLABLE`。どのみち拒否するものにだけ効く `PRINT-EXT`（ファイル名のない `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（複数のスレッドによる `OUTDD`）、`DISPSIGN`（メインフレームの方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（各国語項目）、`DATA`（`AMODE`）。
   - 理由を付けて拒否するもの：ページがソースに書くことを認めない `WB`、`WB2`、`WB3`、`LNKALIGN`。ファイルから指令を読む `USE`。`"EXTSM"` 以外の `CALLSORT`。`"0"` 以外の `DATACOMPRESS`、`KEYCOMPRESS`、`IDXFORMAT` と、`IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` と `"2"`、`FCDREG`。ここではファイルをその形やそのブロックとともに保たないためです。`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`JAPANESE`、`NCHAR`、`LIBRARIAN`、`PANVALET`、`OLDCOPY`。ここではソースをそのように読まないためです。`SYMBSTART"0"`。ここでは記号文字の番号は 1 から始まるためです。`CURRENT-DATE"DDMMYY"`。特殊レジスタ `CURRENT-DATE` をサポートしないためです。CICS のための `CALL-RECOVERY` と `DATA-CONTEXT`。そしてページの説明が足りないか、その動作をここで行わない `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`HOSTARITHMETIC`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外の `LINKALIAS`、`"4"` 以外の `LITVAL-SIZE`、`NATIVE-FLOATING-POINT`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`RWHARDPAGE`、`SIGN-FIXUP`。
 - レベル 12 までのマニュアルだけにある 72 の指令（Object COBOL 4.1 と Server Express 1.0 から 4.0 SP2 の cyadir。options.rs の `MF_LEVELS` を参照）は、それぞれそこにある項目から扱いを決めました（2026-12-17。options.rs のテスト `micro_focus_directives_up_to_level_12` がそれぞれを固定します）。
   - レベル 13 からは、そのレベルの一覧にないものを拒否します：16 から 19 はその製品の指令の一覧によります。これらの一覧には `EDITOR`、`ENSUITE`、`HOSTSIGNS`、`KEEPINT`、`TRUNCALLNAME` が 18 まであり、`FAULTFIND`、`FLAGCD`、`GNTANLZ` が 16 にあります（そこではレベル 12 までと同じに扱います）。13 から 15 はレベル 16 にないもの、20 から 23 はその製品の目次により、最後のレベルは Visual COBOL 11.0 の 430 の指令のページ（HRCDRHCDIR01）のどれにもないためです。`COMS85` は COBCH1895 によります（[communication.md](communication.md) を参照）。

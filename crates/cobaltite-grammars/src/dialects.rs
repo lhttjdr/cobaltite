@@ -145,6 +145,25 @@ pub struct WordDirectives {
     /// PREPROCESS(PREXML), the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16 of Visual
     /// COBOL 11.0).
     pub prexml: bool,
+    /// PREPROCESS(BASIS): the BASIS mechanism, with BASIS, INSERT and DELETE (VXx5lDb2L5_aJr7hhpO9UQ
+    /// of Visual COBOL 12.0, General Rules; HRLHLHCOMP0C to 0F).
+    pub basis: bool,
+    /// LIBRARIAN, 1 or 2: -INC is taken; with 1 it is ignored, with 2 the file is included
+    /// (HRCDRHCDIR8W; HRLHLHCOMP0H). Without a level it is 2.
+    pub librarian: Option<u8>,
+    /// PANVALET, 1 or 2: ++INCLUDE is taken; with 1 it is ignored, with 2 the file is included
+    /// (HRCDRHCDIR93; HRLHLHCOMP0I). Without a level it is 2.
+    pub panvalet: Option<u8>,
+    /// NOPANVALET-INCLUDES-IN-COMMENTS: ++INCLUDE in a comment line is not done. Its default is
+    /// PANVALET-INCLUDES-IN-COMMENTS, which needs PANVALET (GUID-5E14B067 of Visual COBOL 11.0).
+    pub no_panvalet_in_comments: bool,
+    /// TRUNCINC: the names of ++INCLUDE are cut to so many characters, 8 to 255; its default is
+    /// TRUNCINC"10", `None` is NOTRUNCINC (HRCDRHCDIRCC).
+    pub inc_names: Option<u8>,
+    /// INC-FORMAT"MAINFRAME": a period in the names of -INC and ++INCLUDE is part of a
+    /// superset.subset name of the mainframe; its default "PC" takes it for an extension
+    /// (GUID-EDF17D22 of Visual COBOL 11.0).
+    pub inc_format_mainframe: bool,
     /// MF-OO: at levels up to 12 the words of object orientation are reserved only with it (the
     /// tables of Object COBOL 4.1, Net Express 3.0 and 4.0, `lrares`: "MFOO Word reserved as part of
     /// OO syntax when MFOO directive used"; the directive MF-OO, default NOMF-OO, in cyadir of Object
@@ -368,6 +387,12 @@ impl WordDirectives {
         window1: false,
         window1_color: false,
         prexml: false,
+        basis: false,
+        librarian: None,
+        panvalet: None,
+        no_panvalet_in_comments: false,
+        inc_names: Some(10),
+        inc_format_mainframe: false,
         mf_oo: false,
         progid_comment: false,
         mf_level: None,
@@ -426,8 +451,24 @@ impl WordDirectives {
                     if preprocessor.eq_ignore_ascii_case("prexml") {
                         self.prexml = true;
                     }
+                    if preprocessor.eq_ignore_ascii_case("basis") {
+                        self.basis = true;
+                    }
                 }
-                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color, self.prexml) = (false, false, false),
+                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color, self.prexml, self.basis) = (false, false, false, false),
+                // Without a level LIBRARIAN is LIBRARIAN"2", PANVALET PANVALET"2" (HRCDRHCDIR8W, 93).
+                ("LIBRARIAN", None) => self.librarian = Some(2),
+                ("LIBRARIAN", Some(level)) => self.librarian = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.librarian),
+                ("NOLIBRARIAN", _) => self.librarian = None,
+                ("PANVALET", None) => self.panvalet = Some(2),
+                ("PANVALET", Some(level)) => self.panvalet = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.panvalet),
+                ("NOPANVALET", _) => self.panvalet = None,
+                ("PANVALET-INCLUDES-IN-COMMENTS" | "PANVALETINCLUDESINCOMMENTS", _) => self.no_panvalet_in_comments = false,
+                ("NOPANVALET-INCLUDES-IN-COMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) => self.no_panvalet_in_comments = true,
+                ("TRUNCINC", Some(length)) => self.inc_names = length.parse().ok().filter(|l| *l >= 8).or(self.inc_names),
+                ("NOTRUNCINC", _) => self.inc_names = None,
+                ("INC-FORMAT" | "INCFORMAT", Some(format)) if format.eq_ignore_ascii_case("MAINFRAME") => self.inc_format_mainframe = true,
+                ("INC-FORMAT" | "INCFORMAT", Some(format)) if format.eq_ignore_ascii_case("PC") => self.inc_format_mainframe = false,
                 // LANGLEVEL is the name since Visual COBOL 11.0; MF and MFLEVEL still work
                 // (HRCDRHCDIR4E).
                 ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
@@ -534,6 +575,14 @@ impl WordDirectives {
                             self.copy_extensions = Some(extensions);
                         }
                         self.fold_copy_name = options.fold_copy_name;
+                        // So do most of them NOLIBRARIAN and NOPANVALET (HRCDRHCDIRB0 to BC).
+                        let names = |n: &str| all.split_whitespace().any(|w| w == n);
+                        if names("NOLIBRARIAN") {
+                            self.librarian = None;
+                        }
+                        if names("NOPANVALET") {
+                            self.panvalet = None;
+                        }
                     }
                     // So does DIALECT"RM" set COPYSEARCH"RM" (GUID-FBE3DF53), though it is refused itself.
                     if dialect == "RM" {
@@ -1235,6 +1284,22 @@ impl Dialect {
             (None, Some(Platform::Windows)) => Extensions::Only(list(WINDOWS_COPYEXT), NameCase::Ignored),
             (None, Some(Platform::Unix)) => Extensions::Only(list(UNIX_COPYEXT), NameCase::Exact),
             (None, None) => Extensions::EitherOf { windows: list(WINDOWS_COPYEXT), unix: list(UNIX_COPYEXT) },
+        }
+    }
+
+    /// The extensions tried for the file of -INC or ++INCLUDE of Micro Focus: with INC-FORMAT"PC", its
+    /// default, a period in the name gives the extension, and those of COPYEXT are then not tried
+    /// (GUID-EDF17D22 of Visual COBOL 11.0); without a period they are, as for COPY.
+    pub fn library_include_extensions(&self, name: &str, explicit: &[String]) -> Extensions {
+        let all = self.copy_extensions_with(explicit);
+        if !name.contains('.') {
+            return all;
+        }
+        let none = || vec![String::new()];
+        match all {
+            Extensions::Only(_, case) => Extensions::Only(none(), case),
+            Extensions::EitherOf { .. } => Extensions::EitherOf { windows: none(), unix: none() },
+            other => other,
         }
     }
 
@@ -2404,7 +2469,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[]), ("BASIS", &[]), ("LIBRARIAN", &[]), ("PANVALET", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -2486,6 +2551,10 @@ impl Term {
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 "WINDOW1" => d.word_directives.window1.then_some(0),
                 "PREXML" => d.word_directives.prexml.then_some(0),
+                "BASIS" => d.word_directives.basis.then_some(0),
+                // With level 1 the statement is ignored, without an error (HRCDRHCDIR8W, 93).
+                "LIBRARIAN" => d.word_directives.librarian.map(|_| 0),
+                "PANVALET" => d.word_directives.panvalet.map(|_| 0),
                 "COMS85" => d.word_directives.coms85.then_some(0),
                 "MS" => d.word_directives.ms,
                 "DG" => d.word_directives.dg.then_some(0),
@@ -2535,6 +2604,9 @@ impl Term {
         }
         if *name == "PREXML" {
             return "PREPROCESS(PREXML)".to_string();
+        }
+        if *name == "BASIS" {
+            return "PREPROCESS(BASIS)".to_string();
         }
         if *name == "PROGIDCOMMENT" {
             return "PROGID-COMMENT".to_string();
@@ -2604,6 +2676,15 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.prexml {
             set.push("PREPROCESS(PREXML) ENDP".to_string());
+        }
+        if self.basis {
+            set.push("PREPROCESS(BASIS) ENDP".to_string());
+        }
+        if let Some(l) = self.librarian {
+            set.push(format!("LIBRARIAN\"{l}\""));
+        }
+        if let Some(l) = self.panvalet {
+            set.push(format!("PANVALET\"{l}\""));
         }
         if self.mf_oo {
             set.push("MF-OO".to_string());
