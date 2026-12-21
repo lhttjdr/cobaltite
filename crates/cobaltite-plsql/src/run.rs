@@ -1494,6 +1494,7 @@ enum MatchType {
     /// 0 for INTERVAL YEAR TO MONTH, 1 for INTERVAL DAY TO SECOND.
     Interval(u8),
     Composite(Family),
+    Raw,
     Other,
 }
 
@@ -1502,7 +1503,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::Integer { .. } => MatchType::PlsInteger,
         Type::Number { .. } => MatchType::Number,
         Type::Varchar2 { .. } | Type::Char { .. } => MatchType::Text,
-        Type::Raw { .. } => MatchType::Other,
+        Type::Raw { .. } => MatchType::Raw,
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
         Type::Timestamp { .. } => MatchType::Timestamp,
@@ -1616,6 +1617,7 @@ fn match_rank(actual: MatchType, param: MatchType) -> Option<u8> {
         (Boolean, Boolean) => Some(0),
         (Interval(x), Interval(y)) if x == y => Some(0),
         (Composite(f), Composite(g)) if f == g => Some(0),
+        (Raw, Raw) => Some(0),
         _ => None,
     }
 }
