@@ -770,6 +770,19 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - GROUP BY 的 ORA-00979 和 ORA-00937 是 Oracle 在执行时用 ORA-06512 引发的，不是 ORA-06550；DBMS_SQL 在解析时拒绝，所以解释器让语句执行，由数据库引发。
   - 拒绝：手册没有说明的其余编译错误；CREATE PACKAGE 中的 ORA-03047 和 ORA-03049，因为它的文本来自不止一个声明，不是该语句的原文。
 
+### 其他类型的静态 SQL
+
+解释器遵循 PL/SQL Language Reference 23 第 7 章 "Description of Static SQL" 和 SQL Language Reference 23 第 2 章 "Data Types"（INTERVAL YEAR TO MONTH Data Type、INTERVAL DAY TO SECOND Data Type、NCHAR Data Type、NVARCHAR2 Data Type、UROWID Data Type）；手册没有说明的，于 2026-12-21 在 Oracle AI Database 26ai Free 23.26.4 上实测。用例在 crates/cobaltite-plsql/tests/cases/static_types.toml，在 Oracle 上和解释器中都跑。
+
+- **DBMS_SQL 的类型码。** INTERVAL YEAR TO MONTH 是 182，INTERVAL DAY TO SECOND 是 183，NCHAR 是 96 且 NATIONAL_CHARACTER 为 2，NVARCHAR2 是 1 且为 2（Pro*COBOL Programmer's Guide 10.2，Table 10-4，10-12），UROWID 是 208，CLOB 和 NCLOB 是 112，BLOB 是 113。DESCRIBE 对 182 给出年的精度，对 183 给出日的精度和秒的小数位；这种列的 %ROWTYPE 字段带有它们（YEAR(3) 接受 123-4，1111-0 是 ORA-01873，与给 INTERVAL YEAR(3) TO MONTH 赋值相同）。
+- **INTERVAL。** SELECT INTO、BULK COLLECT、FETCH 和游标 FOR 循环把 INTERVAL 列放入 INTERVAL 变量、%ROWTYPE 字段和集合元素；WHERE 中的 INTERVAL 变量按其文本绑定并找到该行。INTERVAL 列放入 VARCHAR2 时按默认格式转换：`+01-02` 和 `+03 04:05:06.700000`。
+- **NCHAR 和 NVARCHAR2。** SELECT INTO NCHAR(5) 和 NVARCHAR2(7) 变量，从 NCHAR(5) `AB` 和 NVARCHAR2(7) `xy簇` 得到 `AB   `（长度 5）和 `xy簇`（长度 3，LENGTHB 为 6）；放入 VARCHAR2(10) 和 CHAR(10) 得到 `AB   `（5）和 `xy簇     `（CHAR 占 10 字节）。国家字符集变量在 WHERE 中找到该行；BULK COLLECT 到 NVARCHAR2 的表可以；NVARCHAR2(2) 放 `xy簇` 是 ORA-06502 "character string buffer too small"。
+  - NCHAR 或 NVARCHAR2 列的 %ROWTYPE 字段保持国家字符集种类：带 NVARCHAR2 字段的记录与带 NCHAR 字段的记录兼容，两者都不与带 CHAR 或 VARCHAR2 字段的记录兼容（两个方向都是 PLS-00382，实测 `a := b`，位置在赋值处）。NCHAR(7) 列的字段是 NCHAR(7)（`ab` 补齐后 LENGTHB 为 14）。
+- **UROWID**（SQL Language Reference 23 第 2 章 "UROWID Data Type"）。SELECT INTO VARCHAR2(100) 得到 rowid 的 18 个字符，与同一行的 ROWID 相同。放入 VARCHAR2(5)、CHAR(5)、NVARCHAR2(5) 或记录字段时是不带 "character string buffer too small" 的 ORA-06502（ROWID 列放入 VARCHAR2(5) 或过长的文本则带该细节）。UROWID 变量予以拒绝：它只接受合法的 rowid，`u := 'abc'` 是 ORA-01410。
+- **LOB。** SELECT INTO VARCHAR2(50) 从 CLOB `clob text` 得到 `clob text`，放入 CHAR(12) 得到 `clob text   `，从 NCLOB `nclob` 放入 NVARCHAR2(50) 得到 `nclob`。放入较短的 VARCHAR2(3)、VARCHAR2(3) 的记录字段或 NVARCHAR2(2) 是不带细节的 ORA-06502。CLOB 放入 RAW 在编译时是 ORA-00932（期望 BINARY）。解释器拒绝 BLOB：Oracle 把 HEXTORAW('0A0B') 放入 RAW(50) 得到 `0A0B`，放入 RAW(1) 是 ORA-06502，放入 VARCHAR2 得到字节对应的字符。
+  - 解释器没有列的 LOB 定位符类型（DBMS_LOB 用于块内部的 LOB）：它以这个原因拒绝 BLOB 列。
+- **SQL 中的记录和集合**（LR 23 第 7 章 "Description of Static SQL"）。表达式（WHERE，`WHERE N = c(1) AND N = r.N`）中记录变量的字段 `r.f` 和集合变量的元素 `c(i)` 是值；解释器把每个作为其字段或元素类型的绑定变量（以前留给数据库，得到 ORA-00904 `"R"."N": invalid identifier`）。整体记录（`WHERE N = r`）或关联数组（`WHERE N = c`）在其名字处是 PLS-00382 "expression is of wrong type"，不带 `PL/SQL: SQL Statement ignored`；块中的嵌套表或 varray 在其名字处是 PLS-00642 "local collection types not allowed in SQL statements"；编译在之后继续（实测后面还有一个 PL/SQL 错误）。
+
 <a id="plsql-cursors"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的游标和动态 SQL
 

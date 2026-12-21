@@ -259,6 +259,18 @@ fn value_error(detail: Option<&str>, _at: Pos) -> Stop {
     Stop::Raised(Raised::new(6502, message))
 }
 
+/// A UROWID (208), CLOB or NCLOB (112) column, of DBMS_SQL, which SELECT INTO puts into a text
+/// too short for it: ORA-06502 without "character string buffer too small", unlike a text or a
+/// ROWID column (measured on Oracle Free 23.26.4: UROWID into VARCHAR2(5), CHAR(5),
+/// NVARCHAR2(5) and a record field; CLOB into VARCHAR2(3) and a record field; NCLOB into
+/// NVARCHAR2(2)).
+fn of_column(code: Option<&i32>, e: Stop) -> Stop {
+    match e {
+        Stop::Raised(r) if matches!(code, Some(208 | 112)) && r.code == 6502 => value_error(None, Pos::default()),
+        e => e,
+    }
+}
+
 /// An exception with its ORA code and message.
 fn raised(code: i32, message: &str, _at: Pos) -> Stop {
     Stop::Raised(Raised::new(code, message.into()))
@@ -474,10 +486,32 @@ fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
                     return fitted(Value::Timestamp(d), to, not_null, at);
                 }
             }
+            Type::YearMonth { .. } => {
+                use crate::datetime::{interval_literal, Field, Interval};
+                if let Some(Interval::YearMonth(m)) = interval_literal(t, Field::Year, Some(Field::Month)) {
+                    return fitted(Value::YearMonth(m), to, not_null, at);
+                }
+            }
+            Type::DaySecond { .. } => {
+                use crate::datetime::{interval_literal, Field, Interval};
+                if let Some(Interval::DaySecond(n)) = interval_literal(t, Field::Day, Some(Field::Second)) {
+                    return fitted(Value::DaySecond(n), to, not_null, at);
+                }
+            }
             _ => {}
         }
     }
     fitted(v, to, not_null, at)
+}
+
+/// A value of a row into a field of a record: an INTERVAL column comes as its text, which an
+/// INTERVAL field takes as [`fitted_from_db`] does; any other as an assignment converts it.
+fn fitted_field(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
+    if matches!(to, Type::YearMonth { .. } | Type::DaySecond { .. }) {
+        fitted_from_db(v, to, not_null, at)
+    } else {
+        fitted(v, to, not_null, at)
+    }
 }
 
 /// A LIMIT value as Oracle shows it in PLS-00438: NULL with a space before it, a text literal as
@@ -703,13 +737,27 @@ fn is_dynamic_block(text: &str) -> bool {
 }
 
 /// The family of a column of a query, from the code which DBMS_SQL gives it, for the type check
-/// of a strong REF CURSOR: VARCHAR2 and CHAR are text, NUMBER is a number and DATE a datetime.
+/// of a strong REF CURSOR: VARCHAR2 and CHAR are text, NUMBER is a number, DATE a datetime, and
+/// INTERVAL YEAR TO MONTH (182) and DAY TO SECOND (183) intervals.
 fn strong_column_family(code: i32) -> Result<Family, Stop> {
     match code {
         1 | 96 => Ok(Family::Text),
         2 => Ok(Family::Number),
         12 => Ok(Family::Datetime),
-        _ => Err(not_yet("a column of a strong REF CURSOR whose type is neither a text, a number nor a date")),
+        182 => Ok(Family::YearMonth),
+        183 => Ok(Family::DaySecond),
+        _ => Err(not_yet("a column of a strong REF CURSOR whose type is neither a text, a number, a date nor an interval")),
+    }
+}
+
+/// A column of a query by the type code of DBMS_SQL.DESCRIBE_COLUMNS, for a refusal (measured on
+/// Oracle Free 23.26.4: CLOB and NCLOB 112, BLOB 113, UROWID 208).
+fn column_kind(code: i32) -> String {
+    match code {
+        112 => "a CLOB or NCLOB column (type 112 of DBMS_SQL)".into(),
+        113 => "a BLOB column (type 113 of DBMS_SQL), which the interpreter does not convert to RAW yet (measured on Oracle Free 23.26.4: RAW(50) gets 0A0B)".into(),
+        208 => "a UROWID column (type 208 of DBMS_SQL)".into(),
+        _ => format!("a column of the type {code} of DBMS_SQL"),
     }
 }
 
@@ -1130,6 +1178,10 @@ struct Candidate {
     start: usize,
     end: usize,
     name: Vec<Name>,
+    /// A field `r.f` of a record variable or an element `c(i)` of a collection variable, which
+    /// is a value in the statement (LR 23, ch. 7, "Description of Static SQL"; measured on
+    /// Oracle Free 23.26.4: WHERE N = c(1) AND N = r.N), with `name` that of the variable.
+    path: Option<Expr>,
 }
 
 /// What a bind variable of a statement of SQL is: a bind variable of the block, a variable, or an
@@ -1139,6 +1191,8 @@ struct Candidate {
 enum Slot {
     Bind(String),
     Variable(Vec<Name>),
+    /// A field of a record variable or an element of a collection variable.
+    Path(Expr),
     Element { name: String, index: Expr },
     /// An element `coll(i)` of a collection indexed by the index of the FORALL statement which
     /// this DML statement belongs to (LR 23, ch. 13, "FORALL Statement").
@@ -1242,7 +1296,10 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: 
         glued = dot;
         offsets[i] = Some(out.len());
         if let Some(c) = as_binds.iter().find(|c| c.start == i) {
-            slots.push(Slot::Variable(c.name.clone()));
+            slots.push(match &c.path {
+                Some(e) => Slot::Path(e.clone()),
+                None => Slot::Variable(c.name.clone()),
+            });
             out.push_str(&format!(":{}", slots.len()));
             i = c.end;
             continue;
@@ -1661,6 +1718,10 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
         "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor { id: 0, row: None }),
         // PL/SQL ROWID holds a rowid as characters (measured: its length is 18).
         "ROWID" if t.sizes.is_empty() => Ok(Type::Varchar2 { size: 4000, chars: false }),
+        // A UROWID takes only a valid rowid: 'abc' is ORA-01410 (measured on Oracle Free
+        // 23.26.4), which the interpreter does not check yet; a UROWID column into a VARCHAR2
+        // is done.
+        "UROWID" => Err(not_yet("a UROWID variable, which takes only a valid rowid (ORA-01410 otherwise, measured), not checked yet")),
         // RAW(n) holds n bytes as hexadecimal characters (measured: RAW(3) := 'ABC' gives
         // 0ABC of length 4; a longer value is ORA-06502 "raw variable length too long").
         "RAW" => match (size(0), t.sizes.len()) {
@@ -3184,7 +3245,7 @@ impl<'a> Checker<'_, '_, 'a> {
                             if records && matches!(ty, Type::Record(_)) {
                                 continue;
                             }
-                            if !matches!(ty.family(), Family::Number | Family::Text | Family::Datetime) {
+                            if !matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::YearMonth | Family::DaySecond) {
                                 self.refuse(format!("INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                             }
                             continue;
@@ -3202,7 +3263,7 @@ impl<'a> Checker<'_, '_, 'a> {
                             self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
                             ok = false;
                         } else if records && matches!(p.data_type(), Type::Record(_)) {
-                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text | Family::Datetime) {
+                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text | Family::Datetime | Family::YearMonth | Family::DaySecond) {
                             self.refuse(format!("INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                         }
                     }
@@ -3808,6 +3869,18 @@ impl<'a> Checker<'_, '_, 'a> {
 
     /// The names of PL/SQL in a statement of SQL which may be bind variables: a variable, or a
     /// label and a variable of its block; not one after a dot, nor before one or a parenthesis.
+    /// The type of a candidate of a statement of SQL: that of its field or element, or of the
+    /// variable.
+    fn candidate_type(&self, c: &Candidate) -> Type {
+        if let Some(e) = &c.path {
+            if let Some(composite::Designated::Path(p)) = self.m.designate(e) {
+                return p.data_type().clone();
+            }
+        }
+        let p = self.m.find(&c.name).expect("it is a candidate");
+        self.m.variable(p).data_type.clone()
+    }
+
     fn candidates(&self, q: &SqlStatement) -> Vec<Candidate> {
         let name = |j: usize| -> Option<Name> {
             match &q.tokens.get(j)?.kind {
@@ -3827,18 +3900,48 @@ impl<'a> Checker<'_, '_, 'a> {
                         if let Some(second) = name(i + 2) {
                             let more = matches!(kind(i + 3), Some(Kind::Symbol("." | "(")));
                             let labeled = self.m.frames.iter().any(|f| f.labels.contains(&first.text));
-                            let n = vec![first, second];
+                            let n = vec![first.clone(), second.clone()];
                             if !more && labeled && self.m.find(&n).is_some() {
-                                out.push(Candidate { start: i, end: i + 3, name: n });
+                                out.push(Candidate { start: i, end: i + 3, name: n, path: None });
                                 i += 3;
                                 continue;
                             }
+                            // A field of a record variable (measured on Oracle Free 23.26.4:
+                            // WHERE N = r.N takes the field's value).
+                            if !more {
+                                if let Some(p) = self.m.find(std::slice::from_ref(&first)) {
+                                    if let Type::Record(r) = &self.m.variable(p).data_type {
+                                        if r.fields.iter().any(|f| f.name == second.text) {
+                                            let base = Expr { kind: ExprKind::Name(vec![first]), at: q.tokens[i].at };
+                                            let path = Expr { kind: ExprKind::Component { base: Box::new(base), name: second }, at: q.tokens[i].at };
+                                            out.push(Candidate { start: i, end: i + 3, name: n, path: Some(path) });
+                                            i += 3;
+                                            continue;
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-                    Some(Kind::Symbol("(")) => {}
+                    Some(Kind::Symbol("(")) => {
+                        // An element of a collection variable with an index of PL/SQL.
+                        if let Some(close) = closing(&q.tokens, i + 1) {
+                            if let Some(p) = self.m.find(std::slice::from_ref(&first)) {
+                                if matches!(self.m.variable(p).data_type, Type::Collection(_)) {
+                                    if let Some(index) = parse_expression(&q.tokens[i + 2..close], self.m.reserved) {
+                                        let base = Expr { kind: ExprKind::Name(vec![first.clone()]), at: q.tokens[i].at };
+                                        let path = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index] }, at: q.tokens[i].at };
+                                        out.push(Candidate { start: i, end: close + 1, name: vec![first], path: Some(path) });
+                                        i = close + 1;
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                    }
                     _ => {
                         if self.m.find(std::slice::from_ref(&first)).is_some() {
-                            out.push(Candidate { start: i, end: i + 1, name: vec![first] });
+                            out.push(Candidate { start: i, end: i + 1, name: vec![first], path: None });
                         }
                     }
                 }
@@ -3867,7 +3970,7 @@ impl<'a> Checker<'_, '_, 'a> {
             self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
             return Some(false);
         }
-        if !matches!(c.element.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
+        if !matches!(c.element.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean | Family::YearMonth | Family::DaySecond) {
             self.refuse(format!("BULK COLLECT into a collection of elements other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
             return None;
         }
@@ -3985,7 +4088,7 @@ impl<'a> Checker<'_, '_, 'a> {
                                 if record_target.is_none() {
                                     record_target = Some((rec.clone(), t.at));
                                 }
-                            } else if !matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
+                            } else if !matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean | Family::YearMonth | Family::DaySecond) {
                                 self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                             }
                             continue;
@@ -4015,7 +4118,7 @@ impl<'a> Checker<'_, '_, 'a> {
                             if record_target.is_none() {
                                 record_target = Some((rec.clone(), t.at));
                             }
-                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
+                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean | Family::YearMonth | Family::DaySecond) {
                             self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                         }
                     }
@@ -4117,12 +4220,20 @@ impl<'a> Checker<'_, '_, 'a> {
                                 let ok = match c {
                                     1 | 2 | 96 => true,
                                     12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
+                                    182 => matches!(ty.family(), Family::Text | Family::YearMonth),
+                                    183 => matches!(ty.family(), Family::Text | Family::DaySecond),
                                     252 => matches!(ty, Type::Boolean),
                                     23 | 11 => matches!(ty.family(), Family::Text),
+                                    208 => matches!(ty.family(), Family::Text),
+                                    // A CLOB or NCLOB into a text (measured: a CLOB into a VARCHAR2
+                                    // or a CHAR, an NCLOB into an NVARCHAR2; a CLOB into a RAW is
+                                    // ORA-00932).
+                                    112 => matches!(ty.family(), Family::Text) && !matches!(ty, Type::Raw { .. }),
+                                    113 => false,
                                     _ => false,
                                 };
                                 if !ok {
-                                    self.refuse(format!("SELECT INTO a record of a column of the type {c} of DBMS_SQL (line {}, column {})", statement.line, statement.column));
+                                    self.refuse(format!("SELECT INTO a record of {} (line {}, column {})", column_kind(*c), statement.line, statement.column));
                                     return;
                                 }
                             }
@@ -4136,12 +4247,20 @@ impl<'a> Checker<'_, '_, 'a> {
                                 let ok = match c {
                                     1 | 2 | 96 => true,
                                     12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
+                                    182 => matches!(ty.family(), Family::Text | Family::YearMonth),
+                                    183 => matches!(ty.family(), Family::Text | Family::DaySecond),
                                     252 => matches!(ty, Type::Boolean),
                                     23 | 11 => matches!(ty.family(), Family::Text),
+                                    208 => matches!(ty.family(), Family::Text),
+                                    // A CLOB or NCLOB into a text (measured: a CLOB into a VARCHAR2
+                                    // or a CHAR, an NCLOB into an NVARCHAR2; a CLOB into a RAW is
+                                    // ORA-00932).
+                                    112 => matches!(ty.family(), Family::Text) && !matches!(ty, Type::Raw { .. }),
+                                    113 => false,
                                     _ => false,
                                 };
                                 if !ok {
-                                    self.refuse(format!("SELECT INTO of a column of the type {c} of DBMS_SQL (line {}, column {})", t.at.line, t.at.column));
+                                    self.refuse(format!("SELECT INTO of {} into this target (line {}, column {})", column_kind(*c), t.at.line, t.at.column));
                                     return;
                                 }
                             }
@@ -4176,12 +4295,32 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
         }
-        for c in &as_binds {
-            let p = self.m.find(&c.name).expect("it is a candidate");
-            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
-                self.refuse(format!("a variable of this type in a statement of SQL (line {}, column {})", c.name[0].at.line, c.name[0].at.column));
-                return;
+        // A whole record or an associative array in the statement is PLS-00382, a nested table
+        // or a varray of the block PLS-00642, at its name, with no "SQL Statement ignored", and
+        // the compilation goes on (measured on Oracle Free 23.26.4; a field and an element are
+        // values, LR 23, ch. 7, "Description of Static SQL").
+        let mut sorted: Vec<&Candidate> = as_binds.iter().collect();
+        sorted.sort_by_key(|c| c.start);
+        let mut wrong = false;
+        for c in sorted {
+            let ty = self.candidate_type(c);
+            let at = c.name[0].at;
+            match &ty {
+                Type::Record(_) | Type::Collection(_) => {
+                    let local = matches!(&ty, Type::Collection(coll) if !matches!(coll.kind, CollectionKind::Associative { .. }));
+                    let (pls, message) = if local { (642, "local collection types not allowed in SQL statements") } else { (382, "expression is of wrong type") };
+                    self.errors.push(Compiled { at, pls, message: message.into(), then: Then::Nothing });
+                    wrong = true;
+                }
+                _ if matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean | Family::YearMonth | Family::DaySecond) => {}
+                _ => {
+                    self.refuse(format!("a variable of this type in a statement of SQL (line {}, column {})", at.line, at.column));
+                    return;
+                }
             }
+        }
+        if wrong {
+            return;
         }
         let (text, _, slots) = sql_text(q, &as_binds, true, self.m.reserved, &elements);
         let (written, _, _) = sql_text(q, &[], false, self.m.reserved, &[]);
@@ -4371,8 +4510,7 @@ impl<'a> Checker<'_, '_, 'a> {
             }
         }
         for c in &as_binds {
-            let p = self.m.find(&c.name).expect("it is a candidate");
-            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text) {
+            if !matches!(self.candidate_type(c).family(), Family::Number | Family::Text) {
                 self.refuse(format!("a variable of this type in a statement of SQL (line {}, column {})", c.name[0].at.line, c.name[0].at.column));
                 return None;
             }
@@ -6744,6 +6882,15 @@ impl Machine<'_> {
                     let v = self.variable(p);
                     (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), v.data_type.clone(), v.value.clone())
                 }
+                // A field of a record or an element of a collection (measured on Oracle Free
+                // 23.26.4: WHERE N = c(1) AND N = r.N). Its index is of PL/SQL, evaluated here.
+                Slot::Path(e) => {
+                    let ty = match self.designate(e) {
+                        Some(composite::Designated::Path(p)) => p.data_type().clone(),
+                        _ => return Err(not_yet("this field or element of a variable in a statement of SQL")),
+                    };
+                    (target_text(e), ty, self.value(e)?)
+                }
                 // An element of a host table: a value as any other (measured: SELECT
                 // LENGTH(:1(2)) INTO :2 FROM DUAL reads the element).
                 Slot::Element { name, index } => {
@@ -6824,6 +6971,8 @@ impl Machine<'_> {
                     convert::format_datetime(d, "YYYY-MM-DD HH24:MI:SS", None, &Nls::default()).map_err(|l| lost(l, Pos::default()))?,
                 ),
                 (BindKind::Boolean, Value::Boolean(b)) => Some(if *b { "TRUE".to_string() } else { "FALSE".to_string() }),
+                (_, Value::YearMonth(m)) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
+                (_, Value::DaySecond(n)) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
                 (_, Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t)) => Some(t.clone()),
                 _ => return Err(not_yet("a value of this type in a statement of SQL")),
             };
@@ -6937,18 +7086,18 @@ impl Machine<'_> {
                         return Err(not_yet("a row whose columns are not one for each field of the record of INTO"));
                     }
                     let mut values = Vec::with_capacity(row.len());
-                    for (f, b) in rec.fields.iter().zip(row) {
+                    for (i, (f, b)) in rec.fields.iter().zip(row).enumerate() {
                         let v = cell_value(b)?;
-                        values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                        values.push(fitted_field(v, &f.data_type, f.not_null, at).map_err(|e| of_column(r.columns.get(i), e))?);
                     }
                     self.assign_whole(&q.targets[0], Value::Record(values), at)?;
                 } else {
                     if row.len() != q.targets.len() {
                         return Err(not_yet("a row whose columns are not one for each target of INTO"));
                     }
-                    for (t, b) in q.targets.iter().zip(row) {
+                    for (i, (t, b)) in q.targets.iter().zip(row).enumerate() {
                         let v = cell_value(b)?;
-                        self.assign_whole(t, v, at)?;
+                        self.assign_whole(t, v, at).map_err(|e| of_column(r.columns.get(i), e))?;
                     }
                 }
                 if done.rows.len() > 1 {
@@ -7232,13 +7381,13 @@ impl Machine<'_> {
                     let mut values = Vec::with_capacity(row.len());
                     for (f, b) in rec.fields.iter().zip(&row) {
                         let v = bind_value(b)?;
-                        values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                        values.push(fitted_field(v, &f.data_type, f.not_null, at)?);
                     }
                     self.assign_whole(&targets[0], Value::Record(values), at)?;
                 } else {
                     for (t, b) in targets.iter().zip(&row) {
                         let v = bind_value(b)?;
-                        self.assign_value(t, v, at)?;
+                        self.assign_whole(t, v, at)?;
                     }
                 }
                 if let Some(st) = self.cursor_state_mut(place) {
@@ -8200,7 +8349,7 @@ impl Machine<'_> {
                     }
                     let mut fields = Vec::with_capacity(row.len());
                     for (b, f) in row.iter().zip(&rec.fields) {
-                        let v = match bind_value(b).and_then(|v| fitted(v, &f.data_type, f.not_null, at)) {
+                        let v = match bind_value(b).and_then(|v| fitted_field(v, &f.data_type, f.not_null, at)) {
                             Ok(v) => v,
                             Err(e) => {
                                 result = Err(e);
@@ -8223,7 +8372,7 @@ impl Machine<'_> {
                         });
                         break;
                     }
-                    match bind_value(&row[0]).and_then(|v| fitted(v, other, false, at)) {
+                    match bind_value(&row[0]).and_then(|v| fitted_field(v, other, false, at)) {
                         Ok(v) => v,
                         Err(e) => {
                             result = Err(e);

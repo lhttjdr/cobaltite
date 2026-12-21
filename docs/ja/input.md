@@ -1066,7 +1066,12 @@ plsql = "interpreter"
 - NCHAR と NVARCHAR2 の変数（国家文字セット AL16UTF16、長さは文字数）と、式の中の SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST（SQL Language Reference 23 第 7 章、表 7-1、61 ページ）。CAST は `CAST(expr AS type)` で、PL/SQL では型に長さ、精度、スケールを書けません。受け付ける変換、結果の文字セット、エラーは [evidence.md](evidence.md#plsql-national-functions) にあります。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY と BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、日時と間隔の EXTRACT（SQL Language Reference 23 第 7 章）。Oracle にない NLS_SORT は ORA-06502、NLSSORT の言語のソートは拒否します（[evidence.md](evidence.md#plsql-nls-functions)）。
 - 関数の ASCII 以外の文字：UPPER、LOWER、INITCAP は Oracle の大小の表を使います（コードポイントごと、AL32UTF8 と AL16UTF16 別。データベースの文字セットは文字が長くなる変換を行いません）。ASCII はバイト数か UTF-16 単位の数、127 を超える CHR はその数のバイトを AL32UTF8 で並べたもの（文字の途中で終わるときは ORA-29275）、文字の途中で切れる SUBSTRB はそのバイトに空白を入れ（NCHAR や NVARCHAR2 では 2 バイトの単位を丸ごと取り）、NEXT_DAY は曜日を LOWER の大小で読み、ASCII 以外の文字を含む日付の ROUND・TRUNC の書式は ORA-01821 です（[evidence.md](evidence.md#plsql-other-characters)）。
-- まだ拒否するもの：数値、テキスト、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN 以外の型の列や変数、レコードで数値、テキスト、日付以外の型の列、ORA-00904 とターゲット数以外のコンパイルのエラー。
+- 静的 SQL は INTERVAL YEAR TO MONTH と DAY TO SECOND、NCHAR と NVARCHAR2、UROWID、CLOB と NCLOB の列と変数、および文の中のレコードのフィールド `r.f` とコレクションの要素 `c(i)` を受け付けます（[evidence.md](evidence.md#plsql-static-sql)、`tests/cases/static_types.toml`）：
+  - INTERVAL 列は SELECT INTO、BULK COLLECT、FETCH で INTERVAL 変数、%ROWTYPE フィールド、コレクションの要素に入り、WHERE の INTERVAL 変数はそのテキストとしてバインドされます。INTERVAL 列を VARCHAR2 に入れると既定の書式（`+01-02`、`+03 04:05:06.700000`）になります。%ROWTYPE フィールドは列の精度を持ち、超える値は ORA-01873 です。
+  - NCHAR または NVARCHAR2 列の %ROWTYPE フィールドは NCHAR または NVARCHAR2 で、長さは文字数です。これらのフィールドは互いに互換で、CHAR や VARCHAR2 のフィールドとは互換ではありません（PLS-00382）。
+  - SELECT INTO のテキスト変数は UROWID、CLOB、NCLOB の列から Oracle と同じく変換して受け取ります（UROWID は rowid の文字、CLOB と NCLOB はテキスト）。UROWID、CLOB、NCLOB の列に短すぎるテキストは詳細のない ORA-06502 で、テキストや ROWID の列とは違います。
+  - SQL 文の中のレコード全体や連想配列はその名前の位置に PLS-00382、ブロックのネスト表や varray はその名前の位置に PLS-00642 で、どちらも SQL Statement ignored を付けません。コンパイルは続きます。
+- まだ拒否するもの：数値、テキスト、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN、INTERVAL YEAR TO MONTH、INTERVAL DAY TO SECOND、UROWID、CLOB、NCLOB 以外の型の列や変数、レコードで数値、テキスト、DATE、NCHAR、NVARCHAR2、INTERVAL 以外の型の列、BLOB 列（実測：RAW に入れるとバイト、VARCHAR2 に入れるとバイトを文字にしたもの）、UROWID 変数（実測：有効な rowid だけを受け付け、そうでなければ ORA-01410）、ORA-00904、PLS-00382、PLS-00642、ターゲット数以外のコンパイルのエラー。
 
 カーソルと動的 SQL はインタープリターで扱われます（LR 23 の第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause"、第 14 章の "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
 

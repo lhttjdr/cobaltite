@@ -1065,7 +1065,12 @@ plsql = "interpreter"
 - NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；它接受的转换、结果的字符集和错误见 [evidence.md](evidence.md#plsql-national-functions)。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY 和 BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN，以及日期时间和间隔的 EXTRACT（SQL Language Reference 23 第 7 章）；Oracle 没有的 NLS_SORT 是 ORA-06502，NLSSORT 的语言排序予以拒绝（[evidence.md](evidence.md#plsql-nls-functions)）。
 - 函数中 ASCII 以外的字符：UPPER、LOWER 和 INITCAP 使用 Oracle 的大小写表（按码点，分 AL32UTF8 和 AL16UTF16；数据库字符集不做使字符变长的大小写转换），ASCII 给出字节数或 UTF-16 单元数，127 以上的 CHR 给出该数在 AL32UTF8 中的字节（在字符中间结束时是 ORA-29275），切到字符中间的 SUBSTRB 为其字节补空格（NCHAR 或 NVARCHAR2 中取完整的 UTF-16 单元），NEXT_DAY 按 LOWER 的大小写读星期，日期 ROUND 或 TRUNC 的格式含 ASCII 以外的字符是 ORA-01821（[evidence.md](evidence.md#plsql-other-characters)）。
-- 仍然拒绝：数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量；记录中数字、文本和日期以外类型的列；以及 ORA-00904 和目标数以外的编译错误。
+- 静态 SQL 接受 INTERVAL YEAR TO MONTH 和 DAY TO SECOND、NCHAR 和 NVARCHAR2、UROWID、CLOB 和 NCLOB 的列和变量，以及语句中的记录字段 `r.f` 和集合元素 `c(i)`（[evidence.md](evidence.md#plsql-static-sql)，`tests/cases/static_types.toml`）：
+  - INTERVAL 列经 SELECT INTO、BULK COLLECT 和 FETCH 放入 INTERVAL 变量、%ROWTYPE 字段和集合元素，WHERE 中的 INTERVAL 变量按其文本绑定；INTERVAL 列放入 VARCHAR2 时用默认格式（`+01-02`、`+03 04:05:06.700000`）。%ROWTYPE 字段带有列的精度，超出时是 ORA-01873。
+  - NCHAR 或 NVARCHAR2 列的 %ROWTYPE 字段是 NCHAR 或 NVARCHAR2，长度按字符计；这些字段彼此兼容，与 CHAR 或 VARCHAR2 字段不兼容（PLS-00382）。
+  - SELECT INTO 文本变量可从 UROWID、CLOB 或 NCLOB 列取值，按 Oracle 的方式转换（UROWID 为其 rowid 字符，CLOB 或 NCLOB 为其文本）。文本太短放不下 UROWID、CLOB 或 NCLOB 列时是不带细节的 ORA-06502，与文本或 ROWID 列不同。
+  - SQL 语句中整体记录或关联数组在其名字处是 PLS-00382，块中的嵌套表或 varray 在其名字处是 PLS-00642，都不带 SQL Statement ignored；编译继续进行。
+- 仍然拒绝：数字、文本、DATE、TIMESTAMP、RAW、ROWID、BOOLEAN、INTERVAL YEAR TO MONTH、INTERVAL DAY TO SECOND、UROWID、CLOB 和 NCLOB 以外类型的列或变量；记录中数字、文本、DATE、NCHAR、NVARCHAR2 和 INTERVAL 以外类型的列；BLOB 列（实测：放入 RAW 得到其字节，放入 VARCHAR2 得到字节对应的字符）；UROWID 变量（实测：只接受合法的 rowid，否则是 ORA-01410）；以及 ORA-00904、PLS-00382、PLS-00642 和目标数以外的编译错误。
 
 游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
 

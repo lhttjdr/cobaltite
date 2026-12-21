@@ -215,7 +215,8 @@ impl Type {
         match self {
             Type::Number { .. } | Type::Integer { .. } => "N".into(),
             Type::Varchar2 { .. } | Type::Char { .. } => "T".into(),
-            // Not measured against CHAR and VARCHAR2 fields, so a field of its own kind.
+            // NCHAR and NVARCHAR2 fields are compatible with each other, and not with CHAR or
+            // VARCHAR2 fields (measured on Oracle Free 23.26.4: PLS-00382 both ways).
             Type::Nvarchar2 { .. } | Type::Nchar { .. } => "NT".into(),
             Type::Raw { .. } => "R".into(),
             Type::Boolean => "B".into(),

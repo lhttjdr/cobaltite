@@ -601,6 +601,8 @@ impl Database for Oracle {
                 // 10.2, Table 10-4 on 10-12, 10-13, Table 11-1 on 11-11): NATIONAL_CHARACTER is 2.
                 OracleType::NChar(n) => (96, n as i64, None, None, true),
                 OracleType::NVarchar2(n) => (1, n as i64, None, None, true),
+                OracleType::IntervalYM(p) => (182, 0, Some(p as i64), Some(0), false),
+                OracleType::IntervalDS(d, f) => (183, 0, Some(d as i64), Some(f as i64), false),
                 // A FLOAT is a NUMBER whose scale is -127 (Table 8-13), for which SQLPRC and SQLPR2
                 // give different precisions (Pro*COBOL Programmer's Guide 10.2, 11-14, Table 11-4).
                 OracleType::Float(_) => {
