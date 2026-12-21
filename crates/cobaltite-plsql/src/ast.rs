@@ -450,6 +450,9 @@ pub enum ExprKind {
     Datetime { value: crate::datetime::DateTime, timestamp: bool },
     /// An INTERVAL literal.
     Interval(crate::datetime::Interval),
+    /// EXTRACT(field FROM value) (SQL Language Reference 23, ch. 7, EXTRACT): the field at its
+    /// position, and the value.
+    Extract { field: Name, value: Box<Expr> },
     /// SQL%attribute, of the implicit cursor (LR 23, 7.2.1, "Implicit Cursors"): the attribute
     /// in upper case, and where it is.
     SqlAttribute(Name),

@@ -42,7 +42,14 @@
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
 - ASCII 以外の文字のデータ：データ項目のバイトは 1 バイトごとに 1 つの Java の `char`（X'00' から X'FF'）で、`DISPLAY` はそのバイトをそのまま書きます（`Cobol.outPrint`、`Cobol.errPrint`）。そのためバイトはインタープリタと同じです。リテラル、figurative 定数、初期値にはどのバイトも置けます。
 - national 項目（`PIC N`、UTF-16、上位バイトが先）と Oracle クライアントの文字セット：`PIC N` の項目は UTF-16 のバイトを持ち、そこへの `MOVE` とそれとの比較はインタープリタと同じく変換します（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：national でないテキストは UTF-8、短い方の後ろには national の空白 X'0020' を補います）。`NLS_LANG` と `NLS_NCHAR` の文字セットは `sql/nls.rs` と同じです（Pro\*COBOL Programmer's Guide 12.2、4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、AL16UTF16。日本語の文字セットは Oracle AI Database 26ai Free 23.26.4.0.0 の写像です：JDK の文字セット `windows-31j` と `EUC-JP` の写像に、`nls.rs` が述べる TILDE の文字セットの波線などの写像、`ONE_WAY_SJIS` と `ONE_WAY_EUC` の片方向のコード、Shift_JIS の利用者定義文字 X'F040' から X'F9FC'、および X'EAA5' から X'EAFC' と文字のないバイトの拒否を加えたものです。テスト：データベースとともに動くプログラム nls、varsend、descvals、および `cases.rs` の `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol`、`oracle_method_4`。
-- Java ではまだのもの：記述にないパラメータのバイト、および PL/SQL インタプリタのブロック（[todo.md](../todo.md#to-do)）。
+- 最初のプログラムのパラメータ（記述の `parm` と `parameters`。`given.rs` と同じように埋めます）：
+  - `main` はパラメータの領域を `CobolSql.parameters` に渡し、そこで記述の値を入れ、残りは `rest` に従って空白、LOW-VALUE、初期値または値の分からないバイトにします；
+  - 値の分からないバイトは私用領域の文字（`\uE000` から）で、理由ごとに一つです。そのため MOVE、STRING、UNSTRING、INSPECT はほかの文字と同じようにそれを運びます；
+  - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
+  - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
+  - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
+  テスト：`cases.rs` の `text_known_in_part`。
+- Java ではまだのもの：PL/SQL インタプリタのブロック（[todo.md](../todo.md#to-do)）。
 
 ### JDBC によるデータベース
 

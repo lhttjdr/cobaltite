@@ -7,6 +7,8 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use cobaltite_plsql_base::LobType;
+
 use crate::datetime::DateTime;
 use crate::number::Number;
 
@@ -47,6 +49,25 @@ pub enum Value {
     /// An open cursor variable: the identity of its cursor in the interpreter. One which is not
     /// open is [`Value::Null`] (LR 23, ch. 7, "Cursor Variables").
     Cursor(u64),
+    /// A locator of a LOB which holds its whole value here: BLOB bytes or CLOB and NCLOB
+    /// characters. An uninitialized locator is [`Value::Null`].
+    Lob(Lob),
+}
+
+/// The value of a locator of an internal LOB, and whether it is open, temporary and still valid.
+/// PL/SQL copies it when one locator is assigned to another (measured on Oracle Database Free
+/// 23.26.4: the copy has the openness of the source at the assignment, and changes after the
+/// assignment do not show in the other).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Lob {
+    pub kind: LobType,
+    /// Bytes of a BLOB (0 to 255), characters of a CLOB or an NCLOB.
+    pub units: Vec<u32>,
+    /// OPEN: `Some(true)` for READ WRITE, `Some(false)` for READ ONLY, `None` for closed.
+    pub open: Option<bool>,
+    pub temp: bool,
+    /// FREETEMPORARY freed it: its locator is invalid.
+    pub valid: bool,
 }
 
 /// The elements of a collection.
@@ -119,6 +140,8 @@ pub enum Family {
     DaySecond,
     /// A cursor variable (REF CURSOR or SYS_REFCURSOR).
     Cursor,
+    /// A LOB or BFILE locator, of its kind.
+    Lob(LobType),
     /// A collection, of the type with this id: it fits only that type.
     Composite(u32),
     /// A record: its type and the shape of its fields. A record of a %ROWTYPE or of a cursor FOR
@@ -160,6 +183,8 @@ pub enum Type {
     /// A cursor variable (REF CURSOR or SYS_REFCURSOR), weak (`row` None) or strong (`row` its
     /// RETURN record type); `id` tells two strong cursor types apart, and is 0 for SYS_REFCURSOR.
     RefCursor { id: u32, row: Option<Rc<RecordType>> },
+    /// A locator of a LOB or a BFILE.
+    Lob(LobType),
 }
 
 impl Type {
@@ -172,6 +197,7 @@ impl Type {
             Type::YearMonth { .. } => Family::YearMonth,
             Type::DaySecond { .. } => Family::DaySecond,
             Type::RefCursor { .. } => Family::Cursor,
+            Type::Lob(k) => Family::Lob(*k),
             Type::Record(r) => Family::Record { id: r.id, shape: r.shape() },
             Type::Collection(c) => Family::Composite(c.id),
         }
@@ -199,6 +225,8 @@ impl Type {
             Type::Record(r) => format!("R{:x}", r.shape()),
             Type::Collection(c) => format!("C{:x}", c.id),
             Type::RefCursor { .. } => "CUR".into(),
+            // Not measured between LOB kinds in records, so each kind a field of its own kind.
+            Type::Lob(k) => format!("L{k:?}"),
         }
     }
 }
@@ -235,6 +263,7 @@ impl Value {
             Value::YearMonth(_) => Some(Family::YearMonth),
             Value::DaySecond(_) => Some(Family::DaySecond),
             Value::Cursor(_) => Some(Family::Cursor),
+            Value::Lob(l) => Some(Family::Lob(l.kind)),
             // Of the type of the variable which has it, which the value does not tell.
             Value::Record(_) | Value::Collection(_) => None,
         }

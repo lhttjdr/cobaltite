@@ -454,7 +454,7 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 127 を超える `CHR`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（NLS_*、TO_CLOB など。国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST と数値・数学の関数は下の各節に、日付の関数は別の節にあります）。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（TO_CLOB など。NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ の関数、EXTRACT、国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST と数値・数学の関数は下の各節に、日付の関数は別の節にあります）。
 
 <a id="plsql-national-functions"></a>
 
@@ -472,6 +472,21 @@ NCHAR と NVARCHAR2 については PL/SQL Language Reference 23 の第 4 章（
   - 文字：`CAST(123 AS NCHAR)` と `CAST(123 AS CHAR)` はデータベースの文字セット（`LENGTHB` は 3）、`CAST(123 AS NVARCHAR2)` は国家文字セット（`LENGTHB` は 6）で、どちらも埋めません。
   - 日付とタイムスタンプ：DATE から VARCHAR2 は NLS_DATE_FORMAT（`02-JAN-24`）です。`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` は小数を捨てます。TIMESTAMP から VARCHAR2 は NLS_TIMESTAMP_FORMAT で小数が 9 桁です（`02-JAN-24 03.04.05.600000000 AM`）。テキストは既定の書式で読みます。DATE から DATE は許され、TIMESTAMP から TIMESTAMP は PLS-00382 です。
   - 間隔と RAW：テキストは間隔として読みます（`'2-3'` は INTERVAL YEAR TO MONTH、`'1 02:03:04'` は INTERVAL DAY TO SECOND）。`CAST('123' AS RAW)` は `0123`（LENGTH 4）、`CAST('abc' AS RAW)` は `0ABC`、16 進数でないテキストは ORA-06502 "hex to raw conversion error"、RAW から VARCHAR2 はその 16 進の文字です。
+
+<a id="plsql-nls-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での NLS の関数と EXTRACT
+
+NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、EXTRACT（datetime）について、インタープリターは SQL Language Reference 23 の第 7 章に、NLS パラメータについては第 3 章に従います。Oracle AI Database 26ai Free 23.26.4 のセッションは NLS_SORT=BINARY、NLS_LANGUAGE=AMERICAN、データベース文字セットは AL32UTF8 で、ページが述べていないことはそこで測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/nls_functions.toml と extract.toml にあります。
+
+- **NLS_UPPER、NLS_LOWER、NLS_INITCAP。** 各文字を単純な大文字・小文字に一文字ずつ写します：`NLS_UPPER('aBc é ß 日 ς İ ı µ')` は `ABC É ß 日 Σ İ I Μ`（ß は ß のまま）、`NLS_LOWER('İ ẞ')` は `i ß` です。NLS_INITCAP は文字でも数字でもない文字の後で語を始めます（`NLS_INITCAP('hello-world foo_bar 1st')` は `Hello-World Foo_Bar 1st`）。二つ目の引数の NLS_SORT は結果を変えず、TURKISH も同じです（`NLS_UPPER('i ı I İ', 'NLS_SORT=TURKISH')` は `I I I İ`）。数と DATE はまずテキストに変換します。一つ目の引数が NULL なら NULL、二つ目が NULL ならないのと同じです。
+- **nlsparam。** `NLS_SORT = sort` で、大文字小文字を問わず前後に空白を置けます。sort は V$NLS_VALID_VALUES の空白のない値か、その後に `_CI` か `_AI` を付けたものです（BINARY_CI、GENERIC_M_CI）。それ以外のテキストは詳細なしの ORA-06502 です：`NLS_SORT=X`、`X_CI`、`BINARY_CI_AI`、`CANADIAN FRENCH`、`NLS_SORT=`、`NLS_LANGUAGE=AMERICAN`、`BINARY_CI` だけ。
+- **NLSSORT。** PL/SQL ではその RAW を 16 進の文字としてテキストに入れます。BINARY（nlsparam がないときも）はテキストの AL32UTF8 のバイトと 0 のバイトです：`NLSSORT('abc')` は `61626300`、`NLSSORT('é')` は `C3A900` です。BINARY_CI は先に各文字の単純な小文字を取ります（`NLSSORT('ABC', 'NLS_SORT=BINARY_CI')` は `61626300`、É は `C3A900`、ß は `C39F00` のまま）。NULL と空のテキストは NULL です。BINARY_AI（アクセントを除き ß を `ss` にする）と言語のソート（`GENERIC_M` は `01EA01EF01F4000002020200020202`）は、そのキーをどのページも述べないので拒否します。
+- **NLS_CHARSET_NAME と NLS_CHARSET_ID。** Oracle Free 23.26.4 の 279 の文字セットで、id は 1 から 2002 です（US7ASCII 1、WE8ISO8859P1 31、WE8MSWIN1252 178、JA16SJIS 832、ZHS16GBK 852、UTF8 871、AL32UTF8 873、AL16UTF16 2000、AL16UTF16LE 2002）。各 id の NLS_CHARSET_NAME で測りました。id はゼロから遠い方へ四捨五入し（873.4 は AL32UTF8、873.5 は NULL）、テキストは変換します。知らない id は NULL です。名前は大文字小文字を問わず探しますが、空白は付けられません（`'utf8'` は 871、`'AL32UTF8 '` は NULL）。
+- **NLS_CHARSET_DECL_LEN。** AL16UTF16（2000）ではバイト数を 2 で割って切り捨て、ほかの文字セットではバイト数です。どちらの数も先に切り捨てます（`NLS_CHARSET_DECL_LEN(11.9, 2000)` は 5、`(10, 2000.9)` は 5）。文字セットでない id（0、99999、2001.9）や負の数は ORA-01760 "illegal argument for function" で、"SYS.STANDARD" の 264 行の ORA-06512 が付きます。
+- **PL/SQL が知らないもの。** NLS_CHARSET_MAX_LEN は NLS_COLLATION_ID、NLS_COLLATION_NAME と同じく、PL/SQL の式では名前の位置で PLS-00201 です。
+- **EXTRACT（datetime）。** DATE の YEAR、MONTH、DAY、TIMESTAMP はさらに HOUR、MINUTE、SECOND（SECOND は小数付き、`6.123456789`）、INTERVAL YEAR TO MONTH の YEAR と MONTH、INTERVAL DAY TO SECOND の DAY、HOUR、MINUTE、SECOND です。負の間隔はどのフィールドも負です（`EXTRACT(HOUR FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND)` は -5）。NULL の変数は NULL です。値にないフィールドはフィールドの位置で PLS-00656 "field 'HOUR' not available in input argument"（リテラルの NULL も同じ）で、"Statement ignored" は付きません。数やテキストは EXTRACT の位置で PLS-00306 "wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'" です。時間帯のない TIMESTAMP の TIMEZONE_HOUR などの時間帯のフィールドは PLS-00656 で、時間帯のある型はまだ行いません。
+- **ここで行わないもの。** USER、UID、SYS_CONTEXT はデータベースのセッションが要り、DBTIMEZONE、SESSIONTIMEZONE、TZ_OFFSET は時間帯が要りますが、インタープリターはまだ持ちません。DECODE と DUMP は SQL だけのものです（PLS-00204）。NANVL には BINARY_FLOAT と BINARY_DOUBLE が要ります。
 
 <a id="plsql-math-functions"></a>
 
@@ -700,7 +715,15 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - UPDATE の WHERE 句で、それぞれの型としてバインドした RAW、DATE、BOOLEAN の変数はその行を見つけます。
   - DATE や RAW を RETURNING で DATE や RAW の変数に入れると、テキストとして返してから変換します。
   - 答えを使うときは値がテキストで渡り、同じように変数に入ります（blocks_of_pl_sql_by_the_interpreter）。
-- **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。
+- **SQL のコンパイルのエラー**（2026-12-21 に Oracle Free 23.26.4 で実測）。ケースは sql.toml にあります。Oracle はこれらのエラーをエラー・メッセージの位置と文面で報告しますが、DBMS_SQL は一部を別の位置や別の文面で報告します。インタープリターは Oracle の行、列、メッセージを使います。
+  - ORA-00942：SELECT、INSERT、UPDATE、DELETE のいずれも表名の位置に `PL/SQL: ORA-00942: table or view does not exist`。DBMS_SQL も表名の位置ですが、`"COBALTITE"."NO_SUCH_T"` と書きます。
+  - ORA-00932：`expression is of data type X, which is incompatible with expected data type Y` で、DBMS_SQL のかっこ内の式はありません。比較では比較の位置（`=`、`<`、`IN`、`BETWEEN`、`D = N + 1`、`1 = (SELECT D ...)`、CASE WHEN も同じ）に、UPDATE の SET 句では DBMS_SQL と同じく式の位置に出ます。
+  - ORA-00904、ORA-00984、ORA-00918 は DBMS_SQL と同じく名前か列の位置、ORA-22848 は BLOB 列の位置、ORA-00934 はグループ関数の位置、ORA-01790 は最初の問合せの列の位置、ORA-01789 は SELECT の位置、INSERT の ORA-00947 と ORA-00913 は VALUES か表の位置（副問合せはその SELECT の位置）、ORA-00909 は関数の位置、ORA-00925 は表の位置、ORA-00928 は引数の位置、ORA-00911 は `#` の位置、ORA-02000 と ORA-00903 はセミコロンの位置です。
+  - FROM のない SELECT INTO の ORA-00923 は、ターゲットの後ろにトークンがあればその位置（`SELECT N INTO v PLSQL_T` と `SELECT N INTO v NOFROM PLSQL_T`）、ターゲットの後にトークンがなければ名前の位置に ORA-00904 です。
+  - ORA-00936 は式が欠けているセミコロンかトークンの位置です。INTO の後で FROM の前の ORA-00936 と ORA-00907 は INTO の位置です。INTO を除いた文面では DBMS_SQL が FROM を指すためです（`SELECT N, INTO v`、`SELECT COUNT(* INTO v FROM ...`）。
+  - ORA-03047 と ORA-03049 はそのトークンまでの文を書かれたまま引用し、最初の語は大文字です。長いときは `...` の後に最後の 30 文字を、語の途中で切らずに付けます：`...n into v from PLSQL_T whr `（26 文字）、`...n into v from PLSQL_T where n `（30 文字）、`SELECT 1 from dual whr `（`...` なし）。
+  - GROUP BY の ORA-00979 と ORA-00937 は Oracle が実行時に ORA-06512 で発生させるもので、ORA-06550 ではありません。DBMS_SQL は解析で拒否するため、インタープリターは文を実行させ、データベースが発生させます。
+  - 拒否するもの：どのページにもないその他のコンパイルのエラー。CREATE PACKAGE の ORA-03047 と ORA-03049（その文面は複数の宣言から来ており、文の元のテキストではないため）。
 
 <a id="plsql-cursors"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのカーソルと動的 SQL
@@ -794,7 +817,53 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 長さが NULL なら SYS.DBMS_RANDOM の 211 行の ORA-06502 "PL/SQL: value or conversion error" で、その後に呼出しの行と Help の行が来ます。長さのテキストが数値でないなら呼出しの位置の ORA-06502 "character to number conversion error" です。
 - **SEED** には数値と 2000 バイトまでのテキストの二つの多重定義があります。同じ種は同じ列を返し、`SEED(1.5)` は `SEED(2)`（四捨五入）、テキストはその文字で種を付けます。2000 バイトを超えるテキストは SYS.DBMS_RANDOM の 26 行の ORA-06502 "character string buffer too small" です。`INITIALIZE(n)` は種を付けて `SEED(n)` と同じ列を返し、`TERMINATE` の後は生成器が次の呼出しで自分を初期化します。
 - **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：引数の個数か型の誤りは名前の位置で PLS-00306（引数一つの VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）。`SEED(NULL)` は両方の多重定義に合うので名前の位置で PLS-00307。SEED を関数として呼ぶと名前の位置で PLS-00222。DBMS_RANDOM にない名前はその構成要素の位置で PLS-00302。文として呼ぶと VALUE は PLS-00306、NORMAL、RANDOM、STRING はその名前で PLS-00221 です。式で括弧なしのときは VALUE、NORMAL、RANDOM がその値、STRING は STRING の位置で PLS-00306、SEED は SEED の位置で PLS-00306 です。
-- **まだ行わず、拒否するもの：** UTL_RAW と DBMS_LOB（それらの値は RAW と LOB の型で、ブロックはまだ持ちません。DBMS_LOB にはデータベースも必要です）、およびその他のパッケージ。
+- **まだ行わず、拒否するもの：** その他のパッケージ。UTL_RAW と DBMS_LOB は次の二つの節にあります。
+
+<a id="plsql-utl-raw"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での UTL_RAW、HEXTORAW、RAWTOHEX
+
+インタープリターは PTR 23 の UTL_RAW の章と、SQL Language Reference 23 の HEXTORAW と RAWTOHEX の項目に従います。ページが述べていないところや異なるところは Oracle AI Database 26ai Free 23.26.4 で測った結果（2026-12-21）に従います。ケースは crates/cobaltite-plsql/tests/cases/utl_raw.toml にあり、Oracle でも実行します。RAW は `Value::Text` にその大文字の十六進文字として入ります（静的 SQL の `RAW(n)` 変数、最大 32767 バイト）。
+
+- **HEXTORAW(c) と RAWTOHEX(r)。** 十六進の数字は大文字小文字どちらでもよく、奇数長では前に 0 を補います（`HEXTORAW('ABC')` は 0ABC）。空のテキストか NULL は NULL です。数値と日付は既定のテキストになります。HEXTORAW に RAW を渡すとそのまま返ります。RAWTOHEX はテキストをその十六進文字として扱います（`RAWTOHEX('abc')` は 0ABC）。名前付き引数は `c` と `r` です。十六進でないものは呼出しの位置で ORA-06502 "PL/SQL: value or conversion error: hex to raw conversion error" になり、SYS.UTL_RAW の行はありません。16383 バイトを超える RAWTOHEX は ORA-06502 "character string buffer too small" です。`LENGTH(HEXTORAW('A1B2'))` と LENGTHB は 4、UTL_RAW.LENGTH は 2 です。
+- **テキストとの変換。** CAST_TO_RAW(c) はテキストのデータベース文字セットでのバイトを取ります（UTF-8 では 'é日' は C3A9E697A5）。数値と日付はそのテキスト、RAW はその十六進文字、NULL か空は NULL です。CAST_TO_VARCHAR2(r) は UTF-8 を復号し（C3A9 は 'é'、NUL バイトは保たれます）、CAST_TO_NVARCHAR2(r) はビッグエンディアンの AL16UTF16 を復号します。UTF-8 や AL16UTF16 として妥当でないバイトは拒否します（Oracle の VARCHAR2 は UTF-8 として妥当でないバイトを保ちますが、UTF-8 のテキストには入りません）。
+- **バイトの関数。** LENGTH、SUBSTR、REVERSE、0 から 12 個の RAW の CONCAT、BIT_AND、BIT_OR、BIT_XOR、BIT_COMPLEMENT、COMPARE、COPIES、OVERLAY、TRANSLATE、TRANSLITERATE、XRANGE はこの章のページのとおりです。
+  - SUBSTR：負の pos は末尾から数え、0 は 1 と同じで、pos と len は四捨五入します。pos が範囲外か、len が 0・負・残りを超えるときは 380 行の VALUE_ERROR です。REVERSE の NULL か空は 307 行です。
+  - CONCAT は NULL と空の項目を無視し、何も残らなければ NULL です。32767 バイトを超えると 216 行の ORA-06502 "raw variable length too long" です。BIT_AND、BIT_OR、BIT_XOR は長い方の実引数の長さを取り、その残りをコピーします。NULL か空の実引数があれば NULL です。BIT_COMPLEMENT は各バイトを反転します。
+  - COMPARE は pad の最初のバイト（既定は 00）で埋め、0 か最初の違いの 1 始まりの位置を返します。NULL と空は長さ 0 です。COPIES は n をゼロから遠い方へ四捨五入します。n が 1 未満か 32767 バイトを超えると 290 行、n が 32 ビットを超えると 290 行付きの ORA-01426 です。
+  - TRANSLATE は各バイトを from_set での最初の位置で対応付け、対応する to_set のバイトがなければ削除し、それ以外はコピーします。r、from_set、to_set のどれかが NULL か空なら 258 行です。TRANSLITERATE は長さを保ち、from_set（既定は 00 から FF）のうち to_set に対応するバイトがないものを pad の最初のバイト（既定は 00）に置き換えます。r が NULL か空なら 269 行です。
+  - OVERLAY は pad の最初のバイト（既定は 00）で target を pos-1 と pos-1+len まで埋め、overlay の先頭 len バイトを書きます（足りなければそのバイトで埋めます）。pos（既定は 1）と len（既定は overlay の長さ）は四捨五入します。overlay が NULL か空、target が NULL、pos が 1 未満、len が負、結果が 32767 を超えるときは 281 行です。XRANGE は start_byte（既定は 00）から end_byte（既定は FF）までの最初のバイトの閉区間を返し、FF から 00 に回り込みます。
+- **バイナリの変換。** CAST_FROM_BINARY_INTEGER と CAST_TO_BINARY_INTEGER：BIG_ENDIAN は 1、LITTLE_ENDIAN は 2、MACHINE_ENDIAN は 3（ここではリトルエンディアン）です。数値はゼロから遠い方へ四捨五入します。CAST_TO は 1 から 4 バイトを取り（それより多いと 406 行）、上位のバイトを 0 にします。endianess が 1 から 3 以外なら 416 行と 406 行です。CAST_FROM の値が 32 ビットを超えると呼出しの位置で ORA-01426 です。数値、RAW、明示的な endianess が NULL のときは NULL です。
+  - CAST_FROM_NUMBER は NUMBER のバイナリ形式です（0 は 80、1 は C102、-1 は 3E6466、123.45 は C202182E、-123.45 は 3D644E3866）。CAST_TO_NUMBER で NUMBER でないバイトは 388 行です。
+  - CAST_FROM_BINARY_FLOAT と CAST_FROM_BINARY_DOUBLE は値の IEEE のビットです。CAST_TO_BINARY_FLOAT と CAST_TO_BINARY_DOUBLE は先頭の 4 か 8 バイトを取り（足りないとそれぞれ 426 行と 446 行）、NUMBER に変換してから TO_CHAR が出す十進数（1.5、.100000001、.10000000000000001）を返します。FROM の endianess が 1 から 3 以外ならそれぞれ 436 行と 456 行です。バイトから得た NaN と無限大は拒否します。
+- **CONVERT(r, to_charset, from_charset)。** AL32UTF8 か UTF8、WE8ISO8859P1、US7ASCII：WE8ISO8859P1 の E9 は AL32UTF8 で C3A9 になり、逆も同じです。未知の文字セットは 327 行の ORA-06502 です。その他の文字セットは拒否します。
+- **コンパイル時のエラー**（いずれも文（呼出しの始まり）の位置に "Statement ignored"）：UTL_RAW にない名前（CAST_FROM_RAW）は構成要素の位置で PLS-00302。引数の個数か型族の誤りは呼出しの位置で PLS-00306 で、誤った位置引数ごとに一つ、誤った名前付き引数に一つ。同じ名前付き引数を二度は呼出しの位置で PLS-00703。名前付き引数の後の位置引数はその引数の位置で PLS-00312。パッケージを値として使うと PLS-00226。パッケージか関数を文として呼ぶと最後の名前で PLS-00221。RAWTOHEX の引数が数値のとき、または引数なしの HEXTORAW は PLS-00306 です。
+- **拒否するもの：** UTF-8 でないバイトの CAST_TO_VARCHAR2、奇数長か不正な AL16UTF16 の CAST_TO_NVARCHAR2、NaN か無限大の BINARY_FLOAT と BINARY_DOUBLE の値、上の四つ以外の文字セット、およびブロック内の BINARY_FLOAT か BINARY_DOUBLE 型の変数。
+
+<a id="plsql-dbms-lob"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での DBMS_LOB
+
+インタプリタは PL/SQL Packages and Types Reference 23（"PTR"）の DBMS_LOB の章に従い、ブロックの内部の一時 LOB を扱います。章に書かれていないこと、または違うことを述べていることは、Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/dbms_lob.toml にあります。
+
+- **ブロックの LOB。** CLOB、BLOB、NCLOB、BFILE の変数はロケータで、初期化していなければ NULL です。インタプリタは内部 LOB の内容を変数の中に直接持ちます（BLOB はバイト、CLOB と NCLOB は文字）。したがって持てる LOB はブロックが作る LOB だけです。
+  - CREATETEMPORARY は CLOB、BLOB、NCLOB の変数に空の一時 LOB を作り、変数にあった値を置き換えます（その LOB が開いていても）。cache は BOOLEAN で、NULL は詳細なしの ORA-06502 です。dur は SESSION（10）か CALL（12）で、既定は SESSION。他の値は位置 3 の ORA-21560、NULL の dur は ORA-06502 です。
+  - CLOB や NCLOB の変数は VARCHAR2 やテキスト定数をその文字の一時 LOB として受け取ります（`c := 'abc'`）。BLOB の変数は受け取りません（PLS-00382）。
+  - LOB 変数の代入は値、種類（CLOB と NCLOB は同じ文字の種類）、代入時の開閉状態をコピーします：開いた `a` を `c` に代入すると `c` も開き、`b := a` の後に `a` を開いたり `b` に書いたりしても他方には見えません。BFILE は代入できません。LOB を自分自身に APPEND すると値が二倍になります。
+  - FREETEMPORARY は一時 LOB を解放します。変数は NULL ではなく（IS NULL は FALSE）、ロケータは無効になり、GETLENGTH と ISOPEN は ORA-22275 を起こし、もう一度 FREETEMPORARY しても何もしません。
+  - 手続きに NULL のロケータを渡すと ORA-06502 を起こし、詳細は "invalid LOB locator specified: ORA-22275" です。関数に NULL のロケータを渡すと NULL ですが、ISOPEN(NULL) は同じ ORA-06502 です（実測）。ブロックは BFILE のロケータを作れないので、BFILE の関数は NULL を返します。
+- **サブプログラム。** 長さ、オフセット、量は BLOB ではバイト、CLOB と NCLOB では文字です。オフセットは 1 から始まります。手続きの数値引数が NULL のときは詳細なしの ORA-06502 です。
+  - GETLENGTH は長さ（空の一時 LOB は 0）、ISOPEN は 1 または 0 を返します。OPEN はモード 1（LOB_READWRITE）で読み書き可能に開き、他の整数（0、2、-1）はエラーなしで読み取り専用に開きます。二度目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289 です（`perform` の後に空白が二つあり、Oracle の表示どおりです）。読み取り専用で開いた LOB への書き込み（WRITE、WRITEAPPEND、APPEND、COPY、ERASE、TRIM）は ORA-24823 です。
+  - READ は offset から最大 amount 単位をバッファ（BLOB は RAW、CLOB と NCLOB は VARCHAR2。RAW と VARCHAR2 の暗黙変換が働き、BLOB を VARCHAR2 に読むと十六進の文字になります）に読み、読んだ数を amount に返し、LOB の末尾で止まります。offset が末尾を越えると NO_DATA_FOUND を起こし、amount とバッファはそのままです（マニュアルは amount が 0 になるとしています）。残りの単位がバッファに収まらないとき、amount が LOB の範囲内なら ORA-06502 "character string buffer too small"、末尾を越えるなら位置 2 の ORA-21560 です。残りがバッファに収まるときは、末尾を越える amount でも全部を読んでエラーになりません。
+  - WRITE は offset にバッファの amount 単位を書き（amount はバッファ、つまりバッファの長さを越えられません）、現在の末尾を越えると空白（CLOB、NCLOB）かゼロバイト（BLOB）で間を埋めて LOB を延ばします。WRITEAPPEND は末尾に amount 単位を追加します。amount が 1 未満、32767 を越える、またはバッファを越える場合は位置 2 の ORA-21560、offset が 1 未満なら位置 3 の ORA-21560 です。
+  - APPEND は同じ種類（CLOB と NCLOB は同じ）の元の LOB 全体を追加します。COPY は src_offset から dest_offset へ amount 単位をコピーし、元の末尾で止まってエラーになりません（src_offset が末尾を越えると何もコピーしません）。コピー先の間を埋め、コピー前の内容を使ってコピーするので、同じ LOB の重なる範囲も正しくコピーされます。
+  - ERASE は offset からの単位を空白かゼロバイトで上書きし、LOB を短くしません。実際に消した数は amount に返ります。offset が末尾を越えると何も変えず、amount もそのままです。TRIM は LOB を newlen に切り詰めます（0 で空にし、空の LOB を 0 にしてもエラーではありません）。newlen が長さより大きいと ORA-22926、負なら位置 2 の ORA-21560 です。
+  - SUBSTR は offset から最大 amount（既定 32767）単位を返し、CLOB と NCLOB では VARCHAR2、BLOB では RAW です。引数が NULL、amount が 1 未満か 32767 を越える、offset が 1 未満か末尾を越えるときは NULL です。INSTR は offset から pattern の nth 番目の出現を探し、1 から始まる位置を返し、なければ 0 です。引数や pattern が NULL か空、offset や nth が 1 未満のときは NULL です（SQL の INSTR の負のオフセットは採りません）。offset が末尾を越えると 0 です。COMPARE は offset_1 と offset_2 から最大 amount 単位を比べ、等しければ 0、最初に違う単位で小さいか大きいかに従い -1 か 1（短いほうが小さい）、ロケータか数値が NULL か不正（amount が 1 未満、offset が 1 未満）なら NULL です。
+  - 定数は PTR 23 の DBMS_LOB Constants と同じです：CALL 12、SESSION 10、LOB_READONLY 0、LOB_READWRITE 1、FILE_READONLY 0、LOBMAXSIZE 18446744073709551615。複数の多重定義がある LOB 引数に型のない NULL を渡すと PLS-00307 です（GETLENGTH(NULL)、OPEN(NULL, 1)）。
+  - 引数の範囲のエラーは ORA-21560 "ORA-21560: argument at position N is null, invalid, or out of range" です：READ の amount 2、offset 3、バッファ 2。WRITE の amount 2、offset 3。WRITEAPPEND の amount 2。ERASE の amount 2、offset 3。COPY の amount 3、dest_offset 4、src_offset 5。TRIM の newlen 2。CREATETEMPORARY の dur 3。
+- **コンパイル時のエラー**（いずれも呼出しの位置に Statement ignored）：引数の個数か型の誤りは名前の位置で PLS-00306（APPEND と COPY で BLOB と CLOB を混ぜた、BFILE に CREATETEMPORARY、LOB に数値）。複数の多重定義に型のない NULL は名前の位置で PLS-00307。IN OUT や OUT の引数に定数やリテラルを渡すとその位置で PLS-00363（WRITE('abc', ...)、TRIM('abc', ...)）。関数を文として呼ぶと名前の位置で PLS-00221、手続きを関数として呼ぶと PLS-00222、パッケージを値として使うと名前の位置で PLS-00226、ない構成要素はその位置で PLS-00302 です。
+- **Pro*COBOL のロケータのバインド変数。** Pro*COBOL はブロックの SQL-CLOB ロケータのホスト変数をバインド変数として渡し、DBMS_LOB はその LOB を読みます：Oracle Database Free 23.26.4 で測ると、`DBMS_LOB.SUBSTR(:L, 10, 1)` は LOB のテキストを返し、SQLCODE は 0 でした（Pro*COBOL Programmer's Guide 10.2、6-6、13-5 から 13-8）。インタプリタはこれを拒否します。ロケータの LOB は入力記述かデータベースの LOB で、インタプリタが持つ LOB ではないからです。メッセージはそう述べ、13-5 から 13-8 ページを示します。
+- **まだ行わず、拒否するもの：** BFILE のロケータ（BFILENAME、FILEOPEN、FILECLOSE、LOADFROMFILE など）、SQL の永続的な LOB ロケータ、DBMS_LOB の他のサブプログラム（ISTEMPORARY、CONVERTTOBLOB、LOADCLOBFROMFILE、GETOPTIONS、LOB Buffering Subsystem など）。
 
 <a id="plsql-records"></a>
 ## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション

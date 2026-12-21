@@ -1,0 +1,152 @@
+//! Bytes whose value is not known, by the rules of `cobaltite_ir::unknown` and
+//! `cobaltite_interp::unknown`: the parts of the parameters of the first program which the
+//! description of the input does not tell. They are characters of `Cobol.unknownChar` in the
+//! strings of Java, so they move with the characters, and the operations which use them check
+//! where the interpreter checks, in the order in which it does.
+//!
+//! Like `undefined.rs`, Java follows statements and the interpreter operations. What an
+//! operation of a statement uses is checked before the statement, except for what it moves as
+//! characters (MOVE, STRING, UNSTRING into text, INSPECT TALLYING, REPLACING and CONVERTING)
+//! and what the functions of that move. The checks inside STRING, UNSTRING, INSPECT and TRIM
+//! are in `Cobol` and the generated code of `strings.rs` and `functions.rs`.
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_ir::{unknown, Condition, Given, Operand, Operation, Place, TextCall, TextFunction};
+use cobaltite_runtime::Kind;
+
+use crate::syntax::Result;
+use crate::texts::quoted;
+use crate::Translator;
+
+/// The argument of a function which moves its characters on as they are, if some of them are
+/// not known: as `moved_by_function` of `cobaltite-interp/src/unknown.rs`.
+pub(crate) fn moved_by_function(f: &TextCall) -> Option<&Place> {
+    use TextFunction::{LowerCase, Reverse, Trim, UpperCase};
+    if f.is_national || f.part.is_some() || !matches!(f.function, Trim { .. } | UpperCase | LowerCase | Reverse) {
+        return None;
+    }
+    match f.arguments.as_slice() {
+        [Given::One(Operand::Item(p))] if matches!(*p.kind, Kind::Text) => Some(p),
+        _ => None,
+    }
+}
+
+/// Whether a place is characters.
+fn is_text(p: &Place) -> bool {
+    matches!(*p.kind, Kind::Text)
+}
+
+impl Translator<'_> {
+    /// Whether bytes of parameters can be not known: the first program has parameters, which the
+    /// description of the input can leave without a value or only tell in part.
+    pub fn tracks_unknown(&self) -> bool {
+        self.id == 0 && !self.ir.parameters.is_empty()
+    }
+
+    /// The text of a place, with all of its characters, for a check that it is known.
+    fn known_text(&mut self, p: &Place) -> Result<String> {
+        Ok(self.text_of(p)?.full)
+    }
+
+    /// The statements which check that these places are known.
+    pub fn check_known_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
+        let mut out = Vec::new();
+        for p in places {
+            let text = self.known_text(p)?;
+            let line = format!("Cobol.known({text}, {});", quoted(p.name.as_bytes()));
+            if !out.contains(&line) {
+                out.push(line);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The condition which is true when these places are known.
+    fn known_places_condition(&mut self, places: &[&Place]) -> Result<Option<String>> {
+        let mut parts = Vec::new();
+        for p in places {
+            let text = self.known_text(p)?;
+            let part = format!("Cobol.knownBool({text}, {})", quoted(p.name.as_bytes()));
+            if !parts.contains(&part) {
+                parts.push(part);
+            }
+        }
+        Ok((!parts.is_empty()).then(|| parts.join(" && ")))
+    }
+
+    /// The check for a condition, as `condition` of the interpreter checks what it uses.
+    pub fn unknown_condition_checks(&mut self, c: &Condition) -> Result<Option<String>> {
+        if !self.tracks_unknown() {
+            return Ok(None);
+        }
+        let places = cobaltite_ir::undefined::condition_uses(c);
+        self.known_places_condition(&places)
+    }
+
+    /// The check for the place of a condition which SWITCH compares, which is used before it.
+    pub fn unknown_condition_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
+        if !self.tracks_unknown() {
+            return Ok(Vec::new());
+        }
+        self.check_known_places(places)
+    }
+
+    /// Before a statement: checks what its operations use, except what they move as characters,
+    /// as `check_known_in` of the interpreter does.
+    pub fn unknown_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if !self.tracks_unknown() {
+            return Ok(());
+        }
+        let operations = self.operations(s);
+        let mut lines: Vec<String> = Vec::new();
+        for o in operations {
+            let Some(places) = unknown::places(o) else {
+                // The interpreter refuses an operation whose storage is not all in it while
+                // anything is not known. Nothing in this test suite does, and the storage of
+                // those is not in the class which has the unknowable parts.
+                continue;
+            };
+            let mut moved: Vec<&Place> = Vec::new();
+            match o {
+                Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| unknown::moves_characters(from, t)) => moved.push(from),
+                Operation::Move { from: Operand::Function(f), to } if to.iter().all(|t| is_text(t)) => moved.extend(moved_by_function(f)),
+                Operation::String { items, into, .. } if is_text(into) => {
+                    moved.push(into);
+                    for (item, _) in items {
+                        match item {
+                            Operand::Item(i) if unknown::moves_characters(i, into) => moved.push(i),
+                            Operand::Function(f) => moved.extend(moved_by_function(f)),
+                            _ => {}
+                        }
+                    }
+                }
+                Operation::Unstring { from, into, .. } if is_text(from) => {
+                    moved.push(from);
+                    for x in into {
+                        moved.push(&x.to);
+                        moved.extend(x.delimiter.iter());
+                        moved.extend(x.count.iter());
+                    }
+                }
+                Operation::Tally { item, .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } if is_text(item) => moved.push(item),
+                _ => {}
+            }
+            for p in places {
+                if moved.iter().any(|m| std::ptr::eq(*m, p)) {
+                    continue;
+                }
+                let text = self.known_text(p)?;
+                let line = format!("Cobol.known({text}, {});", quoted(p.name.as_bytes()));
+                if !lines.contains(&line) {
+                    lines.push(line);
+                }
+            }
+        }
+        for line in lines {
+            self.method.line(line);
+        }
+        Ok(())
+    }
+}

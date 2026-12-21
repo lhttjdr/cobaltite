@@ -1454,13 +1454,15 @@ final class CobolSql {
             return bytesOf(area(p).rawText());
         }
 
-        /** What `Memory::bytes_mut` changes. */
+        /** What `Memory::bytes_mut` changes: what is put there is known, also where it was not. */
         void write(Place p, byte[] bytes) {
+            Cobol.Area a = area(p);
+            Cobol.defines(a);
             char[] chars = new char[bytes.length];
             for (int i = 0; i < bytes.length; i++) {
                 chars[i] = (char) (bytes[i] & 0xFF);
             }
-            area(p).set(new String(chars));
+            a.set(new String(chars));
         }
 
         /** `Memory::not_known` */
@@ -1623,6 +1625,233 @@ final class CobolSql {
     static void needsDescription() {
         if (!CobolDescription.given()) {
             throw wrong("EXEC SQL is only executed with a description of the input, which has what it gives");
+        }
+    }
+
+    /** A parameter of the first program, which {@link #parameters} fills: its name, its area, and its items. */
+    static final class Parameter {
+        final String name;
+        final Cobol.Area area;
+        final Item[] items;
+
+        Parameter(String name, Cobol.Area area, Item... items) {
+            this.name = name;
+            this.area = area;
+            this.items = items;
+        }
+    }
+
+    /** An item of a parameter: its name, its groups, its place in the parameter, and its kind: 0 text, 1 number, 2 bytes. */
+    static final class Item {
+        final String name;
+        final String[] groups;
+        final int offset, size, kind;
+
+        Item(String name, String[] groups, int offset, int size, int kind) {
+            this.name = name;
+            this.groups = groups;
+            this.offset = offset;
+            this.size = size;
+            this.kind = kind;
+        }
+    }
+
+    /**
+     * Fills the parameters of the first program as the description of the input tells
+     * (`given.rs`): `parm`, or `parameters` with `value`, `values` and `rest`. A parameter which
+     * the description does not have is not known when the statements of SQL are recorded, and one
+     * whose `rest` is `unknown` has the bytes which `values` does not tell not known, as the
+     * characters of `Cobol.unknownChar`.
+     */
+    static void parameters(String program, Parameter... parameters) {
+        if (!CobolDescription.given()) {
+            return;
+        }
+        CobolDescription.Description description = CobolDescription.description();
+        if (description.parm != null) {
+            if (parameters.length != 1) {
+                throw wrong("there is a `parm` in the description of the input, but " + program + " has " + parameters.length + " parameters, not one");
+            }
+            byte[] text = description.parm.getBytes(StandardCharsets.UTF_8);
+            if (text.length > Short.MAX_VALUE) {
+                throw wrong("parm is too long");
+            }
+            char[] all = new char[2 + text.length];
+            all[0] = (char) ((text.length >> 8) & 0xFF);
+            all[1] = (char) (text.length & 0xFF);
+            for (int i = 0; i < text.length; i++) {
+                all[2 + i] = (char) (text[i] & 0xFF);
+            }
+            Cobol.Area area = parameters[0].area;
+            int room = Math.min(all.length, Cobol.sizeOf(area));
+            area.put(1, room, new String(all, 0, room));
+            return;
+        }
+        List<CobolDescription.Parameter> given = description.parameters;
+        if (given.size() > parameters.length) {
+            throw wrong("the parameters in the description of the input are not those of " + program + " in their order: " + parameterNames(parameters));
+        }
+        for (int i = 0; i < given.size(); i++) {
+            if (!given.get(i).name.equalsIgnoreCase(parameters[i].name)) {
+                throw wrong("the parameters in the description of the input are not those of " + program + " in their order: " + parameterNames(parameters));
+            }
+        }
+        boolean recording = System.getProperty("cobaltite.sql.record") != null;
+        for (int i = 0; i < parameters.length; i++) {
+            Parameter p = parameters[i];
+            if (i < given.size()) {
+                fillParameter(p, given.get(i), program);
+            } else if (recording) {
+                String why = "the parameter " + p.name + ", which the description of the input does not have";
+                fillUnknown(p.area, 0, Cobol.sizeOf(p.area), why);
+            }
+        }
+    }
+
+    private static String parameterNames(Parameter[] parameters) {
+        if (parameters.length == 0) {
+            return "none";
+        }
+        StringBuilder out = new StringBuilder();
+        for (Parameter p : parameters) {
+            if (out.length() > 0) {
+                out.append(", ");
+            }
+            out.append(p.name);
+        }
+        return out.toString();
+    }
+
+    private static void fillParameter(Parameter p, CobolDescription.Parameter given, String program) {
+        int size = Cobol.sizeOf(p.area);
+        if (given.value != null) {
+            Item item = null;
+            for (Item it : p.items) {
+                if (it.offset == 0 && it.size == size) {
+                    item = it;
+                }
+            }
+            if (item == null) {
+                item = new Item(p.name, new String[0], 0, size, 0);
+            }
+            give(p, item, given.value);
+            return;
+        }
+        if (given.rest == CobolDescription.Rest.SPACES) {
+            fill(p.area, 0, size, ' ');
+        } else if (given.rest == CobolDescription.Rest.INITIALIZED) {
+            fill(p.area, 0, size, ' ');
+            for (Item it : p.items) {
+                if (it.kind == 1) {
+                    fill(p.area, it.offset, it.size, '0');
+                }
+            }
+        }
+        boolean[] told = new boolean[size];
+        if (given.rest == CobolDescription.Rest.SPACES || given.rest == CobolDescription.Rest.INITIALIZED || given.rest == CobolDescription.Rest.LOW_VALUES) {
+            java.util.Arrays.fill(told, true);
+        }
+        for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> v : given.values) {
+            Item it = findItem(p, v.first, program);
+            give(p, it, v.second);
+            for (int j = Math.max(0, it.offset); j < it.offset + it.size && j < size; j++) {
+                told[j] = true;
+            }
+        }
+        if (given.rest == CobolDescription.Rest.UNKNOWN) {
+            String why = "the parameter " + p.name + ", of which the description of the input does not tell all";
+            int i = 0;
+            while (i < size) {
+                if (told[i]) {
+                    i++;
+                    continue;
+                }
+                int j = i + 1;
+                while (j < size && !told[j]) {
+                    j++;
+                }
+                fillUnknown(p.area, i, j - i, why);
+                i = j;
+            }
+            return;
+        }
+        for (int i = 0; i < size; i++) {
+            if (!told[i]) {
+                throw wrong("the description of the input does not tell what is in " + p.name + " from byte " + (i + 1) + " on: it needs more values, or `rest`");
+            }
+        }
+    }
+
+    private static Item findItem(Parameter p, CobolDescription.ItemName name, String program) {
+        Item found = null;
+        for (Item it : p.items) {
+            if (!it.name.equalsIgnoreCase(name.name)) {
+                continue;
+            }
+            boolean all = true;
+            for (String g : name.groups) {
+                boolean there = false;
+                for (String h : it.groups) {
+                    there |= h.equalsIgnoreCase(g);
+                }
+                if (!there) {
+                    all = false;
+                    break;
+                }
+            }
+            if (!all) {
+                continue;
+            }
+            if (found != null) {
+                throw wrong("in the description of the input, " + name.text + " can be several items: name a group with OF");
+            }
+            found = it;
+        }
+        if (found == null) {
+            throw wrong("in the description of the input, " + name.text + " is not an item of " + program + ", or one which is not supported");
+        }
+        if (!name.subscripts.isEmpty()) {
+            throw wrong("not supported in Java: the subscript of " + name.text + " in a parameter");
+        }
+        return found;
+    }
+
+    private static void give(Parameter p, Item it, CobolDescription.Value value) {
+        if (value.isBytes()) {
+            if (value.bytes.length != it.size) {
+                throw wrong("in the description of the input, " + it.name + " has " + it.size + " bytes, not " + value.bytes.length);
+            }
+            char[] chars = new char[it.size];
+            for (int i = 0; i < it.size; i++) {
+                chars[i] = (char) (value.bytes[i] & 0xFF);
+            }
+            p.area.put(it.offset + 1, it.size, new String(chars));
+            return;
+        }
+        if (value.isNumber()) {
+            if (it.kind != 1) {
+                throw wrong("in the description of the input, " + it.name + " needs a text, not a number");
+            }
+            throw wrong("not supported in Java: the number " + value.number.toPlainString() + " for " + it.name + ", which needs a number item");
+        }
+        if (it.kind == 1) {
+            throw wrong("in the description of the input, " + it.name + " needs a number, not a text");
+        }
+        if (value.text.length() > it.size) {
+            throw wrong("in the description of the input, \"" + value.text + "\" is too long for " + it.name + ", which has " + it.size + " bytes");
+        }
+        p.area.put(it.offset + 1, it.size, value.text);
+    }
+
+    private static void fill(Cobol.Area area, int offset, int size, char c) {
+        if (size > 0) {
+            area.put(offset + 1, size, String.valueOf(c).repeat(size));
+        }
+    }
+
+    private static void fillUnknown(Cobol.Area area, int offset, int size, String why) {
+        if (size > 0) {
+            area.put(offset + 1, size, String.valueOf(Cobol.unknownChar(why)).repeat(size));
         }
     }
 
@@ -7145,7 +7374,8 @@ final class CobolSql {
             }
             if (area.message != null) {
                 String message = ending.message == null ? "" : ending.message;
-                int size = m.bytes(area.message).length;
+                // Its size only: what is in it may not be known, and is replaced.
+                int size = m.rawBytes(area.message).length;
                 String stored = prefixBytes(message, size);
                 setPlace(area.message, CobolDescription.Value.text(stored));
                 setPlace(area.messageLength, whole(utf8Length(stored)));
@@ -7157,7 +7387,7 @@ final class CobolSql {
                 throw wrong("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: " + shortly(s.text));
             }
             if (area.warnings != null) {
-                int size = m.bytes(area.warnings).length;
+                int size = m.rawBytes(area.warnings).length;
                 char[] flags = "        ".toCharArray();
                 if (truncated) {
                     flags[1] = 'W';

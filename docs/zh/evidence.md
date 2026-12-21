@@ -453,7 +453,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（NLS_*、TO_CLOB 等；国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（TO_CLOB 等；NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ 函数、EXTRACT、国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
 
 <a id="plsql-national-functions"></a>
 
@@ -471,6 +471,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 字符：`CAST(123 AS NCHAR)` 和 `CAST(123 AS CHAR)` 使用数据库字符集（`LENGTHB` 为 3），`CAST(123 AS NVARCHAR2)` 使用国家字符集（`LENGTHB` 为 6）；都不补齐。
   - 日期和时间戳：DATE 到 VARCHAR2 按 NLS_DATE_FORMAT（`02-JAN-24`）；`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` 丢弃小数部分；TIMESTAMP 到 VARCHAR2 按 NLS_TIMESTAMP_FORMAT，小数有九位（`02-JAN-24 03.04.05.600000000 AM`）；文本按默认格式读取。DATE 到 DATE 允许；TIMESTAMP 到 TIMESTAMP 是 PLS-00382。
   - 区间和 RAW：文本读作区间（`'2-3'` 为 INTERVAL YEAR TO MONTH，`'1 02:03:04'` 为 INTERVAL DAY TO SECOND）；`CAST('123' AS RAW)` 是 `0123`（LENGTH 4），`CAST('abc' AS RAW)` 是 `0ABC`，不是十六进制的文本是 ORA-06502 "hex to raw conversion error"，RAW 到 VARCHAR2 得到其十六进制字符。
+
+<a id="plsql-nls-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 NLS 函数和 EXTRACT
+
+对 NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN 和 EXTRACT（datetime），解释器按 SQL Language Reference 23 第 7 章实现；NLS 参数按第 3 章。Oracle AI Database 26ai Free 23.26.4 的会话中 NLS_SORT=BINARY、NLS_LANGUAGE=AMERICAN，数据库字符集为 AL32UTF8；页面没有说明的部分在其上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/nls_functions.toml 和 extract.toml。
+
+- **NLS_UPPER、NLS_LOWER、NLS_INITCAP。** 每个字符映射到其简单大小写，一个字符对应一个字符：`NLS_UPPER('aBc é ß 日 ς İ ı µ')` 是 `ABC É ß 日 Σ İ I Μ`（ß 保持 ß），`NLS_LOWER('İ ẞ')` 是 `i ß`；NLS_INITCAP 在任何非字母、非数字的字符之后开始一个词（`NLS_INITCAP('hello-world foo_bar 1st')` 是 `Hello-World Foo_Bar 1st`）。第二个参数的 NLS_SORT 不改变结果，TURKISH 也一样（`NLS_UPPER('i ı I İ', 'NLS_SORT=TURKISH')` 是 `I I I İ`）。数字或 DATE 先转换为文本；第一个参数为 NULL 时得到 NULL，第二个参数为 NULL 时与没有一样。
+- **nlsparam。** 写成 `NLS_SORT = sort`，大小写不限，两侧可有空格。sort 是 V$NLS_VALID_VALUES 中不含空格的值，或其后加 `_CI` 或 `_AI`（BINARY_CI、GENERIC_M_CI）。其他文本都是不带详细信息的 ORA-06502：`NLS_SORT=X`、`X_CI`、`BINARY_CI_AI`、`CANADIAN FRENCH`、`NLS_SORT=`、`NLS_LANGUAGE=AMERICAN`，以及单独的 `BINARY_CI`。
+- **NLSSORT。** 在 PL/SQL 中其 RAW 以十六进制字符放入文本。BINARY（以及没有 nlsparam 时）是文本的 AL32UTF8 字节加一个零字节：`NLSSORT('abc')` 是 `61626300`，`NLSSORT('é')` 是 `C3A900`。BINARY_CI 先取每个字符的简单小写（`NLSSORT('ABC', 'NLS_SORT=BINARY_CI')` 是 `61626300`，É 是 `C3A900`，ß 仍是 `C39F00`）。NULL 和空文本得到 NULL。BINARY_AI（去掉重音并把 ß 变为 `ss`）和语言排序（`GENERIC_M` 得到 `01EA01EF01F4000002020200020202`）的键没有页面说明，予以拒绝。
+- **NLS_CHARSET_NAME 和 NLS_CHARSET_ID。** Oracle Free 23.26.4 的 279 个字符集，id 从 1 到 2002（US7ASCII 1、WE8ISO8859P1 31、WE8MSWIN1252 178、JA16SJIS 832、ZHS16GBK 852、UTF8 871、AL32UTF8 873、AL16UTF16 2000、AL16UTF16LE 2002），对每个 id 用 NLS_CHARSET_NAME 实测。id 按远离零的方向四舍五入（873.4 是 AL32UTF8，873.5 是 NULL），文本会转换；未知 id 得到 NULL。名字大小写不限，但不能带空格（`'utf8'` 是 871，`'AL32UTF8 '` 是 NULL）。
+- **NLS_CHARSET_DECL_LEN。** 对 AL16UTF16（2000）是字节数除以二并截断，对其他字符集是字节数；两个数都先截断（`NLS_CHARSET_DECL_LEN(11.9, 2000)` 是 5，`(10, 2000.9)` 是 5）。不是字符集的 id（0、99999、2001.9）或负数是 ORA-01760 "illegal argument for function"，带 "SYS.STANDARD" 第 264 行的 ORA-06512。
+- **PL/SQL 不认识的。** NLS_CHARSET_MAX_LEN 与 NLS_COLLATION_ID、NLS_COLLATION_NAME 一样，在 PL/SQL 表达式中于函数名处报 PLS-00201。
+- **EXTRACT（datetime）。** DATE 的 YEAR、MONTH、DAY；TIMESTAMP 还有 HOUR、MINUTE、SECOND，SECOND 带小数部分（`6.123456789`）；INTERVAL YEAR TO MONTH 的 YEAR 和 MONTH；INTERVAL DAY TO SECOND 的 DAY、HOUR、MINUTE、SECOND。负间隔的每个字段都是负的（`EXTRACT(HOUR FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND)` 是 -5）。NULL 变量得到 NULL。值没有的字段在字段处报 PLS-00656 "field 'HOUR' not available in input argument"，字面量 NULL 也一样，不带 "Statement ignored"；数字或文本在 EXTRACT 处报 PLS-00306 "wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'"。不带时区的 TIMESTAMP 的 TIMEZONE_HOUR 等时区字段是 PLS-00656；带时区的类型尚未实现。
+- **这里没有做的。** USER、UID 和 SYS_CONTEXT 需要数据库的会话；DBTIMEZONE、SESSIONTIMEZONE 和 TZ_OFFSET 需要时区，解释器还没有；DECODE 和 DUMP 只能用于 SQL（PLS-00204）。NANVL 需要 BINARY_FLOAT 和 BINARY_DOUBLE。
 
 <a id="plsql-math-functions"></a>
 
@@ -699,7 +714,15 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - UPDATE 的 WHERE 子句中按相应类型绑定的 RAW、DATE 和 BOOLEAN 变量能找到该行。
   - 把 DATE 或 RAW RETURNING 到 DATE 或 RAW 变量时，以文本返回值再转换。
   - 用答案时值以文本给出，并以同样方式放入变量（blocks_of_pl_sql_by_the_interpreter）。
-- **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。
+- **SQL 的编译错误**（2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 sql.toml。Oracle 按错误消息里的位置和文面报告这些错误，而 DBMS_SQL 有些报在别处或另有文面；解释器采用 Oracle 的行、列和消息。
+  - ORA-00942：SELECT、INSERT、UPDATE 和 DELETE 都在表名处报 `PL/SQL: ORA-00942: table or view does not exist`。DBMS_SQL 也报在表名处，但写作 `"COBALTITE"."NO_SUCH_T"`。
+  - ORA-00932：`expression is of data type X, which is incompatible with expected data type Y`，不带 DBMS_SQL 的括号内表达式。在比较中报在比较处（`=`、`<`、`IN`、`BETWEEN`，`D = N + 1`、`1 = (SELECT D ...)` 和 CASE WHEN 也一样）；在 UPDATE 的 SET 子句中与 DBMS_SQL 一样报在表达式处。
+  - ORA-00904、ORA-00984 和 ORA-00918 与 DBMS_SQL 一样报在名字或列处；ORA-22848 报在 BLOB 列处；ORA-00934 报在组函数处；ORA-01790 报在第一查询的列处，ORA-01789 报在 SELECT 处；INSERT 的 ORA-00947 和 ORA-00913 报在 VALUES 或表处（子查询的报在其 SELECT 处）；ORA-00909 报在函数处；ORA-00925 报在表处；ORA-00928 报在实参处；ORA-00911 报在 `#` 处；ORA-02000 和 ORA-00903 报在分号处。
+  - 没有 FROM 的 SELECT INTO 的 ORA-00923，目标之后还有记号时报在该记号处（`SELECT N INTO v PLSQL_T` 和 `SELECT N INTO v NOFROM PLSQL_T`）；目标之后没有记号时是名字处的 ORA-00904。
+  - ORA-00936 报在缺少表达式的分号或记号处；INTO 之后、FROM 之前，ORA-00936 和 ORA-00907 报在 INTO 处，因为去掉 INTO 的文本让 DBMS_SQL 指向 FROM（`SELECT N, INTO v`、`SELECT COUNT(* INTO v FROM ...`）。
+  - ORA-03047 和 ORA-03049 引用到该记号为止按原文书写的语句，第一个词大写；超过时在 `...` 后给最后 30 个字符，且不拆开一个词：`...n into v from PLSQL_T whr `（26 个字符）、`...n into v from PLSQL_T where n `（30 个）、`SELECT 1 from dual whr `（没有 `...`）。
+  - GROUP BY 的 ORA-00979 和 ORA-00937 是 Oracle 在执行时用 ORA-06512 引发的，不是 ORA-06550；DBMS_SQL 在解析时拒绝，所以解释器让语句执行，由数据库引发。
+  - 拒绝：手册没有说明的其余编译错误；CREATE PACKAGE 中的 ORA-03047 和 ORA-03049，因为它的文本来自不止一个声明，不是该语句的原文。
 
 <a id="plsql-cursors"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的游标和动态 SQL
@@ -793,7 +816,53 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 长度为 NULL 是 SYS.DBMS_RANDOM 第 211 行的 ORA-06502 "PL/SQL: value or conversion error"，后面是调用行和 Help 行；长度文本不是数字是在调用处的 ORA-06502 "character to number conversion error"。
 - **SEED** 有两个重载：数字和至多 2000 字节的文本。同一粒种子得到同一序列；`SEED(1.5)` 是 `SEED(2)`（四舍五入）；文本按字符播种。超过 2000 字节的文本是 SYS.DBMS_RANDOM 第 26 行的 ORA-06502 "character string buffer too small"。`INITIALIZE(n)` 播种并与 `SEED(n)` 得到相同序列；`TERMINATE` 之后生成器在下次调用时自行初始化。
 - **编译错误**，均在调用处报 "Statement ignored"：参数个数或类型不对在名字处报 PLS-00306（只有一个参数的 VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）；`SEED(NULL)` 两个重载都匹配，在名字处报 PLS-00307；把 SEED 当函数调用在名字处报 PLS-00222；DBMS_RANDOM 没有的名字在组件处报 PLS-00302。作为语句调用时，VALUE 报 PLS-00306，NORMAL、RANDOM 和 STRING 以其名字报 PLS-00221。表达式中不加括号时，VALUE、NORMAL 和 RANDOM 是它们的值，STRING 在 STRING 处报 PLS-00306，SEED 在 SEED 处报 PLS-00306。
-- **尚未实现，予以拒绝：** UTL_RAW 和 DBMS_LOB（它们的值是 RAW 和 LOB 类型，块里还没有；DBMS_LOB 还需要数据库），以及其他包。
+- **尚未实现，予以拒绝：** 其他包；UTL_RAW 和 DBMS_LOB 见下面两节。
+
+<a id="plsql-utl-raw"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 UTL_RAW、HEXTORAW 和 RAWTOHEX
+
+解释器遵循 PTR 23 的 UTL_RAW 一章，以及 SQL Language Reference 23 的 HEXTORAW 和 RAWTOHEX 条目。页面没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/utl_raw.toml，Oracle 也运行。RAW 在 `Value::Text` 中是它的大写十六进制字符（静态 SQL 的 `RAW(n)` 变量，至多 32767 字节）。
+
+- **HEXTORAW(c) 和 RAWTOHEX(r)。** 十六进制数字大小写皆可，奇数长度前补 0（`HEXTORAW('ABC')` 是 0ABC）；空文本或 NULL 得到 NULL；数字或日期按默认文本转换；HEXTORAW 的 RAW 实参原样返回；RAWTOHEX 把文本按其十六进制字符处理（`RAWTOHEX('abc')` 是 0ABC）；命名参数是 `c` 和 `r`。非法十六进制在调用处报 ORA-06502 "PL/SQL: value or conversion error: hex to raw conversion error"，没有 SYS.UTL_RAW 行；RAWTOHEX 超过 16383 字节报 ORA-06502 "character string buffer too small"。`LENGTH(HEXTORAW('A1B2'))` 和 LENGTHB 是 4；UTL_RAW.LENGTH 是 2。
+- **与文本互转。** CAST_TO_RAW(c) 取文本在数据库字符集中的字节（UTF-8：'é日' 是 C3A9E697A5），数字和日期按其文本，RAW 按其十六进制字符，NULL 或空得到 NULL。CAST_TO_VARCHAR2(r) 解码 UTF-8（C3A9 是 'é'，保留 NUL 字节）；CAST_TO_NVARCHAR2(r) 解码大端 AL16UTF16。不是合法 UTF-8 或 AL16UTF16 的字节被拒绝（Oracle 的 VARCHAR2 保留不是合法 UTF-8 的字节，UTF-8 的文本装不下）。
+- **字节函数。** LENGTH、SUBSTR、REVERSE、0 到 12 个 RAW 的 CONCAT、BIT_AND、BIT_OR、BIT_XOR、BIT_COMPLEMENT、COMPARE、COPIES、OVERLAY、TRANSLATE、TRANSLITERATE 和 XRANGE 按该章的页面。
+  - SUBSTR：负的 pos 从末尾算，0 当作 1，pos 和 len 四舍五入；pos 越界，或 len 为 0、负数或超过剩余长度，在第 380 行报 VALUE_ERROR。REVERSE 的 NULL 或空在第 307 行。
+  - CONCAT 忽略 NULL 和空的项，什么都不剩时得到 NULL，超过 32767 字节是第 216 行的 ORA-06502 "raw variable length too long"。BIT_AND、BIT_OR 和 BIT_XOR 取较长实参的长度并复制其尾部；有一个 NULL 或空实参就得到 NULL。BIT_COMPLEMENT 对每个字节取反。
+  - COMPARE 用 pad 的第一个字节（默认 00）填充，返回 0 或第一个不同处从 1 开始的位置；NULL 和空长度为 0。COPIES 把 n 按远离零的方向四舍五入；n 小于 1 或超过 32767 字节在第 290 行，n 超出 32 位是带第 290 行的 ORA-01426。
+  - TRANSLATE 按字节在 from_set 中第一次出现的位置映射，对应位置没有 to_set 字节的删除，其余复制；r、from_set 或 to_set 为 NULL 或空在第 258 行。TRANSLITERATE 保持长度，from_set（默认 00 到 FF）中没有对应 to_set 字节的字节替换为 pad 的第一个字节（默认 00），r 为 NULL 或空在第 269 行。
+  - OVERLAY 用 pad 的第一个字节（默认 00）把 target 填充到 pos-1 和 pos-1+len，写入 overlay 的前 len 个字节（不够时用该字节填充），pos（默认 1）和 len（默认 overlay 的长度）四舍五入；overlay 为 NULL 或空、target 为 NULL、pos 小于 1、len 小于 0 或结果超过 32767 在第 281 行。XRANGE 给出从 start_byte（默认 00）到 end_byte（默认 FF）的首字节闭区间，从 FF 回绕到 00。
+- **二进制转换。** CAST_FROM_BINARY_INTEGER 和 CAST_TO_BINARY_INTEGER：BIG_ENDIAN 是 1，LITTLE_ENDIAN 是 2，MACHINE_ENDIAN 是 3（这里是 little endian）；数字按远离零的方向四舍五入；CAST_TO 接受 1 到 4 个字节（更多在第 406 行）并在高位字节补 0；endianess 不在 1 到 3 是第 416 行和第 406 行；CAST_FROM 的值超出 32 位在调用处是 ORA-01426；数字、RAW 或显式 endianess 为 NULL 得到 NULL。
+  - CAST_FROM_NUMBER 使用 NUMBER 的二进制形式（0 是 80，1 是 C102，-1 是 3E6466，123.45 是 C202182E，-123.45 是 3D644E3866）；CAST_TO_NUMBER 遇到不是 NUMBER 的字节在第 388 行。
+  - CAST_FROM_BINARY_FLOAT 和 CAST_FROM_BINARY_DOUBLE 是值的 IEEE 位；CAST_TO_BINARY_FLOAT 和 CAST_TO_BINARY_DOUBLE 取前 4 或 8 个字节（更少分别在第 426 和 446 行），给出转成 NUMBER 后 TO_CHAR 给出的十进制（1.5、.100000001、.10000000000000001）；FROM 的 endianess 不在 1 到 3 分别在第 436 和 456 行。从字节得到的 NaN 和无穷被拒绝。
+- **CONVERT(r, to_charset, from_charset)。** AL32UTF8 或 UTF8、WE8ISO8859P1 和 US7ASCII：WE8ISO8859P1 中的 E9 在 AL32UTF8 中得到 C3A9，反过来也一样；未知字符集是第 327 行的 ORA-06502；其他字符集被拒绝。
+- **编译错误**，都在语句（调用开始）处带 "Statement ignored"：UTL_RAW 没有的名字（CAST_FROM_RAW）在组件处报 PLS-00302；参数个数或族不对在调用处报 PLS-00306，每个错误的定位参数一次，错误的命名参数一次；同一命名参数两次在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；包作为值报 PLS-00226；包或函数作为语句以最后一个名字报 PLS-00221；RAWTOHEX 的参数是数字、或无实参的 HEXTORAW 报 PLS-00306。
+- **拒绝：** 不是 UTF-8 的字节的 CAST_TO_VARCHAR2，奇数或不合法的 AL16UTF16 的 CAST_TO_NVARCHAR2，NaN 或无穷的 BINARY_FLOAT 和 BINARY_DOUBLE 值，以上以外的字符集，以及块中 BINARY_FLOAT 或 BINARY_DOUBLE 类型的变量。
+
+<a id="plsql-dbms-lob"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 DBMS_LOB
+
+解释器按 PL/SQL Packages and Types Reference 23（"PTR"）的 DBMS_LOB 一章，处理块内部的临时 LOB。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/dbms_lob.toml。
+
+- **块中的 LOB。** CLOB、BLOB、NCLOB 或 BFILE 变量是定位符；未初始化时为 NULL。解释器把内部 LOB 的内容直接放在变量里（BLOB 的字节，CLOB 或 NCLOB 的字符），所以它有的 LOB 是块自己创建的。
+  - CREATETEMPORARY 在 CLOB、BLOB 或 NCLOB 变量中建立空的临时 LOB，替换变量原来的值（即使原来的 LOB 已打开）。cache 是 BOOLEAN：NULL 是 ORA-06502，无详细信息。dur 是 SESSION（10）或 CALL（12），默认 SESSION；其他值在位置 3 报 ORA-21560，dur 为 NULL 报 ORA-06502。
+  - CLOB 或 NCLOB 变量可以把 VARCHAR2 或文本字面量作为临时 LOB 接收（`c := 'abc'`）；BLOB 变量不行（PLS-00382）。
+  - 一个 LOB 变量赋给另一个时，复制它的值、类型（CLOB 和 NCLOB 属于同一种字符类型）以及赋值时的打开状态：打开的 `a` 赋值给 `c` 后 `c` 也是打开的；`b := a` 之后再打开 `a` 或写入 `b` 不影响另一个。BFILE 不能赋值。把 LOB 追加到自己会使其值加倍。
+  - FREETEMPORARY 释放临时 LOB；变量不是 NULL（IS NULL 为 FALSE），其定位符失效，GETLENGTH 和 ISOPEN 报 ORA-22275，再次 FREETEMPORARY 什么也不做。
+  - 过程收到 NULL 定位符时引发 ORA-06502，详细信息是 "invalid LOB locator specified: ORA-22275"；函数收到 NULL 定位符时返回 NULL，但 ISOPEN(NULL) 是同样的 ORA-06502（实测）。块无法创建 BFILE 定位符，BFILE 的函数返回 NULL。
+- **子程序。** 长度、偏移和数量对 BLOB 是字节，对 CLOB 和 NCLOB 是字符；偏移从 1 开始；过程的数值参数为 NULL 时报 ORA-06502，无详细信息。
+  - GETLENGTH 返回长度（空临时 LOB 为 0）；ISOPEN 返回 1 或 0；OPEN 的模式为 1（LOB_READWRITE）时以读写方式打开，其他整数（0、2、-1）以只读方式打开且不报错；第二次 OPEN 是 ORA-22293，CLOSE 未打开的 LOB 是 ORA-22289（`perform` 后有两个空格，与 Oracle 的文本相同）。向打开的只读 LOB 写入（WRITE、WRITEAPPEND、APPEND、COPY、ERASE、TRIM）是 ORA-24823。
+  - READ 从 offset 读取至多 amount 个单位到缓冲区（BLOB 用 RAW，CLOB 或 NCLOB 用 VARCHAR2；RAW 与 VARCHAR2 之间的隐式转换适用，BLOB 读入 VARCHAR2 得到十六进制字符），在 amount 中返回实际读到的数量，到 LOB 末尾为止。offset 超过末尾引发 NO_DATA_FOUND，amount 和缓冲区保持原样（手册说 amount 变为 0）。剩余单位多于缓冲区容量时：amount 在 LOB 范围内是 ORA-06502 "character string buffer too small"，超过 LOB 末尾是位置 2 的 ORA-21560；剩余单位能放入缓冲区时，超过末尾的 amount 也能把它们全部读出而不报错。
+  - WRITE 在 offset 写入缓冲区中的 amount 个单位（amount 不能超过缓冲区，即缓冲区的长度），超过当前末尾时用空格（CLOB、NCLOB）或零字节（BLOB）填充空隙并延长 LOB；WRITEAPPEND 在末尾追加 amount 个单位。amount 小于 1、大于 32767 或超过缓冲区时是位置 2 的 ORA-21560；offset 小于 1 是位置 3 的 ORA-21560。
+  - APPEND 追加同类型的整个源 LOB（CLOB 与 NCLOB 视为同类）。COPY 从 src_offset 复制 amount 个单位到 dest_offset，到源末尾时停止且不报错（src_offset 超过源末尾时不复制任何内容），填充目的中的空隙，并按复制前的内容复制，所以同一个 LOB 中重叠的范围能正确复制。
+  - ERASE 用空格或零字节覆盖从 offset 起的单位，不缩短 LOB；实际擦除的数量通过 amount 返回。offset 超过末尾时什么也不改，amount 保持原样。TRIM 把 LOB 截到 newlen（0 清空；把空 LOB 截到 0 不报错）；newlen 大于当前长度是 ORA-22926，newlen 为负是位置 2 的 ORA-21560。
+  - SUBSTR 从 offset 起返回至多 amount（默认 32767）个单位，CLOB 或 NCLOB 返回 VARCHAR2，BLOB 返回 RAW；参数为 NULL、amount 小于 1 或大于 32767、offset 小于 1 或超过末尾时返回 NULL。INSTR 从 offset 起找 pattern 的第 nth 次出现，返回从 1 开始的位置，找不到为 0；参数或 pattern 为 NULL 或空、offset 或 nth 小于 1 时返回 NULL（不采用 SQL INSTR 的负偏移）；offset 超过末尾返回 0。COMPARE 比较 offset_1 和 offset_2 处至多 amount 个单位，相等返回 0，第一个较小或较大返回 -1 或 1（按第一个不同的单位，较短者较小），定位符或数值为 NULL 或无效（amount 小于 1、offset 小于 1）时返回 NULL。
+  - 常量与 PTR 23 的 DBMS_LOB Constants 相同：CALL 12、SESSION 10、LOB_READONLY 0、LOB_READWRITE 1、FILE_READONLY 0、LOBMAXSIZE 18446744073709551615。对有多个重载的 LOB 参数传入无类型的 NULL 是 PLS-00307（GETLENGTH(NULL)、OPEN(NULL, 1)）。
+  - 参数范围错误是 ORA-21560 "ORA-21560: argument at position N is null, invalid, or out of range"：READ 的 amount 2、offset 3、缓冲区 2；WRITE 的 amount 2、offset 3；WRITEAPPEND 的 amount 2；ERASE 的 amount 2、offset 3；COPY 的 amount 3、dest_offset 4、src_offset 5；TRIM 的 newlen 2；CREATETEMPORARY 的 dur 3。
+- **编译错误**，均在调用处报 Statement ignored：参数个数或类型不对在名字处报 PLS-00306（APPEND 和 COPY 混用 BLOB 与 CLOB、对 BFILE 调 CREATETEMPORARY、LOB 参数传数字）；有多个重载时传入无类型的 NULL 在名字处报 PLS-00307；IN OUT 或 OUT 参数传字面量或常量在字面量处报 PLS-00363（WRITE('abc', ...)、TRIM('abc', ...)）；把函数当语句调在名字处报 PLS-00221，把过程当函数调报 PLS-00222；把包当值在名字处报 PLS-00226；不存在的组件处报 PLS-00302。
+- **Pro*COBOL 定位符作为绑定变量。** Pro*COBOL 把块的 SQL-CLOB 定位符宿主变量作为绑定变量，DBMS_LOB 读它的 LOB：在 Oracle Database Free 23.26.4 上实测，`DBMS_LOB.SUBSTR(:L, 10, 1)` 读到 LOB 的文本，SQLCODE 0（Pro*COBOL Programmer's Guide 10.2，6-6，13-5 至 13-8）。解释器予以拒绝，因为定位符的 LOB 是输入描述或数据库的 LOB，不是解释器持有的 LOB；消息说明了这一点并给出第 13-5 至 13-8 页。
+- **尚未实现，予以拒绝：** BFILE 定位符（BFILENAME、FILEOPEN、FILECLOSE、LOADFROMFILE 等）、SQL 的持久 LOB 定位符，以及 DBMS_LOB 的其他子程序（ISTEMPORARY、CONVERTTOBLOB、LOADCLOBFROMFILE、GETOPTIONS、LOB Buffering Subsystem 等）。
 
 <a id="plsql-records"></a>
 ## PL/SQL：Oracle Database Free 23.26 上的记录与集合

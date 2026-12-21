@@ -1405,7 +1405,9 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
 - Refused with the reason:
   - a host table of locators in a block of PL/SQL, as Table 6-1 of the Programmer's Guide 10.2 (6-11) has no
     PL/SQL table of LOBs, and a block of PL/SQL with a locator as a bind variable when the interpreter of
-    PL/SQL executes it, as it has no LOBs;
+    PL/SQL executes it, as the LOB is that of the Pro\*COBOL locator of the description or of the database,
+    not one which the interpreter holds (Pro\*COBOL binds a SQL-CLOB locator in a block: measured on Oracle Database
+    Free 23.26.4, `DBMS_LOB.SUBSTR(:L, 10, 1)` reads its text, SQLCODE 0; 13-5 to 13-8);
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
 - `FILE SET` is tested by tests/oracle/lobfile, which has a BFILE locator whose DIRECTORY is not an
   object of the database and whose file is not on the box: it checks what `FILE SET` and `DESCRIBE` give,
@@ -1566,6 +1568,7 @@ plsql = "interpreter"
   resolved by the types of the arguments ([evidence.md](evidence.md#plsql-stored),
   [evidence.md](evidence.md#plsql-overloads)). NOCOPY, AUTHID and clauses of CREATE other than OR
   REPLACE and EDITIONABLE are refused.
+- DBMS_LOB works on the internal LOBs of a block, without the database or answers: CLOB, BLOB and NCLOB variables, temporary LOBs (CREATETEMPORARY and FREETEMPORARY), assignment of text to CLOB or NCLOB, and OPEN, CLOSE, ISOPEN, GETLENGTH, READ, WRITE, WRITEAPPEND, APPEND, ERASE, TRIM, SUBSTR, INSTR, COPY and COMPARE ([evidence.md](evidence.md#plsql-dbms-lob)). A locator of a LOB as a bind variable of a block is refused, as the LOB is of the description or of the database.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
 - A message of an error is that of the release of `kind`: those of 19 and 21 without the `Help:` line, and
@@ -1578,9 +1581,11 @@ ROLLBACK, SAVEPOINT, LOCK TABLE, SET TRANSACTION) goes, with `connect`, to the d
 it goes to the answers of the description of the input; a statement without an answer is refused.
 
 - With a database, the database parses each statement when the block is compiled, as Oracle does: a
-  name of PL/SQL in it which is no column becomes a bind variable (LR 23, Appendix B); ORA-00904 of
-  another name is the error of the compilation. Other errors of the compilation are refused, as
-  Oracle tells them at another place than the database tells the interpreter
+  name of PL/SQL in it which is no column becomes a bind variable (LR 23, Appendix B); errors of the
+  compilation of SQL, such as ORA-00904, ORA-00942 and ORA-00932 and the syntax errors ORA-00936,
+  ORA-00907, ORA-00923, ORA-03047 and ORA-03049, are given with Oracle's line, column and message;
+  ORA-00979 and ORA-00937 are raised at execution, as Oracle raises them. Other errors of the
+  compilation, which no page explains, are refused
   ([evidence.md](evidence.md#plsql-static-sql)).
 - With answers, an answer is found by the text of the statement as the block has it, with the names
   of the host variables, and by `with`. A query gets `rows`; INSERT, UPDATE, DELETE and MERGE need
@@ -1683,6 +1688,10 @@ it goes to the answers of the description of the input; a statement without an a
   Table 7-1 on p. 61). A CAST is `CAST(expr AS type)` with no length, precision or scale in
   PL/SQL; the conversions it takes, the character sets of its results and the errors are in
   [evidence.md](evidence.md#plsql-national-functions).
+- NLS_UPPER, NLS_LOWER, NLS_INITCAP, NLSSORT (BINARY and BINARY_CI), NLS_CHARSET_NAME,
+  NLS_CHARSET_ID, NLS_CHARSET_DECL_LEN and EXTRACT of datetimes and intervals (SQL Language
+  Reference 23, ch. 7); an NLS_SORT which Oracle does not have is ORA-06502, and a linguistic
+  sort of NLSSORT is refused ([evidence.md](evidence.md#plsql-nls-functions)).
 - Refused still: columns or variables of other types than numbers, texts, DATE, TIMESTAMP, RAW,
   ROWID and BOOLEAN; columns of other types than numbers, texts and dates into records; and
   errors of the compilation other than ORA-00904 and the counts of targets.
@@ -1748,6 +1757,18 @@ PLS-00494 with ORA-03056 (SELECT INTO) or PLS-00597 (FETCH); an explicit cursor 
 variable with other columns is PLS-00394. An unknown table is PLS-00201 at its name
 ([evidence.md](evidence.md#plsql-records), `tests/cases/rowtype.toml`).
 
+RAW values in a block (SQL Language Reference 23, HEXTORAW and RAWTOHEX; PTR 23, chapter UTL_RAW):
+
+- HEXTORAW and RAWTOHEX in expressions, and the functions of UTL_RAW (also SYS.UTL_RAW) with their
+  constants BIG_ENDIAN, LITTLE_ENDIAN and MACHINE_ENDIAN: the bit, byte, compare, concatenation,
+  translation, copy, overlay and range functions, the casts to and from texts, BINARY_INTEGER, NUMBER,
+  BINARY_FLOAT and BINARY_DOUBLE, and CONVERT between AL32UTF8, UTF8, WE8ISO8859P1 and US7ASCII.
+  Errors inside the package carry the line of SYS.UTL_RAW which Oracle gives
+  ([evidence.md](evidence.md#plsql-utl-raw)).
+- Refused: bytes which are not valid UTF-8 (CAST_TO_VARCHAR2) or AL16UTF16 (CAST_TO_NVARCHAR2), NaN
+  and infinity, and other character sets.
+- Tests: crates/cobaltite-plsql/tests/cases/utl_raw.toml, checked against Oracle Database Free 23.26.4.
+
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and
 the block gives back as many elements as the PL/SQL table has after it.
@@ -1784,7 +1805,7 @@ The cases of the interpreter, which Oracle Database runs as well, are in
 |---|---|
 | `name`, `manual` | what it shows, and the release and page of the manual |
 | `block` | the text of the block, with bind variables `:1`, `:2` ... in the order of their first places |
-| `binds` | one for each bind variable, in that order: `type = "number"`, `"text"`, `"date"` (`YYYY-MM-DD HH:MI:SS`) or `"boolean"` (`TRUE`, `FALSE`), `value` as text, left out for NULL |
+| `binds` | one for each bind variable, in that order: `type = "number"`, `"text"`, `"date"` (`YYYY-MM-DD HH:MI:SS`), `"boolean"` (`TRUE`, `FALSE`) or `"raw"` (hexadecimal characters), `value` as text, left out for NULL |
 | `gives` | what the bind variables are after the block: `{ value = "..." }`, `{}` for NULL |
 | `error`, `message` | the ORA code, and the lines of its message; a line ending in `...` is the beginning of a line, and a last line `...` stands for any lines after |
 | `refused` | a part of the `not supported yet` message; Oracle Database does not run the case |
