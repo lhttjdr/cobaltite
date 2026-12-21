@@ -1978,7 +1978,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - **对 Cobaltite 的意义。** `ProgramArea::problems`（crates/cobaltite-cobol）记下这样的行；`run`、`ir`、`compile` 和 `java` 不执行它们，其他命令给出警告。
   - 每个方言的消息只引用该方言的依据：MF 是上面这些页面的沉默（HRLHLHDBCS01S015、`lhdbcs01.htm`、COBCH0570），IBM 是 SC27-8713-03 第 12、48、58 和 117 页，只有 GC 引用 cobc 的实测（GnuCOBOL 只是 GC 的依据）。
   - Cobaltite 按自己的约定计列时（全角字符两列：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO，以及 UTF-8 的源程序），上面的页面讲的是 DBCS 代码的字节，并不适用；拒绝依据的是这个约定。
-  - 不拒绝：Micro Focus 第 1 列为 `*` 的整行注释（GUID-66D06BD6）；注释行的第 72 列；跨过第 72 列的 U+3000（两边都是空白）；其后只有空白、且无论有几个字节都在最后一个区结束前结束的字节数未知的字符。
+  - 不拒绝：Micro Focus 第 1 列为 `*` 的整行注释（GUID-66D06BD6）；注释行的第 72 列；跨过第 72 列的 U+3000（两边都是空白），前提是那里没有未结束的字面量（该行没有留下未闭合的字面量，也不是续行）；其后只有空白、且无论有几个字节都在最后一个区结束前结束的字节数未知的字符。
   - 在 FIXED 的 EXEC SQL 块中，只给出 Pro\*COBOL 自己的拒绝消息（oracle.rs）。
   - 测试：`characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`pro_cobol_refuses_a_character_across_an_area_once`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
 

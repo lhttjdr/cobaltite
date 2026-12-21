@@ -101,6 +101,8 @@ pub struct RefusedLine {
     pub line: i32,
     /// The kind of the problem.
     pub kind: &'static str,
+    /// What the precompiler tells of it, as `line n: ...`.
+    pub text: String,
 }
 
 /// A line which a precompiler reads, as [`CompilerDirectives::with_precompiler_lines`] hands it over.
@@ -209,7 +211,8 @@ impl CompilerDirectives {
         for problem in (lines.check)(&facts) {
             if problem.refused {
                 let resource = first.start().resource_name().map(str::to_string);
-                lines.refused.push(RefusedLine { resource, line: first.start().linenumber, kind: problem.kind });
+                let text = format!("line {}: {}", first.start().linenumber, problem.text);
+                lines.refused.push(RefusedLine { resource, line: first.start().linenumber, kind: problem.kind, text });
             }
             match lines.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
                 Some((_, n)) => *n += 1,

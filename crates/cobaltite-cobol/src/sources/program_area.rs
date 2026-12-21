@@ -202,7 +202,8 @@ impl ProgramArea {
     /// ([`ProgramArea::with_comments_by_sequence_numbers`]) has none.
     /// - A character other than a space or a tab across the end of an area: in fixed format after
     ///   column 6, 7 or 72 (not 72 in a comment line, whose text is all comment, nor an ideographic
-    ///   space U+3000 across 72, which is blank on both sides), in variable format after column 6 or 7,
+    ///   space U+3000 across 72, which is blank on both sides, where no literal is open: none which the line
+    ///   leaves open, and not a continuation line), in variable format after column 6 or 7,
     ///   in TANDEM after column 1. Where the columns are bytes ([`ProgramArea::with_byte_columns`]),
     ///   no page found tells in which area the compiler takes a character split so (evidence.md,
     ///   characters-across-the-end-of-an-area; Micro Focus searched from Object COBOL 4.1 to Visual COBOL
@@ -227,15 +228,29 @@ impl ProgramArea {
         &self.problems
     }
 
-    /// The texts of [`ProgramArea::problems`] but those which the precompiler refuses as well, as
+    /// The texts of [`ProgramArea::problems`], with the message of the precompiler instead where it
+    /// refuses the same line for the same reason, as
     /// [`crate::sources::CompilerDirectives::precompiler_refused_lines`] tells: Pro*COBOL refuses a
     /// character across the end of an area in a block of EXEC SQL in FIXED (kind `multibyte`) and a
-    /// character of unknown bytes on any line it reads (kind `bytes`), with its own message.
-    pub fn problems_but(&self, refused: &[RefusedLine]) -> Vec<String> {
+    /// character of unknown bytes on any line it reads (kind `bytes`). When `executing`, the problems
+    /// of the precompiler are told on their own, so such a line has no text here at all.
+    pub fn problems_but(&self, refused: &[RefusedLine], executing: bool) -> Vec<String> {
         let same = |p: &AreaProblem, r: &RefusedLine| {
             r.resource == p.resource && r.line == p.line && matches!((p.kind, r.kind), ("across", "multibyte") | ("bytes", "bytes"))
         };
-        self.problems.iter().filter(|p| !refused.iter().any(|r| same(p, r))).map(|p| p.text.clone()).collect()
+        let mut out: Vec<String> = Vec::new();
+        for p in &self.problems {
+            match refused.iter().find(|r| same(p, r)) {
+                None => out.push(p.text.clone()),
+                Some(_) if executing => {}
+                Some(r) => {
+                    if !out.contains(&r.text) {
+                        out.push(r.text.clone());
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// The dialect, by its name, for the evidence which [`ProgramArea::problems`] names.
@@ -264,8 +279,9 @@ impl ProgramArea {
     }
 
     /// Takes note of what [`ProgramArea::problems`] tells about a line of the format, `offset` columns
-    /// on in its line, in a comment line by `*`, `/` or `|` if `comment`.
-    fn check_columns(&mut self, line: &TokenRef, format: SourceFormat, offset: i32, comment: bool) {
+    /// on in its line, in a comment line by `*`, `/` or `|` if `comment`, a continuation line (`-` in the
+    /// indicator area) if `continued`.
+    fn check_columns(&mut self, line: &TokenRef, format: SourceFormat, offset: i32, comment: bool, continued: bool) {
         let text = line.text();
         let name = match format {
             SourceFormat::FIXED => "FIXED",
@@ -311,12 +327,24 @@ impl ProgramArea {
         let last = ends[ends.len() - 1];
         let chars: Vec<char> = text.chars().collect();
         let mut columns = offset;
+        // The delimiter of the literal which is open in the program text, if one is, and whether a
+        // floating comment (`*>`) has begun.
+        let (mut open, mut floating) = (None, false);
         for (i, &c) in chars.iter().enumerate() {
             let start = columns;
             if start >= last {
                 return;
             }
             columns = self.advance(start, c);
+            if start >= 7 && !floating {
+                match open {
+                    Some(d) if c == d => open = None,
+                    Some(_) => {}
+                    None if c == '\'' || c == '"' => open = Some(c),
+                    None if c == '*' && chars.get(i + 1) == Some(&'>') => floating = true,
+                    None => {}
+                }
+            }
             if let Some(e) = encoding.as_deref().filter(|e| !c.is_ascii() && encoded_length(c, Some(e)).is_none()) {
                 // Only blanks after it, and it ends before the last area does with as many bytes as a
                 // character has at most (four, in GB18030): no text after it can change its area.
@@ -340,8 +368,10 @@ impl ProgramArea {
                 continue;
             }
             let Some(&end) = ends.iter().find(|&&end| start < end && columns > end) else { continue };
-            // Blank on both sides, so in either area the same.
-            if c == '\u{3000}' && end == 72 {
+            // Blank on both sides, so in either area the same, unless a literal is open there, which fixed
+            // format takes up to column 72: one which the line opens and does not close, or one which a
+            // continuation line may go on with.
+            if c == '\u{3000}' && end == 72 && open.is_none() && !continued {
                 continue;
             }
             let why = match encoding.as_deref() {
@@ -519,7 +549,8 @@ impl ProgramArea {
                 // Not a debugging line, which is program text WITH DEBUGGING MODE.
                 let all_comment = is_starred || indicator.as_ref().and_then(|i| i.char_at(0)).is_some_and(|c| matches!(c, '*' | '/') || (c == '|' && self.pipe_comments));
                 if !is_starred {
-                    self.check_columns(line, format, offset, all_comment);
+                    let continued = indicator.as_ref().and_then(|i| i.char_at(0)) == Some('-');
+                    self.check_columns(line, format, offset, all_comment, continued);
                 }
                 if format == SourceFormat::FIXED {
                     let program_text = self.extract(line, text_from, Some(text_to), area, format);

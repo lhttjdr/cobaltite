@@ -942,7 +942,8 @@ fn byte_columns_in_copybooks_includes_and_variable_format() {
 ///   at column 7, an undefined word at column 72) and compiles it when it is a comment line.
 /// In a comment line columns 8 to 80 are all comment, so the end of column 72 does not matter there, and
 /// a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6) has no areas at all. An
-/// ideographic space across column 72 is blank on both sides. A debugging line is program text WITH
+/// ideographic space across column 72 is blank on both sides, unless a literal is open there (one which
+/// the line leaves open, or on a continuation line): fixed format takes the literal up to column 72. A debugging line is program text WITH
 /// DEBUGGING MODE and is checked. Where Cobaltite counts columns by its own convention (RM, TANDEM, or
 /// UTF-8), the refusal rests on that convention.
 #[test]
@@ -980,6 +981,10 @@ fn characters_across_the_end_of_an_area() {
         runs(&at_72("      * A comment", te), &fixed_euc);
         // An ideographic space across 72, X'A1A1'.
         runs(&at_72("           CONTINUE", b"\xa1\xa1"), &fixed_euc);
+        // But not where a literal is open at column 72, which fixed format takes up to there: one which
+        // the line leaves open, and on a continuation line.
+        refused(&[&at_72("           DISPLAY 'AB", b"\xa1\xa1")[..], b"\n      -    'CD'."].concat(), &fixed_euc, "line 4: not supported: U+3000 in columns 72 to 73");
+        refused(&[format!("{:<72}", "           DISPLAY 'AB").as_bytes(), b"\n", &at_72("      -    'CD", b"\xa1\xa1"), b"\n      -    'EF'."].concat(), &fixed_euc, "line 5: not supported: U+3000 in columns 72 to 73");
         // Variable format: the ends of columns 6 and 7.
         let variable_euc = ["--format", "VARIABLE", "--dialect", dialect, "--encoding", "EUC-JP"];
         refused(&[b"     ", te, b"    DISPLAY 'D'."].concat(), &variable_euc, "U+30C6 in columns 6 to 7, counted in bytes of EUC-JP, across the end of column 6, where an area of the format VARIABLE ends");
@@ -1029,6 +1034,11 @@ fn pro_cobol_refuses_a_character_across_an_area_once() {
     let (code, _, messages) = p.run(&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle", "--encoding", "Shift_JIS", "p.cob"]);
     assert!(code != 0 && messages.contains("in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area"), "{messages}");
     assert!(!messages.contains("where an area of the format FIXED ends"), "{messages}");
+    // `check`, which executes nothing, gives the message of Pro*COBOL as well, and only that.
+    let (_, out, messages) = p.run(&["check", "--preprocess", "--sql", "oracle", "--encoding", "Shift_JIS", "p.cob"]);
+    let all = format!("{out}{messages}");
+    assert!(all.contains("in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area"), "{all}");
+    assert!(!all.contains("where an area of the format FIXED ends"), "{all}");
 }
 
 /// Where the columns are bytes (MF HRCDRHCDIRCH, IBM SC27-8713-03, p. 809, GnuCOBOL measured), a character
@@ -1062,6 +1072,13 @@ fn characters_of_unknown_bytes_in_the_areas() {
                 let (code, out, messages) = run(&line, dialect);
                 assert!(code == 0 && out.ends_with("K\n"), "{dialect}: {code} {out} {messages}");
             }
+            // At the edge of the bound: from column 69 it ends by column 72 even with four bytes, from 70 it may not.
+            let edge = |column: usize| [format!("{:<width$}", "           DISPLAY 'A'. *>", width = column - 1).as_bytes(), bytes].concat();
+            let (code, out, messages) = run(&edge(69), dialect);
+            assert!(code == 0 && out == "A\nK\n", "{dialect}: {code} {out} {messages}");
+            let (code, out, messages) = run(&edge(70), dialect);
+            let what = format!("line 4: not supported: U+{:04X} in column 70", c as u32);
+            assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
         }
     }
 }
