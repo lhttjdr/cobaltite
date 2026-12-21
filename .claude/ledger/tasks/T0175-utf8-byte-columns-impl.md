@@ -8,7 +8,7 @@ estimate_h: 1.2
 started: 2026-12-22 06:44
 actual_min: 36
 progress: 85
-state: blocked
+state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0175-utf8-bytes
 branch: t0175-utf8-bytes
 depends: [T0169]

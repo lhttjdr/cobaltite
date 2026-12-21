@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.6
 actual_min: 32
 progress: 80
-state: blocked
+state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0174-eib-external
 branch: t0174-eib-external
 started: 2026-12-22 06:44

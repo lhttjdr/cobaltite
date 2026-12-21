@@ -128,3 +128,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 07:15 T0174 used 0 (fix round: box was shutting down at 07:13, 'System is going down', ssh refused; nothing ran; not restarted, needs approval)
 - 2026-12-22 07:13 box stopped answering SSH (status still 'running'; likely 3 h limit). User decided not to start a new one now (07:25). T0174/T0175/T0103/T0122 wait with uncommitted, untested work.
 - 2026-12-22 07:19 T0175 used 25 (check, cobol/grammars, cli input/format/format_encoding, lsp, semantics/interp/parser/backend, golden full + NIST release; box died about 07:13 during the last run)
+- 2026-12-22 PM: new box i-01d8cb329526417eb (c7a.32xlarge Spot) up, approved by user for: T0174/T0175/T0122 tests + batch 196, then down.
