@@ -325,8 +325,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         ORA-61800 otherwise; measured, no page), the SQL errors of a value which does not convert
         (ORA-01722 with ORA-03302 details, ORA-01858, ORA-01465), fields which are records or
         collections, and other cursor expression forms;
-      - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, the
-        time zone functions and the others; DBMS_LOB is done for the
+      - the other SQL functions and packages (NLSSORT of BINARY_AI and linguistic sorts, and
+        the others; the time zone regions such as Europe/Paris, refused as their offsets need the
+        time zone file of the database (evidence.md, plsql-time-zones); DBMS_LOB is done for the
         LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound in a block stays refused),
         and the Java side (#39).
       - of BINARY_FLOAT and BINARY_DOUBLE (evidence.md#plsql-binary-float): the other SQL functions

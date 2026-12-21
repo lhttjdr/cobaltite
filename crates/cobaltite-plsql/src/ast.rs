@@ -453,10 +453,14 @@ pub enum ExprKind {
     Like { value: Box<Expr>, pattern: Box<Expr>, escape: Option<Box<Expr>>, not: bool },
     /// value IN (list), and NOT IN.
     In { value: Box<Expr>, list: Vec<Expr>, not: bool },
-    /// A DATE literal, or a TIMESTAMP literal with `timestamp`.
-    Datetime { value: crate::datetime::DateTime, timestamp: bool },
+    /// A DATE literal, or a TIMESTAMP literal with `timestamp`, with the offset of its time zone
+    /// in minutes for one WITH TIME ZONE.
+    Datetime { value: crate::datetime::DateTime, timestamp: bool, zone: Option<i32> },
     /// An INTERVAL literal.
     Interval(crate::datetime::Interval),
+    /// value AT TIME ZONE zone, or value AT LOCAL when `zone` is None (SQL Language Reference 23,
+    /// "Datetime Expressions", with AT LOCAL; measured on Oracle Database Free 23.26.4).
+    AtTimeZone { value: Box<Expr>, zone: Option<Box<Expr>> },
     /// EXTRACT(field FROM value) (SQL Language Reference 23, ch. 7, EXTRACT): the field at its
     /// position, and the value.
     Extract { field: Name, value: Box<Expr> },

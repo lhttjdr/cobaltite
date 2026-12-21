@@ -966,6 +966,59 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - USER という名前のローカル変数は関数を隠します。STANDARD.USER と SYS.STANDARD.USER は関数です。
 - **実行時：** USER を NUMBER に入れると ORA-06502 “character to number conversion error”、短すぎる VARCHAR2 では “character string buffer too small” です。
 
+<a id="plsql-time-zones"></a>
+
+## PL/SQL：Oracle Database Free 23.26 のタイムゾーン
+
+インタプリタは SQL Language Reference 23（"SQL LR"）に従う：Datetime and Interval Data Types（2-18〜2-21）、Datetime/Interval Arithmetic（Table 2-5、2-23）、Datetime Expressions（AT TIME ZONE）、TIMESTAMP Literals（2-67）、書式要素 TZH、TZM、TZD、TZR（Table 2-18、2-97〜2-100）と EXTRACT（7-220）；第 7 章の CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、SESSIONTIMEZONE、DBTIMEZONE、TZ_OFFSET、FROM_TZ、SYS_EXTRACT_UTC；PL/SQL Language Reference 23 第 3 章。マニュアルにないことは Oracle AI Database 26ai Free 23.26.4 で実測した（2026-12-21）。新しいセッション、および `ALTER SESSION SET TIME_ZONE = '+02:00'` と `'-03:30'` の後。ケースは crates/cobaltite-plsql/tests/cases/timezone.toml（Oracle でも実行）と crates/cobaltite-plsql/tests/sessions.rs（`+02:00` と `-03:30` のセッション）。
+
+- **セッションのタイムゾーン。** 新しいセッションの SESSIONTIMEZONE と DBTIMEZONE はどちらも `+00:00`。ブロックのテキストにタイムゾーンの語があれば、インタプリタはデータベースから両方を一度読む。データベースがなければどちらも `+00:00`。別のオフセットに設定したセッションも読む。
+- **オフセットのみ。リージョン名にはデータベースのタイムゾーン・ファイルが要り、インタプリタはそれを持たない。**
+  - Oracle Database Free 23.26.4 には `timezlrg_46.dat`（バージョン 46、`V$TIMEZONE_FILE`）がある。
+  - 実測：`TIMESTAMP '2024-07-10 03:30:00 US/Eastern'` の TZH:TZM は `-04:00`、TZD は `EDT`、TZR は `US/EASTERN`、`TZ_OFFSET('US/Eastern')` は 2026-12-21 に `-05:00`。リージョンのオフセットはそのファイル次第で、どの名前があるかも同じ（`TZ_OFFSET('Foo/Bar')` は ORA-01882）。
+  - そこでインタプリタは、オフセットが要る所でリージョン（英字で始まるタイムゾーン・テキスト）を拒否する：TIMESTAMP リテラル、TIMESTAMP WITH TIME ZONE に変換するテキスト、FROM_TZ、TZ_OFFSET、AT TIME ZONE、およびセッションまたはデータベースのタイムゾーンがリージョンの場合（SESSIONTIMEZONE と DBTIMEZONE 自体はそのテキストを返す）。拒否には理由を付ける。
+- **リテラルのオフセット：** `[+|-]h:m`、時と分はそれぞれ 1〜2 桁、`-15:59` から `+15:00` まで。それ以外は TIMESTAMP の位置の PLS-00166（`+05`、`05:00`、`+05:60`、`+001:00`、`+16:00`）。空白なしの `TIMESTAMP '2024-01-01 00:00:00+5:3'` は `+05:03`、`-00:00` は `+00:00`。
+- **テキストのオフセット**（TZ_OFFSET、FROM_TZ、AT TIME ZONE はどのテキストでも同じ結果）：
+  - 受け付ける形：先頭の空白、符号（省略可）、空白、時、空白、コロンと分。時と分の桁数は任意：`05:00`、` +05:00`、`+ 05:00`、`+05 :00`、`+001:00` はオフセット、`5:3` は `+05:03`、`0:30` は `+00:30`、`12:5` は `+12:05`、`-0:0` は `+00:00`。TZ_OFFSET は `+05:00` の形で書く。
+  - エラー：時が 15 を超えると ORA-01874（`+16:00`）。分が 59 を超える、正の 15 時で分が 0 を超える、分がない場合は ORA-01875（`+15:01`、`15:01`、`+5:`；`-15:59` は可）。分の後に文字があると ORA-01878（`+05:00 `、`+05:00:00`、`+05:30x`）。コロンのない時だけは ORA-01861（`5`、`+5`、および数値：`TZ_OFFSET(1)`、`a AT TIME ZONE 1`）。符号・数字・英字のいずれでも始まらないものは ORA-01882（`*`、`:30`）。
+  - それ以外の形は実測しておらず、拒否する。
+- **値と精度。**
+  - TIMESTAMP WITH TIME ZONE は時計の時刻とオフセットを持つ。TIMESTAMP WITH LOCAL TIME ZONE は UTC の瞬間を持ち、セッションのタイムゾーンで表示される。TIMESTAMP はゾーンなしの時計の時刻を持つ。
+  - 変数はその精度の桁数を書く（TIMESTAMP(3) WITH TIME ZONE の変数は 3 桁、その VARCHAR2 への CAST も 3 桁）。式は 9 桁（和、関数、AT TIME ZONE、日時型への CAST、ゾーンの有無を問わずリテラル）。TO_CHAR の数字なし FF は 9 桁、書式なしの TO_CHAR は値の桁数。値は代入先の変数の精度に丸める。
+  - どの種類の TIMESTAMP(0) も小数点を書かない（`01-JAN-24 12.00.01 AM`、`... AM +03:00`）。
+  - TIMESTAMP WITH TIME ZONE のデフォルト書式は NLS_TIMESTAMP_TZ_FORMAT `DD-MON-RR HH.MI.SSXFF AM TZR`。TIMESTAMP WITH LOCAL TIME ZONE と TIMESTAMP は `DD-MON-RR HH.MI.SSXFF AM`、WITH LOCAL TIME ZONE はセッションの時計の時刻。
+- **変換。**
+  - TIMESTAMP WITH TIME ZONE := DATE または TIMESTAMP は時計の時刻とセッションのオフセット。:= TIMESTAMP WITH TIME ZONE はオフセットを保つ。:= TIMESTAMP WITH LOCAL TIME ZONE はセッションの時計の時刻とオフセット。
+  - TIMESTAMP := TIMESTAMP WITH TIME ZONE はその時計の時刻。:= TIMESTAMP WITH LOCAL TIME ZONE はセッションの時計の時刻。DATE も同じ時計の時刻。
+  - TIMESTAMP WITH LOCAL TIME ZONE := DATE または TIMESTAMP はセッションのゾーンでの瞬間。:= TIMESTAMP WITH TIME ZONE はそのオフセットでの瞬間。
+  - TIMESTAMP WITH TIME ZONE へのテキストは `DD-MON-RR HH.MI.SSXFF AM TZR` で読み、ゾーンがなければセッションのもの（`-03:30` のセッションでは `-03:30`）。TIMESTAMP WITH LOCAL TIME ZONE へのテキストは TIMESTAMP の書式でセッションのゾーンとして読む。ゾーン付きは ORA-01830、CAST でも同じ。
+- **比較と演算。**
+  - DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、TIMESTAMP WITH LOCAL TIME ZONE のどの 2 つの比較も瞬間による。DATE または TIMESTAMP はセッションのゾーン（`+00:00` のセッションで `2024-03-10 01:30:00 +05:30` = `TIMESTAMP '2024-03-09 20:00:00'`）。
+  - TIMESTAMP WITH TIME ZONE と比較するテキストはそのデフォルト書式で読む（`TIMESTAMP '...' +05:30 = '10-MAR-24 01.30.00.000000 AM +05:30'`）。TIMESTAMP WITH LOCAL TIME ZONE とはそれへの変換として読む（`+02:00` のセッションで、01:30 UTC の `l` と `'10-MAR-24 03.30.00.000000 AM'` は等しい）。
+  - TIMESTAMP WITH TIME ZONE に区間を加減するとゾーンを保ち、TIMESTAMP WITH LOCAL TIME ZONE はその型を保つ。TIMESTAMP に日数を足すと時計の日付の DATE（`2024-03-10 01:30 +05:30` に 1 は `11-MAR-24`）。
+  - 2 つの日時の差は瞬間の INTERVAL DAY TO SECOND（同じ時計の時刻で `a` が `+05:30`、`l` が `+00:00` のとき `a - l` は `-000000000 05:30:00.000000000`。`-03:30` のセッションで `l - t` は `-000000000 03:30:00.000000000`）。
+- **関数。**
+  - SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP は引数を取らず、空の括弧を付けてもよい（`SESSIONTIMEZONE()` と `DBTIMEZONE()` はコンパイルできる）。PL/SQL では `CURRENT_TIMESTAMP(3)` は名前の位置の PLS-00306。CURRENT_TIMESTAMP はセッションのゾーンの TIMESTAMP WITH TIME ZONE、LOCALTIMESTAMP は TIMESTAMP、SYSTIMESTAMP はデータベースのゾーンの TIMESTAMP WITH TIME ZONE で、いずれも 9 桁。
+  - FROM_TZ(timestamp, zone) はそのオフセットの TIMESTAMP WITH TIME ZONE で、時計の時刻は引数のもの（WITH TIME ZONE は自身の、WITH LOCAL TIME ZONE はセッションの、テキストは TIMESTAMP の書式で）。
+  - SYS_EXTRACT_UTC(datetime) はその瞬間の TIMESTAMP（9 桁）。DATE または TIMESTAMP はセッションのゾーン、テキストは WITH TIME ZONE のデフォルト書式。
+  - TZ_OFFSET(zone) はオフセットをテキストで返す。
+  - TZ_OFFSET、FROM_TZ、SYS_EXTRACT_UTC は NULL の引数で NULL。`NULL AT TIME ZONE '+01:00'` と AT TIME ZONE NULL も NULL。
+  - AT TIME ZONE はそのゾーンでの同じ瞬間の TIMESTAMP WITH TIME ZONE。DATE または TIMESTAMP はセッションのゾーン。AT LOCAL はセッションのゾーン。`-03:30` のセッションで：`2024-03-10 01:30:00` の `t AT TIME ZONE '+01:00'` は `06:00 +01:00`、`a AT TIME ZONE SESSIONTIMEZONE` は `-03:30` の `a`、`a AT TIME ZONE DBTIMEZONE` は `+00:00`。
+  - AT TIME ZONE のコンパイル・エラー（式の位置）：数値または BOOLEAN のゾーンは PLS-00306 "wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'"、テキストは PLS-00307 "too many declarations of 'SYS_AT_TIME_ZONE' match this call"。
+- **EXTRACT。**
+  - TIMESTAMP WITH TIME ZONE の YEAR から SECOND は UTC の瞬間のフィールド（`2024-03-01 01:30:00 +05:30` は月 2、日 29、時 20）。TIMEZONE_HOUR と TIMEZONE_MINUTE はそのオフセットの 2 つで、どちらも符号付き（`-03:30` は `-3` と `-30`）。TIMEZONE_REGION と TIMEZONE_ABBR は `UNKNOWN` と `UNK`。
+  - TIMESTAMP WITH LOCAL TIME ZONE はセッションの時計の時刻とオフセット（`+02:00` のセッションで、01:30 UTC の TIMEZONE_HOUR は 2、HOUR は 3）。
+  - TIMESTAMP または DATE の TIMEZONE_* フィールドはフィールドの位置の PLS-00656 "field 'TIMEZONE_HOUR' not available in input argument"、LOCALTIMESTAMP も同じ。
+- **TO_CHAR。**
+  - TIMESTAMP WITH TIME ZONE：TZH は符号と時 2 桁（`+05`、`-03`、`-00`）、TZM は符号なしの分 2 桁、TZR はオフセット `+05:30`、TZD は何も書かない。
+  - TIMESTAMP WITH LOCAL TIME ZONE：TZR はセッションのオフセット、TZD は何も書かない。TZH と TZM は ORA-01821。
+  - TIMESTAMP：TZR はセッションのゾーンにかかわらず `+00:00`、TZD は何も書かない。TZH と TZM は ORA-01821。DATE では 4 つとも ORA-01821。
+  - 日時書式の縦棒 `|` は何でもない。TO_CHAR でも TO_DATE でも同じ（`'MI|SS'` は `3000`）。英字でないほかの ASCII 文字はそのまま書く。
+- **CAST。** DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、TIMESTAMP WITH LOCAL TIME ZONE とテキストの間は上の変換による。オペランド自身の型への CAST（TIMESTAMP WITH TIME ZONE から TIMESTAMP WITH TIME ZONE、TIMESTAMP から TIMESTAMP）はオペランドの位置の PLS-00382。CAST の型に精度を付ける（`TIMESTAMP(3) WITH LOCAL TIME ZONE`）と PLS-00103。
+- **ROUND と TRUNC** は TIMESTAMP WITH TIME ZONE または WITH LOCAL TIME ZONE に対して時計の日付の DATE を返す（`2024-03-01 01:30 +05:30` の TRUNC は 01-MAR-24、UTC の瞬間は 2 月）。
+- **TIMESTAMP(10) WITH TIME ZONE** は精度の位置の PLS-00260 "Datetime/Interval constraints must be in range (0 .. 9)"。
+- **拒否：** タイムゾーンのリージョン名（上記、理由付き）、および実測していないオフセット・テキストの形。
+
 <a id="plsql-dbms-lob"></a>
 
 ## PL/SQL：Oracle Database Free 23.26 での DBMS_LOB

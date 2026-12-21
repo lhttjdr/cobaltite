@@ -10,6 +10,7 @@ use std::rc::Rc;
 use cobaltite_plsql_base::LobType;
 
 use crate::datetime::DateTime;
+use crate::zones::Zone;
 use crate::number::Number;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -38,8 +39,8 @@ pub enum Value {
     Boolean(bool),
     /// A DATE, without a fraction of a second.
     Date(DateTime),
-    /// A TIMESTAMP.
-    Timestamp(DateTime),
+    /// A TIMESTAMP, WITH TIME ZONE or WITH LOCAL TIME ZONE.
+    Timestamp(Stamp),
     /// An INTERVAL YEAR TO MONTH: months.
     YearMonth(i64),
     /// An INTERVAL DAY TO SECOND: nanoseconds.
@@ -57,6 +58,25 @@ pub enum Value {
     /// A locator of a LOB which holds its whole value here: BLOB bytes or CLOB and NCLOB
     /// characters. An uninitialized locator is [`Value::Null`].
     Lob(Lob),
+}
+
+/// A value of TIMESTAMP, of TIMESTAMP WITH TIME ZONE or of TIMESTAMP WITH LOCAL TIME ZONE: the
+/// time of the wall clock of its zone, or for WITH LOCAL TIME ZONE the instant in UTC; and the
+/// digits of the fraction which its default format writes, the precision of the variable which
+/// holds it, or 9 for one which no variable holds (measured on Oracle Database Free 23.26.4: a
+/// TIMESTAMP(3) variable is written with 3 digits, a TIMESTAMP literal and a sum with 9).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stamp {
+    pub at: DateTime,
+    pub zone: Zone,
+    pub digits: u32,
+}
+
+impl Stamp {
+    /// A TIMESTAMP which no variable holds.
+    pub fn plain(at: DateTime) -> Stamp {
+        Stamp { at, zone: Zone::None, digits: 9 }
+    }
 }
 
 /// The value of a locator of an internal LOB, and whether it is open, temporary and still valid.
@@ -192,6 +212,10 @@ pub enum Type {
     Date,
     /// TIMESTAMP with the digits of the fraction of its seconds, 6 if not given.
     Timestamp { precision: u32 },
+    /// TIMESTAMP WITH TIME ZONE, with the digits of its fraction, 6 if not given.
+    TimestampTz { precision: u32 },
+    /// TIMESTAMP WITH LOCAL TIME ZONE, with the digits of its fraction, 6 if not given.
+    TimestampLtz { precision: u32 },
     /// INTERVAL YEAR TO MONTH with the digits of its years, 2 if not given.
     YearMonth { precision: u32 },
     /// INTERVAL DAY TO SECOND with the digits of its days, 2 if not given, and of the fraction
@@ -212,7 +236,7 @@ impl Type {
             Type::Number { .. } | Type::Integer { .. } | Type::BinaryFloat { .. } | Type::BinaryDouble { .. } => Family::Number,
             Type::Varchar2 { .. } | Type::Char { .. } | Type::Raw { .. } | Type::Rowid | Type::Nvarchar2 { .. } | Type::Nchar { .. } => Family::Text,
             Type::Boolean => Family::Boolean,
-            Type::Date | Type::Timestamp { .. } => Family::Datetime,
+            Type::Date | Type::Timestamp { .. } | Type::TimestampTz { .. } | Type::TimestampLtz { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
             Type::DaySecond { .. } => Family::DaySecond,
             Type::RefCursor { .. } => Family::Cursor,
@@ -243,6 +267,9 @@ impl Type {
             Type::BinaryDouble { .. } => "BD".into(),
             Type::Boolean => "B".into(),
             Type::Date | Type::Timestamp { .. } => "D".into(),
+            // Not measured against TIMESTAMP fields, so fields of their own kinds.
+            Type::TimestampTz { .. } => "DZ".into(),
+            Type::TimestampLtz { .. } => "DL".into(),
             Type::YearMonth { .. } => "YM".into(),
             Type::DaySecond { .. } => "DS".into(),
             Type::Record(r) => format!("R{:x}", r.shape()),

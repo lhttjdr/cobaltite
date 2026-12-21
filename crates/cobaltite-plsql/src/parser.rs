@@ -539,10 +539,8 @@ impl<'v> Parser<'v> {
         let absent = |at: Pos| Size { text: "*".into(), at };
         if first.text == "TIMESTAMP" {
             let sizes: Vec<Size> = self.precision()?.into_iter().collect();
-            if self.is_word("WITH") {
-                return self.not_yet("TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE");
-            }
-            return Ok(DataType { name: vec![first], sizes, semantics: None, attribute: None, at });
+            let name = self.time_zone(first)?;
+            return Ok(DataType { name: vec![name], sizes, semantics: None, attribute: None, at });
         }
         if self.eat_word("YEAR") {
             let sizes: Vec<Size> = self.precision()?.into_iter().collect();
@@ -560,10 +558,23 @@ impl<'v> Parser<'v> {
         self.unexpected("day year")
     }
 
+    /// WITH TIME ZONE or WITH LOCAL TIME ZONE after TIMESTAMP [(p)] (SQL Language Reference 23,
+    /// 2-19 to 2-20): the name of the type, TIMESTAMP if neither follows.
+    fn time_zone(&mut self, first: Name) -> Parsed<Name> {
+        if !self.eat_word("WITH") {
+            return Ok(first);
+        }
+        let local = self.eat_word("LOCAL");
+        self.word("TIME")?;
+        self.word("ZONE")?;
+        let text = if local { "TIMESTAMP WITH LOCAL TIME ZONE" } else { "TIMESTAMP WITH TIME ZONE" };
+        Ok(Name { text: text.into(), at: first.at })
+    }
+
     /// DATE '...', TIMESTAMP '...' and INTERVAL '...' field [TO field], the literal's text being
     /// the next token; a text which is no such value is PLS-00166 where the first word is.
     fn datetime_literal(&mut self) -> Parsed<Expr> {
-        use crate::datetime::{date_literal, interval_literal, timestamp_literal, Field};
+        use crate::datetime::{date_literal, interval_literal, timestamp_zone_literal, Field};
         let word = self.bump();
         let Kind::Word(w) = word.kind else { unreachable!() };
         let Kind::Text { value, .. } = self.bump().kind else { unreachable!() };
@@ -573,8 +584,19 @@ impl<'v> Parser<'v> {
             return Err(Unparsed::NotYet { at: word.at, what: "dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence.md)".into() });
         }
         let kind = match w.as_str() {
-            "DATE" => ExprKind::Datetime { value: date_literal(&value).ok_or_else(bad)?, timestamp: false },
-            "TIMESTAMP" => ExprKind::Datetime { value: timestamp_literal(&value).ok_or_else(bad)?, timestamp: true },
+            "DATE" => ExprKind::Datetime { value: date_literal(&value).ok_or_else(bad)?, timestamp: false, zone: None },
+            "TIMESTAMP" => {
+                let (dt, zone) = timestamp_zone_literal(&value).ok_or_else(bad)?;
+                let zone = match zone {
+                    "" => None,
+                    z => match crate::zones::literal_offset(z) {
+                        Some(Ok(m)) => Some(m),
+                        Some(Err(())) => return Err(bad()),
+                        None => return Err(Unparsed::NotYet { at: word.at, what: "a TIMESTAMP literal with a time zone region, whose offset needs the time zone file of the database".into() }),
+                    },
+                };
+                ExprKind::Datetime { value: dt, timestamp: true, zone }
+            }
             _ => {
                 let field = |p: &mut Self| -> Option<Field> {
                     let f = match &p.peek().kind {
@@ -1435,6 +1457,21 @@ impl<'v> Parser<'v> {
     fn additive(&mut self) -> Parsed<Expr> {
         let mut left = self.multiplicative()?;
         loop {
+            // AT TIME ZONE zone or AT LOCAL after a datetime expression (SQL Language Reference 23,
+            // "Datetime Expressions"): AT TIME ZONE has the precedence of + and -, so the zone is
+            // a multiplicative expression.
+            if self.is_word("AT") && matches!(self.peek_at(1), Kind::Word(w) if w == "TIME" || w == "LOCAL") {
+                let at = self.bump().at;
+                if self.eat_word("LOCAL") {
+                    left = Expr { kind: ExprKind::AtTimeZone { value: Box::new(left), zone: None }, at };
+                    continue;
+                }
+                self.word("TIME")?;
+                self.word("ZONE")?;
+                let zone = self.multiplicative()?;
+                left = Expr { kind: ExprKind::AtTimeZone { value: Box::new(left), zone: Some(Box::new(zone)) }, at };
+                continue;
+            }
             let op_at = self.peek().at;
             let op = match self.peek().kind {
                 Kind::Symbol("+") => Binary::Plus,
@@ -1557,10 +1594,8 @@ fn power(&mut self) -> Parsed<Expr> {
                 if self.is_symbol("(") {
                     return self.unexpected(". ) , @ % with default");
                 }
-                if self.is_word("WITH") {
-                    return self.not_yet("TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE");
-                }
-                return Ok(DataType { name: vec![first], sizes: Vec::new(), semantics: None, attribute: None, at });
+                let name = self.time_zone(first)?;
+                return Ok(DataType { name: vec![name], sizes: Vec::new(), semantics: None, attribute: None, at });
             }
             if self.eat_word("YEAR") {
                 if self.is_symbol("(") {
@@ -1977,7 +2012,7 @@ mod tests {
         for t in [
             "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
             "BEGIN NULL; EXCEPTION END;",
-            "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",
+            "DECLARE x TIMESTAMP WITH TIME ZONE := TIMESTAMP '2024-01-01 00:00:00 US/Eastern'; BEGIN NULL; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }

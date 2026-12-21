@@ -965,6 +965,59 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 名为 USER 的局部变量遮蔽该函数。STANDARD.USER 和 SYS.STANDARD.USER 是该函数。
 - **运行时：** USER 放入 NUMBER 是 ORA-06502 “character to number conversion error”，放入太短的 VARCHAR2 是 “character string buffer too small”。
 
+<a id="plsql-time-zones"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的时区
+
+解释器遵循 SQL Language Reference 23（"SQL LR"）：Datetime and Interval Data Types（2-18 至 2-21）、Datetime/Interval Arithmetic（Table 2-5，2-23）、Datetime Expressions（AT TIME ZONE）、TIMESTAMP Literals（2-67）、格式元素 TZH、TZM、TZD、TZR（Table 2-18，2-97 至 2-100）和 EXTRACT（7-220）；第 7 章的 CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、SESSIONTIMEZONE、DBTIMEZONE、TZ_OFFSET、FROM_TZ 和 SYS_EXTRACT_UTC；以及 PL/SQL Language Reference 23 第 3 章。手册没写的，是在 Oracle AI Database 26ai Free 23.26.4 上实测的（2026-12-21），包括新会话以及 `ALTER SESSION SET TIME_ZONE = '+02:00'` 和 `'-03:30'` 之后。用例在 crates/cobaltite-plsql/tests/cases/timezone.toml（Oracle 也运行）和 crates/cobaltite-plsql/tests/sessions.rs（`+02:00` 和 `-03:30` 的会话）。
+
+- **会话的时区。** 新会话的 SESSIONTIMEZONE 和 DBTIMEZONE 都是 `+00:00`。块的文本含时区字样时，解释器从数据库各读一次；没有数据库时二者都是 `+00:00`。会话设成别的偏移时也会读到。
+- **只做偏移；区域名需要数据库的时区文件，解释器没有。**
+  - Oracle Database Free 23.26.4 有 `timezlrg_46.dat`（版本 46，`V$TIMEZONE_FILE`）。
+  - 实测：`TIMESTAMP '2024-07-10 03:30:00 US/Eastern'` 的 TZH:TZM 为 `-04:00`、TZD 为 `EDT`、TZR 为 `US/EASTERN`，`TZ_OFFSET('US/Eastern')` 在 2026-12-21 是 `-05:00`：区域的偏移取决于那个文件，哪些名字存在也取决于它（`TZ_OFFSET('Foo/Bar')` 是 ORA-01882）。
+  - 所以解释器在需要偏移的地方拒绝区域（以字母开头的时区文本）：TIMESTAMP 字面量、转成 TIMESTAMP WITH TIME ZONE 的文本、FROM_TZ、TZ_OFFSET、AT TIME ZONE，以及会话或数据库时区为区域时（SESSIONTIMEZONE 和 DBTIMEZONE 本身仍返回其文本）。拒绝时给出原因。
+- **字面量的偏移：** `[+|-]h:m`，时和分各一到两位，从 `-15:59` 到 `+15:00`；其他都是 TIMESTAMP 处的 PLS-00166（`+05`、`05:00`、`+05:60`、`+001:00`、`+16:00`）。不加空格的 `TIMESTAMP '2024-01-01 00:00:00+5:3'` 是 `+05:03`；`-00:00` 是 `+00:00`。
+- **文本的偏移**（TZ_OFFSET、FROM_TZ、AT TIME ZONE 对每个文本结果相同）：
+  - 接受：前导空格、可有可无的符号、空格、小时、空格、冒号和分钟，时和分的位数不限：`05:00`、` +05:00`、`+ 05:00`、`+05 :00`、`+001:00` 都是偏移，`5:3` 是 `+05:03`，`0:30` 是 `+00:30`，`12:5` 是 `+12:05`，`-0:0` 是 `+00:00`。TZ_OFFSET 写成 `+05:00` 的形式。
+  - 错误：小时大于 15 是 ORA-01874（`+16:00`）；分钟大于 59、正的 15 时分钟大于 0、或缺分钟是 ORA-01875（`+15:01`、`15:01`、`+5:`；`-15:59` 可以）；分钟后还有字符是 ORA-01878（`+05:00 `、`+05:00:00`、`+05:30x`）；只有小时没有冒号是 ORA-01861（`5`、`+5`，以及数字：`TZ_OFFSET(1)`、`a AT TIME ZONE 1`）；既不以符号、数字也不以字母开头是 ORA-01882（`*`、`:30`）。
+  - 其他形式未实测，拒绝。
+- **值与精度。**
+  - TIMESTAMP WITH TIME ZONE 保存钟面时间和偏移；TIMESTAMP WITH LOCAL TIME ZONE 保存 UTC 时刻，按会话时区显示；TIMESTAMP 只保存钟面时间。
+  - 变量写出其精度的位数（TIMESTAMP(3) WITH TIME ZONE 变量写三位，它 CAST 成 VARCHAR2 也是三位）；表达式写九位（和、函数、AT TIME ZONE、CAST 成日期时间、带或不带时区的字面量）。TO_CHAR 中不带数字的 FF 写九位，不带格式的 TO_CHAR 写该值的位数。值按目标变量的精度舍入。
+  - 各种 TIMESTAMP(0) 都不写小数点（`01-JAN-24 12.00.01 AM`、`... AM +03:00`）。
+  - TIMESTAMP WITH TIME ZONE 的默认格式是 NLS_TIMESTAMP_TZ_FORMAT `DD-MON-RR HH.MI.SSXFF AM TZR`；TIMESTAMP WITH LOCAL TIME ZONE 和 TIMESTAMP 用 `DD-MON-RR HH.MI.SSXFF AM`，WITH LOCAL TIME ZONE 是会话的钟面时间。
+- **转换。**
+  - TIMESTAMP WITH TIME ZONE := DATE 或 TIMESTAMP：取钟面时间和会话偏移；:= TIMESTAMP WITH TIME ZONE 保留偏移；:= TIMESTAMP WITH LOCAL TIME ZONE 取会话的钟面时间和偏移。
+  - TIMESTAMP := TIMESTAMP WITH TIME ZONE 取其钟面时间；:= TIMESTAMP WITH LOCAL TIME ZONE 取会话的钟面时间。DATE 同样取钟面时间。
+  - TIMESTAMP WITH LOCAL TIME ZONE := DATE 或 TIMESTAMP：取会话时区中的时刻；:= TIMESTAMP WITH TIME ZONE 取其偏移的时刻。
+  - 文本转成 TIMESTAMP WITH TIME ZONE 按 `DD-MON-RR HH.MI.SSXFF AM TZR` 读，没有时区时取会话的（`-03:30` 的会话中得 `-03:30`）。文本转成 TIMESTAMP WITH LOCAL TIME ZONE 按 TIMESTAMP 的格式、在会话时区中读；带时区是 ORA-01830，CAST 也一样。
+- **比较与运算。**
+  - DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、TIMESTAMP WITH LOCAL TIME ZONE 两两比较都按时刻，DATE 或 TIMESTAMP 按会话时区（`+00:00` 的会话中 `2024-03-10 01:30:00 +05:30` = `TIMESTAMP '2024-03-09 20:00:00'`）。
+  - 文本与 TIMESTAMP WITH TIME ZONE 比较时按它的默认格式读（`TIMESTAMP '...' +05:30 = '10-MAR-24 01.30.00.000000 AM +05:30'`）；与 TIMESTAMP WITH LOCAL TIME ZONE 比较时按转成它的方式读（`+02:00` 的会话中，01:30 UTC 的 `l` 与 `'10-MAR-24 03.30.00.000000 AM'` 相等）。
+  - TIMESTAMP WITH TIME ZONE 加减区间保留其时区，TIMESTAMP WITH LOCAL TIME ZONE 保留其类型；TIMESTAMP 加天数得钟面日期的 DATE（`2024-03-10 01:30 +05:30` 加 1 是 `11-MAR-24`）。
+  - 两个日期时间的差是它们时刻的 INTERVAL DAY TO SECOND（钟面时间相同、`a` 在 `+05:30`、`l` 在 `+00:00` 时，`a - l` 是 `-000000000 05:30:00.000000000`；`-03:30` 的会话中 `l - t` 是 `-000000000 03:30:00.000000000`）。
+- **函数。**
+  - SESSIONTIMEZONE、DBTIMEZONE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP 不带参数，可以带空括号（`SESSIONTIMEZONE()` 和 `DBTIMEZONE()` 能编译）；PL/SQL 中 `CURRENT_TIMESTAMP(3)` 是函数名处的 PLS-00306。CURRENT_TIMESTAMP 是会话时区的 TIMESTAMP WITH TIME ZONE，LOCALTIMESTAMP 是 TIMESTAMP，SYSTIMESTAMP 是数据库时区的 TIMESTAMP WITH TIME ZONE，都是九位。
+  - FROM_TZ(timestamp, zone) 给出该偏移的 TIMESTAMP WITH TIME ZONE，钟面时间取自参数（WITH TIME ZONE 用它自己的，WITH LOCAL TIME ZONE 用会话的，文本按 TIMESTAMP 的格式）。
+  - SYS_EXTRACT_UTC(datetime) 给出该时刻的 TIMESTAMP（九位）；DATE 或 TIMESTAMP 按会话时区，文本按 WITH TIME ZONE 的默认格式。
+  - TZ_OFFSET(zone) 返回偏移文本。
+  - TZ_OFFSET、FROM_TZ、SYS_EXTRACT_UTC 的参数为 NULL 时得 NULL，`NULL AT TIME ZONE '+01:00'` 和 AT TIME ZONE NULL 也是 NULL。
+  - AT TIME ZONE 给出该时区中同一时刻的 TIMESTAMP WITH TIME ZONE，DATE 或 TIMESTAMP 按会话时区；AT LOCAL 是会话时区。`-03:30` 的会话中：`2024-03-10 01:30:00` 的 `t AT TIME ZONE '+01:00'` 是 `06:00 +01:00`，`a AT TIME ZONE SESSIONTIMEZONE` 是 `-03:30` 的 `a`，`a AT TIME ZONE DBTIMEZONE` 在 `+00:00`。
+  - AT TIME ZONE 的编译错误，位于表达式处：数字或 BOOLEAN 的时区是 PLS-00306 "wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'"，文本是 PLS-00307 "too many declarations of 'SYS_AT_TIME_ZONE' match this call"。
+- **EXTRACT。**
+  - TIMESTAMP WITH TIME ZONE 的 YEAR 到 SECOND 是 UTC 时刻的字段（`2024-03-01 01:30:00 +05:30` 的月是 2、日是 29、时是 20）；TIMEZONE_HOUR 和 TIMEZONE_MINUTE 是它偏移的两段，都带符号（`-03:30` 为 `-3` 和 `-30`）；TIMEZONE_REGION 和 TIMEZONE_ABBR 是 `UNKNOWN` 和 `UNK`。
+  - TIMESTAMP WITH LOCAL TIME ZONE 的字段是会话的钟面时间和偏移（`+02:00` 的会话中，01:30 UTC 的 TIMEZONE_HOUR 为 2、HOUR 为 3）。
+  - TIMESTAMP 或 DATE 的 TIMEZONE_* 字段是字段处的 PLS-00656 "field 'TIMEZONE_HOUR' not available in input argument"，LOCALTIMESTAMP 也是。
+- **TO_CHAR。**
+  - TIMESTAMP WITH TIME ZONE：TZH 写符号和两位小时（`+05`、`-03`、`-00`），TZM 写两位分钟、不带符号，TZR 写偏移 `+05:30`，TZD 什么也不写。
+  - TIMESTAMP WITH LOCAL TIME ZONE：TZR 写会话偏移，TZD 什么也不写；TZH 和 TZM 是 ORA-01821。
+  - TIMESTAMP：TZR 不论会话时区都写 `+00:00`，TZD 什么也不写；TZH 和 TZM 是 ORA-01821。DATE 的四个都是 ORA-01821。
+  - 日期时间格式中的竖线 `|` 什么也不是，TO_CHAR 和 TO_DATE 都一样（`'MI|SS'` 写 `3000`）；其他非字母的 ASCII 字符原样写出。
+- **CAST。** DATE、TIMESTAMP、TIMESTAMP WITH TIME ZONE、TIMESTAMP WITH LOCAL TIME ZONE 和文本之间按上面的转换。CAST 到操作数自身的类型（TIMESTAMP WITH TIME ZONE 到 TIMESTAMP WITH TIME ZONE、TIMESTAMP 到 TIMESTAMP）是操作数处的 PLS-00382；CAST 的类型带精度（`TIMESTAMP(3) WITH LOCAL TIME ZONE`）是 PLS-00103。
+- **ROUND 和 TRUNC** 对 TIMESTAMP WITH TIME ZONE 或 WITH LOCAL TIME ZONE 返回钟面日期的 DATE（`2024-03-01 01:30 +05:30` 的 TRUNC 是 01-MAR-24，而它的 UTC 时刻在二月）。
+- **TIMESTAMP(10) WITH TIME ZONE** 是精度处的 PLS-00260 "Datetime/Interval constraints must be in range (0 .. 9)"。
+- **拒绝：** 时区区域名（如上，带原因），以及未实测的偏移文本形式。
+
 <a id="plsql-dbms-lob"></a>
 
 ## PL/SQL：Oracle Database Free 23.26 上的 DBMS_LOB

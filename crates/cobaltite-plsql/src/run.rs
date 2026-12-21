@@ -15,7 +15,8 @@ use crate::datetime::{days_as_seconds, nanos_as_days, DateTime};
 use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, parse_create, parse_expression, Unparsed};
 use crate::reserved::plsql_reserved;
-use crate::value::{Collection, CollectionKind, CollectionType, Family, Lob, RecordType, Type, Value};
+use crate::value::{Collection, CollectionKind, CollectionType, Family, Lob, RecordType, Stamp, Type, Value};
+use crate::zones::{self, Zone};
 use crate::{Answered, Bind, BindKind, Checked, Column, Failed, LobType, ReturnKind, SessionAsk, SessionValue, Sql, Statement as SqlCall};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
@@ -518,17 +519,27 @@ fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
                     return fitted(Value::Date(d.whole_seconds()), to, not_null, at);
                 }
                 if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls) {
-                    return fitted(Value::Timestamp(d), to, not_null, at);
+                    return fitted(Value::Timestamp(Stamp::plain(d)), to, not_null, at);
                 }
             }
             Type::Timestamp { .. } => {
                 // A DATE column comes as a text of DD-MON-RR, which a TIMESTAMP field takes at
                 // midnight (measured: SELECT D into a TIMESTAMP field is 2020-01-02 00:00:00).
                 if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls) {
-                    return fitted(Value::Timestamp(d), to, not_null, at);
+                    return fitted(Value::Timestamp(Stamp::plain(d)), to, not_null, at);
                 }
                 if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls) {
-                    return fitted(Value::Timestamp(d), to, not_null, at);
+                    return fitted(Value::Timestamp(Stamp::plain(d)), to, not_null, at);
+                }
+            }
+            Type::TimestampTz { .. } => {
+                if let Ok((d, offset)) = parse_tz_text(t, at) {
+                    return fitted(Value::Timestamp(Stamp { at: d, zone: Zone::Offset(offset), digits: 9 }), to, not_null, at);
+                }
+            }
+            Type::TimestampLtz { .. } => {
+                if let Ok(utc) = parse_ltz_text(t, at) {
+                    return fitted(Value::Timestamp(Stamp { at: utc, zone: Zone::Local, digits: 9 }), to, not_null, at);
                 }
             }
             Type::YearMonth { .. } => {
@@ -1794,15 +1805,29 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
             _ => Err(not_yet("this RAW")),
         },
         // The precisions are from 0 to 9 (SQL Language Reference 23, 2-19 to 2-21).
-        "TIMESTAMP" | "INTERVAL YEAR TO MONTH" | "INTERVAL DAY TO SECOND" => {
+        "TIMESTAMP" | "TIMESTAMP WITH TIME ZONE" | "TIMESTAMP WITH LOCAL TIME ZONE" | "INTERVAL YEAR TO MONTH" | "INTERVAL DAY TO SECOND" => {
             let digits = |i: usize, default: u32| -> Result<u32, Stop> {
                 match size(i) {
                     None | Some("*") => Ok(default),
-                    Some(p) => p.parse::<u32>().ok().filter(|p| *p <= 9).ok_or_else(|| not_yet("this precision of a datetime or interval type")),
+                    Some(p) => match p.parse::<u32>() {
+                        Ok(p) if p <= 9 => Ok(p),
+                        // Measured: TIMESTAMP(10) WITH TIME ZONE is PLS-00260 at the precision.
+                        _ => Err(Stop::Compiled(Compiled {
+                            at: match t.sizes.first() {
+                                Some(s) => s.at,
+                                None => t.at,
+                            },
+                            pls: 260,
+                            message: "Datetime/Interval constraints must be in range (0 .. 9)".into(),
+                            then: Then::Nothing,
+                        })),
+                    },
                 }
             };
             Ok(match name.text.as_str() {
                 "TIMESTAMP" => Type::Timestamp { precision: digits(0, 6)? },
+                "TIMESTAMP WITH TIME ZONE" => Type::TimestampTz { precision: digits(0, 6)? },
+                "TIMESTAMP WITH LOCAL TIME ZONE" => Type::TimestampLtz { precision: digits(0, 6)? },
                 "INTERVAL YEAR TO MONTH" => Type::YearMonth { precision: digits(0, 2)? },
                 _ => Type::DaySecond { day: digits(0, 2)?, fraction: digits(1, 6)? },
             })
@@ -1901,6 +1926,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::SqlBulkRowcount(_) | ExprKind::SqlBulkExceptionCount | ExprKind::SqlBulkException { .. } => Some(Family::Number),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
+        ExprKind::AtTimeZone { .. } => Some(Family::Datetime),
         ExprKind::Extract { .. } => Some(Family::Number),
         ExprKind::Unary(Unary::Not, _)
         | ExprKind::IsNull { .. }
@@ -1939,6 +1965,14 @@ fn sql_function(m: &Machine, name: &[Name]) -> Option<(&'static str, Family)> {
     match one.text.as_str() {
         "SQLCODE" => Some(("SQLCODE", Family::Number)),
         "SQLERRM" => Some(("SQLERRM", Family::Text)),
+        // The niladic functions of time (SQL Language Reference 23, ch. 7: CURRENT_TIMESTAMP,
+        // LOCALTIMESTAMP, SYSTIMESTAMP, SESSIONTIMEZONE and DBTIMEZONE, with or without
+        // parentheses as Oracle Database Free 23.26.4 takes them, measured).
+        "SESSIONTIMEZONE" => Some(("SESSIONTIMEZONE", Family::Text)),
+        "DBTIMEZONE" => Some(("DBTIMEZONE", Family::Text)),
+        "CURRENT_TIMESTAMP" => Some(("CURRENT_TIMESTAMP", Family::Datetime)),
+        "LOCALTIMESTAMP" => Some(("LOCALTIMESTAMP", Family::Datetime)),
+        "SYSTIMESTAMP" => Some(("SYSTIMESTAMP", Family::Datetime)),
         c => binary::constant_name(c).map(|c| (c, Family::Number)),
     }
 }
@@ -2209,10 +2243,12 @@ fn cast_allowed(from: MatchType, to: MatchType) -> bool {
         // Measured: CAST(NULL AS BOOLEAN) compiles and is NULL, as CAST(NULL AS any scalar type).
         Null => true,
         PlsInteger | Number => matches!(to, Number | Text | Boolean),
-        Text => matches!(to, Number | Raw | Date | Timestamp | Interval(_) | Boolean),
+        Text => matches!(to, Number | Raw | Date | Timestamp | TimestampTz | TimestampLtz | Interval(_) | Boolean),
         Raw => matches!(to, Text),
-        Date => matches!(to, Text | Date | Timestamp),
-        Timestamp => matches!(to, Text | Date),
+        Date => matches!(to, Text | Date | Timestamp | TimestampTz | TimestampLtz),
+        Timestamp => matches!(to, Text | Date | TimestampTz | TimestampLtz),
+        TimestampTz => matches!(to, Text | Date | Timestamp | TimestampLtz),
+        TimestampLtz => matches!(to, Text | Date | Timestamp | TimestampTz),
         Interval(_) => matches!(to, Text),
         Boolean => matches!(to, Number | Text | Boolean),
         _ => false,
@@ -2230,6 +2266,8 @@ fn cast_target(t: &Type) -> Option<MatchType> {
         Type::Boolean => Some(MatchType::Boolean),
         Type::Date => Some(MatchType::Date),
         Type::Timestamp { .. } => Some(MatchType::Timestamp),
+        Type::TimestampTz { .. } => Some(MatchType::TimestampTz),
+        Type::TimestampLtz { .. } => Some(MatchType::TimestampLtz),
         Type::YearMonth { .. } => Some(MatchType::Interval(0)),
         Type::DaySecond { .. } => Some(MatchType::Interval(1)),
         _ => None,
@@ -2245,6 +2283,97 @@ fn cast_text(v: &Value, at: Pos) -> Done<String> {
         Value::Text(s) | Value::Char(s) | Value::NText(s) | Value::NChar(s) => s.clone(),
         _ => as_text(v, at)?,
     })
+}
+
+/// A time zone text as an offset (measured on Oracle Database Free 23.26.4 with TZ_OFFSET,
+/// FROM_TZ and AT TIME ZONE: [`zones::offset_of`]); a region is refused, as its offsets and
+/// daylight saving times need the time zone file of the database, and so is a form which was not
+/// measured.
+fn zone_text_offset(z: &str) -> Result<i32, Stop> {
+    use zones::BadOffset;
+    zones::offset_of(z).map_err(|b| match b {
+        BadOffset::Hour => raised(1874, "ORA-01874: time zone hour must be between -15 and 15", Pos::default()),
+        BadOffset::Minute => raised(1875, "ORA-01875: time zone minute must be between -59 and 59", Pos::default()),
+        BadOffset::Field => raised(1878, "ORA-01878: specified field not found in datetime or interval", Pos::default()),
+        BadOffset::Literal => raised(1861, "ORA-01861: literal does not match format string", Pos::default()),
+        BadOffset::NotFound => raised(1882, "ORA-01882: time zone region not found", Pos::default()),
+        BadOffset::Region => not_yet(&format!("the time zone region {z}, whose offsets and daylight saving times need the time zone file of the database (measured on Oracle Database Free 23.26.4: timezlrg_46.dat)")),
+        BadOffset::Unmeasured => not_yet(&format!("the time zone text '{z}', of a form which was not measured")),
+    })
+}
+
+/// The zone of AT TIME ZONE, FROM_TZ or TZ_OFFSET as an offset: a text by its offset (a region is
+/// refused), a number as Oracle converts it, ORA-01861 (measured: AT TIME ZONE 1 and TZ_OFFSET(1)).
+fn at_zone_offset(v: &Value) -> Result<i32, Stop> {
+    match v {
+        Value::Number(_) | Value::Integer(..) => Err(raised(1861, "ORA-01861: literal does not match format string", Pos::default())),
+        _ => match v.text_of() {
+            Some(t) => zone_text_offset(t),
+            None => Err(Stop::Refused("a value which is no time zone, which the compilation refuses".into())),
+        },
+    }
+}
+
+/// A text as a TIMESTAMP WITH TIME ZONE by the default format DD-MON-RR HH.MI.SSXFF AM TZR: its
+/// zone is the offset which the text has, or the session's when it has none (measured on Oracle
+/// Database Free 23.26.4).
+fn parse_tz_text(t: &str, at: Pos) -> Result<(DateTime, i32), Stop> {
+    let nls = Nls::default();
+    let (d, zone) = convert::parse_datetime_zone(t, convert::DEFAULT_TIMESTAMP_TZ_FORMAT, &nls).map_err(|l| lost(l, at))?;
+    let offset = match zone {
+        None => session_zone()?,
+        Some(z) => zone_text_offset(&z)?,
+    };
+    Ok((d, offset))
+}
+
+/// A text as a TIMESTAMP WITH LOCAL TIME ZONE, the instant in UTC: by the default format of a
+/// TIMESTAMP, DD-MON-RR HH.MI.SSXFF AM, in the session's time zone (measured on Oracle Database
+/// Free 23.26.4: l := '10-MAR-24 01.30.00.000000 AM' is 01:30 of the session's zone, and a text
+/// with a zone, '... AM +05:00', is ORA-01830, also in a CAST).
+fn parse_ltz_text(t: &str, at: Pos) -> Result<DateTime, Stop> {
+    let d = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &Nls::default()).map_err(|l| lost(l, at))?;
+    Ok(zones::to_utc(d, session_zone()?))
+}
+
+/// The value of a CAST to a TIMESTAMP WITH TIME ZONE, from a datetime, a text or another
+/// TIMESTAMP: measured on Oracle Database Free 23.26.4 (CAST(t AS TIMESTAMP WITH TIME ZONE) is the
+/// wall clock of the session's zone, of a local time zone its session's wall clock, of a
+/// TIMESTAMP WITH TIME ZONE its own).
+fn cast_tz(v: &Value, precision: u32, at: Pos) -> Done<Value> {
+    let (wall, offset) = match v {
+        Value::Date(d) => (*d, session_zone()?),
+        Value::Timestamp(st) => match st.zone {
+            Zone::None => (st.at, session_zone()?),
+            Zone::Offset(o) => (st.at, o),
+            Zone::Local => {
+                let s = session_zone()?;
+                (zones::from_utc(st.at, s), s)
+            }
+        },
+        Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => parse_tz_text(t, at)?,
+        _ => return Err(Stop::Refused("a CAST to TIMESTAMP WITH TIME ZONE of this value, which the compilation refuses".into())),
+    };
+    let d = wall.rounded(precision).checked().map_err(|e| outside(e, at))?;
+    Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Offset(offset), digits: 9 }))
+}
+
+/// The value of a CAST to a TIMESTAMP WITH LOCAL TIME ZONE: the instant in UTC.
+fn cast_ltz(v: &Value, precision: u32, at: Pos) -> Done<Value> {
+    let utc = match v {
+        Value::Date(d) => zones::to_utc(*d, session_zone()?),
+        Value::Timestamp(st) => stamp_utc(st)?,
+        Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => parse_ltz_text(t, at)?,
+        _ => return Err(Stop::Refused("a CAST to TIMESTAMP WITH LOCAL TIME ZONE of this value, which the compilation refuses".into())),
+    };
+    let d = utc.rounded(precision).checked().map_err(|e| outside(e, at))?;
+    Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Local, digits: 9 }))
+}
+
+/// The wall clock of a TIMESTAMP as a CAST to TIMESTAMP or DATE gives it: its own, or the
+/// session's for WITH LOCAL TIME ZONE (measured).
+fn cast_wall(st: &Stamp) -> Result<DateTime, Stop> {
+    Ok(stamp_wall(st)?.0)
 }
 
 /// The value of a CAST to `to`, by what Oracle Database Free 23.26.4 does in PL/SQL. The
@@ -2302,25 +2431,30 @@ fn cast_value(v: Value, to: &Type, at: Pos) -> Done<Value> {
         },
         Type::Date => match &v {
             Value::Date(d) => Ok(Value::Date(*d)),
-            Value::Timestamp(d) => Ok(Value::Date(d.whole_seconds())),
+            Value::Timestamp(st) => Ok(Value::Date(cast_wall(st)?.whole_seconds())),
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                 convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at))
             }
             _ => Err(Stop::Refused("a CAST to DATE of this value, which the compilation refuses".into())),
         },
         Type::Timestamp { precision } => match &v {
-            Value::Date(d) => Ok(Value::Timestamp(*d)),
-            Value::Timestamp(d) => {
+            Value::Date(d) => {
                 let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
-                Ok(Value::Timestamp(d))
+                Ok(Value::Timestamp(Stamp::plain(d)))
+            }
+            Value::Timestamp(st) => {
+                let d = cast_wall(st)?.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+                Ok(Value::Timestamp(Stamp::plain(d)))
             }
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
                 let d = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls).map_err(|l| lost(l, at))?;
                 let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
-                Ok(Value::Timestamp(d))
+                Ok(Value::Timestamp(Stamp::plain(d)))
             }
             _ => Err(Stop::Refused("a CAST to TIMESTAMP of this value, which the compilation refuses".into())),
         },
+        Type::TimestampTz { precision } => cast_tz(&v, *precision, at),
+        Type::TimestampLtz { precision } => cast_ltz(&v, *precision, at),
         Type::YearMonth { .. } => match &v {
             Value::YearMonth(m) => Ok(Value::YearMonth(*m)),
             Value::Text(t) | Value::Char(t) | Value::NText(t) | Value::NChar(t) => {
@@ -2473,6 +2607,9 @@ enum MatchType {
     Boolean,
     Date,
     Timestamp,
+    /// TIMESTAMP WITH TIME ZONE and TIMESTAMP WITH LOCAL TIME ZONE.
+    TimestampTz,
+    TimestampLtz,
     /// 0 for INTERVAL YEAR TO MONTH, 1 for INTERVAL DAY TO SECOND.
     Interval(u8),
     Composite(Family),
@@ -2492,6 +2629,8 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
         Type::Timestamp { .. } => MatchType::Timestamp,
+        Type::TimestampTz { .. } => MatchType::TimestampTz,
+        Type::TimestampLtz { .. } => MatchType::TimestampLtz,
         Type::YearMonth { .. } => MatchType::Interval(0),
         Type::DaySecond { .. } => MatchType::Interval(1),
         Type::Record(r) => MatchType::Composite(Family::Record { id: r.id, shape: r.shape() }),
@@ -2545,34 +2684,60 @@ fn match_type_of_family(f: Family) -> MatchType {
 enum TemporalKind {
     Date,
     Timestamp,
+    /// TIMESTAMP WITH TIME ZONE and TIMESTAMP WITH LOCAL TIME ZONE.
+    TimestampTz,
+    TimestampLtz,
     YearMonth,
     DaySecond,
 }
 
 fn temporal_kind_of(m: &Machine, e: &Expr) -> Option<TemporalKind> {
     match &e.kind {
-        ExprKind::Datetime { timestamp, .. } => Some(if *timestamp { TemporalKind::Timestamp } else { TemporalKind::Date }),
+        ExprKind::Datetime { timestamp, zone, .. } => Some(if !*timestamp {
+            TemporalKind::Date
+        } else if zone.is_some() {
+            TemporalKind::TimestampTz
+        } else {
+            TemporalKind::Timestamp
+        }),
+        ExprKind::AtTimeZone { .. } => Some(TemporalKind::TimestampTz),
+        // The functions of time: CURRENT_TIMESTAMP and SYSTIMESTAMP are of TIMESTAMP WITH TIME
+        // ZONE, LOCALTIMESTAMP of TIMESTAMP (measured: EXTRACT(TIMEZONE_HOUR FROM LOCALTIMESTAMP)
+        // is PLS-00656), FROM_TZ of TIMESTAMP WITH TIME ZONE and SYS_EXTRACT_UTC of TIMESTAMP
+        // (SQL Language Reference 23, ch. 7).
+        ExprKind::Name(n) | ExprKind::Call { name: n, .. } if sql_function(m, n).is_some() => match sql_function(m, n)?.0 {
+            "CURRENT_TIMESTAMP" | "SYSTIMESTAMP" => Some(TemporalKind::TimestampTz),
+            "LOCALTIMESTAMP" => Some(TemporalKind::Timestamp),
+            _ => None,
+        },
+        ExprKind::Call { name, .. } if m.find(name).is_none() && matches!(name.as_slice(), [one] if one.text == "FROM_TZ") => Some(TemporalKind::TimestampTz),
+        ExprKind::Call { name, .. } if m.find(name).is_none() && matches!(name.as_slice(), [one] if one.text == "SYS_EXTRACT_UTC") => Some(TemporalKind::Timestamp),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(TemporalKind::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(TemporalKind::DaySecond),
         ExprKind::Binary { op, left, right, .. } => {
             use Binary::{Divide, Minus, Plus, Times};
             use TemporalKind::*;
             let (l, r) = (temporal_kind_of(m, left), temporal_kind_of(m, right));
+            let dt = |k: TemporalKind| matches!(k, Date | Timestamp | TimestampTz | TimestampLtz);
             match (op, l, r) {
-                (Plus, Some(Date | Timestamp), None) | (Plus, None, Some(Date | Timestamp)) => Some(Date),
-                (Minus, Some(Date | Timestamp), None) => Some(Date),
+                (Plus, Some(a), None) | (Plus, None, Some(a)) if dt(a) => Some(Date),
+                (Minus, Some(a), None) if dt(a) => Some(Date),
                 (Plus, Some(a), Some(b)) => match (a, b) {
                     (Date, YearMonth | DaySecond) | (YearMonth | DaySecond, Date) => Some(Date),
                     (Timestamp, YearMonth | DaySecond) | (YearMonth | DaySecond, Timestamp) => Some(Timestamp),
+                    (TimestampTz, YearMonth | DaySecond) | (YearMonth | DaySecond, TimestampTz) => Some(TimestampTz),
+                    (TimestampLtz, YearMonth | DaySecond) | (YearMonth | DaySecond, TimestampLtz) => Some(TimestampLtz),
                     (YearMonth, YearMonth) => Some(YearMonth),
                     (DaySecond, DaySecond) => Some(DaySecond),
                     _ => None,
                 },
                 (Minus, Some(a), Some(b)) => match (a, b) {
                     (Date, Date) => None,
-                    (Timestamp | Date, Timestamp | Date) => Some(DaySecond),
+                    (x, y) if dt(x) && dt(y) => Some(DaySecond),
                     (Date, YearMonth | DaySecond) => Some(Date),
                     (Timestamp, YearMonth | DaySecond) => Some(Timestamp),
+                    (TimestampTz, YearMonth | DaySecond) => Some(TimestampTz),
+                    (TimestampLtz, YearMonth | DaySecond) => Some(TimestampLtz),
                     (YearMonth, YearMonth) => Some(YearMonth),
                     (DaySecond, DaySecond) => Some(DaySecond),
                     _ => None,
@@ -2586,6 +2751,8 @@ fn temporal_kind_of(m: &Machine, e: &Expr) -> Option<TemporalKind> {
             match ty {
                 Type::Date => Some(TemporalKind::Date),
                 Type::Timestamp { .. } => Some(TemporalKind::Timestamp),
+                Type::TimestampTz { .. } => Some(TemporalKind::TimestampTz),
+                Type::TimestampLtz { .. } => Some(TemporalKind::TimestampLtz),
                 Type::YearMonth { .. } => Some(TemporalKind::YearMonth),
                 Type::DaySecond { .. } => Some(TemporalKind::DaySecond),
                 _ => None,
@@ -2598,6 +2765,9 @@ fn extract_field_available(kind: TemporalKind, field: &str) -> bool {
     match kind {
         TemporalKind::Date => matches!(field, "YEAR" | "MONTH" | "DAY"),
         TemporalKind::Timestamp => matches!(field, "YEAR" | "MONTH" | "DAY" | "HOUR" | "MINUTE" | "SECOND"),
+        TemporalKind::TimestampTz | TemporalKind::TimestampLtz => {
+            matches!(field, "YEAR" | "MONTH" | "DAY" | "HOUR" | "MINUTE" | "SECOND" | "TIMEZONE_HOUR" | "TIMEZONE_MINUTE" | "TIMEZONE_REGION" | "TIMEZONE_ABBR")
+        }
         TemporalKind::YearMonth => matches!(field, "YEAR" | "MONTH"),
         TemporalKind::DaySecond => matches!(field, "DAY" | "HOUR" | "MINUTE" | "SECOND"),
     }
@@ -2617,15 +2787,18 @@ fn match_type_of_expr(m: &Machine, e: &Expr) -> MatchType {
         }
         ExprKind::Text(_) => MatchType::Text,
         ExprKind::Boolean(_) => MatchType::Boolean,
-        ExprKind::Datetime { timestamp, .. } => {
-            if *timestamp {
-                MatchType::Timestamp
-            } else {
+        ExprKind::Datetime { timestamp, zone, .. } => {
+            if !*timestamp {
                 MatchType::Date
+            } else if zone.is_some() {
+                MatchType::TimestampTz
+            } else {
+                MatchType::Timestamp
             }
         }
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => MatchType::Interval(0),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => MatchType::Interval(1),
+        ExprKind::AtTimeZone { .. } => MatchType::TimestampTz,
         ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| match_type_of_type(&t)).unwrap_or(MatchType::Other),
         ExprKind::Bind(b) => match_type_of_type(&m.variable(m.bind(b)).data_type),
         ExprKind::Name(n) => match m.find(n) {
@@ -2665,12 +2838,18 @@ fn match_rank(actual: MatchType, param: MatchType) -> Option<u8> {
         (Number, PlsInteger) => Some(1),
         (Number, Text) => Some(2),
         (Text, Text) => Some(0),
-        (Text, Number | Date | Timestamp) => Some(1),
+        (Text, Number | Date | Timestamp | TimestampTz | TimestampLtz) => Some(1),
         (Text, Interval(_)) => Some(2),
         (Date, Date) => Some(0),
-        (Date, Timestamp | Text) => Some(1),
+        (Date, Timestamp | TimestampTz | TimestampLtz | Text) => Some(1),
         (Timestamp, Timestamp) => Some(0),
-        (Timestamp, Date | Text) => Some(1),
+        (Timestamp, Date | Text | TimestampTz | TimestampLtz) => Some(1),
+        (TimestampTz, TimestampTz) => Some(0),
+        (TimestampTz, TimestampLtz) => Some(1),
+        (TimestampTz, Timestamp | Date | Text) => Some(1),
+        (TimestampLtz, TimestampLtz) => Some(0),
+        (TimestampLtz, TimestampTz) => Some(1),
+        (TimestampLtz, Timestamp | Date | Text) => Some(1),
         (Boolean, Boolean) => Some(0),
         (Interval(x), Interval(y)) if x == y => Some(0),
         (Composite(f), Composite(g)) if f == g => Some(0),
@@ -3985,7 +4164,10 @@ impl<'a> Checker<'_, '_, 'a> {
                 } else if let Some((f, _)) = sql_function(self.m, name) {
                     let wrong = match f {
                         "SQLCODE" => true,
-                        _ => arguments.len() != 1 || family_of(self.m, &arguments[0]) == Some(Family::Boolean),
+                        "SQLERRM" => arguments.len() != 1 || family_of(self.m, &arguments[0]) == Some(Family::Boolean),
+                        // The niladic functions of time take no argument (measured on Oracle Database
+                        // Free 23.26.4: CURRENT_TIMESTAMP(3) is PLS-00306 at its name in PL/SQL).
+                        _ => !arguments.is_empty(),
                     };
                     if wrong {
                         self.errors.push(Compiled { at: name[0].at, pls: 306, message: format!("wrong number or types of arguments in call to '{f}'"), then: then.clone() });
@@ -4198,6 +4380,34 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
             },
+            // value AT TIME ZONE zone (SQL Language Reference 23, "Datetime Expressions"): of a
+            // datetime and a zone which is no BOOLEAN; measured on Oracle Database Free 23.26.4:
+            // 1 AT TIME ZONE '+01:00' and ... AT TIME ZONE TRUE are PLS-00306 "wrong number or
+            // types of arguments in call to 'SYS_AT_TIME_ZONE'", a text is PLS-00307 "too many
+            // declarations of 'SYS_AT_TIME_ZONE' match this call", at the expression; NULL AT TIME
+            // ZONE '+01:00' compiles and is NULL.
+            ExprKind::AtTimeZone { value, zone } => {
+                let (pls, message) = match family_of(self.m, value) {
+                    Some(Family::Datetime) | None => (0, String::new()),
+                    Some(Family::Text) => (307, "too many declarations of 'SYS_AT_TIME_ZONE' match this call".to_string()),
+                    Some(_) => (306, "wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'".to_string()),
+                };
+                let zone_bad = zone.as_deref().is_some_and(|z| family_of(self.m, z) == Some(Family::Boolean));
+                let (pls, message) = if pls != 0 {
+                    (pls, message)
+                } else if zone_bad {
+                    (306, "wrong number or types of arguments in call to 'SYS_AT_TIME_ZONE'".to_string())
+                } else {
+                    (0, String::new())
+                };
+                if pls != 0 {
+                    self.errors.push(Compiled { at: value.at, pls, message, then: then.clone() });
+                }
+                self.op_types(value, then.clone());
+                if let Some(z) = zone {
+                    self.op_types(z, then);
+                }
+            }
             ExprKind::Extract { field, value } => {
                 self.op_types(value, then.clone());
                 let name = field.text.to_ascii_uppercase();
@@ -6161,7 +6371,56 @@ fn datetime_value(dt: DateTime, timestamp: bool, at: Pos) -> Done<Value> {
     let dt = dt.checked().map_err(|e| outside(e, at))?;
     // A TIMESTAMP which no variable holds keeps nine digits of its fraction (measured: TO_CHAR of
     // a TIMESTAMP literal with FF writes nine).
-    Ok(if timestamp { Value::Timestamp(dt) } else { Value::Date(dt) })
+    Ok(if timestamp { Value::Timestamp(Stamp::plain(dt)) } else { Value::Date(dt) })
+}
+
+/// The time zone of the session, in minutes from UTC, or the refusal of a region.
+fn session_zone() -> Result<i32, Stop> {
+    zones::session().offset.map_err(|why| not_yet(&why))
+}
+
+/// The instant in UTC of a TIMESTAMP: for WITH LOCAL TIME ZONE it is its value; for WITH TIME ZONE
+/// the wall clock of its offset; for TIMESTAMP the wall clock of the session's time zone (measured
+/// on Oracle Database Free 23.26.4: comparing a TIMESTAMP with a TIMESTAMP WITH TIME ZONE takes
+/// the session's zone, and SYS_EXTRACT_UTC of a TIMESTAMP too).
+fn stamp_utc(st: &Stamp) -> Result<DateTime, Stop> {
+    match st.zone {
+        Zone::Local => Ok(st.at),
+        Zone::Offset(o) => Ok(zones::to_utc(st.at, o)),
+        Zone::None => Ok(zones::to_utc(st.at, session_zone()?)),
+    }
+}
+
+/// The wall clock of a TIMESTAMP as it shows: its own, or in the session's time zone for
+/// WITH LOCAL TIME ZONE; and what writes its time zone.
+fn stamp_wall(st: &Stamp) -> Result<(DateTime, convert::ZoneFormat), Stop> {
+    match st.zone {
+        Zone::None => Ok((st.at, convert::ZoneFormat::Plain)),
+        Zone::Offset(o) => Ok((st.at, convert::ZoneFormat::Offset(o))),
+        Zone::Local => {
+            let s = session_zone()?;
+            Ok((zones::from_utc(st.at, s), convert::ZoneFormat::Local(s)))
+        }
+    }
+}
+
+/// A TIMESTAMP as the conversion to text writes it: with the default format of its kind, the
+/// session's zone for WITH LOCAL TIME ZONE, and with the digits of its fraction.
+fn stamp_text(st: &Stamp, at: Pos) -> Done<String> {
+    let nls = Nls::default();
+    let (wall, zf) = stamp_wall(st)?;
+    let fmt = match st.zone {
+        Zone::Offset(_) => convert::DEFAULT_TIMESTAMP_TZ_FORMAT,
+        _ => convert::DEFAULT_TIMESTAMP_FORMAT,
+    };
+    convert::format_datetime_zone(&wall, fmt, Some(st.digits), &nls, zf).map_err(|l| lost(l, at))
+}
+
+/// A TIMESTAMP of an expression whose value is a wall clock (an interval added or months): nine
+/// digits of the fraction (measured: a TIMESTAMP(3) plus an interval writes nine).
+fn stamp_value(st: Stamp, at: Pos) -> Done<Value> {
+    let _ = st.at.checked().map_err(|e| outside(e, at))?;
+    Ok(Value::Timestamp(st))
 }
 
 fn numeric(v: &Value) -> Option<Number> {
@@ -6197,6 +6456,12 @@ fn seconds_value(sign: i64, sec: u32, nanos: i64) -> Value {
 /// EXTRACT(field FROM value) (SQL Language Reference 23, ch. 7, EXTRACT; measured on Oracle
 /// Database Free 23.26.4: a negative interval has every field negative, and SECOND keeps the
 /// fraction of a second).
+/// EXTRACT(field FROM value). Measured on Oracle Database Free 23.26.4: of a TIMESTAMP WITH TIME
+/// ZONE the fields YEAR to SECOND are those of the instant in UTC (a value of 2024-03-01 01:30
+/// +05:30 has month 2, day 29 and hour 20), EXTRACT(TIMEZONE_HOUR FROM it) is the hours of its
+/// own offset with the sign (-3 and -30 for -03:30), and TIMEZONE_REGION and TIMEZONE_ABBR are
+/// UNKNOWN and UNK; of a TIMESTAMP WITH LOCAL TIME ZONE they are those of the session's zone,
+/// whose offset TIMEZONE_HOUR and TIMEZONE_MINUTE are.
 fn extract_value(field: &str, value: Value, _at: Pos) -> Done<Value> {
     if value.is_null_like() {
         return Ok(Value::Null);
@@ -6213,9 +6478,17 @@ fn extract_value(field: &str, value: Value, _at: Pos) -> Done<Value> {
                 _ => Err(not_yet("this field of EXTRACT from a DATE")),
             }
         }
-        Value::Timestamp(d) => {
-            let (y, m, day) = d.ymd();
-            let (h, mi, s, ns) = d.hmsn();
+        Value::Timestamp(st) => {
+            let (wall, offset) = match st.zone {
+                Zone::None => (st.at, None),
+                Zone::Offset(o) => (zones::to_utc(st.at, o), Some(o)),
+                Zone::Local => {
+                    let s = session_zone()?;
+                    (zones::from_utc(st.at, s), Some(s))
+                }
+            };
+            let (y, m, day) = wall.ymd();
+            let (h, mi, s, ns) = wall.hmsn();
             match field.as_str() {
                 "YEAR" => Ok(number(y.to_string())),
                 "MONTH" => Ok(number(m.to_string())),
@@ -6223,6 +6496,16 @@ fn extract_value(field: &str, value: Value, _at: Pos) -> Done<Value> {
                 "HOUR" => Ok(number(h.to_string())),
                 "MINUTE" => Ok(number(mi.to_string())),
                 "SECOND" => Ok(seconds_value(1, s, ns)),
+                "TIMEZONE_HOUR" => match offset {
+                    Some(o) => Ok(number((if o < 0 { -1 } else { 1 } * (o.abs() / 60) as i64).to_string())),
+                    None => Err(not_yet("TIMEZONE_HOUR of a TIMESTAMP without a time zone")),
+                },
+                "TIMEZONE_MINUTE" => match offset {
+                    Some(o) => Ok(number((if o < 0 { -1 } else { 1 } * (o.abs() % 60) as i64).to_string())),
+                    None => Err(not_yet("TIMEZONE_MINUTE of a TIMESTAMP without a time zone")),
+                },
+                "TIMEZONE_REGION" => Ok(Value::text("UNKNOWN".into())),
+                "TIMEZONE_ABBR" => Ok(Value::text("UNK".into())),
                 _ => Err(not_yet("this field of EXTRACT from a TIMESTAMP")),
             }
         }
@@ -6260,6 +6543,21 @@ fn extract_value(field: &str, value: Value, _at: Pos) -> Done<Value> {
     }
 }
 
+/// Whether a DATE or a TIMESTAMP has no time zone of its own: the session's offset cancels
+/// between two of them.
+fn is_plain_dt(v: &Value) -> bool {
+    matches!(v, Value::Date(_)) || matches!(v, Value::Timestamp(Stamp { zone: Zone::None, .. }))
+}
+
+/// The instant in UTC of a DATE or a TIMESTAMP: a DATE in the session's time zone.
+fn datetime_utc(v: &Value) -> Result<DateTime, Stop> {
+    match v {
+        Value::Date(d) => Ok(zones::to_utc(*d, session_zone()?)),
+        Value::Timestamp(st) => stamp_utc(st),
+        _ => Err(Stop::Refused("a value which is no DATE or TIMESTAMP".into())),
+    }
+}
+
 /// The arithmetic of datetimes and intervals, by Table 2-5 of the SQL Language Reference 23
 /// (2-23): `None` if neither operand is one.
 fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done<Value>> {
@@ -6274,11 +6572,12 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
         match (op, x, y) {
             // A number of days, to the nearest second; a TIMESTAMP is a DATE first and loses the
             // fraction of its second, and the result is a DATE ("Oracle internally converts
-            // timestamp values to date values", 2-22).
+            // timestamp values to date values", 2-22). Measured: a TIMESTAMP WITH TIME ZONE of
+            // 10-MAR-24 01:30 +05:30 plus 1 is 11-MAR-24, its wall date (11-MAR-24).
             // A BINARY_FLOAT or a BINARY_DOUBLE is a NUMBER first (measured: DATE + 1.5d is 12:00
             // of the next day, DATE + 0.1d two hours and 24 minutes, and NaN is ORA-06502, an
             // infinity or too many days ORA-01841).
-            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), n) | (Binary::Plus, n, Date(d) | Timestamp(d)) if numeric(n).is_some() || binary::is_binary(n) => {
+            (Binary::Plus | Binary::Minus, Date(_) | Timestamp(_), n) | (Binary::Plus, n, Date(_) | Timestamp(_)) if numeric(n).is_some() || binary::is_binary(n) => {
                 let days = match n {
                     Value::Float(_) | Value::Double(_) => {
                         let x = binary::as_double(n, at)?;
@@ -6294,25 +6593,80 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
                 };
                 let seconds = days_as_seconds(&days).ok_or_else(|| outside(crate::datetime::Outside::Year, at))?;
                 let seconds = if minus { -seconds } else { seconds };
-                datetime_value(DateTime::from_instant(d.whole_seconds().instant() + seconds * NANOS_PER_SECOND), false, at)
+                let wall = match (x, y) {
+                    (Date(d), _) | (_, Date(d)) => *d,
+                    (Timestamp(st), _) | (_, Timestamp(st)) => cast_wall(st)?,
+                    _ => unreachable!(),
+                };
+                datetime_value(DateTime::from_instant(wall.whole_seconds().instant() + seconds * NANOS_PER_SECOND), false, at)
             }
             (Binary::Minus, Date(a), Date(b)) => Ok(Value::Number(nanos_as_days(a.instant() - b.instant()))),
-            (Binary::Minus, Date(a) | Timestamp(a), Date(b) | Timestamp(b)) => Ok(DaySecond(a.instant() - b.instant())),
-            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), YearMonth(m)) | (Binary::Plus, YearMonth(m), Date(d) | Timestamp(d)) => {
-                let m = if minus { -m } else { *m };
-                let moved = d.plus_months(m).map_err(|e| match e {
-                    crate::datetime::Months::NotInMonth => raised(1839, "ORA-01839: date not valid for month specified", at),
-                    crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence.md)"),
-                })?;
-                datetime_value(moved, matches!(x, Timestamp(..)) || matches!(y, Timestamp(..)), at)
+            // A DATE or TIMESTAMP minus a DATE or TIMESTAMP: the wall clocks when neither has an
+            // offset (the session's cancels between them), the instants otherwise.
+            (Binary::Minus, a, b) if is_plain_dt(a) && is_plain_dt(b) => {
+                let at_of = |v: &Value| match v {
+                    Date(d) => d.instant(),
+                    Timestamp(st) => st.at.instant(),
+                    _ => unreachable!(),
+                };
+                Ok(DaySecond(at_of(a) - at_of(b)))
             }
-            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), DaySecond(n)) | (Binary::Plus, DaySecond(n), Date(d) | Timestamp(d)) => {
-                let timestamp = matches!(x, Timestamp(..)) || matches!(y, Timestamp(..));
-                if !timestamp && n % NANOS_PER_SECOND != 0 {
-                    return Err(not_yet("a DATE and an interval with a fraction of a second, whose DATE no page tells"));
+            (Binary::Minus, a, b) if matches!(a, Date(_) | Timestamp(_)) && matches!(b, Date(_) | Timestamp(_)) => {
+                Ok(DaySecond(datetime_utc(a)?.instant() - datetime_utc(b)?.instant()))
+            }
+            (Binary::Plus | Binary::Minus, Date(_) | Timestamp(_), YearMonth(m)) | (Binary::Plus, YearMonth(m), Date(_) | Timestamp(_)) => {
+                let m = if minus { -m } else { *m };
+                let move_months = |d: DateTime| {
+                    d.plus_months(m).map_err(|e| match e {
+                        crate::datetime::Months::NotInMonth => raised(1839, "ORA-01839: date not valid for month specified", at),
+                        crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence.md)"),
+                    })
+                };
+                let stamp = match (x, y) {
+                    (Timestamp(st), _) | (_, Timestamp(st)) => Some(*st),
+                    _ => None,
+                };
+                match stamp {
+                    None => {
+                        let d = match (x, y) {
+                            (Date(d), _) | (_, Date(d)) => *d,
+                            _ => unreachable!(),
+                        };
+                        datetime_value(move_months(d)?, false, at)
+                    }
+                    // A TIMESTAMP keeps its zone; WITH LOCAL TIME ZONE adds the months to its
+                    // session's wall clock.
+                    Some(st) => match st.zone {
+                        Zone::None | Zone::Offset(_) => stamp_value(Stamp { at: move_months(st.at)?, zone: st.zone, digits: 9 }, at),
+                        Zone::Local => {
+                            let s = session_zone()?;
+                            let moved = move_months(zones::from_utc(st.at, s))?;
+                            stamp_value(Stamp { at: zones::to_utc(moved, s), zone: Zone::Local, digits: 9 }, at)
+                        }
+                    },
                 }
+            }
+            (Binary::Plus | Binary::Minus, Date(_) | Timestamp(_), DaySecond(n)) | (Binary::Plus, DaySecond(n), Date(_) | Timestamp(_)) => {
                 let n = if minus { -n } else { *n };
-                datetime_value(DateTime::from_instant(d.instant() + n), timestamp, at)
+                let stamp = match (x, y) {
+                    (Timestamp(st), _) | (_, Timestamp(st)) => Some(*st),
+                    _ => None,
+                };
+                match stamp {
+                    None => {
+                        if n % NANOS_PER_SECOND != 0 {
+                            return Err(not_yet("a DATE and an interval with a fraction of a second, whose DATE no page tells"));
+                        }
+                        let d = match (x, y) {
+                            (Date(d), _) | (_, Date(d)) => *d,
+                            _ => unreachable!(),
+                        };
+                        datetime_value(DateTime::from_instant(d.instant() + n), false, at)
+                    }
+                    // A TIMESTAMP keeps its zone, and the result has nine digits of its fraction
+                    // (measured: a TIMESTAMP(3) plus INTERVAL '1' SECOND writes nine).
+                    Some(st) => stamp_value(Stamp { at: DateTime::from_instant(st.at.instant() + n), zone: st.zone, digits: 9 }, at),
+                }
             }
             (Binary::Plus | Binary::Minus, YearMonth(a), YearMonth(b)) => Ok(YearMonth(if minus { a - b } else { a + b })),
             (Binary::Plus | Binary::Minus, DaySecond(a), DaySecond(b)) => Ok(DaySecond(if minus { a - b } else { a + b })),
@@ -6469,6 +6823,12 @@ fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
     let nls = Nls::default();
     match other {
         Value::Number(_) | Value::Integer(..) => Some(convert::parse_number(t, &nls).map(Value::Number).map_err(|l| lost(l, at))),
+        // A text compared with a TIMESTAMP WITH TIME ZONE is read with its default format
+        // (measured: TIMESTAMP '2024-01-01 00:00:00 +01:00' = '01-JAN-24 12.00.00.000000 AM +01:00').
+        Value::Timestamp(st) if matches!(st.zone, Zone::Offset(_)) => Some(parse_tz_text(t, at).map(|(d, offset)| Value::Timestamp(Stamp { at: d, zone: Zone::Offset(offset), digits: 9 }))),
+        // A text compared with a TIMESTAMP WITH LOCAL TIME ZONE is read as one (measured: l =
+        // '10-MAR-24 03.30.00.000000 AM' is TRUE in a session at +02:00 for l of 01:30 UTC).
+        Value::Timestamp(Stamp { zone: Zone::Local, .. }) => Some(parse_ltz_text(t, at).map(|utc| Value::Timestamp(Stamp { at: utc, zone: Zone::Local, digits: 9 }))),
         Value::Date(_) | Value::Timestamp(..) => {
             Some(convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at)))
         }
@@ -6499,9 +6859,21 @@ fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
         (Value::Integer(a, _), Value::Integer(b, _)) => a.cmp(b),
         // TRUE is greater than FALSE (LR 23, BOOLEAN Comparisons, 3-39).
         (Value::Boolean(a), Value::Boolean(b)) => a.cmp(b),
-        // A DATE and a TIMESTAMP by the instant which they are (measured: DATE '2024-01-31' =
-        // TIMESTAMP '2024-01-31 00:00:00').
-        (Value::Date(a) | Value::Timestamp(a), Value::Date(b) | Value::Timestamp(b)) => a.cmp(b),
+        // A DATE, a TIMESTAMP, a TIMESTAMP WITH TIME ZONE and a TIMESTAMP WITH LOCAL TIME ZONE
+        // by the instant which they are (measured: DATE '2024-01-31' = TIMESTAMP '2024-01-31
+        // 00:00:00'; TIMESTAMP '2024-03-09 22:00:00' = TIMESTAMP '2024-03-09 22:00:00 +05:30'
+        // with the session at +02:00; the session's offset cancels between two which have none).
+        (a, b) if is_plain_dt(a) && is_plain_dt(b) => {
+            let at_of = |v: &Value| match v {
+                Value::Date(d) => d.instant(),
+                Value::Timestamp(st) => st.at.instant(),
+                _ => unreachable!(),
+            };
+            at_of(x).cmp(&at_of(y))
+        }
+        (Value::Date(_) | Value::Timestamp(_), Value::Date(_) | Value::Timestamp(_)) => {
+            datetime_utc(x)?.instant().cmp(&datetime_utc(y)?.instant())
+        }
         (Value::YearMonth(a), Value::YearMonth(b)) => a.cmp(b),
         (Value::DaySecond(a), Value::DaySecond(b)) => a.cmp(b),
         (x, y) if x.text_of().is_some() && y.text_of().is_some() => {
@@ -6610,7 +6982,7 @@ fn as_text(v: &Value, at: Pos) -> Done<String> {
         Value::Integer(i, _) => i.to_string(),
         Value::Float(_) | Value::Double(_) => binary::text_form(v).expect("a BINARY_FLOAT or BINARY_DOUBLE"),
         Value::Date(d) => convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &nls).map_err(|l| lost(l, at))?,
-        Value::Timestamp(d) => convert::format_datetime(d, convert::DEFAULT_TIMESTAMP_FORMAT, Some(9), &nls).map_err(|l| lost(l, at))?,
+        Value::Timestamp(st) => stamp_text(st, at)?,
         Value::YearMonth(m) => convert::format_interval(crate::datetime::Interval::YearMonth(*m)),
         Value::DaySecond(n) => convert::format_interval(crate::datetime::Interval::DaySecond(*n)),
         Value::Null => String::new(),
@@ -6789,11 +7161,60 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         }
         (Type::Boolean, v @ Value::Boolean(_)) => Ok(v),
         (Type::RefCursor { .. }, v @ Value::Cursor(_)) => Ok(v),
-        // A TIMESTAMP into a DATE loses the fraction of its second.
-        (Type::Date, Value::Date(d) | Value::Timestamp(d)) => Ok(Value::Date(d.whole_seconds())),
-        (Type::Timestamp { precision }, Value::Date(d) | Value::Timestamp(d)) => {
+        // A TIMESTAMP into a DATE loses the fraction of its second, and takes the wall clock: of
+        // its own offset, or of the session's zone for WITH LOCAL TIME ZONE (measured on Oracle
+        // Database Free 23.26.4).
+        (Type::Date, Value::Date(d)) => Ok(Value::Date(d.whole_seconds())),
+        (Type::Date, Value::Timestamp(st)) => Ok(Value::Date(cast_wall(&st)?.whole_seconds())),
+        // A TIMESTAMP takes the wall clock, and keeps the digits of its precision (measured: t
+        // TIMESTAMP := a TIMESTAMP WITH TIME ZONE of +05:30 is its wall clock; a TIMESTAMP(3)
+        // variable writes three digits).
+        (Type::Timestamp { precision }, Value::Date(d)) => {
             let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
-            Ok(Value::Timestamp(d))
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::None, digits: *precision }))
+        }
+        (Type::Timestamp { precision }, Value::Timestamp(st)) => {
+            let d = cast_wall(&st)?.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::None, digits: *precision }))
+        }
+        // A TIMESTAMP WITH TIME ZONE takes the session's zone from a DATE or a TIMESTAMP, keeps
+        // its own, and from WITH LOCAL TIME ZONE takes the session's (measured).
+        (Type::TimestampTz { precision }, Value::Date(d)) => {
+            let offset = session_zone()?;
+            let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Offset(offset), digits: *precision }))
+        }
+        (Type::TimestampTz { precision }, Value::Timestamp(st)) => {
+            let (wall, offset) = match st.zone {
+                Zone::None => (st.at, session_zone()?),
+                Zone::Offset(o) => (st.at, o),
+                Zone::Local => {
+                    let s = session_zone()?;
+                    (zones::from_utc(st.at, s), s)
+                }
+            };
+            let d = wall.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Offset(offset), digits: *precision }))
+        }
+        (Type::TimestampTz { precision }, v) if v.text_of().is_some() => {
+            let (d, offset) = parse_tz_text(v.text_of().unwrap_or_default(), at)?;
+            let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Offset(offset), digits: *precision }))
+        }
+        // A TIMESTAMP WITH LOCAL TIME ZONE keeps the instant in UTC, from the session's zone for
+        // a DATE or a TIMESTAMP, from its offset for WITH TIME ZONE (measured: w := a of +05:30
+        // shows in the session's zone; w := TIMESTAMP '2024-03-10 01:30:00' is 01:30 UTC).
+        (Type::TimestampLtz { precision }, Value::Date(d)) => {
+            let d = zones::to_utc(d, session_zone()?).rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Local, digits: *precision }))
+        }
+        (Type::TimestampLtz { precision }, Value::Timestamp(st)) => {
+            let d = stamp_utc(&st)?.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Local, digits: *precision }))
+        }
+        (Type::TimestampLtz { precision }, v) if v.text_of().is_some() => {
+            let d = parse_ltz_text(v.text_of().unwrap_or_default(), at)?.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::Local, digits: *precision }))
         }
         // With the default date format DD-MON-RR (the session's NLS_DATE_FORMAT), and for a
         // TIMESTAMP DD-MON-RR HH.MI.SSXFF AM (measured: D := '31-JAN-24').
@@ -6804,7 +7225,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         (Type::Timestamp { precision }, v) if v.text_of().is_some() => {
             let d = convert::parse_datetime(v.text_of().unwrap_or_default(), convert::DEFAULT_TIMESTAMP_FORMAT, &nls).map_err(|l| lost(l, at))?;
             let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
-            Ok(Value::Timestamp(d))
+            Ok(Value::Timestamp(Stamp { at: d, zone: Zone::None, digits: *precision }))
         }
         // Too many years or days for the precision of the variable: ORA-01873 (measured:
         // INTERVAL YEAR TO MONTH := INTERVAL '123' YEAR; SQL Language Reference 23, 2-20).
@@ -6828,7 +7249,40 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
     }
 }
 
+/// The current instant, as the clock of the machine gives it.
+fn now_utc() -> DateTime {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as i128).unwrap_or(0);
+    DateTime::from_instant(nanos)
+}
+
+/// The value of a niladic function of time (measured on Oracle Database Free 23.26.4: of a new
+/// session SESSIONTIMEZONE and DBTIMEZONE are +00:00; CURRENT_TIMESTAMP is in the session's
+/// time zone, LOCALTIMESTAMP without one, SYSTIMESTAMP in the database's, all with nine digits
+/// of their fraction).
 impl Machine<'_> {
+    fn sql_function_value(&mut self, f: &str) -> Done<Value> {
+        match f {
+            "SESSIONTIMEZONE" => Ok(Value::text(zones::session().text)),
+            "DBTIMEZONE" => Ok(Value::text(zones::database().text)),
+            "CURRENT_TIMESTAMP" => {
+                let o = session_zone()?;
+                let utc = now_utc();
+                stamp_value(Stamp { at: zones::from_utc(utc, o), zone: Zone::Offset(o), digits: 9 }, Pos::default())
+            }
+            "LOCALTIMESTAMP" => {
+                let o = session_zone()?;
+                let utc = now_utc();
+                stamp_value(Stamp { at: zones::from_utc(utc, o), zone: Zone::None, digits: 9 }, Pos::default())
+            }
+            "SYSTIMESTAMP" => {
+                let o = zones::database().offset.map_err(|why| not_yet(&why))?;
+                let utc = now_utc();
+                stamp_value(Stamp { at: zones::from_utc(utc, o), zone: Zone::Offset(o), digits: 9 }, Pos::default())
+            }
+            _ => Err(Stop::Refused("a function of SQL which the compilation refuses".into())),
+        }
+    }
+
     fn value(&mut self, e: &Expr) -> Done<Value> {
         // A part of a record or a collection, a collection method, a constructor.
         if let Some(v) = self.composite_value(e) {
@@ -6851,7 +7305,37 @@ impl Machine<'_> {
             // A text literal is a CHAR for comparisons (SQL Language Reference 23, Text Literals,
             // 2-62): blank-padded against another CHAR, and not against a VARCHAR2.
             ExprKind::Text(t) => Value::Char(t.clone()),
-            ExprKind::Datetime { value, timestamp } => datetime_value(*value, *timestamp, e.at)?,
+            ExprKind::Datetime { value, timestamp, zone } => match zone {
+                Some(o) if *timestamp => {
+                    let dt = value.checked().map_err(|err| outside(err, e.at))?;
+                    Value::Timestamp(Stamp { at: dt, zone: Zone::Offset(*o), digits: 9 })
+                }
+                _ => datetime_value(*value, *timestamp, e.at)?,
+            },
+            // value AT TIME ZONE zone, or AT LOCAL: a TIMESTAMP WITH TIME ZONE in that zone whose
+            // instant is that of the value, a TIMESTAMP or a DATE being in the session's zone and
+            // WITH LOCAL TIME ZONE in UTC (measured on Oracle Database Free 23.26.4).
+            ExprKind::AtTimeZone { value, zone } => {
+                let target = match zone {
+                    None => session_zone()?,
+                    Some(z) => {
+                        let zv = self.value(z)?;
+                        if zv.is_null_like() {
+                            return Ok(Value::Null);
+                        }
+                        at_zone_offset(&zv)?
+                    }
+                };
+                let v = self.value(value)?;
+                if v.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let utc = match &v {
+                    Value::Date(_) | Value::Timestamp(_) => datetime_utc(&v)?,
+                    _ => return Err(Stop::Refused("a value which is no datetime AT TIME ZONE, which the compilation refuses".into())),
+                };
+                stamp_value(Stamp { at: zones::from_utc(utc, target), zone: Zone::Offset(target), digits: 9 }, e.at)?
+            }
             ExprKind::Interval(crate::datetime::Interval::YearMonth(m)) => Value::YearMonth(*m),
             ExprKind::Interval(crate::datetime::Interval::DaySecond(n)) => Value::DaySecond(*n),
             ExprKind::Extract { field, value } => extract_value(&field.text, self.value(value)?, e.at)?,
@@ -6869,7 +7353,8 @@ impl Machine<'_> {
                     Some(("SQLCODE", _)) => Value::Number(Number::from_i32(self.handling.last().map_or(0, |r| r.sqlcode))),
                     // The constants of BINARY_FLOAT and BINARY_DOUBLE (LR 23, ch. 3, Table 3-1).
                     Some((c, _)) if binary::constant_name(c).is_some() => binary::constant(c).expect("a constant"),
-                    Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), |r| r.sqlerrm(&self.options.version))),
+                    Some(("SQLERRM", _)) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), |r| r.sqlerrm(&self.options.version))),
+                    Some((f, _)) => self.sql_function_value(f)?,
                     None => {
                         let candidates = self.callables(n);
                         if !candidates.is_empty() {
@@ -6900,7 +7385,11 @@ impl Machine<'_> {
                     }
                 },
             },
-            ExprKind::Call { name, arguments } if sql_function(self, name).is_some() => self.sqlerrm_of(&arguments[0])?,
+            ExprKind::Call { name, arguments } if sql_function(self, name).is_some() => match sql_function(self, name) {
+                Some(("SQLERRM", _)) => self.sqlerrm_of(&arguments[0])?,
+                Some((f, _)) => self.sql_function_value(f)?,
+                None => unreachable!(),
+            },
             ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
             // Before the first statement of SQL, NULL but ISOPEN, which is FALSE, as the implicit
             // cursor is closed after each statement (LR 23, 7.2.1; measured).
@@ -7367,15 +7856,23 @@ impl Machine<'_> {
                         let f = fmt.as_deref().unwrap_or(convert::DEFAULT_DATE_FORMAT);
                         Ok(Value::text(convert::format_datetime(d, f, None, &nls).map_err(l)?))
                     }
-                    // FF without digits writes nine digits whatever the precision of the variable
-                    // (measured: TO_CHAR of a TIMESTAMP variable, 123456789 rounded, is 123457000).
-                    Value::Timestamp(d) => {
+                    // Without a format, the digits are those of the precision of the value
+                    // (measured: TO_CHAR of a TIMESTAMP(3) variable writes three, with FF nine:
+                    // FF without digits writes nine digits whatever the precision).
+                    Value::Timestamp(st) => {
                         let nls = match &nls_text {
                             Some(t) => convert::nls_params(t, true).map_err(l)?,
                             None => Nls::default(),
                         };
-                        let f = fmt.as_deref().unwrap_or(convert::DEFAULT_TIMESTAMP_FORMAT);
-                        Ok(Value::text(convert::format_datetime(d, f, Some(9), &nls).map_err(l)?))
+                        let (wall, zf) = stamp_wall(st)?;
+                        let default = match st.zone {
+                            Zone::Offset(_) => convert::DEFAULT_TIMESTAMP_TZ_FORMAT,
+                            _ => convert::DEFAULT_TIMESTAMP_FORMAT,
+                        };
+                        let explicit = fmt.is_some();
+                        let f = fmt.as_deref().unwrap_or(default);
+                        let fraction = if explicit { 9 } else { st.digits };
+                        Ok(Value::text(convert::format_datetime_zone(&wall, f, Some(fraction), &nls, zf).map_err(l)?))
                     }
                     Value::YearMonth(m) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(convert::format_interval(crate::datetime::Interval::YearMonth(*m)))),
                     Value::DaySecond(n) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(convert::format_interval(crate::datetime::Interval::DaySecond(*n)))),
@@ -7688,8 +8185,11 @@ impl Machine<'_> {
                 (_, Value::Null) => None,
                 (BindKind::Number, Value::Number(n)) => Some(n.client_text()),
                 (BindKind::Number, Value::Integer(i, _)) => Some(i.to_string()),
-                (BindKind::Date, Value::Date(d) | Value::Timestamp(d)) => Some(
+                (BindKind::Date, Value::Date(d)) => Some(
                     convert::format_datetime(d, "YYYY-MM-DD HH24:MI:SS", None, &Nls::default()).map_err(|l| lost(l, Pos::default()))?,
+                ),
+                (BindKind::Date, Value::Timestamp(st)) => Some(
+                    convert::format_datetime(&cast_wall(st)?, "YYYY-MM-DD HH24:MI:SS", None, &Nls::default()).map_err(|l| lost(l, Pos::default()))?,
                 ),
                 (BindKind::Boolean, Value::Boolean(b)) => Some(if *b { "TRUE".to_string() } else { "FALSE".to_string() }),
                 (_, Value::YearMonth(m)) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
@@ -10361,6 +10861,15 @@ fn table_element(kind: TableKind) -> Type {
 }
 
 fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, session: &'s mut Session, options: &'s Options) -> Answered<u64> {
+    // The time zones of the session and of the database, for a block which has a word of time
+    // zones: read from the database once, for the conversions, which have no access to it.
+    if zones::needs_zones(text) {
+        let s = sql.session_timezone()?;
+        let d = sql.database_timezone()?;
+        zones::set(zones::Zones::of_texts(&s, &d));
+    } else {
+        zones::set(zones::Zones::unread());
+    }
     let reserved = plsql_reserved(&options.version).0;
     let block = match parse(text, reserved) {
         Ok(b) => b,
@@ -10590,10 +11099,21 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                 convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
                 _ => Failed::Refused("a date into a bind variable".into()),
             })?),
-            Value::Timestamp(d) => Some(convert::format_datetime(d, convert::DEFAULT_TIMESTAMP_FORMAT, Some(9), &Nls::default()).map_err(|l| match l {
-                convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
-                _ => Failed::Refused("a timestamp into a bind variable".into()),
-            })?),
+            Value::Timestamp(st) => {
+                let (wall, zf) = stamp_wall(st).map_err(|s| match s {
+                    Stop::Refused(why) => Failed::Refused(why),
+                    Stop::Raised(r) => Failed::Database { code: r.code, message: r.message },
+                    _ => Failed::Refused("a timestamp with a time zone into a bind variable".into()),
+                })?;
+                let f = match st.zone {
+                    Zone::Offset(_) => convert::DEFAULT_TIMESTAMP_TZ_FORMAT,
+                    _ => convert::DEFAULT_TIMESTAMP_FORMAT,
+                };
+                Some(convert::format_datetime_zone(&wall, f, Some(st.digits), &Nls::default(), zf).map_err(|l| match l {
+                    convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
+                    _ => Failed::Refused("a timestamp into a bind variable".into()),
+                })?)
+            }
             Value::YearMonth(m) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
             Value::DaySecond(n) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
             v @ (Value::Float(_) | Value::Double(_)) => binary::text_form(v),
