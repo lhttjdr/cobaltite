@@ -728,7 +728,32 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 长度为 NULL 是 SYS.DBMS_RANDOM 第 211 行的 ORA-06502 "PL/SQL: value or conversion error"，后面是调用行和 Help 行；长度文本不是数字是在调用处的 ORA-06502 "character to number conversion error"。
 - **SEED** 有两个重载：数字和至多 2000 字节的文本。同一粒种子得到同一序列；`SEED(1.5)` 是 `SEED(2)`（四舍五入）；文本按字符播种。超过 2000 字节的文本是 SYS.DBMS_RANDOM 第 26 行的 ORA-06502 "character string buffer too small"。`INITIALIZE(n)` 播种并与 `SEED(n)` 得到相同序列；`TERMINATE` 之后生成器在下次调用时自行初始化。
 - **编译错误**，均在调用处报 "Statement ignored"：参数个数或类型不对在名字处报 PLS-00306（只有一个参数的 VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）；`SEED(NULL)` 两个重载都匹配，在名字处报 PLS-00307；把 SEED 当函数调用在名字处报 PLS-00222；DBMS_RANDOM 没有的名字在组件处报 PLS-00302。作为语句调用时，VALUE 报 PLS-00306，NORMAL、RANDOM 和 STRING 以其名字报 PLS-00221。表达式中不加括号时，VALUE、NORMAL 和 RANDOM 是它们的值，STRING 在 STRING 处报 PLS-00306，SEED 在 SEED 处报 PLS-00306。
-- **尚未实现，予以拒绝：** UTL_RAW 和 DBMS_LOB（它们的值是 RAW 和 LOB 类型，块里还没有；DBMS_LOB 还需要数据库），以及其他包。
+- **尚未实现，予以拒绝：** UTL_RAW（它的值是 RAW），以及其他包；DBMS_LOB 见下一节。
+
+<a id="plsql-dbms-lob"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 DBMS_LOB
+
+解释器按 PL/SQL Packages and Types Reference 23（"PTR"）的 DBMS_LOB 一章，处理块内部的临时 LOB。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/dbms_lob.toml。
+
+- **块中的 LOB。** CLOB、BLOB、NCLOB 或 BFILE 变量是定位符；未初始化时为 NULL。解释器把内部 LOB 的内容直接放在变量里（BLOB 的字节，CLOB 或 NCLOB 的字符），所以它有的 LOB 是块自己创建的。
+  - CREATETEMPORARY 在 CLOB、BLOB 或 NCLOB 变量中建立空的临时 LOB，替换变量原来的值（即使原来的 LOB 已打开）。cache 是 BOOLEAN：NULL 是 ORA-06502，无详细信息。dur 是 SESSION（10）或 CALL（12），默认 SESSION；其他值在位置 3 报 ORA-21560，dur 为 NULL 报 ORA-06502。
+  - CLOB 或 NCLOB 变量可以把 VARCHAR2 或文本字面量作为临时 LOB 接收（`c := 'abc'`）；BLOB 变量不行（PLS-00382）。
+  - 一个 LOB 变量赋给另一个时，复制它的值、类型（CLOB 和 NCLOB 属于同一种字符类型）以及赋值时的打开状态：打开的 `a` 赋值给 `c` 后 `c` 也是打开的；`b := a` 之后再打开 `a` 或写入 `b` 不影响另一个。BFILE 不能赋值。把 LOB 追加到自己会使其值加倍。
+  - FREETEMPORARY 释放临时 LOB；变量不是 NULL（IS NULL 为 FALSE），其定位符失效，GETLENGTH 和 ISOPEN 报 ORA-22275，再次 FREETEMPORARY 什么也不做。
+  - 过程收到 NULL 定位符时引发 ORA-06502，详细信息是 "invalid LOB locator specified: ORA-22275"；函数收到 NULL 定位符时返回 NULL，但 ISOPEN(NULL) 是同样的 ORA-06502（实测）。块无法创建 BFILE 定位符，BFILE 的函数返回 NULL。
+- **子程序。** 长度、偏移和数量对 BLOB 是字节，对 CLOB 和 NCLOB 是字符；偏移从 1 开始；过程的数值参数为 NULL 时报 ORA-06502，无详细信息。
+  - GETLENGTH 返回长度（空临时 LOB 为 0）；ISOPEN 返回 1 或 0；OPEN 的模式为 1（LOB_READWRITE）时以读写方式打开，其他整数（0、2、-1）以只读方式打开且不报错；第二次 OPEN 是 ORA-22293，CLOSE 未打开的 LOB 是 ORA-22289（`perform` 后有两个空格，与 Oracle 的文本相同）。向打开的只读 LOB 写入（WRITE、WRITEAPPEND、APPEND、COPY、ERASE、TRIM）是 ORA-24823。
+  - READ 从 offset 读取至多 amount 个单位到缓冲区（BLOB 用 RAW，CLOB 或 NCLOB 用 VARCHAR2；RAW 与 VARCHAR2 之间的隐式转换适用，BLOB 读入 VARCHAR2 得到十六进制字符），在 amount 中返回实际读到的数量，到 LOB 末尾为止。offset 超过末尾引发 NO_DATA_FOUND，amount 和缓冲区保持原样（手册说 amount 变为 0）。剩余单位多于缓冲区容量时：amount 在 LOB 范围内是 ORA-06502 "character string buffer too small"，超过 LOB 末尾是位置 2 的 ORA-21560；剩余单位能放入缓冲区时，超过末尾的 amount 也能把它们全部读出而不报错。
+  - WRITE 在 offset 写入缓冲区中的 amount 个单位（amount 不能超过缓冲区，即缓冲区的长度），超过当前末尾时用空格（CLOB、NCLOB）或零字节（BLOB）填充空隙并延长 LOB；WRITEAPPEND 在末尾追加 amount 个单位。amount 小于 1、大于 32767 或超过缓冲区时是位置 2 的 ORA-21560；offset 小于 1 是位置 3 的 ORA-21560。
+  - APPEND 追加同类型的整个源 LOB（CLOB 与 NCLOB 视为同类）。COPY 从 src_offset 复制 amount 个单位到 dest_offset，到源末尾时停止且不报错（src_offset 超过源末尾时不复制任何内容），填充目的中的空隙，并按复制前的内容复制，所以同一个 LOB 中重叠的范围能正确复制。
+  - ERASE 用空格或零字节覆盖从 offset 起的单位，不缩短 LOB；实际擦除的数量通过 amount 返回。offset 超过末尾时什么也不改，amount 保持原样。TRIM 把 LOB 截到 newlen（0 清空；把空 LOB 截到 0 不报错）；newlen 大于当前长度是 ORA-22926，newlen 为负是位置 2 的 ORA-21560。
+  - SUBSTR 从 offset 起返回至多 amount（默认 32767）个单位，CLOB 或 NCLOB 返回 VARCHAR2，BLOB 返回 RAW；参数为 NULL、amount 小于 1 或大于 32767、offset 小于 1 或超过末尾时返回 NULL。INSTR 从 offset 起找 pattern 的第 nth 次出现，返回从 1 开始的位置，找不到为 0；参数或 pattern 为 NULL 或空、offset 或 nth 小于 1 时返回 NULL（不采用 SQL INSTR 的负偏移）；offset 超过末尾返回 0。COMPARE 比较 offset_1 和 offset_2 处至多 amount 个单位，相等返回 0，第一个较小或较大返回 -1 或 1（按第一个不同的单位，较短者较小），定位符或数值为 NULL 或无效（amount 小于 1、offset 小于 1）时返回 NULL。
+  - 常量与 PTR 23 的 DBMS_LOB Constants 相同：CALL 12、SESSION 10、LOB_READONLY 0、LOB_READWRITE 1、FILE_READONLY 0、LOBMAXSIZE 18446744073709551615。对有多个重载的 LOB 参数传入无类型的 NULL 是 PLS-00307（GETLENGTH(NULL)、OPEN(NULL, 1)）。
+  - 参数范围错误是 ORA-21560 "ORA-21560: argument at position N is null, invalid, or out of range"：READ 的 amount 2、offset 3、缓冲区 2；WRITE 的 amount 2、offset 3；WRITEAPPEND 的 amount 2；ERASE 的 amount 2、offset 3；COPY 的 amount 3、dest_offset 4、src_offset 5；TRIM 的 newlen 2；CREATETEMPORARY 的 dur 3。
+- **编译错误**，均在调用处报 Statement ignored：参数个数或类型不对在名字处报 PLS-00306（APPEND 和 COPY 混用 BLOB 与 CLOB、对 BFILE 调 CREATETEMPORARY、LOB 参数传数字）；有多个重载时传入无类型的 NULL 在名字处报 PLS-00307；IN OUT 或 OUT 参数传字面量或常量在字面量处报 PLS-00363（WRITE('abc', ...)、TRIM('abc', ...)）；把函数当语句调在名字处报 PLS-00221，把过程当函数调报 PLS-00222；把包当值在名字处报 PLS-00226；不存在的组件处报 PLS-00302。
+- **Pro*COBOL 定位符作为绑定变量。** Pro*COBOL 把块的 SQL-CLOB 定位符宿主变量作为绑定变量，DBMS_LOB 读它的 LOB：在 Oracle Database Free 23.26.4 上实测，`DBMS_LOB.SUBSTR(:L, 10, 1)` 读到 LOB 的文本，SQLCODE 0（Pro*COBOL Programmer's Guide 10.2，6-6，13-5 至 13-8）。解释器予以拒绝，因为定位符的 LOB 是输入描述或数据库的 LOB，不是解释器持有的 LOB；消息说明了这一点并给出第 13-5 至 13-8 页。
+- **尚未实现，予以拒绝：** BFILE 定位符（BFILENAME、FILEOPEN、FILECLOSE、LOADFROMFILE 等）、SQL 的持久 LOB 定位符，以及 DBMS_LOB 的其他子程序（ISTEMPORARY、CONVERTTOBLOB、LOADCLOBFROMFILE、GETOPTIONS、LOB Buffering Subsystem 等）。
 
 ## PL/SQL：Oracle Database Free 23.26 上的记录与集合
 

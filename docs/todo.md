@@ -293,8 +293,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         evidence.md); %ROWTYPE and FETCH into records (with the records of the interpreter), and
         BULK COLLECT into collections of records remain;
       - FORALL SAVE EXCEPTIONS and SQL%BULK_EXCEPTIONS, the other SQL functions and packages (the
-        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the
-        others; DBMS_LOB needs the database), other versions than 23, and the Java side (#39).
+        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW and the others;
+        DBMS_LOB is done for the LOBs of a block, input.md; the LOB of a Pro*COBOL locator bound
+        in a block stays refused), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects

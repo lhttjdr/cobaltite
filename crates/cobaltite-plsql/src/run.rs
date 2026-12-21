@@ -14,8 +14,8 @@ use crate::datetime::{days_as_seconds, nanos_as_days, DateTime};
 use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, parse_create, parse_expression, Unparsed};
 use crate::reserved::plsql_reserved;
-use crate::value::{Collection, CollectionKind, CollectionType, Field, Family, RecordType, Type, Value};
-use crate::{Answered, Bind, BindKind, Checked, Column, Failed, ReturnKind, Sql, Statement as SqlCall};
+use crate::value::{Collection, CollectionKind, CollectionType, Field, Family, Lob, RecordType, Type, Value};
+use crate::{Answered, Bind, BindKind, Checked, Column, Failed, LobType, ReturnKind, Sql, Statement as SqlCall};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
 #[path = "functions.rs"]
@@ -28,6 +28,9 @@ mod composite;
 // The packages which Oracle supplies: DBMS_OUTPUT, whose buffer is of the session.
 #[path = "packages.rs"]
 mod packages;
+// DBMS_LOB, for the internal LOBs of a block.
+#[path = "dbms_lob.rs"]
+mod dbms_lob;
 // The subprograms and packages which CREATE stores in the session.
 #[path = "stored.rs"]
 mod stored;
@@ -1220,6 +1223,15 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
                 _ => Type::Varchar2 { size, chars },
             })
         }
+        "BLOB" | "CLOB" | "NCLOB" | "BFILE" if t.sizes.is_empty() && t.semantics.is_none() => {
+            let k = match name.text.as_str() {
+                "BLOB" => LobType::Blob,
+                "CLOB" => LobType::Clob,
+                "NCLOB" => LobType::Nclob,
+                _ => LobType::Bfile,
+            };
+            Ok(Type::Lob(k))
+        }
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         "DATE" if t.sizes.is_empty() => Ok(Type::Date),
         "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor { id: 0, row: None }),
@@ -1283,7 +1295,7 @@ fn arith_family(op: Binary, l: Option<Family>, r: Option<Family>) -> Result<Opti
 /// Whether two values of these families can be compared: of one family, or one a text, which is
 /// converted (Table 3-5 of LR 23; measured: TRUE = 1 is PLS-00306).
 fn comparable(l: Family, r: Family) -> bool {
-    if l == Family::Cursor || r == Family::Cursor {
+    if l == Family::Cursor || r == Family::Cursor || matches!(l, Family::Lob(_)) || matches!(r, Family::Lob(_)) {
         return false;
     }
     l == r || (l == Family::Text || r == Family::Text) && l != Family::Boolean && r != Family::Boolean
@@ -1319,6 +1331,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         }
         ExprKind::Call { name, .. } if sql_function(m, name).is_some() => sql_function(m, name).map(|(_, f)| f),
         ExprKind::Call { name, .. } if packages::random_family(m, name).is_some() => packages::random_family(m, name),
+        ExprKind::Call { name, .. } if dbms_lob::family(m, name).is_some() => dbms_lob::family(m, name),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
@@ -1378,6 +1391,15 @@ fn assignable(from: Family, to: Family) -> bool {
     // Compatibility"; measured: PLS-00382).
     if matches!(from, Family::Composite(_)) || matches!(to, Family::Composite(_)) || from == Family::Cursor || to == Family::Cursor {
         return from == to;
+    }
+    if let (Family::Lob(a), Family::Lob(b)) = (from, to) {
+        return a == b || matches!((a, b), (LobType::Clob, LobType::Nclob) | (LobType::Nclob, LobType::Clob));
+    }
+    if let Family::Lob(k) = to {
+        return matches!(k, LobType::Clob | LobType::Nclob) && from == Family::Text;
+    }
+    if matches!(from, Family::Lob(_)) {
+        return false;
     }
     from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
 }
@@ -1540,6 +1562,7 @@ enum MatchType {
     Interval(u8),
     Composite(Family),
     Raw,
+    Lob(LobType),
     Other,
 }
 
@@ -1557,6 +1580,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::Record(r) => MatchType::Composite(Family::Composite(r.id)),
         Type::Collection(c) => MatchType::Composite(Family::Composite(c.id)),
         Type::RefCursor { .. } => MatchType::Other,
+        Type::Lob(k) => MatchType::Lob(*k),
     }
 }
 
@@ -1572,6 +1596,10 @@ fn match_type_of_param(m: &Machine, p: &Parameter) -> Option<MatchType> {
         "TIMESTAMP" => MatchType::Timestamp,
         "INTERVAL YEAR TO MONTH" => MatchType::Interval(0),
         "INTERVAL DAY TO SECOND" => MatchType::Interval(1),
+        "BLOB" | "CLOB" | "NCLOB" | "BFILE" => match m.declared_type(&p.data_type) {
+            Ok((t, _)) => match_type_of_type(&t),
+            Err(_) => return None,
+        },
         _ => match m.declared_type(&p.data_type) {
             Ok((t, _)) => match_type_of_type(&t),
             Err(_) => return None,
@@ -1589,6 +1617,7 @@ fn match_type_of_family(f: Family) -> MatchType {
         Family::DaySecond => MatchType::Interval(1),
         Family::Composite(id) => MatchType::Composite(Family::Composite(id)),
         Family::Cursor => MatchType::Other,
+        Family::Lob(k) => MatchType::Lob(k),
     }
 }
 
@@ -1663,6 +1692,8 @@ fn match_rank(actual: MatchType, param: MatchType) -> Option<u8> {
         (Interval(x), Interval(y)) if x == y => Some(0),
         (Composite(f), Composite(g)) if f == g => Some(0),
         (Raw, Raw) => Some(0),
+        (Lob(a), Lob(b)) if a == b || matches!((a, b), (LobType::Clob, LobType::Nclob) | (LobType::Nclob, LobType::Clob)) => Some(0),
+        (Lob(LobType::Clob | LobType::Nclob), Lob(LobType::Clob | LobType::Nclob)) => Some(0),
         _ => None,
     }
 }
@@ -1843,6 +1874,9 @@ impl<'a> Checker<'_, '_, 'a> {
         if let Some(named) = packages::random_named(self.m, name) {
             return self.random_package_call(named, name, arguments, at);
         }
+        if let Some(named) = dbms_lob::named(self.m, name) {
+            return self.lob_package_call(named, name, arguments, at);
+        }
         let ignored = Then::StatementIgnored(at);
         let named = packages::named(self.m, name);
         match named {
@@ -1919,6 +1953,48 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.errors.push(Compiled { at: name[0].at, pls, message, then: ignored });
             }
             packages::RandomNamed::NotYet(_) => {}
+        }
+    }
+
+    /// A call of DBMS_LOB as a statement: its procedures, and what Oracle Database Free 23.26
+    /// says of the others (measured: a function called as a statement is PLS-00221 at the name).
+    fn lob_package_call(&mut self, named: dbms_lob::Named, name: &[Name], arguments: &[Expr], at: Pos) {
+        let ignored = Then::StatementIgnored(at);
+        if let dbms_lob::Named::NotYet(what) = named {
+            return self.refuse(what.into());
+        }
+        if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
+            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            return;
+        }
+        for a in arguments {
+            self.constants(a, ignored.clone());
+            self.op_types(a, ignored.clone());
+        }
+        match named {
+            dbms_lob::Named::Package => {
+                let shown = name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                self.errors.push(Compiled { at: name[0].at, pls: 221, message: format!("'{shown}' is not a procedure or is undefined"), then: ignored });
+            }
+            dbms_lob::Named::Unknown(n) => {
+                self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then: ignored });
+            }
+            dbms_lob::Named::Function(f) => {
+                let shown = f.name();
+                self.errors.push(Compiled { at: name[0].at, pls: 221, message: format!("'{shown}' is not a procedure or is undefined"), then: ignored });
+            }
+            dbms_lob::Named::Procedure(p) => {
+                if let Some((pls, message)) = dbms_lob::wrong_procedure(self.m, p, arguments) {
+                    self.errors.push(Compiled { at: name[0].at, pls, message, then: ignored });
+                } else {
+                    let wrong: Vec<_> = p.targets().iter().filter_map(|&i| arguments.get(i).and_then(|a| packages::not_a_target(self.m, a).map(|shown| (a.at, shown)))).collect();
+                    for (i, (at, shown)) in wrong.iter().enumerate() {
+                        let then = if i + 1 == wrong.len() { ignored.clone() } else { Then::Nothing };
+                        self.errors.push(Compiled { at: *at, pls: 363, message: format!("expression '{shown}' cannot be used as an assignment target"), then });
+                    }
+                }
+            }
+            dbms_lob::Named::NotYet(_) => {}
         }
     }
 
@@ -2079,7 +2155,7 @@ impl<'a> Checker<'_, '_, 'a> {
             return n;
         }
         match &e.kind {
-            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() && self.m.callables(n).is_empty() => Some(&n[0]),
+            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() && !dbms_lob::known(self.m, n) && self.m.callables(n).is_empty() => Some(&n[0]),
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
             ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
@@ -2763,9 +2839,21 @@ impl<'a> Checker<'_, '_, 'a> {
                 // (measured: LENGTH NUMBER, then LENGTH('abc'), PLS-00222 at the name).
                 // So is a procedure, which the message names by its last name (measured:
                 // DBMS_OUTPUT.PUT_LINE('x') as a value).
-                } else if self.m.find(name).is_some() || packages::is_procedure(self.m, name) {
+                } else if self.m.find(name).is_some() || packages::is_procedure(self.m, name) || dbms_lob::is_procedure(self.m, name) {
                     let shown = &name[name.len() - 1].text;
                     self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
+                } else if let Some(r) = dbms_lob::named(self.m, name) {
+                    match r {
+                        dbms_lob::Named::Function(f) => {
+                            if let Some((pls, message)) = dbms_lob::wrong_function(self.m, f, arguments) {
+                                self.errors.push(Compiled { at: e.at, pls, message, then: then.clone() });
+                            }
+                        }
+                        dbms_lob::Named::Unknown(n) => {
+                            self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then: then.clone() });
+                        }
+                        _ => {}
+                    }
                 } else if let Some(f) = functions::sql_only(name) {
                     self.errors.push(Compiled { at: name[0].at, pls: 204, message: format!("function or pseudo-column '{f}' may be used inside a SQL statement only"), then: then.clone() });
                 // REVERSE is a SQL function, but the PL/SQL compiler of Oracle Database Free
@@ -2809,10 +2897,14 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.op_types(a, then.clone());
                 }
             }
+            // Measured: the package alone, as a value, is PLS-00226 at its name.
+            ExprKind::Name(n) if self.m.find(n).is_none() && matches!(dbms_lob::named(self.m, n), Some(dbms_lob::Named::Package)) => {
+                self.errors.push(Compiled { at: n[0].at, pls: 226, message: "package 'DBMS_LOB' used as variable reference".into(), then });
+            }
             // A function whose parameters are all default (or none) is its value without
             // parentheses (measured: x := f); with a parameter it needs them, PLS-00306; a
             // procedure is no value, PLS-00222.
-            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() => {
+            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() && !dbms_lob::known(self.m, n) => {
                 let candidates = self.m.callables(n);
                 if !candidates.is_empty() {
                     self.user_call(&candidates, n, &[], e.at, then.clone(), false, true);
@@ -4214,7 +4306,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     // A procedure which is neither a subprogram of the block nor one of the
                     // packages this unit has (measured: PLS-00201 in the anonymous block and
                     // PLS-00313 in a procedure).
-                    if packages::named(self.m, name).is_none() && packages::random_named(self.m, name).is_none() {
+                    if packages::named(self.m, name).is_none() && packages::random_named(self.m, name).is_none() && dbms_lob::named(self.m, name).is_none() {
                         if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
                             self.errors.push(Compiled { at: name[1].at, pls: 302, message: format!("component '{}' must be declared", name[1].text), then: Then::StatementIgnored(s.at) });
                             return;
@@ -4641,6 +4733,7 @@ fn as_text(v: &Value, at: Pos) -> Done<String> {
         Value::DaySecond(n) => convert::format_interval(crate::datetime::Interval::DaySecond(*n)),
         Value::Null => String::new(),
         Value::Boolean(_) => return Err(Stop::Refused("a BOOLEAN as text, which the compilation refuses".into())),
+        Value::Lob(_) => return Err(not_yet("a LOB as text")),
         Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => return Err(Stop::Refused("a record or a collection as text, which the compilation refuses".into())),
     })
 }
@@ -4717,6 +4810,22 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         // V := 12.5 is '12.5'; V := DATE '2024-01-31' is '31-JAN-24'; C CHAR(10) := 12 is '12').
         // RAW(n): hexadecimal characters, in upper case, an odd number with a 0 in front; more
         // than 2n is ORA-06502 "raw variable length too long" (measured on Oracle Free 23.26.4).
+        (Type::Lob(kind), v) => match v {
+            Value::Lob(l) => {
+                let same = l.kind == *kind
+                    || matches!((l.kind, *kind), (LobType::Clob, LobType::Nclob) | (LobType::Nclob, LobType::Clob));
+                if !same {
+                    return Err(Stop::Refused("a LOB of another kind, which the compilation refuses".into()));
+                }
+                Ok(Value::Lob(Lob { kind: *kind, ..l }))
+            }
+            // Measured: a CLOB or NCLOB variable takes a VARCHAR2 or a text literal, as a
+            // temporary LOB of its characters; a BLOB does not (PLS-00382).
+            Value::Text(t) | Value::Char(t) if matches!(kind, LobType::Clob | LobType::Nclob) => {
+                Ok(Value::Lob(Lob { kind: *kind, units: t.chars().map(u32::from).collect(), open: None, temp: true, valid: true }))
+            }
+            _ => Err(Stop::Refused("a value of this type in a LOB variable, which the compilation refuses".into())),
+        },
         (Type::Raw { size }, v) => {
             let t = match &v {
                 Value::Text(t) | Value::Char(t) => t.trim_end().to_ascii_uppercase(),
@@ -4844,6 +4953,8 @@ impl Machine<'_> {
                             }
                         } else if let Some(v) = packages::random_name_value(self, n, e.at) {
                             v?
+                        } else if let Some(v) = dbms_lob::constant(self, n) {
+                            v
                         } else {
                             return Err(Stop::Refused("a name which is not declared".into()));
                         }
@@ -5077,6 +5188,10 @@ impl Machine<'_> {
                 Some(v) => v?,
                 None => return Err(not_yet("calls of functions")),
             },
+            ExprKind::Call { name, arguments } if dbms_lob::function(self, name).is_some() => {
+                let f = dbms_lob::function(self, name).expect("a function of DBMS_LOB");
+                self.dbms_lob_function(f, arguments, e.at)?
+            }
             ExprKind::Call { .. } => return Err(not_yet("calls of functions")),
         })
     }
@@ -5150,6 +5265,7 @@ impl Machine<'_> {
                     Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
                     Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => Err(Stop::Refused("TO_CHAR of a record or a collection, which the compilation refuses".into())),
                     Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
+                    Value::Lob(_) => Err(not_yet("TO_CHAR of a LOB")),
                     Value::Null => Ok(Value::Null),
                 }
             }
@@ -7056,7 +7172,11 @@ impl Machine<'_> {
                 _ => match packages::random_named(self, name) {
                     Some(packages::RandomNamed::Procedure(p)) => self.dbms_random_procedure(p, arguments, s.at),
                     Some(packages::RandomNamed::NotYet(what)) => Err(not_yet(what)),
-                    _ => Err(not_yet("calls of procedures")),
+                    _ => match dbms_lob::named(self, name) {
+                        Some(dbms_lob::Named::Procedure(p)) => self.dbms_lob_procedure(p, arguments, s.at),
+                        Some(dbms_lob::Named::NotYet(what)) => Err(not_yet(what)),
+                        _ => Err(not_yet("calls of procedures")),
+                    },
                 },
             },
             StatementKind::Assign { target, value } if self.designate(target).is_some() => self.assign_composite(target, value, s.at).unwrap_or(Ok(())),
@@ -7712,10 +7832,31 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                 Some(t) => return Err(Failed::Refused(format!("the value {t} of the bind variable :{name} is no BOOLEAN"))),
             };
             (Type::Boolean, value)
+        } else if b.kind == BindKind::Raw {
+            // A RAW bind variable: Bind has its bytes as hexadecimal characters (Pro*COBOL
+            // Programmer's Guide 10.2, Table 11-2 on 11-12), the representation of a RAW here.
+            let value = match b.value.as_deref() {
+                None => Value::Null,
+                Some(t) => {
+                    let hex = t.trim().to_ascii_uppercase();
+                    if hex.len() % 2 != 0 || !hex.bytes().all(|x| x.is_ascii_hexdigit()) {
+                        return Err(Failed::Refused(format!("the value {t} of the bind variable :{name} is no RAW")));
+                    }
+                    Value::Text(hex)
+                }
+            };
+            let size = b.value.as_deref().map_or(1, |t| (t.trim().len() / 2).max(1)) as u32;
+            (Type::Raw { size }, value)
         } else if let BindKind::Locator(_) = b.kind {
-            // A locator of a LOB of the database (`BindKind::Locator`), which the interpreter
-            // does not have.
-            return Err(Failed::Refused(format!("not supported yet in PL/SQL: a locator of a LOB as the bind variable :{name} of a block")));
+            // A locator of a LOB of the database (`BindKind::Locator`). Pro*COBOL takes a
+            // SQL-CLOB locator as a bind variable of a PL/SQL block (measured on Oracle Database
+            // Free 23.26.4: DBMS_LOB.SUBSTR(:L, 10, 1) of a SQL-CLOB bind reads its text,
+            // SQLCODE 0; Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8), but the LOB of a
+            // locator is that of the description of the input or of the database, not a LOB
+            // which the interpreter holds.
+            return Err(Failed::Refused(format!(
+                "not supported yet in PL/SQL: a locator of a LOB as the bind variable :{name} of a block: the interpreter keeps the LOBs which the block makes (DBMS_LOB.CREATETEMPORARY), not the LOB of a Pro*COBOL locator (Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8)"
+            )));
         } else {
             // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
             // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see
@@ -7837,6 +7978,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             Value::YearMonth(m) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
             Value::DaySecond(n) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
             Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => return Err(Failed::Refused("a record or a collection in a bind variable, which the compilation refuses".into())),
+            Value::Lob(_) => return Err(Failed::Refused("a LOB in a bind variable, which the compilation refuses".into())),
         };
     }
     Ok(1)

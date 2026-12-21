@@ -4,7 +4,7 @@
 //! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence.md, "PL/SQL:
 //! DBMS_OUTPUT on Oracle Database Free 23.26").
 
-use cobaltite_plsql::{run, Bind, BindKind, NoSql, Options, Session};
+use cobaltite_plsql::{run, Bind, BindKind, Failed, LobType, NoSql, Options, Session};
 
 /// The line and the status which GET_LINE gives in a block of its own.
 fn get_line(session: &mut Session) -> (Option<String>, Option<String>) {
@@ -15,6 +15,23 @@ fn get_line(session: &mut Session) -> (Option<String>, Option<String>) {
 
 fn block(session: &mut Session, text: &str) {
     run(text, &mut [], &mut NoSql, session, &Options::default()).unwrap();
+}
+
+/// A locator of a LOB as a bind variable of a block is refused, with the reason: Pro*COBOL binds
+/// its SQL-CLOB locator there (measured on Oracle Database Free 23.26.4: DBMS_LOB.SUBSTR(:L, 10,
+/// 1) reads its text, SQLCODE 0; Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8), but the LOB
+/// is of the description of the input or of the database, which the interpreter does not hold.
+#[test]
+fn a_locator_bind_of_a_block_is_refused() {
+    let mut binds = vec![Bind { value: Some("1".into()), kind: BindKind::Locator(LobType::Clob) }];
+    let err = run("BEGIN DBMS_LOB.WRITEAPPEND(:1, 1, 'a'); END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap_err();
+    match err {
+        Failed::Refused(m) => {
+            assert!(m.contains("a locator of a LOB as the bind variable :1 of a block"), "{m}");
+            assert!(m.contains("Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8"), "{m}");
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 /// A new session has DBMS_OUTPUT disabled: what is put before ENABLE is not got.
