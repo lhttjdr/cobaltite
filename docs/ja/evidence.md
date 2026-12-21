@@ -1272,3 +1272,17 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
   - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
 - **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、ANSI での 72 桁目より後、VARIABLE での IRECLEN より後のテキストがどうなるか。
+
+<a id="ibm-mq-calls"></a>
+
+## IBM MQ：MQI 呼び出しのページ
+
+2026-12-22 に [graph-export.md](graph-export.md#ibm-mq) のために調べた（台帳 T0114）。2 つの呼び出しのパラメーターを読んだ。ほかの呼び出しのパラメーターはまだ分からない。
+
+- **ibm.com/docs、2026-12-22：** ページのダウンロードには HTTP 403（"IBM notice" のページ）が返る。T0072 と同じである。`reference/` には何も保存していない。
+- **Wayback Machine、2026-12-22：** `www.ibm.com/docs/en/ibm-mq/9.x` の索引には MQI 呼び出しのページが少ない。
+  - 読んだもの："MQCLOSE - Close object"（9.1、q101740_）と "MQBUFMH - Convert buffer into message handle"（9.3、q101710_）。それぞれ COBOL での呼び出し形式と、各パラメーターの型と方向がある。
+  - 試したトピック名ではアーカイブにない：MQBACK、MQBEGIN、MQCB、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQCTL、MQDISC、MQDLTMH、MQDLTMP。MQGET、MQINQ、MQOPEN、MQPUT、MQPUT1、MQSET、MQSTAT、MQSUB、MQSUBRQ は調べられなかった。
+  - 旧 Knowledge Center の URL（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）はアーカイブに 4 ページあるが、どれも呼び出しではない。
+- **呼び出しの名前：** q101740_ は MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET、MQCB の呼び出しに触れる。q101710_ は MQCRTMH、MQMHBUF、MQBEGIN に触れる。q097780_（MQMDE、9.3、T0072 で読んだ）は MQPUT、MQPUT1、MQGET に触れる。
+- **まだ分からないこと：** MQCLOSE と MQBUFMH 以外のすべての呼び出しのパラメーター、および MQOD のレイアウト（ObjectName の位置）。これがあれば、キュー名をオブジェクト記述子のほかの部分と区別できる。

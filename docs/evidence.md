@@ -1290,3 +1290,17 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
   - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
   - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
 - **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column 72 with ANSI or after IRECLEN with VARIABLE.
+
+<a id="ibm-mq-calls"></a>
+
+## IBM MQ: the pages of the MQI calls
+
+Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T0114). The parameters of two calls were read; those of the others are still open.
+
+- **ibm.com/docs, 2026-12-22:** the pages answer a download with HTTP 403 (an "IBM notice" page), as for T0072. Nothing was saved to `reference/`.
+- **Wayback Machine, 2026-12-22:** its index of `www.ibm.com/docs/en/ibm-mq/9.x` holds few pages of the MQI calls.
+  - Read: "MQCLOSE - Close object" (9.1, q101740_) and "MQBUFMH - Convert buffer into message handle" (9.3, q101710_), each with its COBOL invocation and the type and direction of each parameter.
+  - Not in the archive under the topic names tried: MQBACK, MQBEGIN, MQCB, MQCMIT, MQCONN, MQCONNX, MQCRTMH, MQCTL, MQDISC, MQDLTMH, MQDLTMP. MQGET, MQINQ, MQOPEN, MQPUT, MQPUT1, MQSET, MQSTAT, MQSUB and MQSUBRQ were not reached.
+  - The old Knowledge Center URLs (`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`) have four pages in the archive, none of them a call.
+- **Names of calls:** q101740_ names MQOPEN, MQSUB, MQCONN, MQCONNX, MQDISC, MQGET and MQCB calls; q101710_ names MQCRTMH, MQMHBUF and MQBEGIN; q097780_ (MQMDE, 9.3, read for T0072) names MQPUT, MQPUT1 and MQGET.
+- **Still open:** the parameters of every call but MQCLOSE and MQBUFMH, and the layout of MQOD (where ObjectName is), which would tell the queue name apart from the rest of the object descriptor.

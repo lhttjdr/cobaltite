@@ -1271,3 +1271,17 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 检索含 COMP5 的 Linux 与 UNIX 版 Administrator's Reference：没有找到。一条检索结果提到 My Oracle Support note 412258.1：在 Linux x86-64 和 Solaris x86-64 的 10.2.0.1 到 10.2.0.4 上，用 COMP5 预编译会报“PCB-S-0001: CMD-LINE: Option does not exist: comp5”。该 note 需要登录，未读。
   - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
 - **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及 ANSI 时第 72 列之后、VARIABLE 时 IRECLEN 之后的文本会怎样。
+
+<a id="ibm-mq-calls"></a>
+
+## IBM MQ：MQI 调用的页面
+
+2026-12-22 为 [graph-export.md](graph-export.md#ibm-mq) 查阅（台账 T0114）。读到了两个调用的参数，其他调用的参数仍未知。
+
+- **ibm.com/docs，2026-12-22：** 下载页面得到 HTTP 403（"IBM notice" 页面），与 T0072 相同。没有保存到 `reference/`。
+- **Wayback Machine，2026-12-22：** 它对 `www.ibm.com/docs/en/ibm-mq/9.x` 的索引里，MQI 调用的页面很少。
+  - 已读："MQCLOSE - Close object"（9.1，q101740_）和 "MQBUFMH - Convert buffer into message handle"（9.3，q101710_），各有 COBOL 调用形式以及每个参数的类型和方向。
+  - 按所试的主题名在存档里找不到：MQBACK、MQBEGIN、MQCB、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQCTL、MQDISC、MQDLTMH、MQDLTMP。MQGET、MQINQ、MQOPEN、MQPUT、MQPUT1、MQSET、MQSTAT、MQSUB 和 MQSUBRQ 没有查到。
+  - 旧的 Knowledge Center 网址（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）在存档里有四个页面，都不是调用。
+- **调用的名字：** q101740_ 提到 MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET 和 MQCB 调用；q101710_ 提到 MQCRTMH、MQMHBUF 和 MQBEGIN；q097780_（MQMDE，9.3，T0072 时已读）提到 MQPUT、MQPUT1 和 MQGET。
+- **仍未知：** 除 MQCLOSE 和 MQBUFMH 外所有调用的参数，以及 MQOD 的布局（ObjectName 在哪里），有了它才能把队列名和对象描述符的其余部分区分开。

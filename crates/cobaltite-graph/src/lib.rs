@@ -16,12 +16,13 @@ mod calls;
 mod cics;
 mod control;
 mod data;
+mod mq;
 mod sql;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 9;
+pub const FORMAT: u32 = 10;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -209,7 +210,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
     program_props.insert("source".into(), json!(source.unit));
     program_props.insert("analysed".into(), json!(true));
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
@@ -277,6 +278,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             }
         }
     }
+    let mq_calls = mq::of_program(p);
     let mut keys: Vec<Option<usize>> = by_procedure.keys().copied().collect();
     keys.sort();
     // The id of each statement, and what has it.
@@ -298,6 +300,9 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             props.insert("text".into(), json!(text(&words)));
             if let Some(end) = ends(&words) {
                 props.insert("ends".into(), json!(end));
+            }
+            if let Some(m) = mq_calls.get(&Rc::as_ptr(s)) {
+                props.insert("mqi".into(), json!(m.mqi.name));
             }
             if let Some(why) = unknown.get(&Rc::as_ptr(s)) {
                 props.insert("unknown".into(), json!(why));
