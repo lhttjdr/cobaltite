@@ -277,6 +277,8 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
     for programs in files {
         let before = out.len();
         out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), source: p.source + before, ..p }));
+        // Only the first program of the run starts it, see [`crate::undefined::not_first`].
+        out[before.max(1)..].iter_mut().for_each(crate::undefined::not_first);
     }
     out
 }
@@ -619,6 +621,9 @@ fn program<'a>(
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
     program.carries_undefined = crate::undefined::carries_marks(&program);
+    if id > 0 {
+        crate::undefined::not_first(&mut program);
+    }
     program.watched = crate::undefined::watched(&program);
     Ok(program)
 }

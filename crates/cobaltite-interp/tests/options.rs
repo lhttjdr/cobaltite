@@ -535,6 +535,24 @@ fn ibm_rest_of_area_moved_to_linkage() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// A program which can go back to its caller does not carry marks into its own WORKING-STORAGE,
+/// which keeps its contents until the next call, as a CALL in the caller forgets all marks: the
+/// MOVE is the error ("READ statement notes" of the Language Reference of 6.4). The first program
+/// of the run still carries them with GOBACK (the tests above).
+#[test]
+fn ibm_rest_of_area_kept_between_calls() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-calls-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL 'SUB'\n    CALL 'SUB'\n    GOBACK.\nEND PROGRAM T.\n\
+                IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/c'\n    FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9 VALUE 0.\n\
+                PROCEDURE DIVISION.\n    IF N = 0\n      MOVE 1 TO N\n      OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n      OPEN INPUT F READ F\n      MOVE R TO W\n      DISPLAY 'MOVED'\n    ELSE\n      DISPLAY W '|'\n    END-IF\n    GOBACK.\nEND PROGRAM SUB.";
+    let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+    shows(IBM, &source, &cobaltite_ir::undefined::message("R", "F"));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// REWRITE writes the part of the record which the item of RECORD VARYING ... DEPENDING ON tells
 /// (RECORD clause format 3, p. 188 of the Language Reference of 6.4): after a shorter READ it can
 /// rewrite the record with the bytes which were read, but not with the undefined rest.
