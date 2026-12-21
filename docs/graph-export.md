@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 11)
+# Graph export: control flow and data flow as JSON lines (format 12)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [all docs](README.md)
 
-Status: format 11 (format 9 of 2026-12-21 with the calls of IBM MQ and their parameters, 2026-12-22), implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 12 (2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -55,12 +55,14 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
   26.12.1 imports `.gz` by `IMPORT DATABASE`; it does not read `.zst`. `none` writes plain
   `graph.ndjson` and `upsert.jsonl`.
 - `--level full|control|summary`: `full` is the default, the whole graph. `control` is the whole
-graph except the REACHES edges, the reaching definitions of data ([Control level](#control-level)).
+graph except the reaching definitions of data: the `Definitions` vertices and the `DEFINES_INTO`
+and `REACHES` edges ([Control level](#control-level)).
 `summary` writes only the
   programs, routines, copybooks, files, file descriptions, tables, columns, containers,
   transactions, sections, paragraphs and CALL and EXEC CICS statements, with CONTAINS between the
   programs and their sections and paragraphs, COPIES, ASSIGNED_TO, DEFINES to file descriptions,
-  STARTS, CALLS and RUNS: no other statements, basic blocks, data items, REACHES, USES or PASSES
+  STARTS, CALLS and RUNS: no other statements, basic blocks, data items, `Definitions`,
+  DEFINES_INTO, REACHES, USES or PASSES
   ([Summary level](#summary-level)). The manifest records the level, and a base is used only at its
   own level.
 - `--apply-sql` (with `--base`): also write `apply.sql`, the ArcadeDB script for `delete.jsonl` and
@@ -148,6 +150,7 @@ nested program) from `section:A/B`. Names are written in upper case, as COBOL co
 | `copybook` | the path of the copybook, relative to the project | `copybook:copy/emprec.cpy` |
 | `container` | the channel and the container, from CICS literals | `container:PAYCHAN/RATES` |
 | `transaction` | the CICS transaction id | `transaction:PAY1` |
+| `definitions` | the name of the data item as in its `data` id, `#`, and 16 hex digits of a hash of the writes of the set ([Data flow](#data-flow)) | `definitions:PAYROLL/EMP-REC.EMP-NAME#3ea514e648d761b4` |
 
 Statements:
 
@@ -190,6 +193,7 @@ Only here are the properties flat.
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
 | `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
+| `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
 | `Table` | an SQL table or view | `name`, `schema` |
@@ -213,7 +217,8 @@ Only here are the properties flat.
 | `REDEFINES` | DataItem | DataItem | | the program |
 | `OVERLAPS` | DataItem | DataItem | | the program |
 | `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit`, `mq_parameters` ([IBM MQ](#ibm-mq)) | the program |
-| `REACHES` | Statement | Statement | `item` (the id of the data item) | the program |
+| `DEFINES_INTO` | Statement (a write) | Definitions | | the program |
+| `REACHES` | Definitions | Statement (a read) | | the program |
 | `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
 | `ASSIGNED_TO` | FileDescription | File | | the program |
 | `COPIES` | Program | Copybook | the position of the COPY statement (`file`, `line`, `column`, `copy` for one in a copybook) | the program |
@@ -297,10 +302,11 @@ How the edges are made:
   - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the keys of a file) have
     `implicit: true`;
   - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
-- `REACHES` goes from a statement which writes an item to a statement which may read it with no write
-  between on some path through the control flow. It counts storage, not names: a write of a group
-  reaches a read of an item in it, and a write of an item reaches a read of the item that REDEFINES it
-  or overlaps it (level 66 RENAMES too). `REACHES` says "may": it holds for at least one path.
+- A write reaches a read when the statement which writes an item may be the last write of it before
+  the statement which reads it, on some path through the control flow. It counts storage, not names:
+  a write of a group reaches a read of an item in it, and a write of an item reaches a read of the
+  item that REDEFINES it or overlaps it (level 66 RENAMES too). It says "may": it holds for at least
+  one path.
   - The paths are those of `FLOWS_TO`, with PERFORM, its return, and the declaratives.
   - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
     INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
@@ -308,8 +314,34 @@ How the edges are made:
     statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
     may not write it.
-  - `item` is the item read. Where one write reaches one read for several items, each has an edge,
-    `REACHES[<item id>]`.
+- Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
+  `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
+  share the vertex, so the graph holds each set once instead of an edge for every write and read.
+  - A write reaches a read for an item exactly when it has `DEFINES_INTO` to a `Definitions` vertex
+    whose `item` is that item and which has `REACHES` to the read. Nothing is lost: joining the two
+    edges gives the `REACHES` edges of format 11, triple for triple (tested on every fixture, on the
+    NIST programs NC and on the generated programs of [Compression and speed](#compression-and-speed)).
+  - `item` is on the vertex: the item read. A read has one `REACHES` for each item it reads that a
+    write reaches, from the set of that item. Format 11 had `REACHES[<item id>]` where one write
+    reached one read for several items; format 12 has a set for each item instead.
+  - The id is `definitions:<item>#<hash>`: the item as in its `data` id, and 16 hex digits of 64-bit
+    FNV-1a of the ids of the writes, sorted, each followed by a newline. The same writes of the same
+    item give the same id in every run and with any `-j`, whatever else changed in the program, so an
+    upper layer changes only the sets whose writes changed. Two sets of one item with the same hash
+    (not seen; 64 bits) are told apart: the later one, in the order of the reads, hashes a salt first.
+  - A query for the writes that reach a read, in Cypher and in the SQL of ArcadeDB:
+
+    ```cypher
+    MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
+    RETURN w.id, d.item
+    ```
+
+    ```sql
+    SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//MAIN#5'
+    ```
+
+    and the reads that a write reaches: `out('DEFINES_INTO').out('REACHES')`. The `item` of each set
+    is `in('REACHES').item`, from the read.
 - `OVERLAPS` joins two items whose storage overlaps when neither contains the other: an item and the
   one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
 - A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
@@ -516,7 +548,7 @@ variables read, as absolute paths), `summary` is the interface summary the links
 `interface`), and `not_found` lists the statements which name a called program the project does
 not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
-A base manifest of another `format` than that of this cobaltite (9), or of another `level`, is refused, telling to
+A base manifest of another `format` than that of this cobaltite (12), or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
 
 The base folder:
@@ -601,18 +633,30 @@ tool can replace programs and nothing finer.
 
 ## Control level
 
-`analyze --level control` writes the whole graph except the `REACHES` edges, the reaching
-definitions of data ([Data flow](#data-flow)): programs, sections, paragraphs, statements, basic
-blocks, `FLOWS_TO`, `PERFORMS`, data items, `USES`, files, tables, columns and calls. `REACHES` is
-82% of the bytes of the full graph: on the repository of 1,000 programs ([Compression and
-speed](#compression-and-speed)) the control level is 3,925.2 MB of JSON lines and 160.1 MB gzipped
-(12,496,267 lines), against 21,975.8 MB and 684.5 MB for `full`. A full run at the default `-j`
-takes 108.6 s and 1,795 MB of memory, and the unit files are 224.8 MB (against 413.6 MB).
+`analyze --level control` writes the whole graph except the reaching definitions of data, the
+`Definitions` vertices and the `DEFINES_INTO` and `REACHES` edges ([Data flow](#data-flow)):
+programs, sections, paragraphs, statements, basic blocks, `FLOWS_TO`, `PERFORMS`, data items,
+`USES`, files, tables, columns and calls.
 
-The schema still has the `REACHES` type and its index, the edge id `id` is still the property
-(without `REACHES`, the APOC ids `e1`, `e2`, ... are numbered as they are written). The manifest
-has `"level": "control"`; a base of another level is refused, and an upper layer of the control
-level works as the other levels do.
+- In format 11, `REACHES` was 82% of the bytes of the full graph: on the repository of 1,000
+  programs ([Compression and speed](#compression-and-speed)) the control level is 3,925.2 MB of JSON
+  lines and 160.1 MB gzipped (12,496,267 lines), against 21,975.8 MB and 684.5 MB for `full`. A full
+  run at the default `-j` takes 108.6 s and 1,795 MB of memory, and the unit files are 224.8 MB
+  (against 413.6 MB).
+- Format 12 writes each set of writes once ([Format 12](#format-12-shared-sets-of-reaching-definitions)),
+  so the full level now costs little more than the control level: eight 10,000-line programs take
+  4.1 s and 1.83 GB at the full level, 3.4 s and 1.81 GB at the control level.
+
+The control and summary levels do not compute the reaching definitions at all, rather than building
+and dropping them: eight 10,000-line programs take 3.4 s and 1.8 GB instead of 7.6 s and 4.8 GB, with
+the same output ([performance.md](performance.md#time-of-the-control-and-summary-levels-2026-12-22)).
+
+The schema still has the `Definitions`, `DEFINES_INTO` and `REACHES` types and their indexes. The
+edge ids, the property `id`, are those of the full level. In `graph.ndjson` and `upsert.jsonl` the
+APOC id of an edge is its number in the file (`e1`, `e2`, ...), so these numbers differ from those of
+the full level; the unit files keep the FNV-1a hash of the edge id ([The line
+format](#the-line-format)), the same at both levels. The manifest has `"level": "control"`; a base of
+another level is refused, and an upper layer of the control level works as the other levels do.
 
 ## Summary level
 
@@ -710,7 +754,7 @@ BEGIN;
 -- deleted by unit.
 DELETE FROM Program WHERE unit = 'src/payroll.cbl';
 DELETE FROM Statement WHERE unit = 'src/payroll.cbl';
--- ... Section, Paragraph, BasicBlock, DataItem, FileDescription
+-- ... Section, Paragraph, BasicBlock, DataItem, Definitions, FileDescription
 -- delete.jsonl: one edge.
 DELETE FROM CALLS WHERE id = 'statement:BILLING//MAIN#4 CALLS program:PAYROLL';
 -- upsert.jsonl: a vertex.
@@ -829,16 +873,21 @@ while IFS= read -r line; do
 done < out/base/schema.sql
 arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#2'"
 arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
+arcadedb-sql demo "SELECT id FROM (SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//#3') ORDER BY id"
 ```
 
 What the server answers (the parts that matter):
 
 ```
 {"result":"ok"}
-{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":36,"createdRecords":36,"createdVertices":14,"createdEdges":22,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
+{"user":"root","result":[{"id":"statement:PAYROLL//#1"},{"id":"statement:PAYROLL//#2"}],"limit":20000,"returned":2,"truncated":false}
 ```
+
+The last query takes the two hops of the data flow ([Data flow](#data-flow)): the writes that reach
+the DISPLAY are the MOVE and the CALL, which may change `WS-AMOUNT` as it passes it by reference.
 
 Then `payroll.cbl` changes (`MOVE 100` to `MOVE 200`) and the upper layer is written and applied:
 
@@ -870,7 +919,7 @@ written again with it):
 {"type":"delete","unit":"src/payroll.cbl"}
 ```
 
-After `apply.sql` (29 statements), the query shows the new text:
+After `apply.sql` (34 statements), the query shows the new text:
 
 ```
 {"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
@@ -1108,6 +1157,41 @@ Its full run: 31.1 s (load 245), 1,667 MB, `graph.ndjson.gz` 137.4 MB, units 82.
 `--level summary`: 20.4 s, 1,292 MB, graph 1.29 MB, units 1.20 MB. The loads were 72 to 245 from
 other work.
 
+### Format 12: shared sets of reaching definitions
+
+**Format 12 writes the reaching definitions through shared `Definitions` vertices, and nothing is
+lost: at 10,000 lines the graph has a tenth of the lines and `analyze` takes 4.1 s and 1.8 GB instead
+of 10.0 s and 5.1 GB; at 30,000 lines 14.0 s and 1.5 GB instead of 42.2 s and 10.2 GB.** In format 11
+every write that nothing replaced had an edge to every read of its storage, so the `REACHES` edges
+grew with the square of the program: 35% of the lines of the NIST programs NC, 93% at 10,000 lines.
+
+- Same information: on each corpus the `REACHES` triples (write, read, item) of format 11 and those
+  that `DEFINES_INTO` joined with `REACHES` gives in format 12 were the same, line for line after
+  sorting (the column "triples").
+- Measured on 2026-12-22 on the build machine (c7a.32xlarge), release builds of c36d31aaa (format 11)
+  and of format 12, `analyze` at the default `-j` with gzip, `/usr/bin/time`, one run (10,000 lines:
+  two). The generated programs are those of `parse_speed write-corpus`
+  ([performance.md](performance.md#memory-at-real-size-2026-12-22)); NIST NC is the 95 programs NC*
+  of the COBOL 85 test suite.
+
+| Corpus | Lines of the graph | `graph.ndjson.gz` | Unit files | `analyze` | Triples | Sets, their `REACHES`, `DEFINES_INTO` |
+|---|---:|---:|---:|---:|---:|---:|
+| NIST NC, 95 programs | 648,275 → 493,233 | 8.3 → 6.9 MB | 7.7 → 7.4 MB | 2.25 s, 841 MB → 2.08 s, 846 MB | 227,651 | 7,968, 16,372, 48,269 |
+| 8 × 3,000 lines | 502,857 → 134,122 | 5.5 → 1.7 MB | 3.3 → 1.9 MB | 1.99 s, 896 MB → 1.61 s, 698 MB | 402,477 | 764, 9,397, 23,581 |
+| 8 × 10,000 lines | 4,730,874 → 457,207 | 48.8 → 5.4 MB | 22.4 → 6.1 MB | 10.0–10.2 s, 5.1–5.2 GB → 4.1–4.2 s, 1.8 GB | 4,412,482 | 1,446, 31,851, 105,518 |
+| 2 × 30,000 lines | 9,738,084 → 394,945 | 97.4 → 4.4 MB | 39.2 → 4.5 MB | 42.2 s, 10.2 GB → 14.0 s, 1.5 GB | 9,502,695 | 844, 23,917, 134,795 |
+
+- The reads share few sets: 84 sets a program in NIST NC, 96, 181 and 422 in the generated programs
+  of 3,000, 10,000 and 30,000 lines. The worst case is still quadratic, where every read sees other
+  writes.
+- The full level now costs little more than the control level ([Control level](#control-level)).
+- What it costs a query: the writes that reach a read are two hops away
+  (`in('REACHES').in('DEFINES_INTO')`, [Data flow](#data-flow)).
+- Searched and decided (2026-12-22): the other encodings measured were an edge line without `id`,
+  a side file of the writes of each read, edges between blocks, between records or between
+  statement pairs; the coarser ones took off under 5%, as the square is in the set of writes of
+  each read, and the side file cannot be imported by ArcadeDB.
+
 ## Tests
 
 Each kind of vertex and edge, and each `case`, has a small program whose output is fixed by a test:
@@ -1132,6 +1216,12 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - CALL BY REFERENCE, CONTENT and VALUE;
   - REDEFINES, RENAMES, and a group and its items;
   - REACHES through a branch and through a PERFORM;
+  - the sets of format 12: one write reaching two reads (one set), two writes reaching one read (a
+    set of two), one statement writing two items read by one statement and a group write reaching
+    two of its fields (a set for each item, the same hash), the ids the same in another run and
+    after an edit which keeps the statements;
+  - nothing lost: in every fixture, `DEFINES_INTO` joined with `REACHES` gives the `REACHES` of
+    format 11, kept in `reaches.tsv` next to the program;
   - offsets and lengths: a group, COMP, COMP-3, OCCURS and a REDEFINES of it, PIC N, PIC G, an item
     after OCCURS DEPENDING ON, a record with a missing copybook, and a rule which is only assumed,
     each as `cobaltite layout` gives it;
@@ -1147,7 +1237,10 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
 - unknown: the CALL of a data item, ASSIGN to a data item, EXECUTE IMMEDIATE of a host variable;
 - literal SQL in EXECUTE IMMEDIATE and PREPARE: the same tables and columns as a static statement,
   a host variable still `sql-dynamic`;
-- `--level control`: the full graph without REACHES, the schema keeps REACHES, an upper layer;
+- `--level control`: the full graph without the reaching definitions, the schema keeps their types,
+  an upper layer; in every fixture the unit files of the control level are those of the full level
+  without those lines, its `links.jsonl` and `shared.jsonl` are those of the full level, and the
+  manifests of the control and summary levels differ from that of the full level only in `level`;
 - `--program`: the unit's lines as in the full graph (top edge keys aside), its shared vertices,
   no CALLS or PASSES to other units; a name not in the project and another level refused;
 - positions and ids:
@@ -1184,7 +1277,8 @@ The export reuses the analyses there are; it does not write new ones.
   - The IR of `cobaltite-ir` has basic blocks, but it is made only for programs it can compile
     whole, so it is not used.
 - **Uses:** from `uses.rs` (`Program::uses`, each with its step), its overlap of storage (REDEFINES,
-  level 66, groups) and its MOVE CORRESPONDING pairs. `REACHES` is computed over the flow from those
+  level 66, groups) and its MOVE CORRESPONDING pairs. The reaching definitions (`Definitions`,
+  `DEFINES_INTO`, `REACHES`) are computed over the flow from those
   uses; it is the one new analysis.
 - **Between programs:**
   - calls and arguments from `calls.rs`;

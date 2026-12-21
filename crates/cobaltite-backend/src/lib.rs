@@ -255,6 +255,12 @@ impl CobaltiteBackend {
     /// read for it besides the file. `unit` is the path of the file in the project, `root` the
     /// folder of the project.
     pub fn graph(&self, job: &IndexJob, root: &Path, unit: &str) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
+        self.graph_with(job, root, unit, true)
+    }
+
+    /// [`Self::graph`]; `with_reaches` false neither computes nor writes the REACHES edges
+    /// ([`cobaltite_graph::unit_with`]).
+    pub fn graph_with(&self, job: &IndexJob, root: &Path, unit: &str, with_reaches: bool) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
         let (job, root, unit) = (job.clone(), root.to_path_buf(), unit.to_string());
         let answer = self.batch.call(move |w| {
             let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
@@ -263,7 +269,7 @@ impl CobaltiteBackend {
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
                 let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql };
-                Ok(cobaltite_graph::unit(&tree, &model, &source))
+                Ok(cobaltite_graph::unit_with(&tree, &model, &source, with_reaches))
             });
             let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
             Ok((lines, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))

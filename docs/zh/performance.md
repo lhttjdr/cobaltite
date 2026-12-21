@@ -71,7 +71,35 @@
 | 项目的 `analyze` | 2.14 → 2.03 s（8） | 16.96 → 10.24 s（8） | 539 → 43.3 s（2） |
 | `analyze` 的峰值 RSS | 894 → 862 MB | 5.46 → 5.29 GB | 10.9 → 10.1 GB |
 
-- `analyze` 的内存现在是它所写的图的内存，而不是数据流的。要更少就需要更少的 REACHES 边，那会改变输出。
+- `analyze` 的内存现在是它所写的图的内存，而不是数据流的。要更少就需要更少的 REACHES 边，那会改变输出：格式 12 做到了（[格式 12 的大小与时间](#格式-12-的大小与时间2026-12-22)）。
+
+## control 与 summary 级别所用的时间（2026-12-22）
+
+**8 个 10,000 行程序的 `analyze --level control` 现在用 3.4 s 和 1.8 GB，原来是 7.6 s 和 4.8 GB：control 与 summary 级别不再计算它们不写出的 REACHES 边。** 以前它们先建出整个图，再丢掉 REACHES 行；现在级别不是 `full` 时，`cobaltite_graph::unit_with` 不做 `reaches` 的数据流。
+
+- 输出不变：在两个语料上，每个级别的 `graph.ndjson` 和单元文件都与改动前的二进制逐字节相同；只有 `manifest.json` 不同（二进制的哈希以及用它算出的单元键）。
+- 由 `control_level_is_full_without_reaches`（`cobaltite-cli --test graph`）固定：每个图测试项目在 control 级别的每个单元文件，都等于 full 级别的去掉到达定义（REACHES 行；自格式 12 起还有 `Definitions` 顶点和 `DEFINES_INTO`）。
+- full 级别不变。
+- 在构建机（c7a.32xlarge）上测量，release 构建，`parse_speed write-corpus` 生成 3,000 行和 10,000 行各 8 个程序，`/usr/bin/time`，两次运行的平均（full 级别：四次运行的范围）。
+
+| `analyze` | 3,000 行（8） | 10,000 行（8） |
+| --- | --- | --- |
+| `--level full` | 1.92–1.96 s，872–904 MB，改动前后相同 | 9.78–9.97 s，4.98–5.24 GB，改动前后相同 |
+| `--level control` | 1.74 → 1.52 s，784 → 712 MB | 7.57 → 3.40 s，4.76 → 1.81 GB |
+| `--level summary` | 1.64 → 1.40 s，727 → 683 MB | 7.25 → 3.25 s，4.75 → 1.83 GB |
+
+## 格式 12 的大小与时间（2026-12-22）
+
+**图的格式 12 把每组到达的写只写一次，作为一个 `Definitions` 顶点，而不是每对写和读一条 `REACHES` 边：8 个 10,000 行程序的 `analyze` 用 4.1 s 和 1.8 GB，原来是 10.0 s 和 5.1 GB；2 个 30,000 行程序用 14.0 s 和 1.5 GB，原来是 42.2 s 和 10.2 GB。** 时间和内存花在构建、保存和压缩 `REACHES` 行上，而不是计算它们；去掉这些行后，full 级别的开销与 control 级别相差无几。
+
+- 信息不变：在 NIST NC 和三种大小上，格式 11 的 `REACHES` 三元组都等于格式 12 经 `Definitions` 顶点连接后的三元组；图测试项目由 `reaches_through_definitions_equal_format_11`（`cobaltite-cli --test graph`）固定。
+- 在构建机（c7a.32xlarge）上测量，c36d31aaa（格式 11）与格式 12 的 release 构建，`parse_speed write-corpus` 和 COBOL 85 测试套件的 95 个 NC 程序，`analyze` 用默认 `-j` 和 gzip，`/usr/bin/time`，一次运行（10,000 行：两次）。大小和集合数见 [graph-export.md](graph-export.md#格式-12共享的到达定义集合)。
+
+| `analyze --level full` | NIST NC（95） | 3,000 行（8） | 10,000 行（8） | 30,000 行（2） |
+| --- | --- | --- | --- | --- |
+| 时间 | 2.25 → 2.08 s | 1.99 → 1.61 s | 10.0–10.2 → 4.1–4.2 s | 42.2 → 14.0 s |
+| 峰值 RSS | 841 → 846 MB | 896 → 698 MB | 5.1–5.2 → 1.8 GB | 10.2 → 1.5 GB |
+| 图的行数 | 648,275 → 493,233 | 502,857 → 134,122 | 4,730,874 → 457,207 | 9,738,084 → 394,945 |
 
 ## 语言服务器：每次编辑的延迟（2026-12-22）
 

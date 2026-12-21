@@ -69,7 +69,35 @@ Where the memory went before the steps:
 | `analyze` of the project | 2.14 → 2.03 s (8) | 16.96 → 10.24 s (8) | 539 → 43.3 s (2) |
 | peak RSS of `analyze` | 894 → 862 MB | 5.46 → 5.29 GB | 10.9 → 10.1 GB |
 
-- The memory of `analyze` is now that of the graph it writes, not of the data flow. Less would need fewer REACHES edges, which changes the output.
+- The memory of `analyze` is now that of the graph it writes, not of the data flow. Less would need fewer REACHES edges, which changes the output: format 12 does that ([Size and time of format 12](#size-and-time-of-format-12-2026-12-22)).
+
+## Time of the control and summary levels (2026-12-22)
+
+**`analyze --level control` of eight 10,000-line programs takes 3.4 s and 1.8 GB, down from 7.6 s and 4.8 GB: the control and summary levels no longer compute the REACHES edges they do not write.** Before, they built the whole graph and then dropped the REACHES lines; now `cobaltite_graph::unit_with` leaves out the data flow of `reaches` when the level is not `full`.
+
+- Same output: for every level, `graph.ndjson` and the unit files were byte for byte those of the binary before the change, on both corpora; only `manifest.json` differs (the binary's hash and the unit keys made with it).
+- Pinned by `control_level_is_full_without_reaches` (`cobaltite-cli --test graph`): every unit file of the control level of each graph fixture is that of the full level without its reaching definitions (the REACHES lines; since format 12 also the `Definitions` vertices and `DEFINES_INTO`).
+- The full level is unchanged.
+- Measured on the build machine (c7a.32xlarge), release build, `parse_speed write-corpus` with 8 programs of 3,000 and of 10,000 lines, `/usr/bin/time`, mean of two runs (the full level: the range of all four).
+
+| `analyze` | 3,000 lines (8) | 10,000 lines (8) |
+| --- | --- | --- |
+| `--level full` | 1.92–1.96 s, 872–904 MB, before and after | 9.78–9.97 s, 4.98–5.24 GB, before and after |
+| `--level control` | 1.74 → 1.52 s, 784 → 712 MB | 7.57 → 3.40 s, 4.76 → 1.81 GB |
+| `--level summary` | 1.64 → 1.40 s, 727 → 683 MB | 7.25 → 3.25 s, 4.75 → 1.83 GB |
+
+## Size and time of format 12 (2026-12-22)
+
+**Format 12 of the graph writes each set of reaching writes once, as a `Definitions` vertex, instead of a `REACHES` edge for every write and read: `analyze` of eight 10,000-line programs takes 4.1 s and 1.8 GB, down from 10.0 s and 5.1 GB, and of two 30,000-line programs 14.0 s and 1.5 GB, down from 42.2 s and 10.2 GB.** The time and memory went into building, holding and compressing the `REACHES` lines, not into computing them; with them gone the full level costs about what the control level does.
+
+- Same information: the `REACHES` triples of format 11 equal those of format 12 joined through the `Definitions` vertices, on NIST NC and on all three sizes; pinned for the graph fixtures by `reaches_through_definitions_equal_format_11` (`cobaltite-cli --test graph`).
+- Measured on the build machine (c7a.32xlarge), release builds of c36d31aaa (format 11) and of format 12, `parse_speed write-corpus` and the 95 programs NC of the COBOL 85 suite, `analyze` at the default `-j` with gzip, `/usr/bin/time`, one run (10,000 lines: two). Sizes and the counts of sets: [graph-export.md](graph-export.md#format-12-shared-sets-of-reaching-definitions).
+
+| `analyze --level full` | NIST NC (95) | 3,000 lines (8) | 10,000 lines (8) | 30,000 lines (2) |
+| --- | --- | --- | --- | --- |
+| time | 2.25 → 2.08 s | 1.99 → 1.61 s | 10.0–10.2 → 4.1–4.2 s | 42.2 → 14.0 s |
+| peak RSS | 841 → 846 MB | 896 → 698 MB | 5.1–5.2 → 1.8 GB | 10.2 → 1.5 GB |
+| lines of the graph | 648,275 → 493,233 | 502,857 → 134,122 | 4,730,874 → 457,207 | 9,738,084 → 394,945 |
 
 ## Language server: latency per edit (2026-12-22)
 

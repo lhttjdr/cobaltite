@@ -430,10 +430,6 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
   - Cost: the API of the tree, the XPath queries, finding a node by position in the language server, and
     the output of `kept` and the golden files would all change.
   - Before it, as the measurement found:
-    - The REACHES of the graph (`cobaltite_graph::data::reaches`) grow faster than the square of the program (an exponent of about 2.8 from 3,000 to 10,000 lines, 3.7 from 10,000 to 30,000):
-      `analyze` of two 30,000-line programs takes 533 s and 12.3 GB, `analyze --base` after one changed
-      529 s; at 10,000 lines 57% of the CPU of a cycle is there (dense bit sets of all definitions at every
-      node, a worklist in no order, a kill set by pairs of definitions).
     - `check` and `lint` with `--project` build the grammars twice in each process (0.34 s of the 1.08 s of a
       3,000-line program) and once in each thread (4.5 GB for 64 programs): once in `cmd_semantic`, again in
       the `Session::default()` of each `reading::Reading`.

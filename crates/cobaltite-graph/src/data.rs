@@ -1,9 +1,9 @@
 //! Data: the data items and files of each program (`DataItem`, `FileDescription`, `DEFINES`,
 //! `HAS_PART`, `HAS_RECORD`, `REDEFINES`, `OVERLAPS`), the items each statement reads and writes
-//! (`USES`, from `Program::uses`), and which writes may reach which reads (`REACHES`), over the
-//! control flow between statements that the blocks are made of.
+//! (`USES`, from `Program::uses`), and which writes may reach which reads (`Definitions`,
+//! `DEFINES_INTO`, `REACHES`), over the control flow between the statements of the blocks.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -14,7 +14,10 @@ use serde_json::json;
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) {
+/// `with_reaches` false leaves out the reaching definitions (`Definitions`, `DEFINES_INTO`, `REACHES`),
+/// which nothing else here needs: the control level of `analyze` has none of them.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool) {
     for (i, p) in model.programs.iter().enumerate() {
         items(g, places, p, &ids[i], &data_ids[i]);
         files(g, places, p, &ids[i], &data_ids[i]);
@@ -30,7 +33,9 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     }
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
-        reaches(g, places, model, q, &cfgs[q], list, data_ids);
+        if with_reaches {
+            reaches(g, places, model, q, &cfgs[q], list, data_ids);
+        }
     }
     for (q, p) in model.programs.iter().enumerate() {
         sql_edges(g, places, p, &cfgs[q], &data_ids[q], parse_sql);
@@ -604,18 +609,73 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             }
         }
     }
-    let mut found: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
+    // Each read of an item, with the writes that reach it.
+    let mut into: BTreeMap<(&String, &String), BTreeSet<&String>> = BTreeMap::new();
     for (from_node, node, owner, item) in pairs {
         if let (Some(from), Some(to)) = (statement(from_node), statement(node)) {
-            found.entry((from.clone(), to.clone())).or_default().insert(data_ids[owner][item].clone());
+            into.entry((&data_ids[owner][item], to)).or_default().insert(from);
         }
     }
-    for ((from, to), items) in found {
-        for item in &items {
-            let mut props = places.unit();
-            props.insert("item".into(), json!(item));
-            let label = if items.len() > 1 { format!("REACHES[{item}]") } else { "REACHES".to_string() };
-            g.edge_as("REACHES", &label, ("Statement", &from), ("Statement", &to), props);
-        }
+    definitions(g, places, into);
+}
+
+/// The REACHES of the reads, through shared sets of writes (format 12): a read of an item gets the
+/// `Definitions` vertex of the item and of the set of the writes which reach it, the writes go
+/// to it by `DEFINES_INTO`, and it goes to the read by `REACHES`. Reads of one item that the
+/// same writes reach share the vertex. A write reaches a read for an item exactly when the write
+/// `DEFINES_INTO` the set that `REACHES` the read and the set is of that item.
+///
+/// The id of a set is `definitions:<item id without data:>#<hash>`, the hash ([`set_hash`]) of
+/// the ids of its writes, sorted: the same writes give the same id in every run, whatever else
+/// changed in the program.
+fn definitions(g: &mut Graph, places: &Places, into: BTreeMap<(&String, &String), BTreeSet<&String>>) {
+    let mut ids: HashMap<(&String, &BTreeSet<&String>), String> = HashMap::new();
+    let mut taken: HashSet<String> = HashSet::new();
+    for ((item, read), writes) in &into {
+        let id = match ids.get(&(*item, writes)) {
+            Some(id) => id.clone(),
+            None => {
+                let base = format!("definitions:{}", item.strip_prefix("data:").unwrap_or(item));
+                // Two sets of one item with the same hash, which 64 bits make unlikely: the
+                // later one in the order of the reads takes the next salt.
+                let mut salt = 0u32;
+                let id = loop {
+                    let id = format!("{base}#{:016x}", set_hash(writes, salt));
+                    if taken.insert(id.clone()) {
+                        break id;
+                    }
+                    salt += 1;
+                };
+                let mut props = places.unit();
+                props.insert("item".into(), json!(item));
+                g.node("Definitions", &id, props);
+                for w in writes {
+                    g.edge("DEFINES_INTO", ("Statement", w), ("Definitions", &id), places.unit());
+                }
+                ids.insert((*item, writes), id.clone());
+                id
+            }
+        };
+        g.edge("REACHES", ("Definitions", &id), ("Statement", read), places.unit());
     }
+}
+
+/// 64 bits of FNV-1a of the ids of the writes, sorted, each ended by a newline; a salt other than
+/// 0 is hashed first.
+fn set_hash(writes: &BTreeSet<&String>, salt: u32) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut eat = |bytes: &[u8]| {
+        for b in bytes {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x100000001b3);
+        }
+    };
+    if salt > 0 {
+        eat(format!("{salt}\n").as_bytes());
+    }
+    for w in writes {
+        eat(w.as_bytes());
+        eat(b"\n");
+    }
+    h
 }

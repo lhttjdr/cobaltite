@@ -101,7 +101,7 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
    `units/<unit>.cgu.gz`）、前のフェーズがあれば `analyze --base <前>/manifest.json --apply-sql`（`upsert.jsonl.gz`、
    `delete.jsonl`、`apply.sql` を書く）
 10. `cobaltite analyze --project . --level control` と `--level summary` を全グラフと 1 行ずつ比べる：control は全グラフ
-    から REACHES 辺を除いたもの、summary は全グラフをプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、
+    から到達定義（REACHES。形式 12 からは Definitions 頂点と DEFINES_INTO も）を除いたもの、summary は全グラフをプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、
     セクション、段落、CALL と EXEC CICS の文に絞り、CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、
     CALLS、RUNS を付けたもの（辺の APOC id `e1` はレベルで違うので、辺の `id` プロパティで比べる）。全グラフから SQL005 の
     リテラル `EXECUTE IMMEDIATE` を探し、`sql-dynamic` がなく、表への WRITES 辺と列への READS 辺があることを確かめる
@@ -349,7 +349,7 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 
 ## 再解析はボトルネックか（2026-12-22）
 
-**いいえ。実際の大きさのプログラムでは、編集後の解析はすでに増分で、1 サイクルの小さな部分にすぎません。ボトルネックは CFG/DFD のグラフで、次が意味モデル、コマンドごとに 1 プロセスのループでは起動です。** レッド・グリーン木は今は作る価値がありません。先に直すべきは、プログラムよりはるかに速く増えるグラフの REACHES と、`check` と `lint` が `--project` のとき各プロセスで文法を 2 回作ることです。
+**いいえ。実際の大きさのプログラムでは、編集後の解析はすでに増分で、1 サイクルの小さな部分にすぎません。ボトルネックは CFG/DFD のグラフで、次が意味モデル、コマンドごとに 1 プロセスのループでは起動です。** レッド・グリーン木は今は作る価値がありません。先に直すべきは、`check` と `lint` が `--project` のとき各プロセスで文法を 2 回作ることです。プログラムよりはるかに速く増えるグラフの REACHES は、測定した時点では最初に直すべきものでしたが、直りました（2026-12-22、下の 1）。
 
 測り方：
 
@@ -394,7 +394,7 @@ page tells whether the runner looks in other programs`。すべてのテスト�
 
 すべきこと、この順で：
 
-1. グラフの REACHES：大きなプログラムでの `analyze` の時間とメモリー。未決事項は [todo.md](../todo.md)。
+1. 済み（2026-12-22）：グラフの REACHES。その計算はもうプログラムの大きさの 3 乗では増えず、形式 12 は到達する書き込みの集合をそれぞれ一度だけ書き、書き込みと読み取りの組ごとの辺は書かない：10,000 行のプログラム 8 本の `analyze` は 4.1 s、1.8 GB（以前は 10.0 s、5.1 GB）、30,000 行のプログラム 2 本では 14.0 s、1.5 GB（以前は 42.2 s、10.2 GB）（[performance.md](performance.md#形式-12-の大きさと時間2026-12-22)）。
 2. `check` と `lint` が `--project` のとき、全スレッドで 1 回だけ作った文法を共有する。未決事項は [todo.md](../todo.md)。
 3. 次に、コマンドのループでは各プロセスの文法構築 0.31 s。言語サーバーのように常駐するプロセスはこれを払わない。
 4. 1 の後も意味モデルが解析より遅ければ、変わった部分だけを作り直す。
