@@ -1272,3 +1272,19 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
   - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
 - **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、ANSI での 72 桁目より後、VARIABLE での IRECLEN より後のテキストがどうなるか。
+
+<a id="openesql-odbc"></a>
+
+## Micro Focus：ODBC を通した OpenESQL
+
+2026-12-22 に [ODBC を通したデータベース](input.md#odbc-を通したデータベース) のために調べました。OpenESQL がデータベースを決める方法、CONNECT の書き方、ドライバーのエラーの SQLCODE と SQLSTATE、ホスト変数のバインドです。
+
+- **`reference/micro-focus/visual-cobol-11.0-ja/` にあったもの：** CONNECT（HRDBRHESQL07）、SQL/COBOL データ型マッピング（HRDBRHESQL13）、SQLCA（HRDBRHESQL15）、SQLSTATE 値（HRDBRHESQL16）、SQLCODE 値（HRDBRHESQL17）、DB、DBMAN、TARGETDB、ALLOWNULLCHAR、AUTOFETCH（HRDBRHSQLO0G、0H、12、04、07）、WHERECURRENT（GUID-DC52546D）、DBMAN ユース ケース（GUID-0CF47CF6）、COBES0201 と COBES0208。
+- **2026-12-22 に `visual-cobol-11.0-ja/` へ取得**（`https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>` から）：ODBC（GUID-59EAB9A1）、ODBC ドライバーとデータ ソース名（GUID-48A46C68）、ODBC での OpenESQL の使用（GUID-B2350B0D）、OpenESQL のデータベース接続（GUID-CFEF4211）と JDBC のもの（GUID-0FF2CB36）、データベース ファイル ハンドラーの 2 ページ（GUID-40748F62、GUID-2B444A32）。後者の接続文字列は MFDBFH のもので、`EXEC SQL` のものではありません。
+- **`tools/mf-manuals/rocket.js` でバンドル `visualcobolvs_ug_120` から `visual-cobol-12.0-en/` へ取得：** OpenESQL Preprocessor Options（lnp1742952472170）、DBMAN Use Case Scenarios（hib1742952472498）、Database Connections（nbj1742952474252）、ODBC の下のページ（ivi1742952477591、SQL Error Mapping rzl1742952189757 を含む）、COBOL Program Migration Support（xva1742952473999）、Database Management Systems（txg1742951277566）、および日付時刻、固定長文字列、カーソル、ストアド プロシージャ、データ型マッピング、既知の問題のページ。CONNECT（bcj1764777205979）、TARGETDB（qqt1742952490982）、データ型マッピング（uie1742952528511）はすでにありました。
+- **バンドル `vcedmessages_rg_120` から `vcedmessages-12.0-en/` へ取得**（12.0 の OpenESQL Messages のページ npf1769159809345 が指すもの）：SQLSTATE Values（fne1742952527671）と SQLCODE Values（hqm1742952528237）。推測したバンドル名 10 個（`visualcobol_msgs_120` など）は 404 でした。名前は npf1769159809345 のリンクにありました。
+- **`enterprisedevelopereclwin_ug_120` から `enterprise-developer-12.0-en/` へ取得：** HCOSS の DIALECT（tko1742951800123）と HCOPG の DIALECT（ogr1742952786371）、HCOSS（fic1742951274375）と HCOPG（yst1742952179873）の下のページ。
+- **ドライバーのエラーの SQLCODE。** SQLSTATE のページは、`01` と `IM` 以外のすべてのクラスを -10000 としています。Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）、12.0 のメッセージ（fne1742952527671）です。SQLCODE のページは Visual COBOL 8.0 から「データベース提供の SQLCODE 値」と書きます（3.0 から 7.0 の HRDBRHESQL17 は値を挙げますがこの文はありません）。それでも ODBC のエラーに挙げる値は -10000 だけです。クラス `IM` の SQLCODE を挙げるページも、ODBC のネイティブ エラーが SQLCODE に入るとするページもありません。
+- **Web**（2026-12-22）：「-10000」でメッセージのリファレンスを検索し、上の microfocus.com と docs.rocketsoftware.com のページ、および Rocket コミュニティのスレッドが見つかりました。スレッドはマニュアルではありません。
+- **見つからなかったもの：** データベースを選ぶ指令やオプション。ダイアログのないときの `CONNECT WITH PROMPT` の動作。ODBC の診断情報の何が `SQLERRD(1)` と `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 の iaf1742952518103、Server Express 5.1 WP2 の rhesql15）に入るか。`INIT` の失敗のときの SQLSTATE。`NOALLOWSERVERSELECT` で OpenESQL が認識する `SELECT`。Oracle、Db2、SQL Server 以外のデータベースでの OS 認証。
+- **レビューで記した食い違いと欠け（2026-12-22）：** HRDBRHSQLO0G では `DB` が ODBC DSN ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。11.0 の `WHERECURRENT` のページは HTML のコメントに「Windows 環境にのみ該当」とあり、表示されません。12.0 の hff1742952527287 にはありません。「Visual COBOL にはこのオプションがない」の根拠は、Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` がないことだけです。

@@ -1271,3 +1271,19 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 检索含 COMP5 的 Linux 与 UNIX 版 Administrator's Reference：没有找到。一条检索结果提到 My Oracle Support note 412258.1：在 Linux x86-64 和 Solaris x86-64 的 10.2.0.1 到 10.2.0.4 上，用 COMP5 预编译会报“PCB-S-0001: CMD-LINE: Option does not exist: comp5”。该 note 需要登录，未读。
   - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
 - **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及 ANSI 时第 72 列之后、VARIABLE 时 IRECLEN 之后的文本会怎样。
+
+<a id="openesql-odbc"></a>
+
+## Micro Focus：通过 ODBC 的 OpenESQL
+
+2026-12-22 为 [通过 ODBC 连接数据库](input.md#通过-odbc-连接数据库) 检索：OpenESQL 怎样找到数据库、CONNECT 的各种形式、驱动错误的 SQLCODE 和 SQLSTATE、宿主变量的绑定。
+
+- **在 `reference/micro-focus/visual-cobol-11.0-ja/` 中找到：** CONNECT（HRDBRHESQL07）、SQL/COBOL データ型マッピング（HRDBRHESQL13）、SQLCA（HRDBRHESQL15）、SQLSTATE 値（HRDBRHESQL16）、SQLCODE 値（HRDBRHESQL17），DB、DBMAN、TARGETDB、ALLOWNULLCHAR、AUTOFETCH（HRDBRHSQLO0G、0H、12、04、07），WHERECURRENT（GUID-DC52546D），DBMAN ユース ケース（GUID-0CF47CF6），COBES0201 和 COBES0208。
+- **2026-12-22 下载到 `visual-cobol-11.0-ja/`**，来源 `https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>`：ODBC（GUID-59EAB9A1）、ODBC ドライバーとデータ ソース名（GUID-48A46C68）、ODBC での OpenESQL の使用（GUID-B2350B0D）、OpenESQL 的データベース接続（GUID-CFEF4211）和 JDBC 的（GUID-0FF2CB36），以及数据库文件处理器的两页（GUID-40748F62、GUID-2B444A32），其中的连接字符串是 MFDBFH 用的，不是 `EXEC SQL` 用的。
+- **用 `tools/mf-manuals/rocket.js` 从 bundle `visualcobolvs_ug_120` 下载到 `visual-cobol-12.0-en/`：** OpenESQL Preprocessor Options（lnp1742952472170）、DBMAN Use Case Scenarios（hib1742952472498）、Database Connections（nbj1742952474252）、ODBC 子树（ivi1742952477591，含 SQL Error Mapping rzl1742952189757）、COBOL Program Migration Support（xva1742952473999）、Database Management Systems（txg1742951277566），以及日期时间、定长字符串、游标、存储过程、数据类型映射和已知问题的页面。CONNECT（bcj1764777205979）、TARGETDB（qqt1742952490982）和数据类型映射（uie1742952528511）原来就有。
+- **从 bundle `vcedmessages_rg_120` 下载到 `vcedmessages-12.0-en/`**，12.0 的 OpenESQL Messages 页（npf1769159809345）指向它：SQLSTATE Values（fne1742952527671）和 SQLCODE Values（hqm1742952528237）。猜测的十个 bundle 名（`visualcobol_msgs_120` 等）都返回 404；它的名字在 npf1769159809345 的链接里。
+- **从 `enterprisedevelopereclwin_ug_120` 下载到 `enterprise-developer-12.0-en/`：** HCOSS 的 DIALECT（tko1742951800123）和 HCOPG 的 DIALECT（ogr1742952786371），以及 HCOSS（fic1742951274375）和 HCOPG（yst1742952179873）的子树。
+- **驱动错误的 SQLCODE。** SQLSTATE 页面说，除 `01` 和 `IM` 以外的所有类都是 -10000：Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）和 12.0 的消息手册（fne1742952527671）。SQLCODE 页面从 Visual COBOL 8.0 起写着"database-provided SQLCODE values"（3.0 到 7.0 的 HRDBRHESQL17 列出这些值，但没有这句话），可它对 ODBC 错误给出的唯一值仍是 -10000。没有页面给出类 `IM` 的 SQLCODE，也没有页面说 ODBC 的本机错误进入 SQLCODE。
+- **网络**（2026-12-22）：用"-10000"检索消息手册，找到上述 microfocus.com 和 docs.rocketsoftware.com 的页面，以及 Rocket 社区的一个帖子，它不是手册。
+- **没有找到：** 选择数据库的指令或选项；没有对话框时 `CONNECT WITH PROMPT` 做什么；ODBC 诊断信息中的什么进入 `SQLERRD(1)` 和 `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 的 iaf1742952518103，Server Express 5.1 WP2 的 rhesql15）；`INIT` 失败时的 SQLSTATE；`NOALLOWSERVERSELECT` 下 OpenESQL 认识哪些 `SELECT`；Oracle、Db2、SQL Server 以外数据库的操作系统认证。
+- **审查时记下的矛盾与缺口（2026-12-22）：** HRDBRHSQLO0G 中 `DB` 是 ODBC DSN，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。11.0 的 `WHERECURRENT` 页面在 HTML 注释中写着"仅 Windows"，页面不显示；12.0 的 hff1742952527287 没有这一说明。"Visual COBOL 没有这个选项"的唯一依据是 Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。
