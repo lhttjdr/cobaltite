@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 42/51 merged, 4 active, 1 blocked | 87% of 101.4 h | 30.1 | 12.8 h | see 进度 | 0 without estimate |
+| High priority | 42/51 merged, 4 active, 1 blocked | 88% of 101.39999999999999 h | 30.3 | 12.5 h | see 进度 | 0 without estimate |
 | Medium priority | 2/26 merged, 0 active, 2 blocked | 15% of 22.2 h | 1.5 | 18.8 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -17,9 +17,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0122](tasks/T0122-cobsql-implementation.md) | MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests | procobol-engineer | high | running | 85% | T0070, T0123, T0119, T0167, T0169 |
-| [T0174](tasks/T0174-eib-to-external-and-invoke.md) | CICS: EIB (or a part) passed to a routine outside the run or to an INVOKEd method is not checked | runtime-engineer | high | running | 80% | T0171 |
-| [T0175](tasks/T0175-utf8-byte-columns-impl.md) | UTF-8 sources in MF/IBM/GC: count columns in bytes (implementation of T0172) | runtime-engineer | high | running | 85% | T0169 |
+| [T0175](tasks/T0175-utf8-byte-columns-impl.md) | UTF-8 sources in MF/IBM/GC: count columns in bytes (implementation of T0172) | runtime-engineer | high | review | 100% | T0169 |
 | [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | ready-to-merge | 100% | T0036, T0165, T0167 |
+| [T0174](tasks/T0174-eib-to-external-and-invoke.md) | CICS: EIB (or a part) passed to a routine outside the run or to an INVOKEd method is not checked | runtime-engineer | high | ready-to-merge | 100% | T0171 |
 | [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | blocked | 20% | T0102 |
 | [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | planned | 0% | T0119, T0171, T0174 |
 | [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | planned | 0% | T0122 |

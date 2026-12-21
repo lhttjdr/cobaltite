@@ -6,16 +6,17 @@ priority: high
 size: M
 estimate_h: 1.2
 started: 2026-12-22 06:44
-actual_min: 36
-progress: 85
-state: running
+finished: 2026-12-22 08:25
+actual_min: 44
+progress: 100
+state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0175-utf8-bytes
 branch: t0175-utf8-bytes
 depends: [T0169]
 claims: [crates/cobaltite-cobol/src/{util,program_area}.rs, crates/cobaltite-core dialect counts_bytes, apps/cobaltite-cli/src/format.rs, apps/cobaltite-cli/tests/{input,format}.rs, crates/cobaltite-parser/tests/issues.rs github_30, docs input.md formatter.md evidence.md compatibility.md]
 evidence: [SC28-3117-01 p. 648, SC28-3118-01 pp. 201/205, VC 12 en qEqyn_rdUHZxTI1S~ofKyA, HRLHLHINTR01U008, glossary UlZubuEfG3a7MzmmzMWEYg, cobc 3.2 measurements]
-commits: [f23c7bd61]
-updated: 2026-12-22 07:20
+commits: [f23c7bd61, 973ab5c0e]
+updated: 2026-12-22 08:25
 ---
 
 ## Brief
@@ -24,6 +25,7 @@ Implement the decision in tasks/done/T0172-utf8-byte-columns-mf-ibm.md (Result: 
 
 ## Time
 - 2026-12-22 06:44 → 07:20 runtime-engineer (36 min)
+- 2026-12-22 08:17 → 08:25 runtime-engineer (8 min)
 
 ## Log
 - 2026-12-22 06:44 runtime-engineer: started; read T0172 Result + PM decision; worktree at c6207c2c0
@@ -33,13 +35,14 @@ Implement the decision in tasks/done/T0172-utf8-byte-columns-mf-ibm.md (Result: 
 - 2026-12-22 07:12 runtime-engineer: EC2 round 2 (all green): check --workspace --tests 0 warnings; cli input 30/30, format 35/35, format_encoding 1/1; lsp 14+; semantics/interp/parser/backend/cobol/grammars 79 result lines, 1353 passed, 0 failed; COBALTITE_GOLDEN=full release golden 3/3 + NIST 4/4, no Skipped. Docs en/zh/ja written: input.md, formatter.md, compatibility.md (row: UTF-8 IBM ✔, GC ✔, MF ◐ with reason), evidence.md new section utf8-source-columns (T0172 record).
 - 2026-12-22 07:19 runtime-engineer: EC2 box died about 07:13 during the next run (manual_pages + rest of cli); user decided not to start a new one. Per coordinator: work left UNCOMMITTED in the worktree (only f23c7bd61 reference registration committed); ec2.md line removed. Progress 85% (code, tests, docs done; last verification and commit open).
 - LEFT TO RUN (then commit with trailer, state review): (1) `cargo check --locked --workspace --tests` (input.rs doc comment changed after round 2); (2) `cargo test --locked -p cobaltite-rules --test manual_pages` (docs cite SC28-3117-01 pp. 12/35/48/648, SC28-3118-01 pp. 201/205, SC27-8714-03 p. 353, qEqyn_rdUHZxTI1S~ofKyA, UlZubuEfG3a7MzmmzMWEYg, OBGYGeKWSP4ZyaeXvNcpBQ, HRLHLHINTR01U008; add test names if cited_pages_are_tested fails); (3) `cargo test --locked --no-fail-fast -p cobaltite-cli` all test binaries except golden/nist (only input/format/format_encoding run so far; other cli tests may hold UTF-8 fixed sources under MF/IBM/GC); golden full and NIST already green, NIST not needed again (coordinator).
+- 2026-12-22 08:25 runtime-engineer: new box: check --workspace --tests 0 warnings; rules manual_pages 2/2 (cited_pages_are_tested ok); cli all 25 binaries except golden/nist: 190 passed, 0 failed. Committed 973ab5c0e. target/tmp and release removed; ec2.md line removed. State review. Progress 100% (brief done).
 ## Result
-Blocked: waiting for EC2 (2026-12-22 07:20). Worktree C:/Users/lhttjdr/Workspace/koopa-rs-t0175-utf8-bytes, branch t0175-utf8-bytes.
+Done 2026-12-22 (review). Commits f23c7bd61, 973ab5c0e. Worktree C:/Users/lhttjdr/Workspace/koopa-rs-t0175-utf8-bytes, branch t0175-utf8-bytes.
 - Committed: f23c7bd61 reference registration of T0172 (README rows, SHA256SUMS; files copied from main, gitignored).
-- Uncommitted (tested in round 2 except the last doc comment and the docs): util::byte_encoding returns "UTF-8" for a UTF-8 or unset encoding, so MF/IBM/GC (and Pro*COBOL on any host, as for Shift_JIS) count UTF-8 bytes in program area, parser column rule, backend, formatter; LSP needs nothing (character positions). program_area: UTF-8 evidence per dialect in the messages, UTF-8 text for unknown bytes, problems_but merges across/bytes with Pro*COBOL kind 'unicode' (one message). compiler_directives: Pro*COBOL refusal text named by file like AreaProblem (`<file>: line n:`). dialects.rs counts_bytes doc.
+- 973ab5c0e: util::byte_encoding returns "UTF-8" for a UTF-8 or unset encoding, so MF/IBM/GC (and Pro*COBOL on any host, as for Shift_JIS) count UTF-8 bytes in program area, parser column rule, backend, formatter; LSP needs nothing (character positions). program_area: UTF-8 evidence per dialect in the messages, UTF-8 text for unknown bytes, problems_but merges across/bytes with Pro*COBOL kind 'unicode' (one message). compiler_directives: Pro*COBOL refusal text named by file like AreaProblem (`<file>: line n:`). dialects.rs counts_bytes doc.
 - Tests: input.rs utf8_columns_count_bytes (MF/IBM/GC é/あ/ASCII control, --encoding utf-8, RM vs MF/GC layout), utf8_characters_across_an_area_are_refused (6|7, 7|8, あ across both, 72|73, D line, continued literal, fits-by-bytes literal, comment line, VARIABLE, X'FF', copybook, check), pro_cobol_utf8_non_ascii_still_refused_once; pro_cobol_format_and_ireclen expectation for the file-named message; format.rs columns_are_bytes_of_utf8_where_the_dialect_counts_bytes; lsp server.rs definitions_after_utf8_characters_are_at_the_name; issues.rs github_30 for MF/IBM/GC; util source_columns_count_bytes_of_utf_8.
 - Docs en/zh/ja: input.md, formatter.md, compatibility.md, evidence.md#utf8-source-columns.
-- Left: see Log "LEFT TO RUN".
+- Tests: round 2 + final run all green (see Log). Open points for the PM in Notes.
 
 ## Notes for others
 - T0175 → PM: (1) Pro*COBOL line rules (oracle.rs input_line_problems) are never applied to lines of copybooks or EXEC SQL INCLUDE members: compiler_directives.rs check_precompiler_line returns early on first.replaced(), which is set for every copybook token. Pro*COBOL does read INCLUDE members; a follow-up task should decide. So the copybook-name fix is reachable only for the main file today. (2) Pro*COBOL before 11.1 in UTF-8 still compares Koopa widths with bytes (oracle.rs:298 comment "in UTF-8 two for one of full width"), now stale for MF/IBM/GC hosts; refusal stays conservative. (3) Variable format: Cobaltite does not end the line at column 250 (cobc ignores text past byte 250), independent of UTF-8. (4) IBM: literals with multibyte characters cannot be continued (SC28-3117-01 p. 48) is not enforced. (5) Pro*COBOL on a non-byte host (ILE+PRO) now counts UTF-8 bytes too, following the existing rule for Shift_JIS; confirm.
