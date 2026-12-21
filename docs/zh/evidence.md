@@ -305,7 +305,7 @@
 - 2026-12-21 按每个快照和前缀重新请求了 22 个。Mainframe Express 3.0 的 `lhdebu01.htm` 和 `lhdebu06.htm`（Debug Module）取到了。其余 20 个存档回答 404，或给出别的页面代替文件：Object COBOL 4.1 的 16 张图（`lrclan06.gif` 至 `lrclan27.gif`、`lrfrnt01.gif`、`lrpdf301.gif` 至 `lrpdf306.gif`），以及 Net Express 5.0、Server Express 4.0 SP2 和 5.0、Mainframe Express 3.0 的 `lhpdf60t.htm`。
 - 目录里有、但 `cdx.txt` 没有列出的页面（例如 Server Express 4.0 SP2 的 304 个 `lh` 页面，其英文语言参考改从 amc 的镜像取得），在这些前缀下存档里没有。
 
-检索的书，即 `MF-run.toml` 的头部尚未列出的：Mainframe Express 2.5 SP1 和 3.0，Server Express 2.0.11 SP1、4.0 和 6.0，Object COBOL Developer Suite 4.1.40 和 4.2，英文的 Server Express 4.0 SP1，英文的 Enterprise Developer 2.1，Studio Enterprise Edition 6.0 for UNIX，Net Express 5.0 WrapPack 3、5.1 WrapPack 1 和 6.0。其中所写：
+检索的书，即 `MF-run.toml` 的头部尚未列出的：Mainframe Express 2.5 SP1 和 3.0，Server Express 2.0.11 SP1 和 4.0，Object COBOL Developer Suite 4.1.40 和 4.2，英文的 Server Express 4.0 SP1，英文的 Enterprise Developer 2.1 的其余部分（头部列出的只到 HRLHLHPDF401），Net Express 5.0 WrapPack 3 和 5.1 WrapPack 1。其中所写：
 
 - 被包含程序中的 `SORT-RETURN`：这个特殊寄存器只写了 S9(4) COMP，放入 16 结束排序（Mainframe Express 3.0 的 `lhclan`、`lhpdfc04`、`lhpdfa01`，其他书相同）；只有 `LINAGE-COUNTER`、`LINE-COUNTER` 和 `PAGE-COUNTER` 写明在有 GLOBAL 子句时是全局名。
 - 声明（`USE`）：与以前检索过的书规则相同（Mainframe Express 3.0 的 `lhpdfc0c`，2.5 SP1 的 `lrpdfc`，Enterprise Developer 2.1 的 `HRLHLHPDFC0C`）；没有写已关闭的文件。

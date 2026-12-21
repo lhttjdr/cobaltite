@@ -335,7 +335,7 @@ The pages at `software.fujitsu.com` can only be read in a browser; the same manu
 `resources.global.fujitsu`.
 
 `SHA256SUMS`, next to this file and in the repository, has the checksum of every file under
-`reference/` except itself, as of 2026-12-21 23:15 +09:00, after the download of the old Micro Focus manuals
+`reference/` except itself, as of 2026-12-21 23:25 +09:00, after the download of the old Micro Focus manuals
 into `reference/micro-focus` had ended ([docs/evidence.md](../docs/evidence.md#mf-old-manuals-download)).
 Each line has the path from `reference/`, `./` first.
 `cd reference && sha256sum -c SHA256SUMS` tells whether a file was changed or is missing.
