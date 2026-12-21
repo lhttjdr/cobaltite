@@ -8,7 +8,7 @@ finished: 2026-12-22 05:53
 estimate_h: 1.5
 actual_min: 60
 progress: 100
-state: review
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0167-mf-basis-inc-include
 branch: t0167-mf-basis-inc-include
 depends: [T0165]
@@ -27,6 +27,7 @@ T0036 found that the grammar refuses BASIS/DELETE/INSERT with PREPROCESS(BASIS),
 - 2026-12-22 04:47 → 05:19 grammar-engineer (32 min)
 - 2026-12-22 05:25 → 05:53 grammar-engineer (fix round, 28 min)
 - 2026-12-22 05:18 → 05:25 reviewer (7 min, review only)
+- 2026-12-22 05:54 → 05:59 reviewer (5 min, re-review)
 
 ## Log
 
@@ -46,6 +47,12 @@ T0036 found that the grammar refuses BASIS/DELETE/INSERT with PREPROCESS(BASIS),
 
 - 2026-12-22 05:49 grammar-engineer: fix round implemented. (1) semantics options.rs take(): an unapplied mf/inc|include directive is refused ("not supported: -INC X, as its file was not included"), so check/run refuse it like an uncopied COPY; CLI copybooks.rs library_includes_run_or_are_refused (OK runs and prints BOOK; missing file, INC-FORMAT"MAINFRAME" and NOLIBRARIAN are refused by run and check). (2) rules: TRUNCINC outside 8..255 or not numeric refused (HRCDRHCDIRCC), with a test. (3) The real counts are below. Doubts: (a) the column conflict is recorded in docs/evidence.md#micro-focus-include-column (column 8: HRLHLHCOMP0I ED 2.1, VC 11.0, lrcomp of OC 4.1/NE 3.0/NE 4.0/ME 2.5 SP1; area A or B: HRCDRHCDIR93 VC 11.0, cyadir OC 4.1); column 8 is kept, and compatibility.md says so; (c) the BASIS/DELETE/INSERT lines are now (slip) because the harness writes free format and HRLHLHCOMP0C allows fixed format only; the doc says strict mode does not tell the formats apart; (d) TRUNCINC on a name with a period: the page is silent on the extension, so it is refused ("does not tell whether the extension is cut"), with a test; (e) LIBRARIAN"1" ignores a lower-case -inc silently (the level check now comes first), with a test; (f) the PANVALET+LIBRARIAN warning (HRCDRHCDIR93, COBCH1155), once, with a test; plus a ++INCLUDE comment in another column than 8 is reported, with a test. Comment-line ++INCLUDE: Replaced from the token positions (start_token skips COMMENT tokens). EC2: dialects 121/121 + diagrams 9/9, rules all ok, copybooks 5/5; check --workspace --tests 0 warnings; -p parser/semantics/interp/backend/rules 73 binaries ok, 0 failed. progress 90 (golden full/NIST/overview running).
 - 2026-12-22 05:53 grammar-engineer: EC2: COBALTITE_GOLDEN=full release golden 3/3 + nist 4/4; manual_pages 2/2; overview regenerated, identical apart from CRLF. Committed c82f5d768. Claims grew by cobaltite-semantics/src/options.rs (the refusal), apps/cobaltite-cli/tests/copybooks.rs and docs/{,zh/,ja/}evidence.md (one new section), as the fix list asked. EC2 line removed, target/tmp and release cleaned, box left up (T0169 in use). progress 100. State review.
+
+- 2026-12-22 05:58 reviewer: re-review of c82f5d768: PASS, one small follow-up.
+  Fixed: (1) semantics options.rs take() refuses any unapplied mf inc/include; level 1 marks it applied; CLI copybooks.rs library_includes_run_or_are_refused shows run+check refuse missing file, INC-FORMAT"MAINFRAME" and NOLIBRARIAN, and OK runs. Non-MF dialects: -INC/++INCLUDE are never applied there, so they are now always refused where they used to run silently without the file. That follows "refuse what is unknown"; NIST 4/4 and golden full were run. (2) TRUNCINC outside 8..255 or not numeric is refused by rules (u16 parse, with a test); a ++INCLUDE name longer than TRUNCINC that has a period is refused, with a test. (3) LIBRARIAN"1" checks the level before upper case; PANVALET+LIBRARIAN warns once (preprocessing problem, so a warning, not a refusal, as HRCDRHCDIR93 says). (4) The comment-line ++INCLUDE becomes a directive tree, so if it is not in column 8 or its file is missing, the program is refused, not run.
+  BASIS lines as (slip): right. HRLHLHCOMP0C: "valid for fixed-format source only", and the diagrams harness parses SourceFormat::FREE (diagrams.rs parse()). Round 1 had already shown they pass with $SET P(BASIS), so no gap is hidden. The cost is that the per-sentence (with …) check is gone: dialects.rs pins BASIS, seq+DELETE with list and range, and INSERT in fixed format, but not `BASIS "CB1.cpy"` (literal) or `000100 INSERT`. Optional: add those two. MF_COVERAGE is unchanged (exceptions either way), so note 7 Syntax ✔ 9.0-12.0 still has 0 gaps and 0 missing images.
+  Follow-up (minor, evidence rule step 3): evidence.md#micro-focus-include-column names the later PANVALET page of VC 12.0 (J4cMXaAKOg3eOwXUuYa1dg) as "not downloaded" and records no web search (docs.rocketsoftware.com). Download it, and the 12.0 ++INCLUDE page if there is one, then record the result. Column 8 plus refusal is the safe choice meanwhile, so this blocks nothing.
+  Doubt: TRUNCINC "$SET: first line" (HRCDRHCDIRCC) is not enforced for a later $SET; low.
 
 ## Result
 
