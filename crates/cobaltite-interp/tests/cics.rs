@@ -1036,9 +1036,7 @@ fn containers_without_a_channel_and_ccsids_out_of_range() {
 /// CONVERTST(NOCONVERT): "The container data is retrieved without being converted", and CCSID
 /// "Returns ... the CCSID ... of the data returned by the CONVERTST(NOCONVERT) option"; another
 /// value is INVREQ 5, "The CONVERTST cvda value is invalid" (GET CONTAINER,
-/// dfhp4_getcontainerchannel). It needs no CCSID of the region. CICS converts between the CCSIDs
-/// of UTF-16 1200, 1201 and 1202 itself ("Handling CCSID 1200", dfhp3_dcprep), but no page says
-/// which byte order 1201 and 1202 have, so that is refused.
+/// dfhp4_getcontainerchannel). It needs no CCSID of the region.
 #[test]
 fn containers_not_converted() {
     check("[cics]", "CICS{PUT CONTAINER('U') CHANNEL('X') FROM('xyz') FROMCCSID(1208)}. MOVE SPACES TO REC.
@@ -1048,10 +1046,44 @@ fn containers_not_converted() {
     let toml = "[cics]\nccsid = 37";
     fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(37) CONVERTST(DFHVALUE(NOCONVERT))}.",
         "the API reference does not say what CONVERTST(NOCONVERT) does with a CCSID to convert into");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('ab') FROMCCSID(1200)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(1202)}.",
-        "not supported: GET CONTAINER which converts from CCSID 1200 to 1202, as the pages of CICS do not say which byte order the CCSIDs 1201 and 1202 have");
-    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('ab') FROMCODEPAGE('utf-16')}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('cd') FROMCCSID(1201) APPEND}.",
-        "not supported: PUT CONTAINER which converts from CCSID 1201 to 1200");
+}
+
+/// CICS converts between the CCSIDs of UTF-16 1200, 1201 and 1202 itself, "without calling the
+/// z/OS conversion services" ("Handling CCSID 1200", Application Programming Guide 5.3,
+/// dfhp3_dcprep, page 296). 1201 is "Unicode UTF-16 big-endian" and 1202 "Unicode UTF-16
+/// little-endian" (CICS TS 5.3 Internet Guide SC34-7416-00, Appendix A, Table 27, page 396; 5.6
+/// dfhtldy), and 1200 is big-endian too, with the same bytes as 1201 (IBM's CCSID documents). So
+/// 1200 and 1201 keep the bytes, and to or from 1202 each 16-bit unit is swapped. "CICS respects
+/// the byte order marker for inbound conversions, but is not able to retain that information ...
+/// All outbound data for CCSID 1200 is UTF16-BE" (dfhp3_dcprep): a mark at the start of 1200 data
+/// says its byte order and is not given on. A mark at the start of 1201 or 1202 data, and an odd
+/// number of bytes, are on no page, and refused.
+#[test]
+fn containers_of_utf16() {
+    let toml = "[cics]\nccsid = 37";
+    let get = |name: &str, ccsid: u32, into: &str| format!("MOVE SPACES TO {into}. CICS{{GET CONTAINER('{name}') CHANNEL('X') INTO({into}) INTOCCSID({ccsid})}}. DISPLAY {into}.");
+    let text = [
+        "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abcd') FROMCCSID(1200)}.".to_string(),
+        get("C", 1201, "A"), get("C", 1202, "A"),
+        "CICS{PUT CONTAINER('D') CHANNEL('X') FROM('abcd') FROMCCSID(1202)}.".into(),
+        get("D", 1200, "A"), get("D", 1201, "A"),
+        // PUT ... APPEND converts into the CCSID of the container.
+        "CICS{PUT CONTAINER('E') CHANNEL('X') FROM('ab') FROMCODEPAGE('utf-16')}. CICS{PUT CONTAINER('E') CHANNEL('X') FROM('cd') FROMCCSID(1202) APPEND}.".into(),
+        get("E", 1201, "A"),
+        // Byte order marks in 1200 data.
+        "MOVE X'FFFE' TO A(1:2). MOVE 'ab' TO A(3:2). CICS{PUT CONTAINER('L') CHANNEL('X') FROM(A) FROMCCSID(1200)}.".into(),
+        get("L", 1201, "K"), get("L", 1202, "K"),
+        "MOVE X'FEFF' TO A(1:2). MOVE 'ab' TO A(3:2). CICS{PUT CONTAINER('B') CHANNEL('X') FROM(A) FROMCCSID(1200)}.".into(),
+        get("B", 1201, "K"), get("B", 1202, "K"),
+    ]
+    .concat();
+    check(toml, &text, "abcd\nbadc\nbadc\nbadc\nabdc\nba\nab\nab\nba\n");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(1200)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCCSID(1202)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1200 to 1202, as the pages of CICS do not say what it does with UTF-16 data of an odd number of bytes");
+    for (ccsid, mark) in [(1201, "X'FEFF'"), (1202, "X'FFFE'"), (1201, "X'FFFE'")] {
+        fails(toml, &format!("MOVE {mark} TO A(1:2). MOVE 'ab' TO A(3:2). CICS{{PUT CONTAINER('C') CHANNEL('X') FROM(A) FROMCCSID({ccsid})}}. CICS{{GET CONTAINER('C') CHANNEL('X') INTO(A) INTOCCSID(1200)}}."),
+            &format!("not supported: GET CONTAINER which converts from CCSID {ccsid} to 1200, as the pages of CICS say what it does with a byte order mark only in data of CCSID 1200, not 1201 or 1202"));
+    }
 }
 
 /// Documents, symbols and templates: DOCUMENT CREATE, INSERT, SET, RETRIEVE and DELETE of the API

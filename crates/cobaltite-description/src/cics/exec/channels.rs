@@ -82,6 +82,46 @@ fn code_page_ccsid(name: &str) -> Option<i128> {
 /// The CCSIDs of UTF-16 which CICS converts between itself ("Handling CCSID 1200", dfhp3_dcprep).
 const UTF16: [i128; 3] = [1200, 1201, 1202];
 
+/// Converts between two different CCSIDs of [`UTF16`], which CICS does "without calling the z/OS
+/// conversion services" ("Handling CCSID 1200", Application Programming Guide 5.3, dfhp3_dcprep,
+/// page 296). Or says why it is refused.
+///
+/// - 1201 is "Unicode UTF-16 big-endian" and 1202 "Unicode UTF-16 little-endian" (CICS TS 5.3
+///   Internet Guide SC34-7416-00, Appendix A, Table 27, page 396; 5.6 dfhtldy). IBM's CCSID
+///   documents say the same (encoding schemes 7200 and 720B), and that 1200 is big-endian too and
+///   differs from 1201 only in the defaults of the private use area. So 1200 and 1201 have the
+///   same bytes, and to or from 1202 each 16-bit unit is swapped.
+/// - "CICS respects the byte order marker for inbound conversions, but is not able to retain that
+///   information when handling a related outbound conversion. All outbound data for CCSID 1200 is
+///   UTF16-BE" (dfhp3_dcprep): 1200 data which starts with FE FF is big-endian, with FF FE
+///   little-endian, and the mark is not given on.
+/// - No page says what a byte order mark at the start of 1201 or 1202 data does, nor what CICS
+///   does with an odd number of bytes; these are refused.
+fn utf16_converted(mut data: Vec<u8>, from: i128, to: i128) -> Result<Vec<u8>, &'static str> {
+    if data.len() % 2 != 0 {
+        return Err("the pages of CICS do not say what it does with UTF-16 data of an odd number of bytes");
+    }
+    let mark = match data.get(..2) {
+        Some([0xFE, 0xFF]) => Some(false),
+        Some([0xFF, 0xFE]) => Some(true),
+        _ => None,
+    };
+    let mut little = from == 1202;
+    if let Some(is_little) = mark {
+        if from != 1200 {
+            return Err("the pages of CICS say what it does with a byte order mark only in data of CCSID 1200, not 1201 or 1202");
+        }
+        little = is_little;
+        data.drain(..2);
+    }
+    if little != (to == 1202) {
+        for unit in data.chunks_exact_mut(2) {
+            unit.swap(0, 1);
+        }
+    }
+    Ok(data)
+}
+
 #[derive(Default)]
 pub struct Channels {
     all: BTreeMap<u64, Channel>,
@@ -273,17 +313,16 @@ pub trait Containers: Executes {
     /// The characters of `data` in the CCSID `to`, from `from`. Data whose CCSID is the same is
     /// not converted. Which other pairs CICS converts between, and how, are its own tables and
     /// those of "the z/OS conversion services" ("Preparing for code page conversion with
-    /// channels", dfhp3_dcprep), which the description does not have, so they are refused. That
-    /// page says that CICS converts between 1200, 1201 and 1202 itself, and that 1200 is
-    /// big-endian unless a byte order mark says otherwise; it does not say which byte order 1201
-    /// and 1202 have, so these are refused too.
+    /// channels", dfhp3_dcprep), which the description does not have, so they are refused, except
+    /// for the CCSIDs of UTF-16 which CICS converts between itself ([`utf16_converted`]).
     fn converted(&self, data: Vec<u8>, from: Option<i128>, to: Option<i128>, c: &Command<Self::Parts>, verb: &str) -> Result<Vec<u8>, Problem> {
         if self.same_ccsid(from, to, c)? {
             return Ok(data);
         }
         let (from, to) = (self.ccsid_of(from, c)?, self.ccsid_of(to, c)?);
         if UTF16.contains(&from) && UTF16.contains(&to) {
-            return wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as the pages of CICS do not say which byte order the CCSIDs 1201 and 1202 have: {}", c.text));
+            return utf16_converted(data, from, to)
+                .or_else(|why| wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as {why}: {}", c.text)));
         }
         wrong(format!("not supported: {verb} which converts from CCSID {from} to {to}, as which of them CICS converts between is not in the description: {}", c.text))
     }

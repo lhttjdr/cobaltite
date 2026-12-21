@@ -112,7 +112,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ `ACEE` は除きます |
-| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST(NOCONVERT)`、`CCSID` は使えます。`PREPEND` は除きます（[コンテナの変換](#conversion-of-containers)） |
+| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし（UTF-16 の CCSID 1200、1201、1202 の間を除く）：`FROMCCSID`、`INTOCCSID`、`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST(NOCONVERT)`、`CCSID` は使えます。`PREPEND` は除きます（[コンテナの変換](#conversion-of-containers)） |
 | `DELETE CHANNEL`、コンテナのブラウズ、BTS のコンテナ、その他すべて | ✘ |
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。Java への変換は `EXEC CICS` を拒否します。
@@ -171,7 +171,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 - プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンクレベルが作ったチャネル、`DFHTRANSACTION` です。リンクレベルが作ったチャネルはその終了とともになくなります。
   - `LINK` はチャネルそのものを渡すので、呼び出したプログラムはその変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。
   - 文字のコンテナの CCSID は、最初の `PUT` の `FROMCCSID` か「the CCSID of the region」で、`GET` は `INTOCCSID` かリージョンの CCSID でデータを返します（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
-  - コードページは IANA の名前か CCSID です。CCSID が変わるデータは拒否されます。CICS は自身の表と「the z/OS conversion services」（dfhp3_dcprep）で変換し、それらを示すページがないからです。[コンテナの変換](#conversion-of-containers)を参照してください。
+  - コードページは IANA の名前か CCSID です。CCSID が変わるデータは拒否されます（1200、1201、1202 の間を除く）。CICS は自身の表と「the z/OS conversion services」（dfhp3_dcprep）で変換し、それらを示すページがないからです。[コンテナの変換](#conversion-of-containers)を参照してください。
   - 入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
 - `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。
   - 長さは CICS と同じく 16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。
@@ -450,7 +450,7 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - できること：`SET` のあと、そのページを `SEND TEXT MAPPED`（Enterprise Developer はサポート、HRRHCAPIAS09）で送る往復。ただしインタープリターが、ページのバイトを読むプログラムを拒否できる場合です。
 
 <a id="conversion-of-containers"></a>
-コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。リージョンの CCSID は記述の `cics` の `ccsid` です（2026-12-22 決定）。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
+コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換します。リージョンの CCSID は記述の `cics` の `ccsid` です（2026-12-22 決定）。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
 
 - コードページ：`FROMCODEPAGE` と `INTOCODEPAGE` は「an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)」を取り、「CICS converts the IANA name into a CCSID」です（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
   - 名前は「CICS-supported conversions」（dfht8kn、Intercommunication Guide 5.3、SC34-7415-00、第 35 章、表 33 から 69）の「IANA character set name」の列のものです。たとえば 37 は `ibm037`、819 は `iso-8859-1` と `iso_8859-1`、1200 は `utf-16`、1208 は `utf-8` で、1047 にはありません。
@@ -461,10 +461,14 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - `BIT` のコンテナに `INTOCCSID` なら `CCSIDERR` 3、`INTOCODEPAGE` なら `CODEPAGEERR` 3 で、「The data was returned without any code page conversion」です。領域も短すぎるときは、どちらの条件が先かをページが述べていないので、コマンドは拒否されます。
 - プログラムに現在のチャネルがないとき、チャネルなしの `PUT` の `DATATYPE` は `INVREQ` 1、`PUT` の `FROMCCSID` と `GET` の `INTOCCSID` は `INVREQ` 2、それ以外（`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST` を含む）は `INVREQ` 4、「outside the scope of a currently-active BTS activity」です。`DATATYPE` と `FROMCCSID` が両方あるときは、ページがそれが 1 か 2 かを述べていないので拒否されます。
 - 1 から 65535 の外の CCSID は `CCSIDERR` 1、「outside the range of valid CCSID values」で、そのような数字のコードページは `CODEPAGEERR` 1 です。コンテナのページは範囲を示しません。CICS は「accepts any decimal number of up to 8 digits ... in the range 1 to 65535 as a code page name」です（DOCUMENT CREATE の HOSTCODEPAGE、API リファレンス 5.3、174 ページ。WEB OPEN、780 ページ）。
+- UTF-16：CICS は 1200、1201、1202 の間を自身で変換します。「without calling the z/OS conversion services」（Application Programming Guide 5.3、「Handling CCSID 1200」、dfhp3_dcprep、296 ページ）。
+  - 1201 は「Unicode UTF-16 big-endian」、1202 は「Unicode UTF-16 little-endian」です（Internet Guide 5.3、SC34-7416-00、付録 A、表 27、396 ページ。5.6 dfhtldy）。IBM の CCSID 文書も同じことを述べ、1200 もビッグエンディアンで、1201 とは私用領域の既定値だけが違うとしています（[調査記録](evidence.md#cics-container-conversion)）。
+  - したがってバイト順マークのない 1200 のデータと 1201 の間はバイトがそのままで、1202 との間は 16 ビット単位ごとにバイトを入れ替えます。
+  - 「CICS respects the byte order marker for inbound conversions, but is not able to retain that information when handling a related outbound conversion. All outbound data for CCSID 1200 is UTF16-BE」（dfhp3_dcprep）：FE FF で始まる 1200 のデータはビッグエンディアン、FF FE で始まるものはリトルエンディアンで、このマークは引き継がれません。
+  - 拒否されるもの：1201 や 1202 のデータの先頭のバイト順マーク（それが何をするか示すページがないため）と、奇数バイトのデータ。
 - 拒否のままの変換：
   - CICS 自身の表によるもの：「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported. If CICS needs to carry out a conversion between a pair of CCSIDs that are not supported by these tables, the z/OS conversion services are used」（dfhp3_dcprep）。それらの表のバイトを示すページは見つかっていません。
   - z/OS の変換サービスによるもの：「Those CCSIDs used as part of CICS applications must be made known to the system programmers responsible for maintaining the z/OS Conversion Image」（Application Programming Guide 5.3、「Preparing for code page conversion with channels」、dfhp3_dcprep）。したがって `CCSIDERR` 2、「an unsupported combination」はサイトによります。IBM の CDRA の表（[reference](../../reference/README.md)、今のところ 1 組）は各技法のバイトを示しますが、CICS はそのイメージがどの技法を使うかを述べていません。
-  - CICS 自身が変換する 1200、1201、1202 の間：「If the conversion is between any of these CCSIDs then CICS will carry out the transformation without calling the z/OS conversion services」。ページは「All outbound data for CCSID 1200 is UTF16-BE」と「CICS respects the byte order marker for inbound conversions」を述べますが、1201 と 1202 のバイト順は述べていません。調べたほかのページにもありません（[調査記録](evidence.md#cics-container-conversion)）。
 
 <a id="function-shipping"></a>
 #### 機能シップ
