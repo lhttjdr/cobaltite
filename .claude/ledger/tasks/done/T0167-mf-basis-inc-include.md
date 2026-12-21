@@ -8,14 +8,14 @@ finished: 2026-12-22 05:53
 estimate_h: 1.5
 actual_min: 60
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0167-mf-basis-inc-include
 branch: t0167-mf-basis-inc-include
 depends: [T0165]
 claims: [crates/cobaltite-grammars (preprocessing of BASIS, -INC, ++INCLUDE), crates/cobaltite-parser/src/preprocessing/copy_include.rs, crates/cobaltite-parser/tests/dialects.rs, diagrams/mf/HRLHLHCOMP01,03,10,11,12IMG.ebnf, crates/cobaltite-rules/src/options.rs + tests/mf_directives.rs, docs compatibility-notes.md (2 lines), crates/cobaltite-parser/tests/diagrams.rs MF_COVERAGE, docs/{,zh/,ja/}compatibility.md note 7, docs/todo.md, crates/cobaltite-parser/src/copy_include.rs, crates/cobaltite-parser/tests/dialects.rs, MF specs (5), crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/tests/mf_directives.rs, docs/compatibility-notes.md one line, crates/cobaltite-semantics/src/options.rs, apps/cobaltite-cli/tests/copybooks.rs, docs/{,zh/,ja/}evidence.md]
 evidence: [tasks/T0036-mf-syntax-coverage-cells.md Result: 70 known lines refused even with the directive set; 14 sentences in 3.0 and 5.0-12.0]
 commits: [3203ce4ce, c82f5d768]
-updated: 2026-12-22 05:53
+updated: 2026-12-22
 ---
 
 ## Brief

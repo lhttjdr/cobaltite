@@ -2,14 +2,14 @@
 id: T0102
 title: "MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01"
 owner: grammar-engineer
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 7
-actual_min: 74
-progress: 80
+actual_min: 111
+progress: 100
 started: 2026-12-22 03:28
-finished:
+finished: 2026-12-22 06:33
 worktree: ../koopa-rs-t0102-mf-2x-lr-families
 branch: t0102-mf-2x-lr-families
 depends: [T0036, T0165, T0167]
@@ -19,8 +19,8 @@ claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagram
   - docs/todo.md: MF strict section
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
-commits: []
-updated: 2026-12-22 06:28
+commits: [258078433, 8e5d6cc9a]
+updated: 2026-12-22 06:34
 ---
 
 ## Brief
@@ -30,7 +30,7 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 ## Time
 - 2026-12-22 03:28 → 03:50 grammar-engineer (22 min)
 - 2026-12-22 04:43 → 05:35 grammar-engineer (research, 52 min)
-- 2026-12-22 05:56 → (open) grammar-engineer
+- 2026-12-22 05:56 → 06:33 grammar-engineer (implementation, 37 min)
 
 ## Log
 
@@ -43,10 +43,45 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 - 2026-12-22 05:35 grammar-engineer: research done (round 2, read-only, no cargo, no commit): 8 to-read pages + lrpdf605/307/607/lrfrnt01 read; dates from Cumulative Changes 12.0 (now in reference) and 10.0; 4 before: values checked (2 wrong, ACCEPT fmt 6 -> flagged, SET SIZE OF holds); corrections: F772A985, D782A2EF, 52989D8B exist in 2.1, ATTACH/DETACH served from 2.2U1, amc serves 3.0 picture files in 2.x bundles; 289 2.x files + CC12 PDF stored in reference/micro-focus (sources.tsv, SHA256SUMS +290, README +2 rows, uncommitted in the main checkout); edit list A-E in Result. progress 55% (research 100%: inventory, comparisons, reading, dates, edit list; left: apply ~60 spec edits, diagrams.rs review, EC2 tests, docs en/zh/ja); remaining estimate 3-4 h
 - 2026-12-22 05:56 grammar-engineer: implementation part started (stash, merge main 321810759 + T0167 c82f5d768, registration patch, edits A-E)
 
-- T0170 runtime-engineer since 2026-12-22 05:37: fix round: cli --test graph, graph, backend, check
 - 2026-12-22 06:28 grammar-engineer: merged main 321810759 + T0167 c82f5d768 (conflict zh/ja/en evidence.md: both sections kept; merge left copy_include.rs:367 calling columns_for with 2 args after 3a9e7784a changed its signature: fixed with self.dialect, amended into the merge); registration patch applied (+3 ED23 RM pages fetched, sources.tsv hashes of the five 2.x dirs refreshed); edits A-E applied with deviations (see Result); diagrams MF green locally pending full run. progress 80% (specs+docs done; tests/overview/commit left)
 
+- 2026-12-22 06:33 grammar-engineer: tests green (below), overview regenerated (mf + index in en/zh/ja, rest LF/CRLF only), committed 8e5d6cc9a; EC2 line removed. progress 100% (all steps of the brief)
+
 ## Result
+
+### Implementation (2026-12-22 06:33, state review)
+
+Commits in branch t0102-mf-2x-lr-families:
+- 258078433: merge of main 321810759 and T0167 c82f5d768. Conflicts: docs/{,zh/,ja/}evidence.md (two new sections, both kept). The merge did not compile: T0167's copy_include.rs:367 called `columns_for` with 2 arguments, main 3a9e7784a added the dialect; fixed with `self.dialect` as line 572 does (amended into the merge). cli copybooks 5/5 after it.
+- 8e5d6cc9a: the work.
+
+What changed:
+- diagrams.rs: `before:` checked at the partial levels (16-18) too; `before: accepted from <version>`; the "not in the first version" check counts from 2.1 (`book.versions[0]`), so every family names 2.1, has a 2.x spec or says `before:` (130/130 by level). PARTIAL_OPEN 27 -> 47 (+4 managed expression families whose `before: flagged` the grammar cannot tell at 16-18; +16 families listed in its comment: before: flagged of 2.3/2.3U1/4.0 syntax, and families whose 2.x picture draws less than 3.0). MF_STRICT: every level +44 checks, +34 sourced exceptions, +10 gaps (2.x-only sentences checked at 19+: 27+4 comparisons drawn by 60B/60C with the 60D picture -> sourced by GUID-63DF25DD; INHERITS several, FOR interface-name, NUMERIC SIGN ... SEPARATE -> sourced; 10 gaps = RM v2.0 ACCEPT/DISPLAY sentences without identifier-1 which only the brace drawing makes and the grammar takes). MF_COVERAGE unchanged.
+- Edit list applied: A1-15, A20 as listed; B1, B4-B14 as listed; C1-C11; D1-D4.
+- Deviations from the edit list:
+  - A16-19 per PM decision: no bytes-by-file-name; specs GUID-BA83AAC3@2.1-2.3, GUID-451A097C@2.1-2.3, ITERATORID2010IMG@2.1-2.2U1 (text of the Japanese HRLHLHPDFX14 of 2.1-2.2U1), HRLHLHPDFC48IMG@2.1-2.3 from the 2.1 text; notes say what the text does not settle.
+  - B2, B3 (9E6464A9, CC1F738A): no @ spec; the 2.x pictures (viewed) draw the same lines with the written brackets inside the brackets of the notation, which is how the 3.0 spec reads its picture; main versions 2.1-8.0 10.0-12.0 with a `#` line. The literal reading made bare DICTIONARY/LIST and an empty type specifier.
+  - B6/B7 (E8D2C1D1@): member-name written method-name, generic-using-phrase written USING parameter-name-1 ..., as in the 3.0 spec, so the sentences compare (note in the spec).
+  - C2-C6: versions 2.3-12.0 only after fetching the ED23 pages which reference the pictures (GUID-B364669E, C343BC7C, 728852C4 stored, + HRLHLHDRMF01U909/U916 already there); picture bytes alone not used.
+  - No `image:` lines for 2.x versions (the image names are not in lists/; named in `#` lines like the other 2.x specs).
+  - RM 2.0 specs (DRMF07@, 279929B9@, BEFE7D3F@): `flag: none` (the RM chapter draws no icons); sentences the grammar refuses are `refused` with the reason of the 3.0 spec (DIALECT"RM" refused).
+- New fixes found by checking before: at 16-18: GUID-F5B0C316 before: accepted -> flagged (the 2.1 pages show INSTANCE OF on an identifier only; the sentences test an expression, which the grammar takes from 19); GUID-08D4E27F known MF:16 accepted (the template's YIELDING came with 2.2U1; EXIT ITERATOR is in 2.1 HRLHLHPDF907); GUID-39FA2022 known for the empty signature at MF:16 (sourced).
+- Reference: tasks/T0102-reference-registration.patch applied (290 lines, 2 README rows); + 3 ED23 pages and the refreshed sources.tsv hashes of the five 2.x folders (they had changed in the research round): SHA256SUMS +298 -5. The 292 files stay untracked in the main checkout's reference/ (gitignored).
+- Docs (en/zh/ja): compatibility-notes micro-focus-2x (counts 547/547/558/564/571, carried 1306, by_level from 2.1, accepted from, PARTIAL_OPEN 47, text-transcribed families, managed reference checked); compatibility.md note 4 table + one bullet; evidence.md T0037 section + T0102 search record; todo.md (gap counts, RM 2.0 gap item, done items removed). No version-table cell changes (2.x stays ◐).
+
+Tests (EC2, worktree):
+- cargo test -p cobaltite-parser --test diagrams --test dialects: diagrams 9/9 (after overview regeneration), dialects 121/121.
+- cargo test -p cobaltite-rules --test manual_pages: 2/2.
+- cargo test -p cobaltite-cli --test copybooks: 5/5 (merge fix).
+- cargo check --locked --workspace --tests: 0 warnings (parser rechecked after a forced touch).
+- Not run: golden full, semantics/interp, NIST: no grammar (*.kg) or core change in this branch beyond the one-line merge fix; the batch merge test covers them.
+
+Open:
+- PARTIAL_OPEN 47 families wait for grammar marks by level (T0103).
+- 10 new strict gaps at each level (RM v2.0 drawing artifacts) are honest gaps; they go when DIALECT"RM" or a grammar rule rejects ACCEPT/DISPLAY without an operand.
+- HRLHLHPDFX14IMG and HRLHLHPDF212IMG name 2.1 by English 2.1 images with 5.0 bytes (pre-existing, T0037); those files are in the English 2.1 download itself, not amc bundles, so the PM decision does not seem to hit them; reviewer may confirm.
+
+### Research (2026-12-22 05:35)
 
 Research handed back 2026-12-22 05:35 (research 100%, task 55%). No commit. The worktree still has the uncommitted, unbuilt diagrams.rs change of 03:50 (before: checked at partial levels, `before: accepted from <version>`); the edit list below relies on it. Review it before applying.
 
@@ -147,3 +182,4 @@ Tests that pin this: the diagrams test of each spec above (`cargo test -p cobalt
 - Features that came with 2.3 Update 1 ($REGION, DBCS/KANJI/JAPANESE class tests) at level 18: **`before: flagged`**, citing the 2.3 base pages ("DBCS and KANJI class tests are not supported"); say in the reason that they came with 2.3 U1.
 - The reference registration (290 SHA256SUMS lines, 2 README rows) is saved as `tasks/T0102-reference-registration.patch` (diff against main 0e9fa8ad0); the main checkout was restored. Apply it in the T0102 branch and commit it with the spec edits. The 289 downloaded files stay where they are in the main checkout's reference/ (untracked).
 - Spec edits start after T0167 is merged (both edit MF specs and diagrams.rs MF_COVERAGE).
+- 2026-12-22 PM: images from the English 2.1 download itself (HRLHLHPDFX14IMG, HRLHLHPDF212IMG) are unaffected by the bytes-by-file-name decision, which covers only amc-served bundle files.

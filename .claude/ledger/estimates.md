@@ -106,6 +106,9 @@ One row per finished or dropped task, appended by the PM.
 | T0168 | runtime | S | 1 | 0.43 | 0.43 | 2 | LSP needed no change; one small fix round |
 | T0146 | grammar | S | 0.3 | 0.47 | 1.56 | 2 | measurement runs; refusal already existed |
 | T0170 | runtime | M | 1.2 | 0.62 | 0.51 | 3 | position-join redesigned to token stream after review |
+| T0167 | grammar | M | 1.5 | 1.00 | 0.67 | 2 | review found unapplied -INC still running; TRUNCINC |
+| T0171 | runtime | S | 0.4 | 0.32 | 0.79 | 3 | leak via pointer arithmetic found in review |
+| T0169 | runtime | M | 1.5 | 1.05 | 0.70 | 4 | wider MF search in parallel; PM exemption bug (literal at 72) |
 
 ## Retrospectives
 
@@ -159,3 +162,7 @@ Batch 193 (12 tasks incl. T0123/T0148/T0164 by containment) green on the first f
 ### 2026-12-22 batch 194 retrospective
 
 Batch 194 (5 tasks) green on the first full run: 2385 passed, NIST 0 different; merged early (without T0167/T0169) to unblock the COBSQL chain. Median |factor−1| over the 5: 0.49 (batch 193: 0.47, flat). Every task needed at least one review round; two reviews found wrong results the implementer's tests did not cover (T0170 continuation/REPLACE, T0167 unapplied -INC still running). Change: briefs for text/column/preprocessing work must list the edge inputs to test up front (continuation, COPY REPLACING/REPLACE, free/fixed, comment lines, tabs, multibyte), so the first round covers them.
+
+### 2026-12-22 batch 195 retrospective
+
+Batch 195 (T0167, T0171, T0169) green on the first run, 2396 passed; one merge-induced compile fix (columns_for arity), caught early by T0102's own merge and relayed. Median |factor−1| of the 3: 0.30 (194: 0.49). Review rounds still dominate actual time (T0169 four rounds, one caused by a PM-decided exemption that was not checked against continued literals). Change: before deciding an exemption myself, ask the reviewer to check it against the edge-input list in the same round instead of after the fix.

@@ -2,7 +2,7 @@
 id: T0122
 title: "MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests"
 owner: procobol-engineer
-state: planned
+state: running
 priority: high
 size: L
 estimate_h: 2.5
@@ -10,10 +10,10 @@ actual_min: 7
 progress: 5
 started: 2026-12-22 03:43
 finished:
-worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0122-cobsql
-branch: t0122-cobsql
+worktree: ../koopa-rs-t0122-cobsql-impl
+branch: t0122-cobsql-impl
 depends: [T0070, T0123, T0119, T0167, T0169]
-claims:
+claims: [Pro*COBOL/COBSQL directive handling in crates/cobaltite-rules options, cobaltite-parser preprocessing of PREPROCESS(cobsql), docs compatibility.md#cobsql, todo.md COBSQL paragraph]
   - crates/cobaltite-parser/** (directive) and the options code it needs
   - crates/cobaltite-interp/tests/sql/** or a cobsql test file
   - docs/{,zh/,ja/}compatibility.md: #cobsql-of-micro-focus

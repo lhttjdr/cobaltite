@@ -9,14 +9,14 @@ actual_min: 63
 progress: 100
 started: 2026-12-22 05:07
 finished: 2026-12-22 06:31
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0169-straddle-bytes
 branch: t0169-straddle-bytes
 depends: [T0157]
 claims: [crates/cobaltite-cobol/src/{util,sources/program_area,sources/compiler_directives,sources/mod}.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/parser.rs and crates/cobaltite-backend/src/parser.rs (reporting ProgramArea problems), apps/cobaltite-cli/tests/input.rs (new tests), docs/{,zh/,ja/}{input,compatibility,evidence}.md encoding paragraphs]
 evidence: [tasks/T0157-euc-kana-count-bytes.md Log 04:42 review findings 1-3, 5]
 commits: [b4c4d3869, 82e2ed2da, a9f3bcb35, f02a8cd6b]
-updated: 2026-12-22 06:31
+updated: 2026-12-22
 ---
 
 ## Brief

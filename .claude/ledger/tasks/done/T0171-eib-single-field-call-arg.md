@@ -7,14 +7,14 @@ size: S
 estimate_h: 0.4
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0171-eib-field-arg
 branch: t0171-eib-field-arg
 depends: [T0119]
 claims: [crates/cobaltite-interp/src/cics.rs eib_arguments, crates/cobaltite-native cbl_eib_arguments, apps/cobaltite-cli/tests/compile/cics-*, crates/cobaltite-ir/src/{cics,lib}.rs, crates/cobaltite-description/src/eib.rs, crates/cobaltite-llvm/src/emit.rs, crates/cobaltite-native/src/meta.rs]
 evidence: [APR SC34-7402-00 pp. 38-39]
 commits: [7a82e45fa, e264a2645, 904c9547c]
-updated: 2026-12-22 06:20
+updated: 2026-12-22
 ---
 
 ## Brief

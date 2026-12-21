@@ -12,7 +12,7 @@ started:
 finished:
 worktree:
 branch:
-depends: [T0119, T0171]
+depends: [T0119, T0171, T0174]
 claims:
   - crates/cobaltite-interp/src/cics.rs (charset check only)
   - crates/cobaltite-interp/src/dli.rs (charset check only)
