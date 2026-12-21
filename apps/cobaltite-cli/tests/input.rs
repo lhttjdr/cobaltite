@@ -415,8 +415,9 @@ fn pro_cobol_format_and_ireclen() {
     refused(&["--sql", "oracle:11.1"], "GUID-E8EED541");
     assert_eq!(run(&["--sql", "oracle:10.2"]), (0, "ABC  \n".into(), String::new()));
     // Shift_JIS: the columns count bytes, so a sequence number in columns 73 to 80 after Japanese text
-    // in EXEC SQL is ignored, where Pro*COBOL has it (GUID-776F3ADD; bug 265143 of the README of 8.0.5).
-    p.write("sjis.toml", "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n");
+    // in EXEC SQL is ignored, where Pro*COBOL has it (GUID-776F3ADD; bug 265143 of the README of 8.0.5):
+    // the DELETE is the one without 00000010.
+    p.write("sjis.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'テスト'\"\nsqlcode = 0\n");
     let source = format!("{}{:<60}'@@@@@@'    00000010\n           END-EXEC.\n", program(&[]), "           EXEC SQL DELETE FROM T WHERE NAME =");
     let at = source.find("@@@@@@").unwrap();
     // テスト in Shift_JIS: six bytes, as many as columns.

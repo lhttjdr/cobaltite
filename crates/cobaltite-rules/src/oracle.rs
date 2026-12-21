@@ -303,10 +303,11 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
     for &c in line.text {
         let (width, bytes) = match c.is_ascii() {
             true => (1, 1),
-            false => match cobaltite_core::util::encode_with(c.encode_utf8(&mut buffer), line.encoding) {
-                Ok(bytes) => ((line.width)(c), bytes.len()),
-                Err(_) => {
-                    out.push(("bytes", format!("not supported: the character U+{:04X} in a line of Pro*COBOL, whose bytes in {encoding} are not known, so neither is the column of the text after it, which Pro*COBOL counts in bytes", c as u32), true));
+            // U+FFFD stands for bytes which were no character of the encoding, also of UTF-8.
+            false => match cobaltite_core::util::encode_with(c.encode_utf8(&mut buffer), line.encoding).ok().filter(|_| c != '\u{FFFD}') {
+                Some(bytes) => ((line.width)(c), bytes.len()),
+                None => {
+                    out.push(("bytes", format!("not supported: U+{:04X} in a line of Pro*COBOL, bytes which are no character of {encoding} or a character which {encoding} does not have: how many bytes they are, and so the column of the text after them, is not known, and Pro*COBOL counts columns in bytes (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns)", c as u32), true));
                     return out;
                 }
             },
@@ -338,11 +339,17 @@ pub fn input_line_problems(lines: InputLines, line: &InputLine) -> Vec<InputLine
         73..=80 => 4,
         _ => 5,
     };
-    let moved = line.text.iter().zip(&columns).find(|(c, (column, byte, _, _))| !c.is_whitespace() && area(*column) != area(*byte));
-    if let (true, Some((_, (column, byte, _, _)))) = (line.in_block && format == "FIXED", moved) {
+    // Where each character starts and where it ends, so that one across the end of an area counts too.
+    let one = |from: usize, to: usize| area(from) == area(to);
+    let span = |from: usize, to: usize| if from == to { format!("column {from}") } else { format!("columns {from} to {to}") };
+    let moved = line.text.iter().zip(&columns).find(|(c, &(column, byte, column_end, byte_end))| {
+        !c.is_whitespace() && !(one(column, column_end) && one(byte, byte_end) && one(column, byte))
+    });
+    if let (true, Some((_, &(column, byte, column_end, byte_end)))) = (line.in_block && format == "FIXED", moved) {
+        let (columns, bytes) = (span(column, column_end), span(byte, byte_end));
         out.push(("multibyte", match utf8 {
-            true => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, which put text in column {column} as Cobaltite counts columns and in column {byte} counted in bytes of UTF-8, another area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), {unknown}"),
-            false => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, which put text in column {byte} counted in bytes of {encoding}, as Pro*COBOL counts, and in column {column} as Cobaltite reads the format FIXED, another area (Coding Areas, GUID-776F3ADD; 10.2, 2-8)"),
+            true => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, one of which is in {columns} as Cobaltite counts columns and in {bytes} counted in bytes of UTF-8, not all in one area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), {unknown}"),
+            false => format!("not supported: characters of more than one byte in a line of EXEC SQL of Pro*COBOL, one of which is in {bytes} counted in bytes of {encoding}, as Pro*COBOL counts, and in {columns} as Cobaltite reads the format FIXED, not all in one area (Coding Areas, GUID-776F3ADD; 10.2, 2-8)"),
         }, true));
     }
     out
@@ -693,7 +700,9 @@ mod tests {
         assert!(only(check(long, "VARIABLE", &col(251))).1.contains("beyond column 250, where the format VARIABLE of Cobaltite ends"));
     }
 
-    /// The columns of Cobaltite: two for a character of full width.
+    /// The columns of Cobaltite: two for a character of full width. A copy of
+    /// `cobaltite_cobol::util::char_width_in_columns`, which this crate cannot use; the test
+    /// `pro_cobol::tests::input_lines_by_the_columns_of_cobaltite` of cobaltite-grammars uses that one.
     fn width(c: char) -> usize {
         let c = c as u32;
         if c <= 0xFF || (0xFF61..=0xFFDC).contains(&c) { 1 } else { 2 }
@@ -738,7 +747,7 @@ mod tests {
         // UTF-8 before 11.1: refused where the columns of Cobaltite and the bytes differ at an area of
         // a block or at IRECLEN.
         assert!(check(old, None, &literal(60), true, false).is_empty());
-        only(check(old, None, &literal(64), true, false), "multibyte", "in column 72 as Cobaltite counts columns and in column 75 counted in bytes of UTF-8");
+        only(check(old, None, &literal(64), true, false), "multibyte", "in columns 70 to 71 as Cobaltite counts columns and in columns 72 to 74 counted in bytes of UTF-8, not all in one area");
         assert!(check(old, None, &literal(64), false, false).is_empty());
         assert!(check(old, None, &format!("{:<72}テス01", "           DISPLAY 'A'."), false, false).is_empty());
         only(check(old, None, &format!("{:<72}テスト01", "           DISPLAY 'A'."), false, false), "multibyte", "in column 80, within IRECLEN=80");
@@ -753,10 +762,18 @@ mod tests {
         only(check(ansi, sjis, &format!("{:<72}テストテ0", "           DISPLAY 'A'."), false, false), "IRECLEN", "text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80");
         // EUC: a katakana of half width has two bytes, so the text after it is in another area.
         let kana = format!("{:<64}'{}'", "           EXEC SQL SELECT A FROM T WHERE B =", "ｱ".repeat(6));
-        only(check(ansi, Some("EUC-JP"), &kana, true, false), "multibyte", "in column 74 counted in bytes of EUC-JP, as Pro*COBOL counts, and in column 70 as Cobaltite reads the format FIXED");
+        only(check(ansi, Some("EUC-JP"), &kana, true, false), "multibyte", "in columns 72 to 73 counted in bytes of EUC-JP, as Pro*COBOL counts, and in column 69 as Cobaltite reads the format FIXED");
         assert!(check(ansi, sjis, &kana, true, false).is_empty());
         only(check(ansi, Some("EUC-JP"), &format!("{:<70}{}", "           DISPLAY 'A'.", "ｱ".repeat(6)), false, false), "IRECLEN", "column 82 of a line of Pro*COBOL counted in bytes of EUC-JP");
         // Bytes which were no character: their column in bytes is not known.
         only(check(ansi, sjis, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD");
+        only(check(old, None, "           DISPLAY '\u{FFFD}'.", false, false), "bytes", "U+FFFD in a line of Pro*COBOL, bytes which are no character of UTF-8");
+        // A character of full width across the end of an area, at 7 and 8, 11 and 12, 72 and 73.
+        let across = format!("{:<71}テ", "           EXEC SQL SELECT A FROM T WHERE B =");
+        only(check(ansi, sjis, &across, true, false), "multibyte", "in columns 72 to 73 counted in bytes of Shift_JIS, as Pro*COBOL counts, and in columns 72 to 73 as Cobaltite");
+        assert!(check(ansi, sjis, &across, false, false).is_empty());
+        only(check(ansi, sjis, "      テ   EXEC SQL", true, false), "multibyte", "in columns 7 to 8 counted in bytes");
+        only(check(ansi, sjis, "          テ EXEC SQL", true, false), "multibyte", "in columns 11 to 12 counted in bytes");
+        assert!(check(ansi, sjis, "           テ EXEC SQL", true, false).is_empty());
     }
 }

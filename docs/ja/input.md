@@ -902,7 +902,7 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
   - バグ 265143 と 606918（8.0.5 と 10.1 の README）は、生成する行をバイトで切ります：「72 *bytes* not columns」；
   - Pro\*C はソースを NLS_LANG の文字セットのバイトとして読みます（COMP_CHARSET、Pro\*C/C++ 9.2）；
   - コーディング領域は「can be overridden by your compiler's rules」（26、GUID-776F3ADD）。
-- そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁まで、EXEC SQL のブロックでは各文字がバイトで数えても Cobaltite が読む桁で数えても同じ領域にあることが条件です。Shift_JIS では両者は常に同じです。EUC の半角カタカナは 2 バイトで 1 桁なので、ブロック内でその後のテキストが別の領域に移ることがあり、そのときは拒否します。
+- そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁まで、EXEC SQL のブロックでは各文字がバイトで数えても Cobaltite が読む桁で数えても同じ領域にあることが条件です。72 桁目と 73 桁目にまたがる全角文字のように、領域の境目をまたぐ文字も拒否します。Shift_JIS では全角文字は 2 バイトで 2 桁、半角カタカナは 1 バイトで 1 桁ですが、§ ¨ ° ± ´ ¶ × ÷ は 1 桁で 2 バイトです。U+FFE8 から U+FFEE は Shift_JIS にありません。EUC の半角カタカナは 2 バイトで 1 桁です。ブロック内でこうした文字の後のテキストが別の領域に移ることがあり、そのときは拒否します。バイト数のわからない文字（文字にならないバイトを表す U+FFFD や、そのエンコーディングにない文字）は、後のテキストの桁がわからないため、どの行でも拒否します。
 - UTF-8 として読むソースは、11.1 からコメントも含めて ASCII だけです：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code」（11.1、B28428-03、4-30；26、GUID-E8EED541）。バージョンのない kind もこの規則です。11.1 より前（`oracle:10.2` 以前）では、桁で数えるかバイトで数えるかで IRECLEN やブロックの領域の境目の両側にテキストが来うる行だけを拒否します。どちらで数えるかを書いたガイドがないためです。
 - `format` のないプロジェクトでは、FORMAT=VARIABLE は各ファイル自身の `sql` とオプション（`--precompiler-option` を含む）で形式を決めます。ほかのプリコンパイラや FORMAT=VARIABLE のないオプションでは `[source]` の形式のままです。
 - VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけ成り立ちます。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。IRECLEN がそれより大きいとき、250 桁目より後のテキストはこの限界によって拒否します。

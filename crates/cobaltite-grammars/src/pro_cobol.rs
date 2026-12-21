@@ -1141,3 +1141,39 @@ fn in_do_call(node: &Rc<Tree>) -> bool {
 fn in_plsql(node: &Rc<Tree>) -> bool {
     std::iter::successors(node.parent(), |t| t.parent()).any(|t| t.is_node_named("plsqlBlockStatement"))
 }
+
+/// The columns which Cobaltite gives a character in a line (`cobaltite_cobol::util::char_width_in_columns`),
+/// for the check of the lines which Pro*COBOL reads (`cobaltite_rules::oracle::input_line_problems`).
+pub(crate) fn column_width(c: char) -> usize {
+    cobaltite_cobol::util::char_width_in_columns(c) as usize
+}
+
+#[cfg(test)]
+mod tests {
+    use cobaltite_rules::oracle::{input_line_problems, InputLine, InputLineProblem, InputLines};
+
+    /// The lines which Pro*COBOL reads, by the columns in which Cobaltite reads them: Pro*COBOL counts
+    /// bytes of the encoding (the user's decision of 2026-12-22; evidence.md, procobol-multibyte-columns),
+    /// so in Shift_JIS a character of full width has as many bytes as columns, but § and × one column
+    /// and two bytes, and U+FFE8 has no bytes there (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944).
+    #[test]
+    fn input_lines_by_the_columns_of_cobaltite() {
+        let check = |text: &str, encoding: Option<&str>, in_block: bool| -> Vec<InputLineProblem> {
+            let text: Vec<char> = text.chars().collect();
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block, tab: false, width: super::column_width, encoding })
+        };
+        let sjis = Some("Shift_JIS");
+        let sql = "           EXEC SQL SELECT A FROM T WHERE B =";
+        assert!(check(&format!("{sql:<60}'テスト'    00000010"), sjis, true).is_empty());
+        let across = check(&format!("{sql:<71}テ"), sjis, true);
+        assert!(across.len() == 1 && across[0].1.contains("in columns 72 to 73 counted in bytes of Shift_JIS"), "{across:?}");
+        // § and ×: one column, two bytes.
+        assert!(check(&format!("{sql:<60}'§×'"), sjis, true).is_empty());
+        let moved = check(&format!("{sql:<70}'§'"), sjis, true);
+        assert!(moved.len() == 1 && moved[0].1.contains("one of which is in columns 72 to 73 counted in bytes of Shift_JIS, as Pro*COBOL counts, and in column 72 as Cobaltite"), "{moved:?}");
+        let ireclen = check(&format!("{:<70}{}", "           DISPLAY 'A'.", "§".repeat(6)), sjis, false);
+        assert!(ireclen.len() == 1 && ireclen[0].1.contains("column 82 of a line of Pro*COBOL counted in bytes of Shift_JIS"), "{ireclen:?}");
+        let unknown = check("           DISPLAY '\u{FFE8}'.", sjis, false);
+        assert!(unknown.len() == 1 && unknown[0].0 == "bytes" && unknown[0].1.contains("U+FFE8"), "{unknown:?}");
+    }
+}

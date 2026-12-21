@@ -902,7 +902,7 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
   - bug 265143 和 606918（8.0.5 与 10.1 的 README）按字节截断生成的行：“72 *bytes* not columns”；
   - Pro\*C 把源程序按 NLS_LANG 字符集的字节读取（COMP_CHARSET，Pro\*C/C++ 9.2）；
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。
-- 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列，且在 EXEC SQL 块中每个字符按字节所在的区与按 Cobaltite 读取时的列所在的区相同。Shift_JIS 中两者总是相同；EUC 中半角片假名占两个字节、一列，所以块中其后的文本可能落到另一区，这时被拒绝。
+- 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列，且在 EXEC SQL 块中每个字符按字节所在的区与按 Cobaltite 读取时的列所在的区相同。跨过区边界的字符，如占第 72 和 73 列的全角字符，也被拒绝。Shift_JIS 中全角字符占两个字节、两列，半角片假名各占一个，但 § ¨ ° ± ´ ¶ × ÷ 占一列、两个字节，U+FFE8 到 U+FFEE 不在 Shift_JIS 中；EUC 中半角片假名占两个字节、一列。块中这类字符之后的文本可能落到另一区，这时被拒绝。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符）在任何行都被拒绝，因为其后文本的列不明。
 - 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行只在按列和按字节计数会让文本落在 IRECLEN 或块中某区边界两侧时被拒绝，因为没有哪本指南说明按哪一种计数。
 - 项目没有给出 `format` 时，FORMAT=VARIABLE 按每个文件自己的 `sql` 和选项（包括 `--precompiler-option`）决定其格式；其他预编译器，或不含 FORMAT=VARIABLE 的选项，保持 `[source]` 的格式。
 - VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
