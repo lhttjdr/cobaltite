@@ -834,6 +834,28 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **编译错误**，都在语句（调用开始）处带 "Statement ignored"：UTL_RAW 没有的名字（CAST_FROM_RAW）在组件处报 PLS-00302；参数个数或族不对在调用处报 PLS-00306，每个错误的定位参数一次，错误的命名参数一次；同一命名参数两次在调用处报 PLS-00703；命名参数之后的位置参数在实参处报 PLS-00312；包作为值报 PLS-00226；包或函数作为语句以最后一个名字报 PLS-00221；RAWTOHEX 的参数是数字、或无实参的 HEXTORAW 报 PLS-00306。
 - **拒绝：** 不是 UTF-8 的字节的 CAST_TO_VARCHAR2，奇数或不合法的 AL16UTF16 的 CAST_TO_NVARCHAR2，NaN 或无穷的 BINARY_FLOAT 和 BINARY_DOUBLE 值，以上以外的字符集，以及块中 BINARY_FLOAT 或 BINARY_DOUBLE 类型的变量。
 
+<a id="plsql-session-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 USER、UID、SYS_CONTEXT 和 SYS_GUID
+
+解释器遵循 SQL Language Reference 23 第 7 章的 USER、UID、SYS_CONTEXT（及其 Table 18 “USERENV Parameters”）和 SYS_GUID 条目。页面没写的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/session.toml，Oracle 也运行；`database = true` 的用例还让解释器连着数据库运行。
+
+- **值。** 有数据库时解释器向它查询（`SELECT USER FROM DUAL`、`UID`、`RAWTOHEX(SYS_GUID())`、`SYS_CONTEXT(:1, :2)`）。没有时取 `[database.session]`（input.md）。只推出两个值，因为手册说的是同一个用户：SESSION_USER 就是 USER，SESSION_USERID 就是 UID（Table 18 的 “The name of the session user (the user who logged on)” 和 “The identifier of the session user”；USER 和 UID 指的就是会话用户）。其他参数都不推出：CURRENT_USER 和 CURRENT_SCHEMA 在定义者权限的单元中和 ALTER SESSION 之后会变，没有页面说它们等于会话用户。
+- **USERENV 的参数。** Table 18 的名字逐一实测：接受 91 个。CURRENT_SQLn 是 CURRENT_SQL1 到 CURRENT_SQL7（0 和 8 是 ORA-02003）。表中的 CONNECTION_CLASS 在 23.26.4 上是 ORA-02003。其他名字都是 ORA-02003 “invalid USERENV attribute”，没有长度时带 `ORA-06512: at "SYS.STANDARD", line 476`，有长度时是 line 544。属性不去空格（`' CURRENT_SCHEMA '` 是 ORA-02003），大小写无关。
+- **命名空间。** USERENV 大小写皆可；在数据库中，`' USERENV '` 和没有上下文的命名空间得到 NULL。没有数据库时其他命名空间被拒绝：它们的上下文是在数据库中创建的。
+- **长度**（第三个参数，默认 256 字节）：
+  - 最先转换：`SYS_CONTEXT(NULL, 'X', 'x')` 和 `SYS_CONTEXT('USERENV', 'NOPE', 'x')` 都是 ORA-01722。
+  - ORA-01722 指出一个字符：`'x'` 指 x，`2.6` 指小数点，`'3 '` 指空格；超过 32 位的数指它的第一个字符（`'2147483648'` 指 2，`1e10` 指 1）。前面的空格和符号可以接受（`' 3'`、`'+3'`）。消息是 `ORA-01722: unable to convert string value containing 'c' to a number: `，末尾有一个空格，接着是 `ORA-03302: (ORA-01722 details) invalid string value: t`，然后是 SYS.STANDARD 的 line 544。SQLERRM 只有第一行。
+  - NULL 得到 NULL。1 到 4096 保留那么多字节；0、负数和 4097 得到 NULL。手册说范围是 1 到 4000，其他值用默认值；23.26.4 的 PL/SQL 不是这样。
+  - 命名空间或属性为 NULL 时得到 NULL，但在长度转换之后。
+- **SYS_GUID** 是 16 字节的 RAW：`RAW(16)` 变量的 `LENGTH(v)` 是 32，即其十六进制字符数。放入 VARCHAR2 是 32 个十六进制字符；放入 `RAW(15)` 是 ORA-06502 “raw variable length too long”；放入 NUMBER、DATE 或 CLOB 是 PLS-00382。
+- **编译错误**，都在语句处带 “Statement ignored”：
+  - 在名字处报 PLS-00306：USER、UID 或 SYS_GUID 带实参；SYS_CONTEXT 带一个或四个实参、带 BOOLEAN、不带括号，或用 `length =>`（只能命名 `namespace =>` 和 `attribute =>`，顺序任意）。
+  - 它们作为语句是 PLS-00221；`USER := 'x'` 是 PLS-00321；UID 放入 DATE、SYS_CONTEXT 放入 BOOLEAN 是 PLS-00382。
+  - 单独的 SESSION_USER 和 CURRENT_SCHEMA 是 PLS-00201：它们是参数，不是函数。
+  - 名为 USER 的局部变量遮蔽该函数。STANDARD.USER 和 SYS.STANDARD.USER 是该函数。
+- **运行时：** USER 放入 NUMBER 是 ORA-06502 “character to number conversion error”，放入太短的 VARCHAR2 是 “character string buffer too small”。
+
 <a id="plsql-dbms-lob"></a>
 
 ## PL/SQL：Oracle Database Free 23.26 上的 DBMS_LOB

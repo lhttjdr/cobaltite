@@ -182,7 +182,7 @@ pub(super) fn wrong(m: &Machine, p: Procedure, args: &[Expr]) -> Option<String> 
     let fits = |(i, a): (usize, &Expr)| match family_of(m, a) {
         None => true,
         Some(f) if p.is_out() => assignable(p.parameter(i), f),
-        Some(f) => f != Family::Boolean && (p.parameter(i) == Family::Text || matches!(f, Family::Number | Family::Text)),
+        Some(f) => f != Family::Boolean && (p.parameter(i) == Family::Text || matches!(f, Family::Number | Family::Text | Family::Raw)),
     };
     if args.len() < least || args.len() > most || !args.iter().enumerate().all(fits) {
         return Some(format!("wrong number or types of arguments in call to '{}'", p.name()));

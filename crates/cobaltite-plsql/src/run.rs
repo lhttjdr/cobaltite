@@ -16,7 +16,7 @@ use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, parse_create, parse_expression, Unparsed};
 use crate::reserved::plsql_reserved;
 use crate::value::{Collection, CollectionKind, CollectionType, Family, Lob, RecordType, Type, Value};
-use crate::{Answered, Bind, BindKind, Checked, Column, Failed, LobType, ReturnKind, Sql, Statement as SqlCall};
+use crate::{Answered, Bind, BindKind, Checked, Column, Failed, LobType, ReturnKind, SessionAsk, SessionValue, Sql, Statement as SqlCall};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
 #[path = "functions.rs"]
@@ -38,6 +38,10 @@ mod stored;
 // UTL_RAW, by PTR 23 and measured on Oracle Database Free 23.26.4.
 #[path = "utl_raw.rs"]
 mod utl_raw;
+// The functions of SQL which need the session: USER, UID, SYS_CONTEXT and SYS_GUID.
+#[path = "session.rs"]
+mod session;
+pub use session::USERENV;
 
 pub use packages::Session;
 
@@ -100,6 +104,10 @@ struct Raised {
     code: i32,
     sqlcode: i32,
     message: String,
+    /// The line of the details of the error which Oracle Database 23 adds after the message, as
+    /// "ORA-03302: (ORA-01722 details) invalid string value: X": it is in the stack of the error
+    /// (FORMAT_ERROR_STACK) and not in what SQLERRM gives (measured: ORA-01722 of SYS_CONTEXT).
+    details: Option<String>,
     user: Option<Pos>,
     lines: Vec<Trace>,
     cause: Option<Box<Raised>>,
@@ -114,12 +122,16 @@ struct Raised {
 impl Raised {
     fn new(code: i32, message: String) -> Raised {
         let sqlcode = if code == 1403 { 100 } else { -code };
-        Raised { code, sqlcode, message, user: None, lines: Vec::new(), cause: None, chained: false, exact: false, uncatchable: false }
+        Raised { code, sqlcode, message, details: None, user: None, lines: Vec::new(), cause: None, chained: false, exact: false, uncatchable: false }
     }
 
     /// The error stack: the message, its ORA-06512 lines and those of its cause.
     fn stack(&self) -> String {
         let mut out = self.message.clone();
+        if let Some(d) = &self.details {
+            out.push('\n');
+            out.push_str(d);
+        }
         for l in &self.lines {
             match l {
                 Trace::Line(n) => out.push_str(&format!("\nORA-06512: at line {n}")),
@@ -1736,6 +1748,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
                 .map(|(_, f)| f)
                 .or_else(|| packages::random_family(m, n))
                 .or_else(|| utl_raw::name_family(m, n))
+                .or_else(|| session::function_of(m, n).map(session::family))
                 .or_else(|| {
                     let candidates = m.callables(n);
                     resolve_overload(m, &candidates, &[], true).ok().and_then(|(i, _)| return_family(m, &candidates[i]))
@@ -1748,6 +1761,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Call { name, .. } if sql_function(m, name).is_some() => sql_function(m, name).map(|(_, f)| f),
         ExprKind::Call { name, .. } if packages::random_family(m, name).is_some() => packages::random_family(m, name),
         ExprKind::Call { name, .. } if utl_raw::function_of(m, name).is_some() => utl_raw::function_of(m, name).map(utl_raw::family),
+        ExprKind::Call { name, .. } if session::function_of(m, name).is_some() => session::function_of(m, name).map(session::family),
         ExprKind::Call { name, .. } if dbms_lob::family(m, name).is_some() => dbms_lob::family(m, name),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
@@ -1815,6 +1829,12 @@ fn assignable(from: Family, to: Family) -> bool {
     }
     if matches!(from, Family::Composite(_) | Family::Record { .. }) || matches!(to, Family::Composite(_) | Family::Record { .. }) || from == Family::Cursor || to == Family::Cursor {
         return from == to;
+    }
+    // A RAW which is no variable yet (SYS_GUID): into a text, a CHAR or a RAW, which are of the
+    // family of texts; not into a NUMBER, a DATE, a BOOLEAN or a CLOB (measured: SYS_GUID into
+    // VARCHAR2, CHAR and RAW(16) compiles; into NUMBER, DATE and CLOB it is PLS-00382).
+    if from == Family::Raw || to == Family::Raw {
+        return from == Family::Raw && to == Family::Text;
     }
     if let (Family::Lob(a), Family::Lob(b)) = (from, to) {
         return a == b || matches!((a, b), (LobType::Clob, LobType::Nclob) | (LobType::Nclob, LobType::Clob));
@@ -2177,6 +2197,7 @@ fn match_type_of_family(f: Family) -> MatchType {
     match f {
         Family::Number => MatchType::Number,
         Family::Text => MatchType::Text,
+        Family::Raw => MatchType::Raw,
         Family::Boolean => MatchType::Boolean,
         Family::Datetime => MatchType::Date,
         Family::YearMonth => MatchType::Interval(0),
@@ -2851,6 +2872,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     && self.m.named(n).is_none()
                     && sql_function(self.m, n).is_none()
                     && packages::random_named(self.m, n).is_none()
+                    && session::function_of(self.m, n).is_none()
                     && !utl_raw::is_package_name(self.m, n)
                     && !dbms_lob::known(self.m, n)
                     && self.m.callables(n).is_empty() =>
@@ -3642,6 +3664,27 @@ impl<'a> Checker<'_, '_, 'a> {
                         }
                         utl_raw::Named::NotYet(what) => self.refuse(what.into()),
                     }
+                // USER, UID and SYS_GUID take no argument; SYS_CONTEXT two or three, none BOOLEAN
+                // (measured: USER(1), UID('x'), SYS_GUID(1), SYS_CONTEXT('USERENV'),
+                // SYS_CONTEXT('USERENV','SID',10,1), SYS_CONTEXT(TRUE,'SID') and
+                // SYS_CONTEXT('USERENV','SID',TRUE) are PLS-00306 at the name).
+                } else if let Some(f) = session::function_of(self.m, name) {
+                    let wrong = match f {
+                        session::Function::SysContext => match session::context_args(arguments) {
+                            Some((ns, attr, len)) => [Some(ns), Some(attr), len].into_iter().flatten().any(|i| {
+                                let value = match &arguments[i].kind {
+                                    ExprKind::Association { value, .. } => value.as_ref(),
+                                    _ => &arguments[i],
+                                };
+                                family_of(self.m, value) == Some(Family::Boolean)
+                            }),
+                            None => true,
+                        },
+                        _ => !arguments.is_empty(),
+                    };
+                    if wrong {
+                        self.errors.push(Compiled { at: name[0].at, pls: 306, message: format!("wrong number or types of arguments in call to '{}'", f.name()), then: then.clone() });
+                    }
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
                 } else if name.len() == 2 && self.m.session.stored.package_index(&name[0].text).is_some() {
@@ -3674,6 +3717,13 @@ impl<'a> Checker<'_, '_, 'a> {
             // A function whose parameters are all default (or none) is its value without
             // parentheses (measured: x := f); with a parameter it needs them, PLS-00306; a
             // procedure is no value, PLS-00222.
+            // A session function without parentheses: USER, UID and SYS_GUID are their value;
+            // SYS_CONTEXT is PLS-00306 at its name (measured).
+            ExprKind::Name(n) if session::function_of(self.m, n).is_some() => {
+                if let Some(f) = session::function_of(self.m, n).filter(|f| *f == session::Function::SysContext) {
+                    self.errors.push(Compiled { at: n[n.len() - 1].at, pls: 306, message: format!("wrong number or types of arguments in call to '{}'", f.name()), then });
+                }
+            }
             ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() && packages::random_named(self.m, n).is_none() && utl_raw::named(self.m, n).is_none() && !dbms_lob::known(self.m, n) => {
                 let candidates = self.m.callables(n);
                 if !candidates.is_empty() {
@@ -5217,6 +5267,14 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.user_call(&candidates, name, arguments, name[0].at, ignored, true, false);
                     return;
                 }
+                // A session function is no procedure (measured: USER, UID, SYS_GUID, USER(),
+                // UID(), SYS_GUID() and SYS_CONTEXT('USERENV','SID') as statements are PLS-00221
+                // at the name).
+                if let Some(f) = session::function_of(self.m, name) {
+                    let message = format!("'{}' is not a procedure or is undefined", f.name());
+                    self.errors.push(Compiled { at: name[name.len() - 1].at, pls: 221, message, then: Then::StatementIgnored(s.at) });
+                    return;
+                }
                 // RAISE_APPLICATION_ERROR (LR 23, ch. 12, "RAISE_APPLICATION_ERROR Procedure"),
                 // also as DBMS_STANDARD.RAISE_APPLICATION_ERROR (measured): two or three arguments,
                 // else PLS-00306 at its name (measured).
@@ -5265,6 +5323,12 @@ impl<'a> Checker<'_, '_, 'a> {
                 if let ExprKind::Name(n) = &target.kind {
                     if let Some((f, _)) = sql_function(self.m, n) {
                         let message = format!("expression '{f}' is inappropriate as the left hand side of an assignment statement");
+                        self.errors.push(Compiled { at: target.at, pls: 321, message, then: ignored });
+                        return;
+                    }
+                    // Measured: USER := 'x' is PLS-00321 at USER.
+                    if let Some(f) = session::function_of(self.m, n) {
+                        let message = format!("expression '{}' is inappropriate as the left hand side of an assignment statement", f.name());
                         self.errors.push(Compiled { at: target.at, pls: 321, message, then: ignored });
                         return;
                     }
@@ -5985,6 +6049,8 @@ impl Machine<'_> {
                                     }
                                 }
                             }
+                        } else if let Some(f) = session::function_of(self, n) {
+                            self.session_value(f, &[], e.at)?
                         } else if let Some(v) = packages::random_name_value(self, n, e.at) {
                             v?
                         } else if let Some(v) = utl_raw::name_value(self, n, e.at) {
@@ -6266,8 +6332,124 @@ impl Machine<'_> {
                 let f = dbms_lob::function(self, name).expect("a function of DBMS_LOB");
                 self.dbms_lob_function(f, arguments, e.at)?
             }
+            ExprKind::Call { name, arguments } if session::function_of(self, name).is_some() => {
+                let f = session::function_of(self, name).expect("a session function");
+                self.session_value(f, arguments, e.at)?
+            }
             ExprKind::Call { .. } => return Err(not_yet("calls of functions")),
         })
+    }
+
+    /// The value of a session function: USER, UID, SYS_GUID, or SYS_CONTEXT(namespace, attribute
+    /// [, length]) (SQL Language Reference 23, chapter 7; measured on Oracle Database Free
+    /// 23.26.4; docs/evidence.md#plsql-session-functions). The values come from
+    /// [`Sql::session`]: the database, or `[database.session]` of the description of the input.
+    fn session_value(&mut self, f: session::Function, args: &[Expr], at: Pos) -> Done<Value> {
+        match f {
+            session::Function::User => self.session_ask(SessionAsk::User),
+            session::Function::Uid => self.session_ask(SessionAsk::Uid),
+            session::Function::SysGuid => self.session_ask(SessionAsk::Guid),
+            session::Function::SysContext => {
+                let Some((ns_at, attr_at, _)) = session::context_args(args) else {
+                    return Err(Stop::Refused("a call of SYS_CONTEXT of these arguments, which the compilation refuses".into()));
+                };
+                // The arguments as written, named ones by the value of the association.
+                let mut given: [Option<Value>; 3] = [None, None, None];
+                for (i, arg) in args.iter().enumerate() {
+                    let role = if i == ns_at { 0 } else if i == attr_at { 1 } else { 2 };
+                    let expr = match &arg.kind {
+                        ExprKind::Association { value, .. } => value.as_ref(),
+                        _ => arg,
+                    };
+                    given[role] = Some(self.value(expr)?);
+                }
+                let (Some(namespace_v), Some(attribute_v)) = (given[0].take(), given[1].take()) else {
+                    return Err(Stop::Refused("a call of SYS_CONTEXT of these arguments, which the compilation refuses".into()));
+                };
+                // The length first (measured): NULL gives NULL; a text which is no integer is
+                // ORA-01722 of SYS.STANDARD, line 544, before the attribute is looked at.
+                let length = match &given[2] {
+                    None => None,
+                    Some(v) if v.is_null_like() => return Ok(Value::Null),
+                    Some(v) => {
+                        let text = as_text(v, at)?;
+                        // A BOOLEAN is no length: the compilation refuses it. A LOB is refused by as_text.
+                        match session::parse_length(&text) {
+                            Ok(n) => Some(n),
+                            Err(bad) => {
+                                let first = format!("ORA-01722: unable to convert string value containing '{}' to a number: ", bad.character);
+                                let mut r = Raised::new(1722, first);
+                                // The line of details of ORA-01722 is of Oracle Database 23 and 26
+                                // (ERROR_MESSAGE_DETAILS, Database Reference 26); 19 and 21 have none.
+                                if has_help_line(&self.options.version) {
+                                    r.details = Some(format!("ORA-03302: (ORA-01722 details) invalid string value: {}", bad.text));
+                                }
+                                r.lines.push(Trace::Package("SYS.STANDARD", 544));
+                                return Err(Stop::Raised(r));
+                            }
+                        }
+                    }
+                };
+                // A NULL namespace or attribute gives NULL (measured).
+                if namespace_v.is_null_like() || attribute_v.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let namespace = as_text(&namespace_v, at)?;
+                let attribute = as_text(&attribute_v, at)?;
+                // The namespace USERENV is compared without case and without spaces trimmed
+                // (measured: 'userenv' works, ' USERENV ' gives NULL); its attribute without
+                // case, and one which is no parameter of USERENV is ORA-02003 of
+                // SYS.STANDARD, line 476 without a length and line 544 with one (measured: the
+                // function of three arguments is another in STANDARD), after the length is
+                // converted.
+                let upper = attribute.to_ascii_uppercase();
+                let userenv = namespace.eq_ignore_ascii_case("USERENV");
+                if userenv && !session::USERENV.contains(&upper.as_str()) {
+                    let mut r = Raised::new(2003, "ORA-02003: invalid USERENV attribute".into());
+                    r.lines.push(Trace::Package("SYS.STANDARD", if given[2].is_some() { 544 } else { 476 }));
+                    return Err(Stop::Raised(r));
+                }
+                // The length: the default 256 bytes (SQL Language Reference 23, SYS_CONTEXT);
+                // 1 to 4096 keeps that many bytes; 0, a negative number and more than 4096 give
+                // NULL whatever the value is, so the value is not asked (measured: 4096 gives
+                // the value, 4097 NULL, 0 and -1 NULL; the manual says the valid range is 1 to
+                // 4000 and other values give the default, which 23.26.4 does in SQL and not in
+                // PL/SQL).
+                let limit = length.unwrap_or(256);
+                if !(1..=4096).contains(&limit) {
+                    return Ok(Value::Null);
+                }
+                let value = if userenv {
+                    self.session_ask(SessionAsk::Context { namespace: "USERENV", attribute: &upper })?
+                } else {
+                    self.session_ask(SessionAsk::Context { namespace: &namespace, attribute: &attribute })?
+                };
+                match value {
+                    Value::Null => Ok(Value::Null),
+                    Value::Text(t) => {
+                        let mut end = t.len().min(limit as usize);
+                        while !t.is_char_boundary(end) {
+                            end -= 1;
+                        }
+                        Ok(Value::text(t[..end].to_string()))
+                    }
+                    _ => Err(not_yet("a value of SYS_CONTEXT which is no text")),
+                }
+            }
+        }
+    }
+
+    /// A session function asked of [`Sql::session`].
+    fn session_ask(&mut self, ask: SessionAsk<'_>) -> Done<Value> {
+        let answered = self.sql.borrow_mut().session(ask);
+        match answered {
+            Err(Failed::Refused(why)) => Err(Stop::Refused(why)),
+            Err(Failed::Database { code, message }) => Err(Stop::Raised(Raised::new(code, message))),
+            Ok(SessionValue::Null) => Ok(Value::Null),
+            Ok(SessionValue::Text(t)) => Ok(Value::text(t)),
+            Ok(SessionValue::Integer(n)) => Ok(Value::Number(Number::parse(&n.to_string()).ok_or_else(|| not_yet("an integer of the session which is no NUMBER"))?)),
+            Ok(SessionValue::Raw(bytes)) => Ok(utl_raw::raw_value(bytes.to_vec())),
+        }
     }
 
     /// TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP (SQL Language Reference 23, chapter 7, p.

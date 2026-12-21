@@ -1126,6 +1126,9 @@ plsql = "database"                    # "database", "interpreter" or "mock"
   - `"mock"`, the default without `connect`: the answers of the file.
 - With `connect` the file has no `[[sql]]` and no `other-sql`, except with `plsql = "mock"`, where they answer
   the blocks.
+- `[database.session]` gives USER, UID and SYS_CONTEXT('USERENV', ...) to the interpreter without a database;
+  it needs `plsql = "interpreter"` and is an error with `connect`, see
+  [The interpreter of PL/SQL](#the-interpreter-of-plsql).
 - Tests: `a_description_with_a_database` (crates/cobaltite-description), `a_database_for_pro_cobol`
   (crates/cobaltite-interp/tests/sql), and with Oracle Database Free `the_version_of_kind_is_that_of_the_server`.
 
@@ -1756,6 +1759,46 @@ RAW values in a block (SQL Language Reference 23, HEXTORAW and RAWTOHEX; PTR 23,
 - Refused: bytes which are not valid UTF-8 (CAST_TO_VARCHAR2) or AL16UTF16 (CAST_TO_NVARCHAR2), NaN
   and infinity, and other character sets.
 - Tests: crates/cobaltite-plsql/tests/cases/utl_raw.toml, checked against Oracle Database Free 23.26.4.
+
+The session functions USER, UID, SYS_CONTEXT and SYS_GUID (SQL Language Reference 23, chapter 7)
+take their values from the database with `connect`, and from `[database.session]` without it:
+
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+
+[database.session]
+user = "COBALTITE"        # USER, and SYS_CONTEXT('USERENV', 'SESSION_USER')
+uid = 136                 # UID, and SYS_CONTEXT('USERENV', 'SESSION_USERID')
+
+[database.session.userenv]
+CURRENT_SCHEMA = "APP"    # SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+PROXY_USER = false        # false is NULL
+```
+
+- `user` is a text and `uid` an integer of 32 bits. `userenv` has a text, or `false` for NULL, for each
+  parameter of USERENV which the program asks; the name is in upper or lower case, once.
+- A name of `userenv` which is not a parameter of USERENV (SQL Language Reference 23, SYS_CONTEXT,
+  Table 18, as Oracle Database Free 23.26.4 takes it) is an error when the file is read: that call
+  raises ORA-02003.
+- Only two values come from others, as the manual says they are the same: SESSION_USER is `user` and
+  SESSION_USERID is the digits of `uid` ("the session user (the user who logged on)" of Table 18,
+  whom USER and UID name), unless `userenv` gives them.
+- Refused without a database, with the reason: SYS_GUID (only the database makes one), another
+  namespace than USERENV, and a value which the file does not give.
+- `[database.session]` with `connect` is an error when the file is read (the database answers then),
+  and so is it without `plsql = "interpreter"`.
+- What the interpreter does itself, with the database or without: ORA-02003 for a parameter which is
+  not one, the conversion of the length (ORA-01722 with Oracle's details), NULL for a NULL argument or
+  a length outside 1 to 4096, the bytes which a length keeps, and the errors of the compilation
+  (PLS-00306, PLS-00221, PLS-00321, PLS-00382) ([evidence.md](evidence.md#plsql-session-functions)).
+- The Java runtime reads `[database.session]` with the same keys and refuses the same with the same
+  messages; it has no interpreter of PL/SQL yet (todo.md, item 39).
+- Tests: crates/cobaltite-plsql/tests/cases/session.toml, checked against Oracle Database Free 23.26.4
+  (its `database = true` cases run the interpreter with the database); `session_functions_by_the_interpreter`
+  (crates/cobaltite-interp/tests/sql); `session_values_of_the_description` (crates/cobaltite-description);
+  `database_and_its_session_read_the_same_in_rust_and_java` (crates/cobaltite-java/tests/descriptions.rs).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and

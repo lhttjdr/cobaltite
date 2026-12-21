@@ -855,6 +855,28 @@ The interpreter follows chapter UTL_RAW of the PTR 23, and HEXTORAW and RAWTOHEX
 - **Compilation errors**, each with "Statement ignored" at the statement (and where the call begins): PLS-00302 at the component for a name UTL_RAW does not have (CAST_FROM_RAW); PLS-00306 at the call for a wrong number or family of arguments, once per bad positional argument and once for a bad named one; PLS-00703 at the call for a named argument twice; PLS-00312 at the argument after a named one; PLS-00226 for the package as a value; PLS-00221 with the last name for the package or a function as a statement; PLS-00306 for RAWTOHEX of a number or HEXTORAW with no argument.
 - **Refused:** CAST_TO_VARCHAR2 of bytes which are not UTF-8, CAST_TO_NVARCHAR2 of odd or invalid AL16UTF16, BINARY_FLOAT and BINARY_DOUBLE values which are NaN or infinite, character sets other than those above, and BINARY_FLOAT or BINARY_DOUBLE variables of a block.
 
+<a id="plsql-session-functions"></a>
+
+## PL/SQL: USER, UID, SYS_CONTEXT and SYS_GUID on Oracle Database Free 23.26
+
+The interpreter follows USER, UID, SYS_CONTEXT (with Table 18, "USERENV Parameters") and SYS_GUID of chapter 7 of the SQL Language Reference 23. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/session.toml, run on Oracle as well; those with `database = true` run the interpreter with the database too.
+
+- **The values.** With a database the interpreter asks it (`SELECT USER FROM DUAL`, `UID`, `RAWTOHEX(SYS_GUID())`, `SYS_CONTEXT(:1, :2)`). Without one they come from `[database.session]` (input.md). Two are derived, as the manual names the same user: SESSION_USER is USER and SESSION_USERID is UID ("The name of the session user (the user who logged on)" and "The identifier of the session user", Table 18; USER and UID name the session user). No other parameter is derived: CURRENT_USER and CURRENT_SCHEMA change in definer's rights units and with ALTER SESSION, so they are not the session user by any page.
+- **The parameters of USERENV.** The names of Table 18, each measured: 91 are taken. CURRENT_SQLn is CURRENT_SQL1 to CURRENT_SQL7 (0 and 8 are ORA-02003). CONNECTION_CLASS, in the table, is ORA-02003 on 23.26.4. Any other name is ORA-02003 "invalid USERENV attribute", with `ORA-06512: at "SYS.STANDARD", line 476` without a length and line 544 with one. The attribute is not trimmed (`' CURRENT_SCHEMA '` is ORA-02003); its case does not matter.
+- **The namespace.** USERENV in any case; `' USERENV '` and a namespace which has no context give NULL in a database. Without a database another namespace is refused: its contexts are created in the database.
+- **The length** (third argument, default 256 bytes):
+  - It is converted first: `SYS_CONTEXT(NULL, 'X', 'x')` and `SYS_CONTEXT('USERENV', 'NOPE', 'x')` are ORA-01722.
+  - ORA-01722 names a character: `'x'` names x, `2.6` names the point, `'3 '` the space; a number beyond 32 bits names its first character (`'2147483648'` names 2, `1e10` names 1). Spaces before it and a sign are taken (`' 3'`, `'+3'`). The message is `ORA-01722: unable to convert string value containing 'c' to a number: ` with a space at the end, then `ORA-03302: (ORA-01722 details) invalid string value: t`, then line 544 of SYS.STANDARD. SQLERRM has the first line only.
+  - NULL gives NULL. 1 to 4096 keep that many bytes; 0, a negative number and 4097 give NULL. The manual says 1 to 4000, with the default for other values; PL/SQL on 23.26.4 does not do that.
+  - NULL namespace or attribute gives NULL, after the length is converted.
+- **SYS_GUID** is a RAW of 16 bytes: `LENGTH(v)` of a `RAW(16)` is 32, as of its hexadecimal characters. Into a VARCHAR2 it is 32 hexadecimal characters; into a `RAW(15)` it is ORA-06502 "raw variable length too long"; into a NUMBER, a DATE or a CLOB it is PLS-00382.
+- **Compilation errors**, each with "Statement ignored" at the statement:
+  - PLS-00306 at the name for an argument to USER, UID or SYS_GUID, for SYS_CONTEXT with one or four arguments, with a BOOLEAN, without parentheses, or with `length =>` (only `namespace =>` and `attribute =>` are named, in any order).
+  - PLS-00221 for any of them as a statement; PLS-00321 for `USER := 'x'`; PLS-00382 for UID into a DATE and SYS_CONTEXT into a BOOLEAN.
+  - SESSION_USER and CURRENT_SCHEMA alone are PLS-00201: they are parameters, not functions.
+  - A local variable named USER hides the function. STANDARD.USER and SYS.STANDARD.USER are the function.
+- **At run time:** USER into a NUMBER is ORA-06502 "character to number conversion error", into a VARCHAR2 too short "character string buffer too small".
+
 <a id="plsql-dbms-lob"></a>
 
 ## PL/SQL: DBMS_LOB on Oracle Database Free 23.26

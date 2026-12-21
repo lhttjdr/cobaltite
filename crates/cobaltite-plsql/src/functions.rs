@@ -359,8 +359,11 @@ pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<St
 /// ROUND(SYSDATE, SYSDATE) ORA-01821).
 fn takes(f: &str, i: usize, family: Family) -> bool {
     match (f, i) {
-        ("HEXTORAW", _) => matches!(family, Family::Text | Family::Number | Family::Datetime),
-        ("RAWTOHEX", _) => matches!(family, Family::Text),
+        // A RAW which is no variable yet (SYS_GUID) is a RAW to RAWTOHEX, and to HEXTORAW it is
+        // a text by implicit conversion (measured: RAWTOHEX(SYS_GUID()) is 32 hexadecimal
+        // characters).
+        ("HEXTORAW", _) => matches!(family, Family::Text | Family::Raw | Family::Number | Family::Datetime),
+        ("RAWTOHEX", _) => matches!(family, Family::Text | Family::Raw),
         ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
         ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
         ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "REMAINDER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH", _) => {

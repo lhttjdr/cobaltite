@@ -1,0 +1,543 @@
+# The session functions of SQL: USER, UID, SYS_CONTEXT and SYS_GUID, in blocks of PL/SQL (SQL
+# Language Reference 23, chapter 7: USER, UID, SYS_CONTEXT with Table 18 "USERENV Parameters",
+# SYS_GUID; measured on Oracle Database Free 23.26.4; docs/evidence.md#plsql-session-functions).
+# The cases with `database = true` need the session of a database; the others run without one:
+# the errors of the compilation, the errors which the interpreter raises before it asks the
+# description of the input, and the NULLs which need no value.
+
+[[case]]
+name = "SESSION_USER is no function of PL/SQL"
+manual = "SQL Language Reference 23, SYS_CONTEXT, Table 18 (SESSION_USER is a parameter of USERENV, not a function); measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SESSION_USER; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00201: identifier 'SESSION_USER' must be declared",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "CURRENT_SCHEMA is no function of PL/SQL"
+manual = "SQL Language Reference 23, SYS_CONTEXT, Table 18 (CURRENT_SCHEMA is a parameter of USERENV, not a function); measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := CURRENT_SCHEMA; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00201: identifier 'CURRENT_SCHEMA' must be declared",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with one argument is PLS-00306"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_CONTEXT('USERENV'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'SYS_CONTEXT'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with four arguments is PLS-00306"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_CONTEXT('USERENV','SID',10,1); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'SYS_CONTEXT'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a BOOLEAN namespace is PLS-00306"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_CONTEXT(TRUE,'SID'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'SYS_CONTEXT'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a BOOLEAN length is PLS-00306"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_CONTEXT('USERENV','SID', TRUE); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'SYS_CONTEXT'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT named namespace and attribute work; a third named length does not"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4: namespace => and attribute => work, length => is PLS-00306"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_CONTEXT(namespace => 'USERENV', attribute => 'SID', length => 2); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'SYS_CONTEXT'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT without parentheses is PLS-00306"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_CONTEXT; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'SYS_CONTEXT'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UID with an argument is PLS-00306"
+manual = "SQL Language Reference 23, UID; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := UID(1); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'UID'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "USER with an argument is PLS-00306"
+manual = "SQL Language Reference 23, USER; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := USER(1); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'USER'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_GUID with an argument is PLS-00306"
+manual = "SQL Language Reference 23, SYS_GUID; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_GUID(1); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'SYS_GUID'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UID with a text argument is PLS-00306"
+manual = "SQL Language Reference 23, UID; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := UID('x'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00306: wrong number or types of arguments in call to 'UID'",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "USER as a statement is PLS-00221"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN USER; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'USER' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UID as a statement is PLS-00221"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN UID; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'UID' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_GUID as a statement is PLS-00221"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN SYS_GUID; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'SYS_GUID' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "USER() as a statement is PLS-00221"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN USER(); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'USER' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UID() as a statement is PLS-00221"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN UID(); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'UID' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_GUID() as a statement is PLS-00221"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN SYS_GUID(); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'SYS_GUID' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT as a statement is PLS-00221"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN SYS_CONTEXT('USERENV','SID'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00221: 'SYS_CONTEXT' is not a procedure or is undefined",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "USER as a target of an assignment is PLS-00321"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN USER := 'x'; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 32:",
+  "PLS-00321: expression 'USER' is inappropriate as the left hand side of an assignment statement",
+  "ORA-06550: line 1, column 32:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_GUID into a NUMBER is PLS-00382"
+manual = "SQL Language Reference 23, SYS_GUID; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN v := SYS_GUID(); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 30:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "UID into a DATE is PLS-00382"
+manual = "SQL Language Reference 23, UID; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v DATE; BEGIN v := UID; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 28:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 23:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_CONTEXT into a BOOLEAN is PLS-00382"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v BOOLEAN; BEGIN v := SYS_CONTEXT('USERENV','SID'); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 31:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 26:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "SYS_GUID into a CLOB is PLS-00382"
+manual = "SQL Language Reference 23, SYS_GUID; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v CLOB; BEGIN v := SYS_GUID(); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 28:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 23:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "a local variable named USER hides the function"
+manual = "PL/SQL Language Reference 23, ch. 2, Scope and Visibility of Identifiers; measured on Oracle Database Free 23.26.4"
+block = "DECLARE USER VARCHAR2(10) := 'x'; BEGIN :1 := USER; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "x" }]
+
+[[case]]
+name = "SYS_CONTEXT of an attribute which is no parameter of USERENV is ORA-02003 of SYS.STANDARD line 476"
+manual = "SQL Language Reference 23, SYS_CONTEXT, Table 18; measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','NOPE'); END;"
+binds = [{ type = "text" }]
+error = 2003
+message = [
+  "ORA-02003: invalid USERENV attribute",
+  "ORA-06512: at \"SYS.STANDARD\", line 476",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-02003/",
+]
+
+[[case]]
+name = "SYS_CONTEXT of an attribute with spaces around it is ORA-02003"
+manual = "measured on Oracle Database Free 23.26.4: the attribute is not trimmed"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV',' CURRENT_SCHEMA '); END;"
+binds = [{ type = "text" }]
+error = 2003
+message = [
+  "ORA-02003: invalid USERENV attribute",
+  "ORA-06512: at \"SYS.STANDARD\", line 476",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-02003/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a length of 0 still checks the attribute: ORA-02003"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','NOPE', 0); END;"
+binds = [{ type = "text" }]
+error = 2003
+message = [
+  "ORA-02003: invalid USERENV attribute",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-02003/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a length which is no number is ORA-01722 of SYS.STANDARD line 544 with its details"
+manual = "SQL Language Reference 23, SYS_CONTEXT (length is a NUMBER); measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 'x'); END;"
+binds = [{ type = "text" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing 'x' to a number: ",
+  "ORA-03302: (ORA-01722 details) invalid string value: x",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a fractional length is ORA-01722 naming the point"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 2.6); END;"
+binds = [{ type = "text" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing '.' to a number: ",
+  "ORA-03302: (ORA-01722 details) invalid string value: 2.6",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a text length beyond an integer names its first character"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', '2147483648'); END;"
+binds = [{ type = "text" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing '2' to a number: ",
+  "ORA-03302: (ORA-01722 details) invalid string value: 2147483648",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a number length beyond an integer names its first character"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 1e10); END;"
+binds = [{ type = "text" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing '1' to a number: ",
+  "ORA-03302: (ORA-01722 details) invalid string value: 10000000000",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a trailing space in the length is ORA-01722"
+manual = "measured on Oracle Database Free 23.26.4: ' 3' is 3, '3 ' is ORA-01722"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', '3 '); END;"
+binds = [{ type = "text" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing ' ' to a number: ",
+  "ORA-03302: (ORA-01722 details) invalid string value: 3 ",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+
+[[case]]
+name = "SYS_CONTEXT converts the length before the namespace or the attribute is NULL"
+manual = "measured on Oracle Database Free 23.26.4: SYS_CONTEXT(NULL, 'X', 'x') is ORA-01722"
+block = "BEGIN :1 := SYS_CONTEXT(NULL, 'X', 'x'); END;"
+binds = [{ type = "text" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing 'x' to a number: ",
+  "ORA-03302: (ORA-01722 details) invalid string value: x",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+
+[[case]]
+name = "SYS_CONTEXT converts the length before the attribute is checked"
+manual = "measured on Oracle Database Free 23.26.4: SYS_CONTEXT('USERENV','NOPE','x') is ORA-01722"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','NOPE','x'); END;"
+binds = [{ type = "text" }]
+error = 1722
+message = [
+  "ORA-01722: unable to convert string value containing 'x' to a number: ",
+  "ORA-03302: (ORA-01722 details) invalid string value: x",
+  "ORA-06512: at \"SYS.STANDARD\", line 544",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-01722/",
+]
+
+[[case]]
+name = "SYS_CONTEXT with a NULL length, a NULL namespace or a NULL attribute is NULL"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', NULL); :2 := SYS_CONTEXT(NULL,'X'); :3 := SYS_CONTEXT('USERENV',NULL); :4 := SYS_CONTEXT('NOPE_CTX','X',NULL); :5 := SYS_CONTEXT('USERENV','NOPE',NULL); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{}, {}, {}, {}, {}]
+
+[[case]]
+name = "SYS_CONTEXT with a length of 0, a negative length or more than 4096 is NULL"
+manual = "measured on Oracle Database Free 23.26.4, in PL/SQL: 1 to 4096 keep the value, 0, -1 and 4097 give NULL (the manual says 1 to 4000 and the default otherwise)"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 0); :2 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', -1); :3 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 4097); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{}, {}, {}]
+
+[[case]]
+name = "USER is the session user, which SYS_CONTEXT('USERENV','SESSION_USER') gives too"
+manual = "SQL Language Reference 23, USER and SYS_CONTEXT, Table 18; measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := CASE WHEN USER = SYS_CONTEXT('USERENV','SESSION_USER') AND USER() = USER AND STANDARD.USER = USER AND SYS.STANDARD.USER = USER AND SYS_CONTEXT('userenv','session_user') = USER THEN 'Y' ELSE 'N' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Y" }]
+database = true
+
+[[case]]
+name = "UID is the identifier of the session user, which SYS_CONTEXT('USERENV','SESSION_USERID') gives too"
+manual = "SQL Language Reference 23, UID and SYS_CONTEXT, Table 18; measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := CASE WHEN UID > 0 AND UID() = UID AND SYS_CONTEXT('USERENV','SESSION_USERID') = TO_CHAR(UID) AND UID + 0.5 = TO_NUMBER(SYS_CONTEXT('USERENV','SESSION_USERID')) + 0.5 THEN 'Y' ELSE 'N' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Y" }]
+database = true
+
+[[case]]
+name = "SYS_CONTEXT of the namespace USERENV in a database: the length keeps that many bytes"
+manual = "SQL Language Reference 23, SYS_CONTEXT; measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := CASE WHEN LENGTH(SYS_CONTEXT('USERENV','CURRENT_SCHEMA')) > 0 AND SYS_CONTEXT('USERENV','SESSION_USER', 2) = SUBSTR(USER, 1, 2) AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 4096) = SYS_CONTEXT('USERENV','CURRENT_SCHEMA') AND SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 0) IS NULL THEN 'Y' ELSE 'N' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Y" }]
+database = true
+
+[[case]]
+name = "SYS_CONTEXT of a namespace which is not there, or with spaces around USERENV, is NULL in a database"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := CASE WHEN SYS_CONTEXT('NOPE_CTX','X') IS NULL AND SYS_CONTEXT(' USERENV ','CURRENT_SCHEMA') IS NULL THEN 'Y' ELSE 'N' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Y" }]
+database = true
+
+[[case]]
+name = "SYS_GUID is a RAW of 16 bytes, 32 hexadecimal characters"
+manual = "SQL Language Reference 23, SYS_GUID; measured on Oracle Database Free 23.26.4: LENGTH of the RAW gives 32, as of its hexadecimal characters"
+block = "DECLARE v RAW(16); BEGIN v := SYS_GUID(); :1 := CASE WHEN LENGTH(v) = 32 AND LENGTH(RAWTOHEX(v)) = 32 AND LENGTH(RAWTOHEX(SYS_GUID())) = 32 THEN 'Y' ELSE 'N' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Y" }]
+database = true
+
+[[case]]
+name = "SYS_GUID into a VARCHAR2 is 32 hexadecimal characters"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "DECLARE v VARCHAR2(100); BEGIN v := SYS_GUID(); :1 := CASE WHEN LENGTH(v) = 32 AND v = RAWTOHEX(v) THEN 'Y' ELSE 'N' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Y" }]
+database = true
+
+[[case]]
+name = "SYS_GUID into a RAW(15) is ORA-06502 raw variable length too long"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "DECLARE v RAW(15); BEGIN v := SYS_GUID(); END;"
+error = 6502
+message = [
+  "ORA-06502: PL/SQL: value or conversion error: raw variable length too long",
+  "ORA-06512: at line 1",
+  "Help: https://docs.oracle.com/error-help/db/ora-06502/",
+]
+database = true
+
+[[case]]
+name = "SQLERRM of ORA-01722 of SYS_CONTEXT is its first line, without the line of details"
+manual = "measured on Oracle Database Free 23.26.4"
+block = "BEGIN :1 := SYS_CONTEXT('USERENV','CURRENT_SCHEMA', 2.6); EXCEPTION WHEN OTHERS THEN :1 := SQLCODE || '|' || SQLERRM || '|'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "-1722|ORA-01722: unable to convert string value containing '.' to a number: |" }]
