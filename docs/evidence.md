@@ -155,6 +155,44 @@ The search terms with which the web was searched on 2026-12-17 for what IBM and 
 - "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
 - "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
 
+<a id="ibm-rest-of-area"></a>
+
+## IBM: the rest of the record area after READ
+
+No IBM manual or support page says what the bytes of the record area hold after `READ` gives a record shorter than the area. Every one that speaks calls them undefined, from OS/VS COBOL of 1983 to Enterprise COBOL 6.4, so `run.files.rest-of-area = "undefined"` stays. Searched on 2026-12-22 (T0107).
+
+What the manuals say (the same sentence in each Language Reference, under READ):
+
+| Manual | Page | Text |
+| --- | --- | --- |
+| IBM VS COBOL for OS/VS, GC26-3857-3 (1983) | p. 148 | "only those data items within the range of the current record are replaced; data items stored beyond that range are undefined" |
+| COBOL for VSE/ESA 1.1 Language Reference, SC26-8073-02 | p. 295 | the same |
+| COBOL for OS/390 & VM 2.2 Language Reference, SC26-9046-04 | p. 344 | the same |
+| Enterprise COBOL 3.2, SC27-1408-01; 3.4, SC27-1408-03; 4.1, SC23-8528-00; 4.2, SC23-8528-01 | pp. 351, 402, 415, 424 | the same ("Multiple record processing") |
+| Enterprise COBOL 5.2, 6.1, 6.2, 6.3 | pp. 404, 359, 379, 401 | the same, and "When a shorter record is read, the content of the remaining record area is undefined" |
+| Enterprise COBOL 6.4, SC27-8713-03 | p. 426 | the same, with the example whose last 10 bytes are "?": "The "?" characters are undefined characters in input area" |
+| Enterprise COBOL 6.4, SC27-8713-03 | p. 429, "READ statement notes" | "the portion of the record area that is to the right of the last valid character read is undefined"; after an unsuccessful READ "the contents of the associated record area ... are undefined" |
+| COBOL/400 V3R0M5 Reference; ILE COBOL 7.3 Language Reference, SC09-2539-09 | pp. 328, 384 | the same as OS/VS COBOL |
+
+Other IBM texts that agree:
+
+- Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, "VLR" (p. 423): the same sentence; with VLR(STANDARD) a program "can add code to test for FS=04 to avoid accessing undefined data in a record".
+- The same guide, "Optimizing buffer and device space" (p. 10): unless the file is EXTERNAL, in SAME RECORD AREA or compiled with AWO, "the data in the record area is not guaranteed to be accessible by the program (storage undefined)".
+- Enterprise COBOL 6.4 Migration Guide, GC27-8715-03, "Variable length records - wrong length READ" (p. 204): quotes the 1985 standard ("the portion of the record area which is to the right of the last valid character read is undefined") and says VS COBOL II, COBOL/370 and COBOL for MVS & VM implemented this logic (status 04) unless certain APAR fixes were installed.
+- Technote swg21242182, "ABEND0C4 When MOVING Fixed Area from FD After READ of Variable-Length Record" (Enterprise COBOL 3.4 to 4.2, COBOL for OS/390 & VM, COBOL for VSE/ESA): only the abstract is public; the rest needs an IBM login.
+- Technote swg21515326, "Excess CPU Usage When Using READ ... INTO on Variable-Block (VB) QSAM Files": `READ ... INTO` moves the record read "from the file buffer to the work area. Then the remainder of the work area is padded with blanks". This is the INTO item, not the record area, and agrees with what Cobaltite does.
+- Line-sequential files are the one exception, with spaces ("Reading records from line-sequential files", Programming Guide 6.4, chapter 11; already in the rules).
+
+Searched without result:
+
+- `reference/ibm`: all Language References and Programming Guides (4.2 to 6.4), the 6.4 Migration Guide, COBOL/400 and ILE COBOL: only "undefined".
+- publibfp.dhe.ibm.com: `igy3lr10.pdf` (3.2), `igy3lr30.pdf` (3.4), `igy3lr40.pdf` (4.1), `igylr205.pdf`, `igypg205.pdf`, `igymg202.pdf` (COBOL for OS/390 & VM 2.2), all fetched (HTTP 200); public.dhe.ibm.com `s390/zos/vse/pdf3/manuals/sc268073.pdf` and `sc268072.pdf` (COBOL for VSE/ESA): only "undefined"; the guides say nothing of the rest of the area.
+- bitsavers (mirrorservice.org) `pdf/ibm/370/OS_VS/cobol/`: GC26-3857-3 fetched; the folder has no VS COBOL II or COBOL for MVS & VM manual. `pdf/ibm/370/DOS_VS/cobol/` lists only DOS/VS COBOL books.
+- VS COBOL II Application Programming Language Reference (GC26-4047) and COBOL for MVS & VM Language Reference (SC26-4769): not found on IBM servers or bitsavers; SC26-4769-04 exists only as a Scribd upload, which a program cannot fetch.
+- IBM Support: APAR PH17873 (variable-length sort records in SAME RECORD AREA, shifted by 4 bytes) is about a defect, not the rest of the area. The "COBOL for OS/390 & VM documentation library" page gave the PDF links above.
+- Wayback Machine: `web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` and the `www-1` host answered 404; the `www.ibm.com` one redirects to the IBM login page; the CDX search answered "Temporarily Offline".
+- Web searches: "VS COBOL II" "Application Programming Language Reference" GC26-4047; "COBOL for MVS & VM" "Language Reference" SC26-4769; IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote.
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus: the copybooks of the XML Extensions

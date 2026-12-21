@@ -151,6 +151,44 @@
 - "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
 - "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
 
+<a id="ibm-rest-of-area"></a>
+
+## IBM：READ 之后记录区的其余部分
+
+`READ` 读到比记录区短的记录后，记录区其余字节的内容，IBM 的手册和支持页面都没有给出。凡提到的都说是未定义（undefined），从 1983 年的 OS/VS COBOL 到 Enterprise COBOL 6.4 都一样，所以 `run.files.rest-of-area = "undefined"` 保持不变。检索于 2026-12-22（T0107）。
+
+手册原文（各版 Language Reference 的 READ 中都是同一句）：
+
+| 手册 | 页 | 原文 |
+| --- | --- | --- |
+| IBM VS COBOL for OS/VS，GC26-3857-3（1983） | p. 148 | "only those data items within the range of the current record are replaced; data items stored beyond that range are undefined" |
+| COBOL for VSE/ESA 1.1 Language Reference，SC26-8073-02 | p. 295 | 同上 |
+| COBOL for OS/390 & VM 2.2 Language Reference，SC26-9046-04 | p. 344 | 同上 |
+| Enterprise COBOL 3.2，SC27-1408-01；3.4，SC27-1408-03；4.1，SC23-8528-00；4.2，SC23-8528-01 | pp. 351、402、415、424 | 同上（"Multiple record processing"） |
+| Enterprise COBOL 5.2、6.1、6.2、6.3 | pp. 404、359、379、401 | 同上，另有 "When a shorter record is read, the content of the remaining record area is undefined" |
+| Enterprise COBOL 6.4，SC27-8713-03 | p. 426 | 同上，并有最后 10 个字节为 "?" 的例子："The "?" characters are undefined characters in input area" |
+| Enterprise COBOL 6.4，SC27-8713-03 | p. 429，"READ statement notes" | "the portion of the record area that is to the right of the last valid character read is undefined"；READ 失败后 "the contents of the associated record area ... are undefined" |
+| COBOL/400 V3R0M5 Reference；ILE COBOL 7.3 Language Reference，SC09-2539-09 | pp. 328、384 | 与 OS/VS COBOL 相同 |
+
+说法一致的其他 IBM 资料：
+
+- Enterprise COBOL 6.4 Programming Guide，SC27-8714-03，"VLR"（p. 423）：同一句；在 VLR(STANDARD) 下程序 "can add code to test for FS=04 to avoid accessing undefined data in a record"。
+- 同一手册 "Optimizing buffer and device space"（p. 10）：文件不是 EXTERNAL、不在 SAME RECORD AREA 中、也没有用 AWO 编译时，"the data in the record area is not guaranteed to be accessible by the program (storage undefined)"。
+- Enterprise COBOL 6.4 Migration Guide，GC27-8715-03，"Variable length records - wrong length READ"（p. 204）：引用 1985 年标准（"the portion of the record area which is to the right of the last valid character read is undefined"），并说 VS COBOL II、COBOL/370 和 COBOL for MVS & VM 实现了这一逻辑（状态 04），装了某些 APAR 修正的除外。
+- 技术说明 swg21242182 "ABEND0C4 When MOVING Fixed Area from FD After READ of Variable-Length Record"（Enterprise COBOL 3.4 到 4.2、COBOL for OS/390 & VM、COBOL for VSE/ESA）：公开的只有摘要，其余要 IBM 登录。
+- 技术说明 swg21515326 "Excess CPU Usage When Using READ ... INTO on Variable-Block (VB) QSAM Files"：`READ ... INTO` 把读到的记录 "from the file buffer to the work area. Then the remainder of the work area is padded with blanks"。这说的是 INTO 的数据项而不是记录区，与 Cobaltite 的做法一致。
+- 唯一的例外是行顺序文件，填空格（Programming Guide 6.4 第 11 章 "Reading records from line-sequential files"；规则中已有）。
+
+检索无结果：
+
+- `reference/ibm`：全部 Language Reference 与 Programming Guide（4.2 到 6.4）、6.4 Migration Guide、COBOL/400 和 ILE COBOL：只有 "undefined"。
+- publibfp.dhe.ibm.com：`igy3lr10.pdf`（3.2）、`igy3lr30.pdf`（3.4）、`igy3lr40.pdf`（4.1）、`igylr205.pdf`、`igypg205.pdf`、`igymg202.pdf`（COBOL for OS/390 & VM 2.2），均已取得（HTTP 200）；public.dhe.ibm.com `s390/zos/vse/pdf3/manuals/sc268073.pdf` 和 `sc268072.pdf`（COBOL for VSE/ESA）：只有 "undefined"；各 Programming Guide 对记录区其余部分只字未提。
+- bitsavers（mirrorservice.org）`pdf/ibm/370/OS_VS/cobol/`：取得 GC26-3857-3；该目录没有 VS COBOL II 和 COBOL for MVS & VM 的手册。`pdf/ibm/370/DOS_VS/cobol/` 只有 DOS/VS COBOL 的书。
+- VS COBOL II Application Programming Language Reference（GC26-4047）和 COBOL for MVS & VM Language Reference（SC26-4769）：IBM 服务器和 bitsavers 上都没有；SC26-4769-04 只有 Scribd 上的上传，程序无法取得。
+- IBM Support：APAR PH17873（SAME RECORD AREA 中的变长排序记录错位 4 字节）讲的是缺陷，与记录区其余部分无关。"COBOL for OS/390 & VM documentation library" 页面给出了上面的 PDF 链接。
+- Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` 和 `www-1` 主机返回 404；`www.ibm.com` 的那个重定向到 IBM 登录页；CDX 检索返回 "Temporarily Offline"。
+- 网页检索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
+
 <a id="mf-xml-extensions"></a>
 
 ## Micro Focus：XML 扩展的副本
