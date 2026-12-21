@@ -665,10 +665,7 @@ The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 
 Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
 
-Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed into the specifications of
-`crates/cobaltite-parser/tests/diagrams/`, all of them, those of strings at run time with `check:` (compatibility-notes.md). Open: the ✔ of the
-column Syntax of the version table, which the coverage of these specifications in the output of the
-tests is to give; until then those cells stay ◐.
+Syntax diagrams as specifications: the grammar does not take 71 to 99 sentences of the diagrams of each version of 3.0 to 12.0 (the `known:` lines of the specs; table in compatibility.md, note 7, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Their Syntax cells stay ◐ until it takes them.
 
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 

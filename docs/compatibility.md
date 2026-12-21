@@ -26,7 +26,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 [dialect-history.md](dialect-history.md).
 
 - **Syntax after**: where our knowledge of its syntax comes from; *nothing* if we
-  did not look at that version.
+  did not look at that version. Where the syntax diagrams of the version are transcribed (Micro Focus 3.0
+  to 12.0), ✔ if the grammar takes every sentence made from them, else ◐ with how many it does not take (note ⁷).
 - **Strict mode**: warnings about syntax which the dialect does not have.
 - **Reserved words**: strict mode also reports names which are reserved.
 - **Layouts**: offset and length of data items.
@@ -62,14 +63,14 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`, `MF:18`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
-| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
-| | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../reference/README.md) |
-| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
-| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ◐ ⁷ (3.0: 99 of 4578 sentences not taken, 4.0: 71 of 4132), reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 5.0 (`MF:5.0`, `MF:20`) | manual ◐ ⁷ (85 of 4658 sentences not taken), reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ◐ ⁷ (6.0: 84 of 4755 sentences not taken, 7.0: 84 of 4795), reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 8.0 (`MF:8.0`) | manual ◐ ⁷ (82 of 4897 sentences not taken), reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
+| | 9.0 (`MF:9.0`, `MF:22`) | manual ◐ ⁷ (81 of 4908 sentences not taken), reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ◐ ⁷ (82 of 4912 sentences not taken), reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../reference/README.md) |
+| | 11.0 (`MF:11.0`) | manual ◐ ⁷ (89 of 5682 sentences not taken), reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ◐ ⁷ (82 of 5032 sentences not taken), reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](dialect-versions.md); not found: 10.1.1, 10.2.1 |
@@ -143,6 +144,25 @@ levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take 
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)), but for 10 images which are not to
 be had (6 of Enterprise Developer 5.0,
 one of Visual COBOL 8.0, 3 which are not images).
+
+The grammar does not yet take every sentence made from them, so each of these Syntax cells is ◐, none ✔. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
+
+| Version | Level | Diagrams with every sentence taken | Sentences taken | Not taken |
+| --- | --- | --- | --- | --- |
+| 3.0 | `MF:19` | 551 / 586 | 4479 / 4578 (97.8%) | 99 |
+| 4.0 | `MF:19` | 483 / 509 | 4061 / 4132 (98.3%) | 71 |
+| 5.0 | `MF:20` | 568 / 601 | 4573 / 4658 (98.2%) | 85 |
+| 6.0 | `MF:21` | 582 / 614 | 4671 / 4755 (98.2%) | 84 |
+| 7.0 | `MF:21` | 586 / 618 | 4711 / 4795 (98.2%) | 84 |
+| 8.0 | `MF:22` | 594 / 625 | 4815 / 4897 (98.3%) | 82 |
+| 9.0 | `MF:22` | 601 / 631 | 4827 / 4908 (98.3%) | 81 |
+| 10.0 | `MF` | 598 / 629 | 4830 / 4912 (98.3%) | 82 |
+| 11.0 | `MF` | 653 / 687 | 5593 / 5682 (98.4%) | 89 |
+| 12.0 | `MF` | 617 / 647 | 4950 / 5032 (98.4%) | 82 |
+
+- Each sentence not taken is a `known:` line of its spec, with the page or doc which says why; [syntax-diagrams/mf.md](syntax-diagrams/mf.md) counts them by diagram.
+- Not counted: sentences which a rule of their page refuses (`known: … | refused`), and the strings given at run time (`check:`).
+- A version becomes ✔ when nothing is left in "Not taken" and no image of it is missing; the test fails when the numbers change, so the cells change with them.
 
 ⁸ What the manual does not mention is marked as missing. That of ACUCOBOL-GT has its functions
 and reserved words in another book, which we do not have, so there are no warnings about these.

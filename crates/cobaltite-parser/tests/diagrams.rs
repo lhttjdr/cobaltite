@@ -10,7 +10,8 @@
 //!   version report it.
 //!
 //! What the grammar does on purpose otherwise is written in the spec as `known:`, and checked
-//! to stay so. The coverage, diagrams transcribed of all, is printed.
+//! to stay so. The coverage is printed: diagrams transcribed of all, and for each version how many
+//! sentences of its diagrams its level takes (pinned by `Book::coverage`).
 //!
 //! The diagrams of the Language References of IBM Enterprise COBOL are transcribed the same way
 //! into `tests/diagrams/ibm/`, with the versions of those books; they have no `FLAG`.
@@ -55,7 +56,27 @@ struct Book {
     /// that a diagram which a partial version lacks needs no `before:` yet. A version leaves this
     /// list once each of its diagrams is in a spec or has `before:`.
     partial: &'static [&'static str],
+    /// The coverage of the specs which the docs give, pinned: for each version, how many sentences
+    /// of its diagrams there are (but those which a rule of their page refuses) and how many of
+    /// them its level does not take (`known:`). Empty: printed, not pinned.
+    coverage: &'static [(&'static str, usize, usize)],
 }
+
+/// The coverage of the diagrams of Micro Focus 3.0 to 12.0 by the grammar, which the Syntax cells
+/// of the version table in docs/compatibility.md (note 7) give, in all three languages: (version,
+/// sentences, not taken). A change here changes those cells and that note too.
+const MF_COVERAGE: &[(&str, usize, usize)] = &[
+    ("3.0", 4578, 99),
+    ("4.0", 4132, 71),
+    ("5.0", 4658, 85),
+    ("6.0", 4755, 84),
+    ("7.0", 4795, 84),
+    ("8.0", 4897, 82),
+    ("9.0", 4908, 81),
+    ("10.0", 4912, 82),
+    ("11.0", 5682, 89),
+    ("12.0", 5032, 82),
+];
 
 const MICRO_FOCUS: Book = Book {
     title: "Micro Focus",
@@ -80,6 +101,7 @@ const MICRO_FOCUS: Book = Book {
     // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
     // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence.md).
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
+    coverage: MF_COVERAGE,
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
@@ -96,6 +118,7 @@ const IBM: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
@@ -113,6 +136,7 @@ const FUJITSU: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
@@ -130,6 +154,7 @@ const RM_COBOL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
@@ -148,6 +173,7 @@ const HITACHI: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
@@ -165,6 +191,7 @@ const ACUCOBOL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0 and the
@@ -205,6 +232,7 @@ const OPEN_ESQL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
@@ -1573,8 +1601,8 @@ fn in_water(tree: &Rc<Tree>) -> Vec<String> {
 // ---------------------------------------------------------------------------------------------
 // The test
 
-/// The lists of the book: each image with its kind, and the heading of the list.
-fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String)>)> {
+/// The lists of the book: (name, rows of (image, kind, heading, versions)).
+fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String, String)>)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(book.lists);
     let Ok(entries) = std::fs::read_dir(&dir) else { return Vec::new() };
     let mut files: Vec<PathBuf> = entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "tsv")).collect();
@@ -1589,7 +1617,7 @@ fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String)>)> {
                 .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
                 .map(|l| {
                     let cols: Vec<&str> = l.trim_end_matches('\r').split('\t').collect();
-                    (cols[0].to_string(), cols.get(3).unwrap_or(&"syntax").to_string(), heading.clone())
+                    (cols[0].to_string(), cols.get(3).unwrap_or(&"syntax").to_string(), heading.clone(), cols.get(4).unwrap_or(&"").to_string())
                 })
                 .collect();
             (f.file_stem().unwrap().to_string_lossy().to_string(), rows)
@@ -1813,12 +1841,16 @@ fn check(book: &'static Book) {
         /// (`sentence`, `what`) of each `known:` line which no sentence used.
         unused: Vec<(String, String)>,
         file: String,
+        /// For each level of the spec: its sentences, but those which a rule of the page refuses,
+        /// and how many of them the level does not take. Empty for a spec of a run-time string.
+        taken: BTreeMap<&'static str, (usize, usize)>,
     }
     let done = parallel::each(&specs, || (), |_, spec| {
         let mut failures = Vec::new();
         let mut count = 0;
         let mut carried_known = 0;
         let mut unused = Vec::new();
+        let mut taken: BTreeMap<&'static str, (usize, usize)> = BTreeMap::new();
         'spec: {
             if let Some(check) = &spec.check {
                 count += check_strings(spec, check, &mut failures);
@@ -1839,8 +1871,15 @@ fn check(book: &'static Book) {
                     }
                     continue;
                 }
+                let spec_levels = levels(spec);
                 for (what, ok, said) in outcomes(spec, &s, family) {
                     let known = spec.known.iter().position(|k| k.sentence == text && k.says(&what));
+                    // The coverage: whether a level of the spec takes a sentence of its diagram.
+                    if let Some(level) = what.strip_suffix(" accepted").and_then(|l| spec_levels.iter().find(|x| **x == l)) {
+                        let t = taken.entry(level).or_default();
+                        t.0 += 1;
+                        t.1 += usize::from(!ok);
+                    }
                     // A partial version is named by a spec only where its image has the bytes of the
                     // first version which is not partial: a `known:` line of the level of that version
                     // holds for the partial levels too, for the same reason.
@@ -1876,8 +1915,25 @@ fn check(book: &'static Book) {
                 }
             }
         }
-        Done { failures, count, carried_known, unused, file: spec.file.clone() }
+        Done { failures, count, carried_known, unused, file: spec.file.clone(), taken }
     });
+    // The coverage of each version which is not partial: the diagrams of its specs, those whose
+    // sentences its level all takes, the sentences and those it does not take.
+    let mut coverage: Vec<(&str, usize, usize, usize, usize)> =
+        book.versions.iter().filter(|(v, _)| !book.partial.contains(v)).map(|(v, _)| (*v, 0, 0, 0, 0)).collect();
+    for (spec, d) in specs.iter().zip(&done) {
+        if spec.check.is_some() {
+            continue;
+        }
+        for c in coverage.iter_mut().filter(|c| spec.versions.iter().any(|v| v == c.0)) {
+            let level = book.versions.iter().find(|x| x.0 == c.0).unwrap().1;
+            let (sentences, not_taken) = d.taken.get(level).copied().unwrap_or_default();
+            c.1 += 1;
+            c.2 += usize::from(not_taken == 0);
+            c.3 += sentences;
+            c.4 += not_taken;
+        }
+    }
     let mut failures = Vec::new();
     let mut count = 0;
     let mut carried_known = 0;
@@ -1952,6 +2008,28 @@ fn check(book: &'static Book) {
     println!("diagrams of {} which {first} does not have, by level: {}/{}", book.title, later.len() - open.len(), later.len());
     if book.by_level {
         failures.extend(open.iter().map(|id| format!("{id}: not in {first}, and no spec of it says `before:`")));
+    }
+    // The coverage of each version by the grammar: how much of the syntax of its diagrams its level
+    // takes. Complete where each sentence is taken and no image of the version is missing.
+    for (v, diagrams, whole, sentences, not_taken) in &coverage {
+        let level = book.versions.iter().find(|x| x.0 == *v).unwrap().1;
+        let missing = lists.iter().flat_map(|(_, rows)| rows).filter(|r| r.1 == "missing" && r.3.split(' ').any(|x| x == *v)).count();
+        let complete = if *not_taken == 0 && missing == 0 { "complete" } else { "not complete" };
+        println!(
+            "coverage of {} {v} ({level}): {whole}/{diagrams} diagrams whole; {}/{sentences} sentences taken ({:.1}%), {not_taken} not (known:); {missing} images missing; {complete}",
+            book.title,
+            sentences - not_taken,
+            (sentences - not_taken) as f64 * 100.0 / (*sentences).max(1) as f64,
+        );
+    }
+    if !book.coverage.is_empty() {
+        let measured: Vec<(&str, usize, usize)> = coverage.iter().map(|c| (c.0, c.3, c.4)).collect();
+        if measured != book.coverage {
+            failures.push(format!(
+                "the coverage of {} is now {measured:?}, not that which docs/compatibility.md gives: change the Syntax cells and note 7 there (en, zh, ja) and the pinned numbers",
+                book.title
+            ));
+        }
     }
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }

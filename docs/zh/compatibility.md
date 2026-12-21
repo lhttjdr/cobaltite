@@ -21,7 +21,7 @@
 
 查找你的编译器及其版本。表中给出了**名称**的版本，严格模式按该版本的规则进行，例如 `--dialect IBM:6.2`；不指定版本时为最新版本。某方言的其他所有版本都使用同一套规则，这些规则来自表中有来源的那些版本。记录布局从不依赖于版本。未列出的版本的程序同样会被解析，文法不认识的文本会被跳过并报告。各版本的年代见 [dialect-history.md](dialect-history.md)。
 
-- **语法依据**：我们对其语法的了解从何而来；如果我们没有查看该版本，则为*无*。
+- **语法依据**：我们对其语法的了解从何而来；如果我们没有查看该版本，则为*无*。已转写该版本语法图的（Micro Focus 3.0 到 12.0），语法接受由图生成的每个句子时为 ✔，否则为 ◐ 并注明有多少不被接受（注 ⁷）。
 - **严格模式**：对该方言没有的语法发出警告。
 - **保留字**：严格模式也报告属于保留字的名称。
 - **布局**：数据项的偏移量和长度。
@@ -54,14 +54,14 @@
 | | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../reference/README.md) |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
 | | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
-| | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 8.0（`MF:8.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS），保留字（英文）：参见 [reference](../../reference/README.md) |
-| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
-| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ◐ ⁷（3.0：4578 个句子中 99 个未被接受，4.0：4132 个中 71 个）、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | 5.0（`MF:5.0`、`MF:20`） | 手册 ◐ ⁷（4658 个句子中 85 个未被接受）、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ◐ ⁷（6.0：4755 个句子中 84 个未被接受，7.0：4795 个中 84 个）、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | 8.0（`MF:8.0`） | 手册 ◐ ⁷（4897 个句子中 82 个未被接受）、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | 9.0（`MF:9.0`、`MF:22`） | 手册 ◐ ⁷（4908 个句子中 81 个未被接受）、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | 10.0（`MF:10.0`、`MF:23`） | 手册 ◐ ⁷（4912 个句子中 82 个未被接受）、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），英文版的部分页面（Qualification、Pointer Dereferencing、USAGE、OCCURS），保留字（英文）：参见 [reference](../../reference/README.md) |
+| | 11.0（`MF:11.0`） | 手册 ◐ ⁷（5682 个句子中 89 个未被接受）、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
+| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ◐ ⁷（5032 个句子中 82 个未被接受）、11.0 的保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
@@ -110,6 +110,25 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 ⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局。详情：[compatibility-notes.md](compatibility-notes.md#note-6)。
 
 ⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。
+
+语法还没有接受由这些图生成的每一个句子，所以这些“语法依据”单元格都是 ◐，没有 ✔。测试 `diagrams_of_micro_focus` 打印每个版本的覆盖率并把它固定下来（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `MF_COVERAGE`，2026-12-22）：
+
+| 版本 | 级别 | 句子全部被接受的语法图 | 被接受的句子 | 未被接受 |
+| --- | --- | --- | --- | --- |
+| 3.0 | `MF:19` | 551 / 586 | 4479 / 4578 (97.8%) | 99 |
+| 4.0 | `MF:19` | 483 / 509 | 4061 / 4132 (98.3%) | 71 |
+| 5.0 | `MF:20` | 568 / 601 | 4573 / 4658 (98.2%) | 85 |
+| 6.0 | `MF:21` | 582 / 614 | 4671 / 4755 (98.2%) | 84 |
+| 7.0 | `MF:21` | 586 / 618 | 4711 / 4795 (98.2%) | 84 |
+| 8.0 | `MF:22` | 594 / 625 | 4815 / 4897 (98.3%) | 82 |
+| 9.0 | `MF:22` | 601 / 631 | 4827 / 4908 (98.3%) | 81 |
+| 10.0 | `MF` | 598 / 629 | 4830 / 4912 (98.3%) | 82 |
+| 11.0 | `MF` | 653 / 687 | 5593 / 5682 (98.4%) | 89 |
+| 12.0 | `MF` | 617 / 647 | 4950 / 5032 (98.4%) | 82 |
+
+- 每个未被接受的句子都是其规格中的一行 `known:`，并写明说明原因的页面或文档；[syntax-diagrams/mf.md](syntax-diagrams/mf.md) 按语法图统计它们。
+- 不计入：被所在页面的规则拒绝的句子（`known: … | refused`），以及运行时给出的字符串（`check:`）。
+- 当“未被接受”为 0 且该版本没有缺失的图时，该版本变为 ✔；数字一变测试就失败，因此单元格随之更新。
 
 ⁸ 手册中未提及的内容被标记为缺失。ACUCOBOL-GT 的函数和保留字在另一本书中，我们没有这本书，因此对这些没有警告。ACUCOBOL-GT 的窗口和控件只认识一部分。
 
