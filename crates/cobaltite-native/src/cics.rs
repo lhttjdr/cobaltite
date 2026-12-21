@@ -1143,3 +1143,34 @@ pub unsafe extern "C" fn cbl_eib_arguments(ctx: &mut Ctx, id: u32, ptrs: *const 
         ctx.fail(&text);
     }
 }
+
+/// The EIB, or a part of it, passed BY REFERENCE, at one of the `count` pointers at `ptrs`, by CALL to a routine which
+/// is not a program of this run, or by INVOKE to a method (`invoked`), whose name is at `name`: what is read of it
+/// there cannot be told, as the interpreter's `eib_outside` (see `eib::outside`).
+///
+/// # Safety
+///
+/// `ptrs` has `count` pointers; `name` has `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_eib_outside(ctx: &mut Ctx, invoked: bool, name: *const u8, len: u64, is_national: bool, ptrs: *const *const u8, count: u64) {
+    let Some(eib) = ctx.cics.eib else { return };
+    // SAFETY: there are `count` of them.
+    let into = (0..count as usize).map(|k| unsafe { *ptrs.add(k) }).any(|at| !at.is_null() && (at as usize).wrapping_sub(eib as usize) < EIB_SIZE);
+    if !into {
+        return;
+    }
+    let name = match invoked {
+        true => {
+            let characters = bytes(name, len).to_vec();
+            let characters = match is_national {
+                true => cobaltite_runtime::characters_of_national(&characters).unwrap_or_else(|f| ctx.fault(f)),
+                false => characters,
+            };
+            String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string()
+        }
+        false => crate::programs::name_in(name, len),
+    };
+    if let Err(p) = eib::outside(&name, invoked, &ctx.cics.state.unknown) {
+        ctx.fail(&text_of_problem(p));
+    }
+}

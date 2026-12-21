@@ -226,18 +226,37 @@ impl<'a> Machine<'a> {
         let Some(eib) = self.cics.eib else { return Ok(()) };
         let callee = &self.programs[id];
         for (a, bytes) in arguments.iter().zip(&callee.eib_parameters) {
-            // What has no address is not the EIB: a COMMAREA which is not there, and for GnuCOBOL an item of the
-            // LINKAGE SECTION without one, as `parameters_for` has them.
-            let unaddressed = self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area);
-            if bytes.as_ref().is_some_and(Vec::is_empty) || !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
+            if bytes.as_ref().is_some_and(Vec::is_empty) {
                 continue;
             }
-            let start = self.argument_range(a)?.start;
-            if start < eib || start >= eib + EIB_SIZE {
-                continue;
-            }
+            let Some(offset) = self.into_eib(a, eib)? else { continue };
             let state = &self.cics.state;
-            eib::through_argument(&callee.name, start - eib, bytes.as_deref(), &state.unknown, state.starts.is_started())?;
+            eib::through_argument(&callee.name, offset, bytes.as_deref(), &state.unknown, state.starts.is_started())?;
+        }
+        Ok(())
+    }
+
+    /// How far into the EIB, at `eib`, an argument which is passed BY REFERENCE starts, if it starts in it.
+    fn into_eib(&self, a: &Argument, eib: usize) -> Result1<Option<usize>> {
+        // What has no address is not the EIB: a COMMAREA which is not there, and for GnuCOBOL an item of the
+        // LINKAGE SECTION without one, as `parameters_for` has them.
+        let unaddressed = self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area);
+        if !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
+            return Ok(None);
+        }
+        let start = self.argument_range(a)?.start;
+        Ok((eib..eib + EIB_SIZE).contains(&start).then(|| start - eib))
+    }
+
+    /// The EIB, or a part of it, passed BY REFERENCE by CALL to a routine `name` which is not a program of this run,
+    /// or by INVOKE to a method (`invoked`): what is read of it there cannot be told, see [`eib::outside`]. Only when
+    /// the routine or the method is there: a CALL of a name which is nothing reads nothing.
+    pub(crate) fn eib_outside(&self, name: &str, invoked: bool, arguments: &[Argument]) -> Result1<()> {
+        let Some(eib) = self.cics.eib else { return Ok(()) };
+        for a in arguments {
+            if self.into_eib(a, eib)?.is_some() {
+                return Ok(eib::outside(name, invoked, &self.cics.state.unknown)?);
+            }
         }
         Ok(())
     }

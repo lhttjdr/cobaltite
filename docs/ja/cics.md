@@ -169,8 +169,12 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - 1 つのフィールド、またはフィールドの先頭から始まる一部：`USING EIBTRNID`、`DFHEIBLK(9:4)`。バイトはそのフィールドから数えるので、フィールドより長いパラメータは後に続くフィールドも必要です（`EIBTRNID` から 8 バイトなら `EIBTASKN` も必要）。
   - 呼び出しのときに拒否：フィールドの先頭から始まらない一部（`DFHEIBLK(10:3)`、`EIBTRNID(2:3)` など）。ただし、プログラムがそのパラメータを通して読むバイトが分かる場合に限ります。分からない場合（次の項目）は拒否せず、すべてのフィールドが必要です。
   - 何を読むか分からない場合は、引数がどこから始まっても EIB のすべてのフィールドが必要です：GLOBAL のパラメータ（含まれるプログラムも読むため）と、プログラムがアドレスを取るパラメータ（そこから前のフィールドにも届くため。`EIBTRNID` から `SET ... DOWN BY 8` は `EIBTIME`）。添字と部分参照は常に検査されるので、その項目の外には届きません。
+- 実行時に拒否：EIB、そのフィールドまたはその任意の一部を、この実行のプログラムではないルーチン、またはメソッドに BY REFERENCE で渡す場合。そこで何を読むか分からないのですべてのフィールドが必要になりますが、決して分からないフィールドがあります（`EIBATT` など APPC 用のもの）。
+  - 入力の記述が記すルーチン、DL/I（`CBLTDLI`、`AIBTDLI`）、Pro*COBOL の SQLLIB、単体テストのルーチンの `CALL`。名前がリテラルでも項目でも同じです。EIB を受け取ったパラメータをさらに渡す場合も同じです。
+  - そのような引数を持つ `INVOKE`。メソッドを探す前に拒否します。`INVOKE` での `DFHEIBLK` 全体は実行前に拒否します（上記を参照）。
+  - 拒否しないもの：BY CONTENT と BY VALUE（ルーチンはコピーを受け取り、呼び出し側のフィールドの使用はそれ自身の使用として確認します）、何でもない名前（`missing = true`）の `CALL`（何も読まず `ON EXCEPTION` に行きます）、CICS なしの実行。
 
-テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl`、`cics-eib-before-mf.cbl`。
+テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード、実行の外に渡す EIB）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl`、`cics-eib-before-mf.cbl`、`cics-eib-outside-mf.cbl`、`cics-eib-invoke-mf.cbl`。
 
 ## 仕組み
 

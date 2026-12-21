@@ -104,6 +104,22 @@ pub fn entered(name: &str, linkage: bool, has_parameters: bool) -> Result<(), Pr
     ))
 }
 
+/// Fails when the EIB, or a part of it, is passed BY REFERENCE where what is read of it cannot be told: by CALL to
+/// a routine which is not a program of this run (`name`, a routine of DL/I, of the SQLLIB, of unit tests, or one
+/// which the description of the input tells of), or by INVOKE to a method (`invoked`). All the fields of the EIB
+/// have to be known then, as for a program which takes the address of its parameter; some never are (see
+/// [`NOT_KNOWN`]). CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39 (ADDRESS EIB and the fields).
+pub fn outside(name: &str, invoked: bool, unknown: &[&str]) -> Result<(), Problem> {
+    let Some(field) = EIB_FIELDS.iter().map(|f| f.0).find(|f| unknown.contains(f)) else { return Ok(()) };
+    let statement = match invoked {
+        true => format!("INVOKE of the method \"{name}\""),
+        false => format!("CALL of {name}, which is not a program of this run,"),
+    };
+    wrong(format!(
+        "not supported: {statement} passes the EIB, or a part of it, BY REFERENCE: what is read of it there cannot be told here, so all the fields of the EIB have to be known, and {field} is not known here (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"
+    ))
+}
+
 /// Fails if program `name` reads through a parameter, as `bytes` from its start (`Program::eib_parameters` in
 /// cobaltite-ir), a field of the EIB which is not known, when CALL passes there what starts `offset` bytes into the
 /// EIB: the whole EIB (`DFHEIBLK`, 0) or one of its fields (`EIBTRNID`, `DFHEIBLK(9:4)`). Fails too if that does not

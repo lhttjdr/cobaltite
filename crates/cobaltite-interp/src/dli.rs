@@ -57,6 +57,7 @@ impl Machine<'_> {
         if d.description.ims.is_none() || d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(name)) {
             return Ok(false);
         }
+        self.eib_outside(name, false, arguments)?;
         let mut arguments = arguments;
         let mut count = None;
         // A count of the rest can come first, as a binary fullword.

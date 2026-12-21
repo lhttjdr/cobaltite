@@ -3083,6 +3083,7 @@ impl<'a> Gen<'a> {
         let is = self.call("i1", "cbl_described", &format!("ptr %ctx, i32 {program}, ptr {name}, i64 {length}, i32 {how}, i32 {item_name}"));
         self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
         self.start(&yes);
+        self.eib_outside(false, name, length, false, arguments);
         // As the interpreter, it can only set what it gets BY REFERENCE.
         let reached: Vec<_> = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference)).collect();
         let count = reached.len();
@@ -3234,6 +3235,8 @@ impl<'a> Gen<'a> {
             _ => return self.unsupported("the name of a method which is neither a literal nor an item"),
         };
         let known = known.map(|k| k.trim_end_matches(' ').to_string());
+        // As the interpreter, before the method is looked for.
+        self.eib_outside(true, &name, &name_len, is_national, arguments);
         // What the methods of the class library get.
         let count = arguments.len();
         let all = self.alloca(&format!("[{} x {{ ptr, i64, i32, i32, i32 }}]", count.max(1)));

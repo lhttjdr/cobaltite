@@ -13,7 +13,7 @@
 
 use std::collections::BTreeSet;
 
-use cobaltite_ir::{Area, Argument, BlockId, Cics, CicsCommand, End, Expression, Operand, Place, Program};
+use cobaltite_ir::{Area, Argument, BlockId, Cics, CicsCommand, End, Expression, Operand, Passing, Place, Program};
 use cobaltite_native::cics::{CicsMeta, CicsPlace, Compiled, MapField, NameOf, NumberOf, ProgramCics, CALLS, GOES_ON};
 use cobaltite_runtime::cics::{Command, Value};
 use cobaltite_runtime::figurative_bytes;
@@ -31,6 +31,7 @@ declare i64 @cbl_cics_arguments(ptr, ptr, ptr)
 declare void @cbl_alters(ptr, ptr)
 declare void @cbl_cics_called(ptr, i32, i1, ptr, i64)
 declare void @cbl_eib_arguments(ptr, i32, ptr, i64)
+declare void @cbl_eib_outside(ptr, i1, ptr, i64, i1, ptr, i64)
 declare i64 @llvm.umin.i64(i64, i64)
 ";
 
@@ -388,5 +389,29 @@ impl Gen<'_> {
         }
         // The runtime ended the run if there are not two.
         &arguments[if has_commarea { 1 } else { 2 }.min(arguments.len())..]
+    }
+
+    /// A CALL of a routine which is not a program of this run, whose name is at `name`, `len` bytes, or INVOKE of a
+    /// method (`invoked`), whose name can be national: the runtime ends the run if an argument passed BY REFERENCE
+    /// starts in the EIB, as what is read of it there cannot be told (see `cobaltite_native::cics::cbl_eib_outside`).
+    /// Only in a run with programs for CICS, which have the EIB.
+    pub(super) fn eib_outside(&mut self, invoked: bool, name: &str, len: &str, is_national: bool, arguments: &[Argument]) {
+        if !self.programs.iter().any(|p| p.cics.is_some()) {
+            return;
+        }
+        // A copy made for the call is not in the EIB.
+        let by_reference: Vec<&Argument> = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference) && !a.is_copy).collect();
+        if by_reference.is_empty() {
+            return;
+        }
+        let n = by_reference.len();
+        let ptrs = self.alloca(&format!("[{n} x ptr]"));
+        for (i, a) in by_reference.into_iter().enumerate() {
+            let (ptr, _) = self.argument_range(a);
+            let at = self.value();
+            self.line(format!("{at} = getelementptr [{n} x ptr], ptr {ptrs}, i64 0, i64 {i}"));
+            self.line(format!("store ptr {ptr}, ptr {at}"));
+        }
+        self.line(format!("call void @cbl_eib_outside(ptr %ctx, i1 {invoked}, ptr {name}, i64 {len}, i1 {is_national}, ptr {ptrs}, i64 {n})"));
     }
 }

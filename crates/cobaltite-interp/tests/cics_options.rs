@@ -304,6 +304,61 @@ fn eib_passed_by_call_refused_apr_pages_38_39() {
     assert!(result.as_ref().unwrap_err().contains("Q uses EIBTIME, so the description of the input needs `now`"), "{result:?}");
 }
 
+/// The EIB, or a part of it, passed BY REFERENCE by CALL to a routine which is not a program of this run (here one
+/// which the description of the input tells of), or by INVOKE to a method: what is read of it there cannot be told,
+/// so all the fields of the EIB have to be known, and some never are (ADDRESS EIB, CICS TS 5.3 Application
+/// Programming Reference SC34-7402-00, pp. 38-39). The whole EIB, a field, a part, a record which has its address, a
+/// parameter which has it, by a name in an item: all refused. BY CONTENT and BY VALUE the caller reads the bytes,
+/// which is checked as its own use; a CALL of a name which is nothing reads nothing; a run without CICS is as before.
+#[test]
+fn eib_passed_outside_the_run_apr_pages_38_39() {
+    let told = "[cics]\ntransaction = 'CU01'\n[[calls]]\nprogram = 'EXTR'\nrepeat = true";
+    let refusal = "not supported: CALL of EXTR, which is not a program of this run, passes the EIB, or a part of it, BY REFERENCE: what is read of it there cannot be told here, so all the fields of the EIB have to be known, and";
+    let page = "(ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)";
+    let (data, linkage) = ("01 NM PIC X(8) VALUE 'EXTR'.", "01 MY-EIB PIC X(85).");
+    for argument in ["DFHEIBLK", "EIBTRNID", "BY REFERENCE EIBCALEN", "DFHEIBLK(9:4)", "DFHEIBLK(10:3)", "MY-EIB", "MY-EIB(9:4)"] {
+        for called in ["'EXTR'", "NM"] {
+            let main = program("", data, linkage, "", &format!("CICS{{ADDRESS EIB(ADDRESS OF MY-EIB)}}.\nDISPLAY 'before'.\nCALL {called} USING {argument}.\nDISPLAY 'no'.\nCICS{{RETURN}}."));
+            let (out, result, _) = outcome(MF, &[], told, &main);
+            assert_eq!(out, "before\n", "{called} {argument}");
+            let text = result.unwrap_err();
+            assert!(text.contains(refusal) && text.contains(page), "{called} {argument}: {text}");
+        }
+    }
+    // A program of the run which gets the EIB and passes its parameter on to EXTR.
+    let main = program("", "", "", "", "CALL 'Q' USING DFHEIBLK.\nCICS{RETURN}.");
+    let on = program("", "", "01 T PIC X(85).", " USING T", "CALL 'EXTR' USING T.\nGOBACK.");
+    let (out, result, _) = outcome(MF, &[], told, &two(&main, &on));
+    assert_eq!(out, "");
+    assert!(result.unwrap_err().contains(refusal));
+    // DL/I, as the description has `ims`.
+    let main = program("", "", "", "", "CALL 'CBLTDLI' USING EIBTRNID.\nCICS{RETURN}.");
+    let (_, result, _) = outcome(MF, &[], "[cics]\ntransaction = 'CU01'\n[ims]", &main);
+    let text = result.unwrap_err();
+    assert!(text.contains("not supported: CALL of CBLTDLI, which is not a program of this run, passes the EIB"), "{text}");
+    // BY CONTENT and BY VALUE: the copy is not the EIB; the caller reads EIBTRNID and EIBCALEN, which are known.
+    let main = program("", "", "", "", "CALL 'EXTR' USING BY CONTENT EIBTRNID BY VALUE EIBCALEN.\nDISPLAY 'after'.\nCICS{RETURN}.");
+    shows(MF, &[], told, &main, "after\n");
+    // A name which is nothing: ON EXCEPTION, nothing is read.
+    let gone = "[cics]\ntransaction = 'CU01'\n[[calls]]\nprogram = 'GONE'\nmissing = true";
+    let main = program("", "", "", "", "CALL 'GONE' USING DFHEIBLK\nON EXCEPTION DISPLAY 'nothing'\nEND-CALL.\nCICS{RETURN}.");
+    shows(MF, &[], gone, &main, "nothing\n");
+    // Without CICS there is no EIB.
+    let main = program("", "01 X PIC X(4) VALUE 'abcd'.", "", "", "CALL 'EXTR' USING X.\nDISPLAY X.");
+    shows(MF, &[], "[[calls]]\nprogram = 'EXTR'", &main, "abcd\n");
+    // INVOKE: the method is not looked for.
+    let main = program("", "01 A USAGE OBJECT REFERENCE.", "", "", "DISPLAY 'before'.\nINVOKE A 'balance' USING EIBTRNID.\nCICS{RETURN}.");
+    let (out, result, _) = outcome(MF, &[], "[cics]\ntransaction = 'CU01'", &main);
+    assert_eq!(out, "before\n");
+    let text = result.unwrap_err();
+    assert!(text.contains("not supported: INVOKE of the method \"balance\" passes the EIB, or a part of it, BY REFERENCE") && text.contains(page), "{text}");
+    // The whole EIB other than to CALL BY REFERENCE is refused before the run (`whole_eib` in cobaltite-ir).
+    for statement in ["INVOKE A 'balance' USING DFHEIBLK", "CALL 'EXTR' USING BY CONTENT DFHEIBLK"] {
+        let main = program("", "01 A USAGE OBJECT REFERENCE.", "", "", &format!("{statement}.\nCICS{{RETURN}}."));
+        refused(MF, &[], &main, "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE");
+    }
+}
+
 /// For GnuCOBOL an item of the LINKAGE SECTION without an address is passed as none, also in a run with CICS
 /// (`parameters_for`); it is not taken for the EIB.
 #[test]
