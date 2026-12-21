@@ -5,9 +5,9 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 0.6
-actual_min: 11
+actual_min: 19
 progress: 100
-state: review
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0164-level-control
 branch: t0164-level-control
 depends: [T0145]
@@ -24,6 +24,7 @@ With `--level control`, REACHES are computed and then filtered; skip computing t
 ## Time
 - 2026-12-22 03:57 → 04:01 runtime-engineer (4 min)
 - 2026-12-22 04:04 → 04:11 runtime-engineer (7 min)
+- 2026-12-22 04:16 → 04:24 reviewer (8 min)
 
 ## Log
 
@@ -33,6 +34,8 @@ With `--level control`, REACHES are computed and then filtered; skip computing t
 - 2026-12-22 04:06 runtime-engineer: EC2: check --workspace --tests 0 warnings; cli --test graph 28 passed, 0 failed (2 ignored), new test included
 - 2026-12-22 04:09 runtime-engineer: measure.sh (before = origin/main build, after = change) 3k x8, 10k x8, levels full/control/summary: graph.ndjson + units identical before/after for every level (manifest differs only by binary hash/unit keys); 10k control 7.57 -> 3.40 s, 4.76 -> 1.81 GB; summary 7.25 -> 3.25 s; full unchanged
 - 2026-12-22 04:11 runtime-engineer: docs performance.md + graph-export.md en/zh/ja; committed c36d31aaa; EC2 target/release, tmp, corpora removed; ec2.md line removed (box left up, PM terminates). progress 100 (all brief steps done)
+
+- 2026-12-22 04:24 reviewer: verdict APPROVE c36d31aaa. reaches() only pushes REACHES edges (edge ids are FNV hashes of the id, not counters), so skipping it changes no other line; USES/PASSES/sql_edges untouched; summary filter drops REACHES anyway; no other caller of graph()/unit() changed (loop_phases example stays full); upper layer refuses a base of another level (analyze.rs:1263), key_of has no level but reuse happens only within one level. Test compares plain unit strings of all 12 fixtures exactly. Minor: summary level and links/manifest not pinned by a test; Control arm duplicates Full (analyze.rs:741); pre-existing doc line 'APOC ids e1, e2' (graph-export.md:616) contradicts edge_key hashes (not this commit).
 
 ## Result
 
@@ -46,3 +49,4 @@ Open: none. 30k not measured (not in brief).
 
 ## Notes for others
 - 2026-12-22 PM: user decision "改新格式，先做 --level control 那一步": dispatched from origin/main 2d5801fae.
+- 2026-12-22 PM: review approved (04:24); ready-to-merge. Minor follow-ups relayed to T0166 (summary/links/manifest test, graph-export.md:616 APOC id wording). Do not merge tools/ai-loop/t0164/ (uncommitted).

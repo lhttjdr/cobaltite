@@ -30,3 +30,5 @@ After T0158 the model rebuild is 43% of edit latency at 10k and 62% at 30k. Desi
 ## Result
 
 ## Notes for others
+
+- From T0158 review (tasks/T0158-lsp-program-of.md Log 04:42): add Owners tests for calls started by CICS (by_cics), OO classes/methods and declaratives; reword performance.md:80 (en/zh/ja) so the unit test, not the uncommitted old lsp_phases, is the evidence; call() still scans every call per CALL (small).

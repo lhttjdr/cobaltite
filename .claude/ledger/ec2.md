@@ -93,3 +93,10 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 PM: user approved a restart of the Spot box for T0164 only; terminate right after T0164.
 - 2026-12-22 04:11 T0164 used 7 (check, cli --test graph, release measure 3k/10k before/after; target/release, tmp, corpora removed; box left up for PM to terminate)
 - 2026-12-22 PM: box terminated after T0164 (no cargo, In use empty).
+- 2026-12-22 04:26 T0134 used 15 (round 5; target/tmp and target/release removed; box left up for others)
+- 2026-12-22 04:29 T0036 used 10 (diagrams, manual_pages, workspace check; target/tmp and release removed; box left up for others)
+- 2026-12-22 04:34 T0157 used 15
+- 2026-12-22 04:37 T0158 used 13 (backend+lsp tests, workspace check, release builds old/new, lsp_latency.py 3k/10k/30k twice, owners comparison; target/tmp, target/release, corpora removed; box left up)
+- 2026-12-22 04:45 T0119 used 20 (fix round: rules, interp cics/cics_options/dli/options, semantics, cli compile, workspace check; target/tmp and release removed; box left up for others)
+- 2026-12-22 04:46 T0165 used 15 (diagrams x3, manual_pages, workspace check; target/tmp and release removed; box left up for others)
+- 2026-12-22 04:47 T0166 used 50 (check, cli --test graph, graph/backend tests, ArcadeDB tests and demo rerun, release measure NIST NC/3k/10k/30k before/after; target/release, tmp, m/ corpora removed; box left up)

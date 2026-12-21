@@ -2,7 +2,7 @@
 id: T0102
 title: "MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01"
 owner: grammar-engineer
-state: blocked
+state: running
 priority: high
 size: L
 estimate_h: 7
@@ -12,7 +12,7 @@ started: 2026-12-22 03:28
 finished:
 worktree: ../koopa-rs-t0102-mf-2x-lr-families
 branch: t0102-mf-2x-lr-families
-depends: [T0036]
+depends: [T0036, T0165, T0167]
 claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagrams.rs lists, docs/{,zh/,ja/}compatibility-notes.md micro-focus-2x, evidence.md T0037 section, syntax-diagrams overview]
   - crates/cobaltite-parser/tests/diagrams/mf/** (LR families)
   - docs/{,zh/,ja/}compatibility-notes.md: micro-focus-2x section
@@ -20,7 +20,7 @@ claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagram
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
 commits: []
-updated: 2026-12-22 03:50
+updated: 2026-12-22 04:43
 ---
 
 ## Brief
@@ -29,6 +29,7 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 
 ## Time
 - 2026-12-22 03:28 → 03:50 grammar-engineer (22 min)
+- 2026-12-22 04:43 → (open) grammar-engineer (research)
 
 ## Log
 
@@ -60,3 +61,8 @@ Remaining estimate: about 6-8 h.
 
 - 2026-12-22 03:05 pm: note from T0101: compatibility-notes.md micro-focus-2x (en/zh/ja ~line 717) PARTIAL_OPEN count is now 27, not 21 (fbdabe4e5).
 - 2026-12-22 PM: handed back at round wrap-up, 25%. Re-estimated 7 h (1.4 was far too small: 55 families, 80 before: lines). Blocked on T0036 (both edit crates/cobaltite-parser/tests/diagrams/**); resume after T0036 merges, starting from the uncommitted diagrams.rs change in the worktree (review it first). Store the fetched 2.x images in reference/ next round (curl; node fetch fails on amc cert chain). Known wrong before: values: XML GENERATE SUPPRESS (2.2U2), CONSTANT (2.2U1), ACCEPT format 6, SET SIZE OF.
+
+- From T0036 re-review (tasks/T0036-mf-syntax-coverage-cells.md Log 04:38): the PASSWORD reason text (HRLHLHPDF206IMG@4.0-5.0.ebnf:8 and 28 more) says only OSVS/DOSVS/VSC2 reserve it, but words/MF-VSC2.txt lacks PASSWORD while MF-ENTCOBOL/MVS/OS390 have it; fix the reason text when touching those specs.
+- 2026-12-22 PM: research part dispatched in parallel to manual-researcher (no diagrams.rs/spec edits); spec edits stay after T0165/T0167.
+
+- From T0165 (tasks/T0165-mf-strict-coverage.md Notes): Book gained a strict field; any spec change that alters flagged outcomes must update MF_STRICT and note 4 (en/zh/ja); 242 strict gaps listed in todo.md need a grammar mark by level or a page.

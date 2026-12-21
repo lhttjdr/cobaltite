@@ -39,3 +39,5 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 - 2026-12-22 03:05 pm: note from T0101 (tasks/T0101-mf-2x-jvm-families.md, Notes): six JVM families were added to PARTIAL_OPEN in diagrams.rs (fbdabe4e5; 123C80FB, 129A6E5F, 7FC564F6, 81641E74, C13D0E12, DFCD0020): later syntax at levels 16/17 without an earlier date, needs grammar marks. Branch from fbdabe4e5.
 
 - From T0036 (tasks/T0036-mf-syntax-coverage-cells.md): when removing known: lines from MF specs, update MF_COVERAGE in crates/cobaltite-parser/tests/diagrams.rs, note 7 and the MF Syntax cells (en/zh/ja), or diagrams_of_micro_focus fails.
+
+- From T0165 (tasks/T0165-mf-strict-coverage.md Notes): Book gained a strict field; any spec change that alters flagged outcomes must update MF_STRICT and note 4 (en/zh/ja); 242 strict gaps listed in todo.md need a grammar mark by level or a page.

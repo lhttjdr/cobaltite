@@ -2,11 +2,11 @@
 id: T0068
 title: "T-SQL: an interpreter for the procedures COBOL calls through OpenESQL"
 owner: manual-researcher
-state: blocked
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 1
-actual_min: 16
+actual_min: 24
 progress: 100
 started: 2026-12-22 03:28
 finished: 2026-12-22 03:44
@@ -17,8 +17,8 @@ claims: [docs/{,zh/,ja/}evidence.md #tsql, docs/{,zh/,ja/}input.md T-SQL paragra
   - docs/evidence.md
   - docs/input.md
 evidence: [VC 12.0 iaq1742951816041 gmc1742952483983 yiw1742952217328 qez1742952484255 vrs1742952484075 txg1742951277566 fne1742952527671; NE 3.0 dbesql.htm 7.12; Learn return-transact-sql try-catch-transact-sql execute-transact-sql select-local-variable-transact-sql create-table-transact-sql raiserror-transact-sql throw-transact-sql processing-stored-procedure-results processing-statements-that-generate-messages sqlgetdiagfield previous-versions-sql-server what-s-new 2017/2019/2022/2025]
-commits: [7b25d24df]
-updated: 2026-12-22 03:44
+commits: [7b25d24df, 6bc372868]
+updated: 2026-12-22 04:23
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ Step 1 (this task): research only, after T0063 has settled how the database is r
 
 ## Time
 - 2026-12-22 03:28 → 03:44 manual-researcher (16 min)
+- 2026-12-22 04:16 → 04:24 docs-writer (8 min)
 
 ## Log
 
@@ -39,6 +40,8 @@ Step 1 (this task): research only, after T0063 has settled how the database is r
 - 2026-12-22 03:39 manual-researcher: MF pages read: CALL iaq1742951816041, EXECSP gmc1742952483983, yiw1742952217328, GET NEXT RESULT SET qez1742952484255, DECLARE CURSOR vrs1742952484075, txg1742951277566 (tested SQL Server 2017/2019/2022/2025), NE 3.0 dbesql.htm 7.12; 19 Microsoft Learn pages fetched into reference/microsoft/sql-server-tsql/ (sources.tsv; gitignored). progress 50 (research done; docs to write)
 - 2026-12-22 03:43 manual-researcher: commit 7b25d24df: docs/{,zh/,ja/}evidence.md#tsql (conclusion, version table, design fit, tests, refusals, searched without result) and "### The interpreter of T-SQL" before "### OpenESQL" in docs/{,zh/,ja/}input.md (T0144's ODBC section untouched). Docs only; manual_pages unaffected (it scans compatibility*.md only). progress 100 (all steps of the brief)
 - 2026-12-22 03:56 reviewer: 7b25d24df APPROVE WITH FIXES. All quotes match reference/microsoft/sql-server-tsql and VC 12.0 pages (iaq/gmc/yiw/qez/vrs/txg, fne in vcedmessages-12.0-en); design fits design.md (SQL to DB or answers, no engine); en/zh/ja line for line, anchors resolve. Fix: evidence.md:1820 (zh 1801, ja 1802) 2022 row lists TRIM (also in 2017 row :1818), LTRIM, RTRIM, STRING_SPLIT as added; the planned test 'a 2022 function under sqlserver:2019 is refused' would refuse TRIM/LTRIM/STRING_SPLIT; mark them as new arguments. :1803/:1833 and input.md:2085: RETURN NULL 'warning message' has no stated SQLSTATE/SQLCODE; name it or add it to the refusals. Doubt: PRINT/RAISERROR SQLSTATE and output-params-last come from Native Client pages (2017/2019 monikers) yet input.md states them for 2022/2025 too; mark as inference. GET NEXT RESULT SET 0 is implied, not stated (qez).
+
+- 2026-12-22 04:23 docs-writer: review fixes committed 6bc372868 (en/zh/ja evidence.md#tsql, input.md T-SQL section): 2022 row lists enable_ordinal/characters/LEADING-TRAILING-BOTH as new arguments (verified on Learn string-split/ltrim/rtrim/trim-transact-sql, fetched 2026-12-22 to scratchpad, not saved); RETURN NULL moved to refusals (test line and interpreter rules changed); Native Client rules (output params last, PRINT 01000, RAISERROR 42000, diag fields) marked inference for 2022/2025 (pages carry monikers 2017 and ver15 only); GET NEXT RESULT SET 0 marked implied (qez states only 100/02000); input.md says not planned now (user shelved). Docs only, no cargo. progress 100
 
 ## Result
 
@@ -58,6 +61,8 @@ Proposed split (owner procobol-engineer):
 4. Table variables, T-SQL cursors, dynamic SQL (M each, only if programs ask).
 5. Java second implementation + cross-check (M, later; listed as not yet until then).
 
+Review round (2026-12-22): 6bc372868 applies the reviewer's fixes. No tests: the interpreter is shelved, so the tests listed in evidence.md#tsql stay unwritten until it is taken up.
+
 ## Notes for others
 - PM: pages fetched (gitignored) need a README row and SHA256SUMS lines, outside my claims: new folder reference/microsoft/sql-server-tsql/ (19 Microsoft Learn pages, sources.tsv with URLs, fetched 2026-12-22).
 - T0144 / PM: input.md "#### A database through ODBC" still says "The name of this key is still to be chosen with the T-SQL interpreter"; T0068 proposes `tsql` (input.md "### The interpreter of T-SQL"). Update that line in T0144's section when the PM confirms the name.
@@ -65,3 +70,6 @@ Proposed split (owner procobol-engineer):
 - 2026-12-22 PM: key name `tsql` confirmed (parallel to `plsql`); split into tasks after review (core interpreter L ~6h, database path M needs SQL Server licence decision, built-ins M, later items only if programs need them, Java later). Medium priority (interpreter work, like PL/SQL).
 - 2026-12-22 PM: user questioned the need for SQL Server; T-SQL interpreter follow-ups are NOT created; research stays as docs (after review). No SQL Server licence/container. Reopen only if the user asks.
 - 2026-12-22 PM: review approve with fixes (next round, docs-writer): evidence.md:1820 TRIM/LTRIM/RTRIM/STRING_SPLIT in 2022 are new arguments, not new functions; RETURN NULL warning has no SQLSTATE/SQLCODE page -> refusal list; Native Client-sourced rules (PRINT, RAISERROR, output params last) marked as inference for 2022/2025; GET NEXT RESULT SET 0 is implied, say so. Follow-up implementation shelved (user).
+- 2026-12-22 PM: new round dispatched (EC2 restart approved by the user).
+- 2026-12-22 docs-writer: PM, the four Learn function pages (string-split, ltrim, rtrim, trim -transact-sql, view=sql-server-ver16) are cited in evidence.md#tsql but not saved to reference/microsoft/sql-server-tsql/; fetch and register them with the other 19 if wanted.
+- 2026-12-22 PM: fix round checked against the review list; ready-to-merge.

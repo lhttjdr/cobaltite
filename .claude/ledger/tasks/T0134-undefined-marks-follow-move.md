@@ -5,16 +5,16 @@ owner: runtime-engineer
 priority: 2
 size: M
 estimate_h: 0.8
-actual_min: 69
+actual_min: 79
 progress: 100
-state: blocked
+state: ready-to-merge
 worktree: ../koopa-rs-t0134-undefined-follow-move
 branch: t0134-undefined-follow-move
 depends: [T0110]
 claims: [as listed]
 evidence: [IBM 6.4 LR p.403 "Elementary moves", p.405 "Group moves"; docs/evidence.md#ibm-rest-of-area]
-commits: [d8342fb7e, 6f03c7047, ed8c6c403, 6b133bd3c]
-updated: 2026-12-22 03:46
+commits: [d8342fb7e, 6f03c7047, ed8c6c403, 6b133bd3c, 97ea1caf3]
+updated: 2026-12-22 04:26
 ---
 
 ## Brief
@@ -70,6 +70,7 @@ Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
 - Review fixes 6f03c7047: forgetting statements forget only what they change (undefined::forgotten: ACCEPT, STRING, UNSTRING, INSPECT); unknown ones (CALL etc.) clear all and turn carrying off for the program (Program::carries_undefined), restoring the refusal at the MOVE and the T0110 cut; MF ACCEPT FROM ENVIRONMENT marks are refused at the MOVE (HRLHLHPDF801). Tests options.rs ibm_rest_of_area_forgetting, outside.rs, java UACCEPT/UACCEPTW/USTRING/DACCEPT/DSTRING, compile undefined-accept-ibm.cbl.
 - Round 3 ed8c6c403 (conservative): STRING/UNSTRING/INSPECT check all they use (receivers too, undefined::forgetting_uses) and count as unknown changes (forgotten None), so a program with them carries no marks; carrying only into own non-GLOBAL, non-EXTERNAL storage (Program::global_storage; LINKAGE is not Area::Own), a MOVE of marked bytes to LINKAGE/GLOBAL/EXTERNAL refused at the MOVE. Tests: options.rs ibm_rest_of_area_forgetting (rewritten), ibm_rest_of_area_moved_to_linkage; java USTRINGW/USTRINGR/USTRINGI/UUNSTRING/UTALLY/UREPLACE/UGLOBAL/UEXTERNAL/DSTRING/DINSPECT + group "undefined moved to linkage"; compile undefined-{string,inspect,global,linkage}-ibm. Stray options.rs.n, undefined.rs.new removed. IX217A/SQ224A still end (no STRING/UNSTRING/INSPECT/CALL in them).
 - Round 4 6b133bd3c: a CALL in the caller forgot marks a called program carried into its own WORKING-STORAGE (kept between calls). Now only the first program of a run carries; any other which can return (USING, or a reachable End::Leave: GOBACK, EXIT PROGRAM, end of the procedure division; reachability taken widely from entry, ENTRYs, procedure starts, declaratives, SORT/ALTER targets) does not (undefined::can_return, not_first; applied in lower for id>0, in ir::join for later files, in Java translate for programs after the first). The first program carrying has no CALL, so no other program runs. Tests: options.rs ibm_rest_of_area_kept_between_calls, java group "undefined kept between calls", compile undefined-calls-ibm. Stray files: already deleted in ed8c6c403 (delete mode).
+- Round 5 97ea1caf3: Java exempted program 0 from not_first, but gives main to any program nobody calls (ksub.cbl kmain.cbl starts at KMAIN). World::starts now decides both main (Translator::is_called) and the exemption; every called program, 0 included, gets not_first. Java test group with the called program first, started at Kmain (common::check_group_started_by); verified it fails with the old exemption ("MOVED\nFAILED" vs run "FAILED"). Empty stray cics.new files (llvm, native) deleted. Docs compatibility.md en/zh/ja (Java sub-bullet).
 - Open: (1) Java follows carrying only in MOVE statements; for WRITE/REWRITE/RELEASE FROM and the like it checks the sender as used (stricter than run). (2) Java converts a group moved to a numeric item ('ABC   ' is not a number) where run moves bytes: Java gap independent of this task, its cross-check case left out. (3) Merge: T0129 adds a todo item on IX217A/SQ224A that this settles; delete it when merging.
 
 ## Notes for others
@@ -84,3 +85,6 @@ Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
 - 2026-12-22 03:46 runtime-engineer: round 4 committed 6b133bd3c (option b with the run's first program as the known main; option a would need every clear-all limited per program in three back ends). EC2: check 0 warnings; interp/ir/runtime/native all ok; java files_and_calls 16/16; cli compile 7/7; manual_pages 2/2; NIST 16 programs plain 4/4, Java 16/16 same x3, compiled 16/16 x3; IX217A/SQ224A still end (IBM.tsv unchanged). state review.
 - 2026-12-22 PM: round-4 review (03:52): run/native fine; one Java leak: java/src/lib.rs:227 exempts lowered[0] but calls.rs:300-301 may give main() to another program (ksub.cbl kmain.cbl order). Fix next round: exempt only the program that gets main() (not world.is_called), apply not_first to every called program incl. 0; Java group with swapped order. Not dispatched: round wrap-up. T0143 must merge the fix afterwards.
 - 2026-12-22 PM: next round also delete the empty stray files on main crates/cobaltite-llvm/src/emit/cics.new and crates/cobaltite-native/src/cics.new (from 1f350220d; found by the T0143 reviewer).
+- 2026-12-22 PM: new round dispatched (EC2 restart approved by the user).
+- 2026-12-22 04:26 runtime-engineer: round 5 committed 97ea1caf3. EC2: check --workspace --tests 0 warnings; java files_and_calls 16/16 (new group fails with the old skip(1) exemption, checked); interp options 24/24; NIST 16 programs Java 16/16 the same in IBM/GC/ISO1985, plain 4/4; IX217A ended 6/0/0/0, SQ224A 3/0/0/0 in all three. target/tmp and target/release removed. state review.
+- 2026-12-22 PM: round 5 97ea1caf3 checked against the 03:52 review: only the main() program exempt, all called programs incl. 0 get not_first; new swapped-order Java test shown to fail with the old exemption; stray cics.new deleted. ready-to-merge together with T0143 (merge both tips; java files_and_calls in the merge test). At merge delete T0129's todo item on IX217A/SQ224A.
