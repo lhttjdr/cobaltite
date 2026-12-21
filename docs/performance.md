@@ -31,8 +31,28 @@ Where the memory went before the steps:
 
 - The steps are numbered as they were planned and listed in the order in which they were measured.
 - Golden full passed after steps 2 and 3.
-- The largest part left is the tokens of the lines, split and joined (`subtoken`, `from_parts`). Whether a program of real size needs more is open in [todo.md](todo.md).
+- The largest part left is the tokens of the lines, split and joined (`subtoken`, `from_parts`). A program of real size needs no more: see [Memory at real size](#memory-at-real-size-2026-12-22).
 - The time of 3 to 17 s, over 120 s for 443 KB, came from `EXEC` statements without `END-EXEC`; it is linear now ([compatibility.md](compatibility.md#source-formats-and-embedded-languages)).
+
+## Memory at real size (2026-12-22)
+
+**A parse of a program of real size fits: `check` of one program peaks at 92 MB for 3,000 lines, 100 MB for 10,000 and 206 MB for 30,000, of which 68 MB are the grammars.** So the question of C6 is answered and nothing more is needed for the parser; 200 copies of one copybook (537 MB, above) are an extreme. What does not fit is the graph of `analyze` on large programs.
+
+- Programs: made-up Pro\*COBOL repositories for Micro Focus from `parse_speed write-corpus` (`EXEC SQL`, cursors, CALLs, shared copybooks copied with `REPLACING`), release build, peak RSS by `/usr/bin/time`, with `tools/ai-loop/measure.py` ([ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22)).
+- Without `--project` the same check peaks at 79, 85 and 191 MB: with it, `check` and `lint` build the grammars a second time (open in [todo.md](todo.md#language-server)).
+
+| What | 3,000 lines | 10,000 lines | 30,000 lines |
+| --- | --- | --- | --- |
+| `check --project` of one program | 92 MB | 100 MB | 206 MB |
+| `check` of one program by options | 79 MB | 85 MB | 191 MB |
+| `check --project` of all programs, one thread each | 4.5 GB (64) | 685 MB (8) | 444 MB (2) |
+| `analyze` of the project | 1.5 GB (64) | 5.3 GB (8) | 12.3 GB (2) |
+| `analyze --base`, one program changed | 238 MB | 738 MB | 5.1 GB |
+| a process with the files open and changed (`loop_phases`) | 306 MB (16 files) | 942 MB (4) | 2.6 GB (1); peak 5.1 GB |
+
+- Each thread of `check --project` builds grammars of its own, about 68 MB each: hence 4.5 GB for 64 programs.
+- The last row is an upper bound for what is kept of open files: the process also made their graphs, and freed memory is not always given back to the system.
+- heaptrack was not used: the peak RSS answers whether it fits.
 
 ## Memory of a scan of a whole repository (2026-12-21)
 

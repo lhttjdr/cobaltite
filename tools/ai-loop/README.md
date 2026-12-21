@@ -20,7 +20,26 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   the full graph, and that the literal SQL of `EXECUTE IMMEDIATE` in SQL005 has its WRITES and
   READS edges to a table and a column (format 9). It writes `report.json` and `report.md` to
   `--report`.
-- `report/`: the report of the last rehearsal (docs/ai-loop.md reads it).
+- `report/`: the report of the last rehearsal (docs/ai-loop.md reads it), and `measure.json` and
+  `measure.md` of the last measurement.
+- `measure.py`: where the time of the loop goes on programs of real size (made-up Pro*COBOL
+  repositories for Micro Focus from `parse_speed write-corpus`, 3,000 to 30,000 lines a program,
+  and this sample). It times the commands as an agent runs them, each a process, with their peak
+  RSS, and runs `loop_phases` (an example of cobaltite-backend), which splits one cycle of a
+  process that stays up into lexing with the copybooks, parsing with what was kept, the semantic
+  model, its diagnostics and the graph unit, after a statement, a paragraph, a data item or a
+  copybook is changed. The conclusions are in docs/ai-loop.md, "Is reparsing the bottleneck?".
+  `--redo-copybook` runs only the sample, the copybook step (one round, `--no-graph`) and a perf
+  profile of the 10,000-line program again, into the `measure.json` of `--report`.
+
+  ```sh
+  cargo build --locked --release -p cobaltite-cli
+  cargo build --locked --release -p cobaltite-parser --example parse_speed
+  cargo build --locked --release -p cobaltite-backend --example loop_phases
+  T=target/release
+  python3 tools/ai-loop/measure.py --binary $T/cobaltite --parse-speed $T/examples/parse_speed \
+    --phases $T/examples/loop_phases --work /tmp/ai-loop-measure --report tools/ai-loop/report
+  ```
 
 On the build machine (Linux, with Docker for ArcadeDB):
 
