@@ -1278,9 +1278,9 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 2026-12-22 为 [graph-export.md](graph-export.md#ibm-mq) 查阅（台账 T0114）。读到了两个调用的参数，其他调用的参数仍未知。
 
-- **ibm.com/docs，2026-12-22：** 下载页面得到 HTTP 403（"IBM notice" 页面），与 T0072 相同。没有保存到 `reference/`。
+- **ibm.com/docs，2026-12-22：** 下载页面得到 HTTP 403（"IBM notice" 页面），与 T0072 相同。页面本身当时没有保存到那里。
 - **Wayback Machine，2026-12-22：** 它对 `www.ibm.com/docs/en/ibm-mq/9.x` 的索引里，MQI 调用的页面很少。
-  - 已读："MQCLOSE - Close object"（9.1，q101740_）和 "MQBUFMH - Convert buffer into message handle"（9.3，q101710_），各有 COBOL 调用形式以及每个参数的类型和方向。
+  - 已读："MQCLOSE - Close object"（9.1，q101740_）和 "MQBUFMH - Convert buffer into message handle"（9.3，q101710_），各有 COBOL 调用形式以及每个参数的类型和方向。按存档返回的原样保存在 `reference/ibm-mq/`（`mq-9.1-q101740_-mqclose.html`、`mq-9.3-q101710_-mqbufmh.html`）。
   - 按所试的主题名在存档里找不到：MQBACK、MQBEGIN、MQCB、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQCTL、MQDISC、MQDLTMH、MQDLTMP。MQGET、MQINQ、MQOPEN、MQPUT、MQPUT1、MQSET、MQSTAT、MQSUB 和 MQSUBRQ 没有查到。
   - 旧的 Knowledge Center 网址（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）在存档里有四个页面，都不是调用。
 - **调用的名字：** q101740_ 提到 MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET 和 MQCB 调用；q101710_ 提到 MQCRTMH、MQMHBUF 和 MQBEGIN；q097780_（MQMDE，9.3，T0072 时已读）提到 MQPUT、MQPUT1 和 MQGET。

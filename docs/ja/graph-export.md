@@ -277,7 +277,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - ほかの呼び出しは、パラメーターのページを読むまで、普通の CALL BY REFERENCE の `update` のままである（調べた記録：[evidence.md](evidence.md#ibm-mq-calls)）。
 - 実引数がパラメーターより多いか少ないか、OMITTED があれば、文は `unknown: ["mq-arguments"]` を持ち、実引数は `update` のままである。
 - キュー名はデータである：オブジェクト記述子（MQOD）として渡す項目がキュー名を持ち、`REACHES` はそれに値を与えた MOVE を示す。MQOD のフィールドはまだ区別しない。
-- 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく、プログラムとして呼ばれる。
+- 呼び出しと同じ名前のプロジェクトのプログラムは、ほかのルーチンと同じく `CALLS` の行き先になる。変わるのは `CALLS` だけである：各単位はプロジェクトのほかの部分を見ずに解析するので、文は `mqi` を持ったままで、`USES` と `REACHES` も MQI の方向に従う。
 
 ## 不明
 
@@ -291,7 +291,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `alter`：知られていない手続きへの ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
-  作られるはずだった辺は出力しない。
+  作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。

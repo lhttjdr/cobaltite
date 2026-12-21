@@ -277,7 +277,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 其他调用在读到其参数页面之前，保持普通 CALL BY REFERENCE 的 `update`（查找记录：[evidence.md](evidence.md#ibm-mq-calls)）。
 - 实参比参数多或少，或有 OMITTED 时，语句带 `unknown: ["mq-arguments"]`，实参保持 `update`。
 - 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。MQOD 的各字段尚未区分。
-- 项目里与调用同名的程序按程序调用，与其他例程相同。
+- 项目里与调用同名的程序是 `CALLS` 的目标，与其他例程相同。改变的只有 `CALLS`：每个单元在不看项目其余部分的情况下分析，所以语句仍带 `mqi`，`USES` 和 `REACHES` 仍按 MQI 的方向。
 
 ## 未知
 
@@ -291,7 +291,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
-  本应生成的边不输出。
+  本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。

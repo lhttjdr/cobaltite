@@ -394,8 +394,9 @@ as the parameter's direction says.
   `unknown: ["mq-arguments"]` and its arguments stay `update`.
 - Queue names are data: the item passed as the object descriptor (MQOD) holds the name, and
   `REACHES` shows the MOVE that gave it a value. The fields of MQOD are not yet told apart.
-- A program of the project with the name of a call is called as a program, as for the other
-  routines.
+- A program of the project with the name of a call is the target of `CALLS`, as for the other
+  routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
+  statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.
 
 ## Unknown
 
@@ -411,7 +412,8 @@ What the analysis cannot know is said so, never guessed.
   - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project;
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
-  The edges that would have been made are left out.
+  The edges that would have been made are left out, except for `mq-arguments`: its arguments keep
+  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
