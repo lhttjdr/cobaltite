@@ -1290,3 +1290,62 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
   - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
   - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
 - **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column 72 with ANSI or after IRECLEN with VARIABLE.
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## Licences: the NIST COBOL 85 test suite and the built-in copybooks
+
+Searched on 2026-12-22 (ledger T0111). This is a record of what the sources say, not legal advice.
+
+**The NIST COBOL 85 test suite (CCVS85, `newcob.val`) is not a work of the US Government, and no licence for it was found.** NIST names the National Computing Centre (UK) as its author, the programs themselves print "COPY - NOT FOR DISTRIBUTION", and nobody who distributes it states terms. So the two programs in `crates/cobaltite-cobol/tests/data` (`NC215A.CBL`, `SQ101M.CBL`) cannot come back on the strength of a licence. Fetching the suite at test time, as GnuCOBOL and GCC do, stays the way to use it.
+
+- NIST, "COBOL Test Suites", `http://www.itl.nist.gov/div897/ctg/cobol_form.htm` (Wayback captures from 1997-06-16 to 2023-05-31): "The COBOL85 test suite is a product of the National Computing Centre, UK." The page gives no licence and no copyright statement. In 1997 it asked for a name, e-mail address and organisation before the download. From 1999 to 2023 it linked `newcob.val.Z` (4417 KB, 5/27/99) directly. On 2026-12-22 the page and `suites/newcob.val.Z` redirect to `https://www.nist.gov/itl`.
+- 17 U.S.C. 101 and 105 (law.cornell.edu): "Copyright protection under this title is not available for any work of the United States Government". Such a work is one "prepared by an officer or employee of the United States Government as part of that person's official duties". The National Computing Centre was neither.
+- NIST, "Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications" (updated 2026-11-05): "The software developed by NIST employees is not subject to copyright protection within the United States"; "Some works published by NIST may have been written by third parties and may be subject to copyright protection."
+- NTIS record PB89151310, "COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)", 1986: the corporate authors are the National Computing Centre Ltd., Manchester, and the Office of Software Development and Information Technology, Falls Church (GSA). The suite itself was sold on tape as PB89-151260. The record gives no terms.
+- The suite as GnuCOBOL mirrors it (`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`, `newcob.val` of 2016-04-22, header "CCVS85 VERSION 4.0 01 OCT 1992"):
+  - The heading lines of the programs say "CCVS85 4.2 COPY - NOT FOR DISTRIBUTION" (three FILLERs of `CCVS-H-2A`), "FOR OFFICIAL USE ONLY" and "COPYRIGHT 1985" (some say "COPYRIGHT 1985,1986"). `NC215A.CBL` (lines 146 to 171) and `SQ101M.CBL` (lines 357 to 380) have the same lines.
+  - The communication and debug programs say "CCVS74 NCC COPY, NOT FOR DISTRIBUTION.".
+  - No line names a holder of the copyright, and none gives a licence.
+- GnuCOBOL 3.2 does not ship the suite. `tests/cobol85/README` and `Makefile.am` download it from `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` or `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`. The source package `gnucobol3` 3.2-4 of Debian (sources.debian.org) also has no `newcob.val` in `tests/cobol85`.
+- GCC mailing lists:
+  - Tim Josling, 2003-05-06, gcc list: "While they have given permission to use the suite freely, it is not public domain, nor copyright FSF." Geoff Keating's answer: "It would depend on the exact license."
+  - James K. Lowden, 2025-02-04, gcc-patches, "Re: The COBOL front end, in 8 notes + toplevel patch": "The code has neither license nor copyright notice." He also says that the CCVS user guide bears "Copyright 1993 The National Computing Centre Limited All rights reserved" and that "CCVS funding came from the US government".
+  - Richard Biener, quoted by Simon Sobisch, 2025-04-07: a harness "plus a contrib/download_cobol_nist script that downloads the NIST file". In other words, download at test time, not a copy in the tree.
+- Koopa (`../koopa`, the BSD licence of 2009). `README.md` says: "a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site." `testsuite/cobol85/README.txt` says: "I am unsure of the license, but it seems to be in the public domain." Cobaltite's NIST tests read the suite from this folder at test time.
+- NIST VPL notice of 1997-10-17 (`vpl/newvplnotice.htm`, Wayback): "All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing." This covers material that ITL itself developed, so it does not cover CCVS85, which NIST names as a product of the NCC.
+- Who holds the rights now is not known. The commercial part of the National Computing Centre became NCC Group in 1999. The rest went into administration, and a new company took the name The National Computing Centre Limited (Companies House 04225835) and bought its assets. No source says who holds the copyright of CCVS85.
+
+Not found:
+
+- A licence, a permission or a public-domain statement from NIST, NTIS, the National Computing Centre or its successors. The CCVS85 User Guide itself (NTIS PB89151310) was not available online; a web search for it found nothing.
+- The pages around `cobol_form.htm` on the Wayback Machine (`vpl/intro.htm`, `vpl/language.htm`, `vpl/vplnotic.htm`) say nothing about the terms of the COBOL suite. `language.htm` only says that a copy "can be downloaded".
+
+**Of the 43 built-in copybooks, 6 are Cobaltite's own text, 1 is under the Apache License 2.0, and 36 reproduce declarations which the vendors print. For those 36 no licence was found.** The header of each file says where it comes from (`crates/cobaltite-copybooks/builtin`).
+
+- Own text, written from facts. The manual has the names; the order and values were worked out from other pages:
+  - `cics/DFHAID.cpy` and `cics/DFHBMSCA.cpy`: names from CICS TS; values from the 3270 Data Stream Programmer's Reference.
+  - `le/CEEIGZCT.cpy` and `le/IGZIGZCT.cpy`: condition tokens computed from the numbers in Language Environment Run-Time Messages (SA22-7566) and the format in the Programming Guide (SA22-7561).
+  - `mfunit/mfunit.cpy` and `mfunit/mfunit_prototypes.cpy`: written after the Visual COBOL 11.0 pages named in their headers.
+  - Nothing found stands in the way of publishing these six under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment) and the Micro Focus pages; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
+- Apache License 2.0: `mq/CMQV.cpy`, the values of `mq-mqi-nodejs` (`lib/mqidefs_*.js`, "Copyright (c) IBM Corporation 1993,2026").
+  - The terms are met: a copy of the licence (`builtin/mq/LICENSE-APACHE`), the copyright line, and the statement "Changed: turned into COBOL, and without the constants for PCF".
+  - The repository has no `NOTICE` file (GitHub API, 2026-12-22), so section 4(d) does not apply.
+  - The crate's `license` field says only `BSD-3-Clause`, though the crate contains this Apache-2.0 file.
+- Reproduced from a vendor's printed declaration ("As in …", "Written after figure …"):
+  - `oracle/` (5): figures 8-2 and 8-3 of the Pro\*COBOL Developer's Guide. Its front matter (Programmer's Guide 23) says: "Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means."
+  - `db2/` (2): "The included SQLCA" and "The included SQLDA" of the Db2 for z/OS SQL Reference.
+  - `hirdb/` (5): appendices A.2, B.2 and E.2 of the HiRDB Version 10 UAP Development Guide.
+  - `openesql/SQLCA.cpy`: page HRDBRHESQL15 of Visual COBOL 11.0.
+  - `dialog-character/` (2): section 10.1.1.4 of the Dialog System manual of Net Express 3.0.
+  - `dialog/DS-CNTRL.MF`: the data items of Micro Focus's own `ds-cntrl.mf` (Dialog System 2), as expanded in a student's listing posted to a COBOL newsgroup (`reference/README.md`, `ds-cntrl-listing.html`). The file has the same names, pictures, values and order as that listing; the comment lines are Cobaltite's.
+  - `mq/` (14, all but `CMQV.cpy`): the COBOL declarations of MQDLH, MQGMO, MQMD, MQOD, MQPMO, MQTM and MQTMC2 in the IBM MQ Application Programming Reference.
+  - `xopen/` (6): TPINTRO and TXINTRO of the X/Open XATMI and TX specifications.
+  - None of the manuals whose terms were read grants a right to copy or redistribute its declarations (see below). Whether record layouts that a program must match for interoperability can be protected at all is a legal question; the manuals do not answer it, and this search cannot.
+
+Not found:
+
+- A licence or permission for the declarations printed by Oracle, IBM, Hitachi, Micro Focus (Rocket Software) or The Open Group. The terms that were read:
+  - Oracle: the front matter of the Pro\*COBOL Programmer's Guide 23 (quoted above) and of the Pro\*COBOL Supplement 1.8 (A42524-1): "provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law".
+  - IBM: CICS TS 5.3 Application Programming Reference SC34-7402-00 has "© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.", and no permission to reproduce.
+  - Micro Focus: the Net Express 3.0 pages in `reference/micro-focus/net-express-3.0` say: "Copyright © 1998 Micro Focus Limited. All rights reserved."
+  - Not read for their terms: the HiRDB UAP Development Guide and the X/Open specifications. Neither is in `reference/`.
