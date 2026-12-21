@@ -29,6 +29,7 @@ User asked 2026-12-22 whether no source settles this. In EUC-JP a half-width kat
 
 - 2026-12-22 03:40 manual-researcher: MF glossary column = character position (OC 4.1 lrglos, VC11 ja HRLHLHGLOS01); SE 5.0/5.1 ja lhedbc01 EUC kana 2 bytes; Pro*COBOL J06341-01 and web searches: nothing; IBM 6.4 LR glossary column = byte position (context)
 - 2026-12-22 03:43 manual-researcher: commit e00aea2d7 docs/{,zh/,ja/}evidence.md#euc-halfwidth-kana-columns; no code, no tests run (docs only; evidence.md not scanned by manual_pages); progress 100% (3 of 3 brief steps)
+- 2026-12-22 03:56 reviewer: e00aea2d7 APPROVE WITH MINOR FIXES. All quotes match saved/local pages (HRCDRHCDIRCH 1090/1092, COBCH titles nlk/rmb/oan, HRLHLHINTR01U999 en/ja, U008, lrglos/HRLHLHGLOS01, DBCS01S015, EDBC0I, prnals, J06341-01 nothing); en/zh/ja line for line; no vendor-compiler comparison. Fix: evidence.md:1790 (zh 1771, ja 1772) states 'counts as two columns for both / never different areas' as fact though Pro*COBOL has no page; mark the Pro*COBOL half as Cobaltite's decision on indirect evidence. :1796 MF glossary column is 'within a print line', not a source line; say it is inference. ja:1775-1776 half-width ': ' vs '：'. README/SHA256SUMS rows for reference/*/t0154 missing (PM).
 
 ## Result
 

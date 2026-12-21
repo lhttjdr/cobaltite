@@ -5,18 +5,18 @@ owner: java-engineer
 priority: 2
 size: M
 estimate_h: 0.5
-actual_min: 27
+actual_min: 31
 progress: 100
 started: 2026-12-22 02:49
-finished: 2026-12-22 03:32
+finished: 2026-12-22 03:51
 state: review
 worktree: ../koopa-rs-t0143-java-marks-group-move
 branch: t0143-java-marks-group-move
 depends: [T0134]
 claims: [crates/cobaltite-java MOVE/WRITE FROM translation and runtime marks]
-evidence: [Enterprise COBOL 6.4 LR p.405 (group move), pp.174, 198, 403; FROM phrase pp.304, 432, 473; INITIALIZE p.352; T0134 d8342fb7e, ed8c6c403]
-commits: [5307d8b03, a5ec4e0c0, 78afbc3a6]
-updated: 2026-12-22 03:32
+evidence: [Enterprise COBOL 6.4 LR p.405 (group move), pp.174, 198, 403; FROM phrase pp.304, 432, 473; INITIALIZE p.352; T0134 d8342fb7e, ed8c6c403, 6b133bd3c]
+commits: [5307d8b03, a5ec4e0c0, 78afbc3a6, 83ca1fe74]
+updated: 2026-12-22 03:51
 ---
 ## Brief
 
@@ -26,6 +26,7 @@ From T0134 (tasks/T0134-undefined-marks-follow-move.md, Open 1-2): (1) Java carr
 - 2026-12-22 02:49 → 03:08 java-engineer (19 min)
 - 2026-12-22 03:13 → 03:17 java-engineer (4 min)
 - 2026-12-22 03:29 → 03:32 java-engineer (4 min)
+- 2026-12-22 03:47 → 03:51 java-engineer (4 min)
 
 ## Log
 - 2026-12-22 02:49 java-engineer: started; worktree ../koopa-rs-t0143-java-marks-group-move at d8342fb7e
@@ -38,6 +39,8 @@ From T0134 (tasks/T0134-undefined-marks-follow-move.md, Open 1-2): (1) Java carr
 - 2026-12-22 03:17 java-engineer: merged T0134 6f03c7047 (merge a5ec4e0c0): conflicts in java undefined.rs (kept carries_in with T0134 Cow places) and compatibility.md en/zh/ja (kept FROM/INITIALIZE bullets + narrowed forgetting). EC2: check workspace no warnings; java files_and_calls 16/16 (undefined_rest_of_area incl. UACCEPT/USTRING and mine); NIST Java 16 programs IBM/GC/ISO1985 16/16 same. T0134 6f03c7047 contains two stray empty files (crates/cobaltite-interp/tests/options.rs.n, crates/cobaltite-java/src/undefined.rs.new). Coordinator: hold; T0134 6f03c7047 failed re-review, next tip to merge on top. state blocked (waiting for T0134 sha).
 
 - 2026-12-22 03:32 java-engineer: merged T0134 ed8c6c403 (merge 78afbc3a6): conflicts only in compatibility.md en/zh/ja (kept my FROM/INITIALIZE bullets + T0134 rules). Java carrying (MOVE, INITIALIZE, WRITE/REWRITE FROM via Translator::carry) goes through undefined::carries(ir, ..), so no marks into LINKAGE/EXTERNAL/GLOBAL and none in programs with unfollowed statements; new case UWEXT (WRITE FROM to EXTERNAL record uses the sender). EC2: check no warnings; java files_and_calls 16/16; NIST Java 16 programs x IBM/GC/ISO1985 same, 0 refused. state review; progress 100.
+
+- 2026-12-22 03:51 java-engineer: merged T0134 6b133bd3c (merge 83ca1fe74), no conflicts; Java carrying goes through undefined::carries so it follows "only the first program carries". EC2: check no warnings; java files_and_calls 16/16; NIST Java 16 programs x IBM/GC/ISO1985 same, 0 refused. EC2 target/tmp and target/release removed; ec2.md line removed. INITIALIZE REPLACING OCCURS gap is T0152 (PM).
 
 ## Result
 Commit 5307d8b03 on branch t0143-java-marks-group-move (base d8342fb7e).
@@ -57,3 +60,4 @@ Commit 5307d8b03 on branch t0143-java-marks-group-move (base d8342fb7e).
 
 - 2026-12-22 05:45 pm: blocked on T0134 next tip (merged 6f03c7047 as a5ec4e0c0; tests green). Resume: merge T0134 new tip, rerun, then review.
 - 2026-12-22 PM: held in review until T0134 is re-reviewed; then merge its final tip and review together.
+- 2026-12-22 PM: stray files note is stale: neither 6b133bd3c nor 83ca1fe74 contains options.rs.n or undefined.rs.new (git ls-tree).

@@ -2,7 +2,7 @@
 id: T0113
 title: "Measure the AI edit loop at real size: is reparsing the bottleneck? (red-green tree decision; includes C6 memory)"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: L
 estimate_h: 4
@@ -20,7 +20,7 @@ claims:
   - docs/todo.md: Language server (red-green tree) item
 evidence: []
 commits: [984559b57, 0ab714502]
-updated: 2026-12-22 03:20
+updated: 2026-12-22
 ---
 
 ## Brief
@@ -73,3 +73,4 @@ Review fixes: 0ab714502 (copybook edit on a data copybook, valid sample edits, s
 - 2026-12-22 04:50 pm: user decision: no red-green tree for now; fix REACHES first (T0145), grammars once (T0146).
 
 - 2026-12-22 05:55 pm: fixes 0ab714502 checked by PM against the review (copybook pick, valid sample edits, sample counts, exponents, perf profile in report). Ready.
+- 2026-12-22 PM: merged in batch 192 (origin/main bd91316e7), moved to done.

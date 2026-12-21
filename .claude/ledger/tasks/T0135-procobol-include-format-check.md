@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree:
 branch:
-depends: [T0123, T0122]
+depends: [T0123, T0163]
 claims: [Pro*COBOL line check of T0123, EXEC SQL INCLUDE handling]
 evidence: [see tasks/T0123-procobol-format-ireclen.md and tasks/done/T0069-*.md]
 commits: []

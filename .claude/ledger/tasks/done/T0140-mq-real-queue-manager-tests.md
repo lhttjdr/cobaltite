@@ -7,14 +7,14 @@ size: L
 estimate_h: 1.5
 actual_min: 23
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0140-mq-real-qm
 branch: t0140-mq-real-qm
 depends: [T0130, T0138]
 claims: [MQ runtime mode "ibm-mq" and its tests, tools/ MQ helper script, docs/{,zh/,ja/}communication.md MQ setup paragraph, compatibility.md MQ rows]
 evidence: [docs/communication.md MQ licence and plan (T0130 961a36ff8), L-HYGL-6STWD6, evidence.md#ibm-mq-calls]
 commits: [07ac14c65, d4e484ff9 (plus merges of 961a36ff8 and b5ddb39c5 in the branch)]
-updated: 2026-12-22 03:16
+updated: 2026-12-22
 finished: 2026-12-22 03:16
 started: 2026-12-22 02:46
 ---
@@ -51,3 +51,4 @@ Part A of the split (see log 03:00) done in t0140-mq-real-qm, commit 07ac14c65 o
 - 2026-12-22 05:00 pm: part A (setup, 07ac14c65) done; the task is XL. Parts B-F are T0149 (MQ structure pages, research), T0150 (Rust client + interpreter mode ibm-mq), T0151 (native, Java refusal, mock and two-way tests). AGENTS.md services list: add COBALTITE_MQ / tools/mq-test.sh (docs-writer, with T0127).
 
 - 2026-12-22 05:40 pm: fixes d4e484ff9 checked by PM against the 03:12 review (eol=lf, --include-ignored order, image check on reuse, minors, CR test). Ready for the next batch.
+- 2026-12-22 PM: merged in batch 192 (origin/main bd91316e7), moved to done.

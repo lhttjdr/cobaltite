@@ -9,14 +9,14 @@ started: 2026-12-22 03:08
 finished: 2026-12-22 03:28
 actual_min: 24
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0149-mq-structures
 branch: t0149-mq-structures
 depends: [T0137]
 claims: [docs/{,zh/,ja/}evidence.md #ibm-mq-structures (new) and #ibm-mq-calls (7 unread calls rows), docs/todo.md MQ line, docs/{,zh/,ja/}graph-export.md MQ call sentence (fix round, by PM)]
 evidence: [T0137 method: WebFetch of ibm.com/docs child links of q101640_ (Function calls) and q093560_ (Data types); user approved fetching IBM MQ pages 2026-12-22]
 commits: [e19a5306e, 8be339f48]
-updated: 2026-12-22 03:37
+updated: 2026-12-22
 ---
 ## Brief
 
@@ -68,3 +68,4 @@ Commit e19a5306e (branch t0149-mq-structures, docs only): docs/{,zh/,ja/}evidenc
 - T0150: MQCNO v6-8, MQCSP past Reserved2, MQSD and MQENC_NATIVE for Micro Focus on Linux/AIX have no layout/value in the manual (see evidence.md#ibm-mq-structures): refuse there.
 - 2026-12-22 PM: review passed with 3 minor notes; fix round dispatched to docs-writer, claims extended to docs/todo.md (MQ call line) and docs/{,zh/,ja/}graph-export.md.
 - 2026-12-22 PM: fix round 8be339f48 checked against the review notes (no space before full-width parens left, trailer ok); ready-to-merge.
+- 2026-12-22 PM: merged in batch 192 (origin/main bd91316e7), moved to done.

@@ -9,14 +9,14 @@ actual_min: 36
 progress: 100
 started: 2026-12-22 03:00
 finished: 2026-12-22 03:39
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0145-graph-reaches
 branch: t0145-graph-reaches
 depends: [T0113]
 claims: [crates/cobaltite-graph/src/data.rs reaches and its tests, docs/{,zh/,ja/}performance.md graph paragraph]
 evidence: [T0113 984559b57: docs/ai-loop.md "Is reparsing the bottleneck?", tools/ai-loop/report/measure.md; 57% CPU in cobaltite_graph::data::reaches at 10k lines]
 commits: [83f1deacd, 2369e00fb]
-updated: 2026-12-22 03:39
+updated: 2026-12-22
 ---
 ## Brief
 
@@ -50,3 +50,4 @@ T0113 measured the graph unit at 0.32 s / 8.8 s / 509 s for 3k / 10k / 30k-line 
 - PM: docs/ai-loop.md "Is reparsing the bottleneck?" still names REACHES as the first fix; after merge it could point to docs/performance.md "Time of the graph's reaching definitions".
 - 2026-12-22 PM: review passed; sent back to add the 4 fixture cases (group kill, partial no-kill, REDEFINES, nested GLOBAL) before ready-to-merge.
 - 2026-12-22 PM: fixture commit 2369e00fb checked (only additions to expected.jsonl); ready-to-merge.
+- 2026-12-22 PM: merged in batch 192 (origin/main bd91316e7), moved to done.

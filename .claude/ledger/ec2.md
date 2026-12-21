@@ -9,14 +9,8 @@ stale: check with `pgrep` before trusting them.
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 - T0144 procobol-engineer since 2026-12-22 03:48: review fixes; tools/odbc-test.sh, interp/java sql tests
-- T0143 java-engineer since 2026-12-22 03:47: merge T0134 6b133bd3c; check, java files_and_calls, NIST Java 16
-- T0036 grammar-engineer since 2026-12-22 03:46: test cobaltite-parser diagrams + rules manual_pages (worktree t0036-mf-syntax-coverage)
 
-- T0148 runtime-engineer since 2026-12-22 03:13: release build cobaltite-lsp + examples lsp_phases/parse_speed, lsp_latency.py (worktree t0148-lsp-latency)
-- T0119 runtime-engineer since 2026-12-22 03:41: check workspace tests; test rules cics_translator/lib, interp cics_options/cics/dli/options (worktree t0119-cics-xopts)
-- T0156 runtime-engineer since 2026-12-22 03:40: release build cobaltite-cli + parse_speed, analyze --stats on 3k/10k/30k corpora (worktree t0156-reaches-format)
 
-- merge-192 (batch 192) merge-engineer since 2026-12-22 03:41: full merge test (worktree merge-192)
 ## Log
 
 (append: `- 2026-12-21 23:02 T0007 up|down|used <minutes>`)
@@ -89,3 +83,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 03:39 T0144 used 34 (installed unixodbc, unixodbc-dev, postgresql 16, odbc-postgresql; role/db cobaltite; box left up: T0148, T0156 in use)
 - 2026-12-22 03:42 T0123 used 3 (review fixes 2; box left up: others in use)
 - 2026-12-22 03:46 T0134 used 4 (round 4; box left up: others in use)
+- 2026-12-22 03:49 T0148 used 36 (release builds, lsp_latency.py full run 3k/10k/30k, perf, program_of experiment; box left up: others in use)
+- 2026-12-22 03:49 T0119 used 12 (box left up: others in use)
+- 2026-12-22 03:50 T0143 used 6 (merge test 6b133bd3c; box left up: others in use)
+- 2026-12-22 03:50 T0156 used 30 (release build, analyze modes on NIST NC/3k/10k; target/release, tmp and corpora removed; box left up: T0144/T0148 in use)
+- 2026-12-22 03:52 T0036 used 6 (box left up: others in use)
+- 2026-12-22 03:53 merge-192 (batch 192: T0113, T0145, T0140, T0147, T0149) used 15 (green first run: 202 binaries, 2334 passed, 0 failed; check 0 warnings; golden/NIST Java/NIST compile exit 0; no diagram change; main bd91316e7 pushed); box left up: others in use

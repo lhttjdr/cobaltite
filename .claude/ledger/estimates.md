@@ -84,6 +84,11 @@ One row per finished or dropped task, appended by the PM.
 | T0059 | runtime | M | 1.5 | 0.43 | 0.29 | 2 | review: UPDATE without TOKEN must refuse statically |
 | T0006 | runtime | L | 7 | 1.58 | 0.23 | 4 | Java parity and review fixes; class library source already local |
 | T0037 | grammar | L | 7 | 1.25 | 0.18 | 3 | batch 188 red (bare CATCH level), fixed in 1 session |
+| T0113 | grammar (measurement) | L | 4 | 1.43 | 0.36 | 2 | measurement only; one review round (copybook rerun) |
+| T0145 | runtime | M | 0.8 | 0.60 | 0.75 | 2 | algorithm rewrite; review asked for 4 fixture cases (+3 min) |
+| T0140 | runtime (tools) | L | 1.5 | 0.38 | 0.26 | 2 | setup scripts; licence wait excluded |
+| T0147 | runtime | S | 0.3 | 0.28 | 0.94 | 2 | BOM refusal added after review |
+| T0149 | research | M | 0.3 | 0.40 | 1.33 | 2 | 16 extracts, offsets summed; one docs fix round (CJK parens, MQCSP) |
 
 ## Retrospectives
 
@@ -123,3 +128,8 @@ Batch 190 (6 tasks: T0106, T0110, T0111, T0112, T0114, T0132) green on the first
 ### 2026-12-22 batch 191 retrospective
 
 Batch 191 (15 tasks incl. T0060/T0137 by containment) green on the first full run in 10 min; 2326 passed. Most tasks needed one or two review rounds that sent them back (T0128 three, T0123 and T0134 more): review-driven rework is now the largest share of actual time, not first implementation. Research tasks remain near factor 0.2-0.4; implementation with real edge cases (OSVS arithmetic, method 4) took 2-3x the first session. Change: estimates for implementation tasks touching numeric or undefined-data semantics get +50% for review rounds; reviewers are asked for "wrong result or leak" findings first so blocking issues come in the first round.
+
+
+### 2026-12-22 batch 192 retrospective
+
+Batch 192 (T0113, T0145, T0140, T0147, T0149) green on the first full run, about 25 min of merge-tester time; 2334 passed, NIST Java 0 different. Factors 0.26–1.33: small research and fixes with a review round now land near 1 (T0147 0.94, T0149 1.33), while measurement and tooling tasks still come in far under (0.26–0.36). Off most: tasks with hidden scope — T0102 (1.4 h → 7 h, 55 families), T0122 (4 h → 7 h, options parser cannot read NAME=value), T0144 (3 h → L, split), T0157 (0.8 h → 2 h, the reader of every dialect counts display width). Cause: briefs sized from the todo line without a 5-minute look at the code. Change: before sizing an implementation task the PM (or a short research step) greps the code paths named in the brief; tasks touching a shared reader (cobaltite-cobol) or the options parser start at M. Median |factor − 1| of the last 10 History rows: 0.68 (previous 0.72), going down. Wrap-up at the end of a round cost little: handed-back tasks recorded their remaining plan in Result.

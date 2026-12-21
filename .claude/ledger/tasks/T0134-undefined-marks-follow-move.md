@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.8
 actual_min: 69
 progress: 100
-state: review
+state: blocked
 worktree: ../koopa-rs-t0134-undefined-follow-move
 branch: t0134-undefined-follow-move
 depends: [T0110]
@@ -31,6 +31,7 @@ Added 2026-12-22 01:58 from the T0110 review (Log 01:58): a group sender moved t
 - 2026-12-22 03:29 → 03:31 reviewer (2 min, round-3 review, not in actual_min)
 - 2026-12-22 03:23 → 03:28 runtime-engineer (5 min, round 3 tests + commit; code and tests written before 03:23 counted in the session before)
 - 2026-12-22 03:29 → 03:46 runtime-engineer (17 min, round 4: CALL leak)
+- 2026-12-22 03:47 → 03:52 reviewer (5 min, round-4 review, not in actual_min)
 
 ## Log
 
@@ -56,6 +57,8 @@ Added 2026-12-22 01:58 from the T0110 review (Log 01:58): a group sender moved t
 
 - 2026-12-22 03:31 reviewer: round 3 ed8c6c403: my 03:22 scenarios are fixed and tested in run, Java and native (STRING/UNSTRING/INSPECT inputs checked, no carrying, LINKAGE/GLOBAL/EXTERNAL refused at MOVE, stray files gone); REDEFINES/RENAMES/ref-mod/PERFORM THRU/sections ok (byte ranges, followed ends). Changes requested for one new leak: the CALL of a caller forgets all marks machine-wide, including those carried into a called program's own WS, which persists between calls: SUB (no CALL, own file) call 1 READ short; MOVE R TO W; GOBACK; caller CALL SUB again; call 2 DISPLAY W prints the undefined bytes unchecked (at b9e66a3f8 the MOVE was refused). Fix: CALL forgets only the caller's storage, or a program with a GOBACK/EXIT PROGRAM end does not carry. Pre-existing since T0110, for a follow-up: CALL USING R and RELEASE SR FROM R (Move at a forgetting position) read undefined bytes unchecked; after any CALL a later DISPLAY R is unchecked.
 
+- 2026-12-22 03:52 reviewer: round 4 6b133bd3c changes requested (one Java-only leak). run and native: first program = programs[0] in every path (interp lib.rs:205 refuses a non-program first, native @main calls only p0, unit-test runner re-enters program 0 without forgetting, CICS/DLI start program 0); claim "carrying first program has no CALL" enforced by carries_marks (End::Call/Invoke/Cics, CANCEL, SQL not followed, no forgotten); can_return over-approximates (exhaustive End match, roots entry+ENTRYs+all procedure starts+declaratives+SortBegin/Alter targets, Leave{or} counted). Confirmed: Java does not start at program 0 when program 0 is called: java/src/calls.rs:300-301 gives main() to an uncalled later program and none to a called program 0, while java/src/lib.rs:227 exempts lowered[0] from not_first. Scenario: cobaltite java sub.cbl main.cbl (KSUB first, KMAIN calls it twice), run java KMAIN: KSUB carries R into W, GOBACK, KMAIN CALL forgets all, second call DISPLAY W prints undefined bytes unchecked. Fix: exempt only a program which gets main() (not world.is_called), apply not_first to every called one; add the swapped-order Java group. Docs en/zh/ja ok, tests name "READ statement notes", #[test] placement ok.
+
 ## Result
 
 Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
@@ -79,3 +82,4 @@ Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
 - 2026-12-22 05:35 pm: re-review 03:22: STRING/UNSTRING/INSPECT and GOBACK into LINKAGE/EXTERNAL still leak; sent back with the conservative rule (check inputs; those receivers are unknown changes; carry only into own WS/LS). Stray files to remove.
 - 2026-12-22 03:28 runtime-engineer: round 3 committed ed8c6c403. EC2: check --workspace --tests 0 warnings; interp/ir/runtime/native all ok; java files_and_calls 16/16; cli compile 7/7; manual_pages 2/2; NIST 16 programs plain 4/4, Java 16/16 same in GC/IBM/ISO1985, compiled 16/16 each; IX217A/SQ224A still ended for IBM (IBM.tsv unchanged). state review.
 - 2026-12-22 03:46 runtime-engineer: round 4 committed 6b133bd3c (option b with the run's first program as the known main; option a would need every clear-all limited per program in three back ends). EC2: check 0 warnings; interp/ir/runtime/native all ok; java files_and_calls 16/16; cli compile 7/7; manual_pages 2/2; NIST 16 programs plain 4/4, Java 16/16 same x3, compiled 16/16 x3; IX217A/SQ224A still end (IBM.tsv unchanged). state review.
+- 2026-12-22 PM: round-4 review (03:52): run/native fine; one Java leak: java/src/lib.rs:227 exempts lowered[0] but calls.rs:300-301 may give main() to another program (ksub.cbl kmain.cbl order). Fix next round: exempt only the program that gets main() (not world.is_called), apply not_first to every called program incl. 0; Java group with swapped order. Not dispatched: round wrap-up. T0143 must merge the fix afterwards.

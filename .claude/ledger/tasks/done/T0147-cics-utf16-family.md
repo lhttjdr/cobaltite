@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.3
 actual_min: 17
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0147-cics-utf16
 branch: t0147-cics-utf16
 depends: [T0061, T0141]
@@ -42,3 +42,4 @@ Implement 1200<->1201 (bytes unchanged) and to/from 1202 (swap each 16-bit unit)
 
 ## Notes for others
 - PM: reference/unicode/unicode-15.0-ch03.pdf (not committed), https://www.unicode.org/versions/Unicode15.0.0/ch03.pdf, SHA-256 cca252ce22090e0825d20621de504070636d9fe1bb5ba5d4271c9b7281635030, fetched 2026-12-22; needs a reference/README.md row and SHA256SUMS line.
+- 2026-12-22 PM: merged in batch 192 (origin/main bd91316e7), moved to done.

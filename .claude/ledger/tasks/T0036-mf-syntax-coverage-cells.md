@@ -2,14 +2,14 @@
 id: T0036
 title: "MF: Syntax ✔ from the coverage of the diagram specs"
 owner: grammar-engineer
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 1.2
-actual_min: 0
-progress: 0
+actual_min: 10
+progress: 100
 started:
-finished:
+finished: 2026-12-22 03:52
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0036-mf-syntax-coverage
 branch: t0036-mf-syntax-coverage
 depends: [T0037]
@@ -17,8 +17,8 @@ claims:
   - crates/cobaltite-parser/tests/diagrams/**
   - docs/compatibility.md
 evidence: []
-commits: []
-updated: 2026-12-21
+commits: [c813a4374]
+updated: 2026-12-22 03:52
 ---
 
 ## Brief
@@ -32,6 +32,11 @@ todo.md "Syntax of Micro Focus": all diagrams of 3.0–11.0 are transcribed; the
 - 2026-12-21 pm: entered from docs/todo.md
 
 ## Result
+- c813a4374 in t0036-mf-syntax-coverage: per-version coverage printed and pinned (MF_COVERAGE in crates/cobaltite-parser/tests/diagrams.rs); no MF version is complete (3.0: 99/4578 not taken, 4.0: 71/4132, 5.0: 85/4658, 6.0: 84/4755, 7.0: 84/4795, 8.0: 82/4897, 9.0: 81/4908, 10.0: 82/4912, 11.0: 89/5682, 12.0: 82/5032), so Syntax cells are ◐ with the gap (en/zh/ja, note 7). Specs/lists unchanged, overview not regenerated (not needed).
+- Tests: diagrams 9/9, manual_pages 2/2, check 0 warnings.
 
 ## Notes for others
+- 2026-12-22 03:52 grammar-engineer → PM/T0103: grammar changes that drop known: lines of MF specs now fail diagrams_of_micro_focus until MF_COVERAGE and compatibility.md note 7 + Syntax cells (en/zh/ja) are updated. Also: the specs have ~770 known 'MF:nn flagged' lines while Strict mode cells of 3.0-12.0 are ✔; may deserve the same measurement (not in this brief).
 - 2026-12-22 PM: dispatched to grammar-engineer from origin/main 9dee63d7e; estimate 2.5 raw x grammar factor ~0.28 + review round = 1.2 h.
+
+- From T0102 (tasks/T0102-mf-2x-lr-families.md): T0102 has an uncommitted diagrams.rs change in ../koopa-rs-t0102-mf-2x-lr-families and resumes after you; keep to your claims and note any diagrams.rs restructuring in your Result.
