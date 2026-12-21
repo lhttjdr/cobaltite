@@ -297,3 +297,61 @@ fn stored_subprogram_sql_of_date_and_raw() {
     run("DECLARE D DATE; R RAW(3); BEGIN TY(D, R); :1 := D; :2 := LENGTH(R); END;", &mut b, &mut sql, &mut session, &options).unwrap();
     assert_eq!((b[0].value.as_deref(), b[1].value.as_deref()), (Some("31-JAN-24"), Some("6")));
 }
+
+/// WHERE CURRENT OF in a stored subprogram (LR 23, ch. 14, UPDATE Statement Extensions;
+/// ch. 7, 7-53): a stored procedure with a cursor declared FOR UPDATE resolves the
+/// `WHERE CURRENT OF` at CREATE, its query gets the hidden ROWID column with a database, and the
+/// UPDATE which the procedure runs has `ROWID = :1` with that row of the cursor.
+#[test]
+fn where_current_of_in_a_stored_subprogram() {
+    use cobaltite_plsql::{create, Checked, Executed, Failed, Sql, Statement};
+    struct CursorSql {
+        seen: Vec<(String, Vec<(String, Option<String>)>)>,
+    }
+    impl Sql for CursorSql {
+        fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<Checked> {
+            let columns = if text.to_uppercase().contains("SELECT") { vec![2] } else { Vec::new() };
+            Ok(Checked::Statement { columns })
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            self.seen.push((s.text.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            Ok(Executed { rows: Vec::new(), count: 1 })
+        }
+        fn open(&mut self, s: &Statement) -> cobaltite_plsql::Answered<u64> {
+            self.seen.push((s.text.to_string(), s.binds.iter().map(|(n, b)| (n.clone(), b.value.clone())).collect()));
+            if !s.text.to_uppercase().contains("ROWID") {
+                return Err(Failed::Refused("the query of the cursor has no ROWID column".into()));
+            }
+            Ok(1)
+        }
+        fn fetch(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<Option<Vec<Bind>>> {
+            Ok(Some(vec![
+                Bind { value: Some("1".into()), kind: BindKind::Number },
+                Bind { value: Some("AAAR3sAAEAAAW0lAAA".into()), kind: BindKind::Text },
+            ]))
+        }
+        fn close(&mut self, _cursor: u64) -> cobaltite_plsql::Answered<()> {
+            Ok(())
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = CursorSql { seen: Vec::new() };
+    create(
+        "CREATE OR REPLACE PROCEDURE UPD_ROW(O OUT NUMBER) IS CURSOR C IS SELECT N FROM T WHERE N = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; UPDATE T SET S = 'x' WHERE CURRENT OF C; O := SQL%ROWCOUNT; CLOSE C; END;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN UPD_ROW(:1); END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("1"));
+    assert!(sql.seen.iter().any(|(text, _)| text.contains("ROWID = :1")), "{:?}", sql.seen);
+    assert!(
+        sql.seen.iter().any(|(text, binds)| text.contains("ROWID = :1")
+            && binds == &vec![("ROWID".to_string(), Some("AAAR3sAAEAAAW0lAAA".to_string()))]),
+        "{:?}",
+        sql.seen
+    );
+}

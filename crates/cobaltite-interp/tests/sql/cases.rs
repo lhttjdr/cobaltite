@@ -1257,6 +1257,19 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let toml = answer("SELECT D, R INTO vd, vr FROM T WHERE K = 1", "rows = [['31-JAN-24', 'A1B2C3']]");
     let (out, result, _) = run(&toml, types);
     assert_eq!((out.as_str(), result), ("+0001+0006\n", Ok(0)));
+    // WHERE CURRENT OF (LR 23, ch. 14): the answer of the cursor query gives its columns, and the
+    // answer of UPDATE ... WHERE CURRENT OF C gives its row-count; the ROWID is the database\x27s.
+    let cur = "SQL{EXECUTE DECLARE CURSOR C IS SELECT K FROM T WHERE K = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; UPDATE T SET S = 'x' WHERE CURRENT OF C; :N := SQL%ROWCOUNT; CLOSE C; END;}. DISPLAY N.";
+    let toml = format!("{}{}", answer("SELECT K FROM T WHERE K = 1 FOR UPDATE", "rows = [[1]]"), answer("UPDATE T SET S = 'x' WHERE CURRENT OF C", "sqlcode = 0\nrow-count = 1"));
+    let (out, result, _) = run(&toml, cur);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
+    // Before a FETCH, and after the cursor is closed, the answers raise ORA-01410 and ORA-01001.
+    let before = "SQL{EXECUTE DECLARE CURSOR C IS SELECT K FROM T WHERE K = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; BEGIN UPDATE T SET S = 'x' WHERE CURRENT OF C; EXCEPTION WHEN OTHERS THEN :N := CASE WHEN SQLCODE = -1410 THEN 1 ELSE 0 END; END; CLOSE C; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("SELECT K FROM T WHERE K = 1 FOR UPDATE", "rows = [[1]]"), before);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
+    let closed = "SQL{EXECUTE DECLARE CURSOR C IS SELECT K FROM T WHERE K = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; CLOSE C; BEGIN UPDATE T SET S = 'x' WHERE CURRENT OF C; EXCEPTION WHEN OTHERS THEN :N := CASE WHEN SQLCODE = -1001 THEN 1 ELSE 0 END; END; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("SELECT K FROM T WHERE K = 1 FOR UPDATE", "rows = [[1]]"), closed);
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
     // Without an answer it is refused; a variable of PL/SQL in the statement is a bind
     // variable of the answers, by its name in `with`.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");

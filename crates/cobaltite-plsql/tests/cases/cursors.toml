@@ -926,3 +926,181 @@ block = "DECLARE TYPE r IS RECORD (s VARCHAR2(20)); TYPE t IS REF CURSOR RETURN 
 binds = [{ type = "text" }]
 gives = [{ value = "ok" }]
 database = true
+
+[[case]]
+name = "WHERE CURRENT OF updates and deletes the row which FETCH got, and the next row after the next FETCH"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; DELETE Statement Extension; 7-53, SELECT FOR UPDATE and FOR UPDATE Cursors; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR C IS SELECT N, S FROM CURSOR_T ORDER BY N FOR UPDATE;
+  VN NUMBER;
+  VS VARCHAR2(10);
+BEGIN
+  OPEN C;
+  FETCH C INTO VN, VS;
+  UPDATE CURSOR_T SET S = 'c1' WHERE CURRENT OF C;
+  :1 := SQL%ROWCOUNT;
+  SELECT S INTO :2 FROM CURSOR_T WHERE N = 1;
+  FETCH C INTO VN, VS;
+  DELETE FROM CURSOR_T WHERE CURRENT OF C;
+  :3 := SQL%ROWCOUNT;
+  :4 := VN;
+  CLOSE C;
+END;"""
+binds = [{ type = "number" }, { type = "text" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "c1" }, { value = "1" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF updates the same row again without another FETCH"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR C IS SELECT N FROM CURSOR_T WHERE N = 1 FOR UPDATE;
+  VN NUMBER;
+BEGIN
+  OPEN C;
+  FETCH C INTO VN;
+  UPDATE CURSOR_T SET S = 'a' WHERE CURRENT OF C;
+  :1 := SQL%ROWCOUNT;
+  UPDATE CURSOR_T SET S = 'b' WHERE CURRENT OF C;
+  :2 := SQL%ROWCOUNT;
+  CLOSE C;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF after COMMIT still updates the current row"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR C IS SELECT N FROM CURSOR_T ORDER BY N FOR UPDATE;
+  VN NUMBER;
+BEGIN
+  OPEN C;
+  FETCH C INTO VN;
+  COMMIT;
+  UPDATE CURSOR_T SET S = 'k' WHERE CURRENT OF C;
+  :1 := SQL%ROWCOUNT;
+  CLOSE C;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF before FETCH is ORA-01410"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR C IS SELECT N FROM CURSOR_T WHERE N = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF C; END;"
+binds = []
+error = 1410
+message = ["ORA-01410: The ROWID is invalid.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01410/"]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF after FETCH past the last row is ORA-01410"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR C IS SELECT N FROM CURSOR_T WHERE N = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; FETCH C INTO VN; UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF C; END;"
+binds = []
+error = 1410
+message = ["ORA-01410: The ROWID is invalid.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01410/"]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF after ROLLBACK still updates the current row"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR C IS SELECT N FROM CURSOR_T WHERE N = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; ROLLBACK; UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF C; :1 := SQL%ROWCOUNT; CLOSE C; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF of a cursor which is not open is ORA-01001"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR C IS SELECT N FROM CURSOR_T WHERE N = 1 FOR UPDATE; BEGIN UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF C; END;"
+binds = []
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF of a cursor which is closed is ORA-01001"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = "DECLARE CURSOR C IS SELECT N FROM CURSOR_T WHERE N = 1 FOR UPDATE; VN NUMBER; BEGIN OPEN C; FETCH C INTO VN; CLOSE C; UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF C; END;"
+binds = []
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF a cursor without FOR UPDATE is PLS-00404 and ORA-03058"
+manual = "LR 23, 7-53, SELECT FOR UPDATE and FOR UPDATE Cursors; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  CURSOR C IS SELECT N FROM CURSOR_T;
+  VN NUMBER;
+BEGIN
+  OPEN C;
+  FETCH C INTO VN;
+  UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF C;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 7, column 48:",
+  "PLS-00404: cursor 'C' must be declared with FOR UPDATE to use with CURRENT OF",
+  "ORA-06550: line 7, column 48:",
+  "PL/SQL: ORA-03058: \"C\": invalid cursor name in WHERE CURRENT OF clause",
+  "ORA-06550: line 7, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF an undeclared cursor is PLS-00201 and ORA-03058"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = """
+BEGIN
+  UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF D;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 2, column 48:",
+  "PLS-00201: identifier 'D' must be declared",
+  "ORA-06550: line 2, column 48:",
+  "PL/SQL: ORA-03058: \"D\": invalid cursor name in WHERE CURRENT OF clause",
+  "ORA-06550: line 2, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "WHERE CURRENT OF a cursor variable is PLS-00413 and ORA-03058"
+manual = "LR 23, ch. 14, UPDATE Statement Extensions; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE RC IS REF CURSOR;
+  CV RC;
+  VN NUMBER;
+BEGIN
+  OPEN CV FOR SELECT N FROM CURSOR_T WHERE N = 1 FOR UPDATE;
+  FETCH CV INTO VN;
+  UPDATE CURSOR_T SET S = 'x' WHERE CURRENT OF CV;
+END;"""
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 8, column 48:",
+  "PLS-00413: identifier in CURRENT OF clause is not a cursor name",
+  "ORA-06550: line 8, column 48:",
+  "PL/SQL: ORA-03058: \"CV\": invalid cursor name in WHERE CURRENT OF clause",
+  "ORA-06550: line 8, column 3:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true

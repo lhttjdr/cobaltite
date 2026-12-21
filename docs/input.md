@@ -1627,9 +1627,28 @@ it goes to the answers of the description of the input; a statement without an a
   [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
   iterations; an error stops it, keeping the rows of the iterations before and not running those
   after. SQL%BULK_ROWCOUNT(i) gives the rows of the iteration with index i of the last FORALL
-  (ORA-06532 outside its bounds, ORA-06531 before any FORALL). SAVE EXCEPTIONS, RETURNING INTO in
-  it, VALUES OF an empty collection and other bounds are refused
-  ([evidence.md](evidence.md#plsql-static-sql)).
+  (ORA-06532 outside its bounds, ORA-06531 before any FORALL).
+  - `SAVE EXCEPTIONS` saves the error of each iteration and goes on; if there was one, after the
+    iterations ORA-24381 "error(s) in array DML" is raised. SQL%BULK_EXCEPTIONS.COUNT is their
+    number; SQL%BULK_EXCEPTIONS(i).ERROR_INDEX is the iteration counted from 1, also for INDICES
+    OF, and `.ERROR_CODE` its positive ORA code. A NULL index is ORA-06502, an index outside 1 to
+    COUNT ORA-06532, and before any FORALL both are ORA-06531.
+  - A range whose lower bound is above its upper bound does nothing at all: SQL%ROWCOUNT,
+    SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS stay as they were. `VALUES OF` an empty collection
+    runs no iteration: SQL%ROWCOUNT is 0, SQL%FOUND FALSE, and SQL%BULK_ROWCOUNT and
+    SQL%BULK_EXCEPTIONS are empty.
+  - RETURNING INTO in the FORALL statement, and INDICES OF a collection of other kinds than those
+    here, are refused ([evidence.md](evidence.md#plsql-static-sql)).
+- WHERE CURRENT OF in UPDATE and DELETE (LR 23, ch. 14, "UPDATE Statement Extensions", "DELETE
+  Statement Extension"; ch. 7, 7-53, "SELECT FOR UPDATE and FOR UPDATE Cursors"): the cursor must
+  be an explicit cursor declared with FOR UPDATE, and the statement changes the row which its last
+  FETCH got, also again without another FETCH and after COMMIT or ROLLBACK. Before a FETCH, or
+  after one which got no row, that is ORA-01410; of a cursor which is not open or which was closed,
+  ORA-01001. A cursor without FOR UPDATE is PLS-00404, an undeclared one PLS-00201 and a cursor
+  variable PLS-00413, each at its name with ORA-03058 and SQL Statement ignored. With a database
+  the cursor query selects ROWID as an extra column and the statement has `ROWID = :placeholder`;
+  with answers the cursor query gives its columns and the answer of UPDATE or DELETE has the
+  statement as written. Stored subprograms take the same way ([evidence.md](evidence.md#plsql-static-sql)).
 - Static SQL takes variables and columns of DATE, TIMESTAMP, RAW, ROWID and BOOLEAN (LR 23,
   ch. 4): SELECT INTO, BULK COLLECT and RETURNING INTO put them into variables of those types (a
   DATE or TIMESTAMP from the default formats of the database; RAW as hexadecimal characters, with
@@ -1641,8 +1660,8 @@ it goes to the answers of the description of the input; a statement without an a
   8191, SELECT INTO a column or ROWID writes into it, WHERE ROWID = :1 is ORA-01410, WHERE
   DUMMY = :1 is ORA-01722, and a date text padded with spaces to 8191 characters into a DATE
   variable equals that date ([evidence.md](evidence.md#plsql-static-sql)).
-- Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers, texts,
-  DATE, TIMESTAMP, RAW, ROWID and BOOLEAN.
+- Refused still: columns or variables of other types than numbers, texts, DATE, TIMESTAMP, RAW,
+  ROWID and BOOLEAN.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
 Dynamic SQL", ch. 13 "BULK COLLECT Clause", ch. 14 "Explicit Cursor Declaration and Definition",

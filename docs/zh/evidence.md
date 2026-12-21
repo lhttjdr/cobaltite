@@ -516,7 +516,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 在说明中声明的变量是会话中的包变量，块用 `package.name` 看到它们，并且它们在各块之间保持值；包体的子程序按名字看到它们，以及包的类型、异常和子程序。
   - CREATE PACKAGE BODY 按说明和体合在一起的声明编译体中的每个子程序；说明中没有体的子程序与前向声明一样报 PLS-00328。
 - **SQL 语句。** 存储子程序和包体按块相同的路径运行静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）：有连接时由数据库解析和执行，没有时由输入描述的答案执行。CREATE 在其源文本自己的作用域里把每条语句解析一次，每次调用都运行这一解析结果。语句中的 PL/SQL 名字（参数、局部变量、包体的包变量）是它的绑定变量，在答案的 `with` 中也按名字匹配；SELECT INTO 的目标可以是包变量，包成员的 SQL 读写它们。包的类型、异常和变量属于其子程序的作用域，在它们的 PL/SQL、处理程序和 SQL 中都可见。声明或参数中不带长度的 VARCHAR2 或 CHAR 按 32767 字节和 1 处理（实测：DECLARE X VARCHAR2; 和参数 P_NAME IN VARCHAR2 在 Oracle Database Free 23.26.4 上能编译）。
-- **尚未实现，予以拒绝：** NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体、块所在会话以外的模式和类型，以及块的静态 SQL 所拒绝的语句（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+- **尚未实现，予以拒绝：** NOCOPY 参数、AUTHID 和除 OR REPLACE、EDITIONABLE 以外的 CREATE 子句、没有说明的包体、块所在会话以外的模式和类型，以及块的静态 SQL 所拒绝的内容（它接受的类型以外的列和变量，以及 RETURNING INTO 的 BULK COLLECT）。
 
 <a id="plsql-overloads"></a>
 
@@ -624,7 +624,18 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
   - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
   - SQL%BULK_ROWCOUNT(i) 是按 FORALL 下标索引的关联数组，值为每次迭代的行数（10 .. 12 得到 10、11、12）；其他 SQL 语句之后仍保留，之后的 FORALL 会替换它，超出范围的下标是 ORA-06532 `subscript outside of limit`，任何 FORALL 之前是 ORA-06531 `Reference to uninitialized collection`（2026-12-21 实测）。
-  - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
+  - **SAVE EXCEPTIONS 和 SQL%BULK_EXCEPTIONS**（LR 23 第 13 章 FORALL Statement、Handling FORALL Exceptions After FORALL Statement Completes；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。
+    - 每次迭代的错误被保存，迭代继续；有错误时在迭代之后引发 ORA-24381 `error(s) in array DML`，SQLCODE 为 -24381，位置在 FORALL 所在行；没有错误时不引发任何异常，SQL%BULK_EXCEPTIONS.COUNT 为 0。用 OCI 实测时，未处理的 ORA-24381 使块结束而不报错（SQL*Plus 显示该错误和失败的迭代）；手册说会引发，所以该用例为 `oracle = false`。
+    - SQL%BULK_EXCEPTIONS(i).ERROR_INDEX 是从 1 起数的迭代序号（`t(10, 1, 20, 2)` 的错误是第 2 和第 4 次；INDICES OF 稀疏关联数组的键为 100 到 400 时同样是 2 和 4），`.ERROR_CODE` 是正的 ORA 错误码（重复是 1）。SQL%ROWCOUNT 是成功结束的迭代的行数（4 次中的 2）。
+    - 任何 FORALL 之前，SQL%BULK_EXCEPTIONS.COUNT 和 `(i)` 是 ORA-06531；下标为 0 或大于 COUNT 是 ORA-06532；NULL 下标是 ORA-06502 "NULL index table key value"。
+  - 下界大于上界的范围（`FORALL i IN 5 .. 1`，或 INDICES OF ... BETWEEN）什么也不做：SQL%ROWCOUNT、SQL%FOUND、SQL%BULK_ROWCOUNT 和 SQL%BULK_EXCEPTIONS 保持原样（实测：之前更新的一行仍在，SQL%BULK_ROWCOUNT(1) 仍是 ORA-06531）。
+  - 空集合的 VALUES OF 不执行迭代：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%BULK_ROWCOUNT 为空（取下标是 ORA-06532），SQL%BULK_EXCEPTIONS.COUNT 为 0。
+  - 拒绝：DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows），以及这里所列以外种类的集合的 INDICES OF。
+- **WHERE CURRENT OF**（LR 23 第 14 章 UPDATE Statement Extensions、DELETE Statement Extension；第 7 章 7-53，SELECT FOR UPDATE and FOR UPDATE Cursors；SQL Language Reference 23，SELECT，FOR UPDATE Clause；Oracle Free 23.26.4 实测）。用例在 cursors.toml 和 tests/sessions.rs。
+  - UPDATE 和 DELETE 修改声明为 FOR UPDATE 的显式游标上一次 FETCH 取到的行，SQL%ROWCOUNT 为 1。下一次 FETCH 移到下一行；不再 FETCH 时再次修改同一行；COMMIT 或 ROLLBACK 之后仍修改当前行。
+  - FETCH 之前，或 FETCH 没有取到行之后，是 ORA-01410 `The ROWID is invalid.`；游标未打开或已关闭是 ORA-01001 `cursor number is invalid or does not exist`，都带语句所在的 ORA-06512 行。
+  - 编译时，在游标名字处：没有 FOR UPDATE 的游标是 PLS-00404 `cursor 'C' must be declared with FOR UPDATE to use with CURRENT OF`，未声明的名字是 PLS-00201，游标变量是 PLS-00413 `identifier in CURRENT OF clause is not a cursor name`；同一位置各有 `PL/SQL: ORA-03058: "C": invalid cursor name in WHERE CURRENT OF clause`，然后在语句处 `PL/SQL: SQL Statement ignored`。
+  - 有数据库时，游标查询额外选出 ROWID 作为最后一列，FETCH 去掉它，语句为 `ROWID = :placeholder` 并带上该值。用答案时，游标查询给出它的列，其 ROWID 是占位符，UPDATE 或 DELETE 的答案是按原样写的语句（`WHERE CURRENT OF C`）。带这种游标和语句的存储子程序走同一路径（tests/sessions.rs）。
 - **静态 SQL 中 8191 个字符的文本绑定变量**（2026-12-21 在 Oracle Free 23.26.4 上实测；客户端把文本绑定为 VARCHAR2(8191)，32764 字节，见上）。用例在 sql.toml。
   - 8191 个字符的 `LENGTH(:1)` 为 8191。
   - `SELECT S INTO :1` 和 `SELECT ROWID INTO :1` 写入这样的变量（它们的 LENGTH 为 3 和 18）。
