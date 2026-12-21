@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups, check_groups_by, java_failures, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, java_failures, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -610,6 +610,12 @@ fn undefined_rest_of_area() {
                OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F\n\
                MOVE R TO W DISPLAY 'MOVED' CLOSE F ELSE DISPLAY W '|' END-IF. GOBACK.\n";
     check_groups("undefined kept between calls", &[vec![main, sub.to_string()]], &[]);
+    // The same with the called program first, as `ksub.cbl kmain.cbl`: Java starts with KMAIN,
+    // which nobody calls, and KSUB, which can go back to it, carries no marks either.
+    let main = main_program("KMAIN", "", "CALL 'KSUB'. CALL 'KSUB'. STOP RUN.");
+    let sub = sub.replace("UKSUB", "KSUB");
+    let shown = check_group_started_by("undefined kept between calls, called first", &[sub, main], "Kmain", 1);
+    assert!(shown.ends_with("FAILED") && !shown.contains('|'), "{shown:?}");
 }
 
 /// An index item given to another program, as IC106A and IC207A do: its bytes go there.

@@ -1550,6 +1550,9 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
     first program of the run. A `CALL` in its caller forgets all marks, also those of its own
     `WORKING-STORAGE`, which keeps its contents until the next call; so there a `MOVE` of undefined
     bytes is the error.
+    - In Java the first program of the run is the one whose class gets `main`, which no other
+      program calls; it need not be the first source (`ksub.cbl kmain.cbl` starts with `KMAIN`).
+      Every program which others call is never the first.
 - What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
   HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
 - Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are

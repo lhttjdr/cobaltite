@@ -219,8 +219,31 @@ impl<'a> World<'a> {
         Ok(out)
     }
 
+    /// [`World::of`] the programs with their lowered forms, called by the test runner too in a
+    /// unit test.
+    pub fn with(programs: &'a [Program], lowered: &'a [ir::Program], unit_test: bool) -> std::result::Result<World<'a>, Vec<Error>> {
+        let mut world = World::of(programs.iter().zip(lowered).collect())?;
+        if unit_test {
+            world.called_by_runner();
+        }
+        Ok(world)
+    }
+
     pub fn is_called(&self, program: usize) -> bool {
         self.called.contains(&program)
+    }
+
+    /// Whether a run can start with the program: its class gets `main`. Any other is for other
+    /// programs to call.
+    pub fn starts(&self, id: usize) -> bool {
+        let (program, lowered) = self.all[id];
+        // The first program of the run, with parameters which nobody calls, is still what runs:
+        // `cobaltite run` starts it as its main program.
+        let is_main = id == 0 && !self.is_called(id);
+        let is_for_calls = self.is_called(id) || (!is_main && (!lowered.parameters.is_empty() || lowered.returning.is_some())) || program.parent.is_some()
+            // [MF] The PROCEDURE DIVISION of a class, which `Cobol.Objects` executes.
+            || matches!(lowered.unit, ir::Unit::Class { .. });
+        !is_for_calls
     }
 
     /// [MF] The first program is a test suite, which the test runner calls, and which gives it
@@ -295,12 +318,7 @@ fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
 impl<'a> Translator<'a> {
     /// Whether it is for other programs to call, and not one to start with.
     pub fn is_called(&self) -> bool {
-        // The first program of the run, with parameters which nobody calls, is still what runs:
-        // `cobaltite run` starts it as its main program.
-        let is_main = self.id == 0 && !self.world.is_called(self.id);
-        self.world.is_called(self.id) || (!is_main && (!self.ir.parameters.is_empty() || self.ir.returning.is_some())) || self.program.parent.is_some()
-            // [MF] The PROCEDURE DIVISION of a class, which `Cobol.Objects` executes.
-            || matches!(self.ir.unit, ir::Unit::Class { .. })
+        !self.world.starts(self.id)
     }
 
     /// Whether the class of a program which is not in another has the object which others call:
