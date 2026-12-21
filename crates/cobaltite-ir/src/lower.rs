@@ -549,6 +549,7 @@ fn program<'a>(
         l.with_copies(&mut errors);
         return Err(errors);
     }
+    let eib_parameters = division.as_ref().map(|d| l.eib_parameters(d)).unwrap_or_default();
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
@@ -594,6 +595,7 @@ fn program<'a>(
         cursors: std::mem::take(&mut l.cursors),
         communications: std::mem::take(&mut l.communications),
         cics: l.cics_area.take(),
+        eib_parameters,
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,

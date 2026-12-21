@@ -12,7 +12,7 @@ use std::io::Write;
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, EIB,
+    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Passing, Place, EIB,
     EIB_SIZE,
 };
 use cobaltite_runtime::functions::Now;
@@ -206,12 +206,33 @@ impl<'a> Machine<'a> {
         self.needs_eib(id)?;
         let callee = &self.programs[id];
         // With NOLINKAGE the translator did not put them into its USING phrase.
-        let Some(cics) = callee.cics.as_ref().filter(|c| callee.parent.is_none() && c.linkage) else { return Ok(arguments) };
-        let eib = self.eib()?;
-        if arguments.len() < 2 || self.argument_range(&arguments[0])?.start != eib {
-            return wrong(format!("{} is a program for CICS, so it has to be called with {EIB} and DFHCOMMAREA first", callee.name));
+        let rest = match callee.cics.as_ref().filter(|c| callee.parent.is_none() && c.linkage) {
+            None => arguments,
+            Some(cics) => {
+                let eib = self.eib()?;
+                if arguments.len() < 2 || self.argument_range(&arguments[0])?.start != eib {
+                    return wrong(format!("{} is a program for CICS, so it has to be called with {EIB} and DFHCOMMAREA first", callee.name));
+                }
+                &arguments[if cics.has_commarea { 1 } else { 2 }..]
+            }
+        };
+        self.eib_arguments(id, rest)?;
+        Ok(rest)
+    }
+
+    /// What a program reads of the EIB which it gets as an argument, `CALL ... USING DFHEIBLK`, has to be known,
+    /// as for a program for CICS (see `Program::eib_parameters` in cobaltite-ir).
+    fn eib_arguments(&self, id: usize, arguments: &[Argument]) -> Result1<()> {
+        let Some(eib) = self.cics.eib else { return Ok(()) };
+        let callee = &self.programs[id];
+        for (a, fields) in arguments.iter().zip(&callee.eib_parameters) {
+            // A COMMAREA which is not there is not the EIB.
+            if fields.is_empty() || !matches!(a.passing, Passing::Reference) || self.is_missing(a) || self.argument_range(a)?.start != eib {
+                continue;
+            }
+            eib::known(&callee.name, fields, &self.cics.state.unknown, self.cics.state.starts.is_started())?;
         }
-        Ok(&arguments[if cics.has_commarea { 1 } else { 2 }..])
+        Ok(())
     }
 
     // -- commands ------------------------------------------------------------

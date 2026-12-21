@@ -158,7 +158,10 @@ fn eib_through_own_records_apr_pages_38_39() {
     refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET PX TO PE.\nCICS{RETURN}."), "not supported: PE, which has the address of the EIB from ADDRESS EIB");
     refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nSET PX TO ADDRESS OF MY-EIB.\nCICS{RETURN}."), "not supported: ADDRESS OF MY-EIB, which has the address of the EIB");
     // DFHEIBLK of the translator as a whole.
-    refused(MF, &[], &own("MOVE DFHEIBLK TO W.\nCICS{RETURN}."), "not supported: DFHEIBLK as a whole, other than as an argument of CALL");
+    refused(MF, &[], &own("MOVE DFHEIBLK TO W.\nCICS{RETURN}."), "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE");
+    // A pointer which redefines the one which has the address of the EIB.
+    let aliased = program("", "01 PE POINTER.\n01 PE-X REDEFINES PE USAGE POINTER.", "01 R2.\n05 FILLER PIC X(8).\n05 T2 PIC X(4).", "", "CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF R2 TO PE-X.\nDISPLAY T2.\nCICS{RETURN}.");
+    refused(MF, &[], &aliased, "not supported: PE-X, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it");
 }
 
 /// NOCICSECM, the default (HRCDRHCDIR9K), after CICSECM(LINKAGE=NO): LINKAGE again.
@@ -201,4 +204,29 @@ fn exec_dli_with_dli_apg_page_87_and_execdli_guid_32a6b455() {
     shows(IBM, &[], SHOP, &dli(""), "  |001ALICE\n");
     shows(IBM, &[], SHOP, &dli("CBL XOPTS(DLI)"), "  |001ALICE\n");
     shows(MF, &["CICSECM(EXECDLI)"], SHOP, &dli(""), "  |001ALICE\n");
+}
+
+/// The EIB passed by CALL BY REFERENCE: what the program called reads of it through its parameter, by where it is
+/// in the EIB (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39), has to be known, whether it
+/// is a program for CICS with NOLINKAGE and a DFHEIBLK of its own (APG p. 91) or no program for CICS.
+#[test]
+fn eib_passed_by_call_apr_pages_38_39() {
+    let (told, untold) = ("[cics]\ntransaction = 'CU01'", "[cics]");
+    let needs = "Q uses EIBTRNID, so the description of the input needs `cics.transaction`";
+    // NOLINKAGE: P passes its record over the EIB, Q has DFHEIBLK of its own.
+    let main = program("", "01 PE POINTER.", "01 MY-EIB PIC X(85).", "", "CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nCALL 'Q' USING MY-EIB.\nCICS{RETURN}.");
+    let sub = program("", "01 PQ POINTER.", "01 DFHEIBLK.\n05 FILLER PIC X(8).\n05 EIBTRNID PIC X(4).", " USING DFHEIBLK", "CICS{ADDRESS EIB(PQ)}.\nDISPLAY EIBTRNID.\nGOBACK.");
+    let nolinkage = ["CICSECM(LINKAGE=NO)"];
+    shows(MF, &nolinkage, told, &two(&main, &sub), "CU01\n");
+    let (_, result, _) = outcome(MF, &nolinkage, untold, &two(&main, &sub));
+    assert!(result.as_ref().unwrap_err().contains(needs), "{result:?}");
+    // LINKAGE: P passes DFHEIBLK of the translator to Q, which is no program for CICS.
+    let main = program("", "", "", "", "CALL 'Q' USING DFHEIBLK.\nCICS{RETURN}.");
+    let sub = program("", "", "01 E.\n05 FILLER PIC X(8).\n05 TR PIC X(4).", " USING E", "DISPLAY TR.\nGOBACK.");
+    shows(MF, &[], told, &two(&main, &sub), "CU01\n");
+    let (out, result, _) = outcome(MF, &[], untold, &two(&main, &sub));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains(needs), "{result:?}");
+    // BY CONTENT passes a copy, which is not checked: refused.
+    refused(MF, &[], &program("", "", "", "", "CALL 'Q' USING BY CONTENT DFHEIBLK.\nCICS{RETURN}."), "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE");
 }

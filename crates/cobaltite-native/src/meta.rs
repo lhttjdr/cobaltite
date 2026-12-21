@@ -105,6 +105,8 @@ pub struct ProgramMeta {
     pub cds: Vec<crate::communication::CdMeta>,
     /// The names of its parameters, and whether each is BY VALUE.
     pub parameters: Vec<String>,
+    /// See `Program::eib_parameters` in cobaltite-ir.
+    pub eib_parameters: Vec<Vec<String>>,
     pub by_value: Vec<bool>,
     /// See `Program::command_line_linkage` in cobaltite-ir.
     pub command_line_linkage: bool,

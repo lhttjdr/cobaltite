@@ -30,6 +30,7 @@ declare void @cbl_stop_task(ptr, i32, ptr, i64)
 declare i64 @cbl_cics_arguments(ptr, ptr, ptr)
 declare void @cbl_alters(ptr, ptr)
 declare void @cbl_cics_called(ptr, i32, i1, ptr, i64)
+declare void @cbl_eib_arguments(ptr, i32, ptr, i64)
 declare i64 @llvm.umin.i64(i64, i64)
 ";
 

@@ -155,6 +155,11 @@ pub struct Program {
     pub communications: Vec<Communication>,
     /// For CICS, if the program has to go through its translator.
     pub cics: Option<CicsArea>,
+    /// For each of `parameters`: the fields of the EIB which the program reads through it if a caller passes the
+    /// EIB there, `CALL ... USING DFHEIBLK`, by where they are in the EIB; all of them where that cannot be told.
+    /// The description of the input has to tell them then, as for the names of the EIB. See
+    /// `Lowerer::eib_parameters`.
+    pub eib_parameters: Vec<Vec<&'static str>>,
     /// Those of SQL, also of the other programs in the source.
     pub cursors: Vec<Cursor>,
     /// Where SQL statements tell how they ended.

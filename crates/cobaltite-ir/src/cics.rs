@@ -13,7 +13,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 pub use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::cics::{Command, Parts};
-use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target};
+use cobaltite_semantics::{Definition, ItemId, Outcome, Reference, Section, Target};
 
 use crate::lower::Lowerer;
 use crate::operands::{binary, shape, Value};
@@ -1007,7 +1007,62 @@ impl Lowerer<'_> {
         if pointers.is_empty() && records.is_empty() {
             return (Vec::new(), [errors, self.whole_eib(division)].concat());
         }
-        // What REDEFINES has the same storage.
+        self.with_redefinitions(&mut records);
+        for &r in &records {
+            if items[r].global || items[r].external {
+                errors.push(fail(&items[r].node, format!("not supported: {}, which gets the address of the EIB and is GLOBAL or EXTERNAL, {why}", items[r].name.as_deref().unwrap_or("FILLER"))));
+            }
+        }
+        // The records which have the bytes of each pointer: its own, and those which redefine it or which it redefines.
+        let mut holding = Vec::new();
+        for &i in &pointers {
+            let mut same = HashSet::from([p.record_of(i)]);
+            self.with_redefinitions(&mut same);
+            if same.iter().any(|&r| items[r].section == Section::Linkage || items[r].global || items[r].external) {
+                errors.push(fail(&items[i].node, format!("not supported: {}, which gets the address of the EIB and is in the LINKAGE SECTION, GLOBAL or EXTERNAL, or redefines or is redefined by such a record, {why}", items[i].name.as_deref().unwrap_or("FILLER"))));
+            }
+            holding.push((i, same));
+        }
+        for r in &p.references {
+            let node = Rc::as_ptr(&r.node);
+            let Outcome::Resolved(Target { program, definition: Definition::Item(j) }) = r.outcome else { continue };
+            if program != self.id || allowed.contains(&node) || qualifying.contains(&node) {
+                continue;
+            }
+            let record = p.record_of(j);
+            if holding.iter().any(|(i, same)| same.contains(&record) && overlap(self.item_bytes(*i), self.item_bytes(j))) {
+                errors.push(fail(&r.node, format!("not supported: {}, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it, used other than in SET ADDRESS OF a record TO it, {why}", r.name)));
+            }
+        }
+        let reads = self.reads_through(division, &records, &allowed);
+        for r in reads.addressed {
+            errors.push(fail(&r.node, format!("not supported: ADDRESS OF {}, which has the address of the EIB, other than in SET ADDRESS OF ... TO a pointer from ADDRESS EIB, {why}", r.name)));
+        }
+        for r in reads.unplaced {
+            errors.push(fail(&r.node, format!("not supported: {}, in a record which has the address of the EIB, as where it is in the record is not known", r.name)));
+        }
+        (reads.fields, [errors, self.whole_eib(division)].concat())
+    }
+
+    /// For each parameter: the fields of the EIB which the program reads through it if the caller passes the EIB
+    /// there, `CALL ... USING DFHEIBLK` (see `Program::eib_parameters`). All of them where that cannot be told.
+    pub fn eib_parameters(&self, division: &Rc<Tree>) -> Vec<Vec<&'static str>> {
+        let all = || EIB_FIELDS.iter().map(|f| f.0).collect::<Vec<_>>();
+        let parameters = self.parameters.clone();
+        parameters
+            .iter()
+            .map(|&i| {
+                let mut records = HashSet::from([self.program.record_of(i)]);
+                self.with_redefinitions(&mut records);
+                let reads = self.reads_through(division, &records, &HashSet::new());
+                if reads.addressed.is_empty() && reads.unplaced.is_empty() { reads.fields } else { all() }
+            })
+            .collect()
+    }
+
+    /// Adds the records of level 01 which redefine these, or which these redefine, as they have the same storage.
+    fn with_redefinitions(&self, records: &mut HashSet<ItemId>) {
+        let items = &self.program.items;
         loop {
             let more: Vec<ItemId> = (0..items.len())
                 .filter(|&i| items[i].parent.is_none() && !records.contains(&i))
@@ -1018,90 +1073,101 @@ impl Lowerer<'_> {
             }
             records.extend(more);
         }
-        for &r in &records {
-            if items[r].global || items[r].external {
-                errors.push(fail(&items[r].node, format!("not supported: {}, which gets the address of the EIB and is GLOBAL or EXTERNAL, {why}", items[r].name.as_deref().unwrap_or("FILLER"))));
+    }
+
+    /// The bytes of an item from the start of its record: those of the whole table in a table, or of the record
+    /// if they move.
+    fn item_bytes(&self, i: ItemId) -> Option<(u64, u64)> {
+        let items = &self.program.items;
+        let (mut top, mut at) = (i, i);
+        while let Some(parent) = items[at].parent {
+            if items[at].occurs.is_some() {
+                top = at;
             }
+            at = parent;
         }
-        for &i in &pointers {
-            let record = p.record_of(i);
-            if items[record].section == Section::Linkage || items[record].global || items[record].external {
-                errors.push(fail(&items[i].node, format!("not supported: {}, which gets the address of the EIB and is in the LINKAGE SECTION, GLOBAL or EXTERNAL, {why}", items[i].name.as_deref().unwrap_or("FILLER"))));
-            }
+        let layout = items[top].layout.as_ref()?;
+        if layout.moves {
+            let whole = items[at].layout.as_ref()?;
+            return Some((0, whole.total()));
         }
-        // Bytes from the start of the record: those of the whole table in a table, or of the record if they move.
-        let bytes = |i: ItemId| -> Option<(u64, u64)> {
-            let (mut top, mut at) = (i, i);
-            while let Some(parent) = items[at].parent {
-                if items[at].occurs.is_some() {
-                    top = at;
-                }
-                at = parent;
-            }
-            let layout = items[top].layout.as_ref()?;
-            if layout.moves {
-                let whole = items[at].layout.as_ref()?;
-                return Some((0, whole.total()));
-            }
-            Some((layout.offset, layout.offset + layout.total()))
-        };
-        let overlap = |a: Option<(u64, u64)>, b: Option<(u64, u64)>| match (a, b) {
-            (Some(a), Some(b)) => a.0 < b.1 && b.0 < a.1,
-            _ => true,
-        };
+        Some((layout.offset, layout.offset + layout.total()))
+    }
+
+    /// What the program reads through these records if they have the address of the EIB: the fields of the EIB
+    /// which the bytes of each name in them cover. A record passed BY REFERENCE to CALL from its first byte reads
+    /// nothing here: the program called is checked when the call passes the EIB to it. `skip`: references which
+    /// only take or pass on the address.
+    fn reads_through<'p>(&'p self, division: &Rc<Tree>, records: &HashSet<ItemId>, skip: &HashSet<*const Tree>) -> Reads<'p> {
+        let p = &self.program;
+        let items = &p.items;
+        let qualifying = qualifiers(division);
         let addressed = addressed(division);
-        let mut uses = Vec::new();
+        // The header and ENTRY name the parameters, which reads nothing.
+        let mut declaring = Vec::new();
+        all_named(division, "entryStatement", &mut declaring);
+        declaring.extend(division.child_named("header"));
+        let declaring: HashSet<*const Tree> = declaring.iter().flat_map(subtree).collect();
+        let passed = passed_by_reference(division);
+        let mut reads = Reads { fields: Vec::new(), addressed: Vec::new(), unplaced: Vec::new() };
+        if records.is_empty() {
+            return reads;
+        }
+        // From the first byte, and not in a table.
+        let at_start = |j: ItemId| {
+            let mut at = Some(j);
+            while let Some(i) = at {
+                if items[i].occurs.is_some() {
+                    return false;
+                }
+                at = items[i].parent;
+            }
+            self.item_bytes(j).is_some_and(|b| b.0 == 0)
+        };
         for r in &p.references {
             let node = Rc::as_ptr(&r.node);
             let Outcome::Resolved(Target { program, definition: Definition::Item(j) }) = r.outcome else { continue };
-            if program != self.id || allowed.contains(&node) || qualifying.contains(&node) {
-                continue;
-            }
-            let record = p.record_of(j);
-            if pointers.iter().any(|&i| p.record_of(i) == record && overlap(bytes(i), bytes(j))) {
-                errors.push(fail(&r.node, format!("not supported: {}, which has the address of the EIB from ADDRESS EIB, or is part of what has it, used other than in SET ADDRESS OF a record TO it, {why}", r.name)));
-            }
-            if !records.contains(&record) {
+            if program != self.id || skip.contains(&node) || qualifying.contains(&node) || declaring.contains(&node) || !records.contains(&p.record_of(j)) {
                 continue;
             }
             if addressed.contains(&node) {
-                errors.push(fail(&r.node, format!("not supported: ADDRESS OF {}, which has the address of the EIB, other than in SET ADDRESS OF ... TO a pointer from ADDRESS EIB, {why}", r.name)));
+                reads.addressed.push(r);
                 continue;
             }
-            match bytes(j) {
+            if passed.contains(&node) && at_start(j) {
+                continue;
+            }
+            match self.item_bytes(j) {
                 Some((start, end)) => {
                     let covered = EIB_FIELDS.iter().filter(|f| f.1 < end as usize && (start as usize) < f.1 + f.2).map(|f| f.0);
                     for f in covered {
-                        if !uses.contains(&f) {
-                            uses.push(f);
+                        if !reads.fields.contains(&f) {
+                            reads.fields.push(f);
                         }
                     }
                 }
-                None => errors.push(fail(&r.node, format!("not supported: {}, in a record which has the address of the EIB, as where it is in the record is not known", r.name))),
+                None => reads.unplaced.push(r),
             }
         }
-        (uses, [errors, self.whole_eib(division)].concat())
+        reads.fields.sort_by_key(|f| EIB_FIELDS.iter().position(|e| e.0 == *f));
+        reads
     }
 
-    /// `DFHEIBLK` of the translator other than as an argument of CALL: which of its fields are read then cannot
-    /// be told. See [`Lowerer::eib_overlays`].
+    /// `DFHEIBLK` of the translator other than as an argument which CALL passes BY REFERENCE: which of its fields
+    /// are read then cannot be told. See [`Lowerer::eib_overlays`].
     fn whole_eib(&self, division: &Rc<Tree>) -> Vec<Error> {
         // With NOLINKAGE it is refused as a name which the program does not declare, see [`Lowerer::without_linkage`].
         if !self.program.settings.cics_linkage {
             return Vec::new();
         }
-        let mut calls = Vec::new();
-        all_named(division, "callStatement", &mut calls);
-        let arguments: HashSet<*const Tree> = calls.iter().flat_map(|c| c.children_named("using")).flat_map(|u| subtree(&u)).collect();
-        let addressed = addressed(division);
+        let passed = passed_by_reference(division);
         let qualifying = qualifiers(division);
-        let is_argument = |n: &Rc<Tree>| arguments.contains(&Rc::as_ptr(n)) && !addressed.contains(&Rc::as_ptr(n));
-        let is_passed_or_qualifier = |n: &Rc<Tree>| qualifying.contains(&Rc::as_ptr(n)) || is_argument(n);
-        let whole = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && r.name == EIB && !is_passed_or_qualifier(&r.node));
+        let is_left = |n: &Rc<Tree>| qualifying.contains(&Rc::as_ptr(n)) || passed.contains(&Rc::as_ptr(n));
+        let whole = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && r.name == EIB && !is_left(&r.node));
         whole
             .map(|r| Error {
                 position: position(&r.node),
-                text: format!("not supported: {EIB} as a whole, other than as an argument of CALL, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some"),
+                text: format!("not supported: {EIB} as a whole, other than as an argument which CALL passes BY REFERENCE, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some"),
             })
             .collect()
     }
@@ -1219,4 +1285,30 @@ fn qualifiers(division: &Rc<Tree>) -> HashSet<*const Tree> {
     let mut nodes = Vec::new();
     all_named(division, "qualifier", &mut nodes);
     nodes.iter().flat_map(subtree).collect()
+}
+
+/// What [`Lowerer::reads_through`] finds.
+struct Reads<'p> {
+    fields: Vec<&'static str>,
+    /// ADDRESS OF a name in the records, other than where the address is only passed on.
+    addressed: Vec<&'p Reference>,
+    /// Names whose place in their record is not known.
+    unplaced: Vec<&'p Reference>,
+}
+
+/// Whether two ranges of bytes overlap; they may if one is not known.
+fn overlap(a: Option<(u64, u64)>, b: Option<(u64, u64)>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => a.0 < b.1 && b.0 < a.1,
+        _ => true,
+    }
+}
+
+/// The parts of the arguments which CALL passes BY REFERENCE, without ADDRESS OF.
+fn passed_by_reference(division: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut calls = Vec::new();
+    all_named(division, "callStatement", &mut calls);
+    let addressed = addressed(division);
+    let groups = calls.iter().flat_map(|c| c.children_named("using")).flat_map(|u| u.children_named("byReference"));
+    groups.flat_map(|g| subtree(&g)).filter(|n| !addressed.contains(n)).collect()
 }
