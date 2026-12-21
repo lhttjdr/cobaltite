@@ -1,5 +1,9 @@
 # The AI loop: a rehearsal on a sample project
 
+How an AI agent uses `cobaltite` as its feedback while it changes COBOL, rehearsed on a sample project.
+
+Related: [json](json.md) · [graph-export](graph-export.md) · [lint](lint.md) · [formatter](formatter.md) · [coverage](coverage.md) · [all docs](README.md)
+
 An AI developing COBOL uses `cobaltite` as its feedback: it edits, then reads `check --json` and
 `lint --json` for what is wrong, `format` for the layout, `run --json` and `test --json` for the
 outcome, coverage for what the run executed, and `analyze` for the graph of the database. This
@@ -7,6 +11,10 @@ page is the rehearsal of that loop on a made-up project, Harbor Books, through o
 changes. The project, its generator and the drill are in [tools/ai-loop](../tools/ai-loop/README.md),
 and the numbers below are of [tools/ai-loop/report/report.json](../tools/ai-loop/report/report.json),
 run on main b98159257 with the debug build.
+
+![The AI loop and the incremental index](ai-loop.svg)
+
+The loop: the agent edits the project, reads the exit code and JSON of each command, and queries the graph. `analyze --base` writes only the units whose key differs from the base, and lists them in `changes.json`; the key is explained in [Units, keys and the manifest](graph-export.md#units-keys-and-the-manifest).
 
 **Conclusion.** Every operation of the loop works end to end on the sample: after each change the
 AI gets exit codes, JSON which parses, diagnostics whose IDs, positions and COPY chains are
@@ -208,7 +216,7 @@ reads the binary from disk.
 | `org.jacoco.cli report` of the batch | 0.41 to 0.43 |
 | `coverage jacoco` of the batch | 0.67 to 0.68 |
 | `analyze` (the whole project: 24 units, 3499 lines) | 0.54 to 0.56 |
-| `analyze --base` (the upper layer from the previous phase) | 0.54 to 0.55 |
+| `analyze --base` (measured from the previous phase's full analysis) | 0.54 to 0.55 |
 | `analyze --level control` | 0.55 |
 | `analyze --level summary` | 0.53 to 0.55 |
 | `analyze --program` (one program) | 0.52 to 0.56 |

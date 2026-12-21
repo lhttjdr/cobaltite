@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/native.md`](../native.md) 的翻译，以英文版为准；译自提交 `2bf62d21`。
 
+`cobaltite compile` 如何用 LLVM 生成本机程序，面向修改它的人。
+
+相关：[java](java.md) · [compatibility](compatibility.md) · [todo](../todo.md) · [文档目录](README.md#文档目录)
+
 `cobaltite compile` 用 LLVM 将 COBOL 程序生成本机程序。支持哪些内容见 [compatibility.md](compatibility.md#编译程序)；尚待完成的内容见 [todo.md](../todo.md#compile-programs)。本文面向修改 `crates/cobaltite-llvm` 和 `crates/cobaltite-native` 的人。
 
 ## 用法

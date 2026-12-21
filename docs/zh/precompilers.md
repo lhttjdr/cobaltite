@@ -1,5 +1,9 @@
 # 预编译器、编译器、方言、数据库与子系统
 
+预编译器、编译器、方言、数据库和子系统之间的关系，以及各由哪个设置选择。
+
+相关：[input](input.md) · [cics](cics.md) · [compatibility](compatibility.md) · [文档目录](README.md#文档目录)
+
 方言属于 COBOL 编译器，数据库属于预编译器。每个预编译器只对一种数据库，Micro Focus 的 OpenESQL 除外。编译器和预编译器可以自由组合。Cobaltite 把三者分开设置：`--dialect`、`--sql` 和 `[database]`。子系统取决于产品，而不是方言。
 
 ![预编译器、编译器、方言、数据库与子系统](../precompilers.svg)

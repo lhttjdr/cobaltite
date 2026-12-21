@@ -2,11 +2,19 @@
 
 [English](../ai-loop.md) · 简体中文 · [日本語](../ja/ai-loop.md)
 
+AI 修改 COBOL 时如何把 `cobaltite` 当作反馈，用一个样例项目演练。
+
+相关：[json](json.md) · [graph-export](graph-export.md) · [lint](lint.md) · [formatter](formatter.md) · [coverage](coverage.md) · [文档目录](README.md#文档目录)
+
 AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check --json` 和 `lint --json` 找问题，用
 `format` 排版，用 `run --json` 和 `test --json` 看结果，用覆盖率看运行执行了什么，用 `analyze` 看数据库里的图。
 本页是在一个虚构项目 Harbor Books 上演练这一闭环：AI 改一轮代码。项目、生成器和演练脚本在
 [tools/ai-loop](../../tools/ai-loop/README.md)，下面的数字来自
 [tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json)，在 main b98159257 上用调试版运行。
+
+![AI 开发闭环与增量索引](../ai-loop.svg)
+
+闭环：智能体修改项目，读取每个命令的退出码和 JSON，再查询图。`analyze --base` 只写出键与基础层不同的单元，并在 `changes.json` 中列出；键的组成见[单元、键与清单](graph-export.md#单元键与清单)。
 
 **结论。** 闭环的每个操作在样例上都走通了：每次改动后，AI 都能拿到退出码、可解析的 JSON、ID/位置/复制链齐全的诊断、
 位置带复制链的覆盖率（解释执行、本机编译，以及经 JaCoCo 的 Java，用 `cobaltite coverage jacoco` 映回 COBOL 行），以及只
@@ -160,7 +168,7 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 | 批处理的 `org.jacoco.cli report` | 0.41 到 0.43 |
 | 批处理的 `coverage jacoco` | 0.67 到 0.68 |
 | `analyze`（全量：24 个单元，3499 行） | 0.54 到 0.56 |
-| `analyze --base`（相对上一阶段的上层） | 0.54 到 0.55 |
+| `analyze --base`（以上一阶段的完整分析为基准） | 0.54 到 0.55 |
 | `analyze --level control` | 0.55 |
 | `analyze --level summary` | 0.53 到 0.55 |
 | `analyze --program`（一个程序） | 0.52 到 0.56 |

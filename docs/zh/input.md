@@ -2,7 +2,15 @@
 
 本文是英文版 [`docs/input.md`](../input.md) 的翻译，以英文版为准；译自提交 `5bec3e5e`。
 
+为 `cobaltite run` 描述程序输入的文件（`ACCEPT`、文件、参数、日期、不存在的程序），以及 `EXEC SQL` 如何执行：Pro*COBOL 的规则、真实的 Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL 和 Micro Focus 的指令。
+
+相关：[precompilers](precompilers.md) · [cics](cics.md) · [dli](dli.md) · [communication](communication.md) · [文档目录](README.md#文档目录)
+
 `cobaltite run --input case.toml PROG.cbl` 按一个文件的描述执行程序：`ACCEPT` 得到什么、文件在哪里、程序以什么参数被调用、日期和时间、各开关的初始状态，以及不存在的程序会做什么。
+
+![程序从外部得到的内容](../input-model.svg)
+
+程序从外部使用的每一样东西，都由描述中的一个键来回答。其中有些可以由描述改为交给真实的对象（计算机本身、磁盘上的文件、Oracle 数据库），或交给 Cobaltite 的替身（PL/SQL 解释器、`cobaltite-mcs` 的队列）；给出的源码中已有的程序则直接执行。
 
 **文件中没有说明的内容，一旦程序需要它就是错误。** 不会臆造任何东西。如果应当发生别的情况，文件必须如下所述明确写出。
 

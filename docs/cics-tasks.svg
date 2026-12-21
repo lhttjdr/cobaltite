@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="790" viewBox="0 0 1500 790" role="img" aria-labelledby="title desc">
+  <title id="title">Tasks of EXEC CICS, without a CICS</title>
+  <desc id="desc">A program with EXEC CICS is executed as a task, without a CICS. The table cics of the input description gives what CICS would give: the EIB, the COMMAREA, files, queues, terminal input and more; the described time goes on, and DELAY does not wait. In the task, LINK and XCTL give a program new storage, CALL keeps it; a condition not handled ends the task with its abend, which goes to HANDLE ABEND. Commands which write, send, start or return are written to standard output. Tasks started with START run one at a time after the current task ends, the one due first next, if the description names the program of the transaction and it is among the sources. The CWA and what LOAD gave with HOLD are kept from task to task.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a6580"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9a6a2f"/>
+    </marker>
+    <marker id="arrow-todo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b4bcc4"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif; fill: #24323f; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #12324f; }
+      .layer { font-size: 12px; font-weight: 700; letter-spacing: .08em; fill: #6b7f92; }
+      .name { font-size: 15px; font-weight: 700; fill: #12324f; }
+      .crates { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11.5px; fill: #5b6f82; }
+      .desc { font-size: 12px; fill: #5b6f82; }
+      .foot { font-size: 12px; fill: #6b7f92; }
+      .box { fill: #ffffff; stroke-width: 1.5; rx: 10; }
+      .line { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+      .edge { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow); }
+      .edge-dash { fill: none; stroke: #9a6a2f; stroke-width: 2; stroke-dasharray: 6 5; stroke-linejoin: round; marker-end: url(#arrow-dash); }
+      .label { font-size: 11.5px; fill: #4a6580; }
+      .label-dash { font-size: 11.5px; fill: #8a5d27; }
+      .todo { fill: #f6f7f8; stroke: #b4bcc4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .todo-text { fill: #98a3ae; }
+      .line-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+      .edge-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; marker-end: url(#arrow-todo); }
+      .label-todo { font-size: 11.5px; fill: #98a3ae; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1500" height="790" fill="#ffffff"/>
+
+  <!-- title and legend -->
+  <text x="40" y="48" class="h1">Cobaltite — tasks of EXEC CICS, without a CICS</text>
+  <line x1="1290" y1="42" x2="1330" y2="42" class="edge"/>
+  <text x="1338" y="46" class="label">gives / starts</text>
+
+  <!-- what CICS would give -->
+  <text x="40" y="96" class="layer">INPUT DESCRIPTION</text>
+  <rect x="40" y="110" width="300" height="220" class="box" stroke="#9fb3c6"/>
+  <text x="58" y="138" class="name">The table cics</text>
+  <text x="58" y="160" class="desc">what CICS would give:</text>
+  <text x="58" y="184" class="crates">transaction · terminal · task</text>
+  <text x="58" y="204" class="crates">commarea · aid · cursor</text>
+  <text x="58" y="224" class="crates">files · ts · td</text>
+  <text x="58" y="244" class="crates">input · retrieve · web</text>
+  <text x="58" y="264" class="crates">transactions · load · assign</text>
+  <text x="58" y="284" class="crates">mapsets · conditions · …</text>
+  <text x="58" y="310" class="desc">only what the program uses</text>
+
+  <rect x="40" y="380" width="300" height="90" class="box" stroke="#9fb3c6"/>
+  <text x="58" y="406" class="name">The described time</text>
+  <text x="200" y="406" class="crates">now</text>
+  <text x="58" y="428" class="desc">DELAY does not wait: the time goes on;</text>
+  <text x="58" y="446" class="desc">a started task moves it to when it is due</text>
+
+  <!-- the task -->
+  <rect x="420" y="100" width="660" height="520" rx="14" fill="#f5f8fb" stroke="#9fb3c6" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="440" y="128" class="name">Task</text>
+  <text x="490" y="128" class="desc">one EIB · one task at a time</text>
+
+  <rect x="450" y="150" width="250" height="90" class="box" stroke="#7db884"/>
+  <text x="468" y="176" class="name">First program</text>
+  <text x="468" y="198" class="crates">EIBTRNID · EIBTRMID</text>
+  <text x="468" y="218" class="crates">DFHCOMMAREA · EIBCALEN</text>
+
+  <rect x="800" y="150" width="250" height="60" class="box" stroke="#7db884"/>
+  <text x="818" y="174" class="name">Program by LINK</text>
+  <text x="818" y="196" class="desc">new storage, own EIBCALEN; returns</text>
+  <rect x="800" y="225" width="250" height="60" class="box" stroke="#7db884"/>
+  <text x="818" y="249" class="name">Program by XCTL</text>
+  <text x="818" y="271" class="desc">new storage, in place of the caller</text>
+  <rect x="800" y="300" width="250" height="60" class="box" stroke="#7db884"/>
+  <text x="818" y="324" class="name">Program by CALL</text>
+  <text x="818" y="346" class="desc">keeps its storage, as without CICS</text>
+
+  <rect x="450" y="400" width="600" height="80" class="box" stroke="#d189a2"/>
+  <text x="468" y="426" class="name">Conditions and abends</text>
+  <text x="468" y="448" class="desc">RESP, HANDLE CONDITION of each program; one not handled ends the task with its abend,</text>
+  <text x="468" y="466" class="desc">which goes to HANDLE ABEND of the program, or of those which started it with LINK</text>
+
+  <rect x="450" y="510" width="600" height="80" class="box" stroke="#d8b16e"/>
+  <text x="468" y="536" class="name">End of the task</text>
+  <text x="468" y="558" class="desc">a sync point; the EIB, the TWA and what GETMAIN gave are gone.</text>
+  <text x="468" y="576" class="desc">An abend not handled ends the run, and the tasks still to come with it.</text>
+
+  <!-- out of the task -->
+  <rect x="1160" y="110" width="300" height="90" class="box" stroke="#c97a5e"/>
+  <text x="1178" y="136" class="name">Standard output</text>
+  <text x="1178" y="158" class="desc">each command which writes, sends, starts</text>
+  <text x="1178" y="176" class="desc">or returns, in one line; SEND MAP as a screen</text>
+
+  <rect x="1160" y="250" width="300" height="140" class="box" stroke="#7fa8d4"/>
+  <text x="1178" y="276" class="name">Started tasks</text>
+  <text x="1178" y="300" class="desc">next: the one due first by INTERVAL,</text>
+  <text x="1178" y="318" class="desc">AFTER, TIME or AT; of those due together,</text>
+  <text x="1178" y="336" class="desc">the one started first</text>
+  <text x="1178" y="360" class="desc">CANCEL REQID drops one;</text>
+  <text x="1178" y="378" class="desc">SYNCPOINT ROLLBACK those of START PROTECT</text>
+
+  <rect x="1160" y="440" width="300" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="1178" y="466" class="name">Kept from task to task</text>
+  <text x="1178" y="488" class="desc">the CWA; what LOAD gave with HOLD</text>
+
+  <!-- arrows -->
+  <path d="M 340 220 H 418" class="edge"/>
+  <path d="M 340 425 H 418" class="edge"/>
+  <path d="M 700 195 H 750" class="line"/>
+  <path d="M 750 180 V 330" class="line"/>
+  <path d="M 750 180 H 798" class="edge"/>
+  <path d="M 750 255 H 798" class="edge"/>
+  <path d="M 750 330 H 798" class="edge"/>
+  <path d="M 575 240 V 398" class="edge"/>
+  <path d="M 1080 155 H 1158" class="edge"/>
+  <text x="1090" y="147" class="label">written</text>
+  <path d="M 1080 320 H 1158" class="edge"/>
+  <text x="1090" y="312" class="label">START</text>
+  <path d="M 1080 472 H 1158" class="edge"/>
+  <text x="1090" y="464" class="label">kept</text>
+  <path d="M 1310 390 V 420 H 1480 V 660 H 750 V 622" class="edge"/>
+  <text x="762" y="652" class="label">after this task: the next one, if transactions has its program and it is among the sources; else START is only written</text>
+
+  <!-- footnotes -->
+  <text x="40" y="708" class="foot">The API reference leaves to CICS when and in which order started tasks run: the order above is Cobaltite's own. RETURN TRANSID is only written.</text>
+  <text x="40" y="728" class="foot">Commands and options which are not supported are refused by name before anything runs. Bytes are ASCII or UTF-8 as in the rest of the program, not EBCDIC.</text>
+</svg>

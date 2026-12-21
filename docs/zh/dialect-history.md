@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/dialect-history.md`](../dialect-history.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
+各 COBOL 编译器及其版本的发布时间。
+
+相关：[dialect-versions](dialect-versions.md) · [compatibility](compatibility.md) · [文档目录](README.md#文档目录)
+
 曾有哪些编译器，出现于何时。本文用于判断一个程序或一本手册有多旧，以及哪些版本属于同一时期。它不涉及 Cobaltite 支持什么：那在 [compatibility.md](compatibility.md#方言和版本) 中；版本在严格模式中如何起作用，见 [dialect-versions.md](dialect-versions.md)。
 
 本文于 2026 年 12 月根据公开文档整理而成；[来源](#来源)列于文末。带 `~` 的年份不确定：来源说得含糊，或者只说明了计划。

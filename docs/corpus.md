@@ -1,5 +1,9 @@
 # Programs used for trying things out
 
+The public COBOL repositories on which changes are tried before and after.
+
+Related: [performance](performance.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 Beside the test data of the repository, changes are tried on COBOL programs from
 public repositories: 1393 files are checked before and after a change, and every
 message which is new or gone is looked at. They are not part of this repository;

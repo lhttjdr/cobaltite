@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/performance.md`](../performance.md) 的翻译，以英文版为准。
 
+每项速度和内存优化背后的测量。
+
+相关：[corpus](corpus.md) · [graph-export](graph-export.md) · [文档目录](README.md#文档目录)
+
 本文记录为速度和内存所做改动背后的测量，供以后的改动对照。每一步都是单独的提交，改动前后都测量过，并确认树和输出不变。整个仓库扫描的速度见 [compatibility.md](compatibility.md#源格式和嵌入语言)，图导出的速度见 [graph-export.md](graph-export.md#压缩与速度)。
 
 所有测量都在构建机（128 个 CPU，即 64 个核、每核两个线程）上进行。C6 的内存在 release 构建上测量（heaptrack）；单元测试是 debug 测试二进制。

@@ -2,7 +2,15 @@
 
 この文書は英語版 [`docs/cics.md`](../cics.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
+`cobaltite run` が `EXEC CICS` を持つプログラムを CICS なしでどう実行するかを説明します。
+
+関連：[input](input.md) · [dli](dli.md) · [precompilers](precompilers.md) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
+
 `EXEC CICS` を持つプログラムは、CICS なしで、一つのタスクとして実行されます。それが `START` で開始するタスクも、一つずつ順に実行されます。CICS がプログラムに与えるものは [入力の記述](input.md)のテーブル `cics` に書き、タスクから出ていくものは標準出力に書き出します。記述にないものは、それを名指しするエラーになり、推測で補うことは決してありません。
+
+![CICS なしで実行する EXEC CICS のタスク](../cics-tasks.svg)
+
+タスクのモデル：テーブル `cics` が CICS の与えるものを与え、タスクは一度に一つだけ実行され、書き出し、送信、開始、戻りの内容は標準出力に書かれます。`START` で開始されたタスクはその後に実行され、順序は[時刻とタスク](#時刻とタスク)のとおりです。
 
 ```
 cobaltite run --input inquiry.toml INQUIRY.cbl PRICES.cbl

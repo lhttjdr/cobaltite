@@ -1,5 +1,9 @@
 # Versions of dialects: how it works and where it comes from
 
+How versions of dialects work in the code, and where their rules come from.
+
+Related: [compatibility](compatibility.md) · [dialect-history](dialect-history.md) · [syntax-diagrams](syntax-diagrams.md) · [all docs](README.md)
+
 For those who work on it. What can be chosen is in the [README](../README.md#versions), what is supported in [compatibility.md](compatibility.md). When each version came out is in [dialect-history.md](dialect-history.md).
 
 ## In the code

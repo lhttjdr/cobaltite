@@ -1,5 +1,9 @@
 # Translating to Java: how it works
 
+How COBOL is translated to Java, for those who change `crates/cobaltite-java`.
+
+Related: [native](native.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 For those who change `crates/cobaltite-java`. What is supported is in
 [compatibility.md](compatibility.md#translating-to-java).
 

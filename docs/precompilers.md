@@ -1,5 +1,9 @@
 # Precompiler, compiler, dialect, database and subsystems
 
+How precompiler, compiler, dialect, database and subsystems relate, and which setting chooses each.
+
+Related: [input](input.md) · [cics](cics.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 The dialect belongs to the COBOL compiler, and the database to the precompiler. Each precompiler is for one
 database, except OpenESQL of Micro Focus. Compilers and precompilers combine freely. Cobaltite keeps the three
 apart: `--dialect`, `--sql` and `[database]`. Subsystems depend on their product, not on the dialect.

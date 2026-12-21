@@ -1,5 +1,9 @@
 # Machine-readable output (`--json`)
 
+The JSON output of `check`, `lint`, `run` and `test`, for tools and AI agents.
+
+Related: [graph-export](graph-export.md) · [lint](lint.md) · [ai-loop](ai-loop.md) · [all docs](README.md)
+
 `cobaltite check --json`, `cobaltite lint --json`, `cobaltite run --json` and `cobaltite test --json` write their outcome as
 one JSON document on standard output, for tools and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
 (graph-export.md, "Ids" and "Positions"), so the two can be joined.

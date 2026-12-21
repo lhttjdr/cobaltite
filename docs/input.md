@@ -1,8 +1,16 @@
 # Describing the input of a program
 
+The file that describes the input of a program for `cobaltite run` (`ACCEPT`, files, parameters, the date, missing programs), and how `EXEC SQL` is executed: the rules of Pro*COBOL, a real Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL and the directives of Micro Focus.
+
+Related: [precompilers](precompilers.md) · [cics](cics.md) · [dli](dli.md) · [communication](communication.md) · [all docs](README.md)
+
 `cobaltite run --input case.toml PROG.cbl` executes a program with what a file
 describes: what `ACCEPT` gets, where files are, what the program is called with, the
 date and time, what switches are at first, and what programs do which are not there.
+
+![What a program gets from outside](input-model.svg)
+
+Each thing a program uses from outside is answered by a key of the description. For some the description can choose the real thing instead (the computer, files on disk, an Oracle Database) or a stand-in of Cobaltite (the PL/SQL interpreter, the queues of `cobaltite-mcs`); programs among the given sources are executed.
 
 **What the file does not tell is an error as soon as the program needs it.** Nothing is
 made up. If something else should happen, the file has to say so, as below.

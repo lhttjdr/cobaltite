@@ -1,5 +1,9 @@
 # フォーマッター：`cobaltite format`（設計）
 
+ソース ファイルのレイアウトだけを変える `cobaltite format` の設計です。
+
+関連：[lint](lint.md) · [json](json.md) · [ai-loop](ai-loop.md) · [文書の目次](README.md#文書の目次)
+
 `cobaltite format` は COBOL のソース ファイルのレイアウトだけを変え、ほかは何も変えません。このページはその設計で、最後の節の段階ごとにテストとともに作りました。すべての段階が完了しています。
 
 ## 保証すること

@@ -2,6 +2,10 @@
 
 [English](../evidence.md) · 简体中文 · [日本語](../ja/evidence.md)
 
+在哪里查找过手册和页面，以及每处的结果。
+
+相关：[compatibility](compatibility.md) · [compatibility-notes](compatibility-notes.md) · [todo](../todo.md) · [文档目录](README.md#文档目录)
+
 文档中说某个页面或手册找不到时，这个文件保存查找的记录：查过的文件夹、镜像和 URL，它们的回应，以及查找的时间。结论在 [compatibility.md](compatibility.md) 和 [compatibility-notes.md](compatibility-notes.md) 中；这里的每一节都由它所属的段落链接过来。
 
 <a id="mf-pointer-dereferencing"></a>
