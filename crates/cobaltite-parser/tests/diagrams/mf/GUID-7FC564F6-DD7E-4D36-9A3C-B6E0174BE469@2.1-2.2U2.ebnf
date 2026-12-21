@@ -1,0 +1,12 @@
+id: GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469
+page: GUID-54161CCB-2E3A-48D4-95BB-CDFB4E93930D REWRITE コレクション文 (JVM COBOL)
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-54161CCB-2E3A-48D4-95BB-CDFB4E93930D of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2/html) references GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469-low.png with other bytes than 3.0, the same in all of them, which draws this (2026-12-22); 2.3 draws the image of 3.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+name: identifier-1 | COL1
+name: identifier-2 | ID1
+name: identifier-3 | ID1
+note: identifier-1 is written as the collection of 3.0, identifier-2 and identifier-3 as its items, so that the sentences compare.
+---
+REWRITE identifier-1 FROM identifier-2 KEY identifier-3

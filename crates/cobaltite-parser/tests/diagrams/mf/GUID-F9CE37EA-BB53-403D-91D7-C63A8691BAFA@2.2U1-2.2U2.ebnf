@@ -1,0 +1,14 @@
+id: GUID-F9CE37EA-BB53-403D-91D7-C63A8691BAFA
+page: GUID-0BD5F787-E756-4D9F-9B8D-0EB57B5B8794 STRING 文 (JVM COBOL)
+versions: 2.2U1-2.2U2
+# 2.2 Update 1 and 2: the page GUID-0BD5F787-E756-4D9F-9B8D-0EB57B5B8794 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2/html) references GUID-F9CE37EA-BB53-403D-91D7-C63A8691BAFA-low.png with other bytes than 3.0, the same in both, which draws DELIMITED in every group, as STRING of the Language Reference of 2.1 to 4.0 (GUID-BEC9A678@3.0-4.0); 2.3 draws the image of 3.0 (2026-12-22)
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+before: accepted | 2.1 and 2.2 have no STRING page in the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22/html: GUID-0BD5F787 answers 404, 2026-12-22); STRING is a statement of the Language Reference of 2.1 (GUID-BEC9A678@3.0-4.0 names 2.1), and the page came with 2.2 Update 1, which let STRING, UNSTRING and INSPECT take fields of type string (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79)
+---
+STRING { { identifier-1 | literal-1 } ... DELIMITED [ BY ] { identifier-2 | literal-2 | SIZE } } ...
+  INTO identifier-3
+  [ [ WITH ] POINTER identifier-4 ]
+  [ [ ON ] OVERFLOW imperative-statement-1 ]
+  [ NOT [ ON ] OVERFLOW imperative-statement-2 ]
+  [ END-STRING ]

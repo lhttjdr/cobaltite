@@ -1,0 +1,11 @@
+id: GUID-AB3FF1CF-7C6A-47C9-9BD8-CCB9EF6B3B0A
+page: GUID-3717375E-66F3-4900-A925-69ABB9023891 型, type-specification
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-3717375E-66F3-4900-A925-69ABB9023891 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2/html) references GUID-AB3FF1CF-7C6A-47C9-9BD8-CCB9EF6B3B0A-low.png with other bytes than 3.0, the same in all of them, which draws this (2026-12-22); 2.3 draws the image of 3.0. ATTRIBUTE-ID came with 2.3 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 71).
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: {}
+note: the kinds are drawn in a brace.
+---
+{ class-specification | delegate-specification | enum-specification | interface-specification
+| valuetype-specification }

@@ -1,10 +1,12 @@
 id: GUID-09861D8F-C782-4269-AC06-6F9E2D523E00
 page: GUID-71383C0A-B453-475E-8301-2297DB24B9CB UNSTRING 文 (JVM COBOL)
-versions: 2.3 3.0-12.0
+versions: 2.2U1-2.3 3.0-12.0
 # 2.3: the page GUID-71383C0A-B453-475E-8301-2297DB24B9CB of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-09861D8F-C782-4269-AC06-6F9E2D523E00-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (unstring-mgd_guid-09861d8f-c782-4269-ac06-6f9e_kra1742957240, page vU0EeT5ewemqtyqZnwRlfQ) has the size of the Japanese image of 11.0, with the same syntax
+# 2.2 Update 1 and 2: the page GUID-71383C0A references GUID-09861D8F-…-low.png with other bytes (the same in both), drawn otherwise: [ OR [ ALL ] { identifier-3 | literal-2 } ] ... where 3.0 draws [ { OR [ ALL ] { identifier-3 | literal-2 } } ... ], and BY not underlined; the same syntax (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2/html, 2026-12-22)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+before: accepted | the managed COBOL reference of 2.1 and 2.2 has no page GUID-71383C0A (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22/html answer 404, 2026-12-22); UNSTRING is a statement of the Language Reference of 2.1 (unstring-LR_GUID-A38A015F), and the page came with 2.2 Update 1, which let STRING, UNSTRING and INSPECT take fields of type string (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79)
 ---
 UNSTRING identifier-1
   [ DELIMITED [ BY ] [ ALL ] { identifier-2 | literal-1 } [ { OR [ ALL ] { identifier-3 | literal-2 } } ... ] ]

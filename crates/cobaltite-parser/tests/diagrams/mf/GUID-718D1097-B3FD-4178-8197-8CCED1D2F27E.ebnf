@@ -7,6 +7,7 @@ flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked b
 template: CLASS-ID. C1.
 template: {}
 template: END CLASS C1.
+known: 01 DN1 TS1 CONSTANT . | MF:17 flagged | the CONSTANT keyword came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 01 data-name type-specifier [ STATIC ] [ CONSTANT ] [ VALUE value-expression ] [ INITIALIZE ONLY ]
   [ { PROPERTY [ NO { GET | SET } ] | EVENT } ] [ access-modifier ] [ attribute-clause ] "."

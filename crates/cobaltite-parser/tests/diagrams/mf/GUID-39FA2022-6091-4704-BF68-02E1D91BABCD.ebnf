@@ -14,6 +14,7 @@ known: RETURNING RI1 AS TS1 TS1 | MF:20 accepted | the drawing has an ellipsis a
 known: RETURNING RI1 AS TS1 TS1 | MF:21 accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
 known: RETURNING RI1 AS TS1 TS1 | MF:22 accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
 known: RETURNING RI1 AS TS1 TS1 | MF accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
+before: flagged | the managed COBOL reference of 2.1 and 2.2 has no page GUID-6B8BB4BF (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22/html answer 404, 2026-12-22); specifying parameters in the method signature came with 2.2 Update 1 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79)
 ---
 [ "(" [ { [ { VALUE | REFERENCE | OUTPUT | PARAMS } ] param-name AS type-specifier } ... ] ")" ]
 [ { RETURNING | YIELDING } return-item-name AS type-specifier ... ]
