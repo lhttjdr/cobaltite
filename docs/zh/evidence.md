@@ -1774,18 +1774,19 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - `CALL` 格式 1：`[FOR :host_integer] [:result_hvar =] CALL stored_procedure_name [(parameter, ...)]`。参数是字面量、DECLARE CURSOR（"only with Oracle 8 or later"）或 `[keyword =] :param_hvar [IN | INPUT | INOUT | OUT | OUTPUT]`，INPUT 为 "(default)"。`result_hvar` 是 "A host variable to receive the procedure or function result"（iaq1742951816041）。
   - `CALL` 格式 2，`CALL function_name (parm_list) INTO :result_hvar`，用于 "A *ProCOBOL database function"（iaq1742951816041），不用于 SQL Server。
   - `EXECSP` "is an alternative to the CALL statement and provides backward compatibility with the Rocket Software Embedded SQL Toolkit for Microsoft SQL Server"。参数是字面量或 `[keyword =] :param_hvar [OUT | OUTPUT]`，`WITH RECOMPILE` "Is ignored and has no effect"（gmc1742952483983）。
-  - "If a stored procedure returns one or more result sets, you must first declare it using the DECLARE CURSOR statement"，然后 OPEN 和 FETCH。SQLCODE 100 之后，若还有结果集，`GET NEXT RESULT SET` 给 0，否则给 100（yiw1742952217328、qez1742952484255）。DECLARE CURSOR 接受 "A valid stored procedure call which returns a result set"（vrs1742952484075）。
+  - "If a stored procedure returns one or more result sets, you must first declare it using the DECLARE CURSOR statement"，然后 OPEN 和 FETCH。SQLCODE 100 之后，`GET NEXT RESULT SET` "makes the next result set available"，并且 "If additional result sets are not available, GET NEXT RESULT SET returns an SQLCODE of 100 and sets SQLSTATE to 02000"（qez1742952484255）。还有结果集时给 0，这一点只是隐含的：页面和示例都没有明说（yiw1742952217328、qez1742952484255）。DECLARE CURSOR 接受 "A valid stored procedure call which returns a result set"（vrs1742952484075）。
   - 数组："The stored procedure "sees" one call for each "row" of parameters"（yiw1742952217328）。
   - "stored procedure calls are much less portable between data sources than other OpenESQL statements"（yiw1742952217328）。Net Express 3.0（dbesql.htm，7.12，1998）有同样的列表，含 "Return a result"，以及 "Currently OpenESQL supports only a single result set"。
   - "For this release, OpenESQL was tested with: ... SQL Server 2017, 2019, 2022, and 2025"（txg1742951277566）。
   - 用 COBOL 写的 SQL CLR 存储过程（SPDISPLAY、SQLCLRTRANS 以及 yiw1742952217328 下的其他页面）在 SQL Server 内部的 .NET 中运行。它们不是 T-SQL，不在范围内。
 - **SQL Server 返回什么**（Microsoft Learn，2026-12-22 取到 `reference/microsoft/sql-server-tsql/`，见其 `sources.tsv`；页面 ID 是 URL 中的页面名）：
   - "SQL Server stored procedures have four mechanisms used to return data"：每个 SELECT 一个结果集、输出参数、游标输出参数，以及 "an integer return code"。"Output parameters and return codes are the last items returned to the client by SQL Server; they are not returned to the application until SQLMoreResults returns SQL_NO_DATA." "any Transact-SQL stored procedure that contains an output cursor parameter cannot be called by ODBC applications"（processing-stored-procedure-results，SQL Server Native Client，moniker 为 2017 和 2019）。
-  - RETURN："Stored procedures can return an integer value to a calling procedure or an application"。"If a procedure tries to return a null value (for example, using RETURN @status when @status is NULL), a warning message is generated and a value of 0 is returned"（return-transact-sql）。
+  - RETURN："Stored procedures can return an integer value to a calling procedure or an application"。"If a procedure tries to return a null value (for example, using RETURN @status when @status is NULL), a warning message is generated and a value of 0 is returned"（return-transact-sql）。没有页面给出这个警告带给 OpenESQL 程序的 SQLSTATE 或 SQLCODE，因此解释器拒绝它（见下面的拒绝项）。
   - 消息："PRINT statements cause the SQL statement execution to return SQL_SUCCESS_WITH_INFO, and a subsequent call to SQLGetDiagRec returns a SQLState of 01000. A RAISERROR with a severity of ten or lower behaves the same as PRINT. A RAISERROR with a severity of 11 or higher causes the execute to return SQL_ERROR, and a subsequent call to SQLGetDiagRec returns SQLState 42000."（processing-statements-that-generate-messages，SQL Server Native Client）。结合 OpenESQL 的 SQLSTATE 页面（fne1742952527671），PRINT 即 SQLCODE 1，严重级别 11 以上的 RAISERROR 即 SQLCODE -10000。
   - THROW："When THROW is used to initiate the exception, the severity is always set to 16"；其编号为 50,000 至 2,147,483,647（throw-transact-sql）。带文本的 RAISERROR 引发错误 50000，且 "Severity levels from 20 through 25 are considered fatal. If a fatal severity level is encountered, the client connection is terminated"（raiserror-transact-sql）。
   - TRY...CATCH "catches all execution errors that have a severity higher than 10 that don't close the database connection"，但不捕获同一层级的编译错误和名称解析错误。"Errors trapped by a CATCH block aren't returned to the calling application." ERROR_NUMBER、ERROR_SEVERITY、ERROR_STATE、ERROR_PROCEDURE、ERROR_LINE 和 ERROR_MESSAGE 给出错误（try-catch-transact-sql）。
   - 对数据库执行的语句的错误，驱动给出编号（SQL_DIAG_NATIVE）以及 SQL_DIAG_SS_SEVERITY、SQL_DIAG_SS_MSGSTATE、SQL_DIAG_SS_PROCNAME 和 SQL_DIAG_SS_LINE（SQL Server Native Client 的 sqlgetdiagfield）：这正是 ERROR_* 返回的内容。
+  - 对 2022 和 2025 的推断：上面关于输出参数最后返回、PRINT（01000）、RAISERROR（42000）以及诊断字段的页面都是 SQL Server Native Client 的页面，只有 2017 和 2019 的版本标记。没有找到对 2022 和 2025 说明这些规则的页面，而 OpenESQL 也用这两个版本测试过（txg1742951277566）；它们在那里同样成立，是推断。
   - "A local temporary table created in a stored procedure is dropped automatically when the stored procedure is finished. The table can be referenced by any nested stored procedures executed by the stored procedure that created the table. The table can't be referenced by the process that called the stored procedure that created the table."（create-table-transact-sql）。
   - `SELECT @v = ...`："If the SELECT statement returns more than one value, the variable gets the last value that the query returns. If the SELECT statement returns no rows, the variable keeps its current value."（select-local-variable-transact-sql）。
   - EXECUTE："Exceeding the maximum of 32 nesting levels causes the complete calling chain to fail"；"A parameter isn't part of a transaction"；DEFAULT 给出参数的默认值，没有默认值时出错（execute-transact-sql）。
@@ -1798,30 +1799,33 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 | --- | --- | --- |
 | 2017（`"sqlserver:2017"`） | sql-server-2017 | CONCAT_WS、TRANSLATE、TRIM、STRING_AGG 的 WITHIN GROUP；图表与 MATCH |
 | 2019（`"sqlserver:2019"`） | sql-server-ver15 | APPROX_COUNT_DISTINCT；UTF-8 排序规则；标量 UDF 内联（不改变结果） |
-| 2022（`"sqlserver:2022"`） | sql-server-ver16 | WINDOW 子句、IS [NOT] DISTINCT FROM、DATE_BUCKET、GENERATE_SERIES、FIRST_VALUE 和 LAST_VALUE 的 IGNORE/RESPECT NULLS、ISJSON、JSON_PATH_EXISTS、JSON_OBJECT、JSON_ARRAY、APPROX_PERCENTILE_CONT 和 _DISC、GREATEST、LEAST、STRING_SPLIT、DATETRUNC、LTRIM、RTRIM、TRIM、LEFT_SHIFT、RIGHT_SHIFT、BIT_COUNT、GET_BIT、SET_BIT |
+| 2022（`"sqlserver:2022"`） | sql-server-ver16 | WINDOW 子句、IS [NOT] DISTINCT FROM、DATE_BUCKET、GENERATE_SERIES、FIRST_VALUE 和 LAST_VALUE 的 IGNORE/RESPECT NULLS、ISJSON、JSON_PATH_EXISTS、JSON_OBJECT、JSON_ARRAY、APPROX_PERCENTILE_CONT 和 _DISC、GREATEST、LEAST、DATETRUNC、LEFT_SHIFT、RIGHT_SHIFT、BIT_COUNT、GET_BIT、SET_BIT；已有函数的新参数：STRING_SPLIT 的 `enable_ordinal`、LTRIM 和 RTRIM 的 characters、TRIM 的 LEADING、TRAILING 和 BOTH |
 | 2025（`"sqlserver:2025"`） | sql-server-ver17 | REGEXP_LIKE、_REPLACE、_SUBSTR、_INSTR、_COUNT、_MATCHES、_SPLIT_TO_TABLE；JSON_OBJECTAGG、JSON_ARRAYAGG、json 类型；无长度的 SUBSTRING；DATEADD 的 bigint；UNISTR、PRODUCT、CURRENT_DATE、EDIT_DISTANCE、EDIT_DISTANCE_SIMILARITY、JARO_WINKLER_DISTANCE 和 _SIMILARITY、BASE64_ENCODE 和 _DECODE、`\|\|`；vector 类型与函数 |
+
+2022 的页面把 STRING_SPLIT、LTRIM、RTRIM 和 TRIM 列为新内容，但这些函数更早就有（TRIM 在 2017 一行）。它们的参考页面只把新参数标为 "SQL Server 2022 (16.x) and later"（string-split-transact-sql、ltrim-transact-sql、rtrim-transact-sql、trim-transact-sql，2026-12-22 获取）。版本限制拒绝的是这些参数，而不是函数本身。
 
 - **怎样符合设计**（提议，见 [input.md](input.md#t-sql-解释器)）：
   - 独立的 crate `crates/cobaltite-tsql`，依据 Transact-SQL 参考和 SQL Server 的错误；不是 `cobaltite-plsql` 的一种模式。它共享嵌入式 SQL 的框架：宿主变量、SQLCA、答案。
   - `[database] tsql = "database" | "interpreter" | "mock"`，与 `plsql` 相同：这正是 [通过 ODBC 连接数据库](input.md#通过-odbc-连接数据库) 留待命名的键。`"interpreter"` 需要 `kind = "sqlserver:V"`，V 为 2017、2019、2022、2025 之一；其他 V 或没有 V 时拒绝，并给出列表。
   - 主体从哪里来：程序以 `EXEC SQL` 执行的 `CREATE PROCEDURE`，与 PL/SQL 一样保存在会话中；以及描述文件中列出的 T-SQL 文件（新键 `[database] procedures`）。两者都没有的存储过程，其 `CALL` 在有 `connect` 时交给数据库，没有时拒绝。
   - 主体中的 SQL 语句（SELECT、INSERT、UPDATE、DELETE、MERGE、CREATE TABLE #t、事务）有 `connect` 时交给数据库，没有时交给答案，局部变量作为参数。没有我们自己的 SQL 引擎。
-  - 解释器遵守上述页面的规则：返回状态（NULL 为 0，并有警告）、输出参数只在最后一个结果集之后、SELECT 的结果集按顺序、PRINT 和 RAISERROR 作为诊断并带有其 SQLSTATE、TRY...CATCH 按严重级别、`SELECT @v` 保留最后一行、临时表在其存储过程结束时删除、32 层。
+  - 解释器遵守上述页面的规则：返回状态（RETURN NULL 被拒绝，见下文）、输出参数只在最后一个结果集之后、SELECT 的结果集按顺序、PRINT 和 RAISERROR 作为诊断并带有其 SQLSTATE、TRY...CATCH 按严重级别、`SELECT @v` 保留最后一行、临时表在其存储过程结束时删除、32 层。
   - 它还为索引器提供 COBOL 程序之后存储过程的控制流和数据流（优先级 1），有无数据库都可以。
 - **固定各结论的测试**（名称由实现任务决定；每个测试注明其页面）：
   - `:RC = CALL P(:A IN, :B OUT)` 把返回状态放入 RC，把输出放入 B（iaq1742951816041、return-transact-sql）。
   - `EXECSP P :A, :B OUT` 效果相同；`WITH RECOMPILE` 不改变任何东西（gmc1742952483983）。
-  - `RETURN` NULL 给出 0 和警告（return-transact-sql）。
-  - 在 `DECLARE C CURSOR FOR CALL P` 下，存储过程中有两个 SELECT：FETCH 到 100，`GET NEXT RESULT SET` 给 0，然后是 100 和 `02000`（yiw1742952217328、qez1742952484255）。
+  - `RETURN` NULL 被拒绝，消息写明 return-transact-sql 以及缺少的 SQLSTATE。
+  - 在 `DECLARE C CURSOR FOR CALL P` 下，存储过程中有两个 SELECT：FETCH 到 100，`GET NEXT RESULT SET` 给 0（隐含，见上文），然后是 100 和 `02000`（yiw1742952217328、qez1742952484255）。
   - PRINT 和严重级别 10 的 RAISERROR：SQLSTATE 01000，SQLCODE 1；严重级别 16 的 RAISERROR：42000，SQLCODE -10000，错误 50000（processing-statements-that-generate-messages、fne1742952527671、raiserror-transact-sql）。
   - BEGIN TRY 中的错误转到 CATCH 块，带 ERROR_NUMBER 和 ERROR_MESSAGE；不再次引发错误的 CATCH 给程序 SQLCODE 0（try-catch-transact-sql）。
   - 对多行的 `SELECT @v = col` 保留最后一行，对零行保留旧值（select-local-variable-transact-sql）。
   - 存储过程中建立的 `#t` 在其返回后消失，嵌套的存储过程能看到它（create-table-transact-sql）。
   - 第 33 层嵌套的 EXECUTE 失败（execute-transact-sql）。
-  - 在 `"sqlserver:2019"` 下使用 2022 的函数、在 `"sqlserver:2022"` 下使用 2025 的函数，均被拒绝（各 what's new 页面）。
+  - 在 `"sqlserver:2019"` 下使用 2022 的函数、在 `"sqlserver:2022"` 下使用 2025 的函数，均被拒绝；在 `"sqlserver:2019"` 下使用 STRING_SPLIT 的 `enable_ordinal` 也被拒绝，而不带它的 STRING_SPLIT 照常执行（各 what's new 页面、string-split-transact-sql）。
   - `tsql = "interpreter"` 时，`kind = "sqlserver"` 不带版本或 `"sqlserver:2016"` 被拒绝，并给出版本列表（previous-versions-sql-server、txg1742951277566）。
   - 同样的程序以 `tsql = "database"` 对 SQL Server 运行和用解释器运行，得到相同的 SQLCA、宿主变量和结果集。
 - **一开始就拒绝的，以及原因：**
+  - RETURN NULL：SQL Server 返回 0 并给出警告（return-transact-sql），但没有页面给出这个警告带给程序的 SQLSTATE 或 SQLCODE，也没有说 OpenESQL 是否报告它。
   - 游标输出参数："cannot be called by ODBC applications"（processing-stored-procedure-results）。
   - 以 `DECLARE CURSOR` 调用的存储过程的输出宿主变量：SQL Server 只在最后一个结果集之后才发送它们，而没有 OpenESQL 页面说明何时把它们放进宿主变量（yiw1742952217328 中的 SQL CLR 说明只针对 SQL CLR）。
   - THROW 之后的 SQLSTATE，以及解释器自己引发的错误（除以零、转换）之后的 SQLSTATE：没有页面给出驱动为它们给出的 SQLSTATE。SQLCODE 是 -10000，因为严重级别大于 10，类别既不是 01 也不是 IM（fne1742952527671）。PRINT 和 RAISERROR 的 SQLSTATE 是已知的（见上）。

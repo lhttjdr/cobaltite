@@ -1775,18 +1775,19 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - `CALL` 形式 1：`[FOR :host_integer] [:result_hvar =] CALL stored_procedure_name [(parameter, ...)]`。パラメーターはリテラル、DECLARE CURSOR（"only with Oracle 8 or later"）、または `[keyword =] :param_hvar [IN | INPUT | INOUT | OUT | OUTPUT]` で、INPUT が "(default)" です。`result_hvar` は "A host variable to receive the procedure or function result" です（iaq1742951816041）。
   - `CALL` 形式 2、`CALL function_name (parm_list) INTO :result_hvar` は "A *ProCOBOL database function" 用で（iaq1742951816041）、SQL Server 用ではありません。
   - `EXECSP` は "is an alternative to the CALL statement and provides backward compatibility with the Rocket Software Embedded SQL Toolkit for Microsoft SQL Server" です。パラメーターはリテラルか `[keyword =] :param_hvar [OUT | OUTPUT]` で、`WITH RECOMPILE` は "Is ignored and has no effect" です（gmc1742952483983）。
-  - "If a stored procedure returns one or more result sets, you must first declare it using the DECLARE CURSOR statement"。その後 OPEN と FETCH をします。SQLCODE 100 の後、次の結果セットがあれば `GET NEXT RESULT SET` は 0、なければ 100 を返します（yiw1742952217328、qez1742952484255）。DECLARE CURSOR は "A valid stored procedure call which returns a result set" を取ります（vrs1742952484075）。
+  - "If a stored procedure returns one or more result sets, you must first declare it using the DECLARE CURSOR statement"。その後 OPEN と FETCH をします。SQLCODE 100 の後、`GET NEXT RESULT SET` は "makes the next result set available" で、"If additional result sets are not available, GET NEXT RESULT SET returns an SQLCODE of 100 and sets SQLSTATE to 02000" です（qez1742952484255）。次の結果セットがあるときに 0 を返すことは暗に示されているだけで、ページにも例にも書かれていません（yiw1742952217328、qez1742952484255）。DECLARE CURSOR は "A valid stored procedure call which returns a result set" を取ります（vrs1742952484075）。
   - 配列："The stored procedure "sees" one call for each "row" of parameters"（yiw1742952217328）。
   - "stored procedure calls are much less portable between data sources than other OpenESQL statements"（yiw1742952217328）。Net Express 3.0（dbesql.htm、7.12、1998）にも同じ一覧があり、"Return a result" と "Currently OpenESQL supports only a single result set" があります。
   - "For this release, OpenESQL was tested with: ... SQL Server 2017, 2019, 2022, and 2025"（txg1742951277566）。
   - COBOL で書いた SQL CLR ストアド プロシージャ（SPDISPLAY、SQLCLRTRANS など yiw1742952217328 の下のページ）は SQL Server の中の .NET で動きます。T-SQL ではないので対象外です。
 - **SQL Server が返すもの**（Microsoft Learn、2026-12-22 に `reference/microsoft/sql-server-tsql/` に取得、`sources.tsv` を参照。ページ ID は URL の中のページ名）：
   - "SQL Server stored procedures have four mechanisms used to return data"：SELECT ごとの結果セット、出力パラメーター、カーソルの出力パラメーター、"an integer return code" です。"Output parameters and return codes are the last items returned to the client by SQL Server; they are not returned to the application until SQLMoreResults returns SQL_NO_DATA." "any Transact-SQL stored procedure that contains an output cursor parameter cannot be called by ODBC applications"（processing-stored-procedure-results、SQL Server Native Client、moniker は 2017 と 2019）。
-  - RETURN："Stored procedures can return an integer value to a calling procedure or an application"。"If a procedure tries to return a null value (for example, using RETURN @status when @status is NULL), a warning message is generated and a value of 0 is returned"（return-transact-sql）。
+  - RETURN："Stored procedures can return an integer value to a calling procedure or an application"。"If a procedure tries to return a null value (for example, using RETURN @status when @status is NULL), a warning message is generated and a value of 0 is returned"（return-transact-sql）。この警告が OpenESQL のプログラムにどの SQLSTATE や SQLCODE をもたらすかを示すページはないため、インタープリターは拒否します（下の拒否するものを参照）。
   - メッセージ："PRINT statements cause the SQL statement execution to return SQL_SUCCESS_WITH_INFO, and a subsequent call to SQLGetDiagRec returns a SQLState of 01000. A RAISERROR with a severity of ten or lower behaves the same as PRINT. A RAISERROR with a severity of 11 or higher causes the execute to return SQL_ERROR, and a subsequent call to SQLGetDiagRec returns SQLState 42000."（processing-statements-that-generate-messages、SQL Server Native Client）。OpenESQL の SQLSTATE のページ（fne1742952527671）と合わせると、PRINT は SQLCODE 1、重大度 11 以上の RAISERROR は SQLCODE -10000 です。
   - THROW："When THROW is used to initiate the exception, the severity is always set to 16"。番号は 50,000 から 2,147,483,647 です（throw-transact-sql）。テキストを渡した RAISERROR はエラー 50000 を起こし、"Severity levels from 20 through 25 are considered fatal. If a fatal severity level is encountered, the client connection is terminated" です（raiserror-transact-sql）。
   - TRY...CATCH は "catches all execution errors that have a severity higher than 10 that don't close the database connection" ですが、同じレベルのコンパイル エラーと名前解決のエラーは捕まえません。"Errors trapped by a CATCH block aren't returned to the calling application." ERROR_NUMBER、ERROR_SEVERITY、ERROR_STATE、ERROR_PROCEDURE、ERROR_LINE、ERROR_MESSAGE がエラーを返します（try-catch-transact-sql）。
   - データベースが実行した文のエラーには、ドライバーが番号（SQL_DIAG_NATIVE）と SQL_DIAG_SS_SEVERITY、SQL_DIAG_SS_MSGSTATE、SQL_DIAG_SS_PROCNAME、SQL_DIAG_SS_LINE を返します（SQL Server Native Client の sqlgetdiagfield）。これが ERROR_* の返すものです。
+  - 2022 と 2025 についての推論：出力パラメーターが最後に返ること、PRINT（01000）、RAISERROR（42000）、診断フィールドについての上のページは SQL Server Native Client のページで、版の指定は 2017 と 2019 だけです。OpenESQL は 2022 と 2025 でもテストされていますが（txg1742951277566）、この二つの版についてこれらの規則を述べたページは見つかりませんでした。そこでも成り立つというのは推論です。
   - "A local temporary table created in a stored procedure is dropped automatically when the stored procedure is finished. The table can be referenced by any nested stored procedures executed by the stored procedure that created the table. The table can't be referenced by the process that called the stored procedure that created the table."（create-table-transact-sql）。
   - `SELECT @v = ...`："If the SELECT statement returns more than one value, the variable gets the last value that the query returns. If the SELECT statement returns no rows, the variable keeps its current value."（select-local-variable-transact-sql）。
   - EXECUTE："Exceeding the maximum of 32 nesting levels causes the complete calling chain to fail"。"A parameter isn't part of a transaction"。DEFAULT はパラメーターの既定値を渡し、既定値がなければエラーです（execute-transact-sql）。
@@ -1799,30 +1800,33 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 | --- | --- | --- |
 | 2017（`"sqlserver:2017"`） | sql-server-2017 | CONCAT_WS、TRANSLATE、TRIM、STRING_AGG の WITHIN GROUP。グラフ テーブルと MATCH |
 | 2019（`"sqlserver:2019"`） | sql-server-ver15 | APPROX_COUNT_DISTINCT。UTF-8 の照合順序。スカラー UDF のインライン化（結果は変わらない） |
-| 2022（`"sqlserver:2022"`） | sql-server-ver16 | WINDOW 句、IS [NOT] DISTINCT FROM、DATE_BUCKET、GENERATE_SERIES、FIRST_VALUE と LAST_VALUE の IGNORE/RESPECT NULLS、ISJSON、JSON_PATH_EXISTS、JSON_OBJECT、JSON_ARRAY、APPROX_PERCENTILE_CONT と _DISC、GREATEST、LEAST、STRING_SPLIT、DATETRUNC、LTRIM、RTRIM、TRIM、LEFT_SHIFT、RIGHT_SHIFT、BIT_COUNT、GET_BIT、SET_BIT |
+| 2022（`"sqlserver:2022"`） | sql-server-ver16 | WINDOW 句、IS [NOT] DISTINCT FROM、DATE_BUCKET、GENERATE_SERIES、FIRST_VALUE と LAST_VALUE の IGNORE/RESPECT NULLS、ISJSON、JSON_PATH_EXISTS、JSON_OBJECT、JSON_ARRAY、APPROX_PERCENTILE_CONT と _DISC、GREATEST、LEAST、DATETRUNC、LEFT_SHIFT、RIGHT_SHIFT、BIT_COUNT、GET_BIT、SET_BIT。既存の関数の新しい引数：STRING_SPLIT の `enable_ordinal`、LTRIM と RTRIM の characters、TRIM の LEADING、TRAILING、BOTH |
 | 2025（`"sqlserver:2025"`） | sql-server-ver17 | REGEXP_LIKE、_REPLACE、_SUBSTR、_INSTR、_COUNT、_MATCHES、_SPLIT_TO_TABLE。JSON_OBJECTAGG、JSON_ARRAYAGG、json 型。長さなしの SUBSTRING。DATEADD の bigint。UNISTR、PRODUCT、CURRENT_DATE、EDIT_DISTANCE、EDIT_DISTANCE_SIMILARITY、JARO_WINKLER_DISTANCE と _SIMILARITY、BASE64_ENCODE と _DECODE、`\|\|`。vector 型と関数 |
+
+2022 のページは STRING_SPLIT、LTRIM、RTRIM、TRIM を新機能に挙げていますが、関数そのものはそれ以前からあります（TRIM は 2017 の行）。それぞれのリファレンスのページが "SQL Server 2022 (16.x) and later" としているのは新しい引数だけです（string-split-transact-sql、ltrim-transact-sql、rtrim-transact-sql、trim-transact-sql、2026-12-22 に取得）。版による制限が拒否するのはこれらの引数で、関数ではありません。
 
 - **設計への収まり方**（提案。[input.md](input.md#t-sql-インタープリター) のとおり）：
   - 独自の crate `crates/cobaltite-tsql` で、Transact-SQL リファレンスと SQL Server のエラーに従います。`cobaltite-plsql` のモードではありません。埋め込み SQL の枠組み（ホスト変数、SQLCA、回答）は共有します。
   - `[database] tsql = "database" | "interpreter" | "mock"`。`plsql` と同じです。[ODBC を通したデータベース](input.md#odbc-を通したデータベース) が名前を後回しにしているキーです。`"interpreter"` には `kind = "sqlserver:V"` が要り、V は 2017、2019、2022、2025 のどれかです。それ以外の V、または V なしは、一覧を添えて拒否します。
   - 本体の出どころ：プログラムが `EXEC SQL` で実行する `CREATE PROCEDURE`（PL/SQL と同じくセッションに保持）と、記述ファイルに挙げた T-SQL のファイル（新しいキー `[database] procedures`）です。どちらにもないプロシージャの `CALL` は、`connect` があればデータベースに渡し、なければ拒否します。
   - 本体の SQL 文（SELECT、INSERT、UPDATE、DELETE、MERGE、CREATE TABLE #t、トランザクション）は、`connect` があればデータベースに、なければ回答に渡し、ローカル変数はパラメーターにします。自前の SQL エンジンはありません。
-  - インタープリターは上のページの規則を守ります。戻り状態（NULL は 0 と警告）、出力パラメーターは最後の結果セットの後、SELECT の結果セットは順に、PRINT と RAISERROR は SQLSTATE 付きの診断として、TRY...CATCH は重大度で、`SELECT @v` は最後の行を保持、一時テーブルはそのプロシージャの終わりに削除、32 レベルです。
+  - インタープリターは上のページの規則を守ります。戻り状態（NULL の RETURN は拒否、下記）、出力パラメーターは最後の結果セットの後、SELECT の結果セットは順に、PRINT と RAISERROR は SQLSTATE 付きの診断として、TRY...CATCH は重大度で、`SELECT @v` は最後の行を保持、一時テーブルはそのプロシージャの終わりに削除、32 レベルです。
   - インデクサーには、COBOL プログラムの先にあるプロシージャの制御フローとデータ フローも渡せます（優先度 1）。データベースがあってもなくても同じです。
 - **各結論を固定するテスト**（名前は実装タスクが決めます。各テストはページを名指しします）：
   - `:RC = CALL P(:A IN, :B OUT)` は戻り状態を RC に、出力を B に入れる（iaq1742951816041、return-transact-sql）。
   - `EXECSP P :A, :B OUT` も同じ。`WITH RECOMPILE` は何も変えない（gmc1742952483983）。
-  - NULL の `RETURN` は 0 と警告になる（return-transact-sql）。
-  - `DECLARE C CURSOR FOR CALL P` で、プロシージャに SELECT が二つ：FETCH が 100 まで、`GET NEXT RESULT SET` が 0、その後 100 と `02000`（yiw1742952217328、qez1742952484255）。
+  - NULL の `RETURN` は拒否され、メッセージは return-transact-sql と欠けている SQLSTATE を名指しする。
+  - `DECLARE C CURSOR FOR CALL P` で、プロシージャに SELECT が二つ：FETCH が 100 まで、`GET NEXT RESULT SET` が 0（暗示、上記を参照）、その後 100 と `02000`（yiw1742952217328、qez1742952484255）。
   - PRINT と重大度 10 の RAISERROR：SQLSTATE 01000、SQLCODE 1。重大度 16 の RAISERROR：42000、SQLCODE -10000、エラー 50000（processing-statements-that-generate-messages、fne1742952527671、raiserror-transact-sql）。
   - BEGIN TRY の中のエラーは ERROR_NUMBER と ERROR_MESSAGE を持って CATCH ブロックへ行く。エラーを起こし直さない CATCH ならプログラムは SQLCODE 0（try-catch-transact-sql）。
   - 複数行に対する `SELECT @v = col` は最後の値、0 行なら元の値を保つ（select-local-variable-transact-sql）。
   - プロシージャで作った `#t` は戻った後にはなく、入れ子のプロシージャからは見える（create-table-transact-sql）。
   - 33 段目の入れ子の EXECUTE は失敗する（execute-transact-sql）。
-  - `"sqlserver:2019"` で 2022 の関数、`"sqlserver:2022"` で 2025 の関数を使うと拒否（各 what's new のページ）。
+  - `"sqlserver:2019"` で 2022 の関数、`"sqlserver:2022"` で 2025 の関数を使うと拒否。`"sqlserver:2019"` での STRING_SPLIT の `enable_ordinal` も拒否し、それなしの STRING_SPLIT は実行する（各 what's new のページ、string-split-transact-sql）。
   - `tsql = "interpreter"` で、版なしの `kind = "sqlserver"` や `"sqlserver:2016"` は版の一覧を添えて拒否（previous-versions-sql-server、txg1742951277566）。
   - 同じプログラムを `tsql = "database"` で SQL Server に対して動かした場合とインタープリターで動かした場合で、SQLCA、ホスト変数、結果セットが同じになる。
 - **最初から拒否するものと理由：**
+  - NULL の RETURN：SQL Server は警告とともに 0 を返しますが（return-transact-sql）、その警告がプログラムにどの SQLSTATE や SQLCODE をもたらすか、OpenESQL がそもそも報告するかを示すページはありません。
   - カーソルの出力パラメーター："cannot be called by ODBC applications"（processing-stored-procedure-results）。
   - `DECLARE CURSOR` で呼んだプロシージャの出力ホスト変数：SQL Server は最後の結果セットの後にしか送らず、OpenESQL がいつホスト変数に入れるかを書いたページがありません（yiw1742952217328 の SQL CLR の注意は SQL CLR だけのものです）。
   - THROW の後の SQLSTATE と、インタープリター自身が起こすエラー（ゼロ除算、変換）の後の SQLSTATE：ドライバーがそれらに返す SQLSTATE を示すページがありません。SQLCODE は -10000 です。重大度が 10 より大きいので、クラスは 01 でも IM でもないからです（fne1742952527671）。PRINT と RAISERROR の SQLSTATE はわかっています（上）。
