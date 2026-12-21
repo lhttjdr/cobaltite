@@ -4454,7 +4454,6 @@ fn arithmetic(op: Binary, x: Value, y: Value, at: Pos) -> Done<Value> {
                 Err(Arithmetic::Overflow) => Err(raised(1426, "ORA-01426: numeric overflow", at)),
                 Err(Arithmetic::DivideByZero) => Err(raised(1476, "ORA-01476: divisor is equal to zero", at)),
                 Err(Arithmetic::Invalid) => Err(value_error(None, at)),
-                Err(Arithmetic::FractionalExponent) => Err(not_yet("** with an exponent which is no integer (Oracle computes it by exp and ln; docs/evidence.md)")),
             }
         }
     }

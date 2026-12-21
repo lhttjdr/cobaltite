@@ -10,6 +10,8 @@
 
 use regex::{Regex, RegexBuilder};
 
+use crate::math;
+
 use super::*;
 use crate::datetime::{days_from_civil, days_in_month, DateTime};
 
@@ -47,6 +49,20 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("TRUNC", 1, Some(2)),
     ("POWER", 2, Some(2)),
     ("REMAINDER", 2, Some(2)),
+    ("SQRT", 1, Some(1)),
+    ("EXP", 1, Some(1)),
+    ("LN", 1, Some(1)),
+    ("LOG", 2, Some(2)),
+    ("SIN", 1, Some(1)),
+    ("COS", 1, Some(1)),
+    ("TAN", 1, Some(1)),
+    ("ASIN", 1, Some(1)),
+    ("ACOS", 1, Some(1)),
+    ("ATAN", 1, Some(1)),
+    ("ATAN2", 2, Some(2)),
+    ("SINH", 1, Some(1)),
+    ("COSH", 1, Some(1)),
+    ("TANH", 1, Some(1)),
     ("BITAND", 2, Some(2)),
     ("REVERSE", 1, Some(1)),
     ("ASCIISTR", 1, Some(1)),
@@ -76,10 +92,13 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
 
 
 /// The functions of SQL which a block may name only in a statement of SQL (LR 23, ch. 2, "SQL
-/// Functions in PL/SQL Expressions"): PLS-00204 (measured: DECODE, DUMP).
+/// Functions in PL/SQL Expressions"): PLS-00204 (measured: DECODE, DUMP). The others of the list
+/// there are not known to the PL/SQL compiler of Oracle Database Free 23.26.4 at all, which says
+/// PLS-00201 "identifier 'X' must be declared" (measured: BIN_TO_NUM, LNNVL, SYS_CONNECT_BY_PATH,
+/// WIDTH_BUCKET, COLLATION, NLS_COLLATION_ID, NLS_COLLATION_NAME).
 pub(super) fn sql_only(name: &[Name]) -> Option<&'static str> {
     match name {
-        [one] => ["DECODE", "DUMP", "BIN_TO_NUM", "LNNVL", "SYS_CONNECT_BY_PATH", "WIDTH_BUCKET", "COLLATION", "NLS_COLLATION_ID", "NLS_COLLATION_NAME"].iter().copied().find(|f| *f == one.text),
+        [one] => ["DECODE", "DUMP"].iter().copied().find(|f| *f == one.text),
         _ => None,
     }
 }
@@ -107,7 +126,7 @@ pub(super) fn is_function(m: &Machine, name: &[Name]) -> bool {
 pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<Family> {
     let (f, ..) = function(m, name)?;
     match *f {
-        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" => Some(Family::Number),
+        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" => Some(Family::Number),
         "REGEXP_LIKE" => Some(Family::Boolean),
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" => Some(Family::Datetime),
         // ROUND and TRUNC of a date are a DATE, of a number a number.
@@ -132,12 +151,17 @@ pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<St
 /// Whether an argument of a function takes a value of a family. A date is a DATE, a TIMESTAMP or a
 /// text, and a number a number or a text (measured: ADD_MONTHS(1, 1), ADD_MONTHS(SYSDATE, SYSDATE),
 /// ADD_MONTHS(SYSDATE, INTERVAL '1' DAY), LAST_DAY(1), MONTHS_BETWEEN(SYSDATE, 1) and NEXT_DAY(1,
-/// 'MON') are PLS-00306); the others take any but BOOLEAN, which they convert to text where they
-/// run (measured: NEXT_DAY(SYSDATE, SYSDATE) is ORA-01846, ROUND(SYSDATE, SYSDATE) ORA-01821).
+/// 'MON') are PLS-00306). A numeric function takes a number or a text, not a DATE
+/// (measured: SQRT(DATE '2020-01-01') is PLS-00306); the others take any but BOOLEAN, which they
+/// convert to text where they run (measured: NEXT_DAY(SYSDATE, SYSDATE) is ORA-01846,
+/// ROUND(SYSDATE, SYSDATE) ORA-01821).
 fn takes(f: &str, i: usize, family: Family) -> bool {
     match (f, i) {
         ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
         ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
+        ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "REMAINDER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH", _) => {
+            matches!(family, Family::Number | Family::Text)
+        }
         _ => family != Family::Boolean,
     }
 }
@@ -328,9 +352,86 @@ impl Machine<'_> {
                 if m.cmp(&Number::ZERO).is_eq() {
                     return Err(value_error(None, at));
                 }
-                let q = n.div(&m).map_err(|_| value_error(None, at))?.round_scale(0);
+                // REMAINDER is n - m*N, N the nearest integer to n/m, an x.5 to the even one
+                // (SQL Language Reference 23, REMAINDER; measured: REMAINDER(5, 2) is 1,
+                // REMAINDER(7, 2) is -1, REMAINDER(-5, 2) is -1).
+                let rest = n.modulo(&m).map_err(|_| value_error(None, at))?;
+                let exact = n.sub(&rest).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                let q0 = exact.div(&m).map_err(|_| value_error(None, at))?;
+                let abs = |x: &Number| if x.is_negative() { x.negated() } else { x.clone() };
+                let two = Number::from_i32(2);
+                let twice = abs(&rest).mul(&two).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                let odd = q0.modulo(&two).map_err(|_| value_error(None, at)).is_ok_and(|r| !r.is_zero());
+                let bump = match twice.cmp(&abs(&m)) {
+                    std::cmp::Ordering::Greater => true,
+                    std::cmp::Ordering::Equal => odd,
+                    std::cmp::Ordering::Less => false,
+                };
+                let q = if bump {
+                    let step = if n.is_negative() != m.is_negative() { Number::from_i32(-1) } else { Number::from_i32(1) };
+                    q0.add(&step).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?
+                } else {
+                    q0
+                };
                 let prod = m.mul(&q).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
                 n.sub(&prod).map(Value::Number).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))
+            }
+            "SQRT" => {
+                let n = number(&v[0], at)?;
+                // Measured: SQRT(-1) in PL/SQL is ORA-06502; in SQL it is ORA-01428.
+                if n.is_negative() {
+                    return Err(value_error(None, at));
+                }
+                math_value(math::sqrt(&n), at)
+            }
+            "EXP" => {
+                let n = number(&v[0], at)?;
+                math_value(math::exp(&n), at)
+            }
+            "LN" => {
+                let n = number(&v[0], at)?;
+                if n.is_negative() || n.is_zero() {
+                    return Err(value_error(None, at));
+                }
+                math_value(math::ln(&n), at)
+            }
+            "LOG" => {
+                let (base, n) = (number(&v[0], at)?, number(&v[1], at)?);
+                if base.is_negative() || base.is_zero() || base.cmp(&Number::from_i32(1)).is_eq() || n.is_negative() || n.is_zero() {
+                    return Err(value_error(None, at));
+                }
+                math_value(math::log(&base, &n), at)
+            }
+            "SIN" | "COS" | "TAN" | "ATAN" | "SINH" | "COSH" | "TANH" => {
+                let n = number(&v[0], at)?;
+                let r = match f {
+                    "SIN" => math::sin(&n),
+                    "COS" => math::cos(&n),
+                    "TAN" => math::tan(&n),
+                    "ATAN" => math::atan(&n),
+                    "SINH" => math::sinh(&n),
+                    "COSH" => math::cosh(&n),
+                    _ => math::tanh(&n),
+                };
+                math_value(r, at)
+            }
+            "ASIN" | "ACOS" => {
+                let n = number(&v[0], at)?;
+                let one = Number::from_i32(1);
+                // Measured: the PL/SQL package STANDARD raises ORA-06502 of line 309 (ASIN) and
+                // 303 (ACOS) for a value out of -1 to 1; SQL gives ORA-01428.
+                if n.cmp(&one) == std::cmp::Ordering::Greater || n.cmp(&one.negated()) == std::cmp::Ordering::Less {
+                    return Err(standard_error(if f == "ASIN" { 309 } else { 303 }));
+                }
+                math_value(if f == "ASIN" { math::asin(&n) } else { math::acos(&n) }, at)
+            }
+            "ATAN2" => {
+                let (y, x) = (number(&v[0], at)?, number(&v[1], at)?);
+                if y.is_zero() && x.is_zero() {
+                    // Measured: atan2(0, 0) is ORA-06502 of line 315 of the package STANDARD.
+                    return Err(standard_error(315));
+                }
+                math_value(math::atan2(&y, &x), at)
             }
             "BITAND" => {
                 // Measured: the arguments are cut toward zero; negative ones as two's complement.
@@ -401,9 +502,8 @@ impl Machine<'_> {
                 let (a, b) = (number(&v[0], at)?, number(&v[1], at)?);
                 match a.pow(&b) {
                     Ok(n) => Ok(Value::Number(n)),
-                    // Measured: POWER(0, -1) is ORA-06502.
-                    Err(Arithmetic::FractionalExponent) => Err(not_yet("POWER with an exponent which is no integer (Oracle computes it by exp and ln; docs/evidence.md)")),
-                    Err(Arithmetic::Overflow) => Err(raised(1426, "ORA-01426: numeric overflow", at)),
+                    // Measured: POWER(0, -1) and POWER(10, 127) are ORA-06502 in PL/SQL (SQL
+                    // gives ORA-01426 for POWER(10, 127)).
                     Err(_) => Err(value_error(None, at)),
                 }
             }
@@ -446,6 +546,26 @@ impl Machine<'_> {
         }
         Ok(best)
     }
+}
+
+/// The result of a function of `math` as a value: a result of 1.0 x 10^126 or more is
+/// ORA-01426, numeric overflow (SQL Language Reference 23, "NUMBER Data Type", 2-12; Oracle
+/// Database Free 23.26.4 gives a corrupted value in PL/SQL, docs/evidence.md, "A result of
+/// 1.0 x 10^126 or more"), and what else is ORA-06502.
+fn math_value(r: Result<Number, Arithmetic>, at: Pos) -> Done<Value> {
+    match r {
+        Ok(n) => Ok(Value::Number(n)),
+        Err(Arithmetic::Overflow) => Err(raised(1426, "ORA-01426: numeric overflow", at)),
+        Err(_) => Err(value_error(None, at)),
+    }
+}
+
+/// ORA-06502 raised by a function of the PL/SQL package STANDARD, which has the line of the
+/// package body in its error stack (measured: ASIN line 309, ACOS line 303, ATAN2 line 315).
+fn standard_error(line: u32) -> Stop {
+    let mut r = Raised::new(6502, "ORA-06502: PL/SQL: value or conversion error".into());
+    r.lines.push(Trace::Package("SYS.STANDARD", line));
+    Stop::Raised(r)
 }
 
 impl Machine<'_> {

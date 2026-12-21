@@ -316,7 +316,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 ### `**` 的溢出和分数指数
 
 - 实测：溢出的 `X ** E`（2**1000、10**127、10**126）、`0**-1`、`(-1)**0.5` 报 ORA-06502 PL/SQL: value or conversion error。`2**-1` 和 `2**2**3` 不能编译（PLS-00103）：指数位置只能是一个 primary。
-- 分数指数用 exp 和 ln 算，不保证末位正确舍入：2**0.5 = 1.41421356237309504880168872420969807855（2 的平方根是 ...7857），4**0.5 = 1.999...99，9**0.5 = 3.000...01。没有手册写算法，所以解释器目前拒绝分数指数。
+- 分数指数用 exp 和 ln 算，不保证末位正确舍入：Oracle 的 2**0.5 为 1.41421356237309504880168872420969807855（2 的平方根是 ...7857），4**0.5 为 1.999...99，9**0.5 为 3.000...01。解释器用 220 位十进制数字计算 exp 和 ln，并舍入到 NUMBER（2**0.5 为 ...7857，4**0.5 为 2，9**0.5 为 3，在手册的精度以内）；用例舍入到小数点后 30 位（docs/evidence.md，"PL/SQL：数值和数学函数"）。
 - 整数指数用平方乘法，每次乘积舍入到 20 对百进制数字。
 
 ### 只有实测依据的规则
@@ -439,11 +439,11 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **结果类型。** CHAR 参数得到 VARCHAR2，与 STANDARD 包的声明一致；但 COALESCE 和 NULLIF 原样返回参数：对 `C CHAR(5) := 'ab'`，`UPPER(C) = 'AB'` 和 `NVL(C, 'x') = 'ab'` 为 FALSE，`COALESCE(C, 'x') = 'ab'` 为 TRUE。
 - **位置和长度四舍五入：** `SUBSTR('hello', 1.7, 2.9)` 是 `ell`，`LPAD('ab', 2.9)` 是 ` ab`，`ROUND(2.567, 1.9)` 是 2.57。
 - **不需要的参数不做转换：** `NVL(1, 'x')` 和 `COALESCE(1, 'a')` 都是 1。
-- **REMAINDER 和 BITAND。** REMAINDER 是 n - m*ROUND(n/m)，商按远离零的方向四舍五入：`REMAINDER(11, 4)` 是 -1，`REMAINDER(11, 5)` 是 1，`REMAINDER(5.5, 2)` 是 -.5。在 PL/SQL 表达式中除数为零是 ORA-06502，不带详细信息（实测 `REMAINDER(11, 0)`），而不是 ORA-01476。BITAND 把参数向零截断，负数按二进制补码：`BITAND(1.9, 2)` 是 0，`BITAND(-1, 5)` 是 5，`BITAND(-1, -5)` 是 -5。
+- **REMAINDER 和 BITAND。** REMAINDER 是 n - m*N，N 是最接近 n/m 的整数，恰好一半时取偶数：`REMAINDER(11, 4)` 是 -1，`REMAINDER(11, 5)` 是 1，`REMAINDER(5.5, 2)` 是 -.5，而 `REMAINDER(5, 2)` 是 1，`REMAINDER(7, 2)` 是 -1，`REMAINDER(-5, 2)` 是 -1。在 PL/SQL 表达式中除数为零是 ORA-06502，不带详细信息（实测 `REMAINDER(11, 0)`），而不是 ORA-01476。BITAND 把参数向零截断，负数按二进制补码：`BITAND(1.9, 2)` 是 0，`BITAND(-1, 5)` 是 5，`BITAND(-1, -5)` 是 -5。
 - **ASCIISTR 和 UNISTR。** ASCIISTR 把 ASCII 以外的字符写成反斜杠加四个大写十六进制数字，对应它的 UTF-16 单元（`ASCIISTR('aé日')` 是 `a\00E9\65E5`）；UNISTR 读回它们，`\\` 是一个反斜杠。
 - **字节、字符、UTF-16 单元和码点。** 数据库字符集是 AL32UTF8，NCHAR 是 AL16UTF16：`LENGTHB('é日a')` 是 6，LENGTHC、LENGTH2 和 LENGTH4 是 3。SUBSTRB 和 INSTRB 按字节计，SUBSTRC 和 INSTRC 按字符，SUBSTR2 和 INSTR2 按 UTF-16 单元，SUBSTR4 和 INSTR4 按码点；位置和长度与其余函数一样四舍五入（`SUBSTR2('é日a', 2.9, 1.2)` 是 `a`）。
 - **REVERSE** 是 SQL 函数，但 Oracle Database Free 23.26.4 的 PL/SQL 编译器不认识它：PL/SQL 表达式中的 `REVERSE('abc')` 在名字处报 PLS-00201 "identifier 'REVERSE' must be declared"。
-- **只能用于 SQL 的函数。** DECODE、DUMP 以及 "SQL Functions in PL/SQL Expressions" 中列出的其他函数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）在函数名处报 PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"，语句处报 "Statement ignored"。
+- **只能用于 SQL 的函数。** "SQL Functions in PL/SQL Expressions" 中列出的 DECODE 和 DUMP 在函数名处报 PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"，语句处报 "Statement ignored"。该列表中的其他函数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）不为 Oracle Database Free 23.26.4 的 PL/SQL 编译器所知：与 REVERSE 一样，都在函数名处报 PLS-00201。
 - **正则表达式函数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR 和 REGEXP_REPLACE。
   - REGEXP_LIKE 在 PL/SQL 表达式中是 BOOLEAN；匹配采用最左优先，与 Oracle 一致（`REGEXP_SUBSTR('abc', 'b|bc')` 是 `b`）。接受匹配参数 i、c、n、m 和 x；其他字母或本引擎不接受的模式会被拒绝。
   - 参数为 NULL 时结果为 NULL，但 REGEXP_REPLACE 的 NULL 模式返回源文本，NULL 替换删去匹配。位置或出现次数小于 1 是 ORA-01428 "Argument N is out of range."，在调用的行，带 Help 行；返回选项或子表达式超出范围也一样。
@@ -453,7 +453,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（数学函数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB 等；日期函数见下一节）。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB 等；数值和数学函数在下一节，日期函数再下一节）。
+
+<a id="plsql-math-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的数值和数学函数
+
+解释器遵循 SQL Language Reference 23 第 7 章 "Single-Row Functions" 的 "Numeric Functions"：ABS、CEIL、FLOOR、MOD、REMAINDER、POWER、ROUND、SIGN、TRUNC、SQRT、EXP、LN、LOG、GREATEST、LEAST、SIN、COS、TAN、ASIN、ACOS、ATAN、ATAN2、SINH、COSH 和 TANH（以及 LR 23 第 2 章 "SQL Functions in PL/SQL Expressions"）。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/arithmetic_functions.toml、functions.toml、number.toml 和 sql_functions_more.toml。
+
+- **精度。** 手册给出多数数值函数 38 位十进制数字，超越函数（COS、COSH、EXP、LN、LOG、SIN、SINH、SQRT、TAN 和 TANH）36 位，ACOS、ASIN、ATAN 和 ATAN2 30 位。Oracle Free 23.26.4 返回 40 位 NUMBER，最后几位是它自己的噪声（实测：`EXP(2)` 以 `...78132` 结尾，而其值为 `...781318`；`SIN(1)` 以 `...9996233` 结尾，而其值为 `...9996226`）；解释器用 220 位十进制数字计算，并向远离零的方向舍入到 NUMBER（`EXP(2)` 为 `...781318`，`SIN(1)` 为 `...9996226`）。这些数字不同的用例舍入到小数点后 30 位，或使用 40 位都一致的值（`SQRT(2)`、`SQRT(3)`、`EXP(1)`、π）。
+- **NULL 和转换。** NULL 参数在所有函数中都得到 NULL，GREATEST 和 LEAST 也一样。文本参数转换为 NUMBER（`SQRT('4')` 为 2，`LOG('10', '100')` 为 2）；不是数字的文本在调用所在行报 ORA-06502 "character to number conversion error"；数值函数的 DATE 参数在函数名处报 PLS-00306（`SQRT(DATE '2020-01-01')`），BOOLEAN 也一样。
+- **PL/SQL 中的定义域错误。** 在 PL/SQL 表达式中 Oracle 报 ORA-06502，而不是 SQL 的 ORA-01428：负数的 SQRT、0 或负数的 LN、底数为 1、0 或负数或值为 0 或负数的 LOG、0 的负分数次幂和负数的分数次幂的 POWER、除数为 0 的 REMAINDER（不带详细信息），以及 -1 到 1 以外的 ASIN 或 ACOS 和 ATAN2(0, 0)。ASIN、ACOS 和 ATAN2 报 ORA-06502，并带 "SYS.STANDARD" 第 309、303 和 315 行的 ORA-06512；其他函数没有包的行。未捕获时，每个都有调用所在行的 ORA-06512 和 Help 行。
+- **POWER 和分数指数的 `**`。** Oracle 用 exp(e * ln(n)) 计算分数指数，不保证舍入到最近位：在 Oracle 中 `POWER(4, 0.5)` 为 1.999...99，`POWER(9, 0.5)` 为 3.000...01，`2**0.5` 以 ...7855 结尾，而 2 的平方根以 ...7857 结尾。解释器用 220 位计算 exp 和 ln 并舍入到 NUMBER（2、3、...7857），在手册的精度以内；用例舍入到小数点后 30 位。`POWER(0, 0.5)` 为 0；`POWER(10, 127)` 和 `POWER(2, 1000)` 在 PL/SQL 中是 ORA-06502（SQL 的 POWER(10,127) 是 ORA-01426）。
+- **REMAINDER。** n - m*N，N 是最接近 n/m 的整数，恰好一半时取偶数：实测 `REMAINDER(5, 2)` 为 1，`REMAINDER(7, 2)` 为 -1，`REMAINDER(-5, 2)` 为 -1，`REMAINDER(5, -2)` 为 1。除数为零是 ORA-06502，不带详细信息。
+- **溢出，以及 SIN 和 COS 的大参数。** 手册说结果不小于 1.0 x 10^126 是错误（ORA-01426）；Oracle Free 的 PL/SQL 在那种情况下不报错而返回损坏的 NUMBER（实测：`EXP(300)` 和 `TANH(1e100)` 大于 1e125，打印为 `~`），解释器按手册给出 ORA-01426；`EXP(300)` 用例带 `oracle = false`。Oracle 约简 1e20 的角度时位数不够（那里的 SIN(1e20) 是 `-0.6452512852657808442748...`，而真正的是 `-0.6452512852657808442058...`），SIN(1e40) 返回 sin(1)；解释器用 220 位的 π 约简，SIN(1e20) 和 SIN(1e40) 的用例带 `oracle = false`。LN 在接近 1 时也会失去相对精度（实测：那里的 LN(1 - 1e-38) 是 -1.5267...e-38，而应为 -1e-38），其用例也带 `oracle = false`。
+- **ROUND、TRUNC 以及已经测过的函数。** 数值的 ROUND 和 TRUNC 按 functions.toml 的用例；日期的 ROUND 和 TRUNC 仍见日期函数一节。GREATEST 和 LEAST 取第一个参数的类型：实测 `LEAST('10', 9)` 按文本是 `'10'`，而 `LEAST(2, '10')` 按数值是 2。
 
 <a id="plsql-date-functions"></a>
 

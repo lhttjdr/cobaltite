@@ -19,6 +19,7 @@ pub mod cases;
 pub mod convert;
 pub mod datetime;
 pub mod lexer;
+mod math;
 pub mod number;
 pub mod parser;
 mod run;

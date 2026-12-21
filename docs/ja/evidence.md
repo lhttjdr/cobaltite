@@ -317,7 +317,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 ### `**` のオーバーフローと小数指数
 
 - 実測：オーバーフローする `X ** E`（2**1000、10**127、10**126）、`0**-1`、`(-1)**0.5` は ORA-06502 PL/SQL: value or conversion error です。`2**-1` と `2**2**3` はコンパイルできません（PLS-00103）：指数の位置には primary しか置けません。
-- 小数指数は exp と ln で計算され、最下位桁まで正しく丸められません：2**0.5 は 1.41421356237309504880168872420969807855（2 の平方根は ...7857）、4**0.5 は 1.999...99、9**0.5 は 3.000...01 です。アルゴリズムを書いたマニュアルはないので、インタープリターは今のところ小数指数を拒否します。
+- 小数指数は exp と ln で計算され、最下位桁まで正しく丸められません：Oracle では 2**0.5 は 1.41421356237309504880168872420969807855（2 の平方根は ...7857）、4**0.5 は 1.999...99、9**0.5 は 3.000...01 です。インタープリターは 220 桁の 10 進で exp と ln を計算し、NUMBER に丸めます（2**0.5 は ...7857、4**0.5 は 2、9**0.5 は 3。マニュアルの精度の範囲内）。ケースは小数点以下 30 桁に丸めます（docs/evidence.md、"PL/SQL：数値と数学の関数"）。
 - 整数指数は二乗法で行い、積のたびに 100 進 20 桁に丸めます。
 
 ### 実測だけが根拠の規則
@@ -440,11 +440,11 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
 - **結果の型。** CHAR の引数は、STANDARD パッケージの宣言どおり VARCHAR2 になります。ただし COALESCE と NULLIF は引数をそのまま返します：`C CHAR(5) := 'ab'` に対して `UPPER(C) = 'AB'` と `NVL(C, 'x') = 'ab'` は FALSE、`COALESCE(C, 'x') = 'ab'` は TRUE です。
 - **位置と長さは四捨五入されます：** `SUBSTR('hello', 1.7, 2.9)` は `ell`、`LPAD('ab', 2.9)` は ` ab`、`ROUND(2.567, 1.9)` は 2.57 です。
 - **使わない引数は変換しません：** `NVL(1, 'x')` と `COALESCE(1, 'a')` は 1 です。
-- **REMAINDER と BITAND。** REMAINDER は n - m*ROUND(n/m) で、商はゼロから遠い方へ四捨五入します：`REMAINDER(11, 4)` は -1、`REMAINDER(11, 5)` は 1、`REMAINDER(5.5, 2)` は -.5 です。PL/SQL の式で除数が 0 なら ORA-06502 で詳細なし（実測 `REMAINDER(11, 0)`）、ORA-01476 ではありません。BITAND は引数をゼロへ切り捨て、負の数は 2 の補数として扱います：`BITAND(1.9, 2)` は 0、`BITAND(-1, 5)` は 5、`BITAND(-1, -5)` は -5 です。
+- **REMAINDER と BITAND。** REMAINDER は n - m*N で、N は n/m に最も近い整数（ちょうど半分なら偶数）です：`REMAINDER(11, 4)` は -1、`REMAINDER(11, 5)` は 1、`REMAINDER(5.5, 2)` は -.5、`REMAINDER(5, 2)` は 1、`REMAINDER(7, 2)` は -1、`REMAINDER(-5, 2)` は -1 です。PL/SQL の式で除数が 0 なら ORA-06502 で詳細なし（実測 `REMAINDER(11, 0)`）、ORA-01476 ではありません。BITAND は引数をゼロへ切り捨て、負の数は 2 の補数として扱います：`BITAND(1.9, 2)` は 0、`BITAND(-1, 5)` は 5、`BITAND(-1, -5)` は -5 です。
 - **ASCIISTR と UNISTR。** ASCIISTR は ASCII 以外の文字を、その UTF-16 単位の 4 桁の大文字 16 進数と逆斜線で書きます（`ASCIISTR('aé日')` は `a\00E9\65E5`）。UNISTR はそれを読み戻し、`\\` は一つの逆斜線です。
 - **バイト、文字、UTF-16 単位、コードポイント。** データベースの文字セットは AL32UTF8、NCHAR は AL16UTF16 です：`LENGTHB('é日a')` は 6、LENGTHC、LENGTH2、LENGTH4 は 3 です。SUBSTRB と INSTRB はバイト、SUBSTRC と INSTRC は文字、SUBSTR2 と INSTR2 は UTF-16 単位、SUBSTR4 と INSTR4 はコードポイントで数えます。位置と長さはほかの関数と同じく四捨五入されます（`SUBSTR2('é日a', 2.9, 1.2)` は `a`）。
 - **REVERSE** は SQL の関数ですが、Oracle Database Free 23.26.4 の PL/SQL コンパイラは知りません：PL/SQL の式の `REVERSE('abc')` はその名前の位置で PLS-00201 "identifier 'REVERSE' must be declared" です。
-- **SQL 文だけで使う関数。** DECODE、DUMP と "SQL Functions in PL/SQL Expressions" に挙げられたほかの関数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）は、関数名の位置で PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"、文の位置で "Statement ignored" です。
+- **SQL 文だけで使う関数。** "SQL Functions in PL/SQL Expressions" に挙げられた DECODE と DUMP は、関数名の位置で PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"、文の位置で "Statement ignored" です。その一覧のほかの関数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）は Oracle Database Free 23.26.4 の PL/SQL コンパイラが知りません。REVERSE と同じく、関数名の位置で PLS-00201 です。
 - **正規表現関数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR、REGEXP_REPLACE。
   - REGEXP_LIKE は PL/SQL の式で BOOLEAN です。一致は Oracle と同じく最も左が先です（`REGEXP_SUBSTR('abc', 'b|bc')` は `b`）。一致パラメータ i、c、n、m、x を受け付け、ほかの文字やここでのエンジンが受け付けないパターンは拒否します。
   - 引数が NULL なら結果は NULL ですが、REGEXP_REPLACE の NULL のパターンは元のテキストを返し、NULL の置換は一致を消します。位置または出現回数が 1 未満なら ORA-01428 "Argument N is out of range." で、呼び出しの行と Help の行を伴います。戻りオプションや部分式が範囲外でも同じです。
@@ -454,7 +454,21 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（数学関数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB など。日付の関数は次の節にあります）。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB など。数値と数学の関数は次の節に、日付の関数はその次の節にあります）。
+
+<a id="plsql-math-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での数値と数学の関数
+
+インタープリターは SQL Language Reference 23 第 7 章 "Single-Row Functions" の "Numeric Functions" に従います：ABS、CEIL、FLOOR、MOD、REMAINDER、POWER、ROUND、SIGN、TRUNC、SQRT、EXP、LN、LOG、GREATEST、LEAST、SIN、COS、TAN、ASIN、ACOS、ATAN、ATAN2、SINH、COSH、TANH（および LR 23 第 2 章 "SQL Functions in PL/SQL Expressions"）。ページが書いていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/arithmetic_functions.toml、functions.toml、number.toml、sql_functions_more.toml にあります。
+
+- **精度。** マニュアルは、ほとんどの数値関数で 38 桁、超越関数（COS、COSH、EXP、LN、LOG、SIN、SINH、SQRT、TAN、TANH）で 36 桁、ACOS、ASIN、ATAN、ATAN2 で 30 桁を挙げています。Oracle Free 23.26.4 は 40 桁の NUMBER を返し、末尾の数桁は Oracle 自身の雑音です（実測：`EXP(2)` は `...78132` で終わりますが値は `...781318`、`SIN(1)` は `...9996233` で終わりますが値は `...9996226`）。インタープリターは 220 桁の 10 進で計算し、ゼロから遠い方へ丸めて NUMBER にします（`EXP(2)` は `...781318`、`SIN(1)` は `...9996226`）。それらの桁が違うケースは小数点以下 30 桁に丸めるか、40 桁が一致する値（`SQRT(2)`、`SQRT(3)`、`EXP(1)`、π）を使います。
+- **NULL と変換。** NULL の引数はどの関数でも NULL になり、GREATEST と LEAST も同じです。テキストの引数は NUMBER に変換されます（`SQRT('4')` は 2、`LOG('10', '100')` は 2）。数でないテキストは呼出しの行で ORA-06502 "character to number conversion error" です。数値関数への DATE の引数は関数名の位置で PLS-00306 です（`SQRT(DATE '2020-01-01')`）。BOOLEAN も同じです。
+- **PL/SQL での定義域のエラー。** PL/SQL の式では Oracle は SQL の ORA-01428 ではなく ORA-06502 を返します：負の数の SQRT、0 や負の数の LN、底が 1・0・負の数または値が 0・負の数の LOG、0 の負の小数乗と負の数の小数乗の POWER、除数が 0 の REMAINDER（詳細なし）、-1 から 1 の外の ASIN や ACOS、ATAN2(0, 0) です。ASIN、ACOS、ATAN2 は ORA-06502 に加えて "SYS.STANDARD" の 309、303、315 行の ORA-06512 を持ちます。ほかの関数にはパッケージの行がありません。捕捉されないときは、それぞれ呼出しの行の ORA-06512 と Help の行が付きます。
+- **POWER と小数指数の `**`。** Oracle は小数指数を exp(e * ln(n)) で計算し、最寄り桁に丸めません：Oracle では `POWER(4, 0.5)` は 1.999...99、`POWER(9, 0.5)` は 3.000...01、`2**0.5` は ...7855 で終わりますが 2 の平方根は ...7857 で終わります。インタープリターは 220 桁で exp と ln を計算して NUMBER に丸めます（2、3、...7857。マニュアルの精度の範囲内）。ケースは小数点以下 30 桁に丸めます。`POWER(0, 0.5)` は 0、`POWER(10, 127)` と `POWER(2, 1000)` は PL/SQL では ORA-06502 です（SQL の POWER(10,127) は ORA-01426）。
+- **REMAINDER。** n - m*N で、N は n/m に最も近い整数（ちょうど半分なら偶数）です：実測 `REMAINDER(5, 2)` は 1、`REMAINDER(7, 2)` は -1、`REMAINDER(-5, 2)` は -1、`REMAINDER(5, -2)` は 1 です。除数が 0 なら詳細なしの ORA-06502 です。
+- **オーバーフローと、SIN と COS の大きな引数。** マニュアルは結果が 1.0 x 10^126 以上ならエラー（ORA-01426）としています。Oracle Free の PL/SQL はそのとき壊れた NUMBER を例外なしに返します（実測：`EXP(300)` と `TANH(1e100)` は 1e125 より大きく、`~` と表示されます）。インタープリターはマニュアルに従い ORA-01426 を返し、`EXP(300)` のケースは `oracle = false` です。Oracle は 1e20 の角度を約分するとき桁が足りず（そこでは SIN(1e20) は `-0.6452512852657808442748...`、真の値は `-0.6452512852657808442058...`）、SIN(1e40) は sin(1) を返します。インタープリターは 220 桁の π で約分し、SIN(1e20) と SIN(1e40) のケースは `oracle = false` です。LN も 1 に近いと相対精度を失います（実測：そこでは LN(1 - 1e-38) は -1.5267...e-38、真の値は -1e-38）。そのケースも `oracle = false` です。
+- **ROUND、TRUNC と既に測った関数。** 数の ROUND と TRUNC は functions.toml のケースのとおりです。日付の ROUND と TRUNC は日付の関数の節のままです。GREATEST と LEAST は最初の引数の型を取ります：実測 `LEAST('10', 9)` はテキストとして `'10'`、`LEAST(2, '10')` は数として 2 です。
 
 <a id="plsql-date-functions"></a>
 

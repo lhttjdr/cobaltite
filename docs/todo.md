@@ -273,6 +273,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26;
       - static SQL in blocks (unit 9), which goes to the database or to the answers of the description
         (input.md, evidence.md);
+      - the numeric and math functions of SQL in expressions (ABS, CEIL, FLOOR, MOD, REMAINDER
+        with a half to the even integer, POWER with fractional exponents, SQRT, EXP, LN, LOG, SIGN,
+        ROUND and TRUNC of numbers, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, SINH, COSH, TANH,
+        GREATEST and LEAST; WIDTH_BUCKET and the other SQL-only names are PLS-00201 or PLS-00204)
+        in src/math.rs and src/functions.rs, tests/cases/arithmetic_functions.toml, evidence.md;
       - host tables in blocks (unit 10), which are PL/SQL tables of INDEX BY BINARY_INTEGER in the
         interpreter: `:T(i)` read, written and in SQL, with ORA-01403 and ORA-06513 outside 1 to n
         (input.md, evidence.md; tests/oracle/hosttab).
@@ -292,9 +297,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         IMMEDIATE, and cursor variable FOR loops (tests/cases/cursors.toml, input.md,
         evidence.md); %ROWTYPE and FETCH into records (with the records of the interpreter), and
         BULK COLLECT into collections of records remain;
-      - FORALL SAVE EXCEPTIONS and SQL%BULK_EXCEPTIONS, the other SQL functions and packages (the
-        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the
-        others; DBMS_LOB needs the database), other versions than 23, and the Java side (#39).
+      - FORALL SAVE EXCEPTIONS and SQL%BULK_EXCEPTIONS, the other SQL functions and packages (NLS_*,
+        SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs
+        the database), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects
