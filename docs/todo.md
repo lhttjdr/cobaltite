@@ -927,11 +927,6 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported.
 
-The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
-Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
-`DISPLAY` between them starts from what the first one left, that `FILLER` in a group skips its positions, that an
-`AT` below the screen scrolls one line, and that a `DISPLAY` of a binary item shows its bytes as they are stored.
-
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
 for the Language References, and `sh tools/mf-manuals/jobs-guides.sh` for the File Handling, Programmer's

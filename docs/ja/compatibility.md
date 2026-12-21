@@ -976,6 +976,13 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 
 "Adis" の本（Visual COBOL 11.0、BKCICIADISS001 から 067）はさらに次のことを述べています：数字編集フィールドの打ち込めない文字の上にある `CURSOR` の位置は、その後の打ち込める次の文字へ、なければ最初のフィールドへ進みます（BKCICIADISS018）。固定形式で数値を打ち込む例は、ランタイムのテストになっています。
 
+"Adis" の本は、さらに 4 つの点で `run` の動作と一致しており、テストで固定しています（`crates/cobaltite-interp/tests/screens.rs`）：
+
+- `SCREEN SECTION` の項目には作業領域があります。データからそこへ転記するのは `DISPLAY` だけ、そこから転記するのは `ACCEPT` だけなので、間に `DISPLAY` のない 2 回目の `ACCEPT` は、1 回目が残した内容から始まります（BKCICIADISS017）。
+- グループの各基本項目はそれぞれ 1 つのフィールドで、`FILLER` は位置を占めるだけです。画面のその位置にある内容は変わりません（BKCICIADISS013、015）。
+- `AT` の位置が画面の外にあると、画面は 1 行上にスクロールします。グループのうち画面を超える行は失われます（BKCICIADISS021）。
+- 項目は画面上でバイト数と同じ桁数を占め、2 進項目は格納されたバイトのまま表示されます（`9(4) COMP` は 2 桁）。数字を先に `USAGE DISPLAY` に変換するのは ANSI の `DISPLAY` だけです（BKCICIADISS008、009）。
+
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
 
 ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY、および Server Express 4.0 SP2 の uiwnsy）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は拒否します。この構文は Micro Focus だけのものなので、ほかの方言の `FLAG` は `DISPLAY WINDOW`、`LINE`、`BOX` を報告します。ページにはアイコンがありません。
