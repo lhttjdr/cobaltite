@@ -525,6 +525,13 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - SQLPRC が「特定の SQL データ型」でゼロを返す（11-15）のは、ここでは位取りが -127 の型、つまり 11-15 の Table 11-4 の FLOAT、FLOAT(n)、REAL、DOUBLE PRECISION です。SQLPR2 はそのまま返します。
 - FETCH は文字を左詰め、数値を右詰めにし（11-28）、標識変数を NULL なら -1、それ以外は 0、テキストが切り詰められたらその長さにします（11-8）。記述の行の NUMBER は、行が列の位取りを示さないため、記述での書き方のまま文字バッファに入ります：NUMBER(7,2) の列の 482.50 はそこでは 482.5 です。
 - SELDI/BNDDI のアドレスの標識変数は 4 バイトのフルワードとして書きます：Figure 11-1（11-4）は PIC S9(4) COMP、11-18 と 11-26 の例は PIC S9(9) COMP と宣言しています。EXECUTE と FETCH の `FOR :n` では、項目 j の次の行の要素は前の要素の SELDVLN(j)/BNDDVLN(j) バイト後（11-29）、その標識変数は前の 4 バイト後で、これもマニュアルにはありません。
+- INTEGER (3) のバッファと標識変数は、規則が示すマシンのバイト順（`run.byte-order`）で読み書きします。この規則がないとプログラムは拒否されます。
+  - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（10.2、11-3。26、GUID-55C667BD）。Table 11-2（11-12）もそうしたプラットフォームでは INTEGER に COMP5 を挙げています。
+  - そのため IBM の規則（ビッグエンディアン）では Figure 11-1 のとおり COMP で動き、Micro Focus の規則（リトルエンディアン）ではバッファは COMP-5 です。そこで 1 を持つ COMP のバッファは 16777216 と読まれ、SQLLIB も同じように読むはずです。
+  - 型はバッファの USAGE から取りません。SQLADR はアドレスしか渡さないためです。
+  - COMP-5 の SQLDA のフィールドは COMP と同じくバイトに収まる値を何でも持てるため、NULL を許す列に DESCRIBE が SELDVTYP に立てる上位ビット（11-8）も収まります。
+  - `crates/cobaltite-interp/tests/sql/cases.rs` の `oracle_method_4_integer_byte_order` で固定しており、Java ランタイムも同じテストを実行します。データベースでは `apps/cobaltite-cli/tests/oracle/method4mf.cbl`（COMP-5 と Micro Focus の規則にした `method4.cbl`）で固定しています。
+- 未解決：SQLDA 自体のフィールド（SQLDNUM、SELDV、SELDVLN など）は USAGE どおりに読むため、11-3 の同じ注記がそこにも COMP5 を求めているにもかかわらず、リトルエンディアンの規則でも COMP の SQLDA が動きます。そうしたプラットフォームの実際の SQLLIB はおそらく読み違えますが、その動作を述べたページはなく、ここでは SQLLIB より寛容です。
 - プレースホルダの数が SQLDNUM と違うときの OPEN や EXECUTE は、どうなるかマニュアルにないため拒否されます。
 - Method 4 のフィールドの短い一覧にあった SELLN、SELTYP、SELPREC、SELSCL、SELNUL、SELNAM は、Programmer's Guide 8.0.5 から 26 のどの Method 4 の SQLDA にもありません。SELTYP、SELPREC、SELLEN、SELNAME は ANSI 動的 SQL の項目で（10-6）、SELSCL と SELNUL はまったく出てきません。
 

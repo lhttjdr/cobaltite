@@ -722,6 +722,13 @@ More of Method 4, as it is here:
   COMP, the examples on 11-18 and 11-26 PIC S9(9) COMP. With `FOR :n` of EXECUTE and FETCH, the element for
   the next row of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29), and its indicator 4
   bytes after the one before it, which is not told either.
+- The buffers of INTEGER (3) and the indicators are read and written in the byte order of the machine, which the rules tell (`run.byte-order`); without that rule the program is refused.
+  - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (10.2, 11-3; 26, GUID-55C667BD), and Table 11-2 (11-12) has COMP5 for INTEGER there.
+  - So with the rules of IBM (big-endian) COMP works as in Figure 11-1; with those of Micro Focus (little-endian) the buffers are COMP-5. A COMP buffer there holding 1 is read as 16777216, as SQLLIB would read it.
+  - The type is not taken from the USAGE of the buffer: SQLADR gives only an address.
+  - The fields of a COMP-5 SQLDA hold whatever fits their bytes, as those of COMP do, so the high bit which DESCRIBE sets in SELDVTYP for a column which allows NULL (11-8) fits there.
+  - Pinned by `oracle_method_4_integer_byte_order` in `crates/cobaltite-interp/tests/sql/cases.rs`, which the Java runtime runs too, and with a database by `apps/cobaltite-cli/tests/oracle/method4mf.cbl`, `method4.cbl` with COMP-5 and the rules of Micro Focus.
+- Open: the fields of the SQLDA itself (SQLDNUM, SELDV, SELDVLN and the others) are read by their USAGE, so a COMP SQLDA also works with little-endian rules, although the same note of 11-3 asks for COMP5 there. Real SQLLIB on such a platform would probably misread it; no page says what it does, so here it is more forgiving than SQLLIB.
 - OPEN or EXECUTE when the number of placeholders is not SQLDNUM is refused, as the manual does not tell
   what happens then.
 - The names SELLN, SELTYP, SELPREC, SELSCL, SELNUL and SELNAM, which a short list of the fields of Method 4

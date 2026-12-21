@@ -297,6 +297,12 @@ pub struct OracleSqlda<P> {
     pub indicator_name: Option<P>,
     pub indicator_name_max: Option<P>,
     pub indicator_name_len: Option<P>,
+    /// The buffers of the external datatype INTEGER (3) and the indicators which the SQLDA
+    /// addresses are in the order of the bytes of the machine, which the rules tell
+    /// (`run.byte-order`): with the lowest byte first if this is true. "For byte-swapped
+    /// platforms, use COMP5 instead of COMP when declaring a SQLDA" (Pro*COBOL Programmer's
+    /// Guide 10.2, 11-3), and Table 11-2 has COMP5 for INTEGER there (26, GUID-55C667BD).
+    pub is_little: bool,
 }
 
 /// A descriptor of ANSI dynamic SQL of Pro*COBOL (Programmer's Guide 10.2, chapter 10), by
@@ -755,6 +761,7 @@ impl<P> OracleSqlda<P> {
             indicator_name: self.indicator_name.as_ref().map(&mut *f),
             indicator_name_max: self.indicator_name_max.as_ref().map(&mut *f),
             indicator_name_len: self.indicator_name_len.as_ref().map(&mut *f),
+            is_little: self.is_little,
         }
     }
 }
