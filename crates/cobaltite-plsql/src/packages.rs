@@ -1,19 +1,23 @@
-//! The packages which Oracle supplies, as far as blocks use them: DBMS_OUTPUT, by the PL/SQL
-//! Packages and Types Reference 23 ("PTR"), chapter DBMS_OUTPUT, and by what Oracle Database
-//! Free 23.26 does where the chapter is silent or says otherwise (docs/evidence.md, "PL/SQL:
-//! DBMS_OUTPUT on Oracle Database Free 23.26").
+//! The packages which Oracle supplies, as far as blocks use them: DBMS_OUTPUT and DBMS_RANDOM,
+//! by the PL/SQL Packages and Types Reference 23 ("PTR"), and by what Oracle Database Free 23.26
+//! does where the manual is silent or says otherwise (docs/evidence.md, "PL/SQL: DBMS_OUTPUT on
+//! Oracle Database Free 23.26", "PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26").
 //!
-//! Its buffer is of the session, not of the block: what one block puts, a later one gets, and
-//! DISABLE in one block holds for the next ones. [`Session`] keeps it from block to block.
+//! Their state is of the session, not of the block: what one block puts, a later one gets, and
+//! DISABLE in one block holds for the next ones; a seed holds for the next calls. [`Session`]
+//! keeps them from block to block.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
 
 use super::*;
 
-/// What a session keeps from one block to the next: the buffer of DBMS_OUTPUT.
+/// What a session keeps from one block to the next: the buffer of DBMS_OUTPUT and the generator
+/// of DBMS_RANDOM.
 #[derive(Debug, Default)]
 pub struct Session {
     output: Output,
+    random: RefCell<Random>,
 }
 
 /// The buffer of DBMS_OUTPUT.
@@ -120,7 +124,7 @@ pub(super) fn named<'n>(m: &Machine, name: &'n [Name]) -> Option<Named<'n>> {
 /// A procedure of DBMS_OUTPUT where a function is called: PLS-00222 with its last name
 /// (measured: `:r := DBMS_OUTPUT.PUT_LINE('x')`).
 pub(super) fn is_procedure(m: &Machine, name: &[Name]) -> bool {
-    matches!(named(m, name), Some(Named::Procedure(_)))
+    matches!(named(m, name), Some(Named::Procedure(_))) || matches!(random_named(m, name), Some(RandomNamed::Procedure(_)))
 }
 
 impl Procedure {
@@ -196,11 +200,11 @@ pub(super) fn not_a_target(m: &Machine, e: &Expr) -> Option<String> {
     }
 }
 
-/// An error raised inside SYS.DBMS_OUTPUT: its ORA-06512 lines at the lines of the package where
+/// An error raised inside a package of SYS: its ORA-06512 lines at the lines of the package where
 /// Oracle Database Free 23.26 raises it (measured), before that of the statement which called it.
-fn raised_in(raise: i32, message: String, lines: &[u32]) -> Stop {
+fn raised_in(package: &'static str, raise: i32, message: String, lines: &[u32]) -> Stop {
     let mut r = Raised::new(raise, message);
-    r.lines = lines.iter().map(|l| Trace::Package("SYS.DBMS_OUTPUT", *l)).collect();
+    r.lines = lines.iter().map(|l| Trace::Package(package, *l)).collect();
     Stop::Raised(r)
 }
 
@@ -239,10 +243,10 @@ impl Output {
         self.before_put();
         let frames = |inner: u32| -> Vec<u32> { if put_line { vec![RAISE_HELPER, inner, PUT_LINE_PUT] } else { vec![RAISE_HELPER, inner] } };
         if self.partial.len() + text.len() > LINE {
-            return Err(raised_in(20000, "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line".into(), &frames(LINE_LONG)));
+            return Err(raised_in("SYS.DBMS_OUTPUT", 20000, "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line".into(), &frames(LINE_LONG)));
         }
         if let Some(limit) = self.limit.filter(|limit| self.bytes() + text.len() > *limit) {
-            return Err(raised_in(20000, format!("ORA-20000: ORU-10027: buffer overflow, limit of {limit} bytes"), &frames(BUFFER_FULL)));
+            return Err(raised_in("SYS.DBMS_OUTPUT", 20000, format!("ORA-20000: ORU-10027: buffer overflow, limit of {limit} bytes"), &frames(BUFFER_FULL)));
         }
         self.partial.push_str(text);
         Ok(())
@@ -381,11 +385,362 @@ impl Machine<'_> {
         let characters = matches!(var.data_type, Type::Varchar2 { .. } | Type::Char { .. });
         let v = match fitted(v, &var.data_type, var.not_null, at) {
             Err(Stop::Raised(r)) if line && characters && r.code == 6502 => {
-                return Err(raised_in(6502, "ORA-06502: PL/SQL: value or conversion error: character string buffer too small".into(), &[222]));
+                return Err(raised_in("SYS.DBMS_OUTPUT", 6502, "ORA-06502: PL/SQL: value or conversion error: character string buffer too small".into(), &[222]));
             }
             other => other?,
         };
         self.variable_mut(p).value = v;
+        Ok(())
+    }
+}
+
+/// The functions of DBMS_RANDOM which blocks call in expressions (PTR 23, DBMS_RANDOM).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum RandomFunction {
+    Value,
+    Normal,
+    Random,
+    String,
+}
+
+/// The procedures of DBMS_RANDOM.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum RandomProcedure {
+    Seed,
+    Initialize,
+    Terminate,
+}
+
+/// What a name in a call of DBMS_RANDOM is.
+pub(super) enum RandomNamed<'n> {
+    Procedure(RandomProcedure),
+    Function(RandomFunction, &'static str),
+    Package,
+    Unknown(&'n Name),
+    NotYet(&'static str),
+}
+
+/// The part of a name after DBMS_RANDOM or SYS.DBMS_RANDOM, unless a declaration hides it.
+fn random_of_package<'n>(m: &Machine, name: &'n [Name]) -> Option<&'n [Name]> {
+    if m.find(&name[..1]).is_some() {
+        return None;
+    }
+    match name {
+        [p, rest @ ..] if p.text == "DBMS_RANDOM" => Some(rest),
+        [s, p, rest @ ..] if s.text == "SYS" && p.text == "DBMS_RANDOM" => Some(rest),
+        _ => None,
+    }
+}
+
+pub(super) fn random_named<'n>(m: &Machine, name: &'n [Name]) -> Option<RandomNamed<'n>> {
+    Some(match random_of_package(m, name)? {
+        [] => RandomNamed::Package,
+        [one] => match one.text.as_str() {
+            "SEED" => RandomNamed::Procedure(RandomProcedure::Seed),
+            "INITIALIZE" => RandomNamed::Procedure(RandomProcedure::Initialize),
+            "TERMINATE" => RandomNamed::Procedure(RandomProcedure::Terminate),
+            "VALUE" => RandomNamed::Function(RandomFunction::Value, "VALUE"),
+            "NORMAL" => RandomNamed::Function(RandomFunction::Normal, "NORMAL"),
+            "RANDOM" => RandomNamed::Function(RandomFunction::Random, "RANDOM"),
+            "STRING" => RandomNamed::Function(RandomFunction::String, "STRING"),
+            _ => RandomNamed::Unknown(one),
+        },
+        _ => RandomNamed::NotYet("a name of three parts after DBMS_RANDOM"),
+    })
+}
+
+/// The function of DBMS_RANDOM which this name is, if one.
+pub(super) fn random_function(m: &Machine, name: &[Name]) -> Option<RandomFunction> {
+    match random_named(m, name)? {
+        RandomNamed::Function(f, _) => Some(f),
+        _ => None,
+    }
+}
+
+/// The family of the value of a function of DBMS_RANDOM, as the compiler knows it.
+pub(super) fn random_family(m: &Machine, name: &[Name]) -> Option<Family> {
+    Some(match random_function(m, name)? {
+        RandomFunction::String => Family::Text,
+        _ => Family::Number,
+    })
+}
+
+/// The value of a function of DBMS_RANDOM in an expression without arguments or parentheses,
+/// `DBMS_RANDOM.VALUE`: `None` for what is not one, or for STRING, which needs arguments.
+pub(super) fn random_name_value(m: &Machine, name: &[Name], at: Pos) -> Option<Done<Value>> {
+    match random_shown(m, name)? {
+        (f @ (RandomFunction::Value | RandomFunction::Normal | RandomFunction::Random), _) => Some(m.dbms_random_function(f, &[], at)),
+        _ => None,
+    }
+}
+
+fn random_shown(m: &Machine, name: &[Name]) -> Option<(RandomFunction, &'static str)> {
+    match random_named(m, name)? {
+        RandomNamed::Function(f, shown) => Some((f, shown)),
+        _ => None,
+    }
+}
+
+/// The value of a call of a function of DBMS_RANDOM in an expression.
+pub(super) fn random_call(m: &Machine, name: &[Name], arguments: &[Expr], at: Pos) -> Option<Done<Value>> {
+    let (f, _) = random_shown(m, name)?;
+    Some(m.dbms_random_function(f, arguments, at))
+}
+
+/// PLS-00306 for the arguments of a function of DBMS_RANDOM in an expression (measured: VALUE(1),
+/// VALUE(TRUE, 2), NORMAL(1), RANDOM(1), STRING(TRUE, 2), STRING('u')).
+pub(super) fn random_wrong(m: &Machine, f: RandomFunction, args: &[Expr]) -> Option<String> {
+    let name = match f {
+        RandomFunction::Value => "VALUE",
+        RandomFunction::Normal => "NORMAL",
+        RandomFunction::Random => "RANDOM",
+        RandomFunction::String => "STRING",
+    };
+    let number_or_text = |a: &Expr| matches!(family_of(m, a), None | Some(Family::Number | Family::Text));
+    let fits = match f {
+        RandomFunction::Value => args.is_empty() || (args.len() == 2 && args.iter().all(number_or_text)),
+        RandomFunction::Normal | RandomFunction::Random => args.is_empty(),
+        RandomFunction::String => args.len() == 2 && number_or_text(&args[0]) && number_or_text(&args[1]),
+    };
+    (!fits).then(|| format!("wrong number or types of arguments in call to '{name}'"))
+}
+
+impl RandomProcedure {
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            RandomProcedure::Seed => "SEED",
+            RandomProcedure::Initialize => "INITIALIZE",
+            RandomProcedure::Terminate => "TERMINATE",
+        }
+    }
+}
+
+/// The compile error of the arguments of a procedure of DBMS_RANDOM, with its PLS number:
+/// PLS-00306 for a wrong number or type, and PLS-00307 for SEED(NULL), which both overloads
+/// take (measured).
+pub(super) fn random_procedure_wrong(m: &Machine, p: RandomProcedure, args: &[Expr]) -> Option<(u32, String)> {
+    let name = p.name();
+    let wrong = || (306, format!("wrong number or types of arguments in call to '{name}'"));
+    match p {
+        RandomProcedure::Seed => {
+            if args.len() != 1 {
+                return Some(wrong());
+            }
+            match family_of(m, &args[0]) {
+                None => Some((307, format!("too many declarations of '{name}' match this call"))),
+                Some(Family::Number | Family::Text) => None,
+                Some(_) => Some(wrong()),
+            }
+        }
+        RandomProcedure::Initialize => {
+            let fits = args.len() == 1 && matches!(family_of(m, &args[0]), None | Some(Family::Number | Family::Text));
+            (!fits).then(wrong)
+        }
+        RandomProcedure::Terminate => (args.len() != 0).then(wrong),
+    }
+}
+
+/// The generator of DBMS_RANDOM: SplitMix64, of the session. A seed gives the same sequence
+/// (PTR 23, SEED Procedure, Usage Notes; measured: the same seed again gives the same values).
+#[derive(Debug, Default)]
+struct Random {
+    state: u64,
+    seeded: bool,
+}
+
+impl Random {
+    fn ensure(&mut self) {
+        if !self.seeded {
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0x9e37_79b9_7f4a_7c15);
+            self.seed_u64(now ^ (std::process::id() as u64).rotate_left(32));
+        }
+    }
+
+    fn seed_u64(&mut self, seed: u64) {
+        self.state = seed;
+        self.seeded = true;
+    }
+
+    fn seed_number(&mut self, n: &Number) {
+        let rounded = n.round_scale(0);
+        let seed = match rounded.as_integer() {
+            Some(i) => i as u64,
+            None => rounded.plain().bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3)),
+        };
+        self.seed_u64(seed);
+    }
+
+    fn seed_text(&mut self, s: &str) {
+        let h = s.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3));
+        self.seed_u64(h);
+    }
+
+    fn reset(&mut self) {
+        *self = Random::default();
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+
+    /// A number in [0, 1) of 38 digits after the point, as VALUE gives (PTR 23, VALUE Function).
+    fn unit(&mut self) -> Number {
+        self.ensure();
+        const TEN19: u64 = 10_000_000_000_000_000_000;
+        let a = self.next_u64() % TEN19;
+        let b = self.next_u64() % TEN19;
+        let text = format!("0.{a:019}{b:019}");
+        Number::parse(&text).unwrap_or(Number::ZERO)
+    }
+
+    /// A uniform value in [0, 1) for Box-Muller.
+    fn uniform(&mut self) -> f64 {
+        self.ensure();
+        (self.next_u64() >> 11) as f64 / ((1u64 << 53) as f64)
+    }
+
+    /// A value of the standard normal distribution (PTR 23, NORMAL Function).
+    fn normal(&mut self) -> Number {
+        let mut u1 = self.uniform();
+        if u1 <= 0.0 {
+            u1 = 1.0 / ((1u64 << 53) as f64);
+        }
+        let u2 = self.uniform();
+        let z = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+        Number::parse(&format!("{z:.15}")).unwrap_or(Number::ZERO)
+    }
+
+    /// A binary_integer in [-2^31, 2^31) (PTR 23, RANDOM Function).
+    fn binary_integer(&mut self) -> i32 {
+        self.ensure();
+        self.next_u64() as u32 as i32
+    }
+
+    /// A character of the set of STRING's option (PTR 23, STRING Function; measured: u U is
+    /// A-Z, l L a-z, a A A-Z a-z, x X 0-9 A-Z, p P can be printed, 32 to 126, and anything else
+    /// A-Z).
+    fn character(&mut self, opt: Option<&str>) -> char {
+        self.ensure();
+        let c = opt.and_then(|s| s.chars().next()).map(|c| c.to_ascii_uppercase()).unwrap_or('U');
+        let (n, pick): (u64, fn(u64) -> char) = match c {
+            'L' => (26, |i| (b'a' + i as u8) as char),
+            'A' => (52, |i| if i < 26 { (b'A' + i as u8) as char } else { (b'a' + (i - 26) as u8) as char }),
+            'X' => (36, |i| if i < 10 { (b'0' + i as u8) as char } else { (b'A' + (i - 10) as u8) as char }),
+            'P' => (95, |i| (32 + i as u8) as char),
+            _ => (26, |i| (b'A' + i as u8) as char),
+        };
+        pick(self.next_u64() % n)
+    }
+}
+
+/// A value as NUMBER for an argument of DBMS_RANDOM (a text is converted, as Oracle does:
+/// VALUE('1', '2') and STRING('u', '10') are taken; measured).
+fn random_number(v: &Value, at: Pos) -> Done<Number> {
+    match fitted(v.clone(), &Type::Number { precision: None, scale: None }, false, at)? {
+        Value::Number(n) => Ok(n),
+        _ => Err(not_yet("a value which is not a number where DBMS_RANDOM takes one")),
+    }
+}
+
+/// The line of SYS.DBMS_RANDOM where a seed text longer than 2000 bytes raises ORA-06502, and
+/// where STRING with NULL length raises it (measured).
+const RANDOM_SEED_TEXT: u32 = 26;
+const RANDOM_STRING_LENGTH: u32 = 211;
+
+impl Machine<'_> {
+    fn dbms_random_function(&self, f: RandomFunction, args: &[Expr], at: Pos) -> Done<Value> {
+        match f {
+            RandomFunction::Value => {
+                if args.is_empty() {
+                    return Ok(Value::Number(self.session.random.borrow_mut().unit()));
+                }
+                let (lo, hi) = (self.value(&args[0])?, self.value(&args[1])?);
+                if lo.is_null_like() || hi.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let (mut lo, mut hi) = (random_number(&lo, at)?, random_number(&hi, at)?);
+                if lo.cmp(&hi).is_gt() {
+                    std::mem::swap(&mut lo, &mut hi);
+                }
+                let unit = self.session.random.borrow_mut().unit();
+                let range = hi.sub(&lo).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                let step = range.mul(&unit).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                let n = lo.add(&step).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))?;
+                Ok(Value::Number(n))
+            }
+            RandomFunction::Normal => Ok(Value::Number(self.session.random.borrow_mut().normal())),
+            RandomFunction::Random => Ok(Value::Integer(self.session.random.borrow_mut().binary_integer(), false)),
+            RandomFunction::String => {
+                let opt_value = self.value(&args[0])?;
+                let len_value = self.value(&args[1])?;
+                let opt = if opt_value.is_null_like() { None } else { Some(as_text(&opt_value, at)?) };
+                if len_value.is_null_like() {
+                    return Err(raised_in("SYS.DBMS_RANDOM", 6502, "ORA-06502: PL/SQL: value or conversion error".into(), &[RANDOM_STRING_LENGTH]));
+                }
+                let n = random_number(&len_value, at)?.round_scale(0);
+                let count = match n.as_integer() {
+                    Some(i) if i <= 0 => return Ok(Value::Null),
+                    Some(i) => i.min(4000) as usize,
+                    None => return Err(not_yet("this length of DBMS_RANDOM.STRING")),
+                };
+                let mut random = self.session.random.borrow_mut();
+                let mut out = String::with_capacity(count);
+                for _ in 0..count {
+                    out.push(random.character(opt.as_deref()));
+                }
+                Ok(Value::text(out))
+            }
+        }
+    }
+
+    /// A call of a procedure of DBMS_RANDOM.
+    pub(super) fn dbms_random_procedure(&mut self, p: RandomProcedure, args: &[Expr], at: Pos) -> Done<()> {
+        let mut values = Vec::new();
+        for a in args {
+            values.push(self.value(a)?);
+        }
+        match p {
+            RandomProcedure::Seed => {
+                let v = &values[0];
+                if v.is_null_like() {
+                    self.session.random.borrow_mut().seed_u64(0);
+                    return Ok(());
+                }
+                // The overload is chosen by the type of the argument: a text seeds by its
+                // characters, a number by its value, rounded (measured: SEED(1.5) is SEED(2)).
+                if matches!(family_of(self, &args[0]), Some(Family::Text)) {
+                    let text = as_text(v, at)?;
+                    if text.len() > 2000 {
+                        return Err(raised_in(
+                            "SYS.DBMS_RANDOM",
+                            6502,
+                            "ORA-06502: PL/SQL: value or conversion error: character string buffer too small".into(),
+                            &[RANDOM_SEED_TEXT],
+                        ));
+                    }
+                    self.session.random.borrow_mut().seed_text(&text);
+                } else {
+                    let n = random_number(v, at)?;
+                    self.session.random.borrow_mut().seed_number(&n);
+                }
+            }
+            RandomProcedure::Initialize => {
+                // INITIALIZE(val) is SEED for numbers, with which it gives the same sequence
+                // (measured: INITIALIZE(42) after SEED(42) gives the same value).
+                let v = &values[0];
+                if v.is_null_like() {
+                    self.session.random.borrow_mut().seed_u64(0);
+                } else {
+                    let n = random_number(v, at)?;
+                    self.session.random.borrow_mut().seed_number(&n);
+                }
+            }
+            RandomProcedure::Terminate => self.session.random.borrow_mut().reset(),
+        }
         Ok(())
     }
 }
