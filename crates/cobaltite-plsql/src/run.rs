@@ -316,6 +316,10 @@ struct CursorState {
     /// None after OPEN and before the first FETCH.
     found: Option<bool>,
     rowcount: u64,
+    /// The ROWID of the row which the last FETCH got, for WHERE CURRENT OF: with a database it
+    /// comes from the hidden ROWID column of a FOR UPDATE query, with answers it is a
+    /// placeholder; `None` after FETCH which found no row and after ROLLBACK (ORA-01410).
+    rowid: Option<String>,
 }
 
 /// An explicit cursor of a block: its declaration, its parameters, and its state when the block
@@ -328,6 +332,9 @@ struct CursorDecl {
     params: Vec<CursorParam>,
     /// The types of its formal parameters, in order.
     param_types: Vec<Type>,
+    /// Its query has FOR UPDATE: it can appear in WHERE CURRENT OF, and its database cursor
+    /// selects ROWID as an extra last column.
+    with_rowid: bool,
     state: CursorState,
 }
 
@@ -380,6 +387,9 @@ struct Machine<'s> {
     /// SQL%BULK_ROWCOUNT of the last FORALL: the rows of each index (measured: `None` before
     /// any FORALL, ORA-06531 when it is read, and a new FORALL replaces it).
     bulk_rowcount: Option<BTreeMap<i32, u64>>,
+    /// SQL%BULK_EXCEPTIONS of the last FORALL: the iteration (counted from 1) and the positive
+    /// error code of each exception which SAVE EXCEPTIONS saved; `None` before any FORALL.
+    bulk_exceptions: Option<Vec<(i32, i32)>>,
     /// How many TYPE definitions were elaborated, for the identity of each type.
     next_type: u32,
     /// What the session keeps from block to block.
@@ -722,6 +732,91 @@ fn first_word(text: &str) -> String {
     }
 }
 
+/// Whether the query of a cursor has FOR UPDATE at its top level (LR 23, ch. 14, "Explicit
+/// Cursor Declaration and Definition"): only such a cursor can appear in WHERE CURRENT OF.
+fn query_is_for_update(q: &SqlStatement) -> bool {
+    let mut depth = 0usize;
+    let mut i = 0;
+    while i < q.tokens.len() {
+        match &q.tokens[i].kind {
+            Kind::Symbol("(") => depth += 1,
+            Kind::Symbol(")") => depth = depth.saturating_sub(1),
+            Kind::Word(w) if depth == 0 && w == "FOR" => {
+                if matches!(q.tokens.get(i + 1).map(|t| &t.kind), Some(Kind::Word(o)) if o == "UPDATE") {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    false
+}
+
+/// The text of a query with `, ROWID` before its top-level FROM, for a cursor with FOR UPDATE
+/// which a WHERE CURRENT OF can use: the database gives the ROWID of the row which FETCH got.
+fn add_rowid_to_query(text: &str) -> Option<String> {
+    let b = text.as_bytes();
+    let mut i = 0usize;
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut seen_select = false;
+    while i < b.len() {
+        let c = b[i];
+        if let Some(q) = quote {
+            if c == q {
+                if i + 1 < b.len() && b[i + 1] == q {
+                    i += 2;
+                    continue;
+                }
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            b'\'' | b'"' => {
+                quote = Some(c);
+                i += 1;
+            }
+            b'-' if i + 1 < b.len() && b[i + 1] == b'-' => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if i + 1 < b.len() && b[i + 1] == b'*' => {
+                i += 2;
+                while i + 1 < b.len() && !(b[i] == b'*' && b[i + 1] == b'/') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            b'(' => {
+                depth += 1;
+                i += 1;
+            }
+            b')' => {
+                depth -= 1;
+                i += 1;
+            }
+            _ if (c.is_ascii_alphabetic() || c == b'_' || c == b'$' || c == b'#') && depth == 0 => {
+                let start = i;
+                while i < b.len() && (b[i].is_ascii_alphanumeric() || matches!(b[i], b'_' | b'$' | b'#' | b'@')) {
+                    i += 1;
+                }
+                let w = &text[start..i];
+                if w.eq_ignore_ascii_case("SELECT") {
+                    seen_select = true;
+                } else if seen_select && w.eq_ignore_ascii_case("FROM") {
+                    return Some(format!("{} , ROWID {}", &text[..start], &text[start..]));
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
 /// A name of PL/SQL in a statement of SQL, which is a bind variable if it is no column: its
 /// tokens from `start` to `end`, and the name.
 #[derive(Clone, Debug)]
@@ -742,6 +837,8 @@ enum Slot {
     /// An element `coll(i)` of a collection indexed by the index of the FORALL statement which
     /// this DML statement belongs to (LR 23, ch. 13, "FORALL Statement").
     ForallElement { collection: Vec<Name>, index: String },
+    /// The ROWID of the row which the last FETCH of the cursor of WHERE CURRENT OF got.
+    CursorRowid { cursor: Vec<Name> },
 }
 
 /// `coll(i)` in the DML statement of a FORALL: its tokens, from the name of the collection
@@ -817,6 +914,16 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: 
         }
         if let Some(into) = q.returning.as_ref().filter(|r| database && r.into.start == i) {
             i = into.into.end;
+            continue;
+        }
+        if let Some(c) = q.current_of.as_ref().filter(|c| database && c.range.start == i) {
+            if !glued {
+                out.push(' ');
+            }
+            glued = false;
+            slots.push(Slot::CursorRowid { cursor: c.cursor.clone() });
+            out.push_str(&format!("ROWID = :{}", slots.len()));
+            i = c.range.end;
             continue;
         }
         let t = &q.tokens[i];
@@ -1318,7 +1425,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
             "ROWCOUNT" => Some(Family::Number),
             _ => None,
         },
-        ExprKind::SqlBulkRowcount(_) => Some(Family::Number),
+        ExprKind::SqlBulkRowcount(_) | ExprKind::SqlBulkExceptionCount | ExprKind::SqlBulkException { .. } => Some(Family::Number),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
         ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
@@ -2082,6 +2189,8 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.undeclared(a)),
             ExprKind::Association { value, .. } => self.undeclared(value),
             ExprKind::SqlBulkRowcount(i) => self.undeclared(i),
+            ExprKind::SqlBulkException { index, .. } => self.undeclared(index),
+            ExprKind::SqlBulkExceptionCount => None,
             _ => None,
         }
     }
@@ -2344,7 +2453,14 @@ impl<'a> Checker<'_, '_, 'a> {
         self.m.frames.push(Frame { variables, ..Frame::default() });
         let _ = self.check_query(query, at, at);
         self.m.frames.pop();
-        self.m.frames.last_mut().unwrap().cursors.push(CursorDecl { name: name.text.clone(), at, params: params.to_vec(), param_types, state: CursorState::default() });
+        self.m.frames.last_mut().unwrap().cursors.push(CursorDecl {
+            name: name.text.clone(),
+            at,
+            params: params.to_vec(),
+            param_types,
+            with_rowid: query_is_for_update(query),
+            state: CursorState::default(),
+        });
     }
 
     /// The type of a target of INTO: a variable, a bind variable, or a part of one.
@@ -2847,6 +2963,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.op_types(x, then);
                 }
             }
+            ExprKind::SqlBulkException { index, .. } => self.op_types(index, then),
             // Measured: SQL%BOGUS is PLS-00207 at the attribute.
             ExprKind::SqlAttribute(a) if sql_attribute(&a.text).is_none() => {
                 let message = format!("identifier '{}', applied to implicit cursor SQL, is not a legal cursor attribute", a.text);
@@ -2904,7 +3021,7 @@ impl<'a> Checker<'_, '_, 'a> {
         let mut out = Vec::new();
         let mut i = 0;
         while i < q.tokens.len() {
-            let in_into = q.into.as_ref().is_some_and(|r| r.contains(&i)) || q.returning.as_ref().is_some_and(|r| r.into.contains(&i));
+            let in_into = q.into.as_ref().is_some_and(|r| r.contains(&i)) || q.returning.as_ref().is_some_and(|r| r.into.contains(&i)) || q.current_of.as_ref().is_some_and(|c| c.range.contains(&i));
             let after_dot = i > 0 && matches!(kind(i - 1), Some(Kind::Symbol(".")));
             if let (false, false, Some(first)) = (in_into, after_dot, name(i)) {
                 match kind(i + 1) {
@@ -3116,6 +3233,9 @@ impl<'a> Checker<'_, '_, 'a> {
         } else {
             Vec::new()
         };
+        if !self.check_current_of(q, &ignored) {
+            return;
+        }
         let candidates: Vec<Candidate> = self
             .candidates(q)
             .into_iter()
@@ -3444,6 +3564,35 @@ impl<'a> Checker<'_, '_, 'a> {
         let resolved = Resolved { text, written, slots, columns, kinds: Vec::new() };
         self.m.resolved.insert((self.m.sql_scope, key), resolved.clone());
         Some(resolved)
+    }
+
+    /// WHERE CURRENT OF cursorName (LR 23, ch. 14, UPDATE Statement Extensions and DELETE
+    /// Statement Extension; 7-53): the cursor must be an explicit cursor with FOR UPDATE. Measured
+    /// on Oracle Free 23.26.4: a cursor without it is PLS-00404, one which is not declared
+    /// PLS-00201, a cursor variable PLS-00413, each at the name with ORA-03058, and SQL Statement
+    /// ignored at the statement.
+    fn check_current_of(&mut self, q: &SqlStatement, ignored: &Then) -> bool {
+        let Some(co) = &q.current_of else { return true };
+        let at = co.cursor[0].at;
+        let shown = co.cursor.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+        let (pls, message) = match self.m.find_cursor(&co.cursor) {
+            None => (201, format!("identifier '{}' must be declared", co.cursor[0].text)),
+            Some(CursorPlace::Explicit { frame, at: c_at }) => {
+                if self.m.frames[frame].cursors[c_at].with_rowid {
+                    return true;
+                }
+                (404, format!("cursor '{shown}' must be declared with FOR UPDATE to use with CURRENT OF"))
+            }
+            Some(_) => (413, "identifier in CURRENT OF clause is not a cursor name".to_string()),
+        };
+        self.errors.push(Compiled { at, pls, message, then: Then::Nothing });
+        self.errors.push(Compiled {
+            at,
+            pls: 0,
+            message: format!("PL/SQL: ORA-03058: \"{shown}\": invalid cursor name in WHERE CURRENT OF clause"),
+            then: ignored.clone(),
+        });
+        false
     }
 
     /// The collection of FORALL ... INDICES OF or VALUES OF: declared, and a collection.
@@ -4161,10 +4310,7 @@ impl<'a> Checker<'_, '_, 'a> {
             // of the statement alone, which the DML statement sees.
             StatementKind::Forall { index, bounds, save_exceptions, dml } => {
                 let ignored = Then::StatementIgnored(s.at);
-                if *save_exceptions {
-                    self.refuse("FORALL ... SAVE EXCEPTIONS".into());
-                    return;
-                }
+                let _ = save_exceptions;
                 match bounds {
                     ForallBounds::Range { low, high } => {
                         for bound in [low, high] {
@@ -4939,6 +5085,33 @@ impl Machine<'_> {
                     None => return Err(raised(6532, "ORA-06532: subscript outside of limit", e.at)),
                 }
             }
+            // SQL%BULK_EXCEPTIONS (LR 23, ch. 13, Handling FORALL Exceptions After FORALL
+            // Statement Completes): COUNT, and the iteration (counted from 1) and positive ORA
+            // code of each exception; measured: ORA-06531 before any FORALL, ORA-06532 outside
+            // 1 to COUNT, ORA-06502 for a NULL index.
+            ExprKind::SqlBulkExceptionCount => match &self.bulk_exceptions {
+                None => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at)),
+                Some(list) => Value::Number(Number::from_i32(list.len() as i32)),
+            },
+            ExprKind::SqlBulkException { index, field } => {
+                let v = self.value(index)?;
+                if v.is_null_like() {
+                    return Err(value_error(Some("NULL index table key value"), e.at));
+                }
+                let i = match fitted(v, &pls_integer(), false, e.at)? {
+                    Value::Integer(i, _) => i,
+                    _ => return Err(not_yet("an index of SQL%BULK_EXCEPTIONS which is no integer")),
+                };
+                let Some(list) = self.bulk_exceptions.as_ref() else {
+                    return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at));
+                };
+                if i < 1 || i as usize > list.len() {
+                    return Err(raised(6532, "ORA-06532: subscript outside of limit", e.at));
+                }
+                let (at_index, code) = list[i as usize - 1];
+                let n = if field.text == "ERROR_INDEX" { at_index } else { code };
+                Value::Number(Number::from_i32(n))
+            }
             ExprKind::SqlAttribute(a) => match (a.text.as_str(), self.rowcount) {
                 ("ISOPEN", _) => Value::Boolean(false),
                 (_, None) => Value::Null,
@@ -5449,6 +5622,25 @@ impl Machine<'_> {
                     let name = format!("{}({})", collection.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), index);
                     (name, ty, self.value(&e)?)
                 }
+                // WHERE CURRENT OF: the ROWID of the last row which FETCH got (measured: before a
+                // FETCH and after one which got no row it is ORA-01410; of a cursor which is not
+                // open, ORA-01001).
+                Slot::CursorRowid { cursor } => {
+                    let Some(place) = self.find_cursor(cursor) else {
+                        return Err(Stop::Refused("WHERE CURRENT OF a cursor which is not declared".into()));
+                    };
+                    let (open, rowid) = {
+                        let st = self.cursor_state(place);
+                        (st.is_some_and(|s| s.open), st.and_then(|s| s.rowid.clone()))
+                    };
+                    if !open {
+                        return Err(raised(1001, "ORA-01001: cursor number is invalid or does not exist", Pos::default()));
+                    }
+                    let Some(rid) = rowid else {
+                        return Err(raised(1410, "ORA-01410: The ROWID is invalid.", Pos::default()));
+                    };
+                    ("ROWID".to_string(), Type::Varchar2 { size: 4000, chars: false }, Value::text(rid))
+                }
             };
             if matches!(data_type.family(), Family::Composite(_)) {
                 return Err(not_yet("a host table itself in a statement of SQL, which takes an element :T(i) of it"));
@@ -5568,6 +5760,8 @@ impl Machine<'_> {
             }
             // LOCK TABLE and SET TRANSACTION change no rows (measured: SQL%ROWCOUNT 0 and
             // SQL%FOUND FALSE after LOCK TABLE, 0 after SET TRANSACTION).
+            // After COMMIT and ROLLBACK, UPDATE ... WHERE CURRENT OF still changes the row which
+            // FETCH got (measured on Oracle Free 23.26.4: 1 row each).
             SqlKind::Commit | SqlKind::Rollback | SqlKind::Savepoint | SqlKind::LockTable | SqlKind::SetTransaction => self.rowcount = Some(0),
             _ => self.rowcount = Some(done.count),
         }
@@ -5599,9 +5793,9 @@ impl Machine<'_> {
             r.lines.push(Trace::Line(at.line));
             return Err(Stop::Raised(r));
         }
-        let (params, param_types, decl_at) = {
+        let (params, param_types, decl_at, with_rowid) = {
             let decl = &self.frames[frame].cursors[c_at];
-            (decl.params.clone(), decl.param_types.clone(), decl.at)
+            (decl.params.clone(), decl.param_types.clone(), decl.at, decl.with_rowid)
         };
         let mut values: Vec<Option<Value>> = vec![None; params.len()];
         for (i, arg) in arguments.iter().enumerate() {
@@ -5644,10 +5838,17 @@ impl Machine<'_> {
         let binds = self.resolved_binds(&r);
         self.frames.pop();
         let binds = binds?;
-        let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: true, dynamic: false };
+        // A cursor with FOR UPDATE selects ROWID as an extra last column for WHERE CURRENT OF;
+        // the written text stays that of the block, for the answers.
+        let text = if with_rowid {
+            add_rowid_to_query(&r.text).ok_or_else(|| not_yet("a cursor with FOR UPDATE whose query has no FROM"))?
+        } else {
+            r.text.clone()
+        };
+        let call = SqlCall { text: &text, written: &r.written, binds: &binds, query: true, dynamic: false };
         let handle = self.open_sql(&call)?;
         let decl = &mut self.frames[frame].cursors[c_at];
-        decl.state = CursorState { handle: Some(handle), open: true, found: None, rowcount: 0 };
+        decl.state = CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None };
         Ok(())
     }
 
@@ -5709,6 +5910,7 @@ impl Machine<'_> {
                 st.open = false;
                 st.found = None;
                 st.rowcount = 0;
+                st.rowid = None;
                 st.handle.take()
             });
             if let Some(h) = old_handle {
@@ -5717,10 +5919,40 @@ impl Machine<'_> {
         }
         self.next_cursor_state += 1;
         let id = self.next_cursor_state;
-        self.cursor_states.insert(id, CursorState { handle: Some(handle), open: true, found: None, rowcount: 0 });
+        self.cursor_states.insert(id, CursorState { handle: Some(handle), open: true, found: None, rowcount: 0, rowid: None });
         self.variable_mut(p).value = Value::Cursor(id);
         Ok(())
     }
+
+    /// The row which FETCH got of a cursor with FOR UPDATE: its database query has ROWID as an
+    /// extra last column, which is removed and kept in the cursor for WHERE CURRENT OF. A query
+    /// of the answers has no extra column and its ROWID is a placeholder.
+    fn take_hidden_rowid(&mut self, place: CursorPlace, mut row: Vec<Bind>, expected: usize, at: Pos) -> Done<Vec<Bind>> {
+        let with_rowid = match place {
+            CursorPlace::Explicit { frame, at: c } => self.frames[frame].cursors[c].with_rowid,
+            _ => false,
+        };
+        if !with_rowid {
+            return Ok(row);
+        }
+        let rid = if row.len() == expected + 1 {
+            let b = row.pop().expect("the last is there");
+            match bind_value(&b)? {
+                Value::Text(s) | Value::Char(s) => s,
+                Value::Null => return Err(raised(1410, "ORA-01410: The ROWID is invalid.", at)),
+                _ => return Err(not_yet("a ROWID column of the database which is no text")),
+            }
+        } else if row.len() == expected {
+            "ROWID".to_string()
+        } else {
+            return Err(not_yet("a row of a cursor whose columns are not those of its query"));
+        };
+        if let Some(st) = self.cursor_state_mut(place) {
+            st.rowid = Some(rid);
+        }
+        Ok(row)
+    }
+
 
     /// FETCH cursor [BULK COLLECT] INTO targets [LIMIT n] (LR 23, ch. 14, "FETCH Statement"; ch.
     /// 13, "BULK COLLECT Clause").
@@ -5766,6 +5998,7 @@ impl Machine<'_> {
                     reached_end = true;
                     break;
                 };
+                let row = self.take_hidden_rowid(place, row, targets.len(), at)?;
                 if row.len() != targets.len() {
                     return Err(raised(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", at));
                 }
@@ -5792,6 +6025,7 @@ impl Machine<'_> {
                     _ => None,
                 });
                 let expected = record.as_ref().map_or(targets.len(), |r| r.fields.len());
+                let row = self.take_hidden_rowid(place, row, expected, at)?;
                 if row.len() != expected {
                     return Err(raised(6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", at));
                 }
@@ -5816,6 +6050,7 @@ impl Machine<'_> {
             None => {
                 if let Some(st) = self.cursor_state_mut(place) {
                     st.found = Some(false);
+                    st.rowid = None;
                 }
             }
         }
@@ -5838,6 +6073,7 @@ impl Machine<'_> {
                     st.open = false;
                     st.found = None;
                     st.rowcount = 0;
+                    st.rowid = None;
                     st.handle.take()
                 };
                 if let Some(h) = handle {
@@ -5856,6 +6092,7 @@ impl Machine<'_> {
                     st.open = false;
                     st.found = None;
                     st.rowcount = 0;
+                    st.rowid = None;
                     st.handle.take()
                 });
                 if let Some(h) = handle {
@@ -6435,7 +6672,7 @@ impl Machine<'_> {
                     }
                     continue;
                 }
-                Declaration::Cursor { name, params, at, .. } => {
+                Declaration::Cursor { name, params, query, at } => {
                     let mut param_types = Vec::new();
                     for p in params {
                         let (t, _) = match cursor_parameter_type(&p.data_type) {
@@ -6444,7 +6681,14 @@ impl Machine<'_> {
                         };
                         param_types.push(t);
                     }
-                    self.frames.last_mut().unwrap().cursors.push(CursorDecl { name: name.text.clone(), at: *at, params: params.clone(), param_types, state: CursorState::default() });
+                    self.frames.last_mut().unwrap().cursors.push(CursorDecl {
+                        name: name.text.clone(),
+                        at: *at,
+                        params: params.clone(),
+                        param_types,
+                        with_rowid: query_is_for_update(query),
+                        state: CursorState::default(),
+                    });
                     continue;
                 }
             };
@@ -6612,6 +6856,7 @@ impl Machine<'_> {
                 (handle, None, None, String::new(), Some(place), Some(ty))
             }
         };
+        let column_count = columns.as_ref().map(Vec::len);
         let iter_type = if let Some(ty) = variable_type {
             ty
         } else {
@@ -6633,6 +6878,10 @@ impl Machine<'_> {
         let frame = self.frames.len();
         self.frames.push(Frame { labels: labels.iter().map(|l| l.text.clone()).collect(), variables, ..Frame::default() });
         let place = Place::Variable { frame, at: 0 };
+        let cursor_place = match control {
+            CursorControl::Explicit { name, .. } => self.find_cursor(name),
+            _ => None,
+        };
         let mut result: Done<()> = Ok(());
         loop {
             let fetched = self.sql.borrow_mut().fetch(handle);
@@ -6655,6 +6904,22 @@ impl Machine<'_> {
                 }
                 break;
             };
+            let row = match (cursor_place, column_count) {
+                (Some(p), Some(n)) => match self.take_hidden_rowid(p, row, n, at) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        result = Err(e);
+                        break;
+                    }
+                },
+                _ => row,
+            };
+            if let Some(n) = column_count {
+                if row.len() != n {
+                    result = Err(not_yet("a row of a cursor FOR loop whose columns are not those of its query"));
+                    break;
+                }
+            }
             if let Some(vp) = variable_place {
                 if let Some(st) = self.cursor_state_mut(vp) {
                     st.found = Some(true);
@@ -7039,14 +7304,19 @@ impl Machine<'_> {
             // each index; SQL%ROWCOUNT is the rows of all of them, and with an error of one
             // iteration it is those of the ones before it (measured on Oracle Free 23.26.4: 1
             // after the first of three rows, the second a duplicate).
-            StatementKind::Forall { index, bounds, dml, .. } => {
-                let indexes: Vec<i32> = match bounds {
+            StatementKind::Forall { index, bounds, save_exceptions, dml } => {
+                // Measured on Oracle Free 23.26.4: low > high in a range or BETWEEN does nothing
+                // at all (SQL%ROWCOUNT, SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS stay as they
+                // were); an empty collection of VALUES OF or INDICES OF runs no iteration, sets
+                // SQL%ROWCOUNT 0 and makes the two collections empty.
+                let (indexes, touch): (Vec<i32>, bool) = match bounds {
                     ForallBounds::Range { low, high } => {
                         let (low, high) = (self.forall_bound(low)?, self.forall_bound(high)?);
                         if low > high {
-                            return Err(not_yet("FORALL whose lower bound is greater than its upper bound, whose error was not measured"));
+                            (Vec::new(), false)
+                        } else {
+                            ((low..=high).collect(), true)
                         }
-                        (low..=high).collect()
                     }
                     ForallBounds::IndicesOf { collection, low, high } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
@@ -7055,13 +7325,17 @@ impl Machine<'_> {
                             (Some(l), Some(h)) => (Some(self.forall_bound(l)?), Some(self.forall_bound(h)?)),
                             _ => (None, None),
                         };
-                        let keys: Vec<i32> = match v {
-                            Value::Collection(Collection::ByInteger(map)) => map.keys().copied().collect(),
-                            Value::Collection(Collection::Array(arr)) => arr.iter().enumerate().filter(|(_, e)| e.is_some()).map(|(i, _)| i as i32 + 1).collect(),
-                            Value::Null => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", s.at)),
-                            _ => return Err(not_yet("FORALL INDICES OF a collection of this kind")),
-                        };
-                        keys.into_iter().filter(|k| lo.map_or(true, |l| *k >= l) && hi.map_or(true, |h| *k <= h)).collect()
+                        if matches!((lo, hi), (Some(l), Some(h)) if l > h) {
+                            (Vec::new(), false)
+                        } else {
+                            let keys: Vec<i32> = match v {
+                                Value::Collection(Collection::ByInteger(map)) => map.keys().copied().collect(),
+                                Value::Collection(Collection::Array(arr)) => arr.iter().enumerate().filter(|(_, e)| e.is_some()).map(|(i, _)| i as i32 + 1).collect(),
+                                Value::Null => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", s.at)),
+                                _ => return Err(not_yet("FORALL INDICES OF a collection of this kind")),
+                            };
+                            (keys.into_iter().filter(|k| lo.map_or(true, |l| *k >= l) && hi.map_or(true, |h| *k <= h)).collect(), true)
+                        }
                     }
                     ForallBounds::ValuesOf { collection } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
@@ -7073,24 +7347,31 @@ impl Machine<'_> {
                             _ => return Err(not_yet("FORALL VALUES OF a collection of this kind")),
                         };
                         if values.is_empty() {
-                            return Err(not_yet("FORALL ... VALUES OF an empty collection, whose error was not measured"));
-                        }
-                        let mut out = Vec::with_capacity(values.len());
-                        for v in values {
-                            match fitted(v, &pls_integer(), false, s.at)? {
-                                Value::Integer(i, _) => out.push(i),
-                                _ => return Err(not_yet("a value of FORALL ... VALUES OF which is no integer")),
+                            (Vec::new(), true)
+                        } else {
+                            let mut out = Vec::with_capacity(values.len());
+                            for v in values {
+                                match fitted(v, &pls_integer(), false, s.at)? {
+                                    Value::Integer(i, _) => out.push(i),
+                                    _ => return Err(not_yet("a value of FORALL ... VALUES OF which is no integer")),
+                                }
                             }
+                            (out, true)
                         }
-                        out
                     }
                 };
+                if !touch {
+                    return Ok(());
+                }
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
                 self.frames.push(Frame { labels, variables: vec![forall_index(index)], ..Frame::default() });
                 let mut total = 0u64;
                 let mut bulk = BTreeMap::new();
+                let mut exceptions: Vec<(i32, i32)> = Vec::new();
+                let mut ordinal = 0i32;
                 let mut done = Ok(());
                 for i in indexes {
+                    ordinal += 1;
                     self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i, false);
                     match self.sql(dml, s.at) {
                         Ok(()) => {
@@ -7099,17 +7380,34 @@ impl Machine<'_> {
                             bulk.insert(i, n);
                         }
                         Err(e) => {
+                            // With SAVE EXCEPTIONS an exception is saved and the iterations go on;
+                            // after them ORA-24381 is raised if any (measured on Oracle Free
+                            // 23.26.4: ERROR_INDEX is the iteration counted from 1, ERROR_CODE its
+                            // positive ORA code, and SQL%ROWCOUNT the rows of the iterations
+                            // which ended well).
+                            if *save_exceptions {
+                                if let Stop::Raised(r) = &e {
+                                    exceptions.push((ordinal, r.code.abs()));
+                                    bulk.insert(i, 0);
+                                    continue;
+                                }
+                            }
                             self.rowcount = Some(total);
                             self.bulk_rowcount = Some(bulk.clone());
+                            self.bulk_exceptions = Some(exceptions.clone());
                             done = Err(e);
                             break;
                         }
                     }
                 }
                 self.frames.pop();
-                done?;
                 self.rowcount = Some(total);
                 self.bulk_rowcount = Some(bulk);
+                self.bulk_exceptions = Some(exceptions.clone());
+                done?;
+                if !exceptions.is_empty() {
+                    return Err(Stop::Raised(Raised::new(24381, "ORA-24381: error(s) in array DML".into())));
+                }
                 Ok(())
             }
             StatementKind::Exit { continues, label, when } => {
@@ -7495,6 +7793,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 sql_scope: scope,
                 rowcount: None,
                 bulk_rowcount: None,
+                bulk_exceptions: None,
                 next_type: 0,
                 reserved,
                 options,
@@ -7639,6 +7938,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         sql_scope: scope,
         rowcount: None,
         bulk_rowcount: None,
+                bulk_exceptions: None,
         next_type: 0,
         reserved,
         options,
@@ -7850,6 +8150,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         sql_scope: 0,
         rowcount: None,
         bulk_rowcount: None,
+                bulk_exceptions: None,
         next_type,
         reserved,
         options,

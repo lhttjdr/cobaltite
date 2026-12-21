@@ -517,7 +517,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 仕様で宣言した変数はセッションのパッケージ変数で、ブロックは `package.name` として見て、ブロックからブロックへ値を保ちます。本体のサブプログラムは名前でそれらを見て、パッケージの型、例外、サブプログラムも見ます。
   - CREATE PACKAGE BODY は、仕様と本体を合わせた宣言に対して本体のすべてのサブプログラムをコンパイルします。本体のない仕様のサブプログラムは前方宣言と同じく PLS-00328 です。
 - **SQL 文。** ストアド サブプログラムとパッケージ本体は、ブロックと同じ経路で静的 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）を実行します：接続があればデータベースが解析して実行し、なければ入力の記述の答えが実行します。CREATE は自身のテキストのスコープで各文を一度だけ解決し、呼び出しのたびにその解決結果を実行します。文の中の PL/SQL の名前（パラメーター、ローカル変数、パッケージ本体のパッケージ変数）はそのバインド変数で、答えの `with` でも名前で照合します。SELECT INTO の対象はパッケージ変数でもよく、パッケージ メンバーの SQL はそれを読み書きします。パッケージの型、例外、変数はそのサブプログラムのスコープのもので、PL/SQL、ハンドラー、SQL のいずれでも見えます。長さのない宣言やパラメーターの VARCHAR2 と CHAR は 32767 バイトと 1 として扱います（実測：DECLARE X VARCHAR2; とパラメーター P_NAME IN VARCHAR2 は Oracle Database Free 23.26.4 でコンパイルできる）。
-- **未実装で拒否するもの：** NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型、およびブロックが拒否する静的 SQL（BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION）。
+- **未実装で拒否するもの：** NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型、およびブロックが拒否する静的 SQL（ブロックが受け付ける型以外の列や変数、および RETURNING INTO の BULK COLLECT）。
 
 <a id="plsql-overloads"></a>
 
@@ -627,7 +627,18 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - INDICES OF の疎な連想配列と VALUES OF の PLS_INTEGER のコレクションは、持っている添字を返します。
   - 反復変数を式の中で使うと、その位置に PLS-00430、DML 文の位置に PLS-00435 が出ます。それを添字とするコレクションがない DML 文では PLS-00435 だけです。
   - SQL%BULK_ROWCOUNT(i) は FORALL の添字で索引付けした連想配列で、各反復の行数です（10 .. 12 なら 10、11、12）。ほかの SQL 文の後も残り、後の FORALL が置き換えます。範囲外の添字は ORA-06532 `subscript outside of limit`、FORALL の前は ORA-06531 `Reference to uninitialized collection` です（2026-12-21 に実測）。
-  - 拒否するもの：SAVE EXCEPTIONS、DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、空のコレクションの VALUES OF、下界が上界より大きいもの、ここに挙げた以外の種類のコレクションの INDICES OF。
+  - **SAVE EXCEPTIONS と SQL%BULK_EXCEPTIONS**（LR 23 第 13 章 FORALL Statement、Handling FORALL Exceptions After FORALL Statement Completes、第 14 章 FORALL Statement、14-105 から 14-107。2026-12-21 に実測）。
+    - 各反復のエラーは保存され、反復は続きます。エラーがあれば反復の後で ORA-24381 `error(s) in array DML` を発生させ、SQLCODE は -24381、位置は FORALL の行です。エラーがなければ何も発生せず、SQL%BULK_EXCEPTIONS.COUNT は 0 です。OCI での実測では、処理されない ORA-24381 でブロックはエラーなしに終わります（SQL*Plus はエラーと失敗した反復を表示します）。マニュアルは発生させると述べるので、そのケースは `oracle = false` です。
+    - SQL%BULK_EXCEPTIONS(i).ERROR_INDEX は 1 から数えた反復の番号です（`t(10, 1, 20, 2)` のエラーは 2 と 4、疎な連想配列の INDICES OF でキーが 100 から 400 でも 2 と 4）。`.ERROR_CODE` は正の ORA エラーコードです（重複は 1）。SQL%ROWCOUNT は正常に終わった反復の行数です（4 回のうち 2）。
+    - FORALL の前は SQL%BULK_EXCEPTIONS.COUNT も `(i)` も ORA-06531、添字 0 や COUNT より大きい添字は ORA-06532、NULL の添字は ORA-06502 "NULL index table key value" です。
+  - 下界が上界より大きい範囲（`FORALL i IN 5 .. 1`、または INDICES OF ... BETWEEN）は何もしません：SQL%ROWCOUNT、SQL%FOUND、SQL%BULK_ROWCOUNT、SQL%BULK_EXCEPTIONS はそのままです（実測：前に更新した行は残り、SQL%BULK_ROWCOUNT(1) は ORA-06531 のまま）。
+  - 空のコレクションの VALUES OF は反復しません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%BULK_ROWCOUNT は空（添字は ORA-06532）、SQL%BULK_EXCEPTIONS.COUNT は 0 です。
+  - 拒否するもの：DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、ここに挙げた以外の種類のコレクションの INDICES OF。
+- **WHERE CURRENT OF**（LR 23 第 14 章 UPDATE Statement Extensions、DELETE Statement Extension、第 7 章 7-53、SELECT FOR UPDATE and FOR UPDATE Cursors、SQL Language Reference 23、SELECT、FOR UPDATE Clause。Oracle Free 23.26.4 で実測）。ケースは cursors.toml と tests/sessions.rs にあります。
+  - UPDATE と DELETE は、FOR UPDATE で宣言した明示カーソルの最後の FETCH が取った行を変更し、SQL%ROWCOUNT は 1 です。次の FETCH で次の行に移り、再び FETCH しなくても同じ行を変更し、COMMIT や ROLLBACK の後でも現在の行を変更します。
+  - FETCH の前、または行を取らなかった FETCH の後は ORA-01410 `The ROWID is invalid.`、開いていないか閉じたカーソルは ORA-01001 `cursor number is invalid or does not exist` で、どちらも文の ORA-06512 の行を伴います。
+  - コンパイル時、カーソル名の位置で：FOR UPDATE のないカーソルは PLS-00404 `cursor 'C' must be declared with FOR UPDATE to use with CURRENT OF`、宣言されていない名前は PLS-00201、カーソル変数は PLS-00413 `identifier in CURRENT OF clause is not a cursor name` です。同じ位置に `PL/SQL: ORA-03058: "C": invalid cursor name in WHERE CURRENT OF clause` があり、文の位置に `PL/SQL: SQL Statement ignored` があります。
+  - データベースがあるときは、カーソル問合せが最後に ROWID を余分な列として選び、FETCH がそれを取り出し、文はその値を持つ `ROWID = :placeholder` になります。答えを使うときは、カーソル問合せがその列を返し、ROWID はプレースホルダーで、UPDATE や DELETE の答えは書かれたとおりの文（`WHERE CURRENT OF C`）です。このカーソルと文を持つ保存サブプログラムも同じ経路です（tests/sessions.rs）。
 - **静的 SQL の 8191 文字のテキストのバインド変数**（2026-12-21 に Oracle Free 23.26.4 で実測。クライアントはテキストを VARCHAR2(8191)、32764 バイトでバインドします。上記参照）。ケースは sql.toml。
   - 8191 文字の `LENGTH(:1)` は 8191 です。
   - `SELECT S INTO :1` と `SELECT ROWID INTO :1` はそのような変数に書き込みます（LENGTH は 3 と 18）。

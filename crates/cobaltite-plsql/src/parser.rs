@@ -1161,6 +1161,7 @@ impl<'v> Parser<'v> {
         let mut bulk = false;
         let mut bulk_at = None;
         let mut returning = None;
+        let mut current_of = None;
         let mut depth = 0usize;
         loop {
             let t = self.peek().clone();
@@ -1243,6 +1244,24 @@ impl<'v> Parser<'v> {
                     continue;
                 }
                 Kind::Word(w) if depth == 0 && (w == "RETURNING" || w == "RETURN") => return self.not_yet("RETURNING INTO"),
+                // WHERE CURRENT OF cursorName of UPDATE and DELETE (LR 23, ch. 14, UPDATE Statement
+                // Extensions and DELETE Statement Extension): the tokens stay in the written text,
+                // and the database text has ROWID = placeholder in their place.
+                Kind::Word(w)
+                    if depth == 0 && w == "CURRENT" && matches!(self.peek_at(1), Kind::Word(o) if o == "OF") && matches!(kind, SqlKind::Update | SqlKind::Delete) && current_of.is_none() =>
+                {
+                    let start = tokens.len();
+                    let current_at = t.at;
+                    tokens.push(t);
+                    self.bump();
+                    tokens.push(self.peek().clone());
+                    self.bump();
+                    let from = self.at;
+                    let cursor = self.dotted()?;
+                    tokens.extend(self.tokens[from..self.at].iter().cloned());
+                    current_of = Some(CurrentOf { cursor, range: start..tokens.len(), at: current_at });
+                    continue;
+                }
                 Kind::Word(w) if w == "CURRENT" && matches!(self.peek_at(1), Kind::Word(o) if o == "OF") => return self.not_yet("WHERE CURRENT OF"),
                 Kind::Word(w) if depth == 0 && w == "INTO" && kind == SqlKind::Select && into.is_none() => {
                     let start = bulk_at.take().unwrap_or(tokens.len());
@@ -1267,7 +1286,7 @@ impl<'v> Parser<'v> {
             return Err(Unparsed::NotYet { at: tokens[0].at, what: "a SELECT without INTO, whose error was not measured".into() });
         }
         let end = self.peek().at;
-        Ok(SqlStatement { kind, tokens, into, targets, bulk, returning, end })
+        Ok(SqlStatement { kind, tokens, into, targets, bulk, returning, current_of, end })
     }
 
     fn assignment_or_call(&mut self) -> Parsed<StatementKind> {
@@ -1531,9 +1550,28 @@ fn power(&mut self) -> Parsed<Expr> {
                     _ => return self.unexpected("<an identifier>"),
                 };
                 self.bump();
-                if self.is_symbol("(") {
+                if attribute.text == "BULK_EXCEPTIONS" {
+                    if self.eat_symbol(".") {
+                        let field = self.name()?;
+                        if field.text != "COUNT" {
+                            return self.unexpected("count");
+                        }
+                        ExprKind::SqlBulkExceptionCount
+                    } else if self.eat_symbol("(") {
+                        let index = self.expression()?;
+                        self.symbol(")")?;
+                        self.symbol(".")?;
+                        let field = self.name()?;
+                        if field.text != "ERROR_INDEX" && field.text != "ERROR_CODE" {
+                            return self.unexpected("error_index");
+                        }
+                        ExprKind::SqlBulkException { index: Box::new(index), field }
+                    } else {
+                        return self.unexpected(".");
+                    }
+                } else if self.is_symbol("(") {
                     if attribute.text != "BULK_ROWCOUNT" {
-                        return self.not_yet("SQL%BULK_EXCEPTIONS");
+                        return self.not_yet("this attribute of SQL");
                     }
                     self.bump();
                     let index = self.expression()?;
