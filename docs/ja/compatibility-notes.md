@@ -273,6 +273,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - `CALL [...AS] NESTED` と `CALL ...AS` プロトタイプ（3.0 の `lrpdf829`、ISO2002 MF）。
 - `SHARING WITH READ ONLY`（3.0 の `lrpdf206` から `209`。4.0 にはないので、レベル 19 だけ）。
 - `DATA DIVISION` の後で最初に来るときの作業場所節の見出しの省略、レベル 20 と 21 だけ（5.0 から 7.0 の GUID-CDE1F36E は、`DATA DIVISION` や `FILE SECTION` と同じくその括弧を MF で囲みます）。部の見出しがないと、誤った記述項が別のデータ部を始めてしまうので、そこでは取りません。
+- メソッドで両方の見出しを省略し、記述項が `METHOD-ID` の直後に、その後に `LOCAL-STORAGE SECTION` が来るもの：レベル 10（Object COBOL 4.1）、20 と 21。レベル 10 の根拠は Personal COBOL 1.1 のクラスライブラリ（guibase.cbl のメソッド "ConvertErrorCode"）です。Object COBOL 4.1 の lrcpro03 は見出しを囲みません。後に `LOCAL-STORAGE SECTION` がなければ、その記述項はマネージド COBOL の局所データ項目です。見出しを省略したとき、定数（78）が最初の記述項になれます。
 
 取らないもの：
 

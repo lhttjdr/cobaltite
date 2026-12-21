@@ -87,6 +87,7 @@ for Pro\*COBOL").
 1. The 76 sources of the Personal COBOL 1.1 class library (`reference/micro-focus/personal-cobol-1.1`): compile and
    execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
    evidence. Their `$SET` lines (MFOO, LINKCOUNT(n), NOSMALLDD, LOCALCOUNT(n)) are taken with `--dialect MF:OC4.1` (any level up to 12), not at the last level.
+   - 2026-12-21: all 76 parse with `check --dialect MF:OC4.1 --preprocess` (and `MF`); guibase.cbl, superclass of 35 GUI classes, was the last: a method with neither DATA DIVISION nor WORKING-STORAGE SECTION header (now taken at levels 10, 20, 21; test `micro_focus_method_without_data_headers`). horiscrl and vertscrl inherit scrollbr, which is not in the folder.
 
    Tally of 2026-12-21: `cobaltite run --dialect MF --preprocess -I copybooks`, the sources in the order of their
    inheritance, gives 194 messages (1212 before). Done: level-78 constants of the class object, also through
@@ -96,8 +97,6 @@ for Pro\*COBOL").
 
    - 53: `$SET MFOO`, `LINKCOUNT`, `NOSMALLDD`, refused at the default level (Visual COBOL 11.0); in progress in
      another branch (they are accepted with `MF:OC4.1`).
-   - 40: `guibase.cbl` does not parse (a level-78 entry at its line 489), so the 38 GUI classes which inherit from
-     it WITH DATA are refused; in progress in another branch.
    - 27: the `PROCEDURE DIVISION` of a class (class initialization code) does not see the data and constants of its
      class object, nor `SELF` (associtn, compasoc, comp5, compx, picx, exptnmgr, mouse, p2emgr). Which object
      `SELF` is there, and whether that data is in scope, the manuals are to be searched for (lrooxt of Object COBOL

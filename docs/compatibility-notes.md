@@ -280,6 +280,7 @@ Taken from the older diagrams for Micro Focus:
 - `CALL [... AS] NESTED` and `CALL ... AS` a prototype (`lrpdf829` of 3.0, ISO2002 MF).
 - `SHARING WITH READ ONLY` (`lrpdf206` to `209` of 3.0; at level 19 only, as 4.0 does not have it).
 - The header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`). Without the header of the division a wrong entry would start another data division, so not there.
+- In a method, both headers left out, the entries right after `METHOD-ID` and `LOCAL-STORAGE SECTION` after them, at levels 10 (Object COBOL 4.1), 20 and 21. The evidence for level 10 is the class library of Personal COBOL 1.1 (guibase.cbl, method "ConvertErrorCode"); lrcpro03 of Object COBOL 4.1 does not box the header. Without `LOCAL-STORAGE SECTION` after them, such entries are the local data items of managed COBOL. A constant (78) can be the first entry where the header is left out.
 
 Not taken:
 

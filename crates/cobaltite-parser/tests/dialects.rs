@@ -3296,6 +3296,40 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     assert_ne!(objections(headerless, "GC"), [""; 0]);
 }
 
+/// A method with neither DATA DIVISION nor WORKING-STORAGE SECTION, its entries right after
+/// METHOD-ID and other sections after them: the class library of Personal COBOL 1.1 (guibase.cbl,
+/// method "ConvertErrorCode", whose constants are copied from ooguierr.cpy), which is Object COBOL
+/// 4.x, level 10, although lrcpro03 of Object COBOL 4.1 does not box the header; GUID-CDE1F36E of
+/// 5.0 to 7.0 (levels 20 and 21) boxes both headers MF. Other levels report the omission.
+#[test]
+fn micro_focus_method_without_data_headers() {
+    let class = |data: &str| {
+        format!(
+            "CLASS-ID. C1 INHERITS FROM B.\nCLASS-CONTROL. B IS CLASS \"base\".\nMETHOD-ID. \"M\".\n{data}\n\
+             LOCAL-STORAGE SECTION. 78 EOFF VALUE 34.\nLINKAGE SECTION. 01 N PIC 9(4) COMP-5.\n\
+             PROCEDURE DIVISION USING N.\nADD E1 EOFF TO N.\nEND METHOD \"M\".\nEND CLASS C1.\n"
+        )
+    };
+    let headless = class("78 E1 VALUE 1. 78 E2 VALUE 2.");
+    let tree = parse(&headless, "MF").to_xml(false);
+    assert!(tree.contains("<workingStorageSection>") && tree.contains("<localStorageSection>"), "{tree}");
+    for level in ["MF:OC4.1", "MF:10", "MF:20", "MF:21", "MF:19", "MF:22", "MF"] {
+        let with_header = objections(&class("WORKING-STORAGE SECTION. 78 E1 VALUE 1. 78 E2 VALUE 2."), level);
+        let without = objections(&headless, level);
+        if ["MF:OC4.1", "MF:10", "MF:20", "MF:21"].contains(&level) {
+            assert_eq!(without, with_header, "{level}");
+        } else {
+            assert_ne!(without, with_header, "{level}");
+        }
+    }
+    // A constant can come first, after DATA DIVISION too (GUID-CDE1F36E): 78 is no levelNumber.
+    let constant_first = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n78 K VALUE 1.\n01 A PIC X.\n\
+                          PROCEDURE DIVISION.\nDISPLAY A K.\n";
+    assert!(parse(constant_first, "MF").to_xml(false).contains("<workingStorageSection>"));
+    assert_eq!(objections(constant_first, "MF:20"), [""; 0]);
+    assert_ne!(objections(constant_first, "MF:19"), [""; 0]);
+}
+
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
 /// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03). `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
 /// it, but syntax rule 1 of HRLHLHPDF40O of 3.0 and 4.0 allows it there. What it draws is taken
