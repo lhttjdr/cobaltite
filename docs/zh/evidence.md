@@ -406,12 +406,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 ## PL/SQL：Oracle Database Free 23.26 上的控制语句
 
-解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml。
+解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图，以及第 14 章的迭代器（FOR LOOP Statement Overview、Iterator）。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml 和 collections.toml。
 
 - **FOR 的边界。**
   - 只求值一次，按远离零的方向四舍五入：`1.5..3.5` 为 2、3、4。
   - 边界为 NULL 是 ORA-06502，超出 PLS_INTEGER 是 ORA-01426。
   - BOOLEAN 边界是 PLS-00862，报告位置在范围的开头。
+- **FOR 的迭代控制（21c）。**
+  - 迭代变量的隐式类型按表 14-1：步进控制和单表达式控制是 PLS_INTEGER，VALUES OF 是集合的元素类型，INDICES OF 是它的索引类型，PAIRS OF 是索引类型和元素类型。显式类型转换每个值；超出它的是 ORA-06502（`NUMBER(2)` 遇到 100）。
+  - 边界、步长和单表达式都转换为迭代变量的类型：PLS_INTEGER 下 `BY 2.5` 为 3、`BY 0.5` 为 1，`BY 0.4` 为 0，是 ORA-06502；`FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` 为 1、1.3、1.6、1.9。步长为 0、小于 0 或 NULL 是 ORA-06502，不是数字的文本是带细节的 ORA-06502。
+  - 范围最后一个值之后的值先做范围判断，再转换到该类型：`2147483645..2147483647 BY 2` 正常结束而不报 ORA-01426（步长或边界超出 PLS_INTEGER 时，在控制开始时是 ORA-01426）。
+  - 迭代变量默认不可变，除非 MUTABLE，或所有控制都是游标控制：赋值是 PLS-00363。MUTABLE 时，步进控制和 REPEAT 控制的下一个值从改动后的值算起；VALUES OF、INDICES OF 和 PAIRS OF 的值不改变序列。INDICES OF 和 PAIRS OF 的索引迭代变量不能为 MUTABLE：PLS-00861 在 line 0, column 0，PLS-00854 在迭代变量处。
+  - 第一个控制的迭代变量是其类型的默认值 NULL：`FOR i IN i + 1..3` 运行时是 ORA-06502。控制之间，迭代变量保留上一个值，包括 WHILE 不为 TRUE 的那个值；不产生任何值的控制使它保持原值。
+  - 集合变量每一步都重新读取（手册对集合在循环中修改时会发生什么未作规定）：循环体中在当前键之后添加的元素会被看到，删除的元素被跳过，按集合的键顺序（文本按键的二进制顺序：'C' < 'a' < 'b'）。null 嵌套表和空关联数组不产生值。
+  - 同一控制上 WHILE 先于 WHEN 求值；不是 BOOLEAN 的表达式是 PLS-00382。WHEN 在 WHILE 之前是 PLS-00103，位置在 WHILE，带表达式的期望符号列表。
+  - 报错：PLS-00855（PAIRS OF 只有一个迭代变量，在控制处）、PLS-00856（不是 PAIRS OF 的控制有两个迭代变量，在控制处）、PLS-00857（单表达式带 REVERSE，在它处）、PLS-00860（表达式不是集合，在 line 0, column 0）、PLS-00862（迭代变量的类型与控制不兼容，在控制处或范围开始处）、PLS-00863（迭代变量必须是数值类型，在它的名字处）、PLS-00364（隐式类型的循环索引变量出现在自己的集合控制表达式里，在使用处）。
 - **标签。**
   - END LOOP 或 END CASE 后的标签不必是该语句的标签。
   - 两层嵌套循环有同一标签时，带该标签的 EXIT 或 CONTINUE 作用于内层循环。
@@ -421,7 +430,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 目标在 IF 或 CASE 分支内是 PLS-00375，此时 "Statement ignored" 报告在开始该分支的 THEN 或 ELSE 处。
   - 循环或块内的标签从外部看不到：PLS-00201。
   - 两个语句共有的标签是 PLS-00371。
-- **尚未实现，予以拒绝：** 21c 为 FOR 增加的迭代控制（BY、WHEN、WHILE、REPEAT、多个控制、VALUES OF、INDICES OF、PAIRS OF、迭代变量的类型），以及第 10 单元的游标 FOR 循环。
+- **尚未实现，予以拒绝：** 第 10 单元的游标 FOR 循环，以及迭代器的游标迭代控制（LR 23, ch. 14, cursor_iteration_control）。
 
 ## PL/SQL：Oracle Database Free 23.26 上表达式中的 SQL 函数
 
