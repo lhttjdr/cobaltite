@@ -596,6 +596,10 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
   - SQL%BULK_ROWCOUNT(i) 是按 FORALL 下标索引的关联数组，值为每次迭代的行数（10 .. 12 得到 10、11、12）；其他 SQL 语句之后仍保留，之后的 FORALL 会替换它，超出范围的下标是 ORA-06532 `subscript outside of limit`，任何 FORALL 之前是 ORA-06531 `Reference to uninitialized collection`（2026-12-21 实测）。
   - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
+- **静态 SQL 中 8191 个字符的文本绑定变量**（2026-12-21 在 Oracle Free 23.26.4 上实测；客户端把文本绑定为 VARCHAR2(8191)，32764 字节，见上）。用例在 sql.toml。
+  - 8191 个字符的 `LENGTH(:1)` 为 8191。
+  - `SELECT S INTO :1` 和 `SELECT ROWID INTO :1` 写入这样的变量（它们的 LENGTH 为 3 和 18）。
+  - `WHERE ROWID = :1` 是 ORA-01410 `The ROWID is invalid.`；`WHERE DUMMY = :1` 是 ORA-01722 无法把 'X' 转换为数字；以空格补到 8191 个字符的 '01-JAN-24' 赋给 DATE 变量后与 DATE '2024-01-01' 相等。
 - **列数与目标数不同的 SELECT INTO**（2026-12-21 实测）：列多于目标时是 ORA-00947 `not enough values`，列少于目标时是 ORA-00913 `too many values`，报在目标之后的记号（FROM、WHERE 或分号）处，在语句开始处带 SQL Statement ignored。
 - **DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的列与变量**（LR 23 第 4 章 PL/SQL Data Types；2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 sql.toml；存储子程序走同一条路径（sessions.rs）。
   - DBMS_SQL.DESCRIBE_COLUMNS 给出 DATE 12、TIMESTAMP 180、RAW 23、ROWID 11、BOOLEAN 252。SELECT INTO 这些类型和 ROWID 的变量可以使用：DATE 为 31-JAN-24，TIMESTAMP 等于其字面量，RAW(3) 保存 A1B2C3（LENGTH 6，即其十六进制字符），ROWID 有 18 个字符，BOOLEAN 为 true。

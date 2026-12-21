@@ -1574,6 +1574,10 @@ it goes to the answers of the description of the input; a statement without an a
   variables of RAW, DATE and BOOLEAN are bound as those types in the SQL. With answers the values
   are texts which fit the same way, and stored subprograms go the same way
   ([evidence.md](evidence.md#plsql-static-sql)).
+- A text bind variable of a block takes 8191 characters (32764 bytes): LENGTH(:1) of them is
+  8191, SELECT INTO a column or ROWID writes into it, WHERE ROWID = :1 is ORA-01410, WHERE
+  DUMMY = :1 is ORA-01722, and a date text padded with spaces to 8191 characters into a DATE
+  variable equals that date ([evidence.md](evidence.md#plsql-static-sql)).
 - Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers, texts,
   DATE, TIMESTAMP, RAW, ROWID and BOOLEAN.
 

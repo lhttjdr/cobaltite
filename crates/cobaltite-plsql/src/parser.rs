@@ -915,9 +915,9 @@ impl<'v> Parser<'v> {
             self.word("OF")?;
             let collection = self.dotted()?;
             let (low, high) = if self.eat_word("BETWEEN") {
-                let low = self.expression()?;
+                let low = self.additive()?;
                 self.word("AND")?;
-                let high = self.expression()?;
+                let high = self.additive()?;
                 (Some(low), Some(high))
             } else {
                 (None, None)
@@ -927,9 +927,9 @@ impl<'v> Parser<'v> {
             self.word("OF")?;
             ForallBounds::ValuesOf { collection: self.dotted()? }
         } else {
-            let low = self.expression()?;
+            let low = self.additive()?;
             self.symbol("..")?;
-            let high = self.expression()?;
+            let high = self.additive()?;
             ForallBounds::Range { low, high }
         };
         let save_exceptions = if self.eat_word("SAVE") {
