@@ -2014,3 +2014,13 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - Microsoft Learn：SQL Server のエラー番号から ODBC Driver 17 または 18 for SQL Server の SQLSTATE への対応表は見つかりませんでした。メッセージのページは SQL Server Native Client のページで（moniker は 2017 と 2019 だけ）、Native Client は SQL Server 2022 から削除されています（"What's new in SQL Server 2022"、Platform）。ODBC Driver for SQL Server が別の SQLSTATE を返すと書いたページもありません。
   - SQL Server 2014 以前のアーカイブされた T-SQL リファレンス：オフラインでのみ入手できます（previous-versions-sql-server）。Visual COBOL 12.0 はそれらの版でテストされていないので、ダウンロードしていません。
   - プログラム：このリポジトリのコーパスには、`EXECSP`、`BEGIN TRY`、`RAISERROR` を含む OpenESQL のプログラムがありません（`*.cbl`、`*.cob`、`*.sql`、`*.toml` の `grep`、2026-12-22）。プログラムが実際に使う要素は測っていません。上の範囲はタスクの説明とページに基づきます。
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus：++INCLUDE の桁
+
+**2026-12-22 に調査。** 言語リファレンスは `++INCLUDE` を 8 桁目とし、指令 `PANVALET` のページは A 領域または B 領域とします。Cobaltite は文の構文規則である 8 桁目を採り、注記行のほかの桁の `++INCLUDE` は取り込みません。結論：[compatibility.md](compatibility.md) の `LIBRARIAN` と `PANVALET`。
+
+- 8 桁目、「大文字でなければならない」：The ++INCLUDE Statement、Enterprise Developer 2.1（英語）と Visual COBOL 11.0（日本語）の HRLHLHCOMP0I。Object COBOL 4.1、Net Express 3.0 と 4.0、Mainframe Express 2.5 SP1 の `lrcomp`。
+- A 領域または B 領域：PANVALET、Visual COBOL 11.0（日本語）の HRCDRHCDIR93。Object COBOL 4.1 の `cyadir`。
+- これらの版も、`reference/micro-focus/` の Server Express 5.1、Net Express 5.1 も、どちらかに決めるページはありません。`reference/` に新しい英語の PANVALET のページはありません（Visual COBOL 12.0 の目次には J4cMXaAKOg3eOwXUuYa1dg とあり、未ダウンロード）。

@@ -659,11 +659,12 @@ The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 
 Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
 
-Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone:
+Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone (8.0 for its missing image):
 
-- `BASIS`, `DELETE` and `INSERT` with `PREPROCESS(BASIS)` (HRLHLHCOMP01IMG, HRLHLHCOMP03IMG, HRLHLHCOMP12IMG), `-INC` with `LIBRARIAN` (HRLHLHCOMP10IMG) and `++INCLUDE` with `PANVALET` (HRLHLHCOMP11IMG): not taken with the directive either; 3.0 and 5.0 to 12.0.
 - `STRING` without `DELIMITED` and `REWRITE … FROM` a literal of the managed COBOL reference of 3.0 (GUID-F9CE37EA, GUID-7FC564F6): strict mode cannot tell managed code from native; 3.0 and 4.0.
 - A working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E, HRLHLHPDF330IMG@5.0-7.0): taken only after the header of the division; 5.0 to 7.0.
+
+The BASIS mechanism of Micro Focus (`PREPROCESS(BASIS)`, HRLHLHCOMP0C to 0F): refused (compatibility.md, `LIBRARIAN` and `PANVALET`). To do it, the parser would read the file which `BASIS` names in place of the edit control file, leave out the lines which `DELETE` names and insert the lines after `INSERT`, by the sequence numbers in columns 1 to 6, and keep each line's own file and line for the messages. Open: how a text-name of `BASIS` finds its file (the page says only that it is a file name, in upper case).
 
 Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 4; plain `known: … flagged` lines of the specs at the levels 19 to 22 and `MF`, pinned by `MF_STRICT` of `crates/cobaltite-parser/tests/diagrams.rs`). The level takes syntax which no page of its versions has; each version stays ◐ there until its level has none (gaps of 2026-12-22: 77 at level 19, 73 at 20, 45 at 21, 37 at 22, 9 at `MF`):
 

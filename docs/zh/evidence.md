@@ -2013,3 +2013,13 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - Microsoft Learn：没有找到从 SQL Server 错误编号到 ODBC Driver 17 或 18 for SQL Server 的 SQLSTATE 的对照表。消息的页面是 SQL Server Native Client 的页面（moniker 只有 2017 和 2019），而 Native Client 从 SQL Server 2022 起被移除（"What's new in SQL Server 2022"，Platform）。没有 ODBC Driver for SQL Server 的页面说它给出不同的 SQLSTATE。
   - SQL Server 2014 及更早版本的归档 T-SQL 参考：只能离线获取（previous-versions-sql-server）。由于 Visual COBOL 12.0 没有对这些版本测试，没有下载。
   - 程序：本仓库的语料中没有带 `EXECSP`、`BEGIN TRY` 或 `RAISERROR` 的 OpenESQL 程序（对 `*.cbl`、`*.cob`、`*.sql` 和 `*.toml` 的 `grep`，2026-12-22）。因此程序实际使用哪些元素没有实测。上述范围依据任务说明和页面。
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus：++INCLUDE 的列
+
+**2026-12-22 查找。** 语言参考把 `++INCLUDE` 放在第 8 列；指令 `PANVALET` 的页面说在 A 区或 B 区。Cobaltite 采用语句的语法规则即第 8 列，注释行中其他列的 `++INCLUDE` 不包含。结论：[compatibility.md](compatibility.md)，`LIBRARIAN` 和 `PANVALET`。
+
+- 第 8 列，“必须大写”：The ++INCLUDE Statement，Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（日文）的 HRLHLHCOMP0I；Object COBOL 4.1、Net Express 3.0 和 4.0、Mainframe Express 2.5 SP1 的 `lrcomp`。
+- A 区或 B 区：PANVALET，Visual COBOL 11.0（日文）的 HRCDRHCDIR93；Object COBOL 4.1 的 `cyadir`。
+- 这些版本以及 `reference/micro-focus/` 中 Server Express 5.1、Net Express 5.1 的页面都没有判定哪一方；`reference/` 中没有更新的英文 PANVALET 页面（Visual COBOL 12.0 的目录列为 J4cMXaAKOg3eOwXUuYa1dg，未下载）。

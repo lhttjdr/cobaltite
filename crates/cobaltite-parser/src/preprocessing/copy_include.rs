@@ -9,7 +9,7 @@ use std::sync::Arc;
 use cobaltite_cobol::sources::ReplacementData;
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_cobol::{is_built_in, library_folders, locate_in_library, next_to_the_program, CobolProject, FirstFolder};
-use cobaltite_core::data::DialectUse;
+use cobaltite_core::data::{DialectUse, NodeName};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
 use cobaltite_core::trees::Tree;
@@ -44,6 +44,8 @@ pub struct CopyInclude {
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<String>,
+    /// Whether the warning of PANVALET with LIBRARIAN was given.
+    warned_of_both: bool,
 }
 
 impl CopyInclude {
@@ -70,6 +72,7 @@ impl CopyInclude {
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
+            warned_of_both: false,
         }
     }
 
@@ -80,7 +83,9 @@ impl CopyInclude {
 
     /// The dialect of the source, for PREFIXING, SUFFIXING and JOINING without DISJOINING.
     pub fn with_dialect(self, dialect: Option<Dialect>) -> CopyInclude {
-        CopyInclude { dialect, ..self }
+        let mut this = CopyInclude { dialect, ..self };
+        this.warn_of_both();
+        this
     }
 
     /// How the COPY statement changes the names of the copybook, if it does: by PREFIXING and
@@ -211,14 +216,174 @@ impl CopyInclude {
                 }
                 can_start_copy_here = statement::is_blank_text(t.text());
             }
-            let d = line.pop_front().unwrap();
+            let mut d = line.pop_front().unwrap();
             // TRUNCCOPY, which changes the names of the COPY statements after it.
             if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {
                 if let Some(directive) = as_directive(t).filter(|_| dialect.name == "MF") {
                     self.dialect = Some(dialect.with_directives([directive]));
+                    self.warn_of_both();
                 }
             }
+            let included = self.library_include(&mut d, line);
             self.pending.push_back(d);
+            if included {
+                return;
+            }
+        }
+    }
+
+    /// -INC of LIBRARIAN and ++INCLUDE of PANVALET of Micro Focus, "used to include all of the data
+    /// records of one source file in another source file at compilation time" (HRLHLHCOMP0G to 0I):
+    /// the file goes where the statement is, after it, as for COPY; the rest of the line is a comment.
+    /// Level 1 of the directives ignores them, without an error (HRCDRHCDIR8W, 93): the statement is
+    /// then applied, as it says nothing more. With PANVALET-INCLUDES-IN-COMMENTS, the default, ++INCLUDE
+    /// in a comment line is done too (GUID-5E14B067): the comment becomes such a directive. One which is
+    /// not applied leaves the program incomplete, which the semantics refuse, as for a COPY statement
+    /// without its copybook; without its directive Micro Focus does not recognise it and gives an error
+    /// (HRCDRHCDIR8W, 93). Whether the file was put on the input stack, after the rest of the line.
+    fn library_include(&mut self, d: &mut Data, line: &mut Line) -> bool {
+        let Some(dialect) = self.dialect.filter(|d| d.name == "MF") else { return false };
+        let w = dialect.word_directives;
+        let (statement, replaced) = match &*d {
+            Data::Tree(t) => {
+                let Some(directive) = as_directive(t) else { return false };
+                // The BASIS mechanism edits another source file by the sequence numbers of its lines
+                // (HRLHLHCOMP0C to 0F; PREPROCESS(BASIS), VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0),
+                // which is not done here: the lines would not be those of the program read. The
+                // options refuse BASIS, INSERT and DELETE.
+                if let Some(s) = ["basis", "insert", "delete"].iter().find_map(|n| directive.descendant(&["ibm", n])) {
+                    self.problems.push(format!(
+                        "not supported: {}, as the BASIS mechanism of Micro Focus, which edits another source file by its sequence numbers, is not done here (HRLHLHCOMP0C)",
+                        s.all_text().trim()
+                    ));
+                    return false;
+                }
+                let Some(statement) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) else { return false };
+                let Some(replaced) = replaced(&statement) else { return false };
+                (statement, replaced)
+            }
+            // A comment line, whose text from column 8 on is one token. The Language References have
+            // ++INCLUDE begin in column 8 (HRLHLHCOMP0I of Visual COBOL 11.0; lrcomp of Object COBOL 4.1 and
+            // Mainframe Express 2.5), the pages of PANVALET in area A or B (HRCDRHCDIR93; cyadir of Object
+            // COBOL 4.1): column 8 is taken, another column of the comment is refused.
+            Data::Token(t) if t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::PROGRAM_TEXT_AREA) && t.start().column() == 8 => {
+                let t = t.clone();
+                let text = t.text();
+                let trimmed = text.trim_start();
+                let is_include = trimmed.strip_prefix("++INCLUDE").is_some_and(|r| r.starts_with([' ', '\t']));
+                if !is_include || w.panvalet != Some(2) || w.no_panvalet_in_comments {
+                    return false;
+                }
+                let include = Tree::new(Data::Start(NodeName::new("Directives", "include")));
+                include.add_child(Tree::new(Data::Token(t.clone())));
+                let mf = Tree::new(Data::Start(NodeName::new("Directives", "mf")));
+                mf.add_child(include.clone());
+                let directive = Tree::new(Data::Start(NodeName::new("Directives", "directive")));
+                directive.add_child(mf);
+                *d = Data::Tree(directive);
+                let column = 8 + text.len() - trimmed.len();
+                if column != 8 {
+                    self.problems.push(format!(
+                        "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I) and the page of PANVALET in area A or B (HRCDRHCDIR93)"
+                    ));
+                    return false;
+                }
+                (include, Replaced::new(t.start().clone(), t.end().clone(), t.replaced().cloned()))
+            }
+            _ => return false,
+        };
+        let text = statement.all_text();
+        let text = text.trim();
+        let (keyword, level) = if text.get(..1) == Some("-") { ("-INC", w.librarian) } else { ("++INCLUDE", w.panvalet) };
+        match level {
+            None => {
+                let directive = if keyword == "-INC" { "LIBRARIAN (HRCDRHCDIR8W)" } else { "PANVALET (HRCDRHCDIR93)" };
+                self.problems.push(format!("{text} is not included: Micro Focus takes {keyword} only with {directive}"));
+                return false;
+            }
+            Some(1) => {
+                statement.set_applied();
+                return false;
+            }
+            Some(_) => {}
+        }
+        // "It must, in its entirety, be contained on a single line and must be in upper case": the name,
+        // up to the first space, and any other text "is treated as a comment" (HRLHLHCOMP0H, 0I).
+        let Some(rest) = text.get(keyword.len()..).filter(|_| text.starts_with(keyword)) else {
+            self.problems.push(format!("not supported: {text}, as Micro Focus has {keyword} in upper case (HRLHLHCOMP0H, 0I)"));
+            return false;
+        };
+        let mut name = rest.split_whitespace().next().unwrap_or_default().to_string();
+        if name.is_empty() {
+            self.problems.push(format!("{keyword} without the name of a file"));
+            return false;
+        }
+        if w.inc_format_mainframe {
+            self.problems.push(format!(
+                "not supported: {keyword} {name} with INC-FORMAT\"MAINFRAME\", as its page tells only that a period is then part of a superset.subset name, not which file that is (GUID-EDF17D22)"
+            ));
+            return false;
+        }
+        // TRUNCINC cuts the names of ++INCLUDE, by default to 10 characters (HRCDRHCDIRCC). Its page does not
+        // tell whether an extension, which INC-FORMAT"PC" takes a period for (GUID-EDF17D22), is cut too.
+        if let Some(length) = w.inc_names.filter(|_| keyword == "++INCLUDE") {
+            if let Some((at, _)) = name.char_indices().nth(usize::from(length)) {
+                if name.contains('.') {
+                    self.problems.push(format!(
+                        "not supported: ++INCLUDE {name}, longer than TRUNCINC\"{length}\" with an extension, as the page of TRUNCINC does not tell whether the extension is cut (HRCDRHCDIRCC)"
+                    ));
+                    return false;
+                }
+                name.truncate(at);
+            }
+        }
+        let explicit = self.project.explicit_copybook_extensions().to_vec();
+        let extensions = dialect.library_include_extensions(&name, &explicit);
+        let file = self.current_file();
+        let first = dialect.copy_first_folder();
+        let found = match self.project.locate_copybook_in_order(&name, None, file.as_deref(), first, &extensions) {
+            Ok(Some(found)) => found,
+            Ok(None) => {
+                let hint = self.next_to_the_program(&name, None, file.as_deref(), first, &extensions).unwrap_or_default();
+                self.problems.push(format!("Missing copybook {name} of {keyword}{hint}"));
+                return false;
+            }
+            Err(why) => {
+                self.problems.push(format!("{keyword} {name}: {why}"));
+                return false;
+            }
+        };
+        if is_expanded_at(&replaced.start, replaced.context.clone(), &found) {
+            self.problems.push(format!("Recursive inclusion of copybook {}", found.display()));
+            return false;
+        }
+        let text = match cobaltite_core::util::read_source_file_with(&found, !dialect.keeps_ctrl_z()) {
+            Ok(text) => text,
+            Err(_) => {
+                self.problems.push(format!("IOException while opening copybook {}", found.display()));
+                return false;
+            }
+        };
+        let columns = columns_for(&self.project, Some(&found), self.dialect);
+        let Some(stack) = self.input_stack() else { return false };
+        if !line.is_empty() {
+            stack.push(Box::new(ListSource::new(line.drain(..))));
+        }
+        let splitter = LineSplitter::for_file(&found, &text, line_endings::choices()).with_column_rule(columns);
+        stack.push(Box::new(AsReplacing::new(Box::new(splitter), replaced)));
+        statement.set_applied();
+        statement.set_copybook(&found);
+        self.handled.push(statement);
+        true
+    }
+
+    /// PANVALET and LIBRARIAN together: "the compiled program is not compatible with the mainframe",
+    /// a warning (HRCDRHCDIR93 of Visual COBOL 11.0; COBCH1155), once.
+    fn warn_of_both(&mut self) {
+        let Some(w) = self.dialect.filter(|d| d.name == "MF").map(|d| d.word_directives) else { return };
+        if w.librarian.is_some() && w.panvalet.is_some() && !self.warned_of_both {
+            self.warned_of_both = true;
+            self.problems.push("PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)".to_string());
         }
     }
 
@@ -475,16 +640,22 @@ fn has_word(text: &str, word: &str) -> bool {
 /// Whether the statement is in this file, or in something which the file
 /// includes.
 pub(crate) fn is_being_expanded(statement: &Tree, file: &Path) -> bool {
+    let Some(start) = statement.start_position() else { return false };
+    is_expanded_at(&start, statement.start_token().and_then(|t| t.replaced().cloned()), file)
+}
+
+/// The same for what starts here, in this context.
+fn is_expanded_at(start: &Position, context: Option<Rc<Replaced>>, file: &Path) -> bool {
     let same = |p: &Position| {
         p.resource_name().is_some_and(|r| {
             let other = Path::new(r);
             other == file || matches!((other.canonicalize(), file.canonicalize()), (Ok(a), Ok(b)) if a == b)
         })
     };
-    if statement.start_position().is_some_and(|p| same(&p)) {
+    if same(start) {
         return true;
     }
-    let mut context = statement.start_token().and_then(|t| t.replaced().cloned());
+    let mut context = context;
     while let Some(r) = context {
         if same(&r.start) {
             return true;

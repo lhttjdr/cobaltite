@@ -169,7 +169,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 - HRLHLHPDF209：`ASSIGN` と `FILE STATUS` はすべてのファイルで一つの句で（書き方 1、HRLHLHPDF206IMG では枠の外）、`PASSWORD` にはそれを予約する OSVS、DOSVS、VSC2 が必要で、`LOCK MODE` と `SHARING` は編成で区別しません。
 - HRLHLHPDF20A と HRLHLHPDFX01：`APPLY` と `REMARKS` にその語を予約する指令が必要です（HRLHLHARES01U005）。
 - HRLHLHPDFX04：`STATIC` はマネージ COBOL でだけ予約語です。
-- HRLHLHCOMP0D から HRLHLHCOMP0I：`BASIS`、`DELETE`、`INSERT`、`-INC`、`++INCLUDE` に `PREPROCESS(BASIS)`、`LIBRARIAN`、`PANVALET` が必要で（HRLHLHCOMP0C、HRCDRHCDIRB7）、これらの指令は拒否します。
+- HRLHLHCOMP0D から HRLHLHCOMP0I：`BASIS`、`DELETE`、`INSERT`、`-INC`、`++INCLUDE` に `PREPROCESS(BASIS)`、`LIBRARIAN`、`PANVALET` が必要で（HRLHLHCOMP0C、HRCDRHCDIRB7）、指令があれば受け付けます（`(with …)`）。`-INC` と `++INCLUDE` はファイルを取り込み、BASIS 機構は拒否します（compatibility.md の `LIBRARIAN` と `PANVALET`）。
 
 **言語の概念（第 1 部）と第 3 部の追加トピック**（報告書作成機能、デバッグ、区分化、2 バイト文字、オブジェクト指向 COBOL と XML の拡張、ほかの方言）、77 の図、すべて済み、仕様にも 77 すべて書き写し済み（2026-12-17）。これで変えたもの：
 

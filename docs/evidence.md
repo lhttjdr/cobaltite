@@ -2032,3 +2032,13 @@ The page of 2022 lists STRING_SPLIT, LTRIM, RTRIM and TRIM among what is new, bu
   - Microsoft Learn: a table from the numbers of errors of SQL Server to the SQLSTATE of ODBC Driver 17 or 18 for SQL Server was not found. The page of messages is a SQL Server Native Client page (monikers 2017 and 2019 only), and Native Client is removed from SQL Server 2022 on ("What's new in SQL Server 2022", Platform). No page of the ODBC Driver for SQL Server says that it gives other SQLSTATEs.
   - The archived T-SQL reference of SQL Server 2014 and before: only offline (previous-versions-sql-server). It was not downloaded, as Visual COBOL 12.0 was not tested with those versions.
   - Programs: no OpenESQL program with `EXECSP`, `BEGIN TRY` or `RAISERROR` in the corpora of this repository (`grep` of `*.cbl`, `*.cob`, `*.sql` and `*.toml`, 2026-12-22). Which elements programs really use is therefore not measured. The scope above follows the brief and the pages.
+
+<a id="micro-focus-include-column"></a>
+
+## Micro Focus: the column of ++INCLUDE
+
+**Searched on 2026-12-22.** The Language References put `++INCLUDE` in column 8; the pages of the directive `PANVALET` put it in area A or B. Cobaltite takes column 8, the syntax rule of the statement, and does not include `++INCLUDE` in another column of a comment line. Conclusion: [compatibility.md](compatibility.md), `LIBRARIAN` and `PANVALET`.
+
+- Column 8, "must be in upper case": The ++INCLUDE Statement, HRLHLHCOMP0I of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese); `lrcomp` of Object COBOL 4.1, Net Express 3.0 and 4.0, and Mainframe Express 2.5 SP1.
+- Area A or B: PANVALET, HRCDRHCDIR93 of Visual COBOL 11.0 (Japanese); `cyadir` of Object COBOL 4.1.
+- No page of these versions, nor of Server Express 5.1 or Net Express 5.1 in `reference/micro-focus/`, takes one side against the other; no later English page of PANVALET is in `reference/` (the toc of Visual COBOL 12.0 lists it as J4cMXaAKOg3eOwXUuYa1dg, not downloaded).
