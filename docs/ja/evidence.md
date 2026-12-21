@@ -1128,6 +1128,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - `https://publibfp.dhe.ibm.com/epubs/pdf/` の CICS TS 5.3 Application Programming Reference SC34-7402-00（`dfhp4h00.pdf`）、Application Programming Guide SC34-7401-00（`dfhp3h00.pdf`）、Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`）。5.2 のもの（`dfhp4g00`、`dfhp3g00`、`dfht1g00`）も。`reference/` には保存していません（それぞれ 3.5 から 5.9 MB）。
 - Web 取得で読んだ CICS TS 6.x と 5.6 の READNEXT、WRITE、「CICS-supported conversions」（dfht8kn）、「Latin-1 and Latin-9」（dfht8c0067）、5.5 の FILE attributes（dfha4_attributes）。
 - `reference/ibm/` にある CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1（1991）、「Full function BMS」、189 ページ：`SET` のページ一覧と、データストリームの形式が保証されないこと。
+- `SYSIDERR` のときの EIBRCODE のバイト 1、2：CICS TS 5.3 API リファレンス SC34-7402-00、EIB フィールド、EIBRCODE の注 1 と図 5（印刷 899 ページ、PDF 913 ページ）。2026-12-21 に `pdftotext -raw` でページの文字を確認：X'0C00' は「name not that of TCTSE」、X'0C04' は「name not that of remote TCTSE」。EIBFN X'0E'（`LINK`）には `SYSIDERR` の行がありません。
 
 見つからなかったもの：
 
@@ -1135,4 +1136,5 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - BMS が `SET` で返すデータストリームのバイト：5.3 の API リファレンスにも Application Programming Guide にも、SC33-0512-1 にもありません。
 - Enterprise Developer のファイルが RLS モードかどうか：READNEXT と READPREV のページ（HRRHCAPIAR02、AR03）にはラベルしかありません。
 - CICS の変換イメージがどの技法（ラウンドトリップ、強制サブセットなど）を使うか：dfhp3_dcprep にはなく、Web 検索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）では `ER` を使うという Db2 の助言しか見つかりませんでした。
+- CICS 自身の変換表のバイト：「Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported」（Application Programming Guide 5.3、dfhp3_dcprep）ですが、それを示すページは見つかりませんでした。
 - `https://www.ibm.com/docs/...` と `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` は curl に 403 を返します。Web 取得なら HTML のページを読めます。`dfhp4h01.pdf` は 404、6.1 の `dfha4_attributes` は 404 です。

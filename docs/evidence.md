@@ -1146,6 +1146,7 @@ Found:
 - CICS TS 5.3 Application Programming Reference SC34-7402-00 (`dfhp4h00.pdf`), Application Programming Guide SC34-7401-00 (`dfhp3h00.pdf`) and Intercommunication Guide SC34-7415-00 (`dfht1h00.pdf`) at `https://publibfp.dhe.ibm.com/epubs/pdf/`; also those of 5.2 (`dfhp4g00`, `dfhp3g00`, `dfht1g00`). Not saved in `reference/` (3.5 to 5.9 MB each).
 - The pages of CICS TS 6.x and 5.6 for READNEXT, WRITE, "CICS-supported conversions" (dfht8kn) and "Latin-1 and Latin-9" (dfht8c0067), and FILE attributes of 5.5 (dfha4_attributes), through a web fetch.
 - CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 (1991), already in `reference/ibm/`, "Full function BMS", page 189: the page list of `SET` and that the format of the data stream is not guaranteed.
+- Bytes 1 and 2 of EIBRCODE for `SYSIDERR`: CICS TS 5.3 API reference SC34-7402-00, EIB fields, EIBRCODE note 1 and figure 5 (printed page 899, page 913 of the PDF), checked on the page text with `pdftotext -raw` (2026-12-21): X'0C00' is "name not that of TCTSE", X'0C04' "name not that of remote TCTSE"; EIBFN X'0E' (`LINK`) has no row for `SYSIDERR`.
 
 Not found:
 
@@ -1153,4 +1154,5 @@ Not found:
 - The bytes of the data stream which BMS returns with `SET`: neither the API reference nor the Application Programming Guide of 5.3, nor SC33-0512-1.
 - Whether the files of Enterprise Developer are in RLS mode: the pages of READNEXT and READPREV (HRRHCAPIAR02, AR03) give only labels.
 - Which technique (round trip, enforced subset, ...) the conversion image of CICS uses: neither dfhp3_dcprep nor a web search (`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`), which found only the advice of Db2 to use `ER`.
+- The bytes of CICS's own conversion tables: "Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported" (Application Programming Guide 5.3, dfhp3_dcprep), but no page found gives them.
 - `https://www.ibm.com/docs/...` and `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` answer 403 to curl; the web fetch reads the HTML pages. `dfhp4h01.pdf` answers 404. `dfha4_attributes` of 6.1 answers 404.

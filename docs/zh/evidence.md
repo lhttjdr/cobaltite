@@ -1127,6 +1127,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - `https://publibfp.dhe.ibm.com/epubs/pdf/` 上的 CICS TS 5.3 Application Programming Reference SC34-7402-00（`dfhp4h00.pdf`）、Application Programming Guide SC34-7401-00（`dfhp3h00.pdf`）和 Intercommunication Guide SC34-7415-00（`dfht1h00.pdf`）；还有 5.2 的（`dfhp4g00`、`dfhp3g00`、`dfht1g00`）。没有存入 `reference/`（每个 3.5 到 5.9 MB）。
 - 通过网页抓取读到的 CICS TS 6.x 和 5.6 的 READNEXT、WRITE、“CICS-supported conversions”（dfht8kn）和“Latin-1 and Latin-9”（dfht8c0067），以及 5.5 的 FILE attributes（dfha4_attributes）。
 - `reference/ibm/` 中已有的 CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1（1991），“Full function BMS”，第 189 页：`SET` 的页面列表，以及数据流格式不保证不变。
+- `SYSIDERR` 时 EIBRCODE 的第 1、2 字节：CICS TS 5.3 API 参考 SC34-7402-00，EIB 字段，EIBRCODE 注 1 和图 5（印刷页第 899 页，PDF 第 913 页），2026-12-21 用 `pdftotext -raw` 核对页面文字：X'0C00' 是“name not that of TCTSE”，X'0C04' 是“name not that of remote TCTSE”；EIBFN X'0E'（`LINK`）没有 `SYSIDERR` 一行。
 
 没有找到的：
 
@@ -1134,4 +1135,5 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - BMS 用 `SET` 返回的数据流的字节：5.3 的 API 参考和 Application Programming Guide 都没有，SC33-0512-1 也没有。
 - Enterprise Developer 的文件是否是 RLS 方式：READNEXT 和 READPREV 的页面（HRRHCAPIAR02、AR03）只有标签。
 - CICS 的转换映像用哪种技术（往返、强制子集……）：dfhp3_dcprep 没有；网页搜索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）只找到 Db2 建议用 `ER`。
+- CICS 自己的转换表的字节：“Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported”（Application Programming Guide 5.3，dfhp3_dcprep），但没有找到给出它们的页面。
 - `https://www.ibm.com/docs/...` 和 `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` 对 curl 回答 403；网页抓取能读 HTML 页面。`dfhp4h01.pdf` 回答 404。6.1 的 `dfha4_attributes` 回答 404。
