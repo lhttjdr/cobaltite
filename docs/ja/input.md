@@ -844,6 +844,41 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には ORACA、PREFETCH、MEMFORPREFETCH と何もしないオプションしか書けません。上の表のほかのオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
 
+#### COMP5 と FORMAT
+
+COMP5 はどちらの値でも拒否したままにします。マニュアルが名指ししない項目の USAGE を変え、NO の効果は書かれていないためです。調査記録は [evidence.md](evidence.md#procobol-comp5-format) にあります。
+
+- 1.8 から 26 までのどの Programmer's Guide も、COMP5 をオプションの表に載せていません。「on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items」とだけ述べ、プラットフォームのマニュアルを参照させています（10.2、Table 14-2 の前の注、14-7、および A-2；26、GUID-AFBB4EE2 と GUID-1DC74BAF）。
+- これを説明しているのは Windows 版の Getting Started だけで、ファイル `pcbcfg.cfg` の `COMP-5= yes | no`（8.1.6 では `comp5`）としてです（8.1.6 A73024-01、2-3；9.0.1 A90168-01、2-3；9.2 A96113-01、2-3；10.2 A96113-04、2-2；日本語版 E05651-01、`build.htm#sthref64`）。
+- YES：「All COMP data items (if they are potential host variables) are converted to COMP-5」とあり、プリコンパイラが生成する項目も COMP-5 になります。これはバイト順序と、その項目に入る値の範囲を変え、REDEFINES、集団項目の転記、ファイルに現れます。どの項目が「potential host variables」なのかを述べるマニュアルはありません。
+- NO：「The precompiler ignores COMP-5 host variables」、「Precompiled files generally do not run on Intel platforms」とあります。これでは、そのようなプログラムがどう動くのかがわかりません。
+- 26 からは、COMP5 は「is not supported on SPARC Solaris 64 bit Computers」（GUID-AFBB4EE2）、「The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers」（GUID-2A80FF01）です。
+- まだテストしていないこと：ここで SQLDA にこのオプションが要るかどうか。SQLDA のフィールドは名前で探し、それぞれの USAGE で読むので、`sqlda5.cob`（COMP-5）と `sqlda.cob`（COMP）は同じ値になるはずですが、これを固定するテストはまだありません。
+
+FORMAT は Pro\*COBOL がソースを読む形式で、拒否したままです。下の表は値ごとの提案で、まだ実装していません。COBOL コンパイラは生成されたプログラムを自分の形式で読みます。Cobaltite はソースを一度だけ、`--format` または `[source]` の `format` の形式で読みます。そのため FORMAT はその形式と一致するしかありません。
+
+| 値 | マニュアル | 提案 |
+|---|---|---|
+| `ANSI`（既定値） | 1 から 6 桁目は順序番号、7 桁目は標識領域、A 領域は 8 から 11 桁目、B 領域は 12 から 72 桁目（26、Coding Areas、GUID-776F3ADD；10.2、2-8） | 形式が FIXED のとき受け付け。FORMAT を指定しないときもこれが適用される（ユーザーが 2026-12-22 に決定）：そのとき 72 桁目より後の EXEC SQL のテキストは拒否し、VARIABLE か FREE で読むソースの `--sql oracle` での実行は、FORMAT=VARIABLE がなければ拒否 |
+| `TERMINAL` | 1.8 と 8.0.5：1 から 6 桁目は「are dropped」（8.0.5 では「are omitted」）、「making column 7 the leftmost column」（Pro\*COBOL Supplement 1.8、A42524-1、第 1 章 Coding Area；Programmer's Guide 8.0.5、3-2）。8.1.5 から 26：「COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area」（8.1.5、2-12；26、GUID-776F3ADD） | 拒否：リリースによって説明が 2 通りあり、Cobaltite は TERMINAL 形式を読まないため（[compatibility.md](compatibility.md) を参照） |
+| `VARIABLE` | 11.1 から（11.1、14-17；26、GUID-B054DAC4）。「Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options」（26、5.7 Flexible B Area Length、GUID-B871F7A4；11.1、5-16）。VARIABLE だけのときの行の長さはマニュアルになく、行の長さは IRECLEN のものです | VARIABLE 形式として受け付け：形式の指定がなければそれにし、ほかの形式と一緒なら拒否、11.1 より前のリリースでは拒否。下の IRECLEN が必要で、既定値 80 のとき 1 行は 80 桁 |
+
+FORMAT がなければ ANSI が適用されます。マニュアルがそれを既定値としているためです（26、GUID-B054DAC4；10.2、14-16）。ユーザーが 2026-12-22 にそう決めました。
+
+IRECLEN は入力行の長さで、上の表にないため今は拒否します。ガイドのとおりに受け付けることを提案します。
+
+| | マニュアル |
+|---|---|
+| 構文と既定値 | `IRECLEN=integer`、既定値 80、「Specifies the record length of the input file」（8.0.5、7-25；9.2、14-25；10.2、14-19；11.1、14-20；26、14.8.25、GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8、A42525-1、第 6 章） |
+| インライン | 「Cannot be entered inline」（同じページ）なので、`EXEC ORACLE OPTION` では拒否 |
+| 値 | 「The maximum value allowed is system-dependent」：最大値を示すページはないので、正の整数ならどれでも |
+| ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN は出力行の長さで、既定値は 80（26、GUID-0CB1B401）。IRECLEN が ORECLEN より大きければ拒否（ユーザーが 2026-12-22 に決定）。FORMAT=VARIABLE の例はこれと矛盾します：既定値 80 の ORECLEN を指定せずに IRECLEN=300 としています（26、GUID-B871F7A4）。この決定のもとでは、その例には ORECLEN=300 以上が必要です |
+
+- 提案：IRECLEN 桁目より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを述べるページがないためです。
+- VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけです。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。そのため VARIABLE で IRECLEN が 250 を超えるときは、250 桁目より後のテキストを拒否する必要があります。根拠は Oracle ではなく Cobaltite の限界です。
+- どのリリースも FORMAT について「Cannot be entered inline」としているので、`EXEC ORACLE OPTION` では拒否します（26、GUID-B054DAC4；10.2、14-16）。
+- FORMAT のページは残りをプラットフォームに任せています：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」
+
 ### Pro\*COBOL のデータベース
 
 `[database]` は、Pro\*COBOL（`--sql oracle`）の文をどの Oracle Database に渡すか、PL/SQL のブロックを何が実行するかを指定します：

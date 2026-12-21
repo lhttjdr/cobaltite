@@ -1193,3 +1193,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - CICS 的转换映像用哪种技术（往返、强制子集……）：dfhp3_dcprep 没有；网页搜索（`CICS "Enabling Unicode data conversion by z/OS" CONVERSION technique search order ...`）只找到 Db2 建议用 `ER`。
 - CICS 自己的转换表的字节：“Earlier releases of CICS used a set of tables to carry out conversions, and conversions that use those tables continue to be supported”（Application Programming Guide 5.3，dfhp3_dcprep），但没有找到给出它们的页面。
 - `https://www.ibm.com/docs/...` 和 `https://www.ibm.com/docs/en/SSGMCP_5.6.0/pdf/api-reference_pdf.pdf` 对 curl 回答 403；网页抓取能读 HTML 页面。`dfhp4h01.pdf` 回答 404。6.1 的 `dfha4_attributes` 回答 404。
+
+<a id="procobol-comp5-format"></a>
+## Pro*COBOL：选项 COMP5 与 FORMAT
+
+为 [input.md](input.md#comp5-与-format)（台账 T0069）于 2026-12-21 和 2026-12-22 检查。
+
+- **本地手册 `reference/oracle/`，检索 COMP5、COMP-5、FORMAT=、TERMINAL、VARIABLE、pcbcfg。**
+  - Programmer's Guide 8.0.5、8.1.5、8.1.6、9.0（A89865-01）、9.2（A96109-01）、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23 和 26（PDF）以及 26 的日文 HTML：COMP5 从未出现在选项表中。各版指南只有关于 byte-swapped 平台的注（10.2 的 14-7）、“Byte-Order of Binary Data”（10.2 的 A-2；26 的 A.1.7，GUID-1DC74BAF）、byte-swapped 平台上 SQLDA 和 INTEGER 缓冲区用 COMP5（10.2 的 11-3 和 Table 11-2；26 的 GUID-BD97527B 和 GUID-55C667BD），以及从 26 起的“not supported on SPARC Solaris 64 bit”（GUID-AFBB4EE2）和“not available on SPARC Solaris 64 bit”（GUID-2A80FF01）。
+  - FORMAT：8.0.5 到 10.2 为 `{ANSI | TERMINAL}`；TERMINAL 在 8.0.5 为“columns 1 through 6 are omitted, making column 7 the left-most column”（3-2），从 8.1.5 起为“can begin in column 1 (the left-most column), or column one can be the indicator area”（8.1.5，2-12；9.0、9.2 和 10.2 相同）；从 11.1 起为 `{ANSI | TERMINAL | VARIABLE}`（11.1，14-17；26，GUID-B054DAC4）；从 11.1 起有“Flexible B Area Length”（11.1，5-16；26，GUID-B871F7A4）。
+  - Windows 版 Getting Started 8.1.6（A73024-01，2-3）、9.0.1（A90168-01，2-3）、9.2（A96113-01，2-3）、10.1（A96113-03）、10.2（A96113-04，2-2）以及 10.1（B13655-01）和 10.2（E05651-01，`build.htm#sthref64`）的日文版：唯一描述该选项的地方，即 `pcbcfg.cfg` 中的 `COMP-5= yes | no`，以及 YES 和 NO 的作用。8.1.6 还写了 Fujitsu COBOL 的情形（“comp5 must be set to yes”）。
+  - Pro\*COBOL Supplement 1.8（A42524-1，第 1 章 Coding Area；第 4 章 SQLDA）：TERMINAL 去掉第 1 到 6 列；byte-swapped 平台上 SQLDA 用 COMP5。Programmer's Guide to the Oracle Precompilers 1.8（A42525-1，第 6 章）：COMP5 用于“on byte-swapped platforms that use MicroFocus COBOL”；`FORMAT={ANSI|TERMINAL}`。
+  - 12.1 到 23 的 Release Notes：“Pro*COBOL no longer creates over 72 columns when a variable is modified by varying with comp5=yes (14708769)”（12.2 和 23，已修正的缺陷）。11.1 的 README（日文，E05740-04）中已修正的缺陷：453141，comp5=yes 时 COMP-4 没有改为 COMP-5（可见 COMP-4 也会被转换）；470161，某些平台上生成了 COMP5 而不是 COMP-5；707568，FORMAT=TERMINAL 时从第 1 列开始的行引起预编译错误；804021，format=terminal 时生成的 sql-runtime-vars 放在第 7 列而不是第 0 列。都没有说明哪些项被转换。
+  - IRECLEN，2026-12-22：各版本都是 `IRECLEN=integer`，默认 80，“Cannot be entered inline”，“should not exceed the value of ORECLEN”，最大值“system-dependent”：Precompilers 1.8（A42525-1，第 6 章）、8.0.5（7-25）、9.2（14-25）、10.2（14-19）、11.1（14-20）、26（14.8.25，GUID-251BA944）；ORECLEN 默认 80（26，GUID-0CB1B401）。没有哪一页说明第 IRECLEN 列之后的文本会怎样。
+- **网络，2026-12-22。**
+  - Pro\*COBOL Precompiler for Windows NT and Windows 95/98, Getting Started, 8.1.5（A67993-01）第 2 章，https://docs.oracle.com/cd/A69464_01/nt_815/server.815/a67993/Output/ch2.htm ：Fujitsu 与 Micro Focus 的表相同；8.1.5 的配置文件“has the following option: comp5=yes”。选项本身没有默认值。
+  - 检索含 COMP5 的 Linux 与 UNIX 版 Administrator's Reference：没有找到。一条检索结果提到 My Oracle Support note 412258.1：在 Linux x86-64 和 Solaris x86-64 的 10.2.0.1 到 10.2.0.4 上，用 COMP5 预编译会报“PCB-S-0001: CMD-LINE: Option does not exist: comp5”。该 note 需要登录，未读。
+  - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
+- **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及 ANSI 时第 72 列之后、VARIABLE 时 IRECLEN 之后的文本会怎样。
