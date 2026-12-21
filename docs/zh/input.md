@@ -804,6 +804,28 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写 ORACA、PREFETCH、MEMFORPREFETCH 和那些不起作用的选项，因为手册规定上表中的其他选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
 
+#### COMP5 与 FORMAT
+
+COMP5 无论取哪个值都仍被拒绝：它会改变手册没有指明的那些项的 USAGE，而 NO 的效果手册没有说明。检索记录见 [evidence.md](evidence.md#procobol-comp5-format)。
+
+- 1.8 到 26 的 Programmer's Guide 都没有把 COMP5 列入选项表，只说“on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items”，并让读者参看各平台的手册（10.2，Table 14-2 之前的注，14-7，以及 A-2；26，GUID-AFBB4EE2 和 GUID-1DC74BAF）。
+- 只有 Windows 版 Getting Started 描述了它：文件 `pcbcfg.cfg` 中的 `COMP-5= yes | no`（8.1.6 为 `comp5`）（8.1.6 A73024-01，2-3；10.2 A96113-04，2-2；日文版 E05651-01，`build.htm#sthref64`）。
+- YES：“All COMP data items (if they are potential host variables) are converted to COMP-5”，预编译器生成的项也是 COMP-5。这会改变字节顺序和这样的项能存放的取值范围，REDEFINES、组移动和文件都看得到。没有哪本手册说明哪些项是“potential host variables”。
+- NO：“The precompiler ignores COMP-5 host variables”，以及“Precompiled files generally do not run on Intel platforms”。这并没有说明这样的程序会怎样运行。
+- 从 26 起，COMP5“is not supported on SPARC Solaris 64 bit Computers”（GUID-2A80FF01）。
+- 在这里 SQLDA 不需要这个选项：它的字段按各自的 USAGE 读取，所以 `sqlda5.cob`（COMP-5）和 `sqlda.cob`（COMP）给出相同的值。
+
+FORMAT，即 Pro\*COBOL 读取源程序的格式，仍被拒绝。下表是对每个取值的提议，尚未实现。COBOL 编译器按自己的格式读取生成的程序，而 Cobaltite 只读一次源程序，用的是 `--format` 或 `[source]` 的 `format` 所给的格式，所以 FORMAT 只能与该格式一致。
+
+| 取值 | 手册 | 提议 |
+|---|---|---|
+| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8） | 格式为 FIXED 时接受，为其他格式时拒绝 |
+| `TERMINAL` | 1.8：“columns 1 through 6 are dropped, making column 7 the leftmost column”（Pro\*COBOL Supplement 1.8，A42524-1，第 1 章 Coding Area）。9.2 到 26：“COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area”（26，GUID-776F3ADD） | 拒绝：各版本的描述有两种，而且 Cobaltite 不读取 TERMINAL 格式（见 [compatibility.md](compatibility.md)） |
+| `VARIABLE` | 从 11.1 起才有（11.1，14-17；26，GUID-B054DAC4）。“Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options”（26，5.7 Flexible B Area Length，GUID-B871F7A4；11.1，5-16） | 作为 VARIABLE 格式接受：没有给出格式时设为它，与其他格式同时给出时拒绝。11.1 之前的版本拒绝；第 250 列之后的文本拒绝，因为这里的 VARIABLE 到第 250 列为止。IRECLEN 需要另行决定 |
+
+- 各版本对 FORMAT 都说“Cannot be entered inline”，所以在 `EXEC ORACLE OPTION` 中拒绝（26，GUID-B054DAC4；10.2，14-16）。
+- FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
+
 ### Pro\*COBOL 的数据库
 
 `[database]` 指定 Pro\*COBOL（`--sql oracle`）的语句交给哪个 Oracle Database，以及由谁执行 PL/SQL 块：

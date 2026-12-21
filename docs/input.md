@@ -1126,6 +1126,28 @@ manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
 description.
 
+#### COMP5 and FORMAT
+
+COMP5 stays refused, with either value: it changes the USAGE of items which the manuals do not name, and what NO does is not told. Search record in [evidence.md](evidence.md#procobol-comp5-format).
+
+- No Programmer's Guide from 1.8 to 26 has COMP5 in its table of options; each only says that "on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items" and points to the manuals of the platform (10.2, the note before Table 14-2 on 14-7, and A-2; 26, GUID-AFBB4EE2 and GUID-1DC74BAF).
+- Only the Getting Started for Windows describes it, as `COMP-5= yes | no` (`comp5` in 8.1.6) in the file `pcbcfg.cfg` (8.1.6 A73024-01, 2-3; 10.2 A96113-04, 2-2; Japanese E05651-01, `build.htm#sthref64`).
+- YES: "All COMP data items (if they are potential host variables) are converted to COMP-5", and the items which the precompiler generates are COMP-5. That changes the byte order and how far such an item holds values, which REDEFINES, group moves and files show. No manual says which items are "potential host variables".
+- NO: "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms". This does not say what such a program does.
+- From 26 on, COMP5 "is not supported on SPARC Solaris 64 bit Computers" (GUID-2A80FF01).
+- The SQLDA does not need the option here. Its fields are read by their own USAGE, so `sqlda5.cob` (COMP-5) and `sqlda.cob` (COMP) give the same values.
+
+FORMAT, the format in which Pro\*COBOL reads the source, stays refused. The table below is a proposal for each value, not yet done. The COBOL compiler reads the generated program in its own format, and Cobaltite reads the source only once, in the format of `--format` or `format` of `[source]`. So FORMAT can only agree with that format.
+
+| Value | Manual | Proposal |
+|---|---|---|
+| `ANSI`, the default | Columns 1 to 6 for a sequence number, 7 the indicator, area A 8 to 11, area B 12 to 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8) | Accept with the format FIXED; refuse with another one |
+| `TERMINAL` | 1.8: "columns 1 through 6 are dropped, making column 7 the leftmost column" (Pro\*COBOL Supplement 1.8, A42524-1, chapter 1, Coding Area). 9.2 to 26: "COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area" (26, GUID-776F3ADD) | Refuse: the releases describe it in two different ways, and Cobaltite does not read the format TERMINAL (see [compatibility.md](compatibility.md)) |
+| `VARIABLE` | From 11.1 on (11.1, 14-17; 26, GUID-B054DAC4). "Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options" (26, 5.7 Flexible B Area Length, GUID-B871F7A4; 11.1, 5-16) | Accept as the format VARIABLE: set it when no format is given, refuse it with another one. Refuse it for releases before 11.1, and refuse text after column 250, where VARIABLE ends here. IRECLEN would need its own decision |
+
+- Every release says of FORMAT: "Cannot be entered inline", so it is refused in `EXEC ORACLE OPTION` (26, GUID-B054DAC4; 10.2, 14-16).
+- The FORMAT page leaves the rest to the platform: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler."
+
 ### A database for Pro\*COBOL
 
 `[database]` says which Oracle Database the statements of Pro\*COBOL (`--sql oracle`) are for, and what

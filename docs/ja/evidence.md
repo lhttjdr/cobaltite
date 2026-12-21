@@ -1140,3 +1140,20 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - SQL Language Reference 26ai、CREATE VIEW、Notes on Updatable Views（キー保存表）、DELETE：結合ビューの DELETE は最初のキー保存表を使い、なければ ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c、24.1.5 DML Statements and Join Views（24.1.5.1 の規則：基表は一つだけ、UPDATE の規則と 24.1.5.3.1 の ORA-01779、DELETE の規則、INSERT の規則と 24.1.5.3.3 の ORA-01776、24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - これらの規則はデータベースのキーによるので、文は拒否しません：その答えかデータベースが決めます（crates/cobaltite-ir/src/sql.rs の not_updatable、tests/oracle/subquery.cbl）。
+
+<a id="procobol-comp5-format"></a>
+## Pro*COBOL：オプション COMP5 と FORMAT
+
+[input.md](input.md#comp5-と-format)（台帳 T0069）のために 2026-12-21 と 2026-12-22 に調べました。
+
+- **ローカルのマニュアル `reference/oracle/` で COMP5、COMP-5、FORMAT=、TERMINAL、VARIABLE、pcbcfg を検索。**
+  - Programmer's Guide 8.0.5、8.1.5、8.1.6、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26（PDF）と 26 の日本語 HTML：COMP5 はどのオプションの表にもありません。ガイドにあるのは、byte-swapped プラットフォームについての注（10.2 の 14-7）、「Byte-Order of Binary Data」（10.2 の A-2；26 の A.1.7、GUID-1DC74BAF）、byte-swapped プラットフォームでの SQLDA と INTEGER のバッファーの COMP5（10.2 の 11-3 と Table 11-2；26 の GUID-BD97527B と GUID-55C667BD）、26 からの「not supported on SPARC Solaris 64 bit」（GUID-2A80FF01、GUID-AFBB4EE2）だけです。
+  - FORMAT：8.0.5 から 10.2 は `{ANSI | TERMINAL}`、11.1 からは `{ANSI | TERMINAL | VARIABLE}`（11.1、14-17；26、GUID-B054DAC4）。「Flexible B Area Length」は 11.1 から（11.1、5-16；26、GUID-B871F7A4）。
+  - Windows 版 Getting Started 8.1.6（A73024-01、2-3）、10.1（A96113-03）、10.2（A96113-04、2-2）と、10.1（B13655-01）、10.2（E05651-01、`build.htm#sthref64`）の日本語版：このオプションを説明する唯一の場所で、`pcbcfg.cfg` の `COMP-5= yes | no` と YES、NO の働きが書かれています。8.1.6 には Fujitsu COBOL の場合（「comp5 must be set to yes」）もあります。
+  - Pro\*COBOL Supplement 1.8（A42524-1、第 1 章 Coding Area；第 4 章 SQLDA）：TERMINAL は 1 から 6 桁目を落とします。byte-swapped プラットフォームでは SQLDA に COMP5 を使います。Programmer's Guide to the Oracle Precompilers 1.8（A42525-1、第 6 章）：COMP5 は「on byte-swapped platforms that use MicroFocus COBOL」のもの、`FORMAT={ANSI|TERMINAL}`。
+  - 12.1 から 23 の Release Notes：「Pro*COBOL no longer creates over 72 columns when a variable is modified by varying with comp5=yes (14708769)」（12.2 と 23、修正された不具合）。11.1 の README（日本語、E05740-04）の修正された不具合：453141、comp5=yes でも COMP-4 が COMP-5 に変わらなかった（つまり COMP-4 も変換される）；470161、一部のプラットフォームで COMP-5 のかわりに COMP5 が生成された；707568、FORMAT=TERMINAL で 1 桁目から始まる行がプリコンパイラ・エラーになった；804021、format=terminal で生成される sql-runtime-vars が 0 桁目ではなく 7 桁目に置かれた。どれも、どの項目が変換されるかは述べていません。
+- **Web、2026-12-22。**
+  - Pro\*COBOL Precompiler for Windows NT and Windows 95/98, Getting Started, 8.1.5（A67993-01）第 2 章、https://docs.oracle.com/cd/A69464_01/nt_815/server.815/a67993/Output/ch2.htm ：Fujitsu と Micro Focus の表は同じです。8.1.5 の構成ファイルは「has the following option: comp5=yes」。オプション自体の既定値はありません。
+  - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
+  - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
+- **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、ANSI での 72 桁目より後、VARIABLE での IRECLEN より後のテキストがどうなるか。
