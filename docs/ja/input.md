@@ -1310,6 +1310,15 @@ PROXY_USER = false        # false は NULL
 | `oracle = false` | マニュアルが決めていて Oracle Database Free 23.26.4 が違う動きをするケース。Oracle Database は実行しない |
 | `database = true` | SQL にデータベースが要るケース。インタープリターは Oracle Database と一緒に実行し、ファイル先頭の `setup` と `cleanup` の文がその表を作り、削除する |
 
+### T-SQL インタープリター
+
+調査済みで、今は実装を予定していません。ユーザーが 2026-12-22 に実装を見送り、下の設計は着手するときのために残しています。OpenESQL のプログラムが `CALL` か `EXECSP` で呼ぶ SQL Server のストアド プロシージャのための T-SQL インタープリターです（iaq1742951816041、gmc1742952483983）。PL/SQL インタープリターを手本に、独自の crate に置く想定です。調査、範囲、版、テスト、拒否するものは [evidence.md](evidence.md#tsql) にあります。
+
+- `[database] tsql = "database" | "interpreter" | "mock"`（名前は提案）。Pro\*COBOL の `plsql` と同じです。`"interpreter"` には `kind = "sqlserver:2017"`、`"sqlserver:2019"`、`"sqlserver:2022"`、`"sqlserver:2025"` のどれかが要ります。Microsoft Learn の Transact-SQL リファレンスの版であり、Visual COBOL 12.0 の OpenESQL がテストされた版です（txg1742951277566）。
+- インタープリターはプロシージャの本体を実行します。変数、IF と WHILE、RETURN、他のプロシージャの EXECUTE、TRY...CATCH、RAISERROR、THROW、PRINT、その版の組み込み関数です。本体の SQL 文は、一時テーブルも含めて、`connect` があればデータベースに、なければ回答に渡します。自前の SQL エンジンはありません。
+- プロシージャがプログラムに返すのは、戻り状態（`:R = CALL`）、出力パラメーター、結果セット（CALL のカーソル、`GET NEXT RESULT SET`）、メッセージです。SQL Server の規則に従います。PRINT は SQLSTATE 01000、重大度 11 以上の RAISERROR は 42000 です（OpenESQL の規則で SQLCODE 1 と -10000、fne1742952527671）。これらの SQLSTATE は 2017 と 2019 の SQL Server Native Client のページによるもので、2022 と 2025 については推論です。
+- 最初から拒否するもの：NULL の RETURN（その警告の SQLSTATE を示すページがない）、カーソルの出力パラメーター、カーソルとして呼んだプロシージャの出力ホスト変数、THROW とインタープリター自身が起こすエラーの SQLSTATE、データベースなしでのテキストの比較（バイナリの照合順序を除く）。
+
 ### OpenESQL
 
 `sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。

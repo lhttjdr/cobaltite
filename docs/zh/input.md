@@ -1309,6 +1309,15 @@ PROXY_USER = false        # false 表示 NULL
 | `oracle = false` | 手册有结论而 Oracle Database Free 23.26.4 做得不同的用例；Oracle Database 不跑它 |
 | `database = true` | SQL 需要数据库的用例：解释器借助 Oracle Database 跑它，文件开头的 `setup` 和 `cleanup` 语句建立和删除它的表 |
 
+### T-SQL 解释器
+
+已调研，目前不计划实现：用户于 2026-12-22 搁置了实现，下面的设计留待以后启动时使用。它是一个 T-SQL 解释器，用于 OpenESQL 程序以 `CALL` 或 `EXECSP` 调用的 SQL Server 存储过程（iaq1742951816041、gmc1742952483983）。它将以 PL/SQL 解释器为模型，放在独立的 crate 中。调研、范围、版本、测试和拒绝项见 [evidence.md](evidence.md#tsql)。
+
+- `[database] tsql = "database" | "interpreter" | "mock"`（提议的名称），与 Pro\*COBOL 的 `plsql` 相同。`"interpreter"` 需要 `kind = "sqlserver:2017"`、`"sqlserver:2019"`、`"sqlserver:2022"` 或 `"sqlserver:2025"`。这些是 Microsoft Learn 上 Transact-SQL 参考的版本，也是 Visual COBOL 12.0 的 OpenESQL 测试过的版本（txg1742951277566）。
+- 解释器执行存储过程的主体：变量、IF 和 WHILE、RETURN、对其他存储过程的 EXECUTE、TRY...CATCH、RAISERROR、THROW 和 PRINT，以及其版本的内置函数。主体中的 SQL 语句（包括临时表）有 `connect` 时交给数据库，没有时交给答案。没有我们自己的 SQL 引擎。
+- 存储过程给程序的是返回状态（`:R = CALL`）、输出参数、结果集（CALL 的游标、`GET NEXT RESULT SET`）和消息。它们遵循 SQL Server 的规则：PRINT 为 SQLSTATE 01000，严重级别 11 以上的 RAISERROR 为 42000（按 OpenESQL 的规则即 SQLCODE 1 和 -10000，fne1742952527671）。这些 SQLSTATE 来自 2017 和 2019 的 SQL Server Native Client 页面，对 2022 和 2025 是推断。
+- 一开始就拒绝：RETURN NULL（没有页面给出其警告的 SQLSTATE）、游标输出参数、以游标调用的存储过程的输出宿主变量、THROW 以及解释器自己引发的错误的 SQLSTATE，以及没有数据库时除二进制排序规则外的文本比较。
+
 ### OpenESQL
 
 设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。源程序中有指令 `SQL` 时也一样，因为其默认是 `DBMAN=ODBC`（Visual COBOL 11.0 的 HRDBRHSQLO0H）；内置的 `SQLCA` 仍需 `sql = "openesql"`。
