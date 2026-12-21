@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="1050" viewBox="0 0 1620 1050" role="img" aria-labelledby="title desc">
   <title id="title">Cobaltite overall architecture</title>
   <desc id="desc">Layered architecture of Cobaltite: front ends, parsing with projects and grammars, the semantic model and its outputs, execution and translation back ends, the subsystems which programs use (the communication module, CICS, IMS DL/I and TM, IBM MQ, OpenTP1 of Hitachi, embedded SQL), the stand-ins that take the place of the middleware and the databases (the input description and the interpreters of procedural SQL: PL/SQL, and SQL PL of Db2 and T-SQL planned), and the external databases. Grey dashed boxes and arrows are planned and not built yet: the debugger, IMS TM, IBM MQ, OpenTP1, the interpreters of SQL PL and T-SQL, Db2 and databases through ODBC.</desc>
   <defs>
@@ -33,164 +33,176 @@
     </style>
   </defs>
 
-  <rect x="0" y="0" width="1400" height="1000" fill="#ffffff"/>
-
+  <rect x="0" y="0" width="1620" height="1050" fill="#ffffff"/>
 
   <!-- title and legend -->
   <text x="40" y="48" class="h1">Cobaltite — architecture</text>
-  <line x1="990" y1="42" x2="1030" y2="42" class="edge"/>
-  <text x="1038" y="46" class="label">calls / uses</text>
-  <line x1="1130" y1="42" x2="1170" y2="42" class="edge-dash"/>
-  <text x="1178" y="46" class="label-dash">external</text>
-  <rect x="1250" y="34" width="22" height="16" rx="4" class="todo"/>
-  <text x="1280" y="46" class="label-todo">to do</text>
+  <line x1="1190" y1="42" x2="1230" y2="42" class="edge"/>
+  <text x="1238" y="46" class="label">calls / uses</text>
+  <line x1="1330" y1="42" x2="1370" y2="42" class="edge-dash"/>
+  <text x="1378" y="46" class="label-dash">external</text>
+  <rect x="1450" y="34" width="22" height="16" rx="4" class="todo"/>
+  <text x="1480" y="46" class="label-todo">to do</text>
 
   <!-- front ends -->
   <text x="40" y="125" class="layer">FRONT ENDS</text>
-  <rect x="190" y="90" width="280" height="60" class="box" stroke="#7fa8d4"/>
+  <rect x="190" y="90" width="335" height="60" class="box" stroke="#7fa8d4"/>
   <text x="208" y="116" class="name">Command line</text>
   <text x="208" y="136" class="crates">cobaltite-cli</text>
-  <rect x="490" y="90" width="280" height="60" class="box" stroke="#7fa8d4"/>
-  <text x="508" y="116" class="name">Desktop application</text>
-  <text x="508" y="136" class="crates">cobaltite-gui · backend · terminal</text>
-  <rect x="790" y="90" width="280" height="60" class="box" stroke="#7fa8d4"/>
-  <text x="808" y="116" class="name">Editors</text>
-  <text x="808" y="136" class="crates">cobaltite-lsp · vscode</text>
-  <rect x="1090" y="90" width="280" height="60" class="box todo"/>
-  <text x="1108" y="116" class="name todo-text">Debugger (DAP)</text>
-  <text x="1108" y="136" class="crates todo-text">cobaltite debug</text>
+  <rect x="545" y="90" width="335" height="60" class="box" stroke="#7fa8d4"/>
+  <text x="563" y="116" class="name">Desktop application</text>
+  <text x="563" y="136" class="crates">cobaltite-gui · backend · terminal</text>
+  <rect x="900" y="90" width="335" height="60" class="box" stroke="#7fa8d4"/>
+  <text x="918" y="116" class="name">Editors</text>
+  <text x="918" y="136" class="crates">cobaltite-lsp · vscode</text>
+  <rect x="1255" y="90" width="335" height="60" class="box todo"/>
+  <text x="1273" y="116" class="name todo-text">Debugger (DAP)</text>
+  <text x="1273" y="136" class="crates todo-text">cobaltite debug</text>
 
   <!-- parsing -->
   <text x="40" y="245" class="layer">PARSING</text>
-  <rect x="190" y="210" width="366" height="60" class="box" stroke="#6fb99b"/>
+  <rect x="190" y="210" width="446" height="60" class="box" stroke="#6fb99b"/>
   <text x="208" y="236" class="name">Projects and copybooks</text>
   <text x="208" y="256" class="crates">cobaltite-project · copybooks</text>
-  <rect x="597" y="210" width="366" height="60" class="box" stroke="#a48ad6"/>
-  <text x="615" y="236" class="name">Parser</text>
-  <text x="615" y="256" class="crates">cobaltite-parser · cobol · xpath</text>
-  <rect x="1004" y="210" width="366" height="60" class="box" stroke="#a48ad6"/>
-  <text x="1022" y="236" class="name">Grammars and engine</text>
-  <text x="1022" y="256" class="crates">grammars (.kg) · kg · core</text>
+  <rect x="667" y="210" width="446" height="60" class="box" stroke="#a48ad6"/>
+  <text x="685" y="236" class="name">Parser</text>
+  <text x="685" y="256" class="crates">cobaltite-parser · cobol · xpath</text>
+  <rect x="1144" y="210" width="446" height="60" class="box" stroke="#a48ad6"/>
+  <text x="1162" y="236" class="name">Grammars and engine</text>
+  <text x="1162" y="256" class="crates">grammars (.kg) · kg · core</text>
 
   <!-- analysis -->
   <text x="40" y="355" class="layer">ANALYSIS</text>
-  <rect x="190" y="320" width="366" height="60" class="box" stroke="#d8b16e"/>
+  <rect x="190" y="320" width="446" height="60" class="box" stroke="#d8b16e"/>
   <text x="208" y="346" class="name">Compiler rules</text>
   <text x="208" y="366" class="crates">cobaltite-rules</text>
-  <rect x="597" y="320" width="366" height="60" class="box" stroke="#d8b16e"/>
-  <text x="615" y="346" class="name">Semantic model</text>
-  <text x="615" y="366" class="crates">cobaltite-semantics</text>
-  <rect x="1004" y="320" width="366" height="60" class="box" stroke="#d8b16e"/>
-  <text x="1022" y="346" class="name">Lint, CFG and DFD export</text>
-  <text x="1022" y="366" class="crates">cobaltite-lint · graph</text>
+  <rect x="667" y="320" width="446" height="60" class="box" stroke="#d8b16e"/>
+  <text x="685" y="346" class="name">Semantic model</text>
+  <text x="685" y="366" class="crates">cobaltite-semantics</text>
+  <rect x="1144" y="320" width="446" height="60" class="box" stroke="#d8b16e"/>
+  <text x="1162" y="346" class="name">Lint, CFG and DFD export</text>
+  <text x="1162" y="366" class="crates">cobaltite-lint · graph</text>
 
   <!-- execution -->
   <text x="40" y="500" class="layer">EXECUTION</text>
-  <rect x="190" y="430" width="1180" height="36" class="box" stroke="#7db884"/>
+  <rect x="190" y="430" width="1400" height="36" class="box" stroke="#7db884"/>
   <text x="208" y="453" class="name">Intermediate representation</text>
   <text x="430" y="453" class="crates">cobaltite-ir</text>
-  <rect x="190" y="500" width="366" height="60" class="box" stroke="#7db884"/>
+  <rect x="190" y="500" width="446" height="60" class="box" stroke="#7db884"/>
   <text x="208" y="526" class="name">Interpreter</text>
   <text x="208" y="546" class="crates">cobaltite-interp · runtime</text>
-  <rect x="597" y="500" width="366" height="60" class="box" stroke="#7db884"/>
-  <text x="615" y="526" class="name">Native compiler</text>
-  <text x="615" y="546" class="crates">cobaltite-llvm · native</text>
-  <rect x="1004" y="500" width="366" height="60" class="box" stroke="#7db884"/>
-  <text x="1022" y="526" class="name">Java translation</text>
-  <text x="1022" y="546" class="crates">cobaltite-java</text>
+  <rect x="667" y="500" width="446" height="60" class="box" stroke="#7db884"/>
+  <text x="685" y="526" class="name">Native compiler</text>
+  <text x="685" y="546" class="crates">cobaltite-llvm · native</text>
+  <rect x="1144" y="500" width="446" height="60" class="box" stroke="#7db884"/>
+  <text x="1162" y="526" class="name">Java translation</text>
+  <text x="1162" y="546" class="crates">cobaltite-java</text>
 
   <!-- subsystems: executed by the interpreter without the middleware -->
   <text x="40" y="655" class="layer">SUBSYSTEMS</text>
-  <rect x="190" y="620" width="140" height="60" class="box" stroke="#d189a2"/>
+  <rect x="190" y="620" width="140" height="64" class="box" stroke="#d189a2"/>
   <text x="202" y="646" class="name">Communication</text>
-  <text x="202" y="666" class="crates">cobaltite-mcs</text>
-  <rect x="342" y="620" width="110" height="60" class="box todo"/>
-  <text x="354" y="646" class="name todo-text">IBM MQ</text>
-  <text x="354" y="666" class="desc todo-text">MQI calls</text>
-  <rect x="464" y="620" width="120" height="60" class="box todo"/>
-  <text x="476" y="646" class="name todo-text">OpenTP1</text>
-  <text x="476" y="666" class="desc todo-text">RPC, MCF, TX</text>
-  <rect x="596" y="620" width="140" height="60" class="box" stroke="#d189a2"/>
-  <text x="608" y="646" class="name">EXEC CICS</text>
-  <text x="608" y="666" class="desc">commands, BMS</text>
-  <rect x="748" y="620" width="140" height="60" class="box" stroke="#d189a2"/>
-  <text x="760" y="646" class="name">DL/I of IMS</text>
-  <text x="760" y="666" class="desc">EXEC DLI, CBLTDLI</text>
-  <rect x="900" y="620" width="120" height="60" class="box todo"/>
-  <text x="912" y="646" class="name todo-text">IMS TM</text>
-  <text x="912" y="666" class="desc todo-text">messages, MFS</text>
-  <rect x="1032" y="620" width="313" height="60" class="box" stroke="#d189a2"/>
-  <text x="1046" y="646" class="name">EXEC SQL</text>
-  <text x="1046" y="666" class="desc">Pro*COBOL, OpenESQL, Db2</text>
+  <text x="202" y="667" class="crates">cobaltite-mcs</text>
+  <rect x="346" y="620" width="140" height="64" class="box todo"/>
+  <text x="358" y="646" class="name todo-text">IBM MQ</text>
+  <text x="358" y="667" class="desc todo-text">MQI calls</text>
+  <rect x="502" y="620" width="140" height="64" class="box todo"/>
+  <text x="514" y="646" class="name todo-text">OpenTP1</text>
+  <text x="514" y="667" class="desc todo-text">RPC, MCF, TX</text>
+  <rect x="658" y="620" width="140" height="64" class="box" stroke="#d189a2"/>
+  <text x="670" y="646" class="name">EXEC CICS</text>
+  <text x="670" y="667" class="desc">commands, maps</text>
+  <rect x="814" y="620" width="140" height="64" class="box" stroke="#d189a2"/>
+  <text x="826" y="646" class="name">DL/I of IMS</text>
+  <text x="826" y="667" class="desc">EXEC DLI, CBLTDLI</text>
+  <rect x="970" y="620" width="140" height="64" class="box todo"/>
+  <text x="982" y="646" class="name todo-text">IMS TM</text>
+  <text x="982" y="667" class="desc todo-text">messages, MFS</text>
+  <rect x="1144" y="620" width="426" height="64" class="box" stroke="#d189a2"/>
+  <text x="1162" y="646" class="name">EXEC SQL</text>
+  <text x="1162" y="667" class="desc">Pro*COBOL · OpenESQL · Db2 · HiRDB</text>
 
   <!-- stand-ins: parts of Cobaltite that take the place of the middleware and the databases -->
-  <text x="40" y="768" class="layer">STAND-INS</text>
-  <text x="40" y="786" class="foot">for middleware</text>
-  <text x="40" y="802" class="foot">and databases</text>
-  <rect x="342" y="740" width="718" height="60" class="box" stroke="#9fb3c6"/>
-  <text x="360" y="766" class="name">Input description</text>
-  <text x="360" y="786" class="crates">cobaltite-description</text>
-  <rect x="1072" y="740" width="178" height="60" class="box" stroke="#9fb3c6"/>
-  <text x="1084" y="762" class="name">Procedural SQL</text>
-  <rect x="1082" y="772" width="52" height="20" rx="5" fill="#eef3f8" stroke="#9fb3c6"/>
-  <text x="1089" y="786" class="label">PL/SQL</text>
-  <rect x="1140" y="772" width="54" height="20" rx="5" class="todo"/>
-  <text x="1146" y="786" class="label-todo">SQL PL</text>
-  <rect x="1200" y="772" width="44" height="20" rx="5" class="todo"/>
-  <text x="1206" y="786" class="label-todo">T-SQL</text>
+  <text x="40" y="772" class="layer">STAND-INS</text>
+  <text x="40" y="790" class="foot">for middleware</text>
+  <text x="40" y="806" class="foot">and databases</text>
+  <rect x="346" y="744" width="829" height="76" class="box" stroke="#9fb3c6"/>
+  <text x="364" y="770" class="name">Input description</text>
+  <text x="364" y="794" class="crates">cobaltite-description</text>
+  <text x="560" y="770" class="desc">what the middleware and the databases would answer, written in a file</text>
+  <rect x="1190" y="744" width="120" height="76" class="box todo"/>
+  <text x="1200" y="768" class="name todo-text">T-SQL</text>
+  <text x="1200" y="788" class="desc todo-text">interpreter</text>
+  <text x="1200" y="806" class="desc todo-text">of SQL Server</text>
+  <rect x="1320" y="744" width="120" height="76" class="box todo"/>
+  <text x="1330" y="768" class="name todo-text">SQL PL</text>
+  <text x="1330" y="788" class="desc todo-text">interpreter</text>
+  <text x="1330" y="806" class="desc todo-text">of Db2</text>
+  <rect x="1450" y="744" width="120" height="76" class="box" stroke="#9fb3c6"/>
+  <text x="1460" y="768" class="name">PL/SQL</text>
+  <text x="1460" y="788" class="desc">interpreter</text>
+  <text x="1460" y="806" class="crates">cobaltite-plsql</text>
 
   <!-- outside of Cobaltite -->
-  <rect x="180" y="836" width="1200" height="96" rx="14" fill="#fbf7f2" stroke="#d9c3a8" stroke-width="1.4" stroke-dasharray="6 5"/>
-  <text x="40" y="895" class="layer">EXTERNAL</text>
-  <rect x="1072" y="854" width="298" height="60" class="box" stroke="#c97a5e"/>
-  <text x="1084" y="876" class="name">Databases</text>
-  <rect x="1082" y="886" width="54" height="20" rx="5" fill="#fbefe9" stroke="#c97a5e"/>
-  <text x="1089" y="900" class="label-dash">Oracle</text>
-  <rect x="1142" y="886" width="38" height="20" rx="5" class="todo"/>
-  <text x="1149" y="900" class="label-todo">Db2</text>
-  <rect x="1186" y="886" width="176" height="20" rx="5" class="todo"/>
-  <text x="1193" y="900" class="label-todo">SQL Server, PostgreSQL (ODBC)</text>
+  <rect x="1150" y="850" width="450" height="128" rx="14" fill="#fbf7f2" stroke="#d9c3a8" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="40" y="912" class="layer">EXTERNAL</text>
+  <rect x="1192" y="876" width="118" height="64" class="box todo"/>
+  <text x="1202" y="902" class="name todo-text">ODBC</text>
+  <text x="1202" y="923" class="desc todo-text">SQL Server, …</text>
+  <rect x="1320" y="876" width="120" height="64" class="box todo"/>
+  <text x="1330" y="902" class="name todo-text">Db2</text>
+  <text x="1330" y="923" class="desc todo-text">CLI, DRDA</text>
+  <rect x="1450" y="876" width="120" height="64" class="box" stroke="#c97a5e"/>
+  <text x="1460" y="902" class="name">Oracle</text>
+  <text x="1460" y="923" class="desc">OCI, JDBC</text>
 
-  <!-- connections: straight wherever possible -->
-  <path d="M 330 150 V 170 Q 330 180 340 180 H 930 V 150" class="line"/>
-  <path d="M 630 150 V 180" class="line"/>
-  <path d="M 930 180 H 1220 Q 1230 180 1230 170 V 152" class="line-todo"/>
-  <path d="M 780 180 V 208" class="edge"/>
-  <path d="M 556 240 H 595" class="edge"/>
-  <path d="M 1004 240 H 965" class="edge"/>
-  <path d="M 780 270 V 318" class="edge"/>
-  <path d="M 556 350 H 595" class="edge"/>
-  <path d="M 963 350 H 1002" class="edge"/>
-  <path d="M 780 380 V 428" class="edge"/>
-  <path d="M 373 466 V 498" class="edge"/>
-  <path d="M 780 466 V 498" class="edge"/>
-  <path d="M 1187 466 V 498" class="edge"/>
+  <!-- connections: straight lines -->
+  <path d="M 358 150 V 170 Q 358 180 368 180 H 1068 V 150" class="line"/>
+  <path d="M 713 150 V 180" class="line"/>
+  <path d="M 1068 180 H 1413 Q 1423 180 1423 170 V 152" class="line-todo"/>
+  <path d="M 890 180 V 208" class="edge"/>
+  <path d="M 636 240 H 665" class="edge"/>
+  <path d="M 1144 240 H 1115" class="edge"/>
+  <path d="M 890 270 V 318" class="edge"/>
+  <path d="M 636 350 H 665" class="edge"/>
+  <path d="M 1113 350 H 1142" class="edge"/>
+  <path d="M 890 380 V 428" class="edge"/>
+  <path d="M 413 466 V 498" class="edge"/>
+  <path d="M 890 466 V 498" class="edge"/>
+  <path d="M 1367 466 V 498" class="edge"/>
   <!-- the interpreter executes the subsystems -->
-  <path d="M 373 560 V 590" class="line"/>
-  <path d="M 260 590 H 1188" class="line"/>
+  <path d="M 260 590 H 1357" class="line"/>
+  <path d="M 416 560 V 618" class="edge-todo"/>
+  <path d="M 416 560 V 590" class="line"/>
   <path d="M 260 590 V 618" class="edge"/>
-  <path d="M 397 592 V 618" class="edge-todo"/>
-  <path d="M 524 592 V 618" class="edge-todo"/>
-  <path d="M 666 590 V 618" class="edge"/>
-  <path d="M 818 590 V 618" class="edge"/>
-  <path d="M 960 592 V 618" class="edge-todo"/>
-  <path d="M 1188 590 V 618" class="edge"/>
-  <!-- answers from the description; procedural SQL to its interpreters -->
-  <path d="M 397 682 V 738" class="edge-todo"/>
-  <path d="M 524 682 V 738" class="edge-todo"/>
-  <path d="M 666 680 V 738" class="edge"/>
-  <path d="M 818 680 V 738" class="edge"/>
-  <path d="M 960 682 V 738" class="edge-todo"/>
-  <path d="M 1046 680 V 738" class="edge"/>
-  <path d="M 1160 680 V 738" class="edge"/>
-  <!-- to the databases -->
-  <path d="M 1300 680 V 852" class="edge-dash"/>
-  <text x="1295" y="716" class="label-dash" text-anchor="end">OCI · ODBC</text>
-  <path d="M 1360 560 V 852" class="edge-dash"/>
-  <text x="1322" y="604" class="label-dash">JDBC</text>
-  <path d="M 1160 800 V 852" class="edge-dash"/>
-  <text x="1154" y="830" class="label-dash" text-anchor="end">checked against</text>
+  <path d="M 572 592 V 618" class="edge-todo"/>
+  <path d="M 728 590 V 618" class="edge"/>
+  <path d="M 884 590 V 618" class="edge"/>
+  <path d="M 1040 592 V 618" class="edge-todo"/>
+  <path d="M 1357 590 V 618" class="edge"/>
+  <!-- answers from the description -->
+  <path d="M 416 686 V 742" class="edge-todo"/>
+  <path d="M 572 686 V 742" class="edge-todo"/>
+  <path d="M 728 684 V 742" class="edge"/>
+  <path d="M 884 684 V 742" class="edge"/>
+  <path d="M 1040 686 V 742" class="edge-todo"/>
+  <path d="M 1160 684 V 742" class="edge"/>
+  <!-- procedural SQL to its interpreter -->
+  <path d="M 1250 686 V 742" class="edge-todo"/>
+  <path d="M 1380 686 V 742" class="edge-todo"/>
+  <path d="M 1510 684 V 742" class="edge"/>
+  <!-- to the databases: directly, or the interpreters checked against them -->
+  <path d="M 1182 684 V 954 Q 1182 962 1190 962 H 1572 Q 1580 962 1580 954 V 560" class="line" style="stroke:#9a6a2f;stroke-dasharray:6 5"/>
+  <path d="M 1251 962 V 944" class="edge-todo"/>
+  <path d="M 1380 962 V 944" class="edge-todo"/>
+  <path d="M 1510 962 V 944" class="edge-dash"/>
+  <text x="1176" y="840" class="label-dash" text-anchor="end">OCI · ODBC · CLI</text>
+  <path d="M 1250 822 V 874" class="edge-todo"/>
+  <path d="M 1380 822 V 874" class="edge-todo"/>
+  <path d="M 1510 820 V 874" class="edge-dash"/>
+  <text x="1516" y="842" class="label-dash">checked</text>
+  <text x="1576" y="604" class="label-dash" text-anchor="end">JDBC</text>
 
   <!-- tests -->
-  <text x="40" y="972" class="foot">Tests: manual pages cited in every test · COBOL 85 test suite (NIST) · golden files against Koopa Java · PL/SQL checked against Oracle Database Free</text>
+  <text x="40" y="1010" class="foot">Tests: manual pages cited in every test · COBOL 85 test suite (NIST) · golden files against Koopa Java · PL/SQL checked against Oracle Database Free</text>
 </svg>
