@@ -329,6 +329,9 @@ struct Machine<'s> {
     sql_scope: u32,
     /// SQL%ROWCOUNT: `None` before the first statement of SQL (measured: NULL).
     rowcount: Option<u64>,
+    /// SQL%BULK_ROWCOUNT of the last FORALL: the rows of each index (measured: `None` before
+    /// any FORALL, ORA-06531 when it is read, and a new FORALL replaces it).
+    bulk_rowcount: Option<BTreeMap<i32, u64>>,
     /// How many TYPE definitions were elaborated, for the identity of each type.
     next_type: u32,
     /// What the session keeps from block to block.
@@ -830,6 +833,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Component { .. } | ExprKind::Element { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
         ExprKind::SqlAttribute(a) => sql_attribute(&a.text),
+        ExprKind::SqlBulkRowcount(_) => Some(Family::Number),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
         ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
@@ -1255,6 +1259,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.undeclared(x)).or_else(|| whens.iter().find_map(|(w, r)| self.undeclared(w).or_else(|| self.undeclared(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.undeclared(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.undeclared(a)),
             ExprKind::Association { value, .. } => self.undeclared(value),
+            ExprKind::SqlBulkRowcount(i) => self.undeclared(i),
             _ => None,
         }
     }
@@ -3359,6 +3364,20 @@ impl Machine<'_> {
             ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
             // Before the first statement of SQL, NULL but ISOPEN, which is FALSE, as the implicit
             // cursor is closed after each statement (LR 23, 7.2.1; measured).
+            ExprKind::SqlBulkRowcount(index) => {
+                let v = self.value(index)?;
+                let i = match fitted(v, &pls_integer(), false, e.at)? {
+                    Value::Integer(i, _) => i,
+                    _ => return Err(not_yet("an index of SQL%BULK_ROWCOUNT which is no integer")),
+                };
+                let Some(map) = self.bulk_rowcount.as_ref() else {
+                    return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at));
+                };
+                match map.get(&i) {
+                    Some(n) => Value::Number(Number::parse(&n.to_string()).expect("a count is a number")),
+                    None => return Err(raised(6532, "ORA-06532: subscript outside of limit", e.at)),
+                }
+            }
             ExprKind::SqlAttribute(a) => match (a.text.as_str(), self.rowcount) {
                 ("ISOPEN", _) => Value::Boolean(false),
                 (_, None) => Value::Null,
@@ -4710,13 +4729,19 @@ impl Machine<'_> {
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
                 self.frames.push(Frame { labels, variables: vec![forall_index(index)], ..Frame::default() });
                 let mut total = 0u64;
+                let mut bulk = BTreeMap::new();
                 let mut done = Ok(());
                 for i in indexes {
                     self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i, false);
                     match self.sql(dml, s.at) {
-                        Ok(()) => total += self.rowcount.unwrap_or(0),
+                        Ok(()) => {
+                            let n = self.rowcount.unwrap_or(0);
+                            total += n;
+                            bulk.insert(i, n);
+                        }
                         Err(e) => {
                             self.rowcount = Some(total);
+                            self.bulk_rowcount = Some(bulk.clone());
                             done = Err(e);
                             break;
                         }
@@ -4725,6 +4750,7 @@ impl Machine<'_> {
                 self.frames.pop();
                 done?;
                 self.rowcount = Some(total);
+                self.bulk_rowcount = Some(bulk);
                 Ok(())
             }
             StatementKind::Exit { continues, label, when } => {
@@ -5101,6 +5127,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 resolved: HashMap::new(),
                 sql_scope: scope,
                 rowcount: None,
+                bulk_rowcount: None,
                 next_type: 0,
                 reserved,
                 return_types: Vec::new(),
@@ -5218,6 +5245,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         resolved: HashMap::new(),
         sql_scope: scope,
         rowcount: None,
+        bulk_rowcount: None,
         next_type: 0,
         reserved,
         return_types: Vec::new(),
@@ -5414,7 +5442,7 @@ fn executed(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mu
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
 
-    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), sql_scope: 0, rowcount: None, next_type, reserved, return_types: Vec::new() };
+    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), sql_scope: 0, rowcount: None, bulk_rowcount: None, next_type, reserved, return_types: Vec::new() };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);
     let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new() };

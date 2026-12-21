@@ -287,7 +287,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         ORA-00913/00947 of SELECT INTO), which Oracle tells at another place than DBMS_SQL;
       - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
         LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, FORALL SAVE EXCEPTIONS
-        and SQL%BULK_ROWCOUNT, the other SQL functions and packages (the math functions, NLS_*,
+        and SQL%BULK_EXCEPTIONS, the other SQL functions and packages (the math functions, NLS_*,
         SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs
         the database), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.

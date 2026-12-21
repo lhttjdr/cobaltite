@@ -594,6 +594,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 出错时 FORALL 停止：之前迭代的行保留，之后的迭代不执行，在其处理程序中 SQL%ROWCOUNT 是之前的行数（实测：3 个中的第 2 个重复，行数为 1）。
   - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
   - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
+  - SQL%BULK_ROWCOUNT(i) 是按 FORALL 下标索引的关联数组，值为每次迭代的行数（10 .. 12 得到 10、11、12）；其他 SQL 语句之后仍保留，之后的 FORALL 会替换它，超出范围的下标是 ORA-06532 `subscript outside of limit`，任何 FORALL 之前是 ORA-06531 `Reference to uninitialized collection`（2026-12-21 实测）。
   - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
 - **列数与目标数不同的 SELECT INTO**（2026-12-21 实测）：列多于目标时是 ORA-00947 `not enough values`，列少于目标时是 ORA-00913 `too many values`，报在目标之后的记号（FROM、WHERE 或分号）处，在语句开始处带 SQL Statement ignored。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。

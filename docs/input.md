@@ -1563,8 +1563,10 @@ it goes to the answers of the description of the input; a statement without an a
   the statement; none is PLS-00435 alone). The bounds are `low .. high`, `INDICES OF` a collection
   [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
   iterations; an error stops it, keeping the rows of the iterations before and not running those
-  after. SAVE EXCEPTIONS, RETURNING INTO in it, VALUES OF an empty collection and other bounds
-  are refused ([evidence.md](evidence.md#plsql-static-sql)).
+  after. SQL%BULK_ROWCOUNT(i) gives the rows of the iteration with index i of the last FORALL
+  (ORA-06532 outside its bounds, ORA-06531 before any FORALL). SAVE EXCEPTIONS, RETURNING INTO in
+  it, VALUES OF an empty collection and other bounds are refused
+  ([evidence.md](evidence.md#plsql-static-sql)).
 - Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers and texts
   (a DATE into a text is done).
 

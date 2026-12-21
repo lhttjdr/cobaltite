@@ -381,6 +381,9 @@ pub enum ExprKind {
     /// SQL%attribute, of the implicit cursor (LR 23, 7.2.1, "Implicit Cursors"): the attribute
     /// in upper case, and where it is.
     SqlAttribute(Name),
+    /// SQL%BULK_ROWCOUNT(index) (LR 23, ch. 13, "Getting Number of Rows Affected by FORALL
+    /// Statement"): the rows processed by the iteration of the last FORALL with that index.
+    SqlBulkRowcount(Box<Expr>),
     /// A field, or a collection method, of what is before the dot, which is no name: `a(1).f`.
     Component { base: Box<Expr>, name: Name },
     /// An element of what is before the parentheses, which is no name: `a(1)(2)`, `r.f(1).g(2)`.

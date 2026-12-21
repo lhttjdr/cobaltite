@@ -830,3 +830,89 @@ message = [
   "Help: https://docs.oracle.com/error-help/db/ora-06550/",
 ]
 database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT gives the rows of each iteration of FORALL"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; ch. 14, Implicit Cursor Attribute"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 99, 2);
+BEGIN
+  FORALL i IN 1 .. 3
+    UPDATE PLSQL_T SET S = 'x' WHERE N = a(i);
+  :1 := SQL%BULK_ROWCOUNT(1);
+  :2 := SQL%BULK_ROWCOUNT(2);
+  :3 := SQL%BULK_ROWCOUNT(3);
+  :4 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "1" }, { value = "2" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT is indexed by the index of FORALL, and outside it is ORA-06532"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER INDEX BY BINARY_INTEGER;
+  a t;
+BEGIN
+  a(10) := 1;
+  a(11) := 99;
+  a(12) := 2;
+  FORALL i IN 10 .. 12
+    UPDATE PLSQL_T SET S = 'x' WHERE N = a(i);
+  :1 := SQL%BULK_ROWCOUNT(10);
+  :2 := SQL%BULK_ROWCOUNT(11);
+  :3 := SQL%BULK_ROWCOUNT(12);
+  BEGIN
+    :4 := SQL%BULK_ROWCOUNT(1);
+  EXCEPTION WHEN OTHERS THEN
+    :4 := SQLCODE;
+  END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "1" }, { value = "-6532" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT stays after other statements, and a FORALL replaces it"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  TYPE t IS TABLE OF NUMBER;
+  a t := t(1, 2);
+BEGIN
+  FORALL i IN 1 .. 2
+    UPDATE PLSQL_T SET S = 'y' WHERE N = a(i);
+  UPDATE PLSQL_T SET S = 'z' WHERE N = 1;
+  :1 := SQL%BULK_ROWCOUNT(1);
+  FORALL i IN 1 .. 2
+    DELETE FROM PLSQL_T WHERE N = a(i) + 100;
+  :2 := SQL%BULK_ROWCOUNT(1);
+  :3 := SQL%BULK_ROWCOUNT(2);
+  BEGIN
+    :4 := SQL%BULK_ROWCOUNT(3);
+  EXCEPTION WHEN OTHERS THEN
+    :4 := SQLCODE;
+  END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "0" }, { value = "-6532" }]
+database = true
+
+[[case]]
+name = "SQL%BULK_ROWCOUNT before any FORALL is ORA-06531"
+manual = "LR 23, ch. 13, Getting Number of Rows Affected by FORALL Statement; measured on Oracle Free 23.26.4"
+block = """
+DECLARE v NUMBER;
+BEGIN
+  v := SQL%BULK_ROWCOUNT(1);
+  :1 := v;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "-6531" }]
+database = true
