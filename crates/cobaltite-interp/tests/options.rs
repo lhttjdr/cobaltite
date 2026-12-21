@@ -480,25 +480,59 @@ fn ibm_rest_of_area_carried_by_move() {
     run("MOVE R1 TO N", &undefined("R1"));
 }
 
-/// A statement which is not followed forgets the marks of what it changes, by
-/// `cobaltite_ir::undefined::forgotten`: ACCEPT its item, STRING its item and pointer. So what a MOVE
-/// carried (pp. 174, 403 of the Language Reference of 6.4) stays undefined after ACCEPT of another
-/// item. A program with a statement whose changes are not known, as CALL, forgets all marks there:
-/// then MOVE does not carry them, and a MOVE of undefined bytes is the error, as the use of
-/// undefined bytes stays refused ("READ statement notes"); a shorter receiving item still uses
-/// only what reaches it (p. 403).
+/// ACCEPT puts its value into the whole of its item, as MOVE does, so it forgets only the marks of
+/// that item (`cobaltite_ir::undefined::forgotten`), and what a MOVE carried (pp. 174, 403 of the
+/// Language Reference of 6.4) stays undefined after ACCEPT of another item. STRING changes only the
+/// part of its item which it fills ("STRING statement", p. 461), and INSPECT REPLACING and
+/// CONVERTING only some characters, so what they and UNSTRING change is not known: all that they
+/// use, their receiving items too, is checked, and all marks are forgotten after them, as at CALL.
+/// A program with such a statement does not carry marks: a MOVE of undefined bytes is the error
+/// there, as the use of undefined bytes stays refused ("READ statement notes"); a shorter
+/// receiving item still uses only what reaches it (p. 403). Nor are marks carried into storage
+/// which other programs use: EXTERNAL and GLOBAL items, and LINKAGE (see the next test).
 #[test]
 fn ibm_rest_of_area_forgetting() {
     let select = "    SELECT F ASSIGN TO\n    '@/k'\n    FILE STATUS S.";
     let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).";
-    let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 T PIC X(3).\n01 P PIC X(8) VALUE 'NOSUCH'.";
+    let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 T PIC X(3).\n01 U PIC XX.\n01 N PIC 99 VALUE 0.\n\
+                01 P PIC X(8) VALUE 'NOSUCH'.\n01 GL PIC X(6) GLOBAL.\n01 EX PIC X(6) EXTERNAL.";
     let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F READ F\n";
     let undefined = |name: &str| cobaltite_ir::undefined::message(name, "F");
     let run = |procedure: &str, expected: &str| with_files("", select, fd, data, &format!("{read}{procedure}"), expected, &["k"]);
     run("MOVE R TO W\nACCEPT S FROM DATE\nDISPLAY W(1:3) '|'\nDISPLAY W", &format!("ABC|\n{}", undefined("W")));
-    run("MOVE R TO W\nSTRING 'abcdef' DELIMITED BY SIZE INTO W\nDISPLAY W '|'\nDISPLAY R", &format!("abcdef|\n{}", undefined("R")));
+    // With STRING, UNSTRING or INSPECT in the program, the MOVE is the error.
+    run("MOVE R TO T DISPLAY T\nMOVE R TO W DISPLAY 'NO'\nSTRING 'X' DELIMITED BY SIZE INTO W", &format!("ABC\n{}", undefined("R")));
+    run("MOVE R TO W DISPLAY 'NO'\nINSPECT W REPLACING ALL 'A' BY 'B'", &undefined("R"));
+    // What they use is checked: the sending item, the receiving item, the inspected item.
+    run("STRING R DELIMITED BY SIZE INTO W DISPLAY 'NO'", &undefined("R"));
+    run("STRING 'X' DELIMITED BY SIZE INTO R DISPLAY 'NO'", &undefined("R"));
+    run("UNSTRING R INTO T U DISPLAY 'NO'", &undefined("R"));
+    run("INSPECT R TALLYING N FOR ALL 'A' DISPLAY 'NO'", &undefined("R"));
+    run("INSPECT R REPLACING ALL 'A' BY 'B' DISPLAY 'NO'", &undefined("R"));
+    run("MOVE 'ABCDEF' TO R\nINSPECT R REPLACING ALL 'A' BY 'B'\nDISPLAY R", "BBCDEF\n");
     let call = "\nCALL P ON EXCEPTION DISPLAY 'NONE' END-CALL";
     run(&format!("MOVE R TO T DISPLAY T\nMOVE R TO W DISPLAY 'NO'{call}"), &format!("ABC\n{}", undefined("R")));
+    // Not into storage which other programs use.
+    run("MOVE R TO GL DISPLAY 'NO'", &undefined("R"));
+    run("MOVE R TO EX DISPLAY 'NO'", &undefined("R"));
+}
+
+/// A subprogram does not carry marks into its LINKAGE items, whose storage is its caller's, which
+/// does not check them: the MOVE is the error ("READ statement notes" of the Language Reference of
+/// 6.4).
+#[test]
+fn ibm_rest_of_area_moved_to_linkage() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-linkage-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(6).\n\
+                PROCEDURE DIVISION.\n    CALL 'SUB' USING W\n    DISPLAY W\n    GOBACK.\nEND PROGRAM T.\n\
+                IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/m'\n    FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+                LINKAGE SECTION.\n01 K PIC X(6).\nPROCEDURE DIVISION USING K.\n    OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n    OPEN INPUT F READ F\n    MOVE R TO K\n    DISPLAY 'MOVED'\n    GOBACK.\nEND PROGRAM SUB.";
+    let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+    shows(IBM, &source, &cobaltite_ir::undefined::message("R", "F"));
+    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// REWRITE writes the part of the record which the item of RECORD VARYING ... DEPENDING ON tells

@@ -1536,11 +1536,15 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - An elementary item moved to a numeric or edited item is converted, which uses all of it.
   - Java follows this for `MOVE` statements only; there the sending item of `WRITE ... FROM` and the
     like is checked as used.
-- That can only be told while all which changes the memory is seen. The other statements forget only the
-  marks of what they change: `ACCEPT` its item, `STRING` and `UNSTRING` their items, `INSPECT` its item
-  or counters. At `CALL` and the like, whose changes are not known, all marks are forgotten; a program
-  with such a statement does not carry marks with `MOVE`, so there a `MOVE` of undefined bytes is the
-  error, as the use of undefined bytes stays refused.
+- That can only be told while all which changes the memory is seen. `ACCEPT` puts its value into the
+  whole of its item, so it forgets only the marks of that item.
+  - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`
+    only some characters, and what `UNSTRING` changes is not followed either. So all that these use is
+    checked, their receiving items too, and then all marks are forgotten, as at `CALL` and the like.
+  - A program with such a statement does not carry marks with `MOVE`: there a `MOVE` of undefined bytes
+    is the error, as the use of undefined bytes stays refused.
+  - Nor are marks carried into storage which other programs use: `LINKAGE`, `EXTERNAL` and `GLOBAL`
+    items. A `MOVE` of undefined bytes to them is the error.
 - What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
   HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
 - Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are

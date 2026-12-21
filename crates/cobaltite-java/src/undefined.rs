@@ -92,6 +92,11 @@ impl Translator<'_> {
             // The marks of what its operations which are not followed can change are forgotten,
             // or all if that is not known (`undefined::forgotten`).
             let changed: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
+            // What STRING, UNSTRING and INSPECT use is checked first (`undefined::forgetting_uses`).
+            let read: Vec<&Place> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::forgetting_uses(o)).collect();
+            for line in self.check_places(&read)? {
+                self.method.line(line);
+            }
             let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some());
             match changed.filter(|_| ends_known) {
                 Some(places) => {
