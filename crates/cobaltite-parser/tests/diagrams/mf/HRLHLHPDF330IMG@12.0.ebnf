@@ -6,18 +6,18 @@ also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
 note: the brackets of the headers of the division, the file section and the working-storage section are boxed ROCKET in 12.0: the headers can be left out; the Japanese image of 11.0 does not box those of the working-storage section. The drawing has no periods after the headers; they are written.
 known: 77 L1 PIC X. | refused | the Working-Storage Section "is composed of the section header, followed by data description entries" (its page of 12.0, 0J3Ne06DBtJCIYZZ2QcW9g), so the grammar needs the header which the general format of 12.0 boxes as if it could be left out
 known: 01 RD1 PIC X. | refused | the same
-known: THREAD-LOCAL-STORAGE SECTION . | MF:16 flagged | the grammar takes THREAD-LOCAL-STORAGE at every level: lrcpro03 of 3.0 and 4.0 leaves the section out, but 3.0 and 4.0 have its page (HRLHLHPDF304)
-known: THREAD-LOCAL-STORAGE SECTION . | MF:17 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . | MF:18 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . | MF:19 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:16 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:17 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:18 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:19 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:16 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:17 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:18 flagged | the same
-known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:19 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . | MF:16 flagged (sourced) | the grammar takes THREAD-LOCAL-STORAGE at every level: lrcpro03 of 3.0 and 4.0 leaves the section out, but 3.0 and 4.0 have its page (HRLHLHPDF304)
+known: THREAD-LOCAL-STORAGE SECTION . | MF:17 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . | MF:18 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . | MF:19 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:16 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:17 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:18 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:19 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:16 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:17 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:18 flagged (sourced) | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:19 flagged (sourced) | the same
 ---
 [ <omit MF: [ DATA DIVISION "." ]>
   [ <omit MF: [ FILE SECTION "." ]>

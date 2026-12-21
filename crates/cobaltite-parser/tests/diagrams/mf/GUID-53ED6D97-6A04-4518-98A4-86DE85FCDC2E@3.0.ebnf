@@ -9,30 +9,30 @@ also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER.
 note: lrpdf810 boxes [ BY REFERENCE ] ANS85, and draws BY CONTENT and BY VALUE as CHAIN does (GUID-0A73140E): the
 note: phrase in a box of VSC2 MF, and of MF, with the words BY CONTENT boxed ANS85 and BY VALUE boxed XOPEN. The
 note: names are numbered as in the spec of 4.0 to 11.0.
-known: CALL ID1 USING ID4 | MF:20 flagged | BY REFERENCE left out, which lrpdf810 allows (in a bracket boxed ANS85); the grammar takes it at each level, though GUID-53ED6D97 of 4.0 to 11.0 draws BY REFERENCE without a way round it
-known: CALL ID1 USING ID4 | MF:21 flagged | the same
-known: CALL ID1 USING ID4 | MF:22 flagged | the same
-known: CALL ID1 USING ID4 | MF flagged | the same
-known: CALL ID1 USING "LIT3" | MF:20 flagged | the same
-known: CALL ID1 USING "LIT3" | MF:21 flagged | the same
-known: CALL ID1 USING "LIT3" | MF:22 flagged | the same
-known: CALL ID1 USING "LIT3" | MF flagged | the same
-known: CALL ID1 USING ADDRESS OF ID5 | MF:20 flagged | the same
-known: CALL ID1 USING ADDRESS OF ID5 | MF:21 flagged | the same
-known: CALL ID1 USING ADDRESS OF ID5 | MF:22 flagged | the same
-known: CALL ID1 USING ADDRESS OF ID5 | MF flagged | the same
-known: CALL ID1 USING OMITTED | MF:20 flagged | the same
-known: CALL ID1 USING OMITTED | MF:21 flagged | the same
-known: CALL ID1 USING OMITTED | MF:22 flagged | the same
-known: CALL ID1 USING OMITTED | MF flagged | the same
-known: CALL ID1 USING ID4 OMITTED | MF:20 flagged | the same
-known: CALL ID1 USING ID4 OMITTED | MF:21 flagged | the same
-known: CALL ID1 USING ID4 OMITTED | MF:22 flagged | the same
-known: CALL ID1 USING ID4 OMITTED | MF flagged | the same
-known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:20 flagged | the same
-known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:21 flagged | the same
-known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:22 flagged | the same
-known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF flagged | the same
+known: CALL ID1 USING ID4 | MF:20 flagged (sourced) | BY REFERENCE left out, which lrpdf810 allows (in a bracket boxed ANS85); GUID-53ED6D97 of 4.0 to 11.0 draws BY REFERENCE without a way round it, but its general rules assume BY REFERENCE when no BY phrase is written before the first parameter (HRLHLHPDF804 of 5.0, and of 4.0 to 11.0: "…のどの指定もないと、BY REFERENCE 指定があるものと想定される")
+known: CALL ID1 USING ID4 | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING ID4 | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING ID4 | MF flagged (sourced) | the same
+known: CALL ID1 USING "LIT3" | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING "LIT3" | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING "LIT3" | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING "LIT3" | MF flagged (sourced) | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF flagged (sourced) | the same
+known: CALL ID1 USING OMITTED | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING OMITTED | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING OMITTED | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING OMITTED | MF flagged (sourced) | the same
+known: CALL ID1 USING ID4 OMITTED | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING ID4 OMITTED | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING ID4 OMITTED | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING ID4 OMITTED | MF flagged (sourced) | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF flagged (sourced) | the same
 known: CALL ID1 USING BY REFERENCE ID4 | FLAG"ANS74" flagged | FLAG follows the boxes of GUID-53ED6D97 of 4.0 to 11.0: BY REFERENCE without a box, BY CONTENT identifier boxed ANS85, BY VALUE boxed MF COB370
 known: CALL ID1 USING BY CONTENT ID6 | FLAG"ANS85" flagged | the same
 known: CALL ID1 USING BY CONTENT ID6 | FLAG"ISO2002" flagged | the same

@@ -10,7 +10,7 @@ note: "If the TEST phrase is specified, the EXIT phrase must not be specified" (
 known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:19 flagged | the grammar takes it before level 23, from the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0), as the managed syntax is not told apart by level before it; the Japanese images of 3.0 to 11.0 do not draw it
 known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
 known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 ---
 PERFORM
 [ { identifier-1 | numeric-literal-1 } TIMES

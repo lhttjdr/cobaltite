@@ -5,9 +5,9 @@ place: procedure
 template: {}.
 icons: NET JVM | the line of icons of the page
 note: the image writes "as" in lower case and not underlined; the example of the page writes `create stringList as list[string]`, so it is taken as the keyword AS.
-known: CREATE ID1 AS TS1 | MF:19 flagged | CREATE came with LIST and DICTIONARY in 2.0, level 16 (Cumulative Changes 12.0, p. 101; docs/mf-item7.tsv), and the grammar takes AS type-specifier with it, as the example of the page writes it; the Japanese images of 3.0 to 11.0 do not draw it
-known: CREATE ID1 AS TS1 | MF:20 flagged | the same
-known: CREATE ID1 AS TS1 | MF:21 flagged | the same
-known: CREATE ID1 AS TS1 | MF:22 flagged | the same
+known: CREATE ID1 AS TS1 | MF:19 flagged (sourced) | CREATE came with LIST and DICTIONARY in 2.0, level 16 (Cumulative Changes 12.0, p. 101; docs/mf-item7.tsv), and the grammar takes AS type-specifier with it, as the example of the page writes it; the Japanese images of 3.0 to 11.0 do not draw it
+known: CREATE ID1 AS TS1 | MF:20 flagged (sourced) | the same
+known: CREATE ID1 AS TS1 | MF:21 flagged (sourced) | the same
+known: CREATE ID1 AS TS1 | MF:22 flagged (sourced) | the same
 ---
 CREATE identifier [ AS type-specifier ]

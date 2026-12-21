@@ -24,66 +24,66 @@ known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 
 known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
 known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
 known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
-known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged (sourced) | the same
 known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
-known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged (sourced) | the same
 known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
-known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:22 flagged (sourced) | the same
 known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
-known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:22 flagged (sourced) | the same
 known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
-known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:22 flagged | the same
-known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:22 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
-known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 . | MF:22 flagged | the same
-known: PROCEDURE DIVISION RETURNING DN4 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION RETURNING DN4 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION RETURNING DN4 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION RETURNING DN4 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:22 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:22 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:22 flagged (sourced) | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:22 flagged (sourced) | the same
 known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
 known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"OS390" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
 known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
 known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
-known: PROCEDURE DIVISION YIELDING DN4 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION YIELDING DN4 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION YIELDING DN4 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION YIELDING DN4 . | MF:22 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
-known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:22 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged (sourced) | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged (sourced) | the same
 ---
 PROCEDURE DIVISION
 [ USING

@@ -7,11 +7,11 @@ place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: the slashes are drawn for one of the two; PARAM/PARAMETER is underlined as one.
-known: ID1 :: M1 ( ID1 PARAM PRM1 = 1 ) | MF:16,MF:17 flagged | named parameters came with 2.2, level 16 as 2.1 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84), though no picture of 2.1 to 2.2 Update 2 draws them (GUID-727B842B@2.1-2.2U2); a method of an object (primary-expression ::) is the inline method invocation of the Language Reference of 2.1 (HRLHLHCLANU045F009 of the English pages)
-known: ID1 :: M1 ( ID1 ID1 PARAM PRM1 = 1 ) | MF:16,MF:17 flagged | the same
-known: ID1 :: M1 ( ID1 PARAM PRM1 = 1 PARAMETER PRM1 = 1 ) | MF:16,MF:17 flagged | the same
-known: ID1 :: M1 ( ID1 PARAMETER PRM1 = 1 ) | MF:16,MF:17 flagged | the same
-known: TS1 :: M1 ( ID1 PARAM PRM1 = 1 ) | MF:16,MF:17 flagged | the same
+known: ID1 :: M1 ( ID1 PARAM PRM1 = 1 ) | MF:16,MF:17 flagged (sourced) | named parameters came with 2.2, level 16 as 2.1 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84), though no picture of 2.1 to 2.2 Update 2 draws them (GUID-727B842B@2.1-2.2U2); a method of an object (primary-expression ::) is the inline method invocation of the Language Reference of 2.1 (HRLHLHCLANU045F009 of the English pages)
+known: ID1 :: M1 ( ID1 ID1 PARAM PRM1 = 1 ) | MF:16,MF:17 flagged (sourced) | the same
+known: ID1 :: M1 ( ID1 PARAM PRM1 = 1 PARAMETER PRM1 = 1 ) | MF:16,MF:17 flagged (sourced) | the same
+known: ID1 :: M1 ( ID1 PARAMETER PRM1 = 1 ) | MF:16,MF:17 flagged (sourced) | the same
+known: TS1 :: M1 ( ID1 PARAM PRM1 = 1 ) | MF:16,MF:17 flagged (sourced) | the same
 ---
 { primary-expression | type-specifier } "::" method-name
   "(" positional-argument ... { { PARAM | PARAMETER } param-name "=" named-argument } ... ")"

@@ -6,9 +6,9 @@ place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 name: method-arguments | ID1
-known: ID1 | MF:19,MF:20,MF:21,MF:22,MF flagged | an identifier alone is the data-item of the expressions of 3.0 on (GUID-A564417D), not this diagram
-known: TS1 :: M1 | MF:19,MF:20,MF:21,MF:22,MF flagged | member access without arguments is the non-parameterized-member-access of 3.0 on (GUID-05E825F2), not this diagram
-known: TS1 :: M1 ( ID1 ) | MF:19,MF:20,MF:21,MF:22,MF flagged | the picture of 3.0 draws the named arguments in braces after the positional ones, though its text says only that a named argument follows them, and invocations with positional arguments alone are on the pages of every version (GUID-51037C67 of 2.1: new Timer(sumHour + h, m))
-known: TS1 :: M1 ( ID1 ID1 ) | MF:19,MF:20,MF:21,MF:22,MF flagged | the same
+known: ID1 | MF:19,MF:20,MF:21,MF:22,MF flagged (sourced) | an identifier alone is the data-item of the expressions of 3.0 on (GUID-A564417D), not this diagram
+known: TS1 :: M1 | MF:19,MF:20,MF:21,MF:22,MF flagged (sourced) | member access without arguments is the non-parameterized-member-access of 3.0 on (GUID-05E825F2), not this diagram
+known: TS1 :: M1 ( ID1 ) | MF:19,MF:20,MF:21,MF:22,MF flagged (sourced) | the picture of 3.0 draws the named arguments in braces after the positional ones, though its text says only that a named argument follows them, and invocations with positional arguments alone are on the pages of every version (GUID-51037C67 of 2.1: new Timer(sumHour + h, m))
+known: TS1 :: M1 ( ID1 ID1 ) | MF:19,MF:20,MF:21,MF:22,MF flagged (sourced) | the same
 ---
 { identifier | type-specifier "::" method-name [ "(" method-arguments ... ")" ] }

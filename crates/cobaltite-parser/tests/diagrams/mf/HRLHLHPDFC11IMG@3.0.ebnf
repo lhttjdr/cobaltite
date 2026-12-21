@@ -8,10 +8,10 @@ also: working-storage | 01 PTR3 USAGE POINTER. 01 ID3 PIC 9.
 template: {}.
 icons: MF | the box of MF around the format
 note: the ellipsis is drawn inside the brace, { pointer-name-3 ... }.
-known: SET PTR3 UP BY LENGTH OF ID4 | MF:20 flagged | LENGTH OF identifier is an identifier, the special register, which identifier-3 of HRLHLHPDFC11IMG covers
-known: SET PTR3 UP BY LENGTH OF ID4 | MF:21 flagged | the same
-known: SET PTR3 UP BY LENGTH OF ID4 | MF:22 flagged | the same
-known: SET PTR3 UP BY LENGTH OF ID4 | MF flagged | the same
+known: SET PTR3 UP BY LENGTH OF ID4 | MF:20 flagged (sourced) | LENGTH OF identifier is an identifier, the special register, which identifier-3 of HRLHLHPDFC11IMG covers
+known: SET PTR3 UP BY LENGTH OF ID4 | MF:21 flagged (sourced) | the same
+known: SET PTR3 UP BY LENGTH OF ID4 | MF:22 flagged (sourced) | the same
+known: SET PTR3 UP BY LENGTH OF ID4 | MF flagged (sourced) | the same
 known: SET PTR3 UP BY ID3 | FLAG"ISO2002" flagged | FLAG follows the icons of 4.0 to 11.0, where format 5 is ISO2002 MF (HRLHLHPDFC11IMG); lrpdfc11 of 3.0 boxes it MF alone
 known: SET PTR3 PTR3 UP BY ID3 | FLAG"ISO2002" flagged | the same
 known: SET PTR3 DOWN BY ID3 | FLAG"ISO2002" flagged | the same

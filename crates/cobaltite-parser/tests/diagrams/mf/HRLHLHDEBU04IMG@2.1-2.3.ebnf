@@ -28,11 +28,11 @@ template: STOP RUN.
 note: the box of the section header has the icon OSVS at both brackets: leaving the header out is what it has.
 note: the drawing writes segment number for segment-number.
 note: the picture has the name of a communication description among the operands, which 3.0 leaves out.
-known: USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged | a cd-name is a user-defined word, which the grammar cannot tell from a data name or a procedure name, so it takes the sentence at every level; no program here can name a communication description, as the communication section is refused from level 13 on (COBCH1895: later levels do not support the module)
-known: USE FOR DEBUGGING ON CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged | the same
-known: USE FOR DEBUGGING CD1 ALL PROCEDURES . | MF:19,MF:20,MF:21,MF:22,MF flagged | the same
-known: PN1 SECTION . USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged | the same
-known: PN1 SECTION 10 . USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged | the same
+known: USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | a cd-name is a user-defined word, which the grammar cannot tell from a data name or a procedure name, so it takes the sentence at every level; no program here can name a communication description, as the communication section is refused from level 13 on (COBCH1895: later levels do not support the module)
+known: USE FOR DEBUGGING ON CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
+known: USE FOR DEBUGGING CD1 ALL PROCEDURES . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
+known: PN1 SECTION . USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
+known: PN1 SECTION 10 . USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
 known: USE FOR DEBUGGING CD1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
 known: USE FOR DEBUGGING CD1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
 known: USE FOR DEBUGGING CD1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2

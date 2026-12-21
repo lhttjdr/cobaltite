@@ -7,7 +7,7 @@ place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: the two forms are drawn one above the other without a brace. binary-operator is +, -, *, /, **, b-and, b-or, b-xor, b-left or b-right (the text).
-known: - ID1 | MF:16,MF:17 flagged | a unary expression alone is the diagram unary-expression (GUID-461206A0), which 2.1 to 2.2 Update 2 draw with the bytes of 3.0; this picture of 2.1 to 2.2 Update 2 draws only the binary form
-known: - ID1 * - ID1 * - ID1 | MF:16,MF:17 flagged | the picture of 2.1 to 2.2 Update 2 draws one operator between two primary expressions and does not say whether a binary expression is one; arithmetic expressions of the Language Reference of every version join any number of operands
+known: - ID1 | MF:16,MF:17 flagged (sourced) | a unary expression alone is the diagram unary-expression (GUID-461206A0), which 2.1 to 2.2 Update 2 draw with the bytes of 3.0; this picture of 2.1 to 2.2 Update 2 draws only the binary form
+known: - ID1 * - ID1 * - ID1 | MF:16,MF:17 flagged (sourced) | the picture of 2.1 to 2.2 Update 2 draws one operator between two primary expressions and does not say whether a binary expression is one; arithmetic expressions of the Language Reference of every version join any number of operands
 ---
 { unary-expression | unary-expression { binary-operator unary-expression } ... }

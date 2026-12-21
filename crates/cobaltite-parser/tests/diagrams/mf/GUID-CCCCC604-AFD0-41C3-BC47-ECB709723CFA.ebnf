@@ -8,6 +8,6 @@ template: CLASS-ID. C1.
 template: {}
 template: END ITERATOR.
 template: END CLASS C1.
-known: ITERATOR-ID MB1 (PAR1 AS BINARY-LONG) . | MF:17 flagged | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
+known: ITERATOR-ID MB1 (PAR1 AS BINARY-LONG) . | MF:17 flagged (sourced) | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 ITERATOR-ID member-name [ method-signature ] [ access-modifier ] [ attribute-clause ] "."

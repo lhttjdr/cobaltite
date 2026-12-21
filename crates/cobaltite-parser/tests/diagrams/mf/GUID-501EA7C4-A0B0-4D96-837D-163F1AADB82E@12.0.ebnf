@@ -6,7 +6,7 @@ template: {}.
 icons: ENT MF | the line of icons of the page, ROCKET ENT
 note: the LOC phrase controls the type of memory address when the AMODE directive is set; LOC 24 and LOC 31 (rules of the page).
 name: integer-1 | 31
-known: ALLOCATE 2 + 3 CHARACTERS LOC 31 | MF:21 flagged | LOC came with 6.0, level 21 (Cumulative Changes 12.0, p. 51; docs/mf-item7.tsv), though the Japanese images of 6.0 to 11.0 do not draw it
-known: ALLOCATE 2 + 3 CHARACTERS LOC 31 | MF:22 flagged | the same
+known: ALLOCATE 2 + 3 CHARACTERS LOC 31 | MF:21 flagged (sourced) | LOC came with 6.0, level 21 (Cumulative Changes 12.0, p. 51; docs/mf-item7.tsv), though the Japanese images of 6.0 to 11.0 do not draw it
+known: ALLOCATE 2 + 3 CHARACTERS LOC 31 | MF:22 flagged (sourced) | the same
 ---
 ALLOCATE { arithmetic-expression-1 CHARACTERS | data-name-1 } [ INITIALIZED ] [ LOC integer-1 ] [ RETURNING data-name-2 ]
