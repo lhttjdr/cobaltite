@@ -6,21 +6,21 @@ template: {}.
 icons: MF | ROCKET, the mark of Micro Focus, on the frame of format 23
 note: format 23 sets the size of a PIC N USAGE NATIONAL DYNAMIC item, which came with 11.0 ("PIC N USAGE NATIONAL DYNAMIC items now supported, and associated SET SIZE statement", Cumulative Changes 12.0, p. 27).
 before: accepted | SET SIZE OF ... TO of an array, format 18 of the Japanese pages of 4.0 to 12.0 (GUID-C49355E8, NET JVM), has the same words, which no level tells from the item they set
-known: SET SIZE OF ID23 ID24 | MF accepted | TO is drawn not underlined, but no other format of SET leaves it out, and format 18 of SET SIZE (GUID-C49355E8) underlines it; the grammar requires TO or =
+known: SET SIZE OF ID23 ID24 | MF accepted (slip) | TO is drawn not underlined, but no other format of SET leaves it out, and format 18 of SET SIZE (GUID-C49355E8) underlines it; the grammar requires TO or =
 known: SET SIZE OF ID23 ID24 | FLAG"ANS74" flagged | the same
 known: SET SIZE OF ID23 ID24 | FLAG"ANS85" flagged | the same
 known: SET SIZE OF ID23 ID24 | FLAG"COBOL370" flagged | the same
 known: SET SIZE OF ID23 ID24 | FLAG"OS390" flagged | the same
 known: SET SIZE OF ID23 ID24 | FLAG"ENTCOBOL" flagged | the same
 known: SET SIZE OF ID23 ID24 | FLAG"ISO2002" flagged | the same
-known: SET SIZE ID23 ID24 | MF accepted | the same
+known: SET SIZE ID23 ID24 | MF accepted (slip) | the same
 known: SET SIZE ID23 ID24 | FLAG"ANS74" flagged | the same
 known: SET SIZE ID23 ID24 | FLAG"ANS85" flagged | the same
 known: SET SIZE ID23 ID24 | FLAG"COBOL370" flagged | the same
 known: SET SIZE ID23 ID24 | FLAG"OS390" flagged | the same
 known: SET SIZE ID23 ID24 | FLAG"ENTCOBOL" flagged | the same
 known: SET SIZE ID23 ID24 | FLAG"ISO2002" flagged | the same
-known: SET SIZE ID23 8 | MF accepted | the same
+known: SET SIZE ID23 8 | MF accepted (slip) | the same
 known: SET SIZE ID23 8 | FLAG"ANS74" flagged | the same
 known: SET SIZE ID23 8 | FLAG"ANS85" flagged | the same
 known: SET SIZE ID23 8 | FLAG"COBOL370" flagged | the same

@@ -144,6 +144,31 @@ levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take 
 be had (6 of Enterprise Developer 5.0,
 one of Visual COBOL 8.0, 3 which are not images).
 
+No version of 3.0 to 12.0 is complete yet: each has gaps, sentences of its own diagrams which its level does not take. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
+
+| Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3.0 | `MF:19` | ◐ | 579 / 586 | 4479 / 4578 (97.8%) | 70 | 29 | 1 |
+| 4.0 | `MF:19` | ◐ | 507 / 509 | 4061 / 4132 (98.3%) | 56 | 15 | 3 |
+| 5.0 | `MF:20` | ◐ | 595 / 601 | 4573 / 4658 (98.2%) | 69 | 16 | 6 |
+| 6.0 | `MF:21` | ◐ | 608 / 614 | 4671 / 4755 (98.2%) | 68 | 16 | 0 |
+| 7.0 | `MF:21` | ◐ | 612 / 618 | 4711 / 4795 (98.2%) | 68 | 16 | 0 |
+| 8.0 | `MF:22` | ◐ | 620 / 625 | 4815 / 4897 (98.3%) | 68 | 14 | 1 |
+| 9.0 | `MF:22` | ◐ | 626 / 631 | 4827 / 4908 (98.3%) | 67 | 14 | 0 |
+| 10.0 | `MF` | ◐ | 624 / 629 | 4830 / 4912 (98.3%) | 68 | 14 | 0 |
+| 11.0 | `MF` | ◐ | 682 / 687 | 5593 / 5682 (98.4%) | 75 | 14 | 0 |
+| 12.0 | `MF` | ◐ | 642 / 647 | 4950 / 5032 (98.4%) | 68 | 14 | 0 |
+
+- A sourced exception is a sentence which the level does not take on purpose, with the page that says why in its `known:` line:
+  - syntax which the page gives only with a directive (`OSVS`, `DOSVS` or `VSC2`): the test checks that the level takes it after `$SET OSVS`;
+  - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids.
+- The gaps (open in [todo.md](todo.md)):
+  - 3.0 and 5.0 to 12.0, 14 sentences: `BASIS`, `DELETE` and `INSERT` (`PREPROCESS(BASIS)`, which is refused), `-INC` (`LIBRARIAN`) and `++INCLUDE` (`PANVALET`); the grammar does not take them with their directive either;
+  - 3.0 and 4.0, 15 sentences: `STRING` without `DELIMITED` and `REWRITE … FROM` a literal, as the managed COBOL reference draws them (GUID-F9CE37EA, GUID-7FC564F6); strict mode goes by level and cannot tell managed code from native;
+  - 5.0 to 7.0, 2 sentences: a working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E).
+- Not counted: sentences which a rule of their page refuses (`known: … | refused`), and strings given at run time (`check:`). "Images missing" leaves out rows of the lists which name no image (a button, `about:blank`, a script).
+- Syntax is ✔ where a version has no gap and no image missing. The test fails when a number changes, so this table changes with it.
+
 ⁸ What the manual does not mention is marked as missing. That of ACUCOBOL-GT has its functions
 and reserved words in another book, which we do not have, so there are no warnings about these.
 Windows and controls of ACUCOBOL-GT are only understood in part.

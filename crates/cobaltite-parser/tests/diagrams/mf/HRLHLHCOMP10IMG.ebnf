@@ -15,6 +15,7 @@ template: PN1.
 template: {}
 template: STOP RUN.
 icons: OSVS VSC2 | the line of icons of HRLHLHCOMP0H
+note: the `known: … accepted` lines are gaps, not exceptions: the grammar does not take -INC with $SET LIBRARIAN either (docs/todo.md).
 known: -INC CB1 | MF:20 accepted | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
 known: -INC CB1 | MF:21 accepted | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
 known: -INC CB1 | MF:22 accepted | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal

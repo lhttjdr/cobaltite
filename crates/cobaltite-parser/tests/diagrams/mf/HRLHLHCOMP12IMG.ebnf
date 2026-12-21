@@ -15,6 +15,7 @@ template: PN1.
 template: {}
 template: STOP RUN.
 icons: OSVS VSC2 | the line of icons of HRLHLHCOMP0F
+note: the `known: … accepted` lines are gaps, not exceptions: the grammar does not take the statement with $SET PREPROCESS(BASIS) either (diagrams.rs checks each exception `(with …)` so), as the directive is refused (docs/todo.md).
 note: the statements after INSERT are on the lines which follow it in the drawing; the test writes them on its line.
 known: INSERT 000100 DISPLAY "A" | MF:20 accepted | Micro Focus has BASIS, DELETE and INSERT only with PREPROCESS(BASIS) (HRLHLHCOMP0C of Visual COBOL 8.0), which the test does not set and which is refused, as it changes the lines of the source (other() in crates/cobaltite-rules/src/options.rs); besides, the test writes the statements after it on its own line, where they are read as COBOL
 known: INSERT 000100 DISPLAY "A" | MF:21 accepted | Micro Focus has BASIS, DELETE and INSERT only with PREPROCESS(BASIS) (HRLHLHCOMP0C of Visual COBOL 8.0), which the test does not set and which is refused, as it changes the lines of the source (other() in crates/cobaltite-rules/src/options.rs); besides, the test writes the statements after it on its own line, where they are read as COBOL

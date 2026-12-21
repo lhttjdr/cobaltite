@@ -5,7 +5,7 @@ place: working-storage
 template: 01 X1 {}.
 icons: ISO2002 MF | the page has no line of icons; BINARY-CHAR to BINARY-DOUBLE are ISO2002 MF in HRLHLHPDF40Q (USAGE) and HRLHLHPDF402
 note: the JVM COBOL reference of 12.0 adds NULLABLE after the simple type specifier; the pages of the JVM COBOL reference of 11.0 in English are not here, so only 12.0 is named.
-known: BINARY-LONG OCCURS | MF accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays
+known: BINARY-LONG OCCURS | MF accepted (slip) | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays
 known: BINARY-LONG OCCURS | FLAG"ISO2002" not flagged | the same
 known: BINARY-LONG NULLABLE | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
 known: BINARY-LONG NULLABLE | MF:20 flagged | the same

@@ -10,7 +10,11 @@
 //!   version report it.
 //!
 //! What the grammar does on purpose otherwise is written in the spec as `known:`, and checked
-//! to stay so. The coverage, diagrams transcribed of all, is printed.
+//! to stay so. A level which does not take a sentence of its own diagram is a gap of the grammar,
+//! unless the line says why it need not (`accepted (with OSVS)`, checked with the directive, or
+//! `accepted (slip)`). The coverage is printed: diagrams transcribed of all, and for each version
+//! the sentences its level takes, those it does not take by such an exception, and the gaps (pinned
+//! by `Book::coverage`).
 //!
 //! The diagrams of the Language References of IBM Enterprise COBOL are transcribed the same way
 //! into `tests/diagrams/ibm/`, with the versions of those books; they have no `FLAG`.
@@ -55,6 +59,54 @@ struct Book {
     /// that a diagram which a partial version lacks needs no `before:` yet. A version leaves this
     /// list once each of its diagrams is in a spec or has `before:`.
     partial: &'static [&'static str],
+    /// The coverage of the specs which the docs give, pinned for each version. Empty: printed, not
+    /// pinned.
+    coverage: &'static [(&'static str, Coverage)],
+}
+
+/// How much of the diagrams of one version its level takes.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Coverage {
+    /// The specs of the version, but those of strings given at run time (`check:`).
+    diagrams: usize,
+    /// Those of them with a sentence which is a gap.
+    with_gap: usize,
+    /// Their sentences, but those which a rule of their page refuses (`known: … | refused`).
+    sentences: usize,
+    /// Sentences which the level does not take with a reason which is no gap: `known: … accepted
+    /// (with DIRECTIVE)`, checked to be taken with the directive, or `(slip)`.
+    exceptions: usize,
+    /// Sentences which the level does not take otherwise (`known: … accepted`): gaps of the grammar.
+    gaps: usize,
+    /// Images of the version which could not be had (`missing` in the lists), but rows which name
+    /// no image ([`NOT_IMAGES`]).
+    missing: usize,
+}
+
+/// Rows of the lists which are `missing` but name no image: a link of the page which the list was
+/// made from took them for one (a button, `about:blank`, a script of the CCSID page of 9.0 and
+/// 10.0). No diagram is missing for them.
+const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
+
+/// The coverage of the diagrams of Micro Focus 3.0 to 12.0 by the grammar, which note 7 of the
+/// version table in docs/compatibility.md gives, in all three languages, with the mark of each
+/// version (✔ where it has no gap and no image is missing). A change here changes that note too.
+const MF_COVERAGE: &[(&str, Coverage)] = &[
+    ("3.0", coverage(586, 7, 4578, 70, 29, 1)),
+    ("4.0", coverage(509, 2, 4132, 56, 15, 3)),
+    ("5.0", coverage(601, 6, 4658, 69, 16, 6)),
+    ("6.0", coverage(614, 6, 4755, 68, 16, 0)),
+    ("7.0", coverage(618, 6, 4795, 68, 16, 0)),
+    ("8.0", coverage(625, 5, 4897, 68, 14, 1)),
+    ("9.0", coverage(631, 5, 4908, 67, 14, 0)),
+    ("10.0", coverage(629, 5, 4912, 68, 14, 0)),
+    ("11.0", coverage(687, 5, 5682, 75, 14, 0)),
+    ("12.0", coverage(647, 5, 5032, 68, 14, 0)),
+];
+
+/// A [`Coverage`], with its fields in their order.
+const fn coverage(diagrams: usize, with_gap: usize, sentences: usize, exceptions: usize, gaps: usize, missing: usize) -> Coverage {
+    Coverage { diagrams, with_gap, sentences, exceptions, gaps, missing }
 }
 
 const MICRO_FOCUS: Book = Book {
@@ -80,6 +132,7 @@ const MICRO_FOCUS: Book = Book {
     // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
     // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence.md).
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
+    coverage: MF_COVERAGE,
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
@@ -96,6 +149,7 @@ const IBM: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
@@ -113,6 +167,7 @@ const FUJITSU: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
@@ -130,6 +185,7 @@ const RM_COBOL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
@@ -148,6 +204,7 @@ const HITACHI: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
@@ -165,6 +222,7 @@ const ACUCOBOL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0 and the
@@ -205,6 +263,7 @@ const OPEN_ESQL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
@@ -314,6 +373,20 @@ struct Known {
     /// `FLAG"ISO2002" not flagged`. Several levels with one outcome and one why are written
     /// with commas: `MF:16,MF:17 flagged`.
     what: String,
+    /// Why a level does not take what the diagram draws (a check `accepted`), where that is no
+    /// gap of the grammar: written after the check, as `MF:20 accepted (with OSVS)`. `None`: a gap.
+    exception: Option<Exception>,
+}
+
+/// A sentence of a diagram which a level does not take, and the grammar is right not to.
+#[derive(Debug, PartialEq)]
+enum Exception {
+    /// `(with OSVS)`: the syntax is there only with a directive, which the page names; the test
+    /// checks that the level takes the sentence after `$SET` of it, else it is a gap.
+    With(String),
+    /// `(slip)`: a slip of the drawing, or a sentence which only the drawing makes and which a
+    /// rule or another page forbids (why names them).
+    Slip,
 }
 
 impl Known {
@@ -349,7 +422,20 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             let sentence = parts.next().unwrap().to_string();
             let what = parts.next().unwrap_or_else(|| panic!("{name}: known needs `sentence | what | why`")).to_string();
             assert!(parts.next().is_some_and(|w| !w.is_empty()), "{name}: known needs a reason: {k}");
-            Known { sentence, what }
+            // `MF:20 accepted (with OSVS)`, `MF:19 accepted (slip)`: why the level does not take it.
+            let (what, exception) = match what.split_once(" accepted (") {
+                Some((levels, rest)) => {
+                    let class = rest.strip_suffix(')').unwrap_or_else(|| panic!("{name}: no ) after the exception: {k}"));
+                    let exception = match class.strip_prefix("with ") {
+                        Some(set) if !set.trim().is_empty() => Exception::With(set.trim().to_string()),
+                        _ if class == "slip" => Exception::Slip,
+                        _ => panic!("{name}: the exception of `accepted` is `(with DIRECTIVE)` or `(slip)`: {k}"),
+                    };
+                    (format!("{levels} accepted"), Some(exception))
+                }
+                None => (what, None),
+            };
+            Known { sentence, what, exception }
         })
         .collect();
     // `icons: ANS85 | HRLHLHPDF409`: the icons, and where they are drawn.
@@ -1573,8 +1659,8 @@ fn in_water(tree: &Rc<Tree>) -> Vec<String> {
 // ---------------------------------------------------------------------------------------------
 // The test
 
-/// The lists of the book: each image with its kind, and the heading of the list.
-fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String)>)> {
+/// The lists of the book: (name, rows of (image, kind, heading, versions)).
+fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String, String)>)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(book.lists);
     let Ok(entries) = std::fs::read_dir(&dir) else { return Vec::new() };
     let mut files: Vec<PathBuf> = entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "tsv")).collect();
@@ -1589,7 +1675,7 @@ fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String)>)> {
                 .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
                 .map(|l| {
                     let cols: Vec<&str> = l.trim_end_matches('\r').split('\t').collect();
-                    (cols[0].to_string(), cols.get(3).unwrap_or(&"syntax").to_string(), heading.clone())
+                    (cols[0].to_string(), cols.get(3).unwrap_or(&"syntax").to_string(), heading.clone(), cols.get(4).unwrap_or(&"").to_string())
                 })
                 .collect();
             (f.file_stem().unwrap().to_string_lossy().to_string(), rows)
@@ -1813,12 +1899,18 @@ fn check(book: &'static Book) {
         /// (`sentence`, `what`) of each `known:` line which no sentence used.
         unused: Vec<(String, String)>,
         file: String,
+        /// For each level of the spec: its sentences, but those which a rule of the page refuses,
+        /// how many of them the level does not take with a reason which is no gap (`known: …
+        /// accepted (with …)` or `(slip)`), and how many it does not take otherwise, the gaps.
+        /// Empty for a spec of a run-time string.
+        taken: BTreeMap<&'static str, (usize, usize, usize)>,
     }
     let done = parallel::each(&specs, || (), |_, spec| {
         let mut failures = Vec::new();
         let mut count = 0;
         let mut carried_known = 0;
         let mut unused = Vec::new();
+        let mut taken: BTreeMap<&'static str, (usize, usize, usize)> = BTreeMap::new();
         'spec: {
             if let Some(check) = &spec.check {
                 count += check_strings(spec, check, &mut failures);
@@ -1839,8 +1931,30 @@ fn check(book: &'static Book) {
                     }
                     continue;
                 }
+                let spec_levels = levels(spec);
                 for (what, ok, said) in outcomes(spec, &s, family) {
                     let known = spec.known.iter().position(|k| k.sentence == text && k.says(&what));
+                    let exception = known.and_then(|k| spec.known[k].exception.as_ref()).filter(|_| !ok);
+                    // The coverage: whether a level of the spec takes a sentence of its diagram, and
+                    // if not, whether that is a gap of the grammar.
+                    if let Some(level) = what.strip_suffix(" accepted").and_then(|l| spec_levels.iter().find(|x| **x == l)) {
+                        let t = taken.entry(level).or_default();
+                        t.0 += 1;
+                        t.1 += usize::from(exception.is_some());
+                        t.2 += usize::from(!ok && exception.is_none());
+                    }
+                    // Syntax which is there only with a directive: the level takes it with the directive.
+                    if let (Some(Exception::With(set)), Some(level)) = (exception, what.strip_suffix(" accepted")) {
+                        let c = complaints(&parse(&format!("$SET {set}\n{}", program(spec, &text, None)), level));
+                        if !c.is_empty() {
+                            failures.push(format!(
+                                "{} ({}): `{text}`: not {what} with $SET {set} either, which `known:` says it is: {}",
+                                spec.file,
+                                spec.id,
+                                c.join("; ")
+                            ));
+                        }
+                    }
                     // A partial version is named by a spec only where its image has the bytes of the
                     // first version which is not partial: a `known:` line of the level of that version
                     // holds for the partial levels too, for the same reason.
@@ -1876,8 +1990,25 @@ fn check(book: &'static Book) {
                 }
             }
         }
-        Done { failures, count, carried_known, unused, file: spec.file.clone() }
+        Done { failures, count, carried_known, unused, file: spec.file.clone(), taken }
     });
+    // The coverage of each version which is not partial.
+    let mut coverage: Vec<(&str, Coverage)> =
+        book.versions.iter().filter(|(v, _)| !book.partial.contains(v)).map(|(v, _)| (*v, Coverage::default())).collect();
+    for (spec, d) in specs.iter().zip(&done) {
+        if spec.check.is_some() {
+            continue;
+        }
+        for (v, c) in coverage.iter_mut().filter(|c| spec.versions.iter().any(|v| v == c.0)) {
+            let level = book.versions.iter().find(|x| x.0 == *v).unwrap().1;
+            let (sentences, exceptions, gaps) = d.taken.get(level).copied().unwrap_or_default();
+            c.diagrams += 1;
+            c.with_gap += usize::from(gaps > 0);
+            c.sentences += sentences;
+            c.exceptions += exceptions;
+            c.gaps += gaps;
+        }
+    }
     let mut failures = Vec::new();
     let mut count = 0;
     let mut carried_known = 0;
@@ -1952,6 +2083,35 @@ fn check(book: &'static Book) {
     println!("diagrams of {} which {first} does not have, by level: {}/{}", book.title, later.len() - open.len(), later.len());
     if book.by_level {
         failures.extend(open.iter().map(|id| format!("{id}: not in {first}, and no spec of it says `before:`")));
+    }
+    // The coverage of each version by the grammar: how much of the syntax of its diagrams its level
+    // takes. Complete where no sentence is a gap and no image of the version is missing.
+    for (v, c) in &mut coverage {
+        let level = book.versions.iter().find(|x| x.0 == *v).unwrap().1;
+        c.missing = lists
+            .iter()
+            .flat_map(|(_, rows)| rows)
+            .filter(|r| r.1 == "missing" && r.3.split(' ').any(|x| x == *v) && !NOT_IMAGES.iter().any(|n| r.0.starts_with(n)))
+            .count();
+        let complete = if c.gaps == 0 && c.missing == 0 { "complete" } else { "not complete" };
+        println!(
+            "coverage of {} {v} ({level}): {}/{} diagrams without a gap; {}/{} sentences taken ({:.1}%), {} not taken by a sourced exception, {} not taken (gaps); {} images missing; {complete}",
+            book.title,
+            c.diagrams - c.with_gap,
+            c.diagrams,
+            c.sentences - c.exceptions - c.gaps,
+            c.sentences,
+            (c.sentences - c.exceptions - c.gaps) as f64 * 100.0 / c.sentences.max(1) as f64,
+            c.exceptions,
+            c.gaps,
+            c.missing,
+        );
+    }
+    if !book.coverage.is_empty() && coverage != book.coverage {
+        failures.push(format!(
+            "the coverage of {} is now {coverage:#?}, not that which note 7 of docs/compatibility.md gives: change the note and its marks there (en, zh, ja) and the pinned numbers",
+            book.title
+        ));
     }
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }

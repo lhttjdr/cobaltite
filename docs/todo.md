@@ -666,10 +666,11 @@ The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 
 Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
 
-Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed into the specifications of
-`crates/cobaltite-parser/tests/diagrams/`, all of them, those of strings at run time with `check:` (compatibility-notes.md). Open: the ✔ of the
-column Syntax of the version table, which the coverage of these specifications in the output of the
-tests is to give; until then those cells stay ◐.
+Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone:
+
+- `BASIS`, `DELETE` and `INSERT` with `PREPROCESS(BASIS)` (HRLHLHCOMP01IMG, HRLHLHCOMP03IMG, HRLHLHCOMP12IMG), `-INC` with `LIBRARIAN` (HRLHLHCOMP10IMG) and `++INCLUDE` with `PANVALET` (HRLHLHCOMP11IMG): not taken with the directive either; 3.0 and 5.0 to 12.0.
+- `STRING` without `DELIMITED` and `REWRITE … FROM` a literal of the managed COBOL reference of 3.0 (GUID-F9CE37EA, GUID-7FC564F6): strict mode cannot tell managed code from native; 3.0 and 4.0.
+- A working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E, HRLHLHPDF330IMG@5.0-7.0): taken only after the header of the division; 5.0 to 7.0.
 
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 

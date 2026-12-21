@@ -6,36 +6,36 @@ place: procedure
 template: {}.
 icons: OSVS | the line of icons over the page
 note: CHARACTERS is not underlined, so it may be left out.
-known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:19 accepted | the page has only the icon OSVS: the grammar takes TRANSFORM only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFC09), and the test does not set them
-known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:20 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:21 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:22 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO SPACE | MF accepted | the same
-known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:19 accepted | the same
-known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:20 accepted | the same
-known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:21 accepted | the same
-known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:22 accepted | the same
-known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF accepted | the same
-known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:19 accepted | the same
-known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:20 accepted | the same
-known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:21 accepted | the same
-known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:22 accepted | the same
-known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF accepted | the same
-known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:19 accepted | the same
-known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:20 accepted | the same
-known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:21 accepted | the same
-known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:22 accepted | the same
-known: TRANSFORM ID3 FROM ID1 TO SPACE | MF accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:19 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:20 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:21 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:22 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:19 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:20 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:21 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:22 accepted | the same
-known: TRANSFORM ID3 FROM SPACE TO ID2 | MF accepted | the same
+known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:19 accepted (with OSVS) | the page has only the icon OSVS: the grammar takes TRANSFORM only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFC09), and the test does not set them
+known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:20 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:21 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO SPACE | MF:22 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO SPACE | MF accepted (with OSVS) | the same
+known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:19 accepted (with OSVS) | the same
+known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:20 accepted (with OSVS) | the same
+known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:21 accepted (with OSVS) | the same
+known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF:22 accepted (with OSVS) | the same
+known: TRANSFORM ID3 CHARACTERS FROM SPACE TO SPACE | MF accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:19 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:20 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:21 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF:22 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM "LIT1" TO SPACE | MF accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:19 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:20 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:21 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM ID1 TO SPACE | MF:22 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM ID1 TO SPACE | MF accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:19 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:20 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:21 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF:22 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO "LIT2" | MF accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:19 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:20 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:21 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO ID2 | MF:22 accepted (with OSVS) | the same
+known: TRANSFORM ID3 FROM SPACE TO ID2 | MF accepted (with OSVS) | the same
 ---
 TRANSFORM identifier-3 [ CHARACTERS ]
   FROM { figurative-constant-1 | nonnumeric-literal-1 | identifier-1 }
