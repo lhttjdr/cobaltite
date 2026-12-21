@@ -1501,9 +1501,9 @@ plsql = "interpreter"
 - Tests: `blocks_of_pl_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql), and
   apps/cobaltite-cli/tests/oracle/plsql, with answers and the interpreter, and with the database.
 
-Static SQL in a block (SELECT INTO, INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK, SAVEPOINT) goes, with
-`connect`, to the database. Without it, it goes to the answers of the description of the input; a
-statement without an answer is refused.
+Static SQL in a block (SELECT INTO also with a WITH clause, INSERT, UPDATE, DELETE, MERGE, COMMIT,
+ROLLBACK, SAVEPOINT, LOCK TABLE, SET TRANSACTION) goes, with `connect`, to the database. Without it,
+it goes to the answers of the description of the input; a statement without an answer is refused.
 
 - With a database, the database parses each statement when the block is compiled, as Oracle does: a
   name of PL/SQL in it which is no column becomes a bind variable (LR 23, Appendix B); ORA-00904 of
@@ -1525,8 +1525,13 @@ statement without an answer is refused.
 - SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
   first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
   Oracle gives them.
-- Refused still: BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION,
-  and columns or variables of other types than numbers and texts (a DATE into a text is done).
+- SELECT INTO with a WITH clause is a query, and a variable of PL/SQL in the WITH clause is a bind
+  variable as elsewhere. LOCK TABLE and SET TRANSACTION change no rows: SQL%ROWCOUNT is 0 and
+  SQL%FOUND FALSE, and with answers neither needs `row-count`. The database parses both when the
+  block is compiled, and raises ORA-01453 for a SET TRANSACTION which is not first in its transaction
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- Refused still: BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, and columns or variables of other
+  types than numbers and texts (a DATE into a text is done).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and

@@ -26,9 +26,6 @@ const LATER_STATEMENTS: &[(&str, &str)] = &[
     ("FETCH", "the FETCH statement"),
     ("CLOSE", "the CLOSE statement"),
     ("EXECUTE", "the EXECUTE IMMEDIATE statement"),
-    ("WITH", "SELECT INTO with a WITH clause"),
-    ("LOCK", "LOCK TABLE"),
-    ("SET", "SET TRANSACTION"),
 ];
 
 /// The words which begin a statement of static SQL (LR 23, 7.1.1).
@@ -41,6 +38,9 @@ const SQL_STATEMENTS: &[(&str, SqlKind)] = &[
     ("COMMIT", SqlKind::Commit),
     ("ROLLBACK", SqlKind::Rollback),
     ("SAVEPOINT", SqlKind::Savepoint),
+    ("WITH", SqlKind::Select),
+    ("LOCK", SqlKind::LockTable),
+    ("SET", SqlKind::SetTransaction),
 ];
 
 /// The words which begin a declaration of a later unit.
@@ -631,7 +631,16 @@ impl<'v> Parser<'v> {
                 self.bump();
                 StatementKind::Raise(if self.is_symbol(";") { None } else { Some(self.dotted()?) })
             }
-            Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
+            // LOCK is LOCK TABLE and SET is SET TRANSACTION; other statements which begin with
+            // these words are no SQL (LR 23, ch. 7, "LOCK TABLE Statement", "SET TRANSACTION
+            // Statement").
+            Kind::Word(w) if w == "LOCK" && matches!(self.peek_at(1), Kind::Word(n) if n == "TABLE") => {
+                StatementKind::Sql(self.sql_statement(SqlKind::LockTable)?)
+            }
+            Kind::Word(w) if w == "SET" && matches!(self.peek_at(1), Kind::Word(n) if n == "TRANSACTION") => {
+                StatementKind::Sql(self.sql_statement(SqlKind::SetTransaction)?)
+            }
+            Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && w != "LOCK" && w != "SET" && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
                 let kind = SQL_STATEMENTS.iter().find(|(x, _)| x == w).map(|(_, k)| *k).unwrap();
                 StatementKind::Sql(self.sql_statement(kind)?)
             }
@@ -1262,12 +1271,14 @@ mod tests {
             "BEGIN SELECT n BULK COLLECT INTO :1 FROM t; END;",
             "BEGIN DELETE FROM t RETURNING n INTO :1; END;",
             "BEGIN SELECT n FROM t; END;",
-            "BEGIN LOCK TABLE t IN SHARE MODE; END;",
-            "BEGIN SET TRANSACTION READ ONLY; END;",
-            "BEGIN WITH w AS (SELECT 1 n FROM DUAL) SELECT n INTO :1 FROM w; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }
+        // LOCK TABLE, SET TRANSACTION and SELECT INTO with a WITH clause (LR 23, 7.1).
+        let b = block("BEGIN LOCK TABLE t IN SHARE MODE; SET TRANSACTION READ ONLY; WITH w AS (SELECT 1 n FROM DUAL) SELECT n INTO :1 FROM w; END;");
+        assert!(matches!(&b.body[0].kind, StatementKind::Sql(q) if q.kind == SqlKind::LockTable && q.tokens.len() == 6));
+        assert!(matches!(&b.body[1].kind, StatementKind::Sql(q) if q.kind == SqlKind::SetTransaction && q.targets.is_empty()));
+        assert!(matches!(&b.body[2].kind, StatementKind::Sql(q) if q.kind == SqlKind::Select && q.targets.len() == 1 && q.into.is_some()));
     }
 
     /// Exceptions (LR 23, ch. 14: Exception Declaration, EXCEPTION_INIT Pragma, Exception

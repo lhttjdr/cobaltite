@@ -87,7 +87,10 @@ const SELECTED: &str = "PL/SQL SELECT INTO";
 
 impl Sql for Inner<'_> {
     fn parse(&mut self, text: &str) -> Answered<Checked> {
-        let query = words(text).first().is_some_and(|w| w == "SELECT");
+        // A query is a SELECT, or a WITH which leads to one (measured: DBMS_SQL.PARSE and
+        // DESCRIBE_COLUMNS take WITH ... SELECT ..., and LOCK TABLE and SET TRANSACTION parse
+        // with no column).
+        let query = words(text).first().is_some_and(|w| w == "SELECT" || w == "WITH");
         let number = |v: Option<String>| Bind { value: v, kind: BindKind::Number };
         let text_of = |v: Option<String>| Bind { value: v, kind: BindKind::Text };
         let mut binds = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
@@ -221,7 +224,7 @@ impl Sql for Answers<'_> {
         }
         let first = w.first().map_or("", String::as_str);
         let count = match (first, a.ending.rows) {
-            ("COMMIT" | "ROLLBACK" | "SAVEPOINT", _) => 0,
+            ("COMMIT" | "ROLLBACK" | "SAVEPOINT" | "LOCK" | "SET", _) => 0,
             (_, Some(n)) if n >= 0 => n as u64,
             _ => return refuse(format!("the answer in line {} of the description of the input needs row-count, the rows which the statement processed", a.line)),
         };

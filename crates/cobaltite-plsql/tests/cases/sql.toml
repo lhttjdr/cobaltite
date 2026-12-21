@@ -345,3 +345,35 @@ manual = "LR 23, ch. 13, BULK COLLECT Clause"
 block = "BEGIN SELECT N BULK COLLECT INTO :1 FROM PLSQL_T; END;"
 binds = [{ type = "number" }]
 refused = "BULK COLLECT"
+
+[[case]]
+name = "SELECT INTO with a WITH clause"
+manual = "LR 23, 7.1, Description of Static SQL; SQL Language Reference 23, WITH Clause"
+block = "BEGIN WITH W AS (SELECT S FROM PLSQL_T WHERE N = 1) SELECT S INTO :1 FROM W; :2 := SQL%ROWCOUNT; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "one" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in a WITH clause is a bind variable"
+manual = "LR 23, Appendix B, PL/SQL Name Resolution"
+block = "DECLARE K NUMBER := 2; BEGIN WITH W AS (SELECT S FROM PLSQL_T WHERE N = K) SELECT S INTO :1 FROM W; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "two" }]
+database = true
+
+[[case]]
+name = "LOCK TABLE: SQL%ROWCOUNT is 0 and SQL%FOUND FALSE"
+manual = "LR 23, 7.1, LOCK TABLE Statement"
+block = "BEGIN LOCK TABLE PLSQL_T IN SHARE MODE; :1 := SQL%ROWCOUNT; :2 := CASE WHEN SQL%FOUND THEN 'T' WHEN NOT SQL%FOUND THEN 'F' ELSE 'N' END; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "0" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "SET TRANSACTION: SQL%ROWCOUNT is 0"
+manual = "LR 23, 7.1, SET TRANSACTION Statement"
+block = "BEGIN COMMIT; SET TRANSACTION READ ONLY; :1 := SQL%ROWCOUNT; COMMIT; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "0" }]
+database = true

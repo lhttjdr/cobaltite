@@ -1216,6 +1216,19 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let toml = answer("UPDATE T SET S = 'x'", "sqlcode = 0\nrow-count = 3");
     let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; :N := SQL%ROWCOUNT; END;}. DISPLAY N.");
     assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+    // SELECT INTO with a WITH clause, LOCK TABLE and SET TRANSACTION (LR 23, 7.1, 7.2): the
+    // answers have them by their text, and neither LOCK TABLE nor SET TRANSACTION changes rows.
+    let with_sql = "SQL{EXECUTE BEGIN WITH W AS (SELECT S FROM T WHERE K = 1) SELECT S INTO :NAME FROM W; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
+    let toml = answer("WITH W AS (SELECT S FROM T WHERE K = 1) SELECT S INTO :NAME FROM W", "rows = [['one']]");
+    let (out, result, _) = run(&toml, with_sql);
+    assert_eq!((out.as_str(), result), ("one  +0001+0000000000\n", Ok(0)));
+    let lock = "SQL{EXECUTE BEGIN LOCK TABLE T IN SHARE MODE NOWAIT; :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
+    let (out, result, _) = run(&answer("LOCK TABLE T IN SHARE MODE NOWAIT", "sqlcode = 0"), lock);
+    assert_eq!((out.as_str(), result), ("+0000\n", Ok(0)));
+    let settr = "SQL{EXECUTE BEGIN COMMIT; SET TRANSACTION READ ONLY; :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
+    let toml = format!("{}{}", answer("COMMIT", "sqlcode = 0"), answer("SET TRANSACTION READ ONLY", "sqlcode = 0"));
+    let (out, result, _) = run(&toml, settr);
+    assert_eq!((out.as_str(), result), ("+0000\n", Ok(0)));
     // Without an answer it is refused; so is a variable in it, which only the database tells
     // from a column.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");

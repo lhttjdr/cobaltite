@@ -269,7 +269,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         block"): whether the interpreter is to give it too, as the database path does, or not;
       - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
         WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
-        BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION; columns and
+        BULK COLLECT, RETURNING INTO, WHERE CURRENT OF (WITH, LOCK TABLE and SET TRANSACTION are
+        done, input.md); columns and
         variables of other types than numbers and texts; the errors of the compilation other than
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
       - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,

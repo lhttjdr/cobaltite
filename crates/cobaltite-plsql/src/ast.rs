@@ -138,7 +138,8 @@ pub enum StatementKind {
 }
 
 /// The statements of static SQL which a block may have (LR 23, 7.1.1, "Statements"): SELECT
-/// INTO, INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK and SAVEPOINT.
+/// INTO (also with a WITH clause), INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK, SAVEPOINT,
+/// LOCK TABLE and SET TRANSACTION.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SqlKind {
     Select,
@@ -149,6 +150,8 @@ pub enum SqlKind {
     Commit,
     Rollback,
     Savepoint,
+    LockTable,
+    SetTransaction,
 }
 
 /// A statement of SQL as its tokens, without the semicolon after it; for SELECT INTO, `into` is

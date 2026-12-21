@@ -984,7 +984,7 @@ plsql = "interpreter"
 - 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
 
-块内的静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
+块内的静态 SQL（SELECT INTO，也可以带 WITH 子句；INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT、LOCK TABLE、SET TRANSACTION）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
 
 - 有数据库时，编译块时由数据库解析每条语句，与 Oracle 相同：其中不是列的 PL/SQL 名字成为绑定变量（LR 23，附录 B）；其他名字的 ORA-00904 是编译错误。其余编译错误拒绝，因为 Oracle 报告的位置与数据库告诉解释器的不同（[evidence.md](evidence.md#plsql-static-sql)）。
 - 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中有 PL/SQL 变量时拒绝，因为只有数据库知道它是不是列：
@@ -997,7 +997,8 @@ plsql = "interpreter"
   ```
 
 - SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。
-- 仍然拒绝：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
+- 带 WITH 子句的 SELECT INTO 是查询，WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。LOCK TABLE 和 SET TRANSACTION 不改变行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，用答案时也不需要 `row-count`。编译块时由数据库解析这两条语句；SET TRANSACTION 不是事务中的第一条语句时数据库报 ORA-01453（[evidence.md](evidence.md#plsql-static-sql)）。
+- 仍然拒绝：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
 
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
 

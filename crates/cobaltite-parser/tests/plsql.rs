@@ -474,6 +474,7 @@ fn statements_of_sql() {
     let r = block(
         "BEGIN
            SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO;
+           WITH W AS (SELECT 1 N FROM DUAL) SELECT N INTO :EMP-NAME FROM W;
            INSERT INTO LOG VALUES (M);
            UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE;
            DELETE FROM T4;
@@ -492,6 +493,7 @@ fn statements_of_sql() {
         nodes(&r, "plsqlSql"),
         [
             "SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO",
+            "WITH W AS (SELECT 1 N FROM DUAL) SELECT N INTO :EMP-NAME FROM W",
             "INSERT INTO LOG VALUES (M)",
             "UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE",
             "DELETE FROM T4",

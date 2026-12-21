@@ -515,6 +515,10 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
   - 名前の ORA-00904：名前の位置に `PL/SQL: ORA-00904: "NN": invalid identifier`、文の始まりに `PL/SQL: SQL Statement ignored`。コンパイルは次の文へ続きます。DBMS_SQL も同じメッセージと位置です。
   - 定数のターゲット：PLS-00403、宣言されていないターゲット：PLS-00201。どちらもターゲットの位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` が付き、文は無視されます。
   - `SQL%BOGUS`：属性の位置に PLS-00207、Statement ignored。
+- **WITH、LOCK TABLE、SET TRANSACTION**（2026-12-21 に実測）。DBMS_SQL.PARSE は `WITH W AS (SELECT N FROM T) SELECT N FROM W` を受け付け、DESCRIBE_COLUMNS はその列を返します。`LOCK TABLE T IN SHARE MODE` と `SET TRANSACTION READ ONLY` も列なしで受け付けます。
+  - `WITH ... SELECT ... INTO` はその行を得て、SQL%ROWCOUNT は 1 です。WITH 句の中の PL/SQL の変数も、ほかの場所と同じくバインド変数です。
+  - LOCK TABLE：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE です。
+  - SET TRANSACTION：SQL%ROWCOUNT は 0 です。LR 23 の 7-51 が言うとおり、トランザクションの最初の文でなければなりません：始まったトランザクションの後では Oracle は ORA-01453 "SET TRANSACTION must be first statement of transaction" を返します。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
 <a id="plsql-host-tables"></a>

@@ -1306,8 +1306,12 @@ impl<'a> Checker<'_, '_, 'a> {
         }
         let candidates = self.candidates(q);
         let mut as_binds: Vec<Candidate> = Vec::new();
-        // COMMIT, ROLLBACK and SAVEPOINT have nothing to parse.
-        let parsed = matches!(q.kind, SqlKind::Select | SqlKind::Insert | SqlKind::Update | SqlKind::Delete | SqlKind::Merge);
+        // COMMIT, ROLLBACK and SAVEPOINT have nothing to parse. LOCK TABLE and SET TRANSACTION
+        // are parsed, which DBMS_SQL does without error (measured on Oracle Free 23.26.4).
+        let parsed = matches!(
+            q.kind,
+            SqlKind::Select | SqlKind::Insert | SqlKind::Update | SqlKind::Delete | SqlKind::Merge | SqlKind::LockTable | SqlKind::SetTransaction
+        );
         while parsed {
             let (text, offsets, _) = sql_text(q, &as_binds, true, self.m.reserved);
             match self.m.sql.parse(&text) {
@@ -2689,7 +2693,9 @@ impl Machine<'_> {
                     return Err(Stop::Raised(r));
                 }
             }
-            SqlKind::Commit | SqlKind::Rollback | SqlKind::Savepoint => self.rowcount = Some(0),
+            // LOCK TABLE and SET TRANSACTION change no rows (measured: SQL%ROWCOUNT 0 and
+            // SQL%FOUND FALSE after LOCK TABLE, 0 after SET TRANSACTION).
+            SqlKind::Commit | SqlKind::Rollback | SqlKind::Savepoint | SqlKind::LockTable | SqlKind::SetTransaction => self.rowcount = Some(0),
             _ => self.rowcount = Some(done.count),
         }
         Ok(())

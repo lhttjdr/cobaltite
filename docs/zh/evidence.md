@@ -514,6 +514,10 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 名字的 ORA-00904：在名字处 `PL/SQL: ORA-00904: "NN": invalid identifier`，然后在语句开始处 `PL/SQL: SQL Statement ignored`；编译继续下一条语句。DBMS_SQL 给出相同的消息和位置。
   - 常量作目标：PLS-00403；未声明的目标：PLS-00201。两者都在目标处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，语句被忽略。
   - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
+- **WITH、LOCK TABLE 和 SET TRANSACTION**（2026-12-21 实测）。DBMS_SQL.PARSE 接受 `WITH W AS (SELECT N FROM T) SELECT N FROM W`，DESCRIBE_COLUMNS 给出它的列；它也接受 `LOCK TABLE T IN SHARE MODE` 和 `SET TRANSACTION READ ONLY`，没有列。
+  - `WITH ... SELECT ... INTO` 得到其行，SQL%ROWCOUNT 为 1；WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。
+  - LOCK TABLE：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。
+  - SET TRANSACTION：SQL%ROWCOUNT 为 0。正如 LR 23 的 7-51 所说，它必须是事务中的第一条语句：在已开始的事务之后，Oracle 报 ORA-01453 "SET TRANSACTION must be first statement of transaction"。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
 <a id="plsql-host-tables"></a>

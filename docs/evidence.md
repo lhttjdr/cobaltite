@@ -518,6 +518,10 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - ORA-00904 of a name: `PL/SQL: ORA-00904: "NN": invalid identifier` at the name, then `PL/SQL: SQL Statement ignored` where the statement begins; the compilation goes on with the next statement. DBMS_SQL gives the same message and place.
   - A constant as a target: PLS-00403; an undeclared target: PLS-00201. Each comes with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at the target, and the statement is ignored.
   - `SQL%BOGUS`: PLS-00207 at the attribute, Statement ignored.
+- **WITH, LOCK TABLE and SET TRANSACTION** (measured on 2026-12-21). DBMS_SQL.PARSE takes `WITH W AS (SELECT N FROM T) SELECT N FROM W` and DESCRIBE_COLUMNS gives its columns; it takes `LOCK TABLE T IN SHARE MODE` and `SET TRANSACTION READ ONLY` with no column.
+  - `WITH ... SELECT ... INTO` gives its row and SQL%ROWCOUNT is 1; a variable of PL/SQL inside the WITH clause is a bind variable, as elsewhere.
+  - LOCK TABLE: SQL%ROWCOUNT is 0 and SQL%FOUND FALSE.
+  - SET TRANSACTION: SQL%ROWCOUNT is 0. As LR 23, 7-51 says, it must be first in a transaction: after an open transaction Oracle gives ORA-01453 "SET TRANSACTION must be first statement of transaction".
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
 
 <a id="plsql-host-tables"></a>
