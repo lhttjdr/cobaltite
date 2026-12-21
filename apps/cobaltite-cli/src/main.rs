@@ -380,6 +380,8 @@ Options for run, sql and lint:
                                    and branches are executed, and add the counts
                                    to the file (cobaltite-coverage.json if not
                                    given), as the agent of JaCoCo does.
+                                   For test: the same for each test case, in a
+                                   session of its name.
                                    For compile: put the counts into the program,
                                    which COBALTITE_COVERAGE makes write them.
                                    See docs/coverage.md.

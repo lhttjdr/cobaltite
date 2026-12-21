@@ -1417,3 +1417,15 @@ Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T011
   - The old Knowledge Center URLs (`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`) have four pages in the archive, none of them a call.
 - **Names of calls:** q101740_ names MQOPEN, MQSUB, MQCONN, MQCONNX, MQDISC, MQGET and MQCB calls; q101710_ names MQCRTMH, MQMHBUF and MQBEGIN; q097780_ (MQMDE, 9.3, read for T0072) names MQPUT, MQPUT1 and MQGET.
 - **Still open:** the parameters of every call but MQCLOSE and MQBUFMH, and the layout of MQOD (where ObjectName is), which would tell the queue name apart from the rest of the object descriptor.
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus: the reports of a failed MFUnit test case
+
+**Searched again on 2026-12-22 without result** (ledger T0027): how the text report and the JUnit report of `mfurun` show a test case which failed, and the value of `MFU-FAIL-RETURN-CODE`. The conclusion is in [mfunit.md](mfunit.md#what-was-looked-for).
+
+- docs.rocketsoftware.com answers every page URL with the same shell of its viewer. Its search (`POST /api/khub/clustered-search`) and the content of a topic (`GET /api/khub/maps/<map>/topics/<topic>/content`) answer with the text.
+- "Fail message": "Example - text file results" (GUID-F0EE10E3) of Visual COBOL and Enterprise Developer 7.0 to 12.0, English and Japanese. The page of Enterprise Developer 12.0 for Visual Studio shows four test cases, three passed and one errored, with `Fail message count : 000000000` under the errored one; none failed.
+- "Completed / Failed": no MFUnit page, only pages of other Rocket products.
+- "MFU-FAIL-RETURN-CODE": "Test Output Examples" (GUID-82AD0B05) of 7.0 to 12.0, which uses it without its value.
+- "\"Overall Result\" Failed": GUID-F0EE10E3 again, and "例 - MFUnit テストの実行" of the Japanese Visual COBOL 7.0 to 9.0 and Enterprise Developer 7.0 to 9.0 for Visual Studio (Jenkins). That page shows the console of `mfurun`, not a report: `Completed test case : MFUTASCI - Failed`, `Generating junit xml : TEST-MFUTASCI.xml` (fixture and test case have the same name, so it does not tell which the file is named after), and the summary with `Overall Result : Failed`. It was not downloaded: it decides none of the open points.
+- Metadata (`MFU-MD-`): "Examples of using Metadata" (GUID-15EA3CE8) and "Using Dynamic Metadata" (GUID-2C988499), in `reference/` in Japanese already. They name the fields and what they do, but not their pictures, so `mfunit.cpy` still cannot declare them.

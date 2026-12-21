@@ -111,6 +111,10 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
 `-application-exe`, `-jenkins-ci`, `-silk-central`, `-diagnostics-color`, `-high-res-timer`,
 `-generate-flist` and `-shortcuts`.
 
+`--coverage[=<file>]` and `COBALTITE_COVERAGE`, which are Cobaltite's own, count the statements,
+procedures and branches of each test case, in a session named after it, interpreted and with
+`--compiled`; with `--java` JaCoCo counts ([coverage.md](coverage.md#unit-tests)).
+
 ## Reports and exit codes
 
 - The text report has the format of GUID-F0EE10E3: a test case which passed (`Completed / Passed`)
@@ -140,7 +144,6 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
 - The items `MFU-MD-…` and `MFU-DD-…`, whose descriptions no page gives in full, and
   `MFU-FAIL-RETURN-CODE`, whose value no page gives: `mfunit.cpy` does not have them, so a program
   which uses them does not compile.
-- Counting coverage.
 - The restrictions of GUID-EA6054B9 (no native object-oriented COBOL nor syntax of the user interface
   in test cases) are not checked.
 
@@ -158,6 +161,13 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
   without a routine of failure or with return code zero passes, and GUID-5C286FF5 and GUID-82574520
   use `goback returning MFU-FAIL-RETURN-CODE` without its value (2026-12-18). The other 17 were not
   kept.
+- The same, again on 2026-12-22, in the English and Japanese pages of Visual COBOL and Enterprise
+  Developer 7.0 to 12.0 on docs.rocketsoftware.com, through its search
+  ([evidence.md](evidence.md#mfunit-failed-test-cases)):
+  - GUID-F0EE10E3 of 12.0 still shows only test cases which passed or errored;
+  - GUID-82AD0B05 uses `MFU-FAIL-RETURN-CODE` without its value;
+  - no page has a Status line for a failed test case or a `<failure>` element. The Jenkins example
+    of 7.0 to 9.0 shows only the console: `Completed test case : … - Failed`.
 - Falling into `ENTRY`: the page of the `ENTRY` statement in every version which is here, and none tells
   of it; each tells only of a `CALL` of the name. These are `lrpdf9` of Object COBOL 4.1 (also 4.1.20 for
   UNIX and Developer Suite 4.1.40), Net Express 3.0, 3.1 and 4.0 and Server Express 1.0 to 2.2 SP1, and

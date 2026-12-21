@@ -266,3 +266,86 @@ fn test_suites_do_the_same_compiled_and_in_java() {
     assert_eq!(p.test(&[options[0].as_str(), options[1].as_str(), "pass.cbl"]).0, 32);
     assert_eq!(p.test(&["--compiled", "-o", "x", "pass.cbl"]).0, 32);
 }
+
+/// The statements of DISPLAY and CALL in the file of coverage, by session, as `session line count`.
+fn counted(file: &str) -> Vec<String> {
+    let all: serde_json::Value = serde_json::from_str(file).unwrap();
+    assert_eq!(all["format"], "cobaltite-coverage");
+    let mut shown = Vec::new();
+    for p in all["programs"].as_array().unwrap() {
+        for s in p["statements"].as_array().unwrap() {
+            if ["displayStatement", "callStatement"].contains(&s["kind"].as_str().unwrap()) {
+                shown.push(format!("{} {} {}", p["session"].as_str().unwrap_or("-"), s["position"]["line"], s["count"]));
+            }
+        }
+    }
+    shown
+}
+
+/// `cobaltite test --coverage[=<file>]` and `COBALTITE_COVERAGE`, Cobaltite's own (docs/coverage.md,
+/// "Unit tests"): each test case is counted alone, in the session of its name, as each runs as if
+/// in a process of its own (-process:separate and -isolate:true, GUID-E3D17BF8); the program and
+/// the set-up, test case and teardown entry points of GUID-E6B7EBE0 are counted, also when the test
+/// case errored. Compiled, the runtime writes the same file; in Java JaCoCo counts.
+#[test]
+fn test_cases_count_coverage() {
+    let p = Place::new("coverage");
+    let bad = "\nentry MFU-TC-PREFIX & \"Bad\".\ncall \"NoSuchProgram\"\ngoback.";
+    p.write("suite.cbl", &suite(&format!("{PASSING}{bad}")));
+    let (code, out, err) = p.test(&["--coverage=cov.json", "-report:noprintfile", "-verbose:false", "suite.cbl"]);
+    assert_eq!((code, out.as_str()), (1, "one\nteardown\n0\n3 run, 2 passed, 0 failed, 1 errored\n"), "{err}");
+    let interpreted = p.read("cov.json");
+    // Line 16 is the DISPLAY of MFUT_One, 19 that of its teardown, 22 that of MFUT_Two, 25 the CALL
+    // of MFUT_Bad.
+    let expected = [
+        "MFUT_One 16 1", "MFUT_One 19 1", "MFUT_One 22 0", "MFUT_One 25 0",
+        "MFUT_Two 16 0", "MFUT_Two 19 0", "MFUT_Two 22 1", "MFUT_Two 25 0",
+        "MFUT_Bad 16 0", "MFUT_Bad 19 0", "MFUT_Bad 22 0", "MFUT_Bad 25 1",
+    ];
+    assert_eq!(counted(&interpreted), expected);
+    // A test case alone, with the report of coverage: lines of the source which it executed.
+    let report = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["coverage", "report", "--format", "lcov", "--session", "MFUT_Two", "cov.json"]).current_dir(&p.0).output().unwrap();
+    let lcov = String::from_utf8(report.stdout).unwrap();
+    assert!(lcov.contains("DA:22,1") && lcov.contains("DA:16,0"), "{lcov}");
+    // Counts are added, as with `run --coverage`; COBALTITE_COVERAGE names the file and a session,
+    // before the name of the test case, and append=false makes the file again at the first.
+    let (code, _, _) = p.test(&["--coverage=cov.json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 1);
+    assert!(counted(&p.read("cov.json")).contains(&"MFUT_One 16 2".to_string()));
+    let with_env = |options: &str, arguments: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("test").args(arguments).env("COBALTITE_COVERAGE", options).current_dir(&p.0).output().unwrap();
+        (out.status.code().unwrap(), String::from_utf8(out.stderr).unwrap())
+    };
+    for _ in 0..2 {
+        assert_eq!(with_env("destfile=env.json,append=false,sessionid=ci", &["-report:noprintfile", "suite.cbl"]).0, 1);
+    }
+    assert_eq!(counted(&p.read("env.json")), expected.map(|e| format!("ci/{e}")));
+    // What test does not do with it.
+    let (code, _, err) = p.test(&["--java", "--coverage", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("test --java takes no --coverage"), "{err}");
+    let (code, err) = with_env("destfile=t.json,output=tcpserver", &["-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("output= of COBALTITE_COVERAGE is for run"), "{err}");
+    let (code, err) = with_env("destfile=j.json", &["--java", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("test --java does not count with COBALTITE_COVERAGE"), "{err}");
+    assert!(!p.has("j.json"));
+    let (code, _, err) = p.test(&["--coverage=a,b.json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("the file of coverage of test has no comma"), "{err}");
+    assert!(!p.has("a,b.json"));
+    // Compiled, each test case is a process of its own, whose runtime adds its counts to the
+    // same file, with the same ids, positions, hash and sessions.
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let mut arguments = vec!["--compiled", "--coverage=compiled.json", "-report:noprintfile", "-verbose:false"];
+    arguments.extend(options.iter().map(String::as_str));
+    arguments.push("suite.cbl");
+    let (code, out, err) = p.test(&arguments);
+    assert_eq!((code, out.as_str()), (1, "one\nteardown\n0\n3 run, 2 passed, 0 failed, 1 errored\n"), "{err}");
+    let compiled: serde_json::Value = serde_json::from_str(&p.read("compiled.json")).unwrap();
+    assert_eq!(compiled, serde_json::from_str::<serde_json::Value>(&interpreted).unwrap());
+}

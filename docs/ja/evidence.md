@@ -1399,3 +1399,15 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - 旧 Knowledge Center の URL（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）はアーカイブに 4 ページあるが、どれも呼び出しではない。
 - **呼び出しの名前：** q101740_ は MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET、MQCB の呼び出しに触れる。q101710_ は MQCRTMH、MQMHBUF、MQBEGIN に触れる。q097780_（MQMDE、9.3、T0072 で読んだ）は MQPUT、MQPUT1、MQGET に触れる。
 - **まだ分からないこと：** MQCLOSE と MQBUFMH 以外のすべての呼び出しのパラメーター、および MQOD のレイアウト（ObjectName の位置）。これがあれば、キュー名をオブジェクト記述子のほかの部分と区別できる。
+
+<a id="mfunit-failed-test-cases"></a>
+## Micro Focus：MFUnit の失敗したテスト ケースのレポート
+
+**2026-12-22 に再び調べ、見つかりませんでした**（台帳 T0027）：`mfurun` のテキスト レポートと JUnit レポートが失敗したテスト ケースをどう示すか、および `MFU-FAIL-RETURN-CODE` の値。結論は [mfunit.md](mfunit.md#調べた資料) にあります。
+
+- docs.rocketsoftware.com はどのページの URL にもビューアーの同じ外枠を返します。検索（`POST /api/khub/clustered-search`）とトピックの内容（`GET /api/khub/maps/<map>/topics/<topic>/content`）は本文を返します。
+- 「Fail message」：Visual COBOL と Enterprise Developer 7.0 から 12.0 の英語版と日本語版の「Example - text file results」（GUID-F0EE10E3）。Enterprise Developer 12.0 for Visual Studio のページは四つのテスト ケースを示し、三つが合格、一つがエラーで、エラーのものの下に `Fail message count : 000000000` があります。失敗したものはありません。
+- 「Completed / Failed」：MFUnit のページはなく、Rocket のほかの製品のページだけです。
+- 「MFU-FAIL-RETURN-CODE」：7.0 から 12.0 の「Test Output Examples」（GUID-82AD0B05）。値を示さずに使っています。
+- 「\"Overall Result\" Failed」：再び GUID-F0EE10E3 と、日本語版 Visual COBOL 7.0 から 9.0 および Enterprise Developer 7.0 から 9.0 for Visual Studio の「例 - MFUnit テストの実行」（Jenkins）。このページが示すのは `mfurun` のコンソールで、レポートではありません：`Completed test case : MFUTASCI - Failed`、`Generating junit xml : TEST-MFUTASCI.xml`（フィクスチャとテスト ケースが同じ名前なので、ファイルがどちらの名前によるのかはわかりません）、`Overall Result : Failed` のサマリー。未決の点をどれも決めないので、ダウンロードしていません。
+- メタデータ（`MFU-MD-`）：「Examples of using Metadata」（GUID-15EA3CE8）と「Using Dynamic Metadata」（GUID-2C988499）。日本語版はすでに `reference/` にあります。フィールドの名前と働きは示しますが PICTURE は示さないので、`mfunit.cpy` はまだそれらを宣言できません。

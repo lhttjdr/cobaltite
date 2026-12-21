@@ -135,6 +135,32 @@ the interpreter and in Java with the agent of JaCoCo, statement by statement) in
 apps/cobaltite-cli/tests/coverage.rs. The second needs JaCoCo's `jacocoagent.jar` and `jacococli.jar`
 in `JACOCO_LIB` or `~/jacoco/lib`.
 
+## Unit tests
+
+`cobaltite test --coverage[=<file>]`, or `COBALTITE_COVERAGE`, counts the test cases of the Micro Focus
+Unit Testing Framework ([mfunit.md](mfunit.md)) as `run --coverage` counts a run, each test case in a
+session of its own. Coverage is Cobaltite's own here: no MFUnit page tells of it.
+
+- Each test case runs as if in a process of its own (`-process:separate`, `-isolate:true`,
+  GUID-E3D17BF8). The program, its set-up, the test case and its teardown (GUID-E6B7EBE0) are counted
+  together, and the counts are added to the file when the test case ends, also when it failed or
+  errored.
+- The session is the name of the test case (`MFUT_One`), or `<sessionid>/<test case>` when
+  `COBALTITE_COVERAGE` has a `sessionid`. `cobaltite coverage report --session MFUT_One` shows what one
+  test case executed; without `--session` the report adds them all up.
+- `destfile` and `append` are as for `run`. With `append=false` the file is made again at the first
+  test case of the run, and the others are added to it. The name of the file has no comma, as
+  `COBALTITE_COVERAGE` separates its options with commas.
+- With `--compiled` the suite is compiled with the counts (as `compile --coverage`), and the runtime of
+  each test case adds them to the same file, with the same ids, positions, hash and sessions as the
+  interpreter. `%p` is then the process id of each test case. A test case whose process is killed by
+  a signal, as a crash or a `kill`, writes no counts: the runtime writes them when the run ends, also
+  after a run-time error, but a signal ends the process before that.
+- Refused, with 32: `--coverage` or `COBALTITE_COVERAGE` with `--java`, where JaCoCo counts ([Java](#java)), and
+  `output=tcpserver`, which is for `run`.
+
+Test: `test_cases_count_coverage` in apps/cobaltite-cli/tests/unit_test.rs.
+
 ## Dumping while a program runs
 
 In `cobaltite run`, a program which runs long gives its counts while it runs, as the agent of JaCoCo does with
@@ -143,7 +169,9 @@ listen, on `127.0.0.1:6300` if no address is given. `cobaltite coverage dump [--
 host:port] [-o <file>]` asks it for the counts over that socket and writes them to
 `cobaltite-coverage-dump.json`, or to the file of `-o`; with `--reset` the program counts again from 0,
 so that each step of a test is measured alone. The file at the end of the run has what was counted
-after the last reset. Test: `dump_and_reset_while_running` in apps/cobaltite-cli/tests/coverage.rs.
+after the last reset. If it cannot listen on the address, as when another program has it, the run
+ends with 2 before the program starts, with a message naming the address. `coverage dump` waits at most 60 s for the answer. Tests: `dump_and_reset_while_running`
+and `tcpserver_which_cannot_listen` in apps/cobaltite-cli/tests/coverage.rs.
 ## The file
 
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"

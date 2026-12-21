@@ -88,6 +88,8 @@ of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该
 （`.mfu`、`-generate-mfu`）、数据驱动测试、`-jit`、调试器、`-application-exe`、`-jenkins-ci`、`-silk-central`、
 `-diagnostics-color`、`-high-res-timer`、`-generate-flist` 和 `-shortcuts`。
 
+Cobaltite 自己的 `--coverage[=<file>]` 和 `COBALTITE_COVERAGE` 统计每个测试用例的语句、过程和分支，放在以测试用例命名的会话中，解释执行和 `--compiled` 都可以；`--java` 时由 JaCoCo 统计（[coverage.md](coverage.md#单元测试)）。
+
 ## 报告和退出码
 
 - 文本报告采用 GUID-F0EE10E3 的格式：通过（`Completed / Passed`）或出错的测试用例，以及时间和返回码，
@@ -108,7 +110,6 @@ of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该
   有这样的入口点的套件会被拒绝。超时和测试夹具文件也还没有做。
 - 项 `MFU-MD-…` 和 `MFU-DD-…`（没有页面给出它们的完整描述）以及 `MFU-FAIL-RETURN-CODE`（没有页面给出它的值）：
   `mfunit.cpy` 中没有它们，所以使用它们的程序无法编译。
-- 统计覆盖率。
 - 不检查 GUID-EA6054B9 的限制（测试用例中不能有本机面向对象 COBOL 和用户界面的语法）。
 
 ## 查找过的资料
@@ -122,6 +123,10 @@ of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该
   每个都在 `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv` 中），其中也没有这些：它们说的与日文页面相同，
   GUID-338FFB06 说运行到结束、没有调用表示失败的例程或返回码为零的测试用例算作通过，GUID-5C286FF5 和 GUID-82574520
   使用 `goback returning MFU-FAIL-RETURN-CODE` 但没有给出它的值（2026-12-18）。其余 17 个没有被保存。
+- 同样的内容，2026-12-22 又通过 docs.rocketsoftware.com 的搜索查了 Visual COBOL 和 Enterprise Developer 7.0 至 12.0 的英文和日文页面（[evidence.md](evidence.md#mfunit-failed-test-cases)）：
+  - 12.0 的 GUID-F0EE10E3 仍然只有通过或出错的测试用例；
+  - GUID-82AD0B05 使用 `MFU-FAIL-RETURN-CODE` 但没有给出值；
+  - 没有页面给出失败的测试用例的 Status 行或 `<failure>` 元素。7.0 至 9.0 的 Jenkins 示例只显示控制台：`Completed test case : … - Failed`。
 - 控制落入 `ENTRY`：这里有的每个版本中的 `ENTRY` 语句页面都没有提到，它们都只说明对该名字的 `CALL`。这些页面是：
   Object COBOL 4.1（以及 UNIX 版 4.1.20 和 Developer Suite 4.1.40）、Net Express 3.0、3.1 和 4.0、Server Express 1.0 至
   2.2 SP1 的 `lrpdf9`，Server Express 2.2 和 4.0 SP2 日文版的 `lrpdf9`；Net Express 5.0 和 Server Express 5.0 的

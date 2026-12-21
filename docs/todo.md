@@ -430,8 +430,9 @@ Coverage is done in the interpreter, in compiled programs and in Java: see [cove
 2026-12-17:
 
 - Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
-  failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
-  and fixture files of MFUnit; coverage counted while the tests run.
+  failed, once a page shows them (none of the English and Japanese pages of 5.0 to 12.0 does,
+  [evidence.md](evidence.md#mfunit-failed-test-cases)); metadata, data-driven tests and fixture files of
+  MFUnit, whose items no page declares. Coverage of the test cases is done ([coverage.md](coverage.md#unit-tests)).
   Later the frameworks of other dialects, as zUnit of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in

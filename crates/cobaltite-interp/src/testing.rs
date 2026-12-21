@@ -5,7 +5,7 @@
 
 use cobaltite_ir::{Argument, Expression, Passing, Position, Program};
 
-use crate::{start, At, Failure, Frame, Machine, Problem, Result1, World};
+use crate::{start, At, Coverage, Failure, Frame, Machine, Problem, Result1, World};
 
 /// How a call which the runner made ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +34,18 @@ pub struct Called {
 /// after the main entry point was (HRPGRHPROG03 of Visual COBOL 11.0). Its WORKING-STORAGE stays
 /// as the calls before left it.
 pub fn run_entries<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str]) -> Called {
+    entries_run(programs, world, entries, None)
+}
+
+/// As [`run_entries`], counting coverage in all the calls, added to what `coverage` has, as
+/// [`run_counted`](crate::run_counted) does for a run. The programs have to be lowered with
+/// [`coverage`](cobaltite_ir::Options::coverage).
+pub fn run_entries_counted<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str], coverage: &'a mut Coverage) -> Called {
+    coverage.fit(programs);
+    entries_run(programs, world, entries, Some(coverage))
+}
+
+fn entries_run<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str], coverage: Option<&'a mut Coverage>) -> Called {
     let mut called = Called { came: Vec::new(), failure: None, asserted: Vec::new() };
     let mut m = match start(programs, world) {
         Ok(m) => m,
@@ -42,6 +54,7 @@ pub fn run_entries<'a>(programs: &'a [Program], world: World<'a>, entries: &[&st
             return called;
         }
     };
+    m.coverage = coverage;
     m.unit_test = true;
     let mut result = m.run();
     for name in entries.iter().map(Some).chain([None]) {
