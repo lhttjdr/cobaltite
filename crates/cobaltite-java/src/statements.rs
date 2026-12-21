@@ -502,7 +502,7 @@ impl<'a> Translator<'a> {
 
     /// The elementary items in a group, with their sizes. False if one of them
     /// has OCCURS or REDEFINES, or is in one which has.
-    fn elementary_in(&self, item: ItemId, out: &mut Vec<(ItemId, usize)>) -> bool {
+    pub(crate) fn elementary_in(&self, item: ItemId, out: &mut Vec<(ItemId, usize)>) -> bool {
         let i = &self.program.items[item];
         let Some(l) = i.layout else { return false };
         if l.occurrences != 1 || i.redefines.is_some() {

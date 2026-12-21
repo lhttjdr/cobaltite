@@ -275,9 +275,10 @@ pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
     Some((kind, max))
 }
 
-/// The picture to show a number with.
-pub(crate) fn shown(n: &Number, size: usize) -> String {
-    let digits = match (n.repr, size) {
+/// The digits which DISPLAY shows of a number: those of its field, or those
+/// which fit in its bytes for COMP-5.
+fn shown_digits(n: &Number, size: usize) -> u32 {
+    match (n.repr, size) {
         (Repr::Native { .. }, 1) => 3,
         (Repr::Native { .. }, 2) => 5,
         (Repr::Native { .. }, 4) => 10,
@@ -285,12 +286,32 @@ pub(crate) fn shown(n: &Number, size: usize) -> String {
         // As `Number::all_digits`: COMP-5 and COMP-X which wrap keep all their bytes.
         (Repr::Wrapped { .. }, size) => Number::digits_of_bytes(size),
         _ => n.digits,
-    };
-    let nines = |n: u32| if n > 3 { format!("9({n})") } else { "9".repeat(n as usize) };
+    }
+}
+
+fn nines(n: u32) -> String {
+    if n > 3 { format!("9({n})") } else { "9".repeat(n as usize) }
+}
+
+/// The picture to show a number with.
+pub(crate) fn shown(n: &Number, size: usize) -> String {
+    let digits = shown_digits(n, size);
     let scale = n.scale as u32;
     let sign = if n.signed { "S" } else { "" };
     let point = if scale > 0 { "V" } else { "" };
     format!("{sign}{}{point}{}", nines(digits - scale), nines(scale))
+}
+
+/// The picture to show a number with `P` in its PICTURE with: the digits which
+/// its field holds, and the zeros which `P` stands for, or the point before
+/// them (`-990` for `S99P`, `.0012` for `PP99`).
+pub(crate) fn shown_scaled(n: &Number, size: usize) -> String {
+    let digits = shown_digits(n, size);
+    let sign = if n.signed { "S" } else { "" };
+    match n.scale {
+        ..0 => format!("{sign}{}", nines(digits + n.scale.unsigned_abs())),
+        _ => format!("{sign}{}V{}", nines(digits.saturating_sub(n.scale as u32)), nines(n.scale as u32)),
+    }
 }
 
 /// The decimals which are enough for all digits of a quotient, if that is

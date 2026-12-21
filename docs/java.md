@@ -589,8 +589,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 - **MOVE to several items** takes what is moved again for each of them. It is refused
   if setting one of them can change that.
 - **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
-  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. With an item after
-  `BY` it is the `MOVE`s of the IR.
+  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. A group with
+  `OCCURS` or `REDEFINES` in it is in bytes for this (`find_areas`): the IR has the bytes of all occurrences, and
+  none of the items which redefine others. With an item after `BY` it is the `MOVE`s of the IR.
 - **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
   `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
 - **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
@@ -611,8 +612,14 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   `String.replace`, `Cobol.count` and the like where no phrase takes something
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
 - **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
-  (`inspected`). `REPLACING` and `CONVERTING` in such a number are refused, as for IBM a negative number keeps
-  its sign there also when it becomes zero, which a Java number cannot have.
+  (`inspected`). `REPLACING` and `CONVERTING` in such a number (only zoned ones are allowed) change its digits
+  and keep its sign, also when it becomes zero, as `Number::put_characters` does; a character which is not a
+  digit ends the program. A Java number has no negative zero, so the number keeps its characters: it is in a
+  `Cobol.Area` (`items_with_any_characters`), and `Cobol.fieldDigits` and `Cobol.putDigits` read and set them.
+- **Numbers with `P` in their picture**: `DISPLAY` shows their digits with the zeros which `P` stands for, or
+  the point before them, as `display` in `moves.rs` of the runtime (`Cobol.showScaled`). `MOVE` of an edited
+  item with `P` to a number takes the number which it shows, with the zeros of `P` (`Cobol.deEdit` with a
+  negative scale).
 - **Counters and pointers** which get too large end the program, with
   `Cobol.counted`.
 

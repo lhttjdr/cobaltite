@@ -7,9 +7,9 @@ use cobaltite_ir::{Expression, Field, Input, Operand, Operation, Phrase, Place, 
 use cobaltite_runtime::text::{self, Search};
 use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
-use crate::areas::assigned;
+use crate::areas::{assigned, characters_setter};
 use crate::data::{operand, place};
-use crate::numbers::{power, Num, Type, ADDITIVE, PRIMARY};
+use crate::numbers::{power, storage, Num, Type, ADDITIVE, PRIMARY};
 use crate::places::number_of;
 use crate::statements::Reach;
 use crate::syntax::{body, unsupported, Result};
@@ -351,6 +351,9 @@ impl Translator<'_> {
             _ => None,
         };
         let Some((p, n)) = signed else { return self.characters(o, size) };
+        if let Some((text, _, picture)) = self.signed_field(p)? {
+            return Ok(Text::known(format!("Cobol.fieldDigits({text}, {picture})"), n.digits as usize));
+        }
         if n.scale != 0 || !matches!(n.repr, Repr::Zoned(_)) {
             return self.no(format!("the characters of the number {}", p.name));
         }
@@ -358,12 +361,24 @@ impl Translator<'_> {
         Ok(Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize))
     }
 
+    /// Of a zoned number with a sign, whose field has its characters: the code
+    /// which gets them, the start of the code which sets them, and its picture.
+    fn signed_field(&mut self, p: &Place) -> Result<Option<(String, String, String)>> {
+        let Some(n) = number_of(p).filter(|n| n.signed && matches!(n.repr, Repr::Zoned(_)) && p.part.is_none()) else { return Ok(None) };
+        let path = self.path(p)?;
+        let Some(text) = self.tested_text(p, &path) else { return Ok(None) };
+        let found = characters_setter(&path).zip(crate::stored::picture(&storage(n)));
+        Ok(found.map(|(setter, picture)| (text.full, setter, picture)))
+    }
+
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
-            // Its digits are counted, and are its value, but which characters they become is
-            // not: for IBM a negative number keeps its sign, also if it becomes zero.
+            // Its digits change, and its sign stays, also if it becomes zero: so its field has its
+            // characters (`Translator::items_with_any_characters`).
             if let Some(p) = changed(o).filter(|p| matches!(&*p.kind, Kind::Number(n) if n.signed)) {
-                return self.no(format!("REPLACING or CONVERTING in {}, which has a sign", p.name));
+                if self.signed_field(p)?.is_none() {
+                    return self.no(format!("REPLACING or CONVERTING in {}, which has a sign and is not zoned", p.name));
+                }
             }
             match o {
                 Operation::Tally { item, phrases } => self.tally(item, phrases)?,
@@ -494,7 +509,9 @@ impl Translator<'_> {
     /// Writes the statement which puts a text back into the item it is from.
     fn put_back(&mut self, code: String, can_end_with_space: bool, item: &Place, size: usize) -> Result<()> {
         self.note_numbers(item);
-        let line = if item.part.is_some() || item.cut.is_some() {
+        let line = if let Some((text, setter, picture)) = self.signed_field(item)? {
+            format!("{setter}Cobol.putDigits({text}, {code}, {picture}, {}))", quoted(item.name.as_bytes()))
+        } else if item.part.is_some() || item.cut.is_some() {
             self.moved_text(Text::known(code, size), item)?
         } else if can_end_with_space && !self.is_group(item) && number_of(item).is_none() {
             self.put_bytes(item, &format!("Cobol.strip({code})"))?

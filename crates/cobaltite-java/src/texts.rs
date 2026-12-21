@@ -5,7 +5,7 @@ use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, 
 
 use crate::areas::assigned;
 use crate::data::description_of;
-use crate::numbers::{field_type, floating_constant, power, shown, Num, Type, PRIMARY, UNARY};
+use crate::numbers::{field_type, floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
 use crate::stored::Format;
@@ -285,15 +285,18 @@ impl Translator<'_> {
         let Kind::Edited(e) = &*from.kind else { unreachable!("an edited item") };
         let picture = from.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref());
         let Some((digits, scale)) = picture.map(|p| (p.digits, p.scale)) else { return self.no(format!("the PICTURE of {}", from.name)) };
-        let Ok(decimals) = u32::try_from(scale) else {
-            return self.no(format!("MOVE of the edited {}, which has P in its picture, to a number", from.name));
-        };
         if floating_of(to).is_some() {
             return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
         }
         let text = self.text_of(from)?.full;
         let code = format!("Cobol.deEdit({text}, {}, {scale})", quoted(e.symbol_codes().as_bytes()));
-        let value = Num::new(code, PRIMARY, Type::Big, power(digits) - 1, decimals, true);
+        // With P at its end the number which it shows is its digits times 10^-scale, which
+        // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of
+        // the interpreter; as an integer it has the zeros which P stands for.
+        let value = match scale < 0 {
+            true => Num::new(format!("{code}.setScale(0)"), PRIMARY, Type::Big, (power(digits) - 1).saturating_mul(power(scale.unsigned_abs())), 0, true),
+            false => Num::new(code, PRIMARY, Type::Big, power(digits) - 1, scale as u32, true),
+        };
         let target = self.path(to)?;
         if number_of(to).is_none() {
             return Ok(assigned(&target, &self.edited(value, to)));
@@ -598,17 +601,41 @@ impl Translator<'_> {
         if let Some(value) = unsupported {
             return self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", value));
         }
-        if let Some(field) = self.shown_field(n, p)? {
+        // Of a number with P its field has only the digits: that is what DISPLAY shows.
+        let stored = storage(*n);
+        if let Some(field) = self.shown_field(&stored, p)? {
             return Ok(field.replacen("showField", "displayField", 1));
         }
-        if field_type(n, p.size).is_none() {
+        if field_type(&stored, p.size).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
         }
         let path = self.path(p)?;
-        Ok(match n.repr {
-            Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(n).expect("has a type")),
-            _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(n, p.size)),
+        Ok(match stored.repr {
+            Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(&stored).expect("has a type")),
+            _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(&stored, p.size)),
         })
+    }
+
+    /// What DISPLAY shows of a number with P in its picture, which can be read
+    /// (run.display-numbers = "readable"): its digits, with the zeros which P
+    /// stands for or the point before them, as the interpreter shows it
+    /// (`display` in moves.rs of cobaltite-runtime). A zoned field which is no
+    /// number is shown as it is.
+    fn shown_scaled(&mut self, n: &Number, p: &Place) -> Result<String> {
+        let stored = storage(*n);
+        if field_type(&stored, p.size).is_none() {
+            return self.no(format!("the PICTURE of {}", p.name));
+        }
+        let mut picture = crate::numbers::shown_scaled(n, p.size);
+        if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) {
+            picture = picture.replace('S', "") + "+";
+        }
+        let path = self.path(p)?;
+        if let Some(text) = self.tested_text(p, &path).filter(|_| matches!(n.repr, Repr::Zoned(_))) {
+            let Some(digits) = crate::stored::picture(&stored) else { return self.no(format!("the PICTURE of {}", p.name)) };
+            return Ok(format!("Cobol.showScaledField({}, {digits}, \"{picture}\", {})", text.full, n.scale));
+        }
+        Ok(format!("Cobol.showScaled({path}, \"{picture}\", {})", n.scale))
     }
 
     /// What DISPLAY shows of a number for Micro Focus (run.display-numbers = "micro-focus"):
@@ -660,6 +687,7 @@ impl Translator<'_> {
                 self.no(format!("DISPLAY of {}, which has decimals, with DECIMAL-POINT IS COMMA", p.name))
             }
             Operand::Item(p) => match number_of(p) {
+                Some(n) if is_scaled(&n) && style(&self.ir.rules) == Style::Readable => self.shown_scaled(&n, p),
                 Some(n) if matches!(n.repr, Repr::Integer { .. }) && self.with_decimals(p).is_some() => {
                     let described = self.with_decimals(p).expect("has them");
                     if field_type(&described, p.size).is_none() {
