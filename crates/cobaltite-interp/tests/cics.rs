@@ -629,9 +629,12 @@ fn entry_sequenced_files() {
 /// application in the record identification field specified in the RIDFLD option", and no page
 /// tells how VSAM counts it (dfhp4_write, CICS TS 5.3 SC34-7402-00 and 6.x). XRBA for a file which
 /// is not extended is INVREQ 59; RBA for a key-sequenced file is refused, as the page says only
-/// what it does in RLS mode (INVREQ 51). No page tells what becomes of the address of a record
-/// which is rolled back, so that is refused. Enterprise Developer 11.0 fully supports RBA and XRBA
-/// of WRITE (HRRHCAPIAW0X).
+/// what it does in RLS mode (INVREQ 51). SYNCPOINT ROLLBACK of such a record is refused: "CICS
+/// cannot remove new records added by the unit of work"; the global user exit XFCLDEL of the site
+/// may flag it as deleted, and without one "CICS handles the unit of work as backout-failed"
+/// (Recovery and Restart Guide 5.3, SC34-7424-00, "BDAM files and VSAM ESDS files", p.18), neither
+/// of which a description tells. Enterprise Developer 11.0 fully supports RBA and XRBA of WRITE
+/// (HRRHCAPIAW0X).
 #[test]
 fn write_to_entry_sequenced_files() {
     let toml = "[cics]\n[[cics.files]]\nname = 'LOG'\nentry-sequenced = true\nrecord-length = 5\n\
