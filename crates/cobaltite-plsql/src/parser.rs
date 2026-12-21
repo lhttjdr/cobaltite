@@ -428,7 +428,9 @@ impl<'v> Parser<'v> {
             let element = self.data_type()?;
             let not_null = self.not_null()?;
             TypeDefinition::Varray { limit: Size { text: n, at: t.at }, element, not_null, at }
-        } else if self.eat_word("TABLE") {
+        } else if self.is_word("TABLE") {
+            let at = self.peek().at;
+            self.word("TABLE")?;
             self.word("OF")?;
             let element = self.data_type()?;
             let not_null = self.not_null()?;
@@ -438,7 +440,7 @@ impl<'v> Parser<'v> {
             } else {
                 None
             };
-            TypeDefinition::Table { element, not_null, index }
+            TypeDefinition::Table { element, not_null, index, at }
         } else if self.is_word("REF") {
             let at = self.peek().at;
             self.word("REF")?;
@@ -1104,6 +1106,7 @@ impl<'v> Parser<'v> {
         self.word("FORALL")?;
         let index = self.name()?;
         self.word("IN")?;
+        let at = self.peek().at;
         let bounds = if self.eat_word("INDICES") {
             self.word("OF")?;
             let collection = self.dotted()?;
@@ -1115,10 +1118,10 @@ impl<'v> Parser<'v> {
             } else {
                 (None, None)
             };
-            ForallBounds::IndicesOf { collection, low, high }
+            ForallBounds::IndicesOf { collection, low, high, at }
         } else if self.eat_word("VALUES") {
             self.word("OF")?;
-            ForallBounds::ValuesOf { collection: self.dotted()? }
+            ForallBounds::ValuesOf { collection: self.dotted()?, at }
         } else {
             let low = self.additive()?;
             self.symbol("..")?;

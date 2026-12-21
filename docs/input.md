@@ -1628,9 +1628,10 @@ it goes to the answers of the description of the input; a statement without an a
   ([evidence.md](evidence.md#plsql-static-sql)).
 - FORALL (LR 23, ch. 13, "FORALL Statement"): INSERT, UPDATE, DELETE or MERGE runs for each
   index; the iteration variable may appear in the DML statement only as the subscript of a
-  collection, `a(i)`, which is bound as an array (elsewhere it is PLS-00430 at it and PLS-00435 at
-  the statement; none is PLS-00435 alone). The bounds are `low .. high`, `INDICES OF` a collection
-  [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
+  collection, `a(i)`, or a field of its record element, `a(i).f`, which is bound as an array
+  (elsewhere it is PLS-00430 at it and PLS-00435 at the statement; none is PLS-00435 alone). The
+  bounds are `low .. high`, `INDICES OF` a collection [BETWEEN], or `VALUES OF` a collection of
+  PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
   iterations; an error stops it, keeping the rows of the iterations before and not running those
   after. SQL%BULK_ROWCOUNT(i) gives the rows of the iteration with index i of the last FORALL
   (ORA-06532 outside its bounds, ORA-06531 before any FORALL).
@@ -1643,8 +1644,19 @@ it goes to the answers of the description of the input; a statement without an a
     SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS stay as they were. `VALUES OF` an empty collection
     runs no iteration: SQL%ROWCOUNT is 0, SQL%FOUND FALSE, and SQL%BULK_ROWCOUNT and
     SQL%BULK_EXCEPTIONS are empty.
-  - RETURNING INTO in the FORALL statement, and INDICES OF a collection of other kinds than those
-    here, are refused ([evidence.md](evidence.md#plsql-static-sql)).
+  - INDICES OF and VALUES OF (LR 23, ch. 14, "FORALL Statement", 14-106 and 14-107): each error
+    is followed by `PL/SQL: Statement ignored` at the keyword INDICES or VALUES, and the DML
+    statement is not checked. A name which is not declared is PLS-00201 at it; a variable which
+    is no collection, or an associative array indexed by VARCHAR2, is PLS-00668 at it. VALUES OF
+    also takes no varray of any element: PLS-00707 at VARRAY of its type; and no collection whose
+    element is other than PLS_INTEGER, BINARY_INTEGER or one of their subtypes: PLS-00667 at
+    TABLE of its type.
+  - An element which the collection does not have, of any kind (no key, a deleted element, past
+    the end, index 0 of a varray, a collection not initialized), is ORA-22160 "element at index
+    [i] does not exist" at its iteration: SQL%ROWCOUNT is the rows of the iterations before it.
+    A NULL value of `VALUES OF` is ORA-22160 "element at index [null] does not exist" at its
+    iteration in the same way; `SAVE EXCEPTIONS` saves both as any other error.
+  - RETURNING INTO in the FORALL statement is refused ([evidence.md](evidence.md#plsql-static-sql)).
 - WHERE CURRENT OF in UPDATE and DELETE (LR 23, ch. 14, "UPDATE Statement Extensions", "DELETE
   Statement Extension"; ch. 7, 7-53, "SELECT FOR UPDATE and FOR UPDATE Cursors"): the cursor must
   be an explicit cursor declared with FOR UPDATE, and the statement changes the row which its last

@@ -678,7 +678,12 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - FORALL の前は SQL%BULK_EXCEPTIONS.COUNT も `(i)` も ORA-06531、添字 0 や COUNT より大きい添字は ORA-06532、NULL の添字は ORA-06502 "NULL index table key value" です。
   - 下界が上界より大きい範囲（`FORALL i IN 5 .. 1`、または INDICES OF ... BETWEEN）は何もしません：SQL%ROWCOUNT、SQL%FOUND、SQL%BULK_ROWCOUNT、SQL%BULK_EXCEPTIONS はそのままです（実測：前に更新した行は残り、SQL%BULK_ROWCOUNT(1) は ORA-06531 のまま）。
   - 空のコレクションの VALUES OF は反復しません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE、SQL%BULK_ROWCOUNT は空（添字は ORA-06532）、SQL%BULK_EXCEPTIONS.COUNT は 0 です。
-  - 拒否するもの：DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）、ここに挙げた以外の種類のコレクションの INDICES OF。
+  - **FORALL ... INDICES OF と VALUES OF**（LR 23 第 14 章 FORALL Statement、14-106 と 14-107。2026-12-21 に Oracle Free 23.26.4 で実測）。ケースは forall.toml にあります。
+    - コンパイル時、各エラーの後にはキーワード INDICES または VALUES の位置に `PL/SQL: Statement ignored` が付き、DML 文は検査されません（PLS-00435 は出ません）：宣言されていない名前は名前の位置で PLS-00201、コレクションでない変数や VARCHAR2 で索引付けした連想配列は名前の位置で PLS-00668 `Type of expression should be a collection type` です。
+    - VALUES OF：どの要素の VARRAY も型の VARRAY の位置で PLS-00707 `unsupported construct or internal error [2645]`、要素が PLS_INTEGER、BINARY_INTEGER またはその副型（NUMBER、INTEGER、レコード）でないコレクションは型の TABLE の位置で PLS-00667 `Element type of associative array should be pls_integer or binary_integer` です。BINARY_INTEGER、NATURAL、SIMPLE_INTEGER、POSITIVE は使えます。
+    - INDICES OF はレコードの要素の連想配列（DML 文では `a(i).n` を使えます）、疎なネスト表、BETWEEN 付きの VARRAY を受け付けます。VALUES OF は疎な PLS_INTEGER のネスト表で削除された要素を飛ばします。
+    - コレクションにない要素（連想配列にそのキーがない、削除された要素、末尾を超える、VARRAY の添字 0、初期化されていないコレクション）はその反復の位置で ORA-22160 `element at index [i] does not exist` です：SQL%ROWCOUNT はそれまでの反復の行数です（1、1、2、0、0）。VALUES OF の NULL の値はそれまでの反復の後に ORA-22160 `element at index [null] does not exist` です（SQL%ROWCOUNT は 1）。SAVE EXCEPTIONS ではどちらも保存されます：ORA-24381、SQL%ROWCOUNT 2、ERROR_INDEX 2、ERROR_CODE 22160。
+  - 拒否するもの：DML 文の中の RETURNING INTO（Oracle はスカラーのターゲットに ORA-01422 DML Returning: Too many rows を返す）。
 - **WHERE CURRENT OF**（LR 23 第 14 章 UPDATE Statement Extensions、DELETE Statement Extension、第 7 章 7-53、SELECT FOR UPDATE and FOR UPDATE Cursors、SQL Language Reference 23、SELECT、FOR UPDATE Clause。Oracle Free 23.26.4 で実測）。ケースは cursors.toml と tests/sessions.rs にあります。
   - UPDATE と DELETE は、FOR UPDATE で宣言した明示カーソルの最後の FETCH が取った行を変更し、SQL%ROWCOUNT は 1 です。次の FETCH で次の行に移り、再び FETCH しなくても同じ行を変更し、COMMIT や ROLLBACK の後でも現在の行を変更します。
   - FETCH の前、または行を取らなかった FETCH の後は ORA-01410 `The ROWID is invalid.`、開いていないか閉じたカーソルは ORA-01001 `cursor number is invalid or does not exist` で、どちらも文の ORA-06512 の行を伴います。

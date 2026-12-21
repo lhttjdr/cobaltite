@@ -868,19 +868,21 @@ enum Slot {
     Element { name: String, index: Expr },
     /// An element `coll(i)` of a collection indexed by the index of the FORALL statement which
     /// this DML statement belongs to (LR 23, ch. 13, "FORALL Statement").
-    ForallElement { collection: Vec<Name>, index: String },
+    ForallElement { collection: Vec<Name>, index: String, fields: Vec<Name> },
     /// The ROWID of the row which the last FETCH of the cursor of WHERE CURRENT OF got.
     CursorRowid { cursor: Vec<Name> },
 }
 
 /// `coll(i)` in the DML statement of a FORALL: its tokens, from the name of the collection
-/// through the closing parenthesis, and the name of the collection.
+/// through the closing parenthesis or the last field, the name of the collection, and the fields
+/// after the parenthesis of an element which is a record, `coll(i).f`.
 #[derive(Clone, Debug)]
 struct ForallElement {
     start: usize,
     end: usize,
     collection: Vec<Name>,
     index: String,
+    fields: Vec<Name>,
 }
 
 /// A statement of SQL as the compilation resolved it: the text for the database, the text as it
@@ -973,7 +975,7 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: 
         }
         if database {
             if let Some(e) = elements.iter().find(|e| e.start == i) {
-                slots.push(Slot::ForallElement { collection: e.collection.clone(), index: e.index.clone() });
+                slots.push(Slot::ForallElement { collection: e.collection.clone(), index: e.index.clone(), fields: e.fields.clone() });
                 out.push_str(&format!(":{}", slots.len()));
                 i = e.end;
                 continue;
@@ -3323,10 +3325,24 @@ impl<'a> Checker<'_, '_, 'a> {
                     if !after_dot && base.text != index.text && is_sym(i + 1, "(") {
                         if let Some(idx) = word_at(i + 2) {
                             if idx.text == index.text && is_sym(i + 3, ")") {
-                                let is_coll = self.m.find(std::slice::from_ref(&base)).is_some_and(|p| matches!(self.m.variable(p).data_type, Type::Collection(_)));
-                                if is_coll {
-                                    elements.push(ForallElement { start: i, end: i + 4, collection: vec![base], index: index.text.clone() });
-                                    i += 4;
+                                let element = self.m.find(std::slice::from_ref(&base)).and_then(|p| match &self.m.variable(p).data_type {
+                                    Type::Collection(c) => Some(c.element.clone()),
+                                    _ => None,
+                                });
+                                if let Some(element) = element {
+                                    // A field of an element which is a record, `coll(i).f` (measured
+                                    // on Oracle Free 23.26.4: INSERT ... VALUES (a(i).n, ...)).
+                                    let mut end = i + 4;
+                                    let mut fields = Vec::new();
+                                    if matches!(element, Type::Record(_)) {
+                                        while is_sym(end, ".") {
+                                            let Some(f) = word_at(end + 1) else { break };
+                                            fields.push(f);
+                                            end += 2;
+                                        }
+                                    }
+                                    elements.push(ForallElement { start: i, end, collection: vec![base], index: index.text.clone(), fields });
+                                    i = end;
                                     continue;
                                 }
                             }
@@ -3810,24 +3826,47 @@ impl<'a> Checker<'_, '_, 'a> {
         false
     }
 
-    /// The collection of FORALL ... INDICES OF or VALUES OF: declared, and a collection.
-    fn forall_collection(&mut self, collection: &[Name], ignored: &Then) {
-        match self.m.find(collection) {
-            None => self.errors.push(Compiled {
-                at: collection[0].at,
-                pls: 201,
-                message: format!("identifier '{}' must be declared", collection[0].text),
-                then: ignored.clone(),
-            }),
-            Some(p) => {
-                if !matches!(self.m.variable(p).data_type, Type::Collection(_)) {
-                    self.refuse(format!(
-                        "FORALL INDICES OF or VALUES OF a variable which is no collection (line {}, column {})",
-                        collection[0].at.line, collection[0].at.column
-                    ));
-                }
+    /// The collection of FORALL ... INDICES OF or VALUES OF (`values`), whose keyword is at
+    /// `keyword` (LR 23, ch. 14, "FORALL Statement", 14-106 and 14-107). Measured on Oracle Free
+    /// 23.26.4, each error is followed by "Statement ignored" at INDICES or VALUES: a name which
+    /// is not declared is PLS-00201 at it; a variable which is no collection, or an associative
+    /// array indexed by VARCHAR2, is PLS-00668 at it; for VALUES OF, a varray of any element is
+    /// PLS-00707 and a collection whose element is no PLS_INTEGER, BINARY_INTEGER or one of their
+    /// subtypes (NUMBER, INTEGER, a record) is PLS-00667, both at TABLE or VARRAY of its type.
+    /// The statement is then ignored and its DML statement not checked (measured: no PLS-00435
+    /// of one without an element indexed by the index). False after an error.
+    fn forall_collection(&mut self, collection: &[Name], values: bool, keyword: Pos) -> bool {
+        let then = Then::StatementIgnored(keyword);
+        let Some(p) = self.m.find(collection) else {
+            let message = format!("identifier '{}' must be declared", collection[0].text);
+            self.errors.push(Compiled { at: collection[0].at, pls: 201, message, then });
+            return false;
+        };
+        let c = match &self.m.variable(p).data_type {
+            Type::Collection(c) if !matches!(c.kind, CollectionKind::Associative { by_text: Some(_) }) => c.clone(),
+            _ => {
+                let message = "Type of expression should be a collection type".into();
+                self.errors.push(Compiled { at: collection[0].at, pls: 668, message, then });
+                return false;
             }
+        };
+        if !values {
+            return true;
         }
+        let bad = match (&c.kind, &c.element) {
+            (CollectionKind::Varray { .. }, _) => Some((707, "unsupported construct or internal error [2645]")),
+            (_, Type::Integer { .. }) => None,
+            _ => Some((667, "Element type of associative array should be pls_integer or binary_integer")),
+        };
+        if let Some((pls, message)) = bad {
+            if c.defined == Pos::default() {
+                self.refuse(format!("FORALL VALUES OF a collection of the type {}, which Oracle defines", c.name));
+                return false;
+            }
+            self.errors.push(Compiled { at: c.defined, pls, message: message.into(), then });
+            return false;
+        }
+        true
     }
 
     /// The targets of RETURNING ... INTO: their types, and the kind of each value the database
@@ -4541,8 +4580,10 @@ impl<'a> Checker<'_, '_, 'a> {
                             }
                         }
                     }
-                    ForallBounds::IndicesOf { collection, low, high } => {
-                        self.forall_collection(collection, &ignored);
+                    ForallBounds::IndicesOf { collection, low, high, at } => {
+                        if !self.forall_collection(collection, false, *at) {
+                            return;
+                        }
                         for bound in [low, high].into_iter().flatten() {
                             if self.operand(bound, s.at) && family_of(self.m, bound) == Some(Family::Boolean) {
                                 let message = "The type of the iterand is not compatible with an iteration control.".into();
@@ -4550,7 +4591,11 @@ impl<'a> Checker<'_, '_, 'a> {
                             }
                         }
                     }
-                    ForallBounds::ValuesOf { collection } => self.forall_collection(collection, &ignored),
+                    ForallBounds::ValuesOf { collection, at } => {
+                        if !self.forall_collection(collection, true, *at) {
+                            return;
+                        }
+                    }
                 }
                 if dml.returning.is_some() {
                     self.refuse("FORALL whose DML statement has RETURNING INTO, which Oracle Database Free 23.26.4 gives as ORA-01422 DML Returning: Too many rows for a scalar target (measured), and whose bulk form is not done".into());
@@ -5868,16 +5913,41 @@ impl Machine<'_> {
                     };
                     (format!("{name}({})", target_text(index)), ty, self.value(&e)?)
                 }
-                Slot::ForallElement { collection, index } => {
+                // An element which the collection does not have, of any kind, deleted, past its
+                // end or of a collection not initialized, is ORA-22160 with its index (measured
+                // on Oracle Free 23.26.4; for a varray, index 0 too).
+                Slot::ForallElement { collection, index, fields } => {
                     let p = self.find(collection).ok_or_else(|| Stop::Refused("a collection of FORALL which is not declared".into()))?;
-                    let ty = match &self.variable(p).data_type {
-                        Type::Collection(c) => c.element.clone(),
-                        _ => return Err(not_yet("FORALL of a variable which is no collection")),
-                    };
-                    let base = Expr { kind: ExprKind::Name(collection.clone()), at: Pos::default() };
+                    if !matches!(self.variable(p).data_type, Type::Collection(_)) {
+                        return Err(not_yet("FORALL of a variable which is no collection"));
+                    }
                     let idx = Expr { kind: ExprKind::Name(vec![Name { text: index.clone(), at: Pos::default() }]), at: Pos::default() };
-                    let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![idx] }, at: Pos::default() };
-                    let name = format!("{}({})", collection.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), index);
+                    let Value::Integer(i, _) = self.value(&idx)? else {
+                        return Err(Stop::Refused("an index of FORALL which is no integer".into()));
+                    };
+                    let present = match &self.variable(p).value {
+                        Value::Collection(Collection::Array(arr)) => i >= 1 && arr.get(i as usize - 1).is_some_and(|e| e.is_some()),
+                        Value::Collection(Collection::ByInteger(map)) => map.contains_key(&i),
+                        Value::Null => false,
+                        _ => return Err(not_yet("FORALL of an element of a collection of this kind")),
+                    };
+                    if !present {
+                        return Err(raised(22160, &format!("ORA-22160: element at index [{i}] does not exist"), Pos::default()));
+                    }
+                    let base = Expr { kind: ExprKind::Name(collection.clone()), at: Pos::default() };
+                    let mut e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![idx] }, at: Pos::default() };
+                    for f in fields {
+                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name: f.clone() }, at: Pos::default() };
+                    }
+                    let ty = match self.designate(&e) {
+                        Some(composite::Designated::Path(p)) => p.data_type().clone(),
+                        _ => return Err(not_yet("this element of a collection in the DML statement of FORALL")),
+                    };
+                    let mut name = format!("{}({})", collection.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), index);
+                    for f in fields {
+                        name.push('.');
+                        name.push_str(&f.text);
+                    }
                     (name, ty, self.value(&e)?)
                 }
                 // WHERE CURRENT OF: the ROWID of the last row which FETCH got (measured: before a
@@ -7567,16 +7637,18 @@ impl Machine<'_> {
                 // at all (SQL%ROWCOUNT, SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS stay as they
                 // were); an empty collection of VALUES OF or INDICES OF runs no iteration, sets
                 // SQL%ROWCOUNT 0 and makes the two collections empty.
-                let (indexes, touch): (Vec<i32>, bool) = match bounds {
+                // A NULL value of VALUES OF is `None`: ORA-22160 at its iteration, after the ones
+                // before it ran (measured; with SAVE EXCEPTIONS it is saved as any other error).
+                let (indexes, touch): (Vec<Option<i32>>, bool) = match bounds {
                     ForallBounds::Range { low, high } => {
                         let (low, high) = (self.forall_bound(low)?, self.forall_bound(high)?);
                         if low > high {
                             (Vec::new(), false)
                         } else {
-                            ((low..=high).collect(), true)
+                            ((low..=high).map(Some).collect(), true)
                         }
                     }
-                    ForallBounds::IndicesOf { collection, low, high } => {
+                    ForallBounds::IndicesOf { collection, low, high, .. } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
                         let v = self.variable(p).value.clone();
                         let (lo, hi) = match (low, high) {
@@ -7592,10 +7664,10 @@ impl Machine<'_> {
                                 Value::Null => return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", s.at)),
                                 _ => return Err(not_yet("FORALL INDICES OF a collection of this kind")),
                             };
-                            (keys.into_iter().filter(|k| lo.map_or(true, |l| *k >= l) && hi.map_or(true, |h| *k <= h)).collect(), true)
+                            (keys.into_iter().filter(|k| lo.map_or(true, |l| *k >= l) && hi.map_or(true, |h| *k <= h)).map(Some).collect(), true)
                         }
                     }
-                    ForallBounds::ValuesOf { collection } => {
+                    ForallBounds::ValuesOf { collection, .. } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
                         let v = self.variable(p).value.clone();
                         let values: Vec<Value> = match v {
@@ -7610,7 +7682,8 @@ impl Machine<'_> {
                             let mut out = Vec::with_capacity(values.len());
                             for v in values {
                                 match fitted(v, &pls_integer(), false, s.at)? {
-                                    Value::Integer(i, _) => out.push(i),
+                                    Value::Null => out.push(None),
+                                    Value::Integer(i, _) => out.push(Some(i)),
                                     _ => return Err(not_yet("a value of FORALL ... VALUES OF which is no integer")),
                                 }
                             }
@@ -7630,12 +7703,18 @@ impl Machine<'_> {
                 let mut done = Ok(());
                 for i in indexes {
                     ordinal += 1;
-                    self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i, false);
-                    match self.sql(dml, s.at) {
+                    let ran = match i {
+                        Some(i) => {
+                            self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i, false);
+                            self.sql(dml, s.at)
+                        }
+                        None => Err(raised(22160, "ORA-22160: element at index [null] does not exist", s.at)),
+                    };
+                    match ran {
                         Ok(()) => {
                             let n = self.rowcount.unwrap_or(0);
                             total += n;
-                            bulk.insert(i, n);
+                            bulk.extend(i.map(|i| (i, n)));
                         }
                         Err(e) => {
                             // With SAVE EXCEPTIONS an exception is saved and the iterations go on;
@@ -7646,7 +7725,7 @@ impl Machine<'_> {
                             if *save_exceptions {
                                 if let Stop::Raised(r) = &e {
                                     exceptions.push((ordinal, r.code.abs()));
-                                    bulk.insert(i, 0);
+                                    bulk.extend(i.map(|i| (i, 0)));
                                     continue;
                                 }
                             }
@@ -8410,6 +8489,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                 kind: CollectionKind::Associative { by_text: None },
                 element,
                 not_null: false,
+                defined: Pos::default(),
             });
             vars.push(Variable {
                 name: format!(":{name}"),

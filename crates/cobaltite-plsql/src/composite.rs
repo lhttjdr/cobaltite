@@ -316,13 +316,13 @@ impl Machine<'_> {
                 }
                 Type::Record(Rc::new(RecordType { id, name: name.text.clone(), fields: out }))
             }
-            TypeDefinition::Table { element, not_null, index } => {
+            TypeDefinition::Table { element, not_null, index, at } => {
                 let kind = match index {
                     None => CollectionKind::NestedTable,
                     Some(i) => CollectionKind::Associative { by_text: index_type(i)? },
                 };
                 let (element, _) = self.declared_type(element)?;
-                Type::Collection(Rc::new(CollectionType { id, name: name.text.clone(), kind, element, not_null: *not_null }))
+                Type::Collection(Rc::new(CollectionType { id, name: name.text.clone(), kind, element, not_null: *not_null, defined: *at }))
             }
             TypeDefinition::Varray { limit, element, not_null, at } => {
                 // From 1 to 2147483647 (LR 23, ch. 14, "Collection Variable Declaration";
@@ -333,7 +333,7 @@ impl Machine<'_> {
                     _ => return Err(not_yet("this limit of a VARRAY")),
                 };
                 let (element, _) = self.declared_type(element)?;
-                Type::Collection(Rc::new(CollectionType { id, name: name.text.clone(), kind: CollectionKind::Varray { limit }, element, not_null: *not_null }))
+                Type::Collection(Rc::new(CollectionType { id, name: name.text.clone(), kind: CollectionKind::Varray { limit }, element, not_null: *not_null, defined: *at }))
             }
             TypeDefinition::RefCursor { return_type, at } => match return_type {
                 None => Type::RefCursor { id, row: None },
