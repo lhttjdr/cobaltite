@@ -32,8 +32,8 @@ pub(super) struct StoredPackage {
 }
 
 impl Stored {
-    pub(super) fn subprogram(&self, name: &str) -> Option<&Subprogram> {
-        self.subprograms.iter().find(|s| s.name.text == name)
+    pub(super) fn subprograms(&self, name: &str) -> Vec<&Subprogram> {
+        self.subprograms.iter().filter(|s| s.name.text == name).collect()
     }
 
     pub(super) fn scope(&mut self) -> u32 {
@@ -45,9 +45,10 @@ impl Stored {
         self.packages.iter().position(|p| p.name == name)
     }
 
-    /// CREATE [OR REPLACE]: a definition of the name replaces the one there was.
+    /// CREATE [OR REPLACE]: a definition of the name replaces the overload of the same
+    /// parameter list, or is new among the overloads of its name.
     pub(super) fn define(&mut self, sub: Subprogram) {
-        if let Some(i) = self.subprograms.iter().position(|s| s.name.text == sub.name.text) {
+        if let Some(i) = self.subprograms.iter().position(|s| s.name.text == sub.name.text && same_signature(s, &sub)) {
             self.subprograms[i] = sub;
         } else {
             self.subprograms.push(sub);
@@ -57,10 +58,8 @@ impl Stored {
     /// DROP PROCEDURE or FUNCTION: `false` if there is no such subprogram, or it is of the other
     /// kind.
     pub(super) fn remove(&mut self, name: &str, function: bool) -> bool {
-        let Some(i) = self.subprograms.iter().position(|s| s.name.text == name && (s.kind == SubprogramKind::Function) == function) else {
-            return false;
-        };
-        self.subprograms.remove(i);
-        true
+        let before = self.subprograms.len();
+        self.subprograms.retain(|s| !(s.name.text == name && (s.kind == SubprogramKind::Function) == function));
+        self.subprograms.len() != before
     }
 }

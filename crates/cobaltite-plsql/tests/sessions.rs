@@ -187,3 +187,69 @@ fn sql_in_stored_subprograms_and_packages() {
     run("BEGIN :1 := PK.R; END;", &mut b, &mut sql, &mut session, &options).unwrap();
     assert_eq!(b[0].value.as_deref(), Some("2"));
 }
+
+/// Overloaded subprograms and packages (LR 23, ch. 8, "Overloading Subprogram Names" and "Overload
+/// Errors"; ch. 9, "Static Subprogram References"; ch. 15, "CREATE PACKAGE BODY Statement"): the
+/// package's overloads, its private ones (PLS-00302 outside), the specification's missing body
+/// (PLS-00323), duplicates (PLS-00305), functions of one parameter list and return types
+/// (PLS-00307), and the overloads of the session's stored subprograms.
+#[test]
+fn overloaded_subprograms_and_packages() {
+    use cobaltite_plsql::create;
+    let options = Options::default();
+    let mut session = Session::default();
+    create(
+        "CREATE OR REPLACE PACKAGE OVP AS R VARCHAR2(20); PROCEDURE P(X NUMBER); PROCEDURE P(X VARCHAR2); FUNCTION F(X NUMBER) RETURN NUMBER; FUNCTION F(X VARCHAR2) RETURN VARCHAR2; END OVP;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    create(
+        "CREATE OR REPLACE PACKAGE BODY OVP AS PROCEDURE P(X NUMBER) IS BEGIN R := 'pnum'; END; PROCEDURE P(X VARCHAR2) IS BEGIN R := 'pstr'; END; FUNCTION F(X NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END; FUNCTION F(X VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'a'; END; PROCEDURE HIDDEN(X NUMBER) IS BEGIN NULL; END; END OVP;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![
+        Bind { value: None, kind: BindKind::Text },
+        Bind { value: None, kind: BindKind::Text },
+        Bind { value: None, kind: BindKind::Number },
+        Bind { value: None, kind: BindKind::Text },
+    ];
+    run("BEGIN OVP.P(1); :1 := OVP.R; OVP.P('a'); :2 := OVP.R; :3 := OVP.F(1); :4 := OVP.F('a'); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b.iter().map(|x| x.value.as_deref()).collect::<Vec<_>>(), vec![Some("pnum"), Some("pstr"), Some("1"), Some("a")]);
+    let mut b = vec![];
+    let e = run("BEGIN OVP.HIDDEN(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00302") && format!("{e:?}").contains("component 'HIDDEN' must be declared"), "{e:?}");
+    // A specification's overload without a body in the body: PLS-00323.
+    create("CREATE OR REPLACE PACKAGE OVP2 AS PROCEDURE P(X NUMBER); PROCEDURE P(X VARCHAR2); END OVP2;", &mut NoSql, &mut session, &options).unwrap();
+    let e = create("CREATE OR REPLACE PACKAGE BODY OVP2 AS PROCEDURE P(X NUMBER) IS BEGIN NULL; END; END OVP2;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00323") && format!("{e:?}").contains("subprogram or cursor 'P' is declared in a package specification and must be defined in the package body"), "{e:?}");
+    // Duplicates of a signature: the specification ends the compilation; the body ignores the item.
+    let e = create("CREATE OR REPLACE PACKAGE OVP3 AS PROCEDURE P(X NUMBER); PROCEDURE P(X NUMBER); END OVP3;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00305") && format!("{e:?}").contains("PLS-00305: previous use of 'P' (at line 1)"), "{e:?}");
+    create("CREATE OR REPLACE PACKAGE OVP4 AS PROCEDURE P(X NUMBER); END OVP4;", &mut NoSql, &mut session, &options).unwrap();
+    let e = create("CREATE OR REPLACE PACKAGE BODY OVP4 AS PROCEDURE P(X NUMBER) IS BEGIN NULL; END; PROCEDURE P(X NUMBER) IS BEGIN NULL; END; END OVP4;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00305") && format!("{e:?}").contains("PL/SQL: Item ignored"), "{e:?}");
+    // Functions which differ only in their return type: PLS-00307 at the call.
+    create("CREATE OR REPLACE PACKAGE OVP5 AS FUNCTION F(X NUMBER) RETURN NUMBER; FUNCTION F(X NUMBER) RETURN VARCHAR2; END OVP5;", &mut NoSql, &mut session, &options).unwrap();
+    create("CREATE OR REPLACE PACKAGE BODY OVP5 AS FUNCTION F(X NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END; FUNCTION F(X NUMBER) RETURN VARCHAR2 IS BEGIN RETURN 'a'; END; END OVP5;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    let e = run("BEGIN :1 := OVP5.F(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00307") && format!("{e:?}").contains("too many declarations of 'F' match this call"), "{e:?}");
+    // Stored subprograms of the session: overloads of different parameter lists; OR REPLACE
+    // replaces the overload of its signature; not OR REPLACE on the same signature is ORA-00955.
+    create("CREATE OR REPLACE PROCEDURE SP(X NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap();
+    create("CREATE OR REPLACE FUNCTION SP(X VARCHAR2) RETURN NUMBER IS BEGIN RETURN 5; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    run("BEGIN SP(1); :1 := SP('a'); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("5"));
+    let e = create("CREATE PROCEDURE SP(X NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("ORA-00955"), "{e:?}");
+    create("CREATE OR REPLACE PROCEDURE SP(X NUMBER, Y NUMBER) IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut none: Vec<Bind> = Vec::new();
+    let e = run("BEGIN SP(1, 2, 3); END;", &mut none, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00306") && format!("{e:?}").contains("wrong number or types of arguments in call to 'SP'"), "{e:?}");
+}

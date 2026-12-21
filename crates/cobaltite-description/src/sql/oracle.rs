@@ -536,9 +536,9 @@ impl Database for Oracle {
     fn returning_plsql(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.connection()?.execute("SAVEPOINT CB_PLSQL_RETURNING", &[]).map_err(failed)?;
         match self.returning(text, binds, into)? {
-            (count, _) if count > 1 => {
+            (count, rows) if count > 1 => {
                 self.connection()?.execute("ROLLBACK TO CB_PLSQL_RETURNING", &[]).map_err(failed)?;
-                Ok((count, Vec::new()))
+                Ok((count, rows))
             }
             other => Ok(other),
         }

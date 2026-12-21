@@ -1497,9 +1497,10 @@ plsql = "interpreter"
 - Static SQL in a block goes the same way, to the database or to the answers (below).
 - Stored procedures, functions and packages (CREATE [OR REPLACE] PROCEDURE, FUNCTION, PACKAGE and
   PACKAGE BODY, and DROP, of Pro\*COBOL 6-16) are kept in the session of the connection: the blocks
-  call them, and CALL of SQL runs one ([evidence.md](evidence.md#plsql-stored)). A stored
-  subprogram or package with a statement of SQL, overloads, NOCOPY and clauses of CREATE other
-  than OR REPLACE and EDITIONABLE are refused.
+  call them, and CALL of SQL runs one; their statements of SQL go as a block's do. Overloads are
+  resolved by the types of the arguments ([evidence.md](evidence.md#plsql-stored),
+  [evidence.md](evidence.md#plsql-overloads)). NOCOPY, AUTHID and clauses of CREATE other than OR
+  REPLACE and EDITIONABLE are refused.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
 - A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).
@@ -1566,6 +1567,36 @@ it goes to the answers of the description of the input; a statement without an a
   are refused ([evidence.md](evidence.md#plsql-static-sql)).
 - Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers and texts
   (a DATE into a text is done).
+
+Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
+Dynamic SQL", ch. 14 "Explicit Cursor Declaration and Definition", "OPEN Statement", "OPEN FOR
+Statement", "FETCH Statement", "CLOSE Statement", "Named Cursor Attribute", "EXECUTE IMMEDIATE
+Statement" and "Cursor FOR LOOP Statement"):
+
+- Explicit cursors: DECLARE with parameters and defaults, OPEN (positional and named arguments),
+  FETCH, CLOSE, `%ISOPEN`, `%FOUND`, `%NOTFOUND` and `%ROWCOUNT`, and `FOR r IN c` loops. A
+  cursor FOR loop over a query in parentheses, `FOR r IN (SELECT ...)`, or over a cursor,
+  describes its columns for the implicit record.
+- Cursor variables: weak `REF CURSOR` types and `SYS_REFCURSOR`, `OPEN cv FOR` a static query or
+  a dynamic string `[USING ...]`, the same attributes, assignment (the cursor is shared) and
+  reopening.
+- Dynamic SQL: `EXECUTE IMMEDIATE` with `INTO`, `USING [IN | OUT | IN OUT]`, `RETURNING INTO`,
+  and a dynamic PL/SQL block; `OPEN cv FOR` a dynamic string; a `SELECT` with no `INTO` never
+  runs. Repeated placeholder names are separate binds in a SQL statement and one bind in a PL/SQL
+  block. Missing or extra arguments are ORA-01008 and ORA-01006; an IN bind at an OUT position or
+  an OUT bind at an IN position is ORA-06536 or ORA-06537; OUT and IN OUT with `INTO` or with
+  `OPEN FOR` a string are PLS-00254. A dynamic DML with `RETURNING INTO` more than one row leaves
+  the first row in its target and raises TOO_MANY_ROWS, whose caught SQLERRM is that of DML
+  Returning.
+- With a database, cursors use real database cursors through `Sql::open`, `fetch`, `close`,
+  `describe` and `execute_returning`; without one, the answers of the description give the rows
+  of a query, and a dynamic statement is matched by its text and placeholders.
+- Refused still: strong `REF CURSOR ... RETURN`, `%ROWTYPE` and FETCH into records, BULK COLLECT,
+  FETCH BULK and OPEN FOR BULK, FORALL, the iterand type of a cursor variable in a FOR loop
+  (`FOR r IN cv` with a weak cursor variable is PLS-00859), and `OPEN cv FOR` a static query with
+  `USING` (which Oracle's SQL parser rejects).
+- Tests: `crates/cobaltite-plsql/tests/cases/cursors.toml`, checked against Oracle Database Free
+  23.26.4, and `cursors_and_dynamic_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql).
 
 Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and

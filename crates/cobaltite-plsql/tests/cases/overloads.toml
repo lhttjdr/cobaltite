@@ -1,0 +1,163 @@
+# Overloaded PROCEDUREs and FUNCTIONs (LR 23, ch. 8, "Overloading Subprogram Names" and "Overload
+# Errors"; ch. 9, "Static Subprogram References"): by the types of the actual arguments, named
+# arguments and defaults, as Oracle AI Database 26ai Free 23.26.4 does (measured 2026-12-21).
+
+[[case]]
+name = "an overload by NUMBER and VARCHAR2"
+manual = "LR 23, ch. 8, Overloading Subprogram Names; measured"
+block = "DECLARE PROCEDURE P(X NUMBER) IS BEGIN :1 := 'num'; END; PROCEDURE P(X VARCHAR2) IS BEGIN :2 := 'str'; END; BEGIN P(1); P('a'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "num" }, { value = "str" }]
+
+[[case]]
+name = "an overload by PLS_INTEGER and NUMBER"
+manual = "LR 23, ch. 8, Overloading Subprogram Names; measured"
+block = "DECLARE PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := 'int'; END; PROCEDURE P(X NUMBER) IS BEGIN :2 := 'num'; END; BEGIN P(1); P(1.5); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "int" }, { value = "num" }]
+
+[[case]]
+name = "a function and a procedure of the same parameter list"
+manual = "LR 23, ch. 8, Overloading Subprogram Names; measured"
+block = "DECLARE PROCEDURE P(X NUMBER) IS BEGIN :1 := 'proc'; END; FUNCTION P(X NUMBER) RETURN NUMBER IS BEGIN RETURN 7; END; BEGIN P(1); :2 := P(1); END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "proc" }, { value = "7" }]
+
+[[case]]
+name = "overloads with named arguments and defaults"
+manual = "LR 23, ch. 8, Overloading Subprogram Names; Subprogram Parameters; measured"
+block = "DECLARE PROCEDURE P(A NUMBER, B VARCHAR2) IS BEGIN :1 := 'nv'; END; PROCEDURE P(A VARCHAR2, B NUMBER) IS BEGIN :2 := 'vn'; END; BEGIN P(A => 1, B => 'x'); P(B => 'x', A => 1); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "nv" }, {}]
+
+[[case]]
+name = "defaults of overloads of different types"
+manual = "LR 23, ch. 8, Overloading Subprogram Names; measured"
+block = "DECLARE PROCEDURE P(X NUMBER := 1) IS BEGIN :1 := 'num'; END; PROCEDURE P(X VARCHAR2 := 'a') IS BEGIN :2 := 'str'; END; BEGIN P(2); P('b'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "num" }, { value = "str" }]
+
+[[case]]
+name = "NULL matches two overloads: PLS-00307"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+  PROCEDURE P(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a literal 1 matches INTEGER and NUMBER alike: PLS-00307"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X INTEGER) IS BEGIN NULL; END;
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CHAR and VARCHAR2 are one type for overloads: PLS-00307"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X CHAR) IS BEGIN NULL; END;
+  PROCEDURE P(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P('a');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "overloads which differ only in a mode: PLS-00307"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X IN NUMBER) IS BEGIN NULL; END;
+  PROCEDURE P(X OUT NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(NULL);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "functions which differ only in the return type: PLS-00307"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  N NUMBER;
+  FUNCTION F(X NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END;
+  FUNCTION F(X NUMBER) RETURN VARCHAR2 IS BEGIN RETURN 'a'; END;
+BEGIN
+  N := F(1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 6, column 8:", "PLS-00307: too many declarations of 'F' match this call", "ORA-06550: line 6, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "no overload takes a BOOLEAN: PLS-00306"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+  PROCEDURE P(X VARCHAR2) IS BEGIN NULL; END;
+BEGIN
+  P(TRUE);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00306: wrong number or types of arguments in call to 'P'", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a duplicate of the same signature in a block: PLS-00305"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+BEGIN
+  NULL;
+END;"""
+error = 6550
+message = ["ORA-06550: line 3, column 3:", "PLS-00305: previous use of 'P' (at line 2) conflicts with this use", "ORA-06550: line 3, column 3:", "PL/SQL: Item ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "INTEGER and NUMBER are one type for overloads: PLS-00307 for a NUMBER"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X INTEGER) IS BEGIN NULL; END;
+  PROCEDURE P(X NUMBER) IS BEGIN NULL; END;
+BEGIN
+  P(1.5);
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a text matches DATE and TIMESTAMP alike: PLS-00307"
+manual = "LR 23, ch. 8, Overload Errors; measured"
+block = """
+DECLARE
+  PROCEDURE P(X DATE) IS BEGIN NULL; END;
+  PROCEDURE P(X TIMESTAMP) IS BEGIN NULL; END;
+BEGIN
+  P('2020-01-01');
+END;"""
+error = 6550
+message = ["ORA-06550: line 5, column 3:", "PLS-00307: too many declarations of 'P' match this call", "ORA-06550: line 5, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a text argument to PLS_INTEGER and NUMBER takes NUMBER"
+manual = "LR 23, ch. 8, Overloading Subprogram Names; measured"
+block = "DECLARE PROCEDURE P(X PLS_INTEGER) IS BEGIN :1 := 'pls'; END; PROCEDURE P(X NUMBER) IS BEGIN :2 := 'num'; END; BEGIN P('1'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{}, { value = "num" }]

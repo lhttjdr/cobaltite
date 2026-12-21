@@ -1,0 +1,550 @@
+# Cursors and dynamic SQL in blocks of PL/SQL (PL/SQL Language Reference 23, ch. 7 "PL/SQL
+# Cursors", ch. 8 "PL/SQL Dynamic SQL", ch. 14 "Explicit Cursor Declaration and Definition",
+# "OPEN Statement", "OPEN FOR Statement", "FETCH Statement", "CLOSE Statement", "Named Cursor
+# Attribute", "EXECUTE IMMEDIATE Statement").
+
+setup = [
+  "DROP TABLE IF EXISTS CURSOR_T",
+  "CREATE TABLE CURSOR_T (N NUMBER PRIMARY KEY, S VARCHAR2(10))",
+  "INSERT INTO CURSOR_T VALUES (1, 'one')",
+  "INSERT INTO CURSOR_T VALUES (2, 'two')",
+  "INSERT INTO CURSOR_T VALUES (3, 'three')",
+]
+cleanup = ["DROP TABLE CURSOR_T"]
+
+[[case]]
+name = "explicit cursor: OPEN, FETCH, CLOSE and the attributes %ISOPEN, %FOUND, %NOTFOUND and %ROWCOUNT"
+manual = "LR 23, ch. 7, Explicit Cursors, Explicit Cursor Attributes; ch. 14, Named Cursor Attribute"
+block = """
+DECLARE
+  CURSOR c IS SELECT 1 AS x, 'A' AS y FROM DUAL;
+  vx NUMBER;
+  vy VARCHAR2(10);
+  a VARCHAR2(100);
+BEGIN
+  OPEN c;
+  a := a || CASE WHEN c%ISOPEN THEN 'T' ELSE 'F' END || '|';
+  a := a || CASE WHEN c%FOUND IS NULL THEN 'null' ELSE 'x' END || '|';
+  a := a || c%ROWCOUNT || '|';
+  FETCH c INTO vx, vy;
+  a := a || vx || ',' || vy || '|';
+  a := a || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END || '|';
+  a := a || c%ROWCOUNT || '|';
+  FETCH c INTO vx, vy;
+  a := a || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END || '|';
+  a := a || CASE WHEN c%NOTFOUND THEN 'T' ELSE 'F' END || '|';
+  a := a || c%ROWCOUNT || '|';
+  CLOSE c;
+  a := a || CASE WHEN c%ISOPEN THEN 'T' ELSE 'F' END;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "T|null|0|1,A|T|1|F|T|1|F" }]
+database = true
+
+[[case]]
+name = "explicit cursor with parameters: positional, named and default values"
+manual = "LR 23, ch. 7, Explicit Cursors that Accept Parameters; ch. 14, OPEN Statement"
+block = """
+DECLARE
+  CURSOR c(p NUMBER, q VARCHAR2 DEFAULT 'x') IS SELECT p + 1, q FROM DUAL;
+  v1 NUMBER;
+  v2 VARCHAR2(10);
+  a VARCHAR2(100);
+BEGIN
+  OPEN c(5);
+  FETCH c INTO v1, v2;
+  a := v1 || ':' || v2;
+  CLOSE c;
+  OPEN c(q => 'y', p => 7);
+  FETCH c INTO v1, v2;
+  a := a || '|' || v1 || ':' || v2;
+  CLOSE c;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "6:x|8:y" }]
+database = true
+
+[[case]]
+name = "FETCH of an explicit cursor before OPEN is INVALID_CURSOR"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 12, Table 12-3"
+block = "DECLARE CURSOR c IS SELECT 1 FROM DUAL; v NUMBER; BEGIN FETCH c INTO v; END;"
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+
+[[case]]
+name = "CLOSE of a cursor which is not open is INVALID_CURSOR"
+manual = "LR 23, ch. 14, CLOSE Statement"
+block = "DECLARE CURSOR c IS SELECT 1 FROM DUAL; BEGIN CLOSE c; END;"
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+
+[[case]]
+name = "OPEN of a cursor which is open is CURSOR_ALREADY_OPEN"
+manual = "LR 23, ch. 14, OPEN Statement"
+block = "DECLARE CURSOR c IS SELECT 1 FROM DUAL; BEGIN OPEN c; OPEN c; END;"
+error = 6511
+message = ["ORA-06511: PL/SQL: cursor already open", "ORA-06512: at line 1", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06511/"]
+database = true
+
+[[case]]
+name = "attributes other than %ISOPEN of a cursor which is not open are INVALID_CURSOR"
+manual = "LR 23, ch. 14, Named Cursor Attribute"
+block = "DECLARE CURSOR c IS SELECT 1 FROM DUAL; v NUMBER; BEGIN v := c%ROWCOUNT; END;"
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+
+[[case]]
+name = "OPEN of a variable which is not a cursor is PLS-00456"
+manual = "LR 23, ch. 14, OPEN Statement"
+block = "DECLARE v NUMBER; BEGIN OPEN v; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 30:",
+  "PLS-00456: item 'V' is not a cursor",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "REF CURSOR: OPEN FOR a query, FETCH, CLOSE and %ISOPEN"
+manual = "LR 23, ch. 7, Cursor Variables; ch. 14, Cursor Variable Declaration, OPEN FOR Statement"
+block = """
+DECLARE
+  TYPE t IS REF CURSOR;
+  cv t;
+  v NUMBER;
+  a VARCHAR2(100);
+BEGIN
+  a := a || CASE WHEN cv%ISOPEN THEN 'T' ELSE 'F' END;
+  OPEN cv FOR SELECT 42 FROM DUAL;
+  a := a || '|' || CASE WHEN cv%ISOPEN THEN 'T' ELSE 'F' END;
+  FETCH cv INTO v;
+  a := a || '|' || v || '|' || cv%ROWCOUNT;
+  CLOSE cv;
+  a := a || '|' || CASE WHEN cv%ISOPEN THEN 'T' ELSE 'F' END;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "F|T|42|1|F" }]
+database = true
+
+[[case]]
+name = "SYS_REFCURSOR: OPEN FOR a string of SQL with USING"
+manual = "LR 23, ch. 7, Cursor Variables; ch. 14, OPEN FOR Statement"
+block = """
+DECLARE
+  cv SYS_REFCURSOR;
+  v NUMBER;
+  s VARCHAR2(100) := 'SELECT :x * 2 FROM DUAL';
+BEGIN
+  OPEN cv FOR s USING 21;
+  FETCH cv INTO v;
+  CLOSE cv;
+  :1 := v;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "42" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE: SELECT INTO, a SELECT with no INTO never runs, and SQL%ROWCOUNT"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; ch. 14, EXECUTE IMMEDIATE Statement"
+block = """
+DECLARE
+  v NUMBER;
+  a VARCHAR2(100);
+BEGIN
+  EXECUTE IMMEDIATE 'SELECT 5 FROM DUAL' INTO v;
+  a := v || '|' || SQL%ROWCOUNT || '|' || CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+  EXECUTE IMMEDIATE 'SELECT 9 FROM DUAL';
+  a := a || '|' || SQL%ROWCOUNT || '|' || CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "5|1|T|0|F" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of DML and DDL, with SQL%ROWCOUNT"
+manual = "LR 23, ch. 8, PL/SQL Dynamic SQL"
+block = """
+BEGIN
+  EXECUTE IMMEDIATE 'DELETE FROM CURSOR_T WHERE N >= 2';
+  :1 := SQL%ROWCOUNT;
+  EXECUTE IMMEDIATE 'SAVEPOINT x';
+  :2 := SQL%ROWCOUNT;
+  ROLLBACK TO x;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "0" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a dynamic PL/SQL block with USING IN OUT and OUT"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; ch. 14, EXECUTE IMMEDIATE Statement"
+block = """
+DECLARE
+  a NUMBER := 4;
+  b NUMBER;
+BEGIN
+  EXECUTE IMMEDIATE 'BEGIN :x := :x + 1; :y := :x * 2; END;' USING IN OUT a, OUT b;
+  :1 := a;
+  :2 := b;
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "5" }, { value = "10" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML with RETURNING INTO, the OUT bind in the USING clause"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause"
+block = """
+DECLARE
+  v NUMBER;
+  s VARCHAR2(10);
+BEGIN
+  EXECUTE IMMEDIATE 'INSERT INTO CURSOR_T VALUES (:1, :2) RETURNING N, S INTO :3, :4' USING 9, 'nine', OUT v, OUT s;
+  :1 := v || ':' || s;
+  ROLLBACK;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "9:nine" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML with RETURNING INTO, the OUT binds in the RETURNING INTO clause"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause"
+block = """
+DECLARE
+  v NUMBER;
+  s VARCHAR2(10);
+BEGIN
+  EXECUTE IMMEDIATE 'INSERT INTO CURSOR_T VALUES (:1, :2) RETURNING N, S INTO :3, :4' USING 10, 'ten' RETURNING INTO v, s;
+  :1 := v || ':' || s;
+  ROLLBACK;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "10:ten" }]
+database = true
+
+[[case]]
+name = "cursor FOR loop over an explicit cursor: the implicit record has the columns of its query"
+manual = "LR 23, ch. 7, Processing Query Result Sets With Cursor FOR LOOP Statements; ch. 14, Cursor FOR LOOP Statement"
+block = """
+DECLARE
+  CURSOR c IS SELECT N, S FROM CURSOR_T WHERE N <= 2 ORDER BY N;
+  a VARCHAR2(100);
+BEGIN
+  FOR r IN c LOOP
+    a := a || r.N || ':' || r.S || ';';
+  END LOOP;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:one;2:two;" }]
+database = true
+
+[[case]]
+name = "cursor FOR loop over a query in parentheses"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement"
+block = """
+BEGIN
+  FOR r IN (SELECT 1 AS X, 'A' AS Y FROM DUAL) LOOP
+    :1 := r.X || ':' || r.Y;
+  END LOOP;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:A" }]
+database = true
+
+[[case]]
+name = "cursor FOR loop with parameters and its cursor closed after it"
+manual = "LR 23, ch. 7, Processing Query Result Sets With Cursor FOR LOOP Statements; ch. 14, Cursor FOR LOOP Statement"
+block = """
+DECLARE
+  CURSOR c(p NUMBER) IS SELECT N FROM CURSOR_T WHERE N >= p ORDER BY N;
+  v NUMBER := 0;
+BEGIN
+  FOR r IN c(2) LOOP
+    v := v + r.N;
+  END LOOP;
+  :1 := v;
+  :2 := CASE WHEN c%ISOPEN THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "5" }, { value = "F" }]
+database = true
+
+[[case]]
+name = "REF CURSOR: assignment, closing through one name, and reopening"
+manual = "LR 23, ch. 7, Cursor Variables, Assigning Values to Cursor Variables, Opening and Closing Cursor Variables"
+block = """
+DECLARE
+  cv SYS_REFCURSOR;
+  cv2 SYS_REFCURSOR;
+  v NUMBER;
+  a VARCHAR2(100);
+BEGIN
+  OPEN cv FOR SELECT 1 FROM DUAL;
+  cv2 := cv;
+  a := CASE WHEN cv2%ISOPEN THEN 'T' ELSE 'F' END;
+  CLOSE cv;
+  a := a || ':' || CASE WHEN cv2%ISOPEN THEN 'T' ELSE 'F' END;
+  BEGIN
+    FETCH cv2 INTO v;
+  EXCEPTION WHEN OTHERS THEN
+    a := a || ':' || SQLCODE;
+  END;
+  OPEN cv FOR SELECT 2 FROM DUAL;
+  FETCH cv INTO v;
+  a := a || ':' || v;
+  OPEN cv FOR SELECT 3 FROM DUAL;
+  FETCH cv INTO v;
+  a := a || ':' || v;
+  CLOSE cv;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "T:T:-1001:2:3" }]
+database = true
+
+[[case]]
+name = "CLOSE of a cursor variable which is not open is INVALID_CURSOR"
+manual = "LR 23, ch. 14, CLOSE Statement; ch. 7, Cursor Variables"
+block = "DECLARE cv SYS_REFCURSOR; BEGIN CLOSE cv; END;"
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+
+[[case]]
+name = "FETCH from a cursor variable which is not open is INVALID_CURSOR"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 7, Cursor Variables"
+block = "DECLARE cv SYS_REFCURSOR; v NUMBER; BEGIN FETCH cv INTO v; END;"
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+
+[[case]]
+name = "EXECUTE IMMEDIATE SELECT INTO with no row is NO_DATA_FOUND"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; ch. 14, EXECUTE IMMEDIATE Statement"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'SELECT 1 FROM DUAL WHERE 1 = 2' INTO v; END;"
+error = 1403
+message = ["ORA-01403: no data found", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01403/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE SELECT INTO with more than one row is TOO_MANY_ROWS"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; ch. 14, EXECUTE IMMEDIATE Statement"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'SELECT 1 FROM DUAL UNION ALL SELECT 2 FROM DUAL' INTO v; END;"
+error = 1422
+message = ["ORA-01422: exact fetch returned more than the requested number of rows (1)", "Help: https://docs.oracle.com/error-help/db/ora-01422/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE: repeated placeholder names in SQL are positional binds, in a PL/SQL block one bind"
+manual = "LR 23, ch. 8, Repeated Placeholder Names in Dynamic SQL Statements"
+block = """
+DECLARE
+  v NUMBER;
+  a NUMBER := 1;
+BEGIN
+  EXECUTE IMMEDIATE 'SELECT :x + :x FROM DUAL' INTO v USING 5, 6;
+  EXECUTE IMMEDIATE 'BEGIN :x := :x + :x; END;' USING IN OUT a;
+  :1 := v || ':' || a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "11:2" }]
+database = true
+
+
+[[case]]
+name = "EXECUTE IMMEDIATE: a missing bind is ORA-01008 and an extra bind is ORA-01006"
+manual = "LR 23, ch. 8, Native Dynamic SQL; measured on Oracle Database Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  BEGIN
+    EXECUTE IMMEDIATE 'BEGIN :x := 1; END;';
+  EXCEPTION WHEN OTHERS THEN v := SQLCODE;
+  END;
+  :1 := v;
+  BEGIN
+    EXECUTE IMMEDIATE 'BEGIN NULL; END;' USING :1;
+  EXCEPTION WHEN OTHERS THEN v := SQLCODE;
+  END;
+  :2 := v;
+  BEGIN
+    EXECUTE IMMEDIATE 'SELECT :a FROM DUAL' INTO v;
+  EXCEPTION WHEN OTHERS THEN v := SQLCODE;
+  END;
+  :3 := v;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-1008" }, { value = "-1006" }, { value = "-1008" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a dynamic PL/SQL block which raises an error"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; ch. 12, Internally Defined Exceptions"
+block = "BEGIN EXECUTE IMMEDIATE 'DECLARE x NUMBER; BEGIN x := 1/0; END;'; END;"
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a dynamic PL/SQL block: IN bind bound to an OUT position is ORA-06536"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'BEGIN :x := 1; END;' USING 5; END;"
+error = 6536
+message = ["ORA-06536: IN bind variable bound to an OUT position", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06536/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a dynamic PL/SQL block: OUT bind bound to an IN position is ORA-06537"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'BEGIN DBMS_OUTPUT.PUT_LINE(:x); END;' USING OUT v; END;"
+error = 6537
+message = ["ORA-06537: OUT bind variable bound to an IN position", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06537/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a dynamic PL/SQL block: the mode of a bind in an untaken branch is checked too"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'BEGIN IF FALSE THEN :x := 1; END IF; END;' USING 5; END;"
+error = 6536
+message = ["ORA-06536: IN bind variable bound to an OUT position", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06536/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a dynamic PL/SQL block: a bind read and written with OUT is ORA-06537"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'BEGIN :x := :x + 1; END;' USING OUT v; END;"
+error = 6537
+message = ["ORA-06537: OUT bind variable bound to an IN position", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06537/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML with RETURNING INTO: an IN bind at an OUT position is ORA-06536"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'UPDATE CURSOR_T SET N = :1 WHERE N = 1 RETURNING N INTO :2' USING 1, 1; END;"
+error = 6536
+message = ["ORA-06536: IN bind variable bound to an OUT position", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06536/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML: an OUT bind at an IN position is ORA-06537"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'UPDATE CURSOR_T SET N = :1 WHERE N = 1' USING OUT v; END;"
+error = 6537
+message = ["ORA-06537: OUT bind variable bound to an IN position", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06537/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML: IN OUT is taken at an IN position"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; measured on Oracle Database Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER := 5;
+BEGIN
+  EXECUTE IMMEDIATE 'INSERT INTO CURSOR_T VALUES (:1, ''five'')' USING IN OUT v;
+  :1 := v;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "5" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with INTO: OUT and IN OUT in USING are PLS-00254"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'SELECT 1 FROM DUAL' INTO v USING OUT v; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 77:",
+  "PLS-00254: OUT and IN/OUT modes cannot be used in this context",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "OPEN FOR a string with USING OUT is PLS-00254"
+manual = "LR 23, ch. 14, OPEN FOR Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; a NUMBER; BEGIN OPEN cv FOR 'SELECT :x FROM DUAL' USING OUT a; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 83:",
+  "PLS-00254: OUT and IN/OUT modes cannot be used in this context",
+  "ORA-06550: line 1, column 43:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML with RETURNING INTO more than one row is TOO_MANY_ROWS"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; measured on Oracle Database Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+BEGIN
+  EXECUTE IMMEDIATE 'UPDATE CURSOR_T SET N = N + 10 RETURNING N INTO :1' USING OUT v;
+END;"""
+error = 1422
+message = ["ORA-01422: exact fetch returned more than the requested number of rows (1)", "Help: https://docs.oracle.com/error-help/db/ora-01422/"]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML with RETURNING INTO more than one row: caught, the first row is in the target and SQLERRM is that of DML Returning"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; measured on Oracle Database Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER;
+  a VARCHAR2(200);
+BEGIN
+  BEGIN
+    EXECUTE IMMEDIATE 'UPDATE CURSOR_T SET N = N + 10 RETURNING N INTO :1' USING OUT v;
+  EXCEPTION WHEN OTHERS THEN
+    a := SQLCODE || '|' || CASE WHEN v > 10 THEN 'v' ELSE 'x' END || '|' || SQLERRM;
+  END;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-1422|v|ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of a DML with RETURNING INTO no row leaves the target"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; measured on Oracle Database Free 23.26.4"
+block = """
+DECLARE
+  v NUMBER := -1;
+BEGIN
+  EXECUTE IMMEDIATE 'UPDATE CURSOR_T SET N = N + 10 WHERE N = 999 RETURNING N INTO :1' USING OUT v;
+  :1 := v || '|' || SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-1|0" }]
+database = true
+
+[[case]]
+name = "FOR loop over a weak cursor variable without an iterand type is PLS-00859"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; BEGIN FOR r IN cv LOOP NULL; END LOOP; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 42:",
+  "PLS-00859: No iterand type was specified for a weak Cursor Variable iteration control.",
+  "ORA-06550: line 1, column 33:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE: SELECT INTO with USING"
+manual = "LR 23, ch. 8, EXECUTE IMMEDIATE Statement; ch. 14, EXECUTE IMMEDIATE Statement"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'SELECT :x * 2 FROM DUAL' INTO v USING 21; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "42" }]
+database = true

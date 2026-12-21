@@ -1261,6 +1261,61 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     assert_eq!((out.as_str(), result), ("one  \n", Ok(0)));
 }
 
+/// Pro*COBOL with `plsql = "interpreter"` without a database: the statements of SQL of a block
+/// with cursors or dynamic SQL go to the answers of the description of the input, found by their
+/// text as the block has it and by the values of their placeholders (input.md, "The interpreter
+/// of PL/SQL").
+#[test]
+fn cursors_and_dynamic_sql_by_the_interpreter() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
+        (out, result)
+    };
+    // An explicit cursor: its query is an answer with rows; FETCH takes them in order.
+    let query = answer("SELECT NAME FROM CUST", "rows = [['abc']]");
+    let cursor = "MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE CURSOR c IS SELECT NAME FROM CUST; BEGIN
+        OPEN c; FETCH c INTO :NAME; CLOSE c; END;}. DISPLAY NAME.";
+    assert_eq!(run(&query, cursor), ("abc  \n".to_string(), Ok(0)));
+    // A host bind variable in the query of a cursor; the answer is chosen by its value.
+    let query = answer("SELECT NAME FROM CUST WHERE N = :N", "with = { N = 2 }\nrows = [['two']]\nrepeat = true");
+    let cursor = "MOVE 2 TO N. MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE CURSOR c IS SELECT NAME FROM CUST WHERE N = :N; BEGIN
+        OPEN c; FETCH c INTO :NAME; CLOSE c; END;}. DISPLAY NAME.";
+    assert_eq!(run(&query, cursor), ("two  \n".to_string(), Ok(0)));
+    // A cursor parameter in its query is a name of PL/SQL, which only a database tells from a
+    // column (as in any statement of SQL of a block without a database).
+    let (_, result) = run("", "SQL{EXECUTE DECLARE CURSOR c(p NUMBER) IS SELECT NAME FROM CUST WHERE N = p; BEGIN OPEN c(2); CLOSE c; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the name P of PL/SQL in a statement of SQL")), "{result:?}");
+    // EXECUTE IMMEDIATE: the text of the dynamic SQL, its placeholders and their values.
+    let dynamic = answer("SELECT NAME FROM CUST WHERE N = :N", "with = { N = 3 }\nrows = [['thr']]");
+    let block = "MOVE 3 TO N. MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE v VARCHAR2(5); BEGIN
+        EXECUTE IMMEDIATE 'SELECT NAME FROM CUST WHERE N = :N' INTO v USING :N;
+        :NAME := v; END;}. DISPLAY NAME.";
+    assert_eq!(run(&dynamic, block), ("thr  \n".to_string(), Ok(0)));
+    let dynamic = answer("UPDATE T SET S = :S WHERE K = :K", "with = { S = 'x', K = 2 }\nsqlcode = 0\nrow-count = 1");
+    let block = "MOVE 2 TO N. MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE v NUMBER; BEGIN
+        EXECUTE IMMEDIATE 'UPDATE T SET S = :S WHERE K = :K' USING :NAME, :N;
+        v := SQL%ROWCOUNT; :N := v; END;}. DISPLAY N.";
+    assert_eq!(run(&dynamic, block), ("+0001\n".to_string(), Ok(0)));
+    // OPEN FOR a string of SQL: the answer is the query of the dynamic string.
+    let dynamic = answer("SELECT NAME FROM CUST", "rows = [['xyz']]");
+    let block = "MOVE 'x' TO NAME.
+        SQL{EXECUTE DECLARE cv SYS_REFCURSOR; s VARCHAR2(100); BEGIN
+        s := 'SELECT NAME FROM CUST'; OPEN cv FOR s; FETCH cv INTO :NAME; CLOSE cv; END;}. DISPLAY NAME.";
+    assert_eq!(run(&dynamic, block), ("xyz  \n".to_string(), Ok(0)));
+    // A dynamic PL/SQL block runs in the interpreter, and its SQL goes to the answers.
+    let dynamic = answer("UPDATE T SET S = 'y'", "sqlcode = 0\nrow-count = 2");
+    let block = "MOVE 0 TO N.
+        SQL{EXECUTE BEGIN
+        EXECUTE IMMEDIATE 'BEGIN UPDATE T SET S = ''y''; :r := SQL%ROWCOUNT; END;' USING OUT :N;
+        END;}. DISPLAY N.";
+    assert_eq!(run(&dynamic, block), ("+0002\n".to_string(), Ok(0)));
+}
+
 /// Pro*COBOL: a host table passed to a block of PL/SQL is a PL/SQL table of `INDEX BY
 /// BINARY_INTEGER`, whose elements `:T(i)` the block reads and writes (Pro*COBOL Programmer's
 /// Guide 10.2, 6-10 to 6-13). The interpreter of PL/SQL does the same, without a database with

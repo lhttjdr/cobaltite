@@ -562,15 +562,3 @@ BEGIN
 END;"""
 error = 6550
 message = ["ORA-06550: line 5, column 10:", "PLS-00313: 'Q' not declared in this scope", "ORA-06550: line 5, column 5:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
-
-[[case]]
-name = "overloaded subprograms are refused"
-manual = "LR 23, ch. 8, Overloading Subprogram Names"
-block = """
-DECLARE
-  FUNCTION f(x NUMBER) RETURN NUMBER IS BEGIN RETURN 1; END;
-  FUNCTION f(x NUMBER, y NUMBER) RETURN NUMBER IS BEGIN RETURN 2; END;
-BEGIN
-  NULL;
-END;"""
-refused = "overloaded subprograms"

@@ -249,11 +249,18 @@ error = 6502
 message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 5", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
 
 [[case]]
-name = "what a later unit does is refused"
-manual = "LR 23, 7.2.2, Explicit Cursors"
+name = "FETCH of a cursor which is not declared is PLS-00201"
+manual = "LR 23, 7.2.2, Explicit Cursors; ch. 14, FETCH Statement"
 block = "BEGIN FETCH c INTO :1; END;"
 binds = [{ type = "text" }]
-refused = "the FETCH statement"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 13:",
+  "PLS-00201: identifier 'C' must be declared",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
 
 [[case]]
 name = "without a database, SQL is refused"

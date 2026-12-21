@@ -226,6 +226,8 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("stored", "with the database", "not supported in Java: what CALL leaves in the bind variable 1"),
     // Its SQL is in the stored subprograms and packages, which the interpreter keeps: not in Java with the answers.
     ("storedsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
+    // Its overloads are of the interpreter of PL/SQL: not in Java with the answers.
+    ("overload", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
     // The same, and a block which uses a host table more than once, which the JDBC driver cannot
     // bind (ORA-17041), where OCI binds it to one PL/SQL table.
     ("hosttab", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),

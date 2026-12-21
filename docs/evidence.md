@@ -498,11 +498,11 @@ The interpreter follows chapter 8 of the PL/SQL Language Reference 23 (Subprogra
   - A forward declaration is paired with its body by its signature; one without a body is PLS-00328 at its name, with no Statement ignored. A second declaration of a name in the same block is PLS-00305 at the second declaration, with "PL/SQL: Item ignored" and the line of the first.
   - A subprogram declared later in the same declare section is not seen from an earlier one: a call of it is PLS-00313 ("'Q' not declared in this scope"); a call of a name declared nowhere is PLS-00201 ("identifier 'Q' must be declared"), in the anonymous block or in a procedure.
   - The name after END must be that of the subprogram: PLS-00113 at it ("END identifier 'Q' must match 'P' at line 2, column 13").
-  - Overloaded subprograms are refused (not yet).
+  - Overloads: see the next section but one, "PL/SQL: overloaded subprograms on Oracle Database Free 23.26".
 - **Errors.**
   - An error of a subprogram which no handler takes adds the ORA-06512 line of each call: the raise, the call in the caller, and so on (measured: lines 4, 8 and 11). `RAISE;` in a handler of a subprogram puts its own line before the others, as in a block.
   - A function which ends without RETURN is ORA-06503, "PL/SQL: function returned without value", with the line of its last statement and then the line of the call (measured).
-- **Not done yet, and refused:** overloaded subprograms, NOCOPY parameters, OUT or IN OUT arguments which are a part of a record or a collection, and the forms of a subprogram declaration other than IS or AS with a body (DETERMINISTIC, LANGUAGE, EXTERNAL and the others).
+- **Not done yet, and refused:** NOCOPY parameters, OUT or IN OUT arguments which are a part of a record or a collection, and the forms of a subprogram declaration other than IS or AS with a body (DETERMINISTIC, LANGUAGE, EXTERNAL and the others).
 
 <a id="plsql-stored"></a>
 
@@ -520,7 +520,36 @@ The interpreter follows chapter 15 of the PL/SQL Language Reference 23 ("CREATE 
   - The variables declared in the spec are its variables of the session, which the blocks see as `package.name` and which keep their values from block to block; the subprograms of the body see them by their names, and the types, exceptions and subprograms of the package.
   - CREATE PACKAGE BODY compiles every subprogram of the body against the declarations of the spec and the body together; a subprogram of the spec without a body is PLS-00328 as a forward declaration.
 - **Statements of SQL.** A stored subprogram and a package body run the static SQL of a block (SELECT INTO, INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK, SAVEPOINT) through the same path: with a connection the database parses and executes it, without one the answers of the description of the input do. The CREATE resolves each statement once, in the scope of the text of its CREATE, and each call runs that resolution. The names of PL/SQL in a statement (parameters, local variables, package variables of the package body) are its bind variables, by their names in the `with` of an answer as well; the targets of SELECT INTO may be package variables, and a package member's SQL reads and writes them. A package's types, exceptions and variables are those of the scope of its subprograms, in their PL/SQL, their handlers and their SQL. A VARCHAR2 or CHAR of a declaration or parameter without a length is taken: 32767 bytes and 1 (measured: DECLARE X VARCHAR2; and a parameter P_NAME IN VARCHAR2 compile on Oracle Database Free 23.26.4).
-- **Not done yet, and refused:** overloaded subprograms, NOCOPY parameters, AUTHID and the other clauses of CREATE besides OR REPLACE and EDITIONABLE, a package body without its spec, the packages and types of a schema other than the block's session, and of the static SQL what a block refuses (BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION).
+- **Not done yet, and refused:** NOCOPY parameters, AUTHID and the other clauses of CREATE besides OR REPLACE and EDITIONABLE, a package body without its spec, the packages and types of a schema other than the block's session, and of the static SQL what a block refuses (BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION).
+
+<a id="plsql-overloads"></a>
+
+## PL/SQL: overloaded subprograms on Oracle Database Free 23.26
+
+The interpreter follows chapter 8 of the PL/SQL Language Reference 23 ("Overloading Subprogram Names", "Overload Errors"), chapter 9 ("Static Subprogram References") and chapter 15 ("CREATE PACKAGE Statement", "CREATE PACKAGE BODY Statement") for several PROCEDUREs and FUNCTIONs of one name in a block, in a package specification and body, and among the stored subprograms of a session. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21). The cases are crates/cobaltite-plsql/tests/cases/overloads.toml, run on Oracle as well; tests/sessions.rs and the Pro*COBOL program apps/cobaltite-cli/tests/oracle/overload.cbl check the packages and stored ones, the latter against Oracle Database and with the interpreter beside it.
+
+- **What is an overload, and what is a duplicate.**
+  - Two declarations of a name are different overloads when their parameter lists differ in the number of parameters or their types or modes, or when a FUNCTION and a PROCEDURE have the same list, or when two FUNCTIONs differ only in their return type. All these compile (measured).
+  - Two declarations of the same kind, return type, parameter types and modes are a duplicate: PLS-00305 at the second, "previous use of 'P' (at line N) conflicts with this use". In a block or a package body it is followed by "PL/SQL: Item ignored"; in a package specification it ends the compilation ("PL/SQL: Compilation unit analysis terminated", at line 0, column 0).
+  - Overloads which differ only in a mode (IN, OUT, IN OUT) or only in the return type compile, but every call of them is ambiguous: PLS-00307 (measured for IN vs OUT and OUT vs IN OUT with a variable and a literal, and for functions returning NUMBER and VARCHAR2).
+- **How a call chooses.**
+  - Only PROCEDUREs are considered in a statement and only FUNCTIONs in an expression; where both have the same parameter list, `P(1);` runs the procedure and `x := P(1);` the function (measured).
+  - Each overload must take the arguments by position or by name (`name => value`) with defaults for those left out. A candidate using a default competes with one which does not: `P(X NUMBER)` and `P(X NUMBER, Y NUMBER := 2)` both match `P(1)`, which is PLS-00307.
+  - Each argument has a rank for each parameter: 0 for the same type, 1 for a conversion within its family or a subtype, 2 for another implicit conversion; the overload with the lowest sum wins, and two with the same sum are PLS-00307 "too many declarations of 'P' match this call" at the call, with "PL/SQL: Statement ignored". No overload which takes the arguments is PLS-00306 "wrong number or types of arguments in call to 'P'".
+  - The ranks measured:
+    - `NUMBER` and `VARCHAR2`: `1` chooses NUMBER, `'a'` chooses VARCHAR2, a DATE chooses VARCHAR2, NULL is PLS-00307.
+    - `PLS_INTEGER` (and `BINARY_INTEGER`) and `NUMBER`: `1` chooses PLS_INTEGER, `1.5` chooses NUMBER, `'1'` chooses NUMBER; PLS_INTEGER and INTEGER with `1` choose PLS_INTEGER.
+    - `INTEGER` and `NUMBER` are one type for overloads: `1`, `1.5`, a NUMBER variable and an INTEGER variable are all PLS-00307 (measured).
+    - `CHAR` and `VARCHAR2` are one type: a CHAR or VARCHAR2 variable, a literal, a number or NULL is PLS-00307 with overloads of both.
+    - `DATE` and `TIMESTAMP`: a DATE literal chooses DATE, a TIMESTAMP literal TIMESTAMP, and a text `'2020-01-01'` is PLS-00307; with NUMBER and DATE a text is PLS-00307.
+    - A BOOLEAN matches none of NUMBER and VARCHAR2: PLS-00306.
+  - Named arguments follow the names of each overload: with `P(A NUMBER, B VARCHAR2)` and `P(A VARCHAR2, B NUMBER)`, `P(A => 1, B => 'x')` and `P(B => 'x', A => 1)` choose the first; with `P(A NUMBER := 1, B NUMBER := 2)` and `P(A NUMBER, B VARCHAR2)`, `P(A => 1, B => 2)` chooses the first and `P(B => 'x', A => 1)` the second. Overloads whose parameters all have defaults make `P;` PLS-00307, while `P(2)` and `P('b')` choose NUMBER and VARCHAR2.
+  - Parameter modes do not take part in the choice: overloads which differ only in mode are PLS-00307 for every call, and a literal for an OUT parameter of a chosen overload is PLS-00363 at the argument, as with one subprogram.
+- **Packages.**
+  - A specification declares the overloads and the body defines each by its signature; an overload of the specification without its body is PLS-00323 at the declaration of the specification: "subprogram or cursor 'P' is declared in a package specification and must be defined in the package body". (SQL*Plus prints it as a warning with USER_ERRORS at the specification's name; a dynamic CREATE OR REPLACE PACKAGE BODY through EXECUTE IMMEDIATE raises ORA-24344, "A compilation error occurred while creating an object".)
+  - A subprogram declared only in the body is private: the body and its subprograms call it, and a call from outside is PLS-00302 "component 'HIDDEN' must be declared" at the name in the package.
+- **Stored subprograms of a session.** Oracle Database keeps one standalone subprogram of a name: a second CREATE with another parameter list replaces it with OR REPLACE (one object in USER_OBJECTS) and, without OR REPLACE, is ORA-00955 "name is already used by an existing object". The interpreter keeps the overloads of different signatures in the session (CREATE OR REPLACE adds one of a new signature and replaces the one of the same signature); without OR REPLACE a name which is there is ORA-00955 as on Oracle Database. Resolution is as above.
+- **Not done yet, and refused:** the other parts of overloading not named here; NOCOPY, AUTHID, a package body without its spec, and the other refusals of subprograms.
 
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 
@@ -600,6 +629,30 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - The iteration variable in an expression is PLS-00430 at it, with PLS-00435 at the DML statement; a DML statement with no collection indexed by it is PLS-00435 alone.
   - Refused: SAVE EXCEPTIONS, RETURNING INTO in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows for a scalar target), VALUES OF an empty collection, a lower bound above the upper, and INDICES OF a collection of other kinds than those here.
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
+
+<a id="plsql-cursors"></a>
+## PL/SQL: cursors and dynamic SQL on Oracle Database Free 23.26
+
+The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (PL/SQL Cursors: Explicit Cursors, Explicit Cursor Attributes, Cursors that Accept Parameters, Cursor Variables), chapter 8 (PL/SQL Dynamic SQL, Native Dynamic SQL, EXECUTE IMMEDIATE Statement, Repeated Placeholder Names in Dynamic SQL Statements) and the pages of chapter 14 (Explicit Cursor Declaration and Definition, Cursor Variable Declaration, OPEN Statement, OPEN FOR Statement, FETCH Statement, CLOSE Statement, Named Cursor Attribute, Cursor FOR LOOP Statement, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4. The cases are in crates/cobaltite-plsql/tests/cases/cursors.toml; the interpreter runs them with its SQL on the database, and agrees with Oracle in each.
+
+- **Cursor attributes.**
+  - On an open cursor before the first fetch, `%ISOPEN` is TRUE, `%FOUND` and `%NOTFOUND` are NULL, and `%ROWCOUNT` is 0. After a fetch they are TRUE/FALSE and the rows fetched; after a failed fetch `%FOUND` is FALSE, `%NOTFOUND` TRUE, and `%ROWCOUNT` stays as it was.
+  - On a cursor which is not open, `%ISOPEN` is FALSE and `%FOUND`, `%NOTFOUND` and `%ROWCOUNT` raise INVALID_CURSOR (ORA-01001); FETCH and CLOSE of a cursor which is not open do too.
+  - OPEN of a cursor which is open is ORA-06511 with two ORA-06512 lines of the OPEN statement (measured).
+- **Cursor variables.** A weak REF CURSOR and SYS_REFCURSOR open with a static query or a dynamic string `[USING ...]`; a cursor variable is reopened by OPEN FOR. After `cv2 := cv; OPEN cv; CLOSE cv;`, `cv2%ISOPEN` is TRUE while FETCH through `cv2` raises ORA-01001 (measured).
+- **Errors of the compilation.**
+  - An undeclared cursor is PLS-00201 at its name with `PL/SQL: SQL Statement ignored`; a variable which is not a cursor is PLS-00456; OPEN of a cursor variable without FOR and OPEN FOR of an explicit cursor are PLS-00382; `c%BOGUS` is PLS-00208; `v%ISOPEN` of a non-cursor is PLS-00324.
+  - Wrong cursor arguments are PLS-00306 at the cursor name (missing or extra), and a FETCH whose targets differ from the columns is PLS-00394 at the statement. A size in the type of a cursor parameter is PLS-00103 at `(` (measured).
+  - OUT and IN OUT in USING with INTO or OPEN FOR a string are PLS-00254 at the mode keyword, with `PL/SQL: Statement ignored` at the statement (measured).
+  - `FOR r IN cv` over a weak cursor variable without an iterand type is PLS-00859 at the variable, with Statement ignored at FOR (measured).
+- **Dynamic SQL.**
+  - A SELECT without INTO never runs: SQL%ROWCOUNT is 0 and SQL%FOUND is FALSE (measured). DML and DDL return their row count; a dynamic PL/SQL block sets SQL%ROWCOUNT to 1 (measured).
+  - Repeated placeholder names in a dynamic SQL statement are separate positional binds; in a dynamic PL/SQL block the same name is one bind variable (LR 23, ch. 8, "Repeated Placeholder Names in Dynamic SQL Statements"; measured).
+  - A missing bind is ORA-01008 and an extra bind is ORA-01006 (measured).
+  - An IN bind written by a dynamic block or bound at a RETURNING position is ORA-06536; an OUT bind read by the block or bound at an input position is ORA-06537. Oracle checks the modes before the block runs, also in an untaken branch (measured).
+  - An uncaught error of a dynamic PL/SQL block has its own ORA-06512 line and then that of the enclosing EXECUTE IMMEDIATE (measured: ORA-01476 has two lines).
+- **Dynamic DML RETURNING INTO.** More than one returned row assigns the first row to the target and raises TOO_MANY_ROWS; handled, SQLERRM is `ORA-01422: exact fetch returned more than the requested number of rows DML Returning: Too many rows`; unhandled, Oracle gives `... rows (1)` with no ORA-06512 line (measured). No row leaves the target unchanged and SQL%ROWCOUNT 0 (measured).
+- **Refused.** Strong REF CURSOR with RETURN, %ROWTYPE and FETCH into records, BULK COLLECT, FETCH BULK, OPEN FOR BULK, FORALL, and OPEN FOR of a static query with USING (Oracle's SQL parser rejects it with ORA-03049). The columns of a cursor FOR loop come from DBMS_SQL describe with a database; with answers only, their labels are not known and the loop is refused.
 
 <a id="plsql-host-tables"></a>
 ## PL/SQL: host tables in a block on Oracle Database Free 23.26

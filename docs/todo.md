@@ -261,11 +261,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         (VALUE, NORMAL, RANDOM, STRING, SEED, INITIALIZE, TERMINATE), in src/packages.rs;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
-        tests/cases/subprograms.toml, evidence.md; overloads are refused;
+        tests/cases/subprograms.toml, evidence.md; overloads in overloads.toml;
       - stored subprograms and packages (CREATE PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY,
         DROP, CALL of SQL, and the static SQL of a block in their bodies with the package variables,
         types and exceptions in scope; src/stored.rs, tests/sessions.rs, tests/oracle/stored.cbl and
-        storedsql.cbl, evidence.md); overloads, NOCOPY and package bodies without a spec are refused;
+        storedsql.cbl, evidence.md); overloads (tests/cases/overloads.toml, tests/oracle/overload.cbl,
+        evidence.md); NOCOPY and package bodies without a spec are refused;
       - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
         and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
@@ -287,11 +288,14 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         columns and
         variables of other types than numbers and texts; the errors of the compilation other than
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
-      - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
-        LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, FORALL SAVE EXCEPTIONS
-        and SQL%BULK_ROWCOUNT, the other SQL functions and packages (the math functions, NLS_*,
-        SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs
-        the database), other versions than 23, and the Java side (#39).
+      - cursors and dynamic SQL: explicit cursors with parameters, attributes and FOR loops,
+        REF CURSOR/SYS_REFCURSOR with OPEN FOR, EXECUTE IMMEDIATE and dynamic PL/SQL blocks
+        (tests/cases/cursors.toml, input.md, evidence.md); strong REF CURSOR RETURN, %ROWTYPE and
+        FETCH into records, BULK COLLECT/FETCH BULK/OPEN FOR BULK and the cursor iteration
+        controls of a cursor variable (LR 23, ch. 14, cursor_iteration_control) remain;
+      - FORALL SAVE EXCEPTIONS and SQL%BULK_ROWCOUNT, the other SQL functions and packages (the
+        math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the
+        others; DBMS_LOB needs the database), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects
