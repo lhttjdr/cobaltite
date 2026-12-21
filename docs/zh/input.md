@@ -79,25 +79,32 @@ WS-RATE = 1.0825
 - Pro*COBOL 宿主变量的文本则使用 NLS_LANG 的字符集，见 [Pro*COBOL 的 SQLCA 与回答](#procobol-的-sqlca-与回答)。
 - Micro Focus 的 `SOURCE-ENCODING` 和 `RUNTIME-ENCODING` 见 [compatibility.md](compatibility.md)。
 
-编码不是 UTF-8 时，对于方言 MF、IBM 和 GC，以及凡是 Pro\*COBOL 读取源程序的地方，固定格式和可变格式的列按该编码的字节计数。因此半角片假名在 Shift_JIS 中占一列，在 EUC 中占两列，Shift_JIS 的 § 占两列（[evidence.md](evidence.md#euc-halfwidth-kana-columns)）：
+对于方言 MF、IBM 和 GC，以及凡是 Pro\*COBOL 读取源程序的地方，固定格式和可变格式的列按源程序编码的字节计数，UTF-8 也一样。因此半角片假名在 Shift_JIS 中占一列，在 EUC 中占两列，Shift_JIS 的 § 占两列，UTF-8 的 é 占两列、あ 占三列（[evidence.md](evidence.md#euc-halfwidth-kana-columns)、[evidence.md](evidence.md#utf8-source-columns)）：
 
 - Micro Focus：FLAGEUC 的消息 1092，Shift_JIS 的半角片假名在 EUC 中扩展为两个字节，使源代码移位（Visual COBOL 8.0，HRCDRHCDIRCH）；可变格式的一行有“250 single-byte or 125 double-byte characters”（HRLHLHINTR01U999）。
 - IBM：列是“a byte position within a print line or within a reference format line”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，术语表，第 809 页）。
 - GnuCOBOL：cobc 3.2 按字节计数，实测了 `-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict` 和 `rm-strict`，可变格式（`-fformat=variable`）也一样。
 - Pro\*COBOL：按字节，这是用户于 2026-12-22 的决定（见 [COMP5 与 FORMAT](#comp5-与-format)）。
 - `COPY` 的副本文件和 `EXEC SQL INCLUDE` 的成员与程序本身一样计数。可变格式也一样，它的第 1 到 6 列和第 7 列与固定格式一样是序号和指示符。
-- 其他方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）以及 UTF-8 的源程序保持 Koopa 的列：半角字符一列，全角字符两列。没有找到这些方言的手册对此有说明。
-- 格式化程序（`cobaltite format`）按同样的列计数（docs/formatter.md，编码与宽度）。语言服务器不需要读取器的列：它拿到的位置在行内按字符计数（测试 `definitions_after_euc_half_width_katakana_are_at_the_name`，apps/cobaltite-lsp/tests/server.rs）。
+- UTF-8（自 2026-12-22 起）：MF、IBM 和 GC 也按它的字节计数，而不是按字符，也不是按 Koopa 的宽度（[evidence.md](evidence.md#utf8-source-columns)）：
+  - Micro Focus，依据是间接的（◐）：没有页面给出 UTF-8 源程序中固定格式列的单位。它对 Unicode 源程序行唯一的度量是自由格式的“256 bytes of source when represented in UTF8 encoding”（Visual COBOL 12.0，`qEqyn_rdUHZxTI1S~ofKyA`；3.0 起的 `HRLHLHINTR01U008`），术语表把列定义为存放一个 USAGE DISPLAY 字符所需的存储（`UlZubuEfG3a7MzmmzMWEYg`）。
+  - IBM：COBOL for Linux on x86 1.2 按区域设置（locale）的代码页编译，其中包括 UTF-8（SC28-3118-01，第 201 和 205 页），列是“a byte position”（SC28-3117-01，第 648 页）。Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页）。
+  - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，固定格式和可变格式都按 UTF-8 的字节计数（实测）。
+  - Pro\*COBOL 从 11.1 起仍然拒绝 UTF-8 中任何非 ASCII 的字符，这样的行只给出它的消息（测试 `pro_cobol_utf8_non_ascii_still_refused_once`）。
+  - 测试：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs），`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol），`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）。
+- 其他方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）在任何编码下都保持 Koopa 的列：半角字符一列，全角字符两列。没有找到这些方言的手册对此有说明。
+- 格式化程序（`cobaltite format`）按同样的列计数（docs/formatter.md，编码与宽度）。语言服务器不需要读取器的列：它拿到的位置在行内按字符计数（测试 `definitions_after_euc_half_width_katakana_are_at_the_name` 和 `definitions_after_utf8_characters_are_at_the_name`，apps/cobaltite-lsp/tests/server.rs）。
 - 测试：`fixed_format_columns_count_bytes_of_the_encoding`、`byte_columns_in_copybooks_includes_and_variable_format` 和 `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
 
 固定格式或可变格式的一行中，有文本不知道属于哪个区时，程序不执行；只读取程序的命令改为给出警告（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
 - 空格和制表符以外的字符跨过一个区的末尾：固定格式中第 6、7 或 72 列之后，可变格式中第 6 或 7 列之后，TANDEM 中第 1 列之后。测试 `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`。
-  - 列按字节计数时（编码不是 UTF-8 时的 MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下拒绝这样的行（实测）。
-  - 其他情况（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO，以及 UTF-8 的源程序）下，这种字符的列数是 Cobaltite 自己的约定，全角字符两列，这些方言的手册没有给出。拒绝依据的是这个约定，而不是上面的页面。
+  - 列按字节计数时（MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下拒绝这样的行（实测）。
+  - 在 MF、IBM 和 GC 中，这样被分开的 UTF-8 字符同样被拒绝（测试 `utf8_characters_across_an_area_are_refused`）。Micro Focus 对被分开的 UTF-8 字节序列没有规定；IBM COBOL for Linux on x86 不允许含多字节字符的字和字面量延续到下一行（SC28-3117-01，第 12 和 48 页）；cobc 3.2 在第 6 或 7 列之后报“invalid indicator”，在第 72 列之后保留该字符的前几个字节，它们不再构成字符（实测）。Cobaltite 不执行这样的字节。
+  - 其他情况（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）下，这种字符的列数是 Cobaltite 自己的约定，全角字符两列，这些方言的手册没有给出。拒绝依据的是这个约定，而不是上面的页面。
   - 不拒绝：注释行（第 7 列为 `*` 或 `/`）中第 72 列的末尾，因为其文本全是注释；Micro Focus 第 1 列为 `*` 或控制字符的整行注释（GUID-66D06BD6）；跨过第 72 列的全角空格（U+3000），它两边都是空白，前提是那里没有未结束的字面量：该行没有留下未闭合的字面量，也不是续行。字面量一直取到第 72 列，所以字面量中跨过该列的空格会被拒绝。调试行（`D`）在 WITH DEBUGGING MODE 下是程序文本，照常检查。
   - 在 FIXED 的 EXEC SQL 块中，Pro\*COBOL 用自己的消息拒绝这样的字符（[COMP5 与 FORMAT](#comp5-与-format)），只给出这一条消息（测试 `pro_cobol_refuses_a_character_across_an_area_once`）。
-- 列按字节计数时，第 72 列末尾之前（可变格式和注释行中为第 7 列）出现字节数未知的字符：表示不是该编码字符的字节的 U+FFFD，EUC-JP 中 JIS X 0212 的字符（三个字节，无法编码回去），或由长度不同的字节序列表示的字符。其后只有空白、且无论有几个字节都在该列之前结束时，照常接受。测试 `characters_of_unknown_bytes_in_the_areas`。
+- 列按字节计数时，第 72 列末尾之前（可变格式和注释行中为第 7 列）出现字节数未知的字符：表示不是该编码字符的字节的 U+FFFD（UTF-8 也一样），EUC-JP 中 JIS X 0212 的字符（三个字节，无法编码回去），或由长度不同的字节序列表示的字符。其后只有空白、且无论有几个字节都在该列之前结束时，照常接受。测试 `characters_of_unknown_bytes_in_the_areas`。
 - 列按字节计数时，UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）的固定格式和可变格式：一个字符有两个或四个字节，没有手册说明那里的列是什么。Micro Focus 可以读取这样的源程序（`SOURCE-ENCODING"UTF16"`，GUID-8D8BB85B），该页对列没有说明。它对 Unicode 源程序行唯一的度量是自由格式的 256 个 UTF-8 字节（Visual COBOL 12.0，`qEqyn_rdUHZxTI1S~ofKyA`）。自由格式可以执行。测试 `fixed_format_in_utf_16`。
 
 以下情况会被拒绝，因为这时源程序的字节无法得知：

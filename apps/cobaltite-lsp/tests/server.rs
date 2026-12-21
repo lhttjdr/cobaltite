@@ -236,6 +236,39 @@ fn definitions_after_euc_half_width_katakana_are_at_the_name() {
     e.stop();
 }
 
+/// The same in UTF-8, whose bytes are the columns of Micro Focus too (on indirect evidence: 256 bytes of
+/// source in UTF8, Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; evidence.md, utf8-source-columns): after
+/// あい, three bytes each, and é, two, a definition is at the name, and so is a diagnostic in the program.
+#[test]
+fn definitions_after_utf8_characters_are_at_the_name() {
+    let config = "[source]\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\n";
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. UTF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY REC.
+       PROCEDURE DIVISION.
+           DISPLAY \"あいé\" NOWHERE.
+           MOVE 1 TO REC-ID.
+           GOBACK.
+";
+    let rec = "       01  REC.\n           05 K PIC X(8) VALUE \"あいé\". 05 REC-ID PIC 9(4).\n";
+    let f = Folder::new("utf8-columns", &[("cobaltite.toml", config), ("src/UTF.cbl", program), ("copy/REC.cpy", rec)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/UTF.cbl");
+    e.open(&uri, program);
+    let (_, diagnostics) = e.diagnostics(&uri);
+    let (line, character) = position(program, "NOWHERE");
+    let at: Vec<String> = diagnostics.iter().filter(|d| d["message"].as_str().unwrap().contains("NOWHERE")).map(|d| show(&d["range"])).collect();
+    assert_eq!(at, [format!("{line}:{character}-{line}:{}", character + 7)], "{diagnostics:#?}");
+    let (line, character) = position(rec, "REC-ID");
+    let found = e.definition(&uri, program, "REC-ID");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(same_file(&found[0].0, &f.0.join("copy/REC.cpy")));
+    assert_eq!(found[0].1, format!("{line}:{character}-{line}:{}", character + 6));
+    e.stop();
+}
+
 #[test]
 fn outline_is_nested() {
     let f = project("outline");

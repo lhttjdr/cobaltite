@@ -645,7 +645,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | | State |
 | --- | --- |
 | Fixed, free, variable, TANDEM format | ✔ |
-| Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding` for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
+| Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding`, UTF-8 included, for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. UTF-8: IBM ✔ (SC28-3117-01, p. 648), GC ✔ (cobc 3.2, measured), MF ◐, as its pages say it only of free format (256 bytes of UTF8, `qEqyn_rdUHZxTI1S~ofKyA`) and of a column in general (glossary); Pro\*COBOL from 11.1 refuses UTF-8 which is not ASCII. Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler ²³ |

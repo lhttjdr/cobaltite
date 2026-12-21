@@ -1270,6 +1270,27 @@ fn github_30_full_width_characters() {
             false => assert_eq!(warnings, Vec::<String>::new(), "{line:?}"),
         }
     }
+    // MF, IBM and GC count bytes of UTF-8 (evidence.md, utf8-source-columns; Visual COBOL 12.0
+    // qEqyn_rdUHZxTI1S~ofKyA, IBM SC28-3117-01, p. 648, cobc 3.2 measured): U+3000 has three, so the
+    // first in columns 1 to 3 is in the sequence area, and four of them reach column 12, the third across
+    // the end of column 7. `*` after one and three spaces is in column 7, a comment.
+    for name in ["MF", "IBM", "GC"] {
+        let dialect = cobaltite_parser::Dialect::from_name(name).unwrap();
+        for (line, across) in [("\u{3000}   *", None), ("      \u{3000}", Some("7 to 9")), ("\u{3000}", None), ("\u{3000}\u{3000}\u{3000}\u{3000}CONTINUE", Some("7 to 9"))] {
+            let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       PROCEDURE DIVISION.\n       MAIN.\n           DISPLAY \"日本語\".\n{line}\n           STOP RUN.\n");
+            let r = parse(&source, ParserConfig { dialect: Some(dialect), ..ParserConfig::default() });
+            let warnings: Vec<String> = r.warnings.iter().map(|m| m.to_string()).collect();
+            let others: Vec<String> = complaints(&r).into_iter().filter(|c| !warnings.contains(c)).collect();
+            assert_eq!(others, Vec::<String>::new(), "{name} {line:?}");
+            match across {
+                Some(columns) => assert!(
+                    warnings.len() == 1 && warnings[0].contains(&format!("line 6: not supported: U+3000 in columns {columns}, counted in bytes of UTF-8, across the end of column 7")),
+                    "{name} {line:?}: {warnings:?}"
+                ),
+                None => assert_eq!(warnings, Vec::<String>::new(), "{name} {line:?}"),
+            }
+        }
+    }
 }
 
 #[test]

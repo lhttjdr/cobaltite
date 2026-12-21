@@ -358,7 +358,7 @@ fn pro_cobol_format_and_ireclen() {
     refused(&["--sql", "oracle", "--format", "VARIABLE"], "in the format VARIABLE with FORMAT=ANSI");
     // Only once, with the number of the other lines.
     let (_, _, messages) = run(&["--sql", "oracle", "--format", "FREE"]);
-    assert!(messages.matches("with FORMAT=ANSI").count() == 1 && messages.contains("p.cob: error: line 1: not supported") && messages.contains(" more lines)"), "{messages}");
+    assert!(messages.matches("with FORMAT=ANSI").count() == 1 && messages.contains("p.cob: error: ") && messages.contains("p.cob: line 1: not supported") && messages.contains(" more lines)"), "{messages}");
     // Not for other precompilers, nor where nothing is executed.
     assert_eq!(run(&["--sql", "db2", "--format", "FREE"]).0, 0);
     assert_eq!(p.run(&["check", "--preprocess", "--sql", "oracle", "--format", "FREE", "p.cob"]).0, 0);
@@ -944,8 +944,9 @@ fn byte_columns_in_copybooks_includes_and_variable_format() {
 /// a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6) has no areas at all. An
 /// ideographic space across column 72 is blank on both sides, unless a literal is open there (one which
 /// the line leaves open, or on a continuation line): fixed format takes the literal up to column 72. A debugging line is program text WITH
-/// DEBUGGING MODE and is checked. Where Cobaltite counts columns by its own convention (RM, TANDEM, or
-/// UTF-8), the refusal rests on that convention.
+/// DEBUGGING MODE and is checked. Where Cobaltite counts columns by its own convention (RM, TANDEM), the
+/// refusal rests on that convention; MF, IBM and GC count bytes of UTF-8 too
+/// ([`utf8_characters_across_an_area_are_refused`]).
 #[test]
 fn characters_across_the_end_of_an_area() {
     let p = Place::new("across");
@@ -1080,6 +1081,150 @@ fn characters_of_unknown_bytes_in_the_areas() {
             let what = format!("line 4: not supported: U+{:04X} in column 70", c as u32);
             assert!(code != 0 && out.is_empty() && messages.contains(&what), "{dialect}: {code} {out} {messages}");
         }
+    }
+}
+
+/// With a source in UTF-8 the columns of MF, IBM and GC are its bytes, not characters and not the widths
+/// of Koopa (evidence.md, utf8-source-columns):
+/// - Micro Focus, on indirect evidence: "256 bytes of source when represented in UTF8 encoding" in free
+///   format (Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; HRLHLHINTR01U008 from 3.0), and a column is a
+///   character position, the storage of one character of USAGE DISPLAY (glossary, UlZubuEfG3a7MzmmzMWEYg);
+/// - IBM: a column is "a byte position" (COBOL for Linux on x86 1.2, SC28-3117-01, p. 648), whose source
+///   may be in UTF-8 (SC28-3118-01, pp. 201 and 205); Enterprise COBOL for z/OS reads only EBCDIC
+///   sources (SC27-8714-03, p. 353);
+/// - GnuCOBOL: cobc 3.2 with -std=default, mf and ibm, measured: `'B'` in characters 68 to 70 after six é
+///   is in bytes 74 to 76 and not displayed, and after eight あ, which Koopa counts two columns each, in
+///   bytes 76 to 78.
+#[test]
+fn utf8_columns_count_bytes() {
+    let p = Place::new("utf8-bytes");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.");
+    let tail = fixed("    DISPLAY 'K'.\n    STOP RUN.");
+    // A DISPLAY of `literal` and of 'B' from character `at` on.
+    let b_at = |literal: &str, at: usize| {
+        let start = format!("           DISPLAY '{literal}'");
+        format!("{start}{}'B'", " ".repeat(at - 1 - start.chars().count()))
+    };
+    assert_eq!(b_at("éééééé", 68).len(), 76);
+    assert_eq!(b_at("ああああああああ", 60).len(), 78);
+    for dialect in ["MF", "IBM", "GC"] {
+        let run = |line: &str| {
+            p.write("p.cob", &format!("{head}{line}\n{tail}"));
+            let (code, out, messages) = p.run(&["run", "--format", "FIXED", "--dialect", dialect, "p.cob"]);
+            assert_eq!(code, 0, "{dialect} {line}: {messages}");
+            out
+        };
+        assert_eq!(run(&b_at("éééééé", 68)), "éééééé\nK\n", "{dialect}");
+        assert_eq!(run(&b_at("eeeeee", 68)), "eeeeeeB\nK\n", "{dialect}");
+        assert_eq!(run(&b_at("ああああああああ", 60)), "ああああああああ\nK\n", "{dialect}");
+        // The same with --encoding UTF-8 given.
+        p.write("p.cob", &format!("{head}{}\n{tail}", b_at("éééééé", 68)));
+        let (code, out, _) = p.run(&["run", "--format", "FIXED", "--dialect", dialect, "--encoding", "utf-8", "p.cob"]);
+        assert_eq!((code, out.as_str()), (0, "éééééé\nK\n"), "{dialect}");
+    }
+    // RM, which has no rules for run, keeps the columns of Koopa, by the layout: BEYOND in columns 57 to
+    // 72 after sixteen é of one column each, sixteen bytes more in UTF-8, which put it after column 72.
+    let line = format!("       01 ACC1 PIC X(32) VALUE '{}'.{}01 BEYOND PIC X.", "é".repeat(16), " ".repeat(6));
+    assert_eq!((line.chars().count(), line.len()), (72, 88));
+    p.write("p.cob", &format!("{}{line}\n", fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.")));
+    for (dialect, beyond) in [("RM", true), ("MF", false), ("GC", false)] {
+        let (code, layout, messages) = p.run(&["layout", "--format", "FIXED", "--dialect", dialect, "p.cob"]);
+        assert!(code == 0 && layout.contains("ACC1") && layout.contains("BEYOND") == beyond, "{dialect}: {layout} {messages}");
+    }
+}
+
+/// A character of UTF-8 whose bytes cross the end of an area is refused in MF, IBM and GC, as one of
+/// Shift_JIS or EUC is ([`characters_across_the_end_of_an_area`]; evidence.md, utf8-source-columns):
+/// - Micro Focus says only that the programmer keeps the two halves of a DBCS code together
+///   (HRLHLHDBCS01S015), nothing of a split sequence of UTF-8;
+/// - IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line
+///   (SC28-3117-01, pp. 12 and 48);
+/// - cobc 3.2 (measured): "invalid indicator at column 7" for é in bytes 6 and 7 or 7 and 8, and after
+///   column 72 it keeps the first byte of é, X'C3', in the literal, which is no character: Cobaltite
+///   executes no such bytes.
+/// In a comment line it is taken; a debugging line, a continued literal, variable format, a copybook and
+/// `check`, which executes nothing and warns, are as for Shift_JIS. Bytes which are no character of UTF-8
+/// are refused before the end of column 72, as there.
+#[test]
+fn utf8_characters_across_an_area_are_refused() {
+    let p = Place::new("utf8-across");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.");
+    let tail = fixed("    DISPLAY 'K'.\n    STOP RUN.");
+    let at_72 = |text: &str, c: &str| format!("{text:<71}{c}");
+    let run = |line: &[u8], arguments: &[&str]| {
+        std::fs::write(p.0.join("p.cob"), [head.as_bytes(), line, b"\n", tail.as_bytes()].concat()).unwrap();
+        p.run(&[&["run"], arguments, &["p.cob"]].concat())
+    };
+    let refused = |line: &str, arguments: &[&str], what: &str| -> String {
+        let (code, out, messages) = run(line.as_bytes(), arguments);
+        assert!(code != 0 && out.is_empty() && messages.contains(what), "{arguments:?} {line:?}: {code} {out} {messages}");
+        messages
+    };
+    let runs = |line: &[u8], arguments: &[&str]| {
+        let (code, out, messages) = run(line, arguments);
+        assert_eq!((code, out.as_str()), (0, "K\n"), "{arguments:?}: {messages}");
+    };
+    let evidence = [
+        ("MF", "HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm), nothing of a split sequence of UTF-8"),
+        ("IBM", "SC28-3117-01, pp. 12 and 48"),
+        ("GC", "cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column 72"),
+    ];
+    for (dialect, at_72_evidence) in evidence {
+        let fixed = ["--format", "FIXED", "--dialect", dialect];
+        let messages = refused(&at_72("           DISPLAY 'C'", "é"), &fixed, "line 4: not supported: U+00E9 in columns 72 to 73, counted in bytes of UTF-8, across the end of column 72, where an area of the format FIXED ends");
+        assert!(messages.contains(at_72_evidence), "{dialect}: {messages}");
+        let messages = refused("12345é    DISPLAY 'D'.", &fixed, "U+00E9 in columns 6 to 7, counted in bytes of UTF-8, across the end of column 6");
+        assert!((dialect == "GC") == messages.contains("cobc 3.2 of GnuCOBOL rejects such a line"), "{dialect}: {messages}");
+        refused("123456é   DISPLAY 'D'.", &fixed, "U+00E9 in columns 7 to 8, counted in bytes of UTF-8, across the end of column 7");
+        // あ in bytes 6 to 8, across both.
+        refused("12345あ   DISPLAY 'D'.", &fixed, "U+3042 in columns 6 to 8, counted in bytes of UTF-8, across the end of column 6");
+        // A debugging line, and a literal which goes on in a continuation line.
+        refused(&at_72("      D    DISPLAY 'C'", "é"), &fixed, "U+00E9 in columns 72 to 73, counted in bytes of UTF-8");
+        refused(&format!("{}\n      -    'CD'.", at_72("           DISPLAY 'AB", "é")), &fixed, "line 4: not supported: U+00E9 in columns 72 to 73");
+        // Fits by bytes: é in bytes 70 and 71, and the literal goes on.
+        let (code, out, messages) = run(format!("{:<69}é\n      -    'CD'.", "           DISPLAY 'AB").as_bytes(), &fixed);
+        assert!(code == 0 && out.starts_with("AB ") && out.contains('é') && out.ends_with("CD\nK\n"), "{dialect}: {code} {out} {messages}");
+        // A comment line, whose columns 8 to 80 are all comment.
+        runs(at_72("      * A comment", "é").as_bytes(), &fixed);
+        // Variable format: the ends of columns 6 and 7.
+        let variable = ["--format", "VARIABLE", "--dialect", dialect];
+        refused("12345é    DISPLAY 'D'.", &variable, "U+00E9 in columns 6 to 7, counted in bytes of UTF-8, across the end of column 6, where an area of the format VARIABLE ends");
+        refused("123456é   DISPLAY 'D'.", &variable, "U+00E9 in columns 7 to 8, counted in bytes of UTF-8, across the end of column 7, where an area of the format VARIABLE ends");
+        // X'FF', no character of UTF-8: refused in program text, taken in a comment line.
+        let (code, out, messages) = run(b"           DISPLAY 'A'. *> \xff X", &fixed);
+        assert!(code != 0 && out.is_empty() && messages.contains("line 4: not supported: U+FFFD in column 28 of a line in the format FIXED, bytes which are no character of UTF-8"), "{dialect}: {code} {out} {messages}");
+        runs(b"      * \xff X", &fixed);
+    }
+    // In a copybook, whose lines name it, and from `check`, which warns.
+    p.write("K.cpy", &format!("{}\n", at_72("           DISPLAY 'C'", "é")));
+    p.write("p.cob", &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    COPY K.\n    STOP RUN."));
+    let arguments = ["--format", "FIXED", "--dialect", "MF", "--preprocess", "-I", ".", "p.cob"];
+    let what = "K.cpy: line 1: not supported: U+00E9 in columns 72 to 73, counted in bytes of UTF-8";
+    let (code, out, messages) = p.run(&[&["run"], &arguments[..]].concat());
+    assert!(code != 0 && out.is_empty() && messages.contains(what), "{code} {out} {messages}");
+    let (_, out, messages) = p.run(&[&["check"], &arguments[..]].concat());
+    let all = format!("{out}{messages}");
+    assert!(all.contains(what), "{all}");
+}
+
+/// Pro*COBOL from 11.1 on refuses a character of UTF-8 which is not ASCII on any line it reads
+/// (Programmer's Guide 11.1, B28428-03, 4-30; 26, GUID-E8EED541), whatever its columns, and only its
+/// message is given for such a line, also where the bytes of the character cross column 72 of the host
+/// dialect (evidence.md, utf8-source-columns). Its message names the file, as those of the areas do.
+#[test]
+fn pro_cobol_utf8_non_ascii_still_refused_once() {
+    let p = Place::new("pro-cobol-utf8");
+    p.write("in.toml", "format = 1\n");
+    let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.");
+    let unicode = "not supported: a character which is not ASCII in a source of Pro*COBOL read as UTF-8, also in a comment";
+    let across = "where an area of the format FIXED ends";
+    p.write("p.cob", &format!("{head}{:<71}é\n{}", "           DISPLAY 'C'", fixed("    STOP RUN.")));
+    for dialect in ["MF", "IBM", "GC"] {
+        let (code, _, messages) = p.run(&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle", "--dialect", dialect, "p.cob"]);
+        assert!(code != 0 && messages.matches(unicode).count() == 1 && messages.contains(&format!("p.cob: line 7: {unicode}")) && !messages.contains(across), "{dialect}: {messages}");
+        let (_, out, messages) = p.run(&["check", "--preprocess", "--sql", "oracle", "--dialect", dialect, "p.cob"]);
+        let all = format!("{out}{messages}");
+        assert!(all.matches(unicode).count() == 1 && !all.contains(across), "{dialect}: {all}");
     }
 }
 

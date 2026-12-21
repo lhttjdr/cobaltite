@@ -60,9 +60,9 @@ EXEC 块（`EXEC SQL`、`EXEC CICS` 以及其他 EXEC 语句，到 `END-EXEC`）
 文件按它自己的编码读写（`--encoding` 或项目的编码）。
 
 - 列数按读取器的算法计算，所以第 7 列和第 72 列的边界对 DBCS 文本同样成立：
-  - 在 UTF-8 以外的编码中，方言 MF、IBM、GC 以及 Pro\*COBOL 按该编码的字节计数（`Dialect::counts_bytes`；页面见 [input.md](input.md#源程序的编码)）：EUC 的半角片假名占两列，Shift_JIS 的 § 和 × 占两列；
+  - 方言 MF、IBM、GC 以及 Pro\*COBOL 按源程序编码的字节计数，UTF-8 也一样（`Dialect::counts_bytes`；页面见 [input.md](input.md#源程序的编码)）：EUC 的半角片假名占两列，Shift_JIS 的 § 和 × 占两列，UTF-8 的 é 占两列、あ 占三列；
   - 否则按 Koopa：全角字符两列，半角字符一列（`char_width_in_columns`）。
-  - 测试：`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` 和 `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs），也测试 Pro\*COBOL：带 Pro\*COBOL 的 ILE 也按字节计数，单独的 ILE 不按字节；`the_command_with_a_project_counts_bytes_of_each_file` 测试项目中每个文件各自的编码。
+  - 测试：`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes`、`columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes` 和 `columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs），也测试 Pro\*COBOL：带 Pro\*COBOL 的 ILE 也按字节计数，单独的 ILE 不按字节；`the_command_with_a_project_counts_bytes_of_each_file` 测试项目中每个文件各自的编码。
 - 未知的编码会被拒绝，因为无法按它的字节计数列（测试 `an_unknown_encoding_is_refused`）。
 - 双字节字面量、注释和名字保持原编码的字节；断行和填充按列数计算，不按字符数。
 - 文本无法按原编码写回的文件（`encode_with` 失败）会被拒绝。
