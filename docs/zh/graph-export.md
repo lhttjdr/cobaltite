@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 10）
+# 图导出：控制流与数据流的 JSON lines（格式 11）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文档目录](README.md#文档目录)
 
-状态：格式 10（2026-12-21 的格式 9 加上 IBM MQ 的调用，2026-12-22），2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 11（2026-12-21 的格式 9 加上 IBM MQ 的调用及其参数，2026-12-22），2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -269,18 +269,33 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 kind 为 `mq` 的 `Routine`，而不是缺失的程序。调用的页面给出参数时，每个实参按参数的方向使用。
 
 - COBOL 程序用普通的 `CALL 'MQxxx'` 和 IBM MQ 的 copybook（CMQV 等）调用 IBM MQ，没有预编译器（IBM MQ 9.4 q023750_、q023730_）。调用按字面量名字识别，或按数据项只能取的那一个名字识别。
-- 已知的名字是 IBM MQ 参考的某个页面称为调用的那些：MQCONN、MQCONNX、MQDISC、MQOPEN、MQCLOSE、MQGET、MQSUB、MQCB（9.1 q101740_），MQBEGIN、MQBUFMH、MQCRTMH、MQMHBUF（9.3 q101710_），MQPUT 和 MQPUT1（9.3 q097780_）。其他名字照旧是程序调用。
-- 参数，取自 COBOL 调用形式和每个参数的 `Type: ... - input` 行：
+- 已知的调用是读过 IBM MQ 9.4.x 中其自身页面的那些（“Function calls” q101640_ 的子页面）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。其他名字照旧是程序调用，MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 也是：它们的页面尚未读过（[evidence.md](evidence.md#ibm-mq-calls)）。
+- 参数，取自调用页面的 COBOL 调用形式和每个参数的 `Type: ... - input` 行；每个调用都以 CompCode 和 Reason（output）结尾，此处从略：
 
   | 调用 | 页面 | 参数（方向） |
   |---|---|---|
-  | MQCLOSE | 9.1 q101740_ | Hconn（input）、Hobj（input/output）、Options（input）、CompCode（output）、Reason（output） |
-  | MQBUFMH | 9.3 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength、CompCode、Reason（output） |
+  | MQBACK | 9.4 q101690_ | Hconn（input） |
+  | MQBEGIN | 9.4 q101700_ | Hconn（input）、BeginOptions（input/output） |
+  | MQBUFMH | 9.4 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength（output） |
+  | MQCB | 9.4 q101720_ | Hconn、Operation、CallbackDesc、Hobj、MsgDesc、GetMsgOpts（input） |
+  | MQCLOSE | 9.4 q101740_ | Hconn（input）、Hobj（input/output）、Options（input） |
+  | MQCMIT | 9.4 q101750_ | Hconn（input） |
+  | MQCONN | 9.4 q101760_ | QMgrName（input）、Hconn（output） |
+  | MQCONNX | 9.4 q101770_ | QMgrName（input）、ConnectOpts（input/output）、Hconn（output） |
+  | MQCRTMH | 9.4 q101780_ | Hconn、CrtMsgHOpts（input）、Hmsg（output） |
+  | MQDISC | 9.4 q101800_ | Hconn（input/output） |
+  | MQGET | 9.4 q101830_ | Hconn、Hobj（input）、MsgDesc、GetMsgOpts（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQINQ | 9.4 q101840_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount（input）、IntAttrs（output）、CharAttrLength（input）、CharAttrs（output） |
+  | MQMHBUF | 9.4 q101860_ | Hconn、Hmsg、MsgHBufOpts、Name（input）、MsgDesc（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQOPEN | 9.4 q101870_ | Hconn（input）、ObjDesc（input/output）、Options（input）、Hobj（output） |
+  | MQPUT | 9.4 q101880_ | Hconn、Hobj（input）、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQPUT1 | 9.4 q101890_ | Hconn（input）、ObjDesc、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQSET | 9.4 q101900_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount、IntAttrs、CharAttrLength、CharAttrs（input） |
+  | MQSUB | 9.4 q101930_ | Hconn（input）、SubDesc、Hobj（input/output）、Hsub（output） |
 
-- 对这些调用，按引用传递的实参的 `USES` 边的 `access` 取自方向（input 为 `read`，output 为 `write`，input/output 为 `update`），并带 `mq_parameters`（参数名）。`REACHES` 也照此：MQOPEN 可能设置的句柄到达读它的 MQCLOSE；之前调用的 CompCode 不到达 MQCLOSE，因为 MQCLOSE 只写它。调用仍可能失败而保留输出原样，所以它不结束之前的写。
-- 其他调用在读到其参数页面之前，保持普通 CALL BY REFERENCE 的 `update`（查找记录：[evidence.md](evidence.md#ibm-mq-calls)）。
+- 对每个调用，按引用传递的实参的 `USES` 边的 `access` 取自方向（input 为 `read`，output 为 `write`，input/output 为 `update`），并带 `mq_parameters`（参数名）。`REACHES` 也照此：MQOPEN 可能设置的句柄到达读它的 MQCLOSE；之前调用的 CompCode 不到达 MQCLOSE，因为 MQCLOSE 只写它。调用仍可能失败而保留输出原样，所以它不结束之前的写。
 - 实参比参数多或少，或有 OMITTED 时，语句带 `unknown: ["mq-arguments"]`，实参保持 `update`。
-- 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。MQOD 的各字段尚未区分。
+- 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。MQOD 的各字段尚未区分：作为 ObjDesc 传递的实参整体使用（input/output）。按 COBOL 声明（q098100_），ObjectName 是第 12-59 字节的 PIC X(48)，除 MQOPEN 打开模型队列外为 input（q098105_）；这已记在调用表中，尚未使用。
 - 项目里与调用同名的程序是 `CALLS` 的目标，与其他例程相同。改变的只有 `CALLS`：每个单元在不看项目其余部分的情况下分析，所以语句仍带 `mqi`，`USES` 和 `REACHES` 仍按 MQI 的方向。
 
 ## 未知
@@ -811,7 +826,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 两个程序用同一个文件；
   - 带主变量的 EXEC SQL SELECT、INSERT、UPDATE、DELETE；
   - 带 COMMAREA 的 CICS LINK；
-  - IBM MQ：MQOPEN 和 MQCLOSE，实参太少的 MQCLOSE，不是 MQI 调用的名字；
+  - IBM MQ：按其页面方向的 MQOPEN 和 MQCLOSE，实参太少的 MQCLOSE，不是 MQI 调用的名字；
   - PUT 与 GET CONTAINER；
   - RETURN TRANSID；
 - 未知：CALL 数据项、ASSIGN 到数据项、主变量的 EXECUTE IMMEDIATE；

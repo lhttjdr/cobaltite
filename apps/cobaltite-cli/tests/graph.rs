@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 10);
+    assert_eq!(manifest["format"], 11);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -257,12 +257,13 @@ fn calls() {
 
 /// IBM MQ: a CALL of the MQI (IBM MQ 9.4 q023750_, a plain CALL with no precompiler) has `mqi` on
 /// its statement and CALLS a `Routine` of kind `mq`, not a missing program. The arguments of
-/// MQCLOSE are used as IBM MQ 9.1 q101740_ gives its parameters (Hconn input, Hobj input/output,
+/// MQCLOSE are used as IBM MQ 9.4 q101740_ gives its parameters (Hconn input, Hobj input/output,
 /// Options input, CompCode and Reason output), with `mq_parameters`; so the handle that MQOPEN
-/// may set reaches MQCLOSE. MQOPEN is a call (named by q101740_) whose parameters are open: its
-/// arguments stay `update`. A CALL of MQCLOSE with too few arguments is `mq-arguments`.
+/// may set reaches MQCLOSE. MQOPEN as IBM MQ 9.4 q101870_ gives it: Hconn input, ObjDesc
+/// input/output, Options input, Hobj, CompCode and Reason output. A CALL of MQCLOSE with too few
+/// arguments is `mq-arguments`.
 #[test]
-fn mq_calls_q023750_q101740() {
+fn mq_calls_q023750_q101740_q101870() {
     check("mq");
     let root = copy_of("mq", "mq");
     let out = outside(&root, "out");
@@ -286,9 +287,11 @@ fn mq_calls_q023750_q101740() {
         assert_eq!(all[0]["access"], access, "{item}");
         assert_eq!(all[0]["mq_parameters"], serde_json::json!([parameter]), "{item}");
     }
-    for item in ["HCONN", "OBJDESC", "HOBJ"] {
+    for (item, access, parameter) in [("HCONN", "read", "Hconn"), ("OBJDESC", "update", "ObjDesc"), ("OPEN-OPTIONS", "read", "Options"), ("HOBJ", "write", "Hobj"), ("COMPCODE", "write", "CompCode"), ("REASON", "write", "Reason")] {
         let all = uses(2, item);
-        assert!(all.len() == 1 && all[0]["access"] == "update" && all[0].get("mq_parameters").is_none(), "{item}: {all:?}");
+        assert_eq!(all.len(), 1, "{item}: {all:?}");
+        assert_eq!(all[0]["access"], access, "{item}");
+        assert_eq!(all[0]["mq_parameters"], serde_json::json!([parameter]), "{item}");
     }
     assert!(uses(4, "COMPCODE").iter().all(|u| u["access"] == "update"), "mq-arguments keeps the CALL as it is");
     let reaches = |from: usize, to: usize, item: &str| graph.iter().any(|v| v["label"] == "REACHES" && v["start"]["id"] == format!("statement:MAIN//#{from}") && v["end"]["id"] == format!("statement:MAIN//#{to}") && v["properties"]["item"] == format!("data:MAIN/{item}"));
@@ -299,7 +302,7 @@ fn mq_calls_q023750_q101740() {
         assert!(links.iter().any(|v| v["id"] == format!("routine:{name}") && v["properties"]["kind"] == "mq"), "{name}: {links:?}");
         assert!(links.iter().any(|v| v["label"] == "CALLS" && v["end"]["id"] == format!("routine:{name}")), "{name}");
     }
-    assert!(links.iter().any(|v| v["id"] == "routine:MQCLOSE" && v["properties"]["page"] == "IBM MQ 9.1 q101740_"), "{links:?}");
+    assert!(links.iter().any(|v| v["id"] == "routine:MQCLOSE" && v["properties"]["page"] == "IBM MQ 9.4 q101740_"), "{links:?}");
     assert!(links.iter().any(|v| v["id"] == "program:MQNOTACALL" && v["properties"]["found"] == false), "{links:?}");
     assert!(!graph.iter().any(|v| v["id"] == "program:MQOPEN" || v["id"] == "program:MQCLOSE"));
     let not_found = |n: usize| statement(n)["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"));
