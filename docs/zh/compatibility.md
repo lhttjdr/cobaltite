@@ -3132,7 +3132,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 不包括将 PICTURE 中带 `P` 的编辑型数据项 `MOVE` 到数字，也不包括对带 `OCCURS` 或 `REDEFINES` 的组项、`BY` 之后为字面量的 `INITIALIZE REPLACING`（除非其记录以字节存放，如 Micro Focus 的 `FASTINIT`）；指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数 |
+| `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数 |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED` |
@@ -3161,7 +3161,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 页面与 `cobaltite run` 相同，但不能用外层程序的文件的 `LINAGE-COUNTER` |
 | `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致 |
 | `JSON` 和 `XML` 语句 | ✘ |
-| `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ `INSPECT` 不能对带符号的数字使用 `REPLACING` 或 `CONVERTING`；对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外 |
+| `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ 对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外 |
 | `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` 只能用于单个字符，不能对 `TRIM` 和 `SUBSTITUTE` 的结果做引用修饰，且不能用于国家字符；字符函数不能使用下标 `ALL` |
 | `ACOS`、`ANNUITY`、`ASIN`、`ATAN`、`COS`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`PI`、`PRESENT-VALUE`、`SIN`、`SQRT`、`STANDARD-DEVIATION`、`TAN`、`VARIANCE`、`RANDOM`、`NUMVAL-F` | ◐ 只对 IBM 和 GnuCOBOL |
 | 下标 `ALL` | ✔ 在 `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE` 和 `STANDARD-DEVIATION` 中，对 GnuCOBOL 还可以在 `PRESENT-VALUE` 中，对 IBM 还可以用于浮点以及有计算得出的实参的情况 |

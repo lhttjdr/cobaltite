@@ -262,7 +262,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
 - **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。
 - **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则被拒绝（报错）。
-- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。以字节存放的组项则直接放进它的区域。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
+- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。以字节存放的组项则直接放进它的区域。其中带 `OCCURS` 或 `REDEFINES` 的组项为此以字节存放（`find_areas`）：IR 给出所有出现的字节，不给重定义其他数据项的数据项。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
 - Micro Focus 的 **FASTINIT**：IR 在 `INITIALIZE` 之前把表的第一个元素中的 `FILLER` 数据项复制到其他元素。这时记录是 `Cobol.Area`，这些复制就是复制它的字符（`fast_copy`）。
 - **`PROGRAM COLLATING SEQUENCE`** 是字段 `collation`，一个 `Cobol.Order`，记着每个字符的位置以及每个位置上的第一个字符。字符的比较用它（`collation.compare(a, b)`），字符的 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` 也用它；`run.ord-and-char` 为 `by-sequence` 时，`ORD` 和 `CHAR` 也用它。`SORT` 或 `MERGE` 的键取语句的顺序，没有则取程序的顺序。
 - **WHEN-COMPILED** 为程序启动的时间，与 `cobaltite run` 相同：`Cobol.STARTED`，在加载 `Cobol` 时取时间。属性 `cobaltite.clock` 为测试把这个时钟设为固定的。
@@ -272,7 +272,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 - **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。在第一个数据项之后还从其目标中取内容的，被拒绝（报错）。
 - **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
-- **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字的 `REPLACING` 和 `CONVERTING` 被拒绝，因为对 IBM，负数即使变成零也保留符号，而 Java 的数字表示不了。
+- **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字（只允许区位十进制数）的 `REPLACING` 和 `CONVERTING` 改变它的数字并保留符号，即使变成零也一样，与 `Number::put_characters` 相同；放入非数字字符时程序结束。Java 的数字没有负零，所以这个数字保留它的字符：它在 `Cobol.Area` 中（`items_with_any_characters`），由 `Cobol.fieldDigits` 和 `Cobol.putDigits` 读取和设置。
+- **PICTURE 中带 `P` 的数字**：`DISPLAY` 显示它的数字，加上 `P` 代表的零或其前面的小数点，与运行库 `moves.rs` 的 `display` 相同（`Cobol.showScaled`）。把带 `P` 的编辑项 `MOVE` 到数字时，取它显示的数，包括 `P` 代表的零（`Cobol.deEdit`，标度为负）。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。
 
 ### 文件和报表

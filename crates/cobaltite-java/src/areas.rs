@@ -216,6 +216,23 @@ impl Translator<'_> {
                 self.fields.areas.tested.extend(zoned);
             }
         }
+        // INITIALIZE REPLACING of a group with OCCURS or REDEFINES in it puts the bytes which the IR
+        // has into its area, as the interpreter does: only those of the items of the categories
+        // named, in all occurrences, and none for those which redefine others.
+        let replacing: HashSet<crate::At> = crate::syntax::all_named(&p.node, &["initializeStatement"])
+            .iter()
+            .filter(|s| s.has_child("replacing"))
+            .map(|s| crate::key(&crate::syntax::position(s)))
+            .collect();
+        for b in self.lowered_below().flat_map(|l| &l.blocks) {
+            for (o, at) in &b.operations {
+                let Operation::Fill { to: Place { item: Some(group), part: None, cut: None, .. }, .. } = o else { continue };
+                if replacing.contains(&crate::key(at)) && p.items[*group].is_group() && !self.elementary_in(*group, &mut Vec::new()) {
+                    let first = first_of(p, self.fields.chain(p, *group)[0]);
+                    self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
+                }
+            }
+        }
         // INITIALIZE of a group is for the first description of a storage.
         for b in self.lowered_below().flat_map(|l| &l.blocks) {
             for (o, _) in &b.operations {
@@ -345,6 +362,13 @@ impl Translator<'_> {
                     }
                     o => crate::calls::changed_by(o),
                 };
+                // INSPECT REPLACING and CONVERTING change the digits of a zoned number with a sign, whose
+                // sign stays as it is, also on a zero (`Number::put_characters`).
+                if let Operation::Replace { item, .. } | Operation::Convert { item, .. } = o {
+                    if number_of(item).is_some_and(|n| n.signed && matches!(n.repr, Repr::Zoned(_))) && item.part.is_none() {
+                        numbers.extend(item.item);
+                    }
+                }
                 let as_characters: Vec<ItemId> = changed.into_iter().filter(|p| number_of(p).is_none()).filter_map(|p| p.item).collect();
                 // A MOVE from a group puts its characters into a number, as they are.
                 numbers.extend(as_characters.iter().filter(|&&i| number_of_item(self.program, i).is_some()));

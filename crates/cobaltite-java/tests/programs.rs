@@ -504,10 +504,6 @@ fn what_is_refused() {
         refused("01 N PIC 9 VALUE 2.", &format!("COMPUTE N = N ** {exponent}."), "not supported in Java: an exponent which is not an integer literal from 1 to 100");
     }
     let edited = "01 E PIC ZZ9 VALUE '  7'.\n01 F PIC Z9.\n01 N PIC 999.\n01 S PIC S99 VALUE 12.";
-    refused("01 E PIC ZZPP.\n01 N PIC 9(4).", "MOVE E TO N.", "not supported in Java: MOVE of the edited E, which has P in its picture, to a number");
-    refused(edited, "INSPECT S REPLACING ALL '1' BY '2'.", "not supported in Java: REPLACING or CONVERTING in S, which has a sign");
-    refused(edited, "INSPECT S CONVERTING '1' TO '2'.", "not supported in Java: REPLACING or CONVERTING in S, which has a sign");
-    refused("01 G.\n 05 E PIC X OCCURS 2.", "INITIALIZE G REPLACING ALPHANUMERIC BY 'A'.", "not supported in Java: INITIALIZE G REPLACING, as it has OCCURS or REDEFINES");
     refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
 
     // Everything which is not supported is found at once.
@@ -672,6 +668,45 @@ fn scaled_pictures() {
         MOVE 1.5 TO B. MOVE B TO R DISPLAY R. ADD .00991 TO B. MOVE B TO R DISPLAY R. DISPLAY G. ADD 1234 TO GA. DISPLAY G.";
     for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
         check_groups_by(&format!("scaled-{by}"), &[vec![source("SCALED", data, procedure)]], &[], dialect);
+    }
+}
+
+/// Single statements which the translation refused before: DISPLAY of a number with P
+/// in its picture (`display` in moves.rs of cobaltite-runtime), MOVE of an edited item
+/// with P to a number (`Editing::number_by_symbols`), INSPECT REPLACING and CONVERTING
+/// in a zoned number with a sign, whose sign stays also on a zero and which only takes
+/// digits (`Number::put_characters`), and INITIALIZE REPLACING of a group with OCCURS
+/// or REDEFINES, which sets all occurrences and leaves those which redefine others.
+#[test]
+fn single_statements() {
+    let data = "01 A PIC S99P VALUE -990.\n01 B PIC PP99 VALUE .0012.\n01 C PIC 9(3)P(4) VALUE 1230000.\n01 D PIC SVPP9 COMP-3 VALUE -.0007.\n\
+                01 E PIC 99PP COMP VALUE 4500.\n01 F PIC S9PP SIGN TRAILING SEPARATE VALUE -700.\n01 W.\n 05 WB PIC PP99.\n\
+                01 FE PIC ZZ9PP.\n01 FB PIC -PP99.\n01 R PIC S9(9)V9(9).\n01 RE PIC -ZZZ,ZZ9.9(5).\n01 RP PIC S9PPP.\n\
+                01 S PIC S9(6) VALUE -123450.\n01 SL PIC S9(4) SIGN LEADING SEPARATE VALUE 1234.\n01 ST PIC S9(4) VALUE -1004.\n\
+                01 SO PIC S9(4) SIGN LEADING VALUE -2040.\n01 SV PIC S9(4) SIGN TRAILING SEPARATE VALUE -1234.\n01 SC PIC S9(3) VALUE 123.\n\
+                01 GS.\n 05 GS1 PIC X VALUE '['.\n 05 GS2 PIC S9(3) VALUE -505.\n 05 GS3 PIC X VALUE ']'.\n\
+                01 G.\n 05 GT OCCURS 3.\n  10 GA PIC X(2).\n  10 GN PIC 9(2).\n  10 GU OCCURS 2.\n   15 GV PIC S9 VALUE -1.\n   15 GW PIC X.\n\
+                01 H.\n 05 HA PIC X(4) VALUE 'ABCD'.\n 05 HB REDEFINES HA PIC 9(4).\n 05 HN PIC 9(3) VALUE 1.\n 05 HE PIC ZZ9.\n\
+                01 K.\n 05 KA PIC X(3) VALUE 'abc'.\n01 KR REDEFINES K.\n 05 KN PIC 9(3).";
+    let procedure = "DISPLAY A ' ' B ' ' C ' ' D ' ' E ' ' F. ADD 1 TO A. DISPLAY A. MOVE .0099 TO B. DISPLAY B.
+        IF WB IS NUMERIC DISPLAY 'N' END-IF. MOVE 'XY' TO W. DISPLAY WB. MOVE ZERO TO W. DISPLAY WB.
+        MOVE 1230 TO FE. MOVE FE TO R. DISPLAY FE ' ' R. MOVE .0034 TO FB. MOVE FB TO R. DISPLAY FB ' ' R.
+        MOVE -.0034 TO FB. MOVE FB TO R. DISPLAY FB ' ' R. MOVE FE TO RE. DISPLAY RE. MOVE FE TO RP. DISPLAY RP.
+        INSPECT S REPLACING ALL '4' BY '9'. DISPLAY S. ADD 1 TO S. DISPLAY S.
+        INSPECT ST REPLACING FIRST '0' BY '7'. DISPLAY ST. INSPECT ST REPLACING ALL '1' BY '0' ALL '4' BY '0' ALL '7' BY '0'. DISPLAY ST.
+        IF ST = ZERO DISPLAY 'ZERO' END-IF. ADD 5 TO ST. DISPLAY ST.
+        INSPECT SL CONVERTING '1234' TO '5678'. DISPLAY SL. INSPECT SO REPLACING LEADING '2' BY '1'. DISPLAY SO.
+        INSPECT SV REPLACING CHARACTERS BY '0' AFTER '2'. DISPLAY SV. INSPECT SC CONVERTING '123' TO '000'. DISPLAY SC.
+        INSPECT GS2 REPLACING ALL '5' BY '0'. DISPLAY GS. INSPECT GS2 TALLYING SC FOR ALL '0'. DISPLAY SC.
+        INITIALIZE G REPLACING ALPHANUMERIC BY 'AB' NUMERIC BY 7. DISPLAY G. ADD 1 TO GN(2). DISPLAY GN(2) ' ' GV(3, 2).
+        INITIALIZE GT(2) REPLACING NUMERIC BY 3. DISPLAY G. INITIALIZE GU(1, 2) REPLACING ALPHANUMERIC BY 'Q'. DISPLAY G.
+        INITIALIZE H REPLACING NUMERIC BY 5. DISPLAY H. INITIALIZE H REPLACING ALPHANUMERIC BY 'XYZ'. DISPLAY H ' ' HB.
+        INITIALIZE H REPLACING NUMERIC-EDITED BY 42. DISPLAY H. INITIALIZE KR REPLACING NUMERIC BY 9. DISPLAY K.";
+    let fails = ["INSPECT ST REPLACING ALL '0' BY 'X'. DISPLAY ST.", "INSPECT SL CONVERTING '3' TO '-'. DISPLAY SL."];
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
+        let mut sources = vec![vec![source("SINGLE", data, procedure)]];
+        sources.extend(fails.iter().enumerate().map(|(i, p)| vec![source(&format!("FAILS{i}"), data, &format!("DISPLAY 'BEFORE'. {p} DISPLAY 'AFTER'."))]));
+        check_groups_by(&format!("single-{by}"), &sources, &[], dialect);
     }
 }
 

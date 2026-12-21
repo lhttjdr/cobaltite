@@ -1553,6 +1553,36 @@ final class Cobol {
     }
 
     /**
+     * The characters which INSPECT sees of a zoned number with a sign: its digits without the sign, also if they
+     * are no digits (as {@code Number::characters} of the interpreter).
+     */
+    static String fieldDigits(String field, String picture) {
+        return digitsOf(field, picture);
+    }
+
+    /**
+     * The field of a zoned number with a sign after INSPECT REPLACING or CONVERTING changed its digits to
+     * {@code digits}: the sign stays as it is, also if all digits become zeros, and only digits can go where
+     * a character is changed (as {@code Number::put_characters} of the interpreter).
+     */
+    static String putDigits(String field, String digits, String picture, String name) {
+        String old = digitsOf(field, picture);
+        for (int i = 0; i < old.length(); i++) {
+            char c = digits.charAt(i);
+            if (c != old.charAt(i) && (c < '0' || c > '9')) {
+                throw new IllegalArgumentException(name + " has a sign, and can only get digits from INSPECT");
+            }
+        }
+        if (picture.startsWith("+")) {
+            return field.charAt(0) + digits;
+        }
+        if (picture.endsWith("+")) {
+            return digits + field.charAt(field.length() - 1);
+        }
+        return hasMinus(field, picture) ? withSign(digits, picture, 0x40) : digits;
+    }
+
+    /**
      * The number in a field with text, as an unsigned integer of its last 31 characters, read as the interpreter reads
      * a zoned number (by {@link #readsLowBits}).
      */
@@ -1578,6 +1608,27 @@ final class Cobol {
         int before = digits.length() - decimals;
         String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
         return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
+    }
+
+    /**
+     * As DISPLAY shows a number with P in its picture: {@code value} is what its field holds (its digits, with
+     * the sign), and the picture has the zeros which P stands for, or the point before them (S99P as S999,
+     * PP99 as V9999).
+     */
+    static String showScaled(long value, String picture, int scale) {
+        return show(BigDecimal.valueOf(value, scale), picture);
+    }
+
+    static String showScaled(BigDecimal value, String picture, int scale) {
+        return show(value.movePointLeft(scale), picture);
+    }
+
+    /** The same of a zoned field, whose picture is {@code digits}: if it is no number, the field as it is. */
+    static String showScaledField(String field, String digits, String picture, int scale) {
+        if (!isNumeric(digitsOf(field, digits))) {
+            return field;
+        }
+        return showScaled(fromZoned(field, digits, true), picture, scale);
     }
 
     // -- COMP-1 and COMP-2 --------------------------------------------------
