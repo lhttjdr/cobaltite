@@ -1296,7 +1296,7 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
 
 Searched on 2026-12-22 (ledger T0111). This is a record of what the sources say, not legal advice.
 
-**The NIST COBOL 85 test suite (CCVS85, `newcob.val`) is not a work of the US Government, and no licence for it was found.** NIST names the National Computing Centre (UK) as its author, the programs themselves print "COPY - NOT FOR DISTRIBUTION", and nobody who distributes it states terms. So the two programs in `crates/cobaltite-cobol/tests/data` (`NC215A.CBL`, `SQ101M.CBL`) cannot come back on the strength of a licence. Fetching the suite at test time, as GnuCOBOL and GCC do, stays the way to use it.
+**The NIST COBOL 85 test suite (CCVS85, `newcob.val`) is not a work of the US Government, and no licence for it was found.** NIST names the National Computing Centre (UK) as its author, the programs themselves print "COPY - NOT FOR DISTRIBUTION", and nobody who distributes it states terms. So no program of the suite is in the repository. The tests read `NC215A.CBL` and `SQ101M.CBL` from the suite at test time, as GnuCOBOL and GCC do (`nist_programs_match_java` in `crates/cobaltite-cobol/tests/golden.rs`); `crates/cobaltite-cobol/tests/licence.rs` checks that none is in the test data.
 
 - NIST, "COBOL Test Suites", `http://www.itl.nist.gov/div897/ctg/cobol_form.htm` (Wayback captures from 1997-06-16 to 2023-05-31): "The COBOL85 test suite is a product of the National Computing Centre, UK." The page gives no licence and no copyright statement. In 1997 it asked for a name, e-mail address and organisation before the download. From 1999 to 2023 it linked `newcob.val.Z` (4417 KB, 5/27/99) directly. On 2026-12-22 the page and `suites/newcob.val.Z` redirect to `https://www.nist.gov/itl`.
 - 17 U.S.C. 101 and 105 (law.cornell.edu): "Copyright protection under this title is not available for any work of the United States Government". Such a work is one "prepared by an officer or employee of the United States Government as part of that person's official duties". The National Computing Centre was neither.
@@ -1330,7 +1330,7 @@ Not found:
 - Apache License 2.0: `mq/CMQV.cpy`, the values of `mq-mqi-nodejs` (`lib/mqidefs_*.js`, "Copyright (c) IBM Corporation 1993,2026").
   - The terms are met: a copy of the licence (`builtin/mq/LICENSE-APACHE`), the copyright line, and the statement "Changed: turned into COBOL, and without the constants for PCF".
   - The repository has no `NOTICE` file (GitHub API, 2026-12-22), so section 4(d) does not apply.
-  - The crate's `license` field says only `BSD-3-Clause`, though the crate contains this Apache-2.0 file.
+  - The crate's `license` field says `BSD-3-Clause AND Apache-2.0` because of this file (`crates/cobaltite-copybooks/tests/licence.rs` checks it).
 - Reproduced from a vendor's printed declaration ("As in …", "Written after figure …"):
   - `oracle/` (5): figures 8-2 and 8-3 of the Pro\*COBOL Developer's Guide. Its front matter (Programmer's Guide 23) says: "Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means."
   - `db2/` (2): "The included SQLCA" and "The included SQLDA" of the Db2 for z/OS SQL Reference.

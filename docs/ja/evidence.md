@@ -1278,7 +1278,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 
 2026-12-22 に調べました（台帳 T0111）。資料が何を述べているかの記録であり、法的助言ではありません。
 
-**NIST COBOL 85 テストスイート（CCVS85、`newcob.val`）は米国政府の著作物ではなく、そのライセンスは見つかりませんでした。** NIST は作者を英国の National Computing Centre としており、プログラム自体が「COPY - NOT FOR DISTRIBUTION」と印字し、配布しているどこも条件を示していません。したがって `crates/cobaltite-cobol/tests/data` の二つのプログラム（`NC215A.CBL`、`SQ101M.CBL`）をライセンスを根拠に戻すことはできません。GnuCOBOL や GCC と同じく、テスト時にスイートを取得するのが引き続き使い方です。
+**NIST COBOL 85 テストスイート（CCVS85、`newcob.val`）は米国政府の著作物ではなく、そのライセンスは見つかりませんでした。** NIST は作者を英国の National Computing Centre としており、プログラム自体が「COPY - NOT FOR DISTRIBUTION」と印字し、配布しているどこも条件を示していません。したがってリポジトリにはスイートのプログラムを一つも置きません。テストは GnuCOBOL や GCC と同じく、テスト時にスイートから `NC215A.CBL` と `SQ101M.CBL` を読みます（`crates/cobaltite-cobol/tests/golden.rs` の `nist_programs_match_java`）。`crates/cobaltite-cobol/tests/licence.rs` がテストデータに含まれていないことを確認します。
 
 - NIST、「COBOL Test Suites」、`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback の保存、1997-06-16 から 2023-05-31）：「The COBOL85 test suite is a product of the National Computing Centre, UK.」ページにはライセンスも著作権表示もありません。1997 年はダウンロードの前に氏名、電子メールアドレス、所属を求めていました。1999 年から 2023 年までは `newcob.val.Z`（4417 KB、5/27/99）に直接リンクしていました。2026-12-22 にはこのページも `suites/newcob.val.Z` も `https://www.nist.gov/itl` にリダイレクトされます。
 - 17 U.S.C. 101 と 105（law.cornell.edu）：「Copyright protection under this title is not available for any work of the United States Government」。その著作物とは「prepared by an officer or employee of the United States Government as part of that person's official duties」のものです。National Computing Centre はそのどちらでもありません。
@@ -1312,7 +1312,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - Apache License 2.0：`mq/CMQV.cpy`、`mq-mqi-nodejs` の値（`lib/mqidefs_*.js`、「Copyright (c) IBM Corporation 1993,2026」）。
   - 条件は満たしています：ライセンスの写し（`builtin/mq/LICENSE-APACHE`）、著作権行、「Changed: turned into COBOL, and without the constants for PCF」という変更の表示。
   - そのリポジトリに `NOTICE` ファイルはないので（GitHub API、2026-12-22）、第 4(d) 項は当てはまりません。
-  - crate の `license` フィールドは `BSD-3-Clause` だけですが、crate はこの Apache-2.0 のファイルを含んでいます。
+  - このファイルがあるため、crate の `license` フィールドは `BSD-3-Clause AND Apache-2.0` です（`crates/cobaltite-copybooks/tests/licence.rs` が確認します）。
 - ベンダーが印刷した宣言の写し（「As in …」、「Written after figure …」）：
   - `oracle/`（5 個）：Pro\*COBOL Developer's Guide の図 8-2 と 8-3。その前付け（Programmer's Guide 23）：「Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means.」
   - `db2/`（2 個）：Db2 for z/OS SQL Reference の「The included SQLCA」と「The included SQLDA」。

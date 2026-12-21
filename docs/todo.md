@@ -537,9 +537,9 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Before publishing
 
-- Decide whether the 36 built-in copybooks which reproduce vendor declarations may be published
-  (a legal question; `crates/cobaltite-copybooks/tests/licence.rs` lists them). The programs of the
-  COBOL 85 test suite are no longer in the repository: tests read them from the suite at test time.
+- Decide whether the built-in copybooks other than `mq/CMQV.cpy` may be published: the 36 which
+  reproduce vendor declarations and the 6 of our own text whose names come from the vendors' lists
+  (a legal question; `crates/cobaltite-copybooks/tests/licence.rs` lists them by class).
 - Keep the attribution to Koopa and its licence.
 
 ## Translations of the documentation

@@ -1277,7 +1277,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 于 2026-12-22 检索（台账 T0111）。这里记录的是各来源怎么说，不是法律意见。
 
-**NIST COBOL 85 测试套件（CCVS85，`newcob.val`）不是美国政府作品，也没有找到它的许可。** NIST 写明作者是英国 National Computing Centre，程序本身打印“COPY - NOT FOR DISTRIBUTION”，分发它的各方都没有写明条款。因此 `crates/cobaltite-cobol/tests/data` 中的两个程序（`NC215A.CBL`、`SQ101M.CBL`）不能凭许可放回。像 GnuCOBOL 和 GCC 那样在测试时获取套件，仍是使用它的方式。
+**NIST COBOL 85 测试套件（CCVS85，`newcob.val`）不是美国政府作品，也没有找到它的许可。** NIST 写明作者是英国 National Computing Centre，程序本身打印“COPY - NOT FOR DISTRIBUTION”，分发它的各方都没有写明条款。因此仓库中不含该套件的任何程序。测试像 GnuCOBOL 和 GCC 那样在测试时从套件读取 `NC215A.CBL` 和 `SQ101M.CBL`（`crates/cobaltite-cobol/tests/golden.rs` 的 `nist_programs_match_java`）；`crates/cobaltite-cobol/tests/licence.rs` 检查测试数据中没有这些程序。
 
 - NIST，“COBOL Test Suites”，`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback 存档，1997-06-16 至 2023-05-31）：“The COBOL85 test suite is a product of the National Computing Centre, UK.”页面没有许可，也没有版权声明。1997 年下载前要求填写姓名、电子邮件和单位；1999 至 2023 年直接链接 `newcob.val.Z`（4417 KB，5/27/99）。2026-12-22 该页和 `suites/newcob.val.Z` 都重定向到 `https://www.nist.gov/itl`。
 - 17 U.S.C. 101 与 105（law.cornell.edu）：“Copyright protection under this title is not available for any work of the United States Government”。这种作品是“prepared by an officer or employee of the United States Government as part of that person's official duties”。National Computing Centre 两者都不是。
@@ -1311,7 +1311,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - Apache License 2.0：`mq/CMQV.cpy`，取自 `mq-mqi-nodejs` 的值（`lib/mqidefs_*.js`，“Copyright (c) IBM Corporation 1993,2026”）。
   - 条款已满足：许可副本（`builtin/mq/LICENSE-APACHE`）、版权行，以及说明“Changed: turned into COBOL, and without the constants for PCF”。
   - 该仓库没有 `NOTICE` 文件（GitHub API，2026-12-22），所以第 4(d) 条不适用。
-  - crate 的 `license` 字段只写 `BSD-3-Clause`，但 crate 含有这个 Apache-2.0 文件。
+  - 因为这个文件，crate 的 `license` 字段写为 `BSD-3-Clause AND Apache-2.0`（由 `crates/cobaltite-copybooks/tests/licence.rs` 检查）。
 - 照录厂商印出的声明（“As in …”、“Written after figure …”）：
   - `oracle/`（5 个）：Pro\*COBOL Developer's Guide 的图 8-2 和 8-3。其前言（Programmer's Guide 23）写道：“Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means.”
   - `db2/`（2 个）：Db2 for z/OS SQL Reference 的“The included SQLCA”和“The included SQLDA”。

@@ -179,7 +179,7 @@ fn fnv1a(text: &str) -> u64 {
 #[test]
 fn nist_programs_match_java() {
     let Some(suite) = suite_folder() else {
-        println!("Skipped: the NIST suite (testsuite/cobol85 of the Java koopa project) is not there; set KOOPA_JAVA");
+        eprintln!("Skipped: the NIST suite (testsuite/cobol85 of the Java koopa project) is not there; set KOOPA_JAVA");
         return;
     };
     // (name, program, FNV-1a of the Java output with LF line ends, its length in bytes)

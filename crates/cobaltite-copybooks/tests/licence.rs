@@ -1,20 +1,21 @@
 //! The licence of the built-in copybooks (docs/evidence.md#nist-suite-and-copybooks-licence).
 //!
-//! Each copybook names its source in the comments it starts with. Those which may be published
-//! are the 6 of our own text, under the licence of Cobaltite, and mq/CMQV.cpy, whose values are
-//! those of mq-mqi-nodejs under the Apache License 2.0. The others reproduce declarations printed
-//! by a vendor, under no licence that was found: whether they may be published is open.
+//! Each copybook names its source in the comments it starts with. Only mq/CMQV.cpy is cleared for
+//! publishing: its values are those of mq-mqi-nodejs, under the Apache License 2.0. The 6 of our
+//! own text take their names from the lists of IBM and the pages of Micro Focus, and the other 36
+//! reproduce declarations printed by a vendor, under no licence that was found: whether those 42
+//! may be published is an open legal question (docs/todo.md, "Before publishing").
 
 use std::fs;
 use std::path::Path;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Class {
-    /// Our own text, under BSD-3-Clause.
+    /// Our own text, with names from the lists of the vendor; pending.
     Own,
-    /// Under the Apache License 2.0, with `LICENSE-APACHE` next to it.
+    /// Under the Apache License 2.0, with `LICENSE-APACHE` next to it; cleared.
     Apache,
-    /// Declarations as a vendor prints them; no licence found.
+    /// Declarations as a vendor prints them; no licence found; pending.
     Vendor,
 }
 use Class::*;
@@ -115,14 +116,15 @@ fn every_builtin_copybook_names_its_source() {
     }
 }
 
-/// docs/evidence.md#nist-suite-and-copybooks-licence: the copybooks which may be published are
-/// exactly the 6 of our own text and CMQV.cpy, whose licence is next to it and in the licence
-/// field of the crate.
+/// docs/evidence.md#nist-suite-and-copybooks-licence: exactly 1 copybook is cleared for
+/// publishing, CMQV.cpy, whose licence is next to it and in the licence field of the crate. The 6
+/// of our own text and the 36 vendor-derived ones are pending.
 #[test]
 fn builtin_copybooks_allowed_for_publishing() {
-    let allowed: Vec<&str> = COPYBOOKS.iter().filter(|(_, c, _)| *c != Vendor).map(|(p, _, _)| *p).collect();
+    let of = |class: Class| -> Vec<&str> { COPYBOOKS.iter().filter(|(_, c, _)| *c == class).map(|(p, _, _)| *p).collect() };
+    assert_eq!(of(Apache), ["mq/CMQV.cpy"]);
     assert_eq!(
-        allowed,
+        of(Own),
         [
             "cics/DFHAID.cpy",
             "cics/DFHBMSCA.cpy",
@@ -130,10 +132,9 @@ fn builtin_copybooks_allowed_for_publishing() {
             "le/IGZIGZCT.cpy",
             "mfunit/mfunit.cpy",
             "mfunit/mfunit_prototypes.cpy",
-            "mq/CMQV.cpy",
         ]
     );
-    assert_eq!(COPYBOOKS.iter().filter(|(_, c, _)| *c == Vendor).count(), 36);
+    assert_eq!(of(Vendor).len(), 36);
     let licence = fs::read_to_string(builtin().join("mq/LICENSE-APACHE")).unwrap();
     assert!(licence.contains("Apache License") && licence.contains("Version 2.0, January 2004"));
     assert_eq!(env!("CARGO_PKG_LICENSE"), "BSD-3-Clause AND Apache-2.0");
