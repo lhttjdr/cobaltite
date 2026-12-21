@@ -2,7 +2,7 @@
 id: T0065
 title: "IBM MQ: execute MQI calls"
 owner: manual-researcher
-state: planned
+state: dropped
 priority: medium
 size: M
 estimate_h: 2
@@ -36,3 +36,5 @@ Step 1 (this task): research only. Find what the manuals say and record the page
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 06:20 pm: dropped: superseded by T0149-T0151 (MQ structures, client + interpreter mode, mock and two-way tests).

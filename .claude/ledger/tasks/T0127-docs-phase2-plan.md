@@ -55,3 +55,5 @@ Added 2026-12-22 00:56 from T0125 (tasks/T0125-docs-toc-openers.md, Result):
 ## Result
 
 ## Notes for others
+
+- From T0145 (tasks/T0145-graph-reaches-cubic.md Notes): docs/ai-loop.md still names REACHES as the first thing to fix; after T0145 merges, update it (graph unit 30k: 509 s -> 21 s; remaining cost is REACHES edge count, quadratic).

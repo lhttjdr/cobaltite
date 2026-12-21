@@ -8,12 +8,11 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0134 runtime-engineer since 2026-12-22 03:23: check + tests interp/ir/runtime/native/java/cli compile + 16 NIST (worktree t0134-undefined-follow-move)
-- T0144 procobol-engineer since 2026-12-22 03:05: install unixODBC/PostgreSQL/psqlODBC; cargo check/test cobaltite-description (feature odbc)
 
-- T0145 runtime-engineer since 2026-12-22 03:15: release build cobaltite + loop_phases, graph tests, old/new graph diff (worktree t0145-graph-reaches)
 - T0148 runtime-engineer since 2026-12-22 03:13: release build cobaltite-lsp + examples lsp_phases/parse_speed, lsp_latency.py (worktree t0148-lsp-latency)
+- T0156 runtime-engineer since 2026-12-22 03:40: release build cobaltite-cli + parse_speed, analyze --stats on 3k/10k/30k corpora (worktree t0156-reaches-format)
 
+- T0123 procobol-engineer since 2026-12-22 03:39: review fixes 2: check, core/rules/grammars lib, cli input, interp sql
 ## Log
 
 (append: `- 2026-12-21 23:02 T0007 up|down|used <minutes>`)
@@ -78,3 +77,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 03:20 T0113 used 12 (review fixes: rebuild, --redo-copybook rerun, perf; box left up for others)
 - 2026-12-22 03:22 merge-191 (batch 191: T0027, T0061+T0060, T0101, T0104, T0124, T0142, T0128, T0129, T0130, T0131, T0138+T0137, T0139, T0141) used 10 (green first run: 201 binaries, 2326 passed, 0 failed; check 0 warnings; golden/NIST Java/NIST compile exit 0; overview only line endings; main pushed); box left up: others in use
 - 2026-12-22 03:21 T0123 used 27 (round 3; box left up: T0144, T0145, T0148 in use)
+- 2026-12-22 03:28 T0134 used 5 (round 3; box left up: others in use)
+- 2026-12-22 03:32 T0145 used 17 (box left up: T0143, T0144, T0148, T0123 in use)
+- 2026-12-22 03:31 T0123 used 4 (review fixes; box left up: others in use)
+- 2026-12-22 03:32 T0143 used 7 (merge test ed8c6c403; box left up: others in use)
+- 2026-12-22 03:39 T0145 used 3 (review round; box left up: others in use)
+- 2026-12-22 03:39 T0144 used 34 (installed unixodbc, unixodbc-dev, postgresql 16, odbc-postgresql; role/db cobaltite; box left up: T0148, T0156 in use)

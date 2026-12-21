@@ -2,7 +2,7 @@
 id: T0115
 title: "MQ step 2: [mq] mode \"mock\": MQI calls answered by the description"
 owner: runtime-engineer
-state: planned
+state: dropped
 priority: medium
 size: M
 estimate_h: 3
@@ -35,3 +35,5 @@ User-approved follow-up of T0072 (tasks/T0072-…, Result): an [mq] section like
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 06:20 pm: dropped: superseded by T0149-T0151 (MQ structures, client + interpreter mode, mock and two-way tests).

@@ -27,3 +27,5 @@ Parts B+C of T0140's split: a Rust MQ client behind feature mq (C client 9.4.5.1
 ## Result
 
 ## Notes for others
+
+- From T0149 (tasks/T0149-mq-structure-pages.md Result): tests still to write with the implementation: one per call row; MQMD offsets q097390_; refusal of MQCNO v6+ q095410_; MQCSP past Reserved2 q095610_/q095615_; MQSD q100010_ (COBOL declaration unusable); MQENC_NATIVE for MF on Linux/AIX not stated, q091390_ (refuse or find).

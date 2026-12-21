@@ -5,7 +5,7 @@ owner: runtime-engineer
 priority: 2
 size: M
 estimate_h: 0.8
-actual_min: 47
+actual_min: 52
 progress: 100
 state: running
 worktree: ../koopa-rs-t0134-undefined-follow-move
@@ -13,8 +13,8 @@ branch: t0134-undefined-follow-move
 depends: [T0110]
 claims: [as listed]
 evidence: [IBM 6.4 LR p.403 "Elementary moves", p.405 "Group moves"; docs/evidence.md#ibm-rest-of-area]
-commits: [d8342fb7e, 6f03c7047]
-updated: 2026-12-22 03:14
+commits: [d8342fb7e, 6f03c7047, ed8c6c403]
+updated: 2026-12-22 03:28
 ---
 
 ## Brief
@@ -28,7 +28,8 @@ Added 2026-12-22 01:58 from the T0110 review (Log 01:58): a group sender moved t
 - 2026-12-22 03:07 → 03:14 runtime-engineer (7 min; edits began before the first ledger write)
 - 2026-12-22 02:49 → 02:57 reviewer (8 min, review, not in actual_min)
 - 2026-12-22 03:14 → 03:22 reviewer (8 min, re-review, not in actual_min)
-- 2026-12-22 03:23 → (open) runtime-engineer (round 3)
+- 2026-12-22 03:29 → 03:31 reviewer (2 min, round-3 review, not in actual_min)
+- 2026-12-22 03:23 → 03:28 runtime-engineer (5 min, round 3 tests + commit; code and tests written before 03:23 counted in the session before)
 
 ## Log
 
@@ -52,6 +53,8 @@ Added 2026-12-22 01:58 from the T0110 review (Log 01:58): a group sender moved t
 
 - 2026-12-22 03:22 reviewer: re-review 6f03c7047 changes requested. Confirmed: (a) empty stray files committed: crates/cobaltite-interp/tests/options.rs.n, crates/cobaltite-java/src/undefined.rs.new; (b) a statement in forgetting checks nothing, and forgotten() clears the marks of its whole item: STRING writes only part of its receiver (6.4 LR STRING execution, p.461) and INSPECT REPLACING/CONVERTING only some chars, and STRING/UNSTRING/INSPECT sources are never checked -> READ short; MOVE R TO W; STRING "X" DELIMITED SIZE INTO W (or INSPECT W REPLACING ALL "A" BY "B", or STRING W ... INTO OUT, UNSTRING W INTO A B); DISPLAY W/OUT prints undefined bytes in run, Java and native alike (the MOVE was refused at b9e66a3f8); (c) End::Leave counts as known, so a called program with its own file carries marks into a LINKAGE (or EXTERNAL) receiver: callee READ F; MOVE R TO LK-X; GOBACK; caller (no file, watched empty) DISPLAY X prints them unchecked. MF HRLHLHPDF801 part, CALL->no carry, docs en/zh/ja and tests fine.
 
+- 2026-12-22 03:31 reviewer: round 3 ed8c6c403: my 03:22 scenarios are fixed and tested in run, Java and native (STRING/UNSTRING/INSPECT inputs checked, no carrying, LINKAGE/GLOBAL/EXTERNAL refused at MOVE, stray files gone); REDEFINES/RENAMES/ref-mod/PERFORM THRU/sections ok (byte ranges, followed ends). Changes requested for one new leak: the CALL of a caller forgets all marks machine-wide, including those carried into a called program's own WS, which persists between calls: SUB (no CALL, own file) call 1 READ short; MOVE R TO W; GOBACK; caller CALL SUB again; call 2 DISPLAY W prints the undefined bytes unchecked (at b9e66a3f8 the MOVE was refused). Fix: CALL forgets only the caller's storage, or a program with a GOBACK/EXIT PROGRAM end does not carry. Pre-existing since T0110, for a follow-up: CALL USING R and RELEASE SR FROM R (Move at a forgetting position) read undefined bytes unchecked; after any CALL a later DISPLAY R is unchecked.
+
 ## Result
 
 Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
@@ -61,6 +64,7 @@ Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
 - NIST: IX217A ended 6/0/0/0, SQ224A ended 3/0/0/0 for IBM (IBM.tsv); failures.tsv had no rows for them. Java and compiled the same.
 - Docs: compatibility.md en/zh/ja (rest-of-area bullets), native.md en/zh/ja (cbl_carry_*), todo.md (10 stops, two kinds).
 - Review fixes 6f03c7047: forgetting statements forget only what they change (undefined::forgotten: ACCEPT, STRING, UNSTRING, INSPECT); unknown ones (CALL etc.) clear all and turn carrying off for the program (Program::carries_undefined), restoring the refusal at the MOVE and the T0110 cut; MF ACCEPT FROM ENVIRONMENT marks are refused at the MOVE (HRLHLHPDF801). Tests options.rs ibm_rest_of_area_forgetting, outside.rs, java UACCEPT/UACCEPTW/USTRING/DACCEPT/DSTRING, compile undefined-accept-ibm.cbl.
+- Round 3 ed8c6c403 (conservative): STRING/UNSTRING/INSPECT check all they use (receivers too, undefined::forgetting_uses) and count as unknown changes (forgotten None), so a program with them carries no marks; carrying only into own non-GLOBAL, non-EXTERNAL storage (Program::global_storage; LINKAGE is not Area::Own), a MOVE of marked bytes to LINKAGE/GLOBAL/EXTERNAL refused at the MOVE. Tests: options.rs ibm_rest_of_area_forgetting (rewritten), ibm_rest_of_area_moved_to_linkage; java USTRINGW/USTRINGR/USTRINGI/UUNSTRING/UTALLY/UREPLACE/UGLOBAL/UEXTERNAL/DSTRING/DINSPECT + group "undefined moved to linkage"; compile undefined-{string,inspect,global,linkage}-ibm. Stray options.rs.n, undefined.rs.new removed. IX217A/SQ224A still end (no STRING/UNSTRING/INSPECT/CALL in them).
 - Open: (1) Java follows carrying only in MOVE statements; for WRITE/REWRITE/RELEASE FROM and the like it checks the sender as used (stricter than run). (2) Java converts a group moved to a numeric item ('ABC   ' is not a number) where run moves bytes: Java gap independent of this task, its cross-check case left out. (3) Merge: T0129 adds a todo item on IX217A/SQ224A that this settles; delete it when merging.
 
 ## Notes for others
@@ -71,3 +75,4 @@ Commit d8342fb7e (branch t0134-undefined-follow-move, on b9e66a3f8).
 - 2026-12-22 04:12 pm: review approved but doubt 1 is a regression (forgetting before ACCEPT/STRING/INSPECT/CALL wipes carried marks, undefined bytes reach DISPLAY): sent back to narrow it; doubt 2 MF ENVIRONMENT marks need a page or the old refusal. T0143 told to wait for the new sha.
 
 - 2026-12-22 05:35 pm: re-review 03:22: STRING/UNSTRING/INSPECT and GOBACK into LINKAGE/EXTERNAL still leak; sent back with the conservative rule (check inputs; those receivers are unknown changes; carry only into own WS/LS). Stray files to remove.
+- 2026-12-22 03:28 runtime-engineer: round 3 committed ed8c6c403. EC2: check --workspace --tests 0 warnings; interp/ir/runtime/native all ok; java files_and_calls 16/16; cli compile 7/7; manual_pages 2/2; NIST 16 programs plain 4/4, Java 16/16 same in GC/IBM/ISO1985, compiled 16/16 each; IX217A/SQ224A still ended for IBM (IBM.tsv unchanged). state review.
