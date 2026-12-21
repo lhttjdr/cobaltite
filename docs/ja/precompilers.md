@@ -76,7 +76,7 @@ Cobaltite は段階 1 の COBOL を書き出しません。インタープリタ
 - **CICS と IMS：**
   - Enterprise Developer は IBM の CICS API の広範なサブセットで、一部の値は固定だと述べています（ED 11.0、BKMDMDINTRS007）。したがって CICS TS のマニュアルが仕様のままで、Cobaltite に実装の設定は要りません。ED が固定する値は[記述](cics.md#enterprise-developer-of-micro-focus)から来ます。
   - 本当の違いは文字セットです。CICS TS は EBCDIC です。ED ではプログラムの `CHARSET` が決め、`DIALECT"ENTCOBOL"` などのメインフレーム方言は `CHARSET"EBCDIC"` を設定します（HRCDRHCDIRB5）。Cobaltite は今のところ `CHARSET"EBCDIC"` のもとで `EXEC CICS` と `EXEC DLI` を拒否します。
-  - トランスレーターのオプションは、プリコンパイラのオプションと同じく、プログラムが見るものを変えます：CICS TS の `LINKAGE`、`SYSEIB`、`LENGTH`、`SP`、`DLI`、ED の `CICSECM` の `LINKAGE`、`FUNCTION`、`OPTION`、`EXECDLI`（HRCORHCPRE01～HRCORHCPRE07）。Cobaltite はまだ受け付けません。
+  - トランスレーターのオプションは、プリコンパイラのオプションと同じく、プログラムが見るものを変えます：CICS TS の `LINKAGE`、`SYSEIB`、`LENGTH`、`SP`、`DLI`、ED の `CICSECM` の `LINKAGE`、`FUNCTION`、`OPTION`、`EXECDLI`（HRCORHCPRE01～HRCORHCPRE07）。Cobaltite は `LINKAGE` と `NOLINKAGE` を実行し、プログラムの動作を変えるそれ以外のオプションは拒否します（[トランスレータ オプション](cics.md#トランスレータ-オプション)）。
   - EIB と PCB のバイナリ項目は COMP で、どちらでもビッグエンディアンです（ED 2.1、HRLHLHCLANU943）。
   - ED、TXSeries、IMS のマニュアルに書かれていないこと：[検索の記録](evidence.md#cics-ims-implementations)。
 - **IBM MQ：** ただの `CALL` です。構造体はコンパイラのバイナリ配置に従うので、ネイティブのエンコードはコンパイラとプラットフォームで異なります：Windows の Micro Focus COBOL では 546 ではなく 17 です（IBM MQ q091390_、q103960_）。マニュアルに値がない場合は拒否します。Linux と AIX の Micro Focus COBOL の MQENC_NATIVE など、マニュアルに書かれていないこと：[検索の記録](evidence.md#mq-opentp1-implementations)。

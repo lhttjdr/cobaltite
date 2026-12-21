@@ -90,3 +90,24 @@ pub fn known(name: &str, uses: &[&str], unknown: &[&str], is_started: bool) -> R
     };
     wrong(format!("{name} uses {field}, so the description of the input needs {key}"))
 }
+
+/// Fails if CICS enters program `name` (as the program of a transaction, or by LINK or XCTL) and it has parameters
+/// after the translator with NOLINKAGE or LINKAGE=NO (`linkage` false): CICS passes the EIB and the COMMAREA as its
+/// first two then (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04 of Enterprise
+/// Developer 11.0), which is not done here. Called by CALL it gets the arguments as without CICS.
+pub fn entered(name: &str, linkage: bool, has_parameters: bool) -> Result<(), Problem> {
+    if linkage || !has_parameters {
+        return Ok(());
+    }
+    wrong(format!(
+        "not supported: {name} has parameters, and CICS enters it after the translator with NOLINKAGE or LINKAGE=NO: CICS passes the EIB and the COMMAREA as its first two parameters then (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04), which is not done here; it reaches them with ADDRESS EIB and ADDRESS COMMAREA"
+    ))
+}
+
+/// Fails, for program `name` which reads through a parameter what CALL passes there, if that is a part of the EIB
+/// which does not start at its first byte (`DFHEIBLK(9:4)`): which fields it reads is told only from the first byte.
+pub fn inside(name: &str) -> Result<(), Problem> {
+    wrong(format!(
+        "not supported: {name} gets as an argument a part of the EIB which does not start at its first byte, as which fields of the EIB it reads is told here only from there (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"
+    ))
+}

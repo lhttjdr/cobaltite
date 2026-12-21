@@ -65,7 +65,7 @@ pub(crate) fn addressed(model: &sem::Model) -> HashSet<(ProgramId, ItemId)> {
     out
 }
 
-fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+pub(crate) fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     match node.name().unwrap_or_default() {
         "addressOf" | "dataAddressIdentifier" => out.extend(below(node, "dataName")),
         "allocateStatement" => out.extend(node.child_named("qualifiedDataName").and_then(|n| below(&n, "dataName"))),

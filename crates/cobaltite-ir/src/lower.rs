@@ -453,6 +453,16 @@ fn program<'a>(
             }
         }
         (l.cics_area, l.parameters) = l.cics_header(division, l.parameters.clone());
+        for e in l.without_linkage() {
+            l.fail(e);
+        }
+        if l.cics_area.is_some() {
+            let (uses, errors) = l.eib_overlays(division);
+            errors.into_iter().for_each(|e| l.fail(e));
+            if let Some(area) = &mut l.cics_area {
+                area.uses.extend(uses.into_iter().filter(|f| !area.uses.contains(f)).collect::<Vec<_>>());
+            }
+        }
     }
     l.storage(model);
     if let Some(division) = &division {
@@ -541,6 +551,7 @@ fn program<'a>(
         l.with_copies(&mut errors);
         return Err(errors);
     }
+    let eib_parameters = division.as_ref().map(|d| l.eib_parameters(d)).unwrap_or_default();
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
@@ -586,6 +597,7 @@ fn program<'a>(
         cursors: std::mem::take(&mut l.cursors),
         communications: std::mem::take(&mut l.communications),
         cics: l.cics_area.take(),
+        eib_parameters,
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,

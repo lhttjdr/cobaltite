@@ -125,6 +125,49 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 不支持的命令和选项在执行任何东西之前按名字被拒绝（报错）。翻译为 Java 会拒绝（报错）`EXEC CICS`。
 
+## 翻译器选项
+
+CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只有 `LINKAGE` 和 `NOLINKAGE` 属于这一类。其他会改变程序行为的选项都被拒绝（报错），并各自注明页码。只影响列表、消息或 EDF 的选项没有效果。
+
+选项写在哪里：
+
+- IBM：独立翻译器用 `CBL XOPTS(...)`，集成翻译器用 `CBL CICS('...')`。集成翻译器不接受 `XOPTS`（CICS TS 5.3 Application Programming Guide SC34-7401-00，第 79-80、95 页）。两种写法接受同样的选项；同一选项给出多次时，以最后一个为准（第 96 页）。
+- Micro Focus：Enterprise Developer 的指令 `CICSECM(...)`，只能来自源代码之外（`cobol.dir`、`--directives`、项目的 `directives`）。写在 `$SET` 中会被拒绝（报错），因为它的页面写着“$SET: なし”（Enterprise Developer 11.0 的 HRCDRHCDIR9K）。`NOCICSECM` 是默认值；之后从源代码之外再给出它，会撤销先前的 `CICSECM(LINKAGE=NO)`（例如来自 `cobol.dir` 的）。
+- 无论给出哪一种，`EXEC CICS` 都会执行；不给也照样执行，就像没有编译选项 `CICS` 时一样。
+- IBM 的 `CICS('NOLINKAGE')` 后面跟着 `NOCICS` 时，`NOLINKAGE` 保留。用 `NOCICS` 时，编译器诊断并丢弃 CICS 语句，不运行集成翻译器（Enterprise COBOL 6.4 Programming Guide SC27-8714-03，第 352、499 页），所以这些子选项实际无处可去。Cobaltite 照样执行 `EXEC CICS`，就像独立翻译器已按给出的选项运行过一样。手册没有说 `NOCICS` 会丢弃先前给出的子选项。
+
+| 选项 | 这里 |
+| --- | --- |
+| `LINKAGE`、`LIN`（第 89 页）；`LINKAGE=YES`、`LINK=Y`（HRCORHCPRE04） | ✔ 默认：EIB 的名字可用，`DFHCOMMAREA` 是第一个参数 |
+| `NOLINKAGE`（第 91 页）；`LINKAGE=NO`、`LINK=N`（HRCORHCPRE04） | ✔ 翻译器既不声明 EIB，也不声明 `DFHCOMMAREA`。程序自己声明记录，用 `ADDRESS EIB` 和 `ADDRESS COMMAREA` 取得它们 |
+| `DLI`（第 87 页）；`EXECDLI`（GUID-32A6B455） | ✔ 有没有它们，`EXEC DLI` 都会执行 |
+| `SP`、`FEPI`（第 88、94 页） | ✔ 没有效果：它们只是让翻译器接受系统命令和 FEPI 命令，而这些命令在这里本来就会被拒绝（报错） |
+| `HIDE=nnnn`、`SEVERITY=nnnnX`（HRCORHCPRE03、HRCORHCPRE06） | ✔ 没有效果：它们只改变消息，预处理器拒绝的东西在这里本来就会被拒绝（报错） |
+| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LENGTH`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`，以及它们的缩写和手册给出的 `NO` 形式（第 86-94 页）；`EXCI=NO` | ✔ 没有效果 |
+| `OPT`、`NOOPT`：5.3 的手册中没有，见 CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991，第 15 页） | ✔ 没有效果：`OPT` 只让翻译器为 EIB 和 `DFHCOMMAREA` 生成 `SERVICE RELOAD` 语句，供优化编译器使用 |
+| `SYSEIB`（第 94 页） | ✘ 命令不会更新程序的 EIB，且表现得如同指定了 `NOHANDLE` |
+| `NOLENGTH`（第 91 页） | ✘ 对省略了 `LENGTH` 的命令不会生成 `LENGTH` |
+| `EXCI`（第 88 页）；`EXCI=YES`（HRCORHCPRE07） | ✘ External CICS Interface 的命令，用于批处理程序 |
+| `CPSM`（第 87 页） | ✘ `EXEC CPSM` |
+| `FUNCTION=ABEND`、`NOOP`（HRCORHCPRE02）；`OPTION=ABEND`、`NOOP`、`IGNORE`（HRCORHCPRE05） | ✘ 不支持的命令或选项会异常终止或被忽略。Cobaltite 拒绝（报错）不支持的命令，而 Enterprise Developer 忽略的选项在这里可能会被执行 |
+| 用于其他语言的选项（`GRAPHIC`、`MARGINS`、`LEASM`、`PROLOG`、`GDS`）、`DBCS`，以及页面上没有的名字 | ✘ |
+
+`NOLINKAGE` 和 `LINKAGE=NO` 的要求：
+
+- 程序没有声明的 EIB 名字（例如 `EIBCALEN`）会被拒绝（报错），因为这时翻译器不声明它。
+- 有参数的程序在被 CICS 进入时会被拒绝（报错）：作为事务的程序、通过 `LINK` 或通过 `XCTL`。这时 CICS 把 EIB 和 COMMAREA 作为它的前两个参数传入（第 89、91 页），而 Cobaltite 不这样做。程序可以用 `ADDRESS EIB` 和 `ADDRESS COMMAREA` 取得它们。
+- 通过 `CALL` 到达的程序原样得到调用者的实参，因为翻译器没有往它的 `USING` 短语里添加任何东西。
+- 在数据流（调用图及其发现）中，头部的 `USING DFHEIBLK DFHCOMMAREA` 让 `LINK` 的 COMMAREA 进入第二个参数 `DFHCOMMAREA`。头部没有它的程序什么也得不到。
+
+程序通过自己的记录读取 EIB 的哪些部分，按其在 EIB 中的位置判定，而不是按名字；`LINKAGE` 和 `NOLINKAGE` 都是如此。输入描述必须给出这些字段，和 EIB 的名字一样。
+
+- LINKAGE SECTION 的记录通过 `ADDRESS EIB(ADDRESS OF record)`，或者先 `ADDRESS EIB(pointer)` 再 `SET ADDRESS OF record TO pointer`，得到 EIB 的地址（CICS TS 5.3 Application Programming Reference SC34-7402-00，第 38-39 页）。
+- 这种记录中的每个名字，使用其字节所覆盖的 EIB 字段；在表中则是整个表所覆盖的字段。
+- 以下情况会被拒绝（报错），因为无法判定读取了哪些字段：指针有其他用法（被移动、传递、比较；在 LINKAGE SECTION 中、GLOBAL 或 EXTERNAL），包括通过重定义它的项目使用，这种记录的 `ADDRESS OF` 有其他用法，这种记录是 GLOBAL 或 EXTERNAL，以及翻译器的 `DFHEIBLK` 作为整体出现在 `CALL` 按 BY REFERENCE 传递的实参以外的地方。
+- 作为 `CALL` 按 BY REFERENCE 传递的实参得到 EIB 的程序（`USING DFHEIBLK`，或从首字节起覆盖在 EIB 上的记录），在调用时检查：它通过该参数读取的部分按其在 EIB 中的位置判定，必须由输入描述给出。对使用 `NOLINKAGE` 且有自己的 `DFHEIBLK` 的 CICS 程序，以及不是 CICS 程序的程序，都是如此。在调用时拒绝（报错）：不从首字节开始的 EIB 片段，例如 `DFHEIBLK(9:4)`。GLOBAL 参数需要全部字段，因为它包含的程序也会读取它。
+
+测试：`crates/cobaltite-rules/tests/cics_translator.rs`（每个选项）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI` 和 `EXECDLI` 对程序的作用，`NOLINKAGE` 下的 `CALL`、`LINK` 和 `XCTL`，以及程序自己覆盖在 EIB 上的记录）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`），以及编译后与 run 对照的 `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl` 和 `cics-eib-argument-mf.cbl`。
+
 ## 工作原理
 
 #### 程序与条件

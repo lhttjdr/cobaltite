@@ -12,7 +12,7 @@ use std::io::Write;
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, EIB,
+    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Passing, Place, EIB,
     EIB_SIZE,
 };
 use cobaltite_runtime::functions::Now;
@@ -144,6 +144,7 @@ impl<'a> Machine<'a> {
         }
         self.cics.base = self.current.base;
         self.needs_eib(0)?;
+        self.entered(0)?;
         let has_commarea = self.programs[0].cics.as_ref().is_some_and(|c| c.has_commarea);
         let commarea = match description.cics.as_ref().and_then(|c| c.commarea.as_ref()) {
             None => None,
@@ -185,6 +186,13 @@ impl<'a> Machine<'a> {
         self.tell_addresses()
     }
 
+    /// Whether program `id`, which CICS enters, can be entered so: see [`eib::entered`].
+    fn entered(&self, id: usize) -> Result1<()> {
+        let p = &self.programs[id];
+        let linkage = p.cics.as_ref().is_none_or(|c| c.linkage);
+        Ok(eib::entered(&p.name, linkage, !p.parameters.is_empty())?)
+    }
+
     /// Whether the argument is a COMMAREA which is not there, so that the program can pass it on.
     pub(crate) fn is_missing(&self, a: &Argument) -> bool {
         let is_for_cics = self.programs[self.current.program].cics.is_some() && a.place.part.is_none();
@@ -197,12 +205,43 @@ impl<'a> Machine<'a> {
     pub(crate) fn without_eib<'b>(&self, id: usize, arguments: &'b [Argument]) -> Result1<&'b [Argument]> {
         self.needs_eib(id)?;
         let callee = &self.programs[id];
-        let Some(cics) = callee.cics.as_ref().filter(|_| callee.parent.is_none()) else { return Ok(arguments) };
-        let eib = self.eib()?;
-        if arguments.len() < 2 || self.argument_range(&arguments[0])?.start != eib {
-            return wrong(format!("{} is a program for CICS, so it has to be called with {EIB} and DFHCOMMAREA first", callee.name));
+        // With NOLINKAGE the translator did not put them into its USING phrase.
+        let rest = match callee.cics.as_ref().filter(|c| callee.parent.is_none() && c.linkage) {
+            None => arguments,
+            Some(cics) => {
+                let eib = self.eib()?;
+                if arguments.len() < 2 || self.argument_range(&arguments[0])?.start != eib {
+                    return wrong(format!("{} is a program for CICS, so it has to be called with {EIB} and DFHCOMMAREA first", callee.name));
+                }
+                &arguments[if cics.has_commarea { 1 } else { 2 }..]
+            }
+        };
+        self.eib_arguments(id, rest)?;
+        Ok(rest)
+    }
+
+    /// What a program reads of the EIB which it gets as an argument, `CALL ... USING DFHEIBLK`, has to be known,
+    /// as for a program for CICS (see `Program::eib_parameters` in cobaltite-ir).
+    fn eib_arguments(&self, id: usize, arguments: &[Argument]) -> Result1<()> {
+        let Some(eib) = self.cics.eib else { return Ok(()) };
+        let callee = &self.programs[id];
+        for (a, fields) in arguments.iter().zip(&callee.eib_parameters) {
+            // What has no address is not the EIB: a COMMAREA which is not there, and for GnuCOBOL an item of the
+            // LINKAGE SECTION without one, as `parameters_for` has them.
+            let unaddressed = self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area);
+            if fields.is_empty() || !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
+                continue;
+            }
+            let start = self.argument_range(a)?.start;
+            if start > eib && start < eib + EIB_SIZE {
+                return Ok(eib::inside(&callee.name)?);
+            }
+            if start != eib {
+                continue;
+            }
+            eib::known(&callee.name, fields, &self.cics.state.unknown, self.cics.state.starts.is_started())?;
         }
-        Ok(&arguments[if cics.has_commarea { 1 } else { 2 }..])
+        Ok(())
     }
 
     // -- commands ------------------------------------------------------------
@@ -322,6 +361,7 @@ impl<'a> Machine<'a> {
 
     /// A program as it starts, with new data.
     fn enters(&mut self, id: usize, commarea: Option<Range<usize>>, then: BlockId) -> Result1<Frame<'a>> {
+        self.entered(id)?;
         let base = self.load(id)?;
         let length = commarea.as_ref().map_or(0, |c| c.len() as i128);
         self.eib_number("EIBCALEN", length);

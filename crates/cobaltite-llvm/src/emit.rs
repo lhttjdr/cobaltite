@@ -517,6 +517,7 @@ impl<'a> Gen<'a> {
             self.t.meta.programs.push(ProgramMeta {
                 cds,
                 parameters: p.parameters.clone(),
+                eib_parameters: p.eib_parameters.iter().map(|f| f.iter().map(|n| n.to_string()).collect()).collect(),
                 by_value: p.by_value.iter().map(Option::is_some).collect(),
                 command_line_linkage: p.command_line_linkage,
                 data,
@@ -3492,6 +3493,10 @@ impl<'a> Gen<'a> {
             self.line(format!("store ptr {ptr}, ptr {ps}"));
             self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {i}"));
             self.line(format!("store i64 {len}, ptr {ls}"));
+        }
+        // What it reads of the EIB which it may get as an argument has to be known.
+        if addressed.is_none() && callee.eib_parameters.iter().any(|f| !f.is_empty()) {
+            self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
         }
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));

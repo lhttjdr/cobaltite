@@ -91,6 +91,9 @@ pub struct MapField {
 pub struct ProgramCics {
     /// The first of its parameters is DFHCOMMAREA.
     pub has_commarea: bool,
+    /// See `CicsArea::linkage` in cobaltite-ir: with NOLINKAGE CALL passes the arguments as they are, and CICS
+    /// cannot enter it if it has parameters.
+    pub linkage: bool,
     /// The fields of the EIB which it uses.
     pub uses: Vec<String>,
     /// Where its RETURN-CODE is, with which the task ends if it is at link level 0: the program
@@ -234,6 +237,7 @@ impl Ctx {
         }
         self.needs_eib(0).map_err(text_of_problem)?;
         let p = &self.meta.programs[0];
+        eib::entered(&p.name, p.cics.as_ref().is_none_or(|c| c.linkage), !p.parameters.is_empty()).map_err(text_of_problem)?;
         let has_commarea = p.cics.as_ref().is_some_and(|c| c.has_commarea);
         let items: Vec<Item> = p.data.iter().map(|d| crate::described::item(self, d)).collect();
         let record = items.iter().position(|d| d.parameter == Some(0) && d.groups.is_empty() && !d.redefines).filter(|_| has_commarea);
@@ -283,6 +287,8 @@ impl Ctx {
     /// The program of the current level starts, with a COMMAREA or none, as the interpreter's
     /// `enters`: what it is called with.
     fn enters(&mut self, id: usize, commarea: Option<(usize, usize)>) -> Result<(), Problem> {
+        let p = &self.meta.programs[id];
+        eib::entered(&p.name, p.cics.as_ref().is_none_or(|c| c.linkage), !p.parameters.is_empty())?;
         let at = self.eib()?;
         // SAFETY: the EIB has its size.
         eib::put_number(unsafe { bytes_mut(at, EIB_SIZE as u64) }, "EIBCALEN", commarea.map_or(0, |c| c.1) as i128);
@@ -1105,5 +1111,39 @@ pub extern "C" fn cbl_cics_called(ctx: &mut Ctx, id: u32, is_outermost: bool, fi
     });
     if let Err(p) = checked {
         ctx.fail(&text_of_problem(p));
+    }
+}
+
+/// Program `id` is called with `count` arguments at `ptrs`: what it reads of the EIB which it gets as one of them,
+/// `CALL ... USING DFHEIBLK`, has to be known, as the interpreter's `eib_arguments` (see `Program::eib_parameters`
+/// in cobaltite-ir).
+///
+/// # Safety
+///
+/// `ptrs` has `count` pointers.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_eib_arguments(ctx: &mut Ctx, id: u32, ptrs: *const *const u8, count: u64) {
+    let Some(eib) = ctx.cics.eib else { return };
+    let program = &ctx.meta.programs[id as usize];
+    let mut failed = None;
+    for (k, fields) in program.eib_parameters.iter().enumerate().take(count as usize) {
+        // SAFETY: there are `count` of them.
+        let at = unsafe { *ptrs.add(k) };
+        let offset = (at as usize).wrapping_sub(eib as usize);
+        if fields.is_empty() || at.is_null() || offset >= EIB_SIZE {
+            continue;
+        }
+        if offset > 0 {
+            failed = eib::inside(&program.name).err().map(text_of_problem);
+            break;
+        }
+        let fields: Vec<&str> = fields.iter().map(String::as_str).collect();
+        if let Err(p) = eib::known(&program.name, &fields, &ctx.cics.state.unknown, ctx.cics.state.starts.is_started()) {
+            failed = Some(text_of_problem(p));
+            break;
+        }
+    }
+    if let Some(text) = failed {
+        ctx.fail(&text);
     }
 }

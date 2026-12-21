@@ -125,6 +125,49 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。Java への変換は `EXEC CICS` を拒否します。
 
+## トランスレータ オプション
+
+CICS トランスレータのオプションのうち、プログラムの動作を変えるものはそのとおりに実行します。ここで該当するのは `LINKAGE` と `NOLINKAGE` だけです。動作を変えるそれ以外のオプションは、それぞれのページを挙げて拒否します。リスト、メッセージ、EDF にしか関わらないオプションは効果を持ちません。
+
+オプションの書き方：
+
+- IBM：独立のトランスレータは `CBL XOPTS(...)`、統合トランスレータは `CBL CICS('...')`。統合トランスレータは `XOPTS` を受け付けません（CICS TS 5.3 Application Programming Guide SC34-7401-00、79-80、95 ページ）。どちらの書き方も同じオプションを取ります。同じオプションが複数回指定された場合は、最後のものが有効です（96 ページ）。
+- Micro Focus：Enterprise Developer の指令 `CICSECM(...)`。ソースの外（`cobol.dir`、`--directives`、プロジェクトの `directives`）からだけ指定できます。`$SET` で指定すると拒否します。そのページに「$SET: なし」とあるためです（Enterprise Developer 11.0 の HRCDRHCDIR9K）。`NOCICSECM` が既定値です。後からソースの外で指定すると、それより前の `CICSECM(LINKAGE=NO)`（`cobol.dir` からのものなど）を取り消します。
+- どれを指定しても `EXEC CICS` は実行します。指定しなくても、コンパイラ オプション `CICS` がない場合と同じく実行します。
+- IBM の `CICS('NOLINKAGE')` の後に `NOCICS` がある場合、`NOLINKAGE` はそのまま残ります。`NOCICS` ではコンパイラが CICS ステートメントを診断して捨て、統合トランスレータを実行しません（Enterprise COBOL 6.4 Programming Guide SC27-8714-03、352、499 ページ）。そのためサブオプションの行き先はありません。Cobaltite はそれでも `EXEC CICS` を実行し、指定されたオプションで独立のトランスレータを通したものとして扱います。`NOCICS` がそれより前のサブオプションを捨てるとはガイドに書かれていません。
+
+| オプション | ここでは |
+| --- | --- |
+| `LINKAGE`、`LIN`（89 ページ）；`LINKAGE=YES`、`LINK=Y`（HRCORHCPRE04） | ✔ 既定値：EIB の名前が使え、`DFHCOMMAREA` が最初のパラメータになる |
+| `NOLINKAGE`（91 ページ）；`LINKAGE=NO`、`LINK=N`（HRCORHCPRE04） | ✔ トランスレータは EIB も `DFHCOMMAREA` も宣言しない。プログラムが自分でレコードを宣言し、`ADDRESS EIB` と `ADDRESS COMMAREA` で参照する |
+| `DLI`（87 ページ）；`EXECDLI`（GUID-32A6B455） | ✔ あってもなくても `EXEC DLI` を実行する |
+| `SP`、`FEPI`（88、94 ページ） | ✔ 効果なし：トランスレータがシステム コマンドと FEPI のコマンドを受け付けるようになるだけで、それらはここではいずれにしても拒否する |
+| `HIDE=nnnn`、`SEVERITY=nnnnX`（HRCORHCPRE03、HRCORHCPRE06） | ✔ 効果なし：メッセージが変わるだけで、プリプロセッサが拒否するものはここではいずれにしても拒否する |
+| `APOST`、`QUOTE`、`CBLCARD`、`COBOL2`、`COBOL3`、`DEBUG`、`EDF`、`FLAG`、`LENGTH`、`LINECOUNT`、`NATLANG`、`NUM`、`OPTIONS`、`SEQ`、`SOURCE`、`SPACE`、`SPIE`、`VBREF`、`XREF`、それらの省略形と、ガイドにある `NO` 形（86-94 ページ）；`EXCI=NO` | ✔ 効果なし |
+| `OPT`、`NOOPT`：5.3 のガイドにはなく、CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991、15 ページ）にある | ✔ 効果なし：`OPT` は、最適化するコンパイラのために、トランスレータが EIB と `DFHCOMMAREA` の `SERVICE RELOAD` ステートメントを生成するようにするだけ |
+| `SYSEIB`（94 ページ） | ✘ コマンドがプログラムの EIB を更新せず、`NOHANDLE` を指定したように動作する |
+| `NOLENGTH`（91 ページ） | ✘ `LENGTH` を省いたコマンドに `LENGTH` が生成されない |
+| `EXCI`（88 ページ）；`EXCI=YES`（HRCORHCPRE07） | ✘ External CICS Interface のコマンド（バッチ プログラム用） |
+| `CPSM`（87 ページ） | ✘ `EXEC CPSM` |
+| `FUNCTION=ABEND`、`NOOP`（HRCORHCPRE02）；`OPTION=ABEND`、`NOOP`、`IGNORE`（HRCORHCPRE05） | ✘ サポートされないコマンドやオプションがアベンドするか無視される。Cobaltite はサポートしないコマンドを拒否し、Enterprise Developer が無視するオプションをここでは実行することがある |
+| ほかの言語用のオプション（`GRAPHIC`、`MARGINS`、`LEASM`、`PROLOG`、`GDS`）、`DBCS`、ページにない名前 | ✘ |
+
+`NOLINKAGE` と `LINKAGE=NO` で必要になること：
+
+- プログラムが宣言していない EIB の名前（`EIBCALEN` など）は拒否します。このときトランスレータはそれを宣言しないためです。
+- パラメータを持つプログラムは、CICS が入るとき（トランザクションのプログラムとして、`LINK` で、または `XCTL` で）に拒否します。このとき CICS は EIB と COMMAREA を最初の 2 つのパラメータとして渡しますが（89、91 ページ）、Cobaltite はそうしません。プログラムは `ADDRESS EIB` と `ADDRESS COMMAREA` でそれらを参照できます。
+- `CALL` で呼ばれたプログラムは、呼び出し元の引数をそのまま受け取ります。トランスレータがその `USING` 句に何も加えていないためです。
+- データフロー（呼び出しグラフとその指摘）では、ヘッダーの `USING DFHEIBLK DFHCOMMAREA` により、`LINK` の COMMAREA が 2 番目のパラメータ `DFHCOMMAREA` に入ります。ヘッダーにそれがないプログラムは何も受け取りません。
+
+プログラムが自分のレコードを通して EIB のどこを読むかは、名前ではなく EIB の中の位置で判定します。`LINKAGE` でも `NOLINKAGE` でも同じです。入力の記述には、EIB の名前の場合と同じく、それらのフィールドが必要です。
+
+- LINKAGE SECTION のレコードは、`ADDRESS EIB(ADDRESS OF record)`、または `ADDRESS EIB(pointer)` の後の `SET ADDRESS OF record TO pointer` で EIB のアドレスを得ます（CICS TS 5.3 Application Programming Reference SC34-7402-00、38-39 ページ）。
+- そのようなレコードの各名前は、そのバイトが覆う EIB のフィールドを使います。表の中では表全体が覆うフィールドです。
+- 次の場合は、どのフィールドを読むか分からないため拒否します：ポインタをほかの用途に使う場合（転記、受け渡し、比較、LINKAGE SECTION にある、GLOBAL または EXTERNAL。それを再定義する項目を通しても同じ）、そのようなレコードの `ADDRESS OF` をほかの用途に使う場合、そのようなレコードが GLOBAL または EXTERNAL の場合、トランスレータの `DFHEIBLK` 全体を、`CALL` が BY REFERENCE で渡す引数以外で使う場合。
+- `CALL` が BY REFERENCE で渡す引数として EIB を受け取るプログラム（`USING DFHEIBLK`、または先頭バイトから EIB に重ねたレコード）は、呼び出しのときに確認します。そのパラメータを通して読む部分は EIB の中の位置で判定し、入力の記述に必要です。`NOLINKAGE` で自分の `DFHEIBLK` を持つ CICS 用のプログラムでも、CICS 用ではないプログラムでも同じです。先頭バイトから始まらない EIB の一部（`DFHEIBLK(9:4)` など）は、呼び出しのときに拒否します。GLOBAL のパラメータは、含まれるプログラムも読むため、すべてのフィールドが必要です。
+
+テスト：`crates/cobaltite-rules/tests/cics_translator.rs`（各オプション）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI`、`EXECDLI` がプログラムに与える効果、`NOLINKAGE` での `CALL`、`LINK`、`XCTL`、EIB に重ねたプログラム自身のレコード）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`）、コンパイルして run と比べる `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl` と `cics-eib-argument-mf.cbl`。
+
 ## 仕組み
 
 #### プログラムと条件

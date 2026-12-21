@@ -1,0 +1,270 @@
+//! What the options of the translator of CICS do to a program: LINKAGE and NOLINKAGE in `CBL XOPTS(...)` of CICS TS
+//! (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91) and LINKAGE=YES|NO of `CICSECM(...)` of
+//! Enterprise Developer 11.0 (HRCORHCPRE04); DLI and EXECDLI with EXEC DLI. Which options are taken and which refused
+//! is in cobaltite-rules/tests/cics_translator.rs.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use cobaltite_interp::description::Description;
+use cobaltite_interp::{run_in, Described, Failure, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Directives, Options, Rules};
+
+const IBM: Dialect = Dialect::Ibm;
+const MF: Dialect = Dialect::MicroFocus;
+
+/// With the directives of Micro Focus from outside the source, if there are any.
+fn lowered(dialect: Dialect, outside: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let directives = Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new() });
+    let options = Options { rules: Rules::of(dialect), directives, ..Options::of(dialect) };
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// A program in fixed format, with a line before it (a CBL card), `CICS{...}` and `DLI{...}` for commands.
+fn program(before: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
+    let procedure = procedure.replace("CICS{", "EXEC CICS ").replace("DLI{", "EXEC DLI ").replace('}', " END-EXEC");
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nLINKAGE SECTION.\n{linkage}\n\
+         PROCEDURE DIVISION{using}.\n{procedure}"
+    );
+    let lines: String = text.lines().map(|l| format!("       {}\n", l.trim())).collect();
+    match before {
+        "" => lines,
+        // $SET from column 7.
+        _ if before.starts_with('$') => format!("      {before}\n{lines}"),
+        _ => format!("       {before}\n{lines}"),
+    }
+}
+
+/// What comes out, or why it ended early, and the description.
+fn outcome(dialect: Dialect, outside: &[&str], toml: &str, source: &str) -> (String, Result<i32, String>, Described) {
+    let toml = format!("format = 1\n{toml}");
+    let description = Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}"));
+    let mut d = Described::new(description);
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+    let programs = lowered(dialect, outside, source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let result = run_in(&programs, world).map_err(|e| match e {
+        Failure::Program { text, .. } | Failure::Input(text) => text,
+        e => panic!("{e}"),
+    });
+    (String::from_utf8(out).unwrap(), result, d)
+}
+
+#[track_caller]
+fn shows(dialect: Dialect, outside: &[&str], toml: &str, source: &str, expected: &str) {
+    let (out, result, d) = outcome(dialect, outside, toml, source);
+    let trimmed: String = out.lines().map(|l| format!("{}\n", l.trim_end())).collect();
+    assert_eq!((trimmed.as_str(), result), (expected, Ok(0)), "{source}");
+    assert_eq!(d.unused(), Vec::<String>::new());
+}
+
+#[track_caller]
+fn refused(dialect: Dialect, outside: &[&str], source: &str, expected: &str) {
+    let errors = lowered(dialect, outside, source).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}\n{source}");
+}
+
+const TASK: &str = "[cics]\ntransaction = 'CU01'\ncommarea = { value = 'wxyz' }";
+
+/// With NOLINKAGE the program declares the EIB and the COMMAREA itself and reaches them with ADDRESS ("The NOLINKAGE
+/// option means that you can provide COBOL copybooks to define a COMMAREA and use the EXEC CICS ADDRESS command").
+fn addressed(before: &str) -> String {
+    program(
+        before,
+        "01 PE POINTER.\n01 PC POINTER.",
+        "01 DFHEIBLK.\n05 FILLER PIC X(8).\n05 EIBTRNID PIC X(4).\n01 DFHCOMMAREA.\n05 CA PIC X(4).",
+        "",
+        "CICS{ADDRESS EIB(PE) COMMAREA(PC)}.\nSET ADDRESS OF DFHEIBLK TO PE.\nSET ADDRESS OF DFHCOMMAREA TO PC.\n\
+         DISPLAY EIBTRNID ' ' CA.\nCICS{RETURN}.",
+    )
+}
+
+/// With LINKAGE, the default, the translator declares the EIB and makes DFHCOMMAREA the parameter (p. 89).
+fn inserted(before: &str) -> String {
+    program(before, "", "01 DFHCOMMAREA.\n05 CA PIC X(4).", "", "DISPLAY EIBTRNID ' ' CA.\nCICS{RETURN}.")
+}
+
+/// CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 89 (LINKAGE) and p. 91 (NOLINKAGE).
+#[test]
+fn xopts_nolinkage_apg_pages_89_91() {
+    shows(IBM, &[], TASK, &inserted(""), "CU01 wxyz\n");
+    shows(IBM, &[], TASK, &inserted("CBL XOPTS(LINKAGE)"), "CU01 wxyz\n");
+    shows(IBM, &[], TASK, &addressed("CBL XOPTS(NOLINKAGE)"), "CU01 wxyz\n");
+    shows(IBM, &[], TASK, &addressed("CBL RENT,CICS('NOLINKAGE')"), "CU01 wxyz\n");
+    // What it names of the EIB in its own record has to be known, as when the translator declares it.
+    let (_, result, _) = outcome(IBM, &[], "[cics]\ncommarea = { value = 'wxyz' }", &addressed("CBL XOPTS(NOLINKAGE)"));
+    assert!(result.as_ref().unwrap_err().contains("P uses EIBTRNID, so the description of the input needs `cics.transaction`"), "{result:?}");
+    // The translator does not declare the EIB, so a name of it which the program does not declare is refused.
+    refused(IBM, &[], &inserted("CBL XOPTS(NOLINKAGE)"), "not supported: EIBTRNID, which the program does not declare, as with NOLINKAGE or LINKAGE=NO the translator of CICS does not declare the EIB (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04)");
+    // CICS passes the EIB and the COMMAREA as the first two parameters, which is not done here: refused when CICS
+    // starts it.
+    let using = program("CBL XOPTS(NOLINKAGE)", "", "01 DFHEIBLK PIC X(85).\n01 DFHCOMMAREA PIC X(4).", " USING DFHEIBLK DFHCOMMAREA", "DISPLAY DFHCOMMAREA.\nCICS{RETURN}.");
+    let (out, result, _) = outcome(IBM, &[], TASK, &using);
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains(ENTERED), "{result:?}");
+}
+
+const ENTERED: &str = "not supported: P has parameters, and CICS enters it after the translator with NOLINKAGE or LINKAGE=NO: CICS passes the EIB and the COMMAREA as its first two parameters then (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 89, 91; HRCORHCPRE04)";
+
+/// Two programs, P and then Q, in fixed format.
+fn two(main: &str, sub: &str) -> String {
+    format!("{main}       END PROGRAM P.\n{}       END PROGRAM Q.\n", sub.replace("PROGRAM-ID. P.", "PROGRAM-ID. Q."))
+}
+
+/// With NOLINKAGE a program reached by CALL takes the arguments of its caller as they are, as the translator put
+/// nothing into its USING phrase (p. 91); one which CICS enters by LINK or XCTL cannot have parameters here
+/// (pp. 89, 91; HRCORHCPRE04).
+#[test]
+fn nolinkage_call_and_link_apg_pages_89_91() {
+    let main = |procedure: &str| program("", "01 A PIC X(4) VALUE 'in'.", "", "", procedure);
+    let sub = program(
+        "",
+        "01 PE POINTER.",
+        "01 X PIC X(4).\n01 MY-EIB.\n05 FILLER PIC X(8).\n05 MY-TRNID PIC X(4).",
+        " USING X",
+        "CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nDISPLAY X ' ' MY-TRNID.\nMOVE 'done' TO X.\nGOBACK.",
+    );
+    let outside = ["CICSECM(LINKAGE=NO)"];
+    shows(MF, &outside, TASK, &two(&main("CALL 'Q' USING A.\nDISPLAY A.\nCICS{RETURN}."), &sub), "in   CU01\ndone\n");
+    let (_, result, _) = outcome(MF, &outside, TASK, &two(&main("CICS{LINK PROGRAM('Q') COMMAREA(A)}.\nCICS{RETURN}."), &sub));
+    assert!(result.as_ref().unwrap_err().contains(&ENTERED.replace("P has", "Q has")), "{result:?}");
+    let (_, result, _) = outcome(MF, &outside, TASK, &two(&main("CICS{XCTL PROGRAM('Q') COMMAREA(A)}."), &sub));
+    assert!(result.as_ref().unwrap_err().contains(&ENTERED.replace("P has", "Q has")), "{result:?}");
+}
+
+/// What a program reads of the EIB through a record of its own, which gets the address of the EIB with ADDRESS EIB
+/// (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39), is told by where it is in the EIB, not
+/// by its name, with LINKAGE as with NOLINKAGE (APG p. 91); what cannot be told is refused.
+#[test]
+fn eib_through_own_records_apr_pages_38_39() {
+    let own = |procedure: &str| program("", "01 PE POINTER.\n01 PX POINTER.\n01 W PIC X(85).", "01 MY-EIB.\n05 FILLER PIC X(8).\n05 MY-TRNID PIC X(4).", "", procedure);
+    let direct = own("CICS{ADDRESS EIB(ADDRESS OF MY-EIB)}.\nDISPLAY MY-TRNID.\nCICS{RETURN}.");
+    let by_pointer = own("CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nDISPLAY MY-TRNID.\nCICS{RETURN}.");
+    // A qualifier reads nothing itself.
+    let qualified = own("CICS{ADDRESS EIB(ADDRESS OF MY-EIB)}.\nDISPLAY MY-TRNID OF MY-EIB.\nCICS{RETURN}.");
+    for (outside, source) in [(&[][..], &direct), (&["CICSECM(LINKAGE=NO)"][..], &direct), (&[][..], &by_pointer), (&[][..], &qualified)] {
+        shows(MF, outside, TASK, source, "CU01\n");
+        let (_, result, _) = outcome(MF, outside, "[cics]\ncommarea = { value = 'wxyz' }", source);
+        assert!(result.as_ref().unwrap_err().contains("P uses EIBTRNID, so the description of the input needs `cics.transaction`"), "{result:?}");
+    }
+    // The pointer, or ADDRESS OF the record, used otherwise.
+    refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET PX TO PE.\nCICS{RETURN}."), "not supported: PE, which has the address of the EIB from ADDRESS EIB");
+    refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nSET PX TO ADDRESS OF MY-EIB.\nCICS{RETURN}."), "not supported: ADDRESS OF MY-EIB, which has the address of the EIB");
+    // DFHEIBLK of the translator as a whole.
+    refused(MF, &[], &own("MOVE DFHEIBLK TO W.\nCICS{RETURN}."), "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE");
+    // A pointer which redefines the one which has the address of the EIB.
+    let aliased = program("", "01 PE POINTER.\n01 PE-X REDEFINES PE USAGE POINTER.", "01 R2.\n05 FILLER PIC X(8).\n05 T2 PIC X(4).", "", "CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF R2 TO PE-X.\nDISPLAY T2.\nCICS{RETURN}.");
+    refused(MF, &[], &aliased, "not supported: PE-X, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it");
+}
+
+/// NOCICSECM, the default (HRCDRHCDIR9K), after CICSECM(LINKAGE=NO): LINKAGE again.
+#[test]
+fn nocicsecm_after_linkage_no_hrcdrhcdir9k() {
+    shows(MF, &["CICSECM(LINKAGE=NO)", "NOCICSECM"], TASK, &inserted(""), "CU01 wxyz\n");
+}
+
+/// LINKAGE=NO and LINKAGE=YES, the default, of CICSECM (HRCORHCPRE04), which only comes from outside the source
+/// (HRCDRHCDIR9K).
+#[test]
+fn cicsecm_linkage_hrcorhcpre04_hrcdrhcdir9k() {
+    shows(MF, &[], TASK, &inserted(""), "CU01 wxyz\n");
+    shows(MF, &["CICSECM(LINKAGE=YES)"], TASK, &inserted(""), "CU01 wxyz\n");
+    shows(MF, &["CICSECM(LINKAGE=NO)"], TASK, &addressed(""), "CU01 wxyz\n");
+    refused(MF, &["CICSECM(LINK=N)"], &inserted(""), "not supported: EIBTRNID, which the program does not declare");
+    refused(MF, &[], &addressed("$SET CICSECM(LINKAGE=NO)"), "not supported: the option CICSECM(LINKAGE=NO), in the source, as its page does not let it be in $SET (HRCDRHCDIR9K)");
+}
+
+const SHOP: &str = r#"[ims]
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "db"
+name = "SHOP"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [{ name = "CUST", length = 10, key = { name = "CUSTNO", start = 1, length = 3 } }]
+records = [["CUST", "001ALICE  "]]
+"#;
+
+/// EXEC DLI with XOPTS(DLI) ("You must specify it with the XOPTS option", APG p. 87) and with CICSECM(EXECDLI)
+/// (GUID-32A6B455): executed as without them.
+#[test]
+fn exec_dli_with_dli_apg_page_87_and_execdli_guid_32a6b455() {
+    let dli = |before: &str| program(before, "01 AREA PIC X(10).", "", "", "DLI{GU USING PCB(2) SEGMENT(CUST) INTO(AREA)}.\nDISPLAY DIBSTAT '|' AREA.");
+    shows(IBM, &[], SHOP, &dli(""), "  |001ALICE\n");
+    shows(IBM, &[], SHOP, &dli("CBL XOPTS(DLI)"), "  |001ALICE\n");
+    shows(MF, &["CICSECM(EXECDLI)"], SHOP, &dli(""), "  |001ALICE\n");
+}
+
+/// The EIB passed by CALL BY REFERENCE: what the program called reads of it through its parameter, by where it is
+/// in the EIB (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39), has to be known, whether it
+/// is a program for CICS with NOLINKAGE and a DFHEIBLK of its own (APG p. 91) or no program for CICS.
+#[test]
+fn eib_passed_by_call_apr_pages_38_39() {
+    let (told, untold) = ("[cics]\ntransaction = 'CU01'", "[cics]");
+    let needs = "Q uses EIBTRNID, so the description of the input needs `cics.transaction`";
+    // NOLINKAGE: P passes its record over the EIB, Q has DFHEIBLK of its own.
+    let main = program("", "01 PE POINTER.", "01 MY-EIB PIC X(85).", "", "CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nCALL 'Q' USING MY-EIB.\nCICS{RETURN}.");
+    let sub = program("", "01 PQ POINTER.", "01 DFHEIBLK.\n05 FILLER PIC X(8).\n05 EIBTRNID PIC X(4).", " USING DFHEIBLK", "CICS{ADDRESS EIB(PQ)}.\nDISPLAY EIBTRNID.\nGOBACK.");
+    let nolinkage = ["CICSECM(LINKAGE=NO)"];
+    shows(MF, &nolinkage, told, &two(&main, &sub), "CU01\n");
+    let (_, result, _) = outcome(MF, &nolinkage, untold, &two(&main, &sub));
+    assert!(result.as_ref().unwrap_err().contains(needs), "{result:?}");
+    // LINKAGE: P passes DFHEIBLK of the translator to Q, which is no program for CICS.
+    let main = program("", "", "", "", "CALL 'Q' USING DFHEIBLK.\nCICS{RETURN}.");
+    let sub = program("", "", "01 E.\n05 FILLER PIC X(8).\n05 TR PIC X(4).", " USING E", "DISPLAY TR.\nGOBACK.");
+    shows(MF, &[], told, &two(&main, &sub), "CU01\n");
+    let (out, result, _) = outcome(MF, &[], untold, &two(&main, &sub));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains(needs), "{result:?}");
+    // BY CONTENT passes a copy, which is not checked: refused.
+    refused(MF, &[], &program("", "", "", "", "CALL 'Q' USING BY CONTENT DFHEIBLK.\nCICS{RETURN}."), "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE");
+}
+
+/// Where what the program called reads of the EIB cannot be told from its parameter, it is refused when the EIB is
+/// passed (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39): a part of the EIB which does not
+/// start at its first byte, and a GLOBAL parameter, which programs that it contains read.
+#[test]
+fn eib_passed_by_call_refused_apr_pages_38_39() {
+    let told = "[cics]\ntransaction = 'CU01'";
+    let sub = program("", "", "01 T PIC X(4).", " USING T", "DISPLAY T.\nGOBACK.");
+    for argument in ["DFHEIBLK(9:4)", "MY-EIB(9:4)"] {
+        let main = program("", "", "01 MY-EIB PIC X(85).", "", &format!("CICS{{ADDRESS EIB(ADDRESS OF MY-EIB)}}.\nCALL 'Q' USING {argument}.\nCICS{{RETURN}}."));
+        let (out, result, _) = outcome(MF, &[], told, &two(&main, &sub));
+        assert_eq!(out, "", "{argument}");
+        assert!(result.as_ref().unwrap_err().contains("not supported: Q gets as an argument a part of the EIB which does not start at its first byte"), "{argument}: {result:?}");
+    }
+    // Q has a GLOBAL parameter, which the program R in it reads: all fields are needed, also EIBTIME.
+    let nested: String = [
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. Q.", "DATA DIVISION.", "LINKAGE SECTION.", "01 E GLOBAL.", "05 FILLER PIC X(8).", "05 TR PIC X(4).",
+        "PROCEDURE DIVISION USING E.", "CALL 'R'.", "GOBACK.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. R.", "PROCEDURE DIVISION.", "DISPLAY TR.",
+        "GOBACK.", "END PROGRAM R.", "END PROGRAM Q.",
+    ]
+    .iter()
+    .map(|l| format!("       {l}\n"))
+    .collect();
+    let main = program("", "", "", "", "CALL 'Q' USING DFHEIBLK.\nCICS{RETURN}.");
+    let source = format!("{main}       END PROGRAM P.\n{nested}");
+    let (out, result, _) = outcome(MF, &[], told, &source);
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains("Q uses EIBTIME, so the description of the input needs `now`"), "{result:?}");
+}
+
+/// For GnuCOBOL an item of the LINKAGE SECTION without an address is passed as none, also in a run with CICS
+/// (`parameters_for`); it is not taken for the EIB.
+#[test]
+fn gnucobol_unaddressed_argument_with_cics() {
+    let main = program("", "01 PN POINTER.", "01 L PIC X(4).", "", "SET ADDRESS OF L TO PN.\nCALL 'Q' USING L.\nCICS{RETURN}.");
+    let sub = program("", "", "01 X PIC X(4).", " USING X", "IF ADDRESS OF X = NULL\nDISPLAY 'null'\nEND-IF.\nGOBACK.");
+    shows(Dialect::GnuCobol, &[], "[cics]", &two(&main, &sub), "null\n");
+}
