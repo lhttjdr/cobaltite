@@ -105,10 +105,11 @@ pub fn entered(name: &str, linkage: bool, has_parameters: bool) -> Result<(), Pr
 }
 
 /// Fails when the EIB, or a part of it, is passed BY REFERENCE where what is read of it cannot be told: by CALL to
-/// a routine which is not a program of this run (`name`, a routine of DL/I, of the SQLLIB, of unit tests, or one
-/// which the description of the input tells of), or by INVOKE to a method (`invoked`). All the fields of the EIB
-/// have to be known then, as for a program which takes the address of its parameter; some never are (see
-/// [`NOT_KNOWN`]). CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39 (ADDRESS EIB and the fields).
+/// a routine which is not a program of this run (`name`, a routine of DL/I, of the SQLLIB or of unit tests), or by
+/// INVOKE to a method (`invoked`). All the fields of the EIB have to be known then, as for a program which takes the
+/// address of its parameter; some never are (see [`NOT_KNOWN`]). A routine which the description of the input tells
+/// of is not one of these: it only sets items, reads none of its arguments, and so needs no field. CICS TS 5.3
+/// Application Programming Reference SC34-7402-00, pp. 38-39 (ADDRESS EIB and the fields).
 pub fn outside(name: &str, invoked: bool, unknown: &[&str]) -> Result<(), Problem> {
     let Some(field) = EIB_FIELDS.iter().map(|f| f.0).find(|f| unknown.contains(f)) else { return Ok(()) };
     let statement = match invoked {

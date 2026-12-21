@@ -3,6 +3,7 @@
 //! Enterprise Developer 11.0 (HRCORHCPRE04); DLI and EXECDLI with EXEC DLI. Which options are taken and which refused
 //! is in cobaltite-rules/tests/cics_translator.rs.
 
+use std::cell::Cell;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -14,13 +15,18 @@ use cobaltite_semantics::{Dialect, Directives, Options, Rules};
 const IBM: Dialect = Dialect::Ibm;
 const MF: Dialect = Dialect::MicroFocus;
 
+thread_local! {
+    /// Whether the program is lowered for Pro*COBOL, as with `--sql oracle`.
+    static PRO_COBOL: Cell<bool> = const { Cell::new(false) };
+}
+
 /// With the directives of Micro Focus from outside the source, if there are any.
 fn lowered(dialect: Dialect, outside: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let directives = Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new() });
-    let options = Options { rules: Rules::of(dialect), directives, ..Options::of(dialect) };
+    let options = Options { rules: Rules::of(dialect), directives, pro_cobol: PRO_COBOL.with(Cell::get), ..Options::of(dialect) };
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
@@ -304,20 +310,20 @@ fn eib_passed_by_call_refused_apr_pages_38_39() {
     assert!(result.as_ref().unwrap_err().contains("Q uses EIBTIME, so the description of the input needs `now`"), "{result:?}");
 }
 
-/// The EIB, or a part of it, passed BY REFERENCE by CALL to a routine which is not a program of this run (here one
-/// which the description of the input tells of), or by INVOKE to a method: what is read of it there cannot be told,
-/// so all the fields of the EIB have to be known, and some never are (ADDRESS EIB, CICS TS 5.3 Application
-/// Programming Reference SC34-7402-00, pp. 38-39). The whole EIB, a field, a part, a record which has its address, a
-/// parameter which has it, by a name in an item: all refused. BY CONTENT and BY VALUE the caller reads the bytes,
-/// which is checked as its own use; a CALL of a name which is nothing reads nothing; a run without CICS is as before.
+/// The EIB, or a part of it, passed BY REFERENCE by CALL to a routine which is not a program of this run (of DL/I,
+/// of the SQLLIB, of unit tests), or by INVOKE to a method: what is read of it there cannot be told, so all the
+/// fields of the EIB have to be known, and some never are (ADDRESS EIB, CICS TS 5.3 Application Programming Reference
+/// SC34-7402-00, pp. 38-39). The whole EIB, a field, a part, a record which has its address, a parameter which has
+/// it, by a name in an item: all refused. BY CONTENT and BY VALUE the caller reads the bytes, which is checked as its
+/// own use; a CALL of a name which is nothing reads nothing; a run without CICS is as before.
 #[test]
 fn eib_passed_outside_the_run_apr_pages_38_39() {
-    let told = "[cics]\ntransaction = 'CU01'\n[[calls]]\nprogram = 'EXTR'\nrepeat = true";
-    let refusal = "not supported: CALL of EXTR, which is not a program of this run, passes the EIB, or a part of it, BY REFERENCE: what is read of it there cannot be told here, so all the fields of the EIB have to be known, and";
+    let told = "[cics]\ntransaction = 'CU01'\n[ims]";
+    let refusal = "not supported: CALL of CBLTDLI, which is not a program of this run, passes the EIB, or a part of it, BY REFERENCE: what is read of it there cannot be told here, so all the fields of the EIB have to be known, and";
     let page = "(ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)";
-    let (data, linkage) = ("01 NM PIC X(8) VALUE 'EXTR'.", "01 MY-EIB PIC X(85).");
+    let (data, linkage) = ("01 NM PIC X(8) VALUE 'CBLTDLI'.", "01 MY-EIB PIC X(85).");
     for argument in ["DFHEIBLK", "EIBTRNID", "BY REFERENCE EIBCALEN", "DFHEIBLK(9:4)", "DFHEIBLK(10:3)", "MY-EIB", "MY-EIB(9:4)"] {
-        for called in ["'EXTR'", "NM"] {
+        for called in ["'CBLTDLI'", "NM"] {
             let main = program("", data, linkage, "", &format!("CICS{{ADDRESS EIB(ADDRESS OF MY-EIB)}}.\nDISPLAY 'before'.\nCALL {called} USING {argument}.\nDISPLAY 'no'.\nCICS{{RETURN}}."));
             let (out, result, _) = outcome(MF, &[], told, &main);
             assert_eq!(out, "before\n", "{called} {argument}");
@@ -325,20 +331,28 @@ fn eib_passed_outside_the_run_apr_pages_38_39() {
             assert!(text.contains(refusal) && text.contains(page), "{called} {argument}: {text}");
         }
     }
-    // A program of the run which gets the EIB and passes its parameter on to EXTR.
+    // A program of the run which gets the EIB and passes its parameter on to CBLTDLI.
     let main = program("", "", "", "", "CALL 'Q' USING DFHEIBLK.\nCICS{RETURN}.");
-    let on = program("", "", "01 T PIC X(85).", " USING T", "CALL 'EXTR' USING T.\nGOBACK.");
+    let on = program("", "", "01 T PIC X(85).", " USING T", "CALL 'CBLTDLI' USING T.\nGOBACK.");
     let (out, result, _) = outcome(MF, &[], told, &two(&main, &on));
     assert_eq!(out, "");
     assert!(result.unwrap_err().contains(refusal));
-    // DL/I, as the description has `ims`.
-    let main = program("", "", "", "", "CALL 'CBLTDLI' USING EIBTRNID.\nCICS{RETURN}.");
-    let (_, result, _) = outcome(MF, &[], "[cics]\ntransaction = 'CU01'\n[ims]", &main);
-    let text = result.unwrap_err();
-    assert!(text.contains("not supported: CALL of CBLTDLI, which is not a program of this run, passes the EIB"), "{text}");
+    // A unit test routine, and a routine of the SQLLIB of Pro*COBOL.
+    for (routine, pro_cobol) in [("MFU_ASSERT_FAIL_Z", false), ("SQLGLM", true)] {
+        let main = program("", "01 L PIC S9(9) COMP.", "", "", &format!("CALL '{routine}' USING EIBTRNID L L.\nCICS{{RETURN}}."));
+        let (_, result, _) = PRO_COBOL.with(|p| {
+            p.set(pro_cobol);
+            let o = outcome(MF, &[], "[cics]\ntransaction = 'CU01'", &main);
+            p.set(false);
+            o
+        });
+        let text = result.unwrap_err();
+        assert!(text.contains(&format!("not supported: CALL of {routine}, which is not a program of this run, passes the EIB")), "{text}");
+    }
     // BY CONTENT and BY VALUE: the copy is not the EIB; the caller reads EIBTRNID and EIBCALEN, which are known.
+    let extr = "[cics]\ntransaction = 'CU01'\n[[calls]]\nprogram = 'EXTR'\nrepeat = true";
     let main = program("", "", "", "", "CALL 'EXTR' USING BY CONTENT EIBTRNID BY VALUE EIBCALEN.\nDISPLAY 'after'.\nCICS{RETURN}.");
-    shows(MF, &[], told, &main, "after\n");
+    shows(MF, &[], extr, &main, "after\n");
     // A name which is nothing: ON EXCEPTION, nothing is read.
     let gone = "[cics]\ntransaction = 'CU01'\n[[calls]]\nprogram = 'GONE'\nmissing = true";
     let main = program("", "", "", "", "CALL 'GONE' USING DFHEIBLK\nON EXCEPTION DISPLAY 'nothing'\nEND-CALL.\nCICS{RETURN}.");
@@ -352,11 +366,41 @@ fn eib_passed_outside_the_run_apr_pages_38_39() {
     assert_eq!(out, "before\n");
     let text = result.unwrap_err();
     assert!(text.contains("not supported: INVOKE of the method \"balance\" passes the EIB, or a part of it, BY REFERENCE") && text.contains(page), "{text}");
-    // The whole EIB other than to CALL BY REFERENCE is refused before the run (`whole_eib` in cobaltite-ir).
-    for statement in ["INVOKE A 'balance' USING DFHEIBLK", "CALL 'EXTR' USING BY CONTENT DFHEIBLK"] {
-        let main = program("", "01 A USAGE OBJECT REFERENCE.", "", "", &format!("{statement}.\nCICS{{RETURN}}."));
-        refused(MF, &[], &main, "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE");
+    // Refused before the run: the whole EIB other than to CALL BY REFERENCE, and an address of the EIB passed as a
+    // value (`whole_eib` and `eib_overlays` in cobaltite-ir).
+    let data = "01 A USAGE OBJECT REFERENCE.\n01 PE POINTER.";
+    for (statement, why) in [
+        ("INVOKE A 'balance' USING DFHEIBLK", "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE"),
+        ("CALL 'EXTR' USING BY CONTENT DFHEIBLK", "not supported: DFHEIBLK as a whole, other than as an argument which CALL passes BY REFERENCE"),
+        ("CALL 'EXTR' USING BY VALUE ADDRESS OF EIBTRNID", "not supported: ADDRESS OF EIBTRNID, a field of the EIB"),
+        ("CALL 'EXTR' USING BY REFERENCE ADDRESS OF EIBTRNID", "not supported: ADDRESS OF EIBTRNID, a field of the EIB"),
+        ("CICS{ADDRESS EIB(PE)}.\nCALL 'EXTR' USING PE", "PE, which has the address of the EIB from ADDRESS EIB"),
+        ("CICS{ADDRESS EIB(PE)}.\nCALL 'EXTR' USING BY VALUE PE", "PE, which has the address of the EIB from ADDRESS EIB"),
+        ("CICS{ADDRESS EIB(ADDRESS OF MY-EIB)}.\nCALL 'EXTR' USING BY VALUE ADDRESS OF MY-EIB", "ADDRESS OF MY-EIB, which has the address of the EIB"),
+    ] {
+        let main = program("", data, linkage, "", &format!("{statement}.\nCICS{{RETURN}}."));
+        refused(MF, &[], &main, why);
     }
+}
+
+/// A routine which the description of the input tells of only sets items and reads none of its arguments, so it
+/// needs no field of the EIB which it gets, by CALL as by LINK and XCTL (CICS TS 5.3 Application Programming
+/// Reference SC34-7402-00, pp. 38-39): the stand-in of `CALL 'SUB' USING DFHEIBLK DFHCOMMAREA` runs.
+#[test]
+fn eib_to_a_described_routine_apr_pages_38_39() {
+    let toml = format!("{TASK}\n[[calls]]\nprogram = 'SUB'\nrepeat = true\n[calls.sets]\nDFHCOMMAREA = 'abcd'");
+    let main = program("", "", "01 DFHCOMMAREA PIC X(4).", "", "CALL 'SUB' USING DFHEIBLK DFHCOMMAREA.\nDISPLAY DFHCOMMAREA.\nCICS{RETURN}.");
+    shows(MF, &[], &toml, &main, "abcd\n");
+    let toml = "[cics]\ntransaction = 'CU01'\n[[calls]]\nprogram = 'SUB'\nrepeat = true";
+    for command in ["LINK", "XCTL"] {
+        let main = program("", "", "", "", &format!("CICS{{{command} PROGRAM('SUB') COMMAREA(EIBTRNID)}}.\nDISPLAY 'back'.\nCICS{{RETURN}}."));
+        let expected = if command == "LINK" { "back\n" } else { "" };
+        shows(MF, &[], toml, &main, expected);
+    }
+    // A record over the EIB as the COMMAREA is read by the program which links, as a COMMAREA is: all its fields.
+    let main = program("", "", "01 MY-EIB PIC X(85).", "", "CICS{ADDRESS EIB(ADDRESS OF MY-EIB)}.\nCICS{LINK PROGRAM('SUB') COMMAREA(MY-EIB)}.\nCICS{RETURN}.");
+    let (out, result, _) = outcome(MF, &[], toml, &main);
+    assert_eq!((out.as_str(), result), ("", Err("P uses EIBTIME, so the description of the input needs `now`".to_string())));
 }
 
 /// For GnuCOBOL an item of the LINKAGE SECTION without an address is passed as none, also in a run with CICS

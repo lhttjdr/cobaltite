@@ -3083,7 +3083,7 @@ impl<'a> Gen<'a> {
         let is = self.call("i1", "cbl_described", &format!("ptr %ctx, i32 {program}, ptr {name}, i64 {length}, i32 {how}, i32 {item_name}"));
         self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
         self.start(&yes);
-        self.eib_outside(false, name, length, false, arguments);
+        // It reads none of its arguments, so it needs no field of the EIB which it gets, as in the interpreter.
         // As the interpreter, it can only set what it gets BY REFERENCE.
         let reached: Vec<_> = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference)).collect();
         let count = reached.len();

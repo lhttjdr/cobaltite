@@ -339,7 +339,8 @@ impl Machine<'_> {
         };
         given::check_returning(name, &call.does, how).map_err(Problem::Text)?;
         let Does::Returns { sets, return_code, returns } = &call.does else { return Ok(false) };
-        self.eib_outside(name, false, arguments)?;
+        // It only sets items and reads none of its arguments, so it needs no field of the EIB which it gets, also by
+        // LINK and XCTL (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39; see `eib::outside`).
         let by_reference = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference));
         let reached = by_reference.map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
         for (item, value) in sets {

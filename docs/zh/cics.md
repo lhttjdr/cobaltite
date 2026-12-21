@@ -170,11 +170,13 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只
   - 在调用时拒绝（报错）：不从字段开头开始的片段，例如 `DFHEIBLK(10:3)` 或 `EIBTRNID(2:3)`，前提是程序通过该参数读取的字节已知。无法判定时（见下一项），这种片段不会被拒绝，而是需要全部字段。
   - 无法判定读取了什么时，不论实参从哪里开始，都需要 EIB 的全部字段：GLOBAL 参数，因为它包含的程序也会读取它；以及程序取其地址的参数，因为从那里也能到达它之前的字段（从 `EIBTRNID` 起 `SET ... DOWN BY 8` 就是 `EIBTIME`）。下标和引用修改不会超出其项目，因为它们总是被检查。
 - 在运行时拒绝（报错）：按 BY REFERENCE 把 EIB、其字段或其任何片段传给不是本次运行中程序的例程，或传给方法。无法判定那里读取了什么，因此需要全部字段，而有些字段永远未知（APPC 用的字段，例如 `EIBATT`）。
-  - 对输入描述所描述的例程、DL/I（`CBLTDLI`、`AIBTDLI`）、Pro*COBOL 的 SQLLIB 或单元测试例程的 `CALL`，名字在字面量中或在项目中都一样；把得到 EIB 的参数再传下去也一样。
+  - 对 DL/I（`CBLTDLI`、`AIBTDLI`）、Pro*COBOL 的 SQLLIB 或单元测试例程的 `CALL`，名字在字面量中或在项目中都一样；把得到 EIB 的参数再传下去也一样。
   - 带这种实参的 `INVOKE`，在查找方法之前拒绝。`INVOKE` 中作为整体的 `DFHEIBLK` 在运行前就被拒绝（见上文）。
   - 不拒绝：BY CONTENT 和 BY VALUE，因为例程得到的是副本，调用方对字段的使用按它自己的使用检查；对什么也不是的名字（`missing = true`）的 `CALL`，它什么也不读，转到 `ON EXCEPTION`；没有 CICS 的运行。
+  - 同样不拒绝：通过 `CALL`、`LINK` 或 `XCTL` 调用输入描述所描述的例程。它只设置项目，不读取任何实参，因此不需要 EIB 的任何字段：`CALL 'SUB' USING DFHEIBLK DFHCOMMAREA` 的替身可以运行。
+  - 在运行前拒绝（报错）：作为值传递的 EIB 地址。任何地方的 EIB 字段的 `ADDRESS OF`（`BY VALUE ADDRESS OF EIBTRNID`）；按 BY REFERENCE 或 BY VALUE 传递来自 `ADDRESS EIB` 的指针，以及得到 EIB 地址的记录的 `ADDRESS OF`，与上文关于记录的一项相同。
 
-测试：`crates/cobaltite-rules/tests/cics_translator.rs`（每个选项）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI` 和 `EXECDLI` 对程序的作用，`NOLINKAGE` 下的 `CALL`、`LINK` 和 `XCTL`，程序自己覆盖在 EIB 上的记录，以及传到运行之外的 EIB）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`），以及编译后与 run 对照的 `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl`、`cics-eib-before-mf.cbl`、`cics-eib-outside-mf.cbl` 和 `cics-eib-invoke-mf.cbl`。
+测试：`crates/cobaltite-rules/tests/cics_translator.rs`（每个选项）、`crates/cobaltite-interp/tests/cics_options.rs`（`LINKAGE`、`NOLINKAGE`、`DLI` 和 `EXECDLI` 对程序的作用，`NOLINKAGE` 下的 `CALL`、`LINK` 和 `XCTL`，程序自己覆盖在 EIB 上的记录，以及传到运行之外的 EIB）、`crates/cobaltite-semantics/tests/calls.rs`（`commareas_with_nolinkage_apg_page_91_hrcorhcpre04`），以及编译后与 run 对照的 `apps/cobaltite-cli/tests/compile/cics-nolinkage-mf.cbl`、`cics-eib-argument-mf.cbl`、`cics-eib-field-mf.cbl`、`cics-eib-inside-mf.cbl`、`cics-eib-down-mf.cbl`、`cics-eib-before-mf.cbl`、`cics-eib-outside-mf.cbl`、`cics-eib-on-mf.cbl`、`cics-eib-unit-mf.cbl`、`cics-eib-sqllib-mf.cbl`、`cics-eib-invoke-mf.cbl` 和 `cics-eib-xctl-mf.cbl`。
 
 ## 工作原理
 
