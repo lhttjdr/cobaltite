@@ -462,6 +462,30 @@ The interpreter follows chapter 7 of the SQL Language Reference 23 for ADD_MONTH
   - Dates before 1583 (Julian calendar) and results after 9999 or before the year 1 are refused: measured, `TRUNC(DATE '0001-01-01', 'IW')` is 0001-12-27, and `ADD_MONTHS(DATE '9999-12-01', 1)` and `ROUND(DATE '9999-12-31', 'YYYY')` give a date which Oracle shows as ORA-01801 in TO_CHAR and with no error before.
   - ROUND of a date in a week cut short by the end of the year (WW) or of the month (W) is refused, because Oracle Database Free 23.26 gives it otherwise from call to call: measured in one block, `ROUND(DATE '2020-12-31', 'WW')` was 2020-12-30 and 2021-01-01, and `ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` was 2021-01-29 and 2021-02-01. TRUNC, and ROUND in a whole week, are the same each time.
 
+<a id="plsql-subprograms"></a>
+
+## PL/SQL: local subprograms on Oracle Database Free 23.26
+
+The interpreter follows chapter 8 of the PL/SQL Language Reference 23 (Subprograms, Subprogram Declaration, Forward Declaration, Subprogram Parameters, Overloading Subprogram Names, RETURN Statement) for PROCEDURE and FUNCTION in the declare section of a block. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/subprograms.toml.
+
+- **The declare section.** Items (variables, types, exceptions and pragmas) come before the subprograms; a variable, a type or an exception after a subprogram is PLS-00103, expecting "begin function pragma procedure" (measured).
+- **Parameters.**
+  - An IN parameter which is a variable of the caller is that variable: a procedure which changes an outer variable is seen through its IN parameter (`v := 5` in `q(y IN NUMBER)` makes `y` 5). OUT and IN OUT are copies: the changes of an IN OUT parameter are seen in the caller after the return and not during the call; an OUT parameter is NULL at first and may be read.
+  - An argument of an OUT or IN OUT parameter must be a variable which is not constant: a literal, an expression, a constant or an IN parameter is PLS-00363 at the argument, with the text Oracle shows ('1', '+(1, 2)', 'C', 'Y').
+  - OUT and IN OUT may not have default expressions: PLS-00230 at the parameter, with no Statement ignored.
+  - A wrong number or type of arguments is PLS-00306 at the call; a parameter given twice (by name, or by position and by name) PLS-00703 at the call; a positional argument after a named one PLS-00312 at the argument; a named argument which is no parameter PLS-00306. A function called as a statement is PLS-00221 at the call, and a procedure used as a value PLS-00222 at its name. A function without parameters, or whose parameters all have defaults, is its value without parentheses; one with a required parameter without parentheses is PLS-00306 (measured).
+  - A default expression is evaluated where the call gives no argument.
+- **Return.** `RETURN;` in a function is PLS-00503 at RETURN and has no Statement ignored; `RETURN` with a value in a procedure or in the anonymous block is PLS-00372 at RETURN with Statement ignored; `RETURN;` in the anonymous block ends it (measured). A value of another type is PLS-00382 at the value (measured: RETURN TRUE in a function returning NUMBER); a value which does not convert is ORA-06502 at the RETURN line, "character to number conversion error" (measured: RETURN 'abc').
+- **Names and declarations.**
+  - A forward declaration is paired with its body by its signature; one without a body is PLS-00328 at its name, with no Statement ignored. A second declaration of a name in the same block is PLS-00305 at the second declaration, with "PL/SQL: Item ignored" and the line of the first.
+  - A subprogram declared later in the same declare section is not seen from an earlier one: a call of it is PLS-00313 ("'Q' not declared in this scope"); a call of a name declared nowhere is PLS-00201 ("identifier 'Q' must be declared"), in the anonymous block or in a procedure.
+  - The name after END must be that of the subprogram: PLS-00113 at it ("END identifier 'Q' must match 'P' at line 2, column 13").
+  - Overloaded subprograms are refused (not yet).
+- **Errors.**
+  - An error of a subprogram which no handler takes adds the ORA-06512 line of each call: the raise, the call in the caller, and so on (measured: lines 4, 8 and 11). `RAISE;` in a handler of a subprogram puts its own line before the others, as in a block.
+  - A function which ends without RETURN is ORA-06503, "PL/SQL: function returned without value", with the line of its last statement and then the line of the call (measured).
+- **Not done yet, and refused:** overloaded subprograms, NOCOPY parameters, OUT or IN OUT arguments which are a part of a record or a collection, and the forms of a subprogram declaration other than IS or AS with a body (DETERMINISTIC, LANGUAGE, EXTERNAL and the others).
+
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 
 The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the pages of chapter 14: Exception Declaration, Exception Handler, EXCEPTION_INIT Pragma, RAISE Statement, SQLCODE Function, SQLERRM Function. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/exceptions.toml.

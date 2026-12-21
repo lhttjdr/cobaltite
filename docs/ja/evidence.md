@@ -459,6 +459,30 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
   - 1583 年より前（ユリウス暦）の日付と、9999 年より後や 1 年より前の結果は拒否します：実測で `TRUNC(DATE '0001-01-01', 'IW')` は 0001-12-27、`ADD_MONTHS(DATE '9999-12-01', 1)` と `ROUND(DATE '9999-12-31', 'YYYY')` は Oracle が TO_CHAR で ORA-01801 を示すまでエラーにならない日付を返します。
   - 年の終わり（WW）や月の終わり（W）で短くなった週の中の日付の ROUND は拒否します。Oracle Database Free 23.26 は呼び出しごとに違う結果を返すためです：実測で一つのブロックの中で、`ROUND(DATE '2020-12-31', 'WW')` は 2020-12-30 と 2021-01-01、`ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` は 2021-01-29 と 2021-02-01 でした。TRUNC と、完全な週の ROUND は毎回同じです。
 
+<a id="plsql-subprograms"></a>
+
+## PL/SQL：Oracle Database Free 23.26 でのローカル サブプログラム
+
+ブロックの DECLARE 部の PROCEDURE と FUNCTION について、インタープリターは PL/SQL Language Reference 23 の第 8 章（Subprograms、Subprogram Declaration、Forward Declaration、Subprogram Parameters、Overloading Subprogram Names、RETURN Statement）に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/subprograms.toml にあります。
+
+- **宣言部。** 変数、型、例外、pragma などの項目はサブプログラムの前に置きます。サブプログラムの後に変数、型、例外を置くと PLS-00103 で、期待されるのは "begin function pragma procedure" です（実測）。
+- **パラメーター。**
+  - 呼び出し側の変数である IN パラメーターはその変数そのものです：サブプログラムは IN パラメーターを通して外側の変数の変化を見ます（`q(y IN NUMBER)` の中の `v := 5` で `y` が 5 になります）。OUT と IN OUT はコピーです：IN OUT パラメーターの変化は呼び出し側から復帰後に見え、呼び出し中には見えません。OUT パラメーターは最初 NULL で、読むこともできます。
+  - OUT や IN OUT パラメーターの実引数は定数でない変数でなければなりません：リテラル、式、定数、IN パラメーターは実引数の位置で PLS-00363 で、テキストは Oracle が示すものと同じです（'1'、'+(1, 2)'、'C'、'Y'）。
+  - OUT と IN OUT には既定値を持てません：パラメーターの位置で PLS-00230 で、Statement ignored は付きません。
+  - 引数の数や型の誤りは呼び出しの位置で PLS-00306、同じパラメーターを二度与えると（名前で二度、または位置と名前で）呼び出しの位置で PLS-00703、名前付き引数の後の位置引数はその引数の位置で PLS-00312、パラメーターでない名前付き引数は PLS-00306 です。関数を文として呼ぶと呼び出しの位置で PLS-00221、プロシージャーを値として使うとその名前の位置で PLS-00222 です。引数のない関数、またはすべての引数に既定値がある関数は、括弧なしでその値です。必須の引数がある関数を括弧なしで呼ぶと PLS-00306 です（実測）。
+  - 既定値の式は、呼び出しが引数を与えない所で評価されます。
+- **RETURN。** 関数の中の `RETURN;` は RETURN の位置で PLS-00503 で、Statement ignored は付きません。プロシージャーまたは無名ブロックの中で値のある `RETURN` は RETURN の位置で PLS-00372 と Statement ignored です。無名ブロックの中の `RETURN;` は無名ブロックを終わらせます（実測）。型の違う値は値の位置で PLS-00382 です（実測：NUMBER を返す関数の RETURN TRUE）。変換できない値は RETURN の行で ORA-06502 "character to number conversion error" です（実測：RETURN 'abc'）。
+- **名前と宣言。**
+  - 前方宣言はシグネチャーで本体と組になります。本体のない前方宣言はその名前の位置で PLS-00328 で、Statement ignored は付きません。同じブロックで同じ名前を二度宣言すると二つ目の宣言の位置で PLS-00305 と "PL/SQL: Item ignored" で、一つ目の行番号を示します。
+  - 同じ宣言部で後ろに宣言されたサブプログラムは前のサブプログラムからは見えません：その呼び出しは PLS-00313（"'Q' not declared in this scope"）です。どこにも宣言されていない名前の呼び出しは PLS-00201（"identifier 'Q' must be declared"）で、無名ブロックでもプロシージャーでも同じです。
+  - END の後の名前はサブプログラムの名前でなければなりません：その位置で PLS-00113（"END identifier 'Q' must match 'P' at line 2, column 13"）です。
+  - オーバーロードされたサブプログラムは拒否します（未実装）。
+- **エラー。**
+  - どのハンドラーも取らないサブプログラムのエラーは、呼び出しごとに ORA-06512 の行を加えます：投げた所、呼び出し側の呼び出し、と続きます（実測：4、8、11 行目）。サブプログラムのハンドラーの中の `RAISE;` は、ブロックの中と同じく自分の行をほかの行の前に置きます。
+  - RETURN なしで終わる関数は ORA-06503 "PL/SQL: function returned without value" で、行はまず最後の文の行、次に呼び出しの行です（実測）。
+- **未実装で拒否するもの：** オーバーロードされたサブプログラム、NOCOPY パラメーター、レコードやコレクションの一部である OUT・IN OUT の実引数、IS または AS と本体以外のサブプログラム宣言の形（DETERMINISTIC、LANGUAGE、EXTERNAL など）。
+
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
 インタープリターは PL/SQL Language Reference 23 の第 12 章と、第 14 章の Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function の各ページに従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/exceptions.toml にあります。
