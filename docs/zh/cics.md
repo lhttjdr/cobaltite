@@ -430,13 +430,14 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - “If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ”，“TOKEN without the UPDATE keyword implies UPDATE”，`INVREQ` 54 是“UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS mode”（dfhp4_readnext、dfhp4_readprev；6.x 相同）。
 - 默认值：“If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode”（FILE attributes，dfha4_attributes，5.5）。
 - RLS 方式下“CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or UNLOCK command (whichever is first)”（dfhp4_readnext；5.3 的 READPREV 没有列出 RESETBR）。`STARTBR` 和 `RESETBR` 不允许 `UPDATE`。
-  - 这里 `RESETBR` 也结束 `READPREV` 的令牌，因为令牌是每个 `REQID` 一个。
-  - 不再有效的令牌对 `REWRITE`、`DELETE` 和 `UNLOCK` 是 `INVREQ` 47，与 `READ` 相同。令牌接着 `READ` 的令牌计数。
-  - “If you specify UPDATE you must also specify TOKEN”：不带 `TOKEN` 的 `UPDATE` 使运行停止。
+  - `RESETBR` 也结束 `READPREV` 的令牌。这是推断：5.3 的 READPREV 页面没有列出 `RESETBR`，但“CICS supports only one active TOKEN at a time for a given REQID”，而且“CICS supports only one TOKEN in a browse sequence”（READNEXT，第 457 页）。
+  - 不再有效的令牌对 `REWRITE`、`DELETE` 和 `UNLOCK` 是 `INVREQ` 47。这也是推断：47 的文本说的是为更新而读，而 `UNLOCK`“invalidates the TOKEN value so that it cannot be used to complete an update”（dfhp4_unlock，第 721 和 722 页）。令牌接着 `READ` 的令牌计数。
+  - “If you specify UPDATE, you must also specify TOKEN”，不论是否 RLS 方式：不带 `TOKEN` 的 `UPDATE` 在任何东西运行之前就被拒绝。
   - 记录的锁在这里不起作用，因为一次只运行一个任务：“The UNLOCK command does not free an exclusive lock held by VSAM against a record acquired by READNEXT UPDATE”。
 - 被拒绝的，因为页面没有说那时怎样：
-  - 令牌有效期间不带该令牌对该文件的 `REWRITE`、`DELETE` 或 `UNLOCK`。“An UNLOCK in a browse invalidates the TOKEN returned by the last request”（dfhp4_readnext）没有说针对另一条记录的命令是否结束它。
+  - 在它没有指明的浏览令牌有效期间，对该文件的 `REWRITE`、`DELETE` 或 `UNLOCK`；消息列出每个这样的令牌。“An UNLOCK in a browse invalidates the TOKEN returned by the last request”（dfhp4_readnext），而 `UNLOCK` 和 `DELETE` 只说到它们指明的令牌（dfhp4_unlock；`DELETE` 的令牌是“returned on a previous READ UPDATE or BROWSE for UPDATE request”，dfhp4_delete，第 150 页）。
   - 对任务已为更新而读的记录使用带 `TOKEN` 的 `READNEXT` 或 `READPREV`。
+- `TOKEN` 的查找记录见 [evidence.md](evidence.md#cics-five-options-of-enterprise-developer)。
 - 同样这些页面让非 RLS 方式文件的 `CONSISTENT`、`REPEATABLE` 和 `NOSUSPEND` 成为 `INVREQ` 52、53 和 55。Cobaltite 忽略它们，因为 Enterprise Developer 只检查它们（[上文](#micro-focus-的-enterprise-developer)）；它的页面没有说它的文件是否是 RLS 方式。
 
 `SEND MAP` 的 `SET`。`SET` 给出一个页面列表，页面里是 BMS 为设备构造的数据流；没有手册逐字节给出这个数据流，IBM 还说它可能改变，所以 `SET` 仍被拒绝。

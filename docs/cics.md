@@ -615,17 +615,23 @@ next command of the browse, or until `REWRITE`, `DELETE` or `UNLOCK` with it.
   until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or
   UNLOCK command (whichever is first)" (dfhp4_readnext; READPREV of 5.3 does not list RESETBR). `UPDATE` is not
   allowed on `STARTBR` and `RESETBR`.
-  - `RESETBR` ends the token of `READPREV` here too, as the token is one for the `REQID`.
-  - A token which is no longer valid is `INVREQ` 47 for `REWRITE`, `DELETE` and `UNLOCK`, as for `READ`. The tokens
-    count on from those of `READ`.
-  - "If you specify UPDATE you must also specify TOKEN": `UPDATE` without `TOKEN` stops the run.
+  - `RESETBR` ends the token of `READPREV` too. This is inferred: the READPREV page of 5.3 does not list `RESETBR`,
+    but "CICS supports only one active TOKEN at a time for a given REQID", and "CICS supports only one TOKEN in a
+    browse sequence" (READNEXT, page 457).
+  - A token which is no longer valid is `INVREQ` 47 for `REWRITE`, `DELETE` and `UNLOCK`. This is inferred too: the
+    texts of 47 speak of a read for update, and `UNLOCK` "invalidates the TOKEN value so that it cannot be used to
+    complete an update" (dfhp4_unlock, pages 721 and 722). The tokens count on from those of `READ`.
+  - "If you specify UPDATE, you must also specify TOKEN", whether in RLS mode or not: `UPDATE` without `TOKEN` is
+    refused before anything runs.
   - The lock of the record does not matter here, as one task runs at a time: "The UNLOCK command does not free an
     exclusive lock held by VSAM against a record acquired by READNEXT UPDATE".
 - Refused, as the pages do not say what then:
-  - `REWRITE`, `DELETE` or `UNLOCK` of the file without that token while it is valid. "An UNLOCK in a browse
-    invalidates the TOKEN returned by the last request" (dfhp4_readnext) does not say whether one for another record
-    ends it.
+  - `REWRITE`, `DELETE` or `UNLOCK` of the file while a token of a browse which it does not name is valid; the
+    message names each such token. "An UNLOCK in a browse invalidates the TOKEN returned by the last request"
+    (dfhp4_readnext), and `UNLOCK` and `DELETE` speak only of the token they name (dfhp4_unlock; `DELETE` with a token
+    "returned on a previous READ UPDATE or BROWSE for UPDATE request", dfhp4_delete, page 150).
   - `READNEXT` or `READPREV` with `TOKEN` of a record which the task has read for update already.
+- The search record of `TOKEN` is in [evidence.md](evidence.md#cics-five-options-of-enterprise-developer).
 - The same pages make `CONSISTENT`, `REPEATABLE` and `NOSUSPEND` for a file not in RLS mode `INVREQ` 52, 53 and 55.
   Cobaltite ignores them, as Enterprise Developer only checks them ([above](#enterprise-developer-of-micro-focus)); its
   pages do not say whether its files are in RLS mode.

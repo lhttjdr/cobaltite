@@ -430,13 +430,14 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - 「If you specify UPDATE for a file accessed in non-RLS mode, CICS returns INVREQ」、「TOKEN without the UPDATE keyword implies UPDATE」、`INVREQ` 54 は「UPDATE is not allowed because the file is not a VSAM file that is accessed in RLS mode」です（dfhp4_readnext、dfhp4_readprev。6.x も同じ）。
 - 省略時：「If you specify RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode」（FILE attributes、dfha4_attributes、5.5）。
 - RLS モードでは「CICS supports only one active TOKEN at a time for a given REQID. Thus, a TOKEN value remains valid only until the following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or UNLOCK command (whichever is first)」です（dfhp4_readnext。5.3 の READPREV には RESETBR がありません）。`STARTBR` と `RESETBR` には `UPDATE` は使えません。
-  - ここでは `RESETBR` も `READPREV` のトークンを終わらせます。トークンは `REQID` ごとに 1 つだからです。
-  - もう有効でないトークンは、`REWRITE`、`DELETE`、`UNLOCK` では `READ` と同じく `INVREQ` 47 です。トークンは `READ` のトークンに続けて数えます。
-  - 「If you specify UPDATE you must also specify TOKEN」：`TOKEN` なしの `UPDATE` は実行を止めます。
+  - `RESETBR` も `READPREV` のトークンを終わらせます。これは推論です：5.3 の READPREV のページには `RESETBR` がありませんが、「CICS supports only one active TOKEN at a time for a given REQID」であり、「CICS supports only one TOKEN in a browse sequence」です（READNEXT、457 ページ）。
+  - もう有効でないトークンは、`REWRITE`、`DELETE`、`UNLOCK` では `INVREQ` 47 です。これも推論です：47 の文は更新のための読み取りについてのもので、`UNLOCK` は「invalidates the TOKEN value so that it cannot be used to complete an update」です（dfhp4_unlock、721 と 722 ページ）。トークンは `READ` のトークンに続けて数えます。
+  - 「If you specify UPDATE, you must also specify TOKEN」は RLS モードかどうかによりません：`TOKEN` なしの `UPDATE` は、何かが実行される前に拒否されます。
   - 一度に 1 つのタスクしか動かないので、レコードのロックはここでは関係しません：「The UNLOCK command does not free an exclusive lock held by VSAM against a record acquired by READNEXT UPDATE」。
 - 拒否されるもの（ページがそのときどうなるかを述べていないため）：
-  - トークンが有効な間の、そのトークンなしのそのファイルへの `REWRITE`、`DELETE`、`UNLOCK`。「An UNLOCK in a browse invalidates the TOKEN returned by the last request」（dfhp4_readnext）は、別のレコードに対するものがそれを終わらせるかどうかを述べていません。
+  - それが指定しないブラウズのトークンが有効な間の、そのファイルへの `REWRITE`、`DELETE`、`UNLOCK`。メッセージはそのようなトークンをすべて挙げます。「An UNLOCK in a browse invalidates the TOKEN returned by the last request」（dfhp4_readnext）であり、`UNLOCK` と `DELETE` は指定したトークンについてしか述べていません（dfhp4_unlock。`DELETE` のトークンは「returned on a previous READ UPDATE or BROWSE for UPDATE request」、dfhp4_delete、150 ページ）。
   - タスクがすでに更新のために読んだレコードへの `TOKEN` 付きの `READNEXT` や `READPREV`。
+- `TOKEN` の調査記録は [evidence.md](evidence.md#cics-five-options-of-enterprise-developer) にあります。
 - 同じページでは、RLS モードでないファイルへの `CONSISTENT`、`REPEATABLE`、`NOSUSPEND` は `INVREQ` 52、53、55 です。Cobaltite はこれらを無視します。Enterprise Developer が構文をチェックするだけだからです（[上](#micro-focus-の-enterprise-developer)）。そのページは、そのファイルが RLS モードかどうかを述べていません。
 
 `SEND MAP` の `SET`。`SET` は、BMS が装置向けに組み立てたデータストリームを持つページの一覧を返します。このストリームをバイト単位で示すマニュアルはなく、IBM は変わりうると述べているので、`SET` は拒否のままです。

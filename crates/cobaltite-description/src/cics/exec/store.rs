@@ -271,14 +271,17 @@ pub trait Store: Executes {
         // The TOKEN of READNEXT or READPREV "remains valid only until the following READNEXT,
         // READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE, DELETE, or
         // UNLOCK command (whichever is first)", and "An UNLOCK in a browse invalidates the TOKEN
-        // returned by the last request" (dfhp4_readnext, dfhp4_readprev): whether one without
-        // that TOKEN, for another record of the file, ends it too is not said.
-        let browsed = self.state().stores.held.iter().find(|h| h.browse.is_some() && h.file.eq_ignore_ascii_case(&name));
-        if let Some(b) = browsed.filter(|b| uses_token && b.token != token) {
+        // returned by the last request" (dfhp4_readnext, dfhp4_readprev); UNLOCK and DELETE speak
+        // only of the TOKEN which they name (dfhp4_unlock, dfhp4_delete). Whether a command for
+        // another record of the file ends each TOKEN of a browse which it does not name is not said.
+        let all = &self.state().stores.held;
+        let unnamed = all.iter().filter(|h| uses_token && h.browse.is_some() && h.file.eq_ignore_ascii_case(&name) && h.token != token);
+        let others: Vec<String> = unnamed.map(|h| format!("TOKEN({})", h.token.unwrap_or_default())).collect();
+        if !others.is_empty() {
             return wrong(format!(
-                "not supported: EXEC CICS {} of {name} without the TOKEN({}) of READNEXT or READPREV, which is in use, as the API reference does not say whether it ends that TOKEN: {}",
+                "not supported: EXEC CICS {} of {name} while {} of READNEXT or READPREV, which it does not name, is valid, as the API reference does not say whether it ends it: {}",
                 c.command.name(),
-                b.token.unwrap_or_default(),
+                others.join(" and "),
                 c.text
             ));
         }
@@ -481,10 +484,6 @@ pub trait Store: Executes {
         let update = has(c, "UPDATE") || has(c, "TOKEN");
         if update && !f.rls {
             return raised("INVREQ", 54);
-        }
-        if update && !has(c, "TOKEN") {
-            // "If you specify UPDATE you must also specify TOKEN."
-            return wrong(format!("EXEC CICS {} with UPDATE needs TOKEN: {}", c.command.name(), c.text));
         }
         if number_option(c) != numbered_by(f) {
             return raised("INVREQ", 37);

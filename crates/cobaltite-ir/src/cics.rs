@@ -706,6 +706,10 @@ impl Lowerer<'_> {
             && !given("INTO") && !given("SET") {
             return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
         }
+        // "If you specify UPDATE, you must also specify TOKEN" (dfhp4_readnext, dfhp4_readprev).
+        if matches!(form.command, CicsCommand::ReadNext | CicsCommand::ReadPrevious) && given("UPDATE") && !given("TOKEN") {
+            return error(&s, format!("EXEC CICS {} with UPDATE needs TOKEN", form.command.name()));
+        }
         if form.command == CicsCommand::Delete && given("TOKEN") && given("RIDFLD") {
             return error(&s, "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD, as the API reference only has TOKEN for the record of a READ UPDATE");
         }

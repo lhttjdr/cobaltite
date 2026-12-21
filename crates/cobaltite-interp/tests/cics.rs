@@ -502,11 +502,15 @@ fn tokens_of_browses_without_rls() {
         CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
         CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) UPDATE TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
         CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
-        CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) UPDATE RESP(R) RESP2(R2)}. DISPLAY R R2.
         CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY REC.";
     let (out, result, _) = outcome(FILE, &program("P", &data, "", text));
     let invreq = "+00000016+00000054\n";
-    assert_eq!((out.as_str(), result), (format!("{}01aaa\n", invreq.repeat(4)).as_str(), Ok(0)));
+    assert_eq!((out.as_str(), result), (format!("{}01aaa\n", invreq.repeat(3)).as_str(), Ok(0)));
+    // "If you specify UPDATE, you must also specify TOKEN" (dfhp4_readnext, dfhp4_readprev, 5.3
+    // p. 462), whether the file is accessed in RLS mode or not: nothing runs.
+    refused("MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READPREV FILE('CUST') INTO(REC) RIDFLD(K) UPDATE RESP(R)}.",
+        "EXEC CICS READPREV with UPDATE needs TOKEN");
+    refused("CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) UPDATE}.", "EXEC CICS READNEXT with UPDATE needs TOKEN");
 }
 
 /// With `rls = true` READNEXT and READPREV with TOKEN read for update: "CICS supports only one
@@ -514,12 +518,19 @@ fn tokens_of_browses_without_rls() {
 /// following READNEXT, READPREV, RESETBR, or ENDBR command for this browse, or until a REWRITE,
 /// DELETE, or UNLOCK command (whichever is first)"; "You must specify the returned TOKEN on a
 /// subsequent REWRITE or DELETE command", and on UNLOCK "to identify the token that is being
-/// invalidated"; "If you specify UPDATE you must also specify TOKEN" (READNEXT dfhp4_readnext,
-/// READPREV dfhp4_readprev; READPREV of 5.3 does not list RESETBR, but the TOKEN is one for the
-/// REQID). A TOKEN which is no longer valid is INVREQ 47 (REWRITE dfhp4_rewrite, DELETE
-/// dfhp4_delete, UNLOCK dfhp4_unlock). "An UNLOCK in a browse invalidates the TOKEN returned by the
-/// last request": whether REWRITE, DELETE or UNLOCK of the file without that TOKEN ends it too is
-/// not said, so that is refused. Enterprise Developer 11.0: HRRHCAPIAR02, HRRHCAPIAR03.
+/// invalidated" (READNEXT dfhp4_readnext, READPREV dfhp4_readprev, 5.3 pp. 457-462).
+/// Inferred, as no page says it in so many words:
+/// - RESETBR ends a TOKEN of READPREV too, whose page of 5.3 does not list RESETBR, from "only one
+///   active TOKEN at a time for a given REQID" and "CICS supports only one TOKEN in a browse
+///   sequence" (READNEXT, p. 457);
+/// - a TOKEN which is no longer valid is INVREQ 47, whose texts speak of a READ for UPDATE
+///   (REWRITE dfhp4_rewrite, DELETE dfhp4_delete, UNLOCK dfhp4_unlock), from UNLOCK "invalidates
+///   the TOKEN value so that it cannot be used to complete an update" (dfhp4_unlock, pp. 721-722).
+/// Refused: REWRITE, DELETE or UNLOCK of the file while a TOKEN of a browse which it does not name
+/// is valid. "An UNLOCK in a browse invalidates the TOKEN returned by the last request" (READNEXT),
+/// and UNLOCK and DELETE speak only of the TOKEN they name (dfhp4_unlock; DELETE TOKEN "returned on
+/// a previous READ UPDATE or BROWSE for UPDATE request", dfhp4_delete, p. 150).
+/// Enterprise Developer 11.0: HRRHCAPIAR02, HRRHCAPIAR03.
 #[test]
 fn tokens_of_browses_with_rls() {
     let rls = format!("{FILE}rls = true\n");
@@ -556,15 +567,28 @@ fn tokens_of_browses_with_rls() {
         assert!(error.contains(expected), "{error}");
     };
     let browse = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}.";
-    fails(&format!("{browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) UPDATE}}."), "EXEC CICS READNEXT with UPDATE needs TOKEN");
-    fails(&format!("{browse} CICS{{READPREV FILE('CUST') INTO(REC) RIDFLD(K) UPDATE}}."), "EXEC CICS READPREV with UPDATE needs TOKEN");
     fails(
         &format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD('02') UPDATE}}. {browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}. CICS{{REWRITE FILE('CUST') FROM(REC)}}."),
-        "not supported: EXEC CICS REWRITE of CUST without the TOKEN(1) of READNEXT or READPREV, which is in use",
+        "not supported: EXEC CICS REWRITE of CUST while TOKEN(1) of READNEXT or READPREV, which it does not name, is valid",
     );
     fails(
         &format!("{browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}. CICS{{UNLOCK FILE('CUST')}}."),
-        "not supported: EXEC CICS UNLOCK of CUST without the TOKEN(1)",
+        "not supported: EXEC CICS UNLOCK of CUST while TOKEN(1) of READNEXT or READPREV",
+    );
+    // Each TOKEN of another browse which the command does not name, whichever was given first.
+    let two = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) REQID(1)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) REQID(1) TOKEN(T1)}.
+        MOVE '02' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) REQID(2)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) REQID(2) TOKEN(T2)}.";
+    fails(
+        &format!("{two} CICS{{REWRITE FILE('CUST') FROM(REC) TOKEN(T2)}}."),
+        "not supported: EXEC CICS REWRITE of CUST while TOKEN(1) of READNEXT or READPREV, which it does not name, is valid",
+    );
+    fails(
+        &format!("{two} CICS{{DELETE FILE('CUST') TOKEN(T1)}}."),
+        "not supported: EXEC CICS DELETE of CUST while TOKEN(2) of READNEXT or READPREV, which it does not name, is valid",
+    );
+    fails(
+        &format!("{two} CICS{{UNLOCK FILE('CUST')}}."),
+        "not supported: EXEC CICS UNLOCK of CUST while TOKEN(1) and TOKEN(2) of READNEXT or READPREV",
     );
     fails(
         &format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD('01') UPDATE}}. {browse} CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}}."),
