@@ -1,5 +1,9 @@
 # To do
 
+The open items, by area.
+
+Related: [evidence](evidence.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 ## Analyze on the COBOL of the tests
 
 `analyze` on the complete programs of the tests found no crash and no error
@@ -537,10 +541,23 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Before publishing
 
-- Find out whether the test data may be distributed: the licence of the COBOL 85
-  test suite is not clear, and its reports say "NOT FOR DISTRIBUTION" and "COPYRIGHT
-  1985". Two of its programs are in `crates/cobaltite-cobol/tests/data`. The same for the built-in copybooks.
+- Decide whether the built-in copybooks other than `mq/CMQV.cpy` may be published: the 36 which
+  reproduce vendor declarations and the 6 of our own text whose names come from the vendors' lists
+  (a legal question; `crates/cobaltite-copybooks/tests/licence.rs` lists them by class).
 - Keep the attribution to Koopa and its licence.
+- Check the name Cobaltite in the trademark registers of the EU (TMview) and Japan (J-PlatPat)
+  before anything is published.
+- Clean the git history before the repository is made public, or a crate, extension or release
+  is published: removing a file from HEAD does not remove it from the history. Use `git filter-repo`,
+  or publish from a fresh repository without history. Files that may not be published
+  (docs/evidence.md#nist-suite-and-copybooks-licence):
+  - the NIST programs `NC215A.CBL` and `SQ101M.CBL`, once in `crates/cobaltite-cobol/tests/data`,
+    and their golden dumps `nc215a_all.txt` and `sq101m_all.txt` in `tests/golden`;
+  - `testdata/koopa/test/cobol/koopa/cobol/sources/test/All.NC215A.sample`;
+  - the NIST fragments that T0132 replaced with own text and that stay in the history: the NC205A
+    lines in `testdata/koopa/test/cobol/koopa/cobol/sources/test/ContinuationOfLines.sample`, and the
+    NC211A and NC238A conditions in `testdata/koopa/test/cobol/koopa/cobol/grammar/test/Conditions.stage`;
+  - any built-in copybooks still not cleared (see the item above).
 
 ## Translations of the documentation
 
@@ -591,12 +608,21 @@ second on VI-71 and the third on XII-4.
 reports: a test which fails and is not there is an error, and so is one which is there and
 does not fail.
 
-For IBM, 15 programs are stopped because they use record bytes which the Language Reference of 6.4
-calls undefined ("READ statement notes"): RL207A, RL209A, IX105A, IX121A, IX217A, RL106A, SQ107A and
-SQ218A to SQ224A; RL208A then fails, as RL207A did not rewrite its records (`failures.tsv`). This
-follows the rule that what is not known is refused (`run.files.rest-of-area` = `undefined` in
-`IBM-run.toml`). The user was told; whether these programs should instead go on with what is in the
-buffer is the user's decision, not made yet.
+For IBM, 12 programs are stopped because they use record bytes which the Language Reference of 6.4
+calls undefined ("READ statement notes"). This follows the rule that what is not known is refused
+(`run.files.rest-of-area` = `undefined` in `IBM-run.toml`): no IBM manual says what the bytes hold
+([evidence.md](evidence.md#ibm-rest-of-area)), and the error message says so. Whether these programs
+should instead go on with what is in the buffer is the user's decision, not made yet. They are of
+three kinds:
+
+- Read in INFO tests, which check whether the whole record area was written ("NO DEFINITE
+  CONCLUSION POSSIBLE"): IX105A, RL106A, SQ107A and SQ218A to SQ223A.
+- Copied only: IX217A and SQ224A move the whole record to an item as long as the area, and later
+  look only at bytes which the record had. They could run if the marks went with a `MOVE` to its
+  target and only a later use were an error, as for bytes which are not known
+  (`cobaltite_runtime::unknown`); that is a change of the rule for all three back ends.
+- Written: IX121A rewrites its record of 280 characters after reading a shorter one, so the file
+  gets the undefined bytes; its test takes status 00 or 44.
 
 ## Syntax of Micro Focus
 
@@ -857,7 +883,7 @@ Decided 2026-12-21: these are to be done; they are drawn in grey in [architectur
 - An interpreter of T-SQL, for the procedures of SQL Server which COBOL programs call through OpenESQL (variables, IF and WHILE, TRY/CATCH, functions, temporary tables), only as far as programs need it (input.md). After the ODBC path.
 - IMS TM: message queues (`GU`, `GN`, `ISRT`, `CHNG`, `PURG` on the I/O PCB and alternate PCBs) and MFS formats, beside DL/I of IMS DB, which is executed.
 - IBM MQ: the calls of the MQI (`MQCONN`, `MQOPEN`, `MQPUT`, `MQGET`, `MQCLOSE`, `MQDISC`), first answered by a description, a real queue manager later. Today MQ is only in the copybook table of [compatibility.md](compatibility.md).
-- IBM MQ in steps: first in CFG/DFD export, then answered by a description (`[mq]` in mode "mock"), then Cobaltite's own MQI after the IBM MQ manuals, checked against a real IBM MQ (IBM MQ Advanced for Developers, its licence to be checked); a modern broker only as a transport under it later. MQENC_NATIVE is refused where no manual gives it (Micro Focus on Linux and AIX). See [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+- IBM MQ in steps: first in CFG/DFD export (done for the names of the calls and the parameters of MQCLOSE and MQBUFMH, [graph-export.md](graph-export.md#ibm-mq); open: the parameters of the other calls and the fields of MQOD, whose pages are not yet read, [evidence.md](evidence.md#ibm-mq-calls)), then answered by a description (`[mq]` in mode "mock"), then Cobaltite's own MQI after the IBM MQ manuals, checked against a real IBM MQ (IBM MQ Advanced for Developers, its licence to be checked); a modern broker only as a transport under it later. MQENC_NATIVE is refused where no manual gives it (Micro Focus on Linux and AIX). See [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
 - The translator options of CICS as directives: `CBL XOPTS(...)` of CICS TS and `CICSECM(...)` of Enterprise Developer; `LINKAGE` and `DLI`/`EXECDLI` taken, the others refused with their pages.
 - `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"`, which `DIALECT"ENTCOBOL"` sets: refused today; first find out whether the IBM dialect of Cobaltite runs in EBCDIC.
 - Hitachi and Fujitsu have no communication module of ISO (Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1): a run rule with tests.

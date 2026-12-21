@@ -60,6 +60,9 @@ fn model_with(source: &str, oracle: Option<OracleOptions>) -> cobaltite_semantic
     let dialect = if MICRO_FOCUS.with(|m| m.get()) { cobaltite_semantics::Dialect::MicroFocus } else { Default::default() };
     let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    if NO_BYTE_ORDER.with(|n| n.get()) {
+        rules.run.is_little_endian = None;
+    }
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), open_esql: OPEN_ESQL.with(|o| o.get()), oracle: oracle.unwrap_or_default(), ..Default::default() })
 }
@@ -81,6 +84,8 @@ thread_local! {
     static OPEN_ESQL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules are those of Micro Focus, so that its directives are read.
     static MICRO_FOCUS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The rules do not tell the order of the bytes of the machine (run.byte-order).
+    static NO_BYTE_ORDER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// `f` with the SQL for OpenESQL of Micro Focus.
@@ -2869,6 +2874,93 @@ SQL{CLOSE C1}.
     let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
     assert_eq!(out, "[AAA  ]\n[BBB  ]\n+000000000+000000000\n+0000000000\n", "{out}");
+}
+
+/// The buffers of the external datatype INTEGER (3) and the indicators of Oracle dynamic SQL
+/// Method 4 are in the order of the bytes of the machine, which the rules tell (run.byte-order):
+/// "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (Pro*COBOL
+/// Programmer's Guide 10.2, 11-3; 26, GUID-55C667BD, "11.2.3 Declaring a SQLDA"), and Table 11-2
+/// has COMP5 for INTEGER there. With the rules of IBM, COMP as in Figure 11-1; with those of Micro
+/// Focus (little-endian), COMP-5; a COMP buffer there is read with its bytes swapped, as SQLLIB
+/// reads it. The fields of a COMP-5 SQLDA hold whatever fits their bytes, as those of COMP do: the
+/// high bit which DESCRIBE sets in SELDVTYP for a column which allows NULL (11-8, 11-15). Without a
+/// rule for the byte order the program is refused.
+#[test]
+fn oracle_method_4_integer_byte_order() {
+    let program = |sqlda: &str, buffers: &str| {
+        let data = format!(
+            "01 BNDDSC. 05 SQLDNUM PIC S9(9) {sqlda}. 05 SQLDFND PIC S9(9) {sqlda}.
+   05 BNDDVAR OCCURS 1 TIMES. 10 BNDDV PIC S9(9) {sqlda}. 10 BNDDFMT PIC S9(9) {sqlda}. 10 BNDDVLN PIC S9(9) {sqlda}.
+      10 BNDDFMTL PIC S9(4) {sqlda}. 10 BNDDVTYP PIC S9(4) {sqlda}. 10 BNDDI PIC S9(9) {sqlda}.
+      10 BNDDH-VNAME PIC S9(9) {sqlda}. 10 BNDDH-MAX-VNAMEL PIC S9(4) {sqlda}. 10 BNDDH-CUR-VNAMEL PIC S9(4) {sqlda}.
+01 SELDSC. 05 SQLDNUM PIC S9(9) {sqlda}. 05 SQLDFND PIC S9(9) {sqlda}.
+   05 SELDVAR OCCURS 1 TIMES. 10 SELDV PIC S9(9) {sqlda}. 10 SELDFMT PIC S9(9) {sqlda}. 10 SELDVLN PIC S9(9) {sqlda}.
+      10 SELDFMTL PIC S9(4) {sqlda}. 10 SELDVTYP PIC S9(4) {sqlda}. 10 SELDI PIC S9(9) {sqlda}.
+      10 SELDH-VNAME PIC S9(9) {sqlda}. 10 SELDH-MAX-VNAMEL PIC S9(4) {sqlda}. 10 SELDH-CUR-VNAMEL PIC S9(4) {sqlda}.
+01 BND-NUM PIC S9(9) {buffers}. 01 BND-DI PIC S9(9) {buffers}.
+01 SEL-NUM PIC S9(9) {buffers}. 01 SEL-DI PIC S9(9) {buffers}.
+01 SEL-NAME PIC X(10). 01 NULL-STATUS PIC S9(9) {sqlda}.
+01 SHOWN PIC -(10)9.
+01 DYN-STATEMENT PIC X(80) VALUE \"SELECT EMPNO FROM EMP WHERE DEPTNO = :D\"."
+        );
+        let procedure = r#"
+MOVE 1 TO SQLDNUM IN BNDDSC.
+MOVE 3 TO BNDDVTYP(1).
+MOVE 4 TO BNDDVLN(1).
+MOVE 1 TO BND-NUM.
+MOVE 0 TO BND-DI.
+CALL "SQLADR" USING BND-NUM BNDDV(1)
+CALL "SQLADR" USING BND-DI BNDDI(1)
+MOVE 1 TO SQLDNUM IN SELDSC.
+CALL "SQLADR" USING SEL-NUM SELDV(1)
+CALL "SQLADR" USING SEL-DI SELDI(1)
+MOVE 10 TO SELDH-MAX-VNAMEL(1).
+CALL "SQLADR" USING SEL-NAME SELDH-VNAME(1)
+SQL{PREPARE S1 FROM :DYN-STATEMENT}.
+SQL{DECLARE C1 CURSOR FOR S1}.
+SQL{OPEN C1 USING DESCRIPTOR BNDDSC}.
+SQL{DESCRIBE SELECT LIST FOR S1 INTO SELDSC}.
+CALL "SQLNUL" USING SELDVTYP(1) SELDVTYP(1) NULL-STATUS
+MOVE NULL-STATUS TO SHOWN. DISPLAY SHOWN.
+MOVE 3 TO SELDVTYP(1).
+MOVE 4 TO SELDVLN(1).
+SQL{FETCH C1 USING DESCRIPTOR SELDSC}.
+MOVE SEL-NUM TO SHOWN. DISPLAY SHOWN.
+MOVE SEL-DI TO SHOWN. DISPLAY SHOWN.
+SQL{FETCH C1 USING DESCRIPTOR SELDSC}.
+MOVE SEL-DI TO SHOWN. DISPLAY SHOWN.
+SQL{CLOSE C1}.
+"#
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let toml = |deptno: i64| {
+        format!(
+            "other-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT EMPNO FROM EMP WHERE DEPTNO = :D'\nwith = {{ 'D' = {deptno} }}\nrows = [[7654], [{{ null = true }}]]\n[[sql]]\nstatement = 'SELECT EMPNO FROM EMP WHERE DEPTNO = :D'\ncolumns = [{{ name = 'EMPNO', oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 1 }}]\n"
+        )
+    };
+    let micro_focus = |f: &dyn Fn() -> (String, Result<i32, String>, Described)| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = f();
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let expected = "          1\n       7654\n          0\n         -1\n";
+    // IBM, big-endian: COMP, as Figure 11-1 has the SQLDA and its buffers.
+    let (out, result, _) = outcome_with(&toml(1), &program("COMP", "COMP"), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // Micro Focus, little-endian: COMP-5 for the SQLDA and the buffers, as the note of 11-3 says.
+    let (out, result, _) = micro_focus(&|| outcome_with(&toml(1), &program("COMP-5", "COMP-5"), Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // A COMP buffer there holds 1 as 00 00 00 01, which the machine reads as 16777216.
+    let (out, result, _) = micro_focus(&|| outcome_with(&toml(16777216), &program("COMP-5", "COMP"), Some(OracleOptions::default())));
+    assert_eq!(result, Ok(0), "{out}");
+    // Without a rule for the byte order nothing is executed.
+    NO_BYTE_ORDER.with(|n| n.set(true));
+    let errors = lowered_with(&program("COMP", "COMP"), Some(OracleOptions::default())).map(|_| ()).unwrap_err();
+    NO_BYTE_ORDER.with(|n| n.set(false));
+    assert!(errors.iter().any(|e| e.contains("run.byte-order")), "{errors:?}");
 }
 
 /// SQLADR, SQLPRC, SQLPR2 and SQLNUL of Pro*COBOL (G 11-10, 11-14, 11-15): precision and scale

@@ -2,6 +2,10 @@
 
 [English](../evidence.md) · [简体中文](../zh/evidence.md) · 日本語
 
+マニュアルやページをどこで探し、それぞれ何が分かったかの記録です。
+
+関連：[compatibility](compatibility.md) · [compatibility-notes](compatibility-notes.md) · [todo](../todo.md) · [文書の目次](README.md#文書の目次)
+
 文書がページやマニュアルを手に入らないとしているところについて、どこを探したかの記録をこのファイルに残します：試したフォルダー、ミラー、URL、その応答、日付です。結論は [compatibility.md](compatibility.md) と [compatibility-notes.md](compatibility-notes.md) にあり、ここの各節は、それが属する段落からリンクしています。
 
 <a id="mf-pointer-dereferencing"></a>
@@ -391,6 +395,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 - 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。
 - CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません。Oracle は失敗したプログラムのトランザクションをロールバックします（Pro\*COBOL 26ai、3.5）が、Cobaltite の各経路（Rust の ODPI-C、Java の JDBC、記述）がそうするかはテストしていないので、テストで確かめるまで CSTOP は拒否する予定です。
 
+<a id="plsql-number-arithmetic"></a>
 ## PL/SQL：NUMBER の演算と Oracle Database Free 23.26 のエラー
 
 Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれていない、または書かれているのと違う振る舞いがあります。インタープリターはマニュアルに従い、マニュアルが黙っているところでは実測に従います。マニュアルが決めていて Oracle が違う動きをするケースには `oracle = false` を付けています（crates/cobaltite-plsql/tests/cases/number.toml）。
@@ -1272,3 +1277,154 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
   - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
 - **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、ANSI での 72 桁目より後、VARIABLE での IRECLEN より後のテキストがどうなるか。
+
+<a id="openesql-odbc"></a>
+
+## Micro Focus：ODBC を通した OpenESQL
+
+2026-12-22 に [ODBC を通したデータベース](input.md#odbc-を通したデータベース) のために調べました。OpenESQL がデータベースを決める方法、CONNECT の書き方、ドライバーのエラーの SQLCODE と SQLSTATE、ホスト変数のバインドです。
+
+- **`reference/micro-focus/visual-cobol-11.0-ja/` にあったもの：** CONNECT（HRDBRHESQL07）、SQL/COBOL データ型マッピング（HRDBRHESQL13）、SQLCA（HRDBRHESQL15）、SQLSTATE 値（HRDBRHESQL16）、SQLCODE 値（HRDBRHESQL17）、DB、DBMAN、TARGETDB、ALLOWNULLCHAR、AUTOFETCH（HRDBRHSQLO0G、0H、12、04、07）、WHERECURRENT（GUID-DC52546D）、DBMAN ユース ケース（GUID-0CF47CF6）、COBES0201 と COBES0208。
+- **2026-12-22 に `visual-cobol-11.0-ja/` へ取得**（`https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>` から）：ODBC（GUID-59EAB9A1）、ODBC ドライバーとデータ ソース名（GUID-48A46C68）、ODBC での OpenESQL の使用（GUID-B2350B0D）、OpenESQL のデータベース接続（GUID-CFEF4211）と JDBC のもの（GUID-0FF2CB36）、データベース ファイル ハンドラーの 2 ページ（GUID-40748F62、GUID-2B444A32）。後者の接続文字列は MFDBFH のもので、`EXEC SQL` のものではありません。
+- **`tools/mf-manuals/rocket.js` でバンドル `visualcobolvs_ug_120` から `visual-cobol-12.0-en/` へ取得：** OpenESQL Preprocessor Options（lnp1742952472170）、DBMAN Use Case Scenarios（hib1742952472498）、Database Connections（nbj1742952474252）、ODBC の下のページ（ivi1742952477591、SQL Error Mapping rzl1742952189757 を含む）、COBOL Program Migration Support（xva1742952473999）、Database Management Systems（txg1742951277566）、および日付時刻、固定長文字列、カーソル、ストアド プロシージャ、データ型マッピング、既知の問題のページ。CONNECT（bcj1764777205979）、TARGETDB（qqt1742952490982）、データ型マッピング（uie1742952528511）はすでにありました。
+- **バンドル `vcedmessages_rg_120` から `vcedmessages-12.0-en/` へ取得**（12.0 の OpenESQL Messages のページ npf1769159809345 が指すもの）：SQLSTATE Values（fne1742952527671）と SQLCODE Values（hqm1742952528237）。推測したバンドル名 10 個（`visualcobol_msgs_120` など）は 404 でした。名前は npf1769159809345 のリンクにありました。
+- **`enterprisedevelopereclwin_ug_120` から `enterprise-developer-12.0-en/` へ取得：** HCOSS の DIALECT（tko1742951800123）と HCOPG の DIALECT（ogr1742952786371）、HCOSS（fic1742951274375）と HCOPG（yst1742952179873）の下のページ。
+- **ドライバーのエラーの SQLCODE。** SQLSTATE のページは、`01` と `IM` 以外のすべてのクラスを -10000 としています。Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）、12.0 のメッセージ（fne1742952527671）です。SQLCODE のページは Visual COBOL 8.0 から「データベース提供の SQLCODE 値」と書きます（3.0 から 7.0 の HRDBRHESQL17 は値を挙げますがこの文はありません）。それでも ODBC のエラーに挙げる値は -10000 だけです。クラス `IM` の SQLCODE を挙げるページも、ODBC のネイティブ エラーが SQLCODE に入るとするページもありません。
+- **Web**（2026-12-22）：「-10000」でメッセージのリファレンスを検索し、上の microfocus.com と docs.rocketsoftware.com のページ、および Rocket コミュニティのスレッドが見つかりました。スレッドはマニュアルではありません。
+- **見つからなかったもの：** データベースを選ぶ指令やオプション。ダイアログのないときの `CONNECT WITH PROMPT` の動作。ODBC の診断情報の何が `SQLERRD(1)` と `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 の iaf1742952518103、Server Express 5.1 WP2 の rhesql15）に入るか。`INIT` の失敗のときの SQLSTATE。`NOALLOWSERVERSELECT` で OpenESQL が認識する `SELECT`。Oracle、Db2、SQL Server 以外のデータベースでの OS 認証。
+- **レビューで記した食い違いと欠け（2026-12-22）：** HRDBRHSQLO0G では `DB` が ODBC DSN ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。11.0 の `WHERECURRENT` のページは HTML のコメントに「Windows 環境にのみ該当」とあり、表示されません。12.0 の hff1742952527287 にはありません。「Visual COBOL にはこのオプションがない」の根拠は、Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` がないことだけです。
+
+<a id="cics-ims-implementations"></a>
+## CICS と IMS：実装とトランスレーターのオプション
+
+**2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0071）。ED の EXECDLI オプション、ED の DFHEIBLK のレイアウト、BMS の文字セット指令、`SYSEIB` と `NOLENGTH` に当たる ED のオプション、TXSeries での EIB のエンコーディングを示すマニュアルはありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
+
+- Enterprise Developer 11.0 日本語版：
+  - `CICSECM` のオプション `EXECDLI` には専用のページがなく、HRCORHCPRE01 に名前があるだけです；
+  - ED の DFHEIBLK コピーブックのレイアウトを示すページはありません；
+  - 文字セットを決める BMS の指令はありません（HRCORHBMSD01 の一覧にありません）；
+  - `SYSEIB` や `NOLENGTH` に当たる `CICSECM` のオプションはありません（HRCORHCPRE01 にありません）。
+- TXSeries for Multiplatforms 8.2（c_data_cnvrsn）と 10.1（データ変換の概要；EBCDIC と ASCII の間の変換）：IBM Docs は目次しか返さず、EIB のエンコーディングやバイト順については何もありません。
+- Web 検索：
+  - `Enterprise Server MF_CHARSET EBCDIC CICS region CHARSET directive programs must match`：ED 2.3、3.0、7.0 に同じ文があるだけで、CICS に特有のことはありません；
+  - `Enterprise Developer CICS EBCDIC program DFHAID BMS mapset compile EBCDIC`：GUID-426871B3 と CICS のデータ変換についての IBM のページが見つかりましたが、ED での DFHAID の値はありません。
+- IBM IMS のマニュアル：`reference/` にはありません。PCB のバイト順はその COMP の宣言によるもので、別には引用していません。
+
+<a id="mq-opentp1-implementations"></a>
+## IBM MQ と OpenTP1：実装とデータ
+
+**2026-12-21 と 2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0072）。COBOL プログラムから MQ を呼ぶ方法や MQ の指令を述べる Micro Focus のページはなく、エンコーディングについての IBM MQ のページ q091390_ にも、Linux と AIX の Micro Focus COBOL の MQENC_NATIVE はありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
+
+- `reference/`（全ベンダー）を OpenTP1、MQSeries、WebSphere MQ、MQGET、MQCONN で grep。見つかったのは次だけです：
+  - Server Express 4.0 SP2 の `thesmc13.htm`（ESMAC のトレースについての注）；
+  - Object COBOL 4.1 の `prwrit.htm`（「MQSeries Three Tier」のための SERIAL と thread_safe）；
+  - ED と Visual COBOL 日本語版の目次（ES の MQ リスナー、MQ-IMS ブリッジ）。
+- curl での ibm.com/docs：「IBM notice: The page you requested cannot be displayed」のページ（ボットの遮断）。ページは Web フェッチで読んだため、`reference/` には保存していません。
+- microfocus.com/documentation（ED 5.0 の ES for .NET の MQI ページ GUID-18144D1A-374C-4262-B077-9A03BDEC62D0 と ACUCOBOL のページ）：403。dl.microfocus.com は 403 にリダイレクトされます。ACUCOBOL のページは Wayback Machine（id_、2024）で読みました。
+- IBM MQ 9.4 の「Preparing COBOL programs in Linux」はトピックの URL では目次しか返さないため、9.2 のページ q028500_ を使いました。
+- Linux と AIX の Micro Focus COBOL の MQENC_NATIVE：q091390_ にはありません。未解決です。
+- CSQUCVX と crtmqcvx が COBOL を受け付けるか：文書にあるのは C だけです（検索結果から。ページは開いていません）。
+- ISO/IEC 1989:2014 のサンプル：通信機能についての記述はありません（サンプルにすぎません）。
+- ダウンロード：なし。`reference/hitachi/3000-3-d55-a0.pdf` は T0066 が保存し、T0106 が登録します。
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## ライセンス：NIST COBOL 85 テストスイートと組み込みのコピーブック
+
+2026-12-22 に調べました（台帳 T0111）。資料が何を述べているかの記録であり、法的助言ではありません。
+
+**NIST COBOL 85 テストスイート（CCVS85、`newcob.val`）は米国政府の著作物ではなく、そのライセンスは見つかりませんでした。** NIST は作者を英国の National Computing Centre としており、プログラム自体が「COPY - NOT FOR DISTRIBUTION」と印字し、配布しているどこも条件を示していません。したがってリポジトリにはスイートのプログラムを一つも置きません。テストは GnuCOBOL や GCC と同じく、テスト時にスイートから `NC215A.CBL` と `SQ101M.CBL` を読みます（`crates/cobaltite-cobol/tests/golden.rs` の `nist_programs_match_java`）。`crates/cobaltite-cobol/tests/licence.rs` がテストデータに含まれていないことを確認します。
+
+- NIST、「COBOL Test Suites」、`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback の保存、1997-06-16 から 2023-05-31）：「The COBOL85 test suite is a product of the National Computing Centre, UK.」ページにはライセンスも著作権表示もありません。1997 年はダウンロードの前に氏名、電子メールアドレス、所属を求めていました。1999 年から 2023 年までは `newcob.val.Z`（4417 KB、5/27/99）に直接リンクしていました。2026-12-22 にはこのページも `suites/newcob.val.Z` も `https://www.nist.gov/itl` にリダイレクトされます。
+- 17 U.S.C. 101 と 105（law.cornell.edu）：「Copyright protection under this title is not available for any work of the United States Government」。その著作物とは「prepared by an officer or employee of the United States Government as part of that person's official duties」のものです。National Computing Centre はそのどちらでもありません。
+- NIST、「Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications」（2026-11-05 更新）：「The software developed by NIST employees is not subject to copyright protection within the United States」、「Some works published by NIST may have been written by third parties and may be subject to copyright protection.」
+- NTIS の記録 PB89151310、「COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)」、1986：団体著者はマンチェスターの National Computing Centre Ltd. と Falls Church の Office of Software Development and Information Technology（GSA）です。スイート自体はテープ PB89-151260 として販売されていました。記録に条件はありません。
+- GnuCOBOL がミラーしているスイート（`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`、2016-04-22 の `newcob.val`、先頭行「CCVS85 VERSION 4.0 01 OCT 1992」）：
+  - プログラムの見出し行は「CCVS85 4.2 COPY - NOT FOR DISTRIBUTION」（`CCVS-H-2A` の三つの FILLER）、「FOR OFFICIAL USE ONLY」、「COPYRIGHT 1985」（一部は「COPYRIGHT 1985,1986」）です。`NC215A.CBL`（146 行目から 171 行目）と `SQ101M.CBL`（357 行目から 380 行目）にも同じ行があります。
+  - 通信とデバッグのモジュールのプログラムは「CCVS74 NCC COPY, NOT FOR DISTRIBUTION.」と書いています。
+  - 著作権者を示す行も、ライセンスを与える行もありません。
+- GnuCOBOL 3.2 はスイートを同梱していません。`tests/cobol85/README` と `Makefile.am` は `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` または `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz` からダウンロードします。Debian のソースパッケージ `gnucobol3` 3.2-4（sources.debian.org）の `tests/cobol85` にも `newcob.val` はありません。
+- GCC のメーリングリスト：
+  - Tim Josling、2003-05-06、gcc リスト：「While they have given permission to use the suite freely, it is not public domain, nor copyright FSF.」Geoff Keating の返答：「It would depend on the exact license.」
+  - James K. Lowden、2025-02-04、gcc-patches、「Re: The COBOL front end, in 8 notes + toplevel patch」：「The code has neither license nor copyright notice.」また CCVS のユーザーガイドには「Copyright 1993 The National Computing Centre Limited All rights reserved」とあり、「CCVS funding came from the US government」とも述べています。
+  - Richard Biener（2025-04-07 に Simon Sobisch が引用）：テストハーネス「plus a contrib/download_cobol_nist script that downloads the NIST file」。つまりツリーに写しを置くのではなく、テスト時にダウンロードします。
+- Koopa（`../koopa`、2009 年の BSD ライセンス）。`README.md`：「a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site.」`testsuite/cobol85/README.txt`：「I am unsure of the license, but it seems to be in the public domain.」Cobaltite の NIST テストはテスト時にこのフォルダからスイートを読みます。
+- NIST VPL の 1997-10-17 の通知（`vpl/newvplnotice.htm`、Wayback）：「All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing.」これは ITL 自身が開発した資料についてであり、NIST が NCC の製品としている CCVS85 には及びません。
+- 現在の権利者は不明です。National Computing Centre の商業部門は 1999 年に NCC Group になりました。残りは管理手続に入り、新しい会社が The National Computing Centre Limited（Companies House 04225835）と改名してその資産を取得しました。CCVS85 の著作権が誰にあるかを述べる資料はありません。
+
+見つからなかったもの：
+
+- NIST、NTIS、National Computing Centre またはその後継者によるライセンス、許諾、パブリックドメインの表明。CCVS85 のユーザーガイド自体（NTIS PB89151310）はオンラインで入手できず、Web 検索でも見つかりませんでした。
+- Wayback 上の `cobol_form.htm` の周辺ページ（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）は COBOL スイートの条件に触れていません。`language.htm` は写しが「can be downloaded」と言うだけです。
+
+**組み込みのコピーブック 43 個のうち、6 個は Cobaltite 自身の文章、1 個は Apache License 2.0、36 個はベンダーが印刷した宣言を写したものです。この 36 個のライセンスは見つかりませんでした。** 各ファイルの先頭に出典が書いてあります（`crates/cobaltite-copybooks/builtin`）。
+
+- 事実から書いた自身の文章。マニュアルにあるのは名前で、順序と値は他のページから導きました：
+  - `cics/DFHAID.cpy` と `cics/DFHBMSCA.cpy`：名前は CICS TS、値は 3270 Data Stream Programmer's Reference から。
+  - `le/CEEIGZCT.cpy` と `le/IGZIGZCT.cpy`：条件トークンを Language Environment Run-Time Messages（SA22-7566）の番号と Programming Guide（SA22-7561）の形式から計算。
+  - `mfunit/mfunit.cpy` と `mfunit/mfunit_prototypes.cpy`：先頭に挙げた Visual COBOL 11.0 のページをもとに作成。
+  - この 6 個をプロジェクトのライセンス（BSD-3-Clause）で公開する妨げは見つかりませんでした。ただし名前は IBM の一覧（CICS、Language Environment）と Micro Focus のページから取っており、導いたのは値と順序だけです。したがってその位置付けは、下の写した宣言と同じ未解決の法律問題に含まれます。
+- Apache License 2.0：`mq/CMQV.cpy`、`mq-mqi-nodejs` の値（`lib/mqidefs_*.js`、「Copyright (c) IBM Corporation 1993,2026」）。
+  - 条件は満たしています：ライセンスの写し（`builtin/mq/LICENSE-APACHE`）、著作権行、「Changed: turned into COBOL, and without the constants for PCF」という変更の表示。
+  - そのリポジトリに `NOTICE` ファイルはないので（GitHub API、2026-12-22）、第 4(d) 項は当てはまりません。
+  - このファイルがあるため、crate の `license` フィールドは `BSD-3-Clause AND Apache-2.0` です（`crates/cobaltite-copybooks/tests/licence.rs` が確認します）。
+- ベンダーが印刷した宣言の写し（「As in …」、「Written after figure …」）：
+  - `oracle/`（5 個）：Pro\*COBOL Developer's Guide の図 8-2 と 8-3。その前付け（Programmer's Guide 23）：「Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means.」
+  - `db2/`（2 個）：Db2 for z/OS SQL Reference の「The included SQLCA」と「The included SQLDA」。
+  - `hirdb/`（5 個）：HiRDB Version 10 UAP Development Guide の付録 A.2、B.2、E.2。
+  - `openesql/SQLCA.cpy`：Visual COBOL 11.0 のページ HRDBRHESQL15。
+  - `dialog-character/`（2 個）：Net Express 3.0 の Dialog System マニュアルの 10.1.1.4 節。
+  - `dialog/DS-CNTRL.MF`：Micro Focus 自身の `ds-cntrl.mf`（Dialog System 2）のデータ項目。ある学生が COBOL のニュースグループに投稿した展開済みリスト（`reference/README.md`、`ds-cntrl-listing.html`）から取ったものです。名前、PICTURE、値、順序はそのリストと同じで、注記行は Cobaltite のものです。
+  - `mq/`（14 個、`CMQV.cpy` 以外）：IBM MQ Application Programming Reference にある MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM、MQTMC2 の COBOL 宣言。
+  - `xopen/`（6 個）：X/Open XATMI と TX の仕様の TPINTRO と TXINTRO。
+  - 条件を読んだマニュアルのどれも、その宣言を複製・再配布する権利を与えていません（下記）。相互運用のためにプログラムが合わせなければならないレコード配置が保護されうるかは法律問題で、マニュアルは答えておらず、この調査でも答えられません。
+
+見つからなかったもの：
+
+- Oracle、IBM、Hitachi、Micro Focus（Rocket Software）、The Open Group が印刷した宣言についてのライセンスや許諾。読んだ条件：
+  - Oracle：Pro\*COBOL Programmer's Guide 23 の前付け（上に引用）と Pro\*COBOL Supplement 1.8（A42524-1）の前付け：「provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law」。
+  - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 には「© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.」とあり、複製の許諾はありません。
+  - Micro Focus：`reference/micro-focus/net-express-3.0` の Net Express 3.0 のページ：「Copyright © 1998 Micro Focus Limited. All rights reserved.」
+  - 条件を読んでいないもの：HiRDB UAP Development Guide と X/Open の仕様。どちらも `reference/` にありません。
+
+<a id="ibm-mq-calls"></a>
+
+## IBM MQ：MQI 呼び出しのページ
+
+2026-12-22 に [graph-export.md](graph-export.md#ibm-mq) のために調べた（台帳 T0114）。2 つの呼び出しのパラメーターを読んだ。ほかの呼び出しのパラメーターはまだ分からない。
+
+- **ibm.com/docs、2026-12-22：** ページのダウンロードには HTTP 403（"IBM notice" のページ）が返る。T0072 と同じである。そのページ自体はそこに保存していない。
+- **Wayback Machine、2026-12-22：** `www.ibm.com/docs/en/ibm-mq/9.x` の索引には MQI 呼び出しのページが少ない。
+  - 読んだもの："MQCLOSE - Close object"（9.1、q101740_）と "MQBUFMH - Convert buffer into message handle"（9.3、q101710_）。それぞれ COBOL での呼び出し形式と、各パラメーターの型と方向がある。アーカイブが返したままの形で `reference/ibm-mq/`（`mq-9.1-q101740_-mqclose.html`、`mq-9.3-q101710_-mqbufmh.html`）に保存した。
+  - 試したトピック名ではアーカイブにない：MQBACK、MQBEGIN、MQCB、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQCTL、MQDISC、MQDLTMH、MQDLTMP。MQGET、MQINQ、MQOPEN、MQPUT、MQPUT1、MQSET、MQSTAT、MQSUB、MQSUBRQ は調べられなかった。
+  - 旧 Knowledge Center の URL（`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`）はアーカイブに 4 ページあるが、どれも呼び出しではない。
+- **呼び出しの名前：** q101740_ は MQOPEN、MQSUB、MQCONN、MQCONNX、MQDISC、MQGET、MQCB の呼び出しに触れる。q101710_ は MQCRTMH、MQMHBUF、MQBEGIN に触れる。q097780_（MQMDE、9.3、T0072 で読んだ）は MQPUT、MQPUT1、MQGET に触れる。
+- **まだ分からないこと：** MQCLOSE と MQBUFMH 以外のすべての呼び出しのパラメーター、および MQOD のレイアウト（ObjectName の位置）。これがあれば、キュー名をオブジェクト記述子のほかの部分と区別できる。
+
+<a id="procobol-multibyte-columns"></a>
+
+## Pro*COBOL：マルチバイト文字と桁、IRECLEN と ORECLEN
+
+2026-12-22 に [input.md](input.md#comp5-and-format) のために調べました（台帳 T0139）。Pro\*COBOL が入力行の桁（12 から 72、73 から 80）と IRECLEN をバイトで数えるのか文字で数えるのかを述べた Oracle のページはなく、タブに触れたページもありません。Oracle が Pro\*COBOL の行について単位を示すところでは単位はバイトで、11.1 からはマルチバイトのソースは Unicode 以外の文字セットでだけサポートされます。
+
+- **ページの内容。**
+  - 11.1 から：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code.」（Programmer's Guide 11.1、B28428-03、4-30、「Unicode Support for Pro*COBOL」；11.2 から 23 も同じ；26、4.10、GUID-E8EED541；日本語版 26：「Pro*COBOLでは、Unicodeで記述されたソース・コードをサポートしていません」）。8.0.5 から 10.2 にはありません。
+  - Pro\*COBOL 1.7.3/1.6.9 で修正されたバグ 265143：「Pro*Cobol did string continuation based on columns instead of bytes, which caused problems for COBOL compilers that limit the line length to 72 *bytes* not columns.」（8.0.5 に付く Pro\*COBOL 1.8.27 の README；10.1 の日本語 README、B56292-13 も同じ）。生成される行の話で、以後はバイトで区切られます。
+  - Pro\*COBOL 1.8.27 と 8.0.5 で修正されたバグ 606918（10.1 の日本語 README にもあります）：「In a multi-byte environment, the line break could have occurred between bytes of a multi-byte character, causing compile time errors.」これも生成される行で、バイトで区切られます。
+  - Pro\*COBOL 8.0.3 で修正されたバグ 495491：「Source lines longer than IRECLEN usually resulted in spurious errors.」、8.0.4 で修正されたバグ 547565：「Pro*COBOL would hang when IRECLEN was exceeded.」（Pro\*COBOL 8.0.5 の README）。修正後に長い行がどうなるかは書かれていません。
+  - 8.1.6 で修正されたバグ 706465（10.1 の日本語 README）：オプション EOL_PADDING=FALSE で 72 桁目より後のコードを受け付け、そのとき IRECLEN をその行の長さより大きくする必要があります。単位はありません。
+  - IRECLEN と ORECLEN：どのリリースも「Specifies the record length of the input file」／「of the output file」で、単位はありません（26、GUID-251BA944 と GUID-0CB1B401；日本語版「入力ファイルのレコード長を指定します」）。「The IRECLEN and ORECLEN parameters do not have maximum values」（Administrator's Reference for Linux and UNIX 19、第 6 章、「Value of IRECLEN and ORECLEN parameters」）。
+  - コーディング領域は「can be overridden by your compiler's rules」、また「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」（26、GUID-776F3ADD と GUID-B054DAC4）。
+- **他製品、Pro\*C/C++ 9.2（A97269）の COMP_CHARSET：**「It is intended for use by developers working in a multibyte client-side environment (for example, when NLS_LANG is set to a multibyte character set)」；「in the second byte of a double-byte character」の円記号（バックスラッシュ）をエスケープする；「The need for this feature is common when developing in a Shift-JIS environment」；「This option has no effect when NLS_LANG is set to a single-byte character set.」つまり Oracle のプリコンパイラはソースを NLS_LANG のクライアント文字セットのバイトとして読みます。Pro\*COBOL にはこのようなページはありません。
+- **調べて見つからなかったもの。**
+  - Programmer's Guide 8.0.5、8.1.5、8.1.6、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23、26（`reference/oracle/` の PDF）、11.1 から 26 の日本語 HTML、10.1 と 10.2 の日本語 PDF：IRECLEN、ORECLEN、multibyte、multi-byte、NLS、NCHAR、PIC N、DBCS、column、character set、tab。マルチバイトのページはホスト変数（NLS_LOCAL、PIC N と PIC G、空白埋め）の話で、行の話ではありません。
+  - Pro\*COBOL Supplement 1.8（A42524-1）と Programmer's Guide to the Oracle Precompilers 1.8（A42525-1）：同じ。1.8 のガイドの CHAR と VARCHAR2 の幅「in bytes, not characters」はデータベースの列のことです。
+  - Release Notes 12.1 から 23、Getting Started for Windows 8.1.6 から 10.2（10.1 の日本語版を含む）：サンプルのバッチ・ファイルの `ireclen=132` だけ。
+  - Globalization Support Guide 19 の「Programming with Unicode」（https://docs.oracle.com/en/database/oracle/oracle-database/19/nlspg/programming-with-unicode.html）と `reference/oracle/dl-nls/`：プリコンパイラのソースについては何もありません。
+  - 2026-12-22 の英語と日本語の Web 検索（Pro\*COBOL IRECLEN multibyte；全角 72桁 バイト；IRECLEN 漢字 シフトJIS）：上のページと、他社のコンパイラのマニュアルだけ。
+  - Pro\*C/C++ 19 のガイドの PDF（https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpcc/pro-c-c-programmers-guide.pdf）とその globalization のページ：空の応答と 404。
+  - docs.oracle.com の 10.1、10.2、11.2 の英語 README（`readmes.112/e41331`、`readmes.102/b14227`、`readmes.101/b12813`）：404。Wayback Machine にもありません。
+- **ページの場所。** 1.8.27 と 8.0.5 の README は Brookhaven にある Oracle 8.0.5 ドキュメントのミラー（https://www.sdcc.bnl.gov/phobos/Detectors/Computing/Orant/doc/relnote.805/w27.htm と w28.htm）、10.1 の日本語 README は https://docs.oracle.com/cd/E16338_01/readmes.112/b56292/procobol101_readme.htm と https://docs.oracle.com/cd/F25597_01/document/products/oracle10g/101/generic/B13723-07/ch09.htm、Pro\*C/C++ 9.2 は https://docs.oracle.com/cd/B10500_01/appdev.920/a97269/pc_10opt.htm、UNIX のリファレンスは https://docs.oracle.com/en/database/oracle/oracle-database/19/unxar/using-oracle-precompilers-and-oracle-call-interface.html から読みました。
+- **Cobaltite にとっての意味。**
+  - UTF-8 として読み、ASCII 以外の文字を含むソースは、桁がどうであれ 11.1 から 26 のサポート外です。そこで UTF-8 のバイトを数えることには、どのページの根拠もありません。
+  - Shift_JIS、EUC などのマルチバイト文字セット（`--encoding`）のソースはサポートされます。Oracle が Pro\*COBOL の行について示す単位はバイト（265143、606918）で、Pro\*C はソースを NLS_LANG の文字セットのバイトとして読み、ガイドは行の形式をコンパイラに任せています。入力の桁と IRECLEN については間接的で、直接そう書いたページはありません。
+  - タブ：どのリリースのページにもありません。

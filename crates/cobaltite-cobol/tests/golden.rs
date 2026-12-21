@@ -5,7 +5,7 @@
 //! LineSplitter -> CompilerDirectives -> ProgramArea -> TokenSeparator ->
 //! InlineComments -> ContinuationOfLines (-> Replacing -> LOCCount).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cobaltite_cobol::sources::{
@@ -79,10 +79,18 @@ fn format_data(d: &Data) -> String {
 }
 
 fn run(file: &str, format: SourceFormat, stage: &str, tab_length: i32, tab_stops: TabStops) -> String {
-    let bytes = std::fs::read(data_dir().join(file)).unwrap();
+    run_path(&data_dir().join(file), format, stage, tab_length, tab_stops)
+}
+
+fn run_path(file: &Path, format: SourceFormat, stage: &str, tab_length: i32, tab_stops: TabStops) -> String {
+    let bytes = std::fs::read(file).unwrap();
     // Read as ISO-8859-1, like the Java helper.
     let text: String = bytes.iter().map(|b| *b as char).collect();
-    let mut source = build(&text, format, stage, tab_length, tab_stops);
+    run_text(&text, format, stage, tab_length, tab_stops)
+}
+
+fn run_text(text: &str, format: SourceFormat, stage: &str, tab_length: i32, tab_stops: TabStops) -> String {
+    let mut source = build(text, format, stage, tab_length, tab_stops);
     let mut out = String::new();
     while let Some(d) = source.next() {
         out.push_str(&format_data(&d));
@@ -145,6 +153,49 @@ fn golden_outputs_match_java() {
     }
     assert!(count > 0, "no golden cases found");
     assert!(failures.is_empty(), "{} of {} golden cases differ:\n{}", failures.len(), count, failures.join("\n"));
+}
+
+/// The folder of the COBOL 85 test suite of NIST (CCVS85), as `apps/cobaltite-cli/tests/nist.rs`
+/// finds it: in the Java Koopa project named by `KOOPA_JAVA`, or in a `koopa` folder next to one
+/// of this crate's ancestors. `None` when it is not there.
+fn suite_folder() -> Option<PathBuf> {
+    let bases = match std::env::var("KOOPA_JAVA") {
+        Ok(base) => vec![PathBuf::from(base)],
+        Err(_) => manifest_dir().ancestors().map(|d| d.join("koopa")).collect(),
+    };
+    bases.into_iter().map(|b| b.join("testsuite/cobol85")).find(|d| d.is_dir())
+}
+
+/// FNV-1a, 64 bits.
+fn fnv1a(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// Two programs of the NIST suite, through the whole chain, against the output of the Java
+/// implementation (tools/golden-cobol, stage `all`, FIXED). The suite has no licence and its
+/// programs say "NOT FOR DISTRIBUTION" (docs/evidence.md#nist-suite-and-copybooks-licence), so
+/// neither the programs nor the outputs, which hold their text, are in the repository: the
+/// programs are read from the suite, and the outputs are kept as their hash and length.
+#[test]
+fn nist_programs_match_java() {
+    let Some(suite) = suite_folder() else {
+        eprintln!("Skipped: the NIST suite (testsuite/cobol85 of the Java koopa project) is not there; set KOOPA_JAVA");
+        return;
+    };
+    // (name, program, FNV-1a of the Java output with LF line ends, its length in bytes)
+    let cases = [
+        ("nc215a_all", "NC215A.CBL", 0x9308_a364_a391_3b73_u64, 399_974),
+        ("sq101m_all", "SQ101M.CBL", 0x5c5a_ace0_0e07_8e19_u64, 1_368_010),
+    ];
+    for (name, program, hash, length) in cases {
+        // As ISO-8859-1, with CR LF as the files the Java outputs were made from had it, whatever
+        // the checkout of the suite has.
+        let bytes = std::fs::read(suite.join(program)).unwrap();
+        let text: String = bytes.iter().map(|b| *b as char).collect();
+        let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
+        let actual = run_text(&text, SourceFormat::FIXED, "all", 1, TabStops::new());
+        assert_eq!((actual.len(), fnv1a(&actual)), (length, hash), "{name}: the output differs from that of Java");
+    }
 }
 
 #[test]

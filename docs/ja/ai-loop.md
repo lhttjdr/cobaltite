@@ -2,12 +2,20 @@
 
 [English](../ai-loop.md) · [简体中文](../zh/ai-loop.md) · 日本語
 
+AI が COBOL を変更するときに `cobaltite` をフィードバックとしてどう使うかを、サンプル プロジェクトで演習します。
+
+関連：[json](json.md) · [graph-export](graph-export.md) · [lint](lint.md) · [formatter](formatter.md) · [coverage](coverage.md) · [文書の目次](README.md#文書の目次)
+
 AI が COBOL を開発するとき、`cobaltite` をフィードバックに使う。コードを直してから `check --json` と `lint --json`
 で問題を読み、`format` でレイアウトを整え、`run --json` と `test --json` で結果を見て、カバレッジで実行されたものを確かめ、
 `analyze` でデータベースのグラフを得る。このページは、架空のプロジェクト Harbor Books でこのループを、AI による 1 回の
 変更の流れとして演習した記録である。プロジェクト、生成器、演習スクリプトは
 [tools/ai-loop](../../tools/ai-loop/README.md) にあり、下の数値は
 [tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json) のもの（main b98159257、デバッグ ビルド）である。
+
+![AI 開発ループと増分インデックス](../ai-loop.svg)
+
+ループ：エージェントはプロジェクトを変更し、各コマンドの終了コードと JSON を読み、グラフを問い合わせる。`analyze --base` はベースとキーが異なる単位だけを書き出し、`changes.json` に列挙する。キーの中身は[単位、キー、マニフェスト](graph-export.md#単位キーマニフェスト)を参照。
 
 **結論。** ループのどの操作もサンプルで端から端まで動いた。変更のたびに AI は、終了コード、解析できる JSON、ID・位置・
 COPY チェーンのそろった診断、COPY チェーンの付いた位置を持つカバレッジ（インタープリター、コンパイルしたプログラム、
@@ -182,7 +190,7 @@ EC2 のビルド マシン（c7a.32xlarge）のデバッグ ビルド、単位�
 | バッチの `org.jacoco.cli report` | 0.41 から 0.43 |
 | バッチの `coverage jacoco` | 0.67 から 0.68 |
 | `analyze`（全体：24 ユニット、3499 行） | 0.54 から 0.56 |
-| `analyze --base`（前のフェーズからの上位レイヤー） | 0.54 から 0.55 |
+| `analyze --base`（前のフェーズの完全な解析を基準に測定） | 0.54 から 0.55 |
 | `analyze --level control` | 0.55 |
 | `analyze --level summary` | 0.53 から 0.55 |
 | `analyze --program`（1 プログラム） | 0.52 から 0.56 |

@@ -1,5 +1,9 @@
 # Precompiler, compiler, dialect, database and subsystems
 
+How precompiler, compiler, dialect, database and subsystems relate, and which setting chooses each.
+
+Related: [input](input.md) · [cics](cics.md) · [compatibility](compatibility.md) · [all docs](README.md)
+
 The dialect belongs to the COBOL compiler, and the database to the precompiler. Each precompiler is for one
 database, except OpenESQL of Micro Focus. Compilers and precompilers combine freely. Cobaltite keeps the three
 apart: `--dialect`, `--sql` and `[database]`. Subsystems depend on their product, not on the dialect.
@@ -85,7 +89,8 @@ matters in two places: the character set of the program (`CHARSET`), and how it 
   - The character set is the real difference. CICS TS is EBCDIC. In ED the program's `CHARSET` decides, and `DIALECT"ENTCOBOL"` and the other mainframe dialects set `CHARSET"EBCDIC"` (HRCDRHCDIRB5). Cobaltite refuses `EXEC CICS` and `EXEC DLI` under `CHARSET"EBCDIC"` for now.
   - The translator options can change what a program sees, as the options of a precompiler do: `LINKAGE`, `SYSEIB`, `LENGTH`, `SP` and `DLI` of CICS TS, `LINKAGE`, `FUNCTION`, `OPTION` and `EXECDLI` of `CICSECM` in ED (HRCORHCPRE01 to HRCORHCPRE07). Cobaltite does not take them yet.
   - The binary fields of the EIB and the PCB are COMP, which is big-endian in both (ED 2.1, HRLHLHCLANU943).
-- **IBM MQ:** a plain `CALL`. The structures follow the binary layout of the compiler, so the native encoding differs by compiler and platform: 17, not 546, for Micro Focus COBOL on Windows (IBM MQ q091390_, q103960_). Where no manual gives the value, it is refused.
+  - What the manuals of ED, TXSeries and IMS do not say: [search records](evidence.md#cics-ims-implementations).
+- **IBM MQ:** a plain `CALL`. The structures follow the binary layout of the compiler, so the native encoding differs by compiler and platform: 17, not 546, for Micro Focus COBOL on Windows (IBM MQ q091390_, q103960_). Where no manual gives the value, it is refused. What the manuals do not say, such as MQENC_NATIVE for Micro Focus COBOL on Linux and AIX: [search records](evidence.md#mq-opentp1-implementations).
 - **OpenTP1:** Hitachi only. Its services use `PIC S9(9) COMP`, XATMI and TX use COMP-5 (3000-3-D55-A0). Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, not to the communication module of ISO, so for `CD` the dialect does choose what runs it.
 - **The communication module of ISO:** obsolete since ISO 2002; Fujitsu NetCOBOL V11.1 does not have it.
 

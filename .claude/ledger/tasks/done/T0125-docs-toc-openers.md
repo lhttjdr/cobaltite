@@ -8,14 +8,14 @@ estimate_h: 2
 actual_min: 6
 progress: 100
 finished: 2026-12-22 00:59
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0125-docs-toc
 branch: t0125-docs-toc
 depends: []
 claims: [docs/README.md, docs/zh/README.md, docs/ja/README.md, README.md (docs section), opening lines (first paragraph only) of every docs/{,zh/,ja/}*.md]
 evidence: []
 commits: [ef998432d, 228d069a7]
-updated: 2026-12-22 00:59
+updated: 2026-12-22 01:43
 ---
 
 ## Brief
@@ -61,6 +61,8 @@ Done means: committed on t0125-docs-toc with the trailer Co-Authored-By: Claude 
 
 - 2026-12-22 00:59 docs-writer: review fix (reviewer 00:58): input.md opener + its line in the 3 tables now name Pro*COBOL, Oracle database, PL/SQL interpreter, OpenESQL, dynamic SQL, MF directives (en/zh/ja); compatibility-notes opener rewritten (reasoning and sources per cell, by note); gui-features Related -> README#desktop-application-1 (## Desktop application; zh/ja -1 too). Link check vs a2b88e7af: 438 links, 0 broken. Commit 228d069a7
 - 2026-12-22 00:59 pm: docs-only fix 228d069a7 checked (input.md opener names the SQL parts, link check 438/0); ready-to-merge (batch 189)
+
+- 2026-12-22 01:43 pm: merged in batch 189, main 32e6d1643 pushed
 
 ## Result
 

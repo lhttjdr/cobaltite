@@ -1,5 +1,9 @@
 # 格式化：`cobaltite format`（设计）
 
+`cobaltite format` 的设计：它只改变源文件的版式。
+
+相关：[lint](lint.md) · [json](json.md) · [ai-loop](ai-loop.md) · [文档目录](README.md#文档目录)
+
 `cobaltite format` 只改变 COBOL 源文件的版式，不改别的。本页是它的设计，按最后一节的步骤实现，每一步都带测试；所有步骤都已完成。
 
 ## 保证什么

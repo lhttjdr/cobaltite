@@ -1309,10 +1309,15 @@ impl Lowerer<'_> {
             let named = items[id].name.clone().unwrap_or_default();
             let mut place = self.place_in(Some(target(id)), &name, first(is_table))?;
             place.name = named;
-            // The codes and the lengths can have any bits of their words.
+            // The codes and the lengths can have any bits of their words: also those of COMP-5 of
+            // Micro Focus, whose size errors are by the picture otherwise, as "for byte-swapped
+            // platforms, use COMP5 instead of COMP when declaring a SQLDA" (10.2, 11-3; 26,
+            // GUID-55C667BD), and DESCRIBE sets the high bit of SELDVTYP for NULL (11-8).
             if let Kind::Number(n) = &*place.kind {
-                if let Repr::Binary = n.repr {
-                    place.kind = Rc::new(Kind::Number(Number { repr: Repr::WholeBinary, ..*n }));
+                match n.repr {
+                    Repr::Binary => place.kind = Rc::new(Kind::Number(Number { repr: Repr::WholeBinary, ..*n })),
+                    Repr::Wrapped { is_little } => place.kind = Rc::new(Kind::Number(Number { repr: Repr::Native { is_little }, ..*n })),
+                    _ => {}
                 }
             }
             Ok(place)
@@ -1329,6 +1334,9 @@ impl Lowerer<'_> {
         };
         let Some(room) = exact("SQLDNUM") else { return error(&name, missing("SQLDNUM")) };
         let Some(found) = exact("SQLDFND") else { return error(&name, missing("SQLDFND")) };
+        // SQLLIB reads the buffers of INTEGER (3) and the indicators in the order of the bytes of
+        // the machine (Pro*COBOL Programmer's Guide 10.2, 11-3; 26, GUID-55C667BD).
+        self.needs("run.byte-order", clause)?;
         Ok(OracleSqlda {
             room: place(room, false)?,
             found: place(found, false)?,
@@ -1345,6 +1353,7 @@ impl Lowerer<'_> {
             indicator_name: optional("I-VNAME")?,
             indicator_name_max: optional("I-MAX-VNAMEL")?,
             indicator_name_len: optional("I-CUR-VNAMEL")?,
+            is_little: self.rules.is_little_endian,
         })
     }
 

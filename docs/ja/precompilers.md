@@ -1,5 +1,9 @@
 # プリコンパイラ、コンパイラ、方言、データベースとサブシステム
 
+プリコンパイラ、コンパイラ、方言、データベース、サブシステムの関係と、それぞれを選ぶ設定を説明します。
+
+関連：[input](input.md) · [cics](cics.md) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
+
 方言は COBOL コンパイラに属し、データベースはプリコンパイラに属します。各プリコンパイラは 1 つのデータベースのためのもので、Micro Focus の OpenESQL だけが例外です。コンパイラとプリコンパイラは自由に組み合わせられます。Cobaltite はこの三つを別々に設定します：`--dialect`、`--sql`、`[database]`。サブシステムは方言ではなく製品に依存します。
 
 ![プリコンパイラ、コンパイラ、方言、データベースとサブシステム](../precompilers.svg)
@@ -74,7 +78,8 @@ Cobaltite は段階 1 の COBOL を書き出しません。インタープリタ
   - 本当の違いは文字セットです。CICS TS は EBCDIC です。ED ではプログラムの `CHARSET` が決め、`DIALECT"ENTCOBOL"` などのメインフレーム方言は `CHARSET"EBCDIC"` を設定します（HRCDRHCDIRB5）。Cobaltite は今のところ `CHARSET"EBCDIC"` のもとで `EXEC CICS` と `EXEC DLI` を拒否します。
   - トランスレーターのオプションは、プリコンパイラのオプションと同じく、プログラムが見るものを変えます：CICS TS の `LINKAGE`、`SYSEIB`、`LENGTH`、`SP`、`DLI`、ED の `CICSECM` の `LINKAGE`、`FUNCTION`、`OPTION`、`EXECDLI`（HRCORHCPRE01～HRCORHCPRE07）。Cobaltite はまだ受け付けません。
   - EIB と PCB のバイナリ項目は COMP で、どちらでもビッグエンディアンです（ED 2.1、HRLHLHCLANU943）。
-- **IBM MQ：** ただの `CALL` です。構造体はコンパイラのバイナリ配置に従うので、ネイティブのエンコードはコンパイラとプラットフォームで異なります：Windows の Micro Focus COBOL では 546 ではなく 17 です（IBM MQ q091390_、q103960_）。マニュアルに値がない場合は拒否します。
+  - ED、TXSeries、IMS のマニュアルに書かれていないこと：[検索の記録](evidence.md#cics-ims-implementations)。
+- **IBM MQ：** ただの `CALL` です。構造体はコンパイラのバイナリ配置に従うので、ネイティブのエンコードはコンパイラとプラットフォームで異なります：Windows の Micro Focus COBOL では 546 ではなく 17 です（IBM MQ q091390_、q103960_）。マニュアルに値がない場合は拒否します。Linux と AIX の Micro Focus COBOL の MQENC_NATIVE など、マニュアルに書かれていないこと：[検索の記録](evidence.md#mq-opentp1-implementations)。
 - **OpenTP1：** 日立のみです。サービスは `PIC S9(9) COMP`、XATMI と TX は COMP-5 を使います（3000-3-D55-A0）。日立の `CD`、`SEND`、`RECEIVE` は ISO の通信モジュールではなく OpenTP1 に属するので、`CD` については方言が実行するものを決めます。
 - **ISO の通信モジュール：** ISO 2002 以降は廃要素です。富士通 NetCOBOL V11.1 にはありません。
 

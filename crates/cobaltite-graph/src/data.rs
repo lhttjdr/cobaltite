@@ -29,7 +29,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         }
     }
     for (q, list) in by_program.iter().enumerate() {
-        uses(g, places, &cfgs[q], list, data_ids);
+        uses(g, places, model, &cfgs[q], list, data_ids);
         reaches(g, places, model, q, &cfgs[q], list, data_ids);
     }
     for (q, p) in model.programs.iter().enumerate() {
@@ -308,18 +308,32 @@ fn access(u: &Use) -> &'static str {
     }
 }
 
-fn uses(g: &mut Graph, places: &Places, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
-    let mut found: BTreeMap<(String, String), BTreeMap<&'static str, bool>> = BTreeMap::new();
+/// An argument passed by reference in a call of the MQI whose parameters are known: the
+/// parameter and its direction.
+fn mq_parameter(model: &Model, u: &Use) -> Option<(&'static str, crate::mq::Direction)> {
+    let argument = u.argument.filter(|_| u.access == Access::Any)?;
+    crate::mq::parameter(model.programs.get(u.program)?, argument)
+}
+
+fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
+    // Whether all are implicit, and the parameters of the MQI they are passed as.
+    let mut found: BTreeMap<(String, String), BTreeMap<&'static str, (bool, BTreeSet<&'static str>)>> = BTreeMap::new();
     for (owner, u) in list {
         let Some(sid) = u.step.and_then(|s| cfg.statements.get(&s)) else { continue };
-        let implicit = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(access(u)).or_insert(true);
-        *implicit &= u.implicit;
+        let mq = mq_parameter(model, u);
+        let how = mq.map_or_else(|| access(u), |(_, d)| d.access());
+        let entry = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(how).or_insert((true, BTreeSet::new()));
+        entry.0 &= u.implicit;
+        if let Some((name, _)) = mq {
+            entry.1.insert(name);
+        }
     }
     for ((sid, item), all) in found {
-        for (access, implicit) in &all {
+        for (access, (implicit, parameters)) in &all {
             let mut props = places.unit();
             props.insert("access".into(), json!(access));
             props.insert("implicit".into(), json!(implicit));
+            props.insert("mq_parameters".into(), json!(parameters));
             let label = if all.len() > 1 { format!("USES[{access}]") } else { "USES".to_string() };
             g.edge_as("USES", &label, ("Statement", &sid), ("DataItem", &item), props);
         }
@@ -390,12 +404,19 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
     let mut reads: Vec<(usize, usize, usize)> = Vec::new();
     for (owner, u) in list {
         let Some(n) = node_of(u) else { continue };
-        let by_reference = u.access == Access::Any && u.argument.is_some();
-        if matches!(u.access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
-            let kills = !by_reference && (stores(u) && whole(&model.programs[*owner], u) || (u.implicit && u.access == Access::Write));
+        // An argument of the MQI is read, written or both as its parameter's direction says; a
+        // call may still leave it (it ends no earlier write).
+        let (access, by_reference) = match mq_parameter(model, u) {
+            Some((_, crate::mq::Direction::Input)) => (Access::Read, false),
+            Some((_, crate::mq::Direction::Output)) => (Access::Write, false),
+            Some((_, crate::mq::Direction::InputOutput)) => (Access::Update, false),
+            None => (u.access, u.access == Access::Any && u.argument.is_some()),
+        };
+        if matches!(access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
+            let kills = !by_reference && (stores(u) && whole(&model.programs[*owner], u) || (u.implicit && access == Access::Write));
             defs.push((n, *owner, u.item, kills));
         }
-        if matches!(u.access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
+        if matches!(access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
             reads.push((n, *owner, u.item));
         }
     }

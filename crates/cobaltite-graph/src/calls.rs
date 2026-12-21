@@ -281,7 +281,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 if targets.is_empty() {
                     // A routine of the run-time system, such as MFU_ASSERT_FAIL_Z: no program of the
                     // project, and not missing either.
-                    if let Some(kind) = routine(name).filter(|_| via_s == "call") {
+                    if let Some(kind) = routine(name).or_else(|| crate::mq::call(name).map(|_| "mq")).filter(|_| via_s == "call") {
                         routines.insert(name.to_string(), kind);
                         calls.insert((statement.to_string(), "Routine", format!("routine:{name}"), c["static"].as_bool().unwrap_or(false), via_s.to_string()));
                         continue;
@@ -320,6 +320,10 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         let mut props = unit();
         props.insert("name".into(), json!(name));
         props.insert("kind".into(), json!(kind));
+        // A call of the MQI: the page of the IBM MQ reference which it rests on.
+        if let Some(mqi) = crate::mq::call(name).filter(|_| *kind == "mq") {
+            props.insert("page".into(), json!(mqi.page));
+        }
         g.node("Routine", &format!("routine:{name}"), props);
     }
     for (statement, label, target, is_static, via) in calls {

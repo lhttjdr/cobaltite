@@ -8,7 +8,7 @@
 //! - A READ of a file which [`tracks`] marks the bytes after the record it gives, up to the
 //!   end of the record area of the file, with the name of the file.
 //! - What is put into storage is not marked any more.
-//! - Before an operation the places of [`uses`] which are [`is_watched`] must not have marks;
+//! - Before an operation the places of [`used`] which are [`is_watched`] must not have marks;
 //!   in a condition the same holds for those of [`condition_uses`] of each comparison which is
 //!   evaluated, and for WRITE and REWRITE for the part of the record which is written. A use of
 //!   marked bytes ends the program with [`message`].
@@ -23,14 +23,16 @@
 //! (HRLHLHPDF801): it marks the item then, by the same rules, and the items of [`accepted`] are
 //! watched too. As the ACCEPT is not followed, the marks before it are forgotten first.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_runtime::files::Organization;
+use cobaltite_runtime::{Decimal, Kind};
 
 use cobaltite_rules::Surroundings;
 
-use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Place, Position, Program, RestOfArea, Rules};
+use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Part, Place, Position, Program, RestOfArea, Rules};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -162,6 +164,38 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
         _ => {}
     }
     out
+}
+
+/// The places of [`uses`], each with only the bytes which the operation uses of it. A MOVE of
+/// characters to characters which are not JUSTIFIED fills each target from the left and leaves
+/// out what is longer than it: "excess characters on the right are truncated after the
+/// receiving item is filled" (alphanumeric receiving items under "Elementary moves", p. 403 of
+/// the Language Reference of 6.4), and a move with a group is such a move ("Group moves",
+/// p. 405). So of a longer item only as many bytes as the longest target has are used.
+pub fn used(operation: &Operation) -> Vec<Cow<'_, Place>> {
+    let mut out: Vec<Cow<Place>> = uses(operation).into_iter().map(Cow::Borrowed).collect();
+    if let Operation::Move { from: Operand::Item(from), to } = operation {
+        if let Some(n) = moved_bytes(from, to) {
+            if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
+                let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
+                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false };
+                out[i] = Cow::Owned(Place { part: Some(Box::new(part)), ..from.clone() });
+            }
+        }
+    }
+    out
+}
+
+/// How many bytes of `from` a MOVE to `to` uses, if not all: the length of the longest target,
+/// when all are characters which are not JUSTIFIED and `from` is too, with lengths which do not
+/// change. A target whose OCCURS DEPENDING ON is at its end counts with its longest length.
+fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
+    let plain = |p: &Place| *p.kind == Kind::Text && p.part.is_none() && p.slides.is_none();
+    if !plain(from) || from.cut.is_some() || !to.iter().all(plain) {
+        return None;
+    }
+    let n = to.iter().map(|t| t.size).max()?;
+    (n < from.size).then_some(n)
 }
 
 /// The places which a comparison or a class condition uses. For NOT, AND and OR it is

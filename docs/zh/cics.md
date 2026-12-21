@@ -2,7 +2,15 @@
 
 本文是英文版 [`docs/cics.md`](../cics.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
+`cobaltite run` 如何在没有 CICS 的情况下执行带 `EXEC CICS` 的程序。
+
+相关：[input](input.md) · [dli](dli.md) · [precompilers](precompilers.md) · [compatibility](compatibility.md) · [文档目录](README.md#文档目录)
+
 带 `EXEC CICS` 的程序作为一个任务执行，不需要 CICS；它用 `START` 启动的任务也一个接一个地执行。CICS 会给它的内容写在[其输入的描述](input.md)中的表 `cics` 里，从任务中输出的内容写到标准输出。描述中没有的内容是一个指出其名字的错误，决不会猜测。
+
+![不需要 CICS 的 EXEC CICS 任务](../cics-tasks.svg)
+
+任务模型：表 `cics` 提供 CICS 本会给出的内容；一次只运行一个任务，它写出、发送、启动或返回的内容输出到标准输出。`START` 启动的任务在它之后运行，顺序见[时间与任务](#时间与任务)。
 
 ```
 cobaltite run --input inquiry.toml INQUIRY.cbl PRICES.cbl

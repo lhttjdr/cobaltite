@@ -2,7 +2,7 @@
 id: T0109
 title: "Pro*COBOL method 4: INTEGER (3) buffers and indicators read in the run rules' byte order"
 owner: procobol-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 1.5
@@ -22,7 +22,7 @@ evidence:
   - Pro*COBOL 26 GUID-55C667BD (Table 11-2: COMP5 on byte-swapped platforms)
   - Pro*COBOL 10.2 Programmer's Guide 11-3 ("use COMP5 … when declaring a SQLDA")
 commits: [baef00908]
-updated: 2026-12-22 00:54
+updated: 2026-12-22 01:43
 ---
 
 ## Brief
@@ -50,6 +50,8 @@ Defect confirmed by the T0069 review (tasks/T0069-procobol-comp5-format.md, Note
 - 2026-12-22 00:54 reviewer: verdict on baef00908 (diff vs dbe79c292, read-only): no confirmed bug; mergeable. Checked: description/src/sql.rs oracle_values/oracle_put_row use Repr::Native{d.is_little} only for INTEGER (3) and the 4-byte indicators; Db2 in_sqlda (500/496/492, SQLIND) still WholeBinary; Native{false} == WholeBinary, so IBM-rule tests and method4/method4for/ansifor are unchanged. ir oracle_sqlda: needs("run.byte-order") is the only such call, so the NO_BYTE_ORDER case really tests it; Wrapped->Native keeps the declared byte order (COMP-X stays big-endian). Java: isLittle read from is_little, machineBinary builds NumberKind "Native" which CobolDescription already handles; parity covered since java/tests/sql.rs includes cases.rs and compares interpreter and Java byte for byte, test not in NOT_YET. Test oracle_method_4_integer_byte_order names 10.2 11-3 and GUID-55C667BD, has its own #[test]. meta VERSION 24 justified (postcard field). Docs en/zh/ja same content, CJK spacing ok. compatibility.md needs no change: support per version unchanged; a missing byte-order rule already fails Run::for_programs (byte-order not in SELDOM_NEEDED), so the new refusal is reachable only from tests. Doubts, not blocking: (1) method-4 VARCHAR/VARRAW/LONG VARCHAR/LONG VARRAW (9/15/94/95) buffers read their length field with signed_prefix, always big-endian (G 4-21 PIC S9(4) COMP); Table 11-2 (26) gives PIC X(n) VARYING there and no COMP5 note, so under MF rules this may be the same gap: candidate for T0124 or a sibling, manual search first. (2) the third test case (MF, COMP buffer, D=16777216) asserts only Ok(0), not the output; it still proves the bind read, as OPEN refuses a non-matching answer (answer? in answered). (3) en bullets are unwrapped long lines while the surrounding en list is wrapped: style only. (4) crates/cobaltite-interp/tests/sql/cases.rs.orig is tracked in main since c5bdd0cfd (merge leftover, not this commit): PM may remove it.
 
 - 2026-12-22 00:54 pm: review passed; ready-to-merge (batch 189). Doubt 1 (VARCHAR prefixes) and the stray cases.rs.orig → T0124
+
+- 2026-12-22 01:43 pm: merged in batch 189, main 32e6d1643 pushed
 
 ## Result
 

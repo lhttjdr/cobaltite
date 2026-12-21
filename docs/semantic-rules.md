@@ -1,5 +1,9 @@
 # Semantic rules in files
 
+The rule files that describe what compilers do differently.
+
+Related: [compatibility](compatibility.md) · [gnucobol-layout](gnucobol-layout.md) · [dialect-versions](dialect-versions.md) · [all docs](README.md)
+
 **Status:** rule files exist for storage, for moves and comparisons, for what happens at
 run time, and for a few other things; see [Order of work](#order-of-work). The rest is a
 proposal. What is still to be decided is

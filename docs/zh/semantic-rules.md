@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/semantic-rules.md`](../semantic-rules.md) 的翻译，以英文版为准；译自提交 `5bec3e5e`。
 
+描述各编译器差异的规则文件。
+
+相关：[compatibility](compatibility.md) · [gnucobol-layout](gnucobol-layout.md) · [dialect-versions](dialect-versions.md) · [文档目录](README.md#文档目录)
+
 **状态**：已有规则文件的方面有：存储，移动和比较，运行时发生的事，以及其他一些内容；参见[工作顺序](#工作顺序)。其余部分是提案。尚待决定的事项见[决定](#决定)。
 
 ## 为什么

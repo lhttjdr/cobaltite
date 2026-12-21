@@ -1,6 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 9)
+# Graph export: control flow and data flow as JSON lines (format 10)
 
-Status: format 9, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
+
+Related: [ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [all docs](README.md)
+
+Status: format 10 (format 9 of 2026-12-21 with the calls of IBM MQ, 2026-12-22), implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -183,7 +187,7 @@ Only here are the properties flat.
 | `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed) |
 | `Section` | a section of the procedure division | `name`, `declarative` |
 | `Paragraph` | a paragraph | `name` |
-| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`) |
+| `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
 | `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
@@ -191,7 +195,7 @@ Only here are the properties flat.
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
 | `Copybook` | a copybook which a COPY statement names | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` and `library` as written |
-| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL | `name`, `kind` (`unit-test`, `dli`, `oracle`) |
+| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`), `page` for `mq` (the page of the IBM MQ reference) |
 | `Container` | a CICS container | `channel`, `name` |
 | `Transaction` | a CICS transaction | `name` |
 
@@ -208,7 +212,7 @@ Only here are the properties flat.
 | `HAS_PART` | DataItem | DataItem | `order` | the program |
 | `REDEFINES` | DataItem | DataItem | | the program |
 | `OVERLAPS` | DataItem | DataItem | | the program |
-| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit` | the program |
+| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit`, `mq_parameters` ([IBM MQ](#ibm-mq)) | the program |
 | `REACHES` | Statement | Statement | `item` (the id of the data item) | the program |
 | `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
 | `ASSIGNED_TO` | FileDescription | File | | the program |
@@ -285,7 +289,8 @@ How the edges are made:
   - the items written are those of MOVE (CORRESPONDING too, one edge for each item), COMPUTE and the
     other arithmetic statements, INITIALIZE (the item it names), READ INTO, RETURN INTO, ACCEPT, the
     receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
-    the called program may read and write them);
+    the called program may read and write them), except where a call of IBM MQ gives the direction
+    of the parameter ([IBM MQ](#ibm-mq));
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
     a file;
@@ -363,6 +368,40 @@ program (see [Units](#units-keys-and-the-manifest)).
     it (in the links unit; a program it names that is in no unit is a `Program` with
     `found: false`).
 
+### IBM MQ
+
+A CALL of the MQI is shown as such: its statement has `mqi`, and it `CALLS` a `Routine` of kind
+`mq`, not a missing program. Where the page of the call gives its parameters, each argument is used
+as the parameter's direction says.
+
+- A COBOL program calls IBM MQ with a plain `CALL 'MQxxx'` and the copybooks of IBM MQ (CMQV and
+  the others), with no precompiler (IBM MQ 9.4 q023750_, q023730_). The call is known by its literal
+  name, or by the one name a data item can hold.
+- The names known are those which a page of the IBM MQ reference calls a call: MQCONN, MQCONNX,
+  MQDISC, MQOPEN, MQCLOSE, MQGET, MQSUB, MQCB (9.1 q101740_), MQBEGIN, MQBUFMH, MQCRTMH, MQMHBUF
+  (9.3 q101710_), MQPUT and MQPUT1 (9.3 q097780_). Other names are calls of programs as before.
+- Parameters, from the COBOL invocation and the `Type: ... - input` line of each parameter:
+
+  | Call | Page | Parameters (direction) |
+  |---|---|---|
+  | MQCLOSE | 9.1 q101740_ | Hconn (input), Hobj (input/output), Options (input), CompCode (output), Reason (output) |
+  | MQBUFMH | 9.3 q101710_ | Hconn, Hmsg, BufMsgHOpts (input), MsgDesc (input/output), BufferLength (input), Buffer (input/output), DataLength, CompCode, Reason (output) |
+
+- For these, a `USES` edge of an argument passed by reference has `access` from the direction
+  (input `read`, output `write`, input/output `update`) and `mq_parameters`, the names of the
+  parameters. `REACHES` follows them: the handle that MQOPEN may set reaches the MQCLOSE that reads
+  it, and the CompCode of an earlier call does not reach MQCLOSE, which only writes it. A call may
+  still fail and leave an output as it was, so it ends no earlier write.
+- The other calls keep the `update` of any CALL BY REFERENCE until the pages of their parameters
+  are read (what was searched: [evidence.md](evidence.md#ibm-mq-calls)).
+- With fewer or more arguments than parameters, or one OMITTED, the statement has
+  `unknown: ["mq-arguments"]` and its arguments stay `update`.
+- Queue names are data: the item passed as the object descriptor (MQOD) holds the name, and
+  `REACHES` shows the MOVE that gave it a value. The fields of MQOD are not yet told apart.
+- A program of the project with the name of a call is the target of `CALLS`, as for the other
+  routines. Only `CALLS` changes: each unit is analysed without the rest of the project, so the
+  statement still has `mqi`, and `USES` and `REACHES` still follow the directions of the MQI.
+
 ## Unknown
 
 What the analysis cannot know is said so, never guessed.
@@ -375,8 +414,10 @@ What the analysis cannot know is said so, never guessed.
     understood (a literal string is analyzed as static SQL);
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
   - `alter`: ALTER of a procedure that is not known;
-  - `not-found`: a CALL whose program is not in the project.
-  The edges that would have been made are left out.
+  - `not-found`: a CALL whose program is not in the project;
+  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
+  The edges that would have been made are left out, except for `mq-arguments`: its arguments keep
+  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
@@ -1079,6 +1120,7 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - two programs on one file;
   - EXEC SQL SELECT, INSERT, UPDATE and DELETE with host variables;
   - CICS LINK with COMMAREA;
+  - IBM MQ: MQOPEN and MQCLOSE, MQCLOSE with too few arguments, a name that is no call of the MQI;
   - PUT and GET CONTAINER;
   - RETURN TRANSID;
 - unknown: the CALL of a data item, ASSIGN to a data item, EXECUTE IMMEDIATE of a host variable;

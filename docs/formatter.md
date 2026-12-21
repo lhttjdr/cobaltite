@@ -1,5 +1,9 @@
 # Formatter: `cobaltite format` (design)
 
+The design of `cobaltite format`, which changes only the layout of a source file.
+
+Related: [lint](lint.md) · [json](json.md) · [ai-loop](ai-loop.md) · [all docs](README.md)
+
 `cobaltite format` changes the layout of a COBOL source file and nothing else. This page is its
 design, built in the steps at the end, each with its tests; all the steps are done.
 

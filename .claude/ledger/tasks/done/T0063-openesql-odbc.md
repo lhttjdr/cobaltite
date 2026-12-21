@@ -2,7 +2,7 @@
 id: T0063
 title: "OpenESQL: run EXEC SQL against databases through ODBC"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 1
@@ -22,7 +22,7 @@ evidence:
   - VC 11.0 ja HRDBRHESQL07/13/15/16/17, HRDBRHSQLO0G/0H/12/04/07, GUID-CFEF4211, GUID-59EAB9A1, GUID-DC52546D
   - ED 12.0 tko1742951800123, ogr1742952786371 (DIALECT, HCOSS/HCOPG)
 commits: [e361b92ee, 4d72642b9]
-updated: 2026-12-22 00:56
+updated: 2026-12-22 01:43
 ---
 
 ## Brief
@@ -70,6 +70,8 @@ Claims are shared with the other research tasks running now (T0063, T0066, T0069
 - 2026-12-22 00:57 reviewer: re-review of 4d72642b9: APPROVED (docs only). Findings 1-9 fixed, each checked against the saved pages: (1) iaf1742952518103 says "SQL server error number"/"SQL server severity", now refused for every kind; (2) bcj syntax: WITH [NO] PROMPT in forms 1,2,6, refused in all; (3) versioned "sqlserver:V" for the interpreter; (4) hqm: ANSI92ENTRY/CHECKDUPCURSOR/CHECKSINGLETON sentence and -1 Autoconnect failure present; (5) GUID-800C6712 default NOALLOWSERVERSELECT = error on unrecognised SELECT; (6) bcj "When using Oracle, DB2 or SQL Server"; (7) tko: NONE default, "Equivalent to not specifying DIALECT"; (8) wyi/HRDBRHESQL0I/GUID-B5756FC8 give 100+02000; (9) uie rows LONGVARCHAR/NTEXT/SS_TIME2/TIMESTAMPOFFSET/TIME-RECORD present; djy = "COBOL to SQL Data Type Mapping", vup = "SQL Data Types". Doubts handled and verified: CFEF4211 vs HRDBRHSQLO0G conflict real; WHERECURRENT "Windows only" is inside <!-- --> in 11.0 ja GUID-DC52546D, none in hff 12.0; iog has no DIALECT. zh/ja agree with en; ja CJK spacing clean; anchors resolve. Nits (not blocking): zh uses ASCII quotes touching CJK in 9 places of the new lines (zh input.md mostly uses full-width quotes); "WITH NO PROMPT asks for no dialog" is inferred from the syntax, no page describes NO PROMPT; DIALECT=NONE "supports only the [NOPLAN] statement prefix" (tko) not mentioned, so other statement prefixes need a refusal in the implementing task. Page-ID tests: cited_pages_are_tested scans only compatibility*.md, which this task does not touch, so manual_pages is unaffected; new IDs (iaf, wyi, djy, vup, hff, iog, BKDBDBESQLS015) are mostly not named by tests yet: acceptable for research text, the implementing tasks must name them (Result lists them). Unrelated: crates/cobaltite-interp/tests/sql/cases.rs.orig is tracked in main (since c5bdd0cfd), a stray merge leftover.
 
 - 2026-12-22 00:56 pm: re-review approved; ready-to-merge (batch 189). For the implementation tasks: name the new page IDs in tests; with DIALECT=NONE refuse every prefix except NOPLAN (tko1742951800123); WITH NO PROMPT rests only on the syntax diagram
+
+- 2026-12-22 01:43 pm: merged in batch 189, main 32e6d1643 pushed
 
 ## Result
 

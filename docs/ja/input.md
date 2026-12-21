@@ -2,7 +2,15 @@
 
 この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
+`cobaltite run` のためにプログラムの入力（`ACCEPT`、ファイル、パラメーター、日付、存在しないプログラム）を記述するファイルと、`EXEC SQL` の実行方法を説明します：Pro*COBOL の規則、実際の Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
+
+関連：[precompilers](precompilers.md) · [cics](cics.md) · [dli](dli.md) · [communication](communication.md) · [文書の目次](README.md#文書の目次)
+
 `cobaltite run --input case.toml PROG.cbl` は、ファイルが記述する内容でプログラムを実行します。記述するのは、`ACCEPT` が受け取るもの、ファイルの場所、プログラムを呼び出すときの引数、日付と時刻、スイッチの初期状態、そして存在しないプログラムが何をするか、です。
+
+![プログラムが外から得るもの](../input-model.svg)
+
+プログラムが外から使うものには、それぞれ記述のキーが答えます。その一部は、記述によって本物（コンピューターそのもの、ディスク上のファイル、Oracle Database）や Cobaltite の代役（PL/SQL インタプリタ、`cobaltite-mcs` のキュー）に任せることもできます。与えられたソースの中にあるプログラムはそのまま実行されます。
 
 **ファイルが記述していないことは、プログラムがそれを必要とした時点でエラーになります。** 何かを勝手に作り出すことはしません。別の動作をさせたい場合は、以下のようにファイルにそれを書く必要があります。
 
@@ -525,6 +533,13 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - SQLPRC が「特定の SQL データ型」でゼロを返す（11-15）のは、ここでは位取りが -127 の型、つまり 11-15 の Table 11-4 の FLOAT、FLOAT(n)、REAL、DOUBLE PRECISION です。SQLPR2 はそのまま返します。
 - FETCH は文字を左詰め、数値を右詰めにし（11-28）、標識変数を NULL なら -1、それ以外は 0、テキストが切り詰められたらその長さにします（11-8）。記述の行の NUMBER は、行が列の位取りを示さないため、記述での書き方のまま文字バッファに入ります：NUMBER(7,2) の列の 482.50 はそこでは 482.5 です。
 - SELDI/BNDDI のアドレスの標識変数は 4 バイトのフルワードとして書きます：Figure 11-1（11-4）は PIC S9(4) COMP、11-18 と 11-26 の例は PIC S9(9) COMP と宣言しています。EXECUTE と FETCH の `FOR :n` では、項目 j の次の行の要素は前の要素の SELDVLN(j)/BNDDVLN(j) バイト後（11-29）、その標識変数は前の 4 バイト後で、これもマニュアルにはありません。
+- INTEGER (3) のバッファと標識変数は、規則が示すマシンのバイト順（`run.byte-order`）で読み書きします。この規則がないとプログラムは拒否されます。
+  - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（10.2、11-3。26、GUID-55C667BD）。Table 11-2（11-12）もそうしたプラットフォームでは INTEGER に COMP5 を挙げています。
+  - そのため IBM の規則（ビッグエンディアン）では Figure 11-1 のとおり COMP で動き、Micro Focus の規則（リトルエンディアン）ではバッファは COMP-5 です。そこで 1 を持つ COMP のバッファは 16777216 と読まれ、SQLLIB も同じように読むはずです。
+  - 型はバッファの USAGE から取りません。SQLADR はアドレスしか渡さないためです。
+  - COMP-5 の SQLDA のフィールドは COMP と同じくバイトに収まる値を何でも持てるため、NULL を許す列に DESCRIBE が SELDVTYP に立てる上位ビット（11-8）も収まります。
+  - `crates/cobaltite-interp/tests/sql/cases.rs` の `oracle_method_4_integer_byte_order` で固定しており、Java ランタイムも同じテストを実行します。データベースでは `apps/cobaltite-cli/tests/oracle/method4mf.cbl`（COMP-5 と Micro Focus の規則にした `method4.cbl`）で固定しています。
+- 未解決：SQLDA 自体のフィールド（SQLDNUM、SELDV、SELDVLN など）は USAGE どおりに読むため、11-3 の同じ注記がそこにも COMP5 を求めているにもかかわらず、リトルエンディアンの規則でも COMP の SQLDA が動きます。そうしたプラットフォームの実際の SQLLIB はおそらく読み違えますが、その動作を述べたページはなく、ここでは SQLLIB より寛容です。
 - プレースホルダの数が SQLDNUM と違うときの OPEN や EXECUTE は、どうなるかマニュアルにないため拒否されます。
 - Method 4 のフィールドの短い一覧にあった SELLN、SELTYP、SELPREC、SELSCL、SELNUL、SELNAM は、Programmer's Guide 8.0.5 から 26 のどの Method 4 の SQLDA にもありません。SELTYP、SELPREC、SELLEN、SELNAME は ANSI 動的 SQL の項目で（10-6）、SELSCL と SELNUL はまったく出てきません。
 
@@ -1414,6 +1429,92 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `sqlwarn` は Pro*COBOL と同じく `SQLWARN2` から `SQLWARN4` を設定できます。
 
 まだ拒否するものは [compatibility.md](compatibility.md#プリコンパイラ) にあります。
+
+#### ODBC を通したデータベース
+
+OpenESQL はデータベースを固定しません。ネイティブのプログラムは、実行時に ODBC データ ソースが指すデータベースにつながります。そのため Cobaltite がそれを知るには `[database] kind` が要ります。調査は済みました（2026-12-22）が、まだ実装していません。`sql = "openesql"` は今も回答だけで動きます。検索の記録は [evidence.md](evidence.md#openesql-odbc) にあります。
+
+OpenESQL がデータベースを決める方法：
+
+- ネイティブ コードは ODBC を通ります。ネイティブ コードの既定値 `DBMAN=ODBC` は「任意の ODBC ドライバーとデータ プロバイダーを使用します」「1 つ以上の ODBC データソースに接続します」（Visual COBOL 12.0 の ivi1742952477591 と lnp1742952472170、11.0 の GUID-59EAB9A1）。OpenESQL は "supports access to relational databases using ODBC 3.0-compliant drivers" です（txg1742951277566）。
+- データベースは `CONNECT` が指すデータ ソースのものです。DSN、ODBC の接続文字列、または何も指さないときは「デフォルトの ODBC データ ソース」です（12.0 の bcj1764777205979、11.0 の HRDBRHESQL07）。
+- `INIT` があると、プログラムは開始時に接続します。どのオプションが何を指すかはページによって違います。HRDBRHSQLO0G では `DB` が「ODBC DSN」ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。予定はオプション自身のページ HRDBRHSQLO0G に従います。
+- データベースを選ぶ指令はありません。`TARGETDB` はあるデータベース向けに調整するだけです。「特定のデータ ソースのパフォーマンスを最適化する場合にこの指令を設定します」、既定値は `NOTARGETDB` です（HRDBRHSQLO12。12.0 の qqt1742952490982 は `PGSQL` と `PGSQLAWS` を加えます）。
+- `TARGETDB` が変えるもの：`FOR READ ONLY` を残すのは `DB2` だけです。`AUTOFETCH` は `MSSQLSERVER` でだけ働きます（HRDBRHSQLO07）。`BEHAVIOR` の前には `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` が要ります（COBES0201、GUID-34A47026）。`UPD_CURSOR=DYNAMIC` は `ORACLE` ではエラーです（COBES0208、GUID-BE5DA735）。
+- Enterprise Developer の `DIALECT`（HCOSS、HCOPG）は Db2 の SQL を T-SQL または PostgreSQL に書き換えます（Enterprise Developer 12.0 の tko1742951800123、ogr1742952786371）。既定値の `DIALECT=NONE` は "Equivalent to not specifying DIALECT" なので受け付けます。`MAINFRAME` と `MIXED` は拒否します。Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` はありません。
+
+`kind` が決めるもの（予定）：
+
+| `kind` | データ ソース | 決めるもの |
+| --- | --- | --- |
+| `"sqlserver"` | Microsoft ODBC Driver for SQL Server | 本物の SQL Server だけです。`CONNECT` の `AS db_name` は接続先のデータベースでもあります（bcj1764777205979） |
+| `"sqlserver:V"`、たとえば `"sqlserver:2022"` | 同じ | Cobaltite の T-SQL インタプリタも使えます。そのバージョンの T-SQL リファレンスから作ります |
+| `"postgresql"` | psqlODBC | PostgreSQL の `CHAR` は NUL を受け付けないので `ALLOWNULLCHAR` は拒否します（HRDBRHSQLO04）。位置指定の `UPDATE` と `DELETE` には擬似列 `oid` が要ります（GUID-DC52546D） |
+| `"mysql"` | MySQL Connector/ODBC | 位置指定の `UPDATE` と `DELETE` には `_rowid` が要ります（GUID-DC52546D） |
+| `"db2"` | IBM Db2 ODBC ドライバー | Db2 の SQL |
+
+- OpenESQL は知っている文だけを受け付け、その中の SQL はサーバーのものです。`TARGETDB=DB2` でなければ自分で加えた `FOR READ ONLY` を取り除きます（HRDBRHSQLO12）。認識できない `SELECT` は既定の `NOALLOWSERVERSELECT` ではエラーで、`ALLOWSERVERSELECT` ではそのままサーバーに渡ります（GUID-800C6712）。
+  - `NOALLOWSERVERSELECT` では、Cobaltite の文法が知らない `SELECT` は拒否します。OpenESQL がどの `SELECT` を認識するかを挙げるページがないからです。
+- ストアド プロシージャはデータベースごとに違います："stored procedure calls are much less portable between data sources than other OpenESQL statements"（yiw1742952217328）。
+- `kind` は SQLSTATE と SQLCODE を変えません（下記）。どのドライバーでも OpenESQL の規則です。
+- ODBC を通した Oracle は範囲外で、欠けているのではありません。ページはそれを認めていますが、Oracle には Pro\*COBOL（`sql = "oracle"`）があります。
+
+`CONNECT` の書き方（bcj1764777205979、HRDBRHESQL07）：
+
+| 書き方 | ドライバーが受け取るもの |
+| --- | --- |
+| 1 `CONNECT TO ds [AS name] USER u[.p]` | DSN `ds`、ユーザー `u`、パスワード `p` |
+| 2 `CONNECT u IDENTIFIED BY p [AT name] [USING ds]` | 同じ |
+| 3 `CONNECT WITH PROMPT` | 拒否 |
+| 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | 切断 |
+| 5 `CONNECT DSN conn`、6 `CONNECT USING conn [AS name]` | テキスト `conn` を ODBC の接続文字列として |
+
+- 書き方 1、2、6 にも書ける `WITH PROMPT` は、どの書き方でも拒否します。ドライバー マネージャーがダイアログを開くからです。`WITH NO PROMPT` はダイアログを求めないので受け付けます。
+- `CONNECT RESET` は、ページが `name` に挙げる `CURRENT`、`DEFAULT`、`ALL` を受け付けます。ページには「指定した接続をリセット (切断) します」とありますが、ほかの名前は拒否します。
+- `RETURNING :out` はドライバーが返す接続文字列を受け取ります。
+- OS 認証（ユーザーが `/` 1 つでパスワードが空白か省略、またはユーザーがまったくない）は「Oracle、DB2、または SQL Server を使用している場合」にだけ書かれています。`kind = "postgresql"` か `"mysql"` では拒否します。
+- このとき `[database]` の `connect` は既定のデータ ソースです。データ ソースのない `CONNECT` と `INIT` に使います。
+- データベースがあれば `INIT` を受け付けます。開始時の接続に失敗すると SQLCODE -1、「自動接続エラー」です（hqm1742952528237、HRDBRHESQL17）。そのときの SQLSTATE はどのページにもないため、`INIT` の失敗のあとで SQLSTATE を読むプログラムは拒否します。
+- OpenESQL 自身のエラー（12.0 のメッセージの hqm1742952528237）：-19701 と -19702 は存在しない接続、-19703 は接続を確立できなかったこと、-19707 は名前の重複です。
+
+SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
+
+- SQLSTATE はドライバーが返す値です。クラス `01` は警告で SQLCODE は 1、`IM` 以外のほかのクラスはエラーで SQLCODE は -10000 です（12.0 のメッセージの fne1742952527671、11.0 の HRDBRHESQL16、Server Express 5.1 WP2 の rhesql16）。
+- SQLCODE のページには「データベース提供の SQLCODE 値」とありますが、ODBC のエラーに対して挙げる値は -10000 と `SQLError` の最初のメッセージだけです（hqm1742952528237。8.0 以降の HRDBRHESQL17）。そのためドライバーのエラーは -10000 です。
+- 取得する行がもうないときは 100 と `02000` で、上のクラスの規則の例外です。`FETCH`（HRDBRHESQL0I。12.0 の wyi1742952484157）と `GET NEXT RESULT SET`（GUID-B5756FC8）です。
+- `ANSI92ENTRY`、`CHECKDUPCURSOR`、`CHECKSINGLETON` は SQLCODE、SQLSTATE、SQLWARN の設定に「影響することがあります」（hqm1742952528237）。その影響は [文の結果を変えるオプション](#文の結果を変えるオプション) と [OpenESQL が Db2 と異なる点](#openesql-が-db2-と異なる点) のとおりで、そこで拒否するものはデータベースがあっても拒否します。
+- メッセージは回答のときと同じく `SQLERRMC`（70 バイト）と `MFSQLMESSAGETEXT` に入ります（BKDBDBESQLS015）。そのあと `ERRORMAP` が適用されます（rzl1742952189757）。
+- 拒否するもの：クラス `IM`（どのページもその SQLCODE を挙げていないため）。`SQLERRD(1)` か `SQLERRD(2)`、"SQL server error number" と "SQL server severity"（12.0 の iaf1742952518103、Server Express 5.1 WP2 の rhesql15）を読むプログラム（ODBC の診断情報の何が入るかをどのページも述べていないため）。
+
+ホスト変数：
+
+- 出力は HRDBRHESQL13（12.0 の uie1742952528511）の表のとおり、ODBC の型から COBOL の項目へ：
+  - `SQL_CHAR(n)` と `SQL_VARCHAR(n)` は `PIC X(n)`、`SQL_NCHAR(n)` と `SQL_NVARCHAR(n)` は `PIC X(n)` か `PIC N(n)`。
+  - `SQL_LONGVARCHAR` は `PIC X(max)` か `SQL TYPE LONG-VARCHAR(max)`、`SQL_NTEXT` は `PIC X(max)` か `PIC N(max)`。
+  - `SQL_DECIMAL(p,s)` と `SQL_NUMERIC(p,s)` は `PIC S9(p-s)V9(s) COMP-3`。符号なしパック 10 進は拒否します：「OpenESQL では、符号なしパック 10 進ホスト変数の使用はサポートされません」。
+  - `SQL_SMALLINT`、`SQL_BIT`、`SQL_TINYINT` は `PIC S9(4) COMP-5`、`SQL_INTEGER` は `PIC S9(9) COMP-5`、`SQL_BIGINT` は `PIC S9(18) COMP-3`。
+  - `SQL_REAL` は `COMP-1`、`SQL_FLOAT` と `SQL_DOUBLE` は `COMP-2`。
+  - `SQL_BINARY(n)`、`SQL_VARBINARY(n)`、`SQL_LONGVARBINARY` は `SQL TYPE BINARY(n)`、`VARBINARY(n)`、`LONG-VARBINARY(max)`。
+  - `SQL_DATE` と `SQL_TYPE_DATE` は `PIC X(10)` か `SQL TYPE DATE`、yyyy-mm-dd。
+  - `SQL_TIME`、`SQL_TYPE_TIME`、`SQL_SS_TIME2` は `PIC X(8)`、`SQL TYPE TIME` か `SQL TYPE TIME-RECORD`、hh:mm:ss。
+  - `SQL_TIMESTAMP` と `SQL_TYPE_TIMESTAMP` は `PIC X(29)`、`SQL TYPE TIMESTAMP` か `SQL TYPE TIMESTAMP-RECORD`。
+  - `SQL_SS_TIMESTAMPOFFSET` は `PIC X(34)`、オフセット +/-hh:mm 付き。
+  - `PIC X` の形には [日付と時刻](#日付と時刻) のオプションが当たります。
+- 入力、COBOL の項目から SQL の型へは、"COBOL to SQL Data Type Mapping"（12.0 の djy1742952468182）とそれが挙げる SQL Data Types のページ（vup1742952488715）に従います。
+
+プロシージャを何が実行するか（Pro\*COBOL の `plsql` と同じ）：
+
+- `"database"`：データベースが、`CALL` か `EXECSP` を通して。
+- `"interpreter"`：Cobaltite の T-SQL インタプリタ。`"sqlserver:2022"` のようなバージョン付きの kind だけです。
+- `"mock"`：ファイルの回答。
+- このキーの名前は T-SQL インタプリタと一緒に決めます。
+
+どのデータベースで確かめるか：
+
+- PostgreSQL と psqlODBC、unixODBC：オープンなのでビルド マシンで動かせます。最初です。11.0 の `WHERECURRENT` のページはソースのコメントに「Windows 環境にのみ該当」とありますが、ページには表示されません。12.0 のページ（hff1742952527287）にはありません。
+- SQL Server、Microsoft の Linux 用コンテナーとその ODBC ドライバー：T-SQL と SQL Server の規則のため。
+- Db2 Community Edition：あとで。
+- Java への翻訳は Pro\*COBOL と同じく各データベースの JDBC ドライバーを使い、クロスチェックのテストで Rust 側と同じに保ちます。OpenESQL 自身の JVM の経路 `DBMAN=JDBC` は拒否のままです。
 
 ## 動的 SQL を見つける
 

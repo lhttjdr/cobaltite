@@ -1190,7 +1190,7 @@ impl<'a> Machine<'a> {
             if self.forgetting[self.current.program].contains(&undefined::at(position)) {
                 self.undefined.clear();
             } else {
-                self.check_all(&undefined::uses(operation))?;
+                self.check_all(&undefined::used(operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
             }
         }
         self.check_known_in(operation)?;
