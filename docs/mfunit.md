@@ -1,5 +1,9 @@
 # Unit tests of Micro Focus: `cobaltite test`
 
+How `cobaltite test` runs the unit tests of Micro Focus (MFUnit).
+
+Related: [coverage](coverage.md) · [json](json.md) · [input](input.md) · [all docs](README.md)
+
 `cobaltite test` runs the test cases of the Micro Focus Unit Testing Framework (MFUnit) with the
 interpreter, as `mfurun` runs them in Visual COBOL and Enterprise Developer. Its rules are from the
 pages of Visual COBOL 11.0 (Japanese), which those of 5.0 to 10.0 and of Enterprise Developer 5.0 to

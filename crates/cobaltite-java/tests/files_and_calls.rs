@@ -557,11 +557,14 @@ fn undefined_rest_of_area() {
         ("UADD", "ADD G2 TO N. DISPLAY 'NO'."),
         ("UIF", "IF R(1:1) = 'A' AND G2 = 0 DISPLAY 'NO' END-IF."),
         ("UWRITE", "MOVE 6 TO L. REWRITE R. DISPLAY 'NO'."),
+        ("USHORT", "MOVE G TO S W. DISPLAY 'NO'."),
         // Something is put there first, or only the record is used.
         ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
         ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),
         ("DWRITE", "MOVE 3 TO L. REWRITE R. DISPLAY S. READ F. DISPLAY S L R."),
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
+        // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
+        ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
         // A statement which is not followed forgets what is undefined.
         ("DACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
         ("DSTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),

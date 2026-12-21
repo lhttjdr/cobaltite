@@ -1,6 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 9）
+# 图导出：控制流与数据流的 JSON lines（格式 10）
 
-状态：格式 9，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+`cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
+
+相关：[ai-loop](ai-loop.md) · [json](json.md) · [performance](performance.md) · [文档目录](README.md#文档目录)
+
+状态：格式 10（2026-12-21 的格式 9 加上 IBM MQ 的调用，2026-12-22），2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -133,7 +137,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program` |
+| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
 | `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
 | `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
@@ -141,7 +145,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
 | `Copybook` | COPY 语句所指的 copybook | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有按原文写的 `name` 和 `library` |
-| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程 | `name`、`kind`（`unit-test`、`dli`、`oracle`） |
+| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`），`mq` 时有 `page`（IBM MQ 参考的页面） |
 | `Container` | CICS 容器 | `channel`、`name` |
 | `Transaction` | CICS 事务 | `name` |
 
@@ -158,7 +162,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `HAS_PART` | DataItem | DataItem | `order` | 程序 |
 | `REDEFINES` | DataItem | DataItem | | 程序 |
 | `OVERLAPS` | DataItem | DataItem | | 程序 |
-| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit` | 程序 |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`（[IBM MQ](#ibm-mq)） | 程序 |
 | `REACHES` | Statement | Statement | `item`（数据项的 ID） | 程序 |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
@@ -215,7 +219,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 ## 数据流
 
 - `USES` 把每个语句连到它读或写的每个数据项，取自使用分析的结果（`Program::uses`）：
-  - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能读也可能写它）；
+  - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能读也可能写它），但 IBM MQ 的调用给出参数方向时按方向（[IBM MQ](#ibm-mq)）；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的键）带 `implicit: true`；
@@ -260,6 +264,25 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - RETURN TRANSID 和 START 是对 `Transaction` 的 `STARTS`；
   - 项目的 `[cics.transactions]` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序（在 links 单元里；表里写了但不在任何单元的程序是 `found: false` 的 `Program`）。
 
+### IBM MQ
+
+MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 kind 为 `mq` 的 `Routine`，而不是缺失的程序。调用的页面给出参数时，每个实参按参数的方向使用。
+
+- COBOL 程序用普通的 `CALL 'MQxxx'` 和 IBM MQ 的 copybook（CMQV 等）调用 IBM MQ，没有预编译器（IBM MQ 9.4 q023750_、q023730_）。调用按字面量名字识别，或按数据项只能取的那一个名字识别。
+- 已知的名字是 IBM MQ 参考的某个页面称为调用的那些：MQCONN、MQCONNX、MQDISC、MQOPEN、MQCLOSE、MQGET、MQSUB、MQCB（9.1 q101740_），MQBEGIN、MQBUFMH、MQCRTMH、MQMHBUF（9.3 q101710_），MQPUT 和 MQPUT1（9.3 q097780_）。其他名字照旧是程序调用。
+- 参数，取自 COBOL 调用形式和每个参数的 `Type: ... - input` 行：
+
+  | 调用 | 页面 | 参数（方向） |
+  |---|---|---|
+  | MQCLOSE | 9.1 q101740_ | Hconn（input）、Hobj（input/output）、Options（input）、CompCode（output）、Reason（output） |
+  | MQBUFMH | 9.3 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength、CompCode、Reason（output） |
+
+- 对这些调用，按引用传递的实参的 `USES` 边的 `access` 取自方向（input 为 `read`，output 为 `write`，input/output 为 `update`），并带 `mq_parameters`（参数名）。`REACHES` 也照此：MQOPEN 可能设置的句柄到达读它的 MQCLOSE；之前调用的 CompCode 不到达 MQCLOSE，因为 MQCLOSE 只写它。调用仍可能失败而保留输出原样，所以它不结束之前的写。
+- 其他调用在读到其参数页面之前，保持普通 CALL BY REFERENCE 的 `update`（查找记录：[evidence.md](evidence.md#ibm-mq-calls)）。
+- 实参比参数多或少，或有 OMITTED 时，语句带 `unknown: ["mq-arguments"]`，实参保持 `update`。
+- 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。MQOD 的各字段尚未区分。
+- 项目里与调用同名的程序是 `CALLS` 的目标，与其他例程相同。改变的只有 `CALLS`：每个单元在不看项目其余部分的情况下分析，所以语句仍带 `mqi`，`USES` 和 `REACHES` 仍按 MQI 的方向。
+
 ## 未知
 
 分析不知道的地方明确标出，不猜。
@@ -270,8 +293,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量、表达式或无法理解（字面量字符串按静态 SQL 分析）；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `alter`：ALTER 了未知的过程；
-  - `not-found`：被调程序不在项目里的 CALL。
-  本应生成的边不输出。
+  - `not-found`：被调程序不在项目里的 CALL；
+  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
+  本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
@@ -787,6 +811,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 两个程序用同一个文件；
   - 带主变量的 EXEC SQL SELECT、INSERT、UPDATE、DELETE；
   - 带 COMMAREA 的 CICS LINK；
+  - IBM MQ：MQOPEN 和 MQCLOSE，实参太少的 MQCLOSE，不是 MQI 调用的名字；
   - PUT 与 GET CONTAINER；
   - RETURN TRANSID；
 - 未知：CALL 数据项、ASSIGN 到数据项、主变量的 EXECUTE IMMEDIATE；

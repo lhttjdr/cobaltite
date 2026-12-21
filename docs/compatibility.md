@@ -2,6 +2,10 @@
 
 English · [简体中文](zh/compatibility.md) · [日本語](ja/compatibility.md)
 
+Which dialects, versions and features are supported, with the source of each cell.
+
+Related: [compatibility-notes](compatibility-notes.md) · [dialect-versions](dialect-versions.md) · [dialect-history](dialect-history.md) · [evidence](evidence.md) · [all docs](README.md)
+
 State of 13 December 2026. The [README](../README.md) has a summary.
 
 | Sign | Meaning |
@@ -35,15 +39,16 @@ text which the grammar does not know is skipped and reported. How old each versi
 | Dialect | Version (name) | Syntax after | Strict mode | Reserved words | Layouts | Compared | Reference |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **IBM** | | | | | | | |
-| Enterprise COBOL for z/OS | 3.x, 4.1 | nothing | ◐ | ◐ | ◐ | – | ✘ |
+| Enterprise COBOL for z/OS | 3.x, 4.1 | nothing | ◐ | ◐ | ◐ | – | ◐ the language references of [3.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr10.pdf) (SC27-1408-01), [3.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr30.pdf) (SC27-1408-03) and [4.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr40.pdf) (SC23-8528-00); none of 3.1 and 3.3, no programming guide |
 | `IBM` | 4.2 (`IBM:4.2`) | manual | ✔ | ✔ | ✔ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
 | | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | – | ✘, only the [migration guide of 6.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf) |
 | | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf), [6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf), [6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf), [6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ¹ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
 | | 6.5 | nothing | ◐ | ◐ | ◐ | – | ✘ |
+| COBOL for OS/390 & VM, COBOL for VSE/ESA | 2.2; 1.1 | nothing | ◐ | ◐ | ◐ | – | ✔ OS/390 & VM 2.2: [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igylr205.pdf) (SC26-9046-04), [programming guide](https://publibfp.dhe.ibm.com/epubs/pdf/igypg205.pdf) (SC26-9049-05), [migration guide](https://publibfp.dhe.ibm.com/epubs/pdf/igymg202.pdf) (SC28-1939-02); VSE/ESA 1.1: [language reference](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268073.pdf) (SC26-8073-02), [programming guide](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268072.pdf) (SC26-8072-02) |
 | ILE COBOL | IBM i 7.3 | manual | ✔ | ✔ | ✘ | – | ✔ [language reference](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
-| OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
+| OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ◐ OS/VS COBOL: [IBM VS COBOL for OS/VS 2.4](https://mirrorservice.org/sites/www.bitsavers.org/pdf/ibm/370/OS_VS/cobol/GC26-3857-3_IBM_VS_COBOL_for_OS_VS_Rel_2.4_Aug83.pdf) (GC26-3857-3, 1983, scanned); none of VS COBOL II |
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of LEVEL II COBOL (level 1; 1984 and 1985), the reserved words of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0 (COBOL 3.2), and pages of it: see [reference](../reference/README.md) |
 | `MF` | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
@@ -1515,6 +1520,9 @@ for IBM, and stays as it was for GnuCOBOL (`kept`).
 - The exception are line-sequential files, where it is
   spaces ("Reading records from line-sequential files" in the Programming Guide of 6.4), as for all
   compilers here.
+- No IBM manual says what the bytes hold: all which speak of them call them undefined, from OS/VS COBOL
+  of 1983 to Enterprise COBOL 6.4. The search is in [evidence.md](evidence.md#ibm-rest-of-area), and
+  the error message names it.
 
 This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefined.rs` has these rules):
 
@@ -1522,6 +1530,10 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   programs end the program with the same error when a statement uses such bytes before something was put
   there: `MOVE`, `DISPLAY`, comparisons, computing, subscripts and reference modification, and the part of
   the record which `WRITE` and `REWRITE` write.
+- A `MOVE` of characters to items which are not `JUSTIFIED` uses only as many characters as the
+  longest receiving item has, as the rest is truncated on the right ("Elementary moves", p. 403, and
+  "Group moves", p. 405, of the Language Reference of 6.4). So a `MOVE` of the whole record to a
+  shorter item is no error.
 - That can only be told while all which changes the memory is
   seen, so it is forgotten at the start of the other statements, such as `ACCEPT`, `STRING` and `INSPECT`,
   and at `CALL` and the like.
@@ -4157,12 +4169,12 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   give an error, which is not followed here; `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), which
   make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
   happens to a shorter record or at the end of the file. Object COBOL 4.1 adds only that the files are line sequential and longer records are cut (`SYSIN`, which they replaced).
-- `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, HRLHLPDF603S005):
+- `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, in Japanese; HRLHLPDF603S005 of Enterprise Developer 2.1, in English, quoted below, and of Visual COBOL 8.0, in Japanese):
   the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
   results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1" (table 24 of its Migration Guide of 6.4), with the other
   two those of 31 digits, as `ARITH(EXTEND)`. Micro Focus stops cutting them as the mainframe does where they have
   more than 18 digits before or after the point, and in floating point, so such expressions are refused with these.
-  `ARITHMETIC"OSVS"` is refused, as "the rules differ slightly for each version of COBOL", and those of OS/VS COBOL are not in the manuals here: cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 only says "truncate according to the rules of OS/VS COBOL", and the Migration Guide of Enterprise COBOL 6.4 tells only that `ON SIZE ERROR` of `MULTIPLY` and `DIVIDE` counted for intermediate results too.
+  `ARITHMETIC"OSVS"` is still refused, but no longer for want of a manual: nothing implements the rules yet. HRLHLPDF603S005 of Enterprise Developer 2.1 says that the rules, "which are slightly different for each version of COBOL, are documented in appendices of the IBM VS COBOL for OS/VS manual", and that manual is now here: IBM VS COBOL for OS/VS, Release 2.4, GC26-3857-3 (1983), Appendix D "Intermediate Results" (pp. 419 to 421) gives the integer and decimal places of each intermediate result and, in Figure 105, how they are cut to 30 digits at most. The text layer of the scan garbles Figure 105, so it has to be read from the page image. cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 only says "Truncate according to the rules of OS/VS COBOL", and the Migration Guide of Enterprise COBOL 6.4 adds only that `ON SIZE ERROR` of `MULTIPLY` and `DIVIDE` counted for intermediate results too.
 - `NOSEG` of Micro Focus (HRCDRHCDIR5V): all segment numbers count as 0, so no segment is independent, and an
   `ALTER` in one stays as it left it (`run.independent-segments = "as-left"`).
 - `TRACE` of Micro Focus (HRCDRHCDIR71): with `NOTRACE`, the default, `READY TRACE` and `RESET TRACE` do nothing.

@@ -1,6 +1,7 @@
 //! Pro*COBOL with an Oracle Database: each program in `tests/oracle` does the same with `run`
 //! and compiled, both with the database, and with `run` and the answers of `<name>.toml`
-//! instead of it; and that is `<name>.out`. `<name>.args` has more options. A program without
+//! instead of it; and that is `<name>.out`. `<name>.args` has more options, and `<name>.err` what
+//! `run` writes to standard error besides, if anything. A program without
 //! `<name>.toml` is of what only the database decides, and with answers it has to be refused.
 //! With `<name>.interpreter` the interpreter of PL/SQL executes the blocks beside the database
 //! too, `run` and compiled, and that is `<name>.out` as well. Translated to Java, each does the same
@@ -167,9 +168,13 @@ fn with_the_database_one(name: &str, work: &Path, options: &[String]) -> Vec<Str
         ("run with the interpreter of PL/SQL beside the database", interpreted_run.as_ref()),
         ("compiled with the interpreter of PL/SQL beside the database", interpreted_compiled.as_ref()),
     ];
+    // With `<name>.err` that is what `run` writes to standard error besides, such as the note of
+    // the rules which are only assumed; compiled programs write nothing there.
+    let notes = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.err"))).unwrap_or_default().replace("\r\n", "\n");
     for (how, o) in all.into_iter().filter_map(|(how, o)| Some((how, o?))) {
         let o = shown(o);
-        if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
+        let errors = if how.starts_with("compiled") { "" } else { notes.as_str() };
+        if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n{errors}") {
             wrong.push(format!("{name} {how}:\n{o}"));
         }
     }

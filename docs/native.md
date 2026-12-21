@@ -1,5 +1,9 @@
 # Compiling programs: how it works
 
+How `cobaltite compile` makes native programs with LLVM, for those who change it.
+
+Related: [java](java.md) · [compatibility](compatibility.md) · [todo](todo.md) · [all docs](README.md)
+
 `cobaltite compile` makes a native program of COBOL programs, with LLVM. What is supported is in
 [compatibility.md](compatibility.md#compiling-programs); what is still to do is in
 [todo.md](todo.md#compile-programs). This is for those who change `crates/cobaltite-llvm` and

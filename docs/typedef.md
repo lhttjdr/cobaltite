@@ -1,5 +1,9 @@
 # TYPEDEF and SAME AS
 
+How `TYPEDEF`, `TYPE` and `SAME AS` give an item copies of another.
+
+Related: [gnucobol-layout](gnucobol-layout.md) · [semantic-rules](semantic-rules.md) · [all docs](README.md)
+
 An item with `TYPE name`, `USAGE name` or `SAME AS name` gets copies of all that
 is in the other item. `typed` and `copy` in
 [build.rs](../crates/cobaltite-semantics/src/build.rs) make them, so everything after

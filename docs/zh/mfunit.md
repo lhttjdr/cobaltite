@@ -1,5 +1,9 @@
 # Micro Focus 的单元测试：`cobaltite test`
 
+`cobaltite test` 如何运行 Micro Focus 的单元测试（MFUnit）。
+
+相关：[coverage](coverage.md) · [json](json.md) · [input](input.md) · [文档目录](README.md#文档目录)
+
 `cobaltite test` 用解释器运行 Micro Focus Unit Testing Framework（MFUnit）的测试用例，就像 Visual COBOL
 和 Enterprise Developer 中的 `mfurun` 那样。规则来自 Visual COBOL 11.0 的页面（日文版），5.0 至 10.0 以及
 Enterprise Developer 5.0 至 11.0 的页面与之相同；另外还有教程 CBVCEL00_1100_NAUT 和

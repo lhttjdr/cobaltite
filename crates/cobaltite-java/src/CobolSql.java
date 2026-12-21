@@ -679,6 +679,8 @@ final class CobolSql {
         Place indicatorName;
         Place indicatorNameMax;
         Place indicatorNameLen;
+        /** `is_little`: the buffers of INTEGER (3) and the indicators are in the order of the bytes of the machine, with the lowest byte first if true (Pro*COBOL Programmer's Guide 10.2, 11-3; 26, GUID-55C667BD). */
+        boolean isLittle;
     }
 
     /** One host variable of `LobStatement`, with its `LobRole`. */
@@ -1074,6 +1076,7 @@ final class CobolSql {
             d.indicatorName = place(m.get("indicator_name"));
             d.indicatorNameMax = place(m.get("indicator_name_max"));
             d.indicatorNameLen = place(m.get("indicator_name_len"));
+            d.isLittle = bool(m.get("is_little"));
             return d;
         }
 
@@ -6424,7 +6427,7 @@ final class CobolSql {
                     long indAt = indAddr == 0 ? 0 : indAddr + (n - 1) * 4;
                     boolean isNull = false;
                     if (indAt != 0) {
-                        Place p = m.atNumberAddress(indAt, 4, wholeBinary(9), "the indicator of a bind variable");
+                        Place p = m.atNumberAddress(indAt, 4, machineBinary(9, d.isLittle), "the indicator of a bind variable");
                         isNull = sqldaValue(p).compareTo(BigInteger.valueOf(-1)) == 0;
                     }
                     String value;
@@ -6450,7 +6453,7 @@ final class CobolSql {
                                     case 8 -> digits = 18;
                                     default -> throw wrong("not supported: BNDDVLN(" + j + ") is " + len + " for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
                                 }
-                                Place p = m.atNumberAddress(at, size, wholeBinary(digits), what);
+                                Place p = m.atNumberAddress(at, size, machineBinary(digits, d.isLittle), what);
                                 yield CobolDescription.written(number(p));
                             }
                             default -> {
@@ -6541,7 +6544,7 @@ final class CobolSql {
                                 case 8 -> digits = 18;
                                 default -> throw wrong("not supported: SELDVLN(" + j + ") is " + len + " for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
                             }
-                            Place p = m.atNumberAddress(at, size, wholeBinary(digits), what);
+                            Place p = m.atNumberAddress(at, size, machineBinary(digits, d.isLittle), what);
                             give(what, p, value);
                         }
                         default -> {
@@ -6553,7 +6556,7 @@ final class CobolSql {
                 }
                 if (indAt != 0) {
                     long v = cell.is == CobolDescription.Cell.Is.NULL ? -1 : truncated == null ? 0 : truncated.longValue();
-                    Place p = m.atNumberAddress(indAt, 4, wholeBinary(9), "the indicator of " + what);
+                    Place p = m.atNumberAddress(indAt, 4, machineBinary(9, d.isLittle), "the indicator of " + what);
                     setPlace(p, whole(v));
                 } else if (cell.is == CobolDescription.Cell.Is.NULL) {
                     return false;
@@ -6693,6 +6696,11 @@ final class CobolSql {
 
         private static CobolDescription.Kind textKind() {
             return new CobolDescription.Kind(CobolDescription.Kind.Is.TEXT, null, null, false);
+        }
+
+        /** `Repr::Native`: a buffer of INTEGER (3) or an indicator of the SQLDA of Method 4, in the order of the bytes of the machine (`OracleSqlda::is_little`). */
+        private static CobolDescription.Kind machineBinary(int digits, boolean isLittle) {
+            return new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER, new CobolDescription.NumberKind("Native", null, isLittle, digits, 0, true, "Ascii"), null, false);
         }
 
         private static CobolDescription.Kind wholeBinary(int digits) {

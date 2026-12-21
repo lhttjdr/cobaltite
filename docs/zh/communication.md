@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/communication.md`](../communication.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
+`cobaltite run` 如何执行 COBOL 85 的通信模块（`CD`、`RECEIVE`、`SEND`）。
+
+相关：[input](input.md) · [cics](cics.md) · [semantic-rules](semantic-rules.md) · [文档目录](README.md#文档目录)
+
 带 `--dialect GC` 或 `--dialect ISO:1985` 的 `cobaltite run` 执行 COBOL 85 的通信模块：`CD` 条目、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE` 和 `ACCEPT ... MESSAGE COUNT`。这是规则 `run.communication`。
 
 - 后来的标准没有它。

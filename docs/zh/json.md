@@ -1,5 +1,9 @@
 # 机器可读输出（`--json`）
 
+`check`、`lint`、`run` 和 `test` 的 JSON 输出，供工具和 AI 代理使用。
+
+相关：[graph-export](graph-export.md) · [lint](lint.md) · [ai-loop](ai-loop.md) · [文档目录](README.md#文档目录)
+
 `cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json` 和 `cobaltite test --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
 
 测试在 `apps/cobaltite-cli/tests/json.rs`。

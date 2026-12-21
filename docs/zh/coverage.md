@@ -2,6 +2,10 @@
 
 [English](../coverage.md) · 简体中文 · [日本語](../ja/coverage.md)
 
+运行的语句、分支、条件和 MC/DC 覆盖率及其报告。
+
+相关：[mfunit](mfunit.md) · [json](json.md) · [ai-loop](ai-loop.md) · [文档目录](README.md#文档目录)
+
 `cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样（也可用 `COBALTITE_COVERAGE`）：语句（C0）、分支（C1）、条件（C2）和 MC/DC，在解释器和编译后的程序中都可以，并有报告（text、LCOV、JaCoCo XML、Cobertura、HTML）和合并；Java 由 JaCoCo 统计，`cobaltite coverage jacoco` 把它的报告映射到 COBOL 的行。
 
 ## 统计什么

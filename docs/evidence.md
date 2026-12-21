@@ -2,6 +2,10 @@
 
 English · [简体中文](zh/evidence.md) · [日本語](ja/evidence.md)
 
+Where manuals and pages were searched for, and what each place answered.
+
+Related: [compatibility](compatibility.md) · [compatibility-notes](compatibility-notes.md) · [todo](todo.md) · [all docs](README.md)
+
 Where the docs say that a page or a manual is not to be had, this file keeps the record of where it was looked for: the folders, mirrors and URLs tried, what they answered, and when. The conclusions are in [compatibility.md](compatibility.md) and [compatibility-notes.md](compatibility-notes.md); each section here is linked from the paragraph it belongs to.
 
 <a id="mf-pointer-dereferencing"></a>
@@ -449,6 +453,7 @@ What they leave open:
 - Nested programs: the Known Issues page refuses them, but Migration and Development, of the same version, tells how to move them to Pro\*COBOL 8.
 - What the Micro Focus run time does at an abnormal end without CSTOP: not stated. Oracle rolls back the transaction of a failed program (Pro\*COBOL 26ai, 3.5), but whether each path of Cobaltite (Rust with ODPI-C, Java with JDBC, the description) does so is not tested, so CSTOP is planned as refused until it is.
 
+<a id="plsql-number-arithmetic"></a>
 ## PL/SQL: the arithmetic of NUMBER and the errors of Oracle Database Free 23.26
 
 Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual tells. The interpreter follows the manual, and where the manual is silent the measurement; a case which the manual decides and Oracle does otherwise has `oracle = false` (crates/cobaltite-plsql/tests/cases/number.toml).
@@ -1345,3 +1350,125 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
   - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
   - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
 - **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column 72 with ANSI or after IRECLEN with VARIABLE.
+
+<a id="openesql-odbc"></a>
+
+## Micro Focus: OpenESQL through ODBC
+
+Searched on 2026-12-22 for [A database through ODBC](input.md#a-database-through-odbc): how OpenESQL finds the database, the forms of CONNECT, SQLCODE and SQLSTATE of errors of the driver, and the binding of host variables.
+
+- **Found, in `reference/micro-focus/visual-cobol-11.0-ja/`:** CONNECT (HRDBRHESQL07), SQL/COBOL データ型マッピング (HRDBRHESQL13), the SQLCA (HRDBRHESQL15), SQLSTATE 値 (HRDBRHESQL16), SQLCODE 値 (HRDBRHESQL17), DB, DBMAN, TARGETDB, ALLOWNULLCHAR, AUTOFETCH (HRDBRHSQLO0G, 0H, 12, 04, 07), WHERECURRENT (GUID-DC52546D), DBMAN ユース ケース (GUID-0CF47CF6), COBES0201 and COBES0208.
+- **Fetched on 2026-12-22 into `visual-cobol-11.0-ja/`**, from `https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>`: ODBC (GUID-59EAB9A1), ODBC ドライバーとデータ ソース名 (GUID-48A46C68), ODBC での OpenESQL の使用 (GUID-B2350B0D), データベース接続 of OpenESQL (GUID-CFEF4211) and of JDBC (GUID-0FF2CB36), and the two pages of the database file handler (GUID-40748F62, GUID-2B444A32), whose connection strings are for MFDBFH, not for `EXEC SQL`.
+- **Fetched into `visual-cobol-12.0-en/`** by `tools/mf-manuals/rocket.js` from the bundle `visualcobolvs_ug_120`: OpenESQL Preprocessor Options (lnp1742952472170), DBMAN Use Case Scenarios (hib1742952472498), Database Connections (nbj1742952474252), the ODBC subtree (ivi1742952477591, with SQL Error Mapping rzl1742952189757), COBOL Program Migration Support (xva1742952473999), Database Management Systems (txg1742951277566), and the pages of datetimes, fixed-length strings, cursors, stored procedures, data type mapping and known issues. CONNECT (bcj1764777205979), TARGETDB (qqt1742952490982) and the data type mappings (uie1742952528511) were there already.
+- **Fetched into `vcedmessages-12.0-en/`** from the bundle `vcedmessages_rg_120`, which the page OpenESQL Messages (npf1769159809345) of 12.0 points to: SQLSTATE Values (fne1742952527671) and SQLCODE Values (hqm1742952528237). Ten guessed names of that bundle (`visualcobol_msgs_120` and others) answered 404; its name was in the link of npf1769159809345.
+- **Fetched into `enterprise-developer-12.0-en/`** from `enterprisedevelopereclwin_ug_120`: DIALECT of HCOSS (tko1742951800123) and of HCOPG (ogr1742952786371), with the subtrees of HCOSS (fic1742951274375) and HCOPG (yst1742952179873).
+- **SQLCODE of an error of the driver.** The SQLSTATE page says -10000 for every class but `01` and `IM` in Server Express 5.1 WP2 (rhesql16), Visual COBOL 11.0 (HRDBRHESQL16) and the messages of 12.0 (fne1742952527671). The SQLCODE page says "database-provided SQLCODE values" from Visual COBOL 8.0 on (HRDBRHESQL17 of 3.0 to 7.0 lists the values without that sentence), but its only value for an error of ODBC is still -10000. No page gives the SQLCODE of class `IM`, nor says that the native error of ODBC goes to SQLCODE.
+- **The web** (2026-12-22): a search for the messages reference with "-10000" found the pages above on microfocus.com and docs.rocketsoftware.com, and a thread of the Rocket community, which is no manual.
+- **Not found:** a directive or an option which chooses the database; what `CONNECT WITH PROMPT` does without a dialog; what of the diagnostics of ODBC goes to `SQLERRD(1)` and `SQLERRD(2)` ("SQL server error number", "SQL server severity": iaf1742952518103 of 12.0, rhesql15 of Server Express 5.1 WP2); the SQLSTATE of a failed `INIT`; which `SELECT`s OpenESQL recognises with `NOALLOWSERVERSELECT`; OS authentication with databases other than Oracle, Db2 and SQL Server.
+- **Conflicts and gaps noted on review (2026-12-22):** `DB` is the ODBC DSN in HRDBRHSQLO0G, but GUID-CFEF4211 has `INIT` name the data source and `DB` the database. The 11.0 page of `WHERECURRENT` has "Windows only" in an HTML comment, not shown; hff1742952527287 of 12.0 has no such note. `DIALECT` is absent from the option list of Visual COBOL 12.0 (iog1742952486558), which is the only ground for "Visual COBOL has no such option".
+
+<a id="cics-ims-implementations"></a>
+## CICS and IMS: implementations and translator options
+
+**Searched on 2026-12-22 without result** (ledger T0071). No manual found gives ED's EXECDLI option, the layout of ED's DFHEIBLK, a character-set directive for BMS, ED counterparts of `SYSEIB` and `NOLENGTH`, or the encoding of the EIB in TXSeries. The conclusions are in [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+
+- Enterprise Developer 11.0, Japanese:
+  - the `CICSECM` option `EXECDLI` has no page of its own; HRCORHCPRE01 lists it, nothing more;
+  - no page gives the layout of ED's DFHEIBLK copybook;
+  - no BMS directive for the character set (none in the list of HRCORHBMSD01);
+  - no `CICSECM` counterpart of `SYSEIB` or `NOLENGTH` (none in HRCORHCPRE01).
+- TXSeries for Multiplatforms 8.2 (c_data_cnvrsn) and 10.1 (summary of data conversion; converting between EBCDIC and ASCII): IBM Docs returned only the index, nothing on the encoding or byte order of the EIB.
+- Web searches:
+  - `Enterprise Server MF_CHARSET EBCDIC CICS region CHARSET directive programs must match`: the same text in ED 2.3, 3.0 and 7.0, nothing specific to CICS;
+  - `Enterprise Developer CICS EBCDIC program DFHAID BMS mapset compile EBCDIC`: GUID-426871B3 and IBM's pages on CICS data conversion, nothing on the DFHAID values in ED.
+- IBM IMS manuals: none in `reference/`. The byte order of the PCB rests on its COMP declarations and is not cited separately.
+
+<a id="mq-opentp1-implementations"></a>
+## IBM MQ and OpenTP1: implementations and data
+
+**Searched on 2026-12-21 and 2026-12-22 without result** (ledger T0072). No Micro Focus page tells how a COBOL program calls MQ or gives MQ directives, and the IBM MQ page on encodings, q091390_, does not give MQENC_NATIVE for Micro Focus COBOL on Linux or AIX. The conclusions are in [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+
+- `reference/`, all vendors, grep for OpenTP1, MQSeries, WebSphere MQ, MQGET, MQCONN. Found only:
+  - Server Express 4.0 SP2 `thesmc13.htm` (a note on ESMAC trace);
+  - Object COBOL 4.1 `prwrit.htm` (SERIAL and thread_safe for "MQSeries Three Tier");
+  - the ED and Visual COBOL Japanese tables of contents (ES MQ listener, MQ-IMS bridge).
+- ibm.com/docs with curl: an "IBM notice: The page you requested cannot be displayed" page (bot block). The pages were read with a web fetch instead, so nothing was saved to `reference/`.
+- microfocus.com/documentation (the ES for .NET MQI page GUID-18144D1A-374C-4262-B077-9A03BDEC62D0 of ED 5.0, and the ACUCOBOL page): 403. dl.microfocus.com redirects to a 403. The ACUCOBOL page was read from the Wayback Machine (id_, 2024).
+- IBM MQ 9.4 "Preparing COBOL programs in Linux" by its topic URL returned only the table of contents, so the 9.2 page q028500_ was used.
+- MQENC_NATIVE for Micro Focus COBOL on Linux and AIX: not on q091390_. Still open.
+- Whether CSQUCVX and crtmqcvx accept COBOL: only C is documented (a search result; the page was not opened).
+- ISO/IEC 1989:2014 sample: no text on the communication facility (it is only a sample).
+- Downloads: none. `reference/hitachi/3000-3-d55-a0.pdf` was saved by T0066 and is registered by T0106.
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## Licences: the NIST COBOL 85 test suite and the built-in copybooks
+
+Searched on 2026-12-22 (ledger T0111). This is a record of what the sources say, not legal advice.
+
+**The NIST COBOL 85 test suite (CCVS85, `newcob.val`) is not a work of the US Government, and no licence for it was found.** NIST names the National Computing Centre (UK) as its author, the programs themselves print "COPY - NOT FOR DISTRIBUTION", and nobody who distributes it states terms. So no program of the suite is in the repository. The tests read `NC215A.CBL` and `SQ101M.CBL` from the suite at test time, as GnuCOBOL and GCC do (`nist_programs_match_java` in `crates/cobaltite-cobol/tests/golden.rs`); `crates/cobaltite-cobol/tests/licence.rs` checks that none is in the test data.
+
+- NIST, "COBOL Test Suites", `http://www.itl.nist.gov/div897/ctg/cobol_form.htm` (Wayback captures from 1997-06-16 to 2023-05-31): "The COBOL85 test suite is a product of the National Computing Centre, UK." The page gives no licence and no copyright statement. In 1997 it asked for a name, e-mail address and organisation before the download. From 1999 to 2023 it linked `newcob.val.Z` (4417 KB, 5/27/99) directly. On 2026-12-22 the page and `suites/newcob.val.Z` redirect to `https://www.nist.gov/itl`.
+- 17 U.S.C. 101 and 105 (law.cornell.edu): "Copyright protection under this title is not available for any work of the United States Government". Such a work is one "prepared by an officer or employee of the United States Government as part of that person's official duties". The National Computing Centre was neither.
+- NIST, "Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications" (updated 2026-11-05): "The software developed by NIST employees is not subject to copyright protection within the United States"; "Some works published by NIST may have been written by third parties and may be subject to copyright protection."
+- NTIS record PB89151310, "COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)", 1986: the corporate authors are the National Computing Centre Ltd., Manchester, and the Office of Software Development and Information Technology, Falls Church (GSA). The suite itself was sold on tape as PB89-151260. The record gives no terms.
+- The suite as GnuCOBOL mirrors it (`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`, `newcob.val` of 2016-04-22, header "CCVS85 VERSION 4.0 01 OCT 1992"):
+  - The heading lines of the programs say "CCVS85 4.2 COPY - NOT FOR DISTRIBUTION" (three FILLERs of `CCVS-H-2A`), "FOR OFFICIAL USE ONLY" and "COPYRIGHT 1985" (some say "COPYRIGHT 1985,1986"). `NC215A.CBL` (lines 146 to 171) and `SQ101M.CBL` (lines 357 to 380) have the same lines.
+  - The communication and debug programs say "CCVS74 NCC COPY, NOT FOR DISTRIBUTION.".
+  - No line names a holder of the copyright, and none gives a licence.
+- GnuCOBOL 3.2 does not ship the suite. `tests/cobol85/README` and `Makefile.am` download it from `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` or `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`. The source package `gnucobol3` 3.2-4 of Debian (sources.debian.org) also has no `newcob.val` in `tests/cobol85`.
+- GCC mailing lists:
+  - Tim Josling, 2003-05-06, gcc list: "While they have given permission to use the suite freely, it is not public domain, nor copyright FSF." Geoff Keating's answer: "It would depend on the exact license."
+  - James K. Lowden, 2025-02-04, gcc-patches, "Re: The COBOL front end, in 8 notes + toplevel patch": "The code has neither license nor copyright notice." He also says that the CCVS user guide bears "Copyright 1993 The National Computing Centre Limited All rights reserved" and that "CCVS funding came from the US government".
+  - Richard Biener, quoted by Simon Sobisch, 2025-04-07: a harness "plus a contrib/download_cobol_nist script that downloads the NIST file". In other words, download at test time, not a copy in the tree.
+- Koopa (`../koopa`, the BSD licence of 2009). `README.md` says: "a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site." `testsuite/cobol85/README.txt` says: "I am unsure of the license, but it seems to be in the public domain." Cobaltite's NIST tests read the suite from this folder at test time.
+- NIST VPL notice of 1997-10-17 (`vpl/newvplnotice.htm`, Wayback): "All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing." This covers material that ITL itself developed, so it does not cover CCVS85, which NIST names as a product of the NCC.
+- Who holds the rights now is not known. The commercial part of the National Computing Centre became NCC Group in 1999. The rest went into administration, and a new company took the name The National Computing Centre Limited (Companies House 04225835) and bought its assets. No source says who holds the copyright of CCVS85.
+
+Not found:
+
+- A licence, a permission or a public-domain statement from NIST, NTIS, the National Computing Centre or its successors. The CCVS85 User Guide itself (NTIS PB89151310) was not available online; a web search for it found nothing.
+- The pages around `cobol_form.htm` on the Wayback Machine (`vpl/intro.htm`, `vpl/language.htm`, `vpl/vplnotic.htm`) say nothing about the terms of the COBOL suite. `language.htm` only says that a copy "can be downloaded".
+
+**Of the 43 built-in copybooks, 6 are Cobaltite's own text, 1 is under the Apache License 2.0, and 36 reproduce declarations which the vendors print. For those 36 no licence was found.** The header of each file says where it comes from (`crates/cobaltite-copybooks/builtin`).
+
+- Own text, written from facts. The manual has the names; the order and values were worked out from other pages:
+  - `cics/DFHAID.cpy` and `cics/DFHBMSCA.cpy`: names from CICS TS; values from the 3270 Data Stream Programmer's Reference.
+  - `le/CEEIGZCT.cpy` and `le/IGZIGZCT.cpy`: condition tokens computed from the numbers in Language Environment Run-Time Messages (SA22-7566) and the format in the Programming Guide (SA22-7561).
+  - `mfunit/mfunit.cpy` and `mfunit/mfunit_prototypes.cpy`: written after the Visual COBOL 11.0 pages named in their headers.
+  - Nothing found stands in the way of publishing these six under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment) and the Micro Focus pages; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
+- Apache License 2.0: `mq/CMQV.cpy`, the values of `mq-mqi-nodejs` (`lib/mqidefs_*.js`, "Copyright (c) IBM Corporation 1993,2026").
+  - The terms are met: a copy of the licence (`builtin/mq/LICENSE-APACHE`), the copyright line, and the statement "Changed: turned into COBOL, and without the constants for PCF".
+  - The repository has no `NOTICE` file (GitHub API, 2026-12-22), so section 4(d) does not apply.
+  - The crate's `license` field says `BSD-3-Clause AND Apache-2.0` because of this file (`crates/cobaltite-copybooks/tests/licence.rs` checks it).
+- Reproduced from a vendor's printed declaration ("As in …", "Written after figure …"):
+  - `oracle/` (5): figures 8-2 and 8-3 of the Pro\*COBOL Developer's Guide. Its front matter (Programmer's Guide 23) says: "Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means."
+  - `db2/` (2): "The included SQLCA" and "The included SQLDA" of the Db2 for z/OS SQL Reference.
+  - `hirdb/` (5): appendices A.2, B.2 and E.2 of the HiRDB Version 10 UAP Development Guide.
+  - `openesql/SQLCA.cpy`: page HRDBRHESQL15 of Visual COBOL 11.0.
+  - `dialog-character/` (2): section 10.1.1.4 of the Dialog System manual of Net Express 3.0.
+  - `dialog/DS-CNTRL.MF`: the data items of Micro Focus's own `ds-cntrl.mf` (Dialog System 2), as expanded in a student's listing posted to a COBOL newsgroup (`reference/README.md`, `ds-cntrl-listing.html`). The file has the same names, pictures, values and order as that listing; the comment lines are Cobaltite's.
+  - `mq/` (14, all but `CMQV.cpy`): the COBOL declarations of MQDLH, MQGMO, MQMD, MQOD, MQPMO, MQTM and MQTMC2 in the IBM MQ Application Programming Reference.
+  - `xopen/` (6): TPINTRO and TXINTRO of the X/Open XATMI and TX specifications.
+  - None of the manuals whose terms were read grants a right to copy or redistribute its declarations (see below). Whether record layouts that a program must match for interoperability can be protected at all is a legal question; the manuals do not answer it, and this search cannot.
+
+Not found:
+
+- A licence or permission for the declarations printed by Oracle, IBM, Hitachi, Micro Focus (Rocket Software) or The Open Group. The terms that were read:
+  - Oracle: the front matter of the Pro\*COBOL Programmer's Guide 23 (quoted above) and of the Pro\*COBOL Supplement 1.8 (A42524-1): "provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law".
+  - IBM: CICS TS 5.3 Application Programming Reference SC34-7402-00 has "© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.", and no permission to reproduce.
+  - Micro Focus: the Net Express 3.0 pages in `reference/micro-focus/net-express-3.0` say: "Copyright © 1998 Micro Focus Limited. All rights reserved."
+  - Not read for their terms: the HiRDB UAP Development Guide and the X/Open specifications. Neither is in `reference/`.
+
+<a id="ibm-mq-calls"></a>
+
+## IBM MQ: the pages of the MQI calls
+
+Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T0114). The parameters of two calls were read; those of the others are still open.
+
+- **ibm.com/docs, 2026-12-22:** the pages answer a download with HTTP 403 (an "IBM notice" page), as for T0072. The pages themselves were not saved there.
+- **Wayback Machine, 2026-12-22:** its index of `www.ibm.com/docs/en/ibm-mq/9.x` holds few pages of the MQI calls.
+  - Read: "MQCLOSE - Close object" (9.1, q101740_) and "MQBUFMH - Convert buffer into message handle" (9.3, q101710_), each with its COBOL invocation and the type and direction of each parameter. Saved, as the archive returned them, in `reference/ibm-mq/` (`mq-9.1-q101740_-mqclose.html`, `mq-9.3-q101710_-mqbufmh.html`).
+  - Not in the archive under the topic names tried: MQBACK, MQBEGIN, MQCB, MQCMIT, MQCONN, MQCONNX, MQCRTMH, MQCTL, MQDISC, MQDLTMH, MQDLTMP. MQGET, MQINQ, MQOPEN, MQPUT, MQPUT1, MQSET, MQSTAT, MQSUB and MQSUBRQ were not reached.
+  - The old Knowledge Center URLs (`support/knowledgecenter/SSFKSJ_9.1.0/com.ibm.mq.ref.dev.doc/`) have four pages in the archive, none of them a call.
+- **Names of calls:** q101740_ names MQOPEN, MQSUB, MQCONN, MQCONNX, MQDISC, MQGET and MQCB calls; q101710_ names MQCRTMH, MQMHBUF and MQBEGIN; q097780_ (MQMDE, 9.3, read for T0072) names MQPUT, MQPUT1 and MQGET.
+- **Still open:** the parameters of every call but MQCLOSE and MQBUFMH, and the layout of MQOD (where ObjectName is), which would tell the queue name apart from the rest of the object descriptor.
