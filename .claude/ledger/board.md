@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 42/51 merged, 4 active, 1 blocked | 88% of 101.39999999999999 h | 30.5 | 12.1 h | see 进度 | 0 without estimate |
+| High priority | 46/51 merged, 0 active, 1 blocked | 88% of 101.39999999999999 h | 30.5 | 12.1 h | see 进度 | 0 without estimate |
 | Medium priority | 2/26 merged, 0 active, 2 blocked | 15% of 22.2 h | 1.5 | 18.8 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -16,10 +16,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | ready-to-merge | 100% | T0036, T0165, T0167 |
-| [T0122](tasks/T0122-cobsql-implementation.md) | MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests | procobol-engineer | high | ready-to-merge | 100% | T0070, T0123, T0119, T0167, T0169 |
-| [T0174](tasks/T0174-eib-to-external-and-invoke.md) | CICS: EIB (or a part) passed to a routine outside the run or to an INVOKEd method is not checked | runtime-engineer | high | ready-to-merge | 100% | T0171 |
-| [T0175](tasks/T0175-utf8-byte-columns-impl.md) | UTF-8 sources in MF/IBM/GC: count columns in bytes (implementation of T0172) | runtime-engineer | high | ready-to-merge | 100% | T0169 |
 | [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | blocked | 20% | T0102 |
 | [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | planned | 0% | T0119, T0171, T0174 |
 | [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | planned | 0% | T0122 |
@@ -45,6 +41,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0072](tasks/done/T0072-mq-opentp1-mcs-implementations.md) | IBM MQ, OpenTP1 and the communication module: dialects, implementations, data (research) | manual-researcher | high | merged | 100% |  |
 | [T0100](tasks/done/T0100-cics-rr-pdf.md) | reference/ibm: CICS TS 5.3 Recovery and Restart Guide (SC34-7424-00) cited by T0058 | manual-researcher | high | merged | 100% |  |
 | [T0101](tasks/done/T0101-mf-2x-jvm-families.md) | MF 2.1–2.3: the remaining 18 JVM families (2.x images differ from 3.0, or other/no image) | grammar-engineer | high | merged | 100% | T0037 |
+| [T0102](tasks/done/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | merged | 100% | T0036, T0165, T0167 |
 | [T0104](tasks/done/T0104-mf-2x-wayback-store.md) | reference/: store the Wayback ED 2.1 images and the managed ED21–ED23 pages used by T0037 | manual-researcher | high | merged | 100% | T0100, T0106 |
 | [T0106](tasks/done/T0106-reference-registration.md) | reference/: README rows and SHA256SUMS lines for the PDFs saved by this round's research tasks | manual-researcher | high | merged | 100% |  |
 | [T0107](tasks/done/T0107-ibm-rest-of-area-research.md) | IBM: what the rest of the record area holds after READ (and after a READ of a shorter record) — research | manual-researcher | high | merged | 100% |  |
@@ -55,6 +52,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0114](tasks/done/T0114-mq-export.md) | MQ step 1: recognize MQI CALLs (CALL 'MQxxx' with CMQV copybooks) in CFG/DFD export | runtime-engineer | high | merged | 70% |  |
 | [T0119](tasks/done/T0119-cics-translator-options.md) | CICS translator options as directives: CBL XOPTS(...) and CICSECM(...) | runtime-engineer | high | merged | 100% |  |
 | [T0121](tasks/done/T0121-evidence-t0071-t0072.md) | evidence.md: the \"Searched without result\" records of T0071 and T0072 | docs-writer | high | merged | 100% |  |
+| [T0122](tasks/done/T0122-cobsql-implementation.md) | MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests | procobol-engineer | high | merged | 100% | T0070, T0123, T0119, T0167, T0169 |
 | [T0123](tasks/done/T0123-procobol-format-ireclen.md) | Pro*COBOL FORMAT and IRECLEN as decided; COMP5 refused | procobol-engineer | high | merged | 100% | T0069 |
 | [T0157](tasks/done/T0157-euc-kana-count-bytes.md) | EUC half-width katakana counts bytes (drop the T0123 refusal; check the MF fixed-format reader) | procobol-engineer | high | merged | 100% | T0123, T0154 |
 | [T0158](tasks/done/T0158-lsp-program-of.md) | LSP: index::program_of walks parents instead of searching the tree (quadratic) | runtime-engineer | high | merged | 100% | T0148 |
@@ -67,6 +65,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0170](tasks/done/T0170-statement-text-hyphen.md) | Graph follow-ups: statement text G- 1, Definitions id collisions across programs, stability wording, test gaps | runtime-engineer | high | merged | 100% | T0166 |
 | [T0171](tasks/done/T0171-eib-single-field-call-arg.md) | CICS: a single EIB field passed by CALL is refused although its read is already checked by name | runtime-engineer | high | merged | 100% | T0119 |
 | [T0172](tasks/done/T0172-utf8-byte-columns-mf-ibm.md) | MF/IBM/GC with UTF-8 sources: are columns bytes? (today Koopa widths, a line crossing 72 in bytes runs silently) | manual-researcher | high | merged | 100% | T0169 |
+| [T0174](tasks/done/T0174-eib-to-external-and-invoke.md) | CICS: EIB (or a part) passed to a routine outside the run or to an INVOKEd method is not checked | runtime-engineer | high | merged | 100% | T0171 |
+| [T0175](tasks/done/T0175-utf8-byte-columns-impl.md) | UTF-8 sources in MF/IBM/GC: count columns in bytes (implementation of T0172) | runtime-engineer | high | merged | 100% | T0169 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
