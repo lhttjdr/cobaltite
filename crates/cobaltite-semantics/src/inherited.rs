@@ -16,6 +16,7 @@
 
 use std::rc::Rc;
 
+use cobaltite_core::data::{Data, NodeName};
 use cobaltite_core::trees::Tree;
 
 /// Copies into the classes of `tree` which inherit or extend WITH DATA the definitions of the
@@ -41,6 +42,12 @@ pub fn inherit_data(earlier: &[Rc<Tree>], tree: &Rc<Tree>) -> Result<(), String>
             return Err(format!("{other} is not a class in the CLASS-CONTROL paragraph of {name}"));
         };
         let Some(from) = earlier.iter().flat_map(|t| all_named(t, "classDefinition")).find(|c| is_class_of_file(c, &file)) else {
+            // Base of the class library, whose data a run has without its source: see
+            // `base_constants`.
+            if file == BASE_FILE && !is_extension {
+                mark_data_of_base(&class);
+                continue;
+            }
             return Err(format!(
                 "not supported: WITH DATA of {name} with {other}, whose source does not come before it: the Checker takes the data of {other} from files which compiling it made, so it is compiled first (15.2.1)"
             ));
@@ -61,6 +68,10 @@ pub fn inherit_data(earlier: &[Rc<Tree>], tree: &Rc<Tree>) -> Result<(), String>
                     ));
                 }
             }
+        }
+        // The data of Base which the class has inherited without its source comes along.
+        if from.has_child(DATA_OF_BASE) {
+            mark_data_of_base(&class);
         }
         let [their_class, their_object] = definitions(&from);
         let [own_class, own_object] = definitions(&class);
@@ -83,6 +94,33 @@ pub fn inherit_data(earlier: &[Rc<Tree>], tree: &Rc<Tree>) -> Result<(), String>
         }
     }
     Ok(())
+}
+
+/// The file of Base of the class library ("Base is class \"base\"", clbase00 of Server Express
+/// 4.0 SP2).
+const BASE_FILE: &str = "base";
+
+/// The node which marks a class which has the data of Base, see `base_constants`.
+const DATA_OF_BASE: &str = "dataOfBase";
+
+fn mark_data_of_base(class: &Rc<Tree>) {
+    if !class.has_child(DATA_OF_BASE) {
+        class.add_child(Tree::new(Data::Start(NodeName::new(class.namespace().unwrap_or_default(), DATA_OF_BASE))));
+    }
+}
+
+/// [MF] What a class which inherits WITH DATA from Base of the class library, directly or through
+/// classes which do, gets of its data when the source of Base is not in the run, which then has Base
+/// of its own (the methods of its pages): base.cbl of Personal COBOL for Windows 1.1 has in the
+/// Object-Storage Section of its class body only `78 maxnumberbytes value h"0FFFFFFF"` ("The maximum
+/// size in bytes of an OBJECT") and `78 objectReferenceSize value 4` ("The size of an object
+/// reference"), and none in that of its OBJECT paragraph; the class library reference of Server
+/// Express 4.0 SP2 tells no data of Base. The names and the source text of their values.
+pub fn base_constants(class: &Rc<Tree>) -> &'static [(&'static str, &'static str)] {
+    match class.has_child(DATA_OF_BASE) {
+        true => &[("MAXNUMBERBYTES", "h\"0FFFFFFF\""), ("OBJECTREFERENCESIZE", "4")],
+        false => &[],
+    }
 }
 
 /// The CLASS-OBJECT and OBJECT paragraphs of a class.

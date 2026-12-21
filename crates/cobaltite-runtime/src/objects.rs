@@ -834,12 +834,21 @@ pub trait Host: Make {
         }
     }
 
-    /// [MF] What a method of the class library gives back in PIC S9(9) COMP-5.
+    /// [MF] What a method of the class library gives back in PIC S9(9) COMP-5. The item after
+    /// RETURNING is where the method puts it, as for a program which is called (HRLHLHOOXT07), so a
+    /// binary item of four bytes without a sign, as `pic x(4) comp-5` of dependnt.cbl of Personal
+    /// COBOL 1.1 for "size", has the same number when it is not below zero. Below zero its bytes
+    /// would be another number there, which no page tells the method gives, so that is refused.
     fn give_integer(&mut self, method: &str, value: i32) -> Result<(), Self::Error> {
+        let signed = |shape: u32| shape & (SHAPE_BINARY | SHAPE_SIGNED) == SHAPE_BINARY | SHAPE_SIGNED;
         match self.returning() {
-            Some(to) if to.size == 4 && to.shape & (SHAPE_BINARY | SHAPE_SIGNED) == SHAPE_BINARY | SHAPE_SIGNED => {
+            Some(to) if to.size == 4 && (signed(to.shape) || to.shape & SHAPE_BINARY != 0 && value >= 0) => {
                 self.put_returning(&if to.shape & SHAPE_LITTLE != 0 { value.to_le_bytes() } else { value.to_be_bytes() })
             }
+            Some(to) if to.size == 4 && to.shape & SHAPE_BINARY != 0 => wrong(format!(
+                "not supported: the method {method:?} gives back {value} in PIC S9(9) COMP-5, which {}, a binary item without a sign, would hold as another number",
+                to.name
+            )),
             Some(to) => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", to.name)),
             None => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
         }
@@ -3783,7 +3792,8 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         // of OrderedCollection with the same elements as this collection" (clcoll12). Of an
         // Array, "asArray" is "basicCopy" (array.cbl of Personal COBOL 1.1).
         no_arguments()?;
-        if !is_ordered {
+        // With one element or none there is no order to choose.
+        if !is_ordered && elements.len() > 1 {
             return unordered();
         }
         let made = match is("asArray") {

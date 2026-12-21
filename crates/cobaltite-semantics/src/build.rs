@@ -135,6 +135,18 @@ fn program(
         p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true });
         p.define(&name, Definition::Constant(p.constants.len() - 1));
     }
+    // [MF OO COBOL] The data of Base of the class library, for a class which inherits WITH DATA from
+    // it without its source in the run: see `inherited::base_constants`. They are those of the
+    // class object, which its methods, its OBJECT paragraph and the methods there see.
+    if let Some(class) = unit.child_named("classDefinition") {
+        for &(name, value) in crate::inherited::base_constants(&class) {
+            if p.names.contains_key(name) {
+                continue;
+            }
+            p.constants.push(Constant { name: name.to_string(), node: class.clone(), name_node: class.clone(), global: true, value: value.to_string(), by_directive: false });
+            p.define(name, Definition::Constant(p.constants.len() - 1));
+        }
+    }
     if let Some(d) = part(unit, "environmentDivision") {
         p.environment(&d);
     }
@@ -1066,19 +1078,26 @@ impl DataBuilder<'_> {
             };
             self.refused_in_types(&value, text);
         }
-        // What the qualifiers of SAME AS stand for, from the inside out.
-        let mut around = self.p.items[source].parent.filter(|_| !qualifiers.is_empty());
+        // What the qualifiers of SAME AS stand for, from the inside out, among the items and files
+        // of the program of what it names. That is this one, as SAME AS names an item of this
+        // program (`item_called`); the type of USAGE, which has no qualifiers, may be of one around.
+        let typed = if program == self.before.len() { &*self.p } else { &self.before[program] };
+        let (of, files): (Vec<(Option<String>, Option<ItemId>)>, Vec<String>) = match qualifiers.is_empty() {
+            true => (Vec::new(), Vec::new()),
+            false => (typed.items.iter().map(|x| (x.name.clone(), x.parent)).collect(), typed.files.iter().map(|f| f.name.clone()).collect()),
+        };
+        let mut around = of.get(source).and_then(|s| s.1);
         for q in &qualifiers {
             let name = name_of(q);
-            while around.is_some_and(|i| self.p.items[i].name.as_ref() != Some(&name)) {
-                around = around.and_then(|i| self.p.items[i].parent);
+            while around.is_some_and(|i| of[i].0.as_ref() != Some(&name)) {
+                around = around.and_then(|i| of[i].1);
             }
-            let file = || self.p.files.iter().position(|f| f.name == name).map(Definition::File);
+            let file = || files.iter().position(|f| *f == name).map(Definition::File);
             if let Some(definition) = around.map(Definition::Item).or_else(file) {
                 let outcome = Outcome::Resolved(Target { program, definition });
                 self.p.references.push(Reference { name, qualifiers: Vec::new(), node: q.clone(), outcome });
             }
-            around = around.and_then(|i| self.p.items[i].parent);
+            around = around.and_then(|i| of[i].1);
         }
         let outcome = Outcome::Resolved(Target { program, definition: Definition::Item(source) });
         let name = name_of(&name_node);
@@ -1105,19 +1124,29 @@ impl DataBuilder<'_> {
     /// The type which USAGE names, as the manual of Micro Focus has it: previously defined in the
     /// same source file (HRLHLHPDF40Q of Visual COBOL 11.0, 8.1.1.23 of Object COBOL 4.1). TYPE
     /// is for a type of .NET or JVM in managed COBOL, which is not a TYPEDEF.
+    ///
+    /// Typedef-names are data-names, unique within a program but excluding any contained program
+    /// (2.2.4 of lrclan of Object COBOL 4.1), so a program, as a method, can have a type of the same
+    /// name as one of the program which contains it: its own is meant, as with other names, then that
+    /// of the nearest program around it (guibase.cbl of Personal COBOL 1.1 copies `c2.cpy` with its
+    /// typedefs into the class and into two of its methods). Among the other programs before it the
+    /// name must be one.
     fn type_of_micro_focus(&mut self, name_node: &Rc<Tree>, is_type_clause: bool, id: ItemId) -> Option<(ProgramId, ItemId)> {
         let name = name_of(name_node);
         let is_type = |x: &DataItem| x.is_type() && x.name.as_deref() == Some(name.as_str());
-        let mut all = self
-            .p
-            .items[..id]
-            .iter()
-            .enumerate()
-            .filter(|(_, x)| is_type(x))
-            .map(|(i, _)| (self.before.len(), i))
-            .chain(self.before.iter().enumerate().flat_map(|(p, program)| {
-                program.items.iter().enumerate().filter(|(_, x)| is_type(x)).map(move |(i, _)| (p, i))
-            }));
+        let of = |program: ProgramId| -> Vec<(ProgramId, ItemId)> {
+            let items = if program == self.before.len() { &self.p.items[..id] } else { &self.before[program].items[..] };
+            items.iter().enumerate().filter(|(_, x)| is_type(x)).map(|(i, _)| (program, i)).collect()
+        };
+        let mut around = vec![self.before.len()];
+        let mut parent = self.p.parent;
+        while let Some(p) = parent {
+            around.push(p);
+            parent = self.before[p].parent;
+        }
+        let rest = (0..self.before.len()).filter(|p| !around.contains(p)).flat_map(&of).collect::<Vec<_>>();
+        let found = around.iter().map(|&p| of(p)).find(|f| !f.is_empty()).unwrap_or(rest);
+        let mut all = found.into_iter();
         let (Some(first), second) = (all.next(), all.next()) else { return None };
         if second.is_some() {
             self.p.issue(Certainty::Sure, ids::TYPES_SEVERAL, name_node, format!("there are several types {name} before this"));

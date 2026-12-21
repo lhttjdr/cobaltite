@@ -172,7 +172,10 @@ impl Ctx {
         loop {
             let last = out[out.len() - 1];
             let UnitMeta::Class { name, parent, .. } = self.unit(last) else { unreachable!("it is a class") };
-            if parent == ROOT || parent == BASE || parent == DEPENDENT || parent.is_empty() {
+            // As `hierarchy` of the interpreter: the source of Base or Dependent is used when it
+            // is in the run.
+            let of_library = (parent == BASE || parent == DEPENDENT) && self.class(parent).is_none();
+            if parent == ROOT || of_library || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {

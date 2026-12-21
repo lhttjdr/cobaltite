@@ -776,7 +776,8 @@ fn micro_focus_refused() {
     refused(&[&program("INVOKE A \"x\" ON EXCEPTION DISPLAY \"no\" END-INVOKE")], mf, "not supported: ON EXCEPTION of INVOKE");
     refused(&[&program("INITIALIZE A REPLACING OBJECT-REFERENCE BY N")], mf, "N is not an object reference, which REPLACING OBJECT-REFERENCE needs");
     let one = |head: &str, class_object: &str| mf_class(head, "", class_object, "");
-    refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA of ACCOUNT with BASE, whose source does not come before it");
+    // That of Base, which has its own, is in micro_focus_with_data_of_base_pcw.
+    refused(&[&one("Account INHERITS FROM Account WITH DATA", "")], mf, "not supported: WITH DATA of ACCOUNT with ACCOUNT, whose source does not come before it");
     refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
 }
 
@@ -3479,6 +3480,94 @@ fn micro_focus_constants_of_the_class_object() {
     // Without WITH DATA the subclass has not got them.
     let plain = mf_class_of("Plain INHERITS FROM Account", "Plain", &all, "", &mf_method("show3", "", "", "DISPLAY Width"));
     refused(&[&client(""), &account, &plain], mf, "WIDTH is not defined");
+}
+
+/// [MF] WITH DATA from Base of the class library, whose source is not in the run, which has Base of
+/// its own: the Checker inserts the class and instance data of the class it inherits from (11.3.2.1
+/// of "OO Programming with Object COBOL" of Server Express 2.0), and those of Base are only
+/// `78 maxnumberbytes value h"0FFFFFFF"` and `78 objectReferenceSize value 4` in the Object-Storage
+/// Section of the class body of base.cbl of Personal COBOL for Windows 1.1 (its OBJECT paragraph has
+/// none). A class which inherits WITH DATA from such a class has them too, as dependnt.cbl,
+/// callback.cbl and exptnmgr.cbl of the class library do.
+#[test]
+fn micro_focus_with_data_of_base_pcw() {
+    let all = [("Account", "account"), ("Savings", "savings"), ("Base", "base")];
+    let sizes = || mf_method("sizes", "LINKAGE SECTION.\n01 L PIC 9(9).", " RETURNING L", "COMPUTE L = objectReferenceSize + LENGTH OF W\nDISPLAY L\nMOVE maxNumberBytes TO L");
+    let object = format!("OBJECT-STORAGE SECTION.\n01 W PIC X(objectReferenceSize).\n{}", sizes());
+    let account = mf_class_of("Account DATA IS PROTECTED INHERITS FROM Base WITH DATA", "Account", &all, "", &object);
+    let most = mf_method("most", "LINKAGE SECTION.\n01 L PIC 9(9).", " RETURNING L", "COMPUTE L = maxNumberBytes - objectReferenceSize");
+    let savings = mf_class_of("Savings DATA IS PROTECTED INHERITS FROM Account WITH DATA", "Savings", &all, "", &most);
+    let client = |class: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {class} IS CLASS \"{}\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 M PIC 9(9).\n\
+             PROCEDURE DIVISION.\nINVOKE {class} \"new\" RETURNING A\nINVOKE A \"sizes\" RETURNING M\nDISPLAY M\n{}\n    STOP RUN.\n",
+            class.to_lowercase(),
+            if class == "Savings" { "INVOKE A \"most\" RETURNING M\nDISPLAY M" } else { "" }
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    assert_eq!(outcome_in(&[&client("Account"), &account], mf), "000000008\n268435455\n");
+    assert_eq!(outcome_in(&[&client("Savings"), &account, &savings], mf), "000000008\n268435455\n268435451\n");
+    // Without WITH DATA there are none.
+    let plain = mf_class_of("Account INHERITS FROM Base", "Account", &all, "", &sizes());
+    refused(&[&client("Account"), &plain], mf, "OBJECTREFERENCESIZE is not defined");
+}
+
+/// [MF] "asOrderedCollection" of an IdentitySet, which "stores non-ordered elements" (cliset00,
+/// clvalu00), is refused for the order which no page tells, but with one element or none there is
+/// no order to choose: so dependnt.cbl of Personal COBOL for Windows 1.1 asks it of its dependents
+/// in "changed" (clcoll12). Its "size" goes into a PIC X(4) COMP-5 there, which has the same
+/// bytes as the PIC S9(9) COMP-5 of the method for a number not below zero, as the item after
+/// RETURNING is where the method puts it (HRLHLHOOXT07).
+#[test]
+fn micro_focus_unordered_with_one_element_pcw() {
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    IdentitySet IS CLASS \"iset\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+             01 K PIC X(4) COMP-5 VALUE 5.\n01 D PIC 9.\nPROCEDURE DIVISION.\n\
+             INVOKE IdentitySet \"ofReferences\" USING K RETURNING S\nINVOKE IdentitySet \"ofReferences\" USING K RETURNING A\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let one = "INVOKE S \"asOrderedCollection\" RETURNING C\nINVOKE C \"size\" RETURNING K\nMOVE K TO D\nDISPLAY D\n\
+               INVOKE S \"add\" USING A\nINVOKE S \"asOrderedCollection\" RETURNING C\nINVOKE C \"size\" RETURNING K\nMOVE K TO D\nDISPLAY D\n\
+               INVOKE C \"at\" USING K RETURNING B\nIF B = A DISPLAY \"same\" END-IF\n\
+               INVOKE S \"add\" USING S\nINVOKE S \"asOrderedCollection\" RETURNING C";
+    assert_eq!(
+        outcome_in(&[&client(one)], mf),
+        "0\n1\nsame\nnot supported: \"asOrderedCollection\" of an IdentitySet, which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them"
+    );
+}
+
+/// [MF] The same of a Bag, a ValueSet and an IdentitySet (clbagg00, clvalu00, cliset00), with
+/// "asArray" (clcoll03) too, and below zero into the item without a sign, refused: there its bytes
+/// would be another number, which no page tells (oo-unordered-one-mf, which native code and Java
+/// run too).
+#[test]
+fn micro_focus_unordered_with_one_element_or_none_pcw() {
+    let shown = "bag none 0000\nvalueset none 0000\nbag one 0001\nbag same\nvalueset one 0001\nvalueset same\nidentityset one 0001\n";
+    let refused = "not supported: the method \"compareTo\" gives back -1 in PIC S9(9) COMP-5, which K, a binary item without a sign, would hold as another number";
+    assert_eq!(outcome_in(&[&free_fixture("oo-unordered-one-mf")], Dialect::MicroFocus), format!("{shown}{refused}"));
+}
+
+/// [MF] Dependent of the class library is executed from its pages (cldepn00), unless its source is
+/// in the run, as dependnt.cbl of Personal COBOL for Windows 1.1: then a class which inherits from it
+/// gets the methods of that source, as from any class of the run ("Dependent is class
+/// \"dependnt\"").
+#[test]
+fn micro_focus_dependent_of_the_run_pcw() {
+    let all = [("Model", "model"), ("Dependent", "dependnt"), ("Base", "base")];
+    let dependent = mf_class_of("Dependent DATA IS PROTECTED INHERITS FROM Base", "Dependent", &all, "", &mf_method("changed", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "DISPLAY \"its own\""));
+    let model = mf_class_of("Model INHERITS FROM Dependent", "Model", &all, "", "");
+    let client = "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Model IS CLASS \"model\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 M OBJECT REFERENCE.\n\
+                  PROCEDURE DIVISION.\nINVOKE Model \"new\" RETURNING M\nINVOKE M \"changed\" USING M\nDISPLAY \"end\"\n    STOP RUN.\n";
+    let mf = Dialect::MicroFocus;
+    assert_eq!(outcome_in(&[client, &dependent, &model], mf), "its own\nend\n");
+    // Without it, that of the class library, which tells the dependents, of which there are none.
+    assert_eq!(outcome_in(&[client, &model], mf), "end\n");
 }
 
 #[test]

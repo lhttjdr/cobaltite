@@ -293,6 +293,27 @@ mod micro_focus {
         );
     }
 
+    /// A type of the program around a contained one, which can use it as it has none of that name
+    /// (2.2.4 of lrclan of Object COBOL 4.1, HRLHLHPDF40Q), with more items before it there than
+    /// the contained program has: the items of the type are those of the program around, and a
+    /// SAME AS beside it, whose qualifiers are looked up, names items of this program.
+    #[test]
+    fn types_of_the_program_around_lrclan() {
+        let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                      01 A PIC X.\n01 B PIC X.\n01 C PIC X.\n01 S TYPEDEF.\n 05 F PIC 99.\n 05 G PIC X(3).\n\
+                      PROCEDURE DIVISION.\nCALL 'N'\nSTOP RUN.\n\
+                      IDENTIFICATION DIVISION.\nPROGRAM-ID. N.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                      01 X USAGE S.\n01 Y SAME AS G OF X.\nPROCEDURE DIVISION.\nDISPLAY F OF X Y.\nEND PROGRAM N.\nEND PROGRAM M.\n";
+        let m = model_mf(source);
+        let n = &m.programs[1];
+        assert!(n.issues.is_empty(), "{:?}", n.issues);
+        let size = |name: &str| n.items.iter().find(|i| i.name.as_deref() == Some(name)).and_then(|i| i.layout).map(|l| l.size);
+        assert_eq!((size("X"), size("Y")), (Some(5), Some(3)));
+        let x = n.items.iter().position(|i| i.name.as_deref() == Some("X")).unwrap();
+        let of_x = n.references.iter().filter(|r| r.name == "X").map(|r| r.outcome.clone()).collect::<Vec<_>>();
+        assert!(of_x.contains(&Outcome::Resolved(Target { program: 1, definition: Definition::Item(x) })), "{of_x:?}");
+    }
+
     #[test]
     fn types_of_a_call_prototype() {
         // HRLHLHPDF40P: a TYPEDEF in a call prototype can be referenced in any later source
