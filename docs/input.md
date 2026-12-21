@@ -90,7 +90,7 @@ In an encoding other than UTF-8, the columns of fixed and variable format count 
 - GnuCOBOL: cobc 3.2 counts bytes with `-std=default`, `mf` and `ibm` (measured).
 - Pro\*COBOL: bytes, as the user decided on 2026-12-22 (see [COMP5 and FORMAT](#comp5-and-format)).
 - The other dialects (ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO) and sources in UTF-8 keep the columns of Koopa: one for a character of half width, two for one of full width. No manual of those dialects was found to say.
-- The formatter (`cobaltite format`) still lines up text by these display widths.
+- The formatter (`cobaltite format`) counts the same columns (docs/formatter.md, encodings and widths). The language server needs no column of the reader: the places it gets count characters within a line (test `definitions_after_euc_half_width_katakana_are_at_the_name`, apps/cobaltite-lsp/tests/server.rs).
 - Tests: `fixed_format_columns_count_bytes_of_the_encoding` and `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `source_columns_count_bytes_of_the_encoding` (crates/cobaltite-cobol), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
 
 Refused, as the bytes of the source are then not known:

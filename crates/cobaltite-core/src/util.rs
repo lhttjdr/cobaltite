@@ -65,6 +65,13 @@ pub fn set_thread_source_encoding(encoding: Option<&str>) -> Result<(), String> 
     Ok(())
 }
 
+/// The source encoding of this thread only, as [`set_thread_source_encoding`] set it; `None` if it
+/// has none and so goes by that of the process. Saving it and setting it again later gives back
+/// what the thread had, without making the encoding of the process its own.
+pub fn thread_source_encoding() -> Option<String> {
+    THREAD_ENCODING.with_borrow(|e| e.clone())
+}
+
 /// Fails if the encoding is not known. An empty one is the default.
 pub fn check_encoding(encoding: &str) -> Result<(), String> {
     let e = encoding.trim();
@@ -444,9 +451,11 @@ mod tests {
         assert!(set_source_encoding(Some("no-such-thing")).is_err());
         assert!(set_thread_source_encoding(Some("no-such-thing")).is_err());
         set_thread_source_encoding(Some("GBK")).unwrap();
+        assert_eq!(thread_source_encoding().as_deref(), Some("GBK"));
         assert_eq!(decode_bytes(b"\xd6\xd0"), "中");
         assert_ne!(std::thread::spawn(|| decode_bytes(b"\xd6\xd0")).join().unwrap(), "中");
         set_thread_source_encoding(None).unwrap();
+        assert_eq!(thread_source_encoding(), None);
         assert_eq!(decode_bytes_with("\u{FEFF}全".as_bytes(), Some("UTF-8")), "\u{FEFF}全");
     }
 

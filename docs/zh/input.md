@@ -86,7 +86,7 @@ WS-RATE = 1.0825
 - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下都按字节计数（实测）。
 - Pro\*COBOL：按字节，这是用户于 2026-12-22 的决定（见 [COMP5 与 FORMAT](#comp5-与-format)）。
 - 其他方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）以及 UTF-8 的源程序保持 Koopa 的列：半角字符一列，全角字符两列。没有找到这些方言的手册对此有说明。
-- 格式化程序（`cobaltite format`）仍按这种显示宽度对齐。
+- 格式化程序（`cobaltite format`）按同样的列计数（docs/formatter.md，编码与宽度）。语言服务器不需要读取器的列：它拿到的位置在行内按字符计数（测试 `definitions_after_euc_half_width_katakana_are_at_the_name`，apps/cobaltite-lsp/tests/server.rs）。
 - 测试：`fixed_format_columns_count_bytes_of_the_encoding` 和 `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs），`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol），`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
 
 以下情况会被拒绝，因为这时源程序的字节无法得知：

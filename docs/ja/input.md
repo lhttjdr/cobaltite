@@ -86,7 +86,7 @@ UTF-8 以外のエンコーディングでは、方言 MF、IBM、GC と、Pro\*
 - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` のいずれでもバイトで数えます（実測）。
 - Pro\*COBOL：バイト。ユーザーが 2026-12-22 に決めました（[COMP5 と FORMAT](#comp5-と-format) を参照）。
 - ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）と UTF-8 のソースは Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
-- フォーマッター（`cobaltite format`）は今もこの表示幅でそろえます。
+- フォーマッター（`cobaltite format`）も同じ桁で数えます（docs/formatter.md、エンコーディングと幅）。言語サーバーには読み取りの桁は要りません。受け取る位置は行の中の文字で数えます（テスト `definitions_after_euc_half_width_katakana_are_at_the_name`、apps/cobaltite-lsp/tests/server.rs）。
 - テスト：`fixed_format_columns_count_bytes_of_the_encoding` と `pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
 
 次のものは、ソースのバイトが分からないので拒否します：

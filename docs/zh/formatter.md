@@ -59,7 +59,11 @@ EXEC 块（`EXEC SQL`、`EXEC CICS` 以及其他 EXEC 语句，到 `END-EXEC`）
 
 文件按它自己的编码读写（`--encoding` 或项目的编码）。
 
-- 列数按编译器的算法计算：Shift_JIS 或 EUC 的双字节字符占两列（`char_width_in_columns`），所以第 7 列和第 72 列的边界对 DBCS 文本同样成立。
+- 列数按读取器的算法计算，所以第 7 列和第 72 列的边界对 DBCS 文本同样成立：
+  - 在 UTF-8 以外的编码中，方言 MF、IBM、GC 以及 Pro\*COBOL 按该编码的字节计数（`Dialect::counts_bytes`；页面见 [input.md](input.md#源程序的编码)）：EUC 的半角片假名占两列，Shift_JIS 的 § 和 × 占两列；
+  - 否则按 Koopa：全角字符两列，半角字符一列（`char_width_in_columns`）。
+  - 测试：`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` 和 `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs），也测试 Pro\*COBOL：带 Pro\*COBOL 的 ILE 也按字节计数，单独的 ILE 不按字节；`the_command_with_a_project_counts_bytes_of_each_file` 测试项目中每个文件各自的编码。
+- 未知的编码会被拒绝，因为无法按它的字节计数列（测试 `an_unknown_encoding_is_refused`）。
 - 双字节字面量、注释和名字保持原编码的字节；断行和填充按列数计算，不按字符数。
 - 文本无法按原编码写回的文件（`encode_with` 失败）会被拒绝。
 
@@ -71,7 +75,7 @@ EXEC 块（`EXEC SQL`、`EXEC CICS` 以及其他 EXEC 语句，到 `END-EXEC`）
 - `--case upper|lower|keep`：当前方言的保留字大写、小写或保持原样（默认 `keep`）。用户定义的名字、字面量、注释、标识区、EXEC 块和原样保留的行从不改变。
 - `--one-statement-per-line`：每条语句单独一行（默认开启）；`--no-one-statement-per-line` 保持源文件的行。
 - `--renumber[=STEP]`：如上表。
-- `--width N`：自由格式的右边界列数（默认没有）。
+- `--width N`：自由格式的右边界列数（默认没有）。列数的算法与固定格式相同：方言按字节计数时按编码的字节计数（[编码和宽度](#编码和宽度)）。
 - `--check`：不写入，打印会改变的内容；有改变则失败。
 - `--project <dir>`：按项目对每个文件的设置读取（`cobaltite.toml` 及其 overrides：方言、格式、编码、SQL、copybook 扩展名），与 `check`、`lint` 相同，但从不预处理。项目已有设置的选项（如 `--dialect`、`--encoding`）不能与它同时使用。
 
