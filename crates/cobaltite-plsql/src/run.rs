@@ -257,6 +257,12 @@ fn raised(code: i32, message: &str, _at: Pos) -> Stop {
     Stop::Raised(Raised::new(code, message.into()))
 }
 
+/// More elements for a varray than its LIMIT holds: ORA-22165 (measured on Oracle Free 23.26.4
+/// with BULK COLLECT into VARRAY(1) of three rows).
+fn varray_overflow(limit: u64, at: Pos) -> Stop {
+    raised(22165, &format!("ORA-22165: given index [{}] must be in the range of [1] to [{}]", limit + 1, limit), at)
+}
+
 /// ROWTYPE_MISMATCH of a cursor variable FOR loop: measured on Oracle Database Free 23.26.4, no
 /// exception handler catches it (unlike the same error of FETCH).
 fn cursor_var_for_mismatch() -> Stop {
@@ -399,6 +405,10 @@ struct Machine<'s> {
     /// The columns of the queries of cursor FOR loops, by the position of the statement or cursor
     /// declaration, described at compile time.
     described: HashMap<(u32, Pos), Vec<Column>>,
+    /// The rows which RETURNING BULK COLLECT INTO gives during a FORALL, which are put into
+    /// their collections together when it ends (measured: a collection gets the rows of all
+    /// the iterations).
+    forall_bulk_rows: Option<Vec<Vec<Bind>>>,
 }
 
 /// The value of a column of the database, from what a statement of SQL gave back: NULL, a
@@ -2427,8 +2437,8 @@ impl<'a> Checker<'_, '_, 'a> {
                         message: "Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.".into(),
                         then: Then::Nothing,
                     });
-                } else if !matches!(c.element.family(), Family::Number | Family::Text) {
-                    self.refuse(format!("BULK COLLECT into a collection of elements other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
+                } else if !matches!(c.element.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
+                    self.refuse(format!("BULK COLLECT into a collection of elements other than numbers, texts, dates and booleans (line {}, column {})", t.at.line, t.at.column));
                 }
             }
             _ => {
@@ -3418,6 +3428,9 @@ impl<'a> Checker<'_, '_, 'a> {
     /// gives back; `None` when the compilation has errors (pushed) or is refused.
     fn returning_check(&mut self, q: &SqlStatement, ignored: &Then) -> Option<Vec<ReturnKind>> {
         let r = q.returning.as_ref()?;
+        if r.bulk {
+            return self.returning_bulk_check(q, r, ignored);
+        }
         let mut resolved: Vec<Type> = Vec::new();
         let mut ok = true;
         for t in &r.targets {
@@ -3519,6 +3532,141 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
             }
+        }
+        Some(kinds)
+    }
+
+    /// The targets of RETURNING ... BULK COLLECT INTO (LR 23, ch. 13, "BULK COLLECT Clause";
+    /// ch. 14, "RETURNING INTO Clause"): collections, of which the values of each row become
+    /// elements; the kind of each value the database gives back. Measured on Oracle AI Database
+    /// 26ai Free 23.26.4: a scalar target is PLS-00497, a record target too at the target; an
+    /// associative array indexed by VARCHAR2 is PLS-00657; too few or too many targets are
+    /// ORA-00947 or ORA-00913 at the semicolon.
+    fn returning_bulk_check(&mut self, q: &SqlStatement, r: &Returning, ignored: &Then) -> Option<Vec<ReturnKind>> {
+        let mut resolved: Vec<Type> = Vec::new();
+        let mut kinds: Vec<ReturnKind> = Vec::new();
+        let mut ok = true;
+        let invalid = |errors: &mut Vec<Compiled>, at: Pos, ignored: &Then| {
+            errors.push(Compiled {
+                at,
+                pls: 0,
+                message: "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause".into(),
+                then: ignored.clone(),
+            });
+        };
+        for t in &r.targets {
+            let ty = match &t.kind {
+                ExprKind::Bind(b) => self.m.variable(self.m.bind(b)).data_type.clone(),
+                ExprKind::Name(n) => {
+                    let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                    let bad = match self.m.find(n) {
+                        None => Some((201, format!("identifier '{}' must be declared", n[0].text))),
+                        Some(p) if self.m.variable(p).constant => {
+                            self.errors.push(Compiled { at: t.at, pls: 308, message: "this construct is not allowed as the origin of an assignment".into(), then: Then::Nothing });
+                            Some((403, format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement")))
+                        }
+                        Some(_) => None,
+                    };
+                    if let Some((pls, message)) = bad {
+                        self.errors.push(Compiled { at: t.at, pls, message, then: Then::Nothing });
+                        invalid(&mut self.errors, t.at, ignored);
+                        ok = false;
+                        continue;
+                    }
+                    let p = self.m.find(n).expect("it is declared");
+                    self.m.variable(p).data_type.clone()
+                }
+                _ => match self.m.designate(t) {
+                    Some(composite::Designated::Path(p)) => {
+                        if p.is_constant() {
+                            let shown = target_text(t);
+                            self.errors.push(Compiled { at: t.at, pls: 308, message: "this construct is not allowed as the origin of an assignment".into(), then: Then::Nothing });
+                            self.errors.push(Compiled {
+                                at: t.at,
+                                pls: 403,
+                                message: format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement"),
+                                then: Then::Nothing,
+                            });
+                            invalid(&mut self.errors, t.at, ignored);
+                            ok = false;
+                            continue;
+                        }
+                        p.data_type().clone()
+                    }
+                    // A literal or another expression is no item to give a value to (measured:
+                    // PLS-00308 and PLS-00403, each with ORA-03057 at it).
+                    _ => {
+                        let shown = target_text(t);
+                        self.errors.push(Compiled { at: t.at, pls: 308, message: "this construct is not allowed as the origin of an assignment".into(), then: Then::Nothing });
+                        self.errors.push(Compiled {
+                            at: t.at,
+                            pls: 403,
+                            message: format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement"),
+                            then: Then::Nothing,
+                        });
+                        invalid(&mut self.errors, t.at, ignored);
+                        ok = false;
+                        continue;
+                    }
+                },
+            };
+            match &ty {
+                Type::Collection(c) => {
+                    if matches!(c.kind, CollectionKind::Associative { by_text: Some(_) }) {
+                        self.errors.push(Compiled {
+                            at: t.at,
+                            pls: 657,
+                            message: "Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.".into(),
+                            then: Then::Nothing,
+                        });
+                        invalid(&mut self.errors, t.at, ignored);
+                        ok = false;
+                        continue;
+                    }
+                    match c.element.family() {
+                        Family::Number => kinds.push(ReturnKind::Number),
+                        // A DATE, TIMESTAMP or RAW goes back as text, by the NLS formats of the
+                        // database (measured on Oracle Free 23.26.4).
+                        Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
+                        Family::Boolean => kinds.push(ReturnKind::Boolean),
+                        _ => {
+                            self.refuse(format!("RETURNING BULK COLLECT into a collection of elements other than numbers, texts, dates and booleans (line {}, column {})", t.at.line, t.at.column));
+                            return None;
+                        }
+                    }
+                    resolved.push(ty);
+                }
+                // Measured: PLS-00497 at the record target, and at the statement for a scalar.
+                Type::Record(_) => {
+                    self.errors.push(Compiled {
+                        at: t.at,
+                        pls: 497,
+                        message: "cannot mix between single row and multi-row (BULK) in INTO list".into(),
+                        then: Then::Nothing,
+                    });
+                    invalid(&mut self.errors, t.at, ignored);
+                    ok = false;
+                }
+                _ => {
+                    let at = q.tokens.first().map_or(t.at, |token| token.at);
+                    self.errors.push(Compiled {
+                        at,
+                        pls: 497,
+                        message: "cannot mix between single row and multi-row (BULK) in INTO list".into(),
+                        then: Then::Nothing,
+                    });
+                    invalid(&mut self.errors, t.at, ignored);
+                    ok = false;
+                }
+            }
+        }
+        if !ok {
+            return None;
+        }
+        if resolved.len() != r.exprs {
+            let what = if resolved.len() < r.exprs { "PL/SQL: ORA-00947: not enough values" } else { "PL/SQL: ORA-00913: too many values" };
+            self.errors.push(Compiled { at: q.end, pls: 0, message: what.into(), then: ignored.clone() });
+            return None;
         }
         Some(kinds)
     }
@@ -3825,7 +3973,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     _ => {}
                 }
             }
-            StatementKind::ExecuteImmediate { sql, into, using, returning, bulk } => {
+            StatementKind::ExecuteImmediate { sql, into, using, returning, bulk, returning_bulk } => {
                 let ignored = Then::SqlIgnored(s.at);
                 self.operand(sql, s.at);
                 if *bulk {
@@ -3835,7 +3983,13 @@ impl<'a> Checker<'_, '_, 'a> {
                 } else {
                     self.check_targets(into, s.at, &ignored);
                 }
-                self.check_targets(returning, s.at, &ignored);
+                if *returning_bulk {
+                    for t in returning {
+                        self.check_fetch_bulk_target(t);
+                    }
+                } else {
+                    self.check_targets(returning, s.at, &ignored);
+                }
                 if !into.is_empty() {
                     for a in using {
                         if a.mode != ParamMode::In {
@@ -4120,8 +4274,8 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                     ForallBounds::ValuesOf { collection } => self.forall_collection(collection, &ignored),
                 }
-                if dml.returning.is_some() {
-                    self.refuse("FORALL whose DML statement has RETURNING INTO, which Oracle Database Free 23.26.4 gives as ORA-01422 DML Returning: Too many rows for a scalar target (measured), and whose bulk form is not done".into());
+                if dml.returning.as_ref().is_some_and(|r| !r.bulk) {
+                    self.refuse("FORALL whose DML statement has RETURNING INTO, which Oracle Database Free 23.26.4 gives as ORA-01422 DML Returning: Too many rows for a scalar target (measured)".into());
                     return;
                 }
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
@@ -5425,8 +5579,15 @@ impl Machine<'_> {
         // their values and SQL%ROWCOUNT is 0; with more rows than one it is TOO_MANY_ROWS
         // (ORA-01422, with "DML Returning: Too many rows"), and SQL%ROWCOUNT is the rows which
         // the statement processed (measured on Oracle Free 23.26.4: 2 in its handler).
-        if q.returning.is_some() {
-            let (count, rows) = match self.sql.execute_returning(&call, &r.kinds) {
+        if let Some(ret) = &q.returning {
+            let got = if ret.bulk {
+                // During a FORALL the collections get the rows after the last iteration, and a
+                // varray holds what the iterations before this one left room for.
+                let before = self.forall_bulk_rows.as_ref().map_or(0, |all| all.len() as u64);
+                let held = self.bulk_held(&ret.targets).map(|h| h.saturating_sub(before));
+                self.sql.execute_returning_bulk(&call, &r.kinds, held)
+            } else { self.sql.execute_returning(&call, &r.kinds) };
+            let (count, rows) = match got {
                 Ok(x) => x,
                 Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
                 Err(Failed::Database { code, message }) => {
@@ -5435,6 +5596,26 @@ impl Machine<'_> {
                 }
             };
             self.rowcount = Some(count.max(rows.len() as u64));
+            // RETURNING BULK COLLECT INTO (LR 23, ch. 13, "BULK COLLECT Clause"): each target
+            // collection gets the values of all rows, as BULK COLLECT INTO a query does; during a
+            // FORALL the rows of all its iterations go into the collections together.
+            if ret.bulk {
+                match self.forall_bulk_rows.as_mut() {
+                    // More rows than a varray holds stop the FORALL with ORA-22165 at this
+                    // iteration, whose changes the database undid; the collections get the rows
+                    // which fit (measured on Oracle Free 23.26.4: two iterations into
+                    // VARRAY(1) leave SQL%ROWCOUNT 1, one element and the first DELETE).
+                    Some(all) => {
+                        all.extend(rows);
+                        let gathered = all.len() as u64;
+                        if let Some(limit) = self.bulk_held(&ret.targets).filter(|&h| gathered > h) {
+                            return Err(varray_overflow(limit, at));
+                        }
+                    }
+                    None => self.bulk_into_targets(&ret.targets, &rows, at)?,
+                }
+                return Ok(());
+            }
             if count > 1 || rows.len() > 1 {
                 let mut r = Raised::new(
                     1422,
@@ -5460,8 +5641,9 @@ impl Machine<'_> {
             // values (measured: an associative array and a nested table lose the elements they
             // had, and with no row the collection is empty). SQL%ROWCOUNT is the rows.
             SqlKind::Select if q.bulk => {
+                let fetched = self.bulk_fetched(&q.targets, done.rows.len());
+                self.rowcount = Some(fetched as u64);
                 self.bulk_into(q, &done.rows, at)?;
-                self.rowcount = Some(done.rows.len() as u64);
             }
             SqlKind::Select => {
                 let Some(row) = done.rows.first() else {
@@ -5769,7 +5951,7 @@ impl Machine<'_> {
 
     /// EXECUTE IMMEDIATE of a dynamic statement or block (LR 23, ch. 14, "EXECUTE IMMEDIATE
     /// Statement"; ch. 8, "Native Dynamic SQL").
-    fn execute_immediate(&mut self, sql: &Expr, into: &[Expr], using: &[UsingArg], returning: &[Expr], bulk: bool, at: Pos) -> Done<()> {
+    fn execute_immediate(&mut self, sql: &Expr, into: &[Expr], using: &[UsingArg], returning: &[Expr], bulk: bool, returning_bulk: bool, at: Pos) -> Done<()> {
         let v = self.value(sql)?;
         let text = as_text(&v, sql.at)?;
         if is_dynamic_block(&text) {
@@ -5877,8 +6059,8 @@ impl Machine<'_> {
             self.rowcount = Some(0);
             return Ok(());
         }
-        if !returning.is_empty() || using.iter().any(|a| a.mode != ParamMode::In) || returning_placeholders(&text) > 0 {
-            return self.execute_dynamic_returning(&text, using, returning, at);
+        if !returning.is_empty() || returning_bulk || using.iter().any(|a| a.mode != ParamMode::In) || returning_placeholders(&text) > 0 {
+            return self.execute_dynamic_returning(&text, using, returning, returning_bulk, at);
         }
         check_dynamic_binds(placeholder_names(&text).len(), using.len(), at)?;
         let binds = self.dynamic_binds(&text, using)?;
@@ -5899,7 +6081,7 @@ impl Machine<'_> {
     /// A dynamic DML statement with RETURNING INTO (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement",
     /// "RETURNING INTO Clause"): the IN bind variables of USING come first, and then the OUT
     /// ones, either of USING or of the dynamic RETURNING INTO.
-    fn execute_dynamic_returning(&mut self, text: &str, using: &[UsingArg], returning: &[Expr], at: Pos) -> Done<()> {
+    fn execute_dynamic_returning(&mut self, text: &str, using: &[UsingArg], returning: &[Expr], bulk: bool, at: Pos) -> Done<()> {
         let placeholder_list = placeholder_names(text);
         check_dynamic_binds(placeholder_list.len(), using.len() + returning.len(), at)?;
         let returning_count = returning_placeholders(text);
@@ -5940,15 +6122,35 @@ impl Machine<'_> {
                 in_binds.push((name, bind));
             }
         }
-        for target in returning {
-            let family = family_of(self, target);
-            let number = family == Some(Family::Number);
-            out_kinds.push(if number { ReturnKind::Number } else { ReturnKind::Text });
-            out_targets.push((target.clone(), number));
+        if bulk {
+            // RETURNING BULK COLLECT INTO collections (LR 23, ch. 13, "BULK COLLECT Clause"):
+            // the kind of each value is that of the elements of its collection.
+            for target in returning {
+                let element = match self.target_type(target) {
+                    Some(Type::Collection(c)) => c.element.clone(),
+                    _ => return Err(not_yet("a target of RETURNING BULK COLLECT INTO which is no collection")),
+                };
+                out_kinds.push(match element.family() {
+                    Family::Number => ReturnKind::Number,
+                    Family::Boolean => ReturnKind::Boolean,
+                    _ => ReturnKind::Text,
+                });
+            }
+        } else {
+            for target in returning {
+                let family = family_of(self, target);
+                let number = family == Some(Family::Number);
+                out_kinds.push(if number { ReturnKind::Number } else { ReturnKind::Text });
+                out_targets.push((target.clone(), number));
+            }
         }
         let db_text = rewrite_dynamic_placeholders(text);
         let call = SqlCall { text: &db_text, written: text, binds: &in_binds, query: false, dynamic: true };
-        let result = match self.sql.execute_returning(&call, &out_kinds) {
+        let result = if bulk {
+            let held = self.bulk_held(returning);
+            self.sql.execute_returning_bulk(&call, &out_kinds, held)
+        } else { self.sql.execute_returning(&call, &out_kinds) };
+        let result = match result {
             Ok(r) => r,
             Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
             Err(Failed::Database { code, message }) => {
@@ -5957,6 +6159,11 @@ impl Machine<'_> {
             }
         };
         let (count, rows) = result;
+        if bulk {
+            self.rowcount = Some(count.max(rows.len() as u64));
+            self.bulk_into_targets(returning, &rows, at)?;
+            return Ok(());
+        }
         self.rowcount = Some(count);
         if let Some(row) = rows.first() {
             if row.len() != out_targets.len() {
@@ -5985,6 +6192,41 @@ impl Machine<'_> {
         self.bulk_into_targets(&q.targets, rows, at)
     }
 
+    /// The type of a target of BULK COLLECT, and whether it is a path in a composite.
+    fn bulk_target_type(&mut self, t: &Expr) -> Done<(Type, bool)> {
+        Ok(match &t.kind {
+            ExprKind::Name(_) | ExprKind::Bind(_) if self.designate(t).is_none() => {
+                let p = self.place(t)?;
+                (self.variable(p).data_type.clone(), false)
+            }
+            _ => match self.designate(t) {
+                Some(composite::Designated::Path(p)) => (p.data_type().clone(), true),
+                _ => return Err(not_yet("this target of BULK COLLECT INTO")),
+            },
+        })
+    }
+
+    /// The rows which BULK COLLECT of a query fetches into its targets: all of them, or as many
+    /// as the smallest varray among the targets holds (measured on Oracle Free 23.26.4: three
+    /// rows into VARRAY(2) give ORA-22165 with SQL%ROWCOUNT 2, where RETURNING gives 3).
+    fn bulk_fetched(&mut self, targets: &[Expr], rows: usize) -> usize {
+        self.bulk_held(targets).map_or(rows, |held| rows.min(held as usize))
+    }
+
+    /// The rows which the targets of BULK COLLECT hold: the smallest LIMIT of a varray among them,
+    /// or `None` with no varray.
+    fn bulk_held(&mut self, targets: &[Expr]) -> Option<u64> {
+        let mut held: Option<u64> = None;
+        for t in targets {
+            if let Ok((Type::Collection(c), _)) = self.bulk_target_type(t) {
+                if let CollectionKind::Varray { limit } = c.kind {
+                    held = Some(held.map_or(limit as u64, |h| h.min(limit as u64)));
+                }
+            }
+        }
+        held
+    }
+
     /// Assigns the rows of BULK COLLECT to their collection targets (LR 23, ch. 13, "BULK COLLECT
     /// Clause"): each target collection replaces what it had.
     fn bulk_into_targets(&mut self, targets: &[Expr], rows: &[Vec<Bind>], at: Pos) -> Done<()> {
@@ -5994,19 +6236,18 @@ impl Machine<'_> {
             }
         }
         for (i, t) in targets.iter().enumerate() {
-            let (ty, path) = match &t.kind {
-                ExprKind::Name(_) | ExprKind::Bind(_) if self.designate(t).is_none() => {
-                    let p = self.place(t)?;
-                    (self.variable(p).data_type.clone(), false)
-                }
-                _ => match self.designate(t) {
-                    Some(composite::Designated::Path(p)) => (p.data_type().clone(), true),
-                    _ => return Err(not_yet("this target of BULK COLLECT INTO")),
-                },
-            };
+            let (ty, path) = self.bulk_target_type(t)?;
             let Type::Collection(c) = ty else { return Err(not_yet("a target of BULK COLLECT INTO which is no collection")) };
-            let mut elements = Vec::with_capacity(rows.len());
-            for row in rows {
+            // A varray has room for its LIMIT elements: ORA-22165, measured on Oracle Free
+            // 23.26.4 with BULK COLLECT into VARRAY(1) of three rows; the collection keeps the
+            // elements which fit.
+            let overflow = match c.kind {
+                CollectionKind::Varray { limit } if rows.len() as u32 > limit => Some(limit),
+                _ => None,
+            };
+            let take = overflow.map_or(rows.len(), |limit| limit as usize);
+            let mut elements = Vec::with_capacity(take);
+            for row in &rows[..take] {
                 let v = cell_value(&row[i])?;
                 elements.push(fitted_from_db(v, &c.element, c.not_null, at)?);
             }
@@ -6026,6 +6267,9 @@ impl Machine<'_> {
                 let var = self.variable(p);
                 let v = fitted(value, &var.data_type, var.not_null, at)?;
                 self.variable_mut(p).value = v;
+            }
+            if let Some(limit) = overflow {
+                return Err(varray_overflow(limit as u64, at));
             }
         }
         Ok(())
@@ -6855,7 +7099,9 @@ impl Machine<'_> {
             StatementKind::OpenFor { cursor, query, using } => self.open_reference_for(cursor, query, using, s.at),
             StatementKind::Fetch { cursor, targets, bulk, limit } => self.fetch_cursor(cursor, targets, *bulk, limit.as_ref(), s.at),
             StatementKind::Close { cursor } => self.close_cursor(cursor, s.at),
-            StatementKind::ExecuteImmediate { sql, into, using, returning, bulk } => self.execute_immediate(sql, into, using, returning, *bulk, s.at),
+            StatementKind::ExecuteImmediate { sql, into, using, returning, bulk, returning_bulk } => {
+                self.execute_immediate(sql, into, using, returning, *bulk, *returning_bulk, s.at)
+            }
             StatementKind::Block(b) => self.block(b),
             StatementKind::If { branches, otherwise } => {
                 for (condition, body) in branches {
@@ -6974,6 +7220,11 @@ impl Machine<'_> {
                 };
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
                 self.frames.push(Frame { labels, variables: vec![forall_index(index)], ..Frame::default() });
+                let bulk_returning = dml.returning.as_ref().is_some_and(|r| r.bulk);
+                let outer_rows = self.forall_bulk_rows.take();
+                if bulk_returning {
+                    self.forall_bulk_rows = Some(Vec::new());
+                }
                 let mut total = 0u64;
                 let mut bulk = BTreeMap::new();
                 let mut done = Ok(());
@@ -6986,7 +7237,13 @@ impl Machine<'_> {
                             bulk.insert(i, n);
                         }
                         Err(e) => {
-                            self.rowcount = Some(total);
+                            // An iteration which overflows a varray of RETURNING BULK COLLECT
+                            // counts its rows, though the database undid them (measured on
+                            // Oracle Free 23.26.4: SQL%ROWCOUNT 2 of two DELETEs into VARRAY(1),
+                            // with one row deleted).
+                            let overflowed = bulk_returning && matches!(&e, Stop::Raised(r) if r.code == 22165);
+                            let this = if overflowed { self.rowcount.unwrap_or(0) } else { 0 };
+                            self.rowcount = Some(total + this);
                             self.bulk_rowcount = Some(bulk.clone());
                             done = Err(e);
                             break;
@@ -6994,7 +7251,18 @@ impl Machine<'_> {
                     }
                 }
                 self.frames.pop();
-                done?;
+                let rows = self.forall_bulk_rows.take();
+                self.forall_bulk_rows = outer_rows;
+                // RETURNING BULK COLLECT INTO: the rows of all the iterations go into the
+                // collections together (measured on Oracle Free 23.26.4: two iterations which
+                // delete a row each leave two elements), also those of the iterations before one
+                // which fails (measured: the rows of the first of three when the second fails).
+                if let (Some(rows), Some(r)) = (rows, dml.returning.as_ref().filter(|r| r.bulk)) {
+                    let assigned = self.bulk_into_targets(&r.targets, &rows, s.at);
+                    done.and(assigned)?;
+                } else {
+                    done?;
+                }
                 self.rowcount = Some(total);
                 self.bulk_rowcount = Some(bulk);
                 Ok(())
@@ -7390,6 +7658,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 open_handles: Vec::new(),
                 return_types: Vec::new(),
                 described: HashMap::new(),
+                forall_bulk_rows: None,
             };
             {
                 let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: false };
@@ -7534,6 +7803,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         open_handles: Vec::new(),
         return_types: Vec::new(),
         described: HashMap::new(),
+        forall_bulk_rows: None,
     };
     {
         let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None, returns: Vec::new(), later: Vec::new(), forall_index: None, package_body: true };
@@ -7745,6 +8015,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         open_handles: Vec::new(),
         return_types: Vec::new(),
         described: HashMap::new(),
+        forall_bulk_rows: None,
     };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);

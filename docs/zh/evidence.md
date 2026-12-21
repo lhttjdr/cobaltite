@@ -617,14 +617,45 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 没有行时目标保持原值，SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE。RETURNING 表达式中的 PL/SQL 变量是绑定变量。
   - 多于一行时是 ORA-01422 `exact fetch returned more than the requested number of rows DML Returning: Too many rows`（完整消息，99 个字符），其修改像失败的 PL/SQL 语句一样被撤销，并在其处理程序中 SQL%ROWCOUNT 为该语句处理的行数（2）。
   - 编译时：未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句开始处带 `PL/SQL: SQL Statement ignored`；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，并在语句开始处带 SQL Statement ignored；记录的字段数与表达式数不同时也一样。
-  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057）、RETURNING INTO 的 BULK COLLECT，以及数字和文本以外类型的目标。
+  - 拒绝：多于一个记录目标（Oracle 在语句开始处报 PLS-00494，在分号处报 ORA-03057），以及数字和文本以外类型的目标。
+- **RETURNING BULK COLLECT INTO**（LR 23 第 13 章 BULK COLLECT Clause、FORALL Statement；第 14 章 RETURNING INTO Clause、EXECUTE IMMEDIATE Statement；2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 sql.toml。
+  - 结论：与查询的 BULK COLLECT INTO 相同。每个集合得到所有行的值，按元素类型转换，并整体替换。
+  - 行：
+    - UPDATE 三行：SQL%ROWCOUNT 为 3，SQL%FOUND 为 TRUE，三个元素按顺序排列。
+    - 没有行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，SQL%NOTFOUND 为 TRUE，集合为空。
+    - 关联数组原有的元素被清除（a(5) 和 a(10) 不再存在）。
+    - 数字可放入 VARCHAR2 集合，数字形式的文本可放入 NUMBER 集合。RETURNING 表达式中的 PL/SQL 变量是绑定变量。
+    - DATE、RAW 和 BOOLEAN 集合可用。
+    - 带 RETURNING 的 INSERT ... SELECT 是 ORA-03049；INSERT ... VALUES 得到一个元素。
+  - VARRAY：
+    - 行数超过 LIMIT 是 ORA-22165 `given index [n+1] must be in the range of [1] to [n]`。
+    - VARRAY 保留能放下的 n 个元素（三行放入 VARRAY(2) 时保留 1 和 2）。
+    - 语句被撤销（两行的 DELETE 放入 VARRAY(1) 后两行都还在），而处理程序中的 SQL%ROWCOUNT 仍是语句处理的行数（2）。
+    - 对过小的 VARRAY 做 SELECT BULK COLLECT，错误和元素相同，SQL%ROWCOUNT 为 n。
+  - FORALL：
+    - 所有迭代的行一起放入（两个各删一行的 DELETE：两个元素，SQL%ROWCOUNT 为 2）。
+    - 所有迭代都没有行时集合被清空。
+    - 某次迭代失败（ORA-12899）时 FORALL 停止，集合得到之前各次迭代的行（SQL%ROWCOUNT 为 1，一个元素）。
+    - 某次迭代使 VARRAY 溢出时是 ORA-22165：该次迭代被撤销，之前的保留，SQL%ROWCOUNT 也计入它的行（两个 DELETE 放入 VARRAY(1)：SQL%ROWCOUNT 为 2，一个元素，删除了一行）。
+  - EXECUTE IMMEDIATE：
+    - `'... RETURNING N INTO :1' RETURNING BULK COLLECT INTO c` 对多行、带 USING 和没有行的情况都可用。
+    - 不带 RETURNING、对 DML 字符串做 BULK COLLECT INTO 是 ORA-01008。
+  - 静态 DML 的编译错误：
+    - 标量目标在语句开始处报 PLS-00497 `cannot mix between single row and multi-row (BULK) in INTO list`。
+    - 记录目标在目标处报 PLS-00497。
+    - 以 VARCHAR2 为键的关联数组报 PLS-00657。
+    - 未声明的目标报 PLS-00201。
+    - 常量报 PLS-00308 `this construct is not allowed as the origin of an assignment` 和 PLS-00403。
+    - 每一项都在目标处带 `PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause`，在语句处带 `PL/SQL: SQL Statement ignored`。
+    - 目标过少或过多时，在分号处报 ORA-00947 或 ORA-00913。
+  - EXECUTE IMMEDIATE 的编译错误：只在目标处报 PLS-00497 或 PLS-00657。
 - **FORALL**（LR 23 第 13 章 FORALL Statement；第 14 章 FORALL Statement，14-105 至 14-107；2026-12-21 实测）。用例在 sql.toml。
   - DML 语句对每个下标执行一次；迭代变量在其中只能作为集合的下标 `a(i)` 使用，它以绑定数组绑定。SQL%ROWCOUNT 是所有迭代的行数。
   - 出错时 FORALL 停止：之前迭代的行保留，之后的迭代不执行，在其处理程序中 SQL%ROWCOUNT 是之前的行数（实测：3 个中的第 2 个重复，行数为 1）。
   - INDICES OF 稀疏关联数组和 VALUES OF PLS_INTEGER 的集合给出它们具有的下标。
   - 迭代变量出现在表达式中时，在它处报 PLS-00430，在 DML 语句处报 PLS-00435；DML 语句中没有以它为下标的集合时只报 PLS-00435。
   - SQL%BULK_ROWCOUNT(i) 是按 FORALL 下标索引的关联数组，值为每次迭代的行数（10 .. 12 得到 10、11、12）；其他 SQL 语句之后仍保留，之后的 FORALL 会替换它，超出范围的下标是 ORA-06532 `subscript outside of limit`，任何 FORALL 之前是 ORA-06531 `Reference to uninitialized collection`（2026-12-21 实测）。
-  - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
+  - 拒绝：SAVE EXCEPTIONS、DML 语句中放入标量的 RETURNING INTO（Oracle 报 ORA-01422 DML Returning: Too many rows；RETURNING BULK COLLECT INTO 已实现，见上）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
 - **静态 SQL 中 8191 个字符的文本绑定变量**（2026-12-21 在 Oracle Free 23.26.4 上实测；客户端把文本绑定为 VARCHAR2(8191)，32764 字节，见上）。用例在 sql.toml。
   - 8191 个字符的 `LENGTH(:1)` 为 8191。
   - `SELECT S INTO :1` 和 `SELECT ROWID INTO :1` 写入这样的变量（它们的 LENGTH 为 3 和 18）。

@@ -1078,3 +1078,378 @@ END;"""
 binds = [{ type = "number" }]
 gives = [{ value = "1" }]
 database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO nested tables of numbers and texts gives every row, SQL%ROWCOUNT is the rows"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  TYPE ts IS TABLE OF VARCHAR2(10);
+  vn tn; vs ts;
+  a VARCHAR2(200);
+BEGIN
+  UPDATE PLSQL_T SET S = S || '!' RETURNING N, S BULK COLLECT INTO vn, vs;
+  a := vn.COUNT || ':' || vs.COUNT || ':rc=' || SQL%ROWCOUNT || ':f=' || CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END;
+  FOR i IN 1..vn.COUNT LOOP a := a || '|' || vn(i) || '=' || vs(i); END LOOP;
+  :1 := a;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:2:rc=2:f=T|1=one!|2=two!" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT with no row empties the collection and SQL%ROWCOUNT is 0"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn := tn(7, 8);
+BEGIN
+  DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO vn;
+  :1 := vn.COUNT || ':rc=' || SQL%ROWCOUNT || ':f=' || CASE WHEN SQL%FOUND THEN 'T' ELSE 'F' END || ':nf=' || CASE WHEN SQL%NOTFOUND THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0:rc=0:f=F:nf=T" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT replaces the elements of an associative array and a varray"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE ta IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+  va ta;
+  TYPE tv IS VARRAY(5) OF NUMBER;
+  vv tv := tv(7, 8);
+BEGIN
+  va(5) := 50;
+  va(10) := 100;
+  DELETE FROM PLSQL_T WHERE N <= 1 RETURNING N BULK COLLECT INTO va;
+  UPDATE PLSQL_T SET N = N RETURNING N BULK COLLECT INTO vv;
+  :1 := va.COUNT || ':' || CASE WHEN va.EXISTS(1) THEN 'T' ELSE 'F' END || CASE WHEN va.EXISTS(5) THEN 'T' ELSE 'F' END
+    || CASE WHEN va.EXISTS(10) THEN 'T' ELSE 'F' END || ':' || va(1) || ':' || vv.COUNT || ':' || vv(1);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:TFF:1:1:2" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT converts the values to the element types of the collections"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; ch. 4, Implicit Conversion; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE ts IS TABLE OF VARCHAR2(10);
+  TYPE tn IS TABLE OF NUMBER;
+  vs ts; vn tn;
+BEGIN
+  UPDATE PLSQL_T SET N = N RETURNING N BULK COLLECT INTO vs;
+  UPDATE PLSQL_T SET N = N RETURNING TO_CHAR(N) BULK COLLECT INTO vn;
+  :1 := vs.COUNT || ':' || vs(1) || ',' || vs(2) || ':' || vn.COUNT || ':' || (vn(1) + vn(2));
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:1,2:2:3" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of DATE, RAW and BOOLEAN into collections"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; ch. 4, PL/SQL Data Types; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE td IS TABLE OF DATE;
+  TYPE tr IS TABLE OF RAW(3);
+  TYPE tb IS TABLE OF BOOLEAN;
+  vd td; vr tr; vb tb;
+BEGIN
+  UPDATE PLSQL_TY SET N = N RETURNING D, R, B BULK COLLECT INTO vd, vr, vb;
+  :1 := vd.COUNT || ':' || TO_CHAR(vd(1), 'YYYY-MM-DD') || ':' || vr(1) || ':' || CASE WHEN vb(1) THEN 'T' ELSE 'F' END;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1:2024-01-31:A1B2C3:T" }]
+database = true
+
+[[case]]
+name = "a variable of PL/SQL in an expression of RETURNING with BULK COLLECT is a bind variable"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; Appendix B, PL/SQL Name Resolution"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn;
+  k NUMBER := 100;
+BEGIN
+  UPDATE PLSQL_T SET N = N RETURNING N + k BULK COLLECT INTO vn;
+  :1 := vn.COUNT || ':' || vn(1) || ',' || vn(2);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:101,102" }]
+database = true
+
+[[case]]
+name = "FORALL ... RETURNING BULK COLLECT INTO a collection gets the rows of all its iterations"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, FORALL Statement; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2);
+  vn tn;
+BEGIN
+  FORALL i IN 1..nums.COUNT
+    DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N BULK COLLECT INTO vn;
+  :1 := vn.COUNT || ':' || vn(1) || ',' || vn(2) || ':rc=' || SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:1,2:rc=2" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with RETURNING BULK COLLECT INTO gets every row, with USING and with no row"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement, RETURNING INTO Clause; ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn;
+  k NUMBER := 10;
+  a VARCHAR2(100);
+BEGIN
+  EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N + :1 RETURNING N INTO :2' USING k RETURNING BULK COLLECT INTO vn;
+  a := vn.COUNT || ':' || vn(1) || ',' || vn(2) || ':rc=' || SQL%ROWCOUNT;
+  EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N WHERE N = 999 RETURNING N INTO :1' RETURNING BULK COLLECT INTO vn;
+  :1 := a || '|' || vn.COUNT || ':rc=' || SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "2:11,12:rc=2|0:rc=0" }]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a scalar is PLS-00497"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO v; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 25:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 88:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 25:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a record is PLS-00497 at the target"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER, s VARCHAR2(10)); v r; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N, S BULK COLLECT INTO v; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 131:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "ORA-06550: line 1, column 131:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 65:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO an associative array indexed by VARCHAR2 is PLS-00657"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE ta IS TABLE OF NUMBER INDEX BY VARCHAR2(10); va ta; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO va; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 135:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "ORA-06550: line 1, column 135:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 72:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO an undeclared target is PLS-00201 with ORA-03057"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO w; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 70:",
+  "PLS-00201: identifier 'W' must be declared",
+  "ORA-06550: line 1, column 70:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT INTO a constant is PLS-00308 and PLS-00403 with ORA-03057"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; vn tn; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO 5; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 113:",
+  "PLS-00308: this construct is not allowed as the origin of an assignment",
+  "ORA-06550: line 1, column 113:",
+  "PLS-00403: expression '5' cannot be used as an INTO-target of a SELECT/FETCH statement",
+  "ORA-06550: line 1, column 113:",
+  "PL/SQL: ORA-03057: invalid expression in RETURNING INTO clause",
+  "ORA-06550: line 1, column 50:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of more expressions than targets is ORA-00947 at the semicolon"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; vn tn; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N, S BULK COLLECT INTO vn; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 118:",
+  "PL/SQL: ORA-00947: not enough values",
+  "ORA-06550: line 1, column 50:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of fewer expressions than targets is ORA-00913 at the semicolon"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE tn IS TABLE OF NUMBER; TYPE ts IS TABLE OF VARCHAR2(10); vn tn; vs ts; BEGIN DELETE FROM PLSQL_T WHERE N = 99 RETURNING N BULK COLLECT INTO vn, vs; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 160:",
+  "PL/SQL: ORA-00913: too many values",
+  "ORA-06550: line 1, column 91:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with RETURNING BULK COLLECT INTO a scalar is PLS-00497"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N RETURNING N INTO :1' RETURNING BULK COLLECT INTO v; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 118:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with RETURNING BULK COLLECT INTO an associative array indexed by VARCHAR2 is PLS-00657"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = "DECLARE TYPE ta IS TABLE OF NUMBER INDEX BY VARCHAR2(10); va ta; BEGIN EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET N = N RETURNING N INTO :1' RETURNING BULK COLLECT INTO va; END;"
+binds = []
+error = 6550
+message = [
+  "ORA-06550: line 1, column 165:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "RETURNING BULK COLLECT of more rows than a varray holds is ORA-22165; the varray keeps those which fit and the statement is undone"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, RETURNING INTO Clause; ch. 6, Varrays; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tv IS VARRAY(1) OF NUMBER;
+  vv tv;
+  n NUMBER;
+BEGIN
+  DELETE FROM PLSQL_T RETURNING N BULK COLLECT INTO vv;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vv.COUNT || ':' || vv(1);
+  SELECT COUNT(*) INTO n FROM PLSQL_T;
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-22165:2:1:1:2" }]
+database = true
+
+[[case]]
+name = "SELECT BULK COLLECT of more rows than a varray holds is ORA-22165 with SQL%ROWCOUNT the rows which fit"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 6, Varrays; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tv IS VARRAY(1) OF NUMBER;
+  vv tv := tv(9);
+BEGIN
+  SELECT N BULK COLLECT INTO vv FROM PLSQL_T ORDER BY N;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vv.COUNT || ':' || vv(1);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-22165:1:1:1" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING BULK COLLECT of more rows than a varray holds stops at that iteration with ORA-22165"
+manual = "LR 23, ch. 13, FORALL Statement; BULK COLLECT Clause; ch. 6, Varrays; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tv IS VARRAY(1) OF NUMBER;
+  vv tv;
+  TYPE tn IS TABLE OF NUMBER;
+  nums tn := tn(1, 2);
+  n NUMBER;
+BEGIN
+  FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N BULK COLLECT INTO vv;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vv.COUNT || ':' || vv(1);
+  SELECT COUNT(*) INTO n FROM PLSQL_T;
+  :1 := :1 || ':' || n;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-22165:2:1:1:1" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING BULK COLLECT whose second iteration fails gives the collection the rows of the first"
+manual = "LR 23, ch. 13, FORALL Statement; BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  TYPE ts IS TABLE OF VARCHAR2(20);
+  vn tn := tn(7, 8, 9);
+  nums tn := tn(1, 2);
+  vals ts := ts('x', 'much too long');
+BEGIN
+  FORALL i IN 1 .. 2 UPDATE PLSQL_T SET S = vals(i) WHERE N = nums(i) RETURNING N BULK COLLECT INTO vn;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE || ':' || SQL%ROWCOUNT || ':' || vn.COUNT || ':' || vn(1);
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "-12899:1:1:1" }]
+database = true
+
+[[case]]
+name = "FORALL with RETURNING BULK COLLECT and no row empties the collection"
+manual = "LR 23, ch. 13, FORALL Statement; BULK COLLECT Clause; measured on Oracle AI Database 26ai Free 23.26.4"
+block = """
+DECLARE
+  TYPE tn IS TABLE OF NUMBER;
+  vn tn := tn(99);
+  nums tn := tn(5, 6);
+BEGIN
+  FORALL i IN 1 .. 2 DELETE FROM PLSQL_T WHERE N = nums(i) RETURNING N BULK COLLECT INTO vn;
+  :1 := SQL%ROWCOUNT || ':' || vn.COUNT;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "0:0" }]
+database = true

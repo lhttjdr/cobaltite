@@ -469,6 +469,7 @@ impl Database for Oracle {
             let t = match r {
                 Returning::Number => OracleType::Number(0, 0),
                 Returning::Text => OracleType::Varchar2(32767),
+                Returning::Boolean => OracleType::Boolean,
                 Returning::Lob(_, kind) => lob_oratype(*kind),
             };
             statement.bind(binds.len() + j + 1, &t).map_err(failed)?;
@@ -494,6 +495,9 @@ impl Database for Oracle {
                     };
                     Column::Lob(lobs, *handle)
                 }
+                Returning::Boolean => Column::Text(
+                    statement.returned_values::<_, Option<bool>>(i).map_err(failed)?.into_iter().map(|b| b.map(|x| if x { "TRUE".to_string() } else { "FALSE".to_string() })).collect(),
+                ),
                 _ => Column::Text(statement.returned_values::<_, Option<String>>(i).map_err(failed)?),
             };
             n = n.max(match &column {
@@ -542,6 +546,20 @@ impl Database for Oracle {
             }
             other => Ok(other),
         }
+    }
+
+    /// As [`Oracle::returning`], with what a block of PL/SQL does when RETURNING BULK COLLECT
+    /// INTO gets more rows than its varray holds: ORA-22165, which the caller raises, and the
+    /// statement's changes undone (measured on Oracle Free 23.26.4: a DELETE of two rows into
+    /// VARRAY(1) leaves both rows).
+    fn returning_plsql_bulk(&mut self, text: &str, binds: &[Bind], into: &[Returning], held: Option<u64>) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        let Some(held) = held else { return self.returning(text, binds, into) };
+        self.connection()?.execute("SAVEPOINT CB_PLSQL_RETURNING", &[]).map_err(failed)?;
+        let (count, rows) = self.returning(text, binds, into)?;
+        if count.max(rows.len() as u64) > held {
+            self.connection()?.execute("ROLLBACK TO CB_PLSQL_RETURNING", &[]).map_err(failed)?;
+        }
+        Ok((count, rows))
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {

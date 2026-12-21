@@ -1617,9 +1617,23 @@ it goes to the answers of the description of the input; a statement without an a
   The database gets `RETURNING expr INTO :placeholders` and gives the values back. An undeclared
   target is PLS-00201 and a constant PLS-00403, each with ORA-03057 at the target; too few or too
   many targets for the expressions of RETURNING is ORA-00947 or ORA-00913 at the semicolon after the
-  statement, and the same for the fields of a record. More than one record target, BULK COLLECT of
-  RETURNING INTO, and targets of types other than numbers and texts are refused
-  ([evidence.md](evidence.md#plsql-static-sql)).
+  statement, and the same for the fields of a record. More than one record target, and targets of
+  types other than numbers and texts, are refused ([evidence.md](evidence.md#plsql-static-sql)).
+- RETURNING ... BULK COLLECT INTO collections (LR 23, ch. 13, "BULK COLLECT Clause"; ch. 14,
+  "RETURNING INTO Clause"), in static DML, in FORALL and in `EXECUTE IMMEDIATE ... RETURNING BULK
+  COLLECT INTO`. The rules:
+  - Each collection gets the values of every row, converted to its element type, and is replaced
+    whole. More than one row is no error. With no row the collection is empty and SQL%ROWCOUNT is 0.
+  - In FORALL the rows of all the iterations go in together. When an iteration fails, the rows of
+    the iterations before it still go in.
+  - Element types: numbers, texts, DATE, RAW and BOOLEAN.
+  - More rows than a varray's LIMIT is ORA-22165. The varray keeps the elements which fit, and the
+    statement (in FORALL, that iteration) is undone, while SQL%ROWCOUNT still counts its rows.
+  - At compile time: a scalar or record target is PLS-00497; an associative array indexed by
+    VARCHAR2 is PLS-00657; an undeclared target is PLS-00201; a constant is PLS-00308 with
+    PLS-00403. In static DML each comes with ORA-03057.
+  - Too few or too many targets is ORA-00947 or ORA-00913 at the semicolon.
+  - Details: [evidence.md](evidence.md#plsql-static-sql).
 - FORALL (LR 23, ch. 13, "FORALL Statement"): INSERT, UPDATE, DELETE or MERGE runs for each
   index; the iteration variable may appear in the DML statement only as the subscript of a
   collection, `a(i)`, which is bound as an array (elsewhere it is PLS-00430 at it and PLS-00435 at

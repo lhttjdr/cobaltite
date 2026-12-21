@@ -486,6 +486,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                     (None, _) => Cell::Null,
                                     (Some(v), Returning::Number) => Cell::Value(value_of(v, true).or_else(wrong)?),
                                     (Some(v), Returning::Text) => Cell::Value(value_of(v, false).or_else(wrong)?),
+                                    (Some(v), Returning::Boolean) => Cell::Boolean(v.eq_ignore_ascii_case("TRUE")),
                                     (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
                             }
