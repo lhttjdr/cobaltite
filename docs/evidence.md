@@ -394,6 +394,7 @@ What they leave open:
 - Nested programs: the Known Issues page refuses them, but Migration and Development, of the same version, tells how to move them to Pro\*COBOL 8.
 - What the Micro Focus run time does at an abnormal end without CSTOP: not stated. Oracle rolls back the transaction of a failed program (Pro\*COBOL 26ai, 3.5), but whether each path of Cobaltite (Rust with ODPI-C, Java with JDBC, the description) does so is not tested, so CSTOP is planned as refused until it is.
 
+<a id="plsql-number-arithmetic"></a>
 ## PL/SQL: the arithmetic of NUMBER and the errors of Oracle Database Free 23.26
 
 Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual tells. The interpreter follows the manual, and where the manual is silent the measurement; a case which the manual decides and Oracle does otherwise has `oracle = false` (crates/cobaltite-plsql/tests/cases/number.toml).
@@ -1306,3 +1307,36 @@ Searched on 2026-12-22 for [A database through ODBC](input.md#a-database-through
 - **The web** (2026-12-22): a search for the messages reference with "-10000" found the pages above on microfocus.com and docs.rocketsoftware.com, and a thread of the Rocket community, which is no manual.
 - **Not found:** a directive or an option which chooses the database; what `CONNECT WITH PROMPT` does without a dialog; what of the diagnostics of ODBC goes to `SQLERRD(1)` and `SQLERRD(2)` ("SQL server error number", "SQL server severity": iaf1742952518103 of 12.0, rhesql15 of Server Express 5.1 WP2); the SQLSTATE of a failed `INIT`; which `SELECT`s OpenESQL recognises with `NOALLOWSERVERSELECT`; OS authentication with databases other than Oracle, Db2 and SQL Server.
 - **Conflicts and gaps noted on review (2026-12-22):** `DB` is the ODBC DSN in HRDBRHSQLO0G, but GUID-CFEF4211 has `INIT` name the data source and `DB` the database. The 11.0 page of `WHERECURRENT` has "Windows only" in an HTML comment, not shown; hff1742952527287 of 12.0 has no such note. `DIALECT` is absent from the option list of Visual COBOL 12.0 (iog1742952486558), which is the only ground for "Visual COBOL has no such option".
+
+<a id="cics-ims-implementations"></a>
+## CICS and IMS: implementations and translator options
+
+**Searched on 2026-12-22 without result** (ledger T0071). No manual found gives ED's EXECDLI option, the layout of ED's DFHEIBLK, a character-set directive for BMS, ED counterparts of `SYSEIB` and `NOLENGTH`, or the encoding of the EIB in TXSeries. The conclusions are in [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+
+- Enterprise Developer 11.0, Japanese:
+  - the `CICSECM` option `EXECDLI` has no page of its own; HRCORHCPRE01 lists it, nothing more;
+  - no page gives the layout of ED's DFHEIBLK copybook;
+  - no BMS directive for the character set (none in the list of HRCORHBMSD01);
+  - no `CICSECM` counterpart of `SYSEIB` or `NOLENGTH` (none in HRCORHCPRE01).
+- TXSeries for Multiplatforms 8.2 (c_data_cnvrsn) and 10.1 (summary of data conversion; converting between EBCDIC and ASCII): IBM Docs returned only the index, nothing on the encoding or byte order of the EIB.
+- Web searches:
+  - `Enterprise Server MF_CHARSET EBCDIC CICS region CHARSET directive programs must match`: the same text in ED 2.3, 3.0 and 7.0, nothing specific to CICS;
+  - `Enterprise Developer CICS EBCDIC program DFHAID BMS mapset compile EBCDIC`: GUID-426871B3 and IBM's pages on CICS data conversion, nothing on the DFHAID values in ED.
+- IBM IMS manuals: none in `reference/`. The byte order of the PCB rests on its COMP declarations and is not cited separately.
+
+<a id="mq-opentp1-implementations"></a>
+## IBM MQ and OpenTP1: implementations and data
+
+**Searched on 2026-12-21 and 2026-12-22 without result** (ledger T0072). No Micro Focus page tells how a COBOL program calls MQ or gives MQ directives, and the IBM MQ page on encodings, q091390_, does not give MQENC_NATIVE for Micro Focus COBOL on Linux or AIX. The conclusions are in [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+
+- `reference/`, all vendors, grep for OpenTP1, MQSeries, WebSphere MQ, MQGET, MQCONN. Found only:
+  - Server Express 4.0 SP2 `thesmc13.htm` (a note on ESMAC trace);
+  - Object COBOL 4.1 `prwrit.htm` (SERIAL and thread_safe for "MQSeries Three Tier");
+  - the ED and Visual COBOL Japanese tables of contents (ES MQ listener, MQ-IMS bridge).
+- ibm.com/docs with curl: an "IBM notice: The page you requested cannot be displayed" page (bot block). The pages were read with a web fetch instead, so nothing was saved to `reference/`.
+- microfocus.com/documentation (the ES for .NET MQI page GUID-18144D1A-374C-4262-B077-9A03BDEC62D0 of ED 5.0, and the ACUCOBOL page): 403. dl.microfocus.com redirects to a 403. The ACUCOBOL page was read from the Wayback Machine (id_, 2024).
+- IBM MQ 9.4 "Preparing COBOL programs in Linux" by its topic URL returned only the table of contents, so the 9.2 page q028500_ was used.
+- MQENC_NATIVE for Micro Focus COBOL on Linux and AIX: not on q091390_. Still open.
+- Whether CSQUCVX and crtmqcvx accept COBOL: only C is documented (a search result; the page was not opened).
+- ISO/IEC 1989:2014 sample: no text on the communication facility (it is only a sample).
+- Downloads: none. `reference/hitachi/3000-3-d55-a0.pdf` was saved by T0066 and is registered by T0106.

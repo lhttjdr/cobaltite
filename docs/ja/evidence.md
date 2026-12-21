@@ -391,6 +391,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 - 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。
 - CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません。Oracle は失敗したプログラムのトランザクションをロールバックします（Pro\*COBOL 26ai、3.5）が、Cobaltite の各経路（Rust の ODPI-C、Java の JDBC、記述）がそうするかはテストしていないので、テストで確かめるまで CSTOP は拒否する予定です。
 
+<a id="plsql-number-arithmetic"></a>
 ## PL/SQL：NUMBER の演算と Oracle Database Free 23.26 のエラー
 
 Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれていない、または書かれているのと違う振る舞いがあります。インタープリターはマニュアルに従い、マニュアルが黙っているところでは実測に従います。マニュアルが決めていて Oracle が違う動きをするケースには `oracle = false` を付けています（crates/cobaltite-plsql/tests/cases/number.toml）。
@@ -1288,3 +1289,36 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - **Web**（2026-12-22）：「-10000」でメッセージのリファレンスを検索し、上の microfocus.com と docs.rocketsoftware.com のページ、および Rocket コミュニティのスレッドが見つかりました。スレッドはマニュアルではありません。
 - **見つからなかったもの：** データベースを選ぶ指令やオプション。ダイアログのないときの `CONNECT WITH PROMPT` の動作。ODBC の診断情報の何が `SQLERRD(1)` と `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 の iaf1742952518103、Server Express 5.1 WP2 の rhesql15）に入るか。`INIT` の失敗のときの SQLSTATE。`NOALLOWSERVERSELECT` で OpenESQL が認識する `SELECT`。Oracle、Db2、SQL Server 以外のデータベースでの OS 認証。
 - **レビューで記した食い違いと欠け（2026-12-22）：** HRDBRHSQLO0G では `DB` が ODBC DSN ですが、GUID-CFEF4211 では `INIT` がデータ ソース名、`DB` がデータベースを指定します。11.0 の `WHERECURRENT` のページは HTML のコメントに「Windows 環境にのみ該当」とあり、表示されません。12.0 の hff1742952527287 にはありません。「Visual COBOL にはこのオプションがない」の根拠は、Visual COBOL 12.0 のオプションの一覧（iog1742952486558）に `DIALECT` がないことだけです。
+
+<a id="cics-ims-implementations"></a>
+## CICS と IMS：実装とトランスレーターのオプション
+
+**2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0071）。ED の EXECDLI オプション、ED の DFHEIBLK のレイアウト、BMS の文字セット指令、`SYSEIB` と `NOLENGTH` に当たる ED のオプション、TXSeries での EIB のエンコーディングを示すマニュアルはありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
+
+- Enterprise Developer 11.0 日本語版：
+  - `CICSECM` のオプション `EXECDLI` には専用のページがなく、HRCORHCPRE01 に名前があるだけです；
+  - ED の DFHEIBLK コピーブックのレイアウトを示すページはありません；
+  - 文字セットを決める BMS の指令はありません（HRCORHBMSD01 の一覧にありません）；
+  - `SYSEIB` や `NOLENGTH` に当たる `CICSECM` のオプションはありません（HRCORHCPRE01 にありません）。
+- TXSeries for Multiplatforms 8.2（c_data_cnvrsn）と 10.1（データ変換の概要；EBCDIC と ASCII の間の変換）：IBM Docs は目次しか返さず、EIB のエンコーディングやバイト順については何もありません。
+- Web 検索：
+  - `Enterprise Server MF_CHARSET EBCDIC CICS region CHARSET directive programs must match`：ED 2.3、3.0、7.0 に同じ文があるだけで、CICS に特有のことはありません；
+  - `Enterprise Developer CICS EBCDIC program DFHAID BMS mapset compile EBCDIC`：GUID-426871B3 と CICS のデータ変換についての IBM のページが見つかりましたが、ED での DFHAID の値はありません。
+- IBM IMS のマニュアル：`reference/` にはありません。PCB のバイト順はその COMP の宣言によるもので、別には引用していません。
+
+<a id="mq-opentp1-implementations"></a>
+## IBM MQ と OpenTP1：実装とデータ
+
+**2026-12-21 と 2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0072）。COBOL プログラムから MQ を呼ぶ方法や MQ の指令を述べる Micro Focus のページはなく、エンコーディングについての IBM MQ のページ q091390_ にも、Linux と AIX の Micro Focus COBOL の MQENC_NATIVE はありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
+
+- `reference/`（全ベンダー）を OpenTP1、MQSeries、WebSphere MQ、MQGET、MQCONN で grep。見つかったのは次だけです：
+  - Server Express 4.0 SP2 の `thesmc13.htm`（ESMAC のトレースについての注）；
+  - Object COBOL 4.1 の `prwrit.htm`（「MQSeries Three Tier」のための SERIAL と thread_safe）；
+  - ED と Visual COBOL 日本語版の目次（ES の MQ リスナー、MQ-IMS ブリッジ）。
+- curl での ibm.com/docs：「IBM notice: The page you requested cannot be displayed」のページ（ボットの遮断）。ページは Web フェッチで読んだため、`reference/` には保存していません。
+- microfocus.com/documentation（ED 5.0 の ES for .NET の MQI ページ GUID-18144D1A-374C-4262-B077-9A03BDEC62D0 と ACUCOBOL のページ）：403。dl.microfocus.com は 403 にリダイレクトされます。ACUCOBOL のページは Wayback Machine（id_、2024）で読みました。
+- IBM MQ 9.4 の「Preparing COBOL programs in Linux」はトピックの URL では目次しか返さないため、9.2 のページ q028500_ を使いました。
+- Linux と AIX の Micro Focus COBOL の MQENC_NATIVE：q091390_ にはありません。未解決です。
+- CSQUCVX と crtmqcvx が COBOL を受け付けるか：文書にあるのは C だけです（検索結果から。ページは開いていません）。
+- ISO/IEC 1989:2014 のサンプル：通信機能についての記述はありません（サンプルにすぎません）。
+- ダウンロード：なし。`reference/hitachi/3000-3-d55-a0.pdf` は T0066 が保存し、T0106 が登録します。

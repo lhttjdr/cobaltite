@@ -390,6 +390,7 @@
 - 嵌套程序：Known Issues 页面拒绝它们，但同一版本的 Migration and Development 讲了如何把它们迁移到 Pro\*COBOL 8。
 - 没有 CSTOP 时 Micro Focus 运行时在异常结束时做什么：没有说明。Oracle 会回滚失败程序的事务（Pro\*COBOL 26ai，3.5），但 Cobaltite 的每条路径（Rust 的 ODPI-C、Java 的 JDBC、描述）是否这样做还没有测试，所以在测试证明之前计划拒绝 CSTOP。
 
+<a id="plsql-number-arithmetic"></a>
 ## PL/SQL：NUMBER 的运算和 Oracle Database Free 23.26 的报错
 
 Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同的行为。解释器以手册为准，手册没写时以实测为准；手册有结论而 Oracle 做得不同的用例标了 `oracle = false`（crates/cobaltite-plsql/tests/cases/number.toml）。
@@ -1287,3 +1288,36 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **网络**（2026-12-22）：用"-10000"检索消息手册，找到上述 microfocus.com 和 docs.rocketsoftware.com 的页面，以及 Rocket 社区的一个帖子，它不是手册。
 - **没有找到：** 选择数据库的指令或选项；没有对话框时 `CONNECT WITH PROMPT` 做什么；ODBC 诊断信息中的什么进入 `SQLERRD(1)` 和 `SQLERRD(2)`（"SQL server error number"、"SQL server severity"：12.0 的 iaf1742952518103，Server Express 5.1 WP2 的 rhesql15）；`INIT` 失败时的 SQLSTATE；`NOALLOWSERVERSELECT` 下 OpenESQL 认识哪些 `SELECT`；Oracle、Db2、SQL Server 以外数据库的操作系统认证。
 - **审查时记下的矛盾与缺口（2026-12-22）：** HRDBRHSQLO0G 中 `DB` 是 ODBC DSN，而 GUID-CFEF4211 让 `INIT` 指定数据源、`DB` 指定数据库。11.0 的 `WHERECURRENT` 页面在 HTML 注释中写着"仅 Windows"，页面不显示；12.0 的 hff1742952527287 没有这一说明。"Visual COBOL 没有这个选项"的唯一依据是 Visual COBOL 12.0 的选项列表（iog1742952486558）中没有 `DIALECT`。
+
+<a id="cics-ims-implementations"></a>
+## CICS 与 IMS：实现与翻译器选项
+
+**2026-12-22 查过，没有结果**（台账 T0071）。没有找到哪本手册写出 ED 的 EXECDLI 选项、ED 的 DFHEIBLK 布局、BMS 的字符集指令、ED 中与 `SYSEIB` 和 `NOLENGTH` 对应的选项，或 TXSeries 中 EIB 的编码。结论见 [precompilers.md](precompilers.md#子系统由产品决定不由方言决定)。
+
+- Enterprise Developer 11.0 日文版：
+  - `CICSECM` 的选项 `EXECDLI` 没有单独的页面；HRCORHCPRE01 只列出了它；
+  - 没有页面给出 ED 的 DFHEIBLK 副本的布局；
+  - 没有设定字符集的 BMS 指令（HRCORHBMSD01 的列表里没有）；
+  - `CICSECM` 中没有与 `SYSEIB` 或 `NOLENGTH` 对应的选项（HRCORHCPRE01 里没有）。
+- TXSeries for Multiplatforms 8.2（c_data_cnvrsn）与 10.1（数据转换概要；EBCDIC 与 ASCII 之间的转换）：IBM Docs 只返回目录，没有关于 EIB 编码或字节序的内容。
+- 网络搜索：
+  - `Enterprise Server MF_CHARSET EBCDIC CICS region CHARSET directive programs must match`：ED 2.3、3.0、7.0 中是同一段文字，没有专门针对 CICS 的内容；
+  - `Enterprise Developer CICS EBCDIC program DFHAID BMS mapset compile EBCDIC`：找到 GUID-426871B3 和 IBM 关于 CICS 数据转换的页面，没有 ED 中 DFHAID 的值。
+- IBM IMS 手册：`reference/` 中没有。PCB 的字节序依据其 COMP 声明，不另行引用。
+
+<a id="mq-opentp1-implementations"></a>
+## IBM MQ 与 OpenTP1：实现与数据
+
+**2026-12-21 与 2026-12-22 查过，没有结果**（台账 T0072）。没有 Micro Focus 的页面说明 COBOL 程序怎样调用 MQ 或给出 MQ 的指令，IBM MQ 关于编码的页面 q091390_ 也没有给出 Linux 和 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE。结论见 [precompilers.md](precompilers.md#子系统由产品决定不由方言决定)。
+
+- 在 `reference/`（所有厂商）中 grep OpenTP1、MQSeries、WebSphere MQ、MQGET、MQCONN，只找到：
+  - Server Express 4.0 SP2 的 `thesmc13.htm`（关于 ESMAC 跟踪的说明）；
+  - Object COBOL 4.1 的 `prwrit.htm`（“MQSeries Three Tier”的 SERIAL 和 thread_safe）；
+  - ED 与 Visual COBOL 日文版的目录（ES MQ 监听器、MQ-IMS 桥）。
+- 用 curl 访问 ibm.com/docs：得到“IBM notice: The page you requested cannot be displayed”页面（拦截机器人）。页面改用网页抓取阅读，因此没有保存到 `reference/`。
+- microfocus.com/documentation（ED 5.0 中 ES for .NET 的 MQI 页面 GUID-18144D1A-374C-4262-B077-9A03BDEC62D0，以及 ACUCOBOL 的页面）：403。dl.microfocus.com 重定向到 403。ACUCOBOL 的页面从 Wayback Machine 读取（id_，2024）。
+- IBM MQ 9.4 的“Preparing COBOL programs in Linux”按主题 URL 只返回目录，因此改用 9.2 的页面 q028500_。
+- Linux 和 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE：q091390_ 中没有写。仍未解决。
+- CSQUCVX 与 crtmqcvx 是否接受 COBOL：文档只写了 C（来自搜索结果，页面未打开）。
+- ISO/IEC 1989:2014 样本：没有关于通信功能的内容（只是样本）。
+- 下载：无。`reference/hitachi/3000-3-d55-a0.pdf` 由 T0066 保存，由 T0106 登记。
