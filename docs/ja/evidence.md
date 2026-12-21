@@ -1270,7 +1270,25 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 
 見つからなかったもの：
 
-- CCSID 1201 と 1202 のバイト順。調べたもの：上の CICS TS 5.3 の 3 冊、z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`、「UTF-16 (big endian) 1200」だけ）、Enterprise COBOL 6.4 Language Reference（big-endian、little-endian、byte order mark という語だけ）、CDRA パッケージの索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`、1200 だけ）。`https://www.ibm.com/docs/api/v1/content/...` は curl に 403 を返し、Wayback Machine はそのとき停止中で、`publibfp.dhe.ibm.com/epubs/pdf/` の PDF 名 `cunu100_v2r3` から `cunu100_v2r5` と `cunu1a00` から `cunu1a30`（z/OS Unicode Services）は 404 でした。
+- CCSID 1201 と 1202 のバイト順（後に T0141 で見つかりました。下を参照）。調べたもの：上の CICS TS 5.3 の 3 冊、z/OS 2.4 XML System Services SA38-0681-40（`reference/ibm/`、「UTF-16 (big endian) 1200」だけ）、Enterprise COBOL 6.4 Language Reference（big-endian、little-endian、byte order mark という語だけ）、CDRA パッケージの索引 `tabindex.txt`（`reference/ibm-cdra/intro.zip`、1200 だけ）。`https://www.ibm.com/docs/api/v1/content/...` は curl に 403 を返し、Wayback Machine はそのとき停止中で、`publibfp.dhe.ibm.com/epubs/pdf/` の PDF 名 `cunu100_v2r3` から `cunu100_v2r5` と `cunu1a00` から `cunu1a30`（z/OS Unicode Services）は 404 でした。
+
+### CCSID 1201 と 1202 のバイト順
+
+1201 は UTF-16 ビッグエンディアン、1202 は UTF-16 リトルエンディアンで、1200 も UTF-16 ビッグエンディアンです（2026-12-22 に調査、台帳 T0141）。IBM の CCSID レジストリと CICS 自身のコードページ表の両方がそう書いています。
+
+見つかったもの：
+
+- CICS TS 5.3 Internet Guide SC34-7416-00（`reference/ibm/cics-ts-5.3-internet-guide-sc34-7416-00.pdf`）、付録 A「HTML coded character sets」、表 27、396 ページ：「Unicode UTF-16 big-endian utf-16be 1201」と「Unicode UTF-16 little-endian utf-16le 1202」、「UTF-16 utf-16 1200」。付録は「All of these values are valid for code page conversion options」と書き、WEB SEND、WEB RECEIVE、WEB CONVERSE、DOCUMENT RETRIEVE が対象です。
+- CICS TS 5.2 Internet Guide SC34-7281-00（`reference/ibm/cics-ts-5.2-internet-guide-sc34-7281-00.pdf`）と CICS TS 5.6 のページ「HTML coded character sets」（dfhtldy、`https://www.ibm.com/docs/en/SSGMCP_5.6.0/reference-connectivity/web/dfhtldy.html`、web fetch で読みました）にも同じ行があります。
+- IBM Globalization の CCSID 情報文書（CDRA レジストリ、Wayback のキャプチャを `reference/ibm/globalization-ccsid/` に保存）：CCSID 1201（04B1、2014-11-30 のキャプチャ）「Data is big endian order」、エンコード方式 7200。CCSID 1202（04B2、2016-06-16）「Data is in little endian order」、エンコード方式 720B。CCSID 1200（04B0、2016-03-27）「Data is big endian order」、エンコード方式 7200。
+- エンコード方式のページ（`es.html`、2018-04-05 のキャプチャ）：7200 は「Unicode, UCS-2, including UTF-16 to allow for support of surrogates, Big Endian order」、720B は同じで「Little Endian order」。
+- 1200 と 1201 の違いは私用領域だけです：1200 は「PUA of the BMP is IBM default in the last 256 code positions」、1201 は「PUA of the BMP is generic UDCs in all code positions」（同じページ）。両者の間の変換でバイトは変わりません。
+
+未解決のもの（バイト順とは別）：
+
+- 1201 や 1202 のデータの先頭にあるバイト順マークを CICS が尊重するのか取り除くのか。dfhp3_dcprep（5.3、296 ページ）は「CICS respects the byte order marker for inbound conversions」と「All outbound data for CCSID 1200 is UTF16-BE」だけを書き、1201 や 1202 のデータの BOM について書いたページは見つかりませんでした。
+
+調べたが新しい答えがなかったもの：CICS TS 5.6「Unicode data」（gmgm001、1200、13488、17584 だけで、BOM がなければどれもビッグエンディアン）、IBM i 7.4「CCSID values defined on IBM i」（1200 と 13488 だけ）、Db2 for LUW 11.5「Supported territory codes and code pages」（読んだ部分は 1200 だけ）。比較のため CICS TS 4.x Internet Guide SC34-5445-00（`dfhtl00.pdf`）も取りましたが、UTF-16 のバイト順の表はありません。これらの資料で足りたので、z/OS Unicode Services User's Guide と CDRA SC09-2190 は必要ありませんでした。
 
 <a id="procobol-comp5-format"></a>
 ## Pro*COBOL：オプション COMP5 と FORMAT
