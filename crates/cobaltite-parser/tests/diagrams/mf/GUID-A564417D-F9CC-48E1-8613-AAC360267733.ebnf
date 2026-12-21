@@ -6,15 +6,15 @@ versions: 2.1-12.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
-known: DN1 ID1 | MF:19 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 | MF:20 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 | MF:21 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 | MF:22 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 | MF accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 ID1 | MF:19 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 ID1 | MF:20 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 ID1 | MF:21 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 ID1 | MF:22 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
-known: DN1 ID1 ID1 | MF accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 | MF:19 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 | MF:20 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 | MF:21 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 | MF:22 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 | MF accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF:19 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF:20 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF:21 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF:22 accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF accepted (slip) | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
 ---
 data-name [ [ identifier ... ] ... ]

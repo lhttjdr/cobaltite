@@ -5,12 +5,12 @@ versions: 6.0-12.0
 place: procedure
 template: {}.
 note: THEN is not underlined, and boxed OSVS ANS85.
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:21 accepted | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:22 accepted | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF accepted | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
-known: IF ID1 = 1 NEXT SENTENCE OTHERWISE DISPLAY "S2" | MF:21 accepted | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
-known: IF ID1 = 1 NEXT SENTENCE OTHERWISE DISPLAY "S2" | MF:22 accepted | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
-known: IF ID1 = 1 NEXT SENTENCE OTHERWISE DISPLAY "S2" | MF accepted | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:21 accepted (with OSVS) | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:22 accepted (with OSVS) | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF accepted (with OSVS) | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: IF ID1 = 1 NEXT SENTENCE OTHERWISE DISPLAY "S2" | MF:21 accepted (with OSVS) | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: IF ID1 = 1 NEXT SENTENCE OTHERWISE DISPLAY "S2" | MF:22 accepted (with OSVS) | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: IF ID1 = 1 NEXT SENTENCE OTHERWISE DISPLAY "S2" | MF accepted (with OSVS) | OTHERWISE is boxed OSVS on HRLHLHPDF90A: the grammar takes it only with the directive OSVS, DOSVS or VSC2
 ---
 IF condition <OSVS ANS85: [ THEN ]>
 { statement-1 [ { ELSE | <OSVS: OTHERWISE> } { statement-2 <ANS85: [ END-IF ]> | NEXT SENTENCE <VSC2 MF: [ END-IF ]> }

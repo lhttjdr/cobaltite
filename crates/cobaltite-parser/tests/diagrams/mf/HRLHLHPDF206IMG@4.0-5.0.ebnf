@@ -5,13 +5,13 @@ place: file-control
 select:
 template: {}.
 note: as in the file of 6.0 to 11.0, the omitted ORGANIZATION is the box of ANS85 around its brackets; PADDING and RECORD DELIMITER share one box of ANS85 and come before ACCESS MODE; LOCK MODE is in a box of MF and XOPEN with WITH required inside its brackets; PASSWORD is drawn here, boxed OSVS and VSC2.
-known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:19 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
-known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:20 accepted | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:19 accepted (with OSVS) | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:20 accepted (with OSVS) | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"COBOL370" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"OS390" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"ENTCOBOL" not flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:19 accepted | the same
-known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:20 accepted | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:19 accepted (with OSVS) | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:20 accepted (with OSVS) | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"COBOL370" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"OS390" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"ENTCOBOL" not flagged | the same

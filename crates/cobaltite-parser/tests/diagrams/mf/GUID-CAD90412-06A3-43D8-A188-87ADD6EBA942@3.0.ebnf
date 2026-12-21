@@ -6,7 +6,7 @@ image: 3.0 | lrpdfc53
 place: procedure
 template: {}.
 icons: NET | the box of NET around the format
-known: SET ID18 TO ID19 2 + 3 | MF:19 accepted | lrpdfc53 alone draws the ellipsis after the values; GUID-CAD90412 of 4.0 to 11.0 repeats the receiving items instead, and the grammar takes one value
+known: SET ID18 TO ID19 2 + 3 | MF:19 accepted (slip) | lrpdfc53 alone draws the ellipsis after the values; GUID-CAD90412 of 4.0 to 11.0 repeats the receiving items instead, and the grammar takes one value
 known: SET ID18 TO ID19 | FLAG"ANS74" flagged | format 21, NET JVM, sets a data item of .NET, which no usage tells from an index data item or an integer of format 6 (identifier-5 TO identifier-6, HRLHLHPDFC12IMG); FLAG tells the other formats by the usages of the names (set_format_uses), not this one
 known: SET ID18 TO ID19 | FLAG"ANS85" flagged | the same
 known: SET ID18 TO ID19 | FLAG"COBOL370" flagged | the same

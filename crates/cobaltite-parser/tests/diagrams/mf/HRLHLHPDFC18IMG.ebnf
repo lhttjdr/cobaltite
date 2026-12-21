@@ -12,11 +12,11 @@ also: file-control | SELECT FN2 ASSIGN TO "F2" ORGANIZATION IS INDEXED RECORD KE
 also: file-section | FD FN2. 01 R3. 03 DN2 PIC X. 03 DN3 PIC X.
 note: FN2 has the split key SPLIT1, which START FN1 uses: FLAG knows a split key only by its declaration.
 note: > =, < = and the like are drawn with a space, written ">=" and "<=".
-known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:19 accepted | the grammar takes an integer after SIZE, as literal-1 is a number of characters (HRLHLHPDFC05); a nonnumeric literal is refused
-known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:20 accepted | the same
-known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:21 accepted | the same
-known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:22 accepted | the same
-known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF accepted | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:19 accepted (slip) | the grammar takes an integer after SIZE, as literal-1 is a number of characters (HRLHLHPDFC05); a nonnumeric literal is refused
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:20 accepted (slip) | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:21 accepted (slip) | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:22 accepted (slip) | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF accepted (slip) | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ANS74" flagged | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ANS85" flagged | the same
 known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"COBOL370" flagged | the same

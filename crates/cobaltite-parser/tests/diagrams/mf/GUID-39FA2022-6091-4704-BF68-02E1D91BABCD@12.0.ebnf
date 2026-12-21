@@ -25,7 +25,7 @@ known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:19 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:20 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:21 flagged | the same
 known: ( REFERENCE PRM1 AS TS1 PRM1 AS TS1 = 1 ) | MF:22 flagged | the same
-known: ( ) RETURNING RI1 AS TS1 TS1 | MF accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item, as for 11.0
+known: ( ) RETURNING RI1 AS TS1 TS1 | MF accepted (slip) | the drawing has an ellipsis after the type of the returned item, but a method returns one item, as for 11.0
 ---
 "(" [ { { REFERENCE | OUTPUT | PARAMS } param-name AS type-specifier [ attribute-clause ]
       | [ VALUE ] param-name AS type-specifier [ attribute-clause ] [ "=" default-value ] } ... ] ")"

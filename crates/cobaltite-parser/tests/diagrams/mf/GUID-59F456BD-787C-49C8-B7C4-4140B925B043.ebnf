@@ -5,11 +5,11 @@ versions: 2.1-12.0
 # 12.0: the English image (ifstmtmanagedpng_guid-59f456bd-787c-49c8-b7c4-_uvg1742957212, page nP7fidCY6xc4mTdgu4DOjw) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:19 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:20 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:21 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:22 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
-known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:19 accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:20 accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:21 accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:22 accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF accepted (with OSVS) | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
 ---
 IF condition [ THEN ] { statement-block | NEXT SENTENCE }
   [ { ELSE | OTHERWISE } { statement-block | NEXT SENTENCE } ]
