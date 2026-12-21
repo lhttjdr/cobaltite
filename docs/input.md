@@ -1512,6 +1512,8 @@ Measured on the EC2 build machine, 2026-12-21:
 
 ### Databases of COBOL
 
+Which of these a program reaches is told by its precompiler, not by its dialect: see [precompilers.md](precompilers.md).
+
 What COBOL programs commonly use for data, how they reach it, and its procedural language, if it has
 one:
 

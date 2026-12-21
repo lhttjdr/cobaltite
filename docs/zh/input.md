@@ -995,6 +995,8 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 
 ### COBOL 常用的数据库
 
+程序访问其中哪一种，由预编译器决定，而不是由方言决定：见 [precompilers.md](precompilers.md)。
+
 COBOL 程序常用的数据存储、访问方式和过程语言（如有）：
 
 | 数据库 | COBOL 的访问方式 | 过程语言 |

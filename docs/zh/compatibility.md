@@ -149,6 +149,8 @@ RM/COBOL 的 `LIKE` 条件也有（pp. 209–217）：
 
 ### 预编译器
 
+预编译器、编译器、方言与数据库之间的关系，见 [precompilers.md](precompilers.md) 中的图。
+
 Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql oracle:8.0.5`（`pro-cobol = "8.0.5"`）为严格模式选择版本（注 ¹⁵），否则接受所有版本的 SQL，所以每一行说明该版本的程序能被理解到什么程度。各列与上表相同，另加 **运行**：`--input` 按[描述](input.md#sql)中的回答执行其 SQL 能到什么程度。
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |

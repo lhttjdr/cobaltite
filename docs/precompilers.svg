@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="860" viewBox="0 0 1200 860" role="img" aria-labelledby="title desc">
+  <title id="title">Precompiler, compiler, dialect and database</title>
+  <desc id="desc">How a COBOL program with EXEC SQL is built: the precompiler turns EXEC SQL into calls of its database's library, the COBOL compiler (the dialect) compiles the result, and the program reaches the database at run time. Each precompiler is for one database, except OpenESQL of Micro Focus, whose database is chosen by the connection. Compilers and precompilers combine freely. Cobaltite sets the three apart: --dialect, --sql and [database].</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a6580"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9a6a2f"/>
+    </marker>
+    <marker id="arrow-todo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b4bcc4"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif; fill: #24323f; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #12324f; }
+      .layer { font-size: 12px; font-weight: 700; letter-spacing: .08em; fill: #6b7f92; }
+      .name { font-size: 15px; font-weight: 700; fill: #12324f; }
+      .crates { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11.5px; fill: #5b6f82; }
+      .desc { font-size: 12px; fill: #5b6f82; }
+      .foot { font-size: 12px; fill: #6b7f92; }
+      .box { fill: #ffffff; stroke-width: 1.5; rx: 10; }
+      .line { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+      .edge { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow); }
+      .edge-dash { fill: none; stroke: #9a6a2f; stroke-width: 2; stroke-dasharray: 6 5; stroke-linejoin: round; marker-end: url(#arrow-dash); }
+      .label { font-size: 11.5px; fill: #4a6580; }
+      .label-dash { font-size: 11.5px; fill: #8a5d27; }
+      .todo { fill: #f6f7f8; stroke: #b4bcc4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .todo-text { fill: #98a3ae; }
+      .line-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+      .edge-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; marker-end: url(#arrow-todo); }
+      .label-todo { font-size: 11.5px; fill: #98a3ae; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="860" fill="#ffffff"/>
+  <text x="40" y="48" class="h1">Precompiler, compiler, dialect and database</text>
+
+  <!-- how a program is built -->
+  <text x="40" y="130" class="layer">BUILD</text>
+  <rect x="190" y="90" width="172" height="70" class="box" stroke="#7fa8d4"/>
+  <text x="204" y="116" class="name">Source</text>
+  <text x="204" y="138" class="desc">COBOL with EXEC SQL</text>
+  <rect x="392" y="90" width="172" height="70" class="box" stroke="#a48ad6"/>
+  <text x="406" y="116" class="name">① Precompiler</text>
+  <text x="406" y="136" class="desc">EXEC SQL becomes CALLs</text>
+  <text x="406" y="152" class="desc">of its database's library</text>
+  <rect x="594" y="90" width="172" height="70" class="box" stroke="#d8b16e"/>
+  <text x="608" y="116" class="name">② COBOL compiler</text>
+  <text x="608" y="136" class="desc">this is the dialect</text>
+  <rect x="796" y="90" width="172" height="70" class="box" stroke="#7db884"/>
+  <text x="810" y="116" class="name">Program</text>
+  <text x="810" y="136" class="desc">linked with the client</text>
+  <text x="810" y="152" class="desc">library of the database</text>
+  <rect x="998" y="90" width="172" height="70" class="box" stroke="#c97a5e"/>
+  <text x="1012" y="116" class="name">③ Database</text>
+  <text x="1012" y="136" class="desc">reached at run time</text>
+  <path d="M 362 125 H 390" class="edge"/>
+  <path d="M 564 125 H 592" class="edge"/>
+  <path d="M 766 125 H 794" class="edge"/>
+  <path d="M 968 125 H 996" class="edge-dash"/>
+
+  <!-- what Cobaltite takes for each step -->
+  <text x="40" y="236" class="layer">IN COBALTITE</text>
+  <rect x="190" y="200" width="172" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="204" y="224" class="name">Source as written</text>
+  <text x="204" y="244" class="desc">EXEC SQL stays in place</text>
+  <rect x="392" y="200" width="172" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="406" y="224" class="crates">--sql oracle | openesql</text>
+  <text x="406" y="244" class="desc">or the directive SQL of MF</text>
+  <rect x="594" y="200" width="172" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="608" y="224" class="crates">--dialect MF | IBM</text>
+  <text x="608" y="244" class="desc">the rules of the compiler</text>
+  <rect x="796" y="200" width="172" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="810" y="224" class="name">No COBOL made</text>
+  <text x="810" y="244" class="desc">the interpreter runs EXEC SQL</text>
+  <rect x="998" y="200" width="172" height="64" class="box" stroke="#9fb3c6"/>
+  <text x="1012" y="224" class="crates">[database]</text>
+  <text x="1012" y="244" class="desc">only for a real database</text>
+  <path d="M 276 160 V 198" class="line-todo"/>
+  <path d="M 478 160 V 198" class="line-todo"/>
+  <path d="M 680 160 V 198" class="line-todo"/>
+  <path d="M 882 160 V 198" class="line-todo"/>
+  <path d="M 1084 160 V 198" class="line-todo"/>
+
+  <!-- each precompiler and its database -->
+  <text x="40" y="330" class="layer">PRECOMPILER</text>
+  <text x="40" y="348" class="layer">→ DATABASE</text>
+  <text x="190" y="318" class="foot">One database for each precompiler, except OpenESQL</text>
+  <rect x="190" y="330" width="374" height="36" class="box" stroke="#a48ad6"/>
+  <text x="206" y="353" class="name">Pro*COBOL of Oracle</text>
+  <path d="M 564 348 H 694" class="edge"/>
+  <rect x="696" y="330" width="474" height="36" class="box" stroke="#c97a5e"/>
+  <text x="712" y="353" class="name">Oracle Database</text>
+  <rect x="190" y="376" width="374" height="36" class="box" stroke="#a48ad6"/>
+  <text x="206" y="399" class="name">Precompiler of Db2</text>
+  <path d="M 564 394 H 694" class="edge"/>
+  <rect x="696" y="376" width="474" height="36" class="box" stroke="#c97a5e"/>
+  <text x="712" y="399" class="name">Db2</text>
+  <rect x="190" y="422" width="374" height="36" class="box" stroke="#a48ad6"/>
+  <text x="206" y="445" class="name">Precompiler of HiRDB (Hitachi)</text>
+  <path d="M 564 440 H 694" class="edge"/>
+  <rect x="696" y="422" width="474" height="36" class="box" stroke="#c97a5e"/>
+  <text x="712" y="445" class="name">HiRDB</text>
+  <rect x="190" y="468" width="374" height="36" class="box" stroke="#a48ad6"/>
+  <text x="206" y="491" class="name">ESQL/COBOL of Informix</text>
+  <path d="M 564 486 H 694" class="edge"/>
+  <rect x="696" y="468" width="474" height="36" class="box" stroke="#c97a5e"/>
+  <text x="712" y="491" class="name">Informix</text>
+  <rect x="190" y="514" width="374" height="36" class="box" stroke="#a48ad6"/>
+  <text x="206" y="537" class="name">OCESQL (with GnuCOBOL)</text>
+  <path d="M 564 532 H 694" class="edge"/>
+  <rect x="696" y="514" width="474" height="36" class="box" stroke="#c97a5e"/>
+  <text x="712" y="537" class="name">PostgreSQL</text>
+  <rect x="190" y="560" width="374" height="36" class="box" stroke="#a48ad6"/>
+  <text x="206" y="583" class="name">OpenESQL of Micro Focus</text>
+  <path d="M 564 578 H 694" class="edge-dash"/>
+  <rect x="696" y="560" width="474" height="36" class="box" stroke="#c97a5e"/>
+  <text x="712" y="583" class="name">Any, through ODBC, JDBC or ADO.NET</text>
+  <text x="1154" y="583" class="desc" text-anchor="end">chosen by the connection</text>
+
+  <!-- compilers and precompilers combine -->
+  <text x="40" y="660" class="layer">COMPILER</text>
+  <text x="40" y="678" class="layer">↔ PRECOMPILER</text>
+  <text x="190" y="626" class="foot">Many to many: the output of a precompiler is COBOL which compilers take, fitted by its options</text>
+  <rect x="190" y="640" width="474" height="110" class="box" stroke="#d8b16e"/>
+  <text x="206" y="666" class="name">Micro Focus runs some within the compiler</text>
+  <text x="206" y="690" class="desc">directive SQL: OpenESQL</text>
+  <text x="206" y="710" class="desc">directive DB2: EXEC SQL as calls of Db2 (refused in Cobaltite)</text>
+  <text x="206" y="730" class="desc todo-text">directive COBSQL: an outside precompiler, as Pro*COBOL (to be looked up)</text>
+  <rect x="696" y="640" width="474" height="110" class="box" stroke="#d8b16e"/>
+  <text x="712" y="666" class="name">Otherwise the precompiler runs first</text>
+  <text x="712" y="690" class="desc">Its options fit the COBOL it writes to the compiler,</text>
+  <text x="712" y="710" class="desc">as those of Pro*COBOL: COMP5 (binary items),</text>
+  <text x="712" y="730" class="desc">FORMAT (the source format), NESTED (nested programs)</text>
+
+  <text x="40" y="810" class="foot">Top row: the steps of a build · grey boxes: what Cobaltite takes for each step · brown: databases · grey text: to be looked up</text>
+</svg>

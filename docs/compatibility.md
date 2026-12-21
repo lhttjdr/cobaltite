@@ -195,6 +195,8 @@ syntax which the standard does not have and strict mode does not report.
 
 ### Precompilers
 
+How precompilers, compilers, dialects and databases relate is drawn in [precompilers.md](precompilers.md).
+
 Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`); `--sql oracle:8.0.5` (`pro-cobol = "8.0.5"`) chooses a version for
 strict mode (note ¹⁵), and otherwise the SQL of all versions is taken, so
 each row tells how far that version's programs are understood. The columns are those above, and
