@@ -38,6 +38,22 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   python3 tools/ai-loop/measure.py --binary $T/cobaltite --parse-speed $T/examples/parse_speed \
     --phases $T/examples/loop_phases --work /tmp/ai-loop-measure --report tools/ai-loop/report
   ```
+- `lsp_latency.py`: the latency of the language server per edit on the same made-up repositories
+  (3,000, 10,000 and 30,000 lines). It drives `cobaltite-lsp` on standard input and output
+  (`didOpen`, then edits at the start, middle and end as `didChange`, each timed until its
+  `publishDiagnostics`; `documentSymbol`, `definition`, `hover`, `completion`; peak memory), and
+  runs `lsp_phases` (an example of cobaltite-lsp) on the same versions of the text to split each
+  edit into parse, semantic model, names, index entry and call check. It writes
+  `lsp-latency.json` and `lsp-latency.md` to `--report`. The conclusions are in
+  docs/performance.md, "Language server: latency per edit". Linux only (it reads `/proc`).
+
+  ```sh
+  cargo build --locked --release -p cobaltite-lsp --bin cobaltite-lsp --example lsp_phases
+  cargo build --locked --release -p cobaltite-parser --example parse_speed
+  T=target/release
+  python3 tools/ai-loop/lsp_latency.py --lsp $T/cobaltite-lsp --phases $T/examples/lsp_phases \
+    --parse-speed $T/examples/parse_speed --work /tmp/lsp-latency --report tools/ai-loop/report
+  ```
 
 On the build machine (Linux, with Docker for ArcadeDB):
 
