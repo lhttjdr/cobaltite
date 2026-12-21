@@ -1641,6 +1641,11 @@ it goes to the answers of the description of the input; a statement without an a
   8191, SELECT INTO a column or ROWID writes into it, WHERE ROWID = :1 is ORA-01410, WHERE
   DUMMY = :1 is ORA-01722, and a date text padded with spaces to 8191 characters into a DATE
   variable equals that date ([evidence.md](evidence.md#plsql-static-sql)).
+- NCHAR and NVARCHAR2 variables (national character set AL16UTF16, sizes in characters) and, in
+  expressions, SOUNDEX, COMPOSE, DECOMPOSE, NCHR and CAST (SQL Language Reference 23, ch. 7,
+  Table 7-1 on p. 61). A CAST is `CAST(expr AS type)` with no length, precision or scale in
+  PL/SQL; the conversions it takes, the character sets of its results and the errors are in
+  [evidence.md](evidence.md#plsql-national-functions).
 - Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers, texts,
   DATE, TIMESTAMP, RAW, ROWID and BOOLEAN.
 

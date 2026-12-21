@@ -454,7 +454,24 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（数学関数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB など。日付の関数は次の節にあります）。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、整数でない指数の `POWER`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（数学関数、NLS_*、TO_CLOB など。日付の関数、国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST は下の各節にあります）。
+
+<a id="plsql-national-functions"></a>
+
+## PL/SQL：国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST（Oracle Database Free 23.26）
+
+NCHAR と NVARCHAR2 については PL/SQL Language Reference 23 の第 4 章（"PL/SQL Data Types"）、SOUNDEX（367 ページ）、COMPOSE（89 ページ）、DECOMPOSE（119 ページ）、NCHR、CAST（表 7-1、61 ページ）については SQL Language Reference 23 の第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/national.toml と cast.toml にあります。
+
+- **NCHAR と NVARCHAR2。** 国家文字セットは AL16UTF16 で、1 文字に 2 バイトです：NVARCHAR2 の `'ééé'` の `LENGTHB` は 6、NCHAR(5) の `'ab'` の `LENGTHB` は 10 です。長さは文字数です：NVARCHAR2(5) は `'ééé'` を受け付け、`'abcdef'` は受け付けません。NCHAR は空白で埋めます（`NCHAR(5) := 'ab'` は 5 文字）。`NCHAR(3) := ''` は空白 3 つです。長すぎる値は ORA-06502 "character string buffer too small" です。
+- **SOUNDEX**（SQL Language Reference 23 第 7 章 SOUNDEX、367 ページ）は、最初の ASCII 文字を大文字にして最大 3 桁の数字を付けます：b、f、p、v は 1、c、g、j、k、q、s、x、z は 2、d、t は 3、l は 4、m、n は 5、r は 6。同じ数字の隣り合う文字は省き、母音、h、w、y、および ASCII でない文字はリセットします。4 文字になるよう 0 で埋めます：`SOUNDEX('Smith')` と `SOUNDEX('Smythe')` は S530、`'Ashcraft'` は A226、`'Pfister'` は P236、`'bib'` と `'b b'` は B100 です。ASCII 文字がなければ NULL です（`''`、`'123'`、`'é'`）。NVARCHAR2 からは NVARCHAR2 を返します：`SOUNDEX(NVARCHAR2 'Robert')` は R163、`LENGTHB(SOUNDEX(NVARCHAR2 'Robert'))` は 8 です。
+- **COMPOSE**（第 7 章 COMPOSE、89 ページ）は与えられた文字の正準合成で、入力を分解せず、結合文字も並べ替えません：`'e'` + U+0301 は U+00E9、`'e'` + U+0301 + U+0323 は U+00E9 + U+0323、U+212B はそのまま、ハングルの字母 U+1100 + U+1161 は U+AC00 に合成されます。NVARCHAR2 からは NVARCHAR2 を返します：`LENGTHB(COMPOSE(NVARCHAR2 'abc'))` は 6 です。
+- **DECOMPOSE**（第 7 章 DECOMPOSE、119 ページ）は NFD、`'COMPATIBILITY'` のときは NFKD です：`'é'` は `'e'` + U+0301、`'Å'` は `'A'` + U+030A、`'ﬁ'`（U+FB01）は正準形式ではそのまま、COMPATIBILITY では `'fi'`、`'²'` はそのまま、COMPATIBILITY では `'2'` です。結合文字は正準結合クラスで並べ替えます：`DECOMPOSE('é' + U+0323)` は `'e'` + U+0323 + U+0301 です。NVARCHAR2 からは NVARCHAR2 を返します（`LENGTHB(DECOMPOSE(NVARCHAR2 'é'))` は 4）。形式が NULL または未知なら ORA-06502 で詳細なしです。
+- **NCHR**（第 7 章 NCHR）は数値をゼロへ切り捨てた小数を除き、その下位 16 ビットを UTF-16 単位として NVARCHAR2 を返します：`NCHR(65)` は `'A'`（`LENGTHB` は 2）、`NCHR(26085)` は `'日'`、`NCHR(131137)` は `'A'`、`NCHR(65.9)` は `'A'` です。負の数は詳細なしの ORA-06502 で、文の行の前に "SYS.STANDARD" の 563 行目の ORA-06512 が出ます。
+- **CAST**（第 7 章 CAST、表 7-1 "Allowed Conversions for CAST"、61 ページ）。PL/SQL では型に長さ、精度、スケールを書けません：`CAST('1' AS VARCHAR2(10))` は括弧の位置で PLS-00103 で、Oracle は "(" の代わりに "," を続けて使ったとも述べます。Oracle が受け付けない CAST はオペランドの位置で PLS-00382 "expression is of wrong type"、文の位置で "Statement ignored" になります：同じテキストの系統（VARCHAR2、CHAR、NVARCHAR2、NCHAR）、同じ TIMESTAMP や間隔の型、数から RAW、PLS_INTEGER、数から DATE、DATE から数。
+  - 数、テキスト、BOOLEAN：`CAST(123 AS VARCHAR2)` と `CAST(123 AS CHAR)` は `'123'`、`CAST(TRUE AS NUMBER)` は 1、`CAST(FALSE AS NUMBER)` は 0、`CAST(TRUE AS VARCHAR2)` は `'TRUE'`、`CAST(0 AS BOOLEAN)` と `CAST(0.0 AS BOOLEAN)` は FALSE、`CAST(2 AS BOOLEAN)` と `CAST(-1 AS BOOLEAN)` は TRUE です。テキストは前後の空白を除き、大文字小文字を問わず TRUE、YES、ON、T、Y、1 または FALSE、NO、OFF、F、N、0 を受け付け、それ以外は詳細なしの ORA-06502 です。`CAST(NULL AS BOOLEAN)` はコンパイルでき、NULL です。
+  - 文字：`CAST(123 AS NCHAR)` と `CAST(123 AS CHAR)` はデータベースの文字セット（`LENGTHB` は 3）、`CAST(123 AS NVARCHAR2)` は国家文字セット（`LENGTHB` は 6）で、どちらも埋めません。
+  - 日付とタイムスタンプ：DATE から VARCHAR2 は NLS_DATE_FORMAT（`02-JAN-24`）です。`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` は小数を捨てます。TIMESTAMP から VARCHAR2 は NLS_TIMESTAMP_FORMAT で小数が 9 桁です（`02-JAN-24 03.04.05.600000000 AM`）。テキストは既定の書式で読みます。DATE から DATE は許され、TIMESTAMP から TIMESTAMP は PLS-00382 です。
+  - 間隔と RAW：テキストは間隔として読みます（`'2-3'` は INTERVAL YEAR TO MONTH、`'1 02:03:04'` は INTERVAL DAY TO SECOND）。`CAST('123' AS RAW)` は `0123`（LENGTH 4）、`CAST('abc' AS RAW)` は `0ABC`、16 進数でないテキストは ORA-06502 "hex to raw conversion error"、RAW から VARCHAR2 はその 16 進の文字です。
 
 <a id="plsql-date-functions"></a>
 
