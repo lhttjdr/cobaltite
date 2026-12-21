@@ -2,7 +2,7 @@
 id: T0114
 title: "MQ step 1: recognize MQI CALLs (CALL 'MQxxx' with CMQV copybooks) in CFG/DFD export"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 2
@@ -69,3 +69,5 @@ Open: parameters of MQCONN, MQOPEN, MQPUT, MQGET and the rest, and MQOD field la
 - PM: two IBM MQ pages saved (uncommitted) in the main checkout, for T0106-style registration:
   - reference/ibm-mq/mq-9.1-q101740_-mqclose.html, http://web.archive.org/web/2024id_/https://www.ibm.com/docs/en/ibm-mq/9.1.x?topic=calls-mqclose-close-object, SHA-256 0c3bdcb7d7131b0607f420ddc08c4078a46fc52af1bf2d3fd4324ad050163d96
   - reference/ibm-mq/mq-9.3-q101710_-mqbufmh.html, http://web.archive.org/web/2024id_/https://www.ibm.com/docs/en/ibm-mq/9.3?topic=calls-mqbufmh-convert-buffer-into-message-handle, SHA-256 34ee364adb29c1042ebb439749352bbff0fbd78190bab81bd1bcfa3dadd1a690
+
+- 2026-12-22 02:45 pm: merged in batch 190 (main ef4ee06f5).

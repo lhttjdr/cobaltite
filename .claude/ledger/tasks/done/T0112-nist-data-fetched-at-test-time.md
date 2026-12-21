@@ -2,7 +2,7 @@
 id: T0112
 title: "Tests: fetch the two NIST programs of cobaltite-cobol at test time instead of shipping them"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 1.5
@@ -73,3 +73,5 @@ Commit c333069d4 (branch t0112-nist-fetch).
 - Open: the anchor docs/evidence.md#nist-suite-and-copybooks-licence comes with T0111 (a4f18c6a1), not on main yet: merge both in the same batch. testdata/koopa/.../All.NC215A.sample (Koopa grammar test, excerpt of NC215A without the NOT FOR DISTRIBUTION line) is still in the repo: outside the claims, needs a decision.
 
 ## Notes for others
+
+- 2026-12-22 02:45 pm: merged in batch 190 (main ef4ee06f5).

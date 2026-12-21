@@ -2,7 +2,7 @@
 id: T0111
 title: "Licence of the NIST COBOL 85 suite data and of the built-in copybooks (research)"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -73,3 +73,5 @@ Tests: none (docs only). Tests that should pin the decisions once T0112 / the co
 - PM / user: the 36 vendor-derived copybooks need a decision (legal question; research cannot settle it). The 6 own-text ones plus CMQV can be published.
 - Owner of crates/cobaltite-copybooks/Cargo.toml: `license.workspace` gives only BSD-3-Clause, but the crate contains builtin/mq/LICENSE-APACHE (CMQV.cpy). Consider `license = "BSD-3-Clause AND Apache-2.0"` for this crate.
 - Owner of reference/ (T0106?): the NIST cobol_form.htm captures (Wayback 19970616171016, 20230531110710) and vpl/newvplnotice.htm (20010129105100) could be stored in reference/ with README rows and SHA256SUMS lines; not done here because reference/ is outside this task's claims.
+
+- 2026-12-22 02:45 pm: merged in batch 190 (main ef4ee06f5).

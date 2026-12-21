@@ -8,8 +8,11 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0124 procobol-engineer since 2026-12-22 02:23: cargo test -p cobaltite-interp/-java --test sql, check
+- T0027 runtime-engineer since 2026-12-22 02:23: cargo test -p cobaltite-cli --test unit_test, -p cobaltite-interp --test entries
 - T0113 grammar-engineer since 2026-12-22 01:50: release build cobaltite-cli + examples parse_speed/loop_phases; tools/ai-loop/measure.py (corpora 3k/10k/30k lines)
 - T0101 grammar-engineer since 2026-12-22 02:10: cargo test -p cobaltite-parser --test diagrams (worktree t0101-mf-2x-jvm)
+- T0123 procobol-engineer since 2026-12-22 02:23: review fixes, rules/project/cli/backend/interp/java tests
 
 ## Log
 

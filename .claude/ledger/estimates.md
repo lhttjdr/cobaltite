@@ -23,6 +23,12 @@ New estimates are the raw guess × this factor. 1.0 until there is history.
 | --- | --- | --- | --- |
 | research (manual-researcher) | 7 | 0.18 (applied from 2026-12-22) | T0033 T0054 T0100 T0066 T0070 T0107 (T0063 pending) |
 | grammar (grammar-engineer) | 1 | 0.18 (not applied yet) | T0037 |
+| T0106 | research | S | 0.5 | 0.32 | 0.63 | 2 | registration plus two review doubts |
+| T0110 | runtime | M | 2 | 0.52 | 0.26 | 2 | follow-ups already scoped by T0054 |
+| T0111 | research | S | 1 | 0.42 | 0.42 | 2 | line-range dispute settled by PM |
+| T0112 | grammar | M | 1.5 | 0.42 | 0.28 | 3 | consistency and todo additions after review |
+| T0114 | runtime | M | 2 | 0.55 | 0.28 | 2 | MQ export; pages for calls split off to T0137 |
+| T0132 | grammar | S | 0.4 | 0.33 | 0.83 | 3 | fragments replaced by own text after user decision |
 | T0109 | procobol | M | 1.5 | 0.62 | 0.41 | 1 | Oracle Free runs plus a second defect found (COMP-5 SQLDA NULL bit) |
 | T0063 | research | M | 1 | 0.62 | 0.62 | 3 | 9 review findings, one re-review round |
 | T0121 | docs | S | 0.5 | 0.13 | 0.27 | 3 | copy of existing records; two small review rounds |
@@ -94,3 +100,7 @@ Batch 188 (10 tasks) merged green on the second run; the first run was red becau
 
 Batch 189 (5 tasks) green on the second full run; the first failed on a NIST Java GC javac cascade under load (T0133). Docs tasks are the worst estimated: 0.05–0.27 (four tasks, factor now 0.08 applied). Research with many review findings (T0063 0.62) and Pro*COBOL with real-database runs (T0109 0.41) come closest. Median |factor − 1| of the last 10 finished: 0.73 (previous 0.75). Change: docs tasks are sized by files touched, not by doc length (S ≤ 20 files, M ≤ 100); reviews are budgeted at +10 min each.
 
+
+### 2026-12-22 batch 190 retrospective
+
+Batch 190 (6 tasks: T0106, T0110, T0111, T0112, T0114, T0132) green on the first full run in 15 min of merge-tester time; the javac flake did not recur. Estimates of runtime and grammar tasks still run at 0.26–0.28 of the raw guess; small research and fixes with a user decision come closest (T0132 0.83, T0106 0.63). Median |factor − 1| of the last 10 finished: 0.72 (previous 0.73). Change: apply the grammar factor 0.18–0.28 from now on (median of 4 now), and count each review round that sends a task back as +15 min in the estimate, since three of this round's four reviews requested changes.

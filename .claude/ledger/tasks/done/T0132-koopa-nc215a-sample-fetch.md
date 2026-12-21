@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 20
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0132-nc215a-sample
 branch: t0132-nc215a-sample
 depends: []
@@ -67,3 +67,5 @@ Commit e3ab4c3b9 (branch t0132-nc215a-sample).
 ## Notes for others
 
 - For the t0112 todo.md history-cleanup item (PM): besides All.NC215A.sample, the history also holds NC205A lines 004500/004600 (ContinuationOfLines.sample) and NC211A/NC238A conditions (Conditions.stage, before 1166ec122).
+
+- 2026-12-22 02:45 pm: merged in batch 190 (main ef4ee06f5).

@@ -2,7 +2,7 @@
 id: T0106
 title: "reference/: README rows and SHA256SUMS lines for the PDFs saved by this round's research tasks"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 0.5
@@ -69,3 +69,5 @@ Commits e72e4749a, aca4afd0d, bd721d119 (branch t0106-reference-registration): r
 - PM: compatibility.md rows done in aca4afd0d (claims extended).
 - PM: T0069 saved no files; T0072 none listed.
 - PM (not my claims): crates/cobaltite-rules/src/options.rs:2558-2562, the comment and the refusal message of ARITHMETIC"OSVS" ("are not in the manuals here") are now untrue: GC26-3857-3 Appendix D (pp. 419-421, Figure 105) gives the rules that HRLHLPDF603S005 points to. Follow-up: implement ARITHMETIC"OSVS" like "VSC2" (with the same 18-digit and floating-point refusals of HRLHLPDF603S005), or at least reword the message to "not implemented"; Figure 105 must be read from the page image (OCR garbled).
+
+- 2026-12-22 02:45 pm: merged in batch 190 (main ef4ee06f5).

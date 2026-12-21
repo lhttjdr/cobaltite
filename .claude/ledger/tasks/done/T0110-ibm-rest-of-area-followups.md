@@ -2,7 +2,7 @@
 id: T0110
 title: "IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops"
 owner: runtime-engineer
-state: ready-to-merge
+state: merged
 priority: medium
 size: M
 estimate_h: 2
@@ -61,3 +61,5 @@ Commit b9e66a3f8 (branch t0110-ibm-rest-of-area).
 ## Notes for others
 - PM: IX217A and SQ224A could run if undefined marks moved with a MOVE to its target and only a later examination were an error (as cobaltite_runtime::unknown does); that is a rule change for interpreter, Java and native, worth a task if wanted. Decision on INFO tests (IX105A, RL106A, SQ107A, SQ218A-SQ223A) still with the user.
 - PM: touched outside listed claims (unclaimed): crates/cobaltite-interp/src/lib.rs (1 line), crates/cobaltite-java/src/undefined.rs, crates/cobaltite-llvm/src/emit/undefined.rs (1 line), crates/cobaltite-runtime/src/undefined.rs (message), crates/cobaltite-java/src/Cobol.java (message), tests options.rs/gnucobol.rs/files_and_calls.rs, apps/cobaltite-cli/tests/compile/undefined-ibm.cbl.
+
+- 2026-12-22 02:45 pm: merged in batch 190 (main ef4ee06f5).

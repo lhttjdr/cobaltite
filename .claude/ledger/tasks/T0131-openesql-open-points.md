@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.4
 actual_min: 31
 progress: 100
-state: review
+state: running
 worktree: ../koopa-rs-t0131-openesql-open-points
 branch: t0131-openesql-open-points
 depends: []
@@ -15,7 +15,7 @@ claims: [docs/{,zh/,ja/}input.md "A database through ODBC" section, docs/{,zh/,j
 evidence: [Net Express 3.0 dbesql.htm 7.4, Server Express 2.0-4.0 dbembe.htm, ibk1742952485065, njx1742952484881, hff1742952527287 (visualcoboleclux_ug_120), rtw1742951807493, aod1742952786018, rme1742952214503, omn1742951800388, pul1742952785439, yke1742951800539, tko1742951800123, ogr1742952786371, qqt1742952490982]
 commits: [0187b14a8]
 finished: 2026-12-22 02:10
-updated: 2026-12-22 02:11
+updated: 2026-12-22 02:22
 ---
 
 ## Brief
@@ -27,6 +27,7 @@ Open points from T0063 (tasks/T0063-openesql-odbc.md Log and Result; this worktr
 ## Time
 
 - 2026-12-22 02:11 → 02:21 reviewer (10 min)
+- 2026-12-22 02:22 → (open) manual-researcher
 
 ## Log
 
@@ -60,3 +61,5 @@ Open: Wayback was offline on 2026-12-22 (sx11 dbembe could not be checked).
 ## Notes for others
 - PM: new reference pages need README rows and SHA256SUMS lines (outside my claims): new folder reference/micro-focus/visual-cobol-12.0-eclux-en (bundle visualcoboleclux_ug_120: toc.json, hff1742952527287, bcj1764777205979, njx1742952484881, ibk1742952485065, nbj1742952474252; sources.tsv), and enterprise-developer-12.0-en/rme1742952214503.html (sources.tsv appended).
 - PM: the docs-be.rocketsoftware.com search API (/api/search?q=..&page=n) works and is worth noting in tools/mf-manuals/README.md (not in my claims).
+
+- 2026-12-22 02:40 pm: review 02:21 found the NE 4.0 range wrong; sent back with (b),(c),(e),(f) wording fixes. (d) TARGETDB vs kind=postgresql goes to the OpenESQL implementation task.

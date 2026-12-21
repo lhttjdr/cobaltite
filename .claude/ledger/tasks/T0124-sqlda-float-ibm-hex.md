@@ -6,7 +6,7 @@ priority: 2
 size: L
 estimate_h: 3
 actual_min: 0
-progress: 0
+progress: 60
 state: running
 worktree: ../koopa-rs-t0124-sqlda-float
 branch: t0124-sqlda-float
@@ -14,7 +14,7 @@ depends: [T0109]
 claims: [crates/cobaltite-runtime/src/sql.rs oracle_sqlda FLOAT and VARCHAR prefixes, crates/cobaltite-description/src/sql.rs signed_prefix, CobolSql.java same parts, docs input.md method 4]
 evidence: []
 commits: []
-updated: 2026-12-22 02:06
+updated: 2026-12-22 02:23
 ---
 
 ## Brief
@@ -32,6 +32,7 @@ Added 2026-12-22 00:54 from the T0109 review (tasks/T0109-procobol-method4-byte-
 ## Log
 
 - 2026-12-22 02:06 pm: dispatched (user: finish high priority quickly); worktree from main
+- 2026-12-22 02:23 procobol-engineer: research: Table 11-2 (10.2 11-12) FLOAT=COMP-1/COMP-2, 11-14 'length of COMP-1 numbers on your system'; VARYING expands to PIC S9(4) COMP (4-21); Getting Started Windows 10.2 2-2: COMP-5=yes makes generated items COMP-5, COMP-5=no 'do not run on Intel' -> SQLLIB reads length fields in machine order. Code: OracleSqlda.binary_floats, External.little_prefix (method 4 only; VAR stays big-endian, open), meta VERSION 25, Java same; test oracle_method_4_float_and_length_fields; cases.rs.orig deleted; docs en/zh/ja. progress 60 (code+docs, tests pending)
 
 ## Result
 
