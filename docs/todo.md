@@ -223,14 +223,6 @@ table of compatibility.md which are not ✔ (◐, note ¹⁷):
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 
-The options `COMP5` and `FORMAT` of Pro\*COBOL are refused, as every option not in the table of
-[input.md](input.md#a-database-for-procobol) is (ledger T0069). To find out whether they are to be taken:
-
-- `FORMAT={ANSI | TERMINAL | VARIABLE}`, the format of the source lines (Programmer's Guide 26, "プリコンパイラのオプション"):
-  how it maps to the source format of Cobaltite (`--format`, `format` of `[source]`), and what happens when both are given.
-- `COMP5`, binary items as COMP-5 or COMP, which the guide leaves to the manual of each platform: whether it changes
-  anything that a program sees, such as the byte order of the SQLDA in dynamic SQL method 4.
-
 `COBSQL` of Micro Focus, the directive by which the compiler runs an outside precompiler such as Pro\*COBOL
 while it compiles, is not done (ledger T0070). A Micro Focus program of Oracle can name it in its `$SET` lines
 instead of being precompiled apart. To find out from the manuals (Enterprise Developer 10.0 has its messages, as

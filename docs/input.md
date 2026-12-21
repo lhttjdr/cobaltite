@@ -1131,20 +1131,36 @@ description.
 COMP5 stays refused, with either value: it changes the USAGE of items which the manuals do not name, and what NO does is not told. Search record in [evidence.md](evidence.md#procobol-comp5-format).
 
 - No Programmer's Guide from 1.8 to 26 has COMP5 in its table of options; each only says that "on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items" and points to the manuals of the platform (10.2, the note before Table 14-2 on 14-7, and A-2; 26, GUID-AFBB4EE2 and GUID-1DC74BAF).
-- Only the Getting Started for Windows describes it, as `COMP-5= yes | no` (`comp5` in 8.1.6) in the file `pcbcfg.cfg` (8.1.6 A73024-01, 2-3; 10.2 A96113-04, 2-2; Japanese E05651-01, `build.htm#sthref64`).
+- Only the Getting Started for Windows describes it, as `COMP-5= yes | no` (`comp5` in 8.1.6) in the file `pcbcfg.cfg` (8.1.6 A73024-01, 2-3; 9.0.1 A90168-01, 2-3; 9.2 A96113-01, 2-3; 10.2 A96113-04, 2-2; Japanese E05651-01, `build.htm#sthref64`).
 - YES: "All COMP data items (if they are potential host variables) are converted to COMP-5", and the items which the precompiler generates are COMP-5. That changes the byte order and how far such an item holds values, which REDEFINES, group moves and files show. No manual says which items are "potential host variables".
 - NO: "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms". This does not say what such a program does.
-- From 26 on, COMP5 "is not supported on SPARC Solaris 64 bit Computers" (GUID-2A80FF01).
-- The SQLDA does not need the option here. Its fields are read by their own USAGE, so `sqlda5.cob` (COMP-5) and `sqlda.cob` (COMP) give the same values.
+- From 26 on, COMP5 "is not supported on SPARC Solaris 64 bit Computers" (GUID-AFBB4EE2), and "The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers" (GUID-2A80FF01).
+- Still to be tested: whether the SQLDA needs the option here. Its fields are found by their names and read by their own USAGE, so `sqlda5.cob` (COMP-5) and `sqlda.cob` (COMP) should give the same values; no test pins this yet.
 
 FORMAT, the format in which Pro\*COBOL reads the source, stays refused. The table below is a proposal for each value, not yet done. The COBOL compiler reads the generated program in its own format, and Cobaltite reads the source only once, in the format of `--format` or `format` of `[source]`. So FORMAT can only agree with that format.
 
 | Value | Manual | Proposal |
 |---|---|---|
 | `ANSI`, the default | Columns 1 to 6 for a sequence number, 7 the indicator, area A 8 to 11, area B 12 to 72 (26, Coding Areas, GUID-776F3ADD; 10.2, 2-8) | Accept with the format FIXED; refuse with another one |
-| `TERMINAL` | 1.8: "columns 1 through 6 are dropped, making column 7 the leftmost column" (Pro\*COBOL Supplement 1.8, A42524-1, chapter 1, Coding Area). 9.2 to 26: "COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area" (26, GUID-776F3ADD) | Refuse: the releases describe it in two different ways, and Cobaltite does not read the format TERMINAL (see [compatibility.md](compatibility.md)) |
-| `VARIABLE` | From 11.1 on (11.1, 14-17; 26, GUID-B054DAC4). "Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options" (26, 5.7 Flexible B Area Length, GUID-B871F7A4; 11.1, 5-16) | Accept as the format VARIABLE: set it when no format is given, refuse it with another one. Refuse it for releases before 11.1, and refuse text after column 250, where VARIABLE ends here. IRECLEN would need its own decision |
+| `TERMINAL` | 1.8 and 8.0.5: columns 1 to 6 "are dropped" ("are omitted" in 8.0.5), "making column 7 the leftmost column" (Pro\*COBOL Supplement 1.8, A42524-1, chapter 1, Coding Area; Programmer's Guide 8.0.5, 3-2). 8.1.5 to 26: "COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area" (8.1.5, 2-12; 26, GUID-776F3ADD) | Refuse: the releases describe it in two different ways, and Cobaltite does not read the format TERMINAL (see [compatibility.md](compatibility.md)) |
+| `VARIABLE` | From 11.1 on (11.1, 14-17; 26, GUID-B054DAC4). "Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options" (26, 5.7 Flexible B Area Length, GUID-B871F7A4; 11.1, 5-16). The manual gives no length for VARIABLE alone, so the length of a line is that of IRECLEN | Accept as the format VARIABLE: set it when no format is given, refuse it with another one, and refuse it for releases before 11.1. It needs IRECLEN, below: with the default of 80 a line has 80 columns |
 
+What applies when FORMAT is not given is for the user to decide. The guides allow two readings:
+
+- the default ANSI applies, so a source read in another format without FORMAT=VARIABLE is refused;
+- FORMAT only counts when it is given, and the format of `--format` or `[source]` decides alone.
+
+IRECLEN, the length of the input lines, is refused today, as it is not in the table above. The proposal is to accept it as the guides give it.
+
+| | Manual |
+|---|---|
+| Syntax and default | `IRECLEN=integer`, default 80, "Specifies the record length of the input file" (8.0.5, 7-25; 9.2, 14-25; 10.2, 14-19; 11.1, 14-20; 26, 14.8.25, GUID-251BA944; Programmer's Guide to the Oracle Precompilers 1.8, A42525-1, chapter 6) |
+| Inline | "Cannot be entered inline" (the same pages), so refused in `EXEC ORACLE OPTION` |
+| Values | "The maximum value allowed is system-dependent": no page gives a maximum, so any positive integer |
+| With ORECLEN | "The value you specify for IRECLEN should not exceed the value of ORECLEN" (the same pages); ORECLEN, the length of the output lines, has a default of 80 (26, GUID-0CB1B401). The example of FORMAT=VARIABLE gives IRECLEN=300 without ORECLEN, so whether such a pair is refused is open |
+
+- Proposal: text after column IRECLEN is refused, as no page tells what Pro\*COBOL does with it.
+- The 253 columns of VARIABLE only hold "with the FORMAT=VARIABLE IRECLEN=300 options". Cobaltite's own VARIABLE format ends at column 250 (see [compatibility.md](compatibility.md)), and that limit rests on no Oracle page. So IRECLEN above 250 with VARIABLE would need text after column 250 to be refused, by Cobaltite's limit, not Oracle's.
 - Every release says of FORMAT: "Cannot be entered inline", so it is refused in `EXEC ORACLE OPTION` (26, GUID-B054DAC4; 10.2, 14-16).
 - The FORMAT page leaves the rest to the platform: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler."
 
