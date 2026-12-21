@@ -430,9 +430,6 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
   - Cost: the API of the tree, the XPath queries, finding a node by position in the language server, and
     the output of `kept` and the golden files would all change.
   - Before it, as the measurement found:
-    - `check` and `lint` with `--project` build the grammars twice in each process (0.34 s of the 1.08 s of a
-      3,000-line program) and once in each thread (4.5 GB for 64 programs): once in `cmd_semantic`, again in
-      the `Session::default()` of each `reading::Reading`.
     - The semantic model is made again in full after each change and grows faster than the program.
 
 ## Coverage and debugging

@@ -401,7 +401,7 @@ which runs all tests gives each suite its own callees.
 
 ## Is reparsing the bottleneck? (2026-12-22)
 
-**No. On programs of real size the parse after an edit is already incremental and is a small part of a cycle; the CFG/DFD graph is the bottleneck, then the semantic model, and in the command-per-process loop the start-up.** A red-green tree is not worth building now. Fix first the grammars that `check` and `lint` build twice in each process with `--project`. The REACHES of the graph, which grew far faster than the program, were the first thing to fix when this was measured; they are fixed (2026-12-22, item 1 below).
+**No. On programs of real size the parse after an edit is already incremental and is a small part of a cycle; the CFG/DFD graph is the bottleneck, then the semantic model, and in the command-per-process loop the start-up.** A red-green tree is not worth building now. The grammars that `check` and `lint` built twice in each process with `--project` are built once now (2026-12-22, item 2 below). The REACHES of the graph, which grew far faster than the program, were the first thing to fix when this was measured; they are fixed (2026-12-22, item 1 below).
 
 How it was measured:
 
@@ -439,7 +439,7 @@ The commands, each a process (seconds; peak RSS):
 | `test --json` of one suite | 0.39 | | | |
 | 32 agents, each `check` of one program at once (slowest) | | 1.36 | 2.29 | 5.75 |
 
-- Building the grammars takes 0.31 s and 68 MB in each process. `check` and `lint` with `--project` build them twice: once in `cmd_semantic` for the options, and again in the `Session::default()` which each thread of `reading::Reading` makes. That is the 0.34 s between the first two rows, a third of a check of a 3,000-line program, and the 4.5 GB of a check of 64 programs on 64 threads.
+- Building the grammars takes 0.31 s and 68 MB in each process. When this was measured, `check` and `lint` with `--project` built them twice (once since item 2): once in `cmd_semantic` for the options, and again in the `Session::default()` which each thread of `reading::Reading` makes. That is the 0.34 s between the first two rows, a third of a check of a 3,000-line program, and the 4.5 GB of a check of 64 programs on 64 threads.
 - `analyze --base` already recomputes only the changed unit; what it costs is that unit's graph.
 - Agents in parallel do not slow each other down on this machine.
 - The memory of a parse at real size fits: see [performance.md](performance.md#memory-at-real-size-2026-12-22).
@@ -447,7 +447,7 @@ The commands, each a process (seconds; peak RSS):
 What to do, in this order:
 
 1. Done (2026-12-22): the REACHES of the graph. Their computation no longer grows with the cube of the program, and format 12 writes each set of reaching writes once instead of an edge for every write and read: `analyze` of eight 10,000-line programs takes 4.1 s and 1.8 GB instead of 10.0 s and 5.1 GB, of two 30,000-line programs 14.0 s and 1.5 GB instead of 42.2 s and 10.2 GB ([performance.md](performance.md#size-and-time-of-format-12-2026-12-22)).
-2. One set of grammars for all threads of `check` and `lint` with `--project`, built once. Open in [todo.md](todo.md).
+2. Done (2026-12-22): one set of grammars for all threads of `check` and `lint` with `--project`, built once: a check of one 3,000-line program takes 0.74 s and 80 MB instead of 1.09 s and 92 MB, of 64 programs on 64 threads 1.3 GB instead of 4.5 GB ([performance.md](performance.md#grammars-built-once-for-check-and-lint-2026-12-22)).
 3. Then, for the loop of commands, the 0.31 s of building the grammars in each process; a process that stays up, as the language server is, does not pay it.
 4. The semantic model made again only for what changed, if it is still slower than the parse after 1.
 5. No red-green tree for now: the part of the parse it could shorten is 12% of a cycle at 3,000 lines and under 2% at 10,000, and less than the model at every size. Measure again with `measure.py` after 1 and 4.
