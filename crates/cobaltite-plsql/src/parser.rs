@@ -1464,6 +1464,25 @@ fn power(&mut self) -> Parsed<Expr> {
         Ok(Expr { kind: ExprKind::Case { selector, whens, otherwise }, at })
     }
 
+    /// EXTRACT(field FROM value) (SQL Language Reference 23, ch. 7, EXTRACT).
+    fn extract_expression(&mut self) -> Parsed<Expr> {
+        let at = self.peek().at;
+        self.bump();
+        self.symbol("(")?;
+        let t = self.peek().clone();
+        let field = match t.kind {
+            Kind::Word(w) => {
+                self.bump();
+                Name { text: w, at: t.at }
+            }
+            _ => return self.unexpected("<an identifier>"),
+        };
+        self.word("FROM")?;
+        let value = self.expression()?;
+        self.symbol(")")?;
+        Ok(Expr { kind: ExprKind::Extract { field, value: Box::new(value) }, at })
+    }
+
     fn primary(&mut self) -> Parsed<Expr> {
         let t = self.peek().clone();
         let at = t.at;
@@ -1518,6 +1537,7 @@ fn power(&mut self) -> Parsed<Expr> {
                 ExprKind::Boolean(w == "TRUE")
             }
             Kind::Word(w) if w == "CASE" => return self.case_expression(),
+            Kind::Word(w) if w == "EXTRACT" && matches!(self.peek_at(1), Kind::Symbol("(")) => return self.extract_expression(),
             Kind::Word(w) if ["DATE", "TIMESTAMP", "INTERVAL"].contains(&w.as_str()) && matches!(self.peek_at(1), Kind::Text { .. }) => {
                 return self.datetime_literal()
             }

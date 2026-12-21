@@ -1334,6 +1334,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::SqlBulkRowcount(_) => Some(Family::Number),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
+        ExprKind::Extract { .. } => Some(Family::Number),
         ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
         ExprKind::Unary(_, _) => Some(Family::Number),
         ExprKind::Binary { op, left, right, .. } => match op {
@@ -1589,6 +1590,69 @@ fn match_type_of_family(f: Family) -> MatchType {
         Family::DaySecond => MatchType::Interval(1),
         Family::Composite(id) => MatchType::Composite(Family::Composite(id)),
         Family::Cursor => MatchType::Other,
+    }
+}
+
+/// The kind of a datetime or interval of an expression, for the fields of EXTRACT.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TemporalKind {
+    Date,
+    Timestamp,
+    YearMonth,
+    DaySecond,
+}
+
+fn temporal_kind_of(m: &Machine, e: &Expr) -> Option<TemporalKind> {
+    match &e.kind {
+        ExprKind::Datetime { timestamp, .. } => Some(if *timestamp { TemporalKind::Timestamp } else { TemporalKind::Date }),
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(TemporalKind::YearMonth),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(TemporalKind::DaySecond),
+        ExprKind::Binary { op, left, right, .. } => {
+            use Binary::{Divide, Minus, Plus, Times};
+            use TemporalKind::*;
+            let (l, r) = (temporal_kind_of(m, left), temporal_kind_of(m, right));
+            match (op, l, r) {
+                (Plus, Some(Date | Timestamp), None) | (Plus, None, Some(Date | Timestamp)) => Some(Date),
+                (Minus, Some(Date | Timestamp), None) => Some(Date),
+                (Plus, Some(a), Some(b)) => match (a, b) {
+                    (Date, YearMonth | DaySecond) | (YearMonth | DaySecond, Date) => Some(Date),
+                    (Timestamp, YearMonth | DaySecond) | (YearMonth | DaySecond, Timestamp) => Some(Timestamp),
+                    (YearMonth, YearMonth) => Some(YearMonth),
+                    (DaySecond, DaySecond) => Some(DaySecond),
+                    _ => None,
+                },
+                (Minus, Some(a), Some(b)) => match (a, b) {
+                    (Date, Date) => None,
+                    (Timestamp | Date, Timestamp | Date) => Some(DaySecond),
+                    (Date, YearMonth | DaySecond) => Some(Date),
+                    (Timestamp, YearMonth | DaySecond) => Some(Timestamp),
+                    (YearMonth, YearMonth) => Some(YearMonth),
+                    (DaySecond, DaySecond) => Some(DaySecond),
+                    _ => None,
+                },
+                (Times, Some(a), None) | (Times, None, Some(a)) | (Divide, Some(a), None) if matches!(a, YearMonth | DaySecond) => Some(a),
+                _ => None,
+            }
+        }
+        _ => {
+            let ty = composite::type_of(m, e)?;
+            match ty {
+                Type::Date => Some(TemporalKind::Date),
+                Type::Timestamp { .. } => Some(TemporalKind::Timestamp),
+                Type::YearMonth { .. } => Some(TemporalKind::YearMonth),
+                Type::DaySecond { .. } => Some(TemporalKind::DaySecond),
+                _ => None,
+            }
+        }
+    }
+}
+
+fn extract_field_available(kind: TemporalKind, field: &str) -> bool {
+    match kind {
+        TemporalKind::Date => matches!(field, "YEAR" | "MONTH" | "DAY"),
+        TemporalKind::Timestamp => matches!(field, "YEAR" | "MONTH" | "DAY" | "HOUR" | "MINUTE" | "SECOND"),
+        TemporalKind::YearMonth => matches!(field, "YEAR" | "MONTH"),
+        TemporalKind::DaySecond => matches!(field, "DAY" | "HOUR" | "MINUTE" | "SECOND"),
     }
 }
 
@@ -2875,6 +2939,38 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 _ => {}
             },
+            ExprKind::Extract { field, value } => {
+                self.op_types(value, then.clone());
+                let name = field.text.to_ascii_uppercase();
+                match temporal_kind_of(self.m, value) {
+                    Some(kind) if extract_field_available(kind, &name) => {}
+                    Some(_) => {
+                        self.errors.push(Compiled {
+                            at: field.at,
+                            pls: 656,
+                            message: format!("field '{name}' not available in input argument"),
+                            then: Then::Nothing,
+                        });
+                    }
+                    None => {
+                        if matches!(value.kind, ExprKind::Null) || family_of(self.m, value).is_none() {
+                            self.errors.push(Compiled {
+                                at: field.at,
+                                pls: 656,
+                                message: format!("field '{name}' not available in input argument"),
+                                then: Then::Nothing,
+                            });
+                        } else {
+                            self.errors.push(Compiled {
+                                at: e.at,
+                                pls: 306,
+                                message: "wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'".into(),
+                                then,
+                            });
+                        }
+                    }
+                }
+            }
             ExprKind::Association { value, .. } => self.op_types(value, then),
             _ => {}
         }
@@ -4332,6 +4428,85 @@ fn whole(n: Number, what: &str) -> Done<i128> {
     }
 }
 
+fn seconds_value(sign: i64, sec: u32, nanos: i64) -> Value {
+    let mut text = sec.to_string();
+    if nanos != 0 {
+        let frac = format!("{nanos:09}");
+        text.push('.');
+        text.push_str(frac.trim_end_matches('0'));
+    }
+    if sign < 0 {
+        text.insert(0, '-');
+    }
+    Value::Number(Number::parse(&text).expect("seconds are a number"))
+}
+
+/// EXTRACT(field FROM value) (SQL Language Reference 23, ch. 7, EXTRACT; measured on Oracle
+/// Database Free 23.26.4: a negative interval has every field negative, and SECOND keeps the
+/// fraction of a second).
+fn extract_value(field: &str, value: Value, _at: Pos) -> Done<Value> {
+    if value.is_null_like() {
+        return Ok(Value::Null);
+    }
+    let field = field.to_ascii_uppercase();
+    let number = |text: String| Value::Number(Number::parse(&text).expect("an extracted field is a number"));
+    match value {
+        Value::Date(d) => {
+            let (y, m, day) = d.ymd();
+            match field.as_str() {
+                "YEAR" => Ok(number(y.to_string())),
+                "MONTH" => Ok(number(m.to_string())),
+                "DAY" => Ok(number(day.to_string())),
+                _ => Err(not_yet("this field of EXTRACT from a DATE")),
+            }
+        }
+        Value::Timestamp(d) => {
+            let (y, m, day) = d.ymd();
+            let (h, mi, s, ns) = d.hmsn();
+            match field.as_str() {
+                "YEAR" => Ok(number(y.to_string())),
+                "MONTH" => Ok(number(m.to_string())),
+                "DAY" => Ok(number(day.to_string())),
+                "HOUR" => Ok(number(h.to_string())),
+                "MINUTE" => Ok(number(mi.to_string())),
+                "SECOND" => Ok(seconds_value(1, s, ns)),
+                _ => Err(not_yet("this field of EXTRACT from a TIMESTAMP")),
+            }
+        }
+        Value::YearMonth(months) => {
+            let sign = if months < 0 { -1 } else { 1 };
+            let a = months.unsigned_abs();
+            match field.as_str() {
+                "YEAR" => Ok(number((sign * (a / 12) as i64).to_string())),
+                "MONTH" => Ok(number((sign * (a % 12) as i64).to_string())),
+                _ => Err(not_yet("this field of EXTRACT from an INTERVAL YEAR TO MONTH")),
+            }
+        }
+        Value::DaySecond(nanos) => {
+            use crate::datetime::{NANOS_PER_DAY, NANOS_PER_SECOND};
+            let sign = if nanos < 0 { -1 } else { 1 };
+            let a = nanos.unsigned_abs();
+            let day = NANOS_PER_DAY as u128;
+            let hour = 3600 * NANOS_PER_SECOND as u128;
+            let minute = 60 * NANOS_PER_SECOND as u128;
+            let second = NANOS_PER_SECOND as u128;
+            match field.as_str() {
+                "DAY" => Ok(number((sign * (a / day) as i64).to_string())),
+                "HOUR" => Ok(number((sign * ((a % day) / hour) as i64).to_string())),
+                "MINUTE" => Ok(number((sign * ((a % hour) / minute) as i64).to_string())),
+                "SECOND" => {
+                    let rem = a % minute;
+                    let sec = (rem / second) as u32;
+                    let ns = (rem % second) as i64;
+                    Ok(seconds_value(sign, sec, ns))
+                }
+                _ => Err(not_yet("this field of EXTRACT from an INTERVAL DAY TO SECOND")),
+            }
+        }
+        _ => Err(not_yet("EXTRACT of this value")),
+    }
+}
+
 /// The arithmetic of datetimes and intervals, by Table 2-5 of the SQL Language Reference 23
 /// (2-23): `None` if neither operand is one.
 fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done<Value>> {
@@ -4818,6 +4993,7 @@ impl Machine<'_> {
             ExprKind::Datetime { value, timestamp } => datetime_value(*value, *timestamp, e.at)?,
             ExprKind::Interval(crate::datetime::Interval::YearMonth(m)) => Value::YearMonth(*m),
             ExprKind::Interval(crate::datetime::Interval::DaySecond(n)) => Value::DaySecond(*n),
+            ExprKind::Extract { field, value } => extract_value(&field.text, self.value(value)?, e.at)?,
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
             ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => {
