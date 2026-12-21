@@ -109,18 +109,22 @@ fn takes(f: &str, i: usize, family: Family) -> bool {
 
 impl Machine<'_> {
     /// The value of a call of a function of this module, or `None` if it is not one.
-    pub(super) fn function(&self, name: &[Name], args: &[Expr], at: Pos) -> Option<Done<Value>> {
+    pub(super) fn function(&mut self, name: &[Name], args: &[Expr], at: Pos) -> Option<Done<Value>> {
         let (f, ..) = function(self, name)?;
         Some(self.call(f, args, at))
     }
 
-    fn call(&self, f: &str, args: &[Expr], at: Pos) -> Done<Value> {
+    fn call(&mut self, f: &str, args: &[Expr], at: Pos) -> Done<Value> {
         // The functions whose arguments are evaluated only as far as they are needed (measured:
         // NVL(1, 'x') and COALESCE(1, 'a') give 1, with no conversion of the other).
         match f {
             "NVL" => {
                 let first = self.value(&args[0])?;
-                return if first.is_null_like() { self.like_first(&args[0], self.value(&args[1])?, at) } else { Ok(varchar2(first)) };
+                if first.is_null_like() {
+                    let second = self.value(&args[1])?;
+                    return self.like_first(&args[0], second, at);
+                }
+                return Ok(varchar2(first));
             }
             "NVL2" => {
                 let first = self.value(&args[0])?;

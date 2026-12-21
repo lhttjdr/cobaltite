@@ -20,7 +20,6 @@ const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null r
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
     ("FORALL", "the FORALL statement"),
-    ("RETURN", "the RETURN statement"),
     ("PIPE", "the PIPE ROW statement"),
     ("OPEN", "the OPEN statement"),
     ("FETCH", "the FETCH statement"),
@@ -47,8 +46,6 @@ const SQL_STATEMENTS: &[(&str, SqlKind)] = &[
 const LATER_DECLARATIONS: &[(&str, &str)] = &[
     ("SUBTYPE", "subtypes"),
     ("CURSOR", "cursors"),
-    ("PROCEDURE", "procedures"),
-    ("FUNCTION", "functions"),
 ];
 
 struct Parser<'v> {
@@ -170,12 +167,7 @@ impl<'v> Parser<'v> {
     /// plsql_block: labels, the declare section and the body.
     fn block(&mut self, labels: Vec<Name>) -> Parsed<Block> {
         let at = self.peek().at;
-        let mut declarations = Vec::new();
-        if self.eat_word("DECLARE") {
-            while !self.is_word("BEGIN") {
-                declarations.push(self.declaration()?);
-            }
-        }
+        let declarations = if self.eat_word("DECLARE") { self.declarations()? } else { Vec::new() };
         self.word("BEGIN")?;
         let body = self.statements(&["EXCEPTION", "END"])?;
         let mut handlers = Vec::new();
@@ -241,6 +233,108 @@ impl<'v> Parser<'v> {
             }
             out.push(self.statement()?);
         }
+    }
+
+    /// The declarations of a DECLARE section, or of a subprogram, until BEGIN: the items
+    /// (variables, types, exceptions and pragmas) first, and the subprograms after them (measured:
+    /// a variable, a type or an exception after a subprogram is PLS-00103, which expects "begin
+    /// function pragma procedure").
+    fn declarations(&mut self) -> Parsed<Vec<Declaration>> {
+        let mut out = Vec::new();
+        let mut subprogram = false;
+        while !self.is_word("BEGIN") {
+            let is_subprogram = self.is_word("PROCEDURE") || self.is_word("FUNCTION");
+            if !is_subprogram && subprogram && !self.is_word("PRAGMA") {
+                return self.unexpected("begin function pragma procedure");
+            }
+            if is_subprogram {
+                subprogram = true;
+                out.push(Declaration::Subprogram(self.subprogram()?));
+            } else {
+                out.push(self.declaration()?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// PROCEDURE or FUNCTION (LR 23, ch. 8, "Subprogram Declaration"; "Forward Declaration",
+    /// "Subprogram Body"): its parameters with their modes, IN, OUT and IN OUT, its RETURN type for
+    /// a FUNCTION, and its body after IS or AS, whose END may name it again (PLS-00113).
+    fn subprogram(&mut self) -> Parsed<Subprogram> {
+        let at = self.peek().at;
+        let kind = if self.eat_word("PROCEDURE") {
+            SubprogramKind::Procedure
+        } else if self.eat_word("FUNCTION") {
+            SubprogramKind::Function
+        } else {
+            return self.unexpected("function procedure");
+        };
+        let name = self.name()?;
+        let mut parameters = Vec::new();
+        if self.eat_symbol("(") && !self.eat_symbol(")") {
+            loop {
+                let pat = self.peek().at;
+                let pname = self.name()?;
+                let mode = if self.eat_word("IN") {
+                    if self.eat_word("OUT") {
+                        ParameterMode::InOut
+                    } else {
+                        ParameterMode::In
+                    }
+                } else if self.eat_word("OUT") {
+                    ParameterMode::Out
+                } else {
+                    ParameterMode::In
+                };
+                if self.is_word("NOCOPY") {
+                    return self.not_yet("NOCOPY parameters");
+                }
+                let data_type = self.data_type()?;
+                let value = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
+                parameters.push(Parameter { name: pname, mode, data_type, value, at: pat });
+                if !self.eat_symbol(",") {
+                    break;
+                }
+            }
+            self.symbol(")")?;
+        }
+        let return_type = if kind == SubprogramKind::Function {
+            self.word("RETURN")?;
+            Some(self.data_type()?)
+        } else {
+            None
+        };
+        if self.eat_symbol(";") {
+            return Ok(Subprogram { kind, name, parameters, return_type, declarations: Vec::new(), body: Vec::new(), handlers: Vec::new(), at, forward: true });
+        }
+        if !(self.eat_word("IS") || self.eat_word("AS")) {
+            return self.not_yet("this form of subprogram declaration");
+        }
+        let declarations = self.declarations()?;
+        self.word("BEGIN")?;
+        let body = self.statements(&["EXCEPTION", "END"])?;
+        let mut handlers = Vec::new();
+        if self.eat_word("EXCEPTION") {
+            if !self.is_word("WHEN") {
+                return self.not_yet("an EXCEPTION part without a handler, whose error was not measured");
+            }
+            while self.is_word("WHEN") {
+                handlers.push(self.handler()?);
+            }
+        }
+        self.word("END")?;
+        if self.is_name() {
+            let end = self.name()?;
+            if end.text != name.text {
+                return Err(Unparsed::Syntax {
+                    at: end.at,
+                    pls: 113,
+                    message: format!("END identifier '{}' must match '{}' at line {}, column {}", end.text, name.text, name.at.line, name.at.column),
+                });
+            }
+        }
+        self.symbol(";")?;
+        Ok(Subprogram { kind, name, parameters, return_type, declarations, body, handlers, at, forward: false })
     }
 
     fn declaration(&mut self) -> Parsed<Declaration> {
@@ -524,7 +618,7 @@ impl<'v> Parser<'v> {
         // Types of more than one word: DOUBLE PRECISION, LONG RAW, TIMESTAMP WITH TIME ZONE,
         // INTERVAL ... TO ..., CHARACTER VARYING and the others of appendix E.
         // INDEX BY follows the type of the elements of an associative array.
-        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX", "IN"].contains(&w.as_str())) {
+        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX", "IN", "IS", "AS"].contains(&w.as_str())) {
             return self.not_yet("data types of more than one word");
         }
         Ok(DataType { name, sizes, semantics, attribute: None, at })
@@ -630,6 +724,11 @@ impl<'v> Parser<'v> {
             Kind::Word(w) if w == "RAISE" => {
                 self.bump();
                 StatementKind::Raise(if self.is_symbol(";") { None } else { Some(self.dotted()?) })
+            }
+            Kind::Word(w) if w == "RETURN" => {
+                self.bump();
+                let value = if self.is_symbol(";") { None } else { Some(self.expression()?) };
+                StatementKind::Return(value)
             }
             Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
                 let kind = SQL_STATEMENTS.iter().find(|(x, _)| x == w).map(|(_, k)| *k).unwrap();
