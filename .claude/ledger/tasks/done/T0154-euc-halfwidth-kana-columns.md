@@ -7,14 +7,14 @@ size: S
 estimate_h: 0.4
 actual_min: 26
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0154-euc-kana
 branch: t0154-euc-kana
 depends: []
 claims: [docs/{,zh/,ja/}evidence.md new section #euc-halfwidth-kana-columns]
 evidence: [T0139 evidence.md#procobol-multibyte-columns (in main): bug 1885390 (wrong generated length with half-width kana, fixed 9.2.0), 265143 "72 bytes not columns"; T0123 8203f8dd7 refuses EUC half-width katakana whose area differs counted in bytes vs columns]
 commits: [e00aea2d7, 28b90e8a7]
-updated: 2026-12-22 04:23
+updated: 2026-12-22
 ---
 ## Brief
 

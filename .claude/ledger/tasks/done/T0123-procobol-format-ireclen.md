@@ -2,7 +2,7 @@
 id: T0123
 title: "Pro*COBOL FORMAT and IRECLEN as decided; COMP5 refused"
 owner: procobol-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 2
@@ -19,7 +19,7 @@ claims: [Pro*COBOL option handling (FORMAT, IRECLEN, COMP5, TERMINAL) in crates/
   - docs/{,zh/,ja/}input.md: COMP5 and FORMAT
 evidence: [26 GUID-B054DAC4, GUID-776F3ADD, GUID-B871F7A4, GUID-251BA944, GUID-0CB1B401, GUID-0499C071, GUID-AFBB4EE2; 10.2 2-8, 2-10, 14-16, 14-19, 14-24; 11.1 14-17; 8.0.5 3-2; 8.1.5 2-12; GS 10.2 A96113-04 2-2]
 commits: [d9c95271e, f1ccec30a, a886e92a5, 8203f8dd7, 02aa235dd, a72a10080]
-updated: 2026-12-22 03:42
+updated: 2026-12-22
 ---
 
 ## Brief

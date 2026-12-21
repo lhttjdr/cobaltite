@@ -7,7 +7,7 @@ size: S
 estimate_h: 2
 actual_min: 24
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0157-euc-kana-bytes
 branch: t0157-euc-kana-bytes
 depends: [T0123, T0154]

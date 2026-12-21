@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.6
 actual_min: 21
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0158-lsp-program-of
 branch: t0158-lsp-program-of
 depends: [T0148]
@@ -16,7 +16,7 @@ evidence: [tasks/T0148-lsp-edit-latency.md Result; docs/performance.md "Language
 commits: [35635faea, cbdbfafba]
 started: 2026-12-22 04:16
 finished: 2026-12-22 04:37
-updated: 2026-12-22 04:37
+updated: 2026-12-22
 ---
 
 ## Brief

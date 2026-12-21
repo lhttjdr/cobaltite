@@ -7,7 +7,7 @@ priority: high
 size: M
 estimate_h: 1.2
 actual_min: 51
-progress: 100
+progress: 10
 started: 2026-12-22 03:28
 finished: 2026-12-22 04:45
 worktree: ../koopa-rs-t0119-cics-xopts

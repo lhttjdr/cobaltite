@@ -7,14 +7,14 @@ size: M
 estimate_h: 0.8
 actual_min: 79
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0134-undefined-follow-move
 branch: t0134-undefined-follow-move
 depends: [T0110]
 claims: [as listed]
 evidence: [IBM 6.4 LR p.403 "Elementary moves", p.405 "Group moves"; docs/evidence.md#ibm-rest-of-area]
 commits: [d8342fb7e, 6f03c7047, ed8c6c403, 6b133bd3c, 97ea1caf3]
-updated: 2026-12-22 04:26
+updated: 2026-12-22
 ---
 
 ## Brief

@@ -9,14 +9,14 @@ actual_min: 44
 progress: 100
 started: 2026-12-22 02:49
 finished: 2026-12-22 03:51
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0143-java-marks-group-move
 branch: t0143-java-marks-group-move
 depends: [T0134]
 claims: [crates/cobaltite-java MOVE/WRITE FROM translation and runtime marks]
 evidence: [Enterprise COBOL 6.4 LR p.405 (group move), pp.174, 198, 403; FROM phrase pp.304, 432, 473; INITIALIZE p.352; T0134 d8342fb7e, ed8c6c403, 6b133bd3c]
 commits: [5307d8b03, a5ec4e0c0, 78afbc3a6, 83ca1fe74]
-updated: 2026-12-22 03:55
+updated: 2026-12-22
 ---
 ## Brief
 

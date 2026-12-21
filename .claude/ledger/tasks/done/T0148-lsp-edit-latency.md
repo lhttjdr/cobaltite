@@ -7,14 +7,14 @@ size: M
 estimate_h: 0.6
 actual_min: 43
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0148-lsp-latency
 branch: t0148-lsp-latency
 depends: [T0158]
 claims: [apps/cobaltite-lsp benches/examples (new, measuring only), tools/ai-loop/ LSP measurement script, docs/{,zh/,ja/}performance.md LSP paragraph]
 evidence: [T0113 984559b57: in-process reuse 98/239/731 ms vs cold 305/960/2930 ms; model 83/367/1857 ms; docs/ai-loop.md "Is reparsing the bottleneck?"]
 commits: [e2596ce87]
-updated: 2026-12-22 03:50
+updated: 2026-12-22
 started: 2026-12-22 03:07
 finished: 2026-12-22 03:50
 ---

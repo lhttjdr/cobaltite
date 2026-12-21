@@ -9,14 +9,14 @@ actual_min: 9
 progress: 100
 started: 2026-12-22 04:16
 finished: 2026-12-22 04:25
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0153-reference-registration
 branch: t0153-reference-registration
 depends: []
 claims: [reference/README.md, reference/SHA256SUMS]
 evidence: []
 commits: [9eeced0d2]
-updated: 2026-12-22 04:25
+updated: 2026-12-22
 ---
 ## Brief
 

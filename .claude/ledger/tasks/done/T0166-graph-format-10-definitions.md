@@ -9,14 +9,14 @@ actual_min: 34
 progress: 100
 started: 2026-12-22 04:16
 finished: 2026-12-22 04:47
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0166-graph-format-10
 branch: t0166-graph-format-10
 depends: [T0164]
 claims: [crates/cobaltite-graph (data export), apps/cobaltite-cli graph tests and expected files, docs/{,zh/,ja/}graph-export.md, docs/{,zh/,ja/}performance.md, docs/ai-loop.md]
 evidence: [tasks/done/T0156-reaches-output-format.md Result (option C; set ids from a hash of sorted writes; tests to pin)]
 commits: [1906cf1ad]
-updated: 2026-12-22 04:52
+updated: 2026-12-22
 ---
 
 ## Brief

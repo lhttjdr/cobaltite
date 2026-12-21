@@ -2,7 +2,7 @@
 id: T0036
 title: "MF: Syntax ✔ from the coverage of the diagram specs"
 owner: grammar-engineer
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 1.2
@@ -18,7 +18,7 @@ claims:
   - docs/compatibility.md
 evidence: []
 commits: [c813a4374, db5ef01b5]
-updated: 2026-12-22 04:38
+updated: 2026-12-22
 ---
 
 ## Brief

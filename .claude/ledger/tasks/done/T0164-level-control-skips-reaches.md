@@ -7,14 +7,14 @@ size: S
 estimate_h: 0.6
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0164-level-control
 branch: t0164-level-control
 depends: [T0145]
 claims: [crates/cobaltite-graph (level handling), apps/cobaltite-cli graph tests, docs/{,zh/,ja/}performance.md]
 evidence: [tasks/T0156-reaches-output-format.md Result step 1: 10k 7.45 s / 4.8 GB -> ~3.6 s / 1.8 GB]
 commits: [c36d31aaa]
-updated: 2026-12-22 04:11
+updated: 2026-12-22
 ---
 
 ## Brief

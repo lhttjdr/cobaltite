@@ -8,6 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0119 runtime-engineer since 2026-12-22 05:00: rules, interp cics/cics_options, semantics, cli compile, check
 
 
 ## Log
@@ -100,3 +101,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 04:45 T0119 used 20 (fix round: rules, interp cics/cics_options/dli/options, semantics, cli compile, workspace check; target/tmp and release removed; box left up for others)
 - 2026-12-22 04:46 T0165 used 15 (diagrams x3, manual_pages, workspace check; target/tmp and release removed; box left up for others)
 - 2026-12-22 04:47 T0166 used 50 (check, cli --test graph, graph/backend tests, ArcadeDB tests and demo rerun, release measure NIST NC/3k/10k/30k before/after; target/release, tmp, m/ corpora removed; box left up)
+- 2026-12-22 05:01 T0165 used 3 (review fixes: diagrams, manual_pages, check; target/tmp and release removed; box left up for others)
+- 2026-12-22 05:02 merge-193 (batch 193: T0157+T0123+T0154, T0154 docs, T0068, T0153, T0134, T0143, T0036, T0158+T0148, T0166+T0164) used 25 (green first run: 202 binaries, 2356 passed, 0 failed; check 0 warnings; golden full/NIST Java/NIST compile exit 0; overview only line endings; main 5e2c3fcc1 pushed); box left up for PM

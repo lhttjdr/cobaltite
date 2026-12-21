@@ -2,7 +2,7 @@
 id: T0068
 title: "T-SQL: an interpreter for the procedures COBOL calls through OpenESQL"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 1
@@ -18,7 +18,7 @@ claims: [docs/{,zh/,ja/}evidence.md #tsql, docs/{,zh/,ja/}input.md T-SQL paragra
   - docs/input.md
 evidence: [VC 12.0 iaq1742951816041 gmc1742952483983 yiw1742952217328 qez1742952484255 vrs1742952484075 txg1742951277566 fne1742952527671; NE 3.0 dbesql.htm 7.12; Learn return-transact-sql try-catch-transact-sql execute-transact-sql select-local-variable-transact-sql create-table-transact-sql raiserror-transact-sql throw-transact-sql processing-stored-procedure-results processing-statements-that-generate-messages sqlgetdiagfield previous-versions-sql-server what-s-new 2017/2019/2022/2025]
 commits: [7b25d24df, 6bc372868]
-updated: 2026-12-22 04:23
+updated: 2026-12-22
 ---
 
 ## Brief

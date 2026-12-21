@@ -89,6 +89,18 @@ One row per finished or dropped task, appended by the PM.
 | T0140 | runtime (tools) | L | 1.5 | 0.38 | 0.26 | 2 | setup scripts; licence wait excluded |
 | T0147 | runtime | S | 0.3 | 0.28 | 0.94 | 2 | BOM refusal added after review |
 | T0149 | research | M | 0.3 | 0.40 | 1.33 | 2 | 16 extracts, offsets summed; one docs fix round (CJK parens, MQCSP) |
+| T0157 | procobol | S | 2 | 0.40 | 0.20 | 2 | counts_bytes helper existed; mostly tests |
+| T0123 | procobol | M | 2 | 1.90 | 0.95 | 4 | several review rounds on encoding refusals |
+| T0154 | research | S | 0.4 | 0.43 | 1.08 | 2 | one docs fix round |
+| T0068 | research | M | 1 | 0.40 | 0.40 | 1 | pages found quickly |
+| T0153 | research | S | 0.2 | 0.15 | 0.75 | 1 | |
+| T0134 | runtime | M | 0.8 | 1.32 | 1.65 | 3 | review rounds (leak findings) |
+| T0143 | java | M | 0.5 | 0.73 | 1.47 | 2 | cross-check edge cases |
+| T0036 | grammar | M | 1.2 | 0.52 | 0.43 | 2 | coverage counts pinned, cells downgraded to ◐ |
+| T0158 | runtime | S | 0.6 | 0.35 | 0.58 | 1 | |
+| T0148 | runtime | M | 0.6 | 0.72 | 1.19 | 2 | one review round |
+| T0166 | runtime | L | 4 | 0.57 | 0.14 | 2 | format proposal (T0156) had already settled design |
+| T0164 | runtime | S | 0.6 | 0.32 | 0.53 | 1 | |
 
 ## Retrospectives
 
@@ -133,3 +145,8 @@ Batch 191 (15 tasks incl. T0060/T0137 by containment) green on the first full ru
 ### 2026-12-22 batch 192 retrospective
 
 Batch 192 (T0113, T0145, T0140, T0147, T0149) green on the first full run, about 25 min of merge-tester time; 2334 passed, NIST Java 0 different. Factors 0.26–1.33: small research and fixes with a review round now land near 1 (T0147 0.94, T0149 1.33), while measurement and tooling tasks still come in far under (0.26–0.36). Off most: tasks with hidden scope — T0102 (1.4 h → 7 h, 55 families), T0122 (4 h → 7 h, options parser cannot read NAME=value), T0144 (3 h → L, split), T0157 (0.8 h → 2 h, the reader of every dialect counts display width). Cause: briefs sized from the todo line without a 5-minute look at the code. Change: before sizing an implementation task the PM (or a short research step) greps the code paths named in the brief; tasks touching a shared reader (cobaltite-cobol) or the options parser start at M. Median |factor − 1| of the last 10 History rows: 0.68 (previous 0.72), going down. Wrap-up at the end of a round cost little: handed-back tasks recorded their remaining plan in Result.
+Batch 192 merged green on the first run (see board history); notes above for 191 still apply.
+
+### 2026-12-22 batch 193 retrospective
+
+Batch 193 (12 tasks incl. T0123/T0148/T0164 by containment) green on the first full run: 2356 passed, NIST 0 different. Median |factor−1| over these 12: 0.47 (batch 192: 0.68). Overestimates came where a prior design or helper already existed (T0166 after the T0156 proposal, T0157 with counts_bytes): factor 0.14–0.2. Underestimates remain review-driven (T0134, T0143, T0123). Change: when a proposal task precedes an implementation task, size the implementation one step smaller; keep +50% for review rounds on runtime/Java semantics.
