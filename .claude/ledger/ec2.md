@@ -9,6 +9,7 @@ stale: check with `pgrep` before trusting them.
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 - T0169 runtime-engineer since 2026-12-22 05:48: fix round: cobol, cli input, semantics/interp/parser, golden full, manual_pages, check
+- T0102 grammar-engineer since 2026-12-22 05:56: parser diagrams/dialects, rules manual_pages, check, overview
 
 
 ## Log
@@ -117,3 +118,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 05:44 T0170 used 4 (spaced literal test: cli --test graph, workspace check; target/tmp and release removed; box left up)
 - 2026-12-22 05:52 merge-194 (batch 194: T0165, T0119, T0168, T0146, T0170) used 7 (green first run: 205 binaries, 2385 passed, 0 failed; check 0 warnings; golden full/NIST Java/NIST compile exit 0; overview unchanged; main 321810759 pushed; merge-194 dirs removed); box left up: T0169 in use
 - 2026-12-22 05:53 T0167 used 28 (fix round: parser dialects/diagrams, rules, cli copybooks, check workspace 0 warnings, parser+semantics+interp+backend+rules, golden full + NIST release, manual_pages, overview unchanged; target/tmp and release removed; box left up)
+- 2026-12-22 06:04 T0171 used 5 (registration line had a wrong time, 06:10; workspace check 0 warnings, interp cics/cics_options/dli, cli compile no Skipped, rules manual_pages; target/tmp removed; box left up for others)
+- 2026-12-22 06:16 T0171 used 4 (fix round: check 0 warnings, interp cics/cics_options/dli, cli compile no Skipped, golden full + NIST release; target/tmp and release removed; box left up for others)

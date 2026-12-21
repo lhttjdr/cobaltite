@@ -5,7 +5,7 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.5
-actual_min: 32
+actual_min: 53
 progress: 75
 started: 2026-12-22 05:07
 finished:
@@ -16,7 +16,7 @@ depends: [T0157]
 claims: [crates/cobaltite-cobol/src/{util,sources/program_area,sources/compiler_directives,sources/mod}.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/parser.rs and crates/cobaltite-backend/src/parser.rs (reporting ProgramArea problems), apps/cobaltite-cli/tests/input.rs (new tests), docs/{,zh/,ja/}{input,compatibility,evidence}.md encoding paragraphs]
 evidence: [tasks/T0157-euc-kana-count-bytes.md Log 04:42 review findings 1-3, 5]
 commits: [b4c4d3869]
-updated: 2026-12-22 05:39
+updated: 2026-12-22 06:13
 ---
 
 ## Brief
@@ -27,7 +27,7 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
 - 2026-12-22 05:07 → 05:39 runtime-engineer (32 min)
 - 2026-12-22 05:43 → (open) runtime-engineer
 - 2026-12-22 05:39 → 05:46 reviewer (7 min, read-only review)
-- 2026-12-22 05:52 → (open) researcher (MF search extension)
+- 2026-12-22 05:52 → 06:13 researcher (21 min, MF search extension)
 
 ## Log
 
@@ -52,6 +52,8 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
 
 - 2026-12-22 05:51 runtime-engineer: fix round: (1) is_starred lines skip check_columns; (2) messages cite per dialect (ProgramArea::with_dialect from parser tokens.rs/backend parser.rs): MF HRLHLHDBCS01S015, IBM SC27-8713-03 p. 58, GC cobc; Koopa-width cases say 'Cobaltite's own convention'; (5) tests characters_across_* extended (VARIABLE 6|7 7|8, D line, MF starred, U+3000 at 72) + new characters_across_in_copybooks_and_warnings (copybook prefix, check warning, TANDEM 1|2), unknown-bytes last-on-line taken; (6) CompilerDirectives::precompiler_refused_lines + ProgramArea::problems_but: no generic message where Pro*COBOL refuses (multibyte/bytes kinds, same file+line, executing only), test pro_cobol_refuses_a_character_across_an_area_once. Claims extended to compiler_directives.rs, sources/mod.rs, parser tokens.rs. EC2: check (1 unused-mut warning, fixed), cobol ok, cli input 27/27. Docs en/zh/ja input.md + evidence.md updated (convention, exemptions, one message); waiting for researcher's MF search extension. Progress 75%.
 
+- 2026-12-22 06:13 researcher: MF search extension done (see "## MF search extension"): MF silent on straddle/unknown bytes/UTF-16 columns across SE 4.0 SP2, VC 10-12 en, ED 2.1 en, VC/ED ja, NX 4.0, VC 12 messages; IBM SC27-8713-03 p. 48/117/12/58 forbid DBCS strings leaving a line. 3 message JSON added to reference/micro-focus/t0169 (main checkout, uncommitted).
+
 ## Result
 
 b4c4d3869 on t0169-straddle-bytes (from main 5e2c3fcc1 + ledger commit 0f708df39):
@@ -65,3 +67,50 @@ b4c4d3869 on t0169-straddle-bytes (from main 5e2c3fcc1 + ledger commit 0f708df39
 Open: inside EXEC SQL of Pro*COBOL a straddling character now gets both the Pro*COBOL refusal (oracle.rs) and this one (two messages, both refuse). Pro*COBOL comments out EXEC SQL lines for the compiler, so the second is arguably redundant there; not deduplicated. Merge needs golden full (done on the branch).
 
 ## Notes for others
+
+## MF search extension
+
+2026-12-22 05:52-06:12, researcher (read-only for code/docs; reference/ rows added in the main checkout, uncommitted). Searched no vendor compiler.
+
+### Conclusion
+
+1. **Micro Focus is silent** on a character across 6|7, 7|8 or 72|73 in program text, on characters of unknown byte length there, and on the columns of a UTF-16 source. Searched: SE 4.0 SP2 (English LR and DBCS chapters, Japanese LR/Additional Topics/Programmer's Guide/Error Messages/directives), VC 10-12 and ED 2.1 in English, VC/ED 3.0-11.0 in Japanese, NX 4.0 (Wayback), OC 4.1 and SE 2.0, and the VC/ED 12.0 message bundle (1939 COBCH titles). The refusal stays a refusal for MF; cite the silence, not cobc.
+2. **What MF does say** (only partial; usable as support, not as the answer):
+   - A DBCS character is two bytes = two character positions, so fixed-format columns are byte columns: SE 4.0 SP2 LR `lhintr.htm` (Free Format) "250 single-byte or 125 double-byte characters"; VC 11.0 en Variable Format `ErOIdWdzdhiEX9h8JCbgXw` same sentence; COBCH1008 (`kqb1742953214043`) "All Double Byte Character Set (DBCS) symbols are two bytes (two characters) long."
+   - Keeping the two bytes together is the programmer's job, for data and literals: SE 4.0 SP2 `lhdbcs01.htm` and `lhedbc01.htm` (Mixed Data Items / Mixed Literals), ED 2.1 en `HRLHLHDBCS01S011`/`S015`, ja `HRLHLHDBCS01S015` (VC/ED 3.0-11.0): "It is the programmer's responsibility to ensure that the two halves of a DBCS code do not get separated."
+   - DBCS literals and N literals cannot be continued: ED 2.1 en `HRLHLHDBCS01S013` "It cannot be continued across lines."; `HRLHLHDBCS01S012` "can not be split over two lines"; SE 4.0 SP2 `lhdbcs01.htm` same.
+   - The compiler checks DBCS room in area B: COBCH0570 (`qfg1742953180060`; SE 4.0 SP2 ja `classic/emsynt.htm` 0570) "You do not have sufficient space in area B for SO/SI characters to be inserted for the DBCS items. If the source program is ported to an environment requiring SO/SI characters the source line might become corrupted." Shows area B is counted in bytes up to column 72; says nothing about a character crossing it.
+   - Column 7: COBCH1001 (`soh1742953213426`; SE 4.0 SP2 ja emsynt 1001) "Your COBOL system cannot interpret the character in column 7, and has treated it as a space." This is about a whole character in column 7; it does not say what a half character is. Do not use it to accept a straddle.
+   - Editor only: OC 4.1 and SE 2.0 `prnals.htm` "Editor - You cannot split DBCS characters across margin boundaries."; SE 4.0 SP2 ja `classic/prnals.htm` "Editor − 2 バイト文字を行末を挟んで分割することはできません。" (the editor, not the compiler).
+   - UTF-16 / UTF-8: VC 11.0 and 12.0 en Free Format (`XXEVosWDQ2d60fSqs5d3mw`, `qEqyn_rdUHZxTI1S~ofKyA`) "restricts the maximum length of a source line to 256 bytes of source when represented in UTF8 encoding". This is the only MF statement that measures a Unicode source line, and it measures UTF-8 bytes, for FREE format only. Fixed/variable columns of a UTF-16 source: no page (SOURCE-ENCODING GUID-8D8BB85B VC 3.0-11.0 silent). Keeps T0169 item 3 (refuse UTF-16 + fixed/variable); it would also support the reviewer's doubt that UTF-8 sources count bytes (separate task).
+   - Glossary VC 12.0 en `UlZubuEfG3a7MzmmzMWEYg`: "fixed format source A source format in which each COBOL source line consists of 80 characters"; "character position The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY." (byte reading).
+3. **IBM Enterprise COBOL 6.4 LR SC27-8713-03** forbids a DBCS string from leaving its line, which covers column 72 (the line's program text ends there), but gives no message or behaviour:
+   - p. 48 (Comments): "The embedding of DBCS characters in a comment line must be done on a line-by-line basis. Words containing those characters cannot be continued to a following line."
+   - p. 117 (Comment-entries): "When a comment-entry that is contained on multiple lines uses DBCS characters, shift-out and shift-in characters must be paired on a line."
+   - p. 12 (DBCS user-defined words): "Words formed with DBCS characters cannot be continued across lines."; p. 40/44: a literal with DBCS characters cannot be continued; p. 58 (Continuation of alphanumeric and national literals) "can be continued only when there are no DBCS characters in the content of the literal."
+   - Programming Guide 6.4 and 4.2: only data-level splitting ("Avoid operations that might split a multibyte character"; XML parser segments), nothing on source columns.
+   - So for IBM a DBCS string crossing column 72 breaks a stated rule (SO/SI not paired within the line, or a DBCS word/literal continued): refusing is grounded on p. 48, 117, 12, 58; what the compiler does is unstated.
+
+### Tests that should pin this
+
+- `characters_across_the_end_of_an_area` (input.rs): its comment should name, for MF: HRLHLHDBCS01S015 (two halves) + SE 4.0 SP2 lhdbcs01.htm + COBCH0570 `qfg1742953180060` and "no page on a character across a column: evidence.md#characters-across-the-end-of-an-area"; for IBM: SC27-8713-03 p. 48, p. 117, p. 58; cobc only in the GC case.
+- `fixed_format_in_utf_16`: GUID-8D8BB85B (silent) and VC 12.0 Free Format `qEqyn_rdUHZxTI1S~ofKyA` (UTF-8 byte measure, FREE only), FREE still runs.
+- A byte-column test for MF variable format may name `ErOIdWdzdhiEX9h8JCbgXw` (125 double-byte characters).
+- `manual_pages` needs a test naming every new page ID cited in docs (qfg1742953180060, soh1742953213426 only if cited, ErOIdWdzdhiEX9h8JCbgXw, qEqyn_rdUHZxTI1S~ofKyA).
+
+### Search record (for docs/evidence.md), 2026-12-22
+
+- Local `reference/micro-focus/`: grep of all 43927 .html + 9193 .htm for DBCS/double-byte/multi-byte/UTF near column 72/73/7/8, margin R, area B; for split/straddle/cross + column/margin; Japanese 2 バイト/DBCS/全角/日本語 near 72 桁/7 桁目/カラム/列/領域 B. Only hits: the editor note (OC 4.1, SE 2.0 prnals.htm) and the line-length sentences above.
+- SE 4.0 SP2 (local copy of the amc mirror `https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/`): English `lhintr.htm`, `lhdbcs01.htm`, `lhedbc01.htm`, `lhglos01.htm`: silent on straddling. Japanese (CP932) `classic/` 895 pages converted and grepped: `atdbcs.htm`, `atedbc.htm` (two halves), `prnals.htm` (editor), `emsynt.htm` (messages 0004, 0570, 0717, 0718, 1001, 1008, 1048: no split message), `cyadir.htm` (DBCS, DBCSSOSI, DBCHECK, NCHAR, SOURCEFORMAT entries: silent on columns).
+- VC 12.0 / 11.0 / 10.0 en, ED 12.0 en (local): Source Format pages `VRvo1vP6nBgcvQF_SDO65A`, `hDrIghe8eoQbbYdkD352SA`, `Z51KXvriH2AzFlWb1sNDDg`, `D6XoYVyaifhU7kvFj5Ke4Q`, `Ktk3TfS4OK2hff5Kl6M0Iw`, `ErOIdWdzdhiEX9h8JCbgXw`, `XXEVosWDQ2d60fSqs5d3mw`, Continuation of Lines `T7mCy8tjreKqZeLecgKgUg`, glossary, UTF-8 Literals `embiVkXp2eYHNBn35gOp7w`: silent on straddling; no page on UTF-16 source columns.
+- ED 2.1 en `HRLHLHDBCS01*.html` (16 pages): two halves, no continuation; nothing on columns.
+- VC/ED 3.0-11.0 ja: `HRLHLHDBCS01*`, SOURCE-ENCODING `GUID-8D8BB85B`, RUNTIME-ENCODING `GUID-12D27CD2`, directive pages with 7 桁/72 列 (HRCDRHCDIR0X, 2S, 9J), `HRLHLHINTR01U904`: silent.
+- VC/ED 12.0 messages (`docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<id>.html`, toc.json 1939 COBCH titles plus all other titles grepped for split/column/half/encoding/UTF): fetched COBCH0004 `hyj1742953140619`, 0010 `fon1742953140962`, 0570 `qfg1742953180060`, 0706 `wve1742953190211`, 0717 `gbs1742953190993`, 0797 `fis1742953196469`, 1001 `soh1742953213426`, 1008 `kqb1742953214043`, 1048 `oki1742953217538`: none about a character split by a column.
+- NX 4.0 `atdbcs.htm` via Wayback (`https://web.archive.org/web/20041119164413id_/http://supportline.microfocus.com:80/documentation/books/nx40/atdbcs.htm`, 200): same text as SE 4.0 SP2 lhdbcs01. `www.microfocus.com/documentation/net-express/nx31books/atdbcs.htm` and `atedbc.htm`: 404 (2026-12-22). CDX lists atdbcs.htm also for mx25sp1, mx30, nx31sp1, ocds4140, ocds42, sx2011sp1, sx22sp1 (same chapter; not fetched).
+- VC 9.0 "Specifying character encoding" `GUID-B456C3FA-E471-4D9F-94BA-FB98E7737669`: microfocus.com 444, Wayback 404, amc VC80/VC90/VC110 404 (IDE project setting page; not expected to define columns).
+- Web search (2026-12-22): "Visual COBOL SOURCE-ENCODING directive UTF16 source fixed format columns", "Micro Focus COBOL DBCS character column 72 split fixed format source", "docs.rocketsoftware.com Visual COBOL 12.0 SOURCE-ENCODING UTF16": only the pages above plus a community thread (not a manual).
+- IBM: Enterprise COBOL 6.4 LR SC27-8713-03, 6.4 Programming Guide, 4.2 Programming Guide (local PDFs, pdftotext): quoted above; no rule naming column 72 for a DBCS character, no message.
+
+### Downloaded
+
+- `reference/micro-focus/t0169/msg12-qfg1742953180060.json` (COBCH0570), `msg12-soh1742953213426.json` (COBCH1001), `msg12-kqb1742953214043.json` (COBCH1008); README row after the t0154 messages row; 3 SHA256SUMS lines (file kept sorted). In the main checkout, uncommitted.

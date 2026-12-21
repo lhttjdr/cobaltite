@@ -6,7 +6,7 @@ priority: high
 size: M
 estimate_h: 1
 actual_min: 0
-progress: 0
+progress: 40
 started: 2026-12-22 05:54
 state: running
 worktree:
@@ -15,7 +15,7 @@ depends: [T0169]
 claims: []
 evidence: [MF glossary (cited in T0169 review), IBM SC27-8713-03 p. 809]
 commits: []
-updated: 2026-12-22 05:54
+updated: 2026-12-22 06:10
 ---
 
 ## Brief
@@ -27,6 +27,8 @@ Found in the T0169 review (tasks/T0169-straddle-unknown-bytes.md Log 05:45): the
 
 ## Log
 - 2026-12-22 05:54 manual-researcher: started; reading T0169 MF search extension
+
+- 2026-12-22 06:10 manual-researcher: cobc 3.2 measured (-std=default/mf/ibm, fixed and -fformat=variable, UTF-8): bytes in every case; 72|73 split keeps the lead byte silently, 6|7 and 7|8 splits give invalid indicator. MF VC 12 en SOURCE-ENCODING/RUNTIME-ENCODING/Unicode Support/cobutf8 pages fetched: silent on columns; free format 256 bytes in UTF8 (VC 11/12 en, ja 3.0-11). Progress 40% (GC done, MF partly, IBM open).
 
 ## Result
 

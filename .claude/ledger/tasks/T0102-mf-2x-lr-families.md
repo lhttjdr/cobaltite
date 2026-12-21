@@ -20,7 +20,7 @@ claims: [crates/cobaltite-parser/tests/diagrams/mf specs of LR families, diagram
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
 commits: []
-updated: 2026-12-22 05:35
+updated: 2026-12-22 05:56
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 ## Time
 - 2026-12-22 03:28 → 03:50 grammar-engineer (22 min)
 - 2026-12-22 04:43 → 05:35 grammar-engineer (research, 52 min)
+- 2026-12-22 05:56 → (open) grammar-engineer
 
 ## Log
 
@@ -40,6 +41,7 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 - 2026-12-22 03:50 grammar-engineer: amc comparison (curl, SHA-256 of the image of each 2.x page vs VC30/Eclipse) of the 55 families done; results in Result. Uncommitted in the worktree: diagrams.rs before: checked at partial levels, 'before: accepted from <version>', PARTIAL_OPEN skip of flagged partial-level before checks (not built or tested; the by_level 'first = versions[0]' edit not applied). Round wrapped up by PM; no EC2 used, no commit. progress 25% (inventory + 55 comparisons of 5 steps; no spec written)
 
 - 2026-12-22 05:35 grammar-engineer: research done (round 2, read-only, no cargo, no commit): 8 to-read pages + lrpdf605/307/607/lrfrnt01 read; dates from Cumulative Changes 12.0 (now in reference) and 10.0; 4 before: values checked (2 wrong, ACCEPT fmt 6 -> flagged, SET SIZE OF holds); corrections: F772A985, D782A2EF, 52989D8B exist in 2.1, ATTACH/DETACH served from 2.2U1, amc serves 3.0 picture files in 2.x bundles; 289 2.x files + CC12 PDF stored in reference/micro-focus (sources.tsv, SHA256SUMS +290, README +2 rows, uncommitted in the main checkout); edit list A-E in Result. progress 55% (research 100%: inventory, comparisons, reading, dates, edit list; left: apply ~60 spec edits, diagrams.rs review, EC2 tests, docs en/zh/ja); remaining estimate 3-4 h
+- 2026-12-22 05:56 grammar-engineer: implementation part started (stash, merge main 321810759 + T0167 c82f5d768, registration patch, edits A-E)
 
 ## Result
 

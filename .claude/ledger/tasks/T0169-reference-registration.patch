@@ -1,0 +1,40 @@
+diff --git a/reference/README.md b/reference/README.md
+index fb03c8684..a0bfee87a 100644
+--- a/reference/README.md
++++ b/reference/README.md
+@@ -36,6 +36,7 @@ is from. We take facts from them, never their text.
+ | `micro-focus/vcedmessages-12.0-en/*` | Rocket Visual COBOL and Enterprise Developer 12.0 Messages, in English: the subtree OpenESQL Messages (`npf1769159809345`), 65 pages (the `COBES…` messages among them); `toc.json` is the contents of the bundle, `toc-npf1769159809345.html.tsv` the titles of the subtree, `sources.tsv` the address of each file | `https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>` | 2026-12-22 |
+ | `micro-focus/t0154/vc80-en-HRCDRHCDIRCH.html` | Micro Focus Visual COBOL 8.0 for Eclipse on Windows, in English: the compiler directive FLAGEUC (`HRCDRHCDIRCH`), with the messages 1090 and 1092 on Shift_JIS half-width katakana that expand to two bytes in EUC (T0154, [evidence.md](../docs/evidence.md#euc-halfwidth-kana-columns)) | <https://docs-be.rocketsoftware.com/api/bundle/visualcobol_dg4_80_html/page/HRCDRHCDIRCH.html> | 2026-12-22 |
+ | `micro-focus/t0154/msg12-nlk1742953220937.json`, `msg12-rmb1742953221009.json`, `msg12-oan1742953221084.json` | Rocket Visual COBOL and Enterprise Developer 12.0 Messages, in English, as the JSON the API returns: COBCH1090 "Literal contains SBCS Katakana characters" (`nlk1742953220937`), COBCH1091 "Literal contains DBCS or SBCS Katakana characters" (`rmb1742953221009`), COBCH1092 "SBCS Katakana character usage in source is not portable" (`oan1742953221084`) (T0154) | `https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>.html` | 2026-12-22 |
++| `micro-focus/t0169/msg12-qfg1742953180060.json`, `msg12-soh1742953213426.json`, `msg12-kqb1742953214043.json` | Rocket Visual COBOL and Enterprise Developer 12.0 Messages, in English, as the JSON the API returns: COBCH0570 "Insufficient space in area B for SO/SI insertion" (`qfg1742953180060`), COBCH1001 "Character other than *, D, /, -, or $ found in column 7. Blank assumed" (`soh1742953213426`), COBCH1008 "DBCS literal must contain an even number of characters. Literal truncated" (`kqb1742953214043`). None of them, nor any other message title of the bundle, speaks of a character split across a column boundary (T0169) | `https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<page>.html` | 2026-12-22 |
+ | `micro-focus/visual-cobol-11.0-ja/` GUID-0FF2CB36, GUID-2B444A32, GUID-40748F62, GUID-CFEF4211 (データベース接続, データベース接続文字列), GUID-48A46C68 (ODBC ドライバーとデータ ソース名), GUID-59EAB9A1 (ODBC), GUID-B2350B0D (ODBC での OpenESQL の使用) | Rocket Visual COBOL 11.0 for Eclipse, in Japanese: connecting OpenESQL to a database through ODBC, for OpenESQL ([input.md](../docs/input.md#openesql)); listed in `sources.tsv` | `https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>.html` | 2026-12-22 |
+ | `micro-focus/server-express-5.1-wp2/*` | Micro Focus Server Express 5.1 WrapPack 2, in English, from Rocket (`serverexpress_dg_51wrappack2_html`, "Server Express Help V5.1 WrapPack 2"): the whole Language Reference (`lhpref.htm`, `lhintr.htm`, `lhpdf101.htm`, `lhxmls17.htm`, `lhacha01.htm` and the pages under them) and the book Database Access (`dbpref.htm`, with the OpenESQL reference `rhesql25.htm` and the embedded SQL statements), 1232 of 1235 pages (`accovr.htm`, `axcovr.htm` and `rhherr01.htm` answer 404). The reserved words table (`lhares01.htm`) has levels up to MF12 and none of `JOINING`, `DISJOINING`, `PREFIXING` and `SUFFIXING` of level 13, nor does a search of Rocket for them find a page of this bundle or of that of Net Express 5.1 WrapPack 1: these are of level 12, and the Language References of the levels 13 to 15 are still not found. 864 names of bundles after the same pattern, of Net Express and Server Express 6.0, Studio Enterprise Edition and Visual COBOL R1 to R4, do not exist. | `https://docs-be.rocketsoftware.com/api/bundle/serverexpress_dg_51wrappack2_html/page/<page>` | 2026-12-18 |
+ | `micro-focus/net-express-5.1-wp1/*` | Micro Focus Net Express 5.1 WrapPack 1, in English, from Rocket (`netexpress_ug_51wrappack1_html`, "NetExpress Bookshelf Help V5.1 WrapPack 1"): the whole COBOL Language Reference (`lhpref.htm`, 832 pages; its reserved words table has levels up to MF12, as that of `net-express-5.1-ws1` from the Wayback Machine) and the book Database Access (`dbpref.htm`, 517 pages), all. | `https://docs-be.rocketsoftware.com/api/bundle/netexpress_ug_51wrappack1_html/page/<page>` | 2026-12-18 |
+diff --git a/reference/SHA256SUMS b/reference/SHA256SUMS
+index 83fafc3a4..a19d09f23 100644
+--- a/reference/SHA256SUMS
++++ b/reference/SHA256SUMS
+@@ -11930,6 +11930,7 @@
+ 27b871b692a219869756a656e4db1df59c89e55c810e19a4a906af5310214a54 *./micro-focus/visual-cobol-11.0-en/4M3kx2ZYEjQ5hwbm979EUg.html
+ 27b896c088891217f163d04a71e3294f1d7ed4130c9fee0b4238caae8a69bf5e *./micro-focus/enterprise-developer-3.0-ja/GUID-127202F6-4587-4B3B-9AC9-60A1B58D93A8.html
+ 27ba32902478b4483c5ce563ae1f059ce13cda630177a792db8d9fb52807cc08 *./micro-focus/mainframe-express-3.0/lhpdf70h.htm
++27ba70595b730bb6b3b18c87510c1536659a99df9d41e7ed5f07ebec19fe48c4 *./micro-focus/t0169/msg12-qfg1742953180060.json
+ 27bc4c97b5684ea611a3ba398e515f0169faa45d481e8b23fcf42e2140f05dfa *./micro-focus/visual-cobol-8.0-ja/HRCMRHCOML0S.html
+ 27bc97ac077ba911e9dabbdde7923f36920f5187727e246daf0783c58d795537 *./oracle/sql-img-text-20/json_value_on_error_clause.html
+ 27bcb985a4789b41ea5f98456a99ed5de46e0c826df45de372e30d2db0457a43 *./micro-focus/enterprise-developer-5.0-ja/GUID-AC3F02D1-0321-4CC6-820A-4B4B164B45D9.html
+@@ -31481,6 +31482,7 @@
+ 6923d538fbfa953ae8b35f19b42f0e83a7501f345236ee47c4917a71a4274cc5 *./oracle/plsql-img-text-20/timing_point_section.html
+ 6924fc5055d6170d6d4fad522e04af0a7202bba0bf26570116c826799c3ec418 *./micro-focus/server-express-5.0/rhsqst2s.htm
+ 69250651aee01d3ee91dba215e3cfc1476228173dba4a6ec4bd2b72c3c8753f6 *./micro-focus/server-express-4.0-sp2/rhexit07.htm
++69291011c782653d740c83b91d1517e25fc49529d0bae9d0e0cc473628e6be1c *./micro-focus/t0169/msg12-kqb1742953214043.json
+ 692a7a9271f16f7b445cc54b235028cc93a7fb3311ce4d36086e2ef94745bb7d *./oracle/pro-cobol-18-programmers-guide-ja/img_text/lobenab.html
+ 692debd37c165f4c59c96af0248575aba0c7c67a697a1c3431611348105f34cc *./micro-focus/enterprise-developer-10.0-ja/HRLHLHDSNI01U933.html
+ 692debd37c165f4c59c96af0248575aba0c7c67a697a1c3431611348105f34cc *./micro-focus/enterprise-developer-11.0-ja/HRLHLHDSNI01U933.html
+@@ -68508,6 +68510,7 @@ e6b84a431b40474b1e5a9f4821d8392309acbc9934b8a03769386ffda6abea2e *./micro-focus/
+ e6b8f901fcfe1437bc16a959164906c40bbadb16904d1e0608575a388914aeda *./micro-focus/net-express-3.0/lrfrnt.htm
+ e6b9e9e5fb008f0f094724cf85de4ca2b775a546baf1424cb1cdaabd9af0ee3b *./micro-focus/enterprise-developer-6.0-ja/GUID-F2852035-E555-4976-A90F-9CE3AA846B2B.html
+ e6b9e9e5fb008f0f094724cf85de4ca2b775a546baf1424cb1cdaabd9af0ee3b *./micro-focus/visual-cobol-6.0-ja/GUID-F2852035-E555-4976-A90F-9CE3AA846B2B.html
++e6bab349e2fdc65edf7ea5ecccdea2ff1a0016628b89a956a815291d737fd086 *./micro-focus/t0169/msg12-soh1742953213426.json
+ e6bb9a0b02511d888f7f1c35b57e78eb84fe45065352b95e65464c620069172b *./micro-focus/server-express-4.0-sp2/classic/prh2cp.htm
+ e6bc2d956cf4b205c6ed4fbc53259b7e9701d3a6da97975ce74399fff85f3e48 *./micro-focus/enterprise-developer-6.0-ja/HRLHLHPDF718.html
+ e6bc8f592d289b195823e32408cb909a3915be35257f9b7ef3a5df9d74f68dc4 *./micro-focus/enterprise-developer-10.0-ja/HRDBRHESQL1J.html
