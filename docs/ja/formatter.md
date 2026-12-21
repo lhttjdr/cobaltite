@@ -62,7 +62,8 @@ EXEC ブロック（`EXEC SQL`、`EXEC CICS`、その他の EXEC 文から `END-
 - 桁は読み取りと同じように数えます。そのため 7 桁目と 72 桁目の境界は DBCS のテキストでも保たれます：
   - UTF-8 以外のエンコーディングでは、方言 MF、IBM、GC と Pro\*COBOL はそのエンコーディングのバイトで数えます（`Dialect::counts_bytes`。ページは [input.md](input.md#ソースのエンコーディング) を参照）。EUC の半角カタカナは 2 桁、Shift_JIS の § と × は 2 桁です。
   - それ以外は Koopa と同じく、全角文字は 2 桁、半角文字は 1 桁です（`char_width_in_columns`）。
-  - テスト：`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` と `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs）。
+  - テスト：`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` と `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs）。Pro\*COBOL でも確かめます。Pro\*COBOL を伴う ILE もバイトで数え、ILE だけでは数えません。`the_command_with_a_project_counts_bytes_of_each_file` はプロジェクトのファイルごとのエンコーディングを確かめます。
+- 知らないエンコーディングは拒否します。そのバイトで桁を数えられないからです（テスト `an_unknown_encoding_is_refused`）。
 - 2 バイトの定数、注記、名前はそれぞれのエンコーディングのバイト列のまま残します。折り返しと詰めものは文字数ではなく桁数で計算します。
 - テキストを元のエンコーディングで書き戻せないファイル（`encode_with` が失敗するもの）は拒否します。
 
@@ -74,7 +75,7 @@ EXEC ブロック（`EXEC SQL`、`EXEC CICS`、その他の EXEC 文から `END-
 - `--case upper|lower|keep`：その方言の予約語を大文字、小文字、または書かれたままに（既定は `keep`）。利用者語、定数、注記、識別領域、EXEC ブロック、そのまま残す行は変えません。
 - `--one-statement-per-line`：1 行に 1 文（既定でオン）。`--no-one-statement-per-line` はソースの行のままにします。
 - `--renumber[=STEP]`：上の表のとおり。
-- `--width N`：自由形式の右端の桁数（既定ではなし）。
+- `--width N`：自由形式の右端の桁数（既定ではなし）。桁は固定形式と同じように数えます。方言がバイトで数える場合はエンコーディングのバイトです（[エンコーディングと幅](#エンコーディングと幅)）。
 - `--check`：何も書き込まず、変わる内容を表示し、変わるものがあれば失敗します。
 - `--project <dir>`：各ファイルを、プロジェクトのそのファイル用の設定（`cobaltite.toml` とその overrides：方言、形式、エンコーディング、SQL、copybook の拡張子）で読みます。`check`、`lint` と同じですが、前処理はしません。プロジェクトに設定のあるオプション（`--dialect`、`--encoding` など）は一緒に指定できません。
 

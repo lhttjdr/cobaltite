@@ -98,7 +98,11 @@ The file is read and written in its own encoding (`--encoding`, or that of the p
     (`char_width_in_columns`).
   - Tests: `columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` and
     `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`
-    (apps/cobaltite-cli/tests/format.rs).
+    (apps/cobaltite-cli/tests/format.rs), also with Pro\*COBOL, where ILE then counts bytes too
+    and does not alone; `the_command_with_a_project_counts_bytes_of_each_file` for the encoding
+    of each file of a project.
+- An encoding which is not known is refused, as the columns cannot be counted in its bytes (test
+  `an_unknown_encoding_is_refused`).
 - DBCS literals, comments and names keep the bytes of their encoding; lines are broken and padded
   by columns, not by characters.
 - A file whose text cannot be written back in its encoding (`encode_with` fails) is refused.
@@ -115,7 +119,9 @@ Few at first, more later:
 - `--one-statement-per-line`: each statement on a line of its own (default on);
   `--no-one-statement-per-line` keeps the lines of the source.
 - `--renumber[=STEP]`: as in the table above.
-- `--width N`: the right margin of free format, in columns (none by default).
+- `--width N`: the right margin of free format, in columns (none by default). The columns are
+  counted as in fixed format: bytes of the encoding where the dialect counts bytes
+  ([encodings and widths](#encodings-and-widths)).
 - `--check`: write nothing, print what would change, and fail if anything would.
 - `--project <dir>`: read each file with the settings of the project for it (`cobaltite.toml` and
   its overrides: dialect, format, encoding, SQL, copybook extensions), as `check` and `lint` do, but

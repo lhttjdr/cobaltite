@@ -390,10 +390,18 @@ fn columns_laid_out(seq: Option<&str>, literal: &str) -> String {
     lines.concat()
 }
 
-/// Formats `input` in `encoding` with `dialect`, checks that the result is `expected` and stays
-/// as it is when formatted again.
+/// A dialect by name, with Pro*COBOL (its latest version) after `+PRO`, as `ILE+PRO`.
+fn dialect_of(name: &str) -> Dialect {
+    match name.strip_suffix("+PRO") {
+        Some(base) => Dialect::from_name(base).unwrap().with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap(),
+        None => Dialect::from_name(name).unwrap(),
+    }
+}
+
+/// Formats `input` in `encoding` with `dialect` (see [`dialect_of`]), checks that the result is
+/// `expected` and stays as it is when formatted again.
 fn formats_in(dialect: Option<&str>, encoding: &str, input: &str, expected: &str) {
-    let parser = parser(ParserConfig { dialect: dialect.map(|d| Dialect::from_name(d).unwrap()), ..ParserConfig::default() });
+    let parser = parser(ParserConfig { dialect: dialect.map(dialect_of), ..ParserConfig::default() });
     let bytes = cobaltite_core::util::encode_with(input, Some(encoding)).unwrap();
     let out = format_bytes(&parser, None, &bytes, Some(encoding), true).unwrap_or_else(|r| panic!("{dialect:?} {encoding}: {r}"));
     let decoded = cobaltite_core::util::decode_bytes_with(&out, Some(encoding));
@@ -412,18 +420,21 @@ fn formats_in(dialect: Option<&str>, encoding: &str, input: &str, expected: &str
 ///   (HRLHLHINTR01U999);
 /// - IBM: a column is "a byte position within a print line or within a reference format line"
 ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809);
-/// - GnuCOBOL: cobc 3.2 measured (docs/evidence.md, euc-halfwidth-kana-columns).
+/// - GnuCOBOL: cobc 3.2 measured (docs/evidence.md, euc-halfwidth-kana-columns);
+/// - Pro*COBOL: bytes with any dialect, the user's decision of 2026-12-22 (evidence.md,
+///   procobol-multibyte-columns): ILE with Pro*COBOL counts bytes, ILE alone does not.
 ///
-/// Without a dialect the columns are those of Koopa, one for a katakana of half width: the
-/// DISPLAY with "x" then fits on one line in column 12.
+/// Without a dialect, and with ILE alone, the columns are those of Koopa, one for a katakana of
+/// half width: the DISPLAY with "x" then fits on one line in column 12.
 #[test]
 fn columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes() {
     let kana = "ｱ".repeat(24);
-    for dialect in ["MF", "IBM", "GC"] {
+    for dialect in ["MF", "IBM", "GC", "MF+PRO", "ILE+PRO"] {
         formats_in(Some(dialect), "EUC-JP", &columns_program(Some("ｱｲｳ"), &kana, 8), &columns_laid_out(Some("ｱｲｳ"), &kana));
     }
     let (from_8, at_12) = (columns_program(None, &kana, 8), columns_program(None, &kana, 12));
     formats_in(None, "EUC-JP", &from_8, &at_12);
+    formats_in(Some("ILE"), "EUC-JP", &from_8, &at_12);
     // In UTF-8 the columns stay those of Koopa for every dialect.
     formats_in(Some("MF"), "UTF-8", &from_8, &at_12);
 }
@@ -433,11 +444,53 @@ fn columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes()
 #[test]
 fn columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes() {
     let signs = "§×".repeat(12);
-    for dialect in ["MF", "IBM", "GC"] {
+    for dialect in ["MF", "IBM", "GC", "MF+PRO", "ILE+PRO"] {
         formats_in(Some(dialect), "Shift_JIS", &columns_program(Some("§×§"), &signs, 8), &columns_laid_out(Some("§×§"), &signs));
     }
     let (from_8, at_12) = (columns_program(None, &signs, 8), columns_program(None, &signs, 12));
     formats_in(None, "Shift_JIS", &from_8, &at_12);
+    formats_in(Some("ILE"), "Shift_JIS", &from_8, &at_12);
+}
+
+/// An encoding which is not known is refused: the reader could not count the columns in its bytes.
+#[test]
+fn an_unknown_encoding_is_refused() {
+    let parser = parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let text = columns_program(None, "A", 12);
+    let refusal = format_bytes(&parser, None, text.as_bytes(), Some("no-such-thing"), true).unwrap_err();
+    assert_eq!(refusal, Refusal::NotEncoded("its encoding no-such-thing is not known".into()));
+    assert_eq!(cobaltite_core::util::thread_source_encoding(), None);
+}
+
+/// With --project each file is formatted with its own encoding (an override), and its columns are
+/// bytes there for Micro Focus (pages as in
+/// [`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes`]): katakana of
+/// half width in an EUC-JP file, § and × in a Shift_JIS one, both through `Session::formatting`.
+#[test]
+fn the_command_with_a_project_counts_bytes_of_each_file() {
+    let root = std::env::temp_dir().join(format!("cobaltite-format-bytes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("cobaltite.toml"),
+        "[project]\nname = \"bytes\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n\n[[override]]\nfiles = \"src/EUC.cbl\"\nencoding = \"EUC-JP\"\n",
+    )
+    .unwrap();
+    let files = [("src/EUC.cbl", "EUC-JP", "ｱ".repeat(24), "ｱｲｳ"), ("src/SJIS.cbl", "Shift_JIS", "§×".repeat(12), "§×§")];
+    for (name, encoding, literal, seq) in &files {
+        let bytes = cobaltite_core::util::encode_with(&columns_program(Some(seq), literal, 8), Some(encoding)).unwrap();
+        std::fs::write(root.join(name), bytes).unwrap();
+    }
+    let paths: Vec<String> = files.iter().map(|f| root.join(f.0).to_str().unwrap().to_string()).collect();
+    let mut args = vec!["format", "--project", root.to_str().unwrap()];
+    args.extend(paths.iter().map(String::as_str));
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(&args).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    for (name, encoding, literal, seq) in &files {
+        let want = cobaltite_core::util::encode_with(&columns_laid_out(Some(seq), literal), Some(encoding)).unwrap();
+        assert_eq!(std::fs::read(root.join(name)).unwrap(), want, "{name}");
+    }
+    std::fs::remove_dir_all(&root).unwrap();
 }
 
 /// A line which takes no sequence number or identification area from its source line: one of

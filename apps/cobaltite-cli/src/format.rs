@@ -106,6 +106,8 @@ pub fn format_bytes_with(
     cuts_ctrl_z: bool,
     style: &Style,
 ) -> Result<Vec<u8>, Refusal> {
+    // Until the end: the reader of this thread reads with the encoding of the file.
+    let _reading = ReadingEncoding::set(encoding)?;
     let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
     let end = if cuts_ctrl_z { mark + end_of_text(&bytes[mark..]) } else { bytes.len() };
     let text = decode_bytes_with(&bytes[mark..end], encoding);
@@ -113,10 +115,7 @@ pub fn format_bytes_with(
     if encode_with(&text, encoding).ok().as_deref() != Some(&bytes[mark..end]) {
         return Err(Refusal::NotEncoded(format!("not all of its bytes are characters of {name}")));
     }
-    let out = {
-        let _reading = ReadingEncoding::set(encoding);
-        format_text_with(parser, file, &text, style)?
-    };
+    let out = format_text_with(parser, file, &text, style)?;
     let encoded = encode_with(&out, encoding)
         .map_err(|c| Refusal::NotEncoded(format!("{c:?} of the result is not a character of {name}")))?;
     let mut all = Vec::with_capacity(bytes.len());
@@ -129,29 +128,37 @@ pub fn format_bytes_with(
 /// The encoding of the file for the reader while it is formatted, on this thread: the columns of
 /// fixed format count its bytes where the dialect says so ([`Dialect::counts_bytes`]), so the
 /// parser has to read the text as from these bytes, and the layout counts the same way. Nothing
-/// changes when the reader has it already (as `cobaltite format` sets it); otherwise the encoding
-/// of before is set again at the end.
+/// changes when the reader has it already (as `cobaltite format` sets it); otherwise the thread's
+/// own setting ([`cobaltite_core::util::thread_source_encoding`]) is set again at the end, so a
+/// thread without one goes on following the encoding of the process.
 struct ReadingEncoding(Option<Option<String>>);
 
 impl ReadingEncoding {
-    fn set(encoding: Option<&str>) -> ReadingEncoding {
-        use cobaltite_core::util::{is_utf8, set_thread_source_encoding, source_encoding};
-        let before = source_encoding();
-        let same = match (before.as_deref(), encoding) {
-            (now, wanted) if is_utf8(now) && is_utf8(wanted) => true,
-            (Some(now), Some(wanted)) => now.trim().eq_ignore_ascii_case(wanted.trim()),
-            _ => false,
+    /// Refused if the encoding is not known: the reader could not count its bytes.
+    fn set(encoding: Option<&str>) -> Result<ReadingEncoding, Refusal> {
+        use cobaltite_core::util::{check_encoding, is_utf8, set_thread_source_encoding, source_encoding, thread_source_encoding};
+        let wanted = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+        let unknown = |_| Refusal::NotEncoded(format!("its encoding {wanted} is not known"));
+        check_encoding(wanted).map_err(unknown)?;
+        let now = source_encoding();
+        let same = match now.as_deref() {
+            now if is_utf8(now) && is_utf8(Some(wanted)) => true,
+            Some(now) => now.trim().eq_ignore_ascii_case(wanted),
+            None => false,
         };
-        if same || set_thread_source_encoding(Some(encoding.unwrap_or("UTF-8"))).is_err() {
-            return ReadingEncoding(None);
+        if same {
+            return Ok(ReadingEncoding(None));
         }
-        ReadingEncoding(Some(before))
+        let before = thread_source_encoding();
+        set_thread_source_encoding(Some(wanted)).map_err(unknown)?;
+        Ok(ReadingEncoding(Some(before)))
     }
 }
 
 impl Drop for ReadingEncoding {
     fn drop(&mut self) {
         if let Some(before) = &self.0 {
+            // It was known when it was set.
             let _ = cobaltite_core::util::set_thread_source_encoding(before.as_deref());
         }
     }
