@@ -541,6 +541,8 @@ refused with an error. Still missing, with what is probably needed most first:
   reproduce vendor declarations and the 6 of our own text whose names come from the vendors' lists
   (a legal question; `crates/cobaltite-copybooks/tests/licence.rs` lists them by class).
 - Keep the attribution to Koopa and its licence.
+- Check the name Cobaltite in the trademark registers of the EU (TMview) and Japan (J-PlatPat)
+  before anything is published.
 - Clean the git history before the repository is made public, or a crate, extension or release
   is published: removing a file from HEAD does not remove it from the history. Use `git filter-repo`,
   or publish from a fresh repository without history. Files that may not be published
