@@ -226,8 +226,65 @@ pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
 /// followed tells what it changes ([`forgotten`], [`end_forgotten`]), so that only the marks of
 /// that are forgotten. Otherwise all marks are forgotten there, and those which a MOVE carried
 /// would be lost; so a MOVE uses its sending item, as the refusal of undefined bytes is kept.
+///
+/// [`Program::carries_undefined`] is this only for the first program of a run, where the run
+/// starts; another program carries no marks if it [`can_return`] ([`not_first`]).
 pub fn carries_marks(program: &Program) -> bool {
     program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || forgotten(o).is_some()) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
+}
+
+/// For a program which is not the first of the run: it carries no marks if it can go back to the
+/// program which called it ([`can_return`]). A CALL there, or what a program called next does,
+/// forgets all marks, also those which this program carried into its own WORKING-STORAGE, which
+/// keeps its contents until the program is called again. The first program, where the run
+/// starts, is not called back to: carrying marks, it has no CALL, so no other program runs.
+pub fn not_first(program: &mut Program) {
+    if program.carries_undefined && can_return(program) {
+        program.carries_undefined = false;
+        program.watched = watched(program);
+    }
+}
+
+/// Whether the program can go back to a program which called it: with PROCEDURE DIVISION USING,
+/// or when a GOBACK, an EXIT PROGRAM or the end of the procedure division ([`End::Leave`]) can be
+/// reached. What can be reached is taken widely: from the start, each ENTRY and each procedure,
+/// which PERFORM, ALTER, declaratives and HANDLE of EXEC CICS go to, along every end.
+pub fn can_return(program: &Program) -> bool {
+    if !program.parameters.is_empty() {
+        return true;
+    }
+    let mut stack: Vec<usize> = std::iter::once(program.entry)
+        .chain(program.entries.iter().map(|e| e.start))
+        .chain(program.procedure_starts.iter().copied())
+        .chain(program.files.iter().flat_map(|f| f.declaratives.iter().map(|d| d.first)))
+        .chain(program.blocks.iter().flat_map(|b| b.operations.iter()).filter_map(|(o, _)| match o {
+            Operation::SortBegin { after, .. } | Operation::Alter { to: after, .. } => Some(*after),
+            _ => None,
+        }))
+        .collect();
+    let mut seen = vec![false; program.blocks.len()];
+    while let Some(b) = stack.pop() {
+        if b >= seen.len() || std::mem::replace(&mut seen[b], true) {
+            continue;
+        }
+        let end = &program.blocks[b].end;
+        match end {
+            End::Leave { .. } => return true,
+            End::Stop => {}
+            End::Jump(to) => stack.push(*to),
+            End::Branch { yes, no, .. } => stack.extend([*yes, *no]),
+            End::Altered { otherwise, .. } => stack.push(*otherwise),
+            End::Switch { targets, otherwise, .. } => stack.extend(targets.iter().copied().chain([*otherwise])),
+            End::Perform { first, then, .. } | End::Debug { first, then, .. } => stack.extend([*first, *then]),
+            End::Return { next, .. } | End::StopSort { next, .. } => stack.push(*next),
+            End::Declare { then, otherwise, .. } => stack.extend([*then, *otherwise]),
+            End::XmlEvent(x) => stack.extend([x.first, x.ask, x.done]),
+            End::Call { then, otherwise, .. } => stack.extend(std::iter::once(*then).chain(*otherwise)),
+            End::Cics { then, .. } | End::Dli { then, .. } => stack.push(*then),
+            End::Invoke(i) => stack.extend(std::iter::once(i.then).chain(i.otherwise)),
+        }
+    }
+    false
 }
 
 /// What an operation which is not followed changes, if that is known: then only the marks there

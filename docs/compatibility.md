@@ -1545,6 +1545,11 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
     is the error, as the use of undefined bytes stays refused.
   - Nor are marks carried into storage which other programs use: `LINKAGE`, `EXTERNAL` and `GLOBAL`
     items. A `MOVE` of undefined bytes to them is the error.
+  - Nor does a program carry marks which can go back to the program which called it (`USING`, or a
+    `GOBACK`, `EXIT PROGRAM` or end of its procedure division which can be reached), unless it is the
+    first program of the run. A `CALL` in its caller forgets all marks, also those of its own
+    `WORKING-STORAGE`, which keeps its contents until the next call; so there a `MOVE` of undefined
+    bytes is the error.
 - What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
   HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
 - Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are

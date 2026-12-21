@@ -222,7 +222,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         sources.resize(programs.len(), options.files.get(k).cloned().unwrap_or_default());
         models_of.resize(programs.len(), k);
     }
-    let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
+    let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
+    // Only the first program of the run starts it, as with `cobaltite_ir::join`.
+    lowered.iter_mut().skip(1).for_each(ir::undefined::not_first);
     for (program, lowered) in programs.iter().zip(&lowered) {
         let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::Display1);
         for i in program.items.iter().filter(|i| is_wide(&i.usage)) {

@@ -599,6 +599,17 @@ fn undefined_rest_of_area() {
                OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n\
                MOVE R TO K. DISPLAY 'MOVED'. CLOSE F. GOBACK.\n";
     check_groups("undefined moved to linkage", &[vec![main, sub.to_string()]], &[]);
+    // Nor into its own WORKING-STORAGE, kept until the next call, as a program which can go back:
+    // the CALL in its caller forgets all marks.
+    let main = main_program("UKMAIN", "", "CALL 'UKSUB'. CALL 'UKSUB'. STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+               SELECT F ASSIGN TO '@/UKSUB.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+               FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+               01 W PIC X(6).\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n\
+               IF N = 0 MOVE 1 TO N\n\
+               OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F\n\
+               MOVE R TO W DISPLAY 'MOVED' CLOSE F ELSE DISPLAY W '|' END-IF. GOBACK.\n";
+    check_groups("undefined kept between calls", &[vec![main, sub.to_string()]], &[]);
 }
 
 /// An index item given to another program, as IC106A and IC207A do: its bytes go there.
