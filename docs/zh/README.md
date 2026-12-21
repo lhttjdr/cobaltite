@@ -241,7 +241,12 @@ vim.lsp.enable("cobaltite")
 
 ![全体架构图](architecture.svg)
 
-[docs/architecture.svg](architecture.svg) 展示整个系统：前端、项目与输入描述、解析前端、语义模型与输出、执行与翻译后端，以及嵌入 SQL 与 PL/SQL 解释器。实线箭头表示调用或使用，虚线箭头表示验证或外部数据库。
+[docs/architecture.svg](architecture.svg) 分六层展示整个系统：前端、解析、分析、执行与翻译、程序使用的子系统，以及替身：没有中间件和数据库时代替它们的 Cobaltite 组件。最下方的虚线区域是 Cobaltite 之外的部分：各种数据库。
+
+- 解释器在没有真实中间件的情况下执行 `EXEC CICS`、IMS 的 DL/I、通信模块和 `EXEC SQL`。中间件本应返回的内容来自输入描述；SQL 也可以交给 Oracle 数据库，PL/SQL 块也可以交给 PL/SQL 解释器：它代替数据库中执行 PL/SQL 的引擎，并以真实的 Oracle Database 核对。
+- 实线箭头表示调用或使用，虚线箭头通向外部数据库。
+- 灰色虚线框是 [todo.md](../todo.md) 中已计划、尚未实现的模块：供 IDE 使用的调试器（DAP）、IMS TM、IBM MQ，以及 Db2 和经 ODBC 连接的其他数据库。
+
 
 ## Crate
 

@@ -361,10 +361,17 @@ Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 
 ![Overall architecture](docs/architecture.svg)
 
-[docs/architecture.svg](docs/architecture.svg) shows the whole system: front ends, projects and the
-input description, the parsing front end, the semantic model and outputs, execution and translation
-back ends, and embedded SQL with the PL/SQL interpreter. Solid arrows are calls or uses; dashed ones
-are verification or an external database.
+[docs/architecture.svg](docs/architecture.svg) shows the whole system in six layers: front ends, parsing,
+analysis, execution and translation, the subsystems which programs use, and the stand-ins: the parts of
+Cobaltite that take the place of the middleware and the databases when there are none. Below them, in a dashed area, is what lies outside Cobaltite: the databases.
+
+- The interpreter executes `EXEC CICS`, DL/I of IMS, the communication module and `EXEC SQL` without
+  the real middleware. What they would give comes from the input description; SQL can also go to an
+  Oracle database. PL/SQL blocks can go to the PL/SQL interpreter, which takes the place of the
+  database's PL/SQL engine and is checked against a real Oracle Database.
+- Solid arrows are calls or uses; dashed ones lead to the external databases.
+- Grey dashed boxes are planned in [docs/todo.md](docs/todo.md) and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, and Db2 and other databases through ODBC.
+
 
 ## Crates
 

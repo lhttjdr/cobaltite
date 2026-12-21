@@ -1166,3 +1166,12 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
   `ON SIZE ERROR` are in the code: rounding shifts half away from zero, and a value which does
   not fit goes back to the runtime as a literal, so that the size error takes the path it always
   took.
+
+## Subsystems and databases still to come
+
+Decided 2026-12-21: these are to be done; they are drawn in grey in [architecture.svg](architecture.svg). Each starts with research of the manuals (ledger T0062–T0065).
+
+- Db2: `EXEC SQL` against a real Db2 database, as Oracle is reached through ODPI-C and JDBC. Today Db2 statements run only with the answers of a [description](input.md#sql).
+- OpenESQL: `EXEC SQL` against databases through ODBC (SQL Server, PostgreSQL, Db2 and others), as OpenESQL of Micro Focus does. Today only with the answers of a description.
+- IMS TM: message queues (`GU`, `GN`, `ISRT`, `CHNG`, `PURG` on the I/O PCB and alternate PCBs) and MFS formats, beside DL/I of IMS DB, which is executed.
+- IBM MQ: the calls of the MQI (`MQCONN`, `MQOPEN`, `MQPUT`, `MQGET`, `MQCLOSE`, `MQDISC`), first answered by a description, a real queue manager later. Today MQ is only in the copybook table of [compatibility.md](compatibility.md).
