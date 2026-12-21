@@ -771,7 +771,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         i += 1;
     }
     if let Some(a) = reading.filter(|_| o.project.is_some()) {
-        return Err(format!("{a} cannot be used together with --project, which tells how to read the sources."));
+        // Where the project has it, when the name of the option does not tell.
+        let setting = match a {
+            "--grammars" => ": the grammar folder of a project is `grammars` in its [parser]",
+            "--word-length" => ": the word length of a project is `word-length` in its [parser]",
+            _ => "",
+        };
+        return Err(format!("{a} cannot be used together with --project, which tells how to read the sources{setting}."));
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
@@ -1216,11 +1222,12 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         eprintln!("{e}");
         return ExitCode::from(2);
     }
-    let grammars = match grammars_for(o) {
-        Ok(g) => g,
-        Err(e) => {
-            eprintln!("{}", e);
-            return ExitCode::from(2);
+    // Built once, for all threads.
+    let shared = match reading::Shared::new(o, &files[0]) {
+        Ok(s) => s,
+        Err(reading::Failed(e, code)) => {
+            eprintln!("{e}");
+            return ExitCode::from(code);
         }
     };
     let config = config_for(o, false, false, CodeTarget::Native);
@@ -1229,7 +1236,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint) {
+        let mut reading = match reading::Reading::shared(o, &shared, config.clone(), show == Show::Lint) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1238,7 +1245,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         };
         files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &mut reading, file, show)))
     } else {
-        semantic_on_threads(o, &grammars, &config, &paths, &files, show, jobs, &mut shown)
+        semantic_on_threads(o, &shared, &config, &paths, &files, show, jobs, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
@@ -1337,11 +1344,11 @@ impl Shown {
 /// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
 /// them one after the other; what each finds is shown in the order of the files. The grammars are
 /// shared by all of them.
-fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
     cobaltite_cli::scan::on_threads(
         jobs,
         files.len(),
-        || reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
+        || reading::Reading::shared(o, shared, config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
         |reading, i| semantic_of(o, paths, reading, &files[i], show),
         |_, found| {
             let found = match found {

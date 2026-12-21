@@ -169,6 +169,7 @@ lint = { rules = { FLW003 = "off" } }
 - With `--project`, `check` and `lint` read each file with the settings of the project for it (format,
   dialect, copybooks, SQL and the rest), as `run` does. The options of the command line which say the
   same are refused, as for the other commands.
+- `--grammars` and `--word-length` are among them, in every command which takes `--project`, also when the folder does not exist: the project gives them as `grammars` and `word-length` of its `[parser]`, and the message says so (test `grammars_with_a_project_are_refused`).
 - `[lint]` does not change what `check` prints.
 - A rule with options takes them in `[lint.options."CODE"]`, by its code or name: `max-lines` of `SIZ002`
   (default 100), `max-depth` of `SIZ001` (default 5), and `allowed` of `STY001` (a list of numbers,

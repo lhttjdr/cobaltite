@@ -39,7 +39,7 @@ Where the memory went before the steps:
 **A parse of a program of real size fits: `check` of one program peaks at 92 MB for 3,000 lines, 100 MB for 10,000 and 206 MB for 30,000, of which 68 MB are the grammars.** So the question of C6 is answered and nothing more is needed for the parser; 200 copies of one copybook (537 MB, above) are an extreme. What does not fit is the graph of `analyze` on large programs.
 
 - Programs: made-up Pro\*COBOL repositories for Micro Focus from `parse_speed write-corpus` (`EXEC SQL`, cursors, CALLs, shared copybooks copied with `REPLACING`), release build, peak RSS by `/usr/bin/time`, with `tools/ai-loop/measure.py` ([ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22)).
-- Without `--project` the same check peaks at 79, 85 and 191 MB: with it, `check` and `lint` build the grammars a second time (open in [todo.md](todo.md#language-server)).
+- Without `--project` the same check peaks at 79, 85 and 191 MB: at the time, with it, `check` and `lint` built the grammars a second time. They are built once now: see [Grammars built once for check and lint](#grammars-built-once-for-check-and-lint-2026-12-22).
 
 | What | 3,000 lines | 10,000 lines | 30,000 lines |
 | --- | --- | --- | --- |
@@ -50,9 +50,27 @@ Where the memory went before the steps:
 | `analyze --base`, one program changed | 238 MB | 738 MB | 5.1 GB |
 | a process with the files open and changed (`loop_phases`) | 306 MB (16 files) | 942 MB (4) | 2.6 GB (1); peak 5.1 GB |
 
-- Each thread of `check --project` builds grammars of its own, about 68 MB each: hence 4.5 GB for 64 programs.
+- At the time, each thread of `check --project` built grammars of its own, about 68 MB each: hence 4.5 GB for 64 programs, 1.3 GB now.
 - The last row is an upper bound for what is kept of open files: the process also made their graphs, and freed memory is not always given back to the system.
 - heaptrack was not used: the peak RSS answers whether it fits.
+
+## Grammars built once for check and lint (2026-12-22)
+
+**`check` and `lint` with `--project` build the grammars once for all their threads: a check of one 3,000-line program takes 0.74 s and 80 MB instead of 1.09 s and 92 MB, and of 64 such programs on 64 threads 1.55 s and 1.3 GB instead of 4.13 s and 4.5 GB.** With `--project` a check now costs what one by the options of the command line costs.
+
+- Before: the grammars were built once in `cmd_semantic` for the options, which `--project` does not use, and again in the `Session::default()` of each thread.
+- Now `reading::Shared` builds one set: by the options, or with `--project` for the settings of the project for the first file. Each thread parses with it. A thread builds grammars of its own only for a file whose settings ask for other ones (another grammar folder or other word rules).
+- Test: `reading::tests::threads_share_the_grammars_built_once` (apps/cobaltite-cli/src/reading.rs) checks that the parsers of two threads use the one set, with and without `--project`.
+- Measured on the corpora of [Memory at real size](#memory-at-real-size-2026-12-22), release build, `/usr/bin/time`, best of 3 runs (1 for all programs), two rounds of each binary.
+
+| Command | 3,000 lines | 10,000 lines | 30,000 lines |
+| --- | --- | --- | --- |
+| `check --json --project .` of one program | 1.09 → 0.74 s, 92 → 80 MB | 2.09 → 1.75 s, 97 → 86 MB | 5.53 → 5.26 s, 204 → 191 MB |
+| `lint --json --project .` of one program | 1.12 → 0.78 s | 2.22 → 1.86 s | 6.01 → 5.65 s |
+| `check --json --project .` of all programs | 4.13 → 1.55 s, 4.5 → 1.3 GB (64) | 2.42 → 1.94 s, 683 → 537 MB (8) | 5.71 → 5.41 s, 443 → 419 MB (2) |
+| `check --json` of one program by the options (unchanged) | 0.74 s, 79 MB | 1.74 s, 85 MB | 5.23 s, 191 MB |
+
+- The 1.3 GB of 64 programs are the parses of their threads, about 20 MB each, above the one set of grammars.
 
 ## Time of the graph's reaching definitions (2026-12-22)
 

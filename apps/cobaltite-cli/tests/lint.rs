@@ -114,6 +114,28 @@ fn settings_of_the_project() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// `--grammars` with `--project` is refused by every command which takes both, whether the folder
+/// exists or not: the project gives the grammars (`grammars` of its [parser]), and an option which
+/// were ignored would hide a mistake (T0146; docs/lint.md, Settings).
+#[test]
+fn grammars_with_a_project_are_refused() {
+    let folder = folder("grammars-project");
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\nformat = \"fixed\"\n").unwrap();
+    std::fs::write(folder.join("t.cob"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           STOP RUN.\n").unwrap();
+    for command in ["check", "lint", "format", "run", "analyze"] {
+        for grammars in [".", "no-such-folder"] {
+            let (text, errors, code) = in_project(&folder, &[command, "--project", ".", "--grammars", grammars, "t.cob"]);
+            assert!(errors.starts_with("--grammars cannot be used together with --project, which tells how to read the sources: the grammar folder of a project is `grammars` in its [parser]."), "{command} {grammars}: {errors}");
+            assert_eq!((text.as_str(), code), ("", Some(2)), "{command} {grammars}");
+        }
+    }
+    // The same for the word length, which the project gives in its [parser] too.
+    let (_, errors, code) = in_project(&folder, &["check", "--project", ".", "--word-length", "60", "t.cob"]);
+    assert!(errors.contains("the word length of a project is `word-length` in its [parser]"), "{errors}");
+    assert_eq!(code, Some(2));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// The SQL rules with the grammar of Pro*COBOL too (docs/lint.md, First rules).
 #[test]
 fn sql_rules_of_pro_cobol() {
