@@ -2811,7 +2811,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ));
         }
         let elements = rows.unwrap_or(1);
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
+        // INTEGER (3) and the indicators: in the order of the bytes of the machine, see `OracleSqlda::is_little`.
+        let binary = |digits| Kind::Number(Number { repr: Repr::Native { is_little: d.is_little }, digits, scale: 0, signed: true, signs: Signs::Ascii });
         let mut out = Vec::new();
         for j in 1..=room {
             let (name, _) = &names[j as usize - 1];
@@ -2883,7 +2884,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if row.len() != room {
             return wrong(format!("a row in the description of the input has {} values, but SQLDNUM is {room}: {}", row.len(), short(&s.text)));
         }
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
+        // INTEGER (3) and the indicators: in the order of the bytes of the machine, see `OracleSqlda::is_little`.
+        let binary = |digits| Kind::Number(Number { repr: Repr::Native { is_little: d.is_little }, digits, scale: 0, signed: true, signs: Signs::Ascii });
         let n_row = occurrence.unwrap_or(1);
         for j in 1..=room as u64 {
             let cell = &row[j as usize - 1];

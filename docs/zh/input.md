@@ -485,6 +485,13 @@ Method 4 在这里的其他做法：
 - SQLPRC 对“某些 SQL 数据类型”给出零（11-15）：这里指小数位数为 -127 的类型，即 11-15 的 Table 11-4 中的 FLOAT、FLOAT(n)、REAL 和 DOUBLE PRECISION；SQLPR2 照样给出。
 - FETCH 把字符左对齐、数字右对齐（11-28），指示变量在 NULL 时为 -1，否则为 0，文本被截断时为其长度（11-8）。描述的行中的 NUMBER 按描述中的写法放入字符缓冲区，因为行没有给出列的小数位数：NUMBER(7,2) 列中的 482.50 在那里是 482.5。
 - SELDI/BNDDI 中地址处的指示变量按 4 字节的全字写入：Figure 11-1（11-4）声明 PIC S9(4) COMP，11-18 和 11-26 的例子用 PIC S9(9) COMP。EXECUTE 和 FETCH 带 `FOR :n` 时，第 j 项下一行的元素在前一个之后 SELDVLN(j)/BNDDVLN(j) 字节处（11-29），其指示变量在前一个之后 4 字节处，这一点手册也没有说。
+- INTEGER (3) 的缓冲区和指示变量按机器的字节序读写，字节序由规则给出（`run.byte-order`）；没有这条规则时程序被拒绝。
+  - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（10.2，11-3；26，GUID-55C667BD），Table 11-2（11-12）在这类平台上对 INTEGER 也给出 COMP5。
+  - 因此在 IBM 规则（大端）下，COMP 按 Figure 11-1 工作；在 Micro Focus 规则（小端）下缓冲区用 COMP-5。那里存着 1 的 COMP 缓冲区会被读成 16777216，SQLLIB 也会这样读。
+  - 类型不取自缓冲区的 USAGE：SQLADR 只给出地址。
+  - COMP-5 的 SQLDA 字段和 COMP 的一样，能存放其字节容得下的任何值，所以 DESCRIBE 为允许 NULL 的列在 SELDVTYP 中设置的高位（11-8）也放得下。
+  - 由 `crates/cobaltite-interp/tests/sql/cases.rs` 中的 `oracle_method_4_integer_byte_order` 固定，Java 运行时也运行它；连接数据库时由 `apps/cobaltite-cli/tests/oracle/method4mf.cbl` 固定，它是改用 COMP-5 和 Micro Focus 规则的 `method4.cbl`。
+- 未决：SQLDA 自身的字段（SQLDNUM、SELDV、SELDVLN 等）按其 USAGE 读取，所以小端规则下 COMP 的 SQLDA 也能工作，尽管 11-3 的同一条注释要求那里用 COMP5。这类平台上真正的 SQLLIB 很可能会读错；没有页面说明它的行为，所以这里比 SQLLIB 宽松。
 - 占位符个数不等于 SQLDNUM 时的 OPEN 或 EXECUTE 会被拒绝，因为手册没有说此时会怎样。
 - 曾在一份 Method 4 字段简表中出现的 SELLN、SELTYP、SELPREC、SELSCL、SELNUL 和 SELNAM，不在 Programmer's Guide 8.0.5 至 26 的任何 Method 4 SQLDA 中：SELTYP、SELPREC、SELLEN 和 SELNAME 是 ANSI 动态 SQL 的项（10-6），SELSCL 和 SELNUL 根本没有出现。
 

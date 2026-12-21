@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 23;
+pub const VERSION: u32 = 24;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
