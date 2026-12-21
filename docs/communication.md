@@ -1,5 +1,9 @@
 # Messages: the communication module
 
+How `cobaltite run` executes the communication module of COBOL 85 (`CD`, `RECEIVE`, `SEND`).
+
+Related: [input](input.md) · [cics](cics.md) · [semantic-rules](semantic-rules.md) · [all docs](README.md)
+
 `cobaltite run` with `--dialect GC` or `--dialect ISO:1985` executes the communication module of COBOL 85: `CD` entries, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE` and `ACCEPT ... MESSAGE COUNT`. This is the rule `run.communication`.
 
 - Later standards do not have it.

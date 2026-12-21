@@ -1,5 +1,9 @@
 # The linter
 
+The design and the rules of `cobaltite lint`.
+
+Related: [formatter](formatter.md) · [json](json.md) · [semantic-rules](semantic-rules.md) · [all docs](README.md)
+
 `cobaltite lint` reports what is legal COBOL but suspicious, risky or against a style, each finding under a
 stable rule code, such as `SQL003`. It runs the analysis of `cobaltite check` first, so the errors of `check` come with it; what
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their

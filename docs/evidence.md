@@ -2,6 +2,10 @@
 
 English · [简体中文](zh/evidence.md) · [日本語](ja/evidence.md)
 
+Where manuals and pages were searched for, and what each place answered.
+
+Related: [compatibility](compatibility.md) · [compatibility-notes](compatibility-notes.md) · [todo](todo.md) · [all docs](README.md)
+
 Where the docs say that a page or a manual is not to be had, this file keeps the record of where it was looked for: the folders, mirrors and URLs tried, what they answered, and when. The conclusions are in [compatibility.md](compatibility.md) and [compatibility-notes.md](compatibility-notes.md); each section here is linked from the paragraph it belongs to.
 
 <a id="mf-pointer-dereferencing"></a>

@@ -10,6 +10,10 @@ It is an *island* parser: it parses what its grammar knows ("land") and skips
 what it does not ("water"). It reads single source files without needing
 their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
+## Documentation
+
+All the docs are listed by chapter in [docs/README.md](docs/README.md): using Cobaltite, its output for AI agents and indexers, execution, translation, dialects and the evidence.
+
 ## Features
 
 ### Parsing

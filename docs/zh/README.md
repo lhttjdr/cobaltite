@@ -8,6 +8,10 @@
 
 它是一个*孤岛*解析器：解析其文法认识的部分（“陆地”），跳过不认识的部分（“水”）。它可以读取单个源文件，不需要其拷贝簿或编译器，并且能处理嵌入的 SQL、CICS 和 DLI。
 
+## 文档
+
+全部文档按章节列在本文末尾的[文档目录](#文档目录)中，英文版目录见 [docs/README.md](../README.md)。
+
 ## 功能
 
 ### 解析
@@ -287,6 +291,61 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 该测试套件中的程序也会被执行，其测试结果与表格做比较：参见 [nist.rs](../../apps/cobaltite-cli/tests/nist.rs)，以及[尚未通过的部分](../todo.md#the-cobol-85-test-suite)。
 
 许多测试将结果与 Java 版本做比较，需要其源代码：放在与本仓库相邻的 `koopa` 文件夹中，或放在 `KOOPA_JAVA` 指定的文件夹中。凡 Java 的结果属于缺陷之处，期望结果已作更正。Koopa 的文法测试在 `testdata/koopa` 中。
+
+## 文档目录
+
+全部文档按章节列出，每篇一行。此目录对应英文版 [docs/README.md](../README.md)。
+
+### 1. 入门
+
+- [README](#cobaltite)：Cobaltite 做什么、方言、命令行、crate 和测试。
+- [架构](#架构)：整个系统的六层结构（[图](../architecture.svg)）。
+
+### 2. 使用
+
+- [命令行](#命令行)：`cobaltite` 的命令及常用选项。
+- [桌面应用程序与项目](gui-features.md)：桌面应用程序中的项目（`cobaltite.toml`），与 Java 版本比较。
+- [input](input.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
+- [formatter](formatter.md)：只改变版式的 `cobaltite format`。
+- [lint](lint.md)：`cobaltite lint` 及其规则、代码和抑制方式。
+- [json](json.md)：`check`、`lint`、`run` 和 `test` 的 JSON 输出。
+
+### 3. 面向 AI 和索引器
+
+- [ai-loop](ai-loop.md)：AI 代理的反馈闭环，用样例项目演练。
+- [graph-export](graph-export.md)：`cobaltite analyze` 输出的控制流和数据流 JSON lines。
+- [corpus](corpus.md)：用来试验改动的公开 COBOL 仓库。
+
+### 4. 执行
+
+- [semantic-rules](semantic-rules.md)：描述各编译器差异的规则文件。
+- [cics](cics.md)：不需要 CICS 执行带 `EXEC CICS` 的程序。
+- [dli](dli.md)：不需要 IMS 执行使用 IMS 的 DL/I 的程序。
+- [communication](communication.md)：COBOL 85 的通信模块。
+- [precompilers](precompilers.md)：预编译器、编译器、方言、数据库和子系统。
+- [mfunit](mfunit.md)：用 `cobaltite test` 运行 Micro Focus 单元测试。
+- [coverage](coverage.md)：运行的覆盖率及其报告。
+- [performance](performance.md)：速度和内存的测量。
+
+### 5. 翻译与编译
+
+- [java](java.md)：把 COBOL 翻译为 Java。
+- [native](native.md)：用 LLVM 生成本机程序（`cobaltite compile`）。
+
+### 6. 方言与兼容性
+
+- [compatibility](compatibility.md)：按方言和版本列出支持情况。
+- [compatibility-notes](compatibility-notes.md)：版本表个别单元格的理由和来源，按注释列出。
+- [dialect-versions](dialect-versions.md)：方言版本的工作原理及来源。
+- [dialect-history](dialect-history.md)：各编译器及其版本的发布时间。
+- [syntax-diagrams](syntax-diagrams.md)：转写后的语言参考语法图。
+- [gnucobol-layout](gnucobol-layout.md)：GnuCOBOL 3.2 的记录布局。
+- [typedef](typedef.md)：`TYPEDEF` 和 `SAME AS`。
+
+### 7. 证据与进度
+
+- [evidence](evidence.md)：在哪里查找过手册和页面。
+- [todo](../todo.md)：未完成的事项（仅英文）。
 
 ## 许可证
 

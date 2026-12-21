@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/typedef.md`](../typedef.md) 的翻译，以英文版为准；译自提交 `8a53b731`。
 
+`TYPEDEF`、`TYPE` 和 `SAME AS` 如何让一个数据项得到另一个数据项的副本。
+
+相关：[gnucobol-layout](gnucobol-layout.md) · [semantic-rules](semantic-rules.md) · [文档目录](README.md#文档目录)
+
 带 `TYPE name`、`USAGE name` 或 `SAME AS name` 的数据项得到另一个数据项中全部内容的副本。[build.rs](../../crates/cobaltite-semantics/src/build.rs) 中的 `typed` 和 `copy` 生成这些副本，因此其后的一切（名字、布局、类型、数据的使用）看到的都是普通的数据项。
 
 ## 规则

@@ -4,6 +4,10 @@
 
 この文書は英語版 [`docs/compatibility.md`](../compatibility.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `ba59da53` です。
 
+どの方言、バージョン、機能をサポートしているかを、各セルの出典とともに示します。
+
+関連：[compatibility-notes](compatibility-notes.md) · [dialect-versions](dialect-versions.md) · [dialect-history](dialect-history.md) · [evidence](evidence.md) · [文書の目次](README.md#文書の目次)
+
 2026 年 12 月 13 日時点の状態です。[README](README.md) に概要があります。
 
 | 記号 | 意味 |

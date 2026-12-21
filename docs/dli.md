@@ -1,5 +1,9 @@
 # Executing programs with DL/I of IMS
 
+How `cobaltite run` executes programs with DL/I of IMS without an IMS.
+
+Related: [input](input.md) · [cics](cics.md) · [all docs](README.md)
+
 A program with `EXEC DLI`, or with `CALL 'CBLTDLI'` or `CALL 'AIBTDLI'`, is executed without an IMS. What IMS would
 give it is in a [description of its input](input.md), in the table `ims`: the PSB with its PCBs, the databases with their
 segments, and the input messages. Calls and commands search and change these databases. What goes out, such as output

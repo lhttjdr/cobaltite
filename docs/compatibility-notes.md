@@ -2,6 +2,10 @@
 
 English · [简体中文](zh/compatibility-notes.md) · [日本語](ja/compatibility-notes.md)
 
+The reasoning and sources behind single cells of the versions tables, note by note, each reachable by its note number.
+
+Related: [compatibility](compatibility.md) · [evidence](evidence.md) · [dialect-versions](dialect-versions.md) · [all docs](README.md)
+
 The details behind the notes of the tables in [compatibility.md](compatibility.md#dialects-and-versions), moved here to keep those notes short.
 
 <a id="note-2"></a>

@@ -1,5 +1,9 @@
 # Speed and memory: what was measured and changed
 
+The measurements of speed and memory behind each optimisation.
+
+Related: [corpus](corpus.md) · [graph-export](graph-export.md) · [all docs](README.md)
+
 This records the measurements behind the changes made for speed and memory, so that a later change can be compared with them. Each step was its own commit, measured before and after, and checked to give the same trees and output. The speed of a scan of a whole repository is in [compatibility.md](compatibility.md#source-formats-and-embedded-languages), that of the graph export in [graph-export.md](graph-export.md#compression-and-speed).
 
 All measurements were made on the build machine (128 CPUs, 64 cores with two threads each). The C6 memory was measured on a release build (heaptrack); the unit tests are debug test binaries.

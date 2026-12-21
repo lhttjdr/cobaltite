@@ -1,5 +1,9 @@
 # The AI loop: a rehearsal on a sample project
 
+How an AI agent uses `cobaltite` as its feedback while it changes COBOL, rehearsed on a sample project.
+
+Related: [json](json.md) · [graph-export](graph-export.md) · [lint](lint.md) · [formatter](formatter.md) · [coverage](coverage.md) · [all docs](README.md)
+
 An AI developing COBOL uses `cobaltite` as its feedback: it edits, then reads `check --json` and
 `lint --json` for what is wrong, `format` for the layout, `run --json` and `test --json` for the
 outcome, coverage for what the run executed, and `analyze` for the graph of the database. This

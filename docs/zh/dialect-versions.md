@@ -2,6 +2,10 @@
 
 本文是英文版 [`docs/dialect-versions.md`](../dialect-versions.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
+方言的版本在代码中如何实现，以及其规则的来源。
+
+相关：[compatibility](compatibility.md) · [dialect-history](dialect-history.md) · [syntax-diagrams](syntax-diagrams.md) · [文档目录](README.md#文档目录)
+
 面向从事这部分工作的人。可以选择哪些版本见 [README](README.md#版本)，支持哪些内容见 [compatibility.md](compatibility.md)。各版本的发布时间见 [dialect-history.md](dialect-history.md)。
 
 ## 在代码中

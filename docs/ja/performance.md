@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/performance.md`](../performance.md) の翻訳です。正式なのは英語版です。
 
+速度とメモリーの各改善の裏付けとなる測定です。
+
+関連：[corpus](corpus.md) · [graph-export](graph-export.md) · [文書の目次](README.md#文書の目次)
+
 速度とメモリーのために行った変更の裏付けとなる測定を記録し、後の変更と比べられるようにします。どの段も 1 つのコミットで、前後に測り、木と出力が変わらないことを確かめました。リポジトリ全体のスキャンの速度は [compatibility.md](compatibility.md#ソース形式と埋め込み言語)、グラフ出力の速度は [graph-export.md](graph-export.md#圧縮と速度) にあります。
 
 測定はすべてビルドマシン（128 CPU、64 コアでコアごとに 2 スレッド）で行いました。C6 のメモリーは release ビルドで測り（heaptrack）、単体テストは debug のテストバイナリです。

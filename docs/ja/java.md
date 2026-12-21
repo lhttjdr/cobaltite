@@ -2,6 +2,10 @@
 
 この文書は英語版 [`docs/java.md`](../java.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
+COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更する人向けに説明します。
+
+関連：[native](native.md) · [compatibility](compatibility.md) · [文書の目次](README.md#文書の目次)
+
 `crates/cobaltite-java` を変更する人のための文書です。サポートされているものは [compatibility.md](compatibility.md#java-への変換) にあります。
 
 ## 目標

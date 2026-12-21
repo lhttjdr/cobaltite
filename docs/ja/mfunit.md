@@ -1,5 +1,9 @@
 # Micro Focus の単体テスト：`cobaltite test`
 
+`cobaltite test` が Micro Focus の単体テスト（MFUnit）をどう実行するかを説明します。
+
+関連：[coverage](coverage.md) · [json](json.md) · [input](input.md) · [文書の目次](README.md#文書の目次)
+
 `cobaltite test` は、Micro Focus Unit Testing Framework（MFUnit）のテスト ケースを、Visual COBOL と
 Enterprise Developer の `mfurun` と同じようにインタープリターで実行します。規則は Visual COBOL 11.0 のページ（日本語版）
 によります。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。ほかにチュートリアル
