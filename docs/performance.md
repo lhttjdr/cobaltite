@@ -54,6 +54,23 @@ Where the memory went before the steps:
 - The last row is an upper bound for what is kept of open files: the process also made their graphs, and freed memory is not always given back to the system.
 - heaptrack was not used: the peak RSS answers whether it fits.
 
+## Time of the graph's reaching definitions (2026-12-22)
+
+**The REACHES of the graph no longer grow with the cube of the program: the graph unit of a 30,000-line program takes 21 s, down from 509 s, and `analyze` of two such programs 43 s, down from 539 s.** What is left grows with the graph itself, whose REACHES edges grow with the square of the program (60,000, 571,000 and 4.8 million lines of graph for 3,000, 10,000 and 30,000 lines); it costs about 3 to 4 µs a line of graph at every size, mostly building and compressing the JSON.
+
+- What changed, in `cobaltite_graph::data::reaches`: the writes are ordered by the storage they are in (program, then the level 01 or 77 item after REDEFINES) and in it by their place in a walk of the record. The writes of one storage are a range of bits, and those which a write of a whole item replaces are a range inside it, so the kill sets no longer compare every pair of writes. The data flow takes the nodes in reverse postorder; a read looks only at the bits of its own storage.
+- Same output: the graph of `analyze` was byte for byte the same as before for the 3,000-, 10,000- and 30,000-line programs (only the binary's hash in `manifest.json` differs), and the graph tests (`cobaltite-cli --test graph`) pass with their expected files unchanged.
+- Measured on the build machine (c7a.32xlarge), release build, the programs of [Memory at real size](#memory-at-real-size-2026-12-22) (`parse_speed write-corpus`, 8 programs of 3,000 and of 10,000 lines, 2 of 30,000); `loop_phases` is the example of cobaltite-backend that `tools/ai-loop/measure.py` runs, `analyze` timed with `/usr/bin/time`.
+- perf of `analyze` at 30,000 lines after the change: `reaches` 4% of the samples, deflate 16%, the rest mostly JSON and writing the units.
+
+| What | 3,000 lines | 10,000 lines | 30,000 lines |
+| --- | --- | --- | --- |
+| graph unit of one program (`loop_phases`, median of the edits) | 323 → 190 ms | 8.8 → 2.0 s | 509 → 21 s |
+| `analyze` of the project | 2.14 → 2.03 s (8) | 16.96 → 10.24 s (8) | 539 → 43.3 s (2) |
+| peak RSS of `analyze` | 894 → 862 MB | 5.46 → 5.29 GB | 10.9 → 10.1 GB |
+
+- The memory of `analyze` is now that of the graph it writes, not of the data flow. Less would need fewer REACHES edges, which changes the output.
+
 ## Memory of a scan of a whole repository (2026-12-21)
 
 **A parse of one 3,000-line program peaks at 30.37 MB, down from 38.99 MB (−22%); with 128 threads a scan of 1,000 such programs takes 2.9 GB, down from 4.1 GB.** Each thread holds the trees of its file, so the peak grows with the number of threads; the grammars are shared.
