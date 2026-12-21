@@ -253,9 +253,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         controls, VALUES OF, INDICES OF, PAIRS OF, MUTABLE and IMMUTABLE, and the types of the
         iterands; evidence.md, control.toml and collections.toml); exceptions with SQLCODE, SQLERRM
         and the error stack; compile-time checks; messages of 26ai with the Help line;
-      - the SQL functions for characters, numbers and NULL, and the functions of dates
-        (ADD_MONTHS, LAST_DAY, MONTHS_BETWEEN, NEXT_DAY and ROUND and TRUNC of a date) in
-        src/functions.rs, with their evidence (evidence.md), and DBMS_OUTPUT (src/packages.rs);
+      - the SQL functions for characters, numbers, NULL and regular expressions, the length and
+        position functions by unit, and the functions of dates (ADD_MONTHS, LAST_DAY,
+        MONTHS_BETWEEN, NEXT_DAY and ROUND and TRUNC of a date) in src/functions.rs, with their
+        evidence (evidence.md);
+      - DBMS_OUTPUT with GET_LINES and the errors raised inside the package, and DBMS_RANDOM
+        (VALUE, NORMAL, RANDOM, STRING, SEED, INITIALIZE, TERMINATE), in src/packages.rs;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads are refused;
@@ -282,8 +285,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
       - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
         LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, BULK COLLECT and FORALL,
-        the other SQL functions and packages (GET_LINES of
-        DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
+        the other SQL functions and packages (the math functions, NLS_*, SOUNDEX, COMPOSE,
+        DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs the database),
+        other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects
