@@ -657,7 +657,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       pages of 2.1 to 2.3 draw older pictures with less syntax. The 3.0 specs of these families name 2.1 to
       2.3 (2026-12-21): `DELEGATE-ID`, `VALUETYPE-ID`, the procedure division header, qualification,
       subscripts, identifier format 2, the condition-name entry, and 10 families which the Japanese pages
-      lack. The 6 images of 2.1 fetched from the Wayback Machine for this wait for a place in `reference/`. What is still to do with them:
+      lack. The 6 images of 2.1 fetched from the Wayback Machine for this are in `reference/micro-focus/enterprise-developer-2.1-en`. What is still to do with them:
       - fetch from the Wayback Machine the English images of 2.1 which are not here (`ENUMID2010IMG`,
         `OPERATORIDEXT2010IMG`, `HRLHLHPDF323IMG`, `HRLHLHDEBU04IMG`,
         `HRLHLHOOXT01IMG`, `HRLHLHPDFC49IMG` and 13 more had no capture on 2026-12-21, or the archive was
@@ -674,9 +674,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
     - empty `PARTIAL_OPEN` (27 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, and six
       JVM families whose pictures of 2.1 to 2.2 Update 2 draw less than 2.3, docs/evidence.md) with
       marks of the grammar for 16 to 18;
-    - the pages and images of the managed COBOL reference of 2.1 to 2.3
-      (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html), on which the specs of the 85 JVM families
-      rest, still wait for a place in `reference/`.
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with
