@@ -1090,13 +1090,16 @@ impl Dialect {
             .with_byte_columns(self.counts_bytes())
     }
 
-    /// Whether a column of the source is a byte of its encoding (`--encoding`, other than UTF-8), so
-    /// that a katakana of half width in EUC takes two columns:
+    /// Whether a column of the source is a byte of its encoding (`--encoding`, UTF-8 by default), so
+    /// that a katakana of half width in EUC takes two columns, and é of UTF-8 two:
     /// - Micro Focus: FLAGEUC, message 1092 (Visual COBOL 8.0, HRCDRHCDIRCH), 250 single-byte or 125
-    ///   double-byte characters a line (HRLHLHINTR01U999);
+    ///   double-byte characters a line (HRLHLHINTR01U999); in UTF-8 on indirect evidence, 256 bytes of
+    ///   source in UTF8 in free format (Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; HRLHLHINTR01U008) and a
+    ///   column as the storage of one character (glossary, UlZubuEfG3a7MzmmzMWEYg);
     /// - IBM: a column is "a byte position within a print line or within a reference format line"
-    ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809);
-    /// - GnuCOBOL: cobc 3.2 measured with -std=default, mf and ibm;
+    ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809; COBOL for Linux on x86
+    ///   1.2, SC28-3117-01, p. 648, whose source may be in UTF-8, SC28-3118-01, pp. 201 and 205);
+    /// - GnuCOBOL: cobc 3.2 measured with -std=default, mf and ibm, in Shift_JIS, EUC and UTF-8;
     /// - Pro*COBOL: the user's decision of 2026-12-22 (evidence.md, procobol-multibyte-columns).
     ///
     /// The other dialects keep the columns of Koopa (two for a character of full width), as their

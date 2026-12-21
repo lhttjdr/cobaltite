@@ -208,16 +208,18 @@ impl CompilerDirectives {
         let tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().windows(2).any(|r| r[0].start.position_in_file == r[1].start.position_in_file));
         let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
         let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab };
+        // As the lines of a copybook or member name it (ProgramArea::problems).
+        let resource = first.start().resource_name().map(str::to_string);
+        let at = format!("{}line {}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default(), first.start().linenumber);
         for problem in (lines.check)(&facts) {
             if problem.refused {
-                let resource = first.start().resource_name().map(str::to_string);
-                let text = format!("line {}: {}", first.start().linenumber, problem.text);
-                lines.refused.push(RefusedLine { resource, line: first.start().linenumber, kind: problem.kind, text });
+                let text = format!("{at}: {}", problem.text);
+                lines.refused.push(RefusedLine { resource: resource.clone(), line: first.start().linenumber, kind: problem.kind, text });
             }
             match lines.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
                 Some((_, n)) => *n += 1,
                 None => {
-                    let text = format!("line {}: {}", first.start().linenumber, problem.text);
+                    let text = format!("{at}: {}", problem.text);
                     lines.problems.push((LineProblem { text, ..problem }, 1));
                 }
             }

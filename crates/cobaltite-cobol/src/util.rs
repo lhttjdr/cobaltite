@@ -81,19 +81,28 @@ pub fn column_rule(tab_length: i32, tab_stops: TabStops, bytes: bool) -> ColumnR
     Rc::new(move |columns, c| column_after(columns, c, tab_length, &tab_stops, encoding.as_deref()))
 }
 
-/// The encoding of the source (`--encoding`, [`cobaltite_core::util::source_encoding`]) if it is not
-/// UTF-8: then the columns of fixed and variable format count its bytes. Micro Focus counts a column
-/// as a byte: a half-width katakana of Shift_JIS, two bytes in EUC, "moves source code" (FLAGEUC,
-/// message 1092, Visual COBOL 8.0, HRCDRHCDIRCH), a line of variable format has "250 single-byte or
-/// 125 double-byte characters" (HRLHLHINTR01U999), and a column is a character position, the storage
-/// of one character of USAGE DISPLAY (glossary, HRLHLHGLOS01); evidence.md, euc-halfwidth-kana-columns.
-/// IBM too: a column is "a byte position within a print line or within a reference format line"
-/// (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809), and so does cobc 3.2
-/// of GnuCOBOL with -std=default, mf and ibm, measured (evidence.md, euc-halfwidth-kana-columns).
-/// Pro*COBOL counts bytes as well (the user's decision of 2026-12-22). A source in UTF-8 keeps the
-/// columns of Koopa, one for a character of half width and two for one of full width.
+/// The encoding of the source (`--encoding`, [`cobaltite_core::util::source_encoding`]), `UTF-8` when it
+/// is UTF-8 or none is given: where the dialect says so ([`crate::sources::ProgramArea::with_byte_columns`])
+/// the columns of fixed and variable format count its bytes. Micro Focus counts a column as a byte: a
+/// half-width katakana of Shift_JIS, two bytes in EUC, "moves source code" (FLAGEUC, message 1092, Visual
+/// COBOL 8.0, HRCDRHCDIRCH), a line of variable format has "250 single-byte or 125 double-byte characters"
+/// (HRLHLHINTR01U999), and a column is a character position, the storage of one character of USAGE
+/// DISPLAY (glossary, HRLHLHGLOS01, UlZubuEfG3a7MzmmzMWEYg); evidence.md, euc-halfwidth-kana-columns. In
+/// UTF-8 too, on indirect evidence: its only measure of a line of a Unicode source is "256 bytes of source
+/// when represented in UTF8 encoding" (free format, Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA;
+/// HRLHLHINTR01U008 from 3.0); evidence.md, utf8-source-columns. IBM: a column is "a byte position within a
+/// print line or within a reference format line" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03,
+/// glossary, p. 809), and so in COBOL for Linux on x86 1.2, which compiles a source in the code page of the
+/// locale, UTF-8 among them (SC28-3117-01, p. 648; SC28-3118-01, pp. 201 and 205). cobc 3.2 of GnuCOBOL with
+/// -std=default, mf and ibm counts bytes of Shift_JIS, EUC and UTF-8, measured. Pro*COBOL counts bytes as
+/// well (the user's decision of 2026-12-22); from 11.1 on it refuses any character of UTF-8 which is not
+/// ASCII anyway.
 pub fn byte_encoding() -> Option<String> {
-    cobaltite_core::util::source_encoding().filter(|e| !cobaltite_core::util::is_utf8(Some(e)))
+    let encoding = cobaltite_core::util::source_encoding();
+    match cobaltite_core::util::is_utf8(encoding.as_deref()) {
+        true => Some("UTF-8".to_string()),
+        false => encoding,
+    }
 }
 
 /// The columns of a character which is not a tab: in a [`byte_encoding`] its bytes there, else
@@ -375,6 +384,20 @@ mod tests {
         // U+FFFD: its bytes are not known, so the columns of Koopa; a program with it before the end of
         // the last area is not executed (ProgramArea::problems).
         assert_eq!(source_columns('\u{FFFD}', euc), 2);
+    }
+
+    /// In UTF-8 a column is a byte as well where the dialect counts bytes: Micro Focus (256 bytes of
+    /// UTF8, qEqyn_rdUHZxTI1S~ofKyA; glossary UlZubuEfG3a7MzmmzMWEYg), IBM (SC28-3117-01, p. 648),
+    /// cobc 3.2 measured. Without a byte encoding the columns of Koopa stay.
+    #[test]
+    fn source_columns_count_bytes_of_utf_8() {
+        let utf8 = Some("UTF-8");
+        assert_eq!((source_columns('é', utf8), source_columns('あ', utf8), source_columns('𠮷', utf8)), (2, 3, 4));
+        assert_eq!((source_columns('é', None), source_columns('あ', None)), (1, 2));
+        assert_eq!(width_in_source_columns("Aéあ", utf8), 6);
+        assert_eq!(char_index_for_source_column("Aéあ", 3, utf8), 2);
+        // Bytes which were no character of UTF-8 are not known (ProgramArea::problems refuses them).
+        assert_eq!(source_columns('\u{FFFD}', utf8), 2);
     }
 
     /// UTF-16, in which a column of fixed format is not known where the columns are bytes (MF

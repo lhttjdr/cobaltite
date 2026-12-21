@@ -97,6 +97,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 
 `IBM` and the like is what `--dialect` takes.
 
+Manuals used only as supporting evidence, not as versions of a dialect: IBM COBOL for Linux on x86 1.2, Language Reference SC28-3117-01 and Programming Guide SC28-3118-01 (in [reference](../reference/README.md)). Its glossary makes a column a byte position (p. 648) and it compiles UTF-8 sources (pp. 201 and 205), which backs the byte columns of a UTF-8 source ([input.md](input.md#the-encoding-of-the-source)). It is not the `IBM` dialect, which is Enterprise COBOL for z/OS.
+
 ¹ From the language references and the migration guide, with what updates (PTFs)
 added to each version. What came with an update is taken to be there from the start.
 
@@ -658,7 +660,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | | State |
 | --- | --- |
 | Fixed, free, variable, TANDEM format | ✔ |
-| Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding` for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
+| Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding`, UTF-8 included, for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. UTF-8: IBM ◐, as Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353) and the direct evidence, a column as a byte position (SC28-3117-01, p. 648), is from COBOL for Linux on x86 1.2, which is not a version of the dialect; GC ✔ (cobc 3.2, measured), MF ◐, as its pages say it only of free format (256 bytes of UTF8, `qEqyn_rdUHZxTI1S~ofKyA`) and of a column in general (glossary); Pro\*COBOL from 11.1 refuses UTF-8 which is not ASCII. Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler ²³ |

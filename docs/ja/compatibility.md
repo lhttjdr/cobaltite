@@ -89,6 +89,8 @@
 
 `IBM` などは `--dialect` に指定する値です。
 
+方言のバージョンとしてではなく、補強の根拠としてだけ使うマニュアル：IBM COBOL for Linux on x86 1.2 の Language Reference SC28-3117-01 と Programming Guide SC28-3118-01（[reference](../reference/README.md) にあります）。その用語集は桁をバイト位置としており（648 ページ）、UTF-8 のソースをコンパイルします（201、205 ページ）。これが UTF-8 のソースの桁をバイトで数える裏付けになります（[input.md](input.md#ソースのエンコーディング)）。`IBM` 方言ではありません。`IBM` 方言は Enterprise COBOL for z/OS です。
+
 ¹ 言語解説書と移行ガイドによるもので、各バージョンに更新（PTF）で追加されたものを含みます。更新で加わったものは、最初からあったものとみなします。
 
 ² 指令 `MFLEVEL`（11.0 からは `LANGLEVEL`）のレベルです（HRCDRHCDIR4E）。自分の予約語の表を持つ製品はそれぞれ一つのバージョンです（`MF:NE4.0`）。レベルはその最新の製品を表し（`MF:12` は `MF:NE5.1`）、製品のないレベルは最も近い製品を使います。一覧：[dialect-versions.md](dialect-versions.md)。詳細：[compatibility-notes.md](compatibility-notes.md#note-2)。
@@ -484,7 +486,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | | 状態 |
 | --- | --- |
 | 固定、自由、可変、TANDEM 形式 | ✔ |
-| 1 文字が複数バイトのエンコーディングでの固定形式と可変形式の桁 | ◐ MF、IBM、GC、Pro\*COBOL は `--encoding` のバイトで数え、登録集も同じです。ほかは Koopa の桁です。実行しないもの：領域の終わりをまたぐ文字、バイト数の分からない文字、桁をバイトで数える場合の UTF-16（[input.md](input.md#ソースのエンコーディング)） |
+| 1 文字が複数バイトのエンコーディングでの固定形式と可変形式の桁 | ◐ MF、IBM、GC、Pro\*COBOL は `--encoding` のバイトで数え、UTF-8 も含みます。登録集も同じです。ほかは Koopa の桁です。UTF-8：IBM ◐。Enterprise COBOL for z/OS は EBCDIC のソースしか読まず（SC27-8714-03、353 ページ）、桁をバイト位置とする直接の根拠（SC28-3117-01、648 ページ）は COBOL for Linux on x86 1.2 のもので、この方言のバージョンではないからです。GC ✔（cobc 3.2、実測）、MF ◐。そのページは自由形式（UTF8 で 256 バイト、`qEqyn_rdUHZxTI1S~ofKyA`）と一般の桁（用語集）についてしか述べていないからです。Pro\*COBOL は 11.1 から ASCII でない UTF-8 を拒否します。実行しないもの：領域の終わりをまたぐ文字、バイト数の分からない文字、桁をバイトで数える場合の UTF-16（[input.md](input.md#ソースのエンコーディング)） |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY` | ◐ Micro Focus のマニュアル（Visual COBOL 11.0 の HRLHLHCOMP02）による。コンパイラとは比べていない ²³ |

@@ -212,11 +212,16 @@ impl ProgramArea {
     ///   bytes (COBCH0570, qfg1742953180060); Enterprise COBOL lets no DBCS word, literal or comment run
     ///   onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GnuCOBOL,
     ///   cobc 3.2 rejects such a line, measured with -std=default, mf and ibm, and compiles it in a
-    ///   comment line. Elsewhere the columns are Cobaltite's own convention, two for a character of full
-    ///   width, which no page of the dialect gives: the refusal rests on that convention.
+    ///   comment line. In UTF-8, whose bytes are the columns of the same dialects (evidence.md,
+    ///   utf8-source-columns), a character split so is refused as well: IBM COBOL for Linux on x86 lets
+    ///   no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and
+    ///   48), and cobc 3.2 rejects one split after column 6 or 7 and keeps the bytes of one split after
+    ///   column 72 up to there, which are then no character (measured). Elsewhere the columns are
+    ///   Cobaltite's own convention, two for a character of full width, which no page of the dialect
+    ///   gives: the refusal rests on that convention.
     /// - Where the columns are bytes, a character whose bytes are not known
-    ///   ([`crate::util::source_columns`]: U+FFFD for bytes which were no character, one which the
-    ///   encoding does not have, one of JIS X 0212 in EUC-JP) before the end of the last area, unless
+    ///   ([`crate::util::source_columns`]: U+FFFD for bytes which were no character, also of UTF-8, one
+    ///   which the encoding does not have, one of JIS X 0212 in EUC-JP) before the end of the last area, unless
     ///   only blanks follow it and it ends before that area ends however long it is: the area of the
     ///   text after it is not known.
     /// - Where the columns are bytes, a source in UTF-16: no page found tells what a column of fixed or
@@ -232,11 +237,15 @@ impl ProgramArea {
     /// refuses the same line for the same reason, as
     /// [`crate::sources::CompilerDirectives::precompiler_refused_lines`] tells: Pro*COBOL refuses a
     /// character across the end of an area in a block of EXEC SQL in FIXED (kind `multibyte`) and a
-    /// character of unknown bytes on any line it reads (kind `bytes`). When `executing`, the problems
-    /// of the precompiler are told on their own, so such a line has no text here at all.
+    /// character of unknown bytes on any line it reads (kind `bytes`), and from 11.1 on any character
+    /// which is not ASCII in a source in UTF-8 (kind `unicode`, GUID-E8EED541), whatever its columns.
+    /// When `executing`, the problems of the precompiler are told on their own, so such a line has no
+    /// text here at all.
     pub fn problems_but(&self, refused: &[RefusedLine], executing: bool) -> Vec<String> {
         let same = |p: &AreaProblem, r: &RefusedLine| {
-            r.resource == p.resource && r.line == p.line && matches!((p.kind, r.kind), ("across", "multibyte") | ("bytes", "bytes"))
+            r.resource == p.resource
+                && r.line == p.line
+                && matches!((p.kind, r.kind), ("across", "multibyte") | ("bytes", "bytes") | ("across" | "bytes", "unicode"))
         };
         let mut out: Vec<String> = Vec::new();
         for p in &self.problems {
@@ -259,21 +268,33 @@ impl ProgramArea {
     }
 
     /// Why no page tells the area of a character across the end of one, where the columns are bytes.
-    fn across_evidence(&self) -> &'static str {
-        match self.dialect {
-            Some("MF") => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
-            Some("IBM") => "Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117), and no page found tells what the compiler does with a character split at the end of an area",
-            Some("GC") => "cobc 3.2 of GnuCOBOL rejects such a line (measured)",
+    /// In UTF-8 (evidence.md, utf8-source-columns) Micro Focus has no rule for a split sequence of UTF-8
+    /// either; IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the
+    /// next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 rejects a character of UTF-8 split after column 6
+    /// or 7 ("invalid indicator") and keeps the bytes of one split after column 72 up to there, which are
+    /// then no character (measured): Cobaltite executes no such bytes.
+    fn across_evidence(&self, end: i32) -> &'static str {
+        let utf8 = self.encoding.as_deref() == Some("UTF-8");
+        match (self.dialect, utf8) {
+            (Some("MF"), false) => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm) and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
+            (Some("MF"), true) => "Micro Focus says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, lhdbcs01.htm), nothing of a split sequence of UTF-8, and that area B ends at column 72 counted in bytes (COBCH0570, qfg1742953180060); no page found tells in which area the compiler takes a character split at the end of an area",
+            (Some("IBM"), false) => "Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117), and no page found tells what the compiler does with a character split at the end of an area",
+            (Some("IBM"), true) => "IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and 48), and no page found tells what the compiler does with a character split at the end of an area",
+            (Some("GC"), true) if end == 72 => "cobc 3.2 of GnuCOBOL keeps the bytes of the character up to column 72 and drops the others (measured), which leaves bytes that are no character of UTF-8, and Cobaltite executes no such bytes",
+            (Some("GC"), _) => "cobc 3.2 of GnuCOBOL rejects such a line (measured)",
             _ => "no page found tells in which area the compiler takes it",
         }
     }
 
     /// Where the columns of the dialect are said to be bytes.
     fn bytes_evidence(&self) -> &'static str {
-        match self.dialect {
-            Some("MF") => "Micro Focus HRCDRHCDIRCH and HRLHLHINTR01U999",
-            Some("IBM") => "IBM SC27-8713-03, p. 809",
-            Some("GC") => "cobc 3.2 of GnuCOBOL, measured",
+        let utf8 = self.encoding.as_deref() == Some("UTF-8");
+        match (self.dialect, utf8) {
+            (Some("MF"), false) => "Micro Focus HRCDRHCDIRCH and HRLHLHINTR01U999",
+            (Some("MF"), true) => "Micro Focus, on indirect evidence: 256 bytes of source in UTF8 in free format, qEqyn_rdUHZxTI1S~ofKyA, and a column as the storage of one character, UlZubuEfG3a7MzmmzMWEYg; evidence.md, utf8-source-columns",
+            (Some("IBM"), false) => "IBM SC27-8713-03, p. 809",
+            (Some("IBM"), true) => "IBM COBOL for Linux on x86 1.2, SC28-3117-01, p. 648, with a source in UTF-8, SC28-3118-01, p. 205",
+            (Some("GC"), _) => "cobc 3.2 of GnuCOBOL, measured",
             _ => "for Pro*COBOL by the user's decision of 2026-12-22",
         }
     }
@@ -351,12 +372,17 @@ impl ProgramArea {
                 if chars[i + 1..].iter().all(|&c| c == ' ' || c == '\t') && start + 4 <= last {
                     return;
                 }
+                let what = match e {
+                    "UTF-8" => "bytes which are no character of UTF-8".to_string(),
+                    e => format!(
+                        "bytes which are no character of {e}, a character which {e} does not have, or one which sequences \
+                         of bytes of different lengths stand for (as JIS X 0208 and JIS X 0212 in EUC-JP)"
+                    ),
+                };
                 let text = format!(
-                    "not supported: U+{:04X} in column {} of a line in the format {name}, bytes which are no character \
-                     of {e}, a character which {e} does not have, or one which sequences of bytes of different lengths \
-                     stand for (as JIS X 0208 and JIS X 0212 in EUC-JP): how many bytes it has, and so in which area \
-                     the text after it is, is not known, as the columns of this dialect are bytes of the encoding ({}; \
-                     input.md, the encoding of the source)",
+                    "not supported: U+{:04X} in column {} of a line in the format {name}, {what}: how many bytes it has, \
+                     and so in which area the text after it is, is not known, as the columns of this dialect are bytes \
+                     of the encoding ({}; input.md, the encoding of the source)",
                     c as u32,
                     start + 1,
                     self.bytes_evidence()
@@ -375,7 +401,7 @@ impl ProgramArea {
                 continue;
             }
             let why = match encoding.as_deref() {
-                Some(e) => format!("counted in bytes of {e}, across the end of column {end}, where an area of the format {name} ends (columns {areas}): {}", self.across_evidence()),
+                Some(e) => format!("counted in bytes of {e}, across the end of column {end}, where an area of the format {name} ends (columns {areas}): {}", self.across_evidence(end)),
                 None => format!(
                     "as Cobaltite counts them by its own convention, two for a character of full width, across the end of \
                      column {end}, where an area of the format {name} ends (columns {areas}): no page of the dialect gives \
@@ -393,12 +419,13 @@ impl ProgramArea {
         }
     }
 
-    /// With `yes`, the columns of a source in an encoding other than UTF-8 are its bytes
-    /// ([`crate::util::byte_encoding`]), as the dialect counts them: a katakana of half width in EUC
-    /// takes two columns, § in Shift_JIS two. Micro Focus (HRCDRHCDIRCH, HRLHLHINTR01U999), IBM
-    /// (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, p. 809: "a byte position") and cobc 3.2
-    /// of GnuCOBOL, measured, do so; evidence.md, euc-halfwidth-kana-columns. Without it the columns
-    /// of Koopa, one for a character of half width and two for one of full width.
+    /// With `yes`, the columns of a source are its bytes ([`crate::util::byte_encoding`]), as the dialect
+    /// counts them: a katakana of half width in EUC takes two columns, § in Shift_JIS two, é in UTF-8 two
+    /// and あ three. Micro Focus (HRCDRHCDIRCH, HRLHLHINTR01U999; in UTF-8 on indirect evidence,
+    /// qEqyn_rdUHZxTI1S~ofKyA), IBM (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, p. 809: "a byte
+    /// position"; COBOL for Linux on x86 1.2, SC28-3117-01, p. 648) and cobc 3.2 of GnuCOBOL, measured, do
+    /// so; evidence.md, euc-halfwidth-kana-columns and utf8-source-columns. Without it the columns of Koopa,
+    /// one for a character of half width and two for one of full width.
     pub fn with_byte_columns(self, yes: bool) -> ProgramArea {
         ProgramArea { encoding: if yes { byte_encoding() } else { None }, ..self }
     }

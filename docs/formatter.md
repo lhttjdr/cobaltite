@@ -90,14 +90,15 @@ its own:
 The file is read and written in its own encoding (`--encoding`, or that of the project).
 
 - Columns are counted as the reader counts them, so the margins at 7 and 72 hold for DBCS text:
-  - in an encoding other than UTF-8, bytes of that encoding for the dialects MF, IBM and GC and
+  - bytes of the encoding of the source, UTF-8 included, for the dialects MF, IBM and GC and
     with Pro\*COBOL (`Dialect::counts_bytes`; pages in
     [input.md](input.md#the-encoding-of-the-source)): a katakana of half width takes two columns
-    in EUC, § and × of Shift_JIS take two;
+    in EUC, § and × of Shift_JIS take two, é of UTF-8 two and あ three;
   - else as Koopa: two for a character of full width, one for one of half width
     (`char_width_in_columns`).
-  - Tests: `columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` and
-    `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`
+  - Tests: `columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes`,
+    `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes` and
+    `columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`
     (apps/cobaltite-cli/tests/format.rs), also with Pro\*COBOL, where ILE then counts bytes too
     and does not alone; `the_command_with_a_project_counts_bytes_of_each_file` for the encoding
     of each file of a project.

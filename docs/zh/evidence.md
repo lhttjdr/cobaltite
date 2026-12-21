@@ -1989,10 +1989,55 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - IBM 6.4 Language Reference 中 DBCS 与 column 72、split、across、Area B：只有上面的规则；Programming Guide 6.4 和 4.2。
 - **对 Cobaltite 的意义。** `ProgramArea::problems`（crates/cobaltite-cobol）记下这样的行；`run`、`ir`、`compile` 和 `java` 不执行它们，其他命令给出警告。
   - 每个方言的消息只引用该方言的依据：MF 是上面这些页面的沉默（HRLHLHDBCS01S015、`lhdbcs01.htm`、COBCH0570），IBM 是 SC27-8713-03 第 12、48、58 和 117 页，只有 GC 引用 cobc 的实测（GnuCOBOL 只是 GC 的依据）。
-  - Cobaltite 按自己的约定计列时（全角字符两列：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO，以及 UTF-8 的源程序），上面的页面讲的是 DBCS 代码的字节，并不适用；拒绝依据的是这个约定。
+  - Cobaltite 按自己的约定计列时（全角字符两列：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO），上面的页面讲的是 DBCS 代码的字节，并不适用；拒绝依据的是这个约定。MF、IBM 和 GC 也按 UTF-8 的字节计数（[utf8-source-columns](#utf8-source-columns)）。
   - 不拒绝：Micro Focus 第 1 列为 `*` 的整行注释（GUID-66D06BD6）；注释行的第 72 列；跨过第 72 列的 U+3000（两边都是空白），前提是那里没有未结束的字面量（该行没有留下未闭合的字面量，也不是续行）；其后只有空白、且无论有几个字节都在最后一个区结束前结束的字节数未知的字符。
   - 在 FIXED 的 EXEC SQL 块中，只给出 Pro\*COBOL 自己的拒绝消息（oracle.rs）。
   - 测试：`characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`pro_cobol_refuses_a_character_across_an_area_once`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+
+<a id="utf8-source-columns"></a>
+
+## MF、IBM 和 GC 中 UTF-8 源程序的列
+
+2026-12-22 调查（台账 T0172），在 T0175 中实现。源程序为 UTF-8 时，MF、IBM 和 GC 按 UTF-8 的字节计算固定格式和可变格式的列，既不按字符，也不按显示宽度。字节跨过 6|7、7|8 或 72|73 的 UTF-8 字符因此被分开，就像 DBCS 代码可能被分开一样，会被拒绝（[input.md](input.md#源程序的编码)）。
+
+- **Micro Focus：间接**（◐）。没有页面给出 UTF-8 源程序中固定格式列的单位。凡是给出源程序行单位的页面都给的是字节，其中一处明确针对 UTF-8。加上术语表，这与 Shift_JIS 和 EUC 采用字节时的证据等级相同（[euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)）。
+  - 英文 Visual COBOL 11.0（`XXEVosWDQ2d60fSqs5d3mw`）和 12.0（`qEqyn_rdUHZxTI1S~ofKyA`）的 Free Format：“There is no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 256 bytes of source when represented in UTF8 encoding.” 日文的 Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `HRLHLHINTR01U008`，本地 18 份副本都相同。
+  - Server Express 4.0 SP2（`lhintr.htm`）和 Enterprise Developer 2.1（`HRLHLHINTR01U008`）：“250 single-byte or 125 double-byte characters”，没有关于 UTF-8 的句子。3.0 之前没有记载 UTF-8 源程序（SE 4.0 SP2、SE 5.1、NX 5.1 WS1 中 UTF-8 只出现在 XML 示例和 `lhares01.htm` 中）。
+  - Variable Format（Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`，12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）：“250 single-byte or 125 double-byte characters”。
+  - Visual COBOL 12.0 术语表（`UlZubuEfG3a7MzmmzMWEYg`）：“column: A character position within a print line or a screen line”；“character position: The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY”。
+  - Fixed Format（`_TBm1Hdg69jDh9cV7lKJOA`）：“up to a maximum of 80 columns”，没有单位。
+  - `SOURCE-ENCODING`（Visual COBOL 11.0 日文 `GUID-8D8BB85B`；12.0 英文 `eY4vVVGe4sV0CftO_viVtA`，保存在 `reference/micro-focus/t0172/`）：ANSI、OEM、UTF8、UTF16、UTF16P，字节顺序标记优先；对列没有说明。COBOL for Visual Studio Code（`GUID-07A6E876`，已保存）：“When utf8bom is set, the Compiler will recognise the file encoding as UTF8.”
+  - 关于被分开字符最接近的规定是 DBCS 的：程序员要保证 DBCS 代码的两个字节不被分开（`HRLHLHDBCS01S015`）；对被分开的 UTF-8 字节序列没有说明。
+- **IBM：对它的 UTF-8 编译器是直接的。**
+  - Enterprise COBOL for z/OS 没有 UTF-8 源程序：“ccsid must be an integer that represents a valid CCSID for an EBCDIC code page”（Programming Guide 6.4，SC27-8714-03，CODEPAGE，第 353 页）。
+  - COBOL for Linux on x86 1.2 按区域设置的代码页编译：“The code page that is used for compilation is based on the locale setting at compile time”（Programming Guide，SC28-3118-01，第 201 页），表 20 列出代码页 utf-8（第 205 页）。
+  - 它的 Language Reference（SC28-3117-01）定义“column: A byte position within a print line or within a reference format line”（术语表，第 648 页），与 Enterprise COBOL 相同（SC27-8713-03，第 809 页）。由多字节字符组成的字不能延续（第 12 页）；含多字节字符的字面量不能延续（第 35 和 48 页）。
+  - 仅作背景，是编辑器：IBM LPEX 的 `useSourceColumns` 默认按 Unicode 字符计数，对 DBCS/MBCS 源程序编码按字节计数，“to better emulate the editing of host files”（保存在 `reference/ibm/t0172/`）。
+- **GnuCOBOL，实测**（cobc 3.2.0，MSYS2 ucrt64；`-std=default`、`mf` 和 `ibm` 结果相同；除注明外为固定格式；源程序为不带字节顺序标记的 UTF-8）：
+
+| 情况 | 按字符 | 按字节 | cobc 3.2 |
+| --- | --- | --- | --- |
+| `DISPLAY 'éééééé'`，然后 `'B'` 在第 68 到 70 个字符 | 显示 `B` | `'B'` 在 74 到 76，被忽略 | 只显示 `éééééé` |
+| 同上，改为 `'eeeeee'` | 显示 `B` | 显示 `B` | `eeeeeeB` |
+| `DISPLAY 'ああ'`，`'B'` 在第 68 到 70 个字符 | 正常 | `'B` 从 72 开始：字面量未闭合 | “continuation character expected” |
+| 八个 あ，`'B'` 在第 60 到 62 个字符（Koopa 的第 68 到 70 列，字节 76 到 78） | 显示 `B` | 被忽略 | 不显示 `B` |
+| `12345あ`（字节 6 到 8） | 指示符为空格 | 指示符为 X'81' | “invalid indicator at column 7” |
+| `12345é`（字节 6 和 7） | 指示符为空格 | 指示符为 X'A9' | “invalid indicator at column 7” |
+| `123456é`（字节 7 和 8） | 指示符为 é | 指示符为 X'C3' | “invalid indicator at column 7” |
+| 字面量到第 71 列，é 在字节 72 和 73，用 `'YZ'` 延续 | 以 é 结尾 | 以 X'C3' 结尾 | 能编译；输出以 `c3 59 5a` 结尾，单独的首字节 |
+| 同上，あ 在字节 72 到 74 | 以 あ 结尾 | 以 X'E3' 结尾 | 能编译；输出以 `e3 59 5a` 结尾 |
+| `*` 注释行，é 跨过 72 | 注释 | 注释 | 能编译 |
+| `-fformat=variable`，六个 é，`'B'` 在第 246 到 248 个字符 | 显示 `B` | 超过 250，被忽略 | 只显示 `éééééé` |
+
+- **决定**（PM，2026-12-22）：MF、IBM 和 GC 按 UTF-8 的字节计数；在 6|7、7|8 或 72|73 被分开的字符被拒绝，GC 也一样，尽管 cobc 在 72|73 保留单独的字节：Cobaltite 不执行残缺的字节。MF 保持 ◐。Pro\*COBOL 从 11.1 起继续拒绝 UTF-8 中任何非 ASCII 字符。
+- **查过但没有结果**（2026-12-22）：
+  - 本地 `reference/micro-focus/`：日文 Visual COBOL 11.0 中所有含 UTF-8 和 桁、カラム、列位置、文字位置、72、ソース行 或 ソース プログラム 的页面：只有字面量、指令、SQL、`HRCDRHCDIR0X`（第 72 列的 $SET，没有单位）和 `GUID-03D75585`（UTF-8 字面量）。英文 Visual COBOL 11.0 和 12.0 中的“right margin”、`SOURCE-ENCODING`、“UTF-8 source”：只有上面的页面。Enterprise Developer 2.1 到 3.0、Visual COBOL 2.0、3.0 和 5.0 的本地副本（部分镜像）中没有 `SOURCE-ENCODING`。
+  - docs.rocketsoftware.com（地图 `kqSEc7PNreRDjTSXypD2pg`，Windows 上的 Visual COBOL 12.0 for Eclipse）：`SOURCE-ENCODING`、`RUNTIME-ENCODING`（`u0hIaEMU1nBpGX6YmomW3A`）、Unicode Support（`dFfHA2nJK4vtE80sl2838g`）、cobutf8（`zUfW~ByOd16aGFjVldmQPg`）、COBOL and character encoding（`nM6RujG6IaVkbN5jmUBHKA`）、UNIX 和 Windows 的 character encoding（`Dj5kZykmzhZniJbLUh9saQ`、`K0LZTqpwRuHNAfI1Ls6iZw`）：都能找到，都没有说到源程序的列。
+  - docs-be.rocketsoftware.com 的 `visualcobol_dg4_80_html` 包：UTF-8 Data（`GUID-ED574236`，只讲数据项）；“Specifying character encoding”（`GUID-B456C3FA`）：在 80、90、100 包和 cabs.microfocus.com 上都是 404。
+  - microfocus.com/documentation/visual-cobol/ 的 VC22、VC23、VC24、VC30、VC40 `GUID-8D8BB85B`：重定向到 opentext.com 的 404；Wayback Machine 没有快照。
+  - 网页搜索 Visual COBOL 的 UTF-8 源程序、固定格式、第 72 列和字节，日文的 固定形式 72 桁 バイト 全角，含双字节字符的编辑器边界，以及 COBOL for Linux on x86 的 UTF-8 列：没有超出上述页面的内容。
+  - IBM Enterprise COBOL 6.4 Programming Guide（本地 PDF）：UTF-8 与 source、column、compile，ASCII 与 source、compile，“source ... EBCDIC”：只有 CODEPAGE，第 353 页。ibm.com/docs 的 `SS7FZ2_1.2.0` PDF：curl 得到 403，通过网页抓取读取并保存在 `reference/ibm/`。
+- **测试**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs），`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs），`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs），`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs），`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
 
 <a id="tsql"></a>
 

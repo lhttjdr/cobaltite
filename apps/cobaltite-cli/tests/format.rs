@@ -435,8 +435,27 @@ fn columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes()
     let (from_8, at_12) = (columns_program(None, &kana, 8), columns_program(None, &kana, 12));
     formats_in(None, "EUC-JP", &from_8, &at_12);
     formats_in(Some("ILE"), "EUC-JP", &from_8, &at_12);
-    // In UTF-8 the columns stay those of Koopa for every dialect.
-    formats_in(Some("MF"), "UTF-8", &from_8, &at_12);
+}
+
+/// The same in UTF-8, whose bytes are the columns of MF, IBM and GC too (evidence.md,
+/// utf8-source-columns): é has two bytes, so the sequence area holds three, and a literal of 24 é is
+/// 48 bytes, after which "x" no longer fits before column 73.
+/// - Micro Focus, on indirect evidence: "256 bytes of source when represented in UTF8 encoding"
+///   (Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA) and the glossary, UlZubuEfG3a7MzmmzMWEYg;
+/// - IBM: "a byte position" (COBOL for Linux on x86 1.2, SC28-3117-01, p. 648; UTF-8 source,
+///   SC28-3118-01, p. 205);
+/// - GnuCOBOL: cobc 3.2 measured.
+///
+/// Without a dialect, and with ILE, é takes one column, and the DISPLAY with "x" fits in column 12.
+#[test]
+fn columns_are_bytes_of_utf8_where_the_dialect_counts_bytes() {
+    let accents = "é".repeat(24);
+    for dialect in ["MF", "IBM", "GC"] {
+        formats_in(Some(dialect), "UTF-8", &columns_program(Some("ééé"), &accents, 8), &columns_laid_out(Some("ééé"), &accents));
+    }
+    let (from_8, at_12) = (columns_program(None, &accents, 8), columns_program(None, &accents, 12));
+    formats_in(None, "UTF-8", &from_8, &at_12);
+    formats_in(Some("ILE"), "UTF-8", &from_8, &at_12);
 }
 
 /// The same with § and × of Shift_JIS, two bytes each and one column for Koopa (pages as in

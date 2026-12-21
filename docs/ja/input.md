@@ -79,25 +79,32 @@ WS-RATE = 1.0825
 - Pro*COBOL のホスト変数のテキストは代わりに NLS_LANG の文字セットになります。[Pro*COBOL の SQLCA と回答](#procobol-の-sqlca-と回答)を参照してください。
 - Micro Focus の `SOURCE-ENCODING` と `RUNTIME-ENCODING` は [compatibility.md](compatibility.md) を参照してください。
 
-UTF-8 以外のエンコーディングでは、方言 MF、IBM、GC と、Pro\*COBOL がソースを読む場合に、固定形式と可変形式の桁をそのエンコーディングのバイトで数えます。そのため半角カタカナは Shift_JIS では 1 桁、EUC では 2 桁、Shift_JIS の § は 2 桁です（[evidence.md](evidence.md#euc-halfwidth-kana-columns)）：
+方言 MF、IBM、GC と、Pro\*COBOL がソースを読む場合には、固定形式と可変形式の桁をソースのエンコーディングのバイトで数えます。UTF-8 も同じです。そのため半角カタカナは Shift_JIS では 1 桁、EUC では 2 桁、Shift_JIS の § は 2 桁、UTF-8 の é は 2 桁、あ は 3 桁です（[evidence.md](evidence.md#euc-halfwidth-kana-columns)、[evidence.md](evidence.md#utf8-source-columns)）：
 
 - Micro Focus：FLAGEUC のメッセージ 1092。Shift_JIS の半角カタカナは EUC で 2 バイトに拡張され、ソース コードがずれます（Visual COBOL 8.0、HRCDRHCDIRCH）。可変形式の 1 行は「250 single-byte or 125 double-byte characters」です（HRLHLHINTR01U999）。
 - IBM：桁（column）は「a byte position within a print line or within a reference format line」です（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、用語集、809 ページ）。
 - GnuCOBOL：cobc 3.2 はバイトで数えます。`-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict`、`rm-strict` で実測し、可変形式（`-fformat=variable`）でも同じです。
 - Pro\*COBOL：バイト。ユーザーが 2026-12-22 に決めました（[COMP5 と FORMAT](#comp5-と-format) を参照）。
 - `COPY` の登録集と `EXEC SQL INCLUDE` のメンバーも、プログラムと同じように数えます。可変形式も同じで、1 桁目から 6 桁目と 7 桁目は固定形式と同じく一連番号と標識です。
-- ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）と UTF-8 のソースは Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
-- フォーマッター（`cobaltite format`）も同じ桁で数えます（docs/formatter.md、エンコーディングと幅）。言語サーバーには読み取りの桁は要りません。受け取る位置は行の中の文字で数えます（テスト `definitions_after_euc_half_width_katakana_are_at_the_name`、apps/cobaltite-lsp/tests/server.rs）。
+- UTF-8（2026-12-22 から）：MF、IBM、GC はそのバイトでも数えます。文字数でも Koopa の幅でもありません（[evidence.md](evidence.md#utf8-source-columns)）：
+  - Micro Focus は間接的な根拠です（◐）。UTF-8 のソースで固定形式の桁の単位を述べるページはありません。Unicode のソース行の唯一の尺度は、自由形式での「256 bytes of source when represented in UTF8 encoding」です（Visual COBOL 12.0、`qEqyn_rdUHZxTI1S~ofKyA`。3.0 からの `HRLHLHINTR01U008`）。用語集は桁を USAGE DISPLAY の 1 文字を格納する記憶域としています（`UlZubuEfG3a7MzmmzMWEYg`）。
+  - IBM：COBOL for Linux on x86 1.2 はロケールのコード ページでコンパイルし、UTF-8 も含みます（SC28-3118-01、201、205 ページ）。桁は「a byte position」です（SC28-3117-01、648 ページ）。Enterprise COBOL for z/OS は EBCDIC のソースしか読みません（SC27-8714-03、353 ページ）。
+  - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、固定形式でも可変形式でも UTF-8 のバイトで数えます（実測）。
+  - Pro\*COBOL は 11.1 から、UTF-8 の ASCII でない文字を引き続きすべて拒否し、そうした行にはそのメッセージだけを出します（テスト `pro_cobol_utf8_non_ascii_still_refused_once`）。
+  - テスト：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）、`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）。
+- ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）は、どのエンコーディングでも Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
+- フォーマッター（`cobaltite format`）も同じ桁で数えます（docs/formatter.md、エンコーディングと幅）。言語サーバーには読み取りの桁は要りません。受け取る位置は行の中の文字で数えます（テスト `definitions_after_euc_half_width_katakana_are_at_the_name`、`definitions_after_utf8_characters_are_at_the_name`、apps/cobaltite-lsp/tests/server.rs）。
 - テスト：`fixed_format_columns_count_bytes_of_the_encoding`、`byte_columns_in_copybooks_includes_and_variable_format`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
 
 固定形式または可変形式の行で、テキストがどの領域にあるか分からないとき、プログラムは実行しません。プログラムを読むだけのコマンドは代わりに警告を出します（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
 - 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7 桁目の後、TANDEM では 1 桁目の後。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`。
-  - 桁をバイトで数える場合（UTF-8 以外のエンコーディングでの MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` でこうした行を拒否します（実測）。
-  - それ以外（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO と UTF-8 のソース）では、こうした文字の桁数は Cobaltite 独自の約束で、全角文字は 2 桁です。これらの方言のマニュアルはそれを示していません。拒否はこの約束に基づくもので、上のページに基づくものではありません。
+  - 桁をバイトで数える場合（MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` でこうした行を拒否します（実測）。
+  - MF、IBM、GC では、こうして分かれた UTF-8 の文字も拒否します（テスト `utf8_characters_across_an_area_are_refused`）。Micro Focus には分かれた UTF-8 のバイト列についての規則がありません。IBM COBOL for Linux on x86 はマルチバイト文字を含む語とリテラルを次の行へ続けられません（SC28-3117-01、12、48 ページ）。cobc 3.2 は 6 桁目または 7 桁目の後では「invalid indicator」とし、72 桁目の後ではその文字の先頭のバイトを残し、それはもう文字ではありません（実測）。Cobaltite はそうしたバイトを実行しません。
+  - それ以外（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）では、こうした文字の桁数は Cobaltite 独自の約束で、全角文字は 2 桁です。これらの方言のマニュアルはそれを示していません。拒否はこの約束に基づくもので、上のページに基づくものではありません。
   - 拒否しないもの：注記行（7 桁目が `*` または `/`）の 72 桁目の終わり（テキストがすべて注記だから）、Micro Focus の 1 桁目が `*` または制御文字の行全体の注記（GUID-66D06BD6）、72 桁目をまたぐ全角空白（U+3000。両側とも空白だから）。ただし、そこでリテラルが開いていないとき、つまりその行が閉じていないリテラルを残さず、継続行でもないときに限ります。リテラルは 72 桁目まで取られるので、リテラルの中でその桁をまたぐ空白は拒否します。デバッグ行（`D`）は WITH DEBUGGING MODE ではプログラムテキストなので検査します。
   - FIXED の EXEC SQL ブロックでは Pro\*COBOL が独自のメッセージでこうした文字を拒否し（[COMP5 と FORMAT](#comp5-と-format)）、そのメッセージだけを出します（テスト `pro_cobol_refuses_a_character_across_an_area_once`）。
-- 桁をバイトで数える場合で、72 桁目の終わり（可変形式と注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。後ろが空白だけで、何バイトであってもその桁より前で終わるなら受け付けます。テスト `characters_of_unknown_bytes_in_the_areas`。
+- 桁をバイトで数える場合で、72 桁目の終わり（可変形式と注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD（UTF-8 も同じ）、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。後ろが空白だけで、何バイトであってもその桁より前で終わるなら受け付けます。テスト `characters_of_unknown_bytes_in_the_areas`。
 - 桁をバイトで数える場合の、UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）の固定形式と可変形式：1 文字が 2 または 4 バイトで、そこでの桁が何かを述べるマニュアルはありません。Micro Focus はこうしたソースを読みますが（`SOURCE-ENCODING"UTF16"`、GUID-8D8BB85B）、そのページは桁について何も述べていません。Unicode のソース行の唯一の尺度は、自由形式での UTF-8 の 256 バイトです（Visual COBOL 12.0、`qEqyn_rdUHZxTI1S~ofKyA`）。自由形式は実行します。テスト `fixed_format_in_utf_16`。
 
 次のものは、ソースのバイトが分からないので拒否します：

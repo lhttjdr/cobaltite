@@ -1990,10 +1990,55 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - IBM 6.4 Language Reference で DBCS と column 72、split、across、Area B：上の規則だけ。Programming Guide 6.4 と 4.2。
 - **Cobaltite にとっての意味。** `ProgramArea::problems`（crates/cobaltite-cobol）がこうした行を記録し、`run`、`ir`、`compile`、`java` は実行せず、ほかのコマンドは警告を出します。
   - 各方言のメッセージはその方言の根拠だけを挙げます：MF は上のページが述べていないこと（HRLHLHDBCS01S015、`lhdbcs01.htm`、COBCH0570）、IBM は SC27-8713-03 の 12、48、58、117 ページ、cobc の実測は GC だけです（GnuCOBOL は GC だけの根拠です）。
-  - Cobaltite が独自の約束で桁を数える場合（全角文字は 2 桁：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO と UTF-8 のソース）、上のページは DBCS コードのバイトの話なので当てはまりません。拒否はこの約束に基づきます。
+  - Cobaltite が独自の約束で桁を数える場合（全角文字は 2 桁：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）、上のページは DBCS コードのバイトの話なので当てはまりません。拒否はこの約束に基づきます。MF、IBM、GC は UTF-8 のバイトでも数えます（[utf8-source-columns](#utf8-source-columns)）。
   - 拒否しないもの：Micro Focus の 1 桁目が `*` の行全体の注記（GUID-66D06BD6）、注記行の 72 桁目、72 桁目をまたぐ U+3000（両側とも空白。そこでリテラルが開いていない、つまり行が閉じていないリテラルを残さず、継続行でもない場合）、後ろが空白だけで、何バイトであっても最後の領域の終わりより前で終わるバイト数不明の文字。
   - FIXED の EXEC SQL ブロックでは、Pro\*COBOL 自身の拒否（oracle.rs）だけをメッセージとして出します。
   - テスト：`characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`pro_cobol_refuses_a_character_across_an_area_once`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+
+<a id="utf8-source-columns"></a>
+
+## MF、IBM、GC での UTF-8 のソースの桁
+
+2026-12-22 に調査し（台帳 T0172）、T0175 で実装しました。ソースが UTF-8 のとき、MF、IBM、GC は固定形式と可変形式の桁を UTF-8 のバイトで数えます。文字数でも表示幅でもありません。そのためバイトが 6|7、7|8、72|73 をまたぐ UTF-8 の文字は、DBCS コードと同じく分かれることになり、拒否します（[input.md](input.md#ソースのエンコーディング)）。
+
+- **Micro Focus：間接的**（◐）。UTF-8 のソースで固定形式の桁の単位を述べるページはありません。ソース行の単位を述べるページはどれもバイトで、そのうち 1 つは UTF-8 についてはっきりそう述べています。用語集と合わせると、Shift_JIS と EUC でバイトを採ったときと同じ程度の根拠です（[euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)）。
+  - 英語版 Visual COBOL 11.0（`XXEVosWDQ2d60fSqs5d3mw`）と 12.0（`qEqyn_rdUHZxTI1S~ofKyA`）の Free Format：「There is no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 256 bytes of source when represented in UTF8 encoding.」日本語版 Visual COBOL と Enterprise Developer 3.0 から 11.0 の `HRLHLHINTR01U008` も、手元の 18 部すべてで同じです。
+  - Server Express 4.0 SP2（`lhintr.htm`）と Enterprise Developer 2.1（`HRLHLHINTR01U008`）：「250 single-byte or 125 double-byte characters」で、UTF-8 の文はありません。3.0 より前は UTF-8 のソースが記載されていません（SE 4.0 SP2、SE 5.1、NX 5.1 WS1 では UTF-8 は XML の例と `lhares01.htm` にしか出てきません）。
+  - Variable Format（Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`、12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）：「250 single-byte or 125 double-byte characters」。
+  - Visual COBOL 12.0 の用語集（`UlZubuEfG3a7MzmmzMWEYg`）：「column: A character position within a print line or a screen line」、「character position: The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY」。
+  - Fixed Format（`_TBm1Hdg69jDh9cV7lKJOA`）：「up to a maximum of 80 columns」で、単位はありません。
+  - `SOURCE-ENCODING`（Visual COBOL 11.0 日本語版 `GUID-8D8BB85B`、12.0 英語版 `eY4vVVGe4sV0CftO_viVtA`。`reference/micro-focus/t0172/` に保存）：ANSI、OEM、UTF8、UTF16、UTF16P で、バイト順マークがあればそちらが優先します。桁については何も述べていません。COBOL for Visual Studio Code（`GUID-07A6E876`、保存済み）：「When utf8bom is set, the Compiler will recognise the file encoding as UTF8.」
+  - 分かれた文字に最も近い規則は DBCS のもので、DBCS コードの 2 バイトを分けないのはプログラマーの責任です（`HRLHLHDBCS01S015`）。分かれた UTF-8 のバイト列については何もありません。
+- **IBM：UTF-8 のコンパイラーについては直接的です。**
+  - Enterprise COBOL for z/OS には UTF-8 のソースがありません：「ccsid must be an integer that represents a valid CCSID for an EBCDIC code page」（Programming Guide 6.4、SC27-8714-03、CODEPAGE、353 ページ）。
+  - COBOL for Linux on x86 1.2 はロケールのコード ページでコンパイルします：「The code page that is used for compilation is based on the locale setting at compile time」（Programming Guide、SC28-3118-01、201 ページ）。表 20 にコード ページ utf-8 があります（205 ページ）。
+  - その Language Reference（SC28-3117-01）は「column: A byte position within a print line or within a reference format line」と定義します（用語集、648 ページ）。Enterprise COBOL と同じです（SC27-8713-03、809 ページ）。マルチバイト文字でできた語は継続できません（12 ページ）。マルチバイト文字を含むリテラルは継続できません（35、48 ページ）。
+  - 参考のみ、エディター：IBM LPEX の `useSourceColumns` は既定で Unicode の文字で数え、DBCS/MBCS のソース エンコーディングではバイトで数えます。「to better emulate the editing of host files」のためです（`reference/ibm/t0172/` に保存）。
+- **GnuCOBOL、実測**（cobc 3.2.0、MSYS2 ucrt64。`-std=default`、`mf`、`ibm` で同じ結果。注記がなければ固定形式。ソースはバイト順マークのない UTF-8）：
+
+| ケース | 文字で数えると | バイトで数えると | cobc 3.2 |
+| --- | --- | --- | --- |
+| `DISPLAY 'éééééé'` の後、`'B'` が 68 から 70 文字目 | `B` を表示 | `'B'` は 74 から 76 で無視 | `éééééé` だけ |
+| 同じく `'eeeeee'` | `B` を表示 | `B` を表示 | `eeeeeeB` |
+| `DISPLAY 'ああ'` と、68 から 70 文字目の `'B'` | 問題なし | `'B` が 72 から：リテラルが閉じない | 「continuation character expected」 |
+| あ 8 つと、60 から 62 文字目の `'B'`（Koopa では 68 から 70 桁、バイトでは 76 から 78） | `B` を表示 | 無視 | `B` は表示されない |
+| `12345あ`（6 から 8 バイト目） | 標識は空白 | 標識は X'81' | 「invalid indicator at column 7」 |
+| `12345é`（6 と 7 バイト目） | 標識は空白 | 標識は X'A9' | 「invalid indicator at column 7」 |
+| `123456é`（7 と 8 バイト目） | 標識は é | 標識は X'C3' | 「invalid indicator at column 7」 |
+| 71 桁目までのリテラル、72 と 73 バイト目に é、`'YZ'` で継続 | é で終わる | X'C3' で終わる | コンパイルされ、出力は `c3 59 5a` で終わる（先頭バイトだけ） |
+| 同じく あ が 72 から 74 バイト目 | あ で終わる | X'E3' で終わる | コンパイルされ、出力は `e3 59 5a` で終わる |
+| `*` の注記行で é が 72 をまたぐ | 注記 | 注記 | コンパイルされる |
+| `-fformat=variable`、é 6 つと、246 から 248 文字目の `'B'` | `B` を表示 | 250 を超えて無視 | `éééééé` だけ |
+
+- **決定**（PM、2026-12-22）：MF、IBM、GC は UTF-8 のバイトで数えます。6|7、7|8、72|73 で分かれた文字は拒否します。cobc は 72|73 で残ったバイトをそのまま使いますが、GC でも拒否します。Cobaltite は壊れたバイトを実行しません。MF は ◐ のままです。Pro\*COBOL は 11.1 から、UTF-8 の ASCII でない文字を引き続きすべて拒否します。
+- **調べたが見つからなかったもの**（2026-12-22）：
+  - 手元の `reference/micro-focus/`：日本語版 Visual COBOL 11.0 で UTF-8 と 桁、カラム、列位置、文字位置、72、ソース行、ソース プログラム を含むすべてのページ：リテラル、指令、SQL、`HRCDRHCDIR0X`（72 桁目の $SET、単位なし）、`GUID-03D75585`（UTF-8 のリテラル）だけでした。英語版 Visual COBOL 11.0 と 12.0 の「right margin」、`SOURCE-ENCODING`、「UTF-8 source」：上のページだけです。Enterprise Developer 2.1 から 3.0、Visual COBOL 2.0、3.0、5.0 の手元の写し（部分的なミラー）には `SOURCE-ENCODING` がありません。
+  - docs.rocketsoftware.com（マップ `kqSEc7PNreRDjTSXypD2pg`、Windows 用 Visual COBOL 12.0 for Eclipse）：`SOURCE-ENCODING`、`RUNTIME-ENCODING`（`u0hIaEMU1nBpGX6YmomW3A`）、Unicode Support（`dFfHA2nJK4vtE80sl2838g`）、cobutf8（`zUfW~ByOd16aGFjVldmQPg`）、COBOL and character encoding（`nM6RujG6IaVkbN5jmUBHKA`）、UNIX と Windows の character encoding（`Dj5kZykmzhZniJbLUh9saQ`、`K0LZTqpwRuHNAfI1Ls6iZw`）：どれも見つかりましたが、ソースの桁については何も述べていません。
+  - docs-be.rocketsoftware.com のバンドル `visualcobol_dg4_80_html`：UTF-8 Data（`GUID-ED574236`、データ項目だけ）。「Specifying character encoding」（`GUID-B456C3FA`）：バンドル 80、90、100 と cabs.microfocus.com で 404。
+  - microfocus.com/documentation/visual-cobol/ の VC22、VC23、VC24、VC30、VC40 の `GUID-8D8BB85B`：opentext.com の 404 にリダイレクトされ、Wayback Machine にスナップショットはありません。
+  - Web 検索（Visual COBOL の UTF-8 ソース、固定形式、72 桁目、バイト。日本語で 固定形式 72 桁 バイト 全角。2 バイト文字のあるエディターの余白。COBOL for Linux on x86 の UTF-8 の桁）：上のページ以上のものはありません。
+  - IBM Enterprise COBOL 6.4 Programming Guide（手元の PDF）：UTF-8 と source、column、compile、ASCII と source、compile、「source ... EBCDIC」：CODEPAGE の 353 ページだけです。ibm.com/docs の `SS7FZ2_1.2.0` の PDF は curl では 403 で、Web の取得で読み、`reference/ibm/` に保存しました。
+- **テスト**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs）、`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs）、`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs）、`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）、`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
 
 <a id="tsql"></a>
 

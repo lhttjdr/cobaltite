@@ -89,6 +89,8 @@
 
 `IBM` 之类是 `--dialect` 接受的值。
 
+只作为旁证、不作为方言版本使用的手册：IBM COBOL for Linux on x86 1.2 的 Language Reference SC28-3117-01 和 Programming Guide SC28-3118-01（见 [reference](../reference/README.md)）。它的术语表把列定义为字节位置（第 648 页），并且可以编译 UTF-8 源程序（第 201 和 205 页），这支持了 UTF-8 源程序按字节计列（[input.md](input.md#源程序的编码)）。它不是 `IBM` 方言，`IBM` 方言是 Enterprise COBOL for z/OS。
+
 ¹ 来自语言参考和迁移指南，包括更新（PTF）为各版本添加的内容。随某次更新引入的内容被视为从该版本一开始就有。
 
 ² 指令 `MFLEVEL`（11.0 起为 `LANGLEVEL`）的级别（HRCDRHCDIR4E）。每个有自己保留字表的产品是一个版本（`MF:NE4.0`）；级别代表其中最新的产品（`MF:12` 即 `MF:NE5.1`），没有产品的级别取最近的产品。列表：[dialect-versions.md](dialect-versions.md)；详情：[compatibility-notes.md](compatibility-notes.md#note-2)。
@@ -484,7 +486,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | | 状态 |
 | --- | --- |
 | 固定、自由、可变、TANDEM 格式 | ✔ |
-| 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，副本文件也一样；其他方言用 Koopa 的列。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
+| 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，包括 UTF-8，副本文件也一样；其他方言用 Koopa 的列。UTF-8：IBM ◐，因为 Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页），而直接证据，即列是字节位置（SC28-3117-01，第 648 页），来自 COBOL for Linux on x86 1.2，它不是该方言的版本；GC ✔（cobc 3.2，实测），MF ◐，因为它的页面只对自由格式（UTF8 的 256 字节，`qEqyn_rdUHZxTI1S~ofKyA`）和一般意义上的列（术语表）这样说；Pro\*COBOL 从 11.1 起拒绝非 ASCII 的 UTF-8。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY` | ◐ 依据 Micro Focus 的手册（Visual COBOL 11.0 的 HRLHLHCOMP02），没有与编译器比较过 ²³ |

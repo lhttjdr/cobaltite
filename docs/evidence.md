@@ -2008,10 +2008,55 @@ Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler
   - IBM 6.4 Language Reference for DBCS with column 72, split, across and Area B: only the rules above; Programming Guides 6.4 and 4.2.
 - **What this means for Cobaltite.** `ProgramArea::problems` (crates/cobaltite-cobol) notes such lines; `run`, `ir`, `compile` and `java` do not execute them, other commands warn.
   - Each dialect's message names its own evidence: for MF the silence of the pages above (HRLHLHDBCS01S015, `lhdbcs01.htm`, COBCH0570), for IBM SC27-8713-03 pp. 12, 48, 58 and 117, the measurement of cobc for GC alone (GnuCOBOL is evidence for GC only).
-  - Where Cobaltite counts columns by its own convention (two for a character of full width: ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO, and UTF-8 sources), the pages above are about bytes of DBCS codes and do not apply; the refusal rests on that convention.
+  - Where Cobaltite counts columns by its own convention (two for a character of full width: ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO), the pages above are about bytes of DBCS codes and do not apply; the refusal rests on that convention. MF, IBM and GC count bytes of UTF-8 too ([utf8-source-columns](#utf8-source-columns)).
   - Not refused: a whole line of comment by `*` in column 1 of Micro Focus (GUID-66D06BD6); column 72 of a comment line; U+3000 across column 72 (blank on both sides) where no literal is open there (none left open by the line, not a continuation line); a character of unknown bytes followed only by blanks which ends before the last area ends however many bytes it has.
   - In a block of EXEC SQL in FIXED, Pro\*COBOL's own refusal (oracle.rs) is the only message.
   - Tests: `characters_across_the_end_of_an_area`, `characters_across_in_copybooks_and_warnings`, `pro_cobol_refuses_a_character_across_an_area_once`, `characters_of_unknown_bytes_in_the_areas`, `fixed_format_in_utf_16` (apps/cobaltite-cli/tests/input.rs).
+
+<a id="utf8-source-columns"></a>
+
+## The columns of a source in UTF-8 for MF, IBM and GC
+
+Researched on 2026-12-22 (ledger T0172), built in T0175. With a source in UTF-8, MF, IBM and GC count the columns of fixed and variable format in bytes of UTF-8, not in characters and not in display widths. A character of UTF-8 whose bytes cross 6|7, 7|8 or 72|73 is then split, as a DBCS code can be, and is refused ([input.md](input.md#the-encoding-of-the-source)).
+
+- **Micro Focus: indirect** (◐). No page gives the unit of a fixed-format column of a UTF-8 source. Every page which gives a unit for a source line gives bytes, one of them for UTF-8 explicitly. With the glossary this is the grade of evidence on which bytes were taken for Shift_JIS and EUC ([euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)).
+  - Visual COBOL 11.0 (`XXEVosWDQ2d60fSqs5d3mw`) and 12.0 (`qEqyn_rdUHZxTI1S~ofKyA`) in English, Free Format: "There is no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 256 bytes of source when represented in UTF8 encoding." The same in Japanese in all 18 local copies of `HRLHLHINTR01U008`, Visual COBOL and Enterprise Developer 3.0 to 11.0.
+  - Server Express 4.0 SP2 (`lhintr.htm`) and Enterprise Developer 2.1 (`HRLHLHINTR01U008`): "250 single-byte or 125 double-byte characters", with no sentence on UTF-8. UTF-8 sources are not documented before 3.0 (SE 4.0 SP2, SE 5.1, NX 5.1 WS1 have UTF-8 only in XML samples and `lhares01.htm`).
+  - Variable Format (Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`, 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`): "250 single-byte or 125 double-byte characters".
+  - Glossary of Visual COBOL 12.0 (`UlZubuEfG3a7MzmmzMWEYg`): "column: A character position within a print line or a screen line"; "character position: The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY".
+  - Fixed Format (`_TBm1Hdg69jDh9cV7lKJOA`): "up to a maximum of 80 columns", no unit.
+  - `SOURCE-ENCODING` (Visual COBOL 11.0 Japanese `GUID-8D8BB85B`; 12.0 English `eY4vVVGe4sV0CftO_viVtA`, saved to `reference/micro-focus/t0172/`): ANSI, OEM, UTF8, UTF16, UTF16P, and a byte order mark overrides it; nothing on columns. COBOL for Visual Studio Code (`GUID-07A6E876`, saved): "When utf8bom is set, the Compiler will recognise the file encoding as UTF8."
+  - The nearest rule for a split character is for DBCS: the programmer keeps the two bytes of a DBCS code together (`HRLHLHDBCS01S015`); nothing on a split sequence of UTF-8.
+- **IBM: direct** for its UTF-8 compiler.
+  - Enterprise COBOL for z/OS has no UTF-8 source: "ccsid must be an integer that represents a valid CCSID for an EBCDIC code page" (Programming Guide 6.4, SC27-8714-03, CODEPAGE, p. 353).
+  - COBOL for Linux on x86 1.2 compiles in the code page of the locale: "The code page that is used for compilation is based on the locale setting at compile time" (Programming Guide, SC28-3118-01, p. 201), and Table 20 lists the code page utf-8 (p. 205).
+  - Its Language Reference (SC28-3117-01) defines "column: A byte position within a print line or within a reference format line" (glossary, p. 648), as Enterprise COBOL does (SC27-8713-03, p. 809). Words formed with multibyte characters cannot be continued (p. 12); a literal with multibyte characters cannot be continued (pp. 35 and 48).
+  - Context only, an editor: IBM LPEX `useSourceColumns` counts Unicode characters by default and bytes for DBCS/MBCS source encodings "to better emulate the editing of host files" (saved to `reference/ibm/t0172/`).
+- **GnuCOBOL, measured** (cobc 3.2.0, MSYS2 ucrt64; `-std=default`, `mf` and `ibm` alike; fixed unless noted; sources in UTF-8 without a byte order mark):
+
+| Case | By characters | By bytes | cobc 3.2 |
+| --- | --- | --- | --- |
+| `DISPLAY 'éééééé'`, then `'B'` in characters 68 to 70 | shows `B` | `'B'` in 74 to 76, ignored | `éééééé` only |
+| the same with `'eeeeee'` | shows `B` | shows `B` | `eeeeeeB` |
+| `DISPLAY 'ああ'` and `'B'` in characters 68 to 70 | fine | `'B` from 72 on: open literal | "continuation character expected" |
+| eight あ, `'B'` in characters 60 to 62 (columns 68 to 70 for Koopa, bytes 76 to 78) | shows `B` | ignored | `B` not shown |
+| `12345あ` (bytes 6 to 8) | indicator a space | indicator X'81' | "invalid indicator at column 7" |
+| `12345é` (bytes 6 and 7) | indicator a space | indicator X'A9' | "invalid indicator at column 7" |
+| `123456é` (bytes 7 and 8) | indicator é | indicator X'C3' | "invalid indicator at column 7" |
+| a literal to column 71, é in bytes 72 and 73, continued with `'YZ'` | ends in é | ends in X'C3' | compiles; output ends `c3 59 5a`, a lone lead byte |
+| the same with あ in bytes 72 to 74 | ends in あ | ends in X'E3' | compiles; output ends `e3 59 5a` |
+| `*` comment line with é across 72 | comment | comment | compiles |
+| `-fformat=variable`, six é and `'B'` in characters 246 to 248 | shows `B` | past 250, ignored | `éééééé` only |
+
+- **Decision** (PM, 2026-12-22): bytes of UTF-8 for MF, IBM and GC; a character split at 6|7, 7|8 or 72|73 is refused, for GC too, although cobc keeps the lone byte at 72|73: Cobaltite executes no broken bytes. MF stays ◐. Pro\*COBOL keeps its refusal of any character of UTF-8 which is not ASCII from 11.1 on.
+- **Searched without a result** (2026-12-22):
+  - Local `reference/micro-focus/`: Visual COBOL 11.0 Japanese, all pages with UTF-8 and 桁, カラム, 列位置, 文字位置, 72, ソース行 or ソース プログラム: only literals, directives, SQL, `HRCDRHCDIR0X` ($SET by column 72, no unit) and `GUID-03D75585` (UTF-8 literals). Visual COBOL 11.0 and 12.0 in English: "right margin", `SOURCE-ENCODING`, "UTF-8 source": only the pages above. `SOURCE-ENCODING` is not in the local copies of Enterprise Developer 2.1 to 3.0 or Visual COBOL 2.0, 3.0 and 5.0 (partial mirrors).
+  - docs.rocketsoftware.com (map `kqSEc7PNreRDjTSXypD2pg`, Visual COBOL 12.0 for Eclipse on Windows): `SOURCE-ENCODING`, `RUNTIME-ENCODING` (`u0hIaEMU1nBpGX6YmomW3A`), Unicode Support (`dFfHA2nJK4vtE80sl2838g`), cobutf8 (`zUfW~ByOd16aGFjVldmQPg`), COBOL and character encoding (`nM6RujG6IaVkbN5jmUBHKA`), UNIX and Windows character encoding (`Dj5kZykmzhZniJbLUh9saQ`, `K0LZTqpwRuHNAfI1Ls6iZw`): all found, all silent on source columns.
+  - docs-be.rocketsoftware.com bundle `visualcobol_dg4_80_html`: UTF-8 Data (`GUID-ED574236`, data items only); "Specifying character encoding" (`GUID-B456C3FA`): 404 in bundles 80, 90 and 100, and on cabs.microfocus.com.
+  - microfocus.com/documentation/visual-cobol/ VC22, VC23, VC24, VC30 and VC40 `GUID-8D8BB85B`: redirected to an opentext.com 404; no Wayback Machine snapshot.
+  - Web searches for UTF-8 source, fixed format, column 72 and bytes in Visual COBOL, in Japanese for 固定形式 72 桁 バイト 全角, for editor margins with double-byte characters, and for COBOL for Linux on x86 UTF-8 columns: nothing beyond the pages above.
+  - IBM Enterprise COBOL 6.4 Programming Guide (local PDF): UTF-8 with source, column or compile, ASCII with source or compile, "source ... EBCDIC": only CODEPAGE, p. 353. ibm.com/docs `SS7FZ2_1.2.0` PDFs: curl got 403, read by a web fetch and saved to `reference/ibm/`.
+- **Tests**: `utf8_columns_count_bytes`, `utf8_characters_across_an_area_are_refused`, `pro_cobol_utf8_non_ascii_still_refused_once` (apps/cobaltite-cli/tests/input.rs), `columns_are_bytes_of_utf8_where_the_dialect_counts_bytes` (apps/cobaltite-cli/tests/format.rs), `definitions_after_utf8_characters_are_at_the_name` (apps/cobaltite-lsp/tests/server.rs), `github_30_full_width_characters` (crates/cobaltite-parser/tests/issues.rs), `source_columns_count_bytes_of_utf_8` (crates/cobaltite-cobol).
 
 <a id="tsql"></a>
 
