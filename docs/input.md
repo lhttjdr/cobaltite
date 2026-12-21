@@ -1205,6 +1205,8 @@ FORMAT, the format in which Pro\*COBOL reads the source, stays refused. The tabl
 
 Without FORMAT, ANSI applies, as the manual gives it as the default (26, GUID-B054DAC4; 10.2, 14-16). The user decided so on 2026-12-22.
 
+<a id="procobol-ireclen"></a>
+
 IRECLEN, the length of the input lines, is refused today, as it is not in the table above. The proposal is to accept it as the guides give it.
 
 | | Manual |
