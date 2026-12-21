@@ -170,8 +170,10 @@ pub enum TypeDefinition {
     Table { element: DataType, not_null: bool, index: Option<DataType> },
     /// VARRAY (size_limit) OF datatype [NOT NULL], also VARYING ARRAY, which begins at `at`.
     Varray { limit: Size, element: DataType, not_null: bool, at: Pos },
-    /// REF CURSOR (LR 23, ch. 14, "Cursor Variable Declaration"): a weak cursor variable type.
-    RefCursor,
+    /// REF CURSOR (LR 23, ch. 14, "Cursor Variable Declaration"): a weak cursor variable type
+    /// when `return_type` is None, and a strong one with its RETURN row type otherwise; `at` is
+    /// where REF is, for PLS-00362.
+    RefCursor { return_type: Option<DataType>, at: Pos },
 }
 
 /// field datatype [[NOT NULL] {:= | DEFAULT} expression].
@@ -276,12 +278,13 @@ pub enum StatementKind {
     /// OPEN of a cursor variable with a query or a string of SQL: `OPEN cv FOR ... [USING ...];`
     /// (LR 23, ch. 14, "OPEN FOR Statement").
     OpenFor { cursor: Vec<Name>, query: OpenForQuery, using: Vec<UsingArg> },
-    /// FETCH of a cursor: `FETCH c INTO targets;` (LR 23, ch. 14, "FETCH Statement").
-    Fetch { cursor: Vec<Name>, targets: Vec<Expr> },
+    /// FETCH of a cursor: `FETCH c [BULK COLLECT] INTO targets [LIMIT expr];` (LR 23, ch. 14,
+    /// "FETCH Statement"; ch. 13, "BULK COLLECT Clause").
+    Fetch { cursor: Vec<Name>, targets: Vec<Expr>, bulk: bool, limit: Option<Expr> },
     /// CLOSE of a cursor: `CLOSE c;` (LR 23, ch. 14, "CLOSE Statement").
     Close { cursor: Vec<Name> },
     /// EXECUTE IMMEDIATE (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement").
-    ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr> },
+    ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr>, bulk: bool },
     /// FORALL Statement (LR 23, ch. 14, "FORALL Statement", 14-105): its index, the bounds of
     /// the indexes, SAVE EXCEPTIONS, and the DML statement.
     Forall { index: Name, bounds: ForallBounds, save_exceptions: bool, dml: SqlStatement },

@@ -439,12 +439,12 @@ impl<'v> Parser<'v> {
                 None
             };
             TypeDefinition::Table { element, not_null, index }
-        } else if self.eat_word("REF") {
+        } else if self.is_word("REF") {
+            let at = self.peek().at;
+            self.word("REF")?;
             self.word("CURSOR")?;
-            if self.is_word("RETURN") {
-                return self.not_yet("a cursor variable with a return type");
-            }
-            TypeDefinition::RefCursor
+            let return_type = if self.eat_word("RETURN") { Some(self.data_type()?) } else { None };
+            TypeDefinition::RefCursor { return_type, at }
         } else {
             return self.not_yet("this type definition");
         };
@@ -1002,15 +1002,16 @@ impl<'v> Parser<'v> {
     fn fetch_statement(&mut self) -> Parsed<StatementKind> {
         self.word("FETCH")?;
         let cursor = self.dotted()?;
-        if self.is_word("BULK") {
-            return self.not_yet("BULK COLLECT");
-        }
+        let bulk = if self.eat_word("BULK") {
+            self.word("COLLECT")?;
+            true
+        } else {
+            false
+        };
         self.word("INTO")?;
         let targets = self.into_targets()?;
-        if self.is_word("LIMIT") {
-            return self.not_yet("LIMIT of a BULK COLLECT");
-        }
-        Ok(StatementKind::Fetch { cursor, targets })
+        let limit = if self.eat_word("LIMIT") { Some(self.expression()?) } else { None };
+        Ok(StatementKind::Fetch { cursor, targets, bulk, limit })
     }
 
     /// CLOSE cursor (LR 23, ch. 14, "CLOSE Statement").
@@ -1026,13 +1027,16 @@ impl<'v> Parser<'v> {
         self.word("EXECUTE")?;
         self.word("IMMEDIATE")?;
         let sql = self.expression()?;
+        let bulk = if self.eat_word("BULK") {
+            self.word("COLLECT")?;
+            true
+        } else {
+            false
+        };
         let mut into = Vec::new();
         let mut using = Vec::new();
         let mut returning = Vec::new();
         if self.eat_word("INTO") {
-            if self.is_word("BULK") {
-                return self.not_yet("BULK COLLECT");
-            }
             into = self.into_targets()?;
             if self.eat_word("USING") {
                 using = self.using_arguments()?;
@@ -1051,7 +1055,10 @@ impl<'v> Parser<'v> {
             self.word("INTO")?;
             returning = self.into_targets()?;
         }
-        Ok(StatementKind::ExecuteImmediate { sql, into, using, returning })
+        if bulk && into.is_empty() {
+            return self.unexpected("into");
+        }
+        Ok(StatementKind::ExecuteImmediate { sql, into, using, returning, bulk })
     }
 
     /// The variables or elements of an INTO clause, separated by commas.

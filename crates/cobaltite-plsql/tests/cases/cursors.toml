@@ -548,3 +548,381 @@ block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'SELECT :x * 2 FROM DUAL' INT
 binds = [{ type = "number" }]
 gives = [{ value = "42" }]
 database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a matching query, FETCH into a scalar, CLOSE"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; v NUMBER; BEGIN OPEN cv FOR SELECT 42 FROM DUAL; FETCH cv INTO v; CLOSE cv; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "42" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: assignment to SYS_REFCURSOR is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; a t; b SYS_REFCURSOR; v NUMBER; BEGIN OPEN a FOR SELECT 7 FROM DUAL; b := a; FETCH b INTO v; CLOSE b; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "7" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: assignment of the same type is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 6, Data Type Compatibility"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; a t; b t; v NUMBER; BEGIN OPEN a FOR SELECT 7 FROM DUAL; b := a; FETCH b INTO v; CLOSE b; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "7" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a query with another number of columns is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT 1, 2 FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 93:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a DATE into a NUMBER field is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT SYSDATE FROM DUAL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 93:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR a dynamic string is PLS-00455"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR 'SELECT 1 FROM DUAL'; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 86:",
+  "PLS-00455: cursor 'CV' cannot be used in dynamic SQL OPEN statement",
+  "ORA-06550: line 1, column 81:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: RETURN with a type which is not a record is PLS-00362"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t IS REF CURSOR RETURN NUMBER; cv t; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PLS-00362: invalid cursor return type; 'NUMBER' must be a record type",
+  "ORA-06550: line 0, column 0:",
+  "PL/SQL: Compilation unit analysis terminated",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: RETURN with an undeclared type is PLS-00201"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t IS REF CURSOR RETURN nosuch; cv t; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 37:",
+  "PLS-00201: identifier 'NOSUCH' must be declared",
+  "ORA-06550: line 0, column 0:",
+  "PL/SQL: Compilation unit analysis terminated",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: assignment of another strong type is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t1 IS REF CURSOR RETURN r; TYPE t2 IS REF CURSOR RETURN r; a t1; b t2; BEGIN b := a; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 125:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 120:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: a different strong type as a parameter is PLS-00306"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 8, Subprogram Parameters; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t1 IS REF CURSOR RETURN r; TYPE t2 IS REF CURSOR RETURN r; a t1; PROCEDURE p(x t2) IS BEGIN NULL; END; BEGIN p(a); END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 152:",
+  "PLS-00306: wrong number or types of arguments in call to 'P'",
+  "ORA-06550: line 1, column 152:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: RETURN of another strong type is PLS-00382"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 8, RETURN Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t1 IS REF CURSOR RETURN r; TYPE t2 IS REF CURSOR RETURN r; a t1; FUNCTION f RETURN t2 IS BEGIN RETURN a; END; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 145:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 138:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "strong REF CURSOR: FETCH INTO a record with another number of fields is PLS-00394"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, FETCH Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r1 IS RECORD (n NUMBER); TYPE r2 IS RECORD (n NUMBER, s VARCHAR2(10)); TYPE t IS REF CURSOR RETURN r1; a t; v r2; BEGIN OPEN a FOR SELECT 1 FROM DUAL; FETCH a INTO v; CLOSE a; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 165:",
+  "PLS-00394: wrong number of values in the INTO list of a FETCH statement",
+  "ORA-06550: line 1, column 165:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT INTO a nested table with LIMIT: batches, %ROWCOUNT and %FOUND"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 13, BULK COLLECT Clause; ch. 7, Explicit Cursor Attributes"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 5; TYPE t IS TABLE OF NUMBER; v t; a VARCHAR2(300); BEGIN OPEN c; FETCH c BULK COLLECT INTO v LIMIT 2; a := a || v.COUNT || ':' || v(1) || ',' || v(2) || ':rc=' || c%ROWCOUNT || ':f=' || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END || '|'; FETCH c BULK COLLECT INTO v LIMIT 2; a := a || v.COUNT || ':' || v(1) || ',' || v(2) || ':rc=' || c%ROWCOUNT || ':f=' || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END || '|'; FETCH c BULK COLLECT INTO v LIMIT 2; a := a || v.COUNT || ':' || v(1) || ':rc=' || c%ROWCOUNT || ':f=' || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END || '|'; FETCH c BULK COLLECT INTO v LIMIT 2; a := a || v.COUNT || ':rc=' || c%ROWCOUNT || ':f=' || CASE WHEN c%FOUND THEN 'T' ELSE 'F' END || ':nf=' || CASE WHEN c%NOTFOUND THEN 'T' ELSE 'F' END; CLOSE c; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2:1,2:rc=2:f=T|2:3,4:rc=4:f=T|1:5:rc=5:f=F|0:rc=5:f=F:nf=T" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT without LIMIT takes all rows into an associative array and replaces its elements"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 13, BULK COLLECT Clause"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 5; TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; v t; a VARCHAR2(300); BEGIN OPEN c; FETCH c BULK COLLECT INTO v; a := v.COUNT || ':' || v(1) || ',' || v(5) || ':rc=' || c%ROWCOUNT; CLOSE c; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "5:1,5:rc=5" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT INTO a varray and with several targets"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 13, BULK COLLECT Clause"
+block = "DECLARE CURSOR c IS SELECT LEVEL n, 'x' || LEVEL s FROM DUAL CONNECT BY LEVEL <= 3; TYPE tn IS TABLE OF NUMBER; TYPE ts IS TABLE OF VARCHAR2(10); vn tn; vs ts; a VARCHAR2(300); BEGIN OPEN c; FETCH c BULK COLLECT INTO vn, vs LIMIT 2; a := vn.COUNT || ':' || vn(1) || ',' || vn(2) || ':' || vs(1) || ',' || vs(2); CLOSE c; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2:1,2:x1,x2" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT on a weak cursor variable and LIMIT 0 is ORA-06502"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 13, BULK COLLECT Clause; measured on Oracle Database Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; TYPE t IS TABLE OF NUMBER; v t; a VARCHAR2(300); BEGIN OPEN cv FOR SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; FETCH cv BULK COLLECT INTO v LIMIT 2; a := v.COUNT || ':' || v(1) || ',' || v(2); CLOSE cv; DBMS_OUTPUT.PUT_LINE(a); OPEN cv FOR SELECT 1 FROM DUAL; BEGIN FETCH cv BULK COLLECT INTO v LIMIT 0; EXCEPTION WHEN OTHERS THEN a := SQLCODE; END; CLOSE cv; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "-6502" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT LIMIT with a NULL variable is ORA-06500"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT 1 FROM DUAL; TYPE t IS TABLE OF NUMBER; v t; n NUMBER; BEGIN OPEN c; BEGIN FETCH c BULK COLLECT INTO v LIMIT n; EXCEPTION WHEN OTHERS THEN :1 := SQLCODE; END; CLOSE c; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "-6500" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT on a cursor variable with a column more than its collections is ROWTYPE_MISMATCH"
+manual = "LR 23, ch. 14, FETCH Statement; ch. 7, Cursor Variables; measured on Oracle Database Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; TYPE t IS TABLE OF NUMBER; v t; BEGIN OPEN cv FOR SELECT LEVEL n, LEVEL * 2 m FROM DUAL CONNECT BY LEVEL <= 3; BEGIN FETCH cv BULK COLLECT INTO v LIMIT 2; EXCEPTION WHEN OTHERS THEN :1 := SQLCODE; END; CLOSE cv; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "-6504" }]
+database = true
+
+[[case]]
+name = "FETCH BULK COLLECT INTO a scalar is PLS-00497"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; ch. 14, FETCH Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; v NUMBER; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 119:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "FETCH BULK COLLECT with a scalar among collection targets is PLS-00497"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; TYPE t IS TABLE OF NUMBER; v t; w NUMBER; BEGIN OPEN c; FETCH c BULK COLLECT INTO v, w; CLOSE c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 154:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "FETCH BULK COLLECT LIMIT NULL is PLS-00438"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; TYPE t IS TABLE OF NUMBER; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v LIMIT NULL; CLOSE c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 115:",
+  "PLS-00438: value in LIMIT clause: ' NULL' use is invalid",
+  "ORA-06550: line 1, column 115:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "FETCH with LIMIT and without BULK COLLECT is PLS-00439"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; v NUMBER; BEGIN OPEN c; FETCH c INTO v LIMIT 2; CLOSE c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 93:",
+  "PLS-00439: A LIMIT clause must be used within a BULK FETCH",
+  "ORA-06550: line 1, column 93:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "FETCH BULK COLLECT LIMIT with a text literal is PLS-00438"
+manual = "LR 23, ch. 14, FETCH Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; TYPE t IS TABLE OF NUMBER; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v LIMIT 'x'; CLOSE c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 115:",
+  "PLS-00438: value in LIMIT clause: 'x' use is invalid",
+  "ORA-06550: line 1, column 115:",
+  "PL/SQL: SQL Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "FETCH BULK COLLECT INTO an associative array with VARCHAR2 key is PLS-00657"
+manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(10); v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 163:",
+  "PLS-00657: Implementation restriction: bulk SQL with associative arrays with VARCHAR2 key is not supported.",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "cursor variable FOR loop: strong REF CURSOR keeps its cursor open, with %ROWCOUNT and %FOUND"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement, Cursor Variable Declaration; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; a VARCHAR2(100); BEGIN OPEN cv FOR SELECT 1 FROM DUAL; FOR x IN cv LOOP a := a || x.n; END LOOP; a := a || '|' || cv%ROWCOUNT || '|' || CASE WHEN cv%FOUND THEN 'T' ELSE 'F' END || '|' || CASE WHEN cv%ISOPEN THEN 'T' ELSE 'F' END; CLOSE cv; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1|1|F|T" }]
+database = true
+
+[[case]]
+name = "cursor variable FOR loop: weak cursor variable with an explicit record type"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); cv SYS_REFCURSOR; a VARCHAR2(100); BEGIN OPEN cv FOR SELECT 1 AS n FROM DUAL; FOR x r IN cv LOOP a := a || x.n; END LOOP; CLOSE cv; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "cursor variable FOR loop: weak cursor variable with a scalar iterand type"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; a VARCHAR2(100); BEGIN OPEN cv FOR SELECT 1 FROM DUAL; FOR x NUMBER IN cv LOOP a := a || x; END LOOP; a := a || '|' || cv%ROWCOUNT || '|' || CASE WHEN cv%ISOPEN THEN 'T' ELSE 'F' END; CLOSE cv; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1|1|T" }]
+database = true
+
+[[case]]
+name = "cursor variable FOR loop: record fields of another count are ROWTYPE_MISMATCH"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; ch. 12, Table 12-3; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER, m NUMBER); cv SYS_REFCURSOR; BEGIN OPEN cv FOR SELECT 1 AS n FROM DUAL; BEGIN FOR x r IN cv LOOP NULL; END LOOP; EXCEPTION WHEN OTHERS THEN :1 := SQLCODE; END; CLOSE cv; END;"
+binds = [{ type = "number" }]
+error = 6504
+message = ["ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06504/"]
+database = true
+
+[[case]]
+name = "cursor variable FOR loop: a scalar iterand with two columns is ROWTYPE_MISMATCH"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; measured on Oracle Database Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; BEGIN OPEN cv FOR SELECT 1, 2 FROM DUAL; BEGIN FOR x NUMBER IN cv LOOP NULL; END LOOP; EXCEPTION WHEN OTHERS THEN :1 := SQLCODE; END; CLOSE cv; END;"
+binds = [{ type = "number" }]
+error = 6504
+message = ["ORA-06504: PL/SQL: Return types of Result Set variables or query do not match", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06504/"]
+database = true
+
+[[case]]
+name = "cursor variable FOR loop: an unopened cursor variable is INVALID_CURSOR"
+manual = "LR 23, ch. 14, Cursor FOR LOOP Statement; ch. 12, Table 12-3; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN FOR x IN cv LOOP NULL; END LOOP; END;"
+error = 1001
+message = ["ORA-01001: cursor number is invalid or does not exist", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01001/"]
+
+[[case]]
+name = "EXECUTE IMMEDIATE with BULK COLLECT INTO and USING"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; v t; a VARCHAR2(100); BEGIN EXECUTE IMMEDIATE 'SELECT :x FROM DUAL' BULK COLLECT INTO v USING 5; a := v.COUNT || ':' || v(1) || ' rc=' || SQL%ROWCOUNT; :1 := a; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1:5 rc=1" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE with BULK COLLECT INTO a scalar is PLS-00497"
+manual = "LR 23, ch. 14, EXECUTE IMMEDIATE Statement; ch. 13, BULK COLLECT Clause; measured on Oracle Database Free 23.26.4"
+block = "DECLARE v NUMBER; BEGIN EXECUTE IMMEDIATE 'SELECT 1 FROM DUAL' BULK COLLECT INTO v; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 82:",
+  "PLS-00497: cannot mix between single row and multi-row (BULK) in INTO list",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "OPEN FOR a static query with BULK COLLECT is refused: Oracle rejects it as SQL syntax ORA-03049"
+manual = "LR 23, ch. 14, OPEN FOR Statement; ch. 13, BULK COLLECT Clause; measured on Oracle Database Free 23.26.4"
+block = "DECLARE cv SYS_REFCURSOR; TYPE t IS TABLE OF NUMBER; v t; BEGIN OPEN cv FOR SELECT LEVEL FROM DUAL CONNECT BY LEVEL <= 3 BULK COLLECT INTO v; CLOSE cv; END;"
+refused = "OPEN FOR a static query with BULK COLLECT"
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT SYSDATE into a DATE field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (d DATE); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT SYSDATE FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT a text column into a NUMBER field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT 'abc' FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: assignment from SYS_REFCURSOR is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration; ch. 7, Cursor Variables"
+block = "DECLARE TYPE r IS RECORD (n NUMBER); TYPE t IS REF CURSOR RETURN r; a SYS_REFCURSOR; b t; v NUMBER; BEGIN OPEN a FOR SELECT 8 FROM DUAL; b := a; FETCH b INTO v; CLOSE b; :1 := v; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "8" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT a number into a VARCHAR2 field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (s VARCHAR2(10)); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT 1 FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true
+
+[[case]]
+name = "strong REF CURSOR: OPEN FOR SELECT SYSDATE into a VARCHAR2 field is allowed"
+manual = "LR 23, ch. 14, Cursor Variable Declaration, OPEN FOR Statement; ch. 6, Data Type Compatibility; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE r IS RECORD (s VARCHAR2(20)); TYPE t IS REF CURSOR RETURN r; cv t; BEGIN OPEN cv FOR SELECT SYSDATE FROM DUAL; CLOSE cv; :1 := 'ok'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ok" }]
+database = true

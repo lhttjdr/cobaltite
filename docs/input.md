@@ -1645,32 +1645,48 @@ it goes to the answers of the description of the input; a statement without an a
   DATE, TIMESTAMP, RAW, ROWID and BOOLEAN.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
-Dynamic SQL", ch. 14 "Explicit Cursor Declaration and Definition", "OPEN Statement", "OPEN FOR
-Statement", "FETCH Statement", "CLOSE Statement", "Named Cursor Attribute", "EXECUTE IMMEDIATE
-Statement" and "Cursor FOR LOOP Statement"):
+Dynamic SQL", ch. 13 "BULK COLLECT Clause", ch. 14 "Explicit Cursor Declaration and Definition",
+"OPEN Statement", "OPEN FOR Statement", "FETCH Statement", "CLOSE Statement", "Named Cursor
+Attribute", "EXECUTE IMMEDIATE Statement", "Cursor FOR LOOP Statement"):
 
 - Explicit cursors: DECLARE with parameters and defaults, OPEN (positional and named arguments),
-  FETCH, CLOSE, `%ISOPEN`, `%FOUND`, `%NOTFOUND` and `%ROWCOUNT`, and `FOR r IN c` loops. A
-  cursor FOR loop over a query in parentheses, `FOR r IN (SELECT ...)`, or over a cursor,
-  describes its columns for the implicit record.
-- Cursor variables: weak `REF CURSOR` types and `SYS_REFCURSOR`, `OPEN cv FOR` a static query or
-  a dynamic string `[USING ...]`, the same attributes, assignment (the cursor is shared) and
-  reopening.
+  FETCH (also `FETCH c BULK COLLECT INTO collections [LIMIT n]`), CLOSE, `%ISOPEN`, `%FOUND`,
+  `%NOTFOUND` and `%ROWCOUNT`, and `FOR r IN c` loops. A cursor FOR loop over a query in
+  parentheses, `FOR r IN (SELECT ...)`, or over a cursor, describes its columns for the implicit
+  record.
+- Cursor variables: weak `REF CURSOR` types, `SYS_REFCURSOR`, and strong `REF CURSOR RETURN
+  rowtype`; `OPEN cv FOR` a static query or a dynamic string `[USING ...]`, the same attributes,
+  assignment (the cursor is shared) and reopening. For a strong cursor, a static `OPEN FOR` query
+  must match the count and assignability of the RETURN record fields (PLS-00382), and a dynamic
+  `OPEN FOR` is PLS-00455; a RETURN type which is not a record or not declared is PLS-00362 or
+  PLS-00201. A weak cursor variable fits any cursor type, a strong one only its own type
+  (PLS-00382 in an assignment, PLS-00306 as a parameter, PLS-00382 in a RETURN). A FOR loop over
+  a cursor variable uses the strong cursor's row type, or an explicit iterand type (record or
+  scalar); a weak cursor variable without a type is PLS-00859, the cursor variable stays open
+  after the loop, and ROWTYPE_MISMATCH (ORA-06504) is not caught by an exception handler
+  (measured).
+- BULK COLLECT: `FETCH` into collections fills each with the column values and replaces its
+  elements, with `LIMIT n` (a number greater than zero; PLS-00438 for an invalid LIMIT, PLS-00439
+  without BULK, runtime ORA-06502 for 0 or a negative number and ORA-06500 for a NULL variable);
+  `%ROWCOUNT` counts the rows fetched and `%FOUND` is true when LIMIT rows were fetched and false
+  when the cursor ended first or LIMIT was absent. A scalar target is PLS-00497 and an
+  associative array by VARCHAR2 key is PLS-00657. `EXECUTE IMMEDIATE ... BULK COLLECT INTO`
+  works as well; `OPEN FOR` a static query with BULK COLLECT or INTO is refused because Oracle
+  rejects it as SQL syntax (ORA-03049).
 - Dynamic SQL: `EXECUTE IMMEDIATE` with `INTO`, `USING [IN | OUT | IN OUT]`, `RETURNING INTO`,
-  and a dynamic PL/SQL block; `OPEN cv FOR` a dynamic string; a `SELECT` with no `INTO` never
-  runs. Repeated placeholder names are separate binds in a SQL statement and one bind in a PL/SQL
-  block. Missing or extra arguments are ORA-01008 and ORA-01006; an IN bind at an OUT position or
-  an OUT bind at an IN position is ORA-06536 or ORA-06537; OUT and IN OUT with `INTO` or with
-  `OPEN FOR` a string are PLS-00254. A dynamic DML with `RETURNING INTO` more than one row leaves
-  the first row in its target and raises TOO_MANY_ROWS, whose caught SQLERRM is that of DML
-  Returning.
+  `BULK COLLECT INTO`, and a dynamic PL/SQL block; `OPEN cv FOR` a dynamic string; a `SELECT`
+  with no `INTO` never runs. Repeated placeholder names are separate binds in a SQL statement and
+  one bind in a PL/SQL block. Missing or extra arguments are ORA-01008 and ORA-01006; an IN bind
+  at an OUT position or an OUT bind at an IN position is ORA-06536 or ORA-06537; OUT and IN OUT
+  with `INTO` or with `OPEN FOR` a string are PLS-00254. A dynamic DML with `RETURNING INTO` more
+  than one row leaves the first row in its target and raises TOO_MANY_ROWS, whose caught SQLERRM
+  is that of DML Returning.
 - With a database, cursors use real database cursors through `Sql::open`, `fetch`, `close`,
   `describe` and `execute_returning`; without one, the answers of the description give the rows
   of a query, and a dynamic statement is matched by its text and placeholders.
-- Refused still: strong `REF CURSOR ... RETURN`, `%ROWTYPE` and FETCH into records, BULK COLLECT,
-  FETCH BULK and OPEN FOR BULK, FORALL, the iterand type of a cursor variable in a FOR loop
-  (`FOR r IN cv` with a weak cursor variable is PLS-00859), and `OPEN cv FOR` a static query with
-  `USING` (which Oracle's SQL parser rejects).
+- Refused still: `%ROWTYPE` and FETCH into records (with the records of the interpreter), BULK
+  COLLECT into collections of records, `OPEN FOR` a static query with `USING` (Oracle rejects it
+  as ORA-03049), and other cursor expression forms.
 - Tests: `crates/cobaltite-plsql/tests/cases/cursors.toml`, checked against Oracle Database Free
   23.26.4, and `cursors_and_dynamic_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql).
 

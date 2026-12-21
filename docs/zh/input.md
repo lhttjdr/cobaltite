@@ -1048,13 +1048,14 @@ plsql = "interpreter"
 - 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](evidence.md#plsql-static-sql)）。
 - 仍然拒绝：WHERE CURRENT OF，以及数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量。
 
-游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
+游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：
 
-- 显式游标：带参数和默认值的 DECLARE、OPEN（位置参数和命名参数）、FETCH、CLOSE、`%ISOPEN`、`%FOUND`、`%NOTFOUND`、`%ROWCOUNT`，以及 `FOR r IN c` 循环。`FOR r IN (SELECT ...)` 或对游标的 FOR 循环为隐式记录描述列。
-- 游标变量：弱 `REF CURSOR` 类型和 `SYS_REFCURSOR`，`OPEN cv FOR` 静态查询或动态字符串 `[USING ...]`，同样的属性、赋值（游标共享）和重新打开。
-- 动态 SQL：`EXECUTE IMMEDIATE` 的 `INTO`、`USING [IN | OUT | IN OUT]`、`RETURNING INTO` 和动态 PL/SQL 块；`OPEN cv FOR` 动态字符串；没有 `INTO` 的 `SELECT` 不执行。重复的占位符名在 SQL 语句中是各自独立的绑定，在 PL/SQL 块中是一个绑定。缺少或多余参数是 ORA-01008 和 ORA-01006；IN 绑定在 OUT 位置或 OUT 绑定在 IN 位置是 ORA-06536 或 ORA-06537；带 `INTO` 或用 `OPEN FOR` 字符串时使用 OUT 或 IN OUT 是 PLS-00254。返回多行的动态 DML `RETURNING INTO` 把第一行放入目标后引发 TOO_MANY_ROWS，捕获时的 SQLERRM 是 DML Returning 的消息。
+- 显式游标：带参数和默认值的 DECLARE、OPEN（位置参数和命名参数）、FETCH（也包括 `FETCH c BULK COLLECT INTO collections [LIMIT n]`）、CLOSE、`%ISOPEN`、`%FOUND`、`%NOTFOUND`、`%ROWCOUNT`，以及 `FOR r IN c` 循环。`FOR r IN (SELECT ...)` 或对游标的 FOR 循环为隐式记录描述列。
+- 游标变量：弱 `REF CURSOR` 类型、`SYS_REFCURSOR` 和强 `REF CURSOR RETURN rowtype`；`OPEN cv FOR` 静态查询或动态字符串 `[USING ...]`，同样的属性、赋值（游标共享）和重新打开。对强游标，静态 `OPEN FOR` 查询的列数和可赋值性必须与 RETURN 记录的字段相符（PLS-00382），动态 `OPEN FOR` 是 PLS-00455；RETURN 类型不是记录或未声明是 PLS-00362 或 PLS-00201。弱游标变量可赋给任何游标类型，强游标只能赋给自身类型（赋值 PLS-00382、参数 PLS-00306、RETURN 中 PLS-00382）。对游标变量的 FOR 循环使用强游标的行类型，或显式的迭代类型（记录或标量）；没有类型的弱游标变量是 PLS-00859，循环结束后游标变量仍保持打开，ROWTYPE_MISMATCH（ORA-06504）不会被异常处理程序捕获（实测）。
+- BULK COLLECT：`FETCH` 到集合时把各列的值放入集合并替换原有元素，支持 `LIMIT n`（大于零的数；无效 LIMIT 是 PLS-00438，没有 BULK 是 PLS-00439，0 或负数是运行时 ORA-06502，NULL 变量是 ORA-06500）；`%ROWCOUNT` 统计已取的行数，`%FOUND` 在取满 LIMIT 行时为真，在游标提前结束或没有 LIMIT 时为假。标量目标是 PLS-00497，以 VARCHAR2 为键的关联数组是 PLS-00657。`EXECUTE IMMEDIATE ... BULK COLLECT INTO` 也可用；带 BULK COLLECT 或 INTO 的静态 `OPEN FOR` 查询被拒绝，因为 Oracle 把它作为 SQL 语法拒绝（ORA-03049）。
+- 动态 SQL：`EXECUTE IMMEDIATE` 的 `INTO`、`USING [IN | OUT | IN OUT]`、`RETURNING INTO`、`BULK COLLECT INTO` 和动态 PL/SQL 块；`OPEN cv FOR` 动态字符串；没有 `INTO` 的 `SELECT` 不执行。重复的占位符名在 SQL 语句中是各自独立的绑定，在 PL/SQL 块中是一个绑定。缺少或多余参数是 ORA-01008 和 ORA-01006；IN 绑定在 OUT 位置或 OUT 绑定在 IN 位置是 ORA-06536 或 ORA-06537；带 `INTO` 或用 `OPEN FOR` 字符串时使用 OUT 或 IN OUT 是 PLS-00254。返回多行的动态 DML `RETURNING INTO` 把第一行放入目标后引发 TOO_MANY_ROWS，捕获时的 SQLERRM 是 DML Returning 的消息。
 - 有数据库时，游标通过 `Sql::open`、`fetch`、`close`、`describe` 和 `execute_returning` 使用数据库的真实游标；没有数据库时，由描述的答案给出查询的行，动态语句按文本和占位符匹配。
-- 仍然拒绝：强 `REF CURSOR ... RETURN`、`%ROWTYPE` 和 FETCH 到记录、BULK COLLECT、FETCH BULK 和 OPEN FOR BULK、FORALL、FOR 循环中游标变量的迭代类型（弱游标变量的 `FOR r IN cv` 是 PLS-00859），以及带 `USING` 的静态 `OPEN cv FOR` 查询（Oracle 的 SQL 解析器拒绝它）。
+- 仍然拒绝：`%ROWTYPE` 和 FETCH 到记录（随解释器的记录支持）、BULK COLLECT 到记录集合、带 `USING` 的静态 `OPEN FOR` 查询（Oracle 以 ORA-03049 拒绝），以及其余游标表达式形式。
 - 测试：`crates/cobaltite-plsql/tests/cases/cursors.toml`，对照 Oracle Database Free 23.26.4 检查；以及 `cursors_and_dynamic_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）。
 
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
