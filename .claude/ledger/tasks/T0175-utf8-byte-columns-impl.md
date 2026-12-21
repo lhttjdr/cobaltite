@@ -7,16 +7,16 @@ size: M
 estimate_h: 1.2
 started: 2026-12-22 06:44
 finished: 2026-12-22 08:25
-actual_min: 44
+actual_min: 45
 progress: 100
-state: review
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0175-utf8-bytes
 branch: t0175-utf8-bytes
 depends: [T0169]
 claims: [crates/cobaltite-cobol/src/{util,program_area}.rs, crates/cobaltite-core dialect counts_bytes, apps/cobaltite-cli/src/format.rs, apps/cobaltite-cli/tests/{input,format}.rs, crates/cobaltite-parser/tests/issues.rs github_30, docs input.md formatter.md evidence.md compatibility.md]
 evidence: [SC28-3117-01 p. 648, SC28-3118-01 pp. 201/205, VC 12 en qEqyn_rdUHZxTI1S~ofKyA, HRLHLHINTR01U008, glossary UlZubuEfG3a7MzmmzMWEYg, cobc 3.2 measurements]
-commits: [f23c7bd61, 973ab5c0e]
-updated: 2026-12-22 08:25
+commits: [f23c7bd61, 973ab5c0e, a169e74c2]
+updated: 2026-12-22 08:30
 ---
 
 ## Brief
@@ -26,6 +26,7 @@ Implement the decision in tasks/done/T0172-utf8-byte-columns-mf-ibm.md (Result: 
 ## Time
 - 2026-12-22 06:44 → 07:20 runtime-engineer (36 min)
 - 2026-12-22 08:17 → 08:25 runtime-engineer (8 min)
+- 2026-12-22 08:29 → 08:30 runtime-engineer (1 min)
 
 ## Log
 - 2026-12-22 06:44 runtime-engineer: started; read T0172 Result + PM decision; worktree at c6207c2c0
@@ -36,6 +37,9 @@ Implement the decision in tasks/done/T0172-utf8-byte-columns-mf-ibm.md (Result: 
 - 2026-12-22 07:19 runtime-engineer: EC2 box died about 07:13 during the next run (manual_pages + rest of cli); user decided not to start a new one. Per coordinator: work left UNCOMMITTED in the worktree (only f23c7bd61 reference registration committed); ec2.md line removed. Progress 85% (code, tests, docs done; last verification and commit open).
 - LEFT TO RUN (then commit with trailer, state review): (1) `cargo check --locked --workspace --tests` (input.rs doc comment changed after round 2); (2) `cargo test --locked -p cobaltite-rules --test manual_pages` (docs cite SC28-3117-01 pp. 12/35/48/648, SC28-3118-01 pp. 201/205, SC27-8714-03 p. 353, qEqyn_rdUHZxTI1S~ofKyA, UlZubuEfG3a7MzmmzMWEYg, OBGYGeKWSP4ZyaeXvNcpBQ, HRLHLHINTR01U008; add test names if cited_pages_are_tested fails); (3) `cargo test --locked --no-fail-fast -p cobaltite-cli` all test binaries except golden/nist (only input/format/format_encoding run so far; other cli tests may hold UTF-8 fixed sources under MF/IBM/GC); golden full and NIST already green, NIST not needed again (coordinator).
 - 2026-12-22 08:25 runtime-engineer: new box: check --workspace --tests 0 warnings; rules manual_pages 2/2 (cited_pages_are_tested ok); cli all 25 binaries except golden/nist: 190 passed, 0 failed. Committed 973ab5c0e. target/tmp and release removed; ec2.md line removed. State review. Progress 100% (brief done).
+- 2026-12-22 08:28 reviewer: review of f23c7bd61+973ab5c0e (read-only, about 10 min). Code correct: every byte_encoding caller is gated by counts_bytes (format.rs:1165, util column_rule, program_area with_byte_columns), so no dialect/None and pure ASCII unchanged; edge tests present (6|7, 7|8, 72|73, D line, continued literal, comment line, VARIABLE, X'FF', copybook, check, github_30 MF/IBM/GC, formatter, LSP); LSP claim holds (offset_at uses position_in_line; area problems are text without a column; LSP has no area logic). FIX 1: compatibility.md (en/zh/ja) UTF-8 "IBM ✔" inflated: the IBM dialect is Enterprise COBOL z/OS 4.2-6.5 (dialect-versions.md:76, version table), whose sources are EBCDIC only (SC27-8714-03 p. 353, cited in input.md itself); SC28-3117-01 is COBOL for Linux on x86 1.2, not a version of the dialect -> ◐ with that reason (or add COBOL for Linux as an IBM version first). FIX 2: f23c7bd61 adds COBOL for Linux 1.2 manuals to reference/ without a row in the compatibility version tables (docs.md rule). Doubt (no fix asked): z/OS code transferred to UTF-8 counted in UTF-8 bytes, not EBCDIC bytes (é one byte in EBCDIC SBCS); PM-approved T0172 decision. Notes 1-5 already routed (T0176/T0177). Verdict: fix list (docs only, no code change).
+
+- 2026-12-22 08:30 runtime-engineer: review fixes: compatibility.md en/zh/ja UTF-8 cell IBM ◐ with reason (z/OS EBCDIC only, SC27-8714-03 p. 353; direct evidence SC28-3117-01 p. 648 is COBOL for Linux, not a dialect version); note under the version table: COBOL for Linux 1.2 manuals are supporting evidence only. manual_pages 2/2. Commit a169e74c2. State review.
 ## Result
 Done 2026-12-22 (review). Commits f23c7bd61, 973ab5c0e. Worktree C:/Users/lhttjdr/Workspace/koopa-rs-t0175-utf8-bytes, branch t0175-utf8-bytes.
 - Committed: f23c7bd61 reference registration of T0172 (README rows, SHA256SUMS; files copied from main, gitignored).
@@ -48,3 +52,4 @@ Done 2026-12-22 (review). Commits f23c7bd61, 973ab5c0e. Worktree C:/Users/lhttjd
 - T0175 → PM: (1) Pro*COBOL line rules (oracle.rs input_line_problems) are never applied to lines of copybooks or EXEC SQL INCLUDE members: compiler_directives.rs check_precompiler_line returns early on first.replaced(), which is set for every copybook token. Pro*COBOL does read INCLUDE members; a follow-up task should decide. So the copybook-name fix is reachable only for the main file today. (2) Pro*COBOL before 11.1 in UTF-8 still compares Koopa widths with bytes (oracle.rs:298 comment "in UTF-8 two for one of full width"), now stale for MF/IBM/GC hosts; refusal stays conservative. (3) Variable format: Cobaltite does not end the line at column 250 (cobc ignores text past byte 250), independent of UTF-8. (4) IBM: literals with multibyte characters cannot be continued (SC28-3117-01 p. 48) is not enforced. (5) Pro*COBOL on a non-byte host (ILE+PRO) now counts UTF-8 bytes too, following the existing rule for Shift_JIS; confirm.
 - From T0169 review 06:36 (tasks/done/T0169-…md): in a copybook, the Pro*COBOL refusal shown by `check` starts "line n:" without the copybook file name; fix it here (same code path).
 - 2026-12-22 PM: blocked: waiting for EC2. Decision on Note 5: ILE+Pro*COBOL counting UTF-8 bytes is right (Pro*COBOL counts bytes of the encoding, earlier user decision). Notes 1–2 → T0176, 3–4 → T0177.
+- 2026-12-22 PM: docs fix a169e74c2 checked against review 08:28 (IBM ◐ with reason; COBOL for Linux 1.2 listed as supporting evidence only) → ready-to-merge.

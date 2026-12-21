@@ -2,14 +2,14 @@
 id: T0122
 title: "MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests"
 owner: procobol-engineer
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 2.5
-actual_min: 37
-progress: 85
+actual_min: 47
+progress: 100
 started: 2026-12-22 03:43
-finished:
+finished: 2026-12-22 08:28
 worktree: ../koopa-rs-t0122-cobsql-impl
 branch: t0122-cobsql-impl
 depends: [T0070, T0123, T0119, T0167, T0169]
@@ -18,8 +18,8 @@ claims: [Pro*COBOL/COBSQL directive handling in crates/cobaltite-rules options, 
   - crates/cobaltite-interp/tests/sql/** or a cobsql test file
   - docs/{,zh/,ja/}compatibility.md: #cobsql-of-micro-focus
 evidence: []
-commits: [6d7c63965]
-updated: 2026-12-22 07:21
+commits: [6d7c63965, 3b9e86e69]
+updated: 2026-12-22 08:28
 ---
 
 ## Brief
@@ -31,7 +31,7 @@ Implement the plan approved after review in docs/todo.md (COBSQL paragraph, T007
 - 2026-12-22 06:44 → 07:09 procobol-engineer (25 min)
 - 2026-12-22 07:10 → 07:17 reviewer (7 min, review of 6d7c63965)
 - 2026-12-22 07:16 → 07:21 procobol-engineer (5 min, fix round written, not tested)
-- 2026-12-22 08:18 → (open) procobol-engineer
+- 2026-12-22 08:18 → 08:28 procobol-engineer (10 min)
 
 ## Log
 
@@ -44,6 +44,7 @@ Implement the plan approved after review in docs/todo.md (COBSQL paragraph, T007
 - 2026-12-22 07:09 procobol-engineer: (times of the three lines above corrected; first written with guessed times.) EC2: workspace check 0 warnings; rules+semantics+interp all ok; cli --test input 27/27; golden full 3/3 and nist 4/4 (release, no Skipped); manual_pages 2/2. Commit 6d7c63965. progress 100 (brief (a): 9 option tests + 2 interp tests + docs). state review.
 - 2026-12-22 07:17 reviewer: review 6d7c63965 → fix list. (1) Likely half-run hole: the new `'=' (parameter | _)` takes ONE token, and the tokenizer splits words at digits and `_` (cobaltite-core separation.rs word(): is_letter only), so `CSQLT=ORACLE8`, `CSQLT=ORA8`, `XAID=XAR1`, `END-C DECLARE_SECTION=YES` / `HOLD_CURSOR=YES`, `INAME=a.pco` leave tokens the set rule cannot take; %upto then fails the whole $SET → no mf/set node → line dropped as before → no COBSQL_NOT_YET, and with --sql oracle the program runs as plain Pro*COBOL. Interp test only uses ORA, SYBASE, XREF, MODE. Fix: value as `anything` (adjacent tokens), names with `_`, and refuse a $SET line the grammar cannot read instead of dropping it (source fix); interp tests for ORACLE8, ORA8, an `_` option, XAID=XAR1. (2) Doubt: ORA/ORA8 treated as valid though pbg1742952534367 lists only ORACLE, ORACLE8, SYBASE, INFORMIX-NEW (affects only the future CSQL-I-003 remark). (3) Doubt: GnuCOBOL `$SET X=1` now refused (was dropped); no test or cobc measurement. (4) Minor: LIST=x and WARNING=x accepted. Rest OK: END markers, ENDP, short and NO forms, last-wins, SYBASE/INFORMIX-NEW, XAID, CSTOP, == match the pages; precompiler options checked with OracleOptions::of + input_lines as session.rs and pro_cobol.rs do; plain Pro*COBOL untouched; docs en/zh/ja consistent, CJK spacing ok, todo keeps only open items, tables unchanged (still refused).
 - 2026-12-22 07:21 procobol-engineer: fix round written in the worktree, UNCOMMITTED (untested; box down, user chose not to start one). (1) Directives.kg set: own optionName with '_' and '-', value after '=' is `parameter | anything` (adjacent tokens), `( ... )*` plus `[unreadable: _+]` so a $SET is never dropped; the text goes to rules, which refuse what they do not understand. (2) cobsql.rs: only ORACLE/ORACLE8 are clean; ORA/ORA8 get wrong_type (CSQL-I-003) and still choose Oracle; docs note csqlt=ora of qfm. (3) cobc 3.2 measured locally: `$SET X=1` and `$SET CSQLT=ORA NOSEG` -> 'syntax error, unexpected =' with -std=default and -std=mf, nothing compiled -> GC refusal kept; test name_equals_value_in_set_of_gnucobol; evidence.md en/zh/ja. (4) LIST=x/WARNING=x refused (ysj). New interp tests: cobsql_values_of_more_tokens (ORACLE8, ORA8, DECLARE_SECTION/HOLD_CURSOR, XAID=XAR1, END_OF_FETCH), unreadable_set_is_refused, name_equals_value_in_set_of_gnucobol; rules tests updated. Docs: compatibility #cobsql en/zh/ja, evidence mf-cobsql en/zh/ja. TO RUN when the box is up: rules --test cobsql; interp --test cobsql; -p cobaltite-parser -p cobaltite-grammars; -p cobaltite-semantics; cli --test input; COBALTITE_GOLDEN=full release golden (grammar changed: the unreadable fallback may change how failed $SET lines in the corpus are reported); workspace check 0 warnings; manual_pages. No NIST. Then commit on top of 6d7c63965 and set review. progress 85 (fixes and tests written; testing and commit left).
+- 2026-12-22 08:28 procobol-engineer: EC2 run of the fix round. First run: parser --test reserved two_directives_on_one_line failed: with the unreadable fallback, `$SET ODOSLIDE $SET ADDRSV` became a directive and check_line (grammars/src/reserved.rs) missed the second `$`, because the indicator `$` is outside the directive tree. Fixed: skip leading sequence/blank tokens, take the indicator only if inside. Rerun: workspace check 0 warnings; parser, grammars, semantics, interp, rules all ok (rules cobsql 9/9, interp cobsql 5/5, manual_pages 2/2); cli input 27/27; golden full 3/3. Commit 3b9e86e69. progress 100, state review.
 
 ## Result
 Session 2 (2026-12-22 06:44-07:09, worktree koopa-rs-t0122-cobsql-impl, branch t0122-cobsql-impl): commit 6d7c63965.

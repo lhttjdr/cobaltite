@@ -8,7 +8,6 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0122 procobol-engineer since 2026-12-22 08:18: fix-round tests (rules, interp, parser, semantics, cli input, golden full, check)
 
 
 ## Log
@@ -132,3 +131,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 PM: new box i-01d8cb329526417eb (c7a.32xlarge Spot) up, approved by user for: T0174/T0175/T0122 tests + batch 196, then down.
 - 2026-12-22 08:24 T0174 used 12 (fix round: check 0 warnings x2, interp cics 59/cics_options 13/dli 14, cli compile 7 no Skipped, run output of 5 new programs; target/tmp and release removed; box left up for batch 196)
 - 2026-12-22 08:25 T0175 used 15 (check 0 warnings, manual_pages 2/2, cli 25 binaries 190/0; target/tmp and release removed; box left up for batch 196)
+- 2026-12-22 08:28 T0122 used 10 (fix round: rules/interp cobsql, parser, grammars, semantics, cli input, golden full release, check 0 warnings; target/tmp and release removed; box left up for batch 196)
+- 2026-12-22 08:30 T0175 used 3 (rules manual_pages 2/2; target/tmp and release removed)
