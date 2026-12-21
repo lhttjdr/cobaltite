@@ -425,17 +425,26 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 
 ## PL/SQL：Oracle Database Free 23.26 上表达式中的 SQL 函数
 
-对 PL/SQL 表达式中可用的字符函数、数值函数和与 NULL 相关的函数，解释器按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/functions.toml。
+对 PL/SQL 表达式中可用的字符函数、数值函数、与 NULL 相关的函数和正则表达式函数，解释器按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20 和 2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/functions.toml 和 sql_functions_more.toml。
 
 - **结果类型。** CHAR 参数得到 VARCHAR2，与 STANDARD 包的声明一致；但 COALESCE 和 NULLIF 原样返回参数：对 `C CHAR(5) := 'ab'`，`UPPER(C) = 'AB'` 和 `NVL(C, 'x') = 'ab'` 为 FALSE，`COALESCE(C, 'x') = 'ab'` 为 TRUE。
 - **位置和长度四舍五入：** `SUBSTR('hello', 1.7, 2.9)` 是 `ell`，`LPAD('ab', 2.9)` 是 ` ab`，`ROUND(2.567, 1.9)` 是 2.57。
 - **不需要的参数不做转换：** `NVL(1, 'x')` 和 `COALESCE(1, 'a')` 都是 1。
+- **REMAINDER 和 BITAND。** REMAINDER 是 n - m*ROUND(n/m)，商按远离零的方向四舍五入：`REMAINDER(11, 4)` 是 -1，`REMAINDER(11, 5)` 是 1，`REMAINDER(5.5, 2)` 是 -.5。在 PL/SQL 表达式中除数为零是 ORA-06502，不带详细信息（实测 `REMAINDER(11, 0)`），而不是 ORA-01476。BITAND 把参数向零截断，负数按二进制补码：`BITAND(1.9, 2)` 是 0，`BITAND(-1, 5)` 是 5，`BITAND(-1, -5)` 是 -5。
+- **ASCIISTR 和 UNISTR。** ASCIISTR 把 ASCII 以外的字符写成反斜杠加四个大写十六进制数字，对应它的 UTF-16 单元（`ASCIISTR('aé日')` 是 `a\00E9\65E5`）；UNISTR 读回它们，`\\` 是一个反斜杠。
+- **字节、字符、UTF-16 单元和码点。** 数据库字符集是 AL32UTF8，NCHAR 是 AL16UTF16：`LENGTHB('é日a')` 是 6，LENGTHC、LENGTH2 和 LENGTH4 是 3。SUBSTRB 和 INSTRB 按字节计，SUBSTRC 和 INSTRC 按字符，SUBSTR2 和 INSTR2 按 UTF-16 单元，SUBSTR4 和 INSTR4 按码点；位置和长度与其余函数一样四舍五入（`SUBSTR2('é日a', 2.9, 1.2)` 是 `a`）。
+- **REVERSE** 是 SQL 函数，但 Oracle Database Free 23.26.4 的 PL/SQL 编译器不认识它：PL/SQL 表达式中的 `REVERSE('abc')` 在名字处报 PLS-00201 "identifier 'REVERSE' must be declared"。
+- **只能用于 SQL 的函数。** DECODE、DUMP 以及 "SQL Functions in PL/SQL Expressions" 中列出的其他函数（BIN_TO_NUM、LNNVL、SYS_CONNECT_BY_PATH、WIDTH_BUCKET、COLLATION、NLS_COLLATION_ID、NLS_COLLATION_NAME）在函数名处报 PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only"，语句处报 "Statement ignored"。
+- **正则表达式函数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR 和 REGEXP_REPLACE。
+  - REGEXP_LIKE 在 PL/SQL 表达式中是 BOOLEAN；匹配采用最左优先，与 Oracle 一致（`REGEXP_SUBSTR('abc', 'b|bc')` 是 `b`）。接受匹配参数 i、c、n、m 和 x；其他字母或本引擎不接受的模式会被拒绝。
+  - 参数为 NULL 时结果为 NULL，但 REGEXP_REPLACE 的 NULL 模式返回源文本，NULL 替换删去匹配。位置或出现次数小于 1 是 ORA-01428 "Argument N is out of range."，在调用的行，带 Help 行；返回选项或子表达式超出范围也一样。
+  - `REGEXP_COUNT('banana', 'an')` 是 2；`REGEXP_INSTR('banana', 'an', 1, 2)` 是 4，返回选项为 1 时第一个匹配之后的位置是 4；`REGEXP_SUBSTR('banana', 'an.')` 是 `ana`；`REGEXP_REPLACE('banana', 'a(.)', '<\1>')` 是 `b<n><n>a`，REGEXP_REPLACE 的出现次数 0 替换全部。
 - **错误。**
   - 不带详细信息的 ORA-06502：出现次数为 0 的 `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数（日期函数见下一节）。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、指数不是整数的 `POWER`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（数学函数、NLS_*、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST、TO_CLOB 等；日期函数见下一节）。
 
 <a id="plsql-date-functions"></a>
 
@@ -568,12 +577,34 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 禁用时 GET_LINE 返回 NULL 和 1。
   - 数值、日期和间隔按各自的默认格式转为文本。
   - GET_LINE 取到 NUMBER 变量时转换该行（`' 12 '` 为 12；'x' 在调用所在行报 ORA-06502）。
+- **GET_LINES。** 它的 lines 参数是 DBMS_OUTPUT.CHARARR（TABLE OF VARCHAR2(32767) INDEX BY BINARY_INTEGER）或 SYS.DBMSOUTPUT_LINESARRAY（VARRAY(2147483647) OF VARCHAR2(32767)）。
+  - numlines 按远离零的方向四舍五入；0、负数或 NULL 什么也不取。取到的行放在集合的 1 到 m；实际少于要求时在 m+1 处补一个 NULL，数量正好时没有。集合替换原来的内容，numlines 得到 m。
+  - 禁用时 m 为 0，集合为空。numlines 为 0 或更小的 GET_LINES 不会让下一次 PUT 丢弃旧行，而 numlines 大于 0 的会。
+  - 其他类型的集合在调用处报 PLS-00306，字面量 numlines 在字面量处报 PLS-00363。
 - **编译错误**，均在调用处报 "Statement ignored"：
   - 参数个数不对或有 BOOLEAN：在名字处报 PLS-00306。
   - GET_LINE 的 OUT 参数给了字面量：在每个字面量处报 PLS-00363，所有错误之后只报一次 "Statement ignored"。
   - 包中没有的名字：PLS-00302；单独的包名：PLS-00221；把过程当作函数调用：PLS-00222，报最后一段名字。
   - 把变量当作函数调用也是 PLS-00222，因为变量遮蔽了同名函数。
-- **尚未实现，予以拒绝：** GET_LINES（其数组是集合）；以及包内部引发的错误（ORU-10027 buffer overflow、ORU-10028 line length overflow、行比变量长时的 ORA-06502），它们的 ORA-06512 行是 SYS.DBMS_OUTPUT 的行。
+- **包内部引发的错误**，ORA-06512 的 SYS.DBMS_OUTPUT 行在调用行之前：
+  - 缓冲区满：ORA-20000 "ORA-20000: ORU-10027: buffer overflow, limit of N bytes"，包行 32 和 145（PUT_LINE 后面再加 167）。
+  - 一行超过 32767 字节：ORA-20000 "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line"，行 32 和 139（PUT_LINE 后面再加 167）。
+  - GET_LINE 取到太短的变量：ORA-06502 "character string buffer too small"，行 222，带 Help 行。
+  - ORA-20000 没有 Help 行。
+
+<a id="plsql-dbms-random"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 DBMS_RANDOM
+
+解释器遵循 PTR 23 的 DBMS_RANDOM 一章。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/dbms_random.toml。手册固定的是范围和同一粒种子重复同一序列，而不是具体数值；这里的生成器是会话中的 SplitMix64。
+
+- **VALUE** 返回 [0, 1) 中的 NUMBER，可写作 `DBMS_RANDOM.VALUE` 或 `VALUE()`。`VALUE(low, high)` 返回 [low, high) 中的数，low 大于 high 时也一样（交换上下界）；`VALUE(5, 5)` 是 5；数字文本会转换（`VALUE('1', '2')`）；上下界有 NULL 时得到 NULL。**NORMAL** 返回标准正态分布的 NUMBER，**RANDOM** 返回 [-2^31, 2^31) 中的 BINARY_INTEGER。
+- **STRING(opt, len)** 返回 len 个字符的字符串，len 按远离零的方向四舍五入；0 或负数得到 NULL，超过 4000 得到 4000 个字符。
+  - 选项是不分大小写的 CHAR：u 或 U 为 A-Z（未知选项或 NULL 也默认如此），l 或 L 为 a-z，a 或 A 为 A-Z 和 a-z，x 或 X 为 0-9 和 A-Z，p 或 P 为 32 到 126 的可打印 ASCII。数字按文本处理（1 走默认）。
+  - 长度为 NULL 是 SYS.DBMS_RANDOM 第 211 行的 ORA-06502 "PL/SQL: value or conversion error"，后面是调用行和 Help 行；长度文本不是数字是在调用处的 ORA-06502 "character to number conversion error"。
+- **SEED** 有两个重载：数字和至多 2000 字节的文本。同一粒种子得到同一序列；`SEED(1.5)` 是 `SEED(2)`（四舍五入）；文本按字符播种。超过 2000 字节的文本是 SYS.DBMS_RANDOM 第 26 行的 ORA-06502 "character string buffer too small"。`INITIALIZE(n)` 播种并与 `SEED(n)` 得到相同序列；`TERMINATE` 之后生成器在下次调用时自行初始化。
+- **编译错误**，均在调用处报 "Statement ignored"：参数个数或类型不对在名字处报 PLS-00306（只有一个参数的 VALUE、NORMAL(1)、RANDOM(1)、STRING(TRUE, 2)、SEED(TRUE)、TERMINATE(1)）；`SEED(NULL)` 两个重载都匹配，在名字处报 PLS-00307；把 SEED 当函数调用在名字处报 PLS-00222；DBMS_RANDOM 没有的名字在组件处报 PLS-00302。作为语句调用时，VALUE 报 PLS-00306，NORMAL、RANDOM 和 STRING 以其名字报 PLS-00221。表达式中不加括号时，VALUE、NORMAL 和 RANDOM 是它们的值，STRING 在 STRING 处报 PLS-00306，SEED 在 SEED 处报 PLS-00306。
+- **尚未实现，予以拒绝：** UTL_RAW 和 DBMS_LOB（它们的值是 RAW 和 LOB 类型，块里还没有；DBMS_LOB 还需要数据库），以及其他包。
 
 ## PL/SQL：Oracle Database Free 23.26 上的记录与集合
 

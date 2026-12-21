@@ -429,17 +429,26 @@ The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the di
 
 ## PL/SQL: functions of SQL in expressions on Oracle Database Free 23.26
 
-The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric and NULL-related functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml.
+The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric, NULL-related and regular expression functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20 and 2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml and sql_functions_more.toml.
 
 - **Result types.** A CHAR argument gives a VARCHAR2, as the package STANDARD declares them, but COALESCE and NULLIF give the argument as it is: for `C CHAR(5) := 'ab'`, `UPPER(C) = 'AB'` and `NVL(C, 'x') = 'ab'` are FALSE, `COALESCE(C, 'x') = 'ab'` is TRUE.
 - **Positions and lengths are rounded:** `SUBSTR('hello', 1.7, 2.9)` is `ell`, `LPAD('ab', 2.9)` is ` ab`, `ROUND(2.567, 1.9)` is 2.57.
 - **Arguments which are not needed are not converted:** `NVL(1, 'x')` and `COALESCE(1, 'a')` are 1.
+- **REMAINDER and BITAND.** REMAINDER is n - m*ROUND(n/m), with the quotient rounded half away from zero: `REMAINDER(11, 4)` is -1, `REMAINDER(11, 5)` is 1, `REMAINDER(5.5, 2)` is -.5. In a PL/SQL expression a divisor of zero is ORA-06502 without a detail (measured: `REMAINDER(11, 0)`), not ORA-01476. BITAND cuts its arguments toward zero and takes negative ones as two's complement: `BITAND(1.9, 2)` is 0, `BITAND(-1, 5)` is 5, `BITAND(-1, -5)` is -5.
+- **ASCIISTR and UNISTR.** ASCIISTR writes each character outside ASCII as a backslash and four upper-case hexadecimal digits for its UTF-16 units (`ASCIISTR('aé日')` is `a\00E9\65E5`); UNISTR reads them back, and `\\` is one backslash.
+- **Bytes, characters, UTF-16 units and code points.** The database character set is AL32UTF8 and NCHAR is AL16UTF16: `LENGTHB('é日a')` is 6, and LENGTHC, LENGTH2 and LENGTH4 are 3. SUBSTRB and INSTRB count bytes, SUBSTRC and INSTRC characters, SUBSTR2 and INSTR2 UTF-16 units, SUBSTR4 and INSTR4 code points; positions and lengths are rounded as the others (`SUBSTR2('é日a', 2.9, 1.2)` is `a`).
+- **REVERSE** is a function of SQL, but the PL/SQL compiler of Oracle Database Free 23.26.4 does not know it: `REVERSE('abc')` in a PL/SQL expression is PLS-00201 "identifier 'REVERSE' must be declared" at its name.
+- **Functions of SQL only.** DECODE, DUMP and the others named in "SQL Functions in PL/SQL Expressions" (BIN_TO_NUM, LNNVL, SYS_CONNECT_BY_PATH, WIDTH_BUCKET, COLLATION, NLS_COLLATION_ID, NLS_COLLATION_NAME) are PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only" at the name of the function, with "Statement ignored" at the statement.
+- **Regular expression functions** (SQL Language Reference 23, ch. 7, "Regular Expression Functions"): REGEXP_LIKE, REGEXP_COUNT, REGEXP_INSTR, REGEXP_SUBSTR and REGEXP_REPLACE.
+  - REGEXP_LIKE is a BOOLEAN in a PL/SQL expression; a match is leftmost-first, as Oracle's (`REGEXP_SUBSTR('abc', 'b|bc')` is `b`). The match parameters i, c, n, m and x are taken; another letter, or a pattern the engine here does not take, is refused.
+  - A NULL argument gives NULL, except that a NULL pattern to REGEXP_REPLACE gives the source and a NULL replacement removes the match. A position or an occurrence below 1 is ORA-01428 "Argument N is out of range." at the line of the call, with its Help line; a return option or subexpression out of range is the same.
+  - `REGEXP_COUNT('banana', 'an')` is 2; `REGEXP_INSTR('banana', 'an', 1, 2)` is 4, and with return option 1 the position after the first match is 4; `REGEXP_SUBSTR('banana', 'an.')` is `ana`; `REGEXP_REPLACE('banana', 'a(.)', '<\1>')` is `b<n><n>a`, and occurrence 0 in REGEXP_REPLACE replaces all.
 - **Errors.**
   - ORA-06502 without a detail: `INSTR` with an occurrence of 0, `CHR(-1)`, `POWER(0, -1)`.
   - ORA-06502 "character to number conversion error" for a text which is no number where a number is wanted.
   - ORA-06502 "character string buffer too small" for a result longer than 32767 bytes.
   - PLS-00306 at the name of the function, with "Statement ignored", for a wrong number of arguments or a BOOLEAN argument, also `COALESCE` with one argument.
-- **Not done yet, and refused:** `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions (the functions of dates are in the next section).
+- **Not done yet, and refused:** `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII in UPPER, LOWER, INITCAP, ASCII and the date functions, a SUBSTRB which would take only some bytes of a character, and the other functions of chapter 7 (the math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, TO_CLOB and the like; the functions of dates are in the next section).
 
 <a id="plsql-date-functions"></a>
 
@@ -589,12 +598,34 @@ The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types
   - Disabled, GET_LINE gives NULL and 1.
   - Numbers, dates and intervals are put as text by their default formats.
   - GET_LINE into a NUMBER converts the line (`' 12 '` is 12; 'x' is ORA-06502 at the line of the call).
+- **GET_LINES.** Its lines argument is DBMS_OUTPUT.CHARARR (TABLE OF VARCHAR2(32767) INDEX BY BINARY_INTEGER) or SYS.DBMSOUTPUT_LINESARRAY (VARRAY(2147483647) OF VARCHAR2(32767)).
+  - numlines is rounded half away from zero; 0, a negative or NULL get nothing. The lines got are 1 to m of the collection; when fewer were there than asked, a NULL follows them at m+1, and when as many were there as asked there is none. The collection replaces the old one, and numlines gets m.
+  - Disabled, m is 0 and the collection is empty. A GET_LINES with numlines 0 or less does not make the next PUT discard the older lines, as one with numlines more than 0 does.
+  - A collection of another type is PLS-00306 at the call, and a literal numlines PLS-00363 at the literal.
 - **Errors of the compilation**, each with "Statement ignored" at the call:
   - PLS-00306 at the name, for a wrong number of arguments or a BOOLEAN.
   - PLS-00363 at each literal for an OUT parameter of GET_LINE, with one "Statement ignored" after all of them.
   - PLS-00302 at a name which the package does not have; PLS-00221 for the package alone; PLS-00222 with the last name for a procedure called as a function.
   - A variable called as a function is also PLS-00222, as the variable hides the function of its name.
-- **Not done yet, and refused:** GET_LINES, whose arrays are collections; and the errors raised inside the package (ORU-10027 buffer overflow, ORU-10028 line length overflow, ORA-06502 for a line longer than its variable), whose ORA-06512 lines are those of SYS.DBMS_OUTPUT.
+- **Errors raised inside the package**, with the ORA-06512 lines of SYS.DBMS_OUTPUT before that of the call:
+  - The buffer full is ORA-20000 "ORA-20000: ORU-10027: buffer overflow, limit of N bytes", with package lines 32 and 145 (and 167 after them for PUT_LINE).
+  - A line of more than 32767 bytes is ORA-20000 "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line", with lines 32 and 139 (and 167 after them for PUT_LINE).
+  - GET_LINE into a variable too short is ORA-06502 "character string buffer too small" with line 222 and the Help line.
+  - ORA-20000 has no Help line.
+
+<a id="plsql-dbms-random"></a>
+
+## PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26
+
+The interpreter follows the chapter DBMS_RANDOM of the PTR 23. Where the chapter is silent or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-21. The cases are in crates/cobaltite-plsql/tests/cases/dbms_random.toml. The manual fixes the ranges and that a seed repeats a sequence, not the values; the generator here is SplitMix64, kept in the session.
+
+- **VALUE** gives a NUMBER in [0, 1), as `DBMS_RANDOM.VALUE` or `VALUE()`. `VALUE(low, high)` gives a number in [low, high), also when low is greater than high (the bounds are swapped); `VALUE(5, 5)` is 5; a numeric text is converted (`VALUE('1', '2')`); a NULL bound gives NULL. **NORMAL** gives a NUMBER of the standard normal distribution, and **RANDOM** a BINARY_INTEGER in [-2^31, 2^31).
+- **STRING(opt, len)** gives a string of len characters, with len rounded half away from zero; 0 or a negative gives NULL, and more than 4000 gives 4000 characters.
+  - The option is a CHAR in any case: u or U A-Z (also the default for an unknown option or NULL), l or L a-z, a or A A-Z and a-z, x or X 0-9 and A-Z, p or P printable ASCII from 32 to 126. A number is taken as text (1 is the default).
+  - A NULL length is ORA-06502 "PL/SQL: value or conversion error" inside SYS.DBMS_RANDOM at line 211, with the line of the call and the Help line after it; a text length which is no number is ORA-06502 "character to number conversion error" at the call.
+- **SEED** has two overloads, a number and a text of at most 2000 bytes. The same seed gives the same sequence; `SEED(1.5)` is `SEED(2)` (rounded); a text seeds by its characters. A text longer than 2000 bytes is ORA-06502 "character string buffer too small" inside SYS.DBMS_RANDOM at line 26. `INITIALIZE(n)` seeds and gives the same sequence as `SEED(n)`; `TERMINATE` leaves a generator which initializes itself again on the next call.
+- **Compilation errors**, each with "Statement ignored" at the call: PLS-00306 at the name for a wrong number or type of arguments (VALUE with one argument, NORMAL(1), RANDOM(1), STRING(TRUE, 2), SEED(TRUE), TERMINATE(1)); PLS-00307 at the name for `SEED(NULL)`, which both overloads take; PLS-00222 at the name for SEED called as a function; PLS-00302 at the component for a name DBMS_RANDOM does not have. Called as a statement, VALUE is PLS-00306 and NORMAL, RANDOM and STRING are PLS-00221 with their name. Without parentheses in an expression, VALUE, NORMAL and RANDOM are their value, STRING is PLS-00306 at STRING, and SEED is PLS-00306 at SEED.
+- **Not done yet, and refused:** UTL_RAW and DBMS_LOB (their values are RAW and LOB types, which a block does not have yet; DBMS_LOB also needs the database), and the other packages.
 
 ## PL/SQL: records and collections on Oracle Database Free 23.26
 
