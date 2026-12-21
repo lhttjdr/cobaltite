@@ -190,7 +190,7 @@ EC2 のビルド マシン（c7a.32xlarge）のデバッグ ビルド、単位�
 | バッチの `org.jacoco.cli report` | 0.41 から 0.43 |
 | バッチの `coverage jacoco` | 0.67 から 0.68 |
 | `analyze`（全体：24 ユニット、3499 行） | 0.54 から 0.56 |
-| `analyze --base`（前のフェーズからの上位レイヤー） | 0.54 から 0.55 |
+| `analyze --base`（前のフェーズの完全な解析を基準に測定） | 0.54 から 0.55 |
 | `analyze --level control` | 0.55 |
 | `analyze --level summary` | 0.53 から 0.55 |
 | `analyze --program`（1 プログラム） | 0.52 から 0.56 |

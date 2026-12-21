@@ -216,7 +216,7 @@ reads the binary from disk.
 | `org.jacoco.cli report` of the batch | 0.41 to 0.43 |
 | `coverage jacoco` of the batch | 0.67 to 0.68 |
 | `analyze` (the whole project: 24 units, 3499 lines) | 0.54 to 0.56 |
-| `analyze --base` (the upper layer from the previous phase) | 0.54 to 0.55 |
+| `analyze --base` (measured from the previous phase's full analysis) | 0.54 to 0.55 |
 | `analyze --level control` | 0.55 |
 | `analyze --level summary` | 0.53 to 0.55 |
 | `analyze --program` (one program) | 0.52 to 0.56 |

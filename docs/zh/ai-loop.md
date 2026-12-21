@@ -168,7 +168,7 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 | 批处理的 `org.jacoco.cli report` | 0.41 到 0.43 |
 | 批处理的 `coverage jacoco` | 0.67 到 0.68 |
 | `analyze`（全量：24 个单元，3499 行） | 0.54 到 0.56 |
-| `analyze --base`（相对上一阶段的上层） | 0.54 到 0.55 |
+| `analyze --base`（以上一阶段的完整分析为基准） | 0.54 到 0.55 |
 | `analyze --level control` | 0.55 |
 | `analyze --level summary` | 0.53 到 0.55 |
 | `analyze --program`（一个程序） | 0.52 到 0.56 |
