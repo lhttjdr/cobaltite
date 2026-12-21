@@ -68,6 +68,50 @@ pub enum Declaration {
     /// A RECORD type or a collection type (LR 23, ch. 14, "Record Variable Declaration",
     /// "Collection Variable Declaration").
     Type { name: Name, definition: TypeDefinition },
+    /// A PROCEDURE or FUNCTION of the block (LR 23, ch. 8, "Subprograms").
+    Subprogram(Subprogram),
+}
+
+/// A PROCEDURE or FUNCTION of the declarative part of a block, with its body, or a forward
+/// declaration (LR 23, ch. 8, "Subprogram Declaration"; "Forward Declaration").
+#[derive(Clone, Debug, PartialEq)]
+pub struct Subprogram {
+    pub kind: SubprogramKind,
+    pub name: Name,
+    pub parameters: Vec<Parameter>,
+    /// The type after RETURN, for a FUNCTION.
+    pub return_type: Option<DataType>,
+    /// The declarations of its block: variables, types, exceptions and subprograms of its own.
+    pub declarations: Vec<Declaration>,
+    pub body: Vec<Statement>,
+    pub handlers: Vec<Handler>,
+    /// Where PROCEDURE or FUNCTION is.
+    pub at: Pos,
+    /// A forward declaration, which ends with `;` and has no body yet.
+    pub forward: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SubprogramKind {
+    Procedure,
+    Function,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParameterMode {
+    In,
+    Out,
+    InOut,
+}
+
+/// One parameter: its name, its mode (IN when none is written), its type, and its default value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Parameter {
+    pub name: Name,
+    pub mode: ParameterMode,
+    pub data_type: DataType,
+    pub value: Option<Expr>,
+    pub at: Pos,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,6 +179,8 @@ pub enum StatementKind {
     Method(Expr),
     /// A statement of static SQL (LR 23, ch. 7, "Static SQL").
     Sql(SqlStatement),
+    /// RETURN [expression] (LR 23, "RETURN Statement").
+    Return(Option<Expr>),
 }
 
 /// The statements of static SQL which a block may have (LR 23, 7.1.1, "Statements"): SELECT
