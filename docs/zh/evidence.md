@@ -453,7 +453,22 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（TO_CLOB 等；NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ 函数、EXTRACT、国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
+- **尚未实现，予以拒绝：** 第 7 章的其他函数（TO_CLOB 等；NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ 函数、EXTRACT、国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
+
+<a id="plsql-other-characters"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上函数中 ASCII 以外的字符
+
+解释器按 SQL Language Reference 23 第 7 章实现 UPPER、LOWER、INITCAP、ASCII、CHR、SUBSTRB、NEXT_DAY 以及日期 ROUND 和 TRUNC 的格式。数据库字符集是 AL32UTF8，NCHAR 是 AL16UTF16；手册没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/character_sets.toml；大小写表由 crates/cobaltite-plsql/measure/case_map.sql 和 case_map.js 生成。
+
+- **UPPER、LOWER、INITCAP 的大小写是 Oracle 的，不是 Unicode 或 Rust 的。** 在 PL/SQL 中对 U+0001 到 U+10FFFF 除代理项的每个码点以 VARCHAR2 和 NVARCHAR2 实测（src/case_map.rs）。一个字符变成一个字符，从不变多（`UPPER('ß')` 是 `ß`，`UPPER('ǆ')` 是 `Ǆ`）。表与 Unicode 的简单大小写约有 100 个码点不同：Oracle 把 Unicode 17 的字母如 U+16EA0（到 U+16EB8）和 U+1F80（到 U+1F88）映射为大写，不映射 U+019B、U+023A、U+023E、U+023F、U+0240、U+0250 至 0252、U+025C、U+0261、U+0264 至 0266、U+026A 至 026C、U+0271、U+027D、U+0282、U+0287、U+029D、U+029E。`LOWER('İ')` 是 `i`，`UPPER('ı')` 是 `I`。
+- **数据库字符集不做使字符在 AL32UTF8 中变长的大小写转换。** NVARCHAR2 有 1505 个大写映射和 1488 个小写映射；VARCHAR2 相同，只是不含把两字节字符变成三字节的映射（`LOWER('Ⱥ')` 是 `Ⱥ`，NVARCHAR2 得 `ⱥ`；`UPPER('ɐ')` 是 `ɐ`，NVARCHAR2 得 `Ɐ`）。变成更短字符的映射两者都做（`UPPER('ⱥ')` 是 `Ⱥ`）。结果采用与参数相同的字符集。
+- **INITCAP 的单词**首字符大写，其余小写；单词是字符集中单词字符的连续段。AL32UTF8 有 234 个范围，AL16UTF16 有 229 个：Unicode 中有大小写的字母和数字，不含 CJK 表意文字（`INITCAP('éCOLE 日本a ǆX')` 是 `École 日本A Ǆx`）。U+0380 至 U+0382 在 NVARCHAR2 中改变大小写，在 VARCHAR2 中不变。
+- **ASCII** 对字符给出它在 AL32UTF8 中的字节数，首字节最高（`ASCII('é')` 是 50089，`ASCII('😀')` 是 4036991104）；NVARCHAR2 中给出它的 UTF-16 单元数（`ASCII(N'é')` 是 233，`ASCII(N'😀')` 是 3627933184）。
+- **127 以上的 CHR** 是 AL32UTF8 中该数的字节，首字节最高：`CHR(50089)` 是 `é`，`CHR(14844588)` 是 `€`，`CHR(4036991104)` 是 `😀`。数向零截断（`CHR(127.6)` 是 7F）。超过 4294967295 或小于 0 是 ORA-06502；在字符中间结束的字节（`CHR(57986)` 即 C2A9 截为两字节）是 ORA-29275 "partial multibyte character"。不是 UTF-8 字符的字节（`CHR(128)` 是 80，`CHR(49729)` 是 C241）Oracle 原样保留，这里的文本无法保存：拒绝。
+- **切到字符中间的 SUBSTRB** 为取到的部分中每个半个字符的字节给出一个空格；当取到的部分从文本开头三个字节内的某个字符开始，空格延伸到该字符末尾，超过长度（`SUBSTRB('é日a', 4, 1)` 是一个空格，`SUBSTRB('日', 2, 1)` 两个，`SUBSTRB('a😀', 3, 1)` 三个，`SUBSTRB('é日a', 1, 3)` 是 `é `）。实测了 1581 个位置和长度，src/functions.rs 的模型全部符合。
+- **NCHAR 或 NVARCHAR2 的 SUBSTRB** 按 AL16UTF16 的字节计，取完整的两个字节单元：`SUBSTRB(N'é日a', 2, 3)` 是 `日`，`SUBSTRB(N'é日a', 2, 2)` 是 NULL。实测了 1314 个位置和长度。U+FFFF 以上字符的一半（Oracle 单独保留）被拒绝。
+- **NEXT_DAY** 按 LOWER 的大小写读星期：`'frİ'` 是星期五，`'frı'` 是 ORA-01846，虽然 UPPER 把 ı 变成 I；`'FRIé'` 和 `'SUNDAY日'` 可用，前三个字母就够。日期 ROUND 或 TRUNC 的格式中只要有 ASCII 以外的字符就是 ORA-01821 "date format not recognized"，即使它的 UPPER 是 ASCII（`'ıw'`、`'MMé'`）。
 
 <a id="plsql-national-functions"></a>
 

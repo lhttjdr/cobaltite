@@ -10,6 +10,7 @@
 
 use regex::{Regex, RegexBuilder};
 
+use crate::case_map;
 use crate::math;
 
 use super::*;
@@ -496,10 +497,23 @@ impl Machine<'_> {
                 in_range(DateTime::new(y, m, days_in_month(y, m), d.nanos))
             }
             "MONTHS_BETWEEN" => months_between(date(&v[0], at)?, date(&v[1], at)?),
-            "NEXT_DAY" => next_day(date(&v[0], at)?, &text(&v[1], at)?, at),
-            "UPPER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_uppercase(), at),
-            "LOWER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_lowercase(), at),
-            "INITCAP" => text_result(initcap(&ascii(&text(&v[0], at)?)?), at),
+            "NEXT_DAY" => next_day(date(&v[0], at)?, &text(&v[1], at)?, v[1].national(), at),
+            // By the case of Oracle's character sets (crate::case_map); the result is of the
+            // character set of the argument (SQL Language Reference 23, UPPER, LOWER, INITCAP).
+            "UPPER" | "LOWER" | "INITCAP" => {
+                let s = text(&v[0], at)?;
+                let national = v[0].national();
+                let out = match f {
+                    "UPPER" => case_map::upper_text(&s, national),
+                    "LOWER" => case_map::lower_text(&s, national),
+                    _ => case_map::initcap(&s, national),
+                };
+                if national {
+                    national_text_result(out, at)
+                } else {
+                    text_result(out, at)
+                }
+            }
             "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" => {
                 if v[0].is_null_like() {
                     return Ok(Value::Null);
@@ -649,18 +663,11 @@ impl Machine<'_> {
                     .collect();
                 text_result(translated, at)
             }
-            "CHR" => {
-                let n = integer(&v[0], at)?;
-                match n {
-                    // Measured: CHR(-1) is ORA-06502.
-                    _ if n < 0 => Err(value_error(None, at)),
-                    0..=127 => text_result(char::from(n as u8).to_string(), at),
-                    _ => Err(not_yet("CHR of a code above 127, which is a character of the character set of the database")),
-                }
-            }
+            "CHR" => chr(&number(&v[0], at)?, at),
             "ASCII" => {
                 let s = text(&v[0], at)?;
-                Ok(count(ascii(&s)?.bytes().next().map_or(0, usize::from)))
+                let code = s.chars().next().map_or(0, |c| ascii_code(c, v[0].national()));
+                Ok(Value::Number(Number::parse(&code.to_string()).expect("a whole number is a NUMBER")))
             }
             "ABS" | "SIGN" | "CEIL" | "FLOOR" => {
                 let n = number(&v[0], at)?;
@@ -791,11 +798,8 @@ impl Machine<'_> {
                 let position = integer(&v[1], at)?;
                 let length = v.get(2).map(|x| integer(x, at)).transpose()?;
                 let out = match f {
-                    "SUBSTRB" => {
-                        let units: Vec<u8> = s.bytes().collect();
-                        let out = substr_units(&units, position, length);
-                        String::from_utf8(out).map_err(|_| not_yet("SUBSTRB which cuts a character, whose bytes are no valid text of AL32UTF8"))?
-                    }
+                    "SUBSTRB" if v[0].national() => return national_text_result(national_substrb(&s, position, length)?, at),
+                    "SUBSTRB" => substrb(&s, position, length),
                     "SUBSTR2" => {
                         let units: Vec<u16> = s.encode_utf16().collect();
                         let out = substr_units(&units, position, length);
@@ -1408,14 +1412,97 @@ fn text(v: &Value, at: Pos) -> Done<String> {
     as_text(v, at)
 }
 
-/// A text which is ASCII, or what is refused: the case of other characters is that of the character
-/// set and the NLS settings of the database.
-fn ascii(s: &str) -> Done<&str> {
-    if s.is_ascii() {
-        Ok(s)
+/// ASCII of a character: the number of its bytes in the character set, the first the highest, as
+/// AL32UTF8 has them, or in AL16UTF16, where a character beyond U+FFFF is its two surrogates
+/// (SQL Language Reference 23, ASCII; measured: 'é' is 50089, '😀' 4036991104, N'é' 233, N'😀'
+/// 3627933184).
+fn ascii_code(c: char, national: bool) -> i64 {
+    if national {
+        let mut units = [0u16; 2];
+        c.encode_utf16(&mut units).iter().fold(0, |n, &u| n << 16 | i64::from(u))
     } else {
-        Err(not_yet("characters other than ASCII"))
+        let mut bytes = [0u8; 4];
+        c.encode_utf8(&mut bytes).bytes().fold(0, |n, b| n << 8 | i64::from(b))
     }
+}
+
+/// CHR of a number in the database character set, AL32UTF8: its bytes, the first the highest,
+/// none of them 0 before the first which is not (SQL Language Reference 23, CHR). Measured on
+/// Oracle Free 23.26.4: the number is truncated (127.6 is 7F); one beyond 4294967295 or below 0
+/// is ORA-06502; bytes which end in the middle of a character (C2, E282, 41C2) are ORA-29275.
+/// Bytes which are no character of UTF-8 (80, C241, F4908080) Oracle keeps as they are, which a
+/// text here cannot hold: those are refused.
+fn chr(n: &Number, at: Pos) -> Done<Value> {
+    let n = truncated(n, 0, at)?;
+    if n.is_negative() {
+        return Err(value_error(None, at));
+    }
+    let code = n.as_integer().and_then(|i| u32::try_from(i).ok()).ok_or_else(|| value_error(None, at))?;
+    let bytes: Vec<u8> = code.to_be_bytes().into_iter().skip_while(|&x| x == 0).collect();
+    let bytes = if bytes.is_empty() { vec![0] } else { bytes };
+    match String::from_utf8(bytes) {
+        Ok(s) => text_result(s, at),
+        Err(e) if e.utf8_error().error_len().is_none() => Err(raised(29275, "ORA-29275: partial multibyte character", at)),
+        Err(_) => Err(not_yet("CHR of bytes which are no character of AL32UTF8, which Oracle keeps and a text here cannot hold")),
+    }
+}
+
+/// The bytes from `position` (from 1; 0 is 1, a negative one counts from the end), of `length`
+/// or to the end, as SUBSTR counts them: None if there are none.
+fn byte_window(n: usize, position: i64, length: Option<i64>) -> Option<(usize, usize)> {
+    let n = n as i64;
+    let start = match position {
+        0 => 0,
+        p if p > 0 => p - 1,
+        p => n + p,
+    };
+    if start < 0 || start >= n || length.is_some_and(|l| l < 1) {
+        return None;
+    }
+    let end = length.map_or(n, |l| (start + l).min(n));
+    Some((start as usize, end as usize))
+}
+
+/// SUBSTRB in AL32UTF8 (SQL Language Reference 23, SUBSTR: "Floating-point numbers passed as
+/// arguments to SUBSTR are automatically converted to integers"; the manual tells nothing of a
+/// part of a character). Measured on Oracle Free 23.26.4 on 1581 positions and lengths: each byte
+/// of a character which is not whole in the bytes taken is a space; but when they begin in a
+/// character at one of the first three bytes of the text, the spaces go to the end of that
+/// character, beyond the length (SUBSTRB('日', 2, 1) is two spaces, SUBSTRB('a😀', 3, 1) three,
+/// SUBSTRB('é日a', 4, 1) one).
+fn substrb(s: &str, position: i64, length: Option<i64>) -> String {
+    let Some((start, mut end)) = byte_window(s.len(), position, length) else {
+        return String::new();
+    };
+    if start < 3 && !s.is_char_boundary(start) {
+        end = end.max((start..=s.len()).find(|&i| s.is_char_boundary(i)).unwrap_or(s.len()));
+    }
+    let mut out = String::new();
+    for (i, c) in s.char_indices() {
+        let (lo, hi) = (i.max(start), (i + c.len_utf8()).min(end));
+        if lo >= hi {
+            continue;
+        }
+        if lo == i && hi == i + c.len_utf8() {
+            out.push(c);
+        } else {
+            out.extend(std::iter::repeat_n(' ', hi - lo));
+        }
+    }
+    out
+}
+
+/// SUBSTRB of NCHAR or NVARCHAR2, in AL16UTF16: the units of two bytes which are whole in the bytes
+/// taken; the bytes of a unit cut are left out (measured on Oracle Free 23.26.4 on 1314 positions
+/// and lengths: SUBSTRB(N'é日a', 2, 3) is N'日', SUBSTRB(N'é日a', 2, 2) NULL). Half of a character
+/// beyond U+FFFF, which Oracle keeps alone, a text here cannot hold: refused.
+fn national_substrb(s: &str, position: i64, length: Option<i64>) -> Done<String> {
+    let units: Vec<u16> = s.encode_utf16().collect();
+    let Some((start, end)) = byte_window(units.len() * 2, position, length) else {
+        return Ok(String::new());
+    };
+    let taken: Vec<u16> = units.iter().enumerate().filter(|(k, _)| 2 * k >= start && 2 * k + 2 <= end).map(|(_, &u)| u).collect();
+    String::from_utf16(&taken).map_err(|_| not_yet("SUBSTRB of NVARCHAR2 which takes half of a character beyond U+FFFF, which a text here cannot hold"))
 }
 
 /// A text as the result, which is NULL if it is empty, or ORA-06502 if it is too long.
@@ -1448,18 +1535,6 @@ fn integer(v: &Value, at: Pos) -> Done<i64> {
     to_pls_integer(&number(v, at)?, false, at).map(i64::from)
 }
 
-/// INITCAP: the first letter of each word in upper case, the others in lower case; words are
-/// delimited by characters which are not letters or digits (SQL Language Reference 23, INITCAP;
-/// measured: 'hello wORLD-x y_z 1a' is 'Hello World-X Y_Z 1a').
-fn initcap(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut in_word = false;
-    for c in s.chars() {
-        out.push(if in_word { c.to_ascii_lowercase() } else { c.to_ascii_uppercase() });
-        in_word = c.is_ascii_alphanumeric();
-    }
-    out
-}
 
 /// SUBSTR: from `position`, of `length` characters or to the end. Position 0 is 1, a negative one
 /// counts from the end; NULL past the end or for a length below 1 (SQL Language Reference 23, SUBSTR;
@@ -1617,11 +1692,12 @@ fn months_between(a: DateTime, b: DateTime) -> Done<Value> {
 /// NEXT_DAY: the first day after the date which is the day of the week, with its time. The day is
 /// a name of NLS_DATE_LANGUAGE AMERICAN, the default; its first three letters are enough, in any
 /// case, and what follows them is not read (SQL Language Reference 23, NEXT_DAY; measured: 'fri',
-/// 'FRIX', 'THURSDAYS' are taken, 'FR' and ' FRI' ORA-01846).
-fn next_day(d: DateTime, day: &str, at: Pos) -> Done<Value> {
+/// 'FRIX', 'THURSDAYS' are taken, 'FR' and ' FRI' ORA-01846). The case is LOWER's: 'frİ' is
+/// Friday, as LOWER of İ is i, and 'frı' ORA-01846, though UPPER of ı is I (measured).
+fn next_day(d: DateTime, day: &str, national: bool, at: Pos) -> Done<Value> {
     let d = gregorian(d, "NEXT_DAY")?;
-    const DAYS: [&str; 7] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    let day = ascii(day)?.to_ascii_uppercase();
+    const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+    let day = case_map::lower_text(day, national);
     let target = DAYS.iter().position(|a| day.starts_with(a)).ok_or_else(|| raised(1846, "ORA-01846: not a valid day of the week", at))?;
     let ahead = (target as i64 - i64::from(d.weekday()) + 6).rem_euclid(7) + 1;
     in_range(DateTime { days: d.days + ahead, nanos: d.nanos })
@@ -1699,13 +1775,16 @@ fn date_rounded(round: bool, v: &Value, format: Option<&Value>, at: Pos) -> Done
     let format = match format {
         None => "DD".to_string(),
         Some(x) if x.is_null_like() => return Err(raised(1899, "ORA-01899: bad precision specifier", at)),
-        Some(x) => ascii(&text(x, at)?)?.to_ascii_uppercase(),
+        Some(x) => text(x, at)?.to_ascii_uppercase(),
     };
     let u = match unit(&format) {
         Some(u) => u,
         None if format.ends_with(' ') && unit(format.trim_end_matches(' ')).is_some() => {
             return Err(raised(1898, "ORA-01898: too many precision specifiers in date format model", at));
         }
+        // A character other than ASCII is no element of a format, whatever its case (measured:
+        // 'ıw', 'ſyyyy', 'İW' and 'ＭＭ' are ORA-01821, as 'é' and 'MMé').
+        None if !format.is_ascii() => return Err(raised(1821, "ORA-01821: date format not recognized", at)),
         None => return Err(not_yet(&format!("{f} of a date to the format '{format}'"))),
     };
     let (y, m, day) = d.ymd();

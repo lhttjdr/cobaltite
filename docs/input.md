@@ -1680,6 +1680,13 @@ it goes to the answers of the description of the input; a statement without an a
   NLS_CHARSET_ID, NLS_CHARSET_DECL_LEN and EXTRACT of datetimes and intervals (SQL Language
   Reference 23, ch. 7); an NLS_SORT which Oracle does not have is ORA-06502, and a linguistic
   sort of NLSSORT is refused ([evidence.md](evidence.md#plsql-nls-functions)).
+- Characters other than ASCII in the functions: UPPER, LOWER and INITCAP use the case tables of
+  Oracle (by code point, for AL32UTF8 and AL16UTF16; the database character set keeps a case which
+  would make the character longer), ASCII gives the bytes or the UTF-16 units, CHR above 127 the
+  bytes of the number in AL32UTF8 (ORA-29275 when they end in the middle of a character),
+  SUBSTRB which cuts a character spaces its bytes (and in NCHAR or NVARCHAR2 takes whole UTF-16
+  units), NEXT_DAY reads the day in LOWER's case, and a format of ROUND or TRUNC of a date with a
+  character other than ASCII is ORA-01821 ([evidence.md](evidence.md#plsql-other-characters)).
 - Refused still: columns or variables of other types than numbers, texts, DATE, TIMESTAMP, RAW,
   ROWID and BOOLEAN; columns of other types than numbers, texts and dates into records; and
   errors of the compilation other than ORA-00904 and the counts of targets.

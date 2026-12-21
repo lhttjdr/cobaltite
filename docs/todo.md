@@ -252,6 +252,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - NLS_UPPER, NLS_LOWER, NLS_INITCAP, NLSSORT (BINARY, BINARY_CI), NLS_CHARSET_NAME, NLS_CHARSET_ID,
         NLS_CHARSET_DECL_LEN and EXTRACT (tests/cases/nls_functions.toml and extract.toml,
         evidence.md, input.md);
+      - characters other than ASCII in UPPER, LOWER, INITCAP, ASCII, CHR above 127, SUBSTRB which
+        cuts a character (also in NCHAR and NVARCHAR2), NEXT_DAY and date formats (src/case_map.rs,
+        tests/cases/character_sets.toml, measure/case_map.sql and case_map.js, evidence.md, input.md);
       - HEXTORAW, RAWTOHEX and UTL_RAW (all its functions and constants; CONVERT of four
         character sets) in src/utl_raw.rs, tests/cases/utl_raw.toml, evidence.md;
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT

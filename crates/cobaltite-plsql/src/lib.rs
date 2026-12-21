@@ -15,6 +15,7 @@
 //! nothing which that grammar does not.
 
 pub mod ast;
+mod case_map;
 pub mod cases;
 pub mod convert;
 pub mod datetime;

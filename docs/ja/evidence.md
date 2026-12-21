@@ -454,7 +454,22 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 127 を超える `CHR`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（TO_CLOB など。NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ の関数、EXTRACT、国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST と数値・数学の関数は下の各節に、日付の関数は別の節にあります）。
+- **まだ行わず、拒否するもの：** その他の第 7 章の関数（TO_CLOB など。NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ の関数、EXTRACT、国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST と数値・数学の関数は下の各節に、日付の関数は別の節にあります）。
+
+<a id="plsql-other-characters"></a>
+
+## PL/SQL: Oracle Database Free 23.26 での関数の ASCII 以外の文字
+
+インタープリターは SQL Language Reference 23 の第 7 章に従い、UPPER、LOWER、INITCAP、ASCII、CHR、SUBSTRB、NEXT_DAY と日付の ROUND・TRUNC の書式を実装します。データベースの文字セットは AL32UTF8、NCHAR は AL16UTF16 です。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/character_sets.toml に、大文字小文字の表は crates/cobaltite-plsql/measure/case_map.sql と case_map.js で作ります。
+
+- **UPPER、LOWER、INITCAP の大文字小文字は Oracle のもので、Unicode や Rust のものではありません。** PL/SQL で U+0001 から U+10FFFF まで代理項を除く全コードポイントを VARCHAR2 と NVARCHAR2 で測りました（src/case_map.rs）。一つの文字は一つの文字になり、増えることはありません（`UPPER('ß')` は `ß`、`UPPER('ǆ')` は `Ǆ`）。表は Unicode の単純な大小変換と約 100 コードポイントで異なります：Oracle は Unicode 17 の文字 U+16EA0（U+16EB8 へ）や U+1F80（U+1F88 へ）を大文字にし、U+019B、U+023A、U+023E、U+023F、U+0240、U+0250〜0252、U+025C、U+0261、U+0264〜0266、U+026A〜026C、U+0271、U+027D、U+0282、U+0287、U+029D、U+029E は変換しません。`LOWER('İ')` は `i`、`UPPER('ı')` は `I` です。
+- **データベースの文字セットは AL32UTF8 で文字が長くなる大小変換を行いません。** NVARCHAR2 には大文字への変換が 1505、小文字への変換が 1488 あります。VARCHAR2 は同じですが、2 バイトを 3 バイトにする変換はありません（`LOWER('Ⱥ')` は `Ⱥ`、NVARCHAR2 では `ⱥ`；`UPPER('ɐ')` は `ɐ`、NVARCHAR2 では `Ɐ`）。短くなる変換はどちらも行います（`UPPER('ⱥ')` は `Ⱥ`）。結果は引数と同じ文字セットです。
+- **INITCAP の語**は最初の文字を大文字、残りを小文字にします。語はその文字セットの語の文字の連なりです。AL32UTF8 には 234 の範囲、AL16UTF16 には 229 の範囲があります：Unicode の大小のある文字と数字で、CJK の表意文字は含みません（`INITCAP('éCOLE 日本a ǆX')` は `École 日本A Ǆx`）。U+0380〜U+0382 は NVARCHAR2 では大小が変わり、VARCHAR2 では変わりません。
+- **ASCII** は文字の AL32UTF8 でのバイト数で、最初のバイトが最上位です（`ASCII('é')` は 50089、`ASCII('😀')` は 4036991104）。NVARCHAR2 では UTF-16 単位の数です（`ASCII(N'é')` は 233、`ASCII(N'😀')` は 3627933184）。
+- **127 を超える CHR** は、その数のバイトを最初が最上位として AL32UTF8 で並べたものです：`CHR(50089)` は `é`、`CHR(14844588)` は `€`、`CHR(4036991104)` は `😀`。数はゼロへ切り捨てます（`CHR(127.6)` は 7F）。4294967295 を超えるか 0 未満なら ORA-06502、文字の途中で終わるバイト（`CHR(57986)` は C2A9 の 2 バイト）は ORA-29275 "partial multibyte character" です。UTF-8 の文字でないバイト（`CHR(128)` は 80、`CHR(49729)` は C241）は Oracle がそのまま保ち、ここのテキストには入れられないので拒否します。
+- **文字の途中で切れる SUBSTRB** は、取った部分の文字の残りのバイトごとに空白を 1 つ返します。取った部分がテキストの先頭 3 バイト以内の文字から始まる場合は、空白がその文字の終わりまで長さを超えて続きます（`SUBSTRB('é日a', 4, 1)` は空白 1 つ、`SUBSTRB('日', 2, 1)` は 2 つ、`SUBSTRB('a😀', 3, 1)` は 3 つ、`SUBSTRB('é日a', 1, 3)` は `é `）。1581 の位置と長さで測り、src/functions.rs のモデルはすべて一致します。
+- **NCHAR や NVARCHAR2 の SUBSTRB** は AL16UTF16 のバイトで数え、2 バイトの単位を丸ごと取ります：`SUBSTRB(N'é日a', 2, 3)` は `日`、`SUBSTRB(N'é日a', 2, 2)` は NULL です。1314 の位置と長さで測りました。U+FFFF を超える文字の半分（Oracle は単独で保つ）は拒否します。
+- **NEXT_DAY** は曜日を LOWER の大小で読みます：`'frİ'` は金曜日、`'frı'` は ORA-01846 で、UPPER では ı が I になるのに違います。`'FRIé'` と `'SUNDAY日'` は通り、最初の 3 文字で足ります。日付の ROUND や TRUNC の書式に ASCII 以外の文字が一つでもあれば ORA-01821 "date format not recognized" です（UPPER が ASCII になる `'ıw'` でも、`'MMé'` でも）。
 
 <a id="plsql-national-functions"></a>
 
