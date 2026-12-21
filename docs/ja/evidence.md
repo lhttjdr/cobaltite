@@ -391,6 +391,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 - 入れ子のプログラム：Known Issues のページは受け付けないとしますが、同じバージョンの Migration and Development は Pro\*COBOL 8 に移す方法を述べています。
 - CSTOP がないとき、異常終了で Micro Focus の実行時が何をするか：書かれていません。Oracle は失敗したプログラムのトランザクションをロールバックします（Pro\*COBOL 26ai、3.5）が、Cobaltite の各経路（Rust の ODPI-C、Java の JDBC、記述）がそうするかはテストしていないので、テストで確かめるまで CSTOP は拒否する予定です。
 
+<a id="plsql-number-arithmetic"></a>
 ## PL/SQL：NUMBER の演算と Oracle Database Free 23.26 のエラー
 
 Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれていない、または書かれているのと違う振る舞いがあります。インタープリターはマニュアルに従い、マニュアルが黙っているところでは実測に従います。マニュアルが決めていて Oracle が違う動きをするケースには `oracle = false` を付けています（crates/cobaltite-plsql/tests/cases/number.toml）。
@@ -1272,3 +1273,36 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
   - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
 - **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、ANSI での 72 桁目より後、VARIABLE での IRECLEN より後のテキストがどうなるか。
+
+<a id="cics-ims-implementations"></a>
+## CICS と IMS：実装とトランスレーターのオプション
+
+**2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0071）。ED の EXECDLI オプション、ED の DFHEIBLK のレイアウト、BMS の文字セット指令、`SYSEIB` と `NOLENGTH` に当たる ED のオプション、TXSeries での EIB のエンコーディングを示すマニュアルはありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
+
+- Enterprise Developer 11.0 日本語版：
+  - `CICSECM` のオプション `EXECDLI` には専用のページがなく、HRCORHCPRE01 に名前があるだけです；
+  - ED の DFHEIBLK コピーブックのレイアウトを示すページはありません；
+  - 文字セットを決める BMS の指令はありません（HRCORHBMSD01 の一覧にありません）；
+  - `SYSEIB` や `NOLENGTH` に当たる `CICSECM` のオプションはありません（HRCORHCPRE01 にありません）。
+- TXSeries for Multiplatforms 8.2（c_data_cnvrsn）と 10.1（データ変換の概要；EBCDIC と ASCII の間の変換）：IBM Docs は目次しか返さず、EIB のエンコーディングやバイト順については何もありません。
+- Web 検索：
+  - `Enterprise Server MF_CHARSET EBCDIC CICS region CHARSET directive programs must match`：ED 2.3、3.0、7.0 に同じ文があるだけで、CICS に特有のことはありません；
+  - `Enterprise Developer CICS EBCDIC program DFHAID BMS mapset compile EBCDIC`：GUID-426871B3 と CICS のデータ変換についての IBM のページが見つかりましたが、ED での DFHAID の値はありません。
+- IBM IMS のマニュアル：`reference/` にはありません。PCB のバイト順はその COMP の宣言によるもので、別には引用していません。
+
+<a id="mq-opentp1-implementations"></a>
+## IBM MQ と OpenTP1：実装とデータ
+
+**2026-12-21 と 2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0072）。COBOL プログラムから MQ を呼ぶ方法や MQ の指令を述べる Micro Focus のページはなく、Linux と AIX の Micro Focus COBOL の MQENC_NATIVE を示す IBM のページもありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
+
+- `reference/`（全ベンダー）を OpenTP1、MQSeries、WebSphere MQ、MQGET、MQCONN で grep。見つかったのは次だけです：
+  - Server Express 4.0 SP2 の `thesmc13.htm`（ESMAC のトレースについての注）；
+  - Object COBOL 4.1 の `prwrit.htm`（「MQSeries Three Tier」のための SERIAL と thread_safe）；
+  - ED と Visual COBOL 日本語版の目次（ES の MQ リスナー、MQ-IMS ブリッジ）。
+- curl での ibm.com/docs：「IBM notice: The page you requested cannot be displayed」のページ（ボットの遮断）。ページは Web フェッチで読んだため、`reference/` には保存していません。
+- microfocus.com/documentation（ED 5.0 の ES for .NET の MQI ページ GUID-18144D1A-374C-4262-B077-9A03BDEC62D0 と ACUCOBOL のページ）：403。dl.microfocus.com は 403 にリダイレクトされます。ACUCOBOL のページは Wayback Machine（id_、2024）で読みました。
+- IBM MQ 9.4 の「Preparing COBOL programs in Linux」はトピックの URL では目次しか返さないため、9.2 のページ q028500_ を使いました。
+- Linux と AIX の Micro Focus COBOL の MQENC_NATIVE：q091390_ にはありません。未解決です。
+- CSQUCVX と crtmqcvx が COBOL を受け付けるか：文書にあるのは C だけです（検索結果から。ページは開いていません）。
+- ISO/IEC 1989:2014 のサンプル：通信機能についての記述はありません（サンプルにすぎません）。
+- ダウンロード：なし。`reference/hitachi/3000-3-d55-a0.pdf` は T0066 が保存し、T0106 が登録します。
