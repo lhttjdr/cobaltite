@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 34/46 merged, 4 active, 0 blocked | 75% of 94.39999999999999 h | 21.4 | 23.3 h | see 进度 | 0 without estimate |
+| High priority | 34/46 merged, 7 active, 0 blocked | 75% of 94.39999999999999 h | 21.4 | 23.3 h | see 进度 | 0 without estimate |
 | Medium priority | 2/24 merged, 0 active, 2 blocked | 14% of 21 h | 1.1 | 18.0 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -19,15 +19,15 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | running | 25% | T0036, T0165, T0167 |
 | [T0119](tasks/T0119-cics-translator-options.md) | CICS translator options as directives: CBL XOPTS(...) and CICSECM(...) | runtime-engineer | high | running | 10% |  |
 | [T0167](tasks/T0167-mf-basis-inc-include.md) | MF: BASIS/DELETE/INSERT under PREPROCESS(BASIS), -INC under LIBRARIAN, ++INCLUDE under PANVALET (the 70 real gaps of T0036) | grammar-engineer | high | running | 5% | T0165 |
+| [T0168](tasks/T0168-format-lsp-byte-columns.md) | Formatter and LSP count source columns like the reader (bytes of --encoding where the dialect says so) | runtime-engineer | high | running | 0% | T0157 |
+| [T0169](tasks/T0169-straddle-unknown-bytes.md) | Source columns: refuse a character across 6-8 / 72-73 outside EXEC SQL and characters of unknown byte count (MF/IBM/GC); tests for variable format, copybook, SQL INCLUDE | runtime-engineer | high | running | 0% | T0157 |
+| [T0170](tasks/T0170-statement-text-hyphen.md) | Graph follow-ups: statement text G- 1, Definitions id collisions across programs, stability wording, test gaps | runtime-engineer | high | running | 0% | T0166 |
 | [T0165](tasks/T0165-mf-strict-coverage.md) | MF Strict mode cells: measure the ~770 known MF:nn flagged lines; ✔ only if pinned | grammar-engineer | high | ready-to-merge | 100% | T0036 |
 | [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | planned | 0% | T0102 |
 | [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | planned | 0% | T0119 |
 | [T0122](tasks/T0122-cobsql-implementation.md) | MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests | procobol-engineer | high | planned | 5% | T0070, T0123 |
 | [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | planned | 0% | T0122 |
 | [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | planned | 0% | T0162 |
-| [T0168](tasks/T0168-format-lsp-byte-columns.md) | Formatter and LSP count source columns like the reader (bytes of --encoding where the dialect says so) | runtime-engineer | high | planned | 0% | T0157 |
-| [T0169](tasks/T0169-straddle-unknown-bytes.md) | Source columns: refuse a character across 6-8 / 72-73 outside EXEC SQL and characters of unknown byte count (MF/IBM/GC); tests for variable format, copybook, SQL INCLUDE | runtime-engineer | high | planned | 0% | T0157 |
-| [T0170](tasks/T0170-statement-text-hyphen.md) | Graph follow-ups: statement text G- 1, Definitions id collisions across programs, stability wording, test gaps | runtime-engineer | high | planned | 0% | T0166 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -126,12 +126,12 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
+| [T0146](tasks/T0146-grammars-built-twice.md) | check/lint --project build the grammars twice (cmd_semantic and each thread's Session::default) | grammar-engineer | 1 | running | 0% | T0113, T0123 |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | planned | 0% |  |
 | [T0135](tasks/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | 2 | planned | 0% | T0123, T0163 |
 | [T0136](tasks/T0136-cics-link-sysid-dpl.md) | CICS LINK SYSID as a DPL server (program runs on a described remote system) | runtime-engineer | 3 | planned | 0% | T0060 |
-| [T0146](tasks/T0146-grammars-built-twice.md) | check/lint --project build the grammars twice (cmd_semantic and each thread's Session::default) | grammar-engineer | 1 | planned | 0% | T0113, T0123 |
 | [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | 2 | planned | 0% | T0140, T0149 |
 | [T0151](tasks/T0151-mq-native-java-mock.md) | IBM MQ: native same-or-refuse, Java refusal, mock mode with two-way tests | runtime-engineer | 3 | planned | 0% | T0150 |
 | [T0152](tasks/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | 2 | planned | 0% | T0143 |

@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.3
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree: ../koopa-rs-t0146-grammars-once
 branch: t0146-grammars-once
 depends: [T0113, T0123]

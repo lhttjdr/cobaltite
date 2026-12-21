@@ -8,6 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0167 grammar-engineer since 2026-12-22 05:40: parser, rules, golden full, semantics, interp
 - T0119 runtime-engineer since 2026-12-22 05:00: rules, interp cics/cics_options, semantics, cli compile, check
 
 
