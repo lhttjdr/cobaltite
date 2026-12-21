@@ -7,22 +7,22 @@ also: special-names | CALL-CONVENTION 0 IS MN1.
 also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER.
 note: 12.0 puts AS FIXED LENGTH after identifier-4 and identifier-6, which 11.0 draws after the statement, and boxes OMITTED MF ENT; LENGTH OF also takes a literal. The box of END-CALL has no brackets; it is taken as optional, as in 11.0.
 name: literal-6 | "LIT5"
-known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:19 flagged | a literal after LENGTH OF is of the dialect MF at every level (the LENGTH OF special register, HRLHLHCLANU020 of Enterprise Developer 11.0), though the drawings of CALL before 12.0 have an identifier alone there
-known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:20 flagged | the same
-known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:21 flagged | the same
-known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:22 flagged | the same
-known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:19 flagged | the same
-known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:20 flagged | the same
-known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:21 flagged | the same
-known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:22 flagged | the same
-known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:19 flagged | the same
-known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:20 flagged | the same
-known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:21 flagged | the same
-known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:22 flagged | the same
-known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:19 flagged | the same
-known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:20 flagged | the same
-known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:21 flagged | the same
-known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:22 flagged | the same
+known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:19 flagged (sourced) | a literal after LENGTH OF is of the dialect MF at every level (the LENGTH OF special register, HRLHLHCLANU020 of Enterprise Developer 11.0), though the drawings of CALL before 12.0 have an identifier alone there
+known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING BY CONTENT LENGTH OF "LIT5" | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:19 flagged (sourced) | the same
+known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING BY CONTENT 2 + 3 LENGTH OF "LIT5" | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:19 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE LENGTH OF "LIT7" | MF:22 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:19 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:20 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:21 flagged (sourced) | the same
+known: CALL ID1 USING BY VALUE 2 + 3 LENGTH OF "LIT7" | MF:22 flagged (sourced) | the same
 known: CALL ID1 USING BY VALUE ID8 ID8 | FLAG"COBOL370" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN, as in 11.0
 known: CALL ID1 USING BY VALUE ID8 ID8 | FLAG"OS390" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN, as in 11.0
 known: CALL ID1 USING BY VALUE ID8 ID8 | FLAG"ENTCOBOL" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN, as in 11.0

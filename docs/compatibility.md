@@ -62,14 +62,14 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`, `MF:18`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
-| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
-| | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../reference/README.md) |
-| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
-| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
+| | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../reference/README.md) |
+| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](dialect-versions.md); not found: 10.1.1, 10.2.1 |
@@ -119,12 +119,29 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams).
 
-⁴ ✔ for 3.0 to 12.0 (levels 19 to 24; 12.0 has the level of 11.0): strict mode goes by each level, which the tests of the diagrams
-check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
-versions of the specifications and the lists of changes. ◐ before 3.0, where Language References are here in
-part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and
-some marks of the grammar. Details:
-[compatibility-notes.md](compatibility-notes.md#note-4).
+⁴ ◐ for every version. Strict mode goes by each level (19 to 24 for 3.0 to 12.0; 12.0 has the level of 11.0), which the tests of the diagrams check: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 3.0 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
+
+| Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
+| --- | --- | --- | --- | --- | --- |
+| 3.0, 4.0 | `MF:19` | ◐ | 296 / 539 (54.9%) | 169 | 74 |
+| 5.0 | `MF:20` | ◐ | 216 / 386 (56.0%) | 98 | 72 |
+| 6.0, 7.0 | `MF:21` | ◐ | 165 / 347 (47.6%) | 138 | 44 |
+| 8.0, 9.0 | `MF:22` | ◐ | 107 / 293 (36.5%) | 150 | 36 |
+| 10.0, 11.0, 12.0 | `MF` | ◐ | 26 / 103 (25.2%) | 68 | 9 |
+
+- A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
+- A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
+  - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
+  - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
+- The gaps (open in [todo.md](todo.md)) are syntax which the level takes, though no page of its versions has it:
+  - managed syntax drawn only by the JVM COBOL reference of 12.0, or of 9.0 (`PERFORM … UNTIL EXIT`, `PERFORM USING`), at the levels before;
+  - `INSPECT … BEFORE x OR y` of 7.0 at levels 19 and 20;
+  - `ADD` without `TO`, which only 3.0 and 4.0 draw (in a box of ANS85), at levels 20 and later;
+  - `IMPLEMENTS` of `OBJECT` without its period (12.0), and `CONTENT` in the suppress phrase of `XML GENERATE` (IBM), at the levels before;
+  - what 5.0 draws, at level 19: `COMPUTE … EQUALS`, `EXHIBIT` without `NAMED`, a boolean subject of `EVALUATE`, a mnemonic-name in `ENTRY`, `GOBACK GIVING ADDRESS` without `OF`; and `STATIC` or `VOLATILE` in a file description.
+- Not counted: the checks of `FLAG`, which are of the dialects of `FLAG`, not of the level; the partial levels 16 to 18.
+- Before 3.0 the Language References are here in part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and some marks of the grammar.
+- Strict mode is ✔ where a level has no gap. The test fails when a number changes, so this table changes with it. Details: [compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D

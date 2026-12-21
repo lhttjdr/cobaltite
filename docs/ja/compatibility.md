@@ -54,14 +54,14 @@
 | | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス：[reference](../../reference/README.md) を参照 |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../reference/README.md) を参照 |
 | | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../reference/README.md) を参照 |
-| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../reference/README.md) を参照 |
-| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
-| | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../reference/README.md) を参照 |
+| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
+| | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](dialect-versions.md)。10.1.1 と 10.2.1 のものは見つからない |
@@ -103,7 +103,29 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 「COBOL2002 言語 拡張仕様編」04-70（3021-3-605-60）の形式も同じ方法で書き写し、テスト `diagrams_of_hitachi` が照合します。書き写したもの：348 のうち 348（100%、2026-12-18）、1 章から 25 章。この本は拡張仕様だけを載せています。標準の部分「COBOL2002 言語 標準仕様編」は CD-ROM でしか発行されず手に入らないので、その形式は数えません。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams) を参照してください。
 
-⁴ 3.0 から 12.0（レベル 19 から 24。12.0 のレベルは 11.0 と同じです）は ✔ です。厳格モードはレベルごとに分かれ、構文図のテストがそれを確かめます。各レベルはその版の構文図の構文を受け付け、後から入った構文を、仕様の版と変更一覧に従って報告しなければなりません。3.0 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従うため ◐ です。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
+⁴ すべての版で ◐ です。厳格モードはレベルごとに分かれ（3.0 から 12.0 はレベル 19 から 24。12.0 のレベルは 11.0 と同じです）、構文図のテストがそれを確かめます。各レベルは、仕様の版と変更一覧に従い、後の版や他の版の構文図だけが作る文を報告しなければなりません。3.0 から 12.0 のどのレベルも、まだすべては報告しません。テスト `diagrams_of_micro_focus` は各レベルが報告する数を出力し、固定します（`crates/cobaltite-parser/tests/diagrams.rs` の `MF_STRICT`、2026-12-22）。
+
+| 版 | レベル | 厳格モード | 報告された検査 | 出典のある例外 | 欠落 |
+| --- | --- | --- | --- | --- | --- |
+| 3.0、4.0 | `MF:19` | ◐ | 296 / 539（54.9%） | 169 | 74 |
+| 5.0 | `MF:20` | ◐ | 216 / 386（56.0%） | 98 | 72 |
+| 6.0、7.0 | `MF:21` | ◐ | 165 / 347（47.6%） | 138 | 44 |
+| 8.0、9.0 | `MF:22` | ◐ | 107 / 293（36.5%） | 150 | 36 |
+| 10.0、11.0、12.0 | `MF` | ◐ | 26 / 103（25.2%） | 68 | 9 |
+
+- 検査とは、他のレベルの版は作れてこのレベルの版は作れない文です。一つの文はレベルごとに一度だけ数えます。
+- 出典のある例外は、レベルが意図して報告しない文で、その `known:` 行にページを記しています。
+  - `flagged (sourced)`：そのレベルの別のページ、規則、例、変更一覧に、図にない構文があります（同じ版のマネージ COBOL リファレンス、Cumulative Changes 12.0、`CALL` の一般規則 HRLHLHPDF804）。
+  - `flagged (elsewhere)`：分析が報告します（`::` による修飾、ポインターの逆参照）。または、報告される文を書かずにはプログラムに書けません（cd-name。通信節は拒否されます）。
+- 欠落（未解決の項目は [todo.md](../todo.md)）は、レベルが受け付けるのに、その版のどのページにもない構文です。
+  - 12.0 または 9.0 の JVM COBOL リファレンスだけが描くマネージ構文（`PERFORM … UNTIL EXIT`、`PERFORM USING`）を、それより前のレベルで。
+  - 7.0 の `INSPECT … BEFORE x OR y` を、レベル 19 と 20 で。
+  - 3.0 と 4.0 だけが（ANS85 の枠の中に）描く `TO` なしの `ADD` を、レベル 20 以降で。
+  - `OBJECT` の `IMPLEMENTS` のピリオドなし（12.0）と、`XML GENERATE` の suppress 指定の `CONTENT`（IBM）を、それより前のレベルで。
+  - 5.0 が描く構文を、レベル 19 で：`COMPUTE … EQUALS`、`NAMED` なしの `EXHIBIT`、`EVALUATE` の真理値の選択主体、`ENTRY` の呼び名、`OF` なしの `GOBACK GIVING ADDRESS`。またファイル記述の `STATIC` と `VOLATILE`。
+- 数えないもの：`FLAG` の検査（レベルではなく `FLAG` の方言のもの）、部分的な版のレベル 16 から 18。
+- 3.0 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従います。
+- 欠落のないレベルで厳格モードは ✔ です。数が変わるとテストが失敗するので、この表もそれに合わせて変わります。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
 ⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-5)。
 

@@ -7,15 +7,15 @@ also: working-storage | 01 T1 TYPEDEF. 05 TC1 PIC X. 01 PTR1 USAGE POINTER.
 icons: MF | ROCKET, the mark of Micro Focus, on the page
 note: it came with 10.0 ("improvements have been made in the ability to dereference pointers using both the DATA...AT and :: (colon-colon) syntax", Cumulative Changes 12.0, p. 32), whose English page has it (la9sNSuv1cVrJ577_SFSKA). PTR1 :: T1 and PTR1 :: TC1 have the words of qualification format 5, which the grammar reads, and the analysis tells the pointer and executes as the storage of the TYPEDEF at its address; AS and DATA are the rule pointerDereference.
 before: flagged | came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)
-known: PTR1 :: T1 | MF:19 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
-known: PTR1 :: T1 | MF:20 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
-known: PTR1 :: T1 | MF:21 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
-known: PTR1 :: T1 | MF:22 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: T1 | MF:19 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: T1 | MF:20 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: T1 | MF:21 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: T1 | MF:22 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
 known: PTR1 :: T1 | FLAG"ENTCOBOL" flagged | the same words as qualification format 5, which the English pages of 11.0 box ENT (qualifiedDataName)
-known: PTR1 :: TC1 | MF:19 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
-known: PTR1 :: TC1 | MF:20 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
-known: PTR1 :: TC1 | MF:21 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
-known: PTR1 :: TC1 | MF:22 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: TC1 | MF:19 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: TC1 | MF:20 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: TC1 | MF:21 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
+known: PTR1 :: TC1 | MF:22 flagged (elsewhere) | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer, and reports it before level 23 (pointer_dereferencing)
 known: PTR1 :: TC1 | FLAG"ENTCOBOL" flagged | the same words as qualification format 5, which the English pages of 11.0 box ENT (qualifiedDataName)
 ---
 <MF: pointer-1 [ AS typedef-name-1 ] "::" { typedef-name-1 | typedef-component-1 | DATA }>

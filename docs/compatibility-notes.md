@@ -701,7 +701,7 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections) is reported at level 23 alone (`MF:10.0`), by the marks `MF<23 MF>=24` and `MF=23` of the grammar (`=` marks one level): the English pages of 11.0 and 12.0, level 24, draw it again.
-- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ✔: [below](#micro-focus-12).
+- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. From 3.0 on each level is measured, and none is ✔ yet: note 4 of the [version table](compatibility.md) gives what each level reports, its sourced exceptions and its gaps.
 - Enterprise Developer 2.1 to 2.3 (levels 16 to 18) are partial versions of the book of diagrams, checked in part (below).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
 
@@ -727,7 +727,7 @@ Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (levels 16, 16
 
 ### Visual COBOL 12.0
 
-12.0 has the level of 11.0 (24), so strict mode cannot tell the two apart: at that level it takes what either draws. Strict mode is ✔ for it: every syntax image of its Language Reference and its JVM COBOL reference was compared with the specifications by 2026-12-20, and 653 specification files have 12.0.
+12.0 has the level of 11.0 (24), so strict mode cannot tell the two apart: at that level it takes what either draws. Every syntax image of its Language Reference and its JVM COBOL reference was compared with the specifications by 2026-12-20, and 653 specification files have 12.0. Its strict mode is ◐, as that of its level is (note 4 of the [version table](compatibility.md)).
 
 How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
 

@@ -8,6 +8,6 @@ flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked b
 template: {}
 template: PROCEDURE DIVISION.
 template: END DELEGATE.
-known: DELEGATE-ID D1 (PAR1 AS BINARY-LONG) . | MF:17 flagged | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
+known: DELEGATE-ID D1 (PAR1 AS BINARY-LONG) . | MF:17 flagged (sourced) | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 DELEGATE-ID delegate-name [ AS literal ] [ method-signature ] [ access-modifier ] [ attribute-clause ] "."

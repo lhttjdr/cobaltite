@@ -671,9 +671,18 @@ Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 12.0 (comp
 - `STRING` without `DELIMITED` and `REWRITE … FROM` a literal of the managed COBOL reference of 3.0 (GUID-F9CE37EA, GUID-7FC564F6): strict mode cannot tell managed code from native; 3.0 and 4.0.
 - A working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E, HRLHLHPDF330IMG@5.0-7.0): taken only after the header of the division; 5.0 to 7.0.
 
+Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 4; plain `known: … flagged` lines of the specs at the levels 19 to 24, pinned by `MF_STRICT` of `crates/cobaltite-parser/tests/diagrams.rs`). The level takes syntax which no page of its versions has; each version stays ◐ there until its level has none (gaps of 2026-12-22: 74 at level 19, 72 at 20, 44 at 21, 36 at 22, 9 at `MF`):
+
+- Managed syntax which only the JVM COBOL reference of 12.0 draws, taken at levels 19 to 22: level-78 and property entries, `NULLABLE`, `ITERATOR-ID`, `AS IF`, an expression after `SIZE`, the method and procedure division headers with `AS`, the attribute clause and `BY OUTPUT` left out (GUID-133F7EF0, GUID-718D1097, GUID-C37C8AC1, GUID-CCCCC604, GUID-9DC35258, GUID-0B8BD1F7, GUID-39FA2022, GUID-E8D2C1D1, GUID-A39F9673); and `PERFORM … UNTIL EXIT` and `PERFORM USING` of the JVM reference of 9.0, taken at levels 19 to 21 (GUID-1C3D56C7, GUID-77BEC52C, GUID-4FAFD785).
+- `INSPECT … BEFORE x OR y`, which 7.0 draws first (HRLHLHPDF917IMG to 920IMG), taken at levels 19 and 20.
+- `ADD` without `TO`, which only 3.0 and 4.0 draw, in a box of ANS85 (lrpdf807), taken at levels 20 to 24; the `ADD` page of 5.0 to 11.0 (HRLHLHPDF802) has no rule for it.
+- `IMPLEMENTS` of `OBJECT` without its period (HRLHLHPDZ114IMG of 12.0), taken at levels 16 to 22; `CONTENT` in the suppress phrase of `XML GENERATE`, taken from IBM at levels 20 to 22 (GUID-117DEEB2).
+- What 5.0 draws first, taken at level 19: `COMPUTE … EQUALS` and the order of the size error phrases (lrpdf816), `EXHIBIT` without `NAMED` or `CHANGED` (lrpdf907), a boolean subject of `EVALUATE` (lrpdf903), a mnemonic-name in `ENTRY` (lrpdf901), `GOBACK GIVING ADDRESS` without `OF` (lrpdf912); and `STATIC` or `VOLATILE` in a file description, which no page of 3.0 gives (lrpdf301).
+- Each needs a mark of the grammar by level, or a page found which gives the syntax at that level; then the line becomes `flagged (sourced)` or goes, and `MF_STRICT` and note 4 change.
+
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
-- Strict mode (◐ before 3.0, note ⁴): the diagrams of 3.0 to 12.0 check each level. Before 3.0
+- Strict mode (◐ before 3.0, note ⁴; for 3.0 to 12.0 the gaps above): the diagrams of 3.0 to 12.0 check each level. Before 3.0
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: compatibility-notes.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):

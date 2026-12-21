@@ -7,18 +7,18 @@ template: {}.
 note: the line of icons before the heading of format 2 is ROCKET, ISO 2002 and X/Open, where 11.0 in Japanese boxes the whole format MF XOPEN. As a sentence without LINE is one of format 1, the icons are put, as for 11.0, on LINE and on the clauses which format 1 does not have or has in another box.
 note: 12.0 (and the English pages of 11.0) redraws format 2: NOT before OPTIONAL is boxed ROCKET; the device is optional; LINE is boxed ROCKET and ORGANIZATION has no box of ANS85; LOCK MODE comes before RECORD DELIMITER, boxed ISO2002 ROCKET XOPEN, with MULTIPLE boxed ISO2002 and ROLLBACK and EXCLUSIVE boxed ROCKET, MANUAL without a box; FILE STATUS takes data-name-3, boxed VSC2; there is no PASSWORD; SHARING is boxed ISO2002. NOT, MODE, WITH, MULTIPLE, FILE and OTHER are not underlined; IS is underlined after STATUS only.
 known: SELECT FN1 ASSIGN EXTF1 SEQUENTIAL | FLAG"ANS74" not flagged | ORGANIZATION may be left out by the standard of 1985 alone (format 1, HRLHLHPDF206IMG), which 12.0 does not box here
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORD | MF:21 flagged | WITH and FILE are not underlined in 12.0, and the grammar takes them as optional, ROLLBACK, and a second data name of FILE STATUS (VSC2) at every level, as the file control entry of format 1 does (HRLHLHPDF206IMG)
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORD | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON MULTIPLE RECORD | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON MULTIPLE RECORD | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:19 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:20 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORD | MF:21 flagged (sourced) | WITH and FILE are not underlined in 12.0, and the grammar takes them as optional, ROLLBACK, and a second data name of FILE STATUS (VSC2) at every level, as the file control entry of format 1 does (HRLHLHPDF206IMG)
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORD | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON MULTIPLE RECORD | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON MULTIPLE RECORD | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:19 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:20 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS IS DN2 DN3 | MF:22 flagged (sourced) | the same
 ---
 SELECT [ <MF: [ NOT ]> OPTIONAL ] file-name-1 ASSIGN [ TO ]
   { [ EXTERNAL | DYNAMIC ] [ { DISK | KEYBOARD | DISPLAY | PRINTER | PRINTER-1 } ] { external-file-reference | data-name-1 | literal-1 } ...

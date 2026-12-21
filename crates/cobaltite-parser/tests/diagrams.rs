@@ -14,7 +14,10 @@
 //! unless the line says why it need not (`accepted (with OSVS)`, checked with the directive, or
 //! `accepted (slip)`). The coverage is printed: diagrams transcribed of all, and for each version
 //! the sentences its level takes, those it does not take by such an exception, and the gaps (pinned
-//! by `Book::coverage`).
+//! by `Book::coverage`). Strict mode is measured the same way: a level which does not report a
+//! sentence that only other versions make is a gap, unless the line says why it need not
+//! (`flagged (sourced)`, `flagged (elsewhere)`); the checks, exceptions and gaps of each level are
+//! pinned by `Book::strict`.
 //!
 //! The diagrams of the Language References of IBM Enterprise COBOL are transcribed the same way
 //! into `tests/diagrams/ibm/`, with the versions of those books; they have no `FLAG`.
@@ -62,6 +65,9 @@ struct Book {
     /// The coverage of the specs which the docs give, pinned for each version. Empty: printed, not
     /// pinned.
     coverage: &'static [(&'static str, Coverage)],
+    /// The strict mode of each level of the versions which are not partial, pinned as `coverage`.
+    /// Empty: printed, not pinned.
+    strict: &'static [(&'static str, Strict)],
 }
 
 /// How much of the diagrams of one version its level takes.
@@ -109,6 +115,38 @@ const fn coverage(diagrams: usize, with_gap: usize, sentences: usize, exceptions
     Coverage { diagrams, with_gap, sentences, exceptions, gaps, missing }
 }
 
+/// How much of what a level must report its strict mode reports: the sentences which the versions
+/// of other levels make and the versions of this level do not, by the specs (the levels of the other
+/// versions of a diagram, and the levels before its first version by `before: flagged`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Strict {
+    /// The checks `<level> flagged` of the level.
+    checks: usize,
+    /// Those which the level does not report with a reason which is no gap: `known: … flagged
+    /// (sourced)`, a page, a rule, an example or a list of changes of the level has the syntax, or
+    /// `(elsewhere)`, the analysis or another sentence of the program reports it.
+    exceptions: usize,
+    /// Those which the level does not report otherwise (`known: … flagged`): gaps of strict mode.
+    gaps: usize,
+}
+
+/// The strict mode of the levels of Micro Focus 3.0 to 12.0, which note 4 of the version table in
+/// docs/compatibility.md gives, in all three languages, with the Strict mode mark of each version
+/// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
+/// counted: they are of the dialects of `FLAG`, not of the level.
+const MF_STRICT: &[(&str, Strict)] = &[
+    ("MF:19", strict(539, 169, 74)),
+    ("MF:20", strict(386, 98, 72)),
+    ("MF:21", strict(347, 138, 44)),
+    ("MF:22", strict(293, 150, 36)),
+    ("MF", strict(103, 68, 9)),
+];
+
+/// A [`Strict`], with its fields in their order.
+const fn strict(checks: usize, exceptions: usize, gaps: usize) -> Strict {
+    Strict { checks, exceptions, gaps }
+}
+
 const MICRO_FOCUS: Book = Book {
     title: "Micro Focus",
     dir: "mf",
@@ -133,6 +171,7 @@ const MICRO_FOCUS: Book = Book {
     // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence.md).
     partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
     coverage: MF_COVERAGE,
+    strict: MF_STRICT,
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
@@ -150,6 +189,7 @@ const IBM: Book = Book {
     by_level: false,
     partial: &[],
     coverage: &[],
+    strict: &[],
 };
 
 /// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
@@ -168,6 +208,7 @@ const FUJITSU: Book = Book {
     by_level: false,
     partial: &[],
     coverage: &[],
+    strict: &[],
 };
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
@@ -186,6 +227,7 @@ const RM_COBOL: Book = Book {
     by_level: false,
     partial: &[],
     coverage: &[],
+    strict: &[],
 };
 
 /// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
@@ -205,6 +247,7 @@ const HITACHI: Book = Book {
     by_level: false,
     partial: &[],
     coverage: &[],
+    strict: &[],
 };
 
 /// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
@@ -223,6 +266,7 @@ const ACUCOBOL: Book = Book {
     by_level: false,
     partial: &[],
     coverage: &[],
+    strict: &[],
 };
 
 /// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0 and the
@@ -264,6 +308,7 @@ const OPEN_ESQL: Book = Book {
     by_level: false,
     partial: &[],
     coverage: &[],
+    strict: &[],
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
@@ -373,12 +418,14 @@ struct Known {
     /// `FLAG"ISO2002" not flagged`. Several levels with one outcome and one why are written
     /// with commas: `MF:16,MF:17 flagged`.
     what: String,
-    /// Why a level does not take what the diagram draws (a check `accepted`), where that is no
-    /// gap of the grammar: written after the check, as `MF:20 accepted (with OSVS)`. `None`: a gap.
+    /// Why a level does not take what the diagram draws (a check `accepted`), or does not report
+    /// what other versions draw (a check `flagged`), where that is no gap of the grammar: written
+    /// after the check, as `MF:20 accepted (with OSVS)` or `MF:19 flagged (sourced)`. `None`: a gap.
     exception: Option<Exception>,
 }
 
-/// A sentence of a diagram which a level does not take, and the grammar is right not to.
+/// A sentence of a diagram which a level does not take, or a sentence of other versions which a
+/// level does not report, and the grammar is right not to.
 #[derive(Debug, PartialEq)]
 enum Exception {
     /// `(with OSVS)`: the syntax is there only with a directive, which the page names; the test
@@ -387,6 +434,12 @@ enum Exception {
     /// `(slip)`: a slip of the drawing, or a sentence which only the drawing makes and which a
     /// rule or another page forbids (why names them).
     Slip,
+    /// `flagged (sourced)`: the level has the syntax which its drawing lacks, by another page, a
+    /// rule, an example or a list of changes, which why names.
+    Sourced,
+    /// `flagged (elsewhere)`: the parser does not report it, but the analysis does, or the program
+    /// cannot have it without a sentence which is reported (why names the test or the rule).
+    Elsewhere,
 }
 
 impl Known {
@@ -422,16 +475,21 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             let sentence = parts.next().unwrap().to_string();
             let what = parts.next().unwrap_or_else(|| panic!("{name}: known needs `sentence | what | why`")).to_string();
             assert!(parts.next().is_some_and(|w| !w.is_empty()), "{name}: known needs a reason: {k}");
-            // `MF:20 accepted (with OSVS)`, `MF:19 accepted (slip)`: why the level does not take it.
-            let (what, exception) = match what.split_once(" accepted (") {
-                Some((levels, rest)) => {
+            // `MF:20 accepted (with OSVS)`, `MF:19 accepted (slip)`: why the level does not take it;
+            // `MF:19 flagged (sourced)`, `MF:19 flagged (elsewhere)`: why it does not report it.
+            let (what, exception) = match what.split_once(" (") {
+                Some((check, rest)) => {
                     let class = rest.strip_suffix(')').unwrap_or_else(|| panic!("{name}: no ) after the exception: {k}"));
-                    let exception = match class.strip_prefix("with ") {
-                        Some(set) if !set.trim().is_empty() => Exception::With(set.trim().to_string()),
-                        _ if class == "slip" => Exception::Slip,
-                        _ => panic!("{name}: the exception of `accepted` is `(with DIRECTIVE)` or `(slip)`: {k}"),
+                    let exception = match (check.rsplit(' ').next(), class.strip_prefix("with ")) {
+                        (Some("accepted"), Some(set)) if !set.trim().is_empty() => Exception::With(set.trim().to_string()),
+                        (Some("accepted"), _) if class == "slip" => Exception::Slip,
+                        (Some("flagged"), _) if class == "sourced" => Exception::Sourced,
+                        (Some("flagged"), _) if class == "elsewhere" => Exception::Elsewhere,
+                        _ => panic!(
+                            "{name}: the exception of `accepted` is `(with DIRECTIVE)` or `(slip)`, that of `flagged` `(sourced)` or `(elsewhere)`: {k}"
+                        ),
                     };
-                    (format!("{levels} accepted"), Some(exception))
+                    (check.to_string(), Some(exception))
                 }
                 None => (what, None),
             };
@@ -1904,6 +1962,9 @@ fn check(book: &'static Book) {
         /// accepted (with …)` or `(slip)`), and how many it does not take otherwise, the gaps.
         /// Empty for a spec of a run-time string.
         taken: BTreeMap<&'static str, (usize, usize, usize)>,
+        /// For each level: its checks `<level> flagged`, those it does not report with a reason which
+        /// is no gap (`known: … flagged (sourced)` or `(elsewhere)`), and the gaps of strict mode.
+        strict: BTreeMap<String, (usize, usize, usize)>,
     }
     let done = parallel::each(&specs, || (), |_, spec| {
         let mut failures = Vec::new();
@@ -1911,6 +1972,7 @@ fn check(book: &'static Book) {
         let mut carried_known = 0;
         let mut unused = Vec::new();
         let mut taken: BTreeMap<&'static str, (usize, usize, usize)> = BTreeMap::new();
+        let mut strict: BTreeMap<String, (usize, usize, usize)> = BTreeMap::new();
         'spec: {
             if let Some(check) = &spec.check {
                 count += check_strings(spec, check, &mut failures);
@@ -1932,6 +1994,9 @@ fn check(book: &'static Book) {
                     continue;
                 }
                 let spec_levels = levels(spec);
+                // A level is checked once for each version of another spec which has it (3.0 and 4.0
+                // are both 19); strict mode counts it once for the sentence.
+                let mut counted = BTreeSet::new();
                 for (what, ok, said) in outcomes(spec, &s, family) {
                     let known = spec.known.iter().position(|k| k.sentence == text && k.says(&what));
                     let exception = known.and_then(|k| spec.known[k].exception.as_ref()).filter(|_| !ok);
@@ -1939,6 +2004,14 @@ fn check(book: &'static Book) {
                     // if not, whether that is a gap of the grammar.
                     if let Some(level) = what.strip_suffix(" accepted").and_then(|l| spec_levels.iter().find(|x| **x == l)) {
                         let t = taken.entry(level).or_default();
+                        t.0 += 1;
+                        t.1 += usize::from(exception.is_some());
+                        t.2 += usize::from(!ok && exception.is_none());
+                    }
+                    // The strict mode of a level: whether it reports what only the versions of other
+                    // levels make, and if not, whether that is a gap.
+                    if let Some(level) = what.strip_suffix(" flagged").filter(|l| !l.starts_with("FLAG") && counted.insert(what.clone())) {
+                        let t = strict.entry(level.to_string()).or_default();
                         t.0 += 1;
                         t.1 += usize::from(exception.is_some());
                         t.2 += usize::from(!ok && exception.is_none());
@@ -1990,7 +2063,7 @@ fn check(book: &'static Book) {
                 }
             }
         }
-        Done { failures, count, carried_known, unused, file: spec.file.clone(), taken }
+        Done { failures, count, carried_known, unused, file: spec.file.clone(), taken, strict }
     });
     // The coverage of each version which is not partial.
     let mut coverage: Vec<(&str, Coverage)> =
@@ -2007,6 +2080,21 @@ fn check(book: &'static Book) {
             c.sentences += sentences;
             c.exceptions += exceptions;
             c.gaps += gaps;
+        }
+    }
+    // The strict mode of each level of a version which is not partial.
+    let mut strict: Vec<(&str, Strict)> = Vec::new();
+    for (_, level) in book.versions.iter().filter(|(v, _)| !book.partial.contains(v)) {
+        if strict.iter().all(|s| s.0 != *level) {
+            strict.push((level, Strict::default()));
+        }
+    }
+    for d in &done {
+        for (level, s) in &mut strict {
+            let (checks, exceptions, gaps) = d.strict.get(*level).copied().unwrap_or_default();
+            s.checks += checks;
+            s.exceptions += exceptions;
+            s.gaps += gaps;
         }
     }
     let mut failures = Vec::new();
@@ -2106,6 +2194,29 @@ fn check(book: &'static Book) {
             c.gaps,
             c.missing,
         );
+    }
+    // The strict mode of each level: how much of what it must report it reports. Complete where no
+    // check is a gap. Only for books whose strict mode goes by level, where the `known:` lines of
+    // `flagged` say which are exceptions.
+    for (level, s) in strict.iter().filter(|_| book.by_level) {
+        let versions: Vec<&str> = book.versions.iter().filter(|(v, l)| l == level && !book.partial.contains(v)).map(|x| x.0).collect();
+        println!(
+            "strict mode of {} {level} ({}): {}/{} checks reported ({:.1}%), {} not reported by a sourced exception, {} not reported (gaps); {}",
+            book.title,
+            versions.join(", "),
+            s.checks - s.exceptions - s.gaps,
+            s.checks,
+            (s.checks - s.exceptions - s.gaps) as f64 * 100.0 / s.checks.max(1) as f64,
+            s.exceptions,
+            s.gaps,
+            if s.gaps == 0 { "complete" } else { "not complete" },
+        );
+    }
+    if !book.strict.is_empty() && strict != book.strict {
+        failures.push(format!(
+            "the strict mode of {} is now {strict:#?}, not that which note 4 of docs/compatibility.md gives: change the note and the Strict mode marks there (en, zh, ja) and the pinned numbers",
+            book.title
+        ));
     }
     if !book.coverage.is_empty() && coverage != book.coverage {
         failures.push(format!(
