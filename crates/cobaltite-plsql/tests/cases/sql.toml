@@ -8,8 +8,11 @@ setup = [
   "CREATE TABLE PLSQL_T (N NUMBER PRIMARY KEY, S VARCHAR2(10), D DATE)",
   "INSERT INTO PLSQL_T VALUES (1, 'one', DATE '2024-01-31')",
   "INSERT INTO PLSQL_T VALUES (2, 'two', NULL)",
+  "DROP TABLE IF EXISTS PLSQL_TY",
+  "CREATE TABLE PLSQL_TY (N NUMBER PRIMARY KEY, S VARCHAR2(10), R RAW(3), D DATE, TS TIMESTAMP, B BOOLEAN)",
+  "INSERT INTO PLSQL_TY VALUES (1, 'a', HEXTORAW('A1B2C3'), DATE '2024-01-31', TIMESTAMP '2024-01-31 01:02:03.456', TRUE)",
 ]
-cleanup = ["DROP TABLE PLSQL_T"]
+cleanup = ["DROP TABLE PLSQL_TY", "DROP TABLE PLSQL_T"]
 
 [[case]]
 name = "before any SQL, SQL%ROWCOUNT and SQL%FOUND are NULL, and SQL%ISOPEN is FALSE"
@@ -915,4 +918,96 @@ EXCEPTION WHEN OTHERS THEN
 END;"""
 binds = [{ type = "number" }]
 gives = [{ value = "-6531" }]
+database = true
+
+[[case]]
+name = "SELECT INTO RAW, DATE, TIMESTAMP, BOOLEAN and ROWID variables"
+manual = "LR 23, ch. 4, PL/SQL Data Types; SQL Language Reference 23, Data Type Comparison Rules; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  vr RAW(3);
+  vd DATE;
+  vt TIMESTAMP;
+  vb BOOLEAN;
+  vid ROWID;
+BEGIN
+  SELECT R, D, TS, B, ROWID INTO vr, vd, vt, vb, vid FROM PLSQL_TY WHERE N = 1;
+  :1 := vr;
+  :2 := vd;
+  :3 := CASE WHEN vt = TIMESTAMP '2024-01-31 01:02:03.456' THEN 'T' ELSE 'F' END;
+  :4 := CASE WHEN vb THEN 'T' ELSE 'F' END;
+  :5 := CASE WHEN LENGTH(vid) = 18 THEN '18' ELSE 'other' END;
+  :6 := LENGTH(vr);
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }]
+gives = [
+  { value = "A1B2C3" },
+  { value = "31-JAN-24" },
+  { value = "T" },
+  { value = "T" },
+  { value = "18" },
+  { value = "6" },
+]
+database = true
+
+[[case]]
+name = "RAW, DATE and BOOLEAN variables in the WHERE clause of UPDATE"
+manual = "LR 23, ch. 4, PL/SQL Data Types"
+block = """
+DECLARE
+  vr RAW(3);
+  vd DATE;
+  vb BOOLEAN;
+BEGIN
+  SELECT R, D, B INTO vr, vd, vb FROM PLSQL_TY WHERE N = 1;
+  UPDATE PLSQL_TY SET S = 'x' WHERE R = vr AND D = vd AND B = vb;
+  :1 := SQL%ROWCOUNT;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "a RAW variable too small for the column is ORA-06502 raw variable length too long"
+manual = "LR 23, ch. 4, PL/SQL Data Types; measured on Oracle Free 23.26.4"
+block = """
+DECLARE vr RAW(2);
+BEGIN
+  SELECT R INTO vr FROM PLSQL_TY WHERE N = 1;
+  :1 := 0;
+EXCEPTION WHEN OTHERS THEN
+  :1 := SQLCODE;
+  :2 := SQLERRM;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "-6502" }, { value = "ORA-06502: PL/SQL: value or conversion error: raw variable length too long" }]
+database = true
+
+[[case]]
+name = "a ROWID variable receives a rowid and UPDATE by it finds the row"
+manual = "LR 23, ch. 4, PL/SQL Data Types; SQL Language Reference 23, ROWID Pseudocolumn"
+block = """
+DECLARE vid ROWID;
+BEGIN
+  SELECT ROWID INTO vid FROM PLSQL_TY WHERE N = 1;
+  UPDATE PLSQL_TY SET S = 'r' WHERE ROWID = vid;
+  :1 := SQL%ROWCOUNT;
+  :2 := LENGTH(vid);
+END;"""
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "18" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO DATE and RAW variables"
+manual = "LR 23, ch. 14, RETURNING INTO Clause"
+block = """
+DECLARE vd DATE; vr RAW(3);
+BEGIN
+  UPDATE PLSQL_TY SET S = 'y' WHERE N = 1 RETURNING D, R INTO vd, vr;
+  :1 := vd;
+  :2 := vr;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "31-JAN-24" }, { value = "A1B2C3" }]
 database = true

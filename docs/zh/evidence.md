@@ -597,6 +597,12 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - SQL%BULK_ROWCOUNT(i) 是按 FORALL 下标索引的关联数组，值为每次迭代的行数（10 .. 12 得到 10、11、12）；其他 SQL 语句之后仍保留，之后的 FORALL 会替换它，超出范围的下标是 ORA-06532 `subscript outside of limit`，任何 FORALL 之前是 ORA-06531 `Reference to uninitialized collection`（2026-12-21 实测）。
   - 拒绝：SAVE EXCEPTIONS、DML 语句中的 RETURNING INTO（Oracle 对标量目标报 ORA-01422 DML Returning: Too many rows）、VALUES OF 空集合、下界大于上界，以及这里所列以外种类的集合的 INDICES OF。
 - **列数与目标数不同的 SELECT INTO**（2026-12-21 实测）：列多于目标时是 ORA-00947 `not enough values`，列少于目标时是 ORA-00913 `too many values`，报在目标之后的记号（FROM、WHERE 或分号）处，在语句开始处带 SQL Statement ignored。
+- **DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的列与变量**（LR 23 第 4 章 PL/SQL Data Types；2026-12-21 在 Oracle Free 23.26.4 上实测）。用例在 sql.toml；存储子程序走同一条路径（sessions.rs）。
+  - DBMS_SQL.DESCRIBE_COLUMNS 给出 DATE 12、TIMESTAMP 180、RAW 23、ROWID 11、BOOLEAN 252。SELECT INTO 这些类型和 ROWID 的变量可以使用：DATE 为 31-JAN-24，TIMESTAMP 等于其字面量，RAW(3) 保存 A1B2C3（LENGTH 6，即其十六进制字符），ROWID 有 18 个字符，BOOLEAN 为 true。
+  - RAW(n) 保存大写的十六进制字符：RAW(3) := 'ABC' 是 0ABC（LENGTH 4）；超过 2n 个字符是 ORA-06502 `raw variable length too long`。RAW 到 VARCHAR2 是它的十六进制文本；ROWID 到 VARCHAR2 是那 18 个字符。
+  - UPDATE 的 WHERE 子句中按相应类型绑定的 RAW、DATE 和 BOOLEAN 变量能找到该行。
+  - 把 DATE 或 RAW RETURNING 到 DATE 或 RAW 变量时，以文本返回值再转换。
+  - 用答案时值以文本给出，并以同样方式放入变量（blocks_of_pl_sql_by_the_interpreter）。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。
 
 <a id="plsql-host-tables"></a>

@@ -1254,6 +1254,12 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     // Without an answer it is refused; so is a variable in it, which only the database tells
     // from a column.
 
+    // Columns of DATE and RAW into variables of those types from the answers (LR 23, ch. 4):
+    // the answer gives them as texts of the database, which fit the variables.
+    let types = "SQL{EXECUTE DECLARE vd DATE; vr RAW(3); BEGIN SELECT D, R INTO vd, vr FROM T WHERE K = 1; :N := CASE WHEN vd = DATE '2024-01-31' THEN 1 ELSE 0 END; :I := LENGTH(vr); END;}. DISPLAY N I.";
+    let toml = answer("SELECT D, R INTO vd, vr FROM T WHERE K = 1", "rows = [['31-JAN-24', 'A1B2C3']]");
+    let (out, result, _) = run(&toml, types);
+    assert_eq!((out.as_str(), result), ("+0001+0006\n", Ok(0)));
     // Without an answer it is refused; a variable of PL/SQL in the statement is a bind
     // variable of the answers, by its name in `with`.
 

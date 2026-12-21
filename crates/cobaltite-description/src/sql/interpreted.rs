@@ -44,6 +44,7 @@ fn bind_of(c: &Cell) -> Answered<Bind> {
         Cell::Null => Ok(Bind { value: None, kind: BindKind::Text }),
         Cell::Value(Value::Text(t)) => Ok(Bind { value: Some(t.clone()), kind: BindKind::Text }),
         Cell::Value(Value::Number(n)) => Ok(Bind { value: Some(decimal_text(n.value, n.scale)), kind: BindKind::Number }),
+        Cell::Boolean(b) => Ok(Bind { value: Some(if *b { "TRUE".into() } else { "FALSE".into() }), kind: BindKind::Boolean }),
         _ => Err(Failed::Refused("not supported yet in PL/SQL: a value of a column which is no text and no number".into())),
     }
 }

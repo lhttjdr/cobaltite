@@ -601,6 +601,12 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - SQL%BULK_ROWCOUNT(i) is an associative array of the rows of each iteration, keyed by the index of FORALL (10 .. 12 gives 10, 11 and 12); it stays after other statements of SQL, a later FORALL replaces it, an index outside its bounds is ORA-06532 `subscript outside of limit`, and before any FORALL it is ORA-06531 `Reference to uninitialized collection` (measured on 2026-12-21).
   - Refused: SAVE EXCEPTIONS, RETURNING INTO in the DML statement (Oracle gives ORA-01422 DML Returning: Too many rows for a scalar target), VALUES OF an empty collection, a lower bound above the upper, and INDICES OF a collection of other kinds than those here.
 - **SELECT INTO with columns and targets of different counts** (measured 2026-12-21): more columns than targets is ORA-00947 `not enough values`, fewer ORA-00913 `too many values`, at the token after the targets (FROM, WHERE or the semicolon), with SQL Statement ignored at the statement.
+- **Columns and variables of DATE, TIMESTAMP, RAW, ROWID and BOOLEAN** (LR 23, ch. 4, PL/SQL Data Types; measured on 2026-12-21 with Oracle Free 23.26.4). The cases are in sql.toml; stored subprograms take the same path (sessions.rs).
+  - DBMS_SQL.DESCRIBE_COLUMNS gives 12 for DATE, 180 for TIMESTAMP, 23 for RAW, 11 for ROWID and 252 for BOOLEAN. SELECT INTO variables of those types and ROWID works: a DATE is 31-JAN-24, a TIMESTAMP equals its literal, RAW(3) holds A1B2C3 (LENGTH 6, its hexadecimal characters), ROWID has 18 characters and BOOLEAN true.
+  - RAW(n) holds hexadecimal characters in upper case: RAW(3) := 'ABC' is 0ABC (LENGTH 4); more than 2n characters is ORA-06502 `raw variable length too long`. RAW to VARCHAR2 is its hex text; ROWID to VARCHAR2 is the 18 characters.
+  - Variables of RAW, DATE and BOOLEAN in the WHERE clause of UPDATE, bound as those types, find the row.
+  - RETURNING a DATE or RAW into a DATE or RAW variable gives the value back as text and converts it.
+  - With answers the values come as texts and fit the variables in the same way (blocks_of_pl_sql_by_the_interpreter).
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`.
 
 <a id="plsql-host-tables"></a>

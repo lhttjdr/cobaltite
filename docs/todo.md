@@ -282,9 +282,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - in static SQL: WHERE CURRENT OF (WITH, LOCK TABLE, SET TRANSACTION, BULK COLLECT INTO a
         collection, RETURNING INTO single-row, FORALL without SAVE EXCEPTIONS and the positions
         of ORA-00913/00947 of SELECT INTO are done, input.md; BULK COLLECT of RETURNING INTO,
-        SAVE EXCEPTIONS and records more than one stay refused); columns and variables of other
-        types than numbers and texts; the errors of the compilation other than ORA-00904 (and
-        ORA-00913/00947 of SELECT INTO), which Oracle tells at another place than DBMS_SQL;
+        SAVE EXCEPTIONS and records more than one stay refused); columns and variables of DATE,
+        TIMESTAMP, RAW, ROWID and BOOLEAN are done (input.md); columns and variables of other
+        types; the errors of the compilation other than ORA-00904 (and ORA-00913/00947 of SELECT
+        INTO), which Oracle tells at another place than DBMS_SQL;
       - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
         LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, FORALL SAVE EXCEPTIONS
         and SQL%BULK_EXCEPTIONS, the other SQL functions and packages (the math functions, NLS_*,
