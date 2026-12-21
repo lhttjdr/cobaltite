@@ -2071,6 +2071,32 @@ final class CobolSql {
         return false;
     }
 
+    /** `is_stored_ddl`: whether a text is CREATE or DROP of a stored PROCEDURE, FUNCTION or PACKAGE, which the interpreter of PL/SQL keeps of its session. */
+    static boolean isStoredDdl(String text) {
+        List<String> w = CobolDescription.words(text);
+        String first = w.isEmpty() ? null : w.get(0);
+        if ("CREATE".equals(first)) {
+            int i = 1;
+            if (w.size() > i + 1 && "OR".equals(w.get(i)) && "REPLACE".equals(w.get(i + 1))) {
+                i += 2;
+            }
+            if (w.size() > i && ("EDITIONABLE".equals(w.get(i)) || "NONEDITIONABLE".equals(w.get(i)))) {
+                i += 1;
+            }
+            String k = w.size() > i ? w.get(i) : null;
+            return "PROCEDURE".equals(k) || "FUNCTION".equals(k) || "PACKAGE".equals(k);
+        }
+        if ("DROP".equals(first)) {
+            int i = 1;
+            if (w.size() > i && "PUBLIC".equals(w.get(i))) {
+                i += 1;
+            }
+            String k = w.size() > i ? w.get(i) : null;
+            return "PROCEDURE".equals(k) || "FUNCTION".equals(k) || "PACKAGE".equals(k);
+        }
+        return false;
+    }
+
     /** `without_decimals` */
     static BigDecimal withoutDecimals(BigDecimal n, CobolDescription.NumberKind k) throws CobolDescription.Why {
         if (k.scale < 0 || n.scale() <= k.scale) {
@@ -4462,9 +4488,12 @@ final class CobolSql {
             if (d == null) {
                 return false;
             }
+            // CALL of SQL, and CREATE or DROP of stored subprograms and packages, are the interpreter's when it has the
+            // blocks: with plsql = "interpreter" it keeps them (Executing::to_the_database of cobaltite-description).
             boolean block = switch (s.action.kind) {
-                case "Call" -> isPlsqlBlock(s.text);
-                case "ExecutePrepared", "ExecuteImmediate" -> other != null && isPlsqlBlock(other);
+                case "Call" -> isPlsqlBlock(s.text) || CobolDescription.words(s.text).stream().findFirst().map("CALL"::equals).orElse(false);
+                case "ExecutePrepared", "ExecuteImmediate" -> other != null && (isPlsqlBlock(other) || isStoredDdl(other));
+                case "Execute" -> isStoredDdl(s.text);
                 default -> false;
             };
             return block ? !d.mock() : d.connect() != null;
