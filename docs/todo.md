@@ -276,6 +276,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         stored subprograms, with database and answers), FORALL SAVE EXCEPTIONS with
         SQL%BULK_EXCEPTIONS, an empty VALUES OF collection and a lower bound above the upper
         (tests/cases/cursors.toml and sql.toml, tests/sessions.rs);
+      - the numeric and math functions of SQL in expressions (ABS, CEIL, FLOOR, MOD, REMAINDER
+        with a half to the even integer, POWER with fractional exponents, SQRT, EXP, LN, LOG, SIGN,
+        ROUND and TRUNC of numbers, SIN, COS, TAN, ASIN, ACOS, ATAN, ATAN2, SINH, COSH, TANH,
+        GREATEST and LEAST; WIDTH_BUCKET and the other SQL-only names are PLS-00201 or PLS-00204)
+        in src/math.rs and src/functions.rs, tests/cases/arithmetic_functions.toml, evidence.md;
       - host tables in blocks (unit 10), which are PL/SQL tables of INDEX BY BINARY_INTEGER in the
         interpreter: `:T(i)` read, written and in SQL, with ORA-01403 and ORA-06513 outside 1 to n
         (input.md, evidence.md; tests/oracle/hosttab).
@@ -296,7 +301,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         IMMEDIATE, cursor variable FOR loops, %ROWTYPE and FETCH into records (tests/cases/cursors.toml,
         rowtype.toml, input.md, evidence.md); BULK COLLECT into collections of records and other
         cursor expression forms remain;
-      - the other SQL functions and packages (the math functions, NLS_*, SOUNDEX, COMPOSE,
+      - the other SQL functions and packages (NLS_*, SOUNDEX, COMPOSE,
         DECOMPOSE, NCHR, CAST, UTL_RAW, DBMS_LOB and the others; DBMS_LOB needs the database),
         other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
