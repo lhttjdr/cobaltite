@@ -74,7 +74,8 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
   - 真正的差别是字符集。CICS TS 用 EBCDIC。ED 由程序的 `CHARSET` 决定，`DIALECT"ENTCOBOL"` 等主机方言会设成 `CHARSET"EBCDIC"`（HRCDRHCDIRB5）。Cobaltite 目前在 `CHARSET"EBCDIC"` 下拒绝 `EXEC CICS` 和 `EXEC DLI`。
   - 翻译器选项会改变程序看到的结果，和预编译器的选项一样：CICS TS 的 `LINKAGE`、`SYSEIB`、`LENGTH`、`SP`、`DLI`，ED 中 `CICSECM` 的 `LINKAGE`、`FUNCTION`、`OPTION`、`EXECDLI`（HRCORHCPRE01 至 HRCORHCPRE07）。Cobaltite 还不处理它们。
   - EIB 和 PCB 的二进制字段是 COMP，在两者中都是大端（ED 2.1，HRLHLHCLANU943）。
-- **IBM MQ：** 普通的 `CALL`。结构遵循编译器的二进制布局，所以本机编码因编译器和平台而异：Windows 上的 Micro Focus COBOL 是 17，不是 546（IBM MQ q091390_、q103960_）。手册没给出的值一律拒绝。
+  - ED、TXSeries 和 IMS 的手册没写的内容：[搜索记录](evidence.md#cics-ims-implementations)。
+- **IBM MQ：** 普通的 `CALL`。结构遵循编译器的二进制布局，所以本机编码因编译器和平台而异：Windows 上的 Micro Focus COBOL 是 17，不是 546（IBM MQ q091390_、q103960_）。手册没给出的值一律拒绝。手册没写的内容，例如 Linux 和 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE：[搜索记录](evidence.md#mq-opentp1-implementations)。
 - **OpenTP1：** 只有日立。服务用 `PIC S9(9) COMP`，XATMI 和 TX 用 COMP-5（3000-3-D55-A0）。日立的 `CD`、`SEND`、`RECEIVE` 属于 OpenTP1，不是 ISO 的通信模块，所以对 `CD` 而言，方言确实决定了由谁执行。
 - **ISO 的通信模块：** ISO 2002 起已废弃；富士通 NetCOBOL V11.1 没有它。
 
