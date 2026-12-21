@@ -492,6 +492,23 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
   - RETURN なしで終わる関数は ORA-06503 "PL/SQL: function returned without value" で、行はまず最後の文の行、次に呼び出しの行です（実測）。
 - **未実装で拒否するもの：** オーバーロードされたサブプログラム、NOCOPY パラメーター、レコードやコレクションの一部である OUT・IN OUT の実引数、IS または AS と本体以外のサブプログラム宣言の形（DETERMINISTIC、LANGUAGE、EXTERNAL など）。
 
+<a id="plsql-stored"></a>
+
+## PL/SQL：Oracle Database Free 23.26 でのストアド サブプログラムとパッケージ
+
+Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL Programmer's Guide 23, 6-16 "Creating Stored Subprograms"）について、インタープリターは PL/SQL Language Reference 23 の第 15 章（"CREATE PROCEDURE Statement"、"CREATE FUNCTION Statement"、"CREATE PACKAGE Statement"、"CREATE PACKAGE BODY Statement"）と第 8 章に従い、作成した接続のセッションに保存します。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。テストは crates/cobaltite-plsql の tests/sessions.rs と、Pro*COBOL のプログラム apps/cobaltite-cli/tests/oracle/stored.cbl で、後者は Oracle Database 上でも、そばでインタープリターが動くときにも実行され、同じ結果になります。
+
+- **保存するもの。** `plsql = "interpreter"` では、connect の有無にかかわらず、CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE、FUNCTION、PACKAGE、PACKAGE BODY がインタープリターに行きます。DROP PROCEDURE、FUNCTION、PACKAGE [BODY] はそれらを削除し、SQL の CALL はストアド プロシージャーまたは関数を実行します（CALL ... INTO の対象は関数の値を受け取ります）。
+- **エラー。**
+  - OR REPLACE なしで既にある名前を作ると ORA-00955 "name is already used by an existing object" です。
+  - ないオブジェクトを削除すると ORA-04043 "Object NAME does not exist."（末尾にピリオド）です。本体のないパッケージへの DROP PACKAGE BODY も同じです。
+  - ないサブプログラムの CALL は ORA-06576 "not a valid function or procedure name" です。
+  - 仕様のない CREATE PACKAGE BODY は拒否します。Oracle はそれを PLS-00304 と PLS-00201 のエラーでコンパイルし、無効な本体を残します。
+- **パッケージ。**
+  - 仕様で宣言した変数はセッションのパッケージ変数で、ブロックは `package.name` として見て、ブロックからブロックへ値を保ちます。本体のサブプログラムは名前でそれらを見て、パッケージの型、例外、サブプログラムも見ます。
+  - CREATE PACKAGE BODY は、仕様と本体を合わせた宣言に対して本体のすべてのサブプログラムをコンパイルします。本体のない仕様のサブプログラムは前方宣言と同じく PLS-00328 です。
+- **未実装で拒否するもの：** ストアド サブプログラムやパッケージの中の SQL 文、オーバーロードされたサブプログラム、NOCOPY パラメーター、AUTHID と OR REPLACE・EDITIONABLE 以外の CREATE の句、仕様のないパッケージ本体、ブロックのセッション以外のスキーマと型。
+
 ## PL/SQL：Oracle Database Free 23.26 での例外
 
 インタープリターは PL/SQL Language Reference 23 の第 12 章と、第 14 章の Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function の各ページに従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/exceptions.toml にあります。

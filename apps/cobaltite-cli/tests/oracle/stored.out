@@ -1,0 +1,35 @@
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+N       15
+SQLCODE        0
+N       42
+M       22
+SQLCODE        0
+M        7
+SQLCODE        0
+R       10
+M        6
+SQLCODE    -6576
+ORA-06576: not a valid function or procedure name
+Help: https://docs.o
+SQLCODE        0
+R        8
+N       11
+SQLCODE        0
+R        2
+N        3
+SQLCODE        0
+SQLCODE     -955
+ORA-00955: name is already used by an existing object
+Help: https://do
+SQLCODE        0
+SQLCODE    -4043
+ORA-04043: Object CBL_ST_NOSUCH does not exist.
+Help: https://docs.ora
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0

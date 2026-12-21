@@ -259,6 +259,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - local subprograms (PROCEDURE and FUNCTION in the declare section, IN, OUT and IN OUT
         parameters, defaults and named arguments, RETURN, recursion and forward declarations),
         tests/cases/subprograms.toml, evidence.md; overloads are refused;
+      - stored subprograms and packages (CREATE PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY,
+        DROP, CALL of SQL; src/stored.rs, tests/sessions.rs, tests/oracle/stored.cbl, evidence.md);
+        a statement of SQL in them, overloads, NOCOPY and package bodies without a spec are refused;
       - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
         and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
@@ -278,8 +281,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         variables of other types than numbers and texts; the errors of the compilation other than
         ORA-00904, which Oracle tells at another place than DBMS_SQL;
       - cursors and cursor variables (with the cursor iteration controls of the iterator of FOR,
-        LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, stored subprograms and packages,
-        dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
+        LR 23, ch. 14, cursor_iteration_control), %ROWTYPE, dynamic SQL, BULK COLLECT and FORALL,
+        the other SQL functions and packages (GET_LINES of
         DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 

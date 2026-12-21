@@ -14,6 +14,8 @@ use super::*;
 #[derive(Debug, Default)]
 pub struct Session {
     output: Output,
+    /// The subprograms which CREATE stored, and later its packages.
+    pub(super) stored: stored::Stored,
 }
 
 /// The buffer of DBMS_OUTPUT.

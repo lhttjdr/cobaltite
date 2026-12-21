@@ -273,8 +273,42 @@ impl Database for Interpreted {
     }
 
     /// A block: its SQL goes to the database of `[database]`, or without one to the answers of
-    /// the description of the input.
+    /// the description of the input. CREATE and DROP of stored subprograms belong to the
+    /// interpreter, and CALL executes one of them (or of a package).
     fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn Sql) -> Answered<u64> {
+        if let Some(kind) = stored_statement(text) {
+            let session = self.sessions.entry(self.connection.clone()).or_default();
+            return match kind {
+                Stored::Create => match self.inner.as_mut() {
+                    Some(inner) => cobaltite_plsql::create(text, &mut Inner(&mut **inner), session, &self.options).map(|()| 0),
+                    None => cobaltite_plsql::create(text, answers, session, &self.options).map(|()| 0),
+                },
+                Stored::Drop => cobaltite_plsql::drop_object(text, session, &self.options).map(|()| 0),
+                Stored::Call => {
+                    let block = call_block(text)?;
+                    let order = bind_order(&block, binds.len());
+                    let mut local: Vec<Bind> = order.iter().map(|&i| binds[i].clone()).collect();
+                    let result = match self.inner.as_mut() {
+                        Some(inner) => cobaltite_plsql::run(&block, &mut local, &mut Inner(&mut **inner), session, &self.options),
+                        None => cobaltite_plsql::run(&block, &mut local, answers, session, &self.options),
+                    };
+                    for (k, &i) in order.iter().enumerate() {
+                        binds[i] = local[k].clone();
+                    }
+                    match result {
+                        Err(Failed::Database { code: 6550, message }) if message.contains("PLS-00201: identifier '") => {
+                            // CALL of a subprogram which is not there: ORA-06576, as SQL CALL
+                            // gives it (measured on Oracle Database Free 23.26.4).
+                            Err(Failed::Database {
+                                code: 6576,
+                                message: "ORA-06576: not a valid function or procedure name\nHelp: https://docs.oracle.com/error-help/db/ora-06576/".into(),
+                            })
+                        }
+                        other => other,
+                    }
+                }
+            };
+        }
         if super::is_plsql_block(text) {
             let session = self.sessions.entry(self.connection.clone()).or_default();
             return match self.inner.as_mut() {
@@ -381,4 +415,111 @@ impl Database for Interpreted {
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
         self.inner()?.lob(op)
     }
+}
+
+/// What a statement is for the stored subprograms and packages of the interpreter: CREATE or
+/// DROP of one, or CALL of one.
+#[derive(Clone, Copy, PartialEq)]
+enum Stored {
+    Create,
+    Drop,
+    Call,
+}
+
+fn stored_statement(text: &str) -> Option<Stored> {
+    let w = words(text);
+    match w.first().map(String::as_str) {
+        Some("CALL") => Some(Stored::Call),
+        Some("CREATE") => {
+            let mut i = 1;
+            if w.get(i).map(String::as_str) == Some("OR") && w.get(i + 1).map(String::as_str) == Some("REPLACE") {
+                i += 2;
+            }
+            if matches!(w.get(i).map(String::as_str), Some("EDITIONABLE" | "NONEDITIONABLE")) {
+                i += 1;
+            }
+            matches!(w.get(i).map(String::as_str), Some("PROCEDURE" | "FUNCTION" | "PACKAGE")).then_some(Stored::Create)
+        }
+        Some("DROP") => {
+            let mut i = 1;
+            if w.get(i).map(String::as_str) == Some("PUBLIC") {
+                i += 1;
+            }
+            matches!(w.get(i).map(String::as_str), Some("PROCEDURE" | "FUNCTION" | "PACKAGE")).then_some(Stored::Drop)
+        }
+        _ => None,
+    }
+}
+
+/// The block of PL/SQL which does `CALL name(arguments) [INTO target]`: a procedure call as a
+/// statement, or a function call whose value goes into the target of INTO.
+fn call_block(text: &str) -> Result<String, Failed> {
+    let t = text.trim();
+    if t.len() < 4 || !t[..4].eq_ignore_ascii_case("CALL") {
+        return Err(Failed::Refused(format!("not supported yet in PL/SQL: this statement: {t}")));
+    }
+    let rest = t[4..].trim();
+    let (name, args, tail) = match rest.find('(') {
+        Some(open) => {
+            let mut depth = 0usize;
+            let mut quote = false;
+            let mut close = None;
+            for (i, c) in rest[open..].char_indices() {
+                if c == '\'' {
+                    quote = !quote;
+                } else if !quote && c == '(' {
+                    depth += 1;
+                } else if !quote && c == ')' {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(open + i);
+                        break;
+                    }
+                }
+            }
+            let Some(close) = close else {
+                return Err(Failed::Refused(format!("not supported yet in PL/SQL: this CALL without a closing parenthesis: {t}")));
+            };
+            (rest[..open].trim(), &rest[open + 1..close], rest[close + 1..].trim())
+        }
+        None => (rest.trim_end_matches(';').trim(), "", ""),
+    };
+    let tail = tail.trim_end_matches(';').trim();
+    if tail.is_empty() {
+        Ok(format!("BEGIN {name}({args}); END;"))
+    } else if tail.len() >= 4 && tail[..4].eq_ignore_ascii_case("INTO") {
+        let target = tail[4..].trim();
+        Ok(format!("BEGIN {target} := {name}({args}); END;"))
+    } else {
+        Err(Failed::Refused(format!("not supported yet in PL/SQL: this CALL: {t}")))
+    }
+}
+
+/// Which bind variable of `binds` (from 0) each `:n` of the block is, in the order of their first
+/// places, as [`cobaltite_plsql::run`] takes them.
+fn bind_order(block: &str, count: usize) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut quote = false;
+    let mut chars = block.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\'' {
+            quote = !quote;
+        } else if !quote && c == ':' {
+            let mut digits = String::new();
+            while let Some(&d) = chars.peek() {
+                if d.is_ascii_digit() {
+                    digits.push(d);
+                    chars.next();
+                } else {
+                    break;
+                }
+            }
+            if let Ok(n) = digits.parse::<usize>() {
+                if (1..=count).contains(&n) && !out.contains(&(n - 1)) {
+                    out.push(n - 1);
+                }
+            }
+        }
+    }
+    out
 }

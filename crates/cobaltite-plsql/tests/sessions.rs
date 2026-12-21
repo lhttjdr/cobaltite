@@ -51,3 +51,76 @@ fn sessions_are_apart() {
     assert_eq!(get_line(&mut two), (None, Some("1".into())));
     assert_eq!(get_line(&mut one), (Some("x".into()), Some("0".into())));
 }
+
+/// Stored subprograms: CREATE keeps one of the session, the blocks which follow call it, DROP
+/// takes it away.
+#[test]
+fn stored_subprograms() {
+    use cobaltite_plsql::{create, drop_object};
+    let options = Options::default();
+    let mut session = Session::default();
+    create("CREATE OR REPLACE PROCEDURE ADD(A IN NUMBER, B IN OUT NUMBER) IS BEGIN B := B + A; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: Some("5".into()), kind: BindKind::Number }, Bind { value: Some("10".into()), kind: BindKind::Number }];
+    run("BEGIN ADD(:1, :2); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[1].value.as_deref(), Some("15"));
+    create("CREATE FUNCTION TWICE(N IN NUMBER, M OUT NUMBER) RETURN NUMBER IS BEGIN M := N + 1; RETURN N * 2; END;", &mut NoSql, &mut session, &options).unwrap();
+    let mut b = vec![
+        Bind { value: None, kind: BindKind::Number },
+        Bind { value: Some("21".into()), kind: BindKind::Number },
+        Bind { value: Some("0".into()), kind: BindKind::Number },
+    ];
+    run("BEGIN :1 := TWICE(:2, :3); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!((b[0].value.as_deref(), b[2].value.as_deref()), (Some("42"), Some("22")));
+    // A name of the block hides a stored subprogram.
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("DECLARE ADD NUMBER := 7; BEGIN :1 := ADD; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("7"));
+    // Without OR REPLACE, a name which is there is ORA-00955.
+    let e = create("CREATE PROCEDURE ADD IS BEGIN NULL; END;", &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("ORA-00955"), "{e:?}");
+    drop_object("DROP PROCEDURE ADD", &mut session, &options).unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Number }];
+    let e = run("BEGIN :1 := ADD(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("PLS-00201"), "{e:?}");
+    let e = drop_object("DROP PROCEDURE ADD", &mut session, &options).unwrap_err();
+    assert!(format!("{e:?}").contains("ORA-04043"), "{e:?}");
+}
+
+/// Stored packages: the spec and the body of CREATE, their subprograms and variables, which
+/// keep their values from block to block in the session.
+#[test]
+fn stored_packages() {
+    use cobaltite_plsql::{create, drop_object};
+    let options = Options::default();
+    let mut session = Session::default();
+    create(
+        "CREATE OR REPLACE PACKAGE P AS FUNCTION TWICE(N NUMBER) RETURN NUMBER; PROCEDURE INC(A NUMBER, B IN OUT NUMBER); END P;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    create(
+        "CREATE OR REPLACE PACKAGE BODY P AS R NUMBER := 1; FUNCTION TWICE(N NUMBER) RETURN NUMBER IS BEGIN R := R + 1; RETURN N * 2; END; PROCEDURE INC(A NUMBER, B IN OUT NUMBER) IS BEGIN B := B + A; END; END P;",
+        &mut NoSql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }, Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("BEGIN :1 := P.TWICE(21); :2 := P.R; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!((b[0].value.as_deref(), b[1].value.as_deref()), (Some("42"), Some("2")));
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("BEGIN :1 := P.TWICE(1); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("2"));
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("BEGIN :1 := P.R; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("3"));
+    let mut b = vec![Bind { value: Some("5".into()), kind: BindKind::Number }, Bind { value: Some("10".into()), kind: BindKind::Number }];
+    run("BEGIN P.INC(:1, :2); END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[1].value.as_deref(), Some("15"));
+    let mut b = vec![Bind { value: Some("0".into()), kind: BindKind::Number }];
+    run("DECLARE X NUMBER; BEGIN X := P.TWICE(3); :1 := X + P.R; END;", &mut b, &mut NoSql, &mut session, &options).unwrap();
+    assert_eq!(b[0].value.as_deref(), Some("10"));
+    drop_object("DROP PACKAGE P", &mut session, &options).unwrap();
+}
