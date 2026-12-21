@@ -9,4 +9,5 @@ MAIN.
     MOVE G-1(1:2) *> an inline comment
       TO A-1B
     DISPLAY "A-1"    G-1
+    DISPLAY "A  B"
     STOP RUN.

@@ -357,7 +357,8 @@ fn definitions_ids_with_any_jobs_and_after_an_edit() {
 /// a gap too), a continued word, a continued literal and a floating continued literal (one piece,
 /// no space added inside), a tab, COPY REPLACING `==(TAG)==` of Micro Focus on `(TAG)-WEEK` and
 /// REPLACE `==(P)==` on `(P)-A` (the names the parser reads, `PAYROLL-WEEK`, `WS-A`). `free.cbl`,
-/// free format: an inline comment inside a statement. `assign` of a file the same: `DISK-1`.
+/// free format: an inline comment inside a statement. In both, a literal keeps its spaces.
+/// `assign` of a file the same: `DISK-1`.
 /// Joining the tokens with a space wrote `DISPLAY G- 1`; joining by source positions wrote
 /// `ABC- DEFGHIJ` and `PAYROLL -WEEK` (T0170 review).
 #[test]
@@ -395,10 +396,11 @@ fn statement_text_as_written() {
             "DISPLAY A-1B G-1",
             "MOVE 1 TO PAYROLL-WEEK",
             "MOVE \"Q\" TO WS-A",
+            "DISPLAY \"A  B\"",
             "STOP RUN",
         ])
     );
-    assert_eq!(texts("src/free.cbl"), sorted(&["MOVE G-1(1:2) TO A-1B", "DISPLAY \"A-1\" G-1", "STOP RUN"]));
+    assert_eq!(texts("src/free.cbl"), sorted(&["MOVE G-1(1:2) TO A-1B", "DISPLAY \"A-1\" G-1", "DISPLAY \"A  B\"", "STOP RUN"]));
     let assign: Vec<&str> = graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == "FileDescription").filter_map(|v| v["properties"]["assign"].as_str()).collect();
     assert_eq!(assign, vec!["DISK-1"]);
     let _ = std::fs::remove_dir_all(&root);
