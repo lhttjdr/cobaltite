@@ -771,7 +771,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         i += 1;
     }
     if let Some(a) = reading.filter(|_| o.project.is_some()) {
-        return Err(format!("{a} cannot be used together with --project, which tells how to read the sources."));
+        // Where the project has it, when the name of the option does not tell.
+        let setting = match a {
+            "--grammars" => ": the grammar folder of a project is `grammars` in its [parser]",
+            "--word-length" => ": the word length of a project is `word-length` in its [parser]",
+            _ => "",
+        };
+        return Err(format!("{a} cannot be used together with --project, which tells how to read the sources{setting}."));
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {

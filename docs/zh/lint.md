@@ -138,6 +138,7 @@ lint = { rules = { FLW003 = "off" } }
 - 不是规则的代码、代码开头或名称，不是[规则](#规则)中所列来源的来源，或不是这四种之一的严重度，是 `cobaltite.toml` 的错误。不论读哪些文件，`check` 和 `lint` 都以退出码 2 停止。
 - 对 `check` 的错误或 uncertain 的设置也是这种错误：它们在这里没有代码。
 - 有 `--project` 时，`check` 和 `lint` 按项目对每个文件的设置（格式、方言、copybook、SQL 等）读取，和 `run` 一样。命令行上表示同样内容的选项会被拒绝，和其他命令一样。
+- `--grammars` 和 `--word-length` 也在其中，凡是接受 `--project` 的命令都拒绝，文件夹不存在时也一样：项目在其 `[parser]` 的 `grammars` 和 `word-length` 中给出它们，错误信息会说明这一点（测试 `grammars_with_a_project_are_refused`）。
 - `[lint]` 不改变 `check` 的输出。
 - 有选项的规则在 `[lint.options."CODE"]` 中按代码或名称设置选项：`SIZ002` 的 `max-lines`（默认 100）、`SIZ001` 的 `max-depth`（默认 5）、`STY001` 的 `allowed`（数字列表，默认为空；0 和 1 总是允许）。对没有选项的规则写选项、写了不存在的选项名、值的类型不对、或数字小于最小值（1），都是文件错误，和不是规则的代码一样。`[[override]]` 也可以为其中的文件设置选项。
 - 尚未支持：非通常的换行符（`[parser]` 的 `line-endings`、`sticky-line-endings`）。有 `--project` 时 `check` 和 `lint` 拒绝它们，因为它们的解析器不能对单个文件采用这些设置。
