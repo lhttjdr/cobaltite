@@ -1284,7 +1284,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - NIST，“Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications”（2026-11-05 更新）：“The software developed by NIST employees is not subject to copyright protection within the United States”；“Some works published by NIST may have been written by third parties and may be subject to copyright protection.”
 - NTIS 记录 PB89151310，“COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)”，1986：团体作者为曼彻斯特的 National Computing Centre Ltd. 和 Falls Church 的 Office of Software Development and Information Technology（GSA）。套件本身以磁带 PB89-151260 出售。记录没有条款。
 - GnuCOBOL 镜像的套件（`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`，2016-04-22 的 `newcob.val`，首行“CCVS85 VERSION 4.0 01 OCT 1992”）：
-  - 程序的标题行写着“CCVS85 4.2 COPY - NOT FOR DISTRIBUTION”（`CCVS-H-2A` 的三个 FILLER）、“FOR OFFICIAL USE ONLY”和“COPYRIGHT 1985”（有的是“COPYRIGHT 1985,1986”）。`NC215A.CBL`（第 146 至 171 行）和 `SQ101M.CBL`（第 356 至 380 行）有相同的行。
+  - 程序的标题行写着“CCVS85 4.2 COPY - NOT FOR DISTRIBUTION”（`CCVS-H-2A` 的三个 FILLER）、“FOR OFFICIAL USE ONLY”和“COPYRIGHT 1985”（有的是“COPYRIGHT 1985,1986”）。`NC215A.CBL`（第 146 至 171 行）和 `SQ101M.CBL`（第 357 至 380 行）有相同的行。
   - 通信和调试模块的程序写着“CCVS74 NCC COPY, NOT FOR DISTRIBUTION.”。
   - 没有一行写出版权持有人，也没有一行给出许可。
 - GnuCOBOL 3.2 不附带该套件。`tests/cobol85/README` 和 `Makefile.am` 从 `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` 或 `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz` 下载。Debian 的源码包 `gnucobol3` 3.2-4（sources.debian.org）的 `tests/cobol85` 中也没有 `newcob.val`。
