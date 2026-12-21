@@ -1523,3 +1523,128 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 - 「MFU-FAIL-RETURN-CODE」：7.0 から 12.0 の「Test Output Examples」（GUID-82AD0B05）。値を示さずに使っています。
 - 「\"Overall Result\" Failed」：再び GUID-F0EE10E3 と、日本語版 Visual COBOL 7.0 から 9.0 および Enterprise Developer 7.0 から 9.0 for Visual Studio の「例 - MFUnit テストの実行」（Jenkins）。このページが示すのは `mfurun` のコンソールで、レポートではありません：`Completed test case : MFUTASCI - Failed`、`Generating junit xml : TEST-MFUTASCI.xml`（フィクスチャとテスト ケースが同じ名前なので、ファイルがどちらの名前によるのかはわかりません）、`Overall Result : Failed` のサマリー。未決の点をどれも決めないので、ダウンロードしていません。
 - メタデータ（`MFU-MD-`）：「Examples of using Metadata」（GUID-15EA3CE8）と「Using Dynamic Metadata」（GUID-2C988499）。日本語版はすでに `reference/` にあります。フィールドの名前と働きは示しますが PICTURE は示さないので、`mfunit.cpy` はまだそれらを宣言できません。
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ：IBM MQ Advanced for Developers のライセンス
+
+2026-12-22 に [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) のために確認（台帳 T0116、T0130 で検索を拡大）：無償の開発者版を、自動テストのために EC2 のビルドマシン上のコンテナで動かしてよいか。そのクライアントをそこで使ってよいか。
+
+はっきりしません。計画で使うものはすべて一つのライセンス L-HYGL-6STWD6 で賄えますが、それがビルドマシンでの自動テストを認めるかは決まっていません。ライセンスは、複数の開発者が使うサーバーでの社内の開発と単体テストを認めており、IBM のクラウドのポリシーは EC2 を挙げています。再配布、第三者向けのホスティング、リバースエンジニアリングは禁止です。固定した 9.4.5.1 は使用状況データを集めず、ライセンス管理ツールも要りません。はっきりしないのは、自動テストが「unit testing」に当たるかです。見つかった唯一の IBM 社員の回答は、手がかりであって証拠ではありませんが、単体テストを超えるテストのパイプラインにはライセンスが要るとしています。
+
+計画で使うものとそのライセンス：
+
+| 対象 | バージョン | ライセンス |
+| --- | --- | --- |
+| イメージ `icr.io/ibm-messaging/mq` | 9.4.5.1-r1 | L-HYGL-6STWD6、IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 |
+| C の再配布可能クライアント | 9.4.5.1 | L-HYGL-6STWD6（その `Developer` の組） |
+| イメージからコピーした `com.ibm.mq.allclient.jar` | 9.4.5.1 | L-HYGL-6STWD6（イメージには `Developer` の組しかない） |
+| （使わない）Maven Central の `com.ibm.mq.allclient` | 9.4.5.1 | L-ASCR-N5A7RX：IBM MQ 9.4 - 02/2025。本番の使用には IPLA、評価やテストには評価ライセンス i125-5543-06（90 日）と IPLA |
+| （使わない）C クライアント、allclient | 10.0.1.0 | L-GWLM-M6WVZU（開発者版、10.0）、L-MKDD-7KHY2Q（有償、10.0） |
+
+### 開発者ライセンス
+
+L-HYGL-6STWD6 は共用サーバーでの社内の開発と単体テストを認めます。使用状況データの条項はなく、それは 10.0 のライセンスにだけあります。
+
+- License Information は International License Agreement for Non-Warranted Programs Z125-3301-14（i125-5589-06）の下にあり、`https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=<ライセンス>` で読みました。写しは `reference/ibm/mq-licences/` にあります。
+  - L-HYGL-6STWD6、「IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 (5724-H72)」、固定したイメージのライセンス（ibm-messaging/mq-container の README、ブランチ 9.4.5）。2026-12-22 に取得したページの SHA-256 は b6f637a144a75a60bcef38c7bd80bd5f451afcae53cccd1c72395b3768763014。
+  - L-GWLM-M6WVZU、「IBM MQ Advanced for Developers (Non-Warranted) 10.0 (5724-H72)」（mq-container の README、ブランチ master。SHA-256 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c）。
+- 両者の「Developer Limitation」は同じです：「Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer.」
+- 両者とも追加します：「DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers.」L-HYGL-6STWD6 にはさらに「the Program may be installed on multiple machines to run Native High Availability queue managers as part of Licensee's internal development and unit testing.」
+- 両者とも「IBM MQ Client 9.4」（10.0 では「IBM MQ Client 10.0」）を「Components Not Used for Establishing Required Entitlements」に挙げます。
+- どちらにも計量単位（PVU、VPC、Virtual Server の節）がありません。何も数えません。
+- 「Deployment and Usage Data」は L-GWLM-M6WVZU（10.0）にだけあります：プログラムは指標を IBM に送ることがあり、その中に「cloud provider, location, enterprise IP address」があります。「The Deployment and Usage Data feature is enabled by default」、止め方は http://ibm.biz/mq-usage-metrics にあります。L-HYGL-6STWD6 にこの節はありません（weblap のページと 9.4.5.1 の C クライアントの `lap/licenses/Developer/LI_en`、`grep -c "Usage Data"` = 0）。T0116 はこの条項を両者にあると誤って書いていました。
+- L-HYGL-6STWD6 の日本語、中国語、ドイツ語、フランス語の本文（9.4.5.1 の C クライアントの `LI_ja`、`LI_zh`、`LI_de`、`LI_fr`）は「unit testing」をユニット・テスト、单元测试、Komponententests、test d'unité と訳し、「servers that allow the participation of multiple developers」も字句どおりに訳しています。どれも「unit testing」を定義していません。
+- mq-container の README は、ブランチ 9.4.0 と 9.4.1 では L-CLXQ-ADXTK3（「IBM MQ Advanced for Developers (Non-Warranted) 9.4」）、ブランチ 9.4.2 から 9.4.5 では L-HYGL-6STWD6 を挙げています（2026-12-22 に読んだ）。したがって 9.4 のイメージがいつも L-HYGL-6STWD6 の下にあるわけではありません。9.4 のドキュメントのページが挙げる `9.4.0.30-r1` は 9.4.0 の系列です。
+- 複数の開発者のサーバーの条項は 9.4 より古くからあります。L-APIG-BYHCL7（「... 9.2 - 07/2021」）、L-APIG-CAUEQC（「... 9.3」）、L-CLXQ-ADXTK3 のどれにも「participation of multiple developers」があります（weblap、2026-12-22）。
+- Z125-3301-14 の Part 1：
+  - 1.a：「IBM software policies (such as backup, temporary use and IBM approved cloud environment) available at http://www.ibm.com/softwarepolicies apply to Licensee's use of Programs.」
+  - 「Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party」。ライセンスは「not reverse assembling, reverse compiling, translating, or reverse engineering the Program」を条件とします。
+- ibm-messaging/mq-container の README（master）：「The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine」。Dockerfile とスクリプトは Apache License 2.0 です。IBM MQ 9.4.x のページ「IBM MQ Advanced for Developers container image」（SSFKSJ_9.4.0/container/developers-container-image.html）も同じことを述べ、`icr.io/ibm-messaging/mq:9.4.0.30-r1` と `9.4.5.1-r1` を挙げ、イメージはサポート対象外だとしています。
+  - 「restrict usage to a developer machine」は要約です。License Information は複数の開発者のサーバーを加えており、ライセンシーが同意するのは License Information です。
+- IBM MQ 9.4.x「IBM MQ license information」（SSFKSJ_9.4.0/overview/q126140_.html）：「IBM MQ Advanced for Developers is available as a free download for development purposes」、「Attention: The IBM MQ license defines what is considered as development purposes.」、「Support for development, test and staging environments may be obtained through purchasing IBM MQ for Non-Production Environment or IBM MQ Advanced for Non-Production Environment entitlement.」
+
+### 使用状況データ
+
+固定した 9.4.5.1 には Deployment and Usage Data の収集がありません。それは IBM MQ 10.0.1 からで、そこでも IBM MQ 自身は何も送りません。
+
+- IBM MQ 10.0.x「IBM MQ Deployment and Usage Data collection」（ibm.biz/mq-usage-metrics の行き先、SSYHRD_10.0.0/overview/deployment_usage_data.html）：Multiplatforms、z/OS、Appliance の各ページに「MQ 10.0.1 Oct 2026」の印があります。
+- 「Deployment and usage data collection on Multiplatforms」（SSYHRD_10.0.0/overview/DistributedMetrics.html、印「MQ 10.0.1 Oct 2026」）：
+  - 「By default, IBM MQ on Multiplatforms collects product deployment and usage data.」
+  - 「Data is collected by the IBM License Metric Tool (ILMT).」。データは「stored within the IBM MQ data path」、場所は `usage/installations/<installation_name>`。「IBM MQ itself never transmits this data to any remote systems」。ILMT がなければファイルは「would not normally leave the local environment」。
+  - `setmqinst -u DISABLED -n <installation_name>` または `-p <installation_path>` で止めます。`dspmqinst` が設定を示します。
+- IBM MQ 10.0.x の setmqinst（SSYHRD_10.0.0/refadmin/q083570_.html）：「-u DISABLED | ENABLED」、「Enable or disable the collection of usage metrics for this installation.」、印「MQ 10.0.1 Oct 2026」。
+- IBM MQ 9.4.x の setmqinst（SSFKSJ_9.4.0/refadmin/q083570_.html）：パラメーターは -d、-i、-x、-n、-p、-l、-e。-u も使用状況データもありません。
+- IBM MQ 9.4.x にはこのページがありません：SSFKSJ_9.4.0/overview/DistributedMetrics.html は 404、`ibm-mq/9.4.x?topic=mq-deployment-usage-data-collection` は索引だけを返します。
+- イメージ 9.4.5.1-r1（amd64 のマニフェスト sha256:a0f12c395731015e73a773e724001c43e987f07b1b58e20ffccc5be02bdafd52、レイヤー sha256:4aadc448e5ec695e79e89a7ec7df1086b47bb89c56e8ef8c44705df337da3380 はファイル一覧だけで、実行していない）には `Developer` の組以外のライセンスがありません。
+- mq-container（ブランチ 9.4.5 と master：README、`docs/usage.md`、`docs/developer-config.md`、10.0.1.0 までの CHANGELOG）は使用状況データにも `setmqinst -u` にも触れていません。
+
+### Java クライアント
+
+jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発者イメージ自体に入っているので、L-HYGL-6STWD6 の下でそこから取れます。Maven Central の写しは別のライセンスなので使いません。
+
+- イメージ 9.4.5.1-r1（上のレイヤー）：`opt/mqm/java/lib/com.ibm.mq.allclient.jar`（8 490 137 バイト、2026-05-09）、ほかに `com.ibm.mq.jakarta.client.jar`。`opt/mqm/lap/licenses/` には `Developer/`（L-HYGL-6STWD6）しかありません。mq-container の Dockerfile（ブランチ 9.4.5、`Dockerfile-server`）は `genmqpkg_incjava=1` と `genmqpkg_incjre=1` で作ります。
+- IBM MQ 9.4.x「IBM MQ classes for JMS/Jakarta Messaging relocatable JAR files」（SSFKSJ_9.4.0/develop/q134770_.html）：「Within an enterprise, the following files can be moved to systems that need to run IBM MQ classes for JMS or IBM MQ classes for Jakarta Messaging:」、その中に `com.ibm.mq.allclient.jar`。
+  - このページは 13 のファイルを挙げます。allclient の jar と一緒に必須なのは「The Bouncy Castle security provider and CMS support JAR files are required.」（9.4.0 からは `bcpkix-jdk18on.jar`、`bcprov-jdk18on.jar`、`bcutil-jdk18on.jar`）と「The org.json.jar file is required.」（JSON 形式の CCDT 用）です。`jms.jar` は「contains the JMS 1.1 and JMS 2.0 interfaces」で、JMS を使わないときに要るかはこのページに書かれていません。`fscontext.jar` と `providerutil.jar` は「are required if your application performs JNDI lookups using a file system context」で、テストはそれをしません。2026-12-22 に Web フェッチで読みました。
+  - どれもイメージの `opt/mqm/java/lib/` にあるので（上のレイヤーの一覧）、Java のテストは `com.ibm.mq.allclient.jar`、Bouncy Castle の三つの jar、`org.json.jar`、`jms.jar` を一緒にコピーします。
+  - それらのライセンスも L-HYGL-6STWD6 です。イメージの `opt/mqm/lap/licenses/Developer/notices`（「NOTICES AND INFORMATION」、「IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024」。ファイルの SHA-256 は ff0b76057cbc6fe08aa10558e07e13c7217d59c5876effa20ead28c50b275e4f）は Bouncy Castle（`bcprov-jdk18on`、`bcpkix-jdk18on`、`bcutil-jdk18on`）、`javax.jms-api`、`jakarta.jms-api` を挙げ、「the third party code identified below is subject to the terms and conditions of the IBM license agreement for the Program and not the license terms that may be contained in the notices below」としています。`org.json` はそこに名前がありません。
+  - イメージの `opt/mqm/lap/licenses/Developer/non_ibm_license`（SHA-256 862f84946d8fa6f910dc46dc7b6ff5110f1618822f96ef1463d66070ef492794）、つまり IBM の契約の下にない「Separately Licensed Code」は、GPL と OFL の部分（crmsh、DRBD、Pacemaker、Semeru Open Edition、IBM Plex のフォント、コンテナと Liberty の部分）だけを挙げ、上の jar はどれも含みません。
+- IBM MQ 9.4.x の q126140_：クライアントのコンポーネントは「unlimited installs」で、「will not be counted against your purchased IBM MQ entitlement」、「The IBM MQ Clients ... are licensed under the IBM MQ Client license terms in the IBM MQ product license」（.NET クライアントの SSFKSJ_9.4.0/overview/q133770_.html も同じ）。
+- Maven Central の `com.ibm.mq.allclient`（「IBM MQ classes for JMS and Java」。10.0.1.0 の jar は `Implementation-Version: 10.0.1.0 - p1001-L260922` で、ライセンスファイルを含まない）。POM は「IBM International Program License Agreement」を挙げます：9.4.5.1 は L-ASCR-N5A7RX、10.0.1.0 は L-MKDD-7KHY2Q（POM の csol/terms の URL はスクリプトのページなので weblap で読んだ）。L-ASCR-N5A7RX では、どの契約が適用されるかを目的が決めます：
+  - 冒頭：「If Licensee is obtaining the Program for purposes of productive use (other than evaluation, testing, trial "try or buy," or demonstration)」なら被許諾者は IPLA を受け入れ、「If Licensee is obtaining the Program for the purpose of evaluation, testing, trial "try or buy," or demonstration (collectively, an "Evaluation")」なら Evaluation License と IPLA の両方を受け入れます。「The Evaluation License will apply during the term of Licensee's Evaluation.」。その後に IPLA が適用されるのは「a procurement agreement (e.g., the IBM International Passport Advantage ...)」を結んだときだけです。
+  - 「IBM MQ 9.4 - 02/2025 (Evaluation)」と「IBM MQ for Non-Production Environment 9.4 - 02/2025 (Evaluation)」：「If Client does not have previously agreed to license terms in effect for the Program, the International License Agreement for Evaluation of Programs (i125-5543-06) applies.」。この文は評価用プログラムの基になる契約を指定するだけです。「The evaluation period begins on the date that Licensee agrees to the terms of this Agreement and ends after 90 days.」、i125-5543-06：「Licensee will destroy the Program and all copies made of it within ten days of the end of the Evaluation Period.」
+  - 「IBM MQ 9.4 - 02/2025 (5724-H72)」：同じ文が、合意済みの条件がないときの基になる契約として IPLA（i125-3301-15）を指定します。「IBM MQ Client 9.4」は「Components Not Used for Establishing Required Entitlements」の一つ。「Redistributables may be distributed, in object-code form, only as part of Licensee's value-added application that was developed using the Program」。
+  - したがって我々の使い方、つまり有償の権利なしのテストは Evaluation に当たり、Maven の jar には 90 日の評価ライセンスが適用されることになります。9.4.5.1 の C クライアントの `Production` の組も同じ本文です（`lap/licenses/Production/LI_en`）。
+  - IBM MQ 9.4.x「Obtaining the IBM MQ classes for JMS ... separately」（SSFKSJ_9.4.0/develop/q128170_.html）：Fix Central の自己解凍 jar も同じ二つの契約を示します。「Java application development using a Maven repository」（SSFKSJ_latest/develop/q133650_.html）はライセンスに触れていません。
+- ページ「IBM MQ Redistributable Components」（IBM MQ 10.0.x、Web の取得で読んだ。親トピックは「IBM MQ license information」、q126140_）は「IBM MQ Clients from IBM Fix Central」と「IBM MQ Java Client components from Maven」（com.ibm.mq.allclient）を、IBM MQ、IBM MQ Advanced、Appliance、z/OS の各エディションの下で再配布可能とし、条件を「The queue manager to which the application connects must be entitled with one of the above Programs」としています。IBM MQ Advanced for Developers はこの一覧になく、開発者版のキュー・マネージャーとともには何も再配布できません。自分たちのテストでクライアントを使うことは再配布ではありません。
+- C の再配布可能クライアント、https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/（2026-12-22 に読んだ）。各アーカイブにはライセンスが二組あります：`lap/licenses/Developer/LI_*` と `lap/licenses/Production/LI_*`。
+  - `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-05-07、SHA-256 d01fa65721639040755ab155291d1f6327bd429e4f503748abe0f3b3a04fa853）：Developer はイメージと同じ L-HYGL-6STWD6、Production は L-ASCR-N5A7RX。`java/lib` には `com.ibm.mq.tools.ras.jar` しかなく、allclient はありません。
+  - `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-10-13、SHA-256 f8f467d5e42001cc5cbe780b07d971fd2b0850de321753c4814ceced5248915e）：Developer は L-GWLM-M6WVZU、Production は L-MKDD-7KHY2Q と 10.0 の他のエディション。コピーブック `inc/CMQ*` も含みます。
+- IBM Developer のチュートリアル二つは手がかりとして読んだだけで、どちらもライセンスを述べていません：developer.ibm.com/tutorials/mq-develop-mq-jms/（2026-09-24）は Maven Central から `com.ibm.mq.jakarta.client` を取り、developer.ibm.com/tutorials/mq-connect-app-queue-manager-containers/（2026-06-14）は `LICENSE=accept` でイメージを動かします。
+
+### EC2 でのライセンス管理ツール
+
+ライセンス管理ツール（IBM License Metric Tool、IBM License Service）は要りません。開発者ライセンスは何も数えません。
+
+- IBM のソフトウェア・ポリシー「Eligible Public Cloud BYOSL Policy」（https://www.ibm.com/software/passportadvantage/eligible-public-cloud-byosl-policy、2026-12-22 に読んだ。最後の変更履歴は 2024 年 3 月）：
+  - 「allows you to deploy and execute on an Eligible Public Cloud (EPC) any IBM software licensed to you directly or through an authorized IBM reseller under IBM license terms, subject to the use authorizations and restrictions stated in the applicable governing license agreements」。表は Amazon の下に「EC2 Instances & Dedicated Instances (Inc., AWS Outpost instances)」を挙げ、ライセンス管理ツールは「Traditional Deployments: IBM License Metric Tool」。
+  - 「The "Required IBM Licensing Tools" are mandatory only when deploying capacity-based products (i.e., those licensed using Processor Value Unit (PVU) or Virtual Processor Core (VPC) metrics).」
+  - Note 1：「In all instances: 1 vCPU = 1 Core = 1 VPC = 70 PVUs」。
+  - （http://www.ibm.com/softwarepolicies は IBM Terms のスクリプトのページに転送され、curl では読めない。）
+- L-HYGL-6STWD6 には PVU も VPC の計量もありません（上を参照）。
+- IBM MQ 9.4.x「License annotations when building your own IBM MQ container image」（SSFKSJ_9.4.0/container/ctr_license_annot.html）：「IBM MQ Advanced for Developers (Non-Warranted)」の productID は「2f886a3eefbe4ccb89b2adb97c78b9cb」、productMetric は「FREE」。この注釈を読むのは「Kubernetes and Red Hat OpenShift Container Platform environments」の IBM License Service で、計画は素の Docker で動かします。
+
+### パスワードの secret
+
+イメージは `app` のパスワードをファイル `/run/secrets/mqAppPassword` から読みます（`admin` は `/run/secrets/mqAdminPassword`）。
+
+- mq-container、ブランチ 9.4.5（コミット e5623790f0e6658267ef8a715ad844f35544a4aa）、Apache License 2.0：
+  - `docs/pluggable-connauth.md`：「`mqAppPassword` and `mqAdminPassword` secrets passed to the container are mounted under /run/secrets directory.」
+  - `internal/simpleauth/simpleauth.go` の 39 行目：`const MQ_APP_USER_SECRET_PATH = "/run/secrets/mqAppPassword"`（ファイルの SHA-256 は 47dc75af5acba1b5714a04aad48707a2a8ce88d5689c4cb4d7272b0ac8c80dd3）。`authservice/mqsimpleauth/src/simpleauth.h` の 23 行目：`#define MQ_APP_SECRET_FILE_DEFAULT "/run/secrets/mqAppPassword"`。
+  - master（10.0.1.0）も同じパスで、このファイルがあれば `MQ_APP_PASSWORD` は無視されるとログに出します。
+- したがって素の Docker でも Swarm は要りません。ファイルをそのパスに読み取り専用でマウントすれば足ります（`-v <ファイル>:/run/secrets/mqAppPassword:ro`）。
+
+### イメージとその設定
+
+- icr.io、2026-12-22 に匿名のトークンでタグの一覧を読んだ：最新の開発者イメージは `9.4.5.1-r1`、インデックスのダイジェストは `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`。10.0 のクライアントはある（mq-container の master には 10.0.1.0 の変更履歴がある）のに、10.0 のイメージはまだありません。
+- イメージの開発者向け設定（mq-container、ブランチ 9.4.5、`docs/developer-config.md` と `docs/usage.md`）：
+  - `LICENSE=accept` または `view`。なければコンテナは使い方を表示して止まります。`MQ_QMGR_NAME` がキュー・マネージャーの名前です。
+  - ポート：1414 がリスナー、9443 が Web コンソール（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` で止まる）、9157 が `MQ_ENABLE_METRICS=true` のときの指標。これはキュー・マネージャーの Prometheus の指標で、使用状況データではありません。
+  - `MQ_DEV=false` でなければ次を作ります：キュー DEV.QUEUE.1 から 3、DEV.DEAD.LETTER.QUEUE、トピック DEV.BASE.TOPIC、チャネル DEV.ADMIN.SVRCONN と DEV.APP.SVRCONN。
+  - 9.4.0 から、`admin` と `app` のパスワードは secret `mqAdminPassword` と `mqAppPassword` からだけ取ります。`MQ_ADMIN_PASSWORD` と `MQ_APP_PASSWORD` は非推奨です。例は Podman の secret と Docker Swarm を使います。
+  - `/etc/mqm` の MQSC ファイルはキュー・マネージャーを作るときに実行されます。MQ のコマンドは `docker exec` で、たとえば `dspmq` を実行します。
+
+### はっきりしないこと
+
+- 自動テストが「unit testing」に当たるか。ライセンス（五つの言語）、IBM MQ license information、README、ドキュメントのページのどれもこの語を定義していません。
+  - Issue ibm-messaging/mq-container#484（2021-12-02、未解決）は Jenkins のワーカーについてまさにこれを尋ねています。唯一の回答（2022-04-12）は IBM 社員の callumpjackson によるものです。GitHub では mq-container での役割は表示されませんが、ibm-messaging/mq-helm への彼のコミットはアドレス callumj@uk.ibm.com を持っています。彼は、その場合の「test pipeline」は「is not limited to "unit testing", and therefore should be licensed」とし、IBM License Service のためにライセンスのアノテーションを設定するよう述べました。質問者は続けて「How do you define unit testing?」と尋ねましたが、答えはありません。複数の開発者のサーバーの条項は当時すでに開発者ライセンスにありました（L-APIG-BYHCL7、07/2021）。手がかりであって証拠ではなく、自動テストに不利な方向を指しています。
+  - 我々の読み方：テストは Cobaltite の開発の中でその自身のコードを確かめるもので、その開発者が共用のサーバーで動かし、本番にも第三者にも使いません。これは「internal development」です。「unit testing」でもあるかは IBM にしか言えません。IBM は「development, test and staging environments」のために「IBM MQ Advanced for Non-Production Environment」を販売しています。
+  - Web 検索：`IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`、`"MQ Advanced for Developers" license "unit testing" CI pipeline automated test allowed`、`"MQ Advanced for Developers" ライセンス ユニット・テスト 開発者のマシン CI`、`"IBM MQ Advanced for Developers" "unit testing" "multiple developers" servers license clarification shared test server`。見つかったのは issue #484、9.0 から 9.4 の IBM MQ license information、販売店のページ、第三者のライセンスのブログ（証拠ではない）、チラシ「WebSphere MQ Advanced for Developers」（public.dhe.ibm.com、MQ_Advanced_Developer_flyer_V3.pdf：「free to download for development & testing purposes on your desktop」。古く、ライセンスを変えないと自ら述べている）です。
+
+### 見つからなかったこと
+
+- weblap はどの言語を求めても（フォームの `language=`、`lang=`）英語の本文を返します。訳文は C クライアントから取りました。
+- `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` ではコンテナ・イメージのページでなくドキュメントの索引が返り、SSFKSJ_9.4.0 の URL でページが得られました。www.ibm.com/docs のページは curl にエラーページを返すので、Web の取得で読みました。
+- IBM Community のスレッド「mq license agreement」（2024-04）は `mqlicense -accept` の話で、これらの点には関係しません。
+- イメージの `notices` にも `non_ibm_license` にも `org.json.jar` の項目はありません（`org.json`、`json-java`、`JSON in Java` で検索。そこにある JSON の項目は RapidJSON などほかの部分のもの）。別のライセンスを指定するものはないので、プログラムの一部として L-HYGL-6STWD6 の下で提供されています。（2026-12-22。ファイルはイメージのレイヤー sha256:4aadc448… からストリームで取り出し、実行はしていません。）
+- q134770_ は curl に 403 を返し、Wayback Machine にもありません。2026-12-22 に Web フェッチで読みました。
+- `reference/` には IBM MQ のマニュアルもライセンスもありませんでした。ライセンスの本文は今は `reference/ibm/mq-licences/` にあります（README と SHA256SUMS への登録は未了）。

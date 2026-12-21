@@ -1522,3 +1522,128 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - “MFU-FAIL-RETURN-CODE”：7.0 至 12.0 的 “Test Output Examples”（GUID-82AD0B05），使用它但没有给出值。
 - “\"Overall Result\" Failed”：又是 GUID-F0EE10E3，以及日文版 Visual COBOL 7.0 至 9.0 和 Enterprise Developer 7.0 至 9.0 for Visual Studio 的 “例 - MFUnit テストの実行”（Jenkins）。该页显示的是 `mfurun` 的控制台而不是报告：`Completed test case : MFUTASCI - Failed`、`Generating junit xml : TEST-MFUTASCI.xml`（夹具和测试用例同名，所以看不出文件按哪个命名）以及带 `Overall Result : Failed` 的汇总。没有下载：它解决不了任何未决点。
 - 元数据（`MFU-MD-`）：“Examples of using Metadata”（GUID-15EA3CE8）和 “Using Dynamic Metadata”（GUID-2C988499），日文版已在 `reference/` 中。它们给出字段名和作用，但没有给出 PICTURE，所以 `mfunit.cpy` 仍然无法声明它们。
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ：IBM MQ Advanced for Developers 的许可
+
+2026-12-22 为 [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) 检查（台账 T0116，T0130 扩大检索）：免费的开发者版能否在 EC2 构建机上的容器里运行，用于自动测试？其客户端能否在那里使用？
+
+不明确。计划所用的一切由一份许可 L-HYGL-6STWD6 涵盖，但它是否允许在构建机上做自动测试尚无定论。许可允许多名开发者共用的服务器，用于内部开发和单元测试，IBM 的云策略也列出了 EC2。它禁止再分发、为第三方托管和逆向工程。所固定的 9.4.5.1 不收集使用数据，也不需要许可工具。不明确的是：自动测试是否算“unit testing”；找到的唯一一位 IBM 员工的回答（线索，不是证据）说，超出单元测试的测试流水线应当购买许可。
+
+计划所用之物及其许可：
+
+| 对象 | 版本 | 许可 |
+| --- | --- | --- |
+| 镜像 `icr.io/ibm-messaging/mq` | 9.4.5.1-r1 | L-HYGL-6STWD6，IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 |
+| C 可再分发客户端 | 9.4.5.1 | L-HYGL-6STWD6（其 `Developer` 一组） |
+| 从镜像复制的 `com.ibm.mq.allclient.jar` | 9.4.5.1 | L-HYGL-6STWD6（镜像只带 `Developer` 一组） |
+| （不使用）Maven Central 的 `com.ibm.mq.allclient` | 9.4.5.1 | L-ASCR-N5A7RX：IBM MQ 9.4 - 02/2025；用于生产时适用 IPLA，用于评估或测试时适用评估许可 i125-5543-06（90 天）和 IPLA |
+| （不使用）C 客户端、allclient | 10.0.1.0 | L-GWLM-M6WVZU（开发者版，10.0）；L-MKDD-7KHY2Q（付费版，10.0） |
+
+### 开发者许可
+
+L-HYGL-6STWD6 允许共用服务器上的内部开发和单元测试；它没有使用数据条款，该条款只在 10.0 的许可里。
+
+- License Information 适用 International License Agreement for Non-Warranted Programs Z125-3301-14（i125-5589-06），通过 `https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=<许可>` 阅读。副本在 `reference/ibm/mq-licences/`。
+  - L-HYGL-6STWD6，“IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 (5724-H72)”，所固定镜像的许可（ibm-messaging/mq-container 的 README，9.4.5 分支）。2026-12-22 取得的页面 SHA-256 为 b6f637a144a75a60bcef38c7bd80bd5f451afcae53cccd1c72395b3768763014。
+  - L-GWLM-M6WVZU，“IBM MQ Advanced for Developers (Non-Warranted) 10.0 (5724-H72)”（mq-container 的 README，master 分支；SHA-256 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c）。
+- 两者的“Developer Limitation”相同：“Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer.”
+- 两者都追加：“DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers.”L-HYGL-6STWD6 还有：“the Program may be installed on multiple machines to run Native High Availability queue managers as part of Licensee's internal development and unit testing.”
+- 两者都把“IBM MQ Client 9.4”（10.0 为“IBM MQ Client 10.0”）列为“Components Not Used for Establishing Required Entitlements”。
+- 两者都没有计量单位（没有 PVU、VPC 或 Virtual Server 一节）：不计算任何数量。
+- 只有 L-GWLM-M6WVZU（10.0）有“Deployment and Usage Data”：程序可能把指标发送给 IBM，其中包括“cloud provider, location, enterprise IP address”；“The Deployment and Usage Data feature is enabled by default”；关闭方法见 http://ibm.biz/mq-usage-metrics 。L-HYGL-6STWD6 没有这一节（weblap 页面和 9.4.5.1 C 客户端的 `lap/licenses/Developer/LI_en`，`grep -c "Usage Data"` = 0）。T0116 误把该条款写成两者共有。
+- L-HYGL-6STWD6 的日文、中文、德文、法文本（9.4.5.1 C 客户端的 `LI_ja`、`LI_zh`、`LI_de`、`LI_fr`）把“unit testing”译为ユニット・テスト、单元测试、Komponententests 和 test d'unité，“servers that allow the participation of multiple developers”也照字面翻译。它们同样没有定义“unit testing”。
+- mq-container 的 README 在 9.4.0 和 9.4.1 分支写的是 L-CLXQ-ADXTK3（“IBM MQ Advanced for Developers (Non-Warranted) 9.4”），在 9.4.2 到 9.4.5 分支写的是 L-HYGL-6STWD6（2026-12-22 阅读）。所以 9.4 的镜像并不都适用 L-HYGL-6STWD6：9.4 文档页面提到的 `9.4.0.30-r1` 出自 9.4.0 这条线。
+- 多名开发者服务器的条款早于 9.4：L-APIG-BYHCL7（“... 9.2 - 07/2021”）、L-APIG-CAUEQC（“... 9.3”）和 L-CLXQ-ADXTK3 都有“participation of multiple developers”（weblap，2026-12-22）。
+- Z125-3301-14 第 1 部分：
+  - 1.a：“IBM software policies (such as backup, temporary use and IBM approved cloud environment) available at http://www.ibm.com/softwarepolicies apply to Licensee's use of Programs.”
+  - “Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party”；许可以“not reverse assembling, reverse compiling, translating, or reverse engineering the Program”为条件。
+- ibm-messaging/mq-container 的 README（master）：“The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine”；Dockerfile 和脚本采用 Apache License 2.0。IBM MQ 9.4.x 的页面“IBM MQ Advanced for Developers container image”（SSFKSJ_9.4.0/container/developers-container-image.html）说法相同，列出 `icr.io/ibm-messaging/mq:9.4.0.30-r1` 和 `9.4.5.1-r1`，并说明该镜像不受支持。
+  - “restrict usage to a developer machine”只是概括。License Information 另外允许多名开发者的服务器，而被许可方同意的是 License Information。
+- IBM MQ 9.4.x“IBM MQ license information”（SSFKSJ_9.4.0/overview/q126140_.html）：“IBM MQ Advanced for Developers is available as a free download for development purposes”；“Attention: The IBM MQ license defines what is considered as development purposes.”“Support for development, test and staging environments may be obtained through purchasing IBM MQ for Non-Production Environment or IBM MQ Advanced for Non-Production Environment entitlement.”
+
+### 使用数据
+
+所固定的 9.4.5.1 没有 Deployment and Usage Data 收集；它从 IBM MQ 10.0.1 才开始，而且即使在那里，IBM MQ 本身也不发送任何东西。
+
+- IBM MQ 10.0.x“IBM MQ Deployment and Usage Data collection”（ibm.biz/mq-usage-metrics 的目标，SSYHRD_10.0.0/overview/deployment_usage_data.html）：其 Multiplatforms、z/OS 和 Appliance 各页都带“MQ 10.0.1 Oct 2026”标记。
+- “Deployment and usage data collection on Multiplatforms”（SSYHRD_10.0.0/overview/DistributedMetrics.html，标记“MQ 10.0.1 Oct 2026”）：
+  - “By default, IBM MQ on Multiplatforms collects product deployment and usage data.”
+  - “Data is collected by the IBM License Metric Tool (ILMT).”；数据“stored within the IBM MQ data path”，位于 `usage/installations/<installation_name>`；“IBM MQ itself never transmits this data to any remote systems”；没有 ILMT 时这些文件“would not normally leave the local environment”。
+  - 用 `setmqinst -u DISABLED -n <installation_name>` 或 `-p <installation_path>` 关闭；`dspmqinst` 显示设置。
+- IBM MQ 10.0.x 的 setmqinst（SSYHRD_10.0.0/refadmin/q083570_.html）：“-u DISABLED | ENABLED”，“Enable or disable the collection of usage metrics for this installation.”，标记“MQ 10.0.1 Oct 2026”。
+- IBM MQ 9.4.x 的 setmqinst（SSFKSJ_9.4.0/refadmin/q083570_.html）：参数 -d、-i、-x、-n、-p、-l、-e；没有 -u，也没有使用数据。
+- IBM MQ 9.4.x 没有相关页面：SSFKSJ_9.4.0/overview/DistributedMetrics.html 返回 404，`ibm-mq/9.4.x?topic=mq-deployment-usage-data-collection` 只给出索引。
+- 镜像 9.4.5.1-r1（amd64 清单 sha256:a0f12c395731015e73a773e724001c43e987f07b1b58e20ffccc5be02bdafd52；层 sha256:4aadc448e5ec695e79e89a7ec7df1086b47bb89c56e8ef8c44705df337da3380 只列出文件，未运行）除 `Developer` 一组外不带其他许可。
+- mq-container（9.4.5 和 master 分支：README、`docs/usage.md`、`docs/developer-config.md`、直到 10.0.1.0 的 CHANGELOG）没有提到使用数据或 `setmqinst -u`。
+
+### Java 客户端
+
+jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像里，可以在 L-HYGL-6STWD6 下从那里取得；Maven Central 上的副本适用另一许可，不使用。
+
+- 镜像 9.4.5.1-r1（上述层）：`opt/mqm/java/lib/com.ibm.mq.allclient.jar`（8 490 137 字节，2026-05-09），还有 `com.ibm.mq.jakarta.client.jar`；`opt/mqm/lap/licenses/` 只有 `Developer/`（L-HYGL-6STWD6）。mq-container 的 Dockerfile（9.4.5 分支，`Dockerfile-server`）以 `genmqpkg_incjava=1` 和 `genmqpkg_incjre=1` 构建。
+- IBM MQ 9.4.x“IBM MQ classes for JMS/Jakarta Messaging relocatable JAR files”（SSFKSJ_9.4.0/develop/q134770_.html）：“Within an enterprise, the following files can be moved to systems that need to run IBM MQ classes for JMS or IBM MQ classes for Jakarta Messaging:”，其中包括 `com.ibm.mq.allclient.jar`。
+  - 该页列出 13 个文件。与 allclient jar 一起必需的是：“The Bouncy Castle security provider and CMS support JAR files are required.”（自 9.4.0 起为 `bcpkix-jdk18on.jar`、`bcprov-jdk18on.jar`、`bcutil-jdk18on.jar`）和“The org.json.jar file is required.”（用于 JSON 格式的 CCDT）。`jms.jar`“contains the JMS 1.1 and JMS 2.0 interfaces”；不用 JMS 时是否需要它，该页没有说。`fscontext.jar` 和 `providerutil.jar`“are required if your application performs JNDI lookups using a file system context”，测试不这样做。2026-12-22 通过网页抓取阅读。
+  - 它们都在镜像的 `opt/mqm/java/lib/` 中（见上述层的清单），所以 Java 测试一起复制 `com.ibm.mq.allclient.jar`、三个 Bouncy Castle jar、`org.json.jar` 和 `jms.jar`。
+  - 它们的许可同样是 L-HYGL-6STWD6。镜像的 `opt/mqm/lap/licenses/Developer/notices`（“NOTICES AND INFORMATION”，“IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024”；文件的 SHA-256 为 ff0b76057cbc6fe08aa10558e07e13c7217d59c5876effa20ead28c50b275e4f）列出 Bouncy Castle（`bcprov-jdk18on`、`bcpkix-jdk18on`、`bcutil-jdk18on`）、`javax.jms-api` 和 `jakarta.jms-api`，并说“the third party code identified below is subject to the terms and conditions of the IBM license agreement for the Program and not the license terms that may be contained in the notices below”。其中没有提到 `org.json`。
+  - 镜像的 `opt/mqm/lap/licenses/Developer/non_ibm_license`（SHA-256 862f84946d8fa6f910dc46dc7b6ff5110f1618822f96ef1463d66070ef492794）即不受 IBM 协议约束的“Separately Licensed Code”，只列出 GPL 和 OFL 的部分（crmsh、DRBD、Pacemaker、Semeru Open Edition、IBM Plex 字体，以及容器和 Liberty 的部分），不含上述任何 jar。
+- IBM MQ 9.4.x q126140_：客户端组件是“unlimited installs”，“will not be counted against your purchased IBM MQ entitlement”，且“The IBM MQ Clients ... are licensed under the IBM MQ Client license terms in the IBM MQ product license”（另见 .NET 客户端的 SSFKSJ_9.4.0/overview/q133770_.html）。
+- Maven Central 上的 `com.ibm.mq.allclient`（“IBM MQ classes for JMS and Java”；10.0.1.0 的 jar，`Implementation-Version: 10.0.1.0 - p1001-L260922`，不含许可文件）。POM 写的是“IBM International Program License Agreement”：9.4.5.1 为 L-ASCR-N5A7RX，10.0.1.0 为 L-MKDD-7KHY2Q（POM 中的 csol/terms URL 是脚本页面，通过 weblap 阅读）。在 L-ASCR-N5A7RX 中，适用哪份协议由用途决定：
+  - 开头：“If Licensee is obtaining the Program for purposes of productive use (other than evaluation, testing, trial "try or buy," or demonstration)”时，被许可方接受 IPLA；“If Licensee is obtaining the Program for the purpose of evaluation, testing, trial "try or buy," or demonstration (collectively, an "Evaluation")”时，被许可方同时接受 Evaluation License 和 IPLA。“The Evaluation License will apply during the term of Licensee's Evaluation.”；此后只有签订“a procurement agreement (e.g., the IBM International Passport Advantage ...)”才适用 IPLA。
+  - “IBM MQ 9.4 - 02/2025 (Evaluation)”和“IBM MQ for Non-Production Environment 9.4 - 02/2025 (Evaluation)”：“If Client does not have previously agreed to license terms in effect for the Program, the International License Agreement for Evaluation of Programs (i125-5543-06) applies.”这句话只是指定评估程序的基础协议。“The evaluation period begins on the date that Licensee agrees to the terms of this Agreement and ends after 90 days.”；i125-5543-06：“Licensee will destroy the Program and all copies made of it within ten days of the end of the Evaluation Period.”
+  - “IBM MQ 9.4 - 02/2025 (5724-H72)”：同一句话指定，没有约定条款时其基础协议为 IPLA（i125-3301-15）。“IBM MQ Client 9.4”属于“Components Not Used for Establishing Required Entitlements”；“Redistributables may be distributed, in object-code form, only as part of Licensee's value-added application that was developed using the Program”。
+  - 因此我们的用途，即没有付费授权的测试，属于 Evaluation：来自 Maven 的 jar 将适用 90 天的评估许可。9.4.5.1 C 客户端的 `Production` 一组是同一文本（`lap/licenses/Production/LI_en`）。
+  - IBM MQ 9.4.x“Obtaining the IBM MQ classes for JMS ... separately”（SSFKSJ_9.4.0/develop/q128170_.html）：Fix Central 的自解压 jar 显示同样两份协议。“Java application development using a Maven repository”（SSFKSJ_latest/develop/q133650_.html）没有提许可。
+- 页面“IBM MQ Redistributable Components”（IBM MQ 10.0.x，通过网页抓取阅读；上级主题为“IBM MQ license information”，q126140_）把“IBM MQ Clients from IBM Fix Central”和“IBM MQ Java Client components from Maven”（com.ibm.mq.allclient）列为可在 IBM MQ、IBM MQ Advanced、Appliance 及 z/OS 各版本下再分发的组件，条件是“The queue manager to which the application connects must be entitled with one of the above Programs”。IBM MQ Advanced for Developers 不在该列表中，所以配合开发者版队列管理器什么都不能再分发。在我们自己的测试中使用客户端不是再分发。
+- C 可再分发客户端，https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/ （2026-12-22 阅读）。每个压缩包都带两组许可：`lap/licenses/Developer/LI_*` 和 `lap/licenses/Production/LI_*`：
+  - `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-05-07，SHA-256 d01fa65721639040755ab155291d1f6327bd429e4f503748abe0f3b3a04fa853）：Developer 是 L-HYGL-6STWD6，即镜像的许可；Production 是 L-ASCR-N5A7RX。其 `java/lib` 只有 `com.ibm.mq.tools.ras.jar`，没有 allclient。
+  - `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-10-13，SHA-256 f8f467d5e42001cc5cbe780b07d971fd2b0850de321753c4814ceced5248915e）：Developer 是 L-GWLM-M6WVZU；Production 是 L-MKDD-7KHY2Q 及 10.0 的其他版本。它还含 copybook `inc/CMQ*`。
+- 两篇 IBM Developer 教程只作线索阅读，都没有写许可：developer.ibm.com/tutorials/mq-develop-mq-jms/（2026-09-24）从 Maven Central 取得 `com.ibm.mq.jakarta.client`；developer.ibm.com/tutorials/mq-connect-app-queue-manager-containers/（2026-06-14）以 `LICENSE=accept` 运行镜像。
+
+### EC2 上的许可工具
+
+不需要许可工具（IBM License Metric Tool、IBM License Service）：开发者许可不计算任何数量。
+
+- IBM 软件策略“Eligible Public Cloud BYOSL Policy”（https://www.ibm.com/software/passportadvantage/eligible-public-cloud-byosl-policy ，2026-12-22 阅读，最后的变更记录为 2024 年 3 月）：
+  - 它“allows you to deploy and execute on an Eligible Public Cloud (EPC) any IBM software licensed to you directly or through an authorized IBM reseller under IBM license terms, subject to the use authorizations and restrictions stated in the applicable governing license agreements”；其表格在 Amazon 下列出“EC2 Instances & Dedicated Instances (Inc., AWS Outpost instances)”，许可工具为“Traditional Deployments: IBM License Metric Tool”。
+  - “The "Required IBM Licensing Tools" are mandatory only when deploying capacity-based products (i.e., those licensed using Processor Value Unit (PVU) or Virtual Processor Core (VPC) metrics).”
+  - Note 1：“In all instances: 1 vCPU = 1 Core = 1 VPC = 70 PVUs”。
+  - （http://www.ibm.com/softwarepolicies 重定向到 IBM Terms 的脚本页面，curl 读不到。）
+- L-HYGL-6STWD6 没有 PVU 或 VPC 计量（见上）。
+- IBM MQ 9.4.x“License annotations when building your own IBM MQ container image”（SSFKSJ_9.4.0/container/ctr_license_annot.html）：“IBM MQ Advanced for Developers (Non-Warranted)”的 productID 为“2f886a3eefbe4ccb89b2adb97c78b9cb”，productMetric 为“FREE”。这些注解由 IBM License Service 在“Kubernetes and Red Hat OpenShift Container Platform environments”中读取；计划只用普通 Docker。
+
+### 密码 secret
+
+镜像从文件 `/run/secrets/mqAppPassword` 读取 `app` 的密码（`admin` 的从 `/run/secrets/mqAdminPassword`）。
+
+- mq-container，9.4.5 分支（提交 e5623790f0e6658267ef8a715ad844f35544a4aa），Apache License 2.0：
+  - `docs/pluggable-connauth.md`：“`mqAppPassword` and `mqAdminPassword` secrets passed to the container are mounted under /run/secrets directory.”
+  - `internal/simpleauth/simpleauth.go` 第 39 行：`const MQ_APP_USER_SECRET_PATH = "/run/secrets/mqAppPassword"`（文件的 SHA-256 为 47dc75af5acba1b5714a04aad48707a2a8ce88d5689c4cb4d7272b0ac8c80dd3）；`authservice/mqsimpleauth/src/simpleauth.h` 第 23 行：`#define MQ_APP_SECRET_FILE_DEFAULT "/run/secrets/mqAppPassword"`。
+  - master（10.0.1.0）路径相同，并在该文件存在时记录 `MQ_APP_PASSWORD` 被忽略。
+- 所以普通 Docker 不需要 Swarm：把一个文件以只读方式挂到该路径即可（`-v <文件>:/run/secrets/mqAppPassword:ro`）。
+
+### 镜像及其配置
+
+- icr.io，2026-12-22 用匿名令牌读取标签列表：最新的开发者镜像是 `9.4.5.1-r1`，索引摘要 `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`。虽然已有 10.0 的客户端（mq-container master 有 10.0.1.0 的变更记录），但还没有 10.0 的镜像。
+- 镜像的开发者配置（mq-container，9.4.5 分支，`docs/developer-config.md` 和 `docs/usage.md`）：
+  - `LICENSE=accept` 或 `view`；不设置时容器输出用法说明后停止。`MQ_QMGR_NAME` 指定队列管理器名。
+  - 端口：1414 为监听器，9443 为 Web 控制台（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` 关闭它），9157 为 `MQ_ENABLE_METRICS=true` 时的指标。这些是队列管理器的 Prometheus 指标，不是使用数据。
+  - 除非 `MQ_DEV=false`，会创建：队列 DEV.QUEUE.1 到 3、DEV.DEAD.LETTER.QUEUE，主题 DEV.BASE.TOPIC，通道 DEV.ADMIN.SVRCONN 和 DEV.APP.SVRCONN。
+  - 从 9.4.0 起，`admin` 和 `app` 的密码只能来自 secret `mqAdminPassword` 和 `mqAppPassword`；`MQ_ADMIN_PASSWORD` 和 `MQ_APP_PASSWORD` 已弃用。示例用的是 Podman secret 和 Docker Swarm。
+  - `/etc/mqm` 中的 MQSC 文件在创建队列管理器时执行；MQ 命令用 `docker exec` 执行，例如 `dspmq`。
+
+### 不明确的
+
+- 自动测试是否算“unit testing”。许可（五种语言）、IBM MQ license information、README 和文档页面都没有定义这个词。
+  - Issue ibm-messaging/mq-container#484（2021-12-02，仍未关闭）正是就 Jenkins 工作机问这个问题。唯一的回答（2022-04-12）来自 IBM 员工 callumpjackson：GitHub 显示他在 mq-container 中没有角色，但他向 ibm-messaging/mq-helm 的提交带有地址 callumj@uk.ibm.com。他说该情形下的“test pipeline”“is not limited to "unit testing", and therefore should be licensed”，并应为 IBM License Service 设置许可注解。提问者随后问“How do you define unit testing?”，没有得到回答。当时开发者许可中已有多名开发者服务器的条款（L-APIG-BYHCL7，07/2021）。它只是线索，不是证据，且指向不利于自动测试的方向。
+  - 我们的理解：这些测试在 Cobaltite 开发过程中检查其自身代码，由其开发者在共用的服务器上运行，不用于生产，也不为第三方服务。这属于“internal development”；是否也算“unit testing”只有 IBM 能说。IBM 为“development, test and staging environments”出售“IBM MQ Advanced for Non-Production Environment”。
+  - 网络检索：`IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`；`"MQ Advanced for Developers" license "unit testing" CI pipeline automated test allowed`；`"MQ Advanced for Developers" ライセンス ユニット・テスト 開発者のマシン CI`；`"IBM MQ Advanced for Developers" "unit testing" "multiple developers" servers license clarification shared test server`。找到 issue #484、9.0 到 9.4 的 IBM MQ license information、一个经销商页面、第三方许可博客（不是证据）和传单“WebSphere MQ Advanced for Developers”（public.dhe.ibm.com，MQ_Advanced_Developer_flyer_V3.pdf：“free to download for development & testing purposes on your desktop”；旧资料，且它声明不改变许可）。
+
+### 没有找到的
+
+- 无论请求哪种语言（表单的 `language=`、`lang=`），weblap 都给出英文文本；译文改从 C 客户端取得。
+- 通过 `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` 访问容器镜像页面只得到文档索引；带 SSFKSJ_9.4.0 的 URL 得到了该页面。www.ibm.com/docs 的页面对 curl 返回错误页面；它们通过网页抓取阅读。
+- IBM Community 的帖子“mq license agreement”（2024-04）讲的是 `mqlicense -accept`，与这些问题无关。
+- 镜像的 `notices` 和 `non_ibm_license` 中都没有 `org.json.jar` 的条目（检索了 `org.json`、`json-java`、`JSON in Java`；其中与 JSON 有关的条目属于 RapidJSON 等其他部分）。没有任何文件为它指定单独的许可，所以它作为程序的一部分随 L-HYGL-6STWD6 提供。（2026-12-22；文件取自镜像的层 sha256:4aadc448…，以流式读取，未运行。）
+- q134770_ 对 curl 返回 403，Wayback Machine 中也没有；2026-12-22 通过网页抓取阅读。
+- `reference/` 原先没有 IBM MQ 的手册或许可；许可文本现在在 `reference/ibm/mq-licences/`（README 和 SHA256SUMS 的登记待做）。

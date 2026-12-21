@@ -1541,3 +1541,128 @@ Checked on 2026-12-22 for [graph-export.md](graph-export.md#ibm-mq) (ledger T011
 - "MFU-FAIL-RETURN-CODE": "Test Output Examples" (GUID-82AD0B05) of 7.0 to 12.0, which uses it without its value.
 - "\"Overall Result\" Failed": GUID-F0EE10E3 again, and "例 - MFUnit テストの実行" of the Japanese Visual COBOL 7.0 to 9.0 and Enterprise Developer 7.0 to 9.0 for Visual Studio (Jenkins). That page shows the console of `mfurun`, not a report: `Completed test case : MFUTASCI - Failed`, `Generating junit xml : TEST-MFUTASCI.xml` (fixture and test case have the same name, so it does not tell which the file is named after), and the summary with `Overall Result : Failed`. It was not downloaded: it decides none of the open points.
 - Metadata (`MFU-MD-`): "Examples of using Metadata" (GUID-15EA3CE8) and "Using Dynamic Metadata" (GUID-2C988499), in `reference/` in Japanese already. They name the fields and what they do, but not their pictures, so `mfunit.cpy` still cannot declare them.
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ: the licence of IBM MQ Advanced for Developers
+
+Checked on 2026-12-22 for [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) (ledger T0116, widened in T0130): may the free developer edition run in a container on the build machine on EC2 for automated tests, and may its clients be used there?
+
+Unclear. One licence, L-HYGL-6STWD6, covers everything the plan uses, but whether it allows automated tests on the build machine is not settled. The licence allows servers which several developers use, for internal development and unit testing, and IBM's cloud policy lists EC2. It forbids distribution, hosting for third parties and reverse engineering. The pinned 9.4.5.1 collects no usage data, and no licensing tool is needed. Unclear: whether automated tests count as "unit testing"; the only answer found from an IBM employee, a lead and not evidence, says a test pipeline beyond unit testing should be licensed.
+
+The licences, by what the plan uses:
+
+| What | Version | Licence |
+| --- | --- | --- |
+| Image `icr.io/ibm-messaging/mq` | 9.4.5.1-r1 | L-HYGL-6STWD6, IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 |
+| C redistributable client | 9.4.5.1 | L-HYGL-6STWD6 (its `Developer` set) |
+| `com.ibm.mq.allclient.jar`, copied from the image | 9.4.5.1 | L-HYGL-6STWD6 (the image holds only the `Developer` set) |
+| (not used) `com.ibm.mq.allclient` from Maven Central | 9.4.5.1 | L-ASCR-N5A7RX: IBM MQ 9.4 - 02/2025; for productive use the IPLA, for evaluation or testing the evaluation licence i125-5543-06 (90 days) and the IPLA |
+| (not used) C client, allclient | 10.0.1.0 | L-GWLM-M6WVZU (developer, 10.0); L-MKDD-7KHY2Q (paid, 10.0) |
+
+### The developer licence
+
+L-HYGL-6STWD6 allows a shared server for internal development and unit testing; it has no usage-data clause, which only the 10.0 licence has.
+
+- The License Information is under the International License Agreement for Non-Warranted Programs Z125-3301-14 (i125-5589-06), read through `https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=<licence>`. Copies are in `reference/ibm/mq-licences/`.
+  - L-HYGL-6STWD6, "IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024 (5724-H72)", the licence of the pinned image (README of ibm-messaging/mq-container, branch 9.4.5). Page as fetched on 2026-12-22: SHA-256 b6f637a144a75a60bcef38c7bd80bd5f451afcae53cccd1c72395b3768763014.
+  - L-GWLM-M6WVZU, "IBM MQ Advanced for Developers (Non-Warranted) 10.0 (5724-H72)" (README of mq-container, branch master; SHA-256 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c).
+- Both have the same "Developer Limitation": "Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer."
+- Both add: "DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers." L-HYGL-6STWD6 also: "the Program may be installed on multiple machines to run Native High Availability queue managers as part of Licensee's internal development and unit testing."
+- Both list "IBM MQ Client 9.4" (10.0: "IBM MQ Client 10.0") among the "Components Not Used for Establishing Required Entitlements".
+- Neither has a unit of measure (no PVU, VPC or Virtual Server section): nothing is counted.
+- Only L-GWLM-M6WVZU (10.0) has "Deployment and Usage Data": the Program may send metrics, among them the "cloud provider, location, enterprise IP address", to IBM; "The Deployment and Usage Data feature is enabled by default"; the way to turn it off is at http://ibm.biz/mq-usage-metrics. L-HYGL-6STWD6 has no such section (the weblap page and `lap/licenses/Developer/LI_en` of the 9.4.5.1 C client, `grep -c "Usage Data"` = 0). T0116 wrongly listed this clause for both.
+- The Japanese, Chinese, German and French texts of L-HYGL-6STWD6 (`LI_ja`, `LI_zh`, `LI_de`, `LI_fr` of the 9.4.5.1 C client) translate "unit testing" as ユニット・テスト, 单元测试, Komponententests and test d'unité, and "servers that allow the participation of multiple developers" literally. None of them defines "unit testing" either.
+- The README of mq-container names L-CLXQ-ADXTK3 ("IBM MQ Advanced for Developers (Non-Warranted) 9.4") on branches 9.4.0 and 9.4.1, and L-HYGL-6STWD6 on branches 9.4.2 to 9.4.5 (read on 2026-12-22). So a 9.4 image is not always under L-HYGL-6STWD6: `9.4.0.30-r1`, which the 9.4 docs page names, comes from the 9.4.0 line.
+- The clause on servers of several developers is older than 9.4: L-APIG-BYHCL7 ("... 9.2 - 07/2021"), L-APIG-CAUEQC ("... 9.3") and L-CLXQ-ADXTK3 all have "participation of multiple developers" (weblap, 2026-12-22).
+- Z125-3301-14, Part 1:
+  - 1.a: "IBM software policies (such as backup, temporary use and IBM approved cloud environment) available at http://www.ibm.com/softwarepolicies apply to Licensee's use of Programs."
+  - "Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party"; the licence is subject to "not reverse assembling, reverse compiling, translating, or reverse engineering the Program".
+- README of ibm-messaging/mq-container (master): "The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine"; the Dockerfiles and scripts are under the Apache License 2.0. The IBM MQ 9.4.x page "IBM MQ Advanced for Developers container image" (SSFKSJ_9.4.0/container/developers-container-image.html) says the same, names `icr.io/ibm-messaging/mq:9.4.0.30-r1` and `9.4.5.1-r1`, and says the image is not supported.
+  - "restrict usage to a developer machine" is a summary. The License Information adds the servers of several developers, and the License Information is what Licensee agrees to.
+- IBM MQ 9.4.x, "IBM MQ license information" (SSFKSJ_9.4.0/overview/q126140_.html): "IBM MQ Advanced for Developers is available as a free download for development purposes"; "Attention: The IBM MQ license defines what is considered as development purposes." "Support for development, test and staging environments may be obtained through purchasing IBM MQ for Non-Production Environment or IBM MQ Advanced for Non-Production Environment entitlement."
+
+### Usage data
+
+The pinned 9.4.5.1 has no Deployment and Usage Data collection; it begins with IBM MQ 10.0.1, and even there IBM MQ itself sends nothing.
+
+- IBM MQ 10.0.x, "IBM MQ Deployment and Usage Data collection" (the target of ibm.biz/mq-usage-metrics, SSYHRD_10.0.0/overview/deployment_usage_data.html): its pages for Multiplatforms, z/OS and the Appliance carry the badge "MQ 10.0.1 Oct 2026".
+- "Deployment and usage data collection on Multiplatforms" (SSYHRD_10.0.0/overview/DistributedMetrics.html, badge "MQ 10.0.1 Oct 2026"):
+  - "By default, IBM MQ on Multiplatforms collects product deployment and usage data."
+  - "Data is collected by the IBM License Metric Tool (ILMT)."; the data is "stored within the IBM MQ data path" under `usage/installations/<installation_name>`; "IBM MQ itself never transmits this data to any remote systems"; without ILMT the files "would not normally leave the local environment".
+  - Turned off with `setmqinst -u DISABLED -n <installation_name>` or `-p <installation_path>`; `dspmqinst` shows the setting.
+- setmqinst, IBM MQ 10.0.x (SSYHRD_10.0.0/refadmin/q083570_.html): "-u DISABLED | ENABLED", "Enable or disable the collection of usage metrics for this installation.", badge "MQ 10.0.1 Oct 2026".
+- setmqinst, IBM MQ 9.4.x (SSFKSJ_9.4.0/refadmin/q083570_.html): parameters -d, -i, -x, -n, -p, -l, -e; no -u and no usage data.
+- IBM MQ 9.4.x has no page on it: SSFKSJ_9.4.0/overview/DistributedMetrics.html answers 404, and `ibm-mq/9.4.x?topic=mq-deployment-usage-data-collection` gives only the index.
+- The image 9.4.5.1-r1 (amd64 manifest sha256:a0f12c395731015e73a773e724001c43e987f07b1b58e20ffccc5be02bdafd52; the layer sha256:4aadc448e5ec695e79e89a7ec7df1086b47bb89c56e8ef8c44705df337da3380 listed, not run) holds no licence but the `Developer` set.
+- mq-container (branches 9.4.5 and master: README, `docs/usage.md`, `docs/developer-config.md`, CHANGELOG up to 10.0.1.0) says nothing about usage data or `setmqinst -u`.
+
+### The Java client
+
+The jar `com.ibm.mq.allclient.jar` 9.4.5.1 and the jars it requires are in the developer image itself, so they can be taken from there under L-HYGL-6STWD6; the copy on Maven Central falls under another licence and is not used.
+
+- The image 9.4.5.1-r1 (layer above): `opt/mqm/java/lib/com.ibm.mq.allclient.jar` (8 490 137 bytes, 2026-05-09), also `com.ibm.mq.jakarta.client.jar`; `opt/mqm/lap/licenses/` holds only `Developer/` (L-HYGL-6STWD6). The Dockerfile of mq-container (branch 9.4.5, `Dockerfile-server`) builds it with `genmqpkg_incjava=1` and `genmqpkg_incjre=1`.
+- IBM MQ 9.4.x, "IBM MQ classes for JMS/Jakarta Messaging relocatable JAR files" (SSFKSJ_9.4.0/develop/q134770_.html): "Within an enterprise, the following files can be moved to systems that need to run IBM MQ classes for JMS or IBM MQ classes for Jakarta Messaging:", among them `com.ibm.mq.allclient.jar`.
+  - The page lists 13 files. Required with the allclient jar: "The Bouncy Castle security provider and CMS support JAR files are required." (`bcpkix-jdk18on.jar`, `bcprov-jdk18on.jar`, `bcutil-jdk18on.jar` from 9.4.0) and "The org.json.jar file is required." (for CCDTs in JSON). `jms.jar` "contains the JMS 1.1 and JMS 2.0 interfaces"; the page does not say whether it is needed without JMS. `fscontext.jar` and `providerutil.jar` "are required if your application performs JNDI lookups using a file system context", which the tests do not do. Read by a web fetch on 2026-12-22.
+  - All of them are in `opt/mqm/java/lib/` of the image (layer listing above), so the Java tests copy `com.ibm.mq.allclient.jar`, the three Bouncy Castle jars, `org.json.jar` and `jms.jar` together.
+  - Their licence is L-HYGL-6STWD6 too. The image's `opt/mqm/lap/licenses/Developer/notices` ("NOTICES AND INFORMATION", "IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024"; SHA-256 of the file ff0b76057cbc6fe08aa10558e07e13c7217d59c5876effa20ead28c50b275e4f) lists Bouncy Castle (`bcprov-jdk18on`, `bcpkix-jdk18on`, `bcutil-jdk18on`), `javax.jms-api` and `jakarta.jms-api`, and says "the third party code identified below is subject to the terms and conditions of the IBM license agreement for the Program and not the license terms that may be contained in the notices below". `org.json` is not named in it.
+  - `opt/mqm/lap/licenses/Developer/non_ibm_license` of the image (SHA-256 862f84946d8fa6f910dc46dc7b6ff5110f1618822f96ef1463d66070ef492794), the "Separately Licensed Code" which is not under the IBM agreement, names only GPL and OFL parts (crmsh, DRBD, Pacemaker, Semeru Open Edition, IBM Plex fonts, and parts of the container and Liberty), none of the jars above.
+- IBM MQ 9.4.x, q126140_: client components are "unlimited installs", "will not be counted against your purchased IBM MQ entitlement", and "The IBM MQ Clients ... are licensed under the IBM MQ Client license terms in the IBM MQ product license" (also SSFKSJ_9.4.0/overview/q133770_.html, the client for .NET).
+- `com.ibm.mq.allclient` on Maven Central ("IBM MQ classes for JMS and Java"; the jar of 10.0.1.0, `Implementation-Version: 10.0.1.0 - p1001-L260922`, holds no licence file). The POM names the "IBM International Program License Agreement": L-ASCR-N5A7RX for 9.4.5.1, L-MKDD-7KHY2Q for 10.0.1.0 (the csol/terms URLs of the POMs are script pages; read through weblap). In L-ASCR-N5A7RX the purpose decides which agreement applies:
+  - Its head: "If Licensee is obtaining the Program for purposes of productive use (other than evaluation, testing, trial "try or buy," or demonstration)", Licensee accepts the IPLA; "If Licensee is obtaining the Program for the purpose of evaluation, testing, trial "try or buy," or demonstration (collectively, an "Evaluation")", Licensee accepts both the Evaluation License and the IPLA. "The Evaluation License will apply during the term of Licensee's Evaluation."; the IPLA applies after it only with "a procurement agreement (e.g., the IBM International Passport Advantage ...)".
+  - "IBM MQ 9.4 - 02/2025 (Evaluation)" and "IBM MQ for Non-Production Environment 9.4 - 02/2025 (Evaluation)": "If Client does not have previously agreed to license terms in effect for the Program, the International License Agreement for Evaluation of Programs (i125-5543-06) applies." This sentence only names the base agreement of the evaluation programs. "The evaluation period begins on the date that Licensee agrees to the terms of this Agreement and ends after 90 days."; i125-5543-06: "Licensee will destroy the Program and all copies made of it within ten days of the end of the Evaluation Period."
+  - "IBM MQ 9.4 - 02/2025 (5724-H72)": the same sentence names the IPLA (i125-3301-15) as its base agreement when no terms were agreed. "IBM MQ Client 9.4" is among the "Components Not Used for Establishing Required Entitlements"; "Redistributables may be distributed, in object-code form, only as part of Licensee's value-added application that was developed using the Program".
+  - So our use, testing without a paid entitlement, is an Evaluation: the jar from Maven would be under the 90-day evaluation licence. The `Production` set of the 9.4.5.1 C client is the same text (`lap/licenses/Production/LI_en`).
+  - IBM MQ 9.4.x, "Obtaining the IBM MQ classes for JMS ... separately" (SSFKSJ_9.4.0/develop/q128170_.html): the self-extracting jar from Fix Central shows the same two agreements. "Java application development using a Maven repository" (SSFKSJ_latest/develop/q133650_.html) says nothing about the licence.
+- The page "IBM MQ Redistributable Components" (IBM MQ 10.0.x, read by a web fetch; its parent topic is "IBM MQ license information", q126140_) lists "IBM MQ Clients from IBM Fix Central" and "IBM MQ Java Client components from Maven" (com.ibm.mq.allclient) as redistributable under IBM MQ, IBM MQ Advanced, the Appliance and the z/OS editions, with the condition "The queue manager to which the application connects must be entitled with one of the above Programs". IBM MQ Advanced for Developers is not in that list, so nothing may be redistributed with a developer queue manager. Using a client in our own tests is not redistribution.
+- The C redistributable client, https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/ (read on 2026-12-22). Each archive has two sets of licences, `lap/licenses/Developer/LI_*` and `lap/licenses/Production/LI_*`:
+  - `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz` (2026-05-07, SHA-256 d01fa65721639040755ab155291d1f6327bd429e4f503748abe0f3b3a04fa853): Developer is L-HYGL-6STWD6, the licence of the image; Production is L-ASCR-N5A7RX. Its `java/lib` holds only `com.ibm.mq.tools.ras.jar`, no allclient.
+  - `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz` (2026-10-13, SHA-256 f8f467d5e42001cc5cbe780b07d971fd2b0850de321753c4814ceced5248915e): Developer is L-GWLM-M6WVZU; Production is L-MKDD-7KHY2Q and the other 10.0 editions. It also holds the copybooks `inc/CMQ*`.
+- Two IBM Developer tutorials, read as leads, state no licence: developer.ibm.com/tutorials/mq-develop-mq-jms/ (2026-09-24) fetches `com.ibm.mq.jakarta.client` from Maven Central; developer.ibm.com/tutorials/mq-connect-app-queue-manager-containers/ (2026-06-14) runs the image with `LICENSE=accept`.
+
+### Licensing tools on EC2
+
+No licensing tool (IBM License Metric Tool, IBM License Service) is needed: the developer licence counts nothing.
+
+- The IBM software policy "Eligible Public Cloud BYOSL Policy" (https://www.ibm.com/software/passportadvantage/eligible-public-cloud-byosl-policy, read on 2026-12-22, last change log March 2024):
+  - It "allows you to deploy and execute on an Eligible Public Cloud (EPC) any IBM software licensed to you directly or through an authorized IBM reseller under IBM license terms, subject to the use authorizations and restrictions stated in the applicable governing license agreements"; its table lists under Amazon "EC2 Instances & Dedicated Instances (Inc., AWS Outpost instances)", with the licensing tools "Traditional Deployments: IBM License Metric Tool".
+  - "The "Required IBM Licensing Tools" are mandatory only when deploying capacity-based products (i.e., those licensed using Processor Value Unit (PVU) or Virtual Processor Core (VPC) metrics)."
+  - Note 1: "In all instances: 1 vCPU = 1 Core = 1 VPC = 70 PVUs".
+  - (http://www.ibm.com/softwarepolicies redirects to a script page of IBM Terms, which curl cannot read.)
+- L-HYGL-6STWD6 has no PVU or VPC metric (see above).
+- IBM MQ 9.4.x, "License annotations when building your own IBM MQ container image" (SSFKSJ_9.4.0/container/ctr_license_annot.html): for "IBM MQ Advanced for Developers (Non-Warranted)", productID "2f886a3eefbe4ccb89b2adb97c78b9cb", productMetric "FREE". The annotations are read by the IBM License Service in "Kubernetes and Red Hat OpenShift Container Platform environments"; the plan runs plain Docker.
+
+### The password secret
+
+The image reads the password of `app` from the file `/run/secrets/mqAppPassword` (and of `admin` from `/run/secrets/mqAdminPassword`).
+
+- mq-container, branch 9.4.5 (commit e5623790f0e6658267ef8a715ad844f35544a4aa), Apache License 2.0:
+  - `docs/pluggable-connauth.md`: "`mqAppPassword` and `mqAdminPassword` secrets passed to the container are mounted under /run/secrets directory."
+  - `internal/simpleauth/simpleauth.go` line 39: `const MQ_APP_USER_SECRET_PATH = "/run/secrets/mqAppPassword"` (SHA-256 of the file 47dc75af5acba1b5714a04aad48707a2a8ce88d5689c4cb4d7272b0ac8c80dd3); `authservice/mqsimpleauth/src/simpleauth.h` line 23: `#define MQ_APP_SECRET_FILE_DEFAULT "/run/secrets/mqAppPassword"`.
+  - The same paths on master (10.0.1.0), which also logs that `MQ_APP_PASSWORD` is ignored when the file exists.
+- So plain Docker needs no Swarm: a file mounted read-only at that path is enough (`-v <file>:/run/secrets/mqAppPassword:ro`).
+
+### The image and its configuration
+
+- icr.io, list of tags read on 2026-12-22 with an anonymous token: the newest developer image is `9.4.5.1-r1`, index digest `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`. There is no 10.0 image yet, although there are 10.0 clients (mq-container master has a 10.0.1.0 change log).
+- The developer configuration of the image (mq-container, branch 9.4.5, `docs/developer-config.md` and `docs/usage.md`):
+  - `LICENSE=accept` or `view`; without it the container stops with a usage statement. `MQ_QMGR_NAME` names the queue manager.
+  - Ports: 1414 the listener, 9443 the web console (`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` turns it off), 9157 the metrics with `MQ_ENABLE_METRICS=true`. These metrics are Prometheus metrics of the queue manager, not usage data.
+  - Objects, unless `MQ_DEV=false`: queues DEV.QUEUE.1 to 3, DEV.DEAD.LETTER.QUEUE, topic DEV.BASE.TOPIC, channels DEV.ADMIN.SVRCONN and DEV.APP.SVRCONN.
+  - From 9.4.0 the passwords of `admin` and `app` come only from the secrets `mqAdminPassword` and `mqAppPassword`; `MQ_ADMIN_PASSWORD` and `MQ_APP_PASSWORD` are deprecated. The examples use Podman secrets and Docker Swarm.
+  - MQSC files in `/etc/mqm` are run when the queue manager is created; MQ commands run with `docker exec`, for example `dspmq`.
+
+### Unclear
+
+- Whether automated tests count as "unit testing". Neither the licence (in five languages), nor IBM MQ license information, nor the README, nor the docs page defines the term.
+  - Issue ibm-messaging/mq-container#484 (2021-12-02, still open) asks exactly this for a Jenkins worker. The one answer (2022-04-12) is by callumpjackson, an IBM employee: GitHub shows no role of his in mq-container, but his commits to ibm-messaging/mq-helm carry the address callumj@uk.ibm.com. He says the "test pipeline" in that case "is not limited to "unit testing", and therefore should be licensed", with the licence annotations set for the IBM License Service. The asker then asked "How do you define unit testing?" and got no answer. The clause on servers of several developers was already in the developer licence then (L-APIG-BYHCL7, 07/2021). It is a lead, not evidence, and it points against automated tests.
+  - Our reading: the tests check Cobaltite's own code during its development, are run by its developers on a server they share, and serve no production and no third party. That is "internal development"; whether it is also "unit testing" only IBM can say. IBM sells "IBM MQ Advanced for Non-Production Environment" for "development, test and staging environments".
+  - Web searches: `IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`; `"MQ Advanced for Developers" license "unit testing" CI pipeline automated test allowed`; `"MQ Advanced for Developers" ライセンス ユニット・テスト 開発者のマシン CI`; `"IBM MQ Advanced for Developers" "unit testing" "multiple developers" servers license clarification shared test server`. They found issue #484, IBM MQ license information of 9.0 to 9.4, a reseller page, third-party licensing blogs (not evidence) and the flyer "WebSphere MQ Advanced for Developers" (public.dhe.ibm.com, MQ_Advanced_Developer_flyer_V3.pdf: "free to download for development & testing purposes on your desktop"; old, and it says it does not alter the licence).
+
+### Not found
+
+- weblap gives the English text whatever language is asked (`language=` by form, `lang=`); the translations came from the C client instead.
+- The page of the container image through `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` gave only the index of the documentation; the URL with SSFKSJ_9.4.0 gave the page. Pages of www.ibm.com/docs answer curl with an error page; they were read by a web fetch.
+- IBM Community thread "mq license agreement" (2024-04) is about `mqlicense -accept`, not about these points.
+- `org.json.jar` has no entry in the image's `notices` or `non_ibm_license` (searched for `org.json`, `json-java`, `JSON in Java`; the JSON entries there belong to RapidJSON and other parts). Nothing names a separate licence for it, so it ships as part of the Program under L-HYGL-6STWD6. (2026-12-22; the files were taken from layer sha256:4aadc448… of the image, streamed and not run.)
+- q134770_ answers curl with 403 and is not in the Wayback Machine; it was read by a web fetch on 2026-12-22.
+- `reference/` had no IBM MQ manual or licence; the licence texts are now in `reference/ibm/mq-licences/` (registration in README and SHA256SUMS pending).
