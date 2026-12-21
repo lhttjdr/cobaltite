@@ -976,6 +976,13 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 
 "Adis" 一书（Visual COBOL 11.0，BKCICIADISS001 至 067）还说明：`CURSOR` 的位置落在数字编辑字段中不能键入的字符上时，移到其后可以键入的下一个字符，否则移到第一个字段（BKCICIADISS018）。书中以固定格式键入数字的示例是运行库的测试。
 
+"Adis" 一书在另外四点上与 `run` 的行为一致，均有测试固定（`crates/cobaltite-interp/tests/screens.rs`）：
+
+- `SCREEN SECTION` 的项目有工作区。只有 `DISPLAY` 从数据填入它，只有 `ACCEPT` 把它转记回数据，工作区保留其内容，所以两次 `ACCEPT` 之间没有 `DISPLAY` 时，第二次从第一次留下的内容开始（BKCICIADISS017）。
+- 组中每个基本项目各是一个字段，`FILLER` 只占位置：屏幕上那里原有的内容保持不变（BKCICIADISS013、015）。
+- `AT` 的位置在屏幕之外时，屏幕上移一行；组中超出屏幕的行丢失（BKCICIADISS021）。
+- 项目在屏幕上占的列数等于其字节数（EUC 等 DBCS 编码中存储大小与显示大小不同的字符除外），二进制项目按存储的字节显示，`9(4) COMP` 占两列。只有 ANSI 的 `DISPLAY` 先把数字转换为 `USAGE DISPLAY`（BKCICIADISS008、009）。
+
 以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
 
 ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 时具有它；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY，以及 Server Express 4.0 SP2 的 uiwnsy）会被解析：`DISPLAY WINDOW`、`DISPLAY LINE` 和 `DISPLAY BOX`，其短语顺序任意，`CLOSE WINDOW` 以及 `ACCEPT` 中的 `BEFORE TIME`（BKUIUIWNSY01IMG 到 03IMG，BKUIUIWNSYS003F001 到 F003）。该指令保留 BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW 和 WRAP，在 `ENDP` 之前把 COLOR 交给预处理器时还保留 COLOR（BKUIUIWNSYS002、004）；给预处理器的指令中接受 COLOR 和 NOERRQ，拒绝 AUTOCLOSE。只有 Micro Focus 具有这一语法，所以其他方言的 `FLAG` 会报告 `DISPLAY WINDOW`、`LINE` 和 `BOX`：这些页面没有图标。

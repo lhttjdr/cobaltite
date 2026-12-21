@@ -420,3 +420,60 @@ fn before_time() {
     let (result, _, _) = run(vec![Key::Tab]);
     assert!(result.as_ref().is_err_and(|e| e.contains("not supported: Tab before the time of BEFORE TIME is over")), "{result:?}");
 }
+
+/// The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0), BKCICIADISS017: an item of the SCREEN
+/// SECTION has a work area. Only DISPLAY moves the item of the data into it and only ACCEPT
+/// moves it out, so a second ACCEPT without a DISPLAY in between starts from what the first one
+/// left there, and not from what the item of the data has now.
+#[test]
+fn work_area_of_the_screen_section() {
+    let data = "01 NAME PIC X(5) VALUE 'SMITH'.\nSCREEN SECTION.\n01 S1.\n 05 LINE 2 COLUMN 3 VALUE 'Name:'.\n 05 S-NAME COLUMN PLUS 2 PIC X(5) USING NAME.";
+    let lines = |name: &str| format!("\n  Name: {name}\n{}{name}\n", "\n".repeat(7));
+    let twice = |between: &str| format!("DISPLAY S1 ACCEPT S1 MOVE 'abcde' TO NAME {between} ACCEPT S1 DISPLAY NAME AT 1001.");
+    check("", data, &twice(""), "['Jones{Enter}', 'x{Enter}']", &end("10,6", &lines("xones")));
+    // With a DISPLAY in between it starts from the item of the data.
+    check("", data, &twice("DISPLAY S1"), "['Jones{Enter}', 'x{Enter}']", &end("10,6", &lines("xbcde")));
+}
+
+/// BKCICIADISS013: in a group each elementary item is a field of its own, and a FILLER only
+/// takes up its positions. BKCICIADISS015, with its example on a screen of 80 columns: the items
+/// are at line 1 column 1, line 1 column 56 and line 3 column 11, and what is on the screen
+/// where the FILLER items are stays as it was.
+#[test]
+fn fillers_in_groups() {
+    let data = "01 DISPLAY-ITEM.\n 03 DISPLAY-ITEM-1 PIC X(20) VALUE 'first'.\n 03 FILLER PIC X(35) VALUE ALL '?'.\n \
+                03 DISPLAY-ITEM-2 PIC 9(10) VALUE 2.\n 03 FILLER PIC X(105).\n 03 DISPLAY-ITEM-3 PIC Z(4)9 VALUE '    3'.";
+    let dots = |n: usize| ".".repeat(n);
+    let text = format!("first{}{}0000000002{}\n{}\n{}    3{}\n", " ".repeat(15), dots(35), dots(15), dots(80), dots(10), dots(65));
+    check("", data, "DISPLAY ALL '.' AT 0101 WITH SIZE 240 DISPLAY DISPLAY-ITEM AT 0101.", "[]", &end("3,16", &text));
+}
+
+/// BKCICIADISS021: a place of AT which is off the screen moves the screen up by one line, and
+/// the lines of an ACCEPT or DISPLAY of several fields which go past it are lost. The screen of
+/// a description of the input has 25 lines.
+#[test]
+fn below_the_screen() {
+    let data = "01 W.\n 05 W1 PIC X(80) VALUE 'one'.\n 05 W2 PIC X(3) VALUE 'two'.";
+    let display = |statement: &str, cursor: &str, text: &str| check("", data, &format!("{statement}."), "[]", &end(cursor, text));
+    let up = format!("B\n{}C\n", "\n".repeat(23));
+    display("DISPLAY 'A' AT 0101 'B' AT 0201 'C' AT 2601", "25,2", &up);
+    // The page says only that the screen "scrolls up one line" (BKCICIADISS021). That the item
+    // then is on the last line, line 25, and that AT 4001 scrolls once and not 15 times, is inferred
+    // from that wording, not stated.
+    display("DISPLAY 'A' AT 0101 'B' AT 0201 'C' AT 4001", "25,2", &up);
+    display("DISPLAY 'A' AT 0101 W AT 2501", "25,80", &format!("A\n{}one\n", "\n".repeat(23)));
+}
+
+/// BKCICIADISS008: an item takes as many characters on the screen as it has bytes in memory.
+/// BKCICIADISS009: a 9(4) COMP item takes 2, and its bytes are copied to the screen as they
+/// are; only the DISPLAY of ANSI makes numbers USAGE DISPLAY first. Bytes below 32 are refused
+/// (BKCICIADISS011, see `what_is_shown`).
+#[test]
+fn binary_items() {
+    // 9025 is X'2341', "#A".
+    let data = "01 B PIC 9(4) COMP VALUE 9025.\n01 S PIC S9(4) COMP VALUE 9025.\n01 X PIC 9(4) COMP-X VALUE 9025.\n01 ONE PIC 9(4) COMP VALUE 1.";
+    check("", data, "DISPLAY B AT 0101 S AT 0201 X AT 0301.", "[]", &end("3,3", "#A\n#A\n#A\n"));
+    assert_eq!(typed_out(data, "DISPLAY B."), "9025\n");
+    let out = typed_out(data, "DISPLAY ONE AT 0101.");
+    assert!(out.contains("not supported: DISPLAY of the control character 0 on the screen"), "{out}");
+}
