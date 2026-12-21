@@ -4,8 +4,8 @@
 #
 #   COBALTITE_MQ_LICENSE=accept bash tools/mq-qm.sh   the container cobaltite-mq, which stays;
 #                                                     prints the variables the tests need
-#   COBALTITE_MQ_LICENSE=accept . tools/mq-qm.sh      the same, and exports them
-#                                                     (tools/mq-test.sh does this)
+#   tools/mq-test.sh sources it, and so gets the variables exported. Sourcing it in an interactive
+#   shell is refused: a refusal ends the shell which sources it.
 #
 # What it takes from IBM, all under one licence, L-HYGL-6STWD6 (IBM MQ Advanced for Developers
 # 9.4), and only on the machine which runs it (docs/communication.md, "IBM MQ against a real
@@ -32,6 +32,10 @@
 #   COBALTITE_MQ_PORT     the port of the listener on 127.0.0.1, 1414
 #   COBALTITE_MQ_WAIT     how many minutes the queue manager may take to start, 3
 #   COBALTITE_MQ_HOME     where the clients and the password are kept, ~/mq
+if [ "${BASH_SOURCE[0]}" != "$0" ] && [[ $- == *i* ]]; then
+  echo "tools/mq-qm.sh is not sourced in an interactive shell: run it with bash, or source it from a script such as tools/mq-test.sh; nothing was started." >&2
+  return 1
+fi
 set -euo pipefail
 
 pinned=icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986
@@ -42,7 +46,7 @@ redist_url=https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messag
 # The relocatable JAR files which com.ibm.mq.allclient.jar requires (IBM MQ 9.4.x, q134770_), and jms.jar.
 jars="com.ibm.mq.allclient.jar bcprov-jdk18on.jar bcpkix-jdk18on.jar bcutil-jdk18on.jar org.json.jar jms.jar"
 
-# Also when sourced: tools/mq-test.sh, which sources it, stops too.
+# Also when sourced: tools/mq-test.sh, which sources it, stops too. Diagnostics go to stderr.
 stop() { echo "$1" >&2; exit 1; }
 
 if [ "${COBALTITE_MQ_LICENSE:-}" != accept ]; then
@@ -91,7 +95,10 @@ fi
 if [ -z "$keep" ]; then
   trap '"${docker[@]}" rm -f "$name" >/dev/null 2>&1 || true' EXIT
 fi
-if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" != true ]; then
+# A container which runs is used again only if it runs the pinned image; any other is removed, so
+# that a kept container cannot get past the pin.
+if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" != true ] ||
+   [ "$("${docker[@]}" inspect -f '{{.Config.Image}}' "$name" 2>/dev/null)" != "$pinned" ]; then
   "${docker[@]}" rm -f "$name" >/dev/null 2>&1 || true
   "${docker[@]}" run -d --name "$name" -p "127.0.0.1:$port:1414" \
     -e LICENSE=accept -e MQ_QMGR_NAME=COBALTITE -e MQ_ENABLE_EMBEDDED_WEB_SERVER=false \
@@ -101,7 +108,7 @@ ready=
 for _ in $(seq 1 $((wait * 12))); do
   if "${docker[@]}" exec "$name" dspmq -m COBALTITE 2>/dev/null | grep 'STATUS(Running)' >/dev/null; then ready=1; break; fi
   if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name")" != true ]; then
-    "${docker[@]}" logs "$name" 2>&1 | tail -20; stop "the queue manager did not start"
+    "${docker[@]}" logs "$name" 2>&1 | tail -20 >&2; stop "the queue manager did not start"
   fi
   sleep 5
 done
@@ -109,7 +116,7 @@ done
 
 # The objects of the tests.
 "${docker[@]}" exec -i "$name" runmqsc COBALTITE < "$(dirname "${BASH_SOURCE[0]}")/mq/cobaltite.mqsc" > "$home/runmqsc.log" 2>&1 ||
-  { tail -20 "$home/runmqsc.log"; stop "the objects of tools/mq/cobaltite.mqsc were not made"; }
+  { tail -20 "$home/runmqsc.log" >&2; stop "the objects of tools/mq/cobaltite.mqsc were not made"; }
 
 # The Java client, from the image, so that it stays under L-HYGL-6STWD6.
 mkdir -p "$home/java"
@@ -125,11 +132,11 @@ export MQSERVER="DEV.APP.SVRCONN/TCP/127.0.0.1($port)"
 text="cobaltite $$ $(date +%s)"
 printf '%s\n%s\n\n' "$password" "$text" | MQSAMP_USER_ID=app LD_LIBRARY_PATH="$home/redist/lib64" \
   "$home/redist/samp/bin/amqsputc" CBL.SETUP.QUEUE COBALTITE > "$home/check.log" 2>&1 ||
-  { cat "$home/check.log"; stop "amqsputc could not put a message through DEV.APP.SVRCONN as app"; }
+  { cat "$home/check.log" >&2; stop "amqsputc could not put a message through DEV.APP.SVRCONN as app"; }
 printf '%s\n' "$password" | MQSAMP_USER_ID=app LD_LIBRARY_PATH="$home/redist/lib64" \
   "$home/redist/samp/bin/amqsgetc" CBL.SETUP.QUEUE COBALTITE >> "$home/check.log" 2>&1 || true
 grep -F "message <$text>" "$home/check.log" >/dev/null ||
-  { cat "$home/check.log"; stop "amqsgetc did not get the message back through DEV.APP.SVRCONN as app"; }
+  { cat "$home/check.log" >&2; stop "amqsgetc did not get the message back through DEV.APP.SVRCONN as app"; }
 unset MQSERVER
 
 export COBALTITE_MQ="127.0.0.1($port)/DEV.APP.SVRCONN/COBALTITE"
@@ -138,9 +145,10 @@ export COBALTITE_MQ_PASSWORD=$password
 export COBALTITE_MQ_REDIST=$home/redist
 export COBALTITE_MQ_JAVA=$home/java
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
-  echo "export COBALTITE_MQ='$COBALTITE_MQ'"
+  # Quoted for the shell, also when the home holds spaces; the password itself is not printed.
+  printf 'export COBALTITE_MQ=%q\n' "$COBALTITE_MQ"
   echo "export COBALTITE_MQ_USER=app"
-  echo "export COBALTITE_MQ_PASSWORD=\$(cat $home/secrets/mqAppPassword)"
-  echo "export COBALTITE_MQ_REDIST=$home/redist"
-  echo "export COBALTITE_MQ_JAVA=$home/java"
+  printf 'export COBALTITE_MQ_PASSWORD="$(cat %q)"\n' "$home/secrets/mqAppPassword"
+  printf 'export COBALTITE_MQ_REDIST=%q\n' "$home/redist"
+  printf 'export COBALTITE_MQ_JAVA=%q\n' "$home/java"
 fi

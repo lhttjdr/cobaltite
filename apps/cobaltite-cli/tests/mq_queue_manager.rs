@@ -111,6 +111,71 @@ fn mq_setup_keeps_to_the_plan() {
     }
 }
 
+/// A kept container is used again only if it runs the pinned image, so that it cannot get past
+/// the pin (L-HYGL-6STWD6 covers that image only).
+#[test]
+fn mq_qm_uses_a_kept_container_only_with_the_pinned_image() {
+    let text = std::fs::read_to_string(script("mq-qm.sh")).unwrap();
+    assert!(text.contains("inspect -f '{{.Config.Image}}' \"$name\" 2>/dev/null)\" != \"$pinned\" ]; then"));
+}
+
+/// The scripts are read by bash, which stops at `set -euo pipefail\r`: they keep LF line ends in
+/// every checkout (.gitattributes), also where core.autocrlf is true.
+#[test]
+fn mq_scripts_have_lf_line_ends() {
+    for name in ["mq-qm.sh", "mq-test.sh", "mq/cobaltite.mqsc"] {
+        let bytes = std::fs::read(script(name)).unwrap();
+        assert!(!bytes.contains(&b'\r'), "tools/{name} has CR");
+    }
+    let attributes = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.gitattributes")).unwrap();
+    assert!(attributes.lines().any(|l| l.split_whitespace().eq(["*.sh", "text", "eol=lf"])));
+    assert!(attributes.lines().any(|l| l.split_whitespace().eq(["tools/mq/*.mqsc", "text", "eol=lf"])));
+}
+
+/// Sourced in an interactive shell, a refusal would end that shell: the script refuses to be
+/// sourced there, and starts nothing.
+#[test]
+fn mq_qm_refuses_to_be_sourced_in_an_interactive_shell() {
+    let output = Command::new("bash")
+        .args(["--norc", "--noprofile", "-i", "-c"])
+        .arg(format!(". '{}' || echo \"refused $?\"", script("mq-qm.sh").display()))
+        .env("COBALTITE_MQ_LICENSE", "accept")
+        .env("COBALTITE_MQ_HOME", std::env::temp_dir().join(format!("cobaltite-mq-sourced-{}", std::process::id())))
+        .output()
+        .expect("bash runs");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(stdout.trim(), "refused 1", "{stderr}");
+    assert!(stderr.contains("is not sourced in an interactive shell"), "{stderr}");
+    assert!(stderr.contains("nothing was started"), "{stderr}");
+}
+
+/// tools/mq-test.sh gives `--include-ignored` to the test binary before the options after `--`:
+/// placed after them, `-- --nocapture` would make it a name filter, and 0 tests would run green.
+#[test]
+fn mq_test_passes_include_ignored_first() {
+    let run = |arguments: &[&str]| -> Vec<String> {
+        let output = Command::new("bash")
+            .arg(script("mq-test.sh"))
+            .args(arguments)
+            .env("COBALTITE_MQ_DRY_RUN", "1")
+            .output()
+            .expect("bash runs tools/mq-test.sh");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8_lossy(&output.stdout).lines().map(str::to_owned).collect()
+    };
+    let start = ["cargo", "test", "-p", "cobaltite-cli", "--test", "mq_queue_manager", "--locked"];
+    let expect = |middle: &[&str]| -> Vec<String> { start.iter().chain(middle).map(|s| s.to_string()).collect() };
+    assert_eq!(run(&[]), expect(&["--", "--include-ignored"]));
+    assert_eq!(
+        run(&["--no-fail-fast", "--", "--nocapture", "mq_clients"]),
+        expect(&["--no-fail-fast", "--", "--include-ignored", "--nocapture", "mq_clients"])
+    );
+    assert_eq!(run(&["--release"]), expect(&["--release", "--", "--include-ignored"]));
+    // A second `--` belongs to the test binary.
+    assert_eq!(run(&["--", "--", "x"]), expect(&["--", "--include-ignored", "--", "x"]));
+}
+
 fn variable(name: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| panic!("{name} is set by tools/mq-qm.sh, see tools/mq-test.sh"))
 }

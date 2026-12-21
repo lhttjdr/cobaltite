@@ -6,3 +6,7 @@ tools/golden-parser/*.tsv -text
 # The checksums are of their bytes too.
 reference/README.md -text
 reference/SHA256SUMS -text
+
+# Read by bash (and runmqsc), which stop at a CR: LF in every checkout, also with core.autocrlf.
+*.sh text eol=lf
+tools/mq/*.mqsc text eol=lf
