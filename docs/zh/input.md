@@ -1052,6 +1052,7 @@ plsql = "interpreter"
 - 静态 SQL 接受 DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 的变量和列（LR 23 第 4 章）：SELECT INTO、BULK COLLECT 和 RETURNING INTO 把它们放入这些类型的变量（DATE 或 TIMESTAMP 用数据库的默认格式；RAW 为十六进制字符，超过 2n 时是 ORA-06502 "raw variable length too long"；ROWID 为其字符；BOOLEAN），RAW、DATE 和 BOOLEAN 变量在 SQL 中按这些类型绑定。用答案时值的文本以同样方式放入变量，存储子程序也一样（[evidence.md](evidence.md#plsql-static-sql)）。
 - 块的文本绑定变量可容纳 8191 个字符（32764 字节）：这些字符的 `LENGTH(:1)` 为 8191，SELECT INTO 列或 ROWID 写入其中，`WHERE ROWID = :1` 是 ORA-01410，`WHERE DUMMY = :1` 是 ORA-01722，以空格补到 8191 个字符的日期文本放入 DATE 变量后等于该日期（[evidence.md](evidence.md#plsql-static-sql)）。
 - NCHAR 和 NVARCHAR2 变量（国家字符集 AL16UTF16，长度按字符计），以及表达式中的 SOUNDEX、COMPOSE、DECOMPOSE、NCHR 和 CAST（SQL Language Reference 23 第 7 章，表 7-1，第 61 页）。CAST 写成 `CAST(expr AS type)`，在 PL/SQL 中类型不能带长度、精度或标度；它接受的转换、结果的字符集和错误见 [evidence.md](evidence.md#plsql-national-functions)。
+- NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY 和 BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN，以及日期时间和间隔的 EXTRACT（SQL Language Reference 23 第 7 章）；Oracle 没有的 NLS_SORT 是 ORA-06502，NLSSORT 的语言排序予以拒绝（[evidence.md](evidence.md#plsql-nls-functions)）。
 - 仍然拒绝：数字、文本、DATE、TIMESTAMP、RAW、ROWID 和 BOOLEAN 以外类型的列或变量；记录中数字、文本和日期以外类型的列；以及 ORA-00904 和目标数以外的编译错误。
 
 游标和动态 SQL 已在解释器中支持（LR 23 第 7 章 "PL/SQL Cursors"、第 8 章 "PL/SQL Dynamic SQL"、第 13 章 "BULK COLLECT Clause" 和第 14 章 "Explicit Cursor Declaration and Definition"、"OPEN Statement"、"OPEN FOR Statement"、"FETCH Statement"、"CLOSE Statement"、"Named Cursor Attribute"、"EXECUTE IMMEDIATE Statement"、"Cursor FOR LOOP Statement"）：

@@ -1671,6 +1671,10 @@ it goes to the answers of the description of the input; a statement without an a
   Table 7-1 on p. 61). A CAST is `CAST(expr AS type)` with no length, precision or scale in
   PL/SQL; the conversions it takes, the character sets of its results and the errors are in
   [evidence.md](evidence.md#plsql-national-functions).
+- NLS_UPPER, NLS_LOWER, NLS_INITCAP, NLSSORT (BINARY and BINARY_CI), NLS_CHARSET_NAME,
+  NLS_CHARSET_ID, NLS_CHARSET_DECL_LEN and EXTRACT of datetimes and intervals (SQL Language
+  Reference 23, ch. 7); an NLS_SORT which Oracle does not have is ORA-06502, and a linguistic
+  sort of NLSSORT is refused ([evidence.md](evidence.md#plsql-nls-functions)).
 - Refused still: columns or variables of other types than numbers, texts, DATE, TIMESTAMP, RAW,
   ROWID and BOOLEAN; columns of other types than numbers, texts and dates into records; and
   errors of the compilation other than ORA-00904 and the counts of targets.

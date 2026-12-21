@@ -453,7 +453,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
-- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（NLS_*、TO_CLOB 等；国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
+- **尚未实现，予以拒绝：** 127 以上的 `CHR`、UPPER、LOWER、INITCAP、ASCII 和日期函数中 ASCII 以外的字符、只取一个字符的部分字节的 SUBSTRB，以及第 7 章的其他函数（TO_CLOB 等；NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ 函数、EXTRACT、国家字符类型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST 和数值数学函数见下面的各节，日期函数另有节）。
 
 <a id="plsql-national-functions"></a>
 
@@ -471,6 +471,21 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 字符：`CAST(123 AS NCHAR)` 和 `CAST(123 AS CHAR)` 使用数据库字符集（`LENGTHB` 为 3），`CAST(123 AS NVARCHAR2)` 使用国家字符集（`LENGTHB` 为 6）；都不补齐。
   - 日期和时间戳：DATE 到 VARCHAR2 按 NLS_DATE_FORMAT（`02-JAN-24`）；`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` 丢弃小数部分；TIMESTAMP 到 VARCHAR2 按 NLS_TIMESTAMP_FORMAT，小数有九位（`02-JAN-24 03.04.05.600000000 AM`）；文本按默认格式读取。DATE 到 DATE 允许；TIMESTAMP 到 TIMESTAMP 是 PLS-00382。
   - 区间和 RAW：文本读作区间（`'2-3'` 为 INTERVAL YEAR TO MONTH，`'1 02:03:04'` 为 INTERVAL DAY TO SECOND）；`CAST('123' AS RAW)` 是 `0123`（LENGTH 4），`CAST('abc' AS RAW)` 是 `0ABC`，不是十六进制的文本是 ORA-06502 "hex to raw conversion error"，RAW 到 VARCHAR2 得到其十六进制字符。
+
+<a id="plsql-nls-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的 NLS 函数和 EXTRACT
+
+对 NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN 和 EXTRACT（datetime），解释器按 SQL Language Reference 23 第 7 章实现；NLS 参数按第 3 章。Oracle AI Database 26ai Free 23.26.4 的会话中 NLS_SORT=BINARY、NLS_LANGUAGE=AMERICAN，数据库字符集为 AL32UTF8；页面没有说明的部分在其上实测（2026-12-21）。用例在 crates/cobaltite-plsql/tests/cases/nls_functions.toml 和 extract.toml。
+
+- **NLS_UPPER、NLS_LOWER、NLS_INITCAP。** 每个字符映射到其简单大小写，一个字符对应一个字符：`NLS_UPPER('aBc é ß 日 ς İ ı µ')` 是 `ABC É ß 日 Σ İ I Μ`（ß 保持 ß），`NLS_LOWER('İ ẞ')` 是 `i ß`；NLS_INITCAP 在任何非字母、非数字的字符之后开始一个词（`NLS_INITCAP('hello-world foo_bar 1st')` 是 `Hello-World Foo_Bar 1st`）。第二个参数的 NLS_SORT 不改变结果，TURKISH 也一样（`NLS_UPPER('i ı I İ', 'NLS_SORT=TURKISH')` 是 `I I I İ`）。数字或 DATE 先转换为文本；第一个参数为 NULL 时得到 NULL，第二个参数为 NULL 时与没有一样。
+- **nlsparam。** 写成 `NLS_SORT = sort`，大小写不限，两侧可有空格。sort 是 V$NLS_VALID_VALUES 中不含空格的值，或其后加 `_CI` 或 `_AI`（BINARY_CI、GENERIC_M_CI）。其他文本都是不带详细信息的 ORA-06502：`NLS_SORT=X`、`X_CI`、`BINARY_CI_AI`、`CANADIAN FRENCH`、`NLS_SORT=`、`NLS_LANGUAGE=AMERICAN`，以及单独的 `BINARY_CI`。
+- **NLSSORT。** 在 PL/SQL 中其 RAW 以十六进制字符放入文本。BINARY（以及没有 nlsparam 时）是文本的 AL32UTF8 字节加一个零字节：`NLSSORT('abc')` 是 `61626300`，`NLSSORT('é')` 是 `C3A900`。BINARY_CI 先取每个字符的简单小写（`NLSSORT('ABC', 'NLS_SORT=BINARY_CI')` 是 `61626300`，É 是 `C3A900`，ß 仍是 `C39F00`）。NULL 和空文本得到 NULL。BINARY_AI（去掉重音并把 ß 变为 `ss`）和语言排序（`GENERIC_M` 得到 `01EA01EF01F4000002020200020202`）的键没有页面说明，予以拒绝。
+- **NLS_CHARSET_NAME 和 NLS_CHARSET_ID。** Oracle Free 23.26.4 的 279 个字符集，id 从 1 到 2002（US7ASCII 1、WE8ISO8859P1 31、WE8MSWIN1252 178、JA16SJIS 832、ZHS16GBK 852、UTF8 871、AL32UTF8 873、AL16UTF16 2000、AL16UTF16LE 2002），对每个 id 用 NLS_CHARSET_NAME 实测。id 按远离零的方向四舍五入（873.4 是 AL32UTF8，873.5 是 NULL），文本会转换；未知 id 得到 NULL。名字大小写不限，但不能带空格（`'utf8'` 是 871，`'AL32UTF8 '` 是 NULL）。
+- **NLS_CHARSET_DECL_LEN。** 对 AL16UTF16（2000）是字节数除以二并截断，对其他字符集是字节数；两个数都先截断（`NLS_CHARSET_DECL_LEN(11.9, 2000)` 是 5，`(10, 2000.9)` 是 5）。不是字符集的 id（0、99999、2001.9）或负数是 ORA-01760 "illegal argument for function"，带 "SYS.STANDARD" 第 264 行的 ORA-06512。
+- **PL/SQL 不认识的。** NLS_CHARSET_MAX_LEN 与 NLS_COLLATION_ID、NLS_COLLATION_NAME 一样，在 PL/SQL 表达式中于函数名处报 PLS-00201。
+- **EXTRACT（datetime）。** DATE 的 YEAR、MONTH、DAY；TIMESTAMP 还有 HOUR、MINUTE、SECOND，SECOND 带小数部分（`6.123456789`）；INTERVAL YEAR TO MONTH 的 YEAR 和 MONTH；INTERVAL DAY TO SECOND 的 DAY、HOUR、MINUTE、SECOND。负间隔的每个字段都是负的（`EXTRACT(HOUR FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND)` 是 -5）。NULL 变量得到 NULL。值没有的字段在字段处报 PLS-00656 "field 'HOUR' not available in input argument"，字面量 NULL 也一样，不带 "Statement ignored"；数字或文本在 EXTRACT 处报 PLS-00306 "wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'"。不带时区的 TIMESTAMP 的 TIMEZONE_HOUR 等时区字段是 PLS-00656；带时区的类型尚未实现。
+- **这里没有做的。** USER、UID 和 SYS_CONTEXT 需要数据库的会话；DBTIMEZONE、SESSIONTIMEZONE 和 TZ_OFFSET 需要时区，解释器还没有；DECODE 和 DUMP 只能用于 SQL（PLS-00204）。NANVL 需要 BINARY_FLOAT 和 BINARY_DOUBLE。
 
 <a id="plsql-math-functions"></a>
 

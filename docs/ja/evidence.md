@@ -454,7 +454,7 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
   - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
   - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
-- **まだ行わず、拒否するもの：** 127 を超える `CHR`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（NLS_*、TO_CLOB など。国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST と数値・数学の関数は下の各節に、日付の関数は別の節にあります）。
+- **まだ行わず、拒否するもの：** 127 を超える `CHR`、UPPER、LOWER、INITCAP、ASCII および日付の関数での ASCII 以外の文字、文字の一部のバイトだけを取る SUBSTRB、その他の第 7 章の関数（TO_CLOB など。NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_ の関数、EXTRACT、国家文字型、SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST と数値・数学の関数は下の各節に、日付の関数は別の節にあります）。
 
 <a id="plsql-national-functions"></a>
 
@@ -472,6 +472,21 @@ NCHAR と NVARCHAR2 については PL/SQL Language Reference 23 の第 4 章（
   - 文字：`CAST(123 AS NCHAR)` と `CAST(123 AS CHAR)` はデータベースの文字セット（`LENGTHB` は 3）、`CAST(123 AS NVARCHAR2)` は国家文字セット（`LENGTHB` は 6）で、どちらも埋めません。
   - 日付とタイムスタンプ：DATE から VARCHAR2 は NLS_DATE_FORMAT（`02-JAN-24`）です。`CAST(TIMESTAMP '2024-01-02 03:04:05.6' AS DATE)` は小数を捨てます。TIMESTAMP から VARCHAR2 は NLS_TIMESTAMP_FORMAT で小数が 9 桁です（`02-JAN-24 03.04.05.600000000 AM`）。テキストは既定の書式で読みます。DATE から DATE は許され、TIMESTAMP から TIMESTAMP は PLS-00382 です。
   - 間隔と RAW：テキストは間隔として読みます（`'2-3'` は INTERVAL YEAR TO MONTH、`'1 02:03:04'` は INTERVAL DAY TO SECOND）。`CAST('123' AS RAW)` は `0123`（LENGTH 4）、`CAST('abc' AS RAW)` は `0ABC`、16 進数でないテキストは ORA-06502 "hex to raw conversion error"、RAW から VARCHAR2 はその 16 進の文字です。
+
+<a id="plsql-nls-functions"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での NLS の関数と EXTRACT
+
+NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、EXTRACT（datetime）について、インタープリターは SQL Language Reference 23 の第 7 章に、NLS パラメータについては第 3 章に従います。Oracle AI Database 26ai Free 23.26.4 のセッションは NLS_SORT=BINARY、NLS_LANGUAGE=AMERICAN、データベース文字セットは AL32UTF8 で、ページが述べていないことはそこで測りました（2026-12-21）。ケースは crates/cobaltite-plsql/tests/cases/nls_functions.toml と extract.toml にあります。
+
+- **NLS_UPPER、NLS_LOWER、NLS_INITCAP。** 各文字を単純な大文字・小文字に一文字ずつ写します：`NLS_UPPER('aBc é ß 日 ς İ ı µ')` は `ABC É ß 日 Σ İ I Μ`（ß は ß のまま）、`NLS_LOWER('İ ẞ')` は `i ß` です。NLS_INITCAP は文字でも数字でもない文字の後で語を始めます（`NLS_INITCAP('hello-world foo_bar 1st')` は `Hello-World Foo_Bar 1st`）。二つ目の引数の NLS_SORT は結果を変えず、TURKISH も同じです（`NLS_UPPER('i ı I İ', 'NLS_SORT=TURKISH')` は `I I I İ`）。数と DATE はまずテキストに変換します。一つ目の引数が NULL なら NULL、二つ目が NULL ならないのと同じです。
+- **nlsparam。** `NLS_SORT = sort` で、大文字小文字を問わず前後に空白を置けます。sort は V$NLS_VALID_VALUES の空白のない値か、その後に `_CI` か `_AI` を付けたものです（BINARY_CI、GENERIC_M_CI）。それ以外のテキストは詳細なしの ORA-06502 です：`NLS_SORT=X`、`X_CI`、`BINARY_CI_AI`、`CANADIAN FRENCH`、`NLS_SORT=`、`NLS_LANGUAGE=AMERICAN`、`BINARY_CI` だけ。
+- **NLSSORT。** PL/SQL ではその RAW を 16 進の文字としてテキストに入れます。BINARY（nlsparam がないときも）はテキストの AL32UTF8 のバイトと 0 のバイトです：`NLSSORT('abc')` は `61626300`、`NLSSORT('é')` は `C3A900` です。BINARY_CI は先に各文字の単純な小文字を取ります（`NLSSORT('ABC', 'NLS_SORT=BINARY_CI')` は `61626300`、É は `C3A900`、ß は `C39F00` のまま）。NULL と空のテキストは NULL です。BINARY_AI（アクセントを除き ß を `ss` にする）と言語のソート（`GENERIC_M` は `01EA01EF01F4000002020200020202`）は、そのキーをどのページも述べないので拒否します。
+- **NLS_CHARSET_NAME と NLS_CHARSET_ID。** Oracle Free 23.26.4 の 279 の文字セットで、id は 1 から 2002 です（US7ASCII 1、WE8ISO8859P1 31、WE8MSWIN1252 178、JA16SJIS 832、ZHS16GBK 852、UTF8 871、AL32UTF8 873、AL16UTF16 2000、AL16UTF16LE 2002）。各 id の NLS_CHARSET_NAME で測りました。id はゼロから遠い方へ四捨五入し（873.4 は AL32UTF8、873.5 は NULL）、テキストは変換します。知らない id は NULL です。名前は大文字小文字を問わず探しますが、空白は付けられません（`'utf8'` は 871、`'AL32UTF8 '` は NULL）。
+- **NLS_CHARSET_DECL_LEN。** AL16UTF16（2000）ではバイト数を 2 で割って切り捨て、ほかの文字セットではバイト数です。どちらの数も先に切り捨てます（`NLS_CHARSET_DECL_LEN(11.9, 2000)` は 5、`(10, 2000.9)` は 5）。文字セットでない id（0、99999、2001.9）や負の数は ORA-01760 "illegal argument for function" で、"SYS.STANDARD" の 264 行の ORA-06512 が付きます。
+- **PL/SQL が知らないもの。** NLS_CHARSET_MAX_LEN は NLS_COLLATION_ID、NLS_COLLATION_NAME と同じく、PL/SQL の式では名前の位置で PLS-00201 です。
+- **EXTRACT（datetime）。** DATE の YEAR、MONTH、DAY、TIMESTAMP はさらに HOUR、MINUTE、SECOND（SECOND は小数付き、`6.123456789`）、INTERVAL YEAR TO MONTH の YEAR と MONTH、INTERVAL DAY TO SECOND の DAY、HOUR、MINUTE、SECOND です。負の間隔はどのフィールドも負です（`EXTRACT(HOUR FROM INTERVAL '-4 5:6:7.89' DAY TO SECOND)` は -5）。NULL の変数は NULL です。値にないフィールドはフィールドの位置で PLS-00656 "field 'HOUR' not available in input argument"（リテラルの NULL も同じ）で、"Statement ignored" は付きません。数やテキストは EXTRACT の位置で PLS-00306 "wrong number or types of arguments in call to ' SYS$EXTRACT_FROM'" です。時間帯のない TIMESTAMP の TIMEZONE_HOUR などの時間帯のフィールドは PLS-00656 で、時間帯のある型はまだ行いません。
+- **ここで行わないもの。** USER、UID、SYS_CONTEXT はデータベースのセッションが要り、DBTIMEZONE、SESSIONTIMEZONE、TZ_OFFSET は時間帯が要りますが、インタープリターはまだ持ちません。DECODE と DUMP は SQL だけのものです（PLS-00204）。NANVL には BINARY_FLOAT と BINARY_DOUBLE が要ります。
 
 <a id="plsql-math-functions"></a>
 
