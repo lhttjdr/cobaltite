@@ -1101,9 +1101,9 @@ impl<'v> Parser<'v> {
             self.word("OF")?;
             let collection = self.dotted()?;
             let (low, high) = if self.eat_word("BETWEEN") {
-                let low = self.expression()?;
+                let low = self.additive()?;
                 self.word("AND")?;
-                let high = self.expression()?;
+                let high = self.additive()?;
                 (Some(low), Some(high))
             } else {
                 (None, None)
@@ -1113,9 +1113,9 @@ impl<'v> Parser<'v> {
             self.word("OF")?;
             ForallBounds::ValuesOf { collection: self.dotted()? }
         } else {
-            let low = self.expression()?;
+            let low = self.additive()?;
             self.symbol("..")?;
-            let high = self.expression()?;
+            let high = self.additive()?;
             ForallBounds::Range { low, high }
         };
         let save_exceptions = if self.eat_word("SAVE") {
@@ -1525,9 +1525,16 @@ fn power(&mut self) -> Parsed<Expr> {
                 };
                 self.bump();
                 if self.is_symbol("(") {
-                    return self.not_yet("SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS");
+                    if attribute.text != "BULK_ROWCOUNT" {
+                        return self.not_yet("SQL%BULK_EXCEPTIONS");
+                    }
+                    self.bump();
+                    let index = self.expression()?;
+                    self.symbol(")")?;
+                    ExprKind::SqlBulkRowcount(Box::new(index))
+                } else {
+                    ExprKind::SqlAttribute(attribute)
                 }
-                ExprKind::SqlAttribute(attribute)
             }
             Kind::Word(w) if w == "SQL" => return self.not_yet("the attributes of SQL cursors"),
             Kind::Word(_) | Kind::Quoted(_) => {
@@ -1888,6 +1895,9 @@ mod tests {
             }
             k => panic!("{k:?}"),
         }
+        // SQL%BULK_ROWCOUNT(index) (LR 23, ch. 13).
+        let b = block("BEGIN :1 := SQL%BULK_ROWCOUNT(2); END;");
+        assert!(matches!(&b.body[0].kind, StatementKind::Assign { value: Expr { kind: ExprKind::SqlBulkRowcount(_), .. }, .. }));
         // FORALL Statement (LR 23, ch. 14, "FORALL Statement"): its DML statement is static SQL.
         let b = block("BEGIN FORALL i IN 1 .. 2 DELETE FROM t WHERE n = a(i); END;");
         match &b.body[0].kind {

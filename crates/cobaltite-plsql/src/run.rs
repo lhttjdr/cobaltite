@@ -365,6 +365,9 @@ struct Machine<'s> {
     sql_scope: u32,
     /// SQL%ROWCOUNT: `None` before the first statement of SQL (measured: NULL).
     rowcount: Option<u64>,
+    /// SQL%BULK_ROWCOUNT of the last FORALL: the rows of each index (measured: `None` before
+    /// any FORALL, ORA-06531 when it is read, and a new FORALL replaces it).
+    bulk_rowcount: Option<BTreeMap<i32, u64>>,
     /// How many TYPE definitions were elaborated, for the identity of each type.
     next_type: u32,
     /// What the session keeps from block to block.
@@ -390,11 +393,53 @@ struct Machine<'s> {
 /// The value of a column of the database, from what a statement of SQL gave back: NULL, a
 /// NUMBER, or a text.
 fn cell_value(b: &Bind) -> Done<Value> {
-    match &b.value {
-        None => Ok(Value::Null),
-        Some(x) if b.kind == BindKind::Number => Ok(Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?)),
-        Some(x) => Ok(Value::text(x.clone())),
+    match (&b.value, b.kind) {
+        (None, _) => Ok(Value::Null),
+        (Some(x), BindKind::Number) => Ok(Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?)),
+        (Some(x), BindKind::Boolean) => match x.as_str() {
+            "TRUE" => Ok(Value::Boolean(true)),
+            "FALSE" => Ok(Value::Boolean(false)),
+            _ => Err(not_yet("this value of a BOOLEAN of the database")),
+        },
+        (Some(x), _) => Ok(Value::text(x.clone())),
     }
+}
+
+/// The kind of a bind variable of a statement of SQL for a variable of this type.
+fn bind_kind_for(t: &Type) -> BindKind {
+    match t {
+        Type::Number { .. } | Type::Integer { .. } => BindKind::Number,
+        Type::Date => BindKind::Date,
+        Type::Boolean => BindKind::Boolean,
+        Type::Raw { .. } => BindKind::Raw,
+        _ => BindKind::Text,
+    }
+}
+
+/// A value which a statement of SQL gave back, into a variable of a type: the DATE and
+/// TIMESTAMP columns of the database come as texts in its default formats, which fit a DATE or a
+/// TIMESTAMP variable (measured on Oracle Free 23.26.4).
+fn fitted_from_db(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
+    let nls = Nls::default();
+    if let Value::Text(t) = &v {
+        match to {
+            Type::Date => {
+                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls) {
+                    return fitted(Value::Date(d.whole_seconds()), to, not_null, at);
+                }
+                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls) {
+                    return fitted(Value::Timestamp(d), to, not_null, at);
+                }
+            }
+            Type::Timestamp { .. } => {
+                if let Ok(d) = convert::parse_datetime(t, convert::DEFAULT_TIMESTAMP_FORMAT, &nls) {
+                    return fitted(Value::Timestamp(d), to, not_null, at);
+                }
+            }
+            _ => {}
+        }
+    }
+    fitted(v, to, not_null, at)
 }
 
 /// The text of a target of INTO, for a message of the compilation.
@@ -1160,6 +1205,18 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         "DATE" if t.sizes.is_empty() => Ok(Type::Date),
         "SYS_REFCURSOR" if t.sizes.is_empty() && t.semantics.is_none() => Ok(Type::RefCursor),
+        // PL/SQL ROWID holds a rowid as characters (measured: its length is 18).
+        "ROWID" if t.sizes.is_empty() => Ok(Type::Varchar2 { size: 4000, chars: false }),
+        // RAW(n) holds n bytes as hexadecimal characters (measured: RAW(3) := 'ABC' gives
+        // 0ABC of length 4; a longer value is ORA-06502 "raw variable length too long").
+        "RAW" => match (size(0), t.sizes.len()) {
+            (Some(s), 1) => match s.parse::<u32>() {
+                Ok(n) if (1..=32767).contains(&n) => Ok(Type::Raw { size: n }),
+                _ => Err(not_yet("this size of RAW")),
+            },
+            (None, 0) => Ok(Type::Raw { size: 1 }),
+            _ => Err(not_yet("this RAW")),
+        },
         // The precisions are from 0 to 9 (SQL Language Reference 23, 2-19 to 2-21).
         "TIMESTAMP" | "INTERVAL YEAR TO MONTH" | "INTERVAL DAY TO SECOND" => {
             let digits = |i: usize, default: u32| -> Result<u32, Stop> {
@@ -1256,6 +1313,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
             "ROWCOUNT" => Some(Family::Number),
             _ => None,
         },
+        ExprKind::SqlBulkRowcount(_) => Some(Family::Number),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
         ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
@@ -1444,6 +1502,7 @@ fn match_type_of_type(t: &Type) -> MatchType {
         Type::Integer { .. } => MatchType::PlsInteger,
         Type::Number { .. } => MatchType::Number,
         Type::Varchar2 { .. } | Type::Char { .. } => MatchType::Text,
+        Type::Raw { .. } => MatchType::Other,
         Type::Boolean => MatchType::Boolean,
         Type::Date => MatchType::Date,
         Type::Timestamp { .. } => MatchType::Timestamp,
@@ -1973,6 +2032,7 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.undeclared(x)).or_else(|| whens.iter().find_map(|(w, r)| self.undeclared(w).or_else(|| self.undeclared(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.undeclared(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.undeclared(a)),
             ExprKind::Association { value, .. } => self.undeclared(value),
+            ExprKind::SqlBulkRowcount(i) => self.undeclared(i),
             _ => None,
         }
     }
@@ -2780,7 +2840,7 @@ impl<'a> Checker<'_, '_, 'a> {
             self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
             return Some(false);
         }
-        if !matches!(c.element.family(), Family::Number | Family::Text) {
+        if !matches!(c.element.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
             self.refuse(format!("BULK COLLECT into a collection of elements other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
             return None;
         }
@@ -2877,7 +2937,7 @@ impl<'a> Checker<'_, '_, 'a> {
                                     Some(false) => targets = false,
                                     None => return,
                                 }
-                            } else if !matches!(ty.family(), Family::Number | Family::Text) {
+                            } else if !matches!(ty.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
                                 self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                             }
                             continue;
@@ -2902,7 +2962,7 @@ impl<'a> Checker<'_, '_, 'a> {
                                 Some(false) => targets = false,
                                 None => return,
                             }
-                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text) {
+                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
                             self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
                         }
                     }
@@ -2970,14 +3030,36 @@ impl<'a> Checker<'_, '_, 'a> {
                     columns_found = columns.clone();
                     if q.kind == SqlKind::Select {
                         if columns.len() != q.targets.len() {
-                            let what = "a SELECT INTO whose columns are not as many as its targets, where Oracle tells ORA-00913 or ORA-00947 at a place which was not worked out";
-                            self.refuse(format!("{what} (line {}, column {})", statement.line, statement.column));
+                            // Measured on Oracle Free 23.26.4: ORA-00947 (not enough values) when
+                            // there are more columns than targets, ORA-00913 (too many values)
+                            // when fewer, at the token after the targets (FROM, WHERE or the
+                            // semicolon), with SQL Statement ignored at the statement.
+                            let what = if columns.len() > q.targets.len() {
+                                "PL/SQL: ORA-00947: not enough values"
+                            } else {
+                                "PL/SQL: ORA-00913: too many values"
+                            };
+                            let at = q.into.as_ref().and_then(|r| q.tokens.get(r.end)).map_or(q.end, |t| t.at);
+                            self.errors.push(Compiled { at, pls: 0, message: what.into(), then: ignored.clone() });
                             return;
                         }
+                        // The type codes are those of DBMS_SQL.DESCRIBE_COLUMNS: 1 VARCHAR2, 2 NUMBER,
+                        // 96 CHAR, 12 DATE, 180 TIMESTAMP, 23 RAW, 11 ROWID and 252 BOOLEAN
+                        // (measured on Oracle Free 23.26.4: BOOLEAN 252, DATE 12, TIMESTAMP 180).
                         for (c, t) in columns.iter().zip(&q.targets) {
-                            let text = if q.bulk { self.m.bulk_target_text(t) } else { family_of(self.m, t) == Some(Family::Text) };
-                            // A DATE goes into a text by NLS_DATE_FORMAT, as the database gives it.
-                            if !(matches!(c, 1 | 2 | 96) || *c == 12 && text) {
+                            let ty = match self.m.target_type(t) {
+                                Some(Type::Collection(coll)) if q.bulk => coll.element.clone(),
+                                Some(ty) => ty,
+                                None => Type::Boolean,
+                            };
+                            let ok = match c {
+                                1 | 2 | 96 => true,
+                                12 | 180 => matches!(ty.family(), Family::Text | Family::Datetime),
+                                252 => matches!(ty, Type::Boolean),
+                                23 | 11 => matches!(ty.family(), Family::Text),
+                                _ => false,
+                            };
+                            if !ok {
                                 self.refuse(format!("SELECT INTO of a column of the type {c} of DBMS_SQL (line {}, column {})", t.at.line, t.at.column));
                                 return;
                             }
@@ -3013,7 +3095,7 @@ impl<'a> Checker<'_, '_, 'a> {
         }
         for c in &as_binds {
             let p = self.m.find(&c.name).expect("it is a candidate");
-            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text) {
+            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text | Family::Datetime | Family::Boolean) {
                 self.refuse(format!("a variable of this type in a statement of SQL (line {}, column {})", c.name[0].at.line, c.name[0].at.column));
                 return;
             }
@@ -3273,7 +3355,9 @@ impl<'a> Checker<'_, '_, 'a> {
             for f in &rec.fields {
                 match f.data_type.family() {
                     Family::Number => kinds.push(ReturnKind::Number),
-                    Family::Text => kinds.push(ReturnKind::Text),
+                    // A DATE, TIMESTAMP or RAW goes back as text, by the NLS formats of the
+                    // database (measured on Oracle Free 23.26.4).
+                    Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
                     _ => {
                         self.refuse(format!("RETURNING INTO a record with a field of a type other than numbers and texts (line {}, column {})", r.targets[0].at.line, r.targets[0].at.column));
                         return None;
@@ -3289,7 +3373,7 @@ impl<'a> Checker<'_, '_, 'a> {
             for ty in &resolved {
                 match ty.family() {
                     Family::Number => kinds.push(ReturnKind::Number),
-                    Family::Text => kinds.push(ReturnKind::Text),
+                    Family::Text | Family::Datetime => kinds.push(ReturnKind::Text),
                     _ => {
                         let t = &r.targets[kinds.len()];
                         self.refuse(format!("RETURNING INTO a variable of a type other than numbers and texts (line {}, column {})", t.at.line, t.at.column));
@@ -4392,6 +4476,19 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         // CHAR pads to its length; VARCHAR2 neither pads nor strips (LR 23, 4-24). A NUMBER, a
         // datetime or an interval becomes a text of its default format first (measured:
         // V := 12.5 is '12.5'; V := DATE '2024-01-31' is '31-JAN-24'; C CHAR(10) := 12 is '12').
+        // RAW(n): hexadecimal characters, in upper case, an odd number with a 0 in front; more
+        // than 2n is ORA-06502 "raw variable length too long" (measured on Oracle Free 23.26.4).
+        (Type::Raw { size }, v) => {
+            let t = match &v {
+                Value::Text(t) | Value::Char(t) => t.trim_end().to_ascii_uppercase(),
+                _ => return Err(value_error(Some("raw variable length too long"), at)),
+            };
+            let hex = if t.len() % 2 == 1 { format!("0{t}") } else { t };
+            if !hex.chars().all(|c| c.is_ascii_hexdigit()) || hex.len() > 2 * (*size as usize) {
+                return Err(value_error(Some("raw variable length too long"), at));
+            }
+            Ok(Value::Text(hex))
+        }
         (Type::Varchar2 { size, .. }, v) => {
             let is_text = v.text_of().is_some();
             let t = as_text(&v, at)?;
@@ -4518,6 +4615,20 @@ impl Machine<'_> {
             ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
             // Before the first statement of SQL, NULL but ISOPEN, which is FALSE, as the implicit
             // cursor is closed after each statement (LR 23, 7.2.1; measured).
+            ExprKind::SqlBulkRowcount(index) => {
+                let v = self.value(index)?;
+                let i = match fitted(v, &pls_integer(), false, e.at)? {
+                    Value::Integer(i, _) => i,
+                    _ => return Err(not_yet("an index of SQL%BULK_ROWCOUNT which is no integer")),
+                };
+                let Some(map) = self.bulk_rowcount.as_ref() else {
+                    return Err(raised(6531, "ORA-06531: Reference to uninitialized collection", e.at));
+                };
+                match map.get(&i) {
+                    Some(n) => Value::Number(Number::parse(&n.to_string()).expect("a count is a number")),
+                    None => return Err(raised(6532, "ORA-06532: subscript outside of limit", e.at)),
+                }
+            }
             ExprKind::SqlAttribute(a) => match (a.text.as_str(), self.rowcount) {
                 ("ISOPEN", _) => Value::Boolean(false),
                 (_, None) => Value::Null,
@@ -4854,19 +4965,6 @@ impl Machine<'_> {
         }
     }
 
-    /// Whether the collection which a target of BULK COLLECT INTO is has elements of text.
-    fn bulk_target_text(&self, t: &Expr) -> bool {
-        let ty = match &t.kind {
-            ExprKind::Bind(b) => self.variable(self.bind(b)).data_type.clone(),
-            ExprKind::Name(n) => self.find(n).map(|p| self.variable(p).data_type.clone()).unwrap_or(Type::Boolean),
-            _ => match self.designate(t) {
-                Some(composite::Designated::Path(p)) => p.data_type().clone(),
-                _ => Type::Boolean,
-            },
-        };
-        matches!(ty, Type::Collection(ref c) if c.element.family() == Family::Text)
-    }
-
     fn place(&self, target: &Expr) -> Done<Place> {
         match &target.kind {
             ExprKind::Name(n) => self.find(n).ok_or_else(|| Stop::Refused("a name which is not declared".into())),
@@ -5008,41 +5106,56 @@ impl Machine<'_> {
     fn resolved_binds(&mut self, r: &Resolved) -> Done<Vec<(String, Bind)>> {
         let mut binds = Vec::new();
         for slot in &r.slots {
-            let (name, family, value) = match slot {
+            let (name, data_type, value) = match slot {
                 Slot::Bind(b) => {
                     let v = self.variable(self.bind(b.as_str()));
-                    (b.clone(), v.data_type.family(), v.value.clone())
+                    (b.clone(), v.data_type.clone(), v.value.clone())
                 }
                 Slot::Variable(n) => {
                     let p = self.find(n.as_slice()).ok_or_else(|| not_yet("a name of a statement of SQL which is no variable"))?;
                     let v = self.variable(p);
-                    (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), v.data_type.family(), v.value.clone())
+                    (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), v.data_type.clone(), v.value.clone())
                 }
                 // An element of a host table: a value as any other (measured: SELECT
                 // LENGTH(:1(2)) INTO :2 FROM DUAL reads the element).
                 Slot::Element { name, index } => {
                     let base = Expr { kind: ExprKind::Bind(name.clone()), at: index.at };
                     let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index.clone()] }, at: index.at };
-                    let family = match self.designate(&e) {
-                        Some(composite::Designated::Path(p)) => p.data_type().family(),
+                    let ty = match self.designate(&e) {
+                        Some(composite::Designated::Path(p)) => p.data_type().clone(),
                         _ => return Err(not_yet("an element of a host table in a statement of SQL")),
                     };
-                    (format!("{name}({})", target_text(index)), family, self.value(&e)?)
+                    (format!("{name}({})", target_text(index)), ty, self.value(&e)?)
                 }
                 Slot::ForallElement { collection, index } => {
                     let p = self.find(collection).ok_or_else(|| Stop::Refused("a collection of FORALL which is not declared".into()))?;
-                    let family = match &self.variable(p).data_type {
-                        Type::Collection(c) => c.element.family(),
+                    let ty = match &self.variable(p).data_type {
+                        Type::Collection(c) => c.element.clone(),
                         _ => return Err(not_yet("FORALL of a variable which is no collection")),
                     };
                     let base = Expr { kind: ExprKind::Name(collection.clone()), at: Pos::default() };
                     let idx = Expr { kind: ExprKind::Name(vec![Name { text: index.clone(), at: Pos::default() }]), at: Pos::default() };
                     let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![idx] }, at: Pos::default() };
                     let name = format!("{}({})", collection.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), index);
-                    (name, family, self.value(&e)?)
+                    (name, ty, self.value(&e)?)
                 }
             };
-            binds.push((name, bind_for_value(&value, Some(family), true)?));
+            if matches!(data_type.family(), Family::Composite(_)) {
+                return Err(not_yet("a host table itself in a statement of SQL, which takes an element :T(i) of it"));
+            }
+            let kind = bind_kind_for(&data_type);
+            let value = match (&kind, &value) {
+                (_, Value::Null) => None,
+                (BindKind::Number, Value::Number(n)) => Some(n.client_text()),
+                (BindKind::Number, Value::Integer(i, _)) => Some(i.to_string()),
+                (BindKind::Date, Value::Date(d) | Value::Timestamp(d)) => Some(
+                    convert::format_datetime(d, "YYYY-MM-DD HH24:MI:SS", None, &Nls::default()).map_err(|l| lost(l, Pos::default()))?,
+                ),
+                (BindKind::Boolean, Value::Boolean(b)) => Some(if *b { "TRUE".to_string() } else { "FALSE".to_string() }),
+                (_, Value::Text(t) | Value::Char(t)) => Some(t.clone()),
+                _ => return Err(not_yet("a value of this type in a statement of SQL")),
+            };
+            binds.push((name, Bind { value, kind }));
         }
         Ok(binds)
     }
@@ -5583,7 +5696,7 @@ impl Machine<'_> {
             let mut elements = Vec::with_capacity(rows.len());
             for row in rows {
                 let v = cell_value(&row[i])?;
-                elements.push(fitted(v, &c.element, c.not_null, at)?);
+                elements.push(fitted_from_db(v, &c.element, c.not_null, at)?);
             }
             let value = Value::Collection(match c.kind {
                 CollectionKind::Associative { by_text: None } => {
@@ -5625,7 +5738,7 @@ impl Machine<'_> {
         }
         let p = self.place(t)?;
         let var = self.variable(p);
-        let v = fitted(v, &var.data_type, var.not_null, at)?;
+        let v = fitted_from_db(v, &var.data_type, var.not_null, at)?;
         self.variable_mut(p).value = v;
         Ok(())
     }
@@ -5643,7 +5756,7 @@ impl Machine<'_> {
                 let mut values = Vec::with_capacity(row.len());
                 for (f, b) in rec.fields.iter().zip(row) {
                     let v = cell_value(b)?;
-                    values.push(fitted(v, &f.data_type, f.not_null, at)?);
+                    values.push(fitted_from_db(v, &f.data_type, f.not_null, at)?);
                 }
                 return self.assign_whole(&r.targets[0], Value::Record(values), at);
             }
@@ -6487,13 +6600,19 @@ impl Machine<'_> {
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
                 self.frames.push(Frame { labels, variables: vec![forall_index(index)], ..Frame::default() });
                 let mut total = 0u64;
+                let mut bulk = BTreeMap::new();
                 let mut done = Ok(());
                 for i in indexes {
                     self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i, false);
                     match self.sql(dml, s.at) {
-                        Ok(()) => total += self.rowcount.unwrap_or(0),
+                        Ok(()) => {
+                            let n = self.rowcount.unwrap_or(0);
+                            total += n;
+                            bulk.insert(i, n);
+                        }
                         Err(e) => {
                             self.rowcount = Some(total);
+                            self.bulk_rowcount = Some(bulk.clone());
                             done = Err(e);
                             break;
                         }
@@ -6502,6 +6621,7 @@ impl Machine<'_> {
                 self.frames.pop();
                 done?;
                 self.rowcount = Some(total);
+                self.bulk_rowcount = Some(bulk);
                 Ok(())
             }
             StatementKind::Exit { continues, label, when } => {
@@ -6886,6 +7006,7 @@ pub fn create(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Op
                 resolved: HashMap::new(),
                 sql_scope: scope,
                 rowcount: None,
+                bulk_rowcount: None,
                 next_type: 0,
                 reserved,
                 options,
@@ -7029,6 +7150,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         resolved: HashMap::new(),
         sql_scope: scope,
         rowcount: None,
+        bulk_rowcount: None,
         next_type: 0,
         reserved,
         options,
@@ -7239,6 +7361,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         resolved: HashMap::new(),
         sql_scope: 0,
         rowcount: None,
+        bulk_rowcount: None,
         next_type,
         reserved,
         options,

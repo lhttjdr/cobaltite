@@ -437,6 +437,9 @@ pub enum ExprKind {
     /// cursor%attribute of an explicit cursor or a cursor variable (LR 23, ch. 14, "Named Cursor
     /// Attribute"): ISOPEN, FOUND, NOTFOUND or ROWCOUNT, in upper case, and where it is.
     CursorAttribute { cursor: Vec<Name>, attribute: Name },
+    /// SQL%BULK_ROWCOUNT(index) (LR 23, ch. 13, "Getting Number of Rows Affected by FORALL
+    /// Statement"): the rows processed by the iteration of the last FORALL with that index.
+    SqlBulkRowcount(Box<Expr>),
     /// A field, or a collection method, of what is before the dot, which is no name: `a(1).f`.
     Component { base: Box<Expr>, name: Name },
     /// An element of what is before the parentheses, which is no name: `a(1)(2)`, `r.f(1).g(2)`.

@@ -1532,7 +1532,8 @@ it goes to the answers of the description of the input; a statement without an a
 
 - SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
   first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
-  Oracle gives them.
+  Oracle gives them. Columns and targets of different counts are ORA-00947 or ORA-00913 at the
+  token after the targets (FROM, WHERE or the semicolon).
 - SELECT INTO with a WITH clause is a query, and a variable of PL/SQL in the WITH clause is a bind
   variable as elsewhere. LOCK TABLE and SET TRANSACTION change no rows: SQL%ROWCOUNT is 0 and
   SQL%FOUND FALSE, and with answers neither needs `row-count`. The database parses both when the
@@ -1563,10 +1564,23 @@ it goes to the answers of the description of the input; a statement without an a
   the statement; none is PLS-00435 alone). The bounds are `low .. high`, `INDICES OF` a collection
   [BETWEEN], or `VALUES OF` a collection of PLS_INTEGER. SQL%ROWCOUNT is the rows of all the
   iterations; an error stops it, keeping the rows of the iterations before and not running those
-  after. SAVE EXCEPTIONS, RETURNING INTO in it, VALUES OF an empty collection and other bounds
-  are refused ([evidence.md](evidence.md#plsql-static-sql)).
-- Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers and texts
-  (a DATE into a text is done).
+  after. SQL%BULK_ROWCOUNT(i) gives the rows of the iteration with index i of the last FORALL
+  (ORA-06532 outside its bounds, ORA-06531 before any FORALL). SAVE EXCEPTIONS, RETURNING INTO in
+  it, VALUES OF an empty collection and other bounds are refused
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- Static SQL takes variables and columns of DATE, TIMESTAMP, RAW, ROWID and BOOLEAN (LR 23,
+  ch. 4): SELECT INTO, BULK COLLECT and RETURNING INTO put them into variables of those types (a
+  DATE or TIMESTAMP from the default formats of the database; RAW as hexadecimal characters, with
+  ORA-06502 "raw variable length too long" beyond 2n; ROWID as its characters; BOOLEAN), and
+  variables of RAW, DATE and BOOLEAN are bound as those types in the SQL. With answers the values
+  are texts which fit the same way, and stored subprograms go the same way
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- A text bind variable of a block takes 8191 characters (32764 bytes): LENGTH(:1) of them is
+  8191, SELECT INTO a column or ROWID writes into it, WHERE ROWID = :1 is ORA-01410, WHERE
+  DUMMY = :1 is ORA-01722, and a date text padded with spaces to 8191 characters into a DATE
+  variable equals that date ([evidence.md](evidence.md#plsql-static-sql)).
+- Refused still: WHERE CURRENT OF, and columns or variables of other types than numbers, texts,
+  DATE, TIMESTAMP, RAW, ROWID and BOOLEAN.
 
 Cursors and dynamic SQL are in the interpreter (LR 23, ch. 7 "PL/SQL Cursors", ch. 8 "PL/SQL
 Dynamic SQL", ch. 14 "Explicit Cursor Declaration and Definition", "OPEN Statement", "OPEN FOR

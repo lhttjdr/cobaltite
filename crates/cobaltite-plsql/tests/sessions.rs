@@ -253,3 +253,47 @@ fn overloaded_subprograms_and_packages() {
     let e = run("BEGIN SP(1, 2, 3); END;", &mut none, &mut NoSql, &mut session, &options).unwrap_err();
     assert!(format!("{e:?}").contains("PLS-00306") && format!("{e:?}").contains("wrong number or types of arguments in call to 'SP'"), "{e:?}");
 }
+
+/// Stored subprograms with static SQL of DATE and RAW variables (LR 23, ch. 4, ch. 7):
+/// the SQL of a stored subprogram goes the same way as that of a block, so its DATE and RAW
+/// columns go into variables of those types.
+#[test]
+fn stored_subprogram_sql_of_date_and_raw() {
+    use cobaltite_plsql::{create, Checked, Executed, Sql, Statement};
+    struct Rows;
+    impl Sql for Rows {
+        fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<Checked> {
+            if text.contains("SELECT") {
+                Ok(Checked::Statement { columns: vec![12, 23] })
+            } else {
+                Ok(Checked::Statement { columns: Vec::new() })
+            }
+        }
+        fn execute(&mut self, s: &Statement) -> cobaltite_plsql::Answered<Executed> {
+            if s.query {
+                Ok(Executed {
+                    rows: vec![vec![
+                        Bind { value: Some("31-JAN-24".into()), kind: BindKind::Text },
+                        Bind { value: Some("A1B2C3".into()), kind: BindKind::Text },
+                    ]],
+                    count: 1,
+                })
+            } else {
+                Ok(Executed { rows: Vec::new(), count: 0 })
+            }
+        }
+    }
+    let options = Options::default();
+    let mut session = Session::default();
+    let mut sql = Rows;
+    create(
+        "CREATE OR REPLACE PROCEDURE TY(O_D OUT DATE, O_R OUT RAW(3)) IS BEGIN SELECT DATE '2024-01-31', HEXTORAW('A1B2C3') INTO O_D, O_R FROM DUAL; END;",
+        &mut sql,
+        &mut session,
+        &options,
+    )
+    .unwrap();
+    let mut b = vec![Bind { value: None, kind: BindKind::Text }, Bind { value: None, kind: BindKind::Number }];
+    run("DECLARE D DATE; R RAW(3); BEGIN TY(D, R); :1 := D; :2 := LENGTH(R); END;", &mut b, &mut sql, &mut session, &options).unwrap();
+    assert_eq!((b[0].value.as_deref(), b[1].value.as_deref()), (Some("31-JAN-24"), Some("6")));
+}
