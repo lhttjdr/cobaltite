@@ -205,6 +205,37 @@ fn definitions_in_the_file_and_in_copybooks() {
     e.stop();
 }
 
+/// Where the reader counts a column as a byte of the encoding (Micro Focus: FLAGEUC, message 1092,
+/// Visual COBOL 8.0, HRCDRHCDIRCH), the places of the backend still count characters within a line
+/// (`position_in_line`), and so does `Text::offset_at`: a definition after katakana of half width,
+/// two bytes each in EUC-JP, is at the name itself, not two characters further on.
+#[test]
+fn definitions_after_euc_half_width_katakana_are_at_the_name() {
+    let config = "[source]\ndialect = \"mf\"\nencoding = \"EUC-JP\"\n\n[copybooks]\npaths = [\"copy\"]\n";
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. KANA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY REC.
+       PROCEDURE DIVISION.
+           MOVE 1 TO REC-ID.
+           GOBACK.
+";
+    let rec = "       01  REC.\n           05 K PIC X(4) VALUE \"ｱｲ\". 05 REC-ID PIC 9(4).\n";
+    let f = Folder::new("euc-columns", &[("cobaltite.toml", config), ("src/KANA.cbl", program)]);
+    std::fs::create_dir_all(f.0.join("copy")).unwrap();
+    std::fs::write(f.0.join("copy/REC.cpy"), cobaltite_core::util::encode_with(rec, Some("EUC-JP")).unwrap()).unwrap();
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/KANA.cbl");
+    e.open(&uri, program);
+    let (line, character) = position(rec, "REC-ID");
+    let found = e.definition(&uri, program, "REC-ID");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(same_file(&found[0].0, &f.0.join("copy/REC.cpy")));
+    assert_eq!(found[0].1, format!("{line}:{character}-{line}:{}", character + 6));
+    e.stop();
+}
+
 #[test]
 fn outline_is_nested() {
     let f = project("outline");

@@ -55,7 +55,10 @@ impl Text {
         line.end
     }
 
-    /// The offset of a line and column which count from 1.
+    /// The offset of a line and column which count from 1. The column is the position of a
+    /// character in its line, as the places of the backend have it (`position_in_line`), not the
+    /// column of the reader, which counts tabs to their stop, two for a character of full width,
+    /// and bytes of the encoding where the dialect says so (`Dialect::counts_bytes`).
     pub fn offset_at(&self, line: u32, column: u32) -> usize {
         let line = self.line(line.saturating_sub(1) as usize);
         (line.start + column.saturating_sub(1) as usize).min(line.end)

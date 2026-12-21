@@ -349,6 +349,97 @@ fn double_byte_characters_take_two_columns() {
     assert_eq!(out, want);
 }
 
+/// A program in fixed format whose procedure division has a line with `seq` as its sequence
+/// area, if given, the statement written at column 16, and from column `col` a DISPLAY of a literal
+/// of `literal` and "x".
+fn columns_program(seq: Option<&str>, literal: &str, col: usize) -> String {
+    let mut lines = vec![
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. COLS.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 W PIC X(4).", ""),
+        at(600, 8, "PROCEDURE DIVISION.", ""),
+    ];
+    if let Some(seq) = seq {
+        lines.push(format!("{seq} {}DISPLAY   W .\r\n", " ".repeat(8)));
+    }
+    lines.push(at(800, col, &format!("DISPLAY \"{literal}\" \"x\"."), ""));
+    lines.push(at(900, 12, "STOP RUN.", ""));
+    lines.concat()
+}
+
+/// What the formatter makes of [`columns_program`] from column 8 where the columns are bytes: the
+/// statement after `seq` in column 12 of the bytes, and the DISPLAY in column 12 with "x" on a line
+/// of its own, as it would pass column 72.
+fn columns_laid_out(seq: Option<&str>, literal: &str) -> String {
+    let mut lines = vec![
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. COLS.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 W PIC X(4).", ""),
+        at(600, 8, "PROCEDURE DIVISION.", ""),
+    ];
+    if let Some(seq) = seq {
+        lines.push(format!("{seq} {}DISPLAY W.\r\n", " ".repeat(4)));
+    }
+    lines.push(at(800, 12, &format!("DISPLAY \"{literal}\""), ""));
+    lines.push(plain(15, "\"x\"."));
+    lines.push(at(900, 12, "STOP RUN.", ""));
+    lines.concat()
+}
+
+/// Formats `input` in `encoding` with `dialect`, checks that the result is `expected` and stays
+/// as it is when formatted again.
+fn formats_in(dialect: Option<&str>, encoding: &str, input: &str, expected: &str) {
+    let parser = parser(ParserConfig { dialect: dialect.map(|d| Dialect::from_name(d).unwrap()), ..ParserConfig::default() });
+    let bytes = cobaltite_core::util::encode_with(input, Some(encoding)).unwrap();
+    let out = format_bytes(&parser, None, &bytes, Some(encoding), true).unwrap_or_else(|r| panic!("{dialect:?} {encoding}: {r}"));
+    let decoded = cobaltite_core::util::decode_bytes_with(&out, Some(encoding));
+    assert_eq!(decoded, expected, "{dialect:?} {encoding}");
+    assert_eq!(format_bytes(&parser, None, &out, Some(encoding), true), Ok(out.clone()), "{dialect:?} {encoding}");
+    // The reader of the thread is as it was.
+    assert_eq!(cobaltite_core::util::source_encoding(), std::env::var("COBALTITE_ENCODING").ok());
+}
+
+/// The formatter counts the columns as the reader does: bytes of the encoding where the dialect
+/// counts a column as a byte (`Dialect::counts_bytes`). A katakana of half width is two bytes in
+/// EUC-JP, so the sequence area of six columns holds three of them, and a DISPLAY of a literal of
+/// 24 moved from column 8 to 12 ends in column 69, after which "x" no longer fits before column 73.
+/// - Micro Focus: a half-width katakana of EUC "moves source code" (FLAGEUC, message 1092, Visual
+///   COBOL 8.0, HRCDRHCDIRCH); "250 single-byte or 125 double-byte characters" a line
+///   (HRLHLHINTR01U999);
+/// - IBM: a column is "a byte position within a print line or within a reference format line"
+///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809);
+/// - GnuCOBOL: cobc 3.2 measured (docs/evidence.md, euc-halfwidth-kana-columns).
+///
+/// Without a dialect the columns are those of Koopa, one for a katakana of half width: the
+/// DISPLAY with "x" then fits on one line in column 12.
+#[test]
+fn columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes() {
+    let kana = "ｱ".repeat(24);
+    for dialect in ["MF", "IBM", "GC"] {
+        formats_in(Some(dialect), "EUC-JP", &columns_program(Some("ｱｲｳ"), &kana, 8), &columns_laid_out(Some("ｱｲｳ"), &kana));
+    }
+    let (from_8, at_12) = (columns_program(None, &kana, 8), columns_program(None, &kana, 12));
+    formats_in(None, "EUC-JP", &from_8, &at_12);
+    // In UTF-8 the columns stay those of Koopa for every dialect.
+    formats_in(Some("MF"), "UTF-8", &from_8, &at_12);
+}
+
+/// The same with § and × of Shift_JIS, two bytes each and one column for Koopa (pages as in
+/// [`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes`]).
+#[test]
+fn columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes() {
+    let signs = "§×".repeat(12);
+    for dialect in ["MF", "IBM", "GC"] {
+        formats_in(Some(dialect), "Shift_JIS", &columns_program(Some("§×§"), &signs, 8), &columns_laid_out(Some("§×§"), &signs));
+    }
+    let (from_8, at_12) = (columns_program(None, &signs, 8), columns_program(None, &signs, 12));
+    formats_in(None, "Shift_JIS", &from_8, &at_12);
+}
+
 /// A line which takes no sequence number or identification area from its source line: one of
 /// the parts of a line split into several.
 fn plain(col: usize, text: &str) -> String {

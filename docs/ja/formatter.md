@@ -59,7 +59,10 @@ EXEC ブロック（`EXEC SQL`、`EXEC CICS`、その他の EXEC 文から `END-
 
 ファイルはそれ自身のエンコーディング（`--encoding`、またはプロジェクトのもの）で読み書きします。
 
-- 桁はコンパイラと同じように数えます。Shift_JIS や EUC の 2 バイト文字は 2 桁です（`char_width_in_columns`）。そのため 7 桁目と 72 桁目の境界は DBCS のテキストでも保たれます。
+- 桁は読み取りと同じように数えます。そのため 7 桁目と 72 桁目の境界は DBCS のテキストでも保たれます：
+  - UTF-8 以外のエンコーディングでは、方言 MF、IBM、GC と Pro\*COBOL はそのエンコーディングのバイトで数えます（`Dialect::counts_bytes`。ページは [input.md](input.md#ソースのエンコーディング) を参照）。EUC の半角カタカナは 2 桁、Shift_JIS の § と × は 2 桁です。
+  - それ以外は Koopa と同じく、全角文字は 2 桁、半角文字は 1 桁です（`char_width_in_columns`）。
+  - テスト：`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` と `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs）。
 - 2 バイトの定数、注記、名前はそれぞれのエンコーディングのバイト列のまま残します。折り返しと詰めものは文字数ではなく桁数で計算します。
 - テキストを元のエンコーディングで書き戻せないファイル（`encode_with` が失敗するもの）は拒否します。
 

@@ -89,8 +89,16 @@ its own:
 
 The file is read and written in its own encoding (`--encoding`, or that of the project).
 
-- Columns are counted as the compiler counts them: a double-byte character of Shift_JIS or EUC
-  takes two (`char_width_in_columns`), so the margins at 7 and 72 hold for DBCS text.
+- Columns are counted as the reader counts them, so the margins at 7 and 72 hold for DBCS text:
+  - in an encoding other than UTF-8, bytes of that encoding for the dialects MF, IBM and GC and
+    with Pro\*COBOL (`Dialect::counts_bytes`; pages in
+    [input.md](input.md#the-encoding-of-the-source)): a katakana of half width takes two columns
+    in EUC, § and × of Shift_JIS take two;
+  - else as Koopa: two for a character of full width, one for one of half width
+    (`char_width_in_columns`).
+  - Tests: `columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes` and
+    `columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes`
+    (apps/cobaltite-cli/tests/format.rs).
 - DBCS literals, comments and names keep the bytes of their encoding; lines are broken and padded
   by columns, not by characters.
 - A file whose text cannot be written back in its encoding (`encode_with` fails) is refused.
