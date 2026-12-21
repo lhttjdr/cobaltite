@@ -736,6 +736,16 @@ More of Method 4, as it is here:
   - The type is not taken from the USAGE of the buffer: SQLADR gives only an address.
   - The fields of a COMP-5 SQLDA hold whatever fits their bytes, as those of COMP do, so the high bit which DESCRIBE sets in SELDVTYP for a column which allows NULL (11-8) fits there.
   - Pinned by `oracle_method_4_integer_byte_order` in `crates/cobaltite-interp/tests/sql/cases.rs`, which the Java runtime runs too, and with a database by `apps/cobaltite-cli/tests/oracle/method4mf.cbl`, `method4.cbl` with COMP-5 and the rules of Micro Focus.
+- The length fields of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW (95) in such a buffer are read and written in the same byte order of the machine.
+  - Note 2 of Table 11-2 (11-12): "Include the n-byte length field". Pro*COBOL declares it `PIC S9(4) COMP` (10.2, 4-21).
+  - With `COMP-5=yes` the items which the precompiler generates are COMP-5, and with `COMP-5=no` "precompiled files generally do not run on Intel platforms" (Getting Started for Windows 10.2, 2-2). So SQLLIB reads the length field in the order of the machine.
+  - With the rules of Micro Focus the length field is therefore COMP-5. A COMP one there holding 2 is read as 512 and refused, as it is longer than the buffer.
+  - `PIC X(n) VARYING` makes its -LEN COMP here, as the option COMP5 is refused (see "COMP5 and FORMAT"), so under those rules a VARYING item is no buffer of Method 4.
+  - EXEC SQL VAR keeps the high-order byte first: no page says whether `COMP-5=yes` converts a length field which the program declares itself ("potential host variables").
+- A buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table 11-2 on 11-12): hexadecimal with the rules of IBM, binary with those of Micro Focus (`run.floating-point`).
+  - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system" (10.2, 11-14).
+  - Before 2026-12-22 it was read as binary floating point under every rule set.
+- Both are pinned by `oracle_method_4_length_fields` and `oracle_method_4_float` in `crates/cobaltite-interp/tests/sql/cases.rs`. The Java runtime runs the first; it does not yet read host variables of COMP-1 and COMP-2 at all, so the second is listed as not yet there.
 - Open: the fields of the SQLDA itself (SQLDNUM, SELDV, SELDVLN and the others) are read by their USAGE, so a COMP SQLDA also works with little-endian rules, although the same note of 11-3 asks for COMP5 there. Real SQLLIB on such a platform would probably misread it; no page says what it does, so here it is more forgiving than SQLLIB.
 - OPEN or EXECUTE when the number of placeholders is not SQLDNUM is refused, as the manual does not tell
   what happens then.

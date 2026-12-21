@@ -2955,6 +2955,111 @@ SQL{CLOSE C1}.
     assert!(errors.iter().any(|e| e.contains("run.byte-order")), "{errors:?}");
 }
 
+/// A program of Oracle dynamic SQL Method 4 with buffers of the external datatypes VARCHAR (9),
+/// LONG VARRAW (95), LONG VARCHAR (94) and VARRAW (15), and of FLOAT (4) if `floats`, otherwise
+/// VARCHAR2 (1) in their place. `sqlda`: the USAGE of the SQLDA; `length`: that of the length
+/// fields. For [`oracle_method_4_length_fields`] and [`oracle_method_4_float`].
+fn method_4_buffers(sqlda: &str, length: &str, floats: bool) -> String {
+    let (bind, select, bind_type, show) = match floats {
+        true => ("COMP-1", "COMP-2", 4, "MOVE SEL-F TO SHOWN-F. DISPLAY SHOWN-F."),
+        false => ("PIC X(4)", "PIC X(8)", 1, "DISPLAY SEL-F."),
+    };
+    let data = format!(
+        "01 BNDDSC. 05 SQLDNUM PIC S9(9) {sqlda}. 05 SQLDFND PIC S9(9) {sqlda}.
+   05 BNDDVAR OCCURS 3 TIMES. 10 BNDDV PIC S9(9) {sqlda}. 10 BNDDFMT PIC S9(9) {sqlda}. 10 BNDDVLN PIC S9(9) {sqlda}.
+      10 BNDDFMTL PIC S9(4) {sqlda}. 10 BNDDVTYP PIC S9(4) {sqlda}. 10 BNDDI PIC S9(9) {sqlda}.
+      10 BNDDH-VNAME PIC S9(9) {sqlda}. 10 BNDDH-MAX-VNAMEL PIC S9(4) {sqlda}. 10 BNDDH-CUR-VNAMEL PIC S9(4) {sqlda}.
+01 SELDSC. 05 SQLDNUM PIC S9(9) {sqlda}. 05 SQLDFND PIC S9(9) {sqlda}.
+   05 SELDVAR OCCURS 3 TIMES. 10 SELDV PIC S9(9) {sqlda}. 10 SELDFMT PIC S9(9) {sqlda}. 10 SELDVLN PIC S9(9) {sqlda}.
+      10 SELDFMTL PIC S9(4) {sqlda}. 10 SELDVTYP PIC S9(4) {sqlda}. 10 SELDI PIC S9(9) {sqlda}.
+      10 SELDH-VNAME PIC S9(9) {sqlda}. 10 SELDH-MAX-VNAMEL PIC S9(4) {sqlda}. 10 SELDH-CUR-VNAMEL PIC S9(4) {sqlda}.
+01 BND-F {bind}. 01 BND-VC. 05 BND-VC-LEN PIC S9(4) {length}. 05 BND-VC-ARR PIC X(10).
+01 BND-LV. 05 BND-LV-LEN PIC S9(9) {length}. 05 BND-LV-ARR PIC X(4).
+01 SEL-F {select}. 01 SEL-VC. 05 SEL-VC-LEN PIC S9(9) {length}. 05 SEL-VC-ARR PIC X(10).
+01 SEL-LV. 05 SEL-LV-LEN PIC S9(4) {length}. 05 SEL-LV-ARR PIC X(4).
+01 SHOWN PIC -(10)9. 01 SHOWN-F PIC -(4)9.99.
+01 DYN-STATEMENT PIC X(80) VALUE \"SELECT A, B, C FROM T WHERE A = :F AND B = :V AND C = :L\"."
+    );
+    let procedure = format!(
+        r#"
+MOVE 3 TO SQLDNUM IN BNDDSC.
+MOVE 0 TO BNDDI(1) BNDDI(2) BNDDI(3) SELDI(1) SELDI(2) SELDI(3).
+MOVE {bind_type} TO BNDDVTYP(1). MOVE 4 TO BNDDVLN(1).
+MOVE 9 TO BNDDVTYP(2). MOVE 12 TO BNDDVLN(2).
+MOVE 95 TO BNDDVTYP(3). MOVE 8 TO BNDDVLN(3).
+MOVE {value} TO BND-F.
+MOVE 2 TO BND-VC-LEN. MOVE "AB" TO BND-VC-ARR.
+MOVE 2 TO BND-LV-LEN. MOVE "PQ" TO BND-LV-ARR.
+CALL "SQLADR" USING BND-F BNDDV(1)
+CALL "SQLADR" USING BND-VC BNDDV(2)
+CALL "SQLADR" USING BND-LV BNDDV(3)
+MOVE 3 TO SQLDNUM IN SELDSC.
+MOVE {bind_type} TO SELDVTYP(1). MOVE 8 TO SELDVLN(1).
+MOVE 94 TO SELDVTYP(2). MOVE 14 TO SELDVLN(2).
+MOVE 15 TO SELDVTYP(3). MOVE 6 TO SELDVLN(3).
+CALL "SQLADR" USING SEL-F SELDV(1)
+CALL "SQLADR" USING SEL-VC SELDV(2)
+CALL "SQLADR" USING SEL-LV SELDV(3)
+SQL<PREPARE S1 FROM :DYN-STATEMENT>.
+SQL<DECLARE C1 CURSOR FOR S1>.
+SQL<OPEN C1 USING DESCRIPTOR BNDDSC>.
+SQL<FETCH C1 USING DESCRIPTOR SELDSC>.
+{show}
+MOVE SEL-VC-LEN TO SHOWN. DISPLAY SHOWN.
+DISPLAY "[" SEL-VC-ARR "]".
+MOVE SEL-LV-LEN TO SHOWN. DISPLAY SHOWN.
+SQL<CLOSE C1>.
+"#,
+        value = if floats { "2.5" } else { "\"2.5\"" }
+    )
+    .replace("SQL<", "EXEC SQL ")
+    .replace('>', " END-EXEC");
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+}
+
+const METHOD_4_BUFFERS: &str = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT A, B, C FROM T WHERE A = :F AND B = :V AND C = :L'\n\
+    with = { 'F' = 2.5, 'V' = 'AB', 'L' = '5051' }\nrows = [[-0.75, 'XYZ', { hex = 'D1D2D3' }]]\n";
+
+fn with_micro_focus(f: &dyn Fn() -> (String, Result<i32, String>, Described)) -> (String, Result<i32, String>, Described) {
+    MICRO_FOCUS.with(|m| m.set(true));
+    let out = f();
+    MICRO_FOCUS.with(|m| m.set(false));
+    out
+}
+
+/// Oracle dynamic SQL Method 4: the length fields of VARCHAR (9), VARRAW (15), LONG VARCHAR (94)
+/// and LONG VARRAW (95) ("Include the n-byte length field", note 2 of Table 11-2 on 11-12) are in
+/// the order of the bytes of the machine, as INTEGER (3) (10.2, 11-3; 26, GUID-55C667BD):
+/// Pro*COBOL declares them `PIC S9(4) COMP` (10.2, 4-21), which is COMP-5 with `COMP-5=yes`, and
+/// with `COMP-5=no` "precompiled files generally do not run on Intel platforms" (Getting Started
+/// for Windows 10.2, 2-2; 10.2, A-2).
+#[test]
+fn oracle_method_4_length_fields() {
+    let expected = "   -0.75\n          3\n[XYZ       ]\n          3\n";
+    // IBM: big-endian COMP length fields.
+    let (out, result, _) = outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP", false), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // Micro Focus: COMP-5 length fields, lowest byte first.
+    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP-5", false), Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    // A COMP length field there holds 2 as 00 02, which the machine reads as 512: more than the
+    // 10 bytes of the text, so nothing is sent.
+    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP", false), Some(OracleOptions::default())));
+    assert!(matches!(&result, Err(e) if e.contains("is 512, which is not from 0 to 10")), "{out} {result:?}");
+}
+
+/// Oracle dynamic SQL Method 4: a buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table
+/// 11-2 on 11-12), "the length of COMP-1 numbers on your system" (10.2, 11-14): hexadecimal with
+/// the rules of IBM, binary with those of Micro Focus.
+#[test]
+fn oracle_method_4_float() {
+    let expected = "   -0.75\n          3\n[XYZ       ]\n          3\n";
+    let (out, result, _) = outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP", "COMP", true), Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let (out, result, _) = with_micro_focus(&|| outcome_with(METHOD_4_BUFFERS, &method_4_buffers("COMP-5", "COMP-5", true), Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+}
+
 /// SQLADR, SQLPRC, SQLPR2 and SQLNUL of Pro*COBOL (G 11-10, 11-14, 11-15): precision and scale
 /// in the low and next-higher bytes of the length, the high bit of the datatype code and the NULL
 /// status, and the exceptions of SQLPR2.

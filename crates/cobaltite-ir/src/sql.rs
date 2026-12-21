@@ -1354,6 +1354,7 @@ impl Lowerer<'_> {
             indicator_name_max: optional("I-MAX-VNAMEL")?,
             indicator_name_len: optional("I-CUR-VNAMEL")?,
             is_little: self.rules.is_little_endian,
+            binary_floats: self.rules.has_binary_floats,
         })
     }
 
@@ -1562,7 +1563,7 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: {}, as the length of FLOAT has to be 4 or 8 (Pro*COBOL Programmer's Guide 10.2, Table 4-12 on 4-36)", text_of(s)));
             }
         }
-        Ok(Some(VarType { kind, length, precision, scale, conv_buffer }))
+        Ok(Some(VarType { kind, length, precision, scale, conv_buffer, little_prefix: false }))
     }
 
     fn var_number(&self, node: &Rc<Tree>, what: &str) -> Result<u64> {
