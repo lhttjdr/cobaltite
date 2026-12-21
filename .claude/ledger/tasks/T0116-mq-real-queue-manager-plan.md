@@ -2,22 +2,22 @@
 id: T0116
 title: "MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\")"
 owner: manual-researcher
-state: running
+state: blocked
 priority: medium
 size: S
 estimate_h: 1
-actual_min: 16
+actual_min: 23
 progress: 100
 started: 2026-12-22 01:04
-finished: 2026-12-22 01:19
+finished: 2026-12-22 01:30
 worktree: ../koopa-rs-t0116-mq-licence-plan
 branch: t0116-mq-licence-plan
-depends: []
+depends: [T0130]
 claims: [docs/{,zh/,ja/}evidence.md (new section only), a new plan doc or section in docs/{,zh/,ja/}communication.md, docs/todo.md (IBM MQ items, per PM 01:13)]
   - docs/{,zh/,ja/}evidence.md: a section of your own
 evidence: [L-GWLM-M6WVZU (MQ Adv for Developers 10.0), L-HYGL-6STWD6 (9.4), Z125-3301-14, SSFKSJ_9.4.0/container/developers-container-image.html]
-commits: [60499ffee, cd58f95de]
-updated: 2026-12-22 01:23
+commits: [60499ffee, cd58f95de, 8869033f1]
+updated: 2026-12-22 01:40
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ User-approved (relayed): the MQ interpreter is checked against a real IBM MQ que
 
 - 2026-12-22 01:04 → 01:14 manual-researcher (10 min)
 - 2026-12-22 01:13 → 01:19 manual-researcher (6 min, PM follow-up)
+- 2026-12-22 01:23 → 01:30 manual-researcher (7 min, review fixes)
 - 2026-12-22 01:19 → 01:24 reviewer (5 min, review)
 
 ## Log
@@ -55,8 +56,15 @@ User-approved (relayed): the MQ interpreter is checked against a real IBM MQ que
   - OK: image pinned by digest; listener only on 127.0.0.1, 9443/9157 unpublished; nothing committed or bundled; no vendor COBOL compiler; zh/ja agree with en; todo keeps only open MQ items (licence research removed, conclusion in communication.md/evidence.md); no compatibility.md change needed.
 
 - 2026-12-22 01:23 pm: review findings 1-5 sent back; licence question to the user held until it names all licences
+- 2026-12-22 01:29 manual-researcher: review fixes, commit 8869033f1. (1) C client pinned to 9.4.5.1 (sha256 d01fa657...; Developer LI = L-HYGL-6STWD6, Production = L-ASCR-N5A7RX), so image+C client share L-HYGL-6STWD6; allclient 9.4.5.1 POM = L-ASCR-N5A7RX (IPLA i125-3301-15, client "not used to determine entitlements"). Licence table in evidence+communication; gate prints both. (2) both unclear points in communication licence paragraph, Open list, todo.md; Java tests against QM wait for (b). (3) Z125-3301-14 1.a software policies + BYOSL policy page lists "EC2 Instances & Dedicated Instances"; also unclear whether ILMT is needed for a free licence. (4) gate refuses while usage data on. (5) zh quotes without spaces.
+
+- 2026-12-22 01:31 pm: fixes 8869033f1; sent to re-review
+
+- 2026-12-22 01:40 pm: re-review (reviewer, 01:31-01:35, 4 min; its own write was blocked, PM records the outcome): changes requested — (A) the usage-data clause is only in L-GWLM-M6WVZU (10.0), not L-HYGL-6STWD6; the gate's refusal for 9.4.5.1 rests on it; (B) L-ASCR-N5A7RX also carries evaluation licence i125-5543-06 (90 days). Both fixes moved into T0130, which branches from 8869033f1; T0116 merges through T0130's tip
 
 ## Result
+
+Review fixes (8869033f1): licences to accept: L-HYGL-6STWD6 (image 9.4.5.1-r1 + C client 9.4.5.1) and L-ASCR-N5A7RX (com.ibm.mq.allclient 9.4.5.1, Java tests only). Unclear, carried into plan and todo: automated tests as "unit testing"; jar without paid entitlement; ILMT for a free licence (evidence only + noted). Gate refuses without acceptance and while usage data is on.
 
 Follow-up (cd58f95de): the clients may be downloaded onto EC2 and used by the tests; nothing of them (libs, headers, copybooks, jar) is committed or bundled with translated Java. The C redist carries L-GWLM-M6WVZU; allclient names L-MKDD-7KHY2Q, whose redistribution needs a QM of a paid edition; used here as the client of the developer edition (L-GWLM-M6WVZU lists "IBM MQ Client 10.0"). Unclear point recorded: whether L-MKDD-7KHY2Q requires a paid entitlement for using the jar alone. todo.md updated.
 

@@ -8,7 +8,7 @@ size: L
 estimate_h: 4
 actual_min: 0
 progress: 0
-started:
+started: 2026-12-22 01:27
 finished:
 worktree: ../koopa-rs-t0101-mf-2x-jvm
 branch: t0101-mf-2x-jvm
@@ -19,7 +19,7 @@ claims: [crates/cobaltite-parser/tests/diagrams (MF JVM specs), diagrams.rs comm
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
 commits: []
-updated: 2026-12-22 01:25
+updated: 2026-12-22 01:28
 ---
 
 ## Brief
@@ -31,12 +31,15 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 Also fix in this task: (a) evidence.md en/zh/ja: say that "what 2.1 has, 2.2 to 2.3 keep" is inferred (the Japanese 2.2–2.3 pictures lag the English); (b) stale comments in crates/cobaltite-parser/tests/diagrams.rs lines ~78–79 and the doc comment of `carry_known`; (c) evidence.md: 67 + 17 + 29 = 113 of 85 families — say the groups overlap; (d) the EXTENSION known line can cite the English 2.1 page HRLHLHPDFX11. Claims add: docs/{,zh/,ja/}evidence.md (T0037 section), diagrams.rs comments.
 
 ## Time
+- 2026-12-22 01:27 → (open) grammar-engineer
 
 ## Log
 
 - 2026-12-21 23:48 pm: created (split of the rest of T0037)
 
 - 2026-12-22 01:25 pm: dispatched; EC2 approved by the user for this round; worktree from main
+
+- 2026-12-22 01:28 grammar-engineer: started; reading T0037 state, diagrams.rs, mf JVM specs
 
 ## Result
 

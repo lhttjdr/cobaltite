@@ -2,7 +2,7 @@
 id: T0113
 title: "Measure the AI edit loop at real size: is reparsing the bottleneck? (red-green tree decision; includes C6 memory)"
 owner: grammar-engineer
-state: planned
+state: running
 priority: high
 size: L
 estimate_h: 4
@@ -10,8 +10,8 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0113-reparse-measure
+branch: t0113-reparse-measure
 depends: []
 claims:
   - tools/ai-loop/**
@@ -20,7 +20,7 @@ claims:
   - docs/todo.md: Language server (red-green tree) item
 evidence: []
 commits: []
-updated: 2026-12-22 00:48
+updated: 2026-12-22 01:42
 ---
 
 ## Brief
@@ -32,6 +32,8 @@ User decision 2026-12-22 (relayed): decide the red-green tree from measurements.
 ## Log
 
 - 2026-12-22 00:48 pm: created
+
+- 2026-12-22 01:42 pm: user approved the EC2 measurement; dispatched (agent creates its worktree)
 
 ## Result
 
