@@ -1139,3 +1139,18 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - SQL Language Reference 26ai，CREATE VIEW，Notes on Updatable Views（key-preserved 表）；DELETE：连接视图的 DELETE 用第一个 key-preserved 表，没有时为 ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c，24.1.5 DML Statements and Join Views（24.1.5.1 规则：只能一张基表；UPDATE 规则及 24.1.5.3.1 的 ORA-01779；DELETE 规则；INSERT 规则及 24.1.5.3.3 的 ORA-01776；24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - 这些规则取决于数据库的键，所以该语句不被拒绝：由它的答案或数据库决定（crates/cobaltite-ir/src/sql.rs 的 not_updatable；tests/oracle/subquery.cbl）。
+
+<a id="openesql-odbc"></a>
+
+## Micro Focus：通过 ODBC 的 OpenESQL
+
+2026-12-22 为 [通过 ODBC 连接数据库](input.md#通过-odbc-连接数据库) 检索：OpenESQL 怎样找到数据库、CONNECT 的各种形式、驱动错误的 SQLCODE 和 SQLSTATE、宿主变量的绑定。
+
+- **在 `reference/micro-focus/visual-cobol-11.0-ja/` 中找到：** CONNECT（HRDBRHESQL07）、SQL/COBOL データ型マッピング（HRDBRHESQL13）、SQLCA（HRDBRHESQL15）、SQLSTATE 値（HRDBRHESQL16）、SQLCODE 値（HRDBRHESQL17），DB、DBMAN、TARGETDB、ALLOWNULLCHAR、AUTOFETCH（HRDBRHSQLO0G、0H、12、04、07），WHERECURRENT（GUID-DC52546D），DBMAN ユース ケース（GUID-0CF47CF6），COBES0201 和 COBES0208。
+- **2026-12-22 下载到 `visual-cobol-11.0-ja/`**，来源 `https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>`：ODBC（GUID-59EAB9A1）、ODBC ドライバーとデータ ソース名（GUID-48A46C68）、ODBC での OpenESQL の使用（GUID-B2350B0D）、OpenESQL 的データベース接続（GUID-CFEF4211）和 JDBC 的（GUID-0FF2CB36），以及数据库文件处理器的两页（GUID-40748F62、GUID-2B444A32），其中的连接字符串是 MFDBFH 用的，不是 `EXEC SQL` 用的。
+- **用 `tools/mf-manuals/rocket.js` 从 bundle `visualcobolvs_ug_120` 下载到 `visual-cobol-12.0-en/`：** OpenESQL Preprocessor Options（lnp1742952472170）、DBMAN Use Case Scenarios（hib1742952472498）、Database Connections（nbj1742952474252）、ODBC 子树（ivi1742952477591，含 SQL Error Mapping rzl1742952189757）、COBOL Program Migration Support（xva1742952473999）、Database Management Systems（txg1742951277566），以及日期时间、定长字符串、游标、存储过程、数据类型映射和已知问题的页面。CONNECT（bcj1764777205979）、TARGETDB（qqt1742952490982）和数据类型映射（uie1742952528511）原来就有。
+- **从 bundle `vcedmessages_rg_120` 下载到 `vcedmessages-12.0-en/`**，12.0 的 OpenESQL Messages 页（npf1769159809345）指向它：SQLSTATE Values（fne1742952527671）和 SQLCODE Values（hqm1742952528237）。猜测的十个 bundle 名（`visualcobol_msgs_120` 等）都返回 404；它的名字在 npf1769159809345 的链接里。
+- **从 `enterprisedevelopereclwin_ug_120` 下载到 `enterprise-developer-12.0-en/`：** HCOSS 的 DIALECT（tko1742951800123）和 HCOPG 的 DIALECT（ogr1742952786371），以及 HCOSS（fic1742951274375）和 HCOPG（yst1742952179873）的子树。
+- **驱动错误的 SQLCODE。** SQLSTATE 页面说，除 `01` 和 `IM` 以外的所有类都是 -10000：Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）和 12.0 的消息手册（fne1742952527671）。SQLCODE 页面从 Visual COBOL 8.0 起写着"database-provided SQLCODE values"（3.0 到 7.0 的 HRDBRHESQL17 列出这些值，但没有这句话），可它对 ODBC 错误给出的唯一值仍是 -10000。没有页面给出类 `IM` 的 SQLCODE，也没有页面说 ODBC 的本机错误进入 SQLCODE。
+- **网络**（2026-12-22）：用"-10000"检索消息手册，找到上述 microfocus.com 和 docs.rocketsoftware.com 的页面，以及 Rocket 社区的一个帖子，它不是手册。
+- **没有找到：** 选择数据库的指令或选项；没有对话框时 `CONNECT WITH PROMPT` 做什么；SQL Server 以外的驱动下 `SQLERRD(2)` 的严重程度。

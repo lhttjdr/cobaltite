@@ -1140,3 +1140,18 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - SQL Language Reference 26ai、CREATE VIEW、Notes on Updatable Views（キー保存表）、DELETE：結合ビューの DELETE は最初のキー保存表を使い、なければ ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
   - Oracle Database Administrator's Guide 19c、24.1.5 DML Statements and Join Views（24.1.5.1 の規則：基表は一つだけ、UPDATE の規則と 24.1.5.3.1 の ORA-01779、DELETE の規則、INSERT の規則と 24.1.5.3.3 の ORA-01776、24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
   - これらの規則はデータベースのキーによるので、文は拒否しません：その答えかデータベースが決めます（crates/cobaltite-ir/src/sql.rs の not_updatable、tests/oracle/subquery.cbl）。
+
+<a id="openesql-odbc"></a>
+
+## Micro Focus：ODBC を通した OpenESQL
+
+2026-12-22 に [ODBC を通したデータベース](input.md#odbc-を通したデータベース) のために調べました。OpenESQL がデータベースを決める方法、CONNECT の書き方、ドライバーのエラーの SQLCODE と SQLSTATE、ホスト変数のバインドです。
+
+- **`reference/micro-focus/visual-cobol-11.0-ja/` にあったもの：** CONNECT（HRDBRHESQL07）、SQL/COBOL データ型マッピング（HRDBRHESQL13）、SQLCA（HRDBRHESQL15）、SQLSTATE 値（HRDBRHESQL16）、SQLCODE 値（HRDBRHESQL17）、DB、DBMAN、TARGETDB、ALLOWNULLCHAR、AUTOFETCH（HRDBRHSQLO0G、0H、12、04、07）、WHERECURRENT（GUID-DC52546D）、DBMAN ユース ケース（GUID-0CF47CF6）、COBES0201 と COBES0208。
+- **2026-12-22 に `visual-cobol-11.0-ja/` へ取得**（`https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/<page>` から）：ODBC（GUID-59EAB9A1）、ODBC ドライバーとデータ ソース名（GUID-48A46C68）、ODBC での OpenESQL の使用（GUID-B2350B0D）、OpenESQL のデータベース接続（GUID-CFEF4211）と JDBC のもの（GUID-0FF2CB36）、データベース ファイル ハンドラーの 2 ページ（GUID-40748F62、GUID-2B444A32）。後者の接続文字列は MFDBFH のもので、`EXEC SQL` のものではありません。
+- **`tools/mf-manuals/rocket.js` でバンドル `visualcobolvs_ug_120` から `visual-cobol-12.0-en/` へ取得：** OpenESQL Preprocessor Options（lnp1742952472170）、DBMAN Use Case Scenarios（hib1742952472498）、Database Connections（nbj1742952474252）、ODBC の下のページ（ivi1742952477591、SQL Error Mapping rzl1742952189757 を含む）、COBOL Program Migration Support（xva1742952473999）、Database Management Systems（txg1742951277566）、および日付時刻、固定長文字列、カーソル、ストアド プロシージャ、データ型マッピング、既知の問題のページ。CONNECT（bcj1764777205979）、TARGETDB（qqt1742952490982）、データ型マッピング（uie1742952528511）はすでにありました。
+- **バンドル `vcedmessages_rg_120` から `vcedmessages-12.0-en/` へ取得**（12.0 の OpenESQL Messages のページ npf1769159809345 が指すもの）：SQLSTATE Values（fne1742952527671）と SQLCODE Values（hqm1742952528237）。推測したバンドル名 10 個（`visualcobol_msgs_120` など）は 404 でした。名前は npf1769159809345 のリンクにありました。
+- **`enterprisedevelopereclwin_ug_120` から `enterprise-developer-12.0-en/` へ取得：** HCOSS の DIALECT（tko1742951800123）と HCOPG の DIALECT（ogr1742952786371）、HCOSS（fic1742951274375）と HCOPG（yst1742952179873）の下のページ。
+- **ドライバーのエラーの SQLCODE。** SQLSTATE のページは、`01` と `IM` 以外のすべてのクラスを -10000 としています。Server Express 5.1 WP2（rhesql16）、Visual COBOL 11.0（HRDBRHESQL16）、12.0 のメッセージ（fne1742952527671）です。SQLCODE のページは Visual COBOL 8.0 から「データベース提供の SQLCODE 値」と書きます（3.0 から 7.0 の HRDBRHESQL17 は値を挙げますがこの文はありません）。それでも ODBC のエラーに挙げる値は -10000 だけです。クラス `IM` の SQLCODE を挙げるページも、ODBC のネイティブ エラーが SQLCODE に入るとするページもありません。
+- **Web**（2026-12-22）：「-10000」でメッセージのリファレンスを検索し、上の microfocus.com と docs.rocketsoftware.com のページ、および Rocket コミュニティのスレッドが見つかりました。スレッドはマニュアルではありません。
+- **見つからなかったもの：** データベースを選ぶ指令やオプション。ダイアログのないときの `CONNECT WITH PROMPT` の動作。SQL Server 以外のドライバーでの `SQLERRD(2)` の重大度。
