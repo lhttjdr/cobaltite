@@ -22,10 +22,6 @@ const LATER_STATEMENTS: &[(&str, &str)] = &[
     ("FORALL", "the FORALL statement"),
     ("RETURN", "the RETURN statement"),
     ("PIPE", "the PIPE ROW statement"),
-    ("OPEN", "the OPEN statement"),
-    ("FETCH", "the FETCH statement"),
-    ("CLOSE", "the CLOSE statement"),
-    ("EXECUTE", "the EXECUTE IMMEDIATE statement"),
     ("WITH", "SELECT INTO with a WITH clause"),
     ("LOCK", "LOCK TABLE"),
     ("SET", "SET TRANSACTION"),
@@ -46,7 +42,6 @@ const SQL_STATEMENTS: &[(&str, SqlKind)] = &[
 /// The words which begin a declaration of a later unit.
 const LATER_DECLARATIONS: &[(&str, &str)] = &[
     ("SUBTYPE", "subtypes"),
-    ("CURSOR", "cursors"),
     ("PROCEDURE", "procedures"),
     ("FUNCTION", "functions"),
 ];
@@ -247,6 +242,9 @@ impl<'v> Parser<'v> {
         if self.is_word("TYPE") {
             return self.type_definition();
         }
+        if self.is_word("CURSOR") {
+            return self.cursor_declaration();
+        }
         if let Kind::Word(w) = &self.peek().kind {
             if let Some((_, what)) = LATER_DECLARATIONS.iter().find(|(x, _)| x == w) {
                 return self.not_yet(what);
@@ -348,13 +346,70 @@ impl<'v> Parser<'v> {
                 None
             };
             TypeDefinition::Table { element, not_null, index }
-        } else if self.is_word("REF") {
-            return self.not_yet("cursor variables");
+        } else if self.eat_word("REF") {
+            self.word("CURSOR")?;
+            if self.is_word("RETURN") {
+                return self.not_yet("a cursor variable with a return type");
+            }
+            TypeDefinition::RefCursor
         } else {
             return self.not_yet("this type definition");
         };
         self.symbol(";")?;
         Ok(Declaration::Type { name, definition })
+    }
+
+    /// cursor_definition ::= CURSOR cursor [(cursor_parameter_dec, ...)] IS select_statement ;
+    /// (LR 23, ch. 14, "Explicit Cursor Declaration and Definition"). A declaration without its
+    /// query, and the RETURN rowtype, are not done yet.
+    fn cursor_declaration(&mut self) -> Parsed<Declaration> {
+        let at = self.peek().at;
+        self.word("CURSOR")?;
+        let name = self.name()?;
+        let params = if self.is_symbol("(") { self.cursor_parameters()? } else { Vec::new() };
+        if self.is_word("RETURN") {
+            return self.not_yet("the RETURN row type of a cursor");
+        }
+        if !self.eat_word("IS") {
+            return self.not_yet("a cursor declaration without its query, whose definition is later");
+        }
+        let query = self.sql_statement_until(SqlKind::Select, false, false)?;
+        self.symbol(";")?;
+        Ok(Declaration::Cursor { name, params, query, at })
+    }
+
+    /// cursor_parameter_dec ::= parameter [IN] datatype [ { := | DEFAULT } expression ] (LR 23,
+    /// ch. 14, "Explicit Cursor Declaration and Definition").
+    fn cursor_parameters(&mut self) -> Parsed<Vec<CursorParam>> {
+        self.symbol("(")?;
+        let mut params = Vec::new();
+        if self.eat_symbol(")") {
+            return Ok(params);
+        }
+        loop {
+            let name = self.name()?;
+            self.eat_word("IN");
+            let type_start = self.at;
+            let data_type = self.data_type()?;
+            // A datatype with a constraint is a syntax error at its parenthesis (measured: CURSOR
+            // c(p VARCHAR2(5)) is PLS-00103 at "(", with the symbol ":=" substituted for it).
+            if !data_type.sizes.is_empty() {
+                if let Some(tok) = self.tokens[type_start..self.at].iter().find(|t| matches!(t.kind, Kind::Symbol("("))) {
+                    return Err(Unparsed::Syntax {
+                        at: tok.at,
+                        pls: 103,
+                        message: "Encountered the symbol \"(\" when expecting one of the following:\n\n   := . ) , @ % default character\nThe symbol \":=\" was substituted for \"(\" to continue.".into(),
+                    });
+                }
+            }
+            let default = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
+            params.push(CursorParam { name, data_type, default });
+            if !self.eat_symbol(",") {
+                break;
+            }
+        }
+        self.symbol(")")?;
+        Ok(params)
     }
 
     /// NOT NULL, if it is there.
@@ -631,6 +686,10 @@ impl<'v> Parser<'v> {
                 self.bump();
                 StatementKind::Raise(if self.is_symbol(";") { None } else { Some(self.dotted()?) })
             }
+            Kind::Word(w) if w == "OPEN" => self.open_statement()?,
+            Kind::Word(w) if w == "FETCH" => self.fetch_statement()?,
+            Kind::Word(w) if w == "CLOSE" => self.close_statement()?,
+            Kind::Word(w) if w == "EXECUTE" => self.execute_immediate_statement()?,
             Kind::Word(w) if SQL_STATEMENTS.iter().any(|(x, _)| x == w) && !matches!(self.peek_at(1), Kind::Symbol(":=" | "." | "(")) => {
                 let kind = SQL_STATEMENTS.iter().find(|(x, _)| x == w).map(|(_, k)| *k).unwrap();
                 StatementKind::Sql(self.sql_statement(kind)?)
@@ -746,11 +805,128 @@ impl<'v> Parser<'v> {
         Ok(StatementKind::For { index, reverse, low, high, body })
     }
 
+    /// OPEN cursor [(arguments)] [FOR query | dynamic string [USING ...]] (LR 23, ch. 14, "OPEN
+    /// Statement", "OPEN FOR Statement").
+    fn open_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("OPEN")?;
+        let cursor = self.dotted()?;
+        if self.eat_word("FOR") {
+            let query = if self.is_word("SELECT") {
+                OpenForQuery::Static(self.sql_statement_until(SqlKind::Select, false, true)?)
+            } else {
+                OpenForQuery::Dynamic(self.expression()?)
+            };
+            let using = if self.eat_word("USING") { self.using_arguments()? } else { Vec::new() };
+            return Ok(StatementKind::OpenFor { cursor, query, using });
+        }
+        let arguments = if self.eat_symbol("(") { self.arguments()? } else { Vec::new() };
+        Ok(StatementKind::Open { cursor, arguments })
+    }
+
+    /// FETCH cursor INTO targets (LR 23, ch. 14, "FETCH Statement").
+    fn fetch_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("FETCH")?;
+        let cursor = self.dotted()?;
+        if self.is_word("BULK") {
+            return self.not_yet("BULK COLLECT");
+        }
+        self.word("INTO")?;
+        let targets = self.into_targets()?;
+        if self.is_word("LIMIT") {
+            return self.not_yet("LIMIT of a BULK COLLECT");
+        }
+        Ok(StatementKind::Fetch { cursor, targets })
+    }
+
+    /// CLOSE cursor (LR 23, ch. 14, "CLOSE Statement").
+    fn close_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("CLOSE")?;
+        let cursor = self.dotted()?;
+        Ok(StatementKind::Close { cursor })
+    }
+
+    /// EXECUTE IMMEDIATE dynamic_string [INTO ...] [USING ...] [RETURNING INTO ...] (LR 23, ch.
+    /// 14, "EXECUTE IMMEDIATE Statement").
+    fn execute_immediate_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("EXECUTE")?;
+        self.word("IMMEDIATE")?;
+        let sql = self.expression()?;
+        let mut into = Vec::new();
+        let mut using = Vec::new();
+        let mut returning = Vec::new();
+        if self.eat_word("INTO") {
+            if self.is_word("BULK") {
+                return self.not_yet("BULK COLLECT");
+            }
+            into = self.into_targets()?;
+            if self.eat_word("USING") {
+                using = self.using_arguments()?;
+            }
+            if self.eat_word("RETURNING") || self.eat_word("RETURN") {
+                self.word("INTO")?;
+                returning = self.into_targets()?;
+            }
+        } else if self.eat_word("USING") {
+            using = self.using_arguments()?;
+            if self.eat_word("RETURNING") || self.eat_word("RETURN") {
+                self.word("INTO")?;
+                returning = self.into_targets()?;
+            }
+        } else if self.eat_word("RETURNING") || self.eat_word("RETURN") {
+            self.word("INTO")?;
+            returning = self.into_targets()?;
+        }
+        Ok(StatementKind::ExecuteImmediate { sql, into, using, returning })
+    }
+
+    /// The variables or elements of an INTO clause, separated by commas.
+    fn into_targets(&mut self) -> Parsed<Vec<Expr>> {
+        let mut targets = Vec::new();
+        loop {
+            targets.push(self.primary()?);
+            if !self.eat_symbol(",") {
+                break;
+            }
+        }
+        Ok(targets)
+    }
+
+    /// The bind arguments of a USING clause, each with its mode (LR 23, "using_clause").
+    fn using_arguments(&mut self) -> Parsed<Vec<UsingArg>> {
+        let mut args = Vec::new();
+        loop {
+            let mode = if self.eat_word("IN") {
+                if self.eat_word("OUT") {
+                    ParamMode::InOut
+                } else {
+                    ParamMode::In
+                }
+            } else if self.eat_word("OUT") {
+                ParamMode::Out
+            } else {
+                ParamMode::In
+            };
+            let expr = self.expression()?;
+            args.push(UsingArg { mode, expr });
+            if !self.eat_symbol(",") {
+                break;
+            }
+        }
+        Ok(args)
+    }
+
     /// A statement of static SQL, up to the semicolon after it, which the database parses; for
     /// SELECT, INTO and its targets, which are PL/SQL (LR 23, ch. 14, "SELECT INTO Statement").
     /// What a later unit does is refused: BULK COLLECT, RETURNING INTO, CURRENT OF, and the
     /// attributes of cursors in SQL.
     fn sql_statement(&mut self, kind: SqlKind) -> Parsed<SqlStatement> {
+        self.sql_statement_until(kind, true, false)
+    }
+
+    /// A statement of static SQL. A SELECT with `into_required` must have INTO; one without is
+    /// the query of a cursor, a cursor FOR loop or OPEN FOR. With `stop_using`, the tokens stop at
+    /// the USING of an OPEN FOR statement (a USING of a join is followed by a parenthesis).
+    fn sql_statement_until(&mut self, kind: SqlKind, into_required: bool, stop_using: bool) -> Parsed<SqlStatement> {
         let mut tokens = Vec::new();
         let mut into = None;
         let mut targets = Vec::new();
@@ -762,6 +938,7 @@ impl<'v> Parser<'v> {
                 Kind::Symbol(";") if depth == 0 => break,
                 Kind::Symbol("(") => depth += 1,
                 Kind::Symbol(")") => depth = depth.saturating_sub(1),
+                Kind::Word(w) if stop_using && depth == 0 && w == "USING" && !matches!(self.peek_at(1), Kind::Symbol("(")) => break,
                 Kind::Symbol("%") => return self.not_yet("attributes in a statement of SQL"),
                 Kind::Word(w) if depth == 0 && w == "BULK" => return self.not_yet("BULK COLLECT"),
                 Kind::Word(w) if depth == 0 && (w == "RETURNING" || w == "RETURN") => return self.not_yet("RETURNING INTO"),
@@ -785,7 +962,7 @@ impl<'v> Parser<'v> {
             tokens.push(t);
             self.bump();
         }
-        if kind == SqlKind::Select && into.is_none() {
+        if kind == SqlKind::Select && into_required && into.is_none() {
             return Err(Unparsed::NotYet { at: tokens[0].at, what: "a SELECT without INTO, whose error was not measured".into() });
         }
         Ok(SqlStatement { kind, tokens, into, targets })
@@ -1064,7 +1241,16 @@ fn power(&mut self) -> Parsed<Expr> {
                     name.push(self.component()?);
                 }
                 if self.is_symbol("%") {
-                    return self.not_yet("attributes");
+                    self.bump();
+                    let t = self.peek().clone();
+                    let attribute = match t.kind {
+                        Kind::Word(w) => {
+                            self.bump();
+                            Name { text: w, at: t.at }
+                        }
+                        _ => return self.unexpected("<an identifier>"),
+                    };
+                    return Ok(Expr { kind: ExprKind::CursorAttribute { cursor: name, attribute }, at });
                 }
                 if self.is_symbol("@") {
                     return self.not_yet("database links");
@@ -1230,7 +1416,6 @@ mod tests {
             "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;",
             "BEGIN FOR i IN VALUES OF v LOOP NULL; END LOOP; END;",
             "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
-            "DECLARE TYPE t IS REF CURSOR; BEGIN NULL; END;",
             "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
             "BEGIN NULL; EXCEPTION END;",
             "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",

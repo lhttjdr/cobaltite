@@ -68,6 +68,18 @@ pub enum Declaration {
     /// A RECORD type or a collection type (LR 23, ch. 14, "Record Variable Declaration",
     /// "Collection Variable Declaration").
     Type { name: Name, definition: TypeDefinition },
+    /// An explicit cursor declaration and definition: `CURSOR name [(params)] IS select;` (LR
+    /// 23, ch. 14, "Explicit Cursor Declaration and Definition"). `at` is where CURSOR is.
+    Cursor { name: Name, params: Vec<CursorParam>, query: SqlStatement, at: Pos },
+}
+
+/// A formal parameter of an explicit cursor (LR 23, "cursor_parameter_dec"): `name [IN] type
+/// [DEFAULT expr]`, and `IN` is the only mode.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CursorParam {
+    pub name: Name,
+    pub data_type: DataType,
+    pub default: Option<Expr>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -79,6 +91,8 @@ pub enum TypeDefinition {
     Table { element: DataType, not_null: bool, index: Option<DataType> },
     /// VARRAY (size_limit) OF datatype [NOT NULL], also VARYING ARRAY, which begins at `at`.
     Varray { limit: Size, element: DataType, not_null: bool, at: Pos },
+    /// REF CURSOR (LR 23, ch. 14, "Cursor Variable Declaration"): a weak cursor variable type.
+    RefCursor,
 }
 
 /// field datatype [[NOT NULL] {:= | DEFAULT} expression].
@@ -135,6 +149,40 @@ pub enum StatementKind {
     Method(Expr),
     /// A statement of static SQL (LR 23, ch. 7, "Static SQL").
     Sql(SqlStatement),
+    /// OPEN of an explicit cursor or a cursor variable without a query: `OPEN c [(args)];` (LR 23,
+    /// ch. 14, "OPEN Statement").
+    Open { cursor: Vec<Name>, arguments: Vec<Expr> },
+    /// OPEN of a cursor variable with a query or a string of SQL: `OPEN cv FOR ... [USING ...];`
+    /// (LR 23, ch. 14, "OPEN FOR Statement").
+    OpenFor { cursor: Vec<Name>, query: OpenForQuery, using: Vec<UsingArg> },
+    /// FETCH of a cursor: `FETCH c INTO targets;` (LR 23, ch. 14, "FETCH Statement").
+    Fetch { cursor: Vec<Name>, targets: Vec<Expr> },
+    /// CLOSE of a cursor: `CLOSE c;` (LR 23, ch. 14, "CLOSE Statement").
+    Close { cursor: Vec<Name> },
+    /// EXECUTE IMMEDIATE (LR 23, ch. 14, "EXECUTE IMMEDIATE Statement").
+    ExecuteImmediate { sql: Expr, into: Vec<Expr>, using: Vec<UsingArg>, returning: Vec<Expr> },
+}
+
+/// The query of an OPEN FOR statement: a query of SQL in the block, or a string of dynamic SQL.
+#[derive(Clone, Debug, PartialEq)]
+pub enum OpenForQuery {
+    Static(SqlStatement),
+    Dynamic(Expr),
+}
+
+/// The mode of a bind argument of USING (LR 23, "using_clause"), which is IN if none is written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParamMode {
+    In,
+    Out,
+    InOut,
+}
+
+/// A bind argument of USING: its mode and its expression.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UsingArg {
+    pub mode: ParamMode,
+    pub expr: Expr,
 }
 
 /// The statements of static SQL which a block may have (LR 23, 7.1.1, "Statements"): SELECT
@@ -223,6 +271,9 @@ pub enum ExprKind {
     /// SQL%attribute, of the implicit cursor (LR 23, 7.2.1, "Implicit Cursors"): the attribute
     /// in upper case, and where it is.
     SqlAttribute(Name),
+    /// cursor%attribute of an explicit cursor or a cursor variable (LR 23, ch. 14, "Named Cursor
+    /// Attribute"): ISOPEN, FOUND, NOTFOUND or ROWCOUNT, in upper case, and where it is.
+    CursorAttribute { cursor: Vec<Name>, attribute: Name },
     /// A field, or a collection method, of what is before the dot, which is no name: `a(1).f`.
     Component { base: Box<Expr>, name: Name },
     /// An element of what is before the parentheses, which is no name: `a(1)(2)`, `r.f(1).g(2)`.

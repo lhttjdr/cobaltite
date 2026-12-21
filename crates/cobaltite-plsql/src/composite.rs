@@ -266,6 +266,7 @@ impl Machine<'_> {
                 let (element, _) = self.declared_type(element)?;
                 Type::Collection(Rc::new(CollectionType { id, name: name.text.clone(), kind: CollectionKind::Varray { limit }, element, not_null: *not_null }))
             }
+            TypeDefinition::RefCursor => Type::RefCursor,
         })
     }
 
@@ -980,6 +981,7 @@ pub(super) fn check_definition(known: &[String], d: &TypeDefinition) -> Done<()>
             Ok(())
         }
         TypeDefinition::Varray { element, .. } => check(element),
+        TypeDefinition::RefCursor => Ok(()),
     }
 }
 

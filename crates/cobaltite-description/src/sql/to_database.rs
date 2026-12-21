@@ -596,7 +596,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => Bound::One(binds[*i].clone()),
                     None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
                 }).collect();
-                let mut answers = Answers { description: self.description, given: &mut *self.given, names: names.clone() };
+                let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match db.execute_block_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
@@ -646,7 +646,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => binds[*i].clone(),
                     None => Bind { value: None, kind: BindKind::of_number(returns_number) },
                 }).collect();
-                let mut answers = Answers { description: self.description, given: &mut *self.given, names: names.clone() };
+                let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
@@ -704,7 +704,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => Bound::One(binds[i].clone()),
                     }).collect();
                     let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
-                    let mut answers = Answers { description: self.description, given: &mut *self.given, names };
+                    let mut answers = Answers::new(self.description, &mut *self.given, names);
                     return match db.execute_block_answered(&t, &mut given, &mut answers) {
                         Err(e) => finish(Err(e), &text),
                         Ok(_) => Ok(Answer::of_database(None, table_sets(&places, &given, &hosts)?, Ending::default())),
@@ -713,7 +713,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let mut given = chosen(&at);
                 // The bind variables of a block of dynamic SQL go by their own names.
                 let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
-                let mut answers = Answers { description: self.description, given: &mut *self.given, names };
+                let mut answers = Answers::new(self.description, &mut *self.given, names);
                 match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(n) if !is_plsql_block(&t) => {
