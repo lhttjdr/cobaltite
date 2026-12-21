@@ -5,18 +5,18 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 1.2
-actual_min: 35
+actual_min: 37
 progress: 100
-state: review
+state: ready-to-merge
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0170-graph-followups
 branch: t0170-graph-followups
 depends: [T0166]
 claims: [statement text rendering in cobaltite-graph/backend]
 evidence: [tasks/T0166-graph-format-10-definitions.md Needs]
-commits: [33f92eb56, 9af234460]
+commits: [33f92eb56, 9af234460, c4207fdfb]
 started: 2026-12-22 05:07
-finished: 2026-12-22 05:41
-updated: 2026-12-22 05:46
+finished: 2026-12-22 05:44
+updated: 2026-12-22 05:44
 ---
 
 ## Brief
@@ -29,6 +29,7 @@ A statement's `text` in the graph renders `DISPLAY G-1` as `DISPLAY G- 1` (token
 - 2026-12-22 05:30 → 05:36 reviewer (6 min)
 - 2026-12-22 05:41 → 05:46 reviewer (5 min)
 - 2026-12-22 05:35 → 05:41 runtime-engineer (6 min, fix round)
+- 2026-12-22 05:42 → 05:44 runtime-engineer (2 min, spaced literal test)
 
 ## Log
 
@@ -42,6 +43,8 @@ A statement's `text` in the graph renders `DISPLAY G-1` as `DISPLAY G- 1` (token
 - 2026-12-22 05:40 runtime-engineer: fix round (review 05:35): source_words now from the token stream: SKIPPED tokens (what continuation leaves) are nothing; whitespace/EOL, comments, directives, fixed-format areas are one gap; the rest joined. No positions. Fixture tests/graph/text extended: continued word, continued literal, floating continued literal, tab, COPY STEP REPLACING ==(TAG)== (copy/STEP.cpy), REPLACE ==(P)== on (P)-A, src/free.cbl (override format free) with inline comment; dialect mf; cobc -std=mf -fsyntax-only ok on both. EC2: cli --test graph 33/33 first run (2 ignored), graph 21, backend 48, workspace check 0 warnings. Text values: new fixture gives "MOVE G-1 TO ABC-DEFGHIJ", "DISPLAY \"HELLO WORLD\"" (x2), "DISPLAY A-1B G-1", "MOVE 1 TO PAYROLL-WEEK", "MOVE \"Q\" TO WS-A", free "MOVE G-1(1:2) TO A-1B"; no text of the other 12 fixtures changed against 33f92eb56. Docs en/zh/ja reworded. Commit 9af234460. EC2 tmp/release removed, ec2.md line removed. progress 100
 
 - 2026-12-22 05:45 reviewer: re-review of 9af234460, verdict PASS (one small test add). source_words now skips SKIPPED tokens (nothing), and every run of whitespace, line ends, comments and fixed areas is one gap; this is the parser's own view (cobaltite-grammars base.rs:172/269 skip SKIPPED while building words and pictures), so text shows what the parser reads. Checked: continued word and literal pieces have only SKIPPED tokens between them (continuation_of_lines.rs shift_all_and_skip; the continued line's identification area is SKIPPED too); floating `"-` and the leading quote are SKIPPED; REPLACING/REPLACE BY tokens are put where the match was with no whitespace token unless the BY text has one (preprocessing/replacing.rs:462-472), which the parser then also reads as a gap; STRING tokens are pushed whole (only whitespace-only tokens are gaps, and a literal token always holds its quote), so spaces inside a literal are kept; fixture covers continued word, continued and floating literal, tab, COPY REPLACING ==(TAG)==, REPLACE ==(P)==, comment line, free format with an inline comment; expected texts right; only tests/graph/text/expected.jsonl changed among fixtures (git diff 33f92eb56 9af234460), so no other text regressed; docs en/zh/ja agree, CJK spacing ok. Fix (small): no case pins a literal with several spaces inside (e.g. DISPLAY "A  B" -> text keeps both spaces), which the coordinator asked about; add it to names.cbl and free.cbl. Not checked by run (read-only).
+
+- 2026-12-22 05:44 runtime-engineer: added DISPLAY "A  B" to names.cbl and free.cbl of tests/graph/text and to statement_text_as_written; expected.jsonl regenerated (text "DISPLAY \"A  B\"" in both, spaces kept); EC2 cli --test graph 33/33 (2 ignored), workspace check 0 warnings; commit c4207fdfb; ec2.md line removed. progress 100
 
 ## Result
 

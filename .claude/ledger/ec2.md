@@ -8,7 +8,6 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-- T0170 runtime-engineer since 2026-12-22 05:42: cli --test graph, check
 - T0167 grammar-engineer since 2026-12-22 05:25: fix round, parser, rules, semantics, interp, golden full
 
 
@@ -115,3 +114,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 05:36 T0146 used 6 (round 2: workspace check, cli tests 15 binaries; target/tmp removed; box left up for others)
 - 2026-12-22 05:38 T0169 used 15 (check, cobol, cli input, semantics/interp/parser/backend/grammars, golden full release, cli/lsp/backend, manual_pages; target/tmp and release removed; box left up for others)
 - 2026-12-22 05:40 T0170 used 8 (fix round: cli --test graph, graph, backend, workspace check; target/tmp and release removed; box left up)
+- 2026-12-22 05:44 T0170 used 4 (spaced literal test: cli --test graph, workspace check; target/tmp and release removed; box left up)

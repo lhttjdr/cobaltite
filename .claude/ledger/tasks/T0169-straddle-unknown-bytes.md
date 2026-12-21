@@ -8,8 +8,8 @@ estimate_h: 1.5
 actual_min: 32
 progress: 100
 started: 2026-12-22 05:07
-finished: 2026-12-22 05:39
-state: review
+finished:
+state: running
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0169-straddle-bytes
 branch: t0169-straddle-bytes
 depends: [T0157]
@@ -25,7 +25,9 @@ From the T0157 review: (1) a multi-byte character across column 72/73 or 6-8 out
 
 ## Time
 - 2026-12-22 05:07 → 05:39 runtime-engineer (32 min)
+- 2026-12-22 05:43 → (open) runtime-engineer
 - 2026-12-22 05:39 → 05:46 reviewer (7 min, read-only review)
+- 2026-12-22 05:52 → (open) researcher (MF search extension)
 
 ## Log
 
