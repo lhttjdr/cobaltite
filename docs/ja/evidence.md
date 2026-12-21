@@ -588,3 +588,30 @@ ADD_MONTHS、LAST_DAY、MONTHS_BETWEEN、NEXT_DAY と、ROUND・TRUNC の日付�
   - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
   - %ROWTYPE。データベースの表が要ります。
   - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。
+
+<a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
+
+## Pro*COBOL：docs.oracle.com での拒否する文についてのマニュアル
+
+2026-12-21 に、[input.md](input.md#拒否する-procobol-の文)で拒否する三つの文と、二つ以上の表の副問合せを DML の表にする文のために調べました。すべて Oracle の docs.oracle.com にある公式マニュアルのページで、ほかのサイトは使いませんでした。
+
+- **名前を引用符で囲まない `WHENEVER ... DO CALL`。**
+  - Pro\*COBOL Programmer's Guide 26ai、Error Handling and Diagnostics、WHENEVER Directive：`EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`、「The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive」、例 `WHENEVER SQLERROR DO CALL "SQL-ERROR"`。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai、Embedded SQL Statements and Precompiler Directives、WHENEVER の `subprogram_name`：「The subprogram to be executed. It may have to be inside quotes」。
+  - 21c、19c（E96466-02）、12c（https://docs.oracle.com/database/121/LNPCB/pco08err.htm）、11.2（e10826）、9.2（A97385_01/a96109.pdf）のガイドも同じ文です。
+  - Pro\*FORTRAN Supplement 21c、Error Handling and Diagnostics、WHENEVER：`EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`、例 `DO CALL INSERR`。名前は FORTRAN の副プログラムです。https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ には DO CALL がありません。
+  - COBOL で引用符のない名前が何かを述べたものはありません。
+- **`RETURNING ... INTO` のホスト表。**
+  - Pro\*COBOL Programmer's Guide 26ai、Embedded SQL、DML Returning Clause：`{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`、「The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause.」ホスト表や複数行には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai、Host Tables：「You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements」、「Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed.」RETURNING には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai、Host Arrays：INSERT、UPDATE、DELETE と SELECT、FETCH INTO について同じ文、混用について同じ文で、RETURNING には触れていません。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai、Embedded SQL、DML Returning Clause：「Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL.」https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai、INSERT、returning_clause：「When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays.」https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html（UPDATE と DELETE も同じ）。
+  - Oracle Call Interface Programmer's Guide、Binding and Defining in OCI、「Array Interface for DML RETURNING Statements in OCI」：OCI のインタフェースで、Pro\*COBOL のものではありません。
+  - `RETURNING ... INTO` でホスト表をどう使うかを述べたものはありません。
+- **二つ以上の表の副問合せを INSERT、UPDATE、DELETE の表にする文。**
+  - SQL Language Reference 26ai、Using Subqueries：「You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements.」https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai、CREATE VIEW、Notes on Updatable Views（キー保存表）、DELETE：結合ビューの DELETE は最初のキー保存表を使い、なければ ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c、24.1.5 DML Statements and Join Views（24.1.5.1 の規則：基表は一つだけ、UPDATE の規則と 24.1.5.3.1 の ORA-01779、DELETE の規則、INSERT の規則と 24.1.5.3.3 の ORA-01776、24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - これらの規則はデータベースのキーによるので、文は拒否しません：その答えかデータベースが決めます（crates/cobaltite-ir/src/sql.rs の not_updatable、tests/oracle/subquery.cbl）。

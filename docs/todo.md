@@ -146,14 +146,16 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Two statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
     12.1 to 23, the Getting Started guides, the Pro*COBOL 1.8 Supplement, the Precompilers 1.8 Programmer's
-    Guide); tables of host variables in `RETURNING ... INTO` (the guides of 8.1.5 to 26, the SQL Language
-    Reference of 19, 23 and 26); a subquery as the table of INSERT, UPDATE and DELETE beyond one table,
-    names of columns and WHERE (the SQL Language Reference 23, CREATE VIEW: it depends on the keys of the
-    database).
+    Guide, and docs.oracle.com on 2026-12-21 with Pro*COBOL 26ai to 9.2, Pro*FORTRAN Supplement 21c and
+    Pro*C/C++); tables of host variables in `RETURNING ... INTO` (the guides of 8.1.5 to 26, the SQL
+    Language Reference of 19, 23 and 26, and docs.oracle.com on 2026-12-21 with Pro*COBOL 26ai, Pro*C/C++
+    26ai, SQL Language Reference 26ai and OCI; pages in evidence.md). A subquery as the table of INSERT,
+    UPDATE and DELETE beyond one table is not refused: the answer or the database decides (input.md; SQL
+    Language Reference 26, Using Subqueries; Administrator's Guide 19c, 24.1.5).
     With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)), plan of 2026-12-19:
     `DO CALL` without quotes stays refused, as the database cannot tell what the name is; tables in
     `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts

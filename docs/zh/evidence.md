@@ -587,3 +587,30 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
   - %ROWTYPE，需要数据库中的表。
   - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。
+
+<a id="procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"></a>
+
+## Pro*COBOL：docs.oracle.com 上关于拒绝语句的手册
+
+2026-12-21 为 [input.md](input.md#被拒绝的-procobol-语句)中被拒绝的三条语句，以及超过一张表的子查询作为 DML 的表而检查。全部是 Oracle 在 docs.oracle.com 上的官方手册页面，没有使用其他站点。
+
+- **名字不带引号的 `WHENEVER ... DO CALL`。**
+  - Pro\*COBOL Programmer's Guide 26ai，Error Handling and Diagnostics，WHENEVER Directive：`EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`，“The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive”，示例 `WHENEVER SQLERROR DO CALL "SQL-ERROR"`。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL Statements and Precompiler Directives，WHENEVER 的 `subprogram_name`：“The subprogram to be executed. It may have to be inside quotes”。
+  - 21c、19c（E96466-02）、12c（https://docs.oracle.com/database/121/LNPCB/pco08err.htm）、11.2（e10826）、9.2（A97385_01/a96109.pdf）的指南是同一句话。
+  - Pro\*FORTRAN Supplement 21c，Error Handling and Diagnostics，WHENEVER：`EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`，示例 `DO CALL INSERR`；名字是 FORTRAN 的子程序。https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ 没有 DO CALL。
+  - 没有一处说明 COBOL 中不带引号的名字是什么。
+- **`RETURNING ... INTO` 中的宿主表。**
+  - Pro\*COBOL Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：`{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`；“The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause.” 没有提到宿主表或几行。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai，Host Tables：“You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements”；“Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed.” 没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Host Arrays：关于 INSERT、UPDATE、DELETE 和 SELECT、FETCH INTO 的同一句话，以及关于混用的同一句话；没有提到 RETURNING。https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai，Embedded SQL，DML Returning Clause：“Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL.” https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai，INSERT，returning_clause：“When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html（UPDATE 和 DELETE 相同）。
+  - Oracle Call Interface Programmer's Guide，Binding and Defining in OCI，“Array Interface for DML RETURNING Statements in OCI”：是 OCI 的接口，不是 Pro\*COBOL 的。
+  - 没有一处说明 `RETURNING ... INTO` 中如何使用宿主表。
+- **超过一张表的子查询作为 INSERT、UPDATE 和 DELETE 的表。**
+  - SQL Language Reference 26ai，Using Subqueries：“You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements.” https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai，CREATE VIEW，Notes on Updatable Views（key-preserved 表）；DELETE：连接视图的 DELETE 用第一个 key-preserved 表，没有时为 ORA-01752。https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c，24.1.5 DML Statements and Join Views（24.1.5.1 规则：只能一张基表；UPDATE 规则及 24.1.5.3.1 的 ORA-01779；DELETE 规则；INSERT 规则及 24.1.5.3.3 的 ORA-01776；24.1.5.2 Key-Preserved Tables）。https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - 这些规则取决于数据库的键，所以该语句不被拒绝：由它的答案或数据库决定（crates/cobaltite-ir/src/sql.rs 的 not_updatable；tests/oracle/subquery.cbl）。

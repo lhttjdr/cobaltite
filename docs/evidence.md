@@ -608,3 +608,28 @@ The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pa
   - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
   - %ROWTYPE, which needs a table of the database.
   - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.
+
+## Pro*COBOL: the refused statements in the manuals on docs.oracle.com
+
+Checked on 2026-12-21 for the three statements of [input.md](input.md#statements-of-procobol-which-are-refused) which are refused, and for a subquery over more than one table as the table of DML. All are the pages of Oracle on docs.oracle.com, the official manuals; no other site is used.
+
+- **`WHENEVER ... DO CALL` of an unquoted name.**
+  - Pro\*COBOL Programmer's Guide 26ai, Error Handling and Diagnostics, WHENEVER Directive: `EXEC SQL WHENEVER <condition> DO CALL <subprogram_name> [USING <param1> ...] END-EXEC`, "The action subprogram name may have to be in double quotes in the DO CALL clause of the WHENEVER directive", example `WHENEVER SQLERROR DO CALL "SQL-ERROR"`. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/error-handling-and-diagnostics.html
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL Statements and Precompiler Directives, WHENEVER, `subprogram_name`: "The subprogram to be executed. It may have to be inside quotes".
+  - The same sentence in the guides of 21c, 19c (E96466-02), 12c (https://docs.oracle.com/database/121/LNPCB/pco08err.htm), 11.2 (e10826), 9.2 (A97385_01/a96109.pdf).
+  - Pro\*FORTRAN Supplement 21c, Error Handling and Diagnostics, WHENEVER: `EXEC SQL WHENEVER <condition> DO CALL <subroutine_name>`, example `DO CALL INSERR`; the name is a FORTRAN subroutine. https://docs.oracle.com/en/database/oracle/oracle-database/21/zzfor/error-handling-and-diagnostics.html
+  - Pro\*C/C++ has no DO CALL (its WHENEVER uses DO with a C function call).
+  - None says what a name without quotes is in COBOL.
+- **Host tables in `RETURNING ... INTO`.**
+  - Pro\*COBOL Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: `{RETURNING | RETURN} {expr [,expr]} INTO {:hv [[INDICATOR]:iv] [, :hv [[INDICATOR]:iv]]}`; "The returning_clause is not allowed with a subquery. It is only allowed after the VALUES clause." No word of host tables or several rows. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/embedded-SQL.html
+  - Pro\*COBOL Programmer's Guide 26ai, Host Tables: "You can use host tables as input variables in the INSERT, UPDATE, and DELETE statements and as output variables in the INTO clause of SELECT and FETCH statements"; "Mixing scalar host variables with host tables in the VALUES, SET, INTO, or WHERE clause is not allowed." No word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcb/host-tables.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Host Arrays: the same sentence of INSERT, UPDATE, DELETE and SELECT, FETCH INTO, and of mixing; no word of RETURNING. https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/host-arrays.html
+  - Pro\*C/C++ Programmer's Guide 26ai, Embedded SQL, DML Returning Clause: "Oracle Dynamic SQL Method 4 does not support the DML returning clause; but ANSI Dynamic SQL Method 4 does. Support for DML statements with a DML returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL." https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpcc/embedded-SQL.html
+  - SQL Language Reference 26ai, INSERT, returning_clause: "When operating on multiple rows, a DML statement with the returning_clause stores values from expressions, rowids, and REFs involving the affected rows in bind arrays." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html (UPDATE and DELETE the same).
+  - Oracle Call Interface Programmer's Guide, Binding and Defining in OCI, "Array Interface for DML RETURNING Statements in OCI": an interface of OCI, not of Pro\*COBOL.
+  - None tells how host tables are used in `RETURNING ... INTO`.
+- **A subquery over more than one table as the table of INSERT, UPDATE and DELETE.**
+  - SQL Language Reference 26ai, Using Subqueries: "You may use subqueries in place of tables in this way as well in INSERT, UPDATE, and DELETE statements." https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-Subqueries.html
+  - SQL Language Reference 26ai, CREATE VIEW, Notes on Updatable Views (key-preserved tables); DELETE: a DELETE of a join view uses the first key-preserved table, ORA-01752 if none. https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-VIEW.html https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/DELETE.html
+  - Oracle Database Administrator's Guide 19c, 24.1.5 DML Statements and Join Views (24.1.5.1 rules: one base table, UPDATE rule with ORA-01779 in 24.1.5.3.1, DELETE rule, INSERT rule with ORA-01776 in 24.1.5.3.3; 24.1.5.2 Key-Preserved Tables). https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-views-sequences-and-synonyms.html
+  - These rules depend on the keys of the database, so the statement is not refused: its answer or the database decides (crates/cobaltite-ir/src/sql.rs, not_updatable; tests/oracle/subquery.cbl).

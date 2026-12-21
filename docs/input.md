@@ -714,7 +714,7 @@ The subquery of these statements cannot have ORDER BY at all (DELETE). The datab
 - The aggregate functions are those of the list in that manual ("Aggregate Functions"), with an analytic one known by `OVER`.
 - A query in `FROM` is looked at as well.
 
-For these the answer tells what happens, as it depends on the database: what the rows of a join, of other functions (the database may have aggregates of the user) and of expressions come to. That is on which tables are key-preserved (CREATE VIEW, and ORA-01752 of DELETE), which functions are aggregates, and what an UPDATE which refers to an expression does, of which the manual says only that it cannot "update base table rows".
+For these the answer tells what happens, as it depends on the database: what the rows of a join, of other functions (the database may have aggregates of the user) and of expressions come to. That is on which tables are key-preserved (CREATE VIEW, and ORA-01752 of DELETE), which functions are aggregates, and what an UPDATE which refers to an expression does, of which the manual says only that it cannot "update base table rows". The Oracle Database Administrator's Guide 19c, 24.1.5 ("DML Statements and Join Views"), gives the same rules with ORA-01779 for UPDATE and ORA-01776 for INSERT, and the SQL Language Reference 26 ("Using Subqueries") says that a subquery may stand in place of a table in `INSERT`, `UPDATE` and `DELETE`. So a subquery over more than one table is not refused, by its answer or by the database.
 
 A subquery with a `FOR UPDATE` or `FOR READ ONLY` clause, or with what is not parsed in it, such as a MODEL clause or `WITH READ ONLY`, is one of which the manual does not tell whether its rows can be changed. Without a database the statement is refused when it is executed.
 
@@ -732,13 +732,28 @@ Pro\*COBOL 10.2 Programmer's Guide.
   same sentence and example (8.0.5 has no DO CALL); the Japanese guides of 11.1 and 26 have the same
   ("二重引用符で囲むことが必要な場合があります"); the Release Notes of 12.1 to 23, the Getting Started
   guides and the Pro\*COBOL 1.8 Supplement do not mention it, and in the Precompilers 1.8 Programmer's
-  Guide DO CALL is for FORTRAN. None says what a name without quotes is.
+  Guide DO CALL is for FORTRAN. Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL
+  Programmer's Guide of 26ai, 21c, 19c, 12c, 11.2 and 9.2 has the same sentence (Error Handling and
+  Diagnostics; 26ai, Embedded SQL Statements and Precompiler Directives: "The subprogram to be
+  executed. It may have to be inside quotes"); the Pro\*FORTRAN Supplement 21c has `EXEC SQL WHENEVER
+  <condition> DO CALL <subroutine_name>` with names of FORTRAN subroutines; Pro\*C/C++ has no DO CALL.
+  None says what a name without quotes is in COBOL.
 - Tables of host variables in `RETURNING ... INTO`. The manual does not tell how they are used (G 5-7,
   E-23, E-40, E-64), nor do its versions of 8.1.5 to 26 (8.0.5 has no RETURNING), the FOR clause and
   the chapter on host tables (G 7-12; also the Japanese guide of 26), or the tables of ANSI dynamic
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
-  bind arrays".
+  bind arrays". Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL Programmer's Guide 26ai
+  has the same words for the DML Returning Clause (Embedded SQL), and its chapter Host Tables lists
+  host tables only as "input variables in the INSERT, UPDATE, and DELETE statements and as output
+  variables in the INTO clause of SELECT and FETCH statements", not mixed with scalars "in the VALUES,
+  SET, INTO, or WHERE clause", with no word of RETURNING; the Pro\*C/C++ Programmer's Guide 26ai says
+  the same of Host Arrays, and of the DML Returning Clause that "Support for DML statements with a DML
+  returning clause that affects more than a single row is not supported by ANSI DYNAMIC SQL"; the SQL
+  Language Reference 26ai repeats "in bind arrays" for INSERT, UPDATE and DELETE. The array interface
+  for DML RETURNING is that of OCI (Oracle Call Interface Programmer's Guide, "Array Interface for DML
+  RETURNING Statements in OCI"), not Pro\*COBOL. None tells how host tables are used in
+  `RETURNING ... INTO`.
 - A statement with `q'...'` or `nq'...'`, the literals of Oracle with a quote of their own, with or
   without `--strict`. No guide of Pro\*COBOL says how the precompiler reads them, and the tokens of
   COBOL split such a literal at each quote in it, so what follows it, up to `END-EXEC`, cannot be

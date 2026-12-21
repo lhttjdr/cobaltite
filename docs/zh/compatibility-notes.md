@@ -959,7 +959,7 @@ REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01`，2026-12-17）�
 
 - 手册称为错误但没有说是哪个错误的 LOB 和游标变量的操作；
 - 手册不支持的动态 SQL 中的游标变量；
-- [被拒绝的 Pro\*COBOL 语句](input.md#被拒绝的-procobol-语句)中的那些。
+- [被拒绝的 Pro\*COBOL 语句](input.md#被拒绝的-procobol-语句)中的那些。其中前两条于 2026-12-21 又在 docs.oracle.com 上查找（Pro\*COBOL 26ai 到 9.2、Pro\*C/C++ 26ai、Pro\*FORTRAN Supplement 21c、SQL Language Reference 26ai、Administrator's Guide 19c、Oracle Call Interface Programmer's Guide），没有找到（页面见 [evidence.md](evidence.md#procobol-the-refused-statements-in-the-manuals-on-docsoraclecom)）。超过一张表的子查询作为 DML 的表不被拒绝：由其答案或数据库决定。
 
 ### PL/SQL 块
 
