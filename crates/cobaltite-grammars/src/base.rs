@@ -236,6 +236,24 @@ const END_OF_COMMENT_ENTRY_MARKERS: &[&str] = &[
     "PROCEDURE",
 ];
 
+/// Rules of `SQLBaseGrammar`: `doubleQuoted`, a token in double quotation marks, which is a
+/// string of COBOL and a delimited identifier of SQL and PL/SQL (PL/SQL Language Reference 23,
+/// ch. 2, "Quoted User-Defined Identifiers"). The tokens of the two kinds of quotation marks
+/// both have `Tag::STRING`, so the grammar tells them apart by their first character.
+pub fn define_sql_base(b: &mut GrammarsBuilder, g: Gid) {
+    b.simple_rule(
+        g,
+        "doubleQuoted",
+        native("doubleQuoted", |parse, g| {
+            parse.skip_all(g);
+            match parse.forward() {
+                Some(Data::Token(t)) => t.has_tag(Tag::STRING) && t.text().starts_with('"'),
+                _ => false,
+            }
+        }),
+    );
+}
+
 /// Rules of `CobolBaseGrammar`: `pictureString`, `levelNumber` and
 /// `commentEntry`. `exponent`, `spaced` and `inList` are not from there.
 pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {

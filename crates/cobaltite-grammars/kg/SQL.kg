@@ -2171,7 +2171,9 @@ def plsqlSelectorValue =
 def plsqlLiteral =
       ( plsqlNumber
       | nationalLiteral
-      | stringLiteral
+      # A string literal of PL/SQL is in single quotation marks; a token in double quotation
+      # marks is a quoted identifier (plsqlReference), not a literal.
+      | (%not doubleQuoted) stringLiteral
       | TRUE | FALSE | NULL
       | DATE stringLiteral
       | TIMESTAMP stringLiteral
@@ -4355,8 +4357,10 @@ end
 def identifier          =  (delimitedIdentifier | regularIdentifier)  end
 
 def regularIdentifier   =  word  end
+# A quoted user-defined identifier of SQL and PL/SQL (LR 23, ch. 2, "Quoted User-Defined
+# Identifiers"): in double quotation marks, which COBOL's tokenizer also tags as a string.
 def delimitedIdentifier =
-    ( str
+    ( doubleQuoted
     | '[' ++ ((%not ']') (@WORD _ | @NUMBER _ | '-' | '_' | ' ')) ++ (((%not ']') _)*) ++ ']'   # SQL Server
     )
 end
@@ -4651,7 +4655,7 @@ end
 
 private def str =
     (@STRING _)
-    
+
     # Because of continuations, strings may be split across lines. So we need
     # to check if there are any more parts (STRINGs) following the initial one,
     # albeit without skipping whitespace.

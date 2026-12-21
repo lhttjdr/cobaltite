@@ -1495,6 +1495,11 @@ plsql = "interpreter"
   checked against Oracle AI Database 26ai Free (23.26.4). `kind` without a version, or with another one, is
   refused with the versions it is for.
 - Static SQL in a block goes the same way, to the database or to the answers (below).
+- Stored procedures, functions and packages (CREATE [OR REPLACE] PROCEDURE, FUNCTION, PACKAGE and
+  PACKAGE BODY, and DROP, of Pro\*COBOL 6-16) are kept in the session of the connection: the blocks
+  call them, and CALL of SQL runs one ([evidence.md](evidence.md#plsql-stored)). A stored
+  subprogram or package with a statement of SQL, overloads, NOCOPY and clauses of CREATE other
+  than OR REPLACE and EDITIONABLE are refused.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
 - A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).

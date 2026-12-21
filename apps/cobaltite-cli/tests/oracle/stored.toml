@@ -1,0 +1,16 @@
+format = 1
+# Only CONNECT and COMMIT have answers: CREATE, DROP and CALL of stored subprograms and packages
+# are the interpreter's, plsql = "interpreter" without connect (input.md, "The interpreter of
+# PL/SQL").
+
+[[sql]]
+statement = "CONNECT :USR IDENTIFIED BY :PWD"
+sqlcode = 0
+
+[[sql]]
+statement = "COMMIT WORK RELEASE"
+sqlcode = 0
+
+[database]
+kind = "oracle:23"
+plsql = "interpreter"

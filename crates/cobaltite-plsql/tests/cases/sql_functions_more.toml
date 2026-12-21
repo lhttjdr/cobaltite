@@ -1,0 +1,115 @@
+# More SQL functions in expressions of PL/SQL (LR 23, ch. 2, "SQL Functions in PL/SQL Expressions";
+# SQL Language Reference 23, ch. 7): REMAINDER, BITAND, REVERSE, ASCIISTR, UNISTR, the byte and
+# character length and position functions, and the regular expression functions. Values are those
+# of Oracle AI Database 26ai Free 23.26.4 (docs/evidence.md).
+
+[[case]]
+name = "REMAINDER: the nearest multiple, the sign of the remainder"
+manual = "SQL Language Reference 23, ch. 7, REMAINDER; measured"
+block = "BEGIN :1 := REMAINDER(11,4); :2 := REMAINDER(11,5); :3 := REMAINDER(-11,4); :4 := REMAINDER(11,-4); :5 := REMAINDER(5.5,2); :6 := REMAINDER(-5.5,2); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-1" }, { value = "1" }, { value = "1" }, { value = "-1" }, { value = "-0.5" }, { value = "0.5" }]
+
+[[case]]
+name = "REMAINDER by zero"
+manual = "SQL Language Reference 23, ch. 7, REMAINDER; measured"
+block = "BEGIN :1 := REMAINDER(11,0); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "BITAND: cut toward zero, negative as two's complement"
+manual = "SQL Language Reference 23, ch. 7, BITAND; LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = "BEGIN :1 := BITAND(5,3); :2 := BITAND(-1,5); :3 := BITAND(12,10); :4 := BITAND(1.9,2); :5 := BITAND(2.9,2); :6 := BITAND(-1,-5); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "5" }, { value = "8" }, { value = "0" }, { value = "2" }, { value = "-5" }]
+
+[[case]]
+name = "REVERSE is not known to the PL/SQL compiler of Oracle 23.26"
+manual = "SQL Language Reference 23, ch. 7, REVERSE; measured"
+block = "BEGIN :1 := REVERSE('abcde'); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00201: identifier 'REVERSE' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "ASCIISTR and UNISTR"
+manual = "SQL Language Reference 23, ch. 7, ASCIISTR, UNISTR; measured"
+block = '''BEGIN :1 := ASCIISTR('aé日'); :2 := UNISTR('a\00E9\65E5'); :3 := UNISTR('a\\b'); END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = 'a\00E9\65E5' }, { value = "aé日" }, { value = 'a\b' }]
+
+[[case]]
+name = "LENGTHB, LENGTHC, LENGTH2 and LENGTH4 on a text of AL32UTF8"
+manual = "SQL Language Reference 23, ch. 7, LENGTH; measured"
+block = "BEGIN :1 := LENGTHB('é日a'); :2 := LENGTHC('é日a'); :3 := LENGTH2('é日a'); :4 := LENGTH4('é日a'); :5 := LENGTHB(NULL); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "6" }, { value = "3" }, { value = "3" }, { value = "3" }, {}]
+
+[[case]]
+name = "SUBSTRB, SUBSTRC, SUBSTR2 and SUBSTR4"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR; measured"
+block = "BEGIN :1 := SUBSTRB('é日a',3,3); :2 := SUBSTRB('é日a',1,2); :3 := SUBSTRC('é日a',2); :4 := SUBSTR4('é日a',2,1); :5 := SUBSTR2('é日a',2.9,1.2); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "日" }, { value = "é" }, { value = "日a" }, { value = "日" }, { value = "a" }]
+
+[[case]]
+name = "INSTRB, INSTRC, INSTR2 and INSTR4: positions in bytes, characters, UTF-16 units and code points"
+manual = "SQL Language Reference 23, ch. 7, INSTR; measured"
+block = "BEGIN :1 := INSTRB('é日a','a'); :2 := INSTRC('é日a','a'); :3 := INSTR2('é日a','a'); :4 := INSTR4('é日a','a'); :5 := INSTRB('é日é日','日',4); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "6" }, { value = "3" }, { value = "3" }, { value = "3" }, { value = "8" }]
+
+[[case]]
+name = "REGEXP_LIKE, REGEXP_COUNT and REGEXP_INSTR"
+manual = "SQL Language Reference 23, ch. 7, Regular Expression Functions; measured"
+block = "BEGIN :1 := CASE WHEN REGEXP_LIKE('abc','^a') THEN 'T' ELSE 'F' END; :2 := CASE WHEN REGEXP_LIKE('ABC','b') THEN 'T' ELSE 'F' END; :3 := CASE WHEN REGEXP_LIKE('ABC','b','i') THEN 'T' ELSE 'F' END; :4 := REGEXP_COUNT('banana','an'); :5 := REGEXP_COUNT('banana','AN','1'); :6 := REGEXP_INSTR('banana','an'); :7 := REGEXP_INSTR('banana','an',1,2); :8 := REGEXP_INSTR('banana','an',1,1,0); :9 := REGEXP_INSTR('banana','an',1,1,1); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "T" }, { value = "F" }, { value = "T" }, { value = "2" }, { value = "0" }, { value = "2" }, { value = "4" }, { value = "2" }, { value = "4" }]
+
+[[case]]
+name = "REGEXP_SUBSTR and REGEXP_REPLACE, with the occurrence and the back reference"
+manual = "SQL Language Reference 23, ch. 7, REGEXP_SUBSTR, REGEXP_REPLACE; measured"
+block = '''BEGIN :1 := REGEXP_SUBSTR('banana','an.'); :2 := REGEXP_SUBSTR('banana','a',1,3); :3 := REGEXP_SUBSTR('abcABC','a',1,2,'i'); :4 := REGEXP_REPLACE('banana','a(.)','<\1>'); :5 := REGEXP_REPLACE('banana','a','X',1,0); :6 := REGEXP_REPLACE('banana','a','X',1,2); :7 := REGEXP_REPLACE('abc','b',NULL); :8 := REGEXP_REPLACE('abc',NULL,'x'); END;'''
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ana" }, { value = "a" }, { value = "A" }, { value = "b<n><n>a" }, { value = "bXnXnX" }, { value = "banXna" }, { value = "ac" }, { value = "abc" }]
+
+[[case]]
+name = "REGEXP_SUBSTR with a NULL occurrence"
+manual = "SQL Language Reference 23, ch. 7, REGEXP_SUBSTR; measured"
+block = "BEGIN :1 := REGEXP_SUBSTR('abc','b',1,NULL); :2 := REGEXP_SUBSTR('abc','b',1,1,NULL); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{}, { value = "b" }]
+
+[[case]]
+name = "REGEXP_SUBSTR with position 0"
+manual = "SQL Language Reference 23, ch. 7, REGEXP_SUBSTR; measured"
+block = "BEGIN :1 := REGEXP_SUBSTR('abc','b',0); END;"
+binds = [{ type = "text" }]
+error = 1428
+message = ["ORA-01428: Argument 0 is out of range.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01428/"]
+
+[[case]]
+name = "DECODE may be used inside a SQL statement only"
+manual = "LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = """
+DECLARE
+  r VARCHAR2(10);
+BEGIN
+  r := DECODE(1, 1, 'a', 'b');
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 8:", "PLS-00204: function or pseudo-column 'DECODE' may be used inside a SQL statement only", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "DUMP may be used inside a SQL statement only"
+manual = "LR 23, ch. 2, SQL Functions in PL/SQL Expressions; measured"
+block = """
+DECLARE
+  r VARCHAR2(10);
+BEGIN
+  r := DUMP(1);
+END;"""
+error = 6550
+message = ["ORA-06550: line 4, column 8:", "PLS-00204: function or pseudo-column 'DUMP' may be used inside a SQL statement only", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

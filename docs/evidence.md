@@ -410,12 +410,21 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
 
 ## PL/SQL: control statements on Oracle Database Free 23.26
 
-The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml.
+The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO, with the iterator of chapter 14 (FOR LOOP Statement Overview, Iterator). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml and collections.toml.
 
 - **FOR bounds.**
   - They are evaluated once and rounded half away from zero: `1.5..3.5` is 2, 3 and 4.
   - A NULL bound is ORA-06502, and a bound beyond PLS_INTEGER is ORA-01426.
   - A BOOLEAN bound is PLS-00862, reported where the range begins.
+- **FOR iteration controls of 21c.**
+  - The implicit type of the iterand is that of Table 14-1: PLS_INTEGER for a stepped control and a single expression control, the element type of the collection for VALUES OF, its index type for INDICES OF, and the index type and the element type for PAIRS OF. An explicit type converts each value; one beyond it is ORA-06502 (`NUMBER(2)` with 100).
+  - The bounds, the step and the single expression are converted to the type of the iterand: `BY 2.5` is 3 and `BY 0.5` is 1 for PLS_INTEGER, `BY 0.4` is 0 and ORA-06502; `FOR n NUMBER(5,1) IN 1.0..2.0 BY 0.25` is 1, 1.3, 1.6, 1.9. A step of 0, below 0 or NULL is ORA-06502, and a text which is no number is ORA-06502 with its detail.
+  - The value after the last of a range is tested before it is converted to the type: `2147483645..2147483647 BY 2` ends without ORA-01426 (a step or bound beyond PLS_INTEGER is ORA-01426 when the control starts).
+  - The iterand is immutable unless MUTABLE, or all the controls are cursor controls: an assignment is PLS-00363. With MUTABLE, the changed value of a stepped or REPEAT control is the one the next value is from; a VALUES OF, INDICES OF or PAIRS OF value does not change the sequence. The index iterand of INDICES OF and of PAIRS OF cannot be MUTABLE: PLS-00861 at line 0, column 0, and PLS-00854 at the iterand.
+  - The iterand of the first control is the default value of its type, NULL: `FOR i IN i + 1..3` is ORA-06502 when it runs. Between controls the iterand keeps the last value it had, the value a WHILE was not TRUE for too; a control which produces no value leaves it as it was.
+  - A collection variable is read at each step (the manual leaves what happens when the collection changes unspecified): an element added in the loop body at a key after the current one is seen, and one deleted is skipped, in the order of its keys (binary order for text: 'C' < 'a' < 'b'). A null nested table and an empty associative array produce no values.
+  - WHILE is evaluated before WHEN on the same control, and an expression of neither which is not BOOLEAN is PLS-00382. A WHEN before a WHILE is PLS-00103 at the WHILE, with the list of an expression.
+  - The errors: PLS-00855 (PAIRS OF with one iterand, at the control), PLS-00856 (two iterands for a control which is not PAIRS OF, at the control), PLS-00857 (REVERSE of a single expression, at it), PLS-00860 (the expression is no collection, at line 0, column 0), PLS-00862 (the type of the iterand is not compatible with the control, at the control or where the range begins), PLS-00863 (the iterand must be numeric, at its name), and PLS-00364 (the loop index variable of an implicit type in the expression of its own collection control, at the use).
 - **Labels.**
   - A label after END LOOP or END CASE need not be that of the statement.
   - EXIT or CONTINUE with a label of two nested loops ends or goes on with the inner one.
@@ -425,21 +434,30 @@ The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the di
   - A label in an IF or CASE branch is PLS-00375. "Statement ignored" is then reported at the THEN or ELSE which begins that branch.
   - A label in a loop or a block is not seen from outside it: PLS-00201.
   - A label which two statements have is PLS-00371.
-- **Not done yet, and refused:** the iteration controls which 21c added to FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), and the cursor FOR loop of unit 10.
+- **Not done yet, and refused:** the cursor FOR loop of unit 10, and the cursor iteration controls of the iterator (LR 23, ch. 14, cursor_iteration_control).
 
 ## PL/SQL: functions of SQL in expressions on Oracle Database Free 23.26
 
-The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric and NULL-related functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml.
+The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric, NULL-related and regular expression functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20 and 2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml and sql_functions_more.toml.
 
 - **Result types.** A CHAR argument gives a VARCHAR2, as the package STANDARD declares them, but COALESCE and NULLIF give the argument as it is: for `C CHAR(5) := 'ab'`, `UPPER(C) = 'AB'` and `NVL(C, 'x') = 'ab'` are FALSE, `COALESCE(C, 'x') = 'ab'` is TRUE.
 - **Positions and lengths are rounded:** `SUBSTR('hello', 1.7, 2.9)` is `ell`, `LPAD('ab', 2.9)` is ` ab`, `ROUND(2.567, 1.9)` is 2.57.
 - **Arguments which are not needed are not converted:** `NVL(1, 'x')` and `COALESCE(1, 'a')` are 1.
+- **REMAINDER and BITAND.** REMAINDER is n - m*ROUND(n/m), with the quotient rounded half away from zero: `REMAINDER(11, 4)` is -1, `REMAINDER(11, 5)` is 1, `REMAINDER(5.5, 2)` is -.5. In a PL/SQL expression a divisor of zero is ORA-06502 without a detail (measured: `REMAINDER(11, 0)`), not ORA-01476. BITAND cuts its arguments toward zero and takes negative ones as two's complement: `BITAND(1.9, 2)` is 0, `BITAND(-1, 5)` is 5, `BITAND(-1, -5)` is -5.
+- **ASCIISTR and UNISTR.** ASCIISTR writes each character outside ASCII as a backslash and four upper-case hexadecimal digits for its UTF-16 units (`ASCIISTR('aé日')` is `a\00E9\65E5`); UNISTR reads them back, and `\\` is one backslash.
+- **Bytes, characters, UTF-16 units and code points.** The database character set is AL32UTF8 and NCHAR is AL16UTF16: `LENGTHB('é日a')` is 6, and LENGTHC, LENGTH2 and LENGTH4 are 3. SUBSTRB and INSTRB count bytes, SUBSTRC and INSTRC characters, SUBSTR2 and INSTR2 UTF-16 units, SUBSTR4 and INSTR4 code points; positions and lengths are rounded as the others (`SUBSTR2('é日a', 2.9, 1.2)` is `a`).
+- **REVERSE** is a function of SQL, but the PL/SQL compiler of Oracle Database Free 23.26.4 does not know it: `REVERSE('abc')` in a PL/SQL expression is PLS-00201 "identifier 'REVERSE' must be declared" at its name.
+- **Functions of SQL only.** DECODE, DUMP and the others named in "SQL Functions in PL/SQL Expressions" (BIN_TO_NUM, LNNVL, SYS_CONNECT_BY_PATH, WIDTH_BUCKET, COLLATION, NLS_COLLATION_ID, NLS_COLLATION_NAME) are PLS-00204 "function or pseudo-column 'X' may be used inside a SQL statement only" at the name of the function, with "Statement ignored" at the statement.
+- **Regular expression functions** (SQL Language Reference 23, ch. 7, "Regular Expression Functions"): REGEXP_LIKE, REGEXP_COUNT, REGEXP_INSTR, REGEXP_SUBSTR and REGEXP_REPLACE.
+  - REGEXP_LIKE is a BOOLEAN in a PL/SQL expression; a match is leftmost-first, as Oracle's (`REGEXP_SUBSTR('abc', 'b|bc')` is `b`). The match parameters i, c, n, m and x are taken; another letter, or a pattern the engine here does not take, is refused.
+  - A NULL argument gives NULL, except that a NULL pattern to REGEXP_REPLACE gives the source and a NULL replacement removes the match. A position or an occurrence below 1 is ORA-01428 "Argument N is out of range." at the line of the call, with its Help line; a return option or subexpression out of range is the same.
+  - `REGEXP_COUNT('banana', 'an')` is 2; `REGEXP_INSTR('banana', 'an', 1, 2)` is 4, and with return option 1 the position after the first match is 4; `REGEXP_SUBSTR('banana', 'an.')` is `ana`; `REGEXP_REPLACE('banana', 'a(.)', '<\1>')` is `b<n><n>a`, and occurrence 0 in REGEXP_REPLACE replaces all.
 - **Errors.**
   - ORA-06502 without a detail: `INSTR` with an occurrence of 0, `CHR(-1)`, `POWER(0, -1)`.
   - ORA-06502 "character to number conversion error" for a text which is no number where a number is wanted.
   - ORA-06502 "character string buffer too small" for a result longer than 32767 bytes.
   - PLS-00306 at the name of the function, with "Statement ignored", for a wrong number of arguments or a BOOLEAN argument, also `COALESCE` with one argument.
-- **Not done yet, and refused:** `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions (the functions of dates are in the next section).
+- **Not done yet, and refused:** `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII in UPPER, LOWER, INITCAP, ASCII and the date functions, a SUBSTRB which would take only some bytes of a character, and the other functions of chapter 7 (the math functions, NLS_*, SOUNDEX, COMPOSE, DECOMPOSE, NCHR, CAST, TO_CLOB and the like; the functions of dates are in the next section).
 
 <a id="plsql-date-functions"></a>
 
@@ -461,6 +479,47 @@ The interpreter follows chapter 7 of the SQL Language Reference 23 for ADD_MONTH
   - For IYYY, IYY, IY and I, ROUND goes from July of the year to the ISO year of the next year, else to the ISO year of the date (`ROUND(DATE '2021-01-01', 'IYYY')` is 2019-12-30, `ROUND(DATE '2020-12-31', 'IYYY')` is 2021-01-04, `ROUND(DATE '2027-01-02', 'IYYY')` is 2025-12-29, `ROUND(DATE '2015-06-30', 'IY')` is 2014-12-29).
   - Dates before 1583 (Julian calendar) and results after 9999 or before the year 1 are refused: measured, `TRUNC(DATE '0001-01-01', 'IW')` is 0001-12-27, and `ADD_MONTHS(DATE '9999-12-01', 1)` and `ROUND(DATE '9999-12-31', 'YYYY')` give a date which Oracle shows as ORA-01801 in TO_CHAR and with no error before.
   - ROUND of a date in a week cut short by the end of the year (WW) or of the month (W) is refused, because Oracle Database Free 23.26 gives it otherwise from call to call: measured in one block, `ROUND(DATE '2020-12-31', 'WW')` was 2020-12-30 and 2021-01-01, and `ROUND(TO_DATE('2021-01-31 23:00:00', 'YYYY-MM-DD HH24:MI:SS'), 'W')` was 2021-01-29 and 2021-02-01. TRUNC, and ROUND in a whole week, are the same each time.
+
+<a id="plsql-subprograms"></a>
+
+## PL/SQL: local subprograms on Oracle Database Free 23.26
+
+The interpreter follows chapter 8 of the PL/SQL Language Reference 23 (Subprograms, Subprogram Declaration, Forward Declaration, Subprogram Parameters, Overloading Subprogram Names, RETURN Statement) for PROCEDURE and FUNCTION in the declare section of a block. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21). The cases are in crates/cobaltite-plsql/tests/cases/subprograms.toml.
+
+- **The declare section.** Items (variables, types, exceptions and pragmas) come before the subprograms; a variable, a type or an exception after a subprogram is PLS-00103, expecting "begin function pragma procedure" (measured).
+- **Parameters.**
+  - An IN parameter which is a variable of the caller is that variable: a procedure which changes an outer variable is seen through its IN parameter (`v := 5` in `q(y IN NUMBER)` makes `y` 5). OUT and IN OUT are copies: the changes of an IN OUT parameter are seen in the caller after the return and not during the call; an OUT parameter is NULL at first and may be read.
+  - An argument of an OUT or IN OUT parameter must be a variable which is not constant: a literal, an expression, a constant or an IN parameter is PLS-00363 at the argument, with the text Oracle shows ('1', '+(1, 2)', 'C', 'Y').
+  - OUT and IN OUT may not have default expressions: PLS-00230 at the parameter, with no Statement ignored.
+  - A wrong number or type of arguments is PLS-00306 at the call; a parameter given twice (by name, or by position and by name) PLS-00703 at the call; a positional argument after a named one PLS-00312 at the argument; a named argument which is no parameter PLS-00306. A function called as a statement is PLS-00221 at the call, and a procedure used as a value PLS-00222 at its name. A function without parameters, or whose parameters all have defaults, is its value without parentheses; one with a required parameter without parentheses is PLS-00306 (measured).
+  - A default expression is evaluated where the call gives no argument.
+- **Return.** `RETURN;` in a function is PLS-00503 at RETURN and has no Statement ignored; `RETURN` with a value in a procedure or in the anonymous block is PLS-00372 at RETURN with Statement ignored; `RETURN;` in the anonymous block ends it (measured). A value of another type is PLS-00382 at the value (measured: RETURN TRUE in a function returning NUMBER); a value which does not convert is ORA-06502 at the RETURN line, "character to number conversion error" (measured: RETURN 'abc').
+- **Names and declarations.**
+  - A forward declaration is paired with its body by its signature; one without a body is PLS-00328 at its name, with no Statement ignored. A second declaration of a name in the same block is PLS-00305 at the second declaration, with "PL/SQL: Item ignored" and the line of the first.
+  - A subprogram declared later in the same declare section is not seen from an earlier one: a call of it is PLS-00313 ("'Q' not declared in this scope"); a call of a name declared nowhere is PLS-00201 ("identifier 'Q' must be declared"), in the anonymous block or in a procedure.
+  - The name after END must be that of the subprogram: PLS-00113 at it ("END identifier 'Q' must match 'P' at line 2, column 13").
+  - Overloaded subprograms are refused (not yet).
+- **Errors.**
+  - An error of a subprogram which no handler takes adds the ORA-06512 line of each call: the raise, the call in the caller, and so on (measured: lines 4, 8 and 11). `RAISE;` in a handler of a subprogram puts its own line before the others, as in a block.
+  - A function which ends without RETURN is ORA-06503, "PL/SQL: function returned without value", with the line of its last statement and then the line of the call (measured).
+- **Not done yet, and refused:** overloaded subprograms, NOCOPY parameters, OUT or IN OUT arguments which are a part of a record or a collection, and the forms of a subprogram declaration other than IS or AS with a body (DETERMINISTIC, LANGUAGE, EXTERNAL and the others).
+
+<a id="plsql-stored"></a>
+
+## PL/SQL: stored subprograms and packages on Oracle Database Free 23.26
+
+The interpreter follows chapter 15 of the PL/SQL Language Reference 23 ("CREATE PROCEDURE Statement", "CREATE FUNCTION Statement", "CREATE PACKAGE Statement", "CREATE PACKAGE BODY Statement") and chapter 8 for the stored PROCEDUREs, FUNCTIONs and PACKAGEs which Pro*COBOL embeds (Pro*COBOL Programmer's Guide 23, 6-16, "Creating Stored Subprograms"), keeping them in the session of the connection which created them. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21). The tests are tests/sessions.rs of crates/cobaltite-plsql and the Pro*COBOL program apps/cobaltite-cli/tests/oracle/stored.cbl, which runs on Oracle Database and with the interpreter beside it, and agrees.
+
+- **What is kept.** CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY go to the interpreter of `plsql = "interpreter"`, with or without connect; DROP PROCEDURE, FUNCTION and PACKAGE [BODY] take them away, and CALL of SQL runs a stored procedure or function (the target of CALL ... INTO gets the value of a function).
+- **Errors.**
+  - CREATE without OR REPLACE of a name which is there is ORA-00955, "name is already used by an existing object".
+  - DROP of one which is not there is ORA-04043, "Object NAME does not exist." (with its period). DROP PACKAGE BODY of a package without a body is the same.
+  - CALL of a subprogram which is not there is ORA-06576, "not a valid function or procedure name".
+  - A CREATE PACKAGE BODY without its spec is refused: Oracle compiles it with errors (PLS-00304 and PLS-00201) and keeps an invalid body.
+- **Packages.**
+  - The variables declared in the spec are its variables of the session, which the blocks see as `package.name` and which keep their values from block to block; the subprograms of the body see them by their names, and the types, exceptions and subprograms of the package.
+  - CREATE PACKAGE BODY compiles every subprogram of the body against the declarations of the spec and the body together; a subprogram of the spec without a body is PLS-00328 as a forward declaration.
+- **Not done yet, and refused:** a statement of SQL in a stored subprogram or package, overloaded subprograms, NOCOPY parameters, AUTHID and the other clauses of CREATE besides OR REPLACE and EDITIONABLE, a package body without its spec, and the packages and types of a schema other than the block's session.
 
 ## PL/SQL: exceptions on Oracle Database Free 23.26
 
@@ -586,12 +645,34 @@ The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types
   - Disabled, GET_LINE gives NULL and 1.
   - Numbers, dates and intervals are put as text by their default formats.
   - GET_LINE into a NUMBER converts the line (`' 12 '` is 12; 'x' is ORA-06502 at the line of the call).
+- **GET_LINES.** Its lines argument is DBMS_OUTPUT.CHARARR (TABLE OF VARCHAR2(32767) INDEX BY BINARY_INTEGER) or SYS.DBMSOUTPUT_LINESARRAY (VARRAY(2147483647) OF VARCHAR2(32767)).
+  - numlines is rounded half away from zero; 0, a negative or NULL get nothing. The lines got are 1 to m of the collection; when fewer were there than asked, a NULL follows them at m+1, and when as many were there as asked there is none. The collection replaces the old one, and numlines gets m.
+  - Disabled, m is 0 and the collection is empty. A GET_LINES with numlines 0 or less does not make the next PUT discard the older lines, as one with numlines more than 0 does.
+  - A collection of another type is PLS-00306 at the call, and a literal numlines PLS-00363 at the literal.
 - **Errors of the compilation**, each with "Statement ignored" at the call:
   - PLS-00306 at the name, for a wrong number of arguments or a BOOLEAN.
   - PLS-00363 at each literal for an OUT parameter of GET_LINE, with one "Statement ignored" after all of them.
   - PLS-00302 at a name which the package does not have; PLS-00221 for the package alone; PLS-00222 with the last name for a procedure called as a function.
   - A variable called as a function is also PLS-00222, as the variable hides the function of its name.
-- **Not done yet, and refused:** GET_LINES, whose arrays are collections; and the errors raised inside the package (ORU-10027 buffer overflow, ORU-10028 line length overflow, ORA-06502 for a line longer than its variable), whose ORA-06512 lines are those of SYS.DBMS_OUTPUT.
+- **Errors raised inside the package**, with the ORA-06512 lines of SYS.DBMS_OUTPUT before that of the call:
+  - The buffer full is ORA-20000 "ORA-20000: ORU-10027: buffer overflow, limit of N bytes", with package lines 32 and 145 (and 167 after them for PUT_LINE).
+  - A line of more than 32767 bytes is ORA-20000 "ORA-20000: ORU-10028: line length overflow, limit of 32767 bytes per line", with lines 32 and 139 (and 167 after them for PUT_LINE).
+  - GET_LINE into a variable too short is ORA-06502 "character string buffer too small" with line 222 and the Help line.
+  - ORA-20000 has no Help line.
+
+<a id="plsql-dbms-random"></a>
+
+## PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26
+
+The interpreter follows the chapter DBMS_RANDOM of the PTR 23. Where the chapter is silent or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-21. The cases are in crates/cobaltite-plsql/tests/cases/dbms_random.toml. The manual fixes the ranges and that a seed repeats a sequence, not the values; the generator here is SplitMix64, kept in the session.
+
+- **VALUE** gives a NUMBER in [0, 1), as `DBMS_RANDOM.VALUE` or `VALUE()`. `VALUE(low, high)` gives a number in [low, high), also when low is greater than high (the bounds are swapped); `VALUE(5, 5)` is 5; a numeric text is converted (`VALUE('1', '2')`); a NULL bound gives NULL. **NORMAL** gives a NUMBER of the standard normal distribution, and **RANDOM** a BINARY_INTEGER in [-2^31, 2^31).
+- **STRING(opt, len)** gives a string of len characters, with len rounded half away from zero; 0 or a negative gives NULL, and more than 4000 gives 4000 characters.
+  - The option is a CHAR in any case: u or U A-Z (also the default for an unknown option or NULL), l or L a-z, a or A A-Z and a-z, x or X 0-9 and A-Z, p or P printable ASCII from 32 to 126. A number is taken as text (1 is the default).
+  - A NULL length is ORA-06502 "PL/SQL: value or conversion error" inside SYS.DBMS_RANDOM at line 211, with the line of the call and the Help line after it; a text length which is no number is ORA-06502 "character to number conversion error" at the call.
+- **SEED** has two overloads, a number and a text of at most 2000 bytes. The same seed gives the same sequence; `SEED(1.5)` is `SEED(2)` (rounded); a text seeds by its characters. A text longer than 2000 bytes is ORA-06502 "character string buffer too small" inside SYS.DBMS_RANDOM at line 26. `INITIALIZE(n)` seeds and gives the same sequence as `SEED(n)`; `TERMINATE` leaves a generator which initializes itself again on the next call.
+- **Compilation errors**, each with "Statement ignored" at the call: PLS-00306 at the name for a wrong number or type of arguments (VALUE with one argument, NORMAL(1), RANDOM(1), STRING(TRUE, 2), SEED(TRUE), TERMINATE(1)); PLS-00307 at the name for `SEED(NULL)`, which both overloads take; PLS-00222 at the name for SEED called as a function; PLS-00302 at the component for a name DBMS_RANDOM does not have. Called as a statement, VALUE is PLS-00306 and NORMAL, RANDOM and STRING are PLS-00221 with their name. Without parentheses in an expression, VALUE, NORMAL and RANDOM are their value, STRING is PLS-00306 at STRING, and SEED is PLS-00306 at SEED.
+- **Not done yet, and refused:** UTL_RAW and DBMS_LOB (their values are RAW and LOB types, which a block does not have yet; DBMS_LOB also needs the database), and the other packages.
 
 ## PL/SQL: records and collections on Oracle Database Free 23.26
 

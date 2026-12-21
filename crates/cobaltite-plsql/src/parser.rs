@@ -19,7 +19,6 @@ const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null r
 
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
-    ("RETURN", "the RETURN statement"),
     ("PIPE", "the PIPE ROW statement"),
     ("OPEN", "the OPEN statement"),
     ("FETCH", "the FETCH statement"),
@@ -46,8 +45,6 @@ const SQL_STATEMENTS: &[(&str, SqlKind)] = &[
 const LATER_DECLARATIONS: &[(&str, &str)] = &[
     ("SUBTYPE", "subtypes"),
     ("CURSOR", "cursors"),
-    ("PROCEDURE", "procedures"),
-    ("FUNCTION", "functions"),
 ];
 
 struct Parser<'v> {
@@ -169,12 +166,7 @@ impl<'v> Parser<'v> {
     /// plsql_block: labels, the declare section and the body.
     fn block(&mut self, labels: Vec<Name>) -> Parsed<Block> {
         let at = self.peek().at;
-        let mut declarations = Vec::new();
-        if self.eat_word("DECLARE") {
-            while !self.is_word("BEGIN") {
-                declarations.push(self.declaration()?);
-            }
-        }
+        let declarations = if self.eat_word("DECLARE") { self.declarations()? } else { Vec::new() };
         self.word("BEGIN")?;
         let body = self.statements(&["EXCEPTION", "END"])?;
         let mut handlers = Vec::new();
@@ -240,6 +232,108 @@ impl<'v> Parser<'v> {
             }
             out.push(self.statement()?);
         }
+    }
+
+    /// The declarations of a DECLARE section, or of a subprogram, until BEGIN: the items
+    /// (variables, types, exceptions and pragmas) first, and the subprograms after them (measured:
+    /// a variable, a type or an exception after a subprogram is PLS-00103, which expects "begin
+    /// function pragma procedure").
+    fn declarations(&mut self) -> Parsed<Vec<Declaration>> {
+        let mut out = Vec::new();
+        let mut subprogram = false;
+        while !self.is_word("BEGIN") {
+            let is_subprogram = self.is_word("PROCEDURE") || self.is_word("FUNCTION");
+            if !is_subprogram && subprogram && !self.is_word("PRAGMA") {
+                return self.unexpected("begin function pragma procedure");
+            }
+            if is_subprogram {
+                subprogram = true;
+                out.push(Declaration::Subprogram(self.subprogram()?));
+            } else {
+                out.push(self.declaration()?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// PROCEDURE or FUNCTION (LR 23, ch. 8, "Subprogram Declaration"; "Forward Declaration",
+    /// "Subprogram Body"): its parameters with their modes, IN, OUT and IN OUT, its RETURN type for
+    /// a FUNCTION, and its body after IS or AS, whose END may name it again (PLS-00113).
+    fn subprogram(&mut self) -> Parsed<Subprogram> {
+        let at = self.peek().at;
+        let kind = if self.eat_word("PROCEDURE") {
+            SubprogramKind::Procedure
+        } else if self.eat_word("FUNCTION") {
+            SubprogramKind::Function
+        } else {
+            return self.unexpected("function procedure");
+        };
+        let name = self.name()?;
+        let mut parameters = Vec::new();
+        if self.eat_symbol("(") && !self.eat_symbol(")") {
+            loop {
+                let pat = self.peek().at;
+                let pname = self.name()?;
+                let mode = if self.eat_word("IN") {
+                    if self.eat_word("OUT") {
+                        ParameterMode::InOut
+                    } else {
+                        ParameterMode::In
+                    }
+                } else if self.eat_word("OUT") {
+                    ParameterMode::Out
+                } else {
+                    ParameterMode::In
+                };
+                if self.is_word("NOCOPY") {
+                    return self.not_yet("NOCOPY parameters");
+                }
+                let data_type = self.data_type()?;
+                let value = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
+                parameters.push(Parameter { name: pname, mode, data_type, value, at: pat });
+                if !self.eat_symbol(",") {
+                    break;
+                }
+            }
+            self.symbol(")")?;
+        }
+        let return_type = if kind == SubprogramKind::Function {
+            self.word("RETURN")?;
+            Some(self.data_type()?)
+        } else {
+            None
+        };
+        if self.eat_symbol(";") {
+            return Ok(Subprogram { kind, name, parameters, return_type, declarations: Vec::new(), body: Vec::new(), handlers: Vec::new(), at, forward: true, stored: false, package: None });
+        }
+        if !(self.eat_word("IS") || self.eat_word("AS")) {
+            return self.not_yet("this form of subprogram declaration");
+        }
+        let declarations = self.declarations()?;
+        self.word("BEGIN")?;
+        let body = self.statements(&["EXCEPTION", "END"])?;
+        let mut handlers = Vec::new();
+        if self.eat_word("EXCEPTION") {
+            if !self.is_word("WHEN") {
+                return self.not_yet("an EXCEPTION part without a handler, whose error was not measured");
+            }
+            while self.is_word("WHEN") {
+                handlers.push(self.handler()?);
+            }
+        }
+        self.word("END")?;
+        if self.is_name() {
+            let end = self.name()?;
+            if end.text != name.text {
+                return Err(Unparsed::Syntax {
+                    at: end.at,
+                    pls: 113,
+                    message: format!("END identifier '{}' must match '{}' at line {}, column {}", end.text, name.text, name.at.line, name.at.column),
+                });
+            }
+        }
+        self.symbol(";")?;
+        Ok(Subprogram { kind, name, parameters, return_type, declarations, body, handlers, at, forward: false, stored: false, package: None })
     }
 
     fn declaration(&mut self) -> Parsed<Declaration> {
@@ -523,7 +617,7 @@ impl<'v> Parser<'v> {
         // Types of more than one word: DOUBLE PRECISION, LONG RAW, TIMESTAMP WITH TIME ZONE,
         // INTERVAL ... TO ..., CHARACTER VARYING and the others of appendix E.
         // INDEX BY follows the type of the elements of an associative array.
-        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX"].contains(&w.as_str())) {
+        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX", "IN", "IS", "AS"].contains(&w.as_str())) {
             return self.not_yet("data types of more than one word");
         }
         Ok(DataType { name, sizes, semantics, attribute: None, at })
@@ -631,6 +725,11 @@ impl<'v> Parser<'v> {
                 self.bump();
                 StatementKind::Raise(if self.is_symbol(";") { None } else { Some(self.dotted()?) })
             }
+            Kind::Word(w) if w == "RETURN" => {
+                self.bump();
+                let value = if self.is_symbol(";") { None } else { Some(self.expression()?) };
+                StatementKind::Return(value)
+            }
             // LOCK is LOCK TABLE and SET is SET TRANSACTION; other statements which begin with
             // these words are no SQL (LR 23, ch. 7, "LOCK TABLE Statement", "SET TRANSACTION
             // Statement").
@@ -725,34 +824,85 @@ impl<'v> Parser<'v> {
         Ok(body)
     }
 
-    /// FOR index IN [REVERSE] low .. high LOOP ... END LOOP. The iteration controls which 21c
-    /// added (LR 23, "FOR LOOP Statement": BY, WHEN, WHILE, REPEAT, several controls, collections,
-    /// a type of the iterand) and the cursor FOR loop are not done yet.
+    /// FOR iterator LOOP ... END LOOP (LR 23, ch. 5, "FOR LOOP Statement"; ch. 14, "Iterator"):
+    /// FOR iterand [, iterand]... IN [REVERSE] control [BY step] [WHILE pred] [WHEN pred], ...
+    /// The cursor FOR loop, such as `FOR r IN (SELECT ...)`, is not done yet.
     fn for_statement(&mut self) -> Parsed<StatementKind> {
         self.word("FOR")?;
-        let index = self.name()?;
-        if !self.is_word("IN") {
-            return self.not_yet("the iteration controls of 21c in a FOR loop: a type of the iterand, MUTABLE and IMMUTABLE");
+        let mut iterands = Vec::new();
+        loop {
+            let name = self.name()?;
+            let mutable = if self.eat_word("MUTABLE") {
+                Some(true)
+            } else if self.eat_word("IMMUTABLE") {
+                Some(false)
+            } else {
+                None
+            };
+            let data_type = if !self.is_word("IN") && !self.is_symbol(",") { Some(self.data_type()?) } else { None };
+            iterands.push(Iterand { name, mutable, data_type });
+            if !self.eat_symbol(",") {
+                break;
+            }
         }
         self.word("IN")?;
-        if ["VALUES", "INDICES", "PAIRS", "REPEAT"].iter().any(|w| self.is_word(w)) {
-            return self.not_yet("the iteration controls of 21c in a FOR loop: VALUES OF, INDICES OF, PAIRS OF and REPEAT");
-        }
-        let reverse = self.eat_word("REVERSE");
-        if self.is_symbol("(") || self.is_word("SELECT") {
+        // A query in parentheses, `(SELECT ...)`, is the cursor FOR loop, which is not done yet;
+        // `(1)` is a single expression control (measured on Oracle Database Free 23.26.4).
+        if self.is_word("SELECT") || self.is_symbol("(") && matches!(self.peek_at(1), Kind::Word(w) if w == "SELECT") {
             return self.not_yet("the cursor FOR loop");
         }
-        let low = self.expression()?;
-        if !self.is_symbol("..") {
-            return self.not_yet("the cursor FOR loop, and the iteration controls of 21c in a FOR loop");
+        let mut controls = Vec::new();
+        loop {
+            controls.push(self.iteration_control()?);
+            if !self.eat_symbol(",") {
+                break;
+            }
         }
-        self.symbol("..")?;
-        let high = self.expression()?;
         if !self.is_word("LOOP") {
-            return self.not_yet("the iteration controls of 21c in a FOR loop: BY, WHEN, WHILE and several controls");
+            // Measured: a WHILE after a WHEN (the stopping predicate comes first) is PLS-00103
+            // at the WHILE, with the list which Oracle gives after an expression.
+            if self.is_word("WHILE") {
+                let t = self.peek().clone();
+                let message = "Encountered the symbol \"WHILE\" when expecting one of the following:\n\n   , * & - + / at loop mod remainder rem <an exponent (**)> and\n   or || multiset <=> <-> <#>\nThe symbol \", was inserted before \"WHILE\" to continue.".into();
+                return Err(Unparsed::Syntax { at: t.at, pls: 103, message });
+            }
+            return self.unexpected("loop");
         }
         let body = self.loop_body()?;
-        Ok(StatementKind::For { index, reverse, low, high, body })
+        Ok(StatementKind::For { iterands, controls, body })
+    }
+
+    /// One qual_iteration_ctl of the Iterator of LR 23, ch. 14: [REVERSE] iteration_control
+    /// [WHILE boolean_expression] [WHEN boolean_expression]. The stopping predicate WHILE comes
+    /// before the skipping predicate WHEN (measured: PLS-00103 at a WHEN before a WHILE).
+    fn iteration_control(&mut self) -> Parsed<IterationControl> {
+        let of = |p: &Self, w: &str| p.is_word(w) && matches!(p.peek_at(1), Kind::Word(x) if x == "OF");
+        let reverse = self.eat_word("REVERSE");
+        let at = self.peek().at;
+        let kind = if of(self, "VALUES") || of(self, "INDICES") || of(self, "PAIRS") {
+            let Kind::Word(w) = self.bump().kind else { unreachable!() };
+            self.word("OF")?;
+            let e = self.expression()?;
+            match w.as_str() {
+                "VALUES" => IterationKind::ValuesOf(e),
+                "INDICES" => IterationKind::IndicesOf(e),
+                _ => IterationKind::PairsOf(e),
+            }
+        } else if self.eat_word("REPEAT") {
+            IterationKind::Single { repeat: true, expr: self.expression()? }
+        } else {
+            let low = self.expression()?;
+            if self.eat_symbol("..") {
+                let high = self.expression()?;
+                let step = if self.eat_word("BY") { Some(self.expression()?) } else { None };
+                IterationKind::Stepped { low, high, step }
+            } else {
+                IterationKind::Single { repeat: false, expr: low }
+            }
+        };
+        let stopping = if self.eat_word("WHILE") { Some(self.expression()?) } else { None };
+        let skipping = if self.eat_word("WHEN") { Some(self.expression()?) } else { None };
+        Ok(IterationControl { reverse, at, kind, stopping, skipping })
     }
 
     /// FORALL index IN bounds [SAVE EXCEPTIONS] dml_statement (LR 23, ch. 14, "FORALL
@@ -1253,6 +1403,85 @@ pub(crate) fn parse_expression(tokens: &[Token], reserved: &[&str]) -> Option<Ex
     (p.at == tokens.len()).then_some(e)
 }
 
+/// CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PROCEDURE or FUNCTION (LR 23, ch. 15,
+/// "CREATE PROCEDURE Statement", "CREATE FUNCTION Statement"), with its body. Packages come
+/// later.
+pub fn parse_create(text: &str, reserved: &[&str]) -> Result<Create, Unparsed> {
+    let tokens = tokens(text).map_err(|u| Unparsed::Syntax { at: u.at, pls: u.pls, message: u.message })?;
+    let mut p = Parser { tokens, at: 0, reserved };
+    p.word("CREATE")?;
+    let mut replace = false;
+    if p.eat_word("OR") {
+        p.word("REPLACE")?;
+        replace = true;
+    }
+    if !p.eat_word("EDITIONABLE") {
+        p.eat_word("NONEDITIONABLE");
+    }
+    if p.eat_word("PACKAGE") {
+        let at = p.tokens[p.at.saturating_sub(1)].at;
+        let body = p.eat_word("BODY");
+        let name = p.name()?;
+        if p.is_word("AUTHID") {
+            return p.not_yet("AUTHID of a package");
+        }
+        if !(p.eat_word("IS") || p.eat_word("AS")) {
+            return p.not_yet("this form of package declaration");
+        }
+        let declarations = p.package_declarations()?;
+        p.word("END")?;
+        if p.is_name() {
+            let end = p.name()?;
+            if end.text != name.text {
+                return Err(Unparsed::Syntax {
+                    at: end.at,
+                    pls: 113,
+                    message: format!("END identifier '{}' must match '{}' at line {}, column {}", end.text, name.text, name.at.line, name.at.column),
+                });
+            }
+        }
+        p.symbol(";")?;
+        if p.peek().kind != Kind::End {
+            return p.unexpected("end-of-file");
+        }
+        return Ok(Create::Package(CreatePackage { replace, body, name, declarations, at }));
+    }
+    if !(p.is_word("PROCEDURE") || p.is_word("FUNCTION")) {
+        return p.not_yet("this statement of CREATE");
+    }
+    let mut sub = p.subprogram()?;
+    if sub.forward {
+        return p.not_yet("a CREATE PROCEDURE or FUNCTION without a body");
+    }
+    sub.stored = true;
+    if p.peek().kind != Kind::End {
+        return p.unexpected("end-of-file");
+    }
+    Ok(Create::Subprogram(CreateSubprogram { replace, subprogram: sub }))
+}
+
+impl Parser<'_> {
+/// The declarations of a package, until END: the items first and the subprograms after them, as
+/// of a block.
+fn package_declarations(&mut self) -> Parsed<Vec<Declaration>> {
+    let mut out = Vec::new();
+    let mut subprogram = false;
+    while !self.is_word("END") {
+        let is_subprogram = self.is_word("PROCEDURE") || self.is_word("FUNCTION");
+        if !is_subprogram && subprogram && !self.is_word("PRAGMA") {
+            return self.unexpected("begin function pragma procedure");
+        }
+        if is_subprogram {
+            subprogram = true;
+            out.push(Declaration::Subprogram(self.subprogram()?));
+        } else {
+            out.push(self.declaration()?);
+        }
+    }
+    Ok(out)
+}
+}
+
 pub fn parse(text: &str, reserved: &[&str]) -> Result<Block, Unparsed> {
     let tokens = tokens(text).map_err(|u| Unparsed::Syntax { at: u.at, pls: u.pls, message: u.message })?;
     let mut p = Parser { tokens, at: 0, reserved };
@@ -1354,8 +1583,6 @@ mod tests {
     #[test]
     fn later_units_are_refused() {
         for t in [
-            "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;",
-            "BEGIN FOR i IN VALUES OF v LOOP NULL; END LOOP; END;",
             "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
             "DECLARE TYPE t IS REF CURSOR; BEGIN NULL; END;",
             "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
@@ -1364,6 +1591,44 @@ mod tests {
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }
+    }
+
+    /// The iterator of LR 23, ch. 14: iterands with MUTABLE, IMMUTABLE and a type; the stepped
+    /// range with BY; a single expression and REPEAT; VALUES OF, INDICES OF and PAIRS OF; several
+    /// controls; the stopping predicate WHILE and the skipping predicate WHEN.
+    #[test]
+    fn for_iterators() {
+        let b = block(
+            "BEGIN \
+             FOR i IN 1..9 BY 2, REVERSE 9..1 WHILE i > 3 WHEN i <> 5 LOOP NULL; END LOOP; \
+             FOR i MUTABLE PLS_INTEGER, j IMMUTABLE IN PAIRS OF v LOOP NULL; END LOOP; \
+             FOR i NUMBER(5,1) IN 1.0 .. 3.0 LOOP NULL; END LOOP; \
+             FOR i IN 1, REPEAT i * 2 WHILE i < 100 LOOP NULL; END LOOP; \
+             FOR i IN REVERSE VALUES OF v, INDICES OF v LOOP NULL; END LOOP; \
+             END;",
+        );
+        let StatementKind::For { iterands, controls, .. } = &b.body[0].kind else { panic!("{:?}", b.body[0].kind) };
+        assert_eq!(iterands.len(), 1);
+        assert_eq!(iterands[0].data_type, None);
+        assert_eq!(controls.len(), 2);
+        assert!(matches!(&controls[0].kind, IterationKind::Stepped { step: Some(_), .. }) && !controls[0].reverse);
+        assert!(controls[0].stopping.is_none() && controls[0].skipping.is_none());
+        assert!(controls[1].reverse && controls[1].stopping.is_some() && controls[1].skipping.is_some());
+        let StatementKind::For { iterands, controls, .. } = &b.body[1].kind else { panic!() };
+        assert_eq!(iterands.len(), 2);
+        assert_eq!(iterands[0].mutable, Some(true));
+        assert!(iterands[0].data_type.is_some());
+        assert_eq!(iterands[1].mutable, Some(false));
+        assert!(iterands[1].data_type.is_none());
+        assert!(matches!(controls[0].kind, IterationKind::PairsOf(_)));
+        let StatementKind::For { iterands, .. } = &b.body[2].kind else { panic!() };
+        assert!(iterands[0].data_type.as_ref().is_some_and(|t| t.sizes.len() == 2));
+        let StatementKind::For { controls, .. } = &b.body[3].kind else { panic!() };
+        assert!(matches!(controls[0].kind, IterationKind::Single { repeat: false, .. }));
+        assert!(matches!(controls[1].kind, IterationKind::Single { repeat: true, .. }) && controls[1].stopping.is_some());
+        let StatementKind::For { controls, .. } = &b.body[4].kind else { panic!() };
+        assert!(controls[0].reverse && matches!(controls[0].kind, IterationKind::ValuesOf(_)));
+        assert!(!controls[1].reverse && matches!(controls[1].kind, IterationKind::IndicesOf(_)));
     }
 
     /// Static SQL (LR 23, 7.1.1): the tokens up to the semicolon at depth 0, INTO and its

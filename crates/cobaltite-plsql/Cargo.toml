@@ -8,3 +8,4 @@ description = "An interpreter of the blocks of PL/SQL of Pro*COBOL, by the PL/SQ
 [dependencies]
 cobaltite-plsql-base = { path = "../cobaltite-plsql-base" }
 toml_edit = "0.25"
+regex = "1"

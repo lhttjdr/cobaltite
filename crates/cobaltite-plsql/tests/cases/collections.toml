@@ -530,3 +530,234 @@ manual = "LR 23, ch. 6, Collection Comparisons: = and <> of a nested table and N
 block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN IF a = NULL THEN :1 := 'eq'; END IF; END;"
 binds = [{ type = "text" }]
 refused = "of a collection and NULL"
+
+[[case]]
+name = "FOR VALUES OF, INDICES OF and PAIRS OF an associative array, in order and reversed"
+manual = "LR 23, ch. 5, Collection Iteration Controls, Example 5-22; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(3 => 10, 1 => 11, 100 => 34); BEGIN FOR x IN VALUES OF v LOOP :1 := :1 || x || ','; END LOOP; FOR x IN REVERSE VALUES OF v LOOP :2 := :2 || x || ','; END LOOP; FOR x IN INDICES OF v LOOP :3 := :3 || x || ','; END LOOP; FOR x IN REVERSE INDICES OF v LOOP :4 := :4 || x || ','; END LOOP; FOR x, y IN PAIRS OF v LOOP :5 := :5 || x || '=>' || y || ','; END LOOP; FOR x, y IN REVERSE PAIRS OF v LOOP :6 := :6 || x || '=>' || y || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "11,10,34," }, { value = "34,10,11," }, { value = "1,3,100," }, { value = "100,3,1," }, { value = "1=>11,3=>10,100=>34," }, { value = "100=>34,3=>10,1=>11," }]
+
+[[case]]
+name = "FOR VALUES OF, INDICES OF and PAIRS OF a text associative array, in binary order of the keys"
+manual = "LR 23, ch. 6, Associative Arrays; measured: 'C' < 'a' < 'b' in binary order"
+block = "DECLARE TYPE t_txt IS TABLE OF VARCHAR2(10) INDEX BY VARCHAR2(10); s t_txt := t_txt('b' => 'B', 'a' => 'A', 'C' => 'C'); BEGIN FOR x IN VALUES OF s LOOP :1 := :1 || x || ','; END LOOP; FOR x IN INDICES OF s LOOP :2 := :2 || x || ','; END LOOP; FOR x, y IN PAIRS OF s LOOP :3 := :3 || x || '=>' || y || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "C,A,B," }, { value = "C,a,b," }, { value = "C=>C,a=>A,b=>B," }]
+
+[[case]]
+name = "FOR VALUES OF and INDICES OF a nested table and a varray"
+manual = "LR 23, ch. 5, Collection Iteration Controls; measured"
+block = "DECLARE TYPE t_nt IS TABLE OF NUMBER; TYPE t_va IS VARRAY(3) OF NUMBER; n t_nt := t_nt(5, 6, 7); a t_va := t_va(8, 9); BEGIN FOR x IN VALUES OF n LOOP :1 := :1 || x || ','; END LOOP; FOR x IN INDICES OF n LOOP :2 := :2 || x || ','; END LOOP; FOR x IN VALUES OF a LOOP :3 := :3 || x || ','; END LOOP; FOR x IN INDICES OF a LOOP :4 := :4 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "5,6,7," }, { value = "1,2,3," }, { value = "8,9," }, { value = "1,2," }]
+
+[[case]]
+name = "FOR: a collection control with WHILE and WHEN"
+manual = "LR 23, ch. 14, Iterator, pred_clause_seq; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(3 => 10, 1 => 11, 100 => 34); BEGIN FOR x IN VALUES OF v WHILE x > 5 WHEN x < 100 LOOP :1 := :1 || 'w' || x || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "w11,w10,w34," }]
+
+[[case]]
+name = "FOR: a null nested table and an empty associative array have no values"
+manual = "LR 23, ch. 5, Collection Iteration Controls: a null collection is treated as if it were defined and empty; measured"
+block = "DECLARE TYPE t_nt IS TABLE OF NUMBER; TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; n t_nt; v t_int; BEGIN FOR x IN VALUES OF n LOOP :1 := 'x'; END LOOP; FOR x IN INDICES OF v LOOP :2 := 'x'; END LOOP; FOR x, y IN PAIRS OF n LOOP :3 := 'x'; END LOOP; :4 := 'end'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{}, {}, {}, { value = "end" }]
+
+[[case]]
+name = "FOR VALUES OF: an element added in the loop body is seen, and one deleted is not"
+manual = "LR 23, ch. 5, Collection Iteration Controls: the manual leaves changes to the collection unspecified; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11, 2 => 22, 3 => 33); BEGIN FOR x IN VALUES OF v LOOP :1 := :1 || x || ','; v(4) := 44; v.DELETE(2); END LOOP; v := t_int(0 => 10, 5 => 50); FOR x IN VALUES OF v LOOP :2 := :2 || x || ','; v(-1) := -10; v(2) := 20; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "11,33,44," }, { value = "10,20,50," }]
+
+[[case]]
+name = "FOR INDICES OF: the collection is read at each step"
+manual = "LR 23, ch. 5, Collection Iteration Controls; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11, 2 => 22, 3 => 33); BEGIN FOR x IN INDICES OF v LOOP :1 := :1 || x || ','; v(4) := 44; v.DELETE(2); END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1,3,4," }]
+
+[[case]]
+name = "FOR REVERSE VALUES OF: an element added after the current one is seen"
+manual = "LR 23, ch. 5, Collection Iteration Controls; measured on Oracle Database Free 23.26.4"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11, 3 => 33); BEGIN FOR x IN REVERSE VALUES OF v LOOP :1 := :1 || x || ','; v(2) := 22; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "33,22,11," }]
+
+[[case]]
+name = "FOR VALUES OF: a MUTABLE iterand does not change the values of the sequence"
+manual = "LR 23, ch. 5, Iterand Mutability: any modification to the iterand for values of iteration control will not affect the sequence; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11, 2 => 22); BEGIN FOR x MUTABLE IN VALUES OF v LOOP x := x + 100; :1 := :1 || x || ','; END LOOP; FOR x, y MUTABLE IN PAIRS OF v LOOP y := y + 100; :2 := :2 || x || '=>' || y || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "111,122," }, { value = "1=>111,2=>122," }]
+
+[[case]]
+name = "FOR VALUES OF: an explicit type of the iterand converts the values"
+manual = "LR 23, ch. 14, Iterator, constrained_type; measured"
+block = "DECLARE TYPE t_num IS TABLE OF NUMBER(5,2) INDEX BY PLS_INTEGER; v t_num := t_num(1 => 1.5); BEGIN FOR x NUMBER(4,1) IN VALUES OF v LOOP :1 := :1 || x || ','; END LOOP; FOR x PLS_INTEGER IN VALUES OF v LOOP :2 := :2 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "1.5," }, { value = "2," }]
+
+[[case]]
+name = "FOR VALUES OF: an explicit text iterand takes the values as text"
+manual = "LR 23, ch. 14, Iterator, constrained_type; measured: VARCHAR2(10) of an element 11 is '11'"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11, 2 => 22); BEGIN FOR x VARCHAR2(10) IN VALUES OF v LOOP :1 := :1 || x || '&' || LENGTH(x) || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "11&2,22&2," }]
+
+[[case]]
+name = "FOR VALUES OF: a value beyond the explicit type of the iterand is ORA-06502"
+manual = "LR 23, ch. 14, Iterator, constrained_type; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 123); BEGIN FOR x NUMBER(2) IN VALUES OF v LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a collection control followed by a stepped control, the iterand keeps its value"
+manual = "LR 23, ch. 5, Multiple Iteration Controls; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11, 2 => 22); BEGIN FOR x IN VALUES OF v, x..x+2 LOOP :1 := :1 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "11,22,22,23,24," }]
+
+[[case]]
+name = "FOR: the implicit type of VALUES OF is the element type, even when the collection is empty"
+manual = "LR 23, ch. 14, Iterator, Table 14-1; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int; BEGIN FOR x IN VALUES OF v, 1..2 LOOP :1 := :1 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1,2," }]
+
+[[case]]
+name = "FOR PAIRS OF with one iterand is PLS-00855"
+manual = "LR 23, ch. 14, Iterator, pairs_of_control: pairs of iteration controls require two iterands; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x IN PAIRS OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 108:", "PLS-00855: Only one iterand specified for a PAIRS OF iteration control.", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR INDICES OF with two iterands is PLS-00856"
+manual = "LR 23, ch. 14, Iterator, pairs_of_control; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x, y IN INDICES OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 111:", "PLS-00856: Two iterands specified for a non PAIRS OF iteration control.", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR PAIRS OF: a MUTABLE index iterand is PLS-00854"
+manual = "LR 23, ch. 14, Iterator, pairs_of_control: the index iterand cannot be mutable; measured: at the iterand"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x MUTABLE, y IN PAIRS OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 103:", "PLS-00854: MUTABLE is not allowed for the PAIRS OF index iterand.", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR INDICES OF: a MUTABLE iterand is PLS-00861"
+manual = "LR 23, ch. 14, Iterator, indices_of_control: the iterand cannot be mutable; measured: at line 0, column 0"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x MUTABLE IN INDICES OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 0, column 0:", "PLS-00861: MUTABLE is not allowed for the iterand when INDICES OF iteration control is used.", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF: an expression which is no collection is PLS-00860"
+manual = "LR 23, ch. 14, Iterator, values_of_control; measured: at line 0, column 0"
+block = "DECLARE n NUMBER := 5; BEGIN FOR x IN VALUES OF n LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 0, column 0:", "PLS-00860: The expression used in a VALUES OF, PAIRS OF, or INDICES OF iteration control does not have a collection type.", "ORA-06550: line 1, column 30:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF: a record is no collection, which is PLS-00860"
+manual = "LR 23, ch. 14, Iterator, values_of_control; measured: at line 0, column 0"
+block = "DECLARE TYPE r IS RECORD (a NUMBER); rv r; BEGIN FOR x IN VALUES OF rv LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 0, column 0:", "PLS-00860: The expression used in a VALUES OF, PAIRS OF, or INDICES OF iteration control does not have a collection type.", "ORA-06550: line 1, column 50:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF: an explicit type of the iterand which cannot take the element type is PLS-00862"
+manual = "LR 23, ch. 14, Iterator, values_of_control: the element type must be assignment compatible with the iterand; measured: at VALUES"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x DATE IN VALUES OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 113:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF: a BOOLEAN iterand is PLS-00862"
+manual = "LR 23, ch. 14, Iterator, values_of_control; measured: at VALUES"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x BOOLEAN IN VALUES OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 116:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: a text iterand from VALUES OF with a stepped control is PLS-00863"
+manual = "LR 23, ch. 14, Iterator, stepped_control; measured: the implicit type is that of the first control, at the iterand"
+block = "DECLARE TYPE t_txt IS TABLE OF VARCHAR2(10) INDEX BY PLS_INTEGER; v t_txt := t_txt(1 => 'a'); BEGIN FOR x IN VALUES OF v, 1..2 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 105:", "PLS-00863: The iterand must have a numeric type.", "ORA-06550: line 1, column 101:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF: the iterand in its own collection expression is PLS-00364"
+manual = "LR 23, ch. 5, FOR LOOP Iterand: the iterand is accessible in the list of iteration controls; measured"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR v IN VALUES OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 118:", "PLS-00364: loop index variable 'V' use is invalid", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF: an explicit type which is no collection for the iterand in its own expression is PLS-00860"
+manual = "LR 23, ch. 14, Iterator, values_of_control; measured: the iterand is in scope with its explicit type, which is no collection"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR v PLS_INTEGER IN VALUES OF v LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 0, column 0:", "PLS-00860: The expression used in a VALUES OF, PAIRS OF, or INDICES OF iteration control does not have a collection type.", "ORA-06550: line 1, column 99:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF: an immutable iterand may not be assigned"
+manual = "LR 23, ch. 5, Iterand Mutability: otherwise the iterand is immutable; measured: PLS-00363"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x IN VALUES OF v LOOP x := 5; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 125:", "PLS-00363: expression 'X' cannot be used as an assignment target", "ORA-06550: line 1, column 125:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR PAIRS OF: the index iterand is immutable and the value iterand too by default"
+manual = "LR 23, ch. 5, Iterand Mutability; measured: PLS-00363 of the index iterand"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x, y IN PAIRS OF v LOOP x := 5; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 127:", "PLS-00363: expression 'X' cannot be used as an assignment target", "ORA-06550: line 1, column 127:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR PAIRS OF: the value iterand is immutable by default"
+manual = "LR 23, ch. 5, Iterand Mutability; measured: PLS-00363 of the value iterand"
+block = "DECLARE TYPE t_int IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; v t_int := t_int(1 => 11); BEGIN FOR x, y IN PAIRS OF v LOOP y := 5; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 127:", "PLS-00363: expression 'Y' cannot be used as an assignment target", "ORA-06550: line 1, column 127:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR VALUES OF and PAIRS OF a collection of records"
+manual = "LR 23, ch. 6, RECORD Types; LR 23, ch. 5, Collection Iteration Controls; measured"
+block = "DECLARE TYPE r IS RECORD (a PLS_INTEGER, b VARCHAR2(5)); TYPE t IS TABLE OF r INDEX BY PLS_INTEGER; v t; BEGIN v(2).a := 20; v(2).b := 'x'; v(1).a := 10; v(1).b := 'y'; FOR x IN VALUES OF v LOOP :1 := :1 || x.a || x.b || ','; END LOOP; FOR k, x IN PAIRS OF v LOOP :2 := :2 || k || ':' || x.a || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "10y,20x," }, { value = "1:10,2:20," }]
+
+[[case]]
+name = "FOR REVERSE VALUES OF a nested table of records, and INDICES OF a varray of records"
+manual = "LR 23, ch. 5, Collection Iteration Controls; measured"
+block = "DECLARE TYPE r IS RECORD (a PLS_INTEGER); TYPE tn IS TABLE OF r; TYPE tv IS VARRAY(2) OF r; n tn := tn(r(1), r(2)); v tv := tv(r(3), r(4)); BEGIN FOR x IN REVERSE VALUES OF n LOOP :1 := :1 || x.a || ','; END LOOP; FOR x IN INDICES OF v LOOP :2 := :2 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "2,1," }, { value = "1,2," }]
+
+[[case]]
+name = "FOR VALUES OF a collection which is a field of a record"
+manual = "LR 23, ch. 6, RECORD Types; LR 23, ch. 5, Collection Iteration Controls; measured"
+block = "DECLARE TYPE t IS TABLE OF PLS_INTEGER; TYPE r IS RECORD (v t); rr r; BEGIN rr.v := t(4, 5); FOR x IN VALUES OF rr.v LOOP :1 := :1 || x || ','; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "4,5," }]
+
+[[case]]
+name = "FOR REPEAT without a stopping predicate ends with EXIT"
+manual = "LR 23, ch. 5, Single Expression Iteration Controls; measured"
+block = "BEGIN FOR i IN REPEAT 1 LOOP :1 := :1 || 'once'; EXIT; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "once" }]
+
+[[case]]
+name = "FOR VALUES OF: an undeclared collection is PLS-00201 at its name"
+manual = "LR 23, ch. 14, Iterator, values_of_control; measured"
+block = "BEGIN FOR x IN VALUES OF nope LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 26:", "PLS-00201: identifier 'NOPE' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
