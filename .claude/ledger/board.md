@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 27/42 merged, 2 active, 3 blocked | 72% of 89.2 h | 18.4 | 24.6 h | see 进度 | 0 without estimate |
+| High priority | 27/42 merged, 2 active, 5 blocked | 73% of 89.2 h | 18.6 | 24.0 h | see 进度 | 0 without estimate |
 | Medium priority | 2/24 merged, 0 active, 2 blocked | 14% of 21 h | 1.1 | 18.0 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -16,16 +16,16 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0164](tasks/T0164-level-control-skips-reaches.md) | graph --level control skips computing REACHES (no format change) | runtime-engineer | high | running | 0% | T0145 |
+| [T0164](tasks/T0164-level-control-skips-reaches.md) | graph --level control skips computing REACHES (no format change) | runtime-engineer | high | review | 100% | T0145 |
 | [T0123](tasks/T0123-procobol-format-ireclen.md) | Pro*COBOL FORMAT and IRECLEN as decided; COMP5 refused | procobol-engineer | high | ready-to-merge | 100% | T0069 |
 | [T0036](tasks/T0036-mf-syntax-coverage-cells.md) | MF: Syntax ✔ from the coverage of the diagram specs | grammar-engineer | high | blocked | 100% | T0037 |
 | [T0068](tasks/T0068-tsql.md) | T-SQL: an interpreter for the procedures COBOL calls through OpenESQL | manual-researcher | high | blocked | 100% | T0063 |
-| [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | blocked back | 25% | T0036 |
+| [T0102](tasks/T0102-mf-2x-lr-families.md) | MF 2.1–2.3: 55 Language Reference families without 2.x versions; re-check 80 before: lines; read lrpdf605/307/607, lrfrnt01 | grammar-engineer | high | blocked | 25% | T0036 |
 | [T0119](tasks/T0119-cics-translator-options.md) | CICS translator options as directives: CBL XOPTS(...) and CICSECM(...) | runtime-engineer | high | blocked | 100% |  |
-| [T0157](tasks/T0157-euc-kana-count-bytes.md) | EUC half-width katakana counts bytes (drop the T0123 refusal; check the MF fixed-format reader) | procobol-engineer | high | blocked back | 25% | T0123, T0154 |
+| [T0157](tasks/T0157-euc-kana-count-bytes.md) | EUC half-width katakana counts bytes (drop the T0123 refusal; check the MF fixed-format reader) | procobol-engineer | high | blocked | 25% | T0123, T0154 |
 | [T0103](tasks/T0103-mf-2x-partial-open.md) | MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks) | grammar-engineer | high | planned | 0% | T0102 |
 | [T0120](tasks/T0120-cics-dli-ebcdic.md) | CICS and DL/I under CHARSET\"EBCDIC\" (set by DIALECT\"ENTCOBOL\"): check EBCDIC support, then lift or keep the refusal | runtime-engineer | high | planned | 0% | T0119 |
-| [T0122](tasks/T0122-cobsql-implementation.md) | MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests | procobol-engineer | high | planned back | 5% | T0070, T0123 |
+| [T0122](tasks/T0122-cobsql-implementation.md) | MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests | procobol-engineer | high | planned | 5% | T0070, T0123 |
 | [T0158](tasks/T0158-lsp-program-of.md) | LSP: index::program_of walks parents instead of searching the tree (quadratic) | runtime-engineer | high | planned | 0% | T0148 |
 | [T0162](tasks/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | planned | 0% | T0122 |
 | [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | planned | 0% | T0162 |
@@ -122,10 +122,10 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | running | 100% | T0131 |
 | [T0148](tasks/T0148-lsp-edit-latency.md) | LSP: latency per edit (parse reuse, semantic model, diagnostics, completion) at 3k/10k/30k lines | runtime-engineer | 1 | review | 100% | T0113 |
 | [T0143](tasks/T0143-java-undefined-marks-group-move.md) | Java: undefined marks through WRITE/REWRITE FROM; group MOVE to a numeric item copies bytes | java-engineer | 2 | ready-to-merge | 100% | T0134 |
 | [T0134](tasks/T0134-undefined-marks-follow-move.md) | Undefined-byte marks follow a MOVE; only a later read is an error (all three back ends) | runtime-engineer | 2 | blocked | 100% | T0110 |
+| [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
 | [T0154](tasks/T0154-euc-halfwidth-kana-columns.md) | EUC half-width katakana in fixed-format source: columns in bytes or characters (Micro Focus, Pro*COBOL) | manual-researcher | 1 | blocked | 100% |  |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | planned | 0% |  |

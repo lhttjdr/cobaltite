@@ -89,3 +89,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 03:52 T0036 used 6 (box left up: others in use)
 - 2026-12-22 03:53 merge-192 (batch 192: T0113, T0145, T0140, T0147, T0149) used 15 (green first run: 202 binaries, 2334 passed, 0 failed; check 0 warnings; golden/NIST Java/NIST compile exit 0; no diagram change; main bd91316e7 pushed); box left up: others in use
 - 2026-12-22 03:57 T0144 used 9 (review fixes: odbc-test.sh, interp/java sql, workspace check; target removed; box left up if others in use)
+- 2026-12-22 03:58 T0144: In use empty, no cargo: box.sh down
+- 2026-12-22 PM: user approved a restart of the Spot box for T0164 only; terminate right after T0164.
+- 2026-12-22 04:11 T0164 used 7 (check, cli --test graph, release measure 3k/10k before/after; target/release, tmp, corpora removed; box left up for PM to terminate)
+- 2026-12-22 PM: box terminated after T0164 (no cargo, In use empty).

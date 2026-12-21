@@ -7,7 +7,7 @@ size: L
 estimate_h: 3
 actual_min: 55
 progress: 80
-state: handed back
+state: blocked
 started: 2026-12-22 02:53
 worktree: ../koopa-rs-t0144-openesql-odbc-run
 branch: t0144-openesql-odbc-run
@@ -55,3 +55,4 @@ Review round 1 (1627aabb3): bugs 1-5, (a), (b) in input.md, (c) done. Left: mino
 - From T0068 (tasks/T0068-tsql.md): the T-SQL interpreter key is `tsql` (`[database] tsql = "database" | "interpreter" | "mock"`); update the input.md line "The name of this key is still to be chosen" in the review fix round.
 - 2026-12-22 PM: part 2 split must leave out SQL Server/MySQL/Db2 real-database checks (user questioned SQL Server); PostgreSQL via ODBC stays the real-database test.
 - 2026-12-22 PM: review 5 bugs + minors sent back; odbc-test.sh joins the merge test (Skipped when no PostgreSQL); no SQL Server/MySQL/Db2 checks.
+- 2026-12-22 PM: fix round 1627aabb3: bugs 1-5 and (a)-(c) green on EC2. Left for next round: minors (SELECT INTO warnings, ANSI92ENTRY re-OPEN order, 01-then-error diagnostics, RESET of another connection leaves cursors), doubts (-19701 after RESET page or refuse, timestamp fraction, x::type in bound()), compatibility note 19 wording (not checked, en/zh/ja), DB tests for NULL/indicators/truncation/cursor after COMMIT; then re-review. Part 2 still to split. Agent ran box.sh down at 04:0x while T0164 had just started (not yet registered).
