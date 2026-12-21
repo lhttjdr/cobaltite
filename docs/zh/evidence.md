@@ -1292,15 +1292,15 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 <a id="mq-opentp1-implementations"></a>
 ## IBM MQ 与 OpenTP1：实现与数据
 
-**2026-12-21 与 2026-12-22 查过，没有结果**（台账 T0072）。没有 Micro Focus 的页面说明 COBOL 程序怎样调用 MQ 或给出 MQ 的指令，也没有 IBM 的页面给出 Linux 和 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE。结论见 [precompilers.md](precompilers.md#子系统由产品决定不由方言决定)。
+**2026-12-21 与 2026-12-22 查过，没有结果**（台账 T0072）。没有 Micro Focus 的页面说明 COBOL 程序怎样调用 MQ 或给出 MQ 的指令，IBM MQ 关于编码的页面 q091390_ 也没有给出 Linux 和 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE。结论见 [precompilers.md](precompilers.md#子系统由产品决定不由方言决定)。
 
 - 在 `reference/`（所有厂商）中 grep OpenTP1、MQSeries、WebSphere MQ、MQGET、MQCONN，只找到：
   - Server Express 4.0 SP2 的 `thesmc13.htm`（关于 ESMAC 跟踪的说明）；
-  - Object COBOL 4.1 的 `prwrit.htm`（"MQSeries Three Tier" 的 SERIAL 和 thread_safe）；
+  - Object COBOL 4.1 的 `prwrit.htm`（“MQSeries Three Tier”的 SERIAL 和 thread_safe）；
   - ED 与 Visual COBOL 日文版的目录（ES MQ 监听器、MQ-IMS 桥）。
-- 用 curl 访问 ibm.com/docs：得到 "IBM notice: The page you requested cannot be displayed" 页面（拦截机器人）。页面改用网页抓取阅读，因此没有保存到 `reference/`。
+- 用 curl 访问 ibm.com/docs：得到“IBM notice: The page you requested cannot be displayed”页面（拦截机器人）。页面改用网页抓取阅读，因此没有保存到 `reference/`。
 - microfocus.com/documentation（ED 5.0 中 ES for .NET 的 MQI 页面 GUID-18144D1A-374C-4262-B077-9A03BDEC62D0，以及 ACUCOBOL 的页面）：403。dl.microfocus.com 重定向到 403。ACUCOBOL 的页面从 Wayback Machine 读取（id_，2024）。
-- IBM MQ 9.4 的 "Preparing COBOL programs in Linux" 按主题 URL 只返回目录，因此改用 9.2 的页面 q028500_。
+- IBM MQ 9.4 的“Preparing COBOL programs in Linux”按主题 URL 只返回目录，因此改用 9.2 的页面 q028500_。
 - Linux 和 AIX 上 Micro Focus COBOL 的 MQENC_NATIVE：q091390_ 中没有写。仍未解决。
 - CSQUCVX 与 crtmqcvx 是否接受 COBOL：文档只写了 C（来自搜索结果，页面未打开）。
 - ISO/IEC 1989:2014 样本：没有关于通信功能的内容（只是样本）。

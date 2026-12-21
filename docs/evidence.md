@@ -1311,7 +1311,7 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
 <a id="mq-opentp1-implementations"></a>
 ## IBM MQ and OpenTP1: implementations and data
 
-**Searched on 2026-12-21 and 2026-12-22 without result** (ledger T0072). No Micro Focus page tells how a COBOL program calls MQ or gives MQ directives, and no IBM page gives MQENC_NATIVE for Micro Focus COBOL on Linux or AIX. The conclusions are in [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
+**Searched on 2026-12-21 and 2026-12-22 without result** (ledger T0072). No Micro Focus page tells how a COBOL program calls MQ or gives MQ directives, and the IBM MQ page on encodings, q091390_, does not give MQENC_NATIVE for Micro Focus COBOL on Linux or AIX. The conclusions are in [precompilers.md](precompilers.md#subsystems-the-product-decides-not-the-dialect).
 
 - `reference/`, all vendors, grep for OpenTP1, MQSeries, WebSphere MQ, MQGET, MQCONN. Found only:
   - Server Express 4.0 SP2 `thesmc13.htm` (a note on ESMAC trace);

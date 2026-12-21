@@ -1293,7 +1293,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
 <a id="mq-opentp1-implementations"></a>
 ## IBM MQ と OpenTP1：実装とデータ
 
-**2026-12-21 と 2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0072）。COBOL プログラムから MQ を呼ぶ方法や MQ の指令を述べる Micro Focus のページはなく、Linux と AIX の Micro Focus COBOL の MQENC_NATIVE を示す IBM のページもありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
+**2026-12-21 と 2026-12-22 に調べましたが、見つかりませんでした**（台帳 T0072）。COBOL プログラムから MQ を呼ぶ方法や MQ の指令を述べる Micro Focus のページはなく、エンコーディングについての IBM MQ のページ q091390_ にも、Linux と AIX の Micro Focus COBOL の MQENC_NATIVE はありません。結論は [precompilers.md](precompilers.md#サブシステム方言ではなく製品が決める) にあります。
 
 - `reference/`（全ベンダー）を OpenTP1、MQSeries、WebSphere MQ、MQGET、MQCONN で grep。見つかったのは次だけです：
   - Server Express 4.0 SP2 の `thesmc13.htm`（ESMAC のトレースについての注）；
