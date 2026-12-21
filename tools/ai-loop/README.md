@@ -42,12 +42,14 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   ```
 - `lsp_latency.py`: the latency of the language server per edit on the same made-up repositories
   (3,000, 10,000 and 30,000 lines). It drives `cobaltite-lsp` on standard input and output
-  (`didOpen`, then edits at the start, middle and end as `didChange`, each timed until its
-  `publishDiagnostics`; `documentSymbol`, `definition`, `hover`, `completion`; peak memory), and
+  (`didOpen`, then three edits each at the start, middle and end (`--rounds`, default 3) as
+  `didChange`, each timed until its `publishDiagnostics`; `documentSymbol`, `definition`, `hover`, `completion`; peak memory), and
   runs `lsp_phases` (an example of cobaltite-lsp) on the same versions of the text to split each
   edit into parse, semantic model, names, index entry and call check. It writes
   `lsp-latency.json` and `lsp-latency.md` to `--report`. The conclusions are in
   docs/performance.md, "Language server: latency per edit". Linux only (it reads `/proc`).
+  `--work` is removed first: only a folder made by an earlier run (with `.lsp-latency-work`) or
+  an empty one; any other folder is refused.
 
   ```sh
   cargo build --locked --release -p cobaltite-lsp --bin cobaltite-lsp --example lsp_phases

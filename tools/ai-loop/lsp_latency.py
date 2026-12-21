@@ -208,6 +208,10 @@ def data_name_use(text):
     return procedure + 1, 12
 
 
+# The file which marks a folder made by this script as --work (see main).
+MARK = ".lsp-latency-work"
+
+
 def ms(a, b):
     return round((b - a) * 1000, 3)
 
@@ -362,9 +366,15 @@ def main():
     ap.add_argument("--only", help="one size: 3k, 10k or 30k")
     a = ap.parse_args()
     a.lsp, a.phases, a.parse_speed = (str(Path(x).resolve()) for x in (a.lsp, a.phases, a.parse_speed))
-    shutil.rmtree(a.work, ignore_errors=True)
-    Path(a.work).mkdir(parents=True)
-    report = {"when": time.strftime("%Y-%m-%d %H:%M"), "lsp": a.lsp, "pause_ms": PAUSE_MS, "corpora": []}
+    # Only a folder which this script made (it has MARK), or an empty one, is removed.
+    work = Path(a.work)
+    if work.exists() and any(work.iterdir()) and not (work / MARK).is_file():
+        sys.exit(f"{work}: not empty and not a work folder of lsp_latency.py (no {MARK}); give another --work")
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    (work / MARK).write_text("made by tools/ai-loop/lsp_latency.py; removed by its next run\n")
+    # Relative, so that the report does not carry the folders of the machine it was made on.
+    report = {"when": time.strftime("%Y-%m-%d %H:%M"), "lsp": os.path.relpath(a.lsp), "pause_ms": PAUSE_MS, "corpora": []}
     for name, programs, lines in CORPORA:
         if a.only and name != a.only:
             continue
