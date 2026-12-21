@@ -739,7 +739,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
 | `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |
-| `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol`, `start_with` |
+| `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP`, `NOTFOUND` | As the Guide says ([WHENEVER](#whenever-of-procobol)) | G E-68, 8-11 to 8-13 | `whenever_of_pro_cobol` |
 | `RETURNING ... INTO` of INSERT, UPDATE and DELETE | Gives a row back as `SELECT ... INTO` does, and is NOT FOUND without one | G 5-7, E-23, E-40, E-64, 8-15 | `returning_of_pro_cobol` |
 | `FOR :n OPEN` | Tells how many elements of the tables of `USING` are processed ([SQL](#sql)) | G 7-12, E-51, 9-21 | `for_of_open`, `open_with_scalars_of_pro_cobol` |

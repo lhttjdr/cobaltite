@@ -78,6 +78,6 @@ GnuCOBOL 的规则也在其测试套件中的程序上试验（GnuCOBOL 3.2 源�
 - 源代码为 Shift_JIS，`PIC N` 为 Shift_JIS 双字节字符。
 - 运行命令为 `cobaltite run --dialect MF --encoding Shift_JIS --preprocess --sql oracle:19 --precompiler-option MODE=ORACLE`，启用 cargo 特性 `oracle`，连接 Oracle XE 21c，作为进入真正测试环境前的检查。
 - 不含 CALL 的 97 个程序中 96 个、含 CALL 的 98 个程序中 85 个运行到结束。
-- 一个批处理主程序在 19 个测试周期中的 12 个给出了预期的错误消息；另有 1 个只因其中一项发现（B1）而不同。
-- 对他们的发现所做的第一次核对（2026-12-19，对照代码和 Pro\*COBOL 12.2 指南日文版）确认了其中除一项以外的全部。
+- 一个批处理主程序在 19 个测试周期中的 12 个给出了预期的错误消息；另有 1 个只因发现 B1 而不同：“no data found” 之后 SQLERRMC 为空，现在已经设置（[input.md](input.md)，“no data found” 的 SQLERRMC）。
+- 第一次核对（2026-12-19，对照代码和 Pro\*COBOL 12.2 指南日文版）覆盖了他们 17 项发现（A1 至 A6、B1 至 B5、C1 至 C6）中的 5 项：A1、A6、B1、B2 以及 C1 中关于别名和提示的部分成立；C1 中关于没有冒号的部分不成立。
 - 他们测得的内存（COPY 展开后每个单词约 1.1 KB）已减少四分之一：见 [performance.md](performance.md#包含大量-copy-的程序的内存2026-12-21)。

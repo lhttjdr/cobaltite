@@ -533,7 +533,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | 行の終わり | `--sql oracle` では SQLCODE +1403、または END_OF_FETCH のとおり。記述に `not-found` があればそれに従います | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO の後は 1 か 0、FETCH の後は累計です | G 8-6 | `defaults_of_pro_cobol` |
 | `MINUS`、`START WITH`、`CONNECT BY`、1 つ以上の表の `LOCK TABLE` | 解析して実行します | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
-| `EXECUTE IMMEDIATE` | テキストは引用符なしでも、コロンのないホスト変数でもかまいません | G E-32、10-17 | `execute_immediate_of_pro_cobol`、`start_with` |
+| `EXECUTE IMMEDIATE` | テキストは引用符なしでも、コロンのないホスト変数でもかまいません | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | Guide のとおりです（[WHENEVER](#procobol-の-whenever)） | G E-68、8-11〜8-13 | `whenever_of_pro_cobol` |
 | INSERT、UPDATE、DELETE の `RETURNING ... INTO` | `SELECT ... INTO` と同じように 1 行を返し、行がなければ NOT FOUND です | G 5-7、E-23、E-40、E-64、8-15 | `returning_of_pro_cobol` |
 | `FOR :n OPEN` | `USING` の表の要素をいくつ処理するかを指定します（[SQL](#sql)） | G 7-12、E-51、9-21 | `for_of_open`、`open_with_scalars_of_pro_cobol` |

@@ -533,7 +533,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数 | G 8-6 | `defaults_of_pro_cobol` |
 | `MINUS`、`START WITH`、`CONNECT BY`；一个或多个表的 `LOCK TABLE` | 解析并执行 | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |
-| `EXECUTE IMMEDIATE` | 文本可以不带引号，也可以是不带冒号的宿主变量 | G E-32、10-17 | `execute_immediate_of_pro_cobol`、`start_with` |
+| `EXECUTE IMMEDIATE` | 文本可以不带引号，也可以是不带冒号的宿主变量 | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | 按 Guide 所说（[WHENEVER](#procobol-的-whenever)） | G E-68、8-11 至 8-13 | `whenever_of_pro_cobol` |
 | INSERT、UPDATE 和 DELETE 的 `RETURNING ... INTO` | 像 `SELECT ... INTO` 一样返回一行，没有行时为 NOT FOUND | G 5-7、E-23、E-40、E-64、8-15 | `returning_of_pro_cobol` |
 | `FOR :n OPEN` | 指定处理 `USING` 中的表的多少个元素（[SQL](#sql)） | G 7-12、E-51、9-21 | `for_of_open`、`open_with_scalars_of_pro_cobol` |

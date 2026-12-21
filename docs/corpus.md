@@ -100,6 +100,6 @@ which runs cobc: `GC-LP64`, or `GC-LLP64` on Windows.
 - Sources in Shift_JIS, `PIC N` as Shift_JIS DBCS.
 - Run with `cobaltite run --dialect MF --encoding Shift_JIS --preprocess --sql oracle:19 --precompiler-option MODE=ORACLE` and the cargo feature `oracle`, against Oracle XE 21c, as a check before their real test environment.
 - 96 of 97 programs without CALL and 85 of 98 with CALL ran to the end.
-- One batch main program gave the expected error message in 12 of 19 test cycles; one more differed only by one of the findings (B1).
-- The first check of their findings (2026-12-19), against the code and the Pro\*COBOL 12.2 guide (ja), confirmed all but one of them.
+- One batch main program gave the expected error message in 12 of 19 test cycles; one more differed only by finding B1, a blank SQLERRMC after "no data found", which is now set ([input.md](input.md), SQLERRMC of "no data found").
+- The first check (2026-12-19), against the code and the Pro\*COBOL 12.2 guide (ja), covered 5 of their 17 findings (A1 to A6, B1 to B5, C1 to C6): A1, A6, B1, B2 and the alias and hint parts of C1 held; the no-colon part of C1 did not.
 - The memory they measured, about 1.1 KB for each word after COPY, was cut by a quarter: [performance.md](performance.md#memory-of-a-program-with-many-copy-statements-2026-12-21).
