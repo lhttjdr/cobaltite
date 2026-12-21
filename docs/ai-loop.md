@@ -398,6 +398,59 @@ suites as well fails with exit 42: `not supported: MFUT_MoneyText in TESTFMT, wh
 first program, the test suite; no page tells whether the runner looks in other programs`. An AI
 which runs all tests gives each suite its own callees.
 
+## Is reparsing the bottleneck? (2026-12-22)
+
+**No. On programs of real size the parse after an edit is already incremental and is a small part of a cycle; the CFG/DFD graph is the bottleneck, then the semantic model, and in the command-per-process loop the start-up.** A red-green tree is not worth building now. Fix first the REACHES of the graph, which grow far faster than the program, and the grammars that `check` and `lint` build twice in each process with `--project`.
+
+How it was measured:
+
+- `tools/ai-loop/measure.py` on the build machine (c7a.32xlarge, 128 CPUs), release build of main 32e6d1643 plus the tools; numbers in [tools/ai-loop/report/measure.md](../tools/ai-loop/report/measure.md).
+- Programs: made-up Pro\*COBOL repositories for Micro Focus from `parse_speed write-corpus` (each program with `EXEC SQL`, cursors, CALLs, and shared copybooks copied with `REPLACING`): 64 programs of 3,000 lines, 8 of 10,000 and 2 of 30,000; and the Harbor Books sample (24 programs of 30 lines on average).
+- Inside one process that stays up (as the language server does), `loop_phases`, an example of cobaltite-backend: each file is opened, then changed five times by each edit (a statement added; a whole paragraph replaced; a data item added), then a copybook which most files copy gets a new item. After each change it times each phase; the table gives medians. The 30,000-line program had two rounds and its graph only when opened.
+- The commands as an agent runs them, each a process: the shortest of three runs, peak RSS by `/usr/bin/time`.
+
+One cycle after an edit, in a process that stays up (ms, medians):
+
+| Program | Lex + COPY | Parse with what was kept | Cold parse | Units reused | Semantic model | Graph unit (CFG/DFD) |
+|---|---|---|---|---|---|---|
+| Sample, 30 lines | 1.5 | 2.4 | 4.0 | 85–100% | 0.8 | 0.6 |
+| 3,000 lines | 39 | 98 | 305 | 97–98% | 83 | 323 |
+| 10,000 lines | 89 | 239 | 960 | 99.0–99.4% | 367 | 8,812 |
+| 30,000 lines | 238 | 731 | 2,930 | 99.7–99.8% | 1,857 | 509,149 (opened) |
+
+- The parse with what `cobaltite_core::kept` kept is a quarter of a cold parse at every size. It includes reading the stream again, a third to 40% of it (the lex column); the rest is the parse of what the edit reaches and the tree made again. Edits of a statement, a paragraph, a data item or a copybook gave the same.
+- A red-green tree could only cut that rest: 59 ms of a 500 ms cycle (parse, model and graph) at 3,000 lines, 150 ms of 9.4 s at 10,000. Without the graph, the model (83, 367, 1,857 ms) still takes longer than that rest (59, 150, 490 ms) at every size.
+- The graph unit grows about with the cube of the program: 0.32 s, 8.8 s, 8.5 minutes. At 10,000 lines it has 564,000 lines, and 57% of all CPU samples of a run (perf) are in `cobaltite_graph::data::reaches`, the reaching definitions behind the REACHES edges: dense bit sets over all definitions for every node, a worklist in no particular order, and a kill set made by comparing every pair of definitions.
+- The model grows faster than the program as well (83, 367, 1,857 ms) and is made again in full for each change.
+- 16 threads, each changing files of its own as 16 agents would, take the same time per cycle as one thread (3,000 lines: 90 against 98 ms).
+
+The commands, each a process (seconds; peak RSS):
+
+| Command | Sample | 3,000 lines | 10,000 lines | 30,000 lines |
+|---|---|---|---|---|
+| `check --json --project .` of one program | 0.71 | 1.08, 92 MB | 2.07, 100 MB | 5.55, 206 MB |
+| the same without `--project` (options) | | 0.74, 79 MB | 1.74, 85 MB | 5.22, 191 MB |
+| `lint --json --project .` of one program | | 1.13 | 2.21 | 6.00 |
+| `check --json --project .` of all programs | 1.77, 1.6 GB | 4.09, 4.5 GB (64 programs) | 2.49, 685 MB (8) | 5.72, 444 MB (2) |
+| `analyze` of the project | | 8.2, 1.5 GB | 16.9, 5.3 GB | 533, 12.3 GB |
+| `analyze --base` after one program changed | | 1.76, 238 MB | 12.8, 738 MB | 529, 5.1 GB |
+| `run --json` of the batch | 0.53 | | | |
+| `test --json` of one suite | 0.39 | | | |
+| 32 agents, each `check` of one program at once (slowest) | | 1.36 | 2.29 | 5.75 |
+
+- Building the grammars takes 0.31 s and 68 MB in each process. `check` and `lint` with `--project` build them twice: once in `cmd_semantic` for the options, and again in the `Session::default()` which each thread of `reading::Reading` makes. That is the 0.34 s between the first two rows, a third of a check of a 3,000-line program, and the 4.5 GB of a check of 64 programs on 64 threads.
+- `analyze --base` already recomputes only the changed unit; what it costs is that unit's graph.
+- Agents in parallel do not slow each other down on this machine.
+- The memory of a parse at real size fits: see [performance.md](performance.md#memory-at-real-size-2026-12-22).
+
+What to do, in this order:
+
+1. The REACHES of the graph: the time and memory of `analyze` on large programs. Open in [todo.md](todo.md).
+2. One set of grammars for all threads of `check` and `lint` with `--project`, built once. Open in [todo.md](todo.md).
+3. Then, for the loop of commands, the 0.31 s of building the grammars in each process; a process that stays up, as the language server is, does not pay it.
+4. The semantic model made again only for what changed, if it is still slower than the parse after 1.
+5. No red-green tree for now: the part of the parse it could shorten is 12% of a cycle at 3,000 lines and under 2% at 10,000, and less than the model at every size. Measure again with `measure.py` after 1 and 4.
+
 ## To run it again
 
 ```sh

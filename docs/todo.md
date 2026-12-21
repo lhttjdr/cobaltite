@@ -25,15 +25,6 @@ Still open:
   (see input.md), on none from practice. Programs from practice often need something else which the interpreter refuses, such as subset
   pointers of DL/I.
 
-## Feedback from use on programs from practice (2026-12-19)
-
-What was found and measured is in [corpus.md](corpus.md#programs-from-practice-2026-12-19).
-
-- C6. Memory: measure the peak on a program of real size, the size of the programs of the project of the
-  feedback, not 200 copies of one copybook. Go on only if that does not fit. The four steps done so far and
-  what is left (the tokens of the lines, split and joined) are in
-  [performance.md](performance.md#memory-of-a-program-with-many-copy-statements-2026-12-21).
-
 ## Executing whole programs of the references (2026-12-19)
 
 `run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus from
@@ -412,16 +403,28 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - Always parsed again are the sentences with tokens which `REPLACING` puts in more than
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
-- A red-green tree, for parsing again while the user types, decided only when that is the goal (2026-12-19).
+- A red-green tree, for parsing again while the user types: measured on 2026-12-22, recommended not to
+  build it now; the user decides. The numbers are in [ai-loop.md](ai-loop.md#is-reparsing-the-bottleneck-2026-12-22).
   - What it is: a "green" tree holds the content and the width of each node, not where it is; a "red" tree
     over it gives the positions when asked. After a change only the path to the change is built again, the
     rest is used as it is (Roslyn of C#, `rowan` of rust-analyzer).
   - With hash-consing, equal subtrees are one, as the same copybook in many programs of a project.
-  - Memory alone is no reason for it: within one program a copybook is mostly copied once, and with
-    `REPLACING` the copies differ; the leaves are already 80 bytes (C6 of the feedback, (c)2 and (c)3); and the
-    largest part left, the tokens and `ProgramArea`, is not in the tree. First measure as C6 says.
+  - What it could shorten: the parse with what `kept` kept is already a quarter of a cold parse, and its part
+    after reading the tokens is 59, 150 and 490 ms for programs of 3,000, 10,000 and 30,000 lines. The semantic
+    model of the same programs takes 83, 367 and 1,857 ms, and the graph unit 0.32 s, 8.8 s and 8.5 minutes.
+  - Memory is no reason for it either: a check of a 30,000-line program peaks at 206 MB
+    ([performance.md](performance.md#memory-at-real-size-2026-12-22)).
   - Cost: the API of the tree, the XPath queries, finding a node by position in the language server, and
     the output of `kept` and the golden files would all change.
+  - Before it, as the measurement found:
+    - The REACHES of the graph (`cobaltite_graph::data::reaches`) grow about with the cube of the program:
+      `analyze` of two 30,000-line programs takes 533 s and 12.3 GB, `analyze --base` after one changed
+      529 s; at 10,000 lines 57% of the CPU of a cycle is there (dense bit sets of all definitions at every
+      node, a worklist in no order, a kill set by pairs of definitions).
+    - `check` and `lint` with `--project` build the grammars twice in each process (0.34 s of the 1.08 s of a
+      3,000-line program) and once in each thread (4.5 GB for 64 programs): once in `cmd_semantic`, again in
+      the `Session::default()` of each `reading::Reading`.
+    - The semantic model is made again in full after each change and grows faster than the program.
 
 ## Coverage and debugging
 

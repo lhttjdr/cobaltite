@@ -33,8 +33,28 @@
 
 - 步骤编号按计划时的顺序，表中按测量的顺序排列。
 - 步骤 2 和 3 之后 golden full 通过。
-- 剩下最大的部分是行的记号，即切分和拼接（`subtoken`、`from_parts`）。实际大小的程序是否还需要更多改进，在 [todo.md](../todo.md) 中待定。
+- 剩下最大的部分是行的记号，即切分和拼接（`subtoken`、`from_parts`）。实际大小的程序无需更多：见[实际大小程序的内存](#实际大小程序的内存2026-12-22)。
 - 原来 3 到 17 s、443 KB 超过 120 s 的耗时，来自没有 `END-EXEC` 的 `EXEC` 语句；现在是线性的（[compatibility.md](compatibility.md#源格式和嵌入语言)）。
+
+## 实际大小程序的内存（2026-12-22）
+
+**实际大小的程序解析得下：一个程序的 `check` 在 3,000 行时峰值 92 MB，10,000 行时 100 MB，30,000 行时 206 MB，其中 68 MB 是语法。** C6 的问题就此回答，解析器无需再改；200 份同一副本（537 MB，见上）是极端情况。装不下的是大程序上 `analyze` 的图。
+
+- 程序：`parse_speed write-corpus` 生成的虚构 Micro Focus 用 Pro\*COBOL 仓库（`EXEC SQL`、游标、CALL、用 `REPLACING` 复制的共享副本），release 构建，峰值 RSS 由 `/usr/bin/time` 测得，使用 `tools/ai-loop/measure.py`（[ai-loop.md](ai-loop.md#重新解析是瓶颈吗2026-12-22)）。
+- 不用 `--project` 时同样的检查峰值为 79、85 和 191 MB：用它时 `check` 和 `lint` 会再构建一次语法（待办见 [todo.md](../todo.md#language-server)）。
+
+| 内容 | 3,000 行 | 10,000 行 | 30,000 行 |
+| --- | --- | --- | --- |
+| 一个程序的 `check --project` | 92 MB | 100 MB | 206 MB |
+| 用命令行选项 `check` 一个程序 | 79 MB | 85 MB | 191 MB |
+| 全部程序的 `check --project`，每个程序一个线程 | 4.5 GB（64） | 685 MB（8） | 444 MB（2） |
+| 项目的 `analyze` | 1.5 GB（64） | 5.3 GB（8） | 12.3 GB（2） |
+| 改一个程序后的 `analyze --base` | 238 MB | 738 MB | 5.1 GB |
+| 打开并修改这些文件的进程（`loop_phases`） | 306 MB（16 个文件） | 942 MB（4） | 2.6 GB（1）；峰值 5.1 GB |
+
+- `check --project` 的每个线程各自构建语法，每份约 68 MB：所以 64 个程序要 4.5 GB。
+- 最后一行是打开的文件所保留内容的上限：该进程还生成了它们的图，而释放的内存并不总是还给系统。
+- 没有用 heaptrack：峰值 RSS 已能回答装不装得下。
 
 ## 整个仓库扫描的内存（2026-12-21）
 
