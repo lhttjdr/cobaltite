@@ -968,6 +968,13 @@ EC2 ビルド マシンでの実測、2026-12-21：
 
 ### PL/SQL インタープリター
 
+PL/SQL は Oracle が自らの手続き型 SQL（procedural SQL）に付けた固有名で、一般名ではありません。下記の `plsql = "interpreter"` は Oracle の PL/SQL だけを対象にします。SQL 標準の手続き型言語は SQL/PSM（ISO/IEC 9075-4）で、ほかのデータベースはそれぞれ違う名前を使います：
+
+- PostgreSQL：PL/pgSQL（ほかに PL/Python、PL/Perl、PL/Tcl など、総称 PL/*）；
+- SQL Server と Sybase：T-SQL（ストアド プロシージャーは言語の一部）；
+- Db2：SQL PL；MySQL と MariaDB：ストアド プログラム（stored programs / stored routines）、SQL/PSM 風；
+- Informix：SPL（SQL/PSM も対応）；Teradata：SPL；SAP HANA：SQLScript；Snowflake：Snowflake Scripting；BigQuery：GoogleSQL scripting。
+
 `plsql = "interpreter"` なら、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）が PL/SQL のブロックを実行します：
 
 ```toml

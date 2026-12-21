@@ -1480,6 +1480,16 @@ Measured on the EC2 build machine, 2026-12-21:
 
 ### The interpreter of PL/SQL
 
+PL/SQL is Oracle's own name for its procedural SQL, not a generic term; `plsql = "interpreter"`
+here is for Oracle's PL/SQL only. The SQL standard's procedural language is SQL/PSM (ISO/IEC
+9075-4); other databases have their own names:
+
+- PostgreSQL: PL/pgSQL (also PL/Python, PL/Perl, PL/Tcl and others, PL/*);
+- SQL Server and Sybase: T-SQL, whose stored procedures are part of the language;
+- Db2: SQL PL; MySQL and MariaDB: stored programs (stored routines), in SQL/PSM style;
+- Informix: SPL (with SQL/PSM too); Teradata: SPL; SAP HANA: SQLScript; Snowflake: Snowflake
+  Scripting; BigQuery: GoogleSQL scripting.
+
 With `plsql = "interpreter"` Cobaltite's own interpreter (crates/cobaltite-plsql) executes the blocks of
 PL/SQL instead of the database:
 

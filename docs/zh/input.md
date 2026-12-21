@@ -968,6 +968,13 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 
 ### PL/SQL 解释器
 
+PL/SQL 是 Oracle 对其过程语言（procedural SQL）的专名，不是通用术语；下文的 `plsql = "interpreter"` 只针对 Oracle 的 PL/SQL。SQL 标准的过程语言是 SQL/PSM（ISO/IEC 9075-4），其他数据库各有名称：
+
+- PostgreSQL：PL/pgSQL（另有 PL/Python、PL/Perl、PL/Tcl 等，统称 PL/*）；
+- SQL Server 与 Sybase：T-SQL，存储过程属于该语言的一部分；
+- Db2：SQL PL；MySQL 与 MariaDB：存储程序（stored programs / stored routines），风格接近 SQL/PSM；
+- Informix：SPL（也支持 SQL/PSM）；Teradata：SPL；SAP HANA：SQLScript；Snowflake：Snowflake Scripting；BigQuery：GoogleSQL scripting。
+
 `plsql = "interpreter"` 时，由 Cobaltite 自己的解释器（crates/cobaltite-plsql）代替数据库执行 PL/SQL 块：
 
 ```toml
