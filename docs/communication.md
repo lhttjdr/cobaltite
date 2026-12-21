@@ -165,3 +165,53 @@ Lines are ended before or after the text as `ADVANCING` says, and by one line be
 - An MCS which starts programs when a message arrives. `--started-by` only tells the program that it was started so.
 - The translation to Java refuses programs with a `CD`.
 - The `CD` of a program which contains another one cannot be used in that.
+
+<a id="ibm-mq-against-a-real-queue-manager"></a>
+## IBM MQ against a real queue manager (plan)
+
+Cobaltite's own MQI, when it is written, is checked against a real IBM MQ queue manager, as the PL/SQL interpreter is checked against Oracle Database Free. The mode `"ibm-mq"` passes the calls to the queue manager, and tests run the same programs both ways and compare. The queue manager is IBM MQ Advanced for Developers in a container on the build machine on EC2. None of this is built yet.
+
+- A modern broker (RabbitMQ, Kafka, Artemis) may later be a transport, never the source of what MQ does.
+- The IBM MQ manuals stay the specification. A difference from the queue manager is a defect of Cobaltite, not a rule taken from it.
+
+### The licence
+
+The licence of the developer edition allows this, within limits. The search is in [evidence.md](evidence.md#ibm-mq-developers-licence).
+
+- Allowed: "internal development and unit testing", installed "on servers that allow the participation of multiple developers" (License Information L-GWLM-M6WVZU of 10.0, L-HYGL-6STWD6 of 9.4).
+- Not allowed: further distribution; "commercial IT, hosting or timesharing services to any third party"; reverse engineering (Z125-3301-14).
+
+So:
+
+- The image is pulled from icr.io on the machine which runs the tests. It is never saved into the repository, an artifact or another registry.
+- The listener is bound to 127.0.0.1, so no one else reaches the queue manager.
+- The queue manager is used only through the documented MQI, to check Cobaltite.
+- Whoever runs the tests accepts the licence. The script passes `LICENSE=accept` only when `COBALTITE_MQ_LICENSE=accept` is set; otherwise it prints the number of the licence and stops. On the build machines the user, as licensee, accepts it once.
+- Before the first run the Deployment and Usage Data is turned off. It is on by default and sends the cloud provider, the location and the address to IBM; how to turn it off is not yet found.
+- Running IBM MQ is not running a vendor's COBOL compiler. That stays forbidden.
+
+### The setup
+
+Modelled on `tools/oracle-db.sh` and `tools/oracle-test.sh`:
+
+| What | Plan |
+| --- | --- |
+| Scripts | `tools/mq-qm.sh` starts the queue manager and waits for it; `tools/mq-test.sh` sources it and runs the tests with the feature `mq` and `--include-ignored` |
+| Image | `icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`, the newest on 2026-12-22; `COBALTITE_MQ_IMAGE` overrides it |
+| Container | `cobaltite-mq`, which stays with `COBALTITE_MQ_KEEP=1` as `cobaltite-oracle` does; otherwise `cobaltite-mq-$$`, removed on exit |
+| Queue manager | `MQ_QMGR_NAME=COBALTITE`, with the default developer objects: DEV.QUEUE.1 to 3, DEV.DEAD.LETTER.QUEUE, channel DEV.APP.SVRCONN |
+| User | only `app`, its password from the secret `mqAppPassword`: a file mounted at `/run/secrets/mqAppPassword`, where Podman and Docker Swarm put secrets (to be confirmed on the first run) |
+| Ports | `-p 127.0.0.1:${COBALTITE_MQ_PORT:-1414}:1414`; the web console off (`MQ_ENABLE_EMBEDDED_WEB_SERVER=false`); 9443 and 9157 not published |
+| Objects of the tests | `tools/mq/cobaltite.mqsc`, run with `docker exec -i … runmqsc COBALTITE` after the start: the queues of each test program under its own names (`CBL.<program>.*`), so that tests run at once, as the Oracle ones do |
+| Ready | `docker exec … dspmq -m COBALTITE` until `STATUS(Running)`, for at most `COBALTITE_MQ_WAIT` minutes (3) |
+| For the tests | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`, `COBALTITE_MQ_USER=app`, `COBALTITE_MQ_PASSWORD`; without `COBALTITE_MQ` the tests are skipped |
+| Client in Rust | the IBM MQ C redistributable client for Linux x64 (`…-IBM-MQC-Redist-LinuxX64.tar.gz` from public.dhe.ibm.com) unpacked into `~/mq/redist`, as Instant Client is in `~/oracle`; loaded at run time with the feature `mq`; nothing of IBM in the repository |
+| Client in Java | `com.ibm.mq.allclient` from Maven Central, as ojdbc11 is; pure Java |
+| EC2 | the one Spot box; Docker from apt as for Oracle; started only with the user's approval |
+
+Open before it is built:
+
+- the licence files of the redistributable client and of `com.ibm.mq.allclient` (L-MKDD-7KHY2Q);
+- how to turn off the Deployment and Usage Data;
+- the path of the secret;
+- which MQI calls the first tests cover (`MQCONN` to `MQDISC`), each with the page ID of the IBM MQ manual.

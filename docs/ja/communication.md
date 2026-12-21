@@ -167,3 +167,53 @@ TCP 用です。送信するものはすべて、先頭に長さを 4 バイト�
 - メッセージが到着したときにプログラムを開始させる MCS。`--started-by` は、プログラムがそのようにして開始されたことを知らせるだけです。
 - Java への変換は `CD` を持つプログラムを拒否します。
 - 別のプログラムを含むプログラムの `CD` は、その含まれるプログラムでは使えません。
+
+<a id="ibm-mq-against-a-real-queue-manager"></a>
+## 実際のキュー・マネージャーによる IBM MQ の検証（計画）
+
+Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マネージャーで検証します。PL/SQL のインタープリターを Oracle Database Free で検証するのと同じです。モード `"ibm-mq"` は呼び出しをキュー・マネージャーに渡し、テストは同じプログラムを両方で実行して比べます。キュー・マネージャーは、EC2 のビルドマシン上のコンテナで動く IBM MQ Advanced for Developers です。まだ何も作っていません。
+
+- 現代的なブローカー（RabbitMQ、Kafka、Artemis）は後でトランスポートになることはあっても、MQ の振る舞いの根拠にはなりません。
+- 仕様は IBM MQ のマニュアルのままです。キュー・マネージャーとの違いは Cobaltite の欠陥であり、そこから規則を取るのではありません。
+
+### ライセンス
+
+開発者版のライセンスは、制限付きでこれを認めています。検索の記録は [evidence.md](evidence.md#ibm-mq-developers-licence) にあります。
+
+- 認められること：「internal development and unit testing」、「servers that allow the participation of multiple developers」へのインストール（10.0 の License Information L-GWLM-M6WVZU、9.4 の L-HYGL-6STWD6）。
+- 認められないこと：再配布、「commercial IT, hosting or timesharing services to any third party」、リバースエンジニアリング（Z125-3301-14）。
+
+したがって：
+
+- イメージはテストを実行するマシンで icr.io から取得し、リポジトリ、成果物、他のレジストリには決して保存しません。
+- リスナーは 127.0.0.1 にだけ結び付け、他の誰もキュー・マネージャーに届かないようにします。
+- キュー・マネージャーは文書化された MQI を通してだけ、Cobaltite の検証に使います。
+- ライセンスはテストを実行する人が受け入れます。スクリプトは `COBALTITE_MQ_LICENSE=accept` があるときだけ `LICENSE=accept` を渡し、なければライセンス番号を表示して止まります。ビルドマシンでは、被許諾者であるユーザーが一度受け入れます。
+- 最初の実行の前に Deployment and Usage Data を無効にします。既定で有効で、クラウド事業者、所在地、アドレスを IBM に送ります。無効にする方法はまだ見つかっていません。
+- IBM MQ を動かすことは、ベンダーの COBOL コンパイラーを動かすことではありません。そちらは引き続き禁止です。
+
+### 構成
+
+`tools/oracle-db.sh` と `tools/oracle-test.sh` にならいます：
+
+| 項目 | 計画 |
+| --- | --- |
+| スクリプト | `tools/mq-qm.sh` はキュー・マネージャーを起動して待ちます。`tools/mq-test.sh` はそれを読み込み（source）、フィーチャー `mq` と `--include-ignored` でテストを実行します |
+| イメージ | `icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`、2026-12-22 時点の最新。`COBALTITE_MQ_IMAGE` で置き換えられます |
+| コンテナ | `cobaltite-mq`。`COBALTITE_MQ_KEEP=1` のときは `cobaltite-oracle` と同じく残ります。それ以外は `cobaltite-mq-$$` で、終了時に削除します |
+| キュー・マネージャー | `MQ_QMGR_NAME=COBALTITE`。既定の開発者オブジェクト：DEV.QUEUE.1 から 3、DEV.DEAD.LETTER.QUEUE、チャネル DEV.APP.SVRCONN |
+| ユーザー | `app` だけ。パスワードはシークレット `mqAppPassword` から：`/run/secrets/mqAppPassword` にマウントしたファイル。Podman と Docker Swarm がシークレットを置く場所です（最初の実行で確認） |
+| ポート | `-p 127.0.0.1:${COBALTITE_MQ_PORT:-1414}:1414`。Web コンソールは無効（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false`）、9443 と 9157 は公開しません |
+| テスト用のオブジェクト | 起動後に `docker exec -i … runmqsc COBALTITE` で `tools/mq/cobaltite.mqsc` を実行：テストプログラムごとに自分の名前のキュー（`CBL.<program>.*`）を使い、Oracle のテストと同じく同時に実行できるようにします |
+| 準備完了 | `STATUS(Running)` になるまで `docker exec … dspmq -m COBALTITE` を繰り返します。最長 `COBALTITE_MQ_WAIT` 分（3） |
+| テストに渡すもの | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`。`COBALTITE_MQ` がなければテストはスキップします |
+| Rust のクライアント | Linux x64 用の IBM MQ C 再配布可能クライアント（public.dhe.ibm.com の `…-IBM-MQC-Redist-LinuxX64.tar.gz`）を `~/mq/redist` に展開。Instant Client が `~/oracle` にあるのと同じです。フィーチャー `mq` で実行時に読み込み、リポジトリには IBM のものを何も入れません |
+| Java のクライアント | Maven Central の `com.ibm.mq.allclient`。ojdbc11 と同じで、純粋な Java です |
+| EC2 | 一台だけの Spot マシン。Oracle と同じく Docker は apt から。ユーザーの承認があるときだけ起動します |
+
+作る前に残っていること：
+
+- 再配布可能クライアントと `com.ibm.mq.allclient`（L-MKDD-7KHY2Q）のライセンスファイル。
+- Deployment and Usage Data を無効にする方法。
+- シークレットのパス。
+- 最初のテストがどの MQI 呼び出し（`MQCONN` から `MQDISC`）を扱うか。それぞれに IBM MQ マニュアルのページ ID を付けます。

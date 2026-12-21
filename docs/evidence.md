@@ -1290,3 +1290,39 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](input.md#comp5-and-format) (
   - Searches for an Administrator's Reference for Linux and UNIX with COMP5: none found. A search result names My Oracle Support note 412258.1: on Linux x86-64 and Solaris x86-64, 10.2.0.1 to 10.2.0.4, precompiling with COMP5 gives "PCB-S-0001: CMD-LINE: Option does not exist: comp5". The note needs a login and was not read.
   - The mirror of the Getting Started 8.0.4 (a55974) at www.bnl.gov redirects to another host and was not followed: it is not a site of Oracle.
 - **What none of them says:** which items are "potential host variables", what NO does with a COMP-5 host variable, and what happens to text after column 72 with ANSI or after IRECLEN with VARIABLE.
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ: the licence of IBM MQ Advanced for Developers
+
+Checked on 2026-12-22 for [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) (ledger T0116): may the free developer edition run in a container on the build machine on EC2 for automated tests?
+
+Yes, within limits. The licence allows servers which several developers use, for internal development and unit testing. It forbids distribution, hosting for third parties and reverse engineering, and its collection of usage data is on by default.
+
+Found:
+
+- IBM MQ Advanced for Developers (Non-Warranted) 10.0 (5724-H72), License Information L-GWLM-M6WVZU, under the International License Agreement for Non-Warranted Programs Z125-3301-14 (i125-5589-06), at https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=L-GWLM-M6WVZU (the link in the README of ibm-messaging/mq-container, branch master; SHA-256 of the page as fetched 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c):
+  - "Developer Limitation": "Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer."
+  - Its added terms: "DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers."
+  - "IBM MQ Client 10.0" is one of the "Components Not Used for Establishing Required Entitlements".
+  - "Deployment and Usage Data": the Program may send metrics, among them the "cloud provider, location, enterprise IP address", to IBM; "The Deployment and Usage Data feature is enabled by default"; the way to turn it off is at http://ibm.biz/mq-usage-metrics.
+- The same two paragraphs of the Developer Limitation in the licence of the image used today, IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024, L-HYGL-6STWD6 (README of mq-container, branch 9.4.5). Branches 9.4.0 and 9.3.0 link L-CLXQ-ADXTK3 and L-APIG-CAUEQC, which were not read.
+- Z125-3301-14, Part 1: "Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party"; the licence is subject to "not reverse assembling, reverse compiling, translating, or reverse engineering the Program".
+- README of ibm-messaging/mq-container (master): "The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine"; the Dockerfiles and scripts are under the Apache License 2.0. The IBM MQ 9.4.x page "IBM MQ Advanced for Developers container image" (SSFKSJ_9.4.0/container/developers-container-image.html) says the same, names `icr.io/ibm-messaging/mq:9.4.0.30-r1` and `9.4.5.1-r1`, and says the image is not supported.
+  - "restrict usage to a developer machine" is a summary. The License Information adds the servers of several developers, and the License Information is what Licensee agrees to.
+- icr.io, list of tags read on 2026-12-22 with an anonymous token: the newest developer image is `9.4.5.1-r1`, index digest `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`. There is no 10.0 image yet, although there are 10.0 clients.
+- Clients:
+  - C redistributable client: https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/ lists `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz` (2026-05-07) and `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz` (2026-10-13). Its licence files are in the archive and were not read.
+  - Java: `com.ibm.mq.allclient` 10.0.1.0 on Maven Central; its POM names the "IBM International Program License Agreement", https://www.ibm.com/support/customer/csol/terms/?id=L-MKDD-7KHY2Q, which was not read.
+- The developer configuration of the image (mq-container, branch 9.4.5, `docs/developer-config.md` and `docs/usage.md`):
+  - `LICENSE=accept` or `view`; without it the container stops with a usage statement. `MQ_QMGR_NAME` names the queue manager.
+  - Ports: 1414 the listener, 9443 the web console (`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` turns it off), 9157 the metrics with `MQ_ENABLE_METRICS=true`.
+  - Objects, unless `MQ_DEV=false`: queues DEV.QUEUE.1 to 3, DEV.DEAD.LETTER.QUEUE, topic DEV.BASE.TOPIC, channels DEV.ADMIN.SVRCONN and DEV.APP.SVRCONN.
+  - From 9.4.0 the passwords of `admin` and `app` come only from the secrets `mqAdminPassword` and `mqAppPassword`; `MQ_ADMIN_PASSWORD` and `MQ_APP_PASSWORD` are deprecated. The examples use Podman secrets and Docker Swarm.
+  - MQSC files in `/etc/mqm` are run when the queue manager is created; MQ commands run with `docker exec`, for example `dspmq`.
+
+Not found:
+
+- How to turn off the Deployment and Usage Data. The page behind ibm.biz/mq-usage-metrics ("IBM MQ Deployment and Usage Data collection", 10.0.x) only says "You can disable this collection if required" and links pages per platform, which were not read. A web search (`IBM MQ disable "Deployment and Usage Data" Multiplatforms qm.ini container environment variable`) found the stanza ReportingService of qm.ini and the environment variables of the container, none of them for this.
+- Whether automated tests count as "unit testing": neither the licence, nor the README, nor the docs page say. A web search (`IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`) found nothing more.
+- The page of the container image through `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` gave only the index of the documentation; the URL with SSFKSJ_9.4.0 gave the page.
+- `reference/` has no IBM MQ manual or licence.

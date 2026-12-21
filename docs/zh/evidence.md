@@ -1271,3 +1271,39 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 检索含 COMP5 的 Linux 与 UNIX 版 Administrator's Reference：没有找到。一条检索结果提到 My Oracle Support note 412258.1：在 Linux x86-64 和 Solaris x86-64 的 10.2.0.1 到 10.2.0.4 上，用 COMP5 预编译会报“PCB-S-0001: CMD-LINE: Option does not exist: comp5”。该 note 需要登录，未读。
   - www.bnl.gov 上 Getting Started 8.0.4（a55974）的镜像重定向到另一主机，未跟随：它不是 Oracle 的网站。
 - **都没有说明的：** 哪些项是“potential host variables”，NO 对 COMP-5 宿主变量做什么，以及 ANSI 时第 72 列之后、VARIABLE 时 IRECLEN 之后的文本会怎样。
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ：IBM MQ Advanced for Developers 的许可
+
+2026-12-22 为 [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) 检查（台账 T0116）：免费的开发者版能否在 EC2 构建机上的容器里运行，用于自动测试？
+
+可以，但有限制。许可允许多名开发者共用的服务器，用于内部开发和单元测试。它禁止再分发、为第三方托管和逆向工程，且使用数据的收集默认开启。
+
+找到的：
+
+- IBM MQ Advanced for Developers (Non-Warranted) 10.0（5724-H72），License Information L-GWLM-M6WVZU，适用 International License Agreement for Non-Warranted Programs Z125-3301-14（i125-5589-06），地址 https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=L-GWLM-M6WVZU （ibm-messaging/mq-container 的 README，master 分支中的链接；取得时页面的 SHA-256 为 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c）：
+  - “Developer Limitation”：“Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer.”
+  - 其追加条款：“DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers.”
+  - “IBM MQ Client 10.0” 属于 “Components Not Used for Establishing Required Entitlements”。
+  - “Deployment and Usage Data”：程序可能把指标发送给 IBM，其中包括 “cloud provider, location, enterprise IP address”；“The Deployment and Usage Data feature is enabled by default”；关闭方法见 http://ibm.biz/mq-usage-metrics 。
+- 目前所用镜像的许可 IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024，L-HYGL-6STWD6（mq-container 的 README，9.4.5 分支），有相同的两段 Developer Limitation。9.4.0 和 9.3.0 分支链接的是 L-CLXQ-ADXTK3 和 L-APIG-CAUEQC，未阅读。
+- Z125-3301-14 第 1 部分：“Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party”；许可以 “not reverse assembling, reverse compiling, translating, or reverse engineering the Program” 为条件。
+- ibm-messaging/mq-container 的 README（master）：“The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine”；Dockerfile 和脚本采用 Apache License 2.0。IBM MQ 9.4.x 的页面 “IBM MQ Advanced for Developers container image”（SSFKSJ_9.4.0/container/developers-container-image.html）说法相同，列出 `icr.io/ibm-messaging/mq:9.4.0.30-r1` 和 `9.4.5.1-r1`，并说明该镜像不受支持。
+  - “restrict usage to a developer machine” 只是概括。License Information 另外允许多名开发者的服务器，而被许可方同意的是 License Information。
+- icr.io，2026-12-22 用匿名令牌读取标签列表：最新的开发者镜像是 `9.4.5.1-r1`，索引摘要 `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`。虽然已有 10.0 的客户端，但还没有 10.0 的镜像。
+- 客户端：
+  - C 可再分发客户端：https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/ 列出 `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-05-07）和 `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-10-13）。其许可文件在压缩包里，未阅读。
+  - Java：Maven Central 上的 `com.ibm.mq.allclient` 10.0.1.0；其 POM 写的是 “IBM International Program License Agreement”，https://www.ibm.com/support/customer/csol/terms/?id=L-MKDD-7KHY2Q ，未阅读。
+- 镜像的开发者配置（mq-container，9.4.5 分支，`docs/developer-config.md` 和 `docs/usage.md`）：
+  - `LICENSE=accept` 或 `view`；不设置时容器输出用法说明后停止。`MQ_QMGR_NAME` 指定队列管理器名。
+  - 端口：1414 为监听器，9443 为 Web 控制台（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` 关闭它），9157 为 `MQ_ENABLE_METRICS=true` 时的指标。
+  - 除非 `MQ_DEV=false`，会创建：队列 DEV.QUEUE.1 到 3、DEV.DEAD.LETTER.QUEUE，主题 DEV.BASE.TOPIC，通道 DEV.ADMIN.SVRCONN 和 DEV.APP.SVRCONN。
+  - 从 9.4.0 起，`admin` 和 `app` 的密码只能来自 secret `mqAdminPassword` 和 `mqAppPassword`；`MQ_ADMIN_PASSWORD` 和 `MQ_APP_PASSWORD` 已弃用。示例用的是 Podman secret 和 Docker Swarm。
+  - `/etc/mqm` 中的 MQSC 文件在创建队列管理器时执行；MQ 命令用 `docker exec` 执行，例如 `dspmq`。
+
+没有找到的：
+
+- 如何关闭 Deployment and Usage Data。ibm.biz/mq-usage-metrics 指向的页面（“IBM MQ Deployment and Usage Data collection”，10.0.x）只说 “You can disable this collection if required”，并链接各平台的页面，那些页面未阅读。网络检索（`IBM MQ disable "Deployment and Usage Data" Multiplatforms qm.ini container environment variable`）找到了 qm.ini 的 ReportingService 段和容器的环境变量，都与此无关。
+- 自动测试是否算 “unit testing”：许可、README 和文档页面都没有说。网络检索（`IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`）也没有更多结果。
+- 通过 `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` 访问容器镜像页面只得到文档索引；带 SSFKSJ_9.4.0 的 URL 得到了该页面。
+- `reference/` 中没有 IBM MQ 的手册或许可。

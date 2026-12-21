@@ -167,3 +167,53 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 - 在消息到达时启动程序的 MCS。`--started-by` 只是告诉程序它是这样启动的。
 - 翻译为 Java 会拒绝（报错）带 `CD` 的程序。
 - 包含另一个程序的程序的 `CD` 不能在被包含的程序中使用。
+
+<a id="ibm-mq-against-a-real-queue-manager"></a>
+## 用真实的队列管理器检验 IBM MQ（计划）
+
+Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验，就像 PL/SQL 解释器用 Oracle Database Free 检验一样。模式 `"ibm-mq"` 把调用交给队列管理器，测试用两种方式运行同一批程序并比较。队列管理器是 EC2 构建机上容器中的 IBM MQ Advanced for Developers。这些都还没有实现。
+
+- 现代消息中间件（RabbitMQ、Kafka、Artemis）以后可以作为传输层，但绝不作为 MQ 行为的依据。
+- IBM MQ 的手册仍是规范。与队列管理器的差异是 Cobaltite 的缺陷，而不是从它那里取来的规则。
+
+### 许可
+
+开发者版的许可允许这样做，但有限制。检索记录见 [evidence.md](evidence.md#ibm-mq-developers-licence)。
+
+- 允许：“internal development and unit testing”，安装在 “servers that allow the participation of multiple developers” 上（10.0 的 License Information L-GWLM-M6WVZU，9.4 的 L-HYGL-6STWD6）。
+- 不允许：再分发；“commercial IT, hosting or timesharing services to any third party”；逆向工程（Z125-3301-14）。
+
+因此：
+
+- 镜像在运行测试的机器上从 icr.io 拉取，绝不保存到仓库、构建产物或其他镜像仓库。
+- 监听器绑定到 127.0.0.1，其他人访问不到队列管理器。
+- 只通过有文档的 MQI 使用队列管理器，用来检验 Cobaltite。
+- 由运行测试的人接受许可。只有设置了 `COBALTITE_MQ_LICENSE=accept`，脚本才传入 `LICENSE=accept`；否则打印许可编号后停止。在构建机上，由用户作为被许可方接受一次。
+- 第一次运行前关闭 Deployment and Usage Data。它默认开启，会把云服务商、位置和地址发送给 IBM；关闭方法还没有找到。
+- 运行 IBM MQ 不等于运行厂商的 COBOL 编译器。后者仍然禁止。
+
+### 搭建
+
+仿照 `tools/oracle-db.sh` 和 `tools/oracle-test.sh`：
+
+| 项目 | 计划 |
+| --- | --- |
+| 脚本 | `tools/mq-qm.sh` 启动队列管理器并等待；`tools/mq-test.sh` 引入（source）它，并用 feature `mq` 和 `--include-ignored` 运行测试 |
+| 镜像 | `icr.io/ibm-messaging/mq:9.4.5.1-r1@sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`，2026-12-22 时最新；可用 `COBALTITE_MQ_IMAGE` 替换 |
+| 容器 | `cobaltite-mq`，设置 `COBALTITE_MQ_KEEP=1` 时保留，与 `cobaltite-oracle` 相同；否则为 `cobaltite-mq-$$`，退出时删除 |
+| 队列管理器 | `MQ_QMGR_NAME=COBALTITE`，使用默认的开发者对象：DEV.QUEUE.1 到 3、DEV.DEAD.LETTER.QUEUE、通道 DEV.APP.SVRCONN |
+| 用户 | 只有 `app`，密码来自 secret `mqAppPassword`：挂载在 `/run/secrets/mqAppPassword` 的文件，Podman 和 Docker Swarm 把 secret 放在这里（第一次运行时确认） |
+| 端口 | `-p 127.0.0.1:${COBALTITE_MQ_PORT:-1414}:1414`；关闭 Web 控制台（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false`）；不发布 9443 和 9157 |
+| 测试用对象 | 启动后用 `docker exec -i … runmqsc COBALTITE` 执行 `tools/mq/cobaltite.mqsc`：每个测试程序使用自己名字下的队列（`CBL.<program>.*`），使测试可以像 Oracle 的测试一样同时运行 |
+| 就绪 | 反复执行 `docker exec … dspmq -m COBALTITE` 直到 `STATUS(Running)`，最多 `COBALTITE_MQ_WAIT` 分钟（3） |
+| 提供给测试 | `COBALTITE_MQ=127.0.0.1(1414)/DEV.APP.SVRCONN/COBALTITE`、`COBALTITE_MQ_USER=app`、`COBALTITE_MQ_PASSWORD`；没有 `COBALTITE_MQ` 时跳过测试 |
+| Rust 客户端 | Linux x64 的 IBM MQ C 可再分发客户端（public.dhe.ibm.com 的 `…-IBM-MQC-Redist-LinuxX64.tar.gz`）解压到 `~/mq/redist`，与 Instant Client 在 `~/oracle` 中一样；由 feature `mq` 在运行时加载；仓库中不含 IBM 的任何东西 |
+| Java 客户端 | Maven Central 的 `com.ibm.mq.allclient`，与 ojdbc11 一样；纯 Java |
+| EC2 | 唯一的那台 Spot 机器；与 Oracle 一样从 apt 安装 Docker；只有经用户批准才启动 |
+
+实现前尚待确认：
+
+- 可再分发客户端和 `com.ibm.mq.allclient`（L-MKDD-7KHY2Q）的许可文件；
+- 如何关闭 Deployment and Usage Data；
+- secret 的路径；
+- 第一批测试覆盖哪些 MQI 调用（`MQCONN` 到 `MQDISC`），每个都附 IBM MQ 手册的页面 ID。

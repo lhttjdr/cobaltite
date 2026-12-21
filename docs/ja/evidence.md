@@ -1272,3 +1272,39 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - COMP5 を含む Linux と UNIX 版の Administrator's Reference を検索：見つかりません。ある検索結果が My Oracle Support note 412258.1 を挙げています：Linux x86-64 と Solaris x86-64 の 10.2.0.1 から 10.2.0.4 では、COMP5 でプリコンパイルすると「PCB-S-0001: CMD-LINE: Option does not exist: comp5」になる、とのことです。この note はログインが必要で、読んでいません。
   - www.bnl.gov にある Getting Started 8.0.4（a55974）のミラーは別のホストにリダイレクトされ、たどっていません：Oracle のサイトではありません。
 - **どれも述べていないこと：** どの項目が「potential host variables」か、NO が COMP-5 のホスト変数をどうするか、ANSI での 72 桁目より後、VARIABLE での IRECLEN より後のテキストがどうなるか。
+
+<a id="ibm-mq-developers-licence"></a>
+## IBM MQ：IBM MQ Advanced for Developers のライセンス
+
+2026-12-22 に [communication.md](communication.md#ibm-mq-against-a-real-queue-manager) のために確認（台帳 T0116）：無償の開発者版を、自動テストのために EC2 のビルドマシン上のコンテナで動かしてよいか。
+
+制限付きで、よいです。ライセンスは、複数の開発者が使うサーバーでの社内の開発と単体テストを認めています。再配布、第三者向けのホスティング、リバースエンジニアリングは禁止で、使用状況データの収集は既定で有効です。
+
+見つかったもの：
+
+- IBM MQ Advanced for Developers (Non-Warranted) 10.0（5724-H72）、License Information L-GWLM-M6WVZU、International License Agreement for Non-Warranted Programs Z125-3301-14（i125-5589-06）のもと、https://www14.software.ibm.com/cgi-bin/weblap/lap.pl?la_formnum=Z125-3301-14&li_formnum=L-GWLM-M6WVZU （ibm-messaging/mq-container の README、master ブランチのリンク。取得したページの SHA-256 は 36f1c8a161aad8c231744f41181999eba2e855ee7aec9653ae1210f8144a8a1c）：
+  - 「Developer Limitation」：「Licensee can only use the Program as part of Licensee's internal development and unit testing on a developer machine. A developer machine is a physical or virtual desktop environment, running a primary operating system and the Program, both of which are accessible and used by no more than one specified developer.」
+  - 追加の条項：「DEVELOPER LIMITATION Notwithstanding any contrary terms in the Agreement, the Program may be installed for use on servers that allow the participation of multiple developers.」
+  - 「IBM MQ Client 10.0」は「Components Not Used for Establishing Required Entitlements」の一つです。
+  - 「Deployment and Usage Data」：プログラムは「cloud provider, location, enterprise IP address」などの指標を IBM に送ることがあります。「The Deployment and Usage Data feature is enabled by default」。無効にする方法は http://ibm.biz/mq-usage-metrics にあるとされます。
+- 現在使うイメージのライセンス IBM MQ Advanced for Developers (Non-Warranted) 9.4 - 10/2024、L-HYGL-6STWD6（mq-container の README、9.4.5 ブランチ）にも、同じ二つの Developer Limitation があります。9.4.0 と 9.3.0 のブランチは L-CLXQ-ADXTK3 と L-APIG-CAUEQC にリンクしており、読んでいません。
+- Z125-3301-14 の Part 1：「Licensee may not rent or lease a Program or provide commercial IT, hosting or timesharing services to any third party」。ライセンスは「not reverse assembling, reverse compiling, translating, or reverse engineering the Program」を条件とします。
+- ibm-messaging/mq-container の README（master）：「The IBM MQ Advanced for Developers license does not permit further distribution and the terms restrict usage to a developer machine」。Dockerfile とスクリプトは Apache License 2.0 です。IBM MQ 9.4.x のページ「IBM MQ Advanced for Developers container image」（SSFKSJ_9.4.0/container/developers-container-image.html）も同じことを述べ、`icr.io/ibm-messaging/mq:9.4.0.30-r1` と `9.4.5.1-r1` を挙げ、イメージはサポート対象外としています。
+  - 「restrict usage to a developer machine」は要約です。License Information は複数の開発者のサーバーを加えており、被許諾者が同意するのは License Information です。
+- icr.io、2026-12-22 に匿名トークンでタグ一覧を読みました：最新の開発者イメージは `9.4.5.1-r1`、インデックスのダイジェストは `sha256:28cd7e9dc413eced83b21e02cd3683966f19ef22867bbc7ca8c1ed19d062f986`。10.0 のクライアントはありますが、10.0 のイメージはまだありません。
+- クライアント：
+  - C の再配布可能クライアント：https://public.dhe.ibm.com/ibmdl/export/pub/software/websphere/messaging/mqdev/redist/ に `9.4.5.1-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-05-07）と `10.0.1.0-IBM-MQC-Redist-LinuxX64.tar.gz`（2026-10-13）があります。ライセンスファイルはアーカイブの中にあり、読んでいません。
+  - Java：Maven Central の `com.ibm.mq.allclient` 10.0.1.0。POM は「IBM International Program License Agreement」、https://www.ibm.com/support/customer/csol/terms/?id=L-MKDD-7KHY2Q を挙げており、読んでいません。
+- イメージの開発者構成（mq-container、9.4.5 ブランチ、`docs/developer-config.md` と `docs/usage.md`）：
+  - `LICENSE=accept` または `view`。指定しないとコンテナは使い方を表示して終了します。`MQ_QMGR_NAME` でキュー・マネージャー名を指定します。
+  - ポート：1414 はリスナー、9443 は Web コンソール（`MQ_ENABLE_EMBEDDED_WEB_SERVER=false` で無効）、9157 は `MQ_ENABLE_METRICS=true` のときのメトリクス。
+  - `MQ_DEV=false` でなければ作られるもの：キュー DEV.QUEUE.1 から 3、DEV.DEAD.LETTER.QUEUE、トピック DEV.BASE.TOPIC、チャネル DEV.ADMIN.SVRCONN と DEV.APP.SVRCONN。
+  - 9.4.0 からは `admin` と `app` のパスワードはシークレット `mqAdminPassword` と `mqAppPassword` からだけ取られ、`MQ_ADMIN_PASSWORD` と `MQ_APP_PASSWORD` は非推奨です。例は Podman のシークレットと Docker Swarm を使います。
+  - `/etc/mqm` の MQSC ファイルはキュー・マネージャーの作成時に実行されます。MQ のコマンドは `docker exec` で実行します（例：`dspmq`）。
+
+見つからなかったもの：
+
+- Deployment and Usage Data を無効にする方法。ibm.biz/mq-usage-metrics の先のページ（「IBM MQ Deployment and Usage Data collection」、10.0.x）は「You can disable this collection if required」と述べ、プラットフォームごとのページにリンクするだけで、それらは読んでいません。Web 検索（`IBM MQ disable "Deployment and Usage Data" Multiplatforms qm.ini container environment variable`）で見つかったのは qm.ini の ReportingService スタンザとコンテナの環境変数で、どれもこのためのものではありません。
+- 自動テストが「unit testing」に当たるか：ライセンス、README、ドキュメントのページのどれも述べていません。Web 検索（`IBM MQ Advanced for Developers license terms "development" container icr.io/ibm-messaging/mq unit test`）でもそれ以上は見つかりませんでした。
+- `https://www.ibm.com/docs/en/ibm-mq/9.4.x?topic=containers-mq-advanced-developers-container-image` からはドキュメントの索引しか得られず、SSFKSJ_9.4.0 の URL でページが得られました。
+- `reference/` には IBM MQ のマニュアルもライセンスもありません。
