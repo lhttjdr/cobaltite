@@ -550,3 +550,10 @@ manual = "LR 23, ch. 14, Iterator, single_expression_control; measured"
 block = "BEGIN FOR i IN (1) LOOP NULL; END LOOP; FOR i IN REVERSE (1) LOOP NULL; END LOOP; END;"
 error = 6550
 message = ["ORA-06550: line 1, column 58:", "PLS-00857: REVERSE not allowed in a single expression iteration control.", "ORA-06550: line 1, column 41:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: BINARY_INTEGER as the explicit type of the iterand, and PLS_INTEGER rounding the bounds and the step"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types; LR 23, ch. 14, Iterator, constrained_type; measured"
+block = "BEGIN FOR i BINARY_INTEGER IN 1..2 LOOP :1 := :1 || i; END LOOP; FOR i PLS_INTEGER IN 1.5..3.5 BY 0.5 LOOP :2 := :2 || i; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "12" }, { value = "234" }]

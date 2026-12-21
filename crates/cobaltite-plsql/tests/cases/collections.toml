@@ -754,3 +754,10 @@ manual = "LR 23, ch. 5, Single Expression Iteration Controls; measured"
 block = "BEGIN FOR i IN REPEAT 1 LOOP :1 := :1 || 'once'; EXIT; END LOOP; END;"
 binds = [{ type = "text" }]
 gives = [{ value = "once" }]
+
+[[case]]
+name = "FOR VALUES OF: an undeclared collection is PLS-00201 at its name"
+manual = "LR 23, ch. 14, Iterator, values_of_control; measured"
+block = "BEGIN FOR x IN VALUES OF nope LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 26:", "PLS-00201: identifier 'NOPE' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
