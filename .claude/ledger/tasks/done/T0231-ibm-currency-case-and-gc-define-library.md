@@ -5,16 +5,16 @@ owner: runtime-engineer
 priority: 2
 size: S
 estimate_h: 0.5
-actual_min: 12
-progress: 85
-state: review
+actual_min: 19
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0231-ibm-currency-gc-define
 branch: t0231-ibm-currency-gc-define
 depends: [T0206]
 claims: [crates/cobaltite-rules/src/options.rs (CURRENCY), parser CBL option literal case, GC DEFINE skip wiring]
 evidence: [tasks/T0206-ibm-gc-esql-options-batch.md Log (pre-review) and Notes]
-commits: []
-updated: 2026-12-23 00:34
+commits: [2442d5278]
+updated: 2026-12-23 01:02
 ---
 
 ## Brief
@@ -26,6 +26,7 @@ From the T0206 pre-review, older over-accepts: (1) CURRENCY('f') is upper-cased 
 
 - 2026-12-23 00:24 → 00:30 reviewer (6 min)
 - 2026-12-23 00:30 → 00:34 runtime-engineer (4 min)
+- 2026-12-23 00:55 → 01:02 runtime-engineer (7 min)
 
 ## Log
 
@@ -46,10 +47,13 @@ From the T0206 pre-review, older over-accepts: (1) CURRENCY('f') is upper-cased 
 - 2026-12-23 00:30 runtime-engineer: round 2 (PM items 1-4). LR 6.4 p. 129 read: "Unlike all other PICTURE clause symbols, currency symbols are case sensitive. For example, 'D' and 'd' specify different currency symbols."
 - 2026-12-23 00:31 runtime-engineer: (1) build.rs `pictures()`: lower-case option sign → `currency_strings` (c, c) unless GC, as the clause does; the clause now also drops that entry when it replaces the option (PG p. 358: option ignored with the clause). Test `ibm_currency_option_case_sc27_8714_03_p358_language_reference_p129` (interp options: 'f' → "f12.50", CURR("w"), X'66', x'40', through the parser). (3) picture.rs: `PictureSettings::currency_case_sensitive` (IBM only, set in `pictures()`); `Picture::parse` refuses a letter in the other case than a currency symbol; MF keeps case-insensitive (HRLHLHPDF205), GC and others unchanged (GC lower-case open in todo.md). Tests: currency_signs `symbols_in_lower_case` (IBM "f" + FF9.99 / fF9.99 / PICTURE SYMBOL "f" + F9.99 refused; "F" + FF9.99 ok)
 - 2026-12-23 00:32 runtime-engineer: (2) `has_define_options` marks NODEFINE/NODEF too; messages now "DEFINE or NODEFINE … counted / ignored"; interp test extended: CBL NODEFINE, PROCESS APOST,NODEF; GC rules with no-dialect and IBM reader, IBM rules with GC reader, and the matching pairs ok. (4) hex digits checked with is_ascii_hexdigit in rules `ibm_currency` and semantics `currency_literal` (also removes a possible slice panic on non-ASCII digits there); tests X'+4', X'-1' (rules), X"+4" X"-1" X"4" X"G0" for the clause in IBM/MF/GC (currency_signs `hexadecimal_literals`). Docs en/zh/ja: hex digits sentence, IBM case bullet, DEFINE/NODEFINE wording. progress 85% (EC2 run and commit left)
+- 2026-12-23 00:58 runtime-engineer: EC2 check 1: E0433, cobaltite-semantics has cobaltite-cobol only as dev-dependency → the two mark names are private consts in semantics options.rs, kept equal to those of cobaltite-cobol by unit test `process_define_marks_are_those_of_the_preprocessing`; check 2: 0 warnings
+- 2026-12-23 01:01 runtime-engineer: EC2 green (counts in Result); no IBM program elsewhere tripped the case-sensitive currency check; committed 2442d5278; progress 100% (all brief items + review items, tested, committed)
+- 2026-12-23 00:35 reviewer: delta re-review round 2 PASS (read only). (1) pictures() build.rs:229-245 option lower-case sign -> currency_strings (not GC); clause drops it via retain at build.rs:463. (2) has_define_options marks NODEFINE/NODEF; test covers GC rules read as none/IBM, IBM rules read as GC, matching pairs. (3) currency_case_sensitive set only in picture.rs Default (false) and build.rs pictures() (family==IBM); every Picture::parse caller uses program.pictures (build.rs:1425, ir reports.rs:608) or Default (layout.rs:141, storage.rs:331, build.rs:1752; no letters) so MF/GC/others unchanged; test literals use ..default, compiles by reading. (4) is_ascii_hexdigit in rules ibm_currency and build.rs currency_literal; tests X'+4'/X'-1'. No blocking doubts.
 
 ## Result
 
-Uncommitted in C:/Users/lhttjdr/Workspace/koopa-rs-t0231-ibm-currency-gc-define (from 85dddaa82); not built or tested (box down).
+Commit 2442d5278 on t0231-ibm-currency-gc-define (from 85dddaa82), green on EC2 2026-12-23: cargo check --workspace --tests 0 warnings; -p cobaltite-rules all binaries ok (lib 60/60, manual_pages ok); -p cobaltite-cobol -p cobaltite-semantics all ok; -p cobaltite-interp 891 passed, 0 failed (33 result lines); COBALTITE_GOLDEN=full golden 3/3. target/tmp and target/release deleted.
 
 Files:
 - crates/cobaltite-rules/src/options.rs: `ibm_currency` (p. 358: case kept, quotes required, X'..' taken, figurative/Z/G/N/NX refused, hex bytes not one character refused); `Settings::process_defines_read_otherwise`; test `ibm_currency_literal_case_quotes_hex_sc27_8714_03_p358`
@@ -79,3 +83,6 @@ Open (not in scope): IBM symbols "F" and "f" together are still refused (DATA_CU
 
 ## Notes for others
 - 2026-12-23 pm: dispatched (box down; write uncommitted, pre-review, then test in the next box round). T0234 waits for this (shares options.rs).
+- 2026-12-23 pm: 2442d5278 verified; post-review change only the DEFINE marker constants (build fix, with an equality test). ready-to-merge.
+- 2026-12-23 01:06 integrator: merged in batch 205 (main a4439ab93, pushed); full merge test green (2674 passed, golden full ok, NIST Java 380/383/382, compiled 392/403/403).
+- 2026-12-23 pm: merged in batch 205 (main a4439ab93, pushed); 2674 passed, golden full, NIST unchanged.

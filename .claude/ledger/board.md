@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23)
+# Board (updated 2026-12-23 01:15)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -9,7 +9,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | High priority | 88/89 merged, 0 active, 0 blocked | 100% of 135.0 h | 55.5 | 0.0 h | see 进度 | 1 without estimate |
-| Medium priority | 25/51 merged, 3 active, 3 blocked | 47% of 45.4 h | 14.3 | 24.0 h | see 进度 | 14 without estimate |
+| Medium priority | 27/52 merged, 1 active, 3 blocked | 51% of 47.2 h | 14.8 | 23.0 h | see 进度 | 14 without estimate |
 | Low priority | 5/41 merged, 0 active, 7 blocked | 39% of 5.1 h | 0.9 | 3.1 h | see 进度 | 33 without estimate |
 
 ## Tasks
@@ -84,7 +84,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 01:15)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -111,9 +111,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0232](tasks/done/T0232-mf-spzero-runtime.md) | MF SPZERO at run time - spaces as 0 in numeric DISPLAY items for statements compiled under it; refuse the uncovered cases | runtime-engineer | high | merged | 100% | T0227 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0159](tasks/T0159-lsp-incremental-model.md) | LSP: rebuild the semantic model only for what changed | runtime-engineer | medium | running | 0% | T0148 |
-| [T0161](tasks/T0161-lsp-hover-completion.md) | LSP: hover and completion (now -32601) | runtime-engineer | medium | running | 0% | T0148 |
-| [T0231](tasks/T0231-ibm-currency-case-and-gc-define-library.md) | IBM CURRENCY literal case and unquoted form; GC CBL DEFINE when the parser gets no dialect (library use) | runtime-engineer | medium | review | 85% | T0206 |
+| [T0159](tasks/T0159-lsp-incremental-model.md) | LSP: rebuild the semantic model only for what changed | runtime-engineer | medium | running | 35% | T0148 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -137,6 +135,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0118](tasks/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | planned | 0% |  |
 | [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | medium | planned | 0% | T0140, T0149 |
 | [T0234](tasks/T0234-openesql-remaining-options.md) | OpenESQL remaining options: GEN-SQLCA, BEHAVIOR=UNOPTIMIZED, AUTOCOMMIT, ESQLVERSION=2.0, TRANSACTION=AUTO | procobol-engineer | medium | planned | 0% | T0229, T0231 |
+| [T0235](tasks/T0235-mf-no-version-reserved-words.md) | MF without a version: rules say 'the last level' but the reserved-word lists give none | grammar-engineer | medium | planned | 0% | T0161 |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |
 | [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | medium | merged | 100% | T0109 |
@@ -150,6 +149,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0149](tasks/done/T0149-mq-structure-pages.md) | IBM MQ 9.4.x: MQCNO, MQCSP, MQMD, MQPMO, MQGMO, MQSD pages, the 7 unread calls, and MQENC_NATIVE | manual-researcher | medium | merged | 100% | T0137 |
 | [T0152](tasks/done/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | medium | merged | 100% | T0143 |
 | [T0155](tasks/done/T0155-undefined-call-release-holes.md) | IBM rest of area: undefined bytes passed by CALL USING, unchecked after CALL, RELEASE FROM (holes since T0110) | runtime-engineer | medium | merged | 100% | T0134 |
+| [T0161](tasks/done/T0161-lsp-hover-completion.md) | LSP: hover and completion (now -32601) | runtime-engineer | medium | merged | 100% | T0148 |
 | [T0173](tasks/done/T0173-mf-include-column-followup.md) | MF ++INCLUDE column conflict: fetch VC 12.0 pages; TRUNCINC first-line rule; pin BASIS in fixed format | grammar-engineer | medium | merged | 100% | T0167, T0122 |
 | [T0177](tasks/done/T0177-variable-250-ibm-mb-continuation.md) | Variable format not cut at column 250; IBM 'literal with multibyte characters cannot be continued' not enforced | runtime-engineer | medium | merged | 100% | T0175 |
 | [T0181](tasks/done/T0181-undefined-reads-through-pointer-global.md) | IBM rest of area: unchecked reads of marked bytes through a BY VALUE pointer in a callee and of a GLOBAL FD record in a nested program; RETURNING forget test | runtime-engineer | medium | merged | 100% | T0155 |
@@ -161,6 +161,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0224](tasks/done/T0224-mf-nokeycheck-sort-message.md) | MF NOKEYCHECK - SORT USING refuses with a correct message; COMP directive tests for NOT ON SIZE ERROR alone and COMP-X | runtime-engineer | medium | merged | 100% | T0216 |
 | [T0229](tasks/done/T0229-openesql-cics-options.md) | OpenESQL narrower refusals and GEN-SQLCA; CICS NOLENGTH/CICSECM per command | procobol-engineer | medium | merged | 100% | T0206 |
 | [T0230](tasks/done/T0230-compat-mf-directive-counts.md) | compatibility.md MF directive counts - refused-whole 66 vs 33 + 35 listed (off by 2, since before batch 202) | docs-writer | medium | merged | 100% |  |
+| [T0231](tasks/done/T0231-ibm-currency-case-and-gc-define-library.md) | IBM CURRENCY literal case and unquoted form; GC CBL DEFINE when the parser gets no dialect (library use) | runtime-engineer | medium | merged | 100% | T0206 |
 | [T0233](tasks/done/T0233-triage-leftover-worktrees.md) | Triage the uncommitted changes in 6 leftover worktrees (keep as task/commit, or discard) | rules-reviewer | medium | merged | 100% |  |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
