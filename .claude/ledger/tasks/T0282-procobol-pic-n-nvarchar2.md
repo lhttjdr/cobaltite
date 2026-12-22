@@ -2,7 +2,7 @@
 id: T0282
 title: "Pro*COBOL: bind PIC N host variables as NVARCHAR2 in NLS_NCHAR (national BindKind)"
 owner: procobol-engineer
-priority: medium
+priority: high (Japanese; raised 2026-12-23 by the user)
 size: M
 estimate_h: 2.5
 actual_min: 0
@@ -29,3 +29,4 @@ With NLS_LANG bytes (T0252), a PIC N host variable holding a character outside N
 ## Result
 
 ## Notes for others
+- 2026-12-23 06:50 pm: raised to high (user).

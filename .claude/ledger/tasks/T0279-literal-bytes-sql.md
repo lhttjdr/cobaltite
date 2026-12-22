@@ -29,3 +29,5 @@ Step of T0273; the design and this step's scope, claims and tests are in tasks/T
 ## Result
 
 ## Notes for others
+- 2026-12-23 06:35 pm note (from T0274 Open): when the source encoding differs from the NLS_LANG character set (Shift_JIS source, AL32UTF8 client), Pro*COBOL sends the source bytes as client bytes, so every non-ASCII character of a statement differs from Cobaltite's converted text; refuse that case (cite the Pro*COBOL/OCI page) as part of S5. Also test with T0253's JA16SJIS container (port 1522).
+- 2026-12-23 pm note (from T0278): core util.rs now has decode_checked_kept (decoder that keeps the recorded codes) on branch t0278-literal-bytes-format; reuse instead of writing another.
