@@ -396,6 +396,114 @@ impl Charset {
     }
 }
 
+/// The bytes of the client as they are, for a database which Cobaltite connects to in the
+/// character set of NLS_LANG, as OCI does for Pro*COBOL (Globalization Support Guide 19,
+/// GUID-372A5104): it sends the bytes of host variables and gets those of the database, and the
+/// database converts them where its character set is another. Inside, a text is characters; a
+/// code of JA16SJIS or JA16EUC which does not come back as it is from the character which the set
+/// reads it as (a vendor code of a character with more than one, bytes which are no character) is
+/// held as a character of the private use planes 15 and 16 which stands for its bytes:
+///
+/// - one byte B: U+100000 + B;
+/// - two bytes B1 B2 (B1 from X'81'): U+100000 + B1 B2;
+/// - three bytes X'8F' B2 B3 of JA16EUC: U+F0000 + B2 B3.
+///
+/// The decoders of these sets give no character of those planes, so the escapes are known. UTF-8
+/// and ASCII have one code for each character and no escapes.
+impl Charset {
+    /// Whether the set has codes which [`Charset::decode_exact`] keeps as escapes.
+    pub(crate) fn escapes(self) -> bool {
+        matches!(self, Charset::ShiftJis { .. } | Charset::Euc { .. })
+    }
+
+    /// The length of the code at the start of `bytes`, which is not empty, of JA16SJIS or JA16EUC.
+    /// As `decode_sjis` and `decode_euc` read them: X'85', X'86', X'EB', X'EC' and X'EF' of Shift-JIS,
+    /// first bytes of rows which have no character, are one byte each, as Oracle Free 23.26.4
+    /// gives U+FFFD for each of them alone (the module; measured with UTL_I18N for every code).
+    fn code_length(self, bytes: &[u8]) -> usize {
+        let next = |i: usize, ok: &dyn Fn(u8) -> bool| bytes.get(i).is_some_and(|&b| ok(b));
+        match (self, bytes[0]) {
+            (_, 0x00..=0x7F) => 1,
+            (Charset::ShiftJis { .. }, 0xA1..=0xDF | 0x80 | 0xA0 | 0xFD..=0xFF | 0x85 | 0x86 | 0xEB | 0xEC | 0xEF) => 1,
+            (Charset::ShiftJis { .. }, _) if next(1, &|t| matches!(t, 0x40..=0x7E | 0x80..=0xFC)) => 2,
+            (Charset::Euc { .. }, 0x8E) if next(1, &|t| (0xA1..=0xDF).contains(&t)) => 2,
+            (Charset::Euc { .. }, 0x8F) if next(1, &|t| (0xA1..=0xFE).contains(&t)) && next(2, &|t| (0xA1..=0xFE).contains(&t)) => 3,
+            (Charset::Euc { .. }, 0xA1..=0xFE) if next(1, &|t| (0xA1..=0xFE).contains(&t)) => 2,
+            _ => 1,
+        }
+    }
+
+    /// The characters of the bytes of a host variable which go to the database as they are: as
+    /// [`Charset::decode`], but each code which would not come back as it is becomes its escape
+    /// (see above), so that [`Charset::encode_exact`] gives the same bytes back. For JA16SJIS and
+    /// JA16EUC it takes any bytes; the other sets refuse what `decode` refuses.
+    pub(crate) fn decode_exact(self, bytes: &[u8]) -> Result<String, String> {
+        if !self.escapes() {
+            return self.decode(bytes);
+        }
+        let mut out = String::new();
+        let mut at = 0;
+        while at < bytes.len() {
+            let n = self.code_length(&bytes[at..]);
+            let code = &bytes[at..at + n];
+            let mut text = self.decode(code).ok().unwrap_or_default().chars().collect::<Vec<char>>();
+            match text.pop() {
+                Some(c) if text.is_empty() && c != '\u{FFFD}' && self.encode_char(c).ok().as_deref() == Some(code) => out.push(c),
+                _ => out.push(escape(code)),
+            }
+            at += n;
+        }
+        Ok(out)
+    }
+
+    /// The bytes of a text of [`Charset::decode_exact`]: those of each escape, and the code of
+    /// each other character as [`Charset::encode`] has it.
+    pub(crate) fn encode_exact(self, text: &str) -> Result<Vec<u8>, char> {
+        let mut out = Vec::new();
+        for c in text.chars() {
+            out.extend(self.encode_char_exact(c)?);
+        }
+        Ok(out)
+    }
+
+    pub(crate) fn encode_char_exact(self, c: char) -> Result<Vec<u8>, char> {
+        match self.escaped(c) {
+            Some(bytes) => Ok(bytes),
+            None => self.encode_char(c),
+        }
+    }
+
+    /// The bytes which `c` stands for, if it is an escape of this set.
+    pub(crate) fn escaped(self, c: char) -> Option<Vec<u8>> {
+        let code = u32::from(c);
+        if !self.escapes() || code < 0xF0000 {
+            return None;
+        }
+        let [_, plane, high, low] = code.to_be_bytes();
+        Some(match plane {
+            0x0F => vec![0x8F, high, low],
+            _ if high == 0 => vec![low],
+            _ => vec![high, low],
+        })
+    }
+
+    /// Whether the set has `c`: its code is read back as it.
+    pub(crate) fn has(self, c: char) -> bool {
+        self.escaped(c).is_none() && self.encode_char(c).is_ok_and(|b| self.decode(&b).is_ok_and(|t| t.chars().eq(std::iter::once(c))))
+    }
+}
+
+/// The escape of a code, see [`Charset::decode_exact`].
+fn escape(code: &[u8]) -> char {
+    let n = match code {
+        [b] => 0x100000 + u32::from(*b),
+        [b1, b2] => 0x100000 + (u32::from(*b1) << 8 | u32::from(*b2)),
+        [_, b2, b3] => 0xF0000 + (u32::from(*b2) << 8 | u32::from(*b3)),
+        _ => unreachable!("codes have one to three bytes"),
+    };
+    char::from_u32(n).expect("a character of the private use planes")
+}
+
 fn kana(b: u8) -> char {
     char::from_u32(0xFF61 + u32::from(b - 0xA1)).expect("a half-width katakana")
 }
@@ -637,5 +745,41 @@ mod tests {
         assert!(Charset::Al32Utf8.several_codes('\u{2252}').is_empty());
         // JA16EUC has no NEC and IBM rows: あ has one code.
         assert!(euc(false).several_codes('\u{3042}').is_empty());
+    }
+
+    /// Connected in the character set of NLS_LANG, as OCI is for Pro*COBOL, the bytes of a host
+    /// variable go to the database as they are (Globalization Support Guide 19, GUID-372A5104):
+    /// inside, the codes which would not come back from their characters are escapes.
+    #[test]
+    fn bytes_as_they_are_guid_372a5104() {
+        let s = sjis(false);
+        let all: &[&[u8]] = &[
+            b"A\x82\xa0\x93\xfa\xb1",
+            // NEC row 13 X'8790' (U+2252, as X'81E0'), the NEC-selected IBM X'ED40' (U+7E8A, as X'FA5C').
+            b"\x87\x90\x81\xE0\xED\x40\xFA\x5C",
+            // No characters: X'80', X'EAA7' (which Oracle reads as U+4953), a first byte at the end.
+            b"\x80\xEA\xA7\x82",
+            // A first byte before one which cannot follow it.
+            b"\x82\x20",
+        ];
+        for bytes in all {
+            let text = s.decode_exact(bytes).unwrap();
+            assert_eq!(s.encode_exact(&text).unwrap(), bytes.to_vec(), "{text:?}");
+        }
+        assert_eq!(s.decode_exact(b"A\x82\xa0\x87\x90\x80").unwrap(), "A\u{3042}\u{108790}\u{100080}");
+        assert_eq!(s.decode_exact(b"\x82").unwrap(), "\u{100082}");
+        let e = euc(false);
+        for bytes in [&b"\xa4\xa2\x8e\xb1\x8f\xa2\xb7"[..], b"\xA9\xA1\x8F\xA1\xA1\x80\xA4"] {
+            let text = e.decode_exact(bytes).unwrap();
+            assert_eq!(e.encode_exact(&text).unwrap(), bytes.to_vec(), "{text:?}");
+        }
+        assert_eq!(e.decode_exact(b"\x8F\xA1\xA1").unwrap(), "\u{FA1A1}");
+        // UTF-8 has one code for each character, and no escapes.
+        assert_eq!(Charset::Al32Utf8.decode_exact("\u{3042}\u{100000}".as_bytes()).unwrap(), "\u{3042}\u{100000}");
+        assert_eq!(Charset::Al32Utf8.encode_exact("\u{100000}").unwrap(), "\u{100000}".as_bytes());
+        assert!(Charset::Al32Utf8.decode_exact(b"\xFF").is_err());
+        assert!(s.has('\u{3042}'));
+        assert!(!s.has('\u{00E9}'));
+        assert!(!s.has('\u{108790}'));
     }
 }

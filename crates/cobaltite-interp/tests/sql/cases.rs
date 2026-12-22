@@ -2923,6 +2923,14 @@ SQL{CLOSE EMPCURSOR}.
     let (out, result, _) = outcome_with(toml, &program(&internal), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
     assert!(out.contains("[MARTIN    ]\nNUMBER2\nNUMBER3\n"), "{out}");
+    // The name of a select-list item in the character set of NLS_LANG, as the text of host
+    // variables (Pro*COBOL Programmer's Guide 12.2, 4-33; 11-9): あ of JA16SJIS is X'82A0', 2 bytes.
+    let sjis = format!("environment = {{ NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }}\n{}", toml.replace("name = 'EMPNO'", "name = '\u{3042}'"));
+    let named = procedure.replace("DISPLAY SEL-DH-VNAME(2).", "DISPLAY SELDH-CUR-VNAMEL(2).\nIF SEL-DH-VNAME(2)(1:2) = X'82A0' DISPLAY 'SJIS NAME' END-IF.");
+    assert_ne!(named, procedure);
+    let (out, result, _) = outcome_with(&sjis, &program(&named), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("+0002\nSJIS NAME\n"), "{out}");
 }
 
 /// EXECUTE ... USING DESCRIPTOR of Oracle dynamic SQL Method 4 (G 11-17, 11-29, 11-30): a statement

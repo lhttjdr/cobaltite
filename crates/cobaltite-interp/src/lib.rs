@@ -786,7 +786,20 @@ impl<'a> Machine<'a> {
             Operand::Item(_) => statements::written(&bytes),
             _ => bytes,
         };
-        Ok(String::from_utf8_lossy(&bytes).trim_matches([' ', '\0']).to_string())
+        let what = match name {
+            Operand::Item(p) => format!("the name of the program in {}", p.name),
+            _ => "the name of the program".to_string(),
+        };
+        Ok(self.name_in_source(&bytes, &what)?.trim_matches([' ', '\0']).to_string())
+    }
+
+    /// The characters of a name which the program gives at run time, of a program, a file, a method or a
+    /// variable, read in the encoding of the source of the program which runs (`Program::name_of_bytes`): a
+    /// literal has the bytes of its characters in it, and so has an item to which one was moved. Bytes which are
+    /// no character of it are refused, as the name would find another program or file, or none.
+    pub(crate) fn name_in_source(&self, bytes: &[u8], what: &str) -> Result1<String> {
+        let program = &self.programs[self.current.program];
+        program.name_of_bytes(bytes).map_err(|why| Problem::Text(format!("not supported: {what}: {why}, the encoding in which the source is read")))
     }
 
     /// Whether a section for debugging is to be performed: not for what one does

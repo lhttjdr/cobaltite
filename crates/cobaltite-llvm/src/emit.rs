@@ -116,11 +116,11 @@ declare void @cbl_restore_frame(ptr, ptr, i32)
 declare void @cbl_count(ptr, i32, i32)
 declare void @cbl_observe(ptr, i32, i32, i32, i1)
 declare void @cbl_decide(ptr, i32, i32, i1)
-declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
+declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i32)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
 declare void @cbl_unit_test(ptr, ptr, i32, ptr, i64)
-declare i32 @cbl_unit_is(ptr, i64)
+declare i32 @cbl_unit_is(ptr, ptr, i64)
 declare void @cbl_unit_routine(ptr, i32)
 declare void @cbl_unit_fail(ptr, i32, ptr, i64, ptr, i64, i32, ptr, i64)
 declare void @cbl_unit_fail_z(ptr, i32, ptr, i64, ptr, i64)
@@ -154,7 +154,7 @@ declare ptr @cbl_object_data(ptr, i32)
 declare void @cbl_set_object(ptr, ptr, i64, i32, ptr, i64, i32, i32)
 declare void @cbl_set_class(ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_same(ptr, ptr, i64, i32, ptr, i64, i32)
-declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, ptr, i64, ptr, i64, i32, i32)
+declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, i32, ptr, i64, ptr, i64, i32, i32)
 declare i64 @cbl_left_arguments(ptr, ptr, ptr)
 declare void @cbl_sort_answer(ptr, ptr)
 declare void @cbl_iterate_answer(ptr, ptr, i64)
@@ -167,7 +167,7 @@ declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32, i32)
 declare void @cbl_close_files(ptr, i32)
-declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1)
+declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1, i32)
 declare i32 @cbl_called(ptr, ptr, i64, i1, i32, ptr, ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare void @cbl_perform_again(ptr, i32, i32, i32)
@@ -452,6 +452,20 @@ impl<'a> Gen<'a> {
         self.line("unreachable");
     }
 
+    /// The characters of the name of a program which a literal gives, read in the encoding of the
+    /// source as `Program::name_of_bytes` and the interpreter read it, without the spaces and NULs
+    /// around it, and those bytes. Bytes which are no character of it give the text with which the
+    /// run ends there, as in the interpreter.
+    fn literal_name<'b>(&self, bytes: &'b [u8]) -> Result<(String, &'b [u8]), String> {
+        let is_around = |b: &u8| *b == b' ' || *b == 0;
+        let start = bytes.iter().position(|b| !is_around(b)).unwrap_or(bytes.len());
+        let end = bytes.iter().rposition(|b| !is_around(b)).map_or(start, |e| e + 1);
+        match self.programs[self.program].name_of_bytes(bytes) {
+            Ok(name) => Ok((name.trim_matches([' ', '\0']).to_string(), &bytes[start..end])),
+            Err(e) => Err(format!("not supported: the name of the program: {e}, the encoding in which the source is read")),
+        }
+    }
+
     /// A name of a program which the runtime takes as it takes one in an item: in the characters
     /// of the program, which are EBCDIC with CHARSET"EBCDIC" (the IR has it in ASCII).
     fn name_global(&mut self, name: &[u8]) -> String {
@@ -532,6 +546,11 @@ impl<'a> Gen<'a> {
                 self.refuse(format_args!("{} with STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as compiled code does not refuse a link kept to such a copy (HRCDRHCDIR6S)", p.name));
                 self.program = before;
             }
+        }
+        // The names which items give at run time are read in it, as in the interpreter.
+        self.t.meta.source_encoding = programs[0].source_encoding.clone();
+        if programs.iter().any(|p| p.source_encoding != programs[0].source_encoding) {
+            self.refuse("programs whose sources are read in different encodings, as the names which items give at run time are read in one");
         }
         let records = self.external_records();
         self.external_count = records.len();
@@ -657,10 +676,11 @@ impl<'a> Gen<'a> {
         needs[0] = !programs[0].parameters.is_empty();
         for (i, p) in programs.iter().enumerate() {
             let calls_others = p.blocks.iter().any(|b| match &b.end {
-                End::Call { program: Operand::Text(bytes), .. } => {
-                    let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
-                    matches!(cobaltite_ir::programs::find_program(programs, i, &name, !p.calls_statically), Ok(None))
-                }
+                End::Call { program: Operand::Text(bytes), .. } => match p.name_of_bytes(bytes) {
+                    Ok(name) => matches!(cobaltite_ir::programs::find_program(programs, i, name.trim_matches([' ', '\0']), !p.calls_statically), Ok(None)),
+                    // The CALL ends the run.
+                    Err(_) => false,
+                },
                 End::Call { .. } => true,
                 _ => false,
             });
@@ -1273,18 +1293,21 @@ impl<'a> Gen<'a> {
                 // As the interpreter's `address_of_program`: the program is found when the
                 // statement is executed.
                 let program = self.program;
-                let (ptr, len, is_dynamic) = match name {
-                    Operand::Text(bytes) => (self.name_global(bytes), bytes.len().to_string(), !self.programs[program].calls_statically),
+                let (ptr, len, is_dynamic, what) = match name {
+                    Operand::Text(bytes) => {
+                        (self.name_global(bytes), bytes.len().to_string(), !self.programs[program].calls_statically, "the name of the program".to_string())
+                    }
                     Operand::Item(p) => {
                         let at = self.place(p);
-                        (at.ptr, at.len, true)
+                        (at.ptr, at.len, true, format!("the name of the program in {}", p.name))
                     }
                     _ => {
                         self.refuse("the name of a program which is not alphanumeric");
                         return "0".into();
                     }
                 };
-                self.call("i64", "cbl_program_address", &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}"))
+                let what = self.text(&what);
+                self.call("i64", "cbl_program_address", &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}"))
             }
         }
     }
@@ -2996,7 +3019,10 @@ impl<'a> Gen<'a> {
         }
         match called {
             Operand::Text(bytes) => {
-                let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
+                let (name, source) = match self.literal_name(bytes) {
+                    Ok(found) => found,
+                    Err(text) => return self.fail(&text),
+                };
                 let is_dynamic = !programs[program].calls_statically;
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
                     Ok(Some(id)) => self.call_found(id, is_dynamic, true, arguments, returning, then),
@@ -3008,10 +3034,12 @@ impl<'a> Gen<'a> {
                             Ok(None) => {}
                             Err(text) => return self.fail(&text),
                         }
+                        // The characters of the name for the class extension, its bytes in the
+                        // encoding of the source for the rest, as of a name in an item.
                         let literal = self.bytes_global(name.as_bytes());
                         self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
-                        let g = self.name_global(name.as_bytes());
-                        self.described(&g, &name.len().to_string(), Some(&name), arguments, returning, then);
+                        let g = self.name_global(source);
+                        self.described(&g, &source.len().to_string(), Some(&name), arguments, returning, then);
                         match otherwise {
                             Some(o) => {
                                 let o = self.to(o);
@@ -3027,7 +3055,8 @@ impl<'a> Gen<'a> {
                 // As the interpreter: the program is found when the CALL is executed.
                 let name = self.place(p);
                 let id = self.value();
-                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true)", name.ptr, name.len));
+                let what = self.text(&format!("the name of the program in {}", p.name));
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i32 {what})", name.ptr, name.len));
                 let none = self.label();
                 let cases: Vec<(usize, String)> = (0..programs.len()).map(|i| (i, self.label())).collect();
                 let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
@@ -3071,7 +3100,8 @@ impl<'a> Gen<'a> {
                 self.line(format!("{name} = load ptr, ptr {called}"));
                 self.line(format!("{length} = load i64, ptr {called_len}"));
                 self.call_entry_named(&name, &length, returning, then);
-                self.extension(&name, &length, false, arguments, returning, then);
+                // Its name is in the encoding of the source, as one in an item.
+                self.extension(&name, &length, true, arguments, returning, then);
                 self.described(&name, &length, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
@@ -3107,8 +3137,8 @@ impl<'a> Gen<'a> {
         let program = self.program;
         match name {
             Operand::Text(bytes) => {
-                let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
-                match cobaltite_ir::programs::find_program(self.programs, program, &name, true) {
+                let found = self.literal_name(bytes).and_then(|(name, _)| cobaltite_ir::programs::find_program(self.programs, program, &name, true));
+                match found {
                     Ok(Some(id)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})")),
                     Ok(None) => {}
                     Err(text) => {
@@ -3121,7 +3151,8 @@ impl<'a> Gen<'a> {
             Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Text) => {
                 let name = self.place(p);
                 let id = self.value();
-                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true)", name.ptr, name.len));
+                let what = self.text(&format!("the name of the program in {}", p.name));
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i32 {what})", name.ptr, name.len));
                 self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
             }
             _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric"),
@@ -3291,18 +3322,26 @@ impl<'a> Gen<'a> {
                 (cobaltite_native::objects::TO_SUPER, a.ptr, a.len, self.text(&myself.name))
             }
         };
-        let (name, name_len, is_national, known) = match method {
-            Operand::Text(bytes) => (self.bytes_global(bytes), bytes.len().to_string(), false, Some(String::from_utf8_lossy(bytes).to_string())),
+        // The name of the method as the program has it, in the encoding of the source or national,
+        // for the runtime, and the text which tells where it is if its bytes are no characters.
+        let (name, name_len, is_national, known, what) = match method {
+            Operand::Text(bytes) => match self.programs[self.program].name_of_bytes(bytes) {
+                Ok(characters) => (self.bytes_global(bytes), bytes.len().to_string(), false, Some(characters), String::new()),
+                Err(e) => {
+                    return self.fail(&format!("not supported: the name of the method: {e}, the encoding in which the source is read"));
+                }
+            },
             Operand::National(bytes) => match cobaltite_runtime::characters_of_national(bytes) {
-                Ok(characters) => (self.bytes_global(&characters), characters.len().to_string(), false, Some(String::from_utf8_lossy(&characters).to_string())),
+                Ok(characters) => (self.bytes_global(bytes), bytes.len().to_string(), true, Some(String::from_utf8(characters).expect("national characters are made UTF-8")), String::new()),
                 Err(fault) => return self.fail(&fault.to_string()),
             },
             Operand::Item(p) => {
                 let a = self.place(p);
-                (a.ptr, a.len, p.kind.is_national(), None)
+                (a.ptr, a.len, p.kind.is_national(), None, format!("the name of the method in {}", p.name))
             }
             _ => return self.unsupported("the name of a method which is neither a literal nor an item"),
         };
+        let what = self.text(&what);
         let known = known.map(|k| k.trim_end_matches(' ').to_string());
         // As the interpreter, before the method is looked for.
         self.eib_outside(true, &name, &name_len, is_national, arguments);
@@ -3353,7 +3392,7 @@ impl<'a> Gen<'a> {
             "i32",
             "cbl_invoke",
             &format!(
-                "ptr %ctx, i32 {program}, i32 {kind}, ptr {target}, i64 {target_len}, i32 {target_name}, ptr {name}, i64 {name_len}, i1 {is_national}, ptr {all}, i64 {count}, ptr {given}, i64 {given_len}, i32 {shape}, i32 {given_name}"
+                "ptr %ctx, i32 {program}, i32 {kind}, ptr {target}, i64 {target_len}, i32 {target_name}, ptr {name}, i64 {name_len}, i1 {is_national}, i32 {what}, ptr {all}, i64 {count}, ptr {given}, i64 {given_len}, i32 {shape}, i32 {given_name}"
             ),
         );
         // The methods which can have the name, and "doesNotUnderstand", which gets no arguments.

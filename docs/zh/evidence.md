@@ -2653,7 +2653,7 @@ Cobaltite 的做法见 [input.md](input.md#会话的语言和地区)。以下是
 
 ## Pro\*COBOL：与数据库字符集相同时原样传字节（T0251，2026-12-23）
 
-ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集为编码，此后进出的每段文本都是该字符集的字节。JDBC 没有这样的办法，所以 Java 保留 [input.md](input.md#与数据库相同的字符集) 中的拒绝。oracle crate 已有相应的函数（`vendor/oracle/README.cobaltite.md`），运行时尚未使用。以下是查阅的内容。
+ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集为编码，此后进出的每段文本都是该字符集的字节。JDBC 没有这样的办法，所以 Java 保留 [input.md](input.md#与数据库相同的字符集) 中的拒绝。oracle crate 已有相应的函数（`vendor/oracle/README.cobaltite.md`），Rust 运行时自 T0252 起使用它们。以下是查阅的内容。
 
 - ODPI-C（odpi-c.readthedocs.io，`structs/dpiCommonCreateParams.html`）：`encoding` “Specifies the encoding to use for CHAR data ... Either an IANA or Oracle specific character set name is expected”，`nencoding` 对 NCHAR 同理；默认值为 `dpiContextCreateParams.defaultEncoding`，未设置时为 “UTF-8”（`structs/dpiContextCreateParams.html`）。oracle 0.6.3 crate（`vendor/oracle/src/context.rs`）保留默认值，所以 Cobaltite 目前以 UTF-8 连接。
 - ODPI-C 中按该编码处理的文本：`dpiConn_prepareStmt` 的 SQL（“as a byte string in the encoding used for CHAR data”，`functions/dpiConn.html`）、用户名和密码、`dpiQueryInfo.name`（列名）、CHAR 值的 `dpiBytes.ptr`，以及 `dpiErrorInfo.message`，其 `encoding` “For OCI errors ... is the CHAR encoding used when the connection was created”（`structs/dpiErrorInfo.html`）。`dpiVar_setFromBytes` 按给定的字节接收（`functions/dpiVar.html`）。

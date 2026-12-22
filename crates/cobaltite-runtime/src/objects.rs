@@ -683,6 +683,17 @@ pub trait Objects {
     type Error: From<String>;
     /// The name of the data item of an argument, for messages.
     fn name_of(&self, argument: &Self::Arg) -> String;
+    /// The characters of a name which a program gives in these bytes, as the name of a method: they are in the
+    /// encoding of its source, which the interpreter knows. Bytes which are no character of it are an error, never
+    /// U+FFFD, as the name would be another one. Without that encoding they are read as UTF-8, strictly.
+    fn name_in(&self, bytes: &[u8], what: &str) -> Result<String, Self::Error> {
+        String::from_utf8(bytes.to_vec()).map_err(|e| {
+            let bad = &bytes[e.utf8_error().valid_up_to()..];
+            let bad = &bad[..e.utf8_error().error_len().unwrap_or(bad.len())];
+            let hex: String = bad.iter().map(|b| format!("{b:02X}")).collect();
+            format!("not supported: {what}: bytes X'{hex}' at offset {} are no character of UTF-8", e.utf8_error().valid_up_to()).into()
+        })
+    }
     /// The bits of `SHAPE_*` of the data item of an argument.
     fn shape(&self, argument: &Self::Arg) -> u32;
     /// The bytes of the data item of an argument.

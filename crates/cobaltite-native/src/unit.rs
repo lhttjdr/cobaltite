@@ -148,8 +148,8 @@ pub unsafe extern "C" fn cbl_unit_test(ctx: *mut Ctx, enter: unsafe extern "C" f
 
 /// Which of [`ROUTINES`] the name of a CALL in an item is, or -1 for none.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_unit_is(name: *const u8, len: u64) -> i32 {
-    let name = crate::programs::name_in(name, len);
+pub unsafe extern "C" fn cbl_unit_is(ctx: &mut Ctx, name: *const u8, len: u64) -> i32 {
+    let name = crate::programs::name_in(ctx, name, len);
     routine(&name).and_then(|r| ROUTINES.iter().position(|o| o.name == r.name)).map_or(-1, |i| i as i32)
 }
 

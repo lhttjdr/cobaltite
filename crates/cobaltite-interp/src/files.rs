@@ -45,7 +45,8 @@ fn opened(f: &File, rules: &Rules, organization: Organization) -> Opened {
     }
 }
 
-use files::{assigned_path as path, NO_TAPE};
+use cobaltite_runtime::outside::{os_name, shown_os_name, trimmed_name};
+use files::NO_TAPE;
 
 
 impl<'a> Machine<'a> {
@@ -144,18 +145,53 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out (see
-    /// `assigned_path`).
+    /// `assigned_os_path`).
     pub(crate) fn located(&self, file: &File) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
-        let name = self.characters(&file.assigned, 1)?;
+        let bytes = self.characters(&file.assigned, 1)?;
         // The name is in the characters of the run unit (8.11.1 of prnals).
-        let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
-        let name = String::from_utf8_lossy(&name);
-        let name = name.trim_end_matches([' ', '\0']);
+        let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
+        let bytes = trimmed_name(&bytes);
+        // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
+        // character are refused.
+        let name = self.name_in_source(bytes, &format!("the name to which the file {} is assigned", file.name))?;
         let described = match &self.described {
-            Some(d) => d.file(name).map_err(Problem::Text)?,
+            Some(d) => d.file(&name).map_err(Problem::Text)?,
             None => None,
         };
-        match described.map_or_else(|| path(name, file.mapping, |n| self.changed.variable(n)), Ok) {
+        if let Some(path) = described {
+            return Ok(Ok(Ok(path)));
+        }
+        let program = &self.programs[self.current.program];
+        // The value of a variable which the program has set is in that encoding too.
+        let refused = std::cell::RefCell::new(None);
+        let value = |n: &[u8]| {
+            let decode = |bytes: &[u8]| {
+                program.name_of_bytes(bytes).map_err(|why| {
+                    let n = shown_os_name(n, |n| program.name_of_bytes(n));
+                    format!(
+                        "not supported: the value of the environment variable {n}, which gives the file {}: {why}, the \
+                         encoding in which the source is read",
+                        file.name
+                    )
+                })
+            };
+            self.changed.os_value(n, decode).unwrap_or_else(|why| {
+                refused.borrow_mut().get_or_insert(why);
+                None
+            })
+        };
+        // On UNIX the names are the bytes of the program, whose characters the decoder of the encoding tells; on
+        // Windows UTF-8.
+        let system = if cfg!(unix) { program.source_encoding.as_deref() } else { None };
+        let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
+        let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
+        let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names);
+        if let Some(why) = refused.into_inner() {
+            return Err(Problem::Text(why));
+        }
+        match located {
             Ok(path) => Ok(Ok(Ok(path))),
             Err(cobaltite_runtime::files::Unlocated::Device(device)) => Ok(Ok(Err(device))),
             Err(cobaltite_runtime::files::Unlocated::Status(status)) => Ok(Err(status)),
@@ -163,16 +199,30 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
+    /// Where the file is, for messages: the name it is assigned to if that cannot be found out. A path of the system
+    /// is shown in the characters of the encoding of the source.
     pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         match self.located(file)? {
-            Ok(Ok(path)) => Ok(path),
+            Ok(Ok(path)) => Ok(self.shown_path(path)),
             _ => {
                 let name = self.characters(&file.assigned, 1)?;
                 let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
-                Ok(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).into())
+                let name = self.name_in_source(trimmed_name(&name), &format!("the name to which the file {} is assigned", file.name))?;
+                Ok(name.into())
             }
         }
+    }
+
+    #[cfg(unix)]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        use std::os::unix::ffi::OsStrExt;
+        let program = &self.programs[self.current.program];
+        shown_os_name(path.as_os_str().as_bytes(), |b| program.name_of_bytes(b)).into()
+    }
+
+    #[cfg(not(unix))]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        path
     }
 
     /// Sets the FILE STATUS, and finds the declarative which is needed, if
@@ -551,3 +601,4 @@ fn pass(taken: Option<(files::Device, Vec<u8>)>, out: &mut dyn io::Write, errors
         None => Ok(()),
     }
 }
+

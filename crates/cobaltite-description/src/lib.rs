@@ -638,6 +638,10 @@ impl Description {
             let place = document.get("database").and_then(Item::span);
             return Err(failed(("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"".into(), place)));
         }
+        if let Some(why) = sql::private_planes_in_answers(&out) {
+            let place = document.get("sql").and_then(Item::span);
+            return Err(failed((why, place)));
+        }
         if out.parm.is_some() && !out.parameters.is_empty() {
             let place = document.get("parm").and_then(Item::span);
             return Err(failed(("parm and parameters cannot both be there: parm is what the program is called with".into(), place)));

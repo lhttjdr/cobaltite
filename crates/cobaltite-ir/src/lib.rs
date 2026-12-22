@@ -157,6 +157,12 @@ pub struct Program {
     /// Its data and literals are EBCDIC (`CHARSET"EBCDIC"` of Micro Focus); see
     /// [`cobaltite_runtime::charset`]. All programs of a run unit have the same.
     pub ebcdic: bool,
+    /// The encoding in which the source was read (`--encoding`, or `encoding` of a project), as it
+    /// was given, such as `Shift_JIS`; `None` for UTF-8. Literals have the bytes of their
+    /// characters in it, so the names which they give, of programs, entry points, EXTERNAL data
+    /// and methods, are those bytes read in it: see [`Program::name_of_bytes`]. With
+    /// [`Program::ebcdic`] the literals are EBCDIC, and names are ASCII.
+    pub source_encoding: Option<String>,
     /// Data which all programs with the same names for it share. Those of the
     /// program which contains it are first, in the same order.
     pub externals: Vec<External>,
@@ -273,6 +279,16 @@ pub struct Entry {
 }
 
 impl Program {
+    /// The characters of a name in these bytes, read in [`Program::source_encoding`]: the name of a
+    /// program which CALL or CANCEL gives at run time, of a file, of a method. A literal has the
+    /// bytes of its characters in that encoding, and so has an item to which one was moved; bytes of
+    /// EBCDIC data are made ASCII before this. Bytes which are no character of the encoding are an
+    /// error, "bytes X'81FD' at offset 2 are no character of Shift_JIS", never U+FFFD, as a name
+    /// with U+FFFD would find another program or file, or none.
+    pub fn name_of_bytes(&self, bytes: &[u8]) -> std::result::Result<String, String> {
+        cobaltite_core::util::decode_strict_with(bytes, self.source_encoding.as_deref())
+    }
+
     /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
     /// call before (HRCDRHCDIR6S).
     pub fn keeps_all_links(&self) -> bool {

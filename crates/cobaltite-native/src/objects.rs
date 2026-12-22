@@ -734,7 +734,7 @@ impl Ctx {
             "respondsTo" if is_class => {
                 let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
                 let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
-                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let asked = self.decoded_name(&characters, |c| format!("the name which {} gives to \"respondsTo\"", c.text(message.name))).trim_end_matches(' ').to_string();
                 let classes = self.hierarchy(class);
                 let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
                 let responds = self.method_by_name(&classes, true, &asked).is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
@@ -783,7 +783,7 @@ impl Ctx {
             "implements" if is_class => {
                 let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
                 let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
-                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let asked = self.decoded_name(&characters, |c| format!("the name which {} gives to \"implements\"", c.text(message.name))).trim_end_matches(' ').to_string();
                 if self.objects.extensions.iter().any(|&e| self.extended(e) == Some(class)) {
                     let text = library::implements_refused(&self.class_name(class));
                     self.fail(&text);
@@ -1034,7 +1034,9 @@ pub unsafe extern "C" fn cbl_same(ctx: &mut Ctx, a: *const u8, a_len: u64, a_nam
 
 /// INVOKE in `program`: of the object at `target` with the name `target_name` for
 /// [`TO_OBJECT`], of the class whose name is the text `target_name` for [`TO_CLASS`], or of
-/// SUPER for [`TO_SUPER`]. The name of the method is at `method`. `given` is what is after
+/// SUPER for [`TO_SUPER`]. The name of the method is at `method`, in the encoding of the source or
+/// national; bytes which are no character of it end the run, as the text `method_name` says where
+/// the name is. `given` is what is after
 /// RETURNING, null without RETURNING, with its shape, bits of `SHAPE_*`. Gives the method which the program
 /// calls with the arguments; that number and the number of programs to call it without them;
 /// a class and twice that number, whose PROCEDURE DIVISION the program executes and then the
@@ -1050,6 +1052,7 @@ pub unsafe extern "C" fn cbl_invoke(
     method: *const u8,
     method_len: u64,
     is_national: bool,
+    method_name: u32,
     arguments: *const Arg,
     count: u64,
     given: *mut u8,
@@ -1057,12 +1060,8 @@ pub unsafe extern "C" fn cbl_invoke(
     shape: u32,
     given_name: u32,
 ) -> i32 {
-    let characters = bytes(method, method_len).to_vec();
-    let characters = match is_national {
-        true => cobaltite_runtime::characters_of_national(&characters).unwrap_or_else(|f| ctx.fault(f)),
-        false => characters,
-    };
-    let name = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+    let name = ctx.name_of_maybe_national(bytes(method, method_len).to_vec(), is_national, |c| c.text(method_name).to_string());
+    let name = name.trim_end_matches(' ').to_string();
     let arguments = if count == 0 { &[][..] } else { std::slice::from_raw_parts(arguments, count as usize) };
     let given = Given { ptr: given, len: given_len, shape, name: given_name };
     ctx.invoke(program as usize, (target_kind, target, target_len, target_name), &name, arguments, &given)
@@ -1097,8 +1096,9 @@ pub extern "C" fn cbl_method_back(ctx: &mut Ctx) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_extension(ctx: &mut Ctx, name: *const u8, len: u64, is_item: bool, is_given: bool) -> bool {
     let name = match is_item {
-        true => crate::programs::name_in(name, len),
-        false => String::from_utf8_lossy(bytes(name, len)).trim_matches([' ', '\0']).to_string(),
+        true => crate::programs::name_in(ctx, name, len),
+        // A literal, which the program has as the characters of its name.
+        false => std::str::from_utf8(bytes(name, len)).expect("the name of a literal is given as UTF-8").trim_matches([' ', '\0']).to_string(),
     };
     let lower = name.to_lowercase();
     let is_it = |p: &crate::ProgramMeta| matches!(&p.unit, UnitMeta::Class { name: n, extends: Some(_), .. } if *n == lower);
@@ -1123,6 +1123,10 @@ impl library::Objects for Ctx {
 
     fn name_of(&self, argument: &Arg) -> String {
         self.text(argument.name).to_string()
+    }
+
+    fn name_in(&self, bytes: &[u8], what: &str) -> Result<String, String> {
+        self.name_in_source(bytes, what)
     }
 
     fn shape(&self, argument: &Arg) -> u32 {
@@ -1211,6 +1215,10 @@ impl library::Objects for Call<'_, '_> {
 
     fn name_of(&self, argument: &Arg) -> String {
         library::Objects::name_of(&*self.ctx, argument)
+    }
+
+    fn name_in(&self, bytes: &[u8], what: &str) -> Result<String, String> {
+        self.ctx.name_in_source(bytes, what)
     }
 
     fn shape(&self, argument: &Arg) -> u32 {

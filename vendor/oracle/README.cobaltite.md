@@ -105,6 +105,10 @@ functions with `&str` and `String` are unchanged.
   `Cargo.lock`. The tests of upstream need a database of their own and are left out.
 - The statement cache of ODPI-C: the same SQL text prepared once without `lob_locator` and once
   with it on one connection gets the cached statement, whose CLOB column is defined as LONG, and
-  the server answers ORA-03106 (measured on Oracle Database Free 23.26.4; the test uses two texts).
+  the server answers ORA-03106 (measured on Oracle Database Free 23.26.4; the test uses two texts). The
+  runtime of Cobaltite therefore connects with `Connector::stmt_cache_size(0)`.
+- `Statement::bind_array_bytes` and `Statement::array_value_bytes` (`src/statement.rs`): as
+  `bind_array` and `array_value`, with the elements as bytes in the encoding of the connection
+  (`SqlValue::set_array_element_bytes`, `array_elements_bytes`).
 
 The changes are small enough to be offered upstream; that is for the owners of Cobaltite to decide.

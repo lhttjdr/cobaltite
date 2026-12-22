@@ -924,9 +924,11 @@ impl Lowerer<'_> {
     /// The record of a map which a command uses without saying so.
     fn map_record(&self, options: &[(&'static str, CicsValue)], suffix: &str, s: &Rc<Tree>) -> Result<Place> {
         let name = options.iter().find_map(|o| match o {
-            ("MAP", CicsValue::Name(Operand::Text(t), _)) => Some(String::from_utf8_lossy(t).trim().to_uppercase()),
+            ("MAP", CicsValue::Name(Operand::Text(t), _)) => Some(t),
             _ => None,
         });
+        // The characters of the literal in the encoding of the source, as the names of the items.
+        let name = name.map(|t| self.name_of(t, "MAP", s)).transpose()?.map(|n| n.trim().to_uppercase());
         let Some(name) = name else { return error(s, "FROM or INTO is needed if the name of the map is not a literal") };
         let name = format!("{name}{suffix}");
         for l in self.outwards() {

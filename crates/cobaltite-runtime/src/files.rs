@@ -1691,7 +1691,7 @@ mod tests {
         let windows = Some(true);
         let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
         let at = |name: &str, external, c: &crate::configuration::Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_path_on(name, external, windows, false, MappingVersion::EveryElement, false, c, found, &files, &readable)
+            micro_focus_path_on(name, external, windows, false, MappingVersion::EveryElement, false, c, &|ch: char| ch.to_string(), found, &files, &readable)
         };
         let none = env(&[]);
         assert_eq!(at("bigdata", true, &mapper, &none), Ok("c:\\big\\bigdata.dat".into()));
@@ -1727,7 +1727,7 @@ mod tests {
         };
         let readable2 = |p: &std::path::Path| files2(p).is_some();
         let at2 = |name: &str, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_path_on(name, true, windows, false, MappingVersion::EveryElement, false, &mapper, found, &files2, &readable2)
+            micro_focus_path_on(name, true, windows, false, MappingVersion::EveryElement, false, &mapper, &|ch: char| ch.to_string(), found, &files2, &readable2)
         };
         // The first mfextmap.dat along the paths is the one used.
         assert_eq!(at2("one", &env(&[("COBDIR", "c1;c2")])), Ok("c:\\one.dat".into()));
@@ -1735,6 +1735,70 @@ mod tests {
         assert_eq!(at2("one", &env(&[("COBDIR", "c2;c1")])), Ok("one".into()));
         assert_eq!(at2("two", &env(&[("COBDIR", "none;c2;c1")])), Ok("c:\\two.dat".into()));
         assert_eq!(at2("two", &env(&[("COBDIR", "none;c2"), ("MFEXTMAP", "none;c1")])), Ok("two".into()));
+    }
+
+    /// The mapping in the bytes of the system (`assigned_os_path`), as UNIX has names, with a source in Shift_JIS: a
+    /// variable `dd_日本` whose name is Shift_JIS (BKFHFHNAMEU002); COBDATA with two folders, of which only the second,
+    /// named in Shift_JIS, has the file (HRENRHENVV01), also for 表.dat, whose 表 X'955C' has `\` as its second byte
+    /// and so has no sub-path; MFEXTMAP in that folder with a mfextmap.dat in Shift_JIS (BKFHFHNAMES016,
+    /// BKFHFHNAMES017), where 帳票 has X'A0', no space, and `[`, and ア X'8341' and ヂ X'8361' are other names, not
+    /// the same "in other letters"; `filename_escape_char` ^ (HRRTRHRTCF12) beside データ, whose タ is X'835E', and
+    /// `filename_quote_char` | (HRRTRHRTCF11) around ポ X'837C'. The paths are probed and read on the disk.
+    #[cfg(unix)]
+    #[test]
+    fn mapping_in_bytes_of_the_system_bkfhfhnameu002() {
+        use std::os::unix::ffi::OsStrExt;
+        let sjis = |text: &str| cobaltite_core::util::encode_with(text, Some("Shift_JIS")).unwrap();
+        let (japan, ledger, data, table) = (sjis("日本"), sjis("帳票"), sjis("データ.txt"), sjis("表.dat"));
+        let dir = std::env::temp_dir().join(format!("cobaltite-os-names-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let os = |b: &[u8]| std::ffi::OsStr::from_bytes(b).to_os_string();
+        let japan_dir = dir.join(os(&japan));
+        std::fs::create_dir_all(&japan_dir).unwrap();
+        let path_bytes = |p: &std::path::Path| p.as_os_str().as_bytes().to_vec();
+        let join = |parts: &[&[u8]]| parts.concat();
+        let mapping = Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false };
+        let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, Some("Shift_JIS"));
+        let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), Some("Shift_JIS")).ok();
+        let shown = |b: &[u8]| cobaltite_core::util::decode_strict_with(b, Some("Shift_JIS")).unwrap_or_else(|_| format!("{b:X?}"));
+        let names = SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let plain = crate::configuration::Configuration::default();
+        let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
+        let values = |all: Vec<(Vec<u8>, Vec<u8>)>| move |n: &[u8]| all.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
+        // dd_日本.
+        let dd = values(vec![(join(&[b"dd_", &japan]), path_bytes(&japan_dir))]);
+        let name = join(&[&japan, b"/", &data]);
+        assert_eq!(assigned_os_path_on(&name, mapping, &dd, &names, &plain), Ok(japan_dir.join(os(&data))));
+        // COBDATA: the first folder does not have the file, the second does.
+        std::fs::write(japan_dir.join(os(&data)), b"x").unwrap();
+        std::fs::write(japan_dir.join(os(&table)), b"x").unwrap();
+        let cobdata = values(vec![(b"COBDATA".to_vec(), join(&[&path_bytes(&dir.join("a")), b":", &path_bytes(&japan_dir)]))]);
+        assert_eq!(assigned_os_path_on(&data, mapping, &cobdata, &names, &plain), Ok(japan_dir.join(os(&data))));
+        assert_eq!(assigned_os_path_on(&table, mapping, &cobdata, &names, &plain), Ok(japan_dir.join(os(&table))));
+        // MFEXTMAP in the folder 日本, whose mfextmap.dat maps 帳票 to a path of Shift_JIS bytes; the same value in the
+        // environment is no conflict, another one is, and the message has the name in its characters.
+        let target = join(&[&path_bytes(&japan_dir), b"/", &data]);
+        let (a, di) = (sjis("ア"), sjis("ヂ"));
+        std::fs::write(japan_dir.join("mfextmap.dat"), join(&[&ledger, b" ", &target, b"\n", &a, b" /a\n"])).unwrap();
+        let mfextmap = values(vec![(b"MFEXTMAP".to_vec(), path_bytes(&japan_dir))]);
+        assert_eq!(assigned_os_path_on(&ledger, mapping, &mfextmap, &names, &mapper), Ok(os(&target).into()));
+        let same = values(vec![(b"MFEXTMAP".to_vec(), path_bytes(&japan_dir)), (ledger.clone(), target.clone())]);
+        assert_eq!(assigned_os_path_on(&ledger, mapping, &same, &names, &mapper), Ok(os(&target).into()));
+        let other = values(vec![(b"MFEXTMAP".to_vec(), path_bytes(&japan_dir)), (ledger.clone(), b"/elsewhere".to_vec())]);
+        let refused = assigned_os_path_on(&ledger, mapping, &other, &names, &mapper);
+        assert!(matches!(&refused, Err(Unlocated::Refused(r)) if r.contains("as 帳票 is ") && r.contains("/日本/データ.txt in mfextmap.dat")), "{refused:?}");
+        // ア is mapped, ヂ is another name, which is not in mfextmap.dat in other letters.
+        assert_eq!(assigned_os_path_on(&a, mapping, &mfextmap, &names, &mapper), Ok("/a".into()));
+        assert_eq!(assigned_os_path_on(&di, mapping, &mfextmap, &names, &mapper), Ok(os(&di).into()));
+        // ^ escapes the space after データ, but the ^ of its タ is no escape; | quotes ポ, whose second byte is |.
+        let escaping = crate::configuration::Configuration { escape: Some('^'), ..Default::default() };
+        let by_name = Mapping::MicroFocus { external: false, windows: Some(false), item: true, version: MappingVersion::EveryElement, subpaths: false };
+        let named = join(&[&sjis("データ"), b"^ x"]);
+        assert_eq!(assigned_os_path_on(&named, by_name, &values(vec![]), &names, &escaping), Ok(os(&join(&[&sjis("データ"), b" x"])).into()));
+        let quoting = crate::configuration::Configuration { quote: '|', ..Default::default() };
+        let quoted = join(&[b"|", &sjis("ポ"), b" x|"]);
+        assert_eq!(assigned_os_path_on(&quoted, by_name, &values(vec![]), &names, &quoting), Ok(os(&join(&[&sjis("ポ"), b" x"])).into()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// The procedure of filename mapping by the version (see [`MappingVersion`]): every element in BKFHFHNAMEU002 of
@@ -1837,7 +1901,7 @@ mod tests {
         let found = |name: &str| (name == "dd_REPORT").then(|| ":CO:".into());
         let nothing = |_: &std::path::Path| None;
         let never = |_: &std::path::Path| false;
-        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, MappingVersion::EveryElement, false, c, &found, &nothing, &never);
+        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, MappingVersion::EveryElement, false, c, &|ch: char| ch.to_string(), &found, &nothing, &never);
         assert_eq!(at("REPORT", &c), Err(Unlocated::Device(Device::Output)));
         assert_eq!(at("stderr", &c), Err(Unlocated::Device(Device::Error)));
         let off = crate::configuration::Configuration { device_names: false, ..Default::default() };
@@ -2096,16 +2160,142 @@ pub fn device_refused(name: &str, device: Device, organization: Organization, ke
 
 /// Where a file is: as the environment variables tell by [`Mapping`]. If there are none it has that name
 /// itself. For IBM it is [`NOT_ALLOCATED`] if the options are not valid, or are those of a data set of z/OS,
-/// which cannot be allocated here.
+/// which cannot be allocated here. The name, the variables and the path are text: see [`assigned_os_path`] for
+/// those of the system.
 pub fn assigned_path(
     assigned: &str,
     mapping: Mapping,
     value: impl Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
+    let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
+    let readable = |p: &std::path::Path| std::fs::File::open(p).is_ok();
+    assigned_path_in(assigned, mapping, &value, &crate::configuration::current(), &|ch: char| ch.to_string(), &read, &readable)
+}
+
+/// What [`assigned_os_path`] needs to know of the names of the system, which the encoding in which the source is read
+/// tells: on UNIX the names are the bytes of the program, on Windows UTF-8.
+pub struct SystemNames<'a> {
+    /// Whether each byte of a name starts a character: the second byte of a character of Shift_JIS can be `\`, `^`,
+    /// `|` or a letter, which is then no separator, escape, quote or letter.
+    pub starts: &'a dyn Fn(&[u8]) -> Vec<bool>,
+    /// The bytes of a character of the run-time configuration (`filename_quote_char`, `filename_escape_char`), if it
+    /// has some.
+    pub bytes_of: &'a dyn Fn(char) -> Option<Vec<u8>>,
+    /// The characters of the bytes of a name, for a message.
+    pub shown: &'a dyn Fn(&[u8]) -> String,
+}
+
+/// [`assigned_path`] for a name of the bytes which the system has, as a program gives them: on UNIX the bytes of the
+/// program, unchanged, so that a name in Shift_JIS is the file whose name has those bytes; on Windows the UTF-8 of
+/// its characters. `value` gives the value of the variable of a name of such bytes, as such bytes: one which the
+/// program has set, or one of the environment of the run. The path is of such bytes too, and so are the paths which
+/// are probed (COBDATA) and read (mfextmap.dat, whose contents are bytes as well): a path from the environment and a
+/// name of the program are joined as bytes. The mapping works on text with a character for each byte (see
+/// [`text_of`]), and makes the bytes again at each of these places, so no byte is changed or lost.
+pub fn assigned_os_path(
+    assigned: &[u8],
+    mapping: Mapping,
+    value: &dyn Fn(&[u8]) -> Option<Vec<u8>>,
+    names: &SystemNames,
+) -> Result<std::path::PathBuf, Unlocated> {
+    assigned_os_path_on(assigned, mapping, value, names, &crate::configuration::current())
+}
+
+/// [`assigned_os_path`] with the configuration `c`.
+fn assigned_os_path_on(
+    assigned: &[u8],
+    mapping: Mapping,
+    value: &dyn Fn(&[u8]) -> Option<Vec<u8>>,
+    names: &SystemNames,
+    c: &crate::configuration::Configuration,
+) -> Result<std::path::PathBuf, Unlocated> {
+    let text = |bytes: &[u8]| text_of(bytes, &(names.starts)(bytes));
+    let os = |p: &std::path::Path| p.to_str().and_then(|t| os_path_of(bytes_of(t)));
+    let found = |name: &str| value(&bytes_of(name)).map(|v| std::ffi::OsString::from(text(&v)));
+    let read = |p: &std::path::Path| os(p).and_then(|p| std::fs::read(p).ok()).map(|b| text(&b));
+    let readable = |p: &std::path::Path| os(p).is_some_and(|p| std::fs::File::open(p).is_ok());
+    let configured = |ch: char| (names.bytes_of)(ch).map_or_else(|| ch.to_string(), |b| text(&b));
+    match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable) {
+        Ok(path) => os(&path).ok_or_else(|| {
+            let shown = shown_bytes(&path.to_string_lossy(), names.shown);
+            Unlocated::Refused(format!("not supported: the file {shown}, whose name is not UTF-8, which Windows needs"))
+        }),
+        Err(Unlocated::Refused(why)) => Err(Unlocated::Refused(shown_bytes(&why, names.shown))),
+        Err(other) => Err(other),
+    }
+}
+
+/// The text on which the mapping works for these bytes, of which `starts` tells those which start a character: such
+/// a byte is the character of its number (U+0000 to U+00FF), so that ASCII is itself; another byte of a character is
+/// U+0100 and its number, which no separator, quote, escape or letter of ASCII is. A character of the configuration
+/// is the text of its bytes; one after U+01FF is left as it is (see [`bytes_of`]).
+fn text_of(bytes: &[u8], starts: &[bool]) -> String {
+    let next = |i: usize, b: u8| char::from_u32(if starts.get(i).copied().unwrap_or(true) { u32::from(b) } else { 0x100 + u32::from(b) });
+    bytes.iter().enumerate().map(|(i, &b)| next(i, b).expect("below U+0200")).collect()
+}
+
+/// The bytes of [`text_of`] again. A character after U+01FF, which only the configuration can give where the system
+/// has no bytes for it, is its UTF-8.
+fn bytes_of(text: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len());
+    for c in text.chars() {
+        match u32::from(c) {
+            n @ 0..=0x1FF => out.push((n & 0xFF) as u8),
+            _ => out.extend(c.encode_utf8(&mut [0; 4]).as_bytes()),
+        }
+    }
+    out
+}
+
+/// The path of the system with these bytes: on UNIX the bytes, on Windows their characters if they are UTF-8.
+#[cfg(unix)]
+fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
+    use std::os::unix::ffi::OsStringExt;
+    Some(std::ffi::OsString::from_vec(bytes).into())
+}
+
+#[cfg(not(unix))]
+fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
+    String::from_utf8(bytes).ok().map(Into::into)
+}
+
+/// A message of the mapping, whose names are in [`text_of`], with the characters which `shown` gives for the bytes of
+/// each run of characters of names beyond ASCII (U+0080 to U+01FF): a character of the encoding is whole in it, as
+/// its bytes after the first are such characters. The text of the message itself, in ASCII or in Japanese after
+/// U+01FF, stays as it is.
+fn shown_bytes(text: &str, shown: &dyn Fn(&[u8]) -> String) -> String {
+    let (mut out, mut run) = (String::new(), String::new());
+    for c in text.chars() {
+        if (0x80..=0x1FF).contains(&u32::from(c)) {
+            run.push(c);
+            continue;
+        }
+        if !run.is_empty() {
+            out += &shown(&bytes_of(&std::mem::take(&mut run)));
+        }
+        out.push(c);
+    }
+    if !run.is_empty() {
+        out += &shown(&bytes_of(&run));
+    }
+    out
+}
+
+/// [`assigned_path`] with the configuration `c`, files read by `read`, and `readable` telling whether one is there
+/// to be read.
+fn assigned_path_in(
+    assigned: &str,
+    mapping: Mapping,
+    value: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    c: &crate::configuration::Configuration,
+    configured: &dyn Fn(char) -> String,
+    read: &dyn Fn(&std::path::Path) -> Option<String>,
+    readable: &dyn Fn(&std::path::Path) -> bool,
+) -> Result<std::path::PathBuf, Unlocated> {
     let found = |name: &str| value(name).filter(|v| !v.is_empty());
     let allocated = match mapping {
         Mapping::MicroFocus { external, windows, item, version, subpaths } => {
-            return micro_focus_path(assigned, external, windows, item, version, subpaths, &found)
+            return micro_focus_path_on(assigned, external, windows, item, version, subpaths, c, configured, &found, read, readable)
         },
         Mapping::ByName => None,
         Mapping::Allocated(kind) => Some(kind),
@@ -2127,25 +2317,6 @@ pub fn assigned_path(
     }
 }
 
-/// The file of a name by the filename mapping of Micro Focus (BKFHFHNAMEU002 of Enterprise Developer 11.0, the
-/// same as xyn1742952235418 of Visual COBOL 11.0), with the run-time configuration which the run started with
-/// ([`crate::configuration`]). Where the separator matters and the platform is not known, it is refused unless
-/// both give the same. A name in the quotes of `filename_quote_char` is what is in them (HRRTRHRTCF11; Example 2
-/// of ファイル名の動的割り当て, BKFHFHNAMES005). Then COBDATA, see [`with_cobdata`].
-fn micro_focus_path(
-    name: &str,
-    external: bool,
-    windows: Option<bool>,
-    item: bool,
-    version: MappingVersion,
-    subpaths: bool,
-    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
-) -> Result<std::path::PathBuf, Unlocated> {
-    let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
-    let readable = |p: &std::path::Path| std::fs::File::open(p).is_ok();
-    micro_focus_path_on(name, external, windows, item, version, subpaths, &crate::configuration::current(), found, &read, &readable)
-}
-
 /// Why the value of a data item with spaces in it, and not in quotes, is refused. A literal with spaces is the name
 /// with them ("ファイル名に空白文字を使用すると、そのファイル名は自動的に引用符で囲まれます", ファイル名の静的割り当て,
 /// BKFHFHNAMES004), but "埋め込み空白文字を含むファイル名は引用符で囲む必要があります" (filename_quote_char, HRRTRHRTCF11,
@@ -2155,8 +2326,12 @@ const SPACES_IN_ITEMS: &str = "the value of a data item with spaces in it, not i
      a name with spaces has to be in quotes (HRRTRHRTCF11, HRRTRHRTCF12, BKFHFHNAMES005), and no page tells what it is \
      without them (HRCLRHCALL0A, BKFHFHNAMES002)";
 
-/// [`micro_focus_path`], with the configuration `c`, files read by `read`, and `readable` telling whether one is
-/// there to be read.
+/// The file of a name by the filename mapping of Micro Focus (BKFHFHNAMEU002 of Enterprise Developer 11.0, the
+/// same as xyn1742952235418 of Visual COBOL 11.0), with the run-time configuration `c` ([`crate::configuration`]),
+/// files read by `read`, and `readable` telling whether one is there to be read. Where the separator matters and
+/// the platform is not known, it is refused unless both give the same. A name in the quotes of `filename_quote_char`
+/// is what is in them (HRRTRHRTCF11; Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005). Then COBDATA, see
+/// [`with_cobdata`].
 #[allow(clippy::too_many_arguments)]
 fn micro_focus_path_on(
     name: &str,
@@ -2166,12 +2341,14 @@ fn micro_focus_path_on(
     version: MappingVersion,
     subpaths: bool,
     c: &crate::configuration::Configuration,
+    configured: &dyn Fn(char) -> String,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
-    let name = &literal_name(name, item, c).map_err(refused)?;
+    let (quote, escape) = (configured(c.quote), c.escape.map(configured));
+    let name = &literal_name_with(name, item, &quote, escape.as_deref()).map_err(refused)?;
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     let mapper = match c.mapper {
         true => external_mapper(found, read, readable).map_err(refused)?,
@@ -2222,42 +2399,65 @@ fn micro_focus_path_on(
 /// page names no platform, nor does that of the escape. The escape of `filename_escape_char`, none by default, is
 /// not part of the name, and the character after it is taken as it is (HRRTRHRTCF12); one before `$` or a separator,
 /// whose meaning in the filename mapping no page tells, is refused.
+#[cfg(test)]
 fn literal_name(name: &str, item: bool, c: &crate::configuration::Configuration) -> Result<String, String> {
-    let quote = c.quote;
-    if let Some(quoted) = name.strip_prefix(quote) {
+    literal_name_with(name, item, &c.quote.to_string(), c.escape.map(String::from).as_deref())
+}
+
+/// [`literal_name`] with the quote and the escape as the text of their bytes (see [`text_of`]), which are matched
+/// only where a character starts, so that the second byte of a character of Shift_JIS, such as the `^` of タ
+/// (X'835E') or the `|` of ポ (X'837C'), is neither.
+fn literal_name_with(name: &str, item: bool, quote: &str, escape: Option<&str>) -> Result<String, String> {
+    // The length of the next character of the name: its first character of text and those of its other bytes.
+    let next = |rest: &str| -> Option<usize> {
+        let mut chars = rest.char_indices();
+        chars.next()?;
+        Some(chars.find(|(_, c)| !(0x100..=0x1FF).contains(&u32::from(*c))).map_or(rest.len(), |(i, _)| i))
+    };
+    if let Some(mut rest) = name.strip_prefix(quote).filter(|_| !quote.is_empty()) {
         let mut inner = String::new();
-        let mut chars = quoted.chars().peekable();
-        while let Some(ch) = chars.next() {
-            match ch {
-                _ if ch == quote && chars.peek() == Some(&quote) => {
-                    chars.next();
-                    inner.push(quote);
+        loop {
+            if let Some(after) = rest.strip_prefix(quote) {
+                match after.strip_prefix(quote) {
+                    Some(again) => {
+                        inner.push_str(quote);
+                        rest = again;
+                        continue;
+                    }
+                    None if after.is_empty() => return Ok(inner),
+                    None => break,
                 }
-                _ if ch == quote && chars.peek().is_none() => return Ok(inner),
-                _ if ch == quote => break,
-                _ => inner.push(ch),
             }
+            let Some(n) = next(rest) else { break };
+            inner.push_str(&rest[..n]);
+            rest = &rest[n..];
         }
         return Err(format!("whose quotes, {quote}, do not enclose it (HRRTRHRTCF11, BKFHFHNAMES005)"));
     }
     let mut out = String::new();
-    let mut chars = name.chars();
-    while let Some(ch) = chars.next() {
-        if Some(ch) == c.escape {
-            match chars.next() {
-                Some(next @ ('$' | '\\' | '/')) => {
+    let mut rest = name;
+    while let Some(n) = next(rest) {
+        if let Some(after) = escape.filter(|e| !e.is_empty()).and_then(|e| rest.strip_prefix(e)) {
+            let e = &rest[..rest.len() - after.len()];
+            match next(after) {
+                Some(m) if matches!(&after[..m], "$" | "\\" | "/") => {
                     return Err(format!(
-                        "with {next} after the escape {ch} (filename_escape_char, HRRTRHRTCF12), and no page tells what the \
-                         filename mapping does with it (BKFHFHNAMEU002)"
+                        "with {} after the escape {e} (filename_escape_char, HRRTRHRTCF12), and no page tells what the \
+                         filename mapping does with it (BKFHFHNAMEU002)",
+                        &after[..m]
                     ))
                 }
-                Some(next) => out.push(next),
-                None => return Err(format!("which ends with the escape {ch} (HRRTRHRTCF12)")),
+                Some(m) => {
+                    out.push_str(&after[..m]);
+                    rest = &after[m..];
+                }
+                None => return Err(format!("which ends with the escape {e} (HRRTRHRTCF12)")),
             }
-        } else if ch == ' ' && item {
+        } else if rest.starts_with(' ') && item {
             return Err(SPACES_IN_ITEMS.into());
         } else {
-            out.push(ch);
+            out.push_str(&rest[..n]);
+            rest = &rest[n..];
         }
     }
     Ok(out)
@@ -2297,23 +2497,23 @@ fn external_mapper(
 /// told of there but nowhere else, so they are refused, and so is what that page does not tell of.
 fn mapper_entries(text: &str) -> Result<Vec<(String, String)>, String> {
     let mut entries = Vec::new();
-    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        let (assigned, physical) = line.split_once(char::is_whitespace).map(|(a, p)| (a, p.trim())).unwrap_or((line, ""));
+    for line in text.lines().map(|l| l.trim_matches(|c: char| c.is_ascii_whitespace())).filter(|l| !l.is_empty()) {
+        let (assigned, physical) = line.split_once(|c: char| c.is_ascii_whitespace()).map(|(a, p)| (a, p.trim_matches(|c: char| c.is_ascii_whitespace()))).unwrap_or((line, ""));
         if assigned.starts_with('"') || physical.is_empty() {
-            return Err(format!("has the line {line:?}, which is not an assigned name and a physical name"));
+            return Err(format!("has the line \"{line}\", which is not an assigned name and a physical name"));
         }
         let physical = match physical.strip_prefix('"') {
             Some(quoted) => match quoted.strip_suffix('"').filter(|inner| !inner.contains('"')) {
                 Some(inner) => inner,
-                None => return Err(format!("has the line {line:?}, whose quotes do not enclose the physical name")),
+                None => return Err(format!("has the line \"{line}\", whose quotes do not enclose the physical name")),
             },
-            None if physical.contains(char::is_whitespace) => {
-                return Err(format!("has the line {line:?}, with more than two names"));
+            None if physical.contains(|c: char| c.is_ascii_whitespace()) => {
+                return Err(format!("has the line \"{line}\", with more than two names"));
             }
             None => physical,
         };
         if physical.ends_with(')') && physical.contains('(') {
-            return Err(format!("has the line {line:?}, with options of the file handler, which no page tells of"));
+            return Err(format!("has the line \"{line}\", with options of the file handler, which no page tells of"));
         }
         entries.push((assigned.to_string(), physical.to_string()));
     }
@@ -2391,7 +2591,7 @@ fn with_cobdata(
     Ok(candidates.into_iter().find(|c| readable(c)).unwrap_or(first))
 }
 
-/// [`micro_focus_path`] but for COBDATA.
+/// [`micro_focus_path_on`] but for COBDATA.
 fn micro_focus_mapped_path(
     name: &str,
     external: bool,
