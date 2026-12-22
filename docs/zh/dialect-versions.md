@@ -56,6 +56,12 @@
 
 只有给出了文件夹时，项目文件和脚本才算数。按 `cobc --list-system`，GnuCOBOL 也有的例程是对两者的提示，其余的 `CBL_` 例程是对 Micro Focus 的提示。
 
+源程序只用一种制表符长度读入；每 4 列一个的制表位只有在给出时才使用：那是 Micro Focus IDE 的默认值，而构建所用的命令行默认是 8（HRCDRHCDIRCE）。
+
+- 未指定 `--dialect MF` 时：用 `--tab-length` 的，默认 8，以及 `--tab-stops`。
+- 指定 `--dialect MF` 时：用源程序之外的指令中 `SOURCETABSTOP` 的，来源有 `cobol.dir`、`$COBDIR/etc/cobopt` 和 `COBOPT`（仅 UNIX）以及 `--directives`，以最后一个为准；没有时为 `"8"`，`NO-SOURCETABSTOP` 时一个制表符占一列。
+- 指定 `--dialect MF` 时，与 `SOURCETABSTOP` 不同的 `--tab-length`（给出 `SOURCETABSTOP"4"` 时显式的 8 也算）和任何 `--tab-stops` 都被拒绝，退出码为 2：Micro Focus 没有项目的制表符长度，只有 `SOURCETABSTOP`。`check`、`run` 和其他所有命令都同样拒绝，因为它们读 MF 源程序时用同样的制表位。
+
 | 回答 | 何时 |
 | --- | --- |
 | 该方言 | 源程序中有某些内容只属于这种方言 |

@@ -180,7 +180,7 @@ cobaltite check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 19
 cobaltite help                                 # all options
 ```
 
-条件付きコンパイル（`>>IF`、`$IF`）で除外される行は読み飛ばされます。その変数は `-D NAME=VALUE` で定義します。タブ位置は 8 桁ごと、語の長さは最大 63 文字です。`--tab-length` と `--word-length` で変更できます。マネージド COBOL は行が 72 桁を超えて続くため、通常は `--format VARIABLE` が必要です。
+条件付きコンパイル（`>>IF`、`$IF`）で除外される行は読み飛ばされます。その変数は `-D NAME=VALUE` で定義します。タブ位置は 8 桁ごと、語の長さは最大 63 文字です。`--tab-length` と `--word-length` で変更できます。`--dialect MF` ではタブ位置は `SOURCETABSTOP` で決まり、それと異なる `--tab-length` や `--tab-stops` は拒否されます。マネージド COBOL は行が 72 桁を超えて続くため、通常は `--format VARIABLE` が必要です。
 
 `-I` はコピーブックのフォルダーを加えます。それらより先にどのフォルダーを探すかは方言によります。既定の IBM はプログラムのフォルダーではなくカレント フォルダーを探すので、プログラムのフォルダーから Cobaltite を実行するか、`-I` でそのフォルダーを加えてください。Micro Focus と GnuCOBOL はプログラムのフォルダーを探します。[compatibility.md](compatibility.md) の「コピーブックを探す場所」を参照してください。
 

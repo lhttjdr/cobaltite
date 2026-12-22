@@ -262,7 +262,9 @@ Options for all commands:
                                    (repeatable).
   -D, --define <name>[=<value>]    Define a variable for conditional compilation,
                                    i.e. >>IF and $IF (repeatable).
-  --tab-length <n>                 Distance between tab stops (default 8).
+  --tab-length <n>                 Distance between tab stops (default 8). With
+                                   --dialect MF that of SOURCETABSTOP; another
+                                   one, and --tab-stops, are refused.
   --tab-stops <csv>                Tab stops, as the number of columns before
                                    each, e.g. 7,11,15 to go to columns 8, 12
                                    and 16. --tab-length applies after the last.
@@ -405,6 +407,10 @@ struct Options {
     config: ParserConfig,
     /// Whether the format was given.
     has_format: bool,
+    /// The tab length of --tab-length if it was given, told apart from the default.
+    tab_length_given: Option<i32>,
+    /// Whether --tab-stops was given.
+    tab_stops_given: bool,
     grammars: Option<PathBuf>,
     recursive: bool,
     output: Option<PathBuf>,
@@ -514,6 +520,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
         config: ParserConfig::default(),
         has_format: false,
+        tab_length_given: None,
+        tab_stops_given: false,
         grammars: None,
         recursive: false,
         output: None,
@@ -640,8 +648,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     .ok()
                     .filter(|n| *n > 0)
                     .ok_or_else(|| "Tab length must be a positive number.".to_string())?;
+                o.tab_length_given = Some(o.config.tab_length);
             }
-            "--tab-stops" | "-tab-stops" => o.config.tab_stops = TabStops::from_csv(&value(&mut i, a)?)?,
+            "--tab-stops" | "-tab-stops" => {
+                o.config.tab_stops = TabStops::from_csv(&value(&mut i, a)?)?;
+                o.tab_stops_given = true;
+            }
             "-D" | "--define" => o.config.defines.push(value(&mut i, a)?),
             "--encoding" => cobaltite_core::util::set_source_encoding(Some(&value(&mut i, a)?))?,
             "--word-length" => {
@@ -841,6 +853,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     } else if !directives.is_empty() {
         return Err("--directives is only for Micro Focus.".into());
     }
+    if let Some(problem) = micro_focus_tabs_problem(o.syntax, o.tab_length_given, o.tab_stops_given) {
+        return Err(problem);
+    }
     if o.project.is_none() {
         if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
             return Err("--precompiler-option is only for --sql oracle.".into());
@@ -874,6 +889,32 @@ fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, Stri
 fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
     let grammars = grammars_for(o)?;
     CobolParser::with_grammars(config_for(o, keep_tokens, executing, target), grammars).map_err(|e| e.to_string())
+}
+
+/// Why --tab-length or --tab-stops cannot be taken: Micro Focus has no tab length of a project,
+/// only SOURCETABSTOP, from outside the source (cobol.dir, cobopt and COBOPT, --directives) or
+/// "8", the default of the command line (HRCDRHCDIRCE). A tab is read by it for every command,
+/// so a --tab-length which differs from it, and any --tab-stops, would have no effect, and are
+/// refused rather than ignored. One which is the same, such as 8 where no SOURCETABSTOP is given, is taken.
+fn micro_focus_tabs_problem(syntax: Dialect, tab_length: Option<i32>, tab_stops: bool) -> Option<String> {
+    if syntax.name != "MF" {
+        return None;
+    }
+    let (every, stops) = match syntax.characters().tabs {
+        cobaltite_cobol::sources::Tabs::Stops(n) => (i32::try_from(n).unwrap_or(i32::MAX), format!("every {n} columns")),
+        cobaltite_cobol::sources::Tabs::OneColumn => (1, "none, with NO-SOURCETABSTOP".to_string()),
+        cobaltite_cobol::sources::Tabs::AsTheProject => return None,
+    };
+    let given = match (tab_length.filter(|n| *n != every), tab_stops) {
+        (None, false) => return None,
+        (Some(n), false) => format!("--tab-length {n}"),
+        (None, true) => "--tab-stops".to_string(),
+        (Some(n), true) => format!("--tab-length {n} and --tab-stops"),
+    };
+    Some(format!(
+        "{given}: the tab stops of Micro Focus are those of SOURCETABSTOP (HRCDRHCDIRCE), here {stops}; \
+         give SOURCETABSTOP\"n\" with --directives, in cobol.dir or in COBOPT instead."
+    ))
 }
 
 /// The configuration of a parser of `o`, with the options of the command.
