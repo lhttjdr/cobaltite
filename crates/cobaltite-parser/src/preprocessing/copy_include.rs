@@ -157,6 +157,11 @@ impl CopyInclude {
         &self.problems
     }
 
+    /// The codes of the characters of the members read which the encoding has more than one code for.
+    pub fn source_bytes(&self) -> &cobaltite_core::sources::SourceBytes {
+        &self.bad_bytes.codes
+    }
+
     /// The bytes of the copybooks which are no character of the encoding, each with the token of its
     /// U+FFFD ([`crate::bad_bytes`]); each file once.
     pub fn bad_bytes(&self) -> &[(Option<cobaltite_core::TokenRef>, String)] {

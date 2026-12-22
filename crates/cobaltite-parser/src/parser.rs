@@ -18,8 +18,8 @@ use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens, columns_for};
-use cobaltite_core::sources::{line_endings, LineSplitter};
-use cobaltite_core::util::BadSourceBytes;
+use cobaltite_core::sources::{line_endings, LineSplitter, SourceBytes};
+use cobaltite_core::util::ReadBytes;
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
 /// [`CobolParser::new`]; use [`CobolParser::with_project`] for other
@@ -181,6 +181,12 @@ pub struct ParseResults {
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
+    /// The codes of the characters which the encoding has more than one code for (Shift_JIS ≒
+    /// X'8790' and X'81E0'), by their places, in the source read from a file and in the members it
+    /// includes, each in the encoding it was read in: for the bytes of literals and the comparison of
+    /// words, by the ranges of their tokens ([`SourceBytes::codes_in`]). Empty for text not read from
+    /// a file ([`CobolParser::parse_text`]), whose codes are not known.
+    pub source_bytes: SourceBytes,
     /// See [`cobaltite_core::parse::Parse::reads`].
     pub reads: u64,
     pub time: Duration,
@@ -377,20 +383,21 @@ impl CobolParser {
     /// told ([`crate::bad_bytes`]): a warning, an error when executing.
     pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
         let path = path.as_ref();
-        let (text, bad) = cobaltite_core::util::read_source_file_checked(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
-        Ok(self.parse_read(Some(path), &text, &bad))
+        let (text, read) = cobaltite_core::util::read_source_file_checked(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
+        Ok(self.parse_read(Some(path), &text, &read))
     }
 
     /// As [`CobolParser::parse_text`], for text read with
-    /// [`cobaltite_core::util::read_source_file_checked`]: `bad` are its bytes which were no
-    /// character of the encoding, told as [`CobolParser::parse_file`] tells them.
-    pub fn parse_read(&self, file: Option<&Path>, text: &str, bad: &[BadSourceBytes]) -> ParseResults {
-        self.parse(file, text, None, bad)
+    /// [`cobaltite_core::util::read_source_file_checked`]: `read.bad` are its bytes which were no
+    /// character of the encoding, told as [`CobolParser::parse_file`] tells them, and `read.codes`
+    /// the codes of its characters with more than one ([`ParseResults::source_bytes`]).
+    pub fn parse_read(&self, file: Option<&Path>, text: &str, read: &ReadBytes) -> ParseResults {
+        self.parse(file, text, None, Some(read))
     }
 
     /// As [`CobolParser::parse_again`], for text read as for [`CobolParser::parse_read`].
-    pub fn parse_again_read(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse, bad: &[BadSourceBytes]) -> ParseResults {
-        self.parse(file, text, Some(kept), bad)
+    pub fn parse_again_read(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse, read: &ReadBytes) -> ParseResults {
+        self.parse(file, text, Some(kept), Some(read))
     }
 
     /// Parses text. `file`, if given, is used to pick the grammar rule
@@ -400,21 +407,22 @@ impl CobolParser {
     /// The file's extension does not always tell a copybook from a program:
     /// a file which is not a program is also tried as a copybook.
     pub fn parse_text(&self, file: Option<&Path>, text: &str) -> ParseResults {
-        self.parse(file, text, None, &[])
+        self.parse(file, text, None, None)
     }
 
     /// As [`CobolParser::parse_text`], but faster if only a few things changed
     /// since the last time with the same `kept`. Gives exactly the same.
     pub fn parse_again(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse) -> ParseResults {
-        self.parse(file, text, Some(kept), &[])
+        self.parse(file, text, Some(kept), None)
     }
 
-    fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, bad: &[BadSourceBytes]) -> ParseResults {
+    /// `read`: what reading `text` from `file` found of its bytes; `None` for text not read.
+    fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
         let start = Instant::now();
         let kind = self.project.parser_for(file);
-        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut(), bad);
+        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut(), read);
         if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {
-            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept, bad);
+            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept, read);
             if copybook.valid {
                 results = copybook;
             }
@@ -428,7 +436,8 @@ impl CobolParser {
         self.parse_text(None, text)
     }
 
-    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>, bad: &[BadSourceBytes]) -> ParseResults {
+    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
+        let bad = read.map_or(&[][..], |r| &r.bad[..]);
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
 
@@ -657,13 +666,21 @@ impl CobolParser {
         let mut preprocessed_directives = 0;
         let mut sql_includes = 0;
         let mut preprocessing_problems = Vec::new();
+        // The codes of the source, under the name its splitter gives its positions (tokens::cobol_tokens),
+        // and of the members.
+        let mut source_bytes = SourceBytes::default();
+        if let Some(read) = read {
+            source_bytes.add(file.map(cobaltite_core::sources::canonical_name).as_deref(), read.codes.clone());
+        }
         if let Some(copy) = source.find_source::<CopyInclude>() {
             preprocessed_directives += copy.handled_directives().len();
             preprocessing_problems.extend(copy.problems().iter().cloned());
+            source_bytes.extend(copy.source_bytes().clone());
         }
         if let Some(sql) = source.find_source::<SqlInclude>() {
             sql_includes += sql.handled_directives().len();
             preprocessing_problems.extend(sql.problems().iter().cloned());
+            source_bytes.extend(sql.source_bytes().clone());
         }
         if let Some(replace) = source.find_source::<Replace>() {
             preprocessed_directives += replace.handled_directives().len();
@@ -708,6 +725,7 @@ impl CobolParser {
             preprocessed_directives,
             sql_includes,
             preprocessing_problems,
+            source_bytes,
             reads,
             time: Duration::ZERO,
         }

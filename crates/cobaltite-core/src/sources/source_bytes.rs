@@ -1,0 +1,125 @@
+//! The bytes of the characters of a source which the encoding it is read in has more than one code
+//! for, as the reader found them ([`crate::util::read_source_file_checked`]).
+//!
+//! Decoding loses them: in Shift_JIS (CP932) ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), 纊
+//! X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension), and both of each are one
+//! character of Unicode. For Micro Focus and IBM the two codes are two characters (T0281,
+//! docs/evidence.md#two-code-characters): a literal keeps the code of the source, and REPLACING and
+//! names compare codes. So the reader records the code of every such character by its place, which
+//! the tokens keep through continuation, COPY and REPLACING ([`crate::data::Token::ranges`]).
+
+use std::sync::Arc;
+
+use crate::data::{Position, Token};
+
+/// The codes of one file: of each of its characters which more than one sequence of bytes of the
+/// encoding stands for, the bytes it had, by its place in the decoded text (`position_in_file`, in
+/// characters from 1, as [`crate::sources::LineSplitter`] counts them). Every such character is
+/// recorded, also where its code is the one which encoding it back gives, so that a character
+/// which is not recorded is one whose code is not known.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CharCodes {
+    /// The encoding the file was read in, as it was named; `None` for the default, UTF-8.
+    encoding: Option<String>,
+    /// Sorted by place. Empty bytes: the decoder gave the character together with others, so that
+    /// its own bytes are not known.
+    codes: Vec<(i32, Box<[u8]>)>,
+}
+
+impl CharCodes {
+    pub(crate) fn new(encoding: Option<&str>, codes: Vec<(i32, Box<[u8]>)>) -> CharCodes {
+        debug_assert!(codes.windows(2).all(|w| w[0].0 < w[1].0));
+        CharCodes { encoding: encoding.map(str::trim).filter(|e| !e.is_empty()).map(str::to_string), codes }
+    }
+
+    /// The encoding the file was read in, as it was named; `None` for the default, UTF-8.
+    pub fn encoding(&self) -> Option<&str> {
+        self.encoding.as_deref()
+    }
+
+    /// The bytes of the character at a place, if it is one of those recorded and its bytes are known.
+    pub fn bytes_at(&self, position_in_file: i32) -> Option<&[u8]> {
+        let i = self.codes.binary_search_by_key(&position_in_file, |(at, _)| *at).ok()?;
+        Some(&self.codes[i].1).filter(|b| !b.is_empty()).map(|b| &**b)
+    }
+
+    /// Whether a character is recorded at a place, its bytes known or not.
+    pub fn is_recorded(&self, position_in_file: i32) -> bool {
+        self.codes.binary_search_by_key(&position_in_file, |(at, _)| *at).is_ok()
+    }
+
+    /// The characters recorded, in order: their places, and their bytes (empty where not known).
+    pub fn iter(&self) -> impl Iterator<Item = (i32, &[u8])> {
+        self.codes.iter().map(|(at, b)| (*at, &**b))
+    }
+
+    /// Those of [`CharCodes::iter`] whose places are from `from` to `to`, both included.
+    pub fn within(&self, from: i32, to: i32) -> impl Iterator<Item = (i32, &[u8])> {
+        let start = self.codes.partition_point(|(at, _)| *at < from);
+        let end = self.codes.partition_point(|(at, _)| *at <= to).max(start);
+        self.codes[start..end].iter().map(|(at, b)| (*at, &**b))
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.codes.is_empty()
+    }
+}
+
+/// The [`CharCodes`] of the files of a parse, the source and the members it includes, by their
+/// resource names (those of [`Position::resource_name`]: [`crate::sources::canonical_name`] of the
+/// file). Text which was not read from a file, as from an editor, has none: its codes are not known.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SourceBytes {
+    files: Vec<(Option<Arc<str>>, CharCodes)>,
+}
+
+impl SourceBytes {
+    /// Adds the codes of a file. A file read more than once (a copybook copied twice) is recorded the
+    /// first time; the reader gives the same each time.
+    pub fn add(&mut self, resource: Option<&str>, codes: CharCodes) {
+        if !self.files.iter().any(|(r, _)| r.as_deref() == resource) {
+            self.files.push((resource.map(Arc::from), codes));
+        }
+    }
+
+    /// Adds those of another parse, as [`SourceBytes::add`] does.
+    pub fn extend(&mut self, other: SourceBytes) {
+        for (resource, codes) in other.files {
+            self.add(resource.as_deref(), codes);
+        }
+    }
+
+    /// The codes of a file, if it was read.
+    pub fn of(&self, resource: Option<&str>) -> Option<&CharCodes> {
+        self.files.iter().find(|(r, _)| r.as_deref() == resource).map(|(_, c)| c)
+    }
+
+    /// The files which were read, by their resource names.
+    pub fn files(&self) -> impl Iterator<Item = (Option<&str>, &CharCodes)> {
+        self.files.iter().map(|(r, c)| (r.as_deref(), c))
+    }
+
+    /// The bytes of the character at a place, if it is recorded and they are known.
+    pub fn bytes_at(&self, at: &Position) -> Option<&[u8]> {
+        self.of(at.resource_name())?.bytes_at(at.position_in_file)
+    }
+
+    /// The characters recorded in the places of a token, in the order of its ranges: their places and
+    /// bytes (empty where not known). Two tokens of the same text are the same characters only if
+    /// these bytes are equal too (T0281: two codes are two characters).
+    pub fn codes_in(&self, token: &Token) -> Vec<(Position, &[u8])> {
+        let mut found = Vec::new();
+        for range in token.ranges() {
+            let Some(codes) = self.of(range.start.resource_name()) else { continue };
+            let (from, to) = (range.start.position_in_file, range.end.position_in_file);
+            for (at, bytes) in codes.within(from, to) {
+                found.push((range.start.offset_by(at - from), bytes));
+            }
+        }
+        found
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.files.iter().all(|(_, c)| c.is_empty())
+    }
+}

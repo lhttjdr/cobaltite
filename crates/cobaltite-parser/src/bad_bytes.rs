@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use cobaltite_cobol::CobolProject;
 use cobaltite_core::data::tokens;
-use cobaltite_core::sources::{line_endings, LineSplitter, Source, Unseen};
+use cobaltite_core::sources::{canonical_name, line_endings, LineSplitter, Source, SourceBytes, Unseen};
 use cobaltite_core::trees::Tree;
 use cobaltite_core::Position;
 use cobaltite_core::util::BadSourceBytes;
@@ -22,11 +22,15 @@ use cobaltite_core::{Data, Tag, TokenRef};
 use cobaltite_grammars::dialects::Dialect;
 
 /// The bad bytes which the members of a source (copybooks, -INC, EXEC SQL INCLUDE) have, each
-/// file told once however often it is included.
+/// file told once however often it is included; and the codes of their characters which the
+/// encoding has more than one code for.
 #[derive(Default)]
 pub(crate) struct MemberBytes {
     told: HashSet<PathBuf>,
     pub(crate) found: Vec<(Option<TokenRef>, String)>,
+    /// By the names which the splitters of the members give their positions
+    /// ([`LineSplitter::for_file`]), each in the encoding the member was read in.
+    pub(crate) codes: SourceBytes,
 }
 
 impl MemberBytes {
@@ -34,10 +38,12 @@ impl MemberBytes {
     /// and notes its bad bytes, placed as the splitter of the member, with the columns of
     /// [`crate::tokens::columns_for`] and the line endings of [`line_endings::choices`], places them.
     /// A member with an encoding of its own (`[[override]]` of a project, [`cobaltite_cobol::util::file_encoding`])
-    /// is read in it.
+    /// is read in it. Notes also the codes of its characters with more than one, every member.
     pub(crate) fn read(&mut self, file: &Path, cuts_ctrl_z: bool, project: &Rc<dyn CobolProject>, dialect: Option<Dialect>) -> std::io::Result<String> {
         let _own = InOwnEncoding::enter(Some(file)).map_err(std::io::Error::other)?;
-        let (text, bad) = cobaltite_core::util::read_source_file_checked(file, cuts_ctrl_z)?;
+        let (text, read) = cobaltite_core::util::read_source_file_checked(file, cuts_ctrl_z)?;
+        let bad = read.bad;
+        self.codes.add(Some(&canonical_name(file)), read.codes);
         if !bad.is_empty() && self.told.insert(file.to_path_buf()) {
             let columns = crate::tokens::columns_for(project, Some(file), dialect);
             let splitter = LineSplitter::for_file(file, &text, line_endings::choices()).with_column_rule(columns);

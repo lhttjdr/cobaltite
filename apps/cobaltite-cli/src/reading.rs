@@ -152,7 +152,7 @@ impl Reading {
                 project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);
                 let checking = session.checking(&full, &settings).map_err(wrong)?;
-                let results = checking.parser.parse_read(Some(file), &checking.text, &checking.bad_bytes);
+                let results = checking.parser.parse_read(Some(file), &checking.text, &checking.read);
                 // Those of the project, then those of --transaction which it does not have, as for run.
                 let mut transactions: std::collections::HashMap<String, String> = project.config().cics.transactions.iter().map(|(id, program)| (id.to_uppercase(), program.to_uppercase())).collect();
                 for (id, program) in &o.transactions {
