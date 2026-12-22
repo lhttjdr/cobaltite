@@ -61,3 +61,4 @@ Commits 33f4f0236 (work) and 7e6155ec0 (merge of t0162 6a15bd497) in t0163-cobsq
 - 2026-12-22 10:29 procobol-engineer: an indented `$SET` in free format gives no node in the parser and is dropped without a word (any $SET, not only COBSQL); needs a grammar/reader owner to refuse it (docs/todo.md COBSQL list).
 
 - 2026-12-22 11:10 PM: commits up to 48bedd3bd merged in batch 197 (main 6b9ae43a3). Blocked on T0069 (COMP→COMP-5) before COBSQL_NOT_YET can go; other open items in Result/todo.
+- 2026-12-22 11:52 PM: the remaining COBSQL work (guard) moves to T0186 after T0185; T0163 closes when T0186 merges.

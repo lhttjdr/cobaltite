@@ -8,6 +8,8 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
+- T0182 grammar-engineer since 2026-12-22 11:50: cobaltite-cobol/parser/cli tests, golden full
+- T0178 procobol-engineer since 2026-12-22 11:55: ec2.sh t0178-include-in-copy (scan snapshot)
 - T0181/T0183/T0184 runtime-engineer since 2026-12-22 11:45: check, interp, java, cli compile, NIST 79
 
 
