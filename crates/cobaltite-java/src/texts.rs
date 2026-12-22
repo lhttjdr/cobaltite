@@ -564,7 +564,28 @@ impl Translator<'_> {
         };
         let comma = self.program.pictures.decimal_point_is_comma;
         let more = if comma || blank_when_zero { format!(", {comma}, {blank_when_zero}") } else { String::new() };
+        // In an arithmetic statement without ON SIZE ERROR a size error leaves its value undefined
+        // (Micro Focus: yaGIFm~isanvDJYFRzN45g), which ends the run, as `statements::check_result` of
+        // cobaltite-runtime does.
+        let undefined = match (self.unchecked.undefined_for(&p.kind), &*p.kind) {
+            (Some(why), Kind::Edited(e) | Kind::NationalEdited(e)) => Some((why, e.digits_before_point())),
+            _ => None,
+        };
+        if let (Some((why, _)), Some(literal)) = (undefined, n.literal) {
+            let fault = cobaltite_runtime::statements::check_result(&p.kind, p.size, &literal, false, false, self.unchecked);
+            if fault.is_err() {
+                let text = quoted(cobaltite_runtime::Fault::Undefined(why).to_string().as_bytes());
+                return format!("Cobol.edit(Cobol.undefinedBig({text}), \"{}\"{more})", self.picture(p));
+            }
+        }
         let value = if n.kind == Type::Big || n.literal.is_some() { n.big() } else { n.code };
+        let value = match undefined {
+            Some((why, digits)) if n.literal.is_none() => {
+                let text = quoted(cobaltite_runtime::Fault::Undefined(why).to_string().as_bytes());
+                format!("Cobol.undefined({value}, {digits}, {text})")
+            }
+            _ => value,
+        };
         format!("Cobol.edit({value}, \"{}\"{more})", self.picture(p))
     }
 

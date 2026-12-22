@@ -409,9 +409,13 @@ pub enum Operation {
         /// It is one of several of the same statement, and fails if one of those
         /// before it has, see [`Condition::Failed`].
         continues: bool,
+        /// [MF] Without `checked`: which targets end the program instead of being set when there is a size
+        /// error, as their value would be undefined. [`Unchecked::CUT`] for the other dialects, and for
+        /// what is not an arithmetic statement.
+        unchecked: Unchecked,
     },
     /// DIVIDE with REMAINDER.
-    Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool },
+    Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool, unchecked: Unchecked },
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
@@ -571,6 +575,7 @@ pub struct Store {
 }
 
 pub use cobaltite_runtime::connection::Closing;
+pub use cobaltite_runtime::statements::Unchecked;
 
 /// Where control goes at the end of a block.
 #[derive(Clone, Debug)]

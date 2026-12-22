@@ -4219,9 +4219,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` other than `"4"`, `NLS`, `NUMPROC`,
     `OLDREADINTO`, `PROTECT-LINKAGE`, `RWHARDPAGE` and `SIGN-FIXUP`.
-- `HOSTARITHMETIC` and `NATIVE-FLOATING-POINT` are accepted (2026-12-22), as their pages ask for nothing which `run` does not do.
-  - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) changes nothing here. Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged. `run` does both in any case.
-  - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits, a binary target) are executed as without it. `COMP-6` items stay refused for Micro Focus.
+- `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program (2026-12-22).
+  - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"` (since 2026-12-22). Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
+  - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](semantic-rules.md#micro-focus)). `COMP-6` items stay refused for Micro Focus.
+  - Its page lets a `$SET` anywhere count for the whole program: here it counts for the whole source, the last one counting.
   - `NATIVE-FLOATING-POINT` (HRCDRHCDIRBD) makes `COMP-1` and `COMP-2` IEEE whatever `MAINFRAME_FLOATING_POINT` or the tuner `mainframe_floating_point` says (HCOMCMFLTPS002, HCOMCMFLTPS007). IEEE is the only format here, so what it changes is that a run whose programs all have it starts when those ask for the hexadecimal format (see the run-time configuration below).
   - Its "$SET: Initial" keeps it before the first program; a later `$SET` is refused.
   - Its default is `NONATIVE-FLOATING-POINT`, although the Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 says `NATIVE-FLOATING-POINT`: the English original of 5.1 WrapPack 2 and every other page say `NONATIVE` ([evidence.md](evidence.md#native-floating-point-default)).
@@ -4996,7 +4997,7 @@ the interpreter.
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE REPLACING` with an item after `BY` not for a group with `OCCURS DEPENDING ON` |
-| `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ |
+| `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ for Micro Focus (and RM/COBOL), a size error without `ON SIZE ERROR` whose value the manual leaves undefined ends the program; `HOSTARITHMETIC`, `TRUNC` and items which hold their bytes are executed as their pages say ([semantic-rules.md](semantic-rules.md#micro-focus)) |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
@@ -5090,7 +5091,7 @@ For Micro Focus these are also:
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer. For Micro Focus a size error without `ON SIZE ERROR` whose value is undefined ends the program, as in `run` ([semantic-rules.md](semantic-rules.md#micro-focus)) |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P`; `COMP-6` (two digits in each byte, no sign) and items with a digit in each byte (`COMP-2` with `COMP2"DECIMAL"`) | ✔ not `ROUNDED` into an edited item with `P` |

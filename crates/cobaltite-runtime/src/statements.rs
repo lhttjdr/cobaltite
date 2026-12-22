@@ -32,6 +32,191 @@ pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
     })
 }
 
+/// The same for a target of ADD, SUBTRACT, MULTIPLY, DIVIDE or COMPUTE: without `checked` (ON SIZE
+/// ERROR) a size error after which `unchecked` leaves the value of this target undefined ends the
+/// program with [`Fault::Undefined`], and nothing is stored. Otherwise as [`store_result`].
+pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
+    check_result(kind, bytes.len(), &number, rounded, checked, unchecked)?;
+    store_result(kind, bytes, number, rounded, checked, unchecked)
+}
+
+/// Stores the result of an arithmetic statement, after [`check_result`], and gives whether it fits, as
+/// [`put_number`]. Without `checked`: [RM] a binary item keeps what its bytes hold with
+/// [`Unchecked::BINARY_BYTES`] (LRM pp. 19-20); with [`Unchecked::REPORTS`], for NOT ON SIZE ERROR alone,
+/// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
+/// gets what it gets without the phrase.
+pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
+    if checked {
+        return put_number(kind, bytes, number, rounded, true);
+    }
+    let fits = if unchecked.reports() { put_number(kind, &mut bytes.to_vec(), number.clone(), rounded, true)? } else { true };
+    let stored = stored_kind(kind, unchecked);
+    Ok(put_number(&stored, bytes, number, rounded, false)? && fits)
+}
+
+/// The kind as which a target without ON SIZE ERROR is stored: [RM] a binary item as one which keeps what its bytes
+/// hold, with [`Unchecked::BINARY_BYTES`] (LRM pp. 19-20).
+fn stored_kind(kind: &Kind, unchecked: Unchecked) -> std::borrow::Cow<'_, Kind> {
+    match kind {
+        Kind::Number(n) if n.repr == crate::Repr::Binary && unchecked.0 & Unchecked::BINARY_BYTES != 0 => {
+            std::borrow::Cow::Owned(Kind::Number(crate::Number { repr: crate::Repr::WholeBinary, ..n.clone() }))
+        }
+        _ => std::borrow::Cow::Borrowed(kind),
+    }
+}
+
+/// [`Fault::Undefined`] if [`put_result`] would end the program for this number and a target of
+/// `size` bytes; otherwise nothing.
+pub fn check_result(kind: &Kind, size: usize, number: &impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<(), Fault> {
+    match unchecked.undefined_for(kind) {
+        Some(why) if !checked && loses(&stored_kind(kind, unchecked), size, number, rounded) => Err(Fault::Undefined(why)),
+        _ => Ok(()),
+    }
+}
+
+/// Whether [`put_number`] without checking keeps less than the whole number: see [`Number::cuts`]
+/// and, for edited items, the size error of their picture.
+///
+/// [`Number::cuts`]: crate::Number::cuts
+fn loses(kind: &Kind, size: usize, number: &impl Arithmetic, rounded: bool) -> bool {
+    match kind {
+        Kind::Number(n) => n.cuts(size, number.clone(), rounded),
+        Kind::Edited(e) => !e.put(&mut vec![0; size], number.clone(), rounded, true),
+        Kind::NationalEdited(e) => !e.put_national(&mut vec![0; size], number.clone(), rounded, true),
+        _ => false,
+    }
+}
+
+/// Which targets of an arithmetic statement without ON SIZE ERROR have an undefined value after
+/// a size error, as bits, by the rules run.size-error-decimal, -binary and -bytes; none where these are
+/// "cut", as for GnuCOBOL and IBM, whose targets keep the digits which fit, as
+/// [`put_number`] stores them. The general rule of Micro Focus is "When a size error condition occurs,
+/// the value of those resultant-identifier(s) affected is undefined" (yaGIFm~isanvDJYFRzN45g of Visual
+/// COBOL 11.0, HRLHLHPDF60TU902; the same back to Net Express 3.0). The pages which give a value are
+/// taken where they apply, and a target is then not in these bits:
+/// - HOSTARITHMETIC (HRCDRHCDIR8C) cuts the high-order digits of a DISPLAY, COMP-3 or COMP-6 target
+///   when no source is in floating point, there is no `**` and no intrinsic function, and nothing has
+///   more than 31 digits;
+/// - plain TRUNC cuts COMP, BINARY and COMP-4 to the picture in decimal (HRCDRHCDIR73,
+///   e_tGrNvvqQi1SuyfwFUsHw: PIC 99 COMP, 13 + 150 gives 63);
+/// - NOTRUNC binary items, COMP-5 and COMP-X keep the whole result while it fits their bytes
+///   (e_tGrNvvqQi1SuyfwFUsHw: 163; gor1gbCfj_mv7KpGDb7mTQ, HRLHLHCLANU943), see [`Number::cuts`].
+///
+/// [`Number::cuts`]: crate::Number::cuts
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Unchecked(u8);
+
+impl Unchecked {
+    /// Every target keeps the digits which fit.
+    pub const CUT: Unchecked = Unchecked(0);
+    /// DISPLAY, COMP-3 and COMP-6 targets.
+    pub const DECIMAL: u8 = 1;
+    /// Numeric-edited and national targets, and those with a digit in each byte (COMP2"DECIMAL"), which
+    /// HRCDRHCDIR8C does not name.
+    pub const OTHER: u8 = 2;
+    /// Binary targets which hold the digits of the picture: COMP, BINARY and COMP-4 with TRUNC"ANSI".
+    pub const BINARY: u8 = 4;
+    /// Targets which hold their bytes, where the result does not fit these.
+    pub const BYTES: u8 = 8;
+    /// HOSTARITHMETIC is set, but the statement has what its page leaves out: for the message.
+    pub const HOST: u8 = 16;
+    /// [RM] Binary targets keep what their bytes hold, and are undefined beyond them, with [`Unchecked::BINARY`]
+    /// (RM/COBOL LRM pp. 19-20, 202).
+    pub const BINARY_BYTES: u8 = 32;
+    /// NOT ON SIZE ERROR without ON SIZE ERROR, where that is as without a phrase: whether there was a size error
+    /// is still found, for the phrase (see [`store_result`]).
+    pub const REPORTS: u8 = 64;
+    /// [MF] Net Express 3.0 to 4.0: NOTRUNC binary items keep the bytes which fit despite [`Unchecked::BYTES`],
+    /// which COMP-5 and COMP-X still have (e_tGrNvvqQi1SuyfwFUsHw of those versions).
+    pub const WHOLE_CUT: u8 = 128;
+
+    pub const fn new(bits: u8) -> Unchecked {
+        Unchecked(bits)
+    }
+
+    pub const fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// Whether every target keeps the digits which fit.
+    pub const fn is_cut(self) -> bool {
+        self.0 & (Unchecked::DECIMAL | Unchecked::OTHER | Unchecked::BINARY | Unchecked::BYTES) == 0
+    }
+
+    /// Whether a size error is still found for NOT ON SIZE ERROR: see [`Unchecked::REPORTS`].
+    pub const fn reports(self) -> bool {
+        self.0 & Unchecked::REPORTS != 0
+    }
+
+    /// Why a size error leaves a target of this kind undefined, if it does. Floating-point targets
+    /// are not here: a number too large for them ends the program in any case (see [`put_number`]).
+    pub fn undefined_for(self, kind: &Kind) -> Option<Undefined> {
+        use crate::Repr;
+        let (bit, why) = match kind {
+            Kind::Number(n) => match n.repr {
+                Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked if self.0 & Unchecked::HOST != 0 => (Unchecked::DECIMAL, Undefined::HostArithmetic),
+                Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked => (Unchecked::DECIMAL, Undefined::Decimal),
+                Repr::National(_) | Repr::Decimal => (Unchecked::OTHER, Undefined::Other),
+                Repr::Binary if self.0 & Unchecked::BINARY_BYTES != 0 => (Unchecked::BINARY, Undefined::BinaryBytes),
+                Repr::Binary => (Unchecked::BINARY, Undefined::Binary),
+                Repr::WholeBinary if self.0 & Unchecked::WHOLE_CUT != 0 => return None,
+                Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => (Unchecked::BYTES, Undefined::Bytes),
+            },
+            Kind::Edited(_) | Kind::NationalEdited(_) => (Unchecked::OTHER, Undefined::Other),
+            _ => return None,
+        };
+        (self.0 & bit != 0).then_some(why)
+    }
+}
+
+/// Why the value of a target is undefined after a size error without ON SIZE ERROR, see [`Unchecked`].
+/// The messages name the pages of Micro Focus, whose rules are the first to have it, and of RM/COBOL and
+/// the standard of 1985 where they say the same: "If the ON SIZE ERROR phrase is not specified and a size
+/// error condition exists ... the values of the affected resultant identifiers are undefined" (ANSI
+/// X3.23-1985, VI-68; RM/COBOL Language Reference Manual, second edition, p. 202).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Undefined {
+    Decimal,
+    HostArithmetic,
+    Other,
+    Binary,
+    Bytes,
+    /// [RM] A binary item, which keeps what its bytes hold (LRM pp. 19-20), beyond those.
+    BinaryBytes,
+}
+
+impl Undefined {
+    /// What follows "a size error without ON SIZE ERROR, " in the message.
+    pub fn text(self) -> &'static str {
+        match self {
+            Undefined::Decimal => {
+                "after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: \
+                 yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)"
+            }
+            Undefined::HostArithmetic => {
+                "after which the value of the target is undefined, as HOSTARITHMETIC cuts its high-order digits only without floating \
+                 point, ** and intrinsic functions, and with no more than 31 digits (Micro Focus: HRCDRHCDIR8C, yaGIFm~isanvDJYFRzN45g)"
+            }
+            Undefined::Other => {
+                "after which the value of a numeric-edited or national target is undefined (Micro Focus: yaGIFm~isanvDJYFRzN45g; \
+                 HOSTARITHMETIC does not name such targets, HRCDRHCDIR8C; RM/COBOL: LRM p. 202; COBOL 85: VI-68)"
+            }
+            Undefined::Binary => {
+                "after which the value of a binary target which holds the digits of its picture is undefined (Micro Focus with \
+                 TRUNC\"ANSI\": HRCDRHCDIR73, e_tGrNvvqQi1SuyfwFUsHw; COBOL 85: VI-68)"
+            }
+            Undefined::Bytes => {
+                "where the result does not fit the bytes of the target, whose value is then undefined (Micro Focus: \
+                 e_tGrNvvqQi1SuyfwFUsHw, gor1gbCfj_mv7KpGDb7mTQ, yaGIFm~isanvDJYFRzN45g; COBOL 85: VI-68)"
+            }
+            Undefined::BinaryBytes => {
+                "where the result does not fit the bytes of the binary target, which keeps what they hold, whose value is then \
+                 undefined (RM/COBOL: LRM pp. 19-20, 202)"
+            }
+        }
+    }
+}
+
 /// `base ** exponent`, and whether it was zero to the power of zero where that is 1 but a size
 /// error for ON SIZE ERROR, as for GnuCOBOL (`is_exact`). `has_none`: zero to the power of zero,
 /// and a negative number to the power of one which is not an integer, have no result. Without

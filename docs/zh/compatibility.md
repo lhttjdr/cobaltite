@@ -2920,9 +2920,10 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
   - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `PRINT-EXT`（没有文件名的 `ASSIGN TO PRINTER`）、`SHARE-OUTDD`（多个线程写 `OUTDD`）、`DISPSIGN`（大型机的方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
   - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS`、`KEYCOMPRESS` 和 `IDXFORMAT`，以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`DIRECTIVES-IN-COMMENTS`、`NCHAR"1"`、`JAPANESE"1"` 和 `OLDCOPY`，因为这里不这样读源程序（`LIBRARIAN` 和 `PANVALET` 被接受，见上文）；`SYMBSTART"0"`，因为这里的符号字符从 1 开始编号；`CURRENT-DATE"DDMMYY"`，因为特殊寄存器 `CURRENT-DATE` 不受支持；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`DE-EDIT"1"`、`DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、`"4"` 以外的 `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`RWHARDPAGE` 和 `SIGN-FIXUP`。
-- `HOSTARITHMETIC` 和 `NATIVE-FLOATING-POINT` 被接受（2026-12-22），因为它们的页面要求的都是 `run` 已经做到的。
-  - `HOSTARITHMETIC`（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C；Server Express 4.0 SP2 的 cyadir，文字相同）在这里不改变任何东西。没有 `ON SIZE ERROR` 时，对 `DISPLAY` 或 `COMP-3` 目标过大的结果丢掉高位数字；有它时目标不变。`run` 本来就这样做。
-  - 页面排除的情况（浮点源项、`**` 或函数、超过 31 位、二进制目标）按没有该指令时执行。Micro Focus 的 `COMP-6` 数据项仍被拒绝。
+- `HOSTARITHMETIC` 在任何位置被接受，`NATIVE-FLOATING-POINT` 在第一个程序之前被接受（2026-12-22）。
+  - `HOSTARITHMETIC`（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C；Server Express 4.0 SP2 的 cyadir，文字相同）设定规则 `run.size-error-decimal = "host-arithmetic"`（2026-12-22 起）。没有 `ON SIZE ERROR` 时，对 `DISPLAY` 或 `COMP-3` 目标过大的结果丢掉高位数字；有它时目标不变。
+  - 页面排除的情况（浮点源项、`**` 或函数、超过 31 位）和数字编辑目标与没有该指令时一样未定义：发生这样的长度错误时程序结束（[semantic-rules.md](semantic-rules.md#micro-focus)）。Micro Focus 的 `COMP-6` 数据项仍被拒绝。
+  - 它的页面允许任何位置的 `$SET` 对整个程序有效：这里它对整个源文件有效，以最后一个为准。
   - `NATIVE-FLOATING-POINT`（HRCDRHCDIRBD）使 `COMP-1` 和 `COMP-2` 不论 `MAINFRAME_FLOATING_POINT` 或调节项 `mainframe_floating_point` 如何都是 IEEE（HCOMCMFLTPS002、HCOMCMFLTPS007）。这里只有 IEEE 一种格式，所以它改变的只是：运行中所有程序都带它时，即使那两者要求十六进制格式，运行也会开始（见下文的运行时配置）。
   - 它的“$SET: Initial”使它只能在第一个程序之前；之后的 `$SET` 被拒绝。
   - 它的默认值是 `NONATIVE-FLOATING-POINT`。Server Express 4.0 SP2、5.0、5.1 的日文 cyadir 写的是 `NATIVE-FLOATING-POINT`，但 5.1 WrapPack 2 的英文原文和其他所有页面都写 `NONATIVE`（[evidence.md](evidence.md#native-floating-point-default)）。
@@ -3294,7 +3295,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET` | ✔ `BY` 之后为数据项的 `INITIALIZE REPLACING` 不适用于带 `OCCURS DEPENDING ON` 的组项 |
-| 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ |
+| 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ 对 Micro Focus（以及 RM/COBOL），手册说值未定义的、没有 `ON SIZE ERROR` 的长度错误会结束程序；`HOSTARITHMETIC`、`TRUNC` 和保留其字节的数据项按其页面执行（[semantic-rules.md](semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |
 | `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
@@ -3370,7 +3371,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数 |
+| `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数。对 Micro Focus，没有 `ON SIZE ERROR` 且值未定义的长度错误会结束程序，与 `run` 相同（[semantic-rules.md](semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED` |

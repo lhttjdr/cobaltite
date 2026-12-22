@@ -309,9 +309,15 @@ fn value_registers() {
     // PIC S9(3)V9, one digit in a byte.
     assert_eq!(shows("HIGHEST-VALUE OF Z"), " 000999.90\n");
     assert_eq!(shows("MIN-VALUE OF Z"), "-000999.90\n");
-    // LRM p. 19: MOVE cuts the digits. That COMPUTE without ON SIZE ERROR keeps them is a rule of
-    // arithmetic, which RM-run.toml does not have yet.
+    // LRM p. 19: MOVE cuts the digits, and COMPUTE without ON SIZE ERROR keeps what the bytes hold (run.size-error-binary =
+    // "bytes"); beyond them, and for other items, the value is undefined (LRM p. 202), and the program ends.
     assert_eq!(registers("MOVE MAX-VALUE OF B TO B. MOVE B TO R. DISPLAY R."), " 002767.00\n");
+    assert_eq!(registers("COMPUTE B = MAX-VALUE OF B. MOVE B TO R. DISPLAY R."), " 032767.00\n");
+    assert_eq!(registers("MOVE 9999 TO B. ADD 20000 TO B. MOVE B TO R. DISPLAY R."), " 029999.00\n");
+    let ended = registers("MOVE 9999 TO B. ADD 30000 TO B. DISPLAY \"NOT HERE\".");
+    assert!(ended.contains("a size error without ON SIZE ERROR, where the result does not fit the bytes of the binary target") && ended.contains("LRM pp. 19-20, 202"), "{ended}");
+    let ended = registers("COMPUTE P = 999 + 1. DISPLAY \"NOT HERE\".");
+    assert!(ended.contains("a size error without ON SIZE ERROR, after which") && ended.contains("RM/COBOL: LRM p. 202"), "{ended}");
     let high = "MOVE HIGHEST-VALUE OF A TO H. IF H = HIGH-VALUES DISPLAY \"HIGH\" END-IF.\n\
                 MOVE MIN-VALUE OF A TO H. IF H = LOW-VALUES DISPLAY \"LOW\" END-IF.";
     assert_eq!(registers(high), "HIGH\nLOW\n");

@@ -288,8 +288,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
       before: then it is a `Functions.DivisionByZero`, which is caught (`unless_any_is_zero`).
     - Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`.
   - For Micro Focus each result is cut to 40 digits, a quotient too (`Cobol.forty`,
-    `Cobol.fortyQuotient`), and its `COMP-5` and `COMP-X` keep the last bytes of a number
-    with its sign (`stored_as`); `ON SIZE ERROR` goes by their picture.
+    `Cobol.fortyQuotient`), and its `COMP-5` and `COMP-X` keep the whole result while it fits their bytes
+    (`stored_as`), beyond which a size error without `ON SIZE ERROR` ends the program (see below);
+    `ON SIZE ERROR` goes by their picture.
     - `BINARY(n)`, `COMP-5(n)` and `COMP-X` are declared as the IR stores them
       (`number_of_item`).
     - A power is exact and then cut to 40 digits, and 1 is divided by it for a negative
@@ -302,6 +303,14 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   after a size error of the quotient only GnuCOBOL still stores the remainder (`divide_by_store`). For a
   picture with `P` only its digits are tested and stored, and for a numeric-edited item the digits of its
   picture before the point (`checked_value`).
+- **A size error without `ON SIZE ERROR` whose value is undefined** ends the program with the message of `run`
+  (`Unchecked` of the IR, [semantic-rules.md](semantic-rules.md#micro-focus)).
+  - While such a statement is translated, `Translator::unchecked` names its targets.
+  - Where a store can have too many digits, `stored_as` passes the value through `Cobol.undefined` (the digits
+    before the point) or `Cobol.undefinedBytes` (`COMP-5`, `COMP-X`: their bytes), and `edited` through
+    `Cobol.undefined`. A constant which does not fit becomes `Cobol.undefinedInt`, `undefinedLong` or
+    `undefinedBig`. These throw the message of `statements::Undefined`.
+  - A sum into a 4-byte `COMP-5` item is then not done in `int`, which would wrap.
 - **MOVE of a numeric-edited item to a number** is `Cobol.deEdit`, a port of `Editing::number` of
   the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
   read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.

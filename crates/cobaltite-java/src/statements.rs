@@ -324,7 +324,7 @@ impl<'a> Translator<'a> {
                     self.method.line(code + ";");
                 }
             }
-            Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+            Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
             // [MF] SWITCH-TYPE"1": with more than one program a switch which one sets is its own, which the
             // switches of all programs together here are not (HRCDRHCDIR6V).
             Operation::Switch { .. } if self.ir.own_switches && self.world.all.len() > 1 => {
@@ -525,24 +525,35 @@ impl<'a> Translator<'a> {
         }
         let mut reach = Reach::Yes;
         let operations = self.operations(s);
+        // NOT ON SIZE ERROR alone, where that is as without the phrase (`Unchecked::REPORTS`): the targets get what they
+        // get without it, and a size error skips the phrase. `compute_checked` does that; DIVIDE does not yet.
+        let reports = |o: &&Operation| matches!(o, Operation::Divide { unchecked, .. } if unchecked.reports());
+        if operations.iter().any(reports) {
+            return self.no("DIVIDE with NOT ON SIZE ERROR without ON SIZE ERROR, which is as without the phrase by these rules, so that a size error stores what it stores without it and skips the phrase");
+        }
         // ADD and SUBTRACT CORRESPONDING: each is computed, and a size error of any of them counts.
-        let several = operations.iter().filter(|o| matches!(o, Operation::Compute { checked: true, .. })).count() > 1;
+        let found = |o: &&&Operation| matches!(o, Operation::Compute { checked: true, .. }) || matches!(o, Operation::Compute { unchecked, .. } if unchecked.reports());
+        let several = operations.iter().filter(found).count() > 1;
         let shared = several.then(|| self.method.names.add("sizeError"));
         if let Some(flag) = &shared {
             self.method.line(format!("boolean {flag} = false;"));
         }
         for o in operations {
             match o {
-                Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+                Operation::Compute { value, stores, checked: false, unchecked, .. } if unchecked.reports() => {
+                    let shared = shared.as_deref();
+                    reach = self.undefined_by(*unchecked, |t| t.compute_checked(value, stores, s, None, succeeded.as_ref(), shared))?;
+                }
+                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
                 Operation::Compute { value, stores, checked: true, .. } => {
                     reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref(), shared.as_deref())?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
-                    self.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder))?;
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
+                    self.undefined_by(*unchecked, |t| t.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder)))?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+                Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
                     let phrases = (failed.as_ref(), succeeded.as_ref());
-                    reach = self.divide_by_store((dividend, divisor), quotient, remainder, *checked, s, phrases.0, phrases.1)?;
+                    reach = self.undefined_by(if *checked { cobaltite_ir::Unchecked::CUT } else { *unchecked }, |t| t.divide_by_store((dividend, divisor), quotient, remainder, *checked, s, phrases.0, phrases.1))?;
                 }
                 _ => return unsupported(s),
             }
@@ -559,10 +570,10 @@ impl<'a> Translator<'a> {
         let condition = self.condition(s)?;
         let mut operations = self.operations(s);
         if s.child_named("giving").is_some() {
-            let Operation::Compute { value, stores, checked: false, .. } = operations.remove(0) else { return unsupported(s) };
+            let Operation::Compute { value, stores, checked: false, unchecked, .. } = operations.remove(0) else { return unsupported(s) };
             let test = self.test(condition, false)?.code;
             self.method.open(&format!("if ({test})"));
-            self.compute(value, stores)?;
+            self.undefined_by(*unchecked, |t| t.compute(value, stores))?;
             self.method.close(" else {");
             self.method.indent += 1;
         } else {
@@ -571,12 +582,12 @@ impl<'a> Translator<'a> {
         }
         for o in operations {
             match o {
-                Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
-                    self.divide(dividend, divisor, &quotient.to, remainder)?;
+                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
+                    self.undefined_by(*unchecked, |t| t.divide(dividend, divisor, &quotient.to, remainder))?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } => {
-                    self.divide_by_store((dividend, divisor), quotient, remainder, false, s, None, None)?;
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } => {
+                    self.undefined_by(*unchecked, |t| t.divide_by_store((dividend, divisor), quotient, remainder, false, s, None, None))?;
                 }
                 _ => return unsupported(s),
             }
@@ -588,7 +599,8 @@ impl<'a> Translator<'a> {
     /// The value which several targets need, if it is not a literal, as a
     /// variable.
     fn set_value(&mut self, value: &Expression, stores: &[Store]) -> Result<()> {
-        let is_shared = stores.len() > 1;
+        // With NOT ON SIZE ERROR alone the value is stored once more at a size error (`unchecked_store`).
+        let is_shared = stores.len() > 1 || self.unchecked.reports();
         // Each store takes those which it needs.
         let decimals = |t: &Store| match &*t.to.kind {
             Kind::Number(n) => n.scale.max(0) as u32 + t.rounded as u32,
@@ -615,7 +627,21 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// Writes an arithmetic statement without ON SIZE ERROR, whose targets in `unchecked` end the run
+    /// at a size error, as their value is undefined then (yaGIFm~isanvDJYFRzN45g): see `stored_as` and
+    /// `edited`, which check them.
+    fn undefined_by<T>(&mut self, unchecked: cobaltite_ir::Unchecked, write: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let before = std::mem::replace(&mut self.unchecked, unchecked);
+        let result = write(self);
+        self.unchecked = before;
+        result
+    }
+
     fn compute(&mut self, value: &'a Expression, stores: &'a [Store]) -> Result<()> {
+        if self.is_hexadecimal(value, stores) && !self.unchecked.is_cut() {
+            // Only IBM has hexadecimal floating point, whose rules cut; the stores of that code are not checked.
+            return self.no("a size error without ON SIZE ERROR, whose value is undefined, with hexadecimal floating point");
+        }
         if self.is_hexadecimal(value, stores) {
             return self.compute_hexadecimal(value, stores);
         }
@@ -707,6 +733,12 @@ impl<'a> Translator<'a> {
         into: Option<&str>,
     ) -> Result<Reach> {
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
+        // NOT ON SIZE ERROR alone as without the phrase (`Unchecked::REPORTS`): a target with a size error gets
+        // what it gets without the phrase, see `unchecked_store`; only the simple paths below do that.
+        let reporting = self.unchecked.reports();
+        if reporting && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e))) {
+            return self.no("NOT ON SIZE ERROR without ON SIZE ERROR, which is as without the phrase by these rules, with ALL subscripts, ** or hexadecimal floating point");
+        }
         // Those which find a size error while they compute have a `try` of their own.
         if into.is_some() && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e))) {
             return unsupported(s);
@@ -726,7 +758,7 @@ impl<'a> Translator<'a> {
         // A power can have no result, which is a size error, and zero to the power of zero is one, but
         // also a size error.
         if is_exact && (all().any(has_power) || (!divisors.is_empty() && all().any(has_function_to_call_once))) {
-            if into.is_some() {
+            if into.is_some() || reporting {
                 return unsupported(s);
             }
             return self.catching_zero(true, |t| t.compute_parts_checked(value, stores, s, failed, succeeded));
@@ -755,6 +787,12 @@ impl<'a> Translator<'a> {
                 self.method.open(&format!("if ({test})"));
                 self.method.line(store);
                 let reach = self.phrase(succeeded);
+                if reporting {
+                    let store = self.unchecked_store(t)?;
+                    self.method.close(" else {");
+                    self.method.indent += 1;
+                    self.method.line(store);
+                }
                 self.method.close("");
                 return Ok(reach.or(Reach::Yes));
             };
@@ -799,6 +837,10 @@ impl<'a> Translator<'a> {
             self.method.close(" else {");
             self.method.indent += 1;
             self.method.line(format!("{flag} = true;"));
+            if reporting {
+                let store = self.unchecked_store(t)?;
+                self.method.line(store);
+            }
             self.method.close("");
             if !zero.is_empty() {
                 self.method.close("");
@@ -814,6 +856,14 @@ impl<'a> Translator<'a> {
             return Ok(Reach::Yes);
         }
         self.branch(&flag, &format!("!{flag}"), failed, succeeded)
+    }
+
+    /// What a target gets at a size error without ON SIZE ERROR (`Unchecked::REPORTS`): the store of `compute`,
+    /// checked as `self.unchecked` says, of the value which `set_value` set or of the target's own.
+    fn unchecked_store(&mut self, t: &'a Store) -> Result<String> {
+        let scale = self.value.as_ref().map(|n| n.scale).expect("set by set_value");
+        let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: scale });
+        Ok(self.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded)? + ";")
     }
 
     /// The same if a function in it is computed in floating point of IBM, which can

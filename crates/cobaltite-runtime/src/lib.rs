@@ -166,6 +166,9 @@ pub enum Fault {
     NotPointer,
     /// Only another object reference can be set into one, and it is not shown.
     NotObject,
+    /// [MF] A size error without ON SIZE ERROR, after which the value of the target is undefined:
+    /// see [`statements::Unchecked`].
+    Undefined(statements::Undefined),
 }
 
 impl fmt::Display for Fault {
@@ -182,6 +185,7 @@ impl fmt::Display for Fault {
             Fault::NotObject => write!(f, "an object reference can only be set to another one, and has nothing to be shown or moved"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
             Fault::TooLarge => write!(f, "an intermediate result has too many digits"),
+            Fault::Undefined(why) => write!(f, "not supported: a size error without ON SIZE ERROR, {}", why.text()),
         }
     }
 }

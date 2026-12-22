@@ -21,7 +21,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings, VariableContents};
+pub use run::{AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -504,6 +504,10 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
     ("12.0", 24),
 ];
 
+/// [MF] The products whose manuals give the bytes which fit for a size error of a NOTRUNC item without ON SIZE
+/// ERROR: see [`Rules::with_syntax`].
+const NET_EXPRESS_BYTES: [&str; 3] = ["NE3.0", "NE3.1", "NE4.0"];
+
 /// The level of a version of Micro Focus: `12`, or that of a product, as `NE4.0`.
 pub fn micro_focus_level(version: &str) -> Option<u32> {
     let product = || MICRO_FOCUS_PRODUCTS.iter().find(|(v, _)| v.eq_ignore_ascii_case(version)).map(|(_, l)| *l);
@@ -552,7 +556,15 @@ impl Rules {
         if !syntax.contains(':') || name(syntax) != name(own) || own == syntax {
             return self.clone();
         }
-        Arc::new(Rules { syntax: Some(syntax.to_string()), ..(**self).clone() })
+        let mut rules = Rules { syntax: Some(syntax.to_string()), ..(**self).clone() };
+        // [MF] The truncation table of Net Express 3.0 to 4.0 (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940 of those versions)
+        // gives 7 for NOTRUNC "ADD 250" to PIC 99 COMP 13, the byte which fits; from Net Express 5.0 on it has
+        // "undefined results" (docs/evidence.md#mf-size-error-without-phrase), which `run.size-error-bytes` of MF says.
+        let is_old = syntax.strip_prefix("MF:").is_some_and(|v| NET_EXPRESS_BYTES.iter().any(|n| n.eq_ignore_ascii_case(v)));
+        if is_old && rules.run.bytes_size_errors == Some(SizeErrors::Undefined) {
+            rules.run.bytes_size_errors = Some(SizeErrors::NotruncCut);
+        }
+        Arc::new(rules)
     }
 
     /// The keys of the rules which have no value.

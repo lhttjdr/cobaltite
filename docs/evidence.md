@@ -2307,6 +2307,7 @@ Researched on 2026-12-22 (ledger T0177). The program text of variable format end
 **Searched on 2026-12-22 (ledger T0195, T0196).** Both directives are accepted: their pages ask for nothing which `run` does not do. The default of NATIVE-FLOATING-POINT is NONATIVE-FLOATING-POINT; the Japanese pages of Server Express which say otherwise are a slip of the translation.
 
 - HOSTARITHMETIC: HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0 (Japanese) and cyadir of Server Express 4.0 SP2 (Japanese) have the same text: default NOHOSTARITHMETIC, "$SET: 可能" for the whole program, high-order decimal digits cut for DISPLAY, COMP-3 and COMP-6 targets without ON SIZE ERROR, and the four cases left out. The Language Reference leaves the result undefined without ON SIZE ERROR (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0) and keeps the target with it (X~izEPBZ_fizqEGvwTzZCw).
+  - Since 2026-12-22 (T0211) it sets `run.size-error-decimal`, and the cases it leaves out end the program: see [below](#mf-size-error-without-phrase).
 - NATIVE-FLOATING-POINT, its effect: "NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます" (HCOMCMFLTPS002 of Enterprise Developer 11.0); "この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます" (HCOMCMFLTPS007); the same in English in chflpt.htm of Server Express 5.1 WrapPack 2.
 - Its default, two answers:
   - NONATIVE-FLOATING-POINT: HRCDRHCDIRBD of Visual COBOL 4.0, 6.0, 8.0 and 11.0 and Enterprise Developer 3.0 (Japanese, amc.rocketsoftware.co.jp); Visual COBOL 8.0 in English (`visualcobol_dg4_80_html`).
@@ -2314,6 +2315,20 @@ Researched on 2026-12-22 (ledger T0177). The program text of variable format end
 - The third party which decides: the English originals of the same releases on docs-be.rocketsoftware.com, rhcdirbd.htm of Server Express 5.1 WrapPack 2 (`serverexpress_dg_51wrappack2_html`) and of Net Express 5.1 WrapPack 1 (`netexpress_ug_51wrappack1_html`), both "Default: NONATIVE-FLOATING-POINT". So the Japanese Server Express pages dropped the "NO"; no erratum was found. Found with the search API of docs.rocketsoftware.com ("NATIVE-FLOATING-POINT"), which also lists the page in Enterprise Developer and Visual COBOL 7.0 to 10.0 bundles.
 - Not reached: the Wayback Machine ("Temporarily Offline" for the CDX and the availability API); DuckDuckGo and Bing gave no results to a script.
 - Saved in `reference/micro-focus/`: `server-express-5.1-wp2/rhcdirbd.htm`, `server-express-5.1-wp2/chflpt.htm`, `net-express-5.1-wp1/rhcdirbd.htm`, `visual-cobol-8.0-en/HRCDRHCDIRBD.html`, `server-express-{5.0,5.1}-ja/cyadir.htm`, `visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`, `enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`.
+
+<a id="mf-size-error-without-phrase"></a>
+## Micro Focus: the stored value after a size error without ON SIZE ERROR
+
+**Searched on 2026-12-22 (ledger T0209, T0211).** The value is undefined except for HOSTARITHMETIC decimal targets, TRUNC binary targets, and NOTRUNC binary items, COMP-X and COMP-5 within their bytes; the run ends the program in the other cases ([semantic-rules.md](semantic-rules.md#micro-focus)).
+
+- `reference/micro-focus/`: the size error pages of the Language References of Net Express 3.0, 3.1, 4.0 and 5.1 WrapPack 1, Mainframe Express 2.5 SP1 and 3.0, Enterprise Developer 2.1 (English) and 3.0 to 11.0 (Japanese), Visual COBOL 8.0 and 11.0 (Japanese) and 11.0 (English): all say "undefined" (yaGIFm~isanvDJYFRzN45g, HRLHLHPDF60TU902; lrpdf6 10.1.5.2.1 of Net Express 3.0).
+- The truncation table (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940): Net Express 3.0 to 4.0, Mainframe Express 2.5 SP1 and Enterprise Developer 2.1 to 2.3 (Japanese, HRLHLHCLAN01) give 7 for NOTRUNC "ADD 250"; Net Express 5.0 on, Mainframe Express 3.0, Enterprise Developer 2.1 (English) and 3.0 to 11.0 (Japanese), and Visual COBOL 11.0 give "undefined results". The later manuals win.
+- TRUNC: HRCDRHCDIR73 and cyadir of Server Express 4.0 SP2: plain TRUNC cuts to the picture in decimal; with TRUNC"ANSI" an arithmetic statement without ON SIZE ERROR has an unpredictable result.
+- COMP-X and COMP-5: gor1gbCfj_mv7KpGDb7mTQ (HRLHLHCLANU943): limited by the storage, the 9s decide the size error only with ON SIZE ERROR or NOT ON SIZE ERROR.
+- HOSTARITHMETIC outside DISPLAY, COMP-3 and COMP-6, floating point, `**`, functions and 31 digits: nothing beyond HRCDRHCDIR8C and cyadir of Server Express 4.0 SP2.
+- **Not found:** the value after a floating-point overflow (the Language Reference of every version, the messages of Object COBOL 4.1 and Server Express 2.0, cyadir); what the COMP directive does on overflow, which is only "defined (but nonstandard)" (cyadir of Object COBOL 4.1, HRCDRHCDIR1Z of Visual COBOL 11.0).
+- Other dialects: Enterprise COBOL 6.4 Language Reference, SIZE ERROR phrases (page 296): "truncation rules apply"; RM/COBOL 12 Language Reference, page 202: "The values of resultant identifiers for which a size error condition exists are undefined"; cobc 3.2 `-std=default` measured on 2026-12-22 (GC-run.toml).
+- The web was not needed: the reference folders already hold Visual COBOL 11.0 in English (docs.rocketsoftware.com map OVpiPhSQG8bK1nXYQiBpzg).
 
 ## Micro Focus NCHAR: the SBCS to DBCS table of MOVE
 

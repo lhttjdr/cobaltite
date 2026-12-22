@@ -14,6 +14,15 @@ return-code = "s9(9)-comp-5"
 binary = "picture"
 comp-5 = "by-bytes"
 comp-5-moves = "as-others"
+# Without ON SIZE ERROR a target of an arithmetic statement keeps the digits, or the bytes, which fit.
+# Measured with cobc 3.2 -std=default on 2026-12-22: PIC 99 VALUE 13 plus 150 gives 63 in DISPLAY,
+# COMP-3, COMP and (COMPUTE) Z9; PIC 99 COMP-5 gives 163, and 13 plus 250 gives 7.
+size-error-decimal = "cut"
+size-error-binary = "cut"
+size-error-bytes = "cut"
+# With NOT ON SIZE ERROR alone the targets keep their values, as with ON SIZE ERROR, and the phrase is skipped:
+# PIC 99 VALUE 13 and COMP-3 plus 150 stay 13 (cobc 3.2, -std=default, mf and ibm, 2026-12-22).
+not-on-size-error-alone = "keep"
 independent-segments = "as-left"
 # Measured with cobc 3.2 (PROBE62), the same with all values of -std: '1:2' is 202, and the
 # negative zone with 13 in the last byte, '12}' in S9(3), is -133.

@@ -77,10 +77,29 @@ return-code = "s9(9)-comp-5"
 binary = "picture"
 # (HRLHLHCLANU943, and HRCDRHCDIR20 with the default COMP-5"2"). A VALUE of COMP-5 and COMP-X is
 # limited by the bytes as well, not by the 9s (HRLHLHCLANU943, HRLHLHPDF40R; pic 99 comp-x value 255
-# in uisckb.htm of Server Express 4.0 SP2). From a manual.
+# in uisckb.htm of Server Express 4.0 SP2). From a manual. "wraps" is only what is stored within the
+# bytes: beyond them the value is undefined, see size-error-bytes.
 comp-5 = "wraps"
 # Not with TRUNC"ACU", see options.rs.
 comp-5-moves = "as-others"
+# Without ON SIZE ERROR "When a size error condition occurs, the value of those resultant-
+# identifier(s) affected is undefined" (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902;
+# the same back to Net Express 3.0), so the program ends with an error instead of storing one. The
+# pages which give a value are kept: HOSTARITHMETIC (HRCDRHCDIR8C) sets size-error-decimal to
+# "host-arithmetic"; plain TRUNC cuts COMP, BINARY and COMP-4 to the picture (HRCDRHCDIR73;
+# e_tGrNvvqQi1SuyfwFUsHw: PIC 99 COMP, 13 + 150 gives 63) and sets size-error-binary to "cut", while
+# with TRUNC"ANSI" "結果は予測できません" (HRCDRHCDIR73); NOTRUNC binary items, COMP-5 and COMP-X
+# keep the whole result while it fits their bytes (e_tGrNvvqQi1SuyfwFUsHw: 163; gor1gbCfj_mv7KpGDb7mTQ,
+# HRLHLHCLANU943), and "ADD 250" beyond them gives "undefined results" (e_tGrNvvqQi1SuyfwFUsHw, from Net
+# Express 5.0 on; Net Express 3.0 to 4.0 showed 7, which MF:NE3.0 to MF:NE4.0 keep for NOTRUNC
+# binary items only, "notrunc-cut", see Rules::with_syntax; COMP-5 and COMP-X have no page there).
+# docs/evidence.md has the search.
+size-error-decimal = "undefined"
+size-error-binary = "undefined"
+size-error-bytes = "undefined"
+# The page is "ON SIZE ERROR Phrase Not Specified": with NOT ON SIZE ERROR alone the same, and a size error
+# skips that phrase (yaGIFm~isanvDJYFRzN45g).
+not-on-size-error-alone = "no-phrase"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
 # Intermediate code ends with run-time error 163 by default: the F run-time switch, on by default,
@@ -328,6 +347,10 @@ tables = "by-sequence"
 "run.binary" = "manual"
 "run.comp-5" = "manual"
 "run.comp-5-moves" = "manual"
+"run.size-error-decimal" = "manual"
+"run.size-error-binary" = "manual"
+"run.size-error-bytes" = "manual"
+"run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
 "run.length-digits" = "manual"

@@ -2288,6 +2288,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 **2026-12-22 に調査（台帳 T0195、T0196）。** どちらの指令も受け付けます。ページが求めることはすべて `run` がすでにしているためです。NATIVE-FLOATING-POINT のデフォルトは NONATIVE-FLOATING-POINT です。違うことを書いている Server Express の日本語ページは翻訳の誤りです。
 
 - HOSTARITHMETIC：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR8C（日本語）と Server Express 4.0 SP2 の cyadir（日本語）は同じ文です。デフォルトは NOHOSTARITHMETIC、「$SET: 可能」でプログラム全体に効き、ON SIZE ERROR がないとき DISPLAY、COMP-3、COMP-6 のターゲットで上位の 10 進桁を切り捨て、除かれる場合が 4 つあります。言語リファレンスは、ON SIZE ERROR がないときの結果を未定義とし（Visual COBOL 11.0 の yaGIFm~isanvDJYFRzN45g）、あるときはターゲットを変えません（X~izEPBZ_fizqEGvwTzZCw）。
+  - 2026-12-22（T0211）から `run.size-error-decimal` を設定し、除かれる場合はプログラムを終えます：[下記](#mf-size-error-without-phrase)を参照。
 - NATIVE-FLOATING-POINT の効果：「NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます」（Enterprise Developer 11.0 の HCOMCMFLTPS002）、「この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます」（HCOMCMFLTPS007）。Server Express 5.1 WrapPack 2 の chflpt.htm の英語も同じです。
 - デフォルトについての 2 つの答え：
   - NONATIVE-FLOATING-POINT：Visual COBOL 4.0、6.0、8.0、11.0 と Enterprise Developer 3.0 の HRCDRHCDIRBD（日本語、amc.rocketsoftware.co.jp）、Visual COBOL 8.0 の英語（`visualcobol_dg4_80_html`）。
@@ -2295,6 +2296,20 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - 決め手となる第三の資料：docs-be.rocketsoftware.com にある同じリリースの英語の原文、Server Express 5.1 WrapPack 2（`serverexpress_dg_51wrappack2_html`）と Net Express 5.1 WrapPack 1（`netexpress_ug_51wrappack1_html`）の rhcdirbd.htm は、どちらも「Default: NONATIVE-FLOATING-POINT」です。したがって Server Express の日本語ページは「NO」が抜けています。正誤表は見つかりませんでした。docs.rocketsoftware.com の検索 API（「NATIVE-FLOATING-POINT」）で見つけました。Enterprise Developer と Visual COBOL 7.0 から 10.0 のバンドルにもこのページがあります。
 - 届かなかったもの：Wayback Machine（CDX と availability API がどちらも「Temporarily Offline」）。DuckDuckGo と Bing はスクリプトに結果を返しませんでした。
 - `reference/micro-focus/` に保存：`server-express-5.1-wp2/rhcdirbd.htm`、`server-express-5.1-wp2/chflpt.htm`、`net-express-5.1-wp1/rhcdirbd.htm`、`visual-cobol-8.0-en/HRCDRHCDIRBD.html`、`server-express-{5.0,5.1}-ja/cyadir.htm`、`visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`、`enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`。
+
+<a id="mf-size-error-without-phrase"></a>
+## Micro Focus：ON SIZE ERROR なしのサイズエラーの後に格納される値
+
+**2026-12-22 に調査（台帳 T0209、T0211）。** HOSTARITHMETIC の 10 進ターゲット、TRUNC の 2 進ターゲット、バイトに収まる NOTRUNC の 2 進項目・COMP-X・COMP-5 を除き、値は未定義です。それ以外の場合、実行はプログラムを終えます（[semantic-rules.md](semantic-rules.md#micro-focus)）。
+
+- `reference/micro-focus/`：Net Express 3.0、3.1、4.0、5.1 WrapPack 1、Mainframe Express 2.5 SP1 と 3.0、Enterprise Developer 2.1（英語）と 3.0 から 11.0（日本語）、Visual COBOL 8.0 と 11.0（日本語）と 11.0（英語）の言語リファレンスのサイズエラーのページは、どれも "undefined" です（yaGIFm~isanvDJYFRzN45g、HRLHLHPDF60TU902、Net Express 3.0 の lrpdf6 10.1.5.2.1）。
+- 切り捨ての表（e_tGrNvvqQi1SuyfwFUsHw、HRLHLHCLANU940）：Net Express 3.0 から 4.0、Mainframe Express 2.5 SP1、Enterprise Developer 2.1 から 2.3（日本語、HRLHLHCLAN01）は NOTRUNC の "ADD 250" に 7 を示し、Net Express 5.0 以降、Mainframe Express 3.0、Enterprise Developer 2.1（英語）と 3.0 から 11.0（日本語）、Visual COBOL 11.0 は "undefined results" です。新しいマニュアルが優先です。
+- TRUNC：HRCDRHCDIR73 と Server Express 4.0 SP2 の cyadir：パラメーターなしの TRUNC は 10 進でピクチャに切り捨て、TRUNC"ANSI" では ON SIZE ERROR のない算術文の結果は予測できません。
+- COMP-X と COMP-5：gor1gbCfj_mv7KpGDb7mTQ（HRLHLHCLANU943）：記憶域で制限され、9 の数がサイズエラーを決めるのは ON SIZE ERROR か NOT ON SIZE ERROR があるときだけです。
+- DISPLAY、COMP-3、COMP-6、浮動小数点、`**`、関数、31 桁以外での HOSTARITHMETIC：HRCDRHCDIR8C と Server Express 4.0 SP2 の cyadir のほかにはありません。
+- **見つからなかったもの：** 浮動小数点のオーバーフロー後の値（全バージョンの言語リファレンス、Object COBOL 4.1 と Server Express 2.0 のメッセージ、cyadir）、COMP 指令がオーバーフローで何をするか（"defined (but nonstandard)" とだけある。Object COBOL 4.1 の cyadir、Visual COBOL 11.0 の HRCDRHCDIR1Z）。
+- ほかの方言：Enterprise COBOL 6.4 言語リファレンスの SIZE ERROR phrases（296 ページ）"truncation rules apply"、RM/COBOL 12 言語リファレンス 202 ページ "The values of resultant identifiers for which a size error condition exists are undefined"、cobc 3.2 `-std=default` を 2026-12-22 に実測（GC-run.toml）。
+- Web は不要でした：参照フォルダーには英語の Visual COBOL 11.0 がすでにあります（docs.rocketsoftware.com の map OVpiPhSQG8bK1nXYQiBpzg）。
 
 ## Micro Focus NCHAR：MOVE の 1 バイトから 2 バイトへの表
 

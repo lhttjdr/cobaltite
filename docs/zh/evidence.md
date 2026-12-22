@@ -2287,6 +2287,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 **2026-12-22 查找（台账 T0195、T0196）。** 两个指令都被接受：它们的页面要求的都是 `run` 已经做到的。NATIVE-FLOATING-POINT 的默认值是 NONATIVE-FLOATING-POINT；说法不同的 Server Express 日文页面是翻译疏漏。
 
 - HOSTARITHMETIC：Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C（日文）与 Server Express 4.0 SP2 的 cyadir（日文）文字相同：默认 NOHOSTARITHMETIC，“$SET: 可能”作用于整个程序，没有 ON SIZE ERROR 时对 DISPLAY、COMP-3、COMP-6 目标截去高位十进制数字，以及排除的四种情况。语言参考说没有 ON SIZE ERROR 时结果未定义（Visual COBOL 11.0 的 yaGIFm~isanvDJYFRzN45g），有它时目标不变（X~izEPBZ_fizqEGvwTzZCw）。
+  - 2026-12-22（T0211）起它设定 `run.size-error-decimal`，它排除的情况会结束程序：见[下文](#mf-size-error-without-phrase)。
 - NATIVE-FLOATING-POINT 的效果：“NATIVE-FLOATING-POINT を設定すると、MAINFRAME_FLOATING_POINT 環境変数の設定に関係なく、IEEE 形式の浮動小数点データ項目が使用されます”（Enterprise Developer 11.0 的 HCOMCMFLTPS002）；“この環境変数の設定は、NATIVE-FLOATING-POINT 指令によってオーバーライドできます”（HCOMCMFLTPS007）；Server Express 5.1 WrapPack 2 的 chflpt.htm 英文相同。
 - 它的默认值有两种说法：
   - NONATIVE-FLOATING-POINT：Visual COBOL 4.0、6.0、8.0、11.0 和 Enterprise Developer 3.0 的 HRCDRHCDIRBD（日文，amc.rocketsoftware.co.jp）；Visual COBOL 8.0 英文（`visualcobol_dg4_80_html`）。
@@ -2294,6 +2295,20 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - 起决定作用的第三方：docs-be.rocketsoftware.com 上同一版本的英文原文，Server Express 5.1 WrapPack 2（`serverexpress_dg_51wrappack2_html`）和 Net Express 5.1 WrapPack 1（`netexpress_ug_51wrappack1_html`）的 rhcdirbd.htm，都写 “Default: NONATIVE-FLOATING-POINT”。所以 Server Express 日文页面漏掉了 “NO”；没有找到勘误。用 docs.rocketsoftware.com 的搜索 API（“NATIVE-FLOATING-POINT”）找到，它也列出 Enterprise Developer 和 Visual COBOL 7.0 到 10.0 各包中的该页。
 - 未能访问：Wayback Machine（CDX 和 availability API 都是 “Temporarily Offline”）；DuckDuckGo 和 Bing 对脚本没有返回结果。
 - 已保存到 `reference/micro-focus/`：`server-express-5.1-wp2/rhcdirbd.htm`、`server-express-5.1-wp2/chflpt.htm`、`net-express-5.1-wp1/rhcdirbd.htm`、`visual-cobol-8.0-en/HRCDRHCDIRBD.html`、`server-express-{5.0,5.1}-ja/cyadir.htm`、`visual-cobol-{4.0,6.0}-ja/HRCDRHCDIRBD.html`、`enterprise-developer-3.0-ja/HRCDRHCDIRBD.html`。
+
+<a id="mf-size-error-without-phrase"></a>
+## Micro Focus：没有 ON SIZE ERROR 的长度溢出后存放的值
+
+**2026-12-22 检索（台账 T0209、T0211）。** 除了 HOSTARITHMETIC 的十进制目标、TRUNC 的二进制目标，以及字节以内的 NOTRUNC 二进制项、COMP-X 和 COMP-5，值都是未定义的；其他情况下运行会结束程序（[semantic-rules.md](semantic-rules.md#micro-focus)）。
+
+- `reference/micro-focus/`：Net Express 3.0、3.1、4.0 和 5.1 WrapPack 1，Mainframe Express 2.5 SP1 和 3.0，Enterprise Developer 2.1（英文）和 3.0 到 11.0（日文），Visual COBOL 8.0 和 11.0（日文）以及 11.0（英文）的语言参考中长度溢出的页面都说 “undefined”（yaGIFm~isanvDJYFRzN45g，HRLHLHPDF60TU902；Net Express 3.0 的 lrpdf6 10.1.5.2.1）。
+- 截断表（e_tGrNvvqQi1SuyfwFUsHw，HRLHLHCLANU940）：Net Express 3.0 到 4.0、Mainframe Express 2.5 SP1 和 Enterprise Developer 2.1 到 2.3（日文，HRLHLHCLAN01）对 NOTRUNC 的 “ADD 250” 给出 7；Net Express 5.0 起、Mainframe Express 3.0、Enterprise Developer 2.1（英文）和 3.0 到 11.0（日文）以及 Visual COBOL 11.0 给出 “undefined results”。以后来的手册为准。
+- TRUNC：HRCDRHCDIR73 和 Server Express 4.0 SP2 的 cyadir：不带参数的 TRUNC 按十进制截断到图形；TRUNC"ANSI" 下没有 ON SIZE ERROR 的算术语句结果不可预测。
+- COMP-X 和 COMP-5：gor1gbCfj_mv7KpGDb7mTQ（HRLHLHCLANU943）：受存储限制，9 的个数只在有 ON SIZE ERROR 或 NOT ON SIZE ERROR 时决定长度溢出。
+- HOSTARITHMETIC 在 DISPLAY、COMP-3、COMP-6、浮点、`**`、函数和 31 位之外的情况：除了 HRCDRHCDIR8C 和 Server Express 4.0 SP2 的 cyadir 没有别的。
+- **没有找到：** 浮点溢出后的值（各版本的语言参考、Object COBOL 4.1 和 Server Express 2.0 的消息、cyadir）；COMP 指令溢出时做什么，只说了 “defined (but nonstandard)”（Object COBOL 4.1 的 cyadir，Visual COBOL 11.0 的 HRCDRHCDIR1Z）。
+- 其他方言：Enterprise COBOL 6.4 语言参考 SIZE ERROR phrases（第 296 页）：“truncation rules apply”；RM/COBOL 12 语言参考第 202 页：“The values of resultant identifiers for which a size error condition exists are undefined”；cobc 3.2 `-std=default` 于 2026-12-22 实测（GC-run.toml）。
+- 不需要上网：参考文件夹里已有英文的 Visual COBOL 11.0（docs.rocketsoftware.com 的 map OVpiPhSQG8bK1nXYQiBpzg）。
 
 ## Micro Focus NCHAR：MOVE 的单字节到双字节对照表
 

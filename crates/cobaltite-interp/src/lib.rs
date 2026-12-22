@@ -37,7 +37,7 @@ use cobaltite_ir::{
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::statements;
+use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::undefined;
 
@@ -1303,24 +1303,24 @@ impl<'a> Machine<'a> {
                     }
                 }
             }
-            Operation::Compute { value, stores, checked, continues } => {
+            Operation::Compute { value, stores, checked, continues, unchecked } => {
                 let failed = *continues && self.outcome == Outcome::Failed;
                 self.outcome = Outcome::Succeeded;
                 match arithmetic::computed_with(self.rules(), value, stores) {
-                    Numbers::Forty => self.compute::<Forty>(value, stores, *checked)?,
-                    Numbers::Exact => self.compute::<Exact>(value, stores, *checked)?,
-                    Numbers::Float => self.compute::<Float>(value, stores, *checked)?,
-                    Numbers::Decimal => self.compute::<Decimal>(value, stores, *checked)?,
+                    Numbers::Forty => self.compute::<Forty>(value, stores, *checked, *unchecked)?,
+                    Numbers::Exact => self.compute::<Exact>(value, stores, *checked, *unchecked)?,
+                    Numbers::Float => self.compute::<Float>(value, stores, *checked, *unchecked)?,
+                    Numbers::Decimal => self.compute::<Decimal>(value, stores, *checked, *unchecked)?,
                 }
                 if failed {
                     self.outcome = Outcome::Failed;
                 }
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
                 self.outcome = Outcome::Succeeded;
                 match arithmetic::divided_with(self.rules()) {
-                    Some(Numbers::Forty) => return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked),
-                    Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked),
+                    Some(Numbers::Forty) => return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked, *unchecked),
+                    Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked, *unchecked),
                     None => {}
                 }
                 let values = self.arithmetic(*checked, |m| {
@@ -1332,9 +1332,9 @@ impl<'a> Machine<'a> {
                 let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
                 let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, decimals, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
-                self.store(quotient, rounding, *checked)?;
+                self.store(quotient, rounding, *checked, *unchecked)?;
                 if self.outcome == Outcome::Succeeded {
-                    self.put(remainder, rest, false, *checked)?;
+                    self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
             }
             Operation::Display { items, newline, to_errors } => {
@@ -1460,7 +1460,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Evaluates the value, and sets the targets in turn.
-    fn compute<N: Arithmetic>(&mut self, value: &Expression, stores: &[Store], checked: bool) -> Result1<()> {
+    fn compute<N: Arithmetic>(&mut self, value: &Expression, stores: &[Store], checked: bool, unchecked: Unchecked) -> Result1<()> {
         let Some(value) = self.arithmetic(checked, |m| m.value_of::<N>(value, None))? else { return Ok(()) };
         for s in stores {
             let number = match &s.with {
@@ -1468,14 +1468,14 @@ impl<'a> Machine<'a> {
                 Some(e) => self.arithmetic(checked, |m| m.value_of(e, Some(&value)))?,
             };
             if let Some(number) = number {
-                self.store(s, number, checked)?;
+                self.store(s, number, checked, unchecked)?;
             }
         }
         Ok(())
     }
 
     /// DIVIDE with REMAINDER.
-    fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool) -> Result1<()> {
+    fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let values = self.arithmetic(checked, |m| {
             let (a, b) = (m.value_of::<N>(a, None)?, m.value_of::<N>(b, None)?);
             let all = statements::whole_quotient(&a, &b)?;
@@ -1486,11 +1486,11 @@ impl<'a> Machine<'a> {
         let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
         let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
-        self.store(quotient, all, checked)?;
+        self.store(quotient, all, checked, unchecked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {
             return Ok(());
         }
-        self.put(rest, remainder, false, checked)
+        self.put_result(rest, remainder, false, checked, unchecked)
     }
 
     /// With `checked`, a problem with the result is a size error.
@@ -1532,12 +1532,19 @@ impl<'a> Machine<'a> {
         })
     }
 
-    fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool) -> Result1<()> {
-        self.put(&store.to, number, store.rounded, checked)
+    fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool, unchecked: Unchecked) -> Result1<()> {
+        self.put_result(&store.to, number, store.rounded, checked, unchecked)
     }
 
     fn put(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool) -> Result1<()> {
+        self.put_result(to, number, rounded, checked, Unchecked::CUT)
+    }
+
+    /// The same for a target of an arithmetic statement, see [`statements::put_result`].
+    fn put_result(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let range = self.range(to)?;
+        // Before anything is raised, defined or stored.
+        statements::check_result(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
         if self.asks_exceptions && !checked {
             let mut copy = self.memory[range.clone()].to_vec();
             let would_fit = match &*to.kind {
@@ -1551,7 +1558,7 @@ impl<'a> Machine<'a> {
             }
         }
         self.defines(&range);
-        let fits = statements::put_number(&to.kind, &mut self.memory[range], number, rounded, checked)?;
+        let fits = statements::store_result(&to.kind, &mut self.memory[range], number, rounded, checked, unchecked)?;
         if !fits {
             self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;
