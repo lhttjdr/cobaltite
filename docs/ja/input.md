@@ -137,6 +137,15 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 
 一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 
+リテラルが与える名前は、ソースのエンコーディングにおけるそのリテラルの文字であり、ソースに書かれたプログラム名と同じです。`--encoding Shift_JIS` で読んだソースの `ENTRY "日本語"` は入口点 日本語 です。
+
+- 対象は ENTRY（HRLHLHPDF902）、EXTERNAL データ、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL のクラスのファイル、クラスの Java 名、EXEC CICS の MAP、MAPNAME が作る名前（HRCDRHCDIR8X）です。
+- CALL や CANCEL の national リテラルも、ソースのエンコーディングで渡します。
+- 入口点の名前の 127 バイトの上限（HRPGRHPROG03）は、ソースのエンコーディングのバイトで数えます。漢字 60 文字は Shift_JIS では 120 バイト、UTF-8 では 180 バイトです。
+- `CHARSET"EBCDIC"` では、名前は EBCDIC リテラルの ASCII 文字で、CALL と同じです（HRCDRHCDIR1T）。
+- 中間表現への変換時に拒否するもの：エンコーディングの文字でないバイトを含む名前。16 進リテラルで起こりえます。`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
+- テストファイル `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](compatibility.md#micro-focus-の画面)、`--dialect GC` にも[あります](compatibility.md#gnucobol-の画面)：

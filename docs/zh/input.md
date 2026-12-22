@@ -137,6 +137,15 @@ WS-RATE = 1.0825
 
 同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 
+由字面量给出的名字，是该字面量在源文件编码中的字符，与源文件中写的程序名相同。用 `--encoding Shift_JIS` 读入的源文件中，`ENTRY "日本語"` 就是入口点 日本語。
+
+- 适用于 ENTRY（HRLHLHPDF902）、EXTERNAL 数据、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL 中类的文件、类的 Java 名、EXEC CICS 的 MAP，以及 MAPNAME 生成的名字（HRCDRHCDIR8X）。
+- CALL 或 CANCEL 中的国家字面量同样按源文件编码传递。
+- 入口点名字 127 字节的上限（HRPGRHPROG03）按源文件编码的字节计数：60 个汉字在 Shift_JIS 中是 120 字节，在 UTF-8 中是 180 字节。
+- 使用 `CHARSET"EBCDIC"` 时，名字是 EBCDIC 字面量对应的 ASCII 字符，与 CALL 的处理相同（HRCDRHCDIR1T）。
+- 降级（lowering）时拒绝：含有不是该编码字符的字节的名字，如十六进制字面量可能给出的：`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
+- 测试文件 `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](compatibility.md#micro-focus-的屏幕)，`--dialect GC` [也支持](compatibility.md#gnucobol-的屏幕)：

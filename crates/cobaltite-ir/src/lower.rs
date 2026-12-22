@@ -617,6 +617,7 @@ fn program<'a>(
         uses_pointers: l.uses_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
+        source_encoding: l.source_encoding(),
         local: std::mem::take(&mut l.local),
         shared,
         frames: l.frame_ranges(),
@@ -1127,7 +1128,7 @@ impl<'a> Lowerer<'a> {
         let name = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
             None | Some([]) => name,
             Some([literal]) => match self.literal(literal)? {
-                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                Operand::Text(t) => self.name_of(&t, "EXTERNAL", literal)?,
                 _ => return unsupported(literal),
             },
             _ => return unsupported(&item.node),
@@ -2156,6 +2157,37 @@ impl<'a> Lowerer<'a> {
         match cobaltite_core::util::encode_with(text, Some(&encoding)) {
             Ok(bytes) => Ok(bytes),
             Err(c) => error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, so that it is not known which the source has", u32::from(c))),
+        }
+    }
+
+    /// The name which a literal gives, of an entry point, EXTERNAL data, a method, the file of a
+    /// class, a class of Java or a map, from the bytes which [`Lowerer::bytes_of`] gives it: they
+    /// are read in the encoding of the source, so that a name in Shift_JIS is the same characters
+    /// as the program names, which the source has as text. With `CHARSET"EBCDIC"` they are made
+    /// ASCII first, as CALL does with its literal. Bytes which are no character of the encoding,
+    /// as a hexadecimal literal can have, are refused, naming them: as U+FFFD the name would be
+    /// another one.
+    pub fn name_of(&self, bytes: &[u8], what: &str, node: &Tree) -> Result<String> {
+        let ascii;
+        let bytes = if self.is_ebcdic() {
+            ascii = bytes.iter().map(|b| charset::to_ascii(*b)).collect::<Vec<_>>();
+            &ascii
+        } else {
+            bytes
+        };
+        match cobaltite_core::util::decode_strict_with(bytes, self.source_encoding().as_deref()) {
+            Ok(name) => Ok(name),
+            Err(e) => error(node, format!("{what} {}: {e}, the encoding in which the source is read", text_of(node).trim())),
+        }
+    }
+
+    /// The bytes of a name in the encoding of the source, as CALL passes it and [`Lowerer::name_of`]
+    /// reads it: for a name which MAPNAME changes, or which a national literal gives.
+    pub fn bytes_of_name(&self, name: &str, what: &str, node: &Tree) -> Result<Vec<u8>> {
+        let Some(encoding) = self.source_encoding().filter(|_| !name.is_ascii()) else { return Ok(name.as_bytes().to_vec()) };
+        match cobaltite_core::util::encode_with(name, Some(&encoding)) {
+            Ok(bytes) => Ok(bytes),
+            Err(c) => error(node, format!("not supported: {what} {name}, as {encoding} has no single sequence of bytes for the character {c} (U+{:04X}) of its name", u32::from(c))),
         }
     }
 }
