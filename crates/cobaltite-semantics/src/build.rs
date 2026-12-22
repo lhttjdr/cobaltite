@@ -1435,6 +1435,31 @@ impl DataBuilder<'_> {
         if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Display) {
             own_usage = Some(Usage::Display);
         }
+        // COMP"PACKED" of Micro Focus: packed decimal, with a sign nibble after the digits if the item is signed,
+        // which is COMP-3; an unsigned one has none, the form of COMP-6, which is not supported for Micro Focus
+        // (HRCDRHCDIR1Z).
+        if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Packed) {
+            match picture.as_ref().map(|p| p.signed) {
+                Some(true) => own_usage = Some(Usage::Packed),
+                signed => {
+                    if let Some(c) = clause("usageClause") {
+                        let what = if signed.is_some() { "an unsigned COMP item" } else { "USAGE COMP of a group" };
+                        self.p.refused.push((c, format!(
+                            "not supported: {what} with COMP\"PACKED\": an unsigned packed item has no sign nibble, the form of \
+                             COMP-6, which is not supported for Micro Focus (HRCDRHCDIR1Z)"
+                        )));
+                    }
+                }
+            }
+        }
+        // NOPRESERVECASE of Micro Focus: the external name of a PROPERTY without AS is then upper case (HRCDRHCDIRC9),
+        // which the names of properties here do not follow.
+        if !self.p.settings.preserves_case {
+            if let Some(c) = clause("propertyClause") {
+                self.p.refused.push((c, "not supported: PROPERTY with NOPRESERVECASE, as the external name of the property, \
+                    which is then upper case, is not made so here (HRCDRHCDIRC9)".to_string()));
+            }
+        }
         // COMP2"DECIMAL" (GUID-01D331BD): a digit in each byte, as ACUCOBOL-GT has it.
         let is_comp_2 = matches!(operand.as_deref(), Some("COMP-2" | "COMPUTATIONAL-2"));
         if is_comp_2 && self.p.settings.rules.storage.comp_2 == Some(cobaltite_rules::Comp2::Decimal) {

@@ -46,12 +46,12 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR1R", "CASE", Accepted, &[], &["CASE", "NOCASE"]),
     ("HRCDRHCDIR1S", "CHANGE-MESSAGE", Accepted, &[], &["CHANGE-MESSAGE", r#"CHANGE-MESSAGE"1 W""#, r#"CHANGE-MESSAGE"S""#, r#"CHANGE-MESSAGE"E""#, r#"CHANGE-MESSAGE"W""#, r#"CHANGE-MESSAGE"I""#, r#"CHANGE-MESSAGE"N""#, r#"CHANGE-MESSAGE"R""#]),
     ("HRCDRHCDIR1T", "CHARSET", Accepted, &[], &[r#"CHARSET"ASCII""#]),
-    ("HRCDRHCDIR1U", "CHECKDIV", Partly, &["NOCHECKDIV", r#"CHECKDIV"ILZERO""#], &["CHECKDIV", r#"CHECKDIV"ANSI""#, r#"CHECKDIV"ACOS""#]),
+    ("HRCDRHCDIR1U", "CHECKDIV", Partly, &[r#"CHECKDIV"ILZERO""#], &["CHECKDIV", "NOCHECKDIV", r#"CHECKDIV"ANSI""#, r#"CHECKDIV"ACOS""#]),
     ("HRCDRHCDIR1V", "CHECKNUM", Accepted, &[], &["CHECKNUM", "NOCHECKNUM"]),
     ("HRCDRHCDIR1W", "COBFSTATCONV", Whole, &["COBFSTATCONV"], &["NOCOBFSTATCONV"]),
     ("HRCDRHCDIR1X", "COBIDY", Accepted, &[], &["COBIDY", "NOCOBIDY", r#"COBIDY"IDY""#]),
     ("HRCDRHCDIR1Y", "COBOLDIR", Accepted, &[], &["COBOLDIR", "NOCOBOLDIR"]),
-    ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"PACKED""#, r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#, r#"COMP"DISPLAY""#]),
+    ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#, r#"COMP"DISPLAY""#, r#"COMP"PACKED""#]),
     ("HRCDRHCDIR20", "COMP-5", Accepted, &[], &[r#"COMP-5"2""#, r#"COMP-5"1""#]),
     ("HRCDRHCDIR21", "COMP-6", Accepted, &[], &[r#"COMP-6"2""#, r#"COMP-6"1""#, r#"COMP-6"3""#]),
     ("HRCDRHCDIR23", "CONFIRM", Accepted, &[], &["CONFIRM", "NOCONFIRM"]),
@@ -145,7 +145,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR4Y", "OSVS", Accepted, &[], &["OSVS", "NOOSVS"]),
     ("HRCDRHCDIR4Z", "OUTDD", Whole, &["OUTDD", r#"OUTDD"SYSOUT 121 R""#, r#"OUTDD"SYSOUT""#], &["NOOUTDD"]),
     ("HRCDRHCDIR50", "OVERRIDE", Accepted, &[], &[r#"OVERRIDE"STOP" = "HALT""#]),
-    ("HRCDRHCDIR51", "PARAMCOUNTCHECK", Partly, &["NOPARAMCOUNTCHECK"], &["PARAMCOUNTCHECK"]),
+    ("HRCDRHCDIR51", "PARAMCOUNTCHECK", Accepted, &[], &["PARAMCOUNTCHECK", "NOPARAMCOUNTCHECK"]),
     ("HRCDRHCDIR52", "PC1", Accepted, &[], &["PC1", "NOPC1"]),
     ("HRCDRHCDIR53", "PERFORM-TYPE", Partly, &[r#"PERFORM-TYPE"MVS""#], &[r#"PERFORM-TYPE"MF""#, r#"PERFORM-TYPE"RM""#]),
     ("HRCDRHCDIR54", "PERFORMOPT", Accepted, &[], &["PERFORMOPT"]),
@@ -188,7 +188,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR6T", "STICKY-PERFORM", Accepted, &[], &["STICKY-PERFORM", "NOSTICKY-PERFORM"]),
     ("HRCDRHCDIR6U", "SUPFF", Accepted, &[], &["SUPFF", "NOSUPFF"]),
     ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"2""#, r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#]),
-    ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART", r#"SYMBSTART"0""#], &[r#"SYMBSTART"1""#]),
+    ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART"], &[r#"SYMBSTART"1""#, r#"SYMBSTART"0""#]),
     ("HRCDRHCDIR6Y", "TERMPAGE", Accepted, &[], &["TERMPAGE", "NOTERMPAGE"]),
     ("HRCDRHCDIR6Z", "TESTCOVER", Accepted, &[], &["TESTCOVER", "NOTESTCOVER"]),
     ("HRCDRHCDIR70", "TIME", Accepted, &[], &["TIME", "NOTIME"]),
@@ -277,7 +277,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIRC6", "ILVERIFY", Whole, &["ILVERIFY", r#"ILVERIFY"CHECK""#], &["NOILVERIFY"]),
     ("HRCDRHCDIRC7", "ILTARGET", Whole, &["ILTARGET", r#"ILTARGET"ANYCPU""#, r#"ILTARGET"X86""#], &["NOILTARGET"]),
     ("HRCDRHCDIRC8", "ILDYNCALL", Whole, &["ILDYNCALL"], &["NOILDYNCALL"]),
-    ("HRCDRHCDIRC9", "PRESERVECASE", Partly, &["NOPRESERVECASE"], &["PRESERVECASE"]),
+    ("HRCDRHCDIRC9", "PRESERVECASE", Accepted, &[], &["PRESERVECASE", "NOPRESERVECASE"]),
     ("HRCDRHCDIRCC", "TRUNCINC", Accepted, &[], &["NOTRUNCINC", r#"TRUNCINC"10""#, r#"TRUNCINC"11""#]),
     ("HRCDRHCDIRCE", "SOURCETABSTOP", Accepted, &[], &["NOSOURCETABSTOP", r#"SOURCETABSTOP"4""#, r#"SOURCETABSTOP"5""#]),
     ("HRCDRHCDIRCF", "CANCEL", Partly, &["NOCANCEL"], &["CANCEL"]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [67, 37, 173]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [67, 35, 175]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

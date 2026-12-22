@@ -139,6 +139,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **コンパイラの規則**は、それが問題になる箇所で `self.ir.rules` として問い合わせます。
   - 厳密な算術（GnuCOBOL）では、商は受け取り側が必要とする小数桁を持ち、除数が 100 のようなリテラルの場合は全桁を持ちます。そこからほかのものを計算する場合、商は 38 桁の小数を持ち、被除数が除数より多くの小数桁を持つ場合はさらに多く持ちます（`decimals_of`）。それが `NUMVAL` などの関数の結果に依存する場合は、浮動小数点の場合と同じく、プログラムが調べます。
     - そこでは何も変えないゼロ除算は `if` になります。さらに、プログラムを終了させうる関数、時間のかかる関数、または `RANDOM` がある場合は、事前に何も検査できません：そのときは `Functions.DivisionByZero` になり、捕捉されます（`unless_any_is_zero`）。
+    - Micro Focus（`run.division-by-zero = "undefined"`、`CHECKDIV"ANSI"`、`CHECKDIV"ISO2002"` または `NOCHECKDIV` から）では、`ON SIZE ERROR` のないゼロ除算の結果は未定義です（Z6vC1BSsRIsd7rmAXRBZ4A、HRCDRHCDIR1U）。そのとき `if` には `else` が付き、インタプリタの拒否を投げます（`refuse_otherwise`）。`Functions.DivisionByZero` を捕捉したときもそれを投げ、捕捉されるのは `Functions.NoPower` だけです。
     - `MOD` と `REM` の 0 は、`ON SIZE ERROR` があっても、そこでプログラムを終了させます。
   - Micro Focus では、各結果は商も含めて 40 桁に切り詰められ（`Cobol.forty`、`Cobol.fortyQuotient`）、その `COMP-5` と `COMP-X` は数値の最後のバイトを符号ごと保持します（`stored_as`）。`ON SIZE ERROR` は PICTURE で判断します。
     - `BINARY(n)`、`COMP-5(n)`、`COMP-X` は IR が格納するとおりに宣言します（`number_of_item`）。

@@ -96,8 +96,8 @@ use Expected::{Fails, Shown};
 const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE13", "run.arithmetic", Shown("RULE run.arithmetic exact\n"),
         "ARITHMETIC\"MF\", 40 digits (HRCDRHCDIR1A, HRLHLPDF603S005); the probe tells only limited or exact, see micro_focus.rs intermediate_results"),
-    ("PROBE14", "run.division-by-zero", Shown("RULE run.division-by-zero started\nRULE run.division-by-zero ignored\n"),
-        "未定 (evidence open): CHECKDIV\"ANSI\" goes on with a result which cannot be foretold (HRCDRHCDIR1U; cyadir of Server Express 4.0 SP2); kept as it is: the targets stay"),
+    ("PROBE14", "run.division-by-zero", Fails("not supported: division by zero without ON SIZE ERROR, whose result is undefined"),
+        "CHECKDIV\"ANSI\" goes on with an undefined result (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U), so it is refused when it happens"),
     ("PROBE15", "run.data-without-value", Shown("RULE run.data-without-value spaces\n"), "DEFAULTBYTE\"32\" (HRCDRHCDIR2L)"),
     ("PROBE16", "run.max-digits", Shown("RULE run.max-digits 18\n"), "38 digits (HRLHLHPDF40G), so 18 compiles"),
     ("PROBE17", "run.max-digits", Shown("RULE run.max-digits 31\n"), "38 digits (HRLHLHPDF40G), so 31 compiles"),

@@ -304,6 +304,9 @@ pub enum Comp {
     Decimal,
     /// The same as DISPLAY: Micro Focus with COMP"DISPLAY" (HRCDRHCDIR1Z).
     Display,
+    /// Packed decimal, two digits a byte and a sign nibble after them if it is signed: Micro Focus with
+    /// COMP"PACKED" (HRCDRHCDIR1Z). Signed it is COMP-3; unsigned, without a sign nibble, it is refused.
+    Packed,
 }
 
 /// What COMP-2 is.

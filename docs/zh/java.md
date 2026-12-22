@@ -139,6 +139,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。
   - 使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。
     - 除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。
+    - 对 Micro Focus（`run.division-by-zero = "undefined"`，来自 `CHECKDIV"ANSI"`、`CHECKDIV"ISO2002"` 或 `NOCHECKDIV`），没有 `ON SIZE ERROR` 的除以零结果未定义（Z6vC1BSsRIsd7rmAXRBZ4A、HRCDRHCDIR1U）。此时 `if` 带一个 `else`，抛出解释器的拒绝（`refuse_otherwise`），捕获 `Functions.DivisionByZero` 时也抛出它；只有 `Functions.NoPower` 仍被捕获。
     - `MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。
   - 对 Micro Focus，每个结果都截断为 40 位，商也是如此（`Cobol.forty`、`Cobol.fortyQuotient`）；它的 `COMP-5` 和 `COMP-X` 保留数字最后几个字节，连同符号（`stored_as`）；`ON SIZE ERROR` 按其图像判断。
     - `BINARY(n)`、`COMP-5(n)` 和 `COMP-X` 按 IR 存放它们的方式声明（`number_of_item`）。

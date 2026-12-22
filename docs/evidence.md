@@ -2373,7 +2373,7 @@ The audits T0198 and T0199 checked each refused directive of Micro Focus against
 - BS2000: HRCDRHCDIR1K is silent on what changes; lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 ("Siemens BS2000 COBOL Syntax Support") lists the syntax and refers to the manual of Siemens for the rest.
 - DBCHECK: HRCDRHCDIR2H, "$SET: 最初の行", which is "Initial" in English (lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0).
 - Searched without result:
-  - the English text of the COMP directive (`"UNPACKED"`, `"PACKED"`) in all folders of `reference/micro-focus` but the Japanese ones: none, so `COMP"UNPACKED"` stays refused (the bytes of its digits and sign are not told) and `COMP"PACKED"` too (an unsigned item has no sign nibble);
+  - the English text of the COMP directive (`"UNPACKED"`, `"PACKED"`) in all folders of `reference/micro-focus` but the Japanese ones: none, so `COMP"UNPACKED"` stays refused (the bytes of its digits and sign are not told) and `COMP"PACKED"` is taken from the Japanese page alone (HRCDRHCDIR1Z: two digits a byte, a sign nibble if signed), for signed items only (an unsigned item has no sign nibble; T0205);
   - a definition of "print file" (FDCLEAR"3") in Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (English and Japanese): none, only ADV (HRCDRHCDIR7J) and FILETYPE (HRCDRHCDIR37) use the term;
   - SEQUENTIAL"ANSI" in cyadir of Server Express 4.0 SP2: nothing more than "ANSI-conforming record sequential";
   - which of LITVAL-SIZE (HRCDRHCDIR47) and the system area (HRLHLHPDF804) counts with addresses of 8 bytes: neither page tells, so LITVAL-SIZE is refused then.

@@ -286,6 +286,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     - Division by zero, which changes nothing there, becomes an `if`. If there is also a
       function which can end the program, takes long or is `RANDOM`, nothing can be tested
       before: then it is a `Functions.DivisionByZero`, which is caught (`unless_any_is_zero`).
+    - For Micro Focus (`run.division-by-zero = "undefined"`, from `CHECKDIV"ANSI"`,
+      `CHECKDIV"ISO2002"` or `NOCHECKDIV`), the result of a division by zero without
+      `ON SIZE ERROR` is undefined (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U). The `if` then gets an
+      `else` which throws the interpreter's refusal (`refuse_otherwise`), and the catch of
+      `Functions.DivisionByZero` throws it too; only `Functions.NoPower` is still caught.
     - Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`.
   - For Micro Focus each result is cut to 40 digits, a quotient too (`Cobol.forty`,
     `Cobol.fortyQuotient`), and its `COMP-5` and `COMP-X` keep the last bytes of a number
