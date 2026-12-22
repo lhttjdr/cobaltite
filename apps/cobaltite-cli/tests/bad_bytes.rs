@@ -117,6 +117,27 @@ fn analyze_tells_them_in_the_manifest() {
     let manifest: Value = serde_json::from_str(&std::fs::read_to_string(f.0.join("out/manifest.json")).unwrap()).unwrap();
     let bad = &manifest["units"]["P.cbl"]["bad_bytes"];
     let text = |hex: &str| format!("bytes X'{hex}' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project)");
-    assert_eq!(bad[0], json!({ "file": "P.cbl", "line": 5, "column": 29, "text": text("8A") }), "{manifest}");
+    assert_eq!(bad[0], json!({ "file": "P.cbl", "line": 5, "column": 29, "text": text("8A"), "in": "program" }), "{manifest}");
     assert_eq!(bad.as_array().map(Vec::len), Some(4), "{manifest}");
+}
+
+/// In a comment they cannot change what runs: `in` is `comment`, a warning also for `run`, which runs
+/// the program; in program text `in` is `program` (the PM's decision of 2026-12-23).
+#[test]
+fn bytes_in_a_comment_are_a_warning_and_the_program_runs() {
+    let mut source = b"       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n      *\xFF A COMMENT\n".to_vec();
+    source.extend_from_slice(b"       PROCEDURE DIVISION.\n           DISPLAY 'RAN'. *> \xFF\n           STOP RUN.\n");
+    let f = Folder::new("comment", &[("P.cbl", source)]);
+    let d = document(&f.0, &["run", "--json", "P.cbl"]);
+    let w = |line, column| at("warning", "P.cbl", line, column, "FF");
+    assert_eq!(bad_bytes(&d), [w(3, 8), w(5, 30)], "{d}");
+    let all = d["diagnostics"].as_array().unwrap();
+    assert!(all.iter().filter(|d| d["id"] == "check.encoding.bytes").all(|d| d["in"] == "comment"), "{d}");
+    assert!(d["output"].as_str().unwrap_or_default().contains("RAN"), "{d}");
+    assert_eq!(d["exit"], json!(0), "{d}");
+    let d = document(&f.0, &["check", "--json", "P.cbl"]);
+    assert_eq!(bad_bytes(&d), [w(3, 8), w(5, 30)], "{d}");
+    let f = Folder::new("program", &[("P.cbl", program(KANJI_SJIS, ""))]);
+    let d = document(&f.0, &["check", "--json", "P.cbl"]);
+    assert!(d["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.encoding.bytes").all(|d| d["in"] == "program"), "{d}");
 }

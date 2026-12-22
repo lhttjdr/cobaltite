@@ -577,7 +577,7 @@ base. `graph` names the graph file. `level` is `full` or `summary` ([Summary lev
 A base manifest of another `format` than that of this cobaltite (12), or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
 
-`bad_bytes` of a unit entry lists the bytes of the source and of what it includes which are no character of the encoding, each as `{"file", "line", "column", "text"}` at the place of its U+FFFD; the graph has U+FFFD there ([input.md](input.md#the-encoding-of-the-source)).
+`bad_bytes` of a unit entry lists the bytes of the source and of what it includes which are no character of the encoding, each as `{"file", "line", "column", "text", "in"}` at the place of its U+FFFD, `in` being `comment` or `program`; the graph has U+FFFD there ([input.md](input.md#the-encoding-of-the-source)).
 
 The base folder:
 

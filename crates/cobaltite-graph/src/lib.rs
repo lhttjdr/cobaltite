@@ -113,6 +113,8 @@ pub struct BadBytes {
     pub column: u32,
     /// The message of the parser, `bytes X'..' are no character of ...`.
     pub text: String,
+    /// In a comment, which does not change what runs, rather than in program text.
+    pub in_comment: bool,
 }
 
 /// The unit of one source file, with every edge.

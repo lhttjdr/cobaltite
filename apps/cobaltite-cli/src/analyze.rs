@@ -724,7 +724,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     let path = ctx.out.join(&file);
     let (lines, interface, bad_bytes, mut errors, mut message) = match lines {
         Ok(u) => {
-            let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text})).collect();
+            let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text, "in": if b.in_comment { "comment" } else { "program" }})).collect();
             (Some(u.lines), u.interface, bad, Vec::new(), None)
         }
         Err(e) => (None, Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),

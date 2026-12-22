@@ -139,7 +139,7 @@ impl GrammarParser {
             Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
             None => comments,
         };
-        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments))));
+        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(cobaltite_parser::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))));
         let words: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
             None => continued,
@@ -254,12 +254,17 @@ impl Parser for GrammarParser {
                 cobaltite_parser::bad_bytes::placed(splitter, text, &opts.bad_bytes)
             }
         };
-        for (token, problem) in bad {
-            if opts.executing {
-                accepted = false;
-                parse.messages().error(token, problem);
-            } else {
-                parse.messages().warn(token, problem);
+        if !bad.is_empty() {
+            // In a comment they cannot change what runs: a warning also when executing.
+            let seen = parse.source_mut().find_source::<cobaltite_parser::bad_bytes::BadByteTokens>().map(|s| s.seen().to_vec()).unwrap_or_default();
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            for told in cobaltite_parser::bad_bytes::sorted(bad, &seen, tree.as_ref()) {
+                if opts.executing && !told.in_comment {
+                    accepted = false;
+                    parse.messages().error(told.token, told.text);
+                } else {
+                    parse.messages().warn(told.token, told.text);
+                }
             }
         }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.

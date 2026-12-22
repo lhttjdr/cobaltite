@@ -286,6 +286,7 @@ impl CobaltiteBackend {
                         line: m.line.unwrap_or(0),
                         column: m.column.unwrap_or(0),
                         text: m.text.clone(),
+                        in_comment: cobaltite_parser::bad_bytes::is_in_comment(&m.text),
                     })
                     .collect();
                 Ok(graph)

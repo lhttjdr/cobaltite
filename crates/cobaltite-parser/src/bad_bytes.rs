@@ -3,8 +3,10 @@
 //! and the parser reads that, as Koopa did (`InputStreamReader`), so the text and the raw tree stay
 //! as they were; these are the messages which name the bytes, placed where the parser has the U+FFFD.
 //!
-//! A program with such bytes is not executed: Cobaltite does not know what they stand for. Parsing
-//! and checking only warn, in every dialect.
+//! A program with such bytes in its program text is not executed: Cobaltite does not know what they
+//! stand for. In a comment line, an inline comment, a comment entry, or the sequence number or
+//! identification area they cannot change what runs, and are only a warning (the PM's decision of
+//! 2026-12-23: old code often has garbled comments). Parsing and checking only warn. In every dialect.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -12,7 +14,9 @@ use std::rc::Rc;
 
 use cobaltite_cobol::CobolProject;
 use cobaltite_core::data::tokens;
-use cobaltite_core::sources::{line_endings, LineSplitter, Source};
+use cobaltite_core::sources::{line_endings, LineSplitter, Source, Unseen};
+use cobaltite_core::trees::Tree;
+use cobaltite_core::Position;
 use cobaltite_core::util::BadSourceBytes;
 use cobaltite_core::{Data, Tag, TokenRef};
 use cobaltite_grammars::dialects::Dialect;
@@ -67,7 +71,117 @@ pub fn message(bad: &BadSourceBytes, encoding: &str) -> String {
 
 /// Whether a message of the parser is one of [`message`]: for the ID which `--json` gives it.
 pub fn is_message(text: &str) -> bool {
-    text.contains("bytes X'") && text.contains("' are no character of ") && text.ends_with(", the encoding of the sources (--encoding, or `encoding` of the project)")
+    text.contains("bytes X'") && text.contains("' are no character of ") && text.contains(", the encoding of the sources (--encoding, or `encoding` of the project)")
+}
+
+/// What [`sorted`] puts after the message of bytes in a comment.
+pub const IN_COMMENT: &str = "; in a comment, which does not change what runs";
+
+/// Whether a message of [`is_message`] is of bytes in a comment, which do not change what runs.
+pub fn is_in_comment(text: &str) -> bool {
+    is_message(text) && text.ends_with(IN_COMMENT)
+}
+
+/// Bad bytes as the parser tells them: where, what, and whether in a comment.
+#[derive(Clone, Debug)]
+pub struct Told {
+    pub token: Option<TokenRef>,
+    pub text: String,
+    /// In a comment line, an inline comment, a comment entry, or the sequence number or
+    /// identification area: a warning also when executing.
+    pub in_comment: bool,
+}
+
+/// Notes the tokens with a U+FFFD which go through it, and whether each is a comment, or text of
+/// the sequence number or identification area, as the sources before it tag them: for [`sorted`].
+/// It changes nothing of what goes through.
+pub struct BadByteTokens {
+    source: Box<dyn Source>,
+    unseen: Unseen,
+    seen: Vec<(TokenRef, bool)>,
+}
+
+impl BadByteTokens {
+    pub fn new(source: Box<dyn Source>) -> BadByteTokens {
+        BadByteTokens { source, unseen: Unseen::default(), seen: Vec::new() }
+    }
+
+    /// The tokens with a U+FFFD, each with whether it is a comment.
+    pub fn seen(&self) -> &[(TokenRef, bool)] {
+        &self.seen
+    }
+}
+
+impl Source for BadByteTokens {
+    fn next(&mut self) -> Option<Data> {
+        if let Some(d) = self.unseen.pop() {
+            return Some(d);
+        }
+        let d = self.source.next()?;
+        if let Data::Token(t) = &d {
+            if t.text().contains('\u{FFFD}') {
+                let comment = t.has_any_tag(&[Tag::COMMENT, Tag::SEQUENCE_NUMBER_AREA, Tag::IDENTIFICATION_AREA]);
+                self.seen.push((t.clone(), comment));
+            }
+        }
+        Some(d)
+    }
+
+    fn unshift(&mut self, data: Data) {
+        self.unseen.push(data)
+    }
+
+    fn close(&mut self) {
+        self.source.close()
+    }
+
+    fn inner(&mut self) -> Option<&mut dyn Source> {
+        Some(self.source.as_mut())
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+/// Whether the token has the character at `at`, by the place in its file.
+fn covers(token: &TokenRef, at: &Position) -> bool {
+    token.ranges().iter().any(|r| {
+        r.start.resource_name() == at.resource_name() && r.start.position_in_file <= at.position_in_file && at.position_in_file <= r.end.position_in_file
+    })
+}
+
+/// The tokens of the comment entries of the tree (AUTHOR, INSTALLATION and the others, and that
+/// after the program name).
+fn comment_entries(node: &Rc<Tree>, out: &mut Vec<TokenRef>) {
+    if node.is_node_named("commentEntry") || node.is_node_named("commentEntryAfterProgramName") {
+        out.extend(node.tokens());
+        return;
+    }
+    for child in node.children() {
+        comment_entries(&child, out);
+    }
+}
+
+/// Sorts the bad bytes of [`placed`] into those in a comment and those in program text, by the
+/// tokens which [`BadByteTokens`] saw and the comment entries of `tree`. Bytes in no token seen
+/// (as after a parse which stopped) count as program text.
+pub fn sorted(found: Vec<(Option<TokenRef>, String)>, seen: &[(TokenRef, bool)], tree: Option<&Rc<Tree>>) -> Vec<Told> {
+    let mut entries = Vec::new();
+    if let Some(tree) = tree.filter(|_| !found.is_empty()) {
+        comment_entries(tree, &mut entries);
+    }
+    found
+        .into_iter()
+        .map(|(token, text)| {
+            let in_comment = token.as_ref().is_some_and(|t| {
+                let at = t.start();
+                seen.iter().any(|(s, comment)| *comment && covers(s, at)) || entries.iter().any(|e| covers(e, at))
+            });
+            let text = if in_comment { format!("{text}{IN_COMMENT}") } else { text };
+            Told { token, text, in_comment }
+        })
+        .collect()
 }
 
 /// The messages for the bad bytes of `text`, each with a token of one character: its U+FFFD, at

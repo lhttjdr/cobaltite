@@ -137,8 +137,8 @@ In the dialect IBM a literal with a multibyte character, one of more than one by
 Bytes which are no character of the encoding are told wherever they are read: in the source, a copybook (COPY), a member of `-INC` or `++INCLUDE`, and a member of EXEC SQL INCLUDE. The reader puts one U+FFFD in their place, as Koopa does, so the parse and the raw tree stay as they were.
 
 - The message names the bytes and the encoding at the place of their U+FFFD, the line and column of the parser's other messages: `` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``.
-- Parsing and `check` warn; `run`, `compile` and every other execution refuse such a program and execute nothing. The same in every dialect.
-- `--json` gives it the ID `check.encoding.bytes` ([json.md](json.md)); `analyze` lists it under `bad_bytes` of the unit in the manifest ([graph-export.md](graph-export.md)). Each file is told once, however often it is copied.
+- Parsing and `check` warn. When executing (`run`, `compile` and every other execution), bytes in program text (areas A and B, literals, pictures, names, copybook text which is no comment) refuse the program, which executes nothing. Bytes in a comment line, an inline comment (`*>`), a comment entry, or the sequence number or identification area cannot change what runs: they stay a warning, whose text ends with "; in a comment, which does not change what runs". Old code often has garbled comments. The same in every dialect.
+- `--json` gives it the ID `check.encoding.bytes` ([json.md](json.md)) and `in`, `comment` or `program`; `analyze` lists it under `bad_bytes` of the unit in the manifest ([graph-export.md](graph-export.md)). Each file is told once, however often it is copied.
 - `cobaltite format` refuses such a file, naming the first bytes and their line.
 - The grammar files (`.kg`) are UTF-8 whatever the encoding of the sources: bytes which are no character of UTF-8 are an error naming the file.
 - Text given by an editor, which has already decoded the bytes, has none to tell.

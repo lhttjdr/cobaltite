@@ -133,8 +133,8 @@ WS-RATE = 1.0825
 不是该编码字符的字节，在读入的地方都会报告：源程序、copybook（COPY）、`-INC` 或 `++INCLUDE` 的成员，以及 EXEC SQL INCLUDE 的成员。读入时像 Koopa 一样用一个 U+FFFD 代替它们，所以解析结果和原始语法树不变。
 
 - 消息在其 U+FFFD 的位置（与解析器其他消息相同的行和列）给出字节和编码：`` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``。
-- 解析和 `check` 给出警告；`run`、`compile` 以及其他所有执行都拒绝这样的程序，什么也不执行。所有方言都一样。
-- `--json` 给它的 ID 是 `check.encoding.bytes`（[json.md](json.md)）；`analyze` 把它列在 manifest 中该单元的 `bad_bytes` 下（[graph-export.md](graph-export.md)）。每个文件不论被复制多少次只报告一次。
+- 解析和 `check` 给出警告。执行时（`run`、`compile` 以及其他所有执行），程序文本中的字节（A 区和 B 区、字面量、PICTURE、名字、不是注释的 copybook 文本）使程序被拒绝，什么也不执行。注释行、行内注释（`*>`）、注释项、序号区或标识区中的字节不会改变运行的内容：它们仍只是警告，其文本以 "; in a comment, which does not change what runs" 结尾。旧代码的注释常有乱码。所有方言都一样。
+- `--json` 给它的 ID 是 `check.encoding.bytes`（[json.md](json.md)），并给出 `in`：`comment` 或 `program`；`analyze` 把它列在 manifest 中该单元的 `bad_bytes` 下（[graph-export.md](graph-export.md)）。每个文件不论被复制多少次只报告一次。
 - `cobaltite format` 拒绝这样的文件，并给出第一处字节和所在行。
 - 语法文件（`.kg`）不论源程序的编码如何都是 UTF-8：不是 UTF-8 字符的字节是一个指明该文件的错误。
 - 编辑器给出的文本已经解码过，没有可报告的字节。

@@ -576,12 +576,17 @@ impl CobolParser {
         if let Some(sql) = parse.source_mut().find_source::<SqlInclude>() {
             bad_bytes.extend(sql.bad_bytes().iter().cloned());
         }
-        for (token, problem) in bad_bytes {
-            if self.executing {
-                accepts = false;
-                parse.messages().error(token, problem);
-            } else {
-                parse.messages().warn(token, problem);
+        if !bad_bytes.is_empty() {
+            // In a comment they cannot change what runs: a warning also when executing.
+            let seen = parse.source_mut().find_source::<crate::bad_bytes::BadByteTokens>().map(|s| s.seen().to_vec()).unwrap_or_default();
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            for told in crate::bad_bytes::sorted(bad_bytes, &seen, tree.as_ref()) {
+                if self.executing && !told.in_comment {
+                    accepts = false;
+                    parse.messages().error(told.token, told.text);
+                } else {
+                    parse.messages().warn(told.token, told.text);
+                }
             }
         }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.

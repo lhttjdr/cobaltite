@@ -156,3 +156,37 @@ fn bad_bytes_of_copybooks_and_members() {
     let found: Vec<_> = bad_bytes(&r.warnings).into_iter().map(place).collect();
     assert_eq!(found, [at("INC.cpy", 29, "8A"), at("INC.cpy", 30, "BF")], "{:?}", r.warnings);
 }
+
+/// In a comment line, an inline comment, a comment entry, and the sequence number and identification
+/// areas, bad bytes cannot change what runs: a warning which says so, also when executing (the PM's
+/// decision of 2026-12-23: old code often has garbled comments). In program text they stay an error.
+#[test]
+fn bad_bytes_in_comments_are_warnings_also_when_executing() {
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    let identification = format!("{:<72}", "           DISPLAY 'C'.");
+    let lines: Vec<Vec<u8>> = vec![
+        b"       IDENTIFICATION DIVISION.".to_vec(),
+        b"       PROGRAM-ID. P.".to_vec(),
+        b"       AUTHOR. A \xFF B.".to_vec(),
+        b"      *\xFF A COMMENT LINE".to_vec(),
+        b"       PROCEDURE DIVISION.".to_vec(),
+        b"           DISPLAY 'A'. *> \xFF".to_vec(),
+        b"\xFF          DISPLAY 'B'.".to_vec(),
+        [identification.as_bytes(), b"\xFF"].concat(),
+        b"           STOP RUN.".to_vec(),
+    ];
+    let source: Vec<u8> = lines.iter().flat_map(|l| [&l[..], b"\n"].concat()).collect();
+    let f = Folder::new("comments", &[("P.cbl", source)]);
+    for executing in [false, true] {
+        let r = parse_file(ParserConfig { executing, ..Default::default() }, &f.path("P.cbl"));
+        assert!(r.valid && bad_bytes(&r.errors).is_empty(), "{executing}: {:?}", r.errors);
+        let found = bad_bytes(&r.warnings);
+        let lines: Vec<i32> = found.iter().map(|m| m.token.as_ref().unwrap().start().linenumber).collect();
+        assert_eq!(lines, [3, 4, 6, 7, 8], "{executing}: {:?}", r.warnings);
+        assert!(found.iter().all(|m| cobaltite_parser::bad_bytes::is_in_comment(&m.text)), "{executing}: {:?}", r.warnings);
+    }
+    // In program text: an error when executing, and not told as in a comment.
+    let f = Folder::new("program-text", &[("P.cbl", program(b"\xFF", ""))]);
+    let r = parse_file(ParserConfig { executing: true, ..Default::default() }, &f.path("P.cbl"));
+    assert!(!r.valid && bad_bytes(&r.errors).len() == 1 && !cobaltite_parser::bad_bytes::is_in_comment(&bad_bytes(&r.errors)[0].text), "{:?}", r.errors);
+}
