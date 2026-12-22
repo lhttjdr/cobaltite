@@ -2609,3 +2609,14 @@ Cobaltite 的做法见 [input.md](input.md#会话的语言和地区)。以下是
 - Pro\*COBOL Programmer's Guide 19（数据类型和宿主变量）：没有说明未设置 NLS_LANG 的情况。Administrator's Reference 19 for Linux and UNIX：没有 NLS_LANG 的默认值。
 - 404：`19/jjdbc/JDBC-and-globalization-support.html`、`19/nlspg/programming-in-multilingual-environment.html`、`19/lnoci/oci-globalization-support.html`、`19/nlspg/database-globalization-support-guide.pdf`、`19/ladbi/setting-language-preferences-for-client-connections.html`。
 - 未查：Java locale 到 Oracle 语言和地区的映射（GDK LocaleMapper）；Cobaltite 在 CONNECT 之后自行设置会话，所以不用它。
+
+## Pro\*COBOL：与数据库字符集相同时原样传字节（T0251，2026-12-23）
+
+ODPI-C 可以原样传递宿主变量的字节：连接以 NLS_LANG 的字符集为编码，此后进出的每段文本都是该字符集的字节。JDBC 没有这样的办法，所以 Java 保留 [input.md](input.md#与数据库相同的字符集) 中的拒绝。oracle crate 已有相应的函数（`vendor/oracle/README.cobaltite.md`），运行时尚未使用。以下是查阅的内容。
+
+- ODPI-C（odpi-c.readthedocs.io，`structs/dpiCommonCreateParams.html`）：`encoding` “Specifies the encoding to use for CHAR data ... Either an IANA or Oracle specific character set name is expected”，`nencoding` 对 NCHAR 同理；默认值为 `dpiContextCreateParams.defaultEncoding`，未设置时为 “UTF-8”（`structs/dpiContextCreateParams.html`）。oracle 0.6.3 crate（`vendor/oracle/src/context.rs`）保留默认值，所以 Cobaltite 目前以 UTF-8 连接。
+- ODPI-C 中按该编码处理的文本：`dpiConn_prepareStmt` 的 SQL（“as a byte string in the encoding used for CHAR data”，`functions/dpiConn.html`）、用户名和密码、`dpiQueryInfo.name`（列名）、CHAR 值的 `dpiBytes.ptr`，以及 `dpiErrorInfo.message`，其 `encoding` “For OCI errors ... is the CHAR encoding used when the connection was created”（`structs/dpiErrorInfo.html`）。`dpiVar_setFromBytes` 按给定的字节接收（`functions/dpiVar.html`）。
+- oracle 0.6.3 crate 把这些都当作 UTF-8 读取（`src/lib.rs` 和 `src/sql_value.rs` 中的 `String::from_utf8_lossy`，`src/sql_type/lob.rs` 中 CLOB 的 `str::from_utf8`），也没有设置 `encoding` 的方法。传字节需要打补丁：连接器的编码、从字节创建语句、以字节处理 CHAR 值和 CLOB、以字节取得错误消息和列名。
+- 数据库的字符集要到 CONNECT 之后才知道（T0249 的会话块），而编码在 ODPI-C 连接时就已确定。因此连接必须始终采用 NLS_LANG 的字符集，与 Pro\*COBOL 的 OCI 相同；数据库字符集不同时由 Oracle 转换，而不是 Cobaltite 的转换表。
+- JDBC Developer's Guide 19，4.4.3 “Class oracle.sql.CHAR”（GUID-CFA6BCB6）：“All Oracle JDBC drivers handle all character data in the Java UCS2 character set. Using the oracle.sql.CHAR does not prevent conversions between the database character set and UCS2 character set”；GUID-98B72A83：“oracle.sql.CHAR is not an exact representation of the data in Oracle format. oracle.sql.CHAR is constructed from java.lang.String”。第 19 章 “Globalization Support”：NLS_LANG “has no effect”。因此 JDBC 拿不到 CHAR 数据在数据库中的字节；只有转换为 RAW 的 SQL（UTL_RAW）可以，但那会改变语句。
+- 测试用的 JA16SJIS 数据库：gvenzl/oracle-free（`tools/oracle-db.sh` 使用的镜像）的数据库是预先建好的，没有设置字符集的选项（其 README 中没有）。oracle/docker-images 的 `OracleDatabase/SingleInstance/dockerfiles/23.26.0/Containerfile.free` 从 download.oracle.com 的 RPM 构建 Oracle Free，其 `createDB.sh` 在 `oracle-free-26ai configure` 建库之前把 `ORACLE_CHARACTERSET`（默认 AL32UTF8）写入 `oracle-free-26ai.conf` 的 `CHARSET`。因此首次启动该镜像时加 `-e ORACLE_CHARACTERSET=JA16SJIS` 即可得到 JA16SJIS 数据库；尚未试过。

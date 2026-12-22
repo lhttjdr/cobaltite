@@ -26,6 +26,7 @@ use crate::sql_type::ToSql;
 #[cfg(doc)]
 use crate::sql_type::{Blob, Clob, Nclob};
 use crate::sql_value::BufferRowIndex;
+use crate::to_rust_slice;
 use crate::to_rust_str;
 use crate::AssertSend;
 use crate::Connection;
@@ -93,7 +94,7 @@ impl QueryParams {
 /// A builder to create a [`Statement`][] with various configuration
 pub struct StatementBuilder<'conn, 'sql> {
     conn: &'conn Connection,
-    sql: &'sql str,
+    sql: &'sql [u8],
     query_params: QueryParams,
     scrollable: bool,
     tag: String,
@@ -101,7 +102,7 @@ pub struct StatementBuilder<'conn, 'sql> {
 }
 
 impl<'conn, 'sql> StatementBuilder<'conn, 'sql> {
-    pub(crate) fn new(conn: &'conn Connection, sql: &'sql str) -> StatementBuilder<'conn, 'sql> {
+    pub(crate) fn new(conn: &'conn Connection, sql: &'sql [u8]) -> StatementBuilder<'conn, 'sql> {
         StatementBuilder {
             conn,
             sql,
@@ -1417,6 +1418,8 @@ impl AssertSend for Statement {}
 #[derive(Debug, Clone)]
 pub struct ColumnInfo {
     name: String,
+    // Added for Cobaltite: the name as ODPI-C gives it, in the encoding of the connection.
+    name_bytes: Vec<u8>,
     oracle_type: OracleType,
     nullable: bool,
     size_in_bytes: u32,
@@ -1432,6 +1435,7 @@ impl ColumnInfo {
         let info = unsafe { info.assume_init() };
         Ok(ColumnInfo {
             name: to_rust_str(info.name, info.nameLength),
+            name_bytes: to_rust_slice(info.name, info.nameLength).to_vec(),
             oracle_type: OracleType::from_type_info(stmt.conn(), &info.typeInfo)?,
             nullable: info.nullOk != 0,
             size_in_bytes: info.typeInfo.dbSizeInBytes,
@@ -1441,6 +1445,13 @@ impl ColumnInfo {
     /// Gets column name
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// The column name as bytes in the encoding of the connection (see
+    /// [`Connector::encoding`](crate::Connector::encoding)), as ODPI-C gives it; [`ColumnInfo::name`]
+    /// reads them as UTF-8. Added for Cobaltite.
+    pub fn name_bytes(&self) -> &[u8] {
+        &self.name_bytes
     }
 
     /// Gets Oracle type
@@ -1500,6 +1511,7 @@ impl BindIndex for usize {
 
 impl BindIndex for &str {
     fn idx(&self, stmt: &Statement) -> Result<usize> {
+        stmt.conn().check_bind_name(self)?;
         let bindname = self.to_uppercase();
         stmt.bind_names()
             .iter()
