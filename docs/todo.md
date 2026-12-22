@@ -692,6 +692,10 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
     - empty `PARTIAL_OPEN` (22 families left of 47, 2026-12-22; what T0103 took out and what is left is in
       compatibility-notes.md, the paragraph of `PARTIAL_OPEN`) with marks of the grammar for 16 to 18; then
       `partial` can drop 2.1 to 2.3;
+    - gaps at 16 to 18, `known:` lines without a source (T0103): `POSITION` after `AT` (HRLHLHPDF804IMG,
+      805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of
+      `START` apart from that of the relation condition, and a decision on the `before: accepted` of
+      GUID-DE5C25AD and HRLHLHPDF607IMG, which rest on the pages of 3.0;
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with
