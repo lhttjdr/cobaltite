@@ -411,3 +411,144 @@ fn gnucobol_unaddressed_argument_with_cics() {
     let sub = program("", "", "01 X PIC X(4).", " USING X", "IF ADDRESS OF X = NULL\nDISPLAY 'null'\nEND-IF.\nGOBACK.");
     shows(Dialect::GnuCobol, &[], "[cics]", &two(&main, &sub), "null\n");
 }
+
+const EBCDIC: &str = "$SET CHARSET\"EBCDIC\"";
+
+/// The first task of the EBCDIC program below.
+const IN_EBCDIC: &str = "now = 2024-12-31T08:30:05+01:00\n[cics]\ntransaction = 'CU01'\nterminal = 'T1'\naid = 'PF3'\n[cics.assign]\nAPPLID = 'PROD'";
+
+/// CHARSET"EBCDIC" (HRCDRHCDIR1T), which DIALECT"ENTCOBOL" sets (HRCDRHCDIRB5): EXEC CICS is executed as on CICS TS,
+/// which runs in EBCDIC, and as in an Enterprise Server region whose programs have it (HCOMCMJCLOS027 of Enterprise
+/// Developer 11.0). The text fields of the EIB, EIBAID and what ASSIGN and FORMATTIME set are EBCDIC; EIBDATE and
+/// EIBTIME are packed and EIBCALEN binary, as in ASCII (EIB fields, CICS TS 5.3 Application Programming Reference
+/// SC34-7402-00, Appendix A); names are converted to ASCII to be found. EIBAID has the byte of DFHAID on the
+/// mainframe: X'F3' for PF3, X'7D' for ENTER.
+#[test]
+fn charset_ebcdic_eib_hcomcmjclos027_apr_appendix_a() {
+    let data = "01 B PIC X(8).\n01 D PIC X(8).\n01 D10 PIC X(10).\n01 TM PIC S9(15) COMP-3.";
+    let checks = "IF EIBTRNID = 'CU01' AND EIBTRMID = 'T1' DISPLAY 'NAMES'.\n\
+        IF EIBDATE = 124366 AND EIBTIME = 83005\nAND EIBCALEN = 0 DISPLAY 'NUMBERS'.\n\
+        DISPLAY EIBTRNID ' ' EIBTRMID '|'.\n\
+        CICS{ASSIGN PROGRAM(B) APPLID(D)}.\n\
+        IF B = 'P' DISPLAY 'PROGRAM ' B D.\n\
+        CICS{ASKTIME ABSTIME(TM)}.\n\
+        CICS{FORMATTIME ABSTIME(TM) YYYYMMDD(D10) DATESEP}.\n\
+        IF D10 = '2024/12/31' DISPLAY D10.\n";
+    let same = "NAMES\nNUMBERS\nCU01 T1  |\nPROGRAM P       PROD\n2024/12/31\n";
+    // The same program gives the same with ASCII and with EBCDIC.
+    for before in ["", EBCDIC] {
+        shows(MF, &[], IN_EBCDIC, &program(before, data, "", "", &format!("{checks}CICS{{RETURN}}.")), same);
+    }
+    // The bytes are those of EBCDIC.
+    let bytes = "IF EIBTRNID(1:1) = X'C3' AND EIBTRMID(3:1) = X'40'\nDISPLAY 'EIB EBCDIC'.\n\
+        IF EIBAID = X'F3' DISPLAY 'PF3 F3'.\n\
+        CICS{ASSIGN PROGRAM(B) APPLID(D)}.\n\
+        IF B(1:2) = X'D740' AND D(1:1) = X'D7' AND D(8:1) = X'40'\nDISPLAY 'ASSIGN EBCDIC'.\n\
+        CICS{ASKTIME ABSTIME(TM)}.\n\
+        CICS{FORMATTIME ABSTIME(TM) YYYYMMDD(D10) DATESEP}.\n\
+        IF D10(1:1) = X'F2' AND D10(5:1) = X'61'\nDISPLAY 'FORMATTIME EBCDIC'.\n\
+        CICS{RETURN}.";
+    shows(MF, &[], IN_EBCDIC, &program(EBCDIC, data, "", "", bytes), "EIB EBCDIC\nPF3 F3\nASSIGN EBCDIC\nFORMATTIME EBCDIC\n");
+    shows(MF, &[], "[cics]\naid = 'ENTER'", &program(EBCDIC, "", "", "", "IF EIBAID = X'7D' DISPLAY 'ENTER 7D'.\nCICS{RETURN}."), "ENTER 7D\n");
+    // A name in EBCDIC is found: ABEND with its code, shown in ASCII.
+    let (out, result, _) = outcome(MF, &[], "[cics]", &program(EBCDIC, "", "", "", "CICS{ABEND ABCODE('OOPS')}.\nDISPLAY 'not after'."));
+    let (ascii_out, ascii_result, _) = outcome(MF, &[], "[cics]", &program("", "", "", "", "CICS{ABEND ABCODE('OOPS')}.\nDISPLAY 'not after'."));
+    assert_eq!((out, result), (ascii_out, ascii_result));
+}
+
+/// What is not converted between ASCII and EBCDIC is refused with CHARSET"EBCDIC", and nothing is executed: the
+/// commands of EXEC CICS which read data of the description of the input or write to the output, `cics.commarea`, EXEC DLI and `ims` (CALL 'CBLTDLI', GUID-32A6B455).
+#[test]
+fn charset_ebcdic_refused_hrcdrhcdir1t() {
+    let data = "01 A PIC X(4).\n01 PC POINTER.";
+    for (command, what) in [
+        ("READ FILE('F') INTO(A) RIDFLD(A)", "READ"),
+        ("WRITEQ TS QUEUE('Q') FROM(A)", "WRITEQ TS"),
+        ("SEND TEXT FROM(A)", "SEND TEXT"),
+        ("RETRIEVE INTO(A)", "RETRIEVE"),
+        ("ADDRESS TCTUA(PC)", "ADDRESS TCTUA"),
+    ] {
+        let source = program(EBCDIC, data, "", "", &format!("CICS{{{command}}}.\nCICS{{RETURN}}."));
+        refused(MF, &[], &source, &format!("not supported: EXEC CICS {what} with CHARSET\"EBCDIC\", as what it reads from the description of the input or writes to the output is not converted between ASCII and EBCDIC here"));
+    }
+    let dli = program(EBCDIC, "01 AREA PIC X(10).", "", "", "DLI{GU USING PCB(2) SEGMENT(CUST) INTO(AREA)}.");
+    refused(MF, &["CICSECM(EXECDLI)"], &dli, "not supported: EXEC DLI with CHARSET\"EBCDIC\"");
+    let (out, result, _) = outcome(MF, &[], SHOP, &program(EBCDIC, "", "", "", "DISPLAY 'started'.\nSTOP RUN."));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains("not supported: `ims` of the description of the input with CHARSET\"EBCDIC\""), "{result:?}");
+    let (out, result, _) = outcome(MF, &[], TASK, &program(EBCDIC, "", "01 DFHCOMMAREA.\n05 CA PIC X(4).", "", "DISPLAY 'started'.\nCICS{RETURN}."));
+    assert_eq!(out, "");
+    assert!(result.as_ref().unwrap_err().contains("not supported: `cics.commarea` with CHARSET\"EBCDIC\""), "{result:?}");
+}
+
+/// Each command which runs with CHARSET"EBCDIC" does the same as with ASCII (HRCDRHCDIR1T, HCOMCMJCLOS027): what it
+/// shows, also what RETURN with options writes to the output, which is ASCII, and the separators of FORMATTIME, which
+/// it reads from the program in EBCDIC and puts back in EBCDIC (FORMATTIME, CICS TS 5.3 Application Programming
+/// Reference SC34-7402-00).
+#[test]
+fn charset_ebcdic_commands_as_in_ascii_hrcdrhcdir1t() {
+    let data = "01 A PIC X(4).\n01 D10 PIC X(10).\n01 D8 PIC X(8).\n01 TM PIC S9(15) COMP-3.\n01 PC POINTER.\n01 Z PIC X VALUE 'Z'.";
+    let linkage = "01 DFHCOMMAREA PIC X(4).\n01 L PIC X(4).";
+    let now = "now = 2024-12-31T08:30:05+01:00\n[cics]";
+    let cases: &[(&str, &str, &str, &str)] = &[
+        ("[cics]", "MOVE 'abcd' TO A.\nCICS{XCTL PROGRAM('Q') COMMAREA(A)}.\nDISPLAY 'no'.",
+            "IF EIBCALEN = 4 AND DFHCOMMAREA = 'abcd'\nDISPLAY 'XCTL ' DFHCOMMAREA.\nCICS{ASSIGN PROGRAM(D8)}.\nDISPLAY D8 '|'.\nCICS{RETURN}.",
+            "XCTL abcd\nQ       |\n"),
+        ("[cics]", "CICS{HANDLE ABEND LABEL(L1)}.\nCICS{ABEND ABCODE('OOPS')}.\nGOBACK.\nL1.\nCICS{ASSIGN ABCODE(A)}.\nIF A = 'OOPS' DISPLAY 'ABEND ' A.\nCICS{RETURN}.",
+            "", "ABEND OOPS\n"),
+        ("[cics]", "CICS{HANDLE CONDITION LENGERR(L1)}.\nCICS{ENQ RESOURCE(A) LENGTH(4)}.\nCICS{DEQ RESOURCE(A) LENGTH(4)}.\nCICS{ENQ RESOURCE(A) LENGTH(0)}.\nDISPLAY 'no'.\nL1.\nDISPLAY 'LENGERR'.\nCICS{RETURN}.",
+            "", "LENGERR\n"),
+        ("[cics]", "CICS{HANDLE CONDITION LENGERR(L1)}.\nCICS{PUSH HANDLE}.\nCICS{POP HANDLE}.\nCICS{ENQ RESOURCE(A) LENGTH(0)}.\nDISPLAY 'no'.\nL1.\nDISPLAY 'POPPED'.\nCICS{RETURN}.",
+            "", "POPPED\n"),
+        (now, "CICS{DELAY INTERVAL(10)}.\nCICS{ASKTIME}.\nIF EIBTIME = 83015 DISPLAY 'DELAYED'.\nCICS{RETURN}.", "", "DELAYED\n"),
+        ("[cics]", "CICS{GETMAIN SET(PC) LENGTH(4) INITIMG(Z)}.\nSET ADDRESS OF L TO PC.\nIF L = 'ZZZZ' DISPLAY 'GETMAIN ' L.\nCICS{FREEMAIN DATAPOINTER(PC)}.\nCICS{RETURN}.",
+            "", "GETMAIN ZZZZ\n"),
+        ("[cics]", "CICS{SYNCPOINT}.\nDISPLAY 'SYNCED'.\nCICS{RETURN}.", "", "EXEC CICS SYNCPOINT\nSYNCED\n"),
+        ("[cics]", "MOVE 'wxyz' TO A.\nCICS{RETURN TRANSID('CU02') COMMAREA(A)}.", "", "EXEC CICS RETURN TRANSID('CU02') COMMAREA('wxyz')\n"),
+        (now, "CICS{ASKTIME ABSTIME(TM)}.\nCICS{FORMATTIME ABSTIME(TM) YYYYMMDD(D10)\nDATESEP('-') TIME(D8) TIMESEP(':')}.\nDISPLAY D10 ' ' D8.\nCICS{RETURN}.",
+            "", "2024-12-31 08:30:05\n"),
+    ];
+    for &(toml, main, sub, expected) in cases {
+        for before in ["", EBCDIC] {
+            let p = program(before, data, linkage, "", main);
+            let source = if sub.is_empty() { p } else { two(&p, &program("", data, linkage, "", sub)) };
+            let (out, result, _) = outcome(MF, &[], toml, &source);
+            let trimmed: String = out.lines().map(|l| format!("{}\n", l.trim_end())).collect();
+            assert_eq!((trimmed.as_str(), result), (expected, Ok(0)), "{before}\n{source}");
+        }
+    }
+    // The separators are EBCDIC in the item: '-' X'60' and ':' X'7A'.
+    let bytes = "CICS{ASKTIME ABSTIME(TM)}.\nCICS{FORMATTIME ABSTIME(TM) YYYYMMDD(D10)\nDATESEP('-') TIME(D8) TIMESEP(':')}.\n\
+        IF D10(5:1) = X'60' AND D8(3:1) = X'7A' DISPLAY 'EBCDIC'.\nCICS{RETURN}.";
+    shows(MF, &[], now, &program(EBCDIC, data, linkage, "", bytes), "EBCDIC\n");
+}
+
+/// A number of `cics.assign` is put with CHARSET"EBCDIC" as by a MOVE: into a binary item as it is, into a zoned
+/// one with the digits X'F0' to X'F9' (HRCDRHCDIR1T; HRLHLHCLANU933). The keys PF22 and CLRPARTN, whose
+/// characters in DFHAID are not ASCII, are refused also then.
+#[test]
+fn charset_ebcdic_assign_numbers_and_keys_hrcdrhcdir1t() {
+    let toml = "[cics]\n[cics.assign]\nTCTUALENG = 4";
+    let binary = program(EBCDIC, "01 H PIC S9(4) COMP.", "", "", "CICS{ASSIGN TCTUALENG(H)}.\nIF H = 4 DISPLAY 'BINARY'.\nCICS{RETURN}.");
+    shows(MF, &[], toml, &binary, "BINARY\n");
+    let display = program(EBCDIC, "01 N PIC 9(4).\n01 X REDEFINES N PIC X(4).", "", "", "CICS{ASSIGN TCTUALENG(N)}.\nIF X = X'F0F0F0F4' DISPLAY 'ZONED'.\nDISPLAY N.\nCICS{RETURN}.");
+    shows(MF, &[], toml, &display, "ZONED\n0004\n");
+    for key in ["PF22", "CLRPARTN"] {
+        let error = Description::parse(&format!("format = 1\n[cics]\naid = '{key}'"), "in.toml", Path::new("")).err().expect("refused").to_string();
+        assert!(error.contains(&format!("not supported: the key {key}, as its character is not in ASCII, and its byte in EBCDIC is not taken either")), "{error}");
+    }
+}
+
+/// LINK and XCTL to a program which only the description tells of run with CHARSET"EBCDIC" (HRCDRHCDIR1T): what it
+/// sets in the COMMAREA is EBCDIC as all data (texts converted, zoned digits X'F0' to X'F9' with the sign of IBM,
+/// packed numbers as they are), control comes back after LINK, and a missing one is PGMIDERR as with ASCII (CICS TS
+/// 5.3 Application Programming Reference SC34-7402-00, LINK and XCTL).
+#[test]
+fn charset_ebcdic_link_and_xctl_to_described_hrcdrhcdir1t() {
+    let data = "01 CA.\n05 CT PIC X(4).\n05 CN PIC S9(3).\n05 CP PIC S9(3) COMP-3.\n01 CX REDEFINES CA PIC X(9).\n01 R PIC S9(8) COMP.";
+    let procedure = "CICS{LINK PROGRAM('ELSEPGM') COMMAREA(CA)}.\nIF CX = X'C1C24040F0F1D2012D' DISPLAY 'LINKED'.\nDISPLAY CT.\n\
+                     CICS{LINK PROGRAM('GONE') RESP(R)}.\nIF R = 27 DISPLAY 'PGMIDERR'.\nCICS{XCTL PROGRAM('OTHER') COMMAREA(CA)}.\nDISPLAY 'not after'.";
+    let toml = "[cics]\n[[calls]]\nprogram = 'ELSEPGM'\n[calls.sets]\nCT = 'AB'\nCN = -12\nCP = -12\n[[calls]]\nprogram = 'GONE'\nmissing = true\n\
+                [[calls]]\nprogram = 'OTHER'\n[calls.sets]\nCT = 'CD'";
+    shows(MF, &[], toml, &program(EBCDIC, data, "", "", procedure), "LINKED\nAB\nPGMIDERR\n");
+}

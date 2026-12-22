@@ -1358,6 +1358,14 @@ Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18 (docs/todo.m
   - Read on amc, ED21 to ED23: HRLHLHDBCS0ZU903 ("DBCS and KANJI class tests are not supported"), HRLHLHPDFC06, HRLHLHPDF809, HRLHLHPDF90C, HRLHLHPDFX14, HRLHLHPDFC0F, HRLHLHPDF60B, 60C and 60D, HRLHLHDRMF01 and HRLHLHDRMF01U901 to U935, GUID-09EFFEEC, GUID-4ED9B3DC (the list of statements, no ATTACH or DETACH in ED21 to ED22U2), BKUIUIWNSYS003F003.
   - Answered 404: HRLHLHDRMF01U901, 902, 905, 910, 925 to 935 in all five; U906 and U907 in ED23; BKUIUIWNSYS003F003 in ED21; GUID-E7356F19 before ED23; GUID-FF194F09 before ED22U2; GUID-9D3EA245 (`$REGION`) in all five; the pictures GUID-501EA7C4, AA225442, AB420206, CEC56D88, 30277FCB, E8D2C1D1, 63DF25DD and 5654E958 in all five; C858519F, 4D853FB7, B06EF9E6, EE1CD0E2, 120E9C49, 1CDEB574 and 279929B9 before ED23.
   - The Cumulative Changes of 12.0 and of 10.0 give no date for: TRAILING of INSPECT, boolean COMPUTE, STOP ITERATOR, the phrases of XML PARSE, ACCEPT FROM ENVIRONMENT (format 6), ALLOCATE, FREE, JSON GENERATE, and CODE-SET, RECORD DELIMITER and the CONTROL clause of the chapter for RM/COBOL.
+- **The English pictures of 2.1 to 2.3 left on amc** (T0103, 2026-12-22). The sites ED21 to ED23 keep pictures of the English build beside the Japanese pages; 63 of them are stored (`reference/README.md`, the two rows of T0103).
+  - Dating rule: a picture which a readable page of that version names (the English 2.1 in `reference/micro-focus/enterprise-developer-2.1-en`, English pages left on the Japanese sites such as GUID-FF194F09 of 2.2 Update 2) dates its syntax. A picture which only the site of a version holds, with no readable page of that version naming it, does not move a level earlier: the later bound stays (PM decision, T0103).
+  - Dated by a readable page: format 3 of PERFORM with KEY and VALUE (GUID-FF194F09 of 2.2 Update 2 names GUID-4FAFD785); TRAILING without SEPARATE (HRLHLHDRMF01U908 of 2.3 names GUID-120E9C49); BINARY(n), COMP-4(n), COMP-5(n) (HRLHLHDRMF01U909 of 2.3 names GUID-19C46888); USAGE BIT in 2.1 (GUID-BA7A2ACD, named by HRLHLHPDF40Q of the English 2.1).
+  - Not in the English 2.1: NOT before >=, <=, EQUALS and EXCEEDS (HRLHLHPDF605IMG and the operator table HRLHLHPDF616IMG to 623IMG); ON EXCEPTION and ON OVERFLOW of CHAIN (HRLHLHPDF812IMG); OF and IS optional in INVOKE (HRLHLHPDF922IMG); DATE-AND-TIME and DAY-AND-TIME (HRLHLHPDF802IMG).
+  - Only on the sites (so not used to date earlier): GUID-2C833D31 first on ED22U1; the READ pictures HRLHLHPDFB06IMG, B09, B10 drawn again on ED22U2; HRLHLHPDFC11IMG, C14, GUID-924AD690, CAD90412, C7FFE7AA, HRLHLHPDF804IMG to 822IMG with the bytes of 4.0 on ED23.
+  - Answered 404: GUID-4FAFD785 on ED21, ED22, ED22U1, ED30; GUID-FF194F09 on ED21 to ED22U1; GUID-70A5E06D on ED23; HRLHLHPDF810IMG-low.png on ED21 to ED23; GUID-53ED6D97, 0A73140E, 2A637728 and 5A2A8882 (`.png`) on ED21 to ED23; GUID-C343BC7C and GUID-B06EF9E6 on ED21 and ED22U2; HRLHLHDRMF04IMG on ED23; ED30/html/* (3.0 is under ED30/Eclipse).
+  - Wayback Machine: no capture of GUID-70A5E06D (availability API) or HRLHLHPDF810IMG (CDX empty), 2026-12-22.
+  - The Cumulative Changes from NX to VC for VS 10.0 give no date for KEY and VALUE in PERFORM, DATE-AND-TIME, POSITION, EQUALS, ADDRESS OF in SET, or RECORD DELIMITER of line sequential files.
 
 <a id="cics-five-options-of-enterprise-developer"></a>
 
@@ -1992,6 +2000,7 @@ Checked on 2026-12-22 (ledger T0169). No manual tells in which area the compiler
 - **GnuCOBOL, measured** (cobc 3.2, MSYS2 build, `-std=default`, `mf` and `ibm`, EUC-JP, テ = X'A5C6'):
   - X'A5' in column 72 and X'C6' in 73, after `DISPLAY 'C'`: "'?' is not defined", nothing compiled.
   - The same inside a literal whose quote follows: "continuation character expected".
+  - The same inside a literal which goes on in a continuation line: compiled, the literal keeps X'A5' alone (output `a5 59 5a` before `YZ`); in Shift_JIS, あ = X'82A0' in columns 72 and 73, the same with X'82' (measured 2026-12-22, ledger T0177).
   - X'A5' in column 6 and X'C6' in 7: "invalid indicator '?' at column 7".
   - The same character at 72 and 73 of a comment line (`*` in column 7): compiled and run.
   - Variable format (`-fformat=variable`): three EUC katakana of half width (six bytes) and `*` make a comment line; in Shift_JIS (three bytes) the line is program text.
@@ -2138,8 +2147,62 @@ The page of 2022 lists STRING_SPLIT, LTRIM, RTRIM and TRIM among what is new, bu
 
 ## Micro Focus: the column of ++INCLUDE
 
-**Searched on 2026-12-22.** The Language References put `++INCLUDE` in column 8; the pages of the directive `PANVALET` put it in area A or B. Cobaltite takes column 8, the syntax rule of the statement, and does not include `++INCLUDE` in another column of a comment line. Conclusion: [compatibility.md](compatibility.md), `LIBRARIAN` and `PANVALET`.
+**Searched on 2026-12-22.** The Language References put `++INCLUDE` in column 8; the pages of the directive `PANVALET` put it in area A or B. Cobaltite takes column 8, the syntax rule of the statement, and refuses `++INCLUDE` in another column, of a comment line or first on a line of program text. Conclusion: [compatibility.md](compatibility.md), `LIBRARIAN` and `PANVALET`.
 
 - Column 8, "must be in upper case": The ++INCLUDE Statement, HRLHLHCOMP0I of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese); `lrcomp` of Object COBOL 4.1, Net Express 3.0 and 4.0, and Mainframe Express 2.5 SP1.
 - Area A or B: PANVALET, HRCDRHCDIR93 of Visual COBOL 11.0 (Japanese); `cyadir` of Object COBOL 4.1.
-- No page of these versions, nor of Server Express 5.1 or Net Express 5.1 in `reference/micro-focus/`, takes one side against the other; no later English page of PANVALET is in `reference/` (the toc of Visual COBOL 12.0 lists it as J4cMXaAKOg3eOwXUuYa1dg, not downloaded).
+- Visual COBOL 12.0 (English), the latest, keeps the conflict: The ++INCLUDE Statement, HETE0En8QamYlmViTKEfDA, "must begin in column 8"; PANVALET, J4cMXaAKOg3eOwXUuYa1dg, "starting in Area A or Area B". Server Express 4.0 SP2 (Japanese) splits the same way: `classic/lrcomp.htm` 18.4.2 column 8, `cyadir.htm` PANVALET area A or B.
+- `-INC` is the same on both kinds of page: column 1 (E9Gub0QV2IfurLXDqffFSw; LIBRARIAN, aDdDKFRpe93Kz7gBpzY9Rg). PANVALET-INCLUDES-IN-COMMENTS (V0IyTIgAqQoj6LDYUYb8ZQ) names no column.
+- No page of any version in `reference/micro-focus/` takes one side against the other. The "Area A or Area B" wording is only on the PANVALET directive pages (Object COBOL 4.1, Server Express 1.0 to 2.2 SP1, Visual COBOL 12.0), never in a Language Reference. So `++INCLUDE` in another column, of a comment line or first on a line of program text, is refused with both page IDs.
+- With `PANVALET"1"`, which ignores the statement "that is, no error message is generated" (J4cMXaAKOg3eOwXUuYa1dg), a comment line in another column stays silent, as either reading ends as nothing; in program text it is still refused, as the parse stops at it.
+- Free format: neither page says where `++INCLUDE` stands there (column 8 and area A or B are terms of fixed format), so it is refused in free format in any column.
+- Searched without a result (2026-12-22): the Enterprise Developer 12.0 pages "About Panvalet" and "About Librarian" (Mainframe Access installation, no column rule); the Wayback Machine, whose CDX API and capture of the Visual COBOL 6.0 page HRCDRHCDIR93 answered 503.
+
+**TRUNCINC only before the first line.** `TRUNCINC` is "$SET: Initial", and Cobaltite refuses it, and `NOTRUNCINC`, in a later `$SET`.
+
+- Visual COBOL 12.0, TRUNCINC, BRiMJM_KwBhc0QKOTiep9A: "$SET: Initial", a value from 8 to 255, default `TRUNCINC"10"`.
+- Visual COBOL 12.0, Key to Compiler Directives, lEF4ca4sYyeWktZC6C4gow: "Initial" means "only allowed on a $SET statement before the first line of COBOL code".
+- Visual COBOL 11.0 (Japanese), HRCDRHCDIRCC: "$SET： 最初の行", the translation of Initial. Server Express 4.0 SP2 has no TRUNCINC (`TRUNCCOPY` covered the names of `++INCLUDE` there).
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus: COMMAND-LINE-LINKAGE with CHARSET"EBCDIC"
+
+**Searched on 2026-12-22.** No page tells whether the command line which `COMMAND-LINE-LINKAGE` gives the main program is converted to EBCDIC with `CHARSET"EBCDIC"`. Cobaltite refuses that before the program starts, in `run` and compiled programs; without a parameter the program runs. Conclusion: [compatibility.md](compatibility.md), `CHARSET"EBCDIC"`.
+
+- COMMAND-LINE-LINKAGE, GUID-5C6BEF2F of Visual COBOL 11.0 (Japanese): the parameter (a length and the text), nothing on EBCDIC or CHARSET.
+- The tunable `command_line_linkage`, HRRTRHRTCF05 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 5.0 to 11.0 (Japanese, all in `reference/micro-focus/`): nothing on EBCDIC.
+- CHARSET, HRCDRHCDIR1T of Visual COBOL 11.0: only that library routines which take or give alphanumeric data do not work with EBCDIC, as that data has to be ASCII; nothing on the command line.
+- 8.11 of the Programmer's Guide to Writing Programs of Server Express 2.0 (`prnals`): converted for DISPLAY, ACCEPT and names given to the system; the command line is not named.
+- `ACCEPT … FROM COMMAND-LINE` is refused with `CHARSET"EBCDIC"` too (an extension of `ACCEPT`, which 8.11.2 says is not supported with EBCDIC data).
+
+<a id="variable-format-column-250"></a>
+
+## The end of a line of variable format; IBM literals with multibyte characters
+
+Researched on 2026-12-22 (ledger T0177). The program text of variable format ends at column 250, counted in bytes as the other columns ([utf8-source-columns](#utf8-source-columns)). GnuCOBOL ignores the text after it; Micro Focus gives only the limit, so text after it is refused there; IBM has no variable format. Separately, IBM lets no literal with multibyte characters be continued.
+
+- **Micro Focus: the limit, nothing more.**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters" (Enterprise Developer 2.1, `HRLHLHINTR01U999`; the same in the Japanese copies of Enterprise Developer 2.1 to 11.0; Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`, 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`).
+  - No page found tells what the compiler does with text after column 250: cut, error or read on.
+- **IBM: no variable format.** Its reference format is fixed (area B to column 72) or extended (area B to column 252), chosen by `SRCFORMAT` (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45). Cobaltite's VARIABLE is the format of Micro Focus; the extended format is not supported, so text after column 250 is refused in the dialect IBM.
+- **IBM: continued literals.** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters", while literals in hexadecimal notation may be (SC28-3117-01, p. 48; national literals also p. 35). Enterprise COBOL 6.4 says the same of DBCS characters (SC27-8713-03, p. 58).
+- **Micro Focus: continued DBCS literals.** An N literal "can not be split over two lines" (`HRLHLHDBCS01S012`), a DBCS literal "cannot be continued across lines" (`HRLHLHDBCS01S013`; Enterprise Developer 2.1; Japanese pages of Visual COBOL 3.0 to 11.0 the same: 「N 定数を複数行にわたって続けることはできない」, 「複数行にわたって DBCS 定数を記述することはできない」). A mixed literal may be continued: "A mixed literal cannot be continued across lines. This restriction has been removed" (`HRLHLHDBCS01S015`). Refused accordingly; a blank line between does not end a literal (IBM: "A blank line can be anywhere in a program", SC28-3117-01, p. 51).
+- **GnuCOBOL, measured** (cobc 3.2.0, MSYS2 ucrt64; `-fformat=variable`; sources in UTF-8 unless noted):
+
+| Case | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'` and `'B'` in columns 248 to 250 (a line of 250 bytes) | shows `AB` |
+| the same with `'B'` in columns 251 to 253 | shows `A`: ignored; the same with `-std=mf` and `-std=ibm` |
+| `'B'` in columns 249 to 251 | "continuation character expected": the literal ends open at 250 |
+| `X` in column 250 | "'X' cannot be used here": column 250 is program text |
+| あ in bytes 250 to 252 | "... is not defined" for the byte X'E3': the first byte stays |
+| a literal to column 249, é in bytes 250 and 251, continued with `'YZ'` | compiles; output ends `c3 59 5a` (also `-std=mf`, `ibm`) |
+| the same in Shift_JIS with あ (X'82A0') | compiles; output ends `82 59 5a` |
+| a comment line (`*` in column 7) with text after column 250 | compiles |
+
+- **Decision**: GC ignores the text after column 250, as cobc does; MF, IBM and the other dialects refuse non-blank text there in lines which are not comment lines; a character across column 250 is refused for all, for GC because cobc keeps broken bytes. Pro\*COBOL keeps its own message (IRECLEN). In the dialect IBM a continuation line which goes on with a literal holding a character of more than one byte in the encoding is refused.
+- **Searched without a result** (2026-12-22):
+  - Local `reference/micro-focus/` (Enterprise Developer 2.1 to 12.0, Visual COBOL 2.0 to 12.0, English and Japanese): "250 single-byte", 「最長 250」: only `HRLHLHINTR01U999` and `HRLHLHINTR01U008`; "too long", "exceed": only messages of COBSQL (CSQL-F-046, command line), OpenESQL (COBDB0101, COBDB0119) and a sample program, none on source lines.
+- **Tests**: `variable_format_ends_at_column_250`, `ibm_literals_with_multibyte_characters_are_not_continued`, `characters_of_unknown_bytes_in_variable_format`, `utf8_characters_across_an_area_are_refused` (apps/cobaltite-cli/tests/input.rs).
+

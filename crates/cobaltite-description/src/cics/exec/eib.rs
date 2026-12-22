@@ -21,9 +21,13 @@ pub fn field<'e>(eib: &'e mut [u8], name: &str) -> &'e mut [u8] {
     &mut eib[address..address + size]
 }
 
+/// Puts a text, which is ASCII, into a field of the EIB in the characters of the program: EBCDIC with
+/// CHARSET"EBCDIC", as on CICS TS (EIB fields, CICS TS 5.3 Application Programming Reference SC34-7402-00,
+/// Appendix A) and in an Enterprise Server region in EBCDIC (HCOMCMJCLOS027 of Enterprise Developer 11.0).
 pub fn put_text(eib: &mut [u8], name: &str, text: &[u8]) {
+    let text = cobaltite_runtime::charset::from_ascii_bytes(text);
     let field = field(eib, name);
-    field.fill(b' ');
+    field.fill(cobaltite_runtime::charset::local(b' '));
     let n = text.len().min(field.len());
     field[..n].copy_from_slice(&text[..n]);
 }
@@ -70,6 +74,25 @@ pub fn first(eib: &mut [u8], cics: &Cics, now: Option<&Now>) -> Vec<&'static str
         None => unknown.extend(["EIBDATE", "EIBTIME"]),
     }
     unknown
+}
+
+/// Fails with CHARSET"EBCDIC" where the description of the input gives what the first task starts with
+/// in characters which are not converted here: `cics.commarea` (its value and its items are given as for
+/// ASCII), and a transaction or terminal which is not ASCII. The names of the EIB are converted by
+/// [`put_text`].
+pub fn in_ebcdic(cics: &Cics) -> Result<(), Problem> {
+    if !cobaltite_runtime::charset::ebcdic() {
+        return Ok(());
+    }
+    if cics.commarea.is_some() {
+        return wrong("not supported: `cics.commarea` with CHARSET\"EBCDIC\", as what the description of the input gives for DFHCOMMAREA is not converted to EBCDIC here");
+    }
+    for (key, text) in [("cics.transaction", &cics.transaction), ("cics.terminal", &cics.terminal)] {
+        if text.as_ref().is_some_and(|t| !t.is_ascii()) {
+            return wrong(format!("not supported: `{key}` with characters other than ASCII with CHARSET\"EBCDIC\", as only ASCII is converted to EBCDIC here"));
+        }
+    }
+    Ok(())
 }
 
 /// Fails if program `name` uses a field of the EIB which is not known. `is_started`: in a task

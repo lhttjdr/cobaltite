@@ -395,7 +395,16 @@ What is done (tests in `crates/cobaltite-rules/tests/cobsql.rs` and `crates/coba
 - Options that do nothing here, as they only change listings, messages, debug files or the build: CSTART, DEBUGFILE, DISPLAY, HSFTRACE (SMFTRACE), KEEPCBL, SQLBGP, SQLDEBUG, STOPCHK, TRACE, VERBOSE, and BELL, BRIEF, CONFIRM, LIST, WARNING. Refused: XAID (Enterprise Server), NO forms that the pages do not have, LIST and WARNING with `=` (ysj1742952534248 shows none), and anything else. MAKESYN and KEEPCOMP are kept for the conversion to COMP-5. Test `cobsql_options_which_do_nothing`.
 - CSTOP and CSP are refused: no test yet shows that every way of running a program (Rust with ODPI-C, Java with JDBC, the description) rolls back when it ends abnormally (kzt1742952534548). Test `cobsql_cstop`.
 - `==` (as in `csqlt==ora`) is refused: the pages show it only in `cob` command lines on UNIX.
-- A program with the directive is refused, with or without `--sql oracle`, until the directive itself chooses Pro\*COBOL before the source is parsed, its options reach Pro\*COBOL, and COMP items are converted as COBSQL converts them. Test `cobsql_programs_are_refused_yet`, in fixed and free format.
+- The directive chooses Pro\*COBOL before the source is parsed, as `--sql oracle` does, in the CLI and in projects (`Project::settings_for`, which the LSP and the desktop application use too). Its options between END-C and ENDP become the lowest level of the options for Pro\*COBOL (qfm1742952511753). Tests `cobsql_pre_scan_of_the_start`, `cobsql_chosen_before_parsing`, `cobsql_options_named_twice`, `cobsql_pre_scan_bytes_and_formats`, `cobsql_with_nopreprocess` (rules), `cobsql_chooses_pro_cobol`, `cobsql_conflicts`, `cobsql_in_free_format_by_directives` (project), `cobsql_chooses_pro_cobol` (CLI `tests/input.rs`).
+  - Where it is looked for: the directives from outside the source first (`--directives`, `cobol.dir`, `directives` of a project), then the `$SET` lines at the start of the source, as the compiler takes them (GUID-BC811861 of Visual COBOL 8.0). SOURCEFORMAT of the outside directives tells how the first lines are read, and a `$SET` with SOURCEFORMAT how the next ones are; SOURCEFORMAT in a literal counts for nothing. The `$` is in column 7 in fixed and variable format (HHBUCHCOMP08 of Visual COBOL 11.0); in free format only column 1 counts. Columns are bytes, as Micro Focus counts them, so in fixed format the text ends at byte 72.
+  - Where the look ends: at the first line that is not blank, a comment, `$SET` or `$DISPLAY`. So a `$SET` in the program, in a copybook, or after `$IF` or `>>` does not choose Pro\*COBOL; such a program is refused where its directives are checked.
+  - Refused: `--sql` of another precompiler, `none` too; `sql` of another precompiler than `none` in a project, as `none` is the default there, which a proposed `cobaltite.toml` writes too. An option for Pro\*COBOL named both between END-C and ENDP and in `--precompiler-option` or `precompiler-options`, as no page tells which counts (DEFINE may be in both, as each adds a symbol, Pro\*COBOL 26ai, 14-14). NOPREPROCESS with the directive, before or after it: it cannot be in `$SET` ("$SET: No (with NOPREPROCESS)", HRCDRHCDIR56 of Visual COBOL 11.0, and cyadir of Server Express 2.0), and no page tells what it does with PREPROCESS(cobsql) from outside the source. In the CLI, sources of which some have the directive and some do not, or which pass other options, as the precompiler is chosen once for all sources given (a project chooses it for each file).
+  - A project gives such a file settings with the reason in `refused`; reading the file with them fails with it, in the CLI, the LSP and the desktop application alike (`cobaltite_backend::session::options`).
+- A program with the directive is still refused, with or without `--sql oracle`, until COMP items are converted as COBSQL converts them and the programs which COBSQL does not take are refused. Test `cobsql_programs_are_refused_yet`, in fixed and free format.
+- Where the directives of the parsed source are checked, PREPROCESS(cobsql) gets its own reason, in place of the general one, when the look before parsing did not find it: in a copybook, after `$IF` or `>>`, after the first line of the program, or with its `$` elsewhere than in column 7, where "the $ character must be in column 7" (HHBUCHCOMP08 of Visual COBOL 11.0; in free format only column 1 is taken; inside the program it is already refused as a directive allowed only before it, HRCDRHCDIR56). It is refused too where Pro\*COBOL was not chosen. As a check, the directive as the parsed source gives it must be the one read before parsing; both use one rule for the column of the `$` (`cobsql::dollar_column`). COBSQL is set on the first line of the program or outside it (vpw1742952351254). Tests `cobsql_found_late` (interp) and `cobsql_chooses_pro_cobol` (CLI, the copybook).
+- Nested programs, classes and methods with the directive are refused: COBSQL does not take object-oriented or nested programs (COBSQL (Known Issues), qzy1742952329320; pda1742952467598). Test `cobsql_refused_programs`.
+- Refused with the directive, each with its page (`crates/cobaltite-semantics/src/cobsql.rs`, test `cobsql_refused_items_and_lines`): the format FREE (CSQL-F-047, zak1742952538582); outside copybooks, what Pro\*COBOL 8 and later reject: pointer items, level-88 items, external-form items, the Local-Storage and Thread-Local-Storage Sections (usv1742952511467; only the copybooks of COPY are exempt, as Pro\*COBOL opens the files of EXEC SQL INCLUDE, test `cobsql_items_in_copybooks` of the CLI); in the Data Division, comments starting with `*>` and SQL statements without a period (wsr1742952511382); an embedded SQL statement with text in columns 73-80 and no period, as Pro\*COBOL then comments out the next line (CSQL-W-040, qzy1742952329320). Pro\*COBOL alone ignores columns 73-80 ("columns 73 through 80 are ignored", Pro\*COBOL Programmer's Guide 8.0.5, 3-2), so this last rule holds only with COBSQL. A `cobsql.dir` in the folders of the directives (the current one, then that of the COBOL system) is refused, as it is not read here (vpw1742952351254, test `cobsql_dir`).
+- A wrong value of the last COBSQLTYPE gives the remark of CSQL-I-003 (xqe1742952536056) as lint rule `SQL007` (`lint.sql.cobsql-type`, [lint.md](lint.md)); ORA and ORA8 get it too, as the page of COBSQLTYPE (pbg1742952534367) does not list them. Test `cobsql_wrong_type_remark`.
 
 What the manuals say (Visual COBOL 12.0 for Visual Studio, in English, unless another is named):
 
@@ -662,6 +671,8 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | --- | --- |
 | Fixed, free, variable, TANDEM format | ✔ |
 | Columns of fixed and variable format in an encoding of more than one byte a character | ◐ bytes of `--encoding`, UTF-8 included, for MF, IBM, GC and Pro\*COBOL, also in copybooks; the columns of Koopa elsewhere. UTF-8: IBM ◐, as Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353) and the direct evidence, a column as a byte position (SC28-3117-01, p. 648), is from COBOL for Linux on x86 1.2, which is not a version of the dialect; GC ✔ (cobc 3.2, measured), MF ◐, as its pages say it only of free format (256 bytes of UTF8, `qEqyn_rdUHZxTI1S~ofKyA`) and of a column in general (glossary); Pro\*COBOL from 11.1 refuses UTF-8 which is not ASCII. Not executed: a character across the end of an area, one whose bytes are not known, and UTF-16 where the columns are bytes ([input.md](input.md#the-encoding-of-the-source)) |
+| End of the program text of variable format | ◐ column 250, in bytes. GC ✔: text after it ignored (cobc 3.2, measured); MF ◐: text after it refused, as its pages give only the limit, "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999, `OBGYGeKWSP4ZyaeXvNcpBQ`); IBM: refused, as its extended source format (area B to column 252, SC28-3117-01, p. 45) is not supported, and so is `SRCFORMAT` in a `PROCESS` or `CBL` statement (SC28-3118-01, p. 284); other dialects refused. A character across column 250 is not executed ([input.md](input.md#the-encoding-of-the-source)) |
+| Continuation of a literal with multibyte characters | IBM ✔ refused, also a DBCS literal (SC28-3117-01, p. 48; of DBCS characters, SC27-8713-03, p. 58); MF ✔ continues a mixed literal (HRLHLHDBCS01S015, "This restriction has been removed") and refuses an N or G literal (HRLHLHDBCS01S012, HRLHLHDBCS01S013); GC continues all ([input.md](input.md#the-encoding-of-the-source)) |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler ²³ |
@@ -1090,7 +1101,7 @@ keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`. If two `SORT`s
 the same work file, and only the second one has a `COLLATING SEQUENCE`, cobc uses that for both.
 
 A literal which goes on on the next line has all spaces up to column 72, also if the file does not
-have them because an editor has removed them. In the format VARIABLE it is column 250, as with cobc 3.2.
+have them because an editor has removed them. In the format VARIABLE it is column 250, as with cobc 3.2; text after it is no program text, which GC ignores and the other dialects refuse ([input.md](input.md#the-encoding-of-the-source)).
 `REPLACING` and `REPLACE` find the words of debugging lines as if the `D` were not there, by the manual of
 IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. `cobaltite run`
 and `java` execute them if the program is `WITH DEBUGGING MODE`. With cobc that clause is also for all
@@ -1612,25 +1623,44 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - An elementary item moved to a numeric or edited item is converted, which uses all of it.
   - `WRITE ... FROM`, `REWRITE ... FROM` and `INITIALIZE` move the same way ("FROM phrase", pp. 304,
     432 and 473; "INITIALIZE statement", p. 352), in Java too: the record gets the marks before the part
-    which is written is checked. `RELEASE` forgets them.
+    which is written is checked.
+  - `RELEASE ... FROM` is a `MOVE` and then the `RELEASE` ("RELEASE statement", p. 430). As a program
+    with `SORT` carries no marks, that `MOVE` uses its sending item. `RELEASE` changes nothing else in
+    storage, so the marks stay after it.
   - Java follows this in these statements only; in others the sending item is checked as used.
 - That can only be told while all which changes the memory is seen. `ACCEPT` puts its value into the
   whole of its item, so it forgets only the marks of that item.
   - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`
     only some characters, and what `UNSTRING` changes is not followed either. So all that these use is
-    checked, their receiving items too, and then all marks are forgotten, as at `CALL` and the like.
+    checked, their receiving items too, and then all marks are forgotten, as at `INVOKE`, `EXEC CICS`
+    and the like.
   - A program with such a statement does not carry marks with `MOVE`: there a `MOVE` of undefined bytes
     is the error, as the use of undefined bytes stays refused.
   - Nor are marks carried into storage which other programs use: `LINKAGE`, `EXTERNAL` and `GLOBAL`
     items. A `MOVE` of undefined bytes to them is the error.
   - Nor does a program carry marks which can go back to the program which called it (`USING`, or a
     `GOBACK`, `EXIT PROGRAM` or end of its procedure division which can be reached), unless it is the
-    first program of the run. A `CALL` in its caller forgets all marks, also those of its own
-    `WORKING-STORAGE`, which keeps its contents until the next call; so there a `MOVE` of undefined
-    bytes is the error.
+    first program of the run. Its own `WORKING-STORAGE` keeps its contents until the next call, and
+    marks carried there would have to be kept across the calls; this is not done, so there a `MOVE` of
+    undefined bytes is the error.
     - In Java the first program of the run is the one whose class gets `main`, which no other
       program calls; it need not be the first source (`ksub.cbl kmain.cbl` starts with `KMAIN`).
       Every program which others call is never the first.
+- A statement which is not followed and does not tell what it changes forgets only the marks of its
+  program's own storage, which only that program marks. So `STRING` in a program called leaves the
+  undefined bytes of its caller's record undefined.
+- A `CALL` uses its arguments, and passing undefined bytes is the error, at the `CALL`.
+  - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
+    program", and `BY CONTENT` the program called gets its value ("CALL statement", pp. 320 and 321).
+    No program called checks what its `LINKAGE` items have, so it cannot carry the marks.
+  - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
+    forgotten: the rest of a record which was passed in part stays undefined.
+  - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a
+    statement takes, stay too, though another program can change it: a later use of its undefined
+    bytes is refused rather than let through.
+  - A program with a `CALL` still carries no marks with `MOVE`.
+  - What the program called puts after the end of its argument, into the rest of the record, keeps the
+    marks: a later use of those bytes is refused.
 - What `ACCEPT ... FROM ENVIRONMENT` of Micro Focus leaves undefined is not carried either:
   HRLHLHPDF801 says only that the item is undefined, so a `MOVE` of it is the error.
 - Only the program's own items in the record area, and the items to which a `MOVE` carries its bytes, are
@@ -3513,9 +3543,9 @@ Directives which find sources and copybooks, which give warnings, or which are f
   - with `"2"`, the default level, the file is included; with `"1"` the statement is ignored, without a message, in any case;
   - one whose file is not included makes `check` and `run` refuse the program, as a `COPY` without its copybook: without its directive (Micro Focus does not recognise it and gives an error, HRCDRHCDIR8W, 93), a file not found, a keyword not in upper case, no name, an inclusion of itself, and the cases below;
   - the name is the word after the keyword; the rest of the line is a comment;
-  - `TRUNCINC` cuts the names of `++INCLUDE`, by default to 10 characters; a value outside 8 to 255 is refused (HRCDRHCDIRCC); a longer name with an extension is not included, as the page does not tell whether the extension is cut;
+  - `TRUNCINC` cuts the names of `++INCLUDE`, by default to 10 characters; a value outside 8 to 255 is refused (HRCDRHCDIRCC); it may only be set before the first line of COBOL code ("$SET: Initial", BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0, lEF4ca4sYyeWktZC6C4gow), so a later `$SET TRUNCINC` or `NOTRUNCINC` is refused; a longer name with an extension is not included, as the page does not tell whether the extension is cut;
   - with `INC-FORMAT"PC"`, the default, a period in the name gives the extension and `COPYEXT` is not tried; with `INC-FORMAT"MAINFRAME"` no file is included, as its page does not tell which file a superset.subset name is (GUID-EDF17D22);
-  - `++INCLUDE` is taken in column 8, as the Language References have it (HRLHLHCOMP0I); the pages of `PANVALET` say area A or B (HRCDRHCDIR93), so `++INCLUDE` in another column of a comment line is not included (see [evidence.md](evidence.md#micro-focus-include-column)); elsewhere it is no directive;
+  - `++INCLUDE` is taken in column 8, as the Language References have it (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0); the pages of `PANVALET` say area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of 12.0), so `++INCLUDE` in another column, of a comment line or first on a line of program text, is not included and the message names both pages; with `PANVALET"1"` a comment line stays silent; in free format, of which the pages say nothing, it is refused in any column (see [evidence.md](evidence.md#micro-focus-include-column)); elsewhere it is no directive;
   - with `PANVALET-INCLUDES-IN-COMMENTS`, the default, `++INCLUDE` from column 8 of a comment line is done too (GUID-5E14B067);
   - `PANVALET` with `LIBRARIAN` gives the warning that the program is not compatible with the mainframe (HRCDRHCDIR93).
 - `PREPROCESS(BASIS)` is refused, and so are `BASIS`, `INSERT` and `DELETE` in the source: the BASIS mechanism edits another source file by the sequence numbers of its lines (HRLHLHCOMP0C to 0F), which is not done here. Strict mode takes their syntax with the directive; the mechanism is for fixed format only (HRLHLHCOMP0C), which strict mode does not check.
@@ -3674,6 +3704,12 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `DISPLAY` and `STOP` with a literal convert what they show to ASCII, `ACCEPT` converts what it gets to EBCDIC,
     also for a number. The name of a program in an item is converted for `CALL`, `CANCEL` and `SET … TO ENTRY`; a
     literal is the name itself.
+  - What the description of the input gives programs is EBCDIC, as all data, in `run` and in compiled programs alike:
+    - `parm`, `parameters` and what a program which is not there sets by `calls`: texts are converted, also into
+      groups and edited items, and `rest = "spaces"` is `X"40"`;
+    - numbers are put as by a `MOVE`: zoned digits `X"F0"` to `X"F9"` with the sign of IBM, packed and binary numbers
+      as they are; `{ hex = … }` gives the bytes themselves;
+    - a text with characters beyond ASCII is refused before the first program starts, as for literals.
   - Records of line sequential files, of files written with `ADVANCING` and of printers are ASCII on disk: they are
     converted after `READ` and before `WRITE`, `REWRITE` and the lines of reports (8.11.1). So spaces at the end are
     left out, tabs become spaces and a NUL comes before a control character as for ASCII records: `X"05"` is written
@@ -3699,10 +3735,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `CURRENT-DATE`; `ORD`, `CHAR`, `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` take the bytes themselves, in the order of
     EBCDIC (`ORD("A")` is 194), and so do `HEX-OF` and `BIT-OF`, and what `HEX-TO-CHAR` and `BIT-TO-CHAR` give. The
     currency sign of `NUMVAL-C` is that of the program, in EBCDIC as a literal.
-  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`),
+  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`), `COMMAND-LINE-LINKAGE` where the program gets the command line (no manual tells whether it is converted; see [evidence](evidence.md#micro-focus-command-line-linkage-with-charsetebcdic)),
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
-    data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
-    debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
+    data), the screen, the communication module, `EXEC SQL`, the commands of `EXEC CICS` which read the description
+    of the input or write to the output, `EXEC DLI`, XML and JSON, objects and debugging. The other commands of
+    `EXEC CICS` run in EBCDIC, with the EIB ([CICS](cics.md#charsetebcdic)). Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
@@ -4207,7 +4244,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - A program which another calls is as without it, as the directive page says it is only for the top program
     of the run unit.
   - In Java a program with parameters is not run first, so the translation refuses it there.
-  - The page shows the parameter only by its example: it does not say whether the name of the program is in the text, nor how the arguments are separated, which are taken from `ACCEPT ... FROM COMMAND-LINE`. The page of `command_line_linkage` (HRRTRHRTCF05) is not among the manuals here and could not be fetched (2026-12-17).
+  - The page shows the parameter only by its example: it does not say whether the name of the program is in the text, nor how the arguments are separated, which are taken from `ACCEPT ... FROM COMMAND-LINE`. The page of `command_line_linkage` (HRRTRHRTCF05, in Japanese for Visual COBOL 3.0 to 11.0 and Enterprise Developer 5.0 to 11.0 in `reference/micro-focus/`) shows the same structure and says only that the text is the arguments which are passed; it answers neither question either.
 - The directives of Micro Focus for .NET and JVM code (HRCDRHCDIR01 of Visual COBOL 11.0) are left out, as Cobaltite does not produce such code. All the others have a rule here, or are accepted, refused or without effect by the lists of [options.rs](../crates/cobaltite-rules/src/options.rs).
 - `DECLARE"1"` of Micro Focus (GUID-7A717371; GUID-E7356F19 for the `DECLARE` statement): the items of `DECLARE`
   are in the LOCAL-STORAGE SECTION and keep what they have from one entry into their section or paragraph to the
@@ -4922,7 +4959,7 @@ the interpreter.
 | `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
 | `OPEN`, `FETCH`, `EXECUTE` with a descriptor | ◐ for the `SQLDA` of Db2 with pointers, with the `SQLTYPE` 448, 452, 456, 480, 484, 492, 496, 500 and 504; host-variable arrays for a rowset of `FETCH` and for `EXECUTE` with `FOR n ROWS`. Compiled programs refuse 480 of IBM, which is hexadecimal |
 | Result sets of procedures | ✘ |
-| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS. Commands for files and queues with `SYSID` of a remote system of the description are shipped to its files and queues; `START` there is only written; `LINK` and `CANCEL` there are refused ([function shipping](cics.md#function-shipping)). Containers take code pages by IANA name or CCSID and `CONVERTST(NOCONVERT)`; data whose CCSID would change is refused, except between the UTF-16 CCSIDs 1200, 1201 and 1202 ([conversion of containers](cics.md#conversion-of-containers)) |
+| `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS. Commands for files and queues with `SYSID` of a remote system of the description are shipped to its files and queues; `START` there is only written; `LINK` and `CANCEL` there are refused ([function shipping](cics.md#function-shipping)). Containers take code pages by IANA name or CCSID and `CONVERTST(NOCONVERT)`; data whose CCSID would change is refused, except between the UTF-16 CCSIDs 1200, 1201 and 1202 ([conversion of containers](cics.md#conversion-of-containers)). With `CHARSET"EBCDIC"` only the commands whose characters are names and texts which CICS sets run, with the EIB in EBCDIC, and `LINK` and `XCTL` to programs which only the description tells of, whose values are put converted to EBCDIC; the rest is refused ([CHARSET"EBCDIC"](cics.md#charsetebcdic)) |
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
@@ -5056,7 +5093,7 @@ position.
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED`, `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER`, `SET … TO ENTRY` | ✔ as the interpreter has them, with its addresses |
 | `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input` |
-| `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run`; function shipping and the code pages of containers as with `run` |
+| `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run`; function shipping and the code pages of containers as with `run`. With `CHARSET"EBCDIC"` only the commands whose characters are names and texts which CICS sets run, with the EIB in EBCDIC, and `LINK` and `XCTL` to programs which only the description tells of, whose values are put converted to EBCDIC; the rest is refused ([CHARSET"EBCDIC"](cics.md#charsetebcdic)) |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
 | Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, CharacterArray, ByteArray, the collections and the classes of intrinsic data, class extensions, the `PROCEDURE DIVISION` of a class and `WITH DATA`, and SortedCollection, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime calls, as `run` has them; refused when it is executed: an item which is not an object reference after `RETURNING` of "invoke" of a Callback or an entryCallback. For IBM ✘ |

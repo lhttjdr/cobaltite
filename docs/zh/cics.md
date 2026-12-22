@@ -248,6 +248,28 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里只
 - `RESP2` 是 API 参考中为该条件给出的值。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC。所以文件按这种顺序排列，`DFHAID` 的键与 3270 上是相同的字符，但字节不同。`PF22` 和 `CLRPARTN` 在 ASCII 中没有对应字节。
 - 内置的拷贝簿没有 `DFHBMSCA` 的值。使用其中某个值的程序需要 IBM 的拷贝簿。
+- `--dialect ibm` 也以 ASCII 运行：只有 Micro Focus 的 `CHARSET"EBCDIC"` 使数据成为 EBCDIC（见下）。
+
+#### `CHARSET"EBCDIC"`
+
+在 `CHARSET"EBCDIC"`（`DIALECT"ENTCOBOL"` 和其他大型机方言会设定它）下，EXEC CICS 的一部分像在 CICS TS 上一样以 EBCDIC 运行：其字符只是名字和 CICS 设定的文本的那些命令。其余的在程序运行前被拒绝，因为它从输入描述读取或写到输出的内容不做转换。
+
+- 依据：
+  - CICS TS 以 EBCDIC 运行；EIBDATE 和 EIBTIME 是 `PIC S9(7) COMP-3`，EIBCALEN 是 `PIC S9(4) COMP`（EIB fields，CICS TS 5.3 Application Programming Reference SC34-7402-00，附录 A）。
+  - Enterprise Server 的区域在 `MF_CHARSET=E` 下以 EBCDIC 运行，其程序需要相同的 `CHARSET`（Enterprise Developer 11.0 的 HCOMCMJCLOS027）。`CHARSET"EBCDIC"` 使数据和字面量成为 EBCDIC（HRCDRHCDIR1T）。
+- 执行的命令：`ABEND`、`ADDRESS`（不带 `TCTUA`）、`ASKTIME`、`ASSIGN`、`DELAY`、`DEQ`、`ENQ`、`FORMATTIME`、`FREEMAIN`、`GETMAIN`、`HANDLE ABEND`、`HANDLE AID`、`HANDLE CONDITION`、`IGNORE CONDITION`、`LINK`、`POP HANDLE`、`PUSH HANDLE`、`RETURN`、`SYNCPOINT` 和 `XCTL`。
+  - EIBTRNID、EIBTRMID、EIBRSRCE、EIBDS 和 EIBREQID 是 EBCDIC，所以 `EIBTRNID = 'CU01'` 成立，其第一个字节是 `X'C3'`。
+  - EIBAID 是大型机上 `DFHAID` 的字节：ENTER 为 `X'7D'`，PF3 为 `X'F3'`。
+  - `ASSIGN` 和 `FORMATTIME` 设定的内容是 EBCDIC，`cics.assign` 的文本也是（只限 ASCII，放入字母数字项）；它的数按 `MOVE` 的方式放入，所以区位数字是 `X'F0'` 到 `X'F9'`。
+  - 名字（`PROGRAM`、`ABCODE` 等）转换为 ASCII 后再查找。
+  - 压缩和二进制字段与 ASCII 下相同，`COMMAREA` 原样传递。
+  - 到只有描述说明的程序的 `LINK` 和 `XCTL`：它设置的内容和所有数据一样是 EBCDIC（文本转换，区位数字是 `X'F0'` 到 `X'F9'`），不存在的程序是 `PGMIDERR`。
+- 拒绝的，各带原因：
+  - 其他所有命令（文件、TS 和 TD 队列、终端和 BMS、`START` 和 `RETRIEVE`、`LOAD`、容器、spool、文档、web）以及 `ADDRESS TCTUA`，在编译程序时；
+  - `cics.commarea`，以及超出 ASCII 的 `cics.transaction` 或 `cics.terminal`，在程序开始前；
+  - 键 `PF22` 和 `CLRPARTN`，它们在 `DFHAID` 中的字符（`X'4A'` 和 `X'6A'`）不是 ASCII；
+  - `EXEC DLI` 和描述的 `ims`（也包括 `CALL 'CBLTDLI'`），见 [DL/I](dli.md)。
+- `run` 与编译后的程序做相同的事（`apps/cobaltite-cli/tests/compile` 中的 `cics-ebcdic-mf` 和 `cics-link-described-ebcdic-mf`）。
 
 ## BMS 映像集
 

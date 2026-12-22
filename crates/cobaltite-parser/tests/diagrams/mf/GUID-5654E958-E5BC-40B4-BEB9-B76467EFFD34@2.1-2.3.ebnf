@@ -6,10 +6,11 @@ place: procedure
 template: IF {} DISPLAY "A".
 also: working-storage | 01 AI1 PIC X. 01 AI2 PIC X.
 note: the picture is the general one of the relation condition, shared with HRLHLHPDF60B and HRLHLHPDF60D; the operands are written with the names of 3.0, alphanumeric-literal and alphanumeric-identifier, as the text of 2.1 (HRLHLHPDF60C of the English Enterprise Developer 2.1, "Comparison of Nonnumeric Operands": "For nonnumeric operands, or one numeric and one nonnumeric operand") means the same items; arithmetic expressions and index names, which the shared picture also draws, are compared by HRLHLHPDF60B and HRLHLHPDF60D. No NOT before the ANS85 operators, and no NOT before EQUALS or EXCEEDS, as drawn.
+note: IS, THAN and TO are not underlined in lhpdf605.gif (2.1 to 2.2 Update 1) and HRLHLHPDF605IMG-low.gif (2.2 Update 2, 2.3), so they are optional words; they are written [ IS ], [ THAN ] and [ TO ] as in the spec of 3.0 of this page.
 ---
 { alphanumeric-literal-1 | alphanumeric-identifier-1 }
-{ { IS | <OSVS: ARE> }
-  { [ NOT ] GREATER THAN | [ NOT ] LESS THAN | [ NOT ] EQUAL TO | [ NOT ] ">" | [ NOT ] "<" | [ NOT ] "="
-  | <ANS85: { GREATER THAN OR EQUAL TO | ">=" | LESS THAN OR EQUAL TO | "<=" }> }
-| <MF: { IS UNEQUAL TO | IS "<>" | EQUALS | EXCEEDS }> }
+{ { [ IS ] | <OSVS: ARE> }
+  { [ NOT ] { GREATER [ THAN ] | LESS [ THAN ] | EQUAL [ TO ] | ">" | "<" | "=" }
+  | <ANS85: { GREATER [ THAN ] OR EQUAL [ TO ] | ">=" | LESS [ THAN ] OR EQUAL [ TO ] | "<=" }> }
+| <MF: { [ IS ] UNEQUAL [ TO ] | [ IS ] "<>" | EQUALS | EXCEEDS }> }
 { alphanumeric-literal-2 | alphanumeric-identifier-2 }

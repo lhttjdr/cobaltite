@@ -238,6 +238,10 @@ impl Ctx {
     /// `main_parameters` of the interpreter.
     fn make_parameters(&mut self) {
         let description = self.described.as_ref().map(|d| d.description.clone());
+        // Before anything runs, also for the calls (CHARSET"EBCDIC", HRCDRHCDIR1T).
+        if let Some(text) = description.as_ref().and_then(|d| given::texts_in_ebcdic(d).err()) {
+            self.not_given(&text);
+        }
         // See `Program::command_line_linkage` in cobaltite-ir.
         if self.meta.programs[0].command_line_linkage {
             let p = &self.meta.programs[0];

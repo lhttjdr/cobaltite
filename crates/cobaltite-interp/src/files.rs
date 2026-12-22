@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 use cobaltite_ir::undefined;
-use cobaltite_ir::{externals, Advance, Closing, Declarative, Expression, File, FileId, Operation, Place, Reading, Rules};
+use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, File, FileId, Operation, Place, Reading, Rules};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -416,15 +416,42 @@ impl<'a> Machine<'a> {
     /// or all if that is not known ([`undefined::forgotten`]). A place whose subscripts are not
     /// valid is left to the operation, which fails on it; all marks are forgotten then.
     pub(crate) fn forget_changed(&mut self, operation: &Operation) {
-        let Some(places) = undefined::forgotten(operation) else { return self.undefined.clear() };
+        let Some(places) = undefined::forgotten(operation) else { return self.forget_own() };
         let program = &self.programs[self.current.program];
         let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
         for p in watched {
             match self.range(p) {
                 Ok(range) => self.undefined.defines(range),
-                Err(_) => return self.undefined.clear(),
+                Err(_) => return self.forget_own(),
             }
         }
+    }
+
+    /// Where all marks are forgotten: those of the current program's own storage, which only it
+    /// marks ([`undefined::own_watched`]); those of the programs which called it stay.
+    pub(crate) fn forget_own(&mut self) {
+        let own = undefined::own_watched(&self.programs[self.current.program]);
+        for p in &own {
+            if let Ok(range) = self.range(p) {
+                self.undefined.defines(range);
+            }
+        }
+    }
+
+    /// Before a CALL: only the marks of what the program called can change in its arguments are
+    /// forgotten ([`undefined::call_forgotten`]).
+    pub(crate) fn forget_called(&mut self, end: &End) {
+        let program = &self.programs[self.current.program];
+        let places = undefined::call_forgotten(end);
+        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
+        let mut ranges = Vec::new();
+        for p in watched {
+            match self.range(p) {
+                Ok(range) => ranges.push(range),
+                Err(_) => return self.forget_own(),
+            }
+        }
+        ranges.into_iter().for_each(|r| self.undefined.defines(r));
     }
 
     pub(crate) fn check_defined(&self, range: &Range<usize>, name: &str) -> Result1<()> {

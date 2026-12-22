@@ -10,7 +10,6 @@ use super::Gen;
 
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
-declare void @cbl_forget(ptr)
 declare void @cbl_used(ptr, ptr, i64, i32)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32)
@@ -42,11 +41,9 @@ impl Gen<'_> {
 
     pub(super) fn before_operation(&mut self, operation: &Operation, position: &Position, forgetting: Option<&HashSet<At>>) {
         let Some(forgetting) = forgetting else { return };
-        if forgetting.contains(&undefined::at(position)) {
-            if !undefined::is_followed(operation) {
-                self.check_used(&undefined::forgetting_uses(operation));
-                self.forget_changed(operation);
-            }
+        if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
+            self.check_used(&undefined::forgetting_uses(operation));
+            self.forget_changed(operation);
             return;
         }
         let used = undefined::used(&self.programs[self.program], operation);
@@ -82,19 +79,37 @@ impl Gen<'_> {
         if !tracks {
             return;
         }
-        if !undefined::end_is_followed(end) {
+        if let End::Call { .. } = end {
+            self.check_used(&undefined::call_uses(end));
+            let program = &self.programs[self.program];
+            let places = undefined::call_forgotten(end);
+            let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
+            for p in &watched {
+                let a = self.place(p);
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+            }
+        } else if !undefined::end_is_followed(end) {
             if undefined::end_forgotten(end).is_none() {
-                self.line("call void @cbl_forget(ptr %ctx)");
+                self.forget_own();
             }
         } else {
             self.check_used(&undefined::end_uses(end));
         }
     }
 
+    /// Where all marks are forgotten: those of the program's own storage, which only it marks
+    /// ([`undefined::own_watched`]); those of the programs which called it stay.
+    fn forget_own(&mut self) {
+        for p in undefined::own_watched(&self.programs[self.program]) {
+            let a = self.place(&p);
+            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+        }
+    }
+
     /// Before an operation which is not followed: forgets the marks of what it can change, or all
     /// if that is not known ([`undefined::forgotten`]).
     fn forget_changed(&mut self, operation: &Operation) {
-        let Some(places) = undefined::forgotten(operation) else { return self.line("call void @cbl_forget(ptr %ctx)") };
+        let Some(places) = undefined::forgotten(operation) else { return self.forget_own() };
         let program = &self.programs[self.program];
         let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
         for p in watched {

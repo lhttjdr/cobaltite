@@ -102,14 +102,32 @@ The columns of fixed and variable format count bytes of the encoding of the sour
 
 A program is not executed when the area of some text of a line in fixed or variable format is not known; commands which only read it give a warning instead ([evidence.md](evidence.md#characters-across-the-end-of-an-area)):
 
-- A character other than a space or a tab across the end of an area: after column 6, 7 or 72 in fixed format, after 6 or 7 in variable format, after 1 in TANDEM. Tests `characters_across_the_end_of_an_area`, `characters_across_in_copybooks_and_warnings`.
-  - Where the columns are bytes (MF, IBM and GC, Pro\*COBOL), no page found tells in which area the compiler takes a character split so. Micro Focus, searched from Object COBOL 4.1 to Visual COBOL 12.0, says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, `lhdbcs01.htm`) and that area B ends at column 72 in bytes (COBCH0570, `qfg1742953180060`); Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GC, cobc 3.2 rejects such a line with `-std=default`, `mf` and `ibm` (measured).
-  - A character of UTF-8 split so is refused in MF, IBM and GC as well (test `utf8_characters_across_an_area_are_refused`). Micro Focus has no rule for a split sequence of UTF-8; IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 gives "invalid indicator" after column 6 or 7, and after column 72 keeps the first bytes of the character, which are then no character (measured). Cobaltite executes no such bytes.
+- A character other than a space or a tab across the end of an area: after column 6, 7 or 72 in fixed format, after 6, 7 or 250 in variable format (6 or 7 in a comment line), after 1 in TANDEM. Tests `characters_across_the_end_of_an_area`, `characters_across_in_copybooks_and_warnings`, `variable_format_ends_at_column_250`.
+  - Where the columns are bytes (MF, IBM and GC, Pro\*COBOL), no page found tells in which area the compiler takes a character split so. Micro Focus, searched from Object COBOL 4.1 to Visual COBOL 12.0, says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, `lhdbcs01.htm`) and that area B ends at column 72 in bytes (COBCH0570, `qfg1742953180060`); Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GC, cobc 3.2 with `-std=default`, `mf` and `ibm` rejects such a line after column 6 or 7 ("invalid indicator"), and after column 72 keeps the first bytes of the character, which are no character: a word which is not defined outside a literal, compiled into a literal which goes on (measured, in EUC-JP and Shift_JIS as in UTF-8).
+  - A character of UTF-8 split so is refused in MF, IBM and GC as well (test `utf8_characters_across_an_area_are_refused`). Micro Focus has no rule for a split sequence of UTF-8; IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 gives "invalid indicator" after column 6 or 7, and after column 72, or 250 in variable format, keeps the first bytes of the character, which are then no character (measured). Cobaltite executes no such bytes.
   - Elsewhere (ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO) the columns of such a character are Cobaltite's own convention, two for one of full width, which no page of these dialects gives. The refusal rests on that convention, not on the pages above.
   - Not refused: the end of column 72 in a comment line (`*` or `/` in column 7), whose text is all comment; a whole line of comment by `*` or a control character in column 1 of Micro Focus (GUID-66D06BD6); an ideographic space (U+3000) across column 72, which is blank on both sides, where no literal is open there: the line leaves none open and is no continuation line. A literal is taken up to column 72, so a space across it inside a literal is refused. A debugging line (`D`) is program text WITH DEBUGGING MODE and is checked.
   - In a block of EXEC SQL in FIXED, Pro\*COBOL refuses such a character with its own message ([COMP5 and FORMAT](#comp5-and-format)), and only that message is given (test `pro_cobol_refuses_a_character_across_an_area_once`).
-- Where the columns are bytes, a character whose bytes are not known, before the end of column 72 (7 in variable format and in a comment line): U+FFFD for bytes which are no character of the encoding (UTF-8 too), a character of JIS X 0212 in EUC-JP (three bytes, which are not encoded back), or one which sequences of different lengths stand for. Such a character is taken when only blanks follow it and it ends before that column however many bytes it has. Test `characters_of_unknown_bytes_in_the_areas`.
+- Where the columns are bytes, a character whose bytes are not known, before the end of column 72 (250 in variable format; 7 in a comment line): U+FFFD for bytes which are no character of the encoding (UTF-8 too), a character of JIS X 0212 in EUC-JP (three bytes, which are not encoded back), or one which sequences of different lengths stand for. Such a character is taken when only blanks follow it and it ends before that column however many bytes it has. Test `characters_of_unknown_bytes_in_the_areas`, `characters_of_unknown_bytes_in_variable_format`.
 - Where the columns are bytes, fixed and variable format in UTF-16 (`--encoding UTF-16LE`, `UTF-16BE`): no manual tells what a column is there, where a character has two or four bytes. Micro Focus reads such sources (`SOURCE-ENCODING"UTF16"`, GUID-8D8BB85B), and its page says nothing of columns. Its only measure of a Unicode source line is 256 bytes of UTF-8 in free format (Visual COBOL 12.0, `qEqyn_rdUHZxTI1S~ofKyA`). Free format runs. Test `fixed_format_in_utf_16`.
+
+The program text of variable format ends at column 250, counted as the columns above; the text after it is no program text ([evidence.md](evidence.md#variable-format-column-250)):
+
+- GC: ignored, as cobc 3.2 does (measured with `-fformat=variable` and `-std=default`, `mf` and `ibm`: `'B'` in columns 248 to 250 is displayed, in 251 to 253 not).
+- MF: refused. Micro Focus restricts a line of variable format to "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999; Visual COBOL 12.0, `OBGYGeKWSP4ZyaeXvNcpBQ`), and no page found tells what the compiler does with text after that.
+- IBM: refused. IBM has no variable format: its extended source format, whose area B ends at column 252 (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45, `SRCFORMAT`), is another format, which Cobaltite does not support. `SRCFORMAT` in a `PROCESS` or `CBL` statement is refused: it can only be given to cob2, in COBOPT or in a configuration file (SC28-3118-01, p. 284).
+- Other dialects: refused, as no page of theirs gives the length of such a line. Pro\*COBOL gives its own message instead (IRECLEN, see [COMP5 and FORMAT](#comp5-and-format)).
+- Not refused: blanks after column 250, and comment lines (`*` or `/` in column 7). A tab counts as the columns it reaches, a copybook as the program; free format has no such end.
+- Test `variable_format_ends_at_column_250` (apps/cobaltite-cli/tests/input.rs).
+
+In the dialect IBM a literal with a multibyte character, one of more than one byte in the encoding of the source, is not continued: a continuation line which goes on with such a literal is refused, whether the character is before or after the line break.
+
+- "The following items cannot be continued: ... Alphanumeric literals containing multibyte characters; National literals containing multibyte characters" (COBOL for Linux on x86 1.2, SC28-3117-01, p. 48). Enterprise COBOL 6.4 says the same of DBCS characters (SC27-8713-03, p. 58).
+- Literals in hexadecimal notation may be continued; they hold no such character.
+- A DBCS literal (`G"`) is not continued either (p. 48), nor a blank line or a comment line between taken as an end (blank lines may be anywhere, SC28-3117-01, p. 51).
+- Micro Focus continues a mixed literal, an alphanumeric one with DBCS characters: "A mixed literal cannot be continued across lines. This restriction has been removed" (HRLHLHDBCS01S015). It refuses to continue an N literal, which "can not be split over two lines" (HRLHLHDBCS01S012), and a DBCS literal (`G"`), which "cannot be continued across lines" (HRLHLHDBCS01S013; the same in the Japanese pages up to Visual COBOL 11.0).
+- GC continues all of them; cobc 3.2 does (measured, [evidence.md](evidence.md#utf8-source-columns)).
+- Test `ibm_literals_with_multibyte_characters_are_not_continued` (apps/cobaltite-cli/tests/input.rs).
 
 Refused, as the bytes of the source are then not known:
 
@@ -142,6 +160,9 @@ after it as with `MOVE`. An edited item gets its characters as they are.
 
 A value has to fit: it is an error if characters or digits would be lost. `{ hex = "000C" }`
 gives the bytes as they are for any item, and needs exactly as many as that has.
+
+With `CHARSET"EBCDIC"` of Micro Focus texts and numbers are put in EBCDIC, as all data; a text beyond ASCII is
+refused before the run starts ([compatibility](compatibility.md), `CHARSET"EBCDIC"`).
 
 ## Parameters
 

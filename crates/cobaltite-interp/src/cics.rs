@@ -142,6 +142,9 @@ impl<'a> Machine<'a> {
         if description.parm.is_some() || !description.parameters.is_empty() {
             return wrong("a program for CICS has no `parm` or `parameters`, but `cics.commarea`");
         }
+        if let Some(c) = description.cics.as_ref() {
+            eib::in_ebcdic(c)?;
+        }
         self.cics.base = self.current.base;
         self.needs_eib(0)?;
         self.entered(0)?;

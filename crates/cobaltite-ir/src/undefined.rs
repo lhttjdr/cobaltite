@@ -13,11 +13,16 @@
 //!   in a condition the same holds for those of [`condition_uses`] of each comparison which is
 //!   evaluated, and for WRITE and REWRITE for the part of the record which is written. A use of
 //!   marked bytes ends the program with [`message`].
-//! - Nothing is checked in a statement which [`forgetting`] has: one which changes storage in
-//!   ways which are not followed, such as ACCEPT, STRING, INSPECT and CALL. Before each of its
-//!   operations which is not followed, and before each end which is not [`end_is_followed`], the
-//!   marks of what [`forgotten`] or [`end_forgotten`] tell are forgotten, or all if that is not
-//!   known; a program with one of those does not carry marks with MOVE ([`carries_marks`]).
+//! - A statement which [`forgetting`] has changes storage in ways which are not followed, such
+//!   as ACCEPT, STRING, INSPECT and CALL. Before each of its operations which is not followed,
+//!   and before each end which is not [`end_is_followed`], the marks of what [`forgotten`] or
+//!   [`end_forgotten`] tell are forgotten, or if that is not known all of the program's own storage
+//!   ([`own_watched`]), not those of the programs which called it; a program with one of
+//!   those does not carry marks with MOVE ([`carries_marks`]). Its operations which are followed,
+//!   such as the copies for BY CONTENT, are checked as anywhere else, after the marks of the
+//!   operations before them are forgotten.
+//! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
+//!   program called can change are forgotten ([`call_forgotten`]).
 //!
 //! Only places of [`watched`] are checked: the record areas of the files which can have marks,
 //! which are in the program's own storage (see [`tracks`]), and where MOVE carries their bytes.
@@ -95,6 +100,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Read { .. }
             | Operation::Write { .. }
             | Operation::Rewrite { .. }
+            | Operation::Release { .. }
             | Operation::Delete { .. }
             | Operation::Start { .. }
             | Operation::Unlock { .. }
@@ -162,7 +168,43 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
         }
         Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
         Operation::Fill { to, .. } => inside(to, &mut out),
+        // It puts nothing into storage and writes the record, which the MOVE of FROM before it
+        // filled: RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE
+        // ("RELEASE statement", FROM phrase, p. 430 of the Language Reference of 6.4).
+        Operation::Release { record, .. } => place(record, &mut out),
         _ => {}
+    }
+    out
+}
+
+/// What a CALL uses before the program is called: the places of its arguments, which the program
+/// called gets with what is in them, and what the name of the program is in. BY REFERENCE the
+/// item "occupies the same storage area as the data item in the called program", and BY CONTENT
+/// that gets its value ("CALL statement", pp. 320 and 321 of the Language Reference of 6.4). Bytes
+/// which READ left undefined are used so when they are passed: no program called carries their
+/// marks, as only the places of its own [`watched`] are checked in it, and its LINKAGE items are not.
+pub fn call_uses(end: &End) -> Vec<&Place> {
+    let mut out = Vec::new();
+    if let End::Call { program, arguments, .. } = end {
+        operand(program, &mut out);
+        for a in arguments.iter().filter(|a| !matches!(a.passing, crate::Passing::Omitted)) {
+            place(&a.place, &mut out);
+        }
+    }
+    out
+}
+
+/// What a CALL can change of the storage of the program which calls, so that only the marks of
+/// those bytes are forgotten: each argument BY REFERENCE, and the item of RETURNING. All other
+/// marks stay, so that what is not followed is refused rather than let through: what the program
+/// called puts after the end of an argument, in the rest of its record ([`crate::Argument::end`]),
+/// or by a statement which is not followed into a GLOBAL, EXTERNAL or addressed record
+/// ([`Program::global_storage`]), keeps its marks, and a later use of those bytes is refused.
+pub fn call_forgotten(end: &End) -> Vec<&Place> {
+    let End::Call { arguments, returning, .. } = end else { return Vec::new() };
+    let mut out: Vec<&Place> = arguments.iter().filter(|a| matches!(a.passing, crate::Passing::Reference)).map(|a| &a.place).collect();
+    if let Some(crate::Returning::Item(r)) = returning {
+        out.push(r);
     }
     out
 }
@@ -295,6 +337,8 @@ pub fn can_return(program: &Program) -> bool {
 pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
     Some(match operation {
         Operation::Accept { to, .. } => vec![to],
+        // SET of pointers, also those which CALL passes: it puts an address into its pointers.
+        Operation::Point { to, .. } => to.iter().collect(),
         Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
         _ => return None,
     })
@@ -317,6 +361,29 @@ pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
 /// (see [`carries`]).
 pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
     matches!(end, End::Stop | End::Leave { .. }).then(Vec::new)
+}
+
+/// The storage whose marks are forgotten where all are, before an operation or an end which is not
+/// followed and does not tell what it changes: the places of [`watched`] in the program's own
+/// storage. Marks are made only there, by the program itself (READ of its own files, MOVE into its
+/// own storage), so those of the programs which called it stay: such a statement of a program
+/// called changes their storage only through its arguments, whose marks the CALL forgot
+/// ([`call_forgotten`]), or through GLOBAL, EXTERNAL or addressed records, whose marks are then
+/// kept, so that a later use of those bytes is refused rather than let through.
+pub fn own_watched(program: &Program) -> Vec<Place> {
+    let place = |r: &Range<usize>| Place {
+        name: String::new(),
+        area: Area::Own,
+        address: r.start,
+        size: r.len(),
+        kind: Rc::new(Kind::Text),
+        subscripts: Vec::new(),
+        cut: None,
+        slides: None,
+        part: None,
+        item: None,
+    };
+    program.watched.iter().filter(|(a, _)| *a == Area::Own).map(|(_, r)| place(r)).collect()
 }
 
 /// Whether a receiving item of a MOVE which [`carries`] gets the bytes from the right.

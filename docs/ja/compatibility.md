@@ -294,7 +294,16 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 - リスト、メッセージ、デバッグファイル、ビルドだけを変えるので、ここでは何もしないオプション：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE と、BELL、BRIEF、CONFIRM、LIST、WARNING。拒否するもの：XAID（Enterprise Server）、ページにない NO 形式、`=` 付きの LIST と WARNING（ysj1742952534248 にはその形がありません）、それ以外のすべて。MAKESYN と KEEPCOMP は COMP-5 への変換のために残します。テスト `cobsql_options_which_do_nothing`。
 - CSTOP と CSP は拒否します：プログラムが異常終了したときに、どの実行方法（Rust の ODPI-C、Java の JDBC、記述ファイル）でもロールバックすることを示すテストがまだありません（kzt1742952534548）。テスト `cobsql_cstop`。
 - `==`（`csqlt==ora` など）は拒否します：ページでは UNIX の `cob` のコマンド行にしか出てきません。
-- この指令を持つプログラムは、`--sql oracle` があってもなくても拒否します。指令自身がソースの解析前に Pro\*COBOL を選び、そのオプションが Pro\*COBOL に届き、COMP の項目を COBSQL と同じように変換するようになるまでです。テスト `cobsql_programs_are_refused_yet`、固定形式と自由形式の両方。
+- この指令はソースの解析前に Pro\*COBOL を選びます。`--sql oracle` と同じで、CLI でもプロジェクト（`Project::settings_for`、LSP とデスクトップアプリも使います）でも同じです。END-C と ENDP の間のオプションは Pro\*COBOL のオプションのいちばん下のレベルになります（qfm1742952511753）。テスト `cobsql_pre_scan_of_the_start`、`cobsql_chosen_before_parsing`、`cobsql_options_named_twice`、`cobsql_pre_scan_bytes_and_formats`、`cobsql_with_nopreprocess`（rules）、`cobsql_chooses_pro_cobol`、`cobsql_conflicts`、`cobsql_in_free_format_by_directives`（project）、`cobsql_chooses_pro_cobol`（CLI `tests/input.rs`）。
+  - 探す場所：まずソース外の指令（`--directives`、`cobol.dir`、プロジェクトの `directives`）、次にソースの先頭の `$SET` 行です。コンパイラが処理する順序と同じです（Visual COBOL 8.0 の GUID-BC811861）。ソース外の指令の SOURCEFORMAT が先頭の行の読み方を決め、SOURCEFORMAT を持つ `$SET` がその後の行の読み方を決めます。リテラルの中の SOURCEFORMAT は数えません。固定形式と可変形式では `$` は 7 桁目（Visual COBOL 11.0 の HHBUCHCOMP08）、自由形式では 1 桁目だけを見ます。桁は Micro Focus と同じくバイトで数えるので、固定形式のテキストは 72 バイト目で終わります。
+  - 探すのをやめる場所：空行、注記、`$SET`、`$DISPLAY` のどれでもない最初の行です。そのため、プログラムの中、コピーブックの中、`$IF` や `>>` の後の `$SET` は Pro\*COBOL を選びません。そのようなプログラムは指令を検査するところで拒否します。
+  - 拒否するもの：別のプリコンパイラを指す `--sql`（`none` も）。プロジェクトでは `none` 以外のプリコンパイラを指す `sql`。プロジェクトでは `none` が既定値で、提案される `cobaltite.toml` にも書かれるためです。END-C と ENDP の間と `--precompiler-option` や `precompiler-options` の両方にある Pro\*COBOL のオプション。どちらが効くかを書いたページがないためです（DEFINE は両方にあってもかまいません。DEFINE はそれぞれ記号を 1 つ加えるためです。Pro\*COBOL 26ai、14-14）。この指令と一緒の NOPREPROCESS（前でも後でも）。`$SET` には書けず（「$SET: No (with NOPREPROCESS)」、Visual COBOL 11.0 の HRCDRHCDIR56、Server Express 2.0 の cyadir）、ソース外で PREPROCESS(cobsql) に何をするかを書いたページがないためです。CLI では、指令を持つソースと持たないソース、または違うオプションを渡すソースを一緒に与えること。プリコンパイラは与えたソース全体で 1 回だけ選ぶためです（プロジェクトはファイルごとに選びます）。
+  - プロジェクトはそのようなファイルに、理由を `refused` に入れた設定を返します。その設定でファイルを読むとその理由で失敗します。CLI、LSP、デスクトップアプリのどれでも同じです（`cobaltite_backend::session::options`）。
+- この指令を持つプログラムは、`--sql oracle` があってもなくても、まだ拒否します。COMP の項目を COBSQL と同じように変換し、COBSQL が受け付けないプログラムを拒否するようになるまでです。テスト `cobsql_programs_are_refused_yet`、固定形式と自由形式の両方。
+- 解析したソースの指令を検査するとき、解析前の探索で見つからなかった PREPROCESS(cobsql)（コピーブックの中、`$IF` や `>>` の後、プログラムの最初の行より後、または `$` が 7 桁目にないもの：「$ 文字を 7 桁目に記述する必要があります」、HHBUCHCOMP08。自由形式では 1 桁目だけ）は、一般的な理由ではなく固有の理由で拒否します（プログラムの中では、プログラムの前にだけ置ける指令としてすでに拒否されます、HRCDRHCDIR56）。Pro\*COBOL が選ばれていないときも拒否します。検査として、解析したソースが与える指令は解析前に読んだものと同じでなければなりません。`$` の桁は両方で同じ規則（`cobsql::dollar_column`）を使います。COBSQL はプログラムの最初の行かソースの外で設定します (vpw1742952351254)。テスト `cobsql_found_late`（interp）と `cobsql_chooses_pro_cobol`（CLI、コピーブック）。
+- この指令を持つ入れ子のプログラム、クラス、メソッドは拒否します。COBSQL はオブジェクト指向のプログラムと入れ子のプログラムを受け付けません（COBSQL (Known Issues)、qzy1742952329320。pda1742952467598）。テスト `cobsql_refused_programs`。
+- この指令があるとき、次のものをページ付きで拒否します（`crates/cobaltite-semantics/src/cobsql.rs`、テスト `cobsql_refused_items_and_lines`）：自由形式（CSQL-F-047、zak1742952538582）。コピーブックの外で Pro\*COBOL 8 以降が拒否するもの：ポインター項目、レベル 88 の項目、external-form の項目、Local-Storage 節と Thread-Local-Storage 節（usv1742952511467。例外は COPY のコピーブックだけです。EXEC SQL INCLUDE のファイルは Pro\*COBOL が開くためです。テストは CLI の `cobsql_items_in_copybooks`）。Data Division の `*>` で始まる注記と、後にピリオドのない SQL 文 (wsr1742952511382)。73-80 桁に文字があり後にピリオドのない埋め込み SQL 文。Pro\*COBOL が次の行を注記にしてしまうためです（CSQL-W-040、qzy1742952329320）。Pro\*COBOL 単体は 73-80 桁を無視するので（「columns 73 through 80 are ignored」、Pro\*COBOL Programmer's Guide 8.0.5、3-2）、この規則は COBSQL のときだけです。指令ファイルのフォルダー（現在のフォルダー、次に COBOL システムのフォルダー）に `cobsql.dir` があるときは、ここでは読まないので拒否します（vpw1742952351254、テスト `cobsql_dir`）。
+- 最後の COBSQLTYPE の値が誤っているとき、CSQL-I-003 のメッセージ (xqe1742952536056) を lint ルール `SQL007`（`lint.sql.cobsql-type`、[lint.md](lint.md)）として出します。COBSQLTYPE のページ (pbg1742952534367) に載っていないので、ORA と ORA8 にも出ます。テスト `cobsql_wrong_type_remark`。
 
 マニュアルの記述（ほかの名がなければ英語版 Visual COBOL 12.0 for Visual Studio）：
 
@@ -488,6 +497,8 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | --- | --- |
 | 固定、自由、可変、TANDEM 形式 | ✔ |
 | 1 文字が複数バイトのエンコーディングでの固定形式と可変形式の桁 | ◐ MF、IBM、GC、Pro\*COBOL は `--encoding` のバイトで数え、UTF-8 も含みます。登録集も同じです。ほかは Koopa の桁です。UTF-8：IBM ◐。Enterprise COBOL for z/OS は EBCDIC のソースしか読まず（SC27-8714-03、353 ページ）、桁をバイト位置とする直接の根拠（SC28-3117-01、648 ページ）は COBOL for Linux on x86 1.2 のもので、この方言のバージョンではないからです。GC ✔（cobc 3.2、実測）、MF ◐。そのページは自由形式（UTF8 で 256 バイト、`qEqyn_rdUHZxTI1S~ofKyA`）と一般の桁（用語集）についてしか述べていないからです。Pro\*COBOL は 11.1 から ASCII でない UTF-8 を拒否します。実行しないもの：領域の終わりをまたぐ文字、バイト数の分からない文字、桁をバイトで数える場合の UTF-16（[input.md](input.md#ソースのエンコーディング)） |
+| 可変形式のプログラムテキストの終わり | ◐ 250 桁目、バイトで数える。GC ✔：その後のテキストは無視（cobc 3.2、実測）。MF ◐：その後のテキストは拒否。ページが上限 "250 single-byte or 125 double-byte characters" しか示さないため（HRLHLHINTR01U999、`OBGYGeKWSP4ZyaeXvNcpBQ`）。IBM：拒否。拡張ソース形式（B 領域は 252 桁目まで、SC28-3117-01、45 ページ）はサポートしないため。`PROCESS` 文や `CBL` 文の `SRCFORMAT` も拒否（SC28-3118-01、284 ページ）。その他の方言は拒否。250 桁目をまたぐ文字は実行しない（[input.md](input.md#ソースのエンコーディング)） |
+| マルチバイト文字を含むリテラルの継続 | IBM ✔ 拒否、DBCS リテラルも（SC28-3117-01、48 ページ。DBCS 文字は SC27-8713-03、58 ページ）。MF ✔ 混合リテラルは継続し（HRLHLHDBCS01S015、"This restriction has been removed"）、N リテラルと G リテラルは拒否（HRLHLHDBCS01S012、HRLHLHDBCS01S013）。GC はどれも継続する（[input.md](input.md#ソースのエンコーディング)） |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY` | ◐ Micro Focus のマニュアル（Visual COBOL 11.0 の HRLHLHCOMP02）による。コンパイラとは比べていない ²³ |
@@ -723,7 +734,7 @@ Micro Focus については、その Language Reference によります：
 
 `SORT` は、キーが同じレコードおよび出現の順序を常に保ちます。cobc 3.2 は表についてはそうせず、`DUPLICATES` があっても同様です。プログラムの二つの `SORT` が同じ作業ファイルを使い、二つ目にだけ `COLLATING SEQUENCE` がある場合、cobc はそれを両方に使います。
 
-次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。登録集原文では、部分語置換のためにコロンで囲んだプレースホルダー（`:TAG:-NAME` の `:TAG:`）を置けます（Visual COBOL 11.0 の HRLHLHCOMP02、"The COPY Statement"）：語の一部として扱い、段落名でも同様です（`:TAG:-SQL-ERROR-00.`）。単独で置いた場合は（`:CLAUSES:`）、REPLACING がそこに入れるテキストとして扱います（テスト `placeholder_paragraph_names` と `issue_66_and_54_replacing`、crates/cobaltite-parser/tests/issues.rs）。
+次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。その後のテキストはプログラムテキストではなく、GC は無視し、その他の方言は拒否します（[input.md](input.md#ソースのエンコーディング)）。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。登録集原文では、部分語置換のためにコロンで囲んだプレースホルダー（`:TAG:-NAME` の `:TAG:`）を置けます（Visual COBOL 11.0 の HRLHLHCOMP02、"The COPY Statement"）：語の一部として扱い、段落名でも同様です（`:TAG:-SQL-ERROR-00.`）。単独で置いた場合は（`:CLAUSES:`）、REPLACING がそこに入れるテキストとして扱います（テスト `placeholder_paragraph_names` と `issue_66_and_54_replacing`、crates/cobaltite-parser/tests/issues.rs）。
 
 `USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`cobaltite java` はこれらの節を省きます。Java にはそのようなスイッチがないためです。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
 
@@ -976,14 +987,22 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
   - 根拠：6.4 の Language Reference の "Alignment rules"（p. 174：左から、右側で切り捨てまたは空白で埋める）、"Elementary moves"（p. 403）、"JUSTIFIED clause"（p. 198：右から）、"Group moves"（p. 405：集団転記は英数字から英数字への転記として扱われ、数字項目や編集項目への転記でも同じ）。
   - したがって、NIST IX217A と SQ224A のようにレコード全体を別の項目に `MOVE` してもエラーではありません。切り捨てられた部分は受け取り側の項目に届きません。
   - 基本項目を数字項目や編集項目に転記すると変換が行われ、そのすべてを使います。
-  - `WRITE ... FROM`、`REWRITE ... FROM`、`INITIALIZE` も同じように移します（"FROM phrase"、pp. 304、432、473。"INITIALIZE statement"、p. 352）。Java でも同じで、レコードが印を受け取ってから、書かれる部分が検査されます。`RELEASE` は印を忘れます。
+  - `WRITE ... FROM`、`REWRITE ... FROM`、`INITIALIZE` も同じように移します（"FROM phrase"、pp. 304、432、473。"INITIALIZE statement"、p. 352）。Java でも同じで、レコードが印を受け取ってから、書かれる部分が検査されます。
+  - `RELEASE ... FROM` は `MOVE` に続く `RELEASE` です（"RELEASE statement"、p. 430）。`SORT` を持つプログラムは印を運ばないので、その `MOVE` は送り出し項目を使います。`RELEASE` は記憶域のほかの部分を変更しないので、その後も印は残ります。
   - Java がこうするのはこれらの文だけです。ほかの文の送り出し項目は、使われたものとして検査されます。
 - これはメモリを変更するものすべてが見えている間にしか判断できません。`ACCEPT` は値を項目全体に入れるので、その項目の印だけを忘れます。
-  - `STRING` は埋める部分だけを変更し（"STRING statement"、p. 461）、`INSPECT` は一部の文字だけを変更し、`UNSTRING` が変更するものも追跡されません。そのため、これらが使うものはすべて（受け取り側の項目も）検査され、その後すべての印が忘れられます。`CALL` などと同じです。
+  - `STRING` は埋める部分だけを変更し（"STRING statement"、p. 461）、`INSPECT` は一部の文字だけを変更し、`UNSTRING` が変更するものも追跡されません。そのため、これらが使うものはすべて（受け取り側の項目も）検査され、その後すべての印が忘れられます。`INVOKE`、`EXEC CICS` などと同じです。
   - そうした文を持つプログラムでは `MOVE` は印を運びません：そこでは未定義のバイトの `MOVE` がエラーになり、未定義のバイトの使用は引き続き拒否されます。
   - 他のプログラムが使う記憶域にも印は運ばれません：`LINKAGE`、`EXTERNAL`、`GLOBAL` の項目です。それらへの未定義のバイトの `MOVE` はエラーです。
-  - 呼び出し元に戻れるプログラム（`USING` があるか、`GOBACK`、`EXIT PROGRAM` または手続き部の終わりに到達できるもの）も、実行単位の最初のプログラムでない限り印を運びません。呼び出し元の `CALL` はすべての印を忘れ、そのプログラム自身の `WORKING-STORAGE` の印も忘れますが、その内容は次の呼び出しまで保たれます。そのためそこでは未定義のバイトの `MOVE` がエラーです。
+  - 呼び出し元に戻れるプログラム（`USING` があるか、`GOBACK`、`EXIT PROGRAM` または手続き部の終わりに到達できるもの）も、実行単位の最初のプログラムでない限り印を運びません。そのプログラム自身の `WORKING-STORAGE` の内容は次の呼び出しまで保たれ、そこへ運んだ印は呼び出しをまたいで保つ必要があります。それは行っていないので、そこでは未定義のバイトの `MOVE` がエラーです。
     - Java では実行単位の最初のプログラムは、クラスが `main` を持つプログラム、つまりほかのどのプログラムからも呼ばれないものです。最初のソースとは限りません（`ksub.cbl kmain.cbl` は `KMAIN` から始まります）。ほかのプログラムから呼ばれるプログラムは決して最初ではありません。
+- 追跡されず、何を変更するかもわからない文は、そのプログラム自身の記憶域の印だけを忘れます。その印を付けるのはそのプログラムだけです。そのため、呼ばれたプログラムの `STRING` は、呼び出し元のレコードの未定義のバイトを未定義のまま残します。
+- `CALL` は引数を使うので、未定義のバイトを渡すことがエラーで、`CALL` で報告されます。
+  - 根拠：`BY REFERENCE` ではその項目は "occupies the same storage area as the data item in the called program" で、`BY CONTENT` では呼ばれたプログラムがその値を受け取ります（"CALL statement"、pp. 320、321）。呼ばれたプログラムは `LINKAGE` 項目の内容を検査しないので、印を運べません。
+  - `CALL` の後は、`BY REFERENCE` の引数と `RETURNING` の項目の印だけを忘れます：一部だけ渡されたレコードの残りは未定義のままです。
+  - `GLOBAL` や `EXTERNAL` のレコード、`GLOBAL` のファイルのレコード、文がアドレスを取るレコードの印も、ほかのプログラムが変更できるとしても残ります：後でその未定義のバイトを使うと、通さずに拒否します。
+  - `CALL` を持つプログラムは、引き続き `MOVE` で印を運びません。
+  - 呼ばれたプログラムが引数の終わりより後ろ、レコードの残りに入れたものは印を保ちます：後でそのバイトを使うと拒否されます。
 - Micro Focus の `ACCEPT ... FROM ENVIRONMENT` が未定義のまま残したものも運ばれません：HRLHLHPDF801 はその項目が未定義だとしか言っていないので、それを `MOVE` することがエラーです。
 - 検査するのはレコード領域にあるプログラム自身の項目と、`MOVE` がそのバイトを運んだ先の項目だけで、そこを指す項目は検査しません。また、記述上レコードが領域より短くなりうるファイルだけが対象です。
 - バイト自体は空白です。これは、何も指定されていない場合にプログラムが見るものです。`READ ... INTO` は読み込んだレコードだけを転記するので、それを受け取る項目の残りは、`MOVE` が埋めるのと同じく空白になります。
@@ -2622,9 +2641,9 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - レベル `"2"`（既定）でファイルを取り込み、`"1"` ではどんな場合も文を無視してメッセージも出しません。
   - ファイルを取り込めなかったときは、コピーブックのない `COPY` と同じく、`check` と `run` がそのプログラムを拒否します：指令がない（Micro Focus は認識せずエラーにします。HRCDRHCDIR8W、93）、ファイルがない、キーワードが大文字でない、名前がない、自分自身の取り込み、および下の場合です。
   - 名前はキーワードの後の語で、行の残りは注記です。
-  - `TRUNCINC` は `++INCLUDE` の名前を切り詰めます。既定は 10 文字で、8 から 255 以外の値は拒否します（HRCDRHCDIRCC）。拡張子付きで長い名前は取り込みません。拡張子も切るかをページが述べていないためです。
+  - `TRUNCINC` は `++INCLUDE` の名前を切り詰めます。既定は 10 文字で、8 から 255 以外の値は拒否します（HRCDRHCDIRCC）。設定できるのは COBOL コードの最初の行より前だけなので（「$SET: Initial」、Visual COBOL 12.0 の BRiMJM_KwBhc0QKOTiep9A、lEF4ca4sYyeWktZC6C4gow）、それより後の `$SET TRUNCINC` と `NOTRUNCINC` は拒否します。拡張子付きで長い名前は取り込みません。拡張子も切るかをページが述べていないためです。
   - 既定の `INC-FORMAT"PC"` では、名前のピリオドが拡張子を示し、`COPYEXT` は試しません。`INC-FORMAT"MAINFRAME"` ではファイルを取り込みません。superset.subset の名前がどのファイルかをページが述べていないためです（GUID-EDF17D22）。
-  - `++INCLUDE` は言語リファレンスのとおり 8 桁目で受け付けます（HRLHLHCOMP0I）。`PANVALET` のページは A 領域または B 領域とするため（HRCDRHCDIR93）、注記行のほかの桁の `++INCLUDE` は取り込みません（[evidence.md](evidence.md#micro-focus-include-column) を参照）。それ以外の場所では指令ではありません。
+  - `++INCLUDE` は言語リファレンスのとおり 8 桁目で受け付けます（HRLHLHCOMP0I、Visual COBOL 12.0 の HETE0En8QamYlmViTKEfDA）。`PANVALET` のページは A 領域または B 領域とするため（HRCDRHCDIR93、12.0 の J4cMXaAKOg3eOwXUuYa1dg）、注記行またはプログラムテキストの行頭で、ほかの桁にある `++INCLUDE` は取り込まず、メッセージに両方のページを示します。`PANVALET"1"` では注記行はメッセージを出しません。自由形式はページに記述がないため、どの桁でも拒否します（[evidence.md](evidence.md#micro-focus-include-column) を参照）。それ以外の場所では指令ではありません。
   - 既定の `PANVALET-INCLUDES-IN-COMMENTS` では、注記行の 8 桁目からの `++INCLUDE` も処理します（GUID-5E14B067）。
   - `PANVALET` と `LIBRARIAN` をともに指定すると、プログラムはメインフレームと互換性がないという警告を出します（HRCDRHCDIR93）。
 - `PREPROCESS(BASIS)` は拒否し、ソース中の `BASIS`、`INSERT`、`DELETE` も拒否します。BASIS 機構は別のソースファイルを行の順序番号で編集するもので（HRLHLHCOMP0C から 0F）、ここでは行いません。厳格モードは指令があればその構文を受け付けます。この機構は固定形式だけのもので（HRLHLHCOMP0C）、厳格モードはそれを検査しません。
@@ -2742,6 +2761,10 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - ゾーン 10 進数の数字は `X"F0"` から `X"F9"` で、符号はメインフレームと同じく数字の中にあります：正の数は `X"C0"` から `X"C9"`、負の数は `X"D0"` から `X"D9"` です（HRLHLHCLANU933）。分離符号は `X"4E"` または `X"60"` です。このとき `SIGN"ASCII"` の符号の付いた数字は読みません。`SIGN` がそう書いているのは ASCII のデータについてだけだからです。
   - 文字はバイトで比較します。つまり EBCDIC の順序で、小文字、大文字、それから数字です（8.11.3）。`ALPHABET … IS NATIVE` はこの順序です。このとき `STANDARD-1`、`STANDARD-2`、`ASCII` は拒否します。
   - `DISPLAY` とリテラル付きの `STOP` は表示するものを ASCII に、`ACCEPT` は受け取ったものを EBCDIC に変換します。数でも同じです。項目の中のプログラム名は `CALL`、`CANCEL`、`SET … TO ENTRY` のときに変換します。リテラルは名前そのものです。
+  - 入力の記述がプログラムに与えるものは、すべてのデータと同じく EBCDIC です。`run` でもコンパイルしたプログラムでも同じです。
+    - `parm`、`parameters`、存在しないプログラムが `calls` で設定するもの：テキストは変換します。集団項目や編集項目に入れるときも同じで、`rest = "spaces"` は `X"40"` です。
+    - 数は `MOVE` と同じように入れます。ゾーン数字は `X"F0"` から `X"F9"` で符号は IBM の形、パック数と 2 進数はそのままです。`{ hex = … }` はバイトそのものです。
+    - ASCII 以外の文字を含むテキストは、リテラルと同じく、最初のプログラムが始まる前に拒否します。
   - 行順ファイル、`ADVANCING` で書くファイル、プリンターのレコードはディスク上では ASCII です：`READ` の後で変換し、`WRITE`、`REWRITE`、報告書の行は書く前に変換します（8.11.1）。そのため末尾の空白を省くこと、タブを空白にすること、制御文字の前に NUL を置くことは ASCII のレコードと同じです：`X"05"` は NUL とタブとして書かれます。`FILE STATUS` はすべてのデータと同じく EBCDIC で、ファイル名はリテラルでも項目の中でも ASCII に変換します。
   - 「Both the called and the calling programs must be compiled with the same setting for the CHARSET directive」（8.11.1）。そのため一つの実行の文字集合は一つで、`run` もコンパイルしたプログラムも、両方が混ざったプログラムは拒否します。
   - DISPLAY 形式の表（HRLHLHACHA01）は、`X"C0"` と `X"D0"` を Net Express 3.1、Visual COBOL 8.0 と 11.0、Enterprise Developer 11.0 のマニュアルでは `(` と `)`、Object COBOL 4.1 と Server Express 2.0 のマニュアル（lracha）では `{` と `}` としています。`{` と `}` を採ります：符号の表（HRLHLHCLANU933）がこれらのバイトに示すのはそれで、CDRA も同じです。一方 `(` と `)` は CCSID 37 では `X"4D"` と `X"5D"` です。
@@ -2749,7 +2772,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `SORT` と `MERGE` は文字をバイトの順序、つまり EBCDIC の順序で、数を値で並べます。レコードを埋めるのは EBCDIC の空白です。
   - 編集項目は ASCII と同じように作ってから変換します：符号、小数点、空白、通貨記号、アスタリスク、挿入文字は EBCDIC で、編集項目からの `MOVE` もそのように読みます。
   - 組み込み関数は同じ ASCII の文字で処理し、EBCDIC の文字を返します（`UPPER-CASE`、`NUMVAL`、`CURRENT-DATE` など）。`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` はバイトそのものを EBCDIC の順序で扱います（`ORD("A")` は 194）。`HEX-OF` と `BIT-OF`、`HEX-TO-CHAR` と `BIT-TO-CHAR` の結果も同じです。`NUMVAL-C` の通貨記号はプログラムのもので、リテラルと同じく EBCDIC です。
-  - 今のところ理由とともに拒否するもの：national 項目、DBCS 項目（`NATIONAL-OF` と `DISPLAY-OF` も）、Micro Focus による `ACCEPT` と `DISPLAY` の拡張（8.11.2 は EBCDIC のデータではサポートされないとしています）、画面、通信モジュール、`EXEC SQL`、`EXEC CICS`、`EXEC DLI`、XML と JSON、オブジェクト、デバッグ。Java は `CHARSET"EBCDIC"` を拒否します。それなしの `NATIVE"EBCDIC"` は、ASCII の文字を EBCDIC の順序で比較することになるので拒否します。`CHARSET"ASCII"` はすぐに `NATIVE"ASCII"` を設定します（HRCDRHCDIR4I）。
+  - 今のところ理由とともに拒否するもの：national 項目、DBCS 項目（`NATIONAL-OF` と `DISPLAY-OF` も）、プログラムがコマンド ラインを受け取る場合の `COMMAND-LINE-LINKAGE`（変換するかどうかを述べたマニュアルがありません。[証拠](evidence.md#micro-focus-command-line-linkage-with-charsetebcdic)を参照）、Micro Focus による `ACCEPT` と `DISPLAY` の拡張（8.11.2 は EBCDIC のデータではサポートされないとしています）、画面、通信モジュール、`EXEC SQL`、入力の記述を読むか出力に書く `EXEC CICS` のコマンド、`EXEC DLI`、XML と JSON、オブジェクト、デバッグ。`EXEC CICS` のほかのコマンドは EIB とともに EBCDIC で実行します（[CICS](cics.md#charsetebcdic)）。Java は `CHARSET"EBCDIC"` を拒否します。それなしの `NATIVE"EBCDIC"` は、ASCII の文字を EBCDIC の順序で比較することになるので拒否します。`CHARSET"ASCII"` はすぐに `NATIVE"ASCII"` を設定します（HRCDRHCDIR4I）。
   - これを設定する方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"BS2000"`）は、ページにある指令を設定し、ほかの `DIALECT` と同じく、そのうちサポートしない最初の指令を理由に拒否します：`DIALECT"OSVS"` では `NOANS85`、`DIALECT"MVS"` では `COBFSTATCONV` です。方言は、そのページの指令がすべてサポートされるときだけ受け付けます（HRCDRHCDIR2P）。一つずつ調べた結果（2026-12-17。options.rs のテスト `micro_focus_dialects_and_what_keeps_them_refused` が一覧を固定）：`ACU`、`ANS85`、`MF` は受け付けます。残りは次の指令で拒否されます（それぞれを拒否する理由と調べたことは下を参照）：
     - 残りでいちばん近い `"VSC23"`、`"VSC24"`、`"COBOL370"` から `"COBOL372"`、`"ENTCOBOL"`、`"OS390"`：`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD` だけで拒否されます。
     - `"VSC21"` と `"VSC22"`：さらに `NOANS85`。
@@ -2887,7 +2910,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - パラメーターのない最初のプログラムは何も受け取りません。パラメーターが複数あるとき、それが `BY VALUE` のとき、記述に `parm` か `parameters` があるとき、CICS か IMS のときは、メッセージを出して実行を終えます。
   - ほかのプログラムから呼ばれるプログラムは、指令がないときと同じです。指令のページによると、実行単位の最上位プログラムにだけ有効だからです。
   - Java ではパラメーターのあるプログラムを最初に実行しないため、翻訳で拒否します。
-  - ページはこのパラメーターを例でしか示していません。テキストにプログラム名が含まれるかどうか、引数をどう区切るかは書かれておらず、`ACCEPT ... FROM COMMAND-LINE` に合わせています。`command_line_linkage` のページ（HRRTRHRTCF05）はここのマニュアルになく、取得もできませんでした（2026-12-17）。
+  - ページはこのパラメーターを例でしか示していません。テキストにプログラム名が含まれるかどうか、引数をどう区切るかは書かれておらず、`ACCEPT ... FROM COMMAND-LINE` に合わせています。`command_line_linkage` のページ（HRRTRHRTCF05。`reference/micro-focus/` に Visual COBOL 3.0 から 11.0 と Enterprise Developer 5.0 から 11.0 の日本語版があります）も同じ構造を示し、テキストは渡される実際の引数だとしか言っておらず、どちらの問いにも答えていません。
 - Micro Focus の .NET と JVM のコード用の指令（Visual COBOL 11.0 の HRCDRHCDIR01）は扱いません。Cobaltite はそのようなコードを生成しないためです。ほかの指令はすべて、ここに規則があるか、[options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧によって受け付け、拒否、または効果なしになります。
 - Micro Focus の `DECLARE"1"`（GUID-7A717371。`DECLARE` 文は GUID-E7356F19）：`DECLARE` の項目は局所記憶節に置かれ、節や段落に入るたびに前の内容を保ちます。そのため `PERFORM` の後に実行前の値へ戻すことはしません。既定の `DECLARE"2"` では入るたびに新たに割り当て、値のない項目の内容はそのとき未定義です。ページによると `DECLARE"1"` はパラメーター化セクションを含むプログラムではサポートされないため、そこでは拒否します。1 と 2 以外の値も拒否します。
 - Micro Focus の `EOF-1A`（GUID-F58A04C3）：文字 x"1A" でソース ファイルが終わり、その後ろ（その行の行末を除く）は読みません。コピーファイルの中では `COPY` の後からソースを読み続けます。`NOEOF-1A` では普通の文字として扱います。どちらが既定かは、ページのとおりプラットフォームによります：Windows では `EOF-1A`、UNIX では `NOEOF-1A` です。プラットフォームは規則のもので（`platform = "windows"` または `"unix"`）、ソースを読むコンピューターではありません。わからないときは、ソースを終わらせる x"1A" のあるプログラムは実行しません。ソースがどこで終わるかがわからないためです。x"00" x"1A" は文字 x"1A" で（`NULL-ESCAPE`）、ファイルの末尾でも同じです（Object COBOL 4.1 の fhfile、30.2.1.1："except when preceded by a null character"）。そのため Micro Focus のソースは末尾の x"1A" を残して読みます。ほかの方言のソースは、x"1A" だけの行であってもそれを除いて読みます。
@@ -3291,7 +3314,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
 | 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
 | プロシージャの結果セット | ✘ |
-| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換する（[コンテナの変換](cics.md#conversion-of-containers)） |
+| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため。記述のリモートシステムの `SYSID` を持つファイルとキューのコマンドは、そのシステムのファイルとキューにシップされる。そこへの `START` は書き出されるだけで、`LINK` と `CANCEL` は拒否される（[機能シップ](cics.md#function-shipping)）。コンテナは IANA の名前か CCSID のコードページと `CONVERTST(NOCONVERT)` を受け付け、CCSID が変わるデータは拒否される。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換する（[コンテナの変換](cics.md#conversion-of-containers)）。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、記述だけが伝えるプログラムへの `LINK` と `XCTL` も実行して、その値を EBCDIC に変換して入れます。残りは拒否します（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
@@ -3398,7 +3421,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | 通信モジュール | ✔ 入力の記述のメッセージ、または `COBALTITE_MCS` のシステムで |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ インタプリタと同じく、そのアドレスで |
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソル、`DESCRIBE`、`SQLDA`、`WHENEVER` も | ✔ 入力の記述で。それが[返すもの](input.md#sql)を持つ。`run --input` と同じ |
-| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ |
+| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、記述だけが伝えるプログラムへの `LINK` と `XCTL` も実行して、その値を EBCDIC に変換して入れます。残りは拒否します（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
 | オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。IBM は ✘ |

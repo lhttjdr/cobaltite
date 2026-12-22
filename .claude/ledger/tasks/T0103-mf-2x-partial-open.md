@@ -2,12 +2,12 @@
 id: T0103
 title: "MF 2.1–2.3: grammar marks for the 16 syntaxes in PARTIAL_OPEN (485 checks)"
 owner: grammar-engineer
-state: blocked
+state: ready-to-merge
 priority: high
 size: L
 estimate_h: 6
-actual_min: 38
-progress: 20
+actual_min: 139
+progress: 100
 started: 2026-12-22 07:14
 finished:
 worktree: ../koopa-rs-t0103-mf-2x-marks
@@ -19,8 +19,8 @@ claims: [crates/cobaltite-grammars/kg MF strict marks before 3.0, crates/cobalti
   - crates/cobaltite-parser/tests/diagrams.rs (PARTIAL_OPEN)
 evidence:
   - docs/evidence.md (T0037 section on ED 2.1–2.3 English and managed pictures)
-commits: []
-updated: 2026-12-22 07:54
+commits: [d2fbe1d7e, 291b46454, 31dd3ca05, 8428e68f6, e463a520b, ad88dae96, 9bee27518, ccbe33803, c2dcba225, 606ef951a, 42c8abc00]
+updated: 2026-12-22 10:53
 ---
 
 ## Brief
@@ -31,6 +31,16 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 
 - 2026-12-22 07:14 → 07:32 grammar-engineer (18 min)
 - 2026-12-22 07:34 → 07:54 manual-researcher (20 min)
+- 2026-12-22 09:19 → 09:43 grammar-engineer (24 min)
+- 2026-12-22 09:45 → 09:53 reviewer (8 min)
+- 2026-12-22 10:00 → 10:03 reviewer (3 min)
+- 2026-12-22 10:26 → 10:30 reviewer (4 min)
+- 2026-12-22 10:43 → 10:47 reviewer (4 min)
+- 2026-12-22 10:48 → 10:53 reviewer (5 min)
+- 2026-12-22 09:45 → 09:59 grammar-engineer (14 min)
+- 2026-12-22 10:00 → 10:27 grammar-engineer (27 min)
+- 2026-12-22 10:27 → 10:42 grammar-engineer (15 min)
+- 2026-12-22 10:43 → 10:48 grammar-engineer (5 min)
 
 ## Log
 
@@ -53,6 +63,59 @@ Split from T0037 (first half reviewed separately; see tasks/T0037-mf-2x-partial.
 
 - 2026-12-22 07:54 manual-researcher: research of the open families done (section "Research for open families"): English-build pictures of ED 2.1-2.3 found on amc ED21-ED23; verdicts changed for C11, C14, 924AD690, 2C833D31 (MF<17), 2A637728 (BIT not later, (n) MF<18), 120E9C49 (refuted known:, MF<18), 5654E958 NOT >= (refuted known:, MF<19); 63 pictures into reference/ with README rows 88-89 and SHA256SUMS lines, not committed; evidence.md record still to write (docs were out of scope).
 
+- 2026-12-22 09:20 grammar-engineer: stashed, merged cf41cc25b (no conflict in Directives.kg), popped; applied T0103-reference-registration.patch (SHA256SUMS: 3-way, union then LC_ALL=C sort; 63 lines, README 2 rows).
+- 2026-12-22 09:24 run 1 (PARTIAL_OPEN emptied on the box only): 996 failure lines; the 11 families of my marks pass (0A73140E 0DF76551 2C833D31 30277FCB 8A3CA9A1 8DFE6307 9B718B40 C858519F D98D505C EB68BB01 FCE41781); dialects: DBCS by_level 18 -> 19 (PM decision, test updated).
+- 2026-12-22 09:30 added: known: lines (sourced) for 7E83ECBD, C49355E8 (= at 18, GUID-EB68BB01 of 2.3), 804/805/821/822 (POSITION, RM chapter HRLHLHDRMF06IMG of 2.1), B06EF9E6 (format 1 character-string), 53ED6D97 (CALL format 2 GUID-9F089CA6 of 2.1), C7FFE7AA (format 1 RECORD DELIMITER), 2A637728 (BIT in GUID-BA7A2ACD of 2.1; (n) at 18 by GUID-19C46888 of 2.3), 605 (NOT >=: START HRLHLHPDFC17IMG of 2.1; NOT EQUALS/EXCEEDS: specs DE5C25AD, 607IMG before: accepted); marks: NUMERIC SIGN TRAILING without SEPARATE MF<18 (120E9C49), BINARY/COMP-4/COMP-5(n) MF<18 and COMP(n) MF<19 (2A637728, 19C46888). A MF<19 mark on NOT >=/EQUALS was tried and reverted: it broke HRLHLHPDFC17IMG (START of 2.1 draws NOT >=), DE5C25AD and 607IMG.
+- 2026-12-22 09:35 dialects 122/122, diagrams 9/10 (only overview, regenerated: mf.md en/zh/ja 24 lines each); PARTIAL_OPEN 47 -> 23; MF_STRICT and MF_COVERAGE unchanged (diagrams_of_micro_focus passes against them). Docs: compatibility-notes (en/zh/ja), evidence.md (en/zh/ja, record of the research), todo.md.
+- 2026-12-22 09:40 BEFE7D3F: known: lines (MF:16,MF:17; LR USAGE GUID-BA7A2ACD of the English 2.1 has BINARY, COMP-3/4/5; grammar shares USAGE); PARTIAL_OPEN 22. Spec-only change: diagrams and overview to rerun after the grammar-wide run.
+- 2026-12-22 09:43 grammar-wide run green: check --workspace --tests 0 warnings; parser dialects 122/122, diagrams 10/10 (after the final overview, PARTIAL_OPEN 22), rules manual_pages 2/2; semantics+interp 43 binaries ok, 0 failed; COBALTITE_GOLDEN=full golden (release) 3/3. No NIST (brief). Committed d2fbe1d7e in t0103-mf-2x-marks. ec2.md line removed, box left up for batch 197; target/tmp and target/release deleted. progress 53% = 25 of 47 families out of PARTIAL_OPEN.
+- 2026-12-22 09:50 review d2fbe1d7e (reviewer, read-only, diff origin/main...d2fbe1d7e): fixes needed (labels); grammar marks OK.
+  - FIX 1: `(sourced)` on gaps. diagrams.rs defines `flagged (sourced)` as "the level has the syntax which its drawing lacks, by another page"; these lines cite a page with other syntax, so they are strict-mode gaps of a shared rule: write plain `MF:16,MF:17,MF:18 flagged` (counted as gaps, listed open in todo.md) or add a mark.
+    - HRLHLHPDF804IMG/805/821/822.ebnf `... AT POSITION NUMBER ID3`: the RM chapter draws `[POSITION {identifier-4|literal-3}]` without AT and NUMBER; the line itself says the 2.1-2.2U2 pictures have no POSITION after AT and the ED23 picture does not date it before 4.0.
+    - HRLHLHPDF605IMG.ebnf `NOT GREATER THAN OR EQUAL TO`: the KEY relation of START (HRLHLHPDFC17IMG) is not the relation condition; the T0103 entry of evidence.md says the English 2.1 relation condition lacks NOT before >=. "START of the English 2.1" is also inexact: the C17 spec cites lrpdfc17 of 3.0/4.0 (Japanese); no English 2.1 C17 picture is in reference/.
+    - HRLHLHPDF605IMG.ebnf `NOT EQUALS` / `NOT EXCEEDS`: circular (other specs' `before: accepted`, which rest on HRLHLHPDF60A of 3.0); evidence.md says 2.1 lacks them. Those `before: accepted` of GUID-DE5C25AD and HRLHLHPDF607IMG are doubtful for 16-18 too.
+    - Docs follow: compatibility-notes.md (en/zh/ja), bullet "known: lines ... where the grammar takes the same words from another page" lists POSITION and NOT >=/EQUALS/EXCEEDS; move them to gaps of a shared rule.
+  - Confirmed OK: SERIALIZABLE and SET = at 18 (GUID-44DDA603 / GUID-F54BF74D of ED23 are readable pages naming the pictures; PM decision respected); DATE-AND-TIME at 19 not 17 and COMP(n) at 19 (PM decision applied); DBCS/KANJI/JAPANESE and $REGION 18->19 (PM decision, HRLHLHDBCS0ZU903 of ED23), the edited by_level 18->19 is stricter, not weaker; BIT known: (grammar accepts, English 2.1 GUID-BA7A2ACD) right; 53ED6D97, C7FFE7AA, B06EF9E6, BEFE7D3F, 7E83ECBD, C49355E8 known: lines have the same words on a page of the level; PARTIAL_OPEN 47->22 = 13 marks + 12 known: (recounted); overview mf.md en/zh/ja changed numbers identical; SHA256SUMS +63, whole-line LC_ALL=C sorted like main, no duplicates, all 63 hashes verify against the files of the main checkout (reference/ is gitignored); README 2 rows; evidence.md heading named by README exists; MF_STRICT/MF_COVERAGE untouched and all marks are at >=18, so levels 19+ cannot move; the new test has its own #[test]; no vendor-compiler comparison.
+  - Doubts (no fix demanded): (a) the marks also flag at MF levels below 16 (NE/SE/OC: CHAIN ON EXCEPTION/OVERFLOW, BINARY(n), SET =, TRAILING alone) with no test or page for those levels; (b) BINARY/COMP-4/COMP-5(n) and TRAILING alone are dated by the RM chapter of 2.3, which B06EF9E6 calls syntax for DIALECT"RM" alone; (c) ACCEPT FROM ENVIRONMENT N without ON EXCEPTION at 16-18 is untested (might parse another way unreported).
+
+- 2026-12-22 09:56 review fix (PM 09:50): commit 291b46454 on d2fbe1d7e: the 7 known: lines of HRLHLHPDF804/805/821/822IMG and 605IMG are now plain gaps (MF:16,MF:17,MF:18 flagged, no (sourced)), open in todo.md; compatibility-notes en/zh/ja move POSITION and NOT >=/EQUALS/EXCEEDS to a gap bullet. Spec/doc only: diagrams 10/10, manual_pages 2/2, overview unchanged.
+- (b) checked: the grammar has no separate DIALECT"RM" mode (DIALECT"RM" is refused, GUID-FFB75D4D); the specs of the RM chapter are checked at the MF levels, and the grammar already took the RM chapter to date syntax for MF before T0103 (numericSignIs: TRAILING alone by GUID-120E9C49 of 3.0; usageOperand: BINARY(n) by HRLHLHPDF40Q and the RM manual). B06EF9E6's FLAG known: says the RM syntax has no FLAG dialect, not that MF levels ignore it. So dating TRAILING alone and BINARY/COMP-4/COMP-5(n) at 18 by HRLHLHDRMF01U908/U909 of 2.3 follows the same rule; kept.
+- group 2 (uncommitted, on 291b46454): marks MF<19 SET ADDRESS [OF] UP/DOWN (C11) and identifiers in SET CONTENT (924AD690); known: (sourced) for 4FAFD785 KEY/VALUE (CC 12.0 p. 101), iterator declaration (CC VS 10.0 p. 90), in-line PERFORM and THRU (HRLHLHPDFB01 of 2.1), 5A2A8882 (HRLHLHPDFC09IMG of 2.1, naming of the @3.0 spec), CAD90412/C14 several receivers (format 1 of 2.1), C14 ENTRY literal (English 2.1 picture), 7FC564F6 (CC 12.0 p. 101: the existing level-16 test is right, not weakened); gaps: PERFORM USING at 16-17 (a MF<18 mark broke 79A3B97F and 0A827FF0, whose before: accepted rest on 3.0; mark reverted), SET CONTENT (ID15) single value (parsed as arithmetic expression). PARTIAL_OPEN 22 -> 15. dialects 122/122, diagrams 9/10 before the overview.
+
+- 2026-12-22 09:59 group 2 green and committed 31dd3ca05 (on 291b46454): check --workspace --tests 0 warnings; dialects 122/122; diagrams 10/10 after the overview (PARTIAL_OPEN 15); manual_pages 2/2; semantics+interp 43 binaries ok, 0 failed; COBALTITE_GOLDEN=full golden (release) 3/3. ec2.md line removed; box left up. Stopped here to save box time; 15 families left.
+- 2026-12-22 10:02 re-review 31dd3ca05 (reviewer, read-only, diff d2fbe1d7e..31dd3ca05): one fix; the rest passes.
+  - FIX: Cobol.kg:7280 (SET CONTENT values) `(%at literal (%not moreArithmeticOp)) argument`: %at covers only `literal`, so `%not moreArithmeticOp` is checked before the literal, where it always holds; `argument` then takes `1 + S` whole. `SET CONTENT OF N TO (1 + S)` (and `(1 + 2)`) is taken unreported at 16-18 although GUID-924AD690 of the English 2.1 has literal-2 alone. Write `(%at (literal (%not moreArithmeticOp))) argument` as at Cobol.kg:5102 and add `(1 + S)` to micro_focus_2x_later_syntax_by_level.
+  - Pass: 291b46454 drops `(sourced)` from POSITION (804/805/821/822) and NOT >=/EQUALS/EXCEEDS (605), gives the reasons, lists them in todo.md and in compatibility-notes en/zh/ja; SET ADDRESS OF UP/DOWN MF<19 (English 2.1 C11, ED23 picture site-only: PM decision) with a test; 4FAFD785 KEY/VALUE and the iterator declaration sourced by Cumulative Changes 12.0 p. 101 / VS 10.0 p. 90 (lists of changes count as sources; the same p. 101 is already pinned by micro_focus_managed_by_the_lists_of_changes), USING at 18 by GUID-FF194F09 (English page of ED22U2), USING at 16-17 an open gap; 5A2A8882, CAD90412, C14 (format 1 words, English 2.1 C09/C14), 7FC564F6 (p. 101, KEY 'K' already pinned at 16) fine; 924AD690 one-value gap recorded; PARTIAL_OPEN 22->15 matches the seven removed entries; overview mf.md en/zh/ja numbers identical; compatibility-notes three languages same 5 lines, todo links right; no test line removed or weakened.
+
+- 2026-12-22 10:06 golden check (PM): COBALTITE_GOLDEN=full reaches the test through ec2.sh: with --release -- --nocapture it prints cobol85.tsv 510 of 510 files checked, cobol85_pp.tsv 459 of 459, koopa.tsv 1/1, koopa_free.tsv 1/1, 0 differ (1.6 s is the real time: the release binary is cached). Review fix 2 (PM 10:05): 8428e68f6, SET CONTENT lookahead (%at (literal (%not moreArithmeticOp))); dialects checks (1 + S 2) and (2 1 + 2); single value (1 + S) stays the arithmetic-expression gap (todo.md). Tests: check 0 warnings, dialects 122/122, diagrams 10/10, manual_pages 2/2, semantics+interp 43 ok, golden full 3/3 (510+459 files).
+
+- 2026-12-22 10:06 commit 8428e68f6 (on 31dd3ca05): SET CONTENT value written `(%at (literal (%not moreArithmeticOp))) argument | %except(MF<19) argument`, like Cobol.kg:5102; test cases (1 + S 2) and (2 1 + 2) at 18 and 19. Green: dialects 122/122, diagrams 10/10, check 0 warnings, manual_pages 2/2, semantics+interp 43 ok, golden full 510/510 + 459/459. A single value (1 + S) stays unflagged, a known gap (todo.md).
+- 2026-12-22 10:12 commit e463a520b (on 8428e68f6), 15 -> 11: READ/DELETE of a collection with INVALID KEY / NOT INVALID KEY / end marker after a literal key or VALUE flagged below 18 (KEY and VALUE from 16, CC 12.0 p. 101); level 78 without type and without VALUE flagged below 18 (VALUE alone at 16, 2.1 HRLHLHPDF310IMG). known: (sourced) for 129A6E5F, 81641E74, C13D0E12 (2.1 native WRITE HRLHLHPDFC31/C33), DFCD0020. Green: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2, semantics+interp 43 ok, golden full (release, --nocapture) cobol85 510/510 + cobol85_pp 459/459 + koopa 1/1 + koopa_free 1/1, 0 differ.
+- 2026-12-22 10:19 commit ad88dae96 (on e463a520b), 11 -> 6, specs only (no grammar change): 5654E958@2.1-2.3 had IS, THAN, TO as required words; lhpdf605.gif of 2.1 does not underline them (read the picture), so written [ IS ] etc. as the 3.0 spec of that page does. Plain gaps (todo.md): NOT before >=/EQUALS/EXCEEDS (5654E958); NOT AT END / NOT INVALID KEY before the phrase without NOT in READ (B06, B09, B10; PM decision says flag before 19, the grammar takes either order for all statements); EQUAL/EQUALS/boolean function in boolean COMPUTE (DAF10DD2, 2.1 text gives only =). Green: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2. Golden, semantics/interp not rerun: no grammar change since e463a520b.
+- 2026-12-22 10:24 group 4, 6 -> 4, specs only: ITERATORID2010IMG known: (sourced) at 16, 17 for the access modifiers and ATTRIBUTE (managed reference of 2.1-2.2U2 draws them, GUID-CCCCC604@2.1-2.2U2, own bytes; as ENUMID2010IMG). GUID-E8D2C1D1: 10 sentences sourced at 16-18 by HRLHLHPDFX06 of 2.1 (GUID-AFDE1C5D@3.0-4.0, versions 2.1-4.0: AS, IS access modifier, OVERRIDE/REDEFINE, FINAL/ABSTRACT alone); method signature at 17 (and RETURNING at 18) by CC 12.0 pp. 87-88; 5 plain gaps (modifier order/combinations, FOR TYPE). Diagnostic run with PARTIAL_OPEN emptied: 279929B9 (RM ACCEPT, ~25 sentences x 3), HRLHLHDRMF07IMG (RM DISPLAY, 14 x 2), 922 (INVOKE), 123C80FB stay.
+- 2026-12-22 10:26 commit 9bee27518 (group 4, on ad88dae96), 6 -> 4. Green: check --workspace --tests 0 warnings, diagrams 10/10 after the overview, dialects 122/122, manual_pages 2/2 (specs only; golden and semantics/interp last run on e463a520b, the last grammar change). Progress 43/47 families = 91% (basis: families out of PARTIAL_OPEN). Remaining estimate: 1.5-3 h (RM pair needs a reading of the 2.1 LR ACCEPT/DISPLAY screen formats; 922 and 123C80FB need marks on shared rules plus a full golden round).
+- 2026-12-22 10:29 re-review 9bee27518 (reviewer, read-only, diff 31dd3ca05..9bee27518): pass, no fix.
+  - 8428e68f6: Cobol.kg SET CONTENT now `(%at (literal (%not moreArithmeticOp))) argument`, as at :5102; test `(1 + S 2)`, `(2 1 + 2)` flagged at 18, taken at 19.
+  - e463a520b: READ/DELETE of a collection: `[%except(MF<18) (%at (INVALID | NOT INVALID | END-x))]` after a literal key or a value, scoping right (the mark is on the %at in the optional group); XML DELETE (HRLHLHXMLS08 of 2.1-en: KEY data-name only) unaffected. Level 78 split: the type branch keeps its own value/%at tail; without a type, the %at tail is %except(MF<18) (GUID-DFCD0020 of ED21-ED22U2: type required; HRLHLHPDF310IMG of 2.1: VALUE). Tests: 4 statements at 17/18, 2 at 16, 3+3 entries.
+  - ad88dae96: 5654E958@2.1 widened ([IS]/[THAN]/[TO] per lhpdf605.gif) makes more checks, not fewer; NOT >=/EQUALS/EXCEEDS, READ order (B06/B09/B10) and boolean COMPUTE (DAF10DD2) written as gaps without (sourced) and listed in todo.md.
+  - 9bee27518: ITERATOR-ID sourced by GUID-A1AEE158 of 2.1-ja (local) naming GUID-CCCCC604; METHOD-ID alone-modifiers by HRLHLHPDFX06 (2.1-en/ja local); signature at 17 by CC 12.0 pp. 87-88; modifier order and FOR TYPE gaps.
+  - PARTIAL_OPEN 15->4 matches the 11 removed entries; no test line removed; compatibility-notes en/zh/ja changed together, todo links right; overview en/zh/ja the same rows (only translated cells differ).
+  - Doubt (wording): compatibility-notes says the pictures of 2.1 to 4.0 draw the fixed READ order; the research section says the ED22U2/ED23 English .png (= bytes of VC 3.0) draws free order. The Japanese lrpdfb06-b10 are fixed. Name the pictures in that phrase.
+- 2026-12-22 10:32 commit ccbe33803 (READ order, grammar): readStatement takes NOT AT END before AT END and NOT INVALID KEY before INVALID KEY in a branch flagged below 18; in-order unflagged at every level. Level choice by the reviewer's rule (coordinator 10:2x): 16-17 flagged (English 2.1 HRLHLHPDFB02 names the fixed-order .gif); 18 not flagged (sites of ED22U2/ED23 hold only double-bar pictures, no page of theirs shows fixed order); 19 not flagged (VC 3.0 free order). This differs from the PM decision example "flag before 19"; a known: line without source at MF:18 on B06/B09/B10 records it, listed in todo.md. A first variant with MF<19 was also fully green (same counts). Green: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2, semantics+interp 43 ok, golden full release cobol85 510/510 + cobol85_pp 459/459 + koopa 1/1 + koopa_free 1/1, 0 differ.
+- 2026-12-22 10:36 commit c2dcba225 (RM pair, specs only), 4 -> 2: read HRLHLHPDF805IMG and HRLHLHPDF822IMG of the English 2.1 (first AT not underlined in 805, unclear in 822; WITH underlined in both). Sourced at 16-17: AT identifier, MODE [IS] BLOCK, WITH + phrase, [NOT] [ON] EXCEPTION/ESCAPE, END-ACCEPT (ACCEPT 10, DISPLAY 4). Plain gaps: phrases without WITH, AT/COLUMN with alphanumeric literal, COLUMN without AT, PROMPT CHARACTER identifier, NEXT SENTENCE after ON EXCEPTION (ACCEPT 19, DISPLAY 10). Green: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2.
+- 2026-12-22 10:41 commit 606ef951a (INVOKE, grammar), 2 -> 1: in invokeStatement ADDRESS without OF (USING, RETURNING; lookahead guard, addressOf untouched), LENGTH without OF, SIZE without IS flagged below 19 (lrpdf922 of 2.1-3.0 underlines OF and IS, 4.0 does not). Tests before(19) and with OF/IS at every level. Green: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2, semantics+interp 43 ok, golden full release 510/510 + 459/459 + 1/1 + 1/1, 0 differ.
+- 2026-12-22 10:44 GUID-123C80FB left: the headerless procedure division is a branch of the shared methodBody; method/procedure-division specs of 2.1 (GUID-2D5E9319, 13482D7C, A79BE08E, versions 2.1-12.0) rest on it, so a mark needs a constructor rule of its own (est. 0.5-1 h with a golden round). Progress 46/47 = 98%.
+- 2026-12-22 10:46 re-review 606ef951a (reviewer, read-only, diff 9bee27518..606ef951a): pass, no fix.
+  - ccbe33803 readStatement: `%except(MF<18) (%at (notAtEnd atEnd)) notAtEnd atEnd | [atEnd] [notAtEnd]` (same for INVALID KEY); the %at wraps both phrases, so only the reversed order takes the marked branch; in order (both, AT END alone, NOT AT END alone) goes to the unmarked branch at every level, tested at 16-24. Level 18 recorded as an unsourced gap (`MF:18 flagged`, site-dated only) and in todo.md, as the PM decision says.
+  - c2dcba225: RM-chapter ACCEPT/DISPLAY sourced only where format 5 of ACCEPT (HRLHLHPDF805IMG) / format 3 of DISPLAY (HRLHLHPDF822IMG) of the English 2.1 have the same words (both pictures are in reference/, README T0103 row); the rest written as gaps and listed in todo.md.
+  - 606ef951a INVOKE: `%except(MF<19) (%at (ADDRESS (%not OF))) addressOf | addressOf` in USING and RETURNING, `LENGTH (OF identifier | %except(MF<19) identifier)`, `SIZE (IS integer | %except(MF<19) integer)`; scoping right; addressOf rule unchanged, CALL/SET not touched; tests: 5 forms reported below 19, 4 with OF/IS taken at every level.
+  - PARTIAL_OPEN 4->1 (GUID-123C80FB left); no test line removed; compatibility-notes en/zh/ja name the pictures for the READ order (HRLHLHPDFB02 of the English 2.1: fixed order, 16-17; ED22U2/ED23 sites: double bars only, 18); overview rows the same in three languages.
+  - Note (wording, optional): that sentence does not say that lrpdfb06-b10 of ED 3.0/4.0 (Japanese) draw the fixed order while level 19 takes either order by the VC 3.0 pictures; only the known: lines say it.
+  - Doubt carried: marks below 18/19 also apply to MF levels under 16 (NE/SE), untested there.
+- 2026-12-22 10:48 commit 42c8abc00 (constructor rule, grammar), 1 -> 0: methodDefinition chooses constructorBody by a lookahead for METHOD-ID NEW (MF only); there statements without the procedure division header are flagged below 18 (GUID-123C80FB of 2.1-2.2U2 draws [ procedure-division ]). methodBody of other methods unchanged; the data part, the identification division and the headless procedure division moved to private rules (same tree). PARTIAL_OPEN empty; todo item rewritten to "partial can drop 2.1 to 2.3". Green: check 0 warnings, diagrams 10/10, dialects 122/122, manual_pages 2/2, semantics+interp 43 ok, golden full release cobol85 510/510 + cobol85_pp 459/459 + koopa 1/1 + koopa_free 1/1, 0 differ. Progress 47/47 = 100%.
+- 2026-12-22 10:52 re-review 42c8abc00 (reviewer, read-only, diff 606ef951a..42c8abc00): pass, no fix.
+  - constructorStart = `[(ID|IDENTIFICATION) DIVISION .] METHOD-ID [.] NEW`: NEW is a whole reserved word (used unquoted elsewhere), so METHOD-ID NEW-X / NEWX is another token and takes the methodBody branch; `%only(MF)` keeps other dialects on methodBody. A constructor with PROCEDURE DIVISION takes procedureDivision first in constructorBody (unmarked, tested at 16); only `%except(MF<18) (%at sentence) headlessProcedureDivision` is marked, scoping right.
+  - Tree: methodIdentification, methodData, headlessProcedureDivision are private and keep the labels identificationDivision / procedureDivision; golden full 0 diff (PM) agrees. Tests: headless NEW at 16/17 reported, 18 taken; headed NEW and headless M1 at 16 taken. No test line removed; PARTIAL_OPEN empty; compatibility-notes en/zh/ja drop the "Left" line together; todo keeps the follow-up (partial can drop 2.1-2.3).
 ## Research for open families
 
 manual-researcher, 2026-12-22 07:34-07:54. Levels: 2.1, 2.2 = MF:16; 2.2U1 = 17; 2.2U2, 2.3 = 18; 3.0, 4.0 = 19.
@@ -90,7 +153,28 @@ Searched without result (record for docs/evidence.md, en/zh/ja, by the owner of 
 
 ## Result
 
-Blocked 2026-12-22 07:32, waiting for EC2. Nothing committed; work in the worktree is uncommitted and untested (Cobol.kg, Directives.kg, dialects.rs). PARTIAL_OPEN unchanged (47). Left to run and do: Log 07:32 (steps 1-4 and the family plan). progress 20% = marks for 11 of 47 families written plus the plan for all; none verified.
+2026-12-22 10:48, state review. Branch t0103-mf-2x-marks (on main cf41cc25b), eleven commits, each tested green on its own:
+- d2fbe1d7e marks by level and sourced known: lines, 47 -> 22
+- 291b46454 review fix: 7 known: lines made plain gaps (POSITION after AT; NOT before >=, EQUALS, EXCEEDS), todo.md
+- 31dd3ca05 SET and PERFORM families, 22 -> 15
+- 8428e68f6 SET CONTENT lookahead fix (review)
+- e463a520b collection READ/DELETE tails and level-78 constants (grammar), 15 -> 11
+- ad88dae96 relation condition 2.1 spec (optional IS/THAN/TO), boolean COMPUTE gaps, 11 -> 6
+- 9bee27518 ITERATOR-ID and METHOD-ID headers by page, 6 -> 4
+- ccbe33803 READ with the NOT phrase first flagged below 18 (grammar)
+- c2dcba225 RM chapter ACCEPT/DISPLAY against formats 5 and 3 of 2.1, 4 -> 2
+- 606ef951a INVOKE without OF/IS flagged below 19 (grammar), 2 -> 1
+- 42c8abc00 constructor without a procedure division header from 18 (grammar, own constructorBody), 1 -> 0: PARTIAL_OPEN empty
+
+Tests (last grammar change 42c8abc00): check --workspace --tests 0 warnings; parser dialects 122/122, diagrams 10/10; rules manual_pages 2/2; semantics+interp 43 binaries ok; COBALTITE_GOLDEN=full --release golden 3/3 with cobol85 510/510, cobol85_pp 459/459, koopa 1/1, koopa_free 1/1 files checked, 0 differ. NIST not run (brief).
+
+Docs: compatibility-notes PARTIAL_OPEN paragraph (en/zh/ja), evidence.md (en/zh/ja), todo.md (PARTIAL_OPEN item replaced by "partial can drop 2.1 to 2.3", gaps list), overview pages regenerated each commit. MF_STRICT and MF_COVERAGE unchanged.
+
+READ order level MF<18, confirmed by the coordinator 10:43 (follows the level's own pages; 18 has only free-order pictures). Recorded as a known: line without source at MF:18 on B06/B09/B10 and in todo.md.
+
+Left: none (PARTIAL_OPEN empty). Follow-up open in todo.md: drop 2.1 to 2.3 from `partial`; the plain gaps below.
+
+Gaps kept as plain known: lines and open in todo.md: POSITION after AT; NOT before >=, <=, EQUALS, EXCEEDS; USING of PERFORM at 16-17; SET CONTENT with one identifier or expression; READ reversed order at 18 (site-dated); EQUAL/EQUALS/boolean function in boolean COMPUTE; METHOD-ID modifier order/combinations and FOR TYPE; RM chapter screen phrases without WITH, alphanumeric AT/COLUMN, COLUMN without AT, PROMPT CHARACTER identifier, NEXT SENTENCE after ON EXCEPTION.
 
 ## Notes for others
 

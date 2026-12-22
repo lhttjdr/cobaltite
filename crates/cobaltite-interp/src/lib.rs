@@ -1075,9 +1075,14 @@ impl<'a> Machine<'a> {
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
-        if !undefined::end_is_followed(end) {
+        if let End::Call { .. } = end {
+            if !self.undefined.is_empty() {
+                self.check_all(&undefined::call_uses(end))?;
+                self.forget_called(end);
+            }
+        } else if !undefined::end_is_followed(end) {
             if undefined::end_forgotten(end).is_none() {
-                self.undefined.clear();
+                self.forget_own();
             }
         } else if !self.undefined.is_empty() {
             self.check_all(&undefined::end_uses(end))?;
@@ -1196,11 +1201,9 @@ impl<'a> Machine<'a> {
 
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
         if !self.undefined.is_empty() {
-            if self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                if !undefined::is_followed(operation) {
-                    self.check_all(&undefined::forgetting_uses(operation))?;
-                    self.forget_changed(operation);
-                }
+            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
+                self.check_all(&undefined::forgetting_uses(operation))?;
+                self.forget_changed(operation);
             } else {
                 let program = &self.programs[self.current.program];
                 self.check_all(&undefined::used(program, operation).iter().map(|p| &**p).collect::<Vec<_>>())?;

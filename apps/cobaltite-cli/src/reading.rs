@@ -131,10 +131,10 @@ impl Reading {
             }
             Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
-                let mut settings = project.settings_for(Path::new(&*full));
-                // Those of the command line come after those of the project.
-                if !o.precompiler_options.is_empty() {
-                    settings.precompiler_options.push(o.precompiler_options.clone());
+                // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
+                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
+                if let Some(why) = settings.refused.first() {
+                    return Err(io(why.clone()));
                 }
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);

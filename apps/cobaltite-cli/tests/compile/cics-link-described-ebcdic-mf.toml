@@ -1,0 +1,19 @@
+format = 1
+
+[cics]
+
+[[calls]]
+program = 'ELSEPGM'
+[calls.sets]
+CT = 'AB'
+CN = -12
+CP = -12
+
+[[calls]]
+program = 'GONE'
+missing = true
+
+[[calls]]
+program = 'OTHER'
+[calls.sets]
+CT = 'CD'

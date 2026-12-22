@@ -839,6 +839,7 @@ dependencies = [
  "cobaltite-api",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-rules",
  "encoding_rs",
  "globset",
  "serde",

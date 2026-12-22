@@ -9,6 +9,14 @@ template: END ITERATOR.
 template: END CLASS C1.
 icons: NET JVM | the line of icons of HRLHLHPDFX14
 note: the drawing has no period; the paragraph ends with one.
+known: ITERATOR-ID IT1 PUBLIC | MF:16,MF:17 flagged (sourced) | the managed COBOL reference of 2.1 to 2.2 Update 2 draws the access modifier and the attribute clause of ITERATOR-ID (GUID-CCCCC604, page GUID-A1AEE158, with bytes of its own which 2.x alone has), which the text of HRLHLHPDFX14 of 2.1 to 2.2 Update 1 does not give; as ENUMID2010IMG
+known: ITERATOR-ID IT1 IS PUBLIC | MF:16,MF:17 flagged (sourced) | the same
+known: ITERATOR-ID IT1 PRIVATE | MF:16,MF:17 flagged (sourced) | the same
+known: ITERATOR-ID IT1 PROTECTED | MF:16,MF:17 flagged (sourced) | the same
+known: ITERATOR-ID IT1 INTERNAL | MF:16,MF:17 flagged (sourced) | the same
+known: ITERATOR-ID IT1 INTERNAL PROTECTED | MF:16,MF:17 flagged (sourced) | the same
+known: ITERATOR-ID IT1 PROTECTED INTERNAL | MF:16,MF:17 flagged (sourced) | the same
+known: ITERATOR-ID IT1 ATTRIBUTE ATT1 | MF:16,MF:17 flagged (sourced) | the same
 ---
 ITERATOR-ID iterator-name-1
   [ AS literal-1 ]

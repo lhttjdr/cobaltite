@@ -1,0 +1,10 @@
+format = 1
+now = 2024-12-31T08:30:05+01:00
+
+[cics]
+transaction = 'CU01'
+terminal = 'T1'
+aid = 'PF3'
+
+[cics.assign]
+APPLID = 'PROD'
