@@ -1007,7 +1007,8 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
 - 使用 PL/SQL 解释器（`plsql = "interpreter"`）时，它处理的是字符而不是字节，Cobaltite 像以前一样以 UTF-8 连接，因此数据库的字符集与 NLS_LANG 的相同时，Cobaltite 拒绝不能保持原字节的值。发送时：从其字符转换回来后字节不同的值。取回时：该字符集中有多个码位对应的字符（U+7E8A，在 X'ED40' 和 X'FA5C'），以及 U+FFFD。这只针对数据库放入宿主变量的值，不针对程序自身的文本，如 ORACA 中的文本。
 - Java 在有数据库时也保留这一拒绝：JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），拿不到数据库的字节。交叉检查把 tests/oracle/samecharset-fffd.cbl 列为 Java 拒绝的程序。
 - 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。
-- 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl，以及 samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回），tests/oracle-refused/nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。不做任何转换的 JA16SJIS 数据库尚未纳入测试。
+- 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl，以及 samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回），tests/oracle-refused/nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。
+- 用不做任何转换的 JA16SJIS 数据库（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）测试：tests/oracle-sjis（tests/oracle_sjis.rs），解释执行和编译执行。来自宿主变量的 X'8790'、X'81E0'、X'ED40'、X'FA5C'，以及由 SQL 存入的 X'8790' 和 X'ED40'，存入和取回时都保持原来的字节，尽管 JA16SJIS 把 X'8790' 和 X'81E0' 读作同一个字符，X'ED40' 和 X'FA5C' 也是。
 
 ### Pro*COBOL 的选项
 
@@ -1365,6 +1366,8 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。
+
+JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` 在一台机器上第一次运行时从 oracle/docker-images 构建镜像（约 30 到 40 分钟；gvenzl 的镜像只有 AL32UTF8），并保留容器 `cobaltite-oracle-ja16sjis`，端口 1522，连接串在 `COBALTITE_ORACLE_JA16SJIS` 中。设置 `COBALTITE_ORACLE_JA16SJIS=start` 时 `tools/oracle-test.sh` 也启动它；没有这个数据库时这些测试被跳过。
 
 数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
 
