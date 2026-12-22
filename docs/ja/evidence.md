@@ -2368,3 +2368,19 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英語）、Visual COBOL 11.0（英語と日本語）での「印刷ファイル」（FDCLEAR"3"）の定義：なし。この語を使うのは ADV（HRCDRHCDIR7J）と FILETYPE（HRCDRHCDIR37）だけ；
   - Server Express 4.0 SP2 の cyadir の SEQUENTIAL"ANSI"：「ANSI 準拠のレコード順編成」以上の記述なし；
   - アドレスが 8 バイトのとき LITVAL-SIZE（HRCDRHCDIR47）とシステム領域（HRLHLHPDF804）のどちらが効くか：どちらのページにもないため、そのときは LITVAL-SIZE を拒否します。
+
+<a id="convspace-utf8"></a>
+
+## UTF-8 のソースの U+3000 と CONVSPACE、NODBSPACE
+
+2026-12-22 に調査しました（台帳 T0218）。UTF-8 のソースの U+3000 を CONVSPACE がいくつの 1 バイト空白にするかを述べたページはありません。UTF-8 では 3 バイトあり、したがって 3 桁です（[utf8-source-columns](#utf8-source-columns)）。`NODBSPACE` と `CONVSPACE` が変換する場合、Cobaltite はそのまま残し、空白の個数が効く場所（一連番号領域か標識領域、リテラルの中、行のほかのテキストの前）で拒否します。DBCS のコードでは空白 2 つのままです。
+
+- CONVSPACE は「converts double-byte space characters in COBOL source files to single-byte spaces on input」で、「only has an effect when the DBSPACE Compiler directive is off」です：個数もエンコーディングもありません。
+  - Visual COBOL 8.0 と 11.0（日本語、`HRCDRHCDIR26`、ローカル）、Object COBOL 4.1、Server Express 2.0、4.0 SP2、5.1 の cyadir（ローカル）、Enterprise Developer 12.0 英語（`flt1742953116941_1`、docs-be.rocketsoftware.com、2026-12-22 取得）：同じ文です。
+- DBSPACE：`NODBSPACE` では「the double-byte space character was two ASCII space characters (x"2020")」。DBCS のコードの 2 バイトに 2 バイトです。UTF-8 には触れていません。
+  - Visual COBOL 11.0 日本語 `HRCDRHCDIR2J`（ローカル）、Enterprise Developer 12.0 英語 `scz1742953135728_1`（2026-12-22 取得）。
+- `SOURCE-ENCODING`（Visual COBOL 12.0、`eY4vVVGe4sV0CftO_viVtA`、`reference/micro-focus/t0172/`）：エンコーディングだけで、2 バイト空白には触れていません。
+- Enterprise Developer 12.0 の 2 ページは `reference/micro-focus/t0218/` に保存しました。
+- 見つからなかったもの：上のページの「UTF」（HTML の文字セットと、Server Express 4.0 SP2 の cyadir の国別データの UTF-16 だけ）。
+- 採らなかったもの：x"2020" のように 1 バイトに空白 1 つで 3 つにすること。桁は保たれますが、そう述べたページはありません。2 つでは行の残りが領域に対して 1 桁左にずれます。
+- テスト：`double_byte_spaces_of_the_source`（crates/cobaltite-interp/tests/micro_focus.rs）。

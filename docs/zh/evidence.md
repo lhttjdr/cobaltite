@@ -2367,3 +2367,19 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - 在 Server Express 4.0 SP2、Net Express 5.0、Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（英文和日文）中找“打印文件”（FDCLEAR"3"）的定义：没有，只有 ADV（HRCDRHCDIR7J）和 FILETYPE（HRCDRHCDIR37）用到这个词；
   - Server Express 4.0 SP2 的 cyadir 中的 SEQUENTIAL"ANSI"：除“符合 ANSI 的记录顺序文件”外没有更多；
   - 地址为 8 字节时 LITVAL-SIZE（HRCDRHCDIR47）和系统区（HRLHLHPDF804）哪个优先：两个页面都没有说，所以此时拒绝 LITVAL-SIZE。
+
+<a id="convspace-utf8"></a>
+
+## UTF-8 源程序中 U+3000 的 CONVSPACE 和 NODBSPACE
+
+2026-12-22 调查（台账 T0218）。没有页面说明 UTF-8 源程序中的 U+3000 被 CONVSPACE 变成几个单字节空格；它在 UTF-8 中有三个字节，因此占三列（[utf8-source-columns](#utf8-source-columns)）。在 `NODBSPACE` 和 `CONVSPACE` 会转换它的地方，Cobaltite 保留原样，并在空格个数有影响的地方拒绝（序号区或标志区、字面量中、该行其他文本之前）；DBCS 编码中仍是两个空格。
+
+- CONVSPACE“converts double-byte space characters in COBOL source files to single-byte spaces on input”，并且“only has an effect when the DBSPACE Compiler directive is off”：没有个数，也没有编码。
+  - Visual COBOL 8.0 和 11.0（日文，`HRCDRHCDIR26`，本地）；Object COBOL 4.1、Server Express 2.0、4.0 SP2 和 5.1 的 cyadir（本地）；Enterprise Developer 12.0 英文（`flt1742953116941_1`，docs-be.rocketsoftware.com，2026-12-22 获取）：文字相同。
+- DBSPACE：`NODBSPACE` 时“the double-byte space character was two ASCII space characters (x"2020")”。这是 DBCS 编码的两个字节对应两个字节；没有讲 UTF-8。
+  - Visual COBOL 11.0 日文 `HRCDRHCDIR2J`（本地）；Enterprise Developer 12.0 英文 `scz1742953135728_1`（2026-12-22 获取）。
+- `SOURCE-ENCODING`（Visual COBOL 12.0，`eY4vVVGe4sV0CftO_viVtA`，`reference/micro-focus/t0172/`）：只有编码，没有讲双字节空格。
+- Enterprise Developer 12.0 的两个页面保存在 `reference/micro-focus/t0218/`。
+- 未找到结果：上述页面中的“UTF”（只有 HTML 的字符集，以及 Server Express 4.0 SP2 cyadir 中国家数据的 UTF-16）。
+- 未采用：像 x"2020" 那样每个字节一个空格，变成三个。这样列不变，但没有页面这样说；变成两个则行的其余部分相对各区域左移一列。
+- 测试：`double_byte_spaces_of_the_source`（crates/cobaltite-interp/tests/micro_focus.rs）。

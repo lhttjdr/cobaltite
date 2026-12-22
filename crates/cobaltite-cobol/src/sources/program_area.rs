@@ -71,7 +71,7 @@ pub struct AreaProblem {
     pub resource: Option<String>,
     /// Its number.
     pub line: i32,
-    /// `across`, `bytes`, `UTF-16`, `beyond` (text after column 250 of variable format) or `continued`
+    /// `across`, `bytes`, `UTF-16`, `beyond` (text after column 250 of variable format), `convspace` or `continued`
     /// (a literal with a multibyte character continued, in the dialect IBM).
     pub kind: &'static str,
     /// The remark, `file: line n: ...`.
@@ -242,6 +242,8 @@ impl ProgramArea {
     /// - A line of directives (`$SET`, `$IF`, ...) whose `$` is not where the dialect takes it:
     ///   [`ProgramArea::with_dollar_column`].
     /// - In the dialect IBM, a literal with a multibyte character continued: [`ProgramArea::check_continued_literal`].
+    /// - A double-byte space which CONVSPACE and NODBSPACE would convert in a source in UTF-8, where the number
+    ///   of single-byte spaces matters (kind `convspace`): [`ProgramArea::check_kept_spaces`].
     /// - Where the columns are bytes, a source in UTF-16: no page found tells what a column of fixed or
     ///   variable format is there, where a character has two or four bytes. Micro Focus reads such a
     ///   source (SOURCE-ENCODING"UTF16", GUID-8D8BB85B), and its page says nothing of columns; its only
@@ -457,6 +459,178 @@ impl ProgramArea {
             note(&mut self.problems, "across", text);
             return;
         }
+    }
+
+    /// Takes note of a double-byte space, U+3000, which CONVSPACE and NODBSPACE of Micro Focus would convert
+    /// to single-byte spaces, kept as it is in a source in UTF-8 ([`Tag::KEPT_DOUBLE_BYTE_SPACES`]): CONVSPACE
+    /// "converts double-byte space characters in COBOL source files to single-byte spaces on input"
+    /// (HRCDRHCDIR26), two, x"2020", for the two bytes of a DBCS code (HRCDRHCDIR2J), and no page tells how
+    /// many it becomes in UTF-8, where it has three bytes (evidence.md, convspace-utf8). With fewer than three
+    /// the text after it moves left by one or two columns. That matters, and the line is refused, where the
+    /// space is
+    /// - in the sequence number or indicator area (columns 1 to 7 of fixed and variable format): the
+    ///   indicator, and so what the line is, moves;
+    /// - in a literal, in any format: what the literal holds;
+    /// - in the program text before other text of the line which is not a floating comment (`*>`), also
+    ///   text in the two columns after the program text ends, 73 and 74 in fixed format, which would move
+    ///   into it. Free format has no areas, so there only a literal counts.
+    ///
+    /// Not in a comment line (`*` or `/` as indicator), after a floating comment, in the identification area,
+    /// or with only blanks, a floating comment or the identification area after it: the rest of the line is
+    /// then comment or not read either way.
+    ///
+    /// Also where another problem was noted for the line: `across` is left out in a block of the
+    /// precompiler ([`ProgramArea::problems_but`]), and this one is not.
+    fn check_kept_spaces(&mut self, line: &TokenRef, format: SourceFormat, offset: i32, comment: bool) {
+        let (number, resource) = (line.start().linenumber, line.start().resource_name());
+        if self.problems.iter().any(|p| p.kind == "convspace" && p.line == number && p.resource.as_deref() == resource) {
+            return;
+        }
+        let areas = matches!(format, SourceFormat::FIXED | SourceFormat::VARIABLE);
+        let last = match format {
+            SourceFormat::FIXED => 72,
+            SourceFormat::VARIABLE => VARIABLE_LAST_COLUMN,
+            _ => i32::MAX,
+        };
+        let chars: Vec<char> = line.text().chars().collect();
+        let mut columns = offset;
+        // The delimiter of the open literal, whether a floating comment has begun, and the column of a kept
+        // space in the program text outside a literal, which counts if text follows it.
+        let (mut open, mut floating, mut pending) = (None, false, None);
+        let mut found = None;
+        for (i, &c) in chars.iter().enumerate() {
+            let start = columns;
+            columns = self.advance(start, c);
+            if c == '\u{3000}' {
+                if areas && start < 7 {
+                    found = Some((start + 1, "in the sequence number or indicator area", "in which column the indicator and the rest of the line are"));
+                    break;
+                }
+                if comment || floating || start >= last {
+                    continue;
+                }
+                if open.is_some() {
+                    found = Some((start + 1, "in a literal", "what the literal holds"));
+                    break;
+                }
+                if areas {
+                    pending = pending.or(Some(start + 1));
+                }
+                continue;
+            }
+            if c == ' ' || c == '\t' {
+                continue;
+            }
+            let program = !comment && !floating && start < last && (!areas || start >= 7);
+            let starts_comment = program && open.is_none() && c == '*' && chars.get(i + 1) == Some(&'>');
+            if let Some(column) = pending {
+                // The first text after it decides: program text, or text of the identification area which
+                // would move into the program text, counts; a floating comment, or text further on, does not.
+                if (program && !starts_comment) || (start >= last && start < last + 2) {
+                    found = Some((column, "before other text of the line", "in which column and area the text after it is"));
+                }
+                break;
+            }
+            if program {
+                match open {
+                    Some(d) if c == d => open = None,
+                    Some(_) => {}
+                    None if c == '\'' || c == '"' => open = Some(c),
+                    None if starts_comment => floating = true,
+                    None => {}
+                }
+            }
+        }
+        let Some((column, place, what)) = found else { return };
+        let text = format!(
+            "not supported: the double-byte space U+3000 in column {column}, {place}, in a source in UTF-8 with CONVSPACE and \
+             NODBSPACE: CONVSPACE converts it to single-byte spaces (HRCDRHCDIR26), two, x\"2020\", for the two bytes of a \
+             DBCS code (HRCDRHCDIR2J), but in UTF-8 it has three bytes, and no page tells how many it becomes, so {what} is \
+             not known; NOCONVSPACE or DBSPACE keep it (evidence.md, convspace-utf8)"
+        );
+        self.note(line, "convspace", text);
+    }
+
+    /// [`ProgramArea::check_kept_spaces`] for a directive (`$SET`, `>>`, ...), which was parsed before the areas
+    /// were taken out of its line, so that only its leading areas reach `tokenize_line`: by its tokens, each
+    /// of which has its columns. A kept space in the sequence number or indicator area, in a literal (such as
+    /// the value of `$SET CONSTANT`), or before other text of the directive, which is not a comment, in the
+    /// program text or the two columns after it, is refused; one in the text after the program text ends is
+    /// not.
+    fn check_kept_spaces_in_directive(&mut self, tree: &Rc<Tree>) {
+        let all = tree.tokens();
+        if !all.iter().any(|t| t.has_tag(Tag::KEPT_DOUBLE_BYTE_SPACES) && t.text().contains('\u{3000}')) {
+            return;
+        }
+        let mut pending: Option<(TokenRef, i32)> = None;
+        let mut found = None;
+        for t in &all {
+            let format = SourceFormat::for_token(t);
+            let areas = matches!(format, SourceFormat::FIXED | SourceFormat::VARIABLE);
+            let last = match format {
+                SourceFormat::FIXED => 72,
+                SourceFormat::VARIABLE => VARIABLE_LAST_COLUMN,
+                _ => i32::MAX,
+            };
+            let column = t.start().column();
+            if t.has_tag(Tag::END_OF_LINE) {
+                pending = None;
+                continue;
+            }
+            if let Some(i) = t.text().chars().position(|c| c == '\u{3000}').filter(|_| t.has_tag(Tag::KEPT_DOUBLE_BYTE_SPACES)) {
+                let at = tokens::subtoken(t, i, i + 1).start().column();
+                if areas && at <= 7 {
+                    found = Some((t.clone(), at, "in the sequence number or indicator area", "in which column the indicator and the rest of the line are"));
+                    break;
+                }
+                if at > last {
+                    continue;
+                }
+                // Inside quotes of the token before it, as a literal is one token; else text after it in the
+                // same token, or in a later one, counts.
+                let chars: Vec<char> = t.text().chars().collect();
+                let mut open = None;
+                for &c in &chars[..i] {
+                    match open {
+                        Some(d) if c == d => open = None,
+                        None if c == '"' || c == '\'' => open = Some(c),
+                        _ => {}
+                    }
+                }
+                if open.is_some() || (t.has_tag(Tag::STRING) && i > 0) {
+                    found = Some((t.clone(), at, "in a literal", "what the literal holds"));
+                    break;
+                }
+                let rest = &chars[i + 1..];
+                let comment = rest.iter().collect::<String>().trim_start().starts_with("*>");
+                if !comment && rest.iter().any(|&c| c != '\u{3000}' && !c.is_whitespace()) {
+                    found = Some((t.clone(), at, "before other text of the line", "in which column and area the text after it is"));
+                    break;
+                }
+                pending = pending.or(Some((t.clone(), at)));
+                continue;
+            }
+            if t.has_tag(Tag::WHITESPACE) || t.text().trim().is_empty() {
+                continue;
+            }
+            if let Some((space, at)) = pending.take() {
+                if !t.has_tag(Tag::COMMENT) && !t.text().starts_with("*>") && column < last + 2 {
+                    found = Some((space, at, "before other text of the line", "in which column and area the text after it is"));
+                }
+                break;
+            }
+        }
+        let Some((t, column, place, what)) = found else { return };
+        if self.problems.iter().any(|p| p.kind == "convspace" && p.line == t.start().linenumber && p.resource.as_deref() == t.start().resource_name()) {
+            return;
+        }
+        let text = format!(
+            "not supported: the double-byte space U+3000 in column {column}, {place}, in a source in UTF-8 with CONVSPACE and \
+             NODBSPACE: CONVSPACE converts it to single-byte spaces (HRCDRHCDIR26), two, x\"2020\", for the two bytes of a \
+             DBCS code (HRCDRHCDIR2J), but in UTF-8 it has three bytes, and no page tells how many it becomes, so {what} is \
+             not known; NOCONVSPACE or DBSPACE keep it (evidence.md, convspace-utf8)"
+        );
+        self.note(&t, "convspace", text);
     }
 
     /// Whether a problem was noted for the line already.
@@ -699,6 +873,8 @@ impl ProgramArea {
                 // For the lines after it; it is read before its areas are taken out of it.
                 let star_in_sequence = self.comment_directives.as_ref().map_or(self.star_in_sequence, |after| after(tree, self.star_in_sequence));
                 let pipe_comments = self.pipe_directives.as_ref().map_or(self.pipe_comments, |after| after(tree, self.pipe_comments));
+                // Its text does not reach `tokenize_line`, only its leading areas do.
+                self.check_kept_spaces_in_directive(tree);
                 let mut stripped = Vec::new();
                 strip_leading_areas(tree, &mut stripped);
                 for t in stripped {
@@ -769,6 +945,11 @@ impl ProgramArea {
             return;
         }
 
+        if format == SourceFormat::FREE && line.has_tag(Tag::KEPT_DOUBLE_BYTE_SPACES) {
+            let comment = offset == 0 && matches!(text.chars().next(), Some('*' | '/'));
+            self.check_kept_spaces(line, format, offset, comment);
+        }
+
         match format {
             // An indicator can only be at the start of the line.
             SourceFormat::FREE if offset > 0 => self.extract_all(line, Tag::PROGRAM_TEXT_AREA),
@@ -813,6 +994,9 @@ impl ProgramArea {
                         self.check_beyond(line, offset);
                     }
                     self.check_continued_literal(line, format, offset, all_comment, continued);
+                    if line.has_tag(Tag::KEPT_DOUBLE_BYTE_SPACES) {
+                        self.check_kept_spaces(line, format, offset, all_comment);
+                    }
                 }
                 if format == SourceFormat::VARIABLE && !all_comment {
                     // The program text ends at column 250; the text after it is no program text.
@@ -921,5 +1105,31 @@ impl Source for ProgramArea {
 
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_core::sources::ListSource;
+    use cobaltite_core::{Position, Token};
+
+    /// A kept double-byte space (CONVSPACE and NODBSPACE in UTF-8, HRCDRHCDIR26, HRCDRHCDIR2J) in columns 6 to 8 of
+    /// a line of a block of EXEC SQL in fixed format: `across` is left out there for the precompiler
+    /// (`problems_but`), and `convspace` still refuses the line (T0218).
+    #[test]
+    fn kept_spaces_across_an_area_in_a_block_hrcdrhcdir26() {
+        let text = "     \u{3000}EXEC SQL DELETE FROM T";
+        let n = text.chars().count() as i32;
+        let line = Token::new(text, Position::new(None, 0, 1, 1), Position::new(None, n - 1, 1, n), &[Tag::FIXED, Tag::KEPT_DOUBLE_BYTE_SPACES]);
+        let source = ListSource::new([Data::Token(line)]);
+        let mut area = ProgramArea::new(Box::new(source), 1, TabStops::new()).with_byte_columns(true).with_dialect("MF");
+        while area.next().is_some() {}
+        let kinds: Vec<&str> = area.problems().iter().map(|p| p.kind).collect();
+        assert_eq!(kinds, ["across", "convspace"]);
+        let block = [(None, 1)];
+        let told = area.problems_but(&[], &block, true);
+        assert_eq!(told.len(), 1, "{told:?}");
+        assert!(told[0].starts_with("line 1: not supported: the double-byte space U+3000 in column 6, in the sequence number or indicator area"), "{told:?}");
     }
 }

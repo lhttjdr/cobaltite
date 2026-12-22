@@ -2386,3 +2386,19 @@ The audits T0198 and T0199 checked each refused directive of Micro Focus against
   - a definition of "print file" (FDCLEAR"3") in Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (English and Japanese): none, only ADV (HRCDRHCDIR7J) and FILETYPE (HRCDRHCDIR37) use the term;
   - SEQUENTIAL"ANSI" in cyadir of Server Express 4.0 SP2: nothing more than "ANSI-conforming record sequential";
   - which of LITVAL-SIZE (HRCDRHCDIR47) and the system area (HRLHLHPDF804) counts with addresses of 8 bytes: neither page tells, so LITVAL-SIZE is refused then.
+
+<a id="convspace-utf8"></a>
+
+## CONVSPACE and NODBSPACE with U+3000 in a source in UTF-8
+
+Researched on 2026-12-22 (ledger T0218). No page tells how many single-byte spaces CONVSPACE makes of U+3000 in a source in UTF-8, where it has three bytes and so three columns ([utf8-source-columns](#utf8-source-columns)). Cobaltite keeps it there, where `NODBSPACE` and `CONVSPACE` would convert it, and refuses it where the number of spaces matters (sequence number or indicator area, a literal, before other text of the line); in a DBCS code it stays two spaces.
+
+- CONVSPACE "converts double-byte space characters in COBOL source files to single-byte spaces on input" and "only has an effect when the DBSPACE Compiler directive is off": no number, no encoding.
+  - Visual COBOL 8.0 and 11.0 (Japanese, `HRCDRHCDIR26`, local); cyadir of Object COBOL 4.1, Server Express 2.0, 4.0 SP2 and 5.1 (local); Enterprise Developer 12.0 English (`flt1742953116941_1`, docs-be.rocketsoftware.com, fetched 2026-12-22): the same text.
+- DBSPACE: with `NODBSPACE` "the double-byte space character was two ASCII space characters (x"2020")". That is two bytes for the two of a DBCS code; nothing on UTF-8.
+  - Visual COBOL 11.0 Japanese `HRCDRHCDIR2J` (local); Enterprise Developer 12.0 English `scz1742953135728_1` (fetched 2026-12-22).
+- `SOURCE-ENCODING` (Visual COBOL 12.0, `eY4vVVGe4sV0CftO_viVtA`, `reference/micro-focus/t0172/`): encodings only, nothing on double-byte spaces.
+- The two pages of Enterprise Developer 12.0 are saved to `reference/micro-focus/t0218/`.
+- Searched without a result: "UTF" in the pages above (only the character set of the HTML, and UTF-16 for national data in cyadir of Server Express 4.0 SP2).
+- Not taken: three spaces, one for each byte as x"2020" has. That would keep the columns, but no page says it; with two the rest of the line would move one column to the left of the areas.
+- Tests: `double_byte_spaces_of_the_source` (crates/cobaltite-interp/tests/micro_focus.rs).

@@ -61,9 +61,21 @@ impl Position {
     /// The column, from 1, at which the character shows. Unlike
     /// `position_in_line` this takes the width of tabs into account. A tab
     /// counts as being in the first of its columns.
+    ///
+    /// Past the end of the line, where no character is, each further place takes one column after
+    /// the last one the line has: the columns of a line end with that of the place after its last
+    /// character ([`tokens::with_tab_stops`], `LineSplitter`). So `offset_by(1)` of the last
+    /// character of a line with tabs or characters of more than one column is the column after it,
+    /// and not its place in the line, as it was before T0218 (the end of a literal continued in
+    /// fixed format, 72 + 1 minus that column, `spaces_after` of the semantics).
     pub fn column(&self) -> i32 {
-        let column = |c: &Rc<[i32]>| c.get(usize::try_from(self.position_in_line - 1).ok()?).copied();
-        self.place.as_ref().and_then(|p| p.columns.as_ref()).and_then(column).unwrap_or(self.position_in_line)
+        let Some(columns) = self.place.as_ref().and_then(|p| p.columns.as_ref()) else { return self.position_in_line };
+        let Ok(i) = usize::try_from(self.position_in_line - 1) else { return self.position_in_line };
+        match (columns.get(i), columns.last()) {
+            (Some(c), _) => *c,
+            (None, Some(last)) => last + i32::try_from(i + 1 - columns.len()).unwrap_or(i32::MAX - last),
+            (None, None) => self.position_in_line,
+        }
     }
 
     /// Whether this is the place of a tab which was padded with spaces to its stop
@@ -194,10 +206,14 @@ pub enum Tag {
     // A continued alphanumeric literal ends at the end of the line, not at the right margin:
     // ALPHA-LIT-CONT"CR" of Micro Focus (GUID-134D0D5E of Visual COBOL 11.0).
     LINE_END_LITERALS,
+    // The double-byte spaces, U+3000, of the line which CONVSPACE and NODBSPACE of Micro Focus would
+    // convert to single-byte spaces, kept as they are in a source in UTF-8, where no page tells how many
+    // (HRCDRHCDIR26, HRCDRHCDIR2J): `ProgramArea` refuses them where that number matters (T0218).
+    KEPT_DOUBLE_BYTE_SPACES,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 23] = [
+    pub const ALL: [Tag; 24] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -221,6 +237,7 @@ impl Tag {
         Tag::VARIABLE,
         Tag::TANDEM,
         Tag::LINE_END_LITERALS,
+        Tag::KEPT_DOUBLE_BYTE_SPACES,
     ];
 
     pub fn name(self) -> &'static str {
@@ -248,6 +265,7 @@ impl Tag {
             Tag::VARIABLE => "VARIABLE",
             Tag::TANDEM => "TANDEM",
             Tag::LINE_END_LITERALS => "LINE_END_LITERALS",
+            Tag::KEPT_DOUBLE_BYTE_SPACES => "KEPT_DOUBLE_BYTE_SPACES",
         }
     }
 
@@ -773,7 +791,11 @@ pub mod tokens {
                 break;
             }
             let length = range.len();
-            if b > length {
+            // A cut which starts where this range ends starts in the next one. Java Koopa (Tokens.subtoken)
+            // took the place after this range instead, which is that of the next one only where the two are
+            // next to each other: not for the single-byte spaces of a double-byte space, which share its
+            // place (`with_single_byte_spaces`, T0218), nor after a line break.
+            if b > length || (b == length && e > b) {
                 b -= length;
                 e -= length;
                 continue;
@@ -829,14 +851,23 @@ pub mod tokens {
         let chars: Vec<char> = line.text().chars().collect();
         let places: Vec<Position> = (0..chars.len()).map(|i| subtoken(line, i, i + 1).start().clone()).collect();
         let last = places.iter().map(|p| p.position_in_line).max().unwrap_or(0).max(0);
-        let mut columns: Vec<i32> = (1..=last).collect();
+        // The places before the token keep the columns which the line gives them.
+        let mut columns: Vec<i32> = match places.first() {
+            Some(first) => (1..=last).map(|p| first.offset_by(p - first.position_in_line).column()).collect(),
+            None => Vec::new(),
+        };
         let (mut text, mut ranges) = (String::new(), Vec::<Range>::new());
         // In the columns of the line, as what is before the token on it counts them.
         let mut column = places.first().map_or(1, Position::column);
         let mut was_padded = true;
         let mut tabs = Vec::new();
+        let mut previous = None;
         for (&c, place) in chars.iter().zip(&places) {
-            if let Some(slot) = usize::try_from(place.position_in_line - 1).ok().and_then(|i| columns.get_mut(i)) {
+            // A place once, at its first character: the single-byte spaces of a double-byte space
+            // ([`tokens::with_single_byte_spaces`]) all have its place, which is in the column of the first.
+            let first_there = previous != Some(place.position_in_line);
+            previous = Some(place.position_in_line);
+            if let Some(slot) = usize::try_from(place.position_in_line - 1).ok().and_then(|i| columns.get_mut(i)).filter(|_| first_there) {
                 *slot = column;
             }
             let padded = c == '\t' && every.is_some();
@@ -856,14 +887,20 @@ pub mod tokens {
             let width = if c == '\t' { copies } else { columns_of(c) };
             column += width as i32;
         }
+        // The column of the place after the last character, as `LineSplitter` has it too, so that
+        // [`Position::column`] is right past the end of the line.
+        if places.last().is_some_and(|p| p.position_in_line == last) {
+            columns.push(column);
+        }
         let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)), tabs: Some(Rc::from(tabs)) });
         let ranges: Vec<Range> = ranges.into_iter().map(|r| Range::new(r.start.with_place(&columns), r.end.with_place(&columns))).collect();
         Token::from_parts(text, Ranges::from_vec(ranges), line.tags(), line.replaced().cloned())
     }
 
     /// The line with each double-byte space, U+3000, as two single-byte spaces: CONVSPACE of Micro Focus
-    /// (HRCDRHCDIR26). Both have the place of the double-byte space, which takes two columns, so the
-    /// columns of the rest of the line stay as they were.
+    /// (HRCDRHCDIR26). Both have the place of the double-byte space, which takes two columns in a DBCS
+    /// code, so the columns of the rest of the line stay as they were. In UTF-8, where it takes three,
+    /// the caller refuses it instead (T0218).
     pub fn with_single_byte_spaces(line: &TokenRef) -> TokenRef {
         let chars: Vec<char> = line.text().chars().collect();
         let (mut text, mut ranges) = (String::new(), Vec::<Range>::new());
@@ -1281,5 +1318,41 @@ mod tests {
         let kept = tokens::with_tab_stops(&line, None, char::len_utf8);
         assert_eq!(kept.text(), "\u{3042}\tX");
         assert_eq!(column_of_x(&kept), 5);
+    }
+
+    /// Past the end of a line with tabs padded to their stops (SOURCETABSTOP, HRCDRHCDIRCE) the column
+    /// is the one after the last character, and one more for each place after it; before T0218 it was
+    /// the place in the line. The end of a literal continued in fixed format is told so (72 + 1 minus
+    /// that column, GUID-134D0D5E with ALPHA-LIT-CONT"margin").
+    #[test]
+    fn columns_past_the_end_of_the_line_hrcdrhcdirce() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let line = Token::new("\t\tAB", pos(1), pos(4), &[]);
+        let padded = tokens::with_tab_stops(&line, Some(8), |_| 1);
+        assert_eq!(padded.text(), format!("{}AB", " ".repeat(16)));
+        let b = padded.end();
+        assert_eq!((b.position_in_line, b.column()), (4, 18));
+        assert_eq!(b.offset_by(1).column(), 19);
+        assert_eq!(b.offset_by(3).column(), 21);
+        // A line without columns of its own: its places.
+        assert_eq!(line.end().offset_by(1).column(), 5);
+    }
+
+    /// CONVSPACE (HRCDRHCDIR26): a double-byte space of a DBCS code becomes two single-byte spaces, x"2020"
+    /// of NODBSPACE (HRCDRHCDIR2J). Both have its place, in the column of the first, also where a tab
+    /// after them is padded to its stop; before T0218 the place took the column of the second. The
+    /// tab is then in column 3 and X in 9, as in the source.
+    #[test]
+    fn double_byte_spaces_keep_their_columns_hrcdrhcdir26() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let line = Token::new("\u{3000}\tX", pos(1), pos(3), &[]);
+        let two = tokens::with_single_byte_spaces(&line);
+        assert_eq!(two.text(), "  \tX");
+        assert!((0..2).all(|i| tokens::subtoken(&two, i, i + 1).start().position_in_line == 1));
+        let padded = tokens::with_tab_stops(&two, Some(8), |_| 1);
+        assert_eq!(padded.text(), format!("{}X", " ".repeat(8)));
+        let at = |i: usize| tokens::subtoken(&padded, i, i + 1).start().column();
+        assert_eq!((at(0), at(1), at(2), at(8)), (1, 1, 3, 9));
+        assert_eq!(padded.end().offset_by(1).column(), 10);
     }
 }

@@ -2514,8 +2514,9 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `NOCANCELLBR`（1Q）：只在 `COPYLBR` 下起作用，而这里不读 `.lbr` 库。
   - `NODETECT-LOCK`（2N）：这里看不到其他程序的记录锁。
 - 读取源程序时按页面实现：
-  - 默认的 `CONVSPACE`（26）在 `NODBSPACE` 下：源程序中的每个双字节空格变成两个单字节空格，字面量中和其他地方都一样。
+  - 默认的 `CONVSPACE`（26）在 `NODBSPACE` 下：源程序中的每个双字节空格变成两个单字节空格，字面量中和其他地方都一样；UTF-8 源程序中，在空格个数有影响的地方拒绝。
     - 变成两个，是因为 `NODBSPACE` 下双字节空格“was two ASCII space characters (x"2020")”（2J）。这样行的字节数和列都不变。
+    - UTF-8 中拒绝（自 2026-12-22，T0218）：U+3000 在 UTF-8 中有三个字节，因此占三列，而没有页面说明它变成几个单字节空格（[evidence.md](evidence.md#convspace-utf8)）。它保持原样；在个数有影响的地方程序不执行：在序号区或标志区中、在字面量中，或在该行其他文本之前（也包括第 73、74 列的文本，它们会移入程序文本）。注释行、`*>` 之后的文本、标识区，或其后只有空白时不拒绝。`NOCONVSPACE` 或 `DBSPACE` 下总是保留原样。
     - 在 `DBSPACE`（`MF"7"` 以上的默认）下不起作用，正如其页面所说（“only has an effect when the DBSPACE Compiler directive is off”）。
     - `$SET DBSPACE` 和 `NODBSPACE` 从所在行起生效；`DBCS"2"`、`SAA`、`VSC2"2"` 和 `"3"`、`COBOL370` 以及 7 以上的 `MF` 会设置 `DBSPACE`（2I、2J）。
     - 各版本的页面相同：Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR26，Object COBOL 4.1、Server Express 2.0 和 4.0 SP2 的 cyadir（测试 `double_byte_spaces_of_the_source`）。
@@ -2751,6 +2752,9 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 - 制表位和列一样按 `--encoding` 的字节计，所以制表符前一个两字节的字符占到制表位为止的两列（[input.md](input.md#源程序的编码)、[evidence.md](evidence.md#mf-tab-stops-in-bytes)）。
   - 证据是间接的（◐）：该页只说“下一个指定的制表位”，制表符在划分区域之前展开（GUID-66D06BD6），而列是字节（HRCDRHCDIRCH、HRLHLHINTR01U999）。
   - 测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+- `ALPHA-LIT-CONT"margin"` 给续行字面量补的空格也按同样的列计算：从该行最后一个字符之后的列起，到第 72 列为止。
+  - 2026-12-22（T0218）之前，把该字符之后在行内的位置当作它的列，制表符展开过的行因此多补了空格。
+  - 测试：`literals_continued_after_tabs_hrcdrhcdirce`（crates/cobaltite-interp/tests/micro_focus.rs），`columns_past_the_end_of_the_line_hrcdrhcdirce`（crates/cobaltite-core）。
 - `NO-SOURCETABSTOP` 时制表符不被填充：它占一列，在字面量中保留为 x"09"，这正是该页所说的用途。
 - 指定 `--dialect MF` 时，与 `SOURCETABSTOP` 的制表位不同的 `--tab-length`（给出 `SOURCETABSTOP"4"` 时显式的 8 也算）和任何 `--tab-stops` 在所有命令中都被拒绝，而不是不起作用地被忽略。
 - 项目以及桌面应用和语言服务器的设置也一样：语法为 Micro Focus 的语法时（`dialect = "mf"`，除非 `syntax` 或规则指定了其他语法），`cobaltite.toml` 中未设置的 `tab-length` 取 `SOURCETABSTOP` 的值（`NO-SOURCETABSTOP` 时为 1），因此列的显示与读取一致；设置为其他值的 `tab-length`（override 中的也算）和任何 `tab-stops` 都被拒绝，设置中与之不同的制表符宽度或制表位也被拒绝。
