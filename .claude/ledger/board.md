@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 03:03)
+# Board (updated 2026-12-23 03:05)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,15 +8,16 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 112/117 merged, 1 active, 1 blocked | 98% of 159.2 h | 65.8 | 2.9 h | see 进度 | 1 without estimate |
-| Medium priority | 31/54 merged, 0 active, 3 blocked | 62% of 50.8 h | 16.6 | 19.1 h | see 进度 | 14 without estimate |
+| High priority | 113/119 merged, 2 active, 1 blocked | 97% of 161.7 h | 65.9 | 4.9 h | see 进度 | 1 without estimate |
+| Medium priority | 31/55 merged, 0 active, 3 blocked | 60% of 53.3 h | 16.6 | 21.6 h | see 进度 | 14 without estimate |
 | Low priority | 5/42 merged, 0 active, 8 blocked | 39% of 5.6 h | 1.0 | 3.4 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0245](tasks/T0245-cs23j-procobol-audit.md) | Pro*COBOL option profile audit (details kept locally) | procobol-engineer | high | running | 0% |  |
+| [T0248](tasks/T0248-procobol-include-option.md) | Pro*COBOL INCLUDE= option: search list for EXEC SQL INCLUDE | procobol-engineer | high | running | 0% |  |
+| [T0249](tasks/T0249-procobol-nls-session-and-bytes.md) | Pro*COBOL: NLS session from the description, SQLERRMC in bytes, no silent change of JA16SJIS values | procobol-engineer | high | running | 0% |  |
 | [T0242](tasks/T0242-platform-line-endings-cobopt.md) | LINE SEQUENTIAL line endings and COBOPT follow the configured platform, not the host machine | runtime-engineer | high | blocked | 90% | T0241 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0246](tasks/T0246-mf-p64-rtncode-size-8.md) | MF P64: execute RTNCODE-SIZE\"8\" and allow P64 runs | runtime-engineer | high | planned | 0% | T0242 |
@@ -88,7 +89,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 03:03)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 03:05)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -137,6 +138,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0240](tasks/done/T0240-mf-3-2-version.md) | MF:3.2 as a version: the 3.2 (MPE5.0) word table plus TYPEDEF, and 3.2 defaults (MF(10), lock mode 2) | grammar-engineer | high | merged | 100% | T0238 |
 | [T0241](tasks/done/T0241-solaris-settings.md) | Solaris/SPARC settings for MF 3.2J programs: big-endian native binary (COMP-5, POINTER), platform unix; documented and tested | runtime-engineer | high | merged | 100% |  |
 | [T0244](tasks/done/T0244-cs23j-directives-audit.md) | Directive profile audit (details kept locally) | manual-researcher | high | merged | 100% |  |
+| [T0245](tasks/done/T0245-cs23j-procobol-audit.md) | Pro*COBOL option profile audit (details kept locally) | procobol-engineer | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
@@ -162,6 +164,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0118](tasks/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | planned | 0% |  |
 | [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | medium | planned | 0% | T0140, T0149 |
 | [T0237](tasks/T0237-openesql-gen-sqlca.md) | OpenESQL GEN-SQLCA: a generated SQLCA in the data division | procobol-engineer | medium | planned | 0% | T0234 |
+| [T0250](tasks/T0250-procobol-sqlcheck-semantics.md) | Pro*COBOL SQLCHECK=SEMANTICS name checks, PL/SQL under SYNTAX, option value checks | procobol-engineer | medium | planned | 0% | T0248 |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |
 | [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | medium | merged | 100% | T0109 |
