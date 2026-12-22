@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 19
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0186-cobsql-comp-refusal
 branch: t0186-cobsql-comp-refusal
 depends: [T0185, T0163]

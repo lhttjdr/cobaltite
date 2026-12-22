@@ -7,7 +7,7 @@ size: M
 estimate_h: 2.5
 actual_min: 56
 progress: 87
-state: blocked
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0163-cobsql-semantics
 branch: t0163-cobsql-semantics
 depends: [T0185, T0162]

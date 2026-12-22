@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 8
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0185-cobsql-comp
 branch: t0185-cobsql-comp
 depends: []

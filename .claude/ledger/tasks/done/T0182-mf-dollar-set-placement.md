@@ -5,16 +5,16 @@ owner: grammar-engineer
 priority: high
 size: M
 estimate_h: 0.8
-actual_min: 38
+actual_min: 45
 progress: 100
-state: review
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0182-dollar-set
 branch: t0182-dollar-set
 depends: [T0177, T0163]
 claims: [crates/cobaltite-cobol/src/sources/program_area.rs ($ indicator), crates/cobaltite-grammars/kg directive lines, docs/{,zh/,ja/}input.md]
 evidence: [tasks/T0163-cobsql-refusals-lint.md Result/Notes: HHBUCHCOMP08 "$ must be in column 7" (fixed); free format indented $SET produces no node and is dropped for every $SET; T0163 review 10:13: reader accepts `$` after col 7 (program_area.rs:477-479)]
-commits: [9553f308f]
-updated: 2026-12-22 12:18
+commits: [9553f308f, 7fc39d360]
+updated: 2026-12-22 12:29
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ Two defects in how Micro Focus `$SET` lines are read, found in T0163: (1) fixed 
 ## Time
 
 - 2026-12-22 11:39 → 12:17 grammar-engineer (38 min)
+- 2026-12-22 12:22 → 12:29 grammar-engineer (7 min, fix round)
 
 ## Log
 
@@ -34,10 +35,12 @@ Two defects in how Micro Focus `$SET` lines are read, found in T0163: (1) fixed 
 - 2026-12-22 12:08 first try `%except(MF) @FREE <2.._>` in Directives.kg: 3 failures (grammars stages free_directives_stages: Koopa's free Directives.stage has `-[ $display ...]`; parser plsql conditional_compilation and dialects versions_of_pro_cobol: PL/SQL `$IF` indented in EXEC SQL). Reverted the grammar; instead CompilerDirectives::indented_directives refuses indented free `$SET/$IF/$ELSE/$ELSE-IF/$ELIF/$END/$DISPLAY/$REGION/$END-REGION` lines outside EXEC SQL/ORACLE/TOOLS/IAF blocks, every dialect (wired in cobaltite-parser and cobaltite-backend parser unclear lists). No grammar change in the end, so no diagram overview change.
 - 2026-12-22 12:15 EC2: check workspace 0 warnings; cobol/parser/grammars/semantics/interp/rules/backend 87 binaries 1455 passed, 1 failed (mf_dollar_column asserted r.valid for the indented case, whose lines are program text then; fixed); cli input 37/37, copybooks 5/5; COBALTITE_GOLDEN=full release golden 3/3: cobol85 510/510, cobol85_pp 459/459, koopa 1/1, koopa_free 1/1, 0 differ.
 - 2026-12-22 12:17 commit 9553f308f; on it: check 0 warnings, parser micro_focus 20/20, rules manual_pages, interp cobsql 14/14. target/tmp and release removed.
+- 2026-12-22 12:32 reviewer: review 9553f308f: FIXES (small). Code correct for MF fixed/variable/free, tabs, sequence area, copybooks, GC fixed; tests and docs en/zh/ja OK. Needed: (1) docs/todo.md: GC indented free directives refused although cobc 3.2 executes them is an open gap; the commit removed the only todo entry; add it, and mark the GC free part ◐ with reason in compatibility.md:677 (en/zh/ja). (2) compiler_directives.rs:245 lists ELSE-IF, ELIF, REGION, END-REGION but mf_dollar_column (micro_focus.rs) tests only SET/IF/ELSE/END/DISPLAY: add indented cases. Doubts: indented $ lines inside EXEC SQL exempted for every dialect/precompiler (compiler_directives.rs:447), so with OpenESQL or no precompiler they pass into the SQL text unrefused; `$END.` or `$SET"x"` (no blank after the word) not caught by check_indented.
+- 2026-12-22 12:28 grammar-engineer: fix round 7fc39d360: (1) todo.md "Directive lines of GnuCOBOL" item; compatibility row GC ◐ with reason (en/zh/ja). (2)+(3) check_indented takes word + any non-word char ($END., $SET"x"); mf_dollar_column tests ELSE-IF, ELIF, REGION, END-REGION, END., SET"x", lower-case display, and $ENDX not refused. (4) EXEC SQL exemption kept for every precompiler and documented (doc of indented_directives, evidence.md en/zh/ja): MF indented line = "normal source line" (qEqyn_rdUHZxTI1S~ofKyA) so SQL text; cobc 3.2 compiles no EXEC SQL (syntax error, measured), precompiler takes the block first; tested MF without Pro*COBOL and GC. EC2: check 0 warnings; cobol/parser/rules/interp 61 binaries 1203 passed 0 failed; cli input 37/37. No golden (batch 198).
 
 ## Result
 
-Commit 9553f308f on t0182-dollar-set (from 6b9ae43a3).
+Commits 9553f308f and 7fc39d360 (review fixes) on t0182-dollar-set (from 6b9ae43a3).
 
 - MF: a `$SET`/`$IF`/`$ELSE`/`$END`/`$DISPLAY` with its `$` not in column 7 (fixed, variable) or 1 (free) is refused (not executed; warning in analysis), in source and copybooks, after a tab too. Before: read and applied silently. Rule: `cobaltite_rules::cobsql::dollar_column`, now used by reader, pre-scan and semantics.
 - Free format, any dialect: an indented directive-looking line stays no directive (Koopa stage tests, PL/SQL `$` in EXEC SQL) and is refused outside EXEC SQL blocks; never dropped silently.
@@ -45,7 +48,7 @@ Commit 9553f308f on t0182-dollar-set (from 6b9ae43a3).
 - Found on the way, fixed: `$IF` after a sequence number ignored (both branches compiled); tab padded before a directive -> tail read again (Incomplete parse).
 - Tests: `mf_dollar_column` (cobaltite-parser/tests/micro_focus.rs); interp `cobsql_dollar_column` comment updated (behaviour unchanged).
 - Docs en/zh/ja: input.md (Directives of Micro Focus, "Where the `$` goes"), compatibility.md (row in Source formats; directive-writing bullet), evidence.md#mf-dollar-column; todo.md indented-$SET item removed.
-- Not tested: NIST (per brief). Open: GC indented free directives are refused although cobc takes them (reading them would need EXEC-block-aware parsing of the directive line); not in todo.md yet — PM to decide whether to add.
+- Not tested: NIST (per brief); golden not rerun after 7fc39d360 (batch 198). Open: GC indented free directives refused although cobc 3.2 runs them (todo.md "Directive lines of GnuCOBOL", compatibility ◐).
 
 ## Notes for others
 

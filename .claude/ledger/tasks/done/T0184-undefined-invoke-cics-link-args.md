@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 15
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0184-undefined-invoke-args
 branch: t0184-undefined-invoke-args
 depends: [T0181]

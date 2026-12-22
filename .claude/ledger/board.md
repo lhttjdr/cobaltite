@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 52/59 merged, 6 active, 1 blocked | 98% of 107.99999999999999 h | 37.3 | 1.8 h | see 进度 | 0 without estimate |
+| High priority | 52/59 merged, 6 active, 1 blocked | 98% of 107.99999999999999 h | 37.4 | 1.8 h | see 进度 | 0 without estimate |
 | Medium priority | 4/26 merged, 0 active, 2 blocked | 19% of 22.2 h | 2.4 | 18.0 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -17,15 +17,15 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0188](tasks/T0188-undefined-cics-sql-send-check.md) | Undefined bytes - check data sent by EXEC CICS / DLI / EXEC SQL before forgetting | runtime-engineer | high | running | 0% | T0183, T0184 |
+| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | ready-to-merge | 100% | T0176 |
 | [T0182](tasks/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-22)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
- after column 7 in fixed format; an indented `$SET` in free format is silently dropped by the parser | grammar-engineer | high | review | 100% | T0177, T0163 |
-| [T0187](tasks/T0187-project-sql-oracle-version.md) | Project file: sql = \"oracle:19\" (with a version) is not accepted, unlike --sql oracle:<version> | procobol-engineer | high | review | 100% |  |
-| [T0178](tasks/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | ready-to-merge | 100% | T0176 |
+ after column 7 in fixed format; an indented `$SET` in free format is silently dropped by the parser | grammar-engineer | high | ready-to-merge | 100% | T0177, T0163 |
 | [T0185](tasks/T0185-cobsql-comp-host-variables.md) | COBSQL: what happens to COMP/COMP-4 host variables (COMP→COMP-5) — research, then refuse exactly those or implement | manual-researcher | high | ready-to-merge | 100% |  |
 | [T0186](tasks/T0186-cobsql-comp-refusal.md) | COBSQL: narrow COBSQL_NOT_YET to programs with COMP/COMP-4/BINARY items or byte use of SQLCA/ORACA/SQLDA; run the rest as plain Pro*COBOL | procobol-engineer | high | ready-to-merge | 100% | T0185, T0163 |
+| [T0187](tasks/T0187-project-sql-oracle-version.md) | Project file: sql = \"oracle:19\" (with a version) is not accepted, unlike --sql oracle:<version> | procobol-engineer | high | ready-to-merge | 100% |  |
 | [T0163](tasks/T0163-cobsql-refusals-lint.md) | MF COBSQL (c): semantics refusals and lint SQL007 (CSQL-I-003) | procobol-engineer | high | blocked | 87% | T0185, T0162 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
@@ -145,6 +145,9 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
+| [T0189](tasks/T0189-feedback-procobol-mbcs-tab-host-whenever.md) | Feedback: Pro*COBOL multibyte/tab in EXEC SQL lines, ambiguous host name, WHENEVER DO PERFORM undefined section | manual-researcher | high (user feedback 2026-12-22) | running | 0% |  |
+| [T0190](tasks/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high (user feedback 2026-12-22) | running | 0% |  |
+| [T0191](tasks/T0191-feedback-mf-comp5-hex-value.md) | Feedback: VALUE h'8AE9' on PIC 9(4) COMP-5 (MF) | manual-researcher | high (user feedback 2026-12-22) | running | 0% |  |
 | [T0181](tasks/T0181-undefined-reads-through-pointer-global.md) | IBM rest of area: unchecked reads of marked bytes through a BY VALUE pointer in a callee and of a GLOBAL FD record in a nested program; RETURNING forget test | runtime-engineer | 2 | ready-to-merge | 100% | T0155 |
 | [T0183](tasks/T0183-undefined-global-external-short-read.md) | IBM rest of area: short READ of a parent's GLOBAL file by a nested program, or of an EXTERNAL file, leaves no marks (unchecked later use) | runtime-engineer | 2 | ready-to-merge | 100% | T0181 |
 | [T0184](tasks/T0184-undefined-invoke-cics-link-args.md) | IBM rest of area: INVOKE … USING and EXEC CICS LINK COMMAREA arguments are not checked at the call (call_uses handles only End::Call) | runtime-engineer | 2 | ready-to-merge | 100% | T0181 |

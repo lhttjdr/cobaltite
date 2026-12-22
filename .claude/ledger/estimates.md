@@ -185,3 +185,18 @@ Batch 195 (T0167, T0171, T0169) green on the first run, 2396 passed; one merge-i
 Batch 196 (T0102, T0122, T0174, T0175) green on the first run, 2419 passed, NIST unchanged; no conflicts. Median |factor−1| of the 4: 0.51 (195: 0.30). Large tasks were overestimated again (T0102 0.35, T0122 0.31) because research was split off and part of the scope moved to follow-up tasks; small CICS tasks keep landing near 1.0 because review finds a leak each round. The EC2 box stopping at its 3 h limit (07:13) cost about 1.5 h of wall time with four tasks waiting; the stale id file made the restart fail once. Change: L tasks whose research is a separate task get the factor of their kind after the split (≈0.4); before a long round, check the box's remaining time and plan the batch to finish inside it.
 
 Batch 197 (9 tasks: T0103 T0120 T0155 T0162 T0163-part T0173 T0176 T0177 T0179 T0180; T0178 dropped from the batch: its host-variable refusal changed the scan snapshot by 1073 lines; T0181 held for missing refusal tests) green on the second run (first red caused by T0178 alone): 207 binaries, 2464 passed, golden full 510/459, NIST unchanged; box terminated 11:07, about 1 h 50 min up. Median |factor−1| of the 9: 0.61 (196: 0.51), worse — every miss is an overestimate (median factor 0.43): agents now finish S/M fixes in 10–40 min, and review rounds cost 2–7 min each. Change: raw estimates for runtime/procobol/grammar fixes get ×0.5 until the factor median of the last 10 is near 1; reviews in the same round as the fix (done today) keep rework inside the round. Also: a refusal that can change a repository-wide snapshot (scan) must name that test in the brief.
+
+### 2026-12-22 batch 198 history and retrospective
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0178 | 1.0 | 48 | 0.80 | two review rounds + scan corpus fix |
+| T0181 | 1.0 | 36 | 0.60 | refusal tests for compile/Java added |
+| T0182 | 0.8 | 45 | 0.94 | golden full + one review fix round |
+| T0183 | 0.5 | 15 | 0.50 | passed review first time |
+| T0184 | 0.5 | 15 | 0.50 | passed; found pre-existing CICS leak → T0188 |
+| T0185 | 0.5 | 8 | 0.27 | docs-only conclusion |
+| T0186 | 0.8 | 19 | 0.40 | one review fix round |
+| T0187 | 0.5 | 8 | 0.27 | passed first time |
+
+Batch 198 (8 tasks) green on the first run in 8 min of EC2: 207 binaries, 2486 passed, golden full exit 0, NIST unchanged; conflicts only in docs. Median |factor−1| 0.50 (197: 0.61), better but still all overestimates (median factor 0.50). Small tasks with one-line scope (T0185, T0187) take under 10 min. Change: S tasks with a known file and no research get a raw 0.25 h; keep ×0.5 for M fixes. Merge test was fast because target dirs were warm; cost: box up since 11:41 at $1.92/h, kept up past the batch only for T0188 (deadline 13:15).
