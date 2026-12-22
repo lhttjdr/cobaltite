@@ -86,10 +86,64 @@ pub fn model_by(source: &str, dialect: Dialect) -> cobaltite_semantics::Model {
 }
 
 pub fn model_with(source: &str, options: cobaltite_semantics::Options) -> cobaltite_semantics::Model {
-    cobaltite_semantics::analyze(&parsed(source), options)
+    let (tree, source_bytes) = parsed(source);
+    cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { source_bytes, ..options })
 }
 
-fn parsed(source: &str) -> std::rc::Rc<cobaltite_core::trees::Tree> {
+/// Sources taken as the bytes of files, see [`with_source_files`].
+struct SourceFiles {
+    folder: PathBuf,
+    format: SourceFormat,
+    /// How many were read.
+    read: usize,
+}
+
+thread_local! {
+    static SOURCE_FILES: std::cell::RefCell<Option<SourceFiles>> = const { std::cell::RefCell::new(None) };
+}
+
+/// What `f` gives, with each source of the programs which it checks taken as the bytes of a file,
+/// a byte for each character: U+0000 to U+00FF, and U+0100 to U+01FF for the same bytes, as for
+/// X'40' which is not the `@` that [`check_groups`] gives the folder for. The file is read in
+/// `encoding` and `format` as `cobaltite run --encoding` and `cobaltite java --encoding` read a
+/// file, with `copybooks` in its folder. The reader records the codes of the characters which the
+/// encoding has more than one code for (`cobaltite_parser::ParseResults::source_bytes`), and the
+/// literals keep them, in Java and in the interpreter alike (T0273).
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn with_source_files<T>(what: &str, encoding: &str, format: SourceFormat, copybooks: &[(&str, &[u8])], f: impl FnOnce() -> T) -> T {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-sources-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    copybooks.iter().for_each(|(name, bytes)| std::fs::write(folder.join(name), bytes).unwrap());
+    SOURCE_FILES.with(|s| *s.borrow_mut() = Some(SourceFiles { folder: folder.clone(), format, read: 0 }));
+    let made = with_encoding(encoding, || std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)));
+    SOURCE_FILES.with(|s| *s.borrow_mut() = None);
+    let made = made.unwrap_or_else(|e| std::panic::resume_unwind(e));
+    let _ = std::fs::remove_dir_all(&folder);
+    made
+}
+
+/// The tree of a source, and the codes which its reader recorded: none for text, see [`with_source_files`].
+fn parsed(source: &str) -> (std::rc::Rc<cobaltite_core::trees::Tree>, std::sync::Arc<cobaltite_core::sources::SourceBytes>) {
+    let from_file = SOURCE_FILES.with(|s| {
+        let mut s = s.borrow_mut();
+        let s = s.as_mut()?;
+        s.read += 1;
+        let file = s.folder.join(format!("source{}.cbl", s.read));
+        let bytes: Vec<u8> = source.chars().map(|c| u8::try_from(u32::from(c) & !0x100).expect("a source of bytes has characters up to U+01FF")).collect();
+        std::fs::write(&file, bytes).unwrap();
+        let config = ParserConfig { format: s.format, executing: true, preprocessing: true, copybook_paths: vec![s.folder.clone()], ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_file(&file).unwrap();
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        Some((results.tree.unwrap(), std::sync::Arc::new(results.source_bytes)))
+    });
+    match from_file {
+        Some(parsed) => parsed,
+        None => (parsed_text(source), std::sync::Arc::default()),
+    }
+}
+
+fn parsed_text(source: &str) -> std::rc::Rc<cobaltite_core::trees::Tree> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, executing: true, ..Default::default() }).unwrap();
@@ -210,10 +264,10 @@ pub fn models_together(sources: &[String], dialect: Dialect) -> Result<Vec<cobal
         None => cobaltite_semantics::Options::of(dialect),
     };
     for source in sources {
-        let tree = parsed(source);
+        let (tree, source_bytes) = parsed(source);
         cobaltite_semantics::inherited::inherit_data(&trees, &tree).map_err(|e| vec![e])?;
         trees.push(tree.clone());
-        models.push(cobaltite_semantics::analyze(&tree, options()));
+        models.push(cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { source_bytes, ..options() }));
     }
     Ok(models)
 }
