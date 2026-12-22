@@ -1099,3 +1099,20 @@ fn size_error_undefined_yagifm() {
         }
     }
 }
+
+/// SPZERO (HRCDRHCDIR64): the interpreter takes spaces in numeric items of USAGE DISPLAY as zeros in the statements
+/// compiled with it (`spzero_*` in micro_focus.rs of cobaltite-interp); Java refuses the program. NOSPZERO, the
+/// default, changes nothing.
+#[test]
+fn spzero_refused_hrcdrhcdir64() {
+    let program = |set: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SZ.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9(3) VALUE 5.\nPROCEDURE DIVISION.\nADD 1 TO N DISPLAY N STOP RUN.\n"
+        )
+    };
+    let errors = translated_together(&[program("SPZERO")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = format!("not supported in Java: {}", cobaltite_ir::SPACES_ZERO);
+    assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+    check_groups_by("mf-nospzero", &[vec![program("NOSPZERO")]], &[], Dialect::MicroFocus);
+}

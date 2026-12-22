@@ -153,6 +153,10 @@ pub struct Program {
     /// them, by the node of the name: `$SET ASSIGN` of GnuCOBOL counts for those after it, also
     /// in the same program, measured with cobc 3.2. The programs in it have the same list.
     pub assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
+    /// [MF] The statements compiled with SPZERO, by the address of their node (`Rc::as_ptr`), such as `moveStatement`:
+    /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
+    /// HRCDRHCDIR64). The programs in it have the same set.
+    pub spaces_zero: Rc<std::collections::HashSet<usize>>,
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,

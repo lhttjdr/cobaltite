@@ -44,6 +44,10 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
             out.push(error);
         }
     }
+    // [MF] SPZERO, by which the interpreter takes spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64).
+    if p.blocks.iter().any(|b| b.spaces_zero) {
+        out.push(Error { position: position(&program.node), text: format!("not supported in Java: {}", ir::SPACES_ZERO) });
+    }
     let mut add = |position: &Position, what: &str, key: &str, value: &str| {
         let error = Error { position: position.clone(), text: format!("not supported in Java: {}", by_rule(what, key, value)) };
         if !out.contains(&error) {

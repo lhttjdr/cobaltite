@@ -126,8 +126,28 @@ impl Lowerer<'_> {
     // -- blocks --------------------------------------------------------------
 
     pub fn block(&mut self) -> BlockId {
-        self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default(), segment: self.segment });
+        let spaces_zero = self.spaces_zero.unwrap_or(false);
+        self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default(), segment: self.segment, spaces_zero });
         self.blocks.len() - 1
+    }
+
+    /// [MF] Before an operation or the end of the current block for a statement: if it is compiled with SPZERO and the
+    /// block is not, or the other way round, the operations go on in a new block (HRCDRHCDIR64).
+    fn with_spaces_zero(&mut self, node: &Tree) {
+        let Some(on) = self.spaces_zero else { return };
+        let block = &mut self.blocks[self.current];
+        if block.spaces_zero == on {
+            return;
+        }
+        if block.operations.is_empty() {
+            block.spaces_zero = on;
+            return;
+        }
+        let next = self.block();
+        let at = self.source_place(node);
+        let block = &mut self.blocks[self.current];
+        (block.end, block.end_position) = (End::Jump(next), at);
+        self.current = next;
     }
 
     pub fn add(&mut self, operation: Operation, node: &Tree) {
@@ -136,6 +156,7 @@ impl Lowerer<'_> {
                 *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
             }
         }
+        self.with_spaces_zero(node);
         let at = self.source_place(node);
         self.blocks[self.current].operations.push((operation, at));
     }
@@ -158,6 +179,7 @@ impl Lowerer<'_> {
             (true, Some(cases)) => self.counted(end, cases, node),
             _ => end,
         };
+        self.with_spaces_zero(node);
         let at = self.source_place(node);
         let block = &mut self.blocks[self.current];
         (block.end, block.end_position) = (end, at);
@@ -348,6 +370,15 @@ impl Lowerer<'_> {
 
     fn statement(&mut self, node: &Rc<Tree>, context: Context) -> Result<()> {
         let s = only(node)?;
+        // [MF] SPZERO counts for the statements after its $SET (HRCDRHCDIR64), see `sem::Program::spaces_zero`.
+        let outer_spaces_zero = self.spaces_zero.replace(self.program.spaces_zero.contains(&(Rc::as_ptr(&s) as usize)));
+        let done = self.statement_with_flag(node, &s, context);
+        self.spaces_zero = outer_spaces_zero;
+        done
+    }
+
+    fn statement_with_flag(&mut self, node: &Rc<Tree>, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let s = s.clone();
         let end = {
             let mut end = self.source_place(&s);
             if let Some(p) = s.end_position() {
@@ -785,6 +816,12 @@ impl Lowerer<'_> {
         let Operand::Item(p) = from else { return };
         if !self.program.settings.host_num_move || !crate::conditions::is_zoned(p) {
             return;
+        }
+        // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8U, HRCDRHCDIR64).
+        if self.spaces_zero == Some(true) {
+            let text = format!("not supported: moving {} with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)", p.name);
+            let has_space = crate::conditions::has_space(self, p);
+            self.when(has_space, s, |l| l.add(Operation::Fail(text), s));
         }
         let text = format!("not supported: moving {} with HOST-NUMMOVE, as its characters are not a valid number", p.name);
         self.when(Condition::Not(Box::new(Condition::Class(p.clone(), Class::Numeric))), s, |l| l.add(Operation::Fail(text), s));

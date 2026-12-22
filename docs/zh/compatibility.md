@@ -1084,7 +1084,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 - GnuCOBOL 为 `"low-four-bits"`，用 cobc 3.2 对 `-std` 的所有值实测（`PROBE62`）：每位数字是其字符的最后四位，10 到 15 也算，不会出错。`'AB1'` 是 121，`' 1 '` 是 10，`'1:2'` 是 202，`PIC 999` 中的 `'-12'` 是 1312。含有符号的字符，其区位是负数的区位 X'7_' 时为负：`PIC S999` 中的 `'12}'` 是 -133。单独的符号只有是 `-` 时才为负，所以 `'*012'` 是 12。
 - IBM 和 COBOL 85 标准为 `"error"`，依据为 `open`：这样的数据结果未定义。参见标准的 VI-70 和 XVII-96，以及 Enterprise COBOL 6.4 Programming Guide 第 53 页的 "Checking for incompatible data"，在默认的 `NOINVDATA` 下结果甚至取决于 `OPTIMIZE`（第 377 页）。程序出错终止，错误中给出数据项及其字节。数字必须是 `0` 到 `9`，含有符号的字符必须是该数据项的符号之一，单独的符号必须是 `+` 或 `-`。`INVDATA` 和 `NUMCHECK` 不予遵循。
-- Micro Focus 为 `"error-163"`，依据其手册：中间代码默认以运行时错误 163 终止，因为默认打开的运行时开关 `F` 会检查它（Visual COBOL 8.0 和 11.0 的 HRRTRHRTSW0E；COBRT163 "Illegal character in numeric field"）。不带 `CHECKNUM`（默认）的本机代码把数据当作有效，结果未定义（"Incompatible Data"，HRLHLHDPF60RU033；旧知识库文章 3791 和 2343），所以 `cobaltite run` 按中间代码的方式执行。哪些字符无效与 IBM 相同，错误中给出数据项及其字节，后接 `(error 163, COBRT163: the characters of a numeric item do not agree with its picture)`。空格也不算零，因为 `SPZERO` 不是默认值（HRCDRHCDIR64）；源程序中的 `SPZERO` 因此被拒绝。`CHECKNUM`、`SPZERO` 和开关 `-F` 不予遵循。
+- Micro Focus 为 `"error-163"`，依据其手册：中间代码默认以运行时错误 163 终止，因为默认打开的运行时开关 `F` 会检查它（Visual COBOL 8.0 和 11.0 的 HRRTRHRTSW0E；COBRT163 "Illegal character in numeric field"）。不带 `CHECKNUM`（默认）的本机代码把数据当作有效，结果未定义（"Incompatible Data"，HRLHLHDPF60RU033；旧知识库文章 3791 和 2343），所以 `cobaltite run` 按中间代码的方式执行。哪些字符无效与 IBM 相同，错误中给出数据项及其字节，后接 `(error 163, COBRT163: the characters of a numeric item do not agree with its picture)`。空格也不算零，因为 `SPZERO` 不是默认值（HRCDRHCDIR64）。`CHECKNUM` 和开关 `-F` 不予遵循。源程序中的 `SPZERO` 予以遵循，见下文“SPZERO”。
 
 在线资料同样让 IBM 保持 open，并为 Micro Focus 找到了上述页面（2026-12-17 检索；页面在 `reference/` 中，见其 README）：
 
@@ -2571,7 +2571,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。
 - 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
-- 同一审查中仍拒绝的有：`DIRECTIVES-IN-COMMENTS`（2S）、`SPZERO`（64）和 `DBSPACE"MIXED"`（2J），各有理由。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”。
+- 同一审查中仍拒绝的有：`DIRECTIVES-IN-COMMENTS`（2S）和 `DBSPACE"MIXED"`（2J），各有理由。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”；`SPZERO`（64）自 T0232 起接受，见“SPZERO”。
 - 测试：options.rs 中的 `micro_focus_run_time_refusals_t0205` 和 mf_directives.rs 的各行；interp 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51` 和 `names_upper_case_without_preservecase_hrcdrhcdirc9`，以及 micro_focus_probes.rs 的 PROBE14；cobaltite-java 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` 和 `parameter_count_check_off_hrcdrhcdir51`；cobaltite-cli 的 compile.rs 中的 `parameter_count_check_off_is_not_supported` 和程序 `division-undefined-mf.cbl`。
 
 **运行时指令，第二批（T0216，2026-12-22）。** 审查中的另外四个指令现在接受；页面未规定的情况在程序执行到时拒绝。
@@ -2611,7 +2611,19 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 这样的指令写在程序之间或程序之中时，连同其页面及该页面的原话一起拒绝，包括其默认值、`NO` 形式和带连字符的名称（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）。以前不改变设置时会放行。
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
 - 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`。
-- 留待以后的批次：改变源程序读法的 `DIRECTIVES-IN-COMMENTS`（HRCDRHCDIR2S）；`SPZERO`（HRCDRHCDIR64），其页面没有说明哪些操作把空格当作零，而且 `$SET` 可以在任何位置改变它，这里数字的读法却是整个运行单元的一条规则；`DBSPACE"MIXED"`（HRCDRHCDIR2J），与 `SPACE` 的新比较方式。
+- 留待以后的批次：改变源程序读法的 `DIRECTIVES-IN-COMMENTS`（HRCDRHCDIR2S）；`DBSPACE"MIXED"`（HRCDRHCDIR2J），与 `SPACE` 的新比较方式。`SPZERO` 自 T0232 起接受，见“SPZERO”。
+
+**SPZERO（HRCDRHCDIR64，T0232，2026-12-22）。** 用 `SPZERO` 编译的语句使用 `USAGE DISPLAY` 数字项的值时，`cobaltite run` 把其中的空格当作数字 0；字节仍是空格。手册没有说明的情形，遇到空格时终止程序。查找记录见 [evidence.md](evidence.md#micro-focusspzerot02272026-12-22)。
+
+- 当作零：算术运算的操作数（Micro Focus COBOL for UNIX 用户指南第 15 章；旧 KB 3871 "calculations"）、数值比较，包括与 `ZERO` 的比较（DG/UX 的 `changes.html`；KB 3871 "IF statements"），以及向数字项或数字编辑项的 `MOVE`（KB 3871 "MOVEs"）。
+- 每个空格都是 0，数字之间的也是（`"1 2"` 为 102），与 Visual COBOL 3.0 到 11.0 和 Server Express 5.0 一致；Server Express 2.0.11 SP1 到 5.1 只说全为空格的数据项，以较新的页面为准。
+- 不变：`DISPLAY` 和 `STRING` 显示空格（KB 3871），`ACCEPT` 照收到的内容存放，组 `MOVE` 复制字节。
+- 其他用法（如 `COMP-3`）仍以错误 163 终止：其结果“不可预测”（用户指南第 15 章）。
+- 含空格的数据项遇到以下情形时拒绝，因为没有页面说明：向非数字项的 `MOVE`、与字符或 `ZERO` 以外的表意常量的比较（`IF N = SPACES`）、类别 `NUMERIC`、符号单独占一个字符时该位置的空格，以及 `XML GENERATE` 或 `JSON GENERATE`。
+- 按语句：页面写的是 "$SET: Any" 和 Phase Both，所以每条语句取源程序中它之前的 `$SET` 行的设定，直到 `NOSPZERO`，而不是执行它的那条语句的设定。不带它编译的语句保持 run.invalid-zoned，从带它的程序传来的数据也一样。没有页面谈到这种混合的运行单元；这是从 Phase 和 $SET 推出的。
+- `RM` 不设定它（Server Express 4.0 SP2 的 cgrmsc）；每个 `DIALECT` 都设定 `NOSPZERO`（HRCDRHCDIRB0 到 BC）。`NORM` 按 Visual COBOL 11.0 的 `NORM` 列表保留它（HRCDRHCDIR5R）；Server Express 4.0 SP2 的 cgrmsc 还会重设为 `NOSPZERO`，这只在 `SPZERO` 和 `RM` 之后才有区别。
+- Java 和编译后的程序拒绝带 `SPZERO` 的程序。Micro Focus 的 JVM COBOL 拒绝 `SPZERO` 与 `HOST-NUMMOVE` 或 `HOST-NUMCOMPARE` 的组合，本机 COBOL 允许（HRCDRHCDIR64）；`run` 按本机 COBOL 执行，在两者之下都拒绝含空格数据项的 `MOVE` 或比较。
+- 测试：interp micro_focus.rs 中的 `spzero_*` 和 `directive_pages`；options.rs 中 `micro_focus_directive_pages` 的 SPZERO 部分；cobaltite-java micro_focus.rs 中的 `spzero_refused_hrcdrhcdir64`；cobaltite-cli compile.rs 中的 `spzero_is_not_supported`。
 
 **每个程序自己的开关（SWITCH-TYPE，HRCDRHCDIR6V）。** Micro Focus 下每个程序有自己的开关，这是默认值 SWITCH-TYPE"1" 的行为：
 

@@ -68,7 +68,7 @@ pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, nchar_converted, Class, Figurative, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use number::{is_little, set_invalid_zoned, InvalidZoned, Number, Repr, SignPlace, Signs};
+pub use number::{is_little, set_invalid_zoned, set_spaces_zero, InvalidZoned, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;
@@ -217,6 +217,9 @@ pub enum Fault {
     /// A division by zero without ON SIZE ERROR whose result is undefined, so it is refused when it happens
     /// (CHECKDIV of Micro Focus, Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0).
     UndefinedDivision,
+    /// [MF] SPZERO: a numeric item of USAGE DISPLAY with a space in it is used in a way of which no page tells
+    /// whether the space is a zero (HRCDRHCDIR64; old KB 3871 names IF statements, MOVEs and calculations).
+    SpacesWithSpzero(&'static str),
 }
 
 /// What [`Fault::UndefinedDivision`] says; the Java translation throws the same text.
@@ -261,6 +264,11 @@ impl fmt::Display for Fault {
             Fault::TooLarge => write!(f, "an intermediate result has too many digits"),
             Fault::Undefined(why) => write!(f, "not supported: a size error without ON SIZE ERROR, {}", why.text()),
             Fault::UndefinedDivision => write!(f, "{UNDEFINED_DIVISION}"),
+            Fault::SpacesWithSpzero(how) => write!(
+                f,
+                "not supported: a numeric item of USAGE DISPLAY with spaces in it, {how}, with SPZERO of Micro Focus, as no \
+                 manual says what SPZERO does then (HRCDRHCDIR64; old KB 3871 names IF statements, MOVEs and calculations)"
+            ),
         }
     }
 }

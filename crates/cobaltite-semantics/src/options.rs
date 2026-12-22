@@ -79,23 +79,30 @@ impl OptionsSoFar {
     /// The settings for a program which contains others, or none. They are after those for
     /// the one before it, if it does not have some itself. With the rules for the names in
     /// ASSIGN clauses which directives in it change, see [`crate::Program::assigned`].
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Rules>)>) {
+    /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`].
+    #[allow(clippy::type_complexity)]
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Rules>)>, Vec<(Rc<Tree>, bool)>) {
         let (mut directives, mut names) = (Vec::new(), Vec::new());
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
         directives[..before].iter().for_each(|(d, _)| self.saw(d));
         let settings = Arc::new(self.current.clone());
         let mut assigned = Vec::new();
+        let mut spaces_zero = Vec::new();
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
                 assigned.extend((self.current != *settings).then(|| (name, self.current.rules.clone())));
             }
+            let was = self.current.spaces_zero;
             self.take(d, Place::InProgram);
+            if self.current.spaces_zero != was {
+                spaces_zero.push((d.clone(), self.current.spaces_zero));
+            }
         }
         assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, self.current.rules.clone())));
         (self.has_own, self.has_programs) = (false, true);
-        (settings, assigned)
+        (settings, assigned, spaces_zero)
     }
 
     pub fn refused(&mut self) -> Vec<(Rc<Tree>, String)> {
@@ -192,6 +199,49 @@ fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRe
             }
         }
     }
+}
+
+/// [MF] The statements of a program, and of those in it, compiled with SPZERO, by the address of their node: SPZERO is
+/// "$SET: Any" with Phase Both, so it counts for the code of each statement after the `$SET` which sets it, up to one
+/// which sets it off (HRCDRHCDIR64; the legend of cyadir of Object COBOL 4.1). `on`: before the program; `changes`: the
+/// directives in it after which it is on or off, in their order.
+pub(crate) fn statements_with_spaces_zero(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], out: &mut std::collections::HashSet<usize>) {
+        for c in node.children() {
+            if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
+                *on = *now;
+                continue;
+            }
+            if !c.is_node() {
+                continue;
+            }
+            // A directive line can be the first child of the statement after it; it counts before the statement.
+            if c.name().is_some_and(|n| n.ends_with("Statement")) {
+                leading(&c, on, changes);
+            }
+            if *on && c.name().is_some_and(|n| n.ends_with("Statement")) {
+                out.insert(Rc::as_ptr(&c) as usize);
+            }
+            walk(&c, on, changes, out);
+        }
+    }
+    /// The directives among `changes` before the first text of `node` which is not a directive or a comment.
+    fn leading(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)]) -> bool {
+        for c in node.children() {
+            if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
+                *on = *now;
+            } else if (c.is_node() && !c.is_node_named("directive") && !leading(&c, on, changes)) || (c.is_token() && !c.is_water() && !c.text().trim().is_empty()) {
+                return false;
+            }
+        }
+        true
+    }
+    let mut out = std::collections::HashSet::new();
+    if on || !changes.is_empty() {
+        let mut now = on;
+        walk(unit, &mut now, changes, &mut out);
+    }
+    out
 }
 
 /// The directives in a program, and whether something of it is before them. And the names in

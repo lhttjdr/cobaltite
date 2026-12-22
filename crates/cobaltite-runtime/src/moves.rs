@@ -66,10 +66,11 @@ impl<'a> Source<'a> {
                 _ => Err(Fault::NotNumeric),
             },
             // As an unsigned integer. There cannot be more digits.
+            // [MF] Not a numeric item of USAGE DISPLAY, so its spaces are no zeros with SPZERO (HRCDRHCDIR64).
             Source::Item(_, text) | Source::Text(text) => {
                 let digits = &text[text.len().saturating_sub(31)..];
                 let repr = Repr::Zoned(SignPlace::Last);
-                Number { repr, digits: digits.len() as u32, scale: 0, signed: false, signs: Signs::Ascii }.get(digits)
+                crate::number::without_spaces_zero(|| Number { repr, digits: digits.len() as u32, scale: 0, signed: false, signs: Signs::Ascii }.get(digits))
             }
             Source::Figurative(_) => Err(Fault::NotNumeric),
         }
@@ -156,6 +157,15 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             _ => unreachable!("is only moved to numbers"),
         }
         return Ok(());
+    }
+    // [MF] SPZERO: a MOVE to a numeric item takes spaces as zeros (old KB 3871), one to any other no page tells.
+    let is_numeric = match kind {
+        Kind::Number(_) | Kind::Floating(_) => true,
+        Kind::Edited(e) | Kind::NationalEdited(e) => e.is_numeric,
+        _ => false,
+    };
+    if let (false, Source::Item(Kind::Number(n), bytes)) = (is_numeric, source) {
+        n.refuses_spaces(bytes, "moved to an item which is not numeric")?;
     }
     match kind {
         Kind::Text => {
@@ -372,6 +382,13 @@ fn compare_national(a: Source, b: Source) -> Result<Ordering, Fault> {
 /// Compares characters, by the order of their bytes or another one. The shorter
 /// text is taken to have spaces after it.
 pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Ordering, Fault> {
+    // [MF] SPZERO: a numeric comparison takes spaces as zeros (DG/UX changes.html, old KB 3871), one with characters
+    // or a figurative constant other than ZERO no page tells.
+    for s in [a, b] {
+        if let Source::Item(Kind::Number(n), bytes) = s {
+            n.refuses_spaces(bytes, "compared with characters or a figurative constant")?;
+        }
+    }
     if a.is_national() || b.is_national() {
         return compare_national(a, b);
     }
