@@ -2766,10 +2766,16 @@ private def constantEntry_level78 =
     ( ( entryName   : justAName ) 
       # [MF managed COBOL] A constant field: a type, the value left out, STATIC, an access modifier
       # and attributes (GUID-AD6B1202).
-      [ %only(MF) (%not (VALUE | GLOBAL | 'STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL
-                         | 'ATTRIBUTE')) managedTypeName ]
-      [%except(MF) globalClause]   # Micro Focus: HRLHLHPDF310IMG of Visual COBOL 8.0
-      ( constantValueClause | %only(MF) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
+      # [MF] Without a type the value may be left out from level 18: GUID-AD6B1202 of 2.1 to 2.2
+      # Update 2 draws GUID-DFCD0020 with the type-specifier required, that of 2.3 (the bytes of 3.0)
+      # with it optional; without a type, 2.1 has the native format 4 alone, with VALUE
+      # (HRLHLHPDF310IMG of the English 2.1).
+      ( %only(MF) (%not (VALUE | GLOBAL | 'STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL
+                         | 'ATTRIBUTE')) managedTypeName
+        ( constantValueClause | %only(MF) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
+      | [%except(MF) globalClause]   # Micro Focus: HRLHLHPDF310IMG of Visual COBOL 8.0
+        ( constantValueClause | %only(MF) %except(MF<18) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
+      )
       [ %only(MF) 'STATIC' ]
       ( %only(MF) [IS] (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL)) modifier | %only(MF) attributeClause )*
     | unknown: --> .
@@ -5271,9 +5277,11 @@ end
 
 def deleteStatement = %except(STDREL1 STDINX1)
     DELETE fileName [RECORD]
-    # [MF] XML syntax, HRLHLHXMLS08; of a dictionary or a list (JVM COBOL, GUID-D45B9275)
-    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] (qualifiedDataName | literal)
-    | %only(MF>=16) VALUE (literal | identifier)       # [MF] from level 16, as createStatement
+    # [MF] XML syntax, HRLHLHXMLS08; of a dictionary or a list (JVM COBOL, GUID-D45B9275). [MF] INVALID KEY,
+    # NOT INVALID KEY and END-DELETE after a literal key or a value from level 18: GUID-D45B9275 of 2.1
+    # to 2.2 Update 2 draws GUID-81641E74 with KEY identifier alone, that of 2.3 (bytes of 3.0) the phrases.
+    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] (qualifiedDataName | literal [%except(MF<18) (%at (INVALID | NOT INVALID | END-DELETE))])
+    | %only(MF>=16) VALUE (literal | identifier) [%except(MF<18) (%at (INVALID | NOT INVALID | END-DELETE))]   # [MF] from level 16, as createStatement
     ]
     
     [retryPhrase]
@@ -6848,8 +6856,10 @@ def readStatement =
     [timeLimit]           # HP NonStop
     ilePhrases
 
-    # [MF JVM COBOL] READ of a dictionary has a literal as the key (GUID-07B98262).
-    [%except(STDINX2) KEY [IS] (qualifiedDataName [%only(FUJITSU) (qualifiedDataName)+] | %only(MF>=16) (alphanumericLiteral | numericLiteral))]   # [MF] from level 16, as createStatement; Fujitsu: more data names (V10.2 p. 318, V12.2 p. 338)
+    # [MF JVM COBOL] READ of a dictionary has a literal as the key (GUID-07B98262). [MF] INVALID KEY, NOT
+    # INVALID KEY and END-READ after it from level 18: GUID-07B98262 of 2.1 to 2.2 Update 2 draws
+    # GUID-129A6E5F with KEY identifier alone, that of 2.3 with the bytes of 3.0 draws the phrases.
+    [%except(STDINX2) KEY [IS] (qualifiedDataName [%only(FUJITSU) (qualifiedDataName)+] | %only(MF>=16) (alphanumericLiteral | numericLiteral) [%except(MF<18) (%at (INVALID | NOT INVALID | END-READ))])]   # [MF] from level 16, as createStatement; Fujitsu: more data names (V10.2 p. 318, V12.2 p. 338)
 
     [timeLimit]           # HP NonStop
     ilePhrases

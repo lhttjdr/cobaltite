@@ -803,6 +803,35 @@ fn micro_focus_2x_later_syntax_by_level() {
     assert_eq!(at(&content, "MF:19"), [""; 0]);
     assert_ne!(at(&content, "MF:18"), [""; 0]);
     assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:16"), [""; 0]);
+    // INVALID KEY, NOT INVALID KEY and the end marker after a literal key or a value of a collection
+    // from level 18: GUID-129A6E5F and GUID-81641E74 of 2.1 to 2.2 Update 2 draw KEY identifier
+    // alone (GUID-07B98262, GUID-D45B9275), those of 2.3 the phrases; the key itself from 16
+    // (Cumulative Changes 12.0, p. 101).
+    let dl = "01 S STRING. 01 D DICTIONARY[STRING STRING]. 01 L LIST[STRING].";
+    for statement in [
+        "READ D INTO S KEY \"K\" INVALID KEY CONTINUE END-READ",
+        "READ D INTO S KEY \"K\" END-READ",
+        "DELETE D KEY \"K\" NOT INVALID KEY CONTINUE",
+        "DELETE L VALUE S END-DELETE",
+    ] {
+        let source = method(dl, statement);
+        assert_eq!(at(&source, "MF:18"), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:17"), [""; 0], "{statement}");
+    }
+    for statement in ["READ D INTO S KEY \"K\"", "DELETE L VALUE S"] {
+        assert_eq!(at(&method(dl, statement), "MF:16"), [""; 0], "{statement}");
+    }
+    // A constant field without a type and without a value from level 18: GUID-DFCD0020 of 2.1 to
+    // 2.2 Update 2 has the type-specifier required (GUID-AD6B1202); format 4 of the English 2.1
+    // (HRLHLHPDF310IMG) has VALUE.
+    let class = |entry: &str| format!("CLASS-ID. C1.\n{entry}\nEND CLASS C1.\n");
+    for entry in ["78 K1 PUBLIC.", "78 K1 STATIC.", "78 K1."] {
+        assert_eq!(at(&class(entry), "MF:18"), [""; 0], "{entry}");
+        assert_ne!(at(&class(entry), "MF:17"), [""; 0], "{entry}");
+    }
+    for entry in ["78 K1 BINARY-LONG.", "78 K1 VALUE 1.", "78 K1 BINARY-LONG VALUE 1 PUBLIC."] {
+        assert_eq!(at(&class(entry), "MF:16"), [""; 0], "{entry}");
+    }
     // An arithmetic expression is no literal, though it starts with one. With one value in the
     // parentheses the grammar takes them as an arithmetic expression (a gap, docs/todo.md).
     for values in ["(1 + S 2)", "(2 1 + 2)"] {
