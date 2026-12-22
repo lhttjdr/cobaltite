@@ -64,6 +64,12 @@ impl Text {
         (line.start + column.saturating_sub(1) as usize).min(line.end)
     }
 
+    /// The text between two offsets.
+    pub fn slice(&self, start: usize, end: usize) -> String {
+        let end = end.min(self.chars.len());
+        self.chars[start.min(end)..end].iter().collect()
+    }
+
     /// The end of the word at an offset, or of the one character there.
     pub fn word_end(&self, start: usize) -> usize {
         let end = self.line(self.line_of(start)).end.max(start);
@@ -121,6 +127,8 @@ mod tests {
         assert_eq!(t.word_end(20), 20);
         assert_eq!(t.line_before(17), (2, 16));
         assert_eq!(t.line_end(2, 99), 16);
+        assert_eq!(t.slice(7, 10), "A-1");
+        assert_eq!(t.slice(18, 99), "\nX");
         assert_eq!(Text::new("").position(0), Position::new(0, 0));
     }
 }

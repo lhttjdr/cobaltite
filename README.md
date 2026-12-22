@@ -97,8 +97,9 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
 
 ### In editors
 
-- A language server, `cobaltite-lsp`: problems while typing, the outline, and go
-  to definition, also into copybooks and from `CALL` to the program. Calls
+- A language server, `cobaltite-lsp`: problems while typing, the outline, go
+  to definition, also into copybooks and from `CALL` to the program, hover with the
+  declaration, and completion of names and reserved words. Calls
   between the programs of a project are checked. See [Language server](#language-server).
 
 ### In progress
@@ -309,6 +310,19 @@ packed and installed as described there.
 - Go to definition works for data, files, sections and paragraphs, and from
   `COPY` and `EXEC SQL INCLUDE` to the copybook. From a literal in `CALL`, or in
   `EXEC CICS LINK` and `XCTL`, it goes to the program in the same project.
+- Hover on a name shows its declaration: what it is, its level and clauses (`PICTURE`,
+  `USAGE`, `OCCURS` and the like), its offset and length where they are known, and the file
+  and line where it is declared, also in a copybook. An ambiguous name shows all of its
+  declarations; a name which comes with the compiler, CICS or HiRDB shows what is known of it.
+- Completion offers the names which the program at the cursor declares (data, conditions,
+  indexes, files, sections and paragraphs), those of its copybooks too, and the reserved
+  words of the dialect.
+  - Reserved words are offered only where the parser knows the dialect's list (ISO 2023 has
+    none). For Micro Focus it is the table of the version (`syntax = "MF:11.0"`), at its `MFLEVEL`.
+    Directives from outside the source (`cobol.dir`, `directives` in `cobaltite.toml`) count,
+    also the words which `ADDRSV`, `ADDSYN` and `MAKESYN` add; those in the source, such as
+    `$SET`, do not.
+  - In a nested program, the `GLOBAL` names of the programs which contain it are not offered.
 - Calls are checked as in the application. The programs of the project are read in
   the background once one of them is opened, so what is wrong between them shows a
   little later. Those which are open count as they are in the editor.

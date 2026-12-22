@@ -52,6 +52,8 @@ impl Editor {
         let params = json!({ "processId": null, "rootUri": null, "capabilities": capabilities, "workspaceFolders": folders });
         let result = e.ask("initialize", params).response_result.unwrap();
         assert_eq!(result["capabilities"]["definitionProvider"], true);
+        assert_eq!(result["capabilities"]["hoverProvider"], true);
+        assert!(result["capabilities"]["completionProvider"].is_object());
         e.tell("initialized", json!({}));
         e
     }
@@ -104,6 +106,31 @@ impl Editor {
         let r = self.ask("textDocument/definition", params).response_result.unwrap();
         let found = r.as_array().unwrap().iter();
         found.map(|l| (l["uri"].as_str().unwrap().to_string(), show(&l["range"]))).collect()
+    }
+
+    /// The answer to a request about a line and character, which count from 0.
+    fn at(&mut self, method: &str, uri: &str, (line, character): (usize, usize)) -> Value {
+        let params = json!({ "textDocument": { "uri": uri }, "position": { "line": line, "character": character } });
+        self.ask(method, params).response_result.unwrap()
+    }
+
+    /// What hover shows at the given text, and for which range; `None` if nothing.
+    fn hover(&mut self, uri: &str, at: (usize, usize)) -> Option<(String, String)> {
+        let r = self.at("textDocument/hover", uri, at);
+        if r.is_null() {
+            return None;
+        }
+        assert_eq!(r["contents"]["kind"], "markdown");
+        Some((r["contents"]["value"].as_str().unwrap().to_string(), show(&r["range"])))
+    }
+
+    /// What completion offers at the given text: the label, the kind and the detail of each.
+    fn completion(&mut self, uri: &str, at: (usize, usize)) -> Vec<(String, u64, String)> {
+        let r = self.at("textDocument/completion", uri, at);
+        assert_eq!(r["isIncomplete"], false);
+        let items = r["items"].as_array().unwrap().iter();
+        let detail = |i: &Value| i["detail"].as_str().unwrap_or_default().to_string();
+        items.map(|i| (i["label"].as_str().unwrap().to_string(), i["kind"].as_u64().unwrap(), detail(i))).collect()
     }
 
     fn stop(mut self) {
@@ -566,5 +593,216 @@ fn calls_within_a_file_without_a_project() {
     let found = e.diagnostics(&uri).1;
     assert_eq!(too_short(&found), ["7:31-7:34"], "{found:#?}");
     assert_eq!(e.definition(&uri, &both, "'CALLED' USING"), [(uri.clone(), "15:19-15:25".to_string())]);
+    e.stop();
+}
+
+/// Hover shows the declaration of what a name stands for: what it is, its level and clauses, where
+/// its bytes are, and where it is declared, also in a copybook.
+#[test]
+fn hover_shows_declarations() {
+    let f = project("hover");
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/PAYCALC.cbl");
+    e.open(&uri, PROGRAM);
+    let range = |(line, character): (usize, usize), length: usize| format!("{line}:{character}-{line}:{}", character + length);
+
+    let at = position(PROGRAM, "TOTAL.");
+    let (text, shown) = e.hover(&uri, at).unwrap();
+    assert_eq!(shown, range(at, 5));
+    for part in ["**data item** `TOTAL`", "```cobol\n01 PIC 9(4)\n```", "offset 0, length 4", "Defined in this file, line 7"] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    // At the declaration itself.
+    let at = position(PROGRAM, "TOTAL PIC");
+    assert_eq!(e.hover(&uri, at).unwrap().1, range(at, 5));
+
+    let at = position(PROGRAM, "REC-ID");
+    let (text, shown) = e.hover(&uri, at).unwrap();
+    assert_eq!(shown, range(at, 6));
+    for part in ["**data item** `REC-ID OF REC`", "```cobol\n05 PIC 9(4)\n```", "offset 0, length 4", "Defined in copybook `REC.cpy`, line 2"] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+
+    let (text, _) = e.hover(&uri, position(PROGRAM, "SUB-PARA.")).unwrap();
+    assert_eq!(text, "**paragraph** `SUB-PARA`\n\nDefined in this file, line 14");
+    assert_eq!(e.hover(&uri, (13, 7)).unwrap().1, "13:7-13:15");
+
+    // Not declared, and no name.
+    for of in ["NOWHERE", "GOBACK", "PROCEDURE"] {
+        assert_eq!(e.hover(&uri, position(PROGRAM, of)), None, "{of}");
+    }
+    e.stop();
+}
+
+/// Names which CICS provides are not declared; hover tells what is known of them.
+#[test]
+fn hover_on_names_of_cics() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MENU.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-AREA PIC X(10).
+       PROCEDURE DIVISION.
+           IF EIBCALEN = 0 MOVE SPACE TO WS-AREA END-IF.
+           EXEC CICS RETURN END-EXEC.
+";
+    let f = Folder::new("hover-cics", &[("cobaltite.toml", ""), ("MENU.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("MENU.cbl");
+    e.open(&uri, program);
+    let at = position(program, "EIBCALEN");
+    let (text, shown) = e.hover(&uri, at).unwrap();
+    assert_eq!(text, "**built-in** `EIBCALEN`\n\nCICS: PIC S9(4) COMP");
+    assert_eq!(shown, format!("{}:{}-{}:{}", at.0, at.1, at.0, at.1 + 8));
+    e.stop();
+}
+
+const VARIABLE: u64 = 6;
+const FUNCTION: u64 = 3;
+const STRUCT: u64 = 22;
+const KEYWORD: u64 = 14;
+
+fn labels(found: &[(String, u64, String)], kind: u64) -> Vec<&str> {
+    found.iter().filter(|(_, k, _)| *k == kind).map(|(l, _, _)| l.as_str()).collect()
+}
+
+/// Completion offers the names of the program, those of its copybooks too, and the reserved words
+/// of the dialect: IBM reserves MOVE but not CURSOR, which Table 83 of Appendix E "Reserved words"
+/// (p. 761 ff., Enterprise COBOL for z/OS 6.4 Language Reference, SC27-8713-03) lists without a mark
+/// under Reserved; the parser has that list (`Dialect::reserves`).
+#[test]
+fn completion_offers_names_and_reserved_words() {
+    let f = project("completion");
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/PAYCALC.cbl");
+    e.open(&uri, PROGRAM);
+    let found = e.completion(&uri, position(PROGRAM, "PERFORM"));
+    let mut names = labels(&found, VARIABLE);
+    names.sort();
+    assert_eq!(names, ["REC-BAD", "REC-ID", "TOTAL"]);
+    assert_eq!(labels(&found, STRUCT), ["REC"]);
+    let mut paragraphs = labels(&found, FUNCTION);
+    paragraphs.sort();
+    assert_eq!(paragraphs, ["MAIN-PARA", "SUB-PARA"]);
+    let total = found.iter().find(|(l, ..)| l == "TOTAL").unwrap();
+    assert_eq!(total.2, "data item: 01 PIC 9(4)");
+    let words = labels(&found, KEYWORD);
+    assert!(words.contains(&"MOVE") && words.contains(&"PERFORM"));
+    assert!(!words.contains(&"CURSOR"));
+    // Each once.
+    let mut all: Vec<&str> = found.iter().map(|(l, ..)| l.as_str()).collect();
+    let count = all.len();
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), count);
+    e.stop();
+}
+
+/// The names of one program are not offered in another one of the file, nested or not.
+#[test]
+fn completion_offers_the_names_of_the_program_there() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OUTER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  OUTER-ITEM PIC X.
+       PROCEDURE DIVISION.
+       OUTER-PARA.
+           DISPLAY OUTER-ITEM.
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  INNER-ITEM PIC X.
+       PROCEDURE DIVISION.
+       INNER-PARA.
+           DISPLAY INNER-ITEM.
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM OUTER.
+";
+    let f = Folder::new("completion-nested", &[("cobaltite.toml", ""), ("OUTER.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("OUTER.cbl");
+    e.open(&uri, program);
+    // After the last END PROGRAM, where the next lines are being written, it is the outer one.
+    let (line, character) = position(program, "END PROGRAM OUTER.");
+    let after_end = (line, character + "END PROGRAM OUTER.".len());
+    let cases = [
+        ("DISPLAY OUTER-ITEM", position(program, "DISPLAY OUTER-ITEM"), "OUTER", "INNER"),
+        ("DISPLAY INNER-ITEM", position(program, "DISPLAY INNER-ITEM"), "INNER", "OUTER"),
+        ("after END PROGRAM OUTER", after_end, "OUTER", "INNER"),
+    ];
+    for (at, cursor, own, other) in cases {
+        let found = e.completion(&uri, cursor);
+        let named = |kind: u64| labels(&found, kind).into_iter().map(String::from).collect::<Vec<_>>();
+        assert_eq!(named(VARIABLE), [format!("{own}-ITEM")], "{at}");
+        assert_eq!(named(FUNCTION), [format!("{own}-PARA")], "{at}");
+        assert!(!found.iter().any(|(l, ..)| l.starts_with(other)), "{at}");
+    }
+    e.stop();
+}
+
+/// The reserved words are those of the table of the version of Micro Focus (HRLHLHARES01U005,
+/// `words/mf`): 11.0 reserves JSON from level 19, Object COBOL 4.1 has no JSON; both reserve CURSOR
+/// and MOVE. Without a version the parser takes a table too, which has JSON.
+#[test]
+fn completion_offers_the_reserved_words_of_the_version() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MFPROG.
+       PROCEDURE DIVISION.
+           GOBACK.
+";
+    let cases = [("words-mf11", "syntax = \"MF:11.0\"\n", true), ("words-oc41", "syntax = \"MF:OC4.1\"\n", false), ("words-mf", "", true)];
+    for (name, syntax, has_json) in cases {
+        let config = format!("[source]\ndialect = \"mf\"\n{syntax}");
+        let f = Folder::new(name, &[("cobaltite.toml", &config), ("MFPROG.cbl", program)]);
+        let mut e = Editor::new(Some(&f), json!({}));
+        let uri = f.uri("MFPROG.cbl");
+        e.open(&uri, program);
+        let found = e.completion(&uri, position(program, "GOBACK"));
+        let words = labels(&found, KEYWORD);
+        assert!(words.contains(&"CURSOR") && words.contains(&"MOVE"), "{config}");
+        assert_eq!(words.contains(&"JSON"), has_json, "{config}");
+        e.stop();
+    }
+}
+
+/// The reserved words follow `cobol.dir` as it changes, without a restart: REMOVE takes CURSOR away,
+/// ADDRSV adds a word which no list has (HRCDRHCDIR12, 13, 4C, 50 and 5L of Visual COBOL 11.0), and
+/// MFLEVEL"10" takes away the words of later levels, as JSON of level 19 (HRCDRHCDIR4E).
+#[test]
+fn completion_follows_the_directives_of_cobol_dir() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MFPROG.
+       PROCEDURE DIVISION.
+           GOBACK.
+";
+    let keywords = |e: &mut Editor, uri: &str| -> Vec<String> {
+        let found = e.completion(uri, position(program, "GOBACK"));
+        labels(&found, KEYWORD).into_iter().map(String::from).collect()
+    };
+
+    let config = "[source]\ndialect = \"mf\"\nsyntax = \"MF:11.0\"\n";
+    let f = Folder::new("words-cobol-dir", &[("cobaltite.toml", config), ("MFPROG.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("MFPROG.cbl");
+    e.open(&uri, program);
+    let words = keywords(&mut e, &uri);
+    assert!(words.iter().any(|w| w == "CURSOR") && !words.iter().any(|w| w == "MYWORD"));
+    f.write("cobol.dir", "REMOVE\"CURSOR\" ADDRSV\"MYWORD\"\n");
+    let words = keywords(&mut e, &uri);
+    assert!(!words.iter().any(|w| w == "CURSOR") && words.iter().any(|w| w == "MYWORD"), "{words:?}");
+    e.stop();
+
+    let f = Folder::new("words-cobol-dir-level", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\n"), ("MFPROG.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("MFPROG.cbl");
+    e.open(&uri, program);
+    assert!(keywords(&mut e, &uri).iter().any(|w| w == "JSON"));
+    f.write("cobol.dir", "MFLEVEL\"10\"\n");
+    let words = keywords(&mut e, &uri);
+    assert!(!words.iter().any(|w| w == "JSON") && words.iter().any(|w| w == "MOVE"), "{words:?}");
     e.stop();
 }

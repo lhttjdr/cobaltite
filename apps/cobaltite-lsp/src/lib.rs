@@ -1,5 +1,5 @@
-//! A language server for COBOL: diagnostics, the outline, and go to
-//! definition, also from a CALL to the program. All analysis is that of `cobaltite-backend`, with the settings
+//! A language server for COBOL: diagnostics, the outline, go to definition,
+//! also from a CALL to the program, hover and completion. All analysis is that of `cobaltite-backend`, with the settings
 //! of `cobaltite.toml` as in the desktop application.
 //!
 //! Files are analyzed as they are in the editor, once no message has come for
@@ -12,6 +12,7 @@
 mod analysis;
 mod projects;
 mod text;
+mod words;
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -26,10 +27,12 @@ use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestI
 use lsp_types::notification::{self as note, Notification as _};
 use lsp_types::request::{self, Request as _};
 use lsp_types::{
-    CancelParams, Diagnostic, DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWatchedFilesRegistrationOptions,
+    CancelParams, CompletionList, CompletionOptions, CompletionParams, CompletionResponse, Diagnostic,
+    DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWatchedFilesRegistrationOptions,
     DidChangeWorkspaceFoldersParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams,
     DocumentSymbolParams, DocumentSymbolResponse, FileSystemWatcher, GlobPattern, GotoDefinitionParams, GotoDefinitionResponse,
-    InitializeParams, InitializeResult, Location, NumberOrString, OneOf, Position, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
+    HoverParams, HoverProviderCapability, InitializeParams, InitializeResult, Location, NumberOrString, OneOf, Position,
+    PublishDiagnosticsParams, Range, Registration, RegistrationParams,
     ServerCapabilities, ServerInfo, TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Url,
     WorkspaceFolder, WorkspaceFoldersServerCapabilities, WorkspaceServerCapabilities,
 };
@@ -107,6 +110,8 @@ fn capabilities() -> ServerCapabilities {
         })),
         document_symbol_provider: Some(OneOf::Left(true)),
         definition_provider: Some(OneOf::Left(true)),
+        hover_provider: Some(HoverProviderCapability::Simple(true)),
+        completion_provider: Some(CompletionOptions::default()),
         workspace: Some(WorkspaceServerCapabilities {
             workspace_folders: Some(WorkspaceFoldersServerCapabilities {
                 supported: Some(true),
@@ -311,6 +316,8 @@ impl Server {
         let Request { id, method, params } = request;
         let result = match method.as_str() {
             request::DocumentSymbolRequest::METHOD => self.symbols(params),
+            request::HoverRequest::METHOD => self.hover(params),
+            request::Completion::METHOD => self.completion(params),
             request::GotoDefinition::METHOD => match self.definition(params.clone()).transpose() {
                 Some(result) => result,
                 None => {
@@ -333,6 +340,20 @@ impl Server {
         let params: DocumentSymbolParams = from_value(params)?;
         let Some(a) = self.analysis(&params.text_document.uri)? else { return Ok(Value::Null) };
         Ok(to_value(DocumentSymbolResponse::Nested(a.symbols.clone()))?)
+    }
+
+    fn hover(&mut self, params: Value) -> Result<Value> {
+        let at = from_value::<HoverParams>(params)?.text_document_position_params;
+        let Some(a) = self.analysis(&at.text_document.uri)? else { return Ok(Value::Null) };
+        Ok(to_value(a.hover(at.position))?)
+    }
+
+    /// All there is, which the editor narrows down to what is typed.
+    fn completion(&mut self, params: Value) -> Result<Value> {
+        let at = from_value::<CompletionParams>(params)?.text_document_position;
+        let Some(a) = self.analysis(&at.text_document.uri)? else { return Ok(Value::Null) };
+        let items = a.completions(at.position);
+        Ok(to_value(CompletionResponse::List(CompletionList { is_incomplete: false, items }))?)
     }
 
     /// `None` if the program which is called may be in a file which was not read yet.
