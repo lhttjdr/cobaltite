@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 61/63 merged, 2 active, 0 blocked | 100% of 112.19999999999997 h | 42.4 | 0.1 h | see 进度 | 0 without estimate |
+| High priority | 61/63 merged, 1 active, 1 blocked | 100% of 112.19999999999997 h | 42.5 | 0.1 h | see 进度 | 0 without estimate |
 | Medium priority | 4/27 merged, 0 active, 2 blocked | 18% of 23.7 h | 2.4 | 19.5 h | see 进度 | 14 without estimate |
 | Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
 
@@ -17,7 +17,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0209](tasks/T0209-mf-size-error-without-on-size-error.md) | Research - MF result of a size error without ON SIZE ERROR (NOHOSTARITHMETIC default, HOSTARITHMETIC uncovered cases) | manual-researcher | high | review | 100% |  |
-| [T0211](tasks/T0211-mf-size-error-refuse-undefined.md) | MF size error without ON SIZE ERROR - keep the 3 documented cases, refuse the rest at run time | runtime-engineer | high | review | 95% | T0209, T0196, T0192 |
+| [T0211](tasks/T0211-mf-size-error-refuse-undefined.md) | MF size error without ON SIZE ERROR - keep the 3 documented cases, refuse the rest at run time | runtime-engineer | high | blocked | 95% | T0209, T0196, T0192 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -150,12 +150,13 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0216](tasks/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | 1 | running | 0% | T0205 |
-| [T0218](tasks/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | 2 | running | 0% | T0215 |
-| [T0219](tasks/T0219-project-settings-cache.md) | Cache rules and cobol.dir per project (indexer cost per file), invalidated on change | runtime-engineer | 1 | running | 0% | T0208 |
-| [T0220](tasks/T0220-not-on-size-error-alone-research.md) | Research - NOT ON SIZE ERROR without ON SIZE ERROR: which rule applies (COBOL 85, MF, IBM, NIST) | manual-researcher | 1 | running | 5% |  |
 | [T0200](tasks/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
+| [T0220](tasks/T0220-not-on-size-error-alone-research.md) | Research - NOT ON SIZE ERROR without ON SIZE ERROR: which rule applies (COBOL 85, MF, IBM, NIST) | manual-researcher | 1 | review | 100% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
+| [T0216](tasks/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | 1 | blocked | 80% | T0205, T0211 |
+| [T0218](tasks/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | 2 | blocked | 75% | T0215 |
+| [T0219](tasks/T0219-project-settings-cache.md) | Cache rules and cobol.dir per project (indexer cost per file), invalidated on change | runtime-engineer | 1 | blocked | 80% | T0208 |
+| [T0221](tasks/T0221-whenever-missing-section-message.md) | Pro*COBOL WHENEVER DO PERFORM of a missing section - message with pages, no deferral option | procobol-engineer | 1 | blocked | 80% |  |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | planned | 0% |  |
 | [T0135](tasks/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | 2 | planned | 0% | T0123, T0163 |

@@ -5,9 +5,9 @@ owner: grammar-engineer
 priority: 2
 size: S
 estimate_h: 0.4
-actual_min: 0
-progress: 0
-state: running
+actual_min: 31
+progress: 75
+state: blocked
 worktree: ../koopa-rs-t0218-mf-columns-edges
 branch: t0218-mf-columns-edges
 depends: [T0215]
@@ -24,11 +24,46 @@ Pre-existing, found in the T0215 review (tasks/T0215-mf-tab-after-multibyte-colu
 Fix at the source, tests with pages, docs en/zh/ja if behaviour is documented. Core change: golden full at test time.
 
 ## Time
+- 2026-12-22 17:45 → 17:57 grammar-engineer (12 min)
+- 2026-12-22 17:57 → 18:04 grammar-engineer (7 min, PM decision: refuse)
+- 2026-12-22 18:04 → 18:10 grammar-engineer (6 min, PM narrowing)
+- 2026-12-22 18:14 → 18:20 grammar-engineer (6 min, review fixes)
 
 ## Log
+- 2026-12-22 17:46 started; read Position::column, spaces_after, with_single_byte_spaces, with_tab_stops, LineSplitter::columns_of, ProgramArea area cutting.
+- 2026-12-22 17:48 analysis 1: LineSplitter's column table already ends with the column after the last char; only tokens::with_tab_stops (SOURCETABSTOP/NO-SOURCETABSTOP, MF) built a table without it, so offset_by(1) of the last char fell back to position_in_line (e.g. `\t\t    DISPLAY "[AB` continued: 54 spaces instead of 40). Also: with_tab_stops overwrote a shared place's column with its last char (CONVSPACE spaces before a tab put U+3000 in its last column) and reset columns before the token to identity.
+- 2026-12-22 17:49 analysis 2: the defect is not only the count. ProgramArea cuts the areas by the text width (width_in_columns/character_index_for_column), so 2 spaces for a 3-byte U+3000 moved the rest of the line one column left (text in bytes 73-75 into column 72). Decision: as many spaces as source columns of U+3000 (util::source_columns with byte_encoding): 2 in SJIS/EUC (x"2020", HRCDRHCDIR2J), 3 in UTF-8; ◐ since no MF page speaks of UTF-8 for CONVSPACE/DBSPACE (checked HRCDRHCDIR26 and 2J, VC 11.0 ja, local). Not refused: the existing decision converts U+3000 in UTF-8; only its width was wrong.
+- 2026-12-22 17:53 code: core data.rs Position::column extrapolates past the table (last entry + 1 per place); with_tab_stops keeps the line's columns before the token, sets a place's column once (first char), pushes the column after the last char; with_single_byte_spaces(line, spaces). cobol source_characters.rs passes source_columns('\u{3000}', byte_encoding). Docs en/zh/ja compatibility.md (CONVSPACE bullet, SOURCETABSTOP section).
+- 2026-12-22 17:55 tests written (not run, box down): core columns_past_the_end_of_the_line_hrcdrhcdirce, double_byte_spaces_keep_their_columns_hrcdrhcdir26; interp micro_focus.rs literals_continued_after_tabs_hrcdrhcdirce (new), double_byte_spaces_of_the_source (UTF-8 expectations "A  B" -> "A   B": intended, 3 bytes; SJIS still 2; margin case "B" in bytes 73-75).
+- 2026-12-22 17:57 blocked: EC2 down, not approved. Nothing built or committed.
+- 2026-12-22 18:00 PM decision: refuse instead of 3 spaces. SourceCharacters::refuse_spaces_in_utf8: with CONVSPACE+NODBSPACE in a UTF-8 source U+3000 is kept and a problem is recorded (error when executing, warning otherwise; once per line, comment lines too since it runs before the areas); SJIS/EUC (and UTF-16) stay 2 spaces. Core with_single_byte_spaces back to fixed 2 (no param); the first-place fix in with_tab_stops and the past-end column fix stay. Searched: HRCDRHCDIR26 (VC 8.0/11.0 ja), 2J (VC 11.0 ja), cyadir (OC 4.1, SE 2.0/4.0 SP2/5.1 ja), ED 12.0 en flt1742953116941_1 + scz1742953135728_1 (fetched, not saved), SOURCE-ENCODING VC 12.0: nothing on UTF-8. Recorded in docs/{,zh/,ja/}evidence.md#convspace-utf8.
+- 2026-12-22 18:03 tests adjusted: double_byte_spaces_of_the_source converts in Shift_JIS (2 spaces), refuses in UTF-8 (MF+NODBSPACE, NODBSPACE CONVSPACE, MF:7 default) with one error each, warns and keeps U+3000 when not executing, accepts DBSPACE/NOCONVSPACE/MF:8; core double_byte_spaces_keep_their_columns_hrcdrhcdir26 with 2 spaces. Still not built (box down).
+- 2026-12-22 18:09 PM narrowing applied: SourceCharacters no longer refuses; it keeps U+3000 and tags the line with the new Tag::KEPT_DOUBLE_BYTE_SPACES (core data.rs). ProgramArea::check_kept_spaces (kind `convspace`) refuses only where the count matters: columns 1-7 (fixed/variable, comment lines too), inside a literal (any format), or before the first following non-blank that is program text or sits in the 2 columns after the program text (73-74 / 251-252). Not refused: comment lines (`*`, `/`), after `*>`, ID area, only blanks/`*>`/far ID text after it. Tests added to double_byte_spaces_of_the_source (6 accepted cases incl. comment line, 4 refused with column and place, comment+floating program runs). Docs compatibility/evidence en/zh/ja narrowed. Note: program_area.rs, source_characters.rs, micro_focus.rs are now LF in the working tree (git autocrlf normalizes; warnings only).
+- 2026-12-22 18:13 reviewer: pre-build review (read only): changes requested, small. Position::column, with_tab_stops, check_kept_spaces on normal lines, tests and docs are correct and the tests can fail. Bug: on $SET/>> directive lines only the leading areas reach tokenize_line (program_area.rs:786-807), so U+3000 in a directive literal ($SET CONSTANT X "A<U+3000>B", NODBSPACE, UTF-8) is now kept silently, where before it became 2 spaces: no refusal. Process: ED 12.0 pages flt1742953116941_1/scz1742953135728_1 cited but not saved in reference/ (evidence rule 3).
+- 2026-12-22 18:19 review fixes: (1) ProgramArea::check_kept_spaces_in_directive runs on directive trees before strip_leading_areas (by tokens and their columns; quotes in the token = literal; text after it = refused; trailing/`*>` = not); test: MF:7 `$SET CONSTANT GREETING "A<U+3000>B"` refused at column 32, `"AB"<U+3000>` not. (2) check_kept_spaces skips only when a `convspace` problem is already noted, so a block line with `across` (dropped by problems_but in a precompiler block) still gets `convspace`; unit test program_area::tests::kept_spaces_across_an_area_in_a_block_hrcdrhcdir26. Outside blocks such a line now has two messages (across + convspace). (3) SourceCharacters computes byte_encoding once in new() (Option<Rc<str>>, in_utf8). (4) ED 12.0 pages saved as JSON to reference/micro-focus/t0218/ (main checkout, gitignored), README row and 2 SHA256SUMS lines in the worktree; evidence.md en/zh/ja note it.
 
 ## Result
+Uncommitted in worktree C:/Users/lhttjdr/Workspace/koopa-rs-t0218-mf-columns-edges (12 files, + reference/README.md, reference/SHA256SUMS): crates/cobaltite-core/src/data.rs (Position::column past the end; with_tab_stops keeps line columns, first place, column after last char; Tag::KEPT_DOUBLE_BYTE_SPACES), crates/cobaltite-cobol/src/sources/source_characters.rs (UTF-8: keep and tag), crates/cobaltite-cobol/src/sources/program_area.rs (check_kept_spaces), crates/cobaltite-interp/tests/micro_focus.rs, docs/{,zh/,ja/}{compatibility,evidence}.md. syntax.rs unchanged (fixed at the source).
+Behaviour change to note in the merge: MF:7 and below (NODBSPACE default) now refuse, when executing, a UTF-8 source with U+3000 in columns 1-7, in a literal, or before other text of the line; before it was 2 spaces. Comment lines, after `*>`, ID area, trailing: accepted, U+3000 kept. No golden/NIST file expected to change (no U+3000 in the COBOL 85 suite); any golden diff must be explained.
+EC2 (worktree t0218-mf-columns-edges), all --locked --no-fail-fast, grep "test result|FAILED|panicked|error:|overflow|signal":
+  ec2.sh t0218-mf-columns-edges 'cargo test --locked --no-fail-fast -p cobaltite-core --lib -p cobaltite-cobol'
+  ec2.sh t0218-mf-columns-edges 'cargo test --locked --no-fail-fast -p cobaltite-semantics -p cobaltite-interp'
+  ec2.sh t0218-mf-columns-edges 'cargo test --locked --no-fail-fast -p cobaltite-cli --test input --test mf_tabs --test format -p cobaltite-parser --test micro_focus -p cobaltite-lsp'
+  ec2.sh t0218-mf-columns-edges 'COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden'
+  ec2.sh t0218-mf-columns-edges 'cargo test --locked -p cobaltite-rules --test manual_pages'
+  ec2.sh t0218-mf-columns-edges 'cargo check --locked --workspace --tests 2>&1 | grep -E "^(warning|error)" -A5 | head -60'
+NIST in the batch. Then commit, trailer Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>.
 
 ## Notes for others
 
 - 2026-12-22 17:45 pm: dispatched (code only, box down).
+- 2026-12-22 17:57 grammar-engineer: PM decision point: CONVSPACE in UTF-8 now 3 spaces (one per byte, ◐) instead of 2; alternative would be refusing U+3000 under NODBSPACE in UTF-8 sources. Remaining ~0.3 h: EC2 run + commit.
+- 2026-12-22 18:04 grammar-engineer: decision applied (refuse in UTF-8). Remaining ~0.3 h: EC2 run + commit.
+
+- 2026-12-22 17:56 pm: decision: U+3000 under CONVSPACE in UTF-8 refused (no page gives the count); SJIS/EUC stay 2. Past-end column fix kept.
+
+- 2026-12-22 18:09 pm: narrowed (decided in ProgramArea). Pre-build review dispatched. blocked: EC2.
+
+- 2026-12-22 18:14 pm: pre-review: directive-line literal not checked (bug), EXEC SQL col 6 gap, per-line alloc, pages not saved. Sent back.
+
+- 2026-12-22 18:19 pm: four review fixes written (directive lines, EXEC SQL col 6, encoding once, pages saved). blocked: EC2.
