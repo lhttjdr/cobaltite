@@ -70,7 +70,7 @@ Java 版にはこれに当たるものがありません。**Run**（F9）は、
 | 登録集のパス | あり | `paths`。内蔵の登録集はその後に来る。 |
 | ソースと登録集のファイル拡張子 | あり | |
 | 行末と、sticky な行末 | あり | |
-| タブの長さとタブ位置 | あり | |
+| タブの長さとタブ位置 | あり | Micro Focus の方言では `SOURCETABSTOP` の値（HRCDRHCDIRCE）。それ以外は拒否する（[compatibility.md](compatibility.md)）。 |
 | 最長の語、登録集の語に含まれる追加の文字 | あり | |
 | 概要の独自の列（`koopa.properties`） | あり | `[[column]]`、またはフォームで。 |
 | ファイルごとの独自の設定 | あり | `[[override]]`。 |

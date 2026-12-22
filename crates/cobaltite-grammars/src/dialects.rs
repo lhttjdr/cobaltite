@@ -1006,6 +1006,18 @@ impl Dialect {
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
     }
 
+    /// The columns from one tab stop to the next where the dialect, and not the tab length of the
+    /// project, tells them, with words which say so: for Micro Focus those of SOURCETABSTOP from outside
+    /// the source, "8" without it, and 1 with NO-SOURCETABSTOP, where a tab is one column (HRCDRHCDIRCE).
+    /// A tab length or tab stops of a project which would say otherwise are refused, not ignored.
+    pub fn own_tab_length(&self) -> Option<(u32, String)> {
+        match self.characters().tabs {
+            Tabs::Stops(n) => Some((u32::try_from(n).unwrap_or(u32::MAX), format!("every {n} columns"))),
+            Tabs::OneColumn => Some((1, "none, with NO-SOURCETABSTOP".to_string())),
+            Tabs::AsTheProject => None,
+        }
+    }
+
     /// Whether a Ctrl-Z after the text of a source is left for its characters to tell what it is (see
     /// [`Dialect::characters`]): for Micro Focus, where EOF-1A tells whether it ends the source, and a NUL
     /// before it makes it a character (NULL-ESCAPE, GUID-4B78F3D5; "except when preceded by a null

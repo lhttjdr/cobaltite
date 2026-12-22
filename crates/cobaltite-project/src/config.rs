@@ -128,7 +128,12 @@ pub struct Source {
     pub encoding: String,
     /// `""` for files without extension.
     pub extensions: Vec<String>,
-    pub tab_length: u32,
+    /// The columns from one tab stop to the next; 8 if it is not set. With the dialect `mf` a tab is what
+    /// SOURCETABSTOP tells (HRCDRHCDIRCE): one which differs from that is refused, and one which is not set
+    /// is that (crate::Project::settings_with).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_length: Option<u32>,
+    /// Refused with the dialect `mf`, as `tab-length`.
     pub tab_stops: Vec<u32>,
 }
 
@@ -148,7 +153,7 @@ impl Default for Source {
             dialog_system: s.dialog_system,
             encoding: s.encoding,
             extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
-            tab_length: s.tab_length,
+            tab_length: None,
             tab_stops: s.tab_stops,
         }
     }
@@ -431,7 +436,7 @@ impl Config {
         if self.parser.word_length < 0 {
             return Err(ConfigError::new("word-length must not be negative"));
         }
-        if self.overrides.iter().filter_map(|o| o.tab_length).chain([self.source.tab_length]).any(|n| n == 0) {
+        if self.overrides.iter().filter_map(|o| o.tab_length).chain(self.source.tab_length).any(|n| n == 0) {
             return Err(ConfigError::new("tab-length must be at least 1"));
         }
         let mut stops = self.overrides.iter().filter_map(|o| o.tab_stops.as_ref()).chain([&self.source.tab_stops]);

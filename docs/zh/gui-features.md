@@ -70,7 +70,7 @@ Java 版本没有类似的功能。**Run**（F9）在项目的文件夹中启动
 | 拷贝簿路径 | 是 | `paths`；内置拷贝簿排在这些之后。 |
 | 源程序和拷贝簿的文件扩展名 | 是 | |
 | 行尾，以及粘滞的行尾 | 是 | |
-| 制表符长度和制表位 | 是 | |
+| 制表符长度和制表位 | 是 | Micro Focus 方言下取 `SOURCETABSTOP` 的值（HRCDRHCDIRCE），其他值被拒绝（[compatibility.md](compatibility.md)）。 |
 | 最长单词，拷贝簿单词中的额外字符 | 是 | |
 | 概览中的自定义列（`koopa.properties`） | 是 | `[[column]]`，或在表单中。 |
 | 每个文件各自的设置 | 是 | `[[override]]`。 |
