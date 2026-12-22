@@ -299,6 +299,19 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
         Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, out)),
         Operation::SetClass { to, .. } => place(to, out),
         Operation::Sql(s) => s.each_place(&mut |p| out.push(p)),
+        Operation::Outside(what) => match what {
+            cobaltite_ir::Outside::CountArguments(to) | cobaltite_ir::Outside::NextArgument(to) | cobaltite_ir::Outside::Line(to) | cobaltite_ir::Outside::Value(to) => place(to, out),
+            cobaltite_ir::Outside::Variable { name, to } => {
+                operand(name, out);
+                place(to, out);
+            }
+            cobaltite_ir::Outside::ChooseArgument(n) => expression(n, out),
+            cobaltite_ir::Outside::SetLine(o) | cobaltite_ir::Outside::Name(o) | cobaltite_ir::Outside::SetValue(o) => operand(o, out),
+            cobaltite_ir::Outside::SetVariable { name, value } => {
+                operand(name, out);
+                operand(value, out);
+            }
+        },
         // These are refused where the statement is.
         _ => {}
     }

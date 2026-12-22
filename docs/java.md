@@ -453,6 +453,20 @@ Names of programs, entry points, methods and files are read in the encoding of t
 - OPEN and SORT `USING` and `GIVING` name their files so. The value of an environment variable which gives
   the place of a file (`dd_`, `DD_`, `COBDATA`) is refused on UNIX if it has bytes which are no character of
   that encoding, as the JVM has U+FFFD for them and would give other bytes.
+- Names which the class library takes in data are read so too, with `Cobol.Objects.encoding`, which the
+  program sets before `INVOKE` where a program of the run has an encoding other than UTF-8: the message of
+  "respondsTo" (clbeha0m) and "implements" (clbeha0b), of a Callback (clcalb06) and a SortedCollection, and
+  the entry-point of an entryCallback (clentr09).
+- Variables which the program sets (`DISPLAY UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE`, HRLHLHPDF80D;
+  `SET ENVIRONMENT` of GnuCOBOL) are `Cobol.Environment`, for the run unit, and the filename mapping reads
+  them before those of the system (BKFHFHNAMEU002), as `cobaltite run` does. The name is read when it is
+  given, the value when a file is mapped with it, in the encoding of the program which opens the file
+  (`namesIn` of the file); on UNIX its bytes have to be those which the JVM makes, as for `Cobol.fileName`.
+- Not yet: `ACCEPT` from the arguments, the command line and environment variables, and `DISPLAY UPON
+  ARGUMENT-NUMBER` and `COMMAND-LINE`, which are refused.
+- `tests/names_in_source_encoding.rs` runs the programs of `run_time_names_*` of the interpreter in both and
+  compares what they show and write (`check_groups`). Where Java refuses what the interpreter does, a file
+  name beyond ASCII of a program in Shift_JIS or EUC-JP on a JVM in UTF-8, the refusal is pinned instead.
 
 ### Native OO COBOL of Micro Focus
 

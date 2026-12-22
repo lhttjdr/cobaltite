@@ -222,9 +222,12 @@ impl Translator<'_> {
                     format!(".mappedByMicroFocus({external}, {windows}, {item}, CobolFile.MappingVersion.{version}, {subpaths})")
                 }
             };
+            // The values of environment variables which the program sets are in the encoding of its source.
+            let encoding = crate::encoded::encoding_arguments(self.ir);
+            let names = if encoding.is_empty() { String::new() } else { format!(".namesIn({})", encoding.join(", ")) };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             let made = format!(
-                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{status}",
+                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{names}{status}",
                 assigned,
             );
             let made = match external {

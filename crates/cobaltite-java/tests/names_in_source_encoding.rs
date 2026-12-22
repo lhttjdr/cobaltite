@@ -1,30 +1,62 @@
 //! Names which a program gives, of programs (CALL, CANCEL, HRLHLHPDF902 ENTRY), methods (INVOKE,
-//! HRLHLHOOXT07 METHOD-ID) and files (ASSIGN), in a source read in Shift_JIS or EUC-JP, in Java. A
-//! literal has the bytes of its characters in the encoding of the source, and so has an item to
-//! which one was moved (prnals 8.11 of Server Express 2.0: the name is the characters of the run
-//! unit), so the name is those bytes read in it. A literal is read when the program is translated;
-//! an item when it runs, by `Cobol.nameOf`, which reads as `decode_strict_with` of cobaltite-core:
-//! `decoders_are_those_of_cobaltite_core` compares the two for every sequence of one and two bytes,
-//! and of three in EUC-JP.
+//! HRLHLHOOXT07 METHOD-ID, and those which the class library takes in data), files (ASSIGN) and
+//! environment variables (DISPLAY UPON ENVIRONMENT-NAME), in a source read in Shift_JIS or EUC-JP,
+//! in Java. A literal has the bytes of its characters in the encoding of the source, and so has an
+//! item to which one was moved (prnals 8.11 of Server Express 2.0: the name is the characters of
+//! the run unit), so the name is those bytes read in it. A literal is read when the program is
+//! translated; an item when it runs, by `Cobol.nameOf`, which reads as `decode_strict_with` of
+//! cobaltite-core: `decoders_are_those_of_cobaltite_core` compares the two for every sequence of
+//! one and two bytes, and of three in EUC-JP.
 //!
-//! The programs and what they show are those of `run_time_names_in_source_encoding.rs` of
-//! cobaltite-interp, by which the interpreter does the same.
+//! The programs are those of `run_time_names_in_source_encoding.rs` of cobaltite-interp, whose
+//! tests pin what they show: `check` runs them in both and compares what they show and write.
+//! Where Java refuses what the interpreter does (a file name beyond ASCII of a program in Shift_JIS
+//! or EUC-JP on a JVM in UTF-8), the refusal is pinned instead.
 
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{java_main, java_shown, translated_together, with_encoding, with_rules};
+use common::{check_groups_by, java_main, java_shown, translated_together, with_encoding, with_env, with_rules};
 
 const ENCODINGS: [&str; 2] = ["Shift_JIS", "EUC-JP"];
+
+/// Micro Focus on UNIX, as the tests of the interpreter have it, not in a double-byte environment
+/// (run.dbcs-environment, clbase14), where the class library takes the bytes of Japanese names as
+/// they are.
+fn on_unix() -> cobaltite_semantics::Rules {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_rules::Platform::Unix);
+    rules.run.dbcs_environment = Some(Some(false));
+    rules
+}
+
+/// The name of a run for `what` in `encoding`.
+fn named(what: &str, encoding: &str) -> String {
+    format!("{what}-{}", encoding.replace(['-', '_'], ""))
+}
 
 /// What the programs show in Java, the first of them started, and why it failed, with the sources
 /// read in `encoding`, with Micro Focus on UNIX.
 fn shown(what: &str, sources: &[&str], encoding: &str) -> String {
-    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
-    rules.platform = Some(cobaltite_rules::Platform::Unix);
     let group = vec![sources.iter().map(|s| s.to_string()).collect::<Vec<_>>()];
-    let what = format!("{what}-{}", encoding.replace(['-', '_'], ""));
-    with_rules(rules, || with_encoding(encoding, || java_shown(&what, &group, Dialect::MicroFocus))).remove(0)
+    with_rules(on_unix(), || with_encoding(encoding, || java_shown(&named(what, encoding), &group, Dialect::MicroFocus))).remove(0)
+}
+
+/// Checks that the programs, the first of them started, show and write in Java what they do in
+/// the interpreter, with the sources read in `encoding`, with Micro Focus on UNIX, and the JVM
+/// in a locale of UTF-8. `@` stands for the folder of their files.
+fn check(what: &str, sources: &[&str], encoding: &str) {
+    let group = vec![sources.iter().map(|s| s.to_string()).collect::<Vec<_>>()];
+    with_rules(on_unix(), || {
+        with_encoding(encoding, || with_env("LC_ALL", "C.UTF-8".into(), || check_groups_by(&named(what, encoding), &group, &[], Dialect::MicroFocus)))
+    });
+}
+
+/// [`check`] of a program which opens its file F for output: it does, in Java (with status 00) and so in the
+/// interpreter, and writes the same file.
+fn check_writes(what: &str, sources: &[&str], encoding: &str) {
+    assert_eq!(shown(what, sources, encoding), "00\n", "{what} {encoding}");
+    check(what, sources, encoding);
 }
 
 const CALLED: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"日本語\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C PIC 9 VALUE 0.\n\
@@ -39,41 +71,59 @@ fn caller(data: &str, statements: &str) -> String {
 }
 
 /// HRLHLHPDF902: CALL of a literal or an item with the Japanese PROGRAM-ID and ENTRY name finds them, in
-/// Shift_JIS and EUC-JP; CANCEL of the name makes the next CALL find the program in its initial state.
+/// Shift_JIS and EUC-JP; CANCEL of the name makes the next CALL find the program in its initial state. A
+/// DBCS literal (N"..." with DBCS, HRCDRHCDIR2I) names it too, in the encoding of the source. As
+/// `run_time_names_call_and_cancel_japanese_programs_hrlhlhpdf902` of the interpreter.
 #[test]
 fn call_and_cancel_japanese_programs_hrlhlhpdf902() {
     let statements = "    CALL \"日本語\"\n    CALL N\n    CALL \"入口\"\n    CALL E\n    CANCEL \"日本語\"\n    CALL N\n    CANCEL N\n    CALL \"日本語\"";
+    let dbcs = "    CALL N\"日本語\"\n    CALL N\"入口\"\n    CANCEL N\"日本語\"\n    CALL N";
     for encoding in ENCODINGS {
         assert_eq!(shown("names-call", &[&caller("", statements), CALLED], encoding), "IN 1\nIN 2\nENTRY\nENTRY\nIN 1\nIN 1\n", "{encoding}");
+        check("names-call", &[&caller("", statements), CALLED], encoding);
+        check("names-call-dbcs", &[&format!("$SET DBCS\"3\"\n{}", caller("", &format!("{statements}\n{dbcs}"))), CALLED], encoding);
     }
 }
 
 /// A name in an item with bytes which are no character of the encoding is refused when the program
-/// runs, with the item and the bytes, before CALL or CANCEL looks for a program; in a literal it is
-/// refused when the program is translated.
+/// runs, with the item and the bytes, before CALL or CANCEL looks for a program, as in the
+/// interpreter (`run_time_names_call_with_bytes_of_no_character_is_refused_hrlhlhpdf804`); in a
+/// literal it is refused when the program is translated.
 #[test]
 fn names_with_bytes_of_no_character_are_refused() {
-    let shown_euc = shown("names-bad", &[&caller("", "    MOVE X\"8EFF\" TO N\n    CANCEL N\n    DISPLAY \"AFTER\""), CALLED], "EUC-JP");
+    let euc = caller("", "    MOVE X\"8EFF\" TO N\n    CANCEL N\n    DISPLAY \"AFTER\"");
+    let shown_euc = shown("names-bad", &[&euc, CALLED], "EUC-JP");
     let expected = "not supported: the name of the program in N: bytes X'8EFF' at offset 0 are no character of EUC-JP, the encoding in which the source is read";
     assert!(shown_euc.contains(expected) && !shown_euc.contains("AFTER"), "{shown_euc}");
-    let shown_sjis = shown("names-bad", &[&caller("", "    DISPLAY \"BEFORE\"\n    MOVE X\"81FD\" TO N\n    CALL N\n    DISPLAY \"AFTER\""), CALLED], "Shift_JIS");
+    check("names-bad", &[&euc, CALLED], "EUC-JP");
+    let sjis = caller("", "    DISPLAY \"BEFORE\"\n    MOVE X\"81FD\" TO N\n    CALL N\n    DISPLAY \"AFTER\"");
+    let shown_sjis = shown("names-bad", &[&sjis, CALLED], "Shift_JIS");
     let expected = "not supported: the name of the program in N: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read";
     assert!(shown_sjis.starts_with("BEFORE\n") && shown_sjis.contains(expected) && !shown_sjis.contains("AFTER"), "{shown_sjis}");
+    check("names-bad", &[&sjis, CALLED], "Shift_JIS");
     let errors = with_encoding("Shift_JIS", || translated_together(&[caller("", "    CALL X\"81FD\""), CALLED.to_string()], Dialect::MicroFocus)).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("CALL X'81FD': bytes X'81FD' at offset 0 are no character of Shift_JIS")), "{errors:?}");
 }
 
-/// [MF] METHOD-ID with a Japanese literal (HRLHLHOOXT07): INVOKE with that literal, or an item which has it,
-/// finds the method; with bytes of no character it is refused.
-#[test]
-fn invoke_japanese_method_hrlhlhooxt07() {
-    let method = |name: &str, statements: &str| format!("METHOD-ID. \"{name}\".\nPROCEDURE DIVISION.\n{statements}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n");
-    let class = format!(
+fn method(name: &str, statements: &str) -> String {
+    format!("METHOD-ID. \"{name}\".\nPROCEDURE DIVISION.\n{statements}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n")
+}
+
+/// The class Account, with the method 作成 of its class object and 入金 of its objects.
+fn account() -> String {
+    format!(
         "CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\n\
          CLASS-OBJECT.\n{}END CLASS-OBJECT.\nOBJECT.\n{}END OBJECT.\nEND CLASS Account.\n",
         method("作成", "    DISPLAY \"MADE\""),
         method("入金", "    DISPLAY \"DEPOSIT\""),
-    );
+    )
+}
+
+/// [MF] METHOD-ID with a Japanese literal (HRLHLHOOXT07): INVOKE with that literal, or an item which has it,
+/// finds the method; with bytes of no character it is refused, as in the interpreter
+/// (`run_time_names_invoke_japanese_method_hrlhlhooxt07`).
+#[test]
+fn invoke_japanese_method_hrlhlhooxt07() {
     let client = |statements: &str| {
         format!(
             "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\".\n\
@@ -81,14 +131,61 @@ fn invoke_japanese_method_hrlhlhooxt07() {
              PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
         )
     };
+    let class = account();
     for encoding in ENCODINGS {
         let statements = "    INVOKE Account \"作成\"\n    INVOKE Account \"new\" RETURNING A\n    INVOKE A \"入金\"\n    INVOKE A M";
         assert_eq!(shown("names-invoke", &[&client(statements), &class], encoding), "MADE\nDEPOSIT\nDEPOSIT\n", "{encoding}");
+        check("names-invoke", &[&client(statements), &class], encoding);
     }
     let statements = "    INVOKE Account \"new\" RETURNING A\n    MOVE X\"81FD\" TO M\n    INVOKE A M";
     let shown = shown("names-invoke-bad", &[&client(statements), &class], "Shift_JIS");
     let expected = "not supported: the name of the method in M: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read";
     assert!(shown.contains(expected), "{shown}");
+    check("names-invoke-bad", &[&client(statements), &class], "Shift_JIS");
+}
+
+/// [MF] Names which the class library takes in data are read in the encoding of the source, as INVOKE
+/// reads them, and as the interpreter reads them: the message of "respondsTo" (clbeha0m) and "implements"
+/// (clbeha0b), in a CharacterArray, the message of a Callback (clcalb06) and the entry-point of an
+/// entryCallback (clentr09), in PIC X(80). Bytes which are no character are refused.
+#[test]
+fn names_which_the_class_library_takes_clbeha0m() {
+    let shows = "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"表示\".\nPROCEDURE DIVISION.\n    DISPLAY \"SHOWN\"\n    GOBACK.\nEND PROGRAM \"表示\".\n";
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
+             CharacterArray IS CLASS \"chararry\"\n    Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+             01 X PIC X(10) VALUE \"入金\".\n01 L PIC S9(9) COMP-5 VALUE 4.\n01 R PIC 99 COMP-5.\n01 M PIC X(80) VALUE \"表示\".\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM Bank.\n"
+        )
+    };
+    let asked = "    INVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n";
+    let statements = format!(
+        "{asked}    INVOKE Account \"implements\" USING T RETURNING R\n    DISPLAY \"implements deposit \" R\n\
+         \x20   INVOKE Account \"respondsTo\" USING T RETURNING R\n    DISPLAY \"responds to deposit \" R\n\
+         \x20   MOVE \"作成\" TO X\n{asked}    INVOKE Account \"respondsTo\" USING T RETURNING R\n    DISPLAY \"responds to make \" R\n\
+         \x20   INVOKE Account \"implements\" USING T RETURNING R\n    DISPLAY \"implements make \" R\n\
+         \x20   INVOKE Account \"new\" RETURNING A\n    MOVE \"入金\" TO M\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"invoke\"\n\
+         \x20   MOVE \"表示\" TO M\n    INVOKE entryCallback \"new\" USING M RETURNING C\n    INVOKE C \"invoke\""
+    );
+    let class = account();
+    let expected = "implements deposit 001\nresponds to deposit 000\nresponds to make 001\nimplements make 000\nDEPOSIT\nSHOWN\n";
+    for encoding in ENCODINGS {
+        assert_eq!(shown("names-library", &[&client(&statements), &class, shows], encoding), expected, "{encoding}");
+        check("names-library", &[&client(&statements), &class, shows], encoding);
+    }
+    for (what, bad) in [("respondsTo", "    MOVE X\"81FD\" TO X\n"), ("Callback", "    MOVE X\"81FD\" TO M\n")] {
+        let statements = match what {
+            "respondsTo" => format!("{bad}{asked}    INVOKE Account \"respondsTo\" USING T RETURNING R"),
+            _ => format!("    INVOKE Account \"new\" RETURNING A\n{bad}    INVOKE Callback \"new\" USING A M RETURNING C"),
+        };
+        let item = if what == "respondsTo" { "T" } else { "M" };
+        let shown = shown("names-library-bad", &[&client(&statements), &class, shows], "Shift_JIS");
+        let expected = format!("not supported: the name which {item} gives to {}: bytes X'81FD' at offset 0 are no character of Shift_JIS", if what == "respondsTo" { "\"respondsTo\"" } else { what });
+        assert!(shown.contains(&expected), "{shown}");
+        check("names-library-bad", &[&client(&statements), &class, shows], "Shift_JIS");
+    }
 }
 
 fn writer(select: &str, statements: &str) -> String {
@@ -100,35 +197,64 @@ fn writer(select: &str, statements: &str) -> String {
 }
 
 /// The Japanese name of a file in ASSIGN, a literal or an item (BKFHFHNAMEU002), on UNIX: its bytes go
-/// to the file system as the program has them, as in the interpreter. Java gives a name to the file
-/// system as characters, which the JVM makes bytes in its encoding of file names (UTF-8 here): a
-/// program in UTF-8 opens the file of those characters; one in Shift_JIS or EUC-JP is refused, as
-/// Java would open a file of other bytes. Bytes which are no character are refused too.
+/// to the file system as the program has them, as in the interpreter
+/// (`run_time_names_assign_japanese_file_names_bkfhfhnameu002`). Java gives a name to the file system
+/// as characters, which the JVM makes bytes in its encoding of file names (UTF-8 here): a program in
+/// UTF-8 opens the file of those characters, the same as the interpreter; one in Shift_JIS or EUC-JP
+/// is refused, as Java would open a file of other bytes. Bytes which are no character are refused too.
 #[test]
 fn assign_japanese_file_names_bkfhfhnameu002() {
-    for encoding in ["UTF-8", "Shift_JIS", "EUC-JP"] {
-        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("names-files-{}-{}", encoding.replace('-', "_"), std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("日本")).unwrap();
-        let file = dir.join("日本").join("データ.txt");
-        let select = format!("\"{}\"", file.display().to_string().replace('\\', "/"));
-        let other = dir.join("日本").join("帳票.txt");
-        let moved = format!("    MOVE \"{}\" TO V", other.display().to_string().replace('\\', "/"));
-        let by_literal = shown("names-assign", &[&writer(&select, "")], encoding);
-        let by_item = shown("names-assign", &[&writer("V", &moved)], encoding);
-        if encoding == "UTF-8" {
-            assert_eq!((by_literal.as_str(), by_item.as_str()), ("00\n", "00\n"));
-            assert_eq!((std::fs::read(&file).unwrap(), std::fs::read(&other).unwrap()), (b"abc".to_vec(), b"abc".to_vec()));
-        } else {
-            let refused = "whose bytes go to the file system of UNIX as the program has them";
-            assert!(by_literal.contains(refused) && by_literal.contains("not supported in Java: the name to which the file F is assigned"), "{by_literal}");
-            assert!(by_item.contains(refused) && by_item.contains("which the JVM makes bytes in UTF-8"), "{by_item}");
-        }
-        let _ = std::fs::remove_dir_all(&dir);
+    check_writes("names-assign-literal", &[&writer("\"@/データ.txt\"", "")], "UTF-8");
+    check_writes("names-assign-item", &[&writer("V", "    MOVE \"@/帳票.txt\" TO V")], "UTF-8");
+    for encoding in ENCODINGS {
+        let by_literal = shown("names-assign", &[&writer("\"日本/データ.txt\"", "")], encoding);
+        let by_item = shown("names-assign", &[&writer("V", "    MOVE \"日本/帳票.txt\" TO V")], encoding);
+        let refused = "whose bytes go to the file system of UNIX as the program has them";
+        assert!(by_literal.contains(refused) && by_literal.contains("not supported in Java: the name to which the file F is assigned"), "{by_literal}");
+        assert!(by_item.contains(refused) && by_item.contains("which the JVM makes bytes in UTF-8"), "{by_item}");
     }
     let shown = shown("names-assign-bad", &[&writer("V", "    MOVE X\"81FD\" TO V")], "Shift_JIS");
     let expected = "not supported: the name to which the file F is assigned: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read";
     assert!(shown.contains(expected), "{shown}");
+    check("names-assign-bad", &[&writer("V", "    MOVE X\"81FD\" TO V")], "Shift_JIS");
+}
+
+/// An environment variable which the program sets with DISPLAY UPON ENVIRONMENT-NAME and
+/// ENVIRONMENT-VALUE (HRLHLHPDF80D) maps the name of a file (BKFHFHNAMEU002) before one of the system,
+/// as in the interpreter (`run_time_names_assign_japanese_file_names_bkfhfhnameu002`): dd_フォルダ, a
+/// Japanese name, in UTF-8; dd_ and COBDATA (HRENRHENVV01) whose names are in an item, in Shift_JIS
+/// and EUC-JP, where Java refuses file names beyond ASCII on a JVM in UTF-8. A value with bytes of no
+/// character is refused when the file is opened, naming the variable, the file and the bytes
+/// (`run_time_names_assign_with_bytes_of_no_character_is_refused_bkfhfhnameu002`).
+#[test]
+fn variables_which_the_program_sets_map_files_bkfhfhnameu002() {
+    let set = |name: &str, value: &str| format!("    DISPLAY \"{name}\" UPON ENVIRONMENT-NAME\n    DISPLAY \"{value}\" UPON ENVIRONMENT-VALUE");
+    check_writes("names-set-variable", &[&writer("\"フォルダ/台帳.txt\"", &set("dd_フォルダ", "@"))], "UTF-8");
+    for encoding in ENCODINGS {
+        let by_item = "    MOVE \"dd_FOLDER\" TO V\n    DISPLAY V UPON ENVIRONMENT-NAME\n    DISPLAY \"@\" UPON ENVIRONMENT-VALUE";
+        check_writes("names-set-variable", &[&writer("\"FOLDER/a.txt\"", by_item)], encoding);
+        check_writes("names-set-cobdata", &[&writer("\"b.txt\"", &set("COBDATA", "@"))], encoding);
+    }
+    let bad = "    DISPLAY \"dd_JPBAD\" UPON ENVIRONMENT-NAME\n    MOVE X\"81FD\" TO V\n    DISPLAY V UPON ENVIRONMENT-VALUE";
+    let failed = shown("names-set-bad", &[&writer("\"JPBAD/x.txt\"", bad)], "Shift_JIS");
+    let expected = "not supported: the value of the environment variable dd_JPBAD, which gives the file F: bytes X'81FD' at offset 0 are no character of Shift_JIS";
+    assert!(failed.contains(expected), "{failed}");
+    check("names-set-bad", &[&writer("\"JPBAD/x.txt\"", bad)], "Shift_JIS");
+    // A Japanese value in Shift_JIS: the interpreter gives its bytes to the file system, which Java does not on a JVM in UTF-8.
+    let japanese = shown("names-set-japanese", &[&writer("\"JP/x.txt\"", &set("dd_JP", "@/日本"))], "Shift_JIS");
+    let refused = "not supported in Java: the value of the environment variable dd_JP, which gives the file F, ";
+    assert!(japanese.contains(refused) && japanese.contains("/日本, whose bytes go to the file system of UNIX"), "{japanese}");
+}
+
+/// SET ENVIRONMENT of GnuCOBOL sets a variable whose value has no spaces at its end, which the mapping
+/// of the name of a file reads before one of the system (DD_ and the name), as in the interpreter.
+#[test]
+fn set_environment_of_gnucobol() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"OUT\" FILE STATUS S.\n\
+                  DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 V PIC X(200) VALUE \"@/g.txt\".\n\
+                  PROCEDURE DIVISION.\n    SET ENVIRONMENT \"DD_OUT\" TO V\n    OPEN OUTPUT F\n    DISPLAY S\n    WRITE R FROM \"abc\"\n    CLOSE F\n    STOP RUN.\n";
+    check_groups_by("names-set-gnucobol", &[vec![source.to_string()]], &[], Dialect::GnuCobol);
+    assert_eq!(java_shown("names-set-gnucobol", &[vec![source.to_string()]], Dialect::GnuCobol), ["00\n"]);
 }
 
 /// SORT USING and GIVING (BKFHFHNAMEU002 for the names) open their files as OPEN does: on UNIX a

@@ -201,6 +201,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - `Cobol.Objects` はメソッド名をその UTF-8 のバイト（1 バイト 1 文字）で持ち、ASCII の英字だけ大文字小文字を区別せずに比べます。インタープリターと同じです。
 - UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。`Cobol.fileName` はそれがプログラムのバイトと同じか確かめ、違えば拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。
 - OPEN と SORT の `USING`、`GIVING` はこのようにファイル名を渡します。ファイルの場所を与える環境変数（`dd_`、`DD_`、`COBDATA`）の値は、UNIX でそのエンコーディングの文字でないバイトがあれば拒否します。JVM はそれを U+FFFD として持ち、別のバイトを渡すからです。
+- クラスライブラリがデータから受け取る名前も同じく読みます。実行のなかに UTF-8 以外のエンコーディングのプログラムがあるとき、プログラムが `INVOKE` の前に設定する `Cobol.Objects.encoding` によります。"respondsTo"（clbeha0m）と "implements"（clbeha0b）のメッセージ、Callback（clcalb06）と SortedCollection のメッセージ、entryCallback の入口点（clentr09）です。
+- プログラムが設定する環境変数（`DISPLAY UPON ENVIRONMENT-NAME` と `ENVIRONMENT-VALUE`、HRLHLHPDF80D。GnuCOBOL の `SET ENVIRONMENT`）は実行単位の `Cobol.Environment` で、ファイル名のマッピングはシステムの変数より先にそれを読みます（BKFHFHNAMEU002）。`cobaltite run` と同じです。名前は与えたときに、値はそれでファイルをマッピングするときに、そのファイルを開くプログラムのエンコーディングで読みます（ファイルの `namesIn`）。UNIX ではそのバイトが JVM の作るバイトと同じでなければなりません。`Cobol.fileName` と同じです。
+- 未対応：引数、コマンド行、環境変数からの `ACCEPT`、`DISPLAY UPON ARGUMENT-NUMBER` と `COMMAND-LINE` は拒否します。
+- `tests/names_in_source_encoding.rs` はインタープリターの `run_time_names_*` のプログラムを両方で動かし、表示と書き出しを比べます（`check_groups`）。Java が拒否してインタープリターが実行するもの（UTF-8 の JVM での Shift_JIS や EUC-JP のプログラムの ASCII を超えるファイル名）は、その拒否を固定します。
 
 ### Micro Focus のネイティブ OO COBOL
 

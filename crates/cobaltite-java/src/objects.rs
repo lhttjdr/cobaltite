@@ -416,6 +416,12 @@ impl<'a> Translator<'a> {
             Some(false) => "Boolean.FALSE",
         };
         self.method.line(format!("Cobol.Objects.dbcs = {dbcs};"));
+        // The encoding in which the class library reads names which the program gives in data
+        // ("respondsTo", a Callback and the like), where a program of the run has one other than UTF-8.
+        if self.world.all.iter().any(|(_, p)| !crate::encoded::encoding_arguments(p).is_empty()) {
+            let encoding = crate::encoded::encoding_arguments(self.ir).join(", ");
+            self.method.line(format!("Cobol.Objects.encoding = new String[] {{{encoding}}};"));
+        }
         let sent = sent.join(", ");
         let send = match &invoke.target {
             Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {

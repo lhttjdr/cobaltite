@@ -405,7 +405,20 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::SetClass { to, .. } => place(to, f),
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
-        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}
+        Operation::Outside(what) => match what {
+            ir::Outside::CountArguments(to) | ir::Outside::NextArgument(to) | ir::Outside::Line(to) | ir::Outside::Value(to) => place(to, f),
+            ir::Outside::Variable { name, to } => {
+                operand(name, f);
+                place(to, f);
+            }
+            ir::Outside::ChooseArgument(n) => expression(n, f),
+            ir::Outside::SetLine(o) | ir::Outside::Name(o) | ir::Outside::SetValue(o) => operand(o, f),
+            ir::Outside::SetVariable { name, value } => {
+                operand(name, f);
+                operand(value, f);
+            }
+        },
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Markup(_) => {}
     }
 }
 

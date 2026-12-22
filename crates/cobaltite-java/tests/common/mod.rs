@@ -29,6 +29,8 @@ public class Runner {
             String failure = "";
             System.setIn(new ByteArrayInputStream("@INPUT".getBytes("ISO-8859-1")));
             Cobol.Addresses.startAgain();
+            Cobol.Environment.startAgain();
+            Cobol.Objects.encoding = new String[0];
             Cobol.clock = java.time.Clock.fixed(
                     java.time.Instant.parse("2024-02-29T06:34:05.060Z"), java.time.ZoneOffset.ofHoursMinutes(-3, -30));
             try {

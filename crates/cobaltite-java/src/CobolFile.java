@@ -1458,12 +1458,17 @@ class CobolFile {
     }
 
     /**
-     * The value of an environment variable which gives the place of the file, null if it has none. On UNIX its bytes go to
+     * The value of an environment variable which gives the place of the file, null if it has none: one which the program
+     * set (see {@link #programValue}), else one of the system. On UNIX the bytes of one of the system go to
      * the file system as they are, as in the interpreter; Java has them only as characters, which the JVM read in its
      * encoding of file names (sun.jnu.encoding), and gives them back in it. Bytes which are no character of that encoding
      * are U+FFFD then, and would be other bytes: such a value is refused.
      */
     private String setVariable(String variable) {
+        String own = Cobol.Environment.of(variable);
+        if (own != null) {
+            return own.isEmpty() ? null : programValue(variable, own);
+        }
         String value = System.getenv(variable);
         if (value == null || value.isEmpty()) {
             return null;
@@ -1476,6 +1481,32 @@ class CobolFile {
                     + " bytes to the file system of UNIX (run Java with a locale of the encoding of the value)");
         }
         return value;
+    }
+
+    /**
+     * The value `own` which the program set for an environment variable (DISPLAY UPON ENVIRONMENT-VALUE, SET ENVIRONMENT),
+     * the bytes of the program, a character each, as `os_value` of cobaltite-runtime reads it: in the encoding of the source
+     * of the program which opens the file, strictly. On UNIX its bytes go to the file system as they are, which Java gives
+     * as characters: see {@link Cobol#toSystem}.
+     */
+    private String programValue(String variable, String own) {
+        String what = "the value of the environment variable " + variable + ", which gives the file " + name;
+        if (encoding.length > 0 && encoding[0].isEmpty()) {
+            throw new IllegalStateException("not supported in Java: " + what + ", read in " + encoding[1] + " when the program runs:"
+                    + " Cobol.nameOf reads only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+        }
+        String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
+        String value = Cobol.nameOf(own, decoder, encoding.length > 1 ? encoding[1] : decoder, what);
+        return Cobol.toSystem(value, own, what, onWindows);
+    }
+
+    /** The encoding of the source of the program, as {@link Cobol#nameOf} takes it, see `Cobol.Objects.encoding`. */
+    private String[] encoding = {};
+
+    /** The names and values of environment variables which the program gives are read in this encoding of its source. */
+    CobolFile namesIn(String... encoding) {
+        this.encoding = encoding;
+        return this;
     }
 
     /** As `by` in `micro_focus_mapped_path` of cobaltite-runtime: the procedures of the version, which have to agree. */

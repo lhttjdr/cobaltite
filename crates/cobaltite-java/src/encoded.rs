@@ -80,6 +80,8 @@ pub(crate) enum Named {
     File(Option<bool>),
     /// A method, without those at its end; `Cobol.Objects` has the characters of its UTF-8.
     Method,
+    /// An environment variable, without those at its end, as `name_of_variable` of the interpreter.
+    Variable,
 }
 
 impl Translator<'_> {
@@ -110,6 +112,7 @@ pub(crate) fn no_decoder(program: &ir::Program, named: Named, item: &str) -> Str
         Named::Program => "the name of the program in",
         Named::File(_) => "the name to which is assigned the file",
         Named::Method => "the name of the method in",
+        Named::Variable => "the name of the environment variable in",
     };
     let encoding = label(program.source_encoding.as_deref());
     format!("{what} {item}, read in {encoding} when the program runs: Cobol.nameOf reads only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII, as the interpreter does")
@@ -121,24 +124,36 @@ pub(crate) fn no_decoder(program: &ir::Program, named: Named, item: &str) -> Str
 /// the name under which it was given if that is another one. `None` if `Cobol.nameOf` has no
 /// decoder for the encoding.
 pub(crate) fn run_time_name(program: &ir::Program, chars: &str, named: Named, item: &str) -> Option<String> {
-    let encoding = program.source_encoding.as_deref();
-    let decoder = decoder(encoding)?;
+    decoder(program.source_encoding.as_deref())?;
     let function = match named {
         Named::Program => "programName",
         Named::File(_) => "fileName",
         Named::Method => "methodName",
+        Named::Variable => "variableName",
     };
     let mut arguments = vec![chars.to_string(), quoted(item.as_bytes())];
     if let Named::File(windows) = named {
         arguments.push(windows.map_or("null", |w| if w { "Boolean.TRUE" } else { "Boolean.FALSE" }).to_string());
     }
+    arguments.extend(encoding_arguments(program));
+    Some(format!("Cobol.{function}({})", arguments.join(", ")))
+}
+
+/// The encoding of the source of `program` as the functions of `Cobol` which read names take it:
+/// none for UTF-8, else the decoder of `Cobol.nameOf`, and the name under which the encoding was
+/// given if that is another one. An empty decoder for an encoding which `Cobol.nameOf` does not
+/// read, which the runtime refuses where a name is read.
+pub(crate) fn encoding_arguments(program: &ir::Program) -> Vec<String> {
+    let encoding = program.source_encoding.as_deref();
+    let decoder = decoder(encoding).unwrap_or_default();
+    let mut arguments = Vec::new();
     if decoder != "UTF-8" || label(encoding) != "UTF-8" {
         arguments.push(format!("\"{decoder}\""));
     }
     if label(encoding) != decoder {
         arguments.push(quoted(label(encoding).as_bytes()));
     }
-    Some(format!("Cobol.{function}({})", arguments.join(", ")))
+    arguments
 }
 
 #[cfg(test)]

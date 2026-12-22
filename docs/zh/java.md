@@ -201,6 +201,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - `Cobol.Objects` 把方法名保存为其 UTF-8 的字节（每个字节一个字符），只按 ASCII 字母的大小写比较，与解释器相同。
 - 在 UNIX 上，超出 ASCII 的文件名以程序的字节交给文件系统。Java 只能给出字符，由 JVM 按文件名编码（`sun.jnu.encoding`）变成字节。`Cobol.fileName` 检查这些字节是否就是程序的字节，否则拒绝，例如在 UTF-8 的 JVM 上运行的 Shift_JIS 程序：此时请用该编码的 locale 运行 Java。
 - OPEN 以及 SORT 的 `USING` 和 `GIVING` 都这样给出文件名。给出文件位置的环境变量（`dd_`、`DD_`、`COBDATA`）的值在 UNIX 上若有不是该编码字符的字节则拒绝，因为 JVM 把它们读成 U+FFFD，会给出别的字节。
+- 类库从数据中取得的名字也这样读取，依据 `Cobol.Objects.encoding`：当一次运行中有程序的编码不是 UTF-8 时，程序在 `INVOKE` 之前设置它。包括 "respondsTo"（clbeha0m）和 "implements"（clbeha0b）的消息、Callback（clcalb06）和 SortedCollection 的消息，以及 entryCallback 的入口点（clentr09）。
+- 程序设置的环境变量（`DISPLAY UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`，HRLHLHPDF80D；GnuCOBOL 的 `SET ENVIRONMENT`）保存在 `Cobol.Environment` 中，在整个运行单元有效；文件名映射先读它们，再读系统的变量（BKFHFHNAMEU002），与 `cobaltite run` 相同。名字在给出时读取，值在用它映射文件时按打开该文件的程序的编码读取（文件的 `namesIn`）；在 UNIX 上它的字节必须就是 JVM 生成的字节，与 `Cobol.fileName` 相同。
+- 尚不支持：从参数、命令行和环境变量 `ACCEPT`，以及 `DISPLAY UPON ARGUMENT-NUMBER` 和 `COMMAND-LINE`，这些被拒绝。
+- `tests/names_in_source_encoding.rs` 在两边运行解释器 `run_time_names_*` 的程序，比较显示和写出的内容（`check_groups`）。Java 拒绝而解释器执行的情况（UTF-8 的 JVM 上 Shift_JIS 或 EUC-JP 程序中超出 ASCII 的文件名）改为固定该拒绝。
 
 ### Micro Focus 的原生 OO COBOL
 
