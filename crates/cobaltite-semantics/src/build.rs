@@ -1800,7 +1800,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
                     _ => match other_option(&name, &value) {
                         Some(Ok(())) => None,
                         Some(Err(why)) => Some(format!("EXEC ORACLE OPTION ({option}): {why}")),
-                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as {name} is not taken inline here")),
+                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as of the options which change what a program does only ORACA is followed where it stands in the source (Programmer's Guide 26, 14.6; 10.2, 14-7)")),
                         None => Some(format!("EXEC ORACLE OPTION ({option}): {}", unknown_option(&name))),
                     },
                 },

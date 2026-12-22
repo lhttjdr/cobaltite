@@ -941,7 +941,7 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 | `IMPLICIT_SVPT` | YES、NO：バッファー付き挿入にだけ効く | 11.1 より前 | .22 |
 | `OUTLINE`、`OUTLNPREFIX` | NO、NONE。ほかの値は SQLCHECK=SEMANTICS か FULL のとき。SQL のファイルを書くだけのため | それがないときのほかの値。Pro\*COBOL がエラーにするため。11.1 より前。インラインでの NO と NONE 以外。インラインの SQLCHECK が効く位置を追わないため | .39、.40 |
 | `RUNOUTLINE` | NO | YES。プリコンパイラーがデータベースで CREATE OUTLINE を実行するため | .52 |
-| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | どの値も。SQLCHECK=FULL がなければ「are ignored」 | PLAN_BASELINE と SQLCHECK=FULL のある PLAN_RUN=YES。データベースで計画を実行するため。12.1 より前（12.1、14-31） | .44 から .48 |
+| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | どの値も。SQLCHECK=FULL がなければ「are ignored」 | PLAN_BASELINE と SQLCHECK=FULL のある PLAN_RUN=YES。データベースで計画を実行するため。12.1 より前（12.1、14-31）。インラインの PLAN_RUN=YES。インラインの SQLCHECK が効く位置を追わないため | .44 から .48 |
 | `AUTO_CONNECT` | NO | YES。最初の文で OPS$ とユーザー名でログオンするため。インライン | .3 |
 | `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET。各国語文字セットで変換するため。10.2 より前。インライン | .4 |
 | `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET。データベース文字セットで変換するため。10.2 より前。インライン | .5 |

@@ -661,17 +661,22 @@ fn mode_of(value: &str) -> Option<Mode> {
 impl OracleOptions {
     /// These options of [`OracleOptions::of`] for this release, which refuses those it does not have.
     pub fn for_release(self, levels: &[&[String]], release: u16) -> Result<OracleOptions, String> {
+        // Only the last PREFETCH counts (26, 14.3.1).
+        let mut last_prefetch = None;
         for (name, value) in levels.iter().flat_map(|l| l.iter()).filter_map(|o| o.split_once('=')) {
             let name = name.trim().to_uppercase();
             if name == "MEMFORPREFETCH" {
                 memforprefetch(value.trim(), release)?;
             }
             if name == "PREFETCH" {
-                prefetch(value.trim(), release)?;
+                last_prefetch = Some(value.trim());
             }
             if let Some((from, page)) = option_release(&name).filter(|(from, _)| release < *from) {
                 return Err(format!("{name} is only in Pro*COBOL from {}.{} on ({page}), and this is {}.{}", from / 100, from % 100, release / 100, release % 100));
             }
+        }
+        if let Some(value) = last_prefetch {
+            prefetch(value, release)?;
         }
         input_lines(levels, Some(release))?;
         // Before 11.2 held cursors stay open at ROLLBACK, as CWH_SQL99=NO keeps them ("backward
@@ -694,7 +699,12 @@ impl OracleOptions {
                 };
                 let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
                 if name == "PREFETCH" {
-                    prefetch(&value, u16::MAX)?;
+                    // 10000 to 65535: the release tells which text, see [`OracleOptions::for_release`].
+                    if let Err(why) = prefetch(&value, u16::MAX) {
+                        if !(matches!(value.parse::<u32>(), Ok(10000..=65535)) && value.bytes().all(|b| b.is_ascii_digit())) {
+                            return Err(why);
+                        }
+                    }
                     continue;
                 }
                 // The release is not known yet: see [`OracleOptions::for_release`].
@@ -706,7 +716,6 @@ impl OracleOptions {
                 // [`outline_options`].
                 let other = other_option(&name, &value);
                 if ONLY_HOW.contains(&name.as_str()) || other.is_some() {
-                    other.unwrap_or(Ok(()))?;
                     given.retain(|(n, _, _)| *n != name);
                     given.push((name, value, level));
                     continue;
@@ -727,6 +736,12 @@ impl OracleOptions {
                 }
                 given.retain(|(n, _, _)| *n != name);
                 given.push((name, value, level));
+            }
+        }
+        // Only the occurrence which counts, the last one (26, 14.3.1), is checked.
+        for (name, value, _) in &given {
+            if let Some(decision) = other_option(name, value) {
+                decision?;
             }
         }
         let get = |name: &str| given.iter().find(|(n, _, _)| n == name);
@@ -1216,7 +1231,9 @@ mod tests {
                 assert!(why.contains("(Programmer's Guide 11.1, 5-13; 26, 5.5.9)") && why.contains("(11.1, 5-16; 26, 5.6.3), which disagree") && why.contains("(26, 14.8.50)"), "{why}");
             }
         }
-        assert!(released(&["PREFETCH=10000"], 1002).is_err());
+        assert_eq!(released(&["PREFETCH=10000"], 1002), Err("PREFETCH=10000 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)".into()));
+        assert!(released(&["PREFETCH=10000"], 2600).unwrap_err().contains("which disagree"));
+        assert!(released(&["PREFETCH=10000", "PREFETCH=10"], 2600).is_ok());
     }
 
     /// CWH_SQL99 (Programmer's Guide 11.2, What's New xxvii, Table 14-2, E-18; 26, Table 14-2, E.14):
@@ -1241,6 +1258,10 @@ mod tests {
     /// 10.2, 14-3), is refused with the name it stands for, an ambiguous one as Pro*COBOL refuses it.
     #[test]
     fn unknown_option_reason_names_its_page() {
+        // Only the last of an option counts (26, 14.3.1), so only that one is checked.
+        assert!(of(&["LRECLEN=200"], &["LRECLEN=100"]).is_ok());
+        assert!(of(&["AUTO_CONNECT=YES", "AUTO_CONNECT=NO"], &[]).is_ok());
+        assert!(of(&["AUTO_CONNECT=NO"], &["AUTO_CONNECT=YES"]).is_err());
         let why = of(&["NOSUCH=1"], &[]).unwrap_err();
         assert!(why.starts_with("not supported: the option NOSUCH of Pro*COBOL, which is in none of the tables of options of the Programmer's Guides 8.0.5 to 26 (26, 14.7, Table 14-2; 10.2, Table 14-2)"), "{why}");
         assert!(of(&[], &["SELECT_ERR=NO"]).unwrap_err().contains("an abbreviation of SELECT_ERROR, which Pro*COBOL allows (Programmer's Guide 26, 14.3; 10.2, 14-3) and Cobaltite does not resolve yet: write SELECT_ERROR"));

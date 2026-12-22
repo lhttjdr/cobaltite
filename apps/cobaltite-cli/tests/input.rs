@@ -1783,3 +1783,25 @@ fn cobsql_runs_with_its_options() {
     assert!(eof.starts_with("T24     /") && eof.trim_end().ends_with("100") && !eof.contains("1403"), "{eof}");
     assert!(none.trim_end().ends_with("1403"), "{none}");
 }
+
+/// The release of `--sql oracle:V` counts for what runs without a project too: CWH_SQL99, from 11.2 on,
+/// closes held cursors at ROLLBACK by default, and before 11.2 they stay open (Programmer's Guide 11.2,
+/// What's New xxvii; 26, E.14); options of a later release are refused (11.1, 14-34).
+#[test]
+fn pro_cobol_release_of_the_command_line() {
+    let p = Place::new("pro-cobol-release");
+    let lines = [
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "01 NAME PIC X(5).", "PROCEDURE DIVISION.",
+        "    EXEC SQL DECLARE C1 CURSOR WITH HOLD FOR", "        SELECT NAME FROM CUST END-EXEC.", "    EXEC SQL OPEN C1 END-EXEC.", "    EXEC SQL ROLLBACK END-EXEC.", "    EXEC SQL FETCH C1 INTO :NAME END-EXEC.", "    DISPLAY NAME.",
+    ];
+    p.write("p.cob", &lines.iter().map(|l| format!("       {l}\n")).collect::<String>());
+    p.write("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = [['ABC']]\n");
+    let run = |more: &[&str]| p.run(&[&["run", "--preprocess", "--input", "in.toml"], more, &["p.cob"]].concat());
+    assert_eq!(run(&["--sql", "oracle:11.1"]), (0, "ABC  \n".into(), String::new()));
+    assert_eq!(run(&["--sql", "oracle:11.1", "--precompiler-option", "CWH_SQL99=NO"]).0, 2);
+    assert_eq!(run(&["--sql", "oracle", "--precompiler-option", "CWH_SQL99=NO"]), (0, "ABC  \n".into(), String::new()));
+    let (code, out, messages) = run(&["--sql", "oracle"]);
+    assert!(code != 0 && out.is_empty() && messages.contains("whether the cursor C1 is still open after ROLLBACK"), "{code} {out} {messages}");
+    let (code, _, messages) = run(&["--sql", "oracle:10.2", "--precompiler-option", "STMT_CACHE=10"]);
+    assert!(code == 2 && messages.contains("STMT_CACHE is only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-34), and this is 10.2"), "{messages}");
+}

@@ -344,7 +344,6 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 - Queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the SQLCA and ORACA and the
   [options](input.md#options-of-procobol) are executed with the answers of the description.
 - Each option of chapter 14 of the guides has its own decision: those which only change the listing, the generated code, checks at precompile time or speed do nothing; of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST, MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN only the default is taken; every other value, INAME, INCLUDE and CONFIG are refused with their reason and page, and so are names which are no option and abbreviations (26, 14.3, 14.7, 14.8; [the table](input.md#options-of-procobol)).
-- From 11.2 on ROLLBACK closes cursors WITH HOLD too, unless CWH_SQL99=NO (11.2, What's New xxvii; 26, E.14; test `cwh_sql99_rollback_closes_held_cursor`).
 - Or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and ROLLBACK,
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
@@ -370,6 +369,8 @@ An option of a later release is refused: PREFETCH before 8.1 (9.2, xli), CHARSET
 10.2, DB2_ARRAY, FILE_ID, IMPLICIT_SVPT, MAX_ROW_INSERT, OUTLINE, OUTLNPREFIX, PICN_ENDIAN, RUNOUTLINE and
 STMT_CACHE before 11.1, CWH_SQL99 before 11.2, the PLAN_ options and MEMFORPREFETCH before 12.1 (test
 `options_by_release`).
+From 11.2 on ROLLBACK closes cursors WITH HOLD too, unless CWH_SQL99=NO; before 11.2 they stay open
+(11.2, What's New xxvii; 26, E.14; tests `cwh_sql99_rollback_closes_held_cursor`, `pro_cobol_release_of_the_command_line`).
 Details: [compatibility-notes.md](compatibility-notes.md#note-18).
 
 OpenESQL, the precompiler of Micro Focus, is chosen with `sql = "openesql"` (`--sql openesql`); its SQL is

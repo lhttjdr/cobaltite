@@ -941,7 +941,7 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 | `IMPLICIT_SVPT` | YES、NO：只作用于缓冲插入 | 11.1 之前 | .22 |
 | `OUTLINE`、`OUTLNPREFIX` | NO、NONE；其他值在 SQLCHECK=SEMANTICS 或 FULL 时接受，因为只写出一个 SQL 文件 | 没有它时的其他值，因为 Pro\*COBOL 报错；11.1 之前；内联时 NO 和 NONE 以外的值，因为内联 SQLCHECK 的作用位置未被跟踪 | .39、.40 |
 | `RUNOUTLINE` | NO | YES，因为预编译器会在数据库中执行 CREATE OUTLINE | .52 |
-| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | 任何值；没有 SQLCHECK=FULL 时它们 “are ignored” | PLAN_RUN=YES 同时有 PLAN_BASELINE 和 SQLCHECK=FULL，会在数据库中执行计划；12.1 之前（12.1，14-31） | .44 到 .48 |
+| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | 任何值；没有 SQLCHECK=FULL 时它们 “are ignored” | PLAN_RUN=YES 同时有 PLAN_BASELINE 和 SQLCHECK=FULL，会在数据库中执行计划；12.1 之前（12.1，14-31）；内联的 PLAN_RUN=YES，因为内联 SQLCHECK 的作用位置未被跟踪 | .44 到 .48 |
 | `AUTO_CONNECT` | NO | YES，会在第一条语句时以 OPS$ 加用户名登录；内联 | .3 |
 | `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET，按国家字符集转换；10.2 之前；内联 | .4 |
 | `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET，按数据库字符集转换；10.2 之前；内联 | .5 |

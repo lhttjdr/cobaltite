@@ -1261,7 +1261,7 @@ Options which only change the listing, the messages, the generated code or how f
 | `IMPLICIT_SVPT` | YES, NO: it only acts on a buffered insert | before 11.1 | .22 |
 | `OUTLINE`, `OUTLNPREFIX` | NO, NONE; others with SQLCHECK=SEMANTICS or FULL, as they only write a file of SQL | others without it, as Pro\*COBOL gives an error; before 11.1; inline other than NO and NONE, as where an inline SQLCHECK holds is not followed | .39, .40 |
 | `RUNOUTLINE` | NO | YES, as the precompiler executes CREATE OUTLINE in the database | .52 |
-| `PLAN_BASELINE`, `PLAN_PREFIX`, `PLAN_FIXED`, `PLAN_ENABLED`, `PLAN_RUN` | any value; without SQLCHECK=FULL they "are ignored" | PLAN_RUN=YES with PLAN_BASELINE and SQLCHECK=FULL, which executes the plan in the database; before 12.1 (12.1, 14-31) | .44 to .48 |
+| `PLAN_BASELINE`, `PLAN_PREFIX`, `PLAN_FIXED`, `PLAN_ENABLED`, `PLAN_RUN` | any value; without SQLCHECK=FULL they "are ignored" | PLAN_RUN=YES with PLAN_BASELINE and SQLCHECK=FULL, which executes the plan in the database; before 12.1 (12.1, 14-31); inline PLAN_RUN=YES, as where an inline SQLCHECK holds is not followed | .44 to .48 |
 | `AUTO_CONNECT` | NO | YES, which logs on as OPS$ and the user's name at the first statement; inline | .3 |
 | `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET, a conversion by the national character set; before 10.2; inline | .4 |
 | `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET, a conversion by the database character set; before 10.2; inline | .5 |

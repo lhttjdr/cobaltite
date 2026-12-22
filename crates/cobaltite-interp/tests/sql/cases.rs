@@ -1693,6 +1693,24 @@ fn inline_options_by_table_14_2() {
         let key = name.split('=').next().unwrap();
         refused(&option(name), &format!("not supported: EXEC ORACLE OPTION ({name}), as Pro*COBOL takes {key} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page})"));
     }
+    // The options of what a program does which "Cannot be entered inline" (10.2, 14-9 to 14-31).
+    for (name, page) in [
+        ("ASSUME_SQLCODE=YES", "10.2, 14-9"),
+        ("DBMS=V7", "10.2, 14-13"),
+        ("DECLARE_SECTION=YES", "10.2, 14-13"),
+        ("DYNAMIC=ANSI", "10.2, 14-14"),
+        ("END_OF_FETCH=100", "10.2, 14-14"),
+        ("MODE=ANSI", "10.2, 14-22"),
+        ("NESTED=NO", "10.2, 14-23"),
+        ("PICX=VARCHAR2", "10.2, 14-25"),
+        ("THREADS=YES", "10.2, 14-29"),
+        ("TYPE_CODE=ANSI", "10.2, 14-29"),
+        ("UNSAFE_NULL=YES", "10.2, 14-30"),
+        ("VARCHAR=YES", "10.2, 14-31"),
+    ] {
+        let key = name.split('=').next().unwrap();
+        refused(&option(name), &format!("not supported: EXEC ORACLE OPTION ({name}), as Pro*COBOL takes {key} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page})"));
+    }
     let errors = lowered(&source(&option("USERID=SCOTT/TIGER"))).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (USERID=...), as Pro*COBOL takes USERID only on its command line")), "{errors:?}");
     assert!(errors.iter().all(|e| !e.contains("TIGER")), "{errors:?}");
@@ -1749,7 +1767,7 @@ fn prefetch() {
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (PREFETCH=1), as PREFETCH is only in Pro*COBOL from 8.1 on (Programmer's Guide 9.2, xli")), "{errors:?}");
     refused(&option("PREFETCH=65536"), "PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)");
     refused(&option("PREFETCH=-1"), "PREFETCH=-1 is not a number from 0 to 9999");
-    let of = |o: &str| OracleOptions::of(&[&[o.to_string()]]);
+    let of = |o: &str| OracleOptions::of(&[&[o.to_string()]]).and_then(|x| x.for_release(&[&[o.to_string()]], 2600));
     assert!(of("PREFETCH=65535").unwrap_err().contains("which disagree"));
     assert!(of("PREFETCH=X").unwrap_err().contains("PREFETCH=X is not a number from 0 to 9999"));
 }
