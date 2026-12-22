@@ -38,7 +38,7 @@ impl Translator<'_> {
 
     /// The area of the records of a file, and only as much of it as the file has: files
     /// with the same record area can have records of other lengths.
-    fn record_area(&self, file: FileId) -> Option<(String, usize)> {
+    pub(crate) fn record_area(&self, file: FileId) -> Option<(String, usize)> {
         let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r))?;
         let size = self.ir.files[file].record.size;
         Some(match area.size > size {

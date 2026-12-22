@@ -41,6 +41,13 @@ impl Translator<'_> {
         if !undefined::is_watched(self.ir, p) {
             return Ok(None);
         }
+        // The record area of a file, which a CALL uses (`undefined::call_uses`).
+        let is_record = |f: &cobaltite_ir::File| f.record.area == p.area && f.record.address == p.address && f.record.size == p.size && p.subscripts.is_empty() && p.part.is_none();
+        if let Some(file) = p.item.is_none().then(|| self.ir.files.iter().position(is_record)).flatten() {
+            if let Some((area, _)) = self.record_area(file) {
+                return Ok(Some(area));
+            }
+        }
         let Some(item) = p.item else { return self.no(format!("{}, which a shorter record can leave undefined", p.name)) };
         if p.slides.is_some() || (p.cut.is_some() && p.part.is_some()) {
             return self.no(format!("{}, which a shorter record can leave undefined, with an OCCURS DEPENDING ON", p.name));
@@ -133,7 +140,7 @@ impl Translator<'_> {
                 set.extend(changed(o));
             }
             if !forgets_all {
-                used.extend(ends.iter().flat_map(|e| undefined::call_uses(e)).map(Cow::Borrowed));
+                used.extend(ends.iter().flat_map(|e| undefined::call_uses(self.ir, e)).map(Cow::Borrowed));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
             for line in self.check_places(&used)? {

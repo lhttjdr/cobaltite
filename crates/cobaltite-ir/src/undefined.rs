@@ -183,12 +183,25 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
 /// that gets its value ("CALL statement", pp. 320 and 321 of the Language Reference of 6.4). Bytes
 /// which READ left undefined are used so when they are passed: no program called carries their
 /// marks, as only the places of its own [`watched`] are checked in it, and its LINKAGE items are not.
-pub fn call_uses(end: &End) -> Vec<&Place> {
+///
+/// The program called can reach more, and the whole record is used then: BY REFERENCE the rest of
+/// the record of an argument ([`crate::Argument::end`]), also through its address, as no pointer
+/// can be had to a record area otherwise (ADDRESS OF is only of items of the LINKAGE, LOCAL-STORAGE
+/// and WORKING-STORAGE SECTION, "ADDRESS OF", p. 19); and the records of GLOBAL files, which a
+/// program contained in this one uses as its own.
+pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     let mut out = Vec::new();
-    if let End::Call { program, arguments, .. } = end {
-        operand(program, &mut out);
-        for a in arguments.iter().filter(|a| !matches!(a.passing, crate::Passing::Omitted)) {
-            place(&a.place, &mut out);
+    let End::Call { program: name, arguments, .. } = end else { return out };
+    operand(name, &mut out);
+    for a in arguments.iter().filter(|a| !matches!(a.passing, crate::Passing::Omitted)) {
+        place(&a.place, &mut out);
+    }
+    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    for r in program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record) {
+        let passed = arguments.iter().any(|a| matches!(a.passing, crate::Passing::Reference) && overlap(&a.place, r));
+        let global = program.global_storage.iter().any(|g| g.start < extent(r).end && extent(r).start < g.end);
+        if passed || global {
+            out.push(r);
         }
     }
     out

@@ -1641,6 +1641,11 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
     program", and `BY CONTENT` the program called gets its value ("CALL statement", pp. 320 and 321).
     No program called checks what its `LINKAGE` items have, so it cannot carry the marks.
+  - The program called can reach more, and the whole record is used then: `BY REFERENCE` the rest of
+    the record of an argument, also through its address, as `ADDRESS OF` is never of a record area
+    ("ADDRESS OF", p. 19); and the records of `GLOBAL` files, which a contained program uses as its own.
+    So passing part of such a record `BY REFERENCE`, or calling with undefined bytes in a `GLOBAL`
+    record, is the error too.
   - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
     forgotten: the rest of a record which was passed in part stays undefined.
   - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a

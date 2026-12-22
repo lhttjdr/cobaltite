@@ -80,7 +80,7 @@ impl Gen<'_> {
             return;
         }
         if let End::Call { .. } = end {
-            self.check_used(&undefined::call_uses(end));
+            self.check_used(&undefined::call_uses(&self.programs[self.program], end));
             let program = &self.programs[self.program];
             let places = undefined::call_forgotten(end);
             let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();

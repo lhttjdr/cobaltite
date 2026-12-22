@@ -567,7 +567,7 @@ fn ibm_rest_of_area_passed_by_call() {
     let cases = [
         ("CALL 'SUB' USING R", undefined.clone()),
         ("CALL 'SUB' USING BY CONTENT R", undefined.clone()),
-        ("CALL 'SUB' USING R(1:3)\n    DISPLAY R(1:3) '|'\n    DISPLAY R", format!("CALLED ABC\nABC|\n{undefined}")),
+        ("CALL 'SUB' USING R(1:3)\n    DISPLAY 'NO'", cobaltite_ir::undefined::message("F", "F")),
         ("CALL 'SUB' USING BY CONTENT R(1:3)\n    DISPLAY R(4:1)", format!("CALLED ABC\n{undefined}")),
         ("CALL 'SUB' USING W\n    DISPLAY W '|'\n    DISPLAY R(3:2)", format!("CALLED XYZ\nXYZ|\n{undefined}")),
     ];
@@ -598,8 +598,9 @@ fn ibm_rest_of_area_passed_with_addresses() {
     let cases = [
         ("", "CALL 'SUB' USING BY CONTENT ADDRESS OF W R", undefined.clone()),
         ("", "CALL 'SUB' USING BY CONTENT ADDRESS OF W R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
-        ("", "CALL 'SUB' USING OMITTED R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
-        (" IS GLOBAL", "CALL 'SUB' USING OMITTED R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
+        ("", "CALL 'SUB' USING OMITTED BY CONTENT R(1:3)\n    DISPLAY R", format!("CALLED ABC\n{undefined}")),
+        ("", "CALL 'SUB' USING OMITTED R(1:3)", cobaltite_ir::undefined::message("F", "F")),
+        (" IS GLOBAL", "CALL 'SUB' USING OMITTED BY CONTENT R(1:3)", cobaltite_ir::undefined::message("F", "F")),
     ];
     for (global, procedure, expected) in cases {
         let text = format!(
@@ -608,6 +609,34 @@ fn ibm_rest_of_area_passed_with_addresses() {
              01 W PIC X(3) VALUE 'XYZ'.\nPROCEDURE DIVISION.\n    OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n    OPEN INPUT F READ F\n    {procedure}\n    GOBACK.\nEND PROGRAM T.\n\
              IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q USAGE POINTER.\n01 K PIC X(3).\nPROCEDURE DIVISION USING Q K.\n    DISPLAY 'CALLED ' K\n    GOBACK.\nEND PROGRAM SUB."
         );
+        let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
+        shows(IBM, &source, &expected);
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A program contained in another uses the records of its GLOBAL files as its own, without checking
+/// them: so a CALL uses those records ("READ statement notes" and "CALL statement", pp. 320 and 321
+/// of the Language Reference of 6.4). RETURNING puts the value into its item, which is defined then.
+#[test]
+fn ibm_rest_of_area_global_and_returning() {
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-nested-{long}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let caller = |global: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO\n    '@/n'\n    FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F{global} RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R.\n 05 R1 PIC X(3).\n 05 R2 PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\nPROCEDURE DIVISION.\n    OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\n    OPEN INPUT F READ F\n    {procedure}\n    GOBACK.\n"
+        )
+    };
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    DISPLAY R '|'\n    GOBACK.\nEND PROGRAM INNER.\nEND PROGRAM T.";
+    let returning = "END PROGRAM T.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 RV PIC X(3).\nPROCEDURE DIVISION RETURNING RV.\n    MOVE 'XYZ' TO RV\n    GOBACK.\nEND PROGRAM SUB.";
+    let cases = [
+        (caller(" IS GLOBAL", "CALL 'INNER'\n    DISPLAY 'NO'") + nested, cobaltite_ir::undefined::message("F", "F")),
+        (caller("", "CALL 'SUB' RETURNING R2\n    DISPLAY R") + returning, "ABCXYZ\n".to_string()),
+    ];
+    for (text, expected) in cases {
         let source: String = text.replace('@', folder.to_str().unwrap()).lines().map(|l| continued(&format!("       {l}")) + "\n").collect();
         shows(IBM, &source, &expected);
     }

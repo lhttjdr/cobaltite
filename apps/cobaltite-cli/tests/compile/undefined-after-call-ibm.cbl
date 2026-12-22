@@ -22,7 +22,6 @@
            READ F.
       * Only the marks of the arguments are forgotten after a CALL: the
       * rest of the record stays undefined ("READ statement notes").
-           CALL "ASUB" USING R(1:3).
            CALL "ASUB" USING BY CONTENT R(1:3).
            CALL "ASUB" USING W.
            DISPLAY R(1:3) "|" W "|".
