@@ -640,7 +640,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | `PIC X(n) VARYING` | VARCHAR です。動的な文のテキストとしても同じです | | `varying_of_pro_cobol` |
 | 標識変数のない NULL | SQLCODE -1405、SQLSTATE 22002 となり、それ以上の行は入れません。SQLERRMC は[オプション](#procobol-のオプション)のとおりです | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
 | `ROLLBACK TO sp`（SAVEPOINT の有無を問わず）、`ROLLBACK FORCE` | どのカーソルも終了しません | G E-56、E-57 | `defaults_of_pro_cobol`、`rollback_force_of_pro_cobol` |
-| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO では、FOR UPDATE のカーソルと、ソースのどこかで CURRENT OF に使われるカーソルだけを終了します。YES では WITH HOLD のないすべてのカーソルを終了します。その後のそのカーソルの FETCH には回答が必要です | G 3-11、3-12、5-11、14-11 | `defaults_of_pro_cobol`、`cursors_after_commit` |
+| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO では、FOR UPDATE のカーソルと、ソースのどこかで CURRENT OF に使われるカーソルだけを終了します。YES では WITH HOLD のないすべてのカーソルを終了します。その後のそのカーソルの FETCH には回答が必要です。11.2 以降は、CWH_SQL99=NO でない限り ROLLBACK が WITH HOLD のカーソルも終了します | G 3-11、3-12、5-11、14-11；11.2、What's New xxvii；26、E.14 | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor` |
 | ALTER、ANALYZE、AUDIT、COMMENT、CREATE、DROP、GRANT、NOAUDIT、RENAME、REVOKE、TRUNCATE | 失敗したときも含め、COMMIT と同じようにカーソルを終了します。Table 2-1 はデータ定義文の完全な一覧ではなく、ALTER SESSION を区別していません | G 3-11、E-57、Table 2-1、SQL Language Reference 23 第 10 章 | `defaults_of_pro_cobol` |
 | 開いているカーソルの `OPEN` | 開き直します。MODE=ANSI では除きます | G 14-22、5-11 | `defaults_of_pro_cobol` |
 | 行の終わり | `--sql oracle` では SQLCODE +1403、または END_OF_FETCH のとおり。記述に `not-found` があればそれに従います | G 14-14 | `defaults_of_pro_cobol` |
@@ -902,6 +902,7 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT と ROLLBACK が WITH HOLD のないカーソルをすべて閉じます（5-11、14-11）。 |
+| `CWH_SQL99` | 11.2 からです。既定の YES では ROLLBACK が WITH HOLD のカーソルも閉じます。NO では 11.2 より前のすべてのリリースと同じく開いたままです（Programmer's Guide 11.2、What's New xxvii、E-18；26、Table 14-2、E.14）。COMMIT は変わりません。それより前のリリースでは拒否し、「command-line option」であるため（11.2、E-18）`EXEC ORACLE OPTION` でも拒否します。テスト `cwh_sql99_values`、`cwh_sql99_rollback_closes_held_cursor`。 |
 | `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。そのため SQL 文の名前はそれらの中だけで探します：Declare Section の外にある同じ名前の項目は、名前をあいまいにせず、ネストしたプログラムで外側のプログラムの GLOBAL 項目を隠すこともありません（2-17、2-18）。いくつかのホスト変数が持つ名前は拒否されます。Pro\*COBOL も PCB-00224 "Ambiguously referenced variable" で拒否します：`GROUP.ITEM` と修飾する必要があります（4-17、4-18。8.0.5 から 26 までのどのガイドも同じ）。デフォルトの NO では、すべての項目が対象です。 |
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
@@ -917,12 +918,46 @@ Globalization Support Guide は日本語の文字セットの対応表を示し�
 | `ORACA` | YES：ORACA が埋められます（8-17）。上を参照。`EXEC ORACLE OPTION` にも書けます。 |
 | `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
 | `MEMFORPREFETCH` | `PREFETCH` と同じく結果は変わりません：OPEN が行を先に取り出すためのメモリーで、単一行の FETCH を速くするもので、既定値はありません（Programmer's Guide 12.2、14-35、14-36）。`EXEC ORACLE OPTION` にも書けます。12.1 からのオプションなので、それより前のリリース（`--sql oracle:11.2`）では拒否します。値は 0 から 4294967294 です（12.1 から 26 のオプションの表）。 |
-| `PREFETCH` | 結果は変わりません：OPEN が行を先に取り出し、サーバーとの往復を減らすだけです（5-13、14-26）。`EXEC ORACLE OPTION` にも書けます。8.1.5 から 26 までのどのガイドも、そのために後の行のエラーが OPEN で報告されるとは述べていません。ガイドが認める値は 0 から 9999 で、11.1 以降はスクロール可能カーソルの節が 65535 としています（Programmer's Guide 11.1、5-16）。オプションのページの 9999（14-30）と食い違うため、10000 から 65535 は拒否します。 |
+| `PREFETCH` | 結果は変わりません：OPEN が行を先に取り出し、サーバーとの往復を減らすだけです（10.2、5-13；26、14.8.50）。`EXEC ORACLE OPTION` にも書けます。8.1.5 から 26 までのどのガイドも、そのために後の行のエラーが OPEN で報告されるとは述べていません。8.1.3 で入ったため（Programmer's Guide 9.2、xli；8.1.5、A-2）、8.0.5 と 1.8 では拒否します。値は 0 から 9999 です（8.1.5、5-20；10.2、5-13）。11.1 以降はスクロール可能カーソルの下の 2 つ目の節が 0 から 65535 とし（11.1、5-16；26、5.6.3）、1 つ目の節の 9999（11.1、5-13；26、5.5.9）と食い違います。オプションのページはどのガイドでも範囲を示さないため、10000 から 65535 は拒否します（テスト `prefetch_ranges_by_release`）。 |
 | `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL がソースの行を読む方法で、Cobaltite がそれを読む形式と一致しなければなりません。[COMP5 と FORMAT](#comp5-と-format) を参照してください。`EXEC ORACLE OPTION` には書けません。FORMAT=TERMINAL と COMP5 は拒否します。 |
 
 UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文を SQLCODE -1405、SQLSTATE 22002 で終わらせます（14-30、7-4、7-7）。そのとき SQLERRMC には、`pro-cobol` のリリースの Oracle Database Error Messages にある ORA-01405 のテキストが入ります：8.0.5 から 19 では `ORA-01405: fetched column value is NULL`（8.0.5、15-112；19、72-58；10.1 から 11.2 のマニュアルにはこの項目がなく、その前後のマニュアルは一致しています）、26 では `ORA-01405: The fetched column returned a NULL value.`（その error help のページ）。1.8、20、21、23 では、SQLERRM を使うプログラムは拒否します：1.8、20、23 のこのマニュアルはここになく、21 のもの（72-59）は 21c の error help のページと食い違うためです。SQLERRD を使うプログラムも拒否します。失敗した文の後の SQLERRD(3) は未定義で、ホスト表についてはマニュアルが NULL の行を数えるかどうかを述べていないためです（8-9）。
 
-リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には ORACA、PREFETCH、MEMFORPREFETCH と何もしないオプションしか書けません。上の表のほかのオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
+リスト、メッセージ、生成されるコード、実行速度だけに関わるオプションは何もしません。第 14 章のほかのオプションは下の表のとおり 1 つずつ決め、拒否にはそれぞれ理由とページを付けます。マニュアルが同時に認めない値の組み合わせも拒否します。
+
+- 8.0.5 から 26 までのガイドのどのオプション表にもない名前は拒否します（26、14.7、Table 14-2）。
+- 省略形は、それが表す名前を示して拒否します。Pro\*COBOL は「unless the abbreviation is ambiguous」で省略形を認めますが（26、14.3；10.2、14-3）、Cobaltite はまだ解決しません。
+- `pro-cobol` より後のリリースのオプションは、そのリリースでは拒否します。
+- ソースの `EXEC ORACLE OPTION` には、ページに「Cannot be entered inline」とないオプションを、何もしない場合に書けます（26、14.8）。ORACA はその位置で従います。SELECT_ERROR と DEFINE はそこでは拒否します。インラインのオプションはソースでその後にある文に効くためです（26、14.6；10.2、14-7）。
+- メッセージは USERID をパスワードなしで示します。
+
+| オプション | 受け付ける値 | 拒否とその理由 | 26、14.8 |
+|---|---|---|---|
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | どの値も | | |
+| `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 認められるどの値も | インライン | .1、.27、.36、.41、.58 |
+| `LRECLEN` | 132 まで。80 未満は 80 として扱う | 132 超。「an error occurs」のため。インライン | .28 |
+| `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：フラガーは警告だけ、区切り文字は生成されるコードのもの | | .18、.26 |
+| `FILE_ID`、`STMT_CACHE` | 0 から 65535 | 11.1 より前（11.1、14-18、14-34） | .17、.55 |
+| `IMPLICIT_SVPT` | YES、NO：バッファー付き挿入にだけ効く | 11.1 より前 | .22 |
+| `OUTLINE`、`OUTLNPREFIX` | NO、NONE。ほかの値は SQLCHECK=SEMANTICS か FULL のとき。SQL のファイルを書くだけのため | それがないときのほかの値。Pro\*COBOL がエラーにするため。11.1 より前。インラインでの NO と NONE 以外。インラインの SQLCHECK が効く位置を追わないため | .39、.40 |
+| `RUNOUTLINE` | NO | YES。プリコンパイラーがデータベースで CREATE OUTLINE を実行するため | .52 |
+| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | どの値も。SQLCHECK=FULL がなければ「are ignored」 | PLAN_BASELINE と SQLCHECK=FULL のある PLAN_RUN=YES。データベースで計画を実行するため。12.1 より前（12.1、14-31） | .44 から .48 |
+| `AUTO_CONNECT` | NO | YES。最初の文で OPS$ とユーザー名でログオンするため。インライン | .3 |
+| `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET。各国語文字セットで変換するため。10.2 より前。インライン | .4 |
+| `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET。データベース文字セットで変換するため。10.2 より前。インライン | .5 |
+| `DATE_FORMAT` | LOCAL | ISO、USA、EUR、JIS と書式モデル（Table 14-3）。インライン | .9 |
+| `DB2_ARRAY` | NO | YES。DB2 の配列構文のため。11.1 より前 | .10 |
+| `HOST` | COBOL | COB74。何が変わるかを述べるページがないため。プラットフォームの値。インライン | .21 |
+| `MAX_ROW_INSERT` | 0 | 1 から 1000。バッファー付き挿入で、行のエラーが報告される位置が変わるため。11.1 より前 | .30 |
+| `NLS_LOCAL` | NO | YES。SQLLIB が自分で空白を埋め、取り除くため。インライン | .35 |
+| `PICN_ENDIAN` | BIG | OS。マシンのバイト順の UCS2 で、ここでは PIC N は AL16UTF16 のため。11.1 より前 | .42 |
+| `INAME` | | 常に。ソースは Cobaltite に渡したもの | .23 |
+| `INCLUDE` | | まだ受け付けません。フォルダーはコピーブックのフォルダー（`-I`）として指定してください。同じ位置で探します | .24 |
+| `CONFIG` | | 常に。そのファイルは読みません。中のオプションは `precompiler-options` として指定してください | .8 |
+
+テスト：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）と `inline_options_by_table_14_2`（sql/cases.rs。Java も実行します）。
+
+MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
 
 #### COMP5 と FORMAT
 
@@ -950,7 +985,7 @@ COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブ�
 - 8.1.5 と 8.1.6：「Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement」（8.1.6、2-14）。
 - 8.0.5：「If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled」（8.0.5、INCLUDE Statements、2-12）。
 - `EXEC SQL INCLUDE` のメンバーの中の `EXEC SQL` は実行します。EXEC SQL をコメントやリテラルの中にだけ書いた登録集も実行します。`--sql oracle` がなければ何も変わりません。登録集の中でコンパイルされない `$IF` の分岐にあるブロックは拒否しません。コンパイラがそこで捨てるからです。
-- Micro Focus の `PREPROCESS(cobsql)` は対象外です。そのプログラムは今のところ全体を拒否します。
+- Micro Focus の `PREPROCESS(cobsql)` のあるプログラムは Pro\*COBOL のプログラムとして実行します。[COBSQL](compatibility.md#cobsql-of-micro-focus) が挙げる拒否は除きます。
 - 記述項が COPY の登録集にあるホスト変数は、SQL 文が使うところで拒否します。同じ文がそこでの「definitions of Host variables」を禁じているからです。標識変数、登録集からの項を含む集団項目、メンバーの中の登録集でも同じで、DECLARE_SECTION=YES でも NO でも変わりません。プリコンパイラはどちらでもその記述項を読まないからです。メッセージは登録集と記述項の行を示します。どの SQL 文も使わない登録集の項目はコンパイラのものです（テスト `pro_cobol_host_variables_in_a_copybook_of_copy`）。
 
 | 値 | マニュアル | Cobaltite の扱い |

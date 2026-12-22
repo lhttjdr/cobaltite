@@ -284,6 +284,33 @@ fn cursors_after_commit() {
     check(&toml, &with("", "ROLLBACK TO SAVEPOINT S"), "A    \n");
 }
 
+/// CWH_SQL99 of Pro*COBOL: from 11.2 on, "By default, CWH_SQL99, is set to YES and held cursors are
+/// closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior where held cursors remain
+/// open after ROLLBACK" (Programmer's Guide 11.2, What's New xxvii; E-18; 26, Table 14-2, E.14). Before
+/// 11.2 a held cursor stays open after ROLLBACK, as CLOSE_ON_COMMIT=NO closes only those FOR UPDATE or
+/// of CURRENT OF (26, 14.8.6; 10.2, 14-11). COMMIT keeps it open either way.
+#[test]
+fn cwh_sql99_rollback_closes_held_cursor() {
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT ...", "rows = [['A'], ['B']]"));
+    let with = |end: &str| format!("SQL{{DECLARE C1 CURSOR WITH HOLD FOR SELECT NAME FROM CUST}}. SQL{{OPEN C1}}. SQL{{{end}}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.");
+    let options = |given: &[&str], release: u16| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).and_then(|o| o.for_release(&[&given], release)).unwrap())
+    };
+    let run = |given: &[&str], release: u16, end: &str| {
+        let (out, result, _) = outcome_with(&toml, &source(&with(end)), options(given, release));
+        (out, result)
+    };
+    let closed = Err("whether the cursor C1 is still open after ROLLBACK depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME".to_string());
+    assert_eq!(run(&[], 2600, "ROLLBACK").1, closed);
+    assert_eq!(run(&[], 1102, "ROLLBACK WORK").1, closed);
+    assert_eq!(run(&["CWH_SQL99=YES"], 2600, "ROLLBACK").1, closed);
+    assert_eq!(run(&["CWH_SQL99=NO"], 2600, "ROLLBACK"), ("A    \n".to_string(), Ok(0)));
+    assert_eq!(run(&[], 1101, "ROLLBACK"), ("A    \n".to_string(), Ok(0)));
+    assert_eq!(run(&[], 2600, "COMMIT"), ("A    \n".to_string(), Ok(0)));
+    assert_eq!(run(&[], 2600, "ROLLBACK TO SAVEPOINT S"), ("A    \n".to_string(), Ok(0)));
+}
+
 #[test]
 fn changing_rows() {
     let insert = "MOVE 3 TO N. SQL{INSERT INTO T1 (A) VALUES (:N)}. DISPLAY SQLCODE.";
@@ -1631,12 +1658,70 @@ fn oracle_options() {
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");
 }
 
+/// EXEC ORACLE OPTION by the pages of the options: "Unless the usage notes say otherwise, the option can
+/// be entered on the command line, inline, or from a configuration file" (Pro*COBOL Developer's Guide 26,
+/// 14.8). Taken, as they do nothing: FIPS (14.8.18), FILE_ID (14.8.17), STMT_CACHE (14.8.55), LITDELIM
+/// (14.8.26), the defaults of DB2_ARRAY (14.8.10), MAX_ROW_INSERT (14.8.30), PICN_ENDIAN (14.8.42) and
+/// OUTLINE (14.8.39), and PLAN_FIXED (14.8.47). Refused: those which "Cannot be entered inline" (14.8.1,
+/// 14.8.3, 14.8.4, 14.8.9, 14.8.21, 14.8.23, 14.8.27, 14.8.28, 14.8.35, 14.8.36, 14.8.41, 14.8.58),
+/// CWH_SQL99, a "command-line option" (11.2, E-18), the values which change what a program does, OUTLINE
+/// other than NO, as it needs SQLCHECK=SEMANTICS (14.8.39), SELECT_ERROR and DEFINE, whose scope inline is
+/// positional (26, 14.6; 10.2, 14-7), options of a later release (11.1, 14-13), abbreviations (26, 14.3)
+/// and names which are no option (26, Table 14-2). The password of USERID is not shown.
+#[test]
+fn inline_options_by_table_14_2() {
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.\n");
+    let taken = ["FIPS=YES", "FILE_ID=7", "STMT_CACHE=20", "LITDELIM=APOST", "DB2_ARRAY=NO", "MAX_ROW_INSERT=0", "PICN_ENDIAN=BIG", "OUTLINE=NO", "PLAN_FIXED=NO", "IMPLICIT_SVPT=NO"];
+    let all: String = taken.iter().map(|o| option(o)).collect();
+    let (out, result, _) = outcome_for("", &source(&format!("{all} DISPLAY 'A'.")), true);
+    assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
+    for (name, page) in [
+        ("ASACC=YES", "26, 14.8.1; 10.2, 14-9"),
+        ("AUTO_CONNECT=NO", "26, 14.8.3; 10.2, 14-10"),
+        ("CHARSET_PICX=DB_CHARSET", "26, 14.8.4; 10.2, 14-10"),
+        ("CHARSET_PICN=NCHAR_CHARSET", "26, 14.8.5; 10.2, 14-11"),
+        ("DATE_FORMAT=LOCAL", "26, 14.8.9; 10.2, 14-12"),
+        ("HOST=COBOL", "26, 14.8.21; 11.1, 14-18"),
+        ("INAME=P.PCO", "26, 14.8.23; 11.1, 14-19"),
+        ("LNAME=P.LIS", "26, 14.8.27; 10.2, 14-19"),
+        ("LRECLEN=132", "26, 14.8.28"),
+        ("NLS_LOCAL=NO", "26, 14.8.35; 10.2, 14-23"),
+        ("ONAME=P.COB", "26, 14.8.36; 11.1, 14-25"),
+        ("PAGELEN=60", "26, 14.8.41; 11.1, 14-28"),
+        ("CWH_SQL99=NO", "11.2, E-18, Table 14-2; 26, Table 14-2"),
+    ] {
+        let key = name.split('=').next().unwrap();
+        refused(&option(name), &format!("not supported: EXEC ORACLE OPTION ({name}), as Pro*COBOL takes {key} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page})"));
+    }
+    let errors = lowered(&source(&option("USERID=SCOTT/TIGER"))).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (USERID=...), as Pro*COBOL takes USERID only on its command line")), "{errors:?}");
+    assert!(errors.iter().all(|e| !e.contains("TIGER")), "{errors:?}");
+    refused(&option("DB2_ARRAY=YES"), "EXEC ORACLE OPTION (DB2_ARRAY=YES): not supported: the option DB2_ARRAY=YES of Pro*COBOL, as it turns on the array syntax of DB2 in INSERT and SELECT, which Cobaltite does not read (26, 14.8.10; 11.1, 14-13)");
+    refused(&option("MAX_ROW_INSERT=10"), "EXEC ORACLE OPTION (MAX_ROW_INSERT=10): not supported: the option MAX_ROW_INSERT=10 of Pro*COBOL, as it buffers that many rows");
+    refused(&option("PICN_ENDIAN=OS"), "(26, 14.8.42; 11.1, 14-28)");
+    refused(&option("FILE_ID=70000"), "EXEC ORACLE OPTION (FILE_ID=70000): FILE_ID=70000 is not a number from 0 to 65535 (26, 14.8.17)");
+    refused(&option("INCLUDE=/U/INC"), "(26, 14.8.24; 11.1, 14-19), which Cobaltite does not take yet");
+    refused(&option("CONFIG=MY.CFG"), "\"Can be entered only on the command line\"");
+    refused(&option("OUTLINE=YES"), "not supported: EXEC ORACLE OPTION (OUTLINE=YES), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (Programmer's Guide 26, 14.8.39, 14.8.40, 14.8.52)");
+    refused(&option("RUNOUTLINE=MAYBE"), "RUNOUTLINE=MAYBE is neither YES nor NO (26, 14.8.52)");
+    refused(&option("SELECT_ERROR=NO"), "not supported: EXEC ORACLE OPTION (SELECT_ERROR=NO), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7)");
+    refused(&option("DEFINE=SITE2"), "or use EXEC ORACLE DEFINE on a line of its own");
+    refused(&option("ORACA=MAYBE"), "EXEC ORACLE OPTION (ORACA=MAYBE): ORACA=MAYBE is neither YES nor NO (10.2, 14-24)");
+    refused(&option("NOSUCH=1"), "EXEC ORACLE OPTION (NOSUCH=1): not supported: the option NOSUCH of Pro*COBOL, which is in none of the tables of options");
+    refused(&option("STMT=1"), "an abbreviation of STMT_CACHE");
+    // By the release: STMT_CACHE from 11.1 (11.1, 14-34).
+    let old = OracleOptions { release: 1002, ..Default::default() };
+    let errors = lowered_with(&source(&option("STMT_CACHE=20")), Some(old)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (STMT_CACHE=20), as STMT_CACHE is only in Pro*COBOL from 11.1 on (Programmer's Guide 11.1, 14-34), and this is 10.2")), "{errors:?}");
+}
+
 /// PREFETCH (Pro*COBOL Programmer's Guide 10.2, 5-13 and 14-26) only saves round trips to the server:
 /// the rows of a cursor, and the end after them, are the same with it, inline before the OPEN or as
 /// an option of the precompiler. No guide from 8.1.5 to 26 says that an error of a later row comes
-/// at the OPEN with it. Every guide allows 0 to 9999; from 11.1 on the section on scrollable cursors
-/// also up to 65535 (Programmer's Guide 11.1, 5-16), against the page of PREFETCH (11.1, 14-30), so
-/// 10000 to 65535 are refused.
+/// at the OPEN with it. 8.1.5 to 10.2 allow 0 to 9999 (10.2, 5-13); from 11.1 on that section and the
+/// one under Scrollable Cursors disagree, 9999 and 65535 (11.1, 5-13, 5-16; 26, 5.5.9, 5.6.3), and the page
+/// of the option gives no range (26, 14.8.50), so 10000 to 65535 are refused. Before 8.1 there is no
+/// PREFETCH (Programmer's Guide 9.2, xli; 8.1.5, A-2).
 #[test]
 fn prefetch() {
     let rows = answer("OPEN C1", "rows = [['A'], ['B']]");
@@ -1655,8 +1740,14 @@ fn prefetch() {
     assert_eq!(with(&[], &format!("{}{}", option("PREFETCH = 0"), option("PREFETCH=9999"))), plain);
     assert_eq!(with(&["PREFETCH=0"], ""), plain);
     assert_eq!(with(&["PREFETCH=9999"], &option("PREFETCH=1")), plain);
-    refused(&option("PREFETCH=10000"), "not supported: EXEC ORACLE OPTION (PREFETCH=10000), as PREFETCH=10000 is beyond the 9999 of the page of PREFETCH (Programmer's Guide 11.1, 14-30) and within the 65535 of its section on scrollable cursors (11.1, 5-16), which disagree");
-    refused(&option("PREFETCH=65536"), "PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13, 14-26)");
+    refused(&option("PREFETCH=10000"), "not supported: EXEC ORACLE OPTION (PREFETCH=10000), as PREFETCH=10000 is beyond the 9999 of the section \"The PREFETCH Precompiler Option\" (Programmer's Guide 11.1, 5-13; 26, 5.5.9) and within the 65535 of the section on PREFETCH under Scrollable Cursors (11.1, 5-16; 26, 5.6.3), which disagree");
+    let old = OracleOptions { release: 1002, ..Default::default() };
+    let errors = lowered_with(&source(&option("PREFETCH=10000")), Some(old)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (PREFETCH=10000), as PREFETCH=10000 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)")), "{errors:?}");
+    let older = OracleOptions { release: 800, ..Default::default() };
+    let errors = lowered_with(&source(&option("PREFETCH=1")), Some(older)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (PREFETCH=1), as PREFETCH is only in Pro*COBOL from 8.1 on (Programmer's Guide 9.2, xli")), "{errors:?}");
+    refused(&option("PREFETCH=65536"), "PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)");
     refused(&option("PREFETCH=-1"), "PREFETCH=-1 is not a number from 0 to 9999");
     let of = |o: &str| OracleOptions::of(&[&[o.to_string()]]);
     assert!(of("PREFETCH=65535").unwrap_err().contains("which disagree"));

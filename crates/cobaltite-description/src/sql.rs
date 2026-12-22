@@ -283,7 +283,8 @@ impl<P> Session<P> {
     /// After a unit of work, which ended by this: the cursors which may be closed then. With
     /// Pro*COBOL (`oracle`) COMMIT and ROLLBACK close the cursors which are FOR UPDATE, or of
     /// CURRENT OF; with CLOSE_ON_COMMIT=YES all others too, but not those WITH HOLD (Pro*COBOL
-    /// Programmer's Guide 10.2, 3-11, 3-12, 5-11, 14-11). MODE=ANSI implies it, and so does
+    /// Programmer's Guide 10.2, 3-11, 3-12, 5-11, 14-11). From 11.2 on ROLLBACK closes those WITH HOLD as well,
+    /// unless CWH_SQL99=NO (11.2, What's New xxvii). MODE=ANSI implies it, and so does
     /// MODE=ANSI14 here (see `OracleOptions::close_on_commit`): what is marked is what may be
     /// closed, so a FETCH of it needs an answer either way. `database`: that of the unit, which
     /// ends the transaction there only, as in `Open::database`; `None` for all databases.
@@ -298,7 +299,9 @@ impl<P> Session<P> {
                     by_option || (o.ansi92_entry && !open.holds)
                 }
                 None => all || !open.holds,
-                Some(o) => open.for_update || (o.close_on_commit && (all || !open.holds)),
+                // CWH_SQL99=YES, the default from 11.2 on: ROLLBACK closes those WITH HOLD too
+                // (Programmer's Guide 11.2, What's New xxvii, E-18; 26, Table 14-2, E.14).
+                Some(o) => open.for_update || (o.close_on_commit && (all || !open.holds)) || (all && open.holds && o.cwh_sql99),
             };
             if closes && database.is_none_or(|d| *d == open.database) {
                 open.ended_by.get_or_insert(by);

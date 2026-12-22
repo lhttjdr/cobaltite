@@ -262,6 +262,8 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 ¹⁷ 各版本相同：
 
 - 查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行。
+- 指南第 14 章的每个选项各有决定：只影响列表、生成的代码、预编译时检查或速度的选项不起作用；AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL 和 PICN_ENDIAN 只接受默认值；其他取值以及 INAME、INCLUDE、CONFIG 都附理由和页码被拒绝，不是选项的名称和缩写也一样（26，14.3、14.7、14.8；[表](input.md#procobol-的选项)）。
+- 从 11.2 起，除非 CWH_SQL99=NO，ROLLBACK 也关闭 WITH HOLD 的游标（11.2，What's New xxvii；26，E.14；测试 `cwh_sql99_rollback_closes_held_cursor`）。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
 - 源程序和 `EXEC SQL INCLUDE` 成员的各行（COPY 的副本文件除外，GUID-0499C071）按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。列和 IRECLEN 按 `--encoding` 的字节计数（依据是间接的，用户于 2026-12-22 决定；EUC 的半角片假名占两列，测试 `pro_cobol_columns_of_euc_and_shift_jis`）；UTF-8 的源程序从 11.1 起只能有 ASCII，注释也一样（GUID-E8EED541）。FORMAT=TERMINAL 和 COMP5 被拒绝（[COMP5 与 FORMAT](input.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` 和 `input_line_problems_by_counting`）。
 - COPY 副本文件中的 `EXEC SQL` 块被拒绝，成员中的副本文件也一样；SQL 语句使用的、在那里声明的宿主变量也被拒绝，因为 Pro\*COBOL 不读取副本文件（GUID-0499C071；8.1.6，2-14；8.0.5，2-12；[input.md](input.md#procobol-exec-sql-in-copy)，测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
@@ -269,7 +271,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 详情：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
-¹⁸ 各版本的功能不同：8.0.5 没有 LOB、运行时上下文和 ANSI 动态 SQL，8.1.5 不支持多线程（8.1.6 增加了 `ENABLE THREADS`），从 11.1 起 `COMMON_PARSER=YES` 拒绝 `INTO` 中不带冒号的宿主变量；FORMAT=VARIABLE 从 11.1 起才有，之前的版本拒绝它（Programmer's Guide 11.1，14-17）。详情：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁸ 各版本的功能不同：8.0.5 没有 LOB、运行时上下文和 ANSI 动态 SQL，8.1.5 不支持多线程（8.1.6 增加了 `ENABLE THREADS`），从 11.1 起 `COMMON_PARSER=YES` 拒绝 `INTO` 中不带冒号的宿主变量；FORMAT=VARIABLE 从 11.1 起才有，之前的版本拒绝它（Programmer's Guide 11.1，14-17）。较晚版本才有的选项在之前的版本被拒绝：PREFETCH 在 8.1 之前（9.2，xli），CHARSET_PICX 和 CHARSET_PICN 在 10.2 之前，DB2_ARRAY、FILE_ID、IMPLICIT_SVPT、MAX_ROW_INSERT、OUTLINE、OUTLNPREFIX、PICN_ENDIAN、RUNOUTLINE 和 STMT_CACHE 在 11.1 之前，CWH_SQL99 在 11.2 之前，PLAN_ 系列选项和 MEMFORPREFETCH 在 12.1 之前（测试 `options_by_release`）。详情：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
 Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`）选择；无论 `--sql` 是什么，都解析它的 SQL。
 

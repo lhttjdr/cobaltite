@@ -149,7 +149,7 @@ fn cobsql_options_reach_pro_cobol() {
         ("P(cobsql) END-C COMP5=YES ENDP", "COMP5"),
         ("P(cobsql) END-C MODE=WRONG ENDP", "MODE=WRONG"),
         ("P(cobsql) END-C FORMAT=TERMINAL ENDP", "FORMAT=TERMINAL"),
-        ("P(cobsql) END-C NOSUCH=1 ENDP", "NOSUCH=1"),
+        ("P(cobsql) END-C NOSUCH=1 ENDP", "the option NOSUCH of Pro*COBOL, which is in none of the tables of options"),
         ("P(cobsql) END-C XREF ENDP", "NAME=VALUE"),
     ] {
         let (out, s) = set(text);
@@ -251,7 +251,7 @@ fn cobsql_chosen_before_parsing() {
 }
 
 /// Options for Pro*COBOL both in PREPROCESS(cobsql) and given elsewhere (the command line, a project) are refused,
-/// as which of them counts is not told (qfm1742952511753); DEFINE, of which each one adds a symbol (Pro*COBOL 26ai,
+/// as no page tells which counts (qfm1742952511753, vpw1742952351254; Pro*COBOL 26, 14.3.1); DEFINE, of which each one adds a symbol (Pro*COBOL 26ai,
 /// 14-14), may be in both.
 #[test]
 fn cobsql_options_named_twice() {
@@ -259,7 +259,7 @@ fn cobsql_options_named_twice() {
     let cobsql = ["MODE=ANSI".to_string(), "DEFINE=X".to_string()];
     assert_eq!(named_twice(&cobsql, &[&["END_OF_FETCH=100".to_string(), "DEFINE=Y".to_string()]]), None);
     let why = named_twice(&cobsql, &[&[], &["mode=oracle".to_string()]]).unwrap();
-    assert!(why.contains("the option MODE of Pro*COBOL") && why.contains("qfm1742952511753"), "{why}");
+    assert!(why.contains("the option MODE of Pro*COBOL") && why.contains("qfm1742952511753") && why.contains("vpw1742952351254") && why.contains("26, 14.3.1"), "{why}");
 }
 
 /// Columns are bytes in Micro Focus (Dialect::counts_bytes), so in fixed format a line with characters of more than

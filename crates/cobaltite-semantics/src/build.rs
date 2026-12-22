@@ -1753,41 +1753,61 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 }
 
 /// Refuses the options of [`oracle_option`] in a program, not in those in it, which change what
-/// it does. The others are for the listing, for messages, or for how fast it runs: of those which
-/// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
-/// RELEASE_CURSOR, SQLCHECK and XREF, and PREFETCH with a value which the guides allow (see
-/// [`prefetch`](cobaltite_rules::oracle::prefetch)), and MEMFORPREFETCH so
-/// from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)). ORACA=YES and NO are followed where the
-/// statements are lowered (G 14-24, 14-6).
+/// it does or which cannot be inline. "Unless the usage notes say otherwise, the option can be
+/// entered on the command line, inline, or from a configuration file" (Pro*COBOL Developer's Guide
+/// 26, 14.8). Taken, as they do nothing: those for the listing, for messages, or for how fast it
+/// runs, ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS, RELEASE_CURSOR, SQLCHECK and XREF,
+/// PREFETCH with a value which the guides allow (see [`prefetch`](cobaltite_rules::oracle::prefetch)),
+/// MEMFORPREFETCH from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)), and
+/// what [`other_option`](cobaltite_rules::oracle::other_option) takes, each from the release which
+/// has it ([`option_release`](cobaltite_rules::oracle::option_release)). ORACA=YES and NO are followed
+/// where the statements are lowered (G 14-24, 14-6). Refused, each with its reason: the options which
+/// cannot be inline ([`not_inline`](cobaltite_rules::oracle::not_inline)), the values which
+/// `other_option` refuses, OUTLINE, OUTLNPREFIX, RUNOUTLINE and PLAN_RUN other than their defaults
+/// (they need SQLCHECK=SEMANTICS, and where an inline SQLCHECK holds is not followed), SELECT_ERROR
+/// and DEFINE, whose scope inline is "positional" (26, 14.6; 10.2, 14-7), and names which are no option.
 fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, release: u16) {
-    use cobaltite_rules::oracle::{memforprefetch, not_inline, prefetch, ONLY_HOW};
+    use cobaltite_rules::oracle::{memforprefetch, not_inline, option_release, other_option, prefetch, shown, unknown_option, ONLY_HOW, OPTIONS};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
-        match oracle_option(&c) {
-            Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && matches!(value.as_str(), "YES" | "NO")) => {}
-            Some((name, value)) if name == "PREFETCH" => {
-                if let Err(why) = prefetch(&value) {
-                    refused.push((c, format!("not supported: EXEC ORACLE OPTION (PREFETCH={value}), as {why}")));
-                }
-            }
-            Some((name, value)) if name == "MEMFORPREFETCH" => {
-                if let Err(why) = memforprefetch(&value, release) {
-                    refused.push((c, format!("not supported: EXEC ORACLE OPTION (MEMFORPREFETCH={value}), as {why}")));
-                }
-            }
-            Some((name, value)) if name == "COMP5" => {
-                refused.push((c, format!("EXEC ORACLE OPTION (COMP5={value}): {}", cobaltite_rules::oracle::COMP5_REFUSED)));
-            }
-            Some((name, value)) if not_inline(&name).is_some() => {
-                let page = not_inline(&name).unwrap_or_default();
-                let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
-                refused.push((c, why));
-            }
-            Some((name, value)) => refused.push((c, format!("not supported: EXEC ORACLE OPTION ({name}={value}), as it changes what the program does"))),
-            None if is_oracle_condition(&c) => {
+        let Some((name, value)) = oracle_option(&c) else {
+            if is_oracle_condition(&c) {
                 let text = c.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
                 refused.push((c, format!("not supported: {text}, as only that on a line of its own is followed")));
+            } else {
+                oracle_options(&c, refused, release);
             }
-            None => oracle_options(&c, refused, release),
+            continue;
+        };
+        let option = shown(&name, &value);
+        let why = match name.as_str() {
+            _ if ONLY_HOW.contains(&name.as_str()) => None,
+            "ORACA" if matches!(value.as_str(), "YES" | "NO") => None,
+            "ORACA" => Some(format!("EXEC ORACLE OPTION ({option}): ORACA={value} is neither YES nor NO (10.2, 14-24)")),
+            "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_REFUSED)),
+            _ if not_inline(&name).is_some() => {
+                let page = not_inline(&name).unwrap_or_default();
+                Some(format!("not supported: EXEC ORACLE OPTION ({option}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml"))
+            }
+            _ => match option_release(&name).filter(|(from, _)| release < *from) {
+                Some((from, page)) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as {name} is only in Pro*COBOL from {}.{} on ({page}), and this is {}.{}", from / 100, from % 100, release / 100, release % 100)),
+                None => match name.as_str() {
+                    "PREFETCH" => prefetch(&value, release).err().map(|why| format!("not supported: EXEC ORACLE OPTION ({option}), as {why}")),
+                    "MEMFORPREFETCH" => memforprefetch(&value, release).err().map(|why| format!("not supported: EXEC ORACLE OPTION ({option}), as {why}")),
+                    "OUTLINE" | "RUNOUTLINE" | "PLAN_RUN" | "OUTLNPREFIX" if !matches!(value.as_str(), "NO" | "NONE") => {
+                        other_option(&name, &value).and_then(Result::err).map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")).or_else(|| Some(format!("not supported: EXEC ORACLE OPTION ({option}), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (Programmer's Guide 26, 14.8.39, 14.8.40, 14.8.52), and so does a plan baseline which PLAN_RUN executes (14.8.44, 14.8.46), and where an inline SQLCHECK holds is not followed; give them on the command line")))
+                    }
+                    "SELECT_ERROR" | "DEFINE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7), which Cobaltite follows only for ORACA; give it on the command line{}", if name == "DEFINE" { ", or use EXEC ORACLE DEFINE on a line of its own" } else { "" })),
+                    _ => match other_option(&name, &value) {
+                        Some(Ok(())) => None,
+                        Some(Err(why)) => Some(format!("EXEC ORACLE OPTION ({option}): {why}")),
+                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as {name} is not taken inline here")),
+                        None => Some(format!("EXEC ORACLE OPTION ({option}): {}", unknown_option(&name))),
+                    },
+                },
+            },
+        };
+        if let Some(why) = why {
+            refused.push((c, why));
         }
     }
 }

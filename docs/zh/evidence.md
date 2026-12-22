@@ -2222,3 +2222,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - GnuCOBOL，cobc 3.2 用 `-std=default` 和 `-std=mf` 实测：`$` 在第 8 列或第 12 列、在制表符之后、在自由格式中缩进的 `$SET`、`$IF`/`$ELSE`/`$END` 和 `$DISPLAY` 都被接受并执行（第 12 列的 `$SET CONSTANT` 使 `$IF ... DEFINED` 成立；`$DISPLAY` 输出了其文本）；同一行其他文本之后的 `$DISPLAY` 报“invalid symbol '$'”。
 - 在 `EXEC SQL` 块内，无论用哪个预编译器，缩进的 `$` 行都不拒绝：对 Micro Focus，自由格式中第 1 列不是 `*`、`/`、`D` 或 `$` 的行是“normal source line”（qEqyn_rdUHZxTI1S~ofKyA），因此它是交给 SQL 预处理器的语句文本；cobc 3.2 不编译 `EXEC SQL`（语法错误，实测；它还把其中 PL/SQL 的 `$IF` 报为“invalid IF directive”），因此 GnuCOBOL 的预编译器先处理该块。在这类块之外读入 GC 缩进的指令仍未解决（todo.md）。
 - 顺带发现：第 1 到 6 列有序号的 `$IF` 没有开启分支，两个分支都被编译；指令前填充到制表位的制表符使行尾又被当作程序正文读取。两者均已修正，测试为 `mf_dollar_column`。
+
+<a id="procobol-cwh-prefetch-cobsql-twice"></a>
+
+## Pro*COBOL：第 14 章的选项、CWH_SQL99、PREFETCH 的范围、同时出现在 PREPROCESS(cobsql) 和别处的选项
+
+于 2026-12-22 为 [input.md](input.md#procobol-的选项) 检索（台账 T0201、T0203、T0202）。所用指南为 `reference/oracle` 中的 Programmer's Guide 8.0.5 到 23 和 Developer's Guide 26（G44201-03），用 pdftotext 阅读。
+
+- **第 14 章的选项。** 各版指南的 Table 14-2 和 26 的 14.8.1 到 14.8.60 各页。表中每个名称都在 `cobaltite_rules::oracle`（`OPTIONS`）中有决定；任何表中都没有别的名称。26 的 14.3（10.2 的 14-3，8.0.5 相同）允许缩写名称，“unless the abbreviation is ambiguous”。每个选项的版本是语法中首次出现它的指南：CHARSET_PICX 和 CHARSET_PICN 为 10.2；DB2_ARRAY、FILE_ID、IMPLICIT_SVPT、MAX_ROW_INSERT、OUTLINE、OUTLNPREFIX、PICN_ENDIAN、RUNOUTLINE、STMT_CACHE 为 11.1；CWH_SQL99 为 11.2；PLAN_ 系列为 12.1。
+- **检索无结果。** HOST=COB74 除 “COB74 refers to the 1974 version” 以外改变什么（26，14.8.21；8.0.5 到 26 都没有）。PREFETCH 选项页上的最大值（各版都没有）。DBMS=NATIVE 且 MODE=ORACLE 时宿主表的截断，26 的 7.4.6 以外（没有）。
+- **CWH_SQL99。** 只在 11.2 到 26 中：11.2 What's New xxvii（“By default, CWH_SQL99, is set to YES and held cursors are closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior”）、Table 14-2 和 E-18 DECLARE CURSOR；26 的 Table 14-2 和 E.14。没有哪版指南有该选项的页面；Table 14-2 中没有星号，E-18 称之为 “command-line option”。11.1 及更早没有。
+- **PREFETCH。** 8.0.5 中没有；8.1.3 新增（9.2，xli；8.1.5，A-2）。8.1.5 到 10.2 第 5 章有一节，写 0 到 9999（8.1.5，5-20；9.2，5-18；10.2，5-13）。从 11.1 起，在可滚动游标下另有一节写 0 到 65535（11.1，5-16；26，5.6.3），与第一节（11.1，5-13；26，5.5.9）并存；日文 11.1（pco05sql.htm）和 26（LNPCB370、LNPCB378）也是这一对。各版选项页都没有范围（8.1.5，14-36；10.2，14-26；11.1，14-29；26，14.8.50）。Pro\*C/C++ 9.2（pc_10opt.htm）写 0 到 65535，但那是另一个产品。
+- **同时出现在 PREPROCESS(cobsql) 和别处的选项。** Enterprise Developer 11.0 的 qfm1742952511753 及其含 “cobsql” 的页面（55 页）；Visual COBOL 12.0 的 vpw1742952351254，只建议放在一处；Server Express 4.0 SP2（日文）、Net Express 5.0 和 Server Express 5.1 的 dbcsql.htm，规定的是 COBSQL 自己的读取顺序；Pro\*COBOL 26 的 14.3.1，规定的是各层次的顺序；一次网络检索（Visual COBOL 4.0 到 7.0 和 Enterprise Developer 4.0 的 BKDBDBCSQLS005，Oracle 9.2 和 10g 的 pco14opt）。都没有说同一选项给出两次时以哪个为准。

@@ -2223,3 +2223,15 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - GnuCOBOL、cobc 3.2 を `-std=default` と `-std=mf` で実測：`$` が 8 桁目や 12 桁目、タブの後、自由形式で字下げした `$SET`、`$IF`/`$ELSE`/`$END`、`$DISPLAY` はすべて受理され実行されます（12 桁目の `$SET CONSTANT` で `$IF ... DEFINED` が成立し、`$DISPLAY` は文字列を出力）。行の中でほかの文字の後にある `$DISPLAY` は「invalid symbol '$'」です。
 - `EXEC SQL` ブロックの中では、プリコンパイラが何であれ、字下げした `$` 行は拒否しません。Micro Focus では、自由形式で 1 桁目が `*`、`/`、`D`、`$` 以外の行は「normal source line」（qEqyn_rdUHZxTI1S~ofKyA）なので、SQL プリプロセッサに渡る文のテキストです。cobc 3.2 は `EXEC SQL` をコンパイルしない（構文エラー、実測。その中の PL/SQL の `$IF` も「invalid IF directive」とする）ので、GnuCOBOL ではプリコンパイラが先にブロックを処理します。このブロックの外で GC の字下げした指令を読むことは未解決です（todo.md）。
 - 途中で見つけたもの：1 から 6 桁目に一連番号がある `$IF` が分岐を開かず、両方の分岐がコンパイルされていました。また、指令の前でタブ位置まで埋めたタブにより、行末がもう一度プログラムテキストとして読まれていました。どちらも修正済みで、テストは `mf_dollar_column` です。
+
+<a id="procobol-cwh-prefetch-cobsql-twice"></a>
+
+## Pro*COBOL：第 14 章のオプション、CWH_SQL99、PREFETCH の範囲、PREPROCESS(cobsql) とほかの場所の両方にあるオプション
+
+2026-12-22 に [input.md](input.md#procobol-のオプション) のために調べました（台帳 T0201、T0203、T0202）。ガイドは `reference/oracle` の Programmer's Guide 8.0.5 から 23 と Developer's Guide 26（G44201-03）で、pdftotext で読みました。
+
+- **第 14 章のオプション。** 各ガイドの Table 14-2 と、26 の 14.8.1 から 14.8.60 のページ。表にある名前はすべて `cobaltite_rules::oracle`（`OPTIONS`）で決めています。どの表にもほかの名前はありません。26 の 14.3（10.2 の 14-3、8.0.5 も同じ）は「unless the abbreviation is ambiguous」で名前の省略を認めます。各オプションのリリースは、その構文が最初に載るガイドです。CHARSET_PICX と CHARSET_PICN は 10.2、DB2_ARRAY、FILE_ID、IMPLICIT_SVPT、MAX_ROW_INSERT、OUTLINE、OUTLNPREFIX、PICN_ENDIAN、RUNOUTLINE、STMT_CACHE は 11.1、CWH_SQL99 は 11.2、PLAN_ のオプションは 12.1 です。
+- **調べたが見つからなかったもの。** HOST=COB74 が「COB74 refers to the 1974 version」のほかに何を変えるか（26、14.8.21。8.0.5 から 26 のどこにもない）。PREFETCH のオプションのページにある最大値（どのガイドにもない）。DBMS=NATIVE で MODE=ORACLE のときのホスト表の切り捨て、26 の 7.4.6 以外（ない）。
+- **CWH_SQL99。** 11.2 から 26 にだけあります。11.2 What's New xxvii（「By default, CWH_SQL99, is set to YES and held cursors are closed after ROLLBACK. Set CWH_SQL99 to NO for backward compatible behavior」）、Table 14-2 と E-18 DECLARE CURSOR、26 の Table 14-2 と E.14 です。オプションのページはどのガイドにもなく、Table 14-2 にアスタリスクはなく、E-18 は「command-line option」と呼びます。11.1 以前にはありません。
+- **PREFETCH。** 8.0.5 にはなく、8.1.3 で加わりました（9.2、xli；8.1.5、A-2）。8.1.5 から 10.2 では第 5 章に 0 から 9999 とする節が 1 つです（8.1.5、5-20；9.2、5-18；10.2、5-13）。11.1 以降はスクロール可能カーソルの下に 0 から 65535 とする 2 つ目の節があり（11.1、5-16；26、5.6.3）、1 つ目の節（11.1、5-13；26、5.5.9）と並びます。日本語の 11.1（pco05sql.htm）と 26（LNPCB370、LNPCB378）も同じ組です。オプションのページはどのガイドでも範囲を示しません（8.1.5、14-36；10.2、14-26；11.1、14-29；26、14.8.50）。Pro\*C/C++ 9.2（pc_10opt.htm）は 0 から 65535 としますが、別の製品です。
+- **PREPROCESS(cobsql) とほかの場所の両方にあるオプション。** Enterprise Developer 11.0 の qfm1742952511753 と「cobsql」を含むページ（55 ページ）、1 か所に置くよう勧めるだけの Visual COBOL 12.0 の vpw1742952351254、COBSQL 自身の読む順序を定める Server Express 4.0 SP2（日本語）、Net Express 5.0、Server Express 5.1 の dbcsql.htm、レベルの順序を定める Pro\*COBOL 26 の 14.3.1、ウェブ検索 1 回（Visual COBOL 4.0 から 7.0 と Enterprise Developer 4.0 の BKDBDBCSQLS005、Oracle 9.2 と 10g の pco14opt）。同じオプションが 2 回与えられたときにどちらが効くかを述べるものはありません。

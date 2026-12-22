@@ -70,6 +70,11 @@ pub struct OracleOptions {
     /// ORACA=YES (14-24, 8-17 to 8-21): the ORACA is filled after the statements. Inline it holds
     /// for the statements after it in the source (14-6).
     pub oraca: bool,
+    /// CWH_SQL99 (Programmer's Guide 11.2, What's New xxvii, Table 14-2, E-18; 26, Table 14-2, E.14), from 11.2
+    /// on: YES, the default, closes cursors WITH HOLD at ROLLBACK, NO keeps them open as before 11.2,
+    /// where it is NO (see [`OracleOptions::for_release`]). COMMIT is not changed by it.
+    #[serde(default = "yes")]
+    pub cwh_sql99: bool,
     /// The release of Pro*COBOL (`--sql oracle:V`, `pro-cobol`), as major * 100 + minor: 1202 for
     /// 12.2, 2600 for 26, see [`release_of`]. The texts of the messages of Oracle are by the Error
     /// Messages manual of the release.
@@ -95,6 +100,7 @@ impl Default for OracleOptions {
             nested: true,
             threads: false,
             oraca: false,
+            cwh_sql99: true,
             release: 2600,
         }
     }
@@ -131,16 +137,23 @@ pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL",
 /// PREFETCH (G 5-13, 14-26): how many rows an OPEN fetches ahead, which only saves round trips to
 /// the server; it is off for LONG and LOB columns and does nothing for array fetches. No page of
 /// the guides 8.1.5 to 26 says that it changes when an error of a row is reported, so it does
-/// nothing here. `Err` is why `value` is not taken: every guide allows 0 to 9999, from 11.1 on the
-/// section on scrollable cursors also up to 65535 (Programmer's Guide 11.1, 5-16), its page of
-/// PREFETCH still only up to 9999 (11.1, 14-30).
-pub fn prefetch(value: &str) -> Result<(), String> {
+/// nothing here. `Err` is why `value` is not taken, `release` as [`OracleOptions::release`]
+/// (`u16::MAX` if not known yet). The page of the option gives no range in any guide (8.1.5, 14-36;
+/// 10.2, 14-26; 11.1, 14-29; 26, 14.8.50):
+/// - before 8.1 it is not there: it came with 8.1.3 (Programmer's Guide 9.2, xli; 8.1.5, A-2), and
+///   8.0.5 does not have it ([`option_release`]);
+/// - 8.1.5 to 10.2 have one section on it in chapter 5, "from 0 (no pre-fetching) to 9999" (8.1.5,
+///   5-20; 10.2, 5-13);
+/// - from 11.1 on that section is still there (11.1, 5-13; 26, 5.5.9), and a second one under
+///   Scrollable Cursors says "from 0 (no pre-fetching) to 65535" (11.1, 5-16; 26, 5.6.3), so 10000
+///   to 65535 are refused as the two disagree.
+pub fn prefetch(value: &str, release: u16) -> Result<(), String> {
     match value.parse::<u32>() {
         Ok(0..=9999) if value.bytes().all(|b| b.is_ascii_digit()) => Ok(()),
-        Ok(10000..=65535) if value.bytes().all(|b| b.is_ascii_digit()) => Err(format!(
-            "PREFETCH={value} is beyond the 9999 of the page of PREFETCH (Programmer's Guide 11.1, 14-30) and within the 65535 of its section on scrollable cursors (11.1, 5-16), which disagree"
+        Ok(10000..=65535) if value.bytes().all(|b| b.is_ascii_digit()) && release >= 1101 => Err(format!(
+            "PREFETCH={value} is beyond the 9999 of the section \"The PREFETCH Precompiler Option\" (Programmer's Guide 11.1, 5-13; 26, 5.5.9) and within the 65535 of the section on PREFETCH under Scrollable Cursors (11.1, 5-16; 26, 5.6.3), which disagree; the page of the option gives no range (26, 14.8.50)"
         )),
-        _ => Err(format!("PREFETCH={value} is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13, 14-26)")),
+        _ => Err(format!("PREFETCH={value} is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)")),
     }
 }
 
@@ -177,6 +190,10 @@ pub struct InputLines {
 }
 
 fn ascii_only() -> bool {
+    true
+}
+
+fn yes() -> bool {
     true
 }
 
@@ -389,8 +406,230 @@ pub fn not_inline(name: &str) -> Option<&'static str> {
         "FORMAT" => "10.2, 14-16; 26, GUID-B054DAC4",
         "IRECLEN" => "10.2, 14-19; 26, GUID-251BA944",
         "ORECLEN" => "10.2, 14-24; 26, GUID-0CB1B401",
+        // "Cannot be entered inline" (CHARSET_PICX, CHARSET_PICN, DATE_FORMAT: "but not inline", "Can
+        // only be entered on the command line or in a configuration file") on the pages of 26, 14.8.
+        "ASACC" => "26, 14.8.1; 10.2, 14-9",
+        "AUTO_CONNECT" => "26, 14.8.3; 10.2, 14-10",
+        "CHARSET_PICX" => "26, 14.8.4; 10.2, 14-10",
+        "CHARSET_PICN" => "26, 14.8.5; 10.2, 14-11",
+        "DATE_FORMAT" => "26, 14.8.9; 10.2, 14-12",
+        "HOST" => "26, 14.8.21; 11.1, 14-18",
+        "INAME" => "26, 14.8.23; 11.1, 14-19",
+        "LNAME" => "26, 14.8.27; 10.2, 14-19",
+        "LRECLEN" => "26, 14.8.28",
+        "NLS_LOCAL" => "26, 14.8.35; 10.2, 14-23",
+        "ONAME" => "26, 14.8.36; 11.1, 14-25",
+        "PAGELEN" => "26, 14.8.41; 11.1, 14-28",
+        "USERID" => "26, 14.8.58; 10.2, 14-30",
+        // A "command-line option" (11.2, E-18), without the asterisk of Table 14-2 (26).
+        "CWH_SQL99" => "11.2, E-18, Table 14-2; 26, Table 14-2",
         _ => return None,
     })
+}
+
+/// The names of the options in the tables of options of the Programmer's Guides 8.0.5 to 26 (Table 14-2
+/// of each), with FILE_ID, IMPLICIT_SVPT, MAX_ROW_INSERT, OUTLINE, OUTLNPREFIX, RUNOUTLINE and
+/// STMT_CACHE, which only have their pages (26, 14.8), and COMP5 (see [`COMP5_REFUSED`]).
+pub const OPTIONS: [&str; 63] = [
+    "ASACC", "ASSUME_SQLCODE", "AUTO_CONNECT", "CHARSET_PICN", "CHARSET_PICX", "CLOSE_ON_COMMIT", "COMMON_PARSER", "COMP5", "CONFIG",
+    "CWH_SQL99", "DATE_FORMAT", "DB2_ARRAY", "DBMS", "DECLARE_SECTION", "DEFINE", "DYNAMIC", "END_OF_FETCH", "ERRORS", "FILE_ID",
+    "FIPS", "FORMAT", "HOLD_CURSOR", "HOST", "IMPLICIT_SVPT", "INAME", "INCLUDE", "IRECLEN", "LITDELIM", "LNAME", "LRECLEN", "LTYPE",
+    "MAX_ROW_INSERT", "MAXLITERAL", "MAXOPENCURSORS", "MEMFORPREFETCH", "MODE", "NESTED", "NLS_LOCAL", "ONAME", "ORACA", "ORECLEN",
+    "OUTLINE", "OUTLNPREFIX", "PAGELEN", "PICN_ENDIAN", "PICX", "PLAN_BASELINE", "PLAN_ENABLED", "PLAN_FIXED", "PLAN_PREFIX",
+    "PLAN_RUN", "PREFETCH", "RELEASE_CURSOR", "RUNOUTLINE", "SELECT_ERROR", "SQLCHECK", "STMT_CACHE", "THREADS", "TYPE_CODE",
+    "UNSAFE_NULL", "USERID", "VARCHAR", "XREF",
+];
+
+/// Why `name` is no option of [`OPTIONS`]. Pro*COBOL takes an abbreviation of a name "unless the
+/// abbreviation is ambiguous" (26, 14.3; 10.2, 14-3), which Cobaltite does not resolve yet, so one is
+/// refused with the name it stands for.
+pub fn unknown_option(name: &str) -> String {
+    let name = name.trim().to_uppercase();
+    let longer: Vec<&str> = OPTIONS.iter().copied().filter(|o| !name.is_empty() && o.starts_with(name.as_str())).collect();
+    match longer.as_slice() {
+        [one] => format!("not supported: the option {name} of Pro*COBOL, an abbreviation of {one}, which Pro*COBOL allows (Programmer's Guide 26, 14.3; 10.2, 14-3) and Cobaltite does not resolve yet: write {one}"),
+        [] => format!("not supported: the option {name} of Pro*COBOL, which is in none of the tables of options of the Programmer's Guides 8.0.5 to 26 (26, 14.7, Table 14-2; 10.2, Table 14-2); options of a platform are in manuals of the platform (26, 14.7, the note before Table 14-2), which do not describe it"),
+        many => format!("the option {name} of Pro*COBOL is an ambiguous abbreviation of {}, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)", many.join(", ")),
+    }
+}
+
+/// The release from which an option of [`OPTIONS`] is in Pro*COBOL, and the page of that release,
+/// if not in all the guides 8.0.5 to 26 (their tables of options; COMMON_PARSER and MEMFORPREFETCH have
+/// their own checks).
+pub fn option_release(name: &str) -> Option<(u16, &'static str)> {
+    Some(match name {
+        "PREFETCH" => (801, "Programmer's Guide 9.2, xli, \"Release 8.1.3 New Features\"; 8.1.5, A-2"),
+        "CHARSET_PICX" => (1002, "Programmer's Guide 10.2, 14-10"),
+        "CHARSET_PICN" => (1002, "Programmer's Guide 10.2, 14-11"),
+        "DB2_ARRAY" => (1101, "Programmer's Guide 11.1, 14-13"),
+        "FILE_ID" => (1101, "Programmer's Guide 11.1, 14-18"),
+        "IMPLICIT_SVPT" => (1101, "Programmer's Guide 11.1, 14-19"),
+        "MAX_ROW_INSERT" => (1101, "Programmer's Guide 11.1, 14-22"),
+        "OUTLINE" => (1101, "Programmer's Guide 11.1, 14-26"),
+        "OUTLNPREFIX" => (1101, "Programmer's Guide 11.1, 14-27"),
+        "PICN_ENDIAN" => (1101, "Programmer's Guide 11.1, 14-28"),
+        "RUNOUTLINE" => (1101, "Programmer's Guide 11.1, 14-30"),
+        "STMT_CACHE" => (1101, "Programmer's Guide 11.1, 14-34"),
+        "CWH_SQL99" => (1102, "Programmer's Guide 11.2, What's New xxvii, Table 14-2"),
+        "PLAN_BASELINE" | "PLAN_PREFIX" | "PLAN_RUN" | "PLAN_FIXED" | "PLAN_ENABLED" => (1201, "Programmer's Guide 12.1, 14-31, 14-32"),
+        _ => return None,
+    })
+}
+
+/// `name=value` as a message shows it: without the password of USERID.
+pub fn shown(name: &str, value: &str) -> String {
+    match name.eq_ignore_ascii_case("USERID") {
+        true => "USERID=...".to_string(),
+        false => format!("{name}={value}"),
+    }
+}
+
+/// The options which change nothing that a program does with the value given, or which Cobaltite
+/// refuses, each with its reason and page (Programmer's Guide 26, 14.8; the release of each, see
+/// [`option_release`]). `name` and `value` in upper case. `None` for an option which is not one of
+/// them. `Ok` does nothing:
+/// - for the listing, the output files and the generated code: ASACC, LNAME, ONAME, LRECLEN up to
+///   132, PAGELEN, LITDELIM ("Regardless of which delimiters are used in the Pro*COBOL source file",
+///   26, 14.8.26), FILE_ID (SQLCTX of the generated file);
+/// - for checks at precompile time: FIPS ("warning (not error) messages", 14.8.18), USERID (with
+///   SQLCHECK=SEMANTICS, 14.8.58), OUTLINE, OUTLNPREFIX and the PLAN_ options, which write files of
+///   SQL ([`outline_options`] checks how they go together);
+/// - for speed: STMT_CACHE (14.8.55); IMPLICIT_SVPT, which only acts on buffered inserts, which
+///   MAX_ROW_INSERT other than 0 asks for and which are refused;
+/// - the defaults of AUTO_CONNECT, CHARSET_PICX, CHARSET_PICN, DATE_FORMAT, DB2_ARRAY, HOST,
+///   MAX_ROW_INSERT, NLS_LOCAL and PICN_ENDIAN, which are what Cobaltite does.
+///
+/// `Err` is the reason: with "not supported:" where the value is one of the manual, without it where
+/// the manual does not allow the value.
+pub fn other_option(name: &str, value: &str) -> Option<Result<(), String>> {
+    let yes_no = |page: &str| match value {
+        "YES" | "NO" => Ok(()),
+        v => Err(format!("{name}={v} is neither YES nor NO ({page})")),
+    };
+    let named = |page: &str| match value.is_empty() {
+        true => Err(format!("{name} needs a name ({page})")),
+        false => Ok(()),
+    };
+    let up_to = |max: u32, page: &str| match value.parse::<u32>() {
+        Ok(n) if n <= max && value.bytes().all(|b| b.is_ascii_digit()) => Ok(n),
+        _ => Err(format!("{name}={value} is not a number from 0 to {max} ({page})")),
+    };
+    let not_done = |default: &str, what: &str, page: &str| match value == default {
+        true => Ok(()),
+        false => Err(format!("not supported: the option {name}={value} of Pro*COBOL, as {what} ({page}); only the default {name}={default} is taken")),
+    };
+    Some(match name {
+        "ASACC" => yes_no("26, 14.8.1"),
+        "FIPS" => yes_no("26, 14.8.18"),
+        "IMPLICIT_SVPT" => yes_no("26, 14.8.22"),
+        "PLAN_FIXED" => yes_no("26, 14.8.47"),
+        "PLAN_ENABLED" => yes_no("26, 14.8.48"),
+        "LNAME" => named("26, 14.8.27"),
+        "ONAME" => named("26, 14.8.36"),
+        "USERID" => match value.is_empty() {
+            true => Err("USERID needs username/password (26, 14.8.58)".to_string()),
+            false => Ok(()),
+        },
+        "OUTLINE" => named("26, 14.8.39"),
+        "OUTLNPREFIX" => named("26, 14.8.40"),
+        "PLAN_BASELINE" => named("26, 14.8.44"),
+        "PLAN_PREFIX" => named("26, 14.8.45"),
+        "RUNOUTLINE" => yes_no("26, 14.8.52"),
+        "PLAN_RUN" => yes_no("26, 14.8.46"),
+        "FILE_ID" => up_to(65535, "26, 14.8.17").map(|_| ()),
+        "STMT_CACHE" => up_to(65535, "26, 14.8.55").map(|_| ()),
+        "LITDELIM" => match value {
+            "APOST" | "QUOTE" => Ok(()),
+            v => Err(format!("LITDELIM={v} is neither APOST nor QUOTE (26, 14.8.26)")),
+        },
+        "PAGELEN" => match value.parse::<u32>() {
+            Ok(n) if n > 0 && value.bytes().all(|b| b.is_ascii_digit()) => Ok(()),
+            _ => Err(format!("PAGELEN={value} is not a positive whole number (26, 14.8.41)")),
+        },
+        // "If you specify a value below the range, 80 is used instead. If you specify a value above the
+        // range, an error occurs."
+        "LRECLEN" => match value.parse::<u32>() {
+            Ok(n) if n > 132 && value.bytes().all(|b| b.is_ascii_digit()) => Err(format!("LRECLEN={n} is above 132: \"If you specify a value above the range, an error occurs\" (26, 14.8.28)")),
+            Ok(_) if value.bytes().all(|b| b.is_ascii_digit()) => Ok(()),
+            _ => Err(format!("LRECLEN={value} is not a whole number (26, 14.8.28)")),
+        },
+        "MAX_ROW_INSERT" => match up_to(1000, "26, 14.8.30") {
+            Ok(0) => Ok(()),
+            Ok(_) => Err(format!("not supported: the option MAX_ROW_INSERT={value} of Pro*COBOL, as it buffers that many rows before it executes an INSERT (26, 14.8.30; 11.1, 14-22), which moves where an error of a row is told, and Cobaltite does not buffer them; only MAX_ROW_INSERT=0, the default, is taken")),
+            Err(e) => Err(e),
+        },
+        "AUTO_CONNECT" => match value {
+            "YES" => not_done("NO", "the program then logs on as OS_AUTHENT_PREFIX (OPS$) and the user's name of the system at its first executable SQL statement, which Cobaltite does not do", "26, 14.8.3; 10.2, 14-10"),
+            _ => yes_no("26, 14.8.3"),
+        },
+        "CHARSET_PICX" => match value {
+            "NCHAR_CHARSET" => not_done("DB_CHARSET", "the buffers of PIC X are then converted by the national character set of the server, which Cobaltite does not do", "26, 14.8.4; 10.2, 14-10"),
+            "DB_CHARSET" => Ok(()),
+            v => Err(format!("CHARSET_PICX={v} is neither NCHAR_CHARSET nor DB_CHARSET (26, 14.8.4)")),
+        },
+        "CHARSET_PICN" => match value {
+            "DB_CHARSET" => not_done("NCHAR_CHARSET", "the buffers of PIC N are then converted by the database character set of the server, which Cobaltite does not do", "26, 14.8.5; 10.2, 14-11"),
+            "NCHAR_CHARSET" => Ok(()),
+            v => Err(format!("CHARSET_PICN={v} is neither NCHAR_CHARSET nor DB_CHARSET (26, 14.8.5)")),
+        },
+        // ISO, USA, EUR, JIS (Table 14-3) or a format model in apostrophes.
+        "DATE_FORMAT" => not_done("LOCAL", "dates are then returned in the format of Table 14-3 or of the model given, which Cobaltite does not do", "26, 14.8.9, Table 14-3; 10.2, 14-12"),
+        "DB2_ARRAY" => match value {
+            "YES" => not_done("NO", "it turns on the array syntax of DB2 in INSERT and SELECT, which Cobaltite does not read", "26, 14.8.10; 11.1, 14-13"),
+            _ => yes_no("26, 14.8.10"),
+        },
+        "HOST" => match value {
+            "COBOL" => Ok(()),
+            "COB74" => not_done("COBOL", "it is the COBOL of 1974, and no page tells what it changes", "26, 14.8.21; 11.1, 14-18"),
+            _ => not_done("COBOL", "it is neither COBOL nor COB74, and \"Other values might be available on your platform\" points to manuals of a platform, which do not describe it", "26, 14.8.21"),
+        },
+        "NLS_LOCAL" => match value {
+            "YES" => not_done("NO", "the runtime library then pads and strips the blanks of multibyte host variables itself, which Cobaltite does not do", "26, 14.8.35; 10.2, 14-23"),
+            _ => yes_no("26, 14.8.35"),
+        },
+        "PICN_ENDIAN" => match value {
+            "BIG" => Ok(()),
+            "OS" => not_done("BIG", "PIC N is then bound as UCS2 in the byte order of the machine, and here PIC N is AL16UTF16", "26, 14.8.42; 11.1, 14-28"),
+            v => Err(format!("PICN_ENDIAN={v} is neither BIG nor OS (26, 14.8.42)")),
+        },
+        "INAME" => Err("not supported: the option INAME of Pro*COBOL, the input file (26, 14.8.23; 11.1, 14-19): the source which Pro*COBOL reads is the one given to Cobaltite, so give that file to the command instead".to_string()),
+        "INCLUDE" => Err(format!("not supported: the option INCLUDE={value} of Pro*COBOL, the folders for EXEC SQL INCLUDE (26, 14.8.24; 11.1, 14-19), which Cobaltite does not take yet: give them as folders of copybooks (-I), which are searched in the same place, after the folder of the program and before the standard files")),
+        "CONFIG" => Err(format!("not supported: the option CONFIG={value} of Pro*COBOL, as Cobaltite does not read a configuration file of Pro*COBOL; CONFIG \"Can be entered only on the command line\" and \"You cannot nest configuration files\" (26, 14.8.8; 10.2, 14-4): give its options as --precompiler-option, or precompiler-options in a cobaltite.toml")),
+        _ => return None,
+    })
+}
+
+/// How OUTLINE, OUTLNPREFIX, RUNOUTLINE and the PLAN_ options go together and with SQLCHECK, `get`
+/// giving the value of an option which counts, in upper case.
+/// - OUTLINE other than NO, OUTLNPREFIX other than NONE (its default is written "no" too) and
+///   RUNOUTLINE=YES need SQLCHECK=SEMANTICS or FULL, else "error will be generated" (26, 14.8.39,
+///   14.8.40, 14.8.52); OUTLNPREFIX and RUNOUTLINE need OUTLINE too.
+/// - RUNOUTLINE=YES then executes the CREATE OUTLINE statements "at the end of a successful
+///   precompilation" (14.8.52), and PLAN_RUN=YES "Executes the generated SQL file" (14.8.46) of a plan
+///   baseline, which PLAN_BASELINE other than NO asks for with SQLCHECK=FULL (else the options "are
+///   ignored and a warning is thrown", 14.8.44): Cobaltite does not change the database so.
+pub fn outline_options(get: impl Fn(&str) -> Option<String>) -> Result<(), String> {
+    let full = matches!(get("SQLCHECK").as_deref(), Some("SEMANTICS" | "FULL"));
+    let outline = get("OUTLINE").filter(|v| v != "NO");
+    if let (Some(v), false) = (&outline, full) {
+        return Err(format!("OUTLINE={v} needs SQLCHECK=SEMANTICS or FULL: \"If sqlcheck=syntax/limited/none, then error will be generated\" (Programmer's Guide 26, 14.8.39)"));
+    }
+    if let Some(v) = get("OUTLNPREFIX").filter(|v| v != "NONE" && v != "NO") {
+        if !full || outline.is_none() {
+            return Err(format!("OUTLNPREFIX={v} needs SQLCHECK=SEMANTICS or FULL and OUTLINE: \"If sqlcheck=syntax/limited/none, and/or outline=false, then error will be generated\" (Programmer's Guide 26, 14.8.40)"));
+        }
+    }
+    if get("RUNOUTLINE").as_deref() == Some("YES") {
+        if !full || outline.is_none() {
+            return Err("RUNOUTLINE=YES needs SQLCHECK=SEMANTICS or FULL and OUTLINE: \"The outline option should be set to true or category_name when runoutline is used\", else \"error will be generated\" (Programmer's Guide 26, 14.8.52)".into());
+        }
+        return Err("not supported: the option RUNOUTLINE=YES of Pro*COBOL, as the precompiler then executes the CREATE OUTLINE statements which it generates in the database (Programmer's Guide 26, 14.8.52; 11.1, 14-30), which Cobaltite does not do".into());
+    }
+    let baseline = get("PLAN_BASELINE").is_some_and(|v| v != "NO");
+    if get("PLAN_RUN").as_deref() == Some("YES") && baseline && full {
+        return Err("not supported: the option PLAN_RUN=YES of Pro*COBOL with PLAN_BASELINE and SQLCHECK=FULL, as the precompiler then executes the SQL file of the plan baseline in the database (Programmer's Guide 26, 14.8.46, 14.8.44; 12.1, 14-31), which Cobaltite does not do".into());
+    }
+    Ok(())
 }
 
 /// The value which MODE gives a micro option, if it gives it one (Table 14-1).
@@ -423,21 +662,31 @@ impl OracleOptions {
     /// These options of [`OracleOptions::of`] for this release, which refuses those it does not have.
     pub fn for_release(self, levels: &[&[String]], release: u16) -> Result<OracleOptions, String> {
         for (name, value) in levels.iter().flat_map(|l| l.iter()).filter_map(|o| o.split_once('=')) {
-            if name.trim().eq_ignore_ascii_case("MEMFORPREFETCH") {
+            let name = name.trim().to_uppercase();
+            if name == "MEMFORPREFETCH" {
                 memforprefetch(value.trim(), release)?;
+            }
+            if name == "PREFETCH" {
+                prefetch(value.trim(), release)?;
+            }
+            if let Some((from, page)) = option_release(&name).filter(|(from, _)| release < *from) {
+                return Err(format!("{name} is only in Pro*COBOL from {}.{} on ({page}), and this is {}.{}", from / 100, from % 100, release / 100, release % 100));
             }
         }
         input_lines(levels, Some(release))?;
-        Ok(OracleOptions { release, ..self })
+        // Before 11.2 held cursors stay open at ROLLBACK, as CWH_SQL99=NO keeps them ("backward
+        // compatible behavior", 11.2, What's New xxvii).
+        Ok(OracleOptions { release, cwh_sql99: self.cwh_sql99 && release >= 1102, ..self })
     }
 
     /// The options at each level, `NAME=VALUE`, the lowest level first: those of the
-    /// configuration, then those of the command line. Of the others only those of
-    /// [`ONLY_HOW`] can be there, and they do nothing.
+    /// configuration, then those of the command line. Of the others, those of [`ONLY_HOW`] do
+    /// nothing, [`other_option`] tells for each of its own whether it does nothing or why it is
+    /// refused, and [`unknown_option`] why any other name is.
     pub fn of(levels: &[&[String]]) -> Result<OracleOptions, String> {
         // The last one of each name, with its level.
         let mut given: Vec<(String, String, usize)> = Vec::new();
-        const EXTRA: [&str; 8] = ["ASSUME_SQLCODE", "DBMS", "PICX", "SELECT_ERROR", "DEFINE", "COMMON_PARSER", "NESTED", "ORACA"];
+        const EXTRA: [&str; 9] = ["ASSUME_SQLCODE", "DBMS", "PICX", "SELECT_ERROR", "DEFINE", "COMMON_PARSER", "NESTED", "ORACA", "CWH_SQL99"];
         for (level, options) in levels.iter().enumerate() {
             for option in options.iter() {
                 let Some((name, value)) = option.split_once('=') else {
@@ -445,7 +694,7 @@ impl OracleOptions {
                 };
                 let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
                 if name == "PREFETCH" {
-                    prefetch(&value)?;
+                    prefetch(&value, u16::MAX)?;
                     continue;
                 }
                 // The release is not known yet: see [`OracleOptions::for_release`].
@@ -453,7 +702,13 @@ impl OracleOptions {
                     memforprefetch(&value, u16::MAX)?;
                     continue;
                 }
-                if ONLY_HOW.contains(&name.as_str()) {
+                // They do nothing, but SQLCHECK and the outline options go together, see
+                // [`outline_options`].
+                let other = other_option(&name, &value);
+                if ONLY_HOW.contains(&name.as_str()) || other.is_some() {
+                    other.unwrap_or(Ok(()))?;
+                    given.retain(|(n, _, _)| *n != name);
+                    given.push((name, value, level));
                     continue;
                 }
                 // How the lines are read, see [`input_lines`].
@@ -468,7 +723,7 @@ impl OracleOptions {
                     continue;
                 }
                 if name != "MODE" && name != "THREADS" && !MICRO.contains(&name.as_str()) && !EXTRA.contains(&name.as_str()) {
-                    return Err(format!("not supported: the option {name}={value} of Pro*COBOL"));
+                    return Err(unknown_option(&name));
                 }
                 given.retain(|(n, _, _)| *n != name);
                 given.push((name, value, level));
@@ -542,6 +797,7 @@ impl OracleOptions {
             nested: plain_yes_no("NESTED", true)?,
             threads: yes_no("THREADS")?,
             oraca: plain_yes_no("ORACA", false)?,
+            cwh_sql99: plain_yes_no("CWH_SQL99", true)?,
             release: 2600,
         };
         if out.unsafe_null && mode != Mode::Oracle {
@@ -550,6 +806,7 @@ impl OracleOptions {
         if out.type_code_ansi && !out.dynamic_ansi {
             return Err("TYPE_CODE=ANSI is allowed only with DYNAMIC=ANSI (10-9)".into());
         }
+        outline_options(plain)?;
         input_lines(levels, None)?;
         Ok(out)
     }
@@ -808,5 +1065,194 @@ mod tests {
         assert!(check(ansi, sjis, &format!("{:<60}'\u{3231}\u{2160}'", "           EXEC SQL SELECT A FROM T WHERE B ="), true, false).is_empty());
         // Spaces of ASCII after text which moved change nothing: UTF-8 before 11.1, padded to column 80.
         assert!(check(old, None, &format!("{:<74}", literal(60)), true, false).is_empty());
+    }
+
+    fn released(options: &[&str], release: u16) -> Result<OracleOptions, String> {
+        let options: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        OracleOptions::of(&[&options]).and_then(|o| o.for_release(&[&options], release))
+    }
+
+    /// Options for the listing and the output files, which do nothing here (Pro*COBOL Developer's
+    /// Guide 26, G44201-03): ASACC (14.8.1), LNAME (14.8.27), LRECLEN from 80 to 132, below 80 taken as
+    /// 80, above "an error occurs" (14.8.28), ONAME (14.8.36), PAGELEN (14.8.41).
+    #[test]
+    fn listing_and_output_options_do_nothing() {
+        let plain = of(&[], &[]).unwrap();
+        for given in ["ASACC=YES", "ASACC=NO", "LNAME=prog.lis", "ONAME=prog.cob", "LRECLEN=132", "LRECLEN=80", "LRECLEN=40", "PAGELEN=66", "pagelen=1"] {
+            assert_eq!(of(&[given], &[]), Ok(plain), "{given}");
+        }
+        assert_eq!(of(&["ASACC=MAYBE"], &[]), Err("ASACC=MAYBE is neither YES nor NO (26, 14.8.1)".into()));
+        assert_eq!(of(&["LRECLEN=133"], &[]), Err("LRECLEN=133 is above 132: \"If you specify a value above the range, an error occurs\" (26, 14.8.28)".into()));
+        assert!(of(&["LRECLEN=X"], &[]).unwrap_err().contains("is not a whole number (26, 14.8.28)"));
+        assert!(of(&["PAGELEN=0"], &[]).unwrap_err().contains("PAGELEN=0 is not a positive whole number (26, 14.8.41)"));
+        assert_eq!(of(&["LNAME="], &[]), Err("LNAME needs a name (26, 14.8.27)".into()));
+        assert_eq!(of(&["ONAME="], &[]), Err("ONAME needs a name (26, 14.8.36)".into()));
+    }
+
+    /// Options which only check at precompile time or touch speed or the generated code: FILE_ID 0 to
+    /// 65535 (26, 14.8.17), FIPS, whose flagger "issues warning (not error) messages" (14.8.18),
+    /// LITDELIM, "Regardless of which delimiters are used in the Pro*COBOL source file" (14.8.26),
+    /// STMT_CACHE 0 to 65535 (14.8.55), USERID (14.8.58), and IMPLICIT_SVPT, which only acts on a
+    /// buffered insert (14.8.22).
+    #[test]
+    fn options_which_only_check_or_speed() {
+        let plain = of(&[], &[]).unwrap();
+        for given in ["FILE_ID=0", "FILE_ID=65535", "FIPS=YES", "FIPS=NO", "LITDELIM=APOST", "LITDELIM=QUOTE", "STMT_CACHE=0", "STMT_CACHE=65535", "USERID=scott/tiger@db", "IMPLICIT_SVPT=YES", "IMPLICIT_SVPT=NO"] {
+            assert_eq!(of(&[], &[given]), Ok(plain), "{given}");
+        }
+        assert_eq!(of(&["FILE_ID=65536"], &[]), Err("FILE_ID=65536 is not a number from 0 to 65535 (26, 14.8.17)".into()));
+        assert_eq!(of(&["STMT_CACHE=-1"], &[]), Err("STMT_CACHE=-1 is not a number from 0 to 65535 (26, 14.8.55)".into()));
+        assert_eq!(of(&["LITDELIM=BOTH"], &[]), Err("LITDELIM=BOTH is neither APOST nor QUOTE (26, 14.8.26)".into()));
+        assert_eq!(of(&["FIPS=1"], &[]), Err("FIPS=1 is neither YES nor NO (26, 14.8.18)".into()));
+        // The password of USERID is not shown.
+        assert_eq!(of(&["USERID="], &[]), Err("USERID needs username/password (26, 14.8.58)".into()));
+        assert_eq!(shown("USERID", "SCOTT/TIGER"), "USERID=...");
+        assert_eq!(shown("FIPS", "YES"), "FIPS=YES");
+    }
+
+    /// The default value is what Cobaltite does, any other is refused with its reason and page
+    /// (26, 14.8.3, 14.8.4, 14.8.5, 14.8.9, Table 14-3, 14.8.10, 14.8.21, 14.8.30, 14.8.35, 14.8.42).
+    #[test]
+    fn default_values_accepted_others_refused() {
+        let plain = of(&[], &[]).unwrap();
+        for given in ["AUTO_CONNECT=NO", "CHARSET_PICX=DB_CHARSET", "CHARSET_PICN=NCHAR_CHARSET", "DATE_FORMAT=LOCAL", "DB2_ARRAY=NO", "HOST=COBOL", "MAX_ROW_INSERT=0", "NLS_LOCAL=NO", "PICN_ENDIAN=BIG"] {
+            assert_eq!(of(&[given], &[]), Ok(plain), "{given}");
+        }
+        for (given, page) in [
+            ("AUTO_CONNECT=YES", "26, 14.8.3; 10.2, 14-10"),
+            ("CHARSET_PICX=NCHAR_CHARSET", "26, 14.8.4; 10.2, 14-10"),
+            ("CHARSET_PICN=DB_CHARSET", "26, 14.8.5; 10.2, 14-11"),
+            ("DATE_FORMAT=ISO", "26, 14.8.9, Table 14-3; 10.2, 14-12"),
+            ("DATE_FORMAT=JIS", "26, 14.8.9, Table 14-3"),
+            ("DATE_FORMAT='MONTH DD, YYYY'", "26, 14.8.9, Table 14-3"),
+            ("DB2_ARRAY=YES", "26, 14.8.10; 11.1, 14-13"),
+            ("HOST=COB74", "26, 14.8.21; 11.1, 14-18"),
+            ("HOST=PLI", "26, 14.8.21"),
+            ("MAX_ROW_INSERT=1000", "26, 14.8.30; 11.1, 14-22"),
+            ("NLS_LOCAL=YES", "26, 14.8.35; 10.2, 14-23"),
+            ("PICN_ENDIAN=OS", "26, 14.8.42; 11.1, 14-28"),
+        ] {
+            let why = of(&[], &[given]).unwrap_err();
+            assert!(why.starts_with(&format!("not supported: the option {}", given.to_uppercase())) && why.contains(page), "{given}: {why}");
+        }
+        assert_eq!(of(&["MAX_ROW_INSERT=1001"], &[]), Err("MAX_ROW_INSERT=1001 is not a number from 0 to 1000 (26, 14.8.30)".into()));
+        assert_eq!(of(&["AUTO_CONNECT=1"], &[]), Err("AUTO_CONNECT=1 is neither YES nor NO (26, 14.8.3)".into()));
+        assert!(of(&["CHARSET_PICX=UTF8"], &[]).unwrap_err().contains("is neither NCHAR_CHARSET nor DB_CHARSET (26, 14.8.4)"));
+        // INAME, INCLUDE and CONFIG, each with what to do instead (26, 14.8.23, 14.8.24, 14.8.8).
+        assert!(of(&["INAME=prog.pco"], &[]).unwrap_err().contains("(26, 14.8.23; 11.1, 14-19): the source which Pro*COBOL reads is the one given to Cobaltite"));
+        assert!(of(&["INCLUDE=/u/inc"], &[]).unwrap_err().contains("(26, 14.8.24; 11.1, 14-19), which Cobaltite does not take yet: give them as folders of copybooks (-I)"));
+        assert!(of(&["CONFIG=my.cfg"], &[]).unwrap_err().contains("\"You cannot nest configuration files\" (26, 14.8.8; 10.2, 14-4)"));
+    }
+
+    /// OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (26, 14.8.39, 14.8.40,
+    /// 14.8.52); RUNOUTLINE=YES and PLAN_RUN=YES with a plan baseline execute statements in the
+    /// database at precompile time (14.8.52, 14.8.46, 14.8.44), which is refused; the PLAN_ options
+    /// without SQLCHECK=FULL "are ignored and a warning is thrown" (14.8.44).
+    #[test]
+    fn outline_and_plan_options() {
+        let plain = of(&[], &[]).unwrap();
+        for given in [&["OUTLINE=NO", "OUTLNPREFIX=NONE", "RUNOUTLINE=NO", "PLAN_RUN=NO"][..], &["SQLCHECK=SEMANTICS", "OUTLINE=YES"][..], &["SQLCHECK=FULL", "OUTLINE=CAT1", "OUTLNPREFIX=P1"][..],
+            &["PLAN_BASELINE=MOD1", "PLAN_RUN=YES", "PLAN_PREFIX=P", "PLAN_FIXED=NO", "PLAN_ENABLED=NO"][..], &["SQLCHECK=FULL", "PLAN_BASELINE=MOD1", "PLAN_RUN=NO"][..], &["SQLCHECK=FULL", "PLAN_RUN=YES"][..]] {
+            assert_eq!(of(given, &[]), Ok(plain), "{given:?}");
+        }
+        assert!(of(&["OUTLINE=YES"], &[]).unwrap_err().contains("OUTLINE=YES needs SQLCHECK=SEMANTICS or FULL: \"If sqlcheck=syntax/limited/none, then error will be generated\" (Programmer's Guide 26, 14.8.39)"));
+        // The level of SQLCHECK which counts is the last one.
+        assert!(of(&["SQLCHECK=SEMANTICS", "OUTLINE=YES"], &["SQLCHECK=SYNTAX"]).is_err());
+        assert!(of(&["SQLCHECK=SEMANTICS", "OUTLNPREFIX=P"], &[]).unwrap_err().contains("(Programmer's Guide 26, 14.8.40)"));
+        assert!(of(&["SQLCHECK=SEMANTICS", "RUNOUTLINE=YES"], &[]).unwrap_err().contains("RUNOUTLINE=YES needs SQLCHECK=SEMANTICS or FULL and OUTLINE"));
+        assert!(of(&["SQLCHECK=SEMANTICS", "OUTLINE=YES", "RUNOUTLINE=YES"], &[]).unwrap_err().starts_with("not supported: the option RUNOUTLINE=YES of Pro*COBOL, as the precompiler then executes the CREATE OUTLINE statements"));
+        assert!(of(&["SQLCHECK=FULL", "PLAN_BASELINE=YES", "PLAN_RUN=YES"], &[]).unwrap_err().contains("(Programmer's Guide 26, 14.8.46, 14.8.44; 12.1, 14-31)"));
+        assert!(of(&["PLAN_FIXED=1"], &[]).unwrap_err().contains("PLAN_FIXED=1 is neither YES nor NO (26, 14.8.47)"));
+    }
+
+    /// The options which a release does not have are refused for it: CHARSET_PICX and CHARSET_PICN
+    /// from 10.2 (10.2, 14-10, 14-11), DB2_ARRAY, FILE_ID, IMPLICIT_SVPT, MAX_ROW_INSERT, OUTLINE,
+    /// OUTLNPREFIX, PICN_ENDIAN, RUNOUTLINE, STMT_CACHE from 11.1 (11.1, 14-13 to 14-34), CWH_SQL99 from
+    /// 11.2 (11.2, What's New xxvii), the PLAN_ options from 12.1 (12.1, 14-31, 14-32), PREFETCH from
+    /// 8.1 (9.2, xli; 8.1.5, A-2).
+    #[test]
+    fn options_by_release() {
+        for (given, from, before) in [
+            ("CHARSET_PICX=DB_CHARSET", 1002, 1001),
+            ("CHARSET_PICN=NCHAR_CHARSET", 1002, 1001),
+            ("DB2_ARRAY=NO", 1101, 1002),
+            ("FILE_ID=1", 1101, 1002),
+            ("IMPLICIT_SVPT=NO", 1101, 1002),
+            ("MAX_ROW_INSERT=0", 1101, 1002),
+            ("OUTLINE=NO", 1101, 1002),
+            ("OUTLNPREFIX=NONE", 1101, 1002),
+            ("PICN_ENDIAN=BIG", 1101, 1002),
+            ("RUNOUTLINE=NO", 1101, 1002),
+            ("STMT_CACHE=10", 1101, 1002),
+            ("CWH_SQL99=YES", 1102, 1101),
+            ("PLAN_FIXED=YES", 1201, 1102),
+            ("PREFETCH=1", 801, 800),
+        ] {
+            assert!(released(&[given], from).is_ok(), "{given}");
+            assert!(released(&[given], 2600).is_ok(), "{given}");
+            let why = released(&[given], before).unwrap_err();
+            let name = given.split('=').next().unwrap();
+            assert!(why.starts_with(&format!("{name} is only in Pro*COBOL from {}.{} on (Programmer's Guide", from / 100, from % 100)) && why.ends_with(&format!("this is {}.{}", before / 100, before % 100)), "{why}");
+        }
+        // Those of all guides have no release of their own.
+        assert!(released(&["ASACC=YES", "FIPS=YES", "LITDELIM=APOST", "HOST=COBOL"], 800).is_ok());
+        assert!(released(&["PLAN_FIXED=YES"], 1102).unwrap_err().contains("(Programmer's Guide 12.1, 14-31, 14-32)"));
+    }
+
+    /// PREFETCH by release: none before 8.1 (above); 0 to 9999 in 8.1.5 to 10.2, its one section in
+    /// chapter 5 (10.2, 5-13); from 11.1 on that section and the one under Scrollable Cursors disagree,
+    /// 9999 and 65535 (11.1, 5-13, 5-16; 26, 5.5.9, 5.6.3), and the page of the option gives no range
+    /// (26, 14.8.50).
+    #[test]
+    fn prefetch_ranges_by_release() {
+        for release in [801, 1002, 1101, 2600] {
+            assert!(released(&["PREFETCH=9999"], release).is_ok(), "{release}");
+            assert!(released(&["PREFETCH=65536"], release).unwrap_err().contains("PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)"));
+        }
+        for value in ["10000", "65535"] {
+            assert_eq!(prefetch(value, 1002), Err(format!("PREFETCH={value} is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)")));
+            for release in [1101, 2600] {
+                let why = prefetch(value, release).unwrap_err();
+                assert!(why.contains("(Programmer's Guide 11.1, 5-13; 26, 5.5.9)") && why.contains("(11.1, 5-16; 26, 5.6.3), which disagree") && why.contains("(26, 14.8.50)"), "{why}");
+            }
+        }
+        assert!(released(&["PREFETCH=10000"], 1002).is_err());
+    }
+
+    /// CWH_SQL99 (Programmer's Guide 11.2, What's New xxvii, Table 14-2, E-18; 26, Table 14-2, E.14):
+    /// YES, the default from 11.2 on, closes held cursors at ROLLBACK; NO keeps them open, as all
+    /// releases before 11.2 do; refused before 11.2 (above) and for any other value; not inline, as a
+    /// "command-line option" (11.2, E-18) without the asterisk of Table 14-2.
+    #[test]
+    fn cwh_sql99_values() {
+        assert!(OracleOptions::default().cwh_sql99);
+        assert!(of(&[], &[]).unwrap().cwh_sql99);
+        assert!(!of(&["CWH_SQL99=NO"], &[]).unwrap().cwh_sql99);
+        assert!(of(&["CWH_SQL99=NO"], &["CWH_SQL99=YES"]).unwrap().cwh_sql99);
+        assert!(released(&[], 1102).unwrap().cwh_sql99);
+        assert!(!released(&[], 1101).unwrap().cwh_sql99);
+        assert!(!released(&["CWH_SQL99=NO"], 2600).unwrap().cwh_sql99);
+        assert_eq!(of(&["CWH_SQL99=MAYBE"], &[]), Err("CWH_SQL99=MAYBE is neither YES nor NO".into()));
+        assert_eq!(not_inline("CWH_SQL99"), Some("11.2, E-18, Table 14-2; 26, Table 14-2"));
+    }
+
+    /// Every name which is no option is refused with the tables it was looked up in (26, 14.7, Table
+    /// 14-2); an abbreviation, which Pro*COBOL takes "unless the abbreviation is ambiguous" (26, 14.3;
+    /// 10.2, 14-3), is refused with the name it stands for, an ambiguous one as Pro*COBOL refuses it.
+    #[test]
+    fn unknown_option_reason_names_its_page() {
+        let why = of(&["NOSUCH=1"], &[]).unwrap_err();
+        assert!(why.starts_with("not supported: the option NOSUCH of Pro*COBOL, which is in none of the tables of options of the Programmer's Guides 8.0.5 to 26 (26, 14.7, Table 14-2; 10.2, Table 14-2)"), "{why}");
+        assert!(of(&[], &["SELECT_ERR=NO"]).unwrap_err().contains("an abbreviation of SELECT_ERROR, which Pro*COBOL allows (Programmer's Guide 26, 14.3; 10.2, 14-3) and Cobaltite does not resolve yet: write SELECT_ERROR"));
+        assert_eq!(of(&["MAX=10"], &[]), Err("the option MAX of Pro*COBOL is an ambiguous abbreviation of MAX_ROW_INSERT, MAXLITERAL, MAXOPENCURSORS, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)".into()));
+        // Each name of the list is taken or refused by a rule of its own, never as unknown.
+        for name in OPTIONS {
+            for value in ["YES", "NO", "1", "X"] {
+                let given = format!("{name}={value}");
+                if let Err(why) = of(&[given.as_str()], &[]) {
+                    assert!(!why.contains("in none of the tables") && !why.contains("abbreviation"), "{name}={value}: {why}");
+                }
+            }
+        }
     }
 }
