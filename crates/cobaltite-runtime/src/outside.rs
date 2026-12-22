@@ -68,12 +68,17 @@ impl Changed {
     }
 
     /// For finding files: one which the program has set, whose bytes `decode` reads, in the encoding of the
-    /// source, or of this computer. Bytes which are no character of that encoding are an error, never U+FFFD,
-    /// as the path would be another one.
-    pub fn variable_with(&self, name: &str, decode: impl FnOnce(&[u8]) -> Result<String, String>) -> Result<Option<OsString>, String> {
+    /// source, or of this computer, which `here` takes. Bytes which are no character of that encoding are an error,
+    /// never U+FFFD, as the path would be another one.
+    pub fn variable_with(
+        &self,
+        name: &str,
+        decode: impl FnOnce(&[u8]) -> Result<String, String>,
+        here: impl FnOnce(OsString) -> OsString,
+    ) -> Result<Option<OsString>, String> {
         match self.variables.get(&key(name)) {
             Some(value) => decode(value).map(|v| Some(v.into())),
-            None => Ok(variable(name)),
+            None => Ok(variable(name).map(here)),
         }
     }
 

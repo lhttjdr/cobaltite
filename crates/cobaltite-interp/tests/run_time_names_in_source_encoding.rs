@@ -105,11 +105,24 @@ fn run_time_names_invoke_japanese_method_hrlhlhooxt07() {
     assert!(shown.starts_with("not supported: the name of the method in M: bytes X'81FD' at offset 0 are no character of Shift_JIS"), "{shown}");
 }
 
-/// A folder of its own for each test.
-fn folder(name: &str) -> std::path::PathBuf {
+/// The name which the file system has for these characters of a program in `encoding`: on UNIX the bytes of the
+/// program as they are, elsewhere the characters (user decision of 2026-12-23).
+#[cfg(unix)]
+fn on_disk(name: &str, encoding: &str) -> std::ffi::OsString {
+    use std::os::unix::ffi::OsStringExt;
+    std::ffi::OsString::from_vec(cobaltite_core::util::encode_with(name, Some(encoding)).unwrap())
+}
+
+#[cfg(not(unix))]
+fn on_disk(name: &str, _encoding: &str) -> std::ffi::OsString {
+    name.into()
+}
+
+/// A folder of its own for each test, with the folder 日本 in it as the file system names it for `encoding`.
+fn folder(name: &str, encoding: &str) -> std::path::PathBuf {
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("names-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(dir.join("日本")).unwrap();
+    std::fs::create_dir_all(dir.join(on_disk("日本", encoding))).unwrap();
     dir
 }
 
@@ -121,24 +134,47 @@ fn writer(select: &str, statements: &str) -> String {
     )
 }
 
-/// The Japanese name of a file in ASSIGN is the file with those characters; the path in an environment variable
-/// which the program sets, which the filename mapping of Micro Focus reads for an element of the name
-/// (BKFHFHNAMEU002), is read in the encoding of the source too.
+/// The Japanese name of a file in ASSIGN is the file of those characters, which on UNIX has the bytes of the program
+/// as its name (Shift_JIS ASSIGN "データ.txt" is the file X'8366815B835E2E747874'), and on Windows the characters.
+/// So is a path in an environment variable which the program sets, which the filename mapping of Micro Focus reads
+/// for an element of the name (BKFHFHNAMEU002); one which the environment of the run has is joined to the rest of
+/// the name as bytes.
 #[test]
 fn run_time_names_assign_japanese_file_names_bkfhfhnameu002() {
     for encoding in ENCODINGS {
-        let dir = folder(&encoding.replace('-', "_"));
-        let file = dir.join("日本").join("データ.txt");
-        let select = format!("\"{}\"", file.display());
+        let dir = folder(&encoding.replace('-', "_"), encoding);
+        let japan = dir.join(on_disk("日本", encoding));
+        // A literal with the whole path.
+        let select = format!("\"{}/日本/データ.txt\"", dir.display());
         assert_eq!(shown(&[&writer(&select, "")], encoding), "00\n", "{encoding}");
-        assert_eq!(std::fs::read(&file).unwrap(), b"abc", "{encoding}");
-        // dd_JPDIR names the folder 日本, as the program sets it.
+        assert_eq!(std::fs::read(japan.join(on_disk("データ.txt", encoding))).unwrap(), b"abc", "{encoding}");
+        // dd_JP... names the folder 日本, as the program sets it.
         let variable = format!("JP{}", encoding.replace(['-', '_'], ""));
-        let set = format!("    DISPLAY \"dd_{variable}\" UPON ENVIRONMENT-NAME\n    DISPLAY \"{}\" UPON ENVIRONMENT-VALUE", dir.join("日本").display());
+        let set = format!("    DISPLAY \"dd_{variable}\" UPON ENVIRONMENT-NAME\n    DISPLAY \"{}/日本\" UPON ENVIRONMENT-VALUE", dir.display());
         assert_eq!(shown(&[&writer(&format!("\"{variable}/帳票.txt\""), &set)], encoding), "00\n", "{encoding}");
-        assert_eq!(std::fs::read(dir.join("日本").join("帳票.txt")).unwrap(), b"abc", "{encoding}");
+        assert_eq!(std::fs::read(japan.join(on_disk("帳票.txt", encoding))).unwrap(), b"abc", "{encoding}");
+        // dd_JPREAL... names it in the environment of the run.
+        let real = format!("JPREAL{}", encoding.replace(['-', '_'], ""));
+        std::env::set_var(format!("dd_{real}"), &japan);
+        assert_eq!(shown(&[&writer(&format!("\"{real}/台帳.txt\""), "")], encoding), "00\n", "{encoding}");
+        assert_eq!(std::fs::read(japan.join(on_disk("台帳.txt", encoding))).unwrap(), b"abc", "{encoding}");
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+/// On UNIX the name is not made UTF-8: the file whose name is the characters in UTF-8 is not the one opened.
+#[cfg(unix)]
+#[test]
+fn run_time_names_assign_bytes_not_utf8_on_unix_bkfhfhnameu002() {
+    let dir = folder("unix", "Shift_JIS");
+    let select = format!("\"{}/データ.txt\"", dir.display());
+    assert_eq!(shown(&[&writer(&select, "")], "Shift_JIS"), "00\n");
+    assert!(!dir.join("データ.txt").exists());
+    let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert!(names.contains(&on_disk("データ.txt", "Shift_JIS")), "{names:?}");
+    use std::os::unix::ffi::OsStrExt;
+    assert_eq!(on_disk("データ.txt", "Shift_JIS").as_bytes(), b"\x83\x66\x81\x5B\x83\x5E.txt");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A value of an environment variable with bytes which are no character of the encoding is refused when OPEN

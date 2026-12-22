@@ -151,7 +151,8 @@ WS-RATE = 1.0825
 `cobaltite run` 在运行时也按源文件编码读取程序给出的名字，因此 `CALL "日本語"`，或 N 中存有 日本語 时的 `CALL N`，都能找到程序 日本語。
 
 - 适用于 CALL 和 CANCEL（程序或入口点）、INVOKE（方法）、ASSIGN 中文件的名字、环境变量的名字和值、"respondsTo"、"implements" 以及 Callback 和 SortedCollection 的方法所取的名字，以及 ENABLE 和 DISABLE 的 KEY。
-- 程序在环境变量中设置的路径（Micro Focus 的文件名映射会读取它，BKFHFHNAMEU002）同样变为该路径的字符，与 ASSIGN 中的名字相同。
+- 在 UNIX 上，文件名按程序的字节原样交给文件系统：Shift_JIS 的 `ASSIGN "データ.txt"` 打开名字为 X'8366815B835E2E747874' 的文件，而不是 UTF-8 的名字。在 Windows 上文件系统得到的是字符。字节仍会被检查：不是该编码字符的字节会被拒绝。
+- 程序在环境变量中设置的路径（Micro Focus 的文件名映射会读取它，BKFHFHNAMEU002）也一样。来自运行环境的路径与名字的其余部分按字节拼接。
 - 在语句执行任何操作之前拒绝：含有不是该编码字符的字节的名字，例如 Shift_JIS 中的 `CALL X"81FD"`：`not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。消息中会指出数据项（`the name of the program in N`），以及环境变量和文件。
 - 尚未支持：CD 区域中队列和终端的名字（通信模块仍按 UTF-8 传递）；原生代码和 `cobaltite java`。
 - 测试文件 `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
