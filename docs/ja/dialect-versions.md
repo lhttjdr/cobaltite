@@ -183,11 +183,14 @@ NetCOBOL について分かっていること：
 | 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
 | 17 | Visual COBOL と Enterprise Developer 2.2 Update 1 | | |
 
-23 と 24 に対するバージョンはありません。そのため `$SET LANGLEVEL"23"` と `"24"`（`MF`、`MFLEVEL` も同じ）は 22 の予約語になります：
+レベル 23 と 24 は 10.0 と 11.0 で、バージョンのない `MF` は既定のレベル `LANGLEVEL"24"` の 12.0 です：
 
-- 10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。
-- これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。したがってこれらのレベルは 22 と同じ語を予約します：語は増えておらず、9.0 から 11.0 のリリースノートも新しい予約語を挙げていません。
-- 古いマニュアル（Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 1.0、2.0、5.0）はこれらのレベルより前のものです。
+- 12.0 の `LANGLEVEL` のページ（`~E4ZeWhLTSvyOkPcN7EanA`）は 23 を 10.0、24 を 11.0 以降とし、既定を `LANGLEVEL"24"` としています。11.0 のページ（HRCDRHCDIR4E）も同じです。
+- これらのレベルの予約語は 10.0 から 12.0 の英語の Reserved Words Table（docs.rocketsoftware.com）のものです：10.0 は 16 と 21 から 23 に語を加え、11.0 は 24 に `CONDITION-VALUE` と `IGNORING` を加えます（下記）。
+- amc にある 10.0 と 11.0 の日本語の表は 8.0 のファイルそのもので、23 や 24 の語がないので使いません（[compatibility-notes.md の注 5](compatibility-notes.md#note-5)）。
+- 規則も `MF` だけを最後のレベルとします（`Rules::level_of_micro_focus` は none）。そのためパーサー、言語サーバー、規則は一致します。
+- ソースまたは外部の `MFLEVEL"n"`（`LANGLEVEL`）は、そのバージョンの表から n までの語を選びます。バージョンがなければ 12.0 の表で、レベル n の製品の表ではありません：`MF"10"` は `FORMAT` を予約しませんが、Object COBOL 4.1 は予約します。
+- テスト：`crates/cobaltite-grammars/src/dialects.rs` の `micro_focus_without_a_version_e4zewhltsvyokpcn7eana`。
 
 Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません：
 
@@ -202,7 +205,7 @@ Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません
 - 新しい指令 `JVMGENERICREFERENCE` は JVM COBOL 専用です。
 - 実行時システムはファイルをロックするとき、同じファイルへのハードリンクを同じファイルとみなし、開いている間に置き換えられたファイルを新しいファイルとみなすようになりました。
 
-したがってここには 12.0 というバージョンはなく、10.0 や 11.0 と同じく、予約語はレベル 22 のものです。
+したがって 12.0 はここでは一つのバージョンで、レベルは 11.0 と同じ 24、予約語の表も 11.0 のものです。両者の英語の表が同じだからです。
 
 #### Micro Focus の各バージョンの予約語
 

@@ -183,11 +183,14 @@
 | 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
 | 17 | Visual COBOL 和 Enterprise Developer 2.2 Update 1 | | |
 
-23 和 24 没有对应的版本。因此 `$SET LANGLEVEL"23"` 和 `"24"`（以及 `MF`、`MFLEVEL`）采用 22 的保留字：
+级别 23 和 24 是 10.0 和 11.0；不带版本的 `MF` 是 12.0，取其默认级别 `LANGLEVEL"24"`：
 
-- 10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。
-- 这些表（HRLHLHARES01U005、HRLHLHARES04）与 8.0 的相同，只是 8.0 的文件开头有字节顺序标记。因此这些级别保留的词与 22 相同：没有增加任何词，9.0 至 11.0 的发行说明也没有提到新的保留字。
-- 较旧的手册（Object COBOL 4.1、Net Express 3.0 至 4.0、Server Express 1.0、2.0 和 5.0）早于这些级别。
+- 12.0 的 `LANGLEVEL` 页面（`~E4ZeWhLTSvyOkPcN7EanA`）写明 23 为 10.0，24 为 11.0 及以后，默认为 `LANGLEVEL"24"`；11.0 的页面（HRCDRHCDIR4E）相同。
+- 这些级别的保留字取自 10.0 至 12.0 的英文 Reserved Words Table（docs.rocketsoftware.com）：10.0 在 16 和 21 至 23 增加了词，11.0 在 24 增加了 `CONDITION-VALUE` 和 `IGNORING`（见下文）。
+- amc 上 10.0 和 11.0 的日文表就是 8.0 的文件，没有 23 或 24 的词，所以不采用（[compatibility-notes.md 注 5](compatibility-notes.md#note-5)）。
+- 规则同样把单独的 `MF` 当作最后的级别（`Rules::level_of_micro_focus` 返回 none），因此解析器、语言服务器和规则一致。
+- 源程序中或外部给出的 `MFLEVEL"n"`（`LANGLEVEL`）从该版本的表中选出到 n 为止的词。不带版本时用的是 12.0 的表，而不是级别 n 的产品的表：`MF"10"` 不保留 `FORMAT`，而 Object COBOL 4.1 保留它。
+- 测试：`crates/cobaltite-grammars/src/dialects.rs` 中的 `micro_focus_without_a_version_e4zewhltsvyokpcn7eana`。
 
 Visual COBOL 12.0（2026 年 10 月）没有自己的级别：
 
@@ -202,7 +205,7 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别：
 - 新指令 `JVMGENERICREFERENCE` 只用于 JVM COBOL。
 - 运行时系统在锁定文件时，把指向同一文件的硬链接当作同一个文件；打开期间被替换的文件当作新文件。
 
-因此这里没有 12.0 这个版本：与 10.0 和 11.0 一样，保留字是级别 22 的那些。
+因此 12.0 在这里是一个版本，级别与 11.0 相同，为 24，保留字表也是 11.0 的，因为两者的英文表相同。
 
 #### Micro Focus 各版本的保留字
 

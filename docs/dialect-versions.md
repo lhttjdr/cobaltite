@@ -181,11 +181,14 @@ Levels of `MFLEVEL`, by:
 | 16 | Visual COBOL R3, Enterprise Developer 2.0 | 24 | 11.0 |
 | 17 | Visual COBOL and Enterprise Developer 2.2 Update 1 | | |
 
-There is no version for 23 and 24. So `$SET LANGLEVEL"23"` and `"24"` (and `MF`, `MFLEVEL`) take the words of 22:
+Levels 23 and 24 are 10.0 and 11.0, and `MF` without a version is 12.0 at its default level, `LANGLEVEL"24"`:
 
-- The Japanese manuals of 10.0 and 11.0 name these levels, but no word in their tables has them.
-- These tables (HRLHLHARES01U005, HRLHLHARES04) are the same as those of 8.0, but for the byte order mark at the start of the files of 8.0. So these levels reserve the words of 22: no word is added, and the release notes of 9.0 to 11.0 name no new reserved words.
-- The older manuals (Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 1.0, 2.0 and 5.0) come before these levels.
+- The page of `LANGLEVEL` of 12.0 (`~E4ZeWhLTSvyOkPcN7EanA`) gives 23 as 10.0, 24 as 11.0 or later, and `LANGLEVEL"24"` as the default; that of 11.0 (HRCDRHCDIR4E) the same.
+- Their words are those of the English Reserved Words Tables of 10.0 to 12.0 (docs.rocketsoftware.com): 10.0 adds words at 16 and 21 to 23, 11.0 `CONDITION-VALUE` and `IGNORING` at 24 (below).
+- The Japanese tables of 10.0 and 11.0 on amc are the file of 8.0, with no word at 23 or 24, so they are not taken ([compatibility-notes.md, note 5](compatibility-notes.md#note-5)).
+- The rules take `MF` alone for the last level too (`Rules::level_of_micro_focus` gives none), so the parser, the language server and the rules agree.
+- `MFLEVEL"n"` (`LANGLEVEL`) in the source or from outside chooses the words of the table of the version up to n. Without a version that is the table of 12.0, not that of the product of level n: `MF"10"` reserves no `FORMAT`, which Object COBOL 4.1 does.
+- Test: `micro_focus_without_a_version_e4zewhltsvyokpcn7eana` in `crates/cobaltite-grammars/src/dialects.rs`.
 
 Visual COBOL 12.0 (October 2026) has no level of its own:
 
@@ -200,7 +203,7 @@ What 12.0 changes for programs, by "What's New in Visual COBOL 12.0" (pages 22, 
 - `JVMGENERICREFERENCE`, new, is for JVM COBOL only.
 - The run-time system now takes hard links to one file for the same file when it locks files, and a file replaced while open for a new one.
 
-So there is no version 12.0 here: as for 10.0 and 11.0, the words are those of level 22.
+So 12.0 is a version here with the level of 11.0, 24, and the table of 11.0, as their English tables are the same.
 
 #### Reserved words of each version of Micro Focus
 
