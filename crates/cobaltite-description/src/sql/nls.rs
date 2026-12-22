@@ -412,11 +412,14 @@ impl Charset {
 /// and ASCII have one code for each character and no escapes.
 impl Charset {
     /// Whether the set has codes which [`Charset::decode_exact`] keeps as escapes.
-    fn escapes(self) -> bool {
+    pub(crate) fn escapes(self) -> bool {
         matches!(self, Charset::ShiftJis { .. } | Charset::Euc { .. })
     }
 
     /// The length of the code at the start of `bytes`, which is not empty, of JA16SJIS or JA16EUC.
+    /// As `decode_sjis` and `decode_euc` read them: X'85', X'86', X'EB', X'EC' and X'EF' of Shift-JIS,
+    /// first bytes of rows which have no character, are one byte each, as Oracle Free 23.26.4
+    /// gives U+FFFD for each of them alone (the module; measured with UTL_I18N for every code).
     fn code_length(self, bytes: &[u8]) -> usize {
         let next = |i: usize, ok: &dyn Fn(u8) -> bool| bytes.get(i).is_some_and(|&b| ok(b));
         match (self, bytes[0]) {

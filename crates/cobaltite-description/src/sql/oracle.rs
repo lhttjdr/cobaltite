@@ -179,6 +179,21 @@ impl Codec {
         }
     }
 
+    /// A text of NCHAR data, which comes in UTF-8: a character of the private use planes 15 and
+    /// 16 is refused where those stand for bytes of the character set of NLS_LANG
+    /// (`nls::Charset::decode_exact`), as it would be taken for bytes.
+    fn national(self, text: String) -> Answered<String> {
+        match (self.0, text.chars().find(|&c| u32::from(c) >= 0xF0000)) {
+            (Some(c), Some(ch)) if c.escapes() => Err(Failed::Refused(format!(
+                "not supported: the character U+{:04X} of NCHAR data of the database, of the private use planes 15 and 16, which Cobaltite \
+                 uses for bytes of the character set of NLS_LANG which are no character of it or not its only code (Database \
+                 Globalization Support Guide 19, GUID-372A5104)",
+                u32::from(ch)
+            ))),
+            _ => Ok(text),
+        }
+    }
+
     /// A text which the database gave as `CharBytes`, or NULL.
     fn got_some(self, bytes: Option<CharBytes>) -> Answered<Option<String>> {
         bytes.map(|b| self.got(b.into_vec())).transpose()
@@ -426,7 +441,7 @@ fn cell(codec: Codec, row: &Row, i: usize) -> Answered<Cell> {
         OracleType::Varchar2(_) | OracleType::Char(_) | OracleType::Long | OracleType::Rowid | OracleType::CLOB => {
             Ok(Cell::Value(Value::Text(codec.got(v.get::<CharBytes>().map_err(fail)?.into_vec())?)))
         }
-        OracleType::NVarchar2(_) | OracleType::NChar(_) | OracleType::NCLOB => Ok(Cell::Value(Value::Text(v.get().map_err(fail)?))),
+        OracleType::NVarchar2(_) | OracleType::NChar(_) | OracleType::NCLOB => Ok(Cell::Value(Value::Text(codec.national(v.get().map_err(fail)?)?))),
         // TRUE or FALSE of Oracle 23, which a PIC 9 or a PIC X host variable gets (Pro*COBOL
         // Programmer's Guide 23, 5.4).
         OracleType::Boolean => Ok(Cell::Boolean(v.get().map_err(fail)?)),
@@ -954,6 +969,8 @@ impl Database for Oracle {
                 }
                 if kind == LobKind::Clob {
                     chars = codec.got(clob)?;
+                } else if text {
+                    chars = codec.national(chars)?;
                 }
                 Ok(LobDone::Data(if text { LobData::Text(chars) } else { LobData::Bytes(bytes) }))
             }
@@ -1342,6 +1359,18 @@ mod in_the_character_set_of_nls_lang {
 
     fn text(v: &str) -> Bind {
         Bind { value: Some(v.into()), kind: BindKind::Text }
+    }
+
+    /// The user name and the password are in the encoding of the connection too (ODPI-C,
+    /// dpiCommonCreateParams), which the crate takes as UTF-8: one which is not ASCII is refused
+    /// before it connects, here to no database.
+    #[test]
+    fn a_user_name_or_password_which_is_not_ascii_dpi_common_create_params() {
+        let sjis = || Oracle::new("//nowhere.invalid:1521/X".into(), None).with_client(Some(("JA16SJIS".into(), Charset::ShiftJis { tilde: false })));
+        for (user, password) in [("\u{3042}", "P"), ("U", "\u{3042}")] {
+            let e = sjis().connect(user, password, None).unwrap_err();
+            assert!(matches!(&e, Failed::Refused(m) if m == "not supported: a user name or a password which is not ASCII, with NLS_LANG of JA16SJIS"), "{e:?}");
+        }
     }
 
     /// Bind variables, the text of statements, the names of columns and the messages of errors

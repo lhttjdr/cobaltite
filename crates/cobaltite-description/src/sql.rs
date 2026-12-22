@@ -281,6 +281,12 @@ pub fn context_in(kind: &Kind, bytes: &[u8]) -> Result<u64, String> {
 }
 
 impl<P> Session<P> {
+    /// Whether its database takes and gives the bytes of host variables in the character set of
+    /// NLS_LANG (`Database::carries_bytes`), so that the escapes of its texts stand for bytes.
+    pub fn carries_bytes(&self) -> bool {
+        self.database.as_ref().is_some_and(|d| d.carries_bytes())
+    }
+
     /// CALL "SQLROWIDGET" USING context rowid: puts into the universal ROWID `rowid` that of the
     /// last row inserted, updated or selected in the runtime context `context` (0, which is no
     /// handle, stands for the default one in `last_rowids`). Both "must be declared and allocated
@@ -1222,6 +1228,78 @@ fn variable<'d>(description: &'d Description, name: &str) -> Option<Option<&'d s
     found.map(|(_, v)| v.as_deref())
 }
 
+/// A character of the private use planes 15 and 16, which stand for bytes of JA16SJIS and
+/// JA16EUC inside Cobaltite where it carries the bytes of host variables
+/// ([`nls::Charset::decode_exact`]).
+fn is_private_plane(c: char) -> bool {
+    u32::from(c) >= 0xF0000
+}
+
+/// Why such a character is refused where it does not stand for bytes.
+fn private_plane(c: char, set: &str, what: &str) -> String {
+    format!(
+        "not supported: the character U+{:04X} in {what}, of the private use planes 15 and 16, which Cobaltite uses for bytes of {set}, the \
+         character set of NLS_LANG, which are no character of it or not its only code (Database Globalization Support Guide 19, GUID-372A5104)",
+        u32::from(c)
+    )
+}
+
+/// With NLS_LANG of JA16SJIS or JA16EUC, a text of the answers of the description with a
+/// character of the private use planes 15 and 16, which would be taken for bytes (see
+/// [`is_private_plane`]): why it is refused.
+pub(crate) fn private_planes_in_answers(d: &Description) -> Option<String> {
+    let (set, charset) = client_charset_of(d, false).ok().flatten()?;
+    if !charset.escapes() {
+        return None;
+    }
+    let text_of = |v: &Value| match v {
+        Value::Text(t) => t.chars().find(|&c| is_private_plane(c)),
+        _ => None,
+    };
+    let cell = |c: &Cell| match c {
+        Cell::Value(v) => text_of(v),
+        _ => None,
+    };
+    let rows = |rows: &[Vec<Cell>]| rows.iter().flatten().find_map(cell);
+    let message = |e: &Ending| e.message.as_deref().and_then(|m| m.chars().find(|&c| is_private_plane(c)));
+    let found = d.sql.iter().find_map(|a| {
+        a.with.iter().find_map(|(_, c)| cell(c))
+            .or_else(|| a.rows.as_deref().and_then(rows))
+            .or_else(|| a.sets.iter().find_map(|(_, v)| v.as_ref().and_then(text_of)))
+            .or_else(|| a.opens.iter().find_map(|(_, r)| rows(&r[..])))
+            .or_else(|| a.result_sets.iter().find_map(|r| rows(&r[..])))
+            .or_else(|| message(&a.ending))
+    });
+    let found = found.or_else(|| d.other_sql.as_ref().and_then(message))?;
+    Some(private_plane(found, &set, "the answers of the description"))
+}
+
+/// See [`Executing::national_sent`].
+fn national_sent(set: &str, c: nls::Charset, text: &str, name: &str) -> Result<(), String> {
+    match text.chars().find(|&ch| !c.has(ch)) {
+        Some(ch) => Err(format!(
+            "not supported: the character {ch} (U+{:04X}) of {name}, a PIC N host variable, which Cobaltite sends to the database \
+             in {set}, the character set of NLS_LANG, which does not have it, while Pro*COBOL sends it in that of NLS_NCHAR \
+             ({CHARSET_PAGES})",
+            u32::from(ch)
+        )),
+        None => Ok(()),
+    }
+}
+
+/// See [`Executing::national_got`].
+fn national_got(set: &str, c: nls::Charset, text: &str, name: &str) -> Result<(), String> {
+    match text.chars().find_map(|ch| c.escaped(ch)) {
+        Some(code) => Err(format!(
+            "not supported: the bytes X'{}' which the database gives for {name}, a PIC N host variable, which are no character \
+             of {set}, the character set of NLS_LANG, or one which has other bytes, so that the national character is not known \
+             ({CHARSET_PAGES})",
+            nls::hex(&code)
+        )),
+        None => Ok(()),
+    }
+}
+
 /// See [`Executing::client_charset`].
 fn client_charset_of(description: &Description, national: bool) -> Result<Option<(String, nls::Charset)>, String> {
     if national {
@@ -1241,14 +1319,23 @@ fn client_charset_of(description: &Description, national: bool) -> Result<Option
 /// The start of the message of an error of Pro*COBOL with at most `limit` bytes in the character
 /// set of the client, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), cut before a
 /// character: what SQLERRMC gets, with SQLERRML its length (19, 8.3.4.4, 8-11), and MSG-TEXT of
-/// CALL "SQLGLM", with MSG-LENGTH (10.2, 8-9, 8-10).
+/// CALL "SQLGLM", with MSG-LENGTH (10.2, 8-9, 8-10). `exact`: the message came from a database
+/// which carries bytes ([`Session::carries_bytes`]), whose escapes go back to their bytes.
+/// As [`message_start_in`] with the escapes of a database which carries bytes; for the compiled
+/// programs, which do not yet pass [`Session::carries_bytes`].
 pub fn message_start(description: &Description, message: &str, limit: usize) -> Result<Vec<u8>, String> {
+    message_start_in(description, message, limit, true)
+}
+
+/// See [`message_start`].
+pub fn message_start_in(description: &Description, message: &str, limit: usize, exact: bool) -> Result<Vec<u8>, String> {
     // Only a message which is not ASCII needs the character set.
     let charset = if message.is_ascii() { None } else { client_charset_of(description, false)? };
     let mut out = Vec::new();
     for c in message.chars() {
         let code = match &charset {
             _ if c.is_ascii() => vec![c as u8],
+            Some((set, _)) if !exact && is_private_plane(c) => return Err(private_plane(c, set, "the message of an error")),
             Some((set, charset)) => charset.encode_char_exact(c).map_err(|ch| {
                 format!("not supported: the character {ch} (U+{:04X}) in the message of an error, which {set}, the character set of NLS_LANG, does not have", u32::from(ch))
             })?,
@@ -1450,15 +1537,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(());
         }
         let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
-        match text.chars().find(|&ch| !c.has(ch)) {
-            Some(ch) => wrong(format!(
-                "not supported: the character {ch} (U+{:04X}) of {name}, a PIC N host variable, which Cobaltite sends to the database \
-                 in {set}, the character set of NLS_LANG, which does not have it, while Pro*COBOL sends it in that of NLS_NCHAR \
-                 ({CHARSET_PAGES})",
-                u32::from(ch)
-            )),
-            None => Ok(()),
-        }
+        national_sent(&set, c, text, name).map_err(Wrong::Text)
     }
 
     /// A PIC N host variable cannot hold bytes of the database which are no character of NLS_LANG
@@ -1468,15 +1547,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(());
         }
         let Some((set, c)) = self.client_charset(false)? else { return Ok(()) };
-        match text.chars().find_map(|ch| c.escaped(ch)) {
-            Some(code) => wrong(format!(
-                "not supported: the bytes X'{}' which the database gives for {name}, a PIC N host variable, which are no character \
-                 of {set}, the character set of NLS_LANG, or one which has other bytes, so that the national character is not known \
-                 ({CHARSET_PAGES})",
-                nls::hex(&code)
-            )),
-            None => Ok(()),
-        }
+        national_got(&set, c, text, name).map_err(Wrong::Text)
     }
 
     /// For another precompiler than Pro*COBOL: see [`Executing::chars`].
@@ -3067,6 +3138,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if most < 0 {
             return wrong(format!("{what}: the length of its buffer is {most}"));
         }
+        // In the character set of NLS_LANG, as the text of host variables (4-33).
+        let name = self.host_bytes(name, what)?;
         if name.len() > most as usize {
             return wrong(format!(
                 "not supported: {what} is {} bytes, but its buffer has {most}: the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)",
@@ -3077,7 +3150,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(format!("{what}: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"));
         }
         let p = self.m.at_number_address(addr as u64, most as usize, Kind::Text, what)?;
-        self.m.bytes_mut_part(&p, 0, name.len())?.copy_from_slice(name.as_bytes());
+        self.m.bytes_mut_part(&p, 0, name.len())?.copy_from_slice(&name);
         self.set_place(&length.occurrence(j), &Value::Number(Decimal::new(name.len() as i128, 0)))
     }
 
@@ -4117,7 +4190,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // length of the message text stored in SQLERRMC" (19, 8.3.4.4, 8-11).
             let name = self.m.name(text).to_string();
             if self.oracle {
-                let bytes = message_start(self.description, message, size).map_err(Wrong::Text)?;
+                let bytes = message_start_in(self.description, message, size, self.exact()).map_err(Wrong::Text)?;
                 let kind = self.m.kind(text).clone();
                 give_text_bytes(&name, &kind, self.m.bytes_mut(text)?, &bytes, message)?;
                 self.set_place(length_place, &Value::Number(Decimal::new(bytes.len() as i128, 0)))?;
@@ -5457,6 +5530,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With a database which takes the bytes of NLS_LANG, a PIC N host variable goes in that
+    /// character set, not in that of NLS_NCHAR as for Pro*COBOL (Pro*COBOL Programmer's Guide
+    /// 12.2, 4-33): a character which the set lacks is refused, and so are bytes which are no
+    /// character of it into one (escapes of `decode_exact`).
+    #[test]
+    fn pic_n_with_the_bytes_of_nls_lang_4_33() {
+        let s = nls::Charset::ShiftJis { tilde: false };
+        assert!(national_sent("JA16SJIS", s, "\u{3042}\u{65E5}", "N").is_ok());
+        let e = national_sent("JA16SJIS", s, "a\u{00E9}", "N").unwrap_err();
+        assert!(e.starts_with("not supported: the character \u{00E9} (U+00E9) of N, a PIC N host variable, which Cobaltite sends"), "{e}");
+        assert!(national_got("JA16SJIS", s, "\u{3042}\u{2252}", "N").is_ok());
+        let text = s.decode_exact(b"\x82\xA0\x87\x90").unwrap();
+        let e = national_got("JA16SJIS", s, &text, "N").unwrap_err();
+        assert!(e.starts_with("not supported: the bytes X'8790' which the database gives for N, a PIC N host variable"), "{e}");
+        // A message: escapes of a database which carries bytes are their bytes; elsewhere a
+        // character of those planes is refused.
+        let d = Description::parse("format = 1\nenvironment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }", "in.toml", std::path::Path::new("")).unwrap();
+        assert_eq!(message_start_in(&d, "ORA-1: \u{3042}\u{108790}", 70, true).unwrap(), b"ORA-1: \x82\xA0\x87\x90");
+        let e = message_start_in(&d, "ORA-1: \u{100041}", 70, false).unwrap_err();
+        assert!(e.starts_with("not supported: the character U+100041 in the message of an error, of the private use planes 15 and 16"), "{e}");
+    }
 
     /// The examples of Table 4-13 on 4-38 of the Pro*COBOL Programmer's Guide 10.2.
     #[test]

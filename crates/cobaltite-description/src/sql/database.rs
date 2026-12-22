@@ -359,7 +359,7 @@ pub fn session_block(nls: Option<&SessionNls>) -> String {
 pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, String> {
     let d = description.database.as_ref().ok_or("the description of the input has no [database]")?;
     let database = match &d.connect {
-        Some(connect) => Some(logged(oracle(connect, d.version, session_nls(description)?, client(description))?)?),
+        Some(connect) => Some(logged(oracle(connect, d.version, session_nls(description)?, client(description, d.plsql))?)?),
         None => None,
     };
     match (d.plsql, database) {
@@ -376,8 +376,13 @@ pub fn open(description: &crate::Description) -> Result<Box<dyn Database>, Strin
 /// Pro*COBOL (Pro*COBOL Programmer's Guide 12.2, 4-33; Globalization Support Guide 19,
 /// GUID-372A5104); `None` where the description does not tell it, or tells one which is not
 /// supported, which the text of host variables then refuses where it is not ASCII: the
-/// connection is then in UTF-8.
-fn client(description: &crate::Description) -> Option<(String, super::nls::Charset)> {
+/// connection is then in UTF-8. Also `None` with `plsql = "interpreter"`: the interpreter of
+/// PL/SQL has characters, not bytes, so its database is connected to in UTF-8, and what would
+/// not stay the same bytes is refused (`Executing::as_they_are`).
+fn client(description: &crate::Description, plsql: crate::Plsql) -> Option<(String, super::nls::Charset)> {
+    if plsql == crate::Plsql::Interpreter {
+        return None;
+    }
     super::client_charset_of(description, false).ok().flatten()
 }
 
@@ -1108,6 +1113,28 @@ mod tests {
 
     /// `[database.session]`: the values of USER, UID and SYS_CONTEXT('USERENV', parameter) for
     /// the interpreter of PL/SQL without a database (input.md, "The interpreter of PL/SQL").
+    /// Oracle Database is connected to in the character set of NLS_LANG, as OCI is for Pro*COBOL
+    /// (Globalization Support Guide 19, GUID-372A5104), but in UTF-8 for the interpreter of
+    /// PL/SQL, which has characters; and without NLS_LANG, or with one which is not supported.
+    #[test]
+    fn the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104() {
+        use crate::Plsql;
+        let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap();
+        let sjis = read("environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }");
+        assert_eq!(client(&sjis, Plsql::Database).map(|(n, _)| n).as_deref(), Some("JA16SJIS"));
+        assert_eq!(client(&sjis, Plsql::Mock).map(|(n, _)| n).as_deref(), Some("JA16SJIS"));
+        assert!(client(&sjis, Plsql::Interpreter).is_none());
+        assert!(client(&read(""), Plsql::Database).is_none());
+        assert!(client(&read("environment = { NLS_LANG = \"AMERICAN_AMERICA.WE8ISO8859P1\" }"), Plsql::Database).is_none());
+        assert_eq!(client(&read("environment = { NLS_LANG = false }"), Plsql::Database).map(|(n, _)| n).as_deref(), Some("US7ASCII"));
+        // Characters of the private use planes 15 and 16 stand for bytes of JA16SJIS and JA16EUC
+        // inside: the answers cannot have them then.
+        let answers = |set: &str| crate::Description::parse(&format!("format = 1\nenvironment = {{ NLS_LANG = \"{set}\" }}\n[[sql]]\nstatement = \"SELECT A INTO :A FROM T\"\nrows = [[\"\\U00100041\"]]\n"), "in.toml", std::path::Path::new(""));
+        let e = answers("JAPANESE_JAPAN.JA16SJIS").unwrap_err().message;
+        assert!(e.contains("the character U+100041 in the answers of the description, of the private use planes 15 and 16"), "{e}");
+        assert!(answers("AMERICAN_AMERICA.AL32UTF8").is_ok());
+    }
+
     #[test]
     fn session_values_of_the_description() {
         use crate::{Plsql, SessionValues};
