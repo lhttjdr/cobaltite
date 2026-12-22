@@ -1,4 +1,4 @@
-# Board (updated 2026-12-23 02:10)
+# Board (updated 2026-12-23 02:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -84,7 +84,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 02:10)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-23 02:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -211,7 +211,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0153](tasks/done/T0153-reference-registration-3.md) | reference/: register files saved after batch 191 (Unicode ch. 3, MQ structure pages, ...) | manual-researcher | low | merged | 100% |  |
 | [T0222](tasks/done/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | low | merged | 100% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
 | [T0223](tasks/done/T0223-java-test-protocol-ids.md) | Java test helpers (cobaltite-java tests/common/mod.rs, tests/sql.rs) - same id-less JVM line protocol as the NIST driver had | java-engineer | low | merged | 100% | T0133 |
-| [T0238](tasks/T0238-mf-3-2j-research.md) | Downstream uses Micro Focus COBOL 3.2J: what Cobaltite knows of 3.2 (MFLEVEL 10), what manuals exist, what is missing | manual-researcher | high (user 2026-12-23: 下游用的mf 3.2j) | running | 0% |  |
+| [T0239](tasks/T0239-mf32-nchar-grammar.md) | MF 3.2 NCHAR extension in the grammar: JAPANESE class condition from level 10; INITIALIZE REPLACING NCHAR/JAPANESE | grammar-engineer | high (MF 3.2J downstream, user 2026-12-23) | running | 0% |  |
+| [T0240](tasks/T0240-mf-3-2-version.md) | MF:3.2 as a version: the 3.2 (MPE5.0) word table plus TYPEDEF, and 3.2 defaults (MF(10), lock mode 2) | grammar-engineer | high (MF 3.2J downstream, user 2026-12-23) | running | 0% | T0238 |
+| [T0241](tasks/T0241-solaris-settings.md) | Solaris/SPARC settings for MF 3.2J programs: big-endian native binary (COMP-5, POINTER), platform unix; documented and tested | runtime-engineer | high (MF 3.2J downstream, user 2026-12-23) | running | 0% |  |
+| [T0238](tasks/T0238-mf-3-2j-research.md) | Downstream uses Micro Focus COBOL 3.2J: what Cobaltite knows of 3.2 (MFLEVEL 10), what manuals exist, what is missing | manual-researcher | high (user 2026-12-23: 下游用的mf 3.2j) | review | 100% |  |
 | [T0189](tasks/done/T0189-feedback-procobol-mbcs-tab-host-whenever.md) | Feedback: Pro*COBOL multibyte/tab in EXEC SQL lines, ambiguous host name, WHENEVER DO PERFORM undefined section | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
 | [T0190](tasks/done/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
 | [T0191](tasks/done/T0191-feedback-mf-comp5-hex-value.md) | Feedback: VALUE h'8AE9' on PIC 9(4) COMP-5 (MF) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
