@@ -205,8 +205,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0201](tasks/done/T0201-audit-procobol-cobsql-options.md) | Audit refused directives - Pro*COBOL and COBSQL options | manual-researcher | high (user request 2026-12-22) | merged | 100% |  |
 | [T0202](tasks/done/T0202-procobol-options-batch-b1.md) | Pro*COBOL options batch B1 - accept listing/output/check options, default-only values, reasons+pages for every refusal | procobol-engineer | high (audit 2026-12-22) | merged | 100% | T0201 |
 | [T0203](tasks/done/T0203-procobol-cwh-sql99-prefetch-research.md) | Research - CWH_SQL99 (WITH HOLD on ROLLBACK), PREFETCH 10000-65535, options in both P(cobsql) and --precompiler-option | manual-researcher | high (audit 2026-12-22) | merged | 100% |  |
-| [T0207](tasks/T0207-mf-nchar2-research.md) | Research - MF NCHAR"2" (downstream production cobol.dir), which operations need the SBCS->DBCS table, and the table itself | manual-researcher | high (downstream production, 2026-12-22) | merged | 100% |  |
-| [T0210](tasks/T0210-mf-nchar2-accept.md) | MF NCHAR"2" accepted; refuse only the operations that need the undocumented SBCS->DBCS table | runtime-engineer | high (downstream production cobol.dir, 2026-12-22) | merged | 65% | T0207 |
+| [T0207](tasks/done/T0207-mf-nchar2-research.md) | Research - MF NCHAR"2" (downstream production cobol.dir), which operations need the SBCS->DBCS table, and the table itself | manual-researcher | high (downstream production, 2026-12-22) | merged | 100% |  |
+| [T0210](tasks/done/T0210-mf-nchar2-accept.md) | MF NCHAR"2" accepted; refuse only the operations that need the undocumented SBCS->DBCS table | runtime-engineer | high (downstream production cobol.dir, 2026-12-22) | merged | 65% | T0207 |
 
 ## Round 2026-12-21 22:55
 
