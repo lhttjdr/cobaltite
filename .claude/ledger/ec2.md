@@ -233,3 +233,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 21:47 T0217 used 7 (box left up for batch 202)
 - 2026-12-22 21:53 merge-202 (batch 202: T0217, T0224) used 20 (green, main 9b151333f pushed); target dirs deleted; down (In use empty, no cargo)
 - 2026-12-22 21:56 pm: box of batch 202 (i-0a3c2c5017b2cad6c, launched 12:37Z) verified terminated by 12:54Z. Round about 0.3 h, about $0.65 with tax.
+- 2026-12-22 22:44 pm: box started under the user rule "blocked on tests → start EC2" (batch 203: T0206 T0226 T0230 T0232).
+- 2026-12-22 22:47 pm: box READY (batch 203).
+- 2026-12-22 22:53 T0206 used 6 (box left up: batch 203)
+- 2026-12-22 22:55 T0232 used 18 (box left up for batch 203)
+- 2026-12-22 22:56 T0226 used 9 (check, related tests, golden full, NIST samples; target/tmp and target/release removed)
+- 2026-12-22 23:05 merge-203 (batch 203: T0230 T0226 T0206 T0232) used 13 (green, main 227b88e88 pushed; target dirs of merge-203 and the four task worktrees removed); down (In use empty, no cargo). Box up 22:44 to 2026-12-22 23:05.
