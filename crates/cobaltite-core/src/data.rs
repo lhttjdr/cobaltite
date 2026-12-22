@@ -320,11 +320,26 @@ pub struct Replaced {
     pub start: Position,
     pub end: Position,
     pub context: Option<Rc<Replaced>>,
+    /// Whether a precompiler copies the text in itself, as Pro*COBOL each member of EXEC SQL INCLUDE,
+    /// rather than the compiler, as for COPY: Pro*COBOL reads only the former ("Copy statements are not
+    /// parsed by Pro*COBOL", Programmer's Guide 26, 2.2.8, GUID-0499C071).
+    pub by_precompiler: bool,
 }
 
 impl Replaced {
     pub fn new(start: Position, end: Position, context: Option<Rc<Replaced>>) -> Rc<Replaced> {
-        Rc::new(Replaced { start, end, context })
+        Rc::new(Replaced { start, end, context, by_precompiler: false })
+    }
+
+    /// The same, for text which a precompiler copies in itself (see [`Replaced::by_precompiler`]).
+    pub fn of_precompiler(start: Position, end: Position, context: Option<Rc<Replaced>>) -> Rc<Replaced> {
+        Rc::new(Replaced { start, end, context, by_precompiler: true })
+    }
+
+    /// The first text, from this one outwards, which the compiler copied in (COPY), not a precompiler:
+    /// a precompiler which runs first does not see what is in it.
+    pub fn copybook(self: &Rc<Replaced>) -> Option<&Rc<Replaced>> {
+        std::iter::successors(Some(self), |r| r.context.as_ref()).find(|r| !r.by_precompiler)
     }
 }
 

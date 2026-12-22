@@ -9,7 +9,7 @@ use std::sync::Arc;
 use cobaltite_cobol::sources::{locate_sql_include_in_order, PrecompilerMembers};
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_cobol::{is_built_in, next_to_the_program, CobolProject, FirstFolder};
-use cobaltite_core::data::DialectUse;
+use cobaltite_core::data::{DialectUse, Replaced};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
 use cobaltite_core::trees::Tree;
@@ -266,6 +266,8 @@ impl SqlInclude {
         };
 
         let Some(replaced) = replaced(sql_include) else { return false };
+        // Pro*COBOL copies the member in itself, so it reads its text (Replaced::by_precompiler).
+        let replaced = Replaced::of_precompiler(replaced.start.clone(), replaced.end.clone(), replaced.context.clone());
         let Some(stack) = self.source.find_source::<StackOfSources>() else { return false };
         if let Some(members) = &self.members {
             members.borrow_mut().push(replaced.clone());

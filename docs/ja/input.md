@@ -925,7 +925,7 @@ COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブ�
 - 8.0.5：「If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled」（8.0.5、INCLUDE Statements、2-12）。
 - `EXEC SQL INCLUDE` のメンバーの中の `EXEC SQL` は実行します。EXEC SQL をコメントやリテラルの中にだけ書いた登録集も実行します。`--sql oracle` がなければ何も変わりません。
 - Micro Focus の `PREPROCESS(cobsql)` は対象外です。そのプログラムは今のところ全体を拒否します。
-- 未対応：同じ文は COPY の登録集でのホスト変数の定義も禁じていますが、これはまだ拒否しません。
+- 記述項が COPY の登録集にあるホスト変数は、SQL 文が使うところで拒否します。同じ文がそこでの「definitions of Host variables」を禁じているからです。標識変数、登録集からの項を含む集団項目、メンバーの中の登録集でも同じで、DECLARE_SECTION=YES でも NO でも変わりません。プリコンパイラはどちらでもその記述項を読まないからです。メッセージは登録集と記述項の行を示します。どの SQL 文も使わない登録集の項目はコンパイラのものです（テスト `pro_cobol_host_variables_in_a_copybook_of_copy`）。
 
 | 値 | マニュアル | Cobaltite の扱い |
 |---|---|---|

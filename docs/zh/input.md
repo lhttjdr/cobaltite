@@ -925,7 +925,7 @@ COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝�
 - 8.0.5：“If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled”（8.0.5，INCLUDE Statements，2-12）。
 - `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。
 - Micro Focus 的 `PREPROCESS(cobsql)` 不在此列：其程序目前整体被拒绝。
-- 仍未处理：同一句话也禁止在 COPY 副本文件中定义宿主变量，这一点尚未拒绝。
+- 条目在 COPY 副本文件中的宿主变量，在 SQL 语句使用它时被拒绝，因为同一句话禁止在那里写“definitions of Host variables”。指示变量、含有来自副本文件的项的组、成员中的副本文件同样适用，DECLARE_SECTION=YES 和 NO 都一样，因为预编译器无论如何都不读这个条目。消息指出副本文件和条目所在的行。没有被 SQL 语句使用的副本文件数据项仍归编译器处理（测试 `pro_cobol_host_variables_in_a_copybook_of_copy`）。
 
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|

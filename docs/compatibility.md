@@ -352,7 +352,7 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   on 2026-12-22; an EUC katakana of half width takes two columns, test `pro_cobol_columns_of_euc_and_shift_jis`); a source in UTF-8 has only ASCII from 11.1 on, comments included (GUID-E8EED541). FORMAT=TERMINAL
   and COMP5 are refused ([COMP5 and FORMAT](input.md#comp5-and-format); tests `pro_cobol_format_and_ireclen`, `pro_cobol_line_rules_in_include_members` and
   `input_line_problems_by_counting`).
-- A block of `EXEC SQL` in a copybook of COPY, also of a member, is refused, as Pro\*COBOL does not read copybooks (GUID-0499C071; 8.1.6, 2-14; 8.0.5, 2-12; [input.md](input.md#procobol-exec-sql-in-copy), test `pro_cobol_exec_sql_in_a_copybook_of_copy`).
+- A block of `EXEC SQL` in a copybook of COPY, also of a member, is refused, and so is a host variable declared there which an SQL statement uses, as Pro\*COBOL does not read copybooks (GUID-0499C071; 8.1.6, 2-14; 8.0.5, 2-12; [input.md](input.md#procobol-exec-sql-in-copy), tests `pro_cobol_exec_sql_in_a_copybook_of_copy`, `pro_cobol_host_variables_in_a_copybook_of_copy`).
 - ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
   [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 19, 21, 23 or 26, which does part of
   the language yet; its statements of SQL go to the database, or get the answers of the description. Some statements

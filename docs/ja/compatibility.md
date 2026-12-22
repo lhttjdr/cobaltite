@@ -263,7 +263,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - 問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答えで実行します。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。
 - ソースと `EXEC SQL INCLUDE` のメンバーの各行（COPY の登録集は除く、GUID-0499C071）は Pro\*COBOL の FORMAT と IRECLEN のとおりに読みます。FORMAT=ANSI（既定値）なら FIXED 形式だけ、FORMAT=VARIABLE（11.1 から）なら VARIABLE 形式で、IRECLEN 桁より後にテキストは置けません。そうでないプログラムは実行しません。桁と IRECLEN は `--encoding` のバイトで数えます（根拠は間接的で、ユーザーが 2026-12-22 に決定。EUC の半角カタカナは 2 桁、テスト `pro_cobol_columns_of_euc_and_shift_jis`）。UTF-8 のソースは 11.1 からコメントも含めて ASCII だけです（GUID-E8EED541）。FORMAT=TERMINAL と COMP5 は拒否します（[COMP5 と FORMAT](input.md#comp5-と-format)；テスト `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` と `input_line_problems_by_counting`）。
-- COPY の登録集にある `EXEC SQL` のブロックは、メンバーの中の登録集でも拒否します。Pro\*COBOL は登録集を読まないからです（GUID-0499C071；8.1.6、2-14；8.0.5、2-12；[input.md](input.md#procobol-exec-sql-in-copy)、テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`）。
+- COPY の登録集にある `EXEC SQL` のブロックは、メンバーの中の登録集でも拒否します。そこで宣言され SQL 文が使うホスト変数も拒否します。Pro\*COBOL は登録集を読まないからです（GUID-0499C071；8.1.6、2-14；8.0.5、2-12；[input.md](input.md#procobol-exec-sql-in-copy)、テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
 - ◐：PL/SQL のブロックはデータベースか答えで実行し、`plsql = "interpreter"` なら Oracle 19、21、23、26 の [PL/SQL インタープリター](input.md#plsql-インタープリター)が実行します。インタープリターが実装しているのは、まだ言語の一部です。ブロック内の SQL 文はデータベースに渡すか、記述の答えを受け取ります。一部の文は[拒否します](input.md#拒否する-procobol-の文)。
 
 詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。

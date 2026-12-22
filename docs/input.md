@@ -1250,7 +1250,7 @@ A block of `EXEC SQL` (or ORACLE, TOOLS, IAF) in a copybook of COPY is refused, 
 - 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled" (8.0.5, INCLUDE Statements, 2-12).
 - `EXEC SQL` in a member of `EXEC SQL INCLUDE` runs, and so does a copybook which names EXEC SQL only in a comment or a literal. Without `--sql oracle` nothing changes.
 - `PREPROCESS(cobsql)` of Micro Focus is not covered: its programs are refused as a whole for now.
-- Still open: host variables defined in a copybook of COPY, which the same sentence forbids, are not refused yet.
+- A host variable whose entry is in a copybook of COPY is refused where an SQL statement uses it, as the same sentence forbids "definitions of Host variables" there. This holds also for an indicator, for a group with an item from a copybook, for a copybook of a member, and with DECLARE_SECTION=YES and NO alike, as the precompiler does not read the entry either way. The message names the copybook and the line of the entry. An item of a copybook which no SQL statement uses stays the compiler's (test `pro_cobol_host_variables_in_a_copybook_of_copy`).
 
 | Value | Manual | What Cobaltite does |
 |---|---|---|

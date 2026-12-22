@@ -1415,3 +1415,58 @@ fn pro_cobol_exec_sql_in_a_copybook_of_copy() {
     program(&fixed("    EXEC SQL INCLUDE M END-EXEC."));
     assert_eq!(run(&oracle), (0, "M\nC\n".into(), String::new()));
 }
+
+/// A host variable which Pro*COBOL does not see, as its entry is in a copybook of COPY: "Copy statements
+/// are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain
+/// definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10). Refused
+/// where an SQL statement uses it, also as an indicator, as a group with an item from a copybook, and
+/// from a copybook of a member of EXEC SQL INCLUDE, with DECLARE_SECTION=NO and YES; an item of a
+/// copybook which no SQL statement uses, and a host variable of a member, stay accepted.
+#[test]
+fn pro_cobol_host_variables_in_a_copybook_of_copy() {
+    let p = Place::new("pro-cobol-host-in-copy");
+    p.write("in.toml", "format = 1\n");
+    let program = |storage: &str, sql: &str| {
+        let head = fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\n{storage}\nPROCEDURE DIVISION."));
+        p.write("p.cob", &format!("{head}{}{}", fixed(sql), fixed("    DISPLAY 'C'.\n    STOP RUN.")));
+    };
+    let run = |more: &[&str]| p.run(&[&["run", "--preprocess", "-I", ".", "--input", "in.toml", "--sql", "oracle"], more, &["p.cob"]].concat());
+    let refused = |more: &[&str], text: &str, at: &str| {
+        let (code, out, messages) = run(more);
+        assert!(code != 0 && out.is_empty() && messages.contains(text) && messages.contains(at) && messages.contains("GUID-0499C071"), "{text}: {code} {out} {messages}");
+    };
+    let not_refused = |more: &[&str]| {
+        let (_, _, messages) = run(more);
+        assert!(!messages.contains("declared in a copybook of COPY"), "{messages}");
+    };
+    let select = "    EXEC SQL SELECT A INTO :H FROM T END-EXEC.";
+    p.write("HV.cpy", "      * HOST VARIABLES\n       01 H PIC X(5).\n");
+
+    // In a copybook of COPY, used in SQL.
+    program("COPY HV.", select);
+    refused(&[], "the host variable H, declared in a copybook of COPY (", "HV.cpy: line 2), which Pro*COBOL does not read");
+    // With DECLARE_SECTION=YES, in a Declare Section.
+    program("    EXEC SQL BEGIN DECLARE SECTION END-EXEC.\nCOPY HV.\n    EXEC SQL END DECLARE SECTION END-EXEC.", select);
+    refused(&["--precompiler-option", "DECLARE_SECTION=YES"], "the host variable H, declared in a copybook of COPY (", "HV.cpy: line 2), which Pro*COBOL does not read");
+    // Not used in SQL: the compiler's.
+    program("COPY HV.", "    MOVE 'X' TO H.\n    DISPLAY H.");
+    assert_eq!(run(&[]), (0, "X    \nC\n".into(), String::new()));
+    // An indicator from a copybook.
+    p.write("IND.cpy", "       01 HI PIC S9(4) COMP.\n");
+    program("01 H PIC X(5).\nCOPY IND.", "    EXEC SQL SELECT A INTO :H:HI FROM T END-EXEC.");
+    refused(&[], "the host variable HI, declared in a copybook of COPY (", "IND.cpy: line 1), which Pro*COBOL does not read");
+    // A group whose item is in a copybook.
+    p.write("SUB.cpy", "           05 G1 PIC X(5).\n");
+    program("01 G.\nCOPY SUB.", "    EXEC SQL SELECT A INTO :G FROM T END-EXEC.");
+    refused(&[], "the host variable G, declared in a copybook of COPY (", "SUB.cpy: line 1), which Pro*COBOL does not read");
+    // In a copybook of COPY of a member of EXEC SQL INCLUDE.
+    p.write("M.cob", "      * A MEMBER\n           COPY HV.\n");
+    program("    EXEC SQL INCLUDE M END-EXEC.", select);
+    refused(&[], "the host variable H, declared in a copybook of COPY (", "HV.cpy: line 2), which Pro*COBOL does not read");
+    // In the member itself: Pro*COBOL reads it.
+    p.write("M.cob", "      * A MEMBER\n       01 H PIC X(5).\n");
+    not_refused(&[]);
+    // In the program.
+    program("01 H PIC X(5).", select);
+    not_refused(&[]);
+}
