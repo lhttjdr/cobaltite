@@ -9,20 +9,62 @@ use std::rc::Rc;
 use cobaltite_cobol::sources::{is_debugging_text, splits_word, DebuggingText, ReplacingPhrase, ReplacingPhrases};
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_core::data::tokens;
-use cobaltite_core::sources::{ListSource, Source};
+use cobaltite_core::sources::{ListSource, Source, SourceBytes};
 use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Tag, Tags, Token, TokenRef};
 
+use crate::bad_bytes::SharedCodes;
+
 /// Builds the replacing phrases for a list of `replacementInstruction`
 /// trees (`Replacing.allPhrasesFrom`). `debugging_lines` tells whether the
-/// words of these count in the text to replace.
-pub fn all_phrases_from(definitions: &[Rc<Tree>], debugging_lines: bool) -> ReplacingPhrases {
-    Rc::new(definitions.iter().map(|d| phrase_from(d, debugging_lines)).collect())
+/// words of these count in the text to replace. `codes` are those of the files of the parse, which
+/// the phrases compare ([`Codes`]).
+pub fn all_phrases_from(definitions: &[Rc<Tree>], debugging_lines: bool, codes: &SharedCodes) -> ReplacingPhrases {
+    Rc::new(definitions.iter().map(|d| phrase_from(d, debugging_lines, codes)).collect())
+}
+
+/// The codes of the characters of the files of a parse which the encoding has more than one code
+/// for, for comparing text-words: two codes of one character, as X'8790' and X'81E0' of ≒ in
+/// Shift_JIS, are two characters, so that text-words which have it in different codes do not
+/// match (T0281, docs/evidence.md "two-code-characters"):
+///
+/// - Micro Focus, COPY (HRLHLHCOMP02) and REPLACE (HRLHLHCOMP03): text matches "if, and only if,
+///   ... equal, character for character";
+/// - Micro Focus, HRLHLHDBCS01S007: "Where a character exists in both the DBCS and SBCS character
+///   sets, its DBCS and SBCS representations will not be regarded as equivalent": characters are
+///   their representations;
+/// - IBM Enterprise COBOL 6.4 Language Reference, p.702 (REPLACE, character for character).
+///
+/// Where the code of a character is not known on one side (text not read from a file, as from an
+/// editor, which has only the one character of Unicode), or the two files were read in different
+/// encodings, whose codes are not comparable, the characters are compared as text.
+#[derive(Clone, Default)]
+pub struct Codes(SharedCodes);
+
+impl Codes {
+    /// Whether two text-words, whose texts are equal (in upper case outside literals), have no
+    /// character in different codes.
+    fn same(&self, a: &[TokenRef], b: &[TokenRef]) -> bool {
+        self.0.borrow().same_characters(a, b)
+    }
+
+    /// Whether the first `n` characters of `a` and the last `n` of `b`, or the first if not `last`,
+    /// have no character in different codes.
+    fn same_part(&self, a: &[TokenRef], b: &[TokenRef], n: usize, last: bool) -> bool {
+        let codes = self.0.borrow();
+        let (a, b) = (codes.char_codes(a), codes.char_codes(b));
+        if a.len() < n || b.len() < n {
+            return true;
+        }
+        let b = if last { &b[b.len() - n..] } else { &b[..n] };
+        SourceBytes::same_codes(&a[..n], b)
+    }
 }
 
 /// `COPY A DISJOINING B JOINING C AS PREFIX` (Fujitsu) makes `C-X` of `B-X`.
 /// Without DISJOINING there is nothing to replace.
-pub fn phrases_for_joining(joining: &Rc<Tree>) -> Option<ReplacingPhrases> {
+pub fn phrases_for_joining(joining: &Rc<Tree>, codes: &SharedCodes) -> Option<ReplacingPhrases> {
+    let codes = Codes(codes.clone());
     let is_prefix = joining.has_child("prefix");
     let part = |name: &Rc<Tree>| {
         let mut tokens: Vec<TokenRef> =
@@ -39,16 +81,17 @@ pub fn phrases_for_joining(joining: &Rc<Tree>) -> Option<ReplacingPhrases> {
         .filter_map(part)
         .map(|old| -> Rc<dyn ReplacingPhrase> {
             if is_prefix {
-                Rc::new(ReplaceLeading::new(old, by.clone()))
+                Rc::new(ReplaceLeading::new(old, by.clone()).with_codes(&codes))
             } else {
-                Rc::new(ReplaceTrailing::new(old, by.clone()))
+                Rc::new(ReplaceTrailing::new(old, by.clone()).with_codes(&codes))
             }
         })
         .collect();
     (!phrases.is_empty()).then(|| Rc::new(phrases))
 }
 
-fn phrase_from(definition: &Rc<Tree>, debugging_lines: bool) -> Rc<dyn ReplacingPhrase> {
+fn phrase_from(definition: &Rc<Tree>, debugging_lines: bool, codes: &SharedCodes) -> Rc<dyn ReplacingPhrase> {
+    let codes = Codes(codes.clone());
     let mode = Mode::from(definition);
     let operands = definition.children_named("replacementOperand");
     let operand = |i: usize| ReplacingPhraseOperand::from_tree(operands.get(i).map(|t| &**t), debugging_lines);
@@ -58,9 +101,9 @@ fn phrase_from(definition: &Rc<Tree>, debugging_lines: bool) -> Rc<dyn Replacing
     // pseudo-text containing only text-1, word-1, or literal-3,
     // respectively." So everything is matched the way pseudo-text is.
     match mode {
-        Mode::Matching => Rc::new(ReplaceMatching { replacing, by }),
-        Mode::Leading => Rc::new(ReplaceLeading::new(replacing.as_part_of_word(), by.as_part_of_word())),
-        Mode::Trailing => Rc::new(ReplaceTrailing::new(replacing.as_part_of_word(), by.as_part_of_word())),
+        Mode::Matching => Rc::new(ReplaceMatching { replacing, by, codes }),
+        Mode::Leading => Rc::new(ReplaceLeading::new(replacing.as_part_of_word(), by.as_part_of_word()).with_codes(&codes)),
+        Mode::Trailing => Rc::new(ReplaceTrailing::new(replacing.as_part_of_word(), by.as_part_of_word()).with_codes(&codes)),
     }
 }
 
@@ -112,6 +155,8 @@ pub struct ReplacingPhraseOperand {
     kind: Option<OperandType>,
     tokens: Vec<TokenRef>,
     text_words: Vec<String>,
+    /// The tokens of each of `text_words`.
+    word_tokens: Vec<Vec<TokenRef>>,
 }
 
 /// Java's `s.trim().isEmpty()`.
@@ -175,8 +220,9 @@ impl ReplacingPhraseOperand {
             tokens.pop_back();
         }
         let tokens: Vec<TokenRef> = tokens.into();
-        let text_words = prepare_for_matching(&tokens);
-        ReplacingPhraseOperand { kind, tokens, text_words }
+        let word_tokens = prepare_for_matching(&tokens);
+        let text_words = word_tokens.iter().filter_map(|w| text(Some(w))).collect();
+        ReplacingPhraseOperand { kind, tokens, text_words, word_tokens }
     }
 
     /// For LEADING and TRAILING: a literal stands for the characters in it, and
@@ -216,12 +262,12 @@ impl ReplacingPhraseOperand {
 }
 
 /// Splits an operand into text words, the same way as is done for the
-/// library text.
-fn prepare_for_matching(tokens: &[TokenRef]) -> Vec<String> {
+/// library text: the tokens of each.
+fn prepare_for_matching(tokens: &[TokenRef]) -> Vec<Vec<TokenRef>> {
     let mut source = ListSource::new(tokens.iter().cloned().map(Data::Token));
     let mut seen = Vec::new();
     let mut words = Vec::new();
-    while let Some(word) = text(next_text_word(&mut source, &mut seen).as_deref()) {
+    while let Some(word) = next_text_word(&mut source, &mut seen).filter(|w| !w.is_empty()) {
         words.push(word);
     }
     words
@@ -434,6 +480,7 @@ fn joined_tags(tokens: &[TokenRef]) -> Vec<Tag> {
 pub struct ReplaceMatching {
     replacing: ReplacingPhraseOperand,
     by: ReplacingPhraseOperand,
+    codes: Codes,
 }
 
 impl ReplacingPhrase for ReplaceMatching {
@@ -445,13 +492,18 @@ impl ReplacingPhrase for ReplaceMatching {
         let is_part_of_name = self.by.kind() != Some(OperandType::Pseudo) && self.by.tokens().last().is_some_and(|t| t.text().ends_with('-'));
         let mut seen: Vec<TokenRef> = Vec::new();
         let mut matched = true;
-        for word in self.replacing.text_words() {
+        for (word, tokens) in self.replacing.text_words().iter().zip(&self.replacing.word_tokens) {
             let word_tokens = next_text_word(library, &mut seen);
             let Some(library_word) = text(word_tokens.as_deref()) else {
                 matched = false;
                 break;
             };
             if !same_word(word, &library_word) && !(is_part_of_name && eq_ignore_case(word, &library_word)) {
+                matched = false;
+                break;
+            }
+            // Character for character: those of other codes are other characters.
+            if !self.codes.same(tokens, word_tokens.as_deref().unwrap_or_default()) {
                 matched = false;
                 break;
             }
@@ -491,6 +543,7 @@ pub struct ReplaceLeading {
     pattern_length: usize,
     /// `None` if the replacement is empty.
     replacement: Option<Vec<TokenRef>>,
+    codes: Codes,
 }
 
 impl ReplaceLeading {
@@ -498,7 +551,12 @@ impl ReplaceLeading {
         let pattern = replacing.text_words().concat().to_uppercase();
         let pattern_length = len(&pattern);
         let replacement = if by.text_words().is_empty() { None } else { Some(by.tokens().to_vec()) };
-        ReplaceLeading { replacing, by, pattern, pattern_length, replacement }
+        ReplaceLeading { replacing, by, pattern, pattern_length, replacement, codes: Codes::default() }
+    }
+
+    /// Compares the codes of the characters in these ([`Codes`]).
+    pub fn with_codes(self, codes: &Codes) -> ReplaceLeading {
+        ReplaceLeading { codes: codes.clone(), ..self }
     }
 
     fn joined(tokens: &[TokenRef]) -> TokenRef {
@@ -548,7 +606,7 @@ impl ReplacingPhrase for ReplaceLeading {
         }
 
         let candidate = sb.to_uppercase();
-        if !candidate.starts_with(&self.pattern) {
+        if !candidate.starts_with(&self.pattern) || !self.codes.same_part(&self.replacing.word_tokens.concat(), &tokens, self.pattern_length, false) {
             unshift_stack(library, &mut seen);
             return false;
         }
@@ -610,6 +668,7 @@ pub struct ReplaceTrailing {
     pattern_length: usize,
     /// `None` if the replacement is empty.
     replacement: Option<Vec<TokenRef>>,
+    codes: Codes,
 }
 
 impl ReplaceTrailing {
@@ -617,7 +676,12 @@ impl ReplaceTrailing {
         let pattern = replacing.text_words().concat().to_uppercase();
         let pattern_length = len(&pattern);
         let replacement = if by.text_words().is_empty() { None } else { Some(by.tokens().to_vec()) };
-        ReplaceTrailing { replacing, by, pattern, pattern_length, replacement }
+        ReplaceTrailing { replacing, by, pattern, pattern_length, replacement, codes: Codes::default() }
+    }
+
+    /// Compares the codes of the characters in these ([`Codes`]).
+    pub fn with_codes(self, codes: &Codes) -> ReplaceTrailing {
+        ReplaceTrailing { codes: codes.clone(), ..self }
     }
 }
 
@@ -631,7 +695,8 @@ impl ReplacingPhrase for ReplaceTrailing {
             rest_of_word(library, &mut seen, &mut next);
             let text = text(Some(&next)).unwrap_or_default().to_uppercase();
             let nothing_left = len(&text) == self.pattern_length && self.replacement.is_none();
-            if text.ends_with(&self.pattern) && !(nothing_left && self.by.leaves_words()) {
+            let same = || self.codes.same_part(&self.replacing.word_tokens.concat(), &next, self.pattern_length, true);
+            if text.ends_with(&self.pattern) && !(nothing_left && self.by.leaves_words()) && same() {
                 let head = tokens::subtoken(&tokens::join(&next, &joined_tags(&next)), 0, len(&text) - self.pattern_length);
                 match &self.replacement {
                     None => new_tokens.push_back(Data::Token(head)),
@@ -694,7 +759,7 @@ mod tests {
     fn matching_replaces_words() {
         let replacing = ReplacingPhraseOperand::new(Some(OperandType::Word), vec![word("FOO")]);
         let by = ReplacingPhraseOperand::new(Some(OperandType::Word), vec![word("BAR")]);
-        let phrase = ReplaceMatching { replacing, by };
+        let phrase = ReplaceMatching { replacing, by, codes: Codes::default() };
         let mut source = ListSource::new(vec![Data::Token(space()), Data::Token(word("foo")), Data::Token(space())]);
         let mut out = VecDeque::new();
         assert!(phrase.applied_to(&mut source, &mut out));

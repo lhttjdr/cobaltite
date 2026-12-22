@@ -435,17 +435,19 @@ fn server_side_includes(template: &[u8]) -> Vec<(usize, usize, Vec<u8>)> {
 
 /// `#set var=NAME value='VALUE'`, `#echo var=NAME`, `#include template=NAME` or with the name
 /// in double quotes.
+/// The template has the bytes of the program, so the value of `#set` is its bytes, such as those of Japanese
+/// characters in Shift_JIS.
 fn parse(command: &[u8]) -> Option<Include> {
-    let text = std::str::from_utf8(command).ok()?;
-    let name_of = |s: &str| (is_symbol_name(s.as_bytes())).then(|| s.as_bytes().to_vec());
-    if let Some(rest) = text.strip_prefix("#set var=") {
-        let (name, value) = rest.split_once(" value='")?;
-        let value = value.strip_suffix('\'')?;
-        return Some(Include::Set(name_of(name)?, value.as_bytes().to_vec()));
+    let name_of = |s: &[u8]| is_symbol_name(s).then(|| s.to_vec());
+    if let Some(rest) = command.strip_prefix(b"#set var=") {
+        let at = find(rest, b" value='")?;
+        let value = rest[at + b" value='".len()..].strip_suffix(b"'")?;
+        return Some(Include::Set(name_of(&rest[..at])?, value.to_vec()));
     }
-    if let Some(name) = text.strip_prefix("#echo var=") {
+    if let Some(name) = command.strip_prefix(b"#echo var=") {
         return Some(Include::Echo(name_of(name)?));
     }
+    let text = std::str::from_utf8(command).ok()?;
     let name = text.strip_prefix("#include template=")?;
     let name = name.strip_prefix('"').and_then(|n| n.strip_suffix('"')).unwrap_or(name);
     (!name.is_empty() && name.len() <= 48 && !name.contains(' ')).then(|| Include::Template(name.to_string()))

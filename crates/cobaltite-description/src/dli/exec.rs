@@ -612,6 +612,19 @@ fn day_of_year(year: i32, month: u32, day: u32) -> u32 {
     chrono::NaiveDate::from_ymd_opt(year, month, day).map_or(0, |d| d.ordinal())
 }
 
+/// A name which a program gives IMS, without the blanks after it: of a segment, a field, a PCB, a
+/// function, an MFS module. The names of IMS and of the description are ASCII (`crate::dli`), so a
+/// name with other bytes is shown as X'..', which names nothing: what IMS does for a name which it
+/// does not know then happens, as AC for a segment or AD for a function. Its bytes are never read
+/// as characters which they are not.
+fn name_text(bytes: &[u8]) -> String {
+    let bytes = bytes.trim_ascii_end();
+    match bytes.is_ascii() {
+        true => String::from_utf8(bytes.to_vec()).expect("it is ASCII"),
+        false => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+    }
+}
+
 /// The segment type of a name in a database.
 fn kind_of(d: &Database, name: &str) -> Option<usize> {
     d.segments.iter().position(|s| s.name.eq_ignore_ascii_case(name.trim_end()))
@@ -802,7 +815,7 @@ trait Pcbs: Executes {
     fn change(&mut self, p: usize, destination: &[u8]) -> Status {
         match self.dli().ims().pcbs[p].kind {
             PcbKind::Alternate { modifiable: true, .. } => {
-                let name = String::from_utf8_lossy(destination).trim_end().to_string();
+                let name = name_text(destination);
                 put_text(&mut self.mask(p)[..8], &name);
                 self.dli_mut().pcbs[p].destination = Some(name);
                 BLANK

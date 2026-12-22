@@ -7,6 +7,7 @@ description = "Descriptions of the input of COBOL programs, which the interprete
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-plsql = { path = "../cobaltite-plsql" }
 cobaltite-plsql-base = { path = "../cobaltite-plsql-base" }

@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
-use cobaltite_core::data::Position;
+use cobaltite_core::data::{Position, Token};
+use cobaltite_core::sources::SourceBytes;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Model, Program};
@@ -152,7 +153,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
 /// is false.
 pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
-    let places = Places::new(tree, source);
+    let places = Places::new(tree, source, &model.source_bytes);
     let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
@@ -326,6 +327,9 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             let words = words(s);
             props.insert("verb".into(), json!(verb(&words)));
             props.insert("text".into(), json!(text(&source_words(s))));
+            if let Some(bytes) = text_bytes(s, places.codes) {
+                props.insert("bytes".into(), json!(bytes));
+            }
             if let Some(end) = ends(&words) {
                 props.insert("ends".into(), json!(end));
             }
@@ -467,6 +471,78 @@ fn text(words: &[String]) -> String {
     }
 }
 
+/// The bytes of the `text` of a statement in the encodings of its files, as hex (`bytes` of a
+/// `Statement`), where one of its characters which the encoding has more than one code for has in
+/// the source another code than the one which encoding the text back gives: ≒ X'8790' (NEC row 13)
+/// of Shift_JIS, not X'81E0' (JIS X 0208). For Micro Focus these are two characters
+/// (HRLHLHDBCS0ZU902; docs/input.md), but the text of both is the same. `None` where the text
+/// tells the bytes, and where the code of one of its characters is not known (the text was not read
+/// from a file, or the reader did not see the bytes of a character).
+fn text_bytes(s: &Tree, codes: &SourceBytes) -> Option<String> {
+    if codes.is_empty() {
+        return None;
+    }
+    // The bytes of each character of the text, as `source_words` and `text` make it.
+    let mut chars: Vec<(Vec<u8>, bool)> = Vec::new();
+    let mut gap = true;
+    for t in s.tokens() {
+        if t.has_tag(cobaltite_core::data::Tag::SKIPPED) {
+            continue;
+        }
+        if !is_program_text(&t) || t.text().trim().is_empty() {
+            gap = true;
+            continue;
+        }
+        if gap && !chars.is_empty() {
+            chars.push((vec![b' '], false));
+        }
+        gap = false;
+        chars.extend(token_bytes(&t, codes)?);
+        if chars.len() >= TEXT_LENGTH {
+            // The rest is not in the text.
+            break;
+        }
+    }
+    chars.truncate(TEXT_LENGTH);
+    if !chars.iter().any(|(_, other)| *other) {
+        return None;
+    }
+    Some(chars.iter().flat_map(|(b, _)| b).map(|b| format!("{b:02X}")).collect())
+}
+
+/// The bytes of each character of a token in the encoding of its file, those which the encoding has
+/// more than one code for as the source has them, one for one in order, each with whether it is
+/// another code than the one which encoding the character gives. `None` where they are not known.
+fn token_bytes(t: &Token, codes: &SourceBytes) -> Option<Vec<(Vec<u8>, bool)>> {
+    let file = codes.of(t.ranges().first()?.start.resource_name())?;
+    let encoding = file.encoding();
+    let mut recorded = Vec::new();
+    for (at, bytes) in codes.codes_in(t) {
+        // Characters of a file in another encoding than that of the token's first are not known.
+        if codes.of(at.resource_name())?.encoding() != encoding || bytes.is_empty() {
+            return None;
+        }
+        let decoded = cobaltite_core::util::decode_strict_with(bytes, encoding).ok()?;
+        let mut cs = decoded.chars();
+        let (Some(c), None) = (cs.next(), cs.next()) else { return None };
+        let other = cobaltite_core::util::encoder_bytes(c, encoding).as_deref() != Some(bytes);
+        recorded.push((c, bytes, other));
+    }
+    let mut next = recorded.into_iter();
+    let mut out = Vec::with_capacity(t.text().len());
+    for c in t.text().chars() {
+        match cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), encoding) {
+            Ok(bytes) => out.push((bytes, false)),
+            Err(_) => match next.next() {
+                Some((r, bytes, other)) if r == c => out.push((bytes.to_vec(), other)),
+                _ => return None,
+            },
+        }
+    }
+    // A code left over belongs to no character of the text.
+    next.next().is_none().then_some(out)
+}
+
 /// How a statement ends the run unit or the program, if it does.
 fn ends(words: &[String]) -> Option<&'static str> {
     let up: Vec<String> = words.iter().take(2).map(|w| w.to_uppercase()).collect();
@@ -481,6 +557,8 @@ fn ends(words: &[String]) -> Option<&'static str> {
 /// What positions are written with: the order of the nodes in the text, and the COPY statements.
 struct Places<'a> {
     source: &'a Source<'a>,
+    /// The codes of the characters which the encoding of their file has more than one code for.
+    codes: &'a SourceBytes,
     order: HashMap<*const Tree, usize>,
     /// The COPY statements which brought text in, in the order of the text: where they are, and
     /// the copybook, relative to the project.
@@ -488,8 +566,8 @@ struct Places<'a> {
 }
 
 impl<'a> Places<'a> {
-    fn new(tree: &Rc<Tree>, source: &'a Source<'a>) -> Places<'a> {
-        let mut places = Places { source, order: HashMap::new(), copies: Vec::new() };
+    fn new(tree: &Rc<Tree>, source: &'a Source<'a>, codes: &'a SourceBytes) -> Places<'a> {
+        let mut places = Places { source, codes, order: HashMap::new(), copies: Vec::new() };
         let mut stack = vec![tree.clone()];
         while let Some(t) = stack.pop() {
             let n = places.order.len();

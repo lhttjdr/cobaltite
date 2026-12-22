@@ -146,9 +146,18 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 次のものは、ソースのバイトが分からないので拒否します：
 
 - そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）。
-- そのエンコーディングで複数のバイト列が表す文字（たとえば Shift_JIS の NEC 選定 IBM 拡張文字。X'ED40' と X'FA5C' はどちらも U+7E8A。NEC 13 区も同じで、X'8790' と JIS X 0208 の X'81E0' はどちらも U+2252）。
+- そのエンコーディングで複数のバイト列が表す文字のうち、ソースでのコードが分からないもの（次の段落を参照）。
 - Pro\*COBOL の `WHENEVER ... DO CALL` の名前も同じです。CALL のリテラルと同じくソースのバイトで渡します。ｱ は Shift_JIS で X'B1' で、UTF-8 のバイトではありません（テスト `whenever_do_call_in_the_encoding_of_the_source`）。
 - Pro\*COBOL の文のテキストも同じですが、データベースがそのバイトをそのまま保存する場合だけです（[データベースと同じ文字セット](#データベースと同じ文字セット)）。
+
+ソースのエンコーディングで複数のコードを持つ文字は、リテラルの中でソースのコードを保ちます。Shift_JIS では ≒ が X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 が X'ED40'（NEC 選定 IBM 拡張）と X'FA5C'（IBM 拡張）で、デコードするとそれぞれ一つの文字になります。
+
+- Micro Focus では二つのコードは二つの文字です。DBCS 文字はバイトで比較され（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007）、RUNTIME-ENCODING がソースのエンコーディングと同じときリテラルは変換されません（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。したがって X'8790' の `MOVE '≒'` は X'81E0' のリテラルと等しくなりません。
+- 読み込み時に、そのような文字のコードを位置ごとに記録します（ソースとすべての copybook）。リテラルは自分のトークンのコードを取り、継続されたリテラル、COPY、COPY REPLACING をまたいでも同じです。一つのリテラルが両方のコードを持つこともできます。
+- インタプリタでは、VALUE、88 の値、MOVE、比較、DISPLAY、WRITE FROM、`ALL`、78 定数の英数字リテラルに適用されます。コンパイルしたプログラムと Java も IR から同じバイトを受け取り、同じものを表示し書き出します。EXEC SQL のテキストはまだ対象外です（T0273）。
+- `analyze` のグラフは二つのコードを区別します。`Statement` のテキストに、エンコードして得られないコードがあるとき、ソースのとおりのテキストの 16 進を `bytes` に持ちます（[graph-export.md](graph-export.md#二つのコードを持つ文字)）。
+- 拒否：ファイルから読んでいないテキスト（言語サーバーがエディターから受け取るテキストなど）。リテラルのノードの中でその文字が複数の場所に異なるコードで現れ、リテラルのものがどれか分からない場合（名前に X'ED40' の 纊、リテラルに X'FA5C' の 纊 を持つ 78 定数など）。そのような文字を含む国別リテラル（`N"…"`）。実行時の値は、どのページも表を示さない変換で決まるからです（HRLHLHCLANU014F003）。
+- テスト：`crates/cobaltite-interp/tests/two_code_literals.rs`。コンパイル：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`（バイトは `two-codes-mf.bytes`）。Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
 
 一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 
@@ -411,6 +420,27 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 - 報告するのは名前がデータベース・オブジェクトを指す場所だけです：表、そのスキーマと別名、列の別名、DECLARE TABLE と INSERT と SET の一覧の列、式の中の列。
 - 予約語である擬似列と引数のない関数、つまり CURRVAL、LEVEL、NEXTVAL、ROWID（表の後のものも）、ROWLABEL、ROWNUM、SYSDATE、UID、USER（Precompilers 1.8 Programmer's Guide の表 3-2 と 3-3）は報告せず、ホスト変数と PL/SQL の中も報告しません。
 - 後のリリースのもの、たとえば ORA_ROWSCN や SYSTIMESTAMP は予約語ではなく、列の名前にできます。
+
+#### Pro*COBOL の SQLCHECK
+
+厳格モードはオプションのページのとおりに SQLCHECK に従います。既定の SYNTAX では PL/SQL ブロックを報告し、SEMANTICS（または FULL）ではデータ操作文の名前を DECLARE TABLE と照合します。プログラムの実行は SQLCHECK に左右されません。
+
+- "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c、14.7.54、GUID-314BF652。10.2、14-28。8.0.5、7-35、NONE も同じ。Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4、GUID-10E4FE55）。CALL はブロックではないので報告しません。
+- SEMANTICS では、SELECT、INSERT、UPDATE、DELETE、DECLARE CURSOR の問合せ（14.7.54 が挙げる文）の表は、USERID がなければ DECLARE TABLE が必要です："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2、GUID-5667B44F）。
+- USERID があると Pro*COBOL はほかの表をデータ・ディクショナリから読みますが、厳格モードは読みません。ただし "A DECLARE TABLE definition overrides a data dictionary definition" なので、宣言した表の列は検査します（D.3、GUID-A93A8256）。
+- 列がその表の DECLARE TABLE にないと報告します。表名か別名で修飾した列、または文のすべての表が列とともに宣言されているときの修飾なしの列です。
+- プログラム中（EXEC ORACLE OPTION）で下げた SQLCHECK は、その位置から有効です。
+- テスト `sqlcheck_semantics_of_pro_cobol`。
+
+検査しないものとその理由：
+
+- AT 付きの文。"Pro*COBOL checks only the syntax of remote data manipulation statements" だからです。データベース・リンク（`@`）の表。
+- PL/SQL ブロックの中の名前。ブロック自身の名前かもしれません。MERGE とほかの文は 14.7.54 にありません。
+- データ・ディクショナリの表、共通表式、導出表、JSON_TABLE と並ぶときの修飾なしの列。厳格モードはその列を知りません。
+- SQL Language Reference 19 第 3 章の擬似列と引数のない関数（CURRENT_DATE、SYSTIMESTAMP など）、選択リストの別名。
+- 14.7.54 と 6.1.4 は PL/SQL ブロックに USERID も求めますが、D.3.1.2 は接続せずに検査できるとし、"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block" と書きます。厳格モードはそのような呼出しとブロック自身のサブプログラムを区別できないので、USERID は求めません。
+
+プログラム中の MAXLITERAL は最初の EXEC SQL 文より前で 1 回だけ有効です："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31、GUID-EF5CB1FC）。厳格モードはそのような文を報告します。実行には影響しません。
 
 ### Pro*COBOL の EXEC SQL VAR と ARRAYLEN
 
@@ -989,7 +1019,8 @@ Cobaltite は、OCI が Pro\*COBOL のためにするのと同じく NLS_LANG �
 - データベースのエラーのメッセージは、NLS_LANG の文字セットの文字として末尾の空白を除きます（U+3000 は JA16SJIS の X'8140'。テストは sql/nls.rs の `messages_without_the_white_space_at_their_end`）。
 - Java はデータベースがあってもこの拒否を続けます。JDBC ドライバはすべての文字データを UCS2 で扱い（JDBC Developer's Guide 19、4.4.3、GUID-CFA6BCB6）、データベースのバイトを持たないためです。クロスチェックは tests/oracle/samecharset-fffd.cbl を Java で拒否されるものとして挙げています。
 - データベースの文字セットは NLS_DATABASE_PARAMETERS の NLS_CHARACTERSET で、CONNECT のたびに、セッションを設定するブロックの中で問い合わせます。
-- テスト：`bytes_as_they_are_guid_372a5104` と `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs）、`oracle_method_4` の JA16SJIS の名前（cobaltite-interp tests/sql/cases.rs）。AL32UTF8 の Oracle Database Free で：`texts_go_as_bytes_guid_372a5104` と `clobs_and_the_statement_cache`（sql/oracle.rs、JA16SJIS で接続するのでデータベースが変換）、tests/oracle/nls.cbl、samecharset-fffd.cbl（両側が AL32UTF8 で、U+FFFD はそのバイトで返る）、tests/oracle-refused/nchar-plane16-picx.cbl と nchar-plane16-picn.cbl（NVARCHAR2 の U+100041）。何も変換しない JA16SJIS のデータベースは、まだテストにありません。
+- テスト：`bytes_as_they_are_guid_372a5104` と `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs）、`oracle_method_4` の JA16SJIS の名前（cobaltite-interp tests/sql/cases.rs）。AL32UTF8 の Oracle Database Free で：`texts_go_as_bytes_guid_372a5104` と `clobs_and_the_statement_cache`（sql/oracle.rs、JA16SJIS で接続するのでデータベースが変換）、tests/oracle/nls.cbl、samecharset-fffd.cbl（両側が AL32UTF8 で、U+FFFD はそのバイトで返る）、tests/oracle-refused/nchar-plane16-picx.cbl と nchar-plane16-picn.cbl（NVARCHAR2 の U+100041）。
+- 何も変換しない JA16SJIS のデータベース（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）でのテスト：tests/oracle-sjis（tests/oracle_sjis.rs）、インタプリタとコンパイル後の両方。ホスト変数からの X'8790'、X'81E0'、X'ED40'、X'FA5C' と、SQL で格納した X'8790' と X'ED40' は、格納しても取り出してもそのバイトのままです。JA16SJIS は X'8790' と X'81E0' を同じ文字と読み、X'ED40' と X'FA5C' も同様です。
 
 ### Pro*COBOL のオプション
 
@@ -1044,7 +1075,7 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 | オプション | 受け付ける値 | 拒否とその理由 | 26、14.8 |
 |---|---|---|---|
-| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | どの値も | | |
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | それぞれのページの値：YES か NO、LTYPE は LONG、SHORT、NONE、MAXLITERAL と MAXOPENCURSORS は整数で、範囲はページにないので検査しない、SQLCHECK は SEMANTICS、FULL、SYNTAX、LIMITED で、1.8 と 8.0.5 は NONE も | ほかの値（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。プログラム中で最初の EXEC SQL 文の後、または 2 回目の MAXLITERAL は厳格モードが報告する（[SQLCHECK](#procobol-の-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
 | `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 認められるどの値も | インライン | .1、.27、.36、.41、.58 |
 | `LRECLEN` | 132 まで。80 未満は 80 として扱う | 132 超。「an error occurs」のため。インライン | .28 |
 | `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：フラガーは警告だけ、区切り文字は生成されるコードのもの | | .18、.26 |
@@ -1247,6 +1278,7 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - `NUMBER` と `VARNUM` は、そのバイトが表す数を送ります（4-7、4-8、4-38 の Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトの 16 進文字を送ります。データベースは RAW が要るところではそれを同じ RAW にし、文字が要るところでは RAW はその同じ文字です（SQL Language Reference 23、「Implicit Data Conversion」）。Oracle Free は `RAW`、`LONG RAW`、`VARCHAR2` の列と、`RAW` の列との `WHERE` でこのとおりになりました。
   - `ROWID` は、文がそこに入れた ROWID のテキストを、埋めた空白なしで送ります。マニュアルはそのバイトについて何も述べず（「you can assume nothing about its contents」、4-7）、データベースは ROWID をテキストで返します（4-14 の Table 4-7、注 6）。Oracle Free は `WHERE ROWID =` でそれを受け付けました。
+  - 記述の応答は、`RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` をバイトとして比べます。UTF-8 のテキストになるバイトは `with` のそのテキストと一致し、どのバイトも `{ hex = "..." }` と一致します（X'0102ABFF' や、Shift_JIS で読んだソースの 日 のバイト `{ hex = "93FA" }` など）。U+FFFD としては読みません（ほかのバイトも同じになるため）。比べない文はそのまま進みます（varsend.cbl）。`ROWID` はその ASCII のテキストで、ほかのバイトはバイトを示して拒否されます（テスト `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`。Java 変換もこれを実行します）。
   - `DATE` はその 7 バイト（4-4）からデータベースの DATE として送ります。`BOOLEAN` は BOOLEAN として送り、"TRUE"、"true" と 0 以外の整数は TRUE、"FALSE"、"false" と 0 は FALSE です（Programmer's Guide 23、4.1.2.24）。PL/SQL ブロックも同じ型で返します。Oracle Free は `INSERT` と `WHERE` でそれらを受け付け、1 を足した DATE と BOOLEAN の `NOT` を返しました。そのあと BOOLEAN の `PIC X(5)` は `FALSE` です。
   - 拒否するもの：PL/SQL ブロックの raw 系（文字が返ってくるため）、そしてブロックの `DATE` か `BOOLEAN` のホスト表（文字の PL/SQL 表にバインドされてしまうため）。
   - テスト：tests/oracle/varsend、varrowid、vardate（PL/SQL のインタプリタでも）。crates/cobaltite-interp/tests/sql/cases.rs の `var_rowid_of_pro_cobol`。
@@ -1349,6 +1381,8 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。PL/SQL インタープリターのケースも Oracle で実行します。`tools/oracle-db.sh` だけを実行すると、データベースを起動して残します（コンテナ `cobaltite-oracle`）。ケースを測ったときと同じ Oracle Database Free 23.26.4 を、固定したイメージで使います。マージテストも `tools/oracle-test.sh` を実行します。
+
+JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sjis.rs` のためのものです。`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` は、そのマシンで最初に実行したときに oracle/docker-images からイメージを作り（30 〜 40 分ほど。gvenzl のイメージは AL32UTF8 だけ）、コンテナ `cobaltite-oracle-ja16sjis` をポート 1522 で残します。接続文字列は `COBALTITE_ORACLE_JA16SJIS` にあります。`COBALTITE_ORACLE_JA16SJIS=start` を設定すると `tools/oracle-test.sh` もこれを起動します。このデータベースがなければ、これらのテストはスキップします。
 
 データベースのテストは 1 つずつではなく同時に実行します。`tests/oracle` の各プログラムは自分の表（`CBL_...`）を作って消し、プログラムを実行するテストは最大 16 スレッドでそれを行い、表を共有するプログラム（`nothing` と `nothing-ansi`）は順に実行します。`with_the_database_and_with_the_answers` と `in_java_with_the_database` は同じプログラムをユーザー COBALTITE で実行し、互いを待ちます：`loop` と `tables` がデータベースのエラーにスキーマ名を出す（`COBALTITE.CBL_EMP_PK`）ため、このユーザーは変えられません。
 
@@ -1916,3 +1950,4 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - GnuCOBOL（`gc`）は cobc 3.2 と同じく（実測）、固定形式と可変形式ではより右の `$` も受け付けます。方言を指定しない場合も同様に読みます。
 - 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
 - 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。
+- 構文解析前の検索は、指令の行をソースのエンコーディング（`--encoding` またはプロジェクトのもの）で読みます。その文字でないバイトと、固定形式の 72 桁目が二つに切る文字は、行と桁を示して拒否され、U+FFFD としては読みません（HHBUCHCOMP08、テスト `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`、cobaltite-rules）。

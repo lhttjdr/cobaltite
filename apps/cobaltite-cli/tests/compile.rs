@@ -1,6 +1,8 @@
 //! Compiles the programs in `tests/compile` with `cobaltite compile`, and checks that each does
 //! what `cobaltite run` does with it: the same output, messages, exit code and files.
-//! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
+//! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect
+//! (`{programs}` in them being this folder of the programs). `<name>.bytes` has the bytes which `run` writes,
+//! exactly: on each line `out` (its standard output) or the name of a file, and the bytes in hexadecimal.
 //! `rules/<name>.toml`, if there is one, is given to both with `--rules`.
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
@@ -42,7 +44,15 @@ fn environment(name: &str, folder: &Path) -> Vec<(String, String)> {
 }
 
 fn args(name: &str) -> Vec<String> {
-    words(name, "args")
+    words(name, "args").into_iter().map(|w| w.replace("{programs}", PROGRAMS)).collect()
+}
+
+/// What `<name>.bytes` has: on each line `out` or the name of a file which it writes, and the
+/// hexadecimal bytes which `run` writes there, exactly.
+fn expected_bytes(name: &str) -> Vec<(String, Vec<u8>)> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.bytes"))).unwrap_or_default();
+    let hex = |h: &str| -> Vec<u8> { (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect() };
+    text.lines().filter_map(|l| l.trim().split_once(' ')).map(|(what, h)| (what.to_string(), hex(h))).collect()
 }
 
 fn shown(o: &Output) -> String {
@@ -143,6 +153,16 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
         Some(line) => Output { stderr: String::from_utf8_lossy(&ran.stderr).replacen(&format!("{line}\n"), "", 1).into_bytes(), ..ran },
         None => ran,
     };
+    // The bytes of the output, which the text below shows only as far as they are UTF-8.
+    if ran.stdout != executed.stdout {
+        return Some(format!("{name}: run wrote {:02X?}\ncompiled {:02X?}", ran.stdout, executed.stdout));
+    }
+    for (what, bytes) in expected_bytes(name) {
+        let written = if what == "out" { Some(ran.stdout.clone()) } else { fs::read(folders[0].join(&what)).ok() };
+        if written.as_ref() != Some(&bytes) {
+            return Some(format!("{name}: run wrote {written:02X?} to {what}, not {bytes:02X?}"));
+        }
+    }
     // Messages tell the file as it was given.
     let (ran, executed) = (shown(&ran), shown(&executed));
     if ran != executed {

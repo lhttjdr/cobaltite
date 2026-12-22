@@ -65,7 +65,7 @@ source = "T1"                 # as if they were from this terminal; without it n
 `cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` は、この実行のためだけのキューを持ちます。キューは開始時に空で、宛先のファイルは最初から書き直されます。
 
 - メッセージが存在するのは、プログラムが `queue` を持つ宛先にそれを送信した場合か、[入力の記述](input.md#メッセージ)がそれを持つ場合です。
-- `--started-by ORDERS/EAST` は `INITIAL INPUT` を持つ `CD` のためのもので、プログラムを開始させたメッセージを持つキューの名前です。
+- `--started-by ORDERS/EAST` は `INITIAL INPUT` を持つ `CD` のためのもので、プログラムを開始させたメッセージを持つキューの名前です。1 から 4 個の名前で、それぞれ 1 から 12 文字です。名前が項目の 12 バイトに収まるかは、プログラムの開始時にソースのエンコーディングで数えます（[規則](#規則)の「`CD` の領域にある名前」を参照）。漢字 6 文字は UTF-8 では 18 バイトですが、Shift_JIS と EUC-JP では収まります。コンパイルしたプログラムの `COBALTITE_STARTED_BY` も同じです。
 - `--started-by-terminal T1` は `INITIAL I-O` に対する同様のものです。
 
 プログラムの終了後、誰も受け取らなかったメッセージを報告します。
@@ -170,7 +170,7 @@ TCP 用です。送信するものはすべて、先頭に長さを 4 バイト�
 ### ないもの
 
 - メッセージが到着したときにプログラムを開始させる MCS。`--started-by` は、プログラムがそのようにして開始されたことを知らせるだけです。
-- Java への変換は `CD` を持つプログラムを拒否します。
+- Java への変換は `CD` を持つプログラムを拒否し、それぞれの `CD` を示します。そのため、その領域にある名前は Java ではどのエンコーディングでも読まれません（atcomm。cobaltite-java の `tests/communication.rs`、Shift_JIS と EUC-JP）。
 - 別のプログラムを含むプログラムの `CD` は、その含まれるプログラムでは使えません。
 
 <a id="ibm-mq-against-a-real-queue-manager"></a>

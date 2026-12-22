@@ -17,7 +17,7 @@ use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
-use crate::tokens::{cobol_tokens, columns_for};
+use crate::tokens::{cobol_tokens_with_codes, columns_for};
 use cobaltite_core::sources::{line_endings, LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
 
@@ -441,7 +441,13 @@ impl CobolParser {
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
 
-        let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars, self.dialect, self.executing)));
+        // The codes of the source, under the name its splitter gives its positions, and of the members
+        // as the preprocessing reads them, which COPY REPLACING and REPLACE compare.
+        let codes = crate::bad_bytes::SharedCodes::default();
+        if let Some(read) = read {
+            codes.borrow_mut().add(file.map(cobaltite_core::sources::canonical_name).as_deref(), read.codes.clone());
+        }
+        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, self.executing, codes.clone())));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
             parse = parse.with_names_and_statements(
@@ -666,21 +672,15 @@ impl CobolParser {
         let mut preprocessed_directives = 0;
         let mut sql_includes = 0;
         let mut preprocessing_problems = Vec::new();
-        // The codes of the source, under the name its splitter gives its positions (tokens::cobol_tokens),
-        // and of the members.
-        let mut source_bytes = SourceBytes::default();
-        if let Some(read) = read {
-            source_bytes.add(file.map(cobaltite_core::sources::canonical_name).as_deref(), read.codes.clone());
-        }
+        // The codes of the source and of the members, which the preprocessing stages noted.
+        let source_bytes: SourceBytes = codes.borrow().clone();
         if let Some(copy) = source.find_source::<CopyInclude>() {
             preprocessed_directives += copy.handled_directives().len();
             preprocessing_problems.extend(copy.problems().iter().cloned());
-            source_bytes.extend(copy.source_bytes().clone());
         }
         if let Some(sql) = source.find_source::<SqlInclude>() {
             sql_includes += sql.handled_directives().len();
             preprocessing_problems.extend(sql.problems().iter().cloned());
-            source_bytes.extend(sql.source_bytes().clone());
         }
         if let Some(replace) = source.find_source::<Replace>() {
             preprocessed_directives += replace.handled_directives().len();

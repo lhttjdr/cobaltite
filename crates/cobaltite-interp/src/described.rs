@@ -315,7 +315,7 @@ impl Machine<'_> {
             self.memory.resize(start + record.size, 0);
             self.current.parameters.push(Some(start..self.memory.len()));
             self.tell_addresses()?;
-            self.fill_parameter(i, p, record, start)?;
+            self.fill_parameter(i, p, record, start, None)?;
         }
         // To find the statements of SQL, a parameter which the description does not have is
         // there, but what is in it is not known.
@@ -334,14 +334,14 @@ impl Machine<'_> {
         Ok(())
     }
 
-    pub(crate) fn fill_parameter(&mut self, number: usize, p: &Parameter, record: &Datum, start: usize) -> Result1<()> {
+    pub(crate) fn fill_parameter(&mut self, number: usize, p: &Parameter, record: &Datum, start: usize, encoding: Option<&str>) -> Result1<()> {
         let program = &self.programs[0];
         let items: Vec<Item> = program.data.iter().map(|d| item(program, d)).collect();
         let record = program.data.iter().position(|d| std::ptr::eq(d, record)).expect("it is an item of the program");
         let mut bytes = self.memory[start..start + items[record].size].to_vec();
         // The area of an item which is named has to be there; the parameter starts at 0.
         let mut area = |_: usize, i: usize| self.area_of(program.data[i].area).map(|_| 0).map_err(to_wrong);
-        let unknown = given::fill_parameter(number, p, record, &items, &program.name, &mut bytes, &mut area).map_err(from_wrong)?;
+        let unknown = given::fill_parameter(number, p, record, &items, &program.name, &mut bytes, &mut area, encoding).map_err(from_wrong)?;
         self.memory[start..start + bytes.len()].copy_from_slice(&bytes);
         let why = cobaltite_runtime::unknown::of_rest(&p.name);
         for r in unknown {

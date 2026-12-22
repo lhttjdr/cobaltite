@@ -47,6 +47,12 @@
 //! (see [`plsql_reserved`](cobaltite_plsql_base::reserved::plsql_reserved) and [`Options`]); its
 //! keywords of appendix B (C before 10.1) are not, as its guides have host variables with these
 //! names (docs/input.md).
+//!
+//! SQLCHECK: with SYNTAX, the default, and NONE a block of PL/SQL is reported, as "PL/SQL blocks are
+//! not allowed"; with SEMANTICS the names of the data manipulation statements are checked against
+//! DECLARE TABLE (the module `semantics`; Programmer's Guide 19c, 14.7.54, GUID-314BF652). MAXLITERAL
+//! in the program after the first EXEC SQL statement, or a second time, is reported, as Pro*COBOL
+//! ignores it with a warning (14.7.31, GUID-EF5CB1FC).
 
 use std::rc::Rc;
 
@@ -55,6 +61,15 @@ use cobaltite_core::trees::Tree;
 use cobaltite_plsql_base::reserved::plsql_reserved;
 
 mod forms;
+mod semantics;
+
+/// Why a block of PL/SQL is not taken with this SQLCHECK, which is lower than SEMANTICS.
+fn plsql_needs_semantics(level: SqlCheck) -> String {
+    let given = if level == SqlCheck::None { "NONE" } else { "SYNTAX, the default" };
+    format!(
+        "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL: with SQLCHECK={given}, \"PL/SQL blocks are not allowed\" (Programmer's Guide 19c, 14.7.54, GUID-314BF652, and 6.1.4, GUID-10E4FE55; 10.2, 14-28; 8.0.5, 7-35; chapter 6 of the Precompilers 1.8 Programmer's Guide)."
+    )
+}
 
 /// The versions, oldest first. 8.1.7, 12.1 and the others without a guide of their own here are
 /// told apart only by what the guides say came with them.
@@ -87,6 +102,10 @@ pub struct Options {
     pub common_parser: bool,
     /// How the lines are read: FORMAT and IRECLEN, see [`cobaltite_rules::oracle::input_lines`].
     pub input: cobaltite_rules::oracle::InputLines,
+    /// USERID is given: with SQLCHECK=SEMANTICS Pro*COBOL then takes what no DECLARE TABLE has from
+    /// the data dictionary (Programmer's Guide 19c, 14.7.54, GUID-314BF652; D.3.1.1, GUID-3F8083C1),
+    /// which strict mode does not read.
+    pub userid: bool,
 }
 
 /// The levels of SQLCHECK: SEMANTICS is FULL, and SYNTAX is LIMITED; NONE is only of 1.8 and 8.0.5
@@ -101,7 +120,7 @@ pub enum SqlCheck {
 
 impl Options {
     /// Those of none given.
-    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80, ascii_only: true } };
+    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80, ascii_only: true }, userid: false };
 
     /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version. A
     /// name may be an abbreviation (Programmer's Guide 26, 14.3; [`cobaltite_rules::oracle::full_names`]).
@@ -112,6 +131,7 @@ impl Options {
             let value = value.trim().to_ascii_uppercase();
             match name.trim().to_ascii_uppercase().as_str() {
                 "SQLCHECK" => options.sqlcheck = sqlcheck(&value, version)?,
+                "USERID" => options.userid = !value.is_empty(),
                 "COMMON_PARSER" if index(version) < index("11.1") => {
                     return Err(format!(
                         "Pro*COBOL {version} has no option COMMON_PARSER, which came with 11.1 (14-13 and \"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1)."
@@ -908,6 +928,10 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
     // SQLCHECK of EXEC ORACLE OPTION, from where it is on: no higher than that from outside (7-35
     // of the Programmer's Guide 8.0.5; 14-28 of 10.2). The nodes are taken in the order of the source.
     let mut sqlcheck_now = options.sqlcheck;
+    // DECLARE TABLE, for SQLCHECK=SEMANTICS, which SQLCHECK in the program cannot raise.
+    let declared = if options.sqlcheck == SqlCheck::Semantics { semantics::declared(tree) } else { semantics::Declared::new() };
+    // Whether an EXEC SQL statement was before, and MAXLITERAL in the program (14.7.31 of the guide 19c).
+    let (mut seen_sql, mut maxliteral) = (false, false);
     // The words of the statement which the grammar may take as names but are not.
     let mut literal_words: Vec<TokenRef> = Vec::new();
     let mut out = Vec::new();
@@ -918,12 +942,22 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         let in_sql = in_sql || node.is_node_named("execSQLStatement");
         let not_of_objects = not_of_objects || NOT_OF_OBJECTS.iter().any(|n| node.is_node_named(n));
         let in_place = in_place || NAME_PLACES.iter().any(|n| node.is_node_named(n));
+        // A block of PL/SQL needs SQLCHECK=SEMANTICS: with SYNTAX, and NONE of 1.8 and 8.0.5, "PL/SQL
+        // blocks are not allowed".
+        if in_sql && !in_plsql && node.is_node_named("plsqlBlockStatement") && sqlcheck_now != SqlCheck::Semantics {
+            out.extend(node.start_token().map(|t| (t, plsql_needs_semantics(sqlcheck_now))));
+        }
         let in_plsql = in_plsql || node.is_node_named("plsqlBlockStatement");
+        seen_sql |= node.is_node_named("execSQLStatement");
         // The forms of SQL99 in the SQL of the database (see the module forms).
         if in_sql && node.is_node_named("sqlStatement") {
             literal_words = forms::not_names(&node);
             for (token, form) in forms::forms(&node) {
                 out.extend(of_form(form, version, options).map(|say| (token, say)));
+            }
+            // The names against DECLARE TABLE with SQLCHECK=SEMANTICS (see the module semantics).
+            if !in_plsql && sqlcheck_now == SqlCheck::Semantics {
+                out.extend(semantics::objections(&node, &declared, options.userid));
             }
         }
         if in_sql && !in_plsql && forms::is_table_as(&node) {
@@ -943,6 +977,13 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
                 })),
                 ("SQLCHECK", Ok(level)) => sqlcheck_now = level,
                 ("SQLCHECK", Err(why)) => out.extend(node.start_token().map(|t| (t, why))),
+                // "You can enter MAXLITERAL inline but your program can set its value just once, and the
+                // EXEC ORACLE statement must precede the first EXEC SQL statement. Otherwise, Pro*COBOL
+                // issues a warning message, ignores the extra or misplaced EXEC ORACLE statement".
+                ("MAXLITERAL", _) if seen_sql || maxliteral => out.extend(node.start_token().map(|t| {
+                    (t, format!("MAXLITERAL={value}: Pro*COBOL ignores it with a warning, as a program sets MAXLITERAL inline just once, before its first EXEC SQL statement (Programmer's Guide 19c, 14.7.31, GUID-EF5CB1FC)."))
+                })),
+                ("MAXLITERAL", _) => maxliteral = true,
                 _ => {}
             }
             continue;

@@ -11,8 +11,18 @@
 # cobaltite-oracle, which stays and is used again, as the merge test does.
 # The test of the programs translated to Java takes the Oracle JDBC driver (ojdbc11, under the
 # Oracle Free Use Terms and Conditions) from Maven Central, and needs a JDK, 17 or later.
+#
+# With COBALTITE_ORACLE_JA16SJIS=start it also starts the database in JA16SJIS of tools/oracle-db.sh
+# (COBALTITE_ORACLE_CHARSET=JA16SJIS, built the first time on this machine, which takes some 30 to
+# 40 minutes), for `apps/cobaltite-cli/tests/oracle_sjis.rs`; with a connect string there it uses
+# that database; without it those tests are skipped.
 set -euo pipefail
 
+if [ "${COBALTITE_ORACLE_JA16SJIS:-}" = start ]; then
+  started=$(COBALTITE_ORACLE_CHARSET=JA16SJIS COBALTITE_ORACLE_PORT= COBALTITE_ORACLE_IMAGE= bash "$(dirname "${BASH_SOURCE[0]}")/oracle-db.sh") ||
+    { echo "$started"; echo "the database in JA16SJIS did not start"; exit 1; }
+  eval "$(printf '%s\n' "$started" | grep '^export ')"
+fi
 . "$(dirname "${BASH_SOURCE[0]}")/oracle-db.sh"
 # Both, also when the first fails; the exit is 1 if either does. The tests run at once: each
 # program of `tests/oracle` uses its own tables (CBL_...), the tests which run the same programs
@@ -20,5 +30,5 @@ set -euo pipefail
 # `tests/oracle.rs`, and the other tests use other tables or SCOTT.
 failed=0
 cargo test -p cobaltite-description --features oracle --locked "$@" -- --include-ignored || failed=1
-cargo test -p cobaltite-cli --features oracle --test oracle --locked "$@" -- --include-ignored || failed=1
+cargo test -p cobaltite-cli --features oracle --test oracle --test oracle_sjis --locked "$@" -- --include-ignored || failed=1
 exit $failed

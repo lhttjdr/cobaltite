@@ -136,6 +136,7 @@ impl Reading {
                     transactions: Arc::new(o.transactions.clone()),
                     directives: o.directives.clone(),
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
+                    source_bytes: Arc::new(results.source_bytes.clone()),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
@@ -168,6 +169,7 @@ impl Reading {
                     transactions: Arc::new(transactions),
                     directives: session::directives(&settings).map_err(wrong)?,
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
+                    source_bytes: Arc::new(results.source_bytes.clone()),
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })

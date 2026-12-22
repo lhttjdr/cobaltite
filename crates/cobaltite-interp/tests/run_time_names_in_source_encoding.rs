@@ -228,3 +228,91 @@ fn run_time_names_messages_of_the_mapping_in_japanese_bkfhfhnameu002() {
         assert!(shown.starts_with("not supported: the file 日本/$表, whose last element $表 has $ and is not mapped"), "{encoding}: {shown}");
     }
 }
+
+/// The class Account of `run_time_names_invoke_japanese_method_hrlhlhooxt07`, with the method 作成 of its class object
+/// and 入金 of its objects.
+fn account() -> String {
+    let method = |name: &str, statements: &str| format!("METHOD-ID. \"{name}\".\nPROCEDURE DIVISION.\n{statements}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n");
+    format!(
+        "CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\n\
+         CLASS-OBJECT.\n{}END CLASS-OBJECT.\nOBJECT.\n{}END OBJECT.\nEND CLASS Account.\n",
+        method("作成", "    DISPLAY \"MADE\""),
+        method("入金", "    DISPLAY \"DEPOSIT\""),
+    )
+}
+
+/// A client of Account with the classes of the class library which the tests of names in data use, and these items.
+fn library_client(data: &str, statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
+         Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n{data}\n\
+         PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM Bank.\n"
+    )
+}
+
+/// [MF] The component framework (chapter 21 of "OO Programming with Object COBOL", opfwcm; "connect", clbase0a): the
+/// null-terminated names of a signal, a socket and a method are read in the encoding of the source, so that the
+/// Japanese signal 合図 on the socket 受口 invokes the method 入金 (HRLHLHOOXT07), in Shift_JIS and EUC-JP. Bytes which
+/// are no character are refused, naming them; and so are other bytes of the same characters, X'FA5C' after X'ED40'
+/// (both U+7E8A in Shift_JIS), as the pages tell only that the names are null-terminated (21.2), not whether such
+/// two are one name.
+#[test]
+fn run_time_names_component_signals_in_japanese_clbase0a() {
+    let data = "01 SG PIC X(10) VALUE \"合図\".\n01 SK PIC X(10) VALUE \"受口\".\n01 MT PIC X(10) VALUE \"入金\".";
+    let statements = "    MOVE X\"00\" TO SG(5:1) SK(5:1) MT(5:1)\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
+                      \x20   INVOKE A \"makeComponent\"\n    INVOKE B \"makeComponent\"\n    INVOKE A \"defineOutSignal\" USING SG\n\
+                      \x20   INVOKE B \"defineInSocket\" USING SK\n    INVOKE B \"defineInSignal\" USING SG SK MT\n    INVOKE A \"connect\" USING B SK\n\
+                      \x20   INVOKE A \"isOutputSignal\" USING SG RETURNING R\n    IF R = 1 DISPLAY \"OUT\" END-IF\n\
+                      \x20   INVOKE B \"isInputSignal\" USING SK SG RETURNING R\n    IF R = 1 DISPLAY \"IN\" END-IF\n    INVOKE A \"signal\" USING SG";
+    for encoding in ENCODINGS {
+        assert_eq!(shown(&[&library_client(data, statements), &account()], encoding), "OUT\nIN\nDEPOSIT\n", "{encoding}");
+    }
+    let data = "01 S1 PIC X(3) VALUE X\"ED4000\".\n01 S2 PIC X(3) VALUE X\"FA5C00\".\n01 S3 PIC X(3) VALUE X\"81FD00\".";
+    let made = "    INVOKE Account \"new\" RETURNING A\n    INVOKE A \"makeComponent\"\n";
+    let bad = shown(&[&library_client(data, &format!("{made}    INVOKE A \"defineOutSignal\" USING S3")), &account()], "Shift_JIS");
+    let expected = "not supported: the name of a signal for \"defineOutSignal\" in S3: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read";
+    assert!(bad.starts_with(expected), "{bad}");
+    let twice = shown(&[&library_client(data, &format!("{made}    INVOKE A \"defineOutSignal\" USING S1\n    DISPLAY \"DEFINED\"\n    INVOKE A \"signal\" USING S2")), &account()], "Shift_JIS");
+    let expected = "DEFINED\nnot supported: the signal 纊 in X'FA5C', which was given in X'ED40' before: the same characters in other bytes, as the pages tell only that the names are null-terminated (21.2), not whether such two are one";
+    assert!(twice.starts_with(expected), "{twice}");
+}
+
+/// [MF] "getMessage" of a Callback or entryCallback gives back the name which "new" got, "81 characters as it includes
+/// the space terminator" (clentr06): the bytes which the program gave, in the encoding of its source, not the UTF-8 of
+/// their characters. X'ED40', one of the two codes of U+7E8A in Shift_JIS, stays X'ED40'.
+#[test]
+fn run_time_names_get_message_gives_the_bytes_of_the_program_clentr06() {
+    let data = "01 M PIC X(80) VALUE \"入金\".\n01 G PIC X(81).";
+    let statements = "    INVOKE Account \"new\" RETURNING A\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"getMessage\" RETURNING G\n\
+                      \x20   IF G(1:80) = M AND G(81:1) = SPACE DISPLAY \"CALLBACK\" END-IF\n\
+                      \x20   MOVE \"表示\" TO M\n    INVOKE entryCallback \"new\" USING M RETURNING C\n    INVOKE C \"getMessage\" RETURNING G\n\
+                      \x20   IF G(1:80) = M DISPLAY \"ENTRY\" END-IF\n\
+                      \x20   MOVE X\"ED40\" TO M\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"getMessage\" RETURNING G\n\
+                      \x20   IF G(1:2) = X\"ED40\" AND G(3:79) = SPACES DISPLAY \"ED40\" END-IF";
+    assert_eq!(shown(&[&library_client(data, statements), &account()], "Shift_JIS"), "CALLBACK\nENTRY\nED40\n");
+    let statements = statements.split("    MOVE X\"ED40\"").next().unwrap();
+    assert_eq!(shown(&[&library_client(data, statements), &account()], "EUC-JP"), "CALLBACK\nENTRY\n");
+}
+
+/// On UNIX the variables which the program sets are those of its bytes (HRLHLHPDF80D, BKFHFHNAMEU002): dd_ with X'ED40'
+/// maps the element of X'ED40' of the name of a file, and dd_ with X'FA5C', the other code of the same character
+/// U+7E8A in Shift_JIS, does not; the file is then the folder X'ED40', which is not there.
+#[cfg(unix)]
+#[test]
+fn run_time_names_variables_are_bytes_on_unix_hrlhlhpdf80d() {
+    let dir = folder("two-codes", "Shift_JIS");
+    let source = |code: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO W FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 V PIC X(20) VALUE \"dd_\".\n01 W PIC X(20).\n\
+             PROCEDURE DIVISION.\n    MOVE X\"{code}\" TO V(4:2)\n    DISPLAY V UPON ENVIRONMENT-NAME\n    DISPLAY \"{}\" UPON ENVIRONMENT-VALUE\n\
+             \x20   MOVE X\"ED40\" TO W(1:2)\n    MOVE \"/a.txt\" TO W(3:6)\n    OPEN OUTPUT F\n    DISPLAY S\n    STOP RUN.\n",
+            dir.display()
+        )
+    };
+    assert_eq!(shown(&[&source("ED40")], "Shift_JIS"), "00\n");
+    assert!(dir.join("a.txt").exists());
+    assert_ne!(shown(&[&source("FA5C")], "Shift_JIS"), "00\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}

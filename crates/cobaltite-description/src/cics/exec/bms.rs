@@ -29,7 +29,19 @@ pub trait Maps: Executes {
             None => self.name_in(c, "MAP")?.unwrap_or_default(),
         };
         match all.get(&name.to_uppercase()) {
-            Some(m) => Ok(Some(m.clone())),
+            Some(m) => {
+                if let Some((map, field)) = m.text_in_other_encoding(self.source_encoding()) {
+                    return wrong(format!(
+                        "not supported: INITIAL of {} in the map {} of the mapset {name}, which is in {}, has characters which are not ASCII, but the source of the program is read in {}: their bytes would not be those of the program; give the mapset the encoding of the source as `encoding`: {}",
+                        field.name.as_deref().unwrap_or("a constant field"),
+                        map.name,
+                        m.encoding.as_deref().unwrap_or("UTF-8"),
+                        self.source_encoding().unwrap_or("UTF-8"),
+                        c.text
+                    ));
+                }
+                Ok(Some(m.clone()))
+            }
             None => wrong(format!("the description of the input has no mapset {name}: {}", c.text)),
         }
     }
@@ -98,7 +110,7 @@ pub trait Maps: Executes {
             Some(at) => at,
             None => ic.unwrap_or(0),
         };
-        let mut shown = screen.shown();
+        let mut shown = screen.shown(self.source_encoding());
         shown.push(format!("cursor {:02},{:02}", screen.cursor / columns + 1, screen.cursor % columns + 1));
         self.state_mut().screen = Some(screen);
         Ok(self.tells(c, &shown)?)
@@ -235,7 +247,7 @@ pub trait Maps: Executes {
         }
         screen.cursor = cursor;
         let mut out = vec![format!("page {number}")];
-        out.extend(screen.shown());
+        out.extend(screen.shown(self.source_encoding()));
         out.push(format!("cursor {:02},{:02}", cursor / columns + 1, cursor % columns + 1));
         self.state_mut().screen = Some(screen);
         out
@@ -312,7 +324,7 @@ pub trait Maps: Executes {
                     self.tells(c, &out)?;
                     return wrong(format!("SEND PAGE RETAIN waits for the operator, but the description has no more inputs: {}", c.text));
                 };
-                out.push(typed(&input));
+                out.push(typed(&input, self.source_encoding()));
                 match self.cspg(&mut chain, &input, &codes, &c.text)? {
                     Request::Done(shown) => out.extend(shown),
                     Request::Chained => unreachable!("CSPG refuses the chain request while RETAIN waits"),
@@ -385,7 +397,7 @@ pub trait Maps: Executes {
     /// has a level.
     fn cspg(&mut self, chain: &mut Chain, input: &Input, codes: &Paging, text: &str) -> Done<Request> {
         let typed = match &input.what {
-            Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).trim_end().to_string(),
+            Entered::Text(t) if input.key.0 == "ENTER" => self.typed_text(t, input.line)?.trim_end().to_string(),
             _ => return Ok(Request::Other),
         };
         let line = input.line;
@@ -452,7 +464,8 @@ pub trait Maps: Executes {
                 return refused("before a page is shown, as one chains \"while you are viewing\" a level (SC33-0511-1 (1991) p. 129)");
             }
             let transaction = rest.split(' ').next().unwrap_or_default().to_uppercase();
-            if transaction.is_empty() || transaction.len() > 4 {
+            // Up to 4 bytes in the encoding of the source, which is checked below: '取引' is 4 in Shift_JIS.
+            if transaction.is_empty() || transaction.chars().count() > 4 {
                 return refused("which names no transaction, as no page says what CSPG does then");
             }
             // "Messages at levels higher than the current level are automatically purged (if
@@ -471,9 +484,14 @@ pub trait Maps: Executes {
             if !has_cics {
                 return refused("whose program has nothing of CICS");
             }
+            let transaction_bytes = self.text_in_program("the transaction of the chain request of CSPG", &transaction)?;
+            let terminal_bytes = self.text_in_program("`cics.terminal`", &terminal)?;
+            if transaction_bytes.len() > 4 {
+                return refused("whose transaction has more than 4 bytes in the encoding in which the source is read");
+            }
             chain.levels.truncate(chain.current + 1);
             chain.is_chaining = true;
-            self.chains(transaction, program, terminal);
+            self.chains(transaction_bytes, program, (terminal, terminal_bytes));
             return Ok(Request::Chained);
         }
         if let Some(to) = codes.copy.as_deref().and_then(|c| typed.strip_prefix(c)) {
@@ -596,10 +614,10 @@ pub trait Maps: Executes {
         let mut out = Vec::new();
         self.comes_next(&mut chain, &codes, &mut out)?;
         while let Some(input) = self.next_input() {
-            out.push(typed(&input));
+            out.push(typed(&input, self.source_encoding()));
             if chain.levels.is_empty() {
                 let typed = match &input.what {
-                    Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).trim_end().to_string(),
+                    Entered::Text(t) if input.key.0 == "ENTER" => self.typed_text(t, input.line)?.trim_end().to_string(),
                     _ => String::new(),
                 };
                 // "Attempting to PURGE, COPY or CHAIN, but no pages are currently connected to this
@@ -706,7 +724,10 @@ pub trait Maps: Executes {
                 return wrong(format!("in the input in line {line} of the description of the input, {} is protected, so nothing can be typed into it: {}", name.text, c.text));
             }
             let data = match value {
-                Given::Text(t) => t.as_bytes().to_vec(),
+                // Typed into the screen in the characters of the program: those of the encoding in which
+                // its source is read, as the literals of the program, so the length of the field and NAMEL
+                // count these bytes.
+                Given::Text(t) => self.text_in_program(&format!("{} in the input in line {line} of the description of the input", name.text), t)?,
                 Given::Bytes(b) => b.clone(),
                 Given::Number(_) => return wrong(format!("in the input in line {line} of the description of the input, {} is a number, but what is typed is a text: {}", name.text, c.text)),
             };
@@ -968,9 +989,12 @@ pub enum Request {
 }
 
 /// What the operator did: the key, and what was typed.
-fn typed(input: &Input) -> String {
+fn typed(input: &Input, encoding: Option<&str>) -> String {
     match &input.what {
-        Entered::Text(t) => format!("{} {}", input.key.0, String::from_utf8_lossy(t)),
+        Entered::Text(t) => match cobaltite_core::util::decode_strict_with(t, encoding) {
+            Ok(text) => format!("{} {text}", input.key.0),
+            Err(_) => format!("{} X'{}'", input.key.0, t.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+        },
         _ => input.key.0.to_string(),
     }
 }

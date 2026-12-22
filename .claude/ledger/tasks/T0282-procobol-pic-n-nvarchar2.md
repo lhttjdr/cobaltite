@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree: ../koopa-rs-t0282-pic-n-nvarchar2
 branch: t0282-pic-n-nvarchar2
-depends: [T0252]
+depends: [T0288]
 claims: [crates/cobaltite-plsql-base (BindKind), crates/cobaltite-description sql binds, Java mirror]
 evidence: [tasks/T0252-procobol-raw-bytes-runtime.md Result/Open]
 updated: 2026-12-23
@@ -30,3 +30,5 @@ With NLS_LANG bytes (T0252), a PIC N host variable holding a character outside N
 
 ## Notes for others
 - 2026-12-23 06:50 pm: raised to high (user).
+- 2026-12-23 06:58 pm note (T0271 design): start after S2a (T0288); the national bind value becomes the PIC N bytes as they are (UTF-16).
+- 2026-12-23 07:55 pm: from the T0288 review: PIC N and LOB texts of the answers still go through Texts::put (silently lossy in JA16SJIS); this task removes that path.

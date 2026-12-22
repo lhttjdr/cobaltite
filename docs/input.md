@@ -150,9 +150,18 @@ Bytes which are no character of the encoding are told wherever they are read: in
 Refused, as the bytes of the source are then not known:
 
 - a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is read as UTF-8 without `--encoding`;
-- a character which more than one sequence of bytes of the encoding stands for, such as the NEC-selected IBM extensions of Shift_JIS (X'ED40' and X'FA5C' are both U+7E8A) and the NEC row 13 (X'8790' and X'81E0' of JIS X 0208 are both U+2252);
+- a character which more than one sequence of bytes of the encoding stands for, where the code which the source has is not known (see the next paragraph).
 - the same in the name of `WHENEVER ... DO CALL` of Pro\*COBOL, which goes with the bytes of the source as the literal of a CALL does: ｱ is X'B1' in Shift_JIS, not the bytes of UTF-8 (test `whenever_do_call_in_the_encoding_of_the_source`);
 - the same in the text of a statement of Pro\*COBOL, but only where the database keeps its bytes ([the same character set as the database](#the-same-character-set-as-the-database)).
+
+A character which the encoding of the source has more than one code for keeps, in a literal, the code which the source has. In Shift_JIS ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), and 纊 is X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension); decoding makes one character of each pair.
+
+- For Micro Focus the two codes are two characters: DBCS characters are compared by their bytes (HRLHLHDBCS0ZU902, HRLHLHDBCS01S007), and a literal is not converted while RUNTIME-ENCODING is the encoding of the source (SOURCE-ENCODING GUID-8D8BB85B, RUNTIME-ENCODING GUID-12D27CD2). So `MOVE '≒'` of X'8790' does not equal a literal of X'81E0'.
+- The reader records the code of each such character by its place, in the source and in every copybook; a literal takes those of its own tokens, through continued literals, COPY and COPY REPLACING. One literal may have both codes.
+- This holds in the interpreter for alphanumeric literals in VALUE, 88 values, MOVE, comparisons, DISPLAY, WRITE FROM, `ALL` and 78 constants. Compiled programs and Java take the same bytes from the IR and show and write the same; the text of EXEC SQL is not yet covered (T0273).
+- The graph of `analyze` tells the two codes apart: a `Statement` whose text has a code which encoding the text does not give has `bytes`, the hex of the text as the source has it ([graph-export.md](graph-export.md#characters-with-two-codes)).
+- Refused: text not read from a file (as the language server has it from the editor); a character which the node of the literal has in more places with different codes, so that which is the literal's is not known (a 78 constant whose name has 纊 of X'ED40' and whose literal has X'FA5C'); a national literal (`N"…"`) with such a character, as its value at run time comes from a conversion whose table no page names (HRLHLHCLANU014F003).
+- Tests: `crates/cobaltite-interp/tests/two_code_literals.rs`; compiled, `apps/cobaltite-cli/tests/compile/two-codes-mf.cbl` with its bytes in `two-codes-mf.bytes`; Java, `crates/cobaltite-java/tests/two_code_literals.rs`.
 
 `cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
 
@@ -489,6 +498,27 @@ Where they are reported:
 - Reported where a name names a database object: a table, its schema and alias, the alias of a column, and the columns of DECLARE TABLE, of the lists of INSERT and SET and of expressions.
 - Not reported: the pseudocolumns and functions without arguments which are reserved words, CURRVAL, LEVEL, NEXTVAL, ROWID (also after a table), ROWLABEL, ROWNUM, SYSDATE, UID and USER (Tables 3-2 and 3-3 of the Precompilers 1.8 Programmer's Guide); a host variable; anything in PL/SQL.
 - Those of later releases, as ORA_ROWSCN or SYSTIMESTAMP, are not reserved words, and a column may have their names.
+
+#### SQLCHECK of Pro\*COBOL
+
+Strict mode follows SQLCHECK as the page of the option says: with SYNTAX, the default, a block of PL/SQL is reported; with SEMANTICS (or FULL) the names of the data manipulation statements are checked against DECLARE TABLE. Running a program does not depend on SQLCHECK.
+
+- "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed" (Programmer's Guide 19c, 14.7.54, GUID-314BF652; 10.2, 14-28; 8.0.5, 7-35, also for NONE; chapter 6 of the Precompilers 1.8 Programmer's Guide). "You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block" (6.1.4, GUID-10E4FE55). CALL is no block and is not reported.
+- With SEMANTICS the tables of SELECT, INSERT, UPDATE, DELETE and the query of DECLARE CURSOR (the statements which 14.7.54 names) must be in a DECLARE TABLE unless USERID is given: "every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement" (D.3.1.2, GUID-5667B44F).
+- With USERID Pro*COBOL reads the other tables from the data dictionary, which strict mode does not; but "A DECLARE TABLE definition overrides a data dictionary definition", so the columns of a declared table are still checked (D.3, GUID-A93A8256).
+- A column is reported when it is not in the DECLARE TABLE of its table: qualified by the table or its alias, or unqualified where every table of the statement is declared with its columns.
+- SQLCHECK lowered in the program (EXEC ORACLE OPTION) holds from where it stands.
+- Test `sqlcheck_semantics_of_pro_cobol`.
+
+Not checked, and why:
+
+- Statements with AT, as "Pro*COBOL checks only the syntax of remote data manipulation statements"; tables of a database link (`@`).
+- The names in a block of PL/SQL, which may be those of the block itself; MERGE and the other statements, which 14.7.54 does not name.
+- Unqualified columns beside a table of the data dictionary, a common table expression, a derived table or JSON_TABLE, whose columns strict mode does not know.
+- The pseudocolumns of chapter 3 of the SQL Language Reference 19 and the functions without arguments (CURRENT_DATE, SYSTIMESTAMP and the others), and the aliases of the select list.
+- 14.7.54 and 6.1.4 also ask for USERID with a block of PL/SQL, while D.3.1.2 says a check without connecting works "as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block". Strict mode cannot tell such calls from the block's own subprograms, so it does not ask for USERID.
+
+MAXLITERAL in the program counts once, before the first EXEC SQL statement: "Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement" (14.7.31, GUID-EF5CB1FC). Strict mode reports such a statement; it changes nothing when the program runs.
 
 ### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 
@@ -1294,7 +1324,8 @@ Cobaltite connects to Oracle Database in the character set of NLS_LANG, as OCI d
 - The message of an error of the database loses the white space at its end, as characters of the set of NLS_LANG (U+3000 is X'8140' of JA16SJIS; test `messages_without_the_white_space_at_their_end` in sql/nls.rs).
 - Java keeps that refusal with a database too: the JDBC driver handles all character data in UCS2 (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6), so it has no bytes of the database. The cross-check lists tests/oracle/samecharset-fffd.cbl as refused in Java.
 - The character set of the database is NLS_CHARACTERSET of NLS_DATABASE_PARAMETERS, asked at each CONNECT in the block which sets the session.
-- Tests: `bytes_as_they_are_guid_372a5104` and `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs), `pic_n_with_the_bytes_of_nls_lang_4_33` (sql.rs), `the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104` (sql/database.rs), `a_user_name_or_password_which_is_not_ascii_dpi_common_create_params` (sql/oracle.rs), and the name of JA16SJIS in `oracle_method_4` (cobaltite-interp tests/sql/cases.rs). With Oracle Database Free, which is AL32UTF8: `texts_go_as_bytes_guid_372a5104` and `clobs_and_the_statement_cache` (sql/oracle.rs, connected in JA16SJIS, so the database converts), tests/oracle/nls.cbl, and samecharset-fffd.cbl (AL32UTF8 on both sides, U+FFFD comes as its bytes); tests/oracle-refused/nchar-plane16-picx.cbl and nchar-plane16-picn.cbl (U+100041 of NVARCHAR2). A database of JA16SJIS, which converts nothing, is not yet among the tests.
+- Tests: `bytes_as_they_are_guid_372a5104` and `codes_which_do_not_come_back_as_they_are_guid_372a5104` (sql/nls.rs), `pic_n_with_the_bytes_of_nls_lang_4_33` (sql.rs), `the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104` (sql/database.rs), `a_user_name_or_password_which_is_not_ascii_dpi_common_create_params` (sql/oracle.rs), and the name of JA16SJIS in `oracle_method_4` (cobaltite-interp tests/sql/cases.rs). With Oracle Database Free, which is AL32UTF8: `texts_go_as_bytes_guid_372a5104` and `clobs_and_the_statement_cache` (sql/oracle.rs, connected in JA16SJIS, so the database converts), tests/oracle/nls.cbl, and samecharset-fffd.cbl (AL32UTF8 on both sides, U+FFFD comes as its bytes); tests/oracle-refused/nchar-plane16-picx.cbl and nchar-plane16-picn.cbl (U+100041 of NVARCHAR2).
+- Tests with a database in JA16SJIS, which converts nothing (`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`): tests/oracle-sjis (tests/oracle_sjis.rs), run and compiled. X'8790', X'81E0', X'ED40' and X'FA5C' from host variables, and X'8790' and X'ED40' stored by SQL, are stored and fetched with their bytes, although JA16SJIS reads X'8790' and X'81E0' as one character, and X'ED40' and X'FA5C' too.
 
 ### Options of Pro*COBOL
 
@@ -1364,7 +1395,7 @@ Options which only change the listing, the messages, the generated code or how f
 
 | Option | Taken | Refused, and why | 26, 14.8 |
 |---|---|---|---|
-| `ERRORS`, `HOLD_CURSOR`, `LTYPE`, `MAXLITERAL`, `MAXOPENCURSORS`, `RELEASE_CURSOR`, `SQLCHECK`, `XREF` | any value | | |
+| `ERRORS`, `HOLD_CURSOR`, `LTYPE`, `MAXLITERAL`, `MAXOPENCURSORS`, `RELEASE_CURSOR`, `SQLCHECK`, `XREF` | the values of their pages: YES or NO; LTYPE LONG, SHORT or NONE; MAXLITERAL and MAXOPENCURSORS a whole number, without a range, as none is given; SQLCHECK SEMANTICS, FULL, SYNTAX or LIMITED, NONE in 1.8 and 8.0.5 | other values (19c, 14.7; test `values_of_the_options_which_do_nothing`); MAXLITERAL inline after the first EXEC SQL statement or a second time is reported by strict mode ([SQLCHECK](#sqlcheck-of-procobol)) | .16, .20, .29, .31, .32, .51, .54, .60 |
 | `ASACC`, `LNAME`, `ONAME`, `PAGELEN`, `USERID` | any value it allows | inline | .1, .27, .36, .41, .58 |
 | `LRECLEN` | up to 132; below 80 counts as 80 | above 132, as "an error occurs"; inline | .28 |
 | `FIPS`, `LITDELIM` | YES, NO; APOST, QUOTE: the flagger only warns, the delimiters are those of the generated code | | .18, .26 |
@@ -1645,6 +1676,12 @@ bytes of UTF-8.
   - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
     manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
     gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.
+  - The answers of a description compare a `RAW`, `LONG RAW`, `VARRAW` or `LONG VARRAW` as bytes. Bytes which are a
+    text in UTF-8 match that text in `with`; any bytes match `{ hex = "..." }`, such as X'0102ABFF', or the bytes of
+    日 in a source in Shift_JIS (`{ hex = "93FA" }`). They are not read as U+FFFD, which other bytes would be too, and
+    a statement which does not compare them goes on (varsend.cbl).
+  - A `ROWID` is its text in ASCII; other bytes are refused, naming them.
+  - Test `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`, which the Java translation runs too.
   - `DATE` sends a DATE of the database, from its 7 bytes (4-4); `BOOLEAN` a BOOLEAN, TRUE for "TRUE", "true"
     and integers other than 0, FALSE for "FALSE", "false" and 0 (Programmer's Guide 23, 4.1.2.24). A block of
     PL/SQL gives them back as such. Oracle Free took them in `INSERT` and `WHERE`, and gave back a DATE plus 1 and
@@ -1865,6 +1902,12 @@ it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run. It also
 interpreter of PL/SQL with Oracle. `tools/oracle-db.sh` alone starts the database and keeps it (container
 `cobaltite-oracle`): Oracle Database Free 23.26.4, by a fixed image, as the cases were measured with it. The
 merge test runs `tools/oracle-test.sh` as well.
+
+A database in JA16SJIS is a second container, for `tests/oracle_sjis.rs`: `COBALTITE_ORACLE_CHARSET=JA16SJIS
+bash tools/oracle-db.sh` builds its image from oracle/docker-images the first time on a machine (some 30 to 40
+minutes; the image of gvenzl has AL32UTF8 only) and keeps the container `cobaltite-oracle-ja16sjis` on port
+1522, in `COBALTITE_ORACLE_JA16SJIS`. `tools/oracle-test.sh` starts it too with `COBALTITE_ORACLE_JA16SJIS=start`;
+without that database those tests are skipped.
 
 The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
 its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs
@@ -2764,3 +2807,7 @@ COBOL 8.0), and what comes later overrides what comes before it:
 - GnuCOBOL (`gc`) takes the `$` further right in fixed and variable format, as cobc 3.2 does (measured); without a dialect the lines are read so as well.
 - An indented line of free format is no directive, as in the tests of Koopa, and as a `$` line of PL/SQL in a block of `EXEC SQL` has it. Outside such a block it is refused for every dialect, never left out without a word: cobc 3.2 takes it as a directive (measured), and no page of Micro Focus tells what its compiler does.
 - One rule for the column, `cobsql::dollar_column` of cobaltite-rules, for the reader, the look for `PREPROCESS(cobsql)` before parsing and the semantics. Test `mf_dollar_column` (cobaltite-parser).
+- The look before parsing reads the lines of directives in the encoding of the sources (`--encoding`, or that of
+  the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
+  are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
+  `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).

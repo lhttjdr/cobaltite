@@ -86,6 +86,10 @@ pub struct Options {
     /// Whether the file of the source began with a byte order mark, which the reader takes away:
     /// see [`Settings::with_byte_order_mark`]. `None` if that is not known.
     pub byte_order_mark: Option<bool>,
+    /// The codes of the characters of the source and its members which their encoding has more
+    /// than one code for, as the reader found them (`ParseResults::source_bytes`): literals keep the
+    /// code of the source (T0273). Empty for text not read from a file, whose codes are not known.
+    pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
 }
 
 impl Default for Options {
@@ -96,7 +100,7 @@ impl Default for Options {
 
 impl Options {
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default() }
     }
 }
 
@@ -117,6 +121,8 @@ pub struct Model {
     pub open_esql: bool,
     /// The options of the precompiler of Pro*COBOL.
     pub oracle: cobaltite_rules::oracle::OracleOptions,
+    /// See [`Options::source_bytes`].
+    pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -776,6 +782,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;
+    model.source_bytes = options.source_bytes.clone();
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark);
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);

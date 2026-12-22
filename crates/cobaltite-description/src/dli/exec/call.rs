@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use super::store::{Level, Ordering2, Status, Test};
-use super::{chain, framed, kind_of, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
+use super::{chain, framed, kind_of, name_text, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
 use crate::dli::PcbKind;
 use crate::executing::Problem;
 
@@ -63,14 +63,14 @@ pub trait Calls: Executes {
         }
         let function = self.bytes(arguments[0].clone()).get(..4).map(<[u8]>::to_vec);
         let Some(function) = function else { return wrong(format!("the function of CALL '{name}' needs 4 characters")) };
-        let function = String::from_utf8_lossy(&function).trim_end().to_string();
+        let function = name_text(&function);
         let block = arguments[1].clone();
         let at = |r: Range<usize>| block.start + r.start..block.start + r.end;
         let p = if is_aib {
             if block.len() < 128 || self.bytes(block.start..block.start + 8) != b"DFSAIB  " {
                 return wrong("the AIB of CALL 'AIBTDLI' needs 128 bytes at least, and DFSAIB in AIBID");
             }
-            let wanted = String::from_utf8_lossy(self.bytes(at(AIB_NAME))).trim_end().to_string();
+            let wanted = name_text(self.bytes(at(AIB_NAME)));
             let ims = self.dli().ims();
             let found = ims.pcbs.iter().position(|pcb| match pcb.kind {
                 PcbKind::Io => wanted == "IOPCB",
@@ -244,6 +244,11 @@ trait Called: Executes {
             (PcbKind::Alternate { .. }, "CHNG") => {
                 let area = needs_area(&area)?;
                 let destination = self.bytes(area.start..area.end.min(area.start + 8)).to_vec();
+                // Names of IMS are ASCII; what CHNG does with other bytes, which no destination of the
+                // description can be, is not looked up here.
+                if !destination.trim_ascii_end().is_ascii() {
+                    return wrong(format!("not supported: CHNG to the destination {}, whose bytes are not ASCII, which the names of IMS are", name_text(&destination)));
+                }
                 self.change(p, &destination)
             }
             (PcbKind::Io, "CHKP") if rest.len() <= 1 => {
@@ -330,7 +335,7 @@ trait Called: Executes {
 
     /// The first characters of an argument, without the spaces after them.
     fn first_text(&self, r: &Range<usize>, length: usize) -> String {
-        String::from_utf8_lossy(self.bytes(r.start..r.end.min(r.start + length))).trim_end().to_string()
+        name_text(self.bytes(r.start..r.end.min(r.start + length)))
     }
 
     fn call_ends(&mut self, p: usize, status: Status, used: Option<usize>) -> Done<(Status, Option<usize>)> {
@@ -367,7 +372,7 @@ trait Called: Executes {
         let mut out = Vec::new();
         for a in all {
             let bytes = self.bytes(a.clone());
-            let Some(kind) = bytes.get(..8).and_then(|n| kind_of(d, &String::from_utf8_lossy(n))) else { return Ok(Err(*b"AC")) };
+            let Some(kind) = bytes.get(..8).and_then(|n| kind_of(d, &name_text(n))) else { return Ok(Err(*b"AC")) };
             let mut level = Level { kind, ..Level::default() };
             let mut i = 8;
             let mut keys = false;
@@ -412,7 +417,7 @@ trait Called: Executes {
                     let mut tests = vec![Vec::new()];
                     loop {
                         let Some(name) = bytes.get(i..i + 8) else { return Ok(Err(*b"AJ")) };
-                        let Some(field) = segment.field(&String::from_utf8_lossy(name)) else { return Ok(Err(*b"AK")) };
+                        let Some(field) = segment.field(&name_text(name)) else { return Ok(Err(*b"AK")) };
                         let Some(operator) = bytes.get(i + 8..i + 10).and_then(operator) else { return Ok(Err(*b"AJ")) };
                         let Some(value) = bytes.get(i + 10..i + 10 + field.length) else { return Ok(Err(*b"AJ")) };
                         let is_key = segment.key.as_ref().is_some_and(|k| k.name == field.name);

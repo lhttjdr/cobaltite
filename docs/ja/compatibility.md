@@ -258,12 +258,13 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - Pro\*COBOL のキーワード（付録 B か C）は名前として使っても拒否しません。それを禁じる 8.1.5 から 26 のガイド自身が、その名前のホスト変数を持っているからです。
 - 同じリリースの PL/SQL の予約語は、SQL が二重引用符なしでデータベース・オブジェクトの名前にしたとき `--strict` で報告します。Pro\*COBOL がそこで拒否するからです。式の中の列も同じですが、SYSDATE のような予約語の擬似列は除きます（SQLCHECK、10.2 のガイド 14-28。パーサーのテスト `reserved_words_of_pro_cobol`）。
 - `precompiler-options`、`--precompiler-option`、EXEC ORACLE OPTION（そこから）の SQLCHECK に従います：1.8 と 8.0.5 の SQLCHECK=NONE のときはそれらを報告せず、8.1.5 からは NONE がないので拒否します（8.0.5 のガイド 7-35、10.2 の 14-28）。
+- SQLCHECK=SYNTAX（既定）では PL/SQL ブロックを報告します。"PL/SQL blocks are not allowed" だからです。SEMANTICS では SELECT、INSERT、UPDATE、DELETE、カーソルの問合せの表と列を DECLARE TABLE と照合し、USERID がなければ宣言されていない表を報告します（14.7.54、GUID-314BF652。D.3.1.2、GUID-5667B44F。[input.md](input.md#procobol-の-sqlcheck)、テスト `sqlcheck_semantics_of_pro_cobol`）。
 - PL/SQL 9.0.1 の一覧は TYPE の後で切れており、その後は 8.1.6 と 9.2 の語を使います（テスト `options_of_pro_cobol_in_strict_mode`）。
 
 ¹⁷ どのバージョンも同じです。
 
 - 問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答えで実行します。
-- ガイド第 14 章の各オプションにはそれぞれの決定があります。リスト、生成されるコード、プリコンパイル時の検査、速度だけに関わるものは何もしません。AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL、PICN_ENDIAN は既定値だけを受け付けます。INCLUDE は `EXEC SQL INCLUDE` のフォルダーを与えます（[INCLUDE](input.md#procobol-include-option)）。ほかの値と INAME、CONFIG は理由とページを付けて拒否し、オプションでない名前とあいまいな省略形も同じで、あいまいでない省略形はそれが表すオプションで、YES か NO をとるオプションは TRUE、FALSE、1、0 も受け付けます（26、14.3、14.7、14.8；[表](input.md#procobol-のオプション)）。
+- ガイド第 14 章の各オプションにはそれぞれの決定があります。リスト、生成されるコード、プリコンパイル時の検査、速度だけに関わるものは何もしません。AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL、PICN_ENDIAN は既定値だけを受け付けます。INCLUDE は `EXEC SQL INCLUDE` のフォルダーを与えます（[INCLUDE](input.md#procobol-include-option)）。ほかの値と INAME、CONFIG は理由とページを付けて拒否し、オプションでない名前とあいまいな省略形も同じで、あいまいでない省略形はそれが表すオプションで、YES か NO をとるオプションは TRUE、FALSE、1、0 も受け付けます（26、14.3、14.7、14.8；[表](input.md#procobol-のオプション)）。何もしないオプションはそのページの値だけを受け付けます（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。
 - データベースがあるとき、各セッションの言語と地域は記述ファイルの NLS_LANG のもの、それがなければインスタンスのものになり、プロセスの環境や JVM のものにはなりません（GUID-86A29834、GUID-1344B558）。SQLERRMC、SQLERRML と `CALL "SQLGLM"` は NLS_LANG の文字セットのバイトで数えます（19、8.3.4.4、8-11）。Cobaltite は OCI と同じくその文字セットで接続し、ホスト変数のバイトをそのまま送り、そのまま受け取ります。同じ文字セットのデータベースはそれをそのまま保存します（GUID-372A5104）。PL/SQL インタプリタを使うときと Java（JDBC ドライバは文字しか持たない、GUID-CFA6BCB6）では、そこで変わってしまうバイトは拒否します（[データベースと同じ文字セット](input.md#データベースと同じ文字セット)）。そのようなデータベースでは、ソースのエンコーディングで複数のコードを持つ文字（≒ は Shift_JIS の X'81E0' と X'8790'）を文に含むと拒否します。Pro\*COBOL はソースのバイトを送るためです。Java も同じです。
 - ホスト変数にある動的 SQL のテキストは、NLS_LANG の文字セットでのバイトのままデータベースへ送ります。X'8790' は X'81E0' にならずそのまま送ります（4-33、GUID-372A5104）。1 つのテキストで 1 つの文字が 2 つのコードを持つもの、文字でないバイトは拒否します。Java は未対応です（[データベースと同じ文字セット](input.md#データベースと同じ文字セット)）。
@@ -524,7 +525,8 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | 1 文字が複数バイトのエンコーディングでの固定形式と可変形式の桁 | ◐ MF、IBM、GC、Pro\*COBOL は `--encoding` のバイトで数え、UTF-8 も含みます。登録集も同じです。ほかは Koopa の桁です。UTF-8：IBM ◐。Enterprise COBOL for z/OS は EBCDIC のソースしか読まず（SC27-8714-03、353 ページ）、桁をバイト位置とする直接の根拠（SC28-3117-01、648 ページ）は COBOL for Linux on x86 1.2 のもので、この方言のバージョンではないからです。GC ✔（cobc 3.2、実測）、MF ◐。そのページは自由形式（UTF8 で 256 バイト、`qEqyn_rdUHZxTI1S~ofKyA`）と一般の桁（用語集）についてしか述べていないからです。Pro\*COBOL は 11.1 から ASCII でない UTF-8 を拒否します。タブ位置もこのバイトで数えます（MF ◐：タブについて直接そう述べるページはありません）。実行しないもの：領域の終わりをまたぐ文字、バイト数の分からない文字、桁をバイトで数える場合の UTF-16（[input.md](input.md#ソースのエンコーディング)） |
 | 可変形式のプログラムテキストの終わり | ◐ 250 桁目、バイトで数える。GC ✔：その後のテキストは無視（cobc 3.2、実測）。MF ◐：その後のテキストは拒否。ページが上限 "250 single-byte or 125 double-byte characters" しか示さないため（HRLHLHINTR01U999、`OBGYGeKWSP4ZyaeXvNcpBQ`）。IBM：拒否。拡張ソース形式（B 領域は 252 桁目まで、SC28-3117-01、45 ページ）はサポートしないため。`PROCESS` 文や `CBL` 文の `SRCFORMAT` も拒否（SC28-3118-01、284 ページ）。その他の方言は拒否。250 桁目をまたぐ文字は実行しない（[input.md](input.md#ソースのエンコーディング)） |
 | マルチバイト文字を含むリテラルの継続 | IBM ✔ 拒否、DBCS リテラルも（SC28-3117-01、48 ページ。DBCS 文字は SC27-8713-03、58 ページ）。MF ✔ 混合リテラルは継続し（HRLHLHDBCS01S015、"This restriction has been removed"）、N リテラルと G リテラルは拒否（HRLHLHDBCS01S012、HRLHLHDBCS01S013）。GC はどれも継続する（[input.md](input.md#ソースのエンコーディング)） |
-| リテラルが与える名前（1 文字が複数バイトのエンコーディング） | ◐ `--encoding` におけるリテラルの文字として、プログラム名と同じく変換：ENTRY（HRLHLHPDF902）、EXTERNAL、METHOD-ID（HRLHLHOOXT07）、クラスのファイル、MAP、national リテラルの CALL 名、MAPNAME（HRCDRHCDIR8X。ASCII 以外の文字を含み 8 バイトを超える名前は拒否。文字で数えるかバイトで数えるかを述べたページがないため）。入口点の名前の 127 バイトはそのエンコーディングで数える（HRPGRHPROG03）。文字でないバイトは拒否。`cobaltite run` は実行時の CALL、CANCEL、INVOKE、ASSIGN、環境変数の名前をそのエンコーディングで読み、文字でないバイトを拒否（BKFHFHNAMEU002）。UNIX ではファイル名と環境変数の名前と値をプログラムのバイトのまま、Windows では文字としてシステムに渡す。コンパイルしたプログラムも同じ。どちらも CD の領域の名前を同じく扱い（atcomm）、そのエンコーディングで 12 バイトに収まらない名前は拒否。Java も、クラスライブラリがデータから受け取る名前とプログラムが設定する環境変数を含めて同じだが、UNIX で JVM が別のバイトを渡すことになる ASCII を超えるファイル名は拒否する（[Java への変換](#java-への変換)を参照）。◐ なのは、Java の通信モジュールが CD の中の名前をまだそうしないため（[input.md](input.md#ソースのエンコーディング)） |
+| リテラルが与える名前（1 文字が複数バイトのエンコーディング） | ◐ `--encoding` におけるリテラルの文字として、プログラム名と同じく変換：ENTRY（HRLHLHPDF902）、EXTERNAL、METHOD-ID（HRLHLHOOXT07）、クラスのファイル、MAP、national リテラルの CALL 名、MAPNAME（HRCDRHCDIR8X。ASCII 以外の文字を含み 8 バイトを超える名前は拒否。文字で数えるかバイトで数えるかを述べたページがないため）。入口点の名前の 127 バイトはそのエンコーディングで数える（HRPGRHPROG03）。文字でないバイトは拒否。`cobaltite run` は実行時の CALL、CANCEL、INVOKE、ASSIGN、環境変数の名前をそのエンコーディングで読み、文字でないバイトを拒否（BKFHFHNAMEU002）。UNIX ではファイル名と環境変数の名前と値をプログラムのバイトのまま、Windows では文字としてシステムに渡す。EXEC CICS のコマンドの名前（`LINK PROGRAM`、`FILE`、`QUEUE`、`MAPSET` など）も同じ（[cics.md](cics.md#値と文字)）。CICS がデータに入れるもの（記述の `cics` のテキスト、`ASSIGN PROGRAM`、`RETRIEVE`、EIB が与える名前）も、そのエンコーディングのバイトで、そこにコードが一つだけない文字は拒否される。DL/I の名前は ASCII のバイトとして比べ、ほかのバイトは何も指さない（[dli.md](dli.md#仕組み)）。コンパイルしたプログラムも同じ。どちらも CD の領域の名前を同じく扱い（atcomm）、そのエンコーディングで 12 バイトに収まらない名前は拒否。Java も、クラスライブラリがデータから受け取る名前とプログラムが設定する環境変数を含めて同じだが、UNIX で JVM が別のバイトを渡すことになる、ファイル名のマッピングの後そのままファイルシステムに渡る ASCII を超えるファイル名の部分と、バイトが要るところで複数のコードを持つ文字のある名前は拒否する（[Java への変換](#java-への変換)を参照）。Java は CD を持つプログラムをすべて拒否してその CD を示すので、CD の名前をどのエンコーディングでも読まない（atcomm。cobaltite-java の `tests/communication.rs`）。`--started-by` と `COBALTITE_STARTED_BY` は 12 文字で数え、領域に入れるときにそのエンコーディングのバイトで数える（[communication.md](communication.md#プログラムの実行)）。◐ なのは、Java が CD の名前を拒否するだけで実装していないため（[input.md](input.md#ソースのエンコーディング)） |
+| リテラル中の、エンコーディングで二つのコードを持つ文字（Shift_JIS の ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ✔ インタプリタ、コンパイルしたプログラム、Java は英数字リテラル（VALUE、88、MOVE、比較、DISPLAY、WRITE、`ALL`、78 定数）でソースのコードを保ち、継続、COPY、REPLACING をまたいでも同じ。二つのコードは二つの文字（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。`analyze` のグラフではそのような文が `bytes` を持つ（[graph-export.md](graph-export.md#二つのコードを持つ文字)）。拒否：ファイルから読んでいないテキスト、分からないコード、そのような文字を含む国別リテラル（HRLHLHCLANU014F003）。EXEC SQL のテキストだけはまだ対象外なので ◐（[input.md](input.md)） |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行の `$` | MF ✔ 固定形式と可変形式では 7 桁目、自由形式では 1 桁目。それ以外は拒否（タブの後、コピーブックの中も）（Visual COBOL 11.0 の HHBUCHCOMP08、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。GC ◐：固定形式と可変形式ではより右の位置も受理 ✔（cobc 3.2、実測）。自由形式で字下げした行は、`EXEC SQL` ブロックの外では拒否。cobc 3.2 はこれを指令として実行するが、読むにはこれらのブロックを知る指令解析が必要（todo.md）。MF と方言指定なしでもこの行は拒否。[input.md](input.md#micro-focus-の指令) を参照 |
@@ -761,7 +763,19 @@ Micro Focus については、その Language Reference によります：
 
 `SORT` は、キーが同じレコードおよび出現の順序を常に保ちます。cobc 3.2 は表についてはそうせず、`DUPLICATES` があっても同様です。プログラムの二つの `SORT` が同じ作業ファイルを使い、二つ目にだけ `COLLATING SEQUENCE` がある場合、cobc はそれを両方に使います。
 
-次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。その後のテキストはプログラムテキストではなく、GC は無視し、その他の方言は拒否します（[input.md](input.md#ソースのエンコーディング)）。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。登録集原文では、部分語置換のためにコロンで囲んだプレースホルダー（`:TAG:-NAME` の `:TAG:`）を置けます（Visual COBOL 11.0 の HRLHLHCOMP02、"The COPY Statement"）：語の一部として扱い、段落名でも同様です（`:TAG:-SQL-ERROR-00.`）。単独で置いた場合は（`:CLAUSES:`）、REPLACING がそこに入れるテキストとして扱います（テスト `placeholder_paragraph_names` と `issue_66_and_54_replacing`、crates/cobaltite-parser/tests/issues.rs）。
+次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。その後のテキストはプログラムテキストではなく、GC は無視し、その他の方言は拒否します（[input.md](input.md#ソースのエンコーディング)）。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。IBM も同じです："parenthesis can also be used as delimiters, as in (TAG)"（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、693-694 ページ）。そのため IBM 方言でも、`(TAG)-ERR-NO` は `REPLACING ==(TAG)== BY ==X==` で `X-ERR-NO` になります（テスト `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`）。登録集原文では、部分語置換のためにコロンで囲んだプレースホルダー（`:TAG:-NAME` の `:TAG:`）を置けます（Visual COBOL 11.0 の HRLHLHCOMP02、"The COPY Statement"）：語の一部として扱い、段落名でも同様です（`:TAG:-SQL-ERROR-00.`）。単独で置いた場合は（`:CLAUSES:`）、REPLACING がそこに入れるテキストとして扱います（テスト `placeholder_paragraph_names` と `issue_66_and_54_replacing`、crates/cobaltite-parser/tests/issues.rs）。
+
+`REPLACING` と `REPLACE` は文字ごとに原文を照合し、1 つの文字の 2 つのコードは 2 つの文字です（T0281）。
+- 例：Shift_JIS の ≒ は X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 は X'ED40' と X'FA5C' です。デコードすると各組は Unicode の 1 文字になるので、読み込み時にこうした文字のコードを保持し、一方のコードを含む仮原文・語・定数は、もう一方のコードを含む登録集原文と一致しません。`LEADING` と `TRAILING` も同様です。
+- Micro Focus：COPY（HRLHLHCOMP02）と REPLACE（HRLHLHCOMP03）は "if, and only if, ... equal, character for character" のときだけ一致し、1 つの文字の 2 つの表現は等価とみなされません（HRLHLHDBCS01S007）。IBM Enterprise COBOL 6.4 言語リファレンス p.702 も同じです。調査記録は [evidence.md](evidence.md#two-code-characters) にあります。
+- ファイルから読み込まれていないテキスト（エディタ）は Unicode の文字しか持たず、異なるエンコーディングで読み込んだファイルのコードは比較できません：その場合はテキストで判断します。
+- テスト：crates/cobaltite-parser/tests/two_codes.rs。
+
+利用者語と定数の比較も、この 2 つのコードを区別します（T0281）。
+- 名前：データ名、条件名、ファイル名、段落名と節名で、こうした文字のコードだけが異なるものは 2 つの名前です。参照は同じコードで書かれた定義を見つけます。修飾語（`OF`、`IN`）も同じコードで書かれた集団・ファイル・節を見つけます。そのコードの定義がない参照は未定義で、メッセージは同じ文字で別のコードの名前があることを伝えます（HRLHLHDBCS01S007）。
+- 定数はソースのコードを保持するので（T0276）、比較条件、`88 VALUE ... THRU`、`EVALUATE` はバイトを比較します：DBCS 定数 `G"..."` はコードの 2 進値で（HRLHLHDBCS0ZU902）、英数字定数は既定の照合順序で（HRLHLHPDF60C）。こうした文字を含む DBCS 定数は、どちらのコードでも DBCS 定数です。
+- こうした文字を含む国別定数は拒否します：変換表が示されていないためです（HRLHLHCLANU014F003、テスト `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`）。
+- テスト：crates/cobaltite-interp/tests/two_code_comparisons.rs。
 
 `USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`cobaltite java` はこれらの節を省きます。Java にはそのようなスイッチがないためです。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
 
@@ -1551,7 +1565,7 @@ Base と Behavior のほかのメソッドは拒否します：
 - `connect` は入力コンポーネントとソケットで（21.2.3）、または出力コンポーネントも加えて（clbase0a）、`connectTo` は（clbase0b）それらを接続します。
 - `signal` は名前と、あれば一つのオブジェクトで、そのシグナルを認識するソケットのメソッドを "in the order that the components were connected together" 呼び出してそのオブジェクトを渡し、認識しないソケットはそれを無視します（21.2.4）。
 - `isOutputSignal` と `isInputSignal` は 1 か 0 を返し（clbase1d、clbase17）、`duplicatesOK` の後は再定義したシグナルを無視します（clbase0s）。
-- 名前は null で終わり、"up to 32 characters long" です（21.2.1、21.2.2）。
+- 名前は null で終わり、"up to 32 characters long" です（21.2.1、21.2.2）。メソッド名と同じくソースのエンコーディングで厳密に読み、同じバイトが同じ名前です。
 
 `defineOutSignal`、`defineInSignal`、`declareSocket`、`signal` は Base のページにありませんが（clbase00）、その章と `connect` のページがこれらをコンポーネントに送ります。Personal COBOL for Windows 1.1（1996）のクラスライブラリのソースも調べましたが、まだコンポーネントフレームワークはありません。
 
@@ -1562,8 +1576,9 @@ Base と Behavior のほかのメソッドは拒否します：
 - 同じソケットに二度接続したコンポーネント。
 - オブジェクト付きのシグナルに対してパラメータのないメソッドやその逆、RETURNING のあるメソッド。
 - `finalize` が破棄したコンポーネント。
+- 前の名前と同じ文字で別のバイトの名前。X'ED40' の後の X'FA5C'（Shift_JIS ではどちらも U+7E8A）などです。各ページは名前が null で終わることしか述べず、そのような二つが同じ名前かを述べないからです。エンコーディングの文字でないバイトも拒否します。
 
-テスト：`micro_focus_components`、および `oo-components-mf` をコンパイルしたものと Java で。
+テスト：`micro_focus_components`、`run_time_names_component_signals_in_japanese_clbase0a`（Shift_JIS と EUC-JP、Java でも）、および `oo-components-mf` をコンパイルしたものと Java で。
 
 #### 委譲先
 
@@ -2307,7 +2322,7 @@ dbcspicx（`dbcspicx is class "dbcspicx"`、cldbpi00）は拒否します：そ�
 Callback（`Callback is class "callback"`、clcalb00）と entryCallback（`entryCallback is class "entrycll"`、clentr00）を実行します：
 
 - Callback の `new` は受け手、メッセージ名、六つまでのオブジェクト参照を取り、"addresses ... are stored"（clcalb06）。entryCallback の `new` はエントリポイント名とオブジェクト参照を取ります（clentr09）。
-- 名前は空白で終わります。`getMessage` がそれを 81 文字で、"includes the space terminator" として返すからです（clentr06）。
+- 名前は空白で終わります。`getMessage` がそれを 81 文字で、"includes the space terminator" として返すからです（clentr06）。返すのはプログラムが与えたバイトで、その文字の UTF-8 ではありません。メソッドはその文字で探します（テスト `run_time_names_get_message_gives_the_bytes_of_the_program_clentr06`、Java でも）。
 - `invoke` は格納した引数をそのときの値で、自分の引数の前に置いて受け手のメソッドかそのプログラムに渡し、その返す値を返します（clcalb05、clentr08）。`new` に六つ、`invoke` に九つを超える引数を渡すと例外が起きます。
 
 ほかに実行するもの：
@@ -3045,6 +3060,10 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - システムが 8 バイトから何を受け取るか：[semantic-rules.md](semantic-rules.md) の実行ステータスを参照。
   - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` と `crates/cobaltite-java/tests/micro_focus.rs` の `return_code_of_eight_bytes_hrcdrhcdir5s`、後者の `return_codes_of_other_sizes_hrcdrhcdir5s`、`apps/cobaltite-cli/tests/compile` の `return-code-8-mf` と `return-code-8-area-4-mf`。
 - Micro Focus の `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 の GUID-A34A0AD2）は、`RETURN-CODE` を `RTNCODE-SIZE` が示す大きさの `COMP-5` にします。そのため `RTNCODE-SIZE"2"` では、`TRUNC` があっても 2 バイトに入る値を保持します。`"COMP"` がデフォルトです。ページはネイティブ COBOL だけのものとしているので、Java は `"COMP5"` を拒否します。
+- Micro Focus の `SORT-RETURN` は、`RETURN-CODE` の大きさにかかわらず `PIC S9(4) COMP` です。`TRUNC` では 4 桁を、`TRUNC` なしでは 2 バイトに入る値を保持します。インタプリタでもコンパイルしたプログラムでも同じで、Java は `SORT-RETURN` を拒否します。
+  - 出典：Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRLHLHCLANU020、Net Express 3.0 から 4.0、Mainframe Express 2.5 SP1 と 3.0、Object COBOL 4.1 の lrclan。
+  - このページの注 5（`XOPEN`、`RTNCODE-SIZE`、`RTNCODE-TYPE`）は `RETURN-CODE` だけのものです。
+  - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` の `sort_return_is_s9_4_comp_hrlhlhclanu020` と、`apps/cobaltite-cli/tests/compile` の `sort-return-mf`。
 - `TRUNCCOPY` は `COPY` のコピーブック名をその長さ（8 から 255）に切り詰めます（Visual COBOL 11.0 の HRCDRHCDIR9A、Object COBOL 4.1 の cyadir）。IBM の方言は `TRUNCCOPY"8"` を、その他はデフォルトの `NOTRUNCCOPY` を設定します。フォルダーと拡張子を含みうるリテラルも切り詰めるかどうかはページに書かれていないので、それより長いリテラルを持つ `COPY` は拒否します。Object COBOL 4.1 は `++INCLUDE` の名前も切り詰めます。これは `TRUNCINC` が行います（`LIBRARIAN` と `PANVALET` を参照）。
 - `COPYEXT` は、拡張子のない名前に対して `COPY` が順に試す拡張子を指定し、試すのはそれだけです。`""` は拡張子なしを表します（Visual COBOL 11.0 の HRCDRHCDIR27）。拡張子のある名前はそのファイルの名前です。
   - 既定値は Windows では `"cbl,CPY"`、UNIX では `",cbl,cpy"` なので、規則の `platform` から取ります（semantic-rules.md を参照）。それがなければ、たとえば 1 つのフォルダーに `BARE` と `BARE.cpy` があるときのように、両者が別のファイルを取る場合はそのコピーブックを拒否します。
@@ -3554,7 +3573,7 @@ Micro Focus では次のものも含みます：
 | ポインタ、`ADDRESS OF`、`SET ADDRESS OF` | ◐ ポインタは数、つまり `cobaltite run` が与えるアドレスなので、表示されるアドレスも同じです ²⁸ |
 | `BY VALUE`、`RETURNING` | ◐ 項目はパラメータと同じ記述が必要。GnuCOBOL では項目付きの `RETURNING` は不可。`OMITTED` ✘ |
 | Micro Focus の `ENTRY` | ◐ `cobaltite run` と同じ（[mfunit.md](mfunit.md#entry)）。項目中の名前による `CALL` も。`CANCEL` は新しいオブジェクトを作り、その入口点はプログラムの次の `CALL` を待ちます。そのほかに拒否するもの：ほかの文の中の文のブロックにある `ENTRY`（終わりのない `IF` の中など。HRLHLHPDF902 は JVM COBOL への変換時にこれを許可していません）、同じ文の中で `ENTRY` より前にある `NEXT SENTENCE`、そのとき実行中かもしれないプログラムや見出しの `USING` の後に項目があるプログラムの入口点の `CALL` |
-| ソースのエンコーディング（Shift_JIS、EUC-JP）でのプログラム名、入口点名、メソッド名、ファイル名 | ◐ `cobaltite run` と同じように読みます（HRLHLHPDF902、HRLHLHOOXT07、BKFHFHNAMEU002）。リテラルは変換時に読み、バイトが文字でなければ拒否します。項目は実行時に、ランタイムにある WHATWG エンコーディング標準のデコーダー（`Cobol.nameOf`）で読みます。これは 1 バイトと 2 バイトのすべての列について `cobaltite run` のものと同じです（`names_in_source_encoding`）。UTF-8、Shift_JIS、EUC-JP、ISO-8859-1、US-ASCII だけで、ほかのエンコーディングは実行時に名前を読むところで拒否します。UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java は文字しか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにするので、そのバイトが違うときは拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。クラスライブラリがデータから受け取る名前（"respondsTo" clbeha0m、"implements" clbeha0b、Callback clcalb06、entryCallback clentr09、SortedCollection）と、プログラムが設定する環境変数の名前と値（`DISPLAY UPON ENVIRONMENT-NAME` と `ENVIRONMENT-VALUE`、HRLHLHPDF80D。GnuCOBOL の `SET ENVIRONMENT`）も同じく読み、ファイル名のマッピングはシステムの変数より先にそれを読みます（BKFHFHNAMEU002）。インタープリターの `run_time_names_*` のプログラムを両方で動かして比べます（`check_groups`）。未対応：引数、コマンド行、環境変数からの `ACCEPT`、`DISPLAY UPON ARGUMENT-NUMBER` と `COMMAND-LINE` |
+| ソースのエンコーディング（Shift_JIS、EUC-JP）でのプログラム名、入口点名、メソッド名、ファイル名 | ◐ `cobaltite run` と同じように読みます（HRLHLHPDF902、HRLHLHOOXT07、BKFHFHNAMEU002）。リテラルは変換時に読み、バイトが文字でなければ拒否します。項目は実行時に、ランタイムにある WHATWG エンコーディング標準のデコーダー（`Cobol.nameOf`）で読みます。これは 1 バイトと 2 バイトのすべての列について `cobaltite run` のものと同じです（`names_in_source_encoding`）。UTF-8、Shift_JIS、EUC-JP、ISO-8859-1、US-ASCII だけで、ほかのエンコーディングは実行時に名前を読むところで拒否します。UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java は文字しか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにするので、そのバイトが違うときは拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。確かめるのはファイル名のマッピングの後にファイルシステムに渡る部分なので、`dd_` が ASCII のパスにマッピングする日本語の要素は開けます。インタープリターがバイトを使うところ（プログラムが設定する変数、ファイル名の部分、UNIX で探すシステムの変数）では、複数のコードを持つ文字（Shift_JIS の X'ED40' と X'FA5C' はどちらも U+7E8A）のある名前を拒否します。クラスライブラリがデータから受け取る名前（"respondsTo" clbeha0m、"implements" clbeha0b、Callback clcalb06、entryCallback clentr09、SortedCollection）と、プログラムが設定する環境変数の名前と値（`DISPLAY UPON ENVIRONMENT-NAME` と `ENVIRONMENT-VALUE`、HRLHLHPDF80D。GnuCOBOL の `SET ENVIRONMENT`）も同じく読み、ファイル名のマッピングはシステムの変数より先にそれを読みます（BKFHFHNAMEU002）。コンポーネントフレームワークのシグナル、ソケット、メソッドの名前（clbase0a）も同じです。Callback の `getMessage` はプログラムのバイトを返します（clentr06）。インタープリターの `run_time_names_*` のプログラムを両方で動かして比べます（`check_groups`）。未対応：引数、コマンド行、環境変数からの `ACCEPT`、`DISPLAY UPON ARGUMENT-NUMBER` と `COMMAND-LINE` |
 | `COMMON` と `GLOBAL` を伴う入れ子プログラム | ✔ |
 | クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ Micro Focus の COBOL で書かれたクラス ²⁹。IBM は ✘：z/OS ではそのクラスは Java のクラスで、それらのための Java コードはそのクラスに合わせる必要があります。[Java への翻訳](java.md)を参照 |
 | `SEQUENTIAL` と `LINE SEQUENTIAL` ファイル。複数のレコードレイアウトを持つものも | ✔ |

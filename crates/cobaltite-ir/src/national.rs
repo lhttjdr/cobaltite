@@ -121,7 +121,16 @@ impl Lowerer<'_> {
         let Some(content) = unquoted(quoted).flatten().filter(|t| !t.is_empty()) else {
             return error(node, format!("not supported: the literal {text}"));
         };
-        let bytes = match code.encode(&content) {
+        // A character which more than one code of two bytes stands for, as ≒ (X'8790' and X'81E0' of
+        // Shift_JIS), is a DBCS character in each: the literal has the code of the source, as other
+        // literals do (HRLHLHDBCS0ZU902; T0276, T0281), refused where that is not known.
+        let encoding = self.source_encoding();
+        let two_bytes = |c: char| cobaltite_core::util::encoded_length(c, encoding.as_deref()) == Some(2);
+        let encoded = match code.encode(&content) {
+            Err(_) if content.chars().all(two_bytes) => Ok(self.bytes_of(&content, node)?),
+            other => other,
+        };
+        let bytes = match encoded {
             Ok(bytes) => bytes,
             // With DBCHECK, the default, syntax error 1048; with NODBCHECK it is not checked, but no page
             // tells what bytes such a literal then has (HRCDRHCDIR2H).
@@ -359,6 +368,16 @@ impl Lowerer<'_> {
             // known. Its bytes are in the encoding of the source, which need not be UTF-8.
             if let Err(e) = self.bytes_of(&content, node) {
                 return Some(Err(e));
+            }
+            // [MF] Its value at run time "results from converting the compile-time value ... to its
+            // runtime equivalent" (HRLHLHCLANU014F003), and no page names the table: whether the
+            // two codes of ≒ (X'8790' and X'81E0' of Shift_JIS), two characters of the source
+            // (HRLHLHDBCS0ZU902), become one character or two is not known (T0281).
+            let encoding = self.source_encoding();
+            let twice = |c: &char| !c.is_ascii() && cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), encoding.as_deref()).is_err();
+            if let Some(c) = content.chars().find(twice) {
+                let name = encoding.as_deref().unwrap_or("UTF-8");
+                return Some(error(node, format!("not supported: the national literal {text} with the character {c} (U+{:04X}), which more than one code of {name} stands for: the conversion of national literals to their run-time value names no table (HRLHLHCLANU014F003), so that it is not known what the code of the source becomes", u32::from(c))));
             }
             return Some(Ok(Operand::National(national(content.as_bytes()).expect("a str is UTF-8"))));
         }

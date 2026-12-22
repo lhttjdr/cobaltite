@@ -407,6 +407,109 @@ fn statement_text_as_written() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
+/// ≒ of Shift_JIS: X'8790' (NEC row 13), and X'81E0' (JIS X 0208), which encoding it gives.
+const NEAR_NEC: &[u8] = b"\x87\x90";
+const NEAR_JIS: &[u8] = b"\x81\xE0";
+
+/// A program in Shift_JIS, fixed format: `MOVE '<first>' TO A`, `DISPLAY 'AB'`, COPY of `book` and
+/// `MOVE '<first><second>' TO A`.
+fn two_code_program(name: &str, book: &str, first: &[u8], second: &[u8]) -> Vec<u8> {
+    let mut p = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X(4).\n       PROCEDURE DIVISION.\n           MOVE '").into_bytes();
+    p.extend_from_slice(first);
+    p.extend_from_slice(format!("' TO A.\n           DISPLAY 'AB'.\n           COPY {book}.\n           MOVE '").as_bytes());
+    p.extend_from_slice(first);
+    p.extend_from_slice(second);
+    p.extend_from_slice(b"' TO A.\n           STOP RUN.\n");
+    p
+}
+
+/// The hex of a text in Shift_JIS, `≒` standing for `code`.
+fn hex_with(text: &str, code: &[u8]) -> String {
+    let mut out = String::new();
+    for part in text.split_inclusive('≒') {
+        let (ascii, near) = part.strip_suffix('≒').map_or((part, false), |a| (a, true));
+        out.extend(ascii.bytes().map(|b| format!("{b:02X}")));
+        if near {
+            out.extend(code.iter().map(|b| format!("{b:02X}")));
+        }
+    }
+    out
+}
+
+/// The `text` and `bytes` of the statements of a unit, by id.
+fn statement_bytes(graph: &[serde_json::Value], unit: &str) -> Vec<(String, String, Option<String>)> {
+    let mut v: Vec<(String, String, Option<String>)> = graph
+        .iter()
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["unit"] == unit)
+        .map(|v| (v["id"].as_str().unwrap().to_string(), v["properties"]["text"].as_str().unwrap().to_string(), v["properties"]["bytes"].as_str().map(str::to_string)))
+        .collect();
+    v.sort();
+    v
+}
+
+/// A character which the encoding of the source has two codes for: ≒ of Shift_JIS, X'8790' (NEC
+/// row 13) and X'81E0' (JIS X 0208). For Micro Focus the two are two characters, DBCS characters
+/// being compared by their bytes (HRLHLHDBCS0ZU902), but decoding gives one `text` for both. So a
+/// statement whose text has a code which is not the one encoding the text gives has `bytes`, the
+/// hex of its text as the source has it; also in a copybook, and with both codes in one literal.
+/// Without such a code, as in all of `JIS.cbl` (X'81E0' only), there is no `bytes` and the lines are
+/// those of before (T0280). An upper layer: changing the code changes the unit, and its upsert has
+/// `bytes`; the units not changed keep their keys.
+#[test]
+fn two_code_characters_have_bytes_hrlhlhdbcs0zu902() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-two-codes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    let toml = "[project]\nname = \"two-codes\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n\n[copybooks]\npaths = [\"copy\"]\nextensions = [\"cpy\"]\n";
+    std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
+    let book = |code: &[u8]| [b"           DISPLAY '".as_slice(), code, b"'.\n"].concat();
+    std::fs::write(root.join("copy/STEPN.cpy"), book(NEAR_NEC)).unwrap();
+    std::fs::write(root.join("copy/STEPJ.cpy"), book(NEAR_JIS)).unwrap();
+    std::fs::write(root.join("src/NEC.cbl"), two_code_program("NEC", "STEPN", NEAR_NEC, NEAR_JIS)).unwrap();
+    std::fs::write(root.join("src/JIS.cbl"), two_code_program("JIS", "STEPJ", NEAR_JIS, NEAR_JIS)).unwrap();
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let graph = json_lines(&base.join("graph.ndjson"));
+
+    let nec = statement_bytes(&graph, "src/NEC.cbl");
+    let both = format!("{}{}", hex_with("MOVE '≒", NEAR_NEC), hex_with("≒' TO A", NEAR_JIS));
+    let expected = |p: &str, b: [Option<String>; 3]| {
+        let [first, copied, mixed] = b;
+        vec![
+            (format!("statement:{p}//#1"), "MOVE '≒' TO A".to_string(), first),
+            (format!("statement:{p}//#2"), "DISPLAY 'AB'".to_string(), None),
+            (format!("statement:{p}//#3"), "DISPLAY '≒'".to_string(), copied),
+            (format!("statement:{p}//#4"), "MOVE '≒≒' TO A".to_string(), mixed),
+            (format!("statement:{p}//#5"), "STOP RUN".to_string(), None),
+        ]
+    };
+    assert_eq!(nec, expected("NEC", [Some(hex_with("MOVE '≒' TO A", NEAR_NEC)), Some(hex_with("DISPLAY '≒'", NEAR_NEC)), Some(both)]));
+    assert_eq!(statement_bytes(&graph, "src/JIS.cbl"), expected("JIS", [None, None, None]));
+    // No other vertex or edge has the field.
+    let with_bytes = graph.iter().filter(|v| v["properties"].get("bytes").is_some()).count();
+    assert_eq!(with_bytes, 3, "{graph:?}");
+
+    // The code of the first literal of JIS.cbl changed: the unit is changed, NEC.cbl is not.
+    let jis = root.join("src/JIS.cbl");
+    std::fs::write(&jis, two_code_program("JIS", "STEPJ", NEAR_NEC, NEAR_JIS)).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap(), "--apply-sql"]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/JIS.cbl"]);
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    let first = upserts.iter().find(|v| v["id"] == "statement:JIS//#1").unwrap_or_else(|| panic!("{upserts:?}"));
+    assert_eq!(first["properties"]["text"], "MOVE '≒' TO A");
+    assert_eq!(first["properties"]["bytes"].as_str(), Some(hex_with("MOVE '≒' TO A", NEAR_NEC).as_str()), "{first}");
+    let manifest = |dir: &Path| -> serde_json::Value { serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap() };
+    let (before, after) = (manifest(&base), manifest(&upper));
+    assert_eq!(after["units"]["src/NEC.cbl"]["key"], before["units"]["src/NEC.cbl"]["key"]);
+    assert_ne!(after["units"]["src/JIS.cbl"]["key"], before["units"]["src/JIS.cbl"]["key"]);
+    for dir in [&root, &base, &upper] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
 /// A GLOBAL item read in its program and in a nested one (`kills.cbl` of `data`): a set of the
 /// item for each program, under the item's own id, each written once, their ids told apart across
 /// the programs of the unit (T0166 review).

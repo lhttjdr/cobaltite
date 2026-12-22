@@ -317,7 +317,7 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
         None => return wrong(format!("the method {method:?} takes a Callback, but {} is null", h.name_of(message_arg))),
     };
     let (receiver, message, stored) = match h.library(callback) {
-        Some(Library::Callback { receiver, message, parameters }) => (*receiver, message.clone(), parameters.clone()),
+        Some(Library::Callback { receiver, message, parameters, .. }) => (*receiver, message.clone(), parameters.clone()),
         Some(Library::EntryCallback { .. }) => {
             return wrong(format!("not supported: an entryCallback for {method:?}, as its pages tell of \"a Callback pointing to a method\" (clcoll0k, opfwcl), which an entryCallback is not"));
         }

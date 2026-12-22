@@ -15,6 +15,7 @@ use cobaltite_core::sources::{line_endings, LineSplitter, Source, StackOfSources
 use cobaltite_grammars::dialects::Dialect;
 use cobaltite_grammars::tokens::directive_parser;
 
+use crate::bad_bytes::SharedCodes;
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 
 /// Builds the token source for COBOL text (`CobolTokens.getNewSource`):
@@ -41,6 +42,21 @@ pub fn cobol_tokens(
     grammars: &Arc<Grammars>,
     dialect: Option<Dialect>,
     executing: bool,
+) -> Box<dyn Source> {
+    cobol_tokens_with_codes(file, text, project, grammars, dialect, executing, SharedCodes::default())
+}
+
+/// [`cobol_tokens`], where `codes` has those of the file as it was read, if it was, and gets those
+/// of the members which the preprocessing stages read. COPY REPLACING and REPLACE compare them:
+/// text-words of the same characters but in other codes do not match (T0281).
+pub fn cobol_tokens_with_codes(
+    file: Option<&Path>,
+    text: &str,
+    project: &Rc<dyn CobolProject>,
+    grammars: &Arc<Grammars>,
+    dialect: Option<Dialect>,
+    executing: bool,
+    codes: SharedCodes,
 ) -> Box<dyn Source> {
     let mut input_stack = StackOfSources::new();
     let splitter = match file {
@@ -106,13 +122,17 @@ pub fn cobol_tokens(
     let ignores_libraries = dialect.is_some_and(|d| d.ignores_missing_libraries());
     let copy = CopyInclude::new(comments, grammars.clone(), grammar, project.clone(), debugging_lines)
         .ignoring_missing_libraries(ignores_libraries)
-        .with_dialect(dialect);
+        .with_dialect(dialect)
+        .with_codes(codes.clone());
     let cuts_ctrl_z = !dialect.is_some_and(|d| d.keeps_ctrl_z());
-    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z).with_dialect(dialect).with_members(members);
+    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z)
+        .with_dialect(dialect)
+        .with_members(members)
+        .with_codes(codes.clone());
     // After the copybooks, which can have SQL as well.
     let continuations = ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(Box::new(sql))))));
     let replaced = replacing(Box::new(continuations));
-    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines);
+    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines).with_codes(codes);
     words(Box::new(replacing(Box::new(replace))))
 }
 

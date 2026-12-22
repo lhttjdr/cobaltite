@@ -222,8 +222,9 @@ fn assign_japanese_file_names_bkfhfhnameu002() {
 /// An environment variable which the program sets with DISPLAY UPON ENVIRONMENT-NAME and
 /// ENVIRONMENT-VALUE (HRLHLHPDF80D) maps the name of a file (BKFHFHNAMEU002) before one of the system,
 /// as in the interpreter (`run_time_names_assign_japanese_file_names_bkfhfhnameu002`): dd_フォルダ, a
-/// Japanese name, in UTF-8; dd_ and COBDATA (HRENRHENVV01) whose names are in an item, in Shift_JIS
-/// and EUC-JP, where Java refuses file names beyond ASCII on a JVM in UTF-8. A value with bytes of no
+/// Japanese name, in UTF-8, and in Shift_JIS and EUC-JP for フォルダ/a.txt: Java looks at the parts of the name which go to the file
+/// system after the mapping, here ASCII, not the Japanese element which dd_ maps; dd_ and COBDATA
+/// (HRENRHENVV01) whose names are in an item, in Shift_JIS and EUC-JP. A value with bytes of no
 /// character is refused when the file is opened, naming the variable, the file and the bytes
 /// (`run_time_names_assign_with_bytes_of_no_character_is_refused_bkfhfhnameu002`).
 #[test]
@@ -234,6 +235,7 @@ fn variables_which_the_program_sets_map_files_bkfhfhnameu002() {
         let by_item = "    MOVE \"dd_FOLDER\" TO V\n    DISPLAY V UPON ENVIRONMENT-NAME\n    DISPLAY \"@\" UPON ENVIRONMENT-VALUE";
         check_writes("names-set-variable", &[&writer("\"FOLDER/a.txt\"", by_item)], encoding);
         check_writes("names-set-cobdata", &[&writer("\"b.txt\"", &set("COBDATA", "@"))], encoding);
+        check_writes("names-set-japanese-element", &[&writer("\"フォルダ/a.txt\"", &set("dd_フォルダ", "@"))], encoding);
     }
     let bad = "    DISPLAY \"dd_JPBAD\" UPON ENVIRONMENT-NAME\n    MOVE X\"81FD\" TO V\n    DISPLAY V UPON ENVIRONMENT-VALUE";
     let failed = shown("names-set-bad", &[&writer("\"JPBAD/x.txt\"", bad)], "Shift_JIS");
@@ -287,6 +289,81 @@ fn sort_files_with_japanese_names_bkfhfhnameu002() {
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+/// A client of Account with the classes of the class library which the tests of names in data use, and these items,
+/// as `library_client` of the interpreter's tests.
+fn library_client(data: &str, statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
+         Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n{data}\n\
+         PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM Bank.\n"
+    )
+}
+
+/// [MF] The component framework (opfwcm; "connect", clbase0a) reads the null-terminated names of signals, sockets and
+/// methods in the encoding of the source, as the interpreter does (`run_time_names_component_signals_in_japanese_clbase0a`):
+/// the Japanese signal 合図 on the socket 受口 invokes 入金. Bytes of no character, and other bytes of the same
+/// characters (X'FA5C' after X'ED40', both U+7E8A in Shift_JIS), are refused with the same messages.
+#[test]
+fn component_signals_in_japanese_clbase0a() {
+    let data = "01 SG PIC X(10) VALUE \"合図\".\n01 SK PIC X(10) VALUE \"受口\".\n01 MT PIC X(10) VALUE \"入金\".";
+    let statements = "    MOVE X\"00\" TO SG(5:1) SK(5:1) MT(5:1)\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
+                      \x20   INVOKE A \"makeComponent\"\n    INVOKE B \"makeComponent\"\n    INVOKE A \"defineOutSignal\" USING SG\n\
+                      \x20   INVOKE B \"defineInSocket\" USING SK\n    INVOKE B \"defineInSignal\" USING SG SK MT\n    INVOKE A \"connect\" USING B SK\n\
+                      \x20   INVOKE A \"isOutputSignal\" USING SG RETURNING R\n    IF R = 1 DISPLAY \"OUT\" END-IF\n\
+                      \x20   INVOKE B \"isInputSignal\" USING SK SG RETURNING R\n    IF R = 1 DISPLAY \"IN\" END-IF\n    INVOKE A \"signal\" USING SG";
+    let class = account();
+    for encoding in ENCODINGS {
+        assert_eq!(shown("names-components", &[&library_client(data, statements), &class], encoding), "OUT\nIN\nDEPOSIT\n", "{encoding}");
+        check("names-components", &[&library_client(data, statements), &class], encoding);
+    }
+    let data = "01 S1 PIC X(3) VALUE X\"ED4000\".\n01 S2 PIC X(3) VALUE X\"FA5C00\".\n01 S3 PIC X(3) VALUE X\"81FD00\".";
+    let made = "    INVOKE Account \"new\" RETURNING A\n    INVOKE A \"makeComponent\"\n";
+    let bad = library_client(data, &format!("{made}    INVOKE A \"defineOutSignal\" USING S3"));
+    let shown_bad = shown("names-components-bad", &[&bad, &class], "Shift_JIS");
+    let expected = "not supported: the name of a signal for \"defineOutSignal\" in S3: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read";
+    assert!(shown_bad.contains(expected), "{shown_bad}");
+    check("names-components-bad", &[&bad, &class], "Shift_JIS");
+    let twice = library_client(data, &format!("{made}    INVOKE A \"defineOutSignal\" USING S1\n    DISPLAY \"DEFINED\"\n    INVOKE A \"signal\" USING S2"));
+    let shown_twice = shown("names-components-twice", &[&twice, &class], "Shift_JIS");
+    let expected = "not supported: the signal 纊 in X'FA5C', which was given in X'ED40' before: the same characters in other bytes";
+    assert!(shown_twice.starts_with("DEFINED\n") && shown_twice.contains(expected), "{shown_twice}");
+    check("names-components-twice", &[&twice, &class], "Shift_JIS");
+}
+
+/// [MF] "getMessage" of a Callback or entryCallback gives back the bytes of the name which the program gave (clentr06),
+/// not the UTF-8 of their characters, as the interpreter does
+/// (`run_time_names_get_message_gives_the_bytes_of_the_program_clentr06`): X'ED40' stays X'ED40'.
+#[test]
+fn get_message_gives_the_bytes_of_the_program_clentr06() {
+    let data = "01 M PIC X(80) VALUE \"入金\".\n01 G PIC X(81).";
+    let statements = "    INVOKE Account \"new\" RETURNING A\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"getMessage\" RETURNING G\n\
+                      \x20   IF G(1:80) = M AND G(81:1) = SPACE DISPLAY \"CALLBACK\" END-IF\n\
+                      \x20   MOVE \"表示\" TO M\n    INVOKE entryCallback \"new\" USING M RETURNING C\n    INVOKE C \"getMessage\" RETURNING G\n\
+                      \x20   IF G(1:80) = M DISPLAY \"ENTRY\" END-IF\n\
+                      \x20   MOVE X\"ED40\" TO M\n    INVOKE Callback \"new\" USING A M RETURNING C\n    INVOKE C \"getMessage\" RETURNING G\n\
+                      \x20   IF G(1:2) = X\"ED40\" AND G(3:79) = SPACES DISPLAY \"ED40\" END-IF";
+    let class = account();
+    assert_eq!(shown("names-get-message", &[&library_client(data, statements), &class], "Shift_JIS"), "CALLBACK\nENTRY\nED40\n");
+    check("names-get-message", &[&library_client(data, statements), &class], "Shift_JIS");
+    let statements = statements.split("    MOVE X\"ED40\"").next().unwrap();
+    assert_eq!(shown("names-get-message", &[&library_client(data, statements), &class], "EUC-JP"), "CALLBACK\nENTRY\n");
+    check("names-get-message", &[&library_client(data, statements), &class], "EUC-JP");
+}
+
+/// On UNIX the interpreter has the variables which the program sets by the bytes of their names
+/// (`run_time_names_variables_are_bytes_on_unix_hrlhlhpdf80d`), Java by characters: a name with a character of more
+/// than one code, as U+7E8A (X'ED40' and X'FA5C' in Shift_JIS), is refused in Java when it is set (HRLHLHPDF80D), so
+/// that two names are never one variable in Java and two in the interpreter.
+#[cfg(unix)]
+#[test]
+fn variables_with_a_character_of_two_codes_are_refused_hrlhlhpdf80d() {
+    let set = "    MOVE \"dd_\" TO V\n    MOVE X\"ED40\" TO V(4:2)\n    DISPLAY V UPON ENVIRONMENT-NAME\n    DISPLAY \"@\" UPON ENVIRONMENT-VALUE";
+    let refused = shown("names-set-two-codes", &[&writer("\"x.txt\"", set)], "Shift_JIS");
+    let expected = "not supported in Java: the name of the environment variable, dd_纊, whose character 纊 is X'ED40' and X'FA5C' in Shift_JIS";
+    assert!(refused.contains(expected), "{refused}");
 }
 
 /// On UNIX the value of an environment variable which gives the place of a file (dd_ of Micro Focus,

@@ -146,9 +146,18 @@ WS-RATE = 1.0825
 以下情况会被拒绝，因为这时源程序的字节无法得知：
 
 - 字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；
-- 该编码中有不止一种字节序列表示的字符，例如 Shift_JIS 的 NEC 选定 IBM 扩展字符（X'ED40' 和 X'FA5C' 都是 U+7E8A）和 NEC 第 13 区（X'8790' 和 JIS X 0208 的 X'81E0' 都是 U+2252）；
+- 该编码中有不止一种字节序列表示的字符，而源程序中它的码位无法得知（见下一段）。
 - Pro\*COBOL 的 `WHENEVER ... DO CALL` 的名字也一样，它像 CALL 的字面量那样以源程序的字节传递：ｱ 在 Shift_JIS 中是 X'B1'，不是 UTF-8 的字节（测试 `whenever_do_call_in_the_encoding_of_the_source`）；
 - Pro\*COBOL 语句的文本也一样，但只限于数据库原样保存其字节的情况（[与数据库相同的字符集](#与数据库相同的字符集)）。
+
+源程序编码中有不止一种码位的字符，在字面量中保持源程序中的码位。Shift_JIS 中 ≒ 是 X'8790'（NEC 第 13 区）和 X'81E0'（JIS X 0208），纊 是 X'ED40'（NEC 选定 IBM 扩展）和 X'FA5C'（IBM 扩展）；解码后每对都成为同一个字符。
+
+- 对 Micro Focus 来说两个码位是两个字符：DBCS 字符按字节比较（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007），RUNTIME-ENCODING 与源程序编码相同时字面量不转换（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。因此 X'8790' 的 `MOVE '≒'` 不等于 X'81E0' 的字面量。
+- 读取器按位置记录每个这样的字符的码位，源程序和每个 copybook 都记录；字面量取自身 token 的码位，跨续行字面量、COPY 和 COPY REPLACING 都成立。一个字面量可以同时有两种码位。
+- 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。编译后的程序和 Java 从 IR 取得相同的字节，显示和写出的也相同；EXEC SQL 文本尚未覆盖（T0273）。
+- `analyze` 的图能区分两种码位：`Statement` 的文本中有编码回去得不到的码位时带 `bytes`，即源程序中文本的十六进制（[graph-export.md](graph-export.md#有两种码位的字符)）。
+- 拒绝：不是从文件读取的文本（例如语言服务器从编辑器得到的文本）；字面量所在节点中某字符出现在多处且码位不同、无法得知字面量是哪一个（例如名字中有 X'ED40' 的 纊、字面量中有 X'FA5C' 的 78 常量）；含有这种字符的国家字面量（`N"…"`），因为其运行时的值来自一个没有任何页面指明表的转换（HRLHLHCLANU014F003）。
+- 测试：`crates/cobaltite-interp/tests/two_code_literals.rs`；编译后：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`，字节见 `two-codes-mf.bytes`；Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
 
 同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 
@@ -411,6 +420,27 @@ rows = [["SMITH"]]
 - 只在名字指数据库对象的位置报告：表、其模式和别名、列的别名，以及 DECLARE TABLE、INSERT 和 SET 列表中的列，以及表达式中的列。
 - 不报告：作为保留字的伪列和无参数函数，即 CURRVAL、LEVEL、NEXTVAL、ROWID（也包括表名之后的）、ROWLABEL、ROWNUM、SYSDATE、UID 和 USER（Precompilers 1.8 Programmer's Guide 表 3-2 和表 3-3）；宿主变量；PL/SQL 中的名字。
 - 后来版本的伪列和函数，如 ORA_ROWSCN 或 SYSTIMESTAMP，不是保留字，列可以用它们作名字。
+
+#### Pro*COBOL 的 SQLCHECK
+
+严格模式按该选项的页面执行 SQLCHECK：默认的 SYNTAX 下报告 PL/SQL 块；SEMANTICS（或 FULL）下按 DECLARE TABLE 检查数据操作语句中的名字。程序的运行不受 SQLCHECK 影响。
+
+- "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c，14.7.54，GUID-314BF652；10.2，14-28；8.0.5，7-35，NONE 也一样；Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4，GUID-10E4FE55）。CALL 不是块，不报告。
+- SEMANTICS 下，SELECT、INSERT、UPDATE、DELETE 以及 DECLARE CURSOR 的查询（14.7.54 列出的语句）中的表，若没有给出 USERID，必须有 DECLARE TABLE："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2，GUID-5667B44F）。
+- 有 USERID 时 Pro*COBOL 从数据字典读取其他表，严格模式不读；但 "A DECLARE TABLE definition overrides a data dictionary definition"，所以已声明的表的列仍然检查（D.3，GUID-A93A8256）。
+- 列不在其表的 DECLARE TABLE 中时报告：用表名或别名限定的列；或者语句的所有表都声明了列时的未限定列。
+- 程序中（EXEC ORACLE OPTION）降低的 SQLCHECK 从其所在位置起生效。
+- 测试 `sqlcheck_semantics_of_pro_cobol`。
+
+不检查的内容及原因：
+
+- 带 AT 的语句，因为 "Pro*COBOL checks only the syntax of remote data manipulation statements"；数据库链接（`@`）的表。
+- PL/SQL 块中的名字，它们可能是块自身的名字；MERGE 和其他语句，14.7.54 没有列出。
+- 与数据字典的表、公用表表达式、派生表或 JSON_TABLE 并列时的未限定列，严格模式不知道它们的列。
+- SQL Language Reference 19 第 3 章的伪列和无参数函数（CURRENT_DATE、SYSTIMESTAMP 等），以及选择列表的别名。
+- 14.7.54 和 6.1.4 还要求 PL/SQL 块配合 USERID，而 D.3.1.2 说不连接数据库也能检查，"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block"。严格模式无法区分这类调用和块自身的子程序，因此不要求 USERID。
+
+程序中的 MAXLITERAL 只在第一条 EXEC SQL 语句之前生效一次："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31，GUID-EF5CB1FC）。严格模式报告这样的语句；它不改变程序的运行。
 
 ### Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN
 
@@ -989,7 +1019,8 @@ Cobaltite 像 OCI 为 Pro\*COBOL 所做的那样，以 NLS_LANG 的字符集连�
 - 数据库错误消息末尾的空白按 NLS_LANG 字符集的字符去掉（U+3000 是 JA16SJIS 的 X'8140'；测试 sql/nls.rs 的 `messages_without_the_white_space_at_their_end`）。
 - Java 在有数据库时也保留这一拒绝：JDBC 驱动以 UCS2 处理所有字符数据（JDBC Developer's Guide 19，4.4.3，GUID-CFA6BCB6），拿不到数据库的字节。交叉检查把 tests/oracle/samecharset-fffd.cbl 列为 Java 拒绝的程序。
 - 数据库的字符集是 NLS_DATABASE_PARAMETERS 的 NLS_CHARACTERSET，每次 CONNECT 时在设置会话的块中查询。
-- 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl，以及 samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回），tests/oracle-refused/nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。不做任何转换的 JA16SJIS 数据库尚未纳入测试。
+- 测试：`bytes_as_they_are_guid_372a5104` 和 `codes_which_do_not_come_back_as_they_are_guid_372a5104`（sql/nls.rs）、`pic_n_with_the_bytes_of_nls_lang_4_33`（sql.rs）、`the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104`（sql/database.rs）、`a_user_name_or_password_which_is_not_ascii_dpi_common_create_params`（sql/oracle.rs），以及 `oracle_method_4` 中 JA16SJIS 的名字（cobaltite-interp tests/sql/cases.rs）。使用 AL32UTF8 的 Oracle Database Free：`texts_go_as_bytes_guid_372a5104` 和 `clobs_and_the_statement_cache`（sql/oracle.rs，以 JA16SJIS 连接，由数据库转换）、tests/oracle/nls.cbl，以及 samecharset-fffd.cbl（两侧都是 AL32UTF8，U+FFFD 以其字节取回），tests/oracle-refused/nchar-plane16-picx.cbl 和 nchar-plane16-picn.cbl（NVARCHAR2 的 U+100041）。
+- 用不做任何转换的 JA16SJIS 数据库（`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh`）测试：tests/oracle-sjis（tests/oracle_sjis.rs），解释执行和编译执行。来自宿主变量的 X'8790'、X'81E0'、X'ED40'、X'FA5C'，以及由 SQL 存入的 X'8790' 和 X'ED40'，存入和取回时都保持原来的字节，尽管 JA16SJIS 把 X'8790' 和 X'81E0' 读作同一个字符，X'ED40' 和 X'FA5C' 也是。
 
 ### Pro*COBOL 的选项
 
@@ -1044,7 +1075,7 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 | 选项 | 接受 | 拒绝及理由 | 26，14.8 |
 |---|---|---|---|
-| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | 任何值 | | |
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | 各自页面上的值：YES 或 NO；LTYPE 为 LONG、SHORT 或 NONE；MAXLITERAL 和 MAXOPENCURSORS 为整数，页面没有给出范围，因此不检查范围；SQLCHECK 为 SEMANTICS、FULL、SYNTAX 或 LIMITED，1.8 和 8.0.5 还有 NONE | 其他值（19c，14.7；测试 `values_of_the_options_which_do_nothing`）；程序中第一条 EXEC SQL 语句之后或第二次出现的 MAXLITERAL 由严格模式报告（[SQLCHECK](#procobol-的-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
 | `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 其允许的任何值 | 内联 | .1、.27、.36、.41、.58 |
 | `LRECLEN` | 不超过 132；小于 80 按 80 计 | 超过 132，因为 “an error occurs”；内联 | .28 |
 | `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：标记器只给警告，分隔符只用于生成的代码 | | .18、.26 |
@@ -1247,6 +1278,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - `NUMBER` 和 `VARNUM` 发送其字节所表示的数（4-7、4-8，4-38 的 Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 发送其字节的十六进制字符。数据库在需要 RAW 的地方把它们变成同样的 RAW，在需要字符的地方 RAW 也就是这些字符（SQL Language Reference 23，“Implicit Data Conversion”）。Oracle Free 对 `RAW`、`LONG RAW`、`VARCHAR2` 列以及带 `RAW` 列的 `WHERE` 都给出了这样的结果。
   - `ROWID` 发送语句放进去的 ROWID 文本，不带填充的空格。手册对其字节什么都没说（“you can assume nothing about its contents”，4-7），而数据库以文本给出 ROWID（4-14 的 Table 4-7，注 6）。Oracle Free 在 `WHERE ROWID =` 中接受了它。
+  - 描述的应答把 `RAW`、`LONG RAW`、`VARRAW` 或 `LONG VARRAW` 作为字节比较。构成 UTF-8 文本的字节与 `with` 中的该文本相符；任何字节都与 `{ hex = "..." }` 相符，如 X'0102ABFF'，或以 Shift_JIS 读入的源码中 日 的字节（`{ hex = "93FA" }`）。它们不读成 U+FFFD（否则其他字节也会是它），不比较它们的语句照常执行（varsend.cbl）。`ROWID` 是其 ASCII 文本，其他字节被拒绝并指出字节（测试 `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`，Java 翻译也运行它）。
   - `DATE` 由其 7 个字节（4-4）作为数据库的 DATE 发送；`BOOLEAN` 作为 BOOLEAN 发送，"TRUE"、"true" 和非 0 整数为 TRUE，"FALSE"、"false" 和 0 为 FALSE（Programmer's Guide 23，4.1.2.24）。PL/SQL 块也以同样的类型还回它们。Oracle Free 在 `INSERT` 和 `WHERE` 中接受了它们，并还回了加 1 后的 DATE 和 BOOLEAN 的 `NOT`；之后 BOOLEAN 的 `PIC X(5)` 中为 `FALSE`。
   - 拒绝：PL/SQL 块中的 raw 类，因为块会还回字符；以及块中 `DATE` 或 `BOOLEAN` 的宿主表，因为它会被绑定到字符的 PL/SQL 表。
   - 测试：tests/oracle/varsend、varrowid 和 vardate（也用 PL/SQL 解释器）；crates/cobaltite-interp/tests/sql/cases.rs 的 `var_rowid_of_pro_cobol`。
@@ -1349,6 +1381,8 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。
+
+JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` 在一台机器上第一次运行时从 oracle/docker-images 构建镜像（约 30 到 40 分钟；gvenzl 的镜像只有 AL32UTF8），并保留容器 `cobaltite-oracle-ja16sjis`，端口 1522，连接串在 `COBALTITE_ORACLE_JA16SJIS` 中。设置 `COBALTITE_ORACLE_JA16SJIS=start` 时 `tools/oracle-test.sh` 也启动它；没有这个数据库时这些测试被跳过。
 
 数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
 
@@ -1915,3 +1949,4 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 - GnuCOBOL（`gc`）与 cobc 3.2 一样（实测），在固定格式和可变格式中也接受更靠右的 `$`；不指定方言时同样这样读。
 - 自由格式中缩进的行不是指令，这与 Koopa 的测试一致，`EXEC SQL` 块中 PL/SQL 的 `$` 行也是这样。在这类块之外，所有方言都拒绝它，绝不会不声不响地丢弃：cobc 3.2 把它当作指令（实测），而 Micro Focus 没有页面说明其编译器如何处理。
 - 列的规则只有一条，即 cobaltite-rules 的 `cobsql::dollar_column`，读取器、解析前查找 `PREPROCESS(cobsql)` 的步骤和语义分析都用它。测试 `mf_dollar_column`（cobaltite-parser）。
+- 解析前的查找按源码编码（`--encoding` 或项目的编码）读取指令行。不是该编码字符的字节，以及被固定格式第 72 列切成两半的字符，被拒绝并指出行和列，不会读成 U+FFFD（HHBUCHCOMP08；测试 `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`，cobaltite-rules）。

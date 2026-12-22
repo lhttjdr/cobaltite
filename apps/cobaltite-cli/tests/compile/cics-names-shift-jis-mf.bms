@@ -1,0 +1,7 @@
+* The mapset of cics-names-shift-jis-mf.cbl, in Shift_JIS: the
+* second byte of •\ is X'5C'.
+S        DFHMSD TYPE=MAP,MODE=OUT,LANG=COBOL,TIOAPFX=YES
+M1       DFHMDI SIZE=(2,20)
+         DFHMDF POS=(1,1),LENGTH=8,INITIAL='“ú–{•\Ž¦'
+S        DFHMSD TYPE=FINAL
+         END

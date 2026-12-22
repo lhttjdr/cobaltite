@@ -120,7 +120,8 @@ impl Lowerer<'_> {
             if matches!(kind, Kind::Pointer(_)) && matches!(value.trim().to_uppercase().as_str(), "NULL" | "NULLS") {
                 return Ok(Value::Address(Address::Null));
             }
-            return self.literal_text(value, node).map(Value::Operand);
+            let origin = item.value_clause.as_ref().unwrap_or(node);
+            return self.with_codes_of(origin, || self.literal_text(value, node)).map(Value::Operand);
         }
         let name = item.name.as_deref().unwrap_or("FILLER");
         let figurative = |f| Ok(Value::Operand(Operand::Figurative(f)));

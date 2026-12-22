@@ -24,7 +24,7 @@ pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
     let pro_cobol = retained.sql == SqlPrecompiler::Oracle;
     let open_esql = retained.sql == SqlPrecompiler::OpenEsql;
-    let options = Options { rules, hirdb, pro_cobol, open_esql, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone(), byte_order_mark: None };
+    let options = Options { rules, hirdb, pro_cobol, open_esql, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone(), byte_order_mark: None, source_bytes: retained.source_bytes.clone() };
     retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 

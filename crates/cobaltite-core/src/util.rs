@@ -509,6 +509,32 @@ pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> 
     Ok(bytes.into_owned())
 }
 
+/// The bytes which the encoder of an encoding writes for a character, also for one which more than
+/// one sequence of bytes stands for and which [`encode_with`] refuses: the one which the WHATWG
+/// Encoding Standard gives, such as X'81E0' (JIS X 0208) for ≒ in Shift_JIS, not X'8790' (NEC row
+/// 13). So a code which the source has is told apart from the one which encoding the text back
+/// would give. `None` for U+FFFD and for a character which the encoding does not have.
+pub fn encoder_bytes(c: char, encoding: Option<&str>) -> Option<Vec<u8>> {
+    if c == '\u{FFFD}' {
+        return None;
+    }
+    let mut buffer = [0; 4];
+    let text = c.encode_utf8(&mut buffer);
+    let name = encoding.map(normalized).unwrap_or_default();
+    if is_latin_1(&name) || is_ascii(&name) {
+        return encode_with(text, encoding).ok();
+    }
+    let e = match encoding.and_then(for_label) {
+        Some(e) if e != encoding_rs::UTF_8 => e,
+        _ => return Some(text.as_bytes().to_vec()),
+    };
+    if e.output_encoding() != e {
+        return c.is_ascii().then(|| vec![c as u8]);
+    }
+    let (bytes, _, unmappable) = e.encode(text);
+    (!unmappable).then(|| bytes.into_owned())
+}
+
 /// The characters which more than one sequence of one or two bytes of the encoding decodes to, and
 /// for EUC-JP also of three bytes (JIS X 0212, which encoding_rs decodes and never encodes).
 fn ambiguous(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashSet<char>> {
@@ -677,6 +703,21 @@ mod tests {
         // Characters of one byte are no DBCS characters.
         assert_eq!(DoubleByteCode::ShiftJis.encode("A"), Err('A'));
         assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), Err('\u{FF71}'));
+    }
+
+    /// What the encoder writes for a character with two codes: the code of the WHATWG Encoding
+    /// Standard (≒ X'81E0' of JIS X 0208, 纊 X'FA5C' of the IBM extensions), which `encode_with`
+    /// refuses (T0280).
+    #[test]
+    fn encoder_bytes_of_two_code_characters() {
+        assert_eq!(encode_with("\u{2252}", Some("Shift_JIS")), Err('\u{2252}'));
+        assert_eq!(encoder_bytes('\u{2252}', Some("Shift_JIS")), Some(vec![0x81, 0xE0]));
+        assert_eq!(encoder_bytes('\u{2252}', Some("cp932")), Some(vec![0x81, 0xE0]));
+        assert_eq!(encoder_bytes('\u{7E8A}', Some("Shift_JIS")), Some(vec![0xFA, 0x5C]));
+        assert_eq!(encoder_bytes('A', Some("Shift_JIS")), Some(vec![b'A']));
+        assert_eq!(encoder_bytes('\u{2252}', None), Some("\u{2252}".as_bytes().to_vec()));
+        assert_eq!(encoder_bytes('\u{FFFD}', Some("Shift_JIS")), None);
+        assert_eq!(encoder_bytes('\u{0100}', Some("ISO-8859-1")), None);
     }
 
     /// The number of bytes of a character, also of one which several sequences of bytes stand for:

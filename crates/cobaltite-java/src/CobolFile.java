@@ -1469,7 +1469,7 @@ class CobolFile {
         if (own != null) {
             return own.isEmpty() ? null : programValue(variable, own);
         }
-        String value = System.getenv(variable);
+        String value = systemVariable(variable);
         if (value == null || value.isEmpty()) {
             return null;
         }
@@ -1481,6 +1481,58 @@ class CobolFile {
                     + " bytes to the file system of UNIX (run Java with a locale of the encoding of the value)");
         }
         return value;
+    }
+
+    /**
+     * The value of the variable `variable` of the environment of the run. On UNIX the interpreter looks a name up by the
+     * bytes of the program (`os_variable` of cobaltite-runtime), Java by its characters, which the JVM makes bytes in its
+     * encoding of names: a name beyond ASCII whose bytes these are not is looked up among all the variables, by the
+     * bytes which the JVM gives the name of each. One whose name has bytes which are no character of that encoding
+     * (U+FFFD) may be it: then the name is refused, as is a name with a character of more than one code.
+     */
+    private String systemVariable(String variable) {
+        if (Cobol.onWindows(null) || variable.chars().allMatch(c -> c < 0x80)) {
+            return System.getenv(variable);
+        }
+        String what = "the name of the environment variable which gives the file " + name;
+        String own = Cobol.bytesIn(variable, what, encoding);
+        if (own.equals(Cobol.jvmBytes(variable))) {
+            return System.getenv(variable);
+        }
+        for (java.util.Map.Entry<String, String> e : System.getenv().entrySet()) {
+            if (e.getKey().indexOf('\uFFFD') >= 0) {
+                throw new IllegalStateException("not supported in Java: " + what + ", " + variable + ", whose bytes are X'" + hex(own) + "', which the JVM does not"
+                        + " give the name of a variable: the environment has a variable whose name has bytes which are no character of " + Cobol.jnu()
+                        + ", which may be those (run Java with a locale of the encoding of the program)");
+            }
+            if (own.equals(Cobol.jvmBytes(e.getKey()))) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    /** The bytes of these characters, a character each, in hexadecimal. */
+    private static String hex(String chars) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < chars.length(); i++) {
+            out.append(String.format("%02X", chars.charAt(i) & 0xFF));
+        }
+        return out.toString();
+    }
+
+    /**
+     * A part of the name to which the file is assigned which goes to the file system as it is, after the filename mapping:
+     * on UNIX the bytes of the program, which Java has to give as characters (`Cobol.toSystem`). A part which an
+     * environment variable mapped is not looked at here, so that a Japanese element which dd_ maps to a path of ASCII
+     * is opened on a JVM of any encoding.
+     */
+    private String asGiven(String part) {
+        if (Cobol.onWindows(onWindows) || part.chars().allMatch(c -> c < 0x80)) {
+            return part;
+        }
+        String what = "the name to which the file " + name + " is assigned";
+        return Cobol.toSystem(part, Cobol.bytesIn(part, what, encoding), what, onWindows);
     }
 
     /**
@@ -1540,7 +1592,7 @@ class CobolFile {
     private String objectCobolMapped(String name, char separator) {
         String refused = "not supported: the file " + name + ", ";
         if (!name.isEmpty() && (name.charAt(0) == separator || name.charAt(0) == '-' || (name.charAt(0) >= '0' && name.charAt(0) <= '9'))) {
-            return name;
+            return asGiven(name);
         }
         for (String element : name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1)) {
             if (element.startsWith("$")) {
@@ -1566,10 +1618,10 @@ class CobolFile {
             value = setVariable(variable);
         }
         if (value == null) {
-            return name;
+            return asGiven(name);
         }
         value = mappingValue(name, first, value);
-        return at < 0 ? value : value + separator + name.substring(at + 1);
+        return at < 0 ? value : value + separator + asGiven(name.substring(at + 1));
     }
 
     /** As `mapped_by` of cobaltite-runtime. */
@@ -1587,7 +1639,7 @@ class CobolFile {
             String element = elements[i];
             boolean isLast = i + 1 == elements.length;
             if (i > 0 && !procedure.everyElement()) {
-                path.append(element);
+                path.append(asGiven(element));
                 if (!isLast) {
                     path.append(separator);
                 }
@@ -1615,7 +1667,7 @@ class CobolFile {
             } else if (dollar && elements.length > 1) {
                 part = null;
             } else {
-                part = element;
+                part = asGiven(element);
             }
             if (part != null) {
                 path.append(part);
@@ -1649,7 +1701,7 @@ class CobolFile {
                 return allocatedPath;
             }
         }
-        return assigned;
+        return asGiven(assigned);
     }
 
     /** For messages: where the file is, or the name it is assigned to if that cannot be found out. */

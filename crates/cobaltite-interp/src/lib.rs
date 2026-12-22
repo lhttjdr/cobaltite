@@ -232,7 +232,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::objects::set_own_system_handler(false);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
-    m.prepare_cics();
+    m.prepare_cics().map_err(|p| match p {
+        Problem::Text(text) => Failure::Input(text),
+        p => p.at(0, &Position::default()),
+    })?;
     m.prepare_dli().map_err(|p| match p {
         Problem::Text(text) => Failure::Input(text),
         p => p.at(0, &Position::default()),

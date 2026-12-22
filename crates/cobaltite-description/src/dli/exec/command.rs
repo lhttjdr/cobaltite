@@ -5,7 +5,7 @@ use std::ops::Range;
 use cobaltite_runtime::dli::{Command, DliCommand, Parts, Segment, Value, DIB_FIELDS};
 
 use super::store::{Level, Ordering2, Status, Test};
-use super::{kind_of, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
+use super::{kind_of, name_text, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
 use crate::dli::{Database, PcbKind};
 use crate::executing::Problem;
 
@@ -351,15 +351,21 @@ trait Executing: Executes {
 
     // -- the values of options -----------------------------------------------
 
-    fn dli_value_text(&self, v: &Value<Of<Self>>, length: usize) -> Done<String> {
+    /// The first bytes of a name or text which a command gives, without the blanks after them.
+    fn dli_value_bytes(&self, v: &Value<Of<Self>>, length: usize) -> Done<Vec<u8>> {
         match v {
             Value::Text(name) => {
                 let mut bytes = self.characters(name, length)?;
                 bytes.truncate(length);
-                Ok(String::from_utf8_lossy(&bytes).trim_end().to_string())
+                Ok(bytes.trim_ascii_end().to_vec())
             }
-            _ => Ok(String::new()),
+            _ => Ok(Vec::new()),
         }
+    }
+
+    /// A name which a command gives, as [`name_text`] has it.
+    fn dli_value_text(&self, v: &Value<Of<Self>>, length: usize) -> Done<String> {
+        Ok(name_text(&self.dli_value_bytes(v, length)?))
     }
 
     fn dli_text(&self, c: &CommandOf<Self>, name: &str, length: usize) -> Done<String> {
@@ -374,7 +380,7 @@ trait Executing: Executes {
                 self.sent(a, r.start..r.end.min(r.start + length))?;
                 Ok(self.bytes(r.start..r.end.min(r.start + length)).to_vec())
             }
-            Some(v) => Ok(self.dli_value_text(v, length)?.into_bytes()),
+            Some(v) => self.dli_value_bytes(v, length),
             None => Ok(Vec::new()),
         }
     }

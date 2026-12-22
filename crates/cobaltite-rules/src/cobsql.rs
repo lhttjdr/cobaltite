@@ -213,27 +213,42 @@ pub fn dollar_column(layout: Layout) -> usize {
 /// into, and also `$IF` and `>>`, whose conditions are not worked out here. So what is found here is always
 /// also found where the directives of the parsed source are checked; what is not found here and found there is
 /// refused there.
-pub fn leading_sets(text: &[u8], layout: Layout) -> Vec<String> {
+///
+/// The source is in `encoding`, as `--encoding` names it (None: UTF-8). The lines of directives are read
+/// as its characters; bytes which are no character of it, and a character which column 72 of fixed format
+/// cuts in two, are refused with the line, never read as U+FFFD, which would stand for another name.
+pub fn leading_sets(text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let mut layout = layout;
     let mut out = Vec::new();
     let text = text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text);
-    for line in text.split(|&b| b == b'\n') {
+    for (number, line) in text.split(|&b| b == b'\n').enumerate() {
         let line = line.strip_suffix(b"\r").unwrap_or(line);
         let area: &[u8] = match layout {
             Layout::Free => line,
             Layout::Fixed => line.get(dollar_column(layout) - 1..line.len().min(72)).unwrap_or_default(),
             Layout::Variable => line.get(dollar_column(layout) - 1..).unwrap_or_default(),
         };
-        let area = String::from_utf8_lossy(area);
-        let blank = area.trim().is_empty();
+        let blank = area.trim_ascii().is_empty();
         let comment = match layout {
-            Layout::Free => line.starts_with(b"*") || line.starts_with(b"/") || area.trim_start().starts_with("*>"),
-            Layout::Fixed | Layout::Variable => area.starts_with(['*', '/']) || area.trim_start().starts_with("*>"),
+            Layout::Free => line.starts_with(b"*") || line.starts_with(b"/") || area.trim_ascii_start().starts_with(b"*>"),
+            Layout::Fixed | Layout::Variable => area.starts_with(b"*") || area.starts_with(b"/") || area.trim_ascii_start().starts_with(b"*>"),
         };
         if blank || comment {
             continue;
         }
-        let Some(directive) = area.strip_prefix('$') else { break };
+        if area.first() != Some(&b'$') {
+            break;
+        }
+        if layout == Layout::Fixed && line.len() > 72 && !line[..73].is_ascii() && !cobaltite_core::util::character_starts_with(line, encoding)[72] {
+            return Err(format!("line {}: a character of the line of directives is in both columns 72 and 73", number + 1));
+        }
+        let (area, bad) = cobaltite_core::util::decode_checked_with(area, encoding);
+        if let Some(b) = bad.first() {
+            let column = b.offset + if layout == Layout::Free { 1 } else { dollar_column(layout) };
+            let encoding = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+            return Err(format!("line {}, column {column}: bytes X'{}' are no character of {encoding}", number + 1, b.hex()));
+        }
+        let directive = &area[1..];
         let word = |name: &str| directive.get(..name.len()).is_some_and(|w| w.eq_ignore_ascii_case(name)) && directive[name.len()..].chars().next().is_none_or(char::is_whitespace);
         if word("DISPLAY") {
             continue;
@@ -247,7 +262,7 @@ pub fn leading_sets(text: &[u8], layout: Layout) -> Vec<String> {
         }
         out.push(rest);
     }
-    out
+    Ok(out)
 }
 
 /// The text before a comment `*>` which is not in a literal.
@@ -339,11 +354,19 @@ pub fn chosen(outside: &[String], sets: &[String]) -> Result<Option<Cobsql>, Str
     Ok(settings.cobsql)
 }
 
-/// [`chosen`] for the text of a source, of which `layout` is the format that is given. SOURCEFORMAT of the
-/// directives from outside the source comes first, as these are taken first (GUID-BC811861 of Visual COBOL 8.0).
+/// [`chosen`] for the text of a source, of which `layout` is the format that is given, read in the encoding
+/// of the sources (`cobaltite_core::util::source_encoding`, which `--encoding` sets); see [`of_source_in`].
 pub fn of_source(outside: &[String], text: &[u8], layout: Layout) -> Result<Option<Cobsql>, String> {
+    of_source_in(outside, text, layout, cobaltite_core::util::source_encoding().as_deref())
+}
+
+/// [`chosen`] for the text of a source in `encoding`, of which `layout` is the format that is given. SOURCEFORMAT
+/// of the directives from outside the source comes first, as these are taken first (GUID-BC811861 of Visual COBOL
+/// 8.0). Bytes of a line of directives which are no character of the encoding are refused ([`leading_sets`]).
+pub fn of_source_in(outside: &[String], text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Option<Cobsql>, String> {
     let layout = outside.iter().filter_map(|o| source_format(o)).last().unwrap_or(layout);
-    chosen(outside, &leading_sets(text, layout))
+    let sets = leading_sets(text, layout, encoding).map_err(|why| format!("not supported: the directives at the start of the source: {why}"))?;
+    chosen(outside, &sets)
 }
 
 /// Why options for Pro\*COBOL which PREPROCESS(cobsql) passes (`cobsql`) and those given for it elsewhere, on

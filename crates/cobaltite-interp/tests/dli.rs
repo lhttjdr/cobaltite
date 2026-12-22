@@ -504,3 +504,41 @@ fn undefined_bytes_sent_by_exec_dli() {
     assert_eq!((out.as_str(), result), ("[  ]\n", Ok(0)));
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// Names which a program gives IMS are bytes, which IMS compares with the names of the DBD and the PSB, all of
+/// letters, digits and a few signs of ASCII ("SSA", "AC", "AK" and "AD" status codes of IMS Application
+/// Programming APIs). A name with other bytes, of Japanese characters or no characters at all, names nothing of
+/// the description, so the call ends as IMS ends it for a name it does not know: AC for the segment of an SSA, AK
+/// for its field, AD for the function. It is never read as other characters, as U+FFFD would be.
+#[test]
+fn names_which_are_not_ascii_name_nothing() {
+    let data = format!("{SSAS}\n01 BAD-SEG PIC X(9) VALUE X'FF4355535420202020'. 01 JP-SEG PIC X(9) VALUE '日本'.
+01 BAD-FIELD. 05 FILLER PIC X(9) VALUE 'CUST    ('. 05 FILLER PIC X(8) VALUE '番号'. 05 FILLER PIC X(6) VALUE ' =001)'.
+01 BAD-FUNC PIC X(4) VALUE X'FFFFFFFF'.");
+    let procedure = "CALL 'CBLTDLI' USING GU PCB AREA BAD-SEG DISPLAY ST
+        CALL 'CBLTDLI' USING GU PCB AREA JP-SEG DISPLAY ST
+        CALL 'CBLTDLI' USING GU PCB AREA BAD-FIELD DISPLAY ST
+        CALL 'CBLTDLI' USING BAD-FUNC PCB AREA DISPLAY ST
+        GOBACK.";
+    let source = program(&data, DB_PCB, "", &format!("ENTRY 'DLITCBL' USING PCB.\n{procedure}"));
+    check(&shop(), &source, "AC\nAC\nAK\nAD\n");
+}
+
+/// The description cannot have a name of IMS which is not ASCII: no program could name it by its bytes.
+#[test]
+fn names_of_the_description_are_ascii() {
+    let toml = "format = 1\n[ims]\n[[ims.pcbs]]\ntype = 'db'\nname = '日本'\ndatabase = 'SHOPDB'\n";
+    let e = Description::parse(toml, "in.toml", Path::new("")).unwrap_err().to_string();
+    assert!(e.contains("name must have from 1 to 8 characters of ASCII, and no spaces"), "{e}");
+}
+
+/// CHNG to a destination whose bytes are not ASCII is refused: what IMS does with it is not looked up, and the
+/// name would not be read as the characters which it has.
+#[test]
+fn chng_to_a_destination_which_is_not_ascii() {
+    let toml = "[ims]\n[[ims.pcbs]]\ntype = 'io'\n[[ims.pcbs]]\ntype = 'alternate'\nmodifiable = true\n[[ims.messages]]\nterminal = 'LTERM1'\ntext = 'HELLO'\n";
+    let linkage = "01 IOPCB PIC X(48). 01 ALTPCB. 05 ALT-DEST PIC X(8). 05 FILLER PIC XX. 05 ALT-ST PIC XX.";
+    let data = "01 DEST PIC X(8) VALUE X'FF'.";
+    let source = program(data, linkage, "", "ENTRY 'DLITCBL' USING IOPCB ALTPCB.\nCALL 'CBLTDLI' USING CHNG ALTPCB DEST\nGOBACK.");
+    fails(toml, &source, "not supported: CHNG to the destination X'FF', whose bytes are not ASCII, which the names of IMS are");
+}

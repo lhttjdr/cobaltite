@@ -1,0 +1,180 @@
+//! What Pro*COBOL checks with SQLCHECK=SEMANTICS (or FULL) of the names of a data manipulation
+//! statement: "Pro*COBOL gets the information for a semantic check from embedded DECLARE TABLE
+//! statements or, if you specify the option USERID, by connecting to Oracle and accessing the data
+//! dictionary"; "every table referenced in a data manipulation statement or PL/SQL block must be
+//! defined in a DECLARE TABLE statement" where it does not connect, and "a DECLARE TABLE definition
+//! overrides a data dictionary definition if they conflict" (Programmer's Guide 19c, 14.7.54,
+//! GUID-314BF652; D.3, GUID-A93A8256; D.3.1.2, GUID-5667B44F; the same in 8.0.5, 7-35, 10.2, 14-28,
+//! and 26, 14.8). Strict mode does not read the data dictionary, so it reports:
+//!
+//! - a table of SELECT, INSERT, UPDATE, DELETE or the query of DECLARE CURSOR (those which 14.7.54
+//!   names) which no DECLARE TABLE declares, where USERID is not given;
+//! - a column which is not one of the DECLARE TABLE of its table: qualified by the table or its alias,
+//!   or unqualified where every table of the statement is declared with its columns.
+//!
+//! Not checked: the statements with AT (of which "Pro*COBOL checks only the syntax"), tables of a
+//! database link (`@`, remote too), blocks of PL/SQL (whose names may be of the block itself), MERGE
+//! and the other statements; unqualified columns where the statement has a table which no DECLARE
+//! TABLE lists with its columns, a common table expression, a derived table or JSON_TABLE; the
+//! pseudocolumns and functions without arguments of the SQL Language Reference 19 (chapter 3
+//! "Pseudocolumns", and CURRENT_DATE, SYSTIMESTAMP and the others), which are no columns.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use cobaltite_core::data::TokenRef;
+use cobaltite_core::trees::Tree;
+
+/// The statements whose names are checked (14.7.54 of the Programmer's Guide 19c: "SELECT", "INSERT",
+/// "DELETE", "UPDATE", "Body of the cursor in a DECLARE CURSOR statement").
+const CHECKED: &[&str] = &["selectStatement", "withSelectStatement", "intoStatement", "insertStatement", "updateStatement", "deleteStatement", "declareCursorStatement"];
+
+/// Where `tableName` names a table of the statement, as its parent.
+const TABLE_PLACES: &[&str] = &["tableReference", "targetTable", "insertStatement", "multiTableInsert", "multiInsertInto"];
+
+/// The pseudocolumns ("Pseudocolumns", chapter 3 of the SQL Language Reference 19) and the functions
+/// without arguments (CURRENT_DATE, CURRENT_TIMESTAMP, DBTIMEZONE, LOCALTIMESTAMP, SESSIONTIMEZONE,
+/// SYSDATE, SYSTIMESTAMP, UID, USER, ORA_INVOKING_USER and ORA_INVOKING_USERID in chapter 7 of it),
+/// which the grammar may take as columns; TRUE and FALSE are the literals of 23.
+const NOT_COLUMNS: &[&str] = &[
+    "CONNECT_BY_ISCYCLE", "CONNECT_BY_ISLEAF", "LEVEL", "CURRVAL", "NEXTVAL", "VERSIONS_STARTSCN", "VERSIONS_STARTTIME",
+    "VERSIONS_ENDSCN", "VERSIONS_ENDTIME", "VERSIONS_XID", "VERSIONS_OPERATION", "COLUMN_VALUE", "OBJECT_ID", "OBJECT_VALUE",
+    "ORA_ROWSCN", "ROWID", "ROWNUM", "XMLDATA", "CURRENT_DATE", "CURRENT_TIMESTAMP", "DBTIMEZONE", "LOCALTIMESTAMP",
+    "SESSIONTIMEZONE", "SYSDATE", "SYSTIMESTAMP", "UID", "USER", "ORA_INVOKING_USER", "ORA_INVOKING_USERID", "TRUE", "FALSE",
+];
+
+/// The pages, as the messages give them.
+const PAGES: &str = "Programmer's Guide 19c, 14.7.54, GUID-314BF652; D.3, GUID-A93A8256; D.3.1.2, GUID-5667B44F";
+
+/// The tables of DECLARE TABLE, by name: their columns, `None` where the list of columns is not read.
+pub(super) type Declared = HashMap<String, Option<Vec<String>>>;
+
+/// A name as Pro*COBOL compares it: in upper case unless it is in double quotes.
+fn key(identifier: &Rc<Tree>) -> String {
+    let delimited = identifier.children().iter().any(|c| c.is_node_named("delimitedIdentifier"));
+    let text = super::name_text(identifier);
+    if delimited { text } else { text.to_uppercase() }
+}
+
+/// The name of the table of `tableName`, without its schema; `None` for one of a database link.
+fn table_key(table: &Rc<Tree>) -> Option<String> {
+    if table.program_text().contains('@') {
+        return None;
+    }
+    table.child_named("identifier").map(|i| key(&i))
+}
+
+fn all_named(node: &Rc<Tree>, names: &[&str], out: &mut Vec<Rc<Tree>>) {
+    for c in node.children().into_iter().filter(|c| c.is_node()) {
+        if names.iter().any(|n| c.is_node_named(n)) {
+            out.push(c.clone());
+        }
+        all_named(&c, names, out);
+    }
+}
+
+fn below(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
+    let mut out = Vec::new();
+    all_named(node, &[name], &mut out);
+    out
+}
+
+/// The DECLARE TABLE statements of the program, wherever they are.
+pub(super) fn declared(tree: &Rc<Tree>) -> Declared {
+    let mut out = Declared::new();
+    for statement in below(tree, "declareTableStatement") {
+        let Some(table) = statement.child_named("tableName").and_then(|t| table_key(&t)) else { continue };
+        let columns = statement.child_named("columnDefinitions").map(|list| {
+            below(&list, "columnDefinition").iter().filter_map(|d| d.child_named("columnName")?.child_named("identifier")).map(|i| key(&i)).collect()
+        });
+        out.insert(table, columns);
+    }
+    out
+}
+
+/// A table of the statement: its name, its alias, and its columns if DECLARE TABLE lists them.
+struct Source {
+    table: String,
+    alias: Option<String>,
+    columns: Option<Vec<String>>,
+}
+
+/// What strict mode reports of the names of `statement` (an `sqlStatement`), see the module.
+pub(super) fn objections(statement: &Rc<Tree>, declared: &Declared, userid: bool) -> Vec<(TokenRef, String)> {
+    let mut out = Vec::new();
+    if statement.has_child("atDatabase") {
+        return out;
+    }
+    let Some(kind) = statement.children().into_iter().find(|c| c.is_node()) else { return out };
+    if !CHECKED.iter().any(|n| kind.is_node_named(n)) {
+        return out;
+    }
+    let ctes: Vec<String> = below(statement, "cteName").iter().filter_map(|n| n.child_named("identifier")).map(|i| key(&i)).collect();
+    // Unqualified columns only where every table is known by its columns.
+    let mut all_known = ctes.is_empty() && below(statement, "derivedTable").is_empty() && below(statement, "jsonTable").is_empty();
+    let mut sources: Vec<Source> = Vec::new();
+    for table in below(statement, "tableName") {
+        if !table.parent().is_some_and(|p| TABLE_PLACES.iter().any(|n| p.is_node_named(n))) {
+            continue;
+        }
+        let Some(name) = table_key(&table) else {
+            all_known = false;
+            continue;
+        };
+        if ctes.contains(&name) {
+            continue;
+        }
+        let alias = table.parent().and_then(|p| match p.name() {
+            Some("tableReference") => p.child_named("correlationName"),
+            Some("targetTable") => p.parent().and_then(|s| s.child_named("correlationName")),
+            _ => None,
+        });
+        let alias = alias.and_then(|a| a.child_named("identifier")).map(|i| key(&i));
+        let columns = match declared.get(&name) {
+            Some(columns) => columns.clone(),
+            None if userid => None,
+            None => {
+                if let Some(token) = table.start_token() {
+                    out.push((token, format!("{name}: no DECLARE TABLE declares it, and with SQLCHECK=SEMANTICS and without USERID Pro*COBOL takes the tables of a data manipulation statement from DECLARE TABLE only ({PAGES}).")));
+                }
+                None
+            }
+        };
+        all_known &= columns.is_some();
+        sources.push(Source { table: name, alias, columns });
+    }
+    let aliases: Vec<String> = below(statement, "columnAlias").iter().filter_map(|a| a.child_named("identifier")).map(|i| key(&i)).collect();
+    for column in below(statement, "columnReference") {
+        // The columns of a common table expression are its own.
+        if column.ancestor("commonTableExpression").is_some() {
+            continue;
+        }
+        let Some(identifier) = column.child_named("identifier") else { continue };
+        let name = key(&identifier);
+        let Some(token) = identifier.start_token() else { continue };
+        match column.child_named("tableQualifier").and_then(|q| q.child_named("identifier")) {
+            Some(qualifier) => {
+                let qualifier = key(&qualifier);
+                // By its alias, else by its name if no alias hides it; one source only.
+                let by_alias: Vec<&Source> = sources.iter().filter(|s| s.alias.as_ref() == Some(&qualifier)).collect();
+                let by_name: Vec<&Source> = sources.iter().filter(|s| s.alias.is_none() && s.table == qualifier).collect();
+                let found = if by_alias.is_empty() { by_name } else { by_alias };
+                if let [source] = found.as_slice() {
+                    let missing = source.columns.as_ref().is_some_and(|c| !c.contains(&name));
+                    if missing && !NOT_COLUMNS.contains(&name.as_str()) {
+                        out.push((token, format!("{qualifier}.{name}: {name} is no column of the DECLARE TABLE of {}, which Pro*COBOL takes with SQLCHECK=SEMANTICS over the data dictionary ({PAGES}).", source.table)));
+                    }
+                }
+            }
+            None if all_known && !sources.is_empty() => {
+                let known = sources.iter().any(|s| s.columns.as_ref().is_some_and(|c| c.contains(&name)));
+                if !known && !aliases.contains(&name) && !NOT_COLUMNS.contains(&name.as_str()) {
+                    let tables: Vec<&str> = sources.iter().map(|s| s.table.as_str()).collect();
+                    out.push((token, format!("{name}: no column of the DECLARE TABLE of {}, which Pro*COBOL takes with SQLCHECK=SEMANTICS over the data dictionary ({PAGES}).", tables.join(", "))));
+                }
+            }
+            None => {}
+        }
+    }
+    out
+}

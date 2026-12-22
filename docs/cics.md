@@ -63,7 +63,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
 | `templates` | the document templates of `TEMPLATE` of `DOCUMENT CREATE` and `INSERT`, by their names: `GREET = "Hello, &WHO;!"` |
 | `web` | the request to CICS as an HTTP server, which the first task gets: `method`, `path`, `version` such as `"HTTP/1.1"`, `scheme` (`"http"` or `"https"`), `host`, and maybe `port`, `query` (escaped), `headers` as `[{ name = "Accept", value = "text/html" }]` and `body`; or `user = true` and `body` for a message of the USER protocol |
-| `mapsets` | the BMS mapsets, by their names: the path of the file of their macros, from the folder of the description, such as `S = "s.bms"`, or `{ source = "..." }` with the macros. `SEND MAP` of one of them builds the screen, see [BMS mapsets](#bms-mapsets) |
+| `mapsets` | the BMS mapsets, by their names: the path of the file of their macros, from the folder of the description, such as `S = "s.bms"`, or `{ path = "..." }` or `{ source = "..." }` with the macros, both with `encoding` for a file which is not UTF-8 (see [The encoding of a mapset](#the-encoding-of-a-mapset)). `SEND MAP` of one of them builds the screen, see [BMS mapsets](#bms-mapsets) |
 | `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
 | `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
 | `paging` | for `PAGING`: `retrieve` and `purge`, the codes of the requests of CSPG, PGRET and PGPURGE of the SIT, which have no default (dfha2_sitparm_descriptions), such as `"P/"` and `"T/"`; `chain` and `copy`, those of PGCHAIN and PGCOPY if the region has them, which follow the rules of PGRET (dfha2_pgchain, dfha2_pgcopy); and `ati`, whether the terminal has ATI, by which CSPG starts by itself at the end of the task (dfhp320). The requests are inputs of `input` with `text` |
@@ -330,6 +330,47 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
 - The built-in copybooks do not have the values of `DFHBMSCA`. A program which uses one needs the copybook of IBM.
+- The names which a command gives at run time (`PROGRAM`, `FILE`, `QUEUE`, `MAP`, `MAPSET`, `TRANSID`, `CHANNEL`,
+  `CONTAINER` and the others) are the bytes of their characters in the encoding of the source (`--encoding`), as the
+  name which CALL gives (HRLHLHPDF902).
+  - So `LINK PROGRAM('日本語')` of a program read in Shift_JIS or EUC-JP finds the program with that PROGRAM-ID, and
+    a queue or a file of the description with a Japanese name is found by its characters.
+  - Bytes which are no character of the encoding are refused before the command does anything, naming the option
+    and the bytes (`not supported: PROGRAM of EXEC CICS LINK: bytes X'81FD' at offset 0 are no character of
+    Shift_JIS`), not read as U+FFFD, which would give `PGMIDERR` or `NOTFND` for another name.
+  - Tests `cics_names_*` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs).
+- What CICS puts into the data of a program is in the encoding of its source too, as its literals: a text of the
+  description, and a name which CICS gives.
+  - The texts of `cics` (`commarea`, `input`, `retrieve`, the records of `files`, `ts` and `td`, `tctua`, `load`,
+    `templates`) are the bytes of their characters in it, so `records = ['日本ABCD']` has 8 bytes in Shift_JIS and
+    EUC-JP, and the length of a record and the place of its key are counted in them. `{ hex = "..." }` stays as it is.
+  - A text which is not ASCII is read again when the program is known, before the task starts; a description with
+    only ASCII is the same in every encoding. Then a record which does not fit is reported, also in UTF-8.
+  - The values of `cics.assign` and of `values` of an input go into their items in the same bytes.
+  - `ASSIGN PROGRAM`, `INVOKINGPROG`, `RETURNPROG` and `CHANNEL` give the name in those bytes (dfhp4_assign, as CALL,
+    HRLHLHPDF902), `RETRIEVE` the names of `RTRANSID`, `RTERMID` and `QUEUE` (dfhp4_retrieve), and `EIBTRNID`,
+    `EIBTRMID` the transaction and the terminal. `EIBRSRCE`, `EIBDS` and `EIBREQID` get the bytes of the name which
+    the command gave.
+  - A character which the encoding has no code for (한 in Shift_JIS), or more than one (∪ is X'81BE' and X'879B' of
+    Shift_JIS), is refused, naming it, before the task starts or the command does anything: `not supported: text has
+    '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`.
+  - A name longer in these bytes than CICS gives (8 for `ASSIGN PROGRAM`) is refused: `日本語` has 6 bytes in
+    Shift_JIS, but 9 in UTF-8.
+  - The names of the description are counted in these bytes too: `transaction`, `terminal`, `rtransid` and
+    `rtermid` have 4 at most, so `'端末'` fits in Shift_JIS and EUC-JP but not in UTF-8 (`terminal has 4 bytes at
+    most in the encoding of the source`). The same holds for the names of `transactions` (4), of `load` (8) and of
+    `templates` (48). A text that does not fit a field of the EIB is refused, not cut.
+  - What the operator types into a map (`values` of an input, dfhp4_receivemap) is in these bytes: `'日本'` in a
+    field of `LENGTH=4` is X'93FA967B' in Shift_JIS, and NAMEL is 4. A chain request of CSPG (`C/取引`) names its
+    transaction in them (4 bytes at most). Typed bytes that are no character of the encoding are refused after
+    ENTER, which sends a request, and shown in hexadecimal after another key (`PF3 X'81FD'`).
+  - Programs whose sources are read in different encodings are refused before the task starts, as the texts of
+    `cics` are read once: `not supported: EXEC CICS with programs whose sources are read in different encodings`.
+  - `web.body` stays UTF-8: it is what a client sends.
+  - Not yet in the encoding of the source: the texts of the rest of a description (`accept`, `parm`, `parameters`,
+    `calls`); they are UTF-8.
+  - Tests `cics_texts_*` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs), compiled
+    `cics-texts-shift-jis-mf` (apps/cobaltite-cli/tests/compile).
 - `--dialect ibm` runs in ASCII too: only `CHARSET"EBCDIC"` of Micro Focus makes the data EBCDIC (see below).
 
 #### `CHARSET"EBCDIC"`
@@ -388,6 +429,30 @@ As Micro Focus does:
   and whose label may be another one (BMSCH1040W, a warning).
 - `INITIAL` longer than `LENGTH` is cut (BMSCH1083W).
 - If DFHMSD and DFHMDI both have `CTRL`, that of DFHMDI is ignored (CASXB0049).
+
+#### The encoding of a mapset
+
+The file of macros is read in the encoding which `encoding` of the mapset gives, UTF-8 without it, and its texts in
+quotes go onto the screen as their bytes are in the file.
+
+- The columns 71 and 72 are bytes of the file, as for the assembler (dfhp3cf).
+- Refused, each naming the line and the bytes:
+  - bytes which are no character of the encoding;
+  - a character whose bytes are in both columns 71 and 72, as it is not known whether column 72 then continues the
+    line;
+  - `LENGTH` which cuts a character of `INITIAL` in two (BMSCH1083W cuts `INITIAL` to `LENGTH`, and no page says
+    what it does with half a character);
+  - bytes which are not ASCII outside quotes, in `PICIN`, `PICOUT` and `XINIT`.
+- `XINIT` is bytes, whatever the encoding.
+- A program whose source is read in another encoding than the mapset cannot send a map with an `INITIAL` which is
+  not ASCII: its bytes would not be those which the program has for these characters, so `SEND MAP` is refused and
+  names the encodings. With `encoding` the same as `--encoding`, the screen shows the characters.
+- `{ source = "..." }` is the bytes of its characters in `encoding`; a character which the encoding does not have,
+  or which more than one sequence of its bytes stands for, is refused.
+- The screen shows a character of more than one byte as itself, two columns wide; bytes which are no character are
+  blanks.
+- Tests `macros_in_shift_jis_and_euc_jp_dfhp3cf` and `what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w`
+  (crates/cobaltite-description), `cics_names_mapset_*` (crates/cobaltite-interp).
 
 Other macros, such as `COPY`, are errors, as are the errors of the messages:
 
@@ -995,6 +1060,10 @@ which `START` started has none, so that its commands are `INVREQ` 1. EIBFN is th
 (SC34-7402-00).
 
 The request:
+
+- `WEB PARSE URL` with a URL and `WEB SEND` with a `MEDIATYPE` which are not ASCII are refused, naming the bytes: a
+  URL (RFC 3986, 2) and a media type (RFC 6838, 4.2) are ASCII, and the API reference does not say what CICS does
+  with other bytes (test `cics_names_url_and_media_type_which_are_not_ascii_dfhp4_webparseurl`).
 
 - Its texts are in the characters of the program, as CICS gives them in the code page of LOCALCCSID, and with no
   conversion option "no code page conversion takes place" of the body (WEB RECEIVE).

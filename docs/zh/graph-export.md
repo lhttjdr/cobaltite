@@ -138,7 +138,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
-| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)） |
+| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
 | `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
 | `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |
@@ -150,6 +150,16 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`），`mq` 时有 `page`（IBM MQ 参考的页面） |
 | `Container` | CICS 容器 | `channel`、`name` |
 | `Transaction` | CICS 事务 | `name` |
+
+### 有两种码位的字符
+
+`Statement` 的 `text` 中有字符在源程序中的码位不是把文本编码回去得到的码位时，带 `bytes`：按其文件的编码写出的文本，十六进制（每字节两位大写数字），用源程序中的码位。没有这种字符就没有 `bytes`，其他程序的行与以前相同。
+
+- Shift_JIS 中 ≒ 是 X'8790'（NEC 第 13 区）和 X'81E0'（JIS X 0208），纊 是 X'ED40'（NEC 选定 IBM 扩展）和 X'FA5C'（IBM 扩展）；解码后每对都成为同一个字符。对 Micro Focus 来说两个码位是两个字符（HRLHLHDBCS0ZU902；[input.md](input.md#源程序的编码)）。
+- 编码回去得到的码位按 WHATWG Encoding Standard：≒ 为 X'81E0'，纊 为 X'FA5C'。X'81E0' 的 `MOVE '≒' TO A` 没有 `bytes`；X'8790' 的则有 `bytes` `4D4F5645202787902720544F2041`。
+- `bytes` 覆盖与 `text` 相同的字符（最多 200 个），间隔为一个空格（X'20'）。一个字面量可以同时有两种码位；来自 copybook 的语句用 copybook 中的码位。
+- 这种字符的码位无法得知时也没有 `bytes`：与其 token 其余部分编码不同的文件中的字符，或读取器没有看到其自身字节的字符。ID 和名字仍是文本。
+- 单元的键对其文件的字节做哈希（[单元、键与清单](#单元键与清单)），所以只改码位也会改变该单元；未改的单元保持键和行不变。
 
 ## 边
 
@@ -901,6 +911,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 嵌套程序；
   - PROGRAM-ID 相同的两个程序；
   - 改一个段落，其他段落的 ID 不变；
+  - Shift_JIS 中有两种码位的字符（≒ X'8790' 和 X'81E0'）：只有编码回去得不到的码位才有 `bytes`，来自 copybook 的语句和一个字面量中有两种码位时也一样；只改码位之后的上层；
 - 上层：
   - 改源文件；
   - 改 copybook（所有 COPY 它的单元都变，别的不变）；

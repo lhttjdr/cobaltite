@@ -685,7 +685,8 @@ impl Lowerer<'_> {
             if let Some(joined) = crate::syntax::below(&constant.node, "literal").filter(|l| l.has_child("concatenatedLiteral")) {
                 return self.joined_literals(&joined);
             }
-            return self.literal_text(&constant.value, node);
+            // The codes of its characters are those of its definition.
+            return self.with_codes_of(&constant.node, || self.literal_text(&constant.value, node));
         }
         Ok(Operand::Item(self.any_place(node)?))
     }
