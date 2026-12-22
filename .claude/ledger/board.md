@@ -8,15 +8,15 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 87/89 merged, 1 active, 0 blocked | 99% of 135.0 h | 54.0 | 1.0 h | see 进度 | 1 without estimate |
-| Medium priority | 23/49 merged, 1 active, 3 blocked | 47% of 42.3 h | 13.2 | 22.4 h | see 进度 | 14 without estimate |
+| High priority | 87/89 merged, 1 active, 0 blocked | 100% of 135.0 h | 54.0 | 0.5 h | see 进度 | 1 without estimate |
+| Medium priority | 24/50 merged, 1 active, 3 blocked | 47% of 42.6 h | 13.3 | 22.4 h | see 进度 | 14 without estimate |
 | Low priority | 5/41 merged, 0 active, 7 blocked | 39% of 5.1 h | 0.9 | 3.1 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0228](tasks/T0228-mf-dbspace-mixed.md) | MF DBSPACE"MIXED" (HRCDRHCDIR2J): SPACE comparisons in interp, LLVM and Java | runtime-engineer | high | running | 0% | T0217 |
+| [T0228](tasks/T0228-mf-dbspace-mixed.md) | MF DBSPACE"MIXED" (HRCDRHCDIR2J): SPACE comparisons in interp, LLVM and Java | runtime-engineer | high | running | 45% | T0217 |
 | [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
@@ -160,6 +160,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0218](tasks/done/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | medium | merged | 100% | T0215 |
 | [T0224](tasks/done/T0224-mf-nokeycheck-sort-message.md) | MF NOKEYCHECK - SORT USING refuses with a correct message; COMP directive tests for NOT ON SIZE ERROR alone and COMP-X | runtime-engineer | medium | merged | 100% | T0216 |
 | [T0230](tasks/done/T0230-compat-mf-directive-counts.md) | compatibility.md MF directive counts - refused-whole 66 vs 33 + 35 listed (off by 2, since before batch 202) | docs-writer | medium | merged | 100% |  |
+| [T0233](tasks/done/T0233-triage-leftover-worktrees.md) | Triage the uncommitted changes in 6 leftover worktrees (keep as task/commit, or discard) | rules-reviewer | medium | merged | 100% |  |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |
