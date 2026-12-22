@@ -477,6 +477,313 @@ final class Cobol {
         return out.toString();
     }
 
+    // -- names in the encoding of the source (encoded.rs; decode_strict_with of cobaltite-core) ------
+
+    /**
+     * The name of a program in the item `item`, whose characters these are, read in the encoding of the source, without
+     * the spaces and NULs at its ends, as `name_of_program` of the interpreter has it. `encoding` gives the decoder of
+     * {@link #nameOf} and the name under which the encoding was given, if it is not UTF-8.
+     */
+    static String programName(String chars, String item, String... encoding) {
+        return trimmedName(nameIn(chars, "the name of the program in " + item, encoding));
+    }
+
+    /**
+     * The same for the name to which the file `file` is assigned, without the spaces and NULs at its end. On UNIX its
+     * bytes go to the file system as the program has them, as in the interpreter; on Windows its characters. `windows`
+     * tells the platform, null if the machine does. Java gives a name to the file system only as characters, which the
+     * JVM makes bytes in its encoding of file names (sun.jnu.encoding): a name of other characters than ASCII is refused
+     * on UNIX where those are not the bytes of the program.
+     */
+    static String fileName(String chars, String file, Boolean windows, String... encoding) {
+        String what = "the name to which the file " + file + " is assigned";
+        String name = trimmedEnd(nameIn(chars, what, encoding));
+        boolean onWindows = windows != null ? windows : System.getProperty("os.name", "").startsWith("Windows");
+        if (onWindows || name.chars().allMatch(c -> c < 0x80)) {
+            return name;
+        }
+        String own = trimmedEnd(chars);
+        String jnu = System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
+        String made;
+        try {
+            java.nio.ByteBuffer bytes = java.nio.charset.Charset.forName(jnu).newEncoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .encode(java.nio.CharBuffer.wrap(name));
+            byte[] array = new byte[bytes.remaining()];
+            bytes.get(array);
+            made = new String(array, java.nio.charset.StandardCharsets.ISO_8859_1);
+        } catch (java.nio.charset.CharacterCodingException | IllegalArgumentException e) {
+            made = null;
+        }
+        if (own.equals(made)) {
+            return name;
+        }
+        throw new IllegalStateException("not supported in Java: " + what + ", " + name + ", whose bytes go to the file system of UNIX as the"
+                + " program has them, X'" + hexOf(own) + "', where Java gives it characters, which the JVM makes bytes in " + jnu
+                + (made == null ? ", which has not all of them" : ", X'" + hexOf(made) + "'") + " (run Java with a locale of that encoding)");
+    }
+
+    /** The bytes of characters of data in hexadecimal, as in a literal X'..'. */
+    private static String hexOf(String chars) {
+        StringBuilder hex = new StringBuilder();
+        for (int i = 0; i < chars.length(); i++) {
+            hex.append(String.format("%02X", chars.charAt(i) & 0xFF));
+        }
+        return hex.toString();
+    }
+
+    /**
+     * The same for the name of a method, without the spaces at its end, as `Cobol.Objects` has names: the characters of
+     * its bytes in UTF-8.
+     */
+    static String methodName(String chars, String item, String... encoding) {
+        String name = nameIn(chars, "the name of the method in " + item, encoding);
+        int to = name.length();
+        while (to > 0 && name.charAt(to - 1) == ' ') {
+            to--;
+        }
+        return charsOfUtf8(name.substring(0, to));
+    }
+
+    /** As `name_in_source` of the interpreter. */
+    private static String nameIn(String chars, String what, String... encoding) {
+        String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
+        return nameOf(chars, decoder, encoding.length > 1 ? encoding[1] : decoder, what);
+    }
+
+    /** The characters of the bytes of a text in UTF-8, a byte each, as the names of `Cobol.Objects` are. */
+    static String charsOfUtf8(String text) {
+        return new String(text.getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.ISO_8859_1);
+    }
+
+    /** The characters of a name without the spaces and NULs at its ends, as the interpreter takes the name of a program. */
+    static String trimmedName(String chars) {
+        int from = 0;
+        int to = chars.length();
+        while (from < to && (chars.charAt(from) == ' ' || chars.charAt(from) == '\0')) {
+            from++;
+        }
+        while (to > from && (chars.charAt(to - 1) == ' ' || chars.charAt(to - 1) == '\0')) {
+            to--;
+        }
+        return chars.substring(from, to);
+    }
+
+    /** The same without those at its end only, as the name of a file. */
+    static String trimmedEnd(String chars) {
+        int to = chars.length();
+        while (to > 0 && (chars.charAt(to - 1) == ' ' || chars.charAt(to - 1) == '\0')) {
+            to--;
+        }
+        return chars.substring(0, to);
+    }
+
+    /**
+     * The name in these characters of data, a byte each, read in the encoding of the source as `decode_strict_with` of
+     * cobaltite-core reads it: UTF-8, and Shift_JIS and EUC-JP of the WHATWG encoding standard, as encoding_rs has them,
+     * ISO-8859-1 and US-ASCII. Bytes which are no character of it are an error which names them and where they are, as
+     * a name with U+FFFD in it would be another one. `decoder` is that of encoded.rs, `label` the encoding as it was
+     * given, `what` what the name is of.
+     */
+    static String nameOf(String chars, String decoder, String label, String what) {
+        StringBuilder out = new StringBuilder(chars.length());
+        int[] bad = switch (decoder) {
+            case "Shift_JIS" -> shiftJisName(chars, out);
+            case "EUC-JP" -> eucJpName(chars, out);
+            case "ISO-8859-1" -> {
+                for (int i = 0; i < chars.length(); i++) {
+                    out.append((char) byteOfName(chars, i));
+                }
+                yield null;
+            }
+            case "US-ASCII" -> {
+                int[] found = null;
+                for (int i = 0; i < chars.length() && found == null; i++) {
+                    int b = byteOfName(chars, i);
+                    if (b < 0x80) {
+                        out.append((char) b);
+                    } else {
+                        found = new int[] {i, 1};
+                    }
+                }
+                yield found;
+            }
+            default -> utf8Name(chars, out);
+        };
+        if (bad == null) {
+            return out.toString();
+        }
+        StringBuilder hex = new StringBuilder();
+        for (int i = bad[0]; i < bad[0] + bad[1]; i++) {
+            hex.append(String.format("%02X", byteOfName(chars, i)));
+        }
+        throw new IllegalStateException("not supported: " + what + ": bytes X'" + hex + "' at offset " + bad[0] + " are no character of " + label
+                + ", the encoding in which the source is read");
+    }
+
+    private static int byteOfName(String chars, int i) {
+        return i < chars.length() ? chars.charAt(i) & 0xFF : -1;
+    }
+
+    /** UTF-8: the bad bytes are as many as `utf8_chunks` of Rust takes, the maximal part of a sequence which can begin one. */
+    private static int[] utf8Name(String s, StringBuilder out) {
+        int i = 0;
+        while (i < s.length()) {
+            int b = byteOfName(s, i);
+            if (b < 0x80) {
+                out.append((char) b);
+                i++;
+                continue;
+            }
+            int need;
+            int low = 0x80;
+            int high = 0xBF;
+            int code;
+            if (b >= 0xC2 && b <= 0xDF) {
+                need = 1;
+                code = b & 0x1F;
+            } else if (b >= 0xE0 && b <= 0xEF) {
+                need = 2;
+                code = b & 0x0F;
+                low = b == 0xE0 ? 0xA0 : 0x80;
+                high = b == 0xED ? 0x9F : 0xBF;
+            } else if (b >= 0xF0 && b <= 0xF4) {
+                need = 3;
+                code = b & 0x07;
+                low = b == 0xF0 ? 0x90 : 0x80;
+                high = b == 0xF4 ? 0x8F : 0xBF;
+            } else {
+                return new int[] {i, 1};
+            }
+            int j = i + 1;
+            for (int k = 0; k < need; k++, j++) {
+                int c = byteOfName(s, j);
+                if (c < low || c > high) {
+                    return new int[] {i, j - i};
+                }
+                code = code << 6 | c & 0x3F;
+                low = 0x80;
+                high = 0xBF;
+            }
+            out.appendCodePoint(code);
+            i = j;
+        }
+        return null;
+    }
+
+    /** The decoder of Shift_JIS of the WHATWG encoding standard. */
+    private static int[] shiftJisName(String s, StringBuilder out) {
+        for (int i = 0; i < s.length(); i++) {
+            int b = byteOfName(s, i);
+            if (b <= 0x80) {
+                out.append((char) b);
+            } else if (b >= 0xA1 && b <= 0xDF) {
+                out.append((char) (0xFF61 - 0xA1 + b));
+            } else if (b >= 0x81 && b <= 0x9F || b >= 0xE0 && b <= 0xFC) {
+                int t = byteOfName(s, i + 1);
+                int c = -1;
+                if (t >= 0x40 && t <= 0x7E || t >= 0x80 && t <= 0xFC) {
+                    int pointer = (b - (b < 0xA0 ? 0x81 : 0xC1)) * 188 + t - (t < 0x7F ? 0x40 : 0x41);
+                    // The user-defined characters, of the private use area.
+                    c = pointer >= 8836 && pointer <= 10715 ? 0xE000 - 8836 + pointer : jis0208(pointer);
+                }
+                if (c < 0) {
+                    // A byte of ASCII after it is read again.
+                    return new int[] {i, t < 0x80 ? 1 : 2};
+                }
+                out.append((char) c);
+                i++;
+            } else {
+                return new int[] {i, 1};
+            }
+        }
+        return null;
+    }
+
+    /** The decoder of EUC-JP of the WHATWG encoding standard. */
+    private static int[] eucJpName(String s, StringBuilder out) {
+        for (int i = 0; i < s.length(); i++) {
+            int b = byteOfName(s, i);
+            int t = byteOfName(s, i + 1);
+            if (b < 0x80) {
+                out.append((char) b);
+            } else if (b == 0x8E) {
+                if (t < 0xA1 || t > 0xDF) {
+                    return new int[] {i, t < 0x80 ? 1 : 2};
+                }
+                out.append((char) (0xFF61 - 0xA1 + t));
+                i++;
+            } else if (b == 0x8F) {
+                if (t < 0xA1 || t > 0xFE) {
+                    return new int[] {i, t < 0x80 ? 1 : 2};
+                }
+                int u = byteOfName(s, i + 2);
+                int c = u >= 0xA1 && u <= 0xFE ? jis0212((t - 0xA1) * 94 + u - 0xA1) : -1;
+                if (c < 0) {
+                    return new int[] {i, u < 0x80 ? 2 : 3};
+                }
+                out.append((char) c);
+                i += 2;
+            } else if (b >= 0xA1 && b <= 0xFE) {
+                int c = t >= 0xA1 && t <= 0xFE ? jis0208((b - 0xA1) * 94 + t - 0xA1) : -1;
+                if (c < 0) {
+                    return new int[] {i, t < 0x80 ? 1 : 2};
+                }
+                out.append((char) c);
+                i++;
+            } else {
+                return new int[] {i, 1};
+            }
+        }
+        return null;
+    }
+
+    private static char[] jis0208;
+    private static char[] jis0212;
+
+    /**
+     * The character of a pointer of the index jis0208 of the WHATWG encoding standard, -1 for none: that of its bytes in
+     * windows-31j of the JDK, whose table it is (the test names_in_source_encoding checks every one).
+     */
+    private static synchronized int jis0208(int pointer) {
+        if (jis0208 == null) {
+            jis0208 = new char[60 * 188];
+            for (int p = 0; p < jis0208.length; p++) {
+                int lead = p / 188;
+                int trail = p % 188;
+                byte[] bytes = {(byte) (lead < 0x1F ? lead + 0x81 : lead + 0xC1), (byte) (trail < 0x3F ? trail + 0x40 : trail + 0x41)};
+                jis0208[p] = charOfJdk("windows-31j", bytes);
+            }
+        }
+        return pointer < jis0208.length && jis0208[pointer] != 0 ? jis0208[pointer] : -1;
+    }
+
+    /** The same for the index jis0212, from EUC-JP of the JDK. */
+    private static synchronized int jis0212(int pointer) {
+        if (jis0212 == null) {
+            jis0212 = new char[94 * 94];
+            for (int p = 0; p < jis0212.length; p++) {
+                byte[] bytes = {(byte) 0x8F, (byte) (p / 94 + 0xA1), (byte) (p % 94 + 0xA1)};
+                jis0212[p] = charOfJdk("EUC-JP", bytes);
+            }
+        }
+        return pointer < jis0212.length && jis0212[pointer] != 0 ? jis0212[pointer] : -1;
+    }
+
+    /** The one character which these bytes are in a character set of the JDK, or 0. */
+    private static char charOfJdk(String set, byte[] bytes) {
+        try {
+            java.nio.CharBuffer chars = java.nio.charset.Charset.forName(set).newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(bytes));
+            return chars.length() == 1 && chars.charAt(0) != '\uFFFD' ? chars.charAt(0) : 0;
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return 0;
+        }
+    }
+
     /** The name of a program in an item, for IBM: one of those in this program, or that of a module. */
     static String calledName(String text, boolean folds, String... inner) {
         String name = text.trim();
@@ -11752,7 +12059,7 @@ final class Cobol {
          */
         private static Object methodOf(long target, Instance object, List<Kind> classes, String name) {
             List<Kind> own = hierarchy(object.kind);
-            String lower = name.toLowerCase(java.util.Locale.ROOT);
+            String lower = Cobol.lowerCase(name);
             for (int i = 0; i < classes.size(); i++) {
                 Kind kind = classes.get(i);
                 Part part = object.parts[own.size() - classes.size() + i];
@@ -11811,7 +12118,7 @@ final class Cobol {
             }
             // "A COBOL call statement to extension-name-1 must be executed before any of the methods in the class extension
             // are invoked" (17.3).
-            String lower = name.toLowerCase(java.util.Locale.ROOT);
+            String lower = Cobol.lowerCase(name);
             for (Kind k : classes) {
                 for (Kind e : k.extensions()) {
                     if (!registered.contains(e) && extensionMethod(target, object, e, null, lower) != null) {
@@ -12228,7 +12535,7 @@ final class Cobol {
                         throw fail(implementsRefused(kind.name));
                     }
                     Part part = kind.newInstance();
-                    boolean has = part != null && kind.method(part, asked.toLowerCase(java.util.Locale.ROOT)) != null;
+                    boolean has = part != null && kind.method(part, Cobol.lowerCase(asked)) != null;
                     return giveBoolean(method, gives, given, has, "PIC 99 COMP-5");
                 }
                 // "Deallocate memory pointed to by lnkPtr. This memory must have been allocated using malloc method"

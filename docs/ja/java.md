@@ -190,6 +190,18 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
 - **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。
 
+### ソースのエンコーディングでの名前
+
+プログラム、入口点、メソッド、ファイルの名前は、`cobaltite run` と同じくソースのエンコーディングで厳密に読みます（`encoded.rs`）。
+
+- リテラルは変換時に `Program::name_of_bytes` で読みます。そのエンコーディングの文字でないバイトは、そのバイトを示して拒否します。
+- 項目は実行時に読みます。`Cobol.programName`、`Cobol.fileName`、`Cobol.methodName` が `Cobol.nameOf` を呼びます。これは純粋な Java による WHATWG エンコーディング標準のデコーダーで、UTF-8、Shift_JIS、EUC-JP（と ISO-8859-1、US-ASCII）を読みます。JDK の `windows-31j` と `EUC-JP` は jis0208 と jis0212 の表としてだけ使います。ほかのエンコーディングは実行時に名前を読むところで拒否します。
+- テスト `decoders_are_those_of_cobaltite_core`（`tests/names_in_source_encoding.rs`）は、1 バイトと 2 バイトのすべての列（EUC-JP では 3 バイトも）について `Cobol.nameOf` と cobaltite-core の `decode_strict_with` を比べます。同じ文字になるか、同じ位置で同じバイトを拒否します。
+- エラーの文はインタープリターと同じです：`not supported: the name of the program in N: bytes X'8EFF' at offset 0 are no character of EUC-JP, the encoding in which the source is read`。
+- `Cobol.Objects` はメソッド名をその UTF-8 のバイト（1 バイト 1 文字）で持ち、ASCII の英字だけ大文字小文字を区別せずに比べます。インタープリターと同じです。
+- UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。`Cobol.fileName` はそれがプログラムのバイトと同じか確かめ、違えば拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。
+- OPEN と SORT の `USING`、`GIVING` はこのようにファイル名を渡します。ファイルの場所を与える環境変数（`dd_`、`DD_`、`COBDATA`）の値は、UNIX でそのエンコーディングの文字でないバイトがあれば拒否します。JVM はそれを U+FFFD として持ち、別のバイトを渡すからです。
+
 ### Micro Focus のネイティブ OO COBOL
 
 **Micro Focus のネイティブ OO COBOL**（`objects.rs`）：クラスは Java のクラスで、その唯一のオブジェクト `program` がクラスの WORKING-STORAGE を持ち、その `KIND` が実行時ライブラリの `Cobol.Objects` に、オブジェクトの作り方とメソッドを伝えます。

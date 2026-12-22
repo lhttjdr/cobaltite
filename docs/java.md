@@ -428,6 +428,32 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   do. It is a class of its own, made when a program uses a switch, with the values which
   `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.
 
+### Names in the encoding of the source
+
+Names of programs, entry points, methods and files are read in the encoding of the source, strictly, as
+`cobaltite run` reads them (`encoded.rs`).
+
+- A literal is read when the program is translated, with `Program::name_of_bytes`; bytes which are no
+  character of the encoding are refused, naming them.
+- An item is read when the program runs: `Cobol.programName`, `Cobol.fileName` and `Cobol.methodName` call
+  `Cobol.nameOf`, a decoder of the WHATWG encoding standard in pure Java for UTF-8, Shift_JIS and EUC-JP
+  (and ISO-8859-1, US-ASCII). The JDK sets `windows-31j` and `EUC-JP` serve only as the tables jis0208 and
+  jis0212. Another encoding is refused where a name is read when the program runs.
+- The test `decoders_are_those_of_cobaltite_core` (`tests/names_in_source_encoding.rs`) compares
+  `Cobol.nameOf` with `decode_strict_with` of cobaltite-core for every sequence of one and two bytes, and of
+  three in EUC-JP: the same characters, or the same bytes refused at the same offset.
+- The errors have the texts of the interpreter: `not supported: the name of the program in N: bytes X'8EFF' at
+  offset 0 are no character of EUC-JP, the encoding in which the source is read`.
+- `Cobol.Objects` keeps the names of methods as the characters of their UTF-8, a byte each, and compares
+  them in the case of ASCII letters only, as the interpreter does.
+- On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
+  only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
+  `Cobol.fileName` checks that these are the bytes of the program, and refuses the name otherwise, as for a
+  Shift_JIS program on a JVM in UTF-8: run Java with a locale of that encoding.
+- OPEN and SORT `USING` and `GIVING` name their files so. The value of an environment variable which gives
+  the place of a file (`dd_`, `DD_`, `COBDATA`) is refused on UNIX if it has bytes which are no character of
+  that encoding, as the JVM has U+FFFD for them and would give other bytes.
+
 ### Native OO COBOL of Micro Focus
 
 **Native OO COBOL of Micro Focus** (`objects.rs`): a class is a Java class whose one object,

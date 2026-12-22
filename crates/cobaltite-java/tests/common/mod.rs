@@ -115,6 +115,91 @@ pub fn with_rules<T>(rules: cobaltite_semantics::Rules, f: impl FnOnce() -> T) -
     made
 }
 
+thread_local! {
+    /// Environment variables of any bytes for the Java programs of this thread, see [`with_env`].
+    static MORE_ENV: std::cell::RefCell<Vec<(String, std::ffi::OsString)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// What `f` gives, with this environment variable for the Java programs which it runs: its value
+/// can be bytes which are no characters.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn with_env<T>(name: &str, value: std::ffi::OsString, f: impl FnOnce() -> T) -> T {
+    MORE_ENV.with(|e| e.borrow_mut().push((name.to_string(), value)));
+    let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    MORE_ENV.with(|e| e.borrow_mut().clear());
+    made.unwrap_or_else(|e| std::panic::resume_unwind(e))
+}
+
+/// What `f` gives, with the sources of the programs which it checks read in `encoding`, as `cobaltite
+/// run --encoding` and `cobaltite java --encoding` read them: the literals have the bytes of their
+/// characters in it, in Java and in the interpreter alike.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn with_encoding<T>(encoding: &str, f: impl FnOnce() -> T) -> T {
+    cobaltite_core::util::set_thread_source_encoding(Some(encoding)).unwrap();
+    let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    made.unwrap_or_else(|e| std::panic::resume_unwind(e))
+}
+
+/// Whether the sources are read in UTF-8: without [`with_encoding`].
+fn is_utf8() -> bool {
+    cobaltite_core::util::thread_source_encoding().is_none()
+}
+
+/// What the first program of each group displays in Java, and what it says of why it failed, if it
+/// does: for what the interpreter of this branch does not do yet, and for what is pinned.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn java_shown(what: &str, groups: &[Vec<String>], dialect: Dialect) -> Vec<String> {
+    // Names of files go to the file system in UTF-8 (sun.jnu.encoding), whatever the machine has.
+    let ran = run_in_java(what, groups, &[], dialect, INPUT, &[("LC_ALL", "C.UTF-8")]);
+    assert!(ran.ended, "{}", ran.failures);
+    let shown = ran
+        .classes
+        .iter()
+        .map(|c| {
+            let start = format!("=== {}\n", c.name);
+            let out = ran.out.split_once(&start).unwrap().1.split_once("\n=== end\n").unwrap().0;
+            // The bytes of the characters which Java wrote, and the message after the name of the class.
+            let failed = ran.failures.lines().find_map(|l| l.strip_prefix(&format!("{}: ", c.name))).unwrap_or_default();
+            out.to_string() + failed
+        })
+        .collect();
+    let _ = std::fs::remove_dir_all(&ran.folder);
+    shown
+}
+
+/// What the class `name` of this source writes, which uses the runtime, run with `input`: for tests
+/// of what the runtime does alone.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn java_main(what: &str, name: &str, source: &str, input: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = format!("{name}.java");
+    std::fs::write(folder.join(&file), source).unwrap();
+    let runtime = runtime_classes();
+    compile_in_jvm(&folder, &[file], runtime).unwrap_or_else(|e| panic!("in {}:\n{e}", folder.display()));
+    let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
+    let mut child = Command::new("java")
+        .args(JAVA_FLAGS)
+        .arg("-cp")
+        .arg(&classpath)
+        .arg(name)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("Java is needed for this test: javac and java have to be on the PATH");
+    let mut stdin = child.stdin.take().unwrap();
+    let input = input.to_vec();
+    let writer = std::thread::spawn(move || stdin.write_all(&input).unwrap());
+    let ran = child.wait_with_output().unwrap();
+    writer.join().unwrap();
+    assert!(ran.status.success(), "{}", String::from_utf8_lossy(&ran.stderr));
+    let _ = std::fs::remove_dir_all(&folder);
+    ran.stdout
+}
+
 /// The models of sources compiled one after the other, into whose classes which inherit or
 /// extend WITH DATA the data of the other class is copied, from a source before them.
 pub fn models_together(sources: &[String], dialect: Dialect) -> Result<Vec<cobaltite_semantics::Model>, Vec<String>> {
@@ -134,7 +219,7 @@ pub fn models_together(sources: &[String], dialect: Dialect) -> Result<Vec<cobal
 }
 
 pub fn options() -> cobaltite_java::Options {
-    cobaltite_java::Options { utf8: true, ..Default::default() }
+    cobaltite_java::Options { utf8: is_utf8(), ..Default::default() }
 }
 
 #[allow(dead_code, reason = "Not all tests need it.")]
@@ -161,7 +246,7 @@ pub fn source_name(i: usize) -> String {
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn interpreted_failure(sources: &[String], dialect: Dialect) -> String {
     let models = models_together(sources, dialect).unwrap();
-    let lowered: Vec<Vec<cobaltite_ir::Program>> = models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true, coverage: false }, false).unwrap()).collect();
+    let lowered: Vec<Vec<cobaltite_ir::Program>> = models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: is_utf8(), coverage: false }, false).unwrap()).collect();
     let source_of: Vec<usize> = lowered.iter().enumerate().flat_map(|(i, l)| l.iter().map(move |_| i)).collect();
     let programs = cobaltite_ir::join(lowered);
     let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut Vec::new(), errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
@@ -180,7 +265,7 @@ pub fn interpreted_by(sources: &[String], dialect: Dialect) -> String {
 /// What the interpreter displays, and "FAILED" if the program does.
 fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
     let models = models_together(sources, dialect).unwrap();
-    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true, coverage: false }, false).unwrap()).collect());
+    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: is_utf8(), coverage: false }, false).unwrap()).collect());
     let mut out = Vec::new();
     let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = cobaltite_interp::run_in(&programs, world);
@@ -402,7 +487,7 @@ fn run_in_java_from(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
     let no_java = "Java is needed for this test: javac and java have to be on the PATH";
     let names = classes.iter().map(|c| &c.name);
     let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
-    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
+    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).envs(MORE_ENV.with(|e| e.borrow().clone())).current_dir(&folder).output().expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
     let ended = ran.status.success();
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();
