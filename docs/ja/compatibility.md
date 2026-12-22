@@ -769,6 +769,12 @@ Micro Focus については、その Language Reference によります：
 - ファイルから読み込まれていないテキスト（エディタ）は Unicode の文字しか持たず、異なるエンコーディングで読み込んだファイルのコードは比較できません：その場合はテキストで判断します。
 - テスト：crates/cobaltite-parser/tests/two_codes.rs。
 
+利用者語と定数の比較も、この 2 つのコードを区別します（T0281）。
+- 名前：データ名、条件名、ファイル名、段落名と節名で、こうした文字のコードだけが異なるものは 2 つの名前です。参照は同じコードで書かれた定義を見つけます。そのコードの定義がない参照は未定義で、メッセージは同じ文字で別のコードの名前があることを伝えます（HRLHLHDBCS01S007）。
+- 定数はソースのコードを保持するので（T0276）、比較条件、`88 VALUE ... THRU`、`EVALUATE` はバイトを比較します：DBCS 定数 `G"..."` はコードの 2 進値で（HRLHLHDBCS0ZU902）、英数字定数は既定の照合順序で（HRLHLHPDF60C）。こうした文字を含む DBCS 定数は、どちらのコードでも DBCS 定数です。
+- こうした文字を含む国別定数は拒否します：変換表が示されていないためです（HRLHLHCLANU014F003、テスト `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`）。
+- テスト：crates/cobaltite-interp/tests/two_code_comparisons.rs。
+
 `USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`cobaltite java` はこれらの節を省きます。Java にはそのようなスイッチがないためです。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
 
 - cobc では `LENGTH OF DEBUG-ITEM` が常に 86 で、ある項目について `DEBUG-CONTENTS` がそれより長い場合も同様です。

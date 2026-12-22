@@ -21,7 +21,7 @@ pub use chaining::{AsReplacing, BashStyleComments, Printing, TagAll};
 pub use line_endings::LineEnding;
 pub use line_splitter::{canonical_name, LineSplitter};
 pub use separation::{is_java_digit, is_java_letter, TokenSeparationLogic, TokenSeparator};
-pub use source_bytes::{CharCodes, SourceBytes};
+pub use source_bytes::{CharCode, CharCodes, SourceBytes};
 pub use stack::StackOfSources;
 
 /// Reads data up to and including the next end of line token (`Sources.getLine`).

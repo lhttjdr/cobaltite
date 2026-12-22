@@ -122,4 +122,47 @@ impl SourceBytes {
     pub fn is_empty(&self) -> bool {
         self.files.iter().all(|(_, c)| c.is_empty())
     }
+
+    /// The code of each character of the tokens, in order: the encoding of its file and its bytes,
+    /// where they are recorded; one for each character, or none for all those of a token whose
+    /// ranges do not have its characters one for one (one which was made, not read).
+    pub fn char_codes<'a>(&'a self, tokens: &[impl std::ops::Deref<Target = Token>]) -> Vec<CharCode<'a>> {
+        let mut found = Vec::new();
+        for t in tokens {
+            let places: i32 = t.ranges().iter().map(|r| r.len()).sum();
+            if usize::try_from(places).ok() != Some(t.len()) {
+                found.extend(std::iter::repeat_n(None, t.len()));
+                continue;
+            }
+            for r in t.ranges() {
+                let file = self.of(r.start.resource_name());
+                for at in r.start.position_in_file..=r.end.position_in_file {
+                    found.push(file.and_then(|f| f.bytes_at(at).map(|b| (f.encoding(), b))));
+                }
+            }
+        }
+        found
+    }
+
+    /// Whether two texts which are equal as text are the same characters (T0281: two codes of one
+    /// character are two characters): no character has a known code on both sides, from files read
+    /// in the same encoding, which differs. Where a code is not known (text not read from a file has
+    /// only the character of Unicode), or the files were read in different encodings, whose codes
+    /// cannot be compared, the text decides; so it does where the counts differ (as upper case can make).
+    pub fn same_codes(a: &[CharCode], b: &[CharCode]) -> bool {
+        a.len() != b.len()
+            || a.iter().zip(b).all(|(x, y)| match (x, y) {
+                (Some((ex, bx)), Some((ey, by))) => ex != ey || bx == by,
+                _ => true,
+            })
+    }
+
+    /// [`SourceBytes::same_codes`] of the characters of two sets of tokens.
+    pub fn same_characters(&self, a: &[impl std::ops::Deref<Target = Token>], b: &[impl std::ops::Deref<Target = Token>]) -> bool {
+        SourceBytes::same_codes(&self.char_codes(a), &self.char_codes(b))
+    }
 }
+
+/// The code of a character as [`SourceBytes::char_codes`] gives it: the encoding of its file (`None`
+/// for UTF-8) and its bytes; `None` where they are not known.
+pub type CharCode<'a> = Option<(Option<&'a str>, &'a [u8])>;

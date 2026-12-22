@@ -41,59 +41,24 @@ pub fn all_phrases_from(definitions: &[Rc<Tree>], debugging_lines: bool, codes: 
 #[derive(Clone, Default)]
 pub struct Codes(SharedCodes);
 
-/// The code of a character: the encoding of its file and its bytes.
-type Code<'a> = Option<(Option<&'a str>, &'a [u8])>;
-
 impl Codes {
     /// Whether two text-words, whose texts are equal (in upper case outside literals), have no
     /// character in different codes.
     fn same(&self, a: &[TokenRef], b: &[TokenRef]) -> bool {
-        let codes = self.0.borrow();
-        same_codes(&char_codes(&codes, a), &char_codes(&codes, b))
+        self.0.borrow().same_characters(a, b)
     }
 
     /// Whether the first `n` characters of `a` and the last `n` of `b`, or the first if not `last`,
     /// have no character in different codes.
     fn same_part(&self, a: &[TokenRef], b: &[TokenRef], n: usize, last: bool) -> bool {
         let codes = self.0.borrow();
-        let (a, b) = (char_codes(&codes, a), char_codes(&codes, b));
+        let (a, b) = (codes.char_codes(a), codes.char_codes(b));
         if a.len() < n || b.len() < n {
             return true;
         }
         let b = if last { &b[b.len() - n..] } else { &b[..n] };
-        same_codes(&a[..n], b)
+        SourceBytes::same_codes(&a[..n], b)
     }
-}
-
-/// The code of each character of the tokens, in order, where it is recorded; one for each of their
-/// characters, or none if a token has ranges which do not have its characters one for one (one
-/// which a phrase made, as the hyphen of JOINING).
-fn char_codes<'a>(codes: &'a SourceBytes, tokens: &[TokenRef]) -> Vec<Code<'a>> {
-    let mut found = Vec::new();
-    for t in tokens {
-        let places: i32 = t.ranges().iter().map(|r| r.len()).sum();
-        if usize::try_from(places).ok() != Some(t.len()) {
-            found.extend(std::iter::repeat_n(None, t.len()));
-            continue;
-        }
-        for r in t.ranges() {
-            let file = codes.of(r.start.resource_name());
-            for at in r.start.position_in_file..=r.end.position_in_file {
-                found.push(file.and_then(|f| f.bytes_at(at).map(|b| (f.encoding(), b))));
-            }
-        }
-    }
-    found
-}
-
-/// Whether no character has a known code on both sides, from the same encoding, which differs.
-/// Characters of different counts (as upper case can make) are compared as text.
-fn same_codes(a: &[Code], b: &[Code]) -> bool {
-    a.len() != b.len()
-        || a.iter().zip(b).all(|(x, y)| match (x, y) {
-            (Some((ex, bx)), Some((ey, by))) => ex != ey || bx == by,
-            _ => true,
-        })
 }
 
 /// `COPY A DISJOINING B JOINING C AS PREFIX` (Fujitsu) makes `C-X` of `B-X`.
