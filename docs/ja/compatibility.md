@@ -518,7 +518,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | | 状態 |
 | --- | --- |
 | 固定、自由、可変、TANDEM 形式 | ✔ |
-| 1 文字が複数バイトのエンコーディングでの固定形式と可変形式の桁 | ◐ MF、IBM、GC、Pro\*COBOL は `--encoding` のバイトで数え、UTF-8 も含みます。登録集も同じです。ほかは Koopa の桁です。UTF-8：IBM ◐。Enterprise COBOL for z/OS は EBCDIC のソースしか読まず（SC27-8714-03、353 ページ）、桁をバイト位置とする直接の根拠（SC28-3117-01、648 ページ）は COBOL for Linux on x86 1.2 のもので、この方言のバージョンではないからです。GC ✔（cobc 3.2、実測）、MF ◐。そのページは自由形式（UTF8 で 256 バイト、`qEqyn_rdUHZxTI1S~ofKyA`）と一般の桁（用語集）についてしか述べていないからです。Pro\*COBOL は 11.1 から ASCII でない UTF-8 を拒否します。実行しないもの：領域の終わりをまたぐ文字、バイト数の分からない文字、桁をバイトで数える場合の UTF-16（[input.md](input.md#ソースのエンコーディング)） |
+| 1 文字が複数バイトのエンコーディングでの固定形式と可変形式の桁 | ◐ MF、IBM、GC、Pro\*COBOL は `--encoding` のバイトで数え、UTF-8 も含みます。登録集も同じです。ほかは Koopa の桁です。UTF-8：IBM ◐。Enterprise COBOL for z/OS は EBCDIC のソースしか読まず（SC27-8714-03、353 ページ）、桁をバイト位置とする直接の根拠（SC28-3117-01、648 ページ）は COBOL for Linux on x86 1.2 のもので、この方言のバージョンではないからです。GC ✔（cobc 3.2、実測）、MF ◐。そのページは自由形式（UTF8 で 256 バイト、`qEqyn_rdUHZxTI1S~ofKyA`）と一般の桁（用語集）についてしか述べていないからです。Pro\*COBOL は 11.1 から ASCII でない UTF-8 を拒否します。タブ位置もこのバイトで数えます（MF ◐：タブについて直接そう述べるページはありません）。実行しないもの：領域の終わりをまたぐ文字、バイト数の分からない文字、桁をバイトで数える場合の UTF-16（[input.md](input.md#ソースのエンコーディング)） |
 | 可変形式のプログラムテキストの終わり | ◐ 250 桁目、バイトで数える。GC ✔：その後のテキストは無視（cobc 3.2、実測）。MF ◐：その後のテキストは拒否。ページが上限 "250 single-byte or 125 double-byte characters" しか示さないため（HRLHLHINTR01U999、`OBGYGeKWSP4ZyaeXvNcpBQ`）。IBM：拒否。拡張ソース形式（B 領域は 252 桁目まで、SC28-3117-01、45 ページ）はサポートしないため。`PROCESS` 文や `CBL` 文の `SRCFORMAT` も拒否（SC28-3118-01、284 ページ）。その他の方言は拒否。250 桁目をまたぐ文字は実行しない（[input.md](input.md#ソースのエンコーディング)） |
 | マルチバイト文字を含むリテラルの継続 | IBM ✔ 拒否、DBCS リテラルも（SC28-3117-01、48 ページ。DBCS 文字は SC27-8713-03、58 ページ）。MF ✔ 混合リテラルは継続し（HRLHLHDBCS01S015、"This restriction has been removed"）、N リテラルと G リテラルは拒否（HRLHLHDBCS01S012、HRLHLHDBCS01S013）。GC はどれも継続する（[input.md](input.md#ソースのエンコーディング)） |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
@@ -2701,6 +2701,9 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 `SOURCETABSTOP"n"`（HRCDRHCDIRCE）は 1 から 255 で、ソースの外からでも、最初のプログラムより前の `$SET` でも指定でき、各タブを次のタブ位置まで空白で埋めます。タブ位置は 1 桁目から n 桁ごとです。既定はコマンド行の既定の `"8"` です（IDE では `"4"`）。
 
 - これは行を読むときに、指令や領域より前に行い、プロジェクトのタブ長とタブ位置の代わりになります：タブ位置が固定形式と可変形式の領域を決め、リテラル中のタブも空白になります。
+- タブ位置は桁と同じく `--encoding` のバイトで数えます。そのためタブの前の 2 バイトの文字は、タブ位置までの桁のうち 2 桁を占めます（[input.md](input.md#ソースのエンコーディング)、[evidence.md](evidence.md#mf-tab-stops-in-bytes)）。
+  - 根拠は間接的です（◐）：ページにあるのは「指定された次のタブ位置」だけで、タブは領域を決める前に展開され（GUID-66D06BD6）、桁はバイトです（HRCDRHCDIRCH、HRLHLHINTR01U999）。
+  - テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - `NO-SOURCETABSTOP` ではタブを埋めません：タブは 1 桁で、リテラルの中では x"09" のままです。これがそのページの説明する用途です。
 - `--dialect MF` では、`SOURCETABSTOP` のタブ位置と異なる `--tab-length`（`SOURCETABSTOP"4"` があるときの明示的な 8 も含む）と `--tab-stops` は、効果のないまま無視せず、すべてのコマンドで拒否します。
 - `cobaltite detect` も同じタブ位置で読みます（[dialect-versions.md](dialect-versions.md#detect-の判定方法)）。IDE だけの既定である 4 桁ごとのタブ位置をあわせて試すことはもうしません。コマンド行のビルドでは得られない読み方で方言が決まらないようにするためです。

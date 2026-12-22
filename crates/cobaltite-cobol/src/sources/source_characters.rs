@@ -56,7 +56,9 @@ pub enum Tabs {
     /// As the tab length and tab stops of the project tell.
     #[default]
     AsTheProject,
-    /// SOURCETABSTOP"n": padded with spaces to the next stop, every n columns from the first.
+    /// SOURCETABSTOP"n": padded with spaces to the next stop, every n columns from the first. The columns
+    /// are bytes of the source ([`crate::util::byte_encoding`]), as Micro Focus, whose directive this is,
+    /// counts them (HRCDRHCDIRCH, HRLHLHINTR01U999): a character of two bytes before a tab takes two.
     Stops(usize),
     /// NO-SOURCETABSTOP: a tab as it is, x"09", in one column.
     OneColumn,
@@ -123,7 +125,10 @@ impl SourceCharacters {
             let tabs = |t: TokenRef| {
                 let t = if characters.splits_spaces() && t.text().contains('\u{3000}') { tokens::with_single_byte_spaces(&t) } else { t };
                 match characters.tabs.every() {
-                    Some(every) if t.text().contains('\t') => tokens::with_tab_stops(&t, every),
+                    Some(every) if t.text().contains('\t') => {
+                        let encoding = crate::util::byte_encoding();
+                        tokens::with_tab_stops(&t, every, |c| crate::util::source_columns(c, encoding.as_deref()) as usize)
+                    }
                     _ => t,
                 }
             };

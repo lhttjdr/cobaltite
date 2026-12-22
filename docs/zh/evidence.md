@@ -2076,6 +2076,31 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - IBM Enterprise COBOL 6.4 Programming Guide（本地 PDF）：UTF-8 与 source、column、compile，ASCII 与 source、compile，“source ... EBCDIC”：只有 CODEPAGE，第 353 页。ibm.com/docs 的 `SS7FZ2_1.2.0` PDF：curl 得到 403，通过网页抓取读取并保存在 `reference/ibm/`。
 - **测试**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs），`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs），`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs），`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs），`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
 
+<a id="mf-tab-stops-in-bytes"></a>
+
+## Micro Focus：多字节字符后的制表位
+
+研究于 2026-12-22（台账 T0215）。`SOURCETABSTOP` 的制表位按行的列计数，而 Micro Focus 的列是源程序的字节，所以制表符前一个两字节的字符占到制表位为止的两列。没有页面直接就制表符这样说：证据是间接的（◐），与列本身的证据同一等级。IBM 和 GC 也按字节计项目的制表符长度。
+
+- **Micro Focus：页面所说的。**
+  - `SOURCETABSTOP`：“Sets the tab stop boundary in effect. When the Tab key is pressed, the cursor advances n spaces to position itself on the next specified tab position”；“Setting NO-SOURCETABSTOP stops spaces being inserted when a tab is encountered”（Visual COBOL 8.0 for Eclipse on Windows，`HRCDRHCDIRCE`，保存在 `reference/micro-focus/t0215/`；8.0 和 11.0 的日文版，同一 ID）。它没有给出制表位的单位。
+  - 制表符在划分区域之前展开：Upgrading to Visual COBOL for Visual Studio 10.0 第 15 页（GUID-66D06BD6），IDE 的制表符可能把代码放进第 1 到 7 列。
+  - 固定格式和可变格式的列是字节：FLAGEUC 的消息 1092（`HRCDRHCDIRCH`）和 `HRLHLHINTR01U999`（[euc-halfwidth-kana-columns](#euc-halfwidth-kana-columns)）。
+  - 所以制表位是行的一列，即一个字节。若改按字符计，制表位就和它们用来划分区域的列不在同一个尺度上。
+- **IBM。** 没有页面说明源程序中的制表符如何读：Enterprise COBOL 6.4（SC27-8713-03、SC27-8714-03）和 COBOL for Linux on x86 1.2（SC28-3117-01、SC28-3118-01）只在代码页表中出现“horizontal tabulation”。项目的制表符长度和制表位（Koopa 的）按 IBM 的列计，即“a byte position”（SC27-8713-03，第 809 页）。
+- **GnuCOBOL，实测**（cobc 3.2，MSYS2 ucrt64，`-std=default`、`mf` 和 `ibm` 相同）：固定格式的一行，`DISPLAY` 一个字面量、40 个空格、一个制表符和 `"B"`。按字符计，制表符停在 64，`"B"` 会显示；按字节计停在 72，`"B"` 在第 73 到 75 列。
+
+| 字面量 | 编码 | 制表符前的字节 | 制表符前的字符 | cobc 3.2 |
+| --- | --- | --- | --- | --- |
+| `"あ"` | UTF-8 | 64 | 62 | `"B"` 被忽略 |
+| `"ああ"` | Shift_JIS | 65 | 63 | `"B"` 被忽略 |
+| `"a"` | ASCII | 62 | 62 | 显示 `aB` |
+
+- **搜索无结果。**
+  - 本地 `reference/micro-focus/`，在 Server Express 4.0 SP2、Object COBOL 4.1、Net Express 5.1 WS1 以及英文 Visual COBOL 11.0 和 12.0 中搜索 “tab stop”、“tab position” 和 “tab character”：只有行顺序文件（运行时开关 T，`fhdire.htm`）、编辑器（`utedit.htm`）、把制表符转成空格的 RM/COBOL 迁移说明（`cgrmci.htm`）和 CSQL-I-049（COBSQL 只支持 `SOURCETABSTOP"8"`）。没有关于 DBCS 字符后制表符的内容。
+  - 更早的手册没有这个指令（Net Express 3.0 到 4.0、Server Express 2.0 和 4.0 SP2、Object COBOL 4.1）。
+- **Cobaltite 的做法。** `tokens::with_tab_stops`（crates/cobaltite-core）按给定的每个字符的列数计制表位；`SourceCharacters`（crates/cobaltite-cobol）给出 `--encoding` 的字节。IBM 和 GC 的制表符来自项目，由 `ProgramArea` 按字节计。测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+
 <a id="tsql"></a>
 
 ## T-SQL：COBOL 通过 OpenESQL 调用的存储过程
