@@ -2119,8 +2119,19 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 
 ## Micro Focus：++INCLUDE 的列
 
-**2026-12-22 查找。** 语言参考把 `++INCLUDE` 放在第 8 列；指令 `PANVALET` 的页面说在 A 区或 B 区。Cobaltite 采用语句的语法规则即第 8 列，注释行中其他列的 `++INCLUDE` 不包含。结论：[compatibility.md](compatibility.md)，`LIBRARIAN` 和 `PANVALET`。
+**2026-12-22 查找。** 语言参考把 `++INCLUDE` 放在第 8 列；指令 `PANVALET` 的页面说在 A 区或 B 区。Cobaltite 采用语句的语法规则即第 8 列，拒绝注释行中或程序文本行首的其他列的 `++INCLUDE`。结论：[compatibility.md](compatibility.md)，`LIBRARIAN` 和 `PANVALET`。
 
 - 第 8 列，“必须大写”：The ++INCLUDE Statement，Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（日文）的 HRLHLHCOMP0I；Object COBOL 4.1、Net Express 3.0 和 4.0、Mainframe Express 2.5 SP1 的 `lrcomp`。
 - A 区或 B 区：PANVALET，Visual COBOL 11.0（日文）的 HRCDRHCDIR93；Object COBOL 4.1 的 `cyadir`。
-- 这些版本以及 `reference/micro-focus/` 中 Server Express 5.1、Net Express 5.1 的页面都没有判定哪一方；`reference/` 中没有更新的英文 PANVALET 页面（Visual COBOL 12.0 的目录列为 J4cMXaAKOg3eOwXUuYa1dg，未下载）。
+- 最新的 Visual COBOL 12.0（英文）仍然矛盾：The ++INCLUDE Statement，HETE0En8QamYlmViTKEfDA，“must begin in column 8”；PANVALET，J4cMXaAKOg3eOwXUuYa1dg，“starting in Area A or Area B”。Server Express 4.0 SP2（日文）同样分歧：`classic/lrcomp.htm` 18.4.2 为第 8 列，`cyadir.htm` 的 PANVALET 为 A 区或 B 区。
+- `-INC` 在两类页面上一致：第 1 列（E9Gub0QV2IfurLXDqffFSw；LIBRARIAN，aDdDKFRpe93Kz7gBpzY9Rg）。PANVALET-INCLUDES-IN-COMMENTS（V0IyTIgAqQoj6LDYUYb8ZQ）没有说列。
+- `reference/micro-focus/` 中任何版本都没有判定哪一方的页面。“Area A or Area B”的说法只出现在 PANVALET 指令页面（Object COBOL 4.1、Server Express 1.0 至 2.2 SP1、Visual COBOL 12.0），从不出现在语言参考中。因此注释行中或程序文本行首的其他列的 `++INCLUDE` 被拒绝，消息列出两个页面 ID。
+- `PANVALET"1"` 忽略该语句，“that is, no error message is generated”（J4cMXaAKOg3eOwXUuYa1dg）：注释行中其他列的 `++INCLUDE` 不给消息，因为两种读法的结果都是什么也不做；程序文本中仍被拒绝，因为解析在那里中断。
+- 自由格式：两个页面都没有说 `++INCLUDE` 在自由格式中写在哪里（第 8 列和 A 区、B 区都是固定格式的用语），因此自由格式中任何列的 `++INCLUDE` 都被拒绝。
+- 查找无结果（2026-12-22）：Enterprise Developer 12.0 的“About Panvalet”“About Librarian”页面（Mainframe Access 的安装，没有列的规则）；Wayback Machine 的 CDX API 和 Visual COBOL 6.0 页面 HRCDRHCDIR93 的快照都返回 503。
+
+**TRUNCINC 只能在第一行之前。** `TRUNCINC` 是“$SET: Initial”，之后的 `$SET` 中的 `TRUNCINC` 和 `NOTRUNCINC` 被 Cobaltite 拒绝。
+
+- Visual COBOL 12.0，TRUNCINC，BRiMJM_KwBhc0QKOTiep9A：“$SET: Initial”，取值 8 到 255，默认 `TRUNCINC"10"`。
+- Visual COBOL 12.0，Key to Compiler Directives，lEF4ca4sYyeWktZC6C4gow：“Initial”的意思是“only allowed on a $SET statement before the first line of COBOL code”。
+- Visual COBOL 11.0（日文）HRCDRHCDIRCC：“$SET： 最初の行”，即 Initial 的译文。Server Express 4.0 SP2 没有 TRUNCINC（那里由 `TRUNCCOPY` 涵盖 `++INCLUDE` 的名称）。

@@ -22,6 +22,11 @@ use super::replacing::{all_phrases_from, phrases_for_joining, RenameNames, Renam
 use super::statement::{self, Line};
 use crate::tokens::columns_for;
 
+/// [MF] ++INCLUDE in free format. The ++INCLUDE Statement gives its column (8; HRLHLHCOMP0I,
+/// HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0), the page of PANVALET its area (A or B; HRCDRHCDIR93,
+/// J4cMXaAKOg3eOwXUuYa1dg), both terms of fixed format; neither says where it may stand in free format.
+const FREE_INCLUDE: &str = "not supported: ++INCLUDE in free format, as the Language Reference gives it column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0), and neither tells where it stands in free format";
+
 /// Detects COPY statements in the token stream, and replaces them by the
 /// contents of the copybook (pushed onto the input [`StackOfSources`],
 /// which must be upstream of this source). The COPY statement itself is
@@ -205,6 +210,8 @@ impl CopyInclude {
         // "A COPY statement shall be preceded by a space except when it is
         // the first statement in a compilation group."
         let mut can_start_copy_here = true;
+        // Whether a token of program text came before on this line.
+        let mut text_seen = false;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
                 if can_start_copy_here
@@ -215,6 +222,13 @@ impl CopyInclude {
                     return;
                 }
                 can_start_copy_here = statement::is_blank_text(t.text());
+                if t.has_tag(Tag::PROGRAM_TEXT_AREA) && !can_start_copy_here {
+                    let t = t.clone();
+                    if !text_seen {
+                        self.misplaced_include(&t, line);
+                    }
+                    text_seen = true;
+                }
             }
             let mut d = line.pop_front().unwrap();
             // TRUNCCOPY, which changes the names of the COPY statements after it.
@@ -229,6 +243,41 @@ impl CopyInclude {
             if included {
                 return;
             }
+        }
+    }
+
+    /// [MF] ++INCLUDE first on a line of program text, but not in column 8, under PANVALET: The ++INCLUDE
+    /// Statement has it "begin in column 8" (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0),
+    /// the page of PANVALET "starting in Area A or Area B" (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of 12.0).
+    /// Column 8 is taken; in another column the statement is not read, and this says why. At both levels:
+    /// with PANVALET"1" too the line is then no ++INCLUDE which the level ignores but text which the parse
+    /// stops at. (A comment line under PANVALET"1" stays silent: read either way it ends as nothing, an
+    /// ignored statement "that is, no error message is generated", or a comment.) In free format, of which
+    /// these pages say nothing, any column is refused (`FREE_INCLUDE`). `first` is the first token of
+    /// program text of the line, still at the front of `line`.
+    fn misplaced_include(&mut self, first: &cobaltite_core::TokenRef, line: &Line) {
+        if !self.dialect.is_some_and(|d| d.name == "MF" && d.word_directives.panvalet.is_some()) {
+            return;
+        }
+        let token = |i: usize| match line.get(i) {
+            Some(Data::Token(t)) => Some(t.text().to_string()),
+            _ => None,
+        };
+        let column = first.start().column();
+        if !(column != 8
+            && first.text() == "+"
+            && token(1).as_deref() == Some("+")
+            && token(2).as_deref() == Some("INCLUDE")
+            && statement::is_space(line, 3))
+        {
+            return;
+        }
+        if first.has_tag(Tag::FREE) {
+            self.problems.push(FREE_INCLUDE.to_string());
+        } else {
+            self.problems.push(format!(
+                "not supported: ++INCLUDE in column {column}, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
+            ));
         }
     }
 
@@ -263,9 +312,10 @@ impl CopyInclude {
                 (statement, replaced)
             }
             // A comment line, whose text from column 8 on is one token. The Language References have
-            // ++INCLUDE begin in column 8 (HRLHLHCOMP0I of Visual COBOL 11.0; lrcomp of Object COBOL 4.1 and
-            // Mainframe Express 2.5), the pages of PANVALET in area A or B (HRCDRHCDIR93; cyadir of Object
-            // COBOL 4.1): column 8 is taken, another column of the comment is refused.
+            // ++INCLUDE begin in column 8 (HRLHLHCOMP0I of Visual COBOL 11.0, HETE0En8QamYlmViTKEfDA of 12.0;
+            // lrcomp of Object COBOL 4.1 and Mainframe Express 2.5), the pages of PANVALET in area A or B
+            // (HRCDRHCDIR93, J4cMXaAKOg3eOwXUuYa1dg of 12.0; cyadir of Object COBOL 4.1): column 8 is
+            // taken, another column of the comment is refused.
             Data::Token(t) if t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::PROGRAM_TEXT_AREA) && t.start().column() == 8 => {
                 let t = t.clone();
                 let text = t.text();
@@ -284,7 +334,7 @@ impl CopyInclude {
                 let column = 8 + text.len() - trimmed.len();
                 if column != 8 {
                     self.problems.push(format!(
-                        "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I) and the page of PANVALET in area A or B (HRCDRHCDIR93)"
+                        "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
                     ));
                     return false;
                 }
@@ -306,6 +356,10 @@ impl CopyInclude {
                 return false;
             }
             Some(_) => {}
+        }
+        if keyword == "++INCLUDE" && statement.start_token().is_some_and(|t| t.has_tag(Tag::FREE)) {
+            self.problems.push(FREE_INCLUDE.to_string());
+            return false;
         }
         // "It must, in its entirety, be contained on a single line and must be in upper case": the name,
         // up to the first space, and any other text "is treated as a comment" (HRLHLHCOMP0H, 0I).
