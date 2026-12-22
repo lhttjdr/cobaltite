@@ -917,8 +917,8 @@ Globalization Support Guide 没有给出日文字符集的对应表，只说 JA1
 | `NESTED` | NO：`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 不是 GLOBAL（2-17、14-23）；见上文。 |
 | `ORACA` | YES：填写 ORACA（8-17）；见上文。也可写在 `EXEC ORACLE OPTION` 中。 |
 | `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
-| `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。 |
-| `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（10.2，5-13；26，14.8.50）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。它随 8.1.3 出现（Programmer's Guide 9.2，xli；8.1.5，A-2），所以对 8.0.5 和 1.8 拒绝。取值 0 到 9999（8.1.5，5-20；10.2，5-13）。从 11.1 起，可滚动游标下的第二节写的是 0 到 65535（11.1，5-16；26，5.6.3），与第一节的 9999（11.1，5-13；26，5.5.9）不一致，而各版选项本身那一页都没有给出范围，所以 10000 到 65535 被拒绝（测试 `prefetch_ranges_by_release`）。 |
+| `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。只有最后一个有效（26，14.3.1）。 |
+| `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（10.2，5-13；26，14.8.50）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。它随 8.1.3 出现（Programmer's Guide 9.2，xli；8.1.5，A-2），所以对 8.0.5 和 1.8 拒绝。取值 0 到 9999（8.1.5，5-20；10.2，5-13）。从 11.1 起，可滚动游标下的第二节写的是 0 到 65535（11.1，5-16；26，5.6.3），与第一节的 9999（11.1，5-13；26，5.5.9）不一致，而各版选项本身那一页都没有给出范围，所以 10000 到 65535 被拒绝（测试 `prefetch_ranges_by_release`）；在还不知道版本的 `PREPROCESS(cobsql)` 中也被拒绝，因为每个版本都拒绝它们。只有最后一个有效（26，14.3.1）。 |
 | `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 和 COMP5 被拒绝。 |
 
 UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，使用 SQLERRM 的程序会被拒绝：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。使用 SQLERRD 的程序同样会被拒绝，因为语句失败后 SQLERRD(3) 没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
@@ -926,7 +926,15 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 只影响列表、消息、生成的代码或运行速度的选项不起作用。第 14 章的其他选项按下表逐个决定，每个拒绝都附有理由和页码；手册不允许同时出现的取值也会被拒绝。
 
 - 不在 8.0.5 到 26 各版指南任何选项表中的名称被拒绝（26，14.7，Table 14-2）。
-- 缩写被拒绝，并给出它所代表的名称：Pro\*COBOL 允许缩写，“unless the abbreviation is ambiguous”（26，14.3；10.2，14-3），而 Cobaltite 还不解析缩写。
+- 名称的缩写就是它所代表的选项；有歧义的缩写被拒绝，并列出它可能代表的名称：“You can abbreviate the names of options unless the abbreviation is ambiguous”（26，14.3；10.2，14-3）。
+  - 命令行、配置、`PREPROCESS(cobsql)` 和 `EXEC ORACLE OPTION` 中都如此。
+  - 缩写在 8.0.5 到 26 所有指南的选项名中解析，所以只在较早版本中才唯一的缩写（11.1 之前 PIC 表示 PICX）也作为有歧义被拒绝。
+  - 测试 `option_abbreviations_by_14_3`、`cobsql_prefetch_range_and_abbreviations`、`inline_options_by_table_14_2`。
+- 取 YES 或 NO 的选项也接受 TRUE 和 1 表示 YES，FALSE 和 0 表示 NO：“Some options take Boolean values, which you can represent with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0, respectively”（26，14.3；10.2，14-2）。
+  - 从 Precompilers 1.8（第 6 章“Precompiler Options”）、8.0.5 到 26 的每版指南都这样写，所以对所有版本都成立。
+  - 命令行、配置、`PREPROCESS(cobsql)` 和 `EXEC ORACLE OPTION` 中都如此；消息中显示 YES 或 NO。
+  - 适用于 `{YES | NO}` 的选项（Table 14-2）。还接受名称的 OUTLINE 和 PLAN_BASELINE，以及取数字的选项，保持所给的值。测试 `boolean_values_by_14_3`。
+- 同一选项给出多次时只有最后一个有效，也只检查它的值（26，14.3.1），PREFETCH 和 MEMFORPREFETCH 也一样（测试 `prefetch_checked_at_the_last_one_by_14_3_1`）。
 - 比 `pro-cobol` 更晚的版本才有的选项，对该版本拒绝。
 - 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 按其所在位置执行；SELECT_ERROR 和 DEFINE 在那里被拒绝，因为内联选项作用于源代码中位于其后的语句（26，14.6；10.2，14-7）。
 - 消息中的 USERID 不显示密码。

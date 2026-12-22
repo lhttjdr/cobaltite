@@ -158,6 +158,39 @@ fn cobsql_options_reach_pro_cobol() {
     }
 }
 
+/// The options which PREPROCESS(cobsql) passes (qfm1742952511753) are checked as Pro*COBOL takes them, though the
+/// release of Pro*COBOL is not known there: PREFETCH of 10000 to 65535 is refused, as every release refuses it (from
+/// 11.1 on the sections 5.5.9 and 5.6.3 of the Programmer's Guide 26 disagree, 9999 and 65535; before 11.1 the range
+/// is 0 to 9999, 10.2, 5-13); only the last PREFETCH counts (26, 14.3.1); an option is refused by its release only
+/// where the release is known; and an abbreviation is the option it stands for unless it is ambiguous (26, 14.3).
+#[test]
+fn cobsql_prefetch_range_and_abbreviations() {
+    for (text, why) in [
+        ("P(cobsql) END-C PREFETCH=10000 ENDP", "(11.1, 5-16; 26, 5.6.3), which disagree"),
+        ("P(cobsql) END-C PREFETCH=65535 ENDP", "which disagree"),
+        ("P(cobsql) END-C PREFETCH=65536 ENDP", "PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13)"),
+        ("P(cobsql) END-C PREFETCH=10 PREFETCH=X ENDP", "PREFETCH=X is not a number"),
+        ("P(cobsql) END-C PREF=10000 ENDP", "which disagree"),
+        ("P(cobsql) END-C MAX=10 ENDP", "the option MAX of Pro*COBOL is an ambiguous abbreviation of MAX_ROW_INSERT, MAXLITERAL, MAXOPENCURSORS, which Pro*COBOL does not allow (Programmer's Guide 26, 14.3; 10.2, 14-3)"),
+    ] {
+        let (out, s) = set(text);
+        assert!(out.len() == 1 && out[0].contains(why) && out[0].contains("PREPROCESS(cobsql)"), "{text}: {out:?}");
+        assert!(s.cobsql.unwrap().precompiler_options.is_empty(), "{text}");
+    }
+    assert_eq!(taken("P(cobsql) END-C PREFETCH=X PREFETCH=10 ENDP").precompiler_options, ["PREFETCH=X", "PREFETCH=10"]);
+    assert_eq!(taken("P(cobsql) END-C PREFETCH=9999 MEMFORPREFETCH=100 PLAN_RUN=NO ENDP").precompiler_options.len(), 3);
+    assert_eq!(taken("P(cobsql) END-C SEL=NO MOD=ANSI ENDP").precompiler_options, ["SEL=NO", "MOD=ANSI"]);
+    // TRUE, FALSE, 1 and 0 of an option of YES or NO (26, 14.3); other values are still refused.
+    assert_eq!(taken("P(cobsql) END-C SELECT_ERROR=TRUE ORACA=0 ENDP").precompiler_options, ["SELECT_ERROR=TRUE", "ORACA=0"]);
+    let (out, _) = set("P(cobsql) END-C SELECT_ERROR=2 ENDP");
+    assert!(out.len() == 1 && out[0].contains("SELECT_ERROR=2 is neither YES nor NO"), "{out:?}");
+    // An abbreviation names the option it stands for in both places.
+    use cobaltite_rules::cobsql::named_twice;
+    let why = named_twice(&["PREF=10".to_string()], &[&["PREFETCH=20".to_string()]]).unwrap();
+    assert!(why.contains("the option PREFETCH of Pro*COBOL"), "{why}");
+    assert_eq!(named_twice(&["DEF=X".to_string()], &[&["DEFINE=Y".to_string()]]), None);
+}
+
 /// Options which only change listings, messages, debug files, how the precompiler runs or how the program is
 /// linked do nothing here: CSTART (ozg1742952534466), DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727),
 /// HSFTRACE and SMFTRACE (tql1742952534905), KEEPCBL (lyg1742952535003), SQLBGP (oxs1742952535268), SQLDEBUG

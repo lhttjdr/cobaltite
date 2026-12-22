@@ -1741,7 +1741,11 @@ fn constant_value(clause: &Rc<Tree>) -> String {
 }
 
 /// `EXEC ORACLE OPTION (name=value) END-EXEC` of Pro*COBOL (G 14-5): the option and its value,
-/// in upper case. `None` for any other statement.
+/// in upper case, the full name of an abbreviation ("You can abbreviate the names of options unless
+/// the abbreviation is ambiguous", Programmer's Guide 26, 14.3; see
+/// [`option_name`](cobaltite_rules::oracle::option_name)); a name which is no option as written; YES
+/// or NO for TRUE, FALSE, 1 and 0 of an option which takes YES or NO (26, 14.3; see
+/// [`boolean_value`](cobaltite_rules::oracle::boolean_value)). `None` for any other statement.
 pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
     let name = exec.child_named("textName").filter(|_| exec.is_node_named("execTextDataStatement"))?;
     if !name_of(&name).eq_ignore_ascii_case("ORACLE") {
@@ -1749,7 +1753,7 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
     }
     let text: String = exec.child_named("text")?.all_text().split_whitespace().collect::<String>().to_uppercase();
     let (name, value) = text.strip_prefix("OPTION(")?.strip_suffix(')')?.split_once('=')?;
-    Some((name.to_string(), value.to_string()))
+    Some(cobaltite_rules::oracle::inline_option(name, value))
 }
 
 /// Refuses the options of [`oracle_option`] in a program, not in those in it, which change what

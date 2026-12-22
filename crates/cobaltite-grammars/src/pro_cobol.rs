@@ -103,10 +103,11 @@ impl Options {
     /// Those of none given.
     pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false, input: cobaltite_rules::oracle::InputLines { variable: false, ireclen: 80, ascii_only: true } };
 
-    /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version.
+    /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version. A
+    /// name may be an abbreviation (Programmer's Guide 26, 14.3; [`cobaltite_rules::oracle::full_names`]).
     pub fn of(levels: &[&[String]], version: &str) -> Result<Options, String> {
         let mut options = Options::DEFAULT;
-        for option in levels.iter().flat_map(|l| l.iter()) {
+        for option in cobaltite_rules::oracle::full_names(levels).iter().flatten() {
             let Some((name, value)) = option.split_once('=') else { continue };
             let value = value.trim().to_ascii_uppercase();
             match name.trim().to_ascii_uppercase().as_str() {
@@ -161,7 +162,8 @@ fn oracle_option(node: &Rc<Tree>) -> Option<(String, String)> {
     }
     let text: String = node.child_named("text")?.all_text().split_whitespace().collect::<String>().to_uppercase();
     let (name, value) = text.strip_prefix("OPTION(")?.strip_suffix(')')?.split_once('=')?;
-    Some((name.to_string(), value.to_string()))
+    // An abbreviation is the option it stands for, and TRUE, FALSE, 1, 0 of YES or NO are YES and NO (26, 14.3).
+    Some(cobaltite_rules::oracle::inline_option(name, value))
 }
 
 /// Whether the node is a join of SQL99 outside PL/SQL.

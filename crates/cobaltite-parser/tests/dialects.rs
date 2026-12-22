@@ -5156,7 +5156,8 @@ fn reserved_words_of_pro_cobol() {
 /// words (`SQLCHECK={SEMANTICS|FULL|SYNTAX|LIMITED|NONE}`, 7-35 of the guide 8.0.5); from 8.1.5 on it
 /// is not a value (14-28 of 10.2, the same in 8.1.5, 9.0 and 26); in the program it cannot be higher
 /// than from outside (7-35 of 8.0.5; 14-28 of 10.2). COMMON_PARSER came with 11.1, NO by default, and
-/// the syntax of SQL99 needs YES (14-13 and "SQL99 Syntax Support", 2-8 of the guide 11.1).
+/// the syntax of SQL99 needs YES (14-13 and "SQL99 Syntax Support", 2-8 of the guide 11.1). Names may be
+/// abbreviations (26, 14.3).
 #[test]
 fn options_of_pro_cobol_in_strict_mode() {
     let at = |version: &str, options: &[&str], statements: &str| -> Result<Vec<String>, String> {
@@ -5201,6 +5202,18 @@ fn options_of_pro_cobol_in_strict_mode() {
     assert_eq!(at("26", &["common_parser=yes"], join), Ok(vec![]));
     assert!(at("10.2", &["COMMON_PARSER=YES"], join).unwrap_err().starts_with("Pro*COBOL 10.2 has no option COMMON_PARSER, which came with 11.1"));
     assert!(at("26", &["COMMON_PARSER=MAYBE"], join).unwrap_err().contains("is not YES or NO"));
+    // An abbreviation is the option it stands for, outside and inline ("You can abbreviate the names of
+    // options unless the abbreviation is ambiguous", Programmer's Guide 26, 14.3; 10.2, 14-3).
+    assert_eq!(at("8.0.5", &["SQLC=NONE"], mode), Ok(vec![]));
+    assert_eq!(at("8.0.5", &[], &option("SQLC=NONE")), Ok(vec![]));
+    assert_eq!(at("26", &["COMMON=YES"], join), Ok(vec![]));
+    assert!(at("10.2", &["COMMON=YES"], join).unwrap_err().starts_with("Pro*COBOL 10.2 has no option COMMON_PARSER"));
+    // TRUE and 1 are YES, FALSE and 0 are NO ("Some options take Boolean values, which you can represent
+    // with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0", 26, 14.3).
+    assert_eq!(at("26", &["COMMON_PARSER=TRUE"], join), Ok(vec![]));
+    assert_eq!(at("11.1", &["COMMON_PARSER=1"], join), Ok(vec![]));
+    one(at("26", &["COMMON_PARSER=0"], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES");
+    one(at("26", &["COMMON_PARSER=false"], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES");
 }
 
 /// In SQL Pro*COBOL takes quotation marks for names, and apostrophes for strings ("Delimiters",
