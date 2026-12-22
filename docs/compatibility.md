@@ -3372,7 +3372,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 178 are accepted, 33 are refused in part and 66 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 179 are accepted, 33 are refused in part and 65 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -3383,7 +3383,7 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 33 others, each with the reason given in this section or in the tests of `options.rs`:
+- 32 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
@@ -3398,12 +3398,11 @@ Refused whole (all forms but `NO`):
 | `DB2` | HRCDRHCDIR7Z | `OUTDD` | HRCDRHCDIR4Z |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `PCOMP` | HRCDRHCDIRC1 |
 | `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `FASTCALL` | HRCDRHCDIR30 | `USE` | HRCDRHCDIR74 |
-| `FCDREG` | HRCDRHCDIR34 | `WB` | HRCDRHCDIR78 |
-| `HOSTFD` | HRCDRHCDIR8S | `WB2` | HRCDRHCDIR79 |
-| `INDD` | HRCDRHCDIR3O | `WB3` | HRCDRHCDIR7A |
-| `INITCALL` | HRCDRHCDIR3Q | | |
+| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FCDREG` | HRCDRHCDIR34 | `USE` | HRCDRHCDIR74 |
+| `HOSTFD` | HRCDRHCDIR8S | `WB` | HRCDRHCDIR78 |
+| `INDD` | HRCDRHCDIR3O | `WB2` | HRCDRHCDIR79 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
 
 Refused in part (some values, or the `NO` form of a directive which is on by default):
 
@@ -3513,7 +3512,7 @@ Changed by this test:
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
-- Still refused from the same audits: `DIRECTIVES-IN-COMMENTS` (2S), `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason. `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives".
+- Still refused from the same audits: `SPZERO` (64) and `DBSPACE"MIXED"` (2J), each with its reason. `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS` since T0226, see "Directives in comment lines".
 - Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
 
 **Run-time directives, second batch (T0216, 2026-12-22).** Four more directives of the audits are accepted; what their pages leave open is refused when the program reaches it.
@@ -3553,7 +3552,16 @@ Changed by this test:
   - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`). Before, it passed where it changed no setting.
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
 - Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs.
-- Left for a later batch: `DIRECTIVES-IN-COMMENTS` (HRCDRHCDIR2S), which changes how the source is read; `SPZERO` (HRCDRHCDIR64), whose page does not tell which operations take spaces as zeros, and which `$SET` can change anywhere while the reading of numbers is one rule of the run unit here; `DBSPACE"MIXED"` (HRCDRHCDIR2J), new comparisons with `SPACE`.
+- Left for a later batch: `SPZERO` (HRCDRHCDIR64), whose page does not tell which operations take spaces as zeros, and which `$SET` can change anywhere while the reading of numbers is one rule of the run unit here; `DBSPACE"MIXED"` (HRCDRHCDIR2J), new comparisons with `SPACE`.
+
+**Directives in comment lines (T0226, 2026-12-22).** `DIRECTIVES-IN-COMMENTS` is accepted: while it holds, a comment line with an asterisk in column 7 whose first thing after the asterisk is `$SET` is read as that `$SET`.
+
+- The page: "$SET can appear anywhere on a line, provided it is the first thing on the line. However, if this directive is set, the $SET statement is processed even if the line is a comment line (asterisk in column 7)" (cyadir of Object COBOL 4.1; the same in HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0 and in Server Express 4.0 SP2).
+- `NODIRECTIVES-IN-COMMENTS` is the default, and no `DIALECT` sets it. "$SET: 任意": it counts from outside the source, from a `$SET` before the line (one after the line does not count for it), also from a `$SET` in a comment line, and in copybooks.
+- Taken: spaces between the asterisk and `$SET`, a sequence number in columns 1 to 6, lower case, an inline comment after it, fixed and variable format. Between a continued line and its continuation the line is what a `$SET` line there is.
+- Left as comment lines: `*>` and any other text before `$SET`, which then is not the first thing on the line; `$IF`, `$DISPLAY` and other directives, which are no `$SET`.
+- Refused while it holds, as the page names no other comment line: a `$SET` first in a comment line with `/` in column 7, or with `*` or `/` in column 1 of free format. A program with one is not executed; an analysis warns of it.
+- Tests: `directives_in_comments_hrcdrhcdir2s` in cobaltite-parser micro_focus.rs and in options.rs, `set_in_a_comment_line_hrcdrhcdir2s` in cobaltite-grammars directives.rs, the row of mf_directives.rs.
 
 **Switches of each program (SWITCH-TYPE, HRCDRHCDIR6V).** With Micro Focus each program has switches of its own, as SWITCH-TYPE"1", the default, has it:
 
@@ -4301,8 +4309,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS`, `KEYCOMPRESS` and
     `IDXFORMAT` other than `"0"`, `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
-    those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `NCHAR"1"`, `JAPANESE"1"`
-    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN` and `PANVALET` are taken, see above); `SYMBSTART` other than `"0"` and `"1"`
+    those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"`, `JAPANESE"1"`
+    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and, since T0226, `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` other than `"0"` and `"1"`
     (`"0"` is accepted since 2026-12-22); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,

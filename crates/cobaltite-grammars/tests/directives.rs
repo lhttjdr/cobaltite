@@ -168,3 +168,48 @@ fn source_format_by_set() {
     assert!(of("\"FREE\"") && of("'free'"));
     assert!(!of("\"FIXED\""));
 }
+
+/// A `$SET` first in a comment line, with DIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S of Visual COBOL 11.0: "processed even if
+/// the line is a comment line (asterisk in column 7)"): a directive whose tree holds `SET` and what follows, the `*` an
+/// indicator area token before it; without the directive no tree, the comment line it is. After it the format which it
+/// sets holds, as after any `$SET`.
+#[test]
+fn set_in_a_comment_line_hrcdrhcdir2s() {
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
+    let run = |on: bool, text: &str| {
+        let lines = LineSplitter::new(None, text);
+        let directives = CompilerDirectives::new(Box::new(lines), SourceFormat::FIXED, directive_parser(grammars.clone()))
+            .with_directives_in_comments(on, |_, before| before);
+        drained(ProgramArea::new(Box::new(directives), 1, TabStops::new()))
+    };
+    for text in ["      *$SET SOURCEFORMAT\"FREE\"\nMOVE A TO B\n", "      *   $SET SOURCEFORMAT\"FREE\"\nMOVE A TO B\n"] {
+        let stream = run(true, text);
+        let (at, tree) = directive(&stream);
+        assert_eq!(tree.all_text(), "SET SOURCEFORMAT\"FREE\"", "{text}");
+        assert!(tree.descendant(&["mf", "set", "inComment"]).is_none(), "{text}");
+        let star = stream[..at].iter().filter_map(|d| d.as_token()).find(|t| t.text() == "*").expect("the asterisk");
+        assert!(star.has_tag(Tag::INDICATOR_AREA) && star.start().column() == 7, "{text}");
+        let move_ = stream.iter().filter_map(|d| d.as_token()).find(|t| t.text().contains("MOVE")).unwrap();
+        assert!(move_.has_tag(Tag::FREE), "{text}");
+        let stream = run(false, text);
+        assert!(stream.iter().all(|d| d.as_token().is_some()), "{text}");
+        assert!(stream.iter().filter_map(|d| d.as_token()).all(|t| !t.has_tag(Tag::FREE)), "{text}");
+    }
+}
+
+/// With DIRECTIVES-IN-COMMENTS a comment line with `*` in column 7 and `$SET` first is a `$SET` line (HRCDRHCDIR2S of
+/// Visual COBOL 11.0): one which the grammar does not read as a directive is refused, as such a `$SET` line is, and not
+/// left a comment; without the directive nothing is said. Here a parser which reads no line stands for such a line.
+#[test]
+fn unread_set_in_a_comment_line_is_refused_hrcdrhcdir2s() {
+    let refusals = |on: bool| {
+        let lines = LineSplitter::new(None, "      *$SET NOTRUNC\n      * a comment\n");
+        let none: cobaltite_cobol::sources::DirectiveParser = Box::new(|_: &[Data], _: SourceFormat| None);
+        let mut directives = CompilerDirectives::new(Box::new(lines), SourceFormat::FIXED, none).with_directives_in_comments(on, |_, before| before);
+        while directives.next().is_some() {}
+        directives.indented_directives().to_vec()
+    };
+    let found = refusals(true);
+    assert!(found.len() == 1 && found[0].contains("not read as a $SET") && found[0].contains("HRCDRHCDIR2S"), "{found:?}");
+    assert_eq!(refusals(false), Vec::<String>::new());
+}

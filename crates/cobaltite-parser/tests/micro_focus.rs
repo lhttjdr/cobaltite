@@ -693,3 +693,113 @@ fn mf_dollar_column() {
     let found = refused(&r);
     assert!(!r.valid && found.len() == 1 && found[0].contains("BOOK") && found[0].contains("column 8"), "{:?}", r.errors);
 }
+
+/// DIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1 and Server Express 4.0
+/// SP2): "$SET can appear anywhere on a line, provided it is the first thing on the line. However, if this directive is
+/// set, the $SET statement is processed even if the line is a comment line (asterisk in column 7)". Its default,
+/// NODIRECTIVES-IN-COMMENTS, leaves the line a comment. "$SET: 任意": from outside the source, in a `$SET` before the
+/// line (one after it does not count for it), in a comment line itself, and in a copybook. Seen here by NOMFCOMMENT,
+/// which makes `*00010     STOP RUN.` a statement (HRCDRHCDIR4F), and by SOURCEFORMAT"FREE". In fixed and variable
+/// format, after a sequence number, after spaces, in lower case, before an inline comment; between a continued line and
+/// its continuation as a `$SET` line there. Not processed: `*>`, `**` and other text before `$SET`, which then is not
+/// the first thing on the line, and `$DISPLAY`, which is no `$SET`. Refused while it holds, as its page names no other
+/// comment line: `/` in column 7, and `*` or `/` in column 1 of free format.
+#[test]
+fn directives_in_comments_hrcdrhcdir2s() {
+    const ON: &str = "      $SET DIRECTIVES-IN-COMMENTS\n";
+    const NOT: &str = "with DIRECTIVES-IN-COMMENTS";
+    let source = |before: &str, line: &str| {
+        format!(
+            "{before}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{line}\n\
+             *00010     STOP RUN.\n           STOP RUN.\n"
+        )
+    };
+    let refused = |r: &ParseResults| r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).filter(|m| m.contains(NOT)).collect::<Vec<_>>();
+    let stops_in = |text: &str, config: ParserConfig| {
+        let r = parse(text, config);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{text}");
+        count(r.tree.as_ref().unwrap(), "stopStatement")
+    };
+    let stops = |before: &str, line: &str| stops_in(&source(before, line), config("MF", SourceFormat::FIXED));
+
+    // The default leaves the comment line, and so does the NO form.
+    assert_eq!(stops("", "      *$SET NOMFCOMMENT"), 1);
+    assert_eq!(stops("      $SET NODIRECTIVES-IN-COMMENTS\n", "      *$SET NOMFCOMMENT"), 1);
+    // With it the line is a $SET: the first thing after the asterisk, wherever it is.
+    for line in [
+        "      *$SET NOMFCOMMENT",
+        "      *    $SET NOMFCOMMENT",
+        "000100*$SET NOMFCOMMENT",
+        "      *$set nomfcomment",
+        "      *$SET NOMFCOMMENT *> the rest of the line is a comment",
+    ] {
+        assert_eq!(stops(ON, line), 2, "{line}");
+    }
+    // Executed so: the $ after the asterisk is no $ out of column 7 (HHBUCHCOMP08 is for lines of directives).
+    let run = parse(&source(ON, "      *$SET NOMFCOMMENT"), ParserConfig { executing: true, ..config("MF", SourceFormat::FIXED) });
+    assert!(run.valid && !run.errors.iter().any(|m| m.to_string().contains("its $ in column")), "{:?}", run.errors);
+    // NODIRECTIVES-IN-COMMENTS after it, also in a comment line; DIRECTIVES-IN-COMMENTS only after the line.
+    assert_eq!(stops("      $SET DIRECTIVES-IN-COMMENTS NODIRECTIVES-IN-COMMENTS\n", "      *$SET NOMFCOMMENT"), 1);
+    assert_eq!(stops(&format!("{ON}      *$SET NODIRECTIVES-IN-COMMENTS\n"), "      *$SET NOMFCOMMENT"), 1);
+    assert_eq!(stops("", &format!("      *$SET NOMFCOMMENT\n{}", ON.trim_end())), 1);
+    // Not the first thing on the line, or no $SET: a comment line, of which nothing is said.
+    for line in ["      *> $SET NOMFCOMMENT", "      * NOTE $SET NOMFCOMMENT", "      **$SET NOMFCOMMENT", "      *$DISPLAY hello"] {
+        assert_eq!(stops(ON, line), 1, "{line}");
+    }
+    // From outside the source.
+    let outside = cobaltite_grammars::dialects::Directives { outside: vec!["DIRECTIVES-IN-COMMENTS".to_string()], ..Default::default() };
+    let mf = Some(Dialect::from_name("MF").unwrap().with_outside(&outside).unwrap());
+    assert_eq!(stops_in(&source("", "      *$SET NOMFCOMMENT"), ParserConfig { strict: mf, dialect: mf, ..config("MF", SourceFormat::FIXED) }), 2);
+    // Variable format has the indicator area in column 7 too.
+    let set_nodes = |text: &str, format: SourceFormat| count(parse(text, config("MF", format)).tree.as_ref().unwrap(), "set");
+    assert_eq!(set_nodes(&source(ON, "      *$SET NOMFCOMMENT"), SourceFormat::VARIABLE), 2);
+    assert_eq!(set_nodes(&source("", "      *$SET NOMFCOMMENT"), SourceFormat::VARIABLE), 0);
+    // The format which it sets.
+    let free_after = format!("{ON}      *$SET SOURCEFORMAT\"FREE\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+    assert_eq!(stops_in(&free_after, config("MF", SourceFormat::FIXED)), 1);
+    // In a copybook.
+    let dir = std::env::temp_dir().join(format!("cobaltite-directives-in-comments-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("BOOK.CPY"), "      *$SET NOMFCOMMENT\n").unwrap();
+    let in_book = |before: &str| {
+        let base = config_on_windows("MF", SourceFormat::FIXED);
+        stops_in(&source(before, "           COPY BOOK."), ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], ..base })
+    };
+    let (off, on) = (in_book(""), in_book(ON));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!((off, on), (1, 2));
+    // Between a continued literal and its continuation, as a $SET line there.
+    let continued = |line: &str| {
+        let text = format!(
+            "{ON}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           DISPLAY \"AB\n{line}\n\
+             \x20     -    \"CD\".\n           STOP RUN.\n"
+        );
+        let r = parse(&text, config("MF", SourceFormat::FIXED));
+        let tree = r.tree.as_ref().unwrap();
+        (r.valid, complaints(&r).len(), count(tree, "displayStatement"), count(tree, "set"))
+    };
+    assert_eq!(continued("      *$SET KEYCHECK"), continued("      $SET KEYCHECK"));
+
+    // `/` in column 7: refused while it holds, a comment line otherwise.
+    for format in [SourceFormat::FIXED, SourceFormat::VARIABLE] {
+        let r = parse(&source(ON, "      /$SET NOMFCOMMENT"), config("MF", format));
+        let found = refused(&r);
+        assert!(found.len() == 1 && found[0].contains("/ in column 7") && found[0].contains("HRCDRHCDIR2S"), "{format:?}: {found:?}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "stopStatement"), 1, "{format:?}");
+        let run = parse(&source(ON, "      /$SET NOMFCOMMENT"), ParserConfig { executing: true, ..config("MF", format) });
+        assert!(!run.valid && refused(&run).len() == 1, "{format:?}: {:?}", run.errors);
+    }
+    assert_eq!(stops("", "      /$SET NOMFCOMMENT"), 1);
+    // Free format, whose comment lines have `*` or `/` in column 1: refused while it holds.
+    let free = |before: &str, line: &str| format!("{before}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n{line}\n    STOP RUN.\n");
+    for line in ["*$SET NOTRUNC", "/ $SET NOTRUNC"] {
+        let text = free("$SET DIRECTIVES-IN-COMMENTS\n", line);
+        let r = parse(&text, config("MF", SourceFormat::FREE));
+        let found = refused(&r);
+        assert!(r.valid && found.len() == 1 && found[0].contains("column 1 of free format") && found[0].contains("HRCDRHCDIR2S"), "{line}: {found:?}");
+        let run = parse(&text, ParserConfig { executing: true, ..config("MF", SourceFormat::FREE) });
+        assert!(!run.valid && refused(&run).len() == 1, "{line}: {:?}", run.errors);
+        assert_eq!(complaints(&parse(&free("", line), config("MF", SourceFormat::FREE))), Vec::<String>::new(), "{line}");
+    }
+    assert!(refused(&parse(&free("$SET DIRECTIVES-IN-COMMENTS\n", "*> $SET NOTRUNC"), config("MF", SourceFormat::FREE))).is_empty());
+}

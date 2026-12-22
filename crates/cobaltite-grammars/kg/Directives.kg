@@ -455,7 +455,14 @@ def mf =
   # [MF - Directives for Compiler]
   # [MF - Compiler Directives - Alphabetical List]
   where def set =
-      (indicator ++ SET)
+      ( indicator ++ SET
+      # [MF] DIRECTIVES-IN-COMMENTS: "$SET can appear anywhere on a line, provided it is the first thing
+      # on the line. However, if this directive is set, the $SET statement is processed even if the line
+      # is a comment line (asterisk in column 7)" (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0; cyadir of
+      # Object COBOL 4.1). Taken here always; CompilerDirectives of cobaltite-cobol keeps it as a
+      # directive only while DIRECTIVES-IN-COMMENTS holds, and as the comment line it is otherwise.
+      | %only(MF) ((inComment: (@FIXED <7..7> | @VARIABLE <7..7>) '*' '$') ++ SET)
+      )
       ( sourceformat: SOURCEFORMAT parameter
       | constant: (CONSTANT name (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')'))
       # ADDSYN "word" = "word", ADDRSV "word" "word", OVERRIDE "word" = "word" "word" = "word"
