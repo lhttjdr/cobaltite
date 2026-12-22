@@ -92,7 +92,8 @@ pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: b
     lines.push(format!("        {class} program = {class}.program;"));
     let enter = if program.entries.is_empty() { "entry -> { throw new IllegalArgumentException(\"no entry point \" + entry); }" } else { "program::enterAt" };
     // What the call gives back: the system area, else RETURN-CODE (HRLHLHPDF907).
-    let code = if crate::calls::gives(program) { "(int) program.systemArea()" } else { "(int) program.returnCode" };
+    let cast = if program.return_code.size == 8 { "(int) " } else { "" };
+    let code = if crate::calls::gives(program) { "(int) program.systemArea()".to_string() } else { format!("{cast}program.returnCode") };
     let end = if uses_files { "CobolFile::closeAll" } else { "() -> { }" };
     lines.push(format!("        CobolUnit.run(args, program::run, {enter}, () -> {code}, {end});"));
     lines.push("    }".into());
