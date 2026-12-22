@@ -2672,6 +2672,13 @@ COBOL 8.0), and what comes later overrides what comes before it:
 3. The directives of `cobaltite.toml` and those of the command line.
 4. `$SET` in the source.
 
+**How the files of directives are read.** `cobol.dir`, `$COBDIR/etc/cobopt` and the files of `USE` and `DIRECTIVES` are read in the encoding of the sources (`--encoding`), such as Shift_JIS or EUC-JP. Details: [evidence.md](evidence.md#mf-directive-files).
+
+- Bytes which are no characters of that encoding are an error that names the file; they are never read as U+FFFD.
+- A file name in single quotes, as `USE'name'`, is refused: the pages searched put a parameter in double quotes or parentheses (HRCDRHCDIR0X), and none takes single quotes.
+- A directive of `cobol.dir` which the compiler rejects is refused at every level. Up to Enterprise Developer 2.3 the compiler passes over it (HHBUCHCOMP09 of 2.3); from 3.0 on it ends compilation (HHBUCHCOMP09 of 3.0 to 11.0).
+- Tests: `files_in_the_encoding_of_the_sources` and `names_of_files_in_single_quotes_hrcdrhcdir0x` (`directives.rs`), `rejected_directive_of_cobol_dir_hhbuchcomp09` (`mf_directives.rs`), `cobol_dir_by_the_encoding_hhbuchcomp09` (cobaltite-project).
+
 **Where the `$` goes.** A line of `$SET`, `$IF`, `$ELSE`, `$END` or `$DISPLAY` of Micro Focus has its `$` in column 7 in fixed and variable format and in column 1 in free format. With the dialect `mf`, such a line with its `$` elsewhere is refused: a program with it is not executed, and an analysis warns of it. Details: [evidence.md](evidence.md#mf-dollar-column).
 
 - Column 7: "the $ character must be in column 7" (HHBUCHCOMP08 of Visual COBOL 11.0); "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source" (Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0). Variable format has the areas of fixed format (OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0).
