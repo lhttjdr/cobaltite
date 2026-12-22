@@ -2201,4 +2201,5 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - 可変形式：領域は固定形式と同じです（Visual COBOL 12.0 の OBGYGeKWSP4ZyaeXvNcpBQ）。
 - 記述なし：Object COBOL 4.1 の `cyadir`（`$SET` の指令は「must not exceed column 72」とあるだけで `$` には触れない）。SOURCETABSTOP（HRCDRHCDIRCE）はタブを展開するだけなので、既定値 8 では `$` の前のタブで 9 桁目になります。
 - GnuCOBOL、cobc 3.2 を `-std=default` と `-std=mf` で実測：`$` が 8 桁目や 12 桁目、タブの後、自由形式で字下げした `$SET`、`$IF`/`$ELSE`/`$END`、`$DISPLAY` はすべて受理され実行されます（12 桁目の `$SET CONSTANT` で `$IF ... DEFINED` が成立し、`$DISPLAY` は文字列を出力）。行の中でほかの文字の後にある `$DISPLAY` は「invalid symbol '$'」です。
+- `EXEC SQL` ブロックの中では、プリコンパイラが何であれ、字下げした `$` 行は拒否しません。Micro Focus では、自由形式で 1 桁目が `*`、`/`、`D`、`$` 以外の行は「normal source line」（qEqyn_rdUHZxTI1S~ofKyA）なので、SQL プリプロセッサに渡る文のテキストです。cobc 3.2 は `EXEC SQL` をコンパイルしない（構文エラー、実測。その中の PL/SQL の `$IF` も「invalid IF directive」とする）ので、GnuCOBOL ではプリコンパイラが先にブロックを処理します。このブロックの外で GC の字下げした指令を読むことは未解決です（todo.md）。
 - 途中で見つけたもの：1 から 6 桁目に一連番号がある `$IF` が分岐を開かず、両方の分岐がコンパイルされていました。また、指令の前でタブ位置まで埋めたタブにより、行末がもう一度プログラムテキストとして読まれていました。どちらも修正済みで、テストは `mf_dollar_column` です。

@@ -652,8 +652,29 @@ fn mf_dollar_column() {
     // A `$` line of PL/SQL, indented in a block of EXEC SQL, is part of the block (Pro*COBOL Programmer's Guide, the
     // conditional compilation of PL/SQL), and no indented directive.
     let block = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    EXEC SQL EXECUTE\n      BEGIN\n        $IF X $THEN NULL;\n        $END\n      END;\n    END-EXEC.\n    STOP RUN.\n";
-    let r = parse(block, config("MF", SourceFormat::FREE));
-    assert!(refused(&r).is_empty(), "{:?}", r.warnings);
+    // Without Pro*COBOL too, and for GnuCOBOL: for Micro Focus an indented line is a "normal source line"
+    // (qEqyn_rdUHZxTI1S~ofKyA), text of the statement; cobc 3.2 compiles no EXEC SQL, which a precompiler takes first.
+    for dialect in ["MF", "GC"] {
+        let r = parse(block, config(dialect, SourceFormat::FREE));
+        assert!(refused(&r).is_empty(), "{dialect}: {:?}", r.warnings);
+    }
+    // Each word which a directive line may start with, indented: refused once, also with no blank after the word.
+    for (line, word) in [
+        ("$ELSE-IF X DEFINED", "$ELSE-IF"),
+        ("$ELIF X DEFINED", "$ELIF"),
+        ("$REGION A", "$REGION"),
+        ("$END-REGION", "$END-REGION"),
+        ("$END.", "$END"),
+        ("$SET\"NOTRUNC\"", "$SET"),
+        ("$display hello", "$DISPLAY"),
+    ] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n   {line}\n    STOP RUN.\n");
+        let found = refused(&parse(&source, config("MF", SourceFormat::FREE)));
+        assert!(found.len() == 1 && found[0].contains(&format!("a line of {word} indented")), "{line}: {found:?}");
+    }
+    // Not a directive word: no such refusal.
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n   $ENDX\n    STOP RUN.\n";
+    assert!(refused(&parse(other, config("MF", SourceFormat::FREE))).is_empty());
 
     // In a copybook, as in the source.
     let in_book = |line: &str| {

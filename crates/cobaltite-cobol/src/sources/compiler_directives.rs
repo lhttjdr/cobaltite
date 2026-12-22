@@ -219,12 +219,18 @@ impl CompilerDirectives {
     }
 
     /// Lines of free format which are indented and start with `$SET`, `$IF`, `$ELSE`, `$ELSE-IF`, `$ELIF`, `$END`,
-    /// `$DISPLAY`, `$REGION` or `$END-REGION`, outside blocks of `EXEC SQL` (or ORACLE, TOOLS, IAF), where a `$`
-    /// line of PL/SQL may stand: as `file: line n: ...`. They are no directives here, as the `$` of one is in
-    /// column 1, the indicator area of free format (Micro Focus: Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual
-    /// COBOL 12.0; Conditional Compilation, HRLHLHCOMP0J), and Koopa's tests have them so. But such a line is
-    /// not left out without a word: no page of Micro Focus tells what its compiler does with it, and cobc 3.2 of
-    /// GnuCOBOL takes it as a directive (measured), so a program with one is not executed.
+    /// `$DISPLAY`, `$REGION` or `$END-REGION` (the word ends where its letters do: `$END.`, `$SET"x"`), as
+    /// `file: line n: ...`. They are no directives here, as the `$` of one is in column 1, the indicator area of
+    /// free format (Micro Focus: Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional
+    /// Compilation, HRLHLHCOMP0J), and Koopa's tests have them so. But such a line is not left out without a
+    /// word: no page of Micro Focus tells what its compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a
+    /// directive (measured), so a program with one is not executed.
+    ///
+    /// Not in a block of `EXEC SQL` (or ORACLE, TOOLS, IAF), whatever the precompiler: there the line is text of
+    /// the block for every dialect. For Micro Focus a line of free format with any character but `*`, `/`, `D` or
+    /// `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so inside the block it is text of the
+    /// statement which the SQL preprocessor gets (as a `$IF` of PL/SQL); cobc 3.2 does not compile `EXEC SQL` at
+    /// all (a syntax error, measured), so a precompiler of GnuCOBOL takes the block, lines and all, before it does.
     pub fn indented_directives(&self) -> &[String] {
         &self.indented
     }
@@ -243,7 +249,8 @@ impl CompilerDirectives {
         let Some(after) = rest.strip_prefix('$') else { return };
         let word: String = after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
         let known = ["SET", "IF", "ELSE", "ELSE-IF", "ELIF", "END", "DISPLAY", "REGION", "END-REGION"];
-        if !known.iter().any(|k| word.eq_ignore_ascii_case(k)) || after[word.len()..].starts_with(|c: char| !c.is_whitespace()) {
+        // The word ends where its letters do, as in `$END.` or `$SET"x"`.
+        if !known.iter().any(|k| word.eq_ignore_ascii_case(k)) {
             return;
         }
         let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();

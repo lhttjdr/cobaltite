@@ -313,6 +313,13 @@ Open:
    which has no diagram. Two sentences pass only as a word is taken for a data name: `SET H1 TO HANDLE OF
    PB1` and `SUBTRACT TABLE E1 FROM E2`; check them when the rules are there.
 
+## Directive lines of GnuCOBOL
+
+- In free format an indented `$SET`, `$IF`, `$ELSE`, `$END`, `$DISPLAY` (and the other words) is refused outside
+  blocks of `EXEC SQL`, although cobc 3.2 runs it as a directive (measured, `-std=default` and `mf`; evidence.md,
+  mf-dollar-column). Reading it needs the directive parser to take indented lines only outside those blocks, where a
+  `$` line of PL/SQL may stand (Koopa's free `Directives.stage` keeps them no directives). Test `mf_dollar_column`.
+
 ## Record layouts of GnuCOBOL
 
 The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.md).
