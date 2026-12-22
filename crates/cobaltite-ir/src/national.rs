@@ -360,6 +360,16 @@ impl Lowerer<'_> {
             if let Err(e) = self.bytes_of(&content, node) {
                 return Some(Err(e));
             }
+            // [MF] Its value at run time "results from converting the compile-time value ... to its
+            // runtime equivalent" (HRLHLHCLANU014F003), and no page names the table: whether the
+            // two codes of ≒ (X'8790' and X'81E0' of Shift_JIS), two characters of the source
+            // (HRLHLHDBCS0ZU902), become one character or two is not known (T0281).
+            let encoding = self.source_encoding();
+            let twice = |c: &char| !c.is_ascii() && cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), encoding.as_deref()).is_err();
+            if let Some(c) = content.chars().find(twice) {
+                let name = encoding.as_deref().unwrap_or("UTF-8");
+                return Some(error(node, format!("not supported: the national literal {text} with the character {c} (U+{:04X}), which more than one code of {name} stands for: the conversion of national literals to their run-time value names no table (HRLHLHCLANU014F003), so that it is not known what the code of the source becomes", u32::from(c))));
+            }
             return Some(Ok(Operand::National(national(content.as_bytes()).expect("a str is UTF-8"))));
         }
         let digits: Option<Vec<u8>> = content.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();

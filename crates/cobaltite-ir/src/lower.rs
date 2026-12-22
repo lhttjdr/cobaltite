@@ -60,6 +60,9 @@ pub(crate) struct Lowerer<'a> {
     /// The program which contains it.
     pub outer: Outer<'a>,
     utf8: bool,
+    /// The codes of the characters of the source which its encoding has more than one code for, see
+    /// [`Lowerer::bytes_of`].
+    source_bytes: &'a cobaltite_core::sources::SourceBytes,
     /// See [`Options::coverage`].
     pub coverage: bool,
     /// What [`Operation::Count`] counts, see [`crate::Program::probes`].
@@ -90,6 +93,10 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) dbcs_literals: Cell<Option<bool>>,
     /// [MF] The MOVE being lowered moves a DBCS literal.
     pub(crate) moved_dbcs_literal: Cell<bool>,
+    /// Where the literal being lowered is written, when that is not the node which uses it: the
+    /// definition of a constant, the VALUE of an item. [`Lowerer::bytes_of`] finds the codes of its
+    /// characters there; see [`Lowerer::with_codes_of`].
+    pub(crate) codes_of: std::cell::RefCell<Option<Rc<Tree>>>,
     /// [MF] The condition being lowered is that of IF, EVALUATE or PERFORM UNTIL, whose comparisons DBSPACE"MIXED"
     /// defines (HRCDRHCDIR2J), see `Lowerer::texts`.
     pub(crate) mixed_defined: Cell<bool>,
@@ -350,6 +357,7 @@ fn program<'a>(
     let l = lowerer.insert(Lowerer {
         program: p,
         oracle: model.pro_cobol.then_some(model.oracle),
+        source_bytes: &model.source_bytes,
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
         error_map: p.settings.error_map.clone(),
         id,
@@ -377,6 +385,7 @@ fn program<'a>(
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
+        codes_of: Default::default(),
         mixed_defined: Cell::new(false),
         parameters: Vec::new(),
         by_value: Vec::new(),
@@ -2171,8 +2180,92 @@ impl<'a> Lowerer<'a> {
         let Some(encoding) = encoding.filter(|_| !text.is_ascii()) else { return Ok(text.as_bytes().to_vec()) };
         match cobaltite_core::util::encode_with(text, Some(&encoding)) {
             Ok(bytes) => Ok(bytes),
-            Err(c) => error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, so that it is not known which the source has", u32::from(c))),
+            Err(_) => self.bytes_with_codes(text, &encoding, node),
         }
+    }
+
+    /// [`Lowerer::bytes_of`] for a text with characters which more than one code of the encoding
+    /// stands for: each has the code which the source has, as the reader recorded it by its place
+    /// (`sem::Model::source_bytes`), through continuation, COPY and REPLACING. ≒ is X'8790' (NEC row
+    /// 13) and X'81E0' (JIS X 0208) in Shift_JIS, 纊 X'ED40' and X'FA5C'; for Micro Focus the two
+    /// codes are two characters, compared by their bytes (HRLHLHDBCS0ZU902, HRLHLHDBCS01S007), and
+    /// a literal is not converted while RUNTIME-ENCODING is the encoding of the source
+    /// (SOURCE-ENCODING GUID-8D8BB85B, RUNTIME-ENCODING GUID-12D27CD2).
+    ///
+    /// The codes are those of the tokens of the node (or of [`Lowerer::with_codes_of`]): if their
+    /// characters are those of the text, one for one, each takes its own; else a character takes
+    /// the one code which all its places there have. Refused, as which code the source has is not
+    /// known: a character not recorded (text not read from a file, as from an editor, a value from
+    /// outside the source, a file in another encoding) and one with two codes in the node.
+    fn bytes_with_codes(&self, text: &str, encoding: &str, node: &Tree) -> Result<Vec<u8>> {
+        let encode = |c: char| cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), Some(encoding)).ok();
+        let origin = self.codes_of.borrow().clone();
+        let recorded = self.recorded_codes(origin.as_deref().unwrap_or(node), encoding);
+        let unknown: Vec<char> = text.chars().filter(|c| encode(*c).is_none()).collect();
+        let one_for_one = recorded.len() == unknown.len() && recorded.iter().zip(&unknown).all(|((r, bytes), c)| r == &Some(*c) && !bytes.is_empty());
+        let mut next = recorded.iter();
+        let mut out = Vec::with_capacity(text.len() * 2);
+        for c in text.chars() {
+            if let Some(bytes) = encode(c) {
+                out.extend(bytes);
+                continue;
+            }
+            if one_for_one {
+                out.extend_from_slice(&next.next().expect("one for each").1);
+                continue;
+            }
+            // A character whose bytes were not known may be this one too.
+            let mut codes: Vec<&[u8]> = recorded.iter().filter(|(r, _)| r.is_none_or(|r| r == c)).map(|(_, b)| &**b).collect();
+            codes.sort();
+            codes.dedup();
+            match codes[..] {
+                [one] if !one.is_empty() => out.extend_from_slice(one),
+                _ if codes.iter().all(|b| !b.is_empty()) && codes.len() > 1 => {
+                    let hex = codes.iter().map(|b| format!("X'{}'", b.iter().map(|x| format!("{x:02X}")).collect::<String>())).collect::<Vec<_>>();
+                    return error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, which the source has here as {}, different characters of {encoding} (HRLHLHDBCS0ZU902), so that which of them this literal has is not known", u32::from(c), hex.join(" and ")));
+                }
+                _ => {
+                    return error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, and which the source has is not known: it was not read from a file in {encoding}", u32::from(c)))
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The characters of the tokens of `node` which the reader recorded the codes of, in order, from
+    /// files read in `encoding`: each character (`None` where the reader did not know its own bytes)
+    /// and its bytes (empty then).
+    fn recorded_codes(&self, node: &Tree, encoding: &str) -> Vec<(Option<char>, Box<[u8]>)> {
+        let same = |e: Option<&str>| {
+            let normal = |e: &str| e.trim().to_ascii_lowercase().replace('_', "-");
+            e.is_some_and(|e| normal(e) == normal(encoding))
+        };
+        let mut out = Vec::new();
+        for token in node.tokens_after_preprocessing() {
+            for (at, bytes) in self.source_bytes.codes_in(&token) {
+                if !same(self.source_bytes.of(at.resource_name()).and_then(|c| c.encoding())) {
+                    continue;
+                }
+                let decoded = cobaltite_core::util::decode_strict_with(bytes, Some(encoding)).ok();
+                let mut chars = decoded.iter().flat_map(|d| d.chars());
+                let c = match (chars.next(), chars.next()) {
+                    (Some(c), None) if !bytes.is_empty() => Some(c),
+                    _ => None,
+                };
+                out.push((c, if c.is_some() { bytes.into() } else { Box::default() }));
+            }
+        }
+        out
+    }
+
+    /// Lowers with the codes of the characters of literals taken from `origin`, where the literal is
+    /// written, instead of from the node which uses it (a constant, the VALUE of an item): see
+    /// [`Lowerer::bytes_with_codes`].
+    pub(crate) fn with_codes_of<T>(&self, origin: &Rc<Tree>, lower: impl FnOnce() -> T) -> T {
+        let before = self.codes_of.replace(Some(origin.clone()));
+        let out = lower();
+        self.codes_of.replace(before);
+        out
     }
 
     /// The name which a literal gives, of an entry point, EXTERNAL data, a method, the file of a

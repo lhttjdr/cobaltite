@@ -604,7 +604,8 @@ impl<'l> Reader<'l, '_> {
                 if let Some(Target { program, definition: Definition::Constant(i) }) = self.l.resolved(node)? {
                     let Some((_, there)) = self.l.around(program) else { return self.fails() };
                     self.at += 1;
-                    return self.l.literal_text(&there.program.constants[i].value, node).map(Value::Operand);
+                    let constant = &there.program.constants[i];
+                    return self.l.with_codes_of(&constant.node, || self.l.literal_text(&constant.value, node)).map(Value::Operand);
                 }
                 self.place().map(|p| Value::Operand(Operand::Item(p)))
             }
