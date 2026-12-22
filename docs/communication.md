@@ -150,6 +150,7 @@ The standard leaves much to the implementor, and that manual does not tell every
 | A queue or terminal is disabled | messages to it wait outside, and arrive when it is enabled. That is the time which the program gets. What is in a queue already can still be received |
 | A destination is disabled | `STATUS KEY` 10, and the messages wait until it is enabled |
 | Limits | 9999 characters for one `RECEIVE` or `SEND`, 1 MiB and 100000 segments for a message, and `capacity`; then the `STATUS KEY` is 65 |
+| Names in the area of a `CD` | the characters of the items in the encoding of the source, as `--encoding` gives it: they are items of 12 character positions (atcomm of Server Express 4.0 SP2). Bytes which are no character of it end the program with an error, as does a name put there (`--started-by`, `--started-by-terminal`) which does not fit in 12 bytes of it ([input.md](input.md#the-encoding-of-the-source)) |
 | `ADVANCING` | 0 to 9999 lines; another number ends the program with an error |
 | `USE FOR DEBUGGING ON` a `CD` | the section is performed after each statement with the `CD`, but not after a `RECEIVE` which goes on with `NO DATA`. `DEBUG-CONTENTS` is the area of the `CD` after the statement (DB205A expects that) |
 

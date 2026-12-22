@@ -152,6 +152,7 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 | 队列或终端已禁用 | 发往它的消息在外面等待，在它被启用时到达。这就是程序得到的时间。已在队列中的消息仍可被接收 |
 | 目的地已禁用 | `STATUS KEY` 10，消息等待到它被启用 |
 | 限制 | 一次 `RECEIVE` 或 `SEND` 9999 个字符，一条消息 1 MiB 和 100000 个段，以及 `capacity`；超过时 `STATUS KEY` 为 65 |
+| `CD` 区域中的名字 | 项中的字符，按 `--encoding` 给出的源程序编码读取：它们是 12 个字符位置的项（Server Express 4.0 SP2 的 atcomm）。不是该编码字符的字节以错误结束程序；放入其中的名字（`--started-by`、`--started-by-terminal`）在该编码下 12 个字节容纳不下时也一样（[input.md](input.md#源程序的编码)） |
 | `ADVANCING` | 0 到 9999 行；其他数字以错误结束程序 |
 | 对 `CD` 的 `USE FOR DEBUGGING ON` | 在每条带该 `CD` 的语句之后执行该节，但带 `NO DATA` 继续的 `RECEIVE` 之后不执行。`DEBUG-CONTENTS` 是语句之后 `CD` 的区域（DB205A 期望如此） |
 

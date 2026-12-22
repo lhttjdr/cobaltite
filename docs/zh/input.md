@@ -170,7 +170,8 @@ WS-RATE = 1.0825
 - 分隔符、`$`、运行时配置中的引号和转义字符（`filename_quote_char`、`filename_escape_char`）以及忽略大小写的字母，只在该编码的字符开头处识别：Shift_JIS 字符的第二个字节，例如 表 的 X'5C' 或 タ 的 X'5E'，都不算。
 - 在语句执行任何操作之前拒绝：含有不是该编码字符的字节的名字，例如 Shift_JIS 中的 `CALL X"81FD"`：`not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。消息中会指出数据项（`the name of the program in N`），以及环境变量和文件。
 - 编译后的程序（`cobaltite compile`）以同样方式读取，并以同样的消息拒绝同样的名字：源文件的编码写入程序中。测试用例为 `apps/cobaltite-cli/tests/compile` 中的 `names-shift-jis-mf`（以字面量和数据项对日文 PROGRAM-ID 和 ENTRY 的 CALL 与 CANCEL，ASSIGN 中的文件）和 `names-shift-jis-oo-mf`（日文 METHOD-ID 的 INVOKE，类的文件）。
-- 尚未支持：CD 区域中队列和终端的名字（通信模块仍按 UTF-8 传递）；`cobaltite java`。
+- [通信模块](communication.md)中 CD 区域里的名字（SYMBOLIC QUEUE、SUB-QUEUE-1 到 3、SOURCE、TERMINAL、DESTINATION）也按该编码读取，因为它们是 12 个字符位置的项（Server Express 4.0 SP2 的 atcomm）。不是该编码字符的字节在语句询问消息控制系统之前即被拒绝：`not supported: the SYMBOLIC QUEUE of INQ: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。放入其中的名字（`--started-by`、`--started-by-terminal` 以及收到的消息的名字）按该编码写入；在该编码下 12 个字节容纳不下的名字，或含有该编码没有的字符的名字，会被拒绝，而不是截断。编译后的程序相同（测试用例 `mcs-names-shift-jis` 和 `mcs-names-euc-jp`）；测试文件 `crates/cobaltite-interp/tests/communication_names_in_source_encoding.rs`。
+- 尚未支持：`cobaltite java`。
 - 测试文件 `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS 和 EUC-JP）。
 
 <a id="copybook-encodings"></a>
