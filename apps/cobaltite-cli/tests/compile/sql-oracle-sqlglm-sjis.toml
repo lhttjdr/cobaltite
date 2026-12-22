@@ -1,0 +1,4 @@
+format = 1
+# A and 40 times U+3042: 81 bytes of JA16SJIS.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }
+other-sql = { sqlcode = -1, message = "Aああああああああああああああああああああああああああああああああああああああああ" }
