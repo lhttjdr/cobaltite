@@ -232,3 +232,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 21:46 T0224 used 15 (box left up: batch 202, T0217 in use)
 - 2026-12-22 21:47 T0217 used 7 (box left up for batch 202)
 - 2026-12-22 21:53 merge-202 (batch 202: T0217, T0224) used 20 (green, main 9b151333f pushed); target dirs deleted; down (In use empty, no cargo)
+- 2026-12-22 21:56 pm: box of batch 202 (i-0a3c2c5017b2cad6c, launched 12:37Z) verified terminated by 12:54Z. Round about 0.3 h, about $0.65 with tax.

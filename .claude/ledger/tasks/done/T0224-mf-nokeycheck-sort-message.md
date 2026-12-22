@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.3
 actual_min: 42
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0224-mf-nokeycheck-sort
 branch: t0224-mf-nokeycheck-sort
 depends: [T0216]
@@ -71,3 +71,4 @@ Docs: docs/compatibility.md 3527, docs/zh and docs/ja 2586 (that sentence only).
 - 2026-12-22 21:07 pm: pre-review CHANGES (test data cannot give 39: BBY→BBX); sent back.
 - 2026-12-22 21:08 pm: test data fixed (BBX), MERGE case added; pre-review fix verified by grep; blocked on the next box round.
 - 2026-12-22 21:46 pm: 09da3705c verified; ready-to-merge (batch 202). Test-round edits were test text only (column 72, KEYCHECK status 39 text).
+- 2026-12-22 21:55 pm: merged in batch 202, main 9b151333f pushed.

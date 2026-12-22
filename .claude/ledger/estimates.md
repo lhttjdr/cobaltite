@@ -131,6 +131,8 @@ One row per finished or dropped task, appended by the PM.
 - 2026-12-22 T0223 (S, est 0.4 h, actual 0.1 h, f 0.25): same fix as T0133, by its author.
 - 2026-12-22 T0152 (S, est 0.4 h, actual 0.5 h, f 1.25): pre-review found a real bug (undefined marks) and 3 test gaps.
 - 2026-12-22 T0209 research (est 0.5, actual 0.2, f 0.4); T0220 research (est 0.5, actual 0.18, f 0.37); T0225 research (est 0.3, actual 0.3, f 1.0: third-party search, NIST VPL found).
+- 2026-12-22 T0217 (M, est 1.3 h, actual 0.63 h, f 0.49): scope split (first group only), one pre-review round.
+- 2026-12-22 T0224 (S, est 0.3 h, actual 0.7 h, f 2.33): grew to native + compile fixture; pre-review caught test data that could not produce status 39.
 
 ## Retrospectives
 
@@ -251,3 +253,5 @@ Batch 200 (7 tasks; T0211 pulled after a re-review bug, committed later for the 
 - 2026-12-22 retro (batch 201 red): T0211 changed arithmetic for IBM but its EC2 list had only IBM NIST samples; the full IBM run in the batch found 35 failures. Rule: a task that changes a dialect rule shared by NIST programs runs that dialect's NIST in full (COBALTITE_GOLDEN=full) in its own test round. Also: merge-tester took the box down when red; brief should say "keep the box up if red and a fix is expected within the round".
 
 Batch 201 (8 tasks + 3 research) red on the first full run (IBM NIST, 35 subtests: T0211 set IBM NOT ON SIZE ERROR alone to truncate from the literal LR p.296), green on the second after research T0225 (NISTIR 5510: COBOL/370 certified against CCVS85 4.2, so keep): 181 binaries, 2629 passed, golden full, NIST unchanged (IBM 380 Java / 392 compiled). Box: two rounds, 0.62 h + 0.3 h, about $2.1 with tax. Median |factor-1| of the 8 implementation tasks: 0.59 (200: 0.27), worse: tasks with several review rounds ran 1.4-2.2x, protocol fixes by a warm author ran 0.25x; median factor 1.0. Changes: implementation factor 0.73 -> 0.8; a task that changes a dialect rule exercised by NIST runs that dialect's NIST in full in its own round; merge-tester keeps the box up when red and one small fix is expected; research agents edit a task worktree, never the main checkout (T0225 had to be moved by hand); old backlog items are checked against tasks/done Results before dispatch (T0135 was already done).
+
+Batch 202 (T0217, T0224) green on the first full run: 2635 passed, golden full, NIST unchanged; box about 0.35 h, about $0.75 with tax. Pre-reviews caught one impossible test (T0224) and two over-cautious refusals (T0217 RWHARDPAGE) before any EC2 minute. Small follow-ups that grow across back ends (T0224: interp then native then fixture) run 2x+; change: briefs for a refusal name every back end that shares the path (interp, native, Java) up front.

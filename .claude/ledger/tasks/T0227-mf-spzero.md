@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.3
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: [T0217]
@@ -30,3 +30,4 @@ Left over from T0217. The page does not list the operations it covers and it can
 ## Result
 
 ## Notes for others
+- 2026-12-22 21:55 pm: dispatched (box down).

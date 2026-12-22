@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.3
 actual_min: 38
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0217-mf-directives-b3
 branch: t0217-mf-directives-b3-late-initial
 depends: [T0205, T0216]
@@ -57,3 +57,4 @@ Then commit (trailer Claude Opus 5.5).
 - 2026-12-22 21:37 pm: pre-review fixes done (初期 wording, both RWHARDPAGE refusals dropped with evidence); blocked on the box round. Follow-ups T0226-T0228 created.
 - 2026-12-22 21:48 pm: 6449447c0 verified; delta review (RWHARDPAGE rework) in parallel with the batch 202 merge.
 - 2026-12-22 21:49 pm: delta review PASS; ready-to-merge. Gap noted: no Java/LLVM test of RWHARDPAGE output (same IR PrintPage); add with T0228.
+- 2026-12-22 21:55 pm: merged in batch 202, main 9b151333f pushed.
