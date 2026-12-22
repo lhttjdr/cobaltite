@@ -2208,3 +2208,18 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
   - Pro\*COBOL Developer's Guide 26ai（G44201-03）、F.1：COBSQL では「The MAKEYSYN directive is provided automatically」。F.1.2：「MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)」、そのため `MAKESYN "COMP-5" = "COMP"`。
 - **どれにも書かれていないこと：** 変換が Linkage、File、Local-Storage Section と Pro\*COBOL が開かないコピーファイルに及ぶか。COBSQL と Pro\*COBOL のどちらが変換するか。指定がないとき COBSQL がどの COMP5 の値を渡すか。Server Express 4.0 SP2 のページの二つの既定値のどちらが正しいか。COMP-5、COMP-X やほかの用途を変換するページはない。
 - **探して見つからなかったもの：** `reference/micro-focus/` 全体（Enterprise Developer 2.1 から 12.0、Net Express 3.0 から 5.1、Object COBOL 4.1、Server Express 2.0）で `comp5=yes`：上のページとその写しだけ。`reference/` に Server Express 4.0 SP2 のページがあるので、amc.rocketsoftware.co.jp のミラーは不要だった。
+
+<a id="mf-dollar-column"></a>
+
+## Micro Focus：指令行の `$` の桁
+
+**2026-12-22 に調査（台帳 T0182）。** 見つかった Micro Focus のページはすべて、`$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の `$` を固定形式（と可変形式）では 7 桁目、自由形式では 1 桁目に置いています。それ以外の位置の `$` をコンパイラがどう扱うかを述べたページはありません。Cobaltite は MF ではこの行を拒否し、GC では固定形式と可変形式で cobc 3.2 と同じく読みます。自由形式で字下げした行は、これまでどおり指令ではありません。Koopa のテスト（自由形式の `Directives.stage` の `-[ $display ...]`）や `EXEC SQL` ブロック内の PL/SQL の `$` 行と同じ扱いで、ブロックの外ではどの方言でも拒否されます。結論は [input.md](input.md#micro-focus-の指令)。
+
+- `$SET`：「the $ character must be in column 7」（HHBUCHCOMP08、日本語版 Visual COBOL 8.0、11.0、Enterprise Developer 2.3）。固定形式では「place the $SET statement in column 7 on the first line of the program」（COBSQL、Visual COBOL 12.0 の vpw1742952351254）。
+- 条件付きコンパイル：「a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source」（Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 11.0 の dWJcfTu5q8~Ds0KaT3rEyw、Visual COBOL 12.0 の AKAY0qIL~GWOgN13Eu~kiQ、Net Express 5.1 WP1 と Server Express 5.1 WP2 の `lhcomp0j`、Net Express 3.0 と Object COBOL 4.1 の `lrcomp`。後者は IF、ELSE、END のみ）。
+- 自由形式：1 桁目が標識領域で、`$` は「special line (for example, directive, conditional compilation)」を表します（Free Format、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。字下げした `$` はどの一覧にもありません。
+- 可変形式：領域は固定形式と同じです（Visual COBOL 12.0 の OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 記述なし：Object COBOL 4.1 の `cyadir`（`$SET` の指令は「must not exceed column 72」とあるだけで `$` には触れない）。SOURCETABSTOP（HRCDRHCDIRCE）はタブを展開するだけなので、既定値 8 では `$` の前のタブで 9 桁目になります。
+- GnuCOBOL、cobc 3.2 を `-std=default` と `-std=mf` で実測：`$` が 8 桁目や 12 桁目、タブの後、自由形式で字下げした `$SET`、`$IF`/`$ELSE`/`$END`、`$DISPLAY` はすべて受理され実行されます（12 桁目の `$SET CONSTANT` で `$IF ... DEFINED` が成立し、`$DISPLAY` は文字列を出力）。行の中でほかの文字の後にある `$DISPLAY` は「invalid symbol '$'」です。
+- `EXEC SQL` ブロックの中では、プリコンパイラが何であれ、字下げした `$` 行は拒否しません。Micro Focus では、自由形式で 1 桁目が `*`、`/`、`D`、`$` 以外の行は「normal source line」（qEqyn_rdUHZxTI1S~ofKyA）なので、SQL プリプロセッサに渡る文のテキストです。cobc 3.2 は `EXEC SQL` をコンパイルしない（構文エラー、実測。その中の PL/SQL の `$IF` も「invalid IF directive」とする）ので、GnuCOBOL ではプリコンパイラが先にブロックを処理します。このブロックの外で GC の字下げした指令を読むことは未解決です（todo.md）。
+- 途中で見つけたもの：1 から 6 桁目に一連番号がある `$IF` が分岐を開かず、両方の分岐がコンパイルされていました。また、指令の前でタブ位置まで埋めたタブにより、行末がもう一度プログラムテキストとして読まれていました。どちらも修正済みで、テストは `mf_dollar_column` です。

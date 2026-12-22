@@ -83,6 +83,11 @@ pub struct CompilerDirectives {
     precompiler_lines: Option<PrecompilerLines>,
     /// See [`CompilerDirectives::with_precompiler_members`].
     precompiler_members: Option<PrecompilerMembers>,
+    /// Where the lines are, as for the blocks of `EXEC SQL` (or ORACLE, TOOLS, IAF), whatever the precompiler:
+    /// see [`CompilerDirectives::indented_directives`].
+    blocks: Exec,
+    /// See [`CompilerDirectives::indented_directives`].
+    indented: Vec<String>,
 }
 
 /// The members which a precompiler copies into its input itself, as Pro*COBOL each one of EXEC SQL
@@ -175,6 +180,8 @@ impl CompilerDirectives {
             precompiled: None,
             precompiler_lines: None,
             precompiler_members: None,
+            blocks: Exec::default(),
+            indented: Vec::new(),
         }
     }
 
@@ -215,6 +222,52 @@ impl CompilerDirectives {
     /// same line is not refused twice for the same reason ([`crate::sources::ProgramArea::problems_but`]).
     pub fn precompiler_refused_lines(&self) -> &[RefusedLine] {
         self.precompiler_lines.as_ref().map_or(&[], |l| &l.refused)
+    }
+
+    /// Lines of free format which are indented and start with `$SET`, `$IF`, `$ELSE`, `$ELSE-IF`, `$ELIF`, `$END`,
+    /// `$DISPLAY`, `$REGION` or `$END-REGION` (the word ends where its letters do: `$END.`, `$SET"x"`), as
+    /// `file: line n: ...`. They are no directives here, as the `$` of one is in column 1, the indicator area of
+    /// free format (Micro Focus: Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional
+    /// Compilation, HRLHLHCOMP0J), and Koopa's tests have them so. But such a line is not left out without a
+    /// word: no page of Micro Focus tells what its compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a
+    /// directive (measured), so a program with one is not executed.
+    ///
+    /// Not in a block of `EXEC SQL` (or ORACLE, TOOLS, IAF), whatever the precompiler: there the line is text of
+    /// the block for every dialect. For Micro Focus a line of free format with any character but `*`, `/`, `D` or
+    /// `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so inside the block it is text of the
+    /// statement which the SQL preprocessor gets (as a `$IF` of PL/SQL); cobc 3.2 does not compile `EXEC SQL` at
+    /// all (a syntax error, measured), so a precompiler of GnuCOBOL takes the block, lines and all, before it does.
+    pub fn indented_directives(&self) -> &[String] {
+        &self.indented
+    }
+
+    /// Takes note of a line of [`CompilerDirectives::indented_directives`].
+    fn check_indented(&mut self, line: &[Data]) {
+        if self.format != SourceFormat::FREE {
+            return;
+        }
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        let text: String = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).map(|t| t.text()).collect();
+        let rest = text.trim_start();
+        if rest.len() == text.len() {
+            return;
+        }
+        let Some(after) = rest.strip_prefix('$') else { return };
+        let word: String = after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+        let known = ["SET", "IF", "ELSE", "ELSE-IF", "ELIF", "END", "DISPLAY", "REGION", "END-REGION"];
+        // The word ends where its letters do, as in `$END.` or `$SET"x"`.
+        if !known.iter().any(|k| word.eq_ignore_ascii_case(k)) {
+            return;
+        }
+        let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        self.indented.push(format!(
+            "{resource}line {}: not supported: a line of ${} indented in free format: it is no directive here, as the $ \
+             of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; \
+             Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the \
+             compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (evidence.md, mf-dollar-column)",
+            first.start().linenumber,
+            word.to_ascii_uppercase()
+        ));
     }
 
     fn check_precompiler_line(&mut self, line: &[Data]) {
@@ -406,6 +459,12 @@ impl CompilerDirectives {
         let directive = directive.filter(|_| !card || self.cards);
         self.cards = cards_after(&line, card && self.cards, self.cards);
         let was_active = self.conditions.is_active();
+        if directive.is_none() {
+            if was_active && !self.blocks.inside {
+                self.check_indented(&line);
+            }
+            self.blocks = exec_after(&line, self.format, self.blocks);
+        }
         let splits = directive.as_ref().is_some_and(|d| self.conditions.saw(&d.tree));
 
         match directive {
@@ -453,7 +512,9 @@ impl CompilerDirectives {
                 self.source.unshift(d);
                 continue;
             }
-            let cut = (end - t.start().position_in_file + 1).max(0) as usize;
+            // By the place of each character, not by their count: a tab padded with spaces to its stop
+            // (SOURCETABSTOP of Micro Focus) is several characters in one place of the file.
+            let cut = (0..t.len()).take_while(|&i| tokens::subtoken(t, i, i + 1).start().position_in_file <= end).count();
             let (head, tail) = tokens::split(t, cut);
             if let Some(tail) = tail {
                 self.source.unshift(Data::Token(tail));

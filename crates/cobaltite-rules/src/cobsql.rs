@@ -183,11 +183,15 @@ pub enum Layout {
     Free,
 }
 
-/// The column of the `$` of a line of directives which is taken at the start of a source: "the $ character must be
-/// in column 7" ($SET statements in source code, HHBUCHCOMP08 of Visual COBOL 11.0), in fixed and variable format.
-/// The page names no other format; in free format, where there is no column 7, only column 1 is taken here. The
-/// reader also takes a `$` further right; such a line is not at the start for COBSQL (see the semantics, which use
-/// this too).
+/// The column of the `$` of a line of directives of Micro Focus: "the $ character must be in column 7" ($SET
+/// statements in source code, HHBUCHCOMP08 of Visual COBOL 11.0) in fixed and variable format, whose areas are those
+/// of fixed format (Variable Format, OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0); column 1, the indicator area, in
+/// free format, where `$` marks a "special line (for example, directive, conditional compilation)" (Free Format,
+/// qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). Conditional compilation says the same of `$IF`, `$ELSE`, `$END` and
+/// `$DISPLAY`: "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source"
+/// (HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0). The look before
+/// parsing, the semantics and the reader all take it from here: the reader refuses a directive of Micro Focus with
+/// its `$` elsewhere (`ProgramArea::with_dollar_column`, evidence.md, mf-dollar-column).
 pub fn dollar_column(layout: Layout) -> usize {
     match layout {
         Layout::Fixed | Layout::Variable => 7,

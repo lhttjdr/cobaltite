@@ -1706,3 +1706,13 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 2. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの。マニュアルはこれらを UNIX のみのものとしていているので、UNIX でだけ読みます。
 3. `cobaltite.toml` の指令とコマンドラインの指令。
 4. ソースの中の `$SET`。
+
+**`$` の位置。** Micro Focus の `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行は、固定形式と可変形式では `$` を 7 桁目に、自由形式では 1 桁目に置きます。方言 `mf` では、`$` がそれ以外の位置にあるこの種の行は拒否されます。それを含むプログラムは実行されず、解析では警告が出ます。詳細は [evidence.md](evidence.md#mf-dollar-column)。
+
+- 7 桁目：「the $ character must be in column 7」（Visual COBOL 11.0 の HHBUCHCOMP08）、「a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source」（Conditional Compilation、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 11.0 の dWJcfTu5q8~Ds0KaT3rEyw）。可変形式の領域は固定形式と同じです（Visual COBOL 12.0 の OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 自由形式では 1 桁目、つまり標識領域で、`$` は「special line (for example, directive, conditional compilation)」を表します（Free Format、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。
+- 拒否：8 桁目以降の `$`（タブの後も含む。`SOURCETABSTOP"8"` では 9 桁目）、自由形式で字下げした `$`。ソースでもコピーブックでも同じです。このような行をコンパイラがどう扱うかを述べたページはありません。
+- 受理：7 桁目の `$` の前、1 から 6 桁目の一連番号。
+- GnuCOBOL（`gc`）は cobc 3.2 と同じく（実測）、固定形式と可変形式ではより右の `$` も受け付けます。方言を指定しない場合も同様に読みます。
+- 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
+- 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。

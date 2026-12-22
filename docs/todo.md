@@ -250,8 +250,6 @@ page:
 - "Constants in a Value clause" of usv1742952511467: search the other COBSQL pages, the Oracle guides and the Server
   Express pages for what it means; until then level-78 definitions and their names in VALUE clauses are refused
   outside copybooks ([evidence.md](evidence.md#mf-cobsql)).
-- In free format an indented `$SET` gives no node and is left out without a word, by the parser and by the look
-  before parsing alike ("the $ character must be in column 7", HHBUCHCOMP08, names no free format): refuse it.
 
 ## Versions of dialects
 
@@ -307,6 +305,13 @@ Open:
    `READ` and of `WAIT` in any order (pp. 6-300, 6-382); and `$` in place of `FUNCTION` (ECN-4489 of 10.2),
    which has no diagram. Two sentences pass only as a word is taken for a data name: `SET H1 TO HANDLE OF
    PB1` and `SUBTRACT TABLE E1 FROM E2`; check them when the rules are there.
+
+## Directive lines of GnuCOBOL
+
+- In free format an indented `$SET`, `$IF`, `$ELSE`, `$END`, `$DISPLAY` (and the other words) is refused outside
+  blocks of `EXEC SQL`, although cobc 3.2 runs it as a directive (measured, `-std=default` and `mf`; evidence.md,
+  mf-dollar-column). Reading it needs the directive parser to take indented lines only outside those blocks, where a
+  `$` line of PL/SQL may stand (Koopa's free `Directives.stage` keeps them no directives). Test `mf_dollar_column`.
 
 ## Record layouts of GnuCOBOL
 

@@ -2207,3 +2207,18 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
   - Pro\*COBOL Developer's Guide 26ai（G44201-03），F.1：用 COBSQL 时 “The MAKEYSYN directive is provided automatically”；F.1.2：“MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)”，因此用 `MAKESYN "COMP-5" = "COMP"`。
 - **都没有说的：** 转换是否涉及 Linkage、File、Local-Storage Section 以及 Pro\*COBOL 不打开的副本文件；由 COBSQL 还是 Pro\*COBOL 转换；未给出时 COBSQL 传哪个 COMP5 值；Server Express 4.0 SP2 页面上两个默认值哪个成立。没有页面转换 COMP-5、COMP-X 或其他用法。
 - **查找无结果：** 在整个 `reference/micro-focus/`（Enterprise Developer 2.1 至 12.0、Net Express 3.0 至 5.1、Object COBOL 4.1、Server Express 2.0）中查 `comp5=yes`：只有上述页面及其副本。`reference/` 已有 Server Express 4.0 SP2 的页面，所以不需要 amc.rocketsoftware.co.jp 镜像。
+
+<a id="mf-dollar-column"></a>
+
+## Micro Focus：指令行中 `$` 的列
+
+**2026-12-22 查找（台账 T0182）。** 找到的所有 Micro Focus 页面都把 `$SET`、`$IF`、`$ELSE`、`$END` 和 `$DISPLAY` 的 `$` 放在固定格式（以及可变格式）的第 7 列、自由格式的第 1 列；没有页面说明编译器如何处理其他位置的 `$`。Cobaltite 对 MF 拒绝这样的行；对 GC 则在固定格式和可变格式中与 cobc 3.2 一样读取。自由格式中缩进的行仍不是指令，这与 Koopa 的测试（其自由格式 `Directives.stage` 中的 `-[ $display ...]`）以及 `EXEC SQL` 块中 PL/SQL 的 `$` 行一致；在这类块之外，所有方言都拒绝它。结论见 [input.md](input.md#micro-focus-的指令)。
+
+- `$SET`：“the $ character must be in column 7”（HHBUCHCOMP08，日文版 Visual COBOL 8.0、11.0 和 Enterprise Developer 2.3）；固定格式下“place the $SET statement in column 7 on the first line of the program”（COBSQL，Visual COBOL 12.0 的 vpw1742952351254）。
+- 条件编译：“a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source”（Enterprise Developer 2.1 的 HRLHLHCOMP0J；Visual COBOL 11.0 的 dWJcfTu5q8~Ds0KaT3rEyw；Visual COBOL 12.0 的 AKAY0qIL~GWOgN13Eu~kiQ；Net Express 5.1 WP1 和 Server Express 5.1 WP2 的 `lhcomp0j`；Net Express 3.0 和 Object COBOL 4.1 的 `lrcomp`，后者只有 IF、ELSE 和 END）。
+- 自由格式：第 1 列是指示区，`$` 在那里表示“special line (for example, directive, conditional compilation)”（Free Format，Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。缩进的 `$` 不在任何列表中。
+- 可变格式：各区与固定格式相同（Visual COBOL 12.0 的 OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 未提及：Object COBOL 4.1 的 `cyadir`（`$SET` 中的指令“must not exceed column 72”，对 `$` 只字未提）；SOURCETABSTOP（HRCDRHCDIRCE）只展开制表符，因此默认值 8 时，`$` 之前的制表符使它落在第 9 列。
+- GnuCOBOL，cobc 3.2 用 `-std=default` 和 `-std=mf` 实测：`$` 在第 8 列或第 12 列、在制表符之后、在自由格式中缩进的 `$SET`、`$IF`/`$ELSE`/`$END` 和 `$DISPLAY` 都被接受并执行（第 12 列的 `$SET CONSTANT` 使 `$IF ... DEFINED` 成立；`$DISPLAY` 输出了其文本）；同一行其他文本之后的 `$DISPLAY` 报“invalid symbol '$'”。
+- 在 `EXEC SQL` 块内，无论用哪个预编译器，缩进的 `$` 行都不拒绝：对 Micro Focus，自由格式中第 1 列不是 `*`、`/`、`D` 或 `$` 的行是“normal source line”（qEqyn_rdUHZxTI1S~ofKyA），因此它是交给 SQL 预处理器的语句文本；cobc 3.2 不编译 `EXEC SQL`（语法错误，实测；它还把其中 PL/SQL 的 `$IF` 报为“invalid IF directive”），因此 GnuCOBOL 的预编译器先处理该块。在这类块之外读入 GC 缩进的指令仍未解决（todo.md）。
+- 顺带发现：第 1 到 6 列有序号的 `$IF` 没有开启分支，两个分支都被编译；指令前填充到制表位的制表符使行尾又被当作程序正文读取。两者均已修正，测试为 `mf_dollar_column`。

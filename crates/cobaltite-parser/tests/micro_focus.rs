@@ -568,3 +568,128 @@ fn nul_and_1a_at_the_end_of_a_file() {
     std::fs::remove_file(&path).unwrap();
     assert_eq!(complaints(&r), Vec::<String>::new());
 }
+
+/// The `$` of a line of directives of Micro Focus: in column 7 in fixed and variable format ("the $ character must be
+/// in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in
+/// free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, AKAY0qIL~GWOgN13Eu~kiQ of
+/// Visual COBOL 12.0 and dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0; variable format has the areas of fixed format,
+/// OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0), in column 1, the indicator area, in free format (Free Format,
+/// qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). Elsewhere, also after a tab or in a copybook, the line is refused, as
+/// no page tells what the compiler does with it: a program with it is not executed, and an analysis warns of it. The
+/// sequence area may hold text before a `$` in column 7, and a `$IF` after such text holds (both branches were
+/// compiled before). A tab before the `$` leaves the rest of the line to the directive (its text was read again as
+/// program text before).
+///
+/// cobc 3.2 of GnuCOBOL takes the `$` further right in fixed and variable format and does what the line says (measured
+/// with -std=default and mf): the dialect GC reads it so. An indented line of free format is no directive here, as in
+/// Koopa's tests, where a `$` line of PL/SQL in a block of EXEC SQL may stand; outside such a block it is refused for
+/// every dialect (cobc takes it as a directive), never left out without a word.
+#[test]
+fn mf_dollar_column() {
+    const WHERE: &str = "a line of directives with its $ in column";
+    const INDENTED: &str = "indented in free format";
+    // `d` before each line of directives: a $SET, the $IF of a name which is not defined, so that only DISPLAY "B" is
+    // compiled, and a $DISPLAY.
+    let fixed = |d: &str| {
+        format!(
+            "{d}$SET NOTRUNC\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{d}$IF X DEFINED\n\
+             \x20          DISPLAY \"A\".\n{d}$ELSE\n           DISPLAY \"B\".\n{d}$END\n{d}$DISPLAY hello\n           STOP RUN.\n"
+        )
+    };
+    let free = |d: &str| {
+        format!(
+            "{d}$SET NOTRUNC\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n{d}$IF X DEFINED\n    DISPLAY \"A\".\n\
+             {d}$ELSE\n    DISPLAY \"B\".\n{d}$END\n{d}$DISPLAY hello\n    STOP RUN.\n"
+        )
+    };
+    let refused = |r: &ParseResults| {
+        r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).filter(|m| m.contains(WHERE) || m.contains(INDENTED)).collect::<Vec<_>>()
+    };
+    let cases = [
+        (fixed("      "), SourceFormat::FIXED, None),
+        (fixed("000100"), SourceFormat::FIXED, None),
+        (fixed("      ").replace("\n      $IF", "\n001234$IF"), SourceFormat::FIXED, None),
+        (fixed("       "), SourceFormat::FIXED, Some("column 8, in the format FIXED")),
+        (fixed("           "), SourceFormat::FIXED, Some("column 12, in the format FIXED")),
+        // A tab reaches column 9 with SOURCETABSTOP"8", the default (HRCDRHCDIRCE).
+        (fixed("\t"), SourceFormat::FIXED, Some("column 9, in the format FIXED")),
+        (fixed("      "), SourceFormat::VARIABLE, None),
+        (fixed("       "), SourceFormat::VARIABLE, Some("column 8, in the format VARIABLE")),
+        (free(""), SourceFormat::FREE, None),
+        (free("  "), SourceFormat::FREE, Some(INDENTED)),
+        (free("\t"), SourceFormat::FREE, Some(INDENTED)),
+    ];
+    for (source, format, expected) in &cases {
+        let r = parse(source, config("MF", *format));
+        let run = parse(source, ParserConfig { executing: true, ..config("MF", *format) });
+        match expected {
+            None => {
+                assert_eq!(complaints(&r), Vec::<String>::new(), "{source}");
+                assert!(run.valid && refused(&run).is_empty(), "{source}{:?}", run.errors);
+                assert_eq!(count(r.tree.as_ref().unwrap(), "displayStatement"), 1, "{source}");
+            }
+            Some(what) => {
+                let found = refused(&r);
+                // An indented line is program text then, which the parse may not take.
+                assert!((r.valid || *what == INDENTED) && found.len() == 5 && found.iter().all(|m| m.contains(what) && m.contains("qEqyn_rdUHZxTI1S~ofKyA")), "{source}{found:?}");
+                assert!(r.warnings.iter().any(|m| m.to_string().contains(what)), "an analysis warns: {source}");
+                assert!(!run.valid && refused(&run).len() == 5, "{source}{:?}", run.errors);
+            }
+        }
+    }
+    // GnuCOBOL: the same lines of fixed and variable format are read as directives, none refused, and the $IF holds;
+    // the indented ones of free format are refused as for MF.
+    for (source, format, expected) in &cases {
+        let r = parse(source, ParserConfig { executing: true, ..config("GC", *format) });
+        if *expected == Some(INDENTED) {
+            assert!(!r.valid && refused(&r).len() == 5, "{source}{:?}", r.errors);
+            continue;
+        }
+        assert!(r.valid && refused(&r).is_empty(), "{source}{:?}", r.errors);
+        assert_eq!(count(r.tree.as_ref().unwrap(), "displayStatement"), 1, "{source}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "set"), 1, "{source}");
+    }
+    // A `$` line of PL/SQL, indented in a block of EXEC SQL, is part of the block (Pro*COBOL Programmer's Guide, the
+    // conditional compilation of PL/SQL), and no indented directive.
+    let block = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    EXEC SQL EXECUTE\n      BEGIN\n        $IF X $THEN NULL;\n        $END\n      END;\n    END-EXEC.\n    STOP RUN.\n";
+    // Without Pro*COBOL too, and for GnuCOBOL: for Micro Focus an indented line is a "normal source line"
+    // (qEqyn_rdUHZxTI1S~ofKyA), text of the statement; cobc 3.2 compiles no EXEC SQL, which a precompiler takes first.
+    for dialect in ["MF", "GC"] {
+        let r = parse(block, config(dialect, SourceFormat::FREE));
+        assert!(refused(&r).is_empty(), "{dialect}: {:?}", r.warnings);
+    }
+    // Each word which a directive line may start with, indented: refused once, also with no blank after the word.
+    for (line, word) in [
+        ("$ELSE-IF X DEFINED", "$ELSE-IF"),
+        ("$ELIF X DEFINED", "$ELIF"),
+        ("$REGION A", "$REGION"),
+        ("$END-REGION", "$END-REGION"),
+        ("$END.", "$END"),
+        ("$SET\"NOTRUNC\"", "$SET"),
+        ("$display hello", "$DISPLAY"),
+    ] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n   {line}\n    STOP RUN.\n");
+        let found = refused(&parse(&source, config("MF", SourceFormat::FREE)));
+        assert!(found.len() == 1 && found[0].contains(&format!("a line of {word} indented")), "{line}: {found:?}");
+    }
+    // Not a directive word: no such refusal.
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n   $ENDX\n    STOP RUN.\n";
+    assert!(refused(&parse(other, config("MF", SourceFormat::FREE))).is_empty());
+
+    // In a copybook, as in the source.
+    let in_book = |line: &str| {
+        let dir = std::env::temp_dir().join(format!("cobaltite-dollar-column-{}-{}", line.len(), std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("BOOK.CPY"), format!("{line}\n       01 A PIC X.\n")).unwrap();
+        let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY BOOK.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+        let base = config_on_windows("MF", SourceFormat::FIXED);
+        let r = parse(source, ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], executing: true, ..base });
+        let _ = std::fs::remove_dir_all(&dir);
+        r
+    };
+    let r = in_book("      $SET NOTRUNC");
+    assert!(r.valid && refused(&r).is_empty(), "{:?}", r.errors);
+    let r = in_book("       $SET NOTRUNC");
+    let found = refused(&r);
+    assert!(!r.valid && found.len() == 1 && found[0].contains("BOOK") && found[0].contains("column 8"), "{:?}", r.errors);
+}

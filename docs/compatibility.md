@@ -689,6 +689,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Continuation of a literal with multibyte characters | IBM ✔ refused, also a DBCS literal (SC28-3117-01, p. 48; of DBCS characters, SC27-8713-03, p. 58); MF ✔ continues a mixed literal (HRLHLHDBCS01S015, "This restriction has been removed") and refuses an N or G literal (HRLHLHDBCS01S012, HRLHLHDBCS01S013); GC continues all ([input.md](input.md#the-encoding-of-the-source)) |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
+| The `$` of a line of `$SET`, `$IF`, `$ELSE`, `$END`, `$DISPLAY` | MF ✔ column 7 in fixed and variable format, column 1 in free format; elsewhere refused, also after a tab or in a copybook (HHBUCHCOMP08 of Visual COBOL 11.0; HRLHLHCOMP0J of Enterprise Developer 2.1; qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). GC ◐: ✔ also further right in fixed and variable format (cobc 3.2, measured); an indented line of free format is refused, outside blocks of `EXEC SQL`, though cobc 3.2 runs it as a directive: reading it needs directive parsing which knows those blocks (todo.md). For MF and without a dialect such a line is refused too. See [input.md](input.md#directives-of-micro-focus) |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler ²³ |
 | Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive ²⁴ |
 | Lines with `$` in column 1 inside `EXEC SQL` ... `END-EXEC`, as `$IF` of PL/SQL, with Pro\*COBOL | ✔ part of the block, not directives of Micro Focus, as Pro\*COBOL takes the block before the compiler reads the program (Pro\*COBOL Programmer's Guide 10.2, p. 1-1). Outside the blocks, and with OpenESQL or no precompiler, they are directives as before; the pages of OpenESQL are silent on them inside a block (test `dollar_lines_in_blocks_of_pro_cobol`) |
@@ -3291,7 +3292,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 - A parameter is in quotes or in parentheses, which are the same, and in parentheses it cannot have spaces.
 - A `/` may come before the name of a directive, as in `/NOTRUNC`, which for other dialects is not understood.
-- The `$` of `$SET` is in column 7 in fixed and variable format; and a line of `$SET` cannot end with a period.
+- The `$` of `$SET` is in column 7 in fixed and variable format, and in column 1 in free format (elsewhere refused, see [input.md](input.md#directives-of-micro-focus)); and a line of `$SET` cannot end with a period.
 - `CONSTANT name` takes 0 or a positive integer in parentheses, or characters in quotes.
 - `DEFINE name` takes an integer with an optional sign, `TRUE` or `FALSE` in parentheses, or characters in quotes (GUID-57C303C9), and gives `>>DEFINE name AS PARAMETER` its value, from `$SET` or from the directives outside the source; `TRUE` and `FALSE` are then `B'1'` and `B'0'`.
 - A name in the parentheses of `CONSTANT` or `DEFINE` itself, no name, or a value without parentheses or quotes is refused.
