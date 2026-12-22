@@ -918,7 +918,8 @@ impl<'a> Lowerer<'a> {
 
     /// A special register.
     fn register(&mut self, name: &str) -> Place {
-        let number = crate::rules::return_code(&self.rules, self.program.settings.return_code_comp5);
+        let make = if name == "SORT-RETURN" { crate::rules::sort_return } else { crate::rules::return_code };
+        let number = make(&self.rules, self.program.settings.return_code_comp5);
         Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 
