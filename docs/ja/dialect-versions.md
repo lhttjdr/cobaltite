@@ -263,6 +263,24 @@ Net Express 4.0 までは、オブジェクト指向の語は指令 `MF-OO`（`M
 
 Server Express 4.0 SP1 からはレベルを持ちます：11 で、4.0 SP2 からは `OOSTACKPTR`、`SELF`、`SELFCLASS`、`SUPER` が 10 です。
 
+<a id="cobol-32-and-32j"></a>
+
+#### COBOL 3.2 と 3.2J
+
+Micro Focus COBOL 3.2 は 1994 年の UNIX 用コンパイラで、レベル 10 です。「3.2J」は、「V3.1J for UNIX」のように、マイクロフォーカス日本が日本語版に付けた名前の付け方に従っています。日本語版のマニュアルは見つかりませんでした。Cobaltite には `MF:3.2` というバージョンはなく、レベル 10 は Object COBOL 4.1 の表を使います（`MF:10`、`MF:OC4.1`）。
+
+- Solaris 2.3（SunOS 5.3）SPARC 版 Micro Focus COBOL V3.2.20 のリリースノート（`main.1`、typewritten.org）は 3.2 の印刷マニュアルを挙げています。その中に Language Reference（Issue 14、1994 年 4 月）、Language Reference - Additional Topics（Issue 2、1994 年 4 月）、COBOL System Reference（Issue 2、1994 年 4 月）があります。
+- HP が MPE/iX 5.0 用に再版した言語リファレンスには「Issue 14 April 1994」とあります（`language-reference-2.htm`）。したがってこれは 3.2 の言語リファレンスであり、その付録 D は 3.2 の予約語表（`MPE5.0`）です。
+- レベル 10 までで、`MPE5.0` と Object COBOL 4.1 の表には違いがあります。Object COBOL 4.1 には `MODIFIED`（7）と、`COMP-6`、`COMPUTATIONAL-6`、`TYPEDEF`（10）があります。`MPE5.0` は `INVOKED` を早期リリース（early release）の語としています。3.2 のノート（`changes.1`、「Compatibility issues in release V3.2」）は、新しい既定値 `MF(10)` で `TYPEDEF`、`REPEATED`、`OMITTED` を加えています。オブジェクト指向の語は `MFOO` のときだけ予約されます。
+- 3.2 で変わったその他の既定値（`changes.1`）：実行時チューナブル `lock_mode` が 0 から 2 になり、`COBNOFED` はサポートされなくなりました。
+- 日本語拡張は Additional Topics の第 6 章「Micro Focus Extensions for Double-Byte Character Support」です（`additional-topics-38.htm` から `-49.htm`）。指令 NCHAR または JAPANESE で有効になります。これは「incorporates every implementation of Japanese language support from earlier Micro Focus products」とされています。その規則は、Cobaltite が `NCHAR"2"` 用に実装している後の版のページ（HRLHLHEDBC01 とそれに続くページ）と一致しますが、例外が二つあります：
+  - クラス条件 `JAPANESE`（「true if all characters ... are valid single-byte Katakana or double-byte characters, or if the data item contains all spaces」、`additional-topics-49.htm`、Net Express 5.0 の `lhedbc0u.htm`）。文法はこれをレベル 19 からしか受け付けません。
+  - `INITIALIZE ... REPLACING NCHAR` または `JAPANESE`（`additional-topics-49.htm`、HRLHLHEDBC0W）。文法にありません。
+- コードセットはプラットフォームではなくインストールで決まります。`$COBDIR/cobver` の製品タイプ識別子は「Kanji-EUC」か「Kanji-SHIFTJIS」です（`main.1`、「Configuration」）。EUC では DBCS 空白は X"A1A1"、Shift JIS では X"8140" です（`additional-topics-46.htm`）。実行時はそれに合わせて `--encoding EUC-JP` か `Shift_JIS` を指定します。
+- バイト順：COMP-X は「with the most significant byte first」で格納され、COMP-5 と POINTER は「in native byte format」です（User Guide、「Interfacing - The Environment」、`user-guide-23.htm`）。SPARC は最上位バイトを先に格納します。したがって Solaris のプログラムにはルールファイルで `byte-order = "big-endian"` と `platform = "unix"` が必要です。`MF-run.toml` は Intel 上の Windows を前提にしています。
+- `NCHAR"1"`、すなわち「compatibility with previous versions of Nihongo Micro Focus products」（Object COBOL 4.1 の `cyadir`、HRCDRHCDIR4J）は引き続き拒否されます。文書にある唯一の違いは、X"2020" が DBCS 空白一つに展開されることです。3.1 のノートには「For compatibility with previous products use NCHAR(1) NODBSPACE」とあります（`changes.1`）。
+- 見つからなかったもの：3.2 の COBOL System Reference（指令とその既定値を含む）と、3.2J のマニュアル全般。Compatibility Guide の指令表は、言語レベル 1.3 から 1.5 の `DBCS` を「Feature absent; no directive」としつつ「Y for the Japanese market」（指令なしで有効）とし、2.0 からは既定でオフの指令としています（`compatibility-guide-90.htm`、`-91.htm`）。そのため日本語版は既定値が異なっていた可能性があります。プログラムをコンパイルしたときの指令は、その `cobol.dir` と `$SET` 行から取る必要があります。検索の記録は [evidence.md](evidence.md#mf-cobol-32j) にあります。
+
 #### レベル 1 から 9 と 13 から 15
 
 レベル 1 から 9：HP が MPE/iX 5.0 用に再版した Micro Focus COBOL for UNIX の言語リファレンスの付録 D（81 から 83 ページ）は、各語の MF(1) から MF(10)（COBOL 3.2）のレベルを示します。ファイルでは `MPE5.0` です。これらのレベルでは Object COBOL 4.1 の表と同じですが、

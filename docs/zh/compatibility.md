@@ -42,7 +42,7 @@
 | `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ◐ OS/VS COBOL：[IBM VS COBOL for OS/VS 2.4](https://mirrorservice.org/sites/www.bitsavers.org/pdf/ibm/370/OS_VS/cobol/GC26-3857-3_IBM_VS_COBOL_for_OS_VS_Rel_2.4_Aug83.pdf)（GC26-3857-3，1983，扫描件）；没有 VS COBOL II 的 |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | 级别 1 至 9（`MF:1` 至 `MF:9`）² | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL 的语言参考（级别 1；1984 年和 1985 年），HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2）的语言参考的保留字及其中一些页面：见 [reference](../../reference/README.md) |
+| Micro Focus COBOL | 级别 1 至 9（`MF:1` 至 `MF:9`）² | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL 的语言参考（级别 1；1984 年和 1985 年），HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2，1994 年 4 月 Issue 14；其保留字给出级别 1 至 9）的语言参考及其 Additional Topics、User Guide、Getting Started 和 Compatibility Guide，以及 Solaris 2.3 版和 DG/UX 版 COBOL 3.2.20 的发行说明（[dialect-versions.md](dialect-versions.md#cobol-32-and-32j)）：见 [reference](../../reference/README.md) |
 | `MF` | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Object COBOL 4.1 和 4.1.20 的语言参考及其他书：参见 [reference](../../reference/README.md) |
 | | Net Express 3.0（`MF:NE3.0`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考：参见 [reference](../../reference/README.md) |
 | | Net Express 3.1、Server Express 2.0 和 2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考，以及 Server Express 1.0 和 2.0 的其他书：参见 [reference](../../reference/README.md) |

@@ -261,6 +261,24 @@ Up to Net Express 4.0 the words of object orientation are only reserved with the
 
 From Server Express 4.0 SP1 on they have levels: 11, and from 4.0 SP2 on 10 for `OOSTACKPTR`, `SELF`, `SELFCLASS` and `SUPER`.
 
+<a id="cobol-32-and-32j"></a>
+
+#### COBOL 3.2 and 3.2J
+
+Micro Focus COBOL 3.2 is the compiler of 1994 for UNIX, at level 10. "3.2J" follows the way Micro Focus Japan named its Japanese editions, as "V3.1J for UNIX". No manual of the Japanese edition was found. Cobaltite has no version `MF:3.2`: level 10 takes the table of Object COBOL 4.1 (`MF:10`, `MF:OC4.1`).
+
+- The release notes of Micro Focus COBOL V3.2.20 for Solaris 2.3 (SunOS 5.3) on SPARC (`main.1`, typewritten.org) list the printed manuals of 3.2. Among them are the Language Reference (Issue 14, April 1994), the Language Reference - Additional Topics (Issue 2, April 1994) and the COBOL System Reference (Issue 2, April 1994).
+- HP's reprint of the Language Reference for MPE/iX 5.0 says "Issue 14 April 1994" (`language-reference-2.htm`). It is therefore the Language Reference of 3.2, and its Appendix D is the table of reserved words of 3.2 (`MPE5.0`).
+- `MPE5.0` and the table of Object COBOL 4.1 differ up to level 10. Object COBOL 4.1 has `MODIFIED` (7), and `COMP-6`, `COMPUTATIONAL-6` and `TYPEDEF` (10). `MPE5.0` has `INVOKED` as an early-release word. The notes of 3.2 (`changes.1`, "Compatibility issues in release V3.2") add `TYPEDEF`, `REPEATED` and `OMITTED` at `MF(10)`, the new default. The words of object orientation are reserved only with `MFOO`.
+- Other defaults that changed in 3.2 (`changes.1`): the run-time tunable `lock_mode` went from 0 to 2, and `COBNOFED` was dropped.
+- The Japanese extension is chapter 6 of the Additional Topics, "Micro Focus Extensions for Double-Byte Character Support" (`additional-topics-38.htm` to `-49.htm`). The directive NCHAR or JAPANESE turns it on. It "incorporates every implementation of Japanese language support from earlier Micro Focus products". Its rules agree with those of the later pages (HRLHLHEDBC01 and those after it) that Cobaltite implements for `NCHAR"2"`. There are two exceptions:
+  - The class condition `JAPANESE` ("true if all characters ... are valid single-byte Katakana or double-byte characters, or if the data item contains all spaces", `additional-topics-49.htm`; `lhedbc0u.htm` of Net Express 5.0). The grammar takes it only from level 19.
+  - `INITIALIZE ... REPLACING NCHAR` or `JAPANESE` (`additional-topics-49.htm`, HRLHLHEDBC0W). This is not in the grammar.
+- The code set comes from the installation, not the platform. The product type identifier in `$COBDIR/cobver` is "Kanji-EUC" or "Kanji-SHIFTJIS" (`main.1`, "Configuration"). In EUC the DBCS space is X"A1A1", and in Shift JIS it is X"8140" (`additional-topics-46.htm`). Run with `--encoding EUC-JP` or `Shift_JIS` to match.
+- Byte order: COMP-X is stored "with the most significant byte first", and COMP-5 and POINTER "in native byte format" (User Guide, "Interfacing - The Environment", `user-guide-23.htm`). SPARC stores the most significant byte first. Programs from Solaris therefore need `byte-order = "big-endian"` and `platform = "unix"` in a rule file. `MF-run.toml` assumes Windows on Intel.
+- `NCHAR"1"`, "compatibility with previous versions of Nihongo Micro Focus products" (`cyadir` of Object COBOL 4.1, HRCDRHCDIR4J), is still refused. Its only documented difference is that X"2020" is expanded to one DBCS space. The notes of 3.1 say: "For compatibility with previous products use NCHAR(1) NODBSPACE" (`changes.1`).
+- Not found: the COBOL System Reference of 3.2, with its directives and their defaults, and any manual of 3.2J. The table of directives of the Compatibility Guide gives `DBCS` for language levels 1.3 to 1.5 as "Feature absent; no directive", but "Y for the Japanese market" (present with no directive), and from 2.0 on as off by default (`compatibility-guide-90.htm`, `-91.htm`). So the Japanese edition may have had other defaults. The directives a program was compiled with must come from its `cobol.dir` and `$SET` lines. The search record is in [evidence.md](evidence.md#mf-cobol-32j).
+
 #### Levels 1 to 9 and 13 to 15
 
 Levels 1 to 9: the table of Appendix D (pp. 81 to 83) of the Language Reference of Micro Focus COBOL for UNIX as HP printed it for MPE/iX 5.0 gives the level of MF(1) to MF(10) (COBOL 3.2) of each word, `MPE5.0` in the files. It is that of Object COBOL 4.1 on these levels but

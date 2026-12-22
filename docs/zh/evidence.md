@@ -2538,3 +2538,30 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 - 未找到：`NOLENGTH` 是否也使翻译器不生成 `FLENGTH`（在两本书中搜索 "NOLENGTH"、"default length"、"FLENGTH"）。使用 `NOLENGTH` 时，省略 `FLENGTH` 的命令被拒绝（报错）。
 - Enterprise Developer 11.0（日文）：HRCORHCPRE02（`FUNCTION`）、HRCORHCPRE05（`OPTION`）、COBEC0016 和 COBEC0017（"an Unsupported Function abend call or a 'no-op' call"）、HCOMCMDEVES009（`FUNCTION=ABEND` 的异常终止码 `FUNC`）。不支持的命令是 `reference/micro-focus/other-books/cics-support.tsv` 中标为 "command not supported" 的命令。
 - `CICSECM(OPTION=...)` 涉及哪些选项（T0229 的预审）：HRCORHCPRE05 说的是 "サポートされていないオプション"；消息区分被忽略的选项（COBEC0019I、COBEC1214I："treated as comments"）、不受支持的选项（COBEC0020W、COBEC1213E：注释、异常终止或 no-op，"depending on the options specified by the user"）和无效的选项（COBEC0021E、COBEC1210E：错误）。cics-support.tsv 中受支持命令的选项是 完全サポート、部分的サポート 或 構文チェック；構文許容（620 行）只出现在不支持的命令的选项上。未找到：把受支持命令的某个选项列为不受支持的页面，或说明命令页面上没有的选项是无效还是不受支持的页面。Cobaltite 对 IBM 执行的这类六个选项，对 Micro Focus 被拒绝（报错）。
+
+<a id="mf-cobol-32j"></a>
+
+## Micro Focus：Solaris 版 COBOL 3.2 和 3.2J（T0238，2026-12-23）
+
+找到的内容见 [dialect-versions.md](dialect-versions.md#cobol-32-and-32j)。这里记录在哪里找过。3.2 的手册是其他厂商印刷的英文版；日文版 3.2J 的东西一样也没找到。
+
+找到：
+
+- typewritten.org，`Manual/Sun/thirdparty/MicroFocus/COBOL_3.2/`：Solaris 2.3 SPARC 版 Micro Focus COBOL V3.2.20 的盘上说明（`main.1`、`changes.1`、`dun.1`、`early.1`、`earlfeat.1`、`file.1`、`osx.1`、`signals.1`）。保存在 `reference/micro-focus/cobol-3.2-sun/`。
+- typewritten.org，`Manual/DG/unbundled/DG:UX/MicroFocus_COBOL_3.2.20/`：DG/UX 版的同样说明，加上 Toolbox 的（`tbx_*`）和 `coopanim`。保存在 `reference/micro-focus/cobol-3.2.20-dgux/`。
+- 3kranger.com，HP 为 MPE/iX 5.0 的重印本。五本书已整本取到 `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`；之前这里只有其中一些页面：
+  - Language Reference，`BB243390047.15064`，87 页，Issue 14 April 1994；
+  - Language Reference - Additional Topics，`BB243390048.15065`，71 页；
+  - User Guide，`BB243390049.15066`，73 页；
+  - Getting Started，`BB243390050.15067`，52 页；
+  - Compatibility Guide，`BB243390051.15068`，106 页。
+  - 附近的编号（`BB243390044` 至 `46`、`52` 至 `54`）返回 404。其中没有 COBOL System Reference。
+- Wayback Machine，`www.microfocus.co.jp/broch.txt`（1999-02-21 的快照）：Micro Focus 日本的产品目录索取表。上面列有“Micro Focus COBOL V3.1J for UNIX”、“V3.1J for Windows NT”、“V5.0J for Windows 32bit”等，但没有 3.2J。
+
+搜索无结果：
+
+- 英文和日文的网页搜索："Micro Focus COBOL" "3.2J" Solaris；マイクロフォーカス COBOL 3.2J；"COBOL V3.2J" OR "COBOL 3.2J"；"MF COBOL" 3.2 日本語 Solaris；"Sun日本語COBOL"；Micro Focus "COBOL System Reference" 1993/1994。都没有给出 3.2J 的手册或产品页。找到的有“MF COBOL for AIX V4.1J”（IBM 日本的公告，其页面现在跳转到 IBM 日本首页）和 support.nec-lavie.jp 上的“Micro Focus COBOL V3.1J（Windows 95/NT）”，后者返回 403，Wayback Machine 中也没有。
+- `microfocus.co.jp` 到 2003 年的 Wayback CDX：产品页只有 2002 年的（`parev41j.asp`、`parev50j.asp`、`parev61j.asp`、`servex.asp`），手册只有 Net Express 的（`/manuals/NE`、`/manuals/NE40`）。
+- `www.microfocus.co.jp/support/manuals.asp`：该域名现已停放。`www.amc.rocketsoftware.co.jp/manuals/` 作为目录列表返回 403。
+- typewritten.org，`Manual/Sun/`：`thirdparty/MicroFocus/` 下只有 `COBOL_3.2`。DG/UX 的 `MicroFocus_COBOL_3.1.39` 和 `4.0.5` 目录此前已知。
+- `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR 和 JAPANESE，默认 NONCHAR。这是级别 10 最接近的指令参考，但属于国际版产品。

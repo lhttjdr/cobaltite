@@ -2557,3 +2557,30 @@ What `NOLENGTH` and `CICSECM(FUNCTION=..., OPTION=...)` do is in [cics.md](cics.
 - Not found: whether `NOLENGTH` also stops the translator from generating `FLENGTH` (searched both books for "NOLENGTH", "default length", "FLENGTH"). Commands that leave out `FLENGTH` are refused with `NOLENGTH`.
 - Enterprise Developer 11.0 (Japanese): HRCORHCPRE02 (`FUNCTION`), HRCORHCPRE05 (`OPTION`), COBEC0016 and COBEC0017 ("an Unsupported Function abend call or a 'no-op' call"), HCOMCMDEVES009 (abend code `FUNC` for `FUNCTION=ABEND`). The unsupported commands are those marked "command not supported" in `reference/micro-focus/other-books/cics-support.tsv`.
 - Which options `CICSECM(OPTION=...)` governs (pre-review of T0229): HRCORHCPRE05 speaks of "サポートされていないオプション"; the messages tell options that are ignored (COBEC0019I, COBEC1214I: "treated as comments"), not supported (COBEC0020W, COBEC1213E: a comment, an abend or a no-op "depending on the options specified by the user") and not valid (COBEC0021E, COBEC1210E: an error). In cics-support.tsv the options of supported commands are 完全サポート, 部分的サポート or 構文チェック; 構文許容 (620 rows) is only on options of unsupported commands. Not found: a page that names an option of a supported command as not supported, or that says whether an option absent from a command's page is not valid or not supported. The six such options that Cobaltite executes for IBM are refused for Micro Focus.
+
+<a id="mf-cobol-32j"></a>
+
+## Micro Focus: COBOL 3.2 and 3.2J for Solaris (T0238, 2026-12-23)
+
+What was found is in [dialect-versions.md](dialect-versions.md#cobol-32-and-32j). This is where it was looked for. The manuals of 3.2 are English ones that other vendors printed; nothing of the Japanese edition 3.2J was found.
+
+Found:
+
+- typewritten.org, `Manual/Sun/thirdparty/MicroFocus/COBOL_3.2/`: the on-disk notes of Micro Focus COBOL V3.2.20 for Solaris 2.3 on SPARC (`main.1`, `changes.1`, `dun.1`, `early.1`, `earlfeat.1`, `file.1`, `osx.1`, `signals.1`). Kept in `reference/micro-focus/cobol-3.2-sun/`.
+- typewritten.org, `Manual/DG/unbundled/DG:UX/MicroFocus_COBOL_3.2.20/`: the same notes for DG/UX, with those of the Toolbox (`tbx_*`) and `coopanim`. Kept in `reference/micro-focus/cobol-3.2.20-dgux/`.
+- 3kranger.com, HP's reprint for MPE/iX 5.0. Five books were fetched whole into `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`; before, only some pages were here:
+  - Language Reference, `BB243390047.15064`, 87 pages, Issue 14 April 1994;
+  - Language Reference - Additional Topics, `BB243390048.15065`, 71 pages;
+  - User Guide, `BB243390049.15066`, 73 pages;
+  - Getting Started, `BB243390050.15067`, 52 pages;
+  - Compatibility Guide, `BB243390051.15068`, 106 pages.
+  - The numbers around them (`BB243390044` to `46` and `52` to `54`) answer 404. There is no COBOL System Reference among them.
+- Wayback Machine, `www.microfocus.co.jp/broch.txt` (capture 1999-02-21): the catalogue request form of Micro Focus Japan. It lists "Micro Focus COBOL V3.1J for UNIX", "V3.1J for Windows NT", "V5.0J for Windows 32bit" and others, but no 3.2J.
+
+Searched without result:
+
+- Web searches, in English and Japanese: "Micro Focus COBOL" "3.2J" Solaris; マイクロフォーカス COBOL 3.2J; "COBOL V3.2J" OR "COBOL 3.2J"; "MF COBOL" 3.2 日本語 Solaris; "Sun日本語COBOL"; Micro Focus "COBOL System Reference" 1993/1994. None of them gave a manual or a product page of 3.2J. They found "MF COBOL for AIX V4.1J" (an IBM Japan announcement, whose page now redirects to the IBM Japan home page) and "Micro Focus COBOL V3.1J (Windows 95/NT)" on support.nec-lavie.jp, which answers 403 and is not in the Wayback Machine.
+- Wayback CDX of `microfocus.co.jp` up to 2003: product pages only from 2002 (`parev41j.asp`, `parev50j.asp`, `parev61j.asp`, `servex.asp`), manuals only of Net Express (`/manuals/NE`, `/manuals/NE40`).
+- `www.microfocus.co.jp/support/manuals.asp`: the domain is now parked. `www.amc.rocketsoftware.co.jp/manuals/` answers 403, as a directory listing.
+- typewritten.org, `Manual/Sun/`: under `thirdparty/MicroFocus/` there is only `COBOL_3.2`. The DG/UX folders `MicroFocus_COBOL_3.1.39` and `4.0.5` were already known.
+- `reference/micro-focus/object-cobol-4.1/cyadir.htm`: NCHAR and JAPANESE with their default NONCHAR. This is the nearest directive reference of level 10, but of the international product.

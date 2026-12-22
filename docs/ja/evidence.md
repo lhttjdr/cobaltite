@@ -2539,3 +2539,30 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 - 見つからなかったもの：`NOLENGTH` のときトランスレータが `FLENGTH` も生成しないかどうか（両方の本を「NOLENGTH」「default length」「FLENGTH」で検索）。`NOLENGTH` のとき、`FLENGTH` を省いたコマンドは拒否します。
 - Enterprise Developer 11.0（日本語）：HRCORHCPRE02（`FUNCTION`）、HRCORHCPRE05（`OPTION`）、COBEC0016 と COBEC0017（「an Unsupported Function abend call or a 'no-op' call」）、HCOMCMDEVES009（`FUNCTION=ABEND` の異常終了コード `FUNC`）。サポートされないコマンドは、`reference/micro-focus/other-books/cics-support.tsv` で「command not supported」とされたものです。
 - `CICSECM(OPTION=...)` が対象とするオプション（T0229 の事前レビュー）：HRCORHCPRE05 は「サポートされていないオプション」と述べています。メッセージは、無視されるオプション（COBEC0019I、COBEC1214I：「treated as comments」）、サポートされないオプション（COBEC0020W、COBEC1213E：「depending on the options specified by the user」によりコメント、異常終了、no-op）、有効でないオプション（COBEC0021E、COBEC1210E：エラー）を区別しています。cics-support.tsv では、サポートされるコマンドのオプションは 完全サポート、部分的サポート、構文チェック のいずれかで、構文許容（620 行）はサポートされないコマンドのオプションにしかありません。見つからなかったもの：サポートされるコマンドのオプションをサポートされないと示すページ、またはコマンドのページにないオプションが有効でないのかサポートされないのかを示すページ。Cobaltite が IBM で実行するそのような 6 つのオプションは、Micro Focus では拒否します。
+
+<a id="mf-cobol-32j"></a>
+
+## Micro Focus：Solaris 版 COBOL 3.2 と 3.2J（T0238、2026-12-23）
+
+見つかった内容は [dialect-versions.md](dialect-versions.md#cobol-32-and-32j) にあります。ここにはどこを探したかを記録します。3.2 のマニュアルは他社が印刷した英語版で、日本語版 3.2J のものは何も見つかりませんでした。
+
+見つかったもの：
+
+- typewritten.org、`Manual/Sun/thirdparty/MicroFocus/COBOL_3.2/`：Solaris 2.3 SPARC 版 Micro Focus COBOL V3.2.20 のオンディスクノート（`main.1`、`changes.1`、`dun.1`、`early.1`、`earlfeat.1`、`file.1`、`osx.1`、`signals.1`）。`reference/micro-focus/cobol-3.2-sun/` に保存。
+- typewritten.org、`Manual/DG/unbundled/DG:UX/MicroFocus_COBOL_3.2.20/`：DG/UX 版の同じノートと、Toolbox のもの（`tbx_*`）と `coopanim`。`reference/micro-focus/cobol-3.2.20-dgux/` に保存。
+- 3kranger.com、HP による MPE/iX 5.0 用の再版。5 冊を丸ごと `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/` に取得しました。以前はその一部のページだけでした：
+  - Language Reference、`BB243390047.15064`、87 ページ、Issue 14 April 1994；
+  - Language Reference - Additional Topics、`BB243390048.15065`、71 ページ；
+  - User Guide、`BB243390049.15066`、73 ページ；
+  - Getting Started、`BB243390050.15067`、52 ページ；
+  - Compatibility Guide、`BB243390051.15068`、106 ページ。
+  - 前後の番号（`BB243390044` から `46`、`52` から `54`）は 404 を返します。この中に COBOL System Reference はありません。
+- Wayback Machine、`www.microfocus.co.jp/broch.txt`（1999-02-21 のキャプチャ）：マイクロフォーカス日本のカタログ請求票。「Micro Focus COBOL V3.1J for UNIX」、「V3.1J for Windows NT」、「V5.0J for Windows 32bit」などがありますが、3.2J はありません。
+
+探して見つからなかったもの：
+
+- 英語と日本語の Web 検索："Micro Focus COBOL" "3.2J" Solaris、マイクロフォーカス COBOL 3.2J、"COBOL V3.2J" OR "COBOL 3.2J"、"MF COBOL" 3.2 日本語 Solaris、"Sun日本語COBOL"、Micro Focus "COBOL System Reference" 1993/1994。どれも 3.2J のマニュアルや製品ページは出しませんでした。見つかったのは「MF COBOL for AIX V4.1J」（IBM 日本の発表で、そのページは今は IBM 日本のトップページに転送されます）と、support.nec-lavie.jp の「Micro Focus COBOL V3.1J（Windows 95/NT 版）」です。後者は 403 を返し、Wayback Machine にもありません。
+- `microfocus.co.jp` の 2003 年までの Wayback CDX：製品ページは 2002 年のものだけ（`parev41j.asp`、`parev50j.asp`、`parev61j.asp`、`servex.asp`）、マニュアルは Net Express のものだけ（`/manuals/NE`、`/manuals/NE40`）。
+- `www.microfocus.co.jp/support/manuals.asp`：ドメインは現在パーキングされています。`www.amc.rocketsoftware.co.jp/manuals/` はディレクトリ一覧として 403 を返します。
+- typewritten.org、`Manual/Sun/`：`thirdparty/MicroFocus/` の下には `COBOL_3.2` しかありません。DG/UX の `MicroFocus_COBOL_3.1.39` と `4.0.5` は既知でした。
+- `reference/micro-focus/object-cobol-4.1/cyadir.htm`：NCHAR と JAPANESE、既定値は NONCHAR。レベル 10 で最も近い指令リファレンスですが、国際版の製品のものです。
