@@ -2538,3 +2538,12 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 - 未找到：`NOLENGTH` 是否也使翻译器不生成 `FLENGTH`（在两本书中搜索 "NOLENGTH"、"default length"、"FLENGTH"）。使用 `NOLENGTH` 时，省略 `FLENGTH` 的命令被拒绝（报错）。
 - Enterprise Developer 11.0（日文）：HRCORHCPRE02（`FUNCTION`）、HRCORHCPRE05（`OPTION`）、COBEC0016 和 COBEC0017（"an Unsupported Function abend call or a 'no-op' call"）、HCOMCMDEVES009（`FUNCTION=ABEND` 的异常终止码 `FUNC`）。不支持的命令是 `reference/micro-focus/other-books/cics-support.tsv` 中标为 "command not supported" 的命令。
 - `CICSECM(OPTION=...)` 涉及哪些选项（T0229 的预审）：HRCORHCPRE05 说的是 "サポートされていないオプション"；消息区分被忽略的选项（COBEC0019I、COBEC1214I："treated as comments"）、不受支持的选项（COBEC0020W、COBEC1213E：注释、异常终止或 no-op，"depending on the options specified by the user"）和无效的选项（COBEC0021E、COBEC1210E：错误）。cics-support.tsv 中受支持命令的选项是 完全サポート、部分的サポート 或 構文チェック；構文許容（620 行）只出现在不支持的命令的选项上。未找到：把受支持命令的某个选项列为不受支持的页面，或说明命令页面上没有的选项是无效还是不受支持的页面。Cobaltite 对 IBM 执行的这类六个选项，对 Micro Focus 被拒绝（报错）。
+
+## OpenESQL：BEHAVIOR=UNOPTIMIZED、AUTOCOMMIT、TRANSACTION=AUTO 和 ESQLVERSION=2.0（T0234，2026-12-23）
+
+这些选项的作用见 [input.md](input.md#openesql)。下面是阅读过的页面和仍然不明的事项。
+
+- Enterprise Developer 11.0（日文）：HRDBRHSQLO08（`BEHAVIOR`：UNOPTIMIZED "未確定カーソルの更新およびスクロールが可能"；其基本指令表只有 OPTIMIZED、MAINFRAME、JCL、ANSI 和 CICS 的列）、GUID-A6D23CA1 和 GUID-773F494B（在 UNOPTIMIZED 下 `CLOSE_ON_COMMIT` 和 `CLOSE_ON_ROLLBACK` 被忽略，游标保持打开）、HRDBRHSQLO05（`ANSI92ENTRY` 在事务结束时关闭非 HOLD 游标）、HRDBRHESQL0Y（`SET SCROLLOPTION` 需要 UNOPTIMIZED；默认 DYNAMIC，`ESQLVERSION=2.0` 时为 KEYSET，驱动程序没有 DYNAMIC 时为 FORWARD）。
+- Enterprise Developer 2.3（日文）：GUID-643BE97C（"読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能"）和 GUID-F83D3B45（UNOPTIMIZED 用于含 SET CONCURRENCY、SET SCROLLOPTION、SET CURSORTYPE 或 COMMIT 之后的 FETCH 的程序）。
+- Enterprise Developer 11.0（日文）：HRDBRHSQLO06（`AUTOCOMMIT`：每条语句都提交；`SET AUTOCOMMIT` 覆盖它；`BEGIN TRANSACTION` 开始一个事务，直到下一个 COMMIT 或 ROLLBACK）、GUID-89019343（`TRANSACTION=AUTO` 相同）、HRDBRHSQLO0K（`ESQLVERSION=2.0` 设置 AUTOCOMMIT 和 CURSORCASE，以及 SET CONCURRENCY=OPTCC、SET SCROLLOPTION=KEYSET）。
+- 未找到：在 UNOPTIMIZED 下声明为 `FOR READ ONLY` 的游标能否滚动（滚动它的 `FETCH` 被拒绝）；UNOPTIMIZED 之后的基本指令起什么作用（被拒绝）；ANSI92ENTRY 和 UNOPTIMIZED 谁优先（被拒绝）；自动提交模式的提交是否关闭已打开的游标（那时的 `FETCH` 需要自己的应答）。GEN-SQLCA（GUID-F3AFCCF2，Enterprise Developer 7.0 英文版）仍被拒绝，留给单独的任务。

@@ -264,7 +264,7 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
 
 /// What `sql = "openesql"` still refuses of OpenESQL, with why: what the pages of Visual COBOL
 /// 11.0 leave open, and what an answer of the description cannot give.
-fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
+fn refused_in_open_esql(s: &Rc<Tree>, o: OpenEsqlOptions) -> Option<String> {
     let name = s.name().unwrap_or_default();
     let page = |why: &str, pages: &str| Some(format!("as {why} (Visual COBOL 11.0, {pages})"));
     let words = |c: Rc<Tree>| upper(&c).split_whitespace().map(str::to_string).collect::<Vec<_>>();
@@ -278,8 +278,15 @@ fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
         _ if s.child_named("prompt").is_some_and(|p| !words(p).contains(&"NO".to_string())) => page("WITH PROMPT asks for what the connection needs in a dialog", "CONNECT"),
         _ if name == "describeStatement" && s.has_child("cursorName") => Some("as the SQLDA of OpenESQL is not executed".into()),
         _ if s.child_named("cursorScrolling").is_some_and(|c| words(c) == ["DATASET"]) => page("DATASET is only for the OpenESQL Managed Runtime", "DECLARE CURSOR"),
-        _ if s.child_named("openEsqlSetting").is_some_and(|c| words(c) == ["AUTOCOMMIT", "ON"]) => {
-            page("each statement is then committed after it, and the pages do not tell what that does to the cursors which are open", "SET AUTOCOMMIT, AUTOCOMMIT")
+        // With BEHAVIOR=UNOPTIMIZED, and only then, it chooses at run time whether the cursors declared after it
+        // scroll (SET SCROLLOPTION, HRDBRHESQL0Y), which is fixed here when they are declared.
+        _ if o.unoptimized && s.child_named("openEsqlSetting").is_some_and(|c| words(c).first().is_some_and(|w| w == "SCROLLOPTION")) => {
+            page("with BEHAVIOR=UNOPTIMIZED it chooses at run time whether the cursors declared after it scroll, which is told here when they are declared", "SET SCROLLOPTION")
+        }
+        // SET CONCURRENCY READONLY, which also needs UNOPTIMIZED, makes the cursors after it read only (HRDBRHESQL0V), and
+        // whether a read only cursor scrolls then no page tells (as for FOR READ ONLY, GUID-643BE97C).
+        _ if o.unoptimized && s.child_named("openEsqlSetting").is_some_and(|c| words(c) == ["CONCURRENCY", "READONLY"]) => {
+            page("with BEHAVIOR=UNOPTIMIZED it makes the cursors after it read only, and no page tells whether such a cursor scrolls", "SET CONCURRENCY, GUID-643BE97C")
         }
         _ => None,
     }
@@ -465,7 +472,7 @@ impl Lowerer<'_> {
         if self.program.settings.open_esql.is_some() && self.oracle.is_some() {
             return error(&s, format!("not supported: {}, as the SQL directive of Micro Focus is for OpenESQL, and sql = \"oracle\" for Pro*COBOL", text_of(&s)));
         }
-        if let Some(why) = refused_in_open_esql(&s).filter(|_| self.open_esql.is_some()) {
+        if let Some(why) = self.open_esql.and_then(|o| refused_in_open_esql(&s, o)) {
             return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
         let words = upper(&s);
@@ -1039,7 +1046,7 @@ impl Lowerer<'_> {
         let no = |why: String| error(s, format!("not supported: {}, as {why}", text_of(s)));
         if !matches!(from, FetchFrom::Next) && !c.scrolls {
             if self.open_esql.is_some() {
-                return no(format!("the cursor {} only goes forward: it is not declared SCROLL, KEYSET, DYNAMIC or STATIC, and BEHAVIOR does not give it a database cursor which scrolls, or it cannot be told here which one (HRDBRHSQLO08)", c.name));
+                return no(format!("the cursor {} only goes forward: it is not declared SCROLL, KEYSET, DYNAMIC or STATIC, and BEHAVIOR does not give it a database cursor which scrolls, or it cannot be told here which one (HRDBRHSQLO08; with BEHAVIOR=UNOPTIMIZED one declared FOR READ ONLY, GUID-643BE97C)", c.name));
             }
             return no(format!("the cursor {} is not declared with SCROLL", c.name));
         }

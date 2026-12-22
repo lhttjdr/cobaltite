@@ -2247,6 +2247,19 @@ With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the preco
 - With `CURSORCASE` the names of cursors are told apart by case, as they are written, and without it they are not (HRDBRHSQLO0F).
 - `BEHAVIOR` chooses whether a cursor which is not declared `SCROLL`, `KEYSET`, `DYNAMIC`, `STATIC` or `FORWARD` scrolls: with `OPTIMIZED` and `MAINFRAME`, the default, it is read only unless it is `FOR UPDATE`, with `ANSI` updatable unless it is `FOR READ ONLY` (or `READ ONLY` in `DECLARE`); a read only one only goes forward, while an updatable one is `KEYSET` or `DYNAMIC` and scrolls (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41).
 - After `BEHAVIOR` and `TARGETDB` its primitive directives `DEF_CURSOR`, `RO_CURSOR` and `UPD_CURSOR` change that, and those for prefetching, concurrency and isolation change nothing here; one before them is refused, as it only works after them (RHDBRHSQLO09F008).
+- `BEHAVIOR=UNOPTIMIZED` brings back what earlier products did: a cursor which is not declared read only scrolls and is updatable, and the cursors stay open after `COMMIT` and `ROLLBACK`, whatever `CLOSE_ON_COMMIT` and `CLOSE_ON_ROLLBACK` say. Refused with it:
+  - a `FETCH` which scrolls a cursor `FOR READ ONLY`, as no page tells whether it scrolls;
+  - the primitive directives, as the tables of `BEHAVIOR` have no column for `UNOPTIMIZED`;
+  - `ANSI92ENTRY`, which closes the cursors at the end of a transaction, as no page tells which of the two wins;
+  - `SET SCROLLOPTION`, which only then chooses at run time whether the cursors declared after it scroll (HRDBRHESQL0Y), and `SET CONCURRENCY READONLY`, which then makes them read only (HRDBRHESQL0V).
+  - That these cursors scroll follows the default `DYNAMIC` of `SET SCROLLOPTION`; HRDBRHESQL0Y adds that it is `FORWARD` when the ODBC driver has no `DYNAMIC`, and HRDBRHESQL0V that the concurrency is `READONLY` when it has no `LOCKCC`. With a description there is no driver, so a program that counts on such a driver is not one this runs as it would.
+  - Pages: HRDBRHSQLO08, GUID-643BE97C and GUID-F83D3B45 (Enterprise Developer 2.3), GUID-A6D23CA1, GUID-773F494B, HRDBRHSQLO05.
+- `AUTOCOMMIT`, `TRANSACTION=AUTO` and `ESQLVERSION=2.0` commit each statement after it; `ESQLVERSION=2.0` also sets `CURSORCASE`. Whether that commit closes the cursors which are open no page tells, so a `FETCH` of one then needs an answer of its own, as after `COMMIT`.
+  - `SET AUTOCOMMIT OFF` and `ON` override the directive for the connection; `BEGIN TRANSACTION` starts a transaction in autocommit mode, which the next `COMMIT` or `ROLLBACK` ends.
+  - Each connection follows its own mode: `CONNECT` starts one with the mode of the directives, `SET CONNECTION` and `AT` choose it, `DISCONNECT` and `CONNECT RESET` end it. A connection named by a host variable is not followed, so `CONNECT`, `SET CONNECTION` and `DISCONNECT` with one are refused once a connection has its own mode, and `SET AUTOCOMMIT` and `BEGIN TRANSACTION` are refused after one chose the current connection.
+  - `ESQLVERSION` with another value after `2.0` is refused, as the page tells what each value sets but not whether a later one takes back `AUTOCOMMIT` and `CURSORCASE`.
+  - Other statements are executed as without it.
+  - Pages: HRDBRHSQLO06, GUID-89019343, HRDBRHSQLO0K.
 
 #### Options which change nothing here
 
@@ -2259,9 +2272,7 @@ With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the preco
 
 #### Options which are refused
 
-- `BEHAVIOR=UNOPTIMIZED`, as its pages tell that it brings back what earlier products did, `FETCH` after `COMMIT` among it, but not which cursors `COMMIT` then closes, nor whether one `FOR READ ONLY` scrolls (GUID-643BE97C, GUID-F83D3B45).
 - `DBMAN=JDBC`, as it is for JVM COBOL.
-- `AUTOCOMMIT`, as its page does not tell whether the commit after each statement closes the cursors.
 - `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92 entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search on 2026-12-17 found no more in the pages of Visual COBOL 2.3 to 5.0).
 - `TARGETDB=MSSQLSERVER`, as `AUTOFETCH` is on then with `BEHAVIOR=OPTIMIZED`, the default, and its page tells that an error of `OPEN` is put off to the next `FETCH`, once only on UNIX and once without that (HRDBRHSQLO07).
 - `ODBCV3`, as its page tells that SQLCODE and SQLSTATE may differ but not which, while OpenESQL itself gives `02000`, `21000` and `24000`, and the page of `ANSI92ENTRY` has `ODBCV3` change one `24000` to `07005` (HRDBRHSQLO0U, HRDBRHSQLO05).
@@ -2274,7 +2285,7 @@ Their answers are those of the table above:
 
 | Statement | What it needs |
 | --- | --- |
-| `BEGIN TRAN`, `SYNCPOINT`, `RESET CONNECTION`, `BIND CONNECTION`, `SET AUTOCOMMIT OFF`, `SET SCROLLOPTION` and the other settings | `sqlcode`, or what `other-sql` says |
+| `BEGIN TRAN`, `SYNCPOINT`, `RESET CONNECTION`, `BIND CONNECTION`, `SET AUTOCOMMIT`, `SET SCROLLOPTION` and the other settings | `sqlcode`, or what `other-sql` says |
 | `SET :H = CURRENT CONNECTION`, `GET HDBC INTO :H`, `CONNECT ... RETURNING :H`, `INTO :H DELETE ... OUTPUT ...` | `rows` with one row |
 | `:R = CALL P(...)` | as `CALL ... INTO`: `rows` with one row, and `sets` for its parameters |
 | `EXECSP P :A OUTPUT` | as `CALL`: `sqlcode`, and `sets` |
@@ -2342,7 +2353,7 @@ These change nothing here:
 - `ALLOWSERVERSELECT`, which passes a `SELECT` that the precompiler does not know on to the server, as the answers are for the text as it is written (GUID-800C6712);
 - `CONCAT=33` and `NOT=172`, the defaults;
 - `DESCRIBEDTCHAR`, `DESCRIBEDTREC`, `DESCRIBEVARCHAR49` and `DESCRIBEVARCHARPICX`, as `type` in `columns` is the SQLTYPE which `DESCRIBE` puts (GUID-158F8CE2, GUID-D9FDAD96, GUID-AE7E4012, GUID-56744C9F);
-- `ESQLVERSION=1.0`, `3.0` (the default) and `3.1`, as only 2.0 changes the defaults of `SET CONCURRENCY` and `SET SCROLLOPTION` (HRDBRHESQL0V, HRDBRHESQL0Y), and 3.1 only gives longer messages (HRDBRHSQLO0K);
+- `ESQLVERSION=1.0`, `3.0` (the default) and `3.1`, as only 2.0 changes the defaults of `SET CONCURRENCY` and `SET SCROLLOPTION` (HRDBRHESQL0V, HRDBRHESQL0Y), and 3.1 only gives longer messages (HRDBRHSQLO0K); `ESQLVERSION=2.0` is above;
 - what only shapes the code of the precompiler, `GEN-CC2`, `GEN-CLASS-VAR`, `IGNORE-NESTED`, `JIT`, `PRE` and `OPTPER` (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O, HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C);
 - `IGNORESCHEMAERRORS`, for `CHECK` at compile time (GUID-5F8603A6);
 - `INIT=PROT`, which protects the database when the program ends abnormally (HRDBRHSQLO0P);
@@ -2359,7 +2370,6 @@ These change nothing here:
 Refused:
 
 - `CONCAT` and `NOT` with other codes, as their pages do not tell what the character then becomes in the statement, and that of `CONCAT` gives 33, which is `!`, for `|` (HRDBRHSQLO0C, HRDBRHSQLO0S);
-- `ESQLVERSION=2.0`, as it sets `AUTOCOMMIT`;
 - `GEN-INIT-FLAG`, as no page tells the picture or the values of SQL-INIT-FLAG (HRDBRHSQLO0N);
 - `GEN-SQLCA`, as its page has the SQLCA which it makes define `SQLCODE` and `SQLSTATE` also when the program does, which is the error COBES0003 (GUID-F3AFCCF2, HRDBRHSQLE01);
 - `INIT`, which connects at the start, as its page does not tell what the program gets when that fails;
@@ -2369,7 +2379,7 @@ Refused:
 - `OPTION=OPTIMIZESPCURSORS`, which its page only names;
 - `NOSAVE-RETURN-CODE`, as its page does not tell what `RETURN-CODE` then gets;
 - `SPDISPLAY`, which writes the information messages of SQL Server, which the answers do not have (GUID-542FD1FD);
-- `TRANSACTION=GLOBAL` and `MIXED`, with a distributed transaction manager, and `AUTO`, which commits as `AUTOCOMMIT` does;
+- `TRANSACTION=GLOBAL` and `MIXED`, with a distributed transaction manager (GUID-89019343);
 - `XAID`, the connection of an XAR of an Enterprise Server region (GUID-61CB4D2C).
 
 #### Where OpenESQL differs from Db2

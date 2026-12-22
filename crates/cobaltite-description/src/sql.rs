@@ -187,6 +187,15 @@ pub struct Session<P = ()> {
     database: Option<Box<dyn database::Database>>,
     /// With it: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text.
     current_rows: HashMap<(usize, String), String>,
+    /// OpenESQL: what SET AUTOCOMMIT set last, by the database (`None` for the default one), instead of what
+    /// the directives AUTOCOMMIT and TRANSACTION say (HRDBRHSQLO06).
+    autocommit: HashMap<Option<String>, bool>,
+    /// OpenESQL: the databases where BEGIN TRANSACTION started a transaction in autocommit mode, which the next
+    /// COMMIT or ROLLBACK ends (HRDBRHSQLO06, GUID-89019343).
+    begun: std::collections::HashSet<Option<String>>,
+    /// OpenESQL: the current connection, by its name (`Some(None)` for the one without a name), or `None` when a
+    /// host variable chose it.
+    connection: Option<Option<String>>,
 }
 
 /// What a runtime context of Pro*COBOL has of a [`Session`].
@@ -223,6 +232,9 @@ impl<P> Default for Session<P> {
             executed: false,
             database: None,
             current_rows: HashMap::new(),
+            autocommit: HashMap::new(),
+            begun: std::collections::HashSet::new(),
+            connection: Some(None),
             last_message: None,
             last_statement: None,
         }
@@ -309,11 +321,16 @@ impl<P> Session<P> {
     fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: Option<OracleOptions>, open_esql: Option<OpenEsqlOptions>, database: Option<&Option<String>>) {
         for open in self.open.values_mut() {
             let closes = match oracle {
-                // OpenESQL: CLOSE_ON_COMMIT=NO and CLOSE_ON_ROLLBACK=NO keep them open (GUID-A6D23CA1, GUID-773F494B),
-                // but ANSI92ENTRY closes those which are not WITH HOLD when a transaction ends (HRDBRHSQLO05).
+                // OpenESQL: CLOSE_ON_COMMIT=NO and CLOSE_ON_ROLLBACK=NO keep them open, and so does BEHAVIOR=UNOPTIMIZED
+                // whatever they say (GUID-A6D23CA1, GUID-773F494B), but ANSI92ENTRY closes those which are not WITH
+                // HOLD when a transaction ends (HRDBRHSQLO05).
                 None if open_esql.is_some() => {
                     let o = open_esql.unwrap_or_default();
-                    let by_option = if all { o.close_on_rollback } else { o.close_on_commit && !open.holds };
+                    let by_option = match () {
+                        _ if o.unoptimized => false,
+                        _ if all => o.close_on_rollback,
+                        _ => o.close_on_commit && !open.holds,
+                    };
                     by_option || (o.ansi92_entry && !open.holds)
                 }
                 None => all || !open.holds,
@@ -988,6 +1005,58 @@ fn write_prefix(n: i64, bytes: &mut [u8], little: bool) {
     }
 }
 
+/// A statement of OpenESQL which makes, chooses or ends a connection (CONNECT, SET CONNECTION, DISCONNECT of
+/// Visual COBOL 11.0): the name of the connection, upper case, `None` within for the one without a name, and
+/// `None` for one named by a host variable.
+enum Change {
+    Connect(Option<Option<String>>),
+    /// CONNECT without AS but with AT, which names the connection there (`Executing::at`) and does not make it
+    /// the current one.
+    ConnectAt,
+    Set(Option<Option<String>>),
+    Disconnect(Disconnected),
+}
+
+enum Disconnected {
+    Current,
+    All,
+    Named(Option<String>),
+    Host,
+}
+
+/// The name of a connection as AT, AS and SET CONNECTION have it, which may be in quotes.
+fn connection_name(name: &str) -> String {
+    name.trim().trim_matches(|c| c == '\'' || c == '"').trim().to_uppercase()
+}
+
+fn connection_change(w: &[String]) -> Option<Change> {
+    let named = |i: usize| match w.get(i).map(String::as_str) {
+        Some(":") => None,
+        Some("DEFAULT") | None => Some(None),
+        Some(name) => Some(Some(connection_name(name))),
+    };
+    let disconnect = |i: usize| match w.get(i).map(String::as_str) {
+        None | Some("CURRENT") => Disconnected::Current,
+        Some("ALL") => Disconnected::All,
+        _ => match named(i) {
+            Some(key) => Disconnected::Named(key),
+            None => Disconnected::Host,
+        },
+    };
+    match w.first().map(String::as_str) {
+        // CONNECT RESET ends the current connection, or the one which it names, or all (CONNECT).
+        Some("CONNECT") if w.get(1).is_some_and(|x| x == "RESET") => Some(Change::Disconnect(disconnect(2))),
+        Some("CONNECT") => Some(match w.iter().position(|x| x == "AS") {
+            Some(i) => Change::Connect(named(i + 1)),
+            None if w.iter().any(|x| x == "AT") => Change::ConnectAt,
+            None => Change::Connect(Some(None)),
+        }),
+        Some("SET") if w.get(1).is_some_and(|x| x == "CONNECTION") => Some(Change::Set(named(2))),
+        Some("DISCONNECT") => Some(Change::Disconnect(disconnect(1))),
+        _ => None,
+    }
+}
+
 fn without_count(words: &[String]) -> &[String] {
     const STARTS: [&str; 6] = ["INSERT", "UPDATE", "DELETE", "FETCH", "EXECUTE", "OPEN"];
     if !words.first().is_some_and(|w| w == "FOR") {
@@ -1552,6 +1621,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(why) = s.for_the_database.as_ref().filter(|_| !self.to_the_database(s, other.as_deref())) {
             return wrong(format!("not supported without a database: {}, as {why}, of which the manual tells nothing, so only the database of [database] decides", short(&s.text)));
         }
+        if let Some(why) = s.open_esql.and_then(|_| self.autocommit_refused(&s.text)) {
+            return wrong(format!("not supported: {}, {why}", short(&s.text)));
+        }
         let mut result = self.answered(s, other.as_deref(), &values)?;
         if let Some(why) = s.refused_by_database.as_ref().filter(|_| result.ending.code >= 0) {
             let code = result.ending.code;
@@ -1689,6 +1761,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let database = self.at.as_ref().map(|(_, name)| name.clone());
             self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, s.open_esql, Some(&database));
             self.transaction_ended(database, by == "ROLLBACK");
+        }
+        if let Some(o) = s.open_esql {
+            self.autocommits(o, what, code, ended_by.is_some());
         }
         // REQUEST END rolls back a transaction which is not committed, and REQUEST BEGIN replaces the
         // connection by a new one if a planned maintenance was notified or the connection does not
@@ -2243,6 +2318,127 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Ok(a) => only(&a.ending),
                 Err(e) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
             },
+        }
+    }
+
+    /// OpenESQL: the connection which a statement is for, as far as its autocommit mode goes: that of AT, or the
+    /// current one (`Some(None)` for the one made by CONNECT without AS). `None` when that is not known, after
+    /// CONNECT, SET CONNECTION or DISCONNECT named it by a host variable.
+    fn connection_key(&self) -> Option<Option<String>> {
+        match &self.at {
+            Some((_, name)) => Some(Some(connection_name(name))),
+            None => self.session.connection.clone(),
+        }
+    }
+
+    /// OpenESQL: whether a statement is committed after it (HRDBRHSQLO06, GUID-89019343). SET AUTOCOMMIT sets
+    /// the mode of one connection, and a new connection starts with that of the directives.
+    fn commits_each(&self, o: OpenEsqlOptions) -> bool {
+        match self.connection_key() {
+            Some(key) => !self.session.begun.contains(&key) && self.session.autocommit.get(&key).copied().unwrap_or(o.commits_each()),
+            // Nothing is then set for any connection (see `autocommit_refused`).
+            None => o.commits_each(),
+        }
+    }
+
+    /// OpenESQL, before a statement: why it is refused, as the autocommit mode of the connections would no more
+    /// be followed. SET AUTOCOMMIT and BEGIN TRANSACTION are for one connection (HRDBRHSQLO06), so they are
+    /// refused while the current one is not known; and CONNECT, SET CONNECTION and DISCONNECT with a host
+    /// variable are refused once one connection has a mode of its own.
+    fn autocommit_refused(&self, text: &str) -> Option<&'static str> {
+        let w = words(text);
+        let is = |a: &str, b: &str| w.first().is_some_and(|x| x == a) && w.get(1).is_some_and(|x| x == b);
+        let sets = is("SET", "AUTOCOMMIT") || is("BEGIN", "TRAN") || is("BEGIN", "TRANSACTION");
+        if sets && self.session.connection.is_none() {
+            return Some("as the current connection was chosen by a host variable, whose autocommit mode is not followed here (SET AUTOCOMMIT, HRDBRHSQLO06)");
+        }
+        let by_host = match connection_change(&w) {
+            Some(Change::Connect(None) | Change::Set(None) | Change::Disconnect(Disconnected::Host)) => true,
+            _ => false,
+        };
+        if by_host && !(self.session.autocommit.is_empty() && self.session.begun.is_empty()) {
+            return Some("as it names a connection by a host variable after SET AUTOCOMMIT or BEGIN TRANSACTION gave a connection its own autocommit mode, which is then not followed here (SET AUTOCOMMIT, HRDBRHSQLO06)");
+        }
+        None
+    }
+
+    /// OpenESQL after a statement: SET AUTOCOMMIT sets the autocommit mode of the connection, which overrides
+    /// AUTOCOMMIT; in it BEGIN TRANSACTION starts a transaction which the next COMMIT or ROLLBACK ends, after
+    /// which the connection is in autocommit mode again; and each other statement is committed after it
+    /// (HRDBRHSQLO06, GUID-89019343). A connection which CONNECT makes starts with the mode of the directives,
+    /// and one which DISCONNECT ends loses its own. Whether the commit of autocommit mode closes the cursors which
+    /// are open no page tells, so a FETCH of one then needs its own answer, as after COMMIT.
+    fn autocommits(&mut self, o: OpenEsqlOptions, what: &[String], code: i32, ends: bool) {
+        // What failed changed no connection; the cursors are marked then as for any other statement.
+        if let Some(change) = connection_change(what).filter(|_| code >= 0) {
+            let session = &mut self.session;
+            match change {
+                Change::Connect(key) => {
+                    if let Some(k) = &key {
+                        session.autocommit.remove(k);
+                        session.begun.remove(k);
+                    }
+                    session.connection = key;
+                }
+                Change::Set(key) => session.connection = key,
+                Change::ConnectAt => {
+                    if let Some((_, name)) = &self.at {
+                        let key = Some(connection_name(name));
+                        session.autocommit.remove(&key);
+                        session.begun.remove(&key);
+                    }
+                }
+                Change::Disconnect(Disconnected::All) => {
+                    session.autocommit.clear();
+                    session.begun.clear();
+                    session.connection = Some(None);
+                }
+                Change::Disconnect(Disconnected::Current) => {
+                    if let Some(key) = session.connection.clone() {
+                        session.autocommit.remove(&key);
+                        session.begun.remove(&key);
+                    }
+                }
+                Change::Disconnect(Disconnected::Named(key)) => {
+                    session.autocommit.remove(&key);
+                    session.begun.remove(&key);
+                }
+                // Nothing is set for any connection then (`autocommit_refused`).
+                Change::Disconnect(Disconnected::Host) => {}
+            }
+            return;
+        }
+        let is = |a: &str, b: &str| what.first().is_some_and(|w| w == a) && what.get(1).is_some_and(|w| w == b);
+        let key = self.connection_key();
+        if is("SET", "AUTOCOMMIT") {
+            if let (Some(key), true) = (key, code >= 0) {
+                // ON or OFF, with = before it or without (SET AUTOCOMMIT).
+                self.session.autocommit.insert(key, what.iter().skip(2).any(|w| w.ends_with("ON")));
+            }
+            return;
+        }
+        if ends {
+            if let Some(key) = key {
+                self.session.begun.remove(&key);
+            }
+            return;
+        }
+        let commits = self.commits_each(o);
+        if is("BEGIN", "TRAN") || is("BEGIN", "TRANSACTION") {
+            if let (Some(key), true) = (key, commits && code >= 0) {
+                self.session.begun.insert(key);
+            }
+            return;
+        }
+        // All open cursors are marked, of every connection, and also those WITH HOLD and those which
+        // CLOSE_ON_COMMIT=NO or BEHAVIOR=UNOPTIMIZED keep open after COMMIT: those pages are about the statement
+        // COMMIT (GUID-A6D23CA1), and no page tells that the commit of autocommit mode is one, nor which connection
+        // a cursor without AT is on after SET CONNECTION. A mark only asks the description for the answer of the
+        // next FETCH, so marking more than is closed refuses more, but never gives a wrong row.
+        if commits {
+            for open in self.session.open.values_mut() {
+                open.ended_by.get_or_insert("the commit of autocommit mode");
+            }
         }
     }
 

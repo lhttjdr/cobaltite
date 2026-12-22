@@ -760,6 +760,15 @@ final class CobolSql {
         boolean detectDate;
         boolean testSqlstate;
         boolean picxBinary;
+        /** BEHAVIOR=UNOPTIMIZED */
+        boolean unoptimized;
+        boolean autocommit;
+        boolean transactionAuto;
+
+        /** `OpenEsqlOptions::commits_each` */
+        boolean commitsEach() {
+            return autocommit || transactionAuto;
+        }
     }
 
     /** `Sql`: an EXEC SQL statement. */
@@ -1271,6 +1280,9 @@ final class CobolSql {
                 x.detectDate = bool(o.get("detect_date"));
                 x.testSqlstate = bool(o.get("test_sqlstate"));
                 x.picxBinary = bool(o.get("picx_binary"));
+                x.unoptimized = bool(o.get("unoptimized"));
+                x.autocommit = bool(o.get("autocommit"));
+                x.transactionAuto = bool(o.get("transaction_auto"));
                 s.openEsql = x;
             }
             s.errorMap = (String) m.get("error_map");
@@ -2109,6 +2121,13 @@ final class CobolSql {
         /** The database of [database], once a statement is for it. */
         CobolDatabase.Database database;
         final HashMap<String, Long> transactions = new HashMap<>();
+        /** `Session::autocommit`: what SET AUTOCOMMIT set last, by the database (null for the default one). */
+        final HashMap<String, Boolean> autocommit = new HashMap<>();
+        /** `Session::begun`: the databases where BEGIN TRANSACTION started a transaction in autocommit mode. */
+        final java.util.HashSet<String> begun = new java.util.HashSet<>();
+        /** `Session::connection`: the current connection of OpenESQL (null for the one without a name), if it is known. */
+        String connection;
+        boolean connectionKnown = true;
         long lastHandle;
         final HashMap<Long, Contexted> contexts = new HashMap<>();
         boolean threads;
@@ -2159,7 +2178,7 @@ final class CobolSql {
                 boolean closes;
                 if (oracle == null && openEsql != null) {
                     OpenEsqlOptions o = openEsql;
-                    boolean byOption = all ? o.closeOnRollback : o.closeOnCommit && !open.holds;
+                    boolean byOption = o.unoptimized ? false : all ? o.closeOnRollback : o.closeOnCommit && !open.holds;
                     closes = byOption || o.ansi92Entry && !open.holds;
                 } else if (oracle == null) {
                     closes = all || !open.holds;
@@ -2840,6 +2859,73 @@ final class CobolSql {
             bytes[little ? length - 1 - i : i] = (byte) rest;
             rest >>= 8;
         }
+    }
+
+    /** `Executing::connection_key` when the current connection is not known. */
+    static final String KNOWN_NOT = new String("not known");
+
+    /**
+     * `Change`: CONNECT, SET CONNECTION or DISCONNECT of OpenESQL. `kind` is Connect, ConnectAt (without AS, with AT), Set, Current, All or Named; `name` upper case,
+     * null for the connection without a name; `host` when a host variable names it.
+     */
+    record ConnectionChange(String kind, String name, boolean host) {}
+
+    /** `connection_name` */
+    static String connectionName(String name) {
+        String t = name.trim();
+        int a = 0;
+        int b = t.length();
+        while (a < b && (t.charAt(a) == '\'' || t.charAt(a) == '"')) {
+            a++;
+        }
+        while (b > a && (t.charAt(b - 1) == '\'' || t.charAt(b - 1) == '"')) {
+            b--;
+        }
+        return t.substring(a, b).trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** `connection_change` */
+    static ConnectionChange connectionChange(List<String> w) {
+        String first = w.isEmpty() ? "" : w.get(0);
+        if (first.equals("CONNECT") && w.size() > 1 && w.get(1).equals("RESET")) {
+            return disconnect(w, 2);
+        }
+        if (first.equals("CONNECT")) {
+            int i = w.indexOf("AS");
+            if (i < 0 && w.contains("AT")) {
+                return new ConnectionChange("ConnectAt", null, false);
+            }
+            return named("Connect", i < 0 ? null : w, i + 1);
+        }
+        if (first.equals("SET") && w.size() > 1 && w.get(1).equals("CONNECTION")) {
+            return named("Set", w, 2);
+        }
+        if (first.equals("DISCONNECT")) {
+            return disconnect(w, 1);
+        }
+        return null;
+    }
+
+    private static ConnectionChange disconnect(List<String> w, int i) {
+        String target = w.size() > i ? w.get(i) : null;
+        if (target == null || target.equals("CURRENT")) {
+            return new ConnectionChange("Current", null, false);
+        }
+        if (target.equals("ALL")) {
+            return new ConnectionChange("All", null, false);
+        }
+        return named("Named", w, i);
+    }
+
+    private static ConnectionChange named(String kind, List<String> w, int i) {
+        String word = w == null || i >= w.size() ? null : w.get(i);
+        if (":".equals(word)) {
+            return new ConnectionChange(kind, null, true);
+        }
+        if (word == null || word.equals("DEFAULT")) {
+            return new ConnectionChange(kind, null, false);
+        }
+        return new ConnectionChange(kind, connectionName(word), false);
     }
 
     /** `without_count`: what comes after `FOR :N`. */
@@ -3888,6 +3974,12 @@ final class CobolSql {
                 throw wrong("not supported without a database: " + shortly(s.text) + ", as " + s.forTheDatabase
                         + ", of which the manual tells nothing, so only the database of [database] decides");
             }
+            if (s.openEsql != null) {
+                String why = autocommitRefused(s.text);
+                if (why != null) {
+                    throw wrong("not supported: " + shortly(s.text) + ", " + why);
+                }
+            }
             Result2 result = answered(s, other, values);
             if (s.refusedByDatabase != null && result.ending.code >= 0) {
                 int code = result.ending.code;
@@ -4019,6 +4111,9 @@ final class CobolSql {
                 String database = this.at == null ? null : this.at[1];
                 session.closesCursors(endedBy, endedBy.equals("ROLLBACK"), s.oracle, s.openEsql, true, database);
                 transactionEnded(database, endedBy.equals("ROLLBACK"));
+            }
+            if (s.openEsql != null) {
+                autocommits(s.openEsql, what, code, endedBy != null);
             }
             if (s.oracle != null && first.equals("REQUEST") && code >= 0) {
                 String by = what.contains("BEGIN") ? "REQUEST BEGIN" : "REQUEST END";
@@ -4746,6 +4841,125 @@ final class CobolSql {
         private static String afterFirstSpace(String text) {
             int sp = text.indexOf(' ');
             return sp < 0 ? "" : text.substring(sp + 1);
+        }
+
+        /** `Executing::connection_key`: the connection of AT, or the current one; KNOWN_NOT when it is not known. */
+        String connectionKey() {
+            if (this.at != null) {
+                return connectionName(this.at[1]);
+            }
+            return session.connectionKnown ? session.connection : KNOWN_NOT;
+        }
+
+        /** `Executing::commits_each`: OpenESQL, whether a statement is committed after it (HRDBRHSQLO06, GUID-89019343). */
+        boolean commitsEach(OpenEsqlOptions o) {
+            String key = connectionKey();
+            if (key == KNOWN_NOT) {
+                return o.commitsEach();
+            }
+            Boolean set = session.autocommit.get(key);
+            return !session.begun.contains(key) && (set != null ? set : o.commitsEach());
+        }
+
+        /** `Executing::autocommit_refused` */
+        String autocommitRefused(String text) {
+            List<String> w = CobolDescription.words(text);
+            String first = w.isEmpty() ? "" : w.get(0);
+            String second = w.size() > 1 ? w.get(1) : "";
+            boolean sets = first.equals("SET") && second.equals("AUTOCOMMIT") || first.equals("BEGIN") && (second.equals("TRAN") || second.equals("TRANSACTION"));
+            if (sets && !session.connectionKnown) {
+                return "as the current connection was chosen by a host variable, whose autocommit mode is not followed here (SET AUTOCOMMIT, HRDBRHSQLO06)";
+            }
+            ConnectionChange change = connectionChange(w);
+            boolean byHost = change != null && change.host;
+            if (byHost && !(session.autocommit.isEmpty() && session.begun.isEmpty())) {
+                return "as it names a connection by a host variable after SET AUTOCOMMIT or BEGIN TRANSACTION gave a connection its own autocommit mode, which is then not followed here (SET AUTOCOMMIT, HRDBRHSQLO06)";
+            }
+            return null;
+        }
+
+        /**
+         * `Executing::autocommits`: OpenESQL after a statement. SET AUTOCOMMIT sets the autocommit mode of the connection; in it
+         * BEGIN TRANSACTION starts a transaction which the next COMMIT or ROLLBACK ends; CONNECT starts a connection with the mode
+         * of the directives and DISCONNECT ends one; each other statement is committed after it, and whether that closes the open
+         * cursors no page tells (HRDBRHSQLO06, GUID-89019343).
+         */
+        void autocommits(OpenEsqlOptions o, List<String> what, int code, boolean ends) {
+            ConnectionChange change = code >= 0 ? connectionChange(what) : null;
+            if (change != null) {
+                switch (change.kind) {
+                    case "Connect" -> {
+                        if (!change.host) {
+                            session.autocommit.remove(change.name);
+                            session.begun.remove(change.name);
+                        }
+                        session.connectionKnown = !change.host;
+                        session.connection = change.host ? null : change.name;
+                    }
+                    case "ConnectAt" -> {
+                        if (this.at != null) {
+                            String key = connectionName(this.at[1]);
+                            session.autocommit.remove(key);
+                            session.begun.remove(key);
+                        }
+                    }
+                    case "Set" -> {
+                        session.connectionKnown = !change.host;
+                        session.connection = change.host ? null : change.name;
+                    }
+                    case "All" -> {
+                        session.autocommit.clear();
+                        session.begun.clear();
+                        session.connectionKnown = true;
+                        session.connection = null;
+                    }
+                    case "Current" -> {
+                        if (session.connectionKnown) {
+                            session.autocommit.remove(session.connection);
+                            session.begun.remove(session.connection);
+                        }
+                    }
+                    case "Named" -> {
+                        if (!change.host) {
+                            session.autocommit.remove(change.name);
+                            session.begun.remove(change.name);
+                        }
+                    }
+                    default -> throw new IllegalStateException(change.kind);
+                }
+                return;
+            }
+            String first = what.isEmpty() ? "" : what.get(0);
+            String second = what.size() > 1 ? what.get(1) : "";
+            String key = connectionKey();
+            if (first.equals("SET") && second.equals("AUTOCOMMIT")) {
+                if (key != KNOWN_NOT && code >= 0) {
+                    session.autocommit.put(key, what.stream().skip(2).anyMatch(w -> w.endsWith("ON")));
+                }
+                return;
+            }
+            if (ends) {
+                if (key != KNOWN_NOT) {
+                    session.begun.remove(key);
+                }
+                return;
+            }
+            boolean commits = commitsEach(o);
+            if (first.equals("BEGIN") && (second.equals("TRAN") || second.equals("TRANSACTION"))) {
+                if (key != KNOWN_NOT && commits && code >= 0) {
+                    session.begun.add(key);
+                }
+                return;
+            }
+            // All open cursors are marked, also those WITH HOLD and those which CLOSE_ON_COMMIT=NO or UNOPTIMIZED keep open
+            // after COMMIT (see Executing::autocommits): a mark only asks for the answer of the next FETCH.
+            if (commits) {
+                for (Open open : session.open.values()) {
+                    if (open.endedBy == null) {
+                        open.endedBy = "the commit of autocommit mode";
+                    }
+                }
+            }
         }
 
         /**

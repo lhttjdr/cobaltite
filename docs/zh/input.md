@@ -1459,6 +1459,19 @@ PROXY_USER = false        # false 表示 NULL
 - 带 `CURSORCASE` 时游标名按书写区分大小写，不带时不区分（HRDBRHSQLO0F）。
 - `BEHAVIOR` 决定未声明为 `SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC` 或 `FORWARD` 的游标能否滚动：在默认的 `OPTIMIZED` 和 `MAINFRAME` 下，除非是 `FOR UPDATE`，游标为只读；在 `ANSI` 下，除非是 `FOR READ ONLY`（或 `DECLARE` 中的 `READ ONLY`），游标可更新；只读游标只能向前，可更新游标是 `KEYSET` 或 `DYNAMIC`，可以滚动（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。
 - 在 `BEHAVIOR` 和 `TARGETDB` 之后，其基本指令 `DEF_CURSOR`、`RO_CURSOR` 和 `UPD_CURSOR` 改变这一点，用于预取、并发和隔离的基本指令在这里不改变任何东西；在它们之前出现的基本指令被拒绝，因为它只在它们之后起作用（RHDBRHSQLO09F008）。
+- `BEHAVIOR=UNOPTIMIZED` 恢复以前产品的行为：未声明为只读的游标可以滚动和更新，游标在 `COMMIT` 和 `ROLLBACK` 之后保持打开，无论 `CLOSE_ON_COMMIT` 和 `CLOSE_ON_ROLLBACK` 怎么说。与它一起被拒绝的有：
+  - 滚动 `FOR READ ONLY` 游标的 `FETCH`，因为没有页面说明它能否滚动；
+  - 基本指令，因为 `BEHAVIOR` 的表中没有 `UNOPTIMIZED` 一列；
+  - 在事务结束时关闭游标的 `ANSI92ENTRY`，因为没有页面说明两者谁优先；
+  - `SET SCROLLOPTION`，只有这时它才在运行时决定之后声明的游标能否滚动（HRDBRHESQL0Y）；以及这时使之后的游标成为只读的 `SET CONCURRENCY READONLY`（HRDBRHESQL0V）。
+  - 这些游标可以滚动，依据的是 `SET SCROLLOPTION` 的默认值 `DYNAMIC`；HRDBRHESQL0Y 还说 ODBC 驱动程序没有 `DYNAMIC` 时它为 `FORWARD`，HRDBRHESQL0V 说驱动程序没有 `LOCKCC` 时并发为 `READONLY`。使用描述时没有驱动程序，因此依赖这类驱动程序的程序不会像那样运行。
+  - 页面：HRDBRHSQLO08、GUID-643BE97C 和 GUID-F83D3B45（Enterprise Developer 2.3）、GUID-A6D23CA1、GUID-773F494B、HRDBRHSQLO05。
+- `AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0` 在每条语句之后提交；`ESQLVERSION=2.0` 还设置 `CURSORCASE`。这一提交是否关闭已打开的游标，没有页面说明，因此那时对其执行 `FETCH` 需要自己的应答，与 `COMMIT` 之后相同。
+  - `SET AUTOCOMMIT OFF` 和 `ON` 对该连接覆盖指令；`BEGIN TRANSACTION` 在自动提交模式下开始一个事务，由下一个 `COMMIT` 或 `ROLLBACK` 结束。
+  - 每个连接有自己的模式：`CONNECT` 以指令的模式开始一个连接，`SET CONNECTION` 和 `AT` 选择连接，`DISCONNECT` 和 `CONNECT RESET` 结束连接。由宿主变量命名的连接不被跟踪：一旦某个连接有了自己的模式，带宿主变量的 `CONNECT`、`SET CONNECTION` 和 `DISCONNECT` 被拒绝；宿主变量选择了当前连接之后，`SET AUTOCOMMIT` 和 `BEGIN TRANSACTION` 被拒绝。
+  - 在 `2.0` 之后给出其他值的 `ESQLVERSION` 被拒绝，因为页面说明了每个值设置什么，却没有说明之后的值是否撤销 `AUTOCOMMIT` 和 `CURSORCASE`。
+  - 其他语句与没有它时一样执行。
+  - 页面：HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K。
 
 #### 在这里不改变任何东西的选项
 
@@ -1471,9 +1484,7 @@ PROXY_USER = false        # false 表示 NULL
 
 #### 被拒绝的选项
 
-- `BEHAVIOR=UNOPTIMIZED`，因为其页面说它恢复以前产品的行为（其中包括 `COMMIT` 之后的 `FETCH`），却没有说那时 `COMMIT` 关闭哪些游标，也没有说 `FOR READ ONLY` 的游标能否滚动（GUID-643BE97C、GUID-F83D3B45）。
 - `DBMAN=JDBC`，因为它用于 JVM COBOL。
-- `AUTOCOMMIT`，因为其页面没有说明每条语句之后的提交是否关闭游标。
 - `NIST`，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，2026-12-17 的搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）。
 - `TARGETDB=MSSQLSERVER`，因为那时在默认的 `BEHAVIOR=OPTIMIZED` 下 `AUTOFETCH` 开启，而其页面一处说 `OPEN` 的错误推迟到下一个 `FETCH` 只适用于 UNIX，另一处却没有这个限定（HRDBRHSQLO07）。
 - `ODBCV3`，因为其页面说 SQLCODE 和 SQLSTATE 可能不同，却没说哪些不同，而 OpenESQL 自己给出 `02000`、`21000` 和 `24000`，`ANSI92ENTRY` 的页面中 `ODBCV3` 把其中一个 `24000` 改为 `07005`（HRDBRHSQLO0U、HRDBRHSQLO05）。
@@ -1486,7 +1497,7 @@ PROXY_USER = false        # false 表示 NULL
 
 | 语句 | 需要的内容 |
 | --- | --- |
-| `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND CONNECTION`、`SET AUTOCOMMIT OFF`、`SET SCROLLOPTION` 及其他设置 | `sqlcode`，或 `other-sql` 所说的值 |
+| `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND CONNECTION`、`SET AUTOCOMMIT`、`SET SCROLLOPTION` 及其他设置 | `sqlcode`，或 `other-sql` 所说的值 |
 | `SET :H = CURRENT CONNECTION`、`GET HDBC INTO :H`、`CONNECT ... RETURNING :H`、`INTO :H DELETE ... OUTPUT ...` | 只有一行的 `rows` |
 | `:R = CALL P(...)` | 与 `CALL ... INTO` 相同：只有一行的 `rows`，以及其参数的 `sets` |
 | `EXECSP P :A OUTPUT` | 与 `CALL` 相同：`sqlcode` 和 `sets` |
@@ -1552,7 +1563,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `ALLOWSERVERSELECT`，它把预编译器不认识的 `SELECT` 交给服务器，而答案针对的是所写的文本（GUID-800C6712）；
 - 默认的 `CONCAT=33` 和 `NOT=172`；
 - `DESCRIBEDTCHAR`、`DESCRIBEDTREC`、`DESCRIBEVARCHAR49` 和 `DESCRIBEVARCHARPICX`，因为 `columns` 中的 `type` 就是 `DESCRIBE` 放入的 SQLTYPE（GUID-158F8CE2、GUID-D9FDAD96、GUID-AE7E4012、GUID-56744C9F）；
-- `ESQLVERSION=1.0`、`3.0`（默认）和 `3.1`，因为只有 2.0 改变 `SET CONCURRENCY` 和 `SET SCROLLOPTION` 的默认（HRDBRHESQL0V、HRDBRHESQL0Y），3.1 只给出更详细的消息（HRDBRHSQLO0K）；
+- `ESQLVERSION=1.0`、`3.0`（默认）和 `3.1`，因为只有 2.0 改变 `SET CONCURRENCY` 和 `SET SCROLLOPTION` 的默认（HRDBRHESQL0V、HRDBRHESQL0Y），3.1 只给出更详细的消息（HRDBRHSQLO0K）；`ESQLVERSION=2.0` 见上文；
 - 只影响预编译器所生成代码的 `GEN-CC2`、`GEN-CLASS-VAR`、`IGNORE-NESTED`、`JIT`、`PRE` 和 `OPTPER`（GUID-0891C8D3、GUID-8D21CEC7、HRDBRHSQLO0O、HRDBRHSQLO16、HRDBRHSQLO0X、GUID-5F42D98C）；
 - 用于编译时 `CHECK` 的 `IGNORESCHEMAERRORS`（GUID-5F8603A6）；
 - 在程序异常结束时保护数据库的 `INIT=PROT`（HRDBRHSQLO0P）；
@@ -1569,7 +1580,6 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 被拒绝的有：
 
 - 其他代码的 `CONCAT` 和 `NOT`，因为其页面没有说明那时该字符在语句中变成什么，而 `CONCAT` 的页面对 `|` 给出 33，即 `!`（HRDBRHSQLO0C、HRDBRHSQLO0S）；
-- `ESQLVERSION=2.0`，因为它设置 `AUTOCOMMIT`；
 - `GEN-INIT-FLAG`，因为没有页面说明 SQL-INIT-FLAG 的图像和值（HRDBRHSQLO0N）；
 - `GEN-SQLCA`，因为其页面说它生成的 SQLCA 在程序自己定义 `SQLCODE` 和 `SQLSTATE` 时也定义它们，而这是错误 COBES0003（GUID-F3AFCCF2、HRDBRHSQLE01）；
 - 在开始时连接的 `INIT`，因为其页面没有说明连接失败时程序得到什么；
@@ -1579,7 +1589,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - 页面只提到名字的 `OPTION=OPTIMIZESPCURSORS`；
 - `NOSAVE-RETURN-CODE`，因为其页面没有说明那时 `RETURN-CODE` 得到什么；
 - `SPDISPLAY`，它写出 SQL Server 的信息消息，而答案中没有这些（GUID-542FD1FD）；
-- 使用分布式事务管理器的 `TRANSACTION=GLOBAL` 和 `MIXED`，以及像 `AUTOCOMMIT` 一样提交的 `AUTO`；
+- 使用分布式事务管理器的 `TRANSACTION=GLOBAL` 和 `MIXED`（GUID-89019343）；
 - `XAID`，即 Enterprise Server 区域的 XAR 的连接（GUID-61CB4D2C）。
 
 #### OpenESQL 与 Db2 的不同

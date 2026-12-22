@@ -2539,3 +2539,12 @@ T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査した�
 - 見つからなかったもの：`NOLENGTH` のときトランスレータが `FLENGTH` も生成しないかどうか（両方の本を「NOLENGTH」「default length」「FLENGTH」で検索）。`NOLENGTH` のとき、`FLENGTH` を省いたコマンドは拒否します。
 - Enterprise Developer 11.0（日本語）：HRCORHCPRE02（`FUNCTION`）、HRCORHCPRE05（`OPTION`）、COBEC0016 と COBEC0017（「an Unsupported Function abend call or a 'no-op' call」）、HCOMCMDEVES009（`FUNCTION=ABEND` の異常終了コード `FUNC`）。サポートされないコマンドは、`reference/micro-focus/other-books/cics-support.tsv` で「command not supported」とされたものです。
 - `CICSECM(OPTION=...)` が対象とするオプション（T0229 の事前レビュー）：HRCORHCPRE05 は「サポートされていないオプション」と述べています。メッセージは、無視されるオプション（COBEC0019I、COBEC1214I：「treated as comments」）、サポートされないオプション（COBEC0020W、COBEC1213E：「depending on the options specified by the user」によりコメント、異常終了、no-op）、有効でないオプション（COBEC0021E、COBEC1210E：エラー）を区別しています。cics-support.tsv では、サポートされるコマンドのオプションは 完全サポート、部分的サポート、構文チェック のいずれかで、構文許容（620 行）はサポートされないコマンドのオプションにしかありません。見つからなかったもの：サポートされるコマンドのオプションをサポートされないと示すページ、またはコマンドのページにないオプションが有効でないのかサポートされないのかを示すページ。Cobaltite が IBM で実行するそのような 6 つのオプションは、Micro Focus では拒否します。
+
+## OpenESQL：BEHAVIOR=UNOPTIMIZED、AUTOCOMMIT、TRANSACTION=AUTO、ESQLVERSION=2.0（T0234、2026-12-23）
+
+これらのオプションの動作は [input.md](input.md#openesql) にあります。以下は読んだページと、まだ分からないことです。
+
+- Enterprise Developer 11.0（日本語）：HRDBRHSQLO08（`BEHAVIOR`：UNOPTIMIZED は「未確定カーソルの更新およびスクロールが可能」。プリミティブ指令の表には OPTIMIZED、MAINFRAME、JCL、ANSI、CICS の列しかない）、GUID-A6D23CA1 と GUID-773F494B（UNOPTIMIZED では `CLOSE_ON_COMMIT` と `CLOSE_ON_ROLLBACK` を無視し、カーソルは開いたまま）、HRDBRHSQLO05（`ANSI92ENTRY` はトランザクションの終わりに HOLD でないカーソルを閉じる）、HRDBRHESQL0Y（`SET SCROLLOPTION` には UNOPTIMIZED が必要。既定は DYNAMIC、`ESQLVERSION=2.0` では KEYSET、ドライバーに DYNAMIC がなければ FORWARD）。
+- Enterprise Developer 2.3（日本語）：GUID-643BE97C（「読み取り専用として明示的に指定されたデータ アクセス以外のすべてに対してスクロール可能かつ更新可能」）と GUID-F83D3B45（SET CONCURRENCY、SET SCROLLOPTION、SET CURSORTYPE、COMMIT の後の FETCH を含むプログラムに UNOPTIMIZED）。
+- Enterprise Developer 11.0（日本語）：HRDBRHSQLO06（`AUTOCOMMIT`：すべての文をコミット。`SET AUTOCOMMIT` が上書き。`BEGIN TRANSACTION` は次の COMMIT か ROLLBACK までのトランザクションを開始）、GUID-89019343（`TRANSACTION=AUTO` も同じ）、HRDBRHSQLO0K（`ESQLVERSION=2.0` は AUTOCOMMIT と CURSORCASE、SET CONCURRENCY=OPTCC、SET SCROLLOPTION=KEYSET を設定）。
+- 見つからなかったもの：UNOPTIMIZED で `FOR READ ONLY` と宣言したカーソルがスクロールするか（それをスクロールする `FETCH` は拒否）、UNOPTIMIZED の後のプリミティブ指令が何をするか（拒否）、ANSI92ENTRY と UNOPTIMIZED のどちらが優先するか（拒否）、オートコミット モードのコミットで開いているカーソルが閉じるか（そのときの `FETCH` には専用の応答が要る）。GEN-SQLCA（GUID-F3AFCCF2、Enterprise Developer 7.0 英語版）は拒否のままで、別のタスクに回します。

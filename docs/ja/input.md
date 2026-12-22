@@ -1460,6 +1460,19 @@ PROXY_USER = false        # false は NULL
 - `CURSORCASE` があればカーソル名は書いたとおりに大文字と小文字を区別し、なければ区別しません（HRDBRHSQLO0F）。
 - `BEHAVIOR` は、`SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD` のいずれとも宣言していないカーソルがスクロールするかを決めます。既定の `OPTIMIZED` と `MAINFRAME` では `FOR UPDATE` でなければ読み取り専用、`ANSI` では `FOR READ ONLY`（または `DECLARE` の `READ ONLY`）でなければ更新可能です。読み取り専用のカーソルは前にしか進まず、更新可能なものは `KEYSET` か `DYNAMIC` でスクロールします（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。
 - `BEHAVIOR` と `TARGETDB` の後では、そのプリミティブ指令 `DEF_CURSOR`、`RO_CURSOR`、`UPD_CURSOR` がこれを変え、事前取り込み、並行性、分離のためのものはここでは何も変えません。それらより前に書いたものは、その後でしか動作しないため拒否します（RHDBRHSQLO09F008）。
+- `BEHAVIOR=UNOPTIMIZED` は以前の製品の動作に戻します。読み取り専用と宣言していないカーソルはスクロールと更新ができ、カーソルは `CLOSE_ON_COMMIT` と `CLOSE_ON_ROLLBACK` の値にかかわらず `COMMIT` と `ROLLBACK` の後も開いたままです。これと一緒には次を拒否します。
+  - `FOR READ ONLY` のカーソルをスクロールする `FETCH`。スクロールするかをどのページも述べていないため。
+  - プリミティブ指令。`BEHAVIOR` の表に `UNOPTIMIZED` の列がないため。
+  - トランザクションの終わりにカーソルを閉じる `ANSI92ENTRY`。どちらが優先するかをどのページも述べていないため。
+  - `SET SCROLLOPTION`。このときに限り、後で宣言するカーソルがスクロールするかを実行時に決めるため（HRDBRHESQL0Y）。このとき後のカーソルを読み取り専用にする `SET CONCURRENCY READONLY` も同じです（HRDBRHESQL0V）。
+  - これらのカーソルがスクロールするのは `SET SCROLLOPTION` の既定 `DYNAMIC` によります。HRDBRHESQL0Y は ODBC ドライバーに `DYNAMIC` がなければ `FORWARD` になるとし、HRDBRHESQL0V はドライバーに `LOCKCC` がなければ同時実行が `READONLY` になるとしています。記述を使うときドライバーはないため、そうしたドライバーを前提とするプログラムはそのとおりには動きません。
+  - ページ：HRDBRHSQLO08、GUID-643BE97C と GUID-F83D3B45（Enterprise Developer 2.3）、GUID-A6D23CA1、GUID-773F494B、HRDBRHSQLO05。
+- `AUTOCOMMIT`、`TRANSACTION=AUTO`、`ESQLVERSION=2.0` は各文の後でコミットします。`ESQLVERSION=2.0` は `CURSORCASE` も設定します。このコミットで開いているカーソルが閉じるかはどのページも述べていないため、そのカーソルの `FETCH` には `COMMIT` の後と同じく専用の応答が要ります。
+  - `SET AUTOCOMMIT OFF` と `ON` はその接続について指令を上書きします。オートコミット モードでは `BEGIN TRANSACTION` がトランザクションを開始し、次の `COMMIT` か `ROLLBACK` で終わります。
+  - モードは接続ごとです。`CONNECT` は指令のモードで接続を始め、`SET CONNECTION` と `AT` が接続を選び、`DISCONNECT` と `CONNECT RESET` が接続を終えます。ホスト変数で名前を付けた接続は追跡しないため、ある接続が独自のモードを持った後はホスト変数を使う `CONNECT`、`SET CONNECTION`、`DISCONNECT` を拒否し、ホスト変数で現在の接続を選んだ後は `SET AUTOCOMMIT` と `BEGIN TRANSACTION` を拒否します。
+  - `2.0` の後に別の値の `ESQLVERSION` を書くと拒否します。ページは各値が何を設定するかを述べますが、後の値が `AUTOCOMMIT` と `CURSORCASE` を取り消すかは述べていないためです。
+  - ほかの文はそれがないときと同じに実行します。
+  - ページ：HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K。
 
 #### ここでは何も変えないオプション
 
@@ -1472,9 +1485,7 @@ PROXY_USER = false        # false は NULL
 
 #### 拒否するオプション
 
-- `BEHAVIOR=UNOPTIMIZED`。以前の製品の動作（`COMMIT` の後の `FETCH` を含む）に戻すとページが述べながら、そのとき `COMMIT` がどのカーソルを閉じるかも、`FOR READ ONLY` のカーソルがスクロールするかも述べていないからです（GUID-643BE97C、GUID-F83D3B45）。
 - `DBMAN=JDBC`。JVM COBOL 用だからです。
-- `AUTOCOMMIT`。各文の後のコミットでカーソルが閉じるかをページが述べていないからです。
 - `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
 - `TARGETDB=MSSQLSERVER`。そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないからです（HRDBRHSQLO07）。
 - `ODBCV3`。SQLCODE と SQLSTATE が変わることがあるとページが述べながらどれが変わるかを述べておらず、OpenESQL 自身は `02000`、`21000`、`24000` を返し、`ANSI92ENTRY` のページでは `ODBCV3` がその `24000` の 1 つを `07005` に変えるからです（HRDBRHSQLO0U、HRDBRHSQLO05）。
@@ -1487,7 +1498,7 @@ PROXY_USER = false        # false は NULL
 
 | 文 | 必要なもの |
 | --- | --- |
-| `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND CONNECTION`、`SET AUTOCOMMIT OFF`、`SET SCROLLOPTION` とほかの設定 | `sqlcode`、または `other-sql` の値 |
+| `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND CONNECTION`、`SET AUTOCOMMIT`、`SET SCROLLOPTION` とほかの設定 | `sqlcode`、または `other-sql` の値 |
 | `SET :H = CURRENT CONNECTION`、`GET HDBC INTO :H`、`CONNECT ... RETURNING :H`、`INTO :H DELETE ... OUTPUT ...` | 1 行の `rows` |
 | `:R = CALL P(...)` | `CALL ... INTO` と同じ：1 行の `rows` と、パラメーターの `sets` |
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
@@ -1553,7 +1564,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - プリコンパイラが認識できない `SELECT` をサーバーに渡す `ALLOWSERVERSELECT`（答えは書いたとおりの文に対するものなので。GUID-800C6712）。
 - 既定の `CONCAT=33` と `NOT=172`。
 - `DESCRIBEDTCHAR`、`DESCRIBEDTREC`、`DESCRIBEVARCHAR49`、`DESCRIBEVARCHARPICX`（`columns` の `type` は `DESCRIBE` が入れる SQLTYPE そのものなので。GUID-158F8CE2、GUID-D9FDAD96、GUID-AE7E4012、GUID-56744C9F）。
-- `ESQLVERSION=1.0`、`3.0`（既定）、`3.1`（`SET CONCURRENCY` と `SET SCROLLOPTION` の既定を変えるのは 2.0 だけで（HRDBRHESQL0V、HRDBRHESQL0Y）、3.1 は詳しいメッセージを出すだけなので。HRDBRHSQLO0K）。
+- `ESQLVERSION=1.0`、`3.0`（既定）、`3.1`（`SET CONCURRENCY` と `SET SCROLLOPTION` の既定を変えるのは 2.0 だけで（HRDBRHESQL0V、HRDBRHESQL0Y）、3.1 は詳しいメッセージを出すだけなので。HRDBRHSQLO0K）。`ESQLVERSION=2.0` は上記。
 - プリコンパイラが作るコードだけにかかわる `GEN-CC2`、`GEN-CLASS-VAR`、`IGNORE-NESTED`、`JIT`、`PRE`、`OPTPER`（GUID-0891C8D3、GUID-8D21CEC7、HRDBRHSQLO0O、HRDBRHSQLO16、HRDBRHSQLO0X、GUID-5F42D98C）。
 - コンパイル時の `CHECK` のための `IGNORESCHEMAERRORS`（GUID-5F8603A6）。
 - プログラムが異常終了したときにデータベースを保護する `INIT=PROT`（HRDBRHSQLO0P）。
@@ -1570,7 +1581,6 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 拒否するもの：
 
 - ほかのコードの `CONCAT` と `NOT`（そのとき文字が文の中で何になるかをページが述べておらず、`CONCAT` のページは `|` に 33、つまり `!` を挙げているので。HRDBRHSQLO0C、HRDBRHSQLO0S）。
-- `AUTOCOMMIT` を設定する `ESQLVERSION=2.0`。
 - SQL-INIT-FLAG の PICTURE も値もどのページも述べていない `GEN-INIT-FLAG`（HRDBRHSQLO0N）。
 - 作る SQLCA が、プログラムが定義していても `SQLCODE` と `SQLSTATE` を定義するとページが述べ、それはエラー COBES0003 である `GEN-SQLCA`（GUID-F3AFCCF2、HRDBRHSQLE01）。
 - 最初に接続する `INIT`（失敗したときにプログラムが何を得るかをページが述べていないので）。
@@ -1580,7 +1590,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - ページが名前を挙げるだけの `OPTION=OPTIMIZESPCURSORS`。
 - そのとき `RETURN-CODE` が何を得るかをページが述べていない `NOSAVE-RETURN-CODE`。
 - 答えにない SQL Server の情報メッセージを書く `SPDISPLAY`（GUID-542FD1FD）。
-- 分散トランザクション マネージャーを使う `TRANSACTION=GLOBAL` と `MIXED`、`AUTOCOMMIT` のようにコミットする `AUTO`。
+- 分散トランザクション マネージャーを使う `TRANSACTION=GLOBAL` と `MIXED`（GUID-89019343）。
 - Enterprise Server リージョンの XAR の接続である `XAID`（GUID-61CB4D2C）。
 
 #### OpenESQL が Db2 と異なる点

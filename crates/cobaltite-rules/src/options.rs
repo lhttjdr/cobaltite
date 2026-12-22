@@ -1241,6 +1241,13 @@ impl Settings {
                     let why = "as ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT (GUID-B62C5427)";
                     return Err(refused(&format!("the option {}", s.text), why));
                 }
+                // ANSI92ENTRY closes the cursors which are not WITH HOLD when a transaction ends (HRDBRHSQLO05), and
+                // UNOPTIMIZED keeps them open after COMMIT and ROLLBACK (GUID-A6D23CA1, GUID-773F494B); no page
+                // tells which one wins.
+                if o.ansi92_entry && o.unoptimized {
+                    let why = "as with ANSI92ENTRY the cursors which are not WITH HOLD are closed when a transaction ends (HRDBRHSQLO05), with BEHAVIOR=UNOPTIMIZED they stay open after COMMIT and ROLLBACK (GUID-A6D23CA1, GUID-773F494B), and no page tells which one wins";
+                    return Err(refused(&format!("the option {}", s.text), why));
+                }
             }
             Effect::AcceptRefresh(refreshes) => self.accept_refresh = refreshes,
             Effect::Flag(flag) => {
@@ -2144,6 +2151,17 @@ pub struct OpenEsqlOptions {
     /// BEHAVIOR=ANSI: a cursor which is neither FOR UPDATE nor FOR READ ONLY is updatable; with OPTIMIZED and
     /// MAINFRAME, the default, it is read only (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41).
     pub ansi_behavior: bool,
+    /// BEHAVIOR=UNOPTIMIZED: CLOSE_ON_COMMIT and CLOSE_ON_ROLLBACK are ignored and the cursors stay open after
+    /// COMMIT and ROLLBACK (GUID-A6D23CA1, GUID-773F494B); a cursor which is not declared read only is updatable
+    /// and scrolls (HRDBRHSQLO08, GUID-643BE97C).
+    pub unoptimized: bool,
+    /// AUTOCOMMIT, also set by ESQLVERSION=2.0: each statement is committed after it (HRDBRHSQLO06,
+    /// HRDBRHSQLO0K).
+    pub autocommit: bool,
+    /// TRANSACTION=AUTO: the same for the statements of an OpenESQL connection (GUID-89019343).
+    pub transaction_auto: bool,
+    /// ESQLVERSION=2.0 was given, which set AUTOCOMMIT and CURSORCASE (HRDBRHSQLO0K).
+    pub esql_version_2: bool,
     /// BEHAVIOR and TARGETDB are given, after which the primitive directives may come (RHDBRHSQLO09F008).
     pub behavior_given: bool,
     pub target_given: bool,
@@ -2197,17 +2215,28 @@ impl OpenEsqlOptions {
     /// Whether a cursor scrolls which is not declared SCROLL, KEYSET, DYNAMIC, STATIC or FORWARD: `updates`
     /// is whether it is FOR UPDATE, FOR READ ONLY or neither.
     pub fn cursor_scrolls(&self, updates: Option<bool>) -> bool {
+        // UNOPTIMIZED: all but what is declared read only scrolls (GUID-643BE97C); whether a cursor FOR READ
+        // ONLY does, no page tells, so it does not here, and a FETCH which scrolls it is refused.
+        if self.unoptimized {
+            return updates != Some(false);
+        }
         if updates.unwrap_or(self.def_cursor_updates.unwrap_or(self.ansi_behavior)) {
             self.upd_cursor_scrolls.unwrap_or(true)
         } else {
             self.ro_cursor_scrolls.unwrap_or(false)
         }
     }
+
+    /// Whether each statement is committed after it, as long as the program does not change it with SET
+    /// AUTOCOMMIT or start a transaction with BEGIN TRANSACTION (HRDBRHSQLO06, GUID-89019343).
+    pub fn commits_each(&self) -> bool {
+        self.autocommit || self.transaction_auto
+    }
 }
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false }
     }
 }
 
@@ -2226,6 +2255,12 @@ pub enum SqlOption {
     PicxBindingNotDefault(bool),
     /// BEHAVIOR, ANSI or not; it sets the primitive directives to its own.
     Behavior(bool),
+    /// BEHAVIOR=UNOPTIMIZED, which has no primitive directives of its own (HRDBRHSQLO08).
+    Unoptimized,
+    Autocommit(bool),
+    TransactionAuto(bool),
+    /// ESQLVERSION, 2.0 or another.
+    EsqlVersion2(bool),
     TargetDb(bool),
     /// A primitive directive of BEHAVIOR, which comes after it and TARGETDB.
     Primitive(Primitive),
@@ -2257,8 +2292,28 @@ impl OpenEsqlOptions {
         match option {
             SqlOption::Behavior(ansi) => {
                 self.ansi_behavior = ansi;
+                self.unoptimized = false;
                 self.behavior_given = true;
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
+            }
+            SqlOption::Unoptimized => {
+                (self.ansi_behavior, self.unoptimized, self.behavior_given) = (false, true, true);
+                (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
+            }
+            SqlOption::Autocommit(commits) => self.autocommit = commits,
+            SqlOption::TransactionAuto(commits) => self.transaction_auto = commits,
+            // HRDBRHSQLO0K tells what each value sets: 2.0 AUTOCOMMIT and CURSORCASE, 1.0 nothing, 3.0 only the
+            // defaults of SET CONCURRENCY and SET SCROLLOPTION, 3.1 longer messages. That another value after 2.0
+            // takes back what 2.0 set, or keeps it, the page does not tell.
+            SqlOption::EsqlVersion2(true) => (self.autocommit, self.cursor_case, self.esql_version_2) = (true, true, true),
+            SqlOption::EsqlVersion2(false) if self.esql_version_2 => {
+                return Err("as ESQLVERSION=2.0 before it set AUTOCOMMIT and CURSORCASE, and its page (HRDBRHSQLO0K) does not tell whether another value takes them back");
+            }
+            SqlOption::EsqlVersion2(false) => {}
+            // The tables of HRDBRHSQLO08 have the primitive directives of OPTIMIZED, ANSI, MAINFRAME, CICS and JCL,
+            // but not of UNOPTIMIZED, so what one of them changes then is not known.
+            SqlOption::Primitive(_) if self.unoptimized => {
+                return Err("as the tables of the primitive directives of BEHAVIOR (HRDBRHSQLO08) have no column for BEHAVIOR=UNOPTIMIZED");
             }
             SqlOption::TargetDb(given) => self.target_given = given,
             SqlOption::Date(format) => self.date = format,
@@ -2359,14 +2414,13 @@ fn open_esql(s: &Setting) -> Effect {
             }
             ("TARGETDB", Some("ORACLE" | "INFORMIX" | "SYBASE" | "DB2" | "ORACLE7" | "POSTGRESQL")) => SqlOption::TargetDb(true),
             ("NOTARGETDB", None) => SqlOption::TargetDb(false),
-            // MAINFRAME is OPTIMIZED; UNOPTIMIZED brings back what earlier products did, FETCH after COMMIT among
-            // it, without telling which cursors COMMIT then closes, nor whether one FOR READ ONLY scrolls
-            // (HRDBRHSQLO08, GUID-643BE97C, GUID-F83D3B45).
+            // MAINFRAME is OPTIMIZED (HRDBRHSQLO08). UNOPTIMIZED brings back what earlier products did: a cursor
+            // which is not declared read only scrolls and is updatable (HRDBRHSQLO08, GUID-643BE97C), and the
+            // cursors stay open after COMMIT and ROLLBACK, whatever CLOSE_ON_COMMIT and CLOSE_ON_ROLLBACK say
+            // (GUID-A6D23CA1, GUID-773F494B, GUID-F83D3B45).
             ("BEHAVIOR", Some("OPTIMIZED" | "MAINFRAME")) => SqlOption::Behavior(false),
             ("BEHAVIOR", Some("ANSI")) => SqlOption::Behavior(true),
-            ("BEHAVIOR", Some("UNOPTIMIZED")) => {
-                return Refused("with BEHAVIOR=UNOPTIMIZED, as its pages (GUID-643BE97C, GUID-F83D3B45) tell that it brings back what earlier products did, FETCH after COMMIT among it, but not which cursors COMMIT then closes, nor whether one FOR READ ONLY scrolls")
-            }
+            ("BEHAVIOR", Some("UNOPTIMIZED")) => SqlOption::Unoptimized,
             ("DEF_CURSOR", Some("RO")) => SqlOption::Primitive(Primitive::DefCursorUpdates(false)),
             ("DEF_CURSOR", Some("UPD")) => SqlOption::Primitive(Primitive::DefCursorUpdates(true)),
             // FF and IC_FH of SQL Server and FORWARD only go forward (BKDBDBESQL08F004, BKDBDBESQL08F006).
@@ -2422,15 +2476,15 @@ fn open_esql(s: &Setting) -> Effect {
             ("ODBCV3", None) => {
                 return Refused("with ODBCV3, as its page (HRDBRHSQLO0U) tells that SQLCODE and SQLSTATE may then differ, but not which: OpenESQL itself gives 02000, 21000 and 24000, and the page of ANSI92ENTRY (HRDBRHSQLO05) has ODBCV3 change one 24000 to 07005")
             }
-            // NOAUTOCOMMIT is the default (HRDBRHSQLO06).
-            ("NOAUTOCOMMIT", None) => SqlOption::None,
+            // NOAUTOCOMMIT is the default; with AUTOCOMMIT each statement is committed after it, until SET
+            // AUTOCOMMIT OFF or BEGIN TRANSACTION (HRDBRHSQLO06). Whether that commit closes the cursors which are
+            // open, no page tells: the run time then needs an answer for each FETCH of them.
+            ("NOAUTOCOMMIT", None) => SqlOption::Autocommit(false),
+            ("AUTOCOMMIT", None) => SqlOption::Autocommit(true),
             ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,
             ("THREAD", Some("SHARE" | "ISOLATE")) => SqlOption::None,
             ("CTRACE" | "NOCTRACE" | "HSFTRACE" | "NOHSFTRACE" | "SMFTRACE" | "NOSMFTRACE" | "FIPSFLAG" | "NOFIPSFLAG" | "CHECK" | "NOCHECK" | "NODB" | "NOPASS", None) => {
                 SqlOption::None
-            }
-            ("AUTOCOMMIT", None) => {
-                return Refused("with AUTOCOMMIT, as its page (HRDBRHSQLO06) does not tell whether the commit after each statement closes the cursors")
             }
             // SQL Server only: the statements become stored procedures at compile time, which do the same
             // (GUID-1C2B755B, GUID-ABD2838D).
@@ -2447,8 +2501,11 @@ fn open_esql(s: &Setting) -> Effect {
             ("DESCRIBEDTCHAR" | "DESCRIBEDTREC" | "DESCRIBEVARCHAR49" | "DESCRIBEVARCHARPICX", None) => SqlOption::None,
             // 1.0 and 3.0, the default, have the same defaults of SET CONCURRENCY and SET SCROLLOPTION, which only
             // 2.0 changes (HRDBRHESQL0V, HRDBRHESQL0Y); 3.1 only gives longer messages, which the answers have.
-            ("ESQLVERSION", Some("1.0" | "3.0" | "3.1")) => SqlOption::None,
-            ("ESQLVERSION", Some("2.0")) => return Refused("with ESQLVERSION=2.0, as it sets AUTOCOMMIT (HRDBRHSQLO0K), which is refused"),
+            // 2.0 also sets AUTOCOMMIT and CURSORCASE (HRDBRHSQLO0K). Its KEYSET of SET SCROLLOPTION only works
+            // with BEHAVIOR=UNOPTIMIZED (HRDBRHESQL0Y), where DYNAMIC, the default otherwise, scrolls as well, and
+            // its OPTCC of SET CONCURRENCY only tells how rows are locked, which the answers do not tell apart.
+            ("ESQLVERSION", Some("1.0" | "3.0" | "3.1")) => SqlOption::EsqlVersion2(false),
+            ("ESQLVERSION", Some("2.0")) => SqlOption::EsqlVersion2(true),
             // How the code which the precompiler makes calls, where it puts its items, and whether it makes them
             // (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O, HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C).
             ("GEN-CC2" | "NOGEN-CC2" | "GEN-CLASS-VAR" | "NOGEN-CLASS-VAR" | "JIT" | "NOJIT" | "PRE" | "NOPRE" | "OPTPER" | "NOOPTPER", None) => SqlOption::None,
@@ -2499,12 +2556,12 @@ fn open_esql(s: &Setting) -> Effect {
             }
             ("TESTSQLSTATE", None) => SqlOption::TestSqlstate(true),
             ("NOTESTSQLSTATE", None) => SqlOption::TestSqlstate(false),
-            ("TRANSACTION", Some("LOCAL")) => SqlOption::None,
+            // LOCAL, the default, and AUTO, which commits each statement of an OpenESQL connection as AUTOCOMMIT
+            // does, until SET AUTOCOMMIT OFF or BEGIN TRANSACTION (GUID-89019343).
+            ("TRANSACTION", Some("LOCAL")) => SqlOption::TransactionAuto(false),
+            ("TRANSACTION", Some("AUTO")) => SqlOption::TransactionAuto(true),
             ("TRANSACTION", Some("GLOBAL" | "MIXED")) => {
                 return Refused("with TRANSACTION=GLOBAL or MIXED, as a distributed transaction manager, such as a Java application server, then manages the transactions (GUID-89019343)")
-            }
-            ("TRANSACTION", Some("AUTO")) => {
-                return Refused("with TRANSACTION=AUTO, as it commits after each statement as AUTOCOMMIT does (GUID-89019343), which is refused")
             }
             // The cursor library of ODBC does what the driver cannot; the answers have the rows and what UPDATE
             // and DELETE do (HRDBRHSQLO15).
