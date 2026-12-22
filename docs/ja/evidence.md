@@ -2235,3 +2235,21 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - `visual-cobol-11.0-ja/`：HRCDRHCDIR73（TRUNC が挙げるのは COMP、BINARY、COMP-4 だけ）と HRCDRHCDIR20（COMP-5"2"）。
 - COMP-X で 9 の数を超える VALUE の例：`server-express-4.0-sp2/uiadis.htm`（`pic 9(2) comp-x value 126`）、`uisckb.htm`（`pic 99 comp-x value 255`）、`object-cobol-4.1/` にも同じもの。Visual COBOL と Enterprise Developer のフォルダーにはそのような例がなく、H の VALUE を持つ COMP-5 の例はどのフォルダーにもない。
 - コンパイラーメッセージ（`vcedmessages-12.0-en/`、VC 3.0–11.0 ja の COBCH*.html、SE 4.0 SP2 のエラーページ）：PICTURE を超える VALUE についてのメッセージはない。
+
+<a id="mf-dbcs-strictness"></a>
+
+## Micro Focus DBCS"3"：PIC N の VALUE、英数字項目への MOVE、比較
+
+**2026-12-22 に調査（台帳 T0190、T0193）。** 指令 `DBCS` のもとでは、DBCS 項目の `VALUE` に引用符で囲んだ定数を書くことも、DBCS 項目を英数字項目と比較することもマニュアルが禁じており、どちらも拒否のままです。DBCS 項目をより長い英数字項目に転記する場合はページ同士が矛盾しますが、`NODBSPACE` では DBCS の空白が 1 バイトの空白 2 個なので、x"20" で埋めます。結論は [compatibility.md](compatibility.md#micro-focus-の国別項目と-dbcs-項目)。
+
+- `VALUE`：「if the category of the item is DBCS the literal in the VALUE clause must be of category DBCS」（VALUE Clause (DBCS)、HRLHLHDBCS0X、Visual COBOL 11.0 英語版 6Tlwicy59myjFRX_0OWDvA、Mainframe Express 3.0 `lhdbcs0x.htm`）。
+- 引用符の定数：「A nonnumeric literal is of category alphanumeric, not DBCS, regardless of whether it includes DBCS characters」（Mixed Literals、HRLHLHDBCS01S015、日本語版「文字定数の項類は英数字であり、DBCS 文字の有無にかかわらず DBCS ではない。」、Visual COBOL 11.0 英語版 FuJ~ooc9Kph9kw~JYp22Bw、Server Express 4.0 SP2 `lhdbcs01.htm`）。
+- 引用符の NCHAR 定数は指令 `NCHAR` のときだけです（`lhedbc01.htm`、ChaNz~ntN~q7s4oGmJTnsw）。「NCHAR および DBCS は、相互排他的な指令です。」（HRCDRHCDIR4J）
+- MOVE (DBCS)、HRLHLHDBCS16（Visual COBOL 11.0 英語版 jSj7xr8gYPnWsUpxtWCAAA、12.0 6UlFPq15~cAD0ZgL729Pbw）：「can be mixed freely」、日本語版「受信項目の右側に全角の空白が埋め込まれる」。
+- Mixed Data Items、40QTXoFe5w1Rp8oV1~mJeQ：DBCS 文字を含む英数字項目では「Each space character is represented by the SBCS code for space」。
+- 一般の MOVE、coCjRdkXPXzYULBDaoBD8g（Visual COBOL 12.0 の Dia~MFEhXJ0FD4eLtnMpHQ、Server Express 4.0 SP2 `lhpdfa02.htm`、Object COBOL 4.1 `lrpdfa.htm`）：「If either the sending or receiving item is a DBCS (USAGE DISPLAY-1) item, then both must be DBCS items」。
+- DBSPACE、HRCDRHCDIR2J：`NODBSPACE` では「2 バイトの空白文字は、2 字の ASCII の空白文字 (x"2020") になります」。`MF"7"` より上では `DBSPACE` が既定です。したがって最初の 2 ページは `NODBSPACE` では一致し、`DBSPACE` では一致しません。
+- 比較条件：「Each operand must be either a group item or of class DBCS」（HRLHLHDBCS0ZU902、BhBiya9FNlxj9YI324stIA）、「Only the figurative constant SPACE(S) can be a DBCS literal」（HRLHLHDBCS01U777）。`DBSPACE"MIXED"` が関わるのは `SPACE` との比較だけです。
+- 同じ文で変わらない版：Object COBOL 4.1、Net Express 3.0 から 5.1 WP1、Server Express 1.0 から 5.1 WP2（日本語版 5.0、5.1 も）、Mainframe Express 2.5 SP1 と 3.0、Enterprise Developer 2.1、日本語版 Visual COBOL 3.0 から 11.0、英語版 11.0 と 12.0。Wayback Machine の Net Express 3.1 `atdbcs.htm`（キャプチャ 20210622004630）。
+- メッセージ：COBCH0281「Illegal use of DBCS field」と COBCH0215（Visual COBOL 12.0 のメッセージ）は規則を加えません。
+- **見つからなかったもの：** DBCS の空白の半分（奇数バイト）を何で埋めるか（そのため拒否のまま）、この MOVE についてのナレッジベース記事やフォーラムのスレッド（2026-12-22 の Web 検索、amc.rocketsoftware.co.jp、microfocus.com、community）、NCHAR の MOVE の変換表。

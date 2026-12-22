@@ -108,8 +108,13 @@ impl Lowerer<'_> {
         };
         let bytes = match code.encode(&content) {
             Ok(bytes) => bytes,
+            // With DBCHECK, the default, syntax error 1048; with NODBCHECK it is not checked, but no page
+            // tells what bytes such a literal then has (HRCDRHCDIR2H).
+            Err(c) if self.program.settings.dbcs_check => {
+                return error(node, format!("{text} is not a DBCS literal, as {c:?} has not two bytes in {code:?}, or more than one sequence of them: with DBCHECK, the default, this is error 1048 (HRCDRHCDIR2H)"));
+            }
             Err(c) => {
-                return error(node, format!("{text} is not a DBCS literal, as {c:?} has not two bytes in {code:?}, or more than one sequence of them"));
+                return error(node, format!("not supported: the DBCS literal {text} with NODBCHECK, as {c:?} has not two bytes in {code:?}, and no page tells what bytes it then has (HRCDRHCDIR2H)"));
             }
         };
         self.dbcs_literals.set(Some(true));
@@ -361,7 +366,12 @@ impl Lowerer<'_> {
             _ => false,
         };
         if !allowed(a, a_literal) || !allowed(b, b_literal) {
-            return error(node, "an item of class DBCS can only be compared with another, a group, a DBCS literal or SPACE (HRLHLHDBCS0ZU902, HRLHLHDBCS01U777)");
+            return error(
+                node,
+                "an item of class DBCS can only be compared with another, a group, a DBCS literal (G\"...\" or N\"...\") or SPACE, as each \
+                 operand must be a group or of class DBCS (HRLHLHDBCS0ZU902, HRLHLHDBCS01U777): an alphanumeric item is not, and a quoted \
+                 literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015)",
+            );
         }
         Ok(())
     }

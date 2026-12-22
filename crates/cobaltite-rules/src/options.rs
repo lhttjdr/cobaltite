@@ -62,6 +62,9 @@ pub struct Settings {
     /// DBCSSOSI of Micro Focus: DBCS literals have shift-out and shift-in characters around them
     /// (HRCDRHCDIR8M). NODBCSSOSI is the default.
     pub dbcs_sosi: bool,
+    /// DBCHECK of Micro Focus, the default: a DBCS literal with an invalid 16-bit DBCS character is
+    /// syntax error 1048; NODBCHECK turns the check off (HRCDRHCDIR2H).
+    pub dbcs_check: bool,
     /// `QUALIFY(EXTEND)` of IBM: a name with the names of all the groups which it is in, none
     /// for an item of level 01, is the one meant, even if another has these names among more.
     /// Otherwise a name must be unique by the rules of the standard of 1985, as with
@@ -758,6 +761,7 @@ impl Settings {
             dbcs: None,
             dbcs_space,
             dbcs_sosi: false,
+            dbcs_check: true,
             completes_qualifiers: false,
             is_dynamic: false,
             removes_signs: true,
@@ -1292,6 +1296,10 @@ impl Settings {
             }
             ("NODBCSSOSI", _, _) => {
                 self.dbcs_sosi = false;
+                None
+            }
+            ("DBCHECK" | "NODBCHECK", 0, _) => {
+                self.dbcs_check = name == "DBCHECK";
                 None
             }
             // SAA at any level, as the page names no level of it, while it does of VSC2.
@@ -3259,7 +3267,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("EOF1A" | "NOEOF1A" | "NULLESCAPE" | "NONULLESCAPE", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
-        // DBCS and DBSPACE are taken by `Settings::take_dbcs`. DBCS without a level is not told
+        // DBCS, DBSPACE and DBCHECK are taken by `Settings::take_dbcs`. DBCS without a level is not told
         // (HRCDRHCDIR2I).
         ("DBCS", None) if is_plain => Refused("as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
         ("NODBCS" | "NODBCHECK" | "NODBSPACE" | "DBSPACE", _) if is_plain => Effect::None,
@@ -4167,6 +4175,8 @@ mod tests {
         assert_eq!(of("XOPEN").0, Some(3));
         assert_eq!(of("XOPEN\"4\"").0, Some(3));
         assert!(set("DBCSSOSI").dbcs_sosi && !set("DBCSSOSI NODBCSSOSI").dbcs_sosi);
+        // DBCHECK is the default (HRCDRHCDIR2H).
+        assert!(plain.dbcs_check && !set("NODBCHECK").dbcs_check && set("NODBCHECK DBCHECK").dbcs_check);
         let on = |platform: Option<Platform>, text: &str| {
             let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
             rules.platform = platform;

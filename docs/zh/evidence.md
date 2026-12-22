@@ -2234,3 +2234,21 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - `visual-cobol-11.0-ja/`：HRCDRHCDIR73（TRUNC 只提到 COMP、BINARY 和 COMP-4）和 HRCDRHCDIR20（COMP-5"2"）。
 - COMP-X 上 VALUE 超过 9 的个数的示例：`server-express-4.0-sp2/uiadis.htm`（`pic 9(2) comp-x value 126`）、`uisckb.htm`（`pic 99 comp-x value 255`），`object-cobol-4.1/` 中相同。Visual COBOL 和 Enterprise Developer 的目录中没有这样的示例，任何目录中都没有带 H VALUE 的 COMP-5 示例。
 - 编译器消息（`vcedmessages-12.0-en/`、VC 3.0–11.0 ja 的 COBCH*.html、SE 4.0 SP2 的错误页）：没有关于 VALUE 超出 PICTURE 的消息。
+
+<a id="mf-dbcs-strictness"></a>
+
+## Micro Focus DBCS"3"：PIC N 的 VALUE、向字母数字项的 MOVE、比较
+
+**2026-12-22 查找（台账 T0190、T0193）。** 在指令 `DBCS` 下，手册禁止以带引号的字面量作为 DBCS 项的 `VALUE`，也禁止 DBCS 项与字母数字项比较，两者仍然拒绝。对于把 DBCS 项移到更长的字母数字项，各页面互相矛盾；只有 `NODBSPACE` 时 DBCS 空格就是两个单字节空格，这时用 x"20" 填充。结论见 [compatibility.md](compatibility.md#micro-focus-的国家字符和-dbcs-数据项)。
+
+- `VALUE`：“if the category of the item is DBCS the literal in the VALUE clause must be of category DBCS”（VALUE Clause (DBCS)，HRLHLHDBCS0X；Visual COBOL 11.0 英文版 6Tlwicy59myjFRX_0OWDvA；Mainframe Express 3.0 `lhdbcs0x.htm`）。
+- 带引号的字面量：“A nonnumeric literal is of category alphanumeric, not DBCS, regardless of whether it includes DBCS characters”（Mixed Literals，HRLHLHDBCS01S015；Visual COBOL 11.0 英文版 FuJ~ooc9Kph9kw~JYp22Bw；Server Express 4.0 SP2 `lhdbcs01.htm`）。
+- 带引号的 NCHAR 字面量只在指令 `NCHAR` 下存在（`lhedbc01.htm`，ChaNz~ntN~q7s4oGmJTnsw），而“NCHAR および DBCS は、相互排他的な指令です”（HRCDRHCDIR4J）。
+- MOVE (DBCS)，HRLHLHDBCS16（Visual COBOL 11.0 英文版 jSj7xr8gYPnWsUpxtWCAAA，12.0 版 6UlFPq15~cAD0ZgL729Pbw）：数据项“can be mixed freely”，“truncated or padded on the right with DBCS spaces”。
+- Mixed Data Items，40QTXoFe5w1Rp8oV1~mJeQ：含 DBCS 字符的字母数字项中“Each space character is represented by the SBCS code for space”。
+- 一般 MOVE，coCjRdkXPXzYULBDaoBD8g（Visual COBOL 12.0 的 Dia~MFEhXJ0FD4eLtnMpHQ；Server Express 4.0 SP2 `lhpdfa02.htm`；Object COBOL 4.1 `lrpdfa.htm`）：“If either the sending or receiving item is a DBCS (USAGE DISPLAY-1) item, then both must be DBCS items”。
+- DBSPACE，HRCDRHCDIR2J：`NODBSPACE` 时双字节空格是两个 ASCII 空格 x"2020"；`MF"7"` 以上默认 `DBSPACE`。因此前两个页面在 `NODBSPACE` 下一致，在 `DBSPACE` 下不一致。
+- 关系条件：“Each operand must be either a group item or of class DBCS”（HRLHLHDBCS0ZU902，BhBiya9FNlxj9YI324stIA）；“Only the figurative constant SPACE(S) can be a DBCS literal”（HRLHLHDBCS01U777）。`DBSPACE"MIXED"` 只涉及与 `SPACE` 的比较。
+- 内容相同、未改变的版本：Object COBOL 4.1、Net Express 3.0 至 5.1 WP1、Server Express 1.0 至 5.1 WP2（包括日文版 5.0 和 5.1）、Mainframe Express 2.5 SP1 和 3.0、Enterprise Developer 2.1、日文版 Visual COBOL 3.0 至 11.0、英文版 11.0 和 12.0；Wayback Machine 上的 Net Express 3.1 `atdbcs.htm`（快照 20210622004630）。
+- 消息：COBCH0281 “Illegal use of DBCS field” 和 COBCH0215（Visual COBOL 12.0 消息）没有增加规则。
+- **未找到：** 半个 DBCS 空格（奇数个字节）用什么填充，因此仍然拒绝；关于这种 MOVE 的知识库文章或论坛帖子（2026-12-22 的网络搜索，amc.rocketsoftware.co.jp、microfocus.com、community）；NCHAR MOVE 的转换表。

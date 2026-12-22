@@ -1249,10 +1249,19 @@ Characters and spaces:
 What the statements do with DBCS items:
 
 - `MOVE`: DBCS items mix with alphanumeric and alphabetic items, with the bytes as they are, and a DBCS receiver
-  is padded with DBCS spaces (HRLHLHDBCS16). Refused: an alphanumeric receiver which would be padded, as the page
-  pads it with DBCS spaces too; padding with an odd number of bytes; a DBCS literal moved to an item which is not
-  DBCS.
-- The `VALUE` of a DBCS item is a DBCS literal or `SPACE` (HRLHLHDBCS0X, HRLHLHDBCS01U777).
+  is padded with DBCS spaces (HRLHLHDBCS16). Refused: padding with an odd number of bytes; a DBCS literal moved to
+  an item which is not DBCS.
+- `MOVE` of a DBCS item to a longer alphanumeric item runs only with `NODBSPACE`, and is padded with x"20"
+  ([evidence](evidence.md#mf-dbcs-strictness)):
+  - With `NODBSPACE` a DBCS space is two single-byte spaces, x"2020" (HRCDRHCDIR2J), so the DBCS spaces of
+    HRLHLHDBCS16 and the single-byte spaces of Mixed Data Items are the same bytes.
+  - With `DBSPACE`, the default above `MF"7"`, it is refused: the pages conflict (DBCS spaces in HRLHLHDBCS16,
+    single-byte spaces in Mixed Data Items, no such `MOVE` in the general `MOVE` page), and the message names them.
+  - An odd number of padding bytes, half a DBCS space, is refused, as no page tells it.
+  - A sending or receiving item without a fixed length (reference modification, a variable length) is refused, as how much is padded is only known when it runs.
+- The `VALUE` of a DBCS item is a DBCS literal or `SPACE` (HRLHLHDBCS0X, HRLHLHDBCS01U777). A quoted literal is
+  refused, even with DBCS characters, as it is alphanumeric (HRLHLHDBCS01S015); quoted NCHAR literals belong to
+  the directive `NCHAR`, which excludes `DBCS` (HRCDRHCDIR4J).
 - A DBCS item can be where an alphanumeric item can (HRLHLHDBCS01S010): `DISPLAY` shows its bytes, and
   `INITIALIZE` fills it with DBCS spaces (HRLHLHDBCS14). Reference modification counts DBCS characters.
 - A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): in `EVALUATE`, as in relation
@@ -1269,7 +1278,8 @@ What the statements do with DBCS items:
 - The values of a level-88 item of a DBCS item are DBCS literals or `SPACE`, and only such items have DBCS
   literals (HRLHLHDBCS0X).
 - Comparisons are binary, by the bytes, whatever the `PROGRAM COLLATING SEQUENCE`, and the shorter operand is
-  padded with DBCS spaces. Each operand is a DBCS item, a group, a DBCS literal or `SPACE` (HRLHLHDBCS0ZU902).
+  padded with DBCS spaces. Each operand is a DBCS item, a group, a DBCS literal or `SPACE` (HRLHLHDBCS0ZU902);
+  an alphanumeric item or a quoted literal is refused, and the message says why (HRLHLHDBCS01S015).
 - `SORT` keys with DBCS characters are compared in the same way (HRLHLHPDFC04).
 
 Still refused:
@@ -1279,6 +1289,7 @@ Still refused:
 - DBCS literals with `DBCSSOSI` (HRCDRHCDIR8M).
 - DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them (GUID-FC6FFD2F).
 - `NODBCS` and `DBCS"1"`, which no page describes.
+- A DBCS literal with a character which is not a DBCS character of the code page: with `DBCHECK`, the default, it is error 1048; with `NODBCHECK` it is not checked, and as no page tells what bytes it then has, it is refused (HRCDRHCDIR2H).
 
 Names, editing and functions:
 
@@ -4984,7 +4995,7 @@ the interpreter.
 | Level 78 constants of Micro Focus with expressions | ◐ integers, `LENGTH OF` and `SIZE OF` an item without `OCCURS` or a literal, and `NEXT` and `START OF` an item in the `LINKAGE SECTION` or in an `EXTERNAL` record, where they count from its level 01 item (HRLHLHPDF40R, HRLHLHEXAM0B). Elsewhere they count from the start of the `DATA DIVISION`, and where its records lie is not told, so only the difference of two such offsets in one record is worked out, as `NEXT - START OF R` (a record is laid out all the same; `widget.cbl` of Personal COBOL 1.1); nor is it told whether `LENGTH OF` an item with `OCCURS` is that of one occurrence. These, and `DATE-COMPILED`, are refused |
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](#national-and-dbcs-items-of-micro-focus) |
-| DBCS items, `PIC G` | ◐ only for IBM, and only what does not depend on their code page |
+| DBCS items, `PIC G` | ◐ for IBM only what does not depend on their code page; for Micro Focus with the directive `DBCS`, in the code page of the source (Shift_JIS or EUC-JP), with the refusals listed [there](#national-and-dbcs-items-of-micro-focus) |
 | `PIC U` | ✘ |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
