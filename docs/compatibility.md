@@ -1549,7 +1549,7 @@ Letters of it have to be in the same case. cobc 3.2 gets a number from most text
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
 knows the first character of the sign. Neither is followed.
 
-The literal of `CURRENCY SIGN` can be any alphanumeric literal, so also a hexadecimal one: `X"40"` is `@`, as it is for cobc 3.2. Without `PICTURE SYMBOL` it has to be one character, and with it the symbol is the literal of `PICTURE SYMBOL`.
+The literal of `CURRENCY SIGN` can be any alphanumeric literal, so also a hexadecimal one: `X"40"` is `@`, as it is for cobc 3.2. Without `PICTURE SYMBOL` it has to be one character, and with it the symbol is the literal of `PICTURE SYMBOL`. A hexadecimal literal must have pairs of hexadecimal digits only: `X"+4"` is refused.
 
 The characters which each compiler excludes are refused:
 
@@ -1563,6 +1563,7 @@ How the currency string is edited:
 - Where that string is not the symbol, as `"EUR" WITH PICTURE SYMBOL "@"`, the first occurrence of the symbol in a picture adds the characters of the string to the size of the item and each other one adds one, and editing puts in the string where the symbol would go, by fixed or floating insertion; moving from the item takes it off again (p. 210 and 221-223 of the Language Reference of Enterprise COBOL 6.4, HRLHLHPDF40G).
 - Where zero makes the item all spaces or all asterisks (`BLANK WHEN ZERO`, or `Z` or `*` for every digit, p. 224), so are the positions which the string adds.
 - A symbol in lower case without `PICTURE SYMBOL`, as `"f"`, is put in as it is written, for IBM and Micro Focus; for IBM `"F"` and `"f"` are different symbols (p. 129-130), and two which differ only in case are refused, as pictures are read here in upper case (the test `symbols_in_lower_case`).
+- For IBM a letter in a picture in the other case than the currency symbol is no symbol: with `"f"`, `PIC FF9.99` is refused ("Unlike all other PICTURE clause symbols, currency symbols are case sensitive", p. 129). Micro Focus takes it as the same symbol (HRLHLHPDF205), and so do the others here. The same holds for the sign of the option `CURRENCY('f')`.
 - cobc 3.2 puts in only the symbol, which is followed for GnuCOBOL.
 - Without its second argument, `NUMVAL-C` takes the currency string for Micro Focus (HRLHLHPDF711) and "the currency symbol specified for the program" for IBM (p. 607); for GnuCOBOL, which does not tell, it is refused.
 
@@ -4642,6 +4643,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `NOJAVAIOP` (`NOJIOP`), the default, is taken without effect (p. 379). `JAVAIOP` (`JIOP`) stays refused.
   - `CURRENCY` with a digit, one of `A B C D E G N P R S U V X Z` or their lower case, the space or one of
     `* + - / , . ; ( ) " =` is refused, as the literal must not be one of these (p. 358).
+  - The literal of `CURRENCY` keeps its case: `CURRENCY('f')` makes `f` the sign, not `F` (p. 358; test
+    `ibm_currency_literal_case_quotes_hex_sc27_8714_03_p358`). It has to be in quotation marks or apostrophes, so
+    `CURRENCY(F)` and a figurative constant are refused, as are null-terminated, DBCS and national literals.
+  - A hexadecimal literal is taken, as the page allows one: `CURRENCY(X'24')` is `$`. Its bytes are a character in the
+    encoding of the source, as for the `CURRENCY SIGN` clause. Bytes which are not one character there are refused.
 - `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
 - `ARITH(EXTEND)` computes with 31 digits. Floating point, and powers which are not exact, are refused with it. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
@@ -4707,6 +4713,10 @@ Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those w
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.
 So `DEFINE` in a `CBL` or `PROCESS` line gives no value to `>>DEFINE … AS PARAMETER` (measured with `-std=default`, `ibm`
 and `mf`; test `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`).
+The reader skips that `DEFINE`, and `NODEFINE`, by the dialect it is given. A library caller which parses with no
+dialect, or with another one than its rules are for, gets the program refused, not run with them read otherwise: with
+the rules of GnuCOBOL when they counted, with those of IBM when they were ignored (Programming Guide of 6.4,
+SC27-8714-03, pp. 360-361; test `define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361`).
 What we do not support and it does is refused: other values of `ASSIGN`, `CALLFH`, and `REMOVE`, with which cobc 3.2
 does not compile anything. `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
 stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as

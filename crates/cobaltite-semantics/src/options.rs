@@ -137,6 +137,13 @@ impl OptionsSoFar {
         if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
             (self.current, self.has_own) = (self.base.clone(), true);
         }
+        // DEFINE in a CBL or PROCESS line which the reader took otherwise than these rules do.
+        if let Some(process) = directive.descendant(&["ibm", "process"]) {
+            let ignored = [(PROCESS_DEFINES_IGNORED, true), (PROCESS_DEFINES_COUNTED, false)].into_iter().find(|(mark, _)| process.has_child(mark));
+            if let Some(why) = ignored.and_then(|(_, ignored)| self.current.process_defines_read_otherwise(ignored)) {
+                self.refused.push((directive.clone(), why.to_string()));
+            }
+        }
         let before = self.current.cobsql.clone();
         self.refused.extend(self.current.apply(&line, place).into_iter().map(|why| (directive.clone(), why)));
         let after = &self.current.cobsql;
@@ -316,7 +323,23 @@ fn layout_of_token(t: &TokenRef) -> cobaltite_rules::cobsql::Layout {
     }
 }
 
+/// The marks of a CBL or PROCESS line with DEFINE or NODEFINE which the preprocessing of cobaltite-cobol counted or
+/// ignored (`conditional_compilation::PROCESS_DEFINES_COUNTED` and `_IGNORED` there, which this crate does not depend
+/// on; the test `process_define_marks_are_those_of_the_preprocessing` keeps them equal).
+const PROCESS_DEFINES_COUNTED: &str = "processDefinesCounted";
+const PROCESS_DEFINES_IGNORED: &str = "processDefinesIgnored";
+
 /// The layout in which a source begins.
 fn layout_of(source: &Rc<Tree>) -> cobaltite_rules::cobsql::Layout {
     source.tokens_after_preprocessing().first().map_or(cobaltite_rules::cobsql::Layout::Fixed, layout_of_token)
+}
+
+#[cfg(test)]
+mod marks {
+    #[test]
+    fn process_define_marks_are_those_of_the_preprocessing() {
+        use cobaltite_cobol::sources::conditional_compilation as preprocessing;
+        assert_eq!(super::PROCESS_DEFINES_COUNTED, preprocessing::PROCESS_DEFINES_COUNTED);
+        assert_eq!(super::PROCESS_DEFINES_IGNORED, preprocessing::PROCESS_DEFINES_IGNORED);
+    }
 }

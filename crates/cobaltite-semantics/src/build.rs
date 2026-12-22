@@ -226,7 +226,23 @@ fn pictures(settings: &Settings) -> PictureSettings {
     // HRLHLHPDF401IMG of Micro Focus, and p. 214 of the Language Reference of Enterprise COBOL 6.4.
     let family = settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default();
     let floating_form = matches!(family, "MF" | "IBM");
-    PictureSettings { currency: settings.currency.map_or(default.currency, |c| vec![c]), numeric_sign, floating_form, ..default }
+    // The sign of the option CURRENCY of IBM, as the CURRENCY SIGN clause has it (see `Program::currency`): a sign in
+    // lower case is also the currency string, which editing puts in as it is, as pictures are read in upper case.
+    // `CURRENCY('f')` keeps the case of its literal (Programming Guide of 6.4, SC27-8714-03, p. 358).
+    let currency_strings = match settings.currency {
+        Some(c) if c.to_ascii_uppercase() != c && family != "GC" => vec![(c, c.to_string())],
+        _ => Vec::new(),
+    };
+    PictureSettings {
+        currency: settings.currency.map_or(default.currency, |c| vec![c]),
+        numeric_sign,
+        floating_form,
+        currency_strings,
+        // For IBM currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of
+        // Enterprise COBOL 6.4); see `PictureSettings::currency_case_sensitive`.
+        currency_case_sensitive: family == "IBM",
+        ..default
+    }
 }
 
 impl Program {
@@ -439,8 +455,12 @@ impl Program {
                 Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SYMBOL, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
             },
         };
-        if self.pictures.currency == pictures(&self.settings).currency {
+        // The clause takes the place of the default and of the option CURRENCY, which is then ignored ("CURRENCY"
+        // in the Programming Guide of 6.4, SC27-8714-03, p. 358), with the currency string of its sign.
+        let by_default = pictures(&self.settings);
+        if self.pictures.currency == by_default.currency {
             self.pictures.currency.clear();
+            self.pictures.currency_strings.retain(|s| !by_default.currency_strings.contains(s));
         }
         // For IBM "D" and "d" are different currency symbols (p. 129-130), and pictures are read here in
         // upper case.
@@ -1938,11 +1958,11 @@ fn currency_literal(text: &str) -> Result<String, String> {
     let not_alphanumeric = || "as it is not an alphanumeric literal".to_string();
     if let Some(hex) = upper.strip_prefix('X') {
         let digits = quoted(hex).ok_or_else(not_alphanumeric)?;
-        let bytes = (0..digits.len() / 2)
-            .map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).ok())
-            .collect::<Option<Vec<u8>>>()
-            .filter(|_| digits.len() % 2 == 0 && digits.is_ascii())
-            .ok_or("as it is not a right hexadecimal literal")?;
+        // Only hexadecimal digits, in pairs: `from_str_radix` would also take a sign, as in X"+4".
+        if digits.len() % 2 != 0 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err("as it is not a right hexadecimal literal".into());
+        }
+        let bytes: Vec<u8> = (0..digits.len() / 2).map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).expect("hexadecimal digits")).collect();
         let text = cobaltite_core::util::decode_bytes(&bytes);
         if text.contains('\u{FFFD}') {
             return Err("as its bytes are not characters in the encoding of the source".into());

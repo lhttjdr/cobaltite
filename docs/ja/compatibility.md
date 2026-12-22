@@ -990,7 +990,7 @@ COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COB
 
 `NUMVAL-C` は第 2 引数の通貨記号、それがなければプログラムの通貨記号を使います。その文字は大文字・小文字が同じでなければなりません。cobc 3.2 は正しい形でないほとんどのテキストからも数値を得ますが、`cobaltite run` はその場合エラーで終了します。また cobc の `TEST-NUMVAL-C` は記号の最初の文字しか認識しません。どちらにも従いません。
 
-`CURRENCY SIGN` の定数は任意の英数字定数でよく、したがって 16 進定数でもかまいません：`X"40"` は `@` で、cobc 3.2 と同じです。`PICTURE SYMBOL` がなければ 1 文字でなければならず、あれば PICTURE 句の記号は `PICTURE SYMBOL` の定数です。
+`CURRENCY SIGN` の定数は任意の英数字定数でよく、したがって 16 進定数でもかまいません：`X"40"` は `@` で、cobc 3.2 と同じです。`PICTURE SYMBOL` がなければ 1 文字でなければならず、あれば PICTURE 句の記号は `PICTURE SYMBOL` の定数です。16 進定数は 16 進数字の組だけからなる必要があります：`X"+4"` は拒否します。
 
 各コンパイラーが除く文字は拒否します：
 
@@ -1004,6 +1004,7 @@ COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COB
 - その文字列が記号そのものでないとき、たとえば `"EUR" WITH PICTURE SYMBOL "@"` では、PICTURE 中のその記号の最初の出現で項目のサイズに文字列の文字数が加わり、後続の出現ではそれぞれ 1 が加わります。編集では、固定挿入でも浮動挿入でも、記号が入る位置にその文字列が入ります。その項目から転記するときはそれを取り除きます（Enterprise COBOL 6.4 の Language Reference の 210 ページと 221–223 ページ、HRLHLHPDF40G）。
 - ゼロで項目がすべて空白またはすべて星印になるとき（`BLANK WHEN ZERO`、またはすべての桁が `Z` か `*`、224 ページ）は、文字列が加える位置もそうなります。
 - `PICTURE SYMBOL` のない小文字の記号、たとえば `"f"` は、IBM と Micro Focus では書かれたとおりに入れます。IBM では `"F"` と `"f"` は別の記号なので（129–130 ページ）、大文字・小文字だけが違う 2 つの記号は拒否します。ここでは PICTURE を大文字で読むためです（テスト `symbols_in_lower_case`）。
+- IBM では、PICTURE の中で通貨記号と大文字・小文字が違う英字はその記号ではありません：記号が `"f"` のとき `PIC FF9.99` は拒否します（"Unlike all other PICTURE clause symbols, currency symbols are case sensitive"、129 ページ）。Micro Focus は同じ記号として扱い（HRLHLHPDF205）、ここでは他の方言も同じです。オプション `CURRENCY('f')` の記号も同様です。
 - cobc 3.2 は記号だけを入れ、GnuCOBOL ではそれに従います。
 - 第 2 引数がないとき、`NUMVAL-C` は Micro Focus では通貨文字列を（HRLHLHPDF711）、IBM では「the currency symbol specified for the program」を使います（607 ページ）。GnuCOBOL は示さないので拒否します。
 
@@ -3164,6 +3165,8 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `CBL` と `PROCESS` の `MDECK` は拒否します："You cannot specify the MDECK option in a PROCESS (or CBL) statement"（386 ページ）。既定の `NOMDECK` は、`NOADATA` や `NOEXIT` と同じく受け付けます。
   - 既定の `NOJAVAIOP`（`NOJIOP`）は効果なしで受け付けます（379 ページ）。`JAVAIOP`（`JIOP`）は引き続き拒否します。
   - 数字、`A B C D E G N P R S U V X Z` のいずれかまたはその小文字、空白、`* + - / , . ; ( ) " =` のいずれかを指定した `CURRENCY` は拒否します。定数はこれらであってはならないためです（358 ページ）。
+  - `CURRENCY` の定数は大文字小文字をそのまま保ちます：`CURRENCY('f')` では記号は `F` ではなく `f` です（358 ページ；テスト `ibm_currency_literal_case_quotes_hex_sc27_8714_03_p358`）。定数は引用符かアポストロフィで囲む必要があるので、`CURRENCY(F)` と表意定数は拒否します。ヌル終了定数、DBCS 定数、国別定数も拒否します。
+  - ページが認めているので、16 進定数は受け付けます：`CURRENCY(X'24')` は `$` です。そのバイトは、`CURRENCY SIGN` 句と同じく、ソースのエンコーディングの文字として読みます。そこで 1 文字にならないバイトは拒否します。
 - `TRUNC(OPT)` は `TRUNC(STD)` と同じですが、`open` という印が付きます：数値が PICTURE に収まる場合にだけ、結果は確実です。
 - `ARITH(EXTEND)` は 31 桁で計算します。浮動小数点、および正確でないべき乗は、これがあると拒否されます。`INTDATE(LILIAN)` と一緒の `COMBINED-DATETIME` も同様です。
 - `cobaltite java` は `ARITH(EXTEND)` と `DISPSIGN(SEP)`、および `SSRANGE(ZLEN)` での部分参照を拒否します。
@@ -3179,7 +3182,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - `MSG` 付きの `NUMCHECK` は効果がありません。メッセージを加えるだけだからです。
 - 拒否されるもの：`ARITH(EXTEND)` での浮動小数点。これは 128 ビットの 16 進浮動小数点で計算されます（6.4 の Programming Guide の "Intermediate results and arithmetic precision" と "Floating-point data and intermediate results"）。それについてマニュアルが示していないこと：各演算の結果が何桁の 16 進数を持ち、それにどう丸められるか；固定小数点の項目がそのような数値から何桁を受け取るか（"Conversions and precision" には `COMP-1` について 9、`COMP-2` について 18 とあるが、拡張精度については何もない）；`SQRT` や `LOG` のような浮動小数点の関数の、拡張精度での結果。`ARITH(COMPAT)` では、演算の結果は上述のとおり表現できる最も近い数値とみなします；拡張精度の関数にはそれ以上のものが必要になります。
 
-cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の任意の名前を受け付け、知らないもの、たとえば `TRUNC`、`APOST`、`IBMCOMP` は効果がありません。`CBL`、`PROCESS`、`>>PROPAGATE` は警告付きで無視します。こちらも同じようにします。したがって `CBL` 行や `PROCESS` 行の `DEFINE` は `>>DEFINE … AS PARAMETER` に値を与えません（`-std=default`、`ibm`、`mf` で実測；テスト `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`）。cobc はサポートしているがこちらがサポートしていないものは拒否されます：`ASSIGN` のその他の値、`CALLFH`、`REMOVE`。後者では cobc 3.2 は何もコンパイルしません。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` は、それが置かれた位置から予約語を変更します。登録集の中でも、その後に続くプログラムについても同様です。`COMP1"BINARY"` は `COMP-1` を `BINARY-SHORT SIGNED` のような項目にし、その PICTURE は考慮されません；ファイルの中の最後の `COMP1` が、どこにあってもファイル全体に適用されます（規則 `storage.comp-1`、`"float"` または `"binary-short"`）。`ASSIGN"EXTERNAL"` と `ASSIGN"DYNAMIC"` は、その後の `ASSIGN` 句の名前に適用されます。同じプログラムの中でも、`ASSIGN` と名前の間にあっても、その後に続くプログラムについても同様です。`ASSIGN"EXTERNAL"` の後では、そのような名前は、宣言されていない場所でデータ項目にはされません。
+cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の任意の名前を受け付け、知らないもの、たとえば `TRUNC`、`APOST`、`IBMCOMP` は効果がありません。`CBL`、`PROCESS`、`>>PROPAGATE` は警告付きで無視します。こちらも同じようにします。したがって `CBL` 行や `PROCESS` 行の `DEFINE` は `>>DEFINE … AS PARAMETER` に値を与えません（`-std=default`、`ibm`、`mf` で実測；テスト `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`）。読み取り側は、与えられた方言によってこの `DEFINE` と `NODEFINE` を読み飛ばします。ライブラリとして呼び出す側が方言なしで、または規則の対象とは別の方言で構文解析した場合、それらが別の扱いで読まれたまま実行するのではなく、プログラムを拒否します：GnuCOBOL の規則でそれらが効いていた場合と、IBM の規則でそれらが無視されていた場合です（6.4 の Programming Guide、SC27-8714-03、360-361 ページ；テスト `define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361`）。cobc はサポートしているがこちらがサポートしていないものは拒否されます：`ASSIGN` のその他の値、`CALLFH`、`REMOVE`。後者では cobc 3.2 は何もコンパイルしません。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` は、それが置かれた位置から予約語を変更します。登録集の中でも、その後に続くプログラムについても同様です。`COMP1"BINARY"` は `COMP-1` を `BINARY-SHORT SIGNED` のような項目にし、その PICTURE は考慮されません；ファイルの中の最後の `COMP1` が、どこにあってもファイル全体に適用されます（規則 `storage.comp-1`、`"float"` または `"binary-short"`）。`ASSIGN"EXTERNAL"` と `ASSIGN"DYNAMIC"` は、その後の `ASSIGN` 句の名前に適用されます。同じプログラムの中でも、`ASSIGN` と名前の間にあっても、その後に続くプログラムについても同様です。`ASSIGN"EXTERNAL"` の後では、そのような名前は、宣言されていない場所でデータ項目にはされません。
 
 ### cobc のオプション
 

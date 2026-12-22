@@ -14,6 +14,22 @@ use cobaltite_core::trees::Tree;
 /// A compilation variable: defined without a value, or with one.
 type Value = Option<String>;
 
+/// The mark of a CBL or PROCESS line with DEFINE or NODEFINE which gave or dropped parameters when the source was read,
+/// as for IBM ("DEFINE" in the Programming Guide of Enterprise COBOL 6.4, SC27-8714-03, pp. 360-361).
+pub const PROCESS_DEFINES_COUNTED: &str = "processDefinesCounted";
+/// The mark of such a line whose DEFINE or NODEFINE was ignored when the source was read, as cobc 3.2 ignores the line (measured).
+pub const PROCESS_DEFINES_IGNORED: &str = "processDefinesIgnored";
+
+/// Whether the options of a CBL or PROCESS line have DEFINE or NODEFINE, which `define_options` takes: NODEFINE
+/// drops the parameters given before it, also those from outside the source.
+fn has_define_options(options: &Rc<Tree>) -> bool {
+    options.children_named("option").iter().any(|option| {
+        let text = option.all_text();
+        let name = text.split_once('(').map_or(text.as_str(), |(name, _)| name);
+        matches!(name.trim().to_uppercase().as_str(), "DEFINE" | "DEF" | "NODEFINE" | "NODEF")
+    })
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Branch {
     /// The lines of this branch count.
@@ -100,6 +116,12 @@ impl ConditionalCompilation {
             return self.saw_oracle(&oracle);
         }
         if let Some(options) = directive.descendant(&["ibm", "process", "optionsList"]).filter(|_| self.is_active()) {
+            // How DEFINE in it was taken, so that the rules which the program is analysed by can refuse it where
+            // they take it otherwise (a parser given no dialect, or another one, as by a library caller).
+            let marker = if self.ignores_process_defines { PROCESS_DEFINES_IGNORED } else { PROCESS_DEFINES_COUNTED };
+            if let Some(process) = options.parent().filter(|p| has_define_options(&options) && !p.has_child(marker)) {
+                process.add_child(Tree::new(Data::Start(NodeName::new(process.namespace().unwrap_or_default(), marker))));
+            }
             if !self.ignores_process_defines {
                 self.define_options(&options);
             }
