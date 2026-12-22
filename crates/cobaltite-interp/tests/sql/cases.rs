@@ -386,6 +386,14 @@ fn whenever() {
 
 /// Pro*COBOL: after WHENEVER ... DO PERFORM and DO CALL control goes on after the statement,
 /// STOP stops the run, and NOTFOUND is NOT FOUND (G E-68, 8-11 to 8-13).
+///
+/// A paragraph of DO PERFORM or GOTO which the program does not have is refused before the run, with why:
+/// "the usual rules for PERFORMing a paragraph or section apply" (Pro*COBOL Programmer's Guide 26,
+/// GUID-CA276F71; GOTO "branches to the specified paragraph or section", GUID-3BA38460), and the COBOL compiler
+/// refuses an undeclared procedure name as COBCH0348, a serious error for which it generates no code (Visual
+/// COBOL 12.0 Messages, ovb1742952362934), which CHANGE-MESSAGE cannot lower unless a directive raised it (Object
+/// COBOL Developer Suite 4.2 and SE 4.0 SP2, cyadir.htm, CHANGE-MESSAGE). An option to
+/// defer it to the run was rejected (user, 2026-12-22): no compiler accepts such a program.
 #[test]
 fn whenever_of_pro_cobol() {
     let nested = "IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L PIC X(5).
@@ -404,6 +412,31 @@ fn whenever_of_pro_cobol() {
     let unquoted = source("SQL{WHENEVER SQLERROR DO CALL SHOW}. SQL{COMMIT}.");
     let errors = lowered_for(&unquoted, true).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DO CALL SHOW, as the manual tells only")), "{errors:?}");
+    let missing = |action: &str| {
+        let text = source(&format!("SQL{{WHENEVER SQLERROR {action} SEC-X}}. SQL{{DELETE FROM T1}}. STOP RUN. FIX. DISPLAY 'FIX'."));
+        lowered_for(&text, true).map(|p| p[0].to_string()).unwrap_err()
+    };
+    let because = ", and the COBOL compiler refuses a procedure name which is not declared (COBCH0348, Visual COBOL 12.0 \
+        Messages, ovb1742952362934) as a serious error, for which it generates no code; define the section or paragraph SEC-X in \
+        this program";
+    let performs = "SEC-X is not defined: WHENEVER ... DO PERFORM is a PERFORM of a section or paragraph of this program, to which \
+        \"the usual rules for PERFORMing a paragraph or section apply\" (Pro*COBOL Programmer's Guide 26, GUID-CA276F71)";
+    let has = |action: &str, expected: String| assert!(missing(action).contains(&expected), "{action}: {:?}", missing(action));
+    has("DO PERFORM", format!("{performs}{because}"));
+    let goes = "SEC-X is not defined: WHENEVER ... GOTO \"branches to the specified paragraph or section\" of this program \
+        (Pro*COBOL Programmer's Guide 26, GUID-3BA38460)";
+    has("GOTO", format!("{goes}{because}"));
+    has("GO TO", format!("{goes}{because}"));
+    // A WHENEVER acts only after the statements which are executed: not after BEGIN and END DECLARE
+    // SECTION in the data division, nor after DECLARE CURSOR, which only tell the precompiler something.
+    // So a nested program with them and without ERR-X runs (check reports nothing either).
+    let nested = "IDENTIFICATION DIVISION. PROGRAM-ID. B. DATA DIVISION. WORKING-STORAGE SECTION.
+        SQL{BEGIN DECLARE SECTION}. 01 H PIC X(5). SQL{END DECLARE SECTION}.
+        PROCEDURE DIVISION. SQL{DECLARE C9 CURSOR FOR SELECT X FROM T}. DISPLAY 'B'. END PROGRAM B. END PROGRAM P.";
+    let text = format!("SQL{{WHENEVER SQLERROR DO PERFORM ERR-X}}. SQL{{DELETE FROM T1}}. DISPLAY 'DONE'. CALL 'B'. STOP RUN.
+        ERR-X. DISPLAY 'ERR'. {nested}");
+    let (out, result, _) = outcome_for(&one("T1", -1), &source(&text), true);
+    assert_eq!((out.as_str(), result), ("ERR\nDONE\nB\n", Ok(0)));
 }
 
 /// Pro*COBOL: WHENEVER ... DO PERFORM puts a PERFORM of the paragraph after each SQL statement in its

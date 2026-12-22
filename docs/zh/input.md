@@ -610,6 +610,13 @@ Method 4 在这里的其他做法：
 
 `WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。未定义的名字在运行前被拒绝，前提是作用范围内有语句用到它：`DO PERFORM` 在作用范围内的每条语句之后放一个 PERFORM（Pro*COBOL Programmer's Guide 12.2，8-14），适用“the usual rules for PERFORMing a paragraph”（8-15），而动作指向程序单位中没有的东西时，是“at compile or run time”的错误（8-17）；指南和 Error Messages 中都没有预编译器对此的消息，所以报告它的是编译器。作用范围内没有语句时就没有 PERFORM，也不拒绝任何东西。
 
+`DO PERFORM` 或 `GOTO` 指向程序中没有的段时，仍在运行前拒绝，消息说明原因和做法：定义该节或段。没有把拒绝推迟到动作触发时的选项，因为没有编译器接受这样的程序。
+
+- Pro\*COBOL 在那里生成普通的 PERFORM，适用“the usual rules for PERFORMing a paragraph or section”（Programmer's Guide 26，GUID-CA276F71；19c 8.3.9.1，8-15）；`GOTO`“branches to the specified paragraph or section”（GUID-3BA38460；19c 8.3.8.9，8-14）。
+- COBOL 编译器把未声明的过程名作为 COBCH0348 拒绝（Visual COBOL 12.0 Messages，ovb1742952362934；SE 4.0 SP2 emsynt 0348）。严重错误是“the compiler will not generate code unless corrected”的错误（SE 4.0 SP2 emsynt）；除非是由指令提升为严重错误的，CHANGE-MESSAGE 不能降低严重错误（Object COBOL Developer Suite 4.2 和 SE 4.0 SP2，cyadir.htm，CHANGE-MESSAGE）。
+- 曾考虑为测试替身推迟拒绝，已否决（用户，2026-12-22）：这不是编译器接受的行为，也没有手册依据。
+- `cobaltite check` 在运行之前就报告它：ID 为 `check.names.no-procedure` 的错误，文字相同，位置在 WHENEVER 的标号处（程序中有未能理解的文字时为警告，并附说明）。解释器、Java 和原生代码共用这一拒绝：它来自三者都用的 lowering。测试：`whenever_of_pro_cobol`、`check_a_whenever_of_pro_cobol_without_its_paragraph`。查证记录：[evidence.md](evidence.md#procobol-areas-tabs-host-whenever)。
+
 ### Pro*COBOL 中作为表的子查询
 
 INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），它的行就是其基表的行，和视图一样。

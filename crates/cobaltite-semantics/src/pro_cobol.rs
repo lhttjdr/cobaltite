@@ -7,7 +7,7 @@ use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::OracleOptions;
 
-use crate::{Definition, ItemId, Model, Outcome, Program};
+use crate::{Certainty, Definition, ItemId, Model, Outcome, Program};
 
 /// The items of the program which are in a Declare Section: after `EXEC SQL BEGIN DECLARE
 /// SECTION` and before `END DECLARE SECTION`, with the items in them.
@@ -147,7 +147,9 @@ pub(crate) fn refuse_q_quotes(model: &mut Model) {
         let mut found = Vec::new();
         let mut stack = vec![p.node.clone()];
         while let Some(node) = stack.pop() {
-            if !Rc::ptr_eq(&node, &p.node) && programs.contains(&Rc::as_ptr(&node)) {
+            let is_other = !Rc::ptr_eq(&node, &p.node) && programs.contains(&Rc::as_ptr(&node));
+            // Only statements of the procedure division are executed (cobaltite_ir), as BEGIN DECLARE SECTION is not.
+            if is_other || ["identificationDivision", "environmentDivision", "dataDivision"].iter().any(|d| node.is_node_named(d)) {
                 continue;
             }
             if node.is_node_named("execSQLStatement") {
@@ -170,13 +172,17 @@ fn is_q_quote(word: &TokenRef, string: &TokenRef) -> bool {
         && i32::try_from(word.len()).is_ok_and(|n| word.start().position_in_file + n == string.start().position_in_file)
 }
 
+/// The paragraph of a WHENEVER which an SQL statement can go to after it: its name, whether it is
+/// performed (DO PERFORM), the condition, and the `hostLabel` of the WHENEVER.
+pub(crate) type WheneverTarget = (String, bool, String, Rc<Tree>);
+
 /// The paragraphs which each SQL statement can go to after it because of a WHENEVER, by the
 /// pointer of the statement, with whether it performs them (DO PERFORM) and the condition. Pro*COBOL's WHENEVER
 /// holds to the end of the source file, across program units (Pro*COBOL Programmer's Guide
 /// 10.2, 8-15, E-69).
-pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bool, String)>> {
-    type Out = HashMap<*const Tree, Vec<(String, bool, String)>>;
-    fn walk(node: &Rc<Tree>, now: &mut HashMap<String, Option<(String, bool)>>, out: &mut Out) {
+pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<WheneverTarget>> {
+    type Out = HashMap<*const Tree, Vec<WheneverTarget>>;
+    fn walk(node: &Rc<Tree>, now: &mut HashMap<String, Option<(String, bool, Rc<Tree>)>>, out: &mut Out) {
         for c in node.children() {
             if c.is_node_named("execSQLStatement") {
                 let text = crate::syntax::text_of(&c).to_uppercase();
@@ -191,17 +197,20 @@ pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bo
                         let action = rest.iter().find(is_action).copied();
                         let performs = (action == Some("DO") && rest.contains(&"PERFORM")) || action == Some("PERFORM");
                         // STOP and DO CALL go to no paragraph.
-                        let label = c
-                            .descendant(&["sqlStatement", "wheneverStatement"])
-                            .and_then(|w| w.child_named("hostLabel"))
-                            .map(|l| crate::syntax::text_of(&l).trim().to_uppercase());
-                        let value = if matches!(action, Some("GO" | "GOTO")) || performs { label.map(|l| (l, performs)) } else { None };
+                        let label = c.descendant(&["sqlStatement", "wheneverStatement"]).and_then(|w| w.child_named("hostLabel"));
+                        let value = if matches!(action, Some("GO" | "GOTO")) || performs {
+                            label.map(|l| (crate::syntax::text_of(&l).trim().to_uppercase(), performs, l))
+                        } else {
+                            None
+                        };
                         now.insert(condition, value);
                     }
                     _ => {
-                        let mut targets: Vec<(String, bool, String)> =
-                            now.iter().filter_map(|(c, v)| v.as_ref().map(|(l, p)| (l.clone(), *p, c.clone()))).collect();
-                        targets.sort();
+                        let mut targets: Vec<WheneverTarget> = now
+                            .iter()
+                            .filter_map(|(c, v)| v.as_ref().map(|(l, p, node)| (l.clone(), *p, c.clone(), node.clone())))
+                            .collect();
+                        targets.sort_by(|a, b| (&a.0, a.1, &a.2).cmp(&(&b.0, b.1, &b.2)));
                         out.insert(Rc::as_ptr(&c), targets);
                     }
                 }
@@ -213,6 +222,101 @@ pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bo
     let mut out = HashMap::new();
     walk(tree, &mut HashMap::new(), &mut out);
     out
+}
+
+/// Why a WHENEVER of Pro*COBOL whose paragraph is not in the program of a statement in its scope is
+/// refused before the run. Pro*COBOL generates a plain PERFORM or GO TO there: DO PERFORM "transfers control
+/// to a COBOL section or paragraph" (Programmer's Guide 26, GUID-97E271FE; 19c 8.3.8.8, 8-14), GOTO "branches to the
+/// specified paragraph or section" (GUID-3BA38460; 8.3.8.9, 8-14), and "the usual
+/// rules for PERFORMing a paragraph or section apply" (GUID-CA276F71; 19c 8.3.9.1, 8-15). Pro*COBOL has no
+/// message for an unknown label (Error Messages 9.2 and 11.2, PCB), so the COBOL compiler reports it: COBCH0348
+/// "Procedure name ... undeclared" (Visual COBOL 12.0 Messages, ovb1742952362934; SE 4.0 SP2 emsynt 0348), and
+/// a serious error is one for which "the compiler will not generate code unless corrected" (SE 4.0 SP2
+/// emsynt). An option to defer the refusal to the run was considered and rejected (user, 2026-12-22): no
+/// compiler accepts such a program.
+pub fn missing_whenever_target(name: &str, performs: bool) -> String {
+    let how = if performs {
+        "WHENEVER ... DO PERFORM is a PERFORM of a section or paragraph of this program, to which \"the usual rules \
+         for PERFORMing a paragraph or section apply\" (Pro*COBOL Programmer's Guide 26, GUID-CA276F71)"
+    } else {
+        "WHENEVER ... GOTO \"branches to the specified paragraph or section\" of this program (Pro*COBOL Programmer's Guide \
+         26, GUID-3BA38460)"
+    };
+    format!(
+        "{name} is not defined: {how}, and the COBOL compiler refuses a procedure name which is not declared \
+         (COBCH0348, Visual COBOL 12.0 Messages, ovb1742952362934) as a serious error, for which it generates no \
+         code; define the section or paragraph {name} in this program"
+    )
+}
+
+/// The SQL statements which only tell the precompiler something: nothing is executed for them, so no
+/// WHENEVER acts after them. cobaltite_ir skips them; [`whenever_acts_after`] uses the same list.
+pub const DECLARATIONS: [&str; 8] = [
+    "wheneverStatement",
+    "declareCursorStatement",
+    "declareTableStatement",
+    "declareSectionStatement",
+    "declareDatabaseStatement",
+    "declareStatementStatement",
+    "varStatement",
+    "arraylenStatement",
+];
+
+/// Whether the statement of an `sqlStatement` is one of [`DECLARATIONS`].
+pub fn is_declaration(statement: &Tree) -> bool {
+    DECLARATIONS.iter().any(|n| statement.is_node_named(n))
+}
+
+/// Whether a WHENEVER in effect acts after this EXEC SQL statement of the procedure division, as
+/// cobaltite_ir lowers it: not after [`DECLARATIONS`], nor after CONTEXT USE, which is a directive that
+/// only names the runtime context (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15).
+pub fn whenever_acts_after(exec: &Tree) -> bool {
+    let Some(sql) = exec.child_named("sqlStatement") else { return false };
+    // As cobaltite_ir finds it: the first part which is a node, other than AT, a directive or empty text.
+    let is_part = |c: &Rc<Tree>| c.is_node() && !["atDatabase", "directive"].iter().any(|n| c.is_node_named(n)) && !(c.is_node_named("unknown") && crate::syntax::text_of(c).is_empty());
+    let statement = sql.children().into_iter().find(is_part);
+    statement.is_some_and(|s| !is_declaration(&s) && !s.has_child("contextUse"))
+}
+
+/// `check` reports what the run refuses (cobaltite_ir): a WHENEVER ... DO PERFORM or GOTO whose paragraph
+/// is not in the program of an SQL statement in its scope, once for each program and WHENEVER, at its label
+/// as the run does, with the text of [`missing_whenever_target`] (Programmer's Guide 26, GUID-CA276F71,
+/// GUID-3BA38460; COBCH0348, ovb1742952362934). Without a statement in its scope there is no PERFORM
+/// (12.2, 8-14), and nothing is reported.
+pub(crate) fn check_whenever_targets(model: &mut Model, all: &HashMap<*const Tree, Vec<WheneverTarget>>) {
+    let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();
+    for p in &mut model.programs {
+        let mut reported = HashSet::new();
+        let mut found = Vec::new();
+        let mut stack = vec![p.node.clone()];
+        while let Some(node) = stack.pop() {
+            let is_other = !Rc::ptr_eq(&node, &p.node) && programs.contains(&Rc::as_ptr(&node));
+            // Only statements of the procedure division are executed (cobaltite_ir), as BEGIN DECLARE SECTION is not.
+            if is_other || ["identificationDivision", "environmentDivision", "dataDivision"].iter().any(|d| node.is_node_named(d)) {
+                continue;
+            }
+            if node.is_node_named("execSQLStatement") {
+                let acts = whenever_acts_after(&node);
+                for (label, performs, _, at) in all.get(&Rc::as_ptr(&node)).into_iter().flatten().filter(|_| acts) {
+                    if !p.procedures.iter().any(|x| x.name == *label) && reported.insert(Rc::as_ptr(at)) {
+                        found.push((at.clone(), missing_whenever_target(label, *performs)));
+                    }
+                }
+                continue;
+            }
+            stack.extend(node.children().into_iter().rev());
+        }
+        // As for other names (resolve.rs): with text which was not understood it may be there.
+        let complete = p.gaps.is_empty();
+        for (node, text) in found {
+            let (certainty, text) = if complete {
+                (Certainty::Sure, text)
+            } else {
+                (Certainty::Unsure, format!("{text} (it may be in a copybook or other text which was not understood)"))
+            };
+            p.issue(certainty, crate::ids::NAMES_NO_PROCEDURE, &node, text);
+        }
+    }
 }
 
 /// With NESTED=YES, the default, the SQLCA which EXEC SQL INCLUDE gives is GLOBAL, so that the
