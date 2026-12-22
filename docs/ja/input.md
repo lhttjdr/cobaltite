@@ -98,14 +98,32 @@ WS-RATE = 1.0825
 
 固定形式または可変形式の行で、テキストがどの領域にあるか分からないとき、プログラムは実行しません。プログラムを読むだけのコマンドは代わりに警告を出します（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
-- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7 桁目の後、TANDEM では 1 桁目の後。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`。
-  - 桁をバイトで数える場合（MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` でこうした行を拒否します（実測）。
-  - MF、IBM、GC では、こうして分かれた UTF-8 の文字も拒否します（テスト `utf8_characters_across_an_area_are_refused`）。Micro Focus には分かれた UTF-8 のバイト列についての規則がありません。IBM COBOL for Linux on x86 はマルチバイト文字を含む語とリテラルを次の行へ続けられません（SC28-3117-01、12、48 ページ）。cobc 3.2 は 6 桁目または 7 桁目の後では「invalid indicator」とし、72 桁目の後ではその文字の先頭のバイトを残し、それはもう文字ではありません（実測）。Cobaltite はそうしたバイトを実行しません。
+- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7、250 桁目の後（注記行では 6、7 桁目の後）、TANDEM では 1 桁目の後。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
+  - 桁をバイトで数える場合（MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` で、6 桁目か 7 桁目の後ではこうした行を拒否し（「invalid indicator」）、72 桁目の後では文字の最初のバイトを残します。それは文字ではなく、リテラルの外では定義されていない語になり、継続するリテラルの中ではそのままコンパイルされます（実測、EUC-JP と Shift_JIS も UTF-8 と同じ）。
+  - MF、IBM、GC では、こうして分かれた UTF-8 の文字も拒否します（テスト `utf8_characters_across_an_area_are_refused`）。Micro Focus には分かれた UTF-8 のバイト列についての規則がありません。IBM COBOL for Linux on x86 はマルチバイト文字を含む語とリテラルを次の行へ続けられません（SC28-3117-01、12、48 ページ）。cobc 3.2 は 6 桁目または 7 桁目の後では「invalid indicator」とし、72 桁目（可変形式では 250 桁目）の後ではその文字の先頭のバイトを残し、それはもう文字ではありません（実測）。Cobaltite はそうしたバイトを実行しません。
   - それ以外（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）では、こうした文字の桁数は Cobaltite 独自の約束で、全角文字は 2 桁です。これらの方言のマニュアルはそれを示していません。拒否はこの約束に基づくもので、上のページに基づくものではありません。
   - 拒否しないもの：注記行（7 桁目が `*` または `/`）の 72 桁目の終わり（テキストがすべて注記だから）、Micro Focus の 1 桁目が `*` または制御文字の行全体の注記（GUID-66D06BD6）、72 桁目をまたぐ全角空白（U+3000。両側とも空白だから）。ただし、そこでリテラルが開いていないとき、つまりその行が閉じていないリテラルを残さず、継続行でもないときに限ります。リテラルは 72 桁目まで取られるので、リテラルの中でその桁をまたぐ空白は拒否します。デバッグ行（`D`）は WITH DEBUGGING MODE ではプログラムテキストなので検査します。
   - FIXED の EXEC SQL ブロックでは Pro\*COBOL が独自のメッセージでこうした文字を拒否し（[COMP5 と FORMAT](#comp5-と-format)）、そのメッセージだけを出します（テスト `pro_cobol_refuses_a_character_across_an_area_once`）。
-- 桁をバイトで数える場合で、72 桁目の終わり（可変形式と注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD（UTF-8 も同じ）、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。後ろが空白だけで、何バイトであってもその桁より前で終わるなら受け付けます。テスト `characters_of_unknown_bytes_in_the_areas`。
+- 桁をバイトで数える場合で、72 桁目の終わり（可変形式では 250 桁目、注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD（UTF-8 も同じ）、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。後ろが空白だけで、何バイトであってもその桁より前で終わるなら受け付けます。テスト `characters_of_unknown_bytes_in_the_areas`、`characters_of_unknown_bytes_in_variable_format`。
 - 桁をバイトで数える場合の、UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）の固定形式と可変形式：1 文字が 2 または 4 バイトで、そこでの桁が何かを述べるマニュアルはありません。Micro Focus はこうしたソースを読みますが（`SOURCE-ENCODING"UTF16"`、GUID-8D8BB85B）、そのページは桁について何も述べていません。Unicode のソース行の唯一の尺度は、自由形式での UTF-8 の 256 バイトです（Visual COBOL 12.0、`qEqyn_rdUHZxTI1S~ofKyA`）。自由形式は実行します。テスト `fixed_format_in_utf_16`。
+
+可変形式のプログラムテキストは 250 桁目で終わり、上の桁と同じく数えます。その後のテキストはプログラムテキストではありません（[evidence.md](evidence.md#variable-format-column-250)）：
+
+- GC：無視します。cobc 3.2 と同じです（`-fformat=variable` と `-std=default`、`mf`、`ibm` で実測：248 から 250 桁目の `'B'` は表示され、251 から 253 桁目のものは表示されません）。
+- MF：拒否します。Micro Focus は可変形式の 1 行を "250 single-byte or 125 double-byte characters" に制限しますが（HRLHLHINTR01U999、Visual COBOL 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）、その後のテキストをコンパイラーがどう扱うかを述べるページは見つかりませんでした。
+- IBM：拒否します。IBM には可変形式がありません。拡張ソース形式は B 領域が 252 桁目で終わる別の形式で（COBOL for Linux on x86 1.2、SC28-3117-01、45 ページ、`SRCFORMAT`）、Cobaltite はサポートしません。`PROCESS` 文や `CBL` 文の `SRCFORMAT` は拒否します。cob2 か COBOPT か構成ファイルでしか指定できないためです（SC28-3118-01、284 ページ）。
+- その他の方言：その方言のページがこうした行の長さを示さないので拒否します。Pro\*COBOL は代わりに自身のメッセージを出します（IRECLEN、[COMP5 と FORMAT](#comp5-と-format) を参照）。
+- 拒否しないもの：250 桁目より後の空白と、注記行（7 桁目が `*` か `/`）。タブは到達する桁で数え、登録集はプログラムと同じです。自由形式にはこうした終わりはありません。
+- テスト `variable_format_ends_at_column_250`（apps/cobaltite-cli/tests/input.rs）。
+
+IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイト以上の文字）を含むリテラルは継続できません。そうしたリテラルを続ける継続行は、その文字が改行の前でも後でも拒否します。
+
+- "The following items cannot be continued: ... Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"（COBOL for Linux on x86 1.2、SC28-3117-01、48 ページ）。Enterprise COBOL 6.4 は DBCS 文字について同じことを述べます（SC27-8713-03、58 ページ）。
+- 16 進表記のリテラルは継続できます。こうした文字は含みません。
+- DBCS リテラル（`G"`）も継続できません（48 ページ）。間の空白行や注記行は終わりとしません（空白行はどこにあってもよい、SC28-3117-01、51 ページ）。
+- Micro Focus は混合リテラル（DBCS 文字を含む英数字リテラル）を継続します："A mixed literal cannot be continued across lines. This restriction has been removed"（HRLHLHDBCS01S015）。N リテラルは "can not be split over two lines"（HRLHLHDBCS01S012）、DBCS リテラル（`G"`）は "cannot be continued across lines"（HRLHLHDBCS01S013。Visual COBOL 11.0 までの日本語のページも同じ）なので、その継続は拒否します。
+- GC はどれも継続します。cobc 3.2 もそうです（実測、[evidence.md](evidence.md#utf8-source-columns)）。
+- テスト `ibm_literals_with_multibyte_characters_are_not_continued`（apps/cobaltite-cli/tests/input.rs）。
 
 次のものは、ソースのバイトが分からないので拒否します：
 
@@ -131,6 +149,8 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 データ項目は COBOL と同じように名前で指定します：`A`、`"A OF B"`、`"A(1, 2)"`。複数の語からなる場合、TOML では引用符が必要です。数値項目には数値を、それ以外には必ずテキストを書きます。テキストには、`MOVE` と同じように後ろに空白が補われます。編集項目には文字がそのまま入ります。
 
 値は収まらなければなりません。文字や桁が失われる場合はエラーになります。`{ hex = "000C" }` はどのデータ項目にもバイトをそのまま与え、その項目の長さとちょうど同じバイト数が必要です。
+
+Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべてのデータと同じく EBCDIC で入ります。ASCII 以外の文字を含むテキストは、実行が始まる前に拒否します（[互換性](compatibility.md)、`CHARSET"EBCDIC"`）。
 
 ## パラメータ
 
@@ -913,7 +933,8 @@ FORMAT は Pro\*COBOL がソースを読む形式で、Cobaltite がそれを読
 
 - `run`、`compile`、`java`、`sql`、`ir` はそれを拒否し、そのような最初の行と、ほかに何行あるかを示します。
 - `check`、`lint` などのほかのコマンドは何も実行せず、指定された形式でソースを読みます。
-- 検査するのはソース自体の行だけです。COPY の登録集の行は検査しません。「Copy statements are not parsed by Pro\*COBOL」（26、2.2.8、GUID-0499C071；10.2、2-10）だからです。Pro\*COBOL が読む `EXEC SQL INCLUDE` のファイルは、まだ検査しません。
+- ソースの行と `EXEC SQL INCLUDE` のメンバーの行を検査します。メンバーの中のメンバーも同じです。「each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」（26、2.3.3、GUID-807D6563；10.2、2-15）であり、FORMAT と IRECLEN はプログラム中で指定できないので、入力全体に効きます。拒否するときはメンバー名と行番号を示します（テスト `pro_cobol_line_rules_in_include_members`）。
+- COPY の登録集の行は、メンバーの中でも検査しません。「Copy statements are not parsed by Pro\*COBOL」（26、2.2.8、GUID-0499C071；10.2、2-10）だからです。
 
 | 値 | マニュアル | Cobaltite の扱い |
 |---|---|---|
@@ -942,11 +963,11 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
   - コーディング領域は「can be overridden by your compiler's rules」（26、GUID-776F3ADD）。
 - そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁までです。Cobaltite もこうしたソースをバイトで読むので（[ソースのエンコーディング](#ソースのエンコーディング)）、EUC の半角カタカナは 2 桁になり、ブロック内でその後のテキストが 73 桁目から 80 桁目に移って無視されることがあります。同じ行は Shift_JIS では B 領域に残ります（テスト `pro_cobol_columns_of_euc_and_shift_jis`、[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
 - 72 桁目と 73 桁目にまたがる全角文字や Shift_JIS の § のように、ブロックの領域の境目をまたぐ文字は、Pro\*COBOL がどの領域に入れるかをどのガイドも書いていないので拒否します。バイト数のわからない文字（文字にならないバイトを表す U+FFFD や、Shift_JIS の U+FFE8 から U+FFEE のようにそのエンコーディングにない文字）は、後のテキストの桁がわからないため、どの行でも拒否します。
-- UTF-8 として読むソースは、11.1 からコメントも含めて ASCII だけです：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code」（11.1、B28428-03、4-30；26、GUID-E8EED541）。バージョンのない kind もこの規則です。11.1 より前（`oracle:10.2` 以前）では、桁で数えるかバイトで数えるかで IRECLEN やブロックの領域の境目の両側にテキストが来うる行だけを拒否します。どちらで数えるかを書いたガイドがないためです。
+- UTF-8 として読むソースは、11.1 からコメントも含めて ASCII だけです：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code」（11.1、B28428-03、4-30；26、GUID-E8EED541）。バージョンのない kind もこの規則です。11.1 より前（`oracle:10.2` 以前）では、UTF-8 の行もほかのエンコーディングと同じくバイトで数えます。Cobaltite も Pro\*COBOL のソースを UTF-8 のバイトで桁を数えて読むので、拒否するのは IRECLEN より後のテキストと、ブロックの領域の終わりをまたぐ文字だけです。
 - `format` のないプロジェクトでは、FORMAT=VARIABLE は各ファイル自身の `sql` とオプション（`--precompiler-option` を含む）で形式を決めます。ほかのプリコンパイラや FORMAT=VARIABLE のないオプションでは `[source]` の形式のままです。
 - VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけ成り立ちます。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](compatibility.md) を参照）、この限界は Oracle のどのページにも基づきません。IRECLEN がそれより大きいとき、250 桁目より後のテキストはこの限界によって拒否します。
 - FORMAT のページは残りをプラットフォームに任せています：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」
-- テスト：`comp5_is_refused`、`format_values`、`ireclen_values`、`input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules）、`oracle_options`（crates/cobaltite-interp/tests/sql）、`pro_cobol_format_and_ireclen`（apps/cobaltite-cli/tests/input.rs）、`pro_cobol_format_variable`（crates/cobaltite-project）。
+- テスト：`comp5_is_refused`、`format_values`、`ireclen_values`、`input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules）、`oracle_options`（crates/cobaltite-interp/tests/sql）、`pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs）、`pro_cobol_format_variable`（crates/cobaltite-project）。
 
 ### Pro\*COBOL のデータベース
 

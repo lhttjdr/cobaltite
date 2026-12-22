@@ -1044,8 +1044,7 @@ impl Dialect {
                         true => None,
                         false => cobaltite_core::util::source_encoding(),
                     };
-                    let width = crate::pro_cobol::column_width;
-                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, width, encoding: encoding.as_deref() };
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, encoding: encoding.as_deref() };
                     let found = cobaltite_rules::oracle::input_line_problems(input, &facts);
                     found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect()
                 })

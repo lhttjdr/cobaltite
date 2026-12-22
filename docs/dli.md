@@ -140,3 +140,6 @@ Calls, commands and options which are not supported are refused by name. Transla
 - `GU` of the I/O PCB sets the date and time from `now`, the sequence number, `mod`, `user` and `group`. The offset of the
   time zone in the extended time stamp is not set.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC, so keys are in this order.
+- With `CHARSET"EBCDIC"`, `EXEC DLI` is refused when the program is compiled, and `ims` of the description before the
+  program starts, so also `CALL 'CBLTDLI'`: the segments and keys of the description, the function codes, segment names
+  and search arguments of the program, and the status codes and names in the DIB and the PCBs are not converted.

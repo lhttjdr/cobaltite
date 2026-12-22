@@ -4,6 +4,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
@@ -20,26 +21,54 @@ pub(crate) struct OptionsSoFar {
     has_programs: bool,
     /// Those which are not supported, with the reasons, since they were last asked for.
     refused: Vec<(Rc<Tree>, String)>,
+    /// Whether the SQL is for Pro*COBOL: PREPROCESS(cobsql) needs it chosen before the source is read.
+    pro_cobol: bool,
+    /// The `$SET` and `$DISPLAY` lines at the start of the source, which `cobaltite_rules::cobsql::leading_sets`
+    /// also reads before parsing: up to the first other text, COPY, `$IF` or `>>`.
+    leading: Vec<Rc<Tree>>,
+    /// The source, and the directive which last changed the COBSQLTYPE, for the remark of CSQL-I-003.
+    source: Rc<Tree>,
+    type_at: Option<Rc<Tree>>,
 }
 
 impl OptionsSoFar {
     /// For this source file, with those options which count for all of it, wherever they are,
     /// and those from outside it, which come before all others. Those of these which are
     /// refused are told at the start of the source.
-    pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, byte_order_mark: Option<bool>, source: &Rc<Tree>) -> OptionsSoFar {
+    pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, byte_order_mark: Option<bool>, source: &Rc<Tree>, pro_cobol: bool) -> OptionsSoFar {
         let mut base = Settings::new(rules.clone());
         let mut refused = Vec::new();
         for text in &outside.outside {
             refused.extend(base.apply(&Line::Set(text.clone()), Place::Outside).into_iter().map(|why| (source.clone(), why)));
         }
         if base.cobsql.is_some() {
-            refused.push((source.clone(), COBSQL_NOT_YET.to_string()));
+            refused.push((source.clone(), if pro_cobol { COBSQL_NOT_YET } else { COBSQL_NOT_CHOSEN }.to_string()));
         }
         base.with_byte_order_mark(byte_order_mark);
         let mut directives = Vec::new();
         in_order(source, &mut false, &mut directives, &mut Vec::new());
         directives.iter().filter_map(|(d, _)| line(d)).for_each(|l| base.apply_to_file(&l));
-        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused }
+        let mut leading = Vec::new();
+        leading_sets(source, &mut false, &mut None, &mut leading);
+        // As a check: PREPROCESS(cobsql) of the directives at the start, as they are here, and as the look before
+        // parsing (`cobaltite_rules::cobsql::of_source`) reads them from the text, are the same.
+        let texts: Vec<String> = leading.iter().filter_map(|d| match line(d) { Some(Line::Set(t)) => Some(t), _ => None }).collect();
+        if outside.outside.iter().chain(&texts).any(|t| t.to_ascii_lowercase().contains("cobsql")) {
+            use cobaltite_rules::cobsql::{chosen, of_source};
+            let here = chosen(&outside.outside, &texts);
+            let before = of_source(&outside.outside, source.all_text().as_bytes(), layout_of(source));
+            if here.as_ref().ok() != before.as_ref().ok() {
+                refused.push((source.clone(), format!("not supported: PREPROCESS(cobsql) as the directives at the start of the source give it ({here:?}) is not what was read before parsing ({before:?}), so that Pro*COBOL may have other options (qfm1742952511753, HHBUCHCOMP08)")));
+            }
+        }
+        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None }
+    }
+
+    /// The wrong value of the last COBSQLTYPE, with where it was given, for the remark of CSQL-I-003 "COBSQLTYPE
+    /// is incorrect defaulting to Oracle" (xqe1742952536056).
+    pub fn wrong_type(&self) -> Option<(Rc<Tree>, String)> {
+        let value = self.current.cobsql.as_ref()?.wrong_type.clone()?;
+        Some((self.type_at.clone().unwrap_or_else(|| self.source.clone()), value))
     }
 
     /// One which is not in a program.
@@ -101,20 +130,76 @@ impl OptionsSoFar {
         if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
             (self.current, self.has_own) = (self.base.clone(), true);
         }
-        let had_cobsql = self.current.cobsql.is_some();
+        let before = self.current.cobsql.clone();
         self.refused.extend(self.current.apply(&line, place).into_iter().map(|why| (directive.clone(), why)));
-        if !had_cobsql && self.current.cobsql.is_some() {
-            self.refused.push((directive.clone(), COBSQL_NOT_YET.to_string()));
+        let after = &self.current.cobsql;
+        if before.as_ref().map(|c| &c.wrong_type) != after.as_ref().map(|c| &c.wrong_type) {
+            self.type_at = Some(directive.clone());
+        }
+        if after.is_some() && *after != before {
+            let why = if !self.leading.iter().any(|d| Rc::ptr_eq(d, directive)) {
+                Some(COBSQL_LATE)
+            } else if !self.pro_cobol {
+                Some(COBSQL_NOT_CHOSEN)
+            } else {
+                before.is_none().then_some(COBSQL_NOT_YET)
+            };
+            self.refused.extend(why.map(|why| (directive.clone(), why.to_string())));
         }
     }
 }
 
-/// PREPROCESS(cobsql) is read and its options are checked (see `cobaltite_rules::cobsql`), but its programs
-/// are not run yet: the precompiler of Oracle has to be chosen before the source is parsed, the options between
-/// END-C and ENDP passed to Pro*COBOL (qfm1742952511753), COMP items converted to COMP-5 as MAKESYN and KEEPCOMP
-/// say (fcx1742952535182, vue1742952535100), and the programs which COBSQL does not take refused
-/// (qzy1742952329320). These are open in docs/todo.md.
-pub(crate) const COBSQL_NOT_YET: &str = "not supported yet: a program with PREPROCESS(cobsql), as the precompiler of Oracle which it chooses is not yet chosen before the source is parsed, its options for Pro*COBOL are not yet passed on, and COMP items are not yet converted to COMP-5 as COBSQL does (qfm1742952511753, fcx1742952535182)";
+/// PREPROCESS(cobsql) where the source is not looked into before it is parsed: in a copybook, after `$IF` or `>>`,
+/// or after the first line which is not a directive. The compiler runs COBSQL for the program only from a `$SET` on
+/// its first line or from outside it (vpw1742952351254; qfm1742952511753), and Pro*COBOL and its options are chosen
+/// before the source is read (`cobaltite_rules::cobsql::leading_sets`).
+pub(crate) const COBSQL_LATE: &str = "not supported: PREPROCESS(cobsql) in a copybook, after $IF or >>, after the first line of the program, or with its $ elsewhere than in column 7, as COBSQL is set by a $SET on the first line of the program, with its $ in column 7 (HHBUCHCOMP08), or outside it, where Pro*COBOL is chosen before the source is read (vpw1742952351254, qfm1742952511753)";
+
+/// PREPROCESS(cobsql) where Pro*COBOL was not chosen: COBSQL runs Pro*COBOL (qfm1742952511753), and its SQL cannot be
+/// read as that of another precompiler.
+pub(crate) const COBSQL_NOT_CHOSEN: &str = "not supported: PREPROCESS(cobsql) where the SQL is not read for Pro*COBOL, as COBSQL runs the precompiler of Oracle (qfm1742952511753) and Pro*COBOL was not chosen for this source before it was parsed (--sql oracle, or the look at the directives outside it and at its start)";
+
+/// The `$SET` and `$DISPLAY` directives at the start of a source, as [`in_order`] walks it, up to the first text
+/// which is not a directive, a COPY statement, or a directive of another kind (`$IF`, `>>`): those which
+/// `cobaltite_rules::cobsql::leading_sets` also takes.
+/// The `$` must be in column 7 (HHBUCHCOMP08), by `cobaltite_rules::cobsql::dollar_column`, which the look before
+/// parsing uses too; `dollar` is a `$` before the node of its directive.
+fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRef>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children() {
+        if *stopped {
+            return;
+        }
+        if c.is_node_named("directive") {
+            let sign = c.tokens_after_preprocessing().into_iter().find(|t| t.text() == "$").or_else(|| dollar.take());
+            let in_place = sign.is_some_and(|t| usize::try_from(t.start().column()).ok() == Some(cobaltite_rules::cobsql::dollar_column(layout_of_token(&t))));
+            match c.descendant(&["mf", "set"]).or_else(|| c.descendant(&["mf", "display"])) {
+                Some(_) if in_place => out.push(c),
+                _ => *stopped = true,
+            }
+        } else if c.is_node_named("copyStatement") {
+            *stopped = true;
+        } else if c.is_node() {
+            leading_sets(&c, stopped, dollar, out);
+        } else if c.is_token() && c.text().trim() == "$" {
+            *dollar = c.token().cloned();
+        } else if c.is_token() && !c.is_water() && !c.text().trim().is_empty() {
+            // The `$` of a line of directives can be a token before its node, in the compilation group, and so can
+            // the indicator of a comment line.
+            use cobaltite_core::data::Tag;
+            let aside = [Tag::COMMENT, Tag::INDICATOR_AREA, Tag::SEQUENCE_NUMBER_AREA, Tag::IDENTIFICATION_AREA, Tag::COMPILER_DIRECTIVE, Tag::SKIPPED];
+            if !c.token().is_some_and(|t| aside.iter().any(|a| t.has_tag(*a))) {
+                *stopped = true;
+            }
+        }
+    }
+}
+
+/// PREPROCESS(cobsql) is read and its options are checked (see `cobaltite_rules::cobsql`), and where the source is
+/// read it chooses Pro*COBOL with the options between END-C and ENDP (qfm1742952511753; the CLI and
+/// `Project::settings_with`), but its programs are not run yet: COMP items have to be converted to COMP-5 as
+/// MAKESYN and KEEPCOMP say (fcx1742952535182, vue1742952535100), and the programs which COBSQL does not take
+/// refused (qzy1742952329320). These are open in docs/todo.md.
+pub(crate) const COBSQL_NOT_YET: &str = "not supported yet: a program with PREPROCESS(cobsql), as COMP items are not yet converted to COMP-5 as COBSQL does, and not all programs which COBSQL does not take are refused yet (fcx1742952535182, qzy1742952329320)";
 
 /// The directives in a program, and whether something of it is before them. And the names in
 /// ASSIGN clauses, each with the number of directives before it.
@@ -173,4 +258,22 @@ fn line(directive: &Rc<Tree>) -> Option<Line> {
         "refModZeroLength" => other("REF-MOD-ZERO-LENGTH"),
         _ => None,
     }
+}
+
+/// The layout of the lines of a token, for `cobaltite_rules::cobsql`.
+fn layout_of_token(t: &TokenRef) -> cobaltite_rules::cobsql::Layout {
+    use cobaltite_core::data::Tag;
+    use cobaltite_rules::cobsql::Layout;
+    if t.has_tag(Tag::FREE) {
+        Layout::Free
+    } else if t.has_tag(Tag::VARIABLE) {
+        Layout::Variable
+    } else {
+        Layout::Fixed
+    }
+}
+
+/// The layout in which a source begins.
+fn layout_of(source: &Rc<Tree>) -> cobaltite_rules::cobsql::Layout {
+    source.tokens_after_preprocessing().first().map_or(cobaltite_rules::cobsql::Layout::Fixed, layout_of_token)
 }

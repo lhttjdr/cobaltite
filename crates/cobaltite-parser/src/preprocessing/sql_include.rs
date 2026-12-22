@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_cobol::sources::locate_sql_include_in_order;
+use cobaltite_cobol::sources::{locate_sql_include_in_order, PrecompilerMembers};
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_cobol::{is_built_in, next_to_the_program, CobolProject, FirstFolder};
 use cobaltite_core::data::DialectUse;
@@ -40,6 +40,8 @@ pub struct SqlInclude {
     cuts_ctrl_z: bool,
     /// Which tells in which order the extensions are tried, with the directives so far.
     dialect: Option<Dialect>,
+    /// Where each member is added, see [`SqlInclude::with_members`].
+    members: Option<PrecompilerMembers>,
 }
 
 impl SqlInclude {
@@ -64,7 +66,14 @@ impl SqlInclude {
             problems: Vec::new(),
             cuts_ctrl_z,
             dialect: None,
+            members: None,
         }
+    }
+
+    /// Adds each member to `members` before its lines are read, as a precompiler copies it in itself:
+    /// for the check of its lines ([`cobaltite_cobol::sources::CompilerDirectives::with_precompiler_members`]).
+    pub fn with_members(self, members: PrecompilerMembers) -> SqlInclude {
+        SqlInclude { members: Some(members), ..self }
     }
 
     pub fn with_dialect(self, dialect: Option<Dialect>) -> SqlInclude {
@@ -258,6 +267,9 @@ impl SqlInclude {
 
         let Some(replaced) = replaced(sql_include) else { return false };
         let Some(stack) = self.source.find_source::<StackOfSources>() else { return false };
+        if let Some(members) = &self.members {
+            members.borrow_mut().push(replaced.clone());
+        }
 
         if !line.is_empty() {
             stack.push(Box::new(ListSource::new(line.drain(..))));

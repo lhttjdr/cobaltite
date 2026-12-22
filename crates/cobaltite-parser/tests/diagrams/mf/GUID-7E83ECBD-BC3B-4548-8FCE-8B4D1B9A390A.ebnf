@@ -5,6 +5,7 @@ place: procedure
 also: working-storage | 01 ID16 CONDITION-VALUE. 01 ID17 CONDITION-VALUE.
 template: {}.
 icons: NET JVM | the line of icons before format 20
+known: SET ID16 = ID17 | MF:18 flagged (sourced) | the SET statement of the JVM COBOL reference of 2.3 draws = for TO (GUID-EB68BB01 of ED23, readable page), and the grammar takes = in all formats of SET alike; lrpdfc50 to lrpdfc53 of 2.1 to 3.0 have TO alone
 ---
 SET { identifier-16 | condition-name-3 } ... { TO | "=" }
   { identifier-17 | condition-name-4 | TRUE | FALSE }

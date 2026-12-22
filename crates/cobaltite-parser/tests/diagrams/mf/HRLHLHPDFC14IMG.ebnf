@@ -5,6 +5,8 @@ place: procedure
 also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER. 01 PP2 USAGE PROCEDURE-POINTER.
 template: {}.
 icons: MF | the line of icons before format 8
+known: SET PP1 PP1 TO PP2 | MF:16,MF:17,MF:18 flagged (sourced) | the same words as format 1 of SET (index-name-1 or identifier-1 ... TO), which HRLHLHPDFC03 of the English 2.1 draws with the ellipsis; the grammar does not tell the formats apart by the class of the items
+known: SET PP1 TO ENTRY "LIT1" | MF:16,MF:17,MF:18 flagged (sourced) | HRLHLHPDFC14IMG of the English 2.1 (named by HRLHLHPDFC03) draws ENTRY {identifier-8 | literal-1}; integer-1 of the Japanese lrpdfc14 (the spec @3.0) is a slip of that drawing
 ---
 SET { procedure-pointer-name-1 } ... TO
   { procedure-pointer-name-2 | ENTRY { identifier-8 | literal-1 } | NULL | NULLS }

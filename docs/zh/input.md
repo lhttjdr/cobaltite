@@ -98,14 +98,32 @@ WS-RATE = 1.0825
 
 固定格式或可变格式的一行中，有文本不知道属于哪个区时，程序不执行；只读取程序的命令改为给出警告（[evidence.md](evidence.md#characters-across-the-end-of-an-area)）：
 
-- 空格和制表符以外的字符跨过一个区的末尾：固定格式中第 6、7 或 72 列之后，可变格式中第 6 或 7 列之后，TANDEM 中第 1 列之后。测试 `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`。
-  - 列按字节计数时（MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下拒绝这样的行（实测）。
-  - 在 MF、IBM 和 GC 中，这样被分开的 UTF-8 字符同样被拒绝（测试 `utf8_characters_across_an_area_are_refused`）。Micro Focus 对被分开的 UTF-8 字节序列没有规定；IBM COBOL for Linux on x86 不允许含多字节字符的字和字面量延续到下一行（SC28-3117-01，第 12 和 48 页）；cobc 3.2 在第 6 或 7 列之后报“invalid indicator”，在第 72 列之后保留该字符的前几个字节，它们不再构成字符（实测）。Cobaltite 不执行这样的字节。
+- 空格和制表符以外的字符跨过一个区的末尾：固定格式中第 6、7 或 72 列之后，可变格式中第 6、7 或 250 列之后（注释行中为第 6 或 7 列之后），TANDEM 中第 1 列之后。测试 `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
+  - 列按字节计数时（MF、IBM 和 GC，以及 Pro\*COBOL），没有找到说明编译器把这样被分开的字符归入哪个区的页面。Micro Focus 从 Object COBOL 4.1 查到 Visual COBOL 12.0，只说明程序员要保证 DBCS 代码的两半不被分开（HRLHLHDBCS01S015；Server Express 4.0 SP2，`lhdbcs01.htm`），以及 B 区按字节到第 72 列为止（COBCH0570，`qfg1742953180060`）；Enterprise COBOL 不允许 DBCS 的字、字面量和注释延续到下一行（SC27-8713-03，第 12、48、58 和 117 页）；对 GC，cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，第 6 或 7 列之后拒绝这样的行（“invalid indicator”），第 72 列之后保留该字符的前几个字节，这些字节不是字符：在字面量之外是未定义的字，在续写的字面量中被编译进去（实测，EUC-JP 和 Shift_JIS 与 UTF-8 相同）。
+  - 在 MF、IBM 和 GC 中，这样被分开的 UTF-8 字符同样被拒绝（测试 `utf8_characters_across_an_area_are_refused`）。Micro Focus 对被分开的 UTF-8 字节序列没有规定；IBM COBOL for Linux on x86 不允许含多字节字符的字和字面量延续到下一行（SC28-3117-01，第 12 和 48 页）；cobc 3.2 在第 6 或 7 列之后报“invalid indicator”，在第 72 列（可变格式中为第 250 列）之后保留该字符的前几个字节，它们不再构成字符（实测）。Cobaltite 不执行这样的字节。
   - 其他情况（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）下，这种字符的列数是 Cobaltite 自己的约定，全角字符两列，这些方言的手册没有给出。拒绝依据的是这个约定，而不是上面的页面。
   - 不拒绝：注释行（第 7 列为 `*` 或 `/`）中第 72 列的末尾，因为其文本全是注释；Micro Focus 第 1 列为 `*` 或控制字符的整行注释（GUID-66D06BD6）；跨过第 72 列的全角空格（U+3000），它两边都是空白，前提是那里没有未结束的字面量：该行没有留下未闭合的字面量，也不是续行。字面量一直取到第 72 列，所以字面量中跨过该列的空格会被拒绝。调试行（`D`）在 WITH DEBUGGING MODE 下是程序文本，照常检查。
   - 在 FIXED 的 EXEC SQL 块中，Pro\*COBOL 用自己的消息拒绝这样的字符（[COMP5 与 FORMAT](#comp5-与-format)），只给出这一条消息（测试 `pro_cobol_refuses_a_character_across_an_area_once`）。
-- 列按字节计数时，第 72 列末尾之前（可变格式和注释行中为第 7 列）出现字节数未知的字符：表示不是该编码字符的字节的 U+FFFD（UTF-8 也一样），EUC-JP 中 JIS X 0212 的字符（三个字节，无法编码回去），或由长度不同的字节序列表示的字符。其后只有空白、且无论有几个字节都在该列之前结束时，照常接受。测试 `characters_of_unknown_bytes_in_the_areas`。
+- 列按字节计数时，第 72 列末尾之前（可变格式中为第 250 列；注释行中为第 7 列）出现字节数未知的字符：表示不是该编码字符的字节的 U+FFFD（UTF-8 也一样），EUC-JP 中 JIS X 0212 的字符（三个字节，无法编码回去），或由长度不同的字节序列表示的字符。其后只有空白、且无论有几个字节都在该列之前结束时，照常接受。测试 `characters_of_unknown_bytes_in_the_areas`、`characters_of_unknown_bytes_in_variable_format`。
 - 列按字节计数时，UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）的固定格式和可变格式：一个字符有两个或四个字节，没有手册说明那里的列是什么。Micro Focus 可以读取这样的源程序（`SOURCE-ENCODING"UTF16"`，GUID-8D8BB85B），该页对列没有说明。它对 Unicode 源程序行唯一的度量是自由格式的 256 个 UTF-8 字节（Visual COBOL 12.0，`qEqyn_rdUHZxTI1S~ofKyA`）。自由格式可以执行。测试 `fixed_format_in_utf_16`。
+
+可变格式的程序文本在第 250 列结束，按上述的列计数；其后的文本不是程序文本（[evidence.md](evidence.md#variable-format-column-250)）：
+
+- GC：忽略，与 cobc 3.2 相同（用 `-fformat=variable` 和 `-std=default`、`mf`、`ibm` 实测：第 248 到 250 列的 `'B'` 被显示，第 251 到 253 列的不显示）。
+- MF：拒绝。Micro Focus 把可变格式的一行限制为 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999；Visual COBOL 12.0，`OBGYGeKWSP4ZyaeXvNcpBQ`），没有找到说明编译器如何处理其后文本的页面。
+- IBM：拒绝。IBM 没有可变格式：其扩展源格式的 B 区到第 252 列结束（COBOL for Linux on x86 1.2，SC28-3117-01，第 45 页，`SRCFORMAT`），是另一种格式，Cobaltite 不支持。`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 被拒绝：它只能交给 cob2、写在 COBOPT 或配置文件中（SC28-3118-01，第 284 页）。
+- 其他方言：拒绝，因为它们的页面没有给出这种行的长度。Pro\*COBOL 改为给出自己的消息（IRECLEN，见 [COMP5 与 FORMAT](#comp5-与-format)）。
+- 不拒绝：第 250 列之后的空白，以及注释行（第 7 列为 `*` 或 `/`）。制表符按其到达的列计数，副本文件与程序相同；自由格式没有这样的结尾。
+- 测试 `variable_format_ends_at_column_250`（apps/cobaltite-cli/tests/input.rs）。
+
+在 IBM 方言中，含多字节字符（在源程序编码中多于一个字节的字符）的字面量不能续写：续写这种字面量的续行被拒绝，无论该字符在换行之前还是之后。
+
+- "The following items cannot be continued: ... Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"（COBOL for Linux on x86 1.2，SC28-3117-01，第 48 页）。Enterprise COBOL 6.4 对 DBCS 字符说法相同（SC27-8713-03，第 58 页）。
+- 十六进制表示的字面量可以续写；它们不含这样的字符。
+- DBCS 字面量（`G"`）同样不能续写（第 48 页）；中间的空白行或注释行不算结束（空白行可以出现在任何位置，SC28-3117-01，第 51 页）。
+- Micro Focus 续写混合字面量，即含 DBCS 字符的字母数字字面量："A mixed literal cannot be continued across lines. This restriction has been removed"（HRLHLHDBCS01S015）。它拒绝续写 N 字面量，其 "can not be split over two lines"（HRLHLHDBCS01S012），以及 DBCS 字面量（`G"`），其 "cannot be continued across lines"（HRLHLHDBCS01S013；到 Visual COBOL 11.0 的日文页面相同）。
+- GC 全部续写；cobc 3.2 也是如此（实测，[evidence.md](evidence.md#utf8-source-columns)）。
+- 测试 `ibm_literals_with_multibyte_characters_are_not_continued`（apps/cobaltite-cli/tests/input.rs）。
 
 以下情况会被拒绝，因为这时源程序的字节无法得知：
 
@@ -131,6 +149,8 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 数据项的命名与 COBOL 中相同：`A`、`"A OF B"`、`"A(1, 2)"`。如果多于一个单词，TOML 需要引号。数字项需要数字，其他所有数据项需要文本。文本像 `MOVE` 那样在其后补空格。编辑数据项按原样得到其字符。
 
 值必须放得下：如果会丢失字符或数字位，就是错误。`{ hex = "000C" }` 为任何数据项按原样给出字节，且字节数必须与该数据项的字节数完全相同。
+
+使用 Micro Focus 的 `CHARSET"EBCDIC"` 时，文本和数字和所有数据一样以 EBCDIC 放入；含 ASCII 以外字符的文本在运行开始前被拒绝（[兼容性](compatibility.md)，`CHARSET"EBCDIC"`）。
 
 ## 参数
 
@@ -913,7 +933,8 @@ FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它
 
 - `run`、`compile`、`java`、`sql` 和 `ir` 拒绝它，并指出第一行这样的行以及另外还有多少行。
 - `check`、`lint` 等其他命令不执行任何东西，按所给的格式读取源程序。
-- 只检查源程序本身的行。COPY 的副本文件的行不检查，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。Pro\*COBOL 会读取的 `EXEC SQL INCLUDE` 文件目前还不检查。
+- 检查源程序的行和 `EXEC SQL INCLUDE` 成员的行，成员中的成员也一样：“each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement”（26，2.3.3，GUID-807D6563；10.2，2-15），而 FORMAT 和 IRECLEN 不能在程序中给出，所以对整个输入有效。拒绝时给出成员名和行号（测试 `pro_cobol_line_rules_in_include_members`）。
+- COPY 的副本文件的行不检查，在成员中也一样，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。
 
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
@@ -942,11 +963,11 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。
 - 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列。Cobaltite 读取这样的源程序时也按字节计数（[源程序的编码](#源程序的编码)），所以 EUC 的半角片假名占两列，块中其后的文本可能移到第 73 到 80 列而被忽略；同一行在 Shift_JIS 中仍在 B 区（测试 `pro_cobol_columns_of_euc_and_shift_jis`；[evidence.md](evidence.md#euc-halfwidth-kana-columns)）。
 - 跨过块中区边界的字符，如占第 72 和 73 列的全角字符或 Shift_JIS 的 §，被拒绝，因为没有哪本指南说明 Pro\*COBOL 把它算入哪个区。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符，如 Shift_JIS 中的 U+FFE8 到 U+FFEE）在任何行都被拒绝，因为其后文本的列不明。
-- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行只在按列和按字节计数会让文本落在 IRECLEN 或块中某区边界两侧时被拒绝，因为没有哪本指南说明按哪一种计数。
+- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
 - 项目没有给出 `format` 时，FORMAT=VARIABLE 按每个文件自己的 `sql` 和选项（包括 `--precompiler-option`）决定其格式；其他预编译器，或不含 FORMAT=VARIABLE 的选项，保持 `[source]` 的格式。
 - VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](compatibility.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
 - FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
-- 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
+- 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen` 和 `pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
 
 ### Pro\*COBOL 的数据库
 

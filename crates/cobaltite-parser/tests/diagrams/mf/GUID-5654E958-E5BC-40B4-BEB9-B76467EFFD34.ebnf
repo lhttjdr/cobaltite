@@ -7,6 +7,9 @@ also: working-storage | 01 AI1 PIC X. 01 AI2 PIC X.
 note: IS and ARE are drawn in braces, ARE boxed OSVS; IS is not underlined, so it is written [ IS ] in the first choice.
 note: the NOT before GREATER THAN OR EQUAL TO and the others is boxed MF inside its brackets, an extension.
 note: alphanumeric-identifier is a name that name_for does not have yet (AI1 and AI2 are declared for it). The shortest sentence compares two literals, though a relation condition must have at least one variable (HRLHLHPDF60A).
+known: "LIT1" NOT EQUALS "LIT2" | MF:16,MF:17,MF:18 flagged | a gap: lhpdf605.gif of 2.1 (HRLHLHPDF60C) has no NOT before GREATER THAN OR EQUAL TO, >=, LESS THAN OR EQUAL TO, <=, EQUALS or EXCEEDS, and the grammar has one abbreviated negation for all comparisons (as HRLHLHPDF605IMG)
+known: "LIT1" NOT EXCEEDS "LIT2" | MF:16,MF:17,MF:18 flagged | a gap: lhpdf605.gif of 2.1 (HRLHLHPDF60C) has no NOT before GREATER THAN OR EQUAL TO, >=, LESS THAN OR EQUAL TO, <=, EQUALS or EXCEEDS, and the grammar has one abbreviated negation for all comparisons (as HRLHLHPDF605IMG)
+known: "LIT1" NOT GREATER OR EQUAL "LIT2" | MF:16,MF:17,MF:18 flagged | a gap: lhpdf605.gif of 2.1 (HRLHLHPDF60C) has no NOT before GREATER THAN OR EQUAL TO, >=, LESS THAN OR EQUAL TO, <=, EQUALS or EXCEEDS, and the grammar has one abbreviated negation for all comparisons (as HRLHLHPDF605IMG)
 ---
 { alphanumeric-literal-1 | alphanumeric-identifier-1 }
 { { [ IS ] | <OSVS: ARE> }

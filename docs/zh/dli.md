@@ -123,3 +123,4 @@ DL/I LOG X'A1' 'text'
 - 状态 `AM` 来自 PROCOPT：函数对应 `G`、`I`、`R`、`D` 或 `A`，路径调用对应 `P`。
 - 对 I/O PCB 的 `GU` 根据 `now` 设置日期和时间，并设置序号、`mod`、`user` 和 `group`。扩展时间戳中的时区偏移不设置。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC，所以键按这种顺序排列。
+- 在 `CHARSET"EBCDIC"` 下，`EXEC DLI` 在编译程序时被拒绝，描述的 `ims` 在程序开始前被拒绝，所以 `CALL 'CBLTDLI'` 也被拒绝：描述的段和键、程序的功能码、段名和搜索参数，以及 DIB 和 PCB 中的状态码和名字都不做转换。

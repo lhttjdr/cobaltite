@@ -77,6 +77,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `CIC001` | `lint.cics.commarea` | warning | check | A COMMAREA, a container or the data of `START` which may not fit | `check` |
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | Symbols of `EXEC ORACLE IFDEF` and `IFNDEF` which nothing defines | `check` |
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | Host tables and scalars together in `VALUES`, of which only the first element is used | Pro\*COBOL Programmer's Guide 10.2, 7-10 |
+| `SQL007` | `lint.sql.cobsql-type` | info | MF | A wrong value of the last `COBSQLTYPE` of `PREPROCESS(cobsql)`, for which COBSQL uses Oracle: the remark CSQL-I-003 | Visual COBOL 12.0, CSQL-I-003 (xqe1742952536056); COBSQLTYPE (pbg1742952534367) |
 
 The suppression comments are findings of rules too:
 

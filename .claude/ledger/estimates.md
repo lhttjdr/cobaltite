@@ -113,6 +113,15 @@ One row per finished or dropped task, appended by the PM.
 | T0122 | procobol | L | 2.5 | 0.78 | 0.31 | 3 | half-run hole in $SET found in review; part of the plan moved to T0162/T0163 |
 | T0174 | runtime | S | 0.6 | 0.63 | 1.06 | 3 | described-routine decision mid-task; EC2 stop |
 | T0175 | runtime | M | 1.2 | 0.75 | 0.63 | 3 | research (T0172) settled scope; IBM ✔ downgraded in review |
+| T0103 | grammar | L | 6 | 2.32 | 0.39 | 6 | research verdicts ready; 5 review rounds, each a few labels |
+| T0120 | runtime | M | 2 | 0.58 | 0.29 | 3 | IBM is ASCII: scope shrank to MF CHARSET; one review round |
+| T0155 | runtime | M | 0.8 | 0.65 | 0.81 | 3 | review found Point leak and back-end mismatch |
+| T0162 | procobol | M | 2 | 0.67 | 0.33 | 3 | design from T0122; review: --input scan, swallowed error |
+| T0173 | grammar | S | 0.4 | 0.70 | 1.75 | 3 | research+impl in one id; review added free-format refusal |
+| T0176 | procobol | S | 0.8 | 0.33 | 0.42 | 2 | clean; two pinning tests from review |
+| T0177 | grammar | S | 0.8 | 0.57 | 0.71 | 3 | review added MF N/G continuation and blank-line bypass |
+| T0179 | runtime | S | 1 | 0.43 | 0.43 | 3 | given already central; review: COMMAND-LINE-LINKAGE |
+| T0180 | runtime | S | 0.5 | 0.17 | 0.33 | 2 | removal of a refusal plus tests |
 
 ## Retrospectives
 
@@ -174,3 +183,5 @@ Batch 195 (T0167, T0171, T0169) green on the first run, 2396 passed; one merge-i
 ### 2026-12-22 batch 196 retrospective
 
 Batch 196 (T0102, T0122, T0174, T0175) green on the first run, 2419 passed, NIST unchanged; no conflicts. Median |factor−1| of the 4: 0.51 (195: 0.30). Large tasks were overestimated again (T0102 0.35, T0122 0.31) because research was split off and part of the scope moved to follow-up tasks; small CICS tasks keep landing near 1.0 because review finds a leak each round. The EC2 box stopping at its 3 h limit (07:13) cost about 1.5 h of wall time with four tasks waiting; the stale id file made the restart fail once. Change: L tasks whose research is a separate task get the factor of their kind after the split (≈0.4); before a long round, check the box's remaining time and plan the batch to finish inside it.
+
+Batch 197 (9 tasks: T0103 T0120 T0155 T0162 T0163-part T0173 T0176 T0177 T0179 T0180; T0178 dropped from the batch: its host-variable refusal changed the scan snapshot by 1073 lines; T0181 held for missing refusal tests) green on the second run (first red caused by T0178 alone): 207 binaries, 2464 passed, golden full 510/459, NIST unchanged; box terminated 11:07, about 1 h 50 min up. Median |factor−1| of the 9: 0.61 (196: 0.51), worse — every miss is an overestimate (median factor 0.43): agents now finish S/M fixes in 10–40 min, and review rounds cost 2–7 min each. Change: raw estimates for runtime/procobol/grammar fixes get ×0.5 until the factor median of the last 10 is near 1; reviews in the same round as the fix (done today) keep rework inside the round. Also: a refusal that can change a repository-wide snapshot (scan) must name that test in the brief.

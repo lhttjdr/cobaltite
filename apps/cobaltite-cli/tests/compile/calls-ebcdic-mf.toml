@@ -1,0 +1,14 @@
+format = 1
+parm = 'A,42'
+
+[[calls]]
+program = 'SUB'
+return-code = 4
+
+[calls.sets]
+A = 'AB'
+N = -12
+P = -12
+B = 258
+G = 'XY12'
+E = ' 42'

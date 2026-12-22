@@ -262,7 +262,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 - 查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
-- 源程序各行按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。列和 IRECLEN 按 `--encoding` 的字节计数（依据是间接的，用户于 2026-12-22 决定；EUC 的半角片假名占两列，测试 `pro_cobol_columns_of_euc_and_shift_jis`）；UTF-8 的源程序从 11.1 起只能有 ASCII，注释也一样（GUID-E8EED541）。FORMAT=TERMINAL 和 COMP5 被拒绝（[COMP5 与 FORMAT](input.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen` 和 `input_line_problems_by_counting`）。
+- 源程序和 `EXEC SQL INCLUDE` 成员的各行（COPY 的副本文件除外，GUID-0499C071）按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。列和 IRECLEN 按 `--encoding` 的字节计数（依据是间接的，用户于 2026-12-22 决定；EUC 的半角片假名占两列，测试 `pro_cobol_columns_of_euc_and_shift_jis`）；UTF-8 的源程序从 11.1 起只能有 ASCII，注释也一样（GUID-E8EED541）。FORMAT=TERMINAL 和 COMP5 被拒绝（[COMP5 与 FORMAT](input.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` 和 `input_line_problems_by_counting`）。
 - ◐：PL/SQL 块由数据库或其回答执行，`plsql = "interpreter"` 时由 Oracle 19、21、23 或 26 的 [PL/SQL 解释器](input.md#plsql-解释器)执行，它目前只做了语言的一部分；块内的 SQL 语句交给数据库，或取描述中的回答。有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。
 
 详情：[compatibility-notes.md](compatibility-notes.md#note-17)。
@@ -293,7 +293,16 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 - 在这里不起作用的选项，因为它们只影响列表、消息、调试文件或构建：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE，以及 BELL、BRIEF、CONFIRM、LIST、WARNING。拒绝：XAID（Enterprise Server）、页面上没有的 NO 形式、带 `=` 的 LIST 和 WARNING（ysj1742952534248 没有这种形式），以及其他一切。MAKESYN 和 KEEPCOMP 被保留，供转换为 COMP-5 时使用。测试 `cobsql_options_which_do_nothing`。
 - CSTOP 和 CSP 被拒绝：还没有测试表明每种运行方式（Rust 的 ODPI-C、Java 的 JDBC、描述文件）在程序异常结束时都会回滚（kzt1742952534548）。测试 `cobsql_cstop`。
 - `==`（如 `csqlt==ora`）被拒绝：页面只在 UNIX 的 `cob` 命令行中出现它。
-- 带这个指令的程序，无论有没有 `--sql oracle`，都被拒绝，直到指令本身在解析源代码之前选择 Pro\*COBOL、其选项到达 Pro\*COBOL、COMP 项按 COBSQL 的方式转换为止。测试 `cobsql_programs_are_refused_yet`，固定格式和自由格式都有。
+- 这个指令在解析源代码之前选择 Pro\*COBOL，和 `--sql oracle` 一样，CLI 和项目（`Project::settings_for`，LSP 和桌面应用也用它）都是如此。END-C 与 ENDP 之间的选项成为 Pro\*COBOL 选项中最低的一层（qfm1742952511753）。测试 `cobsql_pre_scan_of_the_start`、`cobsql_chosen_before_parsing`、`cobsql_options_named_twice`、`cobsql_pre_scan_bytes_and_formats`、`cobsql_with_nopreprocess`（rules），`cobsql_chooses_pro_cobol`、`cobsql_conflicts`、`cobsql_in_free_format_by_directives`（project），`cobsql_chooses_pro_cobol`（CLI `tests/input.rs`）。
+  - 在哪里找：先找源代码外的指令（`--directives`、`cobol.dir`、项目的 `directives`），再找源代码开头的 `$SET` 行，与编译器的处理顺序相同（Visual COBOL 8.0 的 GUID-BC811861）。源代码外指令中的 SOURCEFORMAT 决定开头几行的读法，带 SOURCEFORMAT 的 `$SET` 决定后续行的读法；字面量中的 SOURCEFORMAT 不算。固定格式和可变格式中 `$` 在第 7 列（Visual COBOL 11.0 的 HHBUCHCOMP08）；自由格式只认第 1 列。列按字节计算，与 Micro Focus 相同，所以固定格式的文本在第 72 个字节处结束。
+  - 在哪里停：遇到第一行既不是空行、注释，也不是 `$SET` 或 `$DISPLAY` 的行就停。所以程序中、副本中、`$IF` 或 `>>` 之后的 `$SET` 不会选择 Pro\*COBOL；这样的程序在检查其指令时被拒绝。
+  - 拒绝的情况：`--sql` 指定了别的预编译器（`none` 也算）；项目中 `sql` 指定了 `none` 以外的预编译器，因为项目里 `none` 是默认值，提议生成的 `cobaltite.toml` 也会写上它。同一个 Pro\*COBOL 选项既在 END-C 与 ENDP 之间，又在 `--precompiler-option` 或 `precompiler-options` 中，因为没有页面说明哪个生效（DEFINE 可以两边都有，因为每个 DEFINE 都添加一个符号，Pro\*COBOL 26ai，14-14）。与这个指令一起出现的 NOPREPROCESS，无论在它之前还是之后：它不能写在 `$SET` 中（“$SET: No (with NOPREPROCESS)”，Visual COBOL 11.0 的 HRCDRHCDIR56，以及 Server Express 2.0 的 cyadir），而且没有页面说明在源代码外它对 PREPROCESS(cobsql) 起什么作用。在 CLI 中，给出的源代码有的带指令有的不带，或者传递的选项不同，因为预编译器对所有给出的源代码只选一次（项目按文件逐个选择）。
+  - 项目给这样的文件的设置中，`refused` 里写明原因；用这些设置读文件时就以这个原因失败，CLI、LSP 和桌面应用都一样（`cobaltite_backend::session::options`）。
+- 带这个指令的程序，无论有没有 `--sql oracle`，仍被拒绝，直到 COMP 项按 COBSQL 的方式转换、COBSQL 不接受的程序被拒绝为止。测试 `cobsql_programs_are_refused_yet`，固定格式和自由格式都有。
+- 检查解析后源程序的指令时，若解析前的查找没有找到 PREPROCESS(cobsql)（在副本中、`$IF` 或 `>>` 之后、程序第一行之后，或 `$` 不在第 7 列：手册写明“$ 字符必须写在第 7 列”，HHBUCHCOMP08；自由格式只认第 1 列），用它自己的理由拒绝，而不是笼统的理由（在程序内部，它已作为只能放在程序之前的指令被拒绝，HRCDRHCDIR56）。没有选择 Pro\*COBOL 时也拒绝。作为检查，解析后源程序给出的指令必须与解析前读到的一致；两边对 `$` 所在列用同一条规则（`cobsql::dollar_column`）。COBSQL 由程序第一行或源程序之外设定 (vpw1742952351254)。测试 `cobsql_found_late`（interp）和 `cobsql_chooses_pro_cobol`（CLI，副本）。
+- 带这个指令的嵌套程序、类和方法被拒绝：COBSQL 不接受面向对象程序和嵌套程序（COBSQL (Known Issues)，qzy1742952329320；pda1742952467598）。测试 `cobsql_refused_programs`。
+- 带这个指令时拒绝以下各项，各附页面（`crates/cobaltite-semantics/src/cobsql.rs`，测试 `cobsql_refused_items_and_lines`）：自由格式 (CSQL-F-047，zak1742952538582)；副本之外 Pro\*COBOL 8 及以后不接受的内容：指针项、88 级项、external-form 项、Local-Storage 节和 Thread-Local-Storage 节（usv1742952511467；只有 COPY 的副本例外，因为 Pro\*COBOL 会打开 EXEC SQL INCLUDE 的文件，测试 CLI 的 `cobsql_items_in_copybooks`）；Data Division 中以 `*>` 开头的注释和后面没有句号的 SQL 语句 (wsr1742952511382)；第 73-80 列有文字且后面没有句号的嵌入 SQL 语句，因为 Pro\*COBOL 会把下一行注释掉（CSQL-W-040，qzy1742952329320）。单独的 Pro\*COBOL 忽略第 73-80 列（“columns 73 through 80 are ignored”，Pro\*COBOL Programmer's Guide 8.0.5，3-2），所以最后这条只在 COBSQL 下成立。指令文件所在目录（当前目录，再是 COBOL 系统的目录）中有 `cobsql.dir` 时拒绝，因为这里不读它（vpw1742952351254，测试 `cobsql_dir`）。
+- 最后一个 COBSQLTYPE 的值不对时，给出 CSQL-I-003 的提示 (xqe1742952536056)，即 lint 规则 `SQL007`（`lint.sql.cobsql-type`，[lint.md](lint.md)）；ORA 和 ORA8 也会得到它，因为 COBSQLTYPE 的页面 (pbg1742952534367) 没有列出它们。测试 `cobsql_wrong_type_remark`。
 
 手册的内容（未另行注明的均为英文版 Visual COBOL 12.0 for Visual Studio）：
 
@@ -487,6 +496,8 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | --- | --- |
 | 固定、自由、可变、TANDEM 格式 | ✔ |
 | 每字符多字节的编码中固定格式和可变格式的列 | ◐ MF、IBM、GC 和 Pro\*COBOL 按 `--encoding` 的字节计数，包括 UTF-8，副本文件也一样；其他方言用 Koopa 的列。UTF-8：IBM ◐，因为 Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页），而直接证据，即列是字节位置（SC28-3117-01，第 648 页），来自 COBOL for Linux on x86 1.2，它不是该方言的版本；GC ✔（cobc 3.2，实测），MF ◐，因为它的页面只对自由格式（UTF8 的 256 字节，`qEqyn_rdUHZxTI1S~ofKyA`）和一般意义上的列（术语表）这样说；Pro\*COBOL 从 11.1 起拒绝非 ASCII 的 UTF-8。不执行：跨过区末尾的字符、字节数未知的字符，以及按字节计列时的 UTF-16（[input.md](input.md#源程序的编码)） |
+| 可变格式程序文本的结尾 | ◐ 第 250 列，按字节计数。GC ✔：其后的文本被忽略（cobc 3.2，实测）；MF ◐：其后的文本被拒绝，因为其页面只给出上限 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999，`OBGYGeKWSP4ZyaeXvNcpBQ`）；IBM：拒绝，因为不支持其扩展源格式（B 区到第 252 列，SC28-3117-01，第 45 页），`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 也被拒绝（SC28-3118-01，第 284 页）；其他方言拒绝。跨第 250 列的字符不执行（[input.md](input.md#源程序的编码)） |
+| 含多字节字符的字面量的续写 | IBM ✔ 拒绝，DBCS 字面量也拒绝（SC28-3117-01，第 48 页；DBCS 字符见 SC27-8713-03，第 58 页）；MF ✔ 续写混合字面量（HRLHLHDBCS01S015，"This restriction has been removed"），拒绝 N 或 G 字面量（HRLHLHDBCS01S012、HRLHLHDBCS01S013）；GC 全部续写（[input.md](input.md#源程序的编码)） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY` | ◐ 依据 Micro Focus 的手册（Visual COBOL 11.0 的 HRLHLHCOMP02），没有与编译器比较过 ²³ |
@@ -722,7 +733,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 
 `SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`，cobc 对两者都使用它。
 
-在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：它是单词的一部分，段名中也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
+在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同；其后的文本不是程序文本，GC 忽略它，其他方言拒绝它（[input.md](input.md#源程序的编码)）。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。库文本可以在冒号中放置占位符，如 `:TAG:-NAME` 中的 `:TAG:`，用于部分单词替换（Visual COBOL 11.0 的 HRLHLHCOMP02，“The COPY Statement”）：它是单词的一部分，段名中也是如此（`:TAG:-SQL-ERROR-00.`）；单独出现时（`:CLAUSES:`）当作 REPLACING 要在那里放入的文本（测试 `placeholder_paragraph_names` 和 `issue_66_and_54_replacing`，在 crates/cobaltite-parser/tests/issues.rs）。
 
 带 `USE FOR DEBUGGING` 的节只在使用 `--debugging` 时执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG=1` 和 IBM 的运行时选项 `DEBUG`。`cobaltite java` 略去这些节，因为 Java 没有这样的开关。`DEBUG-ITEM` 中的内容由规则 `debug-item` 决定。IBM 的手册没有说明 `DEBUG-LINE` 中的行号如何存放，也没有说明 `DEBUG-CONTENTS` 有多长。我们存放前面补零的行号，`DEBUG-CONTENTS` 中为 30 个字符。在以下情况中，我们不照 cobc 3.2 的做法，因为那必定是错误：
 
@@ -2631,9 +2642,9 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 级别 `"2"`（默认）包含文件；级别 `"1"` 在任何情况下都忽略该语句，不给消息；
   - 文件没有被包含时，`check` 和 `run` 拒绝该程序，与缺少副本的 `COPY` 相同：没有其指令（Micro Focus 不识别它并报错，HRCDRHCDIR8W、93）、找不到文件、关键字不是大写、没有名称、包含自身，以及下面的情况；
   - 名称是关键字后的词；该行其余部分是注释；
-  - `TRUNCINC` 截断 `++INCLUDE` 的名称，默认截到 10 个字符；8 到 255 以外的值被拒绝（HRCDRHCDIRCC）；带扩展名且更长的名称不包含，因为页面没有说明扩展名是否也被截断；
+  - `TRUNCINC` 截断 `++INCLUDE` 的名称，默认截到 10 个字符；8 到 255 以外的值被拒绝（HRCDRHCDIRCC）；它只能在 COBOL 代码第一行之前设定（“$SET: Initial”，Visual COBOL 12.0 的 BRiMJM_KwBhc0QKOTiep9A、lEF4ca4sYyeWktZC6C4gow），因此之后的 `$SET TRUNCINC` 或 `NOTRUNCINC` 被拒绝；带扩展名且更长的名称不包含，因为页面没有说明扩展名是否也被截断；
   - 在默认的 `INC-FORMAT"PC"` 下，名称中的句点给出扩展名，不再尝试 `COPYEXT`；在 `INC-FORMAT"MAINFRAME"` 下不包含任何文件，因为其页面没有说明 superset.subset 名称对应哪个文件（GUID-EDF17D22）；
-  - `++INCLUDE` 按语言参考在第 8 列接受（HRLHLHCOMP0I）；`PANVALET` 的页面说在 A 区或 B 区（HRCDRHCDIR93），因此注释行中其他列的 `++INCLUDE` 不包含（见 [evidence.md](evidence.md#micro-focus-include-column)）；在其他地方它不是指令；
+  - `++INCLUDE` 按语言参考在第 8 列接受（HRLHLHCOMP0I；Visual COBOL 12.0 的 HETE0En8QamYlmViTKEfDA）；`PANVALET` 的页面说在 A 区或 B 区（HRCDRHCDIR93；12.0 的 J4cMXaAKOg3eOwXUuYa1dg），因此注释行中或程序文本行首的其他列的 `++INCLUDE` 不包含，消息列出这两个页面；在 `PANVALET"1"` 下注释行不给消息；自由格式中页面没有规定，任何列都被拒绝（见 [evidence.md](evidence.md#micro-focus-include-column)）；在其他地方它不是指令；
   - 在默认的 `PANVALET-INCLUDES-IN-COMMENTS` 下，注释行中从第 8 列开始的 `++INCLUDE` 也执行（GUID-5E14B067）；
   - `PANVALET` 与 `LIBRARIAN` 同时指定时，给出程序与大型机不兼容的警告（HRCDRHCDIR93）。
 - `PREPROCESS(BASIS)` 被拒绝，源中的 `BASIS`、`INSERT` 和 `DELETE` 也被拒绝：BASIS 机制按行的序号编辑另一个源文件（HRLHLHCOMP0C 至 0F），这里不做。严格模式在设了该指令时接受其语法；该机制只用于固定格式（HRLHLHCOMP0C），严格模式不检查这一点。
@@ -2740,6 +2751,10 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 区位数的数字是 `X"F0"` 至 `X"F9"`，符号像大型机一样在数字里：正数为 `X"C0"` 至 `X"C9"`，负数为 `X"D0"` 至 `X"D9"`（HRLHLHCLANU933）；分离的符号是 `X"4E"` 或 `X"60"`。此时不读带 `SIGN"ASCII"` 符号的数字，因为 `SIGN` 只对 ASCII 数据这样说。
   - 字符按字节比较，即 EBCDIC 的顺序：小写字母、大写字母，然后是数字（8.11.3）。`ALPHABET … IS NATIVE` 就是这个顺序；此时 `STANDARD-1`、`STANDARD-2` 和 `ASCII` 被拒绝。
   - `DISPLAY` 和带字面量的 `STOP` 把显示的内容转换为 ASCII，`ACCEPT` 把得到的内容转换为 EBCDIC，对数也是如此。项中的程序名在 `CALL`、`CANCEL` 和 `SET … TO ENTRY` 时转换；字面量就是名字本身。
+  - 输入描述给程序的内容和所有数据一样是 EBCDIC，`run` 和编译后的程序相同：
+    - `parm`、`parameters` 以及不存在的程序通过 `calls` 设置的内容：文本会转换，放进组项和编辑项时也一样，`rest = "spaces"` 是 `X"40"`；
+    - 数按 `MOVE` 的方式放入：区位数字是 `X"F0"` 到 `X"F9"`，符号用 IBM 的方式，压缩数和二进制数保持原样；`{ hex = … }` 给出字节本身；
+    - 含 ASCII 以外字符的文本在第一个程序开始之前就被拒绝，和字面量一样。
   - 行顺序文件、用 `ADVANCING` 写的文件和打印机的记录在磁盘上是 ASCII：`READ` 之后转换，`WRITE`、`REWRITE` 和报表的行在写之前转换（8.11.1）。所以末尾空格的省略、制表符变为空格、控制字符前加 NUL 都和 ASCII 记录一样：`X"05"` 写成 NUL 和制表符。`FILE STATUS` 和所有数据一样是 EBCDIC；文件名不论是字面量还是在项中，都转换为 ASCII。
   - “Both the called and the calling programs must be compiled with the same setting for the CHARSET directive”（8.11.1）。所以一次运行只有一种字符集，`run` 和编译后的程序拒绝两种都有的程序。
   - DISPLAY 格式的表（HRLHLHACHA01）中，`X"C0"` 和 `X"D0"` 在 Net Express 3.1、Visual COBOL 8.0 和 11.0、Enterprise Developer 11.0 的手册里是 `(` 和 `)`，在 Object COBOL 4.1 和 Server Express 2.0 的手册（lracha）里是 `{` 和 `}`。我们采用 `{` 和 `}`：符号表（HRLHLHCLANU933）对这两个字节给出的是它们，CDRA 也是如此，而 `(` 和 `)` 在 CCSID 37 中是 `X"4D"` 和 `X"5D"`。
@@ -2747,7 +2762,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - `SORT` 和 `MERGE` 按字节即 EBCDIC 的顺序排列字符，按值排列数；它们填充记录用的是 EBCDIC 空格。
   - 编辑项按 ASCII 的方式生成后再转换：符号、小数点、空格、货币符号、星号和插入的字符都是 EBCDIC，从编辑项 `MOVE` 时也按此读取。
   - 内部函数处理相同的 ASCII 字符并给出 EBCDIC 字符，例如 `UPPER-CASE`、`NUMVAL` 和 `CURRENT-DATE`；`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 取字节本身，按 EBCDIC 的顺序（`ORD("A")` 是 194），`HEX-OF` 和 `BIT-OF` 以及 `HEX-TO-CHAR` 和 `BIT-TO-CHAR` 的结果也是如此。`NUMVAL-C` 的货币符号是程序的货币符号，和字面量一样是 EBCDIC。
-  - 目前拒绝并给出原因的有：national 项和 DBCS 项（包括 `NATIONAL-OF` 和 `DISPLAY-OF`），Micro Focus 对 `ACCEPT` 和 `DISPLAY` 的扩展（8.11.2 说对 EBCDIC 数据不支持），屏幕，通信模块，`EXEC SQL`、`EXEC CICS`、`EXEC DLI`，XML 和 JSON，对象和调试。Java 拒绝 `CHARSET"EBCDIC"`。没有它的 `NATIVE"EBCDIC"` 被拒绝，因为那会按 EBCDIC 顺序比较 ASCII 字符；`CHARSET"ASCII"` 立即设定 `NATIVE"ASCII"`（HRCDRHCDIR4I）。
+  - 目前拒绝并给出原因的有：national 项和 DBCS 项（包括 `NATIONAL-OF` 和 `DISPLAY-OF`），程序得到命令行时的 `COMMAND-LINE-LINKAGE`（没有手册说明命令行是否转换，见[证据](evidence.md#micro-focus-command-line-linkage-with-charsetebcdic)），Micro Focus 对 `ACCEPT` 和 `DISPLAY` 的扩展（8.11.2 说对 EBCDIC 数据不支持），屏幕，通信模块，`EXEC SQL`，读取输入描述或写到输出的 `EXEC CICS` 命令，`EXEC DLI`，XML 和 JSON，对象和调试。`EXEC CICS` 的其他命令连同 EIB 以 EBCDIC 运行（[CICS](cics.md#charsetebcdic)）。Java 拒绝 `CHARSET"EBCDIC"`。没有它的 `NATIVE"EBCDIC"` 被拒绝，因为那会按 EBCDIC 顺序比较 ASCII 字符；`CHARSET"ASCII"` 立即设定 `NATIVE"ASCII"`（HRCDRHCDIR4I）。
   - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，并和所有 `DIALECT` 一样，以其中第一个不支持的指令为由被拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `COBFSTATCONV`。只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P）。逐一检查的结果（2026-12-17；由 options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定）：`ACU`、`ANS85` 和 `MF` 被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
     - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：仅因 `COBFSTATCONV`、`HOSTFD`、`INDD` 和 `OUTDD`。
     - `"VSC21"` 和 `"VSC22"`：还因 `NOANS85`。
@@ -2885,7 +2900,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 没有参数的第一个程序什么也得不到；有多个参数、或该参数为 `BY VALUE` 时，运行以消息结束；描述中有 `parm` 或 `parameters`，或者是 CICS、IMS 时也一样。
   - 被其他程序调用的程序与没有该指令时相同，因为指令页面说它只对运行单元的顶层程序有效。
   - Java 不把有参数的程序作为第一个程序运行，所以翻译时拒绝。
-  - 该页面只用示例展示这个参数：没有说文本中是否包含程序名，也没有说参数之间如何分隔，这些按 `ACCEPT ... FROM COMMAND-LINE` 处理。`command_line_linkage` 的页面（HRRTRHRTCF05）不在这里的手册中，也无法下载（2026-12-17）。
+  - 该页面只用示例展示这个参数：没有说文本中是否包含程序名，也没有说参数之间如何分隔，这些按 `ACCEPT ... FROM COMMAND-LINE` 处理。`command_line_linkage` 的页面（HRRTRHRTCF05，`reference/micro-focus/` 中 Visual COBOL 3.0 至 11.0 和 Enterprise Developer 5.0 至 11.0 的日文版）展示同样的结构，只说文本是传递的实际参数，对这两个问题同样没有回答。
 - Micro Focus 用于 .NET 和 JVM 代码的指令（Visual COBOL 11.0 的 HRCDRHCDIR01）不予处理，因为 Cobaltite 不生成这类代码。其余指令在这里都有规则，或者按 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中的列表被接受、拒绝或不起作用。
 - Micro Focus 的 `DECLARE"1"`（GUID-7A717371；`DECLARE` 语句见 GUID-E7356F19）：`DECLARE` 的项位于局部存储节，从一次进入其节或段落到下一次都保留原来的内容，因此 `PERFORM` 不会把它们恢复为执行前的值。默认的 `DECLARE"2"` 在每次进入时重新分配这些项，没有值的项此时内容未定义。页面说带参数化节的程序不支持 `DECLARE"1"`，所以在这种程序中拒绝它；1、2 以外的值也被拒绝。
 - Micro Focus 的 `EOF-1A`（GUID-F58A04C3）：字符 x"1A" 结束源文件，其后的内容（该行的行尾除外）被舍弃；在副本中则在 `COPY` 之后继续读源程序。`NOEOF-1A` 把它当作普通字符。默认是哪个，按手册所说取决于平台：Windows 上是 `EOF-1A`，UNIX 上是 `NOEOF-1A`。平台由规则给出（`platform = "windows"` 或 `"unix"`），而不是读取源程序的计算机；平台未知时，含有会结束源程序的 x"1A" 的程序不执行，因为这时不知道源程序在哪里结束。x"00" x"1A" 是字符 x"1A"（`NULL-ESCAPE`），在文件末尾也是如此（Object COBOL 4.1 fhfile 的 30.2.1.1："except when preceded by a null character"），所以 Micro Focus 的源程序读取时保留末尾的 x"1A"；其他方言的源程序读取时不含它，x"1A" 单独成行时也一样。
@@ -3287,7 +3302,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |
 | 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、456、480、484、492、496、500 和 504；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用宿主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |
 | 存储过程的结果集 | ✘ |
-| `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](cics.md#命令)。`START` 启动的任务一个接一个地执行；API 参考把顺序留给了 CICS，因此该顺序是 Cobaltite 自己的选择。带描述中远程系统 `SYSID` 的文件和队列命令被传送到该系统的文件和队列；到那里的 `START` 只写出；到那里的 `LINK` 和 `CANCEL` 被拒绝（[功能传送](cics.md#function-shipping)）。容器接受 IANA 名字或 CCSID 的代码页以及 `CONVERTST(NOCONVERT)`；CCSID 会改变的数据被拒绝，UTF-16 的 CCSID 1200、1201 和 1202 之间除外（[容器的转换](cics.md#conversion-of-containers)） |
+| `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](cics.md#命令)。`START` 启动的任务一个接一个地执行；API 参考把顺序留给了 CICS，因此该顺序是 Cobaltite 自己的选择。带描述中远程系统 `SYSID` 的文件和队列命令被传送到该系统的文件和队列；到那里的 `START` 只写出；到那里的 `LINK` 和 `CANCEL` 被拒绝（[功能传送](cics.md#function-shipping)）。容器接受 IANA 名字或 CCSID 的代码页以及 `CONVERTST(NOCONVERT)`；CCSID 会改变的数据被拒绝，UTF-16 的 CCSID 1200、1201 和 1202 之间除外（[容器的转换](cics.md#conversion-of-containers)）。在 `CHARSET"EBCDIC"` 下只运行字符仅为名字和 CICS 设定的文本的命令，EIB 为 EBCDIC，以及到只有描述说明的程序的 `LINK` 和 `XCTL`，其值转换为 EBCDIC 后放入；其余拒绝（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM、Micro Focus 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
 | `JSON PARSE`、`XML PARSE` | ◐ 对 IBM 和 Micro Focus；cobc 3.2 没有它们 |
@@ -3369,7 +3384,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | 通信模块 | ✔ 使用输入描述中的消息，或 `COBALTITE_MCS` 的系统 |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ 与解释器中相同，使用其地址 |
 | `EXEC SQL`，包括 `PREPARE`、`EXECUTE`、游标、`DESCRIBE`、`SQLDA` 和 `WHENEVER` | ✔ 使用输入描述，其中写明了[它给出的结果](input.md#sql)，与 `run --input` 相同 |
-| `EXEC CICS` | ◐ 使用输入描述，与 `run --input` 相同；如果新链接级别上的某个程序的存储仍带有 `COMMAREA`，或其地址已被给出，`LINK` 会以不支持为由结束运行（参见 [native.md](native.md)）；`START` 启动的任务在第一个任务之后执行，与 `run` 相同；功能传送和容器的代码页与 `run` 相同 |
+| `EXEC CICS` | ◐ 使用输入描述，与 `run --input` 相同；如果新链接级别上的某个程序的存储仍带有 `COMMAREA`，或其地址已被给出，`LINK` 会以不支持为由结束运行（参见 [native.md](native.md)）；`START` 启动的任务在第一个任务之后执行，与 `run` 相同；功能传送和容器的代码页与 `run` 相同。在 `CHARSET"EBCDIC"` 下只运行字符仅为名字和 CICS 设定的文本的命令，EIB 为 EBCDIC，以及到只有描述说明的程序的 `LINK` 和 `XCTL`，其值转换为 EBCDIC 后放入；其余拒绝（[CHARSET"EBCDIC"](cics.md#charsetebcdic)） |
 | DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ 与 `run` 中相同 |
 | 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，以及 `NIL` 和空对象引用所指的 NilObject，CharacterArray、ByteArray、各集合类和内在数据的类，还有类扩展、类的 `PROCEDURE DIVISION` 和 `WITH DATA`，以及 SortedCollection、Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行库调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；执行时拒绝：Callback 或 entryCallback 的 "invoke" 的 `RETURNING` 后不是对象引用的数据项。IBM ✘ |

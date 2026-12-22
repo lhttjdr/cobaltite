@@ -241,11 +241,11 @@ Programs with `PREPROCESS(cobsql)` of Micro Focus are still refused. The directi
 checked ([compatibility.md](compatibility.md#cobsql-of-micro-focus)); to be done, each with a test that names its
 page:
 
-- The directive chooses `sql = "oracle"` before the source is parsed, in the CLI and in the project, and its options
-  between END-C and ENDP reach Pro\*COBOL as `--precompiler-option` does (qfm1742952511753). Their order against the
-  project and the command line is to be decided, as no page tells it. Then the refusal of
-  `cobsql_programs_are_refused_yet` goes. Test `cobsql_options_reach_pro_cobol` in the CLI.
-- The remark of CSQL-I-003 for a wrong last COBSQLTYPE (xqe1742952536056), which `Cobsql::wrong_type` keeps.
+- The general refusal of `cobsql_programs_are_refused_yet` goes once the items below are done. A directive found
+  late, or where Pro\*COBOL was not chosen, already has its own reason (compatibility.md, `cobsql_found_late`).
+- The LSP and the desktop application choose Pro\*COBOL from the file as it is saved (`Project::settings_for` reads
+  it), not from the text in the editor: a `$SET P(cobsql)` added or removed and not saved yet changes nothing until
+  it is saved. Give `settings_for` the text of the editor where there is one. Test `cobsql_of_unsaved_text`.
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
   transaction of a failed program (Pro\*COBOL 26ai, 3.5).
@@ -254,13 +254,11 @@ page:
   (wsr1742952511382), BINARY items with `comp5=yes` (znh1742952511316), and the "provided automatically" of Oracle's
   guide for MAKESYN (Pro\*COBOL 26ai, F.1). This waits for COMP5 of Pro\*COBOL, which stays refused ([input.md](input.md#comp5-and-format), ledger T0069). Test
   `cobsql_comp_to_comp5`.
-- Refused with COBSQL: object-oriented and nested programs (qzy1742952329320), a SOURCEFORMAT other than FIXED,
-  VARIABLE or TERMINAL (zak1742952538582, mwm1742952510851), the items which Pro\*COBOL 8 rejects outside copybooks
-  (pointers, level 88, ..., usv1742952511467), `*>` comments in the Data Division (wsr1742952511382), the directive
-  elsewhere than on the first line, and an EXEC SQL statement with text in columns 73-80 and no period
-  (qzy1742952329320). Test `cobsql_refused_programs`.
-- `cobsql.dir`, which COBSQL reads from the current directory or COBDIR (vpw1742952351254): read it, or refuse a
-  program for which one exists. Test `cobsql_dir`.
+- Refused with COBSQL, still open: "constants in a Value clause" (usv1742952511467), whose meaning the page does not
+  tell (level-78 names in VALUE, or literals). The
+  other refusals are in compatibility.md (`cobsql_refused_items_and_lines`, `cobsql_dir`).
+- In free format an indented `$SET` gives no node and is left out without a word, by the parser and by the look
+  before parsing alike ("the $ character must be in column 7", HHBUCHCOMP08, names no free format): refuse it.
 
 ## Versions of dialects
 
@@ -689,9 +687,14 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
         below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
         B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence.md);
-    - empty `PARTIAL_OPEN` (47 families, 2026-12-22: with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, the families of T0102 named in its comment, and six
-      JVM families whose pictures of 2.1 to 2.2 Update 2 draw less than 2.3, docs/evidence.md) with
-      marks of the grammar for 16 to 18 (T0103); then `partial` can drop 2.1 to 2.3;
+    - `partial` can drop 2.1 to 2.3 now that `PARTIAL_OPEN` is empty (T0103, 2026-12-22; compatibility-notes.md, the paragraph of `PARTIAL_OPEN`);
+    - gaps at 16 to 18, `known:` lines without a source (T0103): `POSITION` after `AT` (HRLHLHPDF804IMG,
+      805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of
+      `START` apart from that of the relation condition, and a decision on the `before: accepted` of
+      GUID-DE5C25AD and HRLHLHPDF607IMG, which rest on the pages of 3.0; `USING` of `PERFORM` at 16 and 17
+      (GUID-4FAFD785; the `before: accepted` of GUID-79A3B97F and GUID-0A827FF0 rest on 3.0 too) and `SET CONTENT
+      ... TO (value)` with one identifier or arithmetic expression (GUID-924AD690; taken as an arithmetic
+      expression); `EQUAL`, `EQUALS` and a boolean function in the boolean `COMPUTE` (GUID-DAF10DD2); the reversed order of the `READ` phrases taken at 18 on pictures dated only by the sites of 2.2 Update 2 and 2.3 (HRLHLHPDFB06IMG, B09, B10); the order and the combinations of the modifiers of `METHOD-ID` and `FOR TYPE` (GUID-E8D2C1D1); the screen phrases of `ACCEPT` and `DISPLAY` of the RM chapter without `WITH`, with an alphanumeric `AT` or `COLUMN`, `COLUMN` without `AT`, `PROMPT CHARACTER` with an identifier, `NEXT SENTENCE` after `ON EXCEPTION` (GUID-279929B9, HRLHLHDRMF07IMG);
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with

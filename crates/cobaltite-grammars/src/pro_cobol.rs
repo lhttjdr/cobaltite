@@ -1142,13 +1142,6 @@ fn in_plsql(node: &Rc<Tree>) -> bool {
     std::iter::successors(node.parent(), |t| t.parent()).any(|t| t.is_node_named("plsqlBlockStatement"))
 }
 
-/// The columns which Cobaltite gives a character in a line in UTF-8 (`cobaltite_cobol::util::char_width_in_columns`;
-/// in another encoding its bytes, `cobaltite_cobol::util::source_columns`),
-/// for the check of the lines which Pro*COBOL reads (`cobaltite_rules::oracle::input_line_problems`).
-pub(crate) fn column_width(c: char) -> usize {
-    cobaltite_cobol::util::char_width_in_columns(c) as usize
-}
-
 #[cfg(test)]
 mod tests {
     use cobaltite_rules::oracle::{input_line_problems, InputLine, InputLineProblem, InputLines};
@@ -1161,7 +1154,7 @@ mod tests {
     fn input_lines_by_the_columns_of_cobaltite() {
         let check = |text: &str, encoding: Option<&str>, in_block: bool| -> Vec<InputLineProblem> {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block, tab: false, width: super::column_width, encoding })
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block, tab: false, encoding })
         };
         let sjis = Some("Shift_JIS");
         let sql = "           EXEC SQL SELECT A FROM T WHERE B =";

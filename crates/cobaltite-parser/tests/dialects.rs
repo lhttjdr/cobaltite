@@ -681,6 +681,210 @@ fn micro_focus_statements_by_level_and_drawing() {
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
+/// Syntax which the pages of Enterprise Developer 2.1 to 2.3 (levels 16 to 18) do not have, and
+/// which came with a later version: strict mode reports it before its level (T0103; the specs of the
+/// diagrams say `before: flagged` or have a picture of 2.x without it). From level 19: ACCEPT FROM
+/// DATE-AND-TIME and DAY-AND-TIME (lrpdf802 of 2.1 to 3.0 has neither, GUID-2C833D31), ACCEPT FROM
+/// ENVIRONMENT, format 6 (first drawn in 4.0, GUID-8DFE6307), ON EXCEPTION and ON OVERFLOW of CHAIN
+/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), the class tests DBCS, KANJI and JAPANESE (2.3 Update 1;
+/// HRLHLHDBCS0ZU903 of ED21 to ED23 "are not supported", GUID-30277FCB), $REGION and $END-REGION
+/// (2.3 Update 1; no GUID-9D3EA245 in ED21 to ED23, GUID-C858519F), and of managed COBOL the
+/// contains-expression, the reference modification in square brackets and the property initializers
+/// (the page of expressions GUID-CF8F85BD of ED21 to ED23; GUID-8A3CA9A1, GUID-9B718B40,
+/// GUID-D98D505C, GUID-0DF76551). From level 18: = for TO in SET (GUID-EB68BB01 of ED23, TO alone
+/// in ED21 to ED22U2), SERIALIZABLE in the class header (GUID-FCE41781 of
+/// ED23, not of ED21 to ED22U2), NUMERIC SIGN TRAILING without SEPARATE (GUID-120E9C49 of 2.3) and
+/// the number of bytes after BINARY, COMP-4 and COMP-5 (GUID-19C46888 of 2.3); from level 19 after
+/// COMPUTATIONAL too (GUID-2A637728 of 4.0), ADDRESS OF before UP and DOWN (HRLHLHPDFC11IMG of the
+/// English 2.1 has pointer names alone) and identifiers among the values of SET CONTENT
+/// (GUID-924AD690 of the English 2.1 has literals alone).
+#[test]
+fn micro_focus_2x_later_syntax_by_level() {
+    // The versions from level 16 on, those of the diagrams (tests/diagrams.rs).
+    let mf = Dialect::from_name("MF").unwrap();
+    let from_16: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() >= 16).map(|d| d.version.unwrap().to_string()).collect();
+    let before = |level: u32| -> Vec<String> {
+        mf.all_versions()
+            .filter(|d| (16..level).contains(&d.micro_focus_level().unwrap()))
+            .map(|d| d.version.unwrap().to_string())
+            .collect()
+    };
+    let versions = |data: &str, statement: &str| -> Vec<String> {
+        versions("MF", data, statement).into_iter().filter(|v| from_16.contains(v)).collect()
+    };
+    let d = "01 A PIC X(30). 01 N PIC X(8). 01 W PIC X(3).";
+    for (statement, level) in [
+        ("ACCEPT A FROM DATE-AND-TIME.", 19),
+        ("ACCEPT A FROM DAY-AND-TIME.", 19),
+        ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", 19),
+        ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", 19),
+        ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", 19),
+        ("IF A IS DBCS CONTINUE END-IF.", 19),
+        ("IF A IS KANJI CONTINUE END-IF.", 19),
+        ("IF A IS JAPANESE CONTINUE END-IF.", 19),
+        // The NOT phrase of READ before the one without NOT: AT END first in HRLHLHPDFB06IMG, B09 and
+        // B10 (.gif), which the English 2.1 page HRLHLHPDFB02 names; any order in the pictures of 2.2
+        // Update 2 on (double bars), and no page of 2.2 Update 2 or 2.3 shows the fixed order.
+        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", 18),
+        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", 18),
+    ] {
+        assert_eq!(versions(d, statement), before(level), "{statement}");
+    }
+    // What the pages of 2.1 to 3.0 do have stays at every level.
+    for statement in [
+        "ACCEPT A FROM DATE YYYYMMDD.",
+        "CHAIN \"P2\" USING A.",
+        "IF A IS ALPHABETIC CONTINUE END-IF.",
+        "READ F AT END MOVE \"E\" TO W NOT AT END MOVE \"N\" TO W END-READ.",
+        "READ F INVALID KEY MOVE \"E\" TO W NOT INVALID KEY MOVE \"N\" TO W END-READ.",
+        "READ F NOT AT END MOVE \"N\" TO W END-READ.",
+    ] {
+        assert_eq!(versions(d, statement), Vec::<String>::new(), "{statement}");
+    }
+    // INVOKE: OF after ADDRESS and LENGTH and IS after SIZE are underlined in lrpdf922 of 2.1 to
+    // 3.0 (HRLHLHPDF922IMG of the English 2.1), not from 4.0, which shares level 19.
+    let o = "01 A PIC X(30). 01 O OBJECT REFERENCE.";
+    for statement in [
+        "INVOKE O \"M\" USING ADDRESS A.",
+        "INVOKE O \"M\" USING CONTENT LENGTH A.",
+        "INVOKE O \"M\" USING VALUE LENGTH A.",
+        "INVOKE O \"M\" USING VALUE 2 SIZE 3.",
+        "INVOKE O \"M\" RETURNING ADDRESS A.",
+    ] {
+        assert_eq!(versions(o, statement), before(19), "{statement}");
+    }
+    for statement in [
+        "INVOKE O \"M\" USING ADDRESS OF A.",
+        "INVOKE O \"M\" USING CONTENT LENGTH OF A.",
+        "INVOKE O \"M\" USING VALUE 2 SIZE IS 3.",
+        "INVOKE O \"M\" RETURNING ADDRESS OF A.",
+    ] {
+        assert_eq!(versions(o, statement), Vec::<String>::new(), "{statement}");
+    }
+    for level in ["MF:18", "MF:16"] {
+        assert_ne!(directive_warnings("      $REGION R1\n      $END-REGION", level), 0, "{level}");
+    }
+    assert_eq!(directive_warnings("      $REGION R1\n      $END-REGION", "MF:19"), 0);
+    // Managed COBOL, in a method of a class.
+    let method = |data: &str, statement: &str| {
+        format!(
+            "CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statement}\n\
+             GOBACK.\nEND METHOD.\nEND CLASS C1.\n"
+        )
+    };
+    let at = |source: &str, dialect: &str| objections(source, dialect);
+    let locals = "01 S STRING. 01 O TYPE C1. 01 L LIST[STRING].";
+    for (statement, level) in [
+        ("IF L CONTAINS \"a\" CONTINUE END-IF", 19),
+        ("SET S TO S[1:2]", 19),
+        ("SET O TO NEW C1(PROPERTY F1 = \"a\")", 19),
+        ("SET O TO NEW C1(PROP F1 = \"a\")", 19),
+    ] {
+        let source = method(locals, statement);
+        assert_eq!(at(&source, &format!("MF:{level}")), [""; 0], "{statement}");
+        assert_ne!(at(&source, &format!("MF:{}", level - 1)), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:16"), [""; 0], "{statement}");
+    }
+    // A subscript in square brackets and a named argument stay at level 16 (GUID-FB81E549; PARAM,
+    // Cumulative Changes 12.0, p. 92).
+    assert_eq!(at(&method(locals, "SET S TO L[1]"), "MF:16"), [""; 0]);
+    // = for TO in SET from level 18 (GUID-EB68BB01 of ED23; TO alone in ED21 to ED22U2).
+    assert_eq!(at(&method(locals, "SET S = \"a\""), "MF:18"), [""; 0]);
+    assert_ne!(at(&method(locals, "SET S = \"a\""), "MF:17"), [""; 0]);
+    assert_eq!(at(&method(locals, "SET S TO \"a\""), "MF:16"), [""; 0]);
+    let serializable = "CLASS-ID C1 SERIALIZABLE.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n";
+    assert_eq!(at(serializable, "MF:18"), [""; 0]);
+    assert_ne!(at(serializable, "MF:17"), [""; 0]);
+    // NUMERIC SIGN IS TRAILING without SEPARATE from level 18: HRLHLHDRMF01U908 of 2.3 draws
+    // GUID-120E9C49, where SEPARATE is optional; SPECIAL-NAMES of the English 2.1 (GUID-E680C92B) and
+    // HRLHLHDRMF04IMG of 2.1 to 2.2 Update 2 have it required.
+    let sign = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. {clause}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:18"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:17"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN TRAILING"), "MF:16"), [""; 0]);
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING SEPARATE"), "MF:16"), [""; 0]);
+    // The number of bytes after BINARY, COMP-4 and COMP-5 from level 18 (GUID-19C46888 of the
+    // chapter for RM/COBOL of 2.3; GUID-BA7A2ACD of the English 2.1 has none), after COMPUTATIONAL
+    // from level 19 (GUID-2A637728 of 4.0). BIT is in GUID-BA7A2ACD of the English 2.1.
+    for (entry, level) in [
+        ("01 X1 USAGE BINARY (2).", 18),
+        ("01 X1 USAGE COMP-4 (2).", 18),
+        ("01 X1 USAGE COMPUTATIONAL-5 (2).", 18),
+        ("01 X1 USAGE COMPUTATIONAL (2).", 19),
+        ("01 X1 USAGE COMP (2).", 19),
+    ] {
+        assert_eq!(versions(entry, "DISPLAY X1."), before(level), "{entry}");
+    }
+    assert_eq!(versions("01 X1 PIC 9(4) USAGE BINARY.", "DISPLAY X1."), Vec::<String>::new());
+    // ADDRESS OF before UP and DOWN from level 19: HRLHLHPDFC11IMG of the English 2.1 has pointer
+    // names alone (HRLHLHPDFC03).
+    let p = "01 P1 USAGE POINTER. 01 A PIC X(30).";
+    assert_eq!(versions(p, "SET ADDRESS OF A UP BY 2."), before(19));
+    assert_eq!(versions(p, "SET ADDRESS A DOWN BY 2."), before(19));
+    assert_eq!(versions(p, "SET P1 UP BY 2."), Vec::<String>::new());
+    // Identifiers among the values of SET CONTENT from level 19 (GUID-924AD690 of the English 2.1:
+    // literals alone).
+    let arrays = "01 S STRING. 01 N BINARY-LONG OCCURS ANY.";
+    let content = method(arrays, "SET CONTENT OF N TO (1 S)");
+    assert_eq!(at(&content, "MF:19"), [""; 0]);
+    assert_ne!(at(&content, "MF:18"), [""; 0]);
+    assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:16"), [""; 0]);
+    // INVALID KEY, NOT INVALID KEY and the end marker after a literal key or a value of a collection
+    // from level 18: GUID-129A6E5F and GUID-81641E74 of 2.1 to 2.2 Update 2 draw KEY identifier
+    // alone (GUID-07B98262, GUID-D45B9275), those of 2.3 the phrases; the key itself from 16
+    // (Cumulative Changes 12.0, p. 101).
+    let dl = "01 S STRING. 01 D DICTIONARY[STRING STRING]. 01 L LIST[STRING].";
+    for statement in [
+        "READ D INTO S KEY \"K\" INVALID KEY CONTINUE END-READ",
+        "READ D INTO S KEY \"K\" END-READ",
+        "DELETE D KEY \"K\" NOT INVALID KEY CONTINUE",
+        "DELETE L VALUE S END-DELETE",
+    ] {
+        let source = method(dl, statement);
+        assert_eq!(at(&source, "MF:18"), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:17"), [""; 0], "{statement}");
+    }
+    for statement in ["READ D INTO S KEY \"K\"", "DELETE L VALUE S"] {
+        assert_eq!(at(&method(dl, statement), "MF:16"), [""; 0], "{statement}");
+    }
+    // A constant field without a type and without a value from level 18: GUID-DFCD0020 of 2.1 to
+    // 2.2 Update 2 has the type-specifier required (GUID-AD6B1202); format 4 of the English 2.1
+    // (HRLHLHPDF310IMG) has VALUE.
+    let class = |entry: &str| format!("CLASS-ID. C1.\n{entry}\nEND CLASS C1.\n");
+    for entry in ["78 K1 PUBLIC.", "78 K1 STATIC.", "78 K1."] {
+        assert_eq!(at(&class(entry), "MF:18"), [""; 0], "{entry}");
+        assert_ne!(at(&class(entry), "MF:17"), [""; 0], "{entry}");
+    }
+    for entry in ["78 K1 BINARY-LONG.", "78 K1 VALUE 1.", "78 K1 BINARY-LONG VALUE 1 PUBLIC."] {
+        assert_eq!(at(&class(entry), "MF:16"), [""; 0], "{entry}");
+    }
+    // An arithmetic expression is no literal, though it starts with one. With one value in the
+    // parentheses the grammar takes them as an arithmetic expression (a gap, docs/todo.md).
+    for values in ["(1 + S 2)", "(2 1 + 2)"] {
+        let content = method(arrays, &format!("SET CONTENT OF N TO {values}"));
+        assert_eq!(at(&content, "MF:19"), [""; 0], "{values}");
+        assert_ne!(at(&content, "MF:18"), [""; 0], "{values}");
+    }
+    // A constructor: statements without the header of the procedure division from 18 (GUID-123C80FB
+    // of 2.1 to 2.2 Update 2 draws [ procedure-division ], that of 2.3 the header apart). With the
+    // header, and in a method of another name, at every level.
+    let constructor = |body: &str| format!("CLASS-ID C1.\nMETHOD-ID NEW.\n{body}\nEND METHOD.\nEND CLASS C1.\n");
+    let headless = constructor("DISPLAY \"S1\".");
+    assert_eq!(at(&headless, "MF:18"), [""; 0]);
+    assert_ne!(at(&headless, "MF:17"), [""; 0]);
+    assert_ne!(at(&headless, "MF:16"), [""; 0]);
+    let headed = constructor("PROCEDURE DIVISION.\nDISPLAY \"S1\".");
+    assert_eq!(at(&headed, "MF:16"), [""; 0]);
+    let other = "CLASS-ID C1.\nMETHOD-ID M1.\nDISPLAY \"S1\".\nEND METHOD.\nEND CLASS C1.\n";
+    assert_eq!(at(other, "MF:16"), [""; 0]);
+}
+
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
 /// (`reference/micro-focus/visual-cobol-8.0-ja`), and which was taken for that of others.
 #[test]
@@ -863,6 +1067,103 @@ fn micro_focus_library_includes() {
     // PANVALET with LIBRARIAN: a warning that the program is not compatible with the mainframe (HRCDRHCDIR93).
     let (items, problems) = parse("LIBRARIAN PANVALET", "-INC CB1");
     assert!(items == ["ITEM-CB1"] && problems.len() == 1 && problems[0].contains("not compatible with the mainframe"), "{problems:?}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// BASIS with a quoted file name, and INSERT after a sequence number in columns 1 to 6, in fixed
+/// format: strict mode takes both with PREPROCESS(BASIS) (HRLHLHCOMP0D, HRLHLHCOMP0F;
+/// VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0), and the preprocessor says that the BASIS mechanism
+/// is not done (HRLHLHCOMP0C), naming the whole statement.
+#[test]
+fn micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d() {
+    for line in ["       BASIS \"CB1.cpy\"", "000100 INSERT 000200", "000100 BASIS \"CB1.cpy\""] {
+        assert_eq!(directive_words(&format!("      $SET PREPROCESS(BASIS) ENDP\n{line}"), "MF"), [""; 0], "{line}");
+        assert_ne!(directive_words(line, "MF"), [""; 0], "{line}");
+        let source = format!(
+            "      $SET P(BASIS) ENDP\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        let statement = line.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
+        let problems = &r.preprocessing_problems;
+        assert!(
+            problems.len() == 1 && problems[0].contains(&format!("not supported: {statement}, as the BASIS mechanism")),
+            "{line}: {problems:?}"
+        );
+        assert!(r.tree.as_ref().is_some_and(|t| t.all_text().contains("AFTER-IT")), "{line}");
+    }
+}
+
+/// The ++INCLUDE pages of Visual COBOL 12.0 still differ: column 8 (HETE0En8QamYlmViTKEfDA), area A or B
+/// (J4cMXaAKOg3eOwXUuYa1dg). Column 8 is taken; another column, of a comment line or of program text in
+/// area A or B, is refused with both page IDs, not read silently nor left as an unexplained error.
+#[test]
+fn micro_focus_include_column_of_visual_cobol_12_hete0en8() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-include-column-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("CB4.cpy"), "       01 ITEM-CB4 PIC X.\n").unwrap();
+    for (line, column, valid) in [
+        ("      *    ++INCLUDE CB4", 12, true),
+        ("           ++INCLUDE CB4", 12, false),
+        ("        ++INCLUDE CB4", 9, false),
+        ("000100     ++INCLUDE CB4", 12, false),
+    ] {
+        let source = format!(
+            "      $SET PANVALET\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        let problems = &r.preprocessing_problems;
+        assert!(problems.len() == 1 && problems[0].contains(&format!("++INCLUDE in column {column}")), "{line}: {problems:?}");
+        assert!(problems[0].contains("HETE0En8QamYlmViTKEfDA") && problems[0].contains("J4cMXaAKOg3eOwXUuYa1dg"), "{problems:?}");
+        assert!(!r.tree.as_ref().is_some_and(|t| t.all_text().contains("ITEM-CB4")), "{line}");
+        assert_eq!(r.valid, valid, "{line}: {:?}", r.errors);
+    }
+    // Without PANVALET nothing is said of the column: the statement is not known then.
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n           ++INCLUDE CB4\n       PROCEDURE DIVISION.\n           CONTINUE.\n";
+    let mf = Some(Dialect::from_name("MF").unwrap());
+    let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(r.preprocessing_problems.is_empty() && !r.valid, "{:?}", r.preprocessing_problems);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// ++INCLUDE outside column 8 under PANVALET"1", which ignores the statement "that is, no error message
+/// is generated" (J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0): a comment line stays silent, as either
+/// reading ends as nothing; program text is still refused, as the parse stops at it. In free format,
+/// of which neither HETE0En8QamYlmViTKEfDA nor J4cMXaAKOg3eOwXUuYa1dg says anything, any column is refused.
+#[test]
+fn micro_focus_include_level_1_and_free_format_hete0en8() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-include-free-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("CB4.cpy"), "       01 ITEM-CB4 PIC X.\n").unwrap();
+    let parse = |format: SourceFormat, set: &str, line: &str| {
+        // In free format $SET starts the line.
+        let indent = if format == SourceFormat::FREE { "" } else { "      " };
+        let source = format!(
+            "{indent}$SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config =
+            ParserConfig { format, preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(!r.tree.as_ref().is_some_and(|t| t.all_text().contains("ITEM-CB4")), "{set} {line}");
+        (r.valid, r.preprocessing_problems)
+    };
+    assert_eq!(parse(SourceFormat::FIXED, "PANVALET\"1\"", "      *    ++INCLUDE CB4"), (true, vec![]));
+    let (valid, problems) = parse(SourceFormat::FIXED, "PANVALET\"1\"", "           ++INCLUDE CB4");
+    assert!(!valid && problems.len() == 1 && problems[0].contains("++INCLUDE in column 12"), "{problems:?}");
+    let free = "not supported: ++INCLUDE in free format";
+    for line in ["       ++INCLUDE CB4", "++INCLUDE CB4", "           ++INCLUDE CB4"] {
+        let (_, problems) = parse(SourceFormat::FREE, "PANVALET", line);
+        assert!(problems.len() == 1 && problems[0].contains(free), "{line:?}: {problems:?}");
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -4189,9 +4490,9 @@ fn micro_focus_managed_by_level() {
 /// 2.1 Update 1, CC p. 95), PARAM before a named argument and optional parameters (2.2, CC p. 92).
 /// From level 17: parameters and RETURNING in the header of a method or a delegate, and CONSTANT
 /// on a field (2.2 Update 1, CC pp. 87 and 88). From level 18: TYPE OF type-name[ANY] (2.3, CC p.
-/// 81), generic iterators and the class conditions DBCS, KANJI and JAPANESE (2.3 Update 1, CC pp.
-/// 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express 5.0
-/// call "not supported".
+/// 81) and generic iterators. From level 19: the class conditions DBCS, KANJI and JAPANESE (2.3
+/// Update 1, CC pp. 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 to 2.3 and lhdbcs0z
+/// of Net Express 5.0 call "not supported" (GUID-30277FCB; the level follows the pages of 2.3).
 #[test]
 fn micro_focus_managed_by_the_lists_of_changes() {
     // Reported: an objection of strict mode, or text which no rule took, which is reported as skipped
@@ -4244,7 +4545,7 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     by_level(&method("01 S STRING.", "DISPLAY TYPE OF Dictionary[ANY ANY]::FullName"), 18);
     by_level("CLASS-ID C1.\nITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.\n", 18);
     for class in ["DBCS", "KANJI", "JAPANESE"] {
-        by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 18);
+        by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 19);
     }
     // What had these words before is taken at the levels before: a named argument without PARAM, as
     // custom attributes have it, subscripts in parentheses and the header of a procedure division.

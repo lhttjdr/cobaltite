@@ -440,6 +440,8 @@ struct Options {
     sql: Option<Precompiler>,
     /// The version of Pro*COBOL of `--sql oracle:8.0.5`.
     pro_cobol: Option<String>,
+    /// What --sql gave, as it was written, if it was given.
+    sql_given: Option<String>,
     /// Those given with --precompiler-option.
     precompiler_options: Vec<String>,
     /// What they and the defaults of Pro*COBOL say.
@@ -535,6 +537,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         strict: false,
         sql: None,
         pro_cobol: None,
+        sql_given: None,
         precompiler_options: Vec::new(),
         oracle: Default::default(),
         dialog_system: DialogSystem::ByNames,
@@ -606,6 +609,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     None => (given.as_str(), None),
                 };
                 o.pro_cobol = version;
+                o.sql_given = Some(given.clone());
                 o.sql = match name {
                     "none" => None,
                     "oracle" => Some(Precompiler::Oracle),
@@ -802,16 +806,6 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     // The version of --dialect, as MF:12, counts for the options in the source and the functions.
     o.rules = o.rules.with_syntax(&o.syntax.full_name());
-    if o.project.is_none() {
-        if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
-            return Err("--precompiler-option is only for --sql oracle.".into());
-        }
-        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
-        // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
-        o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
-        // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
-        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
-    }
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
@@ -830,8 +824,32 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             o.config.format = format;
             o.has_format = true;
         }
+        // PREPROCESS(cobsql) makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753), which has to
+        // be known before the sources are parsed, with the options which it passes to Pro*COBOL.
+        if let Some(cobsql) = cobsql_of_inputs(&o)? {
+            if let Some(given) = o.sql_given.as_deref().filter(|_| o.sql != Some(Precompiler::Oracle)) {
+                return Err(format!("--sql {given} and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (qfm1742952511753), disagree."));
+            }
+            if let Some(why) = cobaltite_rules::cobsql::named_twice(&cobsql.precompiler_options, &[o.precompiler_options.as_slice()]) {
+                return Err(format!("{why}: --precompiler-option and PREPROCESS(cobsql)."));
+            }
+            o.sql = Some(Precompiler::Oracle);
+            // No option is in both, so their order does not count.
+            o.precompiler_options.splice(0..0, cobsql.precompiler_options);
+            o.syntax = o.syntax.with_pro_cobol(Some(o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST)))?;
+        }
     } else if !directives.is_empty() {
         return Err("--directives is only for Micro Focus.".into());
+    }
+    if o.project.is_none() {
+        if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
+            return Err("--precompiler-option is only for --sql oracle.".into());
+        }
+        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
+        // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
+        o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
+        // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
+        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
     }
     // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26, GUID-B054DAC4);
     // another one, and FORMAT=ANSI with another one than FIXED, refuse the lines when they are executed
@@ -904,6 +922,53 @@ fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
         eprintln!("{}", e);
         ExitCode::from(3)
     })
+}
+
+/// PREPROCESS(cobsql) in the directives from outside the sources and at the start of the sources given
+/// (cobaltite_rules::cobsql::leading_sets). The precompiler is chosen once for all of them, so they all have
+/// to have it, with the same options for Pro*COBOL, or none does. Folders are looked into as the commands do. The
+/// files of --input are descriptions of the input, not sources.
+fn cobsql_of_inputs(o: &Options) -> Result<Option<cobaltite_rules::cobsql::Cobsql>, String> {
+    use cobaltite_rules::cobsql::{of_source, Layout};
+    use std::io::Read;
+    let layout = if o.config.format == SourceFormat::FREE {
+        Layout::Free
+    } else if o.config.format == SourceFormat::VARIABLE {
+        Layout::Variable
+    } else {
+        Layout::Fixed
+    };
+    let given: Vec<PathBuf> = o.args.iter().map(PathBuf::from).filter(|p| p.exists()).collect();
+    let files = files::expand(&given, o.recursive).unwrap_or_default();
+    let outside = &o.directives.outside;
+    if files.is_empty() {
+        return of_source(outside, b"", layout);
+    }
+    let mut found = Vec::new();
+    for file in &files {
+        // The directives are at the start; 64 KiB of it are more than enough.
+        let mut head = Vec::new();
+        let _ = std::fs::File::open(file).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
+        found.push((file, of_source(outside, &head, layout).map_err(|why| format!("{}: {why}", file.display()))?));
+    }
+    let (with, without): (Vec<_>, Vec<_>) = found.into_iter().partition(|(_, c)| c.is_some());
+    let Some((first, cobsql)) = with.first() else { return Ok(None) };
+    if let Some((other, _)) = without.first() {
+        return Err(format!(
+            "PREPROCESS(cobsql) is in {} but not in {}: the precompiler is chosen once for all the sources given, so give them separately or in a project.",
+            first.display(),
+            other.display()
+        ));
+    }
+    let options = |c: &Option<cobaltite_rules::cobsql::Cobsql>| c.as_ref().map(|c| c.precompiler_options.clone());
+    if let Some((other, _)) = with.iter().find(|(_, c)| options(c) != options(cobsql)) {
+        return Err(format!(
+            "PREPROCESS(cobsql) passes other options to Pro*COBOL in {} than in {}: they are taken once for all the sources given, so give them separately or in a project.",
+            other.display(),
+            first.display()
+        ));
+    }
+    Ok(cobsql.clone())
 }
 
 fn report_messages(file: &Path, results: &ParseResults) {

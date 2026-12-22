@@ -1340,6 +1340,14 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
   - amc の ED21 から ED23 で読んだもの：HRLHLHDBCS0ZU903（「DBCS and KANJI class tests are not supported」）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C、60D、HRLHLHDRMF01 と HRLHLHDRMF01U901 から U935、GUID-09EFFEEC、GUID-4ED9B3DC（文の一覧。ED21 から ED22U2 に ATTACH と DETACH はない）、BKUIUIWNSYS003F003。
   - 404 だったもの：5 つの版すべての HRLHLHDRMF01U901、902、905、910、925 から 935。ED23 の U906 と U907。ED21 の BKUIUIWNSYS003F003。ED23 より前の GUID-E7356F19。ED22U2 より前の GUID-FF194F09。5 つの版すべての GUID-9D3EA245（`$REGION`）。5 つの版すべての図 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD、5654E958。ED23 より前の C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574、279929B9。
   - 12.0 と 10.0 の Cumulative Changes に年代のないもの：INSPECT の TRAILING、ブール型の COMPUTE、STOP ITERATOR、XML PARSE の各句、ACCEPT FROM ENVIRONMENT（書き方 6）、ALLOCATE、FREE、JSON GENERATE、RM/COBOL の章の CODE-SET、RECORD DELIMITER、CONTROL 句。
+- **amc に残る 2.1 から 2.3 の英語の図**（T0103、2026-12-22）。ED21 から ED23 のサイトは、日本語のページの横に英語版の図を残しています。そのうち 63 を保存しました（`reference/README.md` の T0103 の 2 行）。
+  - 年代の決め方：その版の読めるページが名指す図（`reference/micro-focus/enterprise-developer-2.1-en` の英語 2.1、日本語サイトに残る英語のページ、たとえば 2.2 Update 2 の GUID-FF194F09）は、その構文の年代を決めます。ある版のサイトにだけあり、その版の読めるページが名指さない図では、レベルを早めません。遅いほうの境界のままです（PM の決定、T0103）。
+  - 読めるページで年代が決まるもの：`PERFORM` の書き方 3 の KEY と VALUE（2.2 Update 2 の GUID-FF194F09 が GUID-4FAFD785 を名指す）、SEPARATE のない TRAILING（2.3 の HRLHLHDRMF01U908 が GUID-120E9C49 を名指す）、BINARY(n)、COMP-4(n)、COMP-5(n)（2.3 の HRLHLHDRMF01U909 が GUID-19C46888 を名指す）、2.1 の USAGE BIT（英語 2.1 の HRLHLHPDF40Q が名指す GUID-BA7A2ACD）。
+  - 英語 2.1 にないもの：>=、<=、EQUALS、EXCEEDS の前の NOT（HRLHLHPDF605IMG と演算子の表 HRLHLHPDF616IMG から 623IMG）、`CHAIN` の ON EXCEPTION と ON OVERFLOW（HRLHLHPDF812IMG）、`INVOKE` で省略できる OF と IS（HRLHLHPDF922IMG）、DATE-AND-TIME と DAY-AND-TIME（HRLHLHPDF802IMG）。
+  - サイトにだけあるもの（早める根拠には使わない）：ED22U1 に初めて出る GUID-2C833D31、ED22U2 で描き直された `READ` の図 HRLHLHPDFB06IMG、B09、B10、ED23 で 4.0 のバイトを持つ HRLHLHPDFC11IMG、C14、GUID-924AD690、CAD90412、C7FFE7AA、HRLHLHPDF804IMG から 822IMG。
+  - 404 が返ったもの：GUID-4FAFD785 は ED21、ED22、ED22U1、ED30、GUID-FF194F09 は ED21 から ED22U1、GUID-70A5E06D は ED23、HRLHLHPDF810IMG-low.png は ED21 から ED23、GUID-53ED6D97、0A73140E、2A637728、5A2A8882（`.png`）は ED21 から ED23、GUID-C343BC7C と GUID-B06EF9E6 は ED21 と ED22U2、HRLHLHDRMF04IMG は ED23、ED30/html/*（3.0 は ED30/Eclipse の下）。
+  - Wayback Machine：GUID-70A5E06D（availability API）と HRLHLHPDF810IMG（CDX が空）の保存はありません（2026-12-22）。
+  - NX から VC for VS 10.0 への Cumulative Changes は、`PERFORM` の KEY と VALUE、DATE-AND-TIME、POSITION、EQUALS、`SET` の ADDRESS OF、行順ファイルの RECORD DELIMITER の年代を示していません。
 
 <a id="cics-five-options-of-enterprise-developer"></a>
 
@@ -1974,6 +1982,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - **GnuCOBOL の実測**（cobc 3.2、MSYS2 版、`-std=default`、`mf`、`ibm`、EUC-JP、テ = X'A5C6'）：
   - `DISPLAY 'C'` の後、X'A5' が 72 桁目、X'C6' が 73 桁目：「'?' is not defined」で、コンパイルしません。
   - 同じ位置でリテラルの中、引用符がその後にあるとき：「continuation character expected」。
+  - 同じ位置で、継続行に続くリテラルの中：コンパイルでき、リテラルには X'A5' だけが残ります（`YZ` の前の出力は `a5 59 5a`）。Shift_JIS で あ = X'82A0' が 72 桁目と 73 桁目にあるときも同じで、X'82' が残ります（2026-12-22 に実測、台帳 T0177）。
   - X'A5' が 6 桁目、X'C6' が 7 桁目：「invalid indicator '?' at column 7」。
   - 同じ文字が注記行（7 桁目が `*`）の 72 桁目と 73 桁目にあるとき：コンパイルして実行します。
   - 可変形式（`-fformat=variable`）：EUC の半角カタカナ 3 文字（6 バイト）と `*` は注記行になり、Shift_JIS（3 バイト）ではその行はプログラムテキストです。
@@ -2120,8 +2129,62 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 
 ## Micro Focus：++INCLUDE の桁
 
-**2026-12-22 に調査。** 言語リファレンスは `++INCLUDE` を 8 桁目とし、指令 `PANVALET` のページは A 領域または B 領域とします。Cobaltite は文の構文規則である 8 桁目を採り、注記行のほかの桁の `++INCLUDE` は取り込みません。結論：[compatibility.md](compatibility.md) の `LIBRARIAN` と `PANVALET`。
+**2026-12-22 に調査。** 言語リファレンスは `++INCLUDE` を 8 桁目とし、指令 `PANVALET` のページは A 領域または B 領域とします。Cobaltite は文の構文規則である 8 桁目を採り、注記行またはプログラムテキストの行頭で、ほかの桁にある `++INCLUDE` は拒否します。結論：[compatibility.md](compatibility.md) の `LIBRARIAN` と `PANVALET`。
 
 - 8 桁目、「大文字でなければならない」：The ++INCLUDE Statement、Enterprise Developer 2.1（英語）と Visual COBOL 11.0（日本語）の HRLHLHCOMP0I。Object COBOL 4.1、Net Express 3.0 と 4.0、Mainframe Express 2.5 SP1 の `lrcomp`。
 - A 領域または B 領域：PANVALET、Visual COBOL 11.0（日本語）の HRCDRHCDIR93。Object COBOL 4.1 の `cyadir`。
-- これらの版も、`reference/micro-focus/` の Server Express 5.1、Net Express 5.1 も、どちらかに決めるページはありません。`reference/` に新しい英語の PANVALET のページはありません（Visual COBOL 12.0 の目次には J4cMXaAKOg3eOwXUuYa1dg とあり、未ダウンロード）。
+- 最新の Visual COBOL 12.0（英語）でも食い違いは残ります：The ++INCLUDE Statement、HETE0En8QamYlmViTKEfDA は「must begin in column 8」、PANVALET、J4cMXaAKOg3eOwXUuYa1dg は「starting in Area A or Area B」。Server Express 4.0 SP2（日本語）も同じく分かれます：`classic/lrcomp.htm` 18.4.2 は 8 桁目、`cyadir.htm` の PANVALET は A 領域または B 領域。
+- `-INC` は両方のページで一致します：1 桁目（E9Gub0QV2IfurLXDqffFSw、LIBRARIAN の aDdDKFRpe93Kz7gBpzY9Rg）。PANVALET-INCLUDES-IN-COMMENTS（V0IyTIgAqQoj6LDYUYb8ZQ）は桁を述べていません。
+- `reference/micro-focus/` のどの版にも、どちらかに決めるページはありません。「Area A or Area B」の記述は PANVALET 指令のページ（Object COBOL 4.1、Server Express 1.0 から 2.2 SP1、Visual COBOL 12.0）だけにあり、言語リファレンスにはありません。そのため注記行またはプログラムテキストの行頭で、ほかの桁にある `++INCLUDE` は拒否し、メッセージに両方のページ ID を示します。
+- `PANVALET"1"` は文を無視し、「that is, no error message is generated」とします（J4cMXaAKOg3eOwXUuYa1dg）。注記行のほかの桁の `++INCLUDE` はどちらに読んでも何も起きないため、メッセージを出しません。プログラムテキストでは構文解析がそこで止まるため、拒否します。
+- 自由形式：自由形式で `++INCLUDE` をどこに書くかはどちらのページにもありません（8 桁目も A 領域・B 領域も固定形式の用語）。そのため自由形式ではどの桁でも拒否します。
+- 調べたが見つからなかったもの（2026-12-22）：Enterprise Developer 12.0 の「About Panvalet」「About Librarian」のページ（Mainframe Access のインストールで、桁の規則はない）。Wayback Machine は CDX API も Visual COBOL 6.0 のページ HRCDRHCDIR93 のキャプチャも 503 を返しました。
+
+**TRUNCINC は最初の行より前だけ。** `TRUNCINC` は「$SET: Initial」で、それより後の `$SET` の `TRUNCINC` と `NOTRUNCINC` は Cobaltite が拒否します。
+
+- Visual COBOL 12.0、TRUNCINC、BRiMJM_KwBhc0QKOTiep9A：「$SET: Initial」、値は 8 から 255、既定は `TRUNCINC"10"`。
+- Visual COBOL 12.0、Key to Compiler Directives、lEF4ca4sYyeWktZC6C4gow：「Initial」は「only allowed on a $SET statement before the first line of COBOL code」の意味。
+- Visual COBOL 11.0（日本語）HRCDRHCDIRCC：「$SET： 最初の行」が Initial の訳。Server Express 4.0 SP2 には TRUNCINC がありません（そこでは `TRUNCCOPY` が `++INCLUDE` の名前も扱いました）。
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus：CHARSET"EBCDIC" での COMMAND-LINE-LINKAGE
+
+**2026-12-22 に調査。** `COMMAND-LINE-LINKAGE` がメイン プログラムに渡すコマンド ラインを `CHARSET"EBCDIC"` で EBCDIC に変換するかどうかを述べたページはありません。Cobaltite はこの場合をプログラムの開始前に拒否します。`run` でもコンパイルしたプログラムでも同じで、パラメーターがなければプログラムは実行します。結論は [compatibility.md](compatibility.md) の `CHARSET"EBCDIC"` にあります。
+
+- COMMAND-LINE-LINKAGE、Visual COBOL 11.0（日本語）の GUID-5C6BEF2F：パラメーター（長さとテキスト）だけで、EBCDIC や CHARSET には触れていません。
+- チューナー `command_line_linkage`、Visual COBOL 3.0 から 11.0 と Enterprise Developer 5.0 から 11.0（日本語、すべて `reference/micro-focus/`）の HRRTRHRTCF05：EBCDIC には触れていません。
+- CHARSET、Visual COBOL 11.0 の HRCDRHCDIR1T：英数字のデータを受け取るか返すライブラリ ルーチンは EBCDIC では動作しない（そのデータは ASCII である必要がある）とだけあり、コマンド ラインには触れていません。
+- Server Express 2.0 の Programmer's Guide to Writing Programs 8.11（`prnals`）：DISPLAY、ACCEPT、システムに渡す名前を変換するとあり、コマンド ラインは挙げていません。
+- `ACCEPT … FROM COMMAND-LINE` も `CHARSET"EBCDIC"` では拒否します（`ACCEPT` の拡張で、8.11.2 は EBCDIC のデータではサポートされないとしています）。
+
+<a id="variable-format-column-250"></a>
+
+## 可変形式の行の終わり、IBM のマルチバイト文字を含むリテラル
+
+2026-12-22 に調査（台帳 T0177）。可変形式のプログラムテキストは 250 桁目で終わり、ほかの桁と同じくバイトで数えます（[utf8-source-columns](#utf8-source-columns)）。GnuCOBOL はその後のテキストを無視します。Micro Focus は上限しか示さないので、その後のテキストは拒否します。IBM には可変形式がありません。別に、IBM はマルチバイト文字を含むリテラルの継続を認めません。
+
+- **Micro Focus：上限だけ。**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1、`HRLHLHINTR01U999`。Enterprise Developer 2.1 から 11.0 の日本語版も同じ。Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`、12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）。
+  - 250 桁目より後のテキストをコンパイラーがどう扱うか（切る、エラー、読み続ける）を述べるページは見つかりませんでした。
+- **IBM：可変形式なし。** 参照形式は固定形式（B 領域は 72 桁目まで）か拡張形式（B 領域は 252 桁目まで）で、`SRCFORMAT` で選びます（COBOL for Linux on x86 1.2、SC28-3117-01、45 ページ）。Cobaltite の VARIABLE は Micro Focus の形式で、拡張形式はサポートしないので、IBM 方言では 250 桁目より後のテキストを拒否します。
+- **IBM：継続するリテラル。** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"。16 進表記のリテラルは継続できます（SC28-3117-01、48 ページ。日本語リテラルは 35 ページも）。Enterprise COBOL 6.4 は DBCS 文字について同じことを述べます（SC27-8713-03、58 ページ）。
+- **Micro Focus：継続する DBCS リテラル。** N リテラルは "can not be split over two lines"（`HRLHLHDBCS01S012`）、DBCS リテラルは "cannot be continued across lines"（`HRLHLHDBCS01S013`。Enterprise Developer 2.1。Visual COBOL 3.0 から 11.0 の日本語のページも同じ：「N 定数を複数行にわたって続けることはできない」、「複数行にわたって DBCS 定数を記述することはできない」）。混合リテラルは継続できます："A mixed literal cannot be continued across lines. This restriction has been removed"（`HRLHLHDBCS01S015`）。そのとおり拒否します。間の空白行はリテラルを終わらせません（IBM："A blank line can be anywhere in a program"、SC28-3117-01、51 ページ）。
+- **GnuCOBOL、実測**（cobc 3.2.0、MSYS2 ucrt64、`-fformat=variable`、注記がなければソースは UTF-8）：
+
+| 場合 | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'` と 248 から 250 桁目の `'B'`（250 バイトの行） | `AB` を表示 |
+| 同じく `'B'` が 251 から 253 桁目 | `A` を表示：無視。`-std=mf`、`-std=ibm` も同じ |
+| `'B'` が 249 から 251 桁目 | "continuation character expected"：リテラルが 250 桁目で閉じていない |
+| 250 桁目の `X` | "'X' cannot be used here"：250 桁目はプログラムテキスト |
+| 250 から 252 バイト目の あ | バイト X'E3' について "... is not defined"：最初のバイトが残る |
+| 249 桁目までのリテラル、250 と 251 バイト目の é、`'YZ'` で継続 | コンパイルできる。出力の末尾は `c3 59 5a`（`-std=mf`、`ibm` も同じ） |
+| 同じく Shift_JIS の あ（X'82A0'） | コンパイルできる。出力の末尾は `82 59 5a` |
+| 250 桁目より後にテキストがある注記行（7 桁目が `*`） | コンパイルできる |
+
+- **決定**：GC は cobc と同じく 250 桁目より後のテキストを無視します。MF、IBM とその他の方言は、注記行以外の行のそこにある空白でないテキストを拒否します。250 桁目をまたぐ文字はすべての方言で拒否し、GC でも cobc が壊れたバイトを残すので拒否します。Pro\*COBOL は自身のメッセージ（IRECLEN）のままです。IBM 方言では、符号化で 2 バイト以上の文字を含むリテラルを継続する継続行を拒否します。
+- **探して見つからなかったもの**（2026-12-22）：
+  - ローカルの `reference/micro-focus/`（Enterprise Developer 2.1 から 12.0、Visual COBOL 2.0 から 12.0、英語と日本語）："250 single-byte"、「最長 250」：`HRLHLHINTR01U999` と `HRLHLHINTR01U008` だけ。"too long"、"exceed"：COBSQL（CSQL-F-046、コマンド行）と OpenESQL（COBDB0101、COBDB0119）のメッセージ、サンプル プログラムだけで、ソース行のものはありません。
+- **テスト**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
+

@@ -1339,6 +1339,14 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 在 amc 的 ED21 至 ED23 上读过：HRLHLHDBCS0ZU903（“DBCS and KANJI class tests are not supported”）、HRLHLHPDFC06、HRLHLHPDF809、HRLHLHPDF90C、HRLHLHPDFX14、HRLHLHPDFC0F、HRLHLHPDF60B、60C 和 60D、HRLHLHDRMF01 及 HRLHLHDRMF01U901 至 U935、GUID-09EFFEEC、GUID-4ED9B3DC（语句列表，ED21 至 ED22U2 没有 ATTACH 和 DETACH）、BKUIUIWNSYS003F003。
   - 返回 404：五个版本中的 HRLHLHDRMF01U901、902、905、910、925 至 935；ED23 中的 U906 和 U907；ED21 中的 BKUIUIWNSYS003F003；ED23 之前的 GUID-E7356F19；ED22U2 之前的 GUID-FF194F09；五个版本中的 GUID-9D3EA245（`$REGION`）；五个版本中的图 GUID-501EA7C4、AA225442、AB420206、CEC56D88、30277FCB、E8D2C1D1、63DF25DD 和 5654E958；ED23 之前的 C858519F、4D853FB7、B06EF9E6、EE1CD0E2、120E9C49、1CDEB574 和 279929B9。
   - 12.0 与 10.0 的 Cumulative Changes 没有给出日期的：INSPECT 的 TRAILING、布尔 COMPUTE、STOP ITERATOR、XML PARSE 的各短语、ACCEPT FROM ENVIRONMENT（书写形式 6）、ALLOCATE、FREE、JSON GENERATE，以及 RM/COBOL 一章的 CODE-SET、RECORD DELIMITER 和 CONTROL 子句。
+- **amc 上留下的 2.1 到 2.3 英文图片**（T0103，2026-12-22）。ED21 到 ED23 站点在日文页面旁还保留着英文版的图片；其中 63 个已存档（`reference/README.md` 中 T0103 的两行）。
+  - 断代规则：该版本有可读页面点名的图片（`reference/micro-focus/enterprise-developer-2.1-en` 的英文 2.1，以及日文站点上留下的英文页面，如 2.2 Update 2 的 GUID-FF194F09）可以为其语法断代。只有某版本站点上有、却没有该版本可读页面点名的图片，不把级别提前：保持较晚的界限（PM 决定，T0103）。
+  - 由可读页面断代：`PERFORM` 书写形式 3 的 KEY 和 VALUE（2.2 Update 2 的 GUID-FF194F09 点名 GUID-4FAFD785）；不带 SEPARATE 的 TRAILING（2.3 的 HRLHLHDRMF01U908 点名 GUID-120E9C49）；BINARY(n)、COMP-4(n)、COMP-5(n)（2.3 的 HRLHLHDRMF01U909 点名 GUID-19C46888）；2.1 中的 USAGE BIT（GUID-BA7A2ACD，由英文 2.1 的 HRLHLHPDF40Q 点名）。
+  - 英文 2.1 中没有的：>=、<=、EQUALS 和 EXCEEDS 之前的 NOT（HRLHLHPDF605IMG 和运算符表 HRLHLHPDF616IMG 到 623IMG）；`CHAIN` 的 ON EXCEPTION 和 ON OVERFLOW（HRLHLHPDF812IMG）；`INVOKE` 中可省略的 OF 和 IS（HRLHLHPDF922IMG）；DATE-AND-TIME 和 DAY-AND-TIME（HRLHLHPDF802IMG）。
+  - 只在站点上（因此不用于提前断代）：GUID-2C833D31 首见于 ED22U1；`READ` 的图片 HRLHLHPDFB06IMG、B09、B10 在 ED22U2 重画；HRLHLHPDFC11IMG、C14、GUID-924AD690、CAD90412、C7FFE7AA、HRLHLHPDF804IMG 到 822IMG 在 ED23 上是 4.0 的字节。
+  - 返回 404：GUID-4FAFD785 在 ED21、ED22、ED22U1、ED30；GUID-FF194F09 在 ED21 到 ED22U1；GUID-70A5E06D 在 ED23；HRLHLHPDF810IMG-low.png 在 ED21 到 ED23；GUID-53ED6D97、0A73140E、2A637728 和 5A2A8882（`.png`）在 ED21 到 ED23；GUID-C343BC7C 和 GUID-B06EF9E6 在 ED21 和 ED22U2；HRLHLHDRMF04IMG 在 ED23；ED30/html/*（3.0 在 ED30/Eclipse 下）。
+  - Wayback Machine：没有 GUID-70A5E06D（availability API）和 HRLHLHPDF810IMG（CDX 为空）的存档，2026-12-22。
+  - NX 到 VC for VS 10.0 的 Cumulative Changes 没有给出以下内容的日期：`PERFORM` 中的 KEY 和 VALUE、DATE-AND-TIME、POSITION、EQUALS、`SET` 中的 ADDRESS OF、行顺序文件的 RECORD DELIMITER。
 
 <a id="cics-five-options-of-enterprise-developer"></a>
 
@@ -1973,6 +1981,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 - **GnuCOBOL 实测**（cobc 3.2，MSYS2 版，`-std=default`、`mf` 和 `ibm`，EUC-JP，テ = X'A5C6'）：
   - `DISPLAY 'C'` 之后 X'A5' 在第 72 列、X'C6' 在第 73 列：“'?' is not defined”，不编译。
   - 同样位置在字面量中、引号在其后：“continuation character expected”。
+  - 同样位置在下一行续写的字面量中：编译通过，字面量只保留 X'A5'（输出在 `YZ` 之前为 `a5 59 5a`）；Shift_JIS 中 あ = X'82A0' 在第 72 和 73 列时同样，保留 X'82'（2026-12-22 实测，台账 T0177）。
   - X'A5' 在第 6 列、X'C6' 在第 7 列：“invalid indicator '?' at column 7”。
   - 同一字符在注释行（第 7 列为 `*`）的第 72 和 73 列：编译并执行。
   - 可变格式（`-fformat=variable`）：三个 EUC 半角片假名（六个字节）加 `*` 构成注释行；Shift_JIS 中（三个字节）该行是程序文本。
@@ -2119,8 +2128,62 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 及其所需的 jar 就在开发者镜像
 
 ## Micro Focus：++INCLUDE 的列
 
-**2026-12-22 查找。** 语言参考把 `++INCLUDE` 放在第 8 列；指令 `PANVALET` 的页面说在 A 区或 B 区。Cobaltite 采用语句的语法规则即第 8 列，注释行中其他列的 `++INCLUDE` 不包含。结论：[compatibility.md](compatibility.md)，`LIBRARIAN` 和 `PANVALET`。
+**2026-12-22 查找。** 语言参考把 `++INCLUDE` 放在第 8 列；指令 `PANVALET` 的页面说在 A 区或 B 区。Cobaltite 采用语句的语法规则即第 8 列，拒绝注释行中或程序文本行首的其他列的 `++INCLUDE`。结论：[compatibility.md](compatibility.md)，`LIBRARIAN` 和 `PANVALET`。
 
 - 第 8 列，“必须大写”：The ++INCLUDE Statement，Enterprise Developer 2.1（英文）和 Visual COBOL 11.0（日文）的 HRLHLHCOMP0I；Object COBOL 4.1、Net Express 3.0 和 4.0、Mainframe Express 2.5 SP1 的 `lrcomp`。
 - A 区或 B 区：PANVALET，Visual COBOL 11.0（日文）的 HRCDRHCDIR93；Object COBOL 4.1 的 `cyadir`。
-- 这些版本以及 `reference/micro-focus/` 中 Server Express 5.1、Net Express 5.1 的页面都没有判定哪一方；`reference/` 中没有更新的英文 PANVALET 页面（Visual COBOL 12.0 的目录列为 J4cMXaAKOg3eOwXUuYa1dg，未下载）。
+- 最新的 Visual COBOL 12.0（英文）仍然矛盾：The ++INCLUDE Statement，HETE0En8QamYlmViTKEfDA，“must begin in column 8”；PANVALET，J4cMXaAKOg3eOwXUuYa1dg，“starting in Area A or Area B”。Server Express 4.0 SP2（日文）同样分歧：`classic/lrcomp.htm` 18.4.2 为第 8 列，`cyadir.htm` 的 PANVALET 为 A 区或 B 区。
+- `-INC` 在两类页面上一致：第 1 列（E9Gub0QV2IfurLXDqffFSw；LIBRARIAN，aDdDKFRpe93Kz7gBpzY9Rg）。PANVALET-INCLUDES-IN-COMMENTS（V0IyTIgAqQoj6LDYUYb8ZQ）没有说列。
+- `reference/micro-focus/` 中任何版本都没有判定哪一方的页面。“Area A or Area B”的说法只出现在 PANVALET 指令页面（Object COBOL 4.1、Server Express 1.0 至 2.2 SP1、Visual COBOL 12.0），从不出现在语言参考中。因此注释行中或程序文本行首的其他列的 `++INCLUDE` 被拒绝，消息列出两个页面 ID。
+- `PANVALET"1"` 忽略该语句，“that is, no error message is generated”（J4cMXaAKOg3eOwXUuYa1dg）：注释行中其他列的 `++INCLUDE` 不给消息，因为两种读法的结果都是什么也不做；程序文本中仍被拒绝，因为解析在那里中断。
+- 自由格式：两个页面都没有说 `++INCLUDE` 在自由格式中写在哪里（第 8 列和 A 区、B 区都是固定格式的用语），因此自由格式中任何列的 `++INCLUDE` 都被拒绝。
+- 查找无结果（2026-12-22）：Enterprise Developer 12.0 的“About Panvalet”“About Librarian”页面（Mainframe Access 的安装，没有列的规则）；Wayback Machine 的 CDX API 和 Visual COBOL 6.0 页面 HRCDRHCDIR93 的快照都返回 503。
+
+**TRUNCINC 只能在第一行之前。** `TRUNCINC` 是“$SET: Initial”，之后的 `$SET` 中的 `TRUNCINC` 和 `NOTRUNCINC` 被 Cobaltite 拒绝。
+
+- Visual COBOL 12.0，TRUNCINC，BRiMJM_KwBhc0QKOTiep9A：“$SET: Initial”，取值 8 到 255，默认 `TRUNCINC"10"`。
+- Visual COBOL 12.0，Key to Compiler Directives，lEF4ca4sYyeWktZC6C4gow：“Initial”的意思是“only allowed on a $SET statement before the first line of COBOL code”。
+- Visual COBOL 11.0（日文）HRCDRHCDIRCC：“$SET： 最初の行”，即 Initial 的译文。Server Express 4.0 SP2 没有 TRUNCINC（那里由 `TRUNCCOPY` 涵盖 `++INCLUDE` 的名称）。
+
+<a id="micro-focus-command-line-linkage-with-charsetebcdic"></a>
+
+## Micro Focus：CHARSET"EBCDIC" 下的 COMMAND-LINE-LINKAGE
+
+**2026-12-22 检索。** 没有页面说明 `COMMAND-LINE-LINKAGE` 交给主程序的命令行在 `CHARSET"EBCDIC"` 下是否转换为 EBCDIC。Cobaltite 在程序开始前拒绝这种情况，`run` 和编译后的程序相同；没有参数时程序照常运行。结论见 [compatibility.md](compatibility.md) 的 `CHARSET"EBCDIC"`。
+
+- COMMAND-LINE-LINKAGE，Visual COBOL 11.0（日文）的 GUID-5C6BEF2F：只有参数（长度和文本），没有提到 EBCDIC 或 CHARSET。
+- 可调参数 `command_line_linkage`，Visual COBOL 3.0 至 11.0 和 Enterprise Developer 5.0 至 11.0（日文，都在 `reference/micro-focus/`）的 HRRTRHRTCF05：没有提到 EBCDIC。
+- CHARSET，Visual COBOL 11.0 的 HRCDRHCDIR1T：只说接收或返回字母数字数据的库例程在 EBCDIC 下不工作，因为这些数据必须是 ASCII；没有提到命令行。
+- Server Express 2.0 的 Programmer's Guide to Writing Programs 8.11（`prnals`）：DISPLAY、ACCEPT 和交给系统的名字会转换；没有提到命令行。
+- `ACCEPT … FROM COMMAND-LINE` 在 `CHARSET"EBCDIC"` 下同样被拒绝（它是 `ACCEPT` 的扩展，8.11.2 说对 EBCDIC 数据不支持）。
+
+<a id="variable-format-column-250"></a>
+
+## 可变格式行的结尾；IBM 含多字节字符的字面量
+
+2026-12-22 调查（台账 T0177）。可变格式的程序文本在第 250 列结束，与其他列一样按字节计数（[utf8-source-columns](#utf8-source-columns)）。GnuCOBOL 忽略其后的文本；Micro Focus 只给出上限，所以其后的文本在该方言中被拒绝；IBM 没有可变格式。另外，IBM 不允许续写含多字节字符的字面量。
+
+- **Micro Focus：只有上限。**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1，`HRLHLHINTR01U999`；Enterprise Developer 2.1 到 11.0 的日文版相同；Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`，12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）。
+  - 没有找到说明编译器如何处理第 250 列之后文本的页面：截断、报错还是继续读取。
+- **IBM：没有可变格式。** 其参考格式为固定格式（B 区到第 72 列）或扩展格式（B 区到第 252 列），由 `SRCFORMAT` 选择（COBOL for Linux on x86 1.2，SC28-3117-01，第 45 页）。Cobaltite 的 VARIABLE 是 Micro Focus 的格式；扩展格式不支持，所以在 IBM 方言中第 250 列之后的文本被拒绝。
+- **IBM：续写的字面量。** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"，而十六进制表示的字面量可以续写（SC28-3117-01，第 48 页；国家字面量另见第 35 页）。Enterprise COBOL 6.4 对 DBCS 字符说法相同（SC27-8713-03，第 58 页）。
+- **Micro Focus：续写的 DBCS 字面量。** N 字面量 "can not be split over two lines"（`HRLHLHDBCS01S012`），DBCS 字面量 "cannot be continued across lines"（`HRLHLHDBCS01S013`；Enterprise Developer 2.1；Visual COBOL 3.0 到 11.0 的日文页面相同：「N 定数を複数行にわたって続けることはできない」、「複数行にわたって DBCS 定数を記述することはできない」）。混合字面量可以续写："A mixed literal cannot be continued across lines. This restriction has been removed"（`HRLHLHDBCS01S015`）。据此拒绝；中间的空白行不结束字面量（IBM："A blank line can be anywhere in a program"，SC28-3117-01，第 51 页）。
+- **GnuCOBOL，实测**（cobc 3.2.0，MSYS2 ucrt64；`-fformat=variable`；除注明外源程序为 UTF-8）：
+
+| 情形 | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'`，`'B'` 在第 248 到 250 列（250 字节的行） | 显示 `AB` |
+| 同上，`'B'` 在第 251 到 253 列 | 显示 `A`：被忽略；`-std=mf` 和 `-std=ibm` 相同 |
+| `'B'` 在第 249 到 251 列 | "continuation character expected"：字面量在第 250 列未闭合 |
+| 第 250 列的 `X` | "'X' cannot be used here"：第 250 列是程序文本 |
+| あ 在第 250 到 252 字节 | 对字节 X'E3' 报 "... is not defined"：第一个字节被保留 |
+| 字面量到第 249 列，é 在第 250 和 251 字节，以 `'YZ'` 续写 | 编译通过；输出以 `c3 59 5a` 结尾（`-std=mf`、`ibm` 相同） |
+| 同上，Shift_JIS 的 あ（X'82A0'） | 编译通过；输出以 `82 59 5a` 结尾 |
+| 注释行（第 7 列为 `*`），第 250 列之后有文本 | 编译通过 |
+
+- **决定**：GC 与 cobc 一样忽略第 250 列之后的文本；MF、IBM 和其他方言拒绝非注释行中该处的非空白文本；跨第 250 列的字符对所有方言都拒绝，GC 也拒绝，因为 cobc 会留下残缺的字节。Pro\*COBOL 保留自己的消息（IRECLEN）。在 IBM 方言中，续写含编码中多字节字符的字面量的续行被拒绝。
+- **查找无结果**（2026-12-22）：
+  - 本地 `reference/micro-focus/`（Enterprise Developer 2.1 到 12.0，Visual COBOL 2.0 到 12.0，英文和日文）："250 single-byte"、「最長 250」：只有 `HRLHLHINTR01U999` 和 `HRLHLHINTR01U008`；"too long"、"exceed"：只有 COBSQL（CSQL-F-046，命令行）、OpenESQL（COBDB0101、COBDB0119）的消息和一个示例程序，都与源程序行无关。
+- **测试**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
+
