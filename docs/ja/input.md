@@ -173,6 +173,17 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 - 未対応：CD の領域にあるキューと端末の名前（通信モジュールはまだ UTF-8 として渡します）、`cobaltite java`。
 - テストファイル `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
 
+<a id="copybook-encodings"></a>
+
+**独自のエンコーディングを持つ copybook。** `cobaltite.toml` の `encoding` を持つ `[[override]]` は、それが挙げるプログラムだけでなく、copybook とメンバー（COPY、`-INC`、`++INCLUDE`、EXEC SQL INCLUDE）にもそれ自身のパスで適用されます。そのメンバーは自身のエンコーディングで読まれ、桁もそのエンコーディングのバイトで数えます。
+
+- そのパスに合う最後の `[[override]]` が優先されます。どれにも合わないメンバーは、これまでどおりコピーするプログラムのエンコーディングで読みます。
+- プログラムと同じエンコーディングを別名で指定したメンバー（`sjis` と `Shift_JIS`）は、独自のエンコーディングを持たないものとします。
+- メンバーのエンコーディングの文字でないバイトは上記のとおり報告し、そのエンコーディングを示します。
+- 実行時（`run`、`compile`、`java`）、そのメンバーのプログラムテキストに ASCII 以外の文字があればプログラムを拒否します。Cobaltite はそのリテラルをプログラムのエンコーディングに変換することになりますが、そうするコンパイラはありません。Micro Focus は一つのコンパイルのすべてのファイルを一つの `SOURCE-ENCODING` で読み、それを上書きできるのはファイルのバイト順マークだけです（GUID-8D8BB85B、Visual COBOL 11.0）。エンコーディングの異なる copybook に触れたマニュアルはありません。コメントは数えません。解析と `check` は警告します。
+- `cobaltite.toml` がないとき、プロジェクトのエンコーディングはプログラムから推測しただけなので、代わりに `COBALTITE_ENCODING` を使います。あるときはそれがファイルに与えるエンコーディングを保ち、異なる `COBALTITE_ENCODING` は標準エラー出力に一度だけ警告します。`--encoding` と `--project` の併用はこれまでどおり拒否します。
+- テスト：`copybooks_in_encodings_of_their_own_guid_8d8bb85b`、`names_of_the_same_encoding`、`a_detected_project_gives_no_encoding`（crates/cobaltite-project）、`shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`、`utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`、`the_same_encoding_by_another_label`、`cobaltite_encoding_and_the_encoding_of_the_project`（apps/cobaltite-cli/tests/project_encoding.rs）。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](compatibility.md#micro-focus-の画面)、`--dialect GC` にも[あります](compatibility.md#gnucobol-の画面)：

@@ -552,6 +552,10 @@ impl CobolParser {
         unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, &block, executing)).unwrap_or_default());
         // Indented lines of free format which look like directives (CompilerDirectives::indented_directives).
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.indented_directives().to_vec()).unwrap_or_default());
+        // Copybooks in an encoding of their own with characters other than ASCII in program text.
+        if let Some(own) = parse.source_mut().find_source::<crate::bad_bytes::BadByteTokens>() {
+            unclear.extend(own.in_own_encoding().into_iter().map(|(_, text)| text));
+        }
         for problem in unclear {
             if self.executing {
                 accepts = false;

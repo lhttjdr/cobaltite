@@ -143,6 +143,9 @@ pub struct PrecompilerLine<'a> {
     /// Whether it is a line of a copybook, which the precompiler does not read, where a block starts:
     /// only such lines of copybooks are handed over, see [`CompilerDirectives::with_precompiler_lines`].
     pub in_copybook: bool,
+    /// The file it is in, by the name which the parser gives it: a copybook may have an encoding of its
+    /// own ([`crate::util::file_encoding`]).
+    pub file: Option<&'a str>,
 }
 
 /// What a precompiler does not take of a line, or takes otherwise than it is read here.
@@ -381,7 +384,7 @@ impl CompilerDirectives {
         // Where it was, by the place of each character; at the start of the line where that is not found.
         let tab = tab.then(|| first_tab(&tokens).unwrap_or(0));
         let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
-        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab, in_comment: in_block && lines.in_comment, in_copybook };
+        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab, in_comment: in_block && lines.in_comment, in_copybook, file: first.start().resource_name() };
         // As the lines of a copybook or member name it (ProgramArea::problems).
         let resource = first.start().resource_name().map(str::to_string);
         let at = format!("{}line {}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default(), first.start().linenumber);

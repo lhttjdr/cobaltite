@@ -34,8 +34,12 @@ pub struct ProgramArea {
     pipe_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
     /// See [`ProgramArea::cut_lines`].
     cut: Cut,
-    /// The encoding whose bytes are the columns, if any: see [`ProgramArea::with_byte_columns`].
+    /// The encoding whose bytes are the columns of the line at hand, if any: see [`ProgramArea::with_byte_columns`].
+    /// That of its file, which may be a copybook with an encoding of its own ([`crate::util::file_encoding`]).
     encoding: Option<String>,
+    /// That of the source, which a file without an encoding of its own has.
+    source_encoding: Option<String>,
+    last_file: crate::util::LastFile,
     /// See [`ProgramArea::problems`].
     problems: Vec<AreaProblem>,
     /// See [`ProgramArea::with_dialect`].
@@ -147,6 +151,8 @@ impl ProgramArea {
             pipe_directives: None,
             cut: Cut::default(),
             encoding: None,
+            source_encoding: None,
+            last_file: Default::default(),
             problems: Vec::new(),
             dialect: None,
             open_literal: None,
@@ -854,7 +860,8 @@ impl ProgramArea {
     /// so; evidence.md, euc-halfwidth-kana-columns and utf8-source-columns. Without it the columns of Koopa,
     /// one for a character of half width and two for one of full width.
     pub fn with_byte_columns(self, yes: bool) -> ProgramArea {
-        ProgramArea { encoding: if yes { byte_encoding() } else { None }, ..self }
+        let encoding = if yes { byte_encoding() } else { None };
+        ProgramArea { encoding: encoding.clone(), source_encoding: encoding, ..self }
     }
 
     /// Tabs in one column, whatever the project tells: those of Micro Focus, which are padded with
@@ -920,6 +927,15 @@ impl ProgramArea {
         }
 
         let d = self.source.next()?;
+        // The columns of a line are bytes of the encoding of its file (a copybook may have one of its own).
+        let first = match &d {
+            Data::Token(t) => Some(t.clone()),
+            Data::Tree(tree) => tree.start_token(),
+            _ => None,
+        };
+        if let Some(first) = first {
+            self.encoding = self.last_file.byte_encoding(first.start().resource(), &self.source_encoding);
+        }
         let t = match &d {
             Data::Token(t) => t.clone(),
             // A directive was parsed before the split into program areas, and

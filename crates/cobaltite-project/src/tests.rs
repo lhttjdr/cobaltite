@@ -730,3 +730,64 @@ fn micro_focus_tabs_are_those_of_sourcetabstop_hrcdrhcdirce() {
     // Not set, it is not written either.
     assert!(!update("", &Config::parse("[source]\ndialect = \"mf\"\n").unwrap()).unwrap().contains("tab-length"));
 }
+
+/// Copybooks and members are read in the encoding which an `[[override]]` gives them by their own paths, the last
+/// one which has the path winning; one which none has, or whose encoding is that of the program, is read in the
+/// program's. Micro Focus reads the files of a compilation in one SOURCE-ENCODING, which a byte order mark of a
+/// file overrides (GUID-8D8BB85B of Visual COBOL 11.0).
+#[test]
+fn copybooks_in_encodings_of_their_own_guid_8d8bb85b() {
+    let toml = b"[source]\nencoding = \"UTF-8\"\n[copybooks]\npaths = [\"copy\"]\n\
+                 [[override]]\nfiles = \"copy/**\"\nencoding = \"Shift_JIS\"\n\
+                 [[override]]\nfiles = \"copy/euc/*.cpy\"\nencoding = \"EUC-JP\"\n\
+                 [[override]]\nfiles = \"sjis/*.cbl\"\nencoding = \"sjis\"\n";
+    let f = Folder::new("file-encodings", &[("cobaltite.toml", toml), ("P.cbl", FIXED), ("sjis/Q.cbl", FIXED), ("copy/A.cpy", b""), ("copy/euc/B.cpy", b"")]);
+    let p = Project::open(&f.0).unwrap();
+    assert!(!p.is_detected());
+    let s = p.settings_for(&f.0.join("P.cbl"));
+    assert_eq!(s.file_encodings.len(), 3);
+    let own = file_encodings(&s).unwrap().expect("some");
+    assert_eq!(own(&f.0.join("copy/A.cpy")).as_deref(), Some("Shift_JIS"));
+    assert_eq!(own(&f.0.join("copy/euc/B.cpy")).as_deref(), Some("EUC-JP"), "the last one wins");
+    assert_eq!(own(&f.0.join("P.cbl")), None, "no override for it");
+    assert_eq!(own(&std::env::temp_dir().join("elsewhere.cpy")), None, "outside of the project");
+    // For a program in Shift_JIS (by another label), its copybooks in Shift_JIS have none of their own.
+    let q = p.settings_for(&f.0.join("sjis/Q.cbl"));
+    assert_eq!(q.encoding, "sjis");
+    let own = file_encodings(&q).unwrap().expect("some");
+    assert_eq!(own(&f.0.join("copy/A.cpy")), None);
+    assert_eq!(own(&f.0.join("copy/euc/B.cpy")).as_deref(), Some("EUC-JP"));
+    // What the cobaltite.toml gives a file, which --encoding does not change.
+    assert_eq!(p.gives_encoding(&f.0.join("P.cbl")).as_deref(), Some("UTF-8"));
+    assert_eq!(p.gives_encoding(&f.0.join("sjis/Q.cbl")).as_deref(), Some("sjis"));
+    // Without any, nothing to look up.
+    assert!(file_encodings(&ParserSettings::default()).unwrap().is_none());
+}
+
+#[test]
+fn names_of_the_same_encoding() {
+    assert!(same_encoding("", "UTF-8"));
+    assert!(same_encoding("utf8", "UTF-8"));
+    assert!(same_encoding("Shift_JIS", "sjis"));
+    assert!(same_encoding("shift-jis", "SHIFT_JIS"));
+    assert!(same_encoding("EUC-JP", "euc-jp"));
+    assert!(!same_encoding("Shift_JIS", "EUC-JP"));
+    assert!(!same_encoding("Shift_JIS", ""));
+    // Latin-1 is read as itself, not as windows-1252 (cobaltite_core::util).
+    assert!(same_encoding("latin1", "ISO-8859-1"));
+    assert!(!same_encoding("latin1", "windows-1252"));
+    assert!(!same_encoding("US-ASCII", "windows-1252"));
+}
+
+/// Without a `cobaltite.toml` the encoding is only guessed (crate::detect), so it gives none to keep against
+/// --encoding.
+#[test]
+fn a_detected_project_gives_no_encoding() {
+    let f = Folder::new("detected-encoding", &[("P.cbl", FIXED)]);
+    let p = Project::open(&f.0).unwrap();
+    assert!(p.is_detected());
+    assert_eq!(p.config().source.encoding, "UTF-8");
+    assert_eq!(p.gives_encoding(&f.0.join("P.cbl")), None);
+    let g = Folder::new("given-encoding", &[("P.cbl", FIXED), ("cobaltite.toml", b"[source]\nformat = \"fixed\"\n")]);
+    assert_eq!(Project::open(&g.0).unwrap().gives_encoding(&g.0.join("P.cbl")), None, "empty");
+}

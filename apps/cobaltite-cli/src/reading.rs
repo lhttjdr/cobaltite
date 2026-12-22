@@ -75,6 +75,17 @@ impl Reading {
     }
 }
 
+/// Tells on standard error, once, that COBALTITE_ENCODING is not the encoding of a file of a project, which its
+/// `cobaltite.toml` gives (cobaltite_project::Project::environment_disagrees): the file is read in that.
+pub fn tell_encoding(project: &Project, file: &Path) {
+    static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if let Some(text) = project.environment_disagrees(file) {
+        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            eprintln!("warning: {text} (told once, for the first such file)");
+        }
+    }
+}
+
 /// The project of `folder`, whose lint settings are checked.
 fn open_project(folder: &std::path::PathBuf) -> Result<Project, Failed> {
     if !folder.is_dir() {
@@ -136,6 +147,7 @@ impl Reading {
                 if let Some(why) = settings.refused.first() {
                     return Err(io(why.clone()));
                 }
+                tell_encoding(project, Path::new(&*full));
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);
