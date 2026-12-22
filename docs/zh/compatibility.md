@@ -293,7 +293,11 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 - 在这里不起作用的选项，因为它们只影响列表、消息、调试文件或构建：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE，以及 BELL、BRIEF、CONFIRM、LIST、WARNING。拒绝：XAID（Enterprise Server）、页面上没有的 NO 形式、带 `=` 的 LIST 和 WARNING（ysj1742952534248 没有这种形式），以及其他一切。MAKESYN 和 KEEPCOMP 被保留，供转换为 COMP-5 时使用。测试 `cobsql_options_which_do_nothing`。
 - CSTOP 和 CSP 被拒绝：还没有测试表明每种运行方式（Rust 的 ODPI-C、Java 的 JDBC、描述文件）在程序异常结束时都会回滚（kzt1742952534548）。测试 `cobsql_cstop`。
 - `==`（如 `csqlt==ora`）被拒绝：页面只在 UNIX 的 `cob` 命令行中出现它。
-- 带这个指令的程序，无论有没有 `--sql oracle`，都被拒绝，直到指令本身在解析源代码之前选择 Pro\*COBOL、其选项到达 Pro\*COBOL、COMP 项按 COBSQL 的方式转换为止。测试 `cobsql_programs_are_refused_yet`，固定格式和自由格式都有。
+- 这个指令在解析源代码之前选择 Pro\*COBOL，和 `--sql oracle` 一样，CLI 和项目（`Project::settings_for`，LSP 和桌面应用也用它）都是如此。END-C 与 ENDP 之间的选项成为 Pro\*COBOL 选项中最低的一层（qfm1742952511753）。测试 `cobsql_pre_scan_of_the_start`、`cobsql_chosen_before_parsing`、`cobsql_options_named_twice`（rules），`cobsql_chooses_pro_cobol`、`cobsql_conflicts`（project），`cobsql_chooses_pro_cobol`（CLI `tests/input.rs`）。
+  - 在哪里找：先找源代码外的指令（`--directives`、`cobol.dir`、项目的 `directives`），再找源代码开头的 `$SET` 行，与编译器的处理顺序相同（Visual COBOL 8.0 的 GUID-BC811861）。固定格式和可变格式中 `$` 在第 7 列（Visual COBOL 11.0 的 HHBUCHCOMP08），固定格式不读第 73 列及以后；自由格式只认第 1 列。带 SOURCEFORMAT 的 `$SET` 会改变后续行的读法。
+  - 在哪里停：遇到第一行既不是空行、注释，也不是 `$SET` 或 `$DISPLAY` 的行就停。所以程序中、副本中、`$IF` 或 `>>` 之后的 `$SET` 不会选择 Pro\*COBOL；这样的程序在检查其指令时被拒绝。
+  - 拒绝的情况：`--sql` 或 `sql` 指定了别的预编译器（明确给出的 `none` 也算）；同一个 Pro\*COBOL 选项既在 END-C 与 ENDP 之间，又在 `--precompiler-option` 或 `precompiler-options` 中，因为没有页面说明哪个生效（DEFINE 可以两边都有，因为每个 DEFINE 都添加一个符号，Pro\*COBOL 26ai，14-14）；在 CLI 中，给出的源代码有的带指令有的不带，或者传递的选项不同，因为预编译器对所有给出的源代码只选一次（项目按文件逐个选择）。
+- 带这个指令的程序，无论有没有 `--sql oracle`，仍被拒绝，直到 COMP 项按 COBSQL 的方式转换、COBSQL 不接受的程序被拒绝为止。测试 `cobsql_programs_are_refused_yet`，固定格式和自由格式都有。
 
 手册的内容（未另行注明的均为英文版 Visual COBOL 12.0 for Visual Studio）：
 

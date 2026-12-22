@@ -109,12 +109,12 @@ impl OptionsSoFar {
     }
 }
 
-/// PREPROCESS(cobsql) is read and its options are checked (see `cobaltite_rules::cobsql`), but its programs
-/// are not run yet: the precompiler of Oracle has to be chosen before the source is parsed, the options between
-/// END-C and ENDP passed to Pro*COBOL (qfm1742952511753), COMP items converted to COMP-5 as MAKESYN and KEEPCOMP
-/// say (fcx1742952535182, vue1742952535100), and the programs which COBSQL does not take refused
-/// (qzy1742952329320). These are open in docs/todo.md.
-pub(crate) const COBSQL_NOT_YET: &str = "not supported yet: a program with PREPROCESS(cobsql), as the precompiler of Oracle which it chooses is not yet chosen before the source is parsed, its options for Pro*COBOL are not yet passed on, and COMP items are not yet converted to COMP-5 as COBSQL does (qfm1742952511753, fcx1742952535182)";
+/// PREPROCESS(cobsql) is read and its options are checked (see `cobaltite_rules::cobsql`), and where the source is
+/// read it chooses Pro*COBOL with the options between END-C and ENDP (qfm1742952511753; the CLI and
+/// `Project::settings_with`), but its programs are not run yet: COMP items have to be converted to COMP-5 as
+/// MAKESYN and KEEPCOMP say (fcx1742952535182, vue1742952535100), and the programs which COBSQL does not take
+/// refused (qzy1742952329320). These are open in docs/todo.md.
+pub(crate) const COBSQL_NOT_YET: &str = "not supported yet: a program with PREPROCESS(cobsql), as COMP items are not yet converted to COMP-5 as COBSQL does, and the programs which COBSQL does not take are not yet refused (fcx1742952535182, qzy1742952329320)";
 
 /// The directives in a program, and whether something of it is before them. And the names in
 /// ASSIGN clauses, each with the number of directives before it.

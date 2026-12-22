@@ -1,7 +1,7 @@
 //! Programs with `PREPROCESS(cobsql)` of Micro Focus (qfm1742952511753). The directive is read and its options
-//! are checked (cobaltite-rules/tests/cobsql.rs), but such a program is refused until the precompiler of Oracle is
-//! chosen by it before the source is parsed, its options reach Pro*COBOL, and COMP items become COMP-5 as COBSQL
-//! makes them (fcx1742952535182): see docs/todo.md.
+//! are checked (cobaltite-rules/tests/cobsql.rs), and it chooses Pro*COBOL before the source is parsed
+//! (cobaltite-cli tests/input.rs, cobaltite-project), but such a program is refused until COMP items become COMP-5
+//! as COBSQL makes them (fcx1742952535182) and the programs which COBSQL does not take are refused: see docs/todo.md.
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Options};

@@ -105,8 +105,64 @@ impl Project {
     }
 
     /// The settings for a file. The last exception which has something to
-    /// say about it wins.
+    /// say about it wins. With PREPROCESS(cobsql), as [`Project::settings_with`] has it; where that cannot be
+    /// taken, those of the configuration alone, and the program is refused where its directives are checked.
     pub fn settings_for(&self, path: &Path) -> ParserSettings {
+        let s = self.configured(path);
+        self.with_cobsql(path, s.clone()).unwrap_or(s)
+    }
+
+    /// As [`Project::settings_for`], with the options for Pro*COBOL of the command line after those of the
+    /// configuration. PREPROCESS(cobsql) of Micro Focus, in the directives from outside the source or at its start,
+    /// makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753): then `sql` is Oracle, and the options
+    /// which it passes to Pro*COBOL are the lowest level of them. Gives why that cannot be: another `sql`, or an
+    /// option for Pro*COBOL named there and elsewhere too (cobaltite_rules::cobsql::named_twice).
+    pub fn settings_with(&self, path: &Path, command_line: &[String]) -> Result<ParserSettings, String> {
+        let mut s = self.configured(path);
+        if !command_line.is_empty() {
+            s.precompiler_options.push(command_line.to_vec());
+        }
+        self.with_cobsql(path, s)
+    }
+
+    /// `s` with what PREPROCESS(cobsql) says for the file, see [`Project::settings_with`].
+    fn with_cobsql(&self, path: &Path, mut s: ParserSettings) -> Result<ParserSettings, String> {
+        use cobaltite_rules::cobsql::{named_twice, of_source, Layout};
+        use std::io::Read;
+        if s.dialect != cobaltite_api::Dialect::Mf {
+            return Ok(s);
+        }
+        let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
+        // What is wrong with them is told when the file is read (cobaltite_backend::session::directives).
+        let outside = cobaltite_rules::directives::Directives::gather(Path::new(&s.directives_folder), cobdir.as_deref(), &s.directives).map(|d| d.outside).unwrap_or_default();
+        // The directives are at the start; 64 KiB of it are more than enough.
+        let mut head = Vec::new();
+        let _ = std::fs::File::open(path).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
+        let layout = match s.format {
+            cobaltite_api::SourceFormat::Free => Layout::Free,
+            cobaltite_api::SourceFormat::Variable => Layout::Variable,
+            _ => Layout::Fixed,
+        };
+        let Some(cobsql) = of_source(&outside, &String::from_utf8_lossy(&head), layout) else { return Ok(s) };
+        if !matches!(s.sql, cobaltite_api::SqlPrecompiler::None | cobaltite_api::SqlPrecompiler::Oracle) {
+            return Err(format!(
+                "sql = {:?} and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (qfm1742952511753), disagree.",
+                s.sql
+            ));
+        }
+        let levels: Vec<&[String]> = s.precompiler_options.iter().map(Vec::as_slice).collect();
+        if let Some(why) = named_twice(&cobsql.precompiler_options, &levels) {
+            return Err(format!("{why}: precompiler-options and PREPROCESS(cobsql)."));
+        }
+        s.sql = cobaltite_api::SqlPrecompiler::Oracle;
+        // No option is in two levels, so their order does not count.
+        s.precompiler_options.insert(0, cobsql.precompiler_options);
+        self.imply_format(path, &mut s);
+        Ok(s)
+    }
+
+    /// The settings of the configuration for a file.
+    fn configured(&self, path: &Path) -> ParserSettings {
         let c = &self.config;
         let mut s = ParserSettings {
             format: c.source.format,

@@ -1289,3 +1289,46 @@ fn end_exec_past_column_72_and_the_format_of_a_project() {
     p.write("cobaltite.toml", "[source]\ndialect = \"mf\"\ndirectives = ['SOURCEFORMAT\"VARIABLE\"']\n");
     read(&["ir", "--project", ".", "cut.cbl"]);
 }
+
+/// PREPROCESS(cobsql) of Micro Focus makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753), so it
+/// chooses Pro*COBOL before the source is parsed, as `--sql oracle` does: from a `$SET` at the start of the source
+/// (column 7 in fixed format, HHBUCHCOMP08 of Visual COBOL 11.0; column 1 in free format) and from --directives,
+/// with the options between END-C and ENDP for Pro*COBOL. Such programs are still refused (cobaltite-interp
+/// tests/cobsql.rs); here it shows in what is taken before: --precompiler-option, which is only for Pro*COBOL; a
+/// --sql of another precompiler; an option for Pro*COBOL in both. Without the directive nothing changes.
+#[test]
+fn cobsql_chooses_pro_cobol() {
+    let p = Place::new("cobsql");
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n";
+    p.write("c.cob", &format!("      $SET P(cobsql) END-C END_OF_FETCH=100 ENDP\n{}", fixed(program)));
+    p.write("f.cob", &format!("$SET P(cobsql) END-C END_OF_FETCH=100 ENDP\n{program}"));
+    p.write("p.cob", &fixed(program));
+    p.write("copied.cob", &format!("       COPY C.\n{}", fixed(program)));
+    p.write("C.cpy", "      $SET P(cobsql) END-C ENDP\n");
+    let run = |arguments: &[&str]| p.run(&[&["run", "--dialect", "MF"], arguments].concat());
+    let refused = |arguments: &[&str]| {
+        let (code, _, messages) = run(arguments);
+        assert!(code != 0 && messages.contains("a program with PREPROCESS(cobsql)") && !messages.contains("only for --sql oracle"), "{arguments:?}: {messages}");
+    };
+    refused(&["--precompiler-option", "MODE=ANSI", "c.cob"]);
+    // In free format, where Pro*COBOL refuses the lines with FORMAT=ANSI, its default (26, GUID-B054DAC4).
+    let (code, _, messages) = run(&["--precompiler-option", "MODE=ANSI", "--format", "FREE", "f.cob"]);
+    assert!(code != 0 && messages.contains("a line of Pro*COBOL in the format FREE with FORMAT=ANSI"), "{messages}");
+    refused(&["--sql", "oracle", "c.cob"]);
+    refused(&["--directives", "P(cobsql) END-C ENDP", "--precompiler-option", "MODE=ANSI", "p.cob"]);
+    let usage = |arguments: &[&str], text: &str| {
+        let (code, _, messages) = run(arguments);
+        assert!(code == 2 && messages.contains(text), "{arguments:?}: {messages}");
+    };
+    for other in ["db2", "none", "openesql", "hirdb"] {
+        usage(&["--sql", other, "c.cob"], &format!("--sql {other} and PREPROCESS(cobsql)"));
+    }
+    // END_OF_FETCH of END-C reaches Pro*COBOL, and so cannot be given again.
+    usage(&["--precompiler-option", "END_OF_FETCH=1403", "c.cob"], "the option END_OF_FETCH of Pro*COBOL both in PREPROCESS(cobsql)");
+    usage(&["c.cob", "p.cob"], "but not in");
+    // Not from a copybook, nor where there is none.
+    usage(&["--preprocess", "-I", ".", "--precompiler-option", "MODE=ANSI", "copied.cob"], "--precompiler-option is only for --sql oracle");
+    usage(&["--precompiler-option", "MODE=ANSI", "p.cob"], "--precompiler-option is only for --sql oracle");
+    let (code, out, _) = run(&["p.cob"]);
+    assert_eq!((code, out.as_str()), (0, "A\n"));
+}

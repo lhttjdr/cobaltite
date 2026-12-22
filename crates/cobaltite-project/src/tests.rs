@@ -515,3 +515,61 @@ fn updates_of_lint_options() {
     assert_eq!(update(&changed, &c).unwrap(), changed);
     assert_eq!(update(&changed, &Config::parse(text).unwrap()).unwrap(), text);
 }
+
+/// PREPROCESS(cobsql) of Micro Focus makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753), so it
+/// chooses `sql` Oracle before the file is parsed: from `$SET` at the start of the file, in fixed and in free
+/// format, and from the directives of the project, which come first (GUID-BC811861 of Visual COBOL 8.0). The
+/// options between END-C and ENDP are the lowest level of the options for Pro*COBOL, below those of the project
+/// and the command line. Not from a `$SET` after the start, nor in a copybook, nor for another dialect.
+#[test]
+fn cobsql_chooses_pro_cobol() {
+    let set = |line: &str| format!("      $SET {line}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n").into_bytes();
+    let cobsql = set("P(cobsql) CSQLT=ORA END-C MODE=ANSI ENDP");
+    let free = b"$SET P(cobsql) END-C END_OF_FETCH=100 ENDP\nIDENTIFICATION DIVISION.\nPROGRAM-ID. A.\n".to_vec();
+    let later = b"       IDENTIFICATION DIVISION.\n      $SET P(cobsql) END-C ENDP\n       PROGRAM-ID. A.\n".to_vec();
+    let copied = b"       COPY C.\n       IDENTIFICATION DIVISION.\n".to_vec();
+    let f = Folder::new(
+        "cobsql",
+        &[("a.cbl", &cobsql), ("free/a.cbl", &free), ("later.cbl", &later), ("copied.cbl", &copied), ("C.cpy", &set("P(cobsql) END-C ENDP")), ("plain.cbl", FIXED)],
+    );
+    let text = "[source]\ndialect = \"mf\"\nsql = \"oracle\"\nprecompiler-options = [\"END_OF_FETCH=1403\"]\n[[override]]\nfiles = \"free/**\"\nformat = \"free\"\nprecompiler-options = []\n";
+    let p = Project::new(&f.0, Config::parse(text).unwrap()).unwrap();
+    let s = p.settings_for(&f.0.join("a.cbl"));
+    assert_eq!((s.sql, s.precompiler_options), (SqlPrecompiler::Oracle, vec![vec!["MODE=ANSI".to_string()], vec!["END_OF_FETCH=1403".to_string()]]));
+    let s = p.settings_with(&f.0.join("free/a.cbl"), &["MODE=ANSI".to_string()]).unwrap();
+    assert_eq!((s.sql, s.format, s.precompiler_options), (SqlPrecompiler::Oracle, SourceFormat::Free, vec![vec!["END_OF_FETCH=100".to_string()], vec![], vec!["MODE=ANSI".to_string()]]));
+    let none = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\n").unwrap()).unwrap();
+    assert_eq!(none.settings_for(&f.0.join("a.cbl")).sql, SqlPrecompiler::Oracle);
+    for file in ["later.cbl", "copied.cbl", "plain.cbl"] {
+        assert_eq!(none.settings_for(&f.0.join(file)).sql, SqlPrecompiler::None, "{file}");
+        assert_eq!(p.settings_for(&f.0.join(file)).precompiler_options, [vec!["END_OF_FETCH=1403".to_string()]], "{file}");
+    }
+    // From the directives of the project, for every file.
+    let outside = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\ndirectives = [\"P(cobsql) END-C MODE=ORACLE ENDP\"]\n").unwrap()).unwrap();
+    let s = outside.settings_for(&f.0.join("plain.cbl"));
+    assert_eq!((s.sql, s.precompiler_options), (SqlPrecompiler::Oracle, vec![vec!["MODE=ORACLE".to_string()], vec![]]));
+    // Only Micro Focus has the directive.
+    let ibm = Project::new(&f.0, Config::parse("[source]\ndialect = \"ibm\"\n").unwrap()).unwrap();
+    assert_eq!(ibm.settings_for(&f.0.join("a.cbl")).sql, SqlPrecompiler::None);
+}
+
+/// What cannot be taken with PREPROCESS(cobsql): another precompiler in `sql`, and an option for Pro*COBOL named
+/// both there and in the project or on the command line, as which of them counts is not told (qfm1742952511753).
+/// `settings_for` then gives those of the configuration alone, with which the program is refused where its
+/// directives are checked; `settings_with` tells why.
+#[test]
+fn cobsql_conflicts() {
+    let source = b"      $SET P(cobsql) END-C MODE=ANSI DEFINE=X ENDP\n       IDENTIFICATION DIVISION.\n".to_vec();
+    let f = Folder::new("cobsql-conflicts", &[("a.cbl", &source)]);
+    let project = |text: &str| Project::new(&f.0, Config::parse(&format!("[source]\ndialect = \"mf\"\n{text}")).unwrap()).unwrap();
+    let file = f.0.join("a.cbl");
+    let db2 = project("sql = \"db2\"\n");
+    assert!(db2.settings_with(&file, &[]).unwrap_err().contains("sql = Db2 and PREPROCESS(cobsql)"));
+    assert_eq!(db2.settings_for(&file).sql, SqlPrecompiler::Db2);
+    let twice = project("sql = \"oracle\"\nprecompiler-options = [\"mode=oracle\"]\n");
+    assert!(twice.settings_with(&file, &[]).unwrap_err().contains("the option MODE of Pro*COBOL"));
+    assert_eq!(twice.settings_for(&file).precompiler_options, [vec!["mode=oracle".to_string()]]);
+    let plain = project("sql = \"oracle\"\n");
+    assert!(plain.settings_with(&file, &["MODE=ORACLE".to_string()]).unwrap_err().contains("MODE"));
+    assert_eq!(plain.settings_with(&file, &["DEFINE=Y".to_string()]).unwrap().precompiler_options.len(), 3);
+}

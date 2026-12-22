@@ -205,3 +205,59 @@ fn cobsql_cstop() {
         assert_eq!(taken(&format!("P(cobsql) {option} END-C ENDP")), Cobsql::default(), "{option}");
     }
 }
+
+/// The pre-scan, which finds PREPROCESS(cobsql) before the source is parsed, as the precompiler is chosen then
+/// (qfm1742952511753): the `$SET` lines at the start, with `$` in column 7 in fixed and variable format
+/// (HHBUCHCOMP08 of Visual COBOL 11.0) and in column 1 in free format. Blank lines, comments and `$DISPLAY` are
+/// passed over; columns 73 and on are not read in fixed format; `*>` ends a line. It ends at the first other
+/// line, so a `$SET` in the program or in a copybook (after a COPY) is not taken, and at `$IF` and `>>`, whose
+/// conditions are not worked out there.
+#[test]
+fn cobsql_pre_scan_of_the_start() {
+    use cobaltite_rules::cobsql::{leading_sets, Layout};
+    let first = format!("{:<72}{}", "000100$SET P(cobsql) END-C MODE=ANSI ENDP", "SEQ00001");
+    let fixed = format!("{first}\n      * comment\n\n      $DISPLAY X\n      $SET NOSEG *> why\n       IDENTIFICATION DIVISION.\n      $SET LATER\n");
+    assert_eq!(leading_sets(&fixed, Layout::Fixed), ["P(cobsql) END-C MODE=ANSI ENDP", "NOSEG"]);
+    assert_eq!(leading_sets(&fixed, Layout::Variable), [format!("P(cobsql) END-C MODE=ANSI ENDP{}SEQ00001", " ".repeat(31)), "NOSEG".to_string()]);
+    // Not in column 7, or in a literal *>.
+    assert_eq!(leading_sets("       $SET P(cobsql)\n", Layout::Fixed), [""; 0]);
+    assert_eq!(leading_sets("      $SET CONSTANT A \"*>\"\n", Layout::Fixed), ["CONSTANT A \"*>\""]);
+    let free = "*> first\n* old comment\n$set p(cobsql) end-c\n$SET NOSEG\nIDENTIFICATION DIVISION.\n";
+    assert_eq!(leading_sets(free, Layout::Free), ["p(cobsql) end-c", "NOSEG"]);
+    assert_eq!(leading_sets("  $SET P(cobsql)\n", Layout::Free), [""; 0]);
+    // SOURCEFORMAT changes how the next lines are read.
+    assert_eq!(leading_sets("      $SET SOURCEFORMAT\"FREE\"\n$SET P(cobsql)\n", Layout::Fixed), ["SOURCEFORMAT\"FREE\"", "P(cobsql)"]);
+    // Where it ends.
+    for stop in ["       COPY X.\n", "      $IF X DEFINED\n", "      >>SOURCE FREE\n", "       IDENTIFICATION DIVISION.\n"] {
+        assert_eq!(leading_sets(&format!("{stop}      $SET P(cobsql)\n"), Layout::Fixed), [""; 0], "{stop}");
+    }
+}
+
+/// What the pre-scan chooses: the directives from outside the source first, then those at its start, as the
+/// compiler takes them (GUID-BC811861 of Visual COBOL 8.0); the options for Pro*COBOL of each PREPROCESS(cobsql),
+/// and only the last COBSQLTYPE counts (xqe1742952536056). Without the directive, nothing.
+#[test]
+fn cobsql_chosen_before_parsing() {
+    use cobaltite_rules::cobsql::{chosen, of_source, Layout};
+    assert_eq!(chosen(&["NOSEG".into()], &["NOSEG".into()]), None);
+    let c = chosen(&["P(cobsql) END-C MODE=ANSI ENDP".into()], &[]).unwrap();
+    assert_eq!(c.precompiler_options, ["MODE=ANSI"]);
+    let c = chosen(&["P(cobsql) END-C MODE=ANSI ENDP".into()], &["P(cobsql) CSQLT=SYBASE CSQLT=ORA8 END-C END_OF_FETCH=100 ENDP".into()]).unwrap();
+    assert_eq!((c.precompiler_options, c.wrong_type), (vec!["MODE=ANSI".to_string(), "END_OF_FETCH=100".to_string()], Some("ORA8".to_string())));
+    let c = of_source(&[], "      $SET P(cobsql) CSQLT=ORA8 CSQLT=ORACLE\n       IDENTIFICATION DIVISION.\n", Layout::Fixed).unwrap();
+    assert_eq!(c, Cobsql::default());
+    // Options which Pro*COBOL does not take are not passed; why is told where the source is checked.
+    assert_eq!(chosen(&[], &["P(cobsql) END-C END_OF_FETCH=99 ENDP".into()]).unwrap().precompiler_options, [""; 0]);
+}
+
+/// Options for Pro*COBOL both in PREPROCESS(cobsql) and given elsewhere (the command line, a project) are refused,
+/// as which of them counts is not told (qfm1742952511753); DEFINE, of which each one adds a symbol (Pro*COBOL 26ai,
+/// 14-14), may be in both.
+#[test]
+fn cobsql_options_named_twice() {
+    use cobaltite_rules::cobsql::named_twice;
+    let cobsql = ["MODE=ANSI".to_string(), "DEFINE=X".to_string()];
+    assert_eq!(named_twice(&cobsql, &[&["END_OF_FETCH=100".to_string(), "DEFINE=Y".to_string()]]), None);
+    let why = named_twice(&cobsql, &[&[], &["mode=oracle".to_string()]]).unwrap();
+    assert!(why.contains("the option MODE of Pro*COBOL") && why.contains("qfm1742952511753"), "{why}");
+}

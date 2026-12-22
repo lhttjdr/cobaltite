@@ -171,3 +171,129 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> V
     }
     out
 }
+
+/// How the lines of a source are laid out, for [`leading_sets`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layout {
+    /// The indicator in column 7, the text up to column 72.
+    Fixed,
+    /// The indicator in column 7, the text up to the end of the line.
+    Variable,
+    /// No columns.
+    Free,
+}
+
+/// The text after `$SET` of each line of directives at the start of a source, before its first line of
+/// another kind: what the compiler takes before the program, so that PREPROCESS(cobsql), which makes the
+/// precompiler of Oracle run (qfm1742952511753), is known before the source is parsed. The `$` is in column 7
+/// in fixed and variable format (HHBUCHCOMP08 of Visual COBOL 11.0); in free format it is taken here only in
+/// column 1.
+///
+/// Blank lines, comment lines and `$DISPLAY` are passed over, and a `$SET` with SOURCEFORMAT changes the
+/// layout of the lines after it. It ends at the first other line: a COPY, so that copybooks are not looked
+/// into, and also `$IF` and `>>`, whose conditions are not worked out here. So what is found here is always
+/// also found where the directives of the parsed source are checked; what is not found here and found there is
+/// refused there.
+pub fn leading_sets(text: &str, layout: Layout) -> Vec<String> {
+    let mut layout = layout;
+    let mut out = Vec::new();
+    for line in text.trim_start_matches('\u{feff}').lines() {
+        let area: String = match layout {
+            Layout::Free => line.to_string(),
+            Layout::Fixed | Layout::Variable => {
+                let chars: Vec<char> = line.chars().collect();
+                let end = if layout == Layout::Fixed { chars.len().min(72) } else { chars.len() };
+                chars.get(6..end).unwrap_or_default().iter().collect()
+            }
+        };
+        let blank = area.trim().is_empty();
+        let comment = match layout {
+            Layout::Free => line.starts_with(['*', '/']) || area.trim_start().starts_with("*>"),
+            Layout::Fixed | Layout::Variable => area.starts_with(['*', '/']) || area.trim_start().starts_with("*>"),
+        };
+        if blank || comment {
+            continue;
+        }
+        let Some(directive) = area.strip_prefix('$') else { break };
+        let word = |name: &str| directive.get(..name.len()).is_some_and(|w| w.eq_ignore_ascii_case(name)) && directive[name.len()..].chars().next().is_none_or(char::is_whitespace);
+        if word("DISPLAY") {
+            continue;
+        }
+        if !word("SET") {
+            break;
+        }
+        let rest = without_comment(&directive[3..]).trim().to_string();
+        if let Some(changed) = source_format(&rest) {
+            layout = changed;
+        }
+        out.push(rest);
+    }
+    out
+}
+
+/// The text before a comment `*>` which is not in a literal.
+fn without_comment(text: &str) -> &str {
+    let mut quote = None;
+    for (i, c) in text.char_indices() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if text[i..].starts_with("*>") => return &text[..i],
+            None => {}
+        }
+    }
+    text
+}
+
+/// The layout which SOURCEFORMAT in a line of directives gives: `SOURCEFORMAT"FREE"`, `SOURCEFORMAT(FIXED)`.
+fn source_format(text: &str) -> Option<Layout> {
+    let upper = text.to_ascii_uppercase();
+    let mut found = None;
+    for (at, _) in upper.match_indices("SOURCEFORMAT") {
+        let value = upper[at + "SOURCEFORMAT".len()..].trim_start_matches(['(', '"', '\'', ' ']);
+        found = [("FREE", Layout::Free), ("FIXED", Layout::Fixed), ("VARIABLE", Layout::Variable)].into_iter().find(|(n, _)| value.starts_with(n)).map(|(_, l)| l).or(found);
+    }
+    found
+}
+
+/// PREPROCESS(cobsql) as the directives from outside the source (`outside`, each a line as after `$SET`) and
+/// then those at its start (`sets`, see [`leading_sets`]) give it: the compiler takes them in this order
+/// (GUID-BC811861 of Visual COBOL 8.0). `None` without it. Why some options are refused is told where the
+/// directives of the source are checked, not here.
+pub fn chosen(outside: &[String], sets: &[String]) -> Option<Cobsql> {
+    use crate::options::{Line, Place, Settings};
+    let mut settings = Settings::new(crate::Rules::of(crate::Dialect::MicroFocus));
+    for text in outside {
+        let _ = settings.apply(&Line::Set(text.clone()), Place::Outside);
+    }
+    for text in sets {
+        let _ = settings.apply(&Line::Set(text.clone()), Place::BeforeAll);
+    }
+    settings.cobsql
+}
+
+/// [`chosen`] for the text of a source.
+pub fn of_source(outside: &[String], text: &str, layout: Layout) -> Option<Cobsql> {
+    chosen(outside, &leading_sets(text, layout))
+}
+
+/// Why options for Pro\*COBOL which PREPROCESS(cobsql) passes (`cobsql`) and those given for it elsewhere, on
+/// the command line or in a project (`others`), cannot be taken together: when both name an option, which of
+/// them counts is not told (qfm1742952511753 says only that COBSQL passes them). DEFINE may be in both, as
+/// each one adds a symbol (Pro*COBOL 26ai, 14-14).
+pub fn named_twice(cobsql: &[String], others: &[&[String]]) -> Option<String> {
+    let name = |o: &String| o.split('=').next().unwrap_or_default().trim().to_ascii_uppercase();
+    let twice: Vec<String> = cobsql
+        .iter()
+        .map(name)
+        .filter(|n| n != "DEFINE")
+        .filter(|n| others.iter().flat_map(|l| l.iter()).any(|o| name(o) == *n))
+        .collect();
+    (!twice.is_empty()).then(|| {
+        format!(
+            "not supported: the option {} of Pro*COBOL both in PREPROCESS(cobsql) and in the options for Pro*COBOL given elsewhere, as which of them counts is not told (qfm1742952511753)",
+            twice.join(", ")
+        )
+    })
+}

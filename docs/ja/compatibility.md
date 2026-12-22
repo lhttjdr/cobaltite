@@ -293,7 +293,11 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 - リスト、メッセージ、デバッグファイル、ビルドだけを変えるので、ここでは何もしないオプション：CSTART、DEBUGFILE、DISPLAY、HSFTRACE（SMFTRACE）、KEEPCBL、SQLBGP、SQLDEBUG、STOPCHK、TRACE、VERBOSE と、BELL、BRIEF、CONFIRM、LIST、WARNING。拒否するもの：XAID（Enterprise Server）、ページにない NO 形式、`=` 付きの LIST と WARNING（ysj1742952534248 にはその形がありません）、それ以外のすべて。MAKESYN と KEEPCOMP は COMP-5 への変換のために残します。テスト `cobsql_options_which_do_nothing`。
 - CSTOP と CSP は拒否します：プログラムが異常終了したときに、どの実行方法（Rust の ODPI-C、Java の JDBC、記述ファイル）でもロールバックすることを示すテストがまだありません（kzt1742952534548）。テスト `cobsql_cstop`。
 - `==`（`csqlt==ora` など）は拒否します：ページでは UNIX の `cob` のコマンド行にしか出てきません。
-- この指令を持つプログラムは、`--sql oracle` があってもなくても拒否します。指令自身がソースの解析前に Pro\*COBOL を選び、そのオプションが Pro\*COBOL に届き、COMP の項目を COBSQL と同じように変換するようになるまでです。テスト `cobsql_programs_are_refused_yet`、固定形式と自由形式の両方。
+- この指令はソースの解析前に Pro\*COBOL を選びます。`--sql oracle` と同じで、CLI でもプロジェクト（`Project::settings_for`、LSP とデスクトップアプリも使います）でも同じです。END-C と ENDP の間のオプションは Pro\*COBOL のオプションのいちばん下のレベルになります（qfm1742952511753）。テスト `cobsql_pre_scan_of_the_start`、`cobsql_chosen_before_parsing`、`cobsql_options_named_twice`（rules）、`cobsql_chooses_pro_cobol`、`cobsql_conflicts`（project）、`cobsql_chooses_pro_cobol`（CLI `tests/input.rs`）。
+  - 探す場所：まずソース外の指令（`--directives`、`cobol.dir`、プロジェクトの `directives`）、次にソースの先頭の `$SET` 行です。コンパイラが処理する順序と同じです（Visual COBOL 8.0 の GUID-BC811861）。固定形式と可変形式では `$` は 7 桁目（Visual COBOL 11.0 の HHBUCHCOMP08）で、固定形式では 73 桁目以降を読みません。自由形式では 1 桁目だけを見ます。SOURCEFORMAT を持つ `$SET` は、その後の行の読み方を変えます。
+  - 探すのをやめる場所：空行、注記、`$SET`、`$DISPLAY` のどれでもない最初の行です。そのため、プログラムの中、コピーブックの中、`$IF` や `>>` の後の `$SET` は Pro\*COBOL を選びません。そのようなプログラムは指令を検査するところで拒否します。
+  - 拒否するもの：別のプリコンパイラを指す `--sql` や `sql`（明示した `none` も）。END-C と ENDP の間と `--precompiler-option` や `precompiler-options` の両方にある Pro\*COBOL のオプション。どちらが効くかを書いたページがないためです（DEFINE は両方にあってもかまいません。DEFINE はそれぞれ記号を 1 つ加えるためです。Pro\*COBOL 26ai、14-14）。CLI では、指令を持つソースと持たないソース、または違うオプションを渡すソースを一緒に与えること。プリコンパイラは与えたソース全体で 1 回だけ選ぶためです（プロジェクトはファイルごとに選びます）。
+- この指令を持つプログラムは、`--sql oracle` があってもなくても、まだ拒否します。COMP の項目を COBSQL と同じように変換し、COBSQL が受け付けないプログラムを拒否するようになるまでです。テスト `cobsql_programs_are_refused_yet`、固定形式と自由形式の両方。
 
 マニュアルの記述（ほかの名がなければ英語版 Visual COBOL 12.0 for Visual Studio）：
 

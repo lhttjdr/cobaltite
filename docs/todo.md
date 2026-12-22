@@ -241,10 +241,11 @@ Programs with `PREPROCESS(cobsql)` of Micro Focus are still refused. The directi
 checked ([compatibility.md](compatibility.md#cobsql-of-micro-focus)); to be done, each with a test that names its
 page:
 
-- The directive chooses `sql = "oracle"` before the source is parsed, in the CLI and in the project, and its options
-  between END-C and ENDP reach Pro\*COBOL as `--precompiler-option` does (qfm1742952511753). Their order against the
-  project and the command line is to be decided, as no page tells it. Then the refusal of
-  `cobsql_programs_are_refused_yet` goes. Test `cobsql_options_reach_pro_cobol` in the CLI.
+- The directive already chooses Pro\*COBOL before the source is parsed, from the start of the source and from the
+  directives outside it (compatibility.md). Where the checks of the parsed source find one that this did not (in a
+  copybook, after `$IF` or `>>`, later in the source), or other options for Pro\*COBOL than it passed, refuse it
+  with its own reason in place of the general one. Then the refusal of `cobsql_programs_are_refused_yet` goes. Test
+  `cobsql_found_late`.
 - The remark of CSQL-I-003 for a wrong last COBSQLTYPE (xqe1742952536056), which `Cobsql::wrong_type` keeps.
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
