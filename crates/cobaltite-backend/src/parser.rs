@@ -57,6 +57,9 @@ pub struct ParseOptions {
     pub sql_include_folders: Vec<Vec<PathBuf>>,
     /// See [`cobaltite_parser::ParserConfig::target`].
     pub target: CodeTarget,
+    /// The bytes of the text which were no character of the encoding when it was read
+    /// ([`cobaltite_core::util::read_source_file_checked`]): told as [`cobaltite_parser::bad_bytes`] tells them.
+    pub bad_bytes: Vec<cobaltite_core::util::BadSourceBytes>,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -136,7 +139,7 @@ impl GrammarParser {
             Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
             None => comments,
         };
-        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments))));
+        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(cobaltite_parser::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))));
         let words: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
             None => continued,
@@ -242,6 +245,28 @@ impl Parser for GrammarParser {
                 parse.messages().warn(None, problem);
             }
         }
+        // Bytes which are no character of the encoding: a program with them is not executed.
+        let bad = match opts.bad_bytes.is_empty() {
+            true => Vec::new(),
+            false => {
+                let splitter = LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
+                    .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone(), opts.dialect.is_some_and(|d| d.counts_bytes())));
+                cobaltite_parser::bad_bytes::placed(splitter, text, &opts.bad_bytes)
+            }
+        };
+        if !bad.is_empty() {
+            // In a comment they cannot change what runs: a warning also when executing.
+            let seen = parse.source_mut().find_source::<cobaltite_parser::bad_bytes::BadByteTokens>().map(|s| s.seen().to_vec()).unwrap_or_default();
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            for told in cobaltite_parser::bad_bytes::sorted(bad, &seen, tree.as_ref()) {
+                if opts.executing && !told.in_comment {
+                    accepted = false;
+                    parse.messages().error(told.token, told.text);
+                } else {
+                    parse.messages().warn(told.token, told.text);
+                }
+            }
+        }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
             parse.messages().warn(None, cut);
@@ -338,8 +363,8 @@ impl Parser for PreprocessingParser {
         };
         let file = Some(std::path::Path::new(path));
         let r = match kept {
-            Some(kept) => parser.parse_again(file, text, kept),
-            None => parser.parse_text(file, text),
+            Some(kept) => parser.parse_again_read(file, text, kept, &opts.bad_bytes),
+            None => parser.parse_read(file, text, &opts.bad_bytes),
         };
         let mut warnings: Vec<(Option<TokenRef>, String)> =
             r.warnings.into_iter().map(|m| (m.token, m.text)).collect();

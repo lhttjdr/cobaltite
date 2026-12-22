@@ -19,6 +19,7 @@ ids! {
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
+    ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
     DIALECT_STRICT = "check.dialect.strict", "syntax which the dialect does not have (--strict)";
 
     // Names.

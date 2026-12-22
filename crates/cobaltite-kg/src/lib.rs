@@ -84,7 +84,9 @@ pub fn load(b: &mut GrammarsBuilder, g: Gid, source_name: &str, text: &str) -> R
 
 /// Parses a `.kg` file and generates Rust code for it.
 pub fn translate_file(grammars: &Grammars, path: &std::path::Path) -> Result<String, Box<dyn std::error::Error>> {
-    let text = cobaltite_core::util::read_source_file(path)?;
+    // Grammars are UTF-8, whatever the sources are in; bytes which are not are an error naming the file.
+    let bytes = std::fs::read(path)?;
+    let text = cobaltite_core::util::decode_strict_with(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes), None).map_err(|e| format!("{}: {e}", path.display()))?;
     let name = path.file_name().unwrap().to_string_lossy().to_string();
     let tree = parse_tokens(grammars, tokens(&name, &text))?;
     Ok(generator::Generator { source_name: name }.generate(&tree)?)

@@ -1,0 +1,282 @@
+//! Bytes of a source, a copybook or a member which are no character of the encoding in which it
+//! is read (`--encoding`, or `encoding` of the project). The reader puts one U+FFFD in their place
+//! and the parser reads that, as Koopa did (`InputStreamReader`), so the text and the raw tree stay
+//! as they were; these are the messages which name the bytes, placed where the parser has the U+FFFD.
+//!
+//! A program with such bytes in its program text is not executed: Cobaltite does not know what they
+//! stand for. In a comment line, an inline comment, a comment entry, or the sequence number or
+//! identification area they cannot change what runs, and are only a warning (the PM's decision of
+//! 2026-12-23: old code often has garbled comments). Parsing and checking only warn. In every dialect.
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use cobaltite_cobol::CobolProject;
+use cobaltite_core::data::tokens;
+use cobaltite_core::sources::{line_endings, LineSplitter, Source, Unseen};
+use cobaltite_core::trees::Tree;
+use cobaltite_core::Position;
+use cobaltite_core::util::BadSourceBytes;
+use cobaltite_core::{Data, Tag, TokenRef};
+use cobaltite_grammars::dialects::Dialect;
+
+/// The bad bytes which the members of a source (copybooks, -INC, EXEC SQL INCLUDE) have, each
+/// file told once however often it is included.
+#[derive(Default)]
+pub(crate) struct MemberBytes {
+    told: HashSet<PathBuf>,
+    pub(crate) found: Vec<(Option<TokenRef>, String)>,
+}
+
+impl MemberBytes {
+    /// Reads a member as [`cobaltite_core::util::read_source_file_with`] does, to the same text,
+    /// and notes its bad bytes, placed as the splitter of the member, with the columns of
+    /// [`crate::tokens::columns_for`] and the line endings of [`line_endings::choices`], places them.
+    pub(crate) fn read(&mut self, file: &Path, cuts_ctrl_z: bool, project: &Rc<dyn CobolProject>, dialect: Option<Dialect>) -> std::io::Result<String> {
+        let (text, bad) = cobaltite_core::util::read_source_file_checked(file, cuts_ctrl_z)?;
+        if !bad.is_empty() && self.told.insert(file.to_path_buf()) {
+            let columns = crate::tokens::columns_for(project, Some(file), dialect);
+            let splitter = LineSplitter::for_file(file, &text, line_endings::choices()).with_column_rule(columns);
+            let placed = placed(splitter, &text, &bad);
+            // Without a token, which cannot be, the message names the member itself.
+            self.found.extend(placed.into_iter().map(|(token, text)| match token {
+                Some(_) => (token, text),
+                None => (None, format!("{}: {text}", file.display())),
+            }));
+        }
+        Ok(text)
+    }
+}
+
+/// The encoding in which the reader read, by the name that was given. An unknown name is never
+/// taken as if it had been used (the reader falls back to UTF-8 for it), but setting one fails before.
+pub fn encoding_read() -> String {
+    match cobaltite_core::util::source_encoding() {
+        Some(e) if !e.trim().is_empty() => match cobaltite_core::util::check_encoding(&e) {
+            Ok(()) => e.trim().to_string(),
+            Err(_) => format!("UTF-8, in which the encoding {} that is not known is read", e.trim()),
+        },
+        _ => "UTF-8".to_string(),
+    }
+}
+
+/// The text of the message for bad bytes, without their place.
+pub fn message(bad: &BadSourceBytes, encoding: &str) -> String {
+    format!(
+        "bytes X'{}' are no character of {encoding}, the encoding of the sources (--encoding, or `encoding` of the project)",
+        bad.bad.hex()
+    )
+}
+
+/// Whether a message of the parser is one of [`message`]: for the ID which `--json` gives it.
+pub fn is_message(text: &str) -> bool {
+    text.contains("bytes X'") && text.contains("' are no character of ") && text.contains(", the encoding of the sources (--encoding, or `encoding` of the project)")
+}
+
+/// What [`sorted`] puts after the message of bytes in a comment.
+pub const IN_COMMENT: &str = "; in a comment, which does not change what runs";
+
+/// Whether a message of [`is_message`] is of bytes in a comment, which do not change what runs.
+pub fn is_in_comment(text: &str) -> bool {
+    is_message(text) && text.ends_with(IN_COMMENT)
+}
+
+/// Bad bytes as the parser tells them: where, what, and whether in a comment.
+#[derive(Clone, Debug)]
+pub struct Told {
+    pub token: Option<TokenRef>,
+    pub text: String,
+    /// In a comment line, an inline comment, a comment entry, or the sequence number or
+    /// identification area: a warning also when executing.
+    pub in_comment: bool,
+}
+
+/// Notes the tokens with a U+FFFD which go through it, and whether each is a comment, or text of
+/// the sequence number or identification area, as the sources before it tag them: for [`sorted`].
+/// It changes nothing of what goes through.
+pub struct BadByteTokens {
+    source: Box<dyn Source>,
+    unseen: Unseen,
+    seen: Vec<(TokenRef, bool)>,
+}
+
+impl BadByteTokens {
+    pub fn new(source: Box<dyn Source>) -> BadByteTokens {
+        BadByteTokens { source, unseen: Unseen::default(), seen: Vec::new() }
+    }
+
+    /// The tokens with a U+FFFD, each with whether it is a comment.
+    pub fn seen(&self) -> &[(TokenRef, bool)] {
+        &self.seen
+    }
+}
+
+impl Source for BadByteTokens {
+    fn next(&mut self) -> Option<Data> {
+        if let Some(d) = self.unseen.pop() {
+            return Some(d);
+        }
+        let d = self.source.next()?;
+        if let Data::Token(t) = &d {
+            if t.text().contains('\u{FFFD}') {
+                let comment = t.has_any_tag(&[Tag::COMMENT, Tag::SEQUENCE_NUMBER_AREA, Tag::IDENTIFICATION_AREA]);
+                self.seen.push((t.clone(), comment));
+            }
+        }
+        Some(d)
+    }
+
+    fn unshift(&mut self, data: Data) {
+        self.unseen.push(data)
+    }
+
+    fn close(&mut self) {
+        self.source.close()
+    }
+
+    fn inner(&mut self) -> Option<&mut dyn Source> {
+        Some(self.source.as_mut())
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+/// Whether the token has the character at `at`, by the place in its file.
+fn covers(token: &TokenRef, at: &Position) -> bool {
+    token.ranges().iter().any(|r| {
+        r.start.resource_name() == at.resource_name() && r.start.position_in_file <= at.position_in_file && at.position_in_file <= r.end.position_in_file
+    })
+}
+
+/// The tokens of the comment entries of the tree (AUTHOR, INSTALLATION and the others, and that
+/// after the program name).
+fn comment_entries(node: &Rc<Tree>, out: &mut Vec<TokenRef>) {
+    if node.is_node_named("commentEntry") || node.is_node_named("commentEntryAfterProgramName") {
+        out.extend(node.tokens());
+        return;
+    }
+    for child in node.children() {
+        comment_entries(&child, out);
+    }
+}
+
+/// Sorts the bad bytes of [`placed`] into those in a comment and those in program text, by the
+/// tokens which [`BadByteTokens`] saw and the comment entries of `tree`. Bytes in no token seen
+/// (as after a parse which stopped) count as program text.
+pub fn sorted(found: Vec<(Option<TokenRef>, String)>, seen: &[(TokenRef, bool)], tree: Option<&Rc<Tree>>) -> Vec<Told> {
+    let mut entries = Vec::new();
+    if let Some(tree) = tree.filter(|_| !found.is_empty()) {
+        comment_entries(tree, &mut entries);
+    }
+    found
+        .into_iter()
+        .map(|(token, text)| {
+            let in_comment = token.as_ref().is_some_and(|t| {
+                let at = t.start();
+                seen.iter().any(|(s, comment)| *comment && covers(s, at)) || entries.iter().any(|e| covers(e, at))
+            });
+            let text = if in_comment { format!("{text}{IN_COMMENT}") } else { text };
+            Told { token, text, in_comment }
+        })
+        .collect()
+}
+
+/// The messages for the bad bytes of `text`, each with a token of one character: its U+FFFD, at
+/// the line and column which `splitter` gives it. `splitter` is to read `text` as the parser reads
+/// it (the same line endings and column rule), so that the line and column are those of the
+/// parser's other messages. Bad bytes which it does not reach, which cannot be, are told without
+/// a token, by the line and the character in the line of the reader.
+pub fn placed(mut splitter: LineSplitter, text: &str, bad: &[BadSourceBytes]) -> Vec<(Option<TokenRef>, String)> {
+    if bad.is_empty() {
+        return Vec::new();
+    }
+    let encoding = encoding_read();
+    let indexes = char_indexes(text, bad);
+    let mut tokens_at: Vec<Option<TokenRef>> = vec![None; bad.len()];
+    let mut wanted: Vec<(usize, usize)> = indexes.iter().enumerate().filter_map(|(i, at)| at.map(|at| (at, i))).collect();
+    wanted.sort_unstable();
+    let mut next = 0;
+    while next < wanted.len() {
+        let Some(d) = splitter.next() else { break };
+        let Data::Token(t) = d else { continue };
+        if t.has_tag(Tag::END_OF_LINE) {
+            continue;
+        }
+        let from = usize::try_from(t.start().position_in_file - 1).unwrap_or(0);
+        let length = t.text().chars().count();
+        while next < wanted.len() && wanted[next].0 < from + length {
+            let (at, i) = wanted[next];
+            if at >= from && t.text().chars().nth(at - from) == Some('\u{FFFD}') {
+                tokens_at[i] = Some(tokens::subtoken(&t, at - from, at - from + 1));
+            }
+            next += 1;
+        }
+    }
+    bad.iter()
+        .zip(tokens_at)
+        .map(|(b, token)| match token {
+            Some(t) => (Some(t), message(b, &encoding)),
+            None => (None, format!("line {}, character {}: {}", b.line, b.column, message(b, &encoding))),
+        })
+        .collect()
+}
+
+/// The index in `text`, in characters from 0, of the U+FFFD of each bad sequence, from the line
+/// and column of [`cobaltite_core::util::read_source_file_checked`]: its lines end with `\r\n`,
+/// `\r` or `\n`, and its columns count characters from 1.
+fn char_indexes(text: &str, bad: &[BadSourceBytes]) -> Vec<Option<usize>> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut starts = vec![0];
+    let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            '\r' if chars.get(i + 1) == Some(&'\n') => {
+                i += 2;
+                starts.push(i);
+            }
+            '\r' | '\n' => {
+                i += 1;
+                starts.push(i);
+            }
+            _ => i += 1,
+        }
+    }
+    bad.iter()
+        .map(|b| {
+            let at = starts.get(b.line.checked_sub(1)?)? + b.column.checked_sub(1)?;
+            (chars.get(at) == Some(&'\u{FFFD}')).then_some(at)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_core::util::BadBytes;
+
+    fn bad(line: usize, column: usize) -> BadSourceBytes {
+        BadSourceBytes { line, column, bad: BadBytes { offset: 0, bytes: vec![0x81] } }
+    }
+
+    #[test]
+    fn indexes_follow_the_lines_of_the_reader() {
+        let text = "ab\r\nc\u{FFFD}\rd\ne\u{FFFD}";
+        assert_eq!(char_indexes(text, &[bad(2, 2), bad(4, 2)]), vec![Some(5), Some(10)]);
+        // Not a U+FFFD there: not placed.
+        assert_eq!(char_indexes(text, &[bad(1, 1), bad(9, 1)]), vec![None, None]);
+    }
+
+    #[test]
+    fn placed_where_the_splitter_has_the_character() {
+        let text = "       A.\n      \u{FFFD}X\n";
+        let splitter = LineSplitter::with_line_endings(None, text, cobaltite_core::sources::line_endings::defaults());
+        let found = placed(splitter, text, &[bad(2, 7)]);
+        let (token, message) = &found[0];
+        let token = token.as_ref().expect("a token");
+        assert_eq!((token.start().linenumber, token.start().position_in_line, token.text()), (2, 7, "\u{FFFD}"));
+        assert!(message.starts_with("bytes X'81' are no character of "), "{message}");
+    }
+}

@@ -151,7 +151,13 @@ impl Paths {
 /// (syntax, preprocessing, problem, uncertain, remark); `id` is one of [`ids::ALL`].
 pub fn diagnostic(severity: &str, kind: &str, id: &str, text: &str, position: Value) -> Value {
     debug_assert!(ids::ALL.iter().any(|(i, _)| *i == id), "{id}");
-    json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position })
+    let mut d = json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position });
+    // Bytes which are no character of the encoding: in a comment, which does not change what runs, or
+    // in program text (cobaltite_parser::bad_bytes).
+    if id == ids::ENCODING_BYTES {
+        d["in"] = json!(if cobaltite_parser::bad_bytes::is_in_comment(text) { "comment" } else { "program" });
+    }
+    d
 }
 
 /// Writes the document on one line to standard output.

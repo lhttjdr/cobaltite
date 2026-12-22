@@ -14,6 +14,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_grammars::dialects::{CodeTarget, Directives};
 use cobaltite_rules::oracle::OracleOptions;
 use cobaltite_parser::KeptParse;
+use cobaltite_core::util::BadSourceBytes;
 use cobaltite_rules::Rules;
 use cobaltite_xpath::Mode;
 
@@ -26,6 +27,9 @@ use crate::parser::{GrammarParser, ParseOptions, ParseOutcome, Parser, Preproces
 pub struct Checking {
     pub parser: cobaltite_parser::CobolParser,
     pub text: String,
+    /// The bytes of `text` which were no character of the encoding: for
+    /// [`cobaltite_parser::CobolParser::parse_read`].
+    pub bad_bytes: Vec<BadSourceBytes>,
     pub syntax: cobaltite_grammars::dialects::Dialect,
 }
 
@@ -58,11 +62,17 @@ pub struct Parsed {
 
 /// Reads a source file the way Koopa does (`Files.getReader`).
 pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
+    read_source_checked(path, settings).map(|(text, _)| text)
+}
+
+/// As [`read_source`], to the same text, with the bytes which are no character of the encoding
+/// ([`cobaltite_core::util::read_source_file_checked`]), which the parse is to tell.
+pub fn read_source_checked(path: &str, settings: &ParserSettings) -> Result<(String, Vec<BadSourceBytes>), ApiError> {
     cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
     // Micro Focus leaves the Ctrl-Z after the text to EOF-1A (see `Dialect::keeps_ctrl_z`). Without a syntax, as
     // for `detect_dialect`, it is read as for the others, as it is parsed without a dialect.
     let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
-    cobaltite_core::util::read_source_file_with(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
+    cobaltite_core::util::read_source_file_checked(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
 }
 
 fn has_extension(path: &str, extensions: &[String]) -> bool {
@@ -155,6 +165,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
             _ => Vec::new(),
         },
         target: CodeTarget::Native,
+        bad_bytes: Vec::new(),
     })
 }
 
@@ -258,7 +269,13 @@ impl Session {
 
     /// Parses `text` as the contents of `path`.
     pub fn parse_text(&mut self, path: &str, text: String, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        self.parse(path, text, settings, None)
+        self.parse(path, text, Vec::new(), settings, None)
+    }
+
+    /// As [`Session::parse_text`], for text read with [`read_source_checked`]: `bad` are its bytes
+    /// which were no character of the encoding, which the messages tell.
+    pub fn parse_read(&mut self, path: &str, text: String, bad: Vec<BadSourceBytes>, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        self.parse(path, text, bad, settings, None)
     }
 
     /// As [`Session::parse_text`], but for a file which is being changed: what is
@@ -271,13 +288,14 @@ impl Session {
         settings: &ParserSettings,
         kept: &mut KeptParse,
     ) -> Result<Parsed, ApiError> {
-        self.parse(path, text, settings, Some(kept))
+        self.parse(path, text, Vec::new(), settings, Some(kept))
     }
 
     fn parse(
         &mut self,
         path: &str,
         text: String,
+        bad: Vec<BadSourceBytes>,
         settings: &ParserSettings,
         kept: Option<&mut KeptParse>,
     ) -> Result<Parsed, ApiError> {
@@ -286,7 +304,7 @@ impl Session {
         cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
         let outside = directives(settings)?;
         let oracle = oracle(settings)?;
-        let opts = options(path, &text, settings)?;
+        let opts = ParseOptions { bad_bytes: bad, ..options(path, &text, settings)? };
         let format = match opts.format {
             SourceFormat::FIXED => ApiFormat::Fixed,
             SourceFormat::FREE => ApiFormat::Free,
@@ -323,8 +341,8 @@ impl Session {
     /// Parses a file which is to be executed, without preparing anything to show it.
     pub fn outcome(&mut self, path: &str, settings: &ParserSettings, target: CodeTarget) -> Result<ParseOutcome, ApiError> {
         // Copybooks are read with the same encoding, which this sets.
-        let text = read_source(path, settings)?;
-        let opts = ParseOptions { executing: true, target, ..options(path, &text, settings)? };
+        let (text, bad_bytes) = read_source_checked(path, settings)?;
+        let opts = ParseOptions { executing: true, target, bad_bytes, ..options(path, &text, settings)? };
         Ok(self.parser(settings)?.parse(&text, path, &opts, None))
     }
 
@@ -334,9 +352,9 @@ impl Session {
     /// encoding of the settings, which this sets for the thread, as the copybooks are read with
     /// it too; and the syntax of the file.
     pub fn checking(&mut self, path: &str, settings: &ParserSettings) -> Result<Checking, ApiError> {
-        let text = read_source(path, settings)?;
+        let (text, bad_bytes) = read_source_checked(path, settings)?;
         let parser = self.parser_for_text(path, &text, settings, None)?;
-        Ok(Checking { parser, text, syntax: syntax_of(settings)? })
+        Ok(Checking { parser, text, bad_bytes, syntax: syntax_of(settings)? })
     }
 
     /// As [`Session::checking`], for `cobaltite format`: never with preprocessing.
@@ -388,8 +406,8 @@ impl Session {
     }
 
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        let text = read_source(path, settings)?;
-        self.parse_text(path, text, settings)
+        let (text, bad) = read_source_checked(path, settings)?;
+        self.parse_read(path, text, bad, settings)
     }
 
     /// For which compiler a file was written, by what is in it: as `cobaltite detect`

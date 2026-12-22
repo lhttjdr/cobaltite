@@ -180,8 +180,15 @@ impl Reader<'_> {
                 fn at<'a>(file: &'a Path, token: &'a Option<TokenRef>) -> impl FnOnce(&json::Paths) -> serde_json::Value + 'a {
                     move |p| token.as_ref().map_or_else(|| p.file(file), |t| p.token(file, t))
                 }
-                outcome.errors.iter().for_each(|e| sink.error(&told(e), "syntax", ids::SYNTAX_ERROR, &e.1, at(file, &e.0)));
-                outcome.warnings.iter().for_each(|w| sink.warning(&told(w), "syntax", ids::SYNTAX_WARNING, &w.1, at(file, &w.0)));
+                let bytes = |text: &str| cobaltite_parser::bad_bytes::is_message(text);
+                outcome.errors.iter().for_each(|e| match bytes(&e.1) {
+                    true => sink.error(&told(e), "encoding", ids::ENCODING_BYTES, &e.1, at(file, &e.0)),
+                    false => sink.error(&told(e), "syntax", ids::SYNTAX_ERROR, &e.1, at(file, &e.0)),
+                });
+                outcome.warnings.iter().for_each(|w| match bytes(&w.1) {
+                    true => sink.warning(&told(w), "encoding", ids::ENCODING_BYTES, &w.1, at(file, &w.0)),
+                    false => sink.warning(&told(w), "syntax", ids::SYNTAX_WARNING, &w.1, at(file, &w.0)),
+                });
                 let Some(tree) = outcome.tree.filter(|_| outcome.accepted) else {
                     let text = format!("Could not parse {}", file.display());
                     sink.error(&text, "syntax", ids::SYNTAX_UNPARSABLE, &text, |p| p.file(file));

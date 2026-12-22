@@ -96,7 +96,7 @@ pub fn cobol_tokens(
         }
     };
     if !preprocessing {
-        return words(Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments)))));
+        return words(Box::new(ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments)))))));
     }
 
     let debugging_lines = dialect.is_none_or(|d| d.replaces_in_debugging_lines());
@@ -110,7 +110,7 @@ pub fn cobol_tokens(
     let cuts_ctrl_z = !dialect.is_some_and(|d| d.keeps_ctrl_z());
     let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z).with_dialect(dialect).with_members(members);
     // After the copybooks, which can have SQL as well.
-    let continuations = ContinuationOfLines::new(Box::new(SqlComments::new(Box::new(sql))));
+    let continuations = ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(Box::new(sql))))));
     let replaced = replacing(Box::new(continuations));
     let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines);
     words(Box::new(replacing(Box::new(replace))))

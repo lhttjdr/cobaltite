@@ -13,7 +13,7 @@ use std::rc::Rc;
 use cobaltite_cobol::util::{byte_encoding, width_in_source_columns};
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
-use cobaltite_core::util::{decode_bytes_with, encode_with, end_of_text};
+use cobaltite_core::util::{decode_checked_with, encode_with, end_of_text};
 use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 
 /// The column where area A starts.
@@ -110,8 +110,16 @@ pub fn format_bytes_with(
     let _reading = ReadingEncoding::set(encoding)?;
     let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
     let end = if cuts_ctrl_z { mark + end_of_text(&bytes[mark..]) } else { bytes.len() };
-    let text = decode_bytes_with(&bytes[mark..end], encoding);
+    let (text, bad) = decode_checked_with(&bytes[mark..end], encoding);
     let name = encoding.unwrap_or("UTF-8");
+    // Bytes which are no character of it, named with their place, as the parser tells them
+    // (cobaltite_parser::bad_bytes): the result would have U+FFFD in their place.
+    if let Some(b) = bad.first() {
+        let before = &bytes[mark..mark + b.offset];
+        let line = 1 + before.iter().filter(|&&c| c == b'\n').count() + before.windows(2).filter(|w| w[0] == b'\r' && w[1] != b'\n').count() + usize::from(before.last() == Some(&b'\r'));
+        let more = if bad.len() > 1 { format!(" and {} more", bad.len() - 1) } else { String::new() };
+        return Err(Refusal::NotEncoded(format!("its bytes X'{}' on line {line}{more} are no character of {name}", b.hex())));
+    }
     if encode_with(&text, encoding).ok().as_deref() != Some(&bytes[mark..end]) {
         return Err(Refusal::NotEncoded(format!("not all of its bytes are characters of {name}")));
     }

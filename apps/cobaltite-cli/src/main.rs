@@ -1050,8 +1050,12 @@ fn json_messages(paths: &json::Paths, file: &Path, results: &ParseResults, stric
     let counted = |m: &cobaltite_parser::Message| {
         m.token.as_ref().is_some_and(|t| strict.iter().any(|(s, text)| std::rc::Rc::ptr_eq(s, t) && *text == m.text))
     };
-    let errors = results.errors.iter().map(|m| json::diagnostic("error", "syntax", ids::SYNTAX_ERROR, &text(m), at(m)));
+    let errors = results.errors.iter().map(|m| match cobaltite_parser::bad_bytes::is_message(&m.text) {
+        true => json::diagnostic("error", "encoding", ids::ENCODING_BYTES, &text(m), at(m)),
+        false => json::diagnostic("error", "syntax", ids::SYNTAX_ERROR, &text(m), at(m)),
+    });
     let warnings = results.warnings.iter().map(|m| match counted(m) {
+        _ if cobaltite_parser::bad_bytes::is_message(&m.text) => json::diagnostic("warning", "encoding", ids::ENCODING_BYTES, &text(m), at(m)),
         true => json::diagnostic("error", "dialect", ids::DIALECT_STRICT, &text(m), at(m)),
         false => json::diagnostic("warning", "syntax", ids::SYNTAX_WARNING, &text(m), at(m)),
     });
