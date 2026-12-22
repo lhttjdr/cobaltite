@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 30
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0152-java-init-occurs
 branch: t0152-java-init-occurs
 depends: [T0143]
@@ -55,3 +55,4 @@ Commits f88c7f43b, f226c8d85 on t0152-java-init-occurs (tested without T0216, wh
 - 2026-12-22 19:08 pm: written, uncommitted; pre-review dispatched.
 - 2026-12-22 19:31 pm: f88c7f43b verified (tested without T0216; conflict in statements.rs expected at the batch merge); delta review dispatched.
 - 2026-12-22 19:35 pm: f226c8d85 verified; delta review PASS + message fix; ready-to-merge (statements.rs conflict with T0216 expected).
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

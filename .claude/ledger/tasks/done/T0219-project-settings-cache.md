@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.6
 actual_min: 25
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0219-project-settings-cache
 branch: t0219-project-settings-cache
 depends: [T0208]
@@ -50,3 +50,4 @@ Committed d8a470064 on t0219-project-settings-cache (tests green, see log 19:21)
 
 - 2026-12-22 18:01 pm: race fixed (no keep within 2 s / later / unreadable mtime); rules_key covers relative paths. blocked: EC2.
 - 2026-12-22 19:21 pm: verified d8a470064 (clean tree, trailer). Pre-review passed earlier; ready-to-merge.
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

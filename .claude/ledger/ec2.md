@@ -221,3 +221,9 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-22 19:49 merge-201 (batch 201) used 10 (RED: NIST by_the_rules_of_ibm 35 new failures, from T0211 2ea5f5b5e, confirmed alone; main untouched; targets deleted)
 - 2026-12-22 19:49 merge-201 down (In use empty, no cargo)
 - 2026-12-22 19:51 pm: box i-09fb15c306ff2bd1b verified terminated (launched 10:13Z, down about 10:50Z). Round about 0.62 h, about $1.25 (about $1.4 with tax). Batch 201 red (IBM NIST, T0211); main untouched.
+- 2026-12-22 20:14 pm: box started under the user rule "blocked on tests → start EC2" (batch 201 retry: T0211 IBM keep fix, T0216 re-merge, merge-201 full run, then down).
+- 2026-12-22 20:18 pm: box i-00f5a44e3b284f0e5 READY (batch 201 retry).
+- 2026-12-22 20:25 T0211 used 7 (check 0 warnings; crates 64 ok after one flaky Java keyed_and_sorted rerun 16/16; compile 9/9; NIST full IBM 392/382 ended as table, ISO1985 403, GC 403 with 35 known; target/tmp + release deleted; box left up)
+- 2026-12-22 20:31 merge-201 (batch 201 retry) used 5 (green: check 0 warnings, 212 binaries 2629/0, golden full ok, NIST Java/compiled GC/IBM/ISO1985 ok; main ba4843f4d pushed; targets deleted)
+- 2026-12-22 20:31 merge-201 down (In use empty, no cargo)
+- 2026-12-22 20:33 pm: box i-00f5a44e3b284f0e5 verified terminated (launched 11:15Z, down about 11:32Z). Round about 0.3 h, about $0.65 with tax. Batch 201 pushed (main ba4843f4d).

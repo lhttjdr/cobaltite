@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.2
 actual_min: 55
 progress: 100
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0216-mf-directives-runtime-b2
 branch: t0216-mf-directives-runtime-b2
 depends: [T0205, T0211]
@@ -60,3 +60,5 @@ Open: Java/LLVM refuse every program with COMP, not only those with binary items
 - 2026-12-22 18:39 pm: review fixes written, uncommitted; blocked on the EC2 test round.
 - 2026-12-22 19:39 pm: c6537a6b8 verified (contains t0211); delta review PASS; ready-to-merge. Follow-up T0224.
 - 2026-12-22 19:51 pm: blocked: contains T0211, which turned batch 201 red. Re-merge T0211's fix, then retest.
+- 2026-12-22 20:26 pm: T0211 fix 0820ec879 to be merged into merge-201 with this tip; the full run covers T0216.
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 53
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0218-mf-columns-edges
 branch: t0218-mf-columns-edges
 depends: [T0215]
@@ -80,3 +80,4 @@ NIST in the batch. Then commit, trailer Co-Authored-By: Claude Opus 5.5 <noreply
 - 2026-12-22 18:19 pm: four review fixes written (directive lines, EXEC SQL col 6, encoding once, pages saved). blocked: EC2.
 - 2026-12-22 19:31 pm: 274ea0d10 verified; delta review dispatched (late core subtoken change).
 - 2026-12-22 19:40 pm: 6065c6abc verified (both delta fixes with tests, subtoken boundary test); ready-to-merge for batch 201.
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

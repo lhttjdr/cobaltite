@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.3
 actual_min: 26
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0221-whenever-missing-section
 branch: t0221-whenever-missing-section
 depends: []
@@ -61,3 +61,4 @@ Open: none.
 - 2026-12-22 18:12 pm: three review fixes written (shared is_declaration, end columns, CHANGE-MESSAGE cited). blocked: EC2; quick delta look at test time.
 - 2026-12-22 19:28 pm: b8b891a59 verified; delta review CHANGES (stray refuse_q_quotes hunk); sent back.
 - 2026-12-22 19:29 pm: b14965abb verified (refuse_q_quotes identical to main again, new q_quotes test); ready-to-merge.
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 12
 progress: 100
-state: review
+state: merged
 worktree: none
 branch: none
 depends: []
@@ -73,3 +73,4 @@ The LR also says that the size error itself is always decided by the PICTURE dig
 > - Web not needed: the reference folders already hold VC 11.0 en (docs.rocketsoftware.com map OVpiPhSQG8bK1nXYQiBpzg).
 ## Notes for others
 - PM: the runtime defect (modulo cut in number.rs `put` with checked=false; MF-run.toml comp-5="wraps" beyond capacity) needs an implementation task with claims on crates/cobaltite-runtime/src/number.rs, MF-run.toml, interp MF tests, docs/semantic-rules.md and docs/evidence.md (en/zh/ja). This task had no claims, so docs/evidence.md was not edited; the draft is in Result.
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.4
 actual_min: 6
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0223-java-test-protocol
 branch: t0223-java-test-protocol
 depends: [T0133]
@@ -41,3 +41,4 @@ Commit 80aa00c2f on t0223-java-test-protocol (on top of T0133 556c792d9). New cr
 - 2026-12-22 19:22 pm: dispatched to the T0133 author while T0216/T0152 run serially (box up); branch from t0133 tip 556c792d9.
 - 2026-12-22 19:29 pm: 80aa00c2f verified; claims widened to common/compiler.rs (approved, unclaimed elsewhere); review dispatched.
 - 2026-12-22 19:30 pm: review PASS; ready-to-merge (contains T0133 556c792d9 as parent).
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

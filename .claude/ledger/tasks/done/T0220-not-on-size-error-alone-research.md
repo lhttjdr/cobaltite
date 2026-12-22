@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 11
 progress: 100
-state: review
+state: merged
 worktree: none (docs/evidence.md edits in main checkout only if no running task claims it; else record in Result)
 branch: none
 depends: []
@@ -67,3 +67,4 @@ Searched without further result (2026-12-22): VC 11.0 LR statement pages ADD/COM
 - T0211: MF COMP-X/COMP-5 targets: per gor1gbCfj_mv7KpGDb7mTQ a statement with ON SIZE ERROR or NOT ON SIZE ERROR stores only results within the 9s of the PICTURE, so NOT alone keeps the target there; treating NOT alone as "no phrase" (refused/bytes) is wrong for these targets. ISO1985 "keep" should cite NIST NC170A + FCD 1989:2001 D.1 item 17.
 
 - 2026-12-22 17:55 pm: verified Result present; relayed to T0211 (MF COMP-X/COMP-5 keep, ISO1985 citations, evidence.md copy). Closes when T0211 merges.
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

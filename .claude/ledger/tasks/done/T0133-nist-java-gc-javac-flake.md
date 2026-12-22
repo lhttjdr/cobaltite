@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.7
 actual_min: 11
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0133-nist-java-flake
 branch: t0133-nist-java-flake
 depends: []
@@ -64,3 +64,4 @@ Tests (EC2): cargo check --locked --workspace --tests 0 warnings; NIST Java full
 - 2026-12-22 19:03 pm: written (nist.rs +143 -63, verified uncommitted); pre-review dispatched; then blocked on EC2.
 - 2026-12-22 19:07 pm: pre-review fixes written (stray-line test added); blocked on EC2.
 - 2026-12-22 19:22 pm: verified 556c792d9 (clean, trailer); ready-to-merge. Follow-up is T0223.
+- 2026-12-22 20:33 pm: merged in batch 201, main ba4843f4d pushed.

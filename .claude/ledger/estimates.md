@@ -122,6 +122,15 @@ One row per finished or dropped task, appended by the PM.
 | T0177 | grammar | S | 0.8 | 0.57 | 0.71 | 3 | review added MF N/G continuation and blank-line bypass |
 | T0179 | runtime | S | 1 | 0.43 | 0.43 | 3 | given already central; review: COMMAND-LINE-LINKAGE |
 | T0180 | runtime | S | 0.5 | 0.17 | 0.33 | 2 | removal of a refusal plus tests |
+- 2026-12-22 T0211 (M, est 1.2 h, actual 2.38 h, f 1.99): 4 review rounds, NOT-alone research (T0220) mid-task, then batch 201 red on IBM NIST (own run had only samples), fixed after research T0225.
+- 2026-12-22 T0216 (M, est 1.2 h, actual 0.92 h, f 0.76): two pre-reviews (E0502, unhooked COMP stores); merge of T0211 in the test round.
+- 2026-12-22 T0218 (S, est 0.4 h, actual 0.88 h, f 2.2): pre-review 2 fixes, then a core subtoken fix found by tests, then 2 delta-review fixes (column 74, free format).
+- 2026-12-22 T0219 (S, est 0.6 h, actual 0.42 h, f 0.69): one race fix after pre-review.
+- 2026-12-22 T0221 (S, est 0.3 h, actual 0.43 h, f 1.44): pre-review 3 fixes; delta review caught a stray sed hunk.
+- 2026-12-22 T0133 (S, est 0.7 h, actual 0.18 h, f 0.26): cause found by reading; two small review fixes.
+- 2026-12-22 T0223 (S, est 0.4 h, actual 0.1 h, f 0.25): same fix as T0133, by its author.
+- 2026-12-22 T0152 (S, est 0.4 h, actual 0.5 h, f 1.25): pre-review found a real bug (undefined marks) and 3 test gaps.
+- 2026-12-22 T0209 research (est 0.5, actual 0.2, f 0.4); T0220 research (est 0.5, actual 0.18, f 0.37); T0225 research (est 0.3, actual 0.3, f 1.0: third-party search, NIST VPL found).
 
 ## Retrospectives
 
@@ -240,3 +249,5 @@ Batch 199 (8 of 9 tips; T0204 dropped, red: a Java test still expected the old S
 Batch 200 (7 tasks; T0211 pulled after a re-review bug, committed later for the next batch) green on the first full run: 208 binaries, 2572 passed, golden full 510/459, NIST unchanged. Box 0.92 h ≈ $2.0 for 7 tasks + 1 extra. All code was written and pre-reviewed with the box down; pre-reviews caught one compile error (T0211), two wrong executions (T0212 category, T0211 NOT-alone) and one cross-component inconsistency (T0208) before any EC2 minute. Median |factor−1| of the last 10 implementation tasks: 0.27 (199: 0.39); implementation median factor 0.73, research 0.2-0.3. Changes: implementation factor 0.61 → 0.73; research S raw 0.5 h × 0.3; tasks whose brief lists more than ~6 directives are split before dispatch (T0205 had 13); keep the "code while down → pre-review → one box round" flow.
 - 2026-12-22 T0135 (S, est 1.1 h, actual 0.13 h, f 0.12): already done by T0176/T0178; stale backlog item. Retro: before dispatching an old backlog item, grep tasks/done Results for its goal.
 - 2026-12-22 retro (batch 201 red): T0211 changed arithmetic for IBM but its EC2 list had only IBM NIST samples; the full IBM run in the batch found 35 failures. Rule: a task that changes a dialect rule shared by NIST programs runs that dialect's NIST in full (COBALTITE_GOLDEN=full) in its own test round. Also: merge-tester took the box down when red; brief should say "keep the box up if red and a fix is expected within the round".
+
+Batch 201 (8 tasks + 3 research) red on the first full run (IBM NIST, 35 subtests: T0211 set IBM NOT ON SIZE ERROR alone to truncate from the literal LR p.296), green on the second after research T0225 (NISTIR 5510: COBOL/370 certified against CCVS85 4.2, so keep): 181 binaries, 2629 passed, golden full, NIST unchanged (IBM 380 Java / 392 compiled). Box: two rounds, 0.62 h + 0.3 h, about $2.1 with tax. Median |factor-1| of the 8 implementation tasks: 0.59 (200: 0.27), worse: tasks with several review rounds ran 1.4-2.2x, protocol fixes by a warm author ran 0.25x; median factor 1.0. Changes: implementation factor 0.73 -> 0.8; a task that changes a dialect rule exercised by NIST runs that dialect's NIST in full in its own round; merge-tester keeps the box up when red and one small fix is expected; research agents edit a task worktree, never the main checkout (T0225 had to be moved by hand); old backlog items are checked against tasks/done Results before dispatch (T0135 was already done).
