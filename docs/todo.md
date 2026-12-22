@@ -687,9 +687,14 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
         picture and its marks of the grammar for 16 to 18 (`ENUM-ID` PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
         below 18; from 19 `OPERATOR-ID` B-NOT, B-LEFT and
         B-RIGHT and `UNBOUNDED`). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence.md);
-    - empty `PARTIAL_OPEN` (47 families, 2026-12-22: with `INVOKE` and format 3 of `PERFORM` since 2026-12-20, the families of T0102 named in its comment, and six
-      JVM families whose pictures of 2.1 to 2.2 Update 2 draw less than 2.3, docs/evidence.md) with
-      marks of the grammar for 16 to 18 (T0103); then `partial` can drop 2.1 to 2.3;
+    - `partial` can drop 2.1 to 2.3 now that `PARTIAL_OPEN` is empty (T0103, 2026-12-22; compatibility-notes.md, the paragraph of `PARTIAL_OPEN`);
+    - gaps at 16 to 18, `known:` lines without a source (T0103): `POSITION` after `AT` (HRLHLHPDF804IMG,
+      805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of
+      `START` apart from that of the relation condition, and a decision on the `before: accepted` of
+      GUID-DE5C25AD and HRLHLHPDF607IMG, which rest on the pages of 3.0; `USING` of `PERFORM` at 16 and 17
+      (GUID-4FAFD785; the `before: accepted` of GUID-79A3B97F and GUID-0A827FF0 rest on 3.0 too) and `SET CONTENT
+      ... TO (value)` with one identifier or arithmetic expression (GUID-924AD690; taken as an arithmetic
+      expression); `EQUAL`, `EQUALS` and a boolean function in the boolean `COMPUTE` (GUID-DAF10DD2); the reversed order of the `READ` phrases taken at 18 on pictures dated only by the sites of 2.2 Update 2 and 2.3 (HRLHLHPDFB06IMG, B09, B10); the order and the combinations of the modifiers of `METHOD-ID` and `FOR TYPE` (GUID-E8D2C1D1); the screen phrases of `ACCEPT` and `DISPLAY` of the RM chapter without `WITH`, with an alphanumeric `AT` or `COLUMN`, `COLUMN` without `AT`, `PROMPT CHARACTER` with an identifier, `NEXT SENTENCE` after `ON EXCEPTION` (GUID-279929B9, HRLHLHDRMF07IMG);
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
     chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with

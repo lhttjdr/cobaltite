@@ -5,6 +5,7 @@ versions: 2.3 3.0-12.0
 # 12.0: the English image (read-collection-st-managed_guid-129a6e5f-9267-_ieo1742957232, page xdxukL41jTxYcybQg~yZxQ) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: READ COL1 INTO ID1 KEY "LIT1" | MF:16,MF:17 flagged (sourced) | the KEY and VALUE phrases of READ, WRITE, REWRITE and DELETE for LIST and DICTIONARY came with 2.0, level 16 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101; micro_focus_managed_by_the_lists_of_changes); the JVM picture of 2.1 to 2.2 Update 2 draws less
 ---
 READ collection-identifier INTO target-identifier KEY { literal | key-identifier }
   [ INVALID KEY imperative-statement-1 ]

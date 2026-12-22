@@ -17,5 +17,7 @@ known: SET ID18 ID18 TO ID19 | FLAG"COBOL370" flagged | the same
 known: SET ID18 ID18 TO ID19 | FLAG"OS390" flagged | the same
 known: SET ID18 ID18 TO ID19 | FLAG"ENTCOBOL" flagged | the same
 known: SET ID18 ID18 TO ID19 | FLAG"ISO2002" flagged | the same
+known: SET ID18 = ID19 | MF:18 flagged (sourced) | the SET statement of the JVM COBOL reference of 2.3 draws = for TO (GUID-EB68BB01 of ED23, readable page), and the grammar takes = in all formats of SET alike; lrpdfc50 to lrpdfc53 of 2.1 to 3.0 have TO alone
+known: SET ID18 ID18 TO ID19 | MF:16,MF:17,MF:18 flagged (sourced) | the same words as format 1 of SET (index-name-1 or identifier-1 ... TO), which HRLHLHPDFC03 of the English 2.1 draws with the ellipsis; the grammar does not tell the formats apart by the class of the items
 ---
 SET { identifier-18 } ... { TO | "=" } { identifier-19 | literal-3 | arithmetic-expression-3 }

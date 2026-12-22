@@ -426,10 +426,12 @@ def mf =
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) display
       | elseIf
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) else
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) endRegion
+      # [MF] $REGION and $END-REGION from level 19: they came with 2.3 Update 1 (Cumulative Changes 12.0,
+      # p. 75), and the pages of 2.1 to 2.3 have no GUID-9D3EA245; the level follows the pages of 2.3.
+      | %except(MF<19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) endRegion
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) `end
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) if
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) region
+      | %except(MF<19 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) region
       )
     )
 

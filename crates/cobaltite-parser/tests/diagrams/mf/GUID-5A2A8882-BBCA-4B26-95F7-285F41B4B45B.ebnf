@@ -5,6 +5,10 @@ versions: 6.0-12.0
 place: procedure
 template: {}.
 icons: ANS85 | the line of icons before format 2
+known: SET CN1 TO TRUE CN2 CN2 TO TRUE | MF:16,MF:17,MF:18 flagged (sourced) | the same syntax as the group of format 2 repeated after its outer brace, which HRLHLHPDFC09IMG of the English 2.1 (named by HRLHLHPDFC03) draws with the ellipsis and FALSE boxed MF (the spec @3.0); the sentence is not made there only because the spec of 3.0 names the second group condition-name-1
+known: SET CN1 TO TRUE CN2 TO FALSE | MF:16,MF:17,MF:18 flagged (sourced) | the same syntax as the group of format 2 repeated after its outer brace, which HRLHLHPDFC09IMG of the English 2.1 (named by HRLHLHPDFC03) draws with the ellipsis and FALSE boxed MF (the spec @3.0); the sentence is not made there only because the spec of 3.0 names the second group condition-name-1
+known: SET CN1 TO TRUE CN2 TO TRUE CN2 TO FALSE | MF:16,MF:17,MF:18 flagged (sourced) | the same syntax as the group of format 2 repeated after its outer brace, which HRLHLHPDFC09IMG of the English 2.1 (named by HRLHLHPDFC03) draws with the ellipsis and FALSE boxed MF (the spec @3.0); the sentence is not made there only because the spec of 3.0 names the second group condition-name-1
+known: SET CN1 TO TRUE CN2 TO TRUE | MF:16,MF:17,MF:18 flagged (sourced) | the same syntax as the group of format 2 repeated after its outer brace, which HRLHLHPDFC09IMG of the English 2.1 (named by HRLHLHPDFC03) draws with the ellipsis and FALSE boxed MF (the spec @3.0); the sentence is not made there only because the spec of 3.0 names the second group condition-name-1
 ---
 SET { condition-name-1 } ... TO { TRUE | <MF ENT ISO2002: FALSE> }
   <MF JVM NET: [ { { condition-name-2 } ... TO { TRUE | FALSE } } ... ]>

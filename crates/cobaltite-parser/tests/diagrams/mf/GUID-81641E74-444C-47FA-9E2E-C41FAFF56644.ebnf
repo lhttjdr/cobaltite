@@ -5,6 +5,9 @@ versions: 2.3 3.0-12.0
 # 12.0: the English image (deletecollectionstmtmanaged_guid-81641e74-444c_kdl1742957200, page PmQ73yttsi2dazA16HYjpA) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: DELETE COL1 KEY "LIT1" | MF:16,MF:17 flagged (sourced) | the KEY and VALUE phrases of READ, WRITE, REWRITE and DELETE for LIST and DICTIONARY came with 2.0, level 16 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101; micro_focus_managed_by_the_lists_of_changes); the JVM picture of 2.1 to 2.2 Update 2 draws less
+known: DELETE COL1 VALUE "LIT1" | MF:16,MF:17 flagged (sourced) | the KEY and VALUE phrases of READ, WRITE, REWRITE and DELETE for LIST and DICTIONARY came with 2.0, level 16 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101; micro_focus_managed_by_the_lists_of_changes); the JVM picture of 2.1 to 2.2 Update 2 draws less
+known: DELETE COL1 VALUE ID1 | MF:16,MF:17 flagged (sourced) | the KEY and VALUE phrases of READ, WRITE, REWRITE and DELETE for LIST and DICTIONARY came with 2.0, level 16 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101; micro_focus_managed_by_the_lists_of_changes); the JVM picture of 2.1 to 2.2 Update 2 draws less
 ---
 DELETE { collection-identifier KEY { key-literal | key-identifier }
        | list-identifier VALUE { value-literal | value-identifier } }
