@@ -1785,7 +1785,7 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 指令は Micro Focus のマニュアル（Visual COBOL 8.0 の GUID-BC811861）の順序で効きます。後ろのものが前のものを上書きします。
 
 1. `cobol.dir`。現在のフォルダ、次に `COBDIR` の下の `etc` で探します。`NOCOBOLDIR` を与えたときは読みません。
-2. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの。マニュアルはこれらを UNIX のみのものとしていているので、UNIX でだけ読みます。
+2. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの。マニュアルはこれらを UNIX のみのものとしているので、Cobaltite を動かすマシンにかかわらず、規則の `platform` が `"unix"` のときだけ読みます。`platform` がなければ、どちらかがあるとエラーになります。
 3. `cobaltite.toml` の指令とコマンドラインの指令。
 4. ソースの中の `$SET`。
 

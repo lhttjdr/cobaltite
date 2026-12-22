@@ -80,7 +80,17 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 構文は別の選択のままです。規則ファイルの `syntax` は厳格モードの方言を指定し、`cobaltite.toml` の `syntax` は依然としてそれより優先されます。
 
-`platform = "windows"` または `"unix"` は、プログラムをコンパイルし実行した OS を示します。コンパイラが OS ごとに異なるデフォルトを持つ場合、たとえば Micro Focus の `DBCS`（HRCDRHCDIR2I）、`EOF-1A`（GUID-F58A04C3）、ファイル名の区切り文字 `\` または `/`（BKFHFHNAMEU002）、コピーブックの拡張子の `COPYEXT`（HRCDRHCDIR27）に使います。組み込みの規則はこれを設定しません。これがなければ、それに依存するものは拒否されます。
+`platform = "windows"` または `"unix"` は、プログラムをコンパイルし実行した OS を示します。コンパイラが OS ごとに異なるデフォルトを持つ場合に使います。組み込みの規則はこれを設定しません。これがなければ、それに依存するものは拒否されます。Cobaltite は代わりに自分が動いているマシンを使いません。そのマシンがプログラムの対象のプラットフォームとは限らないからです。インタプリタ、コンパイルしたプログラム、Java は同じようにこれに従います。Micro Focus では次を決めます：
+
+- `DBCS`（HRCDRHCDIR2I）と `EOF-1A`（GUID-F58A04C3）のデフォルト
+- ファイル名の区切り文字 `\` または `/`（BKFHFHNAMEU002）と、コピーブックの拡張子の `COPYEXT`（HRCDRHCDIR27）
+- `LINE SEQUENTIAL` ファイルの行末：Windows では x"0D0A"、UNIX では x"0A"（BKFHFHORGSS005）。Windows では x"0A" だけで終わる行も読めます。UNIX で x"0D0A" で終わる行を読むと、前に NUL のない制御文字があることになり、不明としてプログラムを終了します。`platform` がなければ、このようなファイルは読みも書きもしません：行の最初の `READ` または `WRITE` でプログラムが終了し、メッセージが設定のしかたを示します。
+- `$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションが効くかどうか：UNIX でだけ効きます（GUID-BC811861）。
+
+`platform` を設定していない場合、目に見える変更が 2 つあります：
+
+- `LINE SEQUENTIAL` ファイルを読み書きする Micro Focus のプログラムは、そこで終了します。以前は、行末が Cobaltite を動かすマシンのものになっていました。
+- `$COBDIR/etc/cobopt` があるか `COBOPT` が設定されていると（空でも）、Micro Focus のソースはすべて読む前に拒否されます。メッセージは見つかったファイルまたは変数と、`platform` の設定を示します。以前は、UNIX のホストでは読まれ、Windows では無視されていました。
 
 ### 規則の出所
 
@@ -437,16 +447,16 @@ byte-order = "big-endian"
 
 - `COMP-5` と `POINTER` は "native format" と "32-bit quantities in native byte format" です（COBOL for UNIX User Guide、3.2 の HP MPE/iX 5.0 再版、`user-guide-23.htm`。HRLHLHCLANU943、HRLHLHCLANU944）。このファイルで、記憶域でもファイルのレコードでも上位バイトが先になります。アドレスは `MF` の既定の 4 バイトのままです。
 - `COMP`、`BINARY`、`COMP-X` はどの規則でも上位バイトが先です（"In COBOL, the highest order byte is always first"、Sun 版 COBOL 3.2 の `changes.1`）。
-- `platform = "unix"` は UNIX のコピーブック拡張子と名前を、大文字小文字を区別して与えます。
+- `platform = "unix"` は UNIX のコピーブック拡張子と名前を、大文字小文字を区別して与えます。さらに `LINE SEQUENTIAL` ファイルの行末を x"0A" にし（BKFHFHORGSS005）、`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションを読みます（GUID-BC811861）。Cobaltite を動かすマシンにかかわらずそうなります。
 - このファイルがあれば、`run.byte-order` は仮定にすぎない規則として報告されなくなります。
 - `DISPLAY` は `COMP-5` を既定の規則のときと同じに表示します。このときバイトは `COMP-X` と同じですが、`COMP-X` の `DISPLAY` は引き続き拒否されます（`run.display-numbers`）。
 - テスト：`crates/cobaltite-interp/tests/micro_focus_solaris.rs`。コンパイルしたプログラムは `apps/cobaltite-cli/tests/inline` の `mf-solaris` で `cobaltite run` と照合します。
+- `platform` による行末と `COBOPT` のテスト：`crates/cobaltite-interp/tests/micro_focus.rs` と `crates/cobaltite-java/tests/micro_focus.rs` の `line_ends_by_the_platform_bkfhfhorgss005` と `lines_without_platform_refused_bkfhfhorgss005`、`apps/cobaltite-cli/tests/compile/line-ends-{windows,unix,unset}-mf.cbl`、`crates/cobaltite-rules/src/directives.rs` の `cobopt_and_cobopt_of_the_system`、`crates/cobaltite-project/tests/platform_cache.rs`。
 
 このファイルでは扱わないもの：
 
 - 3.2 のレベル（`syntax`）とその NCHAR 拡張は別の作業です。[dialect-versions.md](dialect-versions.md#cobol-32-と-32j) を参照してください。
 - ソースの文字コード EUC-JP か Shift_JIS は `--encoding`（または `cobaltite.toml` の `[source]` の `encoding`）で与えます。3.2J がどちらを使ったかは、そのマシンの `/cobver` の PTI 行でわかります。
-- 2 つのことは `platform` ではなく Cobaltite を動かすマシンに従います：Windows では `LINE SEQUENTIAL` ファイルの行末が CR LF になり、`COBOPT` は UNIX でだけ読まれます。T0242 でこれらが `platform` に従うようになるまでは、Solaris のファイルとオプションを得るには Linux で動かしてください。
 
 ### GnuCOBOL の画面
 

@@ -1,0 +1,5 @@
+# Micro Focus on Windows: lines end with x"0D0A" (BKFHFHORGSS005).
+format = 1
+name = 'line-ends-windows-mf'
+extends = ['MF']
+platform = 'windows'

@@ -10,3 +10,10 @@ reference/SHA256SUMS -text
 # Read by bash (and runmqsc), which stop at a CR: LF in every checkout, also with core.autocrlf.
 *.sh text eol=lf
 tools/mq/*.mqsc text eol=lf
+
+# Read as LINE SEQUENTIAL files of Micro Focus with `platform = "unix"`, where a CR before the LF is not a
+# line end (BKFHFHORGSS005): LF in every checkout, also with core.autocrlf.
+tools/ai-loop/sample/data/*.dat text eol=lf
+apps/cobaltite-cli/tests/compile/charset-ebcdic-mf.in text eol=lf
+apps/cobaltite-cli/tests/compile/command-line-read-mf.in text eol=lf
+apps/cobaltite-cli/tests/compile/devices-mf.in text eol=lf

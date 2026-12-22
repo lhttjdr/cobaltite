@@ -75,7 +75,8 @@ fn characters() {
 /// which "new" made (clchar14).
 #[test]
 fn filename() {
-    check("oo-filename", fixture("oo-filename-mf"));
+    // With its rules: UNIX, as it writes a line sequential file (BKFHFHORGSS005).
+    check_fixture("oo-filename", "oo-filename-mf");
 }
 
 /// The last pages of CharacterArray and Filename which no test named, as in the interpreter

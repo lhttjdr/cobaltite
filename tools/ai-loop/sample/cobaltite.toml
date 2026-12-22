@@ -7,6 +7,8 @@ sources = ["src"]
 format = "fixed"
 dialect = "mf"
 sql = "oracle"
+# The platform, which the ends of the lines of LINE SEQUENTIAL files depend on (platform.toml).
+rules = ["platform.toml"]
 
 [copybooks]
 paths = ["copy"]

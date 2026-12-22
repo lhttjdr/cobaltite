@@ -102,8 +102,9 @@ fn place_of_a_statement_without_end_exec() {
 
 /// SOURCEFORMAT in the directives of Micro Focus from outside the source sets the format it is read
 /// in (HRCDRHCDIR63: the directive can be given anywhere), in their order (GUID-BC811861 of Visual
-/// COBOL 8.0): `cobol.dir`, then `-C` of `$COBDIR/etc/cobopt` on UNIX, then the command line or a
-/// `cobaltite.toml`, then `$SET`. DIALECT"ENTCOBOL" sets FIXED (HRCDRHCDIR63).
+/// COBOL 8.0): `cobol.dir`, then `-C` of `$COBDIR/etc/cobopt` on UNIX (the platform of the rules here,
+/// whichever machine runs the test), then the command line or a `cobaltite.toml`, then `$SET`.
+/// DIALECT"ENTCOBOL" sets FIXED (HRCDRHCDIR63).
 #[test]
 fn source_format_from_outside_the_source() {
     let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
@@ -122,7 +123,7 @@ fn source_format_from_outside_the_source() {
         file(current.join("cobol.dir"), cobol_dir);
         file(cobdir.join("etc").join("cobopt"), cobopt);
         let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
-        let directives = Directives::gather(&current, Some(&cobdir), &lines).unwrap();
+        let directives = Directives::gather(&current, Some(&cobdir), Some(cobaltite_grammars::dialects::Platform::Unix), &lines).unwrap();
         let dialect = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { dialect, ..ParserConfig::default() };
         let r = CobolParser::with_grammars(config, grammars.clone()).unwrap().parse_text(None, &format!("{set}{text}"));
@@ -151,11 +152,9 @@ fn source_format_from_outside_the_source() {
     assert!(!is_cut(None, None, &[variable], "      $SET DIALECT\"ANS85\" SOURCEFORMAT\"VARIABLE\"\n"));
     assert!(!is_cut(None, None, &[], "      $SET DIALECT\"ANS85\" SOURCEFORMAT(VARIABLE)\n"));
     assert!(!is_cut(None, None, &[variable], "      $SET DIALECT\"ACU\"\n"));
-    if cfg!(unix) {
-        assert!(!is_cut(None, Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &[], ""));
-        // cobopt comes after cobol.dir, and before the command line.
-        assert!(!is_cut(Some("SOURCEFORMAT\"FIXED\"\n"), Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &[], ""));
-        assert!(is_cut(None, Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &["SOURCEFORMAT\"FIXED\""], ""));
-    }
+    assert!(!is_cut(None, Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &[], ""));
+    // cobopt comes after cobol.dir, and before the command line.
+    assert!(!is_cut(Some("SOURCEFORMAT\"FIXED\"\n"), Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &[], ""));
+    assert!(is_cut(None, Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &["SOURCEFORMAT\"FIXED\""], ""));
     let _ = std::fs::remove_dir_all(&folder);
 }

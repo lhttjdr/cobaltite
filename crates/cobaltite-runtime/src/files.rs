@@ -105,6 +105,9 @@ const HAS_CONTROL: Status = *b"09";
 const LONGER_LINE: Status = *b"!L";
 const LONE_CONTROL: Status = *b"!C";
 const SHORTER_LINE: Status = *b"!S";
+/// Nor is this: a line of Micro Focus read or written where the rules do not tell the platform, which its end
+/// depends on (BKFHFHORGSS005).
+const NO_PLATFORM: Status = *b"!P";
 /// Not a status either: OPEN of a file whose name is only spaces, where the statuses are not
 /// those of GnuCOBOL. cobc 3.2 gives 31 then, for any file and mode.
 const NO_NAME: Status = *b"!N";
@@ -121,6 +124,12 @@ pub fn not_known(status: Status) -> Option<&'static str> {
         LONGER_LINE => Some("as it is not known what Micro Focus does with a line which is longer than the record"),
         LONE_CONTROL => Some("as it is not known what Micro Focus does with a control character without a NUL before it"),
         SHORTER_LINE => Some("as it is not known what Micro Focus does with REWRITE of a line by one which is shorter on disk"),
+        // The end is Platform::HOW_TO_SET of cobaltite-rules, which a test checks.
+        NO_PLATFORM => Some(
+            "as Micro Focus ends lines with x\"0D0A\" on Windows and with x\"0A\" on UNIX (BKFHFHORGSS005), and the rules do \
+             not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by \
+             `rules = [...]` in cobaltite.toml",
+        ),
         NO_NAME => Some("as its name is only spaces, and it is not known what the compiler does then"),
         _ => None,
     }
@@ -276,6 +285,11 @@ pub struct FileRules {
     /// LINE SEQUENTIAL files are as Micro Focus has them, see
     /// `cobaltite_rules::RunRules::lines_of_micro_focus`.
     pub lines_of_micro_focus: bool,
+    /// For LINE SEQUENTIAL files of Micro Focus: whether the platform of the rules is Windows, where lines end
+    /// with x"0D0A", or UNIX, where they end with x"0A" (BKFHFHORGSS005). `None`: the rules do not tell it, and
+    /// such lines are neither read nor written: the program ends, as not known.
+    #[serde(default)]
+    pub windows: Option<bool>,
 }
 
 /// A file of a program.
@@ -568,7 +582,8 @@ impl SequentialFile {
             Stream::Directory => return FAILED,
             Stream::Lines(r) | Stream::Reader(r) if self.rules.lines_of_micro_focus && self.organization == Organization::Lines => {
                 let Ok(start) = r.stream_position() else { return FAILED };
-                return match line_of_micro_focus(r, record, length) {
+                let Some(windows) = self.rules.windows else { return NO_PLATFORM };
+                return match line_of_micro_focus(r, record, length, windows) {
                     Ok(None) => {
                         open.at_end = true;
                         AT_END
@@ -712,7 +727,8 @@ impl SequentialFile {
             }
             Organization::Lines if self.rules.has_gnucobol_statuses && record.iter().any(|b| *b < b' ') => NOT_TEXT,
             Organization::Lines if self.rules.lines_of_micro_focus => {
-                let line = [&on_disk(record)[..], LINE_END].concat();
+                let Some(windows) = self.rules.windows else { return NO_PLATFORM };
+                let line = [&on_disk(record)[..], line_end(windows)].concat();
                 status(w.write_all(&line))
             }
             Organization::Lines => {
@@ -932,8 +948,12 @@ fn rewrite_line(r: &mut BufReader<Handle>, read: Option<usize>, record: &[u8]) -
     status(replaced())
 }
 
-/// How Micro Focus ends lines (BKFHFHORGSS005).
-const LINE_END: &[u8] = if cfg!(windows) { b"\r\n" } else { b"\n" };
+/// How Micro Focus ends lines: with x"0D0A" on Windows, with x"0A" on UNIX (BKFHFHORGSS005), by the platform of the
+/// rules, not by the machine which runs the program. Where the rules do not tell it, lines are not read or written
+/// ([`NO_PLATFORM`]).
+fn line_end(windows: bool) -> &'static [u8] {
+    if windows { b"\r\n" } else { b"\n" }
+}
 
 /// How Micro Focus writes a line with its run-time switches N on and T off: without the spaces
 /// at its end, and with a NUL before each control character.
@@ -954,7 +974,7 @@ fn on_disk(record: &[u8]) -> Vec<u8> {
 /// a multiple of 8. Spaces fill the rest of the record. Gives the length of the line on disk,
 /// without its end; or what is not known, which is a line longer than the record, and any other
 /// control character without a NUL.
-fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize) -> io::Result<Option<Result<usize, Status>>> {
+fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize, windows: bool) -> io::Result<Option<Result<usize, Status>>> {
     let (mut n, mut on_disk) = (0, 0);
     let mut put = |b: u8, n: &mut usize| match record.get_mut(*n) {
         Some(at) => {
@@ -968,7 +988,7 @@ fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mu
     loop {
         let done = match b {
             b'\n' => break,
-            b'\r' if cfg!(windows) && r.fill_buf()?.first() == Some(&b'\n') => Ok(()),
+            b'\r' if windows && r.fill_buf()?.first() == Some(&b'\n') => Ok(()),
             0 => match next_byte(r)? {
                 Some(c) if c < b' ' => {
                     on_disk += 2;
@@ -1259,11 +1279,69 @@ mod tests {
         }
     }
 
-    /// Lines as Micro Focus has them, with its run-time switches N on and T off.
+    /// Lines as Micro Focus has them, with its run-time switches N on and T off, on Windows and on UNIX,
+    /// whichever machine runs the test: lines end with x"0D0A" on Windows and with x"0A" on UNIX
+    /// (BKFHFHORGSS005), by the platform of the rules.
     #[test]
     fn lines_of_micro_focus() {
-        let mf = FileRules { lines_of_micro_focus: true, ..FileRules::default() };
-        let end = std::str::from_utf8(LINE_END).unwrap();
+        lines_of_micro_focus_on(true);
+        lines_of_micro_focus_on(false);
+    }
+
+    /// A line which ends with x"0D0A" is a line on Windows; on UNIX the x"0D" is a control character
+    /// without a NUL before it, which is not known (BKFHFHORGSS005, HRRTRHRTSW0N).
+    #[test]
+    fn line_ends_by_the_platform() {
+        let rules = |windows| FileRules { lines_of_micro_focus: true, windows, ..FileRules::default() };
+        with_file("mf-crlf", |path| {
+            std::fs::write(path, b"AB\r\nC\n").unwrap();
+            let mut record = [0; 4];
+            let mut windows = SequentialFile::new(Organization::Lines, 4, rules(Some(true)));
+            assert_eq!(windows.open(path, OpenMode::Input), OK);
+            assert_eq!(windows.read(&mut record), (OK, 2));
+            assert_eq!(&record, b"AB  ");
+            assert_eq!(windows.read(&mut record), (OK, 1));
+            assert_eq!(windows.close(), OK);
+            let mut unix = SequentialFile::new(Organization::Lines, 4, rules(Some(false)));
+            assert_eq!(unix.open(path, OpenMode::Input), OK);
+            assert_eq!(unix.read(&mut record).0, LONE_CONTROL);
+            assert_eq!(unix.close(), OK);
+        });
+        assert_eq!((line_end(true), line_end(false)), (&b"\r\n"[..], &b"\n"[..]));
+    }
+
+    /// Where the rules do not tell the platform, a line of Micro Focus is neither read nor written, whichever
+    /// machine runs the program: its end depends on the platform (BKFHFHORGSS005), and the program ends with a
+    /// text which tells how to set it.
+    #[test]
+    fn lines_without_platform_are_refused() {
+        let unknown = FileRules { lines_of_micro_focus: true, windows: None, ..FileRules::default() };
+        with_file("mf-no-platform", |path| {
+            let mut f = SequentialFile::new(Organization::Lines, 4, unknown);
+            assert_eq!(f.open(path, OpenMode::Output), OK);
+            assert_eq!(f.write(b"AB  ", None), NO_PLATFORM);
+            assert_eq!(f.close(), OK);
+            std::fs::write(path, b"AB\n").unwrap();
+            let mut f = SequentialFile::new(Organization::Lines, 4, unknown);
+            assert_eq!(f.open(path, OpenMode::Input), OK);
+            assert_eq!(f.read(&mut [0; 4]).0, NO_PLATFORM);
+            assert_eq!(f.close(), OK);
+        });
+        let why = not_known(NO_PLATFORM).unwrap();
+        assert!(why.contains("BKFHFHORGSS005") && why.ends_with(cobaltite_rules::Platform::HOW_TO_SET), "{why}");
+        // Lines of other compilers do not depend on it.
+        with_file("as-bytes-no-platform", |path| {
+            let mut f = SequentialFile::new(Organization::Lines, 4, FileRules::default());
+            assert_eq!(f.open(path, OpenMode::Output), OK);
+            assert_eq!(f.write(b"AB  ", None), OK);
+            assert_eq!(f.close(), OK);
+            assert_eq!(std::fs::read(path).unwrap(), b"AB\n");
+        });
+    }
+
+    fn lines_of_micro_focus_on(windows: bool) {
+        let mf = FileRules { lines_of_micro_focus: true, windows: Some(windows), ..FileRules::default() };
+        let end = if windows { "\r\n" } else { "\n" };
         with_file("mf-lines", |path| {
             let mut f = SequentialFile::new(Organization::Lines, 6, mf);
             assert_eq!(f.open(path, OpenMode::Output), OK);

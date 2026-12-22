@@ -1910,7 +1910,7 @@ fn directives_from_outside() {
     std::fs::write(folder.join("old.dir"), "& the words of level 18\nMF\"18\"\n").unwrap();
     let with = |outside: &[&str], set: &str, data: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = Directives::gather(&folder, None, &lines).unwrap();
+        let directives = Directives::gather(&folder, None, None, &lines).unwrap();
         let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
         let source = format!("{set}{}", program(data, "STOP RUN."));
@@ -1938,7 +1938,7 @@ fn exec_statements_which_are_ignored() {
     }
     let execs = |outside: &[&str], source: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = Directives::gather(&std::env::temp_dir(), None, &lines).unwrap();
+        let directives = Directives::gather(&std::env::temp_dir(), None, None, &lines).unwrap();
         let dialect = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
         let r = CobolParser::new(config).unwrap().parse_string(source);

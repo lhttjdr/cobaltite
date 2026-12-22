@@ -112,9 +112,29 @@ Syntax remains a separate choice. `syntax` in a rule file names the dialect for 
 mode, and `syntax` in `cobaltite.toml` still overrides it.
 
 `platform = "windows"` or `"unix"` tells the operating system the programs were compiled and
-executed on, where a compiler has other defaults for each, as Micro Focus has for `DBCS` (HRCDRHCDIR2I),
-`EOF-1A` (GUID-F58A04C3), the separator of file names, `\` or `/` (BKFHFHNAMEU002), and `COPYEXT` (HRCDRHCDIR27),
-the extensions of copybooks. No built-in rules set it: without it, what depends on it is refused.
+executed on, where a compiler has other defaults for each. No built-in rules set it: without it, what
+depends on it is refused. Cobaltite does not take the machine it runs on instead, which need not be
+the one the programs were made for. The interpreter, compiled programs and Java follow it alike. For
+Micro Focus it decides:
+
+- the defaults of `DBCS` (HRCDRHCDIR2I) and `EOF-1A` (GUID-F58A04C3);
+- the separator of file names, `\` or `/` (BKFHFHNAMEU002), and `COPYEXT` (HRCDRHCDIR27), the
+  extensions of copybooks;
+- how lines of `LINE SEQUENTIAL` files end: x"0D0A" on Windows, x"0A" on UNIX (BKFHFHORGSS005). On
+  Windows a line that ends with x"0A" alone is read too; on UNIX a line read with x"0D0A" has a control
+  character without a NUL before it, which ends the program as not known. Without `platform`, such a
+  file is neither read nor written: the program ends at the first `READ` or `WRITE` of a line, with a
+  message that tells how to set it;
+- whether the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` count: on UNIX alone
+  (GUID-BC811861).
+
+Two changes are visible where `platform` is not set:
+
+- Micro Focus programs that read or write `LINE SEQUENTIAL` files end there. Before, the lines ended as
+  on the machine that ran Cobaltite.
+- With `$COBDIR/etc/cobopt` present or `COBOPT` set, even empty, every Micro Focus source is refused
+  before it is read, with a message that names the file or the variable and the `platform` setting.
+  Before, they were read on UNIX hosts and ignored on Windows.
 
 ### Where a rule comes from
 
@@ -654,10 +674,17 @@ Give it with `--rules mf-solaris.toml`, or `rules = ["mf-solaris.toml"]` under `
   files. Addresses stay 4 bytes, the default of `MF`.
 - `COMP`, `BINARY` and `COMP-X` have the highest byte first under any rules ("In COBOL, the highest
   order byte is always first", `changes.1` of COBOL 3.2 for Sun).
-- `platform = "unix"` gives the copybook extensions and names of UNIX, with their case.
+- `platform = "unix"` gives the copybook extensions and names of UNIX, with their case; lines of
+  `LINE SEQUENTIAL` files that end with x"0A" (BKFHFHORGSS005); and the options `-C` of
+  `$COBDIR/etc/cobopt` and `COBOPT` (GUID-BC811861). This holds on any machine that runs Cobaltite.
 - With the file, `run.byte-order` is no longer reported as only assumed.
 - `DISPLAY` shows `COMP-5` as with the default rules, though its bytes are then those of `COMP-X`, whose `DISPLAY` stays refused (`run.display-numbers`).
 - Tests: `crates/cobaltite-interp/tests/micro_focus_solaris.rs`; compiled programs are checked against `cobaltite run` with `mf-solaris` in `apps/cobaltite-cli/tests/inline`.
+- Tests of the line ends and of `COBOPT` by `platform`: `line_ends_by_the_platform_bkfhfhorgss005` and
+  `lines_without_platform_refused_bkfhfhorgss005` in `crates/cobaltite-interp/tests/micro_focus.rs` and
+  `crates/cobaltite-java/tests/micro_focus.rs`; `apps/cobaltite-cli/tests/compile/line-ends-{windows,unix,unset}-mf.cbl`;
+  `cobopt_and_cobopt_of_the_system` in `crates/cobaltite-rules/src/directives.rs`; and
+  `crates/cobaltite-project/tests/platform_cache.rs`.
 
 Not covered by the file:
 
@@ -665,9 +692,6 @@ Not covered by the file:
   [dialect-versions.md](dialect-versions.md#cobol-32-and-32j).
 - The code set of the source, EUC-JP or Shift_JIS, is given with `--encoding` (or `encoding` under
   `[source]` of `cobaltite.toml`); which one 3.2J used is the PTI line of `/cobver` on the machine.
-- Two things follow the machine Cobaltite runs on, not `platform`: `LINE SEQUENTIAL` files end their
-  lines with CR LF on Windows, and `COBOPT` is read only on UNIX. Run on Linux to get the files and
-  options of Solaris, until T0242 makes them follow `platform`.
 
 ### The screen of GnuCOBOL
 

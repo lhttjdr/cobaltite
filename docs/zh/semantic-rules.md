@@ -80,7 +80,17 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 语法仍是单独的选择。规则文件中的 `syntax` 指定严格模式所用的方言，而 `cobaltite.toml` 中的 `syntax` 仍会覆盖它。
 
-`platform = "windows"` 或 `"unix"` 说明编译和运行程序的操作系统，用于编译器对不同系统有不同默认值的地方，例如 Micro Focus 的 `DBCS`（HRCDRHCDIR2I）、`EOF-1A`（GUID-F58A04C3）、文件名的分隔符 `\` 或 `/`（BKFHFHNAMEU002）和副本的扩展名 `COPYEXT`（HRCDRHCDIR27）。内置规则都不设置它；没有它时，依赖它的内容会被拒绝。
+`platform = "windows"` 或 `"unix"` 说明编译和运行程序的操作系统，用于编译器对不同系统有不同默认值的地方。内置规则都不设置它；没有它时，依赖它的内容会被拒绝。Cobaltite 不会改用它所运行的机器，那台机器不一定是程序所针对的平台。解释器、编译后的程序和 Java 都同样按它执行。对 Micro Focus，它决定：
+
+- `DBCS`（HRCDRHCDIR2I）和 `EOF-1A`（GUID-F58A04C3）的默认值；
+- 文件名的分隔符 `\` 或 `/`（BKFHFHNAMEU002），以及副本的扩展名 `COPYEXT`（HRCDRHCDIR27）；
+- `LINE SEQUENTIAL` 文件的行尾：Windows 上是 x"0D0A"，UNIX 上是 x"0A"（BKFHFHORGSS005）。在 Windows 上，只以 x"0A" 结尾的行也能读取；在 UNIX 上读到以 x"0D0A" 结尾的行时，其中有一个前面没有 NUL 的控制字符，程序作为未知而结束。没有 `platform` 时，这类文件既不读也不写：程序在第一次 `READ` 或 `WRITE` 一行时结束，消息会说明如何设置它；
+- `$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项是否有效：只在 UNIX 上（GUID-BC811861）。
+
+没有设置 `platform` 时，有两处可见的变化：
+
+- 读写 `LINE SEQUENTIAL` 文件的 Micro Focus 程序会在那里结束。以前，行尾和运行 Cobaltite 的机器相同。
+- 存在 `$COBDIR/etc/cobopt` 或设置了 `COBOPT`（即使为空）时，每个 Micro Focus 源代码在读取之前就被拒绝，消息会指出找到的文件或变量以及 `platform` 设置。以前，它们在 UNIX 主机上被读取，在 Windows 上被忽略。
 
 ### 规则从何而来
 
@@ -437,16 +447,16 @@ byte-order = "big-endian"
 
 - `COMP-5` 和 `POINTER` 是 "native format" 和 "32-bit quantities in native byte format"（COBOL for UNIX User Guide，3.2 的 HP MPE/iX 5.0 重印版，`user-guide-23.htm`；HRLHLHCLANU943、HRLHLHCLANU944）。有了这个文件，它们在存储中和文件记录中都是高位字节在前。地址仍为 `MF` 默认的 4 字节。
 - `COMP`、`BINARY` 和 `COMP-X` 在任何规则下都是高位字节在前（"In COBOL, the highest order byte is always first"，Sun 版 COBOL 3.2 的 `changes.1`）。
-- `platform = "unix"` 给出 UNIX 的副本扩展名和名字，区分大小写。
+- `platform = "unix"` 给出 UNIX 的副本扩展名和名字，区分大小写；`LINE SEQUENTIAL` 文件的行以 x"0A" 结束（BKFHFHORGSS005）；并读取 `$COBDIR/etc/cobopt` 和 `COBOPT` 的 `-C` 选项（GUID-BC811861）。无论 Cobaltite 在哪台机器上运行都是如此。
 - 有了这个文件，`run.byte-order` 不再被报告为仅是假定。
 - `DISPLAY` 显示 `COMP-5` 与默认规则下相同，尽管这时它的字节与 `COMP-X` 相同；`COMP-X` 的 `DISPLAY` 仍被拒绝（`run.display-numbers`）。
 - 测试：`crates/cobaltite-interp/tests/micro_focus_solaris.rs`；编译后的程序用 `apps/cobaltite-cli/tests/inline` 中的 `mf-solaris` 与 `cobaltite run` 对照。
+- 按 `platform` 决定的行尾和 `COBOPT` 的测试：`crates/cobaltite-interp/tests/micro_focus.rs` 和 `crates/cobaltite-java/tests/micro_focus.rs` 中的 `line_ends_by_the_platform_bkfhfhorgss005` 与 `lines_without_platform_refused_bkfhfhorgss005`；`apps/cobaltite-cli/tests/compile/line-ends-{windows,unix,unset}-mf.cbl`；`crates/cobaltite-rules/src/directives.rs` 中的 `cobopt_and_cobopt_of_the_system`；以及 `crates/cobaltite-project/tests/platform_cache.rs`。
 
 这个文件不涵盖的：
 
 - 3.2 的级别（`syntax`）及其 NCHAR 扩展是另外的工作，见 [dialect-versions.md](dialect-versions.md#cobol-32-和-32j)。
 - 源代码的字符集 EUC-JP 或 Shift_JIS 用 `--encoding`（或 `cobaltite.toml` 的 `[source]` 中的 `encoding`）给出；3.2J 用的是哪一个，看机器上 `/cobver` 的 PTI 行。
-- 有两件事取决于运行 Cobaltite 的机器，而不是 `platform`：在 Windows 上 `LINE SEQUENTIAL` 文件的行以 CR LF 结束，`COBOPT` 只在 UNIX 上读取。在 T0242 让它们随 `platform` 而定之前，要得到 Solaris 的文件和选项，请在 Linux 上运行。
 
 ### GnuCOBOL 的屏幕
 

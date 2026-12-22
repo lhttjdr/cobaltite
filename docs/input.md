@@ -2627,7 +2627,8 @@ COBOL 8.0), and what comes later overrides what comes before it:
 1. `cobol.dir`, in the current folder and then in `etc` below `COBDIR`, unless `NOCOBOLDIR`
    is given.
 2. The options `-C` in `$COBDIR/etc/cobopt`, then those in the environment variable `COBOPT`.
-   The manual has these for UNIX only, so they are read on UNIX only.
+   The manual has these for UNIX only, so they are read only where `platform` of the rules is `"unix"`,
+   whichever machine runs Cobaltite; without `platform`, either of them is an error.
 3. The directives of `cobaltite.toml` and those of the command line.
 4. `$SET` in the source.
 

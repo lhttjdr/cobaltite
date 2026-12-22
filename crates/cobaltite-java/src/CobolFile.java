@@ -151,6 +151,8 @@ class CobolFile {
     private boolean isWide;
     /** What {@link #ofMicroFocus} says. */
     private boolean hasMicroFocusLines;
+    /** For those: how lines end, see {@link #ofMicroFocus}. */
+    private byte[] lineEnd;
     /** For those: where the line which was read last starts, and its length on disk without its end; or -1. */
     private long lineAt = -1;
     private int lineOnDisk;
@@ -194,10 +196,14 @@ class CobolFile {
     /**
      * LINE SEQUENTIAL as Micro Focus has it with its default run-time switches: a NUL is written before each control
      * character, and taken away when read; tabs which are read become spaces up to the next column after a multiple of
-     * 8; it can be opened I-O, and REWRITE replaces a line by one which is as long on disk.
+     * 8; it can be opened I-O, and REWRITE replaces a line by one which is as long on disk. Lines end with x"0D0A" on
+     * Windows and with x"0A" on UNIX (BKFHFHORGSS005): {@code windows} tells which platform the rules have. With null,
+     * where they do not tell it, lines are neither read nor written, as {@code FileRules::windows} of
+     * cobaltite-runtime has it.
      */
-    CobolFile ofMicroFocus() {
+    CobolFile ofMicroFocus(Boolean windows) {
         hasMicroFocusLines = true;
+        lineEnd = windows == null ? null : windows ? new byte[] {'\r', '\n'} : new byte[] {'\n'};
         return this;
     }
 
@@ -1116,8 +1122,11 @@ class CobolFile {
         return line.toByteArray();
     }
 
-    /** How Micro Focus ends lines: as the system does. */
-    private static final byte[] LINE_END = System.lineSeparator().getBytes(StandardCharsets.ISO_8859_1);
+    /** Why a line of Micro Focus is not read or written where the platform is not known, as `NO_PLATFORM` of cobaltite-runtime. */
+    private IllegalStateException noPlatform(String what) {
+        return new IllegalStateException("not supported: " + what + " " + name + ", as Micro Focus ends lines with x\"0D0A\" on"
+                + " Windows and with x\"0A\" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: " + HOW_TO_SET);
+    }
 
     /** What it is not known what Micro Focus does with. */
     private IllegalStateException notKnown(String what, String with) {
@@ -1130,6 +1139,9 @@ class CobolFile {
      * record, and another control character without a NUL, are not known.
      */
     private String readMicroFocusLine() throws IOException {
+        if (lineEnd == null) {
+            throw noPlatform("reading");
+        }
         long start = position;
         StringBuilder line = new StringBuilder();
         int onDisk = 0;
@@ -1137,7 +1149,7 @@ class CobolFile {
         if (c < 0) {
             return atEnd();
         }
-        boolean endsWithReturn = LINE_END.length == 2;
+        boolean endsWithReturn = lineEnd.length == 2;
         while (c != '\n') {
             if (c == '\r' && endsWithReturn && peek() == '\n') {
                 // The end of the line comes next.
@@ -1955,8 +1967,11 @@ class CobolFile {
                 return;
             }
             if (kind == Kind.LINES && hasMicroFocusLines) {
+                if (lineEnd == null) {
+                    throw noPlatform("writing");
+                }
                 output.write(onDisk(bytes));
-                output.write(LINE_END);
+                output.write(lineEnd);
                 return;
             }
             if (hasLengths()) {
