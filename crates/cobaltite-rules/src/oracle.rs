@@ -728,6 +728,11 @@ mod tests {
         assert!(lines(&[], Some(1101)).unwrap().ascii_only && lines(&[], None).unwrap().ascii_only);
         assert!(!lines(&[], Some(1002)).unwrap().ascii_only);
         // UTF-8 before 11.1: its bytes, as in Shift_JIS, for an area of a block and for IRECLEN.
+        // `ééé` from column 8 is in bytes 8 to 13, each é in one area: taken, where the widths of Koopa
+        // (columns 8 to 10) were once compared with the bytes and refused it. From column 9 the second é
+        // is in bytes 11 and 12, across the end of area A (GUID-776F3ADD; 10.2, 2-8).
+        assert!(check(old, None, "       ééé EXEC SQL DELETE FROM T", true, false).is_empty());
+        only(check(old, None, "        ééé EXEC SQL DELETE FROM T", true, false), "multibyte", "in columns 11 to 12 counted in bytes of UTF-8, across the end of an area");
         assert!(check(old, None, &literal(60), true, false).is_empty());
         only(check(old, None, &literal(64), true, false), "multibyte", "in columns 72 to 74 counted in bytes of UTF-8, across the end of an area");
         assert!(check(old, None, &literal(64), false, false).is_empty());

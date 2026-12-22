@@ -1335,6 +1335,11 @@ fn pro_cobol_line_rules_in_include_members() {
     program(&format!("{}{:<72}00000020\n", fixed("    EXEC SQL INCLUDE N END-EXEC."), "           DISPLAY 'P'."));
     let (code, _, messages) = run(&short);
     assert!(code != 0 && messages.matches("beyond IRECLEN=72").count() == 1 && messages.contains("N.cob: line 2") && messages.contains("(and 1 more line)"), "{messages}");
+    // The same member included twice is checked both times: two copies of the file (GUID-807D6563).
+    program(&fixed("    EXEC SQL INCLUDE N END-EXEC.\n    EXEC SQL INCLUDE N END-EXEC."));
+    assert_eq!(run(&[]), (0, "M\nM\nC\n".into(), String::new()));
+    let (code, _, messages) = run(&short);
+    assert!(code != 0 && messages.matches("beyond IRECLEN=72").count() == 1 && messages.contains("N.cob: line 2") && messages.contains("(and 1 more line)"), "{messages}");
 
     // The format of FORMAT=ANSI: a member which changes it with $SET of Micro Focus.
     p.write("M.cob", "      * A MEMBER\n      $SET SOURCEFORMAT\"FREE\"\nDISPLAY 'M'.\n      $SET SOURCEFORMAT\"FIXED\"\n");
