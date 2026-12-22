@@ -1289,3 +1289,68 @@ fn end_exec_past_column_72_and_the_format_of_a_project() {
     p.write("cobaltite.toml", "[source]\ndialect = \"mf\"\ndirectives = ['SOURCEFORMAT\"VARIABLE\"']\n");
     read(&["ir", "--project", ".", "cut.cbl"]);
 }
+
+/// The lines of a member of EXEC SQL INCLUDE are lines of Pro*COBOL: "each EXEC SQL INCLUDE statement is
+/// replaced by a copy of the file named in the statement" (Programmer's Guide 26, 2.3.3, GUID-807D6563;
+/// 10.2, 2-15), and FORMAT and IRECLEN "cannot be entered inline", so they hold for the whole input
+/// (GUID-B054DAC4, GUID-251BA944). A refusal names the member. A copybook of COPY is the compiler's,
+/// also in a member: "Copy statements are not parsed by Pro*COBOL" (GUID-0499C071; 10.2, 2-10).
+#[test]
+fn pro_cobol_line_rules_in_include_members() {
+    let p = Place::new("pro-cobol-members");
+    p.write("in.toml", "format = 1\n");
+    let program = |middle: &str| {
+        let head = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.");
+        p.write("p.cob", &format!("{head}{middle}{}", fixed("    DISPLAY 'C'.\n    STOP RUN.")));
+    };
+    let run = |more: &[&str]| p.run(&[&["run", "--preprocess", "-I", ".", "--input", "in.toml", "--sql", "oracle"], more, &["p.cob"]].concat());
+    // A sequence number in columns 73 to 80, which the compiler leaves out, beyond IRECLEN=72.
+    let numbered = format!("{:<72}00000010\n", "           DISPLAY 'M'.");
+    let short = ["--precompiler-option", "IRECLEN=72"];
+    let beyond = "line 2: not supported: text in column 80 of a line of Pro*COBOL, beyond IRECLEN=72";
+    let refused = |more: &[&str], text: &str| {
+        let (code, out, messages) = run(more);
+        assert!(code != 0 && out.is_empty() && messages.contains(text), "{text}: {code} {out} {messages}");
+    };
+
+    // In a member: refused with its name; in a copybook of COPY: taken.
+    p.write("M.cob", &format!("      * A MEMBER\n{numbered}"));
+    program(&fixed("    EXEC SQL INCLUDE M END-EXEC."));
+    assert_eq!(run(&[]), (0, "M\nC\n".into(), String::new()));
+    refused(&short, &format!("M.cob: {beyond}"));
+    p.write("C.cpy", &format!("      * A COPYBOOK\n{numbered}"));
+    program(&fixed("    COPY C."));
+    assert_eq!(run(&short), (0, "M\nC\n".into(), String::new()));
+    // A copybook of COPY in a member is the compiler's as well.
+    p.write("M.cob", "      * A MEMBER\n           COPY C.\n");
+    program(&fixed("    EXEC SQL INCLUDE M END-EXEC."));
+    assert_eq!(run(&short), (0, "M\nC\n".into(), String::new()));
+    // A member of a member is read as well, and named.
+    p.write("M.cob", "      * A MEMBER\n           EXEC SQL INCLUDE N END-EXEC.\n");
+    p.write("N.cob", &format!("      * A MEMBER OF A MEMBER\n{numbered}"));
+    assert_eq!(run(&[]), (0, "M\nC\n".into(), String::new()));
+    refused(&short, &format!("N.cob: {beyond}"));
+    // Lines of the program and of a member which have the same problem are told once, with the number
+    // of the others.
+    program(&format!("{}{:<72}00000020\n", fixed("    EXEC SQL INCLUDE N END-EXEC."), "           DISPLAY 'P'."));
+    let (code, _, messages) = run(&short);
+    assert!(code != 0 && messages.matches("beyond IRECLEN=72").count() == 1 && messages.contains("N.cob: line 2") && messages.contains("(and 1 more line)"), "{messages}");
+
+    // The format of FORMAT=ANSI: a member which changes it with $SET of Micro Focus.
+    p.write("M.cob", "      * A MEMBER\n      $SET SOURCEFORMAT\"FREE\"\nDISPLAY 'M'.\n      $SET SOURCEFORMAT\"FIXED\"\n");
+    program(&fixed("    EXEC SQL INCLUDE M END-EXEC."));
+    refused(&["--dialect", "MF"], "M.cob: line 3: not supported: a line of Pro*COBOL in the format FREE with FORMAT=ANSI");
+    // FORMAT=TERMINAL is refused for the whole input, members and all (GUID-776F3ADD).
+    refused(&["--precompiler-option", "FORMAT=TERMINAL"], "not supported: FORMAT=TERMINAL of Pro*COBOL");
+
+    // A character across the end of an area in a block of EXEC SQL of a member: テ in Shift_JIS, X'8365',
+    // in columns 72 and 73 (Coding Areas, GUID-776F3ADD; 10.2, 2-8).
+    let across = [format!("{:<71}", "           EXEC SQL DELETE FROM T").as_bytes(), b"\x83\x65\n", b"           END-EXEC.\n"].concat();
+    std::fs::write(p.0.join("M.cob"), [&b"      * A MEMBER\n"[..], &across].concat()).unwrap();
+    refused(&["--encoding", "Shift_JIS"], "M.cob: line 2: not supported: a character of more than one byte in a line of EXEC SQL of Pro*COBOL in columns 72 to 73 counted in bytes of Shift_JIS, across the end of an area");
+
+    // A member which is not there.
+    std::fs::remove_file(p.0.join("M.cob")).unwrap();
+    let (code, out, messages) = run(&[]);
+    assert!(code != 0 && out.is_empty() && messages.contains("Missing SQL include file M"), "{code} {out} {messages}");
+}

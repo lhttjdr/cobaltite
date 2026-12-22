@@ -7,7 +7,7 @@
 //! provides.
 
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
@@ -81,7 +81,14 @@ pub struct CompilerDirectives {
     precompiled: Option<Exec>,
     /// See [`CompilerDirectives::with_precompiler_lines`].
     precompiler_lines: Option<PrecompilerLines>,
+    /// See [`CompilerDirectives::with_precompiler_members`].
+    precompiler_members: Option<PrecompilerMembers>,
 }
+
+/// The members which a precompiler copies into its input itself, as Pro*COBOL each one of EXEC SQL
+/// INCLUDE: the stage which expands them adds each one, by the [`Replaced`] which its lines carry,
+/// before its lines are read here (see [`CompilerDirectives::with_precompiler_members`]).
+pub type PrecompilerMembers = Rc<RefCell<Vec<Rc<Replaced>>>>;
 
 /// What a precompiler finds in the lines which it reads, with the first line of each kind of
 /// problem and how many lines have it.
@@ -164,14 +171,26 @@ impl CompilerDirectives {
             cards: true,
             precompiled: None,
             precompiler_lines: None,
+            precompiler_members: None,
         }
     }
 
-    /// Checks each line which the precompiler reads with `check`: those of the source, not those
+    /// Checks each line which the precompiler reads with `check`: those of the source and of the
+    /// members which it copies in itself ([`CompilerDirectives::with_precompiler_members`]), not those
     /// of copybooks, as "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8,
     /// GUID-0499C071; 10.2, 2-10). See [`CompilerDirectives::precompiler_problems`].
     pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> Vec<LineProblem> + 'static) -> CompilerDirectives {
         CompilerDirectives { precompiler_lines: Some(PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new() }), ..self }
+    }
+
+    /// The members which the precompiler copies in itself: their lines are checked as those of the
+    /// source, also in a member of a member. Pro*COBOL: "each EXEC SQL INCLUDE statement is replaced by a
+    /// copy of the file named in the statement" (Programmer's Guide 26, 2.3.3, GUID-807D6563; 10.2, 2-15),
+    /// and FORMAT and IRECLEN, which "cannot be entered inline", hold for the whole input (GUID-B054DAC4,
+    /// GUID-251BA944). A copybook of COPY, also in a member, is the compiler's, and so is a member of
+    /// EXEC SQL INCLUDE in a copybook, which the precompiler does not see.
+    pub fn with_precompiler_members(self, members: PrecompilerMembers) -> CompilerDirectives {
+        CompilerDirectives { precompiler_members: Some(members), ..self }
     }
 
     /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
@@ -195,8 +214,14 @@ impl CompilerDirectives {
     fn check_precompiler_line(&mut self, line: &[Data]) {
         let Some(lines) = &mut self.precompiler_lines else { return };
         let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
-        if first.replaced().is_some() {
-            return;
+        // A line of a copybook, unless it and all which hold it are members which the precompiler copies in.
+        if let Some(replaced) = first.replaced() {
+            let Some(members) = &self.precompiler_members else { return };
+            let members = members.borrow();
+            let member = |r: &Rc<Replaced>| members.iter().any(|m| Rc::ptr_eq(m, r));
+            if !std::iter::successors(Some(replaced), |r| r.context.as_ref()).all(member) {
+                return;
+            }
         }
         let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();
         let text: Vec<char> = tokens.iter().flat_map(|t| t.text().chars().collect::<Vec<_>>()).collect();
