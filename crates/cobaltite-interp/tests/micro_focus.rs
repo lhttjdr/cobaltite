@@ -2642,6 +2642,26 @@ fn literals_continued_to_the_end_of_the_line() {
     assert!(errors.iter().any(|e| e.contains("with ALPHA-LIT-CONT\"CR\" and text after the right margin")), "{errors:?}");
 }
 
+/// ALPHA-LIT-CONT"margin" (GUID-134D0D5E) with tabs padded to their stops by SOURCETABSTOP"8"
+/// (HRCDRHCDIRCE): the spaces go from the column after the last character through 72, counted in the
+/// columns of the stops. Two tabs take columns 1 to 16 and `"[AB` ends in column 32, so 40 spaces
+/// follow; before T0218 the place after it in the line (19) was taken as its column, which gave 54.
+#[test]
+fn literals_continued_after_tabs_hrcdrhcdirce() {
+    let source = |set: &str, line: &str| {
+        format!(
+            "      $SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n\
+             {line}\n      -    \"CD]\"\n           STOP RUN.\n"
+        )
+    };
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let run = |set: &str, line: &str| shown(lowered_with(&source(set, line), config(), None));
+    let padded = format!("[AB{}CD]\n", " ".repeat(40));
+    assert_eq!(run("SOURCETABSTOP\"8\"", "\t\t    DISPLAY \"[AB"), padded);
+    // The same columns written with spaces.
+    assert_eq!(run("SOURCETABSTOP\"8\"", &format!("{}DISPLAY \"[AB", " ".repeat(20))), padded);
+}
+
 /// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers or booleans; they are refused
 /// here with either, so the directive has no effect.
 #[test]
@@ -2868,8 +2888,11 @@ fn tab_stops() {
 /// and 4.0 SP2, all the same): it "converts double-byte space characters in COBOL source files to
 /// single-byte spaces on input", is the default, and "only has an effect when the DBSPACE Compiler
 /// directive is off". Each becomes two, the double-byte space of NODBSPACE, "two ASCII space characters
-/// (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express 2.0). On input: in a literal as anywhere else.
-/// DBSPACE is the default above MF"7", and can be anywhere (HRCDRHCDIR2J).
+/// (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express 2.0): here in Shift_JIS, where it is x"8140". On
+/// input: in a literal as anywhere else. DBSPACE is the default above MF"7", and can be anywhere
+/// (HRCDRHCDIR2J). In a source in UTF-8 U+3000 has three bytes, and no page tells how many single-byte
+/// spaces it becomes: refused where it would be converted (T0218, evidence.md convspace-utf8; the same
+/// text in Enterprise Developer 12.0, flt1742953116941_1 and scz1742953135728_1).
 #[test]
 fn double_byte_spaces_of_the_source() {
     let config = |dialect: &str| ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name(dialect), ..Default::default() };
@@ -2877,17 +2900,24 @@ fn double_byte_spaces_of_the_source() {
         let sets: String = sets.iter().map(|s| format!("      $SET {s}\n")).collect();
         format!("{sets}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n{line}\n           STOP RUN.\n")
     };
+    let in_sjis = |f: &dyn Fn() -> String| {
+        cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+        let out = f();
+        cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+        out
+    };
     let literal = "           DISPLAY \"A\u{3000}B\"";
     let run = |dialect: &str, sets: &[&str]| shown(lowered_with(&source(sets, literal), config(dialect), None));
+    let run_sjis = |dialect: &str, sets: &[&str]| in_sjis(&|| run(dialect, sets));
     // DBSPACE, the default: CONVSPACE does nothing.
     assert_eq!(run("MF", &[]), "A\u{3000}B\n");
     assert_eq!(run("MF", &["DBSPACE"]), "A\u{3000}B\n");
     // NODBSPACE: two single-byte spaces, unless NOCONVSPACE.
-    assert_eq!(run("MF", &["NODBSPACE"]), "A  B\n");
-    assert_eq!(run("MF", &["NODBSPACE CONVSPACE"]), "A  B\n");
+    assert_eq!(run_sjis("MF", &["NODBSPACE"]), "A  B\n");
+    assert_eq!(run_sjis("MF", &["NODBSPACE CONVSPACE"]), "A  B\n");
     assert_eq!(run("MF", &["NODBSPACE NOCONVSPACE"]), "A\u{3000}B\n");
     // Up to MF"7" NODBSPACE is the default; MF"8" and the directives which set DBSPACE turn it on.
-    assert_eq!(run("MF:7", &[]), "A  B\n");
+    assert_eq!(run_sjis("MF:7", &[]), "A  B\n");
     assert_eq!(run("MF:7", &["NOCONVSPACE"]), "A\u{3000}B\n");
     assert_eq!(run("MF:8", &[]), "A\u{3000}B\n");
     assert_eq!(run("MF:7", &["DBSPACE"]), "A\u{3000}B\n");
@@ -2896,14 +2926,83 @@ fn double_byte_spaces_of_the_source() {
     let parser = CobolParser::new(config("MF")).unwrap();
     let outside = "\u{3000}\u{3000}\u{3000}\u{3000}\u{3000}DISPLAY\u{3000}\"A\"";
     let has_wide = |sets: &[&str]| {
+        cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
         let r = parser.parse_string(&source(sets, outside));
+        cobaltite_core::util::set_thread_source_encoding(None).unwrap();
         assert!(r.valid, "{:?}", r.errors);
         r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}'))
     };
     assert!(!has_wide(&["NODBSPACE"]));
     assert!(has_wide(&["NODBSPACE NOCONVSPACE"]));
     assert!(has_wide(&[]));
-    assert_eq!(shown(lowered_with(&source(&["NODBSPACE"], outside), config("MF"), None)), "A\n");
+    assert_eq!(in_sjis(&|| shown(lowered_with(&source(&["NODBSPACE"], outside), config("MF"), None))), "A\n");
+    // In UTF-8 it would be converted: refused where the number of spaces matters, here in a literal, and kept
+    // as it is, once for each line.
+    let why = "in a source in UTF-8 with CONVSPACE and NODBSPACE";
+    let executing = |dialect: &str| ParserConfig { executing: true, ..config(dialect) };
+    let converted: [(&str, &[&str]); 3] = [("MF", &["NODBSPACE"]), ("MF", &["NODBSPACE CONVSPACE"]), ("MF:7", &[])];
+    for (dialect, sets) in converted {
+        let r = CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal));
+        assert!(!r.valid);
+        let errors: Vec<String> = r.errors.iter().map(|e| e.text.clone()).collect();
+        assert_eq!(errors.iter().filter(|e| e.contains(why) && e.contains("HRCDRHCDIR26") && e.contains("HRCDRHCDIR2J")).count(), 1, "{errors:?}");
+    }
+    let r = parser.parse_string(&source(&["NODBSPACE"], outside));
+    assert!(r.valid && r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}')));
+    assert!(r.warnings.iter().any(|w| w.text.contains(why)), "{:?}", r.warnings);
+    // Not refused where nothing is converted.
+    let kept: [(&str, &[&str]); 3] = [("MF", &[]), ("MF", &["NODBSPACE NOCONVSPACE"]), ("MF:8", &[])];
+    for (dialect, sets) in kept {
+        assert!(CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal)).valid);
+    }
+    // Where the rest of the line is comment or not read, the number changes nothing: not refused. Where text
+    // follows it, or it moves the indicator, it is.
+    let refusal = |line: &str| {
+        let r = CobolParser::new(executing("MF")).unwrap().parse_string(&source(&["NODBSPACE CONVSPACE"], line));
+        let errors: Vec<String> = r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect();
+        assert_eq!(r.valid, errors.is_empty(), "{:?}", r.errors);
+        errors.first().map(|e| e.split(", in a source").next().unwrap_or_default().to_string())
+    };
+    let at = |column: i32, place: &str| Some(format!("line 5: not supported: the double-byte space U+3000 in column {column}, {place}"));
+    // A comment line, after a floating comment, only blanks after it, the identification area (column 73
+    // on), and text there beyond the two columns which could move into the program text.
+    assert_eq!(refusal("      *A\u{3000}B COMMENT"), None);
+    assert_eq!(refusal("           DISPLAY \"A\" *> X\u{3000}Y"), None);
+    assert_eq!(refusal("           DISPLAY \"A\"\u{3000}"), None);
+    assert_eq!(refusal("           DISPLAY \"A\"\u{3000} *> X"), None);
+    assert_eq!(refusal(&format!("           DISPLAY \"A\"{}X\u{3000}", " ".repeat(50))), None);
+    assert_eq!(refusal(&format!("           DISPLAY \"A\"\u{3000}{}X", " ".repeat(49))), None);
+    // Program text after it, text in column 73, a literal, the sequence number area.
+    assert_eq!(refusal("           DISPLAY\u{3000}\"A\""), at(19, "before other text of the line"));
+    assert_eq!(refusal(&format!("           DISPLAY \"A\"\u{3000}{}X", " ".repeat(47))), at(23, "before other text of the line"));
+    assert_eq!(refusal("           DISPLAY \"A\u{3000}B\""), at(22, "in a literal"));
+    assert_eq!(refusal("\u{3000}   *A COMMENT"), at(1, "in the sequence number or indicator area"));
+    // A directive too, whose text is parsed before the areas are taken out: in the value of $SET CONSTANT,
+    // under NODBSPACE, the default of MF"7", on the first line. Not after its text.
+    let in_directive = |set: &str| {
+        let r = CobolParser::new(executing("MF:7")).unwrap().parse_string(&source(&[set], "           DISPLAY \"X\""));
+        r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect::<Vec<_>>()
+    };
+    let errors = in_directive("CONSTANT GREETING \"A\u{3000}B\"");
+    assert!(errors.len() == 1 && errors[0].starts_with("line 1: not supported: the double-byte space U+3000 in column 32"), "{errors:?}");
+    assert_eq!(in_directive("CONSTANT GREETING \"AB\"\u{3000}"), Vec::<String>::new());
+    // Text after it which starts in column 74 would move into the program text; in 75 it would not. The
+    // space is in columns 34 to 36.
+    let errors = in_directive(&format!("CONSTANT GREETING \"AB\"\u{3000}{}X", " ".repeat(37)));
+    assert!(errors.len() == 1 && errors[0].starts_with("line 1: not supported: the double-byte space U+3000 in column 34, before other text"), "{errors:?}");
+    assert_eq!(in_directive(&format!("CONSTANT GREETING \"AB\"\u{3000}{}X", " ".repeat(38))), Vec::<String>::new());
+    // Free format has no areas: between two words of a directive it is not refused, in a literal it is.
+    let in_free = |set: &str| {
+        let config = ParserConfig { format: SourceFormat::FREE, executing: true, ..config("MF:7") };
+        let source = format!("$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"X\"\n    STOP RUN.\n");
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect::<Vec<_>>()
+    };
+    assert_eq!(in_free("CONSTANT GREETING\u{3000}\"AB\""), Vec::<String>::new());
+    assert_eq!(in_free("CONSTANT GREETING \"A\u{3000}B\"").len(), 1);
+    // What is not refused runs, with the spaces as they are.
+    let comments = "      *A\u{3000}B\n           DISPLAY \"A\" *> \u{3000}";
+    assert_eq!(shown(lowered_with(&source(&["NODBSPACE"], comments), executing("MF"), None)), "A\n");
 }
 
 /// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in

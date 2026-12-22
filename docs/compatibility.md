@@ -3455,8 +3455,9 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
 - Done as the pages tell, when the source is read:
-  - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere.
+  - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere; in a source in UTF-8 it is refused where the number of spaces matters.
     - Two, as with `NODBSPACE` the double-byte space "was two ASCII space characters (x"2020")" (2J). This keeps the bytes and the columns of the line.
+    - Refused in UTF-8 (since 2026-12-22, T0218): U+3000 has three bytes there, and so three columns, and no page tells how many single-byte spaces it becomes ([evidence.md](evidence.md#convspace-utf8)). It is kept as it is, and a program is not executed where the number matters: in the sequence number or indicator area, in a literal, or before other text of the line (also text in columns 73 and 74, which would move into the program text). A comment line, the text after `*>`, the identification area, or only blanks after it are not refused. `NOCONVSPACE` or `DBSPACE` keep it in any case.
     - With `DBSPACE`, the default above `MF"7"`, it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
     - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2"2"` and `"3"`, `COBOL370` and `MF` above 7 set `DBSPACE` (2I, 2J).
     - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
@@ -3717,6 +3718,9 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
 - The stops are counted in bytes of `--encoding`, as the columns are, so a character of two bytes before a tab takes two of the columns up to its stop ([input.md](input.md#the-encoding-of-the-source), [evidence.md](evidence.md#mf-tab-stops-in-bytes)).
   - The evidence is indirect (◐): the page gives only "the next specified tab position", the tabs are expanded before the areas are told (GUID-66D06BD6), and the columns are bytes (HRCDRHCDIRCH, HRLHLHINTR01U999).
   - Tests: `tab_stops_count_bytes_of_the_encoding` (apps/cobaltite-cli/tests/input.rs), `tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce` (crates/cobaltite-core).
+- The spaces which `ALPHA-LIT-CONT"margin"` adds to a continued literal are counted in the same columns, from the column after the last character of the line through 72.
+  - Before 2026-12-22 (T0218) the place after that character in the line was taken as its column, which gave a line with padded tabs too many spaces.
+  - Tests: `literals_continued_after_tabs_hrcdrhcdirce` (crates/cobaltite-interp/tests/micro_focus.rs), `columns_past_the_end_of_the_line_hrcdrhcdirce` (crates/cobaltite-core).
 - With `NO-SOURCETABSTOP` a tab is not padded: it is one column, and stays x"09" in a literal, which is what the page has it for.
 - A `--tab-length` which differs from the stops of `SOURCETABSTOP` (an explicit 8 too, where `SOURCETABSTOP"4"` is given) and any `--tab-stops` are refused with `--dialect MF` for every command, rather than left without effect.
 - The same holds for a project and for the settings of the desktop application and the language server: where the syntax is that of Micro Focus (`dialect = "mf"`, unless `syntax` or the rules name another), a `tab-length` which is not set in `cobaltite.toml` is that of `SOURCETABSTOP` (1 with `NO-SOURCETABSTOP`), so the columns are shown as they are read; one which is set to another value, also in an override, and any `tab-stops` are refused, as is a tab length or tab stops in the settings which differ from them.

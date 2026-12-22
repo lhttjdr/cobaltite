@@ -2514,8 +2514,9 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `NOCANCELLBR`（1Q）：`COPYLBR` のときだけ効きますが、ここでは `.lbr` ライブラリを読みません。
   - `NODETECT-LOCK`（2N）：ここでは他のプログラムのレコードロックは見えません。
 - ソースを読むときにページどおり行うもの：
-  - デフォルトの `CONVSPACE`（26）は `NODBSPACE` のとき：ソースの 2 バイト空白をそれぞれ 1 バイト空白 2 つにします。リテラルの中でもほかの場所でも同じです。
+  - デフォルトの `CONVSPACE`（26）は `NODBSPACE` のとき：ソースの 2 バイト空白をそれぞれ 1 バイト空白 2 つにします。リテラルの中でもほかの場所でも同じです。UTF-8 のソースでは、空白の個数が効く場所で拒否します。
     - 2 つにするのは、`NODBSPACE` では 2 バイト空白が「two ASCII space characters (x"2020")」だったからです（2J）。これで行のバイト数と桁は変わりません。
+    - UTF-8 では拒否します（2026-12-22 から、T0218）：U+3000 は UTF-8 で 3 バイトあり、したがって 3 桁で、いくつの 1 バイト空白になるかを述べたページはありません（[evidence.md](evidence.md#convspace-utf8)）。そのまま残し、個数が効く場所ではプログラムを実行しません：一連番号領域か標識領域の中、リテラルの中、行のほかのテキストの前（プログラムテキストに入り込む 73、74 桁目のテキストも）です。注釈行、`*>` の後のテキスト、識別領域、後ろが空白だけの場合は拒否しません。`NOCONVSPACE` か `DBSPACE` なら常にそのままです。
     - `DBSPACE`（`MF"7"` より上の既定）では、ページのとおり何もしません（「only has an effect when the DBSPACE Compiler directive is off」）。
     - `$SET DBSPACE` と `NODBSPACE` はその行から効きます。`DBCS"2"`、`SAA`、`VSC2"2"` と `"3"`、`COBOL370`、7 より上の `MF` は `DBSPACE` を設定します（2I、2J）。
     - ページはどのバージョンも同じです：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR26、Object COBOL 4.1、Server Express 2.0、4.0 SP2 の cyadir（テスト `double_byte_spaces_of_the_source`）。
@@ -2776,6 +2777,9 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - タブ位置は桁と同じく `--encoding` のバイトで数えます。そのためタブの前の 2 バイトの文字は、タブ位置までの桁のうち 2 桁を占めます（[input.md](input.md#ソースのエンコーディング)、[evidence.md](evidence.md#mf-tab-stops-in-bytes)）。
   - 根拠は間接的です（◐）：ページにあるのは「指定された次のタブ位置」だけで、タブは領域を決める前に展開され（GUID-66D06BD6）、桁はバイトです（HRCDRHCDIRCH、HRLHLHINTR01U999）。
   - テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+- `ALPHA-LIT-CONT"margin"` が継続するリテラルに足す空白も同じ桁で数えます：行の最後の文字の次の桁から 72 桁目までです。
+  - 2026-12-22（T0218）より前は、その文字の次の行内の位置を桁としていたため、タブを展開した行では空白が多すぎました。
+  - テスト：`literals_continued_after_tabs_hrcdrhcdirce`（crates/cobaltite-interp/tests/micro_focus.rs）、`columns_past_the_end_of_the_line_hrcdrhcdirce`（crates/cobaltite-core）。
 - `NO-SOURCETABSTOP` ではタブを埋めません：タブは 1 桁で、リテラルの中では x"09" のままです。これがそのページの説明する用途です。
 - `--dialect MF` では、`SOURCETABSTOP` のタブ位置と異なる `--tab-length`（`SOURCETABSTOP"4"` があるときの明示的な 8 も含む）と `--tab-stops` は、効果のないまま無視せず、すべてのコマンドで拒否します。
 - プロジェクトと、デスクトップアプリおよび言語サーバーの設定も同じです。構文が Micro Focus のもの（`dialect = "mf"` で、`syntax` や規則が別の構文を指定していない場合）では、`cobaltite.toml` で設定していない `tab-length` は `SOURCETABSTOP` の値（`NO-SOURCETABSTOP` では 1）になるので、桁は読み取りと同じに表示されます。別の値に設定した `tab-length`（override 内も含む）と `tab-stops` は拒否し、設定のタブ幅やタブ位置がそれと異なる場合も拒否します。
