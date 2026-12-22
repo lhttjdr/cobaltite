@@ -14,6 +14,7 @@ declare void @cbl_used(ptr, ptr, i64, i32)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32)
 declare void @cbl_read_marks(ptr)
+declare void @cbl_read_refused(ptr, i32)
 declare void @cbl_carry_take(ptr, ptr, i64, i32)
 declare void @cbl_carry_put(ptr, ptr, i64, i1)
 ";
@@ -57,6 +58,14 @@ impl Gen<'_> {
     }
 
     pub(super) fn after_operation(&mut self, operation: &Operation, tracks: bool) {
+        // A READ which can leave bytes undefined where they are not followed.
+        if let Operation::Read { file, .. } = operation {
+            let p = &self.programs[self.program];
+            if let Some(text) = undefined::refused_short(&p.rules, &p.files[*file]) {
+                let text = self.text(&text);
+                self.line(format!("call void @cbl_read_refused(ptr %ctx, i32 {text})"));
+            }
+        }
         if !tracks {
             return;
         }
@@ -79,8 +88,8 @@ impl Gen<'_> {
         if !tracks {
             return;
         }
-        if let End::Call { .. } = end {
-            self.check_used(&undefined::call_uses(end));
+        if undefined::called(end).is_some() {
+            self.check_used(&undefined::call_uses(&self.programs[self.program], end));
             let program = &self.programs[self.program];
             let places = undefined::call_forgotten(end);
             let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();

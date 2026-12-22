@@ -295,6 +295,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         (0..lowered.len()).map(|i| world.starts(i)).collect()
     };
     lowered.iter_mut().zip(&starts).filter(|(_, s)| !**s).for_each(|(l, _)| ir::undefined::not_first(l));
+    if let Some((_, position, text)) = ir::undefined::refused_call(&lowered) {
+        return Err(vec![Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) }]);
+    }
     let mut world = calls::World::with(&programs, &lowered, options.unit_test)?;
     world.models = models_of;
     let errors = objects::unsupported_in(&world);

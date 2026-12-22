@@ -4540,3 +4540,31 @@ fn micro_focus_collections_send_equal() {
         "not supported: \"add\" of a ValueSet with an object of account, which has an \"equal\" of its own but not a \"hash\": that of Base is the object handle (base.cbl), and so which keys \"findKey\" sends \"equal\" to depends on places which no page tells"
     );
 }
+
+/// INVOKE uses its arguments: "Arguments specified in an INVOKE statement must be passed BY VALUE"
+/// ("BY VALUE phrase", p. 363 of the Language Reference of 6.4), so passing bytes which a shorter
+/// record left undefined ("READ statement notes") is the error, as with CALL. The method changes
+/// none of the caller's storage, so the marks stay after it.
+#[test]
+fn undefined_bytes_passed_by_invoke() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-objects-{}-undefined", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let client = |statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"Client\" RECURSIVE.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\nCLASS Account IS \"Account\".\n\
+             INPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F RECORD VARYING FROM 1 TO 8 DEPENDING ON L.\n01 R.\n 05 R1 PIC X(4).\n 05 RN PIC S9(9) BINARY.\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 A USAGE OBJECT REFERENCE Account.\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT F MOVE 'ABCD' TO R1 MOVE 4 TO L WRITE R CLOSE F OPEN INPUT F READ F\n\
+             INVOKE Account \"createAccount\" USING BY VALUE 1 RETURNING A\n{statements}\n    STOP RUN.\nEND PROGRAM \"Client\".\n",
+            folder.display()
+        )
+    };
+    let undefined = cobaltite_ir::undefined::message("RN", "F");
+    check(&[&client("INVOKE A \"credit\" USING BY VALUE RN\nDISPLAY 'NO'"), &account()], &undefined);
+    check(
+        &[&client("INVOKE A \"print\"\nDISPLAY R1 '|'\nDISPLAY RN"), &account()],
+        &format!("Account 000001 balance        0\nABCD|\n{undefined}"),
+    );
+    std::fs::remove_dir_all(&folder).unwrap();
+}

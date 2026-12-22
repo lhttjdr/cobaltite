@@ -633,6 +633,7 @@ fn program<'a>(
         watched: Vec::new(),
         carries_undefined: false,
         global_storage: Vec::new(),
+        addresses_linkage: false,
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -642,6 +643,7 @@ fn program<'a>(
         .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external || p.files.iter().any(|f| f.global && f.records.contains(&i)) || l.unknown.addressed.contains(&(l.id, i))))
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
+    program.addresses_linkage = (l.unknown.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
     program.carries_undefined = crate::undefined::carries_marks(&program);
     if id > 0 {
         crate::undefined::not_first(&mut program);

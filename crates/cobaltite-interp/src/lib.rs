@@ -206,6 +206,9 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let text = format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", programs[0].name, programs[program].name);
         return Err(Failure::Program { program, position: Position::default(), text });
     }
+    if let Some((program, position, text)) = undefined::refused_call(&programs) {
+        return Err(Failure::Program { program, position, text });
+    }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     let loaded = programs.iter().map(|_| None).collect();
@@ -1075,9 +1078,9 @@ impl<'a> Machine<'a> {
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
-        if let End::Call { .. } = end {
+        if undefined::called(end).is_some() {
             if !self.undefined.is_empty() {
-                self.check_all(&undefined::call_uses(end))?;
+                self.check_all(&undefined::call_uses(&self.programs[self.current.program], end))?;
                 self.forget_called(end);
             }
         } else if !undefined::end_is_followed(end) {

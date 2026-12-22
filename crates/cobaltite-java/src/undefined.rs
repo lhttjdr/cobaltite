@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place};
+use cobaltite_ir::{Condition, FileId, Operand, Operation, Place};
 
 use crate::syntax::{position, Result};
 use crate::texts::quoted;
@@ -40,6 +40,13 @@ impl Translator<'_> {
     pub fn watched_area(&mut self, p: &Place) -> Result<Option<String>> {
         if !undefined::is_watched(self.ir, p) {
             return Ok(None);
+        }
+        // The record area of a file, which a CALL uses (`undefined::call_uses`).
+        let is_record = |f: &cobaltite_ir::File| f.record.area == p.area && f.record.address == p.address && f.record.size == p.size && p.subscripts.is_empty() && p.part.is_none();
+        if let Some(file) = p.item.is_none().then(|| self.ir.files.iter().position(is_record)).flatten() {
+            if let Some((area, _)) = self.record_area(file) {
+                return Ok(Some(area));
+            }
         }
         let Some(item) = p.item else { return self.no(format!("{}, which a shorter record can leave undefined", p.name)) };
         if p.slides.is_some() || (p.cut.is_some() && p.part.is_some()) {
@@ -133,7 +140,7 @@ impl Translator<'_> {
                 set.extend(changed(o));
             }
             if !forgets_all {
-                used.extend(ends.iter().flat_map(|e| undefined::call_uses(e)).map(Cow::Borrowed));
+                used.extend(ends.iter().flat_map(|e| undefined::call_uses(self.ir, e)).map(Cow::Borrowed));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
             for line in self.check_places(&used)? {
@@ -141,7 +148,7 @@ impl Translator<'_> {
             }
             // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
             let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
-            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || matches!(e, End::Call { .. }));
+            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || undefined::called(e).is_some());
             let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
             match forgotten.filter(|_| ends_known) {
                 Some(places) => {

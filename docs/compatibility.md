@@ -1653,6 +1653,22 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
     program", and `BY CONTENT` the program called gets its value ("CALL statement", pp. 320 and 321).
     No program called checks what its `LINKAGE` items have, so it cannot carry the marks.
+  - The program called can reach more, and the whole record is used then: `BY REFERENCE` the rest of
+    the record of an argument, also through its address, as `ADDRESS OF` is never of a record area
+    ("ADDRESS OF", p. 19); and the records of `GLOBAL` files, which a contained program uses as its own.
+    So passing part of such a record `BY REFERENCE`, or calling with undefined bytes in a `GLOBAL`
+    record, is the error too.
+  - A run in which a program takes or sets the address of a `LINKAGE` item and a `CALL` passes an item
+    of such a record `BY REFERENCE` is refused before it starts: the program called could keep the
+    address and read the record in a later call, which is not followed.
+  - Only the record areas of the program's own files are followed. A `READ` which gives a shorter
+    record of an outer program's `GLOBAL` file in a contained program, or of an `EXTERNAL` file, ends
+    the run as not supported; a record as long as the area is read as usual.
+  - `INVOKE` and `EXEC CICS LINK` or `XCTL` with `COMMAREA` are calls too. `INVOKE` passes its
+    arguments `BY VALUE` (p. 363), so they are used and none of their marks is forgotten; the
+    `COMMAREA` is passed as `BY REFERENCE` (LINK, p. 391 of the CICS TS 5.3 Application Programming
+    Reference), so it is used, its marks are forgotten after `LINK`, and it counts for the refusal
+    of kept addresses above.
   - After the `CALL` only the marks of its `BY REFERENCE` arguments and its `RETURNING` item are
     forgotten: the rest of a record which was passed in part stays undefined.
   - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a
