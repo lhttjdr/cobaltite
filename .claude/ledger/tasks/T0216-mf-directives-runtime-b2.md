@@ -7,8 +7,8 @@ size: M
 estimate_h: 1.2
 actual_min: 0
 progress: 0
-state: planned
-worktree: (from main after T0205 merges)
+state: running
+worktree: ../koopa-rs-t0216-mf-directives-runtime-b2
 branch: t0216-mf-directives-runtime-b2
 depends: [T0205]
 claims: [crates/cobaltite-rules/src/options.rs, runtime files named in the evidence]
@@ -27,3 +27,5 @@ Split from T0205 (its Result lists what is left). Implement each directive per i
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 17:45 pm: dispatched (code only, box down).

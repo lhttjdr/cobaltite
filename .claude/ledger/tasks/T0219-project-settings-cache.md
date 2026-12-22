@@ -7,8 +7,8 @@ size: S
 estimate_h: 0.6
 actual_min: 0
 progress: 0
-state: planned
-worktree: (from main after batch 200)
+state: running
+worktree: ../koopa-rs-t0219-project-settings-cache
 branch: t0219-project-settings-cache
 depends: [T0208]
 claims: [crates/cobaltite-project/src/lib.rs (settings_for, syntax_of, rules_of, outside_directives), crates/cobaltite-backend session options]
@@ -27,3 +27,5 @@ Since T0208, the project loads the rules and reads cobol.dir/COBDIR for every fi
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 17:45 pm: dispatched (code only, box down).

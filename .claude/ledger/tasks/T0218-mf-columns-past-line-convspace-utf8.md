@@ -7,8 +7,8 @@ size: S
 estimate_h: 0.4
 actual_min: 0
 progress: 0
-state: planned
-worktree: (from main after T0215 merges)
+state: running
+worktree: ../koopa-rs-t0218-mf-columns-edges
 branch: t0218-mf-columns-edges
 depends: [T0215]
 claims: [crates/cobaltite-core/src/data.rs (Position::column), crates/cobaltite-semantics/src/syntax.rs (~78 spaces_after), CONVSPACE handling]
@@ -30,3 +30,5 @@ Fix at the source, tests with pages, docs en/zh/ja if behaviour is documented. C
 ## Result
 
 ## Notes for others
+
+- 2026-12-22 17:45 pm: dispatched (code only, box down).
