@@ -8,16 +8,22 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 61/63 merged, 1 active, 1 blocked | 100% of 112.19999999999997 h | 42.5 | 0.1 h | see 进度 | 0 without estimate |
-| Medium priority | 4/27 merged, 0 active, 2 blocked | 18% of 23.7 h | 2.4 | 19.5 h | see 进度 | 14 without estimate |
-| Low priority | 0/34 merged, 0 active, 7 blocked | 0% of 0.3 h | 0.0 | 0.3 h | see 进度 | 33 without estimate |
+| High priority | 76/84 merged, 2 active, 4 blocked | 99% of 131.9 h | 50.8 | 1.7 h | see 进度 | 1 without estimate |
+| Medium priority | 18/45 merged, 1 active, 4 blocked | 45% of 41.2 h | 11.4 | 22.8 h | see 进度 | 14 without estimate |
+| Low priority | 2/41 merged, 0 active, 8 blocked | 23% of 5.1 h | 0.5 | 3.9 h | see 进度 | 33 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0209](tasks/T0209-mf-size-error-without-on-size-error.md) | Research - MF result of a size error without ON SIZE ERROR (NOHOSTARITHMETIC default, HOSTARITHMETIC uncovered cases) | manual-researcher | high | review | 100% |  |
+| [T0220](tasks/T0220-not-on-size-error-alone-research.md) | Research - NOT ON SIZE ERROR without ON SIZE ERROR: which rule applies (COBOL 85, MF, IBM, NIST) | manual-researcher | high | review | 100% |  |
 | [T0211](tasks/T0211-mf-size-error-refuse-undefined.md) | MF size error without ON SIZE ERROR - keep the 3 documented cases, refuse the rest at run time | runtime-engineer | high | blocked | 95% | T0209, T0196, T0192 |
+| [T0216](tasks/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | high | blocked | 80% | T0205, T0211 |
+| [T0219](tasks/T0219-project-settings-cache.md) | Cache rules and cobol.dir per project (indexer cost per file), invalidated on change | runtime-engineer | high | blocked | 80% | T0208 |
+| [T0221](tasks/T0221-whenever-missing-section-message.md) | Pro*COBOL WHENEVER DO PERFORM of a missing section - message with pages, no deferral option | procobol-engineer | high | blocked | 80% |  |
+| [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | high | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
+| [T0217](tasks/T0217-mf-directives-b3-late-initial.md) | MF directives B3: RWHARDPAGE, DIRECTIVES-IN-COMMENTS, SPZERO, DBSPACE"MIXED", late no-op Initial directives | runtime-engineer | high | planned | 0% | T0205 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0032](tasks/done/T0032-mf-adis-checks.md) | Micro Focus screen: remaining checks against Adis | runtime-engineer | high | merged | 100% |  |
@@ -53,6 +59,19 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0121](tasks/done/T0121-evidence-t0071-t0072.md) | evidence.md: the \"Searched without result\" records of T0071 and T0072 | docs-writer | high | merged | 100% |  |
 | [T0122](tasks/done/T0122-cobsql-implementation.md) | MF COBSQL (a): rules parsing (own NAME=value splitter) and Settings::apply, 9 option tests | procobol-engineer | high | merged | 100% | T0070, T0123, T0119, T0167, T0169 |
 | [T0123](tasks/done/T0123-procobol-format-ireclen.md) | Pro*COBOL FORMAT and IRECLEN as decided; COMP5 refused | procobol-engineer | high | merged | 100% | T0069 |
+| [T0125](tasks/done/T0125-docs-toc-openers.md) | Docs phase 1a/c/d — docs/README.md table of contents, root README link, uniform openers | docs-writer | high | merged | 100% |  |
+| [T0126](tasks/done/T0126-docs-design-diagrams.md) | Docs phase 1b — four design diagrams as SVG | docs-writer | high | merged | 100% |  |
+| [T0129](tasks/done/T0129-ibm-rest-of-area-wider.md) | IBM rest of the record area after a short READ: wider search (languages, DFSMS, internet) | manual-researcher | high | merged | 100% |  |
+| [T0130](tasks/done/T0130-mq-licence-open-points.md) | IBM MQ developer licence: open points, wider search | manual-researcher | high | merged | 100% |  |
+| [T0131](tasks/done/T0131-openesql-open-points.md) | OpenESQL open points: WITH NO PROMPT, INIT vs DB, DIALECT NONE prefixes | manual-researcher | high | merged | 100% |  |
+| [T0132](tasks/done/T0132-koopa-nc215a-sample-fetch.md) | Koopa grammar test sample All.NC215A.sample out of the repo, read from the NIST suite at test time | grammar-engineer | high | merged | 100% |  |
+| [T0137](tasks/done/T0137-mq-call-pages.md) | IBM MQ manual pages of the MQI calls and MQOD — fetch, store, record parameters and directions | manual-researcher | high | merged | 100% |  |
+| [T0139](tasks/done/T0139-procobol-multibyte-columns.md) | Pro*COBOL: how columns, IRECLEN and ORECLEN count multibyte characters | manual-researcher | high | merged | 100% |  |
+| [T0145](tasks/done/T0145-graph-reaches-cubic.md) | Graph: REACHES grows with the cube of program size (30k lines: 509 s, 12.3 GB for two programs) | runtime-engineer | high | merged | 100% | T0113 |
+| [T0146](tasks/done/T0146-grammars-built-twice.md) | check/lint --project build the grammars twice (cmd_semantic and each thread's Session::default) | grammar-engineer | high | merged | 100% | T0113, T0123 |
+| [T0148](tasks/done/T0148-lsp-edit-latency.md) | LSP: latency per edit (parse reuse, semantic model, diagnostics, completion) at 3k/10k/30k lines | runtime-engineer | high | merged | 100% | T0158 |
+| [T0154](tasks/done/T0154-euc-halfwidth-kana-columns.md) | EUC half-width katakana in fixed-format source: columns in bytes or characters (Micro Focus, Pro*COBOL) | manual-researcher | high | merged | 100% |  |
+| [T0156](tasks/done/T0156-reaches-output-format.md) | Proposal to shrink the REACHES output of the graph (design only) | runtime-engineer | high | merged | 100% | T0145 |
 | [T0157](tasks/done/T0157-euc-kana-count-bytes.md) | EUC half-width katakana counts bytes (drop the T0123 refusal; check the MF fixed-format reader) | procobol-engineer | high | merged | 100% | T0123, T0154 |
 | [T0158](tasks/done/T0158-lsp-program-of.md) | LSP: index::program_of walks parents instead of searching the tree (quadratic) | runtime-engineer | high | merged | 100% | T0148 |
 | [T0162](tasks/done/T0162-cobsql-prescan.md) | MF COBSQL (b): pre-scan that sets sql=oracle in the CLI and Project::settings_for | procobol-engineer | high | merged | 100% | T0122 |
@@ -83,10 +102,15 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0188](tasks/done/T0188-undefined-cics-sql-send-check.md) | Undefined bytes - check data sent by EXEC CICS / DLI / EXEC SQL before forgetting | runtime-engineer | high | merged | 100% | T0183, T0184 |
 | [T0205](tasks/done/T0205-mf-directives-runtime-refusals.md) | MF directives batch 2 - refuse at run time instead of up front | runtime-engineer | high | merged | 100% | T0204 |
 | [T0208](tasks/done/T0208-mf-sourcetabstop-everywhere.md) | MF SOURCETABSTOP everywhere - column split with n, project/GUI/LSP tab settings not silently ignored | grammar-engineer | high | merged | 100% | T0197 |
+| [T0214](tasks/done/T0214-procobol-options-followups.md) | Pro*COBOL options follow-ups of T0202 (PLAN_RUN test, PREFETCH occurrences, COBSQL range, abbreviations) | procobol-engineer | high | merged | 100% | T0202 |
+| [T0215](tasks/done/T0215-mf-tab-after-multibyte-columns.md) | MF tab stops counted in bytes after multibyte characters (with_tab_stops) | grammar-engineer | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
+| [T0152](tasks/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | medium | review | 80% | T0143 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
+| [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
+| [T0218](tasks/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | medium | blocked | 75% | T0215 |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
 | [T0013](tasks/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | planned | 0% |  |
 | [T0017](tasks/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | planned | 0% |  |
@@ -105,17 +129,33 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0108](tasks/T0108-manual-pages-hitachi-ids.md) | manual_pages test: also check Hitachi page IDs (PCBL…, TCPI…) and other non-GUID/HR/BK citations | runtime-engineer | medium | planned | 0% | T0066 |
 | [T0117](tasks/T0117-mq-interpreter.md) | MQ step 3: mode \"interpreter\": Cobaltite's own MQI after the IBM MQ manuals, checked against a real queue manager | runtime-engineer | medium | planned | 0% | T0115, T0116 |
 | [T0118](tasks/T0118-hitachi-fujitsu-no-communication.md) | Hitachi and Fujitsu run rules: no ISO communication module (Hitachi CD/SEND/RECEIVE belong to OpenTP1) | runtime-engineer | medium | planned | 0% |  |
+| [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | medium | planned | 0% | T0140, T0149 |
 | [T0159](tasks/T0159-lsp-incremental-model.md) | LSP: rebuild the semantic model only for what changed | runtime-engineer | medium | planned | 0% | T0148 |
 | [T0161](tasks/T0161-lsp-hover-completion.md) | LSP: hover and completion (now -32601) | runtime-engineer | medium | planned | 0% | T0148 |
 | [T0206](tasks/T0206-ibm-gc-esql-options-batch.md) | IBM/CICS/OpenESQL/GnuCOBOL options - over-acceptances and narrower refusals (audit T0200) | runtime-engineer | medium | planned | 0% | T0204 |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
 | [T0110](tasks/done/T0110-ibm-rest-of-area-followups.md) | IBM rest of record area: refusal names the search; RL207A use-check false positive; examine the other NIST stops | runtime-engineer | medium | merged | 100% | T0107 |
+| [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | medium | merged | 100% | T0109 |
+| [T0128](tasks/done/T0128-mf-arithmetic-osvs.md) | MF directive ARITHMETIC"OSVS" — implement from GC26-3857-3 Appendix D, or correct the refusal | runtime-engineer | medium | merged | 100% | T0106 |
+| [T0134](tasks/done/T0134-undefined-marks-follow-move.md) | Undefined-byte marks follow a MOVE; only a later read is an error (all three back ends) | runtime-engineer | medium | merged | 100% | T0110 |
+| [T0138](tasks/done/T0138-mq-call-parameters.md) | IBM MQ calls: parameter lists and directions from the 9.4.x pages, MQOD ObjectName | runtime-engineer | medium | merged | 100% | T0137 |
+| [T0140](tasks/done/T0140-mq-real-queue-manager-tests.md) | IBM MQ: tests against a real queue manager on EC2 (pinned 9.4.5.1-r1 container) | runtime-engineer | medium | merged | 100% | T0130, T0138 |
+| [T0141](tasks/done/T0141-ccsid-1201-1202-byte-order.md) | CCSID 1201 and 1202 byte order (CICS container conversion, 1200 family) | manual-researcher | medium | merged | 100% |  |
+| [T0143](tasks/done/T0143-java-undefined-marks-group-move.md) | Java: undefined marks through WRITE/REWRITE FROM; group MOVE to a numeric item copies bytes | java-engineer | medium | merged | 100% | T0134 |
+| [T0147](tasks/done/T0147-cics-utf16-family.md) | CICS containers: CCSID 1200/1201/1202 conversions | runtime-engineer | medium | merged | 100% | T0061, T0141 |
+| [T0149](tasks/done/T0149-mq-structure-pages.md) | IBM MQ 9.4.x: MQCNO, MQCSP, MQMD, MQPMO, MQGMO, MQSD pages, the 7 unread calls, and MQENC_NATIVE | manual-researcher | medium | merged | 100% | T0137 |
+| [T0155](tasks/done/T0155-undefined-call-release-holes.md) | IBM rest of area: undefined bytes passed by CALL USING, unchecked after CALL, RELEASE FROM (holes since T0110) | runtime-engineer | medium | merged | 100% | T0134 |
 | [T0173](tasks/done/T0173-mf-include-column-followup.md) | MF ++INCLUDE column conflict: fetch VC 12.0 pages; TRUNCINC first-line rule; pin BASIS in fixed format | grammar-engineer | medium | merged | 100% | T0167, T0122 |
 | [T0177](tasks/done/T0177-variable-250-ibm-mb-continuation.md) | Variable format not cut at column 250; IBM 'literal with multibyte characters cannot be continued' not enforced | runtime-engineer | medium | merged | 100% | T0175 |
+| [T0181](tasks/done/T0181-undefined-reads-through-pointer-global.md) | IBM rest of area: unchecked reads of marked bytes through a BY VALUE pointer in a callee and of a GLOBAL FD record in a nested program; RETURNING forget test | runtime-engineer | medium | merged | 100% | T0155 |
+| [T0183](tasks/done/T0183-undefined-global-external-short-read.md) | IBM rest of area: short READ of a parent's GLOBAL file by a nested program, or of an EXTERNAL file, leaves no marks (unchecked later use) | runtime-engineer | medium | merged | 100% | T0181 |
+| [T0184](tasks/done/T0184-undefined-invoke-cics-link-args.md) | IBM rest of area: INVOKE … USING and EXEC CICS LINK COMMAREA arguments are not checked at the call (call_uses handles only End::Call) | runtime-engineer | medium | merged | 100% | T0181 |
+| [T0213](tasks/done/T0213-sendmap-filler-overrefusal.md) | SEND MAP FROM without mapsets checks only the named fields, not FILLER | runtime-engineer | medium | merged | 100% | T0188 |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |
 | [T0116](tasks/done/T0116-mq-real-queue-manager-plan.md) | MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\") | manual-researcher | medium | dropped | 100% | T0130 |
+| [T0135](tasks/done/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | medium | dropped | 100% | T0123, T0163 |
 | [T0003](tasks/T0003-sql-picture-in-window.md) | Desktop app: try the dynamic-SQL picture in the window | ec2-runner | low | blocked | 0% |  |
 | [T0009](tasks/T0009-netcobol-v13.md) | NetCOBOL V13: reserved words and grammar marks | manual-researcher | low | blocked | 0% |  |
 | [T0010](tasks/T0010-iso-2023-words.md) | ISO 2023: reserved words and marks | manual-researcher | low | blocked | 0% |  |
@@ -123,6 +163,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0020](tasks/T0020-gc-32bit-layouts.md) | GnuCOBOL record layouts on 32-bit | runtime-engineer | low | blocked | 0% |  |
 | [T0025](tasks/T0025-gui-run-verification.md) | Desktop application: bundle, macOS, options in the window, screens | ec2-runner | low | blocked | 0% |  |
 | [T0039](tasks/T0039-functions-hitachi-iso.md) | Intrinsic functions of Hitachi COBOL2002 and ISO 2023/1985/2002/2014 | manual-researcher | low | blocked | 0% |  |
+| [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | low | blocked | 70% |  |
 | [T0002](tasks/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | planned | 0% |  |
 | [T0008](tasks/T0008-plsql-lower-priority.md) | PL/SQL interpreter: remaining lower-priority gaps (item 40) | procobol-engineer | low | planned | 58% | T0007 |
 | [T0012](tasks/T0012-gnucobol-unreserved-words.md) | GnuCOBOL: unreserved DISPLAY/ACCEPT words beyond 23 statements | grammar-engineer | low | planned | 0% |  |
@@ -149,51 +190,14 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0055](tasks/T0055-java-call-objects.md) | Java: CALL passes objects, not copied text | java-engineer | low | planned | 0% |  |
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
+| [T0136](tasks/T0136-cics-link-sysid-dpl.md) | CICS LINK SYSID as a DPL server (program runs on a described remote system) | runtime-engineer | low | planned | 0% | T0060 |
+| [T0151](tasks/T0151-mq-native-java-mock.md) | IBM MQ: native same-or-refuse, Java refusal, mock mode with two-way tests | runtime-engineer | low | planned | 0% | T0150 |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0152](tasks/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | 2 | running | 0% | T0143 |
+| [T0222](tasks/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | low | planned | 0% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
+| [T0223](tasks/T0223-java-test-protocol-ids.md) | Java test helpers (cobaltite-java tests/common/mod.rs, tests/sql.rs) - same id-less JVM line protocol as the NIST driver had | java-engineer | low | planned | 0% | T0133 |
+| [T0142](tasks/done/T0142-java-comp1-comp2-sql-host.md) | Java runtime: COMP-1/COMP-2 SQL host variables (method 4 FLOAT included) | java-engineer | low | merged | 100% | T0124 |
+| [T0153](tasks/done/T0153-reference-registration-3.md) | reference/: register files saved after batch 191 (Unicode ch. 3, MQ structure pages, ...) | manual-researcher | low | merged | 100% |  |
 | [T0200](tasks/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
-| [T0220](tasks/T0220-not-on-size-error-alone-research.md) | Research - NOT ON SIZE ERROR without ON SIZE ERROR: which rule applies (COBOL 85, MF, IBM, NIST) | manual-researcher | 1 | review | 100% |  |
-| [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | blocked | 70% |  |
-| [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
-| [T0216](tasks/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | 1 | blocked | 80% | T0205, T0211 |
-| [T0218](tasks/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | 2 | blocked | 75% | T0215 |
-| [T0219](tasks/T0219-project-settings-cache.md) | Cache rules and cobol.dir per project (indexer cost per file), invalidated on change | runtime-engineer | 1 | blocked | 80% | T0208 |
-| [T0221](tasks/T0221-whenever-missing-section-message.md) | Pro*COBOL WHENEVER DO PERFORM of a missing section - message with pages, no deferral option | procobol-engineer | 1 | blocked | 80% |  |
-| [T0127](tasks/T0127-docs-phase2-plan.md) | Docs phase 2 — split big docs, chapter folders, path rewrite (to be split) | pm | 1 | planned | 0% | T0125, T0126, T0069, T0060, T0061, T0106, T0107 |
-| [T0136](tasks/T0136-cics-link-sysid-dpl.md) | CICS LINK SYSID as a DPL server (program runs on a described remote system) | runtime-engineer | 3 | planned | 0% | T0060 |
-| [T0150](tasks/T0150-mq-interpreter-mode.md) | IBM MQ: Rust client (feature mq) and interpreter mode \"ibm-mq\" for CALL 'MQ...' | runtime-engineer | 2 | planned | 0% | T0140, T0149 |
-| [T0151](tasks/T0151-mq-native-java-mock.md) | IBM MQ: native same-or-refuse, Java refusal, mock mode with two-way tests | runtime-engineer | 3 | planned | 0% | T0150 |
-| [T0217](tasks/T0217-mf-directives-b3-late-initial.md) | MF directives B3: RWHARDPAGE, DIRECTIVES-IN-COMMENTS, SPZERO, DBSPACE"MIXED", late no-op Initial directives | runtime-engineer | 1 | planned | 0% | T0205 |
-| [T0222](tasks/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | 3 | planned | 0% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
-| [T0223](tasks/T0223-java-test-protocol-ids.md) | Java test helpers (cobaltite-java tests/common/mod.rs, tests/sql.rs) - same id-less JVM line protocol as the NIST driver had | java-engineer | 3 | planned | 0% | T0133 |
-| [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | 2 | merged | 100% | T0109 |
-| [T0125](tasks/done/T0125-docs-toc-openers.md) | Docs phase 1a/c/d — docs/README.md table of contents, root README link, uniform openers | docs-writer | 1 | merged | 100% |  |
-| [T0126](tasks/done/T0126-docs-design-diagrams.md) | Docs phase 1b — four design diagrams as SVG | docs-writer | 1 | merged | 100% |  |
-| [T0128](tasks/done/T0128-mf-arithmetic-osvs.md) | MF directive ARITHMETIC"OSVS" — implement from GC26-3857-3 Appendix D, or correct the refusal | runtime-engineer | 2 | merged | 100% | T0106 |
-| [T0129](tasks/done/T0129-ibm-rest-of-area-wider.md) | IBM rest of the record area after a short READ: wider search (languages, DFSMS, internet) | manual-researcher | 1 | merged | 100% |  |
-| [T0130](tasks/done/T0130-mq-licence-open-points.md) | IBM MQ developer licence: open points, wider search | manual-researcher | 1 | merged | 100% |  |
-| [T0131](tasks/done/T0131-openesql-open-points.md) | OpenESQL open points: WITH NO PROMPT, INIT vs DB, DIALECT NONE prefixes | manual-researcher | 1 | merged | 100% |  |
-| [T0132](tasks/done/T0132-koopa-nc215a-sample-fetch.md) | Koopa grammar test sample All.NC215A.sample out of the repo, read from the NIST suite at test time | grammar-engineer | 1 | merged | 100% |  |
-| [T0134](tasks/done/T0134-undefined-marks-follow-move.md) | Undefined-byte marks follow a MOVE; only a later read is an error (all three back ends) | runtime-engineer | 2 | merged | 100% | T0110 |
-| [T0137](tasks/done/T0137-mq-call-pages.md) | IBM MQ manual pages of the MQI calls and MQOD — fetch, store, record parameters and directions | manual-researcher | 1 | merged | 100% |  |
-| [T0138](tasks/done/T0138-mq-call-parameters.md) | IBM MQ calls: parameter lists and directions from the 9.4.x pages, MQOD ObjectName | runtime-engineer | 2 | merged | 100% | T0137 |
-| [T0139](tasks/done/T0139-procobol-multibyte-columns.md) | Pro*COBOL: how columns, IRECLEN and ORECLEN count multibyte characters | manual-researcher | 1 | merged | 100% |  |
-| [T0140](tasks/done/T0140-mq-real-queue-manager-tests.md) | IBM MQ: tests against a real queue manager on EC2 (pinned 9.4.5.1-r1 container) | runtime-engineer | 2 | merged | 100% | T0130, T0138 |
-| [T0141](tasks/done/T0141-ccsid-1201-1202-byte-order.md) | CCSID 1201 and 1202 byte order (CICS container conversion, 1200 family) | manual-researcher | 2 | merged | 100% |  |
-| [T0142](tasks/done/T0142-java-comp1-comp2-sql-host.md) | Java runtime: COMP-1/COMP-2 SQL host variables (method 4 FLOAT included) | java-engineer | 3 | merged | 100% | T0124 |
-| [T0143](tasks/done/T0143-java-undefined-marks-group-move.md) | Java: undefined marks through WRITE/REWRITE FROM; group MOVE to a numeric item copies bytes | java-engineer | 2 | merged | 100% | T0134 |
-| [T0145](tasks/done/T0145-graph-reaches-cubic.md) | Graph: REACHES grows with the cube of program size (30k lines: 509 s, 12.3 GB for two programs) | runtime-engineer | 1 | merged | 100% | T0113 |
-| [T0146](tasks/done/T0146-grammars-built-twice.md) | check/lint --project build the grammars twice (cmd_semantic and each thread's Session::default) | grammar-engineer | 1 | merged | 100% | T0113, T0123 |
-| [T0147](tasks/done/T0147-cics-utf16-family.md) | CICS containers: CCSID 1200/1201/1202 conversions | runtime-engineer | 2 | merged | 100% | T0061, T0141 |
-| [T0148](tasks/done/T0148-lsp-edit-latency.md) | LSP: latency per edit (parse reuse, semantic model, diagnostics, completion) at 3k/10k/30k lines | runtime-engineer | 1 | merged | 100% | T0158 |
-| [T0149](tasks/done/T0149-mq-structure-pages.md) | IBM MQ 9.4.x: MQCNO, MQCSP, MQMD, MQPMO, MQGMO, MQSD pages, the 7 unread calls, and MQENC_NATIVE | manual-researcher | 2 | merged | 100% | T0137 |
-| [T0153](tasks/done/T0153-reference-registration-3.md) | reference/: register files saved after batch 191 (Unicode ch. 3, MQ structure pages, ...) | manual-researcher | 3 | merged | 100% |  |
-| [T0154](tasks/done/T0154-euc-halfwidth-kana-columns.md) | EUC half-width katakana in fixed-format source: columns in bytes or characters (Micro Focus, Pro*COBOL) | manual-researcher | 1 | merged | 100% |  |
-| [T0155](tasks/done/T0155-undefined-call-release-holes.md) | IBM rest of area: undefined bytes passed by CALL USING, unchecked after CALL, RELEASE FROM (holes since T0110) | runtime-engineer | 2 | merged | 100% | T0134 |
-| [T0156](tasks/done/T0156-reaches-output-format.md) | Proposal to shrink the REACHES output of the graph (design only) | runtime-engineer | 1 | merged | 100% | T0145 |
-| [T0181](tasks/done/T0181-undefined-reads-through-pointer-global.md) | IBM rest of area: unchecked reads of marked bytes through a BY VALUE pointer in a callee and of a GLOBAL FD record in a nested program; RETURNING forget test | runtime-engineer | 2 | merged | 100% | T0155 |
-| [T0183](tasks/done/T0183-undefined-global-external-short-read.md) | IBM rest of area: short READ of a parent's GLOBAL file by a nested program, or of an EXTERNAL file, leaves no marks (unchecked later use) | runtime-engineer | 2 | merged | 100% | T0181 |
-| [T0184](tasks/done/T0184-undefined-invoke-cics-link-args.md) | IBM rest of area: INVOKE … USING and EXEC CICS LINK COMMAREA arguments are not checked at the call (call_uses handles only End::Call) | runtime-engineer | 2 | merged | 100% | T0181 |
 | [T0189](tasks/done/T0189-feedback-procobol-mbcs-tab-host-whenever.md) | Feedback: Pro*COBOL multibyte/tab in EXEC SQL lines, ambiguous host name, WHENEVER DO PERFORM undefined section | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
 | [T0190](tasks/done/T0190-feedback-mf-dbcs-strictness.md) | Feedback: MF DBCS strictness (PIC N VALUE alnum, MOVE to shorter alnum, comparisons) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
 | [T0191](tasks/done/T0191-feedback-mf-comp5-hex-value.md) | Feedback: VALUE h'8AE9' on PIC 9(4) COMP-5 (MF) | manual-researcher | high (user feedback 2026-12-22) | merged | 100% |  |
@@ -212,10 +216,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0207](tasks/done/T0207-mf-nchar2-research.md) | Research - MF NCHAR"2" (downstream production cobol.dir), which operations need the SBCS->DBCS table, and the table itself | manual-researcher | high (downstream production, 2026-12-22) | merged | 100% |  |
 | [T0210](tasks/done/T0210-mf-nchar2-accept.md) | MF NCHAR"2" accepted; refuse only the operations that need the undocumented SBCS->DBCS table | runtime-engineer | high (downstream production cobol.dir, 2026-12-22) | merged | 65% | T0207 |
 | [T0212](tasks/done/T0212-mf-nchar2-runtime-move.md) | MF NCHAR"2" phase 2 - run-time converting MOVE (spaces, DBCS pairs), remaining NCHAR cases | runtime-engineer | high (downstream production) | merged | 100% | T0210 |
-| [T0213](tasks/done/T0213-sendmap-filler-overrefusal.md) | SEND MAP FROM without mapsets checks only the named fields, not FILLER | runtime-engineer | 2 | merged | 100% | T0188 |
-| [T0214](tasks/done/T0214-procobol-options-followups.md) | Pro*COBOL options follow-ups of T0202 (PLAN_RUN test, PREFETCH occurrences, COBSQL range, abbreviations) | procobol-engineer | 1 | merged | 100% | T0202 |
-| [T0215](tasks/done/T0215-mf-tab-after-multibyte-columns.md) | MF tab stops counted in bytes after multibyte characters (with_tab_stops) | grammar-engineer | 1 | merged | 100% |  |
-| [T0135](tasks/done/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | 2 | dropped | 100% | T0123, T0163 |
 
 ## Round 2026-12-21 22:55
 

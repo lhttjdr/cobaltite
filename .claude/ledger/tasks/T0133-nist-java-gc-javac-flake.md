@@ -56,3 +56,4 @@ Commits: none yet.
 
 - 2026-12-22 18:59 pm: dispatched (user approved). Write with the box down, uncommitted; pre-review, then test in the next box round. 
 - 2026-12-22 19:03 pm: written (nist.rs +143 -63, verified uncommitted); pre-review dispatched; then blocked on EC2.
+- 2026-12-22 19:07 pm: pre-review fixes written (stray-line test added); blocked on EC2.

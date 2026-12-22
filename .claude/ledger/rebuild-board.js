@@ -1,0 +1,15 @@
+const fs=require('fs'),path=require('path');
+const files=[...fs.readdirSync('tasks').filter(f=>/^T\d+.*\.md$/.test(f)).map(f=>'tasks/'+f),...fs.readdirSync('tasks/done').filter(f=>/^T\d+.*\.md$/.test(f)).map(f=>'tasks/done/'+f)];
+const T=files.map(f=>{const s=fs.readFileSync(f,'utf8');const fm=s.slice(4,s.indexOf('\n---\n',4));const g=k=>{const m=fm.match(new RegExp('^'+k+':\\s*(.*)$','m'));return m?m[1].trim().replace(/^"|"$/g,''):''};
+ return {f,id:g('id'),title:g('title'),owner:g('owner'),pr:({'1':'high','2':'medium','3':'low'})[g('priority')]||g('priority'),st:g('state'),prog:g('progress')||'0',dep:g('depends').replace(/[\[\]]/g,''),est:parseFloat(g('estimate_h'))||0,act:parseInt(g('actual_min'))||0}});
+const ord={high:0,medium:1,low:2},sto={running:0,review:1,'ready-to-merge':2,blocked:3,planned:4,merged:5,dropped:6};
+T.sort((a,b)=>(ord[a.pr]??3)-(ord[b.pr]??3)||(sto[a.st.split(' ')[0]]??4)-(sto[b.st.split(' ')[0]]??4)||a.id.localeCompare(b.id));
+const rows=T.map(t=>`| [${t.id}](${t.f.replace('tasks/','tasks/')}) | ${t.title} | ${t.owner} | ${t.pr} | ${t.st} | ${t.prog}% | ${t.dep} |`).join('\n');
+const goal=p=>{const L=T.filter(t=>t.pr===p&&t.st!=='dropped');const m=L.filter(t=>t.st==='merged').length;const run=L.filter(t=>['running','review','ready-to-merge'].includes(t.st)).length;const bl=L.filter(t=>t.st==='blocked').length;
+ const E=L.reduce((s,t)=>s+t.est,0),D=L.reduce((s,t)=>s+(t.st==='merged'?t.est:t.est*(parseInt(t.prog)||0)/100),0),noest=L.filter(t=>!t.est).length,A=L.reduce((s,t)=>s+t.act,0);
+ return `| ${p[0].toUpperCase()+p.slice(1)} priority | ${m}/${L.length} merged, ${run} active, ${bl} blocked | ${E?Math.round(100*D/E)+'% of '+E.toFixed(1)+' h':'—'} | ${(A/60).toFixed(1)} | ${E?(E-D).toFixed(1)+' h':'—'} | see 进度 | ${noest} without estimate |`};
+let b=fs.readFileSync('board.md','utf8');
+const d=process.argv[2];
+b=b.replace(/^# Board \(updated .*\)$/m,'# Board (updated '+d+')');
+b=b.replace(/## Goals\n[\s\S]*?\n## Tasks\n[\s\S]*?\n(?=## )/,`## Goals\n\nGenerated from the task files (estimate_h, progress, actual_min). Ids: T0055–T0099 are created by the other session (根目录Agents文件), T0100 and up by the PM (agreed 2026-12-21 23:50).\n\n| Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |\n| --- | --- | --- | --- | --- | --- | --- |\n${goal('high')}\n${goal('medium')}\n${goal('low')}\n\n## Tasks\n\n| Id | Title | Owner | Priority | State | Progress | Depends |\n| --- | --- | --- | --- | --- | --- | --- |\n${rows}\n\n`);
+fs.writeFileSync('board.md',b);
