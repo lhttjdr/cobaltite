@@ -131,6 +131,45 @@ pub fn define_symbols(levels: &[&[String]]) -> Vec<String> {
     out
 }
 
+/// Where INCLUDE= cites its pages: "Specifies a directory path for EXEC SQL INCLUDE files"
+/// (Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 26, 14.8.24) and "Search Paths" (19c, 2.3.3.2,
+/// GUID-29FE45D4).
+pub const INCLUDE_PAGES: &str = "Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4";
+
+/// The folders which INCLUDE= gives for EXEC SQL INCLUDE, by level as `levels` has them (the lowest
+/// first), each level in its order, also by an abbreviation of INCLUDE ([`full_names`]). The value as
+/// given, as a path may be in either case; an empty one (`include=`) adds none. Every occurrence
+/// counts, unlike other options: "You can specify more than one path on the command line ... INCLUDE=path1
+/// INCLUDE=path2 ... Pro*COBOL searches first in the current directory, then in the directory named by
+/// path1, then in the directory named by path2, and finally in the directory for standard INCLUDE files"
+/// (GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4). Only for EXEC SQL INCLUDE: COPY is the compiler's.
+pub fn include_folders(levels: &[&[String]]) -> Vec<Vec<String>> {
+    full_names(levels)
+        .iter()
+        .map(|level| {
+            level
+                .iter()
+                .filter_map(|o| o.split_once('='))
+                .filter(|(name, _)| name.trim().eq_ignore_ascii_case("INCLUDE"))
+                .map(|(_, value)| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+                .collect()
+        })
+        .collect()
+}
+
+/// Why the value of INCLUDE= cannot be taken: a list in parentheses, `INCLUDE=(path1,path2)`, is the
+/// syntax of Pro*C/C++ (Pro*C/C++ Precompiler Programmer's Guide 9.2, "INCLUDE"), and the pages of
+/// Pro*COBOL show only `INCLUDE=path`, given once for each folder ([`INCLUDE_PAGES`]).
+fn include_value(value: &str) -> Result<(), String> {
+    match value.starts_with('(') && value.ends_with(')') {
+        true => Err(format!(
+            "not supported: the option INCLUDE={value} of Pro*COBOL, as a list in parentheses is the syntax of Pro*C/C++ (its Programmer's Guide 9.2, INCLUDE) and Pro*COBOL shows only INCLUDE=path, once for each folder ({INCLUDE_PAGES}): give INCLUDE= once for each folder"
+        )),
+        false => Ok(()),
+    }
+}
+
 /// The options which only tell how the precompiler works: for the listing, for messages, or
 /// for how fast a program runs.
 pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
@@ -770,7 +809,6 @@ pub fn other_option(name: &str, value: &str) -> Option<Result<(), String>> {
             v => Err(format!("PICN_ENDIAN={v} is neither BIG nor OS (26, 14.8.42)")),
         },
         "INAME" => Err("not supported: the option INAME of Pro*COBOL, the input file (26, 14.8.23; 11.1, 14-19): the source which Pro*COBOL reads is the one given to Cobaltite, so give that file to the command instead".to_string()),
-        "INCLUDE" => Err(format!("not supported: the option INCLUDE={value} of Pro*COBOL, the folders for EXEC SQL INCLUDE (26, 14.8.24; 11.1, 14-19), which Cobaltite does not take yet: give them as folders of copybooks (-I), which are searched in the same place, after the folder of the program and before the standard files")),
         "CONFIG" => Err(format!("not supported: the option CONFIG={value} of Pro*COBOL, as Cobaltite does not read a configuration file of Pro*COBOL; CONFIG \"Can be entered only on the command line\" and \"You cannot nest configuration files\" (26, 14.8.8; 10.2, 14-4): give its options as --precompiler-option, or precompiler-options in a cobaltite.toml")),
         _ => return None,
     })
@@ -917,6 +955,11 @@ impl OracleOptions {
                     if value.is_empty() || value.split_whitespace().count() != 1 {
                         return Err(format!("DEFINE={value} needs one symbol (14-14)"));
                     }
+                    continue;
+                }
+                // INCLUDE gives folders for EXEC SQL INCLUDE, each occurrence one, see [`include_folders`].
+                if name == "INCLUDE" {
+                    include_value(&value)?;
                     continue;
                 }
                 if name != "MODE" && name != "THREADS" && !MICRO.contains(&name.as_str()) && !EXTRA.contains(&name.as_str()) {
@@ -1458,10 +1501,26 @@ mod tests {
         assert_eq!(of(&["MAX_ROW_INSERT=1001"], &[]), Err("MAX_ROW_INSERT=1001 is not a number from 0 to 1000 (26, 14.8.30)".into()));
         assert_eq!(of(&["AUTO_CONNECT=ON"], &[]), Err("AUTO_CONNECT=ON is neither YES nor NO (26, 14.8.3)".into()));
         assert!(of(&["CHARSET_PICX=UTF8"], &[]).unwrap_err().contains("is neither NCHAR_CHARSET nor DB_CHARSET (26, 14.8.4)"));
-        // INAME, INCLUDE and CONFIG, each with what to do instead (26, 14.8.23, 14.8.24, 14.8.8).
+        // INAME and CONFIG, each with what to do instead (26, 14.8.23, 14.8.8).
         assert!(of(&["INAME=prog.pco"], &[]).unwrap_err().contains("(26, 14.8.23; 11.1, 14-19): the source which Pro*COBOL reads is the one given to Cobaltite"));
-        assert!(of(&["INCLUDE=/u/inc"], &[]).unwrap_err().contains("(26, 14.8.24; 11.1, 14-19), which Cobaltite does not take yet: give them as folders of copybooks (-I)"));
         assert!(of(&["CONFIG=my.cfg"], &[]).unwrap_err().contains("\"You cannot nest configuration files\" (26, 14.8.8; 10.2, 14-4)"));
+    }
+
+    /// INCLUDE= is taken at every level, empty too, each occurrence a folder for EXEC SQL INCLUDE
+    /// in its order (Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4); the
+    /// list in parentheses of Pro*C/C++ is refused.
+    #[test]
+    fn include_option_guid_fede115b_29fe45d4() {
+        let config = vec!["include=".to_string(), "INCLUDE=/u/Inc".to_string()];
+        let line = vec!["INC=../copy".to_string(), "MODE=ANSI".to_string(), "INCLUDE=/v".to_string()];
+        assert!(of(&["include="], &[]).is_ok());
+        assert!(of(&["INCLUDE=/u/inc", "INCLUDE=/v"], &["INCLUDE=w"]).is_ok());
+        assert_eq!(include_folders(&[&config, &line]), [vec!["/u/Inc".to_string()], vec!["../copy".to_string(), "/v".to_string()]]);
+        let empty = vec!["include=".to_string()];
+        assert_eq!(include_folders(&[&empty]), [Vec::<String>::new()]);
+        assert!(of(&["INCLUDE=(/u,/v)"], &[]).unwrap_err().contains("a list in parentheses is the syntax of Pro*C/C++"));
+        // Neither a value which counts once nor one which INAME or CONFIG refuse.
+        assert_eq!(other_option("INCLUDE", "/U"), None);
     }
 
     /// OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (26, 14.8.39, 14.8.40,

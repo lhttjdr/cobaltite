@@ -52,6 +52,9 @@ pub struct ParseOptions {
     /// The symbols of conditional compilation which are defined from outside the source: those of
     /// DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 14-14).
     pub defines: Vec<String>,
+    /// The folders of INCLUDE= of Pro*COBOL by level, for EXEC SQL INCLUDE: see
+    /// [`cobaltite_parser::ParserConfig::sql_include_folders`].
+    pub sql_include_folders: Vec<Vec<PathBuf>>,
     /// See [`cobaltite_parser::ParserConfig::target`].
     pub target: CodeTarget,
 }
@@ -323,6 +326,7 @@ impl Parser for PreprocessingParser {
             dialect: opts.dialect,
             executing: opts.executing,
             defines: opts.defines.clone(),
+            sql_include_folders: opts.sql_include_folders.clone(),
             target: opts.target,
             ..Default::default()
         };

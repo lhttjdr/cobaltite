@@ -263,7 +263,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 ¹⁷ 各版本相同：
 
 - 查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行。
-- 指南第 14 章的每个选项各有决定：只影响列表、生成的代码、预编译时检查或速度的选项不起作用；AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL 和 PICN_ENDIAN 只接受默认值；其他取值以及 INAME、INCLUDE、CONFIG 都附理由和页码被拒绝，不是选项的名称和有歧义的缩写也一样，没有歧义的缩写则是它所代表的选项，取 YES 或 NO 的选项也接受 TRUE、FALSE、1 和 0（26，14.3、14.7、14.8；[表](input.md#procobol-的选项)）。
+- 指南第 14 章的每个选项各有决定：只影响列表、生成的代码、预编译时检查或速度的选项不起作用；AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL 和 PICN_ENDIAN 只接受默认值；INCLUDE 给出 `EXEC SQL INCLUDE` 的文件夹（[INCLUDE](input.md#procobol-include-option)）；其他取值以及 INAME、CONFIG 都附理由和页码被拒绝，不是选项的名称和有歧义的缩写也一样，没有歧义的缩写则是它所代表的选项，取 YES 或 NO 的选项也接受 TRUE、FALSE、1 和 0（26，14.3、14.7、14.8；[表](input.md#procobol-的选项)）。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
 - 源程序和 `EXEC SQL INCLUDE` 成员的各行（COPY 的副本文件除外，GUID-0499C071）按 Pro\*COBOL 的 FORMAT 和 IRECLEN 读取：FORMAT=ANSI（默认）时只接受 FIXED 格式，FORMAT=VARIABLE（从 11.1 起）时为 VARIABLE 格式，第 IRECLEN 列之后不能有文本；否则程序不被执行。列和 IRECLEN 按 `--encoding` 的字节计数（依据是间接的，用户于 2026-12-22 决定；EUC 的半角片假名占两列，测试 `pro_cobol_columns_of_euc_and_shift_jis`）；UTF-8 的源程序从 11.1 起只能有 ASCII，注释也一样（GUID-E8EED541）。块中跨过 6/7、7/8 或 72/73 的字符和制表符被拒绝，但注释行第 7 列之后、跨过 11/12（PCB-00403）以及 SQL 注释中跨过 72/73 的除外（GUID-EA15DD4C；[块中的区边界](input.md#procobol-block-area-ends)）。FORMAT=TERMINAL 和 COMP5 被拒绝（[COMP5 与 FORMAT](input.md#comp5-与-format)；测试 `pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members` 和 `input_line_problems_by_counting`）。
 - COPY 副本文件中的 `EXEC SQL` 块被拒绝，成员中的副本文件也一样；SQL 语句使用的、在那里声明的宿主变量也被拒绝，因为 Pro\*COBOL 不读取副本文件；当生成的 `item IN group` 对编译器唯一地指称该条目时，那里的数据项不会使宿主变量名产生歧义，否则拒绝（README bug 634854；HRLHLHCLANU045F001）（GUID-0499C071；8.1.6，2-14；8.0.5，2-12；[input.md](input.md#procobol-exec-sql-in-copy)，测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`、`pro_cobol_host_variables_in_a_copybook_of_copy`）。
@@ -556,7 +556,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 - `DELETE` 可以给它的表一个名称（`DELETE FROM T A WHERE A.C = :X`），即该指南 E.18 "DELETE (Executable Embedded SQL)" 中的 alias。
 - 在 `sql = "oracle"`（`--sql oracle`）下，`SELECT` 和 `FETCH` 的 `INTO` 中没有冒号的名称，若是数据项，就是宿主变量（也可以是用组项限定的 `GROUP.ITEM`，见指南 4.3.2.1 "Group Items as Host Variables"），因为 Pro\*COBOL 接受它：从 Precompilers 1.8 到 26ai 的所有手册中，FIPS 标记器都把它列为 Oracle 的扩展（FIPS 选项）。从 11.1 起，其统一解析器（`COMMON_PARSER=YES`）不接受它，给出该选项（`--precompiler-option COMMON_PARSER=YES`，见 input.md）时会被拒绝；默认值是 `NO`。其他预编译器不接受。
 - Pro\*COBOL 样例中的以下 Oracle SQL 也能理解：`ROLLBACK [WORK] FORCE 'text'`（指南 12.2 的 E.52 "ROLLBACK"、E-60 和 E-61、3.13、3-19）；带会话参数的 `ALTER SESSION SET`（SQL Language Reference 23ai 第 11 章第 106 页）；日期、时间戳和间隔字面量（第 2 章第 66 至 71 页），`TRUE` 和 `FALSE` 以及布尔值单独作条件（第 2 章第 34 至 37 页）；`MODEL` 子句（第 19 章第 41、51 和 52 页），不含单元赋值的 FOR 循环和规则的 ORDER BY；子查询的 `WITH READ ONLY` 和 `WITH CHECK OPTION`（第 15 章第 205 页）；带各选项的 `CREATE SEQUENCE`（第 15 章第 3 页）；表的 `ORGANIZATION HEAP` 或 `INDEX`（第 15 章第 53 页）。测试 `rollback_force_of_pro_cobol`、`alter_session_set_of_oracle`、`datetime_and_boolean_literals_of_oracle`、`sequences_and_organization_of_oracle` 和 `subquery_restriction_and_model_of_oracle`，在 crates/cobaltite-parser/tests/issues.rs。
-- `EXEC SQL INCLUDE` 的拷贝簿按 Pro\*COBOL 手册中 INCLUDE 选项的顺序查找：先在程序的文件夹（代表预编译器的当前目录），再按顺序在拷贝簿文件夹中，最后在内置拷贝簿中（代表其标准文件的目录）；在这些文件夹中先找 `.cob`，即其源文件的默认扩展名，"usually COB"（其指南 12.2 和 23 的 2.3.3.1 "Filename Extensions"），再找任何扩展名。
+- `EXEC SQL INCLUDE` 的拷贝簿按 Pro\*COBOL 手册中 INCLUDE 选项的顺序查找：先在预编译器的当前文件夹，再按顺序在 INCLUDE= 的文件夹中（19c，14.7.24，GUID-FEDE115B；2.3.3.2，GUID-29FE45D4），再按顺序在拷贝簿文件夹中（这是 Cobaltite 的规则，不是 Pro\*COBOL 的），最后在内置拷贝簿中（代表其标准文件的目录）；在这些文件夹中先找 `.cob`，即其源文件的默认扩展名，"usually COB"（其指南 12.2 和 23 的 2.3.3.1 "Filename Extensions"），再找任何扩展名。
 
 解析所需的时间，单位为每行 µs，由 `parse_speed time` 和 `parse_speed time sql` 在测试用的机器上测得：1,000 到 30,000 行的虚构 COBOL 程序为 37 到 44，与之前相同。嵌入的 SQL 更慢，子查询嵌套得越深越慢，因为 `SQL.kg` 中每一层括号都有自己的 `%upto` 和 `%balancing`：
 
@@ -645,7 +645,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | Micro Focus | 主源程序的文件夹，副本中复制的副本也是如此（HHBUCHCOMP0D；Server Express 4.0 SP2 编译器一章的 6.6.1 "检索顺序"）。使用 `COPYSEARCH"RM-EXPANDED"` 时先查当前文件夹，再查副本路径。使用 `COPYSEARCH"RM"`（`DIALECT"RM"` 会设定它）时只查当前文件夹；只有副本路径中才有的副本会被拒绝，因为该页没有说明 `"RM"` 是否查找副本路径（GUID-FBE3DF53） |
 | GnuCOBOL | 编译器的当前文件夹，然后是 `-I`，不是程序的文件夹，与 cobc 3.2 的实际行为相同（见下文 "GnuCOBOL：先查的文件夹"） |
 | 其他方言 | 程序的文件夹，与以前相同 |
-| Pro\*COBOL 的 `EXEC SQL INCLUDE` | 当前文件夹：Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE"（其指南 8.0.5 至 26 的 INCLUDE 选项）。`COPY` 由编译器处理。OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同 |
+| Pro\*COBOL 的 `EXEC SQL INCLUDE` | 当前文件夹：Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE"（其指南 8.0.5 至 26 的 INCLUDE 选项），之后按顺序在 INCLUDE= 的文件夹中，在拷贝簿文件夹之前（[INCLUDE](input.md#procobol-include-option)）。`COPY` 由编译器处理。OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同 |
 
 **使用默认方言 IBM 或使用 GnuCOBOL 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。**
 

@@ -946,9 +946,9 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
   - 从 Precompilers 1.8（第 6 章“Precompiler Options”）、8.0.5 到 26 的每版指南都这样写，所以对所有版本都成立。
   - 命令行、配置、`PREPROCESS(cobsql)` 和 `EXEC ORACLE OPTION` 中都如此；消息中显示 YES 或 NO。
   - 适用于 `{YES | NO}` 的选项（Table 14-2）。还接受名称的 OUTLINE 和 PLAN_BASELINE，以及取数字的选项，保持所给的值。测试 `boolean_values_by_14_3`。
-- 同一选项给出多次时只有最后一个有效，也只检查它的值（26，14.3.1），PREFETCH 和 MEMFORPREFETCH 也一样（测试 `prefetch_checked_at_the_last_one_by_14_3_1`）。
+- 同一选项给出多次时只有最后一个有效，也只检查它的值（26，14.3.1），PREFETCH 和 MEMFORPREFETCH 也一样（测试 `prefetch_checked_at_the_last_one_by_14_3_1`）。DEFINE 和 INCLUDE 例外：每次出现都添加一个符号或一个文件夹（[INCLUDE](#procobol-include-option)）。
 - 比 `pro-cobol` 更晚的版本才有的选项，对该版本拒绝。
-- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 按其所在位置执行；SELECT_ERROR 和 DEFINE 在那里被拒绝，因为内联选项作用于源代码中位于其后的语句（26，14.6；10.2，14-7）。
+- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 按其所在位置执行；SELECT_ERROR、DEFINE 和非空的 INCLUDE 在那里被拒绝，因为内联选项作用于源代码中位于其后的语句（26，14.6；10.2，14-7）。
 - 消息中的 USERID 不显示密码。
 
 | 选项 | 接受 | 拒绝及理由 | 26，14.8 |
@@ -972,12 +972,29 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 | `NLS_LOCAL` | NO | YES，此时 SQLLIB 自己填充和去除空格；内联 | .35 |
 | `PICN_ENDIAN` | BIG | OS，即按机器字节序的 UCS2，而这里 PIC N 是 AL16UTF16；11.1 之前 | .42 |
 | `INAME` | | 总是：源代码就是交给 Cobaltite 的那个 | .23 |
-| `INCLUDE` | | 尚未接受：请把这些文件夹作为副本文件夹（`-I`）给出，它们在同样的位置被查找 | .24 |
+| `INCLUDE` | 任何文件夹，每次出现一个，空值不添加：`EXEC SQL INCLUDE` 的文件夹（[见下](#procobol-include-option)） | 括号中的列表，即 Pro\*C/C++ 的写法；非空的内联 | .24 |
 | `CONFIG` | | 总是：该文件不会被读取；请把其中的选项作为 `precompiler-options` 给出 | .8 |
 
 测试：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）以及 `inline_options_by_table_14_2`（sql/cases.rs，因此 Java 也运行它）。
 
 MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
+
+<a id="procobol-include-option"></a>
+
+#### INCLUDE：EXEC SQL INCLUDE 的文件夹
+
+INCLUDE= 给出 `EXEC SQL INCLUDE` 查找成员的文件夹，在当前文件夹之后、标准文件之前；`COPY` 不在那里查找，因为 COPY 属于编译器（Programmer's Guide 19c，14.7.24，GUID-FEDE115B；2.3.3.2，GUID-29FE45D4；26，14.8.24）。
+
+- 顺序：当前文件夹（项目中是项目的文件夹，否则是 Cobaltite 运行时所在的文件夹），INCLUDE= 的文件夹按给出的顺序，拷贝簿文件夹（`-I`、项目的文件夹），最后是内置的 SQLCA、ORACA 和 SQLDA。"Pro\*COBOL searches first in the current directory, then in the directory named by path1, then in the directory named by path2, and finally in the directory for standard INCLUDE files"（GUID-FEDE115B）。
+- 这一查找中的拷贝簿文件夹是 Cobaltite 的规则，不是 Pro\*COBOL 的，其页面只提到当前目录、INCLUDE 和标准文件：接受 INCLUDE= 之前就查找它们，现在仍然查找（测试 `pro_cobol_include_option_guid_fede115b_29fe45d4`）。
+- 在命令行（`--precompiler-option`）、`cobaltite.toml` 及其 `[[override]]` 的 `precompiler-options`、`PREPROCESS(cobsql)` 的 END-C 与 ENDP 之间都接受；缩写（`INC=`）也可以。每次出现都添加一个文件夹，不同于其他选项只有最后一个有效。
+- 空值（`include=`）不添加文件夹。相对文件夹以当前文件夹为基准，因为 "the syntax for specifying a directory path is system-specific"（GUID-FEDE115B）。
+- 拒绝，各附理由：
+  - INCLUDE= 出现在多个级别（配置和命令行）时，各种解读找到不同文件、或其中一种找不到的成员：文件夹相加、低级别在前；相加、高级别在前；被最高级别的文件夹取代。指南只规定了命令行中文件夹的顺序，14.3.1 说命令行覆盖配置，但没有说 INCLUDE= 是加到配置上还是取代它。三种解读找到同一个文件时接受。
+  - `INCLUDE=(path1,path2)`，Pro\*C/C++ 的列表（其 Programmer's Guide 9.2，INCLUDE），因为 Pro\*COBOL 只写 `INCLUDE=path`。
+  - 非空的 `EXEC ORACLE OPTION (INCLUDE=...)`：Table 14-2 允许内联，作用于其后的 `EXEC SQL INCLUDE`，但成员在读取选项之前就已被复制进来。
+- 关于级别查过的内容：[evidence.md](evidence.md#procobol-include-levels)。
+- 测试：`include_option_guid_fede115b_29fe45d4`（crates/cobaltite-rules/src/oracle.rs）、`pro_cobol_include_option_guid_fede115b_29fe45d4`（apps/cobaltite-cli/tests/input.rs）、`inline_options_by_table_14_2`（sql/cases.rs）。
 
 #### COMP5 与 FORMAT
 

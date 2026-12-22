@@ -2581,3 +2581,14 @@ T0200 审查被拒绝的 IBM、GnuCOBOL 和 OpenESQL 指令时，下列各项没
 - 附录 D 的第十一栏在 HP 的重印本中没有栏名（`language-reference-81.htm` 至 `-83.htm`）。它唯一的值 `ER` 按图例“MFER Word reserved as part of Early Release syntax”理解。
 - `TYPEDEF`（附录 D 中为 `ER`）和 `INVOKED`（`MFER`）按 `changes.1` 的说法处理：在 MF(10) 保留，以及在 MFOO 下保留。发行说明说的是实际发布版本保留的词。
 - 文件名映射（`dd_`、`COBDATA`）：`changes.1` 指向没有找到的 COBOL System Reference，重印本的 User Guide（73 页）没有描述。运行时 `MF:3.2` 按其级别 10 处理，即 Object COBOL 4.1 的做法。
+
+<a id="procobol-include-levels"></a>
+
+## Pro*COBOL：多个级别的 INCLUDE=
+
+没有页面说明命令行上 INCLUDE= 的文件夹是加到配置文件的文件夹上还是取代它们，也没有说相加时按什么顺序查找（T0248，2026-12-23）。因此只有三种解读都找到同一个文件时才接受成员（[input.md](input.md#procobol-include-option)）。
+
+- Programmer's Guide 19c：14.7.24 INCLUDE（GUID-FEDE115B）和 2.3.3.2 Search Paths（GUID-29FE45D4）只规定了 "on the command line" 的多个 INCLUDE= 的顺序；14.3.1 规定选项值的级别（命令行高于用户和系统配置文件）；14.4.3 Configuration Files（每行 "one option, with its associated value or values"）没有提到 INCLUDE。26 相同（14.8.24）。
+- Programmer's Guide 8.0.5 至 26 和 Precompilers 1.8（第 6 章）：INCLUDE 的文字相同；没有关于选项的 "accumulate"、"cumulative" 或 "multiple INCLUDE"。
+- Getting Started for Windows 8.1.6、9.0、9.2、10.1、10.2（2-2 或 2-3）：`pcbcfg.cfg` 中有 `include=ORACLE_BASE\ORACLE_HOME\precomp\public`，使所附的 `.cob` 文件 "without an explicit INCLUDE= option at the command line" 即可被包含。两种解读都符合。
+- Pro\*C/C++ Programmer's Guide 9.2 的 INCLUDE：另一个预编译器，有 `INCLUDE=(path_1,...)` 和 SYS_INCLUDE；不作为 Pro\*COBOL 的证据。

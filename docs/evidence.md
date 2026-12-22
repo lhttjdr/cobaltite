@@ -2600,3 +2600,14 @@ What the pages of 3.2 leave open for the version `MF:3.2` (T0240, 2026-12-23):
 - The eleventh column of Appendix D has no heading in HP's reprint (`language-reference-81.htm` to `-83.htm`). Its only value, `ER`, is read by the key "MFER Word reserved as part of Early Release syntax".
 - `TYPEDEF` (`ER` in Appendix D) and `INVOKED` (`MFER`) are taken as `changes.1` gives them: at MF(10), and with MFOO. The notes say what the shipped release reserves.
 - The mapping of file names (`dd_`, `COBDATA`): `changes.1` refers to the COBOL System Reference, which was not found, and the User Guide of the reprint (73 pages) does not describe it. In the run `MF:3.2` goes by its level, 10, which is the procedure of Object COBOL 4.1.
+
+<a id="procobol-include-levels"></a>
+
+## Pro*COBOL: INCLUDE= at more than one level
+
+No page tells whether the folders of INCLUDE= given on the command line add to those of a configuration file or replace them, nor in which order they are searched if they add (T0248, 2026-12-23). So a member is taken only where all three readings give the same file ([input.md](input.md#procobol-include-option)).
+
+- Programmer's Guide 19c: 14.7.24 INCLUDE (GUID-FEDE115B) and 2.3.3.2 Search Paths (GUID-29FE45D4) order only several INCLUDE= "on the command line"; 14.3.1 orders the levels of the value of an option (command line over user and system configuration files); 14.4.3 Configuration Files ("one option, with its associated value or values" a line) says nothing of INCLUDE. The same in 26 (14.8.24).
+- Programmer's Guides 8.0.5 to 26 and Precompilers 1.8 (chapter 6): the same INCLUDE text; no "accumulate", "cumulative" or "multiple INCLUDE" about options.
+- Getting Started for Windows 8.1.6, 9.0, 9.2, 10.1, 10.2 (2-2 or 2-3): `pcbcfg.cfg` has `include=ORACLE_BASE\ORACLE_HOME\precomp\public`, which lets the provided `.cob` files be included "without an explicit INCLUDE= option at the command line". This fits both readings.
+- Pro\*C/C++ Programmer's Guide 9.2, INCLUDE: another precompiler, with `INCLUDE=(path_1,...)` and SYS_INCLUDE; not taken as evidence for Pro\*COBOL.

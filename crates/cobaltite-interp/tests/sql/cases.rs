@@ -1703,7 +1703,9 @@ fn oracle_options() {
 /// be entered on the command line, inline, or from a configuration file" (Pro*COBOL Developer's Guide 26,
 /// 14.8). Taken, as they do nothing: FIPS (14.8.18), FILE_ID (14.8.17), STMT_CACHE (14.8.55), LITDELIM
 /// (14.8.26), the defaults of DB2_ARRAY (14.8.10), MAX_ROW_INSERT (14.8.30), PICN_ENDIAN (14.8.42) and
-/// OUTLINE (14.8.39), and PLAN_FIXED (14.8.47). Refused: those which "Cannot be entered inline" (14.8.1,
+/// OUTLINE (14.8.39), PLAN_FIXED (14.8.47), and INCLUDE= empty, which adds no folder (19c, 14.7.24,
+/// GUID-FEDE115B). Refused: INCLUDE= with a folder, which holds for the EXEC SQL INCLUDE after it; those
+/// which "Cannot be entered inline" (14.8.1,
 /// 14.8.3, 14.8.4, 14.8.9, 14.8.21, 14.8.23, 14.8.27, 14.8.28, 14.8.35, 14.8.36, 14.8.41, 14.8.58),
 /// CWH_SQL99, a "command-line option" (11.2, E-18), the values which change what a program does, OUTLINE
 /// other than NO, as it needs SQLCHECK=SEMANTICS (14.8.39), SELECT_ERROR and DEFINE, whose scope inline is
@@ -1714,7 +1716,7 @@ fn oracle_options() {
 #[test]
 fn inline_options_by_table_14_2() {
     let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.\n");
-    let taken = ["FIPS=YES", "FILE_ID=7", "STMT_CACHE=20", "LITDELIM=APOST", "DB2_ARRAY=NO", "MAX_ROW_INSERT=0", "PICN_ENDIAN=BIG", "OUTLINE=NO", "PLAN_FIXED=NO", "IMPLICIT_SVPT=NO"];
+    let taken = ["FIPS=YES", "FILE_ID=7", "STMT_CACHE=20", "LITDELIM=APOST", "DB2_ARRAY=NO", "MAX_ROW_INSERT=0", "PICN_ENDIAN=BIG", "OUTLINE=NO", "PLAN_FIXED=NO", "IMPLICIT_SVPT=NO", "INCLUDE="];
     let all: String = taken.iter().map(|o| option(o)).collect();
     let (out, result, _) = outcome_for("", &source(&format!("{all} DISPLAY 'A'.")), true);
     assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
@@ -1761,7 +1763,9 @@ fn inline_options_by_table_14_2() {
     refused(&option("MAX_ROW_INSERT=10"), "EXEC ORACLE OPTION (MAX_ROW_INSERT=10): not supported: the option MAX_ROW_INSERT=10 of Pro*COBOL, as it buffers that many rows");
     refused(&option("PICN_ENDIAN=OS"), "(26, 14.8.42; 11.1, 14-28)");
     refused(&option("FILE_ID=70000"), "EXEC ORACLE OPTION (FILE_ID=70000): FILE_ID=70000 is not a number from 0 to 65535 (26, 14.8.17)");
-    refused(&option("INCLUDE=/U/INC"), "(26, 14.8.24; 11.1, 14-19), which Cobaltite does not take yet");
+    // INCLUDE is allowed inline (Table 14-2) and holds for the EXEC SQL INCLUDE after it, which were
+    // copied in before (19c, 14.7.24, GUID-FEDE115B); empty it adds no folder and is taken above.
+    refused(&option("INCLUDE=/U/INC"), "not supported: EXEC ORACLE OPTION (INCLUDE=/U/INC), as an inline INCLUDE holds for the EXEC SQL INCLUDE statements after it in the source");
     refused(&option("CONFIG=MY.CFG"), "\"Can be entered only on the command line\"");
     refused(&option("OUTLINE=YES"), "not supported: EXEC ORACLE OPTION (OUTLINE=YES), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (Programmer's Guide 26, 14.8.39, 14.8.40, 14.8.52)");
     refused(&option("RUNOUTLINE=MAYBE"), "RUNOUTLINE=MAYBE is neither YES nor NO (26, 14.8.52)");

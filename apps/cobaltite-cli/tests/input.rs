@@ -323,6 +323,83 @@ fn precompiler_options() {
     assert_eq!(project(&["--precompiler-option", "END_OF_FETCH=1403"]), (0, "      1403\n".into(), String::new()));
 }
 
+/// INCLUDE= of Pro*COBOL: "Specifies a directory path for EXEC SQL INCLUDE files", searched "first in the
+/// current directory, then in the directory named by path1, then in the directory named by path2, and
+/// finally in the directory for standard INCLUDE files" (Programmer's Guide 19c, 14.7.24, GUID-FEDE115B;
+/// 2.3.3.2, GUID-29FE45D4). The folders of copybooks (-I) after them are a rule of Cobaltite, not of Pro*COBOL.
+/// An empty value adds none; a relative one is of the current folder; COPY does not look there. From the
+/// command line, a cobaltite.toml and its [[override]]. With INCLUDE= at two levels a member is taken only where
+/// the folders added (either level first) and replaced (14.3.1) give the same file: no page tells which holds.
+#[test]
+fn pro_cobol_include_option_guid_fede115b_29fe45d4() {
+    let p = Place::new("pro-cobol-include");
+    let member = |folder: &str, who: &str| {
+        std::fs::create_dir_all(p.0.join(folder)).unwrap();
+        p.write(&format!("{folder}/WHO.cob"), &fixed(&format!("01 WHO PIC X(4) VALUE '{who}'.")));
+    };
+    for (folder, who) in [("inc1", "INC1"), ("inc2", "INC2"), ("lib", "LIB")] {
+        member(folder, who);
+    }
+    std::fs::create_dir_all(p.0.join("src")).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE WHO END-EXEC.\nPROCEDURE DIVISION.\n    DISPLAY WHO.\n";
+    p.write("src/p.cob", &fixed(program));
+    p.write("src/q.cob", &fixed(&program.replace("PROGRAM-ID. P.", "PROGRAM-ID. Q.")));
+    let with = |options: &[&str]| -> Vec<String> { options.iter().flat_map(|o| ["--precompiler-option".to_string(), o.to_string()]).collect() };
+    let run = |options: &[&str]| {
+        let options = with(options);
+        let options: Vec<&str> = options.iter().map(String::as_str).collect();
+        p.run(&[&["run", "--preprocess", "--sql", "oracle", "-I", "lib"], &options[..], &["src/p.cob"]].concat())
+    };
+    let shown = |who: &str| (0, format!("{who}\n"), String::new());
+    // In the order given, before the folders of copybooks.
+    assert_eq!(run(&["INCLUDE=inc1", "INCLUDE=inc2"]), shown("INC1"));
+    assert_eq!(run(&["INCLUDE=inc2", "INCLUDE=inc1"]), shown("INC2"));
+    // An abbreviation and a whole path; an empty value adds no folder.
+    let whole = format!("INC={}", p.0.join("inc2").display());
+    assert_eq!(run(&[&whole]), shown("INC2"));
+    assert_eq!(run(&["include="]), shown("LIB "));
+    assert_eq!(run(&[]), shown("LIB "));
+    // The list of Pro*C/C++ is refused.
+    let (code, _, messages) = run(&["INCLUDE=(inc1,inc2)"]);
+    assert!(code == 2 && messages.contains("a list in parentheses is the syntax of Pro*C/C++"), "{messages}");
+    // The current folder comes first, even with INCLUDE=.
+    member(".", "HERE");
+    assert_eq!(run(&["INCLUDE=inc1"]), shown("HERE"));
+    std::fs::remove_file(p.0.join("WHO.cob")).unwrap();
+    // Only for EXEC SQL INCLUDE: COPY is the compiler's.
+    std::fs::write(p.0.join("inc1/CPY.cpy"), fixed("01 CPY PIC X.")).unwrap();
+    p.write("src/c.cob", &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. C.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY CPY.\nPROCEDURE DIVISION.\n    DISPLAY 'C'.\n"));
+    let (code, out, messages) = p.run(&["run", "--preprocess", "--sql", "oracle", "--precompiler-option", "INCLUDE=inc1", "src/c.cob"]);
+    assert!(code != 0 && out.is_empty() && messages.contains("Missing copybook CPY"), "{code} {out} {messages}");
+
+    // In a project, relative to its folder; an override replaces the options of [source] for its files,
+    // and the command line adds a level.
+    p.write(
+        "cobaltite.toml",
+        "[source]\nformat = \"fixed\"\nsql = \"oracle\"\nprecompiler-options = [\"INCLUDE=inc1\"]\n[copybooks]\nexpand = true\n\
+         [[override]]\nfiles = \"src/q.cob\"\nprecompiler-options = [\"INCLUDE=inc2\"]\n",
+    );
+    let project = |file: &str, options: &[&str]| {
+        let options = with(options);
+        let options: Vec<&str> = options.iter().map(String::as_str).collect();
+        p.run(&[&["run", "--project", "."], &options[..], &[file]].concat())
+    };
+    assert_eq!(project("src/p.cob", &[]), shown("INC1"));
+    assert_eq!(project("src/q.cob", &[]), shown("INC2"));
+    // INCLUDE= at two levels: no page tells whether those of the command line add to those of the
+    // configuration or replace them (14.3.1 only says that the command line overrides). Taken where
+    // all readings give the same file, as with the same folder at both levels.
+    assert_eq!(project("src/p.cob", &["INCLUDE=inc1"]), shown("INC1"));
+    // A folder of the command line without the member: added, the one of the configuration finds it;
+    // replaced, none does.
+    std::fs::create_dir_all(p.0.join("empty")).unwrap();
+    let (code, out, messages) = project("src/p.cob", &["INCLUDE=empty"]);
+    assert!(code != 0 && out.is_empty() && messages.contains("not supported: EXEC SQL INCLUDE WHO") && messages.contains("not found with them replaced by the highest level"), "{code} {out} {messages}");
+    // Both levels find it, as other files: which comes first no page tells.
+    let (code, out, messages) = project("src/p.cob", &["INCLUDE=inc2"]);
+    assert!(code != 0 && out.is_empty() && messages.contains("not supported: EXEC SQL INCLUDE WHO") && messages.contains("with them added, the higher level first") && messages.contains("give the folders at one level"), "{code} {out} {messages}");
+}
+
 /// FORMAT and IRECLEN of Pro*COBOL: how it reads its lines, which have to agree with the format in which
 /// Cobaltite reads them, or the program is not executed.
 /// - FORMAT=ANSI, the default (26, GUID-B054DAC4; 10.2, 14-16), puts EXEC SQL in area B, "columns 12

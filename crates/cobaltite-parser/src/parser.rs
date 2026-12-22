@@ -40,6 +40,9 @@ pub struct ParserConfig {
     pub copy_extensions_first: Vec<String>,
     /// Variables for conditional compilation, as `NAME` or `NAME=value`.
     pub defines: Vec<String>,
+    /// The folders of INCLUDE= of Pro*COBOL, by level, for EXEC SQL INCLUDE only (see
+    /// [`cobaltite_cobol::CobolProject::sql_include_folders`]). Need not exist.
+    pub sql_include_folders: Vec<Vec<PathBuf>>,
     /// Tab length, as a number of spaces (at least 1). The default is 8, as it
     /// is for compilers. (It was 1 in Java.)
     pub tab_length: i32,
@@ -71,6 +74,7 @@ impl Default for ParserConfig {
             working_folder: None,
             copy_extensions_first: Vec::new(),
             defines: Vec::new(),
+            sql_include_folders: Vec::new(),
             tab_length: 8,
             tab_stops: TabStops::new(),
             build_trees: true,
@@ -313,6 +317,7 @@ impl CobolParser {
         project.set_defines(predefined.into_iter().chain(config.defines).collect());
         project.set_working_folder(config.working_folder);
         project.set_explicit_copybook_extensions(config.copy_extensions_first);
+        project.set_sql_include_folders(config.sql_include_folders);
         for path in config.copybook_paths {
             project.add_copybook_path(path).map_err(ConfigError)?;
         }

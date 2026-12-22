@@ -875,6 +875,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         }
         // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
         o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
+        // INCLUDE= of Pro*COBOL gives folders for EXEC SQL INCLUDE only (19c, 14.7.24, GUID-FEDE115B).
+        let include = cobaltite_rules::oracle::include_folders(&[o.precompiler_options.as_slice()]);
+        o.config.sql_include_folders = include.into_iter().map(|l| l.into_iter().map(PathBuf::from).collect()).collect();
     }
     // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26, GUID-B054DAC4);
     // another one, and FORMAT=ANSI with another one than FIXED, refuse the lines when they are executed
