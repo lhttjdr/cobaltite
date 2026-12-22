@@ -150,11 +150,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0056](tasks/T0056-java-used-accessors.md) | Java: generate only the accessors that are used | java-engineer | low | planned | 0% |  |
 | [T0057](tasks/T0057-java-constants-and-spaces.md) | Java: keep constant names; readable initial values of spaces | java-engineer | low | planned | 0% |  |
 | [T0160](tasks/T0160-lsp-adaptive-pause.md) | LSP: shorter or adaptive wait before analysis (PAUSE 250 ms) | runtime-engineer | low | planned | 0% | T0148 |
-| [T0135](tasks/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | 2 | running | 0% | T0123, T0163 |
 | [T0152](tasks/T0152-java-initialize-replacing-occurs.md) | Java: INITIALIZE REPLACING of an OCCURS item translates to code javac rejects (no index) | java-engineer | 2 | running | 0% | T0143 |
-| [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | review | 70% |  |
 | [T0200](tasks/T0200-audit-ibm-gc-esql-directives.md) | Audit refused directives - IBM, CICS, OpenESQL, GnuCOBOL, others | manual-researcher | high (user request 2026-12-22) | review | 100% |  |
 | [T0220](tasks/T0220-not-on-size-error-alone-research.md) | Research - NOT ON SIZE ERROR without ON SIZE ERROR: which rule applies (COBOL 85, MF, IBM, NIST) | manual-researcher | 1 | review | 100% |  |
+| [T0133](tasks/T0133-nist-java-gc-javac-flake.md) | NIST Java GC flake under load — "1 not compiled by javac", then "Could not find or load main class | java-engineer | 3 | blocked | 70% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | 2 | blocked | 80% | T0131 |
 | [T0216](tasks/T0216-mf-directives-runtime-b2.md) | MF run-time directives B2: COMP without value (overflow), NOKEYCHECK, SWITCH-TYPE"2", STICKY-LINKAGE"2 | runtime-engineer | 1 | blocked | 80% | T0205, T0211 |
 | [T0218](tasks/T0218-mf-columns-past-line-convspace-utf8.md) | MF byte columns: Position::column past line end, CONVSPACE U+3000 in UTF-8 | grammar-engineer | 2 | blocked | 75% | T0215 |
@@ -166,6 +165,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0151](tasks/T0151-mq-native-java-mock.md) | IBM MQ: native same-or-refuse, Java refusal, mock mode with two-way tests | runtime-engineer | 3 | planned | 0% | T0150 |
 | [T0217](tasks/T0217-mf-directives-b3-late-initial.md) | MF directives B3: RWHARDPAGE, DIRECTIVES-IN-COMMENTS, SPZERO, DBSPACE"MIXED", late no-op Initial directives | runtime-engineer | 1 | planned | 0% | T0205 |
 | [T0222](tasks/T0222-cleanup-merged-worktrees.md) | Remove worktrees (and local branches) of merged tasks after batch 201 | pm | 3 | planned | 0% | T0211, T0216, T0218, T0219, T0221, T0135, T0152, T0133 |
+| [T0223](tasks/T0223-java-test-protocol-ids.md) | Java test helpers (cobaltite-java tests/common/mod.rs, tests/sql.rs) - same id-less JVM line protocol as the NIST driver had | java-engineer | 3 | planned | 0% | T0133 |
 | [T0124](tasks/done/T0124-sqlda-float-ibm-hex.md) | Method 4 FLOAT (4) buffers under IBM rules (COMP-1 hexadecimal?) | manual-researcher, then procobol-engineer | 2 | merged | 100% | T0109 |
 | [T0125](tasks/done/T0125-docs-toc-openers.md) | Docs phase 1a/c/d — docs/README.md table of contents, root README link, uniform openers | docs-writer | 1 | merged | 100% |  |
 | [T0126](tasks/done/T0126-docs-design-diagrams.md) | Docs phase 1b — four design diagrams as SVG | docs-writer | 1 | merged | 100% |  |
@@ -215,6 +215,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0213](tasks/done/T0213-sendmap-filler-overrefusal.md) | SEND MAP FROM without mapsets checks only the named fields, not FILLER | runtime-engineer | 2 | merged | 100% | T0188 |
 | [T0214](tasks/done/T0214-procobol-options-followups.md) | Pro*COBOL options follow-ups of T0202 (PLAN_RUN test, PREFETCH occurrences, COBSQL range, abbreviations) | procobol-engineer | 1 | merged | 100% | T0202 |
 | [T0215](tasks/done/T0215-mf-tab-after-multibyte-columns.md) | MF tab stops counted in bytes after multibyte characters (with_tab_stops) | grammar-engineer | 1 | merged | 100% |  |
+| [T0135](tasks/done/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | 2 | dropped | 100% | T0123, T0163 |
 
 ## Round 2026-12-21 22:55
 
