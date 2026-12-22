@@ -37,7 +37,7 @@ impl Gen<'_> {
         if all.is_empty() {
             return;
         }
-        let which = self.call("i32", "cbl_unit_is", &format!("ptr {name}, i64 {length}"));
+        let which = self.call("i32", "cbl_unit_is", &format!("ptr %ctx, ptr {name}, i64 {length}"));
         let none = self.label();
         let labels: Vec<String> = all.iter().map(|_| self.label()).collect();
         let cases: String = all.iter().zip(&labels).map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();

@@ -67,10 +67,11 @@ fn run_time_names_call_and_cancel_japanese_programs_hrlhlhpdf902() {
     }
 }
 
-/// A name with bytes which are no character of the encoding is refused, with the item and the bytes, before
-/// CALL looks for a program (CALL X"91" of Micro Focus, a routine called by number, is not a name either).
+/// CALL (HRLHLHPDF804) of a name with bytes which are no character of the encoding is refused, with the item and
+/// the bytes, before CALL looks for a program (CALL X"91" of Micro Focus, a routine called by number, is not a name
+/// either).
 #[test]
-fn run_time_names_call_with_bytes_of_no_character_is_refused() {
+fn run_time_names_call_with_bytes_of_no_character_is_refused_hrlhlhpdf804() {
     let shown_sjis = shown(&[&caller("", "    DISPLAY \"BEFORE\"\n    CALL X\"81FD\"\n    DISPLAY \"AFTER\""), CALLED], "Shift_JIS");
     assert!(shown_sjis.starts_with("BEFORE\nnot supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS"), "{shown_sjis}");
     assert!(!shown_sjis.contains("AFTER"), "{shown_sjis}");
@@ -148,14 +149,16 @@ fn run_time_names_assign_japanese_file_names_bkfhfhnameu002() {
         let select = format!("\"{}/日本/データ.txt\"", dir.display());
         assert_eq!(shown(&[&writer(&select, "")], encoding), "00\n", "{encoding}");
         assert_eq!(std::fs::read(japan.join(on_disk("データ.txt", encoding))).unwrap(), b"abc", "{encoding}");
-        // dd_JP... names the folder 日本, as the program sets it.
-        let variable = format!("JP{}", encoding.replace(['-', '_'], ""));
+        // dd_フォルダ names the folder 日本, as the program sets it: the name of the variable is bytes too.
+        let variable = "フォルダ";
         let set = format!("    DISPLAY \"dd_{variable}\" UPON ENVIRONMENT-NAME\n    DISPLAY \"{}/日本\" UPON ENVIRONMENT-VALUE", dir.display());
         assert_eq!(shown(&[&writer(&format!("\"{variable}/帳票.txt\""), &set)], encoding), "00\n", "{encoding}");
         assert_eq!(std::fs::read(japan.join(on_disk("帳票.txt", encoding))).unwrap(), b"abc", "{encoding}");
-        // dd_JPREAL... names it in the environment of the run.
-        let real = format!("JPREAL{}", encoding.replace(['-', '_'], ""));
-        std::env::set_var(format!("dd_{real}"), &japan);
+        // dd_台帳 (with the encoding) names it in the environment of the run, whose name and value are bytes.
+        let real = format!("台帳{}", encoding.replace(['-', '_'], ""));
+        let mut name = std::ffi::OsString::from("dd_");
+        name.push(on_disk(&real, encoding));
+        std::env::set_var(name, &japan);
         assert_eq!(shown(&[&writer(&format!("\"{real}/台帳.txt\""), "")], encoding), "00\n", "{encoding}");
         assert_eq!(std::fs::read(japan.join(on_disk("台帳.txt", encoding))).unwrap(), b"abc", "{encoding}");
         let _ = std::fs::remove_dir_all(&dir);
@@ -187,4 +190,27 @@ fn run_time_names_assign_with_bytes_of_no_character_is_refused_bkfhfhnameu002() 
         shown.starts_with("not supported: the value of the environment variable dd_JPBAD, which gives the file F: bytes X'81FD' at offset 0 are no character of Shift_JIS"),
         "{shown}"
     );
+}
+
+/// COBDATA which the program sets, with two folders, the second named in Japanese (HRENRHENVV01: a file which is not
+/// in the first is looked for in the next): the file データ.txt, which only the second has, is found there, as the
+/// bytes of its name and of the folder are those which the system has.
+#[cfg(unix)]
+#[test]
+fn run_time_names_cobdata_with_japanese_folders_hrenrhenvv01() {
+    for encoding in ENCODINGS {
+        let dir = folder(&format!("cobdata-{}", encoding.replace('-', "_")), encoding);
+        let (first, second) = (dir.join(on_disk("甲", encoding)), dir.join(on_disk("日本", encoding)));
+        std::fs::create_dir_all(&first).unwrap();
+        std::fs::write(second.join(on_disk("データ.txt", encoding)), b"xyz").unwrap();
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"データ.txt\" FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\n    DISPLAY \"COBDATA\" UPON ENVIRONMENT-NAME\n    DISPLAY \"{d}/甲:{d}/日本\" UPON ENVIRONMENT-VALUE\n\
+             \x20   OPEN INPUT F\n    DISPLAY S\n    READ F\n    DISPLAY R\n    CLOSE F\n    STOP RUN.\n",
+            d = dir.display()
+        );
+        assert_eq!(shown(&[&source], encoding), "00\nxyz\n", "{encoding}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -254,10 +254,13 @@ pub extern "C" fn cbl_forget_copy(ctx: &mut Ctx, ptr: *const u8, len: u64) {
 }
 
 /// SET … TO ENTRY in program `caller` of the program whose name is at `name`: its address, as the
-/// interpreter's `address_of_program`. `is_dynamic`: whether the program is loaded for it.
+/// interpreter's `address_of_program`. `is_dynamic`: whether the program is loaded for it. Bytes
+/// of the name which are no character of the encoding of the source end the run, as `what` says
+/// where the name is.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> u64 {
-    let name = crate::programs::name_in(name, len);
+pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32) -> u64 {
+    let name = cobaltite_runtime::statements::written(bytes(name, len));
+    let name = ctx.decoded_name(&name, |c| c.text(what).to_string()).trim_matches([' ', '\0']).to_string();
     let found = ctx.find_program(caller, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
     let is_described = found.is_none() && ctx.is_described(caller, &name);
     let has_gnucobol_pointers = ctx.rules(caller).has_gnucobol_pointers();
@@ -279,14 +282,28 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
 #[no_mangle]
 pub unsafe extern "C" fn cbl_called(ctx: &mut Ctx, ptr: *const u8, len: u64, is_little: bool, name: u32, called: *mut *const u8, called_len: *mut u64) -> i32 {
     let address = cbl_get_address(ptr, len, is_little);
-    match ctx.storage.addresses.called(address, ctx.text(name)) {
-        Ok(Callable::Program(id)) => *id as i32,
-        Ok(Callable::Described(n)) => {
-            *called = n.as_ptr();
-            *called_len = n.len() as u64;
+    let found = match ctx.storage.addresses.called(address, ctx.text(name)) {
+        Ok(Callable::Program(id)) => Ok(*id),
+        Ok(Callable::Described(n)) => Err(n.clone()),
+        Err(text) => ctx.fail(&text),
+    };
+    match found {
+        Ok(id) => id as i32,
+        Err(n) => {
+            // In the encoding of the source, as the name in an item, which is how the code after
+            // this reads it.
+            let encoding = ctx.meta.source_encoding.clone();
+            match cobaltite_core::util::encode_with(&n, encoding.as_deref()) {
+                Ok(encoded) => ctx.called_name = encoded,
+                Err(c) => {
+                    let text = format!("not supported: CALL of {n}, as {} has no single sequence of bytes for the character {c} (U+{:04X}) of its name", encoding.as_deref().unwrap_or("UTF-8"), u32::from(c));
+                    ctx.fail(&text)
+                }
+            }
+            *called = ctx.called_name.as_ptr();
+            *called_len = ctx.called_name.len() as u64;
             -1
         }
-        Err(text) => ctx.fail(&text),
     }
 }
 

@@ -1,5 +1,8 @@
 //! The command line and the environment of a program, as the interpreter and compiled programs
 //! both see them.
+//!
+//! The names and values of environment variables are bytes, as the system has them: on UNIX those of the program,
+//! unchanged (a name in Shift_JIS is those bytes), on Windows the UTF-8 of their characters.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -12,8 +15,8 @@ pub struct Changed {
     next: usize,
     line: Option<Vec<u8>>,
     /// What DISPLAY UPON ENVIRONMENT-NAME had.
-    name: Option<String>,
-    variables: BTreeMap<String, Vec<u8>>,
+    name: Option<Vec<u8>>,
+    variables: BTreeMap<Vec<u8>, Vec<u8>>,
 }
 
 impl Default for Changed {
@@ -23,13 +26,16 @@ impl Default for Changed {
 }
 
 /// The names of variables are the same in any case on Windows.
-fn key(name: &str) -> String {
-    if cfg!(windows) { name.to_uppercase() } else { name.to_string() }
+fn key(name: &[u8]) -> Vec<u8> {
+    match std::str::from_utf8(name) {
+        Ok(text) if cfg!(windows) => text.to_uppercase().into_bytes(),
+        _ => name.to_vec(),
+    }
 }
 
 /// Whether two names are those of the same variable.
 pub fn is_same_variable(a: &str, b: &str) -> bool {
-    key(a) == key(b)
+    key(a.as_bytes()) == key(b.as_bytes())
 }
 
 /// Why a variable which the description of the input does not have cannot be asked for, with how to
@@ -47,9 +53,26 @@ pub fn variable(name: &str) -> Option<OsString> {
     is_name.then(|| std::env::var_os(name)).flatten()
 }
 
-/// The name of a variable which a program gives: without spaces or NUL at the end.
-pub fn name_of_variable(name: &[u8]) -> String {
-    String::from_utf8_lossy(trimmed_name(name)).into_owned()
+/// The value of the variable of this computer with the name of these bytes, as bytes: on UNIX those which the system
+/// has; on Windows the UTF-8 of the name and of the value, which has to be Unicode.
+pub fn os_variable(name: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    if name.is_empty() || name.contains(&b'=') || name.contains(&0) {
+        return Ok(None);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+        Ok(std::env::var_os(std::ffi::OsStr::from_bytes(name)).map(OsStringExt::into_vec))
+    }
+    #[cfg(not(unix))]
+    {
+        let Ok(text) = std::str::from_utf8(name) else { return Ok(None) };
+        match std::env::var_os(text).map(OsString::into_string) {
+            None => Ok(None),
+            Some(Ok(value)) => Ok(Some(value.into_bytes())),
+            Some(Err(value)) => Err(format!("not supported: the value of the environment variable {text}, {value:?}, which is not Unicode")),
+        }
+    }
 }
 
 /// The bytes of the name of a variable which a program gives, without spaces or NUL at the end: the interpreter
@@ -58,27 +81,35 @@ pub fn trimmed_name(name: &[u8]) -> &[u8] {
     &name[..name.iter().rposition(|b| !matches!(b, b' ' | 0)).map_or(0, |i| i + 1)]
 }
 
+/// The bytes which the system gets for a name of a file or a variable which a program gives in `bytes`, whose
+/// characters are `characters` (it has been read strictly in the encoding of the source): on UNIX the bytes of the
+/// program, unchanged, so that a name in Shift_JIS is the file or variable whose name has those bytes; on Windows,
+/// whose names are characters, their UTF-8.
+pub fn os_name(bytes: &[u8], characters: &str) -> Vec<u8> {
+    if cfg!(unix) { bytes.to_vec() } else { characters.as_bytes().to_vec() }
+}
+
+/// The characters of the bytes of a name of the system, for a message: on UNIX as `decode` reads them, the encoding
+/// of the source, on Windows as UTF-8; where they are no characters, the bytes in hexadecimal.
+pub fn shown_os_name(bytes: &[u8], decode: impl FnOnce(&[u8]) -> Result<String, String>) -> String {
+    let characters = if cfg!(unix) { decode(bytes).ok() } else { String::from_utf8(bytes.to_vec()).ok() };
+    characters.unwrap_or_else(|| format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()))
+}
+
 impl Changed {
-    /// For finding files: one which the program has set, or of this computer.
-    pub fn variable(&self, name: &str) -> Option<OsString> {
-        match self.variables.get(&key(name)) {
-            Some(value) => Some(String::from_utf8_lossy(value).into_owned().into()),
-            None => variable(name),
-        }
+    /// The value of the variable of these bytes which a program has set, if one has.
+    pub fn set_by_program(&self, name: &[u8]) -> Option<&[u8]> {
+        self.variables.get(&key(name)).map(Vec::as_slice)
     }
 
-    /// For finding files: one which the program has set, whose bytes `decode` reads, in the encoding of the
-    /// source, or of this computer, which `here` takes. Bytes which are no character of that encoding are an error,
-    /// never U+FFFD, as the path would be another one.
-    pub fn variable_with(
-        &self,
-        name: &str,
-        decode: impl FnOnce(&[u8]) -> Result<String, String>,
-        here: impl FnOnce(OsString) -> OsString,
-    ) -> Result<Option<OsString>, String> {
-        match self.variables.get(&key(name)) {
-            Some(value) => decode(value).map(|v| Some(v.into())),
-            None => Ok(variable(name).map(here)),
+    /// The value of the variable of the bytes `name` for finding files, as the bytes of the system (see [`os_name`]):
+    /// one which a program has set, whose bytes `decode` reads strictly in the encoding of the source, or one of
+    /// this computer. Bytes which are no character of that encoding are an error, never U+FFFD, as the path would be
+    /// another one.
+    pub fn os_value(&self, name: &[u8], decode: impl FnOnce(&[u8]) -> Result<String, String>) -> Result<Option<Vec<u8>>, String> {
+        match self.set_by_program(name) {
+            Some(value) => decode(value).map(|characters| Some(os_name(value, &characters))),
+            None => os_variable(name),
         }
     }
 
@@ -119,24 +150,45 @@ impl Changed {
         self.line = Some(line);
     }
 
-    /// DISPLAY UPON ENVIRONMENT-NAME.
+    /// DISPLAY UPON ENVIRONMENT-NAME, with the name as text (compiled programs).
     pub fn set_name(&mut self, name: String) {
+        self.set_name_bytes(name.into_bytes());
+    }
+
+    /// DISPLAY UPON ENVIRONMENT-NAME, with the bytes of the name.
+    pub fn set_name_bytes(&mut self, name: Vec<u8>) {
         self.name = Some(name);
     }
 
-    /// The name which [`set_name`](Self::set_name) has chosen, or an empty one.
+    /// The name which [`set_name`](Self::set_name) has chosen, or an empty one, as text: compiled programs give
+    /// UTF-8.
     pub fn name(&self) -> String {
+        String::from_utf8_lossy(&self.name_bytes()).into_owned()
+    }
+
+    /// The bytes of the name which [`set_name_bytes`](Self::set_name_bytes) has chosen, or none.
+    pub fn name_bytes(&self) -> Vec<u8> {
         self.name.clone().unwrap_or_default()
     }
 
     /// The name chosen for SET of the value, if there is one.
     pub fn name_to_set(&self) -> Option<String> {
+        self.name_bytes_to_set().map(|n| String::from_utf8_lossy(&n).into_owned())
+    }
+
+    /// The bytes of the name chosen for SET of the value, if there is one.
+    pub fn name_bytes_to_set(&self) -> Option<Vec<u8>> {
         self.name.clone().filter(|n| !n.is_empty())
     }
 
     /// The value of the variable `name`: one which a program has set, or else what `outside`
     /// gives.
     pub fn value(&self, name: &str, outside: impl FnOnce(&str) -> Result<Option<Vec<u8>>, String>) -> Result<Option<Vec<u8>>, String> {
+        self.value_of(name.as_bytes(), |_| outside(name))
+    }
+
+    /// The value of the variable of the bytes `name`: one which a program has set, or else what `outside` gives.
+    pub fn value_of(&self, name: &[u8], outside: impl FnOnce(&[u8]) -> Result<Option<Vec<u8>>, String>) -> Result<Option<Vec<u8>>, String> {
         match self.variables.get(&key(name)) {
             _ if name.is_empty() => Ok(None),
             Some(value) => Ok(Some(value.clone())),
@@ -144,15 +196,15 @@ impl Changed {
         }
     }
 
-    /// The value of the variable `name` as this computer has it, if no program has set it.
-    pub fn value_here(&self, name: &str) -> Option<Vec<u8>> {
-        self.value(name, |name| Ok(variable(name).map(|v| v.to_string_lossy().into_owned().into_bytes()))).expect("does not fail")
+    /// Sets the variable `name` to `value`.
+    pub fn set_variable(&mut self, name: &str, value: Vec<u8>, surroundings: Surroundings) -> Result<(), String> {
+        self.set_variable_of(name.as_bytes(), name, value, surroundings)
     }
 
-    /// Sets the variable `name` to `value`.
-    pub fn set_variable(&mut self, name: &str, mut value: Vec<u8>, surroundings: Surroundings) -> Result<(), String> {
-        if name.is_empty() || name.contains(['=', '\0']) {
-            return Err(format!("{name:?} cannot be the name of an environment variable"));
+    /// Sets the variable of the bytes `name`, whose characters are `shown`, to `value`.
+    pub fn set_variable_of(&mut self, name: &[u8], shown: &str, mut value: Vec<u8>, surroundings: Surroundings) -> Result<(), String> {
+        if name.is_empty() || name.contains(&b'=') || name.contains(&0) {
+            return Err(format!("{shown:?} cannot be the name of an environment variable"));
         }
         value.truncate(value.iter().position(|b| *b == 0).unwrap_or(value.len()));
         // The manual of Micro Focus tells that they are part of it.

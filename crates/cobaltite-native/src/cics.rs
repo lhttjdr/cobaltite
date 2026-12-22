@@ -1177,15 +1177,8 @@ pub unsafe extern "C" fn cbl_eib_outside(ctx: &mut Ctx, invoked: bool, name: *co
         return;
     }
     let name = match invoked {
-        true => {
-            let characters = bytes(name, len).to_vec();
-            let characters = match is_national {
-                true => cobaltite_runtime::characters_of_national(&characters).unwrap_or_else(|f| ctx.fault(f)),
-                false => characters,
-            };
-            String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string()
-        }
-        false => crate::programs::name_in(name, len),
+        true => ctx.name_of_maybe_national(bytes(name, len).to_vec(), is_national, |_| "the name of the method".to_string()).trim_end_matches(' ').to_string(),
+        false => crate::programs::name_in(ctx, name, len),
     };
     if let Err(p) = eib::outside(&name, invoked, &ctx.cics.state.unknown) {
         ctx.fail(&text_of_problem(p));

@@ -217,8 +217,8 @@ pub unsafe extern "C" fn cbl_dli(ctx: *mut Ctx, index: u32, locate: CicsLocate, 
 ///
 /// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_is_dli(ctx: *const Ctx, name: *const u8, len: u64) -> bool {
-    let name = crate::programs::name_in(name, len);
+pub unsafe extern "C" fn cbl_is_dli(ctx: *mut Ctx, name: *const u8, len: u64) -> bool {
+    let name = crate::programs::name_in(&mut *ctx, name, len);
     exec::is_dli_call(&name).is_some()
         && (*ctx).described.as_ref().is_some_and(|d| d.description.ims.is_some() && !d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(&name)))
 }
@@ -233,7 +233,7 @@ pub unsafe extern "C" fn cbl_is_dli(ctx: *const Ctx, name: *const u8, len: u64) 
 /// `ptrs` and `lens` have `count` places each, as the program gives them.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_dli_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, count: u64, number: u32) {
-    let name = crate::programs::name_in(name, len);
+    let name = crate::programs::name_in(&mut *ctx, name, len);
     let arguments: Vec<Range<usize>> = (0..count as usize).map(|i| *ptrs.add(i) as usize..*ptrs.add(i) as usize + *lens.add(i) as usize).collect();
     let given = (number != u32::MAX).then(|| (*ctx).decimal(number).to_integer());
     let mut run = DliRun { ctx, command: None };

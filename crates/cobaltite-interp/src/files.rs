@@ -45,7 +45,8 @@ fn opened(f: &File, rules: &Rules, organization: Organization) -> Opened {
     }
 }
 
-use files::{assigned_path as path, NO_TAPE};
+use cobaltite_runtime::outside::{os_name, shown_os_name, trimmed_name};
+use files::NO_TAPE;
 
 
 impl<'a> Machine<'a> {
@@ -144,12 +145,12 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out (see
-    /// `assigned_path`).
+    /// `assigned_os_path`).
     pub(crate) fn located(&self, file: &File) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
         let bytes = self.characters(&file.assigned, 1)?;
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
-        let bytes = cobaltite_runtime::outside::trimmed_name(&bytes);
+        let bytes = trimmed_name(&bytes);
         // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
         // character are refused.
         let name = self.name_in_source(bytes, &format!("the name to which the file {} is assigned", file.name))?;
@@ -160,11 +161,13 @@ impl<'a> Machine<'a> {
         if let Some(path) = described {
             return Ok(Ok(Ok(path)));
         }
+        let program = &self.programs[self.current.program];
         // The value of a variable which the program has set is in that encoding too.
         let refused = std::cell::RefCell::new(None);
-        let value = |n: &str| {
+        let value = |n: &[u8]| {
             let decode = |bytes: &[u8]| {
-                self.os_name(bytes).map_err(|why| {
+                program.name_of_bytes(bytes).map_err(|why| {
+                    let n = shown_os_name(n, |n| program.name_of_bytes(n));
                     format!(
                         "not supported: the value of the environment variable {n}, which gives the file {}: {why}, the \
                          encoding in which the source is read",
@@ -172,40 +175,34 @@ impl<'a> Machine<'a> {
                     )
                 })
             };
-            self.changed.variable_with(n, decode, os_value).unwrap_or_else(|why| {
+            self.changed.os_value(n, decode).unwrap_or_else(|why| {
                 refused.borrow_mut().get_or_insert(why);
                 None
             })
         };
-        let located = path(&os_name_of(bytes, name), file.mapping, value);
+        let shown = |bytes: &[u8]| shown_os_name(bytes, |b| program.name_of_bytes(b));
+        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &shown);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));
         }
         match located {
-            Ok(path) => Ok(Ok(Ok(os_path(path)))),
+            Ok(path) => Ok(Ok(Ok(path))),
             Err(cobaltite_runtime::files::Unlocated::Device(device)) => Ok(Ok(Err(device))),
             Err(cobaltite_runtime::files::Unlocated::Status(status)) => Ok(Err(status)),
-            Err(cobaltite_runtime::files::Unlocated::Refused(why)) => Err(Problem::Text(self.shown_names(&why))),
+            Err(cobaltite_runtime::files::Unlocated::Refused(why)) => Err(Problem::Text(why)),
         }
     }
 
-    /// The name which the filename mapping takes for these bytes of the program, which have to be characters of the
-    /// encoding of the source: see [`os_name_of`].
-    fn os_name(&self, bytes: &[u8]) -> Result<String, String> {
-        let name = self.programs[self.current.program].name_of_bytes(bytes)?;
-        Ok(os_name_of(bytes, name))
-    }
-
-    /// Where the file is, for messages: the name it is assigned to if that cannot be found out. On UNIX its bytes are
-    /// shown as the characters of the encoding of the source.
+    /// Where the file is, for messages: the name it is assigned to if that cannot be found out. A path of the system
+    /// is shown in the characters of the encoding of the source.
     pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         match self.located(file)? {
             Ok(Ok(path)) => Ok(self.shown_path(path)),
             _ => {
                 let name = self.characters(&file.assigned, 1)?;
                 let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
-                let name = self.name_in_source(&name, &format!("the name to which the file {} is assigned", file.name))?;
-                Ok(name.trim_end_matches([' ', '\0']).into())
+                let name = self.name_in_source(trimmed_name(&name), &format!("the name to which the file {} is assigned", file.name))?;
+                Ok(name.into())
             }
         }
     }
@@ -213,40 +210,13 @@ impl<'a> Machine<'a> {
     #[cfg(unix)]
     fn shown_path(&self, path: PathBuf) -> PathBuf {
         use std::os::unix::ffi::OsStrExt;
-        // Only for messages: a path which the environment gave can have bytes of another encoding.
-        match self.programs[self.current.program].name_of_bytes(path.as_os_str().as_bytes()) {
-            Ok(characters) => characters.into(),
-            Err(_) => path,
-        }
+        let program = &self.programs[self.current.program];
+        shown_os_name(path.as_os_str().as_bytes(), |b| program.name_of_bytes(b)).into()
     }
 
     #[cfg(not(unix))]
     fn shown_path(&self, path: PathBuf) -> PathBuf {
         path
-    }
-
-    /// A message of the filename mapping, with the bytes of a name which [`os_name_of`] carries shown as the
-    /// characters of the encoding of the source.
-    fn shown_names(&self, text: &str) -> String {
-        let (mut out, mut bytes) = (String::new(), Vec::new());
-        let program = &self.programs[self.current.program];
-        let flush = |out: &mut String, bytes: &mut Vec<u8>| {
-            if !bytes.is_empty() {
-                *out += &program.name_of_bytes(bytes).unwrap_or_else(|_| String::from_utf8_lossy(bytes).into_owned());
-                bytes.clear();
-            }
-        };
-        for c in text.chars() {
-            match carried_byte(c) {
-                Some(b) => bytes.push(b),
-                None => {
-                    flush(&mut out, &mut bytes);
-                    out.push(c);
-                }
-            }
-        }
-        flush(&mut out, &mut bytes);
-        out
     }
 
     /// Sets the FILE STATUS, and finds the declarative which is needed, if
@@ -623,83 +593,5 @@ fn pass(taken: Option<(files::Device, Vec<u8>)>, out: &mut dyn io::Write, errors
         Some((files::Device::Error, bytes)) => errors.write_all(&bytes),
         Some((_, bytes)) => out.write_all(&bytes),
         None => Ok(()),
-    }
-}
-
-/// The name of a file which the filename mapping takes, for `bytes` of the program whose characters are `name`. On
-/// UNIX the file system gets the bytes of the program as they are (user decision of 2026-12-23, as a file named
-/// in Shift_JIS has those bytes there), so the mapping, which works on text, gets the bytes of ASCII as characters
-/// and each other byte as one character of the Private Use Area, U+F780 to U+F7FF, which [`os_path`] makes the byte
-/// again; separators, `$` and the names of variables are ASCII, and stay what they are. Elsewhere it gets the
-/// characters.
-#[cfg(unix)]
-fn os_name_of(bytes: &[u8], _name: String) -> String {
-    bytes.iter().map(|&b| if b < 0x80 { b as char } else { char::from_u32(0xF700 + u32::from(b)).expect("in the Private Use Area") }).collect()
-}
-
-#[cfg(not(unix))]
-fn os_name_of(_bytes: &[u8], name: String) -> String {
-    name
-}
-
-/// The value of a variable of the environment of the run for the filename mapping: on UNIX its bytes, carried as
-/// [`os_name_of`] carries those of the program, so that the mapping, which works on text, keeps them all and the two
-/// are joined as bytes; elsewhere as it is.
-#[cfg(unix)]
-fn os_value(value: std::ffi::OsString) -> std::ffi::OsString {
-    use std::os::unix::ffi::OsStrExt;
-    os_name_of(value.as_bytes(), String::new()).into()
-}
-
-#[cfg(not(unix))]
-fn os_value(value: std::ffi::OsString) -> std::ffi::OsString {
-    value
-}
-
-/// The byte which [`os_name_of`] carries in this character, if it carries one.
-fn carried_byte(c: char) -> Option<u8> {
-    let c = u32::from(c);
-    (cfg!(unix) && (0xF780..=0xF7FF).contains(&c)).then(|| (c - 0xF700) as u8)
-}
-
-/// The path for the file system: on UNIX the characters of [`os_name_of`] are their bytes again, and the bytes of the
-/// rest, as the environment gave them, stay; the two are joined as bytes.
-#[cfg(unix)]
-fn os_path(path: PathBuf) -> PathBuf {
-    use std::os::unix::ffi::{OsStrExt, OsStringExt};
-    let bytes = path.as_os_str().as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        // U+F780 to U+F7FF in UTF-8: EF 9E 80 to EF 9F BF.
-        match bytes[i..] {
-            [0xEF, second @ (0x9E | 0x9F), third @ 0x80..=0xBF, ..] => {
-                out.push(0x80 + ((second & 1) << 6) + (third & 0x3F));
-                i += 3;
-            }
-            _ => {
-                out.push(bytes[i]);
-                i += 1;
-            }
-        }
-    }
-    std::ffi::OsString::from_vec(out).into()
-}
-
-#[cfg(not(unix))]
-fn os_path(path: PathBuf) -> PathBuf {
-    path
-}
-
-#[cfg(all(test, unix))]
-mod tests {
-    /// Each byte of 0x80 to 0xFF goes through the mapping as a character and comes back.
-    #[test]
-    fn carried_bytes_come_back() {
-        let bytes: Vec<u8> = (0u8..=0xFF).filter(|b| *b != 0).collect();
-        let name = super::os_name_of(&bytes, String::new());
-        assert!(name.chars().all(|c| c.is_ascii() || super::carried_byte(c).is_some()));
-        use std::os::unix::ffi::OsStrExt;
-        assert_eq!(super::os_path(name.into()).as_os_str().as_bytes(), &bytes[..]);
     }
 }
