@@ -4706,7 +4706,10 @@ fn rm_returning_before_using() {
 #[test]
 fn versions_of_pro_cobol() {
     let seen = |dialect: &str, version: Option<&str>, data: &str, sql: &str| -> Vec<String> {
-        let strict = Some(Dialect::from_name(dialect).unwrap().with_pro_cobol(version).unwrap());
+        // A block of PL/SQL with SQLCHECK=SEMANTICS, which it needs (options_of_pro_cobol_in_strict_mode).
+        let semantics: Vec<String> = if sql.starts_with("EXECUTE BEGIN") || sql.starts_with("EXECUTE DECLARE") { vec!["SQLCHECK=SEMANTICS".into()] } else { vec![] };
+        let dialect = Dialect::from_name(dialect).unwrap().with_pro_cobol(version).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[semantics.as_slice()]).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
         let r = CobolParser::new(config).unwrap().parse_string(&source);
@@ -5221,7 +5224,9 @@ fn reserved_words_of_pro_cobol() {
     none("8.0.5", "01 HOUR PIC 99.", "SELECT A INTO :HOUR FROM T");
     none("10.2", "01 PRECISION PIC S9(9) COMP. 01 SCALE PIC S9(9) COMP.", "SELECT A, B INTO :PRECISION, :SCALE FROM T");
     none("8.1.6", "01 CONTEXT SQL-CONTEXT.", "CONTEXT ALLOCATE :CONTEXT");
-    none("26", x, "EXECUTE BEGIN UPDATE T SET MODE = 1; END;");
+    // Not in a block of PL/SQL, which with SQLCHECK=SYNTAX, the default, is reported itself.
+    let block = at("26", x, "EXECUTE BEGIN UPDATE T SET MODE = 1; END;");
+    assert!(block.len() == 1 && block[0].starts_with("A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL"), "{block:?}");
     let old = at("8.0.5", x, "UPDATE T SET MODE = 1");
     assert!(old.len() == 1 && old[0].contains("(with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5"), "{old:?}");
 }
@@ -5257,7 +5262,8 @@ fn options_of_pro_cobol_in_strict_mode() {
     assert_eq!(at("8.0.5", &["SQLCHECK=NONE"], mode), Ok(vec![]));
     assert_eq!(at("1.8", &["sqlcheck=none"], mode), Ok(vec![]));
     one(at("8.0.5", &["SQLCHECK=LIMITED"], mode), reserved);
-    let semantics = at("8.0.5", &["SQLCHECK=FULL"], mode).unwrap();
+    // With USERID, so that T may be of the data dictionary (sqlcheck_semantics_of_pro_cobol).
+    let semantics = at("8.0.5", &["SQLCHECK=FULL", "USERID=SCOTT/TIGER"], mode).unwrap();
     assert!(semantics.len() == 1 && semantics[0].contains("(with SQLCHECK=SEMANTICS: 7-35 of the Programmer's Guide 8.0.5"), "{semantics:?}");
     // In the program, from there on, and no higher than from outside.
     assert_eq!(at("8.0.5", &[], &option("SQLCHECK=NONE")), Ok(vec![]));
@@ -5290,6 +5296,98 @@ fn options_of_pro_cobol_in_strict_mode() {
     assert_eq!(at("11.1", &["COMMON_PARSER=1"], join), Ok(vec![]));
     one(at("26", &["COMMON_PARSER=0"], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES");
     one(at("26", &["COMMON_PARSER=false"], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES");
+}
+
+/// SQLCHECK of Pro*COBOL in strict mode (Programmer's Guide 19c, 14.7.54, GUID-314BF652; the same in
+/// 10.2, 14-28, and 8.0.5, 7-35):
+/// - with SYNTAX, the default, "PL/SQL blocks are not allowed", nor with NONE of 1.8 and 8.0.5; "You
+///   must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block" (6.1.4,
+///   GUID-10E4FE55); CALL is no block;
+/// - with SEMANTICS the names of SELECT, INSERT, UPDATE, DELETE and the query of DECLARE CURSOR are
+///   checked against DECLARE TABLE, and without USERID "every table referenced in a data manipulation
+///   statement ... must be defined in a DECLARE TABLE statement" (D.3.1.2, GUID-5667B44F); with USERID
+///   the data dictionary has the others, which strict mode does not read, and "a DECLARE TABLE
+///   definition overrides a data dictionary definition" (D.3, GUID-A93A8256); "only the syntax of
+///   remote data manipulation statements (those using the AT db_name clause)" is checked;
+/// - MAXLITERAL inline "just once, and the EXEC ORACLE statement must precede the first EXEC SQL
+///   statement. Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC
+///   ORACLE statement" (14.7.31, GUID-EF5CB1FC).
+#[test]
+fn sqlcheck_semantics_of_pro_cobol() {
+    let at = |options: &[&str], statements: &str| -> Vec<String> {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let version = if options.iter().any(|o| o.eq_ignore_ascii_case("SQLCHECK=NONE")) { "8.0.5" } else { "26" };
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).", statements);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let one = |found: Vec<String>, start: &str| assert!(found.len() == 1 && found[0].starts_with(start), "{start}: {found:?}");
+    let none = |found: Vec<String>| assert_eq!(found, Vec::<String>::new());
+    let sql = |s: &str| format!("EXEC SQL {s} END-EXEC.");
+    let semantics = ["SQLCHECK=SEMANTICS"];
+    let userid = ["SQLCHECK=FULL", "USERID=SCOTT/TIGER"];
+
+    // Blocks of PL/SQL.
+    let block = sql("EXECUTE BEGIN NULL; END;");
+    one(at(&[], &block), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL: with SQLCHECK=SYNTAX, the default, \"PL/SQL blocks are not allowed\" (Programmer's Guide 19c, 14.7.54, GUID-314BF652, and 6.1.4, GUID-10E4FE55;");
+    one(at(&["SQLCHECK=LIMITED"], &block), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL");
+    one(at(&["SQLCHECK=NONE"], &block), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL: with SQLCHECK=NONE,");
+    none(at(&semantics, &block));
+    none(at(&["SQLCHECK=FULL"], &sql("EXECUTE DECLARE N NUMBER; BEGIN N := 1; END;")));
+    none(at(&[], &sql("CALL P(:X)")));
+    // Lowered in the program, from there on.
+    let lowered = format!("EXEC ORACLE OPTION (SQLCHECK=SYNTAX) END-EXEC. {block}");
+    one(at(&semantics, &lowered), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL");
+    none(at(&semantics, &format!("{block} EXEC ORACLE OPTION (SQLCHECK=SYNTAX) END-EXEC.")));
+
+    // Tables and columns against DECLARE TABLE.
+    let emp = sql("DECLARE EMP TABLE (EMPNO NUMBER(4) NOT NULL, ENAME VARCHAR2(10), DEPTNO NUMBER(2))");
+    let with = |s: &str| format!("{emp} {}", sql(s));
+    none(at(&semantics, &with("SELECT ENAME INTO :X FROM EMP WHERE EMPNO = 1")));
+    none(at(&semantics, &with("DELETE FROM EMP WHERE ENAME = 'A'")));
+    none(at(&semantics, &with("UPDATE EMP E SET E.ENAME = 'B' WHERE E.DEPTNO = 10")));
+    none(at(&semantics, &with("INSERT INTO EMP (EMPNO, ENAME) VALUES (1, :X)")));
+    let dept = "DEPT: no DECLARE TABLE declares it, and with SQLCHECK=SEMANTICS and without USERID Pro*COBOL takes the tables of a data manipulation statement from DECLARE TABLE only (Programmer's Guide 19c, 14.7.54, GUID-314BF652; D.3, GUID-A93A8256; D.3.1.2, GUID-5667B44F).";
+    one(at(&semantics, &with("SELECT DNAME INTO :X FROM DEPT")), dept);
+    one(at(&semantics, &sql("DECLARE C CURSOR FOR SELECT DNAME FROM DEPT")), dept);
+    none(at(&userid, &with("SELECT DNAME INTO :X FROM DEPT")));
+    // A column which the DECLARE TABLE of its table does not have, also with USERID.
+    let job = "JOB: no column of the DECLARE TABLE of EMP, which Pro*COBOL takes with SQLCHECK=SEMANTICS over the data dictionary (";
+    one(at(&semantics, &with("SELECT JOB INTO :X FROM EMP")), job);
+    one(at(&userid, &with("SELECT ENAME INTO :X FROM EMP WHERE JOB = 'A'")), job);
+    one(at(&semantics, &with("UPDATE EMP SET JOB = 'A'")), job);
+    one(at(&semantics, &with("INSERT INTO EMP (EMPNO, JOB) VALUES (1, :X)")), job);
+    one(at(&semantics, &with("SELECT E.JOB INTO :X FROM EMP E")), "E.JOB: JOB is no column of the DECLARE TABLE of EMP");
+    one(at(&semantics, &with("SELECT EMP.JOB INTO :X FROM EMP")), "EMP.JOB: JOB is no column of the DECLARE TABLE of EMP");
+    // Unqualified columns only where every table is declared with its columns; the qualified ones of
+    // a declared table also beside one of the data dictionary.
+    none(at(&userid, &with("SELECT ENAME, DNAME INTO :X, :X FROM EMP, DEPT WHERE EMP.DEPTNO = DEPT.DEPTNO")));
+    one(at(&userid, &with("SELECT DNAME INTO :X FROM EMP, DEPT WHERE EMP.LOC = DEPT.LOC")), "EMP.LOC: LOC is no column of the DECLARE TABLE of EMP");
+    none(at(&semantics, &with("SELECT ENAME INTO :X FROM (SELECT ENAME FROM EMP)")));
+    // Not columns: the pseudocolumns and functions without arguments, the aliases of the list.
+    none(at(&semantics, &with("SELECT ENAME, ROWNUM, SYSTIMESTAMP, ORA_ROWSCN INTO :X, :X, :X, :X FROM EMP")));
+    none(at(&semantics, &with("DECLARE C CURSOR FOR SELECT ENAME N FROM EMP ORDER BY N")));
+    // In double quotes the case counts.
+    let quoted = sql("DECLARE \"Emp\" TABLE (\"Ename\" VARCHAR2(10))");
+    none(at(&semantics, &format!("{quoted} {}", sql("SELECT \"Ename\" INTO :X FROM \"Emp\""))));
+    one(at(&semantics, &format!("{quoted} {}", sql("SELECT ENAME INTO :X FROM \"Emp\""))), "ENAME: no column of the DECLARE TABLE of Emp");
+    // Not checked: AT, a database link, blocks of PL/SQL, SYNTAX, SEMANTICS lowered in the program.
+    none(at(&semantics, &sql("AT DB SELECT DNAME INTO :X FROM DEPT")));
+    none(at(&semantics, &sql("SELECT DNAME INTO :X FROM DEPT@LINK")));
+    none(at(&semantics, &sql("EXECUTE BEGIN SELECT DNAME INTO :X FROM DEPT; END;")));
+    none(at(&[], &with("SELECT JOB INTO :X FROM DEPT")));
+    none(at(&semantics, &format!("EXEC ORACLE OPTION (SQLCHECK=SYNTAX) END-EXEC. {}", sql("SELECT DNAME INTO :X FROM DEPT"))));
+
+    // MAXLITERAL inline: once, before the first EXEC SQL statement.
+    let maxliteral = |n: u32| format!("EXEC ORACLE OPTION (MAXLITERAL={n}) END-EXEC.");
+    none(at(&[], &format!("{} {}", maxliteral(132), sql("COMMIT"))));
+    let ignored = "MAXLITERAL=100: Pro*COBOL ignores it with a warning, as a program sets MAXLITERAL inline just once, before its first EXEC SQL statement (Programmer's Guide 19c, 14.7.31, GUID-EF5CB1FC).";
+    one(at(&[], &format!("{} {}", sql("COMMIT"), maxliteral(100))), ignored);
+    one(at(&[], &format!("{} {}", maxliteral(132), maxliteral(100))), ignored);
 }
 
 /// In SQL Pro*COBOL takes quotation marks for names, and apostrophes for strings ("Delimiters",

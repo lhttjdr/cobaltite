@@ -420,6 +420,27 @@ rows = [["SMITH"]]
 - 不报告：作为保留字的伪列和无参数函数，即 CURRVAL、LEVEL、NEXTVAL、ROWID（也包括表名之后的）、ROWLABEL、ROWNUM、SYSDATE、UID 和 USER（Precompilers 1.8 Programmer's Guide 表 3-2 和表 3-3）；宿主变量；PL/SQL 中的名字。
 - 后来版本的伪列和函数，如 ORA_ROWSCN 或 SYSTIMESTAMP，不是保留字，列可以用它们作名字。
 
+#### Pro*COBOL 的 SQLCHECK
+
+严格模式按该选项的页面执行 SQLCHECK：默认的 SYNTAX 下报告 PL/SQL 块；SEMANTICS（或 FULL）下按 DECLARE TABLE 检查数据操作语句中的名字。程序的运行不受 SQLCHECK 影响。
+
+- "When SQLCHECK=SYNTAX ... No semantic checking is done. DECLARE TABLE statements are ignored and PL/SQL blocks are not allowed"（Programmer's Guide 19c，14.7.54，GUID-314BF652；10.2，14-28；8.0.5，7-35，NONE 也一样；Precompilers 1.8 Programmer's Guide 第 6 章）。"You must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block"（6.1.4，GUID-10E4FE55）。CALL 不是块，不报告。
+- SEMANTICS 下，SELECT、INSERT、UPDATE、DELETE 以及 DECLARE CURSOR 的查询（14.7.54 列出的语句）中的表，若没有给出 USERID，必须有 DECLARE TABLE："every table referenced in a data manipulation statement or PL/SQL block must be defined in a DECLARE TABLE statement"（D.3.1.2，GUID-5667B44F）。
+- 有 USERID 时 Pro*COBOL 从数据字典读取其他表，严格模式不读；但 "A DECLARE TABLE definition overrides a data dictionary definition"，所以已声明的表的列仍然检查（D.3，GUID-A93A8256）。
+- 列不在其表的 DECLARE TABLE 中时报告：用表名或别名限定的列；或者语句的所有表都声明了列时的未限定列。
+- 程序中（EXEC ORACLE OPTION）降低的 SQLCHECK 从其所在位置起生效。
+- 测试 `sqlcheck_semantics_of_pro_cobol`。
+
+不检查的内容及原因：
+
+- 带 AT 的语句，因为 "Pro*COBOL checks only the syntax of remote data manipulation statements"；数据库链接（`@`）的表。
+- PL/SQL 块中的名字，它们可能是块自身的名字；MERGE 和其他语句，14.7.54 没有列出。
+- 与数据字典的表、公用表表达式、派生表或 JSON_TABLE 并列时的未限定列，严格模式不知道它们的列。
+- SQL Language Reference 19 第 3 章的伪列和无参数函数（CURRENT_DATE、SYSTIMESTAMP 等），以及选择列表的别名。
+- 14.7.54 和 6.1.4 还要求 PL/SQL 块配合 USERID，而 D.3.1.2 说不连接数据库也能检查，"as long as your program does not call any stored procedures or functions from an anonymous PL/SQL block"。严格模式无法区分这类调用和块自身的子程序，因此不要求 USERID。
+
+程序中的 MAXLITERAL 只在第一条 EXEC SQL 语句之前生效一次："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31，GUID-EF5CB1FC）。严格模式报告这样的语句；它不改变程序的运行。
+
 ### Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN
 
 `EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
@@ -1041,7 +1062,7 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 | 选项 | 接受 | 拒绝及理由 | 26，14.8 |
 |---|---|---|---|
-| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | 任何值 | | |
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | 各自页面上的值：YES 或 NO；LTYPE 为 LONG、SHORT 或 NONE；MAXLITERAL 和 MAXOPENCURSORS 为整数，页面没有给出范围，因此不检查范围；SQLCHECK 为 SEMANTICS、FULL、SYNTAX 或 LIMITED，1.8 和 8.0.5 还有 NONE | 其他值（19c，14.7；测试 `values_of_the_options_which_do_nothing`）；程序中第一条 EXEC SQL 语句之后或第二次出现的 MAXLITERAL 由严格模式报告（[SQLCHECK](#procobol-的-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
 | `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 其允许的任何值 | 内联 | .1、.27、.36、.41、.58 |
 | `LRECLEN` | 不超过 132；小于 80 按 80 计 | 超过 132，因为 “an error occurs”；内联 | .28 |
 | `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：标记器只给警告，分隔符只用于生成的代码 | | .18、.26 |

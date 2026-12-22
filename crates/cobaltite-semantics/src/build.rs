@@ -1822,8 +1822,8 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// it does or which cannot be inline. "Unless the usage notes say otherwise, the option can be
 /// entered on the command line, inline, or from a configuration file" (Pro*COBOL Developer's Guide
 /// 26, 14.8). Taken, as they do nothing: those for the listing, for messages, or for how fast it
-/// runs, ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS, RELEASE_CURSOR, SQLCHECK and XREF,
-/// PREFETCH with a value which the guides allow (see [`prefetch`](cobaltite_rules::oracle::prefetch)),
+/// runs, ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS, RELEASE_CURSOR, SQLCHECK and XREF
+/// with a value which their pages allow ([`only_how`](cobaltite_rules::oracle::only_how)), PREFETCH with a value which the guides allow (see [`prefetch`](cobaltite_rules::oracle::prefetch)),
 /// MEMFORPREFETCH from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)), and
 /// what [`other_option`](cobaltite_rules::oracle::other_option) takes, each from the release which
 /// has it ([`option_release`](cobaltite_rules::oracle::option_release)). ORACA=YES and NO are followed
@@ -1834,7 +1834,7 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// and DEFINE, whose scope inline is "positional" (26, 14.6; 10.2, 14-7), INCLUDE other than empty, which holds
 /// for the EXEC SQL INCLUDE statements after it (19c, 14.7.24, GUID-FEDE115B), and names which are no option.
 fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, release: u16) {
-    use cobaltite_rules::oracle::{memforprefetch, not_inline, option_release, other_option, prefetch, shown, unknown_option, ONLY_HOW, OPTIONS};
+    use cobaltite_rules::oracle::{memforprefetch, not_inline, only_how, option_release, other_option, prefetch, shown, unknown_option, ONLY_HOW, OPTIONS};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
         let Some((name, value)) = oracle_option(&c) else {
             if is_oracle_condition(&c) {
@@ -1847,7 +1847,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
         };
         let option = shown(&name, &value);
         let why = match name.as_str() {
-            _ if ONLY_HOW.contains(&name.as_str()) => None,
+            _ if ONLY_HOW.contains(&name.as_str()) => only_how(&name, &value, release).err().map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")),
             "ORACA" if matches!(value.as_str(), "YES" | "NO") => None,
             "ORACA" => Some(format!("EXEC ORACLE OPTION ({option}): ORACA={value} is neither YES nor NO (10.2, 14-24)")),
             "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_REFUSED)),
