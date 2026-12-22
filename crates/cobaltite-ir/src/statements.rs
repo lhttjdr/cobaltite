@@ -599,9 +599,15 @@ impl Lowerer<'_> {
     /// [MF] Whether a MOVE is one with an item or literal of class DBCS of the directive DBCS, which it
     /// checks. Items of class DBCS and alphanumeric or alphabetic items mix, and the bytes are moved as they
     /// are, padded with DBCS spaces (HRLHLHDBCS16). A literal which is moved to one is a DBCS literal, or
-    /// SPACE, the only figurative constant which is one (HRLHLHDBCS01U777). Where an alphanumeric item would
-    /// be padded, the page says with DBCS spaces, which an alphanumeric item has not, so that is refused; and
-    /// so is a DBCS literal moved to another item, which the page does not mix.
+    /// SPACE, the only figurative constant which is one (HRLHLHDBCS01U777). A DBCS literal moved to another
+    /// item is refused, as the page does not mix them.
+    ///
+    /// An alphanumeric item which would be padded: with NODBSPACE a DBCS space is x"2020", two single-byte
+    /// spaces (HRCDRHCDIR2J), so the DBCS spaces of HRLHLHDBCS16 and the single-byte spaces of mixed data
+    /// items (40QTXoFe5w1Rp8oV1~mJeQ) are the same bytes: it is padded with x"20", by `move_to` of
+    /// cobaltite-runtime. An odd number of them would be half a DBCS space, which no page tells. With
+    /// DBSPACE the pages conflict: DBCS spaces (HRLHLHDBCS16), the single-byte space
+    /// (40QTXoFe5w1Rp8oV1~mJeQ), or no such MOVE (coCjRdkXPXzYULBDaoBD8g), so that is refused.
     fn check_micro_focus_dbcs_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
         let is_literal = self.moved_dbcs_literal.get();
         if !matches!(*place.kind, Kind::Dbcs(Some(_), _)) && from.dbcs_space().is_none() && !is_literal {
@@ -627,10 +633,35 @@ impl Lowerer<'_> {
             _ if is_literal => error(node, format!("not supported: moving a DBCS literal to {}, which is not of class DBCS, as the page does not mix them (HRLHLHDBCS16)", place.name)),
             // To a group, as any MOVE to one, see `move_to`.
             (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
-            (Kind::Text, Operand::Item(p)) => match (size(from), (place.part.is_none() && place.has_fixed_length()).then_some(place.size)) {
-                (Some(n), Some(m)) if n >= m => Ok(true),
-                _ => error(node, format!("not supported: moving {} to {}, which would be padded, with DBCS spaces as the page says, which an alphanumeric item does not have (HRLHLHDBCS16)", p.name, place.name)),
-            },
+            (Kind::Text, Operand::Item(p)) => {
+                // x"20" is the single-byte space here, as DBCS items are refused with CHARSET"EBCDIC" (`kind_of`).
+                let nodbspace = from.dbcs_space() == Some([b' ', b' ']);
+                match (size(from), (place.part.is_none() && place.has_fixed_length()).then_some(place.size)) {
+                    (Some(n), Some(m)) if n >= m => Ok(true),
+                    (Some(n), Some(m)) if nodbspace && (m - n) % 2 == 0 => Ok(true),
+                    (Some(_), Some(_)) if nodbspace => error(node, format!(
+                        "not supported: moving {} to {}, which would be padded with an odd number of bytes, half a DBCS space, which no page tells (HRLHLHDBCS16, HRCDRHCDIR2J)",
+                        p.name, place.name
+                    )),
+                    (Some(_), Some(_)) => error(node, format!(
+                        "not supported: moving {} to {}, which would be padded: with DBSPACE the pages conflict, as MOVE (DBCS) pads with DBCS spaces (HRLHLHDBCS16), \
+                         Mixed Data Items has single-byte spaces in an alphanumeric item (40QTXoFe5w1Rp8oV1~mJeQ), and the general MOVE allows no such MOVE \
+                         (coCjRdkXPXzYULBDaoBD8g); with NODBSPACE a DBCS space is x\"2020\" (HRCDRHCDIR2J), and it is padded with x\"20\"",
+                        p.name, place.name
+                    )),
+                    // Whether it is padded, and with how many bytes, is only known when it runs.
+                    (None, _) => error(node, format!(
+                        "not supported: moving {} to {}, as the sending item {} has no fixed length (reference modification or a variable length), so it could be \
+                         padded, with DBCS spaces as MOVE (DBCS) says (HRLHLHDBCS16), or with half of one",
+                        p.name, place.name, p.name
+                    )),
+                    (Some(_), None) => error(node, format!(
+                        "not supported: moving {} to {}, as the receiving item {} has no fixed length (reference modification or a variable length), so it could be \
+                         padded, with DBCS spaces as MOVE (DBCS) says (HRLHLHDBCS16), or with half of one",
+                        p.name, place.name, place.name
+                    )),
+                }
+            }
             _ => error(node, format!("not supported: moving DBCS characters to {}, which is not alphanumeric (HRLHLHDBCS16)", place.name)),
         }
     }

@@ -813,14 +813,19 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 
 文が DBCS 項目に対して行うこと：
 
-- `MOVE`：DBCS 項目は英数字項目、英字項目と混ぜられ、バイトはそのまま、DBCS の受け側は DBCS の空白で埋められます（HRLHLHDBCS16）。拒否されるもの：埋められることになる英数字の受け側（ページはそれも DBCS の空白で埋めるとするため）、奇数バイトの埋め、DBCS 以外の項目への DBCS 定数の転記。
-- DBCS 項目の `VALUE` は DBCS 定数か `SPACE` です（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
+- `MOVE`：DBCS 項目は英数字項目、英字項目と混ぜられ、バイトはそのまま、DBCS の受け側は DBCS の空白で埋められます（HRLHLHDBCS16）。拒否されるもの：奇数バイトの埋め、DBCS 以外の項目への DBCS 定数の転記。
+- DBCS 項目をより長い英数字項目に `MOVE` するのは `NODBSPACE` のときだけ実行し、x"20" で埋めます（[根拠](evidence.md#mf-dbcs-strictness)）。
+  - `NODBSPACE` では DBCS の空白は 1 バイトの空白 2 個、x"2020" です（HRCDRHCDIR2J）。そのため HRLHLHDBCS16 の DBCS の空白と Mixed Data Items の 1 バイトの空白は同じバイトです。
+  - `DBSPACE`（`MF"7"` より上の既定）では拒否します。ページ同士が矛盾し（HRLHLHDBCS16 は DBCS の空白、Mixed Data Items は 1 バイトの空白、一般の `MOVE` のページはこの `MOVE` を認めない）、メッセージはそれらを挙げます。
+  - 奇数バイトの埋め、つまり DBCS の空白の半分は、示すページがないので拒否します。
+  - 固定長でない送り側や受け側（部分参照、可変長）は拒否します。どれだけ埋めるかは実行時にしかわからないためです。
+- DBCS 項目の `VALUE` は DBCS 定数か `SPACE` です（HRLHLHDBCS0X、HRLHLHDBCS01U777）。引用符で囲んだ定数は DBCS 文字を含んでいても英数字なので拒否します（HRLHLHDBCS01S015）。引用符の NCHAR 定数は指令 `NCHAR` のもので、`NCHAR` は `DBCS` と相互排他的です（HRCDRHCDIR4J）。
 - 英数字項目を使える箇所には DBCS 項目を使えます（HRLHLHDBCS01S010）：`DISPLAY` はそのバイトを表示し、`INITIALIZE` は DBCS の空白で埋めます（HRLHLHDBCS14）。部分参照は DBCS 文字で数えます。
 - 英数字定数を使える箇所には DBCS 定数を使えます（HRLHLHDBCS01S014）：`EVALUATE` では関係条件と同じく、`STOP` の後（HRLHLHDBCS18）、`CALL` の引数としてそのバイトを、表の `VALUE` で使え、`DISPLAY` はそのバイトを表示します。`ALL` を付けると表意定数になり（HRLHLHDBCS01S012）、`MOVE` と比較で使えます。`CURRENCY SIGN`、`ALPHABET`、`CLASS` には使えません（HRLHLHDBCS0P）。
 - `STRING`、`UNSTRING`、`INSPECT`：一つでも字類 DBCS の項目か定数があれば、ポインタと計数以外はすべてそうでなければならず、ポインタと計数は DBCS 文字で数えます（HRLHLHDBCS19、HRLHLHDBCS1A、HRLHLHDBCS15）。このとき `SPACE` は DBCS 定数です。`UNSTRING` の各部分は `MOVE` のように転記されます（HRLHLHDBCS10）。もう一方の字類の受け側は拒否されます。その転記には HRLHLHDBCS16 が示さない埋めが要ることがあるためです。
 - `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は DBCS 項目に対するもので（HRLHLHDBCS14）、DBCS 項目は `MOVE` のように DBCS 定数、項目、`SPACE` を受け取ります。これらの範ちゅうを複数指定すると拒否されます。どれが優先するかをページが示さないためです。
 - DBCS 項目のレベル 88 の項目の値は DBCS 定数か `SPACE` で、DBCS 定数を持てるのはそのような項目だけです（HRLHLHDBCS0X）。
-- 比較は 2 進で、バイトによります。`PROGRAM COLLATING SEQUENCE` は関係なく、短い方の作用対象は DBCS の空白で補われます。各作用対象は DBCS 項目、集団項目、DBCS 定数、`SPACE` のいずれかです（HRLHLHDBCS0ZU902）。
+- 比較は 2 進で、バイトによります。`PROGRAM COLLATING SEQUENCE` は関係なく、短い方の作用対象は DBCS の空白で補われます。各作用対象は DBCS 項目、集団項目、DBCS 定数、`SPACE` のいずれかです（HRLHLHDBCS0ZU902）。英数字項目や引用符の定数は拒否し、メッセージが理由を示します（HRLHLHDBCS01S015）。
 - DBCS 文字を持つ `SORT` のキーも同じように比較されます（HRLHLHPDFC04）。
 
 なお拒否されるもの：
@@ -830,6 +835,7 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - `DBCSSOSI` のもとの DBCS 定数（HRCDRHCDIR8M）。
 - `INIT-BY-TYPE` のもとで `VALUE` を持たない DBCS 項目（そのページに挙げられていない、GUID-FC6FFD2F）。
 - どのページも説明しない `NODBCS` と `DBCS"1"`。
+- コードページの DBCS 文字でない文字を含む DBCS 定数：既定の `DBCHECK` ではエラー 1048 です。`NODBCHECK` では検査されず、そのときのバイトを示すページがないので拒否します（HRCDRHCDIR2H）。
 
 名前、編集、関数：
 
@@ -3320,7 +3326,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | Micro Focus の式を持つレベル 78 定数 | ◐ 整数、`OCCURS` のない項目または定数の `LENGTH OF` と `SIZE OF`、および `LINKAGE SECTION` または `EXTERNAL` レコードの項目の `NEXT` と `START OF`。そのときはそのレベル 01 項目から数える（HRLHLHPDF40R、HRLHLHEXAM0B）。それ以外では `DATA DIVISION` の先頭から数えるが、そのレコードがどこにあるかは書かれていないので、同じレコードの中の 2 つのそうしたオフセットの差だけを計算する。`NEXT - START OF R` などで、レコード自体の配置は決まっているからである（Personal COBOL 1.1 の `widget.cbl`）；`OCCURS` を持つ項目の `LENGTH OF` が 1 回分の長さかどうかも書かれていない。これらと `DATE-COMPILED` は拒否される |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
 | 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
-| DBCS 項目、`PIC G` | ◐ IBM についてのみ、かつコードページに依存しないものだけ |
+| DBCS 項目、`PIC G` | ◐ IBM ではコードページに依存しないものだけ。Micro Focus では指令 `DBCS` のもと、ソースのコードページ（Shift_JIS または EUC-JP）で実行。拒否するものは[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
 | `PIC U` | ✘ |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ |

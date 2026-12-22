@@ -108,6 +108,95 @@ fn nodbspace() {
     refused(&source("DBSPACE\"MIXED\"", "", data, "    DISPLAY R"), Some(Platform::Windows), Some(SJIS), "HRCDRHCDIR2J");
 }
 
+/// The VALUE of a DBCS item is a DBCS literal (HRLHLHDBCS0X, VC 11.0 en 6Tlwicy59myjFRX_0OWDvA) or SPACE
+/// (HRLHLHDBCS01U777). A quoted literal is alphanumeric, "not DBCS, regardless of whether it includes DBCS
+/// characters" (HRLHLHDBCS01S015, VC 11.0 en FuJ~ooc9Kph9kw~JYp22Bw), so it is refused, with DBCS characters
+/// too; only NCHAR, which excludes DBCS (HRCDRHCDIR4J), has quoted NCHAR literals.
+#[test]
+fn dbcs_value_quoted_literal_is_alphanumeric_refused() {
+    let win = Some(Platform::Windows);
+    for value in ["\"ab\"", "\"日本\"", "'日本'"] {
+        let data = format!("01 N PIC N(2) VALUE {value}.");
+        refused(&source("", "", &data, "    DISPLAY N"), win, Some(SJIS), "HRLHLHDBCS0X");
+    }
+    for value in ["N\"日本\"", "G\"日本\"", "SPACE"] {
+        let data = format!("01 N PIC N(2) VALUE {value}.");
+        assert!(lowered(&source("", "", &data, "    DISPLAY N"), win, Some(SJIS)).is_ok(), "{value}");
+    }
+}
+
+/// MOVE of a DBCS item to a longer alphanumeric one with NODBSPACE: a DBCS space is then x"2020", two
+/// single-byte spaces (HRCDRHCDIR2J), so the DBCS spaces which MOVE (DBCS) pads with (HRLHLHDBCS16) and the
+/// single-byte spaces of an alphanumeric item with DBCS characters (Mixed Data Items, VC 11.0 en
+/// 40QTXoFe5w1Rp8oV1~mJeQ) are the same bytes: it is padded with x"20". An odd number of them would be
+/// half a DBCS space, which no page tells.
+#[test]
+fn dbcs_move_to_longer_alphanumeric_nodbspace_pads_sbcs() {
+    let data = "01 N PIC N(2) VALUE N\"日本\".\n01 M PIC N(2) VALUE N\"日\".\n01 X6 PIC X(6).\n01 X8 PIC X(8).\n01 X5 PIC X(5).";
+    let procedure = "    MOVE N TO X6\n    DISPLAY X6 \"|\"\n    MOVE N TO X8\n    DISPLAY X8 \"|\"\n    MOVE M TO X8\n    DISPLAY X8 \"|\"";
+    let expected = bytes(&[&NICHI, &HON, b"  |\n", &NICHI, &HON, b"    |\n", &NICHI, b"      |\n"]);
+    assert_eq!(shown(&source("NODBSPACE", "", data, procedure), SJIS), expected);
+    refused(&source("NODBSPACE", "", data, "    MOVE N TO X5"), Some(Platform::Windows), Some(SJIS), "half a DBCS space");
+    // With CHARSET"EBCDIC" (HRCDRHCDIR1T), whose space is not x"20", DBCS items are refused before the MOVE.
+    refused(&source("NODBSPACE CHARSET\"EBCDIC\"", "", data, "    MOVE N TO X6"), Some(Platform::Windows), Some(SJIS), "DBCS items with CHARSET\"EBCDIC\"");
+    // A sending or receiving item without a fixed length could need padding of any parity.
+    let win = Some(Platform::Windows);
+    refused(&source("NODBSPACE", "", data, "    MOVE N(1:1) TO X6"), win, Some(SJIS), "as the sending item");
+    refused(&source("NODBSPACE", "", data, "    MOVE N TO X6(1:5)"), win, Some(SJIS), "as the receiving item");
+}
+
+/// DBCHECK, the default, makes a DBCS literal with an invalid 16-bit character syntax error 1048; with
+/// NODBCHECK it is not checked, and no page tells what bytes it then has, so it is refused (HRCDRHCDIR2H).
+#[test]
+fn dbcs_literal_check() {
+    let data = "01 N PIC N(2).";
+    let win = Some(Platform::Windows);
+    let e = lowered(&source("", "", data, "    MOVE N\"a\" TO N"), win, Some(SJIS)).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("is not a DBCS literal") && e.contains("error 1048 (HRCDRHCDIR2H)")), "{e:?}");
+    for set in ["NODBCHECK", "DBCHECK NODBCHECK"] {
+        refused(&source(set, "", data, "    MOVE N\"a\" TO N"), win, Some(SJIS), "with NODBCHECK");
+    }
+    refused(&source("NODBCHECK DBCHECK", "", data, "    MOVE N\"a\" TO N"), win, Some(SJIS), "error 1048");
+    // Valid DBCS characters are taken with either.
+    assert!(lowered(&source("NODBCHECK", "", data, "    MOVE N\"日\" TO N"), win, Some(SJIS)).is_ok());
+}
+
+/// With DBSPACE, the default above MF"7" (HRCDRHCDIR2J), the pages conflict on a DBCS item moved to a
+/// longer alphanumeric one: padded with DBCS spaces (MOVE (DBCS), HRLHLHDBCS16), an alphanumeric item has
+/// single-byte spaces (Mixed Data Items, VC 11.0 en 40QTXoFe5w1Rp8oV1~mJeQ), and the general MOVE allows no
+/// such MOVE (VC 11.0 en coCjRdkXPXzYULBDaoBD8g). It is refused, and the message names all three and
+/// NODBSPACE. An equal or shorter receiver needs no padding and is moved.
+#[test]
+fn dbcs_move_to_longer_alphanumeric_dbspace_refused() {
+    let data = "01 N PIC N(2) VALUE N\"日本\".\n01 X4 PIC X(4).\n01 X6 PIC X(6).";
+    let win = Some(Platform::Windows);
+    for set in ["", "DBSPACE"] {
+        let e = lowered(&source(set, "", data, "    MOVE N TO X6"), win, Some(SJIS)).unwrap_err();
+        for page in ["HRLHLHDBCS16", "40QTXoFe5w1Rp8oV1~mJeQ", "coCjRdkXPXzYULBDaoBD8g", "NODBSPACE"] {
+            assert!(e.iter().any(|e| e.contains(page)), "{set} {page}: {e:?}");
+        }
+    }
+    assert_eq!(shown(&source("DBSPACE", "", data, "    MOVE N TO X4\n    DISPLAY X4"), SJIS), bytes(&[&NICHI, &HON, b"\n"]));
+}
+
+/// A DBCS item compared with an alphanumeric item or a quoted literal is refused: each operand is a group
+/// or of class DBCS (HRLHLHDBCS0ZU902), SPACE is the only figurative constant which is a DBCS literal
+/// (HRLHLHDBCS01U777), and a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015).
+#[test]
+fn dbcs_compare_with_alphanumeric_refused() {
+    let data = "01 N PIC N(2).\n01 X PIC X(4).";
+    let win = Some(Platform::Windows);
+    for condition in ["N = X", "N = \"ab\"", "N = \"日本\"", "X = N"] {
+        let procedure = format!("    IF {condition} DISPLAY \"Y\" END-IF");
+        let e = lowered(&source("", "", data, &procedure), win, Some(SJIS)).unwrap_err();
+        for page in ["HRLHLHDBCS0ZU902", "HRLHLHDBCS01U777", "HRLHLHDBCS01S015"] {
+            assert!(e.iter().any(|e| e.contains(page)), "{condition} {page}: {e:?}");
+        }
+    }
+    // SPACE is compared; DBSPACE"MIXED", which is refused, would only widen that (HRCDRHCDIR2J).
+    assert!(lowered(&source("", "", data, "    IF N = SPACE DISPLAY \"Y\" END-IF"), win, Some(SJIS)).is_ok());
+}
+
 /// In EUC the DBCS space is X"A1A1" (HRLHLHEDBC0N).
 #[test]
 fn euc() {
@@ -176,8 +265,9 @@ fn refusals() {
     refused_in("", "    INSPECT N REPLACING ALL ZERO BY SPACE", "HRLHLHDBCS01U777");
     refused_in("", "    MOVE N\"日\" TO X", "HRLHLHDBCS16");
     refused_in("", "    MOVE 1 TO N", "HRLHLHDBCS16");
-    // The page pads an alphanumeric receiver with DBCS spaces, which it does not have.
-    refused_in("", "    MOVE N TO X6", "which an alphanumeric item does not have");
+    // With DBSPACE, the default, the pages conflict on what pads an alphanumeric receiver: see
+    // `dbcs_move_to_longer_alphanumeric_dbspace_refused`.
+    refused_in("", "    MOVE N TO X6", "HRLHLHDBCS16");
     // Three bytes moved to four would need half a DBCS space.
     refused_in("", "    MOVE X3 TO N", "half a DBCS space");
     refused(&source("", "", "01 N PIC N(2) VALUE \"ab\".", "    DISPLAY \"A\""), win, Some(SJIS), "HRLHLHDBCS0X");

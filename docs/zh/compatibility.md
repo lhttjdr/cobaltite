@@ -813,14 +813,19 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 
 各语句对 DBCS 数据项的作用：
 
-- `MOVE`：DBCS 数据项与字母数字和字母数据项可以混用，字节保持原样，DBCS 接收项用 DBCS 空格填充（HRLHLHDBCS16）。被拒绝的：需要填充的字母数字接收项，因为页面说也用 DBCS 空格填充；奇数个字节的填充；把 DBCS 字面量移到非 DBCS 数据项。
-- DBCS 数据项的 `VALUE` 为 DBCS 字面量或 `SPACE`（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
+- `MOVE`：DBCS 数据项与字母数字和字母数据项可以混用，字节保持原样，DBCS 接收项用 DBCS 空格填充（HRLHLHDBCS16）。被拒绝的：奇数个字节的填充；把 DBCS 字面量移到非 DBCS 数据项。
+- 把 DBCS 数据项 `MOVE` 到更长的字母数字项，只在 `NODBSPACE` 下执行，用 x"20" 填充（[证据](evidence.md#mf-dbcs-strictness)）：
+  - `NODBSPACE` 时 DBCS 空格是两个单字节空格 x"2020"（HRCDRHCDIR2J），因此 HRLHLHDBCS16 的 DBCS 空格与 Mixed Data Items 的单字节空格是相同的字节。
+  - `DBSPACE`（`MF"7"` 以上的默认值）时拒绝：各页面互相矛盾（HRLHLHDBCS16 为 DBCS 空格，Mixed Data Items 为单字节空格，一般 `MOVE` 页面不允许这种 `MOVE`），消息列出这些页面。
+  - 奇数个填充字节，即半个 DBCS 空格，被拒绝，因为没有页面说明。
+  - 没有固定长度的发送项或接收项（引用修改、可变长度）被拒绝，因为填充多少要到运行时才知道。
+- DBCS 数据项的 `VALUE` 为 DBCS 字面量或 `SPACE`（HRLHLHDBCS0X、HRLHLHDBCS01U777）。带引号的字面量即使含 DBCS 字符也被拒绝，因为它是字母数字的（HRLHLHDBCS01S015）；带引号的 NCHAR 字面量属于指令 `NCHAR`，它与 `DBCS` 互斥（HRCDRHCDIR4J）。
 - 能用字母数字数据项的地方就能用 DBCS 数据项（HRLHLHDBCS01S010）：`DISPLAY` 显示其字节，`INITIALIZE` 用 DBCS 空格填充（HRLHLHDBCS14）。引用修改按 DBCS 字符计数。
 - 能用字母数字字面量的地方就能用 DBCS 字面量（HRLHLHDBCS01S014）：在 `EVALUATE` 中与关系条件相同；在 `STOP` 之后（HRLHLHDBCS18）；作为 `CALL` 的参数时传递其字节；在表的 `VALUE` 中；`DISPLAY` 显示其字节。带 `ALL` 时它是表意常量（HRLHLHDBCS01S012），可用于 `MOVE` 和比较。它不能用在 `CURRENCY SIGN`、`ALPHABET` 或 `CLASS` 中（HRLHLHDBCS0P）。
 - `STRING`、`UNSTRING` 和 `INSPECT`：只要有一个数据项或字面量属于 DBCS 类，除指针和计数外全部都必须是，指针和计数按 DBCS 字符计（HRLHLHDBCS19、HRLHLHDBCS1A、HRLHLHDBCS15）；此时 `SPACE` 是 DBCS 字面量。`UNSTRING` 的各段按 `MOVE` 移动（HRLHLHDBCS10）；另一类的接收项被拒绝，因为这种移动可能需要填充，而 HRLHLHDBCS16 未作说明。
 - `INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED` 作用于 DBCS 数据项（HRLHLHDBCS14），它们按 `MOVE` 得到 DBCS 字面量、数据项或 `SPACE`。同时给出其中多个类别会被拒绝，因为页面没有说明以哪个为准。
 - DBCS 数据项的 88 层数据项的值为 DBCS 字面量或 `SPACE`，并且只有这样的数据项才有 DBCS 字面量（HRLHLHDBCS0X）。
-- 比较为二进制比较，按字节进行，不管 `PROGRAM COLLATING SEQUENCE`，较短的操作数用 DBCS 空格补齐。每个操作数为 DBCS 数据项、组项、DBCS 字面量或 `SPACE`（HRLHLHDBCS0ZU902）。
+- 比较为二进制比较，按字节进行，不管 `PROGRAM COLLATING SEQUENCE`，较短的操作数用 DBCS 空格补齐。每个操作数为 DBCS 数据项、组项、DBCS 字面量或 `SPACE`（HRLHLHDBCS0ZU902）；字母数字项或带引号的字面量被拒绝，消息说明原因（HRLHLHDBCS01S015）。
 - 带 DBCS 字符的 `SORT` 键以同样方式比较（HRLHLHPDFC04）。
 
 仍被拒绝的：
@@ -830,6 +835,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src
 - 带 `DBCSSOSI` 的 DBCS 字面量（HRCDRHCDIR8M）。
 - `INIT-BY-TYPE` 下没有 `VALUE` 的 DBCS 数据项，其页面未列出它们（GUID-FC6FFD2F）。
 - 没有页面描述的 `NODBCS` 和 `DBCS"1"`。
+- DBCS 字面量含有不是该代码页 DBCS 字符的字符：在默认的 `DBCHECK` 下这是错误 1048；在 `NODBCHECK` 下不检查，而没有页面说明它这时有哪些字节，因此拒绝（HRCDRHCDIR2H）。
 
 名字、编辑和函数：
 
@@ -3307,7 +3313,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | Micro Focus 带表达式的 78 级常量 | ◐ 整数，不带 `OCCURS` 的数据项或字面量的 `LENGTH OF` 和 `SIZE OF`，以及 `LINKAGE SECTION` 中或 `EXTERNAL` 记录中数据项的 `NEXT` 和 `START OF`，此时从其 01 级数据项起算（HRLHLHPDF40R、HRLHLHEXAM0B）。其他情况从 `DATA DIVISION` 的起点起算，而其记录位于何处没有说明，所以只计算同一记录中两个这样的偏移之差，如 `NEXT - START OF R`（记录本身的布局是确定的；Personal COBOL 1.1 的 `widget.cbl`）；带 `OCCURS` 的数据项的 `LENGTH OF` 是否为一次出现的长度也没有说明。这些以及 `DATE-COMPILED` 会被拒绝 |
 | `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
 | 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序)；对 Micro Focus 拒绝并给出理由，参见[那里](#micro-focus-的国家字符和-dbcs-数据项) |
-| DBCS 数据项、`PIC G` | ◐ 只对 IBM，且只限不依赖于其代码页的内容 |
+| DBCS 数据项、`PIC G` | ◐ 对 IBM 只限不依赖于其代码页的内容；对 Micro Focus 在指令 `DBCS` 下按源程序的代码页（Shift_JIS 或 EUC-JP）执行，拒绝的内容见[那里](#micro-focus-的国家字符和-dbcs-数据项) |
 | `PIC U` | ✘ |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
 | 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ |

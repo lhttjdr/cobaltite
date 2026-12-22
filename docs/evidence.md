@@ -2242,3 +2242,21 @@ Researched on 2026-12-22 (ledger T0177). The program text of variable format end
 - GnuCOBOL, cobc 3.2 measured with `-std=default` and `-std=mf`: `$SET`, `$IF`/`$ELSE`/`$END` and `$DISPLAY` with the `$` in column 8 or 12, after a tab, and indented in free format are all taken and done (`$SET CONSTANT` in column 12 made `$IF ... DEFINED` hold; `$DISPLAY` printed its text); a `$DISPLAY` after other text on the line is "invalid symbol '$'".
 - Inside a block of `EXEC SQL` an indented `$` line is not refused, whatever the precompiler: for Micro Focus a free-format line without `*`, `/`, `D` or `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so it is text of the statement for the SQL preprocessor; cobc 3.2 compiles no `EXEC SQL` (a syntax error, measured; it also calls the `$IF` of PL/SQL there an "invalid IF directive"), so a precompiler of GnuCOBOL takes the block first. Reading indented directives of GC outside such blocks is open (todo.md).
 - Found on the way: a `$IF` after a sequence number in columns 1 to 6 did not open a branch, so both branches were compiled; and a tab padded to its stop before a directive left the end of the line to be read again as program text. Both are fixed, tests in `mf_dollar_column`.
+
+<a id="mf-dbcs-strictness"></a>
+
+## Micro Focus DBCS"3": PIC N VALUE, MOVE to an alphanumeric item, comparisons
+
+**Searched on 2026-12-22 (ledger T0190, T0193).** Under the directive `DBCS` the manuals forbid a quoted literal as the `VALUE` of a DBCS item and a comparison of a DBCS item with an alphanumeric one; both stay refused. On a DBCS item moved to a longer alphanumeric item they contradict each other, except with `NODBSPACE`, where a DBCS space is two single-byte spaces: then it is padded with x"20". Conclusion: [compatibility.md](compatibility.md#national-and-dbcs-items-of-micro-focus).
+
+- `VALUE`: "if the category of the item is DBCS the literal in the VALUE clause must be of category DBCS" (VALUE Clause (DBCS), HRLHLHDBCS0X; Visual COBOL 11.0 en 6Tlwicy59myjFRX_0OWDvA; Mainframe Express 3.0 `lhdbcs0x.htm`).
+- Quoted literals: "A nonnumeric literal is of category alphanumeric, not DBCS, regardless of whether it includes DBCS characters" (Mixed Literals, HRLHLHDBCS01S015; Visual COBOL 11.0 en FuJ~ooc9Kph9kw~JYp22Bw; Server Express 4.0 SP2 `lhdbcs01.htm`).
+- Quoted NCHAR literals exist only with the directive `NCHAR` (`lhedbc01.htm`, ChaNz~ntN~q7s4oGmJTnsw), and "NCHAR and DBCS are mutually exclusive" (HRCDRHCDIR4J).
+- MOVE (DBCS), HRLHLHDBCS16 (Visual COBOL 11.0 en jSj7xr8gYPnWsUpxtWCAAA, 12.0 6UlFPq15~cAD0ZgL729Pbw): items "can be mixed freely", "truncated or padded on the right with DBCS spaces".
+- Mixed Data Items, 40QTXoFe5w1Rp8oV1~mJeQ: in an alphanumeric item with DBCS characters "Each space character is represented by the SBCS code for space".
+- General MOVE, coCjRdkXPXzYULBDaoBD8g (Visual COBOL 12.0 Dia~MFEhXJ0FD4eLtnMpHQ; Server Express 4.0 SP2 `lhpdfa02.htm`; Object COBOL 4.1 `lrpdfa.htm`): "If either the sending or receiving item is a DBCS (USAGE DISPLAY-1) item, then both must be DBCS items".
+- DBSPACE, HRCDRHCDIR2J: with `NODBSPACE` the double-byte space is two ASCII spaces, x"2020"; `DBSPACE` is the default above `MF"7"`. So the first two pages agree with `NODBSPACE` and not with `DBSPACE`.
+- Relation conditions: "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902, BhBiya9FNlxj9YI324stIA); "Only the figurative constant SPACE(S) can be a DBCS literal" (HRLHLHDBCS01U777). `DBSPACE"MIXED"` only concerns comparisons with `SPACE`.
+- The same texts, unchanged: Object COBOL 4.1, Net Express 3.0 to 5.1 WP1, Server Express 1.0 to 5.1 WP2 (also the Japanese 5.0 and 5.1), Mainframe Express 2.5 SP1 and 3.0, Enterprise Developer 2.1, Visual COBOL 3.0 to 11.0 in Japanese, 11.0 and 12.0 in English; Net Express 3.1 `atdbcs.htm` from the Wayback Machine (capture 20210622004630).
+- Messages: COBCH0281 "Illegal use of DBCS field" and COBCH0215 (Visual COBOL 12.0 messages) add no rule.
+- **Not found:** what fills half a DBCS space (an odd number of bytes), so that stays refused; any knowledge base article or forum thread on this MOVE (web searches of 2026-12-22, amc.rocketsoftware.co.jp, microfocus.com, community); the conversion table of the NCHAR MOVE.
