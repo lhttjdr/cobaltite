@@ -207,6 +207,9 @@ const OJDBC_SHA1: &str = "109dbf464e05f2f1770ea05df582170f069c2d29";
 
 /// The jar of [`OJDBC_URL`], downloaded once.
 fn ojdbc() -> PathBuf {
+    // `in_java_with_the_database` and `refused_with_the_database` run at once.
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let jar = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("ojdbc11-{OJDBC_VERSION}.jar"));
     let sha1 = |p: &Path| {
         let o = Command::new("sha1sum").arg(p).output().expect("sha1sum is needed");
@@ -432,12 +435,41 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
         return wrong;
     }
     let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(work).output().unwrap();
-    for (how, o) in [("run", &ran), ("compiled", &executed)] {
+    let in_java = REFUSED_ALSO_IN_JAVA.contains(&name).then(|| refused_in_java_one(name, &source, &more, &database, work));
+    if let Some(Err(why)) = &in_java {
+        wrong.push(format!("{name} in Java: {why}"));
+    }
+    let in_java = in_java.and_then(Result::ok);
+    for (how, o) in [("run", Some(&ran)), ("compiled", Some(&executed)), ("in Java", in_java.as_ref())] {
+        let Some(o) = o else { continue };
         if o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(why) {
             wrong.push(format!("{name} {how} is not refused with \"{why}\":\n{}", shown(o)));
         }
     }
     wrong
+}
+
+/// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
+/// Java runtime has the same rule (`CobolSql.java`).
+const REFUSED_ALSO_IN_JAVA: &[&str] = &["twocodes"];
+
+/// The program translated to Java and run with the database: what it did, or why it did not run.
+fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {
+    let folder = work.join(format!("{name}-java"));
+    let translated = cobaltite().arg("java").args(["--dialect", "ibm", "--sql", "oracle"]).args(args).arg(source).arg("-o").arg(&folder).output().unwrap();
+    if !translated.status.success() {
+        return Err(format!("not translated\n{}", shown(&translated)));
+    }
+    let sources: Vec<PathBuf> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+    let main = sources.iter().find(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned());
+    let main = main.ok_or("no class with main")?;
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
+    if !made.status.success() {
+        return Err(format!("not compiled by javac\n{}", shown(&made)));
+    }
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let classpath = format!("{}{separator}{}", folder.display(), ojdbc().display());
+    Ok(Command::new("java").arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", database.display())).arg(&main).current_dir(work).env_remove("COBALTITE_INPUT").output().unwrap())
 }
 
 #[test]

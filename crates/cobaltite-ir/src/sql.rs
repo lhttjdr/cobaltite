@@ -445,6 +445,51 @@ fn not_updatable(select: &Rc<Tree>) -> std::result::Result<Option<String>, Strin
     Ok(None)
 }
 
+/// Why the bytes which the source has for the text of a statement are not known, if they are not:
+/// a character which more than one code of `encoding`, the encoding of the source, is (X'8790' of
+/// NEC row 13 and X'81E0' of JIS X 0208 are both U+2252 in Shift_JIS, X'ED40' and X'FA5C' both
+/// U+7E8A), or bytes which are no character of it. Pro*COBOL sends the bytes of the source, which
+/// a database with the character set of NLS_LANG keeps as they are (Database Globalization
+/// Support Guide 19, GUID-372A5104), while Cobaltite sends characters: the execution refuses the
+/// statement then (`Sql::bytes_not_known`).
+fn bytes_not_known(text: &str, what: &str, encoding: &str) -> Option<String> {
+    if text.is_ascii() {
+        return None;
+    }
+    let Err(c) = cobaltite_core::util::encode_with(text, Some(encoding)) else { return None };
+    if c == '\u{FFFD}' {
+        return Some(format!("{what} has bytes which are no character of {encoding}, the encoding in which the source is read"));
+    }
+    let codes = codes_of(c, encoding);
+    let named = |codes: &[Vec<u8>]| {
+        let hex = |b: &Vec<u8>| format!("X'{}'", b.iter().map(|b| format!("{b:02X}")).collect::<String>());
+        let mut all = codes.iter().map(hex).collect::<Vec<_>>();
+        let last = all.pop().unwrap_or_default();
+        if all.is_empty() { last } else { format!("{} and {last}", all.join(", ")) }
+    };
+    Some(match codes.len() {
+        0 | 1 => format!("{encoding} has no single code for the character {c} (U+{:04X}) of {what}", u32::from(c)),
+        _ => format!("the character {c} (U+{:04X}) of {what} is {} of {encoding}, and which of them the source has is not known", u32::from(c), named(&codes)),
+    })
+}
+
+/// The codes of one, two or three bytes (JIS X 0212 of EUC-JP) which `encoding` reads as `c`, in
+/// the order of their bytes.
+fn codes_of(c: char, encoding: &str) -> Vec<Vec<u8>> {
+    let mut buffer = [0; 4];
+    let wanted: &str = c.encode_utf8(&mut buffer);
+    let is = |bytes: &[u8]| cobaltite_core::util::decode_strict_with(bytes, Some(encoding)).is_ok_and(|t| t == wanted);
+    let mut codes: Vec<Vec<u8>> = (0..=255u8).map(|a| vec![a]).filter(|b| is(b)).collect();
+    for a in 0x80..=255u8 {
+        codes.extend((0..=255u8).map(|b| vec![a, b]).filter(|b| is(b)));
+    }
+    for b in 0xA1..=0xFEu8 {
+        codes.extend((0xA1..=0xFEu8).map(|d| vec![0x8F, b, d]).filter(|code| is(code)));
+    }
+    codes.sort();
+    codes
+}
+
 impl Lowerer<'_> {
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
@@ -766,9 +811,21 @@ impl Lowerer<'_> {
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
+        let text = text_of(&s);
+        // OPEN sends the query of its cursor, which DECLARE has.
+        let query = match &action {
+            SqlAction::Open { cursor } => match &self.cursors[*cursor].query {
+                Query::Text { text, .. } => Some((text.clone(), format!("the query of {}", self.cursors[*cursor].name))),
+                Query::Prepared(_) => None,
+            },
+            _ => None,
+        };
+        let bytes_not_known = self.source_encoding().and_then(|e| {
+            bytes_not_known(&text, "its text", &e).or_else(|| query.and_then(|(q, what)| bytes_not_known(&q, &what, &e)))
+        });
         self.add(
             Operation::Sql(Box::new(Sql {
-                text: text_of(&s),
+                text,
                 action,
                 uses,
                 into,
@@ -791,6 +848,7 @@ impl Lowerer<'_> {
                 refused_by_database,
                 for_the_database,
                 encoding: self.source_encoding(),
+                bytes_not_known,
             })),
             exec,
         );
@@ -840,7 +898,7 @@ impl Lowerer<'_> {
     fn whenever_call(&mut self, call: &Rc<Tree>, then: BlockId) -> Result<End> {
         let name = part(call, "subprogramName")?;
         let program = match unquoted(&text_of(&name)) {
-            Some(Some(text)) if !text.is_empty() => Operand::Text(text.into_bytes()),
+            Some(Some(text)) if !text.is_empty() => Operand::Text(self.bytes_of_name(&text, "DO CALL", &name)?),
             Some(_) => return unsupported(&name),
             None => {
                 let why = "as the manual tells only that the name may have to be in quotes (G 8-13), and not what it is without them";

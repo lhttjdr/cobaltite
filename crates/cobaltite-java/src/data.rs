@@ -1222,6 +1222,7 @@ impl<'a> Translator<'a> {
         let numeric = || {
             let e = Editing::numeric(&picture.text, picture.digits, picture.scale, comma, i.blank_when_zero).ok()?;
             Some(match self.program.pictures.currency_string(&picture.text) {
+                // ASCII, as in the IR (`with_currency_string` of cobaltite-ir).
                 Some((symbol, string)) => e.with_currency_string(symbol, string.as_bytes()),
                 None => e,
             })

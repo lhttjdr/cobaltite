@@ -237,3 +237,16 @@ fn currency_string_bytes_in_the_encoding_of_the_source() {
     let why = "has bytes which are no character of Shift_JIS, the encoding of the source, so that it is not known how many bytes it has";
     assert!(bad.iter().any(|e| e.contains(why) && e.contains("HRLHLHPDF205")), "{bad:?}");
 }
+
+/// [MF] A currency string of characters other than ASCII is refused where a picture uses it (the
+/// semantics, `Picture`), so that the IR and Java, which edit with the bytes of the string
+/// (`with_currency_string`), never get its UTF-8 bytes in place of those of the source: ≒ is X'81E0'
+/// or X'8790' in Shift_JIS, E2 89 92 in UTF-8 (HRLHLHPDF205).
+#[test]
+fn currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205() {
+    let names = "CURRENCY SIGN IS\n    \"\u{2252}\"\n    PICTURE SYMBOL \"@\"";
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let e = lowered(&source(names, "@9"), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert!(e.iter().any(|e| e.contains("whose currency string \"\u{2252}\" has characters not in ASCII, in which numbers are edited here")), "{e:?}");
+}
